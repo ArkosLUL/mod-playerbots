@@ -40,8 +40,6 @@ constexpr int32 WAVE_HOT_KEEP_MS = 6000;
 constexpr float WAVE_HOT_REACH = 40.0f;
 constexpr float WAVE_HOT_MIN_MANA_PCT = 35.0f;
 
-constexpr uint32 SPELL_ARDENT_DEFENDER = 31850;
-constexpr uint32 SPELL_ARDENT_DEFENDER_SPENT = 66233;
 constexpr float GUARDIAN_SPIRIT_REACH = 40.0f;
 constexpr int32 GUARDIAN_SPIRIT_REACT_MS = 500;
 
@@ -105,11 +103,6 @@ bool HolyPaladin(Player* player)
 
 bool HoldsBeaconDuty(Player* bot) { return HolyPaladin(bot) && BeaconDutyBot(bot) == bot; }
 
-bool ArdentDefenderReady(Player* tank)
-{
-    return tank->GetAuraOfRankedSpell(SPELL_ARDENT_DEFENDER) && !tank->HasAura(SPELL_ARDENT_DEFENDER_SPENT);
-}
-
 Player* GuardianSpiritTank(Player* bot)
 {
     if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) ||
@@ -144,6 +137,21 @@ char const* GuardianSpiritCall(Player* bot, Player* tank)
         return "reach";
 
     return "due";
+}
+
+bool GuardianSpiritYieldsToOffTank(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    Player* offTank = GetOffTank(bot);
+    if (!tank || !offTank || offTank == tank || !tank->IsAlive() || !offTank->IsAlive())
+        return false;
+
+    if (botAI->GetAiObjectContext()->GetValue<Unit*>("party member to heal")->Get() != offTank)
+        return false;
+
+    bool const buttoned = RunningTankDefensive(tank, false, 0) || ReadyTankDefensiveSpell(tank, false, 0, 0);
+    return buttoned && ArdentDefenderReady(tank);
 }
 
 bool CastOutlastsBreath(Player* bot, int32 breathLeftMs)
@@ -272,8 +280,17 @@ WaveHotCast WaveHotFor(PlayerbotAI* botAI)
 bool GuardianSpiritKept(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return IsOsDutyBot(bot) && bot->HasSpell(SPELL_GUARDIAN_SPIRIT) && LoneOffTankRaid(bot) && !ShadronGone(bot) &&
-           !VesperonGone(bot);
+    if (!IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !LoneOffTankRaid(bot) || ShadronGone(bot) ||
+        VesperonGone(bot))
+    {
+        return false;
+    }
+
+    bool const yields = GuardianSpiritYieldsToOffTank(botAI);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
+
+    return !yields;
 }
 
 Player* GuardianSpiritDueOn(PlayerbotAI* botAI)

@@ -27,7 +27,8 @@
                                        threat brake, the Lava Blazes, what hit the raid, the dead
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
-                                       button covered, and the holy priest's Guardian Spirit calls
+                                       button covered, the holy priest's Guardian Spirit calls, and his keep: the
+                                       class node held, let go to the off-tank, cast on him
     sartharion.py <file> --bothbreaths each Flame Breath on the main tank under both auras: the wave and how long it
                                        ran, the nearest platform healer, a button, Fire Resistance Aura or Guardian
                                        Spirit, what came through, and the cast a Guardian Spirit priest was in
@@ -67,7 +68,8 @@ What the generic views miss here, and what this reads instead:
   off-tank), `low` under 25%, `none` otherwise; a window
   is matched to the first button aura that went up on him inside it, or to one already running.
   `held` after it: his last button was waiting for the first Torment wave, so none could go (dropped
-  while another runs). `sartharion.tormentwave` is when that wave came.
+  while another runs); with one off-tank, `low held` is a paladin keeping Divine Protection under 25% before
+  Vesperon's first acolyte while his Ardent Defender save is unspent. `sartharion.tormentwave` is when that wave came.
 - **A paladin's Forbearance and Avenging Wrath marker are read off his auras**: either one up as a
   window opens is why it found no button, and the cast on him just before says who put it there. The
   marker goes up with every Forbearance too, so only one without it counts as Avenging Wrath's.
@@ -125,7 +127,9 @@ What the generic views miss here, and what this reads instead:
   (`shadron` realm calls) until he dies. `sartharion.guardianspirit` is a holy priest's call while a Flame Breath is cast
   on the main tank under both auras: `due` casts; `up`, `button` (one running or ready on him), `ardent` (his Ardent
   Defender save unspent), `reach` and `unable` hold it; `interrupt` cuts his own cast that would still run when the
-  breath lands, so the next tick can cast it.
+  breath lands, so the next tick can cast it. `sartharion.spiritkeep` is his class node on a dying party member while
+  he keeps the spirit: `keep` holds it, `offtank` lets it go to the off-tank while the main tank has a button running
+  or ready and his Ardent Defender save unspent.
 - **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
@@ -252,6 +256,7 @@ LOCKS_LISTED = 5
 SPELL_BEACON = 53563
 BEACON_COPIES = (53652, 53653, 53654)
 SPELL_GUARDIAN_SPIRIT = 47788
+SPIRIT_KEEP_CALLS = ("keep", "offtank")
 
 HOT_KINDS = ("Renew", "Rejuvenation", "Lifebloom", "Regrowth", "Riptide", "Earth Shield", "Prayer of Mending")
 HOTS_LISTED = HOT_KINDS + ("Wild Growth",)
@@ -289,6 +294,7 @@ SQUAD_SHORT_KEY = "sartharion.squadshort"
 VESPERON_TRIP_KEY = "sartharion.vesperontrip"
 FINISH_SHADRON_KEY = "sartharion.finishshadron"
 GUARDIAN_SPIRIT_KEY = "sartharion.guardianspirit"
+SPIRIT_KEEP_KEY = "sartharion.spiritkeep"
 GIFT_KEY = "sartharion.gift"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
@@ -751,6 +757,16 @@ def breath_cover(trace: Trace) -> list[dict]:
         found.append({**row, "wave": side, "age": None if start is None else when - start, "healer": healer,
                       "distance": distance, "casting": casting})
     return found
+
+
+def spirit_keep(trace: Trace) -> dict:
+    off = off_tank(trace)
+    spans = os_common.values_by_bot(trace, SPIRIT_KEEP_KEY)
+    starts = {kind: sorted(start for held in spans.values() for value, start, _ in held if value == kind)
+              for kind in SPIRIT_KEEP_CALLS}
+    casts = sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_GUARDIAN_SPIRIT
+                   and not rec.get("tr") and off is not None and rec.get("tgt") == off)
+    return {**starts, "casts": casts}
 
 
 def cast_across(casts: list[dict], cuts: list[int], when: int) -> int | None:
@@ -1876,6 +1892,14 @@ def show_mtbreath(trace: Trace) -> None:
                                 for value, _, _ in spans)
     if calls:
         print("  Guardian Spirit calls: " + ", ".join(f"{value} {count}" for value, count in calls.most_common()))
+    keep = spirit_keep(trace)
+    if keep["keep"] or keep["offtank"] or keep["casts"]:
+        def firsts(times: list[int]) -> str:
+            return f"{len(times)}" + (f", first {clock(times[0])[:-4]}" if times else "")
+
+        print(f"  Guardian Spirit keep: held the class node {firsts(keep['keep'])}; let it go to the off-tank "
+              f"{firsts(keep['offtank'])}; cast on the off-tank "
+              + (", ".join(clock(when)[:-4] for when in keep["casts"]) or "never"))
 
 
 def show_bothbreaths(trace: Trace) -> None:
@@ -2187,7 +2211,8 @@ SECTIONS = (
     ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
      "Lava Blazes, what hit the raid, the dead", show_stretch),
     ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button, Fire Resistance Aura or Guardian Spirit, "
-     "the breaths each button covered and the Guardian Spirit calls", show_mtbreath),
+     "the breaths each button covered, the Guardian Spirit calls and the keep's hold or yield to the off-tank",
+     show_mtbreath),
     ("bothbreaths", "each Flame Breath on the main tank under both auras: the wave, the nearest healer, what covered him, "
      "what came through, what the Guardian Spirit priest was casting", show_bothbreaths),
     ("acolytes", "Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment and both, the squad "

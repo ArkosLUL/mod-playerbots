@@ -7,6 +7,7 @@
 #include "SartharionMultipliers.h"
 
 #include "Action.h"
+#include "EncounterHelpers.h"
 #include "GenericSpellActions.h"
 #include "MovementActions.h"
 #include "Player.h"
@@ -122,8 +123,12 @@ float SartharionMainTankForbearanceMultiplier::GetValue(Action* action)
     if (name != "lay on hands" && name != "lay on hands on party")
         return 1.0f;
 
-    bool const held = PlayerbotAI::IsMainTank(bot) && LastTankDefensiveHeld(bot);
-    return held && action->GetTarget() == bot ? 0.0f : 1.0f;
+    Unit* target = action->GetTarget();
+    if (target == bot && PlayerbotAI::IsMainTank(bot) && LastTankDefensiveHeld(bot))
+        return 0.0f;
+
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    return tank && target == tank && DivineProtectionKeptForTorment(tank) ? 0.0f : 1.0f;
 }
 
 float SartharionThreatBrakeMultiplier::GetValue(Action* action)

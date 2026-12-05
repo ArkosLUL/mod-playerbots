@@ -28,6 +28,9 @@ namespace
 {
 constexpr float TENEBRON_BURST_PCT = 95.0f;
 constexpr int32 BREATH_BUTTON_LEAD_MS = 1300;
+constexpr uint32 SPELL_DIVINE_PROTECTION = 498;
+constexpr uint32 SPELL_ARDENT_DEFENDER = 31850;
+constexpr uint32 SPELL_ARDENT_DEFENDER_SPENT = 66233;
 
 char const* TankCooldownWindowName(TankCooldownWindow window)
 {
@@ -71,7 +74,7 @@ bool WindowHeld(Player* bot, TankCooldownWindow window)
         case TankCooldownWindow::GiftWave:
             return lone ? !VesperonGone(bot) : LastTankDefensiveHeld(bot);
         case TankCooldownWindow::Low:
-            return !lone && LastTankDefensiveHeld(bot);
+            return lone ? DivineProtectionKeptForTorment(bot) : LastTankDefensiveHeld(bot);
         default:
             return false;
     }
@@ -131,10 +134,27 @@ bool SartharionBurstWindowOpen(Player* bot)
     return state && state->burstWindowOpen;
 }
 
+bool ArdentDefenderReady(Player* tank)
+{
+    return tank->GetAuraOfRankedSpell(SPELL_ARDENT_DEFENDER) && !tank->HasAura(SPELL_ARDENT_DEFENDER_SPENT);
+}
+
 bool LastTankDefensiveHeld(Player* tank)
 {
     SartharionEncounterState const* state = SartharionStateOf(tank);
     return state && !state->tormentWaveReached && !VesperonGone(tank) && ReadyTankDefensiveCount(tank, false) == 1;
+}
+
+bool DivineProtectionKeptForTorment(Player* tank)
+{
+    SartharionEncounterState const* state = SartharionStateOf(tank);
+    if (!state || !LoneOffTankRaid(tank) || tank->getClass() != CLASS_PALADIN || VesperonGone(tank))
+        return false;
+
+    if (state->tormentUp || state->vesperonTripDone || UnderTwilightTorment(tank))
+        return false;
+
+    return ArdentDefenderReady(tank) && ReadyTankDefensiveSpell(tank, false, 0, 0) == SPELL_DIVINE_PROTECTION;
 }
 
 TankCooldownWindow MainTankCooldownWindow(Player* bot)
