@@ -48,30 +48,14 @@ bool MimironLethalWindowActive(PlayerbotAI* botAI)
         !GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
         return false;
 
-    MimironShockBlastTrigger shockBlast(botAI);
-    if (shockBlast.IsActive())
-        return true;
-
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    if (barrage.IsActive())
-        return true;
-
-    MimironRocketStrikeTrigger rocketStrike(botAI);
-    if (rocketStrike.IsActive())
-        return true;
-
-    MimironDodgeFlamesTrigger dodgeFlames(botAI);
-    if (dodgeFlames.IsActive())
-        return true;
-
-    MimironFrostBombTrigger frostBomb(botAI);
-    return frostBomb.IsActive();
+    Player* bot = botAI->GetBot();
+    return IsMimironShockBlastDue(botAI, bot) || IsMimironBarrageUp(botAI) || IsMimironRocketDodgeDue(botAI, bot) ||
+           IsMimironFlamesDodgeDue(botAI, bot) || IsMimironFrostBombDodgeDue(botAI);
 }
 
 bool MimironFormationHeld(PlayerbotAI* botAI)
 {
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    if (barrage.IsActive())
+    if (IsMimironBarrageUp(botAI))
         return true;
 
     Player* bot = botAI->GetBot();
@@ -163,8 +147,7 @@ bool MimironMeleeSector(PlayerbotAI* botAI)
     if (IsMimironHardModeActive(botAI) && (IsMimironPhase2(botAI) || IsMimironPhase4(bot)))
         return true;
 
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    return barrage.IsActive();
+    return IsMimironBarrageUp(botAI);
 }
 
 bool MimironPhase4MainTank(PlayerbotAI* botAI) { return IsMimironPhase4(botAI->GetBot()); }
@@ -208,8 +191,7 @@ void CutMimironCastsInFire(PlayerbotAI* botAI)
             if (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS)
                 continue;
 
-            MimironDodgeFlamesTrigger dodge(memberAI);
-            if (!dodge.IsActive())
+            if (!IsMimironFlamesDodgeDue(memberAI, memberAI->GetBot()))
                 continue;
         }
 
