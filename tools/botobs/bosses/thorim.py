@@ -170,14 +170,12 @@
                                  height off him, after which accepted move; then the bot-seconds by role, the
                                  `thorim giant sight step action` moves and the `thorim giant sight hold` vetoes
     thorim.py <file> --ramp      from the Runic Colossus's death, each Iron Honor Guard and Dark Rune Acolyte below
-                                 y -400 (those first seen within 10 yd of the Rune Giant's spawn marked summoned):
-                                 engaged when and on whom, its distance from the Giant and health when he took a
-                                 target (within 50 yd his Runic Fortification doubles its health), when it died; then
-                                 the Giant engaged, the ramp adds and the Giant dead, the adds fortified and the health
-                                 that added, and the guards he summoned; last, the bot lead's `thorim.ramphold` stop
-                                 on the hold spot while ramp adds were on him (when it began and ended, and whether
-                                 they died or the cap sent him on) and the Giant's engage after the last Iron Honor
-                                 Guard's, which the core gives 20 s before his next summon
+                                 y -400 (those first seen within 10 yd of the Rune Giant or his spawn marked
+                                 summoned): engaged when and on whom, its distance from the Giant and health when he
+                                 took a target (within 50 yd his Runic Fortification doubles its health), when it
+                                 died; then the Giant engaged, the ramp adds and the Giant dead, the adds fortified and
+                                 the health that added, and the guards he summoned; last, the Giant's engage after the
+                                 last Iron Honor Guard's, which the core gives 20 s before his next summon
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -387,9 +385,6 @@ RAMP_ADDS = (NPC_IRON_HONOR_GUARD, CORRIDOR_ACOLYTE)
 RUNE_GIANT_SPAWN = anchor("THORIM_RUNE_GIANT_SPAWN")
 GIANT_SUMMON_NEAR = 10.0
 FORTIFICATION_RADIUS = 50.0
-RAMP_HOLD = "thorim.ramphold"
-RAMP_HOLDING = "1"
-RAMP_HOLD_ENDS = {"2": "its adds dead", "3": "at the cap"}
 ACOLYTE_STANDOFF = 6.5
 STANDOFF_GAP_MS = 1000
 EVADE_FULL_HP = 99.95
@@ -4072,6 +4067,8 @@ def ramp_adds(trace: Trace) -> dict | None:
         if snap["t"] < since:
             continue
         rows = {row[0]: row for row in snap.get("u", []) if len(row) > 7}
+        giant_row = rows.get(giant)
+        summon_spots = [RUNE_GIANT_SPAWN[:2]] + ([giant_row[1:3]] if giant_row is not None else [])
         for guid, row in rows.items():
             if trace.entries.get(guid) not in RAMP_ADDS or row[2] >= RAMP_Y:
                 continue
@@ -4079,13 +4076,13 @@ def ramp_adds(trace: Trace) -> dict | None:
             if add is None:
                 if row[5] <= 0:
                     continue
-                add = adds[guid] = {"g": guid, "summoned": dist2(row[1:3], RUNE_GIANT_SPAWN[:2]) <= GIANT_SUMMON_NEAR,
-                                    "engaged": None, "victim": None, "last": None, "at aggro": None}
+                summoned = any(dist2(row[1:3], spot) <= GIANT_SUMMON_NEAR for spot in summon_spots)
+                add = adds[guid] = {"g": guid, "summoned": summoned, "engaged": None, "victim": None, "last": None,
+                                    "at aggro": None}
             if add["engaged"] is None and (row[7] or row[5] < ENGAGED_HP):
                 add["engaged"], add["victim"] = snap["t"], row[7]
             if row[5] > 0:
                 add["last"] = snap["t"]
-        giant_row = rows.get(giant)
         if aggro is None and giant_row is not None and giant_row[7]:
             aggro = snap["t"]
             for guid, add in adds.items():
@@ -4135,19 +4132,7 @@ def show_ramp(trace: Trace) -> None:
     guards = [add["engaged"] for add in spawn
               if trace.entries.get(add["g"]) == NPC_IRON_HONOR_GUARD and add["engaged"] is not None]
     last_guard = max(guards) if guards else None
-    print(f"  the lead's hold: {ramp_hold_text(trace, after)}; Giant engaged {span_s(last_guard, ramp['aggro'])} s "
-          f"after the last Iron Honor Guard engaged")
-
-
-def ramp_hold_text(trace: Trace, after) -> str:
-    began = None
-    for note in notes(trace, RAMP_HOLD):
-        value = str(note.get("txt"))
-        if began is None and value == RAMP_HOLDING:
-            began = note["t"]
-        elif began is not None and value in RAMP_HOLD_ENDS:
-            return f"{after(began)} to {after(note['t'])}, ended {RAMP_HOLD_ENDS[value]}"
-    return "none" if began is None else f"from {after(began)}, never ended"
+    print(f"  Giant engaged {span_s(last_guard, ramp['aggro'])} s after the last Iron Honor Guard engaged")
 
 
 def evade_stretches(trace: Trace, end: int) -> list[dict]:
