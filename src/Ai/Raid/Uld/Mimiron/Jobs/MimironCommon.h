@@ -213,6 +213,7 @@ inline constexpr uint32 ULDUAR_MIMIRON_POCKET_SEED_WAIT_MS = 5000;
 inline constexpr uint32 ULDUAR_MIMIRON_POCKET_SEED_LATE_MS = 1000;
 
 inline constexpr float ULDUAR_MIMIRON_MINE_TRIGGER_RADIUS = 3.0f;
+inline constexpr float ULDUAR_MIMIRON_MINE_UNDERFOOT_RADIUS = 2.5f;
 inline constexpr float ULDUAR_MIMIRON_MINE_CLEARANCE = 3.5f;
 inline constexpr float ULDUAR_MIMIRON_MINE_MIN_STEP = 2.0f;
 inline constexpr float ULDUAR_MIMIRON_MINE_MAX_STEP = 5.0f;

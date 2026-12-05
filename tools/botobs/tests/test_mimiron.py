@@ -909,8 +909,9 @@ class OpeningPull(unittest.TestCase):
                       text)
 
 
-MINE_A, MINE_B, MINE_C, MINE_D = 4294970201, 4294970202, 4294970203, 4294970204
-MINES = {MINE_A: (30.0, 0.0), MINE_B: (35.0, 0.5), MINE_C: (10.0, 0.0), MINE_D: (-3.0, 1.0)}
+MINE_A, MINE_B, MINE_C, MINE_D, MINE_E = 4294970201, 4294970202, 4294970203, 4294970204, 4294970205
+MINES = {MINE_A: (30.0, 0.0), MINE_B: (35.0, 0.5), MINE_C: (10.0, 0.0), MINE_D: (-3.0, 1.0),
+         MINE_E: (24.0, 1.0)}
 
 
 def mine_snap(when: int) -> dict:
@@ -943,6 +944,10 @@ def mine_pull() -> list[dict]:
         # under a yard, so no leg at all; then a hit 5 s after it while walking
         move(9000, AGONY, "mimiron shock blast action", 22.5, 0.0),
         {"t": 14000, "e": "dmg", "s": MINE_B, "d": AGONY, "sp": mm.SPELL_MINE_EXPLOSIONS[0], "a": 5000},
+        {"t": 15800, "e": "haz", "sp": 63274, "shape": "sweep", "x": 0.0, "y": 0.0, "z": 364.0, "ttl": 250,
+         "lead": 0.35, "sweep": 0.5, "rate": 0.2, "live": 0.0},
+        {"t": 16000, "e": "dmg", "s": MINE_E, "d": AGONY, "sp": mm.SPELL_MINE_EXPLOSIONS[0], "a": 9000},
+        {"t": 16000, "e": "dmg", "s": MINE_D, "d": BULWARK, "sp": mm.SPELL_MINE_EXPLOSIONS[0], "a": 8000},
         {"t": 20000, "e": "end", "out": "wipe"},
     ]
     records += [move(8000, BULWARK, mm.MINE_STEP, -3.0, -4.0), move(12000, SHADOW, mm.MINE_STEP, 3.0, -4.0)]
@@ -965,9 +970,9 @@ class MinePull(unittest.TestCase):
     def test_a_hit_goes_to_the_recent_leg_of_a_moving_bot_else_standing(self):
         row = mm.mine_rows(self.trace)["P4"]
         self.assertEqual(dict(row["hits"]),
-                         {"mimiron shock blast action": 1, mm.STANDING: 1, mm.OLDER_LEG: 1})
+                         {"mimiron shock blast action": 1, mm.STANDING: 3, mm.OLDER_LEG: 1})
         self.assertEqual(dict(row["damage"]),
-                         {"mimiron shock blast action": 10000, mm.STANDING: 9600, mm.OLDER_LEG: 5000})
+                         {"mimiron shock blast action": 10000, mm.STANDING: 26600, mm.OLDER_LEG: 5000})
         self.assertEqual(dict(row["kills"]), {mm.STANDING: 1})
 
     def test_legs_count_mines_passed_and_ended_beside_but_not_the_one_left(self):
@@ -975,15 +980,21 @@ class MinePull(unittest.TestCase):
         self.assertEqual(legs["mimiron shock blast action"], [1, 1, 1, 0])
         self.assertEqual(legs[mm.FORMATION], [2, 1, 0, 1])
 
-    def test_mine_steps_count_those_begun_at_the_trigger_radius_or_farther(self):
-        self.assertEqual(mm.mine_rows(self.trace)["P4"]["steps"], [2, 1])
+    def test_mine_steps_count_those_begun_at_the_trigger_radius_or_farther_and_the_melee(self):
+        self.assertEqual(mm.mine_rows(self.trace)["P4"]["steps"], [2, 1, 2])
+
+    def test_standing_hits_inside_the_dodge_radius_split_by_the_barrage_band(self):
+        self.assertEqual(dict(mm.mine_rows(self.trace)["P4"]["underfoot"]),
+                         {("ranged", "band"): 1, ("melee", "clear"): 1})
 
     def test_the_view_prints_per_phase(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             mm.show_mines(self.trace)
-        self.assertIn("P4   hits 3 for 24k, killing blows 1", out.getvalue())
-        self.assertIn("mine steps 2, 1 of them from 3.0 yd or farther", out.getvalue())
+        self.assertIn("P4   hits 5 for 41k, killing blows 1", out.getvalue())
+        self.assertIn("mine steps 2 (melee 2), 1 of them from 3.0 yd or farther", out.getvalue())
+        self.assertIn("standing inside the dodge radius: ranged 1 (barrage band 1, clear of it 0),"
+                      " melee 1 (barrage band 0, clear of it 1)", out.getvalue())
 
 
 class SyntheticPull(unittest.TestCase):

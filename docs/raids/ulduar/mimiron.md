@@ -776,7 +776,10 @@ bot, so it cannot keep a bot on one it was already hitting.
 It arms 2.5 s after landing, polls every 500 ms for a player inside **1.9 yd** (3D, centre to centre),
 blasts 3 yd (66351; a creature's AoE adds no reach, so every standing hit sat within 3 yd), and
 self-detonates at 35 s. Ten land exactly 15 yd from the MK II at random bearings (65347,
-`TARGET_DEST_CASTER_RADIUS`, radius idx 18) 8 s after every Shock Blast. Non-selectable, so never in
+`TARGET_DEST_CASTER_RADIUS`, radius idx 18) 8 s after every Shock Blast, or short of it where the line
+meets a wall: with the MK II dragged to the west edge, seven of ten landed 7-8 yd out on the melee stack,
+six dead within 2.1 s. In phase 4 every barrage opens ~2 s after a mine cast (Shock Blast at 20 s then
+every 30, Spinning Up at 30 then every 60). Non-selectable, so never in
 `"possible targets"` and invisible to pathing; `IsMimironSpotMineSafe`
 gates the destination of every Mimiron move **except the barrage dodge**, where the cone kills and a mine
 does not; that step and every fan prefer a mine-clear walk instead.
@@ -804,13 +807,19 @@ walked a bot back and the step pushed it out every 250-500 ms, 365 of a window's
 3 yd or more out, and phase 4's front-row healers spent ~5% of their time on it. A bot 3 yd off is
 outside both the detonation and the blast, so the narrower trigger costs no hit.
 
-**Melee do not dodge mines, and nobody does during a barrage.** Mines land where melee have to stand, so
-the node fired continuously; 10 mines of 3 yd in a 707 yd² circle is ~40% coverage, ~0.4 hits a cycle,
-**roughly 120 dps**, against all of melee uptime and, in phase 4, barrage deaths from being nudged onto a
-cone-blind bearing. Ranged keep the sidestep; every healer spec is `IsRanged` (`PlayerbotAI::IsRanged`
-reads `STRATEGY_TYPE_RANGED`), so "melee" means melee DPS plus warrior, DK, protection paladin and feral
-tanks. **Between phases melee dodge too**: with nothing attackable (`GetMimironRingFocus` null) there is
-no uptime to lose, and mines outlive the MK II (two melee died `follow`ing the master across them). Open:
+**Melee step only off a mine underfoot.** Mines land where melee have to stand, so a 3 yd trigger fired
+continuously; 10 mines of 3 yd in a 707 yd² circle is ~40% coverage, ~0.4 hits a cycle, **roughly 120
+dps**, against all of melee uptime. A melee with a ring focus steps only from a mine within
+`ULDUAR_MIMIRON_MINE_UNDERFOOT_RADIUS` (2.5 yd), where staying is the hit: ~1% of phase 4 melee time, yet
+77 phase 4 and 111 phase 1 melee hits over windows 109-111 came standing inside it. Every healer spec is
+`IsRanged` (`PlayerbotAI::IsRanged` reads `STRATEGY_TYPE_RANGED`), so "melee" means melee DPS plus
+warrior, DK, protection paladin and feral tanks. **Between phases melee dodge at 3 yd too**: with nothing
+attackable (`GetMimironRingFocus` null) there is no uptime to lose, and mines outlive the MK II (two
+melee died `follow`ing the master across them).
+
+**A barrage stops the mine step only inside its swept band**, as with the fire dodge: the fan refuses the
+band at landing. Standing down for the whole window left each phase 4 cast's fresh mines under the bots,
+40 ranged hits standing clear of the band over windows 109-111. Open:
 mines still did 251-418k of phase-1 damage, ~250-390 dps a melee against the ~120 priced above, with
 `set behind` and `reach melee` putting melee on them.
 
@@ -1921,15 +1930,18 @@ charges a bot's `dealt`, splash included, to what it aimed at, lists each part's
 over the chassis, and per role the time aimed at the ACU while it read 2 or more points under both other
 parts;
 `--mines` charges a mine hit to the bot's last leg under 4 s old while it moves, else `standing`,
-judges legs on their straight line, not the navmesh walk, and counts the mine steps begun 3 yd or more
-from the nearest live mine in the snapshot before; `--unreach` gives each `unreach` span with the MK II's health and also
-every rise in it over 3 points between two samples not starting on Self Repair's 0% floor, which
-older traces show too; `--firebots` counts the splash guard by its `veto` rows, which latch per action,
-so episodes rather than ticks, and splits off the Water Spray hits inside a barrage window (Spinning Up's
-cast to the cone's last `sweep` row, else plus 14.5 s), counting victims with no `spray` note in the 3 s
-before, and the hits within 3 s of a walk-back (a fire hold mover's accepted leg within 2.5 s of the
-bot's own spray step: an accepted fire bot leg whose last `mimiron.flee` note reads `spray ok` or
-`spray fallback`, or `spray+N` for a ladder rung, since `NoteDerived` skips a note equal to the last),
+judges legs on their straight line, not the navmesh walk, counts the mine steps begun 3 yd or more
+from the nearest live mine in the snapshot before, and counts as inside the dodge radius a `standing`
+hit on a bot within 3 yd (melee and tanks 2.5) of that mine 0.5 s before, in the barrage band when the
+last `sweep` row under 0.5 s old puts the spot there; `--unreach` gives each `unreach` span with the
+MK II's health and also every rise in it over 3 points between two samples not starting on Self
+Repair's 0% floor, which older traces show too; `--firebots` counts the splash guard by its `veto` rows,
+which latch per action, so episodes rather than ticks, and splits off the Water Spray hits inside a
+barrage window (Spinning Up's cast to the cone's last `sweep` row, else plus 14.5 s), counting victims
+with no `spray` note in the 3 s before, and the hits within 3 s of a walk-back (a fire hold mover's
+accepted leg within 2.5 s of the bot's own spray step: an accepted fire bot leg whose last
+`mimiron.flee` note reads `spray ok` or `spray fallback`, or `spray+N` for a ladder rung, since
+`NoteDerived` skips a note equal to the last),
 the `unsafe` notes (`spray+12 unsafe` on the ladder, `spray unsafe` before it; about one a tick while a
 bot stands in its lane) with the hits within 3 s of one, the ladder legs by rung, the spray cuts, the
 hits on a bot casting in the snapshot 500 ms before, and the rung 0 `spray locked` notes (1.5 s apart
