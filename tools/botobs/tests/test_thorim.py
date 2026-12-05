@@ -1392,6 +1392,7 @@ UPPER_GUARD = (1 << 32) | 42
 FOOT_GUARD = (1 << 32) | 43
 RAMP_ACOLYTE = (1 << 32) | 44
 SUMMONED_GUARD = (1 << 32) | 45
+LATE_SUMMON = (1 << 32) | 47
 
 
 def ramp_pull() -> list[dict]:
@@ -1444,20 +1445,26 @@ class Ramp(unittest.TestCase):
     def test_no_ramp_fight(self):
         self.assertIn("no ramp fight", printed(thorim.show_ramp, load(gauntlet_pull())))
 
-    def test_no_lead_hold(self):
-        self.assertIn("the lead's hold: none; Giant engaged 0.0 s after the last Iron Honor Guard engaged",
+    def test_the_giant_after_the_last_guard(self):
+        self.assertIn("  Giant engaged 0.0 s after the last Iron Honor Guard engaged",
                       printed(thorim.show_ramp, load(ramp_pull())))
 
-    def test_the_lead_held_to_the_cap(self):
-        records = ramp_pull() + [{"t": 19500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 1},
-                                 {"t": 20500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 3}]
-        self.assertIn("the lead's hold: +1.5 s to +2.5 s, ended at the cap;",
-                      printed(thorim.show_ramp, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
-
-    def test_a_lead_hold_left_open(self):
-        records = ramp_pull() + [{"t": 19500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 1}]
-        self.assertIn("the lead's hold: from +1.5 s, never ended;",
-                      printed(thorim.show_ramp, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+    def test_a_guard_summoned_where_the_walked_giant_stands(self):
+        hold_spot = (2187.79, -432.78, 426.39)
+        records = ramp_pull() + [{"t": 0, "e": "unit", "g": LATE_SUMMON, "en": 32875, "n": "Iron Honor Guard",
+                                  "mhp": 235670}]
+        for rec in records:
+            if rec.get("e") != "snap" or rec["t"] < 26000:
+                continue
+            for row in rec["u"]:
+                if row[0] == GIANT:
+                    row[1:4] = hold_spot
+            if rec["t"] == 26000:
+                rec["u"].append([LATE_SUMMON, hold_spot[0] + 1.5, hold_spot[1], hold_spot[2], 0, 100, 0, RANGED])
+        text = printed(thorim.show_ramp, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("summoned Iron Honor Guard engaged +8.0 s on Darter (ranged)", text)
+        self.assertIn("summoned by the Giant 2", text)
+        self.assertIn("  Giant engaged 0.0 s after the last Iron Honor Guard engaged", text)
 
 
 FELGUARD = (2 << 32) | 7

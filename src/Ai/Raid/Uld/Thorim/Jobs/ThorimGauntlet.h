@@ -58,11 +58,6 @@ Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot);
 
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE = 3.0f;
 
-inline constexpr uint32 ULDUAR_THORIM_RAMP_HOLD_CAP_MS = 11000;
-inline constexpr uint32 ULDUAR_THORIM_RAMP_SCAN_INTERVAL_MS = 250;
-
-bool ThorimGauntletRampHold(PlayerbotAI* botAI, Player* bot, Position& out);
-
 Unit* ThorimGauntletGiantHeld(PlayerbotAI* botAI, Player* bot);
 
 bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out);

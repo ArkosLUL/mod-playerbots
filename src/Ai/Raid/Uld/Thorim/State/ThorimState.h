@@ -209,12 +209,6 @@ struct ThorimEncounterState
     uint8 leadNext = 0;
     uint32 leadStepMs = 0;
 
-    RaidObs::ObsValue<ThorimRampHold> rampHold{"thorim.ramphold"};
-    std::unordered_set<ObjectGuid> rampHoldAdds;
-    std::unordered_set<ObjectGuid> rampGuardsEngaged;
-    uint32 rampGuardEngagedMs = 0;
-    uint32 rampScanMs = 0;
-
     RaidObs::ObsValue<bool> marksCleared{"thorim.markscleared"};
 
     std::unordered_set<ObjectGuid> resetDone;

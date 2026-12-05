@@ -283,14 +283,6 @@ enum class ThorimSquad : uint8
     Gauntlet
 };
 
-enum class ThorimRampHold : uint8
-{
-    None,
-    Holding,
-    Released,
-    Capped
-};
-
 enum class ThorimPhase2Role : uint8
 {
     None,

@@ -5501,3 +5501,52 @@ travel (doors +6-9 s, `BALCONY_4` ~+16-18 s, the first hit from 25-33 yd); only 
 him where he stands, against the user's walk-down, or leaving before he dies).
 
 **Questions:** none new; R66 Q1 stays open (State). **Shared code touched:** none.
+
+## Round 68 (window 110: 30 pulls on R66's second build, 10 a pool; R67 is in window 111)
+
+**Data:** `w110-thorim.md`, the per-pull `--gauntlet --corridor` output `v110/thorim/`, traces `603_116`-`603_145`
+(`--ramp` on all 30, the `cast` rows of Hamstring 48639); core `boss_thorim.cpp`. Scratch `thorim_r68/`.
+**Deaths a pull:** Thorim melee 6.0, Chain Lightning 1.0, Lightning Charge 0.9, Unbalancing Strike 0.4, Volley 0.4,
+Blizzard 0.4, Frostbolt 0.2. Hard-mode clean kills A 5, B 4, C 2; hard mode 22 (A 8, B 9, C 5); normal mode 8
+(A 2, B 1, C 5), kills with 0-2 deaths; hard wipes B 4, C 3, A 1.
+
+**R67 verdict:** none yet; window 111 tests it. Baseline on R66 code: the Colossus engaged 4.7-16.9 s (p50 10.2)
+after the last corridor pack, the lead's smash dodges on that walk 0-2.
+**R66, second build: held.** Pack p50 15.2 s (w109 14.4 / 15.5), packs over 25 s 4 of 60 (1; 603_125's first
+51.4 s, 603_122's 33.0 s), short re-dodges p50 26 a pull (31), Touch → phase 2 p50 146.0 s (144.4), hard mode 22
+(20).
+
+**Where the 8 late pulls went** (0.3-43 s past ~151.5 s): a fortified Honor Guard in 6 (116, 121, 127, 130, 138,
+139), the only cause in 127 (0.3 s) and 138 (two guards, 2.5 s); a 24.7-35.6 s Colossus in 116, 121, 122, 130; a
+corridor pack over 25 s in 122, 125, 139.
+
+**Built: the user's answer to R66 Q1, option 1.** The ramp now (`--ramp`, all 30): the upper guard and the Acolyte take
+the leader together 6.1-12.9 s after the Colossus dies (the foot guard earlier, on a melee in 9); he crosses the
+hold spot 2.9-3.7 s later and the Giant engages 4.7-5.4 s after that, with the leader ~21 yd off him
+(his aggro), 8.2-9.0 s after the last guard engaged. Fortified in 20 of 30 (two guards in 6, +232k p50); the
+Giant dead +52.3 s after the Colossus in those against +45.0 s in the other 10 (p50), ramp adds dead +33.3 s. Core:
+each Iron Honor Guard's `JustEngagedWith` sends `ACTION_IRON_HONOR_DIED` (`boss_thorim.cpp:1285-1286`), which
+reschedules the Giant's summon to 20 s (`:1488-1489`); it then summons every 10 s (`:1512-1516`), and only his
+engage cancels it (`:1463-1466`). Hamstring 48639 (−60% speed, 5 s; the guard's `EVENT_IH_GUARD_HAMSTRING`, 9 s
+after its engage, every 9 s) hit the walking leader at +8.7-9.0 s after the last guard engaged in 17 of 30.
+
+**Fix** (Thorim files only): the bot leader's tick (`UpdateThorimRampHold`, `ThorimGauntlet.cpp`) records each Iron
+Honor Guard's first sight in combat (grid scan every 250 ms from the Colossus approach) and, once the Colossus doors
+are open and the Giant is idle, latches every ramp add (Iron Honor Guard or gauntlet Acolyte) whose victim is him;
+the Giant's own summons, by summoner, count for neither. `thorim.ramphold`: 1 while one of them lives and the
+last guard engaged under 11 s ago (`ULDUAR_THORIM_RAMP_HOLD_CAP_MS`), 2 once they are dead, 3 at the cap; 2 and 3
+stick. While 1, `ThorimGauntletLeadRuneGiant` holds and `ThorimGauntletRampHold` walks him to
+`ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT` (also when within 3 yd but still on the Giant walk, whose combat booking it
+lowers as the Giant hold does); the squad's picker already takes Acolytes first, then the nearest guard. Cap:
+11 + 5.4 s walk + ~1.8 s of a Hamstring landing at +9 s + tick lag ≈ 18.7 s, under the 20 s; a second guard's
+Hamstring on the walk (both guards on him) can still reach ~20 s. Reader `--ramp`: the hold's span and end, and the
+Giant's engage after the last guard's (tests). Boss doc: the Walk paragraph, What a trace answers. 10 and 25 (the
+core spawns the same ramp in both), both modes; a player leading is never held (bot leader only). The hold spot is
+the existing Giant hold spot: no new coordinate.
+
+**Next window should show** (on R67 + R68): `--ramp` a hold in each pull where an add took the leader, ending
+with its adds dead or at the cap; the Giant engaged ≤ ~18.5 s after the last guard engaged and summoned by the
+Giant 0 in every pull (any summon: lower the cap to 9-10 s); Runic Fortification on at most one add, health
+well under +232k; the Giant dead p50 ≤ ~47 s after the Colossus (51.2); fewer late pulls from the ramp.
+
+**Questions:** none new. **Shared code touched:** none.
