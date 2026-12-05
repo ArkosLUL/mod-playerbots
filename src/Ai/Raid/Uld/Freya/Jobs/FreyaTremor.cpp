@@ -31,9 +31,9 @@ bool IsFreyaGroundTremorCasting(Unit* boss)
 
 bool IsFreyaGroundTremorHoldDue(PlayerbotAI* botAI, Player* bot)
 {
-    if (!IsFreyaGroundTremorCasting(GetFreyaBossByEntry(botAI)))
+    if (!bot->HasUnitState(UNIT_STATE_CASTING) || IsFreyaArmyChanneling(bot))
         return false;
 
-    return bot->HasUnitState(UNIT_STATE_CASTING) && !IsFreyaArmyChanneling(bot);
+    return IsFreyaGroundTremorCasting(GetFreyaBossByEntry(botAI));
 }
 }
