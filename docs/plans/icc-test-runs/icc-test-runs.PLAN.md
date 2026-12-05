@@ -1,0 +1,182 @@
+# ICC test runs: DC scenarios and runner support for Icecrown Citadel
+
+Goal: the raid polish loop (`docs/plans/raid-test-runs/raid-test-runs.PLAN.md`)
+can run Icecrown Citadel (map 631) pulls on the roster pools `iccn1`-`iccn30`
+(25 normal) and `icch1`-`icch30` (25 heroic), like Ulduar, ToC and OS. The ICC
+strategies are rebuilt (`docs/plans/icc-rebuild/`) but have no trace yet; this
+work's first window gives `r14-closeout.PLAN.md` its traces.
+
+## Status
+
+Phases 1-2 built: DC stage A is `70e32e4` on `rt/dc-icc` (worktree
+`build-toc-wt/rt-dc-icc`), not merged; the runner takes raids `iccn` and `icch`.
+Next: phase 3.
+
+## Decisions (the user, 2026-12-05)
+
+1. **Zone buff** (Strength of Wrynn / Hellscream's Warsong) off in every ICC
+   row: `preData` `SetInstanceData(251, 0)` removes the aura, so every build is
+   tested under the same condition. Live server: `ICC.Buff.Progressive` on,
+   level 0 (5%), growing 5% per weekly lockout with a Lich King kill on the
+   server, test kills included.
+2. **Order:** stage A, then stage B, the Gunship last (stage C). The trash
+   encounters with fork strategies of their own (Rotting Frost Giant, Stinky and
+   Precious, Blood Prince trash, Svalna's Ymirjar, Rimefang and Spinestalker,
+   the Sindragosa gauntlet's waves) get no rows.
+3. **Sindragosa's prerequisite:** kill whelps, handlers and drakes on the fresh
+   instance before the first pull (a new generic DC step), so the row tests
+   Sindragosa alone.
+4. **Loop:** ICC is made ready to join but joins only once Ulduar, ToC and OS
+   are finished. Then a smoke window on the user's go (each built row once on
+   `iccn1`-`iccn3` at 25n and `icch1`-`icch3` at 25h), then the loop's boss
+   groups under its done rule, 25n on `iccn*` and 25h on `icch*` first, the
+   10-man checks after.
+5. **Where DC work lands:** DC worktree branch `rt/dc-icc` from
+   `local/wrath-raid-tests` (the loop's rebuild builds DC's checked-out branch,
+   so a broken commit there stalls it), compile checked, merged by hand between
+   windows like earlier `rt/dc-*` lanes.
+6. **Gear:** quill 49686 and wand 50204 are in
+   `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS` (`configurationOverrides/Playerbot.env`);
+   the ICC pools re-gear once the worldserver restarts on it.
+
+Open, before the Lich King joins the loop: a test kill also raises the live buff
+level for real players.
+
+## Facts
+
+Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
+its `instance_icecrown_citadel.cpp`); DC = `modules/mod-dungeon-clear`
+(`src/TestRun/DcTestDungeonRegistry.{h,cpp}` for rows, `Row`/`StartStep`
+documented in the header).
+
+- **Boss state ids:** Marrowgar 0, Deathwhisper 1, Gunship 2, Saurfang 3,
+  Festergut 4, Rotface 5, Putricide 6, Blood Prince Council 7, Blood-Queen 8,
+  Svalna 9, Valithria 10, Sindragosa 11, Lich King 12, Sindragosa gauntlet 13,
+  Blood Prince door trash 14. Focus creatures use base entries on every
+  difficulty.
+- **Kill-order gate** (`inst` `CheckRequiredBosses` ~1824-1975): Deathwhisper
+  needs 0; Gunship 1; Saurfang 2; Festergut, Rotface 3; Putricide 4, 5;
+  Blood-Queen 7; Sindragosa 10, 13; Lich King 6, 8, 11 (each also its wing's
+  chain back to 3). Marrowgar's and the council's scripts never call it. A
+  failed check evades the boss and teleports the raid to Light's Hammer. Bots
+  can't skip it (RBAC 13 is linked to the moderator role only). `preDone` lists
+  satisfy it; 1 must precede 2 (Deathwhisper's DONE spawns the gunship and
+  resets 2 to NOT_STARTED).
+- **State reverts:** a boss's `Reset` sets its state NOT_STARTED, so a `preDone`
+  boss that evades later (e.g. a prince pulled by the Blood-Queen raid) undoes
+  its DONE. Despawn such a boss (`preDespawn` never calls `Reset`). Instance
+  grids load at creation, so every DB boss has already run its first `Reset`
+  before `preDone`.
+- **`preDespawn`** reaches every DB spawn of an entry in the instance, never
+  summons, and is no death: ICC's death-driven counters (whelps, drakes, door
+  trash) never move.
+- **Members enter before `preDone` runs**, so `OnPlayerEnter` sees the instance
+  untouched: it is what un-hides Saurfang's event NPCs and casts the zone buff.
+- **Roster:** `BossSpawnIndex` holds only kill-credit encounters with a DB
+  spawn: Marrowgar 36612, Deathwhisper 36855, Deathbringer 37813, Festergut
+  36626, Rotface 36627, Putricide 36678, Valanar 37970, Blood-Queen 37955, Lich
+  King 36597. DC's 631 patch (`Data/Events/IcecrownCitadelEvents.cpp`) adds
+  Keleseth 37972 and Taldaram 37973 on DBC bit 7 and Valithria's combat trigger
+  38752 on bit 9 (`DungeonEncounter.dbc` bits stop matching boss-state ids after
+  Blood-Queen). Not on it: Gunship (spell credit), Valithria 36789 (spell
+  credit), Svalna 37126, Sindragosa 36853 (a summon), gauntlet controller 37503.
+  `ValidateScenario` refuses a row with no rostered focus.
+- **Heroic:** entry needs achievement 4530 / 4597, which
+  `DcDungeonAccess::GrantEntry` grants. Each FAIL of Putricide, Blood-Queen,
+  Sindragosa or Lich King spends one of 50 attempts (DC's pull cap is also 50);
+  at 0 they are hidden. A fresh heroic instance keeps the heroic Lich King
+  available (only a normal-mode upper-spire kill locks it, `inst` ~1145).
+- **Instance team** comes from the group leader; it picks the Gunship's ships
+  and captains and Saurfang's event NPC. The pools are all Alliance.
+- **Entrance:** areatrigger 5670 → (76.8638, 2211.37, 30, 3.14965).
+- **Areatriggers to keep drops and paths away from:** 5718 (4357.09, 2769.26,
+  356.073), the Frozen Throne teleport; 5729 (4489.02, 2767.57, 351.101),
+  Blood-Queen's 30-minute Blood Quickening event.
+- **Every drop** is also the wipe revive point, so it lies inside the room's
+  doors and boundary (`inst` ~132-148); navprobe it on the bot filter (point,
+  and a path to the boss) and check aggro ranges per `docs/engine/pitfalls.md`.
+  Gameobject floors (Gunship decks, Lich King platform) are invisible to
+  navprobe; use core landing points there.
+
+### Stage A: built
+
+Every row: comps `Sized(25, 2, 4), Sized(10, 2, 2)`, the zone-buff `preData`,
+pass `BossStateEquals(<id>, DONE)`. Drops navprobed, the Lich King's aside.
+
+| Row | preDone | Start | Drop | Notes |
+|---|---|---|---|---|
+| `icc-marrowgar` | none | aggro | (-358, 2211, 42.32) | Inside his door (x < -338.09); he only attacks targets at x < -337. `preDespawn` 36724, 36725, 37012. |
+| `icc-deathwhisper` | 0 | aggro | (-540, 2211, 57.05) | On the stairs, 32 yd from her room's Deathspeakers (`preDespawn` 36805, 36807, 36808, 36811, 36829); the floor at x -560 is 49.48. Areatrigger 5709's intro is cosmetic and cut by the engage. |
+| `icc-festergut` | 0-3 | aggro | (4267.7, 3095, 360.39) | IN_PROGRESS arrives ~7 s in, when Putricide reaches his balcony (Putricide must live): check DC's start detection copes. Stinky 37025 stays. |
+| `icc-rotface` | 0-3 | aggro | (4445.7, 3095, 360.39) | Same late IN_PROGRESS. Precious 37217 stays. |
+| `icc-putricide` | 0-5 | `AggroStart({}, true)` | (4356.6, 3185, 389.4) | `preState` `BossStateTo(6, NOT_STARTED)`: the evade reruns `Reset`, which clears NOT_SELECTABLE. His `CanAIAttack` wants z 388-410 within 80 yd of (4356, 3211). `preDespawn` Festergut, Rotface: a pull of theirs sends him to watch. |
+| `icc-blood-prince-council` | none | `AggroStart({}, true)` | (4590, 2769, 361.16) | 27 yd from the room trash (`preDespawn` 37571, 37662, 37665, 37666), 94.5 yd from intro NPC 38004, which starts the intro at 100 yd; the princes stand up ~15 s later. Open: does engaging one prince pull the other two. |
+| `icc-blood-queen` | 0-3, 7 | aggro | (4575, 2769, 400.14) | `preDespawn` 37970, 37972, 37973, 38004 (an evading prince would revert 7). HARD_RESET: she respawns 20 s after a wipe. |
+| `icc-valithria` | 0-3 | `AggroStart({37868})` | (4270, 2484, 365.35) | Focus her combat trigger 38752, not her: she is friendly, and the archmages' Corruption on her leaves her own combat state before the pull in doubt. Engage a Risen Archmage (a summon, within DC's 200 yd scan). The repull's `IsEncounterInProgress` covers her fight, so DC needed no change; a wipe is a clean NOT_STARTED and re-arms in ~10-15 s. Open: wipe and kill detection, checked in the smoke window. |
+| `icc-lich-king` | 0-8, 10, 11, 13 (1 before 2) | `GossipStart(38995, {{{10993, 0}}})`, waits for an attackable focus | (529.302, -2124.49, 840.857, 3.1765) | Spell 70860's landing on the platform. Tirion's intro (~60 s) replays every pull and ends with the Lich King aggressive and in combat with the zone, so no `engageAfterGossip`; HARD_RESET respawns Tirion 20 s after a wipe. Fight area within 90 yd of (503.63, -2124.66), 840 < z < 875. |
+
+### Stage B: new generic DC steps
+
+- **`icc-sindragosa`** (decision 3): a step that kills entries on the fresh
+  instance through the death hooks (whelps 37532, handlers 37531, then Rimefang
+  37533 and Spinestalker 37534), after which she is summoned at (4818.70,
+  2483.71, 287.06) and flies to land at (4419.19, 2484.57, 203.38); the start
+  waits for her to be attackable. preDone 0,1,2,3,10,13. Roster patch for 36853.
+  Wipe: HARD_RESET re-summons her at the land point 20 s later; open: whether
+  she still carries CAN_FLY then and the lair areatrigger 5604 re-flies her.
+  Drop near the land point (ground 203.38) or the teleporter landing (4356.58,
+  2565.75, 220.402).
+- **`icc-svalna`**: roster patch for 37126. `preDespawn` the gauntlet Ymirjar
+  37132, 38125, 37127, 37134, 37133 so Crok's escort never pauses. Start:
+  someone in areatrigger 5616 / 5617 / 5618 beside Crok (4356.9, 2673.27,
+  349.47) starts his 37 s intro and the escort; at its end she revives a captain
+  and lands passive, so the start must then engage her once attackable (a
+  teleport start followed by an engage: a new combination). Open: escort
+  duration, whether Revive Champion lands her with no dead captain, her state
+  after each wipe path (Crok's death resets the whole walk).
+- **`icc-deathbringer-saurfang`**: preDone 0,1,2. Needs (a) the event NPC (37200
+  Alliance) and guards un-hidden after `preDone`, as a re-entry or a core hook,
+  and (b) a C++-gossip pick (the menu has no DB id: option index on the NPC's
+  own menu, action `ACTION_START_EVENT`). Each pull replays the intro (Alliance
+  ~15 s after the walk); he is immune until it ends. He evades if any player is
+  on a transport. Drop near the Rise teleporter (-549.073, 2211.29, 539.223),
+  boundary x -565..-465.
+
+### Stage C: Gunship
+
+`icc-gunship`: pass `BossStateEquals(2, DONE)`, preDone 0,1; no killable focus
+(captains hold at 1 hp, victory is the enemy ship's death), so a roster patch or
+a DC change for a focus-less row. Start: board every member onto the docked raid
+ship (their transport must be the ship; bots self-board within 1 s near a
+transport), then gossip Muradin 36948 menu 10875 option 0 (Horde 36939, 10954).
+Wipe: the core teleports the raid to the Rampart 8 s after FAIL and builds a new
+ship 30 s later, colliding with DC's own teleport to the drop; each pull needs
+new rocket packs from Zafod 37184. Dock position unknown offline (taxi path
+1814): read it live.
+
+## Phases
+
+1. **DC stage A** (built). Each stage's DC work: rows through `IccRow` in
+   `DcTestDungeonRegistry.cpp`, ids and points in the `DcIcecrownCitadel`
+   namespace (`Data/Events/DungeonEventTables.h`), roster patches in
+   `IcecrownCitadelEvents.cpp`, gtests in `t/TestTestDungeonRegistry.cpp` and
+   `t/TestBossRoster.cpp`; read DC's `CLAUDE.md`, commits carry `Session:
+   icc-test-runs <phase>`. Compile: `pb-check` doesn't cover DC; use a capped
+   Docker syntax check of the changed DC files against the core and the fork
+   (the session's `scratchpad/dccheck/dc-syntax-check.sh` is one, `DC=` selects
+   the worktree). It compiles no gtest (those need a full build) and fails on
+   two diagnostics outside this work: `DcActionShared.h:26` (clang mismatched
+   tags) and `DcRosterManager.cpp:886` (g++ dangling reference).
+2. **Runner** (built): raids `iccn` (25n) and `icch` (25h) in `tools/raidtest/`,
+   a polish log per stage A encounter, and the ICC row in
+   `raid-test-runs.PLAN.md` § Bosses. A stage B or C row adds its log,
+   `polish/<trace slug>.md`.
+3. **Merge and build:** merge `rt/dc-icc` into `local/wrath-raid-tests`, capped
+   rebuild under the server lock between windows
+   (`docs/plans/raid-test-runs/raid-test-runs.PLAN.md` mechanics).
+4. **Smoke window** (decision 4, server actions only on the user's go):
+   `postmortem.py --verify --probes --coverage` on each trace; failures go to DC
+   (rows) or a polish lane (strategy). Hand the traces to `r14-closeout`.
+5. **Stage B**, then **stage C**, each through phases 1, 3 and 4.
+6. When ICC is in the loop: fold durable facts into
+   `docs/raids/icecrown-citadel/` and DC's README, delete this folder.
