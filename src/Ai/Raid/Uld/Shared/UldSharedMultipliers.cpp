@@ -43,14 +43,35 @@
 #include "YoggSaron.h"
 #include "VehicleActions.h"
 
+#include <algorithm>
 #include <array>
 #include <set>
 #include <string>
+#include <string_view>
 
 using namespace EncounterHelpers;
 
 namespace
 {
+// keep in step with FindTargetValue's name match, or the "find target" read gets skipped when it would find her
+bool ThreatensRazorscaleByName(Player* bot)
+{
+    constexpr std::string_view razorscale = "razorscale";
+    for (auto const& threatened : bot->GetThreatMgr().GetThreatenedByMeList())
+    {
+        Unit* unit = threatened.second->GetOwner();
+        if (!unit)
+            continue;
+
+        std::string const& name = unit->GetName();
+        auto const sameLetter = [](char c, char lower) { return (c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c) == lower; };
+        if (name.size() == razorscale.size() && std::equal(name.begin(), name.end(), razorscale.begin(), sameLetter))
+            return true;
+    }
+
+    return false;
+}
+
 using MechCheck = Acore::NearestCreatureEntryWithLiveStateInObjectRangeCheck;
 using MechSearcher = Acore::CreatureLastSearcher<MechCheck>;
 
@@ -205,7 +226,7 @@ UlduarBurstWindowMultiplier::BurstWindow UlduarBurstWindowMultiplier::EvaluateWi
 
     FindNearestMechs(bot, leviathanMkII, vx001, aerialCommandUnit);
 
-    if (!razorscale)
+    if (!razorscale && ThreatensRazorscaleByName(bot))
         razorscale = AI_VALUE2(Unit*, "find target", "razorscale");
 
     if (!thorim && NearThorimEncounter(bot))
