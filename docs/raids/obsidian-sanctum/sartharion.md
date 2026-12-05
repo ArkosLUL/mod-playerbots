@@ -713,7 +713,7 @@ it ([README.md](README.md#code-layout)).
 - **The first portal waits for a Tenebron at 15% or less** (user's choice; `UpdateTenebronWait`,
   `sartharion.tenebronwait`): from Gift until he dies, for 15 s at most, never once a raider is shifted. The
   damage dealer kept out stays on him too.
-- **The squad enters for Shadron's first acolyte only**, and for each of Vesperon's (user's choice;
+- **The squad enters for Shadron's first acolyte only**, and for each of Vesperon's but as below (user's choice;
   `UpdateShadronTrip`, `sartharion.shadrontrip`). The first is over once Gift falls off Sartharion (its death or
   Shadron's); up to then a Vesperon's beside it changes nothing. For a later one the squad stays on
   Shadron, the mage too; in the realm for Vesperon's it leaves his alone (0.1k a second on them) and walks
@@ -721,6 +721,11 @@ it ([README.md](README.md#code-layout)).
   4:24 at best: a trip takes 19-25 s (272k on four damage dealers), and the drakes lose 4k a second in it,
   17-20k with the squad out. The price: both auras are up while it kills Vesperon's, 22 s or two breaths a trip
   (entering for each, 5 s a pull), which rests on the main tank's button for both.
+- **Vesperon's later acolyte waits for a Shadron at 25% or less** (user's choice; `UpdateVesperonTrip`): his first is
+  over once Torment leaves the main tank (`sartharion.vesperontrip`); a later one that comes up with Shadron landed at
+  25% or less keeps the squad and the mage on the platform until he dies (`sartharion.finishshadron`), and anyone
+  shifted walks out. Entering left Shadron to the mage, and both auras outlasted a paladin main tank's 25 s
+  ([gaps](#known-open-gaps)); with the squad out he dies in 14-19 s, against 19-31 s for a trip.
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
   163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
@@ -761,10 +766,11 @@ it ([README.md](README.md#code-layout)).
   15, so 3.6 s at 10.5 ran 0.3 s late at the median and 0.9 s at worst. 10 of the 19 who died with a left
   wave holding the exit had such a moment. A damage dealer enters at 60% or more, a healer at 30% so it
   does not walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's class nodes never pressed Anti-Magic Shell.
-- **A squad short a member skips Vesperon's acolyte** (user's choice; `sartharion.squadshort`): once a
-  squad damage dealer or all its healers are dead, nobody enters for it, and those inside give up unless
-  it is at 20% or less, leaving Torment up until it dies or a revive fills the squad again. Shadron's first
-  acolyte is still entered. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21.
+- **A squad short a member skips Vesperon's acolyte once Shadron is dead** (user's choice; `sartharion.squadshort`):
+  once a squad damage dealer or all its healers are dead, nobody enters for it, and those inside give up unless
+  it is at 20% or less, leaving Torment up until it dies or a revive fills the squad again. While Shadron lives it
+  still enters and stays: a give-up under Gift left both auras 31-42 s and two paladin main tanks dead. Shadron's
+  first acolyte is entered short too. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
   **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a human called alike): the
@@ -774,12 +780,20 @@ it ([README.md](README.md#code-layout)).
   invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
 - **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
   about 2.5k, most of it a disc priest's wand.
-- **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.7 s of a Flame
+- **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.3 s of a Flame
   Breath's cast** (`FlameBreathLanding`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
   of the time under Gift, 11% under Torment, 56% under both, a buttoned one 1%; a warrior's Last Stand went
-  at the first Gift wave of every pull and was missing at the 3:40 overlap. Breaths land 10.2 s apart, so a
-  12 s button covers two only if it goes up within 1.8 s of the first; pressed as the window opened, 4-5 s
-  ahead, it mostly covered one.
+  at the first Gift wave of every pull and was missing at the 3:40 overlap. Breaths land 10.2-11.1 s apart and
+  the press trails the window by up to 0.3 s, so a 12 s button covers two only if it goes up close to the first:
+  pressed as the window opened 4-5 s ahead it mostly covered one, and at 1.7 s 18 of 114 presses made over 1.5 s
+  ahead missed the second. 1.3 s covers two up to 10.6 s apart.
+- **A holy priest keeps Guardian Spirit for the main tank** (user's choice; `GuardianSpiritKept`, `sartharion
+  guardian spirit`): his class node is held while Shadron and Vesperon live, and the node casts it while a Flame
+  Breath is cast on the main tank under both auras with nothing else to save him: no button of his up past the
+  landing or ready, no unspent Ardent Defender save (its 120 s lockout 66233 marks it spent), him within 40 yd and
+  in sight. It lasts 10 s and saves one killing blow, so the whole 2 s cast serves, also for a priest finishing
+  a heal; next to a ready save one of the two goes unused, since the core orders neither absorb. Left to his
+  class node it went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.
 - **Healers hold X 3244 ±3.5**, at most 35 yd off the main tank's left hold; the raid line reaches 42.
 - **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`), **and a paladin main tank
@@ -796,6 +810,7 @@ it ([README.md](README.md#code-layout)).
 | `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
 | `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
 | `sartharion main tank cooldown`, `sartharion offtank cooldown`, `sartharion realm defensive` | same names | `ACTION_RAID + 7` |
+| `sartharion guardian spirit due` | `sartharion guardian spirit` | `ACTION_RAID + 7` |
 | `sartharion tank shapeshift` | `sartharion tank shapeshift` | `ACTION_RAID + 6` |
 | `sartharion drake landing` | `sartharion drake landing position` | `ACTION_RAID + 5` |
 | `sartharion offtank hold` | `sartharion offtank hold` | `ACTION_RAID + 4` |
@@ -951,8 +966,8 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
 - **At 10 a paladin main tank lives through about 25 s of Gift and Torment together**: Divine Protection takes
   two breaths and locks for 2 min, Ardent Defender saves one, and every further breath is 26-34k through on about
-  31k. Overlaps run longer when Vesperon's second acolyte meets Shadron alive, or a short squad gives up
-  Vesperon's first.
+  31k. A holy priest's Guardian Spirit saves one more; Vesperon's later acolyte meeting Shadron over 25% still
+  runs the overlap long.
 - **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
   its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
   death makes the squad short.
@@ -981,14 +996,15 @@ second with the damage dealers out and in, melee out of reach and under a wave, 
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
-under a button, under Fire Resistance Aura, killing; how many each button covered), `--acolytes` (Shadron's first
+under a button, Fire Resistance Aura or Guardian Spirit, killing; how many each button covered; the Guardian Spirit
+calls), `--acolytes` (Shadron's first
 acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
 shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
 tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
 the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the
 healers' own damage), `--exits` (each death in the realm: when the bot fell under the leave line and was called out, the
 acolyte's health, a live left wave and whether it could outrun it, the squad short; the bots kept out or giving up for a
-short squad), `--landings` (each
+short squad; the stretches it held out to finish Shadron), `--landings` (each
 drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
 Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -1013,8 +1029,11 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
+| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `shadron` (finishing him first) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
 | `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
+| `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
+| `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
+| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable` |
 | `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |

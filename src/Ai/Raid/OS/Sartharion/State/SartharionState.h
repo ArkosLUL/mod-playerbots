@@ -46,6 +46,10 @@ struct SartharionEncounterState
     RaidObs::ObsValue<bool> squadShort{"sartharion.squadshort"};
     RaidObs::ObsGuidSet realmRetreat{"sartharion.realmretreat"};
 
+    bool tormentUp = false;
+    RaidObs::ObsValue<bool> vesperonTripDone{"sartharion.vesperontrip"};
+    RaidObs::ObsValue<bool> finishShadron{"sartharion.finishshadron"};
+
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 
     ObjectGuid offTankDrake;
@@ -65,6 +69,7 @@ bool DrakesGone(Player* bot);
 bool SquadWaitsForTenebron(Player* bot);
 bool ShadronTripDone(Player* bot);
 bool SquadShort(Player* bot);
+bool SquadFinishesShadron(Player* bot);
 
 void TickSartharion(PlayerbotAI* botAI);
 

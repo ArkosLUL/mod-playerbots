@@ -68,6 +68,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionMainTankCooldownTrigger, SartharionMainTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionOffTankCooldownTrigger, SartharionOffTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionRealmDefensiveTrigger, SartharionRealmDefensiveAction>(ACTION_RAID + 7);
+    e.Node<SartharionGuardianSpiritTrigger, SartharionGuardianSpiritAction>(ACTION_RAID + 7);
     e.Node<SartharionTankShapeshiftTrigger, SartharionTankShapeshiftAction>(ACTION_RAID + 6);
     e.Node<SartharionDrakeLandingTrigger, SartharionDrakeLandingPositionAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<SartharionOffTankHoldTrigger, SartharionOffTankHoldAction>(ACTION_RAID + 4, EncounterRow::Mover);
@@ -117,6 +118,8 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion beacon hold", Role::Heal, &BeaconOnMainTank, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
+
+    e.Block("sartharion guardian spirit keep", Role::Heal, &GuardianSpiritKept, 0, {"guardian spirit on party"});
 
     e.Block("sartharion resistance aura hold", Role::Any, &SartharionResistPaladinHolding, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "sanctity aura",

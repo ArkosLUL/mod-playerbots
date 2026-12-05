@@ -1159,3 +1159,67 @@ a healed retreater re-entering at once (entry 60%, release 80%). 25n untouched b
   (median 0.0 s, 17 of 30), hits on others at Shadron's and Vesperon's 7.3k and 3.1k (w106 12.3k and 7.8k). 25n against w104:
   Tenebron held a median 1.10 s (0.32 s), hits on others at Tenebron's 4.6k (6.3k), Shadron's 1.1k (1.4k), Vesperon's 9.4k (15.1k);
   Vesperon landing deaths in 3 of 15 pulls (18 of 60). Watch Tenebron's slower hold.
+
+## Round 19 (window 108, build f33624de4, 10n + 25n, judges r18; stuck)
+
+Read: window 108 job 5 (10n, 30 pulls) and job 6 (25n, 15); every 10n trace through `--exits`, `--trips`, `--acolytes`, `--windows`,
+`--mtbreath`, `--tankheal`, `--deaths`; postmortems of the seven wipes' main tank deaths and the nine realm healer deaths; scratch
+scans of healer externals and tank buttons per pull, and of button presses against breath landings over w105-w108 (10n).
+
+**Stop rules.** Not polished: 10n A 8, B 10, C 5 of 10 clean; 25n 15 of 15. **Stuck:** the main tank under both auras was picked
+in r12 (buttons under both auras), r15 (timed to the breath, none for Gift alone, his Fire Resistance Aura) and r17 (a warrior's
+Shield Wall first) and still starts 4 of the 7 wipes (os30's, a fifth, came under Torment alone). Each fix held for its
+target: dead to a breath 2:40-4:42 in 30 of 73 pulls (w105), 9 of 30 (w107), 7 of 30 now, all paladins. Nothing changes until
+Q17 or a waiver.
+
+**Verdict on r18** (w107 in brackets): confirmed for the realm. Realm deaths 13 (37), none started a wipe (6 of 12); B 10 of 10 (3).
+Of the 13, 9 are the squad's healer (failure 2 in State), 6 died under a left wave, 1 of them outrunnable (19, 10); 1 stayed for an
+acolyte at 15% or less (16); 6 were called out first. A short squad kept bots out of Vesperon's acolyte in 19 pulls and gave up
+inside in 13. The watch item came true: a give-up under Gift left both auras 31 s (os21, a hunter dead to Pyrobuffet 2:48), 42 s
+(os25, the squad's healer dead 3:04) and 41 s (os24); the paladin main tank died at 3:11 and 3:22 and lived in os24 on a Guardian
+Spirit at 3:12.
+
+**Deaths (10n, 105, median 1.5):** Flame Breath 32 (7 pulls), Sartharion's melee 18, own Twilight Shift 10 (9 pulls, the realm
+healer), Vesperon's melee 8, Lava Blaze 6, Shadow Breath 6, Shadron's melee 5, whelps 5, Pyrobuffet 3, Torment 3. Wipe starters:
+the main tank 5 (A os19; C os3, os18, os21, os30), platform healers 1 (A os25), the off-tank 1 (C os12); the main tank died in all 7.
+
+**The failure (stuck): the paladin main tank under a both-aura overlap past 25 s.** Killing blows were single breaths: os3 30.4k
+at 92%, os12 32.7k at 93%, os19 33.7k and os21 33.8k at 100%, os25 30.0k at 98%, os18 27.4k at 60%; each time Ardent Defender's
+save had gone 10-51 s before and Divine Protection was on Forbearance. Both auras lasted 20-27 s in 11 of 13 A / C kills; in the wipes 29 (os12),
+31 (os21), 30 (os19), 39 (os18), 42 s (os25). Two roads to a long overlap:
+
+- Vesperon's second acolyte (3:33-3:39) with Shadron alive at 12-16%: os12, os18, os19, all wipes, 2-15 s after it spawned. Shadron
+  was 51% and 60% at 2:40 in os19 and os18 (a ranged dead at 0:57 to Shadow Breath; a 41 s first trip). The squad then enters and
+  leaves him to the mage. In kills Shadron died 3:06-3:36, before that acolyte.
+- r18's give-up under Gift (above): os21, os25.
+
+os3 is a third, smaller cause: Divine Protection at 2:49.199, breaths on him at 2:50.828 and 3:01.263, 10.43 s apart; it ran out
+64 ms before the second. Over 347 button presses inside a breath's cast (w105-w108), all 233 made within 1.5 s of the landing
+covered two breaths; 18 of the 114 made earlier missed the second (breaths 10.4-11.1 s apart). The press follows the window by
+0-0.3 s in 121 of 141, 1.35 s at most. `BREATH_BUTTON_LEAD_MS` 1700 to 1300 (`SartharionWindows.cpp:29`, 10n only) covers two
+breaths up to 10.6 s apart; 1 of 141 presses would then land after the first breath. Built only with a waiver.
+
+Guardian Spirit, C's holy priest's: generic, on whoever falls under 15% first. It went to others before 2:40 in 7 of 10 C pulls
+(0:02-1:31; os21's priest cast it on himself at 1:31 and died at 1:43), to others inside an overlap in os6 and os12 (3:40, the main
+tank dead at 3:41), to the main tank in os18 (3:11), os24 (3:12, lived) and os15 (3:53).
+
+**Q17 (plan): how should a 10-man end or survive Gift and Torment together past 25 s?** A paladin main tank has one button, locked
+2 min after use, and Ardent Defender's one save; past that each breath kills him about half the time.
+(a) When Vesperon's acolyte comes up while Shadron lives at 25% or less, the squad stays on the platform and finishes him (14-19 s
+at the 21-28k a second the drakes lose with the squad out, against 19-31 s for a trip), then enters. Meets os18 in time (Shadron
+dead about 3:47, the main tank at 3:52), os19 barely (3:41 against 3:42), os12 not (2 s in). At Vesperon's first it meets 17
+of 29 pulls, shortening that overlap but adding Torment alone (13-16k breaths); r16 judged that case even, so (a) may be limited
+to his second and later.
+(b) While Shadron lives, a short squad still enters and stays for Vesperon's acolyte; r18's skip and give-up start at his death.
+Meets os21, os24, os25; a short squad lost 1.3 members a trip and killed it 8 times in 12 (w107).
+(c) C's holy priest keeps Guardian Spirit for the main tank, cast as a breath lands under both auras with no button up and him in
+reach. Meets os3 and os12 once each. (d) None of these.
+Recommended: (a) for Vesperon's second and later acolytes, (b) and (c), with a waiver for the lead fix; all at 10 only. On w108
+that turns C's os3, os18, os21 (C 8 of 10) and likely A's os19, os25; B had no such pull.
+
+**Not picked.** The realm healer (State failure 2): Shadron's leftover acolyte melees her at the portal, against r16's 0.1k a second
+on the squad. Whelps at 1:30-1:43 (5). os25's platform healers; os12's off-tank. 25n: no wipe, 10 deaths, nothing new.
+
+**Next window:** nothing changed for Sartharion; a re-pull of this build only re-measures r18.
+
+Shared code: none touched.

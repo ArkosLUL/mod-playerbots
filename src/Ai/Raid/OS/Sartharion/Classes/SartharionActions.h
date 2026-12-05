@@ -154,6 +154,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class SartharionGuardianSpiritAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion guardian spirit";
+
+    SartharionGuardianSpiritAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class SartharionWaveHotAction : public Action
 {
 public:

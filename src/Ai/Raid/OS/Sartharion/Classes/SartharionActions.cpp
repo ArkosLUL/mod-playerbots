@@ -457,6 +457,12 @@ bool SartharionBeaconAction::Execute(Event /*event*/)
     return tank && botAI->CastSpell(SPELL_BEACON_OF_LIGHT, tank);
 }
 
+bool SartharionGuardianSpiritAction::Execute(Event /*event*/)
+{
+    Player* tank = GuardianSpiritDueOn(botAI);
+    return tank && botAI->CastSpell(SPELL_GUARDIAN_SPIRIT, tank);
+}
+
 bool SartharionWaveHotAction::Execute(Event /*event*/)
 {
     WaveHotCast const cast = WaveHotFor(botAI);

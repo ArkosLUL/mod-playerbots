@@ -103,6 +103,8 @@ bool SartharionMainTankCooldownTrigger::IsActive()
 
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
 
+bool SartharionGuardianSpiritTrigger::IsActive() { return GuardianSpiritDueOn(botAI) != nullptr; }
+
 bool SartharionWaveHotTrigger::IsActive() { return WaveHotFor(botAI).spellId != 0; }
 
 bool SartharionMainTankAuraTrigger::IsActive() { return MainTankFireAuraMissing(botAI); }

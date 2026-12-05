@@ -14,11 +14,15 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
+#include "RaidTankDefensive.h"
+#include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
+#include "SartharionWindows.h"
 #include "SpellAuras.h"
 #include "Value.h"
 
+#include <string_view>
 #include <vector>
 
 namespace OsSartharion
@@ -32,6 +36,10 @@ constexpr int32 WAVE_HOT_LEAVE_MS = 3000;
 constexpr int32 WAVE_HOT_KEEP_MS = 6000;
 constexpr float WAVE_HOT_REACH = 40.0f;
 constexpr float WAVE_HOT_MIN_MANA_PCT = 35.0f;
+
+constexpr uint32 SPELL_ARDENT_DEFENDER = 31850;
+constexpr uint32 SPELL_ARDENT_DEFENDER_SPENT = 66233;
+constexpr float GUARDIAN_SPIRIT_REACH = 40.0f;
 
 struct WaveHot
 {
@@ -92,6 +100,33 @@ bool HolyPaladin(Player* player)
 }
 
 bool HoldsBeaconDuty(Player* bot) { return HolyPaladin(bot) && BeaconDutyBot(bot) == bot; }
+
+bool ArdentDefenderReady(Player* tank)
+{
+    return tank->GetAuraOfRankedSpell(SPELL_ARDENT_DEFENDER) && !tank->HasAura(SPELL_ARDENT_DEFENDER_SPENT);
+}
+
+char const* GuardianSpiritCall(PlayerbotAI* botAI, Player* tank)
+{
+    Player* bot = botAI->GetBot();
+    int32 const left = FlameBreathLeftMs(bot);
+    if (left < 0 || !UnderGiftAndTorment(tank))
+        return nullptr;
+
+    if (tank->HasAura(SPELL_GUARDIAN_SPIRIT))
+        return "up";
+
+    if (RunningTankDefensive(tank, false, static_cast<uint32>(left)) || ReadyTankDefensiveSpell(tank, false, 0, 0))
+        return "button";
+
+    if (ArdentDefenderReady(tank))
+        return "ardent";
+
+    if (!bot->IsWithinCombatRange(tank, GUARDIAN_SPIRIT_REACH) || !bot->IsWithinLOSInMap(tank))
+        return "reach";
+
+    return botAI->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank) ? "due" : "unable";
+}
 
 Player* BeaconTank(Player* bot)
 {
@@ -204,5 +239,35 @@ WaveHotCast WaveHotFor(PlayerbotAI* botAI)
         RaidObs::NoteDerived(bot, "sartharion.wavehot", note);
 
     return cast;
+}
+
+bool GuardianSpiritKept(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return IsOsDutyBot(bot) && bot->HasSpell(SPELL_GUARDIAN_SPIRIT) && LoneOffTankRaid(bot) && !ShadronGone(bot) &&
+           !VesperonGone(bot);
+}
+
+Player* GuardianSpiritDueOn(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) ||
+        !OnThePlatform(bot))
+    {
+        return nullptr;
+    }
+
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    if (!tank || tank == bot || !tank->IsAlive() || !tank->IsInMap(bot) || !OnThePlatform(tank))
+        return nullptr;
+
+    char const* call = GuardianSpiritCall(botAI, tank);
+    if (!call)
+        return nullptr;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "sartharion.guardianspirit", call);
+
+    return std::string_view(call) == "due" ? tank : nullptr;
 }
 }
