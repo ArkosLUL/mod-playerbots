@@ -38,7 +38,7 @@ Next: phase 4, once Ulduar, ToC and OS are finished.
    windows like earlier `rt/dc-*` lanes.
 6. **Gear:** quill 49686 and wand 50204 are in
    `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS` (`configurationOverrides/Playerbot.env`);
-   the ICC pools re-gear once the worldserver restarts on it.
+   all 60 ICC pools were re-geared on it and nobody wears either.
 
 Open, before the Lich King joins the loop: a test kill also raises the live buff
 level for real players.
