@@ -126,6 +126,17 @@ bool ThorimCorridorTrashNear(PlayerbotAI* botAI)
     return std::any_of(targets.guards.begin(), targets.guards.end(), corridorTrash) ||
            std::any_of(targets.acolytes.begin(), targets.acolytes.end(), corridorTrash);
 }
+
+bool ThorimLeadShortOfPullLine(PlayerbotAI* botAI, Player* bot)
+{
+    if (!ThorimRunicSmashImminent(botAI))
+        return false;
+
+    bool leftLane = false;
+    ThorimPreferredGauntletLane(botAI, leftLane);
+    GauntletWaypoint const& pullLine = LaneWaypoints(leftLane)[ULDUAR_THORIM_GAUNTLET_WAYPOINTS - 1];
+    return bot->GetPositionY() > pullLine.position->GetPositionY() + pullLine.radius;
+}
 }
 
 Position const& GetThorimGauntletWaypoint(bool leftLane, uint8 index)
@@ -398,11 +409,20 @@ void AdvanceThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, 
 bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
 {
     ThorimEncounterState const* state = ThorimStateOf(bot);
-    if (!state || !state->leverPulled || state->leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+    if (!state || !state->leverPulled)
         return false;
 
     if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI))
         return false;
+
+    uint8 next = state->leadNext;
+    if (next >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+    {
+        if (!ThorimLeadShortOfPullLine(botAI, bot))
+            return false;
+
+        next = ULDUAR_THORIM_GAUNTLET_WAYPOINTS - 1;
+    }
 
     bool leftLane = false;
     ThorimPreferredGauntletLane(botAI, leftLane);
@@ -411,7 +431,7 @@ bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
         !ThorimGauntletSquadWithin(bot, *state, ULDUAR_THORIM_LEAD_COHESION_DISTANCE))
         return false;
 
-    out = GetThorimGauntletWaypoint(leftLane, state->leadNext);
+    out = GetThorimGauntletWaypoint(leftLane, next);
     return true;
 }
 
@@ -420,7 +440,7 @@ Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot)
     ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS ||
         bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI) ||
-        ThorimGauntletLeaderFighting(botAI, bot))
+        ThorimGauntletLeaderFighting(botAI, bot) || ThorimLeadShortOfPullLine(botAI, bot))
         return nullptr;
 
     Unit* colossus = GetThorimRunicColossus(botAI);

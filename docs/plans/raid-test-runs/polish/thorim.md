@@ -1,7 +1,7 @@
 # Thorim polish log (25-man hard mode)
 
 Reader: `tools/botobs/bosses/thorim.py` (`--help` lists its sections; the banner flags a starved server;
-`raidtest.py report` runs `--summary` on every counted pull). Rounds 1-65: `history/thorim.md`.
+`raidtest.py report` runs `--summary` on every counted pull). Rounds 1-66: `history/thorim.md`.
 
 ## State
 
@@ -11,10 +11,10 @@ player's hit on him from above z 430, once the Rune Giant is dead. The arena squ
 squad (12, two healers) opens the gate (the lever bot's 10 s Opening 68398 from the pack's last death), clears two
 trash packs under the Runic Smash lanes, kills the Runic Colossus (Smash 62339, 37k in a 10 yd frontal cone), the ramp's
 guards and the Rune Giant, walks the balcony and hits him from `BALCONY_5`; Touch → phase 2 p50 135.5 s (w106), 149.3
-(w107, R64's cast), 148.7 (w108); phase 1 + 5 min wipes the raid. Phase 2 (Thorim 27.19 M): tanks hold him on the tank spot
+(w107, R64's cast), 148.7 (w108), 144.4 (w109); the Colossus dies in 16-19 s before Runic Barrier, 28-32 s if it
+lands +9-11 s in (core RNG); phase 1 + 5 min wipes the raid. Phase 2 (Thorim 27.19 M): tanks hold him on the tank spot
 (2110.75, −252.65), the waiting tank 3.5 yd west on the off-tank spot, a swap on every landed Unbalancing Strike
-(instant, a 15 s debuff; +6.3 s, then every 20 s ±0.6 s; lands on 20% of tanks at +6, 45-50% by +106, 55-65% at
-+126-146, 70% from +166 s); a dead tank loses its debuff (R46). Melee on a 3-slot ring (r 8.8, slots at anchor
+(instant, a 15 s debuff; +6.3 s, then every 20 s ±0.6 s; lands 20% at +6, ~50% by +106, 70% from +166 s); a dead tank loses its debuff (R46). Melee on a 3-slot ring (r 8.8, slots at anchor
 +105/+180/+255°) composed off a lit cone ≥60° apart (R38); ranged on 6 camp spots ≥11.6 yd apart, leaving the Lightning
 Charge cone (lit orb 4.5-5.3 s ahead; ±37.5°) by shelter rows, a cone step, or the nearest exit (R48). Chain
 Lightning from +13 s every 15 s, p50 1.0-1.4 s after the lit, 8 targets at ×1.5 a hop (the 5th+ 30-100k), hop 8 yd,
@@ -39,14 +39,13 @@ moved the deaths later. The bear takes most (14.2k/s at +146 s, paladin 9.1). Si
 (A, C, half of B), live 17-29 s, taking only 3.5-4.5% (he walks between them).
 **B against A**: same damage, no paladin to hold half, no resto druid, healers dry by +160 s.
 
-**Compositions.** w108 (R65, 10 pulls a pool): clean A 9, B 4, C 9 of 10, at hard mode A 7, B 0, C 1; normal
-mode 14 of 30 (C 8, all deathless); B's 4 wipes; deaths a pull Thorim melee 3.5, Lightning Charge 0.8, Chain
-Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
+**Compositions.** w109 (R66, 10 pulls a pool): clean A 6, B 3, C 8, at hard mode A 5, B 1, C 1; normal mode 10
+(A 1, B 2, C 7, kills with 0-2 deaths); hard wipes B 6 of 8, A 2, C 1; deaths a pull Thorim melee 6.5, Chain
+Lightning 1.4, Lightning Charge 1.1. Hard clean A/B/C, normal: w108 7/0/1, 14; w107 6/1/1, 7.
 
-**Open failures, ranked** (gauntlet w108; the rest w97: 63 hard pulls, 27 wipes, A 2, B 17, C 8):
-1. The late gauntlet, normal mode 14 of 30 (w107 7), 0.5-43 s late: the leader drags an Honor Guard into the Giant's
-   Runic Fortification, ~8 s in 23 (R66 Q1); C's Acolyte packs, 26-37 s in 6 of its pulls, and a corridor guard's
-   cannot-reach on the tank, 9 and 29 s (both R66).
+**Open failures, ranked** (gauntlet w109; the rest w97: 63 hard pulls, 27 wipes, A 2, B 17, C 8):
+1. The late gauntlet, 3-58 s late: an early Runic Barrier (+8-13 s, 6 of 10); a fortified Honor Guard (R66 Q1); the
+   lead's Colossus walk against the smash dodge (47 s in one, R67); Acolyte packs with many re-dodges.
 2. The tail of a late hold, bare: first tank death past 12 s in B 20 of 22, C 10 of 17, A 4 of 8, the strike the blow in
    17; R63. The holder's Lightning Charge cone hits in its last 4 s before 9 (Q2).
 3. The end after the last tank (Q1): B 5 of 17 and C 5 of 8 wipes end under 3%, A's two under 3%.
@@ -55,9 +54,8 @@ Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
 6. Before the first tank death, a hard pull: Chain Lightning 0.90, Lightning Charge 0.73, Volley 0.32.
 
 **Fixes in place** (round: fix — verdict):
-- R1-R55, held: the user's ring Blizzard step, camp Frost Nova step and Blizzard escape; waiting
-  tank swings only after its taunt; guardian taunts off; holder first 3 s before each strike; healers hold magic
-  dispels; cannot-reach step; swap within 8 yd of the tank spot; class taunts from past 8 yd held while he's loose; camp
+- R1-R55, held (and the user answers below): the Blizzard escape; guardian taunts off; healers hold magic dispels;
+  cannot-reach step; swap within 8 yd of the tank spot; class taunts from past 8 yd held while he's loose; camp
   cone step 45° off; gauntlet healers trail 15 yd; `killing spree` held 5.5-9.0 s after the lit; stalled walks
   re-issue; waiting tank charges held; lit-orb camp cast breaks; strike swap taker at 50%+ or above the holder; the
   Giant's gauntlet sight; pets off cannot-reach mobs.
@@ -65,20 +63,18 @@ Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
   Nova step out of other groups' jump — mixed.
 - R56: the smash dodge breaks casts, re-issues refused walks, holds charges; the leader's Giant cannot-reach step.
   R59: no `flee` up the arena's rim; a stalled start-pack mob is sought. Both held.
-- R57-R63, held (R62: deaths into the tail): `ThorimLateHolds` (from 6 stacks, a paladin 10, a late taker opens
-  on its longest ready cooldown, else one elected healer external, both held while two tanks live; a missed strike
-  starts a new one); a bear without Survival Instincts opens on Barkskin and Frenzied Regeneration; no tank Divine
-  Shield while two tanks live; `ThorimHands` (a bear, DK or warrior in a late hold with no cooldown takes a shielded
-  damage dealer's Hand of Sacrifice, else the waiting tank's; that paladin skips Avenging Wrath till then; a second
-  dealer's Hand, externals after it); a balance druid's Innervate on a healer; a paladin tank keeps Avenging Wrath
-  until Divine Protection is spent; Heroism once the corridor's ranged are down.
-- R64 (manual notes): the lever bot's 10 s Opening; inner smash lanes, the dodge only short of the
-  clearance line; a platform-held bot Thorim takes drops; no phase 2 crowd control — held (smash hits 7.7 → 3.2 a
-  pull), ~14 s more Touch → phase 2.
-- R65: in the corridor packs no `set behind` or melee reach over the smash line while the latch is armed; a pack's tank
-  dodges under 2 yd past the line, to 4 yd past — held for guards (re-dodges 109 → 7 a pull, smash hits 1.4), not the
-  Acolyte (R66).
-- R66: melee reach the corridor Acolyte; a bot steps for a gauntlet mob's cannot-reach flag on him — pending.
+- R57-R63, held (R62: deaths into the tail): the late-hold answers below (`ThorimLateHolds` from 6 stacks, a paladin
+  10; `ThorimHands`, a second Hand); a bear without Survival Instincts opens on Barkskin and Frenzied Regeneration;
+  no tank Divine Shield while two tanks live; a balance druid's Innervate on a healer; a paladin tank keeps Avenging
+  Wrath until Divine Protection is spent; Heroism once the corridor's ranged are down.
+- R64 (manual notes, all held): the lever bot's 10 s Opening (~14 s more Touch → phase 2); inner smash lanes, the
+  dodge only short of the clearance line; a platform-held bot Thorim takes drops; no phase 2 crowd control.
+- R65: no `set behind` or melee reach over the smash line in the packs while the latch is armed; a pack's tank dodges
+  under 2 yd past the line, to 4 yd past — held (re-dodges 109 → 7 a pull) but for the Acolyte.
+- R66: melee reach the Acolyte; a bot steps for a gauntlet mob's cannot-reach flag on him — held (packs over 25 s
+  8 → 1 of 60, no corridor evade); cost: short re-dodges 7 → 31 a pull.
+- R67: a lead past the last waypoint but short of the pull line while the smash runs walks the safe lane to it first
+  (`ThorimLeadShortOfPullLine`) — pending.
 
 **Tried and rejected:**
 - A whole-ring rotation off the cone; trading bearings for Blizzard (R17); a bearing threshold for the ring re-latch (R13);
@@ -88,8 +84,8 @@ Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
   before the swap (R62): the swap follows it by 0.2 s p50.
 - Delaying the only Hand to the tail, or the external to the strike (R63, replayed): 0-3 alive of 16 and 18. A swap off a
   holder under 40% (R63): 39 of B's 66 surviving late holds dip there too.
-- Kicking Sif's Frostbolt (not selectable); a Blizzard step inside his melee reach (R34); holding `reach melee` (R35);
-  holding the waiting tank's weapon strikes (R40); a chain wait under 70% of the time left or released by a slow (R48).
+- Kicking Sif's Frostbolt (not selectable); a Blizzard step inside his reach (R34); holding `reach melee` (R35); the
+  waiting tank's weapon strikes held (R40); a chain wait under 70% of the time left or released by a slow (R48).
 - Dispelling 62338 or 62942: DispelType 0. The third tank for the bear (R54): C's is a DK, first to die in 20 of 22 A pulls.
 - A smash dodge to the nearest safe-lane waypoint from between the lanes (R56): pulls melee off their pack.
 
@@ -124,74 +120,67 @@ Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
 - 2026-12-05 (R65, w108): win back the hard-mode time R64's Opening cast costs, keeping the bots' real 10 s lever
   cast; ~15 s from the walks between the Colossus, the Giant and Thorim.
 
-**Done** (the user, 2026-11-30: "Thorim is good enough"); reopened for R64-R66 by the notes above; no other rounds
-unless asked. **Open:** R66 Q1.
+**Done** (the user, 2026-11-30: "Thorim is good enough"); reopened for R64-R67 by the notes above; no other rounds
+unless asked. **Open, R66 Q1 (with the user; don't build):** the leader walks the upper Iron Honor Guard and the
+Acolyte to the Giant, whose Runic Fortification (+100% health, +50% haste) catches a guard in 17 of 30 (w109: +234k,
+Giant dead +9 s later). Option 1 (recommended): he stops at the hold spot while a ramp add targets him, the squad
+kills them (Acolyte, then guard), he pulls the Giant then, at the latest ~12 s after the last guard engaged. Option
+2: keep the walk.
 
-**Answered, not built** (R63, option 1 each):
-1. **Q1, hold Thorim after the last tank dies** (Open failures 3): a hunter's Distracting Shot (a 6 s taunt; he walks
-   ~25 yd to it), then its Deterrence (5 s unhit), then the second hunter's; a paladin with Divine Shield left uses it
-   and taunts him (he hits the immune paladin meanwhile, as on Algalon, user Q16). ~8-12 s without a death, 3-5% of
-   his health.
-2. **Q2, the holder leaves the Lightning Charge cone** (one charge in seven hits it, 13-26k from +95 s, in the last 4 s
-   before 19 of 88 first tank deaths, w96-97): after that orb's Chain Lightning it steps 1-4 yd aside within his melee
-   reach, so he only turns, and back after the discharge; he and the melee's back arc turn up to 40° for ~3 s.
+**Answered, not built** (R63, option 1 each; Thorim done since):
+1. **Q1, hold Thorim after the last tank** (Open failures 3): a hunter's Distracting Shot (6 s), its Deterrence (5 s),
+   the second hunter's; a paladin with Divine Shield left uses it and taunts. ~8-12 s, 3-5% of him.
+2. **Q2, the holder leaves the Lightning Charge cone** (Open failures 2): after that orb's Chain Lightning it steps 1-4
+   yd aside within his reach, back after the discharge; he and the melee's back arc turn up to 40° for ~3 s.
 
-## Round 66 (window 108: 30 pulls on R65, 10 a pool; w107 as baseline)
+## Round 67 (window 109: 30 pulls on R66, 10 a pool; w108 as baseline)
 
-**Data:** `w108-thorim.md`, the per-pull reader output `v108/thorim/`, traces `603_184`-`603_215` (`--gauntlet`,
-`--corridor`, `--runicsmash`, `--evade`, the new `--ramp`). Scratch `thorim_r66/`.
-**Deaths a pull:** Thorim melee 3.5, Lightning Charge 0.8, Chain Lightning 0.7, Unbalancing Strike 0.2, Blizzard 0.2,
-Volley 0.2. Hard-mode clean kills A 7, B 0, C 1 of 10; normal mode 14 of 30, C 8 of 10 (all deathless kills); B 4 wipes.
+**Data:** `w109-thorim.md`, the per-pull `--gauntlet --corridor` output `v109/thorim/` (and `v108/`), traces
+`603_110`-`603_139` (`--evade`, `--runicsmash`, `--ramp`), `postmortem.py --bot` on each pull's lead. Scratch
+`thorim_r67/`. **Deaths a pull:** Thorim melee 6.5, Chain Lightning 1.4, Lightning Charge 1.1, Unbalancing Strike 0.6,
+Volley 0.6, Blizzard 0.5, Frostbolt 0.3. Hard-mode clean kills A 5, B 1, C 1; normal mode 10 of 30 (A 1, B 2, C 7), all
+kills with 0-2 deaths. B wiped 6 of its 8 hard pulls (w108 4 of 6: the same rate, more of them reached hard mode); A's
+two wipes lost two healers to Chain Lightning by +42 s (uld4) or melee and ranged at 3:53 (uld28).
 
-**R65 verdict: held for the guards, not the Acolyte.** Short re-dodges 109 → 7 a pull, `--runicsmash` hits 3.2 → 1.4, no
-smash death, pack p50 15.4 / 16.7 s (16.1 / 17.8). But packs over 25 s rose to 8 of 60 (2): A 0, B 0, C 7 in 6 pulls
-(the eighth is 603_192's evade below). In each C tail pack melee stood 81-139 bot-seconds past the Acolyte's reach under
-the reach hold while it healed itself unkicked (603_196 pack 1: 30 → 66 → 92%, 36.1 s). Touch → phase 2 p50 148.7 s
-(149.3), normal mode 14 (7).
+**R66 verdict: held.** Melee standing off the Acolyte ≤ 10 bot-s in 59 of 60 packs (max 13.9); packs over 25 s 1 of
+60 (8); pack p50 14.4 / 15.5 s (15.4 / 16.7); `--evade` no corridor mob, only arena Commoners; `--runicsmash` 3.5 hits a
+pull (1.4), no death, 11 of them one landing in 603_115; Touch → phase 2 p50 144.4 s (148.7), hard mode 20 of 30 (16),
+C 3 of 10 (5+ expected).
+**The re-dodges are R66's.** Short re-dodges p50 31 a pull (7), max 165; the move before them is `reach melee` in
+93% (1,111 of 1,194): melee reach the Acolyte inside the band and the dodge takes them back, as R66 meant.
+603_115's cat: `reach melee` to (2224.7, −291.9), 2.3 yd inside the line, dodged to (2221.6, −295.0) every ~0.7 s from
+1:03.8 to 1:09.8. Pulls with 30+ have both packs p50 32.1 s against 27.7, mostly C (five melee in its squad, A and B
+four), but long packs also collect more of them.
 
-**Where the 14 late pulls went** (0.5-43 s past ~151.5 s): mainly a fortified Honor Guard (Q1) in 202, 203, 205, 190,
-194 (0.5-5.4 s late); a C Acolyte tail pack in 188, 191, 196, 204, 211, 215 (all but 188 with a fortified guard too);
-a corridor guard's evade in 192 (29.1 s; 214 lost 9.3 s and held hard mode by 1 s); two fortified guards in 184 (Giant
-44.4 s); a fortified guard and a 28.8 s Colossus in 200.
+**Where the 10 late pulls went** (3-58 s past 150 s): an early Runic Barrier on the Colossus in 6. Scratch
+`colossus.py`: without it he dies in 16.4-19.2 s; landing +9.0-11.4 s in at 50-68% he takes 27.9-32.2 s (115, 118,
+119, 126, 133, 134, 138; 119 still made hard mode); core `EVENT_RC_RUNIC_BARRIER` 10-24 s after the engage, -51%
+damage, no dispel. Then a fortified guard at the Giant (17 of 30, Giant dead +53.7 s after the Colossus against +44.7; 131's
+Giant 46.6 s), and 603_123 (below, 58.5 s late).
 
-**Picked 1: melee held off the Acolyte.** It stands at its spawn x ~2227.5, short of both clearance lines, and is the
-gauntlet's first target; `ThorimRunicSmashReachHeld` (`ThorimColossus.cpp`) holds melee clear of the line from any reach
-ending short of it, and the latch is armed the whole pack fight, so melee never reach it and its kicks go with them.
-New `--corridor` count, melee standing off the Acolyte: tail packs 81-139 bot-s, the rest p50 ~8.
+**Picked: the lead's Colossus walk against the smash dodge** (603_123, uld27 C). Pack 2 died at 1:35.0 and the lead
+(Ulecab, bear) engaged the Colossus at 2:28.4, 53.4 s later (others 5.3-15.7 s): 19 lead walks and 17 smash dodges.
+At 1:23.2, mid-pack, `ThorimGauntletLeaderFighting` read false for a moment and the lead step walked him to the pull
+line (2237.2, −360.5), so `AdvanceThorimGauntletLead` (`ThorimGauntlet.cpp:374`) set `leadNext` 7; `reach melee`
+took him back to the pack at y −324..−345. Once it died, `ThorimGauntletLeadColossus` (`:438`) walked him straight at
+the 29 yd stop, (2232.07, −357.36), then (2224.06, −356.41) once the right lane turned safe: both inside the band.
+Still within waypoint 5's 10 yd radius, `IsThorimRunicSmashDodgeDue` (`ThorimColossus.cpp:229`) sent him back to it,
+(2235.4, −329.05) / (2221.6, −328.01): y −329 ↔ −338 every ~2.5 s until he slipped past y −338 at 2:22. The lead
+planned a leg across the hazard the dodge owns. Seen once in 60 pulls (w108-w109); the others' leads dodged 0-3 times.
 
-**Picked 2: a corridor guard's cannot-reach flag on the gauntlet tank.** `--evade`: 603_192 an Iron Ring Guard at full
-health 1.9 yd off Uldkam 0:52.6-1:21.7 (29.1 s) with 11 bots near it targetless, pack 1 39.6 s; 603_214 2.5 yd off
-Uldtam, 9.3 s. Both tanks stood on the right lane's deep dodge spot by waypoint 1, (2218.5, −276). The chase sets the
-flag on a failed path and clears it only on the next one, which a target standing still never prompts; only the Giant's
-flag on the leader was answered (R56).
+**Fix** (Thorim files only): `ThorimLeadShortOfPullLine` — while the smash latch is armed, a lead past the last
+waypoint but north of its 2 yd radius walks the safe lane to that waypoint first (`ThorimGauntletLeadStep`), and
+`ThorimGauntletLeadColossus` waits until he is there. Both lanes' pull-line waypoints stand clear of the band, so the
+leg never crosses it. Reader: `--gauntlet` prints the Colossus engage after the last corridor pack with the bot lead's
+walks and smash dodges (tests). Boss doc: the Walk paragraph, What a trace answers. 10 and 25, both modes; a player
+leading is never moved (the lead step is the bot lead's only). No new coordinate.
 
-**Fix** (Thorim files only):
-- `ThorimRunicSmashReachHeld` skips the Dark Rune Acolyte (`NPC_DARK_RUNE_ACOLYTE_G`): melee reach it over the line and
-  the dodge brings them back, R64's behaviour for it alone.
-- Any bot's unreachable step answers a gauntlet mob attacking him past the portcullis below the floor line whose flag
-  names him, held 1 s per bot (`ThorimGauntletFlaggingMob`, `ThorimTanks.cpp`; note `thorim.gauntletunreach` per bot,
-  was `thorim.giantunreach`); its point stays in the ramp box or the corridor and, with the latch armed, no nearer the
-  centre than his dodge allows (`ThorimRunicSmashSpotClear`). The review keyed it on the bot the flag names instead
-  of the leader: under a player's lead the bot tank still holds the packs.
-- Reader `--ramp` (new) and the `--corridor` standoff count, with tests; boss doc (Runic Colossus, Pets, Known gaps'
-  walk to the Giant, What a trace answers). 10 and 25, both modes, one code path with or without a player (a player
-  is never moved). No new fixed point to navprobe: the step's point is computed and cut at walls as before.
+**Next window should show:** `--gauntlet` the Colossus engaged ≤ ~16 s after the last corridor pack in every pull,
+the lead's smash dodges ≤ 3; the rest as w109 (Barrier RNG and Q1 set the late pulls).
 
-**Next window should show:** `--corridor` melee standing off the Acolyte under ~10 bot-s a pack, packs over 25 s at most
-2 of 60, short re-dodges under ~40 a pull, `--runicsmash` hits at most ~3 a pull; `--evade` no corridor mob on the tank
-past ~3 s; Touch → phase 2 p50 ~145 s, hard mode 20+ of 30, C 5+ of 10; `--ramp` unchanged until Q1 is answered.
+**Seen, not picked:** the Acolyte re-dodges (a dodge only during the cast for melee on it, or melee on a guard outside
+the band, would be plan changes; packs are the fastest yet); the Giant → phase 2 walk, p50 21.1 s, is ~185 yd of
+travel (doors +6-9 s, `BALCONY_4` ~+16-18 s, the first hit from 25-33 yd); only a plan change cuts it (fighting
+him where he stands, against the user's walk-down, or leaving before he dies).
 
-**Seen, not picked:** followers 2-4 s behind the leader's gather before the Colossus pull; the balcony (first melee
-latch to the hit 3.2 s).
-
-**Q1 (a plan change: the ramp adds before the Giant).** The leader takes the upper Iron Honor Guard and the Acolyte
-first in all 30 pulls (~7 s after the Colossus dies) and walks on to the Giant with them. In 23 a guard still on him
-stood 20-50 yd off the Giant at 52-100% when he engaged, inside Runic Fortification (+100% health, +50% haste): +233k
-health p50; ramp adds dead +34.6 s and Giant +52.7 s after the Colossus (p50), against +23.5 / +44.3 s in the 7 where
-the adds had turned to melee. Five late pulls missed by 0.5-5.4 s, mainly on that. **Option 1 (recommended):** the
-leader stops at the hold spot while a ramp add targets him, the squad kills the adds on him first (the Acolyte, then
-his guard), and he pulls the Giant once they are dead, at the latest ~12 s after the last Honor Guard engaged (the
-Giant summons another 20 s after it): ~8 s in ~3 of 4 pulls, for a pull ~4 s later. Option 2: keep the walk.
-
-**Questions:** Q1. R65's review question (melee off the Acolyte) is dropped: melee reach it again. **Shared code
-touched:** none.
+**Questions:** none new; R66 Q1 stays open (State). **Shared code touched:** none.

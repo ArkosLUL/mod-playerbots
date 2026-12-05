@@ -1736,7 +1736,11 @@ player was on the instance left the corridor standing while he stayed in the are
   pull line: 36.5-37 yd from the Colossus, `GetDistance` 29-29.5 (his combat reach ~6). Farther than the
   30 yd pull test, he walks on to 29 yd, a yard (`ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN`) inside it: a
   stop on the test itself lands a hair either side, and one left just over it re-issued its own point as a
-  duplicate and stood 5.2 s until a DPS pulled. There, once no Iron Ring Guard or corridor Acolyte lives
+  duplicate and stood 5.2 s until a DPS pulled. A leader past the last waypoint but north of its 2 yd radius
+  while the smash runs (a pack fight drew him back) walks the safe lane to it first
+  (`ThorimLeadShortOfPullLine`): a straight Colossus walk from waypoint 5 crosses the centre band inside that
+  waypoint's 10 yd radius, and the dodge pulled him back each time (17 dodges, 47 s, in one window 109 pull).
+  At the stop, once no Iron Ring Guard or corridor Acolyte lives
   within 50 yd and every squad non-healer stands within 20 yd of him
   (`ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE`, under the step's
   15 s cap), he attacks him (`ThorimGauntletColossusPull`, through the encounter picker) and walks on into
@@ -2082,10 +2086,11 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   long since the taker was struck, how long it held; then totals and the tanks' Divine Shields (on him).
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
-  phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s; each Opening (68398) cast, its caster
-  and seconds after the last start-pack mob alive; the gate's opening (the latch) after that mob, and the
-  gauntlet damage dealers within 12 yd of `ULDUAR_THORIM_NEAR_ENTRANCE_POSITION` by then, later (seconds
-  after) or never.
+  phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s; the Colossus engaged after the last
+  corridor pack died, with the bot lead's walks and smash dodges in between; each Opening (68398) cast, its
+  caster and seconds after the last start-pack mob alive; the gate's opening (the latch) after that mob, and
+  the gauntlet damage dealers within 12 yd of `ULDUAR_THORIM_NEAR_ENTRANCE_POSITION` by then, later
+  (seconds after) or never.
 - `--corridor`: per corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte, split at y −320):
   engaged, how long it lived, the gauntlet squad's damage a second, its damage dealers' share of snapshots
   on the move, the bot-seconds its melee stood still targeting its Acolyte from past 6.5 yd; then over the

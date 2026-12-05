@@ -139,7 +139,9 @@
                                  before the taker had been struck, how long it held him; then the totals and the tanks'
                                  Divine Shields, those cast while holding him
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
-                                 Touch of Dominion to phase 2 against its 150 s; each Opening cast on the lever (who,
+                                 Touch of Dominion to phase 2 against its 150 s; the Colossus engaged after the last
+                                 corridor pack died, with the bot lead's walks and `thorim runic smash action` dodges
+                                 in between; each Opening cast on the lever (who,
                                  how long after the last start-pack mob alive) and the gauntlet damage dealers within
                                  12 yd of the gate when it opened, those arriving later and those never
     thorim.py <file> --corridor  each corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte above and below
@@ -280,6 +282,7 @@ NPC_RUNIC_COLOSSUS = 32872
 RUNIC_SMASH = 62465
 SMASH_LANES = {"Thorim Golem Left Hand Bunny": "right", "Thorim Golem Right Hand Bunny": "left"}
 SMASH_DODGE = "thorim runic smash action"
+LEAD_MOVER = "thorim gauntlet lead action"
 SMASH_CAST_MS = 5500
 SMASH_GROUP_MS = 300
 SMASH_DISPLACERS = ("Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat", "Disengage", "Blink",
@@ -3686,7 +3689,36 @@ def show_gauntlet(trace: Trace) -> None:
           f"death")
     mode = "never started" if start is None else ("hard mode" if hard_mode(trace) else "normal mode")
     print(f"  Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s of its {DOMINION_MS // 1000} s, {mode}")
+    show_colossus_approach(trace, marks["colossus"])
     show_lever_openings(trace, marks["lever"])
+
+
+def colossus_approach(trace: Trace, engaged) -> dict | None:
+    deaths = [pack["to"] for pack in corridor_packs(trace)]
+    if engaged is None or not deaths or None in deaths or max(deaths) > engaged:
+        return None
+    since = max(deaths)
+    walks = collections.Counter()
+    dodges = collections.Counter()
+    for rec in trace.of("move"):
+        if not rec.get("ok") or not since <= rec["t"] < engaged:
+            continue
+        if rec.get("by") == LEAD_MOVER:
+            walks[rec.get("g")] += 1
+        elif rec.get("by") == SMASH_DODGE:
+            dodges[rec.get("g")] += 1
+    leader = walks.most_common(1)[0][0] if walks else None
+    return {"since": since, "leader": leader, "walks": walks[leader], "dodges": dodges[leader]}
+
+
+def show_colossus_approach(trace: Trace, engaged) -> None:
+    approach = colossus_approach(trace, engaged)
+    if approach is None:
+        return
+    lead = ("no lead walk" if approach["leader"] is None else
+            f"the lead {trace.name(approach['leader'])} walked {approach['walks']}x, "
+            f"`{SMASH_DODGE}` {approach['dodges']}x")
+    print(f"  Colossus engaged {span_s(approach['since'], engaged)} s after the last corridor pack died; {lead}")
 
 
 def gate_arrivals(trace: Trace, since: int) -> dict:
@@ -4441,7 +4473,8 @@ SECTIONS = (
      "under the holder's Divine Shield or on threat, the taker's Unbalancing Strike, how long it held, and the tanks' "
      "Divine Shields", show_flips),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
-     "Dominion's 150 s; the lever's Opening casts and the gauntlet damage dealers at the gate when it opened",
+     "Dominion's 150 s; the walk from the last corridor pack to the Colossus and the lead's smash dodges on it; the "
+     "lever's Opening casts and the gauntlet damage dealers at the gate when it opened",
      show_gauntlet),
     ("corridor", "the corridor's two trash packs: how long each took, the squad's damage, its damage dealers' time "
      "on the move, Runic Smash crossings against short re-dodges and the move before them, tank-held guards and the "
