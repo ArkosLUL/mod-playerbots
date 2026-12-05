@@ -3514,8 +3514,6 @@ def melee_constrictor_split(rows: dict[int, list[list]], start: int, stop: int,
 
 
 def link_ticks_below(ticks: list[tuple[int, int, float | None]]) -> collections.Counter:
-    """Brain Link ticks per raider taken under BRAIN_LEVEL_Z, from (t, raider, z) rows of 63803 damage; a raider's
-    rows within 200 ms are one tick, and a row with no position is not counted."""
     seen = set()
     below: collections.Counter = collections.Counter()
     for when, raider, z in ticks:

@@ -1446,7 +1446,8 @@ latches per bot per tick what it may take, and `YoggSaronIllusionTentacleAllowed
   Healers and bots off the brain level have no limit, nor has the Chamber past a bot's first tentacle.
 - **Brain Link:** a bot whose partner is alive in its room takes only the partner's target, or with a
   healer partner the tentacle nearest it (`linked`); of two bots the lower GUID leads, a player always
-  does. Its own tentacle or group stays latched for after the link.
+  does. A leader with nothing left takes its partner's target too: `staged`, it sent the partner back to
+  its own group. Its own tentacle or group stays latched for after the link.
 
 **A bot with nothing left allowed joins a live tentacle within `…_STAGE_JOIN_RADIUS` (40 yd) of its
 room's stage spot, else waits on that spot, by the user's choice** (share `joined` / `staged`): waiting

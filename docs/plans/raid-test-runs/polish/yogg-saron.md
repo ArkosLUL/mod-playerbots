@@ -208,6 +208,8 @@ ticks each, Sanity 46 → 0. Window 107: 454 ticks below (103: 126, 105: 296), I
 - `YoggSaronLinkedTentacle` (`YoggSaronIllusions.cpp`, share tick): a bot whose Brain Link partner is alive in its
   room takes only the partner's target (a healer partner: the tentacle nearest it); of two bots the lower GUID
   leads. Share `linked`; its own tentacle or group stays latched. `YoggSaronBrainLinkPartner` split out.
+  Review: a leader with nothing left takes the partner's target too; `staged`, it sent the partner back to
+  its own group.
 - Reader `--phase2` `Brain Link below`; test `link_ticks_below`.
 
 pb-check green.

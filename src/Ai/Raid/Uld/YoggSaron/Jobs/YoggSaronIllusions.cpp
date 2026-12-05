@@ -661,7 +661,7 @@ Unit* YoggSaronTentacleToJoin(PlayerbotAI* botAI, std::vector<Unit*> const& mobs
     return best;
 }
 
-Unit* YoggSaronLinkedTentacle(Player* bot, std::vector<Unit*> const& mobs, YoggSaronRoom room)
+Unit* YoggSaronLinkedTentacle(Player* bot, std::vector<Unit*> const& mobs, YoggSaronRoom room, bool idle)
 {
     Player* partner = YoggSaronBrainLinkPartner(bot);
     if (!partner || mobs.empty() || YoggSaronRoomOf(partner) != room)
@@ -671,7 +671,7 @@ Unit* YoggSaronLinkedTentacle(Player* bot, std::vector<Unit*> const& mobs, YoggS
         return *std::min_element(mobs.begin(), mobs.end(), [partner](Unit* left, Unit* right)
                                  { return partner->GetExactDist2d(left) < partner->GetExactDist2d(right); });
 
-    if (IsYoggSaronBot(partner) && bot->GetGUID() < partner->GetGUID())
+    if (!idle && IsYoggSaronBot(partner) && bot->GetGUID() < partner->GetGUID())
         return nullptr;
 
     ObjectGuid const partnerTarget = partner->GetTarget();
@@ -812,7 +812,7 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
         }
     }
 
-    if (Unit* linked = YoggSaronLinkedTentacle(bot, mobs, room))
+    if (Unit* linked = YoggSaronLinkedTentacle(bot, mobs, room, false))
     {
         share.allowed.assign(1, linked->GetGUID());
         label = "linked";
@@ -830,6 +830,11 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
         {
             allow(join);
             label = "joined";
+        }
+        else if (Unit* linked = YoggSaronLinkedTentacle(bot, mobs, room, true))
+        {
+            allow(linked);
+            label = "linked";
         }
         else
         {
