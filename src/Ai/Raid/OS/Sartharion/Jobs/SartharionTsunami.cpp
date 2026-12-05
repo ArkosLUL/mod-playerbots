@@ -44,8 +44,8 @@ constexpr uint32 TSUNAMI_LATE_MS = 3000;
 constexpr int32 LEAP_WAVE_LEAD_MS = 3000;
 
 constexpr float LEFT_WAVE_SPAWN_X = 3211.0f;
-constexpr float WAVE_MOVES_SECONDS = 3.6f;
-constexpr float WAVE_SPEED = 10.5f;
+constexpr float WAVE_MOVES_SECONDS = 3.4f;
+constexpr float WAVE_SPEED = 14.5f;
 constexpr float RUN_SPEED = 7.0f;
 constexpr float OUTRUN_SLACK_SECONDS = 0.6f;
 constexpr float EXIT_REACH_INSET = 1.0f;

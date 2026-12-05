@@ -49,7 +49,7 @@ C 20. 10n clean: w97-w100 (r10-r12) 0 of ~74 each window; w102 (r13) 3 / 0 / 0 o
 **Open failures at 10, ranked (w107, 30 pulls, 12 wipes by what started them):**
 
 1. The realm squad dying in there: 6 (B 4, C 2). 37 realm deaths: 19 called out under 30% first, 19 under a left wave with the
-   exit held (13 could have outrun it), 25 with the squad short a member, 16 staying for an acolyte at 15% or less. r18 (Q16 b).
+   exit held (10 could have outrun it), 25 with the squad short a member, 16 staying for an acolyte at 15% or less. r18 (Q16 b).
 2. Main tank to Flame Breath, 3:03-3:43: 4 (A 1, B 2, C 1). Dead to a breath 2:40-4:42 in 9 of 30 pulls (A 2, B 4, C 3; w105 30 of
    73). A paladin had spent Divine Protection at 25% before Torment (r12's no hold under 25%) in earlier windows.
 3. The off-tank: 1 (A, Shadow Breath 3:23). Earlier under two drakes and Torment, 3:02-4:05.
@@ -79,7 +79,8 @@ held a median 1.10 s after touchdown (w104 0.32 s). w104: B's warrior main tank 
   Torment: partial (procs 6.0 a pull, was 9.3; their own Twilight Shift's not covered). Both sizes, inbound drakes read off their
   glide spline: confirmed (10n Shadron held at once, 25n Vesperon landing deaths 3 of 15 pulls, was 18 of 60).
 - r18 (10, Q16 b) realm leave line 30% plus 1.5% a yard of walk to the exit's reach, held to 80%, kept only for an acolyte at 6%;
-  the exit through a left wave it outruns; a short squad skips Vesperon's acolyte, those inside give up unless it is at 20%. Not pulled.
+  the exit through a left wave it outruns (front refit in review: 3.4 s, 14.5 yd/s); a short squad skips Vesperon's acolyte,
+  those inside give up unless it is at 20%. Not pulled.
 
 **Tried and rejected:**
 
@@ -148,8 +149,10 @@ could outrun; `TwilightRealmWorthEntering` sent a squad with a dead member in fo
 - `UpdateRealmRetreat` (tick) puts a bot in `sartharion.realmretreat` under 30% plus 1.5% a yard of walk past the exit's 7.78 yd
   reach (`PortalUseReach`), holds it until 80%, and keeps it in only for an acolyte at 6% or less. `RetreatsFromRealm` reads it.
 - `OutrunsLeftWave` (`Jobs/SartharionTsunami.cpp`) lets the exit through under a left wave when the walk to the reach (1 yd inset)
-  and the dodge to Y 551 at 7 yd/s, plus 0.6 s, beat the front (spawn X 3211, moving 3.6 s after the summon at 10.5 yd/s, 8.5 yd
-  half width).
+  and the dodge to Y 551 at 7 yd/s, plus 0.6 s, beat the front (8.5 yd half width ahead of a centre leaving X 3211 at 3.4 s at
+  14.5 yd/s). Review refit it from 3.6 s at 10.5 yd/s: the wave speeds up to ~15 yd/s, and over 482 left waves (the 75 newest
+  traces) the old front ran 0.3 s late at the median, 0.9 s at worst; the new one is the earliest. Outrunnable realm deaths in
+  w107: 10 of 19, was 13.
 - `UpdateSquadShort` sets `sartharion.squadshort` once a damage dealer of the squad or every healer sent is dead.
   `TwilightRealmWorthEntering` then keeps it out of Vesperon's acolyte (`sartharion.realm` `short`), and a bot inside with Shadron's
   trip done or Shadron gone gives up (`giveup`) unless the acolyte is at 20% or less. Shadron's first is still entered.

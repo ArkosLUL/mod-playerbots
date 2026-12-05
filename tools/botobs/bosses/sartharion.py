@@ -35,7 +35,7 @@
     sartharion.py <file> --exits       each death in the realm: when the bot fell under the leave line and was called
                                        out, the acolyte, a left wave and whether it could outrun it, the squad short;
                                        the bots kept out of Vesperon's acolyte or giving up for a short squad
-    sartharion.py <file> --landings   each drake's touchdown: who it was on, when the off-tank held it, hits on others,
+    sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
                                        and the squad's wait for Tenebron before the first portal
     sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
@@ -122,7 +122,8 @@ What the generic views miss here, and what this reads instead:
 - **A realm death reads the bot's snapshots against the leave line the bots use**: 30% plus 1.5% a yard past the
   portal's 7.78 yd use range. A left wave live at the death could be outrun from a snapshot under the line when the walk
   to 1 yd inside that range plus the run north to Y 551, at 7 yd a second with 0.6 s spare, ends before the wave's
-  front (moving from 3.6 s at 10.5 yd a second from X 3211, 8.5 yd wide) reaches the exit point. The squad is short once a
+  front (8.5 yd ahead of a centre leaving X 3211 at 3.4 s at 14.5 yd a second, the earliest of 482 left waves)
+  reaches the exit point. The squad is short once a
   damage dealer of it or all its healers died before.
 - **A touchdown is the drake's first snapshot with a raider in its target**, and it is held from the first one with the
   off-tank there. A whelp's victim is its snapshot target, a pet or ghoul counting as `pet`.
@@ -194,8 +195,8 @@ EXIT_REACH_INSET = 1.0
 RAID_LEFT_Y = 551.0
 RUN_SPEED = 7.0
 OUTRUN_SLACK_S = 0.6
-WAVE_MOVES_S = 3.6
-WAVE_SPEED = 10.5
+WAVE_MOVES_S = 3.4
+WAVE_SPEED = 14.5
 WAVE_HALF_YD = 8.5
 LEFT_WAVE_X = 3211.0
 WAVE_LIFE_MS = 11000

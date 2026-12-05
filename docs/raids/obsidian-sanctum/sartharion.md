@@ -113,7 +113,7 @@ reach is not added).
 | Right | 500,508,516 \| 548,556,564 | 491.5–524.5, 539.5–572.5 | 480–491.5, **524.5–539.5**, 572.5–588 |
 
 **Each wave's gap centres are the other wave's band centres — no position survives both.** Bots react
-per wave, and dodging is Y-only: a band sweeps the whole X range at 10.5 yd/s, outrunning a bot's 7.
+per wave, and dodging is Y-only: a band sweeps the whole X range at up to 15 yd/s, outrunning a bot's 7.
 
 The raid holds **two** corridors (see below). The tank pair carries its own X as well as a Y:
 
@@ -756,10 +756,11 @@ it ([README.md](README.md#code-layout)).
   in 1-3 s, and the acolyte fights within 10 yd of the exit. At a flat 30% with a 15% stay, 37 died inside
   in 30 pulls, 16 of them staying for an acolyte at 1-15%. **Under a left wave it steps out if it outruns
   it** (`OutrunsLeftWave`): the walk to 1 yd inside the use range plus the run north to Y 551, at 7 yd a
-  second with 0.6 s spare, ends before the front (moving from 3.6 s at 10.5 yd a second from X 3211)
-  reaches that point; 13 of the 19 who died with a left wave holding the exit had such a moment. A damage
-  dealer enters at 60% or more, a healer at 30% so it does not walk straight back in. Under 80% there a
-  damage dealer presses `NextMagicDefensive`: the death knight's class nodes never pressed Anti-Magic Shell.
+  second with 0.6 s spare, ends before the front reaches that point. The front is 8.5 yd ahead of a centre
+  leaving X 3211 at 3.4 s at 14.5 yd a second, the earliest of 482 left waves: the wave speeds up to about
+  15, so 3.6 s at 10.5 ran 0.3 s late at the median and 0.9 s at worst. 10 of the 19 who died with a left
+  wave holding the exit had such a moment. A damage dealer enters at 60% or more, a healer at 30% so it
+  does not walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's class nodes never pressed Anti-Magic Shell.
 - **A squad short a member skips Vesperon's acolyte** (user's choice; `sartharion.squadshort`): once a
   squad damage dealer or all its healers are dead, nobody enters for it, and those inside give up unless
   it is at 20% or less, leaving Torment up until it dies or a revive fills the squad again. Shadron's first
