@@ -1741,6 +1741,13 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.fall_rate(series, -1000, 40000))
         self.assertIsNone(yogg_saron.fall_rate([], 0, 1000))
 
+    def test_link_ticks_below_counts_one_tick_a_raider_under_the_platform(self):
+        below_z = yogg_saron.BRAIN_LEVEL_Z - 60.0
+        ticks = [(1000, 1, below_z), (1100, 1, below_z), (1000, 2, below_z), (2000, 1, below_z),
+                 (3000, 1, yogg_saron.BRAIN_LEVEL_Z + 25.0), (4000, 2, None)]
+        self.assertEqual(yogg_saron.link_ticks_below(ticks), {1: 2, 2: 1})
+        self.assertEqual(yogg_saron.link_ticks_below([]), {})
+
     def test_dot_uptime_counts_overlaps_once_and_clips_to_the_window(self):
         casts = [(0, 18000), (10000, 18000), (40000, 15000), (95000, 18000)]
         self.assertEqual(yogg_saron.dot_uptime(casts, 5000, 100000), 23000 + 15000 + 5000)

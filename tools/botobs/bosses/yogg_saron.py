@@ -3513,6 +3513,20 @@ def melee_constrictor_split(rows: dict[int, list[list]], start: int, stop: int,
     return out
 
 
+def link_ticks_below(ticks: list[tuple[int, int, float | None]]) -> collections.Counter:
+    """Brain Link ticks per raider taken under BRAIN_LEVEL_Z, from (t, raider, z) rows of 63803 damage; a raider's
+    rows within 200 ms are one tick, and a row with no position is not counted."""
+    seen = set()
+    below: collections.Counter = collections.Counter()
+    for when, raider, z in ticks:
+        key = (when // 200, raider)
+        if key in seen or z is None or z >= BRAIN_LEVEL_Z:
+            continue
+        seen.add(key)
+        below[raider] += 1
+    return below
+
+
 def show_phase2(trace: Trace) -> None:
     """Everything phase 2 is decided by that is not the brain room: who gets held by a Constrictor and
     for how long, whether Brain Linked pairs ever close, and how often two nodes trade a bot."""
@@ -3579,6 +3593,17 @@ def show_phase2(trace: Trace) -> None:
                   f" + {trace.name(partner)}({trace.role(partner)})"
                   f"  gap median {statistics.median(gaps):.1f} yd, {over} of {len(gaps)} samples over"
                   f" {BRAIN_LINK_RANGE:.0f}")
+
+        ticked = {rec.get("d") for rec in link_dmg if rec.get("d") in roster}
+        rows = snapshot_rows(trace, ticked)
+        placed = [(rec["t"], rec["d"], row_before(rows.get(rec["d"], []), rec["t"]))
+                  for rec in link_dmg if rec.get("d") in ticked]
+        below = link_ticks_below([(when, raider, row[4] if row else None) for when, raider, row in placed])
+        linked = sum(1 for rec in notes(trace, "yogg.share") if rec.get("txt") == "linked")
+        heavy = ", ".join(f"{trace.name(guid)} {count}" for guid, count in below.most_common() if count >= 10)
+        print(f"  Brain Link below   : {sum(below.values())} ticks on {len(below)} raiders"
+              f" ({2 * sum(below.values())} Sanity){', 10 or more: ' + heavy if heavy else ''};"
+              f" `linked` shares {linked}")
     else:
         print("  no 63802 rows - nothing was ever linked")
 

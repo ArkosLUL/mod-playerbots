@@ -1286,6 +1286,11 @@ no aura test can name the partner, and `TooFarFromPlayerWithAura` cannot help �
 `ALLSPELLHOOK_ON_PREPARE` in `UldBotScripts.cpp` latches the pair per instance, skipping the
 self-cast, and expires it after three missed ticks. Both ends walk, unless one is under z 300.
 
+**A pair that goes below together keeps its link**, since only the 10 yd vertical gap breaks it. Left to
+the room share, which gives each end its own tentacle or group 20+ yd apart, that cost 454 ticks (908
+Sanity) in 60 pulls, 434 in illusion rooms, and drained four raiders Insane. So there a bot takes its
+partner's tentacle (share `linked`, below).
+
 They walk to their **midpoint**: one bot chasing another moving away at the same speed never arrives, and
 links left open cost a pull ~480k damage and ~680 Sanity. A midpoint inside the ring, which two bots on
 opposite sides of Yogg produce, is pushed out to `ULDUAR_YOGG_SARON_BODY_KNOCKBACK_CLEAR_RADIUS`.
@@ -1439,6 +1444,9 @@ latches per bot per tick what it may take, and `YoggSaronIllusionTentacleAllowed
 - **Every room:** a player's mark (`rti target`) is always allowed; everything lifts under `…_SHARE_LIFT_MS`
   (25 s) of Induce Madness, since the slowest clear left ~29 s and an uncleared room charms everyone.
   Healers and bots off the brain level have no limit, nor has the Chamber past a bot's first tentacle.
+- **Brain Link:** a bot whose partner is alive in its room takes only the partner's target, or with a
+  healer partner the tentacle nearest it (`linked`); of two bots the lower GUID leads, a player always
+  does. Its own tentacle or group stays latched for after the link.
 
 **A bot with nothing left allowed joins a live tentacle within `…_STAGE_JOIN_RADIUS` (40 yd) of its
 room's stage spot, else waits on that spot, by the user's choice** (share `joined` / `staged`): waiting
@@ -2501,7 +2509,7 @@ hand.
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `p1leave` (the left Guardian's health), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
-| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `spare` (Stormwind, none left for it) / `free` (Chamber) / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
+| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `spare` (Stormwind, none left for it) / `free` (Chamber) / `helper` / `done` / `joined` / `staged` / `lifted` / `linked`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `lane` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `meleeburn` (`yogg`: a healed Guardian left / `free`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
@@ -2521,6 +2529,8 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   decided; `--brain`'s `healer on foot` is the share of the time a held mate stood within heal distance, and
   `flee below` the flee moves within 1.5 s of a facing walk. `--room` counts blessings cast in the first 60 s:
   a paladin still blessing then leaves the classes after it without one.
+- `--phase2`'s `Brain Link below` counts 63803 rows on a raider under z 300 by its last snapshot, rows
+  within 200 ms as one tick.
 - Leaving a portal spot leaves no row either: `--portals` reads it off `yogg.portal` turning from `holding`
   before the open and names the walks accepted in between, counts body detour walks under `holding`,
   and lists bots the open's rebuild sent from within 8 yd of their spot to a farther one, by a snapshot up to

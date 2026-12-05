@@ -71,6 +71,32 @@ void PruneYoggSaronBrainLinks(YoggSaronEncounterState& state)
                 pairs.end());
 }
 
+Player* YoggSaronBrainLinkPartner(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return nullptr;
+
+    uint32 const now = getMSTime();
+    ObjectGuid other;
+    for (YoggSaronBrainLinkPair const& pair : state->brainLinkPairs)
+    {
+        if (getMSTimeDiff(pair.seenMs, now) > ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS)
+            continue;
+
+        if (pair.owner == bot->GetGUID())
+            other = pair.partner;
+        else if (pair.partner == bot->GetGUID())
+            other = pair.owner;
+    }
+
+    Player* partner = other ? ObjectAccessor::FindPlayer(other) : nullptr;
+    if (!partner || !partner->IsAlive() || partner->GetMapId() != bot->GetMapId())
+        return nullptr;
+
+    return partner;
+}
+
 Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -78,27 +104,7 @@ Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI)
     if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return nullptr;
 
-    uint32 const now = getMSTime();
-    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
-
-    ObjectGuid other;
-    if (state)
-    {
-        for (YoggSaronBrainLinkPair const& pair : state->brainLinkPairs)
-        {
-            if (getMSTimeDiff(pair.seenMs, now) > ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS)
-                continue;
-
-            if (pair.owner == bot->GetGUID())
-                other = pair.partner;
-            else if (pair.partner == bot->GetGUID())
-                other = pair.owner;
-        }
-    }
-
-    Player* partner = other ? ObjectAccessor::FindPlayer(other) : nullptr;
-    if (partner && (!partner->IsAlive() || partner->GetMapId() != bot->GetMapId()))
-        partner = nullptr;
+    Player* partner = YoggSaronBrainLinkPartner(bot);
 
     bool const tooFar = partner && bot->GetExactDist2d(partner) > ULDUAR_YOGG_SARON_BRAIN_LINK_CLOSE;
 
