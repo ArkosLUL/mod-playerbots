@@ -23,7 +23,7 @@ Done rule (the user): 25n met in window 96 and again in window 104 (r14); the 10
 10n. A kill counts only with three drake landings in `--offtank` (a `Tenebron`, `Shadron` and `Vesperon`
 spot anchor each; `landing` is only inbound). **The 25-man play must not change** but for what the user orders (r14): gate a
 10-man change on `LoneOffTankRaid` (no second off-tank at the pull), as all of r12, r13, r15-r18 is, but r17's landing read.
-**Stuck (r19):** the main tank under both auras, picked r12, r15, r17, still starts 5 of 7 10n wipes (w108). No code on it
+**Stuck (r19):** the main tank under both auras, picked r12, r15, r17, still starts 4 of 7 10n wipes (w108). No code on it
 without Q17's answer or a waiver.
 
 **Fight model, both sizes.** Drag settles by 0:10. Flame Breath every 10.2 s from 0:08. Waves at 20 s, then every 25 s, side
@@ -44,7 +44,7 @@ breaths of 32-41k through on an unbuttoned main tank (11-12k with neither aura, 
 healer kill it within 40 s 71 times in 99, losing 0.46 a trip; with 3 damage dealers 1 in 9 (1.44 lost), with no healer 2 in 7;
 a short squad in w107 8 of 12, losing 16. A left wave shuts the exit for 7-9 s. A paladin main tank lives through about
 25 s of both auras: Divine Protection takes two breaths (2 min Forbearance after), Ardent Defender saves one, and an unbuttoned
-breath then is 27-34k through on about 31k (w108: 11 of 13 A / C kills had 20-27 s; past 27 s he died 5 times in 6, the
+breath then is 26-34k through on about 31k (w108: 11 of 13 A / C kills had 20-27 s; past 27 s he died 5 times in 6, the
 sixth lived on a Guardian Spirit).
 
 **Composition status.** 25n: window 108 (f33624de4, r18) A 5 of 5 clean, B 5, C 5 (4 needed), as w107 (r17); window 104 (r14)
@@ -54,11 +54,11 @@ r15+r16) 15 of 22, 2 of 26, 7 of 25; w106 (891b80df7, post-merge) 4 of 5, 0 of 5
 
 **Open failures at 10, ranked (w108, 30 pulls, 7 wipes by what started them):**
 
-1. The paladin main tank (A, C) to a Flame Breath under a both-aura overlap past 25 s: 5 (A os19; C os3, os18, os21, os30). Stuck.
-   Overlaps run long when Vesperon's second acolyte (3:33-3:39) meets Shadron alive at 12-16% (os12, os18, os19), or when the
-   squad goes short in Vesperon's first and gives it up (r18: os21, os25; os24 lived on Guardian Spirit). os3: Divine Protection
-   went 1.63 s before a breath and ran out 64 ms before the next (`BREATH_BUTTON_LEAD_MS` 1700, see r19). os30: Torment alone,
-   right wave, at 25%. B's warrior never met a long overlap.
+1. The paladin main tank (A, C) to a Flame Breath: 5 (A os19; C os3, os18, os21, os30), past 25 s of both auras in os18, os19,
+   os21. Stuck. Overlaps run long when Vesperon's second acolyte (3:33-3:39) meets Shadron alive at 12-16% (os12, os18, os19),
+   or when the squad goes short in Vesperon's first and gives it up (r18: os21, os25; os24 lived on Guardian Spirit). os3:
+   Divine Protection went 1.63 s before a breath and ran out 64 ms before the next (`BREATH_BUTTON_LEAD_MS` 1700, see r19).
+   os30: Torment alone, right wave, at 25%. B's warrior never met a long overlap.
 2. The squad's healer in the realm: 9 deaths, all in kills. She stands at the portal or her raid hold (3244, 535.5), 2-4 yd from
    Shadron's leftover acolyte, takes its 2.5-4.8k swings on Twilight Shift's 1.9k a second, and drops through the 30% leave line
    between two health samples (os2: 31% to 8% on one swing), called out in 2 of 9. Her death makes the squad short, so Vesperon's
@@ -149,8 +149,9 @@ scans of healer externals and tank buttons per pull, and of button presses again
 
 **Stop rules.** Not polished: 10n A 8, B 10, C 5 of 10 clean; 25n 15 of 15. **Stuck:** the main tank under both auras was picked
 in r12 (buttons under both auras), r15 (timed to the breath, none for Gift alone, his Fire Resistance Aura) and r17 (a warrior's
-Shield Wall first) and still starts 5 of the 7 wipes. Each fix held for its target: dead to a breath 2:40-4:42 in 30 of 73 pulls
-(w105), 9 of 30 (w107), 7 of 30 now, all paladins. Nothing changes until Q17 or a waiver.
+Shield Wall first) and still starts 4 of the 7 wipes (os30's, a fifth, came under Torment alone). Each fix held for its
+target: dead to a breath 2:40-4:42 in 30 of 73 pulls (w105), 9 of 30 (w107), 7 of 30 now, all paladins. Nothing changes until
+Q17 or a waiver.
 
 **Verdict on r18** (w107 in brackets): confirmed for the realm. Realm deaths 13 (37), none started a wipe (6 of 12); B 10 of 10 (3).
 Of the 13, 9 are the squad's healer (failure 2 in State), 6 died under a left wave, 1 of them outrunnable (19, 10); 1 stayed for an
@@ -180,7 +181,7 @@ covered two breaths; 18 of the 114 made earlier missed the second (breaths 10.4-
 breaths up to 10.6 s apart; 1 of 141 presses would then land after the first breath. Built only with a waiver.
 
 Guardian Spirit, C's holy priest's: generic, on whoever falls under 15% first. It went to others before 2:40 in 7 of 10 C pulls
-(0:02-1:43; os21's priest cast it on himself and died at 1:43), to others inside an overlap in os6 and os12 (3:40, the main
+(0:02-1:31; os21's priest cast it on himself at 1:31 and died at 1:43), to others inside an overlap in os6 and os12 (3:40, the main
 tank dead at 3:41), to the main tank in os18 (3:11), os24 (3:12, lived) and os15 (3:53).
 
 **Q17 (plan): how should a 10-man end or survive Gift and Torment together past 25 s?** A paladin main tank has one button, locked
