@@ -688,11 +688,15 @@ Guardian swings from up to 14 yd.
 
 **Nobody hits a Guardian a tank does not lead on.** `SetInCombatWithZone` hands a fresh one a threatless
 first victim and heal threat reaches every Guardian in combat, so they left the tank a median **+1.0 s**
-after spawning and put 26-41k swings on non-tanks. `YoggSaronGuardianThreatAllows` lets a non-tank start
-one only while its victim is a tank and the bot's threat is under
-`ULDUAR_YOGG_SARON_GUARDIAN_THREAT_START_SHARE` (0.8) of that tank's, and keep it under `…_KEEP_SHARE`
-(0.95); taking one over needs 110% in melee, 130% at range. A bot held off drops to the next tier, Yogg at
-worst, and the `dps target` fallback takes the same test. With no tank alive in the group it opens.
+after spawning and put 26-41k swings on non-tanks. `YoggSaronGuardianThreatAllows` (`YoggSaronThreatGate.h`)
+lets a non-tank start one only while its victim is a tank and the bot's threat is under `START_SHARE` (0.8)
+of that tank's, keep it under `KEEP_SHARE` (0.95), and either way only while its threat plus
+`LANDING_MARGIN` (20k) stays under the takeover (`ThreatManager::ReselectVictim`: 110% of the tank's
+within the Guardian's melee reach, which a melee bot is held to anywhere since its swings land there, 130%
+beyond). A taunt only matches the top threat, near nil on a fresh Guardian, so a share alone let every
+zero-threat bot open on one a tank had just taunted from 30+ yd, and one landing (ranged on Guardians: p90
+15k per snapshot step) took it at the fade. A bot held off drops to the next tier, Yogg at worst, and the
+`dps target` fallback takes the same test. With no tank alive in the group it opens.
 
 Every Guardian tier is picked lowest-health first and then held outright: an order that flips mid-fight
 resets every swing and cast timer in the raid. Phase 1 replaces both with a shared focus, and a much lower
@@ -2623,7 +2627,9 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   `yogg.beacondrag` `release`, a held one to 16 s past its `yogg.returnhold` `wait`), against those by the other
   spawns, and draggers a Guardian killed within 12 s of their release. `held returns` times each `wait` to the
   first tank taunt on a Guardian on that dragger, and counts those at the 8 s cap, never taken, and the draggers
-  dead first. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
+  dead first. `taunt takeovers` counts Guardians that left a tank for a raider within 6 s of a tank's taunt
+  cast on them, those a non-tank cast at since that taunt, and the raiders each set killed −1 to +4 s from the
+  flip. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
   on a raider, outside a beacon drag (claim to release) and its return, within its taunt's 30 yd (or
   Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
   Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on
