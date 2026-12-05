@@ -1049,3 +1049,58 @@ the squad out; Shadron dead before 3:45 in 50% of A, 30% of B and C (0 of 76), t
 those breaths under a button, under 10% killing him (33%); main tank dead to a breath 2:40-4:42 under 15 of 60 (32 of 76). Kills: A 6 of 20, B and C 2 each.
 Watch: main tank 2:45-3:08, off-tank under two drakes 2:45-3:30 (more blazes?), squad's late entries for Vesperon's, exits with Shadron's acolyte up.
 **25n** (Q14): no change to judge, no window needed for r16.
+
+## Round 17 (windows 105 and 106: builds 282e569a9 and 891b80df7, 10n, judge r15 and r16)
+
+Read: window 105 jobs 2 and 4 (73 pulls, r15+r16) and window 106 job 21 (15 pulls, the same play on the post-merge core), every
+trace through scratch scans; `--mtbreath`, `--windows`, `--defensives`, `--acolytes`, `--trips`, `--landings` on the main tank deaths.
+Resumed from an earlier run of this round that stopped at a pause; its realm changes are now Q16, not built.
+
+**Verdicts (w105, A / B / C; w106 agrees).** r16: inside for a later acolyte of Shadron's alone 4 / 1 / 3 bot-seconds a pull
+(asked none; 174 / 106 / 111); Shadron at Vesperon's first 29 / 32 / 26% (asked 25 / 35 / 25); dead before 3:45 18 / 8 / 10 pulls
+(asked 50 / 30 / 30%); the drakes lose 23.4 / 21.1 / 22.2k a second under a later Gift (asked 17k); both auras 23 / 22 / 24 s, its
+breaths under a button 73 / 91 / 73% (asked 70%); kills 17 / 2 / 7 (asked 6 / 2 / 2). Confirmed. Main tank dead to a breath
+2:40-4:42 in 4 / 14 / 12 (asked under 15 of 60 in all): B misses it. r15: mage dead by 2:10 in 1 / 3 / 3 (asked under 8; 30
+of 76 before), whelp deaths by 2:10 in 3 / 5 / 4 pulls (asked under 10; 30 of 76), breaths under both auras buttoned 80% (asked
+70%). Confirmed but for B's main tank at 2:45-3:15 (10 of 26; asked under 4 of 24).
+
+**Deaths by mechanic (w105, 73 pulls):** Flame Breath 160, Sartharion's melee 81, Vesperon's 53, Lava Blaze 52, Twilight Shift 51,
+Shadron's melee 35, Torment 29, whelps 27, Lava Strike 26. What started each wipe: State's ranking.
+
+**Picked: B's main tank under both auras** (A 2, B 17, C 7 wipes). `--windows` on all 26: B's warrior pressed Last Stand in the
+`both` window at 2:40-2:45 in 15 of 17, and died to the second or third breath under it (35-41k through). Last Stand adds health
+and cuts nothing; Shield Wall (60%) went unused in 13 of them. `NextTankDefensive` (`RaidTankDefensive.cpp:60`) offers the
+warrior's buttons shortest cooldown first, and a running one blocks the next (`PickDefensive` returns it as covering).
+Under Gift the main tank also drops Sartharion (the invalid-target trigger, `drop target` at 99; trace 615_89 at 1:26.8) and idles: his
+actions fall from 1.5-2.5 to 0.9-1.1 a second and Sartharion's swings land 0.17-0.21 times a second against 0.13-0.14 off Gift.
+
+**Fixes.**
+
+1. Under both auras a warrior main tank presses Shield Wall first, and nothing while it runs; Last Stand follows it
+   (`NextMainTankButton`; a human main tank is called the same, `ReadyMainTankButton`).
+2. At 10 the main tank keeps Sartharion as his target while Gift is up (`MainTankKeepsTarget` blocks `drop target`).
+3. Second, small: healers deal no damage under Torment at 10 (`SartharionHealerTormentMultiplier`). Every damaging hit of theirs
+   cost them about 2.5k: 959 procs, 2.36M in 103 pulls, three in four on the priests (the disc priest's wand: 7.7k casts), a third
+   in the realm.
+4. The post-merge flight: the core no longer raises the drakes' flight speed rate, so `FindInboundDrake`'s `> 2.0` rate test never
+   passed in w106 and the landing node (off-tank's landing anchor, melee meeting a landing, no add taunts while one is inbound) went
+   dead. A drake now counts as inbound while airborne on a spline ending within 2.5 yd of its landing, ETA the spline's time left.
+   Both sizes; boss-local.
+
+**Q16, the realm squad's deaths.** In w105 the squad lost 82 members in the realm before the main tank died: they retreat at 30%
+(r12, the user's), but at 2-34 yd from the exit they die in the 1-3 s the walk takes; a left wave summoned in the 9 s before keeps
+the exit shut (36); 33 died after the squad's healer had, and a squad down a damage dealer kills the acolyte 1 time in 9. Choice: (a) keep it; (b) retreat at 30% plus 1.5% per yard of walk and keep leaving until 80%, stay only for an acolyte at
+6% (not 15%), step out under a left wave the bot outruns to the left corridor, and once a squad damage dealer or the squad's
+healer is dead nobody enters for Vesperon's acolyte under Torment (those inside leave unless it is at 20%), leaving Torment up
+until it dies or a new squad trip. Recommended (b): it turns most of the 82 into exits, and a short squad's trip feeds the realm
+for a 1-in-9 kill. Its code was written (`sartharion.squadshort`, `sartharion.realmretreat`); `--trips` reads the trips either way.
+
+**Next window should show** (10n, 15+ pulls a design, `--windows`, `--mtbreath`, `--trips`, `--landings`): B's main tank on Shield
+Wall at the first breath under both auras, Last Stand after it; B's main tank dead to a breath 2:40-3:10 in under a third of B
+(17 of 31); his `drop target` gone under Gift and swings on him near 0.14 a second; Torment procs on healers' own damage near none
+(about 9 a pull); `sartharion drake landing position` firing again (about 8 a pull, none in w106) and Shadron held at once.
+Clean kills: A 8 of 10, B 4 of 10, C 5 of 10. Watch: realm deaths (Q16), C's Divine Protection spent before Torment, Judgement of Light gone under Torment.
+**25n:** the landing read is shared; a 25n window should show landings held as in w104.
+
+Shared code: none (all under `src/Ai/Raid/OS/Sartharion`). Reader: `--trips` (Vesperon's acolytes, the realm's damage, healers'
+Torment procs), test `VesperonTrips`.

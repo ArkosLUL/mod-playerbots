@@ -32,6 +32,9 @@
                                        what the drakes lose meanwhile and what the damage dealer kept out was on
     sartharion.py <file> --trips       each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead
                                        in the realm, what hit the squad there, Torment on the healers
+    sartharion.py <file> --exits       each death in the realm: when the bot fell under the leave line and was called
+                                       out, the acolyte, a left wave and whether it could outrun it, the squad short;
+                                       the bots kept out of Vesperon's acolyte or giving up for a short squad
     sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
                                        and the squad's wait for Tenebron before the first portal
     sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
@@ -116,6 +119,12 @@ What the generic views miss here, and what this reads instead:
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
   shut. What hit the squad is a second of one member's time in there.
+- **A realm death reads the bot's snapshots against the leave line the bots use**: 30% plus 1.5% a yard past the
+  portal's 7.78 yd use range. A left wave live at the death could be outrun from a snapshot under the line when the walk
+  to 1 yd inside that range plus the run north to Y 551, at 7 yd a second with 0.6 s spare, ends before the wave's
+  front (8.5 yd ahead of a centre leaving X 3211 at 3.4 s at 14.5 yd a second, the earliest of 482 left waves)
+  reaches the exit point. The squad is short once a
+  damage dealer of it or all its healers died before.
 - **A touchdown is the drake's first snapshot with a raider in its target**, and it is held from the first one with the
   off-tank there. A whelp's victim is its snapshot target, a pet or ghoul counting as `pet`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
@@ -179,6 +188,18 @@ LANDING_FROM_MS = 20000
 FIRE_AURAS = (48947, 27153, 19900, 19899, 19891)
 TENEBRON_ENTRY = 30452
 PORTAL_XY = (3247.29, 529.804)
+PORTAL_REACH_YD = 7.78
+LEAVE_PCT = 30.0
+LEAVE_PCT_PER_YD = 1.5
+EXIT_REACH_INSET = 1.0
+RAID_LEFT_Y = 551.0
+RUN_SPEED = 7.0
+OUTRUN_SLACK_S = 0.6
+WAVE_MOVES_S = 3.4
+WAVE_SPEED = 14.5
+WAVE_HALF_YD = 8.5
+LEFT_WAVE_X = 3211.0
+WAVE_LIFE_MS = 11000
 LAVA_BLAZE = 30643
 FIRE_CYCLONE = 30648
 FLAME_TSUNAMI = 30616
@@ -252,6 +273,7 @@ SQUAD_KEY = "sartharion.portalsquad"
 DEALER_KEY = "sartharion.platformdealer"
 TENEBRON_WAIT_KEY = "sartharion.tenebronwait"
 SHADRON_TRIP_KEY = "sartharion.shadrontrip"
+SQUAD_SHORT_KEY = "sartharion.squadshort"
 GIFT_KEY = "sartharion.gift"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
@@ -262,7 +284,7 @@ FLAME_BREATHS_LISTED = 5
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
               DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
-              GIFT_KEY, os_common.OPENER_KEY)
+              GIFT_KEY, SQUAD_SHORT_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -816,6 +838,61 @@ def realm_hits(trace: Trace) -> dict:
                 entry, "other"))
         hits[role, kind] += amount
     return {"spent": spent, "hits": hits, "healers": healers}
+
+
+def leave_line(row: list) -> tuple[float, float]:
+    walk = max(math.hypot(row[1] - PORTAL_XY[0], row[2] - PORTAL_XY[1]) - PORTAL_REACH_YD, 0.0)
+    return LEAVE_PCT + LEAVE_PCT_PER_YD * walk, walk
+
+
+def outruns(row: list, age_ms: int) -> bool:
+    reach = PORTAL_REACH_YD - EXIT_REACH_INSET
+    distance = math.hypot(row[1] - PORTAL_XY[0], row[2] - PORTAL_XY[1])
+    share = reach / distance if distance > reach else 1.0
+    x = PORTAL_XY[0] + (row[1] - PORTAL_XY[0]) * share
+    y = PORTAL_XY[1] + (row[2] - PORTAL_XY[1]) * share
+    run = (max(distance - reach, 0.0) + max(RAID_LEFT_Y - y, 0.0)) / RUN_SPEED
+    return age_ms / 1000 + run + OUTRUN_SLACK_S < WAVE_MOVES_S + (x - WAVE_HALF_YD - LEFT_WAVE_X) / WAVE_SPEED
+
+
+def realm_deaths(trace: Trace) -> list[dict]:
+    visits = realm_visits(trace)
+    deaths = combat_deaths(trace)
+    squad = os_common.members_of(trace, SQUAD_KEY)
+    left = [when for when, side in wave_starts(trace) if side == "left"]
+    calls = os_common.values_by_bot(trace, REALM_KEY)
+    rows: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
+    acolytes: list[tuple[int, float]] = []
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if not row or len(row) <= 5:
+                continue
+            rows[row[0]].append((snap["t"], row))
+            if trace.entries.get(row[0]) in ACOLYTE_ENTRIES:
+                acolytes.append((snap["t"], row[5]))
+    found = []
+    for death in deaths:
+        guid, when = death["g"], death["t"]
+        visit = next((visit for visit in visits.get(guid, []) if visit["in"] <= when - 1 <= visit["out"]), None)
+        if visit is None:
+            continue
+        held = [(seen, row) for seen, row in rows.get(guid, []) if visit["in"] <= seen <= when and row[5] > 0]
+        under = next(((seen, leave_line(row)[1]) for seen, row in held if row[5] < leave_line(row)[0]), None)
+        wave = max((start for start in left if start <= when <= start + WAVE_LIFE_MS), default=None)
+        outrun = None
+        if wave is not None and under is not None:
+            outrun = next((seen for seen, row in held if seen >= max(under[0], wave) and row[5] < leave_line(row)[0]
+                           and outruns(row, seen - wave)), None)
+        retreat = next((start for value, start, _ in calls.get(guid, []) if value in ("retreat", "giveup")
+                        and visit["in"] <= start <= when), None)
+        lost = [member for member in squad if member != guid and any(
+            other["g"] == member and other["t"] < when for other in deaths)]
+        healers = [member for member in squad if trace.role(member) == "heal"]
+        short = any(trace.role(member) != "heal" for member in lost) or (healers and set(healers) <= set(lost))
+        last = [pct for seen, pct in acolytes if when - SNAP_GAP_MS <= seen <= when]
+        found.append({"t": when, "g": guid, "under": under, "retreat": retreat, "acolyte": min(last, default=None),
+                      "wave": wave, "outrun": outrun, "short": bool(short)})
+    return found
 
 
 def landings(trace: Trace) -> list[dict]:
@@ -1787,6 +1864,33 @@ def show_trips(trace: Trace) -> None:
           f"{healers['dealt'] // 1000}k")
 
 
+def show_exits(trace: Trace) -> None:
+    if not live(trace):
+        return
+    calls = os_common.values_by_bot(trace, REALM_KEY)
+
+    def callers(value: str) -> int:
+        return sum(1 for spans in calls.values() if any(held == value for held, _, _ in spans))
+
+    short = os_common.latch_first(trace, SQUAD_SHORT_KEY)
+    print("squad short: " + (f"from {clock(short)}" if short is not None else "never")
+          + f"; kept out of Vesperon's acolyte {callers('short')} bot(s), gave up inside {callers('giveup')}")
+    found = realm_deaths(trace)
+    print(f"realm deaths: {len(found)}; under the leave line first {sum(1 for row in found if row['under'])}, "
+          f"called out {sum(1 for row in found if row['retreat'] is not None)}, under a left wave "
+          f"{sum(1 for row in found if row['wave'] is not None)} ({sum(1 for row in found if row['outrun'])} could "
+          f"outrun it), squad short {sum(1 for row in found if row['short'])}")
+    for row in found:
+        under = f"under the line {clock(row['under'][0])} {row['under'][1]:.0f} yd out" if row["under"] else "never under the line"
+        called = f", called out {clock(row['retreat'])}" if row["retreat"] is not None else ""
+        acolyte = f"; acolyte {row['acolyte']:.0f}%" if row["acolyte"] is not None else ""
+        wave = ""
+        if row["wave"] is not None:
+            wave = f"; left wave {clock(row['wave'])}, " + (f"outrun from {clock(row['outrun'])}" if row["outrun"] else "no outrun")
+        print(f"  {clock(row['t'])} {trace.name(row['g'])} ({trace.role(row['g'])}): {under}{called}{acolyte}{wave}"
+              + ("; squad short" if row["short"] else ""))
+
+
 def show_landings(trace: Trace) -> None:
     if not live(trace):
         return
@@ -2001,6 +2105,8 @@ SECTIONS = (
      "shifted for a later one alone, what the drakes lose meanwhile", show_acolytes),
     ("trips", "each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead in the realm, what hit the "
      "squad there, Torment on the healers", show_trips),
+    ("exits", "each death in the realm: when the bot fell under the leave line and was called out, the acolyte, a left "
+     "wave and whether it could outrun it, the squad short; the bots kept out or giving up for a short squad", show_exits),
     ("landings", "each drake's touchdown, who it was on and when the off-tank held it, the squad's wait for Tenebron",
      show_landings),
     ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),

@@ -13,6 +13,8 @@
 #include <limits>
 #include <unordered_set>
 
+class GameObject;
+
 namespace OsSartharion
 {
 struct SartharionEncounterState;
@@ -29,6 +31,7 @@ TsunamiForecast TsunamiForecastFor(Player* bot);
 bool LeapHeldByWave(PlayerbotAI* botAI);
 void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced);
 bool WaveClearsY(float y, TsunamiWave wave);
+bool OutrunsLeftWave(Player* bot, GameObject* portal);
 
 CorridorGroup CorridorGroupFor(Player* bot);
 float SafeCorridorY(Player* bot);

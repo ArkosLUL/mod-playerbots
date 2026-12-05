@@ -113,7 +113,7 @@ reach is not added).
 | Right | 500,508,516 \| 548,556,564 | 491.5–524.5, 539.5–572.5 | 480–491.5, **524.5–539.5**, 572.5–588 |
 
 **Each wave's gap centres are the other wave's band centres — no position survives both.** Bots react
-per wave, and dodging is Y-only: a band sweeps the whole X range at 10.5 yd/s, outrunning a bot's 7.
+per wave, and dodging is Y-only: a band sweeps the whole X range at up to 15 yd/s, outrunning a bot's 7.
 
 The raid holds **two** corridors (see below). The tank pair carries its own X as well as a Y:
 
@@ -573,8 +573,8 @@ cannot resolve Sartharion or the drakes**, so in-realm logic must not depend on 
 
 The walk to the portal is not clamped: it sits 17 yd from the southern Safe Area trigger, well inside
 its Range Marker. It also sits 2.2 yd off the left wave line at 532, so entering and leaving both wait
-while a wave can still reach its Y. A shifted bot can't see the tsunamis (phase 1), so
-`ClassifyTsunamiWave` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
+while a wave can still reach its Y ([at 10 a bot leaves under one it outruns](#a-raid-with-one-off-tank-10)). A
+shifted bot can't see the tsunamis (phase 1), so `ClassifyTsunamiWave` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
 bots never in the realm, else anyone still outside. The reach test still runs against the shifted
 bot's own X.
 
@@ -750,11 +750,21 @@ it ([README.md](README.md#code-layout)).
   a bot out of reach to it. The dodge's corridor hold is up to 13 yd from the drake, and `reach melee` is
   held while a wave lives: they stood out of reach 56% of the waves, 31% otherwise. With no such point they
   keep to the corridor.
-- **A shifted bot under 30% leaves** (`RetreatsFromRealm`) unless its focus is at 15% or less: the acolyte
-  fights within 10 yd of the exit, and Torment's Twilight Shift (1.8k a second) and procs (2.4k every
-  2 s) kill one a few seconds later. A damage dealer enters at 60% or more, a healer at 30% so it does not
-  walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's
-  class nodes never pressed Anti-Magic Shell.
+- **A shifted bot leaves under 30% plus 1.5% a yard of walk** past the exit's use range, and keeps leaving
+  until 80% (user's choice; `UpdateRealmRetreat`, `sartharion.realmretreat`), unless its focus is at 6% or
+  less: Torment's Twilight Shift (1.8k a second), procs (2.4k every 2 s) and the acolytes' swings take 30%
+  in 1-3 s, and the acolyte fights within 10 yd of the exit. At a flat 30% with a 15% stay, 37 died inside
+  in 30 pulls, 16 of them staying for an acolyte at 1-15%. **Under a left wave it steps out if it outruns
+  it** (`OutrunsLeftWave`): the walk to 1 yd inside the use range plus the run north to Y 551, at 7 yd a
+  second with 0.6 s spare, ends before the front reaches that point. The front is 8.5 yd ahead of a centre
+  leaving X 3211 at 3.4 s at 14.5 yd a second, the earliest of 482 left waves: the wave speeds up to about
+  15, so 3.6 s at 10.5 ran 0.3 s late at the median and 0.9 s at worst. 10 of the 19 who died with a left
+  wave holding the exit had such a moment. A damage dealer enters at 60% or more, a healer at 30% so it
+  does not walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's class nodes never pressed Anti-Magic Shell.
+- **A squad short a member skips Vesperon's acolyte** (user's choice; `sartharion.squadshort`): once a
+  squad damage dealer or all its healers are dead, nobody enters for it, and those inside give up unless
+  it is at 20% or less, leaving Torment up until it dies or a revive fills the squad again. Shadron's first
+  acolyte is still entered. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
   **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a human called alike): the
@@ -969,7 +979,9 @@ acolyte and later ones: his health, the seconds of Gift, Torment and both until 
 shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
 tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
 the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the
-healers' own damage), `--landings` (each
+healers' own damage), `--exits` (each death in the realm: when the bot fell under the leave line and was called out, the
+acolyte's health, a live left wave and whether it could outrun it, the squad short; the bots kept out or giving up for a
+short squad), `--landings` (each
 drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
 Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -994,7 +1006,9 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `retreat` (leaving shifted) |
+| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
+| `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
+| `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |
 | `sartharion.shadrontrip` | Shadron's first acolyte is over and the squad enters for no later one, `1`/`0`, restated every tick |

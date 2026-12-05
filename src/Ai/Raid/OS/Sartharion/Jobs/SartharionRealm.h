@@ -29,9 +29,12 @@ bool PlatformHealer(Player* member);
 bool LastPlatformHealer(Player* bot);
 bool TwilightAddsAlive(Player* bot);
 bool TwilightRealmWaveWait(Player* bot);
+float PortalUseReach(Player* bot, GameObject* portal);
 
 void UpdateTenebronWait(SartharionEncounterState& state, Player* bot);
 void UpdateShadronTrip(SartharionEncounterState& state, Player* bot);
+void UpdateSquadShort(SartharionEncounterState& state, Player* bot);
+void UpdateRealmRetreat(SartharionEncounterState& state, Player* bot);
 void ElectPortalSquad(SartharionEncounterState& state, Player* bot);
 }
 
