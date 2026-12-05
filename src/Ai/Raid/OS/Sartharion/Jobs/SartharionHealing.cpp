@@ -13,13 +13,16 @@
 #include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
+#include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "Value.h"
 
 #include <string_view>
@@ -40,6 +43,7 @@ constexpr float WAVE_HOT_MIN_MANA_PCT = 35.0f;
 constexpr uint32 SPELL_ARDENT_DEFENDER = 31850;
 constexpr uint32 SPELL_ARDENT_DEFENDER_SPENT = 66233;
 constexpr float GUARDIAN_SPIRIT_REACH = 40.0f;
+constexpr int32 GUARDIAN_SPIRIT_REACT_MS = 500;
 
 struct WaveHot
 {
@@ -106,9 +110,23 @@ bool ArdentDefenderReady(Player* tank)
     return tank->GetAuraOfRankedSpell(SPELL_ARDENT_DEFENDER) && !tank->HasAura(SPELL_ARDENT_DEFENDER_SPENT);
 }
 
-char const* GuardianSpiritCall(PlayerbotAI* botAI, Player* tank)
+Player* GuardianSpiritTank(Player* bot)
 {
-    Player* bot = botAI->GetBot();
+    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) ||
+        !OnThePlatform(bot))
+    {
+        return nullptr;
+    }
+
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    if (!tank || tank == bot || !tank->IsAlive() || !tank->IsInMap(bot) || !OnThePlatform(tank))
+        return nullptr;
+
+    return tank;
+}
+
+char const* GuardianSpiritCall(Player* bot, Player* tank)
+{
     int32 const left = FlameBreathLeftMs(bot);
     if (left < 0 || !UnderGiftAndTorment(tank))
         return nullptr;
@@ -125,7 +143,17 @@ char const* GuardianSpiritCall(PlayerbotAI* botAI, Player* tank)
     if (!bot->IsWithinCombatRange(tank, GUARDIAN_SPIRIT_REACH) || !bot->IsWithinLOSInMap(tank))
         return "reach";
 
-    return botAI->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank) ? "due" : "unable";
+    return "due";
+}
+
+bool CastOutlastsBreath(Player* bot, int32 breathLeftMs)
+{
+    if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        return true;
+
+    Spell* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return cast && cast->getState() == SPELL_STATE_PREPARING &&
+           cast->GetCastTimeRemaining() + GUARDIAN_SPIRIT_REACT_MS >= breathLeftMs;
 }
 
 Player* BeaconTank(Player* bot)
@@ -251,23 +279,43 @@ bool GuardianSpiritKept(PlayerbotAI* botAI)
 Player* GuardianSpiritDueOn(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) ||
-        !OnThePlatform(bot))
-    {
-        return nullptr;
-    }
-
-    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-    if (!tank || tank == bot || !tank->IsAlive() || !tank->IsInMap(bot) || !OnThePlatform(tank))
-        return nullptr;
-
-    char const* call = GuardianSpiritCall(botAI, tank);
+    Player* tank = GuardianSpiritTank(bot);
+    char const* call = tank ? GuardianSpiritCall(bot, tank) : nullptr;
     if (!call)
         return nullptr;
+
+    bool const due = std::string_view(call) == "due";
+    if (due && !botAI->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank))
+        call = "unable";
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "sartharion.guardianspirit", call);
 
     return std::string_view(call) == "due" ? tank : nullptr;
+}
+
+void InterruptForGuardianSpirit(Player* bot)
+{
+    int32 const left = FlameBreathLeftMs(bot);
+    Group* group = bot->GetGroup();
+    if (left < 0 || !group || !LoneOffTankRaid(bot))
+        return;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = member && member->IsAlive() && member->IsInMap(bot) ? GET_PLAYERBOT_AI(member) : nullptr;
+        Player* tank = memberAI ? GuardianSpiritTank(member) : nullptr;
+        if (!tank || member->GetSpellHistory()->HasCooldown(SPELL_GUARDIAN_SPIRIT) || !CastOutlastsBreath(member, left))
+            continue;
+
+        char const* call = GuardianSpiritCall(member, tank);
+        if (!call || std::string_view(call) != "due")
+            continue;
+
+        memberAI->RequestSpellInterrupt();
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(member, "sartharion.guardianspirit", "interrupt");
+    }
 }
 }

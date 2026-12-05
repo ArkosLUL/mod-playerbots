@@ -791,9 +791,11 @@ it ([README.md](README.md#code-layout)).
   guardian spirit`): his class node is held while Shadron and Vesperon live, and the node casts it while a Flame
   Breath is cast on the main tank under both auras with nothing else to save him: no button of his up past the
   landing or ready, no unspent Ardent Defender save (its 120 s lockout 66233 marks it spent), him within 40 yd and
-  in sight. It lasts 10 s and saves one killing blow, so the whole 2 s cast serves, also for a priest finishing
-  a heal; next to a ready save one of the two goes unused, since the core orders neither absorb. Left to his
-  class node it went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls.
+  in sight. It lasts 10 s and saves one killing blow, so the whole 2 s cast serves; next to a ready save one of
+  the two goes unused, since the core orders neither absorb. A casting bot runs no node, so any bot's tick
+  (`InterruptForGuardianSpirit`) cuts his heal or channel that would still run 0.5 s before the landing: a Prayer
+  of Healing across the 3:11 breath let it kill the tank with Guardian Spirit ready. Left to his class node it
+  went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.
 - **Healers hold X 3244 ±3.5**, at most 35 yd off the main tank's left hold; the raid line reaches 42.
 - **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`), **and a paladin main tank
@@ -961,13 +963,16 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   5 of 894. A paladin lives on Ardent Defender (67 procs in 84 pulls): 13 of 668 right waves against a
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
-  its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
+  its margin 44%; Shadron's breath cone covers it 23% of the time he is up. At 10 the first Torment wave going
+  right also takes the holy paladin's Fire Resistance Aura (40 yd) off him for the 3:01 breath: on a warrior, Shield
+  Wall spent and Last Stand up, it is 37-44k through against 17-24k under the aura, about his whole health.
 - **At 10 a whelp on the main tank stays there**: it is out of the off-tank's taunt and of the kept-out damage
   dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
 - **At 10 a paladin main tank lives through about 25 s of Gift and Torment together**: Divine Protection takes
   two breaths and locks for 2 min, Ardent Defender saves one, and every further breath is 26-34k through on about
   31k. A holy priest's Guardian Spirit saves one more; Vesperon's later acolyte meeting Shadron over 25% still
-  runs the overlap long.
+  runs the overlap long. A Gift breath taking him under 25% at 1:39-1:40 spends Divine Protection (nothing is held
+  there), so 2:40 finds it under Forbearance and the overlap one save short.
 - **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
   its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
   death makes the squad short.
@@ -997,7 +1002,8 @@ the realm, Flame Breaths on the main tank under both auras), `--portal` (realm v
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
 under a button, Fire Resistance Aura or Guardian Spirit, killing; how many each button covered; the Guardian Spirit
-calls), `--acolytes` (Shadron's first
+calls), `--bothbreaths` (each breath on him under both auras: the wave, the nearest platform healer, what covered him,
+what came through, the cast a Guardian Spirit priest was in), `--acolytes` (Shadron's first
 acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
 shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
 tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
@@ -1033,7 +1039,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
-| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable` |
+| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it) |
 | `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |

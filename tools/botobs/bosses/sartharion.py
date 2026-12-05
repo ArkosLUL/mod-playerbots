@@ -28,6 +28,9 @@
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, and the holy priest's Guardian Spirit calls
+    sartharion.py <file> --bothbreaths each Flame Breath on the main tank under both auras: the wave and how long it
+                                       ran, the nearest platform healer, a button, Fire Resistance Aura or Guardian
+                                       Spirit, what came through, and the cast a Guardian Spirit priest was in
     sartharion.py <file> --acolytes    Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment
                                        and both until he or the main tank died, the squad shifted for a later one alone,
                                        what the drakes lose meanwhile and what the damage dealer kept out was on
@@ -121,7 +124,8 @@ What the generic views miss here, and what this reads instead:
   off-tank). `sartharion.finishshadron` is a later one that came up with Shadron at 25% or less: the squad stays out
   (`shadron` realm calls) until he dies. `sartharion.guardianspirit` is a holy priest's call while a Flame Breath is cast
   on the main tank under both auras: `due` casts; `up`, `button` (one running or ready on him), `ardent` (his Ardent
-  Defender save unspent), `reach` and `unable` hold it.
+  Defender save unspent), `reach` and `unable` hold it; `interrupt` cuts his own cast that would still run when the
+  breath lands, so the next tick can cast it.
 - **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
@@ -723,6 +727,30 @@ def tank_breaths(trace: Trace) -> list[dict]:
     return found
 
 
+def breath_cover(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    breaths = [row for row in tank_breaths(trace) if row["gift"] and row["torment"]]
+    if tank is None or not breaths:
+        return []
+    healers = [guid for guid, role in trace.roles.items() if role == "heal"]
+    priests = sorted(os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY))
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in priests and rec.get("ct")]
+    visits = realm_visits(trace)
+    waves = wave_starts(trace)
+    rows = rows_at(trace, [row["t"] for row in breaths])
+    found = []
+    for row in breaths:
+        when = row["t"]
+        start, side = next(((start, side) for start, side in reversed(waves) if start <= when <= start + WAVE_LIFE_MS),
+                           (None, None))
+        healer, distance = nearest_healer(rows[when], tank, healers, visits, when)
+        casting = {priest: next((rec["sp"] for rec in casts if rec["s"] == priest
+                                 and rec["t"] <= when <= rec["t"] + rec["ct"]), None) for priest in priests}
+        found.append({**row, "wave": side, "age": None if start is None else when - start, "healer": healer,
+                      "distance": distance, "casting": casting})
+    return found
+
+
 def button_breaths(trace: Trace) -> list[tuple[int, int, int]]:
     tank = main_tank(trace)
     if tank is None:
@@ -1045,6 +1073,20 @@ def shifted_at(visits: dict[int, list[dict]], guid: int, when: int) -> bool:
     return any(visit["in"] <= when <= visit["out"] for visit in visits.get(guid, []))
 
 
+def nearest_healer(at: dict[int, list], tank: int, healers: list[int], visits: dict[int, list[dict]],
+                   when: int) -> tuple[int | None, float | None]:
+    nearest, best = None, None
+    tank_row = at.get(tank)
+    for healer in healers:
+        row = at.get(healer)
+        if tank_row is None or row is None or row[5] <= 0 or shifted_at(visits, healer, when):
+            continue
+        distance = math.hypot(row[1] - tank_row[1], row[2] - tank_row[2])
+        if best is None or distance < best:
+            nearest, best = healer, distance
+    return nearest, best
+
+
 def tank_deaths(trace: Trace) -> list[tuple[int, str | None, int | None, float | None]]:
     tank = main_tank(trace)
     deaths = [death["t"] for death in combat_deaths(trace) if tank is not None and death.get("g") == tank]
@@ -1053,20 +1095,7 @@ def tank_deaths(trace: Trace) -> list[tuple[int, str | None, int | None, float |
     healers = [guid for guid, role in trace.roles.items() if role == "heal"]
     visits = realm_visits(trace)
     rows = rows_at(trace, deaths)
-    found = []
-    for when in deaths:
-        at = rows[when]
-        nearest, best = None, None
-        tank_row = at.get(tank)
-        for healer in healers:
-            row = at.get(healer)
-            if tank_row is None or row is None or row[5] <= 0 or shifted_at(visits, healer, when):
-                continue
-            distance = math.hypot(row[1] - tank_row[1], row[2] - tank_row[2])
-            if best is None or distance < best:
-                nearest, best = healer, distance
-        found.append((when, wave_at(trace, when), nearest, best))
-    return found
+    return [(when, wave_at(trace, when), *nearest_healer(rows[when], tank, healers, visits, when)) for when in deaths]
 
 
 def wave_starts(trace: Trace) -> list[tuple[int, str | None]]:
@@ -1839,6 +1868,27 @@ def show_mtbreath(trace: Trace) -> None:
         print("  Guardian Spirit calls: " + ", ".join(f"{value} {count}" for value, count in calls.most_common()))
 
 
+def show_bothbreaths(trace: Trace) -> None:
+    if not live(trace):
+        return
+    breaths = breath_cover(trace)
+    if not breaths:
+        print("Flame Breaths on the main tank under both auras: none")
+        return
+    print(f"Flame Breaths on {trace.name(main_tank(trace))} under both auras: {len(breaths)}")
+    for row in breaths:
+        wave = f"{row['wave']} wave {row['age'] / 1000:.0f} s in" if row["age"] is not None else "no wave"
+        healer = ("no healer on the platform" if row["healer"] is None
+                  else f"nearest healer {trace.name(row['healer'])} {row['distance']:.0f} yd")
+        cover = [name for name, on in (("a button", row["button"]), ("Fire Resistance Aura", row["fire"]),
+                                       ("Guardian Spirit", row["spirit"])) if on]
+        casting = ", ".join(f"{trace.name(priest)} casting {trace.spell(spell)}"
+                            for priest, spell in row["casting"].items() if spell)
+        print(f"  {clock(row['t'])[:-4]} {wave}, {healer}, under {' and '.join(cover) or 'nothing'}, "
+              f"{row['gross'] / 1000:.0f}k before resist and absorb, {row['took'] / 1000:.0f}k through"
+              + (", killed him" if row["killed"] else "") + (f"; {casting}" if casting else ""))
+
+
 def show_acolytes(trace: Trace) -> None:
     if not live(trace):
         return
@@ -2128,6 +2178,8 @@ SECTIONS = (
      "Lava Blazes, what hit the raid, the dead", show_stretch),
     ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button, Fire Resistance Aura or Guardian Spirit, "
      "the breaths each button covered and the Guardian Spirit calls", show_mtbreath),
+    ("bothbreaths", "each Flame Breath on the main tank under both auras: the wave, the nearest healer, what covered him, "
+     "what came through, what the Guardian Spirit priest was casting", show_bothbreaths),
     ("acolytes", "Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment and both, the squad "
      "shifted for a later one alone, what the drakes lose meanwhile", show_acolytes),
     ("trips", "each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead in the realm, what hit the "
