@@ -496,3 +496,7 @@ Raid-wide code in `src/Ai/Raid/`:
   share a `CaresActionIndex`. The engine asks its multipliers about one action
   at a time, so the first definition to see an action pays the one hash
   lookup; the rest read their bits by index.
+- **`IsRaidDpsBot`** looks the bot's AI up once for both strategies. It still
+  pays `PlayerbotAI::IsTank(bot, true)`: that call's own lookup and
+  `AiFactory::GetPlayerSpecTab`, which locks one mutex every map thread
+  shares.
