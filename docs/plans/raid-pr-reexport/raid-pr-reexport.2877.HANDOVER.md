@@ -66,7 +66,7 @@ Was AI assistance used while working on this change?
 - - [ ] No
 - - [x] Yes (**explain below**)
 
-Yes. I used Claude Code to read the core's Malygos script and spell data, write and refactor the strategy, and clean it up for this repo's guidelines. I reviewed all of it and tested it in game.
+Yes. I used Claude Code to read the core's Malygos script and spell data, write and refactor the strategy, and clean it up for this repo's guidelines. Tested in game.
 
 ## Code Provenance / Attribution
 

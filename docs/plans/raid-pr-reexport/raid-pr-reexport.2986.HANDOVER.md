@@ -8,7 +8,7 @@ Stacked on #2876 (the raid encounter framework) and #2985 (shared raid helpers).
 
 This replaces the Ulduar strategy. The old one is 11 files and about 7.5k lines and uses `BotCheatMask::raid` in 21 places. The new one covers all 14 bosses in 10 and 25 man, hard modes included, and doesn't use `BotCheatMask` at all.
 
-It's built on #2876's encounter definitions: each boss has one definition with its triggers, actions, rules and multipliers, behind a gate that's only open while that boss is in progress, plus the few steps that set up its pull. Each boss has its own folder under `src/Ai/Raid/Uld/`: `<Boss>Definition.cpp` with its rows, rules and tick, `Classes/` with thin actions, triggers and multipliers, `State/` with the fight state only the boss's tick writes, and `Jobs/` with one file per job. `Shared/` holds what no boss owns, like hard mode detection and target picks, and thin headers at the root pull it together, so the contexts and registration didn't change. That's where the 466 files come from.
+It's built on #2876's encounter definitions: each boss has one definition with its triggers, actions, rules and multipliers, behind a gate that's only open while that boss is in progress, plus the few steps that set up its pull. Each boss has its own folder under `src/Ai/Raid/Uld/`: `<Boss>Definition.cpp` with its rows, rules and tick, `Classes/` with thin actions, triggers and multipliers, `State/` with the fight state only the boss's tick writes, and `Jobs/` with one file per job. `Shared/` holds what no boss owns, like hard mode detection and target picks, and thin headers at the root pull it together, so the contexts and registration didn't change.
 
 Bots never start a hard mode, they play the one the raid starts. Four bosses have an option, because their hard mode changes the plan before it shows up:
 
@@ -21,13 +21,12 @@ Flame Leviathan's towers, Freya's Elders, Thorim's Sif and Yogg-Saron's Keepers 
 
 Notes for some of the bosses:
 
-- **Flame Leviathan**: 2 real players should share one Demolisher to deal with the turrets and stun Leviathan.
 - **Iron Assembly**: it's a DPS check. Losing more than 2 characters in Phase 3 is most likely a wipe, same as in a real raid.
 - **Auriaya**: fight her near the corridor to Vezax.
 - **Hodir**: a bot with good enough gear can solo tank him.
-- **Thorim**: two well geared tanks, and paladins should be the best fit. The main tank should be a bot, and it'll stay with the arena squad. You should go with the gauntlet squad, since bots follow their master.
-- **Freya**: it's best if you take the off-tank yourself, it's the most important role in this fight. Bring 2 DKs, so each Detonating Lasher wave gets its own Army of the Dead. One DK's cooldown won't be back in time for the second wave.
-- **Mimiron**: a bot with good enough gear can solo tank him. Bring extra healers, I tested with 5. Between phases the bots don't handle the flames on their own, but you can use the `summon` command to choose where they land.
+- **Thorim**: two well geared tanks, and paladins should be the best fit. The main tank should be a bot, and it'll stay with the arena squad. You should go with the gauntlet squad.
+- **Freya**: bring 2+ DKs, so each Detonating Lasher wave gets its own Army of the Dead. One DK's cooldown won't be back in time for the second wave.
+- **Mimiron**: a bot with good enough gear can solo tank him. Bring extra healers, I tested with 5.
 - **General Vezax**: a bot can solo tank him. Don't use a paladin for it, they run into mana issues.
 - **Yogg-Saron**: always ask Freya for help, however many Keepers you take. 1-light is doable, 0-light isn't. Bots use Nitro Boosts to run through the Dragon Soul illusion, so it's worth having them on the melee bots. With Freya as the only Keeper, Phase 3 works a lot like a real raid's 0-light strategy, which you can find on Wowhead or similar sites.
 - **Algalon**: bots get into position before the pull but won't start the fight themselves. You need 2 well geared tanks and smart use of personal and raid wide defensives. Bots with Nitro Boosts enchanted also use them to reach the black hole. Bring at least one Shadow Priest with Glyph of Dispersion to soak Big Bang. Without the glyph, Dispersion isn't back in time for every one.

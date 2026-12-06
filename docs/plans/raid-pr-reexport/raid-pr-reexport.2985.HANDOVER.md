@@ -4,7 +4,7 @@
 
 Stacked on #2876 (the raid encounter framework). Until that one's merged this diff shows its changes too. This PR is the commits from "Tell encounter code why a move was not issued" on.
 
-These are the shared pieces the Ulduar rework (#2986), Trial of the Crusader (#3064) and Obsidian Sanctum (#OS) call from several bosses:
+These are the shared pieces the Ulduar rework (#2986), Trial of the Crusader (#3064) and Obsidian Sanctum (#3109) call from several bosses:
 
 - `MovementAction::TryMoveTo` returns a `MoveOutcome`, so encounter code with several spots to pick from can tell "no path there" apart from "still walking to the last one". `MoveTo` keeps its bool and now wraps it.
 - `EncounterHelpers`: the nearest spot clear of several hazards, derived points snapped onto the floor, class taunts, frontal cone dodges, Nitro Boosts and a spell's cooldown after talents.
@@ -36,7 +36,7 @@ Nothing calls the new pieces yet, so on its own the only behaviour change is the
 
 ## How to Test the Changes
 
-Nothing to see in game on its own. Bots should behave exactly as before, movement included, since `MoveTo` now goes through `TryMoveTo`. To see it working, test #2986, #3064 or #OS, which are stacked on this branch.
+Nothing to see in game on its own. Bots should behave exactly as before, movement included, since `MoveTo` now goes through `TryMoveTo`. To see it working, test #2986, #3064 or #3109, which are stacked on this branch.
 
 ## Impact Assessment
 
@@ -65,7 +65,7 @@ Was AI assistance used while working on this change?
 - - [ ] No
 - - [x] Yes (**explain below**)
 
-Yes. I used Claude Code to move these helpers out of my fork's raid strategies and clean them up for this repo's guidelines. I haven't reviewed the code line by line. I tested it in game on my fork instead, through the Ulduar strategy over more than 10 lockouts, and through Trial of the Crusader on 25 normal and 25 heroic.
+Yes. I used Claude Code to move these helpers out of my fork's raid strategies and clean them up for this repo's guidelines. Tested in game on my fork, through the Ulduar strategy over more than 10 lockouts, and through Trial of the Crusader on 25 normal and 25 heroic.
 
 ## Code Provenance / Attribution
 

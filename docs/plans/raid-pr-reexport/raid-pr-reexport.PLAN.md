@@ -150,17 +150,22 @@ Ran as inline Workflow `wf_691bcacf-8a6` (stages 1–4); one brief per lane besi
    branch `b2731d8e4`. cppcheck 2.13 empty again on all six new heads.
 3. Push the five branches (fast-forwards) and `obsidian-sanctum-rework`; open the OS draft to
    `test-staging`, title via the `pr-title` skill.
+   **Done 2026-12-06**: pushed `e8b76b09d`, `dc5637868`, `d5508dba9`, `86b113b3a`, `ae2286911` and
+   the new `9ccd20c1d`; the OS draft is **#3109**.
 4. Texts via `handover` + `use-conversational-language`, shown before posting: every body updated
    from its `*.HANDOVER.md` (the Ulduar and ToC layout paragraphs rewritten, #2876 the gate
    change), a new OS body, the reply to brighton-chi. The user writes disclaimers and edits
    per-boss notes. Never call 10-man untested where the fights play the same.
+   **Done 2026-12-06** for the six bodies, posted as the user edited them (`#OS` → #3109); the OS
+   body went out without its disclaimer line, still a placeholder. The brighton-chi reply waits
+   for the user; the optional update comments on #2986 and #3064 are not posted.
 
 ## PR text notes
 
-Drafts beside this plan, awaiting the user's go on the wording: `raid-pr-reexport.<pr>.HANDOVER.md`
-(the live bodies of 2026-12-06 with the changes below; title on line 1), `raid-pr-reexport.os.HANDOVER.md`
-(new, upstream's current template), `raid-pr-reexport.comments.md` (brighton-chi reply, optional
-update comments on #2986 and #3064). Every `#OS` takes the new PR's number once it is open. Checks to state:
+Drafts beside this plan: `raid-pr-reexport.<pr>.HANDOVER.md` (posted 2026-12-06 as the user edited
+them; title on line 1), `raid-pr-reexport.os.HANDOVER.md` (#3109, upstream's current template),
+`raid-pr-reexport.comments.md` (brighton-chi reply, still awaiting the user; optional update
+comments on #2986 and #3064, not posted). Checks to state:
 pb-check strict compile and codestyle on every branch, cppcheck 2.13, the capped build (Publishing
 1–2); not built on Windows or macOS, drafts get no CI.
 

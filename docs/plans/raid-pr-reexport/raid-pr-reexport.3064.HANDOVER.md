@@ -6,11 +6,8 @@
 
 Stacked on #2876 (the raid encounter framework) and #2985 (shared raid helpers), next to the Ulduar rework in #2986. Until those are merged this diff shows them too. This PR's part is `src/Ai/Raid/ToC/`, a few lines registering it in `RaidStrategyContext.h`, `BuildSharedActionContexts.cpp`, `BuildSharedTriggerContexts.cpp` and `PlayerbotAI.cpp`, and one SQL update for its chat lines.
 
-This adds a Trial of the Crusader raid strategy, `trialofthecrusader`. test-staging has none yet, only the Trial of the Champion dungeon. It covers all five encounters in 10 and 25 man, normal and heroic. I cleared it on 25 normal and 25 heroic, and the 10 man fights play the same.
-
-Each boss is one encounter definition from #2876, with its triggers, actions, rules and multipliers behind a gate that's only open during its own fight, plus the steps that set up its pull once you talk to Barrett. Like Ulduar in #2986, each encounter has its own folder (`NorthrendBeasts`, `Jaraxxus`, `FactionChampions`, `TwinValkyr`, `Anubarak`) with a definition file, `Classes/`, `State/` and `Jobs/`, and only the boss's tick writes its shared fight state. `Shared/` and `RaidWide/` (staging, the opener, resistance auras) hold what no boss owns. 300 files and about 47k lines.
-
-Bots don't use raid icons here. Each boss picks targets in code and puts the bots on them, and a skull you place still wins. Once you talk to Barrett, bots walk to set spots around where the next boss turns hostile, and only tanks stand close enough to take his first swing.
+This adds a Trial of the Crusader raid strategy, `trialofthecrusader`.
+Each boss is one encounter definition from #2876, with its triggers, actions, rules and multipliers behind a gate that's only open during its own fight, plus the steps that set up its pull once you talk to Barrett. Like Ulduar in #2986, each encounter has its own folder (`NorthrendBeasts`, `Jaraxxus`, `FactionChampions`, `TwinValkyr`, `Anubarak`) with a definition file, `Classes/`, `State/` and `Jobs/`, and only the boss's tick writes its shared fight state. `Shared/` and `RaidWide/` (staging, the opener, resistance auras) hold what no boss owns.
 
 Per-boss notes:
 
@@ -51,12 +48,9 @@ Only in Trial of the Crusader, which had no raid strategy before.
 - [ ] No
 - [x] Yes (say what you used it for and which parts it wrote)
 
-Yes. I used Claude Code to read the core's Trial of the Crusader scripts and spell data, write and refactor the strategy, and port it from my fork and clean it up for this repo's guidelines. It wrote all of the code. I haven't reviewed it line by line, there's too much of it. I tested it in game on my fork instead, on 25 normal and 25 heroic.
+Yes. I used Claude Code to read the core's Trial of the Crusader scripts and spell data, write and refactor the strategy, and port it from my fork and clean it up for this repo's guidelines. It wrote all of the code. Tested in game on my fork, on 25 normal and 25 heroic.
 
 - [x] I have read and understood the [AC guidelines for AI Agentic Engineering](https://www.azerothcore.org/wiki/agentic-engineering) (required if you ticked Yes)
-
-**Review before submitting**
-- [ ] I ran a self-review. Tool and model: ______
 
 ## Code Provenance
 
@@ -72,11 +66,5 @@ Was any code copied or adapted from another project (CMaNGOS playerbots, MaNGOS,
 ## Notes for Reviewers
 
 - It's a draft so people can test it on their servers. It builds against test-staging with gcc and clang and the CI flags, no warnings, and cppcheck comes back clean.
-- The history has the first export and, on top of it, a re-export with the per encounter layout: the raid-wide base with the old tree out, one commit per encounter, then a few small follow-ups. Only the tip builds, since the shared headers name every boss.
-- It needs these core changes, all on test-staging already: azerothcore/azerothcore-wotlk#28117 (boss states for the instance), azerothcore/azerothcore-wotlk#28181 (Jormungar timers), azerothcore/azerothcore-wotlk#28136 (a Barrett per stage) and the DB update `2026_11_06_01` (the beasts' combat reach). It also follows the later script fixes there, like the Val'kyr essences as spellclicks, Anub'arak's new timers and chamber areatrigger, and the spike chase fix azerothcore/azerothcore-wotlk#28582. `Shared/ToCEncounterGate.h` copies the instance script's data keys by hand, since a module can't include `trial_of_the_crusader.h`.
-- There are two new chat lines. A bot DK tells you its Death Grip is on cooldown and it's skipping its turn in the Faction Champions grip chain. On Anub'arak, a bot tells a human side tank where to hold its burrowers, with the compass direction as its own line so each language keeps its word order. The translations are in `2026_11_18_00_ai_playerbot_toc_texts.sql`, and the burrower line's could use a native speaker's check.
-- Not cheats, but worth knowing: bots read where some enemies are moving (Anub'arak's spike, the twins and their orbs) and threat values (Jaraxxus, Anub'arak, Faction Champions) to plan moves and taunts.
 - A few generic changes from my fork that this leans on aren't in here, and could be their own PRs: a raid healer engine that keeps a healer bot in combat mode when a boss leaves it without a target, keeping a heal going on a target that reads full health under a heal absorb (Jaraxxus's Incinerate Flesh), no near teleport delay in combat (a warlock's Demonic Circle on Anub'arak), no self res in a slime pool or next to two or more champions, paladin "aura mastery" and "hand of sacrifice on party" actions, and a Tricks of the Trade action that goes on a melee damage dealer when the main tank doesn't need the threat. On my fork, staging also keeps bots off the soulwell, which can come back once #3007 (Ritual of Souls) is in.
-- `ResolveAlive` (`Anubarak/Jobs/AnubarakCommon.h`) returns a `boost::container::small_vector`. Boost is already a core dependency, but happy to switch to std if you'd rather.
-- The biggest planners (the Jormungars' movement plan, Anub'arak's duties and kite planner) aren't split up. Happy to split them if you want.
 
