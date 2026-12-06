@@ -546,6 +546,9 @@ struct YoggSaronPassReads
     bool healerStationFound = false;
     Position healerStation;
 
+    bool phaseRead = false;
+    uint32 phase = 0;
+
 };
 
 YoggSaronPassReads* YoggSaronPassReadsFor(PlayerbotAI* botAI);

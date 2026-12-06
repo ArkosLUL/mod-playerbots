@@ -210,7 +210,9 @@ Creature* YoggSaronNearestCreature(PlayerbotAI* botAI, uint32 entry)
     return reads->creature[slot] ? ObjectAccessor::GetCreature(*bot, reads->creature[slot]) : nullptr;
 }
 
-uint32 YoggSaronPhase(PlayerbotAI* botAI)
+namespace
+{
+uint32 YoggSaronPhaseNow(PlayerbotAI* botAI)
 {
     if (!BossStateGateLive(botAI, ULD_BOSS_YOGGSARON))
         return 0;
@@ -226,6 +228,22 @@ uint32 YoggSaronPhase(PlayerbotAI* botAI)
         phase = 1;
 
     return phase;
+}
+}
+
+uint32 YoggSaronPhase(PlayerbotAI* botAI)
+{
+    YoggSaronPassReads* reads = YoggSaronPassReadsFor(botAI);
+    if (!reads)
+        return YoggSaronPhaseNow(botAI);
+
+    if (!reads->phaseRead)
+    {
+        reads->phase = YoggSaronPhaseNow(botAI);
+        reads->phaseRead = true;
+    }
+
+    return reads->phase;
 }
 
 bool YoggSaronEncounterActive(PlayerbotAI* botAI) { return YoggSaronPhase(botAI) != 0; }
