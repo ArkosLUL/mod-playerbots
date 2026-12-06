@@ -1,8 +1,8 @@
 # ICC test runs: DC scenarios and runner support for Icecrown Citadel
 
-Goal: the raid polish loop (`docs/plans/raid-test-runs/raid-test-runs.PLAN.md`)
-can run Icecrown Citadel (map 631) pulls on the roster pools `iccn1`-`iccn30`
-(25 normal) and `icch1`-`icch30` (25 heroic), like Ulduar, ToC and OS. The ICC
+Goal: the raid polish loop (`docs/systems/raid-test-runs.md`) can run
+Icecrown Citadel (map 631) pulls on the roster pools `iccn1`-`iccn30` (25
+normal) and `icch1`-`icch30` (25 heroic), like Ulduar, ToC and OS. The ICC
 strategies are rebuilt (`docs/plans/icc-rebuild/`) but have no trace yet; this
 work's first window gives `r14-closeout.PLAN.md` its traces.
 
@@ -11,9 +11,20 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 Phases 1-2 built: DC stage A is `70e32e4` on `rt/dc-icc` (worktree
 `build-toc-wt/rt-dc-icc`), merged into `local/wrath-raid-tests` (`7ebbc3d`), so
 the loop's next rebuild builds it; the runner takes raids `iccn` and `icch`.
-Next: phase 4, once Ulduar, ToC and OS are finished.
+Ulduar, ToC and OS are finished (the user's last done call, 2026-12-06), so
+phase 4 waits only for the user's go.
 
-## Decisions (the user, 2026-12-05)
+ICC is not in the loop yet. Its bosses: Marrowgar, Deathwhisper, Festergut,
+Rotface, Putricide, Blood Prince Council, Blood-Queen, Valithria, Lich King
+(stage A). Pools `iccn1`-`iccn30` (25n) and `icch1`-`icch30` (25h) hold the
+members of `uld1`-`uld3`, tier 16, created and re-geared on 2026-12-05 under
+the ICC gear rules (`docs/systems/raid-test-runs.md`): normal 255.7-256.4,
+heroic 264.8-265.4, at most one Ashen Verdict ring a member, the quill and
+the wand worn by nobody. The lane brief is `g-polish.PLAN.md` beside this
+file; each boss's log is `polish/<trace slug>.md` here, naming its scenario
+and reader.
+
+## Decisions (the user, from 2026-12-05; record each later ICC answer here)
 
 1. **Zone buff** (Strength of Wrynn / Hellscream's Warsong) off in every ICC
    row: `preData` `SetInstanceData(251, 0)` removes the aura, so every build is
@@ -169,12 +180,11 @@ new rocket packs from Zafod 37184. Dock position unknown offline (taxi path
    two diagnostics outside this work: `DcActionShared.h:26` (clang mismatched
    tags) and `DcRosterManager.cpp:886` (g++ dangling reference).
 2. **Runner** (built): raids `iccn` (25n) and `icch` (25h) in `tools/raidtest/`,
-   a polish log per stage A encounter, and the ICC row in
-   `raid-test-runs.PLAN.md` § Bosses. A stage B or C row adds its log,
-   `polish/<trace slug>.md`.
+   a polish log per stage A encounter (`polish/<trace slug>.md`; a stage B or
+   C row adds its own).
 3. **Merge and build:** merge `rt/dc-icc` into `local/wrath-raid-tests`, capped
    rebuild under the server lock between windows
-   (`docs/plans/raid-test-runs/raid-test-runs.PLAN.md` mechanics).
+   (`docs/systems/raid-test-runs.md`).
 4. **Smoke window** (decision 4, server actions only on the user's go):
    `postmortem.py --verify --probes --coverage` on each trace; failures go to DC
    (rows) or a polish lane (strategy). Hand the traces to `r14-closeout`.

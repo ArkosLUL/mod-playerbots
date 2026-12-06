@@ -326,6 +326,9 @@ Reincarnation and a Soulstone (`self resurrect`) fire where no encounter rule re
 every aura not passive or death-persistent (`Unit::RemoveAllAurasOnDeath`), so a resurrected bot
 comes back without its raid buffs
 ([Yogg-Saron](../raids/ulduar/yogg-saron.md#melee-mitigate-in-phase-1-and-leave-after-it)).
+The class buff triggers (blessings, Fortitude, Mark of the Wild) sit in the
+non-combat strategies, so a bot battle-rezzed mid-fight stays unbuffed until
+it ends; Iron Assembly rebuffs a risen tank itself.
 
 Every strategy is switchable per bot with `strategy -<name>`. Strategies from a sibling context (e.g.
 warlock curses) evict each other, even within one `addStrategiesNoInit` list: the last one wins.

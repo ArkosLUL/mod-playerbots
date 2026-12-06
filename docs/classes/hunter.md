@@ -119,6 +119,8 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
 | D5 | `trap launcher: explosive trap` @17 sits mid-rotation, between Survival's explosive shot (17.5) and black arrow (16.5). Left alone because Survival's trap usage is what the user wanted preserved. |
 | D6 | `ExplosiveShotTrigger` overrides `DebuffTrigger` to `BuffTrigger::IsActive()`, so it re-pushes on debuff-absence while the 6s cooldown still has the spell unavailable. Harmless — the action is IMPOSSIBLE — but it costs a queue iteration. |
 | D7 | `freezing trap on cc` has no action creator ([pitfalls](../engine/pitfalls.md#names-fail-silently-at-runtime)): hunter bots never trap a CC target. |
+| D8 | **Roar of Sacrifice comes only from the core's pet autocast**, which casts it only on a target under 30% (core `54dc2f34c`); no fork code casts it. Impact unchecked. |
+| D9 | **Nothing drops Aspect of the Viper for a burn phase.** Both hunters of one XT-002 pool stayed in it through the Heart window (mana 25-63%) and put 109-246k on the Heart against a ranged median of 510-563k. |
 
 Against the wowtbc.gg guides, also open: BM and Survival default lists both carry `aimed shot`, a
 Marksmanship talent neither spec has (dead entries); neither BM nor Survival has Multi-Shot in its

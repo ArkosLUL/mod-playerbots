@@ -53,3 +53,9 @@ registers it at 17.0 / 25.5, Balance's Faerie Fire at 29.5.
   [`RemoveShapeshift` misses](../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds).
 - **Dash works only in Cat Form**: `spell_dru_dash` refuses the cast outside it, and its aura gives
   no speed there.
+- **A form is kept at or under 65% mana**: `CastCasterFormAction::isUseful`
+  wants mana above `Playerbots.MediumHealth` (shipped 65), so a cat or
+  moonkin druid that low can't drop form to cast Rebirth on any boss. The
+  user kept this shared line; Yogg-Saron drops the form for Rebirth itself.
+- **No shared bear-form hold for tank druids**: the user kept the holds per
+  boss (Algalon's among them).
