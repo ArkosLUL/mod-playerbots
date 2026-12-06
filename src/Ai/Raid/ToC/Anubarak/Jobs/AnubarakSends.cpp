@@ -24,6 +24,7 @@
 #include "Creature.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
+#include "PlayerbotTextMgr.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Timer.h"
@@ -327,12 +328,16 @@ ObjectGuid RefreshSide(Player* bot, AnubarakState& state, uint8 side, bool stopp
     return out.need && pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
-char const* Compass(Vec2 const& to)
+std::string Compass(Vec2 const& to)
 {
-    static constexpr char const* NAMES[] = {"north", "northwest", "west", "southwest",
-                                            "south", "southeast", "east", "northeast"};
+    static constexpr std::pair<char const*, char const*> NAMES[] = {
+        {"toc_compass_north", "north"}, {"toc_compass_northwest", "northwest"},
+        {"toc_compass_west", "west"},   {"toc_compass_southwest", "southwest"},
+        {"toc_compass_south", "south"}, {"toc_compass_southeast", "southeast"},
+        {"toc_compass_east", "east"},   {"toc_compass_northeast", "northeast"}};
     int const eighth = static_cast<int>(std::lround(std::atan2(to.y, to.x) / static_cast<float>(M_PI / 4.0)));
-    return NAMES[(eighth + 8) % 8];
+    auto const& [key, name] = NAMES[(eighth + 8) % 8];
+    return PlayerbotTextMgr::instance().GetBotTextOrDefault(key, name, {});
 }
 
 void TellHumanTank(Player* bot, AnubarakState& state, uint8 side, uint32 now)
@@ -354,9 +359,12 @@ void TellHumanTank(Player* bot, AnubarakState& state, uint8 side, uint32 now)
     call.told = true;
     call.toldMs = now;
     Vec2 const off = Delta(state.sendHoldPatch[side], hold);
-    botAI->SayToRaid(tank->GetName() + ": hold your burrowers " +
-                     std::to_string(static_cast<int>(std::lround(Length(off)))) + " yards " + Compass(off) +
-                     " of your frost patch (pinged), off every patch");
+    botAI->SayToRaid(PlayerbotTextMgr::instance().GetBotTextOrDefault(
+        "toc_anubarak_burrower_hold",
+        "%name: hold your burrowers %yards yards %direction of your frost patch (pinged), off every patch",
+        {{"%name", tank->GetName()},
+         {"%yards", std::to_string(static_cast<int>(std::lround(Length(off))))},
+         {"%direction", Compass(off)}}));
     botAI->Ping(hold.GetPositionX(), hold.GetPositionY());
     if (RaidObs::Active())
         RaidObs::Note(bot, "anub.sendtold", tank->GetName());
