@@ -1921,6 +1921,9 @@ kills of 30) at 25 on `121c4cc83`, 8/10/8 (26 kills) at 10 on `5291dd8a0`.
   phase 3 Bomb Bots ~19, Water Spray ~17; Shock Blast 13.
 - A healer stranded at the east edge by a detour leg needs navprobed bounds
   there (x 2785-2800, y 2535-2560).
+- A Frost Bomb flee from the west stairs ran two melee 25 yd up the west
+  corridor into roaming Boomer XP-500 trash (34192), which blew them up; a DC
+  `preDespawn` of them would end it.
 - Watch: the bomb tank on his 12 yd spot a median 29% of phase 3, the main tank
   late to `p3tank`; siren legs crossing spray lanes, and 11 (10-man) and 24
   (25-man) casting-in-lane episodes left after the cast cuts; the 10-man pile

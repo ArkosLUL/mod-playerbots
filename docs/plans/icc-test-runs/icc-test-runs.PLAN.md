@@ -22,7 +22,9 @@ the ICC gear rules (`docs/systems/raid-test-runs.md`): normal 255.7-256.4,
 heroic 264.8-265.4, at most one Ashen Verdict ring a member, the quill and
 the wand worn by nobody. The lane brief is `g-polish.PLAN.md` beside this
 file; each boss's log is `polish/<trace slug>.md` here, naming its scenario
-and reader.
+and reader. Recheck the combat reaches stated in `deathbringer-saurfang.md`,
+`sindragosa.md` and `blood-prince-council.md` against core `2026_11_06_01`,
+which rewrote them after those docs were written.
 
 ## Decisions (the user, from 2026-12-05; record each later ICC answer here)
 

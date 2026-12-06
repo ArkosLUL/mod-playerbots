@@ -404,7 +404,8 @@ One orchestrator session owns the server; lanes do the code.
 - **Trend breaks:** a roster change, professions, a core sync or a re-gear
   makes builds before it incomparable. Ulduar pools uld7, 8, 13, 14, 15 and
   26 wore tank gear on damage-dealer death knights until their re-gear on
-  2026-11-30 (between windows 95 and 96).
+  2026-11-30 (between windows 95 and 96); ToC pools toc5, 10, 14 and 18 were
+  re-geared then too.
 - **`.server debug` over SOAP segfaulted the worldserver** before core
   `ea83cc94b`.
 - **Heavy I/O under `env/dist/logs` stalls map threads:** it is a Windows

@@ -870,7 +870,7 @@ whoever is swung at, so a clear bot becomes collinear without moving. `IsAllowed
   they have no target. Deliberate: the tank is then its only other candidate, so every melee bot on it is
   collateral on the tank's Crush line. A fallback Crusher takes the same test.
 - **A tank is melee too.** `FindTankTargetSmartStrategy` ranks "not attacking me" then nearest by
-  `GetDistance`, which takes off the Crusher's 8 yd reach, and `reach melee` walks the rest: one bot tank
+  `GetDistance`, which takes off the Crusher's 4.5 yd reach, and `reach melee` walks the rest: one bot tank
   took 53 of a pull's 59 Crushes. The resolver owns a tank's target in phase 2 too
   (`YoggSaronTankTargetOwned`), dropping it to the Guardian, Constrictor and Corruptor tiers, and the
   movement guard covers what it does not hand out. That rule's window (phase 2, or phase 3 with a
@@ -1000,8 +1000,9 @@ cannot cut: a Crusher left 7.3 yd from `ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT` k
 the stun lifted at phase 3 start. `YoggSaronPhaseThreeSpot` gives ranged the first of the ranged spot and
 four standbys — it turned −15, +15, −30, +30° round Yogg at 39.06 yd, navprobe on mesh with straight
 paths, 21.6-25.2 yd from the melee spot — clear of every live Crusher by
-`ULDUAR_YOGG_SARON_PHASE_3_RANGED_CRUSHER_CLEARANCE` 18 (reach 10.83, the 15.8 yd Auto Shot dead zone, 2
-slack), else the furthest. Same answer for every bot; back to the ranged spot once the Crusher dies.
+`ULDUAR_YOGG_SARON_PHASE_3_RANGED_CRUSHER_CLEARANCE` 18 (the 15.8 yd Auto Shot dead zone plus 2 slack;
+its swing reaches 7.33), else the furthest. Same answer for every bot; back to the ranged spot once the
+Crusher dies.
 
 ## Diminish Power is why the Crusher dies first
 
@@ -2501,7 +2502,9 @@ tank under Sara's Fervor running with its Guardians; paladin and death knight
 drag taunts as late as a hunter's shot; handed-on marks taunted from the pile;
 a Crusher's cone on the melee stack at wave 1; a nova gap gated on health;
 reprisal holds resuming under 70%; pet splash on stasis Guardians; a fresh
-spawn finding both taunts spent on returns.
+spawn finding both taunts spent on returns; the 11/13 yd Crusher avoid circle,
+sized for its 8 yd reach before core `2026_11_06_01` (4.5 since, swing 7.33),
+keeps melee ~3.7 yd farther out than needed.
 
 **Tried and dropped:** a tank or the pets holding a leftover Crusher (Crush
 ~20k every 0.6-1.8 s); a fourth brain-room wave (worse); a longer portal
