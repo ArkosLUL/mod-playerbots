@@ -63,17 +63,25 @@ namespace UldYoggSaron
 {
 namespace
 {
+const std::vector<uint32> YOGG_SARON_PHASE_3_CASTER_ENTRIES = {NPC_GUARDIAN_OF_YS, NPC_IMMORTAL_GUARDIAN,
+                                                                NPC_MARKED_IMMORTAL_GUARDIAN};
+
 std::vector<Unit*> YoggSaronInterruptCastersAround(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
+    bool const phaseThree = YoggSaronInPhase3(botAI);
 
-    std::list<Creature*> guardians;
-    bot->GetCreatureListWithEntryInGrid(guardians, NPC_GUARDIAN_OF_YS, ULDUAR_YOGG_SARON_INTERRUPT_SEARCH_RADIUS);
+    std::list<Creature*> found;
+    if (phaseThree)
+        bot->GetCreatureListWithEntryInGrid(found, YOGG_SARON_PHASE_3_CASTER_ENTRIES,
+                                            ULDUAR_YOGG_SARON_INTERRUPT_SEARCH_RADIUS);
+    else
+        bot->GetCreatureListWithEntryInGrid(found, NPC_GUARDIAN_OF_YS, ULDUAR_YOGG_SARON_INTERRUPT_SEARCH_RADIUS);
 
     std::vector<Unit*> casters;
-    for (Creature* guardian : guardians)
+    for (Creature* guardian : found)
     {
-        if (!guardian->IsAlive())
+        if (guardian->GetEntry() != NPC_GUARDIAN_OF_YS || !guardian->IsAlive())
             continue;
 
         if (guardian->FindCurrentSpellBySpellId(SPELL_DARK_VOLLEY) ||
@@ -81,16 +89,17 @@ std::vector<Unit*> YoggSaronInterruptCastersAround(PlayerbotAI* botAI)
             casters.push_back(guardian);
     }
 
-    if (!YoggSaronInPhase3(botAI))
+    if (!phaseThree)
         return casters;
 
     std::vector<std::pair<int32, Unit*>> drains;
     for (uint32 const entry : {NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN})
     {
-        std::list<Creature*> immortals;
-        bot->GetCreatureListWithEntryInGrid(immortals, entry, ULDUAR_YOGG_SARON_INTERRUPT_SEARCH_RADIUS);
-        for (Creature* guardian : immortals)
+        for (Creature* guardian : found)
         {
+            if (guardian->GetEntry() != entry)
+                continue;
+
             Spell* channel = guardian->IsAlive() ? YoggSaronDrainLifeKickable(guardian) : nullptr;
             if (channel && channel->GetCastTimeRemaining() >= ULDUAR_YOGG_SARON_KICK_MIN_LEFT_MS)
                 drains.emplace_back(channel->GetCastTimeRemaining(), guardian);
