@@ -32,7 +32,10 @@ which rewrote them after those docs were written.
    row: `preData` `SetInstanceData(251, 0)` removes the aura, so every build is
    tested under the same condition. Live server: `ICC.Buff.Progressive` on,
    level 0 (5%), growing 5% per weekly lockout with a Lich King kill on the
-   server, test kills included.
+   server. Only a kill by a raid with a real player counts (2026-12-06): core
+   `inst` `RaidHasRealPlayer` wants a player in the instance, or in the group
+   of one, with a client connection; bots and the DC driver have none, so test
+   kills never raise it.
 2. **Order:** stage A, then stage B, the Gunship last (stage C). The trash
    encounters with fork strategies of their own (Rotting Frost Giant, Stinky and
    Precious, Blood Prince trash, Svalna's Ymirjar, Rimefang and Spinestalker,
@@ -52,9 +55,6 @@ which rewrote them after those docs were written.
 6. **Gear:** quill 49686 and wand 50204 are in
    `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS` (`configurationOverrides/Playerbot.env`);
    all 60 ICC pools were re-geared on it and nobody wears either.
-
-Open, before the Lich King joins the loop: a test kill also raises the live buff
-level for real players.
 
 ## Facts
 
