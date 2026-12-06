@@ -2470,6 +2470,12 @@ Per-raid cost shapes, measurement method and the settled cross-raid negatives ar
 holds the open walk-latch growth in `YoggSaronBodyDetourAction`. The encounter gate opens only while Yogg
 is `IN_PROGRESS`, so no Yogg trigger runs between pulls.
 
+**Baseline** (`uldtoc-before`, `19_yogg-saron_rc3_121147`, 7 full pulls, 3 cut short): Yogg's rows took
+87 s, 5.5% of `UpdateAI`: triggers 43.7 s, actions 27.6 s, multipliers 16.1 s. Largest: the set dps
+priority action 9.9 s (18.6 µs a call), `yogg-saron tick` 9.7 s (15.2 µs), the phase 1 spacing action 7.0 s
+(250 µs, nearly all the shared `FindNearestPositionClearOfHazards` sweep), the Sanity trigger 3.5 s (its
+200 yd Sanity Well sweep is the pass's first read of that slot).
+
 **In:** the instance-script lookup for Sara, Yogg and the Brain, the target-exclusion gate, the phase-first
 reorders, and the entry-first Immortal Guardian list. Their DB premises hold in the core's base SQL: Sara
 is the only one of the three with a spawn, and data type 12 (`BOSS_YOGGSARON`) is not reused, `UlduarData`
@@ -2478,30 +2484,30 @@ comparison (old sweep against new lookup for the three creatures and the Guardia
 against new) and `pmon` before and after were never run. Not done: skipping the whole exclusion gather on
 an empty candidate list, since other strategies' exclusion hooks were not checked for side effects.
 
+- **Resolver**: `ResolveTarget` and `SpreadTarget` ask `IsAllowedTargetOnce`, which keeps each candidate's
+  answer in `BrainApproach` (one `ResolveTarget` call), keyed on the ms too: the nova gap, brain hold and
+  staleness windows read the clock. The current target no longer pays a second line-of-sight ray. The
+  `"dps target"` fallback keeps the plain call: that read runs the exclusion hooks.
+- **Phase**: `YoggSaronPhase` is answered once per trigger pass, kept in `YoggSaronPassReads` beside the
+  slot reads it is built from, so it can't outlive them.
+- **Portal plan**: up to six phase 2 triggers a pass ask `YoggSaronPortalPlan`, each a 100 yd portal
+  search; it is answered once per pass and ms, `{intent, spot}`, handing the spot back only on the team.
+  Only the encounter tick writes the wave and slots, and a repeat at the same ms writes the same spread
+  fields. The portal spot hold multiplier, outside a pass, still asks live per movement action.
+- **Kick targets**: in phase 3 `YoggSaronInterruptCastersAround` takes all three caster entries from one
+  40 yd sweep, read entry by entry, which keeps the old order; the phase check runs first, still once.
+
+These four were proven against the old bodies with the
+[equivalence harness](../../engine/raid-mechanics-lessons.md#measuring-a-cost), 0 mismatches; the reds (the
+ms left out of either key, the phase cached outside passes, the merged Immortal hits taken in visit order)
+were caught. Nothing was timed.
+
 **Open**, each behaviour-neutral and independent, ranked by counted work since nothing was timed:
 
-- **Evaluate each resolver candidate once.** `IsAllowedTarget` ends in a line-of-sight ray and runs twice
-  for the current target every tick in the steady state (`ResolveTarget` / `SpreadTarget`, and again for
-  every tentacle `SpreadTarget` rejected). Memo `(Unit*, allowed)` in `BrainApproach`, which already lives
-  for one `ResolveTarget` call; nothing between the two evaluations changes the world. Saves a ray plus the
-  threat and aura reads per dps bot per tick.
-- **One "does any rule care" lookup per action per boss** (framework). Each `EncounterRuleMultiplier` /
-  `EncounterGatedMultiplier` (`RaidEncounter.cpp`) owns a `CaresCache`, an `unordered_map<Action*, bool>`,
-  and does a find for every action that passes `isUseful`; Ulduar installs 139 of them (38 Yogg's), nearly
-  every answer "no". One shared index per bot per definition instead, `Action* → uint64` mask of the rules
-  that care (Yogg 38, Algalon 26), with a one-entry last-action memo, built in
-  `EncounterDefinition::AddMultipliers` and held by `shared_ptr`; each rule stays its own `Multiplier` and
-  tests its bit. Identical because `RuleCares` and the family mask depend only on the action; names, order,
-  veto credit and perf buckets are untouched. 139 hash finds per popped action become 14, on every Ulduar
-  boss; `tools/nativetest/raid_encounter_rules_test.cpp` covers the rules.
-- **Answer once per trigger pass what triggers ask twice.** `YoggSaronPortalPlan` is asked by the
-  enter-portal trigger, up to three times by the Sanity trigger, by Brain Link and, for a bot with a spot, by
-  the portal spot hold per movement action, each phase 2 call a
-  100 yd portal search: memo `{intent, spot}` in `YoggSaronPassReads` (the wave clock and slot rebuild run
-  in the encounter tick, so the memo skips no write).
-  `YoggSaronPhase3PositioningTrigger` builds a `YoggSaronSanityTrigger` and calls it, so the Sanity body and
-  its walk latch run twice a pass in phase 3: memo the node's answer. `YoggSaronRoomStateOf` sweeps the room
-  for tentacles and `YoggSaronBrainRoomApproachable` sweeps it again: split the door test out.
+- **Answer once per trigger pass what triggers ask twice.** `YoggSaronPhase3PositioningTrigger` builds a
+  `YoggSaronSanityTrigger` and calls it, so the Sanity body and its walk latch run twice a pass in phase 3:
+  memo the node's answer. `YoggSaronRoomStateOf` sweeps the room for tentacles and
+  `YoggSaronBrainRoomApproachable` sweeps it again: split the door test out.
 - **Cache the three illusion door guids per instance.** `YoggSaronNearestDoor` is cached only inside a
   trigger pass; outside one (resolver, room state) it is up to three 200 yd game-object sweeps per
   `YoggSaronBrainRoomApproachable` call. Store each guid in `YoggSaronEncounterState` on the first sweep that
@@ -2526,8 +2532,10 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   (`boss_yoggsaron_cloud::UpdateAI`). The Dark Volley trigger and the nova reads sit in the definition, so
   the gate already holds them until `IN_PROGRESS`, and a Guardian spawned before it gets no answer from
   them.
-- Merging the two Immortal Guardian sweeps in `YoggSaronInterruptCastersAround`: it reorders the casters,
-  and the kick action takes the first it can reach.
+- A cheap test (Freya's keeper, the bot's need) in front of the Sanity trigger's Sanity Well read: it moves
+  the pass's first read of that slot.
+- One `StampYoggSaronNovaGates` sweep per instance tick instead of one per bot: each bot's 69 yd sweep is
+  anchored on itself, so the stamped set changes.
 - `"find target" yogg-saron` in the sanity retreat, and the `"nearest npcs"` semantics beyond the Guardian
   list: the value's own filters are part of the answer.
 - Holding the `YoggSaronStateOf` pointer across a pass (a mutex per call): entries can be erased, and the
