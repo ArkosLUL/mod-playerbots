@@ -31,11 +31,10 @@ Sanctum (OS) to done. Each boss's done call and baseline sit in its doc's
 - **Ulduar hard mode** follows the server's `Ulduar*HardMode` toggles
   ([which work](../raids/ulduar/README.md)); a kill counts as hard mode only
   when the boss reader shows it triggered.
-- **Outside a loop**, a committed change under `src/Ai/Raid/Uld` or
-  `src/Ai/Raid/ToC` gets a `cycle` on the boss it touches unless the user
-  says skip; a sweep (3 pulls of every automated boss of a raid) only when
-  the user says "sweep". A failed build, a crash or a driver that never logs
-  in stops a cycle or window with a report; nothing retries around it.
+- **Outside a loop**, a `cycle` or a sweep (3 pulls of every automated boss
+  of a raid) runs only when the user asks. A failed build, a crash or a
+  driver that never logs in stops a cycle or window with a report; nothing
+  retries around it.
 - DC patches are written generic so they could go upstream; publishing them
   needs the user's go.
 
