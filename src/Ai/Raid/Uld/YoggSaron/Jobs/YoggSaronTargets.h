@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONTARGETS_H
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "Define.h"
@@ -32,6 +33,8 @@ struct BrainApproach
     std::optional<bool> thorim;
     std::optional<bool> gaze;
     std::optional<bool> underBurnLine;
+    uint32 allowedMs = 0;
+    std::vector<std::pair<Unit*, bool>> allowed;
 };
 
 size_t TierOf(Unit* unit, bool brainLevel, bool phaseThreeRanged = false, bool beaconHealFirst = false);

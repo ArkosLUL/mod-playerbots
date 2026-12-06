@@ -245,6 +245,29 @@ bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainAppr
     return allowed && bot->IsWithinLOSInMap(candidate);
 }
 
+namespace
+{
+bool IsAllowedTargetOnce(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainApproach& brain)
+{
+    // keyed on the ms too: the nova gap and brain hold windows read the clock
+    uint32 const now = getMSTime();
+    if (brain.allowedMs != now)
+    {
+        brain.allowed.clear();
+        brain.allowedMs = now;
+    }
+
+    for (auto const& [unit, allowed] : brain.allowed)
+        if (unit == candidate)
+            return allowed;
+
+    bool const allowed = IsAllowedTarget(botAI, bot, candidate, brain);
+    brain.allowed.emplace_back(candidate, allowed);
+
+    return allowed;
+}
+}
+
 Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
 {
     AiObjectContext* context = botAI->GetAiObjectContext();
@@ -319,7 +342,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
         for (size_t i = 0; i < candidates.size(); ++i)
         {
             Unit* unit = candidates[i];
-            if (tiers[i] != tier || !IsAllowedTarget(botAI, bot, unit, brain))
+            if (tiers[i] != tier || !IsAllowedTargetOnce(botAI, bot, unit, brain))
                 continue;
 
             if (!target)
@@ -351,7 +374,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
     }
 
     size_t currentTier = none;
-    if (currentTarget && IsAllowedTarget(botAI, bot, currentTarget, brain))
+    if (currentTarget && IsAllowedTargetOnce(botAI, bot, currentTarget, brain))
         currentTier = TierOf(currentTarget, brainLevel, phaseThreeRanged, rangedWithoutThorim);
 
     if (currentTier != none && currentTier <= desiredTier)
@@ -440,7 +463,7 @@ Unit* SpreadTarget(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& ca
     size_t bestHeld = 0;
     for (Ranked const& entry : ranked)
     {
-        if (IsAllowedTarget(botAI, bot, entry.unit, brain))
+        if (IsAllowedTargetOnce(botAI, bot, entry.unit, brain))
         {
             best = entry.unit;
             bestHeld = entry.held;
@@ -453,7 +476,7 @@ Unit* SpreadTarget(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& ca
 
     char const* branch = bestHeld ? "shared" : "free";
 
-    if (currentTarget && TierOf(currentTarget, true) <= 1 && IsAllowedTarget(botAI, bot, currentTarget, brain))
+    if (currentTarget && TierOf(currentTarget, true) <= 1 && IsAllowedTargetOnce(botAI, bot, currentTarget, brain))
     {
         auto const lowerHolder = [bot, currentTarget](auto const& entry)
         { return entry.second == currentTarget->GetGUID() && entry.first < bot->GetGUID(); };
