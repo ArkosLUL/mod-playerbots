@@ -315,8 +315,8 @@ void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
     std::vector<Player*> peelers;
     if (!needy.empty() && FactionChampionsPack(botAI, anchor, centre))
         for (Member const& member : members)
-            if (member.player->GetGUID() != state.grip.dk && GET_PLAYERBOT_AI(member.player) &&
-                FreeToAct(member.player) && !FactionChampionsHasCcDuty(botAI, member.player->GetGUID()))
+            if (member.player->GetGUID() != state.grip.dk && FreeToAct(member.player) &&
+                GET_PLAYERBOT_AI(member.player) && !FactionChampionsHasCcDuty(botAI, member.player->GetGUID()))
                 peelers.push_back(member.player);
 
     std::vector<bool> taken(peelers.size(), false);

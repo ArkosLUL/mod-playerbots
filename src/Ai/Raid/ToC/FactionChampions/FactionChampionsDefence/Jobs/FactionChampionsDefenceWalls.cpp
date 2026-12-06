@@ -46,8 +46,11 @@ Member const* VictimMember(std::vector<Member> const& members, Unit* champion)
 
 bool WallDk(FactionChampionsDefenceState const& state, Player* player)
 {
+    if (player->getClass() != CLASS_DEATH_KNIGHT)
+        return false;
+
     PlayerbotAI* playerAI = GET_PLAYERBOT_AI(player);
-    return player->getClass() == CLASS_DEATH_KNIGHT && playerAI && player->HasSpell(SPELL_DEATH_GRIP) &&
+    return playerAI && player->HasSpell(SPELL_DEATH_GRIP) &&
            InControl(player) && player->GetGUID() != state.grip.dk && !FactionChampionsChainLink(playerAI) &&
            (!FactionChampionsIceDutyOf(player).IsEmpty() || !FactionChampionsIsPackTank(player));
 }

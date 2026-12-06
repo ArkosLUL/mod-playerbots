@@ -261,10 +261,13 @@ void BreakCastsInAoe(FactionChampionsDefenceState& state, std::vector<Member> co
     for (Member const& member : members)
     {
         Player* player = member.player;
-        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(player);
         Spell* cast = player->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (!memberAI || !cast || cast->getState() != SPELL_STATE_PREPARING || !player->IsMovementPreventedByCasting() ||
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING || !player->IsMovementPreventedByCasting() ||
             cast->GetCastTimeRemaining() <= AOE_BREAK_MIN_LEFT_MS)
+            continue;
+
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(player);
+        if (!memberAI)
             continue;
 
         auto const asked = state.aoeBreaks.find(player->GetGUID());

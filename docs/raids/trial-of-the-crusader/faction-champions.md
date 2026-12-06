@@ -640,3 +640,11 @@ the caster's copy as a removal with time left, then the member's apply. Mass Dis
 point, so its row names no target. A CC removed with time left was dispelled, broken by damage, or
 its holder died. A victim is a player: `dmg` covers no pet, while the champions' 3+ check counts
 pets.
+
+## What it costs
+
+The Defence and Ball refreshes run once per instance per ms, so nearly every
+bot pass pays one. Their member filters test the member's own state (class,
+cast, control, distance) before `GET_PLAYERBOT_AI`, a hash lookup, and that
+before `FactionChampionsIceDutyOf`, which locks a mutex shared across
+instances.

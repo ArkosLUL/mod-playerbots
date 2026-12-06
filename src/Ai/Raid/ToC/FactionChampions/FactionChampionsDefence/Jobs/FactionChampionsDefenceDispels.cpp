@@ -190,13 +190,13 @@ bool CarriesPackBuff(Unit* champion)
 DispelSpell const* ReadyPurge(Member const& member)
 {
     Player* player = member.player;
-    if (member.healer || !GET_PLAYERBOT_AI(player))
-        return nullptr;
-
     DispelSpell const* option = player->getClass() == CLASS_SHAMAN   ? &SHAMAN_PURGE
                                 : player->getClass() == CLASS_PRIEST ? &PRIEST_DISPEL_MAGIC
                                                                      : nullptr;
-    uint32 const rank = option ? KnownRank(player, *option) : 0;
+    if (member.healer || !option || !GET_PLAYERBOT_AI(player))
+        return nullptr;
+
+    uint32 const rank = KnownRank(player, *option);
     return rank && !player->GetSpellHistory()->HasCooldown(rank) && CanPayFor(player, rank) ? option : nullptr;
 }
 }
@@ -224,7 +224,7 @@ void UpdateCcDispels(FactionChampionsDefenceState& state, std::vector<Member> co
 
     std::vector<Member> dispellers;
     for (Member const& member : members)
-        if (GET_PLAYERBOT_AI(member.player) && InControl(member.player) && !MidCast(member.player))
+        if (InControl(member.player) && !MidCast(member.player) && GET_PLAYERBOT_AI(member.player))
             dispellers.push_back(member);
 
     SortByRole(dispellers, false);
