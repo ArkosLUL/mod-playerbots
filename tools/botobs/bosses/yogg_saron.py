@@ -7408,12 +7408,11 @@ CHARGE_ACTIONS = ("charge", "intercept", "feral charge - bear", "feral charge - 
 
 def charges_onto(acts: list[tuple[int, int, str]], targets: dict[int, list[list]],
                  guid: int) -> list[tuple[int, int, str]]:
-    """(t, bot, verdict) of each gap-closer a bot ran while its last snapshot named `guid` its target. The
-    displacement guard blocks them onto a Crusher whose stun does not hold, so an `OK` one landed a bot in its
-    Crush reach."""
     out = []
     for when, bot, verdict in acts:
-        row = row_before(targets.get(bot, []), when)
+        rows = targets.get(bot, [])
+        index = bisect.bisect_left([row[0] for row in rows], when)
+        row = rows[min(index, len(rows) - 1)] if rows else None
         if row and len(row) > 8 and row[8] == guid:
             out.append((when, bot, verdict))
     return out
