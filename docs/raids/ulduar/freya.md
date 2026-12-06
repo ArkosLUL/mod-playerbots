@@ -34,8 +34,8 @@ never catch up.
 
 **Eonar's Gift is a ranged job** (12s to a 30-60% Freya heal), so melee never eat the travel both ways,
 unless fewer than `ULDUAR_FREYA_GIFT_SHARE` (5) ranged DPS live, players counted: then the melee DPS bots
-nearest it fill the share to 5 and stay on that Gift (`IsFreyaGiftFiller`; user's choice, not yet verified
-in a pull). 10-man rosters carry two ranged DPS, too few for a 27k Gift (25-man: 91k): 16 of 27 lived in
+nearest it fill the share to 5 and stay on that Gift (`IsFreyaGiftFiller`; user's choice). 10-man
+rosters carry two ranged DPS, too few for a 27k Gift (25-man: 91k): 16 of 27 lived in
 three 10-man pulls with no melee on them, against 1 of 25 at 25-man. While a lasher pack is up only the
 first `ULDUAR_FREYA_GIFT_SHARE` (5) ranged by GUID take it, the rest joining after `_GIFT_SHARE_MS` (5s): ten
 bots take a Gift from full to dead in 4.2-6.3s, so five clear it inside the 12s while the pack keeps
@@ -50,13 +50,13 @@ spell` step undone by the spore node or the back-line bail from a low lasher cha
 for a ranged DPS bot whose target is a Gift; the bail still runs. A gather walk already under way kept
 going, though: one sent as a Gift spawned carried five ranged on it 5-48 yd farther (one from 10 yd to
 58), and the Gift lived. So a DPS bot that takes a Gift stops, once per Gift, a walk below
-`MOVEMENT_FORCED` that ends farther from it (note `freya.giftcut`; not yet verified in a pull). The camp
+`MOVEMENT_FORCED` that ends farther from it (note `freya.giftcut`). The camp
 follows its anchor, the lowest-GUID ranged bot, so the anchor's own generic flee from a lasher drags every
 later gather: one fled to the south wall, 54 yd from Freya. With the lasher pack between the back line
 and the Gift, each `reach spell` step ends in a low lasher's blast and the bail walks it back: 19 bails
 in one Gift's life, none of the nine on it ever in reach. So a ranged DPS bot out of `SpellDistance` of its
 Gift, with a low or submerged lasher within that distance plus 18 yd, walks round them (`freya reach gift`,
-`ACTION_RAID + 1`; user's choice, not yet verified in a pull) to the nearest spot within `SpellDistance` −
+`ACTION_RAID + 1`; user's choice) to the nearest spot within `SpellDistance` −
 `ULDUAR_FREYA_GIFT_WALK_MARGIN` (1 yd) of the Gift, clear of bombs, beams, low lashers by `_DETONATE_RADIUS` + 1
 and submerged ones by `_LASHER_CAMP_STANDOFF`, on a straight walk crossing none of those lasher circles and
 going at most `CONTACT_DISTANCE` deeper into one already holding it, so it never crosses a pack it starts
@@ -121,8 +121,9 @@ got Lay on Hands outside the trio or right after a soulstone rise, and once each
 of Sacrifice after a soulstone rise, dying under both. Cast alongside his own buttons, externals overlapped
 them (19.5 of 20s in one wave) and he died bare 5.5s after the last ran out, the Snaplasher at 8%. Two
 trio waves can come back to back, 60s apart, and the second outlasts a bear's 3-minute buttons: it gets
-Barkskin alone. A lasher a Gift healed back beside the Snaplasher kills him with buttons up: 6.5-8.5k
-swings between its 20-31k ones killed a bear under Survival Instincts and Frenzied Regeneration.
+Barkskin alone, an accepted loss (user): holding damage off the Snaplasher for a later burn would
+break the trio sync. A lasher a Gift healed back beside the Snaplasher kills him with buttons up:
+6.5-8.5k swings between its 20-31k ones killed a bear under Survival Instincts and Frenzied Regeneration.
 
 **A damage dealer near the add tank's threat on the Snaplasher moves to a sibling**
 (`ShedSnaplasherThreat`, not yet verified in a pull). The generic `threat` strategy is never added
@@ -272,7 +273,7 @@ a median escape latency of **0.65s**.
   5.0-6.0s after the landing against 6 at 4.0-4.5s, gnome casters the most, and they made 6 of one window's 7
   bomb deaths. With the collision chain empty the escape re-runs its in-reach walk-clear, walk-clear and
   `_AVOID_RADIUS` + 1 sweeps on the static floor (`FindFreyaStaticFloorSpot`, `ValidateStaticFloorPoint` per
-  point) before the straight step (not yet verified in a pull). The main tank's escape has no such fallback: a
+  point) before the straight step. The main tank's escape has no such fallback: a
   bomb landed at his feet once in those pulls.
 - **Fallbacks.** Where overlapping bombs leave nothing clearing the full margin it takes AVOID + 1
   (without it: false on 164 of 394 attempts, 77% with 4+ bombs in range). Below that it clears the
@@ -286,8 +287,8 @@ is handed back and forth: **30%** of bomb destinations landed inside a beam and 
 destinations inside a bomb; with a low lasher up, **67-81%** of melee beam dodges ended in its blast, and
 with a beam up 15-34% of the melee lasher bails inside its 8 yd, 10-13 such flips a pull, killing 20 melee in one
 window, 3-6 at once. Each falls back to its own hazard alone before giving up: somebody else's hazard beats your
-own. The lasher bails (`StepOutOfBlasts`, melee and back line) route round live beams and bombs too (not
-yet verified in a pull). The beam dodge's and the bails' latches hold only while their spot is the bot's
+own. The lasher bails (`StepOutOfBlasts`, melee and back line) route round live beams and bombs too.
+The beam dodge's and the bails' latches hold only while their spot is the bot's
 last `MoveTo`, so neither idles a bot the other has walked off.
 
 **The lasher third counts only lashers under `_LASHER_BAIL_PCT`, and tanks never pay it**
@@ -297,7 +298,7 @@ the back line to one point 9-10 yd from lashers at 5-9%, and three died. When no
 step-out drops the bombs before the lasher: a bomb is a 6s fuse on a spot the bot can still walk off, a
 lasher under 15% is not. Since: 0 of 47 back-line beam escapes with a low lasher aimed inside 15.5 yd of
 one (nearest 18.4). Melee were left out as "the lattice again", but these are the blasts their bail walks
-them out of anyway (melee not yet verified in a pull).
+them out of anyway.
 
 **The main tank answers a bomb by moving Freya** (`freya tank nature bomb`, `ACTION_RAID + 4`), since
 bombs land at players' feet and the melee stack is on her: **23 of 48** landed within 10 yd of her, her
@@ -336,6 +337,9 @@ boss length short in his reach anyway, at `MOVEMENT_COMBAT` so a volley still ou
 anchor **(2360.0847, -43.1235, 425.333)** is navprobe-verified on `--nav 0x09`: 0.52 yd from the
 nearest poly, `UpdateAllowedPositionZ` 425.333, and a 12 yd ring around it 8/8 on mesh.
 
+**Known-open:** Nature Bomb, Unstable Energy and Sunbeam deaths (7, 5 and 3 over 30 pulls) are not
+root-caused; the lead is the camp's walk back ending in a live beam.
+
 ## Tanks
 
 The main tank gets Freya, plus the Storm Lasher (below); assist tank 0 works down
@@ -360,7 +364,7 @@ since every add-tank death came with them spent earlier or on someone else
 trio wave (9-30s before), and one add tank died to the Snaplasher in six pulls (1-2 a pull before). `freya
 add tank defensive hold` blocks the class nodes' tank cooldowns (`HeldTankDefensiveNames`) for assist tank 0 while
 Freya is not on him, above `ULDUAR_FREYA_ADD_TANK_DEFENSIVE_LAST_RESORT_PCT` (25%), or
-`_ADD_TANK_LASHER_LAST_RESORT_PCT` (50%) while a lasher attacks him (user's choice; not yet verified in a pull):
+`_ADD_TANK_LASHER_LAST_RESORT_PCT` (50%) while a lasher attacks him (user's choice):
 at 25% under a lasher pile it killed bears from 66-100% in 1.7-6s with Barkskin, Frenzied Regeneration and
 Survival Instincts held, the last resort coming at most 0.3s before the killing Flame Lashes. `freya add tank
 external hold` zeroes healers' class Pain Suppression (a disc priest's own critical-health one shares the
@@ -400,7 +404,7 @@ cast, else `covered` or `none`, so the trace's repeat filter keeps a later cast 
 trio wave's add tank dies on his last button, Frenzied Regeneration, with an external still in hand, and a
 raid down to 5-7 still has Freya at 55-56% at Berserk (9 alive burned her in 2:45).
 
-**Generic taunts must not cross the split** (not yet verified in a pull). A trio wave stands on Freya,
+**Generic taunts must not cross the split.** A trio wave stands on Freya,
 so a bear's `high aoe` Challenging Roar (a warrior's Challenging Shout alike) takes her off the main
 tank: three Roars put her on the add tank for 3-6s each. A paladin's Hand of Reckoning falls back to
 Righteous Defense on its target's victim, which taunts that member's attackers: aimed at the add tank
@@ -576,7 +580,7 @@ lasher blows. Since: 2-11% of melee approach orders a wave end in a low blast (3
 hits a wave (40-65), none fatal, and melee damage over a wave's first 40s held (72-101k/s, 50-99k before).
 
 **A melee bot doesn't bail from a low lasher chasing it** (`IsFreyaLowLasherChasing`: its victim, not rooted or
-stunned; not yet verified in a pull). A bail in front of it never clears the blast, since each spot is 16 yd from
+stunned). A bail in front of it never clears the blast, since each spot is 16 yd from
 where the lasher stood and it follows: the victim hops 2 yd at a time, melee beside it bail along, the guards keep
 the rest off and the ranged lose reach, so nothing finishes it. One at 13-7% lived 47s and dragged two DKs 90 yd
 off, where Iron Roots killed the one whose Army the next lasher wave needed, out of heal range. Over 30 pulls 405
@@ -615,8 +619,9 @@ arrival bearing, so the back line lands as a ring (aimed at the point itself the
 sunbeam step-out answers the beam. The gather has no arrival latch: the trigger's tolerance stops the
 churn, and a latch would swallow the re-aim when the anchor moves.
 
-**A tank under lashers with no healer in reach gets the nearest bot healer** (user's choice; not yet
-verified in a pull). The add tank's pickup tanks lashers where they stand: in one window a bear add tank
+**A tank under lashers with no healer in reach gets the nearest bot healer** (user's choice). The
+done pulls ran with it, but no `--reach` reading has judged it. The add tank's pickup tanks lashers
+where they stand: in one window a bear add tank
 spent 25% of his lasher time with no healer within `Playerbots.HealDistance` (38.5 yd; 8-13% in the two
 before), and 5 of his 8 lasher-wave deaths had none in range (`--reach`). `TickFreya` elects on every bot
 healer (`UpdateFreyaTankHeal`, per-ms memo). A tank holds lashers while one targets him and
@@ -635,7 +640,7 @@ inside one, only outward), floor-validated and in the tank's line of sight. The 
 walk yields inside a low lasher's blast, as it outranks the gather's bail (`ACTION_RAID`); otherwise the
 gather stands down for him.
 
-**A pack the ghouls hold gets walked to** (user's choice 2026-11-22; not yet verified in a pull). With
+**A pack the ghouls hold gets walked to** (user's choice; verified only where a pull tested it). With
 the camp drifting 30-43 yd off a pack held on Freya, 55% of ranged DPS samples had no lasher inside
 `SpellDistance` and 54% sat on Freya; the pack was at 350% summed when the ghouls went, Eonar's Gift
 took it to 521%, and 31 died. A held pack chases nobody, so the reach cap's blast worry does not apply.
@@ -723,7 +728,7 @@ self-stabilising) picks them off one at a time so the blasts stagger. Both read
 `GetFreyaFinishingPackNear`, measured from the **pack's** centre. That conjunction held **once in six
 pulls**: lashers scatter and die one at a time.
 
-**A low lasher hitting a player comes first** (`GetFreyaLowLasherOnPlayer`; not yet verified in a pull):
+**A low lasher hitting a player comes first** (`GetFreyaLowLasherOnPlayer`):
 a ranged DPS bot's lasher pick is the lowest lasher under `_LASHER_BAIL_PCT` whose victim is a player and
 that sits inside `SpellDistance`, ahead of the pack focus. The bails and the melee guards hold everyone
 outside such a lasher on the premise that it blows in seconds, but off the pile nothing aimed at it: with
@@ -735,7 +740,7 @@ choice) it takes only one hitting the back line, a ranged DPS or healer (`backLi
 except while the trio is locked, since a Gift heals it back to ~65%: with one in reach and a Gift up, the
 ranged in reach went from 54% on the Gift and 21% on that lasher to 36% and 44%.
 
-**A lasher tail outranks the trio for ranged DPS** (user's choice; not yet verified in a pull). While a
+**A lasher tail outranks the trio for ranged DPS** (user's choice). While a
 trio member lives and the living lashers sum under one lasher's maximum health (`IsFreyaLasherTail`), a
 ranged DPS bot's lasher pick above goes ahead of the trio slot until a trio member drops under
 `ULDUAR_FREYA_TRIO_SYNC_WINDOW_PCT`; out of reach it falls through to the trio.
@@ -873,6 +878,30 @@ fall back on it, while
 `FreyaAlive`'s rules (area taunt hold, owned targeting) stay off for him meanwhile. `FreyaWaveState` is one
 grid pass that the priority action, the tank action and both multipliers read, so they never disagree
 about what is up.
+
+## Test runs
+
+Scenario `uld-freya` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start from (2362, -78, 425.8), south of her patrol; the Elders stand
+140-180 yd out, alive at every pull. The Guardian Lasher patrol and Forest
+Swarmers by the fight area are despawned, and so are the four Elder trash packs
+a raid clears on the way in (user): a Sun Beam dodge pulled one in. Both sizes
+bring two DPS death knights (one Army per lasher wave, so a DK tank never
+channels it), a mage and a hunter; healers 4 at 25, 3 at 10 (user), where two
+[run dry](#tanks). Add tank: blood DK on design A, bear on B and C.
+
+**Done** with hard mode as all three Elders alive at her engage, read off the
+reader's banner and confirmed by the kill chest
+([trace](#what-a-trace-answers)): clean 10/9/10 at 25 on `6b408e72a`, and
+4/5/5 of 5 after the upstream core merge (`891b80df7`). The 10-man check ran
+once, before the 8-of-10 rule: a hard-mode kill with 0 deaths on each roster
+design (`3ce456519`), not re-run since.
+
+**Open:** what lost the unclean pulls before the healer send: the B or C bear
+died under a lasher pile out of every healer's reach, rose from his soulstone
+into the pile or the Snaplasher, and the next wave had no add tank; a lasher
+wave outlived the next spawn; one wipe reached Berserk after two Gifts healed
+Freya alone from 24% and 38%.
 
 ## What a trace answers
 

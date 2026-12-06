@@ -50,7 +50,8 @@ victim's threat rather than 130%. So **a Starlight stand may come to his melee r
 stand within 15 yd walk rose from 32.6% of caster samples at 15 to 48.3% at 10. Fire stands, the
 position rules and the crowd shed keep 15.
 
-**A ranged bot near the top of his threat steps out of his reach** (`IsHodirThreatStepOutDue`, user):
+**A ranged bot near the top of his threat steps out of his reach** (`IsHodirThreatStepOutDue`; user,
+rather than every ranged in his reach):
 inside his melee range + `_THREAT_STEP_OUT_MARGIN` 2 with `_THREAT_STEP_OUT_SHARE` **90%** of the top
 tank's threat on him, healers included, it walks to the nearest spot `_THREAT_STEP_OUT_CLEAR` 3 past
 his melee range, clear of icicles, that still reaches its target (spell range plus both reaches), so
@@ -86,7 +87,8 @@ legal stands up and 30 reaches 30.5%.
 centre, or the live Toasty Fire nearest the centre that is within `_HOLD_FIRE_LEASH` **25** of it —
 and the point is **the fire itself**, not a spot beside it. Measured from the centre, never from him,
 so he never ends up more than 25 yd out and every tank spot stays 27+ yd inside the y band he evades
-outside. Melee wrap round him rather than lining up behind — p50 **1.2 yd behind his centre**, p10 6.3
+outside; 35 at 10-man would buy only ~24 s more held fire a pull, ~+1.2k. Melee wrap round him
+rather than lining up behind — p50 **1.2 yd behind his centre**, p10 6.3
 behind, p90 4.1 in front, |lateral| p50 3.0, pets p50 3.3 behind — so a fire at his feet covers **98%**
 of melee and pet samples against 92 / 91% for one 5 yd behind him and 80 / 73% at 8. The fire procs
 nothing by itself; the bots standing in it do, which is the whole reason he goes on one. Nothing puts
@@ -164,7 +166,8 @@ ranged group's whole fight, went on ice after the last mage was already free. **
 are left to Melt Ice** (user): their breaker spent ~34 ranged bot-seconds a pull (window 59),
 ~+2.6k on Hodir over 0-3:00, to free the priest ~9 s before Melt Ice does; druid blocks keep theirs
 for Starlight. Once the first mage is free, the second keeps its five beside the first shaman's
-three (`static_assert`ed within the 8). **The budget is one ceiling over every block up, never a
+three (`static_assert`ed within the 8): a second shaman block ahead of its last two would delay the
+second fire. **The budget is one ceiling over every block up, never a
 per-block cap**: one freeze ices all eight helpers, so a cap per block multiplied,
 8 × 5 slots over 18 eligible bots, and put every dps on ice, up to eleven on one block a median 21
 yd from the boss. Breakers are ranged (melee only when the raid has none): a melee bot leaving him
@@ -187,7 +190,8 @@ pace, ~18 s at the 279-291k a raid with nobody on ice runs after the last landin
 still do): a freed mage's fire comes ~15 s after the landing at best and the last fire's Singed runs
 25 s past it. Where the last wave lands moves with pace: in the two pulls that set the skip it went up
 at 7.6-9.9% (the one before at 31.7-36.7%) and soaked 0.44-0.78 M, its fire burning 2.8 s before the
-kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastest (below). **Nor
+kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastest (below). The
+user kept 12 over 17 and took the timer rule instead. **Nor
 while Shatter Chest's timer `65272` on him has under 30 s left** (`_LAST_WAVE_CACHE_MS`; once it
 has expired, the 12% rule alone), so the third wave (landing ~2:34.5) never gets breakers before
 3:00: in window 55d every miss was over 12% there, and ranged spent 32-162 bot-seconds on it before
@@ -449,7 +453,9 @@ spot, with melee in reach of him 61-76% of it and Starlight held 67-82%.
   `_SHED_HOP_HOME_SLIP` 1.5 off. **Melee hop toward him and back**: a spline faces the bot along its
   travel, `MoveJump` can't fix that (no `OrientationFixed`), and a player's swing needs him within 60°
   of its facing unless it stands within 2 yd of his centre (`IsWithinBoundaryRadius`), so the inbound
-  hop keeps swinging. Everyone else hops square to the Starlight zone they stand in, else to him, so the
+  hop keeps swinging. The outbound one faces away; no facing fix, as the whole melee shed costs
+  0.3-1.6k dps a pull and one would win back at most half. Everyone else hops square to the
+  Starlight zone they stand in, else to him, so the
   zone, the caster band, a Storm Cloud pulse and a tank's hold all stay.
 - **A hop holds the controlled motion slot**, so `CanMove` is false and every walk answers NotAllowed
   until it lands: the icicle dodge and the shelter run cut it first (`CutShedHop`, `Clear(false)`,
@@ -512,7 +518,9 @@ for **22%**.
   `UpdateHodirHold` and `RankHodirBreakers` run only while he is engaged, so a kept hold re-pulls on
   the last pull's bearing and a kept `blockRank` on the last wave's spots. Never key it on `GetHodir`
   returning null, which a bot over 100 yd away gets mid-fight
-  ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)).
+  ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). He despawns 20 s on the wipe
+  (`CREATURE_FLAG_EXTRA_HARD_RESET`) and respawns with his helpers frozen again. No test pull wiped,
+  so the reset is untested live.
 - **He is resolved by entry (`GetHodir`), never `"find target"`**
   ([threat list](../../engine/pitfalls.md#things-the-bot-cannot-see)): a bot parked on an ice block
   would lose him, and its Flash Freeze shelter with him.
@@ -546,7 +554,8 @@ for **22%**.
   new in that pass (`LatchHodirStormReceivers`); one still lacking Storm Power keeps its latch, and
   one holding it is latched too and walks in if it lapses during that cloud. **A leash holding fewer
   dealers lacking it than the cloud's charges** (its stack amount at landing) **is filled** with the
-  nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user): a 10-man
+  nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user, who kept 15
+  for every other cloud rather than 20): a 10-man
   cloud's leash held a mean 2.2 against 4 charges, and 58 of 111 ran out of time with charges left
   (window 61b). Live (window 63) it latched 4-6 dealers a pull at 10 and 12-13 at 25, 66-87% of them
   buffed by that cloud; clouds timing out with charges left fell to 56 of 163 at 10 and from 60 of
@@ -564,7 +573,9 @@ for **22%**.
   and their job for the cloud's 30 s. In window 59 (~1 tank cloud a pull) 132 such latches drew 28
   Storm Power from those clouds, for 55-78 bot-seconds a pull at 4-6k a second under the receivers'
   own rate; 1.1-1.55 M in the worst pulls, nine melee through uld25's first fire window. Its pulse
-  still buffs whoever stands within 3 yd of the tank. **Carrier and
+  still buffs whoever stands within 3 yd of the tank. Gathering them on the tank's live spot instead
+  would stand melee in front of him through Frozen Blows windows, parry haste on him unchecked.
+  **Carrier and
   receivers walk to the rally point itself.** `MoveInside` parks each bot at its own follow angle on
   a 2 yd ring, so once `GetFollowAngle` spread the raid (`61011f323`) a carrier and a receiver
   could stand 4 yd apart, outside the pulse: parked receivers lacking the buff stood in it 20-45% of
@@ -618,7 +629,8 @@ for **22%**.
   longer and still lands before pulse 4, and a melee receiver walks back to him on what is left. Unboosted,
   25-man pulls made 39 gather walks over 10 yd a pull (median 15.2 yd, 2.0 s to arrive) and 1.2 carry
   walks, 10-man 11.7 (17.6 yd, 2.5 s) and 1.4 (windows 64, 68): ~20 bot-seconds a 25-man pull back, ~+1k on
-  him over 0-3:00. `hodir.nitro` notes `cloud` / `gather`.
+  him over 0-3:00. Live, 11-20 boosts a 25-man pull, boosted walks over 10 yd arriving in a median
+  ~0.9 s against ~2.1 s. `hodir.nitro` notes `cloud` / `gather`.
 - **A tighter formation buys dps and pays in icicles.** The three latches took 12-or-more bots inside
   one 10 yd circle from **39.7% of the pull to 56.1%**, and time inside a lethal icicle radius rose
   **11.2% to 15.3%** of alive time, `62457` damage 177k to 222k. Icicles target players, so a tighter
@@ -657,7 +669,8 @@ for **22%**.
 - **Damage on a helper block before the pull pulls Hodir** onto the attacker
   (`npc_ulduar_flash_freeze::DamageTaken` while `NOT_STARTED`). The blocks sat 20-35 yd from the old
   `uld-hodir` drop (1998, -262), inside Starfall's 30, and a balance druid's Starfall there engaged him
-  before the harness started the pull; DC `e8c3b0c` moved it to (1998, -288), 46 yd from the nearest.
+  before the harness started the pull; DC `e8c3b0c` moved it to (1998, -288), 46 yd from the nearest,
+  and the user kept it south: a real raid enters from the south door too.
 
 ## Every mover here thrashes unless it latches
 
@@ -816,7 +829,9 @@ blocks break 2-4 s later, the first fire lands at 19-22 s against 18, and fires 
 ranged, one of which he is then held on (the fire latch above). Melee lost less, mostly 0:57-2:34, not
 traced beyond the Storm Cloud rally above.
 
-**At ilvl 226 the levers the strategy holds fall short of the cache.** Windows 10-11 paced 198-215k,
+**At ilvl 226 the levers first sized fell short of the cache**; the breaker rules, the fill, the
+last-wave skip and the step-out built since closed it ([baseline](#test-runs)). Windows
+10-11 paced 198-215k,
 a 20-37k gap. A ranged bot's per-state rates (~20k a second in a fire with Storm Power, ~10k in one,
 4-6k with neither) measure Storm Power and lust, not the fire, which is worth little once Singed is
 capped (above). Sized over 0-3:00 on window 11: one shared Storm Power pulse buffing every damage
@@ -899,7 +914,8 @@ landed; from the first fire it covers that fire's window to the landing. The pul
   step-out's reach. `neglect threat` keeps
   dealers casting at any threat, and each Frozen Blows taunt only matches top threat
   ([targeting](#traps)), so a dealer in his reach needs just 10% over the tank, and the rescue taunt
-  can meet his taunt DR (below).
+  can meet his taunt DR (below). Since the step-out, `--aggro` was read on one manual pull only: no
+  turn after 0:05.
 - **Who eats Frozen Blows is not stable between pulls.** In one kill the bot tank took **27 of the
   35 `63511` hits** for 506k against the human paladin's 8 and died three times; the pull before was 19
   against 10 the other way with no tank death, and `hodir frozen blows swap action` produced **7 `OK`
@@ -913,7 +929,8 @@ landed; from the first fire it covers that fire's window to the landing. The pul
   swings (3-5 a window across both tanks, against ~8 on a steady holder), and every tank death so
   far was the off-tank in a window, so fixing it alone may kill more off-tanks. User's call
   (2026-11-22): the window's tank button first (above); deliberate alternating taunts only if
-  off-tanks still die. **Taunts on him diminish** (`flags_extra` 0x80000,
+  off-tanks still die. With the button, an off-tank swing death in a window comes ~0.1 a 25-man pull
+  and kills stay clean, so they stay unbuilt. **Taunts on him diminish** (`flags_extra` 0x80000,
   [taunt DR](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)), so the flips
   spend it too, and a taunt after every swing would go immune by the fifth: in one 10-man pull three
   taunts at 1:01-1:03, eight seconds after three at 0:53-0:54, never took him off a warlock he killed.
@@ -928,6 +945,31 @@ landed; from the first fire it covers that fire's window to the landing. The pul
   Blows window. The investigation argued for 65%; 50 shipped, and nothing records why. Re-measure
   before raising it: the same trace showed the floor rejecting few enough taunts that the looser value
   may have been deliberate.
+
+## Test runs
+
+Scenario `uld-hodir` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start, the raid dropped at (1998, -288), south of him and clear of the
+helper blocks ([why](#traps)); the Winter Revenant and Winter Rumbler packs are
+despawned. The pick needs a paladin at both sizes for Frost Resistance Aura.
+
+**Done** with the Rare Cache (user): a 25-man kill is clean only if he never
+cast Shatter Chest (the reader's banner, `kept`). The rule first left the cache
+out as beyond the levers at ilvl 226 ([pace](#pace)), then the user put it in;
+the 10-man check waives it (user) and passes on clean kills, rather than
+changing the 10-man damage pick for it.
+
+| Size | Clean A/B/C of 10 | Build |
+|---|---|---|
+| 25 | 9/9/9, the cache kept | `75bd5a0f4` |
+| 10 | 10/10/10, cache waived | `75bd5a0f4` |
+| 25 | 10/10/10, cache in 29 of 30, Nitro Boosts in (the user's manual-raid note) | `4d5cf030b` |
+
+One manual pull on the user's own roster (ten ranged, the player on a melee DK)
+killed at 3:06 and missed the cache by 9.6k of 234.6k; the boosts are worth
+~1k of that.
+
+**Open:** [Still open](#still-open).
 
 ## What it costs
 

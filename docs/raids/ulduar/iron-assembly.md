@@ -66,8 +66,9 @@ Protection, a paladin tank's one button, for 2 min), while Steelbreaker lives, a
 node casts by id, so it alone spends them. Under 25% the class nodes are the last resort, but only while
 a council member has the tank as victim: a risen tank (13–19%) or a swapped-out carrier has nothing on
 it, and on 22 Nov rises spent Last Stand, Survival Instincts and a Divine Shield that left three punches
-without Divine Protection. **Known-open:** `lay on hands on party` stays free and can pick the paladin
-itself, once at a rise.
+without Divine Protection. `lay on hands on party` stays free and can pick the paladin itself (once,
+at a rise), by the user's call: that cast lifted a tank stranded at the Meltdown point to full, and
+both punches its Forbearance left without Divine Protection landed safe.
 
 **Everything here is nature**, both modes: High Voltage, Fusion Punch, Static Disruption, Meltdown,
 Brundir. One hunter holds Aspect of the Wild while the encounter is `IN_PROGRESS` (the boss state,
@@ -256,10 +257,11 @@ until it stops clearing: a rune holds still, but Overload walks with Brundir, an
 tick would flip the winner mid-cast. With no heading clear the raid holds formation and each bot
 escapes alone. **Known-open:** on the exact stack point a rune lands 0 yd from every caster, and one
 killed four casters in one pull and a healer in another at 2:47 — at 50–65% they started moving
-0.2–2.2s late (cause unverified) and died walking out. **Known-open:** the heading ignores the
-tanks. A rune on the stack point sent it to 270° while Steelbreaker's tank escaped to the rune's far
-side, 48 yd apart: no healer within 40 yd of him for 20 s, then a punch killed him at 28% (22 Nov,
-Molgeim's phase).
+0.2–2.2s late (cause unverified) and died walking out. **The heading ignores the tanks**, by the
+user's call (not critical). A rune on the stack point sent it to 270° while Steelbreaker's tank
+escaped to the rune's far side, 48 yd apart: no healer within 40 yd of him for 20 s, then a punch
+killed him at 28% (22 Nov, Molgeim's phase). Of five later shifts two left him ~25 s with no healer
+in 40 yd, and the punch node's button carried him through both.
 
 **The spread ring centres on Steelbreaker's tank spot, at 22 yd.** Meltdown lands on whoever is
 tanking him, so a ring built on the stack point runs its near arc 6.6 yd from the carrier: 5 of 16
@@ -289,7 +291,8 @@ spot's Z, cached per ring centre). With any bearing off the floor, the slots spr
 bearings on the floor and clear of runes (`spread-floor`), over the floor alone when runes cover it
 all, else take the stack point (`spread-nofloor`). Not the squeeze: it cuts only the widest gap, and
 a rune and a hole cut two, so the other gap's slots stacked at its edge or stayed in the rune. A ring
-wholly on the floor keeps the squeeze.
+wholly on the floor keeps the squeeze. **Known-open:** Steelbreaker's shifted tank spot has no floor
+check of its own: it moves up to 36 yd off the stack, the 135° hole 34; no tank fell in 21 traces.
 
 **Two radii, not one.** Rune of Death (62269/63490) ticks 2,750 shadow every half second for 30 s.
 DBC says 13 yd, but the searcher applying the aura adds object size at both
@@ -352,10 +355,13 @@ That sweep shipped once, so the tank shift never ran: on 17 Oct Brundir stood in
 112–115 of 120 pulses, and each soak aimed at the buffed boss's feet, then lost him 0.8s after he
 stepped out and walked back to the raid spot (ranged 0–7 pulses on most runes).
 
-Combat reach decides who fits: Molgeim 5, Steelbreaker 8, Brundir 1.5, players 1.5, so melee stand
-outside 5 yd of a big boss's centre and a rune under him misses them (2–26 pulses on Molgeim's
-third). Melee range is both reaches + 4/3 (7.83 / 10.83 / 5.0); a chasing boss stays put until his
-tank leaves that range, then stops at both reaches + 0.5.
+Combat reach decides who fits: Molgeim 2, Steelbreaker 7.5, Brundir 1.5, players 1.5 (since core
+update `2026_11_06_01`; Molgeim 5 and Steelbreaker 8 before), so melee stand outside 5 yd of
+Steelbreaker's centre and a rune under him misses them. On Molgeim they now reach him from inside
+5 yd, so a rune under him likely covers them (unchecked; the 2–26 pulses on his third were at reach
+5). Melee range is both reaches + 4/3, at least 5 (5.0 /
+10.33 / 5.0); a chasing boss stays put until his tank leaves that range, then stops at both reaches
++ 0.5.
 
 - **A boss's rune** is the live one nearest his designed tank spot within 15 yd (spots ≥ 22.6 apart).
   Keyed on the spot, never his buff: the buff drops the moment he steps out, and gating on it walks him
@@ -386,8 +392,9 @@ tank leaves that range, then stops at both reaches + 0.5.
   flee node gained 39%. Never in the spread phase: one Static Disruption on a stack is +75%
   nature taken for 20s, and High Voltage is nature.
 
-**Known-open:** Static Disruption starts at Steelbreaker's phase 2, which in hard mode is Molgeim's
-phase, while the raid stacks: 14 and 10 hits per cast in a 17 Oct wipe, 1 once spread.
+**Static Disruption starts at Steelbreaker's phase 2**, which in hard mode is Molgeim's phase, **and
+the ranged stay stacked through it** (user's call): 10–17 hits a cast, 1 once spread, and its +75%
+nature vulnerability adds 0.24–0.58M of High Voltage a pull, 5–9% of the healing.
 
 Deliberate non-behaviours: **tanks hold through Overload** (20,000 nature is survivable in plate and
 lethal in cloth, and under the normal order Brundir dies last, so his channel invincibility never
@@ -431,9 +438,10 @@ least two healers were under 10% mana within 25 s of it, priests first (2:49–3
 Voltage and the first non-tank death set off the cascade. Uld1 still took him to 7%.
 A healer's Shadowfiend waits for ≤ 50% mana ([priest](../../classes/priest.md#cross-spec)): ungated,
 it fired 8–23 s in at 80–95% mana here, the full bar capping the return at 5–19%, and the second came
-back at 5:08, after the cascade. With the gate and 5 healers (22 Nov) priests ran dry at 3:42–4:49
-and his lowest was 0.4%, 23% and 24%. Only a cat druid gives Innervate to a healer low on mana; balance
-and resto cast it on themselves.
+back at 5:08, after the cascade. With the gate and 5 healers (22 Nov), as the 25-man test comp
+carries, priests ran dry at 3:42–4:49 and his lowest was 0.4%, 23% and 24%. Only a cat druid gives
+Innervate to a healer low on mana; balance and resto cast it on themselves, by the user's call: they
+need their own mana.
 
 **One round goes at the pull**, by the user's call, to speed the fight up: while all three are up
 and within 20 s of the engage stamp (`engagedAtMs`, cleared by the fight-end reset, not the reset
@@ -512,6 +520,19 @@ about a hundred times a tick, each `possible targets no los` read a 100 yd sweep
 Core-version assumption: the strategy relies on recent upstream fixes — `#26470` (Rune of Death
 restricted to players), `#26449` (Brundir surviving Tendrils), `#26200` (Static Disruption preferring
 ranged) and `#25029` (Overload invincibility). An older AzerothCore behaves differently.
+
+## Test runs
+
+Scenario `uld-assembly` ([raid test runs](../../systems/raid-test-runs.md)):
+the raid drops 40 yd east of Steelbreaker, and aggro on him pulls all three.
+
+**Done** in hard mode only, read off the reader's banner (above). First under
+the earlier rule (one hard-mode kill with at most 5 deaths per roster design):
+2/3/3 deaths at 25 on `1fa3c332c`, 1/1/2 at 10. Then under the 8-of-10 rule
+clean 10/9/9 at 25 on `82c682723`, hard mode in every pull, held after the
+upstream core merge (`891b80df7`, 5 pulls per design, at most one short).
+
+**Open:** the **Known-open** items above.
 
 ## What it costs
 

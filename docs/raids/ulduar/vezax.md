@@ -103,7 +103,8 @@ tank is dead; each only inside its own range (Beacon 60 yd, Sacred Shield 40). T
 lower, and from row 0 the main tank stands past that 26-54% of a pull, so the idle off-tank nearer the
 camp kept it. A warrior main tank then had it 0-10% of the Animus phase in three pulls: in one, 96k of
 copies in 53 s went to a full-health bear while he died 0.9k/s short. On a DK main tank it copied 87k
-in that phase, 1.2k/s, a third of his healing.
+in that phase, 1.2k/s, a third of his healing. The user kept the fix Vezax-only; the shared
+`PaladinTankToBeaconValue` is unchanged.
 
 Slot tolerance is 1.2, and 3.0 for the tank, whose slot is the anchor `(1852.78, 81.3856, 342.461)`
 itself: a tank on the spawn point is what keeps Vezax there for every other radius here. The arrival
@@ -657,8 +658,8 @@ those 9 pulls reached the 15% stop line, so he enters the Animus phase higher an
 under 40+ stacks after it.
 
 **Nothing moves the camp past the Surge of Darkness floor**, so a mark in a surge can land on a melee
-in the ball; only the melee break and the escape walk answer it. Stepping the rows 4.4 yd out would
-take row 0 out of heal reach of the main tank while he hits twice as hard.
+in the ball; only the melee break and the escape walk answer it. The user kept the camp: stepping
+the rows 4.4 yd out would take row 0 out of heal reach of the main tank while he hits twice as hard.
 
 **The late surge's externals can miss him.** Nothing walks a priest to the main tank: from row 0 they
 stood a median 31-45 yd off him through that surge (windows 11-27), a few up to 71, against the 43 yd
@@ -684,7 +685,8 @@ resource that cannot be replaced. Class-side, not Vezax-side.
 **A mana-using main tank runs dry.** Aura of Despair blocks Divine Plea too: a protection paladin hit 0%
 at 1:12, lost threat, and a warlock pulled Vezax into the camp at 1:26, where a bear held him 83.5% of the
 next pull. As off-tank it adds nothing to the Animus either: 0.6% mana from 2:30 and a first hit at
-+19s. Nothing here treats it.
++19s. The strategy doesn't treat it; test runs name a manaless main tank: a DK, else a warrior, else
+a bear (roster B has no DK tank).
 
 **A main tank death loses the pull.** Vezax is taunt-immune too (immunity set −427 keeps −287's
 `ATTACK_ME` and `MOD_TAUNT`), so only threat moves him, and the threat cap stands down with the main
@@ -696,6 +698,26 @@ does nothing; a soulstoned main tank comes back with no threat.
 
 **A human main tank steps out alone.** A crash aimed at a human melee past the limit still lands on
 whoever stands with him; bots dodge it, the main tank does not.
+
+**Neither the late surge's externals nor the burst hold has been read in the field**: Vezax passed
+on the first build with both, and no lane read its pulls with `--surge` (main tank deaths in that
+surge) or `--burst` (the Animus's pace).
+
+## Test runs
+
+Scenario `uld-vezax` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start with the Faceless Horrors and Twilight packs despawned; the row
+names a manaless main tank ([why](#known-gaps)).
+
+**Done** in hard mode only: `--vapors` shows `vezax.hardmode` reaching
+`animus`, never `lost`. First under the earlier rule (one hard-mode kill with
+at most 5 deaths per roster design): at 25 five kills, one with a death, and
+one wipe over six pools on `897faf0d8`; at 10 six kills, one with a death, on
+`9f0c9a4c7`. Then under the 8-of-10 rule clean 10/9/10 at 25 on `82c682723`,
+held after the upstream core merge (`891b80df7`, 5 pulls per design, at most
+one short).
+
+**Open:** [Known gaps](#known-gaps).
 
 ## What it costs
 
