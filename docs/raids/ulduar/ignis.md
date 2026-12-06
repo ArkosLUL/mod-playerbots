@@ -29,8 +29,9 @@ tank. His spot therefore has to put the patch more than 25 yd from both pools �
 lights, stalling the loop — and off the raid.
 
 `ULDUAR_IGNIS_BOSS_ANCHOR` (587.5, 277.8) is the room centre and the only spot where either bearing
-clears both pools. The tank stands 9.5 yd off it — melee range is ~10.8, Ignis' combat reach being
-8.0 — on a bearing of **south**, putting patches south, pools east and west and the raid north:
+clears both pools. The tank stands 9.5 yd off it — sized for a melee range of ~10.8 at Ignis' old
+combat reach of 8.0 ([12 now](#test-runs)) — on a bearing of **south**, putting patches south,
+pools east and west and the raid north:
 three axes that cannot collide. Patch to either pool then lands at 44–78 yd; the construct walk is
 ~45 yd, ~5 s against a 30 s Molten window.
 
@@ -175,3 +176,26 @@ acceptance test `FindNearestCreature` would apply
 spawn, nothing summons it, and `instance_ulduar` registers it through the base `OnCreatureCreate` /
 `OnCreatureRemove`. Where a trigger depends on threat, keep `"find target"`: the instance handle knows
 nothing about threat.
+
+## Test runs
+
+Scenario `uld-ignis` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start, the raid dropped at his feet (586.5, 365.0, 360.9), 13.8 yd off
+him, since neither he nor his constructs aggro on sight; the four Forge
+Construct and Magma Rager pairs patrolling the room are despawned. The drop
+stacks the raid inside his reach at the pull, so any early threat loss lands on
+a ranged. There is no reader: `postmortem.py <trace> --threat 33118` gives the
+share of time he spent on a tank, `--track <main tank>` the tank's distance to
+him.
+
+**Done** on round 1's drag in 5 yd legs (`1c7577271`; no hard mode, so a kill
+counts as is): 6 kills with at most 2 deaths at 25 (`0c08a0922`) and three
+with 0 at 10, then every valid pull clean under the 8-of-10 rule on
+`82c682723` (two pools lost to server freezes), held after the upstream core
+merge (`891b80df7`).
+
+**Open:** his combat reach is 12 since core update `2026_11_06_01` (8.0
+before), so he stops ~14 yd from the tank, ~4.5 yd short of the anchor. The
+arc's patch clearances (17.3 and 26.1 yd) assume him on it, so the next tank
+slot may land ~13.3 yd from a live patch against its 13 yd burn. Unverified in
+a trace; both sizes passed after the update.

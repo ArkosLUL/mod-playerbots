@@ -41,8 +41,11 @@ silently disabled something, so re-check them after any parent-repo sync.
 
 **Ulduar hard modes are a raid choice, not the 10/25 heroic flag**, so the "heroic comes free via a
 spell-id predicate" trick from other raids does not apply. Bots follow the **follower model**: they
-never *trigger* a hard mode, they react once the raid has; in an all-bot raid nobody triggers one
-(accepted).
+never *choose* a hard mode, they play the one the raid chose. For Vezax, Iron Assembly and XT-002 the
+option below is that choice, and with it set an all-bot raid plays the hard mode itself; Mimiron's
+also needs his button pressed, which the strategy never does (a human does, or DC through the tank in
+[test runs](../../systems/raid-test-runs.md)). Freya's Elders and Flame Leviathan's towers stay up
+unless someone goes out to kill them, and Thorim and Hodir are races the strategy runs every pull.
 
 The four `Playerbots.Ulduar*HardMode` options (Vezax, Iron Assembly, XT-002, Mimiron; all default 0)
 are the **single source of truth**: each `Is*HardModeActive` is a plain config read. A live server
@@ -136,9 +139,10 @@ the sweep lags the pull and skips unselectable units, which every mech is throug
 missing all three would fall through and lust. **Thorim**, near his encounter
 (`NearThorimEncounter`): his gauntlet runs about 190 yd up the corridor, past `SightDistance`.
 
-Open question that cannot be answered from source: whether the Mimiron mechs and the Assembly council
-members are `IsDungeonBoss()`-flagged. If they are not, lust never fires on them and those two gates
-are inert.
+Traces settle what source cannot, that the Mimiron mechs and the Assembly council count as bosses
+for the base gate (`IsDungeonBoss() || isWorldBoss()`), so both gates are live: Heroism goes out
+3.6–4.3 s after Steelbreaker is left alone, and before its fix the mech fall-through leaked lust in
+phase 1.
 
 ## Threat redirect
 
@@ -188,7 +192,7 @@ Sev-1 fails **even with the raid cheat on**:
 | Boss | Gap |
 |---|---|
 | **Razorscale** | Dark Rune Watcher/Guardian adds have no interrupt (focus and the Flame Breath cone are handled) |
-| **Freya** | Storm Lasher (Stormbolt, Lightning Lash) and Ancient Water Spirit (Tidal Wave) casts are not interrupted |
+| **Freya** | Ancient Water Spirit's Tidal Wave is not interrupted, only stepped off ([trio wave](freya.md#the-trio-wave)); Storm Lasher needs nothing, since generic interrupts stop Stormbolt and Lightning Lash is instant |
 
 **Sev-2 CHEAT-ONLY** — works in the default config, breaks silently if `BotCheats` drops `raid`:
 Yogg Crusher/Constrictor tentacles, illusion-room adds and P2 movement (cheat instakill / teleport).
@@ -214,7 +218,9 @@ progression match. Tanks are two prot paladins and a blood DK, to pick the setup
 
 Gear is Ulduar drops and Conqueror's T8.5 only: ilvl 226, weapons 232 (Ulduar has no
 226 weapons), **no gems or enchants**, nothing in bags. `maintenance` and `autogear` would add both
-(`AltMaintenanceGemsEnchants = 1`), so don't run them on these bots.
+(`AltMaintenanceGemsEnchants = 1`), so don't run them on these bots. Unattended test runs use DC's
+pools `uld1`-`uld30` instead, maintained before every pull
+([raid test runs](../../systems/raid-test-runs.md)).
 
 ## What it costs
 

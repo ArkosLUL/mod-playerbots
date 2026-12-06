@@ -47,9 +47,9 @@ phase 1 (**64570**, cast alongside **Clear Fires 65229**); and the phase 3 Emerg
 
 **The room clear happens once.** `EVENT_FLAME_SUPPRESSION_50000` is scheduled a single time, 60 s into
 phase 1, so everything after it burns until phase 2. The cleanse is a deadline: its usable window is
-**81-97 s**, so the MK II has to die by about **100 s** to spend it, while it dies at **112-133 s**.
-Closing that gap is worth roughly **13-20% more phase-1 damage**, the largest known-open item on this
-fight.
+**81-97 s**, so the MK II has to die by about **100 s** to spend it. It died at **112-133 s** when
+measured, a gap worth roughly **13-20% more phase-1 damage**; phase 1 has since shortened to 69-94 s
+from the MK II's wake, so re-measure the gap before working on it.
 
 ### Phase 1 is fought in the west
 
@@ -104,8 +104,8 @@ drifting camp smears the field along behind it. It gives ground only as one rigi
 farthest slot is out of casting range, because a slot past range deadlocks instead of correcting
 (`reach spell` at `ACTION_HIGH` against the formation at `ACTION_RAID`), which is also what a dead main
 tank looks like. Range is the bots' own test, `IsWithinCombatRange` with both reaches:
-`spellDistance + 8 + 1.5 - margin`, about **34 raw** (the 1.5 is a default player reach, not the
-asking bot's own, so a gnome and a tauren build the same wedge); a raw `spellDistance - margin` is 24.5, Napalm's
+`spellDistance + 7.7 + 1.5 - margin` (the MK II's reach), about **34 raw** (the 1.5 is a default
+player reach, not the asking bot's own, so a gnome and a tauren build the same wedge); a raw `spellDistance - margin` is 24.5, Napalm's
 floor ([range and reach](../../engine/raid-mechanics-lessons.md#range-and-reach)).
 
 **The field converges on the camp, so its own anchor burns first**: one pull took 538k phase-1 flame
@@ -130,7 +130,8 @@ then walks to its phase 1 spots** (user, 2026-12-05), so that wave lands in the 
 and the tank spot. Hard mode seeds at ~7.1-7.3 s; the MK II wakes at ~13.4 s on a random player within
 75 yd. Window 106 started on the camp: 0 of 3 first-wave seeds in the pocket in 15 of 15 pulls, a median
 85k Flames in the first 40 s and 434k over phase 1, the MK II on its tank spot at 38.8 s. A player-led
-pull that waited in the pocket: 3 of 3, 8k, 250k, 20.8 s.
+pull that waited in the pocket: 3 of 3, 8k, 250k, 20.8 s. Unattended with the wait: 25 of 25 bots in
+the pocket before every pull, 3 of 3, 7k, 250k, 38.7 s.
 
 - **Before the pull** (`mimiron opening pocket`, a between-pulls node): a bot on the room's floor (75 yd
   of the centre, Z ±3) takes its `hmpocket` slot in the north block (the 2→3 layout,
@@ -231,7 +232,8 @@ MK II target's own centres its fan on the bearing from the bomb to him
 the bomb from him runs crosswise toward his side; none while the MK II repairs or is rooted (the
 barrage), when it holds still. Modelled on that window (floor a 44 yd disc, no screens), out of reach
 falls 52 → 13 and 54 → 22, against 6.4 → 8.3 bots inside a random Hand Pulse cone at the blast; the
-next window measured 7 and 22. Its legs keep out of the MK II's [Shock Blast](#shock-blast) reach.
+next window measured 7 and 22. A melee-only or 45°-gated lean modelled 32 and 28 against that 13. Its
+legs keep out of the MK II's [Shock Blast](#shock-blast) reach.
 
 **A bomb near VX-001 packs the raid because of the melee, not the room.** Ground at least 32 yd from a
 bomb 10.6-15.1 yd off VX-001 spans 97-178° of bearing at the ranged radii, so the far side has room; the
@@ -269,10 +271,11 @@ all deaths separate on the second build only (21 in 13 against 3 in 7; first 32 
 half the melee-carried bursts in those 16 s reached both clumps, hitting a median 8 melee against one
 clump's 5. Dropping that screen when a fan emptied let a clump cross onto the other (−79° and −80° once).
 
-So a phase 2 bomb escape by a melee or tank refuses all but its clump's band, 30-90° off VX-001's back
-on its own side (`GetMimironClumpBandSector`): the outer edge is the wedge screen's, the inner one cone
-half-width short of the back, so the two bands sit a full cone apart. The fire resweep keeps it. A
-model without fire, the floor as a 40-44 yd disc, leaves a band spot 34 yd from the bomb for ~70% of
+So a phase 2 bomb escape by a melee or tank refuses all but its clump's band (the user's choice),
+30-90° off VX-001's back on its own side (`GetMimironClumpBandSector`): the outer edge is the wedge
+screen's, the inner one cone half-width short of the back, so the two bands sit a full cone apart.
+The fire resweep keeps it. A model without fire, the floor as a 40-44 yd disc, leaves a band spot
+34 yd from the bomb for ~70% of
 escapes. With none, the fan keeps the wedge screen and takes the passing spot farthest in bearing from
 the other clump's slot, strict and then fire-relaxed, noted `frostbomb far`, before the unscreened
 own-side sweep. Only the bomb flee holds the band; the flames dodge keeps the slot screen.
@@ -289,7 +292,9 @@ it tries the same bearings in a new order and finds a band spot exactly when the
 blast 99 → 102 while those inside 30 yd of it went 211 → 244, capped by the healers' seats, hence
 [their spread](#rapid-burst-and-hand-pulse-are-60-cones)); noted `frostbomb lean`. The fire resweep
 keeps it, the far pass ignores it, and the unscreened sweep keeps its own-side start, noted plain
-`frostbomb`. Far escapes (a third of them) were 60% out of reach and held 28 of 64 deaths.
+`frostbomb`. Far escapes (a third of them) were 60% out of reach and held 28 of 64 deaths. Rejected:
+the lean unsnapped, toward VX-001 or toward the nearest healer, and a reach-first far pass, which
+breaks the bands.
 
 ## The dodge ladder and the movement lock
 
@@ -532,7 +537,7 @@ would replace it for every bot in every fight ([registration](../../engine/actio
 against 22-30k pools, reach **15.2 yd**, so `ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST` (18) is right. It lands
 1-3 times a pull and one cast killed 11 of 25. The tank is melee, so the trigger fires for him too
 (phase 1 drift, below). Both trigger and flee measure centre to centre against the 18; `GetDistance2d`
-against the MK II's reach of 8 once fled to 29.5 yd and fired out to 24.5
+against the MK II's reach (8 then, 7.7 now) once fled to 29.5 yd and fired out to 24.5
 ([range and reach](../../engine/raid-mechanics-lessons.md#range-and-reach)). The 22 yd ranged ring is
 outside it permanently.
 
@@ -672,9 +677,10 @@ dragged around under the raid (2 yd/s of drift catches 0.53%, and a 30° margin 
 0.34%), so it cannot be tuned away.
 
 **The melee ring holds the apex still, which makes it load-bearing for the whole raid.**
-`Unit::GetMeleeRange` is 8 + 1.5 + 1.33 = **10.83 yd** and `ChaseMovementGenerator` leaves the chassis
-alone inside it. Every melee bot, the phase 4 main tank included, orbits at reach +
-`_MELEE_RING_MARGIN` (1.0) = **9.0 yd**, inside `reach melee`'s **10.25 yd**
+`Unit::GetMeleeRange` is 7 + 1.5 + 1.33 = **9.83 yd** (VX-001's reach, 8 before core update
+`2026_11_06_01`) and `ChaseMovementGenerator` leaves the chassis alone inside it. Every melee bot,
+the phase 4 main tank included, orbits at reach + `_MELEE_RING_MARGIN` (1.0) = **8.0 yd**, inside
+`reach melee`'s **9.25 yd**
 (`IsWithinCombatRange(target, MeleeDistance 0.75)`), so it keeps swinging; nothing chases, and VX-001
 drifted **0.0-0.4 yd** over eleven barrage windows. The old 14 yd floor left melee outside reach with
 `mimiron charge guard` vetoing the chase, idle for the window: 0.2-0.5M a phase 2, the same in phase 4.
@@ -936,7 +942,8 @@ melee opposite the wedge 4.45 (−19%); ranged over 240° as well 3.31. Widening
 of the raid in every barrage's ~240° band, so only the melee move (`p4melee`, below); it then measured
 28-33% of the living raid a cast, the floor this layout gives.
 
-**Healers take the wedge's front row, spread across it.** In group order, phase 4's `hmwedge` seated
+**Healers take the wedge's front row, spread across it** (the user's choice, the row at 18 yd). In
+group order, phase 4's `hmwedge` seated
 every test-pool healer in its outer row (24-26 yd off VX-001) in a ~70° arc, so a pulse that hit one
 healer hit 1.85. The Shock Blast escape walks melee straight out to 20 yd on the far side, 35-47 yd from
 them centre to centre. Heal reach is `Playerbots.HealDistance` (38.5) between the two bots' edges
@@ -962,12 +969,13 @@ on their front-row slots; 40° apart, a 60° Rapid Burst cone holds two healers 
 and once two of four healers are out (dead or under 10% mana) it kills: 36 of one window's 43 Hand Pulse
 deaths before Berserk came after that point, reached at 8:08-8:53 in five of six pulls. The priests run
 dry first: they spend phase 3's 6k a second of intake on shields and renews, cast Shadowfiend at
-~1:10 and ~6:15 and Hymn of Hope at ~3:50, so phase 4 got neither back. Under Firefighter healer
-priests hold Hymn of Hope until phase 4 (`mimiron hymn of hope hold`) and Shadowfiend from the 2→3
-handover until phase 4 (`mimiron shadowfiend hold`, staging unit the ACU or a riding VX-001). Either
-way the second 5 min Shadowfiend gets one use before Berserk; the 6 min Hymn gives up a late second
-cast (6 of 47 priests, inside phase 4 at 8:16-9:47) for one at phase 4's open. Shadow priests keep
-their Shadowfiend, a 3 min damage cooldown.
+~1:10 and ~6:15 and Hymn of Hope at ~3:50, so phase 4 got neither back. Under Firefighter healer priests
+hold Hymn of Hope until phase 4 (the user's choice; `mimiron hymn of hope hold`) and Shadowfiend
+from the 2→3 handover until phase 4 (`mimiron shadowfiend hold`, staging unit the ACU or a riding
+VX-001). Either way the second 5 min Shadowfiend gets one use before Berserk; the 6 min Hymn gives up
+a late second cast (6 of 47 priests, inside phase 4 at 8:16-9:47) for one at phase 4's open. Shadow
+priests keep their Shadowfiend, a 3 min damage cooldown. Open at 10-man: a phase 3 that loses a body
+early runs 200-220 s on two cores with the disc priest at 0-6% mana, holding Hymn.
 
 **The ring survives the correction.** Six fixed phase-2 spots stacked the raid into three clumps, the
 worst shape against any cone; a radius-22 ring with one index-derived slot per ranged bot is not. The
@@ -977,17 +985,17 @@ bearing is never keyed off VX-001's facing.
 burst aimed at that group: 21-39% of phase 2 Rapid Burst damage crossed between melee and ranged, once
 643k against a ~400k healing deficit. VX-001 never swings (`AttackStart` empty, no
 `DoMeleeAttackIfReady`) and turns to each Burst Target and the barrage arc, so "behind" moved every
-3.6 s. `p2melee` puts melee and tanks on the barrage melee ring (9.0) in two clumps,
-±`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE` (45°) off VX-001's back as the wedge centreline sets it,
-following its re-aim and its move off fire: the first half in group order on one point, the rest on
-the other (`MimironPhase2ClumpOffset`). One arc over those ±45° let a burst on a melee hit a median 6-7
-of 11-12 melee and tanks, both halves in three casts of four. `_CLUMP_TOLERANCE` (2 yd, 13° there)
-holds each member within `_CLUMP_HALF_ANGLE` (15°) of its clump, so a burst on one clump passes 30°
-clear of the other and of the wedge. Bursts reaching both clumps fell from 76% to 25% of melee-carried
-casts. A clump is one fire target, though: phase 2 Flames on melee and tanks rose 39% and their fire
-dodges 37% against one arc, which is why the dodges [keep to the clump's
-sector](#the-frost-bomb-is-30-yd-and-it-lands-in-your-own-fire). Mid-barrage the slot is in the swept
-band, so the arc spread waits and the barrage dodge owns the melee. A melee substitute stays 5.0-10.0
+3.6 s. `p2melee` puts melee and tanks on the barrage melee ring (9.0) in two clumps (the user's
+choice: fix how, not whether), ±`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE` (45°) off VX-001's back as
+the wedge centreline sets it, following its re-aim and its move off fire: the first half in group
+order on one point, the rest on the other (`MimironPhase2ClumpOffset`). One arc over those ±45° let a
+burst on a melee hit a median 6-7 of 11-12 melee and tanks, both halves in three casts of four.
+`_CLUMP_TOLERANCE` (2 yd, 13° there) holds each member within `_CLUMP_HALF_ANGLE` (15°) of its clump,
+so a burst on one clump passes 30° clear of the other and of the wedge. Bursts reaching both clumps
+fell from 76% to 25% of melee-carried casts. A clump is one fire target, though: phase 2 Flames on
+melee and tanks rose 39% and their fire dodges 37% against one arc, which is why the dodges
+[keep to the clump's sector](#the-frost-bomb-is-30-yd-and-it-lands-in-your-own-fire). Mid-barrage
+the slot is in the swept band, so the arc spread waits and the barrage dodge owns the melee. A melee substitute stays 5.0-10.0
 yd from VX-001 (reach + `ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN` 2, inside the 10.25 where
 `reach melee` fires and walks it at the boss off its sector) and off the wedge's and the other clump's
 lines, and skips the Napalm spacing test. `mimiron vx001 facing guard` zeroes
@@ -1172,7 +1180,7 @@ usually lands on the phase 1 field west. When the slots and the 12 yd round them
 crosses fire, ranged and healers get no approach and stand where the dodge left them, on the first clean
 bearing past the band edge, and each later dodge (bomb, fire) moves the pile as one: once 10-12 of 14
 stood in one 60° cone for 20 s after the first barrage, two Rapid Bursts hit 12 and 11 of them (100k
-each), and the raid lost phase 2. So the first
+each), and the raid lost phase 2. So, by the user's choice, the first
 tick at least 10 s after a re-aim with the beams off (`SettleMimironWedgeOffFire`, once per re-aim,
 latched raid-wide) counts the burning nodes within the 5 yd fire screen of the wedge's footprint (its rows
 off VX-001, ±60°) at each of 24 bearings within `ULDUAR_MIMIRON_WEDGE_MAX_TURN` (90°) of the re-aim and
@@ -1187,7 +1195,8 @@ land on the walk. Uncapped, in the 25 s after the beams, healers moved 17-40% an
 of 52-102° with nobody dead, against 36-68%, 540-868k and 0-12 dead at 126-140° and 4% and 917k when it
 kept; a 94° settle on 13 alive moved them 61% for 349k and lost 7. Replayed on live Flames, not only burning ones, the uncapped pick
 turned past 90° in 30 of 50 moves; capped, 28 of those 30 still move, a median 77°, leaving a median 4
-Flames under the wedge instead of 0, 18 of the 30 over the limit.
+Flames under the wedge instead of 0, 18 of the 30 over the limit. The turn is not what cascades phase
+2: deaths ran the same either side of 70°.
 
 ### Disperse distance
 
@@ -1230,7 +1239,10 @@ The 25-man hard-mode berserk is 10 min from the pull (`EVENT_BERSERK`, then Self
 13.3 s before phase 1 and 103.5 s of fixed handovers, ~483 s is left for the MK II and VX-001 (8,276,398
 each), the ACU (5,517,599) and phase 4 at half health (~11M): about **33M, 69k sustained**. At 69k phase 3
 is ~80 s and phase 4 gets ~180 s. Phase 3 is where pulls are lost: it ran 129-348 s on pulls that reached
-it and lost, against 105 and 145 s on the two kills (9:18, 9:52.5).
+it and lost, against 105 and 145 s on the two kills (9:18, 9:52.5). On the
+[done build](#test-runs) a 25-man pull runs phase 1 69-94 s, phase 2 68-103 s, phase 3 98-210 s
+(paced by Magnetic Core landings ~54 s apart, 9-54 points each) and phase 4 88-170 s; a clean one
+reaches phase 4 by 6:20-7:15, and every body lost before it costs the clock.
 
 The time goes to the adds, not the handovers (the raid is back on the new mech 3-5 s after it becomes
 attackable): an Assault Bot is up ~71% of the phase and outranks the Junk Bot for every role, so only 54%
@@ -1359,7 +1371,8 @@ cone into a line about 2.3 yd each side, 18,850-21,150 frost plus Emergency Mode
 The 25-man bot (34148, 50.4k HP, ~63k empowered) also carries **Deafening Siren 64616**, a 10 yd area
 silence, from `creature_template_addon`. Faction 16, so attackable.
 
-**Nobody kills one in phase 3.** `GetMimironKeptFireBots` keeps every live one while the
+**Nobody kills one in phase 3** (the user's choice, as is the cull from the phase 4 handover on).
+`GetMimironKeptFireBots` keeps every live one while the
 encounter is in progress, raid-wide, folded by the encounter tick every 250 ms, through phase 3: each
 puts out fire, so
 a dead one only lets the fire build, and a stray spray line is cheaper than pulling anyone off the
@@ -1529,7 +1542,8 @@ but every phase 4 snapshot of five pulls, both sizes, puts the ACU at the same x
 `Unit::IsWithinMeleeRange` is 3D and its reach of 0 gives 5 yd, so no swing lands: melee aimed at it deal
 only ranged spells (Howling Blast, Icy Touch, Exorcism, shocks), a rogue next to nothing, a bear off-tank
 0.1-0.2k/s. **Its pace is the ranged's** (`--p4pace`): a 10-man with two ranged DPS took it down 0.33%/s
-(134 s phase 4), with one left 0.13-0.19%/s, and Berserk came first.
+(134 s phase 4), with one left 0.13-0.19%/s, and Berserk came first. So the 10-man test group
+carries a third ranged DPS, a warlock (the user's choice).
 
 Ranged DPS own the ACU (`IsRangedDps`, not `IsRanged`, so a healer is never steered onto it or into the
 hold); melee get it only while the pair waits on it.
@@ -1540,7 +1554,8 @@ holds it to `hold-expiring`, ~58 s into phase 4; `IsMimironCoreUseReady` wants `
 most such cores sit `pending` until they rot. 4 of 60 phase 4s over two windows spent one, and the
 grounded unit's priority outranked the phase 4 focus: every ranged DPS stayed on it through the +50%
 aura, and after the two late cores it ended 7-9 points under the pair, the last part repairing 12.6 and
-17.7 s after the first (one wipe). In phase 4 the grounded priority yields to the focus.
+17.7 s after the first (one wipe). In phase 4 the grounded priority yields to the focus. No core is
+saved or spent on purpose to ground it (the user: not what a real raid does).
 
 **The ACU still arrives last, so the floor follows the leader.** Ranged aimed 94% of their damage at it and
 it still lost 25.6k hp/s against the pair's 44-46k, since nothing else reaches it. Against a flat 10%
@@ -1556,7 +1571,8 @@ VX-001, 0.25% of its ACU; 0.66% and 0.99% at 10-man). Released at 10%, the pair 
 one window's 28 phase 4 ends the MK II went first 27 times with the ACU 1.5-6% behind, the last part
 followed a median 8.2 s later, 7 over 10 s, and one at 4.3% took 17.3 s, so the MK II came back. Once all
 three are under 2% nothing holds; ranged DPS take the ACU, whose last 2% at their pace is the slowest
-leg, and melee finish the pair. A held part still bleeds to splash, DoTs and the main tank, who never
+leg, and melee finish the pair. The MK II then goes first and the last part follows a median 4-4.5 s
+later. A held part still bleeds to splash, DoTs and the main tank, who never
 holds: an unaimed 25-man part lost ~0.07%/s.
 
 **Melee at the floor take the ACU instead of holding**, though only their ranged spells reach it; held,
@@ -1565,9 +1581,10 @@ within twice the converge (8 points) of it, and hold past that, since cleave spl
 holds, nor does a healer. A hold (`p4hold`) claims the tick so the class strategies don't re-engage; dodges
 above `ACTION_RAID` still run.
 
-**The off-tank tanks the ACU** while the main tank keeps the MK II. Phase 4 resets the ACU's threat and it
-casts Plasma Ball (65647: single target, 50,000 yd range, ~9.4-10.6k, every ~4 s) at its victim, so untanked
-it rode the top-threat ranged: 72-99% of a phase 4's samples, 29-37 balls on ranged, up to 9 deaths a window.
+**The off-tank tanks the ACU** (the user's choice) while the main tank keeps the MK II. Phase 4
+resets the ACU's threat and it casts Plasma Ball (65647: single target, 50,000 yd range, ~9.4-10.6k,
+every ~4 s) at its victim, so untanked it rode the top-threat ranged: 72-99% of a phase 4's samples,
+29-37 balls on ranged, up to 9 deaths a window.
 `GetMimironPhase4AcuTankFocus` gives the first living assist tank the ACU while it is attackable, else the
 melee focus; `MimironPhase4FocusAction` attacks it, `mimiron phase 4 acu tank target guard` keeps `tank
 assist` off his target, and his class `lose aggro` taunt takes the ACU back. A real player as that assist tank
@@ -1788,7 +1805,11 @@ it (9.5 laid in the handover) and 144.5k Flames in its first 30 s; for 3→4, 72
   a walk in never goes back.
 
 No pocket is picked after the cue, so adds alive at the cue skip it: the 3→4 fire bot cull (above) ran a
-median 21 s in window 68, past the 18.8 s cue, which leaves the pocket mostly to 2→3.
+median 21 s in window 68, past the 18.8 s cue, which leaves the pocket mostly to 2→3. The cull stays
+first (the user's choice): fire bots die before the walk to the pocket. With the pocket, 2→3 seeds
+within 25 yd of the centre fell from 55 of 65 to 15 of 69 and handover Flames on the packed block rose
+6.5k → 17.5k, yet phase 3 still opens on a median 13.5 burning nodes within 20 yd of the centre, 8
+laid in the handover, from a source not yet read.
 
 **One exception.** `ULDUAR_MIMIRON_PHASE4_TANK_SPOT` is handed out while staging: it holds VX-001's chassis
 still, and every phase-4 bearing, radius and offset is computed against a stationary apex (under
@@ -1867,6 +1888,50 @@ multipliers read live. That cache is `thread_local`, which holds because a whole
 thread. Trigger and action likewise share `GetMimironSpreadSlot`, or they disagree where the bot
 belongs. `MimironLethalWindowActive` still constructs triggers per call
 ([cost](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid)).
+
+## Test runs
+
+Scenario `uld-mimiron` ([raid test runs](../../systems/raid-test-runs.md)):
+the raid drops at (2717.0, 2570.7, 364.31), west of the room, and the tank
+starts each pull on the Big Red Button (194739), which stays in use until
+Mimiron resets. The pick needs a ret, so two paladins cover Fire and, in phase
+3, Frost Resistance Aura, and a hunter to slow Bomb Bots; the off-tank is a
+blood DK on design A, a bear on B and C. At 10: both tanks, the first two
+healers, ret, DK, rogue, mage, hunter and an affliction warlock. **When a
+10-man pull never starts, check his spawn**: the stock Mimiron is guid 137630,
+spawn mask 3; a hand-placed mask-2 (25-man only) copy once replaced it in the
+live world DB, leaving 10-man instances without him and the button stuck.
+
+**Done** against the user's rule of 8 of 10 hard-mode kills per roster design
+on one build, whatever the deaths, the 10-man check alike. A kill counts only
+in real hard mode (`mimiron.py`): Summon Flames (Initial) 64563 cast at
+~7.1 s, Flames 64566 ticking from the opening, VX-001's Emergency Mode 64582 at
+phase 2. The final build passed the plain clean rule anyway: clean 8/9/8 (27
+kills of 30) at 25 on `121c4cc83`, 8/10/8 (26 kills) at 10 on `5291dd8a0`.
+
+**Open**, by deaths over the 90 25-man pulls before the done call:
+
+- **Phase 4 Hand Pulse**, 147 (78 in the done build's 30), about half in five
+  phase 4 wipes, mostly once two of four healers were out: the
+  [mana race](#rapid-burst-and-hand-pulse-are-60-cones).
+- **The phase 2 storm after the second Frost Bomb**, Rapid Burst 49 and Heat
+  Wave 27 (at 10, 6 of 12 wipes began there): clumps, bands, resweeps and both
+  leans held their own measures, but its deaths did not fall.
+- Phase 4 mines 46 before the barrage-band step; Plasma Ball 39; Flames ~28;
+  phase 3 Bomb Bots ~19, Water Spray ~17; Shock Blast 13.
+- A healer stranded at the east edge by a detour leg needs navprobed bounds
+  there (x 2785-2800, y 2535-2560).
+- Watch: the bomb tank on his 12 yd spot a median 29% of phase 3, the main tank
+  late to `p3tank`; siren legs crossing spray lanes, and 11 (10-man) and 24
+  (25-man) casting-in-lane episodes left after the cast cuts; the 10-man pile
+  on the Bomb Bot spawn, one 8 s taunt serving the ACU and every Junk Bot;
+  phase 2 far sweeps landing in the other clump's screen; the barrage dodge
+  walking onto a live phase 4 bomb when no ring step is clean; in phase 4
+  `combat formation move` (shared, disperse 4.0) unscreened off-slot, the
+  tank-spot drag moving the raid 25-39 yd every ~30 s (55% of mine hits come
+  after an 8+ yd move since the cast) while the bomb leg test holds the main
+  tank's walk back, and `shock none` boxing an escape in; an off-mesh bot has
+  no flee leg.
 
 ## What a trace answers
 
@@ -1982,6 +2047,9 @@ from the barrage. 250 ms is the barrage damage tick and the default `Obs.Snapsho
 snapshot gets a cone row. Written by hand because the cone has
 no world object, and neither has the DB Target it aims at: that one is not hostile, so the snapshot sweep
 skips it too.
+
+Reader limits: `--bomb` figures only sampled bombs, `--burst` drops a cast with no Burst Target
+sample, and `phase` flickers in H3, P2b and P3b.
 
 Still invisible: **creature auras**, because `NoteAura` is roster-gated, so 64436 on the ACU never appears
 and `mimiron.core` says only that a core is on the unit, not that the unit is down (its Z in `snap.u` says

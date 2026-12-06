@@ -172,14 +172,14 @@ despite the name**, and never ignites anything.
   Electroshock 60°, Sonic Horn 50°, and the demolisher's Ram 62308 also 100° — check the **live**
   table, because `data/sql/base/db_world/spell_cone.sql` has no row for any of them and reads as
   "engine default" (`Spell::SelectImplicitConeTargets` falls back to 60°). `isInFront` passes no
-  target radius, so his 15 yd reach widens the arc by nothing, and all three are narrower than
+  target radius, so his 23.1 yd reach widens the arc by nothing, and all three are narrower than
   `CastVehicleSpell`'s turn arc ([facing](../../engine/pitfalls.md#arc-and-geometry-defaults)). Gate
   on both limits and turn the vehicle yourself: ungated, five wipes fired 71 Electroshocks, landed **one**, and
   interrupted **0 of 40** channels.
 - **Measure the cone the way the core does** (`FlameLeviathanInConeRange`): it adds only the target's
   `GetObjectSize`, while `IsWithinCombatRange` adds both reaches
-  ([reach](../../engine/raid-mechanics-lessons.md#range-and-reach)) and with his 15 answers 25 yd
-  out to 47.7.
+  ([reach](../../engine/raid-mechanics-lessons.md#range-and-reach)) and with his 23.1 answers 25 yd
+  out to 55.8.
 - **One Electroshock per channel.** `FlameLeviathanIsVentInterrupter` elects the usable, non-Pursued
   engine in cone range with the most energy, and its first shot claims the channel
   (`FlameLeviathanClaimVentChannel`, `fl.interrupter`) until he stops; a claimant that freezes hands
@@ -420,10 +420,10 @@ yd of the centre, where the bearing is noise), capped so its outer slot stays in
 runs a median 55 yd from the centre, a demolisher out-drives him by only 0.7–1.5 yd/s, and unswung
 they trailed on the outside of his circle in 65% of their out-of-range station frames.
 
-**Every stand distance is measured outward from his combat reach**, so a 50 yd band puts a demolisher
-65 yd from his centre and the arrival deadband takes it past Hurl Pyrite Barrel's 70. `HoldStation`
-clamps the demolisher against that range: a barrel that will not cast drops the Blue Pyrite stack the
-raid does its boss damage with.
+**Every stand distance is measured outward from his combat reach** (23.1), so a 50 yd band would put
+a demolisher 73 yd from his centre, past Hurl Pyrite Barrel's 70 before the arrival deadband.
+`HoldStation` clamps the band to that range: a barrel that will not cast drops the Blue Pyrite stack
+the raid does its boss damage with.
 
 The `flame leviathan vehicle movement` rule (`Exclusive`) zeroes every other `MovementAction` while
 a bot is on an FL vehicle, exempting only the drive action, boarding and `leave vehicle` (without
@@ -600,14 +600,15 @@ posts and no reserve is elected: every engine holds station.
   speeds up to 10 yd/s against its flat 7, so an unled rear arc is a tail chase.
 
   Holding the siege station does not keep it in reach: he drives 38–93 yd per channel, and a reserve
-  on station started 42–129 yd from his centre (reach 40) and never got inside in any of 10 full
-  channels. So it Steam Rushes when over a charge from his edge, 2–5 s before the next channel
+  on station started 42–129 yd from his centre and, judged against an Electroshock reach of 40 (48.1
+  at his real 23.1, unchecked), never got inside in any of 10 full channels. So it Steam Rushes when
+  over a charge from his edge, 2–5 s before the next channel
   (`EVENT_VENT` every 20 s, so the rush's GCD is over when the shock is due) or at once into a running
   one, never landing in the ram sphere, and never outside that window: the rush is its only escape
   once Pursued, and a dash to close spent it 3-6 s before two switches. Between channels it waits
   outside Battering Ram's reach, `ULDUAR_FL_BATTERING_RAM_CAST_RANGE` + its 7.7 reach + the 8 yd
-  deadband (45.7 yd from his centre against Ram's 37.7 and Electroshock's 40), and closes
-  `ULDUAR_FL_VENT_APPROACH_LEAD_MS` (2 s) before one. Parked at the 8 yd siege station instead, it was
+  deadband past his reach (53.8 yd from his centre against Ram's 45.8 and Electroshock's 48.1), and
+  closes `ULDUAR_FL_VENT_APPROACH_LEAD_MS` (2 s) before one. Parked at the 8 yd siege station instead, it was
   the Pursued hull in 8 spans over three pulls and lost a median ~50 pts. The interrupt stops the hull
   before turning ([facing](../../engine/pitfalls.md#arc-and-geometry-defaults)): a reserve that drove past him at 22 yd,
   33–87° off, never fired.
@@ -762,8 +763,8 @@ so the next silent election failure is visible.
   (500 yd), which killed 22 of 26 bots in one wipe before pickups. With every chopper's rear seat
   full and no passenger making room it gets no pickup and walks to any open seat.
 - **The tar lead runs but is unmeasured.** Its note emits only when `FlameLeviathanTarLeadDistance`'s
-  clamp opens — lead capped at `dist(boss, pursued) − bossReach(15) − BATTERING_RAM_RADIUS(25) − size`,
-  needing the pursued vehicle more than ~40 yd out. What the role is worth is unknown.
+  clamp opens — lead capped at `dist(boss, pursued) − bossReach(23.1) − BATTERING_RAM_RADIUS(25) −
+  size`, needing the pursued vehicle more than ~48 yd out. What the role is worth is unknown.
 - **No chopper pyrite ferry**, so crates only reach a demolisher that drives to them itself.
 - **Tar is never ignited deliberately**: `PlayerbotAI::CastVehicleSpell(uint32, float, float, float)`
   aims a ground spell, but no bot fires one at a pool.
@@ -816,9 +817,9 @@ so the next silent election failure is visible.
   for a facing that never settles. Adds leaving manned posts (2 of 17) mean the claim lapses too
   easily. A reserve on the strict Hammer circle can take a direct hit, which `--hulls` names at once
   (none of 301).
-- **The dodge latch, the leg test and the detour side latch are unverified in the field.** A latched
-  goal must drop as the trail slides, which is why both tests re-run every tick. The side latch is
-  replay-tested only: `--turns` shows whether detour legs still turn back, and a held side may take
+- **The dodge latch and the leg test are unverified in the field.** A latched goal must drop as the
+  trail slides, which is why both tests re-run every tick. The side latch held live: turn-backs fell
+  to 12.6% of drive legs (39.7% before), station detours to 9.8% (61%); a held side may still take
   the long way round a trail end where waiting for it to pass is quicker. The reserve keeps the full
   Inferno band but prefers an exit it can still fire from; boxed in, it takes the compromise exit
   and loses the channel anyway. Centre-side demolishers may meet more Inferno, adds and the Pursued
@@ -829,6 +830,43 @@ so the next silent election failure is visible.
 - **`FlameLeviathanEngaged` falls back to the rider's combat** while he is attackable but not yet
   fighting (after the Colossi die), so bots on leftover trash there run the boss drive and the
   movement veto. Unverified.
+
+## Test runs
+
+Scenario `uld-leviathan` ([raid test runs](../../systems/raid-test-runs.md)):
+every pull is a repeat pull. DC sets him `SPECIAL`, so he is attackable with
+no intro and a usable vehicle set waits at x 119.8, and moves him to the home
+his first engage gives him. The raid boards from (108.0, −37.0, 409.8), in
+sight of all ten driver slots: from the drop only choppers were in sight, and
+no bot takes a chopper until every siege engine and demolisher has a driver.
+Once all are seated DC moves the vehicles, riders and all, onto a line inside
+the Shield Wall at x 148.2, which shuts on the engage, and pulls. The gauntlet
+and arena trash is despawned. Every member rides, so the pick needs no class.
+Test-run bots follow no master, and the user kept it so: in a manual pull
+`follow` reads `IMPOSSIBLE` on every crewed bot all pull, and unattended
+traces turned back as often as the manual one.
+
+**Done** with hard mode as all four towers, read off his max health (268.9M at
+25, 88.4M at 10; the report's hard-mode column stays empty): clean 9/10/10 at
+25 and 8/8/8 at 10 on `20de5e95b`, held after the upstream core merge
+(`891b80df7`). Called done again after the user's manual-raid notes (riders
+rotated by demolisher, detours keeping their side, pickups only by a bot's
+chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
+
+**Open:**
+
+- Repeat loads: the same demolisher loads again the next wave in 32% of waves
+  (the rotation aimed at near 0), though loads reach all five demolishers in 29
+  of 30 pulls. Why the turn order still repeats is unread.
+- A 10-man pull is a race that a demolisher out of the cycle (dead early,
+  starved of crates, or without a gun) loses: wipes trail kills by 7-11% of
+  his health at 2:00-3:00 and lose the fleet at 5-7 min.
+- 10-man Flame Vents: 22-28% of hull damage in two wipes, demolishers dead at
+  3:07-4:27; 63 channels ran full in 27 pulls with the reserve 50-180 yd out.
+- Lash on foot is the top 10-man death: bots whose hull died, once the
+  choppers are gone or their rear seats full.
+- Throw misses: 41 of 162 at 10, 49 of 292 at 25, and 9 of 12 at a standing
+  boss; in the manual pull one such miss left the rider on foot to die.
 
 ## What it costs
 
