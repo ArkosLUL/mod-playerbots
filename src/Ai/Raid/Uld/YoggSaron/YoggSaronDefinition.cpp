@@ -160,6 +160,8 @@ void DefineYoggSaron(EncounterBuilder& e)
             {"killing spree"});
     e.Block("yogg-saron displacement guard multiplier", Role::Any, YoggSaronBrainIsTarget, Family::Charge,
             {"killing spree"});
+    e.Block("yogg-saron displacement guard multiplier", Role::Any, YoggSaronCrusherIsTarget, Family::Charge,
+            {"killing spree"});
 
     e.Block("yogg-saron reprisal hold", Role::Any, YoggSaronReprisalHold,
             Family::Melee | Family::DpsAoe | Family::AggressiveTarget | Family::AttackAnything |

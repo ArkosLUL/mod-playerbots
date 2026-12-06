@@ -438,6 +438,10 @@ before. `yogg-saron displacement guard multiplier` zeroes:
 - — **except onto the Brain**, whenever it is the current target: it hangs 25 yd over its room's floor
   with nothing underneath, and its 27 yd combat reach hides the gap from `GetDistance`. A feral druid
   charged it and stood in the air 23 s until charmed; Killing Spree put a rogue on its model at z 265.
+- — **or onto a live Crusher whose stun does not hold**: a gap-closer is not a `ReachTargetAction`, so
+  [the movement guard](#movement-guards) misses it. A bot tank whose stock picker took a leftover Crusher
+  in phase 3's first seconds, before the resolver owns its target, charged it and died to Crush in 6 s
+  with Shield Wall, Last Stand and four externals ready.
 
 **Only the cat's leap strands.** Feral Charge - Cat 49376 is `SPELL_EFFECT_JUMP_DEST` behind the target,
 air under the Brain. Warrior Charge 11578 and Intercept 20252 are `SPELL_EFFECT_CHARGE`, and
@@ -1278,7 +1282,10 @@ bring ~78k health a second (Crusher 2.69M, Corruptor 0.81M, Constrictor 0.1M in 
 to ~190k by the sixth wave, against 17-45k/s of platform damage, so fewer waves is the only way to start
 phase 3 with few tentacles. On three waves it opened with 0.6M of them, on four 1.6M, on five 8.0M; the
 ranged spent 13%, 47% and 86% of its first 40 s on them, and Yogg reached 12% a median 15 s sooner on three
-than on four. Every raid on three killed him, under half on four, none on five.
+than on four. Every raid on three killed him, under half on four, none on five. Even on three, a Crusher
+left over costs the race: 38 of 63 such pulls killed against 48 of 56 without, and while one lived 30 s or
+more Yogg fell 0.118%/s at +10-40 s against 0.160 (Diminish Power). Most left at 20% or more were 28-54 s
+old at phase 3, not fresh spawns.
 
 **A wave takes ~20% of the Brain; three waves need 23.3% each.** Nine damage dealers on it take ~0.95% a
 second of its scaled 8.91M (melee ~9k dps each, ranged ~7k). Of Induce Madness' 60 s the door opens at

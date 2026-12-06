@@ -2143,6 +2143,16 @@ class YoggPhases(unittest.TestCase):
         left = {guid: (at[6], last[6], late) for guid, at, last, late in yogg_saron.phase3_leftovers(rows, 5000)}
         self.assertEqual(left, {1: (80.0, 60.0, False), 2: (100.0, 99.0, True)})
 
+    def test_charges_onto_take_the_bots_target_from_the_act_on(self):
+        crusher, guardian = 900, 901
+        targets = {1: [[1000, 1, 0.0, 0.0, 0.0, 0, 100.0, 0, guardian], [1200, 1, 0.0, 0.0, 0.0, 0, 100.0, 0, crusher],
+                       [1400, 1, 0.0, 0.0, 0.0, 0, 100.0, 0, crusher]],
+                   2: [[1000, 2, 0.0, 0.0, 0.0, 0, 100.0, 0, crusher], [1200, 2, 0.0, 0.0, 0.0, 0, 100.0, 0, 0]]}
+        acts = [(1100, 1, "OK"), (900, 1, "OK"), (1500, 1, "IMPOSSIBLE"), (1000, 2, "IMPOSSIBLE"), (1100, 2, "OK"),
+                (1100, 3, "OK")]
+        self.assertEqual(yogg_saron.charges_onto(acts, targets, crusher),
+                         [(1100, 1, "OK"), (1500, 1, "IMPOSSIBLE"), (1000, 2, "IMPOSSIBLE")])
+
     def test_pet_skips_far_only_a_corruptor_over_half_out_of_the_stations_reach(self):
         spot = yogg_saron.PHASE_3_RANGED_SPOT[:2]
         far = (spot[0] - 72.0, spot[1])
