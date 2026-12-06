@@ -144,8 +144,8 @@ void UpdateSnares(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::
     std::vector<Player*> snarers;
     for (Member const& member : members)
         if (!member.healer && member.player->GetGUID() != state.grip.dk &&
-            !state.walls.count(member.player->GetGUID()) && FactionChampionsIceDutyOf(member.player).IsEmpty() &&
-            GET_PLAYERBOT_AI(member.player) && FreeToAct(member.player))
+            !state.walls.count(member.player->GetGUID()) && FreeToAct(member.player) &&
+            GET_PLAYERBOT_AI(member.player) && FactionChampionsIceDutyOf(member.player).IsEmpty())
             snarers.push_back(member.player);
 
     std::vector<bool> taken(snarers.size(), false);

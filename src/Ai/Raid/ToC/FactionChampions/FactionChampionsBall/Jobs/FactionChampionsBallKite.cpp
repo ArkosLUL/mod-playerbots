@@ -244,9 +244,12 @@ void BreakChasedCasts(BallState& state, PlayerbotAI* botAI, std::vector<Player*>
 {
     for (Player* member : members)
     {
-        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (!memberAI || !cast || cast->getState() != SPELL_STATE_PREPARING || !member->IsMovementPreventedByCasting())
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING || !member->IsMovementPreventedByCasting())
+            continue;
+
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (!memberAI)
             continue;
 
         auto const asked = state.castBreaks.find(member->GetGUID());

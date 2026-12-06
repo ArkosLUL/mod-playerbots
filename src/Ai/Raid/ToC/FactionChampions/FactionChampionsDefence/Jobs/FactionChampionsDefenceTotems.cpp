@@ -27,8 +27,9 @@ constexpr float TOTEM_DUTY_RANGE = 30.0f;
 bool CanKillTotem(Member const& member, Creature* totem)
 {
     Player* player = member.player;
-    return !member.healer && GET_PLAYERBOT_AI(player) && !player->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
-           FactionChampionsIceDutyOf(player).IsEmpty() && player->GetExactDist2d(totem) <= TOTEM_DUTY_RANGE;
+    return !member.healer && !player->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+           player->GetExactDist2d(totem) <= TOTEM_DUTY_RANGE && GET_PLAYERBOT_AI(player) &&
+           FactionChampionsIceDutyOf(player).IsEmpty();
 }
 }
 
