@@ -31,7 +31,7 @@ snapshot targets, `cast` rows and the cumulative snapshot `dealt` column; no cre
   ~11 s later) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark left within 20 yd of the pile at the
   heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s. The tanks take a healed mark back off its
   dragger first (r34), taunt left for a fresh spawn or not. Non-tanks start a Guardian under 0.8 of its tank's threat
-  and keep it under 0.95; a taunt matches only the top threat, so a zero-threat bot passes on one just taunted. The
+  and keep it under 0.95; a taunt matches only the top threat, so even a zero-threat bot opens on one just taunted. The
   resolver owns a tank's target only with a holdable Guardian within 70 yd; until then its stock picker can take a
   leftover Crusher (r69).
 - **The end** (120): 55 pulls reached 12%; by +150 s 31 of 35 killed, later 5 of 20; 5 never (A 2, B 2, C 1). Median
@@ -40,7 +40,7 @@ snapshot targets, `cast` rows and the cumulative snapshot `dealt` column; no cre
   B's gap is its roster: pets, DoTs and splash on Yogg 12-13k/s against A's 20-22 (no BM hunter, no cat). A Crusher
   left from phase 2 costs the race (boss doc): 38 of 63 such pulls killed, 48 of 56 without.
 
-**Compositions** (window 120: r69 on r67 and r68, 2 pulls a pool; all three out since r70).
+**Compositions** (window 120: r69 on r67 and r68, 2 pulls a pool; r67 and r68 out since r70).
 
 | Design | Clean (119) | Kills (119) | 12% by +150 s: killed | Later: killed | Never | Phase 3 deaths before the first tank death (119) |
 |---|---|---|---|---|---|---|
