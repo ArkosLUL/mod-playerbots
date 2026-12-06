@@ -35,12 +35,6 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 
 The 15-minute berserk never fires ([Pyrobuffet](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker)).
 
-## Targets for the next pull
-
-25 first, then 10, with three drakes up: a kill with no death to Flame Tsunami, Flame Breath or Tail
-Lash; no raid damage on Sartharion while 58766 is up; no Lava Blaze enraged by a second tsunami; the
-off-tank alive until the last drake dies.
-
 ## Geometry
 
 Sartharion home `(3246.57, 551.263, 58.62)`. The raid enters from the **south**, teleporting in at
@@ -474,7 +468,9 @@ trigger is active for the **whole encounter**, not only while adds are up.
 
 **The off-tank idles at `(3249.85, 563.38)` while no drake is down**, 60 yd from Sartharion, where a
 Lava Blaze anywhere on the raid's home hold is inside his 30 yd taunt. The landing node walks him the
-16 yd to Tenebron's spot, and Tenebron touches down 17 yd west of him, inside taunt range.
+16 yd to Tenebron's spot, and Tenebron touches down 17 yd west of him, inside taunt range. Nothing
+parks him there before the pull: the encounter gate is shut until then, and the spot is 12.6 yd from
+Sartharion's home.
 
 **`OffTankTauntTarget` runs first in his hold**: a landed drake not on him, inside taunt range. He
 attacks only the newest drake, so the tick one is in range is the tick he sets off: a handover walks
@@ -559,7 +555,8 @@ sizes. He is at 70% then at 25.
 - **A right wave turns his tail over their stand** near (3246, 513) and the way back to it, until the main
   tank is back from his right hold. For 14 s from its summon (`RIGHT_WAVE_TURN_MS`) `InFlankCone` tests the
   tail at his rest facing only: a lash is 4.3k and a 2 s stun, while walking round it, 20 yd west and back,
-  kept their damage down until 16 s after the summon.
+  kept their damage down until 16 s after the summon. Dodging the wave 3 s later would win 2 s in 25, but a
+  lash's stun in that window costs them the dodge.
 - **No Charge, Feral Charge or Killing Spree** from 3 s before a wave until it is over (`sartharion wave leap
   hold`, `LeapHeldByWave`): a charge runs into the back of the wave that just passed, a spree's teleports
   cancel the dodge's walk while its lock refuses the next for 4.7 s.
@@ -573,7 +570,7 @@ cannot resolve Sartharion or the drakes**, so in-realm logic must not depend on 
 
 The walk to the portal is not clamped: it sits 17 yd from the southern Safe Area trigger, well inside
 its Range Marker. It also sits 2.2 yd off the left wave line at 532, so entering and leaving both wait
-while a wave can still reach its Y ([at 10 a bot leaves under one it outruns](#a-raid-with-one-off-tank-10)). A
+while a wave can still reach its Y, 7-9 s a left wave ([at 10 a bot leaves under one it outruns](#a-raid-with-one-off-tank-10)). A
 shifted bot can't see the tsunamis (phase 1), so `ClassifyTsunamiWave` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
 bots never in the realm, else anyone still outside. The reach test still runs against the shifted
 bot's own X.
@@ -703,7 +700,14 @@ it ([README.md](README.md#code-layout)).
 ## A raid with one off-tank (10)
 
 `LoneOffTankRaid` (no second assist tank at the pull, `sartharion.loneofftank`) gates what follows, so
-25 keeps its own play. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
+25 keeps its own play, which changes only on the user's order; the [inbound-drake read](#drakes) is the
+one later change made for both. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
+
+Health at 10 (25): each drake 1.59M (3.63M), Sartharion 4.08M (12.5M), an acolyte 272k (453k), a Lava
+Blaze 36k (91k), a whelp 91k; tanks about 30k, damage dealers 22k. Tenebron dies at 1:11-1:35, Shadron at
+3:10-3:47, at 20-27% when Vesperon's first acolyte comes. Both auras run from 2:40 until that acolyte dies
+(a median 23-26 s) or Shadron does, over breaths at 2:40, 2:50, 3:00-3:01 and often 3:10-3:11: 32-41k
+through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k under Gift alone.
 
 - **Shadron is held at Vesperon's spot** (user's choice): the off-tank keeps the east rim from Tenebron's
   landing on, and drags no drake 45 yd down the raid line. He lands 42 yd from it, so for his landing and
@@ -725,7 +729,8 @@ it ([README.md](README.md#code-layout)).
   over once Torment leaves the main tank (`sartharion.vesperontrip`); a later one that comes up with Shadron landed at
   25% or less keeps the squad and the mage on the platform until he dies (`sartharion.finishshadron`), and anyone
   shifted walks out. Entering left Shadron to the mage, and both auras outlasted a paladin main tank's 25 s
-  ([gaps](#known-open-gaps)); with the squad out he dies in 14-19 s, against 19-31 s for a trip.
+  ([gaps](#known-open-gaps)); with the squad out he dies in 14-19 s, against 19-31 s for a trip. The first
+  acolyte gets no such wait: Divine Protection covers that overlap.
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
   163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
@@ -743,7 +748,7 @@ it ([README.md](README.md#code-layout)).
   struck with the squad, the lowest-guid mage bot, else another caster bot but no hunter, else nobody;
   his death picks no other. While an acolyte the squad enters for is up he takes the adds within 30 yd, Lava
   Blazes before whelps and the lowest health first, then the drake: they are a quarter of what kills the
-  off-tank then, a twentieth with the squad out.
+  off-tank then, a twentieth with the squad out, when blazes cost him 0.1k a second whoever is on them.
 - **Ranged damage dealers hold their area damage near a loose whelp** (`WhelpSplashHeld`, 12 yd, on nobody
   or no tank) while Tenebron lives or an acolyte is up: three in four of the mage's casts at 1:15-1:55 were
   Blizzard and Flamestrike, which took all six whelps off the off-tank and the ghouls; it was dead by 2:10 in
@@ -770,13 +775,16 @@ it ([README.md](README.md#code-layout)).
   once a squad damage dealer or all its healers are dead, nobody enters for it, and those inside give up unless
   it is at 20% or less, leaving Torment up until it dies or a revive fills the squad again. While Shadron lives it
   still enters and stays: a give-up under Gift left both auras 31-42 s and two paladin main tanks dead. Shadron's
-  first acolyte is entered short too. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21.
+  first acolyte is entered short too. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21; four
+  damage dealers and a healer kill Vesperon's within 40 s 71 times in 99, three damage dealers 1 in 9, no healer
+  2 in 7.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held
   but a paladin's below. **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a
   human called alike): the shared order offers Last Stand first, which cuts nothing, and it blocks the next
   while it runs; under it B's warrior died to the second or third breath (32-41k through) in 15 of 31 pulls,
-  Shield Wall unused.
+  Shield Wall unused. No healer's external covers him there: Pain Suppression is in the realm, Hand of
+  Sacrifice out of reach.
 - **The main tank keeps Sartharion targeted under Gift** (`MainTankKeepsTarget` blocks `drop target`): the
   invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
 - **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
@@ -800,7 +808,8 @@ it ([README.md](README.md#code-layout)).
   in sight. It lasts 10 s and saves one killing blow, so the whole 2 s cast serves; next to a ready save one of
   the two goes unused, since the core orders neither absorb. A casting bot runs no node, so any bot's tick
   (`InterruptForGuardianSpirit`) cuts his heal or channel that would still run 0.5 s before the landing: a Prayer
-  of Healing across the 3:11 breath let it kill the tank with Guardian Spirit ready. Left to his class node it
+  of Healing across the 3:11 breath let it kill the tank with Guardian Spirit ready; in 60 test pulls the cut
+  never fired. Left to his class node it
   went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls. The hold lets it go to the off-tank
   (user's choice) while he is the priest's heal target, under 25% by his own health, and the main tank has a
   button running or ready and Ardent Defender unspent: held, it watched a lone off-tank die with two saves left
@@ -941,7 +950,8 @@ lock silently refused the tsunami dodge here, is in
 ground level with an `INVALID_HEIGHT` fallback to the bot's Z, then validates with
 `CheckCollisionAndGetValidCoords` — rejecting on failure for the dodges, where a blocked path means
 try elsewhere, and accepting the clamped coordinates for routine holds, which just walk. The floor
-runs 58.6→59.6, so a surveyed constant would not survive the slope.
+runs 58.6→59.6, so a surveyed constant would not survive the slope. `ValidateFloorPoint` is not
+used: it cannot reject a point, and the dodges must.
 
 ## Known-open gaps
 
@@ -973,21 +983,71 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   5 of 894. A paladin lives on Ardent Defender (67 procs in 84 pulls): 13 of 668 right waves against a
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
-  its margin 44%; Shadron's breath cone covers it 23% of the time he is up. At 10 the first Torment wave going
+  its margin 44%; Shadron's breath cone covers it 23% of the time he is up. He walks off 0.7 s after a right
+  summon and is safe by 2.9 s, but the wave reaches him at about 9 s: leaving 3 s later would cut a third of
+  the gap (not built, dropped with the 25-man work). At 25 the last two wipes in 75 pulls were B's warrior main
+  tank to Sartharion's melee in a right wave. At 10 the first Torment wave going
   right also takes the holy paladin's Fire Resistance Aura (40 yd) off him for the 3:01 breath: on a warrior, Shield
-  Wall spent and Last Stand up, it is 37-44k through against 17-24k under the aura, about his whole health.
+  Wall spent and Last Stand up, it is 37-44k through against 17-24k under the aura, about his whole health. The
+  user's call (2026-12-05): keep as is, no healer moves for his aura.
 - **At 10 a whelp on the main tank stays there**: it is out of the off-tank's taunt and of the kept-out damage
   dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
 - **At 10 a paladin main tank lives through about 25 s of Gift and Torment together**: Divine Protection takes
   two breaths and locks for 2 min, Ardent Defender saves one, and every further breath is 26-34k through on about
-  31k. A holy priest's Guardian Spirit saves one more; Vesperon's later acolyte meeting Shadron over 25% still
-  runs the overlap long.
+  31k. A holy priest's Guardian Spirit saves one more, unless it was cast in the 3 min before (no glyph);
+  Vesperon's later acolyte meeting Shadron over 25% still runs the overlap long. He dies at 3:11-3:21, past
+  every save, where early or realm deaths let Vesperon's first acolyte live 38-43 s: that trip is the next
+  lever.
 - **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
   its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
   death makes the squad short.
 - **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
   the dodge, `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east
   off each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
+
+## Test runs
+
+Scenario `os-sartharion` ([raid test runs](../../systems/raid-test-runs.md)): the raid drops on the
+platform's south floor at (3236, 500), 52 yd from him and on a bot path to the drag corner, and DC engages
+him on the main tank with all three drakes up. Every trash entry is despawned first, since his engage calls
+in every creature within 500 yd. A wipe despawns the drakes, alive or killed in the pull, and respawns them
+20 s later. A kill counts only with three drake landings in `--offtank` (a `Tenebron`, `Shadron` and
+`Vesperon` spot anchor each; `landing` is only inbound).
+
+The roster designs (main / off / second off-tank): at 25 A prot paladin / prot warrior / blood DK, B prot
+warrior / prot paladin / bear, C prot paladin / blood DK / bear, with five healers (one holy paladin) and a
+hunter or two. At 10 A prot paladin / blood DK, B prot warrior / bear, C prot paladin / bear; healers disc
+priest, holy paladin and resto shaman, C disc priest, resto shaman and holy priest (no beacon), the first
+named going into the realm; damage dealers a rogue, mage, frost DK, hunter and enhancement shaman. No
+warlock, so no soulstone.
+
+**Done** (the user's call, 2026-12-05): at 25 by the rule, 8 of 10 clean kills per design on one build,
+and at 10 short of it. 25: clean A/B/C 20/18/20 of 20 on `da72b9f32` (58 of 60 with three landings;
+Tenebron dead at 1:22, Shadron 2:15, Vesperon 3:08, an acolyte in 7-10 s over two trips, him at
+4:52-5:03, the last 16-17 s under 10%), 15 of 15 again on `f33624de4`. 10: the best build, `f33624de4`,
+made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user took the stop at clean
+5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
+stuck rule waived (the user's call, 2026-12-05).
+
+**What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
+build read:
+
+1. Deaths before 2:00 (9 pulls, 7 wiped): whelps on the kept-out mage or a healer first in 6, Lava
+   Strike 3, Lava Blaze 2, Shadow Breath 1. The mage's area damage no longer tells these from kills (1-3
+   Flamestrike or Blizzard casts in both).
+2. The main tank to a breath (5): B's warrior at 3:00 ([Known-open gaps](#known-open-gaps)); C's
+   paladin at 3:10 with Guardian Spirit spent on the off-tank; C's at 4:22-4:42 after Shadron's death, under 12k Torment breaths while a right
+   wave held all three healers 51 yd off for 10 s, or with no direct heal on him for 10 s.
+3. A or C's paladin main tank past every save at 3:11-3:21 ([Known-open gaps](#known-open-gaps)).
+4. The off-tank before the main tank, mostly C's bear (3:05-4:21).
+5. Realm deaths on the first trip.
+
+**Also open:**
+
+- **The Guardian Spirit yield's 25% limit was never read**: it ran only in the last 10-man build.
+- **Where the 2:40 breath falls against Torment's arrival shifts between builds** (the core's map
+  tick, not ours): within 0.11 s in 26 of 28 pulls of one build, 0.3-0.73 s after it on another.
+  Compare 10-man builds on the overlap with that in mind.
 
 ## What a trace answers
 
@@ -1072,6 +1132,20 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 
 `wave` and `corridor` are derived per bot against that bot's own X, so bots legitimately disagree -
 two of one group on different holds at the same `t` is the half-and-half split that wipes the raid.
+
+Read as designed, not defects:
+
+- `wave`, `corridor` and a healer's `wavehot` flip none, side, none with every wave.
+- At 25 the main tank drops his target while Gift is up and keeps the aggro.
+- The banner lists a key absent where nothing could set it: `brake` with no damage dealer near his
+  threat, `beacon` with no holy paladin (10-man C), `platformdealer` at 25, `realmretreat` at 25 or with
+  nobody inside under the leave line, `guardianspirit` with no holy priest or no breath under both
+  auras, `spiritkeep` with no such priest or no heal his class node weighed.
+- `guardianspirit` `unable` right after a cast is its cooldown; a breath 0k through is Ardent
+  Defender's or Guardian Spirit's save.
+- After the main tank's death the stripped squad steps in and out of an empty realm until the evade.
+- `--drakes` counts a dead Tenebron's stale last row as loose.
+- A test run's second pull of a pool opens with Heroism and the long cooldowns spent.
 
 **Waves reach the trace only as `haz` rows**, written once each by `NoteTsunamiHazards` from the
 definition's tick, on one mechanic-tracker bot per instance, since `ClassifyTsunamiWave` already

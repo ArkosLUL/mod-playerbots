@@ -356,6 +356,8 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
   under 80% (Jaraxxus' latch); white swings, DoTs and pets run on. Blind while the holder has no
   threat, as after the threat wipe. On 25H (2026-11-21) every worm swing at a non-tank killed it, 24
   in 15 pulls: melee past 110% while the holder dragged or lay paralysed, ranged past 130%. `nb.brake`.
+  Tried first, dropped: no drag on a thin threat lead or while the holder is snared, which traded
+  pools under the melee for the hold.
 - **Reposition** (`northrend worms misplaced` → `northrend worms reposition`,
   `ACTION_EMERGENCY + 6`): one mover per bot for every worm hazard and the cure walk, since two
   movers clear each other's MotionMaster ([xt002.md](../ulduar/xt002.md),
@@ -812,6 +814,31 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   Every non-tank stand waits past its beast's release clearance, so melee walk 7-14 yd in after the
   release.
 
+## Test runs
+
+Scenario `totc-beasts` ([raid test runs](../../systems/raid-test-runs.md)): Barrett's gossip
+([README.md](README.md#test-runs)), heroic's first-pull option shown only because DC grants the
+clicker Call of the Crusade. Three tanks and four healers at 25, two and two at 10; the pick needs a
+paladin for the Impale reset.
+
+**Done** on round 3 at 25H (window 7: kills with 1/3/3 deaths) and round 4's 10H check (window 8:
+three kills, 0 deaths), then clean 10/10/9 and 10/9/10 of 10 per roster design under the 8-of-10
+rule on core `36aa5ea3b` (windows 64, 67b). Reopened for the user's manual-raid notes (round 5:
+ranged snobold picks in spell range, ranged hitting him through the daze) and done again at 25H; no
+10H check after it. Baseline (window 107, `4d5cf030b`): clean 9/10/10, 30 kills of 30, median 1
+death, median kill 6:51; no ranged `reach spell` walk on a snobold pick with Gormok up, a 3-16 yd
+stomp step in 9 pulls, ranged moving a median 0% of a daze, the first breath after a daze freezing
+5.6.
+
+**Open** (round 4's ranking, none picked since):
+
+1. Worm holders die: Acidmaw's under Toxin, Bite and Spew, the enraged lone worm's, Dreadscale's
+   mobile holder with Bile (5 in one window). Needs a healing and defensive read.
+2. A ranged under Spray's Toxin waited 34.8 s with no runner.
+3. Impale on a Gormok tank (4 stacks at 1:54; 1 stack after a 21.5k swing).
+4. Melee DPS walk across the room to a ranged or healer rider's snobold: the melee pick has no range
+   test, and the carrier walks it in meanwhile. Untested whether it costs.
+
 ## What a trace answers
 
 Position, verdicts and movement come from the raid-agnostic streams. The Beasts rows, under
@@ -880,7 +907,8 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   `?` and no cone.
 - `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, each DPS's picks by
   rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a snobold pick
-  with Gormok engaged.
+  with Gormok engaged. Only `reach spell` rows are a far chase; a stomp walk alone is a ranged
+  already in reach standing inside his 22 yd.
 - `--bomb`: per bomb its target (the nearest member), the 66317 hits up to 1.5 s past the modelled
   impact, each given to the nearest bomb whose window holds it, who stood within 8 yd at the impact,
   and `nb.bomb` branches per bot, `clear` included.

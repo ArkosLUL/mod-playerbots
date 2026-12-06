@@ -422,7 +422,8 @@ human instead: `CallHumanTankDefensive` (`RaidHumanTankCall.h`), on Thorim phase
 and 3 and Algalon. Calls key on who the boss or Guardians are hitting, never on role: `IsTank` reads a
 human Death Knight as a tank only in Blood. The button comes from `ReadyTankDefensiveSpell`, the same
 table bots use; Thorim's late-hold call names what a bot taker would open on. No call while one of his
-buttons runs, or within 6 s of the last.
+buttons runs, or within 6 s of the last. Open gap: a button about to fade, Last Stand included, still
+blocks the call, since `RunningTankDefensive` gets no time floor.
 
 Each call is two whispers from a group bot, to him only:
 
@@ -521,3 +522,7 @@ where the raid has outgrown one file — Ulduar, ToC, ICC and OS have, one doc p
 `src/Ai/Raid/<Raid>/<Folder>/`. An in-flight plan lives in
 [../plans/](../plans/) only while the work is unfinished; when it ships, fold its durable content
 into the raid file and delete the plan.
+
+A boss the [raid test runs](../systems/raid-test-runs.md) have covered keeps a `## Test runs` section
+after its known gaps: the scenario, the user's done call and any exception, the baseline result with
+its build commit, and what still wipes it.
