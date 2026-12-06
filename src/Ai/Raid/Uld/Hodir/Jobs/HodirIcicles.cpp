@@ -16,6 +16,7 @@
 #include "HodirCommon.h"
 #include "HodirStands.h"
 #include "HodirState.h"
+#include "UldTargets.h"
 
 using namespace EncounterHelpers;
 
@@ -41,6 +42,7 @@ float GetHodirShelterRelease(Creature* shelter)
 
 Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot)
 {
+    UldTargetReadScope const share(botAI);
     if (!bot || !GetHodir(botAI))
         return nullptr;
 

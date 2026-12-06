@@ -21,6 +21,7 @@
 #include "HodirTanks.h"
 #include "HodirMultipliers.h"
 #include "HodirTriggers.h"
+#include "UldTargets.h"
 
 using namespace UldHodir;
 
@@ -31,7 +32,7 @@ namespace
 {
 bool HodirTauntSuicide(PlayerbotAI* botAI)
 {
-    HodirReadScope const read(botAI);
+    UldTargetReadScope const share(botAI);
     return IsHodirEngaged(botAI) && HodirTauntWouldBeSuicide(botAI, botAI->GetBot());
 }
 
@@ -39,19 +40,19 @@ bool HodirOwnsTargets(PlayerbotAI* botAI) { return IsHodirEngaged(botAI) && !Pla
 
 bool HodirFreezeRun(PlayerbotAI* botAI)
 {
-    HodirReadScope const read(botAI);
+    UldTargetReadScope const share(botAI);
     return IsHodirEngaged(botAI) && IsHodirFlashFreezeIncoming(botAI);
 }
 
 bool HodirFreezeRunInShelter(PlayerbotAI* botAI)
 {
-    HodirReadScope const read(botAI);
+    UldTargetReadScope const share(botAI);
     return HodirFreezeRun(botAI) && IsHodirInLandedShelter(botAI, botAI->GetBot());
 }
 
 bool HodirFreezeRunOutsideShelter(PlayerbotAI* botAI)
 {
-    HodirReadScope const read(botAI);
+    UldTargetReadScope const share(botAI);
     return HodirFreezeRun(botAI) && !IsHodirInLandedShelter(botAI, botAI->GetBot());
 }
 

@@ -29,6 +29,7 @@
 #include "HodirStorm.h"
 #include "HodirTanks.h"
 #include "HodirThreat.h"
+#include "UldTargets.h"
 
 using namespace EncounterHelpers;
 
@@ -332,6 +333,7 @@ static bool DeriveHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, fl
 
 bool GetHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance)
 {
+    UldTargetReadScope const share(botAI);
     bool const found = DeriveHodirAnchor(botAI, bot, out, tolerance);
 
     if (RaidObs::Active())

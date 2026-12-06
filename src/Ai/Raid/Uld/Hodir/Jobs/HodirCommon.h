@@ -231,25 +231,6 @@ extern const Position ULDUAR_HODIR_CENTRE;
 
 Unit* GetHodir(PlayerbotAI* botAI);
 
-// GetHodir inside returns the first read, so never call it after the bot acts, casts or moves in the scope
-class HodirReadScope
-{
-public:
-    explicit HodirReadScope(PlayerbotAI* botAI);
-    ~HodirReadScope();
-
-    HodirReadScope(HodirReadScope const&) = delete;
-    HodirReadScope& operator=(HodirReadScope const&) = delete;
-
-private:
-    friend Unit* GetHodir(PlayerbotAI* botAI);
-
-    PlayerbotAI* _botAI;
-    HodirReadScope* _outer;
-    bool _read = false;
-    Unit* _hodir = nullptr;
-};
-
 bool IsHodirEngaged(PlayerbotAI* botAI);
 
 bool IsHodirFlashFreezeIncoming(PlayerbotAI* botAI);
