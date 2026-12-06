@@ -384,8 +384,9 @@ AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI)
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "algalon.healerheal",
-                             pick.target ? std::string(branch) + " " + RaidObs::DescribeAssignment(pick.target->GetGUID())
-                                         : std::string(branch));
+                             pick.target
+                                 ? std::string(branch) + " " + RaidObs::DescribeAssignment(pick.target->GetGUID())
+                                 : std::string(branch));
 
     return pick;
 }

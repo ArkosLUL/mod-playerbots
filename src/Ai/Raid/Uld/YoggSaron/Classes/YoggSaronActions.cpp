@@ -1192,8 +1192,8 @@ bool YoggSaronReprisalRegroupAction::Execute(Event /*event*/)
         RaidObs::NoteDerived(bot, "yogg.regroup", seen ? "range" : "sight");
 
     float const angle = healer->GetAngle(bot);
-    Position const spot(healer->GetPositionX() + std::cos(angle) * stop, healer->GetPositionY() + std::sin(angle) * stop,
-                        healer->GetPositionZ());
+    Position const spot(healer->GetPositionX() + std::cos(angle) * stop,
+                        healer->GetPositionY() + std::sin(angle) * stop, healer->GetPositionZ());
 
     YoggSaronReleaseStalledWalk(botAI, "regroup", spot);
 
