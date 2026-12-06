@@ -18,8 +18,10 @@ folds their lessons). Compare with `python -I compare_dumps.py uldtoc-before uld
 (per boss: raid trigger, multiplier and action cost per bot pass, deflated by control rows; ToC's
 table in `compare-toc.md`: 8.4 of 451 s net, 1.9%, the FC tick -11.8%; the control ran 25% faster
 in dumps 14-16, so sub-µs multiplier rows, at the timer's floor, read as slower). Then put the
-behaviour-changing ideas below to the user one by one and close out; Yogg-Saron's dump and lane
-once the user calls Yogg done.
+behaviour-changing ideas below to the user one by one and close out. The user called Yogg-Saron
+done on 2026-12-06: its "before" dump goes into `uldtoc-before/` as `19_yogg-saron` (job
+`job-yogg-saron.json` there) on the build of `2cc158057`, then lane `uld-c` r2 takes Yogg-Saron
+(the brief's Yogg exclusion lifted for it), then its "after" dump.
 
 ## Decisions (the user, 2026-12-05)
 

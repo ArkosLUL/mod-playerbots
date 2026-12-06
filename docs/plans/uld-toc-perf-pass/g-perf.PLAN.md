@@ -14,12 +14,11 @@ everything outside your scope is read-only, and a cut needing a change there goe
 | `uld-shared` | `Ai/Raid/Uld/Shared/`, the files directly in `Ai/Raid/Uld/`, `Ai/Raid/Uld/Thorim/`, `Ai/Raid/Uld/Mimiron/` | the Ulduar items at the end of the lessons doc's "Open" list: `UldThreatRedirectMultiplier` and `UlduarBurstWindowMultiplier`'s ungated `"find target"` razorscale read (`UldSharedMultipliers.cpp`), and the rule predicates `MimironLethalWindowActive` (`MimironDefinition.cpp`) and `ThorimBalconyWalk` (`ThorimDefinition.cpp`), which construct triggers per call |
 | `uld-a` | `Ai/Raid/Uld/` `FlameLeviathan/`, `Ignis/`, `Razorscale/`, `XT002/` | your dumps |
 | `uld-b` | `Ai/Raid/Uld/` `IronAssembly/`, `Kologarn/`, `Auriaya/`, `Hodir/` | your dumps |
-| `uld-c` | `Ai/Raid/Uld/` `Freya/`, `Vezax/`, `Algalon/` | your dumps |
+| `uld-c` | `Ai/Raid/Uld/` `Freya/`, `Vezax/`, `Algalon/`, `YoggSaron/` | your dumps |
 | `toc-shared` | `Ai/Raid/ToC/`, the files directly in `Ai/Raid/`, `Ai/Base/Trigger/BossAuraTriggers.{h,cpp}` | the lessons doc's "Open" items: the fire/frost resistance trigger order, the FC Defence refresh, the FC Ball refresh's `BreakChasedCasts`, Anub'arak's ReadPhase |
 
-Yogg-Saron's code is off limits in every lane: `Ai/Raid/Uld/YoggSaron/` and its lines in shared
-code (such as `UlduarBurstWindowMultiplier`'s Yogg case), which a polish lane is changing. The rest
-of such a function stays in scope; its Yogg lines keep their text and their calls.
+Yogg-Saron's code (`Ai/Raid/Uld/YoggSaron/`) belongs to `uld-c` from its round 2 on; its lines in
+shared code (such as `UlduarBurstWindowMultiplier`'s Yogg case) stay with the shared file's lane.
 
 1. Read `docs/engine/raid-mechanics-lessons.md` from `## What a strategy costs per raid` to the next
    `## ` heading: where raid code spends, the harness technique, how runs compare, what is settled
