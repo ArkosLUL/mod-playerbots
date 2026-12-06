@@ -322,7 +322,8 @@ strategy set. The always-on list is `racials`, `chat`, `default`, `cast time`, `
 `healer dps`.
 
 A dead bot runs only `dead`, `stay`, `chat`, `default` and `follow` (`AddDefaultDeadStrategies`), so
-Reincarnation and a Soulstone (`self resurrect`) fire where no encounter rule reaches. Death strips
+Reincarnation and a Soulstone (`self resurrect`) fire where no encounter rule reaches: a Mimiron
+shaman stood up in the Water Spray lane that had just killed him and died again. Death strips
 every aura not passive or death-persistent (`Unit::RemoveAllAurasOnDeath`), so a resurrected bot
 comes back without its raid buffs
 ([Yogg-Saron](../raids/ulduar/yogg-saron.md#melee-mitigate-in-phase-1-and-leave-after-it)).

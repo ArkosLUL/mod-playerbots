@@ -218,12 +218,12 @@ Every distance helper measures differently, and a large-model boss inflates all 
   the flag names: on Thorim the waiting tank's swap taunt left it on that tank for 39 s.
 - **A range literal in a boss script is not the distance it says.** `GetDistance2d(WorldObject
   const*)` subtracts both reaches too: Mimiron's Napalm picks among players at
-  `GetDistance2d(mkII) > 15.0f`, which the MK II's CombatReach of 8 makes raw > ~24.5 yd. Convert
+  `GetDistance2d(mkII) > 15.0f`, which the MK II's CombatReach of 7.7 makes raw > ~24.2 yd. Convert
   before believing one — it decides who a mechanic may pick, and an empty pool can fall through to
   something quite different (Napalm's fallback is a threat-list pick with no distance floor). Our own
   code needs the same conversion: `reach spell` fires through `IsWithinCombatRange`
   (`OutOfRangeTrigger::IsActive`), so a formation clamped to raw `spellDistance - margin` gives away
-  both reaches, 9.5 yd against the MK II, which parked Mimiron's camp on Napalm's floor. An area
+  both reaches, 9.2 yd against the MK II, which parked Mimiron's camp on Napalm's floor. An area
   spell's radius goes the other way: `WorldObjectSpellAreaTargetCheck` adds the target's reach only
   when a player-controlled caster hits a target that isn't, so a creature's AoE, or a player's on
   another player (Death Plague's spread), is centre to centre and spacing just over its radius

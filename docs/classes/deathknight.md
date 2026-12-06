@@ -64,6 +64,11 @@ trigger needs it set and the spell off cooldown. It's a burst cooldown, so the b
   accept a one-GCD disease gap per cycle. Related: `Playerbots.PremadeSpecGlyph.6.1` contains item
   `43544`, which falls in the DK glyph id range and may be Glyph of Howling Blast — resolve against
   `item_template`. That is a config decision; the priorities above work either way.
+- **Unholy spends runes on diseases before Scourge Strike**: `high frost
+  rune` → Icy Touch @13 and `high unholy rune` → Plague Strike @11 outrank
+  Scourge Strike @5.8; Summon Gargoyle (5.4) and Death Coil (5.1) sit as low
+  defaults. Raid test DKs did about half the other melee's damage, but that
+  was before their talents were fixed, and nobody measured it since.
 
 ## Out of scope, flagged
 

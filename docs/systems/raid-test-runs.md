@@ -81,7 +81,7 @@ GM security: master of every bot, not in the group. Fork code it needs:
 | Driver | `d7605fe`, `1d44289`, `0714513` | an account read-back race latched a refusal; `UnbindFromMap` on an unloaded bind segfaulted; the spawn timeout names each missing slot |
 | Raids | `bcece6a`, `b4aa733` | `TestRunsOnly`, `diff=`, `MaxPlayers` per difficulty, heroic raid rows, Ulduar and ToC rows; no heroic offered for a raid without one |
 | Re-pull | `a67164f`, `09cef94`, `e9f488e` | re-pull in the same instance until the kill; pet cooldowns cleared; only a boss-state `DONE` success re-pulls |
-| Clean slate | `132fcb8`, `3eee56e` | an XT-002 pull 106 s after Vezax kept Profound Darkness at 37 stacks on 22 raiders (first bomb 68k, not 14.5k); a Starfall from the last run pulled the next boss |
+| Clean slate | `132fcb8`, `3eee56e` | an XT-002 pull 106 s after Vezax kept Profound Darkness at 37 stacks on 22 raiders (first bomb 68k, not 14.5k); a positive aura keeps its remaining time over a logout, so a Starfall from the last run came back live and pulled Mimiron |
 | Refresh | `c074c2b`, `00fa99a`, `8d68654`, `698f4bb` | `maintenance` on 25 bots in one tick froze the server ~6.5 s per run start; pets refreshed too |
 | Start | `9d5e1b2`, `0498f87`, `7c55fb5`, `1709ee3`, `5443dbc` | `preDone` sets NOT_STARTED first (`TO_BE_DECIDED` → `DONE` reads as loading, so ToC never ran its next stage); `EngageAfterGossip`; object starts retried; a blessing wait; the record says when the boss engaged before the start step |
 | Logins | `7c36d1e` | a 25-man run's logins all at once made every run in a burst wait for the whole burst |
@@ -192,6 +192,8 @@ every raid-wide buff and debuff:
   duty order, so the tank never draws Freya's Army of the Dead duty.
 - Comps: 4 healers at 25 and 2 at 10 by default, at most 5 and 3; a third
   10-man tank only on Anub'arak. The same members are picked every run.
+- Every member has all eleven primary professions at 450 with their perks
+  and enchants.
 
 **Gear.** The fork's sim-weighted gearing
 (`.dc test roster gear <pool> <ilvl>`) at the raid's ilvl; previous-tier
