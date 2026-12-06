@@ -5,12 +5,17 @@ strict about per-check cost. Changes land on Custom; they reach the upstream PR 
 the user's later re-export, so no PR branch is touched now. Lanes follow
 [g-perf.PLAN.md](g-perf.PLAN.md).
 
-**Resume here** (paused 2026-12-06 01:10, the user's PC off): all 18 "before" dumps are in
-`build-toc-wt/perf/_pmon/uldtoc-before/` (01-13 Ulduar without Yogg-Saron, 14-18 ToC), pmon off.
-Next, in order: `uld-b` r2; `toc-shared` r1 (dumps 14-18 plus the items
-handed to it below); Yogg-Saron's dump and lane once the user calls Yogg done; then the after-sweep.
-The baseline jobs are the `job-<boss>.json` files beside the dumps (one job each; concatenate them
-for one recorder run).
+**Resume here** (2026-12-06): every lane but Yogg-Saron's is merged (Custom `333caf668`). The
+after-sweep for the 18 non-Yogg bosses records into `build-toc-wt/perf/_pmon/uldtoc-after/` on the
+build of `333caf668`, between the loop's windows. In `build-toc-wt/perf/_pmon/`: `python -I
+mkafter.py <jobs.json>` writes the jobs not yet dumped (ToC first, from the `job-<boss>.json` files
+beside the "before" dumps), and `bash perf_after.sh <jobs.json> 333caf668 [norebuild]` rebuilds and
+records them (`norebuild` when that build is already up; a `stop` file in the after dir ends it
+after the job in flight). A dump counts only from the build of `333caf668` or a later one whose src
+outside Yogg-Saron is unchanged. Every lane round's lead and review report is in
+`build-toc-wt/perf/_pmon/lane-reports/` (the close-out folds their lessons). Then: compare
+(generalize `run3/compare.py`), put the behaviour-changing ideas below to the user one by one, close
+out; Yogg-Saron's dump and lane once the user calls Yogg done.
 
 ## Decisions (the user, 2026-12-05)
 
@@ -34,9 +39,9 @@ chunk's dumps exist.
 |---|---|---|
 | `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 and r2 (shared reads: `UldTargetReadScope`, per-pass `GetUldUnitByEntry`) merged `c7b7c37fd`, reviews clean |
 | `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 and r2 merged `c844f2771` (r1's guid-entry cuts rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`). r2's reviewer reverted the XT-002 entry-only searcher in `GetXT002`/`GetXT002ExposedHeart`: it read `SightDistance` live where `"nearest npcs"` keeps its build-time range; it needs a range getter on `NearestUnitsValue` (Base, no lane's scope), worth most of XT's 70.8 s of `"nearest npcs"` |
-| `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 done, review clean (`rt/perf-uld-b-r1`, tip `cbec2be83`): Hodir's own `HodirReadScope` shares `GetHodir`'s read; Kologarn, Iron Assembly and Auriaya got docs only. **Not merged**: r2, branched from r1, swaps `HodirReadScope` for `UldTargetReadScope` (merged after r1 branched) so Custom carries one mechanism, then merges (Kologarn's 13 reads a pass are all in trigger checks, which the per-pass read already shares) |
+| `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 and r2 merged `c27a6e1de`, reviews clean: Hodir's reads go through `UldTargetReadScope` (four actions hold it in a `std::optional` and `reset()` it before they act); Kologarn, Iron Assembly and Auriaya got docs only |
 | `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | r1 merged `cf1727a58`, review clean (the Ground Tremor cut rests on one Freya per instance, broken only by a GM spawn); Yogg-Saron waits for the user's call |
-| `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | not started |
+| `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | r1 merged `333caf668`, review clean: one action index per engine for every definition's `CaresTable`, resistance triggers find the boss last, `IsRaidDpsBot` one AI lookup, Faction Champions member filters test cheap state first. Not reached: Anub'arak's ReadPhase, the ToC opener sweep (`toc opener swing` 19.48 s), the deeper FC Defence refresh (the dumps do not profile inside tick rows) |
 
 Baseline dumps 01-06 (Thorim, Mimiron, FL, Ignis, Razorscale, XT-002) ran on the build of
 `0209cdfb1`, 07-13 (Iron Assembly to Algalon) and ToC's on `4bb675a19`, whose changes touch only
@@ -60,6 +65,22 @@ Handed on from `uld-shared` r1:
   `IsRaidDpsBot`, which `XT002ThreatBrakeMultiplier` calls for every action (0.81 µs, 2.54 s in XT).
 - To `uld-c`: `docs/raids/ulduar/algalon.md` "What it costs", last paragraph, still describes the
   burst window's three grid searches and per-action name copy.
+
+Handed on from `uld-b` r2 and `toc-shared` r1:
+- To the user at close-out, behaviour-changing, not built (each with its saving; none measured):
+  `ItemOpen` (`RaidEncounter.cpp`) reads `PassBossStates` once for a gate's open and between-pulls
+  tests (one `CurrentGatePass` less per closed gated item per check, part of the 0.4-1.3 µs gate
+  rows; drops one per-pass memo refresh call); `IsRaidDpsBot` tests `IsHeal` before
+  `IsTank(bySpec)` (a healer skips an AI lookup and `GetPlayerSpecTab`'s global mutex; moves the
+  spec-tab cache fill); a per-ms `IsRaidDpsBot` memo per bot (stale on a strategy change inside
+  the ms); one `IsRaidDpsBot` call per `toc opener swing` check (8.08 µs a check; drops spec-tab
+  cache-fill calls).
+- Neutral, outside the lanes' scopes: a per-entry memo of `FindAliveByEntry`'s result inside a
+  scope and a pass (`UldTargets.cpp`; each lookup re-walks the shared guid list, ~30 `GetHodir`
+  calls a Hodir pass, Kologarn's 13); `XT002ThreatBrakeMultiplier` calling `IsRaidDpsBot` once per
+  action; `HodirTankDefensiveAction`'s three unscoped Hodir reads (36 runs a fight). Base code:
+  `AiFactory::GetPlayerSpecTab`'s one global `specTabCacheMutex`, `GET_PLAYERBOT_AI`'s hash plus
+  `dynamic_cast`, a range getter on `NearestUnitsValue` (XT-002, above).
 
 ## Measuring
 
