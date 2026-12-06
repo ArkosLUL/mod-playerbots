@@ -903,6 +903,57 @@ below the exit, or a healer still inside the field when the phase drops is phase
 pull, sits at `ACTION_MEDIUM_HEAL + 2`, above the party heal bands, which would starve it until the first star.
 Position is last and yields once parked.
 
+## Test runs
+
+Scenario `uld-algalon` ([raid test runs](../../systems/raid-test-runs.md)):
+the antechamber console, used once with the key its lock asks for, brings
+Brann and then him; engaging him in the intro breaks it, so the start waits
+until he is attackable. The raid drops 21 yd north of his landing spot
+(1632, −282, 417.3), inside the room door and his 120 yd wipe check; the
+Chamber Overseer by the console is despawned. The pick needs a shadow priest
+(the soaker) and, at 25, a third tank (the handler). Rosters keep four
+healers: no fifth (user, 2026-11-22).
+
+**Done** (the user, 2026-11-30: "good enough") on round 47 (window 98,
+`b59b5c059`): kills 17/16/14 of 20 per roster design (round 46: 18/16/13), C
+short of the user's rule of 8 of 10 kills per design on one build whatever
+the deaths. Only 25-man ran. After the upstream merge (window 106,
+`891b80df7`): kills 4/2/3 of 5.
+
+**What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
+in after it, judged only by those kill counts):
+
+1. Berserk: 5 were otherwise whole, 0.2-5.5% short; the paladin hold
+   (`algalon.berserkhold`) answers it.
+2. Big Bang 2's cast: an under-star going off just before its window, one
+   sent `early`, the near hole eaten.
+3. He regenerated to full twice (the step-out answers it).
+4. Paced kills on a raid under the line, and `late` releases at Big Bang 2.
+5. Barrage and swap tank deaths, mostly melee bursts: no bug found.
+6. Under-stars going off `early`; Big Bang 2's pair hole or a raid hole eaten
+   by a constellation with Big Bang due.
+
+**Open leads:**
+
+- Big Bang 2 is overbooked: the leftover, the pair star and two under-stars
+  need ~60 s of the five members' 44.
+- The no-clear fallback opens a `deadline` kill the keep test drops the next
+  tick (few dead).
+- A star within 7 yd of a hunter finisher stops its shots.
+- Battle-rezzed bots come back without raid buffs.
+- Core: `ChaseMovementGenerator` keeps the cannot-reach flag with its target
+  back in reach, which is why the step-out exists.
+
+**Tried and dropped:**
+
+- A second wave-3 leftover inside the gap: it lands 8-11 s after the first.
+- A longer meteor blackout: it moves every due and serial deadline.
+- Capping the finisher hand-off at what the finisher alone does by cast − 3 s:
+  2 wipes, backed out.
+- Opening the under window later than hit − 4: the stars die no later, the
+  band only narrows.
+- Dropping every hide walk on a role change: eight melee phased early.
+
 ## The trace
 
 Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.

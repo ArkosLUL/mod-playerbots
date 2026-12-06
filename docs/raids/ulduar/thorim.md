@@ -1766,8 +1766,9 @@ player was on the instance left the corridor standing while he stayed in the are
   each Iron Honor Guard's engage resets a 20 s timer (`ACTION_IRON_HONOR_DIED`), at whose end the Giant
   summons another, then one every 10 s until he is pulled; the squad picks guards first. A summon that
   pulls him (its engage calls for help) keeps one coming every 10 s through his whole fight, since the
-  spawn event re-arms after the cancel his engage runs (`boss_thorim.cpp` 1286-1289, 1466, 1512-1516): in
-  2 of window 112's 30 pulls 4-5 more came and he lived ~45 s. The upper guard and the Acolyte take the
+  spawn event re-arms after the cancel his engage runs (`boss_thorim.cpp` 1286-1289, 1466, 1512-1516),
+  likely a core bug, left open since the core is off limits: in 2 of window 112's 30 pulls 4-5 more came
+  and he lived ~45 s. The upper guard and the Acolyte take the
   leader 6-12 s after the Colossus dies, and a guard's Hamstring (48639, −60% speed for 5 s, 9 s after its
   engage, then every 9 s) slowed his walk in 17 of window 110's 30 pulls. **That walk drags them into Runic
   Fortification** (62942, cast as the Giant engages, 10 min, friendly creatures: +50% damage within 60 yd,
@@ -1933,6 +1934,67 @@ band, and seven shelters land 4.5-17.3 yd from the anchor against the 22 yd floo
 bridging Chain Lightning in. It is a full re-solve of six home spots and twelve shelters plus eighteen
 navprobes, not a nudge, and each new point needs the hazard check navprobe does not make
 ([pitfalls](../../engine/pitfalls.md#a-solved-table-outlives-the-traces-it-was-solved-from)).
+
+**Smaller trials, dropped:**
+
+- Holding Divine Plea off the late holds: it was up 22% of the time, at 21 of
+  94 deaths.
+- A shield at the strike, before the swap: the swap follows the strike by
+  0.2 s p50.
+- Delaying the only Hand to a hold's tail, or the external to the strike
+  (replayed): 0-3 tanks of 16 and 18 would have lived.
+- A swap off a holder under 40%: 39 of B's 66 surviving late holds dip there
+  too.
+- A smash dodge to the nearest safe-lane waypoint from between the lanes: it
+  pulls melee off their pack.
+- Kicking Sif's Frostbolt: she is not selectable. Dispelling Runic Barrier
+  (62338) or Runic Fortification (62942): DispelType 0.
+
+## Test runs
+
+Scenario `uld-thorim` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start on the Jormungar Behemoth, since damage to any start-pack mob
+starts him. The raid drops inside the arena's north-east edge at
+(2152, −232, 420.15), so the fence closes behind it, 31 yd from the pack: at
+18 yd the pack aggroed before the pre-pull refresh. The two Dark Rune patrols
+outside the fence, 40 yd off a floor down, are despawned as a precaution. The
+pick needs a paladin (Frost Resistance Aura) and a hunter. Roster tanks: A
+paladin and DK, B warrior and bear, C paladin and bear; four healers each (the
+user, twice: no fifth, don't ask again without something new). B has no
+paladin to hold half of the late holds and no resto druid.
+
+**Done** against the user's rule of 8 of 10 hard-mode kills per roster design
+on one build, whatever the deaths, stop rules waived: first called "good
+enough" on 2026-11-30 at round 63 (window 99, `44b8df78f`: hard-mode kills
+18/7/13 of 20), reopened by the user's manual-raid notes (rounds 64-69, among
+them the lever bot's real 10 s cast), and done again on 2026-12-05 at round
+67's code: hard-mode clean 10/11/7 of 20 over window 111 (`afe3d613c`, 6/6/5)
+and window 114 (`5291dd8a0`, 4/5/2). Only 25-man ran.
+
+**What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
+
+1. A late gauntlet: a fortified Honor Guard, Runic Barrier on the Colossus, a
+   slow corridor.
+2. The bare tail of a late hold: B's first tank death came past 12 s into it
+   in 20 of 22 pulls, C's in 10 of 17, A's in 4 of 8, the strike the blow in
+   17. The holder's Lightning Charge cone hits in its last 4 s before 9 of
+   them.
+3. The end after the last tank: 5 of B's 17 wipes and 5 of C's 8 end with him
+   under 3%.
+4. B's healers dry: two or more at 3% mana or less at 15 of its 22 first tank
+   deaths.
+5. Holds from +186 s: dead A 4 of 14, B 1 of 3, C 6 of 9 (paladins without
+   Divine Protection, bears with nothing left).
+
+**Agreed, never built** (the user took option 1 of both, then called Thorim
+done):
+
+- Holding him after the last tank: a hunter's Distracting Shot (6 s), its
+  Deterrence (5 s), the second hunter's, then a paladin with Divine Shield
+  left shields and taunts; ~8-12 s, 3-5% of him.
+- The holder leaving the Lightning Charge cone: after that orb's Chain
+  Lightning it steps 1-4 yd aside within his reach and back after the
+  discharge; he and the melee's back arc turn up to 40° for ~3 s.
 
 ## What a trace answers
 

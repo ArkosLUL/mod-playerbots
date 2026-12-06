@@ -103,6 +103,28 @@ No generic strategy commands pets ([action-selection](../../engine/action-select
 so they keep whatever they last hit: `razorscale pet control action` puts them on the adds
 while she flies and on her when she lands, and always reports failure so the tick falls through.
 
+## Test runs
+
+Scenario `uld-razorscale` ([raid test runs](../../systems/raid-test-runs.md)):
+a gossip start from the Expedition Commander, the raid dropped at the camp
+beside him (585.67, −100.0, 391.6), nothing hostile on the ground within
+140 yd. A wipe despawns her and the whole expedition, harpoons included, for
+20 s; his gossip coming back is the reset.
+
+**Done** on round 1's stack slots (`3a3e4866c`): kills with 0 deaths on all
+three roster designs at 25 (window 7) and at 10 (window 8), then 10 of 10
+clean per design under the 8-of-10 rule (windows 54, 67b). Baseline after the
+upstream merge (window 106, `891b80df7`): 15 of 15 clean, median 0 deaths,
+median kill 6:26 (9:10 on the builds before it).
+
+**Open:**
+
+- The slot pick ignores Flame Breath's cone: 2-5 of the 14 slots fall in it at
+  a knockdown, where `razorscale flame breath action` fights the stack walk. No
+  death came of it.
+- The first-landing stack (`IsRazorscaleAtFirstLanding`, (588, −166)) never
+  held in window 5's pulls, so that branch is untested.
+
 ## What a trace answers
 
 `tools/botobs/bosses/razorscale.py <trace>`, no probes: `--phases` air and ground stretches with her
