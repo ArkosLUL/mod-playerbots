@@ -141,6 +141,13 @@ Ran as inline Workflow `wf_691bcacf-8a6` (stages 1–4); one brief per lane besi
    `obsidian-sanctum-rework` merged together into module and core `test-staging` in a throwaway
    container (`-j 8`, 8 CPUs; an uncapped build once crashed Docker and the live server), CI flags,
    g++ and clang, 0 errors and 0 warnings, `worldserver` links.
+   **Done 2026-12-06** on the stack merged at Ulduar `86b113b3a`, ToC `ae2286911`, OS `9ccd20c1d`
+   (module `test-staging` `6d12c7b89`, core `eaa3abf06`): g++ 13.3 and clang 18, `ubuntu:24.04`,
+   8 CPUs, `-j 8`, 0 errors, 0 warnings, `worldserver` links. The first run failed to link:
+   `PlayerbotAI::CastVehicleSpell(spellId, x, y, z)` is declared upstream but was only defined on
+   Custom (Flame Leviathan's throw), now `d5508dba9` on helpers, merged into all three raid branches;
+   and g++ warned `-Warray-bounds` in Thorim's ring search, guarded on Custom `f5c423e08` and the
+   branch `b2731d8e4`. cppcheck 2.13 empty again on all six new heads.
 3. Push the five branches (fast-forwards) and `obsidian-sanctum-rework`; open the OS draft to
    `test-staging`, title via the `pr-title` skill.
 4. Texts via `handover` + `use-conversational-language`, shown before posting: every body updated
@@ -150,8 +157,10 @@ Ran as inline Workflow `wf_691bcacf-8a6` (stages 1–4); one brief per lane besi
 
 ## PR text notes
 
-Bodies start from `docs/plans/ulduar-upstream-pr/ulduar-upstream-pr{.2876,.2877,.helpers,}.HANDOVER.md`
-and `docs/plans/toc-upstream-pr/toc-upstream-pr.HANDOVER.md`; OS is new. Checks to state:
+Drafts beside this plan, awaiting the user's go on the wording: `raid-pr-reexport.<pr>.HANDOVER.md`
+(the live bodies of 2026-12-06 with the changes below; title on line 1), `raid-pr-reexport.os.HANDOVER.md`
+(new, upstream's current template), `raid-pr-reexport.comments.md` (brighton-chi reply, optional
+update comments on #2986 and #3064). Every `#OS` takes the new PR's number once it is open. Checks to state:
 pb-check strict compile and codestyle on every branch, cppcheck 2.13, the capped build (Publishing
 1–2); not built on Windows or macOS, drafts get no CI.
 
