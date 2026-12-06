@@ -487,3 +487,12 @@ first-swing kill is gone by the next snapshot; of the champions only the first),
 holder, ms until it targets a tank, its hits on non-tanks in the first 5 s (`killed` on overkill),
 and each bot's stand from its latest `stage` up to 2 s past the release, with its 2D distance from
 it at the release, flagged past 3 yd. The banner says when the trace never wrote `stage`.
+
+## What it costs
+
+Raid-wide code in `src/Ai/Raid/`:
+
+- **Rule bits**: all of one engine's `CaresTable`s (`RaidEncounter.cpp`)
+  share a `CaresActionIndex`. The engine asks its multipliers about one action
+  at a time, so the first definition to see an action pays the one hash
+  lookup; the rest read their bits by index.

@@ -244,7 +244,8 @@ directly, so they weigh every action of every bot in every Ulduar fight.
 `GetUldUnitByEntry`: `UpdateEntry` (Yogg, SmartAI) changes a unit's entry,
 not its guid.
 
-**Outside these files:** each encounter definition's first multiplier pays
-the `CaresTable` hash lookup (`RaidEncounter.cpp`), so every Ulduar
-definition's first row (`thorim runic barrier`, `mimiron opening follow hold`)
-costs ~0.3 µs a call in every fight.
+**Outside these files:**
+
+- The first encounter definition to see an action pays the one `CaresTable`
+  hash lookup for the whole engine
+  ([shared](../trial-of-the-crusader/README.md#what-it-costs)).
