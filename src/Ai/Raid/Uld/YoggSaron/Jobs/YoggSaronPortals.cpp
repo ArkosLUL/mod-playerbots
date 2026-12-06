@@ -420,9 +420,8 @@ bool YoggSaronSpreadBegun(YoggSaronMine const& mine, YoggSaronEncounterState con
 {
     return mine.spreadWave == state.slotWave && static_cast<int32>(mine.spreadUntilMs - getMSTime()) > 0;
 }
-}
 
-YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
+YoggSaronPortalIntent YoggSaronPortalPlanNow(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();
 
@@ -505,6 +504,33 @@ YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
         char const* names[] = {"notteam", "waiting", "spreading", "holding", "late"};
         RaidObs::NoteDerived(bot, "yogg.portal", names[intent]);
     }
+
+    return intent;
+}
+}
+
+YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
+{
+    YoggSaronPassReads* reads = YoggSaronPassReadsFor(botAI);
+    if (!reads)
+        return YoggSaronPortalPlanNow(botAI, spot);
+
+    // keyed on the ms too: the wave clock decides when the spread starts
+    uint32 const now = getMSTime();
+    if (reads->portalPlanRead && reads->portalPlanMs == now)
+    {
+        YoggSaronPortalIntent const intent = static_cast<YoggSaronPortalIntent>(reads->portalIntent);
+        if (intent != YOGG_SARON_PORTAL_NOT_TEAM)
+            spot = reads->portalSpot;
+
+        return intent;
+    }
+
+    YoggSaronPortalIntent const intent = YoggSaronPortalPlanNow(botAI, spot);
+    reads->portalPlanRead = true;
+    reads->portalPlanMs = now;
+    reads->portalIntent = intent;
+    reads->portalSpot = spot;
 
     return intent;
 }

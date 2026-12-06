@@ -549,6 +549,11 @@ struct YoggSaronPassReads
     bool phaseRead = false;
     uint32 phase = 0;
 
+    bool portalPlanRead = false;
+    uint32 portalPlanMs = 0;
+    uint32 portalIntent = 0;
+    Position portalSpot;
+
 };
 
 YoggSaronPassReads* YoggSaronPassReadsFor(PlayerbotAI* botAI);
