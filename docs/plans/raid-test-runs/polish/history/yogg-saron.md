@@ -5073,3 +5073,68 @@ bear, no paladin) waits most.
 
 **Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41 (109: 41,
 110: 49).
+
+## Round 68 (2026-12-05, window 118 on build 4bb675a19: r67, 60 valid pulls)
+
+**Data.** `w118-yogg-saron.md`; all 60 traces through `--phase3`, `--saves` on the early collapses (uld2 p60, uld17
+p54, uld21 p58). Scratch: per-pull return figures, phase 3 deaths before the first tank death by cause, tank taunts
+inside held waits by their `yogg.tankhold` note, Guardian flips tank → raider after a taunt, ranged `dealt` steps.
+
+**Deaths** (653): Guardian melee 592, Shadow Nova 28, Drain Life 9, Death Ray 8, Lunatic Gaze 7, Crush 3, Squeeze 2,
+other 4. Before phase 3 46; phase 3 before the first tank death 86 (A 36, B 27, C 23); after it 521. 15 wipes, all the
+end race but three early tank collapses (B +39 s with every save ready, +66 s; C +102 s).
+
+**Stop rules.** Not polished (clean 14/11/13 of 20, 16 needed). Not stuck: a new failure.
+
+**Verdict on r67, Q22 (b)** (targets in brackets):
+
+| | A | B | C |
+|---|---|---|---|
+| `spawns at returns` killers (109-110: 20, 9, 23%) | 10 of 69, 14.5% [8] | 3 of 63, 4.8% [6] | 5 of 58, 8.6% [8] |
+| Draggers killed within 12 s of release [2%] | 3 of 199, 1.5% | 3 of 183, 1.6% | 4 of 180, 2.2% |
+| Phase 3 deaths before the first tank death a pull | 1.80 [1.4] | 1.35 [1.4] | 1.15 [1.2] |
+| `held returns` of releases / of return taunts; median wait | 46 / 65%; 4.3 s | 55 / 73%; 5.4 s | 48 / 68%; 4.4 s |
+| at the 8 s cap; never taken | 11; 19 | 29; 9 | 16; 18 |
+| Draggers dead before their return [2% of waits] | 5 of 91, 5.5% | 3 of 101, 3.0% | 5 of 87, 5.7% |
+
+No back-out condition (worst 2.2% under 3%; kills 45, 41+): kept, nothing reverted. By its mechanic working in A,
+fixed in B, working in C. Its cost runs over target: of the 13 waiting draggers dead, 10 died within 7 s of the
+stamp; uld19 A p55 lost two DK draggers 9.1 and 10.9 s in while both tanks (6-10 Guardians, 28-42%)
+traded swap taunts (`tankswap take` +4.8, +8.1 s). Tank taunts inside waits: loose 186, other returns 90, swaps 76,
+chains 34; past the cap swaps 24 (9, 2, 13), the swap pass running before the loose loop: a lead, 1 death.
+
+**Picked: taunt takeovers.** A Guardian that left a tank for a raider within 6 s of a tank's taunt on it killed 31
+raiders within 4 s, 23 of them (A 10, B 9, C 4) after non-tanks had hit it since the taunt, most victims ranged. The
+taunts came from a median 36, 30, 36 yd and the taunting tank cast nothing at it before the flip in 64 of 98, 48 of
+112, 57 of 78 flips. uld29 B `603_79_…1796505392`: a Guardian born +35.3 s, Growl by Uleeab at 0.1 s, Taunt by Uleeaa
+at 2.1 s (rooted 7.5 yd off him, his first hit 7.0 s); nine ranged open at 5.1-6.9 s (Lightning Bolt, Frostbolt,
+Arcane Blast, Corruption, Explosive Shot); Uleeaq dies at 7.1 s. uld28 A `603_29_…1796504682`: Hand of Reckoning from
+26.4 yd at 1.7 s, Uledaw's Wrath at 2.0, 3.1, 4.2 s, Fire Blast, Lightning Bolt; flip to Uledaw at 4.7 s, dead at 4.8;
+Uledaa never hit it.
+
+Root cause: `YoggSaronGuardianThreatAllows` (`YoggSaronTanks.cpp` ~491) let a non-tank start while its threat was
+under 0.8 of the tank's. A taunt sets the taunter to the top threat (`MatchUnitThreatToHighestThreat`,
+`ThreatManager.cpp:532`), near nil on a fresh Guardian, so every bot at 0 passed, and one landing (ranged `dealt` steps
+on Guardians in 4 pulls: p50 2.9k, p90 15.4k, p99 43k) cleared `ReselectVictim`'s takeover (110% in the Guardian's
+melee reach, 130% beyond; `ThreatManager.cpp:665-715`) as the 3 s taunt ended. The keep line (0.95) sits within one
+landing of 130% for any tank under ~57k. A bug: the doc's rule is that nobody hits a Guardian a tank does not lead on.
+
+**Fix.** `YoggSaronThreatGate.h` (pure; native test `yogg_threat_gate_test.cpp`): `Allows(own, tank, holding,
+inMeleeReach)` keeps the 0.8 / 0.95 shares and adds own + `LANDING_MARGIN` (20k) under the takeover (1.1 × tank in the
+Guardian's melee reach, else 1.3; the review made a melee bot count as in reach anywhere, since the picker sends it up
+to 20 yd from the melee spot and its first swing lands under 1.1); the shares left `YoggSaronCommon.h`. Every caller
+takes it: the ranged resolver, the cast multiplier, the phase 3 area multiplier, the melee picker. A zero-threat ranged
+now starts once the tank holds 15.4k, melee 18.2k. Same at 10 and 25, normal and hard mode; a human tank's threat reads the same; pets unchanged.
+Reader `--phase3` `taunt takeovers` (`taunt_takeovers`, tested); boss doc gate paragraph and reader text.
+
+**Next window** (on r68's build).
+
+| | A | B | C |
+|---|---|---|---|
+| `taunt takeovers` raiders killed after non-tank hits (118: 10, 9, 4) | under 4 | under 3 | under 2 |
+| `taunt takeovers` hit by non-tanks (118: 65 of 98, 96 of 112, 58 of 78) | under half | under half | under half |
+| Phase 3 deaths before the first tank death a pull (118: 1.80, 1.35, 1.15) | under 1.4 | under 1.1 | under 1.0 |
+| Median 12% crossing (118: 145.8, 150.0, 137.3 s) | +5 s at most | +5 s at most | +5 s at most |
+| Guardians at 90%+ health, median `power` share (118: 23, 23, 21%) | under 28% | under 28% | under 26% |
+
+r67's rows carry on. **Back out r68** if kills fall under 41 or a design's median crossing comes 8 s later than 118's.

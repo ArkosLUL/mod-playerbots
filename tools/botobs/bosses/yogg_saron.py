@@ -7403,6 +7403,22 @@ def pet_skips_far(entry: int, pct: float, spot: tuple[float, float], thorim: boo
             and math.dist(spot, PHASE_3_RANGED_SPOT[:2]) > PHASE_3_STATION_REACH)
 
 
+CHARGE_ACTIONS = ("charge", "intercept", "feral charge - bear", "feral charge - cat")
+
+
+def charges_onto(acts: list[tuple[int, int, str]], targets: dict[int, list[list]],
+                 guid: int) -> list[tuple[int, int, str]]:
+    """(t, bot, verdict) of each gap-closer a bot ran while its last snapshot named `guid` its target. The
+    displacement guard blocks them onto a Crusher whose stun does not hold, so an `OK` one landed a bot in its
+    Crush reach."""
+    out = []
+    for when, bot, verdict in acts:
+        row = row_before(targets.get(bot, []), when)
+        if row and len(row) > 8 and row[8] == guid:
+            out.append((when, bot, verdict))
+    return out
+
+
 def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
     """The tentacles phase 2 left standing: where each one ended, and how long Diminish Power, the
     Crusher's 20% off the raid's damage, sat on the average raider while it lived."""
@@ -7437,6 +7453,9 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
         heal_times = [first for first, _ in group_runs(heal_casts, 1000, 0)]
         thorim = "Thorim" in keepers_from_auras(rec.get("sp") for rec in trace.of("aura")
                                                 if rec.get("sp") in KEEPER_PASSIVES)
+        acts = [(rec["t"], rec["g"], str(rec.get("vd", ""))) for rec in trace.of("act")
+                if rec.get("a") in CHARGE_ACTIONS and rec.get("g") in roster and start <= rec["t"] <= stop]
+        targets = snapshot_rows(trace, {bot for _, bot, _ in acts})
 
         print(f"\n  phase 2 leftovers  : {len(left)}")
         for guid, at, last, late in sorted(left, key=lambda item: item[2][0]):
@@ -7456,6 +7475,12 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
                   f" pets on it: {names}")
             if before or after:
                 print(f"      pet-s on it    : {before:.0f} before the first mark, {after:.0f} from it")
+            charges = charges_onto(acts, targets, guid)
+            ran = [f"{trace.name(bot)} +{(when - start) / 1000:.1f} s" for when, bot, verdict in charges
+                   if verdict == "OK"]
+            if charges:
+                print(f"      charges onto it: {len(ran)} ran ({', '.join(ran) or 'none'}),"
+                      f" {len(charges) - len(ran)} not run")
         spent = sum(1 for rec in notes(trace, "yogg.petguard")
                     if rec.get("txt") == "spent" and start <= rec["t"] <= stop)
         if spent:
