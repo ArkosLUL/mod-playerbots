@@ -388,6 +388,34 @@ lust ready.
   per-bot, per-ms `thread_local` memo must match its `tv.essence` probe and the peer loop in
   `IsTwinPactInterrupter`, which reads other bots' wants.
 
+## Test runs
+
+Scenario `totc-twins` ([raid test runs](../../systems/raid-test-runs.md)): Barrett's gossip
+([README.md](README.md#test-runs)), then DC engages Fjola on the main tank once she turns
+attackable, since the bots wait for a player's pull (**Tanks**). Two tanks and four healers at 25,
+two and two at 10; the pick needs a DPS shaman for lust.
+
+**Done** 2026-11-29 on window 67 (`e2c25d67a`): clean 10/9/10 at 25H and 9/10/10 at 10H per roster
+design under the 8-of-10 rule. Baseline (window 106, `891b80df7`, five 25H pools per design): clean
+5/4/5, 15 kills of 15, median 0 deaths, median kill 3:51.
+
+**Open**, ranked:
+
+1. Harmful orbs on the stack: Unleashed Light and Dark took 12 of window 106's 18 deaths, 7 of them
+   in its one unclean pull (toc17, a kill with 11 deaths).
+2. Slow kills after Pact swaps: window 67's two wipes followed swaps with no lust at hand. 25H toc11
+   collapsed from 4:04 after the 3:45 swap's camp move, its stack a median 10.7 s to the new stand;
+   10H toc13 met berserk at 6:00 after swaps at 3:45 and 4:30.
+3. Healed Pacts: the 2 lust-backed 25H brutes that held were both Eydis's at 1:30 after Fjola's easy
+   0:45 Pact, cause unread. On 10H toc8 (window 66b) Fjola's easy Pacts at 0:45 and 4:30 both held,
+   into berserk.
+
+**Tried and dropped:**
+
+- The door plan: core `36aa5ea3b` put 9 orb stalkers among its stands (orbs within 3 yd of a stand
+  13-15 a minute, 0 before), and 3 pulls lost 46 to Unleashed Light.
+- The 2026-10 centre stack with no soakers: 56 Unleashed hits in one 25H kill.
+
 ## What a trace answers
 
 Position, verdicts and movement come from the raid-agnostic streams. The Twins rows, under

@@ -280,8 +280,7 @@ old reads as none.
 
 ## Known gaps
 
-- Five 25H traces, none 10H: the Fel Lightning no-spread held on all. 2026-10-22 to 10-28: 0-1 deaths,
-  25 of 25 Incinerates healed, so the raid cover never fired live.
+- The raid cover never fired live: the 2026-10-22 to 10-28 traces healed 25 of 25 Incinerates.
 - Adds on non-tanks while a human tank holds the boss or picks them up late: no bot cover, by
   decision. On the 2026-10-16 25N kill the Mistress spent 89% of her life on non-tanks; on the
   2026-10-17 25H kill Mistresses 100%/40%, Infernals 87%/100%/54%.
@@ -304,6 +303,21 @@ old reads as none.
   nearest: an assist tank 8 yd off, unless a human is nearer.
 - `toc.cover` and `toc.personal` belong to every ToC boss by prefix, so `batch.py --probes` lists
   them silent on the four that don't call the helper yet.
+
+## Test runs
+
+Scenario `totc-jaraxxus` ([raid test runs](../../systems/raid-test-runs.md)): Barrett's gossip
+([README.md](README.md#test-runs)) with the Beasts set done; a first pull releases him 71.8 s after
+the gossip, a retry at once ([pull and wipe](#pull-and-wipe)). Three tanks and four
+healers at 25, two and two at 10; the pick needs a mage to Spellsteal Nether Power.
+
+**Done** on first data: 25H kills with 0/0/1 deaths per roster design (window 4, `1a95e2554`) and 10H
+three kills with 0 (window 5, `0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on core
+`36aa5ea3b` (window 64, `75bd5a0f4`). Baseline (window 106, `891b80df7`, five 25H pools per design):
+clean 5/5/5, 15 kills of 15, median 0 deaths, median kill 3:30.
+
+**Open:** Fel Lightning took 4 of window 106's 5 deaths, three of them melee in one toc25 (A) chain
+at 0:25; unread against the no-spread's reopen test ([tactics](#tactics)).
 
 ## What a trace answers
 

@@ -448,7 +448,7 @@ The `ResistAura` stem picks:
   2.25 + 1.5 plus park slack (6.075 for Narrhok and Broln). 2026-11 champion pulls opened on a tank.
 - A stand is floor-checked from wherever its bot stands when dealt: one landing more than 3 yd off
   falls back to the raw stand.
-- A heroic raid out of attempts keeps the window open: no Barrett comes back.
+- A heroic raid out of its 50 attempts keeps the window open: no Barrett comes back.
 - Shaman resistance totems don't count toward a school; Aura Mastery is called only as a Jaraxxus
   cover and on heroic Anub'arak's Penetrating Cold; with no hunter at or
   above 30% mana the one wearing Aspect of the Wild stays pinned in it and loses Viper
@@ -470,6 +470,17 @@ boss is free it stays free until it leaves combat.
 - A hunter or rogue whose Misdirection (34477, 35079) or Tricks of the Trade (57934, 59628) is
   running is free. `toc opener redirect` casts it on the tank holding the boss.
 - Pets aren't held. Probe `toc.opener` per DPS bot (`hold`, `free`); vetoes show as `toc opener hold`.
+
+## Test runs
+
+Every ToC scenario ([raid test runs](../../systems/raid-test-runs.md)) sets the earlier bosses done
+in stage order (`preDone`: each DONE moves the stage on). All but Anub'arak's drop the raid on
+Barrett's spot, which navprobe can't check ([arena floor](#arena-floor)), with nothing south of the
+portcullis at y 78, and start each pull, first or retry, on that stage's Barrett gossip, so the bots
+stage as for a player ([pre-pull staging](#pre-pull-staging)). Jaraxxus' DONE summons the next
+Barrett 50.5 s later, and a gossip picked before then leaves a second Barrett, gossip up, mid-intro,
+which ends the bots' staging early: the champions' and twins' first pull waits 60 s, Anub'arak's
+140 s for the Lich King's scene the twins' DONE starts.
 
 ## What a trace answers
 

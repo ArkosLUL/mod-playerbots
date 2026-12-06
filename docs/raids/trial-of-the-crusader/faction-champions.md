@@ -451,6 +451,37 @@ Hellfire kick) ignores Auto Shot and a firing wand.
 - While Unstable Affliction holds, its carrier gets no magic dispel at all, and no Mass Dispel
   lands within 15 yd of it.
 
+## Test runs
+
+Scenario `totc-champions` ([raid test runs](../../systems/raid-test-runs.md)): Barrett's gossip
+([README.md](README.md#test-runs)) with the Beasts and Jaraxxus set done, then DC engages the first
+kill-order healer on the main tank. DC types no `pull`, so no grip chain runs and the healers die in
+place; a trace files under the first champion engaged. Two tanks and four healers at 25, two and two
+at 10; the pick needs a DPS DK and a mage. Roster design A brings three DKs (a blood tank and two
+DPS), B and C two DPS DKs; B has no cat, C no Balance druid. Lineups are drawn per instance, so
+compare a lineup with itself.
+
+**Done** at 25H on window 24 (`baf47824b`: kills with 2/0/3 deaths) and its 10H check (window 24b:
+0/1/0), then clean 10/8/9 under the 8-of-10 rule (window 54). Window 55d (`82c682723`) dropped B to 6
+and C to 8, all six unclean pulls on the four-melee lineup; passing again on core `36aa5ea3b` (window
+64, `75bd5a0f4`: 10/9/10). Baseline (window 106, `891b80df7`, five 25H pools per design): clean
+5/5/4, 15 kills of 15, median 0 deaths, median kill 5:09.
+
+**What still wipes it:** the four-melee lineup (Maz'dinah, Narrhok, Broln, Gorgrim) against B or C's
+two DKs. Broln and Maz'dinah are iced, Narrhok and Gorgrim free until the kill order frees a DK; iced
+Broln catches kiters and hits the ranged near his walk, and once a healer or two CC bots fall in the
+first 2 min the casters (Ruj'kah first) finish the raid, wipes at 3-7 min. In window 55d it was clean
+4 of 10 on B and C against 20 of 20 for every other lineup, and iced Broln dealt the top damage on 28
+of its first 57 deaths. The Tauren still lead window 106: Broln 6 of its 14 deaths, Narrhok 2.
+
+**Open leads:**
+
+- Ranged bots stepping 10 yd off Broln or Narrhok within his strike reach while he chases someone
+  else: declined for now (the user, 2026-11-23); it comes back if iced Broln still tops the
+  four-melee lineup's deaths.
+- A kiter whose only healed hops turn back toward its chaser hopping out of heal reach instead: not
+  yet (the user, 2026-11-26); ask again if `--personal` still shows closing hops before kited deaths.
+
 ## What a trace answers
 
 The Faction Champions rows, under `--notes fc.`:

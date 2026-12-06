@@ -14,7 +14,8 @@ script wins.
 | Shadron alone | [drakes.md](drakes.md#shadron) | 3 | `shadron` | `shadron ` | `shadron.` |
 
 Raid-wide nodes use `os `, raid-wide notes `os.`. A node several encounters run is registered once
-per encounter under that encounter's prefix, so coverage credits the fight it ran in.
+per encounter under that encounter's prefix, so coverage credits the fight it ran in. No prefix may
+begin another: coverage credits the first one a node's name starts with.
 
 Hard mode is the number of drakes left alive at Sartharion's pull (0 to 3), the raid's choice made by
 killing drakes alone first. Map 615 has no heroic difficulty: 10 and 25 are the two sizes, and every

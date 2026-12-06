@@ -40,6 +40,9 @@ feet.
 
 When the eggs hatch the drake deletes its portal and strips everyone's Twilight Shift.
 
+A 25-man raid kills him in 17-21 s, before any egg hatches, so Shadow Breath and Shadow Fissure are all
+he deals: no test pull spawned a whelp or lost a raider.
+
 ## Shadron
 
 | Ability | Timer | Answer |
@@ -53,6 +56,10 @@ It also runs his `ClearInstance`, whose `events.Reset()` cancels Shadow Breath a
 the rest of the pull: only the portal comes back. A raid that never enters cannot kill Shadron, so
 burst waits for the Gift to drop, read off his own slot with no phase test because the bots that
 burst are the squad, shifted into phase 16.
+
+At 25 the main tank holds him around (3364, 540-549), 25-34 yd north-east of his portal, and the raid
+has him at 19-22% when the portal opens at 0:15. The squad (every damage dealer, two healers) walks the
+33 yd, is shifted by 0:19.6-0:25.5 and kills the disciple at 0:29-0:30; he dies at 0:36.
 
 ## Vesperon
 
@@ -121,11 +128,28 @@ main tank's class defensives and mounting. A fissure dodge interrupts the bot's 
 - On Vesperon the tanks keep hitting him under Twilight Torment and take 57988 on each hit until
   the squad kills the disciple.
 
-## Targets for the next pull
+## Test runs
 
-25 first, then 10, each drake alone: a kill with no death to Shadow Breath or Void Blast; Shadron's
-and Vesperon's disciples dead before the drake's next breath after they spawn; no damage dealt to
-Shadron while 57835 is up.
+Scenarios `os-tenebron`, `os-shadron`, `os-vesperon`
+([raid test runs](../../systems/raid-test-runs.md)): every trash entry despawned, the raid drops on
+the walkway 45 yd from the drake's perch, and DC engages him on the main tank; he walks to it. A wipe
+sends him back to his perch. Drops: Tenebron (3282.5, 668.9, 86.3), east of his perch; Shadron (3363.1,
+570.3, 96.4), north, above the steep stretch the bot filter cannot climb from the entrance, a 55 yd bot
+path from his portal; Vesperon (3145.7, 565.7, 89.4), north, 64 yd from his. Each drop reaches its
+portal on the bot filter and each drake reaches its drop on the creature filter (navprobe). Two tanks
+and four healers at 25, two and two at 10.
+
+**Done** by the rule: clean A/B/C 10/10/10 for each drake at 25 and again at 10, on `02dde2f88`.
+
+**Open:**
+
+- **A fissure on Shadron's portal walk** has squad bots alternate dodge and walk every tick for its
+  10 s life. It cost one walk about 10 s and stopped no entry: act only if entries spread past 0:30.
+- **A squad bot's first portal move can hang**: one stood 30 s at the drop, its first `shadron enter
+  twilight portal` move `ok` and every resend `dup`, past `MaxWaitForMove`'s 5 s. A `--portal` walk
+  over 10 s whose bot never left the drop is this, not the use box.
+- **A squad that never shifts stalls the pull for good**: Shadron stays immune, and DC's stall checks
+  let one run 23 min until it was stopped by hand. The user kept DC as is, calling it a one-off.
 
 ## What a trace answers
 

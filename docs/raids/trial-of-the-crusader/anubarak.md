@@ -41,19 +41,23 @@ scarabs, the last by 54 s, before the emerge. At 64.7 s he **teleports to the sp
 despawns it; 1.6 s later he is selectable again, stunned 1 s.
 
 **Phase 3**: the first surfaced `UpdateAI` below 30% health casts Leeching Swarm once (1.5 s) and
-stops submerging. Burrowers stop in normal only; heroic keeps them coming.
+stops submerging. Burrowers stop in normal only; heroic keeps them coming on phase 1's 45 s timer
+(5:37.5, 6:22.5, 7:07.5 …), so each wave has until the next lands to die. On the test pools
+([Test runs](#test-runs)) phase 3 began a median 5:47 / 5:44 / 5:41 (A / B / C; a third submerge
+falls at 6:02) and its waves landed +38, +83, +128 and +173 s in, him at 29, 19.7, 13.7 and 7.6%;
+22% fell at +47 s, kills came at +133.
 
 **He never resets threat.** Nothing in the script touches his threat list, so he surfaces wherever the
 spike was and walks to his top threat, normally the main tank. The random pick on emerge people
 remember is the spike's, which re-rolls its own threat. Taunts on him diminish: `flags_extra`
 0x80000 ([pitfalls.md](../../engine/pitfalls.md)).
 
-**How he follows a tank** (`ChaseMovementGenerator`): combat reach 10, run 1.3 (9.1 yd/s against a
-player's 7). He starts once his victim is 3D farther than both reaches plus `CONTACT_DISTANCE`, 12.0
-yd from a player, and heads for a point about 2 yd past a moving victim, so a long walk lands him on
-the tank. Once the tank stops he stops at his next 400 ms recheck, wherever he is: a tank stopping
-just past 12 yd moves him 0-3.6 yd. In the 2026-10-16 kill he started at 11.6-12.2 yd and stopped
-0.2-0.4 s after the tank.
+**How he follows a tank** (`ChaseMovementGenerator`): combat reach 15 (core DB update
+`2026_11_06_01`, 10 before), run 1.3 (9.1 yd/s against a player's 7). He starts once his victim is 3D
+farther than both reaches plus `CONTACT_DISTANCE`, 17.0 yd from a player, and heads for a point about
+2 yd past a moving victim, so a long walk lands him on the tank. Once the tank stops he stops at his
+next 400 ms recheck, wherever he is: a tank stopping just past 17 yd moves him 0-3.6 yd. In the
+2026-10-16 kill, at reach 10, he started at 11.6-12.2 yd and stopped 0.2-0.4 s after the tank.
 
 ## Spells
 
@@ -61,7 +65,7 @@ just past 12 yd moves him 0-3.6 yd. In the 2026-10-16 kill he started at 11.6-12
 |---|---|---|
 | Freezing Slash | 66012 | instant, physical and frost, a hit plus a 3 s stun on his victim; 0.8-7.2k on the 2026-10-16 25N tanks |
 | Penetrating Cold | 66013/67700/68509/68510 | 2/5/2/5 random players within 100 yd, 18 s, 3500 (normal) / 6000 (heroic) frost every 3 s; no splash, so no spread |
-| Leeching Swarm | 66118/67630/68646/68647 | enemy area aura: 10/10/20/30% of current health a second, minimum 250, heals him by what lands |
+| Leeching Swarm | 66118/67630/68646/68647 | enemy area aura: 10/10/20/30% of current health a second, minimum 250, heals him by what lands; about 20% resisted under Aspect of the Wild |
 | Permafrost | 66193/67855/67856/67857 | 6 yd, 15 min, slows 30/30/80/80% |
 | Impale (spike) | 65919/67858/67859/67860 | 6 yd cone off the spike, physical, 14.1-15.9k normal, 17.7-19.8k heroic |
 | Shadow Strike | 66134 | heroic burrower, 8 s cast halved per other burrower within 12 yd, interruptible (`SpellInfoCorrections`), 40000 shadow |
@@ -322,7 +326,7 @@ one has landed he is held where the tank picks him up**: a room-centre fallback 
 before the patches landed at 9-12 s. With one down he goes to the anchor all the same: held where
 picked up, he stood 14-31 yd off the burrowers in the 2026-10-26 wipes. The pre-pull pickup stand is 10 yd west of the
 anchor (`GetAnubarakPickupStand`, (735, 135), navprobe-clean), off both spots; he runs in from the
-east and stops on the anchor.
+east and stops 17 yd off the tank, about 7 yd east of the anchor, inside the 8 yd that starts a drag.
 
 **Heroic's tank pair is the east one** (user call, 2026-10-29), homes 0 (north, side 0) and 5
 (south): pulled in like a refill pair (`PairSpots`, pure, nativetest) to (779.6, 150.1) / (769.8, 121.7),
@@ -449,13 +453,13 @@ shot sphere; the pick is latched while it qualifies. In the 2026-10-25 wipes the
 swapped every tick, the two shooters split, and both shot spheres landed 31.5 yd out, past the latch.
 
 **The main tank never stands in Permafrost.** Within 7.5 yd of a patch it first steps to the nearest
-spot 8.5 yd clear of every patch, inside his 11.5 yd reach when one is (`stepout`): slowed 80%, a
+spot 8.5 yd clear of every patch, inside both combat reaches (16.5 yd) when one is (`stepout`): slowed 80%, a
 2026-10-25 submerge leg crawled at 0.9 yd/s and he went down 0.7 yd from a tank patch. `anubarak pickup tank stand
 guard` blocks tank face while a tank patch is latched: it walks the tank round him through whichever patch lies
 on the way.
 
 **The drag is one latched leg, planned on a still boss** (`GetAnubarakDragLeg`). He starts only past
-12 yd and stops at his next recheck wherever he is ([how he follows](#timeline)), so re-planning
+17 yd and stops at his next recheck wherever he is ([how he follows](#timeline)), so re-planning
 every tick against a 2 yd arrive overshot and turned him back: 17 legs, 163 yd and 9 reversals in
 phase 1 of the 2026-10-16 kill, 11, 113 and 8 after the emerge, and 216 `reach melee` ↔ `set behind`
 flips. A leg is planned once he has stood still 500 ms, past that recheck, more than 8 yd from the
@@ -465,8 +469,8 @@ out, all read live: C both combat reaches plus `CONTACT_DISTANCE`, k his run spe
 backward speed (backing up keeps its front to him for parries and blocks),
 E his speed × 0.2 s (half his 400 ms recheck, on average), D his distance to the point; floor-checked; no leg if that pulls it inside
 C or puts the tank's spot within 8.5 yd of a patch. A tank whose walk there passes within 7.5 of one
-first steps round him (`prestep`; `DragPreSteps`, pure, nativetest): the nearest floor point 9, 10 or
-11 yd from him, inside his 12 yd chase start so he stays put, 8.5 off every patch, with the walk there
+first steps round him (`prestep`; `DragPreSteps`, pure, nativetest): the nearest floor point 3, 2 or
+1 yd inside his 17 yd chase start, so he stays put, 8.5 off every patch, with the walk there
 and on to the spot clear; dropped if he moves meanwhile or after 6 s. In 2026-10-27 N P1b the
 step-out left the tank 7.6 yd from side 1's patch on its far side from the anchor, every leg crossed
 it, and he was held 56.3 s, 27.4 yd off the anchor (12.3% of him that phase 1). The line between the
@@ -643,7 +647,8 @@ at that speed. In the 12 pulls after it a backed-up walk landed 0.28 hits a seco
 but behind time only fell to 22% and the landed rate held (0.36 against 0.38): a `back` decision
 doesn't reach a forward walk the move gates hold (`IsWaitingForLastMove` at the same `MOVEMENT_COMBAT`
 priority, `IsDuplicateMove` for the same hold, neither comparing `backwards`), so 38% of the walking
-under it went forward at 0.69 a second; centre walks added 9.6% of contact at 0.64.
+under it went forward at 0.69 a second; centre walks added 9.6% of contact at 0.64. Left so (user
+call, 2026-11-25): a flip re-issues no hold walk.
 
 **The test pools' side tanks avoid as well as the user's.** Standing with a burrower in front, 0.55 of
 its swings landed in those pulls and in CT, CU and CV alike (read off the gaps between one burrower's
@@ -673,7 +678,7 @@ him only under the cap (ground areas first, the most threat):
   reaches: heart strike, cleave.
 
 The core takes a creature into a player's area within the radius plus its combat reach
-(`Spell.cpp`), his 10 (`creature_model_info` 29268), so he is inside any area centred within 18-20 yd
+(`Spell.cpp`), his 15 (`creature_model_info` 29268), so he is inside any area centred within 23-25 yd
 of him: in BD side tanks stood a median 7.8-9.8 yd from him, 3 from their own burrowers and 14.6 from
 the other side's. Radii come off the spell, so glyphs count; an 8-10 s ground area counts the others
 3 yd farther out. A ground area (Death and Decay, Consecration) goes, in the boss action and the class
@@ -1622,6 +1627,9 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   and ~2.8k a non-tank save 50-115k of the 6.45M the swarm gave him in CQ (his max 35.35M), once,
   while Judgement of Light, Improved Leader of the Pack and Fel Armor heal a share of max health;
   the three tanks gave him 2.73M of it.
+- **Passive healing stays** (user call, 2026-11-30, final): paladins keep judging Light and the shadow
+  priest keeps Vampiric Embrace, though dropping both would take about 4.5k/s off the swarm's food
+  (Light 3.5k/s to non-tanks, whose melee keep 0.5-1.4k/s of other healing).
 
 Otherwise healers lead with Penetrating Cold carriers below 90% (heroic 70%, none another healer's cast is
 heading for), or bare at any health with the cover first, in heal range and line of sight (guide: "1-3 healers assigned solely to" it), lust waits for `Swarm`, latched per instance, and
@@ -1834,6 +1842,8 @@ personal burst is unrestricted.
   in 42 of window 108's 59 pulls) the side stays bare, since only a patch within 30 yd of its spot (24
   yd off the other side's patch) latches: its burrowers are never a focus, its tank holds every wave and
   dies, then the raid (toc15, toc28, toc30, each with a kite patch unspent 42-64 yd off the spot).
+  Not answered by latching a farther patch or sending that side's burrowers under, which never die
+  and add two a wave: the user's call (2026-12-05) is to keep the kite off the side patches instead.
 - Windows 107-110 lost 15 tank patches in 12 of 180 pulls (9 wipes; window 109 one, 110 none), each
   begun with the spike within 12.5 yd of the patch: one before any mark (toc22, he went under 10 yd
   off it); 7-8 marked under 11 yd, gone at its first test (a top-speed re-mark after a death, Vanish
@@ -1939,6 +1949,53 @@ personal burst is unrestricted.
     Mandibles damage in all, 5 stacks at most.
   - Normal's phase 2 raid positioning (guide: a corner for the first spike, then stacked where he
     should emerge).
+
+## Test runs
+
+Scenario `totc-anubarak` ([raid test runs](../../systems/raid-test-runs.md)), 25H: the four
+earlier bosses set done ([README.md](README.md#test-runs)), an aggro start that waits for him to turn attackable and engages him on
+DC's main tank flag. The raid drops in his chamber at (745, 135, 142.6), inside areatrigger 5475
+([the pull](#the-room-and-the-pull)) and within 60 yd of his spawn, since once he is up only a member
+that close makes him attackable. A wipe's `InstanceCleanup` despawns him and only `OnPlayerEnter`
+summons him again, so DC replays that hook before each pull; a heroic wipe spends one of the
+instance's 50 attempts. 3 tanks at both sizes, healers 5 at 25 (user call, 2026-11-29, replacing
+four) and 2 at 10; the pick needs a hunter and a mage. The roster designs, all Alliance:
+
+| Design | On him | Side 0 | Side 1 | DC's flag | Healers, the fifth last | Cat druid |
+|---|---|---|---|---|---|---|
+| A | prot warrior | prot paladin | blood DK | side 0 | holy paladin, disc, resto shaman, resto druid, holy priest | yes |
+| B | bear | prot paladin | prot warrior | side 1 | holy paladin, disc, resto shaman, holy priest, resto druid | no |
+| C | bear | prot paladin | blood DK | side 0 | disc, resto shaman, holy priest, resto druid, holy paladin | yes |
+
+**Done** (user call, 2026-12-05: "Anubarak is good enough") with A two short of the rule he was held
+to: 8 of 10 kills per design on one build, whatever the deaths (user call, 2026-11-28). Baseline on
+build `3aa1dd053`, 20 pulls a design at 25H: kills A / B / C 14 / 16 / 17, clean 14 / 13 / 16, A's
+six misses all wipes, Nerubian Burrower melee 342 deaths in 31 pulls. The loop pulled no 10H.
+Pools toc5, toc10, toc14 and toc18 were mis-geared (damage dealer death knights in tank gear) until
+2026-11-30, so figures from windows up to 95 compare with later ones only without them.
+
+**What still wipes it** (60 pulls read one by one on the code before the done build's planner
+change: 17 wipes, 10 kills over 5 deaths), by each wipe's first tank death:
+
+1. The main tank, 6: on his melee under the swarm 17-41 s after wave 7, 8 or 9 landed, the healers
+   dry, its long defensives (back 120 s later, 2.7 waves) spent by +30 s. A reordered defensive
+   chain was rejected; keeping them to 50% in `Swarm` is untried. To the first tank death
+   the raid deals 171-176k/s, the swarm gives back 54-57, burrowers take 51-55, he keeps 67-77
+   (82-92 from his 22%).
+2. A side tank on the hold under a pair, 4, 10-28 s after a landing (a DK loses 0.9% a second, a
+   paladin 0.35); healers' mana 64 / 38 / 20% at +0 / +60 / +120 s. Untried: the tank keeping its
+   patch between itself and its burrowers (a crossing takes them 11 s), sends from 30% instead of
+   22%, a top-off line by what a tank holds (90% with two, 70% with one or none).
+3. A third submerge, 4, all A: phase 3 from 7:15-8:07 ([Known gaps](#known-gaps)), where the
+   user wants it after two submerges (user call, 2026-11-30). Not looked into.
+4. The opener, 3: a side tank dead 0.7-18 s in, phase 1's leftovers alive as wave 7 lands
+   ([Known gaps](#known-gaps)).
+5. A tank patch lost in phase 2, 1 ([Known gaps](#known-gaps)).
+
+**Also open:** kiters dead to the spike before phase 3, 67 in 188 pulls (shaman 18, druid 15, warlock
+14), each costing 1.9% of him a phase 1, most on a `patch+hand` plan whose Hand never went; both
+sides' burrowers merged on one tank; Penetrating Cold 1.3 deaths a pull; Shadow Strike 0.2, from
+2 s pile-ups.
 
 ## What a trace answers
 
