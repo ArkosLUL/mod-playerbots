@@ -5,23 +5,18 @@ strict about per-check cost. Changes land on Custom; they reach the upstream PR 
 the user's later re-export, so no PR branch is touched now. Lanes follow
 [g-perf.PLAN.md](g-perf.PLAN.md).
 
-**Resume here** (2026-12-06): every lane but Yogg-Saron's is merged (Custom `333caf668`). The
-after-sweep for the 18 non-Yogg bosses records into `build-toc-wt/perf/_pmon/uldtoc-after/` on the
-build of `333caf668`, between the loop's windows. In `build-toc-wt/perf/_pmon/`: `python -I
-mkafter.py <jobs.json>` writes the jobs not yet dumped (ToC first, from the `job-<boss>.json` files
-beside the "before" dumps), and `bash perf_after.sh <jobs.json> 333caf668 [norebuild]` rebuilds and
-records them (`norebuild` when that build is already up; a `stop` file in the after dir ends it
-after the job in flight). A dump counts only from the build of `333caf668` or a later one whose src
-outside Yogg-Saron is unchanged. ToC's five are recorded (01-05); Ulduar's 13 are recording. Every
-lane round's lead and review report is in `build-toc-wt/perf/_pmon/lane-reports/` (the close-out
-folds their lessons). Compare with `python -I compare_dumps.py uldtoc-before uldtoc-after` there
-(per boss: raid trigger, multiplier and action cost per bot pass, deflated by control rows; ToC's
-table in `compare-toc.md`: 8.4 of 451 s net, 1.9%, the FC tick -11.8%; the control ran 25% faster
-in dumps 14-16, so sub-µs multiplier rows, at the timer's floor, read as slower). Then put the
-behaviour-changing ideas below to the user one by one and close out. The user called Yogg-Saron
-done on 2026-12-06: its "before" dump goes into `uldtoc-before/` as `19_yogg-saron` (job
-`job-yogg-saron.json` there) on the build of `2cc158057`, then lane `uld-c` r2 takes Yogg-Saron
-(the brief's Yogg exclusion lifted for it), then its "after" dump.
+**Resume here** (2026-12-06): every lane is merged, Yogg-Saron's last (`uld-c` r2, `a6f55f9cc`,
+platform review clean). All 19 bosses have a "before" and an "after" dump in
+`build-toc-wt/perf/_pmon/uldtoc-before/` and `uldtoc-after/`; `compare-19.md` there
+(`python -I compare_dumps.py uldtoc-before uldtoc-after`: per boss, raid trigger, multiplier and
+action cost per bot pass, net of control rows) reads **451.9 s of 2040.3 s raid time saved, 22.1%
+net**. Yogg-Saron: 1.05 of 142.5 s net (trigger -3.2%, raw -8.8%; its control ran 5.7% faster;
+its "before" dump holds 7 full pulls and 3 stopped mid-fight, since a docs-only head left the
+binary's stamp older than the head and the runner voided the window). ToC: 8.4 of 451 s, 1.9%
+(the control ran 25% faster in dumps 14-16, so sub-µs multiplier rows, at the timer's floor, read
+as slower). Every lane round's lead and review report is in `build-toc-wt/perf/_pmon/lane-reports/`.
+Now: the four behaviour-changing ideas below go to the user one by one (the first, `ItemOpen`,
+asked 2026-12-06), any yes gets built, then the close-out.
 
 ## Decisions (the user, 2026-12-05)
 
