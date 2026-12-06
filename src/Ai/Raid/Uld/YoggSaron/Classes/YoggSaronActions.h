@@ -526,7 +526,6 @@ private:
     bool ControlPhaseOne();
     bool ControlPhaseThree();
     bool LeaveDraggedMark(Unit* mark);
-    bool ReturnMark(Unit* mark);
     bool Taunt(Unit* guardian);
     bool Defend(Unit* guardian);
     bool TakeFrom(Player* holder);

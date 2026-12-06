@@ -5138,3 +5138,71 @@ Reader `--phase3` `taunt takeovers` (`taunt_takeovers`, tested); boss doc gate p
 | Guardians at 90%+ health, median `power` share (118: 23, 23, 21%) | under 28% | under 28% | under 26% |
 
 r67's rows carry on. **Back out r68** if kills fall under 41 or a design's median crossing comes 8 s later than 118's.
+
+## Round 69 (2026-12-06, window 119 on build fcca13af9: r68, 60 valid pulls)
+
+**Data.** `w119-yogg-saron.md`; all 60 traces through `--phase3` and `--saves --burn`, uld2 p13 through `--crush`.
+Scratch over windows 118-119 (120 pulls): leftover tentacles at phase 3 against kills, ranged time on tentacles in
+phase 3's first 60 s, Yogg's fall rate by window, each leftover Crusher's age, tanks' `tank assist` and charges onto
+Crushers, failed marks.
+
+**Deaths** (868): Guardian melee 764, Shadow Nova 52, Dark Volley 15, Lunatic Gaze 11, Drain Life 9, Death Ray 6,
+Crush 2, Psychosis 2, Squeeze 2, Deafening Roar 2, other 3. Before phase 3 81 (A 22, B 45, C 14), 30 of them in uld20
+p22's phase 1 wipe; phase 3 before the first tank death 49 (16, 16, 17); from it on 738. 19 wipes: the end race but
+that one; six early tank collapses (State).
+
+**Stop rules.** Not polished (clean 15/5/9 of 20, 16 needed). Not stuck: a new failure.
+
+**Verdict on r68** (targets in brackets):
+
+| | A | B | C |
+|---|---|---|---|
+| `taunt takeovers` raiders killed after non-tank hits (118: 10, 9, 4) | 1 [under 4] | 3 [under 3] | 0 [under 2] |
+| `taunt takeovers` hit by non-tanks (118: 65 of 98, 96 of 112, 58 of 78) | 10 of 60 | 22 of 49 | 12 of 57 |
+| Phase 3 deaths before the first tank death a pull | 0.80 [1.4] | 0.84 [1.1] | 0.85 [1.0] |
+| Median 12% crossing (118: 145.8, 150.0, 137.3 s) | 140.0 | 156.9 [155.0] | 141.6 [142.3] |
+| Guardians at 90%+ health, median `power` share (118: 23, 23, 21%) | 27 [28] | 28 [28] | 27.5 [26] |
+
+No back-out (kills 41, B's crossing +6.9 s, under 8): kept. Fixed in A and C, working in B (one kill and 1.9 s over).
+Its cost, Guardians left fuller, is 4-7 points over 118, at or past target in B and C. r67 rows: in State; C's 3.3%
+is over r67's back-out line on this one build.
+
+**Picked: the end race; in it a tank charging a leftover Crusher.**
+
+The end is first again (738 deaths). The leftover tentacles phase 3 opens with were checked for a bug first. Pulls with
+a Crusher left over killed 38 of 63, without 48 of 56 (B 8 of 21, 14 of 18). Where the ranged spent 10 s or more of
+phase 3's first 60 s on tentacles, kills were A 10 of 13, B 4 of 17, C 10 of 17, against 24 of 27, 18 of 22, 20 of 23.
+Yogg fell 0.118%/s at +10-40 s with a Crusher alive 30 s or more, 0.160 without (−26%; Diminish Power is 20%). The
+Crushers left at 20%+ were mostly 28-54 s old at phase 3, one 2 s (uld5 p23, 98.9%). No bug: resolver, pet rules and
+the Diminish Power break act as the doc says; it is the price of three waves (the user's direction). Not a question:
+four waves measured worse, and nothing can hold a Crusher.
+
+The bug, uld2 B p13 `603_3_…1796543142`: phase 3 opened at 432.788 with a Crusher at 54.9%, 42 yd from the ranged
+spot. No holdable Guardian was within 70 yd, so `YoggSaronTankTargetOwned` was false and Uldyaa's stock `tank
+assist` took the Crusher at 433.753; `charge` OK at 435.869, Crush at 436.281, 436.903, 438.741 (health 90, 69, 27%
+at the hits), dead at +6.0 s with Shield Wall, Last Stand and four externals ready; the Crusher died at +22.6 s. Over
+120 pulls `tank assist` took a Crusher at phase 3's start in 7 pulls; B's warrior tank charged it in 3 (w118 uld11
++1.1 s, three Crushes to 41%; uld14 +3.2 s; this one); the four that did not charge took no Crush.
+
+Root cause: `YoggSaronMovementGuardMultiplier::GetValue` (`YoggSaronMultipliers.cpp:283`) zeroes only a
+`ReachTargetAction` (`CrusherReachIsWrong`, :241). Charge, Intercept and Feral Charge are `CastReachTargetSpellAction`
+(Family::Charge), which the displacement guard blocked only in phase 1 and onto the Brain (`YoggSaronDefinition.cpp`
+159-162). A bug: the doc bars melee from a live Crusher whose stun does not hold.
+
+**Fix.** `YoggSaronDefinition.cpp`: one more `yogg-saron displacement guard multiplier` block of Family::Charge and
+`killing spree` while the current target is a live Crusher whose stun does not hold (`YoggSaronCrusherIsTarget`,
+already the pet spell hold's predicate). The tank's target is unchanged: with `reach melee` vetoed it does not walk in
+either. Same at 10 and 25, normal and hard mode, with or without a player. Reader `--phase3`: a `charges onto it` line
+under each leftover (`charges_onto`, tested). Boss doc: the displacement bullet and the leftover Crusher's cost.
+Shared code: none.
+
+**Next window** (on r69's build).
+
+| | A | B | C |
+|---|---|---|---|
+| `charges onto it` that ran | 0 | 0 | 0 |
+| Tanks dead before +20 s into phase 3 (119: 0, 1, 0) | 0 | 0 | 0 |
+| r68: takeover kills after non-tank hits (119: 1, 3, 0) | under 4 | under 3 | under 2 |
+| r67: draggers killed within 12 s of release (119: 0.55, 0, 3.3%) | under 3% | under 3% | under 3% |
+
+r67's and r68's other rows carry on. No back-out line: r69 only stops moves the doc already bars.

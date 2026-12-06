@@ -61,7 +61,6 @@
 #include "YoggSaronState.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronPhase3.h"
-#include "YoggSaronThreatGate.h"
 
 namespace UldYoggSaron
 {
@@ -267,21 +266,13 @@ bool YoggSaronPileHolds(Player* bot, Unit* guardian)
     return !victim || victim == bot || !PlayerbotAI::IsTank(victim);
 }
 
-bool YoggSaronClassTauntReady(Player* tank)
-{
-    if (tank->HasUnitState(UNIT_STATE_CONTROLLED) || tank->IsCharmed() || tank->HasUnitFlag(UNIT_FLAG_SILENCED))
-        return false;
-
-    uint32 const taunt = YoggSaronTauntSpellId(tank);
-    return taunt && tank->HasSpell(taunt) && !tank->GetSpellHistory()->HasCooldown(taunt);
-}
-
 bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
 {
     if (tank->HasUnitState(UNIT_STATE_CONTROLLED) || tank->IsCharmed() || tank->HasUnitFlag(UNIT_FLAG_SILENCED))
         return false;
 
-    if (YoggSaronClassTauntReady(tank))
+    uint32 const taunt = YoggSaronTauntSpellId(tank);
+    if (taunt && tank->HasSpell(taunt) && !tank->GetSpellHistory()->HasCooldown(taunt))
         return true;
 
     Unit* victim = guardian->GetVictim();
@@ -289,25 +280,6 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
            tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            !tank->GetSpellHistory()->HasCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
-}
-
-bool YoggSaronOtherTankTauntReady(Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member != bot && member->IsAlive() && member->GetMap() == bot->GetMap() &&
-            PlayerbotAI::IsTank(member) &&
-            member->GetPositionZ() >= ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT &&
-            !YoggSaronBeaconStageSpot(member) && !YoggSaronBeaconDragging(member) && YoggSaronClassTauntReady(member))
-            return true;
-    }
-
-    return false;
 }
 
 Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
@@ -508,9 +480,10 @@ bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
         return true;
     }
 
-    return YoggSaronThreatGate::Allows(guardian->GetThreatMgr().GetThreat(bot),
-                                       guardian->GetThreatMgr().GetThreat(tank), holding,
-                                       PlayerbotAI::IsMelee(bot) || guardian->IsWithinMeleeRange(bot));
+    float const share =
+        holding ? ULDUAR_YOGG_SARON_GUARDIAN_THREAT_KEEP_SHARE : ULDUAR_YOGG_SARON_GUARDIAN_THREAT_START_SHARE;
+
+    return guardian->GetThreatMgr().GetThreat(bot) < share * guardian->GetThreatMgr().GetThreat(tank);
 }
 
 float YoggSaronTankThreatLead(Player* tank, Unit* guardian)

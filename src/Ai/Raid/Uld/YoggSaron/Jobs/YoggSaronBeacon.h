@@ -53,7 +53,6 @@ struct YoggSaronHunterStand
 YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, uint32 leftMs);
 
 Unit* YoggSaronBeaconReturning(Player* bot);
-bool YoggSaronReturnWaitOver(Player* bot, Unit* guardian);
 
 uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian);
 
