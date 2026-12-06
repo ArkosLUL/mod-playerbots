@@ -156,3 +156,23 @@ lust in the Defender-down windows rather than at the pull.
 **Crazy Cat Lady requires no sentry killed, so it is incompatible with the kill order.** Bots
 optimise for the kill and, per the follower model, never chase achievements.
 
+## Test runs
+
+Scenario `uld-auriaya` ([raid test runs](../../systems/raid-test-runs.md)): an
+aggro start on her alone, wherever her patrol has her (~185 yd off), so her
+Sentries trail in unengaged; kept by choice, since a ranged pull or a
+Misdirection does the same. The raid drops up the corridor off the ring's
+north-west corner (1922, 80, 412.4), 41 yd from her path and 45 yd short of the
+Twilight pack. The Storm Tempered Keepers are despawned: a pair stands on her
+tank spots. The pick needs a priest (Fear Ward).
+
+**Done** on round 2: kills with 0/0/1 deaths at 25 (window 8) and three with 0
+at 10 (window 9), then 10 of 10 clean per roster design under the 8-of-10
+rule. Baseline after the upstream merge (window 106, `891b80df7`): 15 of 15
+clean, median 1 death, median kill 3:12.
+
+**Open:** Sentry melee still kills about one non-tank a pull. In round 2 half
+the Sentry turns onto non-tanks came from AoE and splash (Shadowfury, Death
+and Decay, Cleave, Whirlwind, Blade Flurry), which nothing holds; holding DPS
+AoE while the off-tank holds more than one Sentry is untried.
+

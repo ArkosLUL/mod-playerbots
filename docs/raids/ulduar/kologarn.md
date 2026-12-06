@@ -103,6 +103,22 @@ aspect hold and the fall-from-floor teleport also run between pulls within 159 y
 - **Fall-from-floor teleport kept** — a pathing workaround, not a mechanic: a bot under the walkway
   is in the kill box and dies within a second, so there is no walk-back to attempt.
 
+## Test runs
+
+Scenario `uld-kologarn` ([raid test runs](../../systems/raid-test-runs.md)):
+an aggro start, the raid dropped on the walkway at (1758, −24, 448.8), 39 yd
+short of him, since he aggroes only inside 30 yd. The antechamber trash
+(Hardened Iron Golem, Rune Etched Sentry, Chamber Overseer and its
+Displacement Device, Iron Mender, Lightning Charged Iron Dwarf) is despawned:
+a raid reaching him has cleared it, and before the eyebeam fix it joined every
+pull. The pick needs a hunter (Aspect of the Wild). The first eye wave finds
+the raid still stacked at the drop: 8-16 beam hits on bystanders, no death.
+
+**Done** on round 1 (no hard mode, so a kill counts as is): 7 kills with 0
+deaths at 25 (window 5) and three with 0 at 10 (window 7), then 10 of 10 clean
+per roster design under the 8-of-10 rule. Baseline after the upstream merge
+(window 106, `891b80df7`): 15 of 15 clean, median 0 deaths, median kill 2:19.
+
 ## What a trace answers
 
 `tools/botobs/bosses/kologarn.py <trace>`, no probes: `--eyebeam` whom each wave chased and whether

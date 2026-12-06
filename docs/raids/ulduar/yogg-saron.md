@@ -2463,6 +2463,53 @@ non-tank under 30% health and a squeezed bot is near full, and it would spend th
 needs: `yogg-saron hand of protection reserve` blocks it while the encounter is active
 ([classes/paladin.md](../../classes/paladin.md#traps)).
 
+## Test runs
+
+Scenario `uld-yogg` ([raid test runs](../../systems/raid-test-runs.md)): Sara
+starts by herself once a player is within 90 yd (3D), so the raid drops 12 yd
+west of the chamber doors, 114 yd out (1866, −24, 334.2), and the start moves
+it inside them to (1896, −25, 332.3) on the navprobed floor, 84 yd from her.
+The Faceless Horror trash is despawned. Keepers: Freya only (user,
+2026-11-21), written as instance data before the first pull, so every kill
+counts as the hard mode chosen. Freeing Thorim too was declined, since more
+than one Keeper is not that hard mode, so no Immortal Guardian ever dies.
+
+**Done** (the user, 2026-12-06: "good enough") on round 70 (window 121,
+`2cc158057`): clean 12/12/12 of 20 per roster design, kills 15/14/16, median 3
+deaths; A and B short of the user's rule of 8 of 10 kills per design on one
+build, whatever the deaths. Only 25-man ran. B's damage on Yogg is its
+roster's: pets, DoTs and splash 12-13k/s against A's 20-22k (no beast mastery
+hunter, no cat).
+
+**What still wipes it** (window 120, ranked by deaths):
+
+1. The end, from the first tank death: a race lost after 12% or a late
+   crossing. No bug found; early tank collapses at +67-84 s into phase 3.
+2. Before phase 3: Shadow Nova on the melee stack, and the odd phase 1 wipe to
+   Dark Volley.
+3. Phase 3 before the first tank death, raiders a fresh Guardian kills among
+   them.
+4. Drain Life, Death Ray, Lunatic Gaze, Curse of Doom, Sara's Blessing,
+   Deafening Roar: a few each.
+
+**Held in some roster designs only:** a rogue's nova Feint (not in A), a bot
+tank leaving a held phase 1 Guardian, drag lanes and hunter drags.
+
+**Open leads**, unasked: marks whose heal fails (both of A's wipes in window
+119 had a beacon-3 mark on a tank at the heal); a tank dragging beacon 1; a
+tank under Sara's Fervor running with its Guardians; paladin and death knight
+drag taunts as late as a hunter's shot; handed-on marks taunted from the pile;
+a Crusher's cone on the melee stack at wave 1; a nova gap gated on health;
+reprisal holds resuming under 70%; pet splash on stasis Guardians; a fresh
+spawn finding both taunts spent on returns.
+
+**Tried and dropped:** a tank or the pets holding a leftover Crusher (Crush
+~20k every 0.6-1.8 s); a fourth brain-room wave (worse); a longer portal
+spread lead and the farthest cluster first in Icecrown (simulated); a 10 s
+nova gap in the handover (a quarter of its kills are DoTs inside it). The user
+declined phase 3 ranged on the lowest Crusher only and a ranged-first brain
+team.
+
 ## What it costs
 
 Per-raid cost shapes, measurement method and the settled cross-raid negatives are in
