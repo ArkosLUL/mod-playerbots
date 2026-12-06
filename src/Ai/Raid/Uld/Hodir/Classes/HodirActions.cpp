@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,7 @@
 #include "HodirTargets.h"
 #include "HodirThreat.h"
 #include "UldScripts.h"
+#include "UldTargets.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
 #include "Unit.h"
@@ -151,6 +153,7 @@ bool HodirIcicleDodgeAction::Execute(Event /*event*/)
 
 bool HodirBitingColdShedAction::Execute(Event /*event*/)
 {
+    std::optional<UldTargetReadScope> share(std::in_place, botAI);
     Aura* cold = bot->GetAura(SPELL_BITING_COLD_PLAYER_AURA);
     if (!cold)
     {
@@ -184,6 +187,7 @@ bool HodirBitingColdShedAction::Execute(Event /*event*/)
     uint32 flightMs = 0;
     if (GetHodirShedHop(botAI, bot, hop, flightMs))
     {
+        share.reset();
         _leg = Position();
         ReleaseStalledWalk(botAI, bot);
 
@@ -205,6 +209,7 @@ bool HodirBitingColdShedAction::Execute(Event /*event*/)
 
         if (clear && remaining > ULDUAR_HODIR_DODGE_ARRIVE && remaining <= _legDist + ULDUAR_HODIR_DODGE_SLIP)
         {
+            share.reset();
             _legDist = std::min(_legDist, remaining);
 
             if (RaidObs::Active())
@@ -223,6 +228,7 @@ bool HodirBitingColdShedAction::Execute(Event /*event*/)
         return false;
     }
 
+    share.reset();
     _leg = leg;
     _legDist = bot->GetExactDist2d(&_leg);
 
@@ -239,10 +245,12 @@ void HodirBitingColdShedAction::StopShedding()
 
 bool HodirRaidPositionAction::Execute(Event /*event*/)
 {
+    std::optional<UldTargetReadScope> share(std::in_place, botAI);
     Position anchor;
     float tolerance = 0.0f;
     if (GetHodirAnchor(botAI, bot, anchor, tolerance))
     {
+        share.reset();
         if (bot->GetExactDist2d(&anchor) <= tolerance)
             return false;
 
@@ -251,6 +259,7 @@ bool HodirRaidPositionAction::Execute(Event /*event*/)
     }
 
     Position const dest = FindHodirRangedSpot(botAI, bot);
+    share.reset();
     if (IsEmptyPosition(dest))
         return false;
 
@@ -261,6 +270,7 @@ bool HodirRaidPositionAction::Execute(Event /*event*/)
 
 bool HodirSetDpsPriorityAction::Execute(Event /*event*/)
 {
+    std::optional<UldTargetReadScope> share(std::in_place, botAI);
     Unit* currentTarget = context->GetValue<Unit*>("current target")->Get();
     Unit* target = GetHodirDpsTarget(botAI, bot);
     if (!target)
@@ -278,6 +288,7 @@ bool HodirSetDpsPriorityAction::Execute(Event /*event*/)
     if (target == GetHodir(botAI))
         context->GetValue<bool>("neglect threat")->Set(true);
 
+    share.reset();
     bool needsAttack = currentTarget != target;
     if (!needsAttack && PlayerbotAI::IsMelee(bot))
         needsAttack = !bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING);
@@ -315,6 +326,7 @@ bool HodirThreatStepOutAction::Execute(Event /*event*/)
 
     CutShedHop(botAI, bot);
 
+    std::optional<UldTargetReadScope> share(std::in_place, botAI);
     float const remaining = IsEmptyPosition(_dest) ? 0.0f : bot->GetExactDist2d(&_dest);
     if (IsEmptyPosition(_dest) || remaining > _destDist + ULDUAR_HODIR_DODGE_SLIP ||
         !IsHodirThreatStepOutClear(botAI, bot, _dest))
@@ -328,6 +340,7 @@ bool HodirThreatStepOutAction::Execute(Event /*event*/)
     else
         _destDist = std::min(_destDist, remaining);
 
+    share.reset();
     ReleaseStalledWalk(botAI, bot);
     ReleaseWalkElsewhere(botAI, _dest);
     return MoveTo(bot->GetMapId(), _dest.GetPositionX(), _dest.GetPositionY(), _dest.GetPositionZ(), false, false,

@@ -24,6 +24,7 @@
 #include "HodirCommon.h"
 #include "HodirState.h"
 #include "HodirThreat.h"
+#include "UldTargets.h"
 
 using namespace EncounterHelpers;
 
@@ -281,6 +282,7 @@ bool GetHodirStormGather(PlayerbotAI* botAI, Player* bot, HodirStormGather& out)
 
 bool IsHodirStormGatherHeld(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     HodirStormGather gather;
     return IsHodirEngaged(botAI) && GetHodirStormGather(botAI, botAI->GetBot(), gather) && gather.msToWalk <= 0 &&
            gather.msToPulse > -ULDUAR_HODIR_STORM_GATHER_HOLD_MS &&
@@ -289,6 +291,7 @@ bool IsHodirStormGatherHeld(PlayerbotAI* botAI)
 
 int32 GetHodirStormGatherCastSlackMs(PlayerbotAI* botAI, Player* bot)
 {
+    UldTargetReadScope const share(botAI);
     HodirStormGather gather;
     if (!GetHodirStormGather(botAI, bot, gather) || gather.dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_RELEASE ||
         gather.msToPulse <= -ULDUAR_HODIR_STORM_GATHER_HOLD_MS || bot->HasUnitState(UNIT_STATE_ROOT) ||

@@ -513,3 +513,11 @@ Core-version assumption: the strategy relies on recent upstream fixes — `#2647
 restricted to players), `#26449` (Brundir surviving Tendrils), `#26200` (Static Disruption preferring
 ranged) and `#25029` (Overload invincibility). An older AzerothCore behaves differently.
 
+## What it costs
+
+**The scan's member refresh is the fight's sweep**: about two
+`"possible targets no los"` reads a bot pass more than a fight that sweeps
+little, paid by `iron assembly tick` and by the first check of each new ms
+(`iron assembly overload trigger`, ~13 µs a call). `IronAssemblyScan` is a
+per-ms memo, so sharing its read across ms moves a memo refresh, a behaviour
+change.

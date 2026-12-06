@@ -15,11 +15,13 @@
 #include "HodirTanks.h"
 #include "HodirTargets.h"
 #include "HodirThreat.h"
+#include "UldTargets.h"
 
 namespace UldHodir
 {
 void TickHodirEncounter(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !GetHodir(botAI))
         return;
