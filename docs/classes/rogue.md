@@ -105,7 +105,8 @@ the sim's 87%, every Rupture at 4 CP, and 4 of 5 drops came right after an Evisc
 **Tricks of the Trade's target is still open** (`TricksOfTheTradeTargetValue`,
 [pitfalls](../engine/pitfalls.md#detection-that-never-fires)): its opener branch runs only under
 `wait for attack`, so in a raid it falls through to the highest-attack-power melee DPS, which then
-pulls the boss.
+pulls the boss. The user kept the fix out of shared code: Vezax and Mimiron
+guard Tricks themselves.
 
 ## Deferred, with reasons
 

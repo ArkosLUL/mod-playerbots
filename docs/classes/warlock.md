@@ -165,6 +165,7 @@ shadow bolt 5.2, shoot 5.0.
 | SH4 | *Removed* — the unreferenced `backlash` trigger and `hellfire`, `shadow cleave`, `drain mana`, `drain life` actions. |
 | SH5 | *Fixed.* Life Tap on `"low mana"` at 95.0 outranked `spell lock` (40.0) and everything else, so a low-mana warlock tapped through an interrupt window. Now 39.5 — see the table above. |
 | SH6 | No `CLASS_WARLOCK` case in `AiFactory::GetPlayerRoles`; falls through to the default DPS role. Fine today. |
+| SH7 | Since the upstream merge (fork `5288814be`) the `soulstone` actions (`UseSoulstone*Action`) fail far more often: 5.4 → 26.3 times a pull at Yogg-Saron, 0 → 6.6 at Anub'arak. No rez was lost; the cause is unchecked, though the merge moved bot cooldown checks to SpellHistory (`6d12c7b89`). |
 
 ## Divergences to decide
 

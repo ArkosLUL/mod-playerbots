@@ -1,0 +1,420 @@
+# Raid test runs: unattended pulls on mod-dungeon-clear
+
+Raid strategies are tested with nobody online. mod-dungeon-clear (DC) spawns,
+gears, groups, teleports and resets roster raids; the fork's raid strategies
+run the whole fight; RaidObs traces ([observability.md](observability.md)) are
+the record; `tools/raidtest/` schedules the pulls and judges them. The polish
+loop on top of it took Ulduar, Trial of the Crusader (ToC) and Obsidian
+Sanctum (OS) to done. Each boss's done call and baseline sit in its doc's
+`## Test runs` section.
+
+## Rules the user set
+
+- **One code path.** A strategy runs the same code with or without a real
+  player in the raid, so the tests exercise what real raids run; a player only
+  changes who does a job that player is doing. Reviewers flag a bot-only
+  branch.
+- **DC does logistics only** (spawn, gear, group, teleport, reset) and stays
+  held through every pull (`d47634c`: its pre-boss muster let its
+  multipliers veto strategy actions inside the fight); an aggro start sets
+  the boss on the main tank. DC is off outside a `.dc test` run.
+- **Gear is set once** at pool creation; re-gear only on demand.
+- **Pools** are all Alliance, on dedicated `dcroster*` accounts, never used
+  for normal play.
+- **Test-run bots follow no master. Leave it:** the user's manual raids cover
+  what a following raid does.
+- **A 12 s server freeze is unacceptable**, and more raids will run at once.
+- **Agents never touch Docker** (build, restart, navprobe, SOAP, live run):
+  the orchestrator does all of it, and every lane brief says so. A loop starts
+  on the user's go; while it runs, the orchestrator rebuilds (capped) and
+  restarts the worldserver, which disconnects anyone online.
+- **Ulduar hard mode** follows the server's `Ulduar*HardMode` toggles
+  ([which work](../raids/ulduar/README.md)); a kill counts as hard mode only
+  when the boss reader shows it triggered.
+- **Outside a loop**, a committed change under `src/Ai/Raid/Uld` or
+  `src/Ai/Raid/ToC` gets a `cycle` on the boss it touches unless the user
+  says skip; a sweep (3 pulls of every automated boss of a raid) only when
+  the user says "sweep". A failed build, a crash or a driver that never logs
+  in stops a cycle or window with a report; nothing retries around it.
+- DC patches are written generic so they could go upstream; publishing them
+  needs the user's go.
+
+## DC: mod-dungeon-clear
+
+The clone is `modules/mod-dungeon-clear` (`jrad7/mod-dungeon-clear`) on the
+local branch `local/wrath-raid-tests`, about 60 commits ahead of upstream.
+Rebase them on an upstream pull, never drop them. DC's README section
+"Automated test runs" documents the commands
+(`.dc test start|plan|status|stop`,
+`roster create|gear|list|respec|professions`, `roster=`, `diff=`) and the
+roster template lines; DC's `CLAUDE.md` governs work there (worktrees are
+allowed on our branch). A DC lane works in `build-toc-wt/rt-dc-<lane>` on
+`rt/dc-<lane>` from `local/wrath-raid-tests`, one lane at a time; the capped
+rebuild after its merge is its compile check. Merge DC branches by hand
+(`git merge-tree`, then `git merge --no-ff -F`) after reading the added
+comment lines: `merge-lane.sh` refuses DC's own comment style.
+
+`.dc test …` is `Console::Yes`, so SOAP drives it. The headless driver
+`Dcdriver` (account `dcdriver`) logs in with no socket as its own master with
+GM security: master of every bot, not in the group. Fork code it needs:
+
+- `PlayerbotHolder::FindMasterByAccount` finds a self-mastered master, so
+  roster bots log in under the driver's PlayerbotMgr.
+- `PlayerbotsMgr::UpdateHeadlessMasterSessions` runs in the world `OnUpdate`:
+  a master's PlayerbotMgr is otherwise serviced only from `OnSessionUpdate`,
+  which a headless master never gets, and its bots never drained their
+  teleport acks.
+- `GetRaidLeaderOnInstance` skips the off-map driver and returns the group
+  leader, slot 0, which DC fills with the main tank.
+- `GetFollowAngle` spreads over the bot's own group and skips the master only
+  when it is in it: with the driver outside the group every bot got angle 0
+  and every `MoveNear`/`MoveInside` stack point stacked the raid.
+- `DisabledWithoutRealPlayer`'s logout spares bots whose master is a
+  self-mastered bot. Roster bots count as alt bots, so the `AltMaintenance*`
+  flags apply.
+
+### Local patches
+
+| Purpose | Commits | Why |
+|---|---|---|
+| Compat | `ea7f427`, `3d76d2d` | a local `RollUniqueCheck` (the one DC unit our core failed); the SpellHistory port |
+| Driver | `d7605fe`, `1d44289`, `0714513` | an account read-back race latched a refusal; `UnbindFromMap` on an unloaded bind segfaulted; the spawn timeout names each missing slot |
+| Raids | `bcece6a`, `b4aa733` | `TestRunsOnly`, `diff=`, `MaxPlayers` per difficulty, heroic raid rows, Ulduar and ToC rows; no heroic offered for a raid without one |
+| Re-pull | `a67164f`, `09cef94`, `e9f488e` | re-pull in the same instance until the kill; pet cooldowns cleared; only a boss-state `DONE` success re-pulls |
+| Clean slate | `132fcb8`, `3eee56e` | an XT-002 pull 106 s after Vezax kept Profound Darkness at 37 stacks on 22 raiders (first bomb 68k, not 14.5k); a positive aura keeps its remaining time over a logout, so a Starfall from the last run came back live and pulled Mimiron |
+| Refresh | `c074c2b`, `00fa99a`, `8d68654`, `698f4bb` | `maintenance` on 25 bots in one tick froze the server ~6.5 s per run start; pets refreshed too |
+| Start | `9d5e1b2`, `0498f87`, `7c55fb5`, `1709ee3`, `5443dbc` | `preDone` sets NOT_STARTED first (`TO_BE_DECIDED` → `DONE` reads as loading, so ToC never ran its next stage); `EngageAfterGossip`; object starts retried; a blessing wait; the record says when the boss engaged before the start step |
+| Logins | `7c36d1e` | a 25-man run's logins all at once made every run in a burst wait for the whole burst |
+| Rosters | `2e80368`, `ea39b4f`, `4c6866f`, `d25d9ec`, `bdb43d8`, `3083130`, `0b2488a`, `71de602`, `eb37ec9` | pools; levelled, tiered, guildless; no member left naked on a gear restore; parties of five in listed order; DK talents (Ebon Hold gives partial points); professions (`InitTradeSkills` skips non-random bots); forms off before the role is read; respec; a save guard |
+| Gear rules | `f112ff1`, `1fb23d5`, `31100a0` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
+| Comps | `4d3978b`, `4d71175`, `962eb10`, `518a87e`, `d8859c6`, `e97abe2` | warlocks soulstone the tanks (bots default to `ss self`); fallback main tanks; per-boss healer and DPS counts |
+| Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d` | the Ulduar, ToC, OS and ICC scenarios and their features |
+| Trash | `2b846f6`, `65be7ab`, `2ce3824`, `e8c3b0c`, `66174c7`, `022a1e1`, `9609f86` | trash despawned before a pull and drops put on the navprobed floor |
+
+Not merged: `rt/dc-ac` (boss kept passive until each start) would hide the
+ritual-walk bug the tests must catch; `rt/dc-ar`'s no-progress fix was
+declined by the user as a one-off.
+
+### Scenario rows
+
+Rows live in `src/TestRun/DcTestDungeonRegistry.cpp`, one per boss (`uld-*`,
+`totc-*`, `os-*`, `icc-*`). A row names a drop point (navprobe it; it is also
+the wipe revive point), its `focusEntries`, comps per size (tanks, healers,
+only the classes the strategy needs, optional `mainTank` with fallbacks), a
+start step and pre-steps:
+
+- **Start:** aggro (`EngageWithTarget` on the main tank, or on a separate
+  engage entry), gossip on an NPC (`clickerAchievements` gives the clicker an
+  achievement the gossip wants, e.g. 3916/3917 for heroic Beasts), an object
+  use, or a teleport. `EngageAfterGossip` engages a focus once it turns
+  attackable; `firstPullAfterS` delays the first pull.
+- **Pre-steps:** `preDone`, `preState`, `preData` write instance state;
+  `preDespawn` removes trash; `useObjects` uses a GameObject once per run,
+  with a lent key; an "attackable focus" check waits for readiness.
+- **Success** is `BossStateEquals(id, DONE)`, the only predicate that
+  re-pulls.
+- A spell-credited or summoned boss needs a roster anchor
+  (`Data/Events/*Events.cpp`, e.g. `RegisterUlduarRoster`): DC's roster holds
+  only kill-credit bosses with a static spawn, and `ValidateScenario` refuses
+  the rest.
+
+### Wipe reset and re-pull
+
+A run stays in one instance and re-pulls after a wipe until a kill, which
+ends the run (the next pull gets a fresh instance), or the pool's cap. Once
+the wipe has resolved, DC revives everyone at the drop point without
+Resurrection Sickness, restores health, mana and pets, clears every cooldown
+(Sated and Exhaustion and pet cooldowns too) and debuffs, runs full
+`maintenance`, and waits until the boss is back at spawn, out of combat, with
+the encounter not in progress. No `rebuff`: bots buff after resurrection.
+
+The pre-pull refresh runs one member per tick, spaced 3x its cost
+realm-wide, within `RefreshShare` of the world thread. It waits up to 60 s
+for the paladins' blessings. Logins go oldest run first, at most
+`LoginWindow` members at a time; the spawn clock (60 s + 3 s per slot: 90 s
+at 10-man, 135 s at 25-man) starts when a run's logins are issued, and a
+member whose login lands after its run gave up is logged out.
+
+### Settings and config
+
+DC settings, shipped defaults (`conf/mod_dungeon_clear.conf.dist`):
+`TestRunsOnly` 0, `TestRun.StallGraceS` 120, `NoProgressS` 600 (progress
+counts the boss's health moving), `OverallTimeoutS` 7200 (raid rows 21600),
+`PauseGraceS` 60, `LoginWindow` 50, `RefreshShare` 50 (% of the world
+thread), `DriverCharacter` `Dcdriver`, `RosterDir`. There is no DC conf file:
+the container entrypoint installs the `.dist`, and settings come from
+`AC_DUNGEON_CLEAR_*` env vars.
+
+The runs depend on:
+
+- `Playerbot.env`: `+dungeon clear` out of the non-combat strategies
+  (`+worldbuff` stays); `AC_DUNGEON_CLEAR_TEST_RUNS_ONLY=1`; DC's result
+  files (`DC_TESTRUNS_FILE`, `DC_TESTRUN_LIVE_FILE`, `DC_TESTPLANS_FILE`,
+  `DC_LAB_TRACE_DIR`, `AC_DUNGEON_CLEAR_TEST_RUN_ROSTER_DIR`) under host
+  `env/dist/logs/dc`; RaidObs retention 60 days,
+  `AC_PLAYERBOTS_OBS_MAX_DIR_MB` 204800; `AccountInstancesPerHour` 100.
+- `ServerPerformance.env`: `AC_MAP_UPDATE_THREADS` 24,
+  `AC_CHARACTER_DATABASE_WORKER_THREADS` 4 (1 gave ~2.5 logins/s),
+  `AC_PLAYER_SAVE_INTERVAL` 900000.
+- `docker-compose.override.yml` (gitignored): `cpu_shares` worldserver 8192,
+  database 4096; `chronicle_logs` on the named volume
+  `azerothcore-wotlk-pb_chronicle-logs`.
+- SOAP (`Soap.env`, port 7878) with the GM account `RAIDTEST`, whose login
+  sits in the gitignored `tools/raidtest/.env`; agents never read it.
+- Windows reserves TCP 8043-8142 (Hyper-V/WinNAT): 8085, 3724 and 7878 carry
+  persistent `netsh ... excludedportrange` exclusions.
+
+## Roster pools
+
+30 pools per raid, 27 members each: `uld` (ilvl 226, tier 14), `toc` (245,
+15), `eoe` and `os` (213, tier 13, Naxxramas gear), `iccn` (~256, ICC 25
+normal) and `icch` (~265, 25 heroic), tier 16. Pool n is design A, B or C by
+(n-1) mod 3. Templates and records are
+`env/dist/logs/dc/dc_roster_<pool>.{conf,json}`. mod-individual-progression
+stomps bot-account level-80 characters to tier 13 at login, so DC sets each
+pool's tier.
+
+| | A | B | C |
+|---|---|---|---|
+| Tanks | prot paladin, blood DK, *prot warrior* | prot warrior, bear druid, *prot paladin* | prot paladin, bear druid, *blood DK* |
+| Healers | holy paladin, disc priest, resto shaman, resto druid, *holy priest* | holy paladin, disc priest, resto shaman, holy priest, *resto druid* | disc priest, resto shaman, holy priest, resto druid, *holy paladin* |
+| DPS (19) | ret; affli, demo, destro; shadow; arcane, fire; balance, cat; ele, enh; surv, bm; as, combat; arms, fury; frost DK, unholy DK | ret, ret; affli, demo, destro; shadow; arcane, frost mage; balance; ele, enh; mm, surv; as, combat; arms, fury; frost DK, unholy DK | ret, ret; affli, demo, destro; shadow; arcane, fire; cat; ele, enh; bm, mm; as, combat; arms, fury; frost DK, unholy DK |
+
+*Italic* members replace a DPS only when a comp asks. Each design covers
+every raid-wide buff and debuff:
+
+- Every normal pull carries 3 paladins, a feral druid (Improved Leader of the
+  Pack: check the premade `bear pve`/`cat pve` specs take it), a disc priest
+  and a resto shaman (Mana Tide); a missing Blessing of Sanctuary is fine.
+- A Draenei in each party: Heroic Presence counts toward hit caps.
+- The first 6 DPS give a 10-man its interrupts.
+- DPS death knights are created before a DK tank: creation order (GUID) is
+  duty order, so the tank never draws Freya's Army of the Dead duty.
+- Comps: 4 healers at 25 and 2 at 10 by default, at most 5 and 3; a third
+  10-man tank only on Anub'arak. The same members are picked every run.
+- Every member has all eleven primary professions at 450 with their perks
+  and enchants.
+
+**Gear.** The fork's sim-weighted gearing
+(`.dc test roster gear <pool> <ilvl>`) at the raid's ilvl; previous-tier
+BiS cannot beat hard modes or heroics. `maintenance` re-inits talents,
+glyphs, gems and enchants but never regears. ICC rules: no pool wears ICC
+heroic or Ruby Sanctum gear, a member wears at most one Ashen Verdict ring,
+and the normal pools wear ToC heroic and older only (template `exclude` and `reputation` lines); the quill 49686
+and the wand 50204 have no source and sit in
+`AC_PLAYERBOTS_UNOBTAINABLE_ITEMS`. Both ICC raids miss their 264 and 270
+targets under these rules and keep the best average the gear gives.
+`gear_audit.py` flags members whose role and defensive item count disagree
+(it found tank gear on damage-dealer death knights); `gear_group_audit.py`
+flags members whose stats stray from their class, spec and raid median.
+
+**New pools.** Copy a template with a free name prefix, then over SOAP, one
+at a time: `.dc test roster create <pool>`, `respec`, `professions`, and
+`list` to confirm 27 members, the tier, the ilvl and full DK talents.
+Prefixes are letters only; one ending in the first suffix letter (Ulda + aa)
+breaks the core's three-equal-letters rule, and Uldi and Toch clash with
+random-bot names.
+
+## The runner: `tools/raidtest/`
+
+`raidtest.py` runs `cycle` (baseline, rebuild, pulls, report), `window` (a
+jobs file on one build) and `report` (from files on disk only). Its module
+docstrings document the CLI, the jobs format (`window.py`) and the
+scheduling.
+
+- **Valid pull:** the trace has no warning (`batch.py --strict`), its binary
+  was built after the job's head, its difficulty is the one under test, no DC
+  veto fell inside the fight, no freeze over `FREEZE_MS` (2 s), and DC's
+  record shows the pre-pull refresh ran ("boss engaged before the start
+  step" voids it). The outcome is the trace's end record unless the boss
+  reader's `pull_outcome(trace)` overrides it (Freya's kill chest outlives a
+  reset end record). A job counts only its own scenario's runs.
+- **Pools and pulls:** a job without `pools` takes `POOLS_PER_DESIGN` (10)
+  free pools of each design; raising `POOLS_PER_RAID` lets jobs of one raid
+  run side by side. `pulls` counts valid pulls per pool since the head; `cap`
+  (default 2) bounds a pool's pulls in the window, so extra pulls on one build
+  need both raised. A pool failing before a pull backs off 60 s, then 120 s,
+  then is skipped (`RETRIES` 2): read the `skipped pools` column before
+  calling a job done.
+- **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
+  job ends: pulls with pool and design, the done rule per design, deaths by
+  mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
+  reader's `--summary` of each design's pulls with the fewest and the most
+  deaths. Recurring analysis becomes a section of the boss reader
+  (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
+  lists only sections that say what killed the raid and when. Parsed traces
+  are cached under `%TEMP%/raidtest/facts` for 14 days.
+- **Defaults:** `uld`, `os`, `iccn` pull 25n (Ulduar hard mode from the
+  toggles), `toc`, `icch` 25h. The 10-man check pulls the same difficulty
+  at 10.
+
+### The done rule
+
+A boss is done when, on one build, every pool has a valid pull and at least
+8 of each design's 10 pulls are clean: a kill with at most 5 deaths, for
+Ulduar with hard mode triggered. Then the 10-man check, one pull per pool,
+by the same rule; a failure goes back into polish. Exceptions the user
+granted:
+
+- Anub'arak, Yogg-Saron, Algalon: 8 of 10 kills, no death limit.
+- Mimiron, Thorim: 8 of 10 hard-mode kills, no death limit (Thorim's hard
+  mode read by `thorim.py --summary`).
+- Hodir: the Rare Cache is required at 25 and waived at 10.
+- A boss stuck short of the rule may be called "good enough" by the user.
+
+The report's done-rule column counts clean kills and its hard-mode column
+shows only the server toggle: for the kill exceptions read the trend row,
+and read hard mode from the boss reader.
+
+### Scripts
+
+All under `tools/raidtest/`, run by the orchestrator only.
+
+- `window.sh <jobs.json> <head> <out> <label> [prebuilt]` takes the server
+  lock (`G:/DevStuff/GitHub/.wave-loop/locks/server` plus an owner file),
+  rebuilds and restarts (with `prebuilt`, only restarts onto `build.sh`'s
+  build, refusing if a tree moved since), and runs the window with
+  `--max-raids ${RT_MAX_RAIDS:-120}` and `--stop-file <out>/<label>.stop`
+  (touch it to start no new run; running ones finish). A failed build keeps
+  the lock. Every window takes a new label.
+- `build.sh <out> <label>` builds ahead while a window runs and writes the
+  three trees' commits to `<out>/build-<label>.head`. Merge nothing until it
+  returns.
+- `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
+  `Merge <branch>: <subject>` (pass only the subject). It refuses during a
+  rebuild or a build, and on no commits, a conflict, `src/` comment lines the
+  lane added (`RT_ALLOW_COMMENTS` lets listed ones through) or pblint errors.
+- `watch-reports.sh <report dir> <window log> [count]` prints a line per
+  report under Monitor; exit 0 at count or the window's end, 1 on a
+  traceback or refusal.
+- `freezewatch.py --out <dir>` runs in the background across restarts: a SOAP
+  ping each second, thread states, and on a ping 2.5 s late two
+  `freezestacks.sh` samples, the database's running queries and the log.
+  `freeze_survey.py <botobs dir> <since> <until>` finds whole-server freezes
+  in past traces.
+- `compose.stack-build.yml` adds the authserver, db-import and client-data
+  images to a whole-stack rebuild (after a core sync), from the core root:
+  `docker compose -f docker-compose.yml -f docker-compose.override.yml -f .agents/plans/worldserver-build/compose.build.yml -f modules/mod-playerbots/tools/raidtest/compose.stack-build.yml build --progress plain ac-worldserver ac-authserver ac-db-import ac-client-data-init`,
+  then `up -d --force-recreate` with the same files.
+
+**Stale build.** A pull counts only if its binary was built after the head's
+commit time, so `--head` is never newer than the running binary's build. A
+rebuild after a commit that changed no built source keeps the cached binary
+and its old build time: pass the head from `build-<label>.head`, never the
+newer docs commit.
+
+### Load
+
+- RaidObs snapshot gap at the 250 ms cadence: p95 ~307-325 ms while raids
+  fight (1 to 120 raids), ~390-430 ms while runs start. Lower
+  `--max-raids` for the next window when it climbs well above that, pulls are
+  voided for freezes, or DC spawns time out.
+- At 60 raids: world tick median 34-39 ms, p95 144-207 ms. At most 90 raids
+  ran at once with no freeze. Before `RefreshShare`, the refresh capped
+  throughput at ~6 pulls a minute.
+- `build.sh` beside 30 raids: p95 449-775 ms, logins up to 88 s against the
+  90 s 10-man spawn limit.
+- Traces run ~21 MB per 25-man pull, ~10 GB an hour at 60 raids.
+
+## The loop
+
+One orchestrator session owns the server; lanes do the code.
+
+- **Two boss groups take turns**, balanced by fight length: one group's
+  window runs on build *n* while the other group's lanes code. Each lane
+  starts as its boss's report lands (`watch-reports.sh`). Once a group's
+  lanes have merged, `build.sh` builds ahead, the stop file ends new starts,
+  and `window.sh ... prebuilt` restarts when the window exits. Never restart
+  with runs in flight.
+- **Job order:** polish jobs first, the boss whose lanes run longer first;
+  then filler so the server never waits for merges: pending 10-man checks,
+  done bosses whose shared code changed or that lack a pull on every pool,
+  extra pulls; longest runs first, so a window ends on short fights.
+- **Lanes** run through the Workflow tool with
+  `build-toc-wt/raid-polish-lane.js` (outside the repo; kinds `polish`, `dc`,
+  `strategy`, `research`, `runner`; `agentType: "raid-lane"`, defined in
+  `~/.claude/agents/raid-lane.md`). A polish lane works in
+  `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`, branched from
+  Custom each round. Each lane is a lead plus one fresh reviewer who is never
+  shown the lead's report and fixes bugs and minors on the lane branch.
+  Each lane writes its commit messages under its own file names in the
+  shared scratchpad. A lane that appends to a polish log the orchestrator
+  also changed conflicts at the file's end: merge Custom into the lane
+  branch and keep both.
+- **Reviews on the user's platform credits:** launch with
+  `review: "platform"`, then, while `build-toc-wt/_reviews/heartbeat` is
+  under 30 s old and `outOfCredits` is false, write the lane's args to
+  `_reviews/queue/<tag>.json` and wait for `_reviews/done/<tag>.json`;
+  otherwise rerun with `review: "only"`. `build-toc-wt/raid-review-runner.mjs`
+  is started by the user in their own terminal, never from a session (the
+  credits exclude `claude -p` runs an IDE extension started); its key file is
+  never read. A review cost a median $3.37 (p90 $5.14).
+- **Polish log** per boss: a `## State` section (at most 12 KB, rewritten
+  each round: fight model, each design's status, open failures ranked, fixes
+  with verdicts, rejected ideas, the user's answers, open questions), then
+  the newest round (~6 KB). Older rounds go to `history/<slug>.md`: grep it,
+  never read it whole.
+- **Fix authority:** a lane fixes bugs (bots not doing what the strategy
+  intends); a plan change (new tactic, tank, kill or target order, positions
+  or assignments) goes to the user as a question with a recommendation.
+- **Reports** go to the user in chat, one message per window (results,
+  merges, questions); questions as one numbered batch per full cycle, never
+  per lane. Durable conclusions go into the boss docs.
+- **Judging:** by the mechanic a fix targets (did those deaths stop), per
+  design, never by kill rate. A regression needs the trend over several
+  builds: a one-window drop after an upstream merge vanished on 60 pulls.
+- **Back-outs:** a fix ships with its back-out condition in numbers ("back
+  out at 3% draggers killed in a design or kills under 41"); the next round
+  backs it out when the window meets it. A user's "yes for one window" is
+  backed out the same way when it misses its measures.
+- **Stuck:** a lane that picks the same failure three rounds running and
+  still sees it stops and reports.
+- **Shared code:** a lane changes only its boss's files and names any shared
+  change; every boss using it gets pulled again as filler.
+
+## Traps
+
+- **The driver must be in GM mode inside an instance**, not just hold GM
+  security: otherwise zone combat and ToC's combat stalker pull it in, and in
+  ToC it counts as a living player, so the empty-instance cleanup never runs.
+- **Revive only after the wipe has resolved** (ToC: Beasts `FAIL` and Barrett
+  back with his gossip; XT-002: out of combat with his evade done). Earlier
+  hands the still-fighting boss fresh targets.
+- **Pre-steps run on a live instance:** every static creature has already
+  reset (grids load at creation) and the members have entered, so
+  `OnPlayerEnter` saw the instance untouched. A pre-step changing state a
+  script read in its `Reset()` needs that creature reset afterwards
+  (`EnterEvadeMode` calls `Reset()` even out of combat).
+- **A `preDone` boss that evades later reverts to NOT_STARTED** in its
+  `Reset()`. Despawn it instead: `preDespawn` never calls `Reset()`; it
+  reaches every DB spawn of the entry but no summon, and is no death, so
+  death-driven counters never move.
+- **The live world DB is not the repo's base data.** `.npc add` saves only
+  the current difficulty in `spawnMask`, hand-placed spawns have guid
+  8000000 and up, and the live `creature` table keys the entry as `id` (the
+  repo's SQL as `id1`). Mimiron's 10-man spawn was missing until stock guid
+  137630 was restored. A boss missing at one size: compare
+  `acore_world.creature` with `data/sql/base/db_world/creature.sql`; a spawn
+  change loads at the next worldserver start.
+- **DC's stall limits miss slow stalls**: a Shadron pull sat paused 23 min,
+  a Thorim pull 44 min. Read run times in the window table.
+- **A spawn failure leaves the pool's members online.**
+- **`DungeonClear.log` truncates on restart.** The run record and traces
+  survive.
+- **Trend breaks:** a roster change, professions, a core sync or a re-gear
+  makes builds before it incomparable. Ulduar pools uld7, 8, 13, 14, 15 and
+  26 wore tank gear on damage-dealer death knights until their re-gear on
+  2026-11-30 (between windows 95 and 96).
+- **`.server debug` over SOAP segfaulted the worldserver** before core
+  `ea83cc94b`.
+- **Heavy I/O under `env/dist/logs` stalls map threads:** it is a Windows
+  folder mounted over 9p, and RaidObs writes there from map threads.
+  mod-chronicle reading its backlog back over the mount caused 2-12 s
+  whole-server freezes until `chronicle_logs` moved to the named volume.
+
+## Open gaps
+
+- **Two whole-server freezes are unexplained:** 12.8 s on 2026-11-28 and
+  15.6 s on 2026-11-29, each ~4 s after a window's first six ToC raids
+  started. None followed through 2026-12-06; `freezewatch.py` captures the
+  next one.

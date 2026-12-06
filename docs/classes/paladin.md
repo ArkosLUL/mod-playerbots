@@ -69,7 +69,9 @@ Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
   range and LOS, not only the main tank: in a two-tank raid the off-tank got neither, and Beacon
   multiplies everything the paladin casts. **Without hysteresis Beacon thrashes every GCD**:
   `SWAP_MARGIN_PCT` is 75 percentage points, so in practice Beacon sticks to the first tank it picks
-  until that tank leaves combat, range or LOS.
+  until that tank leaves combat, range or LOS. Range is `HealDistance`, not
+  Beacon's 60 yd, so a tank parked farther out gets neither. The user kept
+  this shared value as is; Vezax holds Beacon on its main tank itself.
 - **`reach party member to heal` sits at 39.5**: at 93 an out-of-range target made the paladin run
   instead of using Lay on Hands (92) on a different dying player. Holy priest and Resto shaman use 40.
 - **Holy has no default actions**: they are pushed every tick ungated, bypassing the

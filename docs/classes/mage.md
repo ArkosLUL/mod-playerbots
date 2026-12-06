@@ -59,6 +59,7 @@ use `ACTION_*` constants, so grep both forms.
 | S4 | **Focus Magic is out-of-combat only.** If the focus target dies mid-fight the buff is gone for the rest of the encounter. Low impact. |
 | S5 | **Spellsteal fires on any dispellable positive magic aura** on the current target (`TargetAuraDispelTrigger`), so a long self-buff like Thorns keeps the mage stealing every GCD. Shaman Purge behaves the same. |
 | S6 | **No execute swap.** `CastTimeStrategy`'s ×0.1 does not reorder the ladder ([../engine/action-selection.md](../engine/action-selection.md#casting)), so the cast-time filler still goes out on a dying target. The guide's "Fire Blast if the target dies before your next cast finishes" is unimplemented for every spec. |
+| S7 | **Ice Block ignores a pending blast.** It fires on `critical health` @90 whatever is coming: at Mimiron two mages blocked inside a Frost Bomb's 30 yd before any bot saw the bomb, stayed there, and died to the blast 2-3 s after the block ran out. |
 
 ## Divergences to decide
 

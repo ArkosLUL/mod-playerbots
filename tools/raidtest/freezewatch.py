@@ -9,7 +9,7 @@ import sys
 import threading
 import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools" / "raidtest"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import soap  # noqa: E402
 
 CONTAINER = "ac-worldserver"
