@@ -44,7 +44,6 @@
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "YoggSaronPile.h"
-#include "YoggSaronReturnWait.h"
 #include "EncounterHelpers.h"
 #include "RtiValue.h"
 #include "ScriptedCreature.h"
@@ -1814,19 +1813,13 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
             if (!chain && !raidersOnly && YoggSaronLighterPile(bot, guardian))
                 continue;
 
-            if (!tier && !chain)
-            {
-                if (ReturnMark(guardian))
-                    return true;
-
-                continue;
-            }
-
             if (Taunt(guardian))
             {
                 if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "yogg.tankhold",
-                                         shed ? "shed taunt" : (chain ? "chain taunt" : "taunt"));
+                {
+                    char const* const note = chain ? "chain taunt" : (tier ? "taunt" : "return taunt");
+                    RaidObs::NoteDerived(bot, "yogg.tankhold", shed ? "shed taunt" : note);
+                }
 
                 return true;
             }
@@ -1837,7 +1830,8 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
             if (Defend(guardian))
             {
                 if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "yogg.tankhold", shed ? "shed defense" : "defense");
+                    RaidObs::NoteDerived(bot, "yogg.tankhold",
+                                         shed ? "shed defense" : (tier ? "defense" : "return defense"));
 
                 return true;
             }
@@ -1995,38 +1989,6 @@ bool YoggSaronGuardianControlAction::LeaveDraggedMark(Unit* mark)
     context->GetValue<Unit*>("current target")->Set(nullptr);
 
     return true;
-}
-
-bool YoggSaronGuardianControlAction::ReturnMark(Unit* mark)
-{
-    using YoggSaronReturnWait::Way;
-
-    bool const paladin = bot->getClass() == CLASS_PALADIN;
-    Way const way = YoggSaronReturnWait::WayOf(YoggSaronOtherTankTauntReady(bot),
-                                               paladin && YoggSaronClassTauntReady(bot),
-                                               YoggSaronReturnWaitOver(bot, mark));
-
-    if (way != Way::Hold && Defend(mark))
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "yogg.tankhold", "return defense");
-
-        return true;
-    }
-
-    if (way == Way::Any && Taunt(mark))
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "yogg.tankhold", "return taunt");
-
-        return true;
-    }
-
-    Player* dragger = mark->GetVictim() ? mark->GetVictim()->ToPlayer() : nullptr;
-    if (way != Way::Any && dragger)
-        HoldYoggSaronBeaconReturn(dragger, mark->GetGUID());
-
-    return false;
 }
 
 bool YoggSaronGuardianControlAction::Taunt(Unit* guardian) { return CastYoggSaronTaunt(botAI, guardian); }
