@@ -249,3 +249,8 @@ not its guid.
 - The first encounter definition to see an action pays the one `CaresTable`
   hash lookup for the whole engine
   ([shared](../trial-of-the-crusader/README.md#what-it-costs)).
+- The bosses' fire, frost, shadow and nature triggers (`BossAuraTriggers.cpp`)
+  look the boss up last, so only their one bot (the raid's first live
+  paladin, or `GetNatureResistanceHunter`'s hunter) pays `FindBossByName`'s
+  `"possible targets no los"` read and lowercase of every unit name, and only
+  while it lacks the aura.
