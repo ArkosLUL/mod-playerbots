@@ -511,8 +511,10 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
 - **Ask a definition once per action, not once per rule.** Each rule asking whether it cares cost
   0.12–0.19 µs a row; `CaresTable` (`RaidEncounter.cpp`) fills one bitset per action per definition
   per bot, and the other rows read their bit through a last-action shortcut for ~0.02 µs. That was
-  ~90% of the ToC pass's gain ([measured](#measuring-a-cost)). The definition's first row now pays
-  the lookup for all of them, so its own pmon row rose.
+  ~90% of the ToC pass's gain ([measured](#measuring-a-cost)). The definition's first row pays the
+  lookup for all of them (0.2–0.3 µs per action, in every fight of the raid), and the action index
+  behind it is shared by every definition of the bot's engine (`CaresActionIndex`), since a
+  per-definition lookup is paid 13–14 times in Ulduar and ToC.
 - **Cache per action only where the check it replaces costs more than the lookup.** A
   `RaidActionCache` is an `unordered_map` on `Action*`. A multiplier sees each action once per pass,
   so the last-action shortcut practically never hits, and after ~120 other multipliers the nodes are
@@ -533,14 +535,46 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
 - **A memo call is a side effect.** The first call in a ms fixes what every later caller that ms
   sees, and actions run between multiplier passes; `"spell id"` caches 20 s, so a skipped `Get()`
   shifts its next recompute. A behaviour-neutral speed-up never adds, removes or moves such a call,
-  even behind a cheap test in front of it; it only makes the call cheaper.
+  even behind a cheap test in front of it; it only makes the call cheaper. One exception (the
+  user's): a value that recomputes on every read (`CalculatedValue` with check interval 1, whose
+  `Get()` and `RefGet()` both recompute, so no reader sees its stored result) may be read once and
+  reused, or left unread where its result goes unused, while no action can run in between: within
+  one function call, or one trigger pass keyed on `EncounterTriggerPassId`. Its computation must
+  have no side effect a raid reaches (`"possible targets no los"`: the pet `AttackStop` in
+  `AttackersValue::IsPossibleTarget` fires only for player or pet attackers in PvP-prohibited
+  zones), and the harness must prove the same results; pmon's read count drops.
+- **Sharing such a read**, Ulduar's tools (`Uld/Shared/UldTargets.{h,cpp}`):
+  - `GetUldUnitByEntry` keys one read on (bot, trigger pass id). A pass id stays the same when the
+    ms changes inside one check, so a cached callee that reads `getMSTime` keys on the ms too.
+  - Outside a pass, `UldTargetReadScope` is an RAII scope on a thread_local stack: the outermost
+    open scope of the same bot keeps the first read. It may open only around code that reads before
+    anything acts, casts or moves; never around `Execute`. An action that reads, acts, then reads
+    again holds it in a `std::optional` and `reset()`s it before each act. A rule predicate's scope
+    covers only itself: `Engine::DoNextAction` can cast between two actions' multiplier loops.
+  - A per-action holder that reads lazily (`FlameLeviathanSight`) drops the read at the top of
+    `Execute` and before any call that can move or change a unit; a member that changes the world
+    (`CastVehicle`) drops it itself. The old `PlayerbotAI*` helper becomes a wrapper building a
+    one-shot holder, so other callers keep their read count.
+  - A scope that caches the list, not the found unit, still walks the list on every lookup: only a
+    per-entry memo removes the repeats. A scope inside an `EncounterGatedTrigger` check is dead
+    weight next to the per-pass read, which wins first.
+  - Count reads per path before building a sharer: a path that reads once gains nothing.
+- **A memo that also fills an out-parameter replays it only on the paths that wrote it.** A
+  composite memo keyed like its leaves (Yogg-Saron's phase beside the slot reads it is built from)
+  cannot outlive them, so it is not a stacked window.
 - **Copy a memo's list before looping it** where the loop can trigger a nested refresh: Anub'arak's
   ReadPhase → Sweep clears `state.burrowers` mid-loop. A by-value `boost::container::small_vector`
   (Boost.Container is already in the core) keeps that snapshot with no heap allocation for short
   creature lists.
 - **Role lookups are not free.** `IsMainTank` → `GetMainTankGuid` walks every group member;
-  `IsTank`/`IsDps`/`IsRanged`/`IsHeal` cost a `GET_PLAYERBOT_AI` hash lookup plus a bitmask test
-  (`Engine::HasStrategyType`). Precompute them for a 25-man loop or a sort comparator, which otherwise
+  `IsTank`/`IsDps`/`IsRanged`/`IsHeal` cost a `GET_PLAYERBOT_AI` lookup (an `unordered_map` find
+  plus a `dynamic_cast`) and a bitmask test (`Engine::HasStrategyType`); with `bySpec`,
+  `IsTank`/`IsHeal` also lock `AiFactory::GetPlayerSpecTab`'s one global mutex, shared by every map
+  thread, as `RaidInstanceState` locks one shared by every instance. So a trigger or member filter
+  tests plain state first (class, alive, group, cast, control, range, spell known, own aura, the
+  bot's own strategy), then these, and last a lookup on an interval-1 value (`FindBossByName` on
+  `"possible targets no los"`); `HasAura` by name walks every aura type. Precompute them for a
+  25-man loop or a sort comparator, which otherwise
   calls them on both sides of every compare — `Strategy::InitMultipliers` builds one multiplier per
   bot, so there is no sharing to worry about. On a **human** the same predicates once walked the whole
   talent map per call; `specTabCache` (`AiFactory.cpp`) fixed that, and its shape is worth copying:
@@ -575,7 +609,9 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
   leaves the world. It equals `FindNearestCreature(entry, r, true)` only for an entry with **one**
   creature per instance, after the sweep's own tests (`IsAlive`, `IsWithinDist(c, r)`, `InSamePhase`),
   and only where the sweep provably visits the creature (next bullet); otherwise run the sweep. Ids
-  are ported in `UldEncounterGate.h`.
+  are ported in `UldEncounterGate.h`. Its "no" can always spare the sweep, which then runs only on a
+  "yes", once the entry is proved unique per instance (spawns, summons, SmartAI, `UpdateEntry`) and
+  no gameobject shares the type slot (`_objectGuids` holds both).
 - **A sweep visits container cells, not positions**, so a position bound such as `|dx| + |dy| < r`
   is not exact: a creature's container cell lags its position until `Map::MoveAllCreaturesInMoveList`
   runs, and at r = 200 `Cell::VisitCircle` drops three cells from each corner of the 7×7 block. For a
@@ -590,10 +626,22 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
 - **Several entries take one sweep**: the core's `GetCreatureListWithEntryInGrid(list, entries,
   range)` (upstream AC #22286) visits and tests like the single-entry form, and taking its hits entry
   by entry in config order reproduces one sweep per entry exactly; a later sort makes that grouping
-  moot only on a unique key. `Map::Visit` never loads a grid or creates a cell, so sweeps are pure.
+  moot only on a unique key. `Map::Visit` never loads a grid or creates a cell, so sweeps are pure,
+  and a pure check may move in front of one when no memo call sits between them. Back-to-back
+  `FindNearestCreature` calls with one centre and radius share one `Cell::VisitObjects`: a small
+  visitor hands `CreatureMapType` to the core's `CreatureLastSearcher` once per entry, each keeping
+  its own check and range (`UldSharedMultipliers.cpp`).
 - **`"nearest npcs"` casts a line-of-sight ray at every non-player unit** and has no cache. To pick a
   few entries out of it, test the entry inside the searcher's check and ray only the matches — same
-  units, same order (`GetYoggSaronGuardiansInSight`, the Yogg-Saron resolver).
+  units, same order (`GetYoggSaronGuardiansInSight`, the Yogg-Saron resolver). Such a searcher reads
+  `SightDistance` live where the value keeps the range it was built with, so a `.playerbots reload`
+  that changes it splits them: XT-002's was reverted for that, pending a range getter on
+  `NearestUnitsValue`.
+- **Check a guid's entry before `GetUnit`** in a walk over a value list: a `Unit` or `Vehicle` guid
+  carries its creation entry, a `Pet` guid its pet number, a player's 0. Safe for a fixed entry set
+  once no `UpdateEntry`, SmartAI action 36 or multi-entry spawn touches it and no pet template or
+  summon-pet spell matches it (`.npc set entry` still breaks it); a helper taking any entry lets
+  `guid.IsPet()` through.
 - **Target exclusions run for every target value on every boss.** `Strategy::AppendTargetExclusionsFor`
   gets the candidate list; a raid whose exclusions need a sweep returns first unless a candidate has
   the entry it would exclude (`ObjectGuid::GetEntry`). Don't re-read `"attackers"` for it: the 1 s
@@ -610,7 +658,9 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
   raycast. Likewise health before sight ([algalon.md](../raids/ulduar/algalon.md#what-it-costs)).
 - **A rule predicate runs for every action it is asked about**, a movement rule for every movement
   action a bot weighs. One that constructs trigger objects pays their construction each time: read
-  the helpers those triggers wrap instead, keeping each trigger's full condition. A hazard list or
+  the helpers those triggers wrap instead, keeping each trigger's full condition. Helpers hide it
+  too (`TooCloseToCreatureTrigger` sat in Mimiron's and Thorim's dodge checks): grep for a `Trigger`
+  built on the stack or with `new`. A hazard list or
   resolver it reads needs a per-bot, per-ms memo, or it is rebuilt dozens of times a tick per bot.
 - **A progress latch keyed on a point that moves with the bot grows without bound**: each new key is
   a fresh latch that lives for the server run and never reaches its give-up. Evicting or re-keying
@@ -646,6 +696,17 @@ dropping `purgingImmunity` produced 1,392 mismatches and dropping the main-tank 
 - To cover every dynamic type a guard can see, make each cast target inherit `Action` virtually and
   build `Combo<mask>` classes from conditional virtual bases, so `dynamic_cast` cross-casts for any
   subset of targets.
+- A shared read is proved by the exact read log, not by results alone: a scope that reads again
+  returns the same units. When one walk replaces several lookups, red-check which hit wins in both
+  directions.
+- A guard resting on an invariant (a guid's entry equals its live entry): give the stub guid an
+  entry apart from the unit's, run a share of worlds that break the invariant and require
+  mismatches there.
+- A whole action whose reads are shared: an oracle world counts the reads after each kind of world
+  change, so every drop point is exercised, with one red per drop point.
+- A filter that skips an expensive value read must match all the value matches: prove it against
+  the value's own matching code over every encoding edge case (lowercasing could fold a non-ASCII
+  letter into ASCII; an exhaustive UTF-8 pass shows it doesn't).
 - To list every call resolving to a new overload: in a scratch copy mark it `[[deprecated]]` and
   append `#error` to each TU; pb-syntax-check prints a failed TU's warnings. A sibling overload that
   leaves an anonymous-namespace function uncalled fails CI's `-Wunused-function`: replace it instead.
@@ -659,7 +720,17 @@ ICC's 21k-line split went this way.
 **Timing** is `.playerbots pmon` ([../systems/observability.md](../systems/observability.md#timing-a-bot-playerbots-pmon)):
 read ratios, never absolute times. A bot pass takes ~1 ms, so a per-instance per-ms memo refreshes
 on nearly every pass, paid by the first node in trigger order that reads it: that row times the
-refresh, not its own logic, and speeding it up means a cheaper refresh body.
+refresh, not its own logic, and speeding it up means a cheaper refresh body. A row also includes
+the value reads nested in it: its µs minus reads × the value's µs bounds what a cut of its own logic
+saves (`"possible targets"` was ~72% of `ulduar burst window` in Thorim). A trigger left with the
+default name in `Trigger.h` shows as a bare `trigger` row, untraceable to code.
+
+**Reads per bot pass find a fight's sweep-heavy helpers** faster than its trigger rows:
+`"possible targets"` calls / `UpdateAIInternal` calls ran ~1 in quiet Ulduar fights, 13.5 at
+Kologarn, 34 at Hodir, 46 at Mimiron before the second pass.
+
+**A gate costs in every other fight of the raid**: a gated or `BetweenPulls` row there pays only its
+gate, 0.05–1.3 µs a call in Ulduar (`flame leviathan vehicle near` the dearest).
 
 **Comparing two runs** (one pmon dump per fight, `pmon reset` at each pull):
 
@@ -684,6 +755,14 @@ candidate tests −0.9 s (`gormok tank duty` −66%); the FC Defence refresh −
 Anub'arak's ReadPhase refresh work, and the entry-set sweep in FC and Jaraxxus. The ICC half of the
 pass has no baseline, so it is unmeasured.
 
+**Measured, the second pass** (Ulduar 25-man hard mode and ToC 25H, ten raids per boss; before on
+`0209cdfb1` and `4bb675a19`, Yogg-Saron's on a later build; after on `a6f55f9cc`): raid trigger,
+multiplier and action time per bot pass −22.1% net (452 of 2040 s at the before runs' passes).
+Mimiron −60% (282 of 469 s; `mimiron arc spread trigger` 78 → 14 µs, `possible targets` reads per
+pass 46 → 9) and Hodir −49% (80 of 162 s) through shared reads; Kologarn −36%; the other Ulduar
+bosses −3% to −15%; Yogg-Saron −0.7%; ToC −1.9%, where the control ran 25% faster after in three
+fights and sub-µs multiplier rows, at the timer's floor, read as slower.
+
 **Settled — do not re-audit:**
 
 - No `checkInterval` or framework memo on `"possible targets no los"` / `"nearest npcs"`: both are
@@ -700,38 +779,45 @@ pass has no baseline, so it is unmeasured.
 - The per-action caches that made cheap ToC guards slower (`407bb950e`, `0a35e1f0c`, late interrupt
   in `e7b5c1203`, `ee8d2f669`, `2f0aef500`, `8ff51744f`; +0.40 s a 25H clear) stay as they are: the
   user's call.
+- Do **not** split `UlduarBurstWindowMultiplier::EvaluateWindow` (`UldSharedMultipliers.cpp`): its
+  per-boss switch lets the `IsBurstCooldownAction` early-out run once per action, not once per boss,
+  and resolves nine boss entries out of **one** `"possible targets no los"` sweep.
 
 **Open:**
 
-- `BossFireResistanceTrigger` / `BossFrostResistanceTrigger::IsActive` (`BossAuraTriggers.cpp`) run
-  `FindBossByName` — a sight-range sweep plus a UTF-16 lowercase of every unit name — **before**
-  `HasAura`, the spell-known check and the raid-group check, for 7 paladin and 3 hunter triggers in
-  every raid. Reordering changes no behaviour.
 - Engine: `Engine::LogAction` formats every engine event for any bot with a real player master
   (`LogInGroupOnly` defaults to 1), whether or not debug logging is on; value lookups hash twice;
   the action queue compares by name copies.
-- Costliest ToC rows per check after the perf pass: the FC Defence refresh (`personal defensive`
-  ~64 µs) and Anub'arak's ReadPhase (`kiter needs immunity` ~44 µs). The FC Ball refresh grew with
-  `BreakChasedCasts` (`6632778ad`), a `GET_PLAYERBOT_AI` walk over every member.
+- Costliest ToC rows per check: Anub'arak's tick (`anub-arak tick` ~73 µs; pmon does not profile
+  inside a tick row, so which part of ReadPhase costs is unknown), the FC Defence refresh past its
+  member filters (`personal defensive` ~64 µs), the ToC opener sweep (`toc opener swing`).
 - Unexplained: after `ReadOpener`'s one-sweep change the Jaraxxus opener rows rose +91% / +34%,
   though Anub'arak, also one entry, fell 36%; a second Jaraxxus recording would tell a longer live
   window from more adds in range.
 - BPC `DirectHit` builds its `"spell id"` lookup per action; `RaidSpellIdRef` would pay.
 - `RaidInstanceState` lock cache: crash risk, and Docker Desktop has no TSan to prove it.
-- Ulduar and older raids have had no perf pass.
+- Raids other than Ulduar and ToC have had no measured perf pass.
+- Neutral, unbuilt: a per-entry memo of `FindAliveByEntry` inside a read scope and a pass
+  (`UldTargets.cpp`; ~30 `GetHodir` calls a Hodir pass, 13 at Kologarn);
+  `XT002ThreatBrakeMultiplier` calling `IsRaidDpsBot` once per action; `HodirTankDefensiveAction`'s
+  three unscoped Hodir reads; a range getter on `NearestUnitsValue` for XT-002's searcher (most of
+  its 70.8 s of `"nearest npcs"`); Base code: `GetPlayerSpecTab`'s global mutex,
+  `GET_PLAYERBOT_AI`'s hash plus `dynamic_cast`.
 - Behaviour changes, each needing its own go: widened per-ms memos; one refresh per world tick
   (`GameTime::GetGameTimeMS()`); the ToC gate by guid slot alone (the slots in the header make it a
   one-liner); arena-centred ~95 yd sweeps; lazy FC Defence `Update*`; Icehowl's guid slot
-  (`DATA_ICEHOWL`, 8) in `RefreshIcehowl`, whose comment wrongly says there is none.
-- Ulduar's two directly pushed multipliers (`UldSharedMultipliers.cpp`): `UldThreatRedirectMultiplier`
-  makes seven `GetUldUnitByEntry` lookups per Misdirection/Tricks candidate where one scan would
-  serve, and `UlduarBurstWindowMultiplier::EvaluateWindow` ends on an ungated
-  `"find target" razorscale` in every other Ulduar fight. Do **not** split `EvaluateWindow` itself:
-  its per-boss switch lets the `IsBurstCooldownAction` early-out run once per action, not once per
-  boss, and resolves nine boss entries out of **one** `"possible targets no los"` sweep.
-- `MimironLethalWindowActive` (five triggers) and `ThorimBalconyWalk` (one) construct triggers per
-  call, and `YoggSaronBodyDetourAction` keys `YoggSaronWalkMakingProgress` on its moving arc waypoint
-  (both shapes above).
+  (`DATA_ICEHOWL`, 8) in `RefreshIcehowl`, whose comment wrongly says there is none. Asked, the user
+  kept the code as is:
+  - `ItemOpen` (`RaidEncounter.cpp`) reading `PassBossStates` once for a gate's open and
+    between-pulls tests: one `CurrentGatePass` less per closed gated item per check, but a ms tick
+    between the two tests no longer refetches.
+  - `IsRaidDpsBot` testing `IsHeal` before `IsTank(bySpec)`: a healer skips an AI lookup and the
+    spec-tab mutex, but the spec-tab cache fills at another time.
+  - A per-ms `IsRaidDpsBot` memo per bot: stale on a strategy change inside the ms.
+  - One `IsRaidDpsBot` call per `toc opener swing` check (8.08 µs a check): drops spec-tab
+    cache-fill calls.
+- `YoggSaronBodyDetourAction` keys `YoggSaronWalkMakingProgress` on its moving arc waypoint (the
+  latch shape above).
 
 ## Combo points, finishers and stacking auras
 
