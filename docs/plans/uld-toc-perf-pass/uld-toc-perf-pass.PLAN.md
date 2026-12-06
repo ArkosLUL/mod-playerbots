@@ -12,10 +12,14 @@ mkafter.py <jobs.json>` writes the jobs not yet dumped (ToC first, from the `job
 beside the "before" dumps), and `bash perf_after.sh <jobs.json> 333caf668 [norebuild]` rebuilds and
 records them (`norebuild` when that build is already up; a `stop` file in the after dir ends it
 after the job in flight). A dump counts only from the build of `333caf668` or a later one whose src
-outside Yogg-Saron is unchanged. Every lane round's lead and review report is in
-`build-toc-wt/perf/_pmon/lane-reports/` (the close-out folds their lessons). Then: compare
-(generalize `run3/compare.py`), put the behaviour-changing ideas below to the user one by one, close
-out; Yogg-Saron's dump and lane once the user calls Yogg done.
+outside Yogg-Saron is unchanged. ToC's five are recorded (01-05); Ulduar's 13 are recording. Every
+lane round's lead and review report is in `build-toc-wt/perf/_pmon/lane-reports/` (the close-out
+folds their lessons). Compare with `python -I compare_dumps.py uldtoc-before uldtoc-after` there
+(per boss: raid trigger, multiplier and action cost per bot pass, deflated by control rows; ToC's
+table in `compare-toc.md`: 8.4 of 451 s net, 1.9%, the FC tick -11.8%; the control ran 25% faster
+in dumps 14-16, so sub-µs multiplier rows, at the timer's floor, read as slower). Then put the
+behaviour-changing ideas below to the user one by one and close out; Yogg-Saron's dump and lane
+once the user calls Yogg done.
 
 ## Decisions (the user, 2026-12-05)
 
