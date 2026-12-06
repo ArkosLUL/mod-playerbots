@@ -270,6 +270,7 @@ bool HasMimironTankDefensive(Unit* victim)
 
 bool IsMimironAcuMarkDue(PlayerbotAI* botAI, Player* bot)
 {
+    UldTargetReadScope const share(botAI);
     Unit* aerialCommandUnit = GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
     if (!aerialCommandUnit || GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) ||
         GetUldUnitByEntry(botAI, NPC_VX001))
@@ -330,6 +331,7 @@ bool IsMimironPlasmaDefensiveDue(PlayerbotAI* botAI, Player* bot)
     if (!PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot))
         return false;
 
+    UldTargetReadScope const share(botAI);
     Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
     if (!leviathanMkII || GetUldUnitByEntry(botAI, NPC_VX001) ||
         GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
@@ -353,6 +355,7 @@ bool IsMimironRedirectDue(PlayerbotAI* botAI, Player* bot)
     if (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE)
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (!GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) ||
         GetUldUnitByEntry(botAI, NPC_VX001) ||
         GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))

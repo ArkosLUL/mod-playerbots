@@ -1988,3 +1988,20 @@ and `mimiron.core` says only that a core is on the unit, not that the unit is do
 that); and **anything past the nearest 40 hazard creatures under Firefighter**, since fire spreads all
 fight: a Proximity Mine or Frost Bomb can drop out of the snapshot, and so out of the containment test a
 death is measured against, and a fire count reads 40 at most.
+
+## What it costs
+
+**Sweeps are the fight's cost.** The helpers resolve each mech, bomb and add
+with `GetUldUnitByEntry`; one `"possible targets no los"` sweep per call came
+to about 47 a bot pass (Thorim: about one), nearly a fifth of bot update time
+in this fight. So they share one read ([shared](README.md#what-it-costs)): per
+trigger pass, and in a `UldTargetReadScope` opened by the tick, the
+multipliers, the rule predicates, the `IsMimiron*` and phase helpers, the
+target, tank, approach and spread jobs, and `GetRedirectTank`. No `Execute`
+opens one, and the direct sweeps (`MimironTanks.cpp`, the picker in
+`MimironTargets.cpp`, `MimironActions.cpp`) read their own.
+
+Rule predicates and helpers call the checks triggers wrap, never construct the
+trigger: `MimironLethalWindowActive`, `MimironFormationHeld`,
+`MimironMeleeSector` and `CutMimironCastsInFire` call the `IsMimiron*` helpers
+directly, and `IsMimironFrostBombDodgeDue` runs its own `FindNearestCreature`.

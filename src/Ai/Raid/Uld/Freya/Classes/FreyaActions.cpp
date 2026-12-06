@@ -534,8 +534,6 @@ Unit* FreyaSetDpsPriorityAction::ResolveFreyaDpsTarget(Unit* currentTarget)
     else
         priority.push_back(pickLasher());
 
-    priority.push_back(AI_VALUE2(Unit*, "find target", "freya"));
-
     Unit* target = nullptr;
     for (Unit* candidate : priority)
     {
@@ -544,6 +542,13 @@ Unit* FreyaSetDpsPriorityAction::ResolveFreyaDpsTarget(Unit* currentTarget)
             target = candidate;
             break;
         }
+    }
+
+    if (!target)
+    {
+        priority.push_back(AI_VALUE2(Unit*, "find target", "freya"));
+        if (priority.back() && priority.back()->IsAlive())
+            target = priority.back();
     }
 
     auto const priorityIndex = [&priority](Unit* unit) -> size_t

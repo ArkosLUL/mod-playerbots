@@ -3135,6 +3135,18 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.held_returns(waits, taunts, rows, deaths), [(5000, False), (None, True),
                                                                                  (8000, False)])
 
+    def test_taunt_takeovers_count_a_tank_to_raider_flip_after_a_taunt_and_its_kills(self):
+        def own(guid, *victims):
+            return [[1000 * index, guid, 0, 0, 0, 0, 100.0, 0, victim] for index, victim in enumerate(victims)]
+
+        rows = {9: own(9, 0, 5, 5, 5, 7), 10: own(10, 5, 5, 5, 8), 11: own(11, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7),
+                12: own(12, 5, 5, 5, 5, 5, 5, 5, 7)}
+        taunts = {9: [1000], 10: [500], 11: [1000], 12: [6000]}
+        hits = {9: [2500], 10: [200], 12: [6500]}
+        deaths = [(4100, 7, 9), (3500, 8, 10), (20000, 7, 11), (8000, 7, 12)]
+        self.assertEqual(yogg_saron.taunt_takeovers(rows, taunts, hits, {5}, {7, 8}, deaths, 60000), (3, 2, 2, 1))
+        self.assertEqual(yogg_saron.taunt_takeovers(rows, taunts, hits, {5}, {7, 8}, deaths, 3500), (1, 0, 0, 1))
+
     def test_deferred_tank_deaths_ties_a_death_to_the_last_deferral_on_that_tank(self):
         defers = [(1000, "Tank", 48), (6000, "Tank", 41), (6500, "Other", 44)]
         deaths = [(9000, "Tank"), (9500, "Other"), (30000, "Tank")]

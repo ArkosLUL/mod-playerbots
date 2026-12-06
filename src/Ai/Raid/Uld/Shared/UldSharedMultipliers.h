@@ -9,6 +9,7 @@
 
 #include "Define.h"
 #include "Multiplier.h"
+#include "RaidCombatHelpers.h"
 
 class UldThreatRedirectMultiplier : public Multiplier
 {
@@ -30,6 +31,12 @@ private:
         bool allowLust = true;
     };
 
+    struct ActionFacts
+    {
+        bool burst = false;
+        bool lust = false;
+    };
+
     BurstWindow EvaluateWindow();
 
     static constexpr float FREYA_LUST_FALLBACK_PCT = 25.0f;
@@ -38,6 +45,8 @@ private:
     BurstWindow cachedValue;
 
     uint32 mimironPhase4LiveMs = 0;
+
+    RaidActionCache<ActionFacts> _actionFacts;
 };
 
 #endif

@@ -61,6 +61,7 @@
 #include "YoggSaronState.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronPhase3.h"
+#include "YoggSaronThreatGate.h"
 
 namespace UldYoggSaron
 {
@@ -507,10 +508,9 @@ bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
         return true;
     }
 
-    float const share =
-        holding ? ULDUAR_YOGG_SARON_GUARDIAN_THREAT_KEEP_SHARE : ULDUAR_YOGG_SARON_GUARDIAN_THREAT_START_SHARE;
-
-    return guardian->GetThreatMgr().GetThreat(bot) < share * guardian->GetThreatMgr().GetThreat(tank);
+    return YoggSaronThreatGate::Allows(guardian->GetThreatMgr().GetThreat(bot),
+                                       guardian->GetThreatMgr().GetThreat(tank), holding,
+                                       PlayerbotAI::IsMelee(bot) || guardian->IsWithinMeleeRange(bot));
 }
 
 float YoggSaronTankThreatLead(Player* tank, Unit* guardian)

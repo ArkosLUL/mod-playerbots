@@ -1143,38 +1143,26 @@ spread a refactor must keep: `algalon.dodge` `clear` 1,799 / `min` 14 / `cross` 
 **Identical but not worth the code:** a trigger-pass memo (`EncounterTriggerPassId`) of the tank-heal
 pick or of `GetAlgalonHandlerConstellation`; the allocation churn in `ScanRoom` / `LogStarHealth`
 (4 Hz per instance); per-action name caches in `AlgalonLeaveFieldMultiplier` /
-`AlgalonWalkGuardMultiplier`.
+`AlgalonWalkGuardMultiplier`; one `FindState` (`AlgalonState.cpp`, a mutex
+plus a hash lookup) per entry point instead of per helper. The rows that
+repeat it per popped action (`algalon hide cast`, `algalon big bang hide`,
+`algalon smash hold`, `algalon target guard`) cost 0.05 to 0.36 µs a call
+and 1.4 s, the tank defensive, tank heal, tank heal critical and explosion
+cover triggers 1.7 s, of the 20 s all Algalon rows took in one `pmon` run of
+his fight. If done anyway, every call about another player keeps its own lookup:
+`IsAlgalonSwapTank(other)` answers false for a pair member who left the map.
 
-**Open: one state lookup per entry point.** Worth it only if a `pmon` read (the ratio of `algalon tank
-defensive`, `algalon tank heal`, `algalon tank heal critical` and `algalon explosion cover` to the rest)
-says so: largest diff, smallest gain per line. `FindState` (`AlgalonState.cpp`) is a
-process-wide mutex plus a hash lookup, and almost every helper opens with one. The paced triggers keep
-it low on the trigger side; what repeats is per popped action:
-- `AlgalonHideSlackMs`: five `FindState`, and `AlgalonHoldsConstellation` twice. During the 8 s cast it
-  runs twice per trigger pass, once per popped spell action (`AlgalonHideCastMultiplier`) and once per
-  popped movement action (rule `algalon big bang hide`).
-- `AlgalonSmashHoldsGround`: two `FindState` and a `GET_PLAYERBOT_AI` on every movement action of every
-  bot (rule `algalon smash hold`).
-- `AlgalonMayDamage` → `AlgalonYieldsBoss` → `AlgalonShouldPickUp` / `AlgalonShouldSwap`: about eight
-  lookups per damaging action for the swap tanks and the handler.
-- `DeriveSlot` / `RawSlot`: about ten, once a second per bot.
-
-The change is internal overloads in the anonymous namespace taking the `AlgalonEncounterState` already
-fetched, the public functions becoming thin wrappers — **only where the player passed down is the
-calling bot**. `IsAlgalonSwapTank(other)` looks up the *other* player's instance, so it answers false
-for a pair member who left the map: every call about the boss's holder keeps its own lookup, and so do
-`NoteTankRoles`' calls for another player.
-
-**Paid on every pull, outside Algalon's files**, and probably more than everything above for the bots
-they hit (each sweep a 100 yd grid visit; open in
-[what a strategy costs](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid)):
-`UldThreatRedirectMultiplier` has `PB_NPC_ALGALON` last of six entries, so each `misdirection on main
-tank` candidate costs five sweeps that miss and one that hits; the action is then vetoed (386 vetoes in
-22 pulls), so Misdirection stays ready and the hunter asks again each pass its trigger fires. Tricks is
-zeroed earlier, by `algalon class tricks`. `UlduarBurstWindowMultiplier` costs one sweep, three grid
-searches and a threat-list name walk per burst-cooldown action to answer "allow" every time here, with
-trinket, tinker and racial actions popped constantly, and copies the action name for every popped
-action.
+**Paid on every pull, outside Algalon's files** (see the Ulduar
+[README](README.md#what-it-costs)): `UldThreatRedirectMultiplier` vetoes each
+`misdirection on main tank` candidate after one `"possible targets no los"`
+read and a walk that stops at Algalon (386 vetoes in 22 pulls), so
+Misdirection stays ready and the hunter asks again each pass its trigger
+fires. Tricks is zeroed earlier, by `algalon class tricks`.
+`UlduarBurstWindowMultiplier` allows every action here: a non-burst one pays a
+cache hit, and a burst one in combat refreshes the window once per bot per
+ms: the same read walked whole, one grid sweep for the three Mimiron mechs
+and a Razorscale name walk of the threat list. `"find target" razorscale` and
+`GetThorim` stay unread.
 
 ## Not supported
 

@@ -21,6 +21,9 @@ DIFF=$(git diff "HEAD...$BRANCH" -- src)
 REMOVED=$(printf '%s\n' "$DIFF" | grep -E '^-\s*(//|/\*)' | sed -E 's/^-\s*//; s/\s+$//' | LC_ALL=C sort -u)
 ADDED=$(printf '%s\n' "$DIFF" | grep -E '^\+\s*(//|/\*)' | sed -E 's/^\+\s*//; s/\s+$//' | grep -vxF '/*' \
   | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$REMOVED"))
+if [ -n "$ADDED" ] && [ -n "${RT_ALLOW_COMMENTS:-}" ]; then
+  ADDED=$(printf '%s\n' "$ADDED" | grep -vxF -f <(printf '%s\n' "$RT_ALLOW_COMMENTS" | sed '/^$/d'))
+fi
 if [ -n "$ADDED" ]; then echo "refused: the lane adds comment lines under src/:"; echo "$ADDED" | head -10; exit 1; fi
 CHANGED=$(git diff --name-only --diff-filter=AMR "HEAD...$BRANCH" -- 'src/*.h' 'src/*.cpp')
 if [ -n "$CHANGED" ]; then

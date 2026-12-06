@@ -61,6 +61,7 @@ bool IsMimironAcuAirborne(PlayerbotAI* botAI, Player* bot)
     if (!botAI || !bot)
         return false;
 
+    UldTargetReadScope const share(botAI);
     return GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT) && !IsMimironPhase4(bot) &&
            !IsMimironAcuGrounded(botAI);
 }
@@ -70,6 +71,7 @@ Unit* GetMimironRingFocus(PlayerbotAI* botAI)
     if (!botAI)
         return nullptr;
 
+    UldTargetReadScope const share(botAI);
     if (Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001))
         return vx001;
 
@@ -113,6 +115,7 @@ Unit* GetMimironStagingFocus(Player* bot)
 
 bool IsMimironEngaged(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
     Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
     Unit* aerialCommandUnit = GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
@@ -130,6 +133,7 @@ bool IsMimironPhase4(Player* bot)
     if (!botAI)
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001))
         return vx001->GetVehicleBase() != nullptr;
 
@@ -146,13 +150,18 @@ bool IsMimironPhase4(Player* bot)
 
 bool MimironPhase1Active(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     return !IsMimironPhase4(botAI->GetBot()) && GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) &&
            !GetUldUnitByEntry(botAI, NPC_VX001) && !GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
 }
 
 bool IsMimironPhase2(PlayerbotAI* botAI)
 {
-    if (!botAI || GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII))
+    if (!botAI)
+        return false;
+
+    UldTargetReadScope const share(botAI);
+    if (GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII))
         return false;
 
     Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
@@ -161,7 +170,11 @@ bool IsMimironPhase2(PlayerbotAI* botAI)
 
 bool IsMimironPhase3(PlayerbotAI* botAI)
 {
-    return botAI && GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT) &&
-           !GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) && !GetUldUnitByEntry(botAI, NPC_VX001);
+    if (!botAI)
+        return false;
+
+    UldTargetReadScope const share(botAI);
+    return GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT) && !GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) &&
+           !GetUldUnitByEntry(botAI, NPC_VX001);
 }
 }

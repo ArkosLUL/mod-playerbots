@@ -15,7 +15,6 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RangeTriggers.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "Timer.h"
@@ -214,8 +213,7 @@ bool IsMimironFrostBombDodgeDue(PlayerbotAI* botAI)
     if (!IsMimironHardModeActive(botAI))
         return false;
 
-    TooCloseToCreatureTrigger tooCloseToFrostBomb(botAI);
-    return tooCloseToFrostBomb.TooCloseToCreature(NPC_FROST_BOMB, ULDUAR_MIMIRON_FROST_BOMB_RADIUS);
+    return botAI->GetBot()->FindNearestCreature(NPC_FROST_BOMB, ULDUAR_MIMIRON_FROST_BOMB_RADIUS, true) != nullptr;
 }
 
 Unit* GetMimironPhase4MkII(PlayerbotAI* botAI, Player* bot)

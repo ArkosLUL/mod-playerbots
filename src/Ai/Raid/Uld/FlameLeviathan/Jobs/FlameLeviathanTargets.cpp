@@ -21,11 +21,11 @@ namespace UldFlameLeviathan
 {
 namespace
 {
-Unit* NearestFightingHostile(PlayerbotAI* botAI, Unit* vehicleBase)
+Unit* NearestFightingHostile(FlameLeviathanSight& sight, Unit* vehicleBase)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
+    PlayerbotAI* botAI = sight.BotAI();
     Unit* nearest = nullptr;
-    for (auto const& guid : AI_VALUE(GuidVector, "possible targets"))
+    for (auto const& guid : sight.PossibleTargets())
     {
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive() || !unit->IsInCombat())
@@ -45,11 +45,35 @@ Unit* NearestFightingHostile(PlayerbotAI* botAI, Unit* vehicleBase)
 
 Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
+    FlameLeviathanSight sight(botAI);
+    return FlameLeviathanMechanolift(sight);
+}
+
+Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase)
+{
+    FlameLeviathanSight sight(botAI);
+    return FlameLeviathanWeaponTarget(sight, bot, vehicleBase);
+}
+
+Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, float maxRange, float splash,
+                            Position const* around, float aroundRadius)
+{
+    if (!botAI || !from)
+        return nullptr;
+
+    FlameLeviathanSight sight(botAI);
+    return FlameLeviathanBestAdd(sight, from, minRange, maxRange, splash, around, aroundRadius);
+}
+
+Unit* FlameLeviathanMechanolift(FlameLeviathanSight& sight)
+{
+    PlayerbotAI* botAI = sight.BotAI();
     Position const centre = FlameLeviathanArenaCentre();
-    GuidVector targets = AI_VALUE(GuidVector, "possible targets");
-    for (auto const& guid : targets)
+    for (auto const& guid : sight.PossibleTargets())
     {
+        if (guid.GetEntry() != NPC_FL_MECHANOLIFT)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !FlameLeviathanInArena(unit->GetPosition()))
             continue;
@@ -63,8 +87,9 @@ Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI)
     return nullptr;
 }
 
-Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase)
+Unit* FlameLeviathanWeaponTarget(FlameLeviathanSight& sight, Player* bot, Unit* vehicleBase)
 {
+    PlayerbotAI* botAI = sight.BotAI();
     AiObjectContext* context = botAI->GetAiObjectContext();
     Unit* boss = FlameLeviathanBoss(botAI);
 
@@ -87,7 +112,7 @@ Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleB
     Unit* target = boss && boss->IsInCombat() ? boss : add;
 
     if (!target)
-        target = NearestFightingHostile(botAI, vehicleBase);
+        target = NearestFightingHostile(sight, vehicleBase);
 
     return target;
 }
@@ -148,15 +173,19 @@ static bool FlameLeviathanHeldByAnotherPost(Unit* add, Unit* from)
     return FlameLeviathanInCone(victim, add, ULDUAR_FL_RAM_CONE_HALF_ANGLE, ULDUAR_FL_RAM_CONE_RADIUS);
 }
 
-Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, float maxRange, float splash,
+Unit* FlameLeviathanBestAdd(FlameLeviathanSight& sight, Unit* from, float minRange, float maxRange, float splash,
                             Position const* around, float aroundRadius)
 {
-    if (!botAI || !from)
+    if (!from)
         return nullptr;
 
+    PlayerbotAI* botAI = sight.BotAI();
     std::vector<Unit*> adds;
-    for (auto const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets")->Get())
+    for (auto const& guid : sight.PossibleTargets())
     {
+        if (guid.GetEntry() != NPC_FL_WRITHING_LASHER && guid.GetEntry() != NPC_FL_WARD_OF_LIFE)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive())
             continue;

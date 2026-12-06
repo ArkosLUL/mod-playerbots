@@ -44,34 +44,20 @@ namespace
 {
 bool MimironLethalWindowActive(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     if (!GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) && !GetUldUnitByEntry(botAI, NPC_VX001) &&
         !GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
         return false;
 
-    MimironShockBlastTrigger shockBlast(botAI);
-    if (shockBlast.IsActive())
-        return true;
-
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    if (barrage.IsActive())
-        return true;
-
-    MimironRocketStrikeTrigger rocketStrike(botAI);
-    if (rocketStrike.IsActive())
-        return true;
-
-    MimironDodgeFlamesTrigger dodgeFlames(botAI);
-    if (dodgeFlames.IsActive())
-        return true;
-
-    MimironFrostBombTrigger frostBomb(botAI);
-    return frostBomb.IsActive();
+    Player* bot = botAI->GetBot();
+    return IsMimironShockBlastDue(botAI, bot) || IsMimironBarrageUp(botAI) || IsMimironRocketDodgeDue(botAI, bot) ||
+           IsMimironFlamesDodgeDue(botAI, bot) || IsMimironFrostBombDodgeDue(botAI);
 }
 
 bool MimironFormationHeld(PlayerbotAI* botAI)
 {
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    if (barrage.IsActive())
+    UldTargetReadScope const share(botAI);
+    if (IsMimironBarrageUp(botAI))
         return true;
 
     Player* bot = botAI->GetBot();
@@ -101,6 +87,7 @@ bool MimironNearFire(PlayerbotAI* botAI)
 
 bool MimironHandoverDrinkHold(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
     MimironHandoverStep const step = GetMimironHandoverStep(botAI, bot);
     if (step == MimironHandoverStep::Late || step == MimironHandoverStep::WalkIn ||
@@ -114,6 +101,7 @@ bool MimironHandoverDrinkHold(PlayerbotAI* botAI)
 
 bool MimironHandoverFollowHold(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
     Position slot;
     return GetMimironHandoverStep(botAI, bot) != MimironHandoverStep::None &&
@@ -144,6 +132,7 @@ bool MimironShadowfiendHeld(PlayerbotAI* botAI)
     if (!MimironPriestManaHeld(botAI))
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (IsMimironPhase3(botAI))
         return true;
 
@@ -160,20 +149,28 @@ bool MimironMeleeSector(PlayerbotAI* botAI)
     if (PlayerbotAI::IsRanged(bot))
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (IsMimironHardModeActive(botAI) && (IsMimironPhase2(botAI) || IsMimironPhase4(bot)))
         return true;
 
-    MimironP3Wx2LaserBarrageTrigger barrage(botAI);
-    return barrage.IsActive();
+    return IsMimironBarrageUp(botAI);
 }
 
 bool MimironPhase4MainTank(PlayerbotAI* botAI) { return IsMimironPhase4(botAI->GetBot()); }
 
 bool MimironPhase4AcuTank(PlayerbotAI* botAI) { return IsMimironPhase4AcuTank(botAI->GetBot()); }
 
-bool MimironBombTank(PlayerbotAI* botAI) { return IsMimironBombTank(botAI, botAI->GetBot()); }
+bool MimironBombTank(PlayerbotAI* botAI)
+{
+    UldTargetReadScope const share(botAI);
+    return IsMimironBombTank(botAI, botAI->GetBot());
+}
 
-bool MimironJunkBotHolder(PlayerbotAI* botAI) { return IsMimironJunkBotHolder(botAI, botAI->GetBot()); }
+bool MimironJunkBotHolder(PlayerbotAI* botAI)
+{
+    UldTargetReadScope const share(botAI);
+    return IsMimironJunkBotHolder(botAI, botAI->GetBot());
+}
 
 void CutMimironCastsInFire(PlayerbotAI* botAI)
 {
@@ -208,8 +205,7 @@ void CutMimironCastsInFire(PlayerbotAI* botAI)
             if (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS)
                 continue;
 
-            MimironDodgeFlamesTrigger dodge(memberAI);
-            if (!dodge.IsActive())
+            if (!IsMimironFlamesDodgeDue(memberAI, memberAI->GetBot()))
                 continue;
         }
 
@@ -228,6 +224,7 @@ void MimironEncounterTick(PlayerbotAI* botAI)
 
 bool MimironOwnsTargets(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     return IsMimironEngaged(botAI) || IsMimironFireBotCullActive(botAI, botAI->GetBot());
 }
 

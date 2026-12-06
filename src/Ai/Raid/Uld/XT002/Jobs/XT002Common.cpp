@@ -27,6 +27,9 @@ static Unit* GetFirstAliveNpcByEntry(PlayerbotAI* botAI, GuidVector const& npcs,
 {
     for (ObjectGuid const& guid : npcs)
     {
+        if (guid.GetEntry() != entry && !guid.IsPet())
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (unit && unit->IsAlive() && unit->GetEntry() == entry)
             return unit;
@@ -97,6 +100,9 @@ Unit* GetXT002EngageableAdd(PlayerbotAI* botAI, Player* bot, uint32 entry, float
 
     for (ObjectGuid const& guid : npcs)
     {
+        if (guid.GetEntry() != entry && !guid.IsPet())
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive() || unit->GetEntry() != entry)
             continue;

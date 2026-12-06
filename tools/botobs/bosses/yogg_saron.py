@@ -596,6 +596,8 @@ RETURN_WAIT_MS = 8000
 STASIS_MS = 4000
 RETURN_WAKE_MS = (-1000, 6000)
 FRESH_KILL_MS = 12000
+TAKEOVER_TAUNT_MS = 6000
+TAKEOVER_KILL_MS = (-1000, 4000)
 DRAG_TAUNT_MATCH_MS = 1500
 HOLD_BURST = "hold burst until tank engaged"
 SPELL_MISDIRECTION = 34477
@@ -5592,6 +5594,32 @@ def draggers_killed(releases: list[tuple[int, int]], deaths: list[tuple[int, int
                       for when, victim, killer in deaths))
 
 
+def taunt_takeovers(rows: dict[int, list[list]], taunts: dict[int, list[int]], hits: dict[int, list[int]],
+                    tanks: set, raiders: set, deaths: list[tuple[int, int, int]],
+                    stop: int) -> tuple[int, int, int, int]:
+    flips = hit = killed_hit = killed_clean = 0
+    for guardian, own in rows.items():
+        for before, row in zip(own, own[1:]):
+            if row[0] > stop:
+                break
+            if before[8] not in tanks or row[8] not in raiders:
+                continue
+            taunt = max((when for when in taunts.get(guardian, []) if row[0] - TAKEOVER_TAUNT_MS <= when <= row[0]),
+                        default=None)
+            if taunt is None:
+                continue
+            flips += 1
+            struck = any(taunt <= when <= row[0] for when in hits.get(guardian, []))
+            hit += struck
+            kills = sum(1 for when, victim, killer in deaths if killer == guardian and victim in raiders
+                        and TAKEOVER_KILL_MS[0] <= when - row[0] <= TAKEOVER_KILL_MS[1])
+            if struck:
+                killed_hit += kills
+            else:
+                killed_clean += kills
+    return flips, hit, killed_hit, killed_clean
+
+
 def deferred_tank_deaths(defers: list[tuple[int, str, int]], tank_deaths: list[tuple[int, str]],
                          look_ms: int = SWAP_DEFER_LOOK_MS) -> list[tuple[int, str, int, int]]:
     out = []
@@ -6301,6 +6329,20 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
         print(f"    held returns     : {len(held)} of {len(releases)} releases waited for a spare taunt{timing},"
               f" never taken {len(outcomes) - len(taken)}; draggers dead before their return"
               f" {sum(died for _, died in outcomes)}")
+    taunted: dict[int, list[int]] = collections.defaultdict(list)
+    for when, guardian in tank_taunts:
+        taunted[guardian].append(when)
+    struck: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("s") in roster - tanks and rec.get("tgt") in guardians and start <= rec["t"] <= first_tank_death:
+            struck[rec["tgt"]].append(rec["t"])
+    flips, hit, killed_hit, killed_clean = taunt_takeovers({guid: rows[guid] for guid in guardians if guid in rows},
+                                                           taunted, struck, tanks, roster - tanks, raider_deaths,
+                                                           first_tank_death)
+    print(f"    taunt takeovers  : {flips} Guardians left a tank for a raider within {TAKEOVER_TAUNT_MS // 1000} s of"
+          f" a tank's taunt on them, {hit} of them hit by non-tanks since that taunt; raiders killed within"
+          f" {TAKEOVER_KILL_MS[1] // 1000} s {killed_hit} by those, {killed_clean} by the rest"
+          f"  (up to the first tank death)")
     defers = []
     for rec in notes(trace, "yogg.swapdefer"):
         holder, _, pct = str(rec.get("txt", "")).rpartition(" ")

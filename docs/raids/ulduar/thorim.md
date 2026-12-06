@@ -2141,3 +2141,15 @@ starved) and window 58 (none past 1%), on the same Thorim code, gave the same ha
 Per snapshot the holder is the tank he hits and every other living tank on the floor waits; spacing
 counts from 15 s after the drop. Damage rows come in hop order (each hop does 1.5 times the last), every
 hop a player: a gap past the jump is snapshot lag.
+
+## What it costs
+
+Rule predicates and helpers call the check a trigger wraps, never construct
+the trigger: `ThorimBalconyWalk` calls `IsThorimBalconyAdvanceDue`, and
+`IsThorimSifBlizzardDue` ends on its own
+`FindNearestCreature(NPC_SIF_BLIZZARD, ..., true)`.
+
+The costliest check is `thorim dps priority trigger` (~28 µs): past the boss
+checks it pays a `"possible targets no los"` sweep
+(`GatherThorimEncounterTargets`), ~46 µs a read in this fight. That read is
+also most of the [shared burst window's](README.md#what-it-costs) cost here.

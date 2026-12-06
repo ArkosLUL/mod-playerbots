@@ -15,7 +15,6 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
-#include "RangeTriggers.h"
 #include "ThorimBlizzard.h"
 #include "ThorimCamp.h"
 #include "ThorimFrostNova.h"
@@ -242,7 +241,6 @@ bool IsThorimSifBlizzardDue(PlayerbotAI* botAI, Player* bot)
                    !ThorimCampSpotInLitCone(botAI, *bot);
     }
 
-    TooCloseToCreatureTrigger tooCloseToBlizzard(botAI);
-    return tooCloseToBlizzard.TooCloseToCreature(NPC_SIF_BLIZZARD, ULDUAR_THORIM_SIF_BLIZZARD_RADIUS);
+    return botAI->GetBot()->FindNearestCreature(NPC_SIF_BLIZZARD, ULDUAR_THORIM_SIF_BLIZZARD_RADIUS, true) != nullptr;
 }
 }

@@ -8,10 +8,32 @@
 #define PLAYERBOTS_ULDTARGETS_H
 
 #include "Define.h"
+#include "ObjectGuid.h"
 
 class PlayerbotAI;
 class Unit;
 
 Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry);
+
+// every lookup inside sees the first read, so never open one around code that attacks, moves or casts
+class UldTargetReadScope
+{
+public:
+    explicit UldTargetReadScope(PlayerbotAI* botAI);
+    ~UldTargetReadScope();
+
+    UldTargetReadScope(UldTargetReadScope const&) = delete;
+    UldTargetReadScope& operator=(UldTargetReadScope const&) = delete;
+
+private:
+    friend Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry);
+
+    static GuidVector const* Shared(PlayerbotAI* botAI);
+
+    PlayerbotAI* _botAI;
+    UldTargetReadScope* _outer;
+    bool _read = false;
+    GuidVector _units;
+};
 
 #endif

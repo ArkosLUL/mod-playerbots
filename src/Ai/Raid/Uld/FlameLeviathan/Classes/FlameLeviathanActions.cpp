@@ -95,6 +95,7 @@ char const* HazardBranch(Unit* hazard)
 
 bool FlameLeviathanVehicleAction::CastVehicle(uint32 spellId, Unit* target, uint32 cooldownMs)
 {
+    _sight.Invalidate();
     if (!target || !_vehicleBase)
         return false;
 
@@ -119,6 +120,7 @@ void FlameLeviathanVehicleAction::NoteLiftShot(Unit* lift)
 
 bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
 {
+    _sight.Invalidate();
     _vehicleBase = bot->GetVehicleBase();
     if (!_vehicleBase || !bot->GetVehicle())
         return false;
@@ -129,7 +131,7 @@ bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner)
         _turnWaitMs = 0;
 
-    Unit* target = FlameLeviathanWeaponTarget(botAI, bot, _vehicleBase);
+    Unit* target = FlameLeviathanWeaponTarget(_sight, bot, _vehicleBase);
 
     switch (_vehicleBase->GetEntry())
     {
@@ -231,6 +233,7 @@ bool FlameLeviathanVehicleAction::LoadIntoCatapult(bool& held)
         return false;
 
     held = GrabInFlight();
+    _sight.Invalidate();
     if (held || !botAI->CastVehicleSpell(SPELL_FL_LOAD_INTO_CATAPULT, _vehicleBase))
         return false;
 
@@ -303,6 +306,7 @@ bool FlameLeviathanVehicleAction::FirstAidKit()
         _vehicleBase->GetSpellHistory()->HasCooldown(SPELL_FL_FIRST_AID_KIT))
         return false;
 
+    _sight.Invalidate();
     if (!botAI->CastVehicleSpell(SPELL_FL_FIRST_AID_KIT, _vehicleBase) || !passenger->HasAura(SPELL_FL_FIRST_AID_KIT))
     {
         _vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_FIRST_AID_KIT, 0, Milliseconds(ULDUAR_FL_FIRST_AID_KIT_RETRY_MS));
@@ -419,14 +423,17 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
     if (thrown)
         return true;
 
-    if (Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, 0.0f, ULDUAR_FL_RAM_CONE_RADIUS, 0.0f))
+    if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, 0.0f, ULDUAR_FL_RAM_CONE_RADIUS, 0.0f))
+    {
+        _sight.Invalidate();
         if (FlameLeviathanFaceForCone(_vehicleBase, add, ULDUAR_FL_RAM_CONE_HALF_ANGLE,
                                       ULDUAR_FL_RAM_CONE_RADIUS))
             if (CastVehicle(SPELL_FL_DEMOLISHER_RAM, add, ULDUAR_FL_DEMOLISHER_RAM_COOLDOWN_MS))
                 return true;
+    }
 
     if (!wantBarrel)
-        if (Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, ULDUAR_FL_HURL_BOULDER_MIN_RANGE,
+        if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, ULDUAR_FL_HURL_BOULDER_MIN_RANGE,
                                               ULDUAR_FL_HURL_BOULDER_MAX_RANGE, ULDUAR_FL_CANNON_SPLASH))
             if (CastVehicle(SPELL_FL_HURL_BOULDER, add))
                 return true;
@@ -444,6 +451,7 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
     if ((FlameLeviathanIsPursued(bot) || FlameLeviathanIsRamTarget(bot)) && demolisher &&
         !demolisher->HasAura(SPELL_FL_INCREASED_SPEED))
     {
+        _sight.Invalidate();
         if (CastVehicleSelfSpell(botAI, _vehicleBase, SPELL_FL_INCREASED_SPEED, ULDUAR_FL_INCREASED_SPEED_COST,
                                  ULDUAR_FL_SPEED_RECAST_MS))
         {
@@ -497,14 +505,14 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
         if (CastVehicle(SPELL_FL_MORTAR, frozen, ULDUAR_FL_MORTAR_COOLDOWN_MS))
             return true;
 
-    if (Unit* lift = FlameLeviathanMechanolift(botAI))
+    if (Unit* lift = FlameLeviathanMechanolift(_sight))
         if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
         {
             NoteLiftShot(lift);
             return true;
         }
 
-    if (Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, 0.0f, ULDUAR_FL_MORTAR_MAX_RANGE,
+    if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, 0.0f, ULDUAR_FL_MORTAR_MAX_RANGE,
                                           ULDUAR_FL_MORTAR_SPLASH))
         if (CastVehicle(SPELL_FL_MORTAR, add, ULDUAR_FL_MORTAR_COOLDOWN_MS))
             return true;
@@ -526,7 +534,7 @@ bool FlameLeviathanVehicleAction::SiegeEngineAction(Unit* target)
     if (_vehicleBase->GetPower(POWER_ENERGY) < needed)
         return false;
 
-    Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, 0.0f, ULDUAR_FL_RAM_CONE_RADIUS, 0.0f);
+    Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, 0.0f, ULDUAR_FL_RAM_CONE_RADIUS, 0.0f);
     Unit* shot = add ? add : target;
 
     if (!shot)
@@ -551,13 +559,16 @@ bool FlameLeviathanVehicleAction::SiegeEngineTurretAction(Unit* target)
     {
         Unit* siege = FlameLeviathanRiddenVehicle(bot);
         if (siege && !siege->HasAura(SPELL_FL_SHIELD_GENERATOR))
+        {
+            _sight.Invalidate();
             if (CastVehicleSelfSpell(botAI, _vehicleBase, SPELL_FL_SHIELD_GENERATOR, 0,
                                      ULDUAR_FL_SHIELD_GENERATOR_COOLDOWN_MS))
                 if (siege->HasAura(SPELL_FL_SHIELD_GENERATOR))
                     return true;
+        }
     }
 
-    if (Unit* lift = FlameLeviathanMechanolift(botAI))
+    if (Unit* lift = FlameLeviathanMechanolift(_sight))
         if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET_SIEGE, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
         {
             NoteLiftShot(lift);
@@ -573,7 +584,7 @@ bool FlameLeviathanVehicleAction::SiegeEngineTurretAction(Unit* target)
         if (post >= 0)
         {
             Position const point = FlameLeviathanCornerPostPoint(static_cast<uint8>(post));
-            if (Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, ULDUAR_FL_FIRE_CANNON_MIN_RANGE,
+            if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, ULDUAR_FL_FIRE_CANNON_MIN_RANGE,
                                                   ULDUAR_FL_FIRE_CANNON_MAX_RANGE, ULDUAR_FL_CANNON_SPLASH, &point,
                                                   ULDUAR_FL_CORNER_HOLD_RADIUS))
                 if (CastVehicle(SPELL_FL_FIRE_CANNON, add))
@@ -581,7 +592,7 @@ bool FlameLeviathanVehicleAction::SiegeEngineTurretAction(Unit* target)
         }
     }
 
-    if (Unit* add = FlameLeviathanBestAdd(botAI, _vehicleBase, ULDUAR_FL_FIRE_CANNON_MIN_RANGE,
+    if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, ULDUAR_FL_FIRE_CANNON_MIN_RANGE,
                                           ULDUAR_FL_FIRE_CANNON_MAX_RANGE, ULDUAR_FL_CANNON_SPLASH))
         if (CastVehicle(SPELL_FL_FIRE_CANNON, add))
             return true;
@@ -602,15 +613,18 @@ bool FlameLeviathanVehicleAction::ChopperAction(Unit* target)
         return true;
 
     if (target && !_vehicleBase->HasInArc(M_PI / 2.0f, target))
+    {
+        _sight.Invalidate();
         if (CastVehicleSelfSpell(botAI, _vehicleBase, SPELL_FL_TAR, 0, ULDUAR_FL_TAR_COOLDOWN_MS))
             return true;
+    }
 
     if (_vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_SONIC_HORN_COST)
         return false;
 
     Unit* shot = FlameLeviathanIsTarLead(botAI, bot)
                      ? nullptr
-                     : FlameLeviathanBestAdd(botAI, _vehicleBase, 0.0f,
+                     : FlameLeviathanBestAdd(_sight, _vehicleBase, 0.0f,
                                              ULDUAR_FL_SONIC_HORN_CONE_RADIUS, 0.0f);
     if (!shot)
         shot = target;
@@ -681,6 +695,7 @@ bool FlameLeviathanInterruptVentsAction::Execute(Event /*event*/)
 
 bool FlameLeviathanDriveAction::Execute(Event /*event*/)
 {
+    _sight.Invalidate();
     _vehicleBase = bot->GetVehicleBase();
     if (!_vehicleBase || !FlameLeviathanIsDriver(bot))
         return false;
@@ -713,7 +728,7 @@ bool FlameLeviathanDriveAction::Execute(Event /*event*/)
 
     bool const ventDuty = !stunned && FlameLeviathanIsVentReserve(bot) && FlameLeviathanVentWindowOpen(bot, boss);
 
-    Unit* hazard = GetFlameLeviathanNearestTowerHazard(botAI, _vehicleBase, FL_TOWER_ALL,
+    Unit* hazard = GetFlameLeviathanNearestTowerHazard(_sight, _vehicleBase, FL_TOWER_ALL,
                                                        ULDUAR_FL_TOWER_HAZARD_MARGIN, ventDuty ? FL_TOWER_STORM : 0);
 
     if (!hazard)
@@ -800,9 +815,11 @@ void FlameLeviathanDriveAction::ResetKite()
 Unit* FlameLeviathanDriveAction::NearestCrate(float radius)
 {
     Unit* nearest = nullptr;
-    GuidVector npcs = AI_VALUE(GuidVector, "nearest npcs");
-    for (auto const& guid : npcs)
+    for (auto const& guid : _sight.NearestNpcs())
     {
+        if (guid.GetEntry() != NPC_FL_PYRITE_CONTAINER)
+            continue;
+
         Unit* crate = botAI->GetUnit(guid);
         if (!crate || crate->GetEntry() != NPC_FL_PYRITE_CONTAINER)
             continue;
@@ -861,7 +878,7 @@ bool FlameLeviathanDriveAction::ClearHazard(Unit* hazard, Unit* keepInReachOf)
     };
 
     std::vector<Unit*> hazards;
-    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_ALL, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, hazards);
+    GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_ALL, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, hazards);
 
     Position const here = _vehicleBase->GetPosition();
     auto const usable = [&](Position const& goal)
@@ -1033,7 +1050,7 @@ bool FlameLeviathanDriveAction::RushToVents(Unit* boss)
         return false;
 
     if (FlameLeviathanShouldClearBatteringRam(botAI, bot) ||
-        GetFlameLeviathanNearestTowerHazard(botAI, _vehicleBase, FL_TOWER_ALL, ULDUAR_FL_TOWER_HAZARD_MARGIN,
+        GetFlameLeviathanNearestTowerHazard(_sight, _vehicleBase, FL_TOWER_ALL, ULDUAR_FL_TOWER_HAZARD_MARGIN,
                                             FL_TOWER_STORM))
         return false;
 
@@ -1058,7 +1075,7 @@ bool FlameLeviathanDriveAction::RushToVents(Unit* boss)
             return false;
 
     std::vector<Unit*> fires;
-    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
     if (!LegClearOfHazards(_vehicleBase, _vehicleBase->GetPosition(), landing, fires, 0.0f))
         return false;
 
@@ -1069,6 +1086,7 @@ bool FlameLeviathanDriveAction::RushToVents(Unit* boss)
         return true;
     }
 
+    _sight.Invalidate();
     if (!CastVehicleSelfSpell(botAI, _vehicleBase, SPELL_FL_STEAM_RUSH, ULDUAR_FL_STEAM_RUSH_COST,
                               ULDUAR_FL_STEAM_RUSH_COOLDOWN_MS))
         return false;
@@ -1083,7 +1101,7 @@ std::optional<Position> FlameLeviathanDriveAction::DetourAroundFire(Unit* boss, 
                                                                     float margin, float maxTurn)
 {
     std::vector<Unit*> fires;
-    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
     if (fires.empty())
         return std::nullopt;
 
@@ -1193,7 +1211,7 @@ bool FlameLeviathanDriveAction::Kite(Unit* boss, char const*& branch)
 
     Position goal = ring[_kiteIdx];
     std::vector<Unit*> fires;
-    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
     Position const here = _vehicleBase->GetPosition();
     if (!LegClearOfHazards(_vehicleBase, here, PointToward(here, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD), fires,
                            fireMargin))
@@ -1208,7 +1226,7 @@ bool FlameLeviathanDriveAction::Kite(Unit* boss, char const*& branch)
         {
             float const rerouteScan = ULDUAR_FL_KITE_REROUTE_LOOKAHEAD + ULDUAR_FL_INFERNO_RADIUS +
                                       DEFAULT_WORLD_OBJECT_SIZE + _vehicleBase->GetObjectSize() + fireMargin;
-            GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, rerouteScan, fires);
+            GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_FLAMES, rerouteScan, fires);
             int32 const reroute = KiteAwayNode(_vehicleBase, boss, ring, &fires, fireMargin);
             if (reroute >= 0 && reroute != _kiteIdx)
             {
@@ -1271,7 +1289,7 @@ bool FlameLeviathanDriveAction::Catapult(Unit* boss)
 std::optional<Position> FlameLeviathanDriveAction::DetourToClearGoal(Unit* boss, Position const& goal)
 {
     std::vector<Unit*> fires;
-    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    GetFlameLeviathanTowerHazards(_sight, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
     if (!LegClearOfHazards(_vehicleBase, goal, goal, fires, ULDUAR_FL_TOWER_HAZARD_MARGIN))
         return std::nullopt;
 

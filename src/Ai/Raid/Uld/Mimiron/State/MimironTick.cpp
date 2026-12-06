@@ -120,6 +120,7 @@ bool MimironTick(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID)
         return false;
 
+    UldTargetReadScope const share(botAI);
     MimironState& state = mimironStates.For(bot->GetInstanceId());
     uint32 const lastScanMs = state.obs.scanMs;
     TickMimironObs(state, botAI, bot);
