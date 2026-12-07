@@ -634,9 +634,6 @@ class TankForm(NamedTuple):
 
 
 def tank_forms(trace: Trace) -> list[TankForm]:
-    """Each warrior or druid tank's first Defensive Stance or bear form gained in the pull, its first death
-    if it held neither then, and his plain swings that landed on it before the earlier of the two. A tank
-    already in it when the trace starts gains nothing."""
     boss = boss_of(trace)
     held = duties(trace)
     classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}

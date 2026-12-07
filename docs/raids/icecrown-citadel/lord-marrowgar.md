@@ -126,7 +126,7 @@ victim on every swing.
   the first. A human tank in the victim's place gets `CallHumanTankDefensive` at the window and under 40%.
 - **Stance**: a warrior tank out of Defensive Stance takes it first (`icc lm tank stance`, above the
   stand walk). The class stance node sits below the walk, so a warrior carrying no stance into the
-  engage walked to its stand without one for 9 s: his plain swings landed about 12% heavier, and
+  engage walked to its stand without one for 9 s: his plain swings landed about 14% heavier, and
   Shield Block and Taunt were unusable. Bear tanks shift within 1.5 s on their own, and forcing it
   would undo a druid tank's caster form for Rebirth.
 - **Raid**: Bone Storm (ticks in [Mechanics](#mechanics)) is physical and unreduced by armor.
@@ -186,7 +186,7 @@ Souls past the engage there (icch20's off-tank had for 13 s, a wipe).
 **Open**, ranked by 25H deaths on `6e1e78f04`:
 
 1. The engage, design B: the protection warrior main tank walked to its stand with no stance until
-   9 s in, under plain swings landing from behind 12% heavier (median 27.9k against 24.5k in
+   9 s in, under plain swings landing from behind 14% heavier (median 27.9k against 24.5k in
    Defensive Stance), and died at 0:06 in 3 of 10 B pulls, 5 of 40 over four builds; the paladin
    main tanks of A and C never did in 80. icch26 then lost the bear alone to Bone Slice, a wipe; it
    now takes the stance first ([Defensives](#defensives)).
@@ -234,4 +234,5 @@ tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `
 `normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
 `pull` spans, swings during one, its `held` and `short` time in them, deaths in the phase's first
 25 s), `--stance` (each warrior or druid tank's Defensive Stance or bear form gained in the pull, from
-its `aura` rows, and his plain swings on it before then, or its death out of one), `--cheats`.
+its `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are
+gains, so one held from before the trace shows none), `--cheats`.
