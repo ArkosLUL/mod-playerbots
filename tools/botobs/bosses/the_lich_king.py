@@ -483,7 +483,6 @@ def show_adds(trace: Trace) -> None:
 
 
 def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
-    """Per Shambling: `(t, victim)` at each snapshot that carries it, 0 while it has none."""
     out: dict[int, list[tuple[int, int]]] = {}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
@@ -504,7 +503,6 @@ def victim_label(trace: Trace, victim: int) -> str:
 
 
 def add_casts(trace: Trace, entry: int) -> collections.Counter:
-    """Per `(caster, spell)`: casts by non-tank members aimed at a unit of `entry`."""
     roster = roster_guids(trace)
     return collections.Counter(
         (rec["s"], rec.get("sp")) for rec in trace.of("cast")

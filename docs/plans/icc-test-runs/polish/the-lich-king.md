@@ -51,10 +51,11 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Fixes in place:**
 
-- r1: no non-tank on-attacker DoTs, no healer target pickers (whole fight),
-  no Army of the Dead in phase one and the winters; the free tank taunts
-  Shamblings first, holds its taunt off ghouls while a Shambling emerges, and
-  picks its own Shambling first. Verdict: pending.
+- r1: no non-tank on-attacker DoTs, no healer target pickers (whole fight;
+  the resolver hands healers him outside the winters), no Army of the Dead
+  in phase one and the winters; the free tank taunts Shamblings first, holds
+  its taunt off ghouls while a Shambling emerges, and picks its own Shambling
+  first. Verdict: pending.
 
 **Ideas tried and rejected:** none.
 
@@ -119,8 +120,9 @@ holds the pile):
 
 - `LichKingDefinition.cpp:79-83`: `icc lich king add dot hold` blocks
   `DebuffOnAttacker` for non-tanks while live; `healer target hold` blocks a
-  healer's target pickers while live (the healer keeps him as its target, or
-  none; the raid healer engine keeps it in combat); `army hold` blocks
+  healer's target pickers while live, and `ResolveTarget` hands a healer him
+  in phase one, two, three and the outro (no skull), so a holy paladin keeps
+  Judgement of Light; `army hold` blocks
   `army of the dead` in phase one and the winters.
 - `AssignTaunts`: the free tank's taunt goes to the nearest loose Shambling
   first, and to no ghoul while a Shambling is still emerging.
@@ -136,8 +138,9 @@ Shared code: none. pb-check (`PB_JOBS=4`) green.
 **Next window should show** in `--shamblings`: each Shambling on a tank except
 its first seconds after emerging, no first victim an army ghoul, non-tank
 casts on Shamblings near zero (Tranquilizing Shot and heroic Frenzy duties
-only); `lk.taunt` `add` on each Shambling within about a second of emerging;
-Shambling melee and Shockwave deaths far under 98 over six pulls. 25n should
-reach the first winter with most of the raid alive.
+only); healers' `lk.target` `boss` in phase one; `lk.taunt` `add` on each
+Shambling within about a second of emerging; Shambling melee and Shockwave
+deaths far under 98 over six pulls. 25n should reach the first winter with
+most of the raid alive.
 
 **Verdict on the previous fix:** none, first round.

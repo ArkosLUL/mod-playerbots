@@ -309,11 +309,12 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
 Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
 {
     Player* bot = botAI->GetBot();
-    if (!IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
+    bool const healer = IsLkHealer(bot);
+    if (!healer && !IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
     bool const braked = st.brake.count(bot->GetGUID()) != 0;
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
+    if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
         if (!braked || skull != boss)
         {
             if (RaidObs::Active())

@@ -188,17 +188,18 @@ after its last scan (`LateState`: platform or Frostmourne).
   per instance, the floor rescue.
 - **Hooks**: lust in phase one, opener boss 36597, shadow and frost resistance.
 
-`GetLkTarget` (`lk.target`), tanks and DPS, per bot per ms: a player's skull (not him for a braked
-bot); in the outro him while levitating; then the late picks (Val'kyr bucket, siphoner, Vile Spirit,
-warden, Wicked Spirit), and inside Frostmourne nothing else; nothing on a vehicle or under Harvest
-Soul's stun. Winters: spirit tanks their spirit, the free tank then a leftover; ranged DPS the sphere
-within 30 yd nearest its target, else a spirit or leftover in that reach; melee DPS the held spirit or
-leftover, then any. Phase one: the holder him; the free tank its lowest Shambling, else the nearest
-loose add, a Shambling first, else its lowest own; the stand-in a loose ghoul, else its healthiest,
-which keeps threat and the plague's fodder alive longest; heroic melee DPS a Frenzied Shambling; else
-him. Phases two and three: the free tank a loose or its own spirit, ranged a leftover sphere (it
-still knocks its target off the platform), DPS the lowest spirit, else him; a melee bot on a spirit
-within 12 yd of him leaves its stack node (`lk.stack` `p2 spirit`). A braked bot gets nothing for him.
+`GetLkTarget` (`lk.target`), tanks, DPS and healers, per bot per ms: a player's skull, not for a
+healer (not him for a braked bot); in the outro him while levitating; then the late picks (Val'kyr
+bucket, siphoner, Vile Spirit, warden, Wicked Spirit), and inside Frostmourne nothing else; nothing on
+a vehicle or under Harvest Soul's stun. Winters: spirit tanks their spirit, the free tank then a
+leftover; ranged DPS the sphere within 30 yd nearest its target, else a spirit or leftover in that
+reach; melee DPS the held spirit or leftover, then any; healers nothing. Phase one: the holder him;
+the free tank its lowest Shambling, else the nearest loose add, a Shambling first, else its lowest
+own; the stand-in a loose ghoul, else its healthiest, which keeps threat and the plague's fodder alive
+longest; heroic melee DPS a Frenzied Shambling; else him. Phases two and three: the free tank a loose
+or its own spirit, ranged a leftover sphere (it still knocks its target off the platform), DPS the
+lowest spirit, else him; a melee bot on a spirit within 12 yd of him leaves its stack node (`lk.stack`
+`p2 spirit`). A braked bot gets nothing for him.
 
 Rules: `OwnTargeting`; a `Block` of the pickers, follow, random moves and the pet picker while the
 resolver holds a tank or DPS bot; while live, `DebuffOnAttacker` blocked for non-tanks
@@ -219,9 +220,10 @@ Source, then the choice:
   damage held near them; tanks' isn't, their area threat holds the pile.
 - Script (an add keeps its top threat), `--shamblings` on `71cd04ca2` (warlocks' Seed of Corruption
   on attacker, hunters' Serpent Sting, healers' wands and Army of the Dead ghouls held Shamblings off
-  the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add; the
-  free tank's single taunt goes to Shamblings, held for one emerging, and its pick to its own
-  Shambling, since a ghoul's hit is negligible and a Shambling's one-shots a non-tank.
+  the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add, a
+  healer's target only him, which a holy paladin's Judgement of Light needs; the free tank's single
+  taunt goes to Shamblings, held for one emerging, and its pick to its own Shambling, since a ghoul's
+  hit is negligible and a Shambling's one-shots a non-tank.
 - WH: the plague cured once delivered, by one curer. WT, WH: Enrage answered by hunters only
   (Anesthetic Poison needs weapon poisons bots don't manage), stuns only on heroic Frenzy.
 - Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every
