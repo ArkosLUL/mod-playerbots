@@ -51,9 +51,11 @@ void ReadSpikes(LmState& state, Player* bot, uint32 now)
     state.spikeMs = now;
     state.spikes.clear();
     state.spikeFar.clear();
+    state.spikeHealer.clear();
     state.rangedDps.clear();
 
     std::vector<Creature*> spikes;
+    std::vector<ObjectGuid> healerSpikes;
     std::vector<Player*> melee;
     Player* mainTank = nullptr;
     ForEachMember(bot,
@@ -69,7 +71,11 @@ void ReadSpikes(LmState& state, Player* bot, uint32 now)
                           Unit* base = member->GetVehicleBase();
                           Creature* spike = base ? base->ToCreature() : nullptr;
                           if (spike && spike->IsAlive() && IsSpikeEntry(spike->GetEntry()))
+                          {
                               spikes.push_back(spike);
+                              if (PlayerbotAI::IsHeal(member))
+                                  healerSpikes.push_back(spike->GetGUID());
+                          }
                           return;
                       }
 
@@ -88,6 +94,8 @@ void ReadSpikes(LmState& state, Player* bot, uint32 now)
                                          { return member->GetExactDist2d(spike) <= LM_MELEE_SPIKE_REACH; });
         state.spikes.push_back(spike->GetGUID());
         state.spikeFar.push_back(sliced || !reached);
+        state.spikeHealer.push_back(std::find(healerSpikes.begin(), healerSpikes.end(), spike->GetGUID()) !=
+                                    healerSpikes.end());
     }
 }
 
@@ -132,6 +140,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
     float const stormReach = PlayerbotAI::IsRanged(bot) ? LM_STORM_RANGED_REACH : LM_MELEE_SPIKE_REACH;
     std::vector<Creature*> spikes;
     std::vector<Creature*> farSpikes;
+    std::vector<Creature*> healerSpikes;
     for (size_t i = 0; i < state->spikes.size(); ++i)
     {
         Creature* spike = map->GetCreature(state->spikes[i]);
@@ -141,6 +150,8 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
         spikes.push_back(spike);
         if (state->spikeFar[i])
             farSpikes.push_back(spike);
+        if (state->spikeHealer[i])
+            healerSpikes.push_back(spike);
     }
 
     if (spikes.empty())
@@ -153,20 +164,29 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
     {
         Player* mainTank = GetMainTank(bot);
         Creature* pick = nullptr;
+        bool pickHealer = false;
         for (Creature* spike : spikes)
         {
             if (bot->GetExactDist2d(spike) > LM_MELEE_SPIKE_REACH ||
                 (mainTank && spike->GetExactDist2d(mainTank) <= LM_SLICE_KEEPOUT))
                 continue;
-            if (!pick || bot->GetExactDist2d(spike) < bot->GetExactDist2d(pick))
+
+            bool const healer = std::find(healerSpikes.begin(), healerSpikes.end(), spike) != healerSpikes.end();
+            if (!pick || (healer && !pickHealer) ||
+                (healer == pickHealer && bot->GetExactDist2d(spike) < bot->GetExactDist2d(pick)))
+            {
                 pick = spike;
+                pickHealer = healer;
+            }
         }
 
-        NoteSpike(bot, pick ? "melee" : "boss");
+        NoteSpike(bot, !pick ? "boss" : pickHealer ? "healer" : "melee");
         return pick ? pick : boss;
     }
 
-    std::vector<Creature*> const& pool = farSpikes.empty() ? spikes : farSpikes;
+    std::vector<Creature*> const& pool = !healerSpikes.empty() ? healerSpikes
+                                         : farSpikes.empty()   ? spikes
+                                                               : farSpikes;
     int32 const index = IndexOf(state->rangedDps, bot->GetGUID());
     if (index < 0)
     {
@@ -176,7 +196,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
 
     std::vector<size_t> const sizes = IccBalancedGroupSizes(state->rangedDps.size(), pool.size());
     size_t const bucket = IccAssignedBucketIndex(static_cast<size_t>(index), sizes);
-    NoteSpike(bot, farSpikes.empty() ? "spread" : "far");
+    NoteSpike(bot, !healerSpikes.empty() ? "healer" : farSpikes.empty() ? "spread" : "far");
     return pool[std::min(bucket, pool.size() - 1)];
 }
 }

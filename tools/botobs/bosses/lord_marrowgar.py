@@ -6,6 +6,7 @@
     lord_marrowgar.py <file> --duties   who tanked, stacked, stood inside him and baited Coldflame
     lord_marrowgar.py <file> --storms   each storm's anchors, and who stood on an anchor or the stack
     lord_marrowgar.py <file> --spikes   the spike rule each bot followed
+    lord_marrowgar.py <file> --impaled  how long healers and everyone else stayed on a spike
     lord_marrowgar.py <file> --dodges   the Coldflame dodge branches each bot took
     lord_marrowgar.py <file> --defensives  the tank buttons spent as Bone Slice resumes, calls to a human tank
     lord_marrowgar.py <file> --covers   the raid cooldowns dealt and cast in each Bone Storm
@@ -23,9 +24,11 @@ What the generic views miss here:
   dead or gone.
 - **`lm.stand` is the stand a bot holds, `none` while it holds none.** A melee or caster on a spike
   holds none, so reach can walk it; so does everyone while he walks between stands.
-- **`lm.spike` is the rule that picked, not what was hit.** `skull` a player's mark, `melee` a spike in
-  reach, `far` a ranged on a spike no melee reaches, `spread` a ranged helping on the others, `boss`
-  him.
+- **`lm.spike` is the rule that picked, not what was hit.** `skull` a player's mark, `healer` a spike
+  holding a healer (melee: one in reach), `melee` a spike in reach, `far` a ranged on a spike no melee
+  reaches, `spread` a ranged helping on the others, `boss` him.
+- **An Impaled span runs from the aura to its removal**, else to the member's death or the pull's end;
+  `--impaled` splits them by the roster role, `heal` or any other.
 - **`lm.dodge` writes `clear` whenever a bot is out of every patch**, so a dodge is the row before it:
   `move N` (yards walked), `tight` (the wide clearance was full), `cross` (the walk crosses another
   line, taken only when no walk is clear), `hold` (still walking), `none`, `locked`, `stunned`.
@@ -53,6 +56,7 @@ from __future__ import annotations
 import bisect
 import collections
 import pathlib
+import statistics
 import sys
 from typing import NamedTuple
 
@@ -95,6 +99,7 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 BOSS_ENTRY = 36612
 SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
+IMPALED = 69065
 BONE_SLICE = frozenset({69055, 70814})
 # keep equal to ICC_LM_BOSS_SPOT, the bots' stands are built round it
 BOSS_SPOT = (-401.37, 2211.14)
@@ -452,6 +457,58 @@ def show_spikes(trace: Trace) -> None:
         print(f"  {value:<8} {names(trace, held[value])}")
 
 
+def impaled(trace: Trace) -> list[tuple[int, int, int]]:
+    roster = roster_guids(trace)
+    deaths = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec.get("g")].append(rec["t"])
+    end = pull_end(trace)
+    opened: dict[tuple[int, int], int] = {}
+    spans = []
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if rec.get("sp") != IMPALED or rec.get("d") not in roster:
+            continue
+        key = (rec["d"], rec.get("s"))
+        if not rec.get("r"):
+            opened.setdefault(key, rec["t"])
+        elif key in opened:
+            spans.append((rec["d"], opened.pop(key), rec["t"]))
+    for (guid, _), start in opened.items():
+        stop = min((when for when in deaths[guid] if when >= start), default=end)
+        spans.append((guid, start, stop))
+    return sorted(spans, key=lambda span: (span[1], span[0]))
+
+
+def impaled_by_role(trace: Trace) -> dict[str, list[tuple[int, int, int]]]:
+    out: dict[str, list[tuple[int, int, int]]] = {"healers": [], "others": []}
+    for span in impaled(trace):
+        out["healers" if trace.role(span[0]) == "heal" else "others"].append(span)
+    return out
+
+
+def seconds(ms: float) -> str:
+    return f"{ms / 1000:.1f}s"
+
+
+def show_impaled(trace: Trace) -> None:
+    print("IMPALED")
+    if not mine(trace):
+        return
+    split = impaled_by_role(trace)
+    if not any(split.values()):
+        print("  nobody was Impaled")
+        return
+    for label, spans in split.items():
+        if not spans:
+            print(f"  {label:<8} none")
+            continue
+        lengths = sorted(stop - start for _, start, stop in spans)
+        print(f"  {label:<8} {len(spans)} spans, median {seconds(statistics.median(lengths))}, "
+              f"total {seconds(sum(lengths))}, longest {seconds(lengths[-1])}")
+    for guid, start, stop in split["healers"]:
+        print(f"    {clock(start)}  {trace.name(guid)} {seconds(stop - start)}")
+
+
 def show_dodges(trace: Trace) -> None:
     print("COLDFLAME DODGES")
     if not mine(trace):
@@ -573,6 +630,7 @@ SECTIONS = (
     ("duties", "who tanked, stacked, stood inside him and baited Coldflame", show_duties),
     ("storms", "each storm's anchors, and who stood on an anchor or the stack", show_storms),
     ("spikes", "the spike rule each bot followed", show_spikes),
+    ("impaled", "how long healers and everyone else stayed on a spike", show_impaled),
     ("dodges", "the Coldflame dodge branches each bot took", show_dodges),
     ("defensives", "the tank buttons spent as Bone Slice resumes, calls to a human tank", show_defensives),
     ("covers", "the raid cooldowns dealt and cast in each Bone Storm", show_covers),

@@ -90,6 +90,7 @@ struct LmState
     bool spikesRead = false;
     std::vector<ObjectGuid> spikes;
     std::vector<bool> spikeFar;
+    std::vector<bool> spikeHealer;
     std::vector<ObjectGuid> rangedDps;
 
     std::unordered_map<ObjectGuid, Stand> stands;

@@ -2,8 +2,8 @@
 
     python -m unittest discover -s tools/botobs/tests
 
-A synthetic pull pins the duties, the storm anchors and stands, the spike rules, the dodge counts and
-the cheat filter, and the shared v14 fixture shows every section reads empty on a trace that is not
+A synthetic pull pins the duties, the storm anchors and stands, the spike rules, the Impaled spans, the
+dodge counts and the cheat filter, and the shared v14 fixture shows every section reads empty on a trace that is not
 Marrowgar.
 """
 from __future__ import annotations
@@ -150,6 +150,33 @@ def recentre_pull() -> list[dict]:
         slice_hit(74500, WALL, 30000),
         slice_hit(75500, WALL, 30000),
         slice_hit(80000, WALL, 30000),
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+
+
+MEND = 6105
+
+
+def impale(when: int, victim: int, spike: int, removed: bool = False) -> dict:
+    row = {"t": when, "e": "aura", "d": victim, "s": spike, "sp": lm.IMPALED, "dur": -1, "p": 0}
+    if removed:
+        row["r"] = 1
+    return row
+
+
+def impaled_pull() -> list[dict]:
+    records = pull()[:-1]
+    records[0]["roster"].append({"g": MEND, "n": "Mend", "r": "heal", "c": "x", "h": 0})
+    return records + [
+        impale(13000, MEND, SPIKE),
+        impale(13000, SHIV, SPIKE + 1),
+        impale(13000, 8589934595, SPIKE + 2),
+        {"t": 13500, "e": "aura", "d": SHIV, "s": SHIV, "sp": 48160, "dur": 30000, "p": 0},
+        impale(15500, MEND, SPIKE, removed=True),
+        impale(17000, SHIV, SPIKE + 1, removed=True),
+        impale(40000, ARROW, SPIKE + 3),
+        {"t": 41000, "e": "death", "g": ARROW, "killer": SPIKE + 3},
+        impale(158500, MEND, SPIKE + 4),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -317,6 +344,33 @@ class Recentre(unittest.TestCase):
 
     def test_no_boss_reads_empty(self):
         self.assertEqual(lm.recentres(load(pull())), [])
+
+
+class Impaled(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(impaled_pull())
+
+    def test_spans_end_on_removal_death_or_pull_end(self):
+        self.assertEqual(lm.impaled(self.trace), [(SHIV, 13000, 17000), (MEND, 13000, 15500), (ARROW, 40000, 41000),
+                                                  (MEND, 158500, 160000)])
+
+    def test_impaled_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_impaled(self.trace)
+        self.assertEqual(out.getvalue(), (
+            "IMPALED\n"
+            "  healers  2 spans, median 2.0s, total 4.0s, longest 2.5s\n"
+            "  others   2 spans, median 2.5s, total 5.0s, longest 4.0s\n"
+            "    0:13.000  Mend 2.5s\n"
+            "    2:38.500  Mend 1.5s\n"))
+
+    def test_nobody_impaled(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_impaled(load(pull()))
+        self.assertEqual(out.getvalue(), "IMPALED\n  nobody was Impaled\n")
 
 
 class EveryView(unittest.TestCase):

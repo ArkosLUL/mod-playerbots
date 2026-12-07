@@ -85,8 +85,10 @@ bearing away from the tank spot. Gameobject collision isn't modelled.
 
 `GetLmTarget`, Impaled bots excluded. Main tank and off-tanks: him only, as `tank assist` took off-tanks
 out of the stack to spikes. DPS bots: a player's skull on him or a spike first. With a
-spike up, melee take the nearest within 10 yd unless it is within 8 yd of the main tank; ranged split
-by guid over the spikes no melee reaches, else over all. Otherwise him. In a storm (cast included) only
+spike up, one holding a healer (by spec for a human) goes first, as a healer on a spike heals nobody: melee
+take the nearest within 10 yd unless it is within 8 yd of the main tank, a healer's before any other;
+ranged split by guid over the healers' spikes, else over those no melee reaches, else over all.
+Otherwise him. In a storm (cast included) only
 spikes within 10 yd (melee) or 28 yd (ranged) of the bot count: a heroic spike on an anchor is 32+ yd
 from the stack and nobody walks his lanes for it (it waits for healers or the storm's end). Spikes come
 from Impaled members' vehicle, no sweep. `icc lm targeting` holds the generic pickers while it picks. Once per
@@ -174,7 +176,8 @@ landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
 2. Both tanks stacked still die to the shared swings: 10 of 18 first tank deaths at 25H had the other
    tank within 5 yd, the tanks taking 110-200k in the last 6 s against 40-80k healing on them, a healer
    Impaled in 5 of those 10 pulls. Composition B (protection warrior main tank, bear off-tank) is the
-   worst: 2 of 10 clean.
+   worst: 2 of 10 clean. Healers' spikes now go first ([Targeting](#targeting)); on `0f8518b8e` a
+   healer stayed Impaled a median 2.6 s at 25H, 28 of 198 spans over 4 s (25N 1.8 s, 2 of 80).
 3. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
    then he takes a damage dealer and each swing kills two or three of the inner group (108 swings
    killed 170 at 25H).
@@ -183,7 +186,8 @@ landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
 5. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door, about 0:06.
 
 **Next pulls should show:** `--recentre` with few 25H pulls open as Bone Slice resumes; `--slices` no
-worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
+worse than 70 farther per 30 25H pulls; `--impaled` healers' 25H median well under 2.6 s, with
+Impaled deaths no worse than 15; 25N no worse than its baseline.
 
 ## What a trace answers
 
@@ -193,7 +197,7 @@ worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
 | `lm.duty` | roster | 1 main tank, 2 off-tank, 3 inside, 4 bait, 0 lost |
 | `lm.anchor` | roster | 1 at 180 (every tank), 2 at 60, 3 at 300 |
 | `lm.stand` | per bot | `tank`, `pull`, `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
-| `lm.spike` | per bot | `skull`, `melee`, `far`, `spread`, `boss` |
+| `lm.spike` | per bot | `skull`, `healer`, `melee`, `far`, `spread`, `boss` |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
 | `lm.walk` | per tank bot, on a tank stand | `full` walking to it, `short` to the clear point nearest it, `held` with none 2.5 yd ahead, also while it waits on one, `none` parked |
 | `lm.defensive` | per tank bot | the button offered (cast name), `covered` once one runs, `none` with nothing ready, `idle` outside a window |
@@ -202,7 +206,7 @@ worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
 | haz 72705 | circle | the cross a storm charge is about to drop |
 
 `tools/botobs/bosses/lord_marrowgar.py`: `--phases` (ends with the Berserk margin), `--duties`,
-`--storms`, `--spikes`, `--dodges`, `--defensives` (a window opens 10 s into every `normal` phase; the
+`--storms`, `--spikes`, `--impaled` (Impaled spans, healers apart), `--dodges`, `--defensives` (a window opens 10 s into every `normal` phase; the
 casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at a tank with the other
 tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--recentre` (per
 `normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
