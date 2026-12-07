@@ -193,16 +193,13 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
     char const* kind = "clear";
     if (st->phase == IccBqlPhase::Ground)
     {
+        Player* main = RoleOf(*st, bot) == TankRole::Mirror ? MainTank(*st, bot) : nullptr;
         Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-        if (RoleOf(*st, bot) == TankRole::Mirror)
+        if (main && main != bot)
         {
-            Player* main = MainTank(*st, bot);
-            if (main && main != bot)
-            {
-                keep = main;
-                reach = MIRROR_KEEP;
-                kind = "mirror";
-            }
+            keep = main;
+            reach = MIRROR_KEEP;
+            kind = "mirror";
         }
         else if (target && !PlayerbotAI::IsRanged(bot))
         {

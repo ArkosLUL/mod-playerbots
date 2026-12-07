@@ -456,7 +456,8 @@ def show_heal(trace: Trace) -> None:
           " and from everyone else, absorbs, overhealing\n")
     print("    " + f"{'from':>6}" + "".join(f"{key:>10}" for key in HEAL_COLUMNS))
     for row in rows:
-        print("    " + f"{clock(row['start']).split('.')[0]:>6}" + "".join(f"{row[key] / 1000:>10.0f}" for key in HEAL_COLUMNS))
+        print("    " + f"{clock(row['start']).split('.')[0]:>6}"
+              + "".join(f"{row[key] / 1000:>10.0f}" for key in HEAL_COLUMNS))
 
 
 def show_cc(trace: Trace) -> None:
