@@ -82,6 +82,13 @@ struct SpiritInfo
     bool passive = false;
     bool inCombat = false;
     ObjectGuid victim;
+    bool settled = false;
+};
+
+struct SpiritHold
+{
+    ObjectGuid tank;
+    uint32 sinceMs = 0;
 };
 
 struct SphereInfo
@@ -177,6 +184,7 @@ struct LkState
     std::unordered_set<ObjectGuid> heldAdds;
     uint32 shamblingMs = 0;
     std::vector<SpiritInfo> spirits;
+    std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
     std::vector<SphereInfo> spheres;
     std::vector<TrapInfo> traps;
 

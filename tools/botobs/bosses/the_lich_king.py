@@ -56,8 +56,9 @@ What the generic views miss here:
   cone, and how many died within 1 s; then `lk.boundary`, the melee DPS that stepped out of a
   Shambling's boundary. `--summary` prints it.
 - **`--spirits` reads victims off the snapshots**: per Raging Spirit how long until a tank first held it,
-  each time it left a live tank for another member (by that member's role; a tank alive reads off its
-  snapshot health), and its last snapshot; then the members a spirit's blow killed, by where that
+  how long until `lk.target` first handed it to a DPS bot and to how many, each time it left a live tank
+  for another member (by that member's role; a tank alive reads off its snapshot health), and its last
+  snapshot; then the members a spirit's blow killed, by where that
   spirit stood with its tanks; per winter each spirit tank bot's healing from healers until its death or
   the winter's end and its median distance to the nearest living healer; then `lk.spiritbrake` (a DPS
   bot at 90% of a spirit's tank's threat until 80%). `--summary` prints it.
@@ -543,14 +544,21 @@ def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
     return out
 
 
-def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
+def dps_pickers(trace: Trace, wanted: str) -> dict[int, tuple[set[int], int]]:
+    """Per unit the DPS bots lk.target handed it under the rule `wanted`, and the first such pick."""
     out: dict[int, tuple[set[int], int]] = {}
     for rec in sorted(notes(trace, "lk.target"), key=lambda rec: rec["t"]):
         rule, _, word = str(rec.get("txt", "")).partition(" ")
-        unit = unit_of(trace, word) if rule == "shambling" else None
+        if rule != wanted or trace.role(rec.get("g", 0)) not in ("melee", "ranged"):
+            continue
+        unit = unit_of(trace, word)
         if unit is not None:
             out.setdefault(unit, (set(), rec["t"]))[0].add(rec.get("g", 0))
     return out
+
+
+def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
+    return dps_pickers(trace, "shambling")
 
 
 def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -> str:
@@ -877,6 +885,7 @@ def spirit_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
     tanks = {guid for guid in roster if trace.role(guid) == "tank"}
     alive = alive_check(trace, tanks)
+    pickers = dps_pickers(trace, "spirit")
     rows = []
     for unit, samples in spirit_samples(trace).items():
         held = next((when for when, victim, _ in samples if victim in tanks), None)
@@ -888,8 +897,10 @@ def spirit_rows(trace: Trace) -> list[dict]:
             if last in tanks and victim != last and victim in roster and victim not in tanks and alive(last, when):
                 flips[trace.role(victim)] += 1
             last = victim
+        bots, since = pickers.get(unit, (set(), None))
         rows.append({"unit": unit, "seen": samples[0][0], "held_after": held - samples[0][0] if held is not None
-                     else None, "flips": flips, "end": samples[-1][0], "health": samples[-1][2]})
+                     else None, "dps": len(bots), "dps_after": max(since - samples[0][0], 0) if bots else None,
+                     "flips": flips, "end": samples[-1][0], "health": samples[-1][2]})
     return rows
 
 
@@ -963,15 +974,18 @@ def show_spirits(trace: Trace) -> None:
     if not rows:
         print("  no Raging Spirit in the snapshots")
     else:
-        print("  each Raging Spirit: how long until a tank held it, the members it left a live tank for, its end")
+        print("  each Raging Spirit: how long until a tank held it and until the first DPS bot picked it, the members"
+              " it left a live tank for, its end")
     for row in rows:
         after = row["held_after"]
         held = f"on a tank after {after / 1000:.1f} s" if after is not None else "never on a tank"
+        dps = f"{row['dps']} DPS after {row['dps_after'] / 1000:.1f} s" if row["dps"] else "no DPS"
         flips = sum(row["flips"].values())
         left = f"{flips} flip(s) to {counted(row['flips'])}" if flips else "no flip"
         end = (f"gone {clock(row['end'])}" if row["end"] + SHAMBLING_GONE_MS < icc.pull_end(trace)
                else f"{row['health']:.0f}% at the end")
-        print(f"    {clock(row['seen'])}  {trace.name(row['unit'])} {row['unit'] & COUNTER_MASK}  {held}; {left}; {end}")
+        print(f"    {clock(row['seen'])}  {trace.name(row['unit'])} {row['unit'] & COUNTER_MASK}  {held}; {dps}; {left};"
+              f" {end}")
     causes = spirit_death_causes(trace)
     order = ("before a tank held it", "after it left a live tank", "after its tank died", "while a tank held it")
     print("  deaths to spirits: " + (", ".join(f"{causes[cause]} {cause}" for cause in order if causes[cause])

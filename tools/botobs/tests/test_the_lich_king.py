@@ -695,8 +695,10 @@ class Spirits(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_spirits, load(spirit_pull())), (
             "SPIRITS\n"
-            "  each Raging Spirit: how long until a tank held it, the members it left a live tank for, its end\n"
-            "    1:04.000  Raging Spirit 975  on a tank after 4.0 s; 1 flip(s) to melee 1; gone 1:30.000\n"
+            "  each Raging Spirit: how long until a tank held it and until the first DPS bot picked it, the members"
+            " it left a live tank for, its end\n"
+            "    1:04.000  Raging Spirit 975  on a tank after 4.0 s; 2 DPS after 1.0 s; 1 flip(s) to melee 1;"
+            " gone 1:30.000\n"
             "  deaths to spirits: 1 before a tank held it, 1 after it left a live tank, 1 while a tank held it\n"
             "  spirit tanks per winter: healing from healers, the nearest living healer (median), death\n"
             "    winter1  Bulwark at (-7, 62) 1.0k/s, healer 13 yd; Bastion at (7, 62) 0.0k/s, healer 13 yd,"
@@ -707,6 +709,11 @@ class Spirits(unittest.TestCase):
         records = spirit_pull() + [frame(95000, ((BULWARK, spot(-7, 62), 0, 0.0),)),
                                    frame(96000, ((RAGING, spot(0, 51), MEND, 2.0),)), blow(97000, MEND, RAGING)]
         self.assertIn("1 after it left a live tank, 2 after its tank died\n", printed(lk.show_spirits, load(records)))
+
+    def test_a_spirit_only_its_tank_picked_has_no_dps(self):
+        records = [rec for rec in spirit_pull() if not (rec.get("k") == "lk.target" and rec.get("g") in (SHIV, ARCANE)
+                                                        and str(rec.get("txt", "")).startswith("spirit"))]
+        self.assertIn("  on a tank after 4.0 s; no DPS; 1 flip(s)", printed(lk.show_spirits, load(records)))
 
     def test_a_pull_with_no_spirit_says_so(self):
         out = printed(lk.show_spirits, load(phase_one_only()))
