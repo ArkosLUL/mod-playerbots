@@ -174,6 +174,12 @@ cleave exists on all four); same code with a real player in the raid, whose
 fanatics count as anyone's. Probe `ldw.cleave` (`walk`, `parked`, `blocked`,
 `clear`); reader `--cleave` (tested, not in `--summary`). Shared code: none.
 
+**Review fix.** The walk (`ACTION_RAID + 7`) outranks reach heal, battle res
+and the Dominate Mind duty walk, so it pulled those bots back to the spot while
+a fanatic stood near it. A stand reached once now lets go when its bot is moved
+2.5 yd off onto cone-free ground, and a bot on a Dominate Mind duty takes none
+(`ldw.cleave` `duty`).
+
 **Next window should show.** 25H `--cleave`: bystander hits before the first
 tank death well under 562 (melee under 396), Shadow Cleave deaths under 42,
 and most remaining hits on bots reading `blocked` or `walk`, few on `parked` or

@@ -376,7 +376,6 @@ def cleave_pull() -> list[dict]:
         cleave(20000, BULWARK),
         cleave(20000, MEND),
         {"t": 30000, "e": "death", "g": AEGIS, "killer": FANATIC},
-        # After the first tank death the cascade is no longer the stand's to answer.
         cleave(31000, ARKOS),
         {"t": 40000, "e": "end", "out": "wipe"},
     ]

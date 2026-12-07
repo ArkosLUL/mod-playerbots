@@ -23,6 +23,7 @@ struct LdwCleaveStand
     Position anchor;
     ObjectGuid target;
     bool parked = false;
+    bool reached = false;
 };
 
 struct LdwState

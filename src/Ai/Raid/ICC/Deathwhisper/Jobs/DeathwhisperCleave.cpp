@@ -204,6 +204,13 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
         return;
     }
 
+    if (state.ccDuty.count(guid))
+    {
+        state.cleaveStands.erase(guid);
+        RaidObs::NoteDerived(bot, "ldw.cleave", "duty");
+        return;
+    }
+
     bool const melee = PlayerbotAI::IsMelee(bot);
     Unit* target = PlayerbotAI::IsHeal(bot) ? nullptr : CurrentTarget(botAI);
     if (target && !target->IsAlive())
@@ -211,6 +218,7 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
 
     std::vector<CleaveZone> const zones = CleaveZones(bot, state);
     std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
+    bool const inCone = InAnyZone(zones, bot->GetPositionX(), bot->GetPositionY(), CLEAVE_DANGER_MARGIN);
 
     auto const held = state.cleaveStands.find(guid);
     if (held != state.cleaveStands.end())
@@ -220,14 +228,18 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
         {
             float const distance = bot->GetExactDist2d(stand.spot);
             stand.parked = stand.parked ? distance <= CLEAVE_UNPARK : distance <= CLEAVE_PARK;
-            RaidObs::NoteDerived(bot, "ldw.cleave", stand.parked ? "parked" : "walk");
-            return;
+            stand.reached = stand.reached || stand.parked;
+            if (stand.parked || !stand.reached || inCone)
+            {
+                RaidObs::NoteDerived(bot, "ldw.cleave", stand.parked ? "parked" : "walk");
+                return;
+            }
         }
 
         state.cleaveStands.erase(held);
     }
 
-    if (!InAnyZone(zones, bot->GetPositionX(), bot->GetPositionY(), CLEAVE_DANGER_MARGIN))
+    if (!inCone)
     {
         RaidObs::NoteDerived(bot, "ldw.cleave", "clear");
         return;
@@ -257,6 +269,7 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
     stand.anchor = target ? target->GetPosition() : spot;
     stand.target = target ? target->GetGUID() : ObjectGuid::Empty;
     stand.parked = bot->GetExactDist2d(spot) <= CLEAVE_PARK;
+    stand.reached = stand.parked;
     RaidObs::NoteDerived(bot, "ldw.cleave", stand.parked ? "parked" : "walk");
 }
 

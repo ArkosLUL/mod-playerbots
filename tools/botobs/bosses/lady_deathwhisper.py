@@ -60,7 +60,8 @@ What the generic views miss here:
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
-  every cone. A hit on a bot reading `clear` or `parked` means the cone model missed it.
+  every cone, `duty` on a Dominate Mind duty, which takes no stand. A hit on a bot reading `clear` or
+  `parked` means the cone model missed it.
 """
 from __future__ import annotations
 
