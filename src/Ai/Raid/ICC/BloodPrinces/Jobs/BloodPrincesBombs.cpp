@@ -241,6 +241,10 @@ Unit* GetBpcPetTarget(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     auto const duty = st->petBomb.find(bot->GetGUID());
     Creature* bomb = duty != st->petBomb.end() ? bot->GetMap()->GetCreature(duty->second) : nullptr;
-    return bomb && bomb->IsAlive() ? bomb : GetBpcTarget(botAI);
+    if (bomb && bomb->IsAlive())
+        return bomb;
+
+    Unit* pick = GetBpcTarget(botAI);
+    return pick && pick->GetEntry() == NPC_BPC_DARK_NUCLEUS ? nullptr : pick;
 }
 }

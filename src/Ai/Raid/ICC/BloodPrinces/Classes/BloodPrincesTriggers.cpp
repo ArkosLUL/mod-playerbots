@@ -65,7 +65,8 @@ bool IccBpcPrinceTauntTrigger::IsActive() { return GetBpcPrinceToTaunt(botAI) !=
 bool IccBpcNucleusTrigger::IsActive()
 {
     Position spot;
-    return GetBpcNucleusToTaunt(botAI) || GetBpcNucleusWalk(botAI, spot);
+    char const* spell = nullptr;
+    return GetBpcNucleusToHit(botAI, spell) || GetBpcNucleusWalk(botAI, spot);
 }
 
 bool IccBpcSoakTrigger::IsActive()

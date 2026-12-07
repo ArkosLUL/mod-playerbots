@@ -13,7 +13,7 @@ namespace IccBloodPrinces
 {
 Creature* NucleusGrab(BpcState const& st, Player* bot);
 Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI);
-Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI);
+Unit* GetBpcNucleusToHit(PlayerbotAI* botAI, char const*& spell);
 bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot);
 bool IsBpcStandIn(PlayerbotAI* botAI);
 }

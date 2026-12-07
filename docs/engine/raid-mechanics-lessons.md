@@ -158,8 +158,8 @@ movement lock that decides which of two movers' orders is accepted is in
   planner walks it back into. Give each hazard one owner per bot state (Rotface's towing kiter: floods
   belong to the kite legs, not its dodge).
 - **A walk toward a cooldown-gated action.** A bot walking in to taunt from range arrives, can't act
-  while the taunt cools down, and its stand walks it back out, in a loop. The walk waits for the
-  cooldown too (the council's Dark Nucleus pickup).
+  while the taunt cools down, and its stand walks it back out, in a loop. The walk waits for an
+  action ready and in reach from where it ends (the council's Dark Nucleus pickup).
 - **A flickering input to a latched layout.** A distance deadband cannot help when the predicate
   itself flips: Icehowl's victim stepped in and out of melee range every ~100 ms and re-dealt the
   breath spread each time. Add time hysteresis, a grace before the change counts.
@@ -347,7 +347,11 @@ What lands on a raid add is not what PvP experience predicts.
   taunter to the highest threat on the table, and the 3 s aura forces the target meanwhile. A boss
   whose table is empty at a phase change (one untouched until then) gives the taunter nothing to
   match, so it goes back to the highest real threat as the aura fades
-  ([Thorim](../raids/ulduar/thorim.md#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it)).
+  ([Thorim](../raids/ulduar/thorim.md#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it)). A
+  taunter that never damages the add keeps only the matched threat while healing it hands its healers
+  more, so the add drifts to a healer: the
+  [council's](../raids/icecrown-citadel/blood-prince-council.md) Dark Nuclei are grabbed by a damaging
+  hit.
 - **A ranged pull as a taunt's fallback turns the tank.** Shoot or Throw faces its target, so a
   "taunt, else pull" helper retried while the taunt cools down points a tank holding the boss at the
   add. Gate the fallback on the taunt's own cooldown; a cooldown reset hides this (`IccCastClassTaunt`).

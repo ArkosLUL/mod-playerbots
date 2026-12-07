@@ -301,7 +301,7 @@ with no ranged pull, which would face the add. The 1M threat with
 `FixateTarget` and the cooldown reset are gone, so:
 
 - a caller taunting several units in a row reaches one per cooldown (8 s on every class): the gunship
-  home tank's boarders, the council's princes and Dark Nuclei, the Lich King's add passes and Raging
+  home tank's boarders, the council's princes, the Lich King's add passes and Raging
   Spirits;
 - a taunted unit holds the taunter against threat for the 3 s aura, then real threat decides; a
   later taunt takes it at once (`ThreatManager::TauntUpdate`: the latest taunt wins);
