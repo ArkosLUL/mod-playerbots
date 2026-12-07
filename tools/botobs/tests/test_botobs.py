@@ -3438,6 +3438,39 @@ class ShortRows(unittest.TestCase):
         self.assertEqual(idle_windows(trace, 1), [])
 
 
+class PoolChanges(unittest.TestCase):
+    LEDGER = "`dmg.hp` reads as the health the hit landed on"
+
+    def trace(self, resized: bool) -> Trace:
+        roster = [{"g": guid, "n": f"Bot{guid}", "r": "melee"} for guid in range(1, 5)]
+        rows = [{"e": "hdr", "v": 19, "boss": "pools", "roster": roster}]
+        for guid in range(1, 5):
+            rows.append({"t": -500, "e": "unit", "g": guid, "n": f"Bot{guid}", "mhp": 10000})
+            if resized:
+                rows.append({"t": 0, "e": "mhp", "g": guid, "mhp": 13000})
+            rows += [{"t": 100 * hit + guid, "e": "dmg", "s": 99, "d": guid, "sp": 0, "a": 520,
+                      "hp": 100.0 - 4.0 * hit} for hit in range(20)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "631_1_pools_1796650000.ndjson"
+            path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+            return Trace(path)
+
+    def failed(self, trace: Trace) -> list:
+        return [label for label, count, _ in verify_checks(trace) if count]
+
+    def test_the_pool_follows_the_mhp_rows(self):
+        trace = self.trace(True)
+        trace.pools[1].append((5000, 9000))
+        self.assertEqual([trace.maxhp_at(1, when) for when in (-100, 0, 4999, 5000)], [10000, 13000, 13000, 9000])
+        self.assertEqual(trace.maxhp_at(7, 0), None)
+
+    def test_hits_are_read_against_the_pool_of_their_time(self):
+        self.assertNotIn(self.LEDGER, self.failed(self.trace(True)))
+
+    def test_the_first_sight_pool_alone_drifts(self):
+        self.assertIn(self.LEDGER, self.failed(self.trace(False)))
+
+
 class Idle(unittest.TestCase):
     def found(self, extra: list) -> list:
         # Target held from 0 to 30 s, casts at 2 s and 5 s: quiet for 25 s from 5 s, not from 0.

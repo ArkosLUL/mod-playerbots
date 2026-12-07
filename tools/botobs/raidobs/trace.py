@@ -9,7 +9,7 @@ import json
 import pathlib
 import sys
 
-SUPPORTED_SCHEMA = 18
+SUPPORTED_SCHEMA = 19
 
 # Columns of a `cov` row after the node id, in order. Rows are written with trailing zeros trimmed, so
 # a short row is padded back out here and a column appended in a later schema reads as zero on an
@@ -26,7 +26,7 @@ COVERAGE_COLUMNS = ("checks", "fires", "pushes", "won", "shared", "throttled", "
 # a ridden vehicle and appends power type and power % to a snapshot row, so an older file has no hull
 # damage and reads as short rows for power. v14 adds the `cheat` record and hdr.cfg.iccbuffs, so an
 # older file cannot say which cheat fired.
-READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)
+READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
 
 COMPACT_SCHEMA = 15
 CAST_DEFAULTS = {"tgt": 0, "ct": 0}
@@ -71,6 +71,7 @@ class Trace:
         # Max health per guid, for anything that has to turn a percentage back into hit points - the
         # snapshot and every combat row carry hp as a percentage only.
         self.maxhp: dict[int, int] = {}
+        self.pools: dict[int, list[tuple[int, int]]] = {}
         self.humans: set[int] = set()
         self.bosses: set[int] = set()
         # Node id -> {node, strategy, engine, alias}, from the covdef dictionary. Empty before v12.
@@ -160,6 +161,9 @@ class Trace:
         # Verdicts are written when the engine pass that produced them ends, so their line order can
         # trail their own timestamps by a tick. Sorting once here keeps every view chronological.
         self.records.sort(key=lambda r: r.get("t", 0))
+        for rec in self.records:
+            if rec.get("e") == "mhp":
+                self.pools.setdefault(rec["g"], []).append((rec.get("t", 0), rec["mhp"]))
 
         if bad:
             print(f"note: skipped {bad} unparsable line(s) (trace likely cut short)", file=sys.stderr)
@@ -198,6 +202,14 @@ class Trace:
 
     def of(self, *events: str) -> list[dict]:
         return [r for r in self.records if r.get("e") in events]
+
+    def maxhp_at(self, guid, when) -> int | None:
+        pool = self.maxhp.get(guid)
+        for stamp, value in self.pools.get(guid, ()):
+            if stamp > when:
+                break
+            pool = value
+        return pool
 
     def guid_by_name(self, needle: str) -> int | None:
         needle = needle.lower()

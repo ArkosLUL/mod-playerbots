@@ -32,7 +32,7 @@ one it would shorten.
 Traces land in `<LogsDir>/botobs/<map>_<instance>_<boss>_<epoch>.ndjson`, named from the creature that
 engaged. `.playerbots debug obs` lists what is open. NDJSON is one record per line with no enclosing
 array, so `grep '"e":"death"'` beats parsing the file, but from v15 a line can leave out what an
-earlier one said ([schema](#schema-v-17)): read any field through `raidobs.trace.Trace`, which fills
+earlier one said ([schema](#schema-v-19)): read any field through `raidobs.trace.Trace`, which fills
 it back in.
 
 A fight with several bosses lands under whichever one engaged, so `BOSS_ALIASES` in
@@ -268,7 +268,7 @@ Guardians pre-pull that way; against `t=0` none of them was.
 `reset`. **Latched during combat**, never at the close — `IdleCloseSeconds` (30 s) has by then let
 everyone release and run back alive, which filed a 31-death Flame Leviathan attempt as `idle`.
 
-## Schema (`v: 17`)
+## Schema (`v: 19`)
 
 `t` is milliseconds from the `hdr`. A guid is a type tag in the high 32 bits over
 `ObjectGuid::GetCounter()` in the low 32 — the counter alone is a separate numbering space per type, so
@@ -281,6 +281,7 @@ else `7`. `0` still means no unit.
 | `hdr` | `v`, `ts` epoch ms, `map`, `inst`, `diff`, `boss`, `bin`, `cfg` (`iccbuffs` from v14), `roster[]` of `{g,n,c,r,h}` — `c` numeric class id (paladin 2), `r` role, `h` human |
 | `pull` / `end` | `boss`,`src`: bossstate, mark, engage, rename (then `was`) / `out`: kill, wipe, reset, idle, mapgone, shutdown |
 | `unit` | `g`,`en` entry,`n`,`lvl`,`mhp`,`b` is-boss,`own` owner guid when it has one, plus `c`,`r`,`h` for a player — once per guid |
+| `mhp` | `g`,`mhp` — a roster player's health pool, from v19 at its first live snapshot and on every change (buffs, death, resurrection) |
 | `spell` | `sp`,`n` — once per spell id |
 | `snap` | `u[]` rows `[guid,x,y,z,o,hp%,mana%,target,moving,moveGen,castingSpell,dealt,powerType,power%]`, `dealt` cumulative damage to non-raid targets, 0 off the roster and on pet rows; `powerType` the unit's own, so a vehicle's bar reads there and not in `mana%`; roster players, their pets and guardians, ridden vehicles and the swept creatures; `hz[]` swept dynamic objects `[spellId,x,y,z,radius,foe]`. From v15 a row equal to its guid's last full row is `[guid]` alone, and `hz` is absent while equal to the last one written |
 | `dmg` | `s`,`d`,`sp`,`a`,`ok` overkill,`sc` school,`ab`,`rs`,`hp` before the hit — roster players and the non-hostile vehicles they ride |
@@ -682,9 +683,12 @@ statics. Timestamps, thresholds and caches are left bare on purpose.
   does. The mod-chronicle log does carry creature auras. Its `SPELL_AURA_APPLIED` fires on every aura
   client update, so a refresh with no cast behind it (Everlasting Affliction rolling Corruption) reads
   as a repeat `APPLIED` with no `REMOVED` between.
-- **A `unit` row's `mhp` is the pool at first sight**, written once per guid, so `trace.maxhp` keeps
-  a bot's pre-death pool: after a resurrection its percentages are wrong, and the killing blow is the
-  only witness to its real bar.
+- **A `unit` row's `mhp` is the pool at first sight**, written once per guid and usually before raid
+  buffs, so `trace.maxhp` runs ~7% under a damage dealer's real pool and up to ~37% under a tank's,
+  enough to trip `--verify`'s `dmg.hp` drift check. Read a roster player's pool with
+  `trace.maxhp_at(guid, t)`, which follows v19's `mhp` rows. A creature has only the first-sight
+  pool, and so does every unit in an older trace, where a revived bot's percentages are wrong and the
+  killing blow is the only witness to its real bar.
 - **A friendly creature is not swept either**, so Yogg-Saron's one-use portals (34072) leave no row
   anywhere but `yogg.wave`. Where a mechanic's unit is not hostile, the probe is the only record.
 - **A `cheat` row covers only a wrapped site.** `cfg.cheats` is `Playerbots.BotCheats` verbatim

@@ -258,6 +258,14 @@ SnapshotRows BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roste
             trace.lastHpPct = player->GetHealthPct();
             trace.lastHpMs = getMSTime();
             dealt = trace.damageDealt;
+
+            uint32 const maxHp = player->GetMaxHealth();
+            if (trace.lastMaxHp != maxHp)
+            {
+                trace.lastMaxHp = maxHp;
+                session->Emit(trace.lastHpMs, "mhp",
+                              "\"g\":" + std::to_string(GuidKey(guid)) + ",\"mhp\":" + std::to_string(maxHp));
+            }
         }
 
         snap.units.emplace_back(GuidKey(guid), UnitRow(player, dealt, &casting));
