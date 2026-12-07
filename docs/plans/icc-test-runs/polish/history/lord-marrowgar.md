@@ -52,3 +52,66 @@ Watch `--probes lm.stand` on the off-tank for relatch churn while the main
 tank walks (it follows in hops: its own booked walk holds the next one).
 
 **Previous fix:** none (round 1).
+
+## Round 2 (build `fbd076c73`)
+
+**Read:** `w128-lord-marrowgar-25n-job1.md`, `w128-lord-marrowgar-25h-job2.md`
+(30 valid pulls each); every trace of both through scratch scripts, now
+`--recentre`; main-tank timelines (move and act rows) on icch6
+(`631_31_…311`) storm ends 1:19.145 and 2:53.193; tank deaths on icch2,
+icch5, icch8, icch11, icch14, icch30.
+
+**Deaths:** 25n: Bone Slice 61 (17 pulls, median first 1:33), Impaled 2, his
+melee 1. 25h: Bone Slice 281 (22 of 30, median first 1:41), Impaled 19, his
+melee 15, Coldflame 12, Bone Storm 11, Saber Lash 10 and Deathbound Ward melee
+7 (icch30). Kills A 9, B 3, C 8.
+
+**`--slices` over 30 pulls:** 25h: the other tank in reach 1363, farther 70
+(spike 0, no stand 0), dead 39; non-tanks hit beside a tank 96 (83 killed);
+swings at a non-tank 92 (150 killed); a tank died in 18 pulls. 25n: in reach
+1055, farther 70, dead 3; beside a tank 79 (45 killed); non-tank swings 9.
+
+**`--recentre` (new) over the post-storm phases:** 25h: 60 pulls in 62
+phases, 41 still open as Bone Slice resumed, 186 swings during one, him over
+5 yd off his spot at 40 of 60 resumptions (over 10 yd at 32). 25n: 58 pulls,
+18 open, 44 swings, over 5 yd at 16 of 40. Engage pulls: 2-3 open of 30.
+
+**Picked:** the post-storm pull runs into Bone Slice: the main tank walks
+while he slices, the off-tank trails, and he walks through the inner group.
+Root cause, three paths:
+
+- The pull is decided only on `BossSettled && GetVictim() == bot`
+  (`MarrowgarStands.cpp:70`): after a storm he chases first, and Bone Spike
+  Graveyard's 3 s cast roots him, reading as settled mid-chase. Of the 41
+  open pulls, 8 started 1-5 s into the phase and 14 at 5 s or later.
+- `icc lm stand hold` keeps `Reach` on tank stands
+  (`MarrowgarDefinition.cpp:37`): `reach melee` booked 135 tank walks at 25h
+  (main tank on a pull 36, on its tank stand 43, off-tank 56), 16 at 25n.
+  icch6 2:53.193: him 44 yd off; Ichgaa's pull stand at +0.14 s to (-413.9,
+  2198.2), but `reach melee` walked it toward him at +0.0, +2.3, +2.8 and +4.2
+  to (-402.1, 2220.2); he stopped 20.7 yd from it at +6.5, inside 22.25, so
+  he stood.
+- The pull walk then never fired 2:57.8-3:05.3 (`icc lm move to stand` first
+  at 3:05.276): with the stand held and 22 yd off, `GetLmStandWalk` refuses
+  only a walk ending in or crossing a live patch, and heroic patches last 8 s
+  (patches aren't in the trace; by elimination). He reached his spot 3:08.7,
+  the pull ended 3:09.2, 4 swings landed during it. The other 19 open pulls
+  started within 1 s and ran over 8 s, as this one did.
+
+**Fix (bug):** the main tank's first stand call in a normal phase after a
+storm (`LmState::recentreDue`, set in `TickLmEncounter`) decides the pull from
+his position then; the settled check also needs him not casting; no pull
+starts from 5 s before Bone Slice to the next storm (`RECENTRE_LEAD_MS`);
+tank stands (`tank`, `pull`, `offtank`) get `icc lm tank stand hold`, attacks
+only, and `icc lm stand hold` keeps reach and heal reach for inner and bait
+stands. Marrowgar files and its reader only; no shared code.
+
+**Next window should show:** 25h `--recentre` well under 41 open pulls and
+186 swings during one per 30 pulls; `--slices` farther no worse than 70 and
+fewer non-tanks hit beside a tank; a tank death in under 18 pulls; 25n still
+8+ clean per design. A pull still open at Bone Slice with no `icc lm move to
+stand` row is the Coldflame stall.
+
+**Previous fix (r1, tanks on him, off-tank follows the main tank):** worked.
+25h farther 191 → 70, on a spike 56 → 0, no stand 52 → 0; Bone Slice deaths
+753 → 281; clean 1 → 16 of 30; 25n held at A 9, B 9, C 10.

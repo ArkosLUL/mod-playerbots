@@ -87,6 +87,16 @@ bool IccLmMoveToStandAction::Execute(Event /*event*/)
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
+bool IccLmDodgeColdflameAction::TankWalkClear(std::vector<Position> const& circles)
+{
+    if (!bot->isMoving() || !IccLmHoldsTankStand(botAI))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    Position const to(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    return ClearOf(to, circles, LM_DODGE_TRIGGER);
+}
+
 bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
 {
     if (!IsLmInColdflame(botAI))
@@ -105,7 +115,7 @@ bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
     GetLmColdflame(botAI, circles);
 
     Position const* inFlight = WalkInFlight();
-    if (inFlight && ClearOf(*inFlight, circles, LM_DODGE_TRIGGER))
+    if ((inFlight && ClearOf(*inFlight, circles, LM_DODGE_TRIGGER)) || TankWalkClear(circles))
     {
         NoteDodge(bot, "hold");
         return true;

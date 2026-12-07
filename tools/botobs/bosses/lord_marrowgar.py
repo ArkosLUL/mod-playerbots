@@ -43,6 +43,10 @@ What the generic views miss here:
 - **A recentre is the main tank's `pull` stand.** It is decided as a normal phase opens, from where he
   stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
   storm. A pull still open when the swings resume walks the tanks through them.
+- **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
+  `short` to the clear point nearest it while Coldflame covers the stand, `held` with no such point
+  2.5 yd ahead, also while it waits on one, `none` parked. A tank walks through Coldflame on the way;
+  `--recentre` adds up the main tank's `short` and `held` time inside its pulls.
 """
 from __future__ import annotations
 
@@ -95,6 +99,10 @@ BONE_SLICE = frozenset({69055, 70814})
 # keep equal to ICC_LM_BOSS_SPOT, the bots' stands are built round it
 BOSS_SPOT = (-401.37, 2211.14)
 PULL = "pull"
+WALK = "lm.walk"
+WALK_SHORT_OF = "short"
+WALK_HELD = "held"
+WALK_SHORT = (WALK_SHORT_OF, WALK_HELD)
 SLICE_RADIUS = 5.0
 SWING_GAP_MS = 100
 AWAY_LIMIT = 8
@@ -287,6 +295,11 @@ class Recentre(NamedTuple):
     pulls: list[tuple[int, int]]
     off_at_slice: float | None
     swings_in_pull: int
+    walks: list[dict[str, int]]
+
+
+def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) -> int:
+    return sum(max(0, min(stop, high) - max(start, low)) for held, start, stop in spans if held == value)
 
 
 def recentres(trace: Trace) -> list[Recentre]:
@@ -294,8 +307,10 @@ def recentres(trace: Trace) -> list[Recentre]:
     if boss is None:
         return []
     samples = Samples(trace, {boss})
-    pulls = sorted((start, stop) for spans in holder_spans(trace, STAND, pull_end(trace)).values()
+    end = pull_end(trace)
+    pulls = sorted((start, stop, guid) for guid, spans in holder_spans(trace, STAND, end).items()
                    for value, start, stop in spans if value == PULL)
+    walked = holder_spans(trace, WALK, end)
     hits = [when for when, _ in swings(trace, boss)]
 
     def off(when: int) -> float | None:
@@ -306,10 +321,13 @@ def recentres(trace: Trace) -> list[Recentre]:
     for value, start, stop in phase_steps(trace):
         if value != NORMAL:
             continue
-        spans = [(low, high) for low, high in pulls if start <= low < stop]
+        owned = [(low, high, guid) for low, high, guid in pulls if start <= low < stop]
+        spans = [(low, high) for low, high, _ in owned]
+        walks = [{kind: overlap(walked.get(guid, []), kind, low, high) for kind in WALK_SHORT}
+                 for low, high, guid in owned]
         resume = start + SLICE_DELAY_MS
         during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
-        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during))
+        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks))
     return out
 
 
@@ -327,15 +345,20 @@ def show_recentre(trace: Trace) -> None:
         return
     late = 0
     print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  pulls")
-    for start, off_start, spans, off_slice, during in rows:
+    for start, off_start, spans, off_slice, during, walks in rows:
         late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
         pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
-                           for low, high in spans) or "none"
+                           + (f" held {walk[WALK_HELD] / 1000:.1f}s" if walk[WALK_HELD] else "")
+                           for (low, high), walk in zip(spans, walks)) or "none"
         at_slice = "-" if off_slice is None else yards(off_slice)
         print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {pulled}")
     total = sum(len(row.pulls) for row in rows)
     swung = sum(row.swings_in_pull for row in rows)
     print(f"  {total} pull(s), {late} still open when Bone Slice resumed; {swung} swing(s) landed during a pull")
+    if notes(trace, WALK):
+        spent = {kind: sum(walk[kind] for row in rows for walk in row.walks) / 1000 for kind in WALK_SHORT}
+        print(f"  Coldflame on the pull point: walked short {spent[WALK_SHORT_OF]:.1f}s, "
+              f"held {spent[WALK_HELD]:.1f}s")
 
 
 def duties(trace: Trace) -> dict[str, set[int]]:

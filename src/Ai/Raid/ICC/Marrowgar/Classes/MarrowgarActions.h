@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCACTIONS_MARROWGAR_H
 
 #include <string>
+#include <vector>
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
@@ -57,6 +58,9 @@ public:
 
     IccLmDodgeColdflameAction(PlayerbotAI* botAI) : IccLmWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
+
+private:
+    bool TankWalkClear(std::vector<Position> const& circles);
 };
 
 class IccLmCastTankDefensiveAction : public Action
