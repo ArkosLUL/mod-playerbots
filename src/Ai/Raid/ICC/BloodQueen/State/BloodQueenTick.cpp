@@ -86,7 +86,6 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
     {
         st.centerArrived = true;
         st.centerArrivedMs = now;
-        ++st.fearsLanded;
         st.nextCenterMs = now + nextAir;
     }
 

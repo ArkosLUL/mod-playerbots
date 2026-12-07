@@ -259,3 +259,83 @@ the keeper's ward on the second fear's carrier before the fear, that carrier
 Shadows deaths under 25N 16, 25H 50.
 
 Previous verdict: r2 partial (above).
+
+## Round 4 (build `98994c87b`)
+
+Read: `w132-blood-queen-lana-thel-25n-job5.md`,
+`w132-blood-queen-lana-thel-25h-job6.md`; all 60 traces by scratch scans
+(deaths by mechanic and time window, healing against damage per 30 s, `--fear`
+per wave, every Fear Ward the keeper cast, the mirror's shadow dodges and the
+link after each landing, the main tank's moves under fear), then row by row
+`631_128` (iccn4 A, the mirror after the first landing) and `631_152` (icch5
+B, `--heal` and `--fear`).
+
+**r3 verdict, per design:**
+
+- Whirl hold: works. Splashes after the release 0 (25N 59 Whirls, 25H 63),
+  Whirl deaths after it 0 (from 25N 9, 25H 86); Splash deaths 25N 17 → 2, 25H
+  96 → 58.
+- Tremor Totem: works. Drop median -2.1 s, first pulse median +0.9 s; feared
+  party members freed by the pulse at the first fear 25N A 50/90, B 60/90, C
+  59/75, at the second 78/89, 88/88, 79/84.
+- Keeper ward: fails. Second-fear carriers dead within 12 s 25N A 1, B 0, C 1
+  (from 3, 4, 0); 25H A 4 of 8, B 6 of 8, C 5 of 10. Swarming Shadows deaths
+  25N 16 → 6 (Tremor), 25H 50 → 47.
+
+**Deaths by mechanic:** 25N Blood Mirror 16, Shroud 11; not clean iccn29 B
+(the mirror lost the link after the first landing, Berserk at 6.3%), iccn27 C
+(Crimson Hall trash at 1:18). 25H Shroud 394, Blood Mirror 153, her melee 77,
+Whirl bolt 59, Splash 58, Twilight Bloodbolt 57, Swarming Shadows 47,
+Delirious Slash 36, Pact 11, Bite 10.
+
+**Picked: Blood Mirror after a landing, and the keeper's ward.** Shroud ranks
+first but is healer throughput (decision 20; `--heal` on `631_152`: healers'
+effective healing 1.0-1.35M per 30 s to 2:30, 0.69M at 3:00, 0.16M at 3:30
+against 1.6-1.9M taken). Blood Mirror is next, and its late-mirror share is a
+bot bug; the keeper ward is independent and small.
+
+- Mirror late: `FindBqlDodgeSpot` (`BloodQueenShadows.cpp:180`) kept a melee
+  bot's current target within reach + 3 yd in every phase. The mirror's target
+  is her, in the air above the centre, so a shadow dodge on its air node or
+  walk back went toward the centre. `631_128`: at 2:27.141 an `icc bql dodge`
+  moved the mirror to (4603.76, 2766.50), 9 yd from the centre; the forced
+  dodge walk (`IccBqlDodgeAction`) held its stand walk 1.8 s; the link went to
+  Icneav at 2:30.89, who died. All pulls: 13 landings with a mirror dodge, 7
+  lost the link, 6 of them after dodges toward the centre (9-24 yd from it),
+  icch19 after 12 dodges by its air node 38 yd out; 85 landings without a
+  dodge kept it.
+- Keeper ward: `GenericPriestStrategy.cpp:28` wards the main tank at
+  `ACTION_HIGH + 0.7` whenever it lacks Fear Ward, and the fight never blocked
+  it. The keeper's first ward went to the main tank in 25N 26 of 30, 25H 30 of
+  30 pulls (0:02-2:34), again at 3:05-4:14; so at the second fear
+  `GetBqlKeeperWardTarget` (`BloodQueenFear.cpp:276`, Fear Ward on cooldown)
+  had nothing to cast. `631_152`: Ichfao warded the main tank Ichfaa at 0:02.475
+  and 3:14.854.
+- Also checked, since the block leaves the main tank unwarded: feared at 19 of
+  114 fears, it stayed within 3.3 yd of its spot in 18 and drifted 16.9 yd
+  once (icch10), back on the spot by +6.3 s in every case.
+
+**Fix** (BQL files only):
+
+- `icc bql tank ward hold` blocks `fear ward on main tank` for every bot while
+  she is live (`BloodQueenDefinition.cpp:82`).
+- `FindBqlDodgeSpot`: a keep only on the ground; the mirror keeps within 5 yd
+  of the main tank (`MIRROR_KEEP`, `bql.dodge` `mirror`), other melee their
+  target within reach + 3; in her walk and the air the nearest clear spot
+  (`clear`).
+- Reader: `--heal` (per 30 s, damage the players took against effective
+  healing from healers and everyone else, absorbs, overhealing; not in
+  `--summary`); the `--fear` header lists every Fear Ward each keeper cast.
+  Tests.
+- Same code at 10/25, normal/heroic, with or without a player. Shared code:
+  none.
+
+**Next window should show:** `--fear` keeper wards with no main tank and its
+ward on the second fear's carrier before the fear, that carrier
+`not feared`; second-fear carriers dead within 12 s under 25N 2, 25H 15;
+Swarming Shadows deaths under 25N 6, 25H 47. `--spread` `mirror` dodges on
+the mirror tanks and `--mirror` no damage dealer on the link after a landing
+(from 7 of 98). 25N still 8 of 10 clean per design.
+
+Previous verdict: r3 Whirl hold and Tremor Totem work, keeper ward fails
+(above).

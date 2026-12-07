@@ -37,7 +37,12 @@ constexpr float HUNTER_KEEP = 42.0f;
 constexpr float GROUP_RADIUS = 7.5f;
 constexpr float GROUP_DRIFT = 1.5f;
 constexpr uint32 STILL_MS = 500;
+constexpr float GROUP_STEP = static_cast<float>(M_PI) / 3.0f;
+constexpr float GROUP_PAIR_OFFSET = static_cast<float>(M_PI) / 4.0f;
 constexpr float GROUP_MAX_OFFSET = 2.1f;
+constexpr float GROUP_SPACING = BQL_NODE_SPACING - 0.01f;
+static_assert(GROUP_SPACING < GROUP_RADIUS,
+              "groups 60 degrees apart sit GROUP_RADIUS apart, and float rounding fails a test at exactly that");
 constexpr float ROOM_RADIUS = 36.0f;
 constexpr float MAIN_LEASH = 15.0f;
 
@@ -51,7 +56,19 @@ bool NodeClear(BqlState const& st, uint8 id)
     return id >= 1 && id <= BQL_NODE_COUNT && !InShadow(st, NodeSpot(id), SHADOW_CLEAR);
 }
 
-bool GroundNodeUsable(BqlState const& st, uint8 id) { return id <= BQL_GROUND_NODES && NodeClear(st, id); }
+bool NearGroupSpot(BqlState const& st, Position const& spot)
+{
+    for (uint8 g = 0; g < GROUP_MAX; ++g)
+        if (st.groupValid[g] && st.groupSpots[g].GetExactDist2d(spot) < GROUP_SPACING)
+            return true;
+
+    return false;
+}
+
+bool GroundNodeUsable(BqlState const& st, uint8 id)
+{
+    return id <= BQL_GROUND_NODES && NodeClear(st, id) && !NearGroupSpot(st, NodeSpot(id));
+}
 
 uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, ObjectGuid guid)
 {
@@ -127,14 +144,24 @@ uint8 PickTremorNode(BqlState const& st, Player* shaman, std::vector<Position> c
 
 float DefaultGroupOffset(uint8 index, uint8 count)
 {
-    float const step = static_cast<float>(M_PI) / (count == 2 ? 4.0f : 3.0f);
-    if (count == 1)
-        return 0.0f;
-
     if (count == 2)
-        return index == 0 ? step : -step;
+        return index == 0 ? GROUP_PAIR_OFFSET : -GROUP_PAIR_OFFSET;
 
-    return index == 0 ? 0.0f : index == 1 ? step : -step;
+    float const side = GROUP_STEP * static_cast<float>((index + 1) / 2);
+    return index % 2 ? side : -side;
+}
+
+Position const* GroupSpotFor(BqlState const& st, uint8 group, Player* bot)
+{
+    if (st.groupValid[group - 1])
+        return &st.groupSpots[group - 1];
+
+    Position const* nearest = nullptr;
+    for (uint8 g = 0; g < GROUP_MAX; ++g)
+        if (st.groupValid[g] && (!nearest || bot->GetExactDist2d(st.groupSpots[g]) < bot->GetExactDist2d(*nearest)))
+            nearest = &st.groupSpots[g];
+
+    return nearest;
 }
 
 float RangedReach(Player* member, bool keep)
@@ -214,7 +241,7 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
             bool clear = z > INVALID_HEIGHT && std::fabs(z - st.herLatch.GetPositionZ()) < 2.5f &&
                          spot.GetExactDist2d(ICC_BQL_ROOM_CENTER) <= ROOM_RADIUS && !InShadow(st, spot, SHADOW_CLEAR);
             for (uint8 other = 0; clear && other < g; ++other)
-                clear = !st.groupValid[other] || st.groupSpots[other].GetExactDist2d(spot) >= BQL_NODE_SPACING;
+                clear = !st.groupValid[other] || st.groupSpots[other].GetExactDist2d(spot) >= GROUP_SPACING;
 
             if (!clear)
                 continue;
@@ -549,10 +576,10 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
             kind = StandKind::Node;
             spot = NodeSpot(ground);
         }
-        else if (group && group <= GROUP_MAX && st.groupValid[group - 1])
+        else if (Position const* home = group && group <= GROUP_MAX ? GroupSpotFor(st, group, bot) : nullptr)
         {
             kind = StandKind::Group;
-            spot = st.groupSpots[group - 1];
+            spot = *home;
         }
     }
 
