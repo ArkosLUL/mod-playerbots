@@ -55,6 +55,12 @@ void Scan(BpcState& st, Player* bot, uint32 now)
     collect(NPC_BPC_KINETIC_BOMB, st.bombs);
     collect(NPC_BPC_DARK_NUCLEUS, st.nuclei);
 
+    std::vector<ObjectGuid> targets;
+    collect(NPC_BPC_KINETIC_BOMB_TARGET, targets);
+    st.bombTargets.clear();
+    for (Creature* target : Resolve(bot, targets))
+        st.bombTargets.push_back(target->GetPosition());
+
     std::vector<ObjectGuid> plain;
     collect(NPC_BPC_BALL_OF_FLAME, plain);
     collect(NPC_BPC_BALL_OF_INFERNO_FLAME, st.balls);
@@ -98,7 +104,11 @@ void NoteDuties(BpcState const& st, Player* bot)
         return;
 
     if (st.bomb.count(bot->GetGUID()))
-        NoteDerived(bot, "bpc.juggle", ShotFor(st, bot) ? "shoot" : "wait");
+    {
+        Position approach;
+        char const* juggle = ShotFor(st, bot) ? "shoot" : BombApproach(st, bot, approach) ? "walk" : "wait";
+        NoteDerived(bot, "bpc.juggle", juggle);
+    }
 
     auto const hits = st.scatterHits.find(bot->GetGUID());
     NoteDerived(bot, "bpc.hits", hits != st.scatterHits.end() ? std::to_string(hits->second) : "none");

@@ -14,7 +14,7 @@ Ids and damage are 10N/25N/10H/25H where they differ; code remaps a difficulty r
 |---|---|---|---|
 | Three princes | Valanar 37970, Keleseth 37972, Taldaram 37973, guid slots 21/19/20. Any engage pulls all three in one update; Valanar's sets `IN_PROGRESS`, his death is `DONE`, one death kills the others. Taunt DR (`flags_extra` 0x80000); immunities -361 block neither taunt nor attack-me. Berserk at 10 min; leaving the ellipse round (4660.95, 2769.19), 85 by 60 yd, evades them | 2-3 tanks: one on Valanar and Taldaram, one on Keleseth, or one each; spots picked in advance; a warlock can tank Keleseth | Tank roster (`bpc.tank`), with one tank in the raid a stand-in on Keleseth; recovery taunt below DR level 3, generic taunts blocked; threat brake on the empowered prince (`bpc.brake`) |
 | Invocation of Blood 70952/70981/70982 | Only its holder takes damage; on the others damage becomes threat. Valanar at the pull, then at 45 s and every 46 s on to a random one of the other two, the last, Valanar again, by a 25 yd/s missile; the next takes the current one's health | Kill the empowered one | Resolver on the empowered prince (`bpc.phase`, `bpc.target`) |
-| Kinetic Bomb 72053 | 1.5 s cast at 18-24 s, then every 30.5 s (10) or 20.5 s (25). A bomb 38454 appears 20 yd above a random point within 50 yd of Valanar, falls 2 yd/s (heroic 3) and explodes within 2 yd of its landing: 72052 10.8-13.2k/12.6-15.4k/16.2-19.8k/18-22k and a knockback within 50 yd. A damaging hit, melee included, never periodic or a DoT's application (Unstable 72059, `spell_proc` `SpellTypeMask` 1), gives it Kinetic Bomb Knockback 72087 for 3 s and lifts it 2 yd/s until 3 s after the last hit. Combat reach 0, so melee hits it within 5 yd, height included. Despawns after 60 s | A hunter or three pets juggle | One duty bot per bomb (`bpc.bomb`), melee only when no ranged one is free, shooting it within 5 s of landing (10 yd over the floor, heroic 15; melee add their walk) while it carries no knockback (`bpc.juggle`); one pet per bomb (`bpc.petbomb`), on it only in that window; nobody else touches it; spells that deal no damage held on it |
+| Kinetic Bomb 72053 | 1.5 s cast at 18-24 s, then every 30.5 s (10) or 20.5 s (25). A bomb 38454 appears 20 yd above its Kinetic Bomb Target 38458, at a random point within 50 yd of Valanar, falls 2 yd/s (heroic 3) and explodes within 2 yd of that target: 72052 10.8-13.2k/12.6-15.4k/16.2-19.8k/18-22k and a knockback within 50 yd that throws a tank 20-60 yd off his spot. A damaging hit, melee included, never periodic or a DoT's application (Unstable 72059, `spell_proc` `SpellTypeMask` 1), gives it Kinetic Bomb Knockback 72087 for 3 s and lifts it 2 yd/s until 3 s after the last hit. Combat reach 0, so melee hits it within 5 yd, height included. Despawns after 60 s | A hunter or three pets juggle | One duty bot per bomb (`bpc.bomb`), one in reach first, melee only when no ranged one is free, walking into reach before its window, shooting it within 5 s of landing (10 yd over its target, heroic 15; melee add their walk) while it carries no knockback (`bpc.juggle`); one pet per bomb (`bpc.petbomb`), on it only in that window; nobody else touches it; spells that deal no damage held on it |
 | Shock Vortex 72037 | 1.5 s cast at 15-20 s, then every 18-23 s while Valanar is not empowered: a vortex 38422 within 13 yd of a random player; from 4.5 s on, 71944 8k/10k/10k/12k and a knockback within 12 yd every 1.5 s, for its 30 s | Stay out; tanks move the princes off one | Nodes within 14.25 yd blocked and re-dealt; a bot without one dodges, forced, cutting a cast (its hits cost more than any cast), melee to within 4 yd of their target's edge (`bpc.dodge`) |
 | Empowered Shock Vortex 72039 (73037-73039) | Empowered, every 30 s instead: a 4.5 s cast (heroic 4), then 5k to every player within 30 yd of him and 72038 5k/6k/7k/8k plus a knockback within 12 yd of each of them | Everyone 12 yd apart; melee scatter toward the back, onto the dais | Healers and ranged already on nodes; everyone else runs to a free node it reaches before the cast ends, else to the reachable node that costs the fewest hits (`bpc.slot`, `bpc.hits`) |
 | Shadow Lance 71405, Empowered 71815 | Keleseth casts from 10 yd off his victim, 1.5 s casts: 15.6-16.4k/17.1-17.9k/18-19k/19-20k; empowered 78-82k/85-90k/90-95k/95-100k | Tank him; save cooldowns for his phase | His tank chains buttons through his phase (`bpc.defensive`); a stand-in spends `icc.personal` on a lance that would leave it under 25% |
@@ -87,14 +87,18 @@ state as missing 1 s after the last scan.
   It still shoots bombs and follows a skull on anything else; its pickers, follow and random moves are
   blocked, its swing, Auto Shot or wand on him stops (`icc bpc brake`), and its attacks on him and area
   damage within 15 yd of him are held.
-- **Kinetic Bombs**: each bomb goes to the nearest free DPS bot within 60 yd, hunters first, then
-  mages, then other ranged, melee last, kept while both live. The bot shoots it within 5 s of landing
-  (its height over the 361.17 floor, never the map under it, which can be an upper floor), plus its
-  walk for melee, without Kinetic Bomb Knockback, else fights; it leaves its node only while its node
-  is out of range of the bomb, 30 yd with the height (hunters 35), so a shot never walks it off its
-  node in a cast window. Each bomb also gets the nearest pet within 60 yd, hunter, warlock, DK,
-  others, kept while both live; the pet hits it only inside the same 5 s, knockback or not, and no
-  other bomb.
+- **Kinetic Bombs**: each bomb goes to a free DPS bot within 60 yd, kept while both live: first a
+  ranged one that reaches it from where it stands as its window opens, then any; within each,
+  hunters, mages, other ranged, melee, nearest first. Reach is 30 yd (hunters 35) with the height.
+  The bot shoots it within 5 s of landing (its height over its own Kinetic Bomb Target, else the
+  361.17 floor; never the map under it, which can be an upper floor; the dais stands 3 yd higher),
+  plus its walk for melee, without Kinetic Bomb Knockback, else fights. Before the window a ranged
+  bot whose node won't reach the bomb as it opens walks to a spot on the line to the bomb that does,
+  2 yd inside reach, its floor from the map (`bpc.juggle` `walk`), never while scattering or into a
+  vortex; in the window it leaves its node only while its node is out of reach, so a shot never walks
+  it off its node in a cast window. Each bomb also gets the nearest pet within 60 yd, hunter,
+  warlock, DK, others, kept while both live; the pet hits it only inside the same 5 s, knockback or
+  not, and no other bomb.
 - **Balls**: a chased bot walks to the nearest spot within 15 yd 16.5 yd from every other player and
   clear of vortices, else to the node within 20 yd with fewer players in 16.5 yd than where it stands.
   For a Ball of Inferno Flame with stacks, three non-tank bots without a bomb or a prince, melee first,
@@ -127,8 +131,9 @@ yd and the ball the soak walks into), generic taunts, Death Grip (it shares the 
 Army of the Dead (a ghoul's hit takes a nucleus off its tank) blocked; a stand-in's Soulshatter, Fade,
 Feign Death and Invisibility (Keleseth and one nucleus are the two attackers that fire them) and
 Misdirection (it would hand his threat to the main tank) blocked; Starfall (its stars climb bombs at
-any height) and a non-tank's Death and Decay (its ticks take nuclei) blocked; tank druids kept out of
-caster form.
+any height), a non-tank's Death and Decay (its ticks take nuclei), DoTs cast on attackers and Blade
+Flurry (they reach a prince without the Invocation, whose damage turns into threat on the caster)
+blocked; tank druids kept out of caster form.
 
 A bomb and a loose nucleus are the picks that can be out of combat: nobody may have hit a bomb yet, and a
 loose nucleus has no victim. Both exist only mid-fight, so they pull nothing, and drop target is blocked
@@ -167,6 +172,10 @@ while a bot holds either.
   teleported out). The window is time to landing, since heroic bombs fall faster. Only damaging hits
   proc Unstable, so mages rank above other casters and spells that deal no damage are held on a bomb.
   Melee juggle only when no ranged bot can, as they reach a bomb only at 5 yd.
+- A shooter in reach outranks the class order, and one out of reach walks in before its window: on
+  `3a80eba9f`, with nobody but the duty bot on a bomb, 66 of 121 25N bombs landed with it out of reach
+  as its window opened (median 47 yd, 45 of them hunters picked across the room), and a landing
+  throws the tanks off their spots.
 - No opening positions: every stand opens on Valanar's engage, and pre-pull stands would catch bots
   walking through.
 - Heroic holds generic movers all fight rather than past a stack count (old: 12, tanks 18).
@@ -187,11 +196,15 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   nucleus 10-15 s in (`icc.personal`, its deaths). With no warlock, DK, paladin or ranged DPS bot
   nobody holds him.
 - Whether a pet held to the shot window and a melee bot's reach get under a bomb before it lands needs
-  a pull (`--bombs` pet and shots against 72052 hits). No DPS bot in 60 yd and no pet: the bomb lands.
-- Second-target and area hits aren't held: the owner's glyphed Maul (bear) or Heart Strike (DK) on
-  Keleseth also hits a nucleus beside him, shortening its life, and a rogue's Blade Flurry or a
-  paladin tank's Consecration takes one off its owner. A totem (Searing) is never steered off a
-  nucleus or bomb.
+  a pull (`--bombs` pet, `--landings`). No DPS bot in 60 yd and no pet: the bomb lands.
+- A duty bot mid-cast sees its window only once that cast ends (the AI sleeps through it), then may
+  cast a 2 s spell plus flight at the bomb: on `3a80eba9f` 25 of 121 25N bombs landed on the floor with
+  the bot in reach. The walk spot is not navprobed: an obstacle on the line ends the walk short.
+- A tank's second-target and area hits aren't held: the owner's glyphed Maul (bear) or Heart Strike
+  (DK) on Keleseth also hits a nucleus beside him, shortening its life, and a paladin tank's
+  Consecration takes one off its owner. A totem (Searing) is never steered off a nucleus or bomb.
+  Felguards still take nuclei off the owner past hands off, how unread: 197 of 297 25N thefts on
+  `3a80eba9f`.
 - 25-man scatter overflow shares a node, two vortices each (`--spread` hits); a shooter whose node
   is out of the bomb's reach still leaves it mid-cast.
 - A healer node reaches only some tank spots, so a far tank relies on half the healers.
@@ -221,31 +234,31 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 25, two and two at 10; Keleseth's owner is the DK (design A) or the bear druid (B, C).
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet. Baseline (`6fb528b18`, 10 pulls per design): 25N clean A 7, B 2, C 3, and six resets (four
-Light's Hammer Teleports after a pet followed a bomb up, two on the gallery's Darkfallen after a
-shooter's reach); 25H none clean. Deaths at 25N: Empowered Shadow Lance 167, Taldaram and Valanar melee
-104, Flames 35; at 25H: lance 273, melee 451, Shadow Prison 116, Flames 25, Kinetic Bomb 19.
+Not yet. Baseline (`3a80eba9f`, 10 pulls per design): 25N clean A 6, B 6, C 7, five wipes, no reset;
+25H none clean, one kill. Deaths at 25N: Taldaram and Valanar melee 131, Empowered Shadow Lance 56,
+Flames 49; at 25H: melee 506, lance 143, Shadow Prison 131, Flames 49, Kinetic Bomb 35, Shadow Lance
+34.
 
 **Open**, ranked:
 
-1. Empowered Shadow Lance: other bots' hits took nuclei off the owner; far worse with a bear owner at
-   25N (deaths A 9, B 82, C 76; 25H 78, 98, 97). The hands-off rule answers it; `--thefts` and
-   `--lances` judge it.
-2. Bomb climb: every hit above the window lifted a bomb, and a pet or shooter followed it off the floor.
-   Hands off, pets held to the window and Starfall blocked answer it; `--climb` judges it.
-3. The Valanar and Taldaram tank takes 24-31k swings from each and dies at 0:02-0:04 on about 10 of 30
-   25H pulls, then their melee takes the raid.
+1. Landing bombs throw the Valanar and Taldaram tank off his spot, then the princes' melee takes the
+   raid: 4.0 landings a 25N pull, 3.0 at 25H, mostly with the duty bot out of reach. The in-reach
+   shooter, the walk and the bomb's own floor answer it; `--landings` judges it.
+2. At 25H Valanar's and Taldaram's swings land together, 55-65k against the tank's 58-61k health,
+   and kill him by 0:10 on 11 of 30 pulls: the user's call on a tank each (polish log).
+3. Empowered Shadow Lance: the owner holds a median 3 stacks per lance at 25N, 2 at 25H; nuclei
+   still taken off him (`--thefts`, `--lances`).
 4. A tank chosen as the Inferno victim cannot walk off, so the explosion and its stacks land on the
    melee round it: 15 dead at once on one 25H pull (`71cd04ca2`).
-5. Ranged DPS taken by a prince outside his phase: Taldaram at 0:15-0:47 at 25H, Valanar once at 25N
-   (`71cd04ca2`); cause unread.
+5. Ranged DPS taken by a prince outside his phase: a warlock's DoTs on attackers or a rogue's Blade
+   Flurry reached him (25N 0:26-0:48, 25H from 0:14). Both are held; deaths judge it.
 
-**Next pulls should show:** `--thefts` next to no thefts;
-`--lances` with the owner at 4 or more stacks for most lances and none on others; `--climb` peaks near
-the 20 yd spawn, nobody off the floor, no teleport, and no resets; `--tanks` holding owners all
-fight; `--targets` `empowered` for DPS after each transfer, `recover` only at the pull, `brake`
-short; `--bombs` no bomb landing (no 72052 hit), shots per bomb under 6 and a pet on each; `--spread`
-every non-tank on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst; `--balls`
+**Next pulls should show:** `--landings` few, the duty bot in reach and no tank thrown; `--thefts`
+next to no thefts; `--lances` with the owner at 4 or more stacks for most lances and none on others;
+`--climb` peaks near the 20 yd spawn, nobody off the floor, no teleport, and no resets; `--tanks`
+holding owners all fight; `--targets` `empowered` for DPS after each transfer, `recover` only at the
+pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each; `--spread` every non-tank
+on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst; `--balls`
 soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each Glittering Sparks.
 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With one bot tank:
 `--tanks` the stand-in on Keleseth and `--nucleus` its `hit`.
@@ -259,7 +272,7 @@ soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering e
 | `bpc.tank` | per owner | prince bits 1 Valanar, 2 Keleseth, 4 Taldaram |
 | `bpc.slot`, `bpc.hits` | per bot | node 1-41, `0` given up; vortex hits on it in the cast, `none` outside |
 | `bpc.dodge` | per bot | `melee`, `clear`, `blocked`, `none` |
-| `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot` or `wait`; its pet's bomb |
+| `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno` then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.brake` | per bot | `1` held, `0` freed |
@@ -271,8 +284,9 @@ soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering e
 each landed, lance deaths), `--thefts` (per thief, nuclei taken off the owner by the snapshots' victim
 column and its casts at one in the 1.5 s before; nucleus lives by holder), `--climb` (bomb peaks over
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
-Hammer Teleport), `--brake`, `--dispels`, `--defensives`, `--cheats`. `--summary` is `--lances` and
-`--climb`.
+Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance as its window opened,
+walk, first cast, members hit, tanks thrown over 20 yd), `--brake`, `--dispels`, `--defensives`,
+`--cheats`. `--summary` is `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 
 ## Blood Prince trash

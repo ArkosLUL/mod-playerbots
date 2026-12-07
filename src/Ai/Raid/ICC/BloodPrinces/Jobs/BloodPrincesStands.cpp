@@ -149,8 +149,7 @@ void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&use
 
 bool OnSideDuty(BpcState const& st, Player* bot)
 {
-    return (ShotFor(st, bot) && !NodeReachesBomb(st, bot)) || BombAway(st, bot) || BallChasing(st, bot) ||
-           st.soak.count(bot->GetGUID());
+    return (ShotFor(st, bot) && !NodeReachesBomb(st, bot)) || BallChasing(st, bot) || st.soak.count(bot->GetGUID());
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
@@ -392,6 +391,8 @@ void UpdateStand(BpcState& st, Player* bot)
         if (holdingAll && !letGo && !InVortex(st, spot, VORTEX_CLEAR))
             kind = StandKind::Tank;
     }
+    else if (!BallChasing(st, bot) && !st.soak.count(bot->GetGUID()) && BombApproach(st, bot, spot))
+        kind = StandKind::Node;
     else if (!OnSideDuty(st, bot))
     {
         auto const held = st.slot.find(bot->GetGUID());

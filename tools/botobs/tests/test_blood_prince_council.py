@@ -335,6 +335,7 @@ class Lances(unittest.TestCase):
                     self.assertEqual(bpc.main(), 0)
         self.assertIn("LANCES", out.getvalue())
         self.assertIn("CLIMB", out.getvalue())
+        self.assertIn("LANDINGS", out.getvalue())
         self.assertNotIn("PHASES", out.getvalue())
 
 
@@ -392,6 +393,68 @@ class Climb(unittest.TestCase):
             "  no Kinetic Bomb in this trace\n"
             "  off the floor (over 20 yd up): none\n"
             "  Light's Hammer Teleport: none\n"))
+
+
+def placed(guid: int, x: float, y: float, height: float = 0.0) -> list:
+    return [guid, x, y, 361.17 + height, 0.0, 100, 0, 0]
+
+
+def blast(when: int, bomb: int, victim: int) -> dict:
+    return {"t": when, "e": "dmg", "s": bomb, "d": victim, "sp": 72802, "a": 6000}
+
+
+def landing_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    records[0]["roster"] = [{**member, "c": 3} if member["g"] == VOLLEY else member
+                            for member in records[0]["roster"]]
+    return records + [
+        note(50, BULWARK, "bpc.tank", "5"),
+        note(20000, VOLLEY, "bpc.bomb", str(BOMB_A)),
+        note(20000, VOLLEY, "bpc.juggle", "walk"),
+        note(22000, VOLLEY, "bpc.juggle", "shoot"),
+        note(26100, VOLLEY, "bpc.bomb", "0"),
+        snap(20000, placed(BOMB_A, 4690, 2760, 20), placed(VOLLEY, 4640, 2760), placed(BULWARK, 4655, 2749)),
+        snap(22000, placed(BOMB_A, 4690, 2760, 10), placed(VOLLEY, 4655, 2760)),
+        cast(22800, VOLLEY, 75, BOMB_A),
+        snap(25000, placed(BOMB_A, 4690, 2760, 3), placed(BULWARK, 4655, 2749)),
+        blast(26000, BOMB_A, BULWARK), blast(26010, BOMB_A, ARCANE), blast(26020, BOMB_A, MEND),
+        snap(27000, placed(BULWARK, 4655, 2790)),
+        note(34000, ARCANE, "bpc.bomb", str(BOMB_B)),
+        note(34000, ARCANE, "bpc.juggle", "wait"),
+        snap(36000, placed(BOMB_B, 4640, 2770, 8)),
+        snap(39000, placed(BOMB_B, 4640, 2770, 2)),
+        blast(40000, BOMB_B, SHIV),
+        note(40100, ARCANE, "bpc.bomb", "0"),
+        blast(60000, BOMB_B, MEND),
+    ]
+
+
+class Landings(unittest.TestCase):
+    def test_rows_read_the_duty_bot_at_its_window_and_the_thrown_tank(self):
+        rows = bpc.landing_rows(load(landing_pull()))
+        self.assertEqual([(row["bomb"], row["dais"], row["duty"], row["far"], row["walked"], row["hit"])
+                          for row in rows],
+                         [(BOMB_A, True, VOLLEY, True, True, 3), (BOMB_B, False, ARCANE, False, False, 1),
+                          (None, False, None, False, False, 1)])
+        self.assertAlmostEqual(rows[0]["reach"], 36.4, places=1)
+        self.assertAlmostEqual(rows[0]["first"], 0.8)
+        self.assertEqual([(guid, round(yd)) for guid, yd in rows[0]["thrown"]], [(BULWARK, 41)])
+        self.assertIsNone(rows[1]["reach"])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_landings, load(landing_pull())), (
+            "LANDINGS\n"
+            "  Kinetic Bombs that went off: duty bot, its distance as its shot window opened, its first cast"
+            " after,\n  members hit, tanks thrown\n"
+            "\n"
+            "    0:26.000  dais   Volley  window at 36 yd, walked, first cast +0.8 s  hit 3  thrown Bulwark 41 yd\n"
+            "    0:40.000  floor  Arcane  window never opened  hit 1\n"
+            "    1:00.000  floor  bomb not sampled  hit 1\n"
+            "  3 landings: out of reach as the window opened 1, never opened 1, no duty bot 0, bomb not sampled 1;"
+            " tanks thrown 1\n"))
+
+    def test_no_landing(self):
+        self.assertIn("no Kinetic Bomb went off", printed(bpc.show_landings, load(pull())))
 
 
 class Defensives(unittest.TestCase):
