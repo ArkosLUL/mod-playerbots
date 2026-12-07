@@ -30,6 +30,8 @@ constexpr int32 RECENTRE_LEAD_MS = 5000;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
 constexpr float TANK_WALK_STEP = 1.0f;
+constexpr int32 TANK_WALK_TURNS = 4;
+constexpr float TANK_WALK_TURN = static_cast<float>(M_PI) / 2.0f / TANK_WALK_TURNS;
 
 char const* StandName(StandKind kind)
 {
@@ -97,7 +99,7 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
         auto const parked = state.stands.find(bot->GetGUID());
         bool const atPull = state.pulling && parked != state.stands.end() && parked->second.kind == StandKind::Pull &&
                             parked->second.parked;
-        if (state.pulling && (off <= RECENTRE_DONE || atPull))
+        if (state.pulling && (off <= RECENTRE_START || atPull))
             state.pulling = false;
         if (off <= RECENTRE_DONE)
             state.pulls = 0;
@@ -226,19 +228,24 @@ bool TankWalk(Player* bot, Stand const& stand, std::vector<Position> const& circ
     Position const from = bot->GetPosition();
     float const back = stand.spot.GetAngle(&from);
     float const reach = stand.spot.GetExactDist2d(from) - LM_STAND_UNPARK;
-    for (float step = TANK_WALK_STEP; step <= reach; step += TANK_WALK_STEP)
+    for (float radius = TANK_WALK_STEP; radius <= reach; radius += TANK_WALK_STEP)
     {
-        Position const point = Offset(stand.spot, back, step);
-        if (!ClearOf(point, circles, clearance))
-            continue;
+        for (int32 turn = 0; turn <= 2 * TANK_WALK_TURNS; ++turn)
+        {
+            float const side = turn % 2 ? 1.0f : -1.0f;
+            float const angle = back + side * static_cast<float>((turn + 1) / 2) * TANK_WALK_TURN;
+            Position const point = Offset(stand.spot, angle, radius);
+            if (!ClearOf(point, circles, clearance))
+                continue;
 
-        Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
-        if (!ClearOf(floor, circles, clearance))
-            continue;
+            Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
+            if (!ClearOf(floor, circles, clearance))
+                continue;
 
-        NoteWalk(bot, "short");
-        spot = floor;
-        return true;
+            NoteWalk(bot, "short");
+            spot = floor;
+            return true;
+        }
     }
 
     NoteWalk(bot, "held");

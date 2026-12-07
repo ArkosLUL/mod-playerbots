@@ -13,7 +13,8 @@
     lord_marrowgar.py <file> --slices   Bone Slice at a tank with the other tank out of its reach, at a
                                         non-tank, and the first tank death
     lord_marrowgar.py <file> --recentre  each normal phase: how far off his spot he started, the main
-                                        tank's pulls back, and whether they ended before Bone Slice resumed
+                                        tank's pulls back, whether they ended before Bone Slice resumed,
+                                        and the deaths in its first 25 s
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -45,11 +46,13 @@ What the generic views miss here:
   as in reach when the swing hit it too, whatever its last snapshot says.
 - **A recentre is the main tank's `pull` stand.** It is decided as a normal phase opens, from where he
   stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
-  storm. A pull still open when the swings resume walks the tanks through them.
+  storm. It ends once he stands within 8 yd of his spot or the tank is on the pull point. A pull still
+  open when the swings resume walks the tanks through them.
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
-  `short` to the clear point nearest it while Coldflame covers the stand, `held` with no such point
-  2.5 yd ahead, also while it waits on one, `none` parked. A tank walks through Coldflame on the way;
-  `--recentre` adds up the main tank's `short` and `held` time inside its pulls.
+  `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
+  facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
+  waits on one, `none` parked. A tank walks through Coldflame on the way; `--recentre` adds up the
+  main tank's `short` and `held` time inside its pulls.
 """
 from __future__ import annotations
 
@@ -112,6 +115,7 @@ SLICE_RADIUS = 5.0
 SWING_GAP_MS = 100
 AWAY_LIMIT = 8
 DEATH_LEAD_MS = 4000
+PHASE_DEATH_SPAN_MS = 25000
 DUTIES = {"1": "main tank", "2": "off-tank", "3": "inside", "4": "bait"}
 ANCHOR_SLOTS = {"1": "180", "2": "60", "3": "300"}
 STORM_STANDS = ("anchor", "stack")
@@ -301,6 +305,7 @@ class Recentre(NamedTuple):
     off_at_slice: float | None
     swings_in_pull: int
     walks: list[dict[str, int]]
+    deaths: int
 
 
 def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) -> int:
@@ -317,6 +322,7 @@ def recentres(trace: Trace) -> list[Recentre]:
                    for value, start, stop in spans if value == PULL)
     walked = holder_spans(trace, WALK, end)
     hits = [when for when, _ in swings(trace, boss)]
+    died = [death["t"] for death in combat_deaths(trace)]
 
     def off(when: int) -> float | None:
         row = samples.at(boss, when) or next(iter(samples.rows.get(boss, [])), None)
@@ -332,7 +338,8 @@ def recentres(trace: Trace) -> list[Recentre]:
                  for low, high, guid in owned]
         resume = start + SLICE_DELAY_MS
         during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
-        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks))
+        dead = sum(1 for when in died if start <= when < min(stop, start + PHASE_DEATH_SPAN_MS))
+        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks, dead))
     return out
 
 
@@ -349,17 +356,18 @@ def show_recentre(trace: Trace) -> None:
         print("  no boss or no normal phase in this pull")
         return
     late = 0
-    print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  pulls")
-    for start, off_start, spans, off_slice, during, walks in rows:
+    print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  {'dead':>4}  pulls")
+    for start, off_start, spans, off_slice, during, walks, dead in rows:
         late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
         pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
                            + (f" held {walk[WALK_HELD] / 1000:.1f}s" if walk[WALK_HELD] else "")
                            for (low, high), walk in zip(spans, walks)) or "none"
         at_slice = "-" if off_slice is None else yards(off_slice)
-        print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {pulled}")
+        print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {dead:>4}  {pulled}")
     total = sum(len(row.pulls) for row in rows)
     swung = sum(row.swings_in_pull for row in rows)
     print(f"  {total} pull(s), {late} still open when Bone Slice resumed; {swung} swing(s) landed during a pull")
+    print(f"  {sum(row.deaths for row in rows)} death(s) in the first {PHASE_DEATH_SPAN_MS // 1000} s of a phase")
     if notes(trace, WALK):
         spent = {kind: sum(walk[kind] for row in rows for walk in row.walks) / 1000 for kind in WALK_SHORT}
         print(f"  Coldflame on the pull point: walked short {spent[WALK_SHORT_OF]:.1f}s, "
@@ -636,8 +644,8 @@ SECTIONS = (
     ("covers", "the raid cooldowns dealt and cast in each Bone Storm", show_covers),
     ("slices", "Bone Slice at a tank with the other tank out of its reach, at a non-tank, and the first tank "
                "death", show_slices),
-    ("recentre", "each normal phase: how far off his spot he started, the main tank's pulls back, and whether "
-                 "they ended before Bone Slice resumed", show_recentre),
+    ("recentre", "each normal phase: how far off his spot he started, the main tank's pulls back, whether they "
+                 "ended before Bone Slice resumed, and the deaths in its first 25 s", show_recentre),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("slices",)

@@ -84,6 +84,9 @@ bool IccLmMoveToStandAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
+    if (bot->IsMovementPreventedByCasting() && IccLmHoldsTankStand(botAI))
+        bot->InterruptNonMeleeSpells(true);
+
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 

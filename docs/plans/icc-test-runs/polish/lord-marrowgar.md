@@ -14,10 +14,11 @@ on the main tank; his room's trash despawned; the ICC zone buff is off. Comps:
 
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks. **Done call:** 25n meets
-it on `0f8518b8e` (clean A 10, B 10, C 10), as on `fbd076c73` and `e01f91cf8`;
-work on 25h, and no change may cost 25n. 10n waits for 25h.
+it on `98994c87b` (clean A 10, B 10, C 10), as on `0f8518b8e`, `fbd076c73` and
+`e01f91cf8`; 25h on `98994c87b` is short on B only (A 9, B 7, C 9): work on
+25h B, and no change may cost 25n or 25h A and C. 10n waits for 25h.
 
-**Fight model** (`0f8518b8e`):
+**Fight model** (`98994c87b`):
 
 - Normal phase, then Bone Storm (cast at 45-50 s, then every 90-95 s; 30 s at
   25). Bone Slice is every swing from 10 s after the engage and 10 s after
@@ -30,156 +31,150 @@ work on 25h, and no change may cost 25n. 10n waits for 25h.
   yd. A walking main tank drags him, and the inner group after him, through
   Bone Slice, and the off-tank trails it.
 - Storms end with him on an anchor: 180 (-418, 2211), 16.6 yd off his spot
-  west of the tank spot, or 60/300, 45 yd off. The main tank's recentre pull
-  walks 18 yd past his spot, through the raid's side of the room, where the
-  Coldflame lines run (aimed at players past 22.75 yd); at 25h a patch lasts
-  8 s.
-- 25h: a pull still open at Bone Slice gets a tank alone or the inner group
-  sliced; once a tank dies the swings go to damage dealers and kill 2-3 a
-  swing. Stacked tanks also die to the shared swings when healing falls
-  behind.
+  west of the tank spot, or 60/300, 45 yd off. From 180 the recentre pull walks
+  east 35 yd to (-383.4, 2211.3), onto the storm stack, where the Coldflame
+  lines aimed at the raid run along it (at 25h a patch lasts 8 s), then back
+  west 32 yd past him and through the inner group to the tank spot. From
+  60/300 it walks west, clear of the raid.
+- 25h: a pull still open at Bone Slice gets the walk-back sliced: raiders
+  beside the tank die, the off-tank trails and the main tank dies alone; once
+  a tank dies the swings go to damage dealers and kill 2-3 a swing. Stacked
+  tanks also die to the shared swings when healing falls behind.
 - 25n: patches last 3 s; tanks survive the shared swings.
 
-**Compositions on `0f8518b8e`** (10 pulls each):
+**Compositions on `98994c87b`** (10 pulls each):
 
 | | 25n | 25h |
 |---|---|---|
-| A | 10 clean | 6 clean, kills with 7, 7 deaths, wipes icch7, icch19 |
-| B | 10 clean | 2 clean, kills with 17, 7 deaths, 6 wipes |
-| C | 10 clean | 6 clean, kills with 9, 6, 6 deaths, wipe icch18 |
+| A | 10 clean | 9 clean, kill with 8 (icch7) |
+| B | 10 clean | 7 clean, wipes icch17, icch20, icch26 |
+| C | 10 clean | 9 clean, wipe icch24 |
 
 **Open failures**, ranked by 25h deaths:
 
-1. Post-storm pull held by Coldflame: 34 of 62 post-storm pulls open as Bone
-   Slice resumed, 85 swings during one, 9 of 18 first tank deaths in such a
-   phase (219 of 353 deaths). The main tank stood still with a patch within 6
-   yd of the pull point or 5 yd of the walk (`GetLmStandWalk`). r3 fix below.
-2. Stacked tanks die to the shared swings: 10 of 18 first tank deaths with the
-   other tank within 5 yd; tanks took 110-200k in the last 6 s against 40-80k
-   healing on them; a healer Impaled in 5 of those 10 pulls; healers also spend
-   on Coldflame and Impaled raiders. Composition B worst (2 of 10 clean).
-   Healers' spikes now go first (r3, decision 28); next a fifth healer,
-   which decision 8 allows only once the four perform.
-3. Threat after a tank dies: non-tank swings 108 killed 170 at 25h. Candidate:
-   a threat brake on him for damage dealers (Festergut, Deathwhisper
-   precedent).
-4. Inner splash beside a tank: 93 hit (80 killed) at 25h, 19 (12) at 25n.
-5. Engage: walk-in melee kills the main tank (icch8 0:06); the off-tank 8-13
-   yd off at the first Bone Slice (icch5 0:10, icch10 0:21).
-6. Minor at 25h: Coldflame 19, Impaled 15, Bone Storm 11.
+1. Recentre from the 180 anchor held by Coldflame: 18 of 50 post-storm pulls
+   open at Bone Slice, held 135 s in all; the 19 phases from 180 took 39 of
+   52 deaths in a phase's first 25 s (60/300: 32 phases, 3), wipes icch17,
+   icch24. r4 fix below.
+2. Stacked tanks die to the shared swings when healing falls behind: 6 of 10
+   first tank deaths, wipe icch26 (B: bear took 91k in 6.4 s, 12k healing on
+   it). Next lever a fifth healer, which decision 8 allows only once the four
+   perform.
+3. Engage: a Ritual of Souls channel past the engage (icch20's off-tank 13 s,
+   wipe; r4 fix for tanks); he follows the main tank onto the tank spot and
+   backs off it (icch7 0:16, two melee).
+4. Threat after a tank dies: non-tank swings 49 killed 83. Candidate: a
+   threat brake for damage dealers (Festergut, Deathwhisper precedent).
+5. Inner splash beside a tank: 28 hit (27 killed), mostly inner bots walking
+   to their stand past a tank still pulling.
+6. Minor at 25h: Impaled 6, his melee 5, Bone Storm 5, Coldflame 4.
 
 **Fixes in place:**
 
-- r1: tanks target only him; the off-tank's stand follows the main tank while
-  it walks. Worked: 25h farther 191 → 70, on a spike 0, clean 1 → 16 of 30.
-- r2: the post-storm pull is decided as the storm ends; "settled" excludes his
-  casts; no pull starts from 5 s before Bone Slice to the next storm; tank
-  stands keep no reach. Worked on its targets (late starts 22 → 0, tank reach
-  walks 135 → 15, swings during a pull 186 → 85; 25n open pulls 18 → 2); the
-  Coldflame hold remained.
-- r3: tank stands walk through Coldflame to the clear point nearest the stand
-  (`lm.walk`); the dodge holds while a tank walks to a clear spot. Verdict
-  due next window.
-- r3 (decision 28): a spike holding a healer goes first for every damage
-  dealer that reaches it (`lm.spike` `healer`). Baseline `--impaled` on
-  `0f8518b8e`: healer spans 25h median 2.6 s, 28 of 198 over 4 s; 25n
-  1.8 s, 2 of 80. Verdict due next window.
+- r1: tanks target only him; the off-tank's stand follows the main tank.
+  Worked: 25h farther 191 → 70 (35 on `98994c87b`).
+- r2: post-storm pull decided as the storm ends, not from 5 s before Bone
+  Slice; tank stands keep no reach. Worked: late starts 22 → 0.
+- r3: tank stands walk through Coldflame to the clear point nearest the
+  stand. Worked in part: open post-storm pulls 34/62 → 18/50, swings in one
+  85 → 15; held remained.
+- r3 (decision 28): a spike holding a healer goes first. Worked: 25h healers
+  Impaled median 2.6 → 1.7 s, over 4 s 28 → 15, Impaled deaths 15 → 6.
+- r4: clear point searched over the stand's half facing the tank; a pull ends
+  with him settled within 8 yd; a tank stand walk breaks a pinning cast.
+  Verdict due next window.
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
-ICC boss).
+ICC boss). Inner bots crossing Coldflame into him after a storm (r4 draft):
+lines aimed at the baits still run along the 180 pull walk, and it does not
+shorten the pull.
 
 **User answers in force:** two tanks at 10 and 25, no lane proposes a third;
 four healers at 25 unless a fifth is shown necessary, the four made to
 perform first; the loop runs without asking; a spike holding a healer goes
 first for every damage dealer that reaches it (decision 28).
 
-**Open questions:** none.
+**Open questions:** none. If r4 leaves the 180 phases dying, the next lever is
+a plan change: where the 180 storm ends, or tanking him from there instead of
+pulling him back.
 
-## Round 3 (build `0f8518b8e`)
+## Round 4 (build `98994c87b`)
 
-**Read:** `w130-lord-marrowgar-25n-job1.md`, `w130-lord-marrowgar-25h-job2.md`
-(30 valid pulls each); `--recentre --slices` on every 25h trace and
-`--slices` on every 25n trace; Coldflame patches (snapshot `hz` rows) and
-heads against the main tank's pull walk in every open 25h pull; main-tank
-timelines on icch16 (`631_45_…275`) 2:56-3:14 and icch20 (`631_54_…304`)
-1:20-1:52; heals on the tanks in the 6 s before each first tank death.
+**Read:** `w132-lord-marrowgar-25n-job1.md`, `w132-lord-marrowgar-25h-job2.md`
+(30 valid pulls each); `--recentre` and `--slices` on every trace, `--impaled`
+over all 60; main-tank timelines icch17 (`631_44_…209`) 1:22-1:46, icch24
+(`631_49_…233`) 2:45-3:00, icch7 (`631_38_…205`) 0:00-0:20 and 2:52-3:11;
+icch20 (`631_53_…216`) off-tank track, acts and snapshot cast column; `hz`
+patches by the pull walk in icch17 and icch7; heals on the tanks in icch26
+(`631_60_…234`) 0:33-0:39.4; snapshot casts of 58887 after the engage in all
+60.
 
-**Deaths:** 25n: Bone Slice 12 (7 pulls, median first 1:34). 25h: Bone Slice
-302 (22 of 30, median first 1:44), Coldflame 19, Impaled 15, Bone Storm 11,
-his melee 2 (icch8), one each Saber Lash and Deathbound Ward. Kills A 8, B 4,
-C 9.
+**Deaths:** 25n: Bone Slice 6 (iccn22 5, iccn30 1). 25h: Bone Slice 133,
+Impaled 6, his melee 5, Bone Storm 5, Coldflame 4. icch20 B wipe: off-tank in
+a Ritual of Souls channel at the door 0-12.9 s, main tank dead alone 0:18.
+icch26 B wipe: stacked tanks, bear dead 0:39, warrior 0:43. icch17 B wipe:
+phase 2 from 180, pull held 7.4 s, healer and ranged 1:35 walking past the
+held tank, main tank 1:45.8 on the walk back, off-tank 16 yd behind. icch24
+C wipe: phase 3 from 180, held 9.1 s, ranged and healer 3:03, main tank 3:08.9
+with the off-tank 9 yd off. icch7 A kill 8: two melee at 0:16 (he walked onto
+the tank spot), phase 3 held 12.4 s, off-tank 25-36 yd off 3:05-3:08. icch14
+B 4: phase 3 from 180, four melee 3:04-3:06, main tank 3:06 with the off-tank
+15 yd off. icch5, icch29 (B), icch28 (A) 3 each; icch27 (C) 2, phase 3 held
+6.9 s.
 
-**`--slices` over 30 pulls:** 25h: other tank in reach 1354, farther 69, dead
-34; beside a tank 93 (80 killed); non-tank swings 108 (170 killed); a tank
-died in 18 pulls. 25n: in reach 1129, farther 13, dead 0; beside a tank 19
-(12 killed); no tank died.
+**`--slices` (25h, 30 pulls):** in reach 1474, farther 35, dead 26; beside a
+tank 28 (27 killed); non-tank swings 49 (83 killed); a tank died in 10 pulls,
+6 with the other tank within 5 yd, 4 with it 9-39 yd off.
 
-**`--recentre`:** 25h: 62 post-storm pulls in 56 phases, 34 open as Bone Slice
-resumed, 85 swings during one, him over 5 yd off his spot at 29 of 56
-resumptions; every pull started within 1 s of the storm's end. 25n: 51 pulls,
-2 open, 0 swings. Engage pulls (25h): 4 of 33 open, 17 swings.
+**`--recentre`:** 25h: 80 pulls, 23 open at Bone Slice (post-storm 18 of 50,
+engage 5 of 30), 19 swings during one (15 post-storm), short 27 s, held
+135 s; deaths in a phase's first 25 s 52: from 180 (8-30 yd off) 19 phases
+39, from 60/300 32 phases 3, engage 8, near the spot 2. 25n: 85 pulls, 2
+open, 0 swings, 4 deaths.
 
-**Picked:** the post-storm pull held by Coldflame (9 first tank deaths, 219
-deaths in phases with a pull open at Bone Slice). Root cause:
-`GetLmStandWalk` (`MarrowgarStands.cpp`) refuses a walk whose stand lies
-within 6 yd of a patch or whose path passes within 5 yd of one, and the tank
-waits. Open 25h pulls: while the main tank stood still mid-pull, a patch was
-on the walk or by the pull point in 1340 of 1349 snapshots (walking 422,
-parked 312). icch16: storm ends 2:58.184 with him on the 180 anchor (-418.0,
-2211.0); pull stand 2:58.510 to (-383.37, 2211.29); patches from 2:55.0-2:55.6
-lie 3.6-3.7 yd from it; the 2:59.995 head runs east (o 6.15) along the walk
-and lays (-387, 2207) at 3:02.085, 5.7 yd from the pull point, alive to
-3:10.0. No `icc lm move to stand` row 2:58.5-3:10.438; Bone Slice resumed
-3:08.35 with him 16.6 yd off; Bone Spike Graveyard's cast at 3:10.758 rooted
-him; 5 Bone Slice deaths 3:16-3:21. icch20: main tank dodged to (-402.0,
-2202.4) at 1:22.0 and stood 21.1 yd from him to 1:43.7; Bone Slice resumed
-1:30.1 with him 17.2 yd off; the pull ended 1:47.8 and the walk back to the
-tank spot left the off-tank 6.9 yd behind: main tank dead at 1:51.1 to 68k
-alone.
+**Picked:** the recentre from the 180 anchor held by Coldflame. Root cause,
+two paths in `MarrowgarStands.cpp`:
 
-**Fix (bug):** tank stands (`tank`, `pull`, `offtank`) cross Coldflame:
-`TankWalk` takes the stand when it is clear, else the clear point nearest it
-on the line back toward the tank (1 yd steps, at least 2.5 yd ahead,
-`ValidateFloorPoint`), else holds; the dodge holds a tank walking to a clear
-spot (`IccLmDodgeColdflameAction::TankWalkClear`). New probe `lm.walk` (`full`,
-`short`, `held`, `none`); `--recentre` adds the main tank's `held` and `short`
-time in its pulls. Marrowgar files and its reader only; no shared code.
+- `TankWalk` looked for a clear point only on the segment from the stand back
+  toward the tank, and the lines aimed at the raid on the stack run along that
+  segment. icch17 1:28.5-1:35.0: tank at (-390.5, 2205.8), 9 yd short of the
+  pull point (-383.37, 2211.29); patches every 7 yd from (-400.9, 2211.3) to
+  (-365.9, 2211.9) covered the segment, while (-383.4, 2205.3), 6 yd south of
+  the pull point, sat 7.1 yd from the nearest. icch7 2:52.9-3:00.5: held from
+  the start, storm patches and a line along the walk.
+- `MainTankSpot` ended a pull only at 5 yd (`RECENTRE_DONE`) or on the pull
+  point. icch17: he stood 6.0 yd off from 1:28.7 while the tank waited out the
+  patch; the pull ended 1:40.3, and the walk back passed 3.5 yd from his
+  centre at 1:43.5 with Bone Slice live since 1:33.7. Of the 18 open
+  post-storm pulls, he stood within 8 yd before Bone Slice in 8 (icch17 5.0 s
+  before, icch24 4.8 s).
 
-**Next window should show:** 25h `--recentre` well under 34 open post-storm
-pulls and 85 swings during one, `short` walks in them; `held` stays, since
-it also counts the wait on the short point while Coldflame covers the pull
-point (icch16: 6 yd short 3:04-3:10); first tank deaths in phases with a
-pull open well under 9; 25n still 8+ clean per design. Coldflame deaths on
-tanks would show the cost of crossing.
+Second, independent and small: icch20's bear channelled Ritual of Souls
+(58887) from before the engage to 12.9 s; `icc lm move to stand` FAILED at
+0:00.302 (`WalkTo` refuses under `IsMovementPreventedByCasting`) and the
+Coldflame dodge's interrupt freed it at 13.1 s. 23 of 60 pulls had a member
+channelling past the engage, up to 18.5 s; a tank only here.
 
-**Question (target order):** spikes on healers first? At 25h a healer was
-Impaled in 5 of the 10 pulls where stacked tanks died, out of the heals for
-the spike's life (icch17: holy paladin Impaled 1:56.8-2:02.8, tank dead
-2:05.0). Answered after the round: yes (plan decision 28).
+**Fix (bug):** `TankWalk` searches rings round the stand 1 yd apart, out to
+2.5 yd nearer the stand than the tank, on 9 bearings 22.5° apart over the
+half facing the tank, nearest the tank first; a pull ends once he settles
+within 8 yd (`RECENTRE_START`) or the tank is on the pull point
+(`RECENTRE_DONE` still resets the pull count); `IccLmMoveToStandAction`
+breaks a pinning cast before a tank stand walk. Reader: `--recentre` adds the
+deaths in each phase's first 25 s (column `dead`). Marrowgar files and its
+reader only; no shared code. The uncommitted draft left by the cut-off lead
+(inner bots crossing Coldflame into him, constants only) was edited back out.
 
-**Decision 28 (added after the round):** a spike holding a healer
-(`PlayerbotAI::IsHeal`, by spec for a human) goes first for every damage
-dealer that reaches it. `ReadSpikes` flags those spikes (`spikeHealer`);
-in `GetLmTarget` melee take the nearest healer's spike within 10 yd and
-outside the 8 yd main-tank keepout before any other, and ranged split by
-guid over the healers' spikes before the far or all-spike pools; the storm
-reach limits and a player's skull still apply. New `lm.spike` value
-`healer`; new reader section `--impaled` (Impaled spans per role, each
-healer span listed). Marrowgar files and its reader only; no shared code.
-Baseline on `0f8518b8e` (`--impaled` over the 60 pulls above): 25h healers
-198 spans, median 2.6 s, mean 2.9 s, 28 over 4 s, others 904, median 3.2 s,
-371 over 4 s (B worst: healers median 3.1 s, 13 over 4 s); 25n healers 80,
-median 1.8 s, 2 over 4 s, others 412, median 2.0 s.
+**Next window should show:** 25h `--recentre` well under 18 open post-storm
+pulls and 15 swings during one, held well under 135 s, deaths in a phase's
+first 25 s from the 180 anchor well under 39; no tank channelling 58887 after
+the engage; tank Coldflame deaths still near 0 (the cost of crossing
+sideways); 25h A and C 8+ clean; 25n still 8+ clean per design.
 
-**Next window should show for it:** `--spikes` with `healer` picks; 25h
-healer spans' median well under 2.6 s and well under 28 over 4 s; fewer
-stacked-tank deaths with a healer Impaled (5 of 10 here); others' spans may
-lengthen, but Impaled deaths no worse than 15 at 25h; 25n still 8+ clean
-per design.
-
-**Previous fix (r2, pull decided as the storm ends, tank stands keep no
-reach):** worked on its targets. Late pull starts 22 of 41 → 0 (all within 1
-s); tank reach walks 135 → 15; swings during a pull 186 → 85; open pulls 41
-of 60 → 34 of 62 (open phases A 8 of 20, B 7 of 16, C 16 of 20). 25n open
-18 → 2, swings 44 → 0, clean A 10, B 10, C 10. 25h clean unchanged (A 6, B 2,
-C 6 vs 6, 2, 8; no regression call from one build).
+**Previous fix (r3, tanks walk through Coldflame):** worked in part. Open
+post-storm pulls 34 of 62 → 18 of 50, swings during one 85 → 15, first tank
+deaths in a phase with a pull open 9 of 18 → 4 of 10; held time stayed (135 s).
+**Decision 28 (healer spikes first):** worked. 25h healers 213 spans, median
+1.7 s (2.6), 15 over 4 s (28), B worst at 2.0 s; others median 3.3 s (3.2),
+351 over 4 s (371); Impaled deaths 15 → 6. 25n healers median 1.1 s (1.8).
+25h clean A 6 → 9, B 2 → 7, C 6 → 9.

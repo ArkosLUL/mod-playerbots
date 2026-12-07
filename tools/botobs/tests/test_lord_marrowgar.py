@@ -150,6 +150,8 @@ def recentre_pull() -> list[dict]:
         slice_hit(74500, WALL, 30000),
         slice_hit(75500, WALL, 30000),
         slice_hit(80000, WALL, 30000),
+        {"t": 76500, "e": "death", "g": SHIV, "killer": BOSS},
+        {"t": 95000, "e": "death", "g": ARROW, "killer": BOSS},
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -317,11 +319,12 @@ class Recentre(unittest.TestCase):
             lm.show_recentre(load(recentre_pull()))
         self.assertEqual(out.getvalue(), (
             "RECENTRE\n"
-            "    normal from  off spot  off at slice  in pull  pulls\n"
-            "       0:00.100    0.0 yd        0.0 yd        0  none\n"
-            "       1:05.000   20.0 yd        3.0 yd        2  +0.2s to +6.0s, +9.0s to +11.0s\n"
-            "       2:35.000    3.0 yd             -        0  none\n"
-            "  2 pull(s), 1 still open when Bone Slice resumed; 2 swing(s) landed during a pull\n"))
+            "    normal from  off spot  off at slice  in pull  dead  pulls\n"
+            "       0:00.100    0.0 yd        0.0 yd        0     0  none\n"
+            "       1:05.000   20.0 yd        3.0 yd        2     1  +0.2s to +6.0s, +9.0s to +11.0s\n"
+            "       2:35.000    3.0 yd             -        0     0  none\n"
+            "  2 pull(s), 1 still open when Bone Slice resumed; 2 swing(s) landed during a pull\n"
+            "  1 death(s) in the first 25 s of a phase\n"))
 
     def test_walks_short_of_the_pull_point_add_up_inside_the_pulls(self):
         records = recentre_pull()[:-1] + [
@@ -338,7 +341,7 @@ class Recentre(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             lm.show_recentre(load(records))
         lines = out.getvalue().splitlines()
-        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2  "
+        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2     1  "
                                    "+0.2s to +6.0s held 2.0s, +9.0s to +11.0s held 0.5s")
         self.assertEqual(lines[-1], "  Coldflame on the pull point: walked short 0.8s, held 2.5s")
 
