@@ -2,10 +2,10 @@
 
 Boss id 1, slug `lady-deathwhisper`, prefix `ldw.`. Code: stem `Deathwhisper`
 (`src/Ai/Raid/ICC/Deathwhisper/`); nodes `icc lady deathwhisper` dodge, defensive, frostbolt,
-dominate mind, taunt, redirect, target, and the trash's `icc dark reckoning`. Raid conventions:
+dominate mind, taunt, redirect, target, door, and the trash's `icc dark reckoning`. Raid conventions:
 [README.md](README.md). Core: `boss_lady_deathwhisper.cpp`; Dark Reckoning is the Deathspeaker High
-Priest's SmartAI. Her adds, shades and Death and Decay pools within 100 yd
-come from the tick's scan, every 200 ms; a scan over 1 s old reads as missing.
+Priest's SmartAI. Her adds, shades and Death and Decay pools within 120 yd (the entrance spawn is 111 yd
+from her) come from the tick's scan, every 200 ms; a scan over 1 s old reads as missing.
 
 ## Mechanics
 
@@ -19,7 +19,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Shadow Bolt 71254 | Phase 1, every 2.1 s on a random player, 2 s cast, no interrupt | Heal | Generic |
 | Death and Decay 71001/72108/72109/72110 | Dynobject, 8 yd plus the player's 1.5 yd reach, 10 s; from 10 s, then every 22-30 s under a random player | Step out; melee spread round her | One dodge covers her hazards (pools, shades, blasts), so no two forced walks fight: a spot 12.5 yd from every pool, nearest the bot's target, or just past the reach when overlapping pools leave nothing that clear; generic movers held inside that band, `avoid aoe` blocked while she fights (it steps 5 yd at most and its flees lock out the dodge), and a melee bot whose target stands in a pool waits |
 | Dominate Mind 71289 | From 30 s, every 40-45 s: none/1/1/3 players within 150 yd, never her victim or an add's; 12 s, +200% damage, +500% healing | Cyclone at once, any CC will do; stop cleaving | CC duty, one bot per victim (`ldw.cc`), see [Dominate Mind](#dominate-mind) |
-| Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, and taunts its side's adds a non-tank holds. Phase 2: the tanks she isn't on take any loose add. DPS kill order below |
+| Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, waits at its door and taunts its side's adds a non-tank holds; the entrance add is Misdirected to a tank ([Add pickup](#add-pickup)). Phase 2: the tanks she isn't on take any loose add. DPS kill order below |
 | Dark Empowerment 70901, Dark Transformation 70900 | Phase 1 only (the event is phase-bound): a random cultist every 18-25 s from 20-30 s, or Dark Martyrdom instead. Empowered Adherent: no interrupt, Deathchill Blast 10 yd. Deformed Fanatic: damage x3 (entry 38135 modifier 76.2 against 25.4) plus a +99% aura, 4 yd/s against 8 | Bounce the Deformed one between tanks and hunters; no face-tank without a major defensive | Empowered first for physical DPS, Deformed second for casters. On a tank in melee, a [defensive window](#tank-defensives); no bounce or kite, a slowed add walks the tank back into the raid |
 | Dark Martyrdom 70903 (adherent), 71236 (fanatic) | 4 s cast, then 15 yd, 12k (25k heroic); back 6 s later as Reanimated: adherent immune to magic (71234), fanatic to physical (71235) | Move away; right school on each | Hazard of 15 yd (17.5 clear) while it casts; the kill order skips what the bot's school can't hurt |
 | Shroud of the Occult 70768 | Adherent: 50k absorb, deflects spells, no interrupt | Break it with physical damage | Casters skip a shrouded adherent |
@@ -68,6 +68,25 @@ of that tank's threat on it, and takes it back under 80%, so the pick falls thro
 worst. From 90%, damage aimed at it holds, under a player's skull too, and so does area damage while
 it is within 12 yd of the bot or its target.
 
+### Add pickup
+
+- **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits at
+  its side's middle door spawn point, the main tank at the low (-598.90, 2155.01), the other at the high
+  (-598.97, 2269.26), 20 yd from the side's other two. While it waits, only the stand, the dodges and a
+  battle res move it; it keeps her as target. With one bot tank (the other a human, dead or dominated)
+  that tank owns both sides and stays off the doors.
+- **Entrance add** (25-man phase 1, 10H phase 2), told by its summon home: it belongs to the bot tank
+  nearest it when first seen, her tank excluded in phase 2, re-picked when that tank dies, is dominated or
+  becomes her tank (`ldw.entrance`). In phase 1 that tank, not the side rule, picks it up.
+- **Misdirection duty** (`ldw.md`), only on an entrance add no tank has held yet: the bot hunter nearest
+  it with Misdirection ready and no shade on it. It targets the add (`ldw.target` `entrance`), stops an
+  Auto Shot on anything else, casts Misdirection on the add's tank, then shoots the add, Steady Shot while
+  the proc runs. A shade on it ends the duty; else it holds while Misdirection is primed or its proc runs,
+  held add or not, and ends once the add is held, Misdirection is spent, or 5 s pass uncast (another
+  hunter takes it). The duty outranks the phase 2 redirect onto her tank.
+- **Misdirection reserve:** phase 1 holds the generic `misdirection on main tank`, so the duty finds the
+  cooldown ready.
+
 ### Tank defensives
 
 `NextTankDefensive` (`RaidTankDefensive.h`) presses the weakest ready button, and nothing while one runs.
@@ -86,6 +105,10 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | Choice | Source | Alternative |
 |---|---|---|
 | No tank stand at the torches: each tank meets its side's adds where they come | Warcraft Tavern stands the tanks at the torches to break casters' sight, which a bot can't plan | navprobed stands at the posts (see [Line of sight](#line-of-sight)) |
+| Phase 1 tanks wait between waves at their side's middle door spawn point | The user. On her they stood 50-60 yd from the doors, a taunt per 8 s met 3-4 adds a side, and adds stayed on non-tanks about 9 s (25N 6 s) | wait on her |
+| No door stand in phase 2 | The tank she isn't on keeps her threat level on heroic and stays in taunt range on normal | heroic phase 2 waves at the door |
+| A hunter Misdirects the entrance add onto the bot tank nearest it | The user: it walks in behind the raid, inside its path, and was a far tank's | the y-side tank's pickup |
+| Phase 1 holds the generic Misdirection on the main tank | It fired at the wave spawn (4.4 s after the entrance add on `fbd076c73`, `631_100`), sending a random add's threat to the main tank and spending the duty's cooldown | generic on |
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | No phase 2 drag: she is tanked where she stands | Wowhead drags her to each heroic wave's side; the free tank takes the add instead | the drag |
 | Kill order by school, melee on adherents and casters on fanatics | instant-carry; the immunities 71234, 71235 and Shroud | one kill order |
@@ -114,7 +137,8 @@ room (floor Z 50.9 at the doors, 51.6-52.2 on her platform):
   (-625.0, 2201.7): a ray from her is clear to 13.5 yd and blocked from 14, and the slots behind them at 20
   and 30 yd are blind. Every other bearing is in sight out to 30 yd.
 - Door spawn points (-619.3, 2154.5), (-598.9, 2155.0), (-619.4, 2268.5) and the entrance (-524.2, 2211.9)
-  see her; (-578.7, 2154.2), (-578.7, 2269.9) and (-598.97, 2269.3) don't.
+  see her; (-578.7, 2154.2), (-578.7, 2269.9) and (-598.97, 2269.3) don't. Unprobed: sight from each door
+  stand to its side's other two spawn points, which its taunt needs.
 - The dodge sweeps for a spot that sees the bot's target ([Decisions](#decisions)); a Dominate Mind caster
   walks until it sees its victim.
 - Not checkable offline: gameobject collision (a door, the elevator).
@@ -138,6 +162,7 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 - A defensive per unkicked Frostbolt, and the next one each time a button ends under a Deformed Fanatic,
   spends long cooldowns; tank health is unmeasured.
 - Darnavan is outside the kill order.
+- A barrier break while both tanks wait at the doors opens phase 2 with both about 67 yd from her.
 - The fanatic cap misses heal threat, pets and DoTs already ticking.
 - A free shade victim still gets caught (37 of 96 25H blasts on `fbd076c73`): each dodge leg ends 16 yd
   from where the shade stood, it closes to 12 again, legs run sideways or into a wall, and a cornered bot
@@ -167,9 +192,9 @@ was on another target in 364.
 1. 25H Vengeful Blast: on `fbd076c73` phase 2 came in 16 of 30 pulls and its 96 blasts killed 131, 100
    before the first tank death; 58 caught a victim mid-cast (the shade-cast hold answers those), the
    rest are the chase gap in [Known gaps](#known-gaps).
-2. 25H pickup: between waves both tanks stand on her, 50-60 yd from the doors, and a tank's one taunt per
-   8 s meets 3-4 adds a side; adds stay on non-tanks about 9 s (25N 6 s), and the entrance add, inside
-   the raid's path, is a far tank's.
+2. 25H pickup: adds stayed on non-tanks about 9 s (25N 6 s) with both tanks on her between waves and the
+   entrance add a far tank's; the door stands and the entrance Misdirection ([Add pickup](#add-pickup))
+   await a window.
 3. 25H adds lost by a tank: on `fbd076c73` the fanatic cap halved the losses to the unit hitting the add
    (225 to 92, over shorter pulls), but fanatic losses (176) and non-tank deaths to lost adds (77) kept
    their rate a minute; the tank was on another target in most.
@@ -191,7 +216,10 @@ was on another target in 364.
 | Key | Shape | Says |
 |---|---|---|
 | `ldw.phase` | per bot | `1` while Mana Barrier holds, `2` after |
-| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `loose` or `held` (a tank's add), `skull`, `none` |
+| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `loose` or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
+| `ldw.door` | per tank | `low` or `high` while it waits at that door stand, `none` |
+| `ldw.entrance` | add → tank | The bot tank an entrance add belongs to |
+| `ldw.md` | hunter → tank | The Misdirection duty on an entrance add; `0` released |
 | `ldw.cc` | caster → victim | The CC duty; `0` released |
 | `ldw.interrupter` | per bot | `1` for the bot elected to kick a Frostbolt |
 | `ldw.dodge` | per bot | The hazard walked out of: `dnd`, `martyrdom`, `shade`, `blast`, `none` |
@@ -203,7 +231,9 @@ was on another target in 364.
 Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathwhisper.py`:
 `--phases`, `--targets`, `--cc` (each Dominate Mind, its duty, every control aura with its offset and the
 time free of the 12 s), `--kicks` (each Frostbolt and its interrupter), `--dodges`, `--defensives`,
-`--brake` (both caps), `--adds` (in `--summary`: per wave the spawn points and time to the first tank hold,
-adds lost by a tank, non-tank deaths to adds never held or lost, all up to the first tank death),
+`--brake` (both caps), `--adds` (in `--summary`: per wave the spawn points, time to the first tank hold and
+each tank's distance to the nearer door stand; per entrance add its tank, duty hunter, first Misdirection
+cast and first tank hold; adds lost by a tank, non-tank deaths to adds never held or lost, both up to the
+first tank death),
 `--shades` (in `--summary`: each Vengeful Blast with its hits, deaths and the victim's cast begun after
 its shade appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cheats`.

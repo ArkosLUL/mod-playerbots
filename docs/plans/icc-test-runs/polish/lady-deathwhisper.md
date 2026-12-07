@@ -38,9 +38,10 @@ deaths, 1:51-6:06.
 **Open failures, 25H, ranked** (30 pulls, `fbd076c73`; before the first tank
 death, median 2:38, in brackets):
 
-1. Fanatic melee 304 (104). Non-tank deaths to adds: 84 never held (Q1, Q2), 77
-   lost by a tank; 176 fanatic losses, the tank on another target in most
-   (`TankPick` takes the nearest loose add first, so a taunt is a 3 s loan).
+1. Fanatic melee 304 (104). Non-tank deaths to adds: 84 never held (door
+   stands and entrance Misdirection in place, R2), 77 lost by a tank; 176
+   fanatic losses, the tank on another target in most (`TankPick` takes the
+   nearest loose add first, so a taunt is a 3 s loan).
 2. Vengeful Blast 131 (100): 96 blasts, 448 hits, 94 bystander deaths. Victim
    pinned by a cast begun after its shade appeared in 58 (R2 fix); free but
    caught in 37 (16-to-12 yd stop-and-go legs, walls, the fallback spot walking
@@ -58,20 +59,24 @@ death, median 2:38, in brackets):
   rate a minute.
 - R2 shade-cast hold (`icc lady deathwhisper shade cast hold` vetoes) and no
   Dominate Mind duty while chased: verdict due on the next window.
+- R2 door stands (`ldw.door`), entrance add owner (`ldw.entrance`) and hunter
+  Misdirection duty (`ldw.md`), generic Misdirection held in phase 1: verdict
+  due on the next window.
 
 **Tried and rejected.** None yet.
 
 **User answers in force.** Two tanks, four healers at 25 (no third tank, no fifth
 healer without evidence). The loop runs without asking; plan questions go to the
-user once per window. Done call: 25N met on `e01f91cf8` (30 of 30) and
-`fbd076c73` (A 9, B 10, C 10); no change may cost 25N.
+user once per window. Phase 1 tanks wait at their door's spawn point before each
+wave, not on her (plan decision 13); hunters Misdirect the entrance add onto the
+nearer tank as it spawns (decision 14). Done call: 25N met on `e01f91cf8` (30 of
+30) and `fbd076c73` (A 9, B 10, C 10); no change may cost 25N.
 
 **Open questions.**
 
-- Q1 (plan): tanks wait at their door spawn points before each wave instead of
-  on her. Recommend yes.
-- Q2 (plan): hunters Misdirect the entrance add onto the nearer tank as it
-  spawns. Recommend yes.
+- For the orchestrator: navprobe `los` from each door stand (-598.90, 2155.01),
+  (-598.97, 2269.26) to its side's other two spawn points; the doc marks it
+  unprobed.
 - Unexplained barrier break: her mana goes from 99.9% to 0 between two
   snapshots. 25N at 18-34 s in 26 of 30 pulls on `e01f91cf8`; 25H at 6-41 s in
   16 of 30 on `fbd076c73` (3 of 30 on `e01f91cf8`). No roster player's `dealt`
@@ -127,6 +132,44 @@ are untouched. Reader `--shades` (in `--summary`), tested. Shared code: none.
 now), hold vetoes in every phase 2 pull, blasts well under 6 a phase 2 pull and
 Vengeful Blast deaths well under 131; free blasts about 37. 25N stays at least 8
 clean per composition, median kill near 1:56, Vengeful Blast deaths at most 5.
+
+**Plan decisions 13 and 14 (Q1, Q2 yes, added after the pick).** Both in the
+same change set, every difficulty, with or without a player:
+
+- Door stand (`LdwDoorStand`, `DeathwhisperTanks.cpp`; node `icc lady
+  deathwhisper door`, rule `lady deathwhisper door hold`): in phase 1 a bot tank
+  whose `TankPick` falls through to her (no loose or held add of its side) walks
+  to its side's middle door spawn point, the core's `SummonPositions[1]` and
+  `[4]`: low (-598.90, 2155.01) for the main tank, high (-598.97, 2269.26) for
+  the other, 20 yd from the side's outer two. While it waits, only the stand,
+  the dodges and a battle res move it. Needs two bot tanks; phase 2 keeps the
+  old picks.
+- Entrance add (`TrackEntranceAdds`): an add whose summon home is the entrance
+  spawn (-524.25, 2211.92) belongs to the bot tank nearest it when first seen,
+  her tank excluded in phase 2 (`ldw.entrance`); in phase 1 `TankPick` gives it
+  to that tank, not the y side. The scan widens from 100 to 120 yd: the spawn is
+  111 yd from her, so it was seen about 1.3 s late.
+- Misdirection duty (`LdwUpdateMisdirect`, `ldw.md`): for an entrance add no
+  tank has held yet, the bot hunter nearest it with Misdirection ready and no
+  shade on it targets it (`ldw.target` `entrance`), stops an Auto Shot on
+  anything else, casts Misdirection on its tank, then Steady Shots it while the
+  proc runs (`IccLadyDeathwhisperRedirectAction::Execute`). 5 s uncast passes
+  the duty on. Phase 1 blocks the generic `misdirection on main tank`: on
+  `fbd076c73` it fired 4.4 s after the entrance add spawned (`631_100`, Ichhaj
+  onto Ichhaa), spending the cooldown on whatever add the hunter shot.
+- Reader `--adds`: each wave's tank distances to the nearer door stand, and per
+  entrance add its tank, duty, first Misdirection cast and first tank hold;
+  tested. Shared code: none (the redirect base class is overridden, not
+  changed). Risk: a barrier break while both tanks wait opens phase 2 with them
+  about 67 yd from her.
+
+**Next window should show (13, 14).** 25H `--adds`: every wave after the first
+spawns with each tank within 3 yd of its door, unless it still holds adds; the
+first tank hold median under 3 s (0-17 s a wave now) and "never held" near 0; each
+entrance line shows a duty and a Misdirection by that hunter on its tank within
+about 1 s, then held by that tank; non-tank deaths to never-held adds well under
+84 (30 pulls, before the first tank death). Her melee at the phase 2 open must
+not rise (78 deaths). 25N stays at least 8 clean per composition.
 
 **Previous fix verdict (R1 fanatic cap).** Partial, kept. Up to the first tank
 death (78 min of pull against about 103 on `e01f91cf8`): losses to the unit

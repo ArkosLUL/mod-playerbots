@@ -13,6 +13,7 @@
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperStateWrite.h"
+#include "DeathwhisperTanks.h"
 #include "DynamicObject.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -25,7 +26,7 @@ namespace IccDeathwhisper
 {
 namespace
 {
-constexpr float LDW_SCAN_RANGE = 100.0f;
+constexpr float LDW_SCAN_RANGE = 120.0f;
 constexpr uint32 LDW_SCAN_MS = 200;
 
 void HeroicBuffs(PlayerbotAI* botAI, Creature* boss)
@@ -96,6 +97,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwState& state = sLdwState.For(bot->GetInstanceId());
     LdwUpdateCcDuties(botAI, state);
     Scan(state, boss);
+    LdwUpdateMisdirect(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }

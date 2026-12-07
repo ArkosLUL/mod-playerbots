@@ -24,6 +24,7 @@ constexpr uint32 SPELL_LDW_DARK_MARTYRDOM_FANATIC = 71236;
 constexpr uint32 SPELL_LDW_DARK_MARTYRDOM_ADHERENT = 70903;
 constexpr uint32 SPELL_LDW_DOMINATE_MIND = 71289;
 constexpr uint32 SPELL_LDW_SHROUD_OF_THE_OCCULT = 70768;
+constexpr uint32 SPELL_LDW_MISDIRECTION = 34477;
 
 constexpr uint32 NPC_LADY_DEATHWHISPER = 36855;
 constexpr uint32 NPC_LDW_CULT_FANATIC = 37890;
@@ -46,6 +47,11 @@ constexpr float LDW_DODGE_SWEEP = 30.0f;
 
 inline Position const ICC_LDW_HOME(-634.69f, 2211.39f, 51.98f);
 constexpr float LDW_ROOM_RADIUS = 70.0f;
+
+inline Position const LDW_DOOR_STANDS[2] = {{-598.9028f, 2155.005f, 51.0153f}, {-598.9688f, 2269.264f, 51.01529f}};
+inline Position const LDW_ENTRANCE_SPAWN(-524.248f, 2211.92f, 62.9096f);
+constexpr float LDW_SPAWN_MATCH = 3.0f;
+constexpr float LDW_DOOR_ARRIVED = 2.0f;
 
 constexpr uint8 LDW_SWAP_STACKS = 3;
 constexpr float LDW_TAUNT_RANGE = 30.0f;
