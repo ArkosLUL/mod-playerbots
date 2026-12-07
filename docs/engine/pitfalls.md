@@ -1045,7 +1045,9 @@ caster's tail: a negative `spell_cone` angle leaves only that arc in front safe
 **A cone hits anything inside the caster's boundary at any bearing.** `WorldObjectSpellConeTargetCheck`
 passes a target within `Unit::IsWithinBoundaryRadius` — max(target's boundary radius,
 `MIN_MELEE_REACH` 2.0), centre to centre — before it tests the arc
-([VX-001's Laser Barrage](../raids/ulduar/mimiron.md#the-dodge)).
+([VX-001's Laser Barrage](../raids/ulduar/mimiron.md#the-dodge)). Reach melee keeps nobody out: on a
+target that moves it parks bots 0.3-2 yd off its centre and, in range, never moves them again
+([the Lich King's Shamblings](../raids/icecrown-citadel/the-lich-king.md#duties)).
 
 **Facing has three margins.** `set facing` turns a bot only outside ±45°
 (`IsFacingValue`, `HasInArc(M_PI_2)`); `AttackAction` and `PlayerbotAI::CastSpell` outside ±60°

@@ -29,7 +29,7 @@ Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
 |---|---|---|---|
 | Infest 70541/73779/73780/73781 | 2 s cast, 5 s then 22.5 s; after the first Quake 14 s then 22.5 s; none in phase three. Raid-wide hit, then 1k/1k/1.5k/2k shadow per s growing 15% a tick from the 2nd, removed above 90% health | heal everyone above 90%, shields | healer engine |
 | Necrotic Plague 70337/73912/73913/73914, jump 70338/73785/73786/73787 | phase one, 30-31 s then 30-31 s (5 s retry); a random player but his victim. Disease, 15 s, 50k/100k/75k/150k shadow every 5 s. Dispel, expiry or death jumps it to the nearest unit within 10 yd, adds included, not him; expiry or death adds a stack, a dispel's stack is lost. Each jump gives him Plague Siphon 74074, +2% physical damage | the carrier runs to the add pile and is dispelled there before the first tick; in a winter the carrier stands 10 yd off everyone, then is dispelled | carrier walks to the pile's raid side; an elected curer dispels once its nearest unit is an add, or with under 1 s to the tick or under 35% health; class cures held off carriers, a Cleansing Totem replaced; with no add alive, and after phase one, it isolates first |
-| Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim, 90° on 10N. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste. Stun and grip land; snare, root and interrupt don't | off-tank faces Shockwave away; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy; the plague kills it, DPS ignore it | the free tank taunts it during its emerge and holds the pile with its cones off the raid; hunters Tranquilize; the add tank's button on an Enrage no hunter answers; DPS kill it once a tank holds it, him held at 72% while one lives; heroic Frenzy: stun rotation, melee finish it |
+| Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim wherever it stands, 90° on 10N, plus anyone within 2 yd of its centre. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste. Stun and grip land; snare, root and interrupt don't | off-tank faces Shockwave away; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy; the plague kills it, DPS ignore it | the free tank taunts it during its emerge and holds the pile with its cones off the raid; hunters Tranquilize; the add tank's button on an Enrage no hunter answers; DPS kill it once it stands at its tank, melee 3 yd or more off its centre, him held at 72% while one lives; heroic Frenzy: stun rotation, melee finish it |
 | Drudge Ghoul 37695 (70358) | phase one, 0.5 s cast, 10 s then 30 s; three over 3 s by him, passive 5 s, negligible damage | off-tank; keep them alive as plague fodder, no cleave | add tank picks them up, else a DK or paladin damage dealer stands in; area damage held near adds in phase one |
 | Shadow Trap, heroic, 73539 → 39137 | phase one, 15.5 s then 15.5 s; 0.5 s cast at a random player within 100 yd in sight. Arms after 5 s (73530); then any unit within 3 yd, a pet or totem too, fires 73529 at everyone within 10 yd: 23.6-26.4k and a 30/40 knockback off the platform. Lives 60 s; the first winter's opening hit despawns them | run out, never step on one; drag him off one | anyone within 10.5 yd of a trap walks, forced, interrupting, 12 yd off every trap, a bot with no stand to the spot nearest him; a stand within 11 yd of one re-latches, so the holder drags him off; walks keep 3.5 yd off; melee reach round a trap |
 | Remorseless Winter 68981/74270/74271/74272, second 72259/74273/74274/74275 | at 70% and 40%, on the first hit at or under while he isn't casting: passive, walks to C, 2.5 s cast, 60 s aura; 68983/73791/73792/73793 deal 7.1-7.9k/9.4-10.6k/9.4-10.6k/14.1-15.9k frost per s within 45 yd | everyone on the ice past 45 yd | two clusters on the ring past 49 yd; ring stands only while the platform isn't `DAMAGED` |
@@ -100,10 +100,10 @@ and back once the spot clears.
 ## Duties
 
 Two `RaidInstanceState`s, each a 200 ms scan and 250 ms duty passes, then per bot one walk, highest
-first: quake, trap, plague, trap reach, stand (`LkState`); Defile, Vile Spirits, the Val'kyr chase
-round a puddle, stack (`LateState`). The walk round a puddle and the stack yield to a plague walk;
-trap reach goes on the stand row, since it dodges nothing. A query reads either state as missing 1 s
-after its last scan (`LateState`: platform or Frostmourne).
+first: quake, trap, plague, boundary, trap reach, stand (`LkState`); Defile, Vile Spirits, the
+Val'kyr chase round a puddle, stack (`LateState`). The walk round a puddle and the stack yield to a
+plague walk; the boundary step and trap reach go on the stand row, since they dodge nothing. A query
+reads either state as missing 1 s after its last scan (`LateState`: platform or Frostmourne).
 
 - **Tanks** (`lk.tank`): the holder is his victim when a group tank, else the last holder alive, else
   the group's main tank, else the first bot tank; the free tank is the next bot tank by guid. Elected
@@ -140,6 +140,10 @@ after its last scan (`LateState`: platform or Frostmourne).
 - **Shadow Traps**, heroic (`lk.trap`): see the table. A melee DPS bot whose straight approach to its
   pick passes within 10.5 yd of a trap walks to the clear spot in its melee reach nearest it
   (`reach`), else holds (`hold`).
+- **Shockwave boundary** (`lk.boundary`): in phase one a melee DPS bot with no stand, within 3 yd of
+  the Shambling it picks and not its victim, walks to the nearest of 16 spots 4 yd out on its back
+  half (off the bearing to its victim), on the floor and clear of traps, until 3.5 yd out: reach
+  melee parks a bot inside the boundary of a target that moves.
 - **Splash**: in phase one, non-tank area damage within 12 yd of a ghoul or Shambling is held.
 - **Winters**: slots laid out at his turn to passive. Winter slots and spirit spots are walked forced
   with Nitro Boosts past 15 yd, racing Remorseless Winter's first ticks; phase one stands walk at combat
@@ -202,7 +206,8 @@ reach; melee DPS the held spirit or leftover, then any; healers nothing. Phase o
 the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its lowest Shambling, else the
 nearest loose add, a Shambling first, else its lowest own; the stand-in a loose ghoul, else its
 healthiest, which keeps threat and the plague's fodder alive longest; heroic melee DPS a Frenzied
-Shambling; DPS the lowest emerged Shambling a tank holds they aren't braked on, ranged within 30 yd
+Shambling; DPS the lowest emerged Shambling held at its tank (its victim a tank in its melee reach,
+then kept within 8 yd) they aren't braked on, ranged within 30 yd
 (`shambling`), a melee bot braked on one waiting (`addbrake`); else him. Phases two and three: the
 free tank a loose or its own spirit, ranged a leftover sphere (it still knocks its target off the
 platform), DPS the lowest spirit, else him; a melee bot on a spirit within 12 yd of him leaves its
@@ -230,6 +235,11 @@ Source, then the choice:
   Shambling a tank holds, him held at 72% while one lives, 2% over the winter's trigger for DoTs,
   pets and the holder, which no brake stops. The add brake: a Shambling one-shots a non-tank, and
   DPS out-threat a fresh taunt within seconds.
+- Script (Shockwave fires at its victim from wherever the Shambling stands and takes anyone within 2
+  yd of its centre), `--shockwave` on `d98c29b4a` (25N: DPS chasing it from its emerge stunned it in
+  the raid with Charge, Intercept, Hammer of Justice and pet stuns, so 28 casts 6 yd or more off its
+  victim killed 105; inside its boundary 77 died, 25H 48): DPS start once it stands at its tank, and
+  melee keep 3 yd off its centre.
 - Script (an add keeps its top threat), `--shamblings` on `71cd04ca2` (warlocks' Seed of Corruption
   on attacker, hunters' Serpent Sting, healers' wands and Army of the Dead ghouls held Shamblings off
   the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add, a
@@ -304,10 +314,12 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   every ray clear.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`.
-- The Shambling kill is unpulled. The add brake caps each DPS bot at the tank's threat rate, so a
-  kill may outlast the 60 s to the next Shambling, above all at 25H (7.8M health against 5.2M at 25N);
-  melee at the pile stand within the plague's 10 yd jump of the ghouls; pets aren't braked on a
-  Shambling.
+- The add brake caps each DPS bot at the tank's threat rate: on `d98c29b4a` a Shambling died 11-72
+  s after the DPS started on it at 25N (median 31-37 s), but only 7 died in 30 pulls at 25H (7.8M
+  health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
+  start (25H: hunters, mages, shamans); a mid-cast victim change turns Shockwave on the new victim.
+  Melee at the pile stand within the plague's 10 yd jump of the ghouls; pets aren't braked on a
+  Shambling; class stuns still land on one walking to its tank.
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
@@ -331,7 +343,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 phase, a reaper swap only on an uncovered Soul Reaper, `lk.brake` on the free tank; `--plague` every
 carrier `delivered` or `isolate` and few `emergency` cures; `--adds` every Enrage Tranquilized;
 `--shamblings` each Shambling's first victim the free tank, DPS on each held one, none alive into
-the first winter, `lk.line` only while one lives; `--infest` each Infest cleared before its ticks
+the first winter, `lk.line` only while one lives; `--shockwave` no one hit but its victim;
+`--infest` each Infest cleared before its ticks
 ramp; `--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the
 Quake hold; `--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no
 puddle hits; `--vile` one soaker, no burst on the stack; `--frostmourne` the warden killed. 25H:
@@ -355,12 +368,13 @@ reached the first winter, phase two once (A), 25H never left phase one. Shamblin
 melee 54 (41 on non-tank members) and Shockwave 44; then Raging Spirit melee and Soul Shriek in the
 first winter (34, 25N), Infest (23, 25H) and his melee (21).
 
-**Now** on `3a80eba9f`, 30 pulls each, all wipes: 25N holds phase one (the emerge taunt puts 54 of
-60 Shamblings first on a tank) and dies in the first winter (1:44-2:05) to the Shamblings it left
-alive, melee 282 and Shockwave 196, and Raging Spirits (210); 25H dies in phase one at the third
-Infest (349), with his melee (194) and ghouls (164).
+**Now** on `d98c29b4a`, 30 pulls each, all wipes: 25N kills most Shamblings, reaches the first
+winter in 21 pulls (2:53-4:20) and phase two in 15, and dies to Shockwave (229), Raging Spirits
+(211, Soul Shriek 85), his melee (138) and Shambling melee (137); 25H dies in phase one by 2:21 at
+the third and fourth Infest (361), with Shambling melee (171), ghouls (153), his melee (151) and
+Shockwave (110).
 
-**Open:** the Shambling kill (unpulled); the Raging Spirits in the first winter; Infest at 25H.
+**Open:** Shockwave (fix pending); Infest at 25H; the Raging Spirits in the first winter.
 
 ## What a trace answers
 
@@ -379,6 +393,7 @@ Infest (349), with his melee (194) and ghouls (164).
 | `lk.cure` | per priest, paladin, shaman | `delivered`, `addtank`, `isolated`, `emergency` with the carrier, `totem`, `none` |
 | `lk.enrage`, `lk.silence` | per hunter; per priest, paladin | the enraged Shambling; the silenced member; `none` |
 | `lk.trap` | per bot, heroic | `dodge`, `reach`, `hold` with the trap, `none` |
+| `lk.boundary` | per melee DPS bot | `step` with the Shambling, `none` |
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
 | `lk.defilerun` | per bot | `run`, `clear`, `puddle <defile>`, `none` |
 | `lk.valkyr` | per bot | `dps`, `round`, `stun`, `slow` with the Val'kyr, `none` |
@@ -392,13 +407,16 @@ Infest (349), with his melee (194) and ghouls (164).
 Change-only per bot; units are guid counters.
 
 `tools/botobs/bosses/the_lich_king.py`: `--phases`, `--tanks`, `--stands`, `--plague`, `--adds`,
-`--shamblings`, `--infest`, `--traps`, `--winters`, `--valkyrs`, `--defile`, `--vile`,
-`--frostmourne`, `--targets`, `--cheats`; `--summary` is the banner, `--shamblings` and `--infest`.
+`--shamblings`, `--shockwave`, `--infest`, `--traps`, `--winters`, `--valkyrs`, `--defile`,
+`--vile`, `--frostmourne`, `--targets`, `--cheats`; `--summary` is the banner, `--shamblings`,
+`--shockwave` and `--infest`.
 Besides the probes it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile
 and bomb hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
 snapshots (time on tanks, other members and anything else), the DPS bots `lk.target` sent to it and
 its last snapshot (`gone` before the pull's end), prints `lk.line` and `lk.addbrake`, and counts
-non-tank casts aimed at Shamblings and ghouls; `--infest` reads each cast's aura rows: members hit,
+non-tank casts aimed at Shamblings and ghouls; `--shockwave` places each cast's victim and every
+other member hit off the snapshots (inside the 2 yd boundary or in the cone, dead within 1 s) and
+counts `lk.boundary` steps; `--infest` reads each cast's aura rows: members hit,
 how long each held it before a heal past 90% cleared it, deaths with it on, and the living healers'
 mana at the cast. The banner names silent keys only for the phases the pull reached, spares
 `lk.trap`, `lk.stun`, `lk.siphon` and `lk.bombdodge` off heroic and `lk.harvest` on it, and never

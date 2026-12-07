@@ -8,6 +8,7 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
+    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
     the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
@@ -48,6 +49,11 @@ What the generic views miss here:
   off him at 72% while a Shambling lives), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
+- **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
+  how far apart the two stood (a Shambling pinned away from its tank fires across the raid), every other
+  member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
+  cone, and how many died within 1 s; then `lk.boundary`, the melee DPS that stepped out of a
+  Shambling's boundary. `--summary` prints it.
 - **`--infest` reads the aura rows**, no probe: per cast, the members it landed on, how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
   living healers at the cast. `--summary` prints it.
@@ -64,6 +70,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.geometry import at, dist2  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
@@ -82,6 +89,7 @@ NORMAL_ONLY = frozenset({"lk.harvest"})
 KEY_PHASES = {
     "lk.brake": frozenset({"one", "two", "three"}),
     "lk.addbrake": frozenset({"one"}),
+    "lk.boundary": frozenset({"one"}),
     "lk.line": frozenset({"one"}),
     "lk.stand": frozenset({"one", *WINTERS}),
     "lk.plague": frozenset({"one"}),
@@ -123,6 +131,11 @@ SNAP_MANA = 6
 SNAP_HEALTH = 5
 ADD_CAST_LIMIT = 4
 SHAMBLING_GONE_MS = 1000
+SHOCKWAVE = (72149, 73794, 73795, 73796)
+SHOCKWAVE_CAST_MS = 1250
+SHOCKWAVE_HIT_MS = 1000
+CONE_BOUNDARY = 2.0
+DEATH_AFTER_HIT_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
@@ -616,6 +629,62 @@ def show_shamblings(trace: Trace) -> None:
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
 
+def shockwave_rows(trace: Trace) -> list[dict]:
+    victims = shambling_victims(trace)
+    hits_of: dict[int, list[dict]] = {}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in SHOCKWAVE:
+            hits_of.setdefault(rec.get("s"), []).append(rec)
+    deaths: dict[int, list[int]] = {}
+    for rec in trace.of("death"):
+        deaths.setdefault(rec.get("g"), []).append(rec["t"])
+
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in SHOCKWAVE:
+            continue
+        unit = rec["s"]
+        land = rec["t"] + (rec.get("ct") or SHOCKWAVE_CAST_MS)
+        victim = next((guid for when, guid in reversed(victims.get(unit, [])) if when <= land), 0)
+        here, there = at(trace, unit, land), at(trace, victim, land) if victim else None
+        row = {"cast": rec["t"], "unit": unit, "victim": victim,
+               "apart": dist2(here, there) if here and there else None, "inside": 0, "cone": 0, "died": 0}
+        for hit in hits_of.get(unit, []):
+            if not rec["t"] <= hit["t"] <= land + SHOCKWAVE_HIT_MS or hit.get("d") == victim:
+                continue
+            spot = at(trace, hit["d"], hit["t"])
+            row["inside" if here and spot and dist2(here, spot) < CONE_BOUNDARY else "cone"] += 1
+            row["died"] += any(0 <= died - hit["t"] <= DEATH_AFTER_HIT_MS for died in deaths.get(hit["d"], []))
+        rows.append(row)
+    return rows
+
+
+def show_shockwave(trace: Trace) -> None:
+    if refuse(trace, "SHOCKWAVE"):
+        return
+    rows = shockwave_rows(trace)
+    if not rows:
+        print("  no Shockwave cast")
+    else:
+        print("  each Shockwave past its victim: the victim and its distance, others hit inside the 2 yd boundary"
+              " and in the cone, deaths")
+    for row in rows:
+        if not row["inside"] + row["cone"]:
+            continue
+        victim = victim_label(trace, row["victim"]) if row["victim"] else "no victim"
+        apart = f" {row['apart']:.1f} yd off" if row["apart"] is not None else ""
+        print(f"    {clock(row['cast'])}  {trace.name(row['unit'])} {row['unit'] & COUNTER_MASK} on {victim}{apart};"
+              f" {row['inside']} inside, {row['cone']} in the cone, {row['died']} died")
+    clean = sum(1 for row in rows if not row["inside"] + row["cone"])
+    if clean:
+        print(f"    {clean} more hit only its victim")
+    steps = {bot: sum(1 for value, _, _ in spans if rule_of(value) == "step")
+             for bot, spans in spans_of(trace, "lk.boundary").items()}
+    steps = {bot: count for bot, count in steps.items() if count}
+    print(f"  lk.boundary: {len(steps)} melee DPS stepped out of a Shambling's boundary {sum(steps.values())} time(s)"
+          if steps else "  lk.boundary: no melee DPS stepped out of a Shambling's boundary")
+
+
 def infest_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
     rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "cleared": [],
@@ -907,6 +976,8 @@ SECTIONS = (
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds",
      show_shamblings),
+    ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
+     show_shockwave),
     ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
@@ -917,7 +988,7 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("shamblings", "infest")
+SUMMARY = ("shamblings", "shockwave", "infest")
 
 
 def main() -> int:

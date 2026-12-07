@@ -148,3 +148,73 @@ before it), and `lk.target emerge` on the free tank; in `--shamblings`
 the free tank as first victim of every Shambling spawned in range, non-tank
 first victims far under 63 of 117; no death at 0:21-0:28 or 1:21-1:28 from a
 Shambling. Infest rows at 25h unchanged (no Infest change this round).
+
+## Round 3 (build `3a80eba9f`)
+
+**Read:** `w127-the-lich-king-25n-job7.md` and `w127-the-lich-king-25h-job8.md`
+(head `3a80eba9f`, 30 pulls each, one per pool), and all 60 traces through the
+reader and scratch scripts (each Shambling's first victim, emerge taunt
+timing, last snapshot; his health at 1:00 and 1:20); rows cited from 25n
+`631_217_…_1796654872` and `631_209_…_1796654679`.
+
+**Deaths per composition** (top mechanics over 10 pulls; wipe range):
+
+- 25n A 2:43-3:14: Shambling 109, Shockwave 68, Raging Spirit 64, Soul Shriek
+  19.
+- 25n B 2:45-3:16: Shambling 89, Raging Spirit 68, Shockwave 62, Pain and
+  Suffering 24.
+- 25n C 2:39-4:45: Shambling 84, Raging Spirit 78, Shockwave 66, Soul Shriek 28.
+- 25h A 1:29-2:21: Infest 135, ghouls 63, Shambling 53, his melee 53.
+- 25h B 1:22-2:19: Infest 104, his melee 72, ghouls 51, Shambling 45.
+- 25h C 1:36-2:33: Infest 110, his melee 69, Shambling 63, ghouls 50.
+
+**Verdict on r2:** works. `lk.taunt emerge` lands on every 25n Shambling 3.4-4.5
+s after it appears (both of them), and 54 of 60 emerge onto a tank (A 19 and
+a pet, B 17, C 18); a member dies in a Shambling's first seconds in 2 pulls
+(B: `631_209` heal at 1:21.9, `631_218` heal at 1:22.8), against 5 of 30 on
+`6fb528b18`. 25h: the first Shambling onto a tank in 28 of 30, one early death
+(`631_207` A, heal 0:21.2); the second onto a non-tank in 17 of 30, 9 of them
+with no emerge taunt, because by 1:21 the free tank is dead or has taken the
+holder's place (`--tanks`), the Infest collapse, not the taunt.
+
+**Picked:** Shamblings alive into the first winter at 25n: melee 282 and
+Shockwave 196 there (median first deaths 2:03 and 2:06), the top two at 25n
+with the Raging Spirits they let through. All 60 25n Shamblings outlive the
+winter's start: `631_217` Shambling 653 at 13% at 2:13 with the winter at
+1:48, 678 at 55% at the end; he is at 76-79% at 1:20 in every pull. The
+plague is the only thing meant to kill them and doesn't: a kill-order choice
+the user answered with decision 11.
+
+**Fix** (`src/Ai/Raid/ICC/LichKing/`):
+
+- `State/LichKingTick.cpp` `Scan`: `AddInfo::tanked`, its victim a tank player.
+- `Jobs/LichKingTanks.cpp`: `KillableShambling` (emerged, in combat,
+  tanked); `UpdateLine` sets `lk.line` in phase one while a Shambling lives and
+  he is at 72% or under, and `BrakedOnBoss` reads it as a brake on him for
+  every non-holder; `UpdateBrake` adds the add brake per DPS bot
+  (`LkBotState::brakedAdds`, 90% of the Shambling's victim's threat until 80%,
+  `lk.addbrake`), since DPS out-threat a fresh taunt within seconds;
+  `IsLkBrakedOn` for him or a Shambling.
+- `Jobs/LichKingTargets.cpp` `PhaseOnePick`: a DPS bot's pick is a Frenzied
+  Shambling (heroic melee, unbraked), else the lowest killable Shambling it
+  isn't braked on, ranged only within 30 yd (`shambling`); a melee bot braked
+  on one waits (`addbrake`), a ranged one turns to him; else him.
+  `IsLkTargetHeld` holds a bot braked on either with nothing to pick.
+- Brake trigger, stop action and multiplier stop and zero on any unit the bot
+  is braked on. Area damage near a Shambling stays with the splash hold, so
+  ghouls stay plague fodder.
+- 72%: 2% over the winter's trigger (1.6M at 25n, 2.7M at 25h) for DoTs
+  already ticking, pets and the holder, none of which the brake stops.
+- Reader `--shamblings`: per Shambling the DPS sent to it and its last
+  snapshot (`gone` or alive at the end), `lk.line` spans, `lk.addbrake` totals;
+  tests.
+
+Shared code: none. pb-check (`PB_JOBS=4`) green.
+
+**Next window should show:** at 25n most DPS on each Shambling from about
+0:22 and 1:22 (`--shamblings`), each `gone` before the first winter, which
+starts later than 1:44-2:05; Shambling melee and Shockwave deaths in the first
+winter far under 478; `lk.line` only with one alive under 72%; `lk.addbrake`
+present, its time and the kill time saying whether the cap needs
+Misdirection; no rise in Necrotic Plague deaths. 25h: fewer Shambling deaths
+(161 melee, 76 Shockwave); Infest unchanged.

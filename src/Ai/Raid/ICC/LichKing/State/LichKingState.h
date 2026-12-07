@@ -25,6 +25,7 @@ enum class WalkKind : uint8
     Quake,
     Trap,
     Plague,
+    Boundary,
     Reach,
     Stand
 };
@@ -67,7 +68,7 @@ struct AddInfo
     uint32 seenMs = 0;
     bool inCombat = false;
     ObjectGuid victim;
-    bool tanked = false;
+    bool held = false;
     bool enraged = false;
     bool frenzied = false;
 };
@@ -147,6 +148,10 @@ struct LkBotState
     Position reachSpot;
     uint32 reachBlockedMs = 0;
 
+    bool boundary = false;
+    ObjectGuid boundaryAdd;
+    Position boundarySpot;
+
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
     ObjectGuid plagueJump;
@@ -169,6 +174,7 @@ struct LkState
     bool scanned = false;
     std::vector<AddInfo> adds;
     std::unordered_map<ObjectGuid, uint32> addSeen;
+    std::unordered_set<ObjectGuid> heldAdds;
     uint32 shamblingMs = 0;
     std::vector<SpiritInfo> spirits;
     std::vector<SphereInfo> spheres;

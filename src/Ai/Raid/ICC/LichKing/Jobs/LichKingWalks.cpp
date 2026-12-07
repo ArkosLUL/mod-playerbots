@@ -7,6 +7,7 @@
 #include "LichKingWalks.h"
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -35,6 +36,10 @@ namespace
 constexpr float QUAKE_FROM = 40.0f;
 constexpr float QUAKE_TO = 38.0f;
 constexpr float SPIRIT_NEAR_HIM = 12.0f;
+constexpr float BOUNDARY_ENTER = 3.0f;
+constexpr float BOUNDARY_LEAVE = 3.5f;
+constexpr float BOUNDARY_RING = 4.0f;
+constexpr int BOUNDARY_BEARINGS = 16;
 
 void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
 {
@@ -49,6 +54,51 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
 
     bs.quake = true;
     bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
+}
+
+void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
+{
+    Unit* victim = pick && pick->GetEntry() == NPC_LK_SHAMBLING_HORROR && bs.stand == StandKind::None
+                       ? pick->GetVictim()
+                       : nullptr;
+    if (!victim || victim == bot || bot->GetExactDist2d(pick) >= (bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER))
+    {
+        bs.boundary = false;
+        bs.boundaryAdd.Clear();
+        return;
+    }
+
+    FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
+    Position const at = pick->GetPosition();
+    float const facing = at.GetAbsoluteAngle(victim);
+    float const pi = static_cast<float>(M_PI);
+    bool found = false;
+    float best = 0.0f;
+    for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
+    {
+        float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
+        float const off = Position::NormalizeOrientation(angle - facing);
+        if (off < pi / 2.0f || off > 1.5f * pi)
+            continue;
+
+        Position const spot(at.GetPositionX() + BOUNDARY_RING * std::cos(angle),
+                            at.GetPositionY() + BOUNDARY_RING * std::sin(angle), FLOOR_Z);
+        if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+            (!st.traps.empty() && (NearestTrap(st, spot) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, spot))))
+            continue;
+
+        float const distance = from.GetExactDist2d(spot);
+        if (!found || distance < best)
+        {
+            found = true;
+            best = distance;
+            bs.boundarySpot = spot;
+        }
+    }
+
+    bs.boundary = found;
+    bs.boundaryAdd = found ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
 void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)
@@ -157,6 +207,7 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
     UpdatePlague(st, bs, bot, members, now);
     UpdateStand(st, bs, bot, boss, now);
     UpdateTrapReach(st, bs, bot, pick, now);
+    UpdateBoundary(st, bs, bot, pick);
 
     bool const plagueWalk = bs.plague != PlagueMode::None && bs.plagueValid;
     bool const standWalk = bs.stand != StandKind::None && !bs.standHeld && !StandResting(bs);
@@ -168,6 +219,8 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
         SetWalk(bs, bot, WalkKind::Trap, bs.trapSpot);
     else if (plagueWalk)
         SetWalk(bs, bot, WalkKind::Plague, bs.plagueSpot);
+    else if (bs.boundary)
+        SetWalk(bs, bot, WalkKind::Boundary, bs.boundarySpot);
     else if (bs.reach && bs.reachValid)
         SetWalk(bs, bot, WalkKind::Reach, bs.reachSpot);
     else if (standWalk)
@@ -303,7 +356,8 @@ bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, Wa
 bool GetLkPlagueWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Plague, spot); }
 bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot)
 {
-    return WalkOf(botAI, WalkKind::Stand, spot) || WalkOf(botAI, WalkKind::Reach, spot);
+    return WalkOf(botAI, WalkKind::Stand, spot) || WalkOf(botAI, WalkKind::Reach, spot) ||
+           WalkOf(botAI, WalkKind::Boundary, spot);
 }
 
 bool IsLkStandUrgent(PlayerbotAI* botAI)
