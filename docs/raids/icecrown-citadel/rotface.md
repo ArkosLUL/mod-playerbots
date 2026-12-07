@@ -45,9 +45,9 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   ooze, dry by 28 yd, clear of puddles, its walk not through the ooze's aura or a flood. With no dry leg
   either way it wades (`wade`), the longest leg first; floods leave its dodge, and one under it moves it
   on whatever the ooze does. It drops a cast that pins it once the ooze is within 10 yd or it stands wet.
-  It holds while it carries an ooze itself. Towing an ooze or off its bursting one, it never dodges
-  within 32.5 yd of his spawn. Kiting, its dodge spot clears every Big Ooze on it by 11 yd plus the
-  dodge's margin, its walk crossing none it stands 11 yd from. Generic taunts are blocked for it.
+  It holds while it carries an ooze itself. Kiting, with its ooze on it, or off its bursting one, it
+  never dodges within 32.5 yd of his spawn. Kiting, its dodge spot clears every Big Ooze on it by 11 yd
+  plus the dodge's margin, its walk crossing none it stands 11 yd from. Generic taunts are blocked for it.
 - **Damage dealer kiter**: never stands for a Big Ooze (no `tank`, no `hold`). It waits 30 degrees
   counter-clockwise of the ooze spot, walks to 20 yd of an ooze it has to taunt from past 25 yd, is cured at
   once while it tows, and with a Little Ooze on it lets the Big Ooze to 9 yd so the two merge behind it.
@@ -94,7 +94,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   slot, takes a spot 17.25 yd from him (one of 36 round him), within 21.5 yd of his spawn, at least 16.5
   from him and usable like a slot; the widest gap to held slots and overflow spots wins, gaps past 9.75 yd
   alike, then the nearest. It keeps the spot while that stays so, and leaves it for a usable outer slot.
-  Not the lone healer; hunters too. With no such spot: an inner slot, else the stack (hunters none).
+  Not the lone healer; hunters too. With no such spot: an inner slot until one clears, else the stack
+  (hunters none).
 - **Dodge** (`rf.dodge`, emergency, forced): within half a yard of a hazard (Slime Spray cone, a mark not
   yet landed, a puddle, a flood or its warning but for a towing kiter, a Vile Gas carrier for others, a Big
   Ooze casting its explosion for all by 12.5 yd, any other Big or Little Ooze for all but the kiter and

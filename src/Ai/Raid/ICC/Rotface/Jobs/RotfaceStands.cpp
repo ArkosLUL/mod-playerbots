@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -252,7 +253,7 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
     for (Player* member : otherRing)
     {
         uint8 const id = st.slot[member->GetGUID()];
-        bool moves = used[id];
+        bool moves = used[id] || ownRing(member, RF_INNER_SLOTS + 1);
         for (uint8 other = 1; other <= RF_SLOT_COUNT && !moves; ++other)
             moves = !used[other] && ownRing(member, other) && SlotUsable(st, bot, other);
 
@@ -263,7 +264,7 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
     }
 
     std::unordered_map<ObjectGuid, Position> overflow;
-    auto const takenSpots = [&]()
+    auto const takenSpots = [&](ObjectGuid const& placing)
     {
         std::vector<Position> taken;
         for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
@@ -271,6 +272,9 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
                 taken.push_back(SlotSpot(id));
         for (auto const& entry : overflow)
             taken.push_back(entry.second);
+        for (auto const& entry : st.overflow)
+            if (entry.first != placing && !overflow.count(entry.first))
+                taken.push_back(entry.second);
 
         return taken;
     };
@@ -279,7 +283,7 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
         auto const held = st.overflow.find(member->GetGUID());
         Position const spot = held != st.overflow.end() && OverflowUsable(st, bot, boss, member, held->second)
                                   ? held->second
-                                  : FindOverflowSpot(st, bot, boss, member, takenSpots());
+                                  : FindOverflowSpot(st, bot, boss, member, takenSpots(member->GetGUID()));
         if (spot == Position())
             return false;
 
