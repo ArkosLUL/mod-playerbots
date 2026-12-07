@@ -56,4 +56,12 @@ float IccBqlSplashMultiplier::GetValue(Action* action)
     return _vampireNear ? 0.0f : 1.0f;
 }
 
-bool IccBqlAntiFearTotemGuardMultiplier::FearWindowActive() { return IsBqlFearWindow(botAI); }
+float IccBqlAntiFearTotemGuardMultiplier::GetValue(Action* action)
+{
+    if (bot->getClass() == CLASS_SHAMAN && dynamic_cast<CastSpellAction*>(action) && IsBqlTremorPending(botAI))
+        return 0.0f;
+
+    return RaidAntiFearTotemGuardMultiplier::GetValue(action);
+}
+
+bool IccBqlAntiFearTotemGuardMultiplier::FearWindowActive() { return IsBqlTremorHeld(botAI); }

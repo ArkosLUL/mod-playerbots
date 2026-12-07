@@ -7,15 +7,25 @@
 #ifndef PLAYERBOTS_ICCBLOODQUEENFEAR_H
 #define PLAYERBOTS_ICCBLOODQUEENFEAR_H
 
+#include <vector>
+
 #include "BloodQueenState.h"
 
 namespace IccBloodQueen
 {
+bool FearLeadOpen(BqlState const& st, uint32 now);
+bool HasFreshTremor(Player* bot);
+void AssignWardKeeper(BqlState& st, std::vector<Player*> const& members);
 void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI);
 bool IsBqlFearWindow(PlayerbotAI* botAI);
+bool IsBqlWardKeeper(PlayerbotAI* botAI);
 bool IsBqlSelfWardDue(PlayerbotAI* botAI);
 uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI);
+Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI);
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI);
+bool IsBqlTremorPending(PlayerbotAI* botAI);
+bool IsBqlTremorDue(PlayerbotAI* botAI);
+bool IsBqlTremorHeld(PlayerbotAI* botAI);
 }
 
 #endif

@@ -51,11 +51,19 @@ bool IccBqlWhirlCoverTrigger::IsActive() { return GetBqlWhirlCover(botAI) != Rai
 
 bool IccBqlTankDefensiveTrigger::IsActive() { return GetBqlTankDefensive(botAI, "bql.defensive") != 0; }
 
-bool IccBqlAntiFearTrigger::IsActive() { return IsBqlSelfWardDue(botAI) || RaidAntiFearTrigger::IsActive(); }
+bool IccBqlAntiFearTrigger::IsActive()
+{
+    return bot->getClass() == CLASS_PRIEST && !IsBqlWardKeeper(botAI) &&
+           (IsBqlSelfWardDue(botAI) || RaidAntiFearTrigger::IsActive());
+}
 
 bool IccBqlAntiFearTrigger::FearWindowActive() { return IsBqlFearWindow(botAI); }
 
 bool IccBqlCarrierFearGuardTrigger::IsActive() { return GetBqlCarrierFearGuard(botAI) != 0; }
+
+bool IccBqlKeeperWardTrigger::IsActive() { return GetBqlKeeperWardTarget(botAI) != nullptr; }
+
+bool IccBqlTremorTrigger::IsActive() { return IsBqlTremorDue(botAI); }
 
 bool IccBqlMassDispelTrigger::IsActive() { return GetBqlMassDispelTarget(botAI) != nullptr; }
 

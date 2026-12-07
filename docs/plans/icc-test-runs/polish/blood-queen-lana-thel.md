@@ -38,15 +38,15 @@ decide 25N.
 
 1. Shroud of Sorrow 407 (25N 49, mostly in the B wipes; 25H 358): healers dry
    with every Innervate on a healer. Class healer mana use is shared code.
-   Question 1.
+   Decision 20: no fifth healer.
 2. Blood Mirror 161 (25N 13, 25H 148): mostly after the mirror's death; 25H
    mirrors die just after a landing (4:14-4:21 in 7 pulls, 2:31-2:40 in 4) to
    mirrored 26-31k hits with healers dry.
 3. The Whirl's last third: bolt and splash deaths 25N 13 (9 after the air
    nodes let go), 25H 123 (86 after; Splash 50 of 50). Fix in r3.
 4. Swarming Shadows 66 (25N 16, 25H 50), mostly the second Incite Terror's
-   carrier and its pools: carriers dead within 12 s 25N 7, 25H 17. The
-   unguarded classes wait on question 2.
+   carrier and its pools: carriers dead within 12 s 25N 7, 25H 17. Fix in r3
+   (a Fear Ward keeper, Tremor Totem timed to the fear).
 5. Mirror late back after a landing: its shadow dodge counts as melee and
    keeps her (above the centre) in reach, so it oscillates between dodge and
    stand; a damage dealer takes the link at her first swing (+13.8 s from the
@@ -68,9 +68,13 @@ decide 25N.
   every warrior carrier free (7 of 7), a free priest's first pick in 10 of 22
   25N feared carriers; carrier deaths within 12 s 25N 10 → 7, 25H 14 → 17,
   shadows deaths unchanged: the rest are unguarded classes out of a free
-  priest's reach (question 2) and low carriers in their own pools.
+  priest's reach (r3 keeper) and low carriers in their own pools.
 - r3: air nodes held until 3 s after the Whirl aura is gone
   (`WHIRL_BOLT_TAIL_MS`, `BloodQueenTick.cpp`). Verdict pending.
+- r3, decisions 21 and 27: a Fear Ward keeper priest (`bql.wardkeeper`) wards
+  a later fear's unguarded shadows carrier; each shaman bot drops Tremor Totem
+  on a node covering its party, pulsing about 0.5 s after Incite Terror
+  (`bql.tremor`, `bql.tremorparty`). Verdict pending.
 
 **Tried and rejected:**
 
@@ -81,17 +85,15 @@ decide 25N.
 buff off; 7, two tanks for every boss, no third; 8, four healers at 25 unless
 a fifth is shown necessary, druids Innervate healers, not DPS. Done call: 8 of
 10 clean per roster design at 25N and 25H, then the 10N and 10H checks; not
-reached on `0f8518b8e`.
+reached on `0f8518b8e`. 20, no fifth healer: rounds 4 and 5 pick her 25H
+deaths; if no design reaches 8 of 10 clean at 25H on round 5's build, her 25H
+done rule is waived (25N and the 10-man checks still apply). 21, one priest
+keeps its Fear Ward through the first Incite Terror for the second one's
+shadows carrier. 27, each shaman bot drops Tremor Totem where its party
+stands, a pulse just after each Incite Terror, the party within 30 yd of it
+through the fear, its earth totem back after.
 
-**Open questions** (both in the history's Round 2 with the evidence; still
-unanswered):
-
-1. 25H: a fifth healer, or waive the 25H done rule for her? Recommended: no
-   fifth healer; polish 25H deaths two more rounds, then waive 25H for her if
-   no pull is clean. On `0f8518b8e` one 25H pull was clean (icch25 A).
-2. One priest keeps its Fear Ward through the first Incite Terror for the
-   second one's shadows carrier (changes "priests ward themselves")?
-   Recommended: yes.
+**Open questions:** none; Round 2's two were answered by decisions 20 and 21.
 
 ## Round 3 (build `0f8518b8e`)
 
@@ -155,5 +157,39 @@ the last bolt (+7.6-8.7 s); splashes after the release near the before-count
 the release; 25H Splash deaths 96 → under 50. `--mirror`: no more damage
 dealers on the link after a landing than 9 of 115 (the mirror walks back 3 s
 later and had about 6 s spare).
+
+**Answers after the pick** (plan decisions 20, 21 and 27), on top of
+`519777c8d`. Evidence on `0f8518b8e` (all 60 traces, scratch scans): shamans
+dropped Tremor Totem through `RaidAntiFear` 8.5-11.5 s before Incite Terror,
+so its first pulse after the fear came at a random 0-3 s; her walk to the
+centre takes 2.55-3.17 s; at each fear 263 of 1500 shaman party members stood
+over 30 yd from their shaman; a second fear's carrier got its warning 0.3-3.4 s
+before the fear, and the shadow priest stood within 30 yd of it in 43 of 58.
+
+- 21: with two or more priest bots, one keeper (a non-healer first, then the
+  lowest guid: the shadow priest in every design) keeps Fear Ward through the
+  first Incite Terror; in later windows it wards the nearest carrier with no
+  guard up or ready whose trail outlasts the fear, walking within 28 yd and
+  sight at forced priority (`icc bql keeper ward`, `bql.wardkeeper`). A lone
+  priest keeps its first-fear ward for Mass Dispel.
+- 27: from 8 s before her walk each shaman bot not on side duty holds a
+  lattice node within 22.5 yd of its party's stands (tanks and side duty left
+  out) and drops Tremor Totem once her walk has 2.5 s left, cutting a cast:
+  first pulse about +0.5 s. Its spell casts wait from her walk until the drop,
+  its earth totems until 4.5 s after she arrives, then Strength of Earth goes
+  back. Over the air spread its party takes air nodes within 21 yd of the
+  shaman's node (`icc bql tremor totem`, `bql.tremor`, `bql.tremorparty`).
+- 20: recorded, no code.
+- Reader `--fear`: per shaman its drop and first pulse against the fear and
+  its party feared and freed by that pulse; a carrier's Fear Ward from another
+  player; the keeper. Tests. Same code at 10/25, normal/heroic, with or
+  without a player. Shared code: none (`RaidAntiFear` untouched; the BQL
+  multiplier subclass holds a shaman's casts).
+
+**Next window should also show:** `--fear` each shaman's drop 2-3 s before
+the fear and its pulse at +0.2 to +1.0 s, freeing most of its feared party;
+the keeper's ward on the second fear's carrier before the fear, that carrier
+`not feared`; carriers dead within 12 s under 25N 7, 25H 17, and Swarming
+Shadows deaths under 25N 16, 25H 50.
 
 Previous verdict: r2 partial (above).

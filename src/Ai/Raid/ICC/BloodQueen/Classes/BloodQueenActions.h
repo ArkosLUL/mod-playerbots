@@ -127,6 +127,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBqlKeeperWardAction : public IccBqlWalkAction
+{
+public:
+    static constexpr char const* Name = "icc bql keeper ward";
+
+    IccBqlKeeperWardAction(PlayerbotAI* botAI) : IccBqlWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBqlTremorAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql tremor totem";
+
+    IccBqlTremorAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBqlMassDispelAction : public Action
 {
 public:

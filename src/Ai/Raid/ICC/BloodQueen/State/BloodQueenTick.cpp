@@ -85,6 +85,8 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         queen->GetExactDist2d(ICC_BQL_ROOM_CENTER) <= CENTER_ARRIVED)
     {
         st.centerArrived = true;
+        st.centerArrivedMs = now;
+        ++st.fearsLanded;
         st.nextCenterMs = now + nextAir;
     }
 
@@ -127,7 +129,9 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     AssignSlots(st, bot, members, queen);
     uint8 const groups = AssignGroups(st, members);
     UpdateGroupSpots(st, queen, groups);
+    AssignTremor(st, members, now);
     AssignAirSlots(st, members);
+    AssignWardKeeper(st, members);
     AssignBites(st, bot, members, queen);
     AssignCc(st, bot, members, now);
 }

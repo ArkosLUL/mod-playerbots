@@ -11,7 +11,8 @@
     blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
-                                                  the shadows carrier: feared, its own fear guard, a death
+                                                  each Tremor Totem's pulse and the party it freed,
+                                                  the shadows carrier: feared, its fear guard or ward, a death
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
@@ -45,7 +46,12 @@ What the generic views miss here:
   it; a feared Swarming Shadows carrier comes first. Incite Terror is 73070, Mass Dispel 32375. **A
   carrier whose trail outlasts her walk to the centre casts its own fear guard** on the way: Berserker
   Rage 18499, Anti-Magic Shell 48707, Lichborne 49039, Cloak of Shadows 31224, Fear Ward 6346 or
-  Divine Shield 642; `--fear` shows it per Incite Terror.
+  Divine Shield 642; `--fear` shows it per Incite Terror. **`bql.wardkeeper` is `1` on the priest that
+  keeps its Fear Ward** through the first Incite Terror for a later carrier with no guard of its own.
+- **`bql.tremor` is the node a shaman drops Tremor Totem 8143 on**, 1-45, from 8 s before her walk until
+  the Whirl's air nodes let go; it pulses every 3 s from the drop, freeing its party within 30 yd.
+  **`bql.tremorparty`** is that shaman's guid on each party member it covers (no tank, nobody on side
+  duty), `0` outside the window.
 - **`bql.pact` is a Pact member's spot**: `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either
   side of it, `human` once the bots walk to a human member who didn't come, `none` outside a Pact.
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
@@ -96,6 +102,12 @@ PACT_OF_THE_DARKFALLEN = 71340
 SWARMING_SHADOWS = (71264, 71265)
 INCITE_TERROR = 73070
 MASS_DISPEL = 32375
+FEAR_WARD = 6346
+TREMOR_TOTEM = 8143
+TREMOR_PULSE_MS = 3000
+TREMOR_LOOK_MS = 12000
+PULSE_SLACK_MS = 500
+WARD_LEAD_MS = 8000
 BLOODBOLT_WHIRL = 71772
 WHIRL_BOLTS = (71446, 71478, 71479, 71480)
 WHIRL_SPLASHES = (71447, 71481, 71482, 71483)
@@ -429,31 +441,57 @@ def show_cc(trace: Trace) -> None:
 
 def fear_waves(trace: Trace) -> list[dict]:
     """Per Incite Terror: `start`, the `feared` players, how many lost the fear `early`, per priest the
-    centres bql.massdispel handed it and the times it cast Mass Dispel, and per Swarming Shadows carrier
+    centres bql.massdispel handed it and the times it cast Mass Dispel, per Swarming Shadows carrier
     whose trail ran as it landed a `carriers` row: `held` ms feared (None unfeared), the `guard` it cast
-    as `(t, spell)` and whether it `died` within FEAR_DEATH_MS."""
+    as `(t, spell)`, a Fear Ward another player put on it as `(t, caster)` and whether it `died` within
+    FEAR_DEATH_MS, and per Tremor Totem dropped for it a `tremors` row: the `shaman`, its `drop`, the
+    first `pulse` at or after the fear, the `party` bql.tremorparty gave it, those of them `feared` and
+    those `freed` by that pulse."""
     windows = aura_windows(trace, (INCITE_TERROR,))
     waves: list[dict] = []
     for player, start, stop in sorted(windows, key=lambda window: window[1]):
         if not waves or start - waves[-1]["start"] > FEAR_WAVE_MS:
-            waves.append({"start": start, "stop": stop, "feared": [], "early": 0, "held": {}})
+            waves.append({"start": start, "stop": stop, "feared": [], "early": 0, "held": {}, "ends": {}})
         wave = waves[-1]
         wave["feared"].append(player)
         wave["held"][player] = max(wave["held"].get(player, 0), stop - start)
+        wave["ends"][player] = max(wave["ends"].get(player, 0), stop)
         wave["stop"] = max(wave["stop"], stop)
         wave["early"] += stop - start < FEAR_MS - FEAR_EARLY_MS
 
     dead = first_deaths(trace)
     guards = [(rec["t"], rec.get("s"), rec.get("sp")) for rec in trace.of("cast")
               if rec.get("sp") in CARRIER_FEAR_GUARDS]
+    wards = [(rec["t"], rec.get("s"), rec["d"]) for rec in trace.of("aura")
+             if rec.get("sp") == FEAR_WARD and not rec.get("r") and rec.get("s") != rec["d"]]
     for wave in waves:
         land = wave["start"]
         wave["carriers"] = [{
             "carrier": carrier, "held": wave["held"].get(carrier),
             "guard": next(((when, spell) for when, guid, spell in guards
                            if guid == carrier and land - GUARD_LEAD_MS <= when <= land), None),
+            "ward": next(((when, caster) for when, caster, target in wards
+                          if target == carrier and land - WARD_LEAD_MS <= when <= land), None),
             "died": land <= dead.get(carrier, -1) <= land + FEAR_DEATH_MS,
         } for carrier, start, stop in aura_windows(trace, SWARMING_SHADOWS) if start <= land <= stop]
+
+    drops = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == TREMOR_TOTEM]
+    parties = holder_spans(trace, "bql.tremorparty")
+    for wave in waves:
+        land = wave["start"]
+        last: dict[int, int] = {}
+        for when, shaman in drops:
+            if land - TREMOR_LOOK_MS <= when <= land + FEAR_MS:
+                last[shaman] = when
+        wave["tremors"] = []
+        for shaman, drop in sorted(last.items(), key=lambda item: item[1]):
+            pulse = drop + TREMOR_PULSE_MS * max(1, -(-(land - drop) // TREMOR_PULSE_MS))
+            party = sorted(member for member, spans in parties.items()
+                           if any(value == str(shaman) and start <= land < stop for value, start, stop in spans))
+            feared = [member for member in party if member in wave["held"]]
+            freed = [member for member in feared if abs(wave["ends"][member] - pulse) <= PULSE_SLACK_MS]
+            wave["tremors"].append({"shaman": shaman, "drop": drop, "pulse": pulse, "party": party,
+                                    "feared": feared, "freed": freed})
 
     casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == MASS_DISPEL]
     for wave in waves:
@@ -477,21 +515,31 @@ def show_fear(trace: Trace) -> None:
     if not waves:
         print("  no Incite Terror landed")
         return
+    keepers = sorted(trace.name(guid) for guid, spans in holder_spans(trace, "bql.wardkeeper").items()
+                     if any(value == "1" for value, _, _ in spans))
     print(f"  {len(waves)} Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres"
-          " and casts, a shadows carrier mid-trail\n")
+          " and casts, each Tremor Totem's pulse and party, a shadows carrier mid-trail;"
+          f" ward keeper {', '.join(keepers) or 'none'}\n")
     for wave in waves:
-        print(f"    {clock(wave['start']):>9}  feared {len(wave['feared'])}, freed early {wave['early']}")
+        land = wave["start"]
+        print(f"    {clock(land):>9}  feared {len(wave['feared'])}, freed early {wave['early']}")
         for guid in sorted(wave["priests"], key=trace.name):
             row = wave["priests"][guid]
             centres = " -> ".join(picked(trace, pick) for pick in row["centres"]) or "-"
-            casts = ", ".join(f"{(when - wave['start']) / 1000:+.1f}s" for when in row["casts"]) or "none"
+            casts = ", ".join(f"{(when - land) / 1000:+.1f}s" for when in row["casts"]) or "none"
             print(f"      {trace.name(guid)}  on {centres}  cast {casts}")
+        for row in wave["tremors"]:
+            print(f"      tremor {trace.name(row['shaman'])}  drop {(row['drop'] - land) / 1000:+.1f}s,"
+                  f" pulse {(row['pulse'] - land) / 1000:+.1f}s, party {len(row['party'])}:"
+                  f" feared {len(row['feared'])}, freed by it {len(row['freed'])}")
         for row in wave["carriers"]:
             feared = f"feared {row['held'] / 1000:.1f}s" if row["held"] is not None else "not feared"
-            guard = (f"{trace.spell(row['guard'][1])} {(row['guard'][0] - wave['start']) / 1000:+.1f}s"
+            guard = (f"{trace.spell(row['guard'][1])} {(row['guard'][0] - land) / 1000:+.1f}s"
                      if row["guard"] else "none")
+            ward = (f", ward from {trace.name(row['ward'][1])} {(row['ward'][0] - land) / 1000:+.1f}s"
+                    if row["ward"] else "")
             died = ", died" if row["died"] else ""
-            print(f"      shadows {picked(trace, str(row['carrier']))}  {feared}, guard {guard}{died}")
+            print(f"      shadows {picked(trace, str(row['carrier']))}  {feared}, guard {guard}{ward}{died}")
 
 
 def show_pact(trace: Trace) -> None:

@@ -96,6 +96,24 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlKeeperWardTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql keeper ward";
+
+    IccBqlKeeperWardTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBqlTremorTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql tremor totem";
+
+    IccBqlTremorTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlMassDispelTrigger : public Trigger
 {
 public:

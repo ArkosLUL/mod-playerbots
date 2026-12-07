@@ -37,6 +37,7 @@ constexpr uint32 WALK_STALL_MS = 500;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float BITE_REACH = 3.0f;
 constexpr float PACT_NITRO_FROM = 12.0f;
+constexpr float FEAR_WARD_REACH = 28.0f;
 }
 
 Position const* IccBqlWalkAction::WalkInFlight()
@@ -227,13 +228,20 @@ bool IccBqlCastTankDefensiveAction::Execute(Event /*event*/)
 
 bool IccBqlAntiFearAction::Execute(Event event)
 {
+    if (bot->getClass() != CLASS_PRIEST || IsBqlWardKeeper(botAI))
+        return false;
+
     if (IsBqlSelfWardDue(botAI))
         return botAI->CastSpell("fear ward", bot);
 
     return RaidAntiFearAction::Execute(event);
 }
 
-bool IccBqlAntiFearAction::isUseful() { return IsBqlSelfWardDue(botAI) || RaidAntiFearAction::isUseful(); }
+bool IccBqlAntiFearAction::isUseful()
+{
+    return bot->getClass() == CLASS_PRIEST && !IsBqlWardKeeper(botAI) &&
+           (IsBqlSelfWardDue(botAI) || RaidAntiFearAction::isUseful());
+}
 
 bool IccBqlAntiFearAction::FearWindowActive() { return IsBqlFearWindow(botAI); }
 
@@ -241,6 +249,44 @@ bool IccBqlCarrierFearGuardAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetBqlCarrierFearGuard(botAI);
     return spellId && botAI->CastSpell(spellId, bot);
+}
+
+bool IccBqlKeeperWardAction::Execute(Event /*event*/)
+{
+    Player* carrier = GetBqlKeeperWardTarget(botAI);
+    if (!carrier)
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (bot->GetExactDist(carrier) > FEAR_WARD_REACH || !bot->IsWithinLOSInMap(carrier))
+    {
+        Position const leg = NextLeg(carrier->GetPosition());
+        float const reaim = leg.GetExactDist2d(carrier) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
+        if (Position const* inFlight = WalkInFlight())
+            if (inFlight->GetExactDist2d(leg) <= reaim)
+                return true;
+
+        return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    }
+
+    DropWalk();
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell("fear ward", carrier);
+}
+
+bool IccBqlTremorAction::Execute(Event /*event*/)
+{
+    if (!IsBqlTremorDue(botAI))
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell("tremor totem", bot);
 }
 
 bool IccBqlMassDispelAction::Execute(Event /*event*/)
