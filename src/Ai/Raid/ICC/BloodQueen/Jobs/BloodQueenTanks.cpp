@@ -18,6 +18,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -26,6 +27,17 @@ namespace IccBloodQueen
 namespace
 {
 constexpr float TAUNT_RANGE = 30.0f;
+constexpr uint32 OPENING_HOLD_MS = 5500;
+
+bool OpeningHold(BqlState const& st, Player* bot)
+{
+    if (!IsDutyBot(bot) || st.mirrorLinked || !st.pullMs || st.phase != IccBqlPhase::Ground ||
+        getMSTimeDiff(st.pullMs, getMSTime()) >= OPENING_HOLD_MS)
+        return false;
+
+    TankRole const role = RoleOf(st, bot);
+    return role != TankRole::Main && role != TankRole::Mirror;
+}
 
 int8 MirrorTier(Player* member)
 {
@@ -124,6 +136,52 @@ void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members)
 
     for (auto const& [guid, role] : roles)
         st.tank[guid] = static_cast<uint8>(role);
+}
+
+void UpdateMirrorLink(BqlState& st, std::vector<Player*> const& members)
+{
+    if (st.mirrorLinked)
+        return;
+
+    for (Player* member : members)
+        if (member->GetGUID() != st.mainTank && (RoleOf(st, member) == TankRole::Mirror || IsTankPlayer(member)) &&
+            member->HasAura(SPELL_BQL_BLOOD_MIRROR_LINK))
+            st.mirrorLinked = true;
+}
+
+void NoteOpeningHold(BqlState const& st, Player* bot)
+{
+    if (IsDutyBot(bot))
+        NoteDerived(bot, "bql.hold", OpeningHold(st, bot) ? "1" : "0");
+}
+
+bool IsBqlOpeningHold(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && OpeningHold(*st, botAI->GetBot());
+}
+
+char const* GetBqlTankStance(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot) || RoleOf(*st, bot) == TankRole::None || OnSideDuty(bot) ||
+        IsMindControlled(bot))
+        return nullptr;
+
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (bot->getClass() == CLASS_WARRIOR)
+        return form != FORM_DEFENSIVESTANCE && botAI->CanCastSpell("defensive stance", bot) ? "defensive stance"
+                                                                                             : nullptr;
+
+    if (bot->getClass() != CLASS_DRUID || form == FORM_BEAR || form == FORM_DIREBEAR)
+        return nullptr;
+
+    for (char const* spell : {"dire bear form", "bear form"})
+        if (botAI->CanCastSpell(spell, bot))
+            return spell;
+
+    return nullptr;
 }
 
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI)

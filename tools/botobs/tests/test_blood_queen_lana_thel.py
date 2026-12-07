@@ -44,6 +44,14 @@ def aura(when: int, guid: int, spell: int, removed: int = 0) -> dict:
     return {"t": when, "e": "aura", "d": guid, "s": QUEEN, "sp": spell, "r": removed}
 
 
+def mirrored(when: int, guid: int, amount: int) -> dict:
+    return {"t": when, "e": "dmg", "s": BULWARK, "d": guid, "sp": 70821, "a": amount}
+
+
+def mana(when: int, guid: int, pct: float) -> dict:
+    return {"t": when, "e": "snap", "u": [[guid, 4600.0, 2770.0, 400.1, 0.0, 80, pct, 0]]}
+
+
 def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": 1, "boss": boss,
@@ -76,6 +84,20 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(52000, SHIV, "bql.target", "boss"),
         note(95000, SHIV, "bql.target", "kill"),
         note(100000, SHIV, "bql.target", "boss"),
+        note(20, SHIV, "bql.hold", "1"),
+        note(20, MEND, "bql.hold", "1"),
+        aura(2400, SHIV, 70838),
+        mirrored(3000, SHIV, 12000),
+        aura(4900, SHIV, 70838, 1),
+        aura(4900, AEGIS, 70838),
+        note(5000, SHIV, "bql.hold", "0"),
+        note(5000, MEND, "bql.hold", "0"),
+        mirrored(5500, AEGIS, 20500),
+        mirrored(7000, AEGIS, 20000),
+        mana(60500, MEND, 55),
+        mana(120500, MEND, 30),
+        mana(122000, MEND, 3),
+        {"t": 123000, "e": "cast", "s": SHIV, "sp": 29166, "tgt": MEND},
         # Shiv is handed Mend, then Arcane once Mend took a shadow, and bites, round a shadow on the way;
         # Mend never bites.
         aura(15000, SHIV, 71474),
@@ -191,6 +213,40 @@ class Tanks(unittest.TestCase):
             "\n"
             "    Aegis  mirror 0:00.050\n"
             "    Bulwark  main 0:00.050\n"))
+
+
+class Mirror(unittest.TestCase):
+    def test_rows_read_carrier_role_and_damage(self):
+        rows = bql.mirror_rows(load(pull()))
+        self.assertEqual([(row["carrier"], row["start"], row["stop"], row["role"], row["damage"], row["died"])
+                          for row in rows], [
+            (SHIV, 2400, 4900, "-", 12000, False),
+            (AEGIS, 4900, 160000, "mirror", 40500, False),
+        ])
+
+    def test_a_death_while_linked_is_marked(self):
+        rows = bql.mirror_rows(load(pull() + [{"t": 4500, "e": "death", "g": SHIV, "killer": BULWARK}]))
+        self.assertTrue(rows[0]["died"])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_mirror, load(pull())), (
+            "MIRROR\n"
+            "  2 Blood Mirror link(s): the player carrying 70838, its bql.tank role, the mirrored damage it took\n"
+            "\n"
+            "     0:02.400   0:02.500  Shiv (melee, -)  12.0k\n"
+            "     0:04.900   2:35.100  Aegis (tank, mirror)  40.5k\n"
+            "  opening hold released 0:05.000\n"))
+
+
+class Mana(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(bql.show_mana, load(pull())), (
+            "MANA\n"
+            "  per healer: mana % at each mark, when it first fell under 5%; Innervates cast\n"
+            "\n"
+            "    healer      1:00  2:00  3:00  4:00  5:00  dry\n"
+            "    Mend          55    30     -     -     -  2:02.000\n"
+            "  innervate  2:03.000 Shiv -> Mend (heal)\n"))
 
 
 class Bites(unittest.TestCase):

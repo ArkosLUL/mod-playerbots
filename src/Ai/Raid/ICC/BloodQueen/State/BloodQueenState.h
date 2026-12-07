@@ -65,6 +65,7 @@ struct BqlState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     ObjectGuid mainTank;
+    bool mirrorLinked = false;
     RaidObs::ObsGuidMap<uint8> tank{"bql.tank"};
     RaidObs::ObsGuidMap<uint8> slot{"bql.slot"};
     RaidObs::ObsGuidMap<uint8> airslot{"bql.airslot"};

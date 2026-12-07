@@ -79,10 +79,10 @@ Position TankAnchor(BqlState const& st, Player* bot)
     return main ? main->GetPosition() : ICC_BQL_TANK_SPOT;
 }
 
-bool StandParkedOnTankSpot(BqlState const& st, ObjectGuid guid)
+bool StandHeadedForTankSpot(BqlState const& st, ObjectGuid guid)
 {
     auto const itr = st.stands.find(guid);
-    return itr != st.stands.end() && itr->second.kind == StandKind::Tank && itr->second.parked;
+    return itr != st.stands.end() && itr->second.kind == StandKind::Tank;
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
@@ -366,7 +366,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
             if (main && main != bot)
             {
                 kind = StandKind::Mirror;
-                spot = StandParkedOnTankSpot(st, main->GetGUID())
+                spot = StandHeadedForTankSpot(st, main->GetGUID())
                            ? Position(ICC_BQL_TANK_SPOT.GetPositionX(),
                                       ICC_BQL_TANK_SPOT.GetPositionY() + BQL_MIRROR_OFFSET,
                                       ICC_BQL_TANK_SPOT.GetPositionZ())

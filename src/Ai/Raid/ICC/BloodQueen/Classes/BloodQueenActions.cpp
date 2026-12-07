@@ -12,6 +12,7 @@
 #include "BloodQueenCommon.h"
 #include "BloodQueenDefensives.h"
 #include "BloodQueenFear.h"
+#include "BloodQueenMana.h"
 #include "BloodQueenMindControl.h"
 #include "BloodQueenPact.h"
 #include "BloodQueenShadows.h"
@@ -253,6 +254,27 @@ bool IccBqlFrenzyCcAction::Execute(Event /*event*/)
     uint32 spellId = 0;
     Unit* victim = GetBqlFrenzyCc(botAI, spellId);
     return victim && botAI->CastSpell(spellId, victim);
+}
+
+bool IccBqlTankStanceAction::Execute(Event /*event*/)
+{
+    char const* stance = GetBqlTankStance(botAI);
+    return stance && botAI->CastSpell(stance, bot);
+}
+
+bool IccBqlInnervateAction::Execute(Event /*event*/)
+{
+    Player* healer = GetBqlInnervateTarget(botAI);
+    return healer && botAI->CastSpell("innervate", healer);
+}
+
+std::vector<NextAction> IccBqlInnervateAction::getPrerequisites()
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form == FORM_NONE || form == FORM_TREE || form == FORM_MOONKIN)
+        return {};
+
+    return {NextAction("caster form")};
 }
 
 bool IccBqlTauntAction::Execute(Event /*event*/)

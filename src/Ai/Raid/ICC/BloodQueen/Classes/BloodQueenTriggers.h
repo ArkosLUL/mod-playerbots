@@ -105,6 +105,24 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlTankStanceTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql tank stance";
+
+    IccBqlTankStanceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBqlInnervateTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql innervate";
+
+    IccBqlInnervateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlTauntTrigger : public Trigger
 {
 public:
