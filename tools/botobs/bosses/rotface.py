@@ -2,17 +2,24 @@
 """Read a Rotface pull from a RaidObs trace: the Big Oozes and their kiter, the carriers, the dodges.
 
     rotface.py <file>               every section
+    rotface.py <file> --births      each Big Ooze's birth and whom its opening swing hit
     rotface.py <file> --oozes       who the Big Oozes hit, the kiter, its duty and its freedom
     rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure duty and cure walk
     rotface.py <file> --dodges      each dodge by hazard and how it went
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
-    rotface.py <file> --vilegas     heroic Vile Gas: each victim
+    rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
     rotface.py <file> --cheats      this encounter's cheat uses
 
 Rotface has no phase. What the generic views miss here:
 
 - **The Big Oozes' victims are the snapshot's target column.** Nothing fixates them, so a Big Ooze
   on anyone but the kiter is threat the kiter lost.
+- **A Big Ooze is born when it casts Radiating Ooze on itself**, and swings at once at the player
+  nearest its birth spot, usually the carrier just cured beside it: `--births` names that player.
+- **Vile Gas lands on whoever stood within 8 yd of its victim when Putricide cast it**, 3.5 s before it
+  lands, so moving after the cast changes nothing. He picks the victim among players more than 14.5 yd
+  from Rotface while 8 (25-man) or 3 (10-man) stand there, else among everyone: `--vilegas` counts
+  them at each cast (`out`) and marks a cast with too few `short`.
 - **`rf.kiter` is the elected bot, `rf.bigooze` its duty**: a tank, or with one bot tank a Death Knight
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
   one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
@@ -24,15 +31,18 @@ Rotface has no phase. What the generic views miss here:
   the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low.
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
-  `burst` (a Big Ooze casting its explosion), `ooze` or `little`; branch `move`, `tight` or `cross` (a
-  walk across another hazard); `hold` while a dodge is in flight, `<hazard> none` with no clear spot,
+  `burst` (a Big Ooze casting its explosion), `ooze` or `little`; branch `move`, `out` (heroic, an
+  outer-slot bot kept out of his Vile Gas pick range), `tight` or `cross` (a walk across another
+  hazard); `hold` while a dodge is in flight, `<hazard> none` with no clear spot,
   `<hazard> locked` when the walk was refused, `pinned` when the bot can't move.
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him; `0` is a
   release. `rf.flood` and `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
 """
 from __future__ import annotations
 
+import bisect
 import collections
+import math
 import pathlib
 import sys
 
@@ -42,14 +52,25 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import guids_of_entry  # noqa: E402
+from raidobs.geometry import NEAREST, at, frames, guids_of_entry  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.space import threat_share  # noqa: E402
-from raidobs.trace import Trace, clock, notes  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "rotface"
 TITLE = "Rotface"
+ROTFACE = 36627
 BIG_OOZE = (36899, 38123)
+BIRTH_SPELL = 69760
+SWING_WINDOW_MS = 3000
+SWING_DEATH_MS = 2000
+GAS_LANDS = {69240, 71218, 73019, 73020}
+GAS_PULSES = {69244, 71288, 73173, 73174}
+GAS_CONFUSE = 69248
+GAS_FLIGHT_MS = 6000
+PICK_RANGE = 14.5
+PICKS_NEEDED = {False: 3, True: 8}
+TWENTY_FIVE = (1, 3)
 HEROIC = (2, 3)
 HEROIC_ONLY = {"rf.vilegas"}
 STACK_SLOT = 20
@@ -246,21 +267,149 @@ def show_spread(trace: Trace) -> None:
         print(f"    {trace.name(guid):<14}  {held}")
 
 
+def kiter_at(trace: Trace, when: int) -> int:
+    for value, start, stop in latch_spans(trace, "rf.kiter", icc.pull_end(trace)):
+        if start <= when < stop:
+            return int(value) if value.isdigit() else 0
+    return 0
+
+
+def snapshot_at(trace: Trace, when: int) -> dict[int, list]:
+    """guid -> row of the last snapshot at or before `when`."""
+    snaps = frames(trace)
+    index = bisect.bisect_right([snap["t"] for snap in snaps], when)
+    return {row[0]: row for row in snaps[index - 1].get("u", []) if len(row) > 5} if index else {}
+
+
+def killing_spell(death: dict) -> int:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 4), key=lambda row: row[0])
+    return rewind[-1][2] if rewind else 0
+
+
+def aura_spans(trace: Trace, spell: int) -> dict[int, list[tuple[int, int]]]:
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    opened: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") != spell:
+            continue
+        if rec.get("r"):
+            if rec["d"] in opened:
+                spans[rec["d"]].append((opened.pop(rec["d"]), rec["t"]))
+        else:
+            opened.setdefault(rec["d"], rec["t"])
+    end = icc.pull_end(trace)
+    for guid, start in opened.items():
+        spans[guid].append((start, end))
+    return spans
+
+
+def birth_rows(trace: Trace) -> list[dict]:
+    """Each Big Ooze's birth: `t`, `ooze`, its opening melee swing's `victim` and `amount` (victim 0
+    with none inside SWING_WINDOW_MS), whether that swing's victim `died` to it, the `kiter` then and
+    its `yards` from the ooze."""
+    oozes = big_oozes(trace)
+    born: dict[int, int] = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") == BIRTH_SPELL and rec.get("s") in oozes:
+            born.setdefault(rec["s"], rec["t"])
+    swings = [rec for rec in trace.of("dmg") if rec.get("sp") == 0 and rec.get("s") in born]
+    deaths = combat_deaths(trace)
+    rows = []
+    for ooze, when in sorted(born.items(), key=lambda item: item[1]):
+        swing = next((rec for rec in swings
+                      if rec["s"] == ooze and when <= rec["t"] <= when + SWING_WINDOW_MS), None)
+        victim = swing["d"] if swing else 0
+        died = bool(swing) and any(death["g"] == victim and death.get("killer") == ooze and
+                                   swing["t"] <= death["t"] <= swing["t"] + SWING_DEATH_MS for death in deaths)
+        kiter = kiter_at(trace, when)
+        here = at(trace, ooze, when, NEAREST, SWING_WINDOW_MS)
+        there = at(trace, kiter, when, NEAREST, SWING_WINDOW_MS) if kiter else None
+        yards = math.dist(here[:2], there[:2]) if here and there else None
+        rows.append({"t": when, "ooze": ooze, "victim": victim, "amount": swing.get("a", 0) if swing else 0,
+                     "died": died, "kiter": kiter, "yards": yards})
+    return rows
+
+
+def show_births(trace: Trace) -> None:
+    if refuse(trace, "BIRTHS"):
+        return
+    rows = birth_rows(trace)
+    if not rows:
+        print("  no Big Ooze born")
+        return
+    swung = [row for row in rows if row["victim"]]
+    on_kiter = sum(1 for row in swung if row["victim"] == row["kiter"])
+    killed = sum(1 for row in swung if row["died"])
+    print(f"  {len(rows)} born: opening swing on the kiter {on_kiter}, on others {len(swung) - on_kiter}, "
+          f"{killed} killed")
+    for row in rows:
+        if not row["victim"]:
+            hit = "no swing"
+        else:
+            role = "kiter" if row["victim"] == row["kiter"] else trace.role(row["victim"])
+            hit = f"{trace.name(row['victim'])} ({role}) {row['amount'] / 1000:.1f}k{' died' if row['died'] else ''}"
+        kiter = "none" if not row["kiter"] else (
+            f"{trace.name(row['kiter'])} " + ("?" if row["yards"] is None else f"{row['yards']:.0f} yd"))
+        print(f"    {clock(row['t']):>9}  {hit:<30}  kiter {kiter}")
+
+
+def gas_rows(trace: Trace) -> list[dict]:
+    """Each Vile Gas cast: `t`, `victim`, `out` the live players beyond PICK_RANGE of Rotface at the
+    cast (None with no snapshot of him), `hit` the players its landing gassed."""
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    landed = [rec for rec in trace.of("aura") if rec.get("sp") in GAS_LANDS and not rec.get("r")]
+    rows = []
+    for rec in notes(trace, "rf.vilegas"):
+        when = rec["t"]
+        units = snapshot_at(trace, when)
+        boss = units.get(rotface)
+        out = None if boss is None else sum(
+            1 for guid, row in units.items()
+            if is_player(guid) and row[5] > 0 and math.dist(row[1:4], boss[1:4]) > PICK_RANGE)
+        hit = {aura["d"] for aura in landed if when < aura["t"] <= when + GAS_FLIGHT_MS}
+        rows.append({"t": when, "victim": rec["g"], "out": out, "hit": len(hit)})
+    return rows
+
+
+def gas_deaths(trace: Trace) -> tuple[int, int]:
+    """Deaths to Vile Gas, and non-tanks killed by Rotface's melee while a tank was confused by it."""
+    confused = aura_spans(trace, GAS_CONFUSE)
+    tanks = [guid for guid, role in trace.roles.items() if role == "tank"]
+    gassed = swung = 0
+    for death in combat_deaths(trace):
+        spell = killing_spell(death)
+        if spell in GAS_LANDS or spell in GAS_PULSES:
+            gassed += 1
+        elif (spell == 0 and trace.entries.get(death.get("killer")) == ROTFACE and trace.role(death["g"]) != "tank"
+              and any(start <= death["t"] <= stop for tank in tanks for start, stop in confused.get(tank, []))):
+            swung += 1
+    return gassed, swung
+
+
 def show_vilegas(trace: Trace) -> None:
     if refuse(trace, "VILE GAS"):
         return
     if not heroic(trace):
         print("  normal mode: Putricide casts no Vile Gas on Rotface")
         return
-    rows = notes(trace, "rf.vilegas")
+    rows = gas_rows(trace)
     if not rows:
         print("  rf.vilegas never written")
         return
-    print(f"  {len(rows)} cast(s)")
-    for rec in rows:
-        human = " (human)" if rec["g"] in trace.humans else ""
-        print(f"    {clock(rec['t']):>9}  {trace.name(rec['g'])}{human}")
-    counts = collections.Counter(rec["g"] for rec in rows)
+    needed = PICKS_NEEDED[trace.header.get("diff") in TWENTY_FIVE]
+    for row in rows:
+        row["short"] = row["out"] is not None and row["out"] < needed
+    spread = sum(1 for row in rows if row["hit"] > 1)
+    gassed, swung = gas_deaths(trace)
+    print(f"  {len(rows)} cast(s), {sum(row['short'] for row in rows)} with fewer than {needed} beyond {PICK_RANGE} "
+          f"yd of him, {spread} hitting more than one; {gassed} gas death(s), {swung} killed by his melee while a "
+          f"tank was confused")
+    for row in rows:
+        human = " (human)" if row["victim"] in trace.humans else ""
+        victim = f"{trace.name(row['victim'])}{human} {trace.role(row['victim'])}"
+        out = "?" if row["out"] is None else row["out"]
+        print(f"    {clock(row['t']):>9}  {victim:<24}  out {out:>2}  hit {row['hit']}{'  short' if row['short'] else ''}")
+    counts = collections.Counter(row["victim"] for row in rows)
     print("  by victim: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in counts.most_common()))
 
 
@@ -284,17 +433,19 @@ def show_cheats(trace: Trace) -> None:
 
 
 SECTIONS = (
+    ("births", "each Big Ooze's birth and whom its opening swing hit", show_births),
     ("oozes", "who the Big Oozes hit, the kiter, its duty and its freedom", show_oozes),
     ("carriers", "merge walks, cure duties and cure walks", show_carriers),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
-    ("vilegas", "heroic Vile Gas victims", show_vilegas),
+    ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("births", "vilegas")
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

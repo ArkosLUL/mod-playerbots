@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -21,6 +22,8 @@
 #include "RotfaceCures.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+
+using namespace EncounterHelpers;
 
 namespace IccRotface
 {
@@ -32,6 +35,10 @@ constexpr uint8 STAND_OOZE_SPOT = STAND_TANK + 1;
 constexpr float SLOT_MARGIN = 1.0f + RF_STAND_PARK;
 constexpr float LONE_HEALER_REACH = 30.0f;
 constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
+constexpr float ROUTE_STEP_DEG = 15.0f;
+constexpr float ROUTE_INSIDE_SLACK = 0.5f;
+
+using IcecrownHelpers::IsHeroic;
 
 Position SlotSpot(uint8 id)
 {
@@ -82,6 +89,50 @@ bool SlotUsable(RfState const& st, Player* bot, uint8 id)
             return false;
 
     return true;
+}
+
+bool CoveredByHazard(std::vector<Hazard> const& hazards, Position const& spot)
+{
+    return std::any_of(hazards.begin(), hazards.end(), [&spot](Hazard const& hazard)
+                       { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TRIGGER; });
+}
+
+bool RouteRoundGasPick(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& stand,
+                       std::vector<Hazard> const& hazards, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (!KeepsOutOfVileGasPick(botAI, boss))
+        return false;
+
+    Position const from = bot->GetPosition();
+    HazardCircle const pick(boss->GetPosition(), std::min(VileGasKeep(bot, boss),
+                                                          boss->GetExactDist2d(from) - ROUTE_INSIDE_SLACK));
+    if (boss->GetExactDist2d(stand) < pick.second || !SegmentCrossesCircle(from, stand, pick))
+        return false;
+
+    float const fromDeg = BearingDeg(from);
+    float delta = BearingDeg(stand) - fromDeg;
+    if (delta > 180.0f)
+        delta -= 360.0f;
+    else if (delta <= -180.0f)
+        delta += 360.0f;
+
+    float const toDeg = fromDeg + delta;
+    int32 const first = static_cast<int32>(std::floor(std::min(fromDeg, toDeg) / ROUTE_STEP_DEG)) + 1;
+    int32 const last = static_cast<int32>(std::ceil(std::max(fromDeg, toDeg) / ROUTE_STEP_DEG)) - 1;
+    for (int32 step = 0; step <= last - first; ++step)
+    {
+        int32 const index = delta > 0.0f ? last - step : first + step;
+        Position const point = RingPoint(RF_OUTER_RADIUS, index * ROUTE_STEP_DEG);
+        if (SegmentCrossesCircle(from, point, pick) || CoveredByHazard(hazards, point) ||
+            !ClearOfSpray(st, boss, point.GetPositionX(), point.GetPositionY(), DODGE_TRIGGER))
+            continue;
+
+        spot = point;
+        return true;
+    }
+
+    return false;
 }
 }
 
@@ -244,6 +295,19 @@ Stand const* HeldStand(PlayerbotAI* botAI)
     return itr != st->stands.end() && itr->second.held ? &itr->second : nullptr;
 }
 
+float VileGasKeep(Player* bot, Creature* boss)
+{
+    return boss->GetCombatReach() + bot->GetCombatReach() + RF_VILE_GAS_PICK + RF_VILE_GAS_PICK_MARGIN;
+}
+
+bool KeepsOutOfVileGasPick(PlayerbotAI* botAI, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    Stand const* stand = HeldStand(botAI);
+    return stand && IsOuterSlot(stand->id) && IsHeroic(bot) &&
+           boss->GetExactDist2d(bot) >= VileGasKeep(bot, boss) - RF_VILE_GAS_PICK_MARGIN;
+}
+
 bool IsRfHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
 
 bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot)
@@ -258,11 +322,12 @@ bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot)
         return false;
 
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
-    if (std::any_of(hazards.begin(), hazards.end(), [stand](Hazard const& hazard)
-                    { return hazard.at.GetExactDist2d(stand->spot) < hazard.radius + DODGE_TRIGGER; }))
+    if (CoveredByHazard(hazards, stand->spot))
         return false;
 
-    spot = stand->spot;
+    if (!RouteRoundGasPick(botAI, *st, boss, stand->spot, hazards, spot))
+        spot = stand->spot;
+
     return true;
 }
 

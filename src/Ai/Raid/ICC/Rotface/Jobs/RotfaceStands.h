@@ -16,6 +16,8 @@ namespace IccRotface
 void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(RfState& st, Player* bot, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
+float VileGasKeep(Player* bot, Creature* boss);
+bool KeepsOutOfVileGasPick(PlayerbotAI* botAI, Creature* boss);
 bool IsRfHoldingStand(PlayerbotAI* botAI);
 bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsRfMovementOwned(PlayerbotAI* botAI);
