@@ -38,6 +38,7 @@ constexpr float MELEE_KEEP = 9.0f;
 constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
 constexpr char const* KIND_BURST = "burst";
+constexpr char const* KIND_FLOOD = "flood";
 
 struct HazardMemo
 {
@@ -112,7 +113,7 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
         for (Wet const& wet : st.wet)
         {
             bool const urgent = wet.flooding || wet.warningLeftMs < URGENT_WARNING_MS;
-            hazards.push_back({wet.at, RF_FLOOD_RADIUS, "flood", urgent});
+            hazards.push_back({wet.at, RF_FLOOD_RADIUS, KIND_FLOOD, urgent});
         }
 
     bool const gassed = std::find(st.gasCarriers.begin(), st.gasCarriers.end(), bot->GetGUID()) != st.gasCarriers.end();
@@ -170,18 +171,22 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
 
     interrupt = sprayed;
     bool burst = false;
+    bool flooding = false;
     std::vector<HazardCircle> crossing;
     for (Hazard const& hazard : hazards)
     {
         bool const inside = hazard.at.GetExactDist2d(from) < hazard.radius + DODGE_TRIGGER;
         interrupt = interrupt || (inside && hazard.urgent);
         burst = burst || (inside && hazard.kind == KIND_BURST);
+        flooding = flooding || (inside && hazard.urgent && hazard.kind == KIND_FLOOD);
         if (!inside)
             crossing.emplace_back(hazard.at, hazard.radius);
     }
 
     bool const melee = IsMeleeDuty(bot, *st);
     bool const kiter = IsKiterBot(bot, *st);
+    bool const gasOut = !flooding && KeepsOutOfVileGasPick(botAI, boss);
+    HazardCircle const gasPick = VileGasPickCircle(bot, boss);
     Creature* towed = kiter ? DutyOoze(bot, *st) : nullptr;
     bool const keepOut = kiter && (burst || (towed && towed->GetVictim() == bot));
     Position anchor;
@@ -198,7 +203,7 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     }
 
     HazardSweepCache sweep;
-    auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk)
+    auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk, bool keepGas)
     {
         std::vector<HazardCircle> circles;
         circles.reserve(hazards.size() + 1);
@@ -219,6 +224,9 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
             if (keepMelee && boss->GetExactDist2d(x, y) > MELEE_KEEP)
                 return false;
 
+            if (keepGas && SegmentCrossesCircle(from, to, gasPick))
+                return false;
+
             return !checkWalk || std::none_of(crossing.begin(), crossing.end(), [&](HazardCircle const& circle)
                                               { return SegmentCrossesCircle(from, to, circle); });
         };
@@ -232,19 +240,21 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         float margin;
         bool keepMelee;
         bool checkWalk;
+        bool keepGas;
         char const* branch;
     };
     Attempt const attempts[] = {
-        {DODGE_MARGIN, true, true, "move"},  {DODGE_MARGIN, false, true, "move"},
-        {DODGE_TIGHT, false, true, "tight"}, {DODGE_TIGHT, false, false, "cross"},
+        {DODGE_MARGIN, true, true, false, "move"},   {DODGE_MARGIN, false, true, true, "out"},
+        {DODGE_MARGIN, false, true, false, "move"},  {DODGE_TIGHT, false, true, false, "tight"},
+        {DODGE_TIGHT, false, false, false, "cross"},
     };
 
     for (Attempt const& attempt : attempts)
     {
-        if (attempt.keepMelee && !melee)
+        if ((attempt.keepMelee && !melee) || (attempt.keepGas && !gasOut))
             continue;
 
-        spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk);
+        spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas);
         if (spot != Position())
         {
             branch = attempt.branch;

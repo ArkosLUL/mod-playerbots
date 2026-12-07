@@ -9,6 +9,7 @@
 
 #include <vector>
 
+#include "EncounterHelpers.h"
 #include "RotfaceState.h"
 
 namespace IccRotface
@@ -16,6 +17,8 @@ namespace IccRotface
 void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(RfState& st, Player* bot, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
+EncounterHelpers::HazardCircle VileGasPickCircle(Player* bot, Creature* boss);
+bool KeepsOutOfVileGasPick(PlayerbotAI* botAI, Creature* boss);
 bool IsRfHoldingStand(PlayerbotAI* botAI);
 bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsRfMovementOwned(PlayerbotAI* botAI);

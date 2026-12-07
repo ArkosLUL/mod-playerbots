@@ -27,14 +27,19 @@ CREATURE = 1 << 32
 ROTFACE = CREATURE | 700
 OOZE_A = CREATURE | 701
 OOZE_B = CREATURE | 702
+PUTRICIDE = CREATURE | 703
 BULWARK = 7301  # main tank
 AEGIS = 7302    # assist tank, the kiter
 MEND = 7303     # healer
 ARCANE = 7304   # ranged
 ARKOS = 7305    # human ranged
+STRIKE = 7306
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 0), (AEGIS, "Aegis", "tank", 0), (MEND, "Mend", "heal", 0),
-          (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "ranged", 1))
+          (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "ranged", 1), (STRIKE, "Strike", "melee", 0))
+
+SPOTS = ((BULWARK, 3.0, 0.0), (STRIKE, 2.0, 2.0), (MEND, 10.0, 0.0), (ARCANE, 20.0, 0.0), (ARKOS, 0.0, -20.0),
+         (AEGIS, 30.0, 3.0))
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
@@ -46,7 +51,18 @@ def snap(when: int, ooze_a_on: int, ooze_b_on: int | None = None) -> dict:
              [OOZE_A, 30.0, 0.0, 0.0, 0.0, 100.0, 0.0, ooze_a_on, 0, 0, 0, 0]]
     if ooze_b_on is not None:
         units.append([OOZE_B, 0.0, 30.0, 0.0, 0.0, 100.0, 0.0, ooze_b_on, 0, 0, 0, 0])
+    units += [[guid, x, y, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0] for guid, x, y in SPOTS]
     return {"t": when, "e": "snap", "hz": [], "u": units}
+
+
+def aura(when: int, guid: int, spell: int, removed: bool = False) -> dict:
+    rec = {"t": when, "e": "aura", "d": guid, "s": PUTRICIDE, "sp": spell, "dur": 6000, "p": 0}
+    return {**rec, "r": 1} if removed else rec
+
+
+def death(when: int, guid: int, killer: int, spell: int, amount: int) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": killer, "blow": [killer, amount],
+            "rewind": [[when, killer, spell, amount]]}
 
 
 def pull(boss: str = "rotface", diff: int = 3) -> list[dict]:
@@ -106,9 +122,22 @@ def pull(boss: str = "rotface", diff: int = 3) -> list[dict]:
         note(27000, BULWARK, "rf.dodge", "spray move 3"),
         note(19000, AEGIS, "rf.dodge", "burst move 8"),
         note(28000, MEND, "rf.dodge", "little move 4"),
+        {"t": 9500, "e": "cast", "s": OOZE_A, "sp": 69760, "tr": 1},
+        {"t": 9600, "e": "dmg", "s": OOZE_A, "d": AEGIS, "sp": 0, "a": 20000},
+        {"t": 11500, "e": "cast", "s": OOZE_B, "sp": 69760, "tr": 1},
+        {"t": 11600, "e": "dmg", "s": OOZE_B, "d": MEND, "sp": 0, "a": 45000},
+        death(11600, MEND, OOZE_B, 0, 45000),
         note(15000, ARCANE, "rf.vilegas", "73020"),
+        aura(18500, ARCANE, 73020),
+        aura(18500, AEGIS, 73020),
+        aura(22000, BULWARK, 69248),
+        aura(24000, ARCANE, 73020, removed=True),
+        death(25000, STRIKE, ROTFACE, 0, 50000),
+        aura(28000, BULWARK, 69248, removed=True),
         note(35000, ARKOS, "rf.vilegas", "73020"),
+        aura(38500, ARKOS, 73020),
         note(40000, ARCANE, "rf.vilegas", "73020"),
+        death(45000, ARCANE, ARKOS, 73174, 6000),
         {"t": 25000, "e": "cheat", "g": AEGIS, "k": "rf.spitefulfury", "n": 3},
         {"t": 26000, "e": "cheat", "g": MEND, "k": "pp.freeooze", "n": 1},
         {"t": 60000, "e": "end", "out": "wipe"},
@@ -192,12 +221,45 @@ class Spread(unittest.TestCase):
                          ["released", "inner 6", "outer 19", "stack"])
 
 
+class Births(unittest.TestCase):
+    def test_rows_name_the_swing_and_the_kiter(self):
+        rows = rf.birth_rows(load(pull()))
+        self.assertEqual([(row["t"], row["victim"], row["amount"], row["died"], row["kiter"]) for row in rows],
+                         [(9500, AEGIS, 20000, False, AEGIS), (11500, MEND, 45000, True, AEGIS)])
+        self.assertAlmostEqual(rows[0]["yards"], 3.0)
+
+    def test_section(self):
+        self.assertEqual(printed(rf.show_births, load(pull())), (
+            "BIRTHS\n"
+            "  2 born: opening swing on the kiter 1, on others 1, 1 killed\n"
+            "     0:09.500  Aegis (kiter) 20.0k             kiter Aegis 3 yd\n"
+            "     0:11.500  Mend (heal) 45.0k died          kiter Aegis 40 yd\n"))
+
+    def test_no_swing_inside_the_window(self):
+        records = [rec for rec in pull() if not (rec.get("e") == "dmg" and rec["s"] == OOZE_A)]
+        self.assertEqual(rf.birth_rows(load(records))[0]["victim"], 0)
+
+
 class VileGas(unittest.TestCase):
-    def test_section_marks_humans(self):
+    def test_rows_count_who_stood_out_and_who_it_hit(self):
+        rows = rf.gas_rows(load(pull()))
+        self.assertEqual([(row["t"], row["out"], row["hit"]) for row in rows],
+                         [(15000, 3, 2), (35000, 3, 1), (40000, 3, 0)])
+
+    def test_deaths_to_gas_and_to_his_melee_on_a_confused_tank(self):
+        self.assertEqual(rf.gas_deaths(load(pull())), (1, 1))
+
+    def test_section_marks_humans_and_short_casts(self):
         text = printed(rf.show_vilegas, load(pull()))
-        self.assertIn("  3 cast(s)\n", text)
-        self.assertIn("     0:35.000  Arkos (human)\n", text)
+        self.assertIn("  3 cast(s), 3 with fewer than 8 beyond 14.5 yd of him, 1 hitting more than one; "
+                      "1 gas death(s), 1 killed by his melee while a tank was confused\n", text)
+        self.assertIn("     0:35.000  Arkos (human) ranged      out  3  hit 1  short\n", text)
         self.assertIn("  by victim: Arcane 2, Arkos 1\n", text)
+
+    def test_ten_man_needs_three(self):
+        text = printed(rf.show_vilegas, load(pull(diff=2)))
+        self.assertIn("  3 cast(s), 0 with fewer than 3 beyond 14.5 yd", text)
+        self.assertNotIn("short", text)
 
     def test_normal_mode_has_none(self):
         self.assertIn("normal mode: Putricide casts no Vile Gas on Rotface",
