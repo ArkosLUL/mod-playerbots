@@ -17,7 +17,7 @@ and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`. Older rounds:
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
-**Fight model** (builds `71cd04ca2` to `4f95646ef`):
+**Fight model** (builds `71cd04ca2` to `a0320f695`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5). Ghouls spawn
   beside him (155-205°, 20-24 yd) at 10 s then every 30 s; Shamblings spawn in
@@ -37,38 +37,47 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   at any bearing; a victim change mid-cast turns the cone. Class stuns still
   pin one away from its tank now and then (casts 6 yd or more off: 25n 4,
   25h 9).
-- Infest lands at about 0:07, 0:30, 0:52 and 1:15. At 25h the first two clear
-  (median 4-5 s), the third leaves a third of the raid dying under it with the
-  lowest healer still at about 67% mana (throughput, not mana); the holder and
-  the free tank fall around it, then his melee and the ghouls finish the raid:
-  wipes 1:16-2:31, never out of phase one.
-- At 25n the first winter comes in 26 of 30 pulls, phase two in 25, the
-  second winter twice. Each winter a Raging Spirit (2.66M) spawns every 20 s,
-  rooted 3 s, then attacks its top threat; the spirit tank's taunt matches
-  that and forces it for 3 s, after which a member past 110% (melee) or 130%
-  (ranged) of the tank takes it. Soul Shriek is a 15 yd cone at its victim.
-  Leftover spirits go to the free tank at (20, 4) in phase two, 9 yd from the
-  stack at K2.
+- Infest lands at about 0:07, 0:30, 0:52 and 1:15, at 25h on 24-25 members
+  for 13.3k (median), half a non-tank's 26-34k; its ticks (2k, +15% a tick)
+  then kill a cloth member in about 5 s. The first two clear (median 4-5 s).
+  At the third the four healers cast all the time (median 100% of the 8 s
+  after it) yet put 36k/s on the infested (12k/s on tanks, 17k/s overheal)
+  against 35k/s of ticks and 8k/s of other damage on them: a median 8 die
+  with it on, 9 at the fourth (29 of 30 pulls each), then the tanks fall and
+  his melee and the adds finish the raid: wipes 1:25-2:21, never out of
+  phase one. Throughput, not mana (open question 2).
+- At 25n the first winter comes in 29 of 30 pulls, phase two in 28 (a median
+  16 alive), the second winter 4 times. Each winter a Raging Spirit (2.66M)
+  spawns every 20 s, rooted 3 s, then attacks its top threat; the spirit
+  tank's taunt only matches that top threat and forces it for 3 s, after
+  which a member past 110% (melee) or 130% (ranged) of the tank takes it.
+  Soul Shriek is a 15 yd cone at its victim. A killed spirit lives a median
+  37 s, so the third (spawned 44 s in) and often the second outlive the
+  winter of about 70 s: 1 leftover in 12 pulls, 2 in 13, 3 in 1. Leftovers go
+  to the free tank at (20, 4) in phase two, 9 yd from the stack at K2: Soul
+  Shriek there is phase two's first death in 15 of 28 pulls, 3.5-5 s in.
 
-**Compositions on `4f95646ef`** (10 pulls each, all wipes, 0 of 10 clean):
+**Compositions on `a0320f695`** (10 pulls each, all wipes, 0 of 10 clean):
 
 | | 25n | 25h |
 |---|---|---|
-| A | 4:31-11:24, phase two 10, winter2 1; Raging Spirit 109, Soul Shriek 71, his melee 46, Infest 40 | 1:42-2:23; Infest 149, ghouls 65, his melee 44, Shambling 40 |
-| B | 3:48-5:53, phase two 5, 4 wipe in phase one; his melee 91, Raging Spirit 83, Shockwave 49, Shambling 34 | 1:16-1:50; Infest 129, his melee 58, Shambling 56, ghouls 41 |
-| C | 4:15-15:04, phase two 10, winter2 1; Raging Spirit 100, Soul Shriek 97, his melee 55, Infest 21 | 1:24-2:31; Infest 119, his melee 71, ghouls 64, Shambling 46 |
+| A | 4:34-13:55, phase two 10 (alive 7-25), winter2 2; Soul Shriek 72, Raging Spirit 66, Infest 62, his melee 51 | 1:25-2:20; Infest 136, Shambling 57, ghouls 53, Shockwave 42 |
+| B | 4:31-9:49, phase two 9 (alive 2-25), winter2 1; Raging Spirit 92, Soul Shriek 58, his melee 52, Shockwave 36 | 1:28-2:21; Infest 111, his melee 60, Shambling 58, ghouls 56 |
+| C | 4:29-9:10, phase two 9 (alive 2-24), winter2 1; Raging Spirit 80, Soul Shriek 71, his melee 48, Infest 27 | 1:33-2:21; Infest 109, ghouls 64, his melee 55, Shambling 46 |
 
-**Open failures**, ranked by deaths over the 60 pulls on `4f95646ef`:
+**Open failures**, ranked by deaths over the 60 pulls on `a0320f695`:
 
-1. Raging Spirits at 25n: melee 292, Soul Shriek 194. r5 targets the first
-   winter's melee (165 there) and the free spirit tank's deaths.
-2. Infest at 25h: 397 (25n 63).
-3. His melee: 192 at 25n (59 on tanks: phase one 24, phase two 35; not split
-   further), 173 at 25h.
-4. Drudge Ghoul melee: 170 at 25h, 22 at 25n.
-5. Shamblings: melee 142 at 25h, 44 at 25n; Shockwave 65 at 25n, 58 at 25h.
-6. Soul Shriek outside the winter spots: 25n 29 casts hit 209 at the phase
-   two stack, 9 hit 42 at the Quake hold (open question 1).
+1. Raging Spirits at 25n: melee 238, Soul Shriek 201. The first winter 168
+   (76 flips off a live tank, r6 targets them), phase two's leftovers 242
+   (open question 1), the second winter 29.
+2. Infest at 25h: 356 (open question 2); 25n 104, 98 of them in phase two.
+3. His melee: 151 at 25n (phase one 28, phase two 123, once its tanks die to
+   spirits, Soul Shriek and Soul Reaper), 151 at 25h.
+4. Drudge Ghoul melee: 173 at 25h.
+5. Shamblings: melee 161 at 25h, 41 at 25n; Shockwave 97 at 25h, 68 at 25n
+   (43 in the first winter, a Shambling still alive there).
+6. B's spirit tanks (warrior, bear) at 25n die in 10 of 19 first-winter
+   tankings (A 2 of 20, C 5 of 18).
 
 **Fixes in place:**
 
@@ -87,13 +96,22 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   out of its 2 yd boundary (`lk.boundary`). Verdict: works; Shockwave 229 to
   65 (25n) and 110 to 58 (25h), inside-boundary deaths 77 to 2 and 48 to 2.
 - r5: winter healers first in the tank cluster; DPS threat brake on held
-  Raging Spirits (`lk.spiritbrake`). Verdict: pending.
+  Raging Spirits (`lk.spiritbrake`). Verdict: works in A and C (first-winter
+  spirit melee 58 to 28 and 58 to 41, spirit tanks dead 7 of 20 to 2 of 20
+  and 10 of 20 to 5 of 18), partial in B (in the winter 10 times, not 6, its
+  tanks still dead 10 of 19); flips off a live tank barely moved (87 to 76).
+- r6: DPS take a Raging Spirit only once settled: its victim a tank player in
+  its melee reach for 3 s, braked off it till then (`lk.spiritwait`).
+  Verdict: pending.
 
 **Ideas tried and rejected:**
 
 - Taunting 2.5 s before the emerge (reasoned in r2, never pulled): the 3 s
   aura fades first, and a taunt only matches top threat, so healing threat
   retakes it before the free tank hits it.
+- A threat brake alone against spirit flips (r5): the taunt matches only the
+  threat DPS built before it, and spells in flight, procs and DoTs carry a
+  braked DPS past 130% by the aura's end.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off, loop order,
@@ -106,105 +124,110 @@ its tank" since r4).
 
 1. Phase two keeps every leftover spirit on the free tank at (20, 4), 9 yd
    from the stack (boss doc Layout, from the WT diagram), so Soul Shriek's
-   15 yd cone sweeps the stack: 29 casts hit 209 members at 25n, 8 tank
-   deaths. Recommendation: while a spirit lives, the free tank holds it 12 yd
-   or more north of him on the holder's side, spirit between them and the
-   free tank outward, so the cone points away from K2; back to (20, 4) once
-   none lives. The holder and the stack stay as they are.
+   15 yd cone sweeps the stack: on `a0320f695` 64 casts hit 436 members at
+   25n and it is phase two's first death in 15 of 28 pulls. Recommendation:
+   while a spirit lives, the free tank holds it 12 yd or more north of him on
+   the holder's side, spirit between them and the free tank outward, so the
+   cone points away from K2; back to (20, 4) once none lives. The holder and
+   the stack stay as they are.
+2. A fifth healer at 25h? Infest is 25h's top killer (356): at the third
+   one the four healers cast all the time yet put 36k/s on the infested
+   against 35k/s of ticks, so a median 8 die with it on, 9 at the fourth.
+   A fifth adds about a quarter. Recommendation: yes at 25h only, the
+   design's italic healer (A holy priest, B resto druid, C holy paladin) for
+   a DPS; 25n keeps four, its Infest deaths come in phase two after the
+   spirits.
 
 **Watch next:**
 
-- r5 (25n, `--spirits`): the (7, 62) spirit tank dying in the first winter far
-  under 17 of 24, its nearest healer about 13 yd (44) and its healing over
-  1.8k/s; spirits leaving a live tank near 0 (89 per 30 pulls, 67 in the first
-  winter) and deaths "after it left a live tank" far under 142;
-  `lk.spiritbrake` present; the first spirit's life not far over 35 s (median,
-  23-54 s). If spirits outlive the winter: the cap needs a looser share or
-  Misdirection and Tricks of the Trade on the spirit tanks. The brake also
-  runs in phase two, where a longer-lived spirit on the free tank 9 yd from
-  the stack means more Soul Shriek there: its hits at the stack not above 29
-  casts and 209 members.
-- 25h Infest, the largest single mechanic: the healers keep mana but clear
-  too slowly. Next ideas, before any fifth healer: heal the member nearest
-  90% first, healer idle time (priests' wands), tank buttons while the holder
-  is under it.
-- His melee at 25n, mostly B: split by who held him and when.
+- r6 (25n, `--spirits`): each first-winter spirit's "DPS after" about 5-8 s,
+  not 0.0-0.4 s; flips off a live tank far under 76 in the first winter;
+  deaths "before a tank held it" far under 59 and "after it left a live
+  tank" under 86; first-winter spirit melee under 111. The cost: a killed
+  spirit's life not far over 37 s and leftovers into phase two not above
+  today's (Soul Shriek in phase two not above 143). If settled spirits still
+  flip: a longer settle, or Misdirection and Tricks of the Trade on the
+  spirit tanks.
+- B's spirit tanks at 25n, once the flips are gone.
+- 25h Infest per the answer to question 2.
 
-## Round 5
+## Round 6
 
-**Read:** `w131-the-lich-king-25n-job5.md` and `w131-the-lich-king-25h-job6.md`
-(head `4f95646ef`, 30 pulls each, one per pool), and all 60 traces through
-the reader (`--phases`, `--shamblings`, `--shockwave`, the new `--spirits`)
-and scratch scripts (each first-winter spirit's victim changes against the
-taunts and hits on it; first-winter deaths by role; Soul Shriek casts and hits
-by phase and radius; the winter slots); rows cited from 25n
-`631_154_…_1796667468` (iccn28) and `631_138_…_1796667379` (iccn14).
+**Read:** `w133c-the-lich-king-25n-job4.md` and
+`w133c-the-lich-king-25h-job5.md` (head `a0320f695`, 30 pulls each, one per
+pool); all 60 traces through the reader (`--phases`, `--spirits`) and
+scratch scripts (deaths per phase; each spirit flip off a live tank with the
+new victim's `lk.spiritbrake`, `lk.target` and the time since the last taunt;
+per spirit its first DPS cast, first taunt and arrival at its tank; Infest
+damage, healing and healer activity at 25h; the spirit figures per
+composition on `4f95646ef`'s 60 traces too); rows cited from 25n
+`631_480_…_1796675906` (iccn24).
 
-**Deaths by mechanic:** 25n Raging Spirit melee 292, Soul Shriek 194, his
-melee 192, Shockwave 65, Infest 63, Shambling melee 44, Remorseless Winter 25.
-25h Infest 397, his melee 173, ghouls 170, Shambling melee 142, Shockwave 58.
+**Deaths by mechanic:** 25n Raging Spirit melee 238, Soul Shriek 201, his
+melee 151, Infest 104, Shockwave 68, Shambling melee 41, Pain and Suffering
+36, Remorseless Winter 27; by phase one 65, first winter 287 (spirit melee
+111, Soul Shriek 57, Shockwave 43), phase two 484 (Soul Shriek 143, his melee
+123, spirit melee 99, Infest 98), second winter 87. 25h Infest 356, ghouls
+173, Shambling melee 161, his melee 151, Shockwave 97, all in phase one.
 
-**Verdict on r4:** works at both. `--shockwave` 25n: 11 casts past their
-victim (28 of 154 casts 6 yd or more off before, now 4, killing 33), 2 inside
-the boundary (77); `lk.boundary` steps in all 30 pulls (626). 25h: 2 inside
-(48), 9 far casts killing 22 (19, 25). Shockwave deaths 229 to 65 and 110 to
-58, Shambling melee 137 to 44 (25n) and 172 to 142 (25h). 25n reaches the
-first winter in 26 (21) and phase two in 25 (15); B's four phase-one wipes
-(iccn5, 17, 23, 26) die to Shockwave, Shambling melee and his melee. 25h kills
-16 Shamblings (7).
+**Verdict on r5** (first winter, `4f95646ef` to `a0320f695`): A works (spirit
+melee 58 to 28, Soul Shriek 22 to 7, spirit tanks dead 7 of 20 to 2 of 20);
+C works (58 to 41, 44 to 22, 10 of 20 to 5 of 18); B partial (in the winter
+10 times, not 6: spirit melee 49 to 42, Soul Shriek 10 to 28, tanks dead 5
+of 10 to 10 of 19). The (7, 62) tank's nearest healer 13 yd (44), its
+healing 3.1k/s (1.8k); phase two reached 25 to 28; deaths after a spirit
+left a live tank 142 to 86. Flips off a live tank 87 to 76 (this round's
+count): the brake doesn't stop them. Pain and Suffering in the first winter 8
+to 14 (C 5 to 12), Remorseless Winter 25 to 27.
 
-**Picked:** the first winter's Raging Spirits at 25n, the top killer since
-Shockwave fell: melee 165 there (ranged 97, melee 38, tanks 19, healers 11).
+**Picked:** Raging Spirits at 25n (439). Phase two's 242 are leftovers on the
+free tank by the stack, open question 1, not built; this round takes the
+first winter's 76 flips off a live tank (ranged 59, melee 16, healer 1).
 
-**Root cause**, two bugs against the intent that each spirit stays on its
-spirit tank:
-
-1. The free spirit tank stood out of heal range. `AssignWinterSlots` laid the
-   tank cluster out as tanks, melee, then healers, so the healers took the
-   arc's far east end. `--spirits` winter1: the (7, 62) tank's nearest living
-   healer is a median 44 yd off (heal range 40) and it takes 1.8k/s from
-   healers; it died in 17 of 24 pulls, the (-7, 62) tank (30 yd, 3.1k/s) in 3
-   of 18. iccn28: Icoeam at (7, 62) 1.0k/s, healer 44 yd, died 3:51.480;
-   iccn14: Icnoaa 3.5k/s, healer 44 yd, died 3:45.104. Its spirit then turns
-   on the cluster.
-2. No threat cap on a spirit. The add brake covered only phase-one
-   Shamblings, so DPS on a spirit from its spawn outran the tank's taunt: in
-   the first winter a spirit left a live tank 67 times (to ranged 46, melee
-   19, healers 2), 64 times for a member that hit it in the 4 s before, 36
-   times 2.99-3.28 s after the last taunt on it (the aura's end). iccn28:
-   spirit 781 on a tank after 5.0 s, then 2 flips to melee; 822 after 6.3 s,
-   3 flips to ranged.
+**Root cause**, a bug against the intent that each spirit stays on its spirit
+tank: DPS start on a spirit at its spawn, before any tank holds it.
+On `a0320f695` `WinterPick` (`Jobs/LichKingTargets.cpp:88`) handed ranged DPS
+any spirit in combat within 30 yd and melee any after the held one,
+`LatePhasePick` (`:303`) any in combat. Medians over 84 first-winter spirits:
+the first DPS cast 0.4 s after it appears, the first taunt 3.5 s, at its tank
+(a tank its victim within
+6 yd) 5.0 s. A taunt only matches the top threat (`Spell::EffectTaunt`,
+`MatchUnitThreatToHighestThreat`), so the threat DPS built before it, plus
+spells in flight, procs and DoTs once the brake engages, pass 130% by the
+aura's end: 47 of 72 flips came 2.9-3.4 s after the last taunt on the spirit,
+and 59 of 76 new victims were braked at the flip or in the 3 s before.
+iccn24 spirit 724: appears 3:00.455, ten ranged cast at it from 3:00.515, it
+attacks Icnyan (elemental) 3:03.242, Icnyaa taunts 3:03.540, Icnyan braked
+3:04.686 with a Lightning Bolt and an Overload still landing, the spirit on
+Icnyan 3:06.736, then Icnyar, Icnyal, Icnyar until the next Hand of
+Reckoning 3:11.032.
 
 **Fix** (`src/Ai/Raid/ICC/LichKing/`):
 
-- `Jobs/LichKingStands.cpp:252` `AssignWinterSlots`: the cluster's healers
-  (half rounded up, 10N all) take the first slots, each followed by one of
-  the tanks and melee (sphere guards in their middle off 10N), then the rest:
-  at 25 the healers stand at (0, 51) and (-6.7, 51), 11-17 yd from both
-  spirit spots.
-- `Jobs/LichKingTanks.cpp:301` `UpdateBrake`: the per-unit DPS threat brake
-  (90% of its tank's threat until 80%) now covers each Raging Spirit in
-  combat on a tank player, in every phase (`LkState::spiritBrake`, probe
-  `lk.spiritbrake`); `IsLkAddBraked` reads both sets, so the brake
-  multiplier, trigger and target hold apply unchanged.
-- `Jobs/LichKingTargets.cpp:124` `WinterPick` and `:344` `LatePhasePick`: DPS
-  skip a spirit they are braked on; a melee bot braked on the held spirit,
-  or any DPS left with nothing, waits (`lk.target` `spiritbrake`).
-- Reader `--spirits` (in `--summary`): per spirit the time to a tank, flips
-  off a live tank by role, its end; deaths to spirits by cause; per winter
-  each spirit tank's healing and nearest healer; `lk.spiritbrake`. `--infest`
-  folds the casts everyone cleared into one line (iccn28 summary 2.4 KB).
-  Tests.
-- Boss doc: Layout, Duties (Brake, pickers), Decisions, Known gaps, Test
+- `State/LichKingTick.cpp:137` `Scan`: a spirit is settled once a tank
+  player, its victim, has held it in its melee reach (then within 8 yd) for
+  3 s (`SPIRIT_SETTLE_MS`); a new victim restarts the count
+  (`LkState::spiritHolds`).
+- `Jobs/LichKingTanks.cpp` `UpdateBrake`: a DPS bot is braked on an
+  unsettled spirit while a bot tank can take it (a winter: either spirit
+  tank; else the free tank), `lk.spiritwait`, so the pickers skip it, melee
+  by the held spirit wait, and the brake's stop, multiplier and target hold
+  keep `dps assist` off it (review: a bare no-pick let `dps assist` choose;
+  on `a0320f695` its first cast after one hit a Raging Spirit 181 times in
+  the 25N winters).
+- Reader `--spirits`: per spirit how many DPS bots `lk.target` handed it and
+  how long after it appeared the first did; `lk.spiritwait` spans. Test.
+- Boss doc: Mechanics, Duties (`GetLkTarget`), Decisions, Known gaps, Test
   runs, What a trace answers.
 
-Not fixed: Soul Shriek at the stack and the Quake hold (open question 1;
-the hold's 9 casts follow tanks walking in to 38 yd); spirits reaching a
-tank late (median 3.5 s, 18 of 74 over 5 s, 3 never; 71 deaths before a
-tank held one); area damage near a spirit isn't held; his melee at 25n.
+Not fixed: phase two's leftovers (open question 1); Infest at 25h, which is
+throughput (open question 2: at the third Infest 24 members take 13.3k, the
+healers busy 100% of the time put 36k/s on them against 35k/s of ticks; the
+only idle is priests' wands, 68 casts over 148 priest windows); B's spirit
+tanks; his melee in phase two.
 
 Shared code: none.
 
-**Next window should show:** see Watch next r5; also no rise in Pain and
-Suffering or Soul Shriek deaths on healers in the tank cluster, and
-Remorseless Winter deaths not above 25.
+**Next window should show:** see Watch next r6; also no rise in deaths
+"before a tank held it" on the spirits' summoners and no fall in spirits
+killed inside the first winter.

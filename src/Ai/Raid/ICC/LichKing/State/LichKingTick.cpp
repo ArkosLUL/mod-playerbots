@@ -64,6 +64,7 @@ constexpr float SIPHON_Z = 850.0f;
 constexpr float SIPHON_RANGE = 20.0f;
 constexpr float HEROIC_DROP_PCT = 50.0f;
 constexpr float HELD_SLACK = 8.0f;
+constexpr uint32 SPIRIT_SETTLE_MS = 3000;
 
 void Scan(LkState& st, Creature* boss, uint32 now)
 {
@@ -123,6 +124,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.addSeen.swap(seen);
     st.heldAdds.swap(held);
 
+    std::unordered_map<ObjectGuid, SpiritHold> holds;
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
     {
         SpiritInfo info;
@@ -133,9 +135,21 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         info.passive = spirit->HasReactState(REACT_PASSIVE);
         info.inCombat = spirit->IsInCombat();
         if (Unit* victim = spirit->GetVictim())
+        {
             info.victim = victim->GetGUID();
+            auto const known = st.spiritHolds.find(info.guid);
+            bool const same = known != st.spiritHolds.end() && known->second.tank == info.victim;
+            if (IsLkTankPlayer(victim->ToPlayer()) &&
+                (spirit->IsWithinMeleeRange(victim) || (same && spirit->GetExactDist2d(victim) <= HELD_SLACK)))
+            {
+                SpiritHold const hold{info.victim, same ? known->second.sinceMs : now};
+                holds[info.guid] = hold;
+                info.settled = getMSTimeDiff(hold.sinceMs, now) >= SPIRIT_SETTLE_MS;
+            }
+        }
         st.spirits.push_back(info);
     }
+    st.spiritHolds.swap(holds);
 
     for (Creature* sphere : found(NPC_LK_ICE_SPHERE))
     {
