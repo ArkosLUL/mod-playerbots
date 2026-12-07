@@ -13,6 +13,7 @@
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
+    the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs and hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
@@ -63,6 +64,10 @@ What the generic views miss here:
   the winter's end and its median distance to the nearest living healer; then `lk.spiritbrake` (a DPS
   bot at 90% of a spirit's tank's threat until 80%) and `lk.spiritwait` (a DPS bot held off a spirit
   until it has stood 3 s at a tank). `--summary` prints it.
+- **`--shriek` places each Soul Shriek off the snapshots**: per cast, its spirit's victim when it lands,
+  where both stood, every other member it hit and how many of those died within 1 s, summed per phase;
+  phase two adds the median spot of the spirit and its victim (the free tank's leftover spot shows
+  there). `--summary` prints it.
 - **`--infest` reads the aura rows**, no probe: per cast that killed or was still held at the end, the
   members it landed on, how long each held it before a heal past 90% cleared it, who died with it on,
   and the lowest and highest mana among the living healers at the cast; the casts everyone cleared fold
@@ -158,6 +163,9 @@ RAGING_SPIRIT = 36701
 SPIRIT_TANK_SPOT_MS = 20000
 SPIRIT_TANK_SETTLE_MS = 5000
 SPIRIT_TANK_SAMPLE_MS = 2000
+SOUL_SHRIEK = (69242, 73800, 73801, 73802)
+SHRIEK_CAST_MS = 500
+SHRIEK_HIT_MS = 1000
 VILE_SPIRIT = 37799
 WICKED_SPIRIT = 39190
 NECROTIC_PLAGUE = (70337, 73912, 73913, 73914)
@@ -1011,6 +1019,70 @@ def show_spirits(trace: Trace) -> None:
     show_holds(trace, "lk.spiritwait", "waited for a spirit to settle")
 
 
+def shriek_rows(trace: Trace) -> list[dict]:
+    """Per Soul Shriek cast: `cast`, `phase`, `unit`, `victim` (the spirit's snapshot victim when it
+    lands), `spot` and `victim_spot` there, `hit`, the other members it hit, and `died`, those dead
+    within 1 s of the hit."""
+    samples = spirit_samples(trace)
+    steps = icc.phase_steps(trace)
+    hits_of: dict[int, list[dict]] = {}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in SOUL_SHRIEK:
+            hits_of.setdefault(rec.get("s"), []).append(rec)
+    deaths: dict[int, list[int]] = {}
+    for rec in trace.of("death"):
+        deaths.setdefault(rec.get("g"), []).append(rec["t"])
+
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in SOUL_SHRIEK:
+            continue
+        unit = rec["s"]
+        land = rec["t"] + (rec.get("ct") or SHRIEK_CAST_MS)
+        victim = next((guid for when, guid, _ in reversed(samples.get(unit, [])) if when <= land and guid), 0)
+        row = {"cast": rec["t"], "unit": unit, "victim": victim,
+               "phase": next((value for value, start, stop in steps if start <= rec["t"] < stop), None),
+               "spot": at(trace, unit, land), "victim_spot": at(trace, victim, land) if victim else None,
+               "hit": 0, "died": 0}
+        for hit in hits_of.get(unit, []):
+            if not rec["t"] <= hit["t"] <= land + SHRIEK_HIT_MS or hit.get("d") == victim:
+                continue
+            row["hit"] += 1
+            row["died"] += any(0 <= died - hit["t"] <= DEATH_AFTER_HIT_MS for died in deaths.get(hit["d"], []))
+        rows.append(row)
+    return rows
+
+
+def median_spot(spots: list) -> tuple[float, float] | None:
+    spots = [spot for spot in spots if spot]
+    if not spots:
+        return None
+    xs, ys = sorted(spot[0] for spot in spots), sorted(spot[1] for spot in spots)
+    return xs[len(xs) // 2], ys[len(ys) // 2]
+
+
+def show_shriek(trace: Trace) -> None:
+    if refuse(trace, "SHRIEK"):
+        return
+    rows = shriek_rows(trace)
+    if not rows:
+        print("  no Soul Shriek cast")
+        return
+    print("  per phase: casts, those past the victim, members hit past it and dead within 1 s; phase two's median"
+          " spirit and victim spots")
+    for phase in PHASES:
+        mine = [row for row in rows if row["phase"] == phase]
+        if not mine:
+            continue
+        past = sum(1 for row in mine if row["hit"])
+        line = (f"    {phase}  {len(mine)} cast(s), {past} past the victim: {sum(row['hit'] for row in mine)} hit,"
+                f" {sum(row['died'] for row in mine)} died")
+        spirit, victim = median_spot([row["spot"] for row in mine]), median_spot([row["victim_spot"] for row in mine])
+        if phase == "two" and spirit and victim:
+            line += f"; spirit {polar(spirit)}, victim {polar(victim)}"
+        print(line)
+
+
 def valkyr_rows(trace: Trace) -> list[dict]:
     """Per Val'kyr lk.valkyr named, first named first: `t`, `valkyr` (its guid, else the word naming it),
     `dps`, the bots bucketed on it, and `round`, `stun` and `slow`, per bot the spans of each it was
@@ -1168,6 +1240,8 @@ SECTIONS = (
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
      show_spirits),
+    ("shriek", "Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots",
+     show_shriek),
     ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
     ("defile", "each Defile: its target and the runs, puddle step-outs and hits", show_defile),
     ("vile", "Vile Spirits: soakers, Frost Traps, side flips, bursts taken", show_vile),
@@ -1175,7 +1249,7 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("shamblings", "shockwave", "spirits", "infest")
+SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")
 
 
 def main() -> int:

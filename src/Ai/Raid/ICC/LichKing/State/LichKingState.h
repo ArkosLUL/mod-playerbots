@@ -338,6 +338,8 @@ struct LateState
     Position anchor;
     Position holderSpot;
     Position freeSpot;
+    Position leftoverSpot;
+    bool leftover = false;
     Position stackCentre;
     bool stackValid = false;
     std::vector<Position> nodes;
