@@ -66,8 +66,9 @@ state as missing 1 s after the last scan.
   hits the nearest nucleus not on it within 30 yd. A tank, DK or paladin casts its first ready
   damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield, Death Coil, Heroic
   Throw, a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick, its pet
-  held off it. Outside his phase (the stacks are for it, and he stays on his owner through it), a hit
-  ready (else its stand walks it straight back) or none, it walks to 28 yd of one farther off.
+  held off it. Outside his phase (the stacks are for it, and he stays on his owner through it), a
+  30 yd hit ready (else its stand walks it straight back) or none, it walks to 28 yd of one farther
+  off.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -160,6 +161,7 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 
 - A warrior owner grabs only with Heroic Throw, once a minute: Shoot and Throw auto-repeat, which would
   keep it off Keleseth.
+- A DK owner walks to a nucleus only with 40 runic power for Death Coil: Icy Touch reaches 20 yd.
 - A stand-in takes Keleseth with no Shadow Resonance at the pull, 15.6-20k a lance until its first
   nucleus 10-15 s in (`icc.personal`, its deaths). With no warlock, DK, paladin or ranged DPS bot
   nobody holds him.

@@ -11,7 +11,7 @@
     blood_prince_council.py <file> --nucleus   per owner: Keleseth's tank or stand-in collecting Dark Nuclei
     blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
     blood_prince_council.py <file> --summary   the banner and --lances
-    blood_prince_council.py <file> --brake    per bot: threat brake holds on the empowered prince
+    blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
     blood_prince_council.py <file> --cheats    this encounter's cheat uses

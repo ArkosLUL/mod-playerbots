@@ -6,10 +6,12 @@
 
 #include "BloodPrincesNuclei.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
 #include "Creature.h"
+#include "DBCStores.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -52,6 +54,36 @@ bool InBearForm(Player* bot)
     return bot->GetShapeshiftForm() == FORM_BEAR || bot->GetShapeshiftForm() == FORM_DIREBEAR;
 }
 
+bool RunesReady(Player* bot, SpellInfo const* info)
+{
+    SpellRuneCostEntry const* cost =
+        info->PowerType == POWER_RUNE ? sSpellRuneCostStore.LookupEntry(info->RuneCostID) : nullptr;
+    if (!cost || cost->NoRuneCost())
+        return true;
+
+    int32 need[RUNE_DEATH];
+    for (uint8 type = 0; type < RUNE_DEATH; ++type)
+        need[type] = static_cast<int32>(cost->RuneCost[type]);
+
+    int32 death = 0;
+    for (uint8 i = 0; i < MAX_RUNES; ++i)
+    {
+        if (bot->GetRuneCooldown(i))
+            continue;
+
+        RuneType const rune = bot->GetCurrentRune(i);
+        if (rune == RUNE_DEATH)
+            ++death;
+        else if (rune < RUNE_DEATH && need[rune] > 0)
+            --need[rune];
+    }
+
+    for (int32 const left : need)
+        death -= std::max(left, 0);
+
+    return death >= 0;
+}
+
 char const* ReadyNucleusHit(PlayerbotAI* botAI, Unit* nucleus)
 {
     Player* bot = botAI->GetBot();
@@ -63,11 +95,14 @@ char const* ReadyNucleusHit(PlayerbotAI* botAI, Unit* nucleus)
         uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", hit.spell)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (!info || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId) ||
-            !IcecrownHelpers::CanPayFor(bot, info) || info->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
+            !IcecrownHelpers::CanPayFor(bot, info) || !RunesReady(bot, info) ||
+            info->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
             continue;
 
-        if (!nucleus || (bot->GetExactDist(nucleus) <= bot->GetSpellMaxRangeForTarget(nucleus, info) &&
-                         botAI->CanCastSpell(spellId, nucleus)))
+        bool const reaches = nucleus ? bot->GetExactDist(nucleus) <= bot->GetSpellMaxRangeForTarget(nucleus, info) &&
+                                           botAI->CanCastSpell(spellId, nucleus)
+                                     : info->GetMaxRange(false, bot) >= NUCLEUS_HIT_RANGE;
+        if (reaches)
             return hit.spell;
     }
 
