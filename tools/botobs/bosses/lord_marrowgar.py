@@ -45,8 +45,8 @@ What the generic views miss here:
   storm. A pull still open when the swings resume walks the tanks through them.
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand, `held` with no such point
-  ahead, `none` parked. A tank walks through Coldflame on the way; `--recentre` adds up the main tank's
-  `short` and `held` time inside its pulls.
+  2.5 yd ahead, also while it waits on one, `none` parked. A tank walks through Coldflame on the way;
+  `--recentre` adds up the main tank's `short` and `held` time inside its pulls.
 """
 from __future__ import annotations
 

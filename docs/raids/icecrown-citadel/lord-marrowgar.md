@@ -182,8 +182,8 @@ landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
    or backs off it: 93 hit (80 killed) at 25H, 19 (12) at 25N.
 5. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door, about 0:06.
 
-**Next pulls should show:** `--recentre` with few 25H pulls open as Bone Slice resumes and little
-`held` time; `--slices` no worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
+**Next pulls should show:** `--recentre` with few 25H pulls open as Bone Slice resumes; `--slices` no
+worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
 
 ## What a trace answers
 
@@ -195,7 +195,7 @@ landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
 | `lm.stand` | per bot | `tank`, `pull`, `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
 | `lm.spike` | per bot | `skull`, `melee`, `far`, `spread`, `boss` |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
-| `lm.walk` | per tank bot, on a tank stand | `full` walking to it, `short` to the clear point nearest it, `held` with none ahead, `none` parked |
+| `lm.walk` | per tank bot, on a tank stand | `full` walking to it, `short` to the clear point nearest it, `held` with none 2.5 yd ahead, also while it waits on one, `none` parked |
 | `lm.defensive` | per tank bot | the button offered (cast name), `covered` once one runs, `none` with nothing ready, `idle` outside a window |
 | `lm.humancall` | per call | the button a human tank was told to press |
 | `icc.cover` | roster | the raid cooldown dealt to each holder: 1 Aura Mastery, 2 Divine Sacrifice, 3 Anti-Magic Zone (never cast), 4 Divine Hymn, 5 Tranquility |

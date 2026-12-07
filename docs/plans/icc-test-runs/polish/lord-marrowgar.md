@@ -142,9 +142,11 @@ spot (`IccLmDodgeColdflameAction::TankWalkClear`). New probe `lm.walk` (`full`,
 time in its pulls. Marrowgar files and its reader only; no shared code.
 
 **Next window should show:** 25h `--recentre` well under 34 open post-storm
-pulls and 85 swings during one, `held` near zero; first tank deaths in
-phases with a pull open well under 9; 25n still 8+ clean per design.
-Coldflame deaths on tanks would show the cost of crossing.
+pulls and 85 swings during one, `short` walks in them; `held` stays, since
+it also counts the wait on the short point while Coldflame covers the pull
+point (icch16: 6 yd short 3:04-3:10); first tank deaths in phases with a
+pull open well under 9; 25n still 8+ clean per design. Coldflame deaths on
+tanks would show the cost of crossing.
 
 **Question (target order):** spikes on healers first? At 25h a healer was
 Impaled in 5 of the 10 pulls where stacked tanks died, out of the heals for
