@@ -15,6 +15,8 @@
     lord_marrowgar.py <file> --recentre  each normal phase: how far off his spot he started, the main
                                         tank's pulls back, whether they ended before Bone Slice resumed,
                                         and the deaths in its first 25 s
+    lord_marrowgar.py <file> --stance   each warrior or druid tank's Defensive Stance or bear form gained
+                                        in the pull, and his plain swings on it before then
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -100,6 +102,8 @@ RAID_COVERS = frozenset({"Aura Mastery", "Divine Sacrifice", "Divine Guardian", 
                          "Tranquility"})
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
+TANK_FORMS = {71: "Defensive Stance", 5487: "Bear Form", 9634: "Dire Bear Form"}
+FORM_CLASSES = frozenset({1, 11})
 BOSS_ENTRY = 36612
 SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
 IMPALED = 69065
@@ -621,6 +625,62 @@ def show_slices(trace: Trace) -> None:
     print(f"  first tank death  {trace.name(victim)} {clock(when)} after {taken}; {other}")
 
 
+class TankForm(NamedTuple):
+    guid: int
+    duty: str
+    gained: tuple[int, str] | None
+    died_without: int | None
+    swings: list[int]
+
+
+def tank_forms(trace: Trace) -> list[TankForm]:
+    """Each warrior or druid tank's first Defensive Stance or bear form gained in the pull, its first death
+    if it held neither then, and his plain swings that landed on it before the earlier of the two. A tank
+    already in it when the trace starts gains nothing."""
+    boss = boss_of(trace)
+    held = duties(trace)
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    out = []
+    for duty in (DUTIES["1"], DUTIES["2"]):
+        for guid in sorted(held.get(duty, ())):
+            if classes.get(guid) not in FORM_CLASSES:
+                continue
+            gains = sorted((rec["t"], rec["sp"]) for rec in trace.of("aura")
+                           if rec.get("d") == guid and rec.get("sp") in TANK_FORMS and not rec.get("r")
+                           and rec["t"] >= 0)
+            gained = (gains[0][0], TANK_FORMS[gains[0][1]]) if gains else None
+            death = min((rec for rec in trace.of("death") if rec.get("g") == guid), key=lambda rec: rec["t"],
+                        default=None)
+            bare = death is not None and not any(aura[0] in TANK_FORMS for aura in death.get("auras", []))
+            died_without = death["t"] if bare else None
+            stops = [when for when in (gained[0] if gained else None, died_without) if when is not None]
+            swings = [rec.get("a", 0) + rec.get("ab", 0) for rec in trace.of("dmg")
+                      if stops and rec.get("s") == boss and rec.get("d") == guid and not rec.get("sp")
+                      and 0 <= rec["t"] <= min(stops)]
+            out.append(TankForm(guid, duty, gained, died_without, swings))
+    return out
+
+
+def show_stance(trace: Trace) -> None:
+    print("TANK STANCE")
+    if not mine(trace):
+        return
+    rows = tank_forms(trace)
+    if not rows:
+        print("  no warrior or druid tank")
+        return
+    for guid, duty, gained, died_without, swings in rows:
+        line = f"  {trace.name(guid):<12} {duty:<10}"
+        taken = f"{len(swings)} plain swing(s), {kilo(sum(swings))}"
+        if died_without is not None and (gained is None or died_without < gained[0]):
+            later = f"; {gained[1]} from {clock(gained[0])}" if gained else ""
+            print(f"{line} died {clock(died_without)} out of stance or form, after {taken}{later}")
+        elif gained is not None:
+            print(f"{line} {gained[1]} from {clock(gained[0])}, {taken} before it")
+        else:
+            print(f"{line} gained none in the pull")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -646,6 +706,8 @@ SECTIONS = (
                "death", show_slices),
     ("recentre", "each normal phase: how far off his spot he started, the main tank's pulls back, whether they "
                  "ended before Bone Slice resumed, and the deaths in its first 25 s", show_recentre),
+    ("stance", "each warrior or druid tank's Defensive Stance or bear form gained in the pull, and his plain "
+               "swings on it before then", show_stance),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("slices",)
