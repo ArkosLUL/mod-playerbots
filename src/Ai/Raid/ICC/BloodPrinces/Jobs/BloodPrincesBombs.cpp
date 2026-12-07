@@ -6,6 +6,7 @@
 
 #include "BloodPrincesBombs.h"
 
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -28,11 +29,9 @@ constexpr float NODE_SHOT_REACH = 30.0f;
 constexpr float HUNTER_SHOT_REACH = 35.0f;
 constexpr float BOMB_SHOOT_LEAD_S = 5.0f;
 
-float BombHeight(Creature* bomb)
-{
-    float const ground = bomb->GetMapHeight(bomb->GetPositionX(), bomb->GetPositionY(), bomb->GetPositionZ());
-    return ground > INVALID_HEIGHT ? bomb->GetPositionZ() - ground : 0.0f;
-}
+float BombHeight(Creature* bomb) { return std::max(0.0f, bomb->GetPositionZ() - ICC_BPC_ROOM_CENTER.GetPositionZ()); }
+
+bool BombLow(Creature* bomb, float leadSeconds) { return BombHeight(bomb) <= bomb->GetSpeed(MOVE_WALK) * leadSeconds; }
 
 uint8 BombTier(Player* member)
 {
@@ -214,7 +213,14 @@ Creature* ShotFor(BpcState const& st, Player* bot)
     if (!PlayerbotAI::IsRanged(bot))
         lead += bot->GetExactDist2d(bomb) / BOT_SPEED;
 
-    return BombHeight(bomb) <= bomb->GetSpeed(MOVE_WALK) * lead ? bomb : nullptr;
+    return BombLow(bomb, lead) ? bomb : nullptr;
+}
+
+Creature* PetShotFor(BpcState const& st, Player* bot)
+{
+    auto const duty = st.petBomb.find(bot->GetGUID());
+    Creature* bomb = duty != st.petBomb.end() ? bot->GetMap()->GetCreature(duty->second) : nullptr;
+    return bomb && bomb->IsAlive() && BombLow(bomb, BOMB_SHOOT_LEAD_S) ? bomb : nullptr;
 }
 
 bool BombAway(BpcState const& st, Player* bot)
@@ -238,13 +244,11 @@ Unit* GetBpcPetTarget(PlayerbotAI* botAI)
     if (!st)
         return nullptr;
 
-    Player* bot = botAI->GetBot();
-    auto const duty = st->petBomb.find(bot->GetGUID());
-    Creature* bomb = duty != st->petBomb.end() ? bot->GetMap()->GetCreature(duty->second) : nullptr;
-    if (bomb && bomb->IsAlive())
+    if (Creature* bomb = PetShotFor(*st, botAI->GetBot()))
         return bomb;
 
     Unit* pick = GetBpcTarget(botAI);
-    return pick && pick->GetEntry() == NPC_BPC_DARK_NUCLEUS ? nullptr : pick;
+    uint32 const entry = pick ? pick->GetEntry() : 0;
+    return entry == NPC_BPC_DARK_NUCLEUS || entry == NPC_BPC_KINETIC_BOMB ? nullptr : pick;
 }
 }

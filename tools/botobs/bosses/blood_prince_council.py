@@ -10,7 +10,9 @@
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
     blood_prince_council.py <file> --nucleus   per owner: Keleseth's tank or stand-in collecting Dark Nuclei
     blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
-    blood_prince_council.py <file> --summary   the banner and --lances
+    blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
+    blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
+    blood_prince_council.py <file> --summary   the banner, --lances and --climb
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
@@ -45,6 +47,15 @@ What the generic views miss here:
 - **`--lances` is what kills in his phase**: a nucleus beams Shadow Resonance (-35% shadow taken each)
   on whoever last hit it directly, so the owner's stacks as each Empowered Shadow Lance lands say whether
   it held them. A taunt holds one for 3 s only.
+- **`--thefts` reads the snapshots' victim column**: a nucleus whose victim moves off Keleseth's owner to
+  anyone else was taken by that unit's direct hit, and its casts at a nucleus in the 1.5 s before name
+  the hit. Untouched, a nucleus lives 75 s; the owner's own area damage shortens it. A nucleus still
+  in the last snapshot is left out of the lives.
+- **`--climb` is each Kinetic Bomb's height over the council floor**: every damaging hit lifts it, so a
+  cast landing above the shot window (5 s of fall: 10 yd normal, 15 yd heroic) climbs it. A member
+  or pet more than 20 yd up (a bomb's spawn height; an Ebon Gargoyle hovers at 15) has left the floor:
+  the gallery is 23 yd up, the Blood-Queen's floor 40. Light's Hammer Teleport is her moving a raid
+  that reached her.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -63,6 +74,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.geometry import anchor, at, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -81,6 +93,15 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 KELESETH_BIT = 2
 SHADOW_RESONANCE = 71822
 EMPOWERED_LANCES = frozenset({71815, 72809, 72810, 72811})
+DARK_NUCLEUS = 38369
+KINETIC_BOMB = 38454
+LIGHTS_HAMMER_TELEPORT = 70781
+THEFT_LOOKBACK_MS = 1500
+FLOOR_Z = anchor("ICC_BPC_ROOM_CENTER")[2]
+SHOT_LEAD_S = radius("BOMB_SHOOT_LEAD_S")
+BOMB_FALL_SPEED = {False: 2.0, True: 3.0}
+HEROIC_DIFFICULTIES = (2, 3)
+OFF_FLOOR_YD = 20.0
 
 
 def mine(trace: Trace) -> bool:
@@ -355,6 +376,135 @@ def show_lances(trace: Trace) -> None:
               f"  stacks {spread}  deaths {row['deaths']}")
 
 
+def keleseth_owners(trace: Trace) -> set[int]:
+    return {rec["g"] for rec in notes(trace, "bpc.tank")
+            if str(rec.get("txt", "")).isdigit() and int(rec["txt"]) & KELESETH_BIT}
+
+
+def theft_rows(trace: Trace) -> tuple[list[dict], collections.Counter]:
+    nuclei = guids_of_entry(trace, DARK_NUCLEUS)
+    masks: dict[int, int] = {}
+    victims: dict[int, int] = {}
+    casts: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    thefts: dict[int, dict] = {}
+    grabs: collections.Counter = collections.Counter()
+    for rec in trace.records:
+        event = rec.get("e")
+        if event == "note" and rec.get("k") == "bpc.tank":
+            masks[rec["g"]] = int(rec["txt"]) if str(rec.get("txt", "")).isdigit() else 0
+        elif event == "cast" and rec.get("tgt") in nuclei:
+            casts[rec.get("s")].append((rec["t"], rec.get("sp")))
+        elif event == "snap":
+            for row in rec.get("u", []):
+                if row[0] not in nuclei or len(row) <= 7:
+                    continue
+                new, old = row[7], victims.get(row[0])
+                victims[row[0]] = new
+                if not new or new == old:
+                    continue
+                if masks.get(new, 0) & KELESETH_BIT:
+                    grabs["owner"] += 1
+                elif old and masks.get(old, 0) & KELESETH_BIT:
+                    grabs["stolen"] += 1
+                    theft = thefts.setdefault(new, {"guid": new, "n": 0, "spells": collections.Counter()})
+                    theft["n"] += 1
+                    for spell in {sp for when, sp in casts[new] if rec["t"] - THEFT_LOOKBACK_MS <= when <= rec["t"]}:
+                        theft["spells"][trace.spells.get(spell, f"spell {spell}")] += 1
+                else:
+                    grabs["other"] += 1
+    return sorted(thefts.values(), key=lambda row: (-row["n"], trace.name(row["guid"]))), grabs
+
+
+def nucleus_lives(trace: Trace) -> dict[str, list[float]]:
+    owners = keleseth_owners(trace)
+    shots = frames(trace)
+    last_frame = shots[-1]["t"] if shots else 0
+    lives: dict[str, list[float]] = {"owner": [], "shared": [], "untouched": []}
+    for samples in track(trace, guids_of_entry(trace, DARK_NUCLEUS), ("t", "target")).values():
+        if samples[-1][0] >= last_frame:
+            continue
+        holders = {victim for _, victim in samples if victim}
+        kind = "untouched" if not holders else "owner" if holders <= owners else "shared"
+        lives[kind].append((samples[-1][0] - samples[0][0]) / 1000)
+    return lives
+
+
+def median_life(lives: list[float]) -> str:
+    return f"{sorted(lives)[len(lives) // 2]:.1f} ({len(lives)})" if lives else "-"
+
+
+def show_thefts(trace: Trace) -> None:
+    if refuse(trace, "THEFTS"):
+        return
+    if not guids_of_entry(trace, DARK_NUCLEUS):
+        print("  no Dark Nucleus in this trace")
+        return
+    rows, grabs = theft_rows(trace)
+    print("  Dark Nuclei taken off Keleseth's owner, per thief, with its casts at a nucleus in the 1.5 s before\n")
+    for row in rows:
+        print(f"    {trace.name(row['guid'])}  thefts {row['n']}  casts {counted(row['spells'])}")
+    print(f"  owner grabs {grabs['owner']}, taken off the owner {grabs['stolen']}, other grabs {grabs['other']}")
+    lives = nucleus_lives(trace)
+    print(f"  nucleus life in s, median (count) of those that died: owner only {median_life(lives['owner'])},"
+          f" shared {median_life(lives['shared'])}, no victim {median_life(lives['untouched'])}")
+
+
+def shot_window(trace: Trace) -> float:
+    return BOMB_FALL_SPEED[trace.header.get("diff") in HEROIC_DIFFICULTIES] * SHOT_LEAD_S
+
+
+def climb_rows(trace: Trace) -> list[dict]:
+    bombs = guids_of_entry(trace, KINETIC_BOMB)
+    window = shot_window(trace)
+    rows = {guid: {"guid": guid, "first": samples[0][0], "peak": max(z for _, z in samples) - FLOOR_Z,
+                   "high": collections.Counter(), "low": 0}
+            for guid, samples in track(trace, bombs, ("t", "z")).items()}
+    for rec in trace.of("cast"):
+        row = rows.get(rec.get("tgt"))
+        spot = at(trace, rec.get("tgt"), rec["t"] + (rec.get("ct") or 0)) if row else None
+        if spot is None:
+            continue
+        if spot[2] - FLOOR_Z > window:
+            row["high"][trace.name(rec.get("s"))] += 1
+        else:
+            row["low"] += 1
+    return sorted(rows.values(), key=lambda row: row["first"])
+
+
+def off_floor(trace: Trace) -> list[tuple[int, float, int]]:
+    roster = roster_guids(trace)
+    members = roster | {pet for pet, owner in trace.owners.items() if owner in roster}
+    out = []
+    for guid, samples in track(trace, members, ("t", "z")).items():
+        above = [(when, z - FLOOR_Z) for when, z in samples if z - FLOOR_Z > OFF_FLOOR_YD]
+        if above:
+            out.append((guid, max(height for _, height in above), above[0][0]))
+    return sorted(out, key=lambda row: row[2])
+
+
+def show_climb(trace: Trace) -> None:
+    if refuse(trace, "CLIMB"):
+        return
+    rows = climb_rows(trace)
+    if rows:
+        window = shot_window(trace)
+        high = sum(sum(row["high"].values()) for row in rows)
+        print(f"  Kinetic Bombs over the floor; casts landing above the {window:.0f} yd shot window\n")
+        print(f"  {len(rows)} bombs, highest peak {max(row['peak'] for row in rows):.1f} yd,"
+              f" casts above the window {high} of {high + sum(row['low'] for row in rows)}")
+        for row in rows:
+            if row["high"]:
+                print(f"    {clock(row['first'])}  peak {row['peak']:.1f} yd  above {sum(row['high'].values())}:"
+                      f" {counted(row['high'])}")
+    else:
+        print("  no Kinetic Bomb in this trace")
+    raised = ", ".join(f"{trace.name(guid)} {peak:.1f} yd from {clock(start)}" for guid, peak, start in off_floor(trace))
+    print(f"  off the floor (over {OFF_FLOOR_YD:.0f} yd up): {raised or 'none'}")
+    moved = sorted((rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == LIGHTS_HAMMER_TELEPORT)
+    teleported = f"{len({guid for _, guid in moved})} units from {clock(moved[0][0])}" if moved else "none"
+    print(f"  Light's Hammer Teleport: {teleported}")
+
+
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
     """`(guid, holds, held ms)` per bot the threat brake held, by name."""
     rows = []
@@ -461,12 +611,14 @@ SECTIONS = (
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
     ("nucleus", "per owner: Dark Nucleus collection", show_nucleus),
     ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
+    ("thefts", "per thief: Dark Nuclei taken off Keleseth's owner, and nucleus lives", show_thefts),
+    ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("lances",)
+SUMMARY = ("lances", "climb")
 
 
 def main() -> int:

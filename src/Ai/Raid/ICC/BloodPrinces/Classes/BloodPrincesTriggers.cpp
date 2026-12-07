@@ -54,6 +54,8 @@ bool IccBpcBrakeTrigger::IsActive()
            (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == prince);
 }
 
+bool IccBpcHandsOffTrigger::IsActive() { return IsBpcOnHandsOff(botAI); }
+
 bool IccBpcBallTrigger::IsActive()
 {
     Position spot;

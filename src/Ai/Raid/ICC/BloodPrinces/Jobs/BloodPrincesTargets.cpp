@@ -7,11 +7,13 @@
 #include "BloodPrincesTargets.h"
 
 #include <string>
+#include <vector>
 
 #include "BloodPrincesBombs.h"
 #include "BloodPrincesNuclei.h"
 #include "BloodPrincesTanks.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -20,6 +22,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "Timer.h"
 
 namespace IccBloodPrinces
@@ -102,6 +105,104 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
     NoteDerived(bot, "bpc.target", empowered ? "empowered" : "none");
     return empowered;
 }
+
+bool HandsOff(BpcState const& st, Player* bot, Unit* unit)
+{
+    switch (unit ? unit->GetEntry() : 0)
+    {
+        case NPC_BPC_KINETIC_BOMB:
+            return ShotFor(st, bot) != unit;
+        case NPC_BPC_DARK_NUCLEUS:
+            return !IsNucleusOwner(st, bot);
+        default:
+            return false;
+    }
+}
+
+bool MinionHandsOff(BpcState const& st, Player* bot, Creature* minion, Unit* unit)
+{
+    switch (unit ? unit->GetEntry() : 0)
+    {
+        case NPC_BPC_KINETIC_BOMB:
+            return minion != bot->GetGuardianPet() || PetShotFor(st, bot) != unit;
+        case NPC_BPC_DARK_NUCLEUS:
+            return true;
+        default:
+            return false;
+    }
+}
+
+std::vector<Creature*> MinionsOnHandsOff(BpcState const& st, Player* bot)
+{
+    std::vector<Creature*> out;
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        Creature* minion = controlled ? controlled->ToCreature() : nullptr;
+        if (minion && minion->IsAlive() && !minion->IsTotem() && MinionHandsOff(st, bot, minion, minion->GetVictim()))
+            out.push_back(minion);
+    }
+
+    return out;
+}
+
+Unit* AutoRepeatTarget(Player* bot)
+{
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    return autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
+}
+}
+
+bool IsBpcHandsOff(PlayerbotAI* botAI, Unit* unit)
+{
+    BpcState const* st = unit ? LiveState(botAI) : nullptr;
+    return st && HandsOff(*st, botAI->GetBot(), unit);
+}
+
+bool IsBpcOnHandsOff(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    if (!st)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return HandsOff(*st, bot, bot->GetVictim()) || HandsOff(*st, bot, current) ||
+           HandsOff(*st, bot, AutoRepeatTarget(bot)) || !MinionsOnHandsOff(*st, bot).empty();
+}
+
+bool StopBpcHandsOff(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    if (!st)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    bool stopped = false;
+    for (Unit* unit : {bot->GetVictim(), AutoRepeatTarget(bot)})
+        if (HandsOff(*st, bot, unit))
+            stopped = EncounterHelpers::StopAttackingTarget(bot, unit) || stopped;
+
+    Value<Unit*>* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target");
+    if (HandsOff(*st, bot, current->Get()))
+    {
+        current->Set(nullptr);
+        stopped = true;
+    }
+
+    std::vector<Creature*> const minions = MinionsOnHandsOff(*st, bot);
+    if (minions.empty())
+        return stopped;
+
+    Unit* const petPick = GetBpcPetTarget(botAI);
+    Creature* const empowered = EmpoweredPrince(bot);
+    for (Creature* minion : minions)
+    {
+        Unit* pick = petPick && !MinionHandsOff(*st, bot, minion, petPick) ? petPick : empowered;
+        if (!pick || !EncounterHelpers::CommandPetAttack(minion, pick))
+            minion->AttackStop();
+    }
+
+    return true;
 }
 
 Unit* GetBpcTarget(PlayerbotAI* botAI)

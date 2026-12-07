@@ -25,6 +25,9 @@ namespace
 {
 constexpr float NUCLEUS_HIT_RANGE = 30.0f;
 constexpr float NUCLEUS_HIT_FROM = 28.0f;
+constexpr float NUCLEUS_ROOM_MIN_X = 4585.0f;
+constexpr float NUCLEUS_ROOM_MIN_Y = 2716.0f;
+constexpr float NUCLEUS_ROOM_MAX_Y = 2822.0f;
 
 struct NucleusHit
 {
@@ -109,20 +112,25 @@ char const* ReadyNucleusHit(PlayerbotAI* botAI, Unit* nucleus)
     return nullptr;
 }
 
-bool IsNucleusOwner(BpcState const& st, Player* bot) { return (OwnedBy(st, bot) & BPC_PRINCE_KELESETH) != 0; }
+bool InNucleusRoom(Creature* nucleus)
+{
+    return nucleus->GetPositionX() > NUCLEUS_ROOM_MIN_X && nucleus->GetPositionY() > NUCLEUS_ROOM_MIN_Y &&
+           nucleus->GetPositionY() < NUCLEUS_ROOM_MAX_Y;
+}
 
 Creature* NearestLooseNucleus(BpcState const& st, Player* bot)
 {
     Creature* nearest = nullptr;
     for (Creature* nucleus : Resolve(bot, st.nuclei))
-        if (nucleus->GetVictim() != bot &&
-            nucleus->GetExactDist2d(ICC_BPC_ROOM_CENTER) <= BPC_ROOM_RADIUS + 10.0f &&
+        if (nucleus->GetVictim() != bot && InNucleusRoom(nucleus) &&
             (!nearest || bot->GetExactDist2d(nucleus) < bot->GetExactDist2d(nearest)))
             nearest = nucleus;
 
     return nearest;
 }
 }
+
+bool IsNucleusOwner(BpcState const& st, Player* bot) { return (OwnedBy(st, bot) & BPC_PRINCE_KELESETH) != 0; }
 
 Creature* NucleusGrab(BpcState const& st, Player* bot)
 {

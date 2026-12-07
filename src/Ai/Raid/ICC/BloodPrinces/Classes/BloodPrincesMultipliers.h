@@ -30,6 +30,13 @@ private:
     RaidSplashCache _splash;
 };
 
+class IccBpcHandsOffMultiplier : public Multiplier
+{
+public:
+    IccBpcHandsOffMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc bpc hands off") {}
+    float GetValue(Action* action) override;
+};
+
 class IccBpcDirectHitMultiplier : public Multiplier
 {
 public:

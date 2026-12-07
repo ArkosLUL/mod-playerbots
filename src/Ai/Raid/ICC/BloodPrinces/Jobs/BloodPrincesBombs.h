@@ -16,6 +16,7 @@ namespace IccBloodPrinces
 void AssignPetBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 Creature* ShotFor(BpcState const& st, Player* bot);
+Creature* PetShotFor(BpcState const& st, Player* bot);
 bool BombAway(BpcState const& st, Player* bot);
 bool NodeReachesBomb(BpcState const& st, Player* bot);
 Unit* GetBpcPetTarget(PlayerbotAI* botAI);

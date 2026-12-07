@@ -41,10 +41,12 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Node<IccBpcTargetTrigger, IccBpcTargetAction>(ACTION_RAID + 5);
     e.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover);
     e.Node<IccBpcBrakeTrigger, IccBpcBrakeStopAction>(ACTION_RAID + 3);
+    e.Node<IccBpcHandsOffTrigger, IccBpcHandsOffAction>(ACTION_RAID + 2);
 
     e.LiveMultiplier<IccBpcSplashMultiplier>(Family::Spell);
     e.LiveMultiplier<IccBpcBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccBpcDirectHitMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccBpcHandsOffMultiplier>(Family::Spell | Family::Attack | Family::Reach | Family::PetAttack);
 
     e.OwnTargeting("icc bpc targeting", Role::Any, &IccResolverPicks<&GetBpcTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
@@ -68,6 +70,8 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc avoid aoe", Role::Any, &IsBpcLive, Family::AvoidAoe);
     e.Block("icc bpc taunts", Role::Tank, &IsBpcLive, Family::Taunt);
     e.Block("icc bpc pulls", Role::Any, &IsBpcLive, 0, {"death grip", "army of the dead"});
+    e.Block("icc bpc starfall hold", Role::Any, &IsBpcLive, 0, {"starfall"});
+    e.Block("icc bpc ground hold", Role::NonTank, &IsBpcLive, 0, {"death and decay"});
     e.Block("icc bpc stand-in threat", Role::Any, &IsBpcStandIn, 0,
             {"soulshatter", "fade", "feign death", "invisibility", "misdirection on main tank"});
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);

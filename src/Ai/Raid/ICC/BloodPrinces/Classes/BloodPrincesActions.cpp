@@ -161,6 +161,8 @@ bool IccBpcBrakeStopAction::Execute(Event /*event*/)
     return stopped;
 }
 
+bool IccBpcHandsOffAction::Execute(Event /*event*/) { return StopBpcHandsOff(botAI); }
+
 bool IccBpcTargetAction::Execute(Event /*event*/)
 {
     Unit* pick = GetBpcTarget(botAI);

@@ -12,6 +12,9 @@
 namespace IccBloodPrinces
 {
 Unit* GetBpcTarget(PlayerbotAI* botAI);
+bool IsBpcHandsOff(PlayerbotAI* botAI, Unit* unit);
+bool IsBpcOnHandsOff(PlayerbotAI* botAI);
+bool StopBpcHandsOff(PlayerbotAI* botAI);
 bool IsBpcAreaDamageHeld(PlayerbotAI* botAI);
 Unit* GetBpcDirectHitTarget(PlayerbotAI* botAI);
 bool IsBpcDirectHitPick(PlayerbotAI* botAI);

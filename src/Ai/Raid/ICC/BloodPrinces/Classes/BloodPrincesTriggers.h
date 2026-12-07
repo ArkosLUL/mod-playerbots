@@ -99,6 +99,15 @@ public:
     bool IsActive() override;
 };
 
+class IccBpcHandsOffTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc hands off";
+
+    IccBpcHandsOffTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBpcTargetTrigger : public Trigger
 {
 public:
