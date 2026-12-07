@@ -66,6 +66,7 @@ struct LmState
     std::vector<ObjectGuid> stack;
 
     bool pulling = false;
+    bool recentreDue = false;
     Position pull;
     uint32 pulls = 0;
 

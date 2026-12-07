@@ -21,14 +21,23 @@ and world DB checked). His combat reach is 20.25. Timers run from the engage.
 **Room.** He evades if he leaves a circle of r 95 round (−428, 2211) inside x −430..−330, checked every
 2.5 s; the whole floor is inside it. He attacks and charges nobody past x −337, the gate.
 
+**Chase** (`ChaseMovementGenerator`): he stands while his victim stays within 22.25 yd (centre to
+centre); past it he walks after it, and once walking keeps closing on a moving victim until it stands
+still (400 ms recheck). A victim within 10.9 yd of his centre makes him back off at 2.5 yd/s to 11.5 yd
+(`MoveBackwards`, checked every 2-6 s). After a storm he plainly chases top threat. Bone Spike
+Graveyard's 3 s cast roots him. So a walking main tank drags him, and the inner group after him,
+through his own Bone Slice.
+
 ## Layout
 
 Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
 
 - **Main tank** at `ICC_LM_TANK_SPOT`, 14 yd from his spawn `ICC_LM_BOSS_SPOT` away from the gate,
-  which keeps him on his spawn. Settled more than 8 yd off it after a storm, it first walks to a pull
-  point 18 yd past the spot, so he follows back onto it; at most three pulls per normal phase. Taken
-  off it, it holds no stand and the class "lose aggro" taunt brings him back.
+  which keeps him on his spawn. With him more than 8 yd off his spot as a storm ends (read at once, not
+  once he settles), or once he stands still and isn't casting, it first walks to a pull point 18 yd
+  past the spot, so he follows back onto it; at most three pulls per normal phase, none started with
+  under 5 s left before Bone Slice resumes, since a pull walking through the swings leaves the
+  off-tank behind. Taken off it, it holds no stand and the class "lose aggro" taunt brings him back.
 - **Off-tanks** 2 yd beside the main tank across his bearing, following it while it walks too; all tanks
   stack, the 10-man spare included. Alone, a tank takes the whole Bone Slice: 60-94k at 25H, over its
   54-61k health. Released while the main tank walked, the off-tank was still up to 40 yd off as Bone
@@ -53,8 +62,9 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   a healer's 38.5 yd from the stack. Nobody chases him: the storm hold blocks reach melee and spell.
 
 Stands round him use his settled position (still 500 ms) and hold while he stays within 3 yd of where
-they latched; otherwise reach follows him. A bot on a spike holds no stand, an anchor excepted, nor
-does anyone while he evades home after a wipe.
+they latched; otherwise reach follows him. Tank stands (`tank`, `pull`, `offtank`) keep attacks only
+(`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a pull. A bot on
+a spike holds no stand, an anchor excepted, nor does anyone while he evades home after a wipe.
 
 Navprobed `--nav 0x09` (settled Z 41.4-42.4): every named spot, the stack ring, the bait ring and inner
 slots for him up to 6 yd off his spot, 10 yd round each anchor, and the pull points from each anchor.
@@ -143,24 +153,32 @@ door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, a
 main tank. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N passes on `e01f91cf8` (clean A 10, B 8, C 9; deaths Bone Slice 58, his melee 5). 25H does not:
-clean A 0, B 1, C 0, 4 kills in 30; deaths Bone Slice 753, Impaled 37, Coldflame 23, his melee 19, Bone
-Storm 15. Tank buttons landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N.
+25N passes on `fbd076c73` (clean A 9, B 9, C 10; deaths Bone Slice 61, Impaled 2, his melee 1). 25H
+does not: clean A 6, B 2, C 8, 20 kills in 30; deaths Bone Slice 281, Impaled 19, his melee 15,
+Coldflame 12, Bone Storm 11, and 17 to a Deathbound Ward one pull dragged in. Tanks on him only and the
+off-tank following the main tank ([Layout](#layout), [Targeting](#targeting)) took the 25H swings at a
+tank with the other tank past 5 yd from 191 to 70, none on a spike. Tank buttons landed in 73 of 76
+Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
 
-**Open**, ranked:
+**Open**, ranked by 25H deaths:
 
-1. The main tank dies to a Bone Slice it takes alone in 24 of the 29 25H pulls with a tank death, the
-   off-tank 5-40 yd off: on a spike through `tank assist`, walking back from one, or without a stand
-   while the main tank walked. Tanks keep to him and the off-tank follows the walking main tank
-   ([Layout](#layout), [Targeting](#targeting)); `--slices` judges it.
-2. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s, then
-   he takes a damage dealer and each swing kills two or three of the inner group (485 at 25H).
-3. After a storm he settles on the main tank, so inner bots 2 yd from him stand inside Bone Slice's 5 yd
-   round it: 25 of the 63 deaths at 25N, 143 at 25H.
-4. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door: 3 of 30 25H pulls.
+1. The recentre pull after a storm runs into Bone Slice: on `fbd076c73` 41 of 60 post-storm pulls were
+   still open as it resumed, 186 swings landed during one, and he was over 5 yd off his spot at 40 of
+   60 resumptions. Causes: the pull waited for him to settle (late in 22 of the 41), reach melee walked
+   tanks toward him off a pull or the stack (135 walks), and a heroic Coldflame patch (8 s) on the pull
+   walk holds it. The first two are fixed ([Layout](#layout)); `--recentre` judges it.
+2. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
+   then he takes a damage dealer and each swing kills two or three of the inner group (92 swings
+   killed 150 at 25H; a tank died in 18 of 30 pulls).
+3. Inner bots 2 yd from his centre end up within Bone Slice's 5 yd of his victim as he walks after it
+   or backs off it: 96 hit (83 killed) at 25H, 79 (45) at 25N.
+4. Composition B (protection warrior main tank, bear off-tank) also loses tanks while both stand
+   stacked: 2 of 10 clean at 25H.
+5. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door, about 0:06.
 
-**Next pulls should show:** `--slices` with the other tank within 5 yd on nearly every swing at a
-tank, none on a spike, and few first tank deaths; 25N no worse than its baseline.
+**Next pulls should show:** `--recentre` with post-storm pulls ending before Bone Slice resumes and
+few swings during one, `--slices` no worse than 70 farther per 30 25H pulls; 25N no worse than its
+baseline.
 
 ## What a trace answers
 
@@ -180,4 +198,6 @@ tank, none on a spike, and few first tank deaths; 25N no worse than its baseline
 `tools/botobs/bosses/lord_marrowgar.py`: `--phases` (ends with the Berserk margin), `--duties`,
 `--storms`, `--spikes`, `--dodges`, `--defensives` (a window opens 10 s into every `normal` phase; the
 casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at a tank with the other
-tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--cheats`.
+tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--recentre` (per
+`normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
+`pull` spans, swings during one), `--cheats`.

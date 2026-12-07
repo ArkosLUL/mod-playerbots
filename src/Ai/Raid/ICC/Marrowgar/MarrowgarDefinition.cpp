@@ -34,7 +34,8 @@ void DefineMarrowgar(EncounterBuilder& e)
     e.Node<IccLmStandTrigger, IccLmMoveToStandAction>(ACTION_RAID + 4, EncounterRow::Mover);
 
     e.OwnTargeting("icc lm targeting", Role::Any, &IccResolverPicks<&GetLmTarget>);
-    e.OwnMovement("icc lm stand hold", Role::Any, &IccLmHoldsNormalStand,
+    e.OwnMovement("icc lm tank stand hold", Role::Any, &IccLmHoldsTankStand, Family::Attack);
+    e.OwnMovement("icc lm stand hold", Role::Any, &IccLmHoldsRaidStand,
                   Family::Attack | Family::Reach | Family::ReachHeal);
     e.OwnMovement("icc lm storm hold", Role::Any, &IccLmHoldsStormStand, Family::Attack | Family::ReachHeal,
                   {IccLmMoveToStandAction::Name, IccLmDodgeColdflameAction::Name, "reach party member to resurrect"});

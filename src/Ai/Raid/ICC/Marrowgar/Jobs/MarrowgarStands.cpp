@@ -26,6 +26,7 @@ constexpr float RECENTRE_START = 8.0f;
 constexpr float RECENTRE_DONE = 5.0f;
 constexpr float RECENTRE_PULL = 18.0f;
 constexpr uint32 RECENTRE_MAX_PULLS = 3;
+constexpr int32 RECENTRE_LEAD_MS = 5000;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
 
@@ -52,6 +53,11 @@ char const* StandName(StandKind kind)
 
 bool IsStormStand(StandKind kind) { return kind == StandKind::Anchor || kind == StandKind::Stack; }
 
+bool IsTankStand(StandKind kind)
+{
+    return kind == StandKind::Tank || kind == StandKind::Pull || kind == StandKind::OffTank;
+}
+
 Position const& AnchorSpot(uint8 slot)
 {
     switch (slot)
@@ -65,9 +71,26 @@ Position const& AnchorSpot(uint8 slot)
     }
 }
 
+bool PullFits(LmState const& state, uint32 now) { return UntilMs(state.sliceOpenMs, now) >= RECENTRE_LEAD_MS; }
+
+void StartPull(LmState& state, Player* bot, Position const& from)
+{
+    float const away = from.GetAngle(&ICC_LM_BOSS_SPOT);
+    state.pull = EncounterHelpers::ValidateFloorPoint(bot, Offset(ICC_LM_BOSS_SPOT, away, RECENTRE_PULL));
+    state.pulling = true;
+    ++state.pulls;
+}
+
 void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, StandKind& kind, Position& raw)
 {
-    if (BossSettled(state, now) && boss->GetVictim() == bot)
+    if (state.recentreDue)
+    {
+        state.recentreDue = false;
+        Position const at = boss->GetPosition();
+        if (!state.pulling && at.GetExactDist2d(ICC_LM_BOSS_SPOT) > RECENTRE_START && PullFits(state, now))
+            StartPull(state, bot, at);
+    }
+    else if (BossSettled(state, now) && !boss->HasUnitState(UNIT_STATE_CASTING) && boss->GetVictim() == bot)
     {
         float const off = state.bossLast.GetExactDist2d(ICC_LM_BOSS_SPOT);
         auto const parked = state.stands.find(bot->GetGUID());
@@ -78,13 +101,8 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
         if (off <= RECENTRE_DONE)
             state.pulls = 0;
 
-        if (!state.pulling && off > RECENTRE_START && state.pulls < RECENTRE_MAX_PULLS)
-        {
-            float const away = state.bossLast.GetAngle(&ICC_LM_BOSS_SPOT);
-            state.pull = EncounterHelpers::ValidateFloorPoint(bot, Offset(ICC_LM_BOSS_SPOT, away, RECENTRE_PULL));
-            state.pulling = true;
-            ++state.pulls;
-        }
+        if (!state.pulling && off > RECENTRE_START && state.pulls < RECENTRE_MAX_PULLS && PullFits(state, now))
+            StartPull(state, bot, state.bossLast);
     }
 
     kind = state.pulling ? StandKind::Pull : StandKind::Tank;
@@ -242,10 +260,16 @@ void UpdateStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase 
 
 bool IccLmHoldsStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
 
-bool IccLmHoldsNormalStand(PlayerbotAI* botAI)
+bool IccLmHoldsTankStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
-    return stand && !IsStormStand(stand->kind);
+    return stand && IsTankStand(stand->kind);
+}
+
+bool IccLmHoldsRaidStand(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && !IsTankStand(stand->kind) && !IsStormStand(stand->kind);
 }
 
 bool IccLmHoldsStormStand(PlayerbotAI* botAI)
