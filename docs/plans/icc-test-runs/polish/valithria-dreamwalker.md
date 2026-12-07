@@ -88,7 +88,8 @@ of the archmages (decision 31). Done call: the loop's rule.
 **Watch:** tank healing with one raid healer: by every tank death on `4f95646ef`, raid-duty effective
 healing in its last 15 s was a median 0.00-0.14 of its health, all healing 0.53-0.96. Archmages are
 now last: on `ba0a7ffd7` archmage melee 63/22 (25N/25H), Volley 52/25. Worms now behind zombies for
-ranged: worm melee 95/117. Acid Burst 6/16, with ranged now on 25N zombies. Twisted Nightmares by
+ranged: worm melee 95/117. Melee now on held abominations: Gut Spray melee bystander hits 189/227,
+melee deaths to it 30/43. Acid Burst 6/16, with ranged now on 25N zombies. Twisted Nightmares by
 class on `ba0a7ffd7`: paladin 18, druid 14, shaman 10, priest 9 (one build). Decision 30: if 25N
 loses by zombies third across builds, they go back to heroic only.
 
@@ -152,8 +153,9 @@ decision 31, and decision 26 extended to normal by decision 30.**
 - Damage dealers' time on abominations above 7-12% and on archmages below 15-27%; abomination life
   under 36-46 s; abomination melee under 286 (25N) and 351 (25H), held by none under 238/278.
 - Costs, read before any regression call: archmage melee 63/22, Volley 52/25, Mana Void, Column of
-  Frost; worm melee 95/117, now behind zombies for ranged; Acid Burst 6/16. If 25N loses by zombies
-  third across builds, decision 30 sends them back to heroic only.
+  Frost; worm melee 95/117, now behind zombies for ranged; Acid Burst 6/16; Gut Spray on melee, now
+  on held abominations ahead of archmages (melee bystander hits 189/227, melee deaths to it 30/43).
+  If 25N loses by zombies third across builds, decision 30 sends them back to heroic only.
 
 **Questions for the user:** none.
 
