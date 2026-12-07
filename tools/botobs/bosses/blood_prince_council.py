@@ -121,6 +121,7 @@ WINDOW_TAIL_MS = 1500
 # cast names, any rank
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
+VALANAR_BIT = 1
 KELESETH_BIT = 2
 SHADOW_RESONANCE = 71822
 EMPOWERED_LANCES = frozenset({71815, 72809, 72810, 72811})
@@ -457,7 +458,6 @@ def show_nucleus(trace: Trace) -> None:
 
 
 def owned_intervals(trace: Trace, bit: int) -> dict[int, list[tuple[int, int]]]:
-    """Per bot: the spans its `bpc.tank` mask carried `bit`."""
     out: dict[int, list[tuple[int, int]]] = {}
     for guid, spans in holder_spans(trace, "bpc.tank", icc.pull_end(trace)).items():
         held = [(start, stop) for value, start, stop in spans if value.isdigit() and int(value) & bit]
@@ -475,9 +475,6 @@ def interval_end(intervals: list[tuple[int, int]], when: int) -> int:
 
 
 def owner_walk_rows(trace: Trace) -> list[dict]:
-    """Per Keleseth owner, over the spans it held him: `nucleus` and `stand` (move rows each action issued),
-    `flips` (switches from one of the two to the other), `moving` (ms the snapshots show it moving), `held`
-    (ms owned) and `prison` (its highest Shadow Prison tick, absorbed and resisted included)."""
     owners = owned_intervals(trace, KELESETH_BIT)
     rows = {guid: {"guid": guid, "nucleus": 0, "stand": 0, "flips": 0, "moving": 0, "prison": 0, "last": None,
                    "held": sum(stop - start for start, stop in spans)} for guid, spans in owners.items()}
@@ -809,11 +806,7 @@ def show_landings(trace: Trace) -> None:
 
 
 def offspot_rows(trace: Trace) -> list[dict]:
-    """Per run of snapshots with Valanar's owner more than OFF_SPOT_YD off his spot, once he had first stood
-    within it: `start`, `stop`, `peak` (yd off), `first` and `nearest` (the nearest living healer's distance
-    at its start and at its least), `alone` (ms with no living healer within HEAL_REACH_YD) and `died` (he
-    died in it or within OFF_SPOT_DEATH_MS after)."""
-    owners = owned_intervals(trace, 1)
+    owners = owned_intervals(trace, VALANAR_BIT)
     healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
     deaths: dict[int, list[int]] = collections.defaultdict(list)
     for death in combat_deaths(trace):

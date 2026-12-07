@@ -376,8 +376,6 @@ class Dispels(unittest.TestCase):
 
 
 def walking_owner() -> list[dict]:
-    """Aegis, Keleseth's owner, flips between nucleus and stand walks, moves for 2 s and takes a Shadow Prison
-    tick of 3k plus 0.5k absorbed and 0.5k resisted."""
     def move(when: int, by: str) -> dict:
         return {"t": when, "e": "move", "g": AEGIS, "k": "point", "by": by}
 
@@ -416,8 +414,6 @@ def healer_at(guid: int, x: float, y: float, hp: float = 100) -> list:
 
 
 def offspot_pull() -> list[dict]:
-    """Normal: Bulwark holds Valanar and Taldaram, walks in from the drop, settles on his spot, is thrown
-    41 yd with Mend 47 yd off, walks back under Mend's reach, then is thrown again and dies."""
     records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
     records[0]["diff"] = 1
     records[0]["roster"] = [{**member, "r": "heal"} if member["g"] == MEND else member
