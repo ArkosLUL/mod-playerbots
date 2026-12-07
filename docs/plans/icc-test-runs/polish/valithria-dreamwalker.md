@@ -117,9 +117,9 @@ round 4's questions; abominations rank first but are plan-level (question 1).
 
 **Fix** (`ValithriaTargets.cpp`): `TierOf(entry, heroic)`: skeleton 0, suppresser 1, worm 3,
 archmage 4, abomination 5; a zombie 2 on heroic, else 5 beside abominations. Melee still never take
-a zombie, so on heroic only ranged move to them. Reader `--lives` (not in `SUMMARY`): per add kind its
-median life, its melee kills, the killer's age and the share of its samples a bot targeted it; test
-added.
+a zombie, so on heroic only ranged move to them; review added: nobody takes a zombie at 1 health,
+already bursting. Reader `--lives` (not in `SUMMARY`): per add kind its median life, its melee
+kills, the killer's age and the share of its samples a bot targeted it; test added.
 
 **Next window should show:** worm killers targeted above 0% in `--lives` and worm melee under 4.8 a
 pull at 25N and 5.7 at 25H, at least the kills with no skeleton or suppresser up (17, 38) gone; on

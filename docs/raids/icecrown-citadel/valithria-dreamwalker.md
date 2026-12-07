@@ -81,8 +81,9 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
   heal each other.
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the tiers
   (skeletons, suppressers, worms, archmages, then zombies and abominations; on heroic zombies
-  third), nearest her within 50 yd, the current pick kept inside its tier. Zombies are ranged only;
-  damage dealers take an abomination only once a tank holds it.
+  third), nearest her within 50 yd, the current pick kept inside its tier. Zombies are ranged only,
+  and none at 1 health (bursting, past damage); damage dealers take an abomination only once a tank
+  holds it.
 - **Tanks** (`vd.tank`): each abomination to the nearest free bot tank. A tank taunts its own back,
   else a worm off a healer, else, holding none, a zombie off a healer; generic taunts, which would pull
   a zombie, are blocked.

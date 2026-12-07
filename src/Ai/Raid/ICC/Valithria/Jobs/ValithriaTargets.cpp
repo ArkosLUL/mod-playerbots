@@ -110,7 +110,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         if (valithria->GetExactDist2d(add) > ADD_RANGE || !bot->IsValidAttackTarget(add))
             return false;
         if (entry == NPC_BLISTERING_ZOMBIE)
-            return !melee;
+            return !melee && add->GetHealth() > 1;
         if (entry == NPC_GLUTTONOUS_ABOMINATION)
             return !tank && add->GetVictim() && IsTankPlayer(add->GetVictim()->ToPlayer());
         return true;
@@ -134,7 +134,8 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 
     Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* held = current ? current->ToCreature() : nullptr;
-    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) && TierOf(held->GetEntry(), heroic) == bestTier &&
+    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) &&
+        TierOf(held->GetEntry(), heroic) == bestTier &&
         std::find(st.adds.begin(), st.adds.end(), held->GetGUID()) != st.adds.end() && usable(held))
         best = held;
 
