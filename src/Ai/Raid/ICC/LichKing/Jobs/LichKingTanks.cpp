@@ -284,7 +284,7 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
 
 bool KillableShambling(AddInfo const& add)
 {
-    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.tanked;
+    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
 }
 
 void UpdateLine(LkState& st, Creature* boss)

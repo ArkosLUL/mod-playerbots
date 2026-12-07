@@ -6,6 +6,7 @@
 
 #include "LichKingState.h"
 
+#include <algorithm>
 #include <list>
 #include <string>
 #include <unordered_map>
@@ -62,6 +63,7 @@ constexpr float DEFILE_RADIUS_PER_SCALE = 10.0f;
 constexpr float SIPHON_Z = 850.0f;
 constexpr float SIPHON_RANGE = 20.0f;
 constexpr float HEROIC_DROP_PCT = 50.0f;
+constexpr float HELD_SLACK = 8.0f;
 
 void Scan(LkState& st, Creature* boss, uint32 now)
 {
@@ -89,6 +91,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     };
 
     std::unordered_map<ObjectGuid, uint32> seen;
+    std::unordered_set<ObjectGuid> held;
     for (uint32 const entry : {NPC_LK_DRUDGE_GHOUL, NPC_LK_SHAMBLING_HORROR})
         for (Creature* add : found(entry))
         {
@@ -107,13 +110,18 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             if (Unit* victim = add->GetVictim())
             {
                 info.victim = victim->GetGUID();
-                info.tanked = IsLkTankPlayer(victim->ToPlayer());
+                info.held = IsLkTankPlayer(victim->ToPlayer()) &&
+                            (add->IsWithinMeleeRange(victim) ||
+                             (st.heldAdds.count(info.guid) && add->GetExactDist2d(victim) <= HELD_SLACK));
+                if (info.held)
+                    held.insert(info.guid);
             }
             info.enraged = add->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add));
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
             st.adds.push_back(info);
         }
     st.addSeen.swap(seen);
+    st.heldAdds.swap(held);
 
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
     {
@@ -221,6 +229,8 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     }
 
     NoteDerived(bot, "lk.plague", PlagueNote(bs));
+    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
+        NoteDerived(bot, "lk.boundary", bs.boundary ? Tag("step", bs.boundaryAdd) : std::string("none"));
 
     uint8 const cls = bot->getClass();
     if (IsLkTankPlayer(bot) || cls == CLASS_DEATH_KNIGHT || cls == CLASS_PALADIN)
@@ -502,7 +512,9 @@ void TickLkEncounter(PlayerbotAI* botAI)
     LkBotState& bs = st.bots[bot->GetGUID()];
     UpdateBrake(st, bs, bot, boss);
     Unit* pick = nullptr;
-    if (live && st.phase == IccLichKingPhaseId::One && !st.traps.empty() && IsRaidDpsBot(bot) &&
+    bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
+                                       { return add.entry == NPC_LK_SHAMBLING_HORROR; });
+    if (live && st.phase == IccLichKingPhaseId::One && (shambling || !st.traps.empty()) && IsRaidDpsBot(bot) &&
         PlayerbotAI::IsMelee(bot))
         pick = GetLkTarget(botAI);
 

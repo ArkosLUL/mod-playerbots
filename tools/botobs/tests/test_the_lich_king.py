@@ -566,6 +566,49 @@ class Shamblings(unittest.TestCase):
         self.assertIn("shamblings", lk.SUMMARY)
 
 
+def placed(when: int, rows: tuple) -> dict:
+    return {"t": when, "e": "snap",
+            "u": [[guid, x, -2120.0, 840.86, 0.0, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0] for guid, x, victim in rows]}
+
+
+def shockwave_pull() -> list[dict]:
+    return phase_one_only() + [
+        {"t": 1, "e": "spell", "sp": 73794, "n": "Shockwave"},
+        placed(29000, ((SHAMBLING, 500.0, BASTION), (BASTION, 503.0, 0), (SHIV, 501.0, SHAMBLING),
+                       (ARCANE, 490.0, LICH_KING))),
+        {"t": 30000, "e": "cast", "s": SHAMBLING, "sp": 73794, "tgt": 0, "ct": 1250},
+        dmg(31250, BASTION, 73794, SHAMBLING),
+        dmg(31250, SHIV, 73794, SHAMBLING),
+        dmg(31250, ARCANE, 73794, SHAMBLING),
+        {"t": 31500, "e": "death", "g": SHIV, "killer": SHAMBLING},
+        {"t": 52000, "e": "cast", "s": SHAMBLING, "sp": 73794, "tgt": 0, "ct": 1250},
+        dmg(53250, BASTION, 73794, SHAMBLING),
+        note(25000, SHIV, "lk.boundary", tag("step", SHAMBLING)),
+        note(26000, SHIV, "lk.boundary", "none"),
+        note(40000, SHIV, "lk.boundary", tag("step", SHAMBLING)),
+        note(41000, SHIV, "lk.boundary", "none"),
+    ]
+
+
+class Shockwave(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_shockwave, load(shockwave_pull())), (
+            "SHOCKWAVE\n"
+            "  each Shockwave past its victim: the victim and its distance, others hit inside the 2 yd boundary and"
+            " in the cone, deaths\n"
+            "    0:30.000  Shambling Horror 972 on Bastion (tank) 3.0 yd off; 1 inside, 1 in the cone, 1 died\n"
+            "    1 more hit only its victim\n"
+            "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 2 time(s)\n"))
+
+    def test_a_pull_with_no_shockwave_says_so(self):
+        out = printed(lk.show_shockwave, load(phase_one_only()))
+        self.assertIn("  no Shockwave cast\n", out)
+        self.assertIn("  lk.boundary: no melee DPS stepped out of a Shambling's boundary\n", out)
+
+    def test_summary_prints_it(self):
+        self.assertIn("shockwave", lk.SUMMARY)
+
+
 def mana(when: int, healer: int, pct: float, health: float = 100.0) -> dict:
     return {"t": when, "e": "snap", "u": [[healer, 500.0, -2120.0, 840.86, 0.0, health, pct, 0, 0, 0, 0, 0, 0, pct]]}
 
@@ -605,7 +648,7 @@ class Infest(unittest.TestCase):
         self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))
 
     def test_summary_prints_it(self):
-        self.assertEqual(lk.SUMMARY, ("shamblings", "infest"))
+        self.assertEqual(lk.SUMMARY, ("shamblings", "shockwave", "infest"))
 
 
 class Traps(unittest.TestCase):
