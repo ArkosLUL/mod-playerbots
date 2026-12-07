@@ -81,8 +81,8 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
   heal each other.
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the tiers
   (skeletons, suppressers, archmages, worms, then zombies and abominations), nearest her within 50
-  yd, the current pick kept inside its tier. Zombies are ranged only; damage
-  dealers take an abomination only once a tank holds it.
+  yd, the current pick kept inside its tier. Zombies are ranged only; damage dealers take an
+  abomination only once a tank holds it.
 - **Tanks** (`vd.tank`): each abomination to the nearest free bot tank. A tank taunts its own back,
   else a worm off a healer, else, holding none, a zombie off a healer; generic taunts, which would pull
   a zombie, are blocked.
@@ -211,7 +211,8 @@ and `--summary` adds the first two sections:
   transfers aside;
 - `--adds`: `vd.target` per bot and `vd.tank` per tank;
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
-  long each lived, all off snapshots: no creature death reaches a trace, so its last sample stands in;
+  many died and their median life, all off snapshots: no creature death reaches a trace, so a
+  suppresser's last sample stands in;
 - `--zombies`: kites, snares, kicks, freedom, dodges and void steps per bot;
 - `--push`: the open windows, the lust, Guardian Spirit and Beacon of Light casts, `vd.beacon`;
 - `--defensives`: tank buttons and human tank calls;

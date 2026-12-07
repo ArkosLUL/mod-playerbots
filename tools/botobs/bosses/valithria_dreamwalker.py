@@ -603,7 +603,7 @@ SECTIONS = (
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
-    ("suppressers", "per minute, suppressers alive and channelling on her; how long each lived", show_suppressers),
+    ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
