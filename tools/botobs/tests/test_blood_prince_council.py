@@ -661,6 +661,51 @@ class Flicks(unittest.TestCase):
         self.assertIn("Keleseth never stood on a living owner", printed(bpc.show_flicks, load(pull())))
 
 
+def standin_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    classes = {ARCANE: 9, SHIV: 6}
+    records[0]["roster"] = [{**member, "c": classes.get(member["g"], member["c"])} for member in records[0]["roster"]]
+    return records + [
+        {"t": 1, "e": "spell", "sp": 72811, "n": "Empowered Shadow Lance"},
+        note(50, BULWARK, "bpc.tank", "1"),
+        note(50, AEGIS, "bpc.tank", "4"),
+        note(1000, ARCANE, "bpc.tank", "2"),
+        {"t": 10000, "e": "aura", "d": ARCANE, "s": NUCLEUS_A, "sp": 71822},
+        {"t": 12000, "e": "aura", "d": ARCANE, "s": NUCLEUS_B, "sp": 71822},
+        lance(15000, ARCANE, 30000),
+        {"t": 17000, "e": "aura", "d": ARCANE, "s": NUCLEUS_A, "sp": 71822, "r": 1},
+        lance(19800, ARCANE, 40000),
+        {"t": 19800, "e": "death", "g": ARCANE, "killer": KELESETH, "blow": [KELESETH, 40000],
+         "rewind": [[19800, KELESETH, 72811, 40000]]},
+        note(20000, ARCANE, "bpc.tank", "0"),
+        note(20000, SHIV, "bpc.tank", "2"),
+        lance(25000, SHIV, 90000),
+        lance(26000, VOLLEY, 90000),
+    ]
+
+
+class StandIns(unittest.TestCase):
+    def test_rows_skip_tanks_and_read_class_stacks_and_death(self):
+        rows = bpc.standin_rows(load(standin_pull()))
+        self.assertEqual([(row["guid"], row["cls"], row["start"], row["held"], row["stacks"], row["died"], row["by"])
+                          for row in rows],
+                         [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811"),
+                          (SHIV, "death knight", 20000, 100000, [0], None, None)])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_standins, load(standin_pull())), (
+            "STANDINS\n"
+            "  per member outside the tank role that held Keleseth: its class, from when, how long, Empowered Shadow"
+            "\n  Lances on it and its Shadow Resonance stacks as each landed, its death while it held him\n"
+            "\n"
+            "    Arcane  warlock  0:01.000  19.0 s  lances 2 at 2, 1  died 0:19.800 Empowered Shadow Lance 72811\n"
+            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0\n"
+            "  2 stand-ins: death knight 1, warlock 1; died holding him 1\n"))
+
+    def test_tanks_only(self):
+        self.assertIn("nobody outside the tank role held Keleseth", printed(bpc.show_standins, load(pull())))
+
+
 class Defensives(unittest.TestCase):
     def test_window_cast_and_call(self):
         self.assertEqual(printed(bpc.show_defensives, load(pull())), (
