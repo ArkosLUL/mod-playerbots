@@ -171,13 +171,16 @@ is healer throughput (decision 20) and the round carries the user's answers.
 **Risk to 25N:** the ±120 groups stand in her front arc, where the core lets
 a world boss parry (13.4% + 0.6, before expertise): 3-4 of 9-10 melee there,
 about 2% raid damage by estimate, some 6 s on a 5:14 kill; four 25N kills
-landed at 5:24-5:32.
+landed at 5:24-5:32. Her entries carry `NO_PARRY_HASTEN`: no parry haste.
+The −120 group lies 5-7.5 yd from the mirror at the latches seen on
+`6e1e78f04` (per-pull medians 5.3-7.3 yd), often within a 6 yd splash.
 
 **Next window should show:** `--splash` bolts on melee with her still
 splashing about 1 other (25H 2.09, 25N 2.22 on `6e1e78f04`), 25H Splash deaths
-on melee outside the Whirls under 31; `--spread` groups 1-5; `--pace` 25N
-kills no later (median 5:14, none past Berserk) and 25N still 8 of 10 clean
-per design, else decision 30 puts the five groups on heroic only; `--fear` at
+on melee outside the Whirls under 31, few splash hits on the main tank or
+mirror (25N 15 of 2401, 25H 51 of 1823 on `6e1e78f04`); `--spread` groups 1-5;
+`--pace` 25N kills no later (median 5:14, none past Berserk) and 25N still 8 of
+10 clean per design, else decision 30 puts the five groups on heroic only; `--fear` at
 25-man no keeper ward at the first fear, its ward on the second fear's carrier,
 second-fear carriers dead within 12 s 25N ≤ 1, 25H ≤ 3. This is round 5's
 build: no design at 8 of 10 clean at 25H waives her 25H done rule (decision

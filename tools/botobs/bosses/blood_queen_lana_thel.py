@@ -64,7 +64,8 @@ What the generic views miss here:
   **`bql.group`** a melee group 1-5; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
   hits (71447 row) and its bolt (71446 row) and splash deaths at the moment the air nodes let go.
   `--splash` gives each splash hit of a regular Twilight Bloodbolt (71818 row) to the bolt of its
-  volley whose target stood nearest, a splash never hitting its own target.
+  volley whose target stood nearest, a splash never hitting its own target, and counts the hits on
+  the main tank or mirror (`bql.tank`).
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite or Pact walk round shadows: `via` a point clear of them, `blocked` straight through, `none`.
@@ -744,7 +745,6 @@ def show_whirl(trace: Trace) -> None:
 
 
 def positions(trace: Trace):
-    """A lookup of each unit's last sampled `(x, y)` at or before a time."""
     times: list[int] = []
     frames: list[dict[int, tuple[float, float]]] = []
     last: dict[int, tuple[float, float]] = {}
@@ -767,20 +767,20 @@ def held_at(spans: list[tuple[str, int, int]], when: int) -> str:
 
 
 def splash_rows(trace: Trace) -> list[dict]:
-    """Per volley of regular Twilight Bloodbolts: `start` (its first hit), whether she `moved` over the
-    HER_MOVED_MS before it, and per bolt the `target`, the bql.group it held and the `hits`: players
-    its Bloodbolt Splash hit, each splash hit given to the volley's bolt whose target stood nearest."""
     volleys: list[dict] = []
-    groups = holder_spans(trace, "bql.group", icc.pull_end(trace))
+    end = icc.pull_end(trace)
+    groups = holder_spans(trace, "bql.group", end)
     for rec in trace.of("dmg"):
         if rec.get("sp") not in REGULAR_BOLTS or rec.get("d") not in trace.roles:
             continue
         if not volleys or rec["t"] - volleys[-1]["start"] > VOLLEY_MS:
             volleys.append({"start": rec["t"], "bolts": []})
         volleys[-1]["bolts"].append({"t": rec["t"], "target": rec["d"],
-                                     "group": held_at(groups.get(rec["d"], []), rec["t"]), "hits": 0})
+                                     "group": held_at(groups.get(rec["d"], []), rec["t"]), "hits": 0, "tanks": 0})
     if not volleys:
         return []
+
+    tanks = holder_spans(trace, "bql.tank", end)
 
     at = positions(trace)
     bolts = [bolt for volley in volleys for bolt in volley["bolts"]]
@@ -796,7 +796,10 @@ def splash_rows(trace: Trace) -> list[dict]:
             return math.dist(target, hit) if target and hit else math.inf
 
         if near:
-            min(near, key=gap)["hits"] += 1
+            bolt = min(near, key=gap)
+            bolt["hits"] += 1
+            if role_at(tanks.get(rec["d"], []), rec["t"]) in ("main", "mirror"):
+                bolt["tanks"] += 1
 
     queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
     for volley in volleys:
@@ -806,7 +809,6 @@ def splash_rows(trace: Trace) -> list[dict]:
 
 
 def splash_deaths(trace: Trace) -> collections.Counter:
-    """`(spell name, role)` per death to a regular Twilight Bloodbolt or to a splash outside the Whirls."""
     whirls = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == BLOODBOLT_WHIRL]
     died: collections.Counter = collections.Counter()
     for death in death_records(trace):
@@ -841,6 +843,8 @@ def show_splash(trace: Trace) -> None:
     print(f"  players hit per splash: on melee {mean(melee)} over {len(melee)} bolt(s) (her still"
           f" {mean([row for row in melee if not row[1]])}, moving {mean([row for row in melee if row[1]])});"
           f" on the rest {mean(rest)} over {len(rest)}")
+    print(f"  the main tank or mirror took {sum(bolt['tanks'] for bolt, _ in rows)} of"
+          f" {sum(bolt['hits'] for bolt, _ in rows)} splash hit(s)")
     died = splash_deaths(trace)
     if died:
         by_spell: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)

@@ -66,8 +66,9 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   her height, 36 yd of the centre. Groups 60 degrees apart are 7.5 yd apart, tested with 0.01 yd slack:
   float rounding failed the exact test, putting the second group at 90 degrees in half the pulls on
   `6e1e78f04`. 7.5 + 1.5 drift + 0.75 park stays in her 10 yd melee reach. The groups 120 degrees off
-  her back stand in her front arc, where she parries (a world boss 14% before expertise), 6.5 yd or
-  more from the main tank.
+  her back stand in her front arc, where she parries (a world boss 14% before expertise, no parry
+  haste), 6.5 yd or more from the main tank; the one on the mirror's side lies 5-7.5 yd from the mirror
+  at the latches seen on `6e1e78f04`, often within a 6 yd splash.
 
 ## Duties
 
@@ -306,11 +307,12 @@ tank, and second-fear carriers dead within 12 s fell to 25N 1, 25H 3.
    feared hunter pet off the bowl.
 
 **Next pulls should show:** `--splash` a bolt on a melee with her still splashing about 1 other (from
-2.1-2.2) and fewer 25H Splash deaths on melee; `--pace` 25N kills no later (median 5:14, none past
-Berserk), since the 120-degree groups can be parried; `--spread` `group` 1-5 on the melee; `--fear` at
-25-man the keeper's ward still on the second fear's carrier, at 10-man on the first's; 25N still 8 of 10
-clean per design; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at
-+0.2 to +1.0 s freeing most of its feared party. Also:
+2.1-2.2), fewer 25H Splash deaths on melee and few splash hits on the main tank or mirror (25N 15 of
+2401, 25H 51 of 1823 on `6e1e78f04`); `--pace` 25N kills no later (median 5:14, none past Berserk),
+since the 120-degree groups can be parried; `--spread` `group` 1-5 on the melee; `--fear` at 25-man the
+keeper's ward still on the second fear's carrier, at 10-man on the first's; 25N still 8 of 10 clean per
+design; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at +0.2 to
++1.0 s freeing most of its feared party. Also:
 `--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
 Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage dealer;
 `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
@@ -356,6 +358,6 @@ each Fear Ward it cast), `--pact`,
 `--shadows`, `--spread` (with detours), `--whirl` (per Bloodbolt Whirl: when the air nodes let go and
 the last bolt landed, splashes before and after that, players hit twice, deaths to a bolt or splash),
 `--splash` (per regular Twilight Bloodbolt volley: whether she moved over the second before, each
-bolt's target with its group and the players its splash hit; the mean on melee and on the rest, deaths
-to a bolt or splash outside the Whirls), `--defensives`, `--cheats`. `--summary` is `--pace`, `--mirror`
-and `--whirl`.
+bolt's target with its group and the players its splash hit; the mean on melee and on the rest, the
+hits on the main tank or mirror, deaths to a bolt or splash outside the Whirls), `--defensives`,
+`--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.

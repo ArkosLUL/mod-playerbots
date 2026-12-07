@@ -486,9 +486,7 @@ def place(when: int, *units: tuple[int, float, float]) -> dict:
 
 
 def splashes() -> list[dict]:
-    """A volley with her still: Shiv's bolt splashes Mend beside it, Arcane's nobody. Then one as she
-    walks: Shiv's splashes Mend and Arkos, and Arkos dies to it."""
-    still = ((QUEEN, 4622.0, 2770.0), (SHIV, 4615.0, 2770.0), (MEND, 4614.0, 2771.0), (ARCANE, 4600.0, 2760.0),
+    still =((QUEEN, 4622.0, 2770.0), (SHIV, 4615.0, 2770.0), (MEND, 4614.0, 2771.0), (ARCANE, 4600.0, 2760.0),
              (ARKOS, 4590.0, 2780.0))
     return [
         {"t": 1, "e": "spell", "sp": 71819, "n": "Twilight Bloodbolt"},
@@ -499,9 +497,10 @@ def splashes() -> list[dict]:
         {"t": 30200, "e": "dmg", "s": QUEEN, "d": MEND, "sp": 71481, "a": 9000},
         {"t": 30500, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 71819, "a": 9000},
         place(45000, (QUEEN, 4610.0, 2770.0), (SHIV, 4605.0, 2770.0), (MEND, 4604.0, 2771.0),
-              (ARKOS, 4606.0, 2771.0)),
+              (ARKOS, 4606.0, 2771.0), (AEGIS, 4606.0, 2768.0)),
         {"t": 45100, "e": "dmg", "s": QUEEN, "d": SHIV, "sp": 71819, "a": 9000},
         {"t": 45100, "e": "dmg", "s": QUEEN, "d": MEND, "sp": 71481, "a": 9000},
+        {"t": 45100, "e": "dmg", "s": QUEEN, "d": AEGIS, "sp": 71481, "a": 9000},
         {"t": 45150, "e": "dmg", "s": QUEEN, "d": ARKOS, "sp": 71481, "a": 9000},
         {"t": 45150, "e": "death", "g": ARKOS, "killer": QUEEN, "rewind": [[45150, QUEEN, 71481, 9000]]},
     ]
@@ -511,9 +510,10 @@ class Splash(unittest.TestCase):
     def test_each_splash_hit_goes_to_the_nearest_bolt_target_of_its_volley(self):
         self.assertEqual(bql.splash_rows(load(pull() + splashes())), [
             {"start": 30200, "moved": False, "bolts": [
-                {"t": 30200, "target": SHIV, "group": "1", "hits": 1},
-                {"t": 30500, "target": ARCANE, "group": "0", "hits": 0}]},
-            {"start": 45100, "moved": True, "bolts": [{"t": 45100, "target": SHIV, "group": "1", "hits": 2}]},
+                {"t": 30200, "target": SHIV, "group": "1", "hits": 1, "tanks": 0},
+                {"t": 30500, "target": ARCANE, "group": "0", "hits": 0, "tanks": 0}]},
+            {"start": 45100, "moved": True, "bolts": [
+                {"t": 45100, "target": SHIV, "group": "1", "hits": 3, "tanks": 1}]},
         ])
 
     def test_a_whirl_splash_is_no_regular_volley(self):
@@ -526,9 +526,10 @@ class Splash(unittest.TestCase):
             " players its Bloodbolt Splash hit; moving when she moved over the second before\n"
             "\n"
             "     0:30.200  still   Shiv (melee 1) 1, Arcane (ranged) 0\n"
-            "     0:45.100  moving  Shiv (melee 1) 2\n"
-            "  players hit per splash: on melee 1.5 over 2 bolt(s) (her still 1.0, moving 2.0);"
+            "     0:45.100  moving  Shiv (melee 1) 3\n"
+            "  players hit per splash: on melee 2.0 over 2 bolt(s) (her still 1.0, moving 3.0);"
             " on the rest 0.0 over 1\n"
+            "  the main tank or mirror took 1 of 4 splash hit(s)\n"
             "  died: Bloodbolt Splash ranged 1\n"))
 
 
