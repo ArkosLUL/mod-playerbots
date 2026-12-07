@@ -7,8 +7,10 @@
 #include "DeathwhisperBrake.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "RaidCombatHelpers.h"
+#include "ThreatManager.h"
 
 namespace IccDeathwhisper
 {
@@ -83,5 +85,29 @@ bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)
     }
 
     return false;
+}
+
+float LdwPullShare(Unit* add, Player* tank)
+{
+    if (!HitsHard(add))
+        return 0.0f;
+
+    ThreatManager& threat = add->GetThreatMgr();
+    float top = 0.0f;
+    for (ThreatReference const* ref : threat.GetUnsortedThreatList())
+    {
+        Unit* rival = ref->GetVictim();
+        Player* player = rival ? rival->ToPlayer() : nullptr;
+        if (!rival || rival == tank || !ref->IsAvailable() || (player && IsTankPlayer(player)))
+            continue;
+
+        top = std::max(top, ref->GetThreat());
+    }
+
+    float const own = threat.GetThreat(tank);
+    if (own > 0.0f)
+        return top / own;
+
+    return top > 0.0f ? std::numeric_limits<float>::max() : 0.0f;
 }
 }

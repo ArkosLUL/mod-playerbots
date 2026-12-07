@@ -138,8 +138,33 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     return nullptr;
 }
 
-Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
+bool IsFanatic(Unit* add)
 {
+    switch (add->GetEntry())
+    {
+        case NPC_LDW_CULT_FANATIC:
+        case NPC_LDW_DEFORMED_FANATIC:
+        case NPC_LDW_REANIMATED_FANATIC:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool LooseBefore(Player* bot, Unit* add, Unit* best)
+{
+    if (!best)
+        return true;
+
+    if (IsFanatic(add) != IsFanatic(best))
+        return IsFanatic(add);
+
+    return bot->GetExactDist2d(add) < bot->GetExactDist2d(best);
+}
+
+Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* current, char const*& why)
+{
+    Player* bot = botAI->GetBot();
     std::vector<Player*> const tanks = BotTanks(bot);
     auto const self = std::find(tanks.begin(), tanks.end(), bot);
     if (self == tanks.end())
@@ -153,7 +178,11 @@ Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current
     }
 
     Unit* loose = nullptr;
+    Unit* grab = nullptr;
     Unit* held = nullptr;
+    Unit* endangered = nullptr;
+    float endangeredShare = 0.0f;
+    float currentShare = 0.0f;
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
@@ -162,6 +191,15 @@ Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current
 
         if (add->GetVictim() == bot)
         {
+            float const share = LdwPullShare(add, bot);
+            if (add == current)
+                currentShare = share;
+            if (share >= LDW_TANK_RISK && share > endangeredShare)
+            {
+                endangered = add;
+                endangeredShare = share;
+            }
+
             if (!held || add == current || (held != current && bot->GetExactDist2d(add) < bot->GetExactDist2d(held)))
                 held = add;
             continue;
@@ -178,8 +216,25 @@ Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current
                 continue;
         }
 
-        if (!loose || bot->GetExactDist2d(add) < bot->GetExactDist2d(loose))
+        if (LooseBefore(bot, add, loose))
             loose = add;
+        if (bot->GetExactDist2d(add) <= LDW_TAUNT_RANGE && LooseBefore(bot, add, grab))
+            grab = add;
+    }
+
+    if (grab && EncounterHelpers::ClassTauntReady(botAI))
+    {
+        why = "loose";
+        return grab;
+    }
+
+    if (endangered)
+    {
+        if (currentShare >= LDW_TANK_RISK && endangeredShare < currentShare + LDW_TANK_RISK_MARGIN)
+            endangered = current;
+
+        why = "threat";
+        return endangered;
     }
 
     if (loose)
@@ -236,7 +291,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     else if (LdwState const* state = LiveState(botAI))
     {
         Unit* const current = CurrentTarget(botAI);
-        pick = tank ? TankPick(bot, boss, *state, current, why) : DpsPick(bot, boss, *state, current, why);
+        pick = tank ? TankPick(botAI, boss, *state, current, why) : DpsPick(bot, boss, *state, current, why);
     }
 
     RaidObs::NoteDerived(bot, "ldw.target", why);

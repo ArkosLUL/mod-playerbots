@@ -18,7 +18,7 @@ What the generic views miss here:
 - **Phase 2 starts when the barrier breaks, not at 95% health.** The barrier tops her health up every
   second, so health stays full until her mana is gone; `ldw.phase` reads the aura.
 - **`ldw.target` is the kind of unit picked, per bot.** Melee and hunters take the adherents first,
-  casters the fanatics; `boss` is her, `loose` and `held` a tank's add, `skull` a player's mark.
+  casters the fanatics; `boss` is her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -36,8 +36,11 @@ What the generic views miss here:
   when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
   (`ldw.entrance`), the hunter on its Misdirection duty (`ldw.md`), the first Misdirection cast after it
   spawned and its first tank hold. A loss is a victim change from a tank to a non-tank while that tank
-  lived; `hitting it` means the new victim had it targeted. Losses and deaths stop at the first tank
-  death, where the cascade begins.
+  lived; `hitting it` means the new victim had it targeted. Each fanatic loss also names the tank's own
+  `ldw.target` at that moment (`threat` is a held Cult or Deformed Fanatic whose rival threat reached 95%
+  of the tank's) and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past
+  their cap with DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where
+  the cascade begins.
 - **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
   the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
@@ -77,6 +80,8 @@ DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
 ADDS = {37890: "fanatic", 38135: "deformed", 38009: "reanimated fanatic", 37949: "adherent", 38136: "empowered",
         38010: "reanimated adherent"}
+FANATICS = {"fanatic", "deformed", "reanimated fanatic"}
+CAP_LOOKBACK_MS = 6000
 HOME_Y = 2211.39
 ENTRANCE_X = -560.0
 WAVE_GAP_MS = 3000
@@ -285,6 +290,24 @@ def add_handling(trace: Trace) -> dict:
     entrance = sorted((when, guid) for guid, (when, point) in spawn.items() if point == "entrance")
     return {"waves": [(when, dict(points), holds, tanks) for when, points, holds, tanks in waves],
             "losses": losses, "deaths": deaths, "tank_death": tank_death, "entrance": entrance, "holds": held_by}
+
+
+def fanatic_losses(trace: Trace, report: dict) -> tuple[dict[str, int], int]:
+    """Per fanatic loss in `add_handling`'s report: the losing tank's `ldw.target` at that moment, counted by
+    value, and how many went to a bot whose `ldw.addcap` read 1 at some point in the `CAP_LOOKBACK_MS` before."""
+    end = pull_end(trace)
+    picks = holder_spans(trace, TARGET, end)
+    caps = holder_spans(trace, ADD_CAP, end)
+    counts: dict[str, int] = collections.Counter()
+    capped = 0
+    for when, add, tank, taker, _, _ in report["losses"]:
+        if ADDS.get(trace.entries.get(add)) not in FANATICS:
+            continue
+        counts[next((value for value, start, stop in picks.get(tank, []) if start <= when < stop), "none")] += 1
+        if any(value == "1" and start <= when and stop >= when - CAP_LOOKBACK_MS
+               for value, start, stop in caps.get(taker, [])):
+            capped += 1
+    return dict(counts), capped
 
 
 def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
@@ -524,6 +547,10 @@ def show_adds(trace: Trace) -> None:
     print(f"  lost by a tank {len(losses)}x ({', '.join(f'{n} {kind}' for kind, n in sorted(lost_kinds.items()))};"
           f" {', '.join(f'{n} to {role}' for role, n in sorted(roles.items()))}):"
           f" {hitting} to the unit hitting it, tank on another target in {elsewhere}")
+    picks, capped = fanatic_losses(trace, report)
+    if picks:
+        print(f"  fanatic losses by the tank's pick: {', '.join(f'{v} {n}' for v, n in sorted(picks.items()))};"
+              f" to a bot capped on a fanatic in the {CAP_LOOKBACK_MS // 1000} s before: {capped}")
     deaths = report["deaths"]
     lost = sum(1 for death in deaths if death[3])
     kinds = collections.Counter(ADDS.get(trace.entries.get(death[2]), "?") for death in deaths)
