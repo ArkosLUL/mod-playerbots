@@ -307,3 +307,84 @@ spat; a kiter revived earlier reads `died` too). Not in the `--summary`.
 **Next window should show:** nothing new for Putricide until the question
 is answered; a re-pull of this build checks the Expunged Gas and
 `--chases` figures above for spread.
+
+## Round 5 (build `d98c29b4a`)
+
+**Read:** both window reports again (25n job 1, 25h job 2; round 4 changed
+only the reader, so no newer window ran him); all 60 traces through the
+merged `--chases` and `--abom`, with the new rides view below.
+
+**Deaths by the blow,** the same 60 wipes as round 4 (25N 2:03-5:29, 25H
+1:34-3:12):
+
+- 25N A: Expunged 115, Transformation 63, Eruption 38, melee 33, Bloat 23.
+- 25N B: Expunged 138, Eruption 59, melee 33, Transformation 26, Slime 16.
+- 25N C: Expunged 159, Eruption 55, Transformation 31, melee 30, Bloat 17.
+- 25H A: Eruption 121, Transformation 69, Expunged 40, Bloat 30, melee 18.
+- 25H B: Expunged 89, Eruption 61, Transformation 57, melee 37, Bloat 28.
+- 25H C: Eruption 77, Expunged 73, Transformation 65, Bloat 30, melee 29.
+
+**Stop rules:** 0 of 10 clean in every composition. Expunged Gas is picked
+for the second round (round 4 asked, this round builds), so not stuck.
+
+**Previous verdict:** round 4 changed only the reader; with no newer build
+the round 3 gate's verdict stands (holds on the wear, costs the spit).
+
+**Picked: Expunged Gas** (614), the fix decision 24 orders. The merged
+`--chases` reproduces round 4: 25N unslowed 98, caught 42 (346 dead), spat
+68, caught 11 (73); 25H unslowed 77, caught 21 (179), spat 61, caught 3
+(23). New `--abom` rides: 25N 110 (101 exits, 6 lost with the driver, 3 at
+the pull's end), 61 exiting with 45+ energy and no cloud spat in their last
+20 s (median 72); 25H 71 (65, 5, 1), 36 such (median 64). The chases that
+followed those exits with no abomination up, unslowed:
+
+| | chases | caught | dead |
+|---|---|---|---|
+| 25N A / B / C | 15 / 11 / 14 | 7 / 6 / 12 | 49 / 33 / 75 |
+| 25H A / B / C | 6 / 12 / 9 | 5 / 5 / 3 | 11 / 60 / 21 |
+
+A ride up with 45+ at the bloat yet no spit came 3 times in 175 unslowed
+chases, so range and sight are not the loss.
+
+Second cause, same gate: any slow on a cloud counted as spent. icch30
+`631_55_…_1796660291`: Icigab spat the cloud chasing Icigat at 1:24.69; it
+re-picked Icigag at 1:44.78 with its 20 s slow (a 20 yd/s missile) nearly
+gone; Icigab, eating until 1:38 and at 99 energy, exited at 1:46.6 because
+the old loop skipped a slowed cloud (`PutricideAbomination.cpp:213-217` on
+`d98c29b4a`) and saw no unslowed one; the chase was caught at 6 stacks
+after 8.8 s, 19 dead.
+
+**Classified:** decision 24 (round 4's question), now a bug against it.
+
+**Fix** (`src/Ai/Raid/ICC/Putricide/` only, no shared code):
+
+- `PutricideAbomination.cpp:228`: `spitHeld` is 45+ energy while some live
+  cloud is not covered or none is; with no puddle left the rider exits only
+  without it (`:251`), and spits an ooze from 45 only without it (`:238`).
+- `PutricideState.cpp:96` `CloudSlowCovers`: a slow covers a cloud while
+  its remaining duration reaches the victim's bloat down to 2 stacks at 2 s
+  a stack, 16 s for a cloud re-picking (2 stacks, the spit's and the melee's
+  threshold).
+
+**Review fix:** the exit dismisses the abomination and cancels a spit still
+in flight (`Unit::CleanupBeforeRemoveFromMap`), and a held ride with no
+puddle spits from 45-89, so it would exit the next tick and lose the slow. On
+`d98c29b4a` and the two builds before, all 5 clouds still chasing after an
+exit within their spit's flight ran on at 8 yd/s. The spit's cooldown stamp
+now spans its flight (`PutricideActions.cpp` `SpitRecoveryMs`) and the exit
+waits it out (`PutricideAbomination.cpp` `spitInFlight`); `--abom` marks a
+spit an exit cancelled.
+
+**Reader:** `--abom` lists each ride: first and last snapshot, peak and last
+energy, how it ended (`exit` noted up to 3 s before, `died`, `phase 3`,
+`pull end`, `lost`), and marks `holding a spit` an exit with 45+ and no
+cloud spat in its last 20 s. Not in the `--summary`. 38 tests pass;
+pb-check green.
+
+**Next window should show:** `--abom` exits holding a spit near 0 (61 and
+36), bar a riding tank leaving to pick him up, and no spit cancelled; `--chases` unslowed chases
+with no abomination up well under 25N 62, 25H 56, so Expunged Gas deaths
+under 412 and 202. Watched cost: Transformation uptime to the first death
+above 44/40% and its deaths (120/191) and eruption deaths (152/259) up; on
+25H slowed kiters die to their own bloat (47 of 61 spat chases), so Bloat
+deaths (88) may rise. Judge per composition.

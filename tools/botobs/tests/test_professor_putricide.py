@@ -475,6 +475,46 @@ class Wear(unittest.TestCase):
             "  1 eruption death(s), health before the blow: median 35%, 35-35%\n"))
 
 
+def healing() -> list[dict]:
+    def at(when: int, health: float, moving: int) -> dict:
+        return {"t": when, "e": "snap",
+                "u": [[MEND, 4356.0, 3205.0, 389.4, 0.0, health, 80.0, 0, moving, 0, 0, 0, 0, 80.0],
+                      [ARCANE, 4356.0, 3200.0, 389.4, 0.0, health, 80.0, 0, 0, 0, 0, 0, 0, 80.0]]}
+    records = pull() + [
+        walk(36100, MEND, "icc putricide stand"),
+        walk(37900, MEND, "icc putricide stack"),
+        at(36500, 40.0, 1), at(38000, 40.0, 1), at(40000, 40.0, 0), at(50000, 100.0, 0),
+        aura(40000, SHIV, 72836, OOZE),
+        {"t": 37000, "e": "heal", "s": MEND, "d": ARCANE, "sp": 48071, "a": 3000, "oh": 0, "hp": 50.0},
+        {"t": 41000, "e": "heal", "s": MEND, "d": ARCANE, "sp": 48071, "a": 7000, "oh": 1000, "hp": 60.0},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", float("-inf")))
+
+
+class Healers(unittest.TestCase):
+    def test_rows_split_by_band_and_motion(self):
+        data = pp.healer_rows(load(healing()))
+        under, over = data["rows"][(MEND, True)], data["rows"][(MEND, False)]
+        self.assertEqual((under["ms"], under["healed"], dict(under["walks"])),
+                         ({False: 10000, True: 3500}, {False: 6000, True: 3000}, {"stand": 1500, "stack": 2000}))
+        self.assertEqual((over["ms"], over["healed"]), ({False: 111600, True: 0}, {False: 0, True: 0}))
+        self.assertEqual((data["repicks"], dict(data["gap"])),
+                         ([(36000, 40000)], {"all": 3500, "moving": 3500, "stand": 1500}))
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_healers, load(healing())), (
+            "HEALERS\n"
+            "  up to the first death at 2:35.000: each healer's time by the raid's mean health, the\n"
+            "  share of it moving and the walks that moved it, its healing a second standing and moving\n"
+            "\n"
+            "    Mend            raid under 80%    14 s  moving  25%  heals 0.6k still, 0.9k moving  "
+            "stack 57%, stand 42%\n"
+            "    Mend            raid 80%+        112 s  moving   0%  heals 0.0k still, - moving\n"
+            "\n"
+            "  between an eruption and the next adhesive (1, median 4.0 s): healers moving 100%, walking back to a "
+            "slot 42%\n"))
+
+
 class Cheats(unittest.TestCase):
     def test_own_keys_only_and_the_rest_counted(self):
         self.assertEqual(printed(pp.show_cheats, load(pull())), (
