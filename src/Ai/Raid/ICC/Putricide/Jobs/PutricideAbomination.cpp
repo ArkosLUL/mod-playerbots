@@ -196,11 +196,16 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         uint32 const slowId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_REGURGITATED_OOZE, abo);
         Creature* cloud = nullptr;
         bool cloudSlowed = false;
-        for (Creature* unit : Resolve(bot, st->clouds))
+        for (Add const& add : st->clouds)
         {
+            Creature* unit = bot->GetMap()->GetCreature(add.guid);
+            if (!unit || !unit->IsAlive() || !unit->IsInCombat())
+                continue;
+
             if (unit->HasAura(slowId))
                 cloudSlowed = true;
-            else if (!cloud && abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
+            else if (!cloud && !CloudRepicking(add) && !unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE) &&
+                     abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
                 cloud = unit;
         }
 

@@ -2,11 +2,14 @@
 """Read a Professor Putricide pull from a RaidObs trace: the adds, the abomination, the plagues, the dodges.
 
     professor_putricide.py <file>            every section
+    professor_putricide.py <file> --summary  the banner and --bursts
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
+    professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver and its duty, every Regurgitated Ooze
+    professor_putricide.py <file> --abom     the driver and its duty, every Regurgitated Ooze cast and its cloud's chase
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
+    professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
     professor_putricide.py <file> --spread   the boss spot, the rings' hold and the ring slots
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
@@ -34,6 +37,14 @@ What the generic views miss here:
 - **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (melee off
   a cloud about to re-pick) or `carrier`; branch `move`, `tight` or `cross`; `hold`, `<hazard> none`,
   `<hazard> locked`, `pinned`.
+- **A Regurgitated Ooze shows only as its `cast`**: `aura` rows are written for players alone, so the
+  slow landing on a cloud leaves none. `--abom` names the bloated player the cloud was chasing at the
+  cast, `no victim` when it was still spawning or re-picking, which wastes the 20 s slow.
+- **`--bursts` groups `dmg` rows** of one Ooze Eruption or Expunged Gas within 300 ms: an eruption is
+  shared among everyone within 10 yd of the ooze, so its players hit is the stack that made it; an
+  Expunged Gas names the kiter it caught and the bloat stacks left, which set its damage.
+- **`--walks` reads `move` rows refused with `r=wait`**: the bot was still booked on another walk at
+  the same priority or higher, named by its last accepted move.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.slot` counts from 1**: 1-14 the 12 yd ring, 15-38 the 22 yd one; `0` is a release. **`pp.rings`**
   is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd off it unless a bot
@@ -52,7 +63,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, first_deaths, notes  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, first_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "professor-putricide"
 TITLE = "Professor Putricide"
@@ -63,11 +74,17 @@ GASEOUS_BLOAT = (70672, 72455, 72832, 72833)
 MUTATED_PLAGUE = (72451, 72463, 72671, 72672)
 UNBOUND_PLAGUE = (70911, 72854, 72855, 72856)
 REGURGITATED_OOZE = (70539, 72457, 72875, 72876)
+OOZE_ERUPTION = (70492, 72505, 72624, 72625)
+EXPUNGED_GAS = (70701,)
+BURST_MS = 300
+BLOW_MS = 200
+WALK_PREFIX = "icc putricide "
 KITE_BRANCHES = ("away", "wall", "cross", "none", "locked")
 SWAP_KINDS = ("take", "share", "back", "pickup")
 PLAGUE_BRANCHES = ("hold", "clear", "pass")
 SHARE_FLOOR = 25
 INNER_SLOTS = 14
+GAS_CLOUD = 37562
 
 
 def mine(trace: Trace) -> bool:
@@ -113,6 +130,68 @@ def show_phases(trace: Trace) -> None:
     print(f"    {'from':>9}  {'held':>9}  phase")
     for value, start, stop in steps:
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {value}")
+
+
+def burst_rows(trace: Trace) -> list[dict]:
+    """Per Ooze Eruption or Expunged Gas: `when`, `spell`, `source`, the players `hit`, the ones it
+    `killed`, the per-hit damage `low`/`high` with absorbs, and `on`, the ooze victim or caught kiter."""
+    roster = roster_guids(trace)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    bursts: list[dict] = []
+    for rec in trace.of("dmg"):
+        spell = rec.get("sp")
+        if (spell not in OOZE_ERUPTION and spell not in EXPUNGED_GAS) or rec.get("d") not in roster:
+            continue
+        last = bursts[-1] if bursts else None
+        if not last or last["spell"] != spell or rec["t"] - last["when"] > BURST_MS:
+            last = {"when": rec["t"], "spell": spell, "source": rec.get("s"), "hit": set(), "killed": set(),
+                    "amounts": []}
+            bursts.append(last)
+        last["hit"].add(rec["d"])
+        last["amounts"].append((rec.get("a") or 0) + (rec.get("ab") or 0))
+        if any(0 <= when - rec["t"] <= BLOW_MS for when in deaths.get(rec["d"], ())):
+            last["killed"].add(rec["d"])
+    for burst in bursts:
+        burst["low"], burst["high"] = min(burst["amounts"]), max(burst["amounts"])
+        burst["on"] = burst_victim(trace, burst)
+    return bursts
+
+
+def burst_victim(trace: Trace, burst: dict) -> tuple[int, int] | None:
+    """The eruption's rooted victim `(guid, 0)`, or the kiter an Expunged Gas caught `(guid, stacks)`."""
+    if burst["spell"] in OOZE_ERUPTION:
+        removed = [rec for rec in trace.of("aura") if rec.get("sp") in ADHESIVE and rec.get("r")
+                   and -BLOW_MS <= rec["t"] - burst["when"] <= 50]
+        return (removed[-1]["d"], 0) if removed else None
+    return bloat_at(trace, burst["source"], burst["when"] - 1)
+
+
+def kilo(amount: int) -> str:
+    return f"{amount / 1000:.1f}k"
+
+
+def show_bursts(trace: Trace) -> None:
+    if refuse(trace, "BURSTS"):
+        return
+    bursts = burst_rows(trace)
+    if not bursts:
+        print("  no Ooze Eruption or Expunged Gas hit a player")
+        return
+    print("  each Ooze Eruption (shared within 10 yd of the ooze) and Expunged Gas (the whole raid)\n")
+    for burst in bursts:
+        eruption = burst["spell"] in OOZE_ERUPTION
+        on = burst["on"]
+        if on is None:
+            whom = ""
+        elif eruption:
+            whom = f"on {trace.name(on[0])}"
+        else:
+            whom = f"caught {trace.name(on[0])} at {on[1]} stacks"
+        print(f"    {clock(burst['when']):>9}  {'Ooze Eruption' if eruption else 'Expunged Gas':<13}  "
+              f"{len(burst['hit']):>2} hit  {len(burst['killed']):>2} died  "
+              f"{kilo(burst['low'])}-{kilo(burst['high'])}  {whom}".rstrip())
 
 
 def aura_windows(trace: Trace, spells: tuple[int, ...]) -> list[dict]:
@@ -196,13 +275,40 @@ def show_abom(trace: Trace) -> None:
     counts = duty_counts(trace)
     if counts:
         print("  duty switches: " + ", ".join(f"{duty} {n}" for duty, n in sorted(counts.items())))
-    spits = aura_windows(trace, REGURGITATED_OOZE)
+    spits = spit_rows(trace)
     if not spits:
-        print("  no Regurgitated Ooze landed")
+        print("  no Regurgitated Ooze cast")
         return
-    print(f"  {len(spits)} Regurgitated Ooze")
-    for row in spits:
-        print(f"    {clock(row['start']):>9}  {trace.name(row['victim'])}")
+    print(f"  {len(spits)} Regurgitated Ooze cast(s), each with the chase its cloud was on")
+    for when, target, chase in spits:
+        if target not in trace.entries or trace.entries[target] != GAS_CLOUD:
+            shown = "-"
+        elif chase is None:
+            shown = "no victim"
+        else:
+            shown = f"chasing {trace.name(chase[0])} at {chase[1]} stacks"
+        print(f"    {clock(when):>9}  {trace.name(target)}  {shown}")
+
+
+def bloat_at(trace: Trace, cloud: int, when: int) -> tuple[int, int] | None:
+    """`(victim, stacks)` of the Gaseous Bloat `cloud` had on a player at `when`, None when it had none."""
+    held: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        if rec["t"] > when:
+            break
+        if rec.get("sp") not in GASEOUS_BLOAT or rec.get("s") != cloud:
+            continue
+        if rec.get("r"):
+            held.pop(rec["d"], None)
+        else:
+            held[rec["d"]] = rec.get("st") or 1
+    return next(iter(held.items()), None)
+
+
+def spit_rows(trace: Trace) -> list[tuple[int, int, tuple[int, int] | None]]:
+    """`(when, target, chase)` per Regurgitated Ooze cast; `chase` is its target cloud's `bloat_at`."""
+    return [(rec["t"], rec.get("tgt", 0), bloat_at(trace, rec.get("tgt", 0), rec["t"]))
+            for rec in trace.of("cast") if rec.get("sp") in REGURGITATED_OOZE]
 
 
 def plague_peaks(trace: Trace) -> dict[int, int]:
@@ -302,6 +408,60 @@ def show_dodges(trace: Trace) -> None:
     print("\n  by bot: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in per_bot.most_common()))
 
 
+def short_walk(name: str | None) -> str:
+    name = name or "?"
+    return name[len(WALK_PREFIX):] if name.startswith(WALK_PREFIX) else name
+
+
+def refused_walks(trace: Trace) -> list[tuple[int, int, str, str]]:
+    """`(when, bot, walk, holder)` per encounter walk refused behind another booking, the holder being
+    the walk of the bot's last accepted move."""
+    last_ok: dict[int, str] = {}
+    rows = []
+    for rec in trace.of("move"):
+        walk = rec.get("by") or ""
+        if rec.get("ok"):
+            last_ok[rec["g"]] = walk
+        elif rec.get("r") == "wait" and walk.startswith(WALK_PREFIX):
+            rows.append((rec["t"], rec["g"], walk, last_ok.get(rec["g"], "?")))
+    return rows
+
+
+def stack_starts(trace: Trace) -> list[tuple[dict, int, int]]:
+    """Per Volatile Ooze victim: its `aura_windows` row, the bots whose stack walk started in that
+    window, and how many of them had their first one refused."""
+    moves = [rec for rec in trace.of("move") if rec.get("by") == WALK_PREFIX + "stack"]
+    rows = []
+    for window in aura_windows(trace, ADHESIVE):
+        first: dict[int, bool] = {}
+        for rec in moves:
+            if window["start"] <= rec["t"] <= window["stop"]:
+                first.setdefault(rec["g"], bool(rec.get("ok")))
+        rows.append((window, len(first), sum(1 for ok in first.values() if not ok)))
+    return rows
+
+
+def show_walks(trace: Trace) -> None:
+    if refuse(trace, "WALKS"):
+        return
+    refused = refused_walks(trace)
+    if not refused:
+        print("  no encounter walk was refused behind another")
+    else:
+        print("  encounter walks refused behind another booking, by the walk holding the bot")
+        holders: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+        for _, _, walk, holder in refused:
+            holders[walk][short_walk(holder)] += 1
+        for walk, seen in sorted(holders.items(), key=lambda item: -sum(item[1].values())):
+            shown = ", ".join(f"{holder} {n}" for holder, n in seen.most_common())
+            print(f"    {short_walk(walk):<12}  {sum(seen.values()):>4}  {shown}")
+    starts = [row for row in stack_starts(trace) if row[1]]
+    if starts:
+        print("\n  stack walks per ooze victim: bots that started one, and how many were first refused")
+        for window, walkers, held in starts:
+            print(f"    {clock(window['start']):>9}  {trace.name(window['victim'])}  {walkers} walking, {held} held up")
+
+
 def slot_name(value: str) -> str:
     if not value.isdigit():
         return value
@@ -351,17 +511,20 @@ def show_cheats(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
+    ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty and Regurgitated Ooze", show_abom),
+    ("abom", "the abomination's driver, duty and each Regurgitated Ooze cast", show_abom),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
+    ("walks", "encounter walks refused behind another, stackers held up", show_walks),
     ("spread", "the boss spot, the rings' hold and the ring slots", show_spread),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("bursts",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
