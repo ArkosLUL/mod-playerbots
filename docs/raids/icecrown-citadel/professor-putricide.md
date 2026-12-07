@@ -126,7 +126,7 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | Casters and healers in one loose group 6.5-16 yd from the spot, hunters and overflow behind it at 22 | The user's choice; on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%; goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Rings round the spot at 12 and 22 yd (through `6fb528b18`); guides: ranged spread at range, dodging every goo |
 | The group behind him, turned only when the spot moves or slots crowd out, bombs counted armed | Melee stand behind him (83% of those within 12 yd on `6fb528b18`), so their ooze victims are near; the spot leaves a bomb at once, its blast arms at 8 s | Any free side; the bombs' current reach, which walks the group onto them and off again |
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
-| Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (51 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
+| Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim | Wowhead: run at 2-3 stacks | none |
@@ -210,8 +210,8 @@ first death the raid hit ticked 44% (25N) and 40% (25H) of the time, about half 
 **Open**, ranked:
 
 1. Expunged Gas: the gated ride's spit energy is gone before the next cloud, and an unslowed cloud
-   catches its kiter in 7-10 s, mostly at 6-7 stacks; on 25N 42 of 100 unslowed chases were caught and
-   11 of 66 spat ones, 6 stacks killing about 7 a catch and 7 about 13. Whether to hold a ride for the
+   catches its kiter in 7-10 s, mostly at 6-7 stacks; on 25N 42 of 98 unslowed chases were caught and
+   11 of 68 spat ones, 6 stacks killing about 7 a catch and 7 about 13. Whether to hold a ride for the
    spit is the user's call.
 2. The abomination's raid hit wears the raid down for the eruptions to finish.
 3. Eruptions on a part stack: 39-40% of stack walks start past 15 yd of the victim, and 73-74% of

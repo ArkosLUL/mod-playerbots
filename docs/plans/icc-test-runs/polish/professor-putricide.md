@@ -30,7 +30,7 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   71-72%, 20-25 yd 45-55%, past 25 yd 16-20%. The adhesive's target is
   picked at the end of its 3 s cast, so nobody can move early.
 - Cloud: 8.05 yd/s against the kiter's 7, and it reaches its kiter at 9.4 yd
-  (median snapshot gap before the Expunged Gas, 51 catches on `d98c29b4a`).
+  (median snapshot gap before the Expunged Gas, 77 catches on `d98c29b4a`).
   A pure-pursuit sim of the 36 yd kite disk at that reach catches the current
   leg rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with
   5 s of Nitro Boosts); real unslowed catches come at 7-10 s, far starts
@@ -39,7 +39,7 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   Gas hits the whole raid for the per-stack amount (25N 1.5k) times
   s(s+1)/2: on 25N a catch at 6 stacks killed about 7, at 7 about 13, at 5
   or fewer almost none. On 25H the bloat's own ticks (1.9k a stack) kill the
-  kiter in most chases (84 of 138 on `d98c29b4a`).
+  kiter in most chases (83 of 138 on `d98c29b4a`).
 - Mutated Transformation hits all but the driver every 2 s while the
   abomination lives (25N 2.9k, 25H 4.4k). Driving all of P1-P2
   (`3a80eba9f`) it ticked 90% (25N) and 72% (25H) of the time up to the
@@ -50,7 +50,7 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   dismisses it and a new one starts at 0. On `d98c29b4a` 90 of 110 25N rides
   reached 45, but the first (from 0:23, 60-100 energy) exits at 0:41-1:18,
   before the first bloat (median 1:22): the abomination was up at it in 10
-  of 30 25N and 13 of 30 25H pulls.
+  of 30 25N and 14 of 30 25H pulls.
 - Wipe shape on `d98c29b4a`: 25N dies to the first or second unslowed catch
   (Expunged Gas first deaths median 2:06, 6-9 stacks, 13-23 dead a catch);
   25H dies in P1 at 1:00-1:20 as eruptions finish worn players (health
@@ -168,13 +168,13 @@ to 115, B 46 to 138, C 102 to 159, 25H A 61 to 40, B 29 to 89, C 43 to 73;
 direct. Spot fallback: 0 A-B-A flips within 3 s on either window.
 
 **Picked: Expunged Gas** (614 deaths). Chases on 25N: 166 bloats; with no
-spit on the cloud from 20 s before, 100, caught 42 (346 dead); spat 66,
-caught 11 (73 dead). 25H: 138; unslowed 80, caught 21 (179 dead); spat 58,
+spit on the cloud from 20 s before, 98, caught 42 (346 dead); spat 68,
+caught 11 (73 dead). 25H: 138; unslowed 77, caught 21 (179 dead); spat 61,
 caught 3 (23). 25N catch stacks: 6 killed 121 in 17 catches, 7 183 in 14, 8
 38 in 3, 9 64 in 3, 5 or fewer 13 in 16.
 
 Root cause, two parts. (1) The cloud reaches its kiter at 9.4 yd (median
-snapshot gap before the catch; 25N 33, 25H 18, quartiles 8.8-9.7). With
+snapshot gap before the catch; 25N 53, 25H 24, quartiles 9.0-9.7). With
 that reach the sim (36 yd disk, cloud 8.05, kiter 7) catches the current
 leg rule in a median 7.4 s (9.6 s with 5 s of Nitro Boosts, as the traces
 show bots using), and a farthest-endpoint rule the same; real unslowed
@@ -189,7 +189,7 @@ none lives. iccn5 B `631_2_…_1796660192`: ride 0:23.9-1:04.4 peaked at 92
 (two spits); the 1:24.1 bloat ran unslowed, caught at 6 stacks, 4 dead; a
 new ride at 1:33.9 had 0 energy at the 1:36.7 bloat, caught at 9 stacks
 after 2.3 s, 18 dead. Abomination up at the first bloat: 25N 10 of 30, 25H
-13 of 30.
+14 of 30.
 
 **Classified: plan change.** Keeping the abomination up with a spit's
 energy until the next cloud overrides the user's "drive only while puddles
@@ -215,7 +215,8 @@ targets the loss and keeps the gate's savings when no spit is banked;
 **Reader:** `--chases` (each bloat: the gap to its cloud as it landed, the
 first spit on it from 20 s before, the abomination's energy, caught / kiter
 died / ran out / dropped, the gap at the catch; caught counts unslowed and
-spat). Not in the `--summary`. 35 tests pass.
+spat; a kiter revived earlier reads `died` too). Not in the `--summary`.
+36 tests pass.
 
 **Next window should show:** nothing new for Putricide until the question
 is answered; a re-pull of this build checks the Expunged Gas and

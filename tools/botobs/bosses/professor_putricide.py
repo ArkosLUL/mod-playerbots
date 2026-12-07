@@ -75,7 +75,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, first_deaths, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "professor-putricide"
 TITLE = "Professor Putricide"
@@ -234,9 +234,11 @@ def aura_windows(trace: Trace, spells: tuple[int, ...]) -> list[dict]:
     for row in open_at.values():
         row["stop"] = end
         rows.append(row)
-    dead = first_deaths(trace)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec["g"]].append(rec["t"])
     for row in rows:
-        row["died"] = row["start"] <= dead.get(row["victim"], -1) <= row["stop"]
+        row["died"] = any(row["start"] <= when <= row["stop"] for when in deaths.get(row["victim"], ()))
     return sorted(rows, key=lambda row: row["start"])
 
 

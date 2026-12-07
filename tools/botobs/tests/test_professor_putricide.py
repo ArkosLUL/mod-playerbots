@@ -275,6 +275,11 @@ class Chases(unittest.TestCase):
         records = [rec for rec in records if rec.get("e") != "death"]
         self.assertEqual([row["end"] for row in pp.chase_rows(load(records))], ["ran out", "dropped"])
 
+    def test_a_revived_kiter_dying_in_its_bloat_is_not_a_drop(self):
+        records = [rec for rec in chased() if not (rec.get("e") == "dmg" and rec.get("sp") == 70701)]
+        records.insert(2, {"t": 100000, "e": "death", "g": ARKOS, "killer": OOZE})
+        self.assertEqual([row["end"] for row in pp.chase_rows(load(records))], ["ran out", "died"])
+
     def test_section(self):
         self.assertEqual(printed(pp.show_chases, load(with_energy(chased(), 149000, 48.0))), (
             "CHASES\n"
