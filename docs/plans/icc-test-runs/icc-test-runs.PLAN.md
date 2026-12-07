@@ -136,6 +136,23 @@ which rewrote them after those docs were written.
 29. **Deathwhisper phase 1** (2026-12-07): ranged damage dealers stay on her
     through phase 1 while melee kill the adds. Not gated to heroic if it
     clearly improves the fight overall; heroic only if normal loses by it.
+30. **Heroic-only changes** (2026-12-07): a change runs at every difficulty
+    unless the mechanic it answers exists only on heroic, or a window shows
+    normal loses by it.
+31. **Valithria abomination** (2026-12-07): after the worms, ahead of the
+    archmages.
+32. **Blood Prince heroic stand-in** (2026-12-07): Keleseth's stand-in
+    (decision 18) is a DK damage dealer, then a paladin damage dealer, then a
+    warlock.
+33. **Lich King leftover spirits** (2026-12-07): phase 2 spirits nobody took
+    are held 12+ yd north of the spare tank's spot, navprobed first.
+34. **Blood-Queen 10-man Fear Ward** (2026-12-07): at every fear the keeper
+    wards the first fear target without a ward.
+35. **Blood-Queen melee groups** (2026-12-07): melee stand in five small groups
+    (behind her, ±60°, ±120°) at every difficulty.
+36. **Rotface Vile Gas overflow** (2026-12-07): on heroic, a healer or ranged
+    left without an outer spot takes one about 16.5 yd out in the widest clear
+    gap.
 
 ## Facts
 
