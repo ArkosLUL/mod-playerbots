@@ -391,7 +391,6 @@ def tank_snap(when: int, target: int) -> dict:
 
 
 def swap_pull() -> list[dict]:
-    # He opens on Bulwark, flicks to Aegis, and the kite duty lands on Bulwark for the rest of the pull.
     return pull()[:3] + [
         note(100, 0, "rf.kiter", "0"), note(200, 0, "rf.kiter", str(AEGIS)), note(2000, 0, "rf.kiter", str(BULWARK)),
         tank_snap(0, BULWARK), tank_snap(2000, AEGIS), tank_snap(12000, STRIKE), tank_snap(14000, AEGIS),

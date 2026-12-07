@@ -643,8 +643,7 @@ def show_bursts(trace: Trace) -> None:
 def tank_rows(trace: Trace) -> dict:
     rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
-    kiters = [(int(value) if value.isdigit() else 0, start, stop)
-              for value, start, stop in latch_spans(trace, "rf.kiter", icc.pull_end(trace))]
+    kiter_at = kiter_lookup(trace)
     snaps = [snap for snap in frames(trace) if snap["t"] >= 0]
     held: collections.Counter = collections.Counter()
     opener = 0
@@ -661,8 +660,7 @@ def tank_rows(trace: Trace) -> dict:
         target = boss[7]
         held[target] += step
         opener = opener or (target if target in tanks else 0)
-        kiter = next((guid for guid, start, stop in kiters if start <= when < stop), 0)
-        if opener and kiter == opener and any(units[guid][5] > 0 for guid in tanks - {opener} if guid in units):
+        if opener and kiter_at(when) == opener and any(units[guid][5] > 0 for guid in tanks - {opener} if guid in units):
             kited += step
         if target != current:
             if current and current not in tanks and since >= OFF_TANK_FROM_MS and when - since >= OFF_TANK_MIN_MS:
@@ -682,6 +680,7 @@ def show_tanks(trace: Trace) -> None:
     if not total:
         print("  Rotface never sampled")
         return
+
     def label(guid: int) -> str:
         return "pet" if guid in trace.owners else trace.role(guid)
 
