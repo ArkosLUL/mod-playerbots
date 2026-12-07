@@ -204,3 +204,84 @@ s); tank reach walks 135 → 15; swings during a pull 186 → 85; open pulls 41
 of 60 → 34 of 62 (open phases A 8 of 20, B 7 of 16, C 16 of 20). 25n open
 18 → 2, swings 44 → 0, clean A 10, B 10, C 10. 25h clean unchanged (A 6, B 2,
 C 6 vs 6, 2, 8; no regression call from one build).
+
+## Round 4 (build `98994c87b`)
+
+**Read:** `w132-lord-marrowgar-25n-job1.md`, `w132-lord-marrowgar-25h-job2.md`
+(30 valid pulls each); `--recentre` and `--slices` on every trace, `--impaled`
+over all 60; main-tank timelines icch17 (`631_44_…209`) 1:22-1:46, icch24
+(`631_49_…233`) 2:45-3:00, icch7 (`631_38_…205`) 0:00-0:20 and 2:52-3:11;
+icch20 (`631_53_…216`) off-tank track, acts and snapshot cast column; `hz`
+patches by the pull walk in icch17 and icch7; heals on the tanks in icch26
+(`631_60_…234`) 0:33-0:39.4; snapshot casts of 58887 after the engage in all
+60.
+
+**Deaths:** 25n: Bone Slice 6 (iccn22 5, iccn30 1). 25h: Bone Slice 133,
+Impaled 6, his melee 5, Bone Storm 5, Coldflame 4. icch20 B wipe: off-tank in
+a Ritual of Souls channel at the door 0-12.9 s, main tank dead alone 0:18.
+icch26 B wipe: stacked tanks, bear dead 0:39, warrior 0:43. icch17 B wipe:
+phase 2 from 180, pull held 7.4 s, healer and ranged 1:35 walking past the
+held tank, main tank 1:45.8 on the walk back, off-tank 16 yd behind. icch24
+C wipe: phase 3 from 180, held 9.1 s, ranged and healer 3:03, main tank 3:08.9
+with the off-tank 9 yd off. icch7 A kill 8: two melee at 0:16 (he walked onto
+the tank spot), phase 3 held 12.4 s, off-tank 25-36 yd off 3:05-3:08. icch14
+B 4: phase 3 from 180, four melee 3:04-3:06, main tank 3:06 with the off-tank
+15 yd off. icch5, icch29 (B), icch28 (A) 3 each; icch27 (C) 2, phase 3 held
+6.9 s.
+
+**`--slices` (25h, 30 pulls):** in reach 1474, farther 35, dead 26; beside a
+tank 28 (27 killed); non-tank swings 49 (83 killed); a tank died in 10 pulls,
+6 with the other tank within 5 yd, 4 with it 9-39 yd off.
+
+**`--recentre`:** 25h: 80 pulls, 23 open at Bone Slice (post-storm 18 of 50,
+engage 5 of 30), 19 swings during one (15 post-storm), short 27 s, held
+135 s; deaths in a phase's first 25 s 52: from 180 (8-30 yd off) 19 phases
+39, from 60/300 32 phases 3, engage 8, near the spot 2. 25n: 85 pulls, 2
+open, 0 swings, 4 deaths.
+
+**Picked:** the recentre from the 180 anchor held by Coldflame. Root cause,
+two paths in `MarrowgarStands.cpp`:
+
+- `TankWalk` looked for a clear point only on the segment from the stand back
+  toward the tank, and the lines aimed at the raid on the stack run along that
+  segment. icch17 1:28.5-1:35.0: tank at (-390.5, 2205.8), 9 yd short of the
+  pull point (-383.37, 2211.29); patches every 7 yd from (-400.9, 2211.3) to
+  (-365.9, 2211.9) covered the segment, while (-383.4, 2205.3), 6 yd south of
+  the pull point, sat 7.1 yd from the nearest. icch7 2:52.9-3:00.5: held from
+  the start, storm patches and a line along the walk.
+- `MainTankSpot` ended a pull only at 5 yd (`RECENTRE_DONE`) or on the pull
+  point. icch17: he stood 6.0 yd off from 1:28.7 while the tank waited out the
+  patch; the pull ended 1:40.3, and the walk back passed 3.5 yd from his
+  centre at 1:43.5 with Bone Slice live since 1:33.7. Of the 18 open
+  post-storm pulls, he stood within 8 yd before Bone Slice in 8 (icch17 5.0 s
+  before, icch24 4.8 s).
+
+Second, independent and small: icch20's bear channelled Ritual of Souls
+(58887) from before the engage to 12.9 s; `icc lm move to stand` FAILED at
+0:00.302 (`WalkTo` refuses under `IsMovementPreventedByCasting`) and the
+Coldflame dodge's interrupt freed it at 13.1 s. 23 of 60 pulls had a member
+channelling past the engage, up to 18.5 s; a tank only here.
+
+**Fix (bug):** `TankWalk` searches rings round the stand 1 yd apart, out to
+2.5 yd nearer the stand than the tank, on 9 bearings 22.5° apart over the
+half facing the tank, nearest the tank first; a pull ends once he settles
+within 8 yd (`RECENTRE_START`) or the tank is on the pull point
+(`RECENTRE_DONE` still resets the pull count); `IccLmMoveToStandAction`
+breaks a pinning cast before a tank stand walk. Reader: `--recentre` adds the
+deaths in each phase's first 25 s (column `dead`). Marrowgar files and its
+reader only; no shared code. The uncommitted draft left by the cut-off lead
+(inner bots crossing Coldflame into him, constants only) was edited back out.
+
+**Next window should show:** 25h `--recentre` well under 18 open post-storm
+pulls and 15 swings during one, held well under 135 s, deaths in a phase's
+first 25 s from the 180 anchor well under 39; no tank channelling 58887 after
+the engage; tank Coldflame deaths still near 0 (the cost of crossing
+sideways); 25h A and C 8+ clean; 25n still 8+ clean per design.
+
+**Previous fix (r3, tanks walk through Coldflame):** worked in part. Open
+post-storm pulls 34 of 62 → 18 of 50, swings during one 85 → 15, first tank
+deaths in a phase with a pull open 9 of 18 → 4 of 10; held time stayed (135 s).
+**Decision 28 (healer spikes first):** worked. 25h healers 213 spans, median
+1.7 s (2.6), 15 over 4 s (28), B worst at 2.0 s; others median 3.3 s (3.2),
+351 over 4 s (371); Impaled deaths 15 → 6. 25n healers median 1.1 s (1.8).
+25h clean A 6 → 9, B 2 → 7, C 6 → 9.

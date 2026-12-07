@@ -29,21 +29,36 @@ bool HoldsAnchor(Player* player)
     LmState const* state = LmStateOf(player);
     return state && AnchorOf(*state, player->GetGUID()) != 0;
 }
+
+LmState const* TankDutyState(Player* bot, PlayerbotAI* botAI)
+{
+    if (!bot || !bot->IsAlive())
+        return nullptr;
+
+    Creature* boss = GetLmBoss(botAI);
+    LmState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state)
+        return nullptr;
+
+    uint8 const duty = DutyOf(*state, bot->GetGUID());
+    return duty == static_cast<uint8>(IccLmDuty::MainTank) || duty == static_cast<uint8>(IccLmDuty::OffTank)
+               ? state
+               : nullptr;
+}
+}
+
+bool IsLmTankStanceDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->getClass() == CLASS_WARRIOR && bot->GetShapeshiftForm() != FORM_DEFENSIVESTANCE &&
+           TankDutyState(bot, botAI) && botAI->CanCastSpell("defensive stance", bot);
 }
 
 uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
-        return 0;
-
-    Creature* boss = GetLmBoss(botAI);
-    LmState const* state = boss ? LiveState(botAI) : nullptr;
+    LmState const* state = TankDutyState(bot, botAI);
     if (!state)
-        return 0;
-
-    uint8 const duty = DutyOf(*state, bot->GetGUID());
-    if (duty != static_cast<uint8>(IccLmDuty::MainTank) && duty != static_cast<uint8>(IccLmDuty::OffTank))
         return 0;
 
     uint32 const now = getMSTime();

@@ -376,6 +376,52 @@ class Impaled(unittest.TestCase):
         self.assertEqual(out.getvalue(), "IMPALED\n  nobody was Impaled\n")
 
 
+def melee(when: int, victim: int, amount: int, absorbed: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": BOSS, "d": victim, "sp": 0, "a": amount, "ok": 0, "sc": 1, "ab": absorbed,
+            "rs": 0, "hp": 100.0}
+
+
+def stance_pull(classes: dict[int, int]) -> list[dict]:
+    records = pull()[:-1]
+    for member in records[0]["roster"]:
+        member["c"] = classes.get(member["g"], 2)
+    return records + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        {"t": -5000, "e": "aura", "d": BULWARK, "s": BULWARK, "sp": 9634, "dur": -1},
+        melee(1300, WALL, 28000),
+        melee(3600, WALL, 29000, 1000),
+        melee(3700, BULWARK, 20000),
+        {"t": 6300, "e": "death", "g": WALL, "killer": BOSS, "auras": [[48162, 1, 100, SHIV, -1, 6300, 1]]},
+        {"t": 6900, "e": "aura", "d": WALL, "s": WALL, "sp": 71, "dur": -1},
+        melee(7500, WALL, 25000),
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+
+
+class Stance(unittest.TestCase):
+    def test_stance_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_stance(load(stance_pull({WALL: 1, BULWARK: 11})))
+        self.assertEqual(out.getvalue(), (
+            "TANK STANCE\n"
+            "  Wall         main tank  died 0:06.300 out of stance or form, after 2 plain swing(s), 58k; "
+            "Defensive Stance from 0:06.900\n"
+            "  Bulwark      off-tank   gained none in the pull\n"))
+
+    def test_a_gain_before_any_death_counts_the_swings_before_it(self):
+        records = stance_pull({WALL: 1})
+        records.insert(-1, {"t": 3000, "e": "aura", "d": WALL, "s": WALL, "sp": 71, "dur": -1})
+        self.assertEqual(lm.tank_forms(load(records)), [lm.TankForm(WALL, "main tank", (3000, "Defensive Stance"),
+                                                                    6300, [28000])])
+
+    def test_tanks_without_a_form_are_skipped(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_stance(load(stance_pull({})))
+        self.assertEqual(out.getvalue(), "TANK STANCE\n  no warrior or druid tank\n")
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         for trace in (Trace(FULL), load(pull(boss="lady-deathwhisper"))):

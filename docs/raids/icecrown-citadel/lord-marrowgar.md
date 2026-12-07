@@ -124,6 +124,11 @@ victim on every swing.
   Each takes the weakest ready button, so the cooldowns rotate over the storms. The class buttons
   (`HeldTankDefensiveNames()`) stay held over these casts until the tank is under 25%, when they stack on
   the first. A human tank in the victim's place gets `CallHumanTankDefensive` at the window and under 40%.
+- **Stance**: a warrior tank out of Defensive Stance takes it first (`icc lm tank stance`, above the
+  stand walk). The class stance node sits below the walk, so a warrior carrying no stance into the
+  engage walked to its stand without one for 9 s: his plain swings landed about 14% heavier, and
+  Shield Block and Taunt were unusable. Bear tanks shift within 1.5 s on their own, and forcing it
+  would undo a druid tank's caster form for Rebirth.
 - **Raid**: Bone Storm (ticks in [Mechanics](#mechanics)) is physical and unreduced by armor.
   `GetRaidCover` gets each 6 s of ticks (three) as a hit: the tick at 28 yd, the raid's mean distance as
   he ping-pongs between anchors, timed from the aura's remaining time (the core shortens the aura to the
@@ -164,40 +169,47 @@ door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, a
 main tank. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N passes on `98994c87b` (clean A 10, B 10, C 10; 6 deaths, all Bone Slice), as on `0f8518b8e`. 25H
-does not: clean A 9, B 7, C 9, 26 kills in 30; deaths Bone Slice 133, Impaled 6, his melee 5, Bone
-Storm 5, Coldflame 4. Tanks on him only and the off-tank following the main tank ([Layout](#layout),
-[Targeting](#targeting)) took the 25H swings at a tank with the other tank past 5 yd from 191 to 35,
-none on a spike. Tank buttons landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on
-`e01f91cf8`. Healers' spikes first took 25H healers' Impaled median from 2.6 s to 1.7 s (over 4 s 28
-of 198 to 15 of 213) and Impaled deaths from 15 to 6 on `98994c87b`; 25N healers 1.8 s to 1.1 s.
+25N passes on `6e1e78f04` (clean A 10, B 10, C 10; 1 death), as on `98994c87b` and `0f8518b8e`. 25H
+does not: clean A 10, B 6, C 10 on `6e1e78f04` (`98994c87b`: 9, 7, 9), all four wipes B; deaths Bone
+Slice 116, Impaled 7, his melee 5, Coldflame 5, Bone Storm 3. Tanks on him only and the off-tank
+following the main tank ([Layout](#layout), [Targeting](#targeting)) took the 25H swings at a tank
+with the other tank past 5 yd from 191 to 35 (15 on `6e1e78f04`), none on a spike. Tank buttons
+landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`. Healers' spikes first
+took 25H healers' Impaled median from 2.6 s to 1.7 s (over 4 s 28 of 198 to 15 of 213) and Impaled
+deaths from 15 to 6 on `98994c87b`; 25N healers 1.8 s to 1.1 s. Tank stands walking through
+Coldflame, to a clear point beside a line, and pulls ending with him within 8 yd ([Layout](#layout))
+took the 25H post-storm pulls still open as Bone Slice resumed from 34 of 62 to 5 of 54, swings
+during one from 85 to 5, and the deaths in the first 25 s of a phase opening from the 180 anchor from
+39 to 11 (`--recentre`), on `6e1e78f04`, with no tank dead to Coldflame. No tank channelled Ritual of
+Souls past the engage there (icch20's off-tank had for 13 s, a wipe).
 
-**Open**, ranked by 25H deaths on `98994c87b`:
+**Open**, ranked by 25H deaths on `6e1e78f04`:
 
-1. The recentre pull after a storm runs into Bone Slice. Walking tanks through Coldflame took
-   post-storm pulls open as Bone Slice resumed from 34 of 62 to 18 of 50, swings during one from 85
-   to 15. The rest held short 5-12 s with a line aimed at the raid running along the pull walk, nearly
-   all from the 180 anchor, where the pull walks east into the stack and back through the inner
-   group: the 19 phases opening there took 39 of the 52 deaths in a phase's first 25 s (`--recentre`
-   `dead`; 32 from 60 or 300 took 3), 2 of the 4 wipes. A held tank now walks to a clear point
-   beside the line, and a pull ends with him within 8 yd ([Layout](#layout)).
-2. Both tanks stacked still die to the shared swings when healing falls behind: 6 of 10 first tank
-   deaths at 25H had the other tank within 5 yd. B is the worst (protection warrior main tank, bear
-   off-tank): icch26 0:39, the bear took 91k in 6.4 s against 12k healing on it, the healers on the
-   main tank.
-3. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
-   then he takes a damage dealer and each swing kills two or three of the inner group (49 swings
-   killed 83 at 25H).
-4. Inner bots end up within Bone Slice's 5 yd of his victim as he walks after it or backs off it, or
-   as they walk to their stand past a tank still pulling: 28 hit (27 killed) at 25H.
-5. The engage: he follows the main tank from the door onto the tank spot and backs off it (icch7
-   0:16, two melee); a Ritual of Souls channel carried past the engage in 23 of 60 pulls, up to
-   18.5 s, and held icch20's off-tank 13 s, a wipe. Tanks now break it ([Layout](#layout)); other
-   members still lose that time, on every boss DC engages that way.
+1. The engage, design B: the protection warrior main tank walked to its stand with no stance until
+   9 s in, under plain swings landing from behind 14% heavier (median 27.9k against 24.5k in
+   Defensive Stance), and died at 0:06 in 3 of 10 B pulls, 5 of 40 over four builds; the paladin
+   main tanks of A and C never did in 80. icch26 then lost the bear alone to Bone Slice, a wipe; it
+   now takes the stance first ([Defensives](#defensives)).
+2. The engage: he chases a slowed main tank onto the tank spot. His swings from behind Dazed (1604)
+   icch5's walking main tank at 7.5 s (2 of 30 25H engages); he followed it 14 yd past his spot, the
+   inner group stood round him within 5 yd of the main tank, and Bone Slice killed 11, a wipe.
+3. The off-tank trails the main tank round Coldflame after a storm from 180: icch23 and icch29 lost
+   the main tank as Bone Slice resumed with the bear 8-15 yd off, both wipes; icch3 held a pull open
+   15 s, 5 splashed.
+4. Both tanks stacked still die to the shared swings when healing falls behind (icch11 2:01, icch15
+   0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`).
+5. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
+   then he takes a damage dealer and each swing kills two or three of the inner group (38 swings
+   killed 84 at 25H).
+6. Inner bots end up within Bone Slice's 5 yd of his victim as he walks after it or backs off it, or
+   as they walk to their stand past a tank still pulling: 22 killed at 25H, 16 of them in items 2
+   and 3.
+7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
+   pulls, up to 15 s), on every boss DC engages that way.
 
-**Next pulls should show:** 25H `--recentre` well under 18 post-storm pulls open as Bone Slice
-resumes and 52 deaths in a phase's first 25 s, `held` time well under 135 s; no tank channelling
-after the engage; 25N no worse than its baseline.
+**Next pulls should show:** 25H `--stance` with every warrior main tank in Defensive Stance within a
+second of the engage and no main tank dead before 0:10; B 8+ clean; A and C still 8+ clean; 25N no
+worse than its baseline.
 
 ## What a trace answers
 
@@ -221,4 +233,6 @@ casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at 
 tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--recentre` (per
 `normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
 `pull` spans, swings during one, its `held` and `short` time in them, deaths in the phase's first
-25 s), `--cheats`.
+25 s), `--stance` (each warrior or druid tank's Defensive Stance or bear form gained in the pull, from
+its `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are
+gains, so one held from before the trace shows none), `--cheats`.

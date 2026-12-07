@@ -165,6 +165,11 @@ bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccLmTankStanceAction::Execute(Event /*event*/)
+{
+    return IsLmTankStanceDue(botAI) && botAI->CastSpell("defensive stance", bot);
+}
+
 bool IccLmCastTankDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetLmTankDefensive(botAI, "lm.defensive");

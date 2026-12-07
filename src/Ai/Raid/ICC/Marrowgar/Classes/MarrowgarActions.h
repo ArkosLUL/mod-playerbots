@@ -63,6 +63,15 @@ private:
     bool TankWalkClear(std::vector<Position> const& circles);
 };
 
+class IccLmTankStanceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lm tank stance";
+
+    IccLmTankStanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLmCastTankDefensiveAction : public Action
 {
 public:

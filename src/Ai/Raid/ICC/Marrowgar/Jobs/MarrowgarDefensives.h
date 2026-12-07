@@ -14,6 +14,7 @@ class PlayerbotAI;
 
 namespace IccMarrowgar
 {
+bool IsLmTankStanceDue(PlayerbotAI* botAI);
 uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLmTankDefensiveHeld(PlayerbotAI* botAI);
 bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit);

@@ -37,6 +37,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLmTankStanceTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lm tank stance";
+
+    IccLmTankStanceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLmTankDefensiveTrigger : public Trigger
 {
 public:
