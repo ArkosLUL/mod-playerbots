@@ -14,7 +14,7 @@
     professor_putricide.py <file> --reach    each ooze stacker's distance to the victim as the adhesive landed, and who the eruption hit
     professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
     professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving
-    professor_putricide.py <file> --spread  the boss spot, the group's bearing, the slots' hold and each bot's slot
+    professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
