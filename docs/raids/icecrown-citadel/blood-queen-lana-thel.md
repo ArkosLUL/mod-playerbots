@@ -115,8 +115,9 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   the outer lane first, walks it point to point at forced priority, cutting a cast since a shadow drops
   at its feet every 0.5 s, and re-plans at a lane end or a foreign shadow ahead (its own newest lie a
   step behind it, close enough to read the next point as fouled). Everyone else within 4.5 yd of a
-  shadow steps 5.75 yd clear, cutting a cast (`bql.dodge`); melee keep their target within 3 yd of its
-  edge.
+  shadow steps 5.75 yd clear, cutting a cast (`bql.dodge`); on the ground the mirror keeps within 5 yd
+  of the main tank and other melee their target within 3 yd of its edge. In the air a melee keep drew
+  the mirror toward her above the centre, late back on the main tank (`98994c87b`).
 - **Precedence**: the bite, then a shadows trail, then the Pact, when the script stacks them on one bot:
   an Uncontrollable Frenzy waits behind a missed bite, and a trail dropped on the way to the Pact spot
   would land there.
@@ -169,8 +170,8 @@ attacks and resurrect reach only, stand holders the keeper's walk too (every hea
 tank spot and her), the main tank and mirror on their stands, any role, attacks only; held at the
 opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it flees a
 shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it shares her
-taunt DR and drags her off the tank spot), tank caster form and the class Innervates (self or any
-healer) blocked.
+taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self or any
+healer) and the class Fear Ward on the main tank blocked.
 
 ## Decisions
 
@@ -189,7 +190,9 @@ healer) blocked.
   can control is killed, after Wowhead, by the damage dealers that are no vampire: its health makes the
   kill dear (+900% on 25-man), and a vampire's doubled damage is worth more on her.
 - Priests ward themselves rather than the main tank, after Warcraft Tavern and Wowhead: she is passive
-  through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest.
+  through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest. The
+  class node warding the main tank would spend that ward first: it took the keeper's in 56 of 60 pulls
+  on `98994c87b`.
 - One priest keeps its ward for the second fear's shadows carrier (the ICC answers): Fear Ward's 3 min
   cooldown leaves the other priests none then, and most carrier classes have no guard of their own.
   Not a lone priest: the first fear would get no Mass Dispel.
@@ -217,9 +220,6 @@ not cheats.
   long each lasts.
 - The Whirl's predicted hit lands each bolt 850 ms after its tick, not 1.3 s or more, and ends with the
   channel, before the last third lands.
-- A mirror walking back to the tank spot after a landing dodges a shadow as melee, toward her above the
-  centre, and can arrive after her first swing on the main tank (about 14 s after the cast): a damage
-  dealer then takes the link (9 of 115 landings on `0f8518b8e`).
 - Humans hold no duty; two human Pact members apart still keep the Pact up, the bots meeting one.
 - A 25-man kill takes non-vampire damage off her for seconds: `--cc` kill marks against the victim's
   death time say how long.
@@ -266,34 +266,34 @@ Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25
 Mirror 235, Twilight Bloodbolt 125, her melee 80, Splash 70, Delirious Slash 59, Swarming Shadows 54.
 On `fbd076c73`: 25N clean A 7, B 9, C 9 (four wipes at Berserk with her at 2.5-11%, one to Crimson
 Hall trash); 25H 0 of 30. On `0f8518b8e`: 25N clean A 10, B 7, C 10 (B wipes: a healer dead on its own
-trail at 1:16, a mirror dead at 4:50, Berserk at 3.8%); 25H A 1, B 0, C 0, the first 25H kill.
+trail at 1:16, a mirror dead at 4:50, Berserk at 3.8%); 25H A 1, B 0, C 0, the first 25H kill. On
+`98994c87b`: 25N clean A 10, B 9, C 9, done (B: the mirror dead after the first landing, Berserk at
+6.3%; C: Crimson Hall trash at 1:18); 25H 0 of 30. There the Whirl's air nodes held until its last bolt
+(no splash or Whirl death after the release), and Tremor Totem pulsed just after the fear.
 
-**Open**, ranked (deaths on `0f8518b8e`):
+**Open**, ranked (deaths on `98994c87b`):
 
-1. Shroud of Sorrow (25N 49, mostly in wipes; 25H 358): 25H healers run dry at 1:46-2:54 with every
-   Innervate on a healer, then Shroud takes the raid; `--mana` judges it.
-2. Blood Mirror once the mirror dies (25N 13, 25H 148): a damage-dealer mirror takes over and dies, and
-   the link walks on through the raid; 25H mirrors die mostly just after a landing, healers dry.
-3. The Whirl's last third (25N 9, 25H 86 of its bolt and splash deaths): until `0f8518b8e` the air
-   nodes let go as the channel ended, before its last bolts landed; `--whirl` judges the 3 s hold.
-4. Berserk: 25N kills land at 5:04-5:31, a few seconds of damage from the wipes. `--pace` judges it.
-5. Swarming Shadows at the second Incite Terror (25N 16, 25H 50): a carrier with no guard of its own
-   was feared at the start of its trail unless a free priest reached it. Every warrior carrier casts
-   Berserker Rage and stays free, and a priest takes a feared carrier first when one is in reach, yet
-   carriers still died within 12 s (25N 7, 25H 17); the keeper's ward and Tremor Totem's pulse are
-   untested. `--fear` judges them.
-6. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`): an enhancement shaman's Feral
-   Spirit summoned on the floor below the dais edge, a feared hunter pet off the bowl.
+1. Shroud of Sorrow (25N 11, 25H 394): 25H healing keeps pace with the damage until about 2:30
+   (`--heal`), then healers run dry (2:26-3:50, `--mana`) and Shroud takes the raid.
+2. Blood Mirror once the mirror dies (25N 16, 25H 153): a damage-dealer mirror takes over and dies,
+   and the link walks on through the raid. A mirror late back after a landing, after shadow dodges (6
+   of 7 toward her above the centre), lost the link in 7 of 98 landings, 5 of its takers dying.
+3. Twilight Bloodbolt at 25H: Splash 58 (43 melee), her regular bolt 57, the Whirl's 59, none after its
+   air nodes let go.
+4. Swarming Shadows at the second Incite Terror (25N 6, 25H 47): the keeper's Fear Ward went to the
+   main tank in 56 of 60 pulls, so carriers dead within 12 s stayed at 25N 2, 25H 15.
+5. Berserk: 25N kills land at 5:04-5:31, a few seconds of damage from the wipes. `--pace` judges it.
+6. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`): an enhancement
+   shaman's Feral Spirit summoned on the floor below the dais edge, a feared hunter pet off the bowl.
 
-**Next pulls should show:** `--whirl` the air nodes letting go about 9 s after the cast, after the last
-bolt, then about as few splashes after it as before and no Whirl death after it; `--mirror` no damage
-dealer on the link as she reaches the main tank after a landing; `--pace` fewer 25N Berserk wipes;
-`--fear` each shaman's Tremor Totem dropped 2-3 s before the fear, its pulse at +0.2 to +1.0 s freeing
-most of its feared party, the keeper's ward on the second fear's carrier before it lands, that
-carrier `not feared`, and fewer carriers dead within 12 s. Also: `--mirror` with only the mirror
-carrying the link while it lives, no death in the first 10 s; `--mana` Innervates only on healers;
-`--bites` ends every window `bit`, the first vampire a damage
-dealer; `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
+**Next pulls should show:** `--fear` the keeper warding no main tank, its ward on the second fear's
+carrier before it lands, that carrier `not feared`, and fewer carriers dead within 12 s; `--spread`
+`bql.dodge` `mirror` only on the ground and `--mirror` no damage dealer on the link as she reaches the
+main tank after a landing; 25N still 8 of 10 clean per design; `--whirl` no splash or Whirl death after
+the release; `--fear` each Tremor pulse at +0.2 to +1.0 s freeing most of its feared party. Also:
+`--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
+Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage dealer;
+`--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
 rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every trail on a
 lane, no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground node; `--whirl`
 nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded carrier `not feared`;
@@ -318,7 +318,7 @@ nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded c
 | `bql.pact` | per bot | `spot N` while in a Pact, `human` walking to a human member, `none` |
 | `bql.curve` | per carrier | lane `1` outer rising, `2` outer falling, `3` inner rising, `4` inner falling, `0` trail over |
 | `bql.slot`, `bql.airslot`, `bql.group` | per bot | ground node 1-30, node 1-45, melee group 1-3; `0` given up |
-| `bql.dodge` | per bot | `melee`, `clear`, `blocked`, `none` |
+| `bql.dodge` | per bot | `melee`, `mirror`, `clear`, `blocked`, `none` |
 | `bql.detour` | per bite or Pact walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 
@@ -326,11 +326,13 @@ nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded c
 each minute and at her Berserk cast), `--targets`, `--tanks`, `--mirror` (per Blood Mirror 70838
 carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when the opening hold
 let go), `--bites` (per Frenzied Bloodthirst: the players handed, `bit`, `frenzy`, `died` or `open`),
-`--mana` (per healer: mana each minute, when it fell under 5%; every Innervate cast), `--cc` (with the
-kill mark), `--fear` (per Incite Terror: feared, freed early, each priest's centres and casts; each
-shaman's last Tremor drop, its first pulse at or after the fear, its `bql.tremorparty` members feared
-and freed by that pulse; a shadows carrier mid-trail: feared or not, the fear guard it cast, a Fear
-Ward from another player, a death within 12 s; the ward keeper), `--pact`,
+`--mana` (per healer: mana each minute, when it fell under 5%; every Innervate cast), `--heal` (per
+30 s: damage the players took against effective healing from healers and from everyone else,
+absorbs, overhealing), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed early,
+each priest's centres and casts; each shaman's last Tremor drop, its first pulse at or after the fear,
+its `bql.tremorparty` members feared and freed by that pulse; a shadows carrier mid-trail: feared or
+not, the fear guard it cast, a Fear Ward from another player, a death within 12 s; the ward keeper and
+each Fear Ward it cast), `--pact`,
 `--shadows`, `--spread` (with detours), `--whirl` (per Bloodbolt Whirl: when the air nodes let go and
 the last bolt landed, splashes before and after that, players hit twice, deaths to a bolt or splash),
 `--defensives`, `--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.

@@ -28,6 +28,7 @@ constexpr float LANE_INNER_PENALTY = 6.0f;
 constexpr float LANE_RUN_WANTED = 45.0f;
 constexpr float DODGE_SWEEP = 15.0f;
 constexpr float MELEE_KEEP = 3.0f;
+constexpr float MIRROR_KEEP = 5.0f;
 
 constexpr float DETOUR_SWEEP = 16.0f;
 constexpr float DETOUR_MAX_EXTRA = 8.0f;
@@ -187,17 +188,35 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
     for (Position const& shadow : st->shadows)
         hazards.emplace_back(shadow, SHADOW_CLEAR);
 
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    bool const melee = target && !PlayerbotAI::IsRanged(bot);
+    Unit* keep = nullptr;
+    float reach = 0.0f;
+    char const* kind = "clear";
+    if (st->phase == IccBqlPhase::Ground)
+    {
+        Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+        if (RoleOf(*st, bot) == TankRole::Mirror)
+        {
+            Player* main = MainTank(*st, bot);
+            if (main && main != bot)
+            {
+                keep = main;
+                reach = MIRROR_KEEP;
+                kind = "mirror";
+            }
+        }
+        else if (target && !PlayerbotAI::IsRanged(bot))
+        {
+            keep = target;
+            reach = target->GetCombatReach() + MELEE_KEEP;
+            kind = "melee";
+        }
+    }
+
     Position found;
-    if (melee)
+    if (keep)
         found = FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
-                                                  nullptr,
-                                                  [target](float x, float y)
-                                                  {
-                                                      return target->GetExactDist2d(x, y) <=
-                                                             target->GetCombatReach() + MELEE_KEEP;
-                                                  });
+                                                  nullptr, [keep, reach](float x, float y)
+                                                  { return keep->GetExactDist2d(x, y) <= reach; });
 
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
         found = FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP, nullptr);
@@ -208,7 +227,7 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
         return false;
     }
 
-    NoteDerived(bot, "bql.dodge", melee ? "melee" : "clear");
+    NoteDerived(bot, "bql.dodge", kind);
     spot = found;
     return true;
 }
