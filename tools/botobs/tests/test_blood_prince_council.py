@@ -375,13 +375,87 @@ class Dispels(unittest.TestCase):
             "    Mend  1\n"))
 
 
+def walking_owner() -> list[dict]:
+    """Aegis, Keleseth's owner, flips between nucleus and stand walks, moves for 2 s and takes a Shadow Prison
+    tick of 3k plus 0.5k absorbed and 0.5k resisted."""
+    def move(when: int, by: str) -> dict:
+        return {"t": when, "e": "move", "g": AEGIS, "k": "point", "by": by}
+
+    return pull() + [
+        move(30000, "icc bpc nucleus"), move(30500, "icc bpc stand"), move(31000, "icc bpc nucleus"),
+        move(31500, "icc bpc nucleus"), move(31600, "reach spell"),
+        {"t": 32000, "e": "dmg", "s": VALANAR, "d": AEGIS, "sp": 72999, "a": 3000, "ab": 500, "rs": 500},
+        snap(5000, [AEGIS, 4655.0, 2789.5, 361.17, 0.0, 100, 0, 0, 1]),
+        snap(7000, [AEGIS, 4650.0, 2789.5, 361.17, 0.0, 100, 0, 0, 0]),
+    ]
+
+
 class Nucleus(unittest.TestCase):
     def test_section_groups_casts_by_word(self):
         self.assertEqual(printed(bpc.show_nucleus, load(pull())), (
             "NUCLEUS\n"
             "  per owner: spans of each nucleus answer\n"
             "\n"
-            "    Aegis  cast 2, walk 1, cooldown 1, full 1\n"))
+            "    Aegis  cast 2, walk 1, cooldown 1, full 1\n"
+            "\n"
+            "  per Keleseth owner while it held him: nucleus and stand walks issued, switches between the two,\n"
+            "  time moving, the highest Shadow Prison tick on it\n"
+            "\n"
+            "    Aegis  nucleus 0  stand 0  flips 0  moving 0.0 s of 120.0 s  prison peak -\n"))
+
+    def test_owner_walks_count_flips_moving_and_the_prison_peak(self):
+        rows = bpc.owner_walk_rows(load(walking_owner()))
+        self.assertEqual(rows, [{"guid": AEGIS, "nucleus": 3, "stand": 1, "flips": 2, "moving": 2000,
+                                 "prison": 4000, "held": 119950}])
+        self.assertIn("    Aegis  nucleus 3  stand 1  flips 2  moving 2.0 s of 120.0 s  prison peak 4.0k\n",
+                      printed(bpc.show_nucleus, load(walking_owner())))
+
+
+def healer_at(guid: int, x: float, y: float, hp: float = 100) -> list:
+    return [guid, x, y, 361.17, 0.0, hp, 0, 0]
+
+
+def offspot_pull() -> list[dict]:
+    """Normal: Bulwark holds Valanar and Taldaram, walks in from the drop, settles on his spot, is thrown
+    41 yd with Mend 47 yd off, walks back under Mend's reach, then is thrown again and dies."""
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    records[0]["diff"] = 1
+    records[0]["roster"] = [{**member, "r": "heal"} if member["g"] == MEND else member
+                            for member in records[0]["roster"]]
+    return records + [
+        note(50, BULWARK, "bpc.tank", "5"),
+        snap(500, placed(BULWARK, 4590, 2769), healer_at(MEND, 4590, 2770)),
+        snap(1000, placed(BULWARK, 4655, 2749), healer_at(MEND, 4631.62, 2749.0)),
+        snap(10000, placed(BULWARK, 4655, 2790)),
+        snap(11000, placed(BULWARK, 4655, 2780), healer_at(MEND, 4640, 2760)),
+        snap(12000, placed(BULWARK, 4655, 2765)),
+        snap(20000, placed(BULWARK, 4655, 2780)),
+        snap(21000, healer_at(BULWARK, 4655, 2780, 0)),
+        {"t": 21000, "e": "death", "g": BULWARK, "killer": VALANAR, "blow": [VALANAR, 30000],
+         "rewind": [[21000, VALANAR, 0, 30000]]},
+    ]
+
+
+class OffSpot(unittest.TestCase):
+    def test_rows_skip_the_walk_in_and_read_the_nearest_healer(self):
+        rows = bpc.offspot_rows(load(offspot_pull()))
+        self.assertEqual([(row["start"], row["stop"], round(row["peak"]), round(row["first"]), round(row["nearest"]),
+                           row["alone"], row["died"]) for row in rows],
+                         [(10000, 12000, 41, 47, 25, 1000, False), (20000, 21000, 31, 25, 25, 0, True)])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_offspot, load(offspot_pull())), (
+            "OFFSPOT\n"
+            "  Valanar's tank more than 20 yd off his spot, once he had stood on it: how far, the nearest healer\n"
+            "  at the start and at its closest, time with no healer within 38 yd, whether he died\n"
+            "\n"
+            "    0:10.000  Bulwark  2.0 s  peak 41 yd  healer 47 -> 25 yd  alone 1.0 s\n"
+            "    0:20.000  Bulwark  1.0 s  peak 31 yd  healer 25 -> 25 yd  alone 0.0 s  died\n"
+            "  2 spans, alone 1.0 s, died 1\n"))
+
+    def test_never_off(self):
+        records = [rec for rec in offspot_pull() if rec.get("t", 0) < 10000 or rec.get("e") in ("hdr", "end")]
+        self.assertIn("never stood more than 20 yd off", printed(bpc.show_offspot, load(records)))
 
 
 class Lances(unittest.TestCase):

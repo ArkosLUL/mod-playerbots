@@ -128,6 +128,11 @@ Creature* NearestLooseNucleus(BpcState const& st, Player* bot)
 
     return nearest;
 }
+
+bool InGrabReach(Player* bot, Creature* nucleus)
+{
+    return bot->GetExactDist(nucleus) <= NUCLEUS_HIT_RANGE && bot->IsWithinLOSInMap(nucleus);
+}
 }
 
 bool IsNucleusOwner(BpcState const& st, Player* bot) { return (OwnedBy(st, bot) & BPC_PRINCE_KELESETH) != 0; }
@@ -139,8 +144,7 @@ Creature* NucleusGrab(BpcState const& st, Player* bot)
         return nullptr;
 
     Creature* nucleus = NearestLooseNucleus(st, bot);
-    return nucleus && bot->GetExactDist(nucleus) <= NUCLEUS_HIT_RANGE && bot->IsWithinLOSInMap(nucleus) ? nucleus
-                                                                                                         : nullptr;
+    return nucleus && InGrabReach(bot, nucleus) ? nucleus : nullptr;
 }
 
 Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
@@ -155,7 +159,11 @@ Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
         return nullptr;
 
     Creature* nucleus = NearestLooseNucleus(st, bot);
-    return nucleus && bot->GetExactDist2d(nucleus) > NUCLEUS_HIT_FROM ? nucleus : nullptr;
+    if (!nucleus || bot->GetExactDist2d(nucleus) <= NUCLEUS_HIT_FROM ||
+        (!GrabsBySpell(bot) && InGrabReach(bot, nucleus)))
+        return nullptr;
+
+    return nucleus;
 }
 
 Unit* GetBpcNucleusToHit(PlayerbotAI* botAI, char const*& spell)

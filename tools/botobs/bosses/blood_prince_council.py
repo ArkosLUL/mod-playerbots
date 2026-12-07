@@ -14,6 +14,7 @@
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
+    blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
@@ -70,6 +71,13 @@ What the generic views miss here:
   distance is read as its last `shoot` window opened, against 30 yd (hunters 35); a tank it hit that
   is more than 20 yd from its spot within 2.5 s was thrown, which no walk covers in that time. `dais`
   is east of x 4662, 3 yd above the floor.
+- **`--offspot` is Valanar's owner thrown or dragged off his spot**: each run of snapshots with him more than
+  20 yd off it, counted only once he has stood within 20 yd, so the walk in at the pull is left out. The
+  nearest living healer's distance against 38 yd says whether anyone could heal him; normal walks the
+  healers dealt to his spot to within 36 yd of him.
+- **`--nucleus` also reads the owner's feet**: nucleus and stand walks issued while it held Keleseth, `flips`
+  between the two (a walk loop), its time moving and its highest Shadow Prison tick, which on heroic grows
+  with every second it moves.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -78,6 +86,7 @@ What the generic views miss here:
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import math
 import pathlib
@@ -135,6 +144,12 @@ SHOT_REACH = {False: radius("NODE_SHOT_REACH"), True: radius("HUNTER_SHOT_REACH"
 CLASS_HUNTER = 3
 THROWN_YD = 20.0
 THROWN_MS = 2500
+VALANAR_SPOT = anchor("ICC_BPC_VALANAR_SPOT")
+OFF_SPOT_YD = radius("BPC_TANK_OFF_SPOT")
+HEAL_REACH_YD = 38.0
+OFF_SPOT_DEATH_MS = 2000
+SHADOW_PRISON = 72999
+NUCLEUS_WALK, STAND_WALK = "icc bpc nucleus", "icc bpc stand"
 
 
 def mine(trace: Trace) -> bool:
@@ -430,6 +445,62 @@ def show_nucleus(trace: Trace) -> None:
     print("  per owner: spans of each nucleus answer\n")
     for guid, counts in by_name(trace, rows):
         print(f"    {trace.name(guid)}  {counted(counts, ('cast', 'hit', 'walk', 'cooldown', 'full', 'none'))}")
+    walks = owner_walk_rows(trace)
+    if not walks:
+        return
+    print("\n  per Keleseth owner while it held him: nucleus and stand walks issued, switches between the two,"
+          "\n  time moving, the highest Shadow Prison tick on it\n")
+    for row in walks:
+        peak = kilo(row["prison"]) if row["prison"] else "-"
+        print(f"    {trace.name(row['guid'])}  nucleus {row['nucleus']}  stand {row['stand']}  flips {row['flips']}"
+              f"  moving {row['moving'] / 1000:.1f} s of {row['held'] / 1000:.1f} s  prison peak {peak}")
+
+
+def owned_intervals(trace: Trace, bit: int) -> dict[int, list[tuple[int, int]]]:
+    """Per bot: the spans its `bpc.tank` mask carried `bit`."""
+    out: dict[int, list[tuple[int, int]]] = {}
+    for guid, spans in holder_spans(trace, "bpc.tank", icc.pull_end(trace)).items():
+        held = [(start, stop) for value, start, stop in spans if value.isdigit() and int(value) & bit]
+        if held:
+            out[guid] = held
+    return out
+
+
+def within(intervals: list[tuple[int, int]], when: int) -> bool:
+    return any(start <= when < stop for start, stop in intervals)
+
+
+def interval_end(intervals: list[tuple[int, int]], when: int) -> int:
+    return next(stop for start, stop in intervals if start <= when < stop)
+
+
+def owner_walk_rows(trace: Trace) -> list[dict]:
+    """Per Keleseth owner, over the spans it held him: `nucleus` and `stand` (move rows each action issued),
+    `flips` (switches from one of the two to the other), `moving` (ms the snapshots show it moving), `held`
+    (ms owned) and `prison` (its highest Shadow Prison tick, absorbed and resisted included)."""
+    owners = owned_intervals(trace, KELESETH_BIT)
+    rows = {guid: {"guid": guid, "nucleus": 0, "stand": 0, "flips": 0, "moving": 0, "prison": 0, "last": None,
+                   "held": sum(stop - start for start, stop in spans)} for guid, spans in owners.items()}
+    for rec in trace.records:
+        row = rows.get(rec.get("g") if rec.get("e") == "move" else rec.get("d"))
+        if row is None or not within(owners[row["guid"]], rec.get("t", 0)):
+            continue
+        if rec.get("e") == "move" and rec.get("by") in (NUCLEUS_WALK, STAND_WALK):
+            walk = "nucleus" if rec["by"] == NUCLEUS_WALK else "stand"
+            row[walk] += 1
+            row["flips"] += row["last"] is not None and row["last"] != walk
+            row["last"] = walk
+        elif rec.get("e") == "dmg" and rec.get("sp") == SHADOW_PRISON:
+            row["prison"] = max(row["prison"], rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0))
+    end = icc.pull_end(trace)
+    for guid, samples in track(trace, set(owners), ("t", "moving")).items():
+        for index, (when, moving) in enumerate(samples):
+            if moving and within(owners[guid], when):
+                after = samples[index + 1][0] if index + 1 < len(samples) else end
+                rows[guid]["moving"] += min(after, end, interval_end(owners[guid], when)) - when
+    for row in rows.values():
+        del row["last"]
+    return sorted(rows.values(), key=lambda row: trace.name(row["guid"]))
 
 
 def lance_rows(trace: Trace) -> list[dict]:
@@ -737,6 +808,88 @@ def show_landings(trace: Trace) -> None:
           f" tanks thrown {sum(len(row['thrown']) for row in rows)}")
 
 
+def offspot_rows(trace: Trace) -> list[dict]:
+    """Per run of snapshots with Valanar's owner more than OFF_SPOT_YD off his spot, once he had first stood
+    within it: `start`, `stop`, `peak` (yd off), `first` and `nearest` (the nearest living healer's distance
+    at its start and at its least), `alone` (ms with no living healer within HEAL_REACH_YD) and `died` (he
+    died in it or within OFF_SPOT_DEATH_MS after)."""
+    owners = owned_intervals(trace, 1)
+    healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    end = icc.pull_end(trace)
+
+    def died_after(guid: int, when: int) -> int | None:
+        return min((t for t in deaths.get(guid, []) if t >= when), default=None)
+
+    healer_samples = track(trace, set(healers), ("t", "x", "y", "hp"))
+    healer_times = {guid: [sample[0] for sample in samples] for guid, samples in healer_samples.items()}
+
+    def living_healer_spots(when: int) -> list[tuple[float, float]]:
+        spots = []
+        for guid, samples in healer_samples.items():
+            index = bisect.bisect_right(healer_times[guid], when) - 1
+            if index >= 0 and samples[index][3] > 0:
+                spots.append(samples[index][1:3])
+        return spots
+
+    rows: list[dict] = []
+    for guid, samples in track(trace, set(owners), ("t", "x", "y", "hp")).items():
+        settled = False
+        row = None
+        samples = [sample for sample in samples if within(owners[guid], sample[0]) and sample[0] < end]
+        for index, (when, x, y, hp) in enumerate(samples):
+            off = math.dist((x, y), VALANAR_SPOT[:2])
+            if hp <= 0 or off <= OFF_SPOT_YD:
+                settled = settled or hp > 0
+                if row:
+                    row["stop"], row = when, None
+                continue
+            if not settled:
+                continue
+            near = min((math.dist((x, y), spot) for spot in living_healer_spots(when)), default=None)
+            if row is None:
+                row = {"guid": guid, "start": when, "stop": None, "peak": off, "first": near, "nearest": near,
+                       "alone": 0}
+                rows.append(row)
+            row["peak"] = max(row["peak"], off)
+            if near is not None and (row["nearest"] is None or near < row["nearest"]):
+                row["nearest"] = near
+            if near is None or near > HEAL_REACH_YD:
+                after = samples[index + 1][0] if index + 1 < len(samples) else end
+                row["alone"] += min(after, interval_end(owners[guid], when)) - when
+        if row:
+            died = died_after(guid, row["start"])
+            row["stop"] = min(died, end) if died is not None else end
+    for row in rows:
+        died = died_after(row["guid"], row["start"])
+        row["died"] = died is not None and died <= row["stop"] + OFF_SPOT_DEATH_MS
+    return sorted(rows, key=lambda row: row["start"])
+
+
+def show_offspot(trace: Trace) -> None:
+    if refuse(trace, "OFFSPOT"):
+        return
+    rows = offspot_rows(trace)
+    if not rows:
+        print(f"  Valanar's tank never stood more than {OFF_SPOT_YD:.0f} yd off his spot after reaching it")
+        return
+    print(f"  Valanar's tank more than {OFF_SPOT_YD:.0f} yd off his spot, once he had stood on it: how far, the"
+          f" nearest healer\n  at the start and at its closest, time with no healer within {HEAL_REACH_YD:.0f} yd,"
+          f" whether he died\n")
+
+    def yards(value: float | None) -> str:
+        return f"{value:.0f}" if value is not None else "-"
+
+    for row in rows:
+        print(f"    {clock(row['start'])}  {trace.name(row['guid'])}  {(row['stop'] - row['start']) / 1000:.1f} s"
+              f"  peak {row['peak']:.0f} yd  healer {yards(row['first'])} -> {yards(row['nearest'])} yd"
+              f"  alone {row['alone'] / 1000:.1f} s{'  died' if row['died'] else ''}")
+    print(f"  {len(rows)} spans, alone {sum(row['alone'] for row in rows) / 1000:.1f} s,"
+          f" died {sum(row['died'] for row in rows)}")
+
+
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
     """`(guid, holds, held ms)` per bot the threat brake held, by name."""
     rows = []
@@ -848,6 +1001,7 @@ SECTIONS = (
     ("thefts", "per thief: Dark Nuclei taken off Keleseth's owner, and nucleus lives", show_thefts),
     ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
+    ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

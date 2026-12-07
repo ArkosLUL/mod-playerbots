@@ -7,6 +7,7 @@
 #include "BloodPrincesStands.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <unordered_set>
 #include <utility>
@@ -18,6 +19,8 @@
 #include "BloodPrincesVortex.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -31,6 +34,11 @@ namespace
 {
 constexpr float HEAL_TAKE = 36.0f;
 constexpr float HEAL_KEEP = 38.0f;
+constexpr float BPC_TANK_OFF_SPOT = 20.0f;
+constexpr float HEAL_REACH_WALK = HEAL_TAKE - 2.0f;
+constexpr float HEAL_REACH_REAIM = 2.0f;
+constexpr float HEAL_REACH_FLOOR_SEARCH = 2.0f;
+constexpr uint8 BPC_PRINCE_PAIR = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 constexpr float VALANAR_RANGED_ZONE = 28.0f;
 constexpr float HEALER_ZONE_COST = 1500.0f;
 constexpr float HEALER_SHORT_COST = 1000.0f;
@@ -150,6 +158,38 @@ void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&use
 bool OnSideDuty(BpcState const& st, Player* bot)
 {
     return (ShotFor(st, bot) && !NodeReachesBomb(st, bot)) || BallChasing(st, bot) || st.soak.count(bot->GetGUID());
+}
+
+Player* PairTank(BpcState const& st, Player* bot)
+{
+    for (auto const& [guid, mask] : st.tank)
+        if ((mask & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR)
+            if (Player* tank = ObjectAccessor::FindPlayer(guid))
+                if (tank->IsAlive() && IccSameInstance(bot, tank))
+                    return tank;
+
+    return nullptr;
+}
+
+bool PairTankReach(BpcState const& st, Player* bot, uint8 node, Position& spot)
+{
+    if (!st.pairTankSettled || st.scatterUntilMs || IsHeroic(bot) || !PlayerbotAI::IsHeal(bot) ||
+        !ReachesSpot(node, ICC_BPC_VALANAR_SPOT, HEAL_TAKE))
+        return false;
+
+    Player* tank = PairTank(st, bot);
+    Position const& from = NodeSpot(node);
+    if (!tank || tank->GetExactDist2d(ICC_BPC_VALANAR_SPOT) <= BPC_TANK_OFF_SPOT ||
+        from.GetExactDist2d(tank) <= HEAL_TAKE)
+        return false;
+
+    float const angle = tank->GetAngle(&from);
+    float const x = tank->GetPositionX() + HEAL_REACH_WALK * std::cos(angle);
+    float const y = tank->GetPositionY() + HEAL_REACH_WALK * std::sin(angle);
+    float const searchZ = std::max(from.GetPositionZ(), tank->GetPositionZ()) + HEAL_REACH_FLOOR_SEARCH;
+    float const z = bot->GetMapHeight(x, y, searchZ);
+    spot.Relocate(x, y, z > INVALID_HEIGHT ? z : from.GetPositionZ());
+    return !InVortex(st, spot, VORTEX_CLEAR);
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
@@ -390,6 +430,10 @@ void UpdateStand(BpcState& st, Player* bot)
         bool const letGo = owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
         if (holdingAll && !letGo && !InVortex(st, spot, VORTEX_CLEAR))
             kind = StandKind::Tank;
+
+        if ((owned & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR &&
+            bot->GetExactDist2d(ICC_BPC_VALANAR_SPOT) <= BPC_TANK_OFF_SPOT)
+            st.pairTankSettled = true;
     }
     else if (BombApproach(st, bot, spot))
         kind = StandKind::Node;
@@ -400,6 +444,11 @@ void UpdateStand(BpcState& st, Player* bot)
         {
             kind = StandKind::Node;
             spot = NodeSpot(held->second);
+            Position reach;
+            if (PairTankReach(st, bot, held->second, reach))
+                spot = stand.kind == StandKind::Node && stand.spot.GetExactDist2d(reach) <= HEAL_REACH_REAIM
+                           ? stand.spot
+                           : reach;
         }
     }
 
@@ -436,7 +485,8 @@ bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     BpcState const* st = LiveState(botAI);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
-    if (!stand || stand->parked || InVortex(*st, stand->spot, VORTEX_TRIGGER))
+    if (!stand || stand->parked || InVortex(*st, stand->spot, VORTEX_TRIGGER) ||
+        (stand->kind == StandKind::Tank && NucleusGrab(*st, botAI->GetBot())))
         return false;
 
     spot = stand->spot;
