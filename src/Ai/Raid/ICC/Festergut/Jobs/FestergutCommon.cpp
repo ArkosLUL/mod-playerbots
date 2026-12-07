@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include "Creature.h"
+#include "Festergut.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "ICCEncounterGate.h"
@@ -73,5 +74,11 @@ bool FgGateLive(PlayerbotAI* botAI, uint32 encounterId)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     return BossStateGateLive(botAI, encounterId) || (bot && BossInCombat(bot));
+}
+
+std::vector<uint32> const& GetFgOpenerBosses(PlayerbotAI* /*botAI*/)
+{
+    static std::vector<uint32> const bosses = {NPC_FG_FESTERGUT};
+    return bosses;
 }
 }

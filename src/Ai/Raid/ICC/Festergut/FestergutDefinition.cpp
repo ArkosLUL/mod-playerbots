@@ -43,7 +43,7 @@ void DefineFestergut(EncounterBuilder& e)
 
     e.OwnTargeting("icc festergut targeting", Role::Any, &IccResolverPicks<&GetFgTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
-    e.Block("icc festergut brake hold", Role::Tank, &IsFgBraked,
+    e.Block("icc festergut brake hold", Role::Any, &IsFgBraked,
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.OwnMovement("icc festergut stand hold", Role::Any, &IsFgHoldingStand, Family::Attack | Family::ReachHeal,

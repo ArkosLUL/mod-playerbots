@@ -47,6 +47,9 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   holder's threat, its pickers and its area damage within 14 yd of him held, until under 80%; a braked
   druid stays in bear form, which its non-combat nodes would drop with no target. A human partner is
   called to taunt when no bot can.
+- **Damage dealers**: hold damage on him until a tank has held him 2 s (the ICC opener, `icc.opener`).
+  Then the same brake as a tank's (`fg.brake`), past 100% of the holder's threat in his melee range or
+  120% out of it, until 10 points under.
 - **Nobody to take him** at 9 (one tank, or none able): a bot paladin holder free of Forbearance and
   61987 (either refuses the bubble, `spell_pal_immunities`) casts Divine Shield and cancels it as it
   lands (`fg.bloatclear`), at once when no other tank lives, else 6 s after the 9th stack; a human
@@ -88,7 +91,7 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
 - **Pungent Blight**: during the cast the raid cover is dealt on the lowest Inoculated stack on the map,
   its class nodes held over the lead-in; each bot asks for its own button on its own stacks, so a bot
   short of Inoculated takes an immunity or a healthstone.
-- **Targets** (`fg.target`): a player's skull, else him; a braked tank nothing.
+- **Targets** (`fg.target`): a player's skull, else him; a braked bot nothing.
 
 Stands are in `FestergutCommon.h` round his spawn (4267.92, 3137.26): slots 1-7 at 18 yd and 8-18 at
 28.5 yd, behind and beside him. Every one is navprobe-clean (`--nav 0x09`, settled z 360.385); `los` from
@@ -104,6 +107,7 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | Swap at 9, taunter at most 7 | WT25, Wowhead; script: 100 s at 15-17.5 s a stack, so a tank relieved at 7-9 is clean before its partner gets there, while at 6 both tanks can sit at 6 together | 8 for a second taunt try |
 | One elected taunt, generic taunts blocked | taunt diminishing returns | |
 | Threat brake on every tank not holding him, 90% hold, 80% free | Wowhead "stop attacking for a while", WT25 off-tank over-aggro; Deathwhisper's brake | Full yield, ~100 s idle |
+| Opener and a damage dealer brake 10 points under where he turns (110% in melee range, 130% out) | DC engages him on a tank 42 yd off, and Intercept or Death and Decay landed before any tank threat; arms and fury warriors passed the tank at 4-23 s; his 25H swing kills a damage dealer outright; the 5:00 berserk leaves no damage to spare | Putricide's 90/80% on every non-holder |
 | Two spore groups on every difficulty | WT10; Wowhead (melee and tanks collapse together) | WT25's third tank group |
 | A group with no carrier collapses on the other, ranged into melee included | script: Vile Gas held 20 s past every spore | Wowhead: ranged never collapse into melee |
 | Goo 5 yd, run at 6.5, stand at 7.5, live 8.5 s from the throw | DBC 72297 row 2197; the farthest stand's flight | Each impact's own flight |
@@ -135,7 +139,41 @@ None ever.
   tick, and his once-a-second threat check in between can hand him to the next player for a swing.
   `--tanks` shows his target runs round each bubble.
 - Humans hold no duty.
-- Built clean at `623638b99` (2026-10-29); no 631 trace from a build with this stem yet.
+
+## Test runs
+
+Scenario `icc-festergut` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire set done
+(Marrowgar, Deathwhisper, Gunship, Saurfang), Stinky left alive, the ICC zone buff off. The raid drops at
+(4267.7, 3095, 360.39), 42 yd south of his spawn, and DC engages him on the main tank, so he walks
+toward the door and the holder drags him back. Two tanks and four healers at 25, two and two at 10.
+
+**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
+25N met on `e01f91cf8` (clean A 10, B 10, C 10); 25H not yet.
+
+**Baseline** `e01f91cf8`, 30 pulls at 25H: clean A 6, B 2, C 6. His health is 67.98M at 25H (52.57M at
+25N), so a kill by the 5:00 berserk takes about 227k damage a second; the raid's median was A 227k, B
+215k, C 229k, and his berserk kills the raid with Gaseous Blight. Deaths: Gaseous Blight past the
+berserk 336, his melee 119, Vile Gas 17, Gastric Bloat 10, Gastric Explosion 8. He swung at a non-tank
+in the first 30 s of 28 pulls: at about 1 s, Intercept or Death and Decay before any tank threat, then
+arms and fury warriors from 4 to 23 s; 7 damage dealers died of it in 4 pulls, all wipes. In spore
+windows the ranged move 33-39% of the time (13% otherwise) and the raid deals up to 11% less a second.
+
+**Open**, ranked:
+
+1. Damage short of the berserk, B most; the spore windows' walks are the largest loss in sight.
+2. Tank deaths to his melee at 2-3 Inhaled Blight, from 1:20 to 2:10 and 3:30 to 4:25, in about 20 of 30
+   25H pulls; a death hands him to damage dealers. Cause unread: buttons spent early (Divine Protection
+   under 40% at 0:33, Shield Wall in the two-stack window) or healing.
+3. Vile Gas through the melee leg: two 25H B pulls lost 6-7 melee at 2:12-2:13, each hit by several
+   Vile Gas 73174 at once.
+
+**Next pulls should show:** `--race` (in `--summary`) with no non-tank hit before a tank died, no damage
+dealer dead in the first 30 s, damage dealers braked seconds per pull, not tens, and raid damage by 5:00
+no lower than the baseline; 25N still clean. Standing checks: three Inoculated on everyone at each
+Pungent Blight, every swap at 9 with no explosion, no tank braked into a rip, no second player hit by a
+Vile Gas, a tank button in each Inhaled Blight window, every drag ending inside 2.5 yd; at 25H no player
+hit twice by one goo, no goo on a stand held, the far stack flipped before a goo lands, every shifted
+group Inoculated at its burst.
 
 ## What a trace answers
 
@@ -152,7 +190,7 @@ None ever.
 | `fg.target` | per bot | `boss`, `skull`, `brake` |
 | `fg.swap` | per tank | `1` for the bot elected to taunt him |
 | `fg.bloatclear` | per paladin tank | `1` while it is due to bubble Gastric Bloat off |
-| `fg.brake` | per tank | `1` while braked |
+| `fg.brake` | per tank and damage dealer | `1` while braked |
 | `fg.defensive` | per tank | The ladder's pick: a cast name, `covered`, `none`, `idle` outside a window |
 | `fg.humancall` | per sender | The button or taunt a human tank was told to press |
 | `icc.cover`, `icc.personal` | per bot | Pungent Blight's raid cover and personal picks |
@@ -161,10 +199,7 @@ None ever.
 was sent, how many stacked close and far, the shifts), `--goo` (impacts, dodge branches, leg flips),
 `--targets`, `--tanks` (his target runs, elections and their taunts, bubbles, brake time, drags, peak
 Gastric Bloat), `--defensives` (tank windows with the buttons cast, calls to a human tank, each Pungent
-Blight's picks), `--cheats`. Its banner names declared keys the pull never wrote, sparing `fg.goo` on
-normal and `fg.bloatclear` without a paladin tank.
-
-Next pull, 25N: three Inoculated on everyone at each Pungent Blight, every swap at 9 with no explosion, no
-tank braked into a rip, no second player hit by a Vile Gas, a tank button in each Inhaled Blight window,
-every drag ending inside 2.5 yd. 25H: no player hit twice by one goo, no goo on a stand held, the far stack
-flipped before a goo lands, every shifted group Inoculated at its burst.
+Blight's picks), `--race` (raid damage by each minute against his health and the berserk, damage a second
+by role and in or out of spore windows, non-tanks he hit before a tank died, damage dealers' brake time;
+the `--summary` section), `--cheats`. Its banner names declared keys the pull never wrote, sparing
+`fg.goo` on normal and `fg.bloatclear` without a paladin tank.

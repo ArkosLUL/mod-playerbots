@@ -9,6 +9,7 @@
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
     festergut.py <file> --defensives  tank buttons, calls to a human tank, Pungent Blight cover and buttons
+    festergut.py <file> --race        raid damage against the berserk, by role and spore window, non-tanks hit
     festergut.py <file> --cheats      this encounter's cheat uses
 
 What the generic views miss here:
@@ -35,7 +36,11 @@ What the generic views miss here:
   `tight` to the nearest clear one, `none` when nothing cleared; `out` between dodges.
 - **The swap is one elected taunt at 9 Gastric Bloat** (row 2198: 72219/72551/72552/72553). `fg.swap` goes
   `1` for the elected tank; the taunt is its `icc festergut bloat swap` act row. `fg.brake` holds a tank
-  not holding him past 90% of the holder's threat, until under 80%.
+  not holding him past 90% of the holder's threat, until under 80%, and a damage dealer past 100% in his
+  melee range or 120% out of it, until 10 points under.
+- **The race reads `dealt` off the snapshots**, each roster bot's damage less its pre-roll value, against
+  his health from the `unit` record; a non-tank he hit counts only before the first tank death, since
+  after one the next on his threat list takes him by design.
 - **`fg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: the holder from 2
   Inhaled Blight once a cycle, from 3 every time one ends, any tank under 40%.
 """
@@ -51,9 +56,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import guids_of_entry, track  # noqa: E402
+from raidobs.geometry import frames, guids_of_entry, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "festergut"
 TITLE = "Festergut"
@@ -98,6 +103,11 @@ WINDOW_TAIL_MS = 1500
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 NO_PICK = {"none", "idle", "covered", "channel", "free", ""}
+BERSERK_MS = 300000
+RACE_MARKS_MS = (60000, 120000, 180000, 240000)
+RACE_ROLES = ("melee", "ranged", "tank")
+DEALT = 11
+RACE_NAMED_HITS = 4
 
 
 def mine(trace: Trace) -> bool:
@@ -339,7 +349,7 @@ def drag_spans(trace: Trace) -> list[tuple[int, int]]:
 
 
 def brake_time(trace: Trace) -> dict[int, tuple[int, int]]:
-    """Per tank: `(times braked, ms held)`."""
+    """Per bot: `(times braked, ms held)`."""
     out: dict[int, tuple[int, int]] = {}
     for guid, spans in holder_spans(trace, BRAKE, icc.pull_end(trace)).items():
         held = [(start, stop) for value, start, stop in spans if value == "1"]
@@ -376,6 +386,94 @@ def show_tanks(trace: Trace) -> None:
     if peaks:
         print("\n  Gastric Bloat peak: " + ", ".join(
             f"{trace.name(guid)} {stacks}" for guid, stacks in sorted(peaks.items(), key=lambda item: -item[1])))
+
+
+def race_rows(trace: Trace) -> dict:
+    """The race against his berserk: `hp` his health (0 unknown), `end` the pull's last ms, `marks`
+    `(ms, raid damage by then)` per minute before both the end and the berserk, `last` the raid's
+    damage by the berserk or the end, `roles` damage per second by roster role, `spore` and `normal`
+    the raid's damage per second inside and outside spore windows, `hits` `(t, unit)` per run of him
+    on a non-tank before any tank died, `braked` `(damage dealers, ms)` held by the brake."""
+    end = icc.pull_end(trace)
+    roster = roster_guids(trace)
+    windows = spore_windows(trace)
+    base: dict[int, int] = {}
+    dealt: dict[int, int] = {}
+    totals: list[tuple[int, int]] = []
+    rate = {"spore": [0, 0], "normal": [0, 0]}
+    last_t = None
+    for snap in frames(trace):
+        when = snap["t"]
+        gained = 0
+        for row in snap.get("u", []):
+            if row[0] not in roster or len(row) <= DEALT or not row[DEALT]:
+                continue
+            if when < 0:
+                base[row[0]] = row[DEALT]
+                continue
+            previous = dealt.get(row[0], base.get(row[0], 0))
+            if row[DEALT] > previous:
+                gained += row[DEALT] - previous
+                dealt[row[0]] = row[DEALT]
+        if when < 0:
+            continue
+        if last_t is not None:
+            middle = (when + last_t) / 2
+            kind = "spore" if any(start <= middle < stop for start, stop in windows) else "normal"
+            rate[kind][0] += gained
+            rate[kind][1] += when - last_t
+        last_t = when
+        totals.append((when, sum(value - base.get(guid, 0) for guid, value in dealt.items())))
+
+    def by(ms: int) -> int:
+        return max((total for when, total in totals if when <= ms), default=0)
+
+    roles: dict[str, float] = collections.defaultdict(float)
+    seconds = max(end, 1) / 1000
+    for guid, value in dealt.items():
+        roles[trace.role(guid)] += (value - base.get(guid, 0)) / seconds
+
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    tank_deaths = [death["t"] for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
+    first_tank_death = min(tank_deaths, default=end)
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    hits = [(start, victim) for victim, start, _ in runs
+            if victim and start < first_tank_death and trace.role(victim) != "tank"]
+    braked = [held for guid, (_, held) in brake_time(trace).items() if trace.role(guid) != "tank"]
+    return {
+        "hp": max((trace.maxhp.get(guid, 0) for guid in bosses), default=0),
+        "end": end,
+        "marks": [(mark, by(mark)) for mark in RACE_MARKS_MS if mark <= min(end, BERSERK_MS)],
+        "last": by(min(end, BERSERK_MS)),
+        "roles": dict(roles),
+        "spore": 1000 * rate["spore"][0] / rate["spore"][1] if rate["spore"][1] else 0.0,
+        "normal": 1000 * rate["normal"][0] / rate["normal"][1] if rate["normal"][1] else 0.0,
+        "hits": hits,
+        "braked": (len(braked), sum(braked)),
+    }
+
+
+def show_race(trace: Trace) -> None:
+    if refuse(trace, "RACE"):
+        return
+    row = race_rows(trace)
+    hp = row["hp"]
+    print(f"  his health {hp / 1e6:.2f}M, berserk at {clock(BERSERK_MS)[:4]}" if hp else "  his health unknown")
+    upto = "the berserk" if row["end"] >= BERSERK_MS else f"the end at {clock(row['end'])}"
+    share = f" ({100 * row['last'] / hp:.1f}% of his health)" if hp else ""
+    marks = "".join(f"{clock(mark)[:4]} {total / 1e6:.1f}M, " for mark, total in row["marks"])
+    print(f"  raid damage by {marks}{row['last'] / 1e6:.1f}M{share} by {upto}")
+    roles = ", ".join(f"{role} {row['roles'].get(role, 0) / 1000:.1f}k" for role in RACE_ROLES)
+    raid = sum(row["roles"].values())
+    print(f"  per second: raid {raid / 1000:.1f}k, {roles}; in spore windows {row['spore'] / 1000:.1f}k, "
+          f"outside {row['normal'] / 1000:.1f}k")
+    hits = row["hits"]
+    named = ", ".join(f"{clock(when)} {trace.name(guid)} ({trace.role(guid)})"
+                      for when, guid in hits[:RACE_NAMED_HITS])
+    more = f" and {len(hits) - RACE_NAMED_HITS} more" if len(hits) > RACE_NAMED_HITS else ""
+    print(f"  he hit a non-tank {len(hits)} time(s) before a tank died" + (f": {named}{more}" if hits else ""))
+    bots, held = row["braked"]
+    print(f"  damage dealers braked: {bots} bot(s), {clock(held)} in all")
 
 
 def casts_named(trace: Trace, names: frozenset) -> list[tuple[int, int, str]]:
@@ -455,12 +553,15 @@ SECTIONS = (
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),
     ("defensives", "tank buttons, calls to a human tank, Pungent Blight cover", show_defensives),
+    ("race", "raid damage against the berserk, by role and spore window, non-tanks hit, the brake",
+     show_race),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("race",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
