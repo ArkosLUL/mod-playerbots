@@ -72,9 +72,10 @@ it is within 12 yd of the bot or its target.
 
 - **Tank pick:** her while she is on that tank in phase 2; else a loose add of its own (phase 1 its
   side's or its entrance add, phase 2 any) within taunt range while its class taunt is ready, fanatics
-  (Cult, Deformed, Reanimated) first, then the nearest; else a held fanatic whose top threat outside the
-  tanks reached 95% of its own (`threat`), the current one kept unless another's ratio is 0.1 higher;
-  else the nearest loose add, fanatics first; else a held add, the current one first; else her.
+  (Cult, Deformed, Reanimated) first, then the nearest; else a held Cult or Deformed Fanatic whose top
+  threat outside the tanks reached 95% of its own (`threat`), the current one kept unless another's ratio
+  is 0.1 higher; else the nearest loose add, fanatics first; else a held add, the current one first;
+  else her.
 - **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits 24 yd
   in front of its side's middle door, the main tank at the low (-598.0, 2179.0), the other at the high
   (-598.0, 2243.26), in sight of all three of the side's adds ([Line of sight](#line-of-sight)). While it
@@ -129,7 +130,7 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | No window on her own swing or the Touch stacks | A steady hit every 2 s, about 11k (10N) to 28k (25H) before armor, is healed; Touch costs threat, not health; the 35% valve covers a bad stretch | a window on 25H phase 2 |
 | Damage dealers hold fire at 90% of the top tank's threat, free under 80%, on every difficulty | ToC Anub'arak's cap; her pull is 110% (melee), and the "threat" value wraps past 255% so the threat list is read | heroic only, the `ldw.nothreat` buff |
 | The same cap on a tank's Cult or Deformed Fanatic, by skipping it, not idling; on a player's skull, by holding fire | Bots run no generic threat strategy (`AiFactory` only removes `threat`). A 25H fanatic swing (damage modifier 80.5, Deformed 241.5) kills cloth in one or two; on `e01f91cf8` 225 of 488 adds lost by a tank went to the unit hitting it. A skull is the player's pick, which the bot keeps | every add: adherents hit for 36.7 and lead the physical kill order; skipping a skulled fanatic |
-| A held fanatic whose top non-tank threat reaches 95% of its tank's outranks a loose add that tank can't taunt this moment | On `0f8518b8e` 25H the tank was on a loose add in 216 of 297 fanatic losses, its taunt cooling down in most, and 193 went to a bot capped in the 6 s before (DoTs, splash, spells in flight). 95% clears the damage dealers' 90% cap, so the tank answers a leak past the cap, not a damage dealer held at it | the nearest loose add first; at risk from 80%, which pins the tank to the casters' target |
+| A held Cult or Deformed Fanatic whose top non-tank threat reaches 95% of its tank's outranks a loose add that tank can't taunt this moment | On `0f8518b8e` 25H the tank was on a loose add in 216 of 297 fanatic losses, its taunt cooling down in most, and 193 went to a bot capped in the 6 s before (DoTs, splash, spells in flight). 95% clears the damage dealers' 90% cap, so the tank answers a leak past the cap, not a damage dealer held at it. A Reanimated Fanatic is uncapped and the casters' first target, so it would sit above 95% and pin a tank that, as a warrior or bear, can't hurt it | the nearest loose add first; at risk from 80%, which pins the tank to the casters' target; Reanimated Fanatics too |
 | No Divine Shield | A shielded victim is immune, so she drops it (`ShouldBeSuppressed`) and, untauntable on heroic, takes whoever has next-most threat; two tanks already trade her by stacks | shield the victim at 4-5 stacks with a second tank in reach |
 | A non-lethal dodge spot must see the bot's target | A spot behind a torch post drops the target (`invalid target`); a shade or its blast keeps the nearest spot | no sight test |
 | Only a shade or its blast cuts a cast that pins the bot | A shade's blast kills outright; the other hazards only hurt | cut a cast for every hazard |
@@ -230,7 +231,7 @@ was on another target in 364.
 | Key | Shape | Says |
 |---|---|---|
 | `ldw.phase` | per bot | `1` while Mana Barrier holds, `2` after |
-| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `loose`, `threat` (a held fanatic at risk) or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
+| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
 | `ldw.door` | per tank | `low` or `high` while it waits at that door stand, `none` |
 | `ldw.entrance` | add → tank | The bot tank an entrance add belongs to |
 | `ldw.md` | hunter → tank | The Misdirection duty on an entrance add; `0` released |

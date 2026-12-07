@@ -191,7 +191,7 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
 
         if (add->GetVictim() == bot)
         {
-            float const share = IsFanatic(add) ? LdwPullShare(add, bot) : 0.0f;
+            float const share = LdwPullShare(add, bot);
             if (add == current)
                 currentShare = share;
             if (share >= LDW_TANK_RISK && share > endangeredShare)

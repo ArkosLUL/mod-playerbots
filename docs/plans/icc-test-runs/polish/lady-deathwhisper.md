@@ -62,8 +62,8 @@ death, 114 pull-minutes, in brackets):
 - R2 door stands (`ldw.door`), entrance owner (`ldw.entrance`), Misdirection
   duty (`ldw.md`): works; 9 of 653 phase 1 adds never held, first hold median
   3.1 s, entrance Misdirected in 84 of 94.
-- R3 tank pick (`TankPick`: taunt-ready grab, held fanatic at 95% risk
-  `threat`, fanatics first): verdict due on the next window.
+- R3 tank pick (`TankPick`: taunt-ready grab, held Cult or Deformed Fanatic
+  at 95% risk `threat`, fanatics first): verdict due on the next window.
 
 **Tried and rejected.** None yet.
 
@@ -128,12 +128,16 @@ Ichkag.
 (`DeathwhisperTargets.cpp:165`) now picks: her while she is on the tank in
 phase 2; a loose add of its own within taunt range while its class taunt is
 ready (`EncounterHelpers::ClassTauntReady`), fanatics first, then the nearest
-(`loose`); a held fanatic whose top threat outside the tanks reached 95% of
-the tank's (`LdwPullShare`, `DeathwhisperBrake.cpp:90`; `LDW_TANK_RISK`), the
-highest ratio first, the current kept unless another's is 0.1 higher
-(`threat`); else the nearest loose add, fanatics first; a held add, the
-current first; her. 95% sits above the damage dealers' 90% cap, so the tank
-answers a leak past the cap, not a damage dealer held at it. One code path,
+(`loose`); a held Cult or Deformed Fanatic whose top threat outside the tanks
+reached 95% of the tank's (`LdwPullShare`, `DeathwhisperBrake.cpp:90`;
+`LDW_TANK_RISK`), the highest ratio first, the current kept unless another's
+is 0.1 higher (`threat`); else the nearest loose add, fanatics first; a held
+add, the current first; her. 95% sits above the damage dealers' 90% cap, so
+the tank answers a leak past the cap, not a damage dealer held at it. A
+Reanimated Fanatic stays out of `threat` (review fix): uncapped and the
+casters' first target, it would sit above 95% and pin the tank, which as a
+warrior or bear can't hurt it; tanks held 33 of the 37 that rose in the 30
+25H pulls, a warrior or bear in 21 holds. One code path,
 every difficulty; a player tank is untouched. Reader `--adds`: per fanatic
 loss the tank's pick and whether the taker was capped in the 6 s before
 (`fanatic_losses`), tested. Shared code: none.

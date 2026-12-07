@@ -37,9 +37,10 @@ What the generic views miss here:
   (`ldw.entrance`), the hunter on its Misdirection duty (`ldw.md`), the first Misdirection cast after it
   spawned and its first tank hold. A loss is a victim change from a tank to a non-tank while that tank
   lived; `hitting it` means the new victim had it targeted. Each fanatic loss also names the tank's own
-  `ldw.target` at that moment (`threat` is a held fanatic whose rival threat reached 95% of the tank's)
-  and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past their cap with
-  DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where the cascade begins.
+  `ldw.target` at that moment (`threat` is a held Cult or Deformed Fanatic whose rival threat reached 95%
+  of the tank's) and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past
+  their cap with DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where
+  the cascade begins.
 - **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
   the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the

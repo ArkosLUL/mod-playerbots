@@ -89,6 +89,9 @@ bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)
 
 float LdwPullShare(Unit* add, Player* tank)
 {
+    if (!HitsHard(add))
+        return 0.0f;
+
     ThreatManager& threat = add->GetThreatMgr();
     float top = 0.0f;
     for (ThreatReference const* ref : threat.GetUnsortedThreatList())
