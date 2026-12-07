@@ -26,6 +26,7 @@ private:
     RaidSplashCache _splash;
     uint32 _checkedMs = 0;
     Creature* _boss = nullptr;
+    bool _adds = false;
 };
 
 class IccLichKingSplashMultiplier : public Multiplier

@@ -105,7 +105,10 @@ void Scan(LkState& st, Creature* boss, uint32 now)
                 st.shamblingMs = now;
             info.inCombat = add->IsInCombat();
             if (Unit* victim = add->GetVictim())
+            {
                 info.victim = victim->GetGUID();
+                info.tanked = IsLkTankPlayer(victim->ToPlayer());
+            }
             info.enraged = add->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add));
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
             st.adds.push_back(info);
@@ -188,6 +191,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     UpdateQuake(st, boss);
     AssignTanks(st, bot, members, boss);
+    UpdateLine(st, boss);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignCures(st, members);
@@ -496,7 +500,7 @@ void TickLkEncounter(PlayerbotAI* botAI)
 
     CallHumanTank(st, bot, boss, now);
     LkBotState& bs = st.bots[bot->GetGUID()];
-    UpdateBrake(st, bot, boss);
+    UpdateBrake(st, bs, bot, boss);
     Unit* pick = nullptr;
     if (live && st.phase == IccLichKingPhaseId::One && !st.traps.empty() && IsRaidDpsBot(bot) &&
         PlayerbotAI::IsMelee(bot))

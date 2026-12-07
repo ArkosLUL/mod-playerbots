@@ -24,7 +24,10 @@ enum class LkTankRole : uint8
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
-void UpdateBrake(LkState& st, Player* bot, Creature* boss);
+void UpdateLine(LkState& st, Creature* boss);
+void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
+bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);
+bool KillableShambling(AddInfo const& add);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);
 
 LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player);
@@ -34,6 +37,8 @@ bool IsLkTankDefensiveHeld(PlayerbotAI* botAI);
 uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
 bool IsLkBraked(PlayerbotAI* botAI);
+bool IsLkAddBraked(PlayerbotAI* botAI);
+bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit);
 }
 
 #endif

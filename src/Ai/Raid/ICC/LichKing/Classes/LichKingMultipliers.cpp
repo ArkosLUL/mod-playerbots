@@ -43,17 +43,22 @@ float IccLichKingBrakeMultiplier::GetValue(Action* action)
     {
         _checkedMs = now;
         _boss = IsLkBraked(botAI) ? GetLkBoss(botAI) : nullptr;
+        _adds = IsLkAddBraked(botAI);
     }
 
     Creature* boss = _boss;
-    if (!boss)
+    if (!boss && !_adds)
         return 1.0f;
 
     Unit* target = action->GetTarget();
-    if (target == boss || (!target && AI_VALUE(Unit*, "current target") == boss))
+    if (!target)
+        target = AI_VALUE(Unit*, "current target");
+
+    if (target && (target == boss || (_adds && IsLkBrakedOn(botAI, target))))
         return 0.0f;
 
-    return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
+    return boss && IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f
+                                                                                                             : 1.0f;
 }
 
 bool IccLichKingSplashMultiplier::Splashes(Action* action)

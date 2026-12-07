@@ -53,7 +53,8 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
          (VALKYR_B, 36609, "Val'kyr Shadowguard"), (PUDDLE, 38757, "Defile"), (VILE, 37799, "Vile Spirit"),
          (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
 
-KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.stand", "lk.plague",
+KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake", "lk.line",
+        "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
@@ -162,6 +163,13 @@ def phase_one() -> list[dict]:
         note(42600, ARCANE, "lk.enrage", "none"),
         note(52000, SHIV, "lk.target", tag("frenzy", SHAMBLING)),
         note(56000, SHIV, "lk.target", tag("boss", LICH_KING)),
+        note(25000, ARCANE, "lk.target", tag("shambling", SHAMBLING)),
+        note(28000, ARCANE, "lk.target", tag("boss", LICH_KING)),
+        note(53000, SHIV, "lk.addbrake", "1"),
+        note(54500, SHIV, "lk.addbrake", "0"),
+        note(100, BULWARK, "lk.line", "0"),
+        note(55000, BULWARK, "lk.line", "1"),
+        note(58000, BULWARK, "lk.line", "0"),
     ]
 
 
@@ -505,8 +513,9 @@ class Adds(unittest.TestCase):
         self.assertIn("  lk.stun: Frenzy is heroic only\n", printed(lk.show_adds, load(pull(diff=1))))
 
 
-def snap(when: int, unit: int, victim: int) -> dict:
-    return {"t": when, "e": "snap", "u": [[unit, 500.0, -2120.0, 840.86, 0.0, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0]]}
+def snap(when: int, unit: int, victim: int, health: float = 100.0) -> dict:
+    return {"t": when, "e": "snap",
+            "u": [[unit, 500.0, -2120.0, 840.86, 0.0, health, 0.0, victim, 0, 0, 0, 0, 1, 0.0]]}
 
 
 def shambling_pull() -> list[dict]:
@@ -518,7 +527,7 @@ def shambling_pull() -> list[dict]:
         snap(23000, SHAMBLING, BASTION),
         snap(29000, SHAMBLING, MEND),
         snap(31000, SHAMBLING, BASTION),
-        snap(35000, SHAMBLING, BASTION),
+        snap(35000, SHAMBLING, BASTION, 4.0),
         cast(17000, ARCANE, 47836, SHAMBLING),
         cast(18500, ARCANE, 47836, SHAMBLING),
         cast(19000, BULWARK, 47836, SHAMBLING),
@@ -530,11 +539,25 @@ class Shamblings(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_shamblings, load(shambling_pull())), (
             "SHAMBLINGS\n"
-            "  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes\n"
+            "  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes; then the DPS"
+            " bots that picked it, and its end\n"
             "    0:21.000  Shambling Horror 972  first Arcane (ranged); 0:10.000 / 0:04.000 / 0:00.000; 3 change(s)\n"
+            "      1 DPS from 0:25.000; gone 0:35.000 at 4%\n"
+            "  lk.line, him held at 72% while a Shambling lives: 0:55.000 for 0:03.000\n"
+            "  lk.addbrake: 1 DPS braked on a Shambling 1 time(s), 0:01.500 in all\n"
             "  non-tank casts on Shamblings: ranged 3\n"
             "    most: Arcane Seed of Corruption 2, Arcane 19801 1\n"
             "  non-tank casts on ghouls: heal 1\n"))
+
+    def test_a_shambling_alive_at_the_end_reads_so(self):
+        records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(59500, SHAMBLING, BASTION, 40.0)]
+        self.assertIn("      1 DPS from 0:25.000; 40% at the end\n", printed(lk.show_shamblings, load(records)))
+
+    def test_no_line_and_no_brake_say_so(self):
+        records = [rec for rec in shambling_pull() if rec.get("k") not in ("lk.line", "lk.addbrake")]
+        out = printed(lk.show_shamblings, load(records))
+        self.assertIn("  lk.line, him held at 72% while a Shambling lives: never\n", out)
+        self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", out)
 
     def test_a_pull_with_no_snapshot_says_so(self):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
@@ -683,7 +706,7 @@ class Targets(unittest.TestCase):
         self.assertEqual(printed(lk.show_targets, load(pull())), (
             "TARGETS\n"
             "  lk.target per bot: spans of each resolver rule\n"
-            "    Arcane  boss 6, none 1, outro 1, sphere 3, spirit 1, valkyr 1, wicked 1\n"
+            "    Arcane  boss 7, none 1, outro 1, shambling 1, sphere 3, spirit 1, valkyr 1, wicked 1\n"
             "    Bastion  add 1, boss 1\n"
             "    Bulwark  boss 2, outro 1, spirit 1\n"
             "    Mend  none 1\n"
