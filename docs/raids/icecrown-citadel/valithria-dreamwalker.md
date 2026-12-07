@@ -2,8 +2,8 @@
 
 Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md)). Code: stem `Valithria`
 (`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, kite, interrupt, freedom, tank
-defensive, lust, guardian spirit, beacon, dream, portal, taunt, snare, void, target, innervate, heal; multiplier
-`icc valithria splash`. Core: `boss_valithria_dreamwalker.cpp`.
+defensive, lust, guardian spirit, beacon, dream, portal, taunt, snare, void, target, innervate, heal;
+multipliers `icc valithria splash`, `icc valithria dream totems`. Core: `boss_valithria_dreamwalker.cpp`.
 
 ## Mechanics
 
@@ -21,11 +21,11 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Suppression 70588 | Each suppresser channelling on her: -10% healing taken | Burn them, they have no threat | Tier 2 |
 | Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning | Nobody near a dying zombie | Everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
 | Zombie melee, Corrosion 70751 | Huge swings (30-60k on cloth at 25H) stacking -10% armour, 5 stacks, landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7 | Kite, snare with Chains of Ice, ranged only | Victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one, ranged at tier 5, heroic 3; area damage held within 10 yd of one |
-| Gut Spray 70633 (row 2002) | Abomination, 10-13 s, 8 yd cone at its victim: nature DoT, +25% physical taken, disease | One tank, faced away; cleanse | Tank roster (`vd.tank`); generic melee stand behind; class cleanses; tank valve (`vd.defensive`) |
+| Gut Spray 70633 (row 2002) | Abomination, 10-13 s, instant 104° cone along its facing, 8 yd past the target's combat reach (9.5 yd centre to centre on a player), and anyone within 2 yd of it at any bearing: nature DoT, +25% physical taken, disease | One tank, faced away; cleanse | Tank roster (`vd.tank`); the rest dodge it (`vd.dodge spray`); class cleanses; tank valve (`vd.defensive`) |
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them, off the healers | Tier 3, heroic 4; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
 | Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end | Flight mover (`vd.dream`, `vd.cloud`) |
-| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Refresh before stacks lapse; heroic: heal each other, mind the stacks | A heroic healer skips portals at 25 stacks |
+| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Refresh before stacks lapse; heroic: heal each other, mind the stacks | A heroic healer skips portals at 25 stacks; no totem in Dream State, where a flying shaman re-dropped them instead of healing |
 | Fall | Leaving Dream State in the air drops the player | Fly low | Descend 3.5 s before the end; a bot still airborne falls with real damage, after the win too |
 
 ## Layout
@@ -34,7 +34,9 @@ navprobe `--nav 0x09` settles every point within 30 yd of her at 364.86-364.88, 
 headings, each in sight of her; 427 sight lines from the 25 yd ring to every cloud spawn and between
 every pair of clouds are clear. Every derived stand stays in that disc: dodge spots, the kite ring at
 25 yd (24 points), the heal walk to 25 yd, the landing point (the bot's bearing from her, at most 25
-yd out, 1 yd above her). Her spawn settles at 364.873.
+yd out, 1 yd above her). Her spawn settles at 364.873. Spray dodge spots are the exception: they
+follow the abominations, 24-45 yd from her, so the map's collision check
+(`CheckCollisionAndGetValidCoords`) settles each.
 
 ## Duties
 
@@ -105,6 +107,14 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
   Cleanse, Dispel Magic), else the nearest paladin bot with Hand of Freedom, else the nearest bot that
   can dispel it, within 30 yd and in sight.
+- **Spray dodge** (`vd.dodge spray`): a bot not tanking, claiming a portal, dreaming or kiting,
+  within 2.75 yd of an abomination with another victim, or inside its cone widened to 120° and 8.75
+  yd past both combat reaches, walks forced, cutting a cast, to the nearest of 4 probed spots clear
+  of every such cone (140°, 10.5 yd past both reaches), 3.25 yd core and the column, burst and void
+  hazards: melee on rings at its melee reach and 1 yd inside round its target, over 100° off its
+  facing unless it is on the bot; ranged on rings 2-12 yd round itself, within spell reach of its
+  target; healers within 34 yd of her, or no farther than now. The generic stand-behind parks melee
+  1.2-1.5 yd from an abomination's centre, inside the core.
 - **Tank valve** (`vd.defensive`): a bot tank its abomination hits spends `NextTankDefensive`
   (physical) under 40%, 50% under Gut Spray; the class nodes keep theirs to 25%; a human tank in that
   state is called (`vd.humancall`).
@@ -155,6 +165,8 @@ Removed:
 - A kiter the Volley slows with no paladin or priest bot free in 30 yd stays slow.
 - Humans hold no duty; a bot may claim the portal a human takes, and claims again if one is left.
 - A heroic zombie outruns its victim while no snarer has it in range, as on its run in from the door.
+- A melee bot whose target stands deep in an abomination's cone finds no clear spot in reach and
+  stays (`vd.dodge blocked`).
 
 ## Test runs
 
@@ -165,16 +177,16 @@ kill once her boss state reads done; the ICC zone buff is off. Two tanks and fou
 and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
-No baseline: every pull wiped on `6fb528b18`, `3a80eba9f` and `d98c29b4a`; on `4f95646ef` 25N
-killed twice in 30, once clean. There 25N lasted 6:20-9:25: she peaked at 65-100% (80% in 18 of 30,
-from ~5:50) and the adds overran the raid from ~7:00 (abomination, zombie and worm melee). 25H wiped
-at 3:15-7:25 after zombies had killed ~12 a pull, healers included; she never passed 65%.
+No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a0320f695`; on
+`4f95646ef` 25N killed twice in 30, once clean. On `a0320f695` 25N lasted a median 8:33: she peaked
+at 55-95% (80% in 19 of 30) and the adds overran the raid once its tanks fell (first tank death
+~7:10). 25H wiped at a median 5:48, peak 50-75%, first tank death ~4:10.
 
-**Open:** heroic zombies: ring kiters fall to unsnared 8 yd/s zombies; worms kill ~5 a pull, nearly
-none of the killers ever attacked; abominations kill once both tanks are dead or every live tank
-holds one, and on heroic their own tanks first (first tank death 25N ~6:50, 25H ~3:45 on
-`4f95646ef`). Worms before archmages and heroic zombies after suppressers postdate `4f95646ef`,
-unread.
+**Open** (a pull on `a0320f695`): abomination melee ~9-12, nearly all once no tank holds one; zombie
+~4-5 at 25N, where healing threat and taunts keep switching them, ~7-8 at 25H; worms ~3.5-6,
+their killers still never attacked; Gut Spray ~3-4, mostly melee in its core or cone; heroic portal
+healers ~1.5 to Twisted Nightmares, below the 25-stack skip, the shamans among them most. The spray
+dodge and the dream totem block postdate `a0320f695`, unread.
 
 ## What a trace answers
 
@@ -190,7 +202,7 @@ unread.
 | `vd.tank` | traced map, tank → abomination | The one it holds; `0` once it lapses |
 | `vd.kite` | per bot | `ring ccw`, `ring cw`, `reverse`, `blocked`, `none` |
 | `vd.snare` | per non-healer bot | The spell, `none` |
-| `vd.dodge` | per bot | `column`, `burst`, `blocked`, `none` |
+| `vd.dodge` | per bot | `column`, `burst`, `spray`, `blocked`, `none` |
 | `vd.void` | per mana user | `step`, `blocked`, `none` |
 | `vd.interrupt` | per bot | `volley` while elected to kick, `none` |
 | `vd.freedom` | per bot | `hand`, `dispel` while elected to free a slowed kiter, `none` |
@@ -218,6 +230,8 @@ and `--summary` adds the first two sections:
 - `--abominations`: each player an abomination's melee killed, against `vd.tank` then: its own tank,
   held by another tank (and that tank's `vd.kite` leg) or by none; and the time tanks kited while
   holding one;
+- `--spray`: Gut Spray hits (the `aura` stream) on the abomination's snapshot target and on
+  bystanders, and how many of those stood within 2.5 yd of it; deaths to it by role; spray dodges;
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
   suppresser's last sample stands in;

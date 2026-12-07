@@ -388,6 +388,60 @@ class Abominations(unittest.TestCase):
             "zombie), 0 held by none; tanks kited 0:00.000 while holding one\n"))
 
 
+def sprayed(when: int, victim: int, removed: int = 0) -> dict:
+    return {"t": when, "e": "aura", "s": ABOMINATION, "d": victim, "sp": 71283, "r": removed, "p": 0}
+
+
+def spray_pull() -> list[dict]:
+    return pull() + [
+        sprayed(5000, MEND),
+        {"t": 30000, "e": "snap", "hz": [], "u": [
+            [ABOMINATION, 0.0, 0.0, 0.0, 0.0, 80.0, 0.0, BULWARK, 0, 0, 0, 0],
+            [BULWARK, 3.0, 0.0, 0.0, 3.1, 70.0, 0.0, ABOMINATION, 0, 0, 0, 0],
+            [SHIV, 1.0, 0.0, 0.0, 3.1, 90.0, 0.0, ABOMINATION, 0, 0, 0, 0],
+            [ARCANE, 6.0, 1.0, 0.0, 3.1, 90.0, 50.0, SKELETON, 0, 0, 0, 0]]},
+        sprayed(30100, BULWARK),
+        sprayed(30100, SHIV),
+        sprayed(30100, ARCANE),
+        sprayed(30200, BULWARK, 1),
+        {"t": 35000, "e": "death", "g": SHIV, "killer": ABOMINATION, "rewind": [[34900, ABOMINATION, 71283, 3000]],
+         "blow": [ABOMINATION, 3000]},
+        note(30500, SHIV, "vd.dodge", "spray"),
+        note(31500, SHIV, "vd.dodge", "none"),
+        note(32000, ARCANE, "vd.dodge", "spray"),
+    ]
+
+
+class Spray(unittest.TestCase):
+    def test_hits_split_aimed_bystanders_and_core(self):
+        found = vd.spray_hits(load(spray_pull()))
+        self.assertEqual([(hit["when"], hit["victim"], hit["aimed"], hit["core"]) for hit in found["hits"]], [
+            (5000, MEND, None, None),
+            (30100, BULWARK, True, False),
+            (30100, SHIV, False, True),
+            (30100, ARCANE, False, False),
+        ])
+        self.assertEqual(dict(found["deaths"]), {"melee": 1})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_spray, load(spray_pull())), (
+            "SPRAY\n"
+            "  4 Gut Spray hit(s) on players: 1 on the abomination's target, 2 on bystanders (1 within 2.5 yd of "
+            "it), 1 unsampled\n"
+            "  bystanders by role: melee 1, ranged 1\n"
+            "  deaths to Gut Spray by role: melee 1\n"
+            "  spray dodges: 2 by 2 bot(s)\n"))
+
+    def test_none(self):
+        self.assertEqual(printed(vd.show_spray, load(pull())), (
+            "SPRAY\n"
+            "  0 Gut Spray hit(s) on players: 0 on the abomination's target, 0 on bystanders (0 within 2.5 yd of "
+            "it), 0 unsampled\n"
+            "  bystanders by role: -\n"
+            "  deaths to Gut Spray by role: -\n"
+            "  spray dodges: 0 by 0 bot(s)\n"))
+
+
 def suppressers_at(when: int, *rows: tuple[int, float, int]) -> dict:
     return {"t": when, "e": "snap", "hz": [],
             "u": [[guid, 0.0, 0.0, 0.0, 0.0, hp, 0.0, VALITHRIA, 0, 0, casting, 0] for guid, hp, casting in rows]}

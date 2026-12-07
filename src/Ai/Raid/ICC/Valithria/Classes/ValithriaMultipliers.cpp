@@ -9,6 +9,8 @@
 #include "GenericSpellActions.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "ShamanActions.h"
+#include "ValithriaCommon.h"
 #include "ValithriaTargets.h"
 
 using namespace IccValithria;
@@ -19,4 +21,12 @@ float IccValithriaSplashMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return IsVdSplashHeld(botAI) ? 0.0f : 1.0f;
+}
+
+float IccValithriaDreamTotemMultiplier::GetValue(Action* action)
+{
+    if (!dynamic_cast<CastTotemAction*>(action) && !dynamic_cast<CastCallOfTheElementsAction*>(action))
+        return 1.0f;
+
+    return Dreaming(botAI->GetBot()) ? 0.0f : 1.0f;
 }

@@ -53,6 +53,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaHealTrigger, IccValithriaHealAction>(ACTION_RAID + 3, EncounterRow::Mover);
 
     e.LiveMultiplier<IccValithriaSplashMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccValithriaDreamTotemMultiplier>(Family::Spell);
 
     e.OwnTargeting("icc valithria targeting", Role::Any, &IccResolverPicks<&GetVdTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
