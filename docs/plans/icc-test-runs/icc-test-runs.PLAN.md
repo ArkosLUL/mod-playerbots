@@ -131,6 +131,11 @@ which rewrote them after those docs were written.
     Incite Terror; its party stays within 30 yd of it through the fear, and
     its earth totem goes back after. Fear Ward (decision 21) still covers the
     shadows carrier.
+28. **Marrowgar spikes** (2026-12-07): a Bone Spike holding a healer goes first
+    for every damage dealer that reaches it.
+29. **Deathwhisper phase 1** (2026-12-07): ranged damage dealers stay on her
+    through phase 1 while melee kill the adds. Not gated to heroic if it
+    clearly improves the fight overall; heroic only if normal loses by it.
 
 ## Facts
 
