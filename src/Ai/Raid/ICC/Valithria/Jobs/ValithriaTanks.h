@@ -15,6 +15,7 @@ class Unit;
 
 namespace IccValithria
 {
+Creature* OwnedAbomination(VdState const& st, Player* bot);
 bool HoldsAbomination(VdState const& st, Player* bot);
 void AssignAbominations(VdState& st, Player* bot, std::vector<Player*> const& members);
 void CallHumanTank(VdState& st, Player* sender, std::vector<Player*> const& members, uint32 now);

@@ -86,13 +86,13 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
 - **Tanks** (`vd.tank`): each abomination to the nearest free bot tank. A tank taunts its own back,
   else a worm off a healer, else, holding none, a zombie off a healer; generic taunts, which would pull
   a zombie, are blocked.
-- **Kite**: a bot a zombie chases within 45 yd, unless it is a tank holding its abomination. It drops
-  its cast, uses Nitro Boosts and walks forced along the ring, two points (30°) at a time away from
-  the zombie, else three, one, or back the other way, boxed in the ring point farthest from it; legs
-  pass the zombie outside its running reach plus 2.5 yd (about 10), or, once inside that, never
-  closer than it already is, end 12 yd off it, keep clear of live columns and other zombies' bursts,
-  and re-aim once their point moves 2 yd. Meanwhile it only kites, dodges and frees itself; the
-  freedom node runs above the kite, which wins every tick a kiter walks.
+- **Kite**: a bot a zombie chases within 45 yd, unless it is a tank with an abomination assigned,
+  on it yet or not. It drops its cast, uses Nitro Boosts and walks forced along the ring, two points
+  (30°) at a time away from the zombie, else three, one, or back the other way, boxed in the ring
+  point farthest from it; legs pass the zombie outside its running reach plus 2.5 yd (about 10), or,
+  once inside that, never closer than it already is, end 12 yd off it, keep clear of live columns
+  and other zombies' bursts, and re-aim once their point moves 2 yd. Meanwhile it only kites, dodges
+  and frees itself; the freedom node runs above the kite, which wins every tick a kiter walks.
 - **Snare**: per chasing zombie no slow holds (none ending over 1 s from now, or it runs at 90% of its
   victim's speed or more, as under a decayed Chains of Ice), the nearest non-healer bot, not kiting,
   with Chains of Ice (20 yd), Concussive Shot (30) or Frost Shock (20) ready, paid for and in sight:
@@ -127,7 +127,8 @@ it flees 5 yd at most, against the dodges.
 - **Fall**: a bot still airborne takes the fall a player would, not a snap.
 - **Ring kite**: a normal zombie settles inside the ring and behind, about 17 yd (outside Acid Burst's
   15 yd), and the kiter stays in heal range; a heroic one outruns the kiter unless slowed, so there
-  the kite rests on the snare. A tank holding an abomination face-tanks rather than drag it.
+  the kite rests on the snare. A tank with an abomination assigned face-tanks rather than drag it,
+  also while it goes to pick the abomination up: kiting then left it loose on the raid.
 - **Beacon on her** for raid healers and on heroic (WT and Wowhead heroic tips); Earth Shield stays on
   the tank, no guide asking for it on her and her rarely being hit.
 - **Volley is kicked** (both guides), and a kiter it still slows is freed, rather than the kite reversing.
@@ -160,16 +161,15 @@ kill once her boss state reads done; the ICC zone buff is off. Two tanks and fou
 and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
-No baseline: all 60 pulls wiped on `6fb528b18` and again on `3a80eba9f`. 25N lasted 7:50-9:30: she
-peaked at 65-95% (80% in 17 of 30 on each, from ~6:30) and stalled there until the adds' ramp
-overran the raid at ~8:20 (Lay Waste, abomination melee). 25H wiped at 4:10-8:50 after zombies had
-killed 13-15 a pull, healers included; she never passed 65%.
+No baseline: all 60 pulls wiped on `6fb528b18`, `3a80eba9f` and `d98c29b4a`. On `d98c29b4a` 25N
+lasted 6:30-9:10: she peaked at 65-95% (80% in 18 of 30, from ~6:00) and the adds overran the raid
+from ~7:00 (abomination, worm and zombie melee). 25H wiped at 4:20-7:40 after zombies had killed ~12
+a pull, healers included; she never passed 70%.
 
-**Open:** heroic zombies: ring kiters still fall to unsnared 8 yd/s zombies, and many victims were
-not kiting at all; 25N's clock: the Innervate and heal rules cut the raid healers' time under 5%
-mana (25N 34% to 25%) without moving her, and suppressers (−10% healing each, 3-4 channelling over
-7:00-8:00, 7-10 after) and the late skeleton pile-up stall her. The one raid healer and suppressers'
-tier postdate `3a80eba9f`, unread.
+**Open:** heroic zombies: ring kiters fall to unsnared 8 yd/s zombies; worms kill ~6 a pull since
+they rank below archmages; abominations kill once both tanks are dead or more than two are up;
+tanks died sooner once one raid healer was left (first tank death 25N ~7:10, 25H ~4:20 on
+`d98c29b4a`). The assigned tank's face-tank postdates `d98c29b4a`, unread.
 
 ## What a trace answers
 
@@ -210,6 +210,9 @@ and `--summary` adds the first two sections:
   each Innervate with its target's mana; overheal on raid members by duty, Beacon of Light's free
   transfers aside;
 - `--adds`: `vd.target` per bot and `vd.tank` per tank;
+- `--abominations`: each player an abomination's melee killed, against `vd.tank` then: its own tank,
+  held by another tank (and that tank's `vd.kite` leg) or by none; and the time tanks kited while
+  holding one;
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
   suppresser's last sample stands in;

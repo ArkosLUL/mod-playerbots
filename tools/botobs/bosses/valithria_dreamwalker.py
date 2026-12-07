@@ -9,6 +9,7 @@
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
+    valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
@@ -40,7 +41,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
   abomination), the tier (`skeleton`, `suppresser`, `archmage`, `worm`, `zombie`, `abomination`) or
-  `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses.
+  `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
+  reads it against each player an abomination's melee killed: its own tank, one a tank held while
+  it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
   takes a suppresser's last sample as its death.
@@ -71,7 +74,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, first_deaths, notes  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, first_deaths, notes  # noqa: E402
 
 ENCOUNTER = "valithria-dreamwalker"
 TITLE = "Valithria Dreamwalker"
@@ -96,6 +99,7 @@ INNERVATE = 29166
 BEACON_HEALS = {53652, 53654}
 SUPPRESSER = 37863
 SUPPRESSION = 70588
+ABOMINATION = 37886
 DRY_PCT = 5.0
 SUMMARY = ("health", "chase")
 
@@ -496,6 +500,57 @@ def show_adds(trace: Trace) -> None:
         print(f"    {trace.name(guid):<14}  {held}")
 
 
+def held_spans(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
+    """Per bot tank: `(abomination, start, stop)` for each `vd.tank` span naming one."""
+    return {tank: [(int(value), start, stop) for value, start, stop in spans if value != NO_CLAIM]
+            for tank, spans in holder_spans(trace, "vd.tank", icc.pull_end(trace)).items()}
+
+
+def abomination_deaths(trace: Trace) -> dict:
+    """`rows`, one per player an abomination's melee killed: `when`, `victim`, `holder` (the tank whose
+    `vd.tank` named that abomination then, else None) and `kite`, the holder's `vd.kite` leg then (None
+    when it was not kiting); `kited_ms`, the time tanks spent kiting while holding an abomination."""
+    end = icc.pull_end(trace)
+    abominations = {guid for guid, entry in trace.entries.items() if entry == ABOMINATION}
+    held = held_spans(trace)
+    kites = {bot: [(start, stop, value) for value, start, stop in spans if value != "none"]
+             for bot, spans in holder_spans(trace, "vd.kite", end).items()}
+    rows = []
+    for death in combat_deaths(trace):
+        rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+        if not rewind or rewind[-1][2] or rewind[-1][1] not in abominations:
+            continue
+        when = death["t"]
+        holder = next((tank for tank, spans in held.items()
+                       for abomination, start, stop in spans if abomination == rewind[-1][1] and start <= when < stop),
+                      None)
+        kite = next((value for start, stop, value in kites.get(holder, []) if start <= when < stop), None)
+        rows.append({"when": when, "victim": death["g"], "holder": holder, "kite": kite})
+    kited = sum(max(0, min(stop, leg_stop) - max(start, leg_start))
+                for tank, spans in held.items() for _, start, stop in spans
+                for leg_start, leg_stop, _ in kites.get(tank, []))
+    return {"rows": rows, "kited_ms": kited}
+
+
+def show_abominations(trace: Trace) -> None:
+    if refuse(trace, "ABOMINATIONS"):
+        return
+    found = abomination_deaths(trace)
+    rows = found["rows"]
+    own = sum(row["holder"] == row["victim"] for row in rows)
+    other = [row for row in rows if row["holder"] not in (None, row["victim"])]
+    loose = sum(row["holder"] is None for row in rows)
+    print(f"  {len(rows)} death(s) to abomination melee: {own} its own tank, {len(other)} held by another tank "
+          f"({sum(row['kite'] is not None for row in other)} while that tank kited a zombie), {loose} held by none; "
+          f"tanks kited {clock(found['kited_ms'])} while holding one")
+    if not rows:
+        return
+    print(f"\n    {'when':>9}  {'victim':<14}  {'role':<6}  {'held by':<14}  tank kiting")
+    for row in rows:
+        print(f"    {clock(row['when']):>9}  {trace.name(row['victim']):<14}  {trace.role(row['victim']):<6}  "
+              f"{trace.name(row['holder']) if row['holder'] else '-':<14}  {row['kite'] or '-'}")
+
+
 def zombie_rows(trace: Trace) -> list[dict]:
     """Per bot that noted any zombie or hazard key: its counts of each value but `none`."""
     counts = {key: value_counts(trace, key) for key in ZOMBIE_KEYS}
@@ -603,6 +658,7 @@ SECTIONS = (
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
+    ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
