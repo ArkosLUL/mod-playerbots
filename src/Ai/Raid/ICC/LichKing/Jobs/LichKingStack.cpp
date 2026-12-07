@@ -36,10 +36,35 @@ constexpr float LATTICE_STEP = 2.0f;
 constexpr float LATTICE_RADIUS = 4.0f;
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
+constexpr float LEFTOVER_NORTH = 16.0f;
+constexpr float LEFTOVER_MIN = 12.0f;
+constexpr float LEFTOVER_SLIDE_MAX = 8.0f;
 
 bool PointFouled(LateState const& st, Player* bot, Position const& p)
 {
     return !PlatformAccepts(bot, p) || PuddleFouls(st, p);
+}
+
+bool SpiritAlive(Player* bot)
+{
+    LkState const* lk = LkStateOf(bot);
+    return lk && std::any_of(lk->spirits.begin(), lk->spirits.end(),
+                             [](SpiritInfo const& spirit) { return spirit.inCombat; });
+}
+
+bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
+{
+    Position const preferred = PointAt(st.freeSpot, frame, LEFTOVER_NORTH);
+    if (!PointFouled(st, bot, preferred))
+    {
+        out = preferred;
+        return true;
+    }
+
+    Accept const accept = [&](Position const& p)
+    { return p.GetExactDist2d(st.freeSpot) >= LEFTOVER_MIN && !PointFouled(st, bot, p); };
+    return Sweep(preferred, std::vector<HazardCircle>(), LEFTOVER_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &preferred,
+                 FloorZ(), out);
 }
 
 bool SetFouled(LateState const& st, Player* bot, Position const& anchor, float frame)
@@ -68,6 +93,7 @@ void UpdateStack(LateState& st, Player* bot, std::vector<Player*> const& members
     if (phase != IccLichKingPhaseId::Two && phase != IccLichKingPhaseId::Three)
     {
         st.stackValid = false;
+        st.leftover = false;
         st.frameFor = 0;
         st.nodes.clear();
         st.node.clear();
@@ -94,6 +120,7 @@ void UpdateStack(LateState& st, Player* bot, std::vector<Player*> const& members
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
     st.stackCentre = PointAt(st.anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r);
+    st.leftover = two && SpiritAlive(bot) && LeftoverSpot(st, bot, frame, st.leftoverSpot);
     st.stackValid = true;
 
     std::vector<std::pair<float, Position>> nodes;
@@ -153,8 +180,8 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     }
     else if (bot->GetGUID() == st.freeTank)
     {
-        want = st.freeSpot;
-        tag = "free";
+        want = st.leftover ? st.leftoverSpot : st.freeSpot;
+        tag = st.leftover ? "leftover" : "free";
     }
     else
     {

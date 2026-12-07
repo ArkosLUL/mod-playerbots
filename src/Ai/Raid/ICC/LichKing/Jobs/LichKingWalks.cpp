@@ -36,6 +36,7 @@ namespace
 constexpr float QUAKE_FROM = 40.0f;
 constexpr float QUAKE_TO = 38.0f;
 constexpr float SPIRIT_NEAR_HIM = 12.0f;
+constexpr float SPIRIT_BEHIND = 3.0f;
 constexpr float BOUNDARY_ENTER = 3.0f;
 constexpr float BOUNDARY_LEAVE = 3.5f;
 constexpr float BOUNDARY_RING = 4.0f;
@@ -136,14 +137,25 @@ void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)
 
 bool StandResting(LkBotState const& bs) { return bs.standResting; }
 
-bool OnLeftoverSpirit(PlayerbotAI* botAI, LateState const& st)
+Unit* MeleeSpiritPick(PlayerbotAI* botAI, LateState const& st)
 {
     Player* bot = botAI->GetBot();
     if (!st.stackValid || !IsRaidDpsBot(bot) || PlayerbotAI::IsRanged(bot))
-        return false;
+        return nullptr;
 
     Unit* pick = GetLkTarget(botAI);
-    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT && pick->GetExactDist2d(st.anchor) <= SPIRIT_NEAR_HIM;
+    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT ? pick : nullptr;
+}
+
+bool BehindSpirit(LateState const& st, Player* bot, Unit* spirit, Position& out)
+{
+    Unit* victim = spirit ? spirit->GetVictim() : nullptr;
+    if (!victim || victim == bot)
+        return false;
+
+    out = Toward(spirit->GetPosition(), victim->GetPosition(), -SPIRIT_BEHIND);
+    out.m_positionZ = FloorZ();
+    return PlatformAccepts(bot, out) && !PuddleFouls(st, out);
 }
 
 void SetWalk(LateBot& bs, Player* bot, LateWalkKind kind, Position const& spot, float unpark)
@@ -316,15 +328,28 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             if (bs.roundValid && IsLkMovementOwned(botAI))
                 bs.roundValid = false;
 
+            Unit* spirit = assigned ? MeleeSpiritPick(botAI, st) : nullptr;
+            Position behind;
+            bool const stepBehind = spirit && !bs.chase && !IsLkMovementOwned(botAI) &&
+                                    BehindSpirit(st, bot, spirit, behind);
+
             if (bs.roundValid)
             {
                 kind = LateWalkKind::Round;
                 spot = bs.roundStep;
             }
-            else if (assigned && OnLeftoverSpirit(botAI, st))
+            else if (stepBehind || (spirit && spirit->GetExactDist2d(st.anchor) <= SPIRIT_NEAR_HIM))
+            {
                 stackNote = phase == IccLichKingPhaseId::Two
                                 ? std::string("p2 spirit")
                                 : std::string("p3 ") + SideName(st.side.Get()) + " spirit";
+                Position step;
+                if (stepBehind && PlanStep(st, bot, behind, step))
+                {
+                    kind = LateWalkKind::Stack;
+                    spot = step;
+                }
+            }
             else if (!bs.chase && assigned && !IsLkMovementOwned(botAI))
             {
                 Position step;

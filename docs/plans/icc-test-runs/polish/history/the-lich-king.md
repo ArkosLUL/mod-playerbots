@@ -381,3 +381,84 @@ Shared code: none.
 **Next window should show:** see Watch next r5; also no rise in Pain and
 Suffering or Soul Shriek deaths on healers in the tank cluster, and
 Remorseless Winter deaths not above 25.
+
+## Round 6 (build `a0320f695`)
+
+**Read:** `w133c-the-lich-king-25n-job4.md` and
+`w133c-the-lich-king-25h-job5.md` (head `a0320f695`, 30 pulls each, one per
+pool); all 60 traces through the reader (`--phases`, `--spirits`) and
+scratch scripts (deaths per phase; each spirit flip off a live tank with the
+new victim's `lk.spiritbrake`, `lk.target` and the time since the last taunt;
+per spirit its first DPS cast, first taunt and arrival at its tank; Infest
+damage, healing and healer activity at 25h; the spirit figures per
+composition on `4f95646ef`'s 60 traces too); rows cited from 25n
+`631_480_…_1796675906` (iccn24).
+
+**Deaths by mechanic:** 25n Raging Spirit melee 238, Soul Shriek 201, his
+melee 151, Infest 104, Shockwave 68, Shambling melee 41, Pain and Suffering
+36, Remorseless Winter 27; by phase one 65, first winter 287 (spirit melee
+111, Soul Shriek 57, Shockwave 43), phase two 484 (Soul Shriek 143, his melee
+123, spirit melee 99, Infest 98), second winter 87. 25h Infest 356, ghouls
+173, Shambling melee 161, his melee 151, Shockwave 97, all in phase one.
+
+**Verdict on r5** (first winter, `4f95646ef` to `a0320f695`): A works (spirit
+melee 58 to 28, Soul Shriek 22 to 7, spirit tanks dead 7 of 20 to 2 of 20);
+C works (58 to 41, 44 to 22, 10 of 20 to 5 of 18); B partial (in the winter
+10 times, not 6: spirit melee 49 to 42, Soul Shriek 10 to 28, tanks dead 5
+of 10 to 10 of 19). The (7, 62) tank's nearest healer 13 yd (44), its
+healing 3.1k/s (1.8k); phase two reached 25 to 28; deaths after a spirit
+left a live tank 142 to 86. Flips off a live tank 87 to 76 (this round's
+count): the brake doesn't stop them. Pain and Suffering in the first winter 8
+to 14 (C 5 to 12), Remorseless Winter 25 to 27.
+
+**Picked:** Raging Spirits at 25n (439). Phase two's 242 are leftovers on the
+free tank by the stack, open question 1, not built; this round takes the
+first winter's 76 flips off a live tank (ranged 59, melee 16, healer 1).
+
+**Root cause**, a bug against the intent that each spirit stays on its spirit
+tank: DPS start on a spirit at its spawn, before any tank holds it.
+On `a0320f695` `WinterPick` (`Jobs/LichKingTargets.cpp:88`) handed ranged DPS
+any spirit in combat within 30 yd and melee any after the held one,
+`LatePhasePick` (`:303`) any in combat. Medians over 84 first-winter spirits:
+the first DPS cast 0.4 s after it appears, the first taunt 3.5 s, at its tank
+(a tank its victim within
+6 yd) 5.0 s. A taunt only matches the top threat (`Spell::EffectTaunt`,
+`MatchUnitThreatToHighestThreat`), so the threat DPS built before it, plus
+spells in flight, procs and DoTs once the brake engages, pass 130% by the
+aura's end: 47 of 72 flips came 2.9-3.4 s after the last taunt on the spirit,
+and 59 of 76 new victims were braked at the flip or in the 3 s before.
+iccn24 spirit 724: appears 3:00.455, ten ranged cast at it from 3:00.515, it
+attacks Icnyan (elemental) 3:03.242, Icnyaa taunts 3:03.540, Icnyan braked
+3:04.686 with a Lightning Bolt and an Overload still landing, the spirit on
+Icnyan 3:06.736, then Icnyar, Icnyal, Icnyar until the next Hand of
+Reckoning 3:11.032.
+
+**Fix** (`src/Ai/Raid/ICC/LichKing/`):
+
+- `State/LichKingTick.cpp:137` `Scan`: a spirit is settled once a tank
+  player, its victim, has held it in its melee reach (then within 8 yd) for
+  3 s (`SPIRIT_SETTLE_MS`); a new victim restarts the count
+  (`LkState::spiritHolds`).
+- `Jobs/LichKingTanks.cpp` `UpdateBrake`: a DPS bot is braked on an
+  unsettled spirit while a bot tank can take it (a winter: either spirit
+  tank; else the free tank), `lk.spiritwait`, so the pickers skip it, melee
+  by the held spirit wait, and the brake's stop, multiplier and target hold
+  keep `dps assist` off it (review: a bare no-pick let `dps assist` choose;
+  on `a0320f695` its first cast after one hit a Raging Spirit 181 times in
+  the 25N winters).
+- Reader `--spirits`: per spirit how many DPS bots `lk.target` handed it and
+  how long after it appeared the first did; `lk.spiritwait` spans. Test.
+- Boss doc: Mechanics, Duties (`GetLkTarget`), Decisions, Known gaps, Test
+  runs, What a trace answers.
+
+Not fixed: phase two's leftovers (open question 1); Infest at 25h, which is
+throughput (open question 2: at the third Infest 24 members take 13.3k, the
+healers busy 100% of the time put 36k/s on them against 35k/s of ticks; the
+only idle is priests' wands, 68 casts over 148 priest windows); B's spirit
+tanks; his melee in phase two.
+
+Shared code: none.
+
+**Next window should show:** see Watch next r6; also no rise in deaths
+"before a tank held it" on the spirits' summoners and no fall in spirits
+killed inside the first winter.

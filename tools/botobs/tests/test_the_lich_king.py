@@ -655,7 +655,7 @@ class Infest(unittest.TestCase):
         self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))
 
     def test_summary_prints_it(self):
-        self.assertEqual(lk.SUMMARY, ("shamblings", "shockwave", "spirits", "infest"))
+        self.assertEqual(lk.SUMMARY, ("shamblings", "shockwave", "spirits", "shriek", "infest"))
 
 
 CENTRE = (503.63, -2124.66)
@@ -725,6 +725,42 @@ class Spirits(unittest.TestCase):
         self.assertIn("  no Raging Spirit in the snapshots\n  deaths to spirits: none\n", out)
         self.assertIn("  lk.spiritbrake: no DPS braked on a spirit\n"
                       "  lk.spiritwait: no DPS waited for a spirit to settle\n", out)
+
+
+def shriek(when: int, hit: tuple) -> list[dict]:
+    return [{"t": when, "e": "cast", "s": RAGING, "sp": 73800, "ct": 500},
+            *(dmg(when + 500, guid, 73800, RAGING) for guid in hit)]
+
+
+def shriek_pull() -> list[dict]:
+    return pull() + [
+        {"t": 1, "e": "spell", "sp": 73800, "n": "Soul Shriek"},
+        frame(69000, ((RAGING, spot(0, 51), BULWARK, 100.0), (BULWARK, spot(-7, 62), 0, 100.0))),
+        *shriek(70000, (BULWARK,)),
+        *shriek(100000, (BULWARK, SHIV)),
+        {"t": 100700, "e": "death", "g": SHIV, "killer": RAGING},
+        frame(139000, ((RAGING, spot(4, 22), BASTION, 80.0), (BASTION, spot(4, 20), 0, 100.0))),
+        *shriek(140000, (BASTION, MEND, ARCANE)),
+        {"t": 140800, "e": "death", "g": ARCANE, "killer": RAGING},
+        {"t": 143000, "e": "death", "g": MEND, "killer": LICH_KING},
+        *shriek(155000, (BASTION,)),
+    ]
+
+
+class Shriek(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_shriek, load(shriek_pull())), (
+            "SHRIEK\n"
+            "  per phase: casts, those past the victim, members hit past it and dead within 1 s; phase two's median"
+            " spirit and victim spots\n"
+            "    winter1  2 cast(s), 1 past the victim: 1 hit, 1 died\n"
+            "    two  2 cast(s), 1 past the victim: 2 hit, 1 died; spirit (4, 22), victim (4, 20)\n"))
+
+    def test_a_pull_with_no_shriek_says_so(self):
+        self.assertIn("  no Soul Shriek cast\n", printed(lk.show_shriek, load(pull())))
+
+    def test_summary_prints_it(self):
+        self.assertIn("shriek", lk.SUMMARY)
 
 
 class Traps(unittest.TestCase):

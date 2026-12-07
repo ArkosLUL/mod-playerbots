@@ -329,7 +329,8 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     if (!IsRaidDpsBot(bot))
         return boss;
 
-    if (PlayerbotAI::IsRanged(bot))
+    bool const ranged = PlayerbotAI::IsRanged(bot);
+    if (ranged)
     {
         SphereInfo const* nearest = nullptr;
         for (SphereInfo const& sphere : st.spheres)
@@ -346,7 +347,11 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
 
     LkBotState const* bs = BotOf(st, bot);
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
-            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)); }))
+            st.spirits, [&](SpiritInfo const& s)
+            {
+                return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)) &&
+                       (!ranged || bot->GetExactDist2d(s.pos) <= RANGED_REACH);
+            }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {
             rule = "spirit";
