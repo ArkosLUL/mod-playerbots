@@ -61,6 +61,8 @@ constexpr float LDW_LOW_HEALTH_PCT = 35.0f;
 
 constexpr float LDW_THREAT_CAP = 0.9f;
 constexpr float LDW_THREAT_RELEASE = 0.8f;
+constexpr float LDW_TANK_RISK = 0.95f;
+constexpr float LDW_TANK_RISK_MARGIN = 0.1f;
 constexpr float LDW_BRAKE_AREA_REACH = 12.0f;
 
 enum class LdwHazardKind : uint8

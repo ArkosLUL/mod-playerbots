@@ -19,166 +19,143 @@ waves of 7 at 25 (3 per door, alternating 2+1 fanatic/adherent, 1 at the
 entrance at x -524 on the stairs behind the raid) from 5 s, every 60 s (N) or
 45 s (H); heroic phase 2 adds 3 from one door every 45 s. 25H Cult Fanatic damage
 modifier 80.5 (25N 56.3), Deformed 241.5: a swing kills cloth in one or two hits.
-Adds open on a random player and go to healers on heal threat; both tanks stand
-on her between waves, 50-60 yd from the doors. Phase 2: every 12 s 3 shades
-(25H) each chase the player nearest its spawn bar her victim, rooted 2 s, then
-5.1-5.3 yd/s for 5 s; the first swing lands at about 7 yd and blasts 20 yd round
-the victim for ~23k (25H; 25N hits the victim only), on a raid Frostbolt Volley
+Adds open on a random player and go to healers on heal threat; between waves
+the tanks wait at their door stands. Phase 2: every 12 s 3 shades (25H) each
+chase the player nearest its spawn bar her victim, rooted 2 s, then 5.1-5.3
+yd/s for 5 s; the first swing lands at about 7 yd and blasts 20 yd round the
+victim for ~23k (25H; 25N hits the victim only), on a raid Frostbolt Volley
 keeps low. A bot mid-cast runs no triggers, so it can't dodge.
 
-What kills 25H: phase 1, fanatics on non-tanks (never picked up, or picked up and
-lost), then a tank under the pile-up, then the cascade. Phase 2 (16 of 30 pulls
-on `fbd076c73`, from 6-41 s): Vengeful Blasts through the raid, and her melee on
+What kills 25H, two regimes on `0f8518b8e`. No barrier break (15 of 30): 16-20
+bots drain 0.6-0.8% a second and only between waves, so phase 1 never ends;
+fanatics on non-tanks (lost by a tank or never held) and Shadow Cleave beside a
+tanked fanatic until a tank dies (1:16-9:01). Break at 14-33 s (15 of 30): a
+phase 2 grind of Vengeful Blasts, Frostbolt Volley, fanatics, and her melee on
 non-tanks at the open.
 
-**Status on `fbd076c73`.** 25N: A 9/10, B 10/10, C 10/10 clean (kills 1:42-4:40,
-0-6 deaths): done rule met. 25H: A 0/10, B 0/10, C 0/10, all wipes, 28-33
-deaths, 1:51-6:06.
+**Status on `0f8518b8e`.** 25N: A 10/10, B 10/10, C 10/10 clean (kills
+1:47-4:13, 0-2 deaths): done rule met. 25H: A 0/10, B 0/10, C 0/10, all wipes,
+28-33 deaths, 1:35-9:44 (median 4:27).
 
-**Open failures, 25H, ranked** (30 pulls, `fbd076c73`; before the first tank
-death, median 2:38, in brackets):
+**Open failures, 25H, ranked** (30 pulls, `0f8518b8e`; before the first tank
+death, 114 pull-minutes, in brackets):
 
-1. Fanatic melee 304 (104). Non-tank deaths to adds: 84 never held (door
-   stands and entrance Misdirection in place, R2), 77 lost by a tank; 176
-   fanatic losses, the tank on another target in most (`TankPick` takes the
-   nearest loose add first, so a taunt is a 3 s loan).
-2. Vengeful Blast 131 (100): 96 blasts, 448 hits, 94 bystander deaths. Victim
-   pinned by a cast begun after its shade appeared in 58 (R2 fix); free but
-   caught in 37 (16-to-12 yd stop-and-go legs, walls, the fallback spot walking
-   past the shade, a forced leg kept after the shade stepped into its path);
-   cast begun before the spawn in 1.
-3. Shadow Cleave 101 (40); Frostbolt Volley 78 (40); her melee 78 (25), at the
-   phase 2 open, before a tank holds her.
-4. Necrotic Strike 35, adherent melee 29, Consecration 22 (Dominate Mind), Death
-   and Decay 17.
+1. Fanatic melee 330 (130). Non-tank deaths to adds: 97 lost by a tank, 78
+   never held. 297 fanatic losses: the tank on a loose add in 216, the taker
+   capped in the 6 s before in 193 (R3 fix).
+2. Phase 1 without a break never ends (15 of 30 pulls): see Open questions.
+3. Unexplained barrier break at 14-33 s (15 of 30): see Open questions.
+4. Phase 2 (15 pulls): Vengeful Blast 74 (71), 58 of 59 blasts on a free victim
+   the chase doesn't save; Frostbolt Volley 71 (45); her melee 85 (30), 22
+   within 20 s of the open, while no tank is on her (a tank picks her only once
+   she is on it or no add is left to it; both 50-60 yd off holding a wave).
+5. Shadow Cleave 115 (34).
+6. Necrotic Strike 40, adherent melee 33, Consecration 20 (Dominate Mind),
+   Shadow Bolt 20, Death and Decay 14.
 
 **Fixes in place.**
 
-- R1 fanatic threat cap (`ldw.addcap`): partial, kept. Losses to the unit
-  hitting the add 225 to 92; fanatic losses and deaths to lost adds kept their
-  rate a minute.
-- R2 shade-cast hold (`icc lady deathwhisper shade cast hold` vetoes) and no
-  Dominate Mind duty while chased: verdict due on the next window.
-- R2 door stands (`ldw.door`), entrance add owner (`ldw.entrance`) and hunter
-  Misdirection duty (`ldw.md`), generic Misdirection held in phase 1; the walk
-  to a stand waits while its path enters a hazard: verdict due on the next
-  window.
+- R1 fanatic threat cap (`ldw.addcap`): partial, kept; misses DoTs, splash and
+  spells in flight (193 of 297 25H takers capped in the 6 s before).
+- R2 shade-cast hold and no Dominate Mind duty while chased: works; mid-cast
+  victims 58 of 96 blasts to 1 of 59, Vengeful Blast deaths 131 to 74.
+- R2 door stands (`ldw.door`), entrance owner (`ldw.entrance`), Misdirection
+  duty (`ldw.md`): works; 9 of 653 phase 1 adds never held, first hold median
+  3.1 s, entrance Misdirected in 84 of 94.
+- R3 tank pick (`TankPick`: taunt-ready grab, held fanatic at 95% risk
+  `threat`, fanatics first): verdict due on the next window.
 
 **Tried and rejected.** None yet.
 
-**User answers in force.** Two tanks, four healers at 25 (no third tank, no fifth
-healer without evidence). The loop runs without asking; plan questions go to the
-user once per window. Phase 1 tanks wait at their door spawn points before each
-wave, not on her (plan decision 13; the stand moved, see Open questions);
+**User answers in force.** Two tanks, four healers at 25 (decisions 7, 8). The
+loop runs without asking; plan questions go to the user once per window
+(decision 12). Phase 1 tanks wait 24 yd in front of their side's middle door
+before each wave, not on her (decision 13, amended on Custom `b9db6b426`);
 hunters Misdirect the entrance add onto the nearer tank as it spawns (decision
-14). Done call: 25N met on `e01f91cf8` (30 of 30) and `fbd076c73` (A 9, B 10,
-C 10); no change may cost 25N.
+14). Done call: 25N met on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
+C 10) and `0f8518b8e` (30 of 30); no change may cost 25N.
 
 **Open questions.**
 
-- Decision 13 named the door spawn points, but each sits at the back of a walled
-  passage and sees no other door, so a tank there can't see or taunt its side's
-  outer adds. R2 stands it 24 yd in front of the middle door instead, in sight
-  of all three. Recommend keeping it there.
-- Unexplained barrier break: her mana goes from 99.9% to 0 between two
-  snapshots. 25N at 18-34 s in 26 of 30 pulls on `e01f91cf8`; 25H at 6-41 s in
-  16 of 30 on `fbd076c73` (3 of 30 on `e01f91cf8`). No roster player's `dealt`
-  jumps by 1M at a break, so a pet, a guardian or a non-roster unit would have
-  to land it. A new Kor'kron Vanquisher (37035) unit shows up at the break's
-  millisecond in 14 of 16 25H breaks, and at other times in pulls with no break:
-  a lead, not a cause.
+- Q3 (user, plan change): on 25H, should ranged damage dealers stay on her
+  through phase 1 while melee kill the adds? Without the unexplained break,
+  25H phase 1 never ends: the raid drains her barrier only between waves, and
+  the waves pile up until a tank dies. Ranged on her would drain it during
+  waves too, and keep ranged threat off the fanatics (ranged took 14 of 17
+  phase 1 fanatic losses in `631_97`). Cost: adds die on melee alone, slower.
+  Recommend yes, 25H only, so 25N is untouched.
+- Unexplained barrier break (investigation, no user call): her mana goes from
+  99.9% to 0 between two snapshots. 25N at 18-34 s in 26 of 30 pulls on
+  `e01f91cf8`; 25H at 14-33 s in 15 of 30 on `0f8518b8e` (16 on `fbd076c73`,
+  3 on `e01f91cf8`). No roster player's `dealt` jumps by 1M at a break. In 9
+  of the 15 25H breaks a new Kor'kron Vanquisher (37035) is first seen in that
+  snapshot on the rampart above (z 200, 67 yd off), and its respawns also come
+  without a break: a lead, not a cause.
 
-## Round 2 (`fbd076c73`)
+## Round 3 (`0f8518b8e`)
 
-**Read.** `w128-lady-deathwhisper-25n-job3.md`, `w128-lady-deathwhisper-25h-job4.md`;
-all 30 25H traces with `--phases --adds` and scratch scripts (now `--shades`);
-snapshot, `ldw.dodge`, move and cast rows around blasts in `631_100`, `631_96`,
-`631_110`.
+**Read.** `w130-lady-deathwhisper-25n-job3.md`, `w130-lady-deathwhisper-25h-job4.md`;
+`--summary` of all 30 25H traces; scratch scripts over all 30 for deaths before
+the first tank death by phase, fanatic losses with the tank's `ldw.target` and
+taunt cooldown, wave holds, mana snapshots and Vanquisher sightings at each
+break; `631_97` fanatic losses row by row.
 
-**Deaths.** 25N: 30 kills, 0-6 deaths; fanatic melee 10 (5 pulls), Consecration
-6, Vengeful Blast 5; iccn10 (A) 6 deaths, 4 to a never-held fanatic at
-1:15-1:21. 25H: 30 wipes, 28-33 deaths; a pull: fanatic melee 10.1 (15.9 on
-`e01f91cf8`), Vengeful Blast 4.4, Shadow Cleave 3.4. Phase 2 came at 6-41 s in
-16 pulls (3 on `e01f91cf8`). Before the first tank death: fanatic melee 104,
-Vengeful Blast 100, Frostbolt Volley 40, Shadow Cleave 40, her melee 25.
+**Deaths.** 25N: 30 kills, 0-2 deaths, 16 in all: 11 to players under Dominate
+Mind (Maul, Blade Flurry, Sweeping Strikes and others), her melee 3. 25H: 30
+wipes, 28-33 deaths; a pull: fanatic melee 11.0 (10.1 on `fbd076c73`), Shadow
+Cleave 3.8, her melee 2.8, Vengeful Blast 2.5 (4.4), Frostbolt Volley 2.4.
+Before the first tank death (114 pull-minutes, 78 on `fbd076c73`): fanatic
+melee 130 (72 in phase 1, 58 in phase 2), Vengeful Blast 71, Frostbolt Volley
+45, Shadow Cleave 34, her melee 30.
 
-**Picked.** Vengeful Blast. Fanatic melee ties it before the first tank death,
-but splits into never held (Q1, Q2) and lost (R1's cap in place), so the blast is
-the worst failure a fix reaches now.
+**Picked.** Adds lost by a tank: fanatic melee leads both phases, and R2 closed
+the never-held side (9 of 653 phase 1 adds). Over the 297 fanatic losses before
+the first tank death, the tank's `ldw.target` was a loose add in 216, a held
+add in 75, her in 6; in the phase-1-only pulls its class taunt was cooling
+down in 187 of 204; the taker had been capped (`ldw.addcap` 1) in the 6 s
+before in 193.
 
-In 58 of 96 blasts the victim was in a cast-time spell it began after its shade
-appeared, 0.8-2.2 s before the blast, the shade 10-17 yd away: Chain Heal 14,
-Steady Shot, Lightning Bolt, Arcane Blast, Incinerate, Holy Light, Cyclone, Hex,
-Fear. A bot mid-cast runs no triggers (`PlayerbotAI::UpdateAIInternal` yields
-while its spell prepares), so the dodge, which would cut the cast
-(`IccDeathwhisperDodgeAction::Dodge`), never runs. `631_100` 1:41.95: Ichhas,
-13.3 yd from its shade after a dodge leg, starts Chaos Bolt; the shade crosses
-12 yd at 1:42.17 and closes at 5.1 yd/s; the next dodge comes at 1:43.15, the
-blast at 1:43.24 hits 11 and kills 7.
+Root cause: `TankPick` (`DeathwhisperTargets.cpp:141` on the base) takes the
+nearest loose add before any held one, so a tank whose taunt is cooling down
+walks off and stops hitting its fanatic; the damage dealers' 90% cap can't
+recall threat already under way (DoTs ticking, splash, spells in flight, heal
+threat), so the top rival passes 110% (melee) or 130% (ranged) and takes it.
+`631_97` 3:54.2: tank Ichkam Dark Commands a loose add; Ichkag's Arcane Barrage
+and a Corruption on Ichkam's fanatic carry it over, and at 3:57.2 it goes to
+Ichkag.
 
-The other 37: the victim was free and dodging. Each leg ends 16 yd from where
-the shade stood and it closes to 12 again; `631_96` 1:49.66, Ichdad backed into
-the south wall at y 2150 and the fallback spot walked it past the shade.
-`631_96` 1:34.03: a blast-clear leg for another shade's victim kept walking
-after Ichdaq's own shade stepped into its path.
+**Fix (bug: tanks are meant to hold their adds).** `TankPick`
+(`DeathwhisperTargets.cpp:165`) now picks: her while she is on the tank in
+phase 2; a loose add of its own within taunt range while its class taunt is
+ready (`EncounterHelpers::ClassTauntReady`), fanatics first, then the nearest
+(`loose`); a held fanatic whose top threat outside the tanks reached 95% of
+the tank's (`LdwPullShare`, `DeathwhisperBrake.cpp:90`; `LDW_TANK_RISK`), the
+highest ratio first, the current kept unless another's is 0.1 higher
+(`threat`); else the nearest loose add, fanatics first; a held add, the
+current first; her. 95% sits above the damage dealers' 90% cap, so the tank
+answers a leak past the cap, not a damage dealer held at it. One code path,
+every difficulty; a player tank is untouched. Reader `--adds`: per fanatic
+loss the tank's pick and whether the taker was capped in the 6 s before
+(`fanatic_losses`), tested. Shared code: none.
 
-**Fix (bug: the victim is meant to outrun its shade).**
-`IccLadyDeathwhisperShadeCastMultiplier` (`Family::Spell`, live): a bot a live
-shade has as victim gets 0 on a cast-time spell, channels and autorepeat aside
-(they don't pin), whose `CalcCastTime` is at least the time the shade needs to
-reach the 12 yd dodge trigger at its live run speed (`LdwShadeLeadMs`,
-`DeathwhisperHazards.cpp`). The Dominate Mind duty skips and releases a chased
-caster (`LdwUpdateCcDuties`). One code path at 10/25 and N/H; a player's casts
-are untouched. Reader `--shades` (in `--summary`), tested. Shared code: none.
+**Next window should show.** 25H `--adds` fanatic-loss line: `loose` well
+under 216 of 297 and `threat` picks in `ldw.target`; fanatic losses (2.6 a
+pull-minute) and non-tank deaths to lost adds (97, 0.85 a minute) down; never
+held still near 9 of 653 phase 1 adds, first hold median about 3 s. 25N stays
+at least 8 clean per composition.
 
-**Next window should show.** 25H `--shades`: "victim mid-cast" near 0 (58 of 96
-now), hold vetoes in every phase 2 pull, blasts well under 6 a phase 2 pull and
-Vengeful Blast deaths well under 131; free blasts about 37. 25N stays at least 8
-clean per composition, median kill near 1:56, Vengeful Blast deaths at most 5.
+**Previous fix verdict (R2).**
 
-**Plan decisions 13 and 14 (Q1, Q2 yes, added after the pick).** Both in the
-same change set, every difficulty, with or without a player:
-
-- Door stand (`LdwDoorStand`, `DeathwhisperTanks.cpp`; node `icc lady
-  deathwhisper door`, rule `lady deathwhisper door hold`): in phase 1 a bot tank
-  whose `TankPick` falls through to her (no loose or held add of its side) walks
-  to its side's stand 24 yd in front of the middle door: low (-598.0, 2179.0)
-  for the main tank, high (-598.0, 2243.26) for the other, navprobed, since a
-  spawn point sees only its own door. While it waits, only the stand, the
-  dodges and a battle res move it, and its walk (`LdwDoorWalk`) waits while the
-  straight path enters a hazard's dodge trigger, or it undoes the dodge (review
-  fix). Needs two bot tanks; phase 2 keeps the old picks.
-- Entrance add (`TrackEntranceAdds`): an add whose summon home is the entrance
-  spawn (-524.25, 2211.92) belongs to the bot tank nearest it when first seen,
-  her tank excluded in phase 2 (`ldw.entrance`); in phase 1 `TankPick` gives it
-  to that tank, not the y side. The scan widens from 100 to 120 yd: the spawn is
-  111 yd from her, so it was seen about 1.3 s late.
-- Misdirection duty (`LdwUpdateMisdirect`, `ldw.md`): for an entrance add no
-  tank has held yet, the bot hunter nearest it with Misdirection ready and no
-  shade on it targets it (`ldw.target` `entrance`), stops an Auto Shot on
-  anything else, casts Misdirection on its tank, then Steady Shots it while the
-  proc runs (`IccLadyDeathwhisperRedirectAction::Execute`). 5 s uncast passes
-  the duty on. Phase 1 blocks the generic `misdirection on main tank`: on
-  `fbd076c73` it fired 4.4 s after the entrance add spawned (`631_100`, Ichhaj
-  onto Ichhaa), spending the cooldown on whatever add the hunter shot.
-- Reader `--adds`: each wave's tank distances to the nearer door stand, and per
-  entrance add its tank, duty, first Misdirection cast and first tank hold;
-  tested. Shared code: none (the redirect base class is overridden, not
-  changed). Risk: a barrier break while both tanks wait opens phase 2 with them
-  about 49 yd from her.
-
-**Next window should show (13, 14).** 25H `--adds`: every wave after the first
-spawns with each tank within 3 yd of its stand, unless it still holds adds; the
-first tank hold median under 3 s (0-17 s a wave now) and "never held" near 0; each
-entrance line shows a duty and a Misdirection by that hunter on its tank within
-about 1 s, then held by that tank; non-tank deaths to never-held adds well under
-84 (30 pulls, before the first tank death). Her melee at the phase 2 open must
-not rise (78 deaths). 25N stays at least 8 clean per composition.
-
-**Previous fix verdict (R1 fanatic cap).** Partial, kept. Up to the first tank
-death (78 min of pull against about 103 on `e01f91cf8`): losses to the unit
-hitting the add 92 (A 27, B 39, C 26) against 225, a minute 2.2 to 1.2; fanatic
-losses 176 against 238, 2.3 to 2.2 a minute; non-tank deaths to lost adds 77 (A
-25, B 25, C 27) against 94, 0.9 to 1.0 a minute. `ldw.addcap` holds on 16 bots
-in `631_102`. The tank on another target is now most losses. 25N A 9 of 10 on
-one build is no regression.
+- Shade-cast hold: works. 25H victim mid-cast 1 of 59 blasts (58 of 96);
+  blasts a phase 2 pull 3.9 (6.0); Vengeful Blast deaths 74 (131) over 15
+  phase 2 pulls (16): A 41 from 29 blasts, B 8 from 12, C 25 from 18. The 58
+  free victims caught are the chase gap.
+- Door stands, entrance owner, Misdirection duty: works. Both tanks at their
+  stand for 44 of 64 later phase 1 waves; 9 of 653 phase 1 adds never held;
+  first hold median 3.1 s (p75 5.3); entrance adds Misdirected in 84 of 94,
+  median 0.6 s, held at 4.3 s. Non-tank deaths to never-held adds 78 (84)
+  over 114 pull-minutes (78): A 28, B 26, C 24. Her melee rose to 85 (78), 30
+  before the first tank death (25), 22 within 20 s of the open: the stands
+  hold both tanks on a wave when the barrier breaks.
+- 25N: A 10, B 10, C 10 clean, kills 1:47-4:13, 0-2 deaths, no Vengeful Blast
+  death.

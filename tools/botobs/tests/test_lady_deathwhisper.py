@@ -4,8 +4,8 @@
 
 A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind rows with their duty, CC
 chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
-cap, the add waves with their pickups, tanks, losses and deaths, the entrance add's Misdirection, and the
-cheat filter; a second one pins the
+cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
+and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
 shade blasts with the cast that pinned each victim; the shared v14 fixture shows every section reads
 empty on a trace that is not hers.
 """
@@ -197,6 +197,18 @@ class SyntheticPull(unittest.TestCase):
 
     def test_a_loss_names_who_took_it_and_where_the_tank_was(self):
         self.assertEqual(ldw.add_handling(self.trace)["losses"], [(9000, FANATIC, BULWARK, BRAMBLE, True, True)])
+
+    def test_a_fanatic_loss_names_the_tanks_pick_and_a_taker_past_its_cap(self):
+        self.assertEqual(ldw.fanatic_losses(self.trace, ldw.add_handling(self.trace)), ({"boss": 1}, 1))
+        self.assertIn("fanatic losses by the tank's pick: boss 1; to a bot capped on a fanatic in the 6 s before: 1",
+                      printed(ldw.show_adds, self.trace))
+
+    def test_a_cap_older_than_the_lookback_does_not_count(self):
+        records = [rec for rec in pull() if not (rec.get("k") == ldw.ADD_CAP)]
+        records.append(note(1000, BRAMBLE, ldw.ADD_CAP, "1"))
+        records.append(note(2000, BRAMBLE, ldw.ADD_CAP, "0"))
+        trace = load(records)
+        self.assertEqual(ldw.fanatic_losses(trace, ldw.add_handling(trace)), ({"boss": 1}, 0))
 
     def test_deaths_split_never_held_from_lost_and_stop_at_the_first_tank_death(self):
         self.assertEqual(ldw.add_handling(self.trace)["deaths"],
