@@ -250,7 +250,12 @@ bool IccValithriaSnareAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
     Unit* zombie = GetVdZombieToSnare(botAI, spell);
-    return zombie && spell && botAI->CastSpell(spell, zombie);
+    if (!zombie || !spell)
+        return false;
+
+    bool const cast = botAI->CastSpell(spell, zombie);
+    MarkVdSnareCast(bot, zombie->GetGUID(), cast);
+    return cast;
 }
 
 bool IccValithriaVoidAction::Execute(Event /*event*/)

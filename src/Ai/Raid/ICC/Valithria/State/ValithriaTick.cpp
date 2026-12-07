@@ -34,6 +34,7 @@ namespace
 {
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 500;
+constexpr uint32 HEALTH_STEP = 5;
 
 constexpr uint32 ADD_ENTRIES[] = {NPC_BLAZING_SKELETON, NPC_RISEN_ARCHMAGE, NPC_ROT_WORM,
                                   NPC_SUPPRESSER,       NPC_BLISTERING_ZOMBIE, NPC_GLUTTONOUS_ABOMINATION};
@@ -162,6 +163,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
     {
         st.scanned = true;
         st.scanMs = now;
+        st.health = static_cast<uint8>(static_cast<uint32>(valithria->GetHealthPct()) / HEALTH_STEP * HEALTH_STEP);
         Scan(st, valithria, now);
         std::vector<Player*> const members = MembersOnMap(bot);
         AssignSnares(st, bot, members);

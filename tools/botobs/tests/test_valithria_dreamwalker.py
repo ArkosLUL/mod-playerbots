@@ -55,6 +55,10 @@ def unit(guid: int, entry: int, name: str) -> dict:
     return {"t": 1, "e": "unit", "g": guid, "en": entry, "n": name}
 
 
+def zombie_at(when: int, x: float, hp: float = 100.0) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [[ZOMBIE, x, 0.0, 0.0, 0.0, hp, 0.0, ARCANE, 1, 0, 0, 0]]}
+
+
 def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": diff, "boss": boss,
@@ -70,6 +74,25 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         unit(SKELETON, 36791, "Blazing Skeleton"),
         unit(ZOMBIE, 37934, "Blistering Zombie"),
         unit(ABOMINATION, 37886, "Gluttonous Abomination"),
+        # Her health climbs from the start, slips once and peaks short of the win; Lumen restates it.
+        note(200, MEND, "vd.health", "50"),
+        note(250, LUMEN, "vd.health", "50"),
+        note(30000, MEND, "vd.health", "65"),
+        note(60000, MEND, "vd.health", "80"),
+        note(61000, LUMEN, "vd.health", "75"),
+        note(90000, MEND, "vd.health", "95"),
+        note(100000, MEND, "vd.health", "90"),
+        # The zombie runs at 8 yd/s, then 4 under Shiv's Chains of Ice, stops, and is sampled again past
+        # the gap; it kills Arcane, and its last row is dead.
+        zombie_at(40000, 0.0),
+        zombie_at(40250, 2.0),
+        zombie_at(40500, 4.0),
+        zombie_at(40750, 5.0),
+        zombie_at(41000, 5.0),
+        zombie_at(41700, 6.0),
+        zombie_at(42000, 6.0, hp=0.0),
+        {"t": 40600, "e": "cast", "s": SHIV, "sp": 45524, "tgt": ZOMBIE},
+        {"t": 41500, "e": "death", "g": ARCANE, "killer": ZOMBIE},
         note(100, MEND, "vd.healer", "2"),
         note(100, LUMEN, "vd.healer", "1"),
         note(90000, LUMEN, "vd.healer", "2"),
@@ -161,6 +184,38 @@ def printed(show, *args) -> str:
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         show(*args)
     return out.getvalue()
+
+
+class Health(unittest.TestCase):
+    def test_curve(self):
+        curve = vd.health_curve(load(pull()))
+        self.assertEqual((curve["start"], curve["peak"], curve["last"]), ((50, 200), (95, 90000), (90, 100000)))
+        self.assertEqual(curve["reached"], [(60, 30000), (70, 60000), (80, 60000), (90, 90000)])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_health, load(pull())), (
+            "HEALTH\n"
+            "  start 50% at 0:00.200; peak 95% at 1:30.000; last 90% at 1:40.000\n"
+            "  first reached 60% 0:30.000, 70% 1:00.000, 80% 1:00.000, 90% 1:30.000\n"))
+
+    def test_never_written(self):
+        records = [rec for rec in pull() if rec.get("k") != "vd.health"]
+        self.assertEqual(printed(vd.show_health, load(records)), "HEALTH\n  vd.health never written\n")
+
+
+class Chase(unittest.TestCase):
+    def test_rows_time_speed_between_close_samples(self):
+        rows = vd.chases(load(pull()))
+        self.assertEqual([(row["first"], row["last"], row["moving"], row["fast"], row["snares"], row["kills"])
+                          for row in rows], [(40000, 41700, 750, 500, 1, [ARCANE])])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_chase, load(pull())), (
+            "CHASE\n"
+            "  1 zombie(s): 67% of their moving time at 7 yd/s or more, 1 snare(s), 1 kill(s)\n"
+            "\n"
+            "        first       last  moving  fast  snares  killed\n"
+            "     0:40.000   0:41.700    0.8s   67%       1  Arcane\n"))
 
 
 class Waves(unittest.TestCase):
