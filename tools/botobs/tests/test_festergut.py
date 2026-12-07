@@ -184,10 +184,10 @@ def at_spot(guid: int, dx: float, dy: float = 0.0, hp: float = 100.0, target: in
 
 
 def drag_pull() -> list[dict]:
-    """He stands 6 yd east of his spot; the first drag carries him 4 yd past it to the west, the second
-    back to 1 yd east, 0.2 s after the first ended."""
+    """He stands 6 yd east of his spot; the first drag carries him 4 yd past it to the west, still
+    walking at its last sample, the second back to 1 yd east, 0.2 s after the first ended."""
     head = pull()[:3]
-    moves = ((4000, 6.0), (5000, 6.0), (8000, -4.0), (8200, -4.0), (10000, 1.0))
+    moves = ((4000, 6.0), (5000, 6.0), (7900, -3.0), (8200, -4.0), (10000, 1.0))
     return head + [{"t": when, "e": "snap", "hz": [], "u": [at_spot(FESTERGUT, dx, target=BULWARK)]} for when, dx in moves] + [
         note(100, MEND, fg.DRAG, 0), note(5000, MEND, fg.DRAG, 1), note(8000, MEND, fg.DRAG, 0),
         note(8200, MEND, fg.DRAG, 1), note(10000, MEND, fg.DRAG, 0),

@@ -140,7 +140,7 @@ Explosion 11, Pungent Blight 8, Gastric Bloat 3, Blighted Spores 2, own blow
 2, Malleable Goo 1.
 
 **r2 verdicts.** Drag latch: failed. From 0:30 nine pulls had three drags or
-more (eleven on `fbd076c73`); 10 of 117 drags ended within 2.5 yd of his
+more (eleven on `fbd076c73`); 12 of 117 drags ended within 2.5 yd of his
 spawn. Last button: partly, a button in 48 of 60 stretches at 3 Inhaled
 Blight (45 of 119 on the two builds before), first-stretch tank deaths 3 (9 on
 `fbd076c73`), but a tank still died in 15 stretches, mostly the second.
@@ -151,21 +151,22 @@ spore windows equal to the rest. r1 brake: one rip (icch24 0:13).
 **Picked 1: drags chaining past his spawn** (bug, r2's own target). icch20
 `--drags` from 2:13: five drags in 17 s, each with the holder parked on the
 spot 10 yd past his spawn, each leaving him 4.7-7.9 yd past it on the far side
-(`past` 6.9, 4.7, 4.7, 7.9, 5.9), the next starting 0.21-0.27 s later the
+(`past` 6.7, 4.7, 5.7, 7.9, 5.9), the next starting 0.21-0.27 s later the
 other way. Root cause: `DragSpot` (`FestergutStands.cpp:28`) put the holder at
 his full chase stop beyond the spawn. The chase
 (`TargetedMovementGenerator.cpp`, `pitfalls.md` "A chase doesn't settle") starts once the holder is past both
 reaches plus 0.5 and heads for its near point at 11 yd/s to its 7 until a
 400 ms recheck finds it still, so he gains 0.57 yd for each yard the holder
 walks past that range and arrives with way on. Over the drags from 0:30 that
-began 3.4-10.5 yd off, least squares gives `past` = 0.56 d + 1.6; at the
-chase's own 0.57 the residual has median 2.0, 80% within about 6.5 yd. With d
-3.5-10 that leaves him 4-8 yd past, over the 3.5 yd trigger, and the next
-drag starts.
+began 3.4-10.5 yd off, least squares gives `past` = 0.43 d + 2.0; at the
+chase's own 0.57 the residual has median 1.9, 80% within about 7.5 yd where
+he moved (`--drags` reads where he stopped, the first sample from a drag's
+end). With d 3.5-10 that leaves him 4-8 yd past, over the 3.5 yd trigger,
+and the next drag starts.
 
 **Fix 1:** `DragSpot` (`FestergutStands.cpp:36-40`) leads the spot past his
 spawn by reach − (0.57 d + 2) / 1.57, which centres the fitted landing on his
-spawn, at least reach + 1.5 − d so the holder stands 1.5 yd past his chase
+spawn (the least-squares fit lands him within 2 yd of it), at least reach + 1.5 − d so the holder stands 1.5 yd past his chase
 range (else he never moves; `FG_DRAG_PULL` asserted over `FG_STAND_PARK`),
 never short of his spawn. d 6 at no stack: 6.6 yd past the spawn instead of 10.
 Constants `FG_DRAG_CATCH_UP`, `FG_DRAG_OVERSHOOT`, `FG_DRAG_PULL` in

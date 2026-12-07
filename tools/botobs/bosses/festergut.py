@@ -406,7 +406,9 @@ def drag_rows(trace: Trace) -> list[dict]:
     """Per drag: `start`, `stop`, `holder` he was on as it began (None if nobody), `off` and `left` his
     yards off his spot as it began and ended, `past` how far he ended beyond his spot along the line he
     was dragged on (negative short of it, None without a sample), `walked` the yards he walked in it,
-    `gap` ms from its end to the next drag (None for the last)."""
+    `gap` ms from its end to the next drag (None for the last). Where it left him is the first sample from
+    its end: a drag that runs its course ends once he has stopped, and the sample before can catch him
+    still walking."""
     bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
     if not bosses:
         return []
@@ -421,13 +423,15 @@ def drag_rows(trace: Trace) -> list[dict]:
     spans = drag_spans(trace)
     out = []
     for index, (start, stop) in enumerate(spans):
-        began, ended = at(start), at(stop)
+        settled = bisect.bisect_left(stamps, stop)
+        began = at(start)
+        ended = points[settled][1:] if settled < len(points) else at(stop)
         off = math.dist(began, BOSS_SPOT) if began else None
         past = None
         if began and ended and off:
             past = ((ended[0] - BOSS_SPOT[0]) * (BOSS_SPOT[0] - began[0])
                     + (ended[1] - BOSS_SPOT[1]) * (BOSS_SPOT[1] - began[1])) / off
-        inside = [point for point in points if start <= point[0] <= stop]
+        inside = points[bisect.bisect_left(stamps, start):settled + 1]
         out.append({
             "start": start, "stop": stop,
             "holder": next((victim for victim, since, _ in reversed(runs) if since <= start), None),
