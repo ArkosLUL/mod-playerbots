@@ -61,8 +61,8 @@ state as missing 1 s after the last scan.
 - **Tanks** (`bpc.tank`): bot tanks ranked main tank, assist tanks in order, guid. Three or more:
   Valanar, Keleseth, Taldaram one each; two: Valanar and Taldaram, then Keleseth, on heroic Valanar,
   then Taldaram; one: Valanar and Taldaram, on heroic Valanar alone beside a human tank, who takes
-  Taldaram. Keleseth goes to a stand-in while the raid, humans included, has under two tanks (heroic
-  three): a warlock, else a DK or paladin DPS (class taunt), else any ranged DPS, kept while it lives. A tank's resolver takes its own prince somebody else holds first, then its
+  Taldaram. Keleseth goes to a stand-in while the raid, humans included, has under two living tanks
+  (heroic three): a DK DPS, else a paladin DPS, else a warlock, else any ranged DPS, kept while it lives. A tank's resolver takes its own prince somebody else holds first, then its
   empowered one, then the one it is on. With all its princes on it, it walks to its spot; a melee
   owner of Keleseth alone stops once he parks within 15 yd of his spot (he casts from 10 yd plus both
   combat reaches: 13 yd off it while his tank stands on it) and fights him there, dragging him back
@@ -172,9 +172,14 @@ while a bot holds either.
   landed on one, so its own hits are not what shortens a nucleus's life.
 - A tank's own prince, a stand-in's nucleus and a bomb shot outrank a player's skull, as Rotface's
   kiter's ooze does: the bomb would land, the prince go to a DPS.
-- One tank: a warlock stands in first, as Warcraft Tavern and Wowhead tank Keleseth; a DK or paladin
-  next for its taunt; never other melee, since he casts from 10 yd. A human tank holds no duty and
-  takes what the bots leave: Keleseth at normal, so no bot stands in beside him, Taldaram on heroic.
+- Keleseth's stand-in is a DK DPS, then a paladin DPS, then a warlock (the user's call), though Warcraft
+  Tavern and Wowhead tank him with a warlock: on `ba0a7ffd7` (25H) the warlock, 26-31k health, died
+  holding him on all 30 pulls, 9 before 0:46 to plain lances and Empowered Shock Vortex, and all 10
+  that met his phase at 0:46 to his empowered lances within 14 s, at 0-3 stacks; with no taunt the
+  next one couldn't take him back. A DK has 34-36k, Anti-Magic Shell and Dark Command, a paladin
+  32-35k, Divine Protection and Hand of Reckoning, and either is let go to melee him like a tank.
+  Never other melee, since he casts from 10 yd. A human tank holds no duty and takes what the bots
+  leave: Keleseth at normal, so no bot stands in beside him, Taldaram on heroic.
 - Heroic gives Valanar and Taldaram a tank each and Keleseth a stand-in, normal one tank on both
   (the user's call): on `d98c29b4a` their swings landed together for up to 78k against the 25H
   tank's 50-62k health and killed him on 14 of 30 pulls, 7 by 0:15; split, on `4f95646ef`, once.
@@ -217,16 +222,16 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   keep it off Keleseth.
 - A DK owner walks to a nucleus only with 40 runic power for Death Coil: Icy Touch reaches 20 yd.
 - A stand-in takes Keleseth with no Shadow Resonance at the pull, 15.6-20k a lance until its first
-  nucleus 10-15 s in (`icc.personal`, its deaths); a 25H warlock has 26-31k health. Without a
-  class taunt it takes him off the main tank by damage alone, which turns into threat on him. With
-  no warlock, DK, paladin or ranged DPS bot nobody holds him.
-- A stand-in can't outlast a 25H Empowered Shadow Lance: a nucleus comes every 10-15 s and a held one
-  lives about 40 s, so it holds 3 at most at his first phase (0:46), and each stack keeps 65% of the
-  95-100k: 63k at one, 41k at two, 27k at three, before resists. On `4f95646ef` the first lance
-  killed every warlock that reached his phase (1-3 stacks); he then turns on healers by healing
-  threat, and a warlock stand-in has no taunt to take him back.
-- Keleseth's tank, grabbing by spell, still loops between nucleus and spot walks: 72 switches on
-  `4f95646ef` `631_9` (25N), moving 146 of 311 s. Normal has no Shadow Prison, so it costs uptime.
+  nucleus 10-15 s in (`icc.personal`, its deaths). A warlock or other ranged stand-in, with no class
+  taunt, takes him off the main tank by damage alone, which turns into threat on him. With no DK,
+  paladin, warlock or ranged DPS bot nobody holds him.
+- A stand-in may not outlast a 25H Empowered Shadow Lance: a nucleus comes every 10-15 s and a held
+  one lives about 40 s, so it holds 3 at most at his first phase (0:46), and each stack keeps 65% of
+  the 95-100k: 63k at one, 41k at two, 27k at three, before resists. Once he leaves it he turns on
+  healers by healing threat.
+- Keleseth's owner grabbing by spell (a tank, a DK or paladin stand-in) still loops between nucleus
+  and spot walks: 72 switches on `4f95646ef` `631_9` (25N), moving 146 of 311 s. At normal it costs
+  uptime, on heroic Shadow Prison stacks.
 - On heroic a thrown tank walks back under his prince on HoTs alone: no healer walks to him.
 - Whether a pet held to the shot window and a melee bot's reach get under a bomb before it lands needs
   a pull (`--bombs` pet, `--landings`). No DPS bot in 60 yd and no pet: the bomb lands.
@@ -269,25 +274,24 @@ done (the council checks none), the room's Darkfallen despawned, the ICC zone bu
 at (4590, 2769, 361.16), the intro starts at 100 yd, the princes stand up about 15 s later, and DC
 engages an attackable prince on the main tank, which pulls all three. Two tanks and four healers at
 25, two and two at 10. The second tank, the DK (design A) or the bear druid (B, C), holds Keleseth
-at normal and Taldaram on heroic, where Keleseth goes to a warlock.
+at normal and Taldaram on heroic, where Keleseth goes to a DK DPS.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet: 25N met it on `4f95646ef` (clean A 8, B 8, C 10), not on `a0320f695` (A 7, B 6, C 6, six
-wipes); 25H none clean, no kill. Deaths on `a0320f695` at 25N: Valanar and Taldaram melee 131,
-Empowered Shadow Lance 68, Flames 42; at 25H: lance 331, Shadow Prison 186, melee 167, Kinetic Bomb
-50, Shadow Lance 49, Flames 23.
+Not yet: 25N meets it on `ba0a7ffd7` (clean A 8, B 9, C 10; also `4f95646ef`); 25H none clean, one
+kill in 30. Deaths on `ba0a7ffd7` at 25N: Flames 40 (4 pulls), Valanar and Taldaram melee 44,
+Empowered Shadow Lance 13; at 25H: lance 356, Shadow Prison 175, melee 208, Shadow Lance 58, Kinetic
+Bomb 40, Flames 39.
 
 **Open**, ranked:
 
-1. Keleseth's lance on members other than his living owner: 34 of 68 lance deaths at 25N, 171 of
-   331 at 25H, mostly braked bots that passed the owner's threat (`--flicks`, Decisions, Known gaps).
-2. At 25H his warlock stand-in dies to his first empowered lance (17 of 27 first stand-ins on
-   `a0320f695`), then he kills healers (Known gaps).
-3. Shadow Prison at 25H, mostly after the tanks fell.
-4. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
+1. At 25H Keleseth's stand-in dies before or in his first phase (the warlock on all 30 pulls on
+   `ba0a7ffd7`, Decisions), then he takes others: 296 of 605 empowered lances, after 206 flicks, 132
+   onto braked bots that passed the owner's threat (`--standins`, `--flicks`, Known gaps).
+2. Shadow Prison at 25H, mostly after the tanks fell.
+3. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
    (`--landings`, `--offspot`).
-5. An Inferno victim within 15 yd of the melee round Valanar's spot takes them with it; a tank victim
-   cannot walk off (15 dead at once on a 25H pull, `71cd04ca2`).
+4. An Inferno victim within 15 yd of the melee round Valanar's spot takes them with it; a tank victim
+   cannot walk off (15 dead at once on a 25H pull, `71cd04ca2`; 25N's worst on `ba0a7ffd7`).
 
 **Next pulls should show:** `--swings` no killing pair at 25H; `--tanks` each prince on its owner
 most of the pull (`4f95646ef`: 25H Valanar and Taldaram 90%, Keleseth 45%), and with a stand-in,
@@ -301,7 +305,7 @@ the floor, no teleport, and no resets; `--targets` `empowered` for DPS after eac
 `--spread` every non-tank on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst;
 `--balls` soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each
 Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a
-stand-in: `--nucleus` its `hit`.
+stand-in: `--nucleus` its `cast` or `hit`; `--standins` a DK holding him through his first phase.
 
 ## What a trace answers
 
@@ -331,7 +335,9 @@ Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance 
 walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
 his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
 (Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
-distance, lances on that member; the owner's time within 5 yd of him), `--brake`, `--dispels`,
+distance, lances on that member; the owner's time within 5 yd of him), `--standins` (each non-tank
+holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, death while
+holding him), `--brake`, `--dispels`,
 `--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 
