@@ -103,13 +103,23 @@ void NoteSpike(Player* bot, char const* rule)
 Unit* GetLmTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !IsRaidDpsBot(bot) || bot->HasAura(SPELL_LM_IMPALED))
+    if (!bot || bot->HasAura(SPELL_LM_IMPALED))
+        return nullptr;
+
+    bool const dps = IsRaidDpsBot(bot);
+    if (!dps && !IcecrownHelpers::IsTankPlayer(bot))
         return nullptr;
 
     Creature* boss = GetLmBoss(botAI);
     LmState const* state = boss ? LiveState(botAI) : nullptr;
     if (!state)
         return nullptr;
+
+    if (!dps)
+    {
+        auto const duty = static_cast<IccLmDuty>(DutyOf(*state, bot->GetGUID()));
+        return duty == IccLmDuty::MainTank || duty == IccLmDuty::OffTank ? boss : nullptr;
+    }
 
     if (Unit* skull = GetRaidHumanSkull(botAI, &IsLmUnit))
     {

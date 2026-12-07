@@ -29,7 +29,10 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   which keeps him on his spawn. Settled more than 8 yd off it after a storm, it first walks to a pull
   point 18 yd past the spot, so he follows back onto it; at most three pulls per normal phase. Taken
   off it, it holds no stand and the class "lose aggro" taunt brings him back.
-- **Off-tanks** 2 yd beside the main tank across his bearing; all tanks stack, the 10-man spare included.
+- **Off-tanks** 2 yd beside the main tank across his bearing, following it while it walks too; all tanks
+  stack, the 10-man spare included. Alone, a tank takes the whole Bone Slice: 60-94k at 25H, over its
+  54-61k health. Released while the main tank walked, the off-tank was still up to 40 yd off as Bone
+  Slice resumed.
 - **Inside**: melee, healers and ranged that don't bait, 2 yd from his settled centre on a 160° arc
   round his back (the bearing from the tank spot to him), out of his parry arc and far from Bone
   Slice. A line starts 10.1 yd out with 4.5 yd reach, so nothing reaches 5.6 yd from him (Wowhead puts
@@ -67,7 +70,8 @@ bearing away from the tank spot. Gameobject collision isn't modelled.
 
 ## Targeting
 
-`GetLmTarget`, DPS bots only, Impaled ones excluded: a player's skull on him or a spike first. With a
+`GetLmTarget`, Impaled bots excluded. Main tank and off-tanks: him only, as `tank assist` took off-tanks
+out of the stack to spikes. DPS bots: a player's skull on him or a spike first. With a
 spike up, melee take the nearest within 10 yd unless it is within 8 yd of the main tank; ranged split
 by guid over the spikes no melee reaches, else over all. Otherwise him. In a storm (cast included) only
 spikes within 10 yd (melee) or 28 yd (ranged) of the bot count: a heroic spike on an anchor is 32+ yd
@@ -116,13 +120,11 @@ None.
 
 ## Known gaps
 
-- No trace yet: every number above is from the core and the guides.
 - Humans hold no duty and count toward nothing: a human far out draws his charges.
 - A heroic spike on an anchor holder is 34 yd from the stack, past a stack bot's reach, so nobody
   shoots it in the storm: that player lives on the healers until it ends.
 - The first Bone Storm tick lands as the aura does (69076 has `SPELL_ATTR5_EXTRA_INITIAL_PERIOD`),
   ahead of every cover window, which starts at the second tick.
-- No bot tank has held a Bone Slice window live: `--defensives` says whether the button lands in time.
 - The cover's 28 yd damage is a mean, not each member's own distance; the reader's `--covers` and the
   deaths in a storm say whether it deals too late.
 
@@ -133,6 +135,32 @@ few `tight`, `cross` or `none`); every storm's anchors on their stands (`--storm
 them and the first on 60 or 300; spikes dying before the second tick; a tank button in every Bone Slice
 window (`--defensives`). 25H: the same with spikes through storms, and a cover dealt and cast in a storm
 whose next three ticks would take three raiders under 25% (`--covers`).
+
+## Test runs
+
+Scenario `icc-marrowgar` ([raid test runs](../../systems/raid-test-runs.md)): the raid drops inside his
+door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, and DC engages him on the
+main tank. Two tanks and four healers at 25, two and two at 10.
+
+**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
+25N passes on `e01f91cf8` (clean A 10, B 8, C 9; deaths Bone Slice 58, his melee 5). 25H does not:
+clean A 0, B 1, C 0, 4 kills in 30; deaths Bone Slice 753, Impaled 37, Coldflame 23, his melee 19, Bone
+Storm 15. Tank buttons landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N.
+
+**Open**, ranked:
+
+1. The main tank dies to a Bone Slice it takes alone in 24 of the 29 25H pulls with a tank death, the
+   off-tank 5-40 yd off: on a spike through `tank assist`, walking back from one, or without a stand
+   while the main tank walked. Tanks keep to him and the off-tank follows the walking main tank
+   ([Layout](#layout), [Targeting](#targeting)); `--slices` judges it.
+2. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s, then
+   he takes a damage dealer and each swing kills two or three of the inner group (485 at 25H).
+3. After a storm he settles on the main tank, so inner bots 2 yd from him stand inside Bone Slice's 5 yd
+   round it: 25 of the 63 deaths at 25N, 143 at 25H.
+4. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door: 3 of 30 25H pulls.
+
+**Next pulls should show:** `--slices` with the other tank within 5 yd on nearly every swing at a
+tank, none on a spike, and few first tank deaths; 25N no worse than its baseline.
 
 ## What a trace answers
 
@@ -151,4 +179,5 @@ whose next three ticks would take three raiders under 25% (`--covers`).
 
 `tools/botobs/bosses/lord_marrowgar.py`: `--phases` (ends with the Berserk margin), `--duties`,
 `--storms`, `--spikes`, `--dodges`, `--defensives` (a window opens 10 s into every `normal` phase; the
-casts are the `cast` rows), `--covers`, `--cheats`.
+casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at a tank with the other
+tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--cheats`.

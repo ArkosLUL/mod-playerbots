@@ -95,6 +95,47 @@ def pull(boss: str = "lord-marrowgar") -> list[dict]:
     ]
 
 
+BOSS = 4294967396
+SPIKE = 12884902536
+
+
+def snap(when: int, *rows) -> dict:
+    return {"t": when, "e": "snap",
+            "u": [[guid, x, y, 42.0, 0.0, hp, 0.0, target, 0, 0, 0, 0, 0, 0.0] for guid, x, y, hp, target in rows]}
+
+
+def slice_hit(when: int, victim: int, amount: int, absorbed: int = 0, overkill: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": BOSS, "d": victim, "sp": 70814, "a": amount, "ok": overkill, "sc": 1,
+            "ab": absorbed, "rs": 0, "hp": 100.0}
+
+
+def slice_pull() -> list[dict]:
+    """The off-tank walks to a spike, the main tank takes two swings alone and dies, he turns on a
+    melee, then on the off-tank with a ranged beside it."""
+    records = pull()[:-1]
+    return records + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        {"t": 1, "e": "unit", "g": SPIKE, "en": 36619, "n": "Bone Spike"},
+        note(100, BULWARK, lm.STAND, "offtank"),
+        snap(10000, (BOSS, 0.0, 0.0, 100.0, WALL), (WALL, 14.0, 0.0, 100.0, BOSS), (BULWARK, 14.0, 2.0, 100.0, BOSS),
+             (SHIV, -2.0, 0.0, 100.0, BOSS), (ARROW, -30.0, 0.0, 100.0, BOSS)),
+        slice_hit(10050, WALL, 30000, 5000),
+        slice_hit(10051, BULWARK, 30000),
+        snap(20000, (BOSS, 0.0, 0.0, 100.0, WALL), (WALL, 14.0, 0.0, 100.0, BOSS),
+             (BULWARK, 8.0, 10.0, 100.0, SPIKE)),
+        slice_hit(20020, WALL, 70000),
+        slice_hit(21300, WALL, 60000, 0, 5000),
+        {"t": 21300, "e": "death", "g": WALL, "killer": BOSS},
+        snap(22000, (BOSS, 0.0, 0.0, 100.0, SHIV), (WALL, 14.0, 0.0, 0.0, 0)),
+        slice_hit(22050, SHIV, 50000, 0, 20000),
+        slice_hit(22052, ARROW, 40000),
+        snap(22900, (BOSS, 0.0, 0.0, 100.0, BULWARK), (BULWARK, 8.0, 10.0, 100.0, BOSS)),
+        slice_hit(23000, BULWARK, 40000),
+        slice_hit(23001, ARROW, 20000, 0, 1),
+        {"t": 160000, "e": "end", "out": "wipe"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_3_{records[0]['boss']}_1789900000.ndjson"
@@ -190,6 +231,38 @@ class SyntheticPull(unittest.TestCase):
             "  2  2:15.000 for 0:20.000  anchors 180: Bulwark, Wall; 60: Arrow\n"
             "       on the anchor: Arrow\n"
             "       on the stack: Fel\n"))
+
+
+class Slices(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(slice_pull())
+
+    def test_swings_group_the_rows_of_one_swing(self):
+        self.assertEqual([(when, len(rows)) for when, rows in lm.swings(self.trace, BOSS)],
+                         [(10050, 2), (20020, 1), (21300, 1), (22050, 2), (23000, 2)])
+
+    def test_slices_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_slices(self.trace)
+        self.assertEqual(out.getvalue(), (
+            "BONE SLICE\n"
+            "  4 swings at a tank: the other tank within 5 yd 1, farther 2 (on a spike 2, holding no stand 0), "
+            "dead 1\n"
+            "    0:20.020  Wall took 70k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
+            "    0:21.300  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
+            "    0:23.000  Bulwark took 40k; no other tank alive\n"
+            "  non-tanks hit beside a tank 1, killed 1\n"
+            "  swings at a non-tank 1: 2 hits, 1 killed\n"
+            "  first tank death  Wall 0:21.300 after 70k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
+
+    def test_slices_in_the_summary(self):
+        self.assertEqual(lm.SUMMARY, ("slices",))
+
+    def test_no_boss_reads_empty(self):
+        report = lm.slice_report(load(pull()))
+        self.assertEqual((report["near"], report["away"], report["death"]), (0, [], None))
 
 
 class EveryView(unittest.TestCase):

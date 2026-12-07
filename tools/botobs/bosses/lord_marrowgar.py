@@ -9,6 +9,8 @@
     lord_marrowgar.py <file> --dodges   the Coldflame dodge branches each bot took
     lord_marrowgar.py <file> --defensives  the tank buttons spent as Bone Slice resumes, calls to a human tank
     lord_marrowgar.py <file> --covers   the raid cooldowns dealt and cast in each Bone Storm
+    lord_marrowgar.py <file> --slices   Bone Slice at a tank with the other tank out of its reach, at a
+                                        non-tank, and the first tank death
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -32,9 +34,13 @@ What the generic views miss here:
 - **`icc.cover` is the deal, not the cast**: one holder per raid cooldown, written when a window of
   three Bone Storm ticks is about to start (3 s before it). Anti-Magic Zone is never cast, Bone Storm
   being physical.
+- **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
+  split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
+  takes the whole swing. A fully avoided swing leaves no row and is not counted.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import pathlib
 import sys
@@ -44,6 +50,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
+from raidobs.geometry import dist2, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
 from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -75,6 +82,14 @@ RAID_COVERS = frozenset({"Aura Mastery", "Divine Sacrifice", "Divine Guardian", 
                          "Tranquility"})
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
+BOSS_ENTRY = 36612
+SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
+BONE_SLICE = frozenset({69055, 70814})
+# Bone Slice's radius round his victim (SpellInfoCorrections), centre to centre
+SLICE_RADIUS = 5.0
+SWING_GAP_MS = 100
+AWAY_LIMIT = 8
+DEATH_LEAD_MS = 4000
 DUTIES = {"1": "main tank", "2": "off-tank", "3": "inside", "4": "bait"}
 ANCHOR_SLOTS = {"1": "180", "2": "60", "3": "300"}
 STORM_STANDS = ("anchor", "stack")
@@ -149,6 +164,118 @@ def held_values(trace: Trace, key: str, skip: tuple[str, ...] = ()) -> dict[str,
             if value not in skip:
                 out[value].add(guid)
     return dict(out)
+
+
+def boss_of(trace: Trace) -> int | None:
+    return min((guid for guid, entry in trace.entries.items() if entry == BOSS_ENTRY), default=None)
+
+
+class Samples:
+    """Snapshot rows `(t, x, y, target, hp)` per guid, read at or before a time."""
+
+    def __init__(self, trace: Trace, guids):
+        self.rows = track(trace, set(guids), cols=("t", "x", "y", "target", "hp"))
+        self.times = {guid: [row[0] for row in rows] for guid, rows in self.rows.items()}
+
+    def at(self, guid: int, when: int):
+        times = self.times.get(guid, [])
+        index = bisect.bisect_right(times, when)
+        return self.rows[guid][index - 1] if index else None
+
+
+def swings(trace: Trace, boss: int) -> list[tuple[int, list[dict]]]:
+    """Each Bone Slice swing that landed: its first stamp and its `dmg` rows."""
+    out: list[tuple[int, list[dict]]] = []
+    rows = sorted((rec for rec in trace.of("dmg") if rec.get("s") == boss and rec.get("sp") in BONE_SLICE),
+                  key=lambda rec: rec["t"])
+    for rec in rows:
+        if out and rec["t"] - out[-1][0] <= SWING_GAP_MS:
+            out[-1][1].append(rec)
+        else:
+            out.append((rec["t"], [rec]))
+    return out
+
+
+def value_at(spans: list[tuple[str, int, int]], when: int, default: str = "none") -> str:
+    return next((value for value, start, stop in spans if start <= when < stop), default)
+
+
+def aim(trace: Trace, target) -> str:
+    entry = trace.entries.get(target)
+    if not target:
+        return "on nothing"
+    if entry == BOSS_ENTRY:
+        return "on him"
+    if entry in SPIKE_ENTRIES:
+        return "on a spike"
+    return f"on {trace.name(target)}"
+
+
+def partner_of(samples: Samples, tanks: set[int], victim: int, when: int):
+    """`(guid, gap, row)` for the living tank nearest the victim, or None."""
+    mine_row = samples.at(victim, when)
+    best = None
+    for guid in tanks - {victim}:
+        row = samples.at(guid, when)
+        if not mine_row or not row or row[4] <= 0:
+            continue
+        gap = dist2(mine_row[1:3], row[1:3])
+        if best is None or gap < best[1]:
+            best = (guid, gap, row)
+    return best
+
+
+def kilo(amount: int) -> str:
+    return f"{round(amount / 1000)}k"
+
+
+def slice_report(trace: Trace) -> dict:
+    """Bone Slice swings at a tank, split by whether the other tank stood in its reach, swings at a
+    non-tank, and the first tank death."""
+    boss = boss_of(trace)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    roster = roster_guids(trace)
+    report = {"near": 0, "away": [], "nontank": [0, 0, 0], "splash": [0, 0], "death": None}
+    if boss is None:
+        return report
+
+    samples = Samples(trace, tanks | {boss})
+    stands = holder_spans(trace, STAND, pull_end(trace))
+    for when, rows in swings(trace, boss):
+        boss_row = samples.at(boss, when)
+        victim = boss_row[3] if boss_row else None
+        if victim in tanks:
+            splashed = [rec for rec in rows if rec.get("d") in roster and rec.get("d") not in tanks]
+            report["splash"][0] += len(splashed)
+            report["splash"][1] += sum(1 for rec in splashed if rec.get("ok", 0) > 0)
+            partner = partner_of(samples, tanks, victim, when)
+            if partner and partner[1] <= SLICE_RADIUS:
+                report["near"] += 1
+                continue
+            taken = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in rows if rec.get("d") == victim)
+            if partner:
+                guid, gap, row = partner
+                report["away"].append((when, victim, taken, guid, gap, aim(trace, row[3]),
+                                       value_at(stands.get(guid, []), when)))
+            else:
+                report["away"].append((when, victim, taken, None, None, "", ""))
+        elif victim in roster:
+            report["nontank"][0] += 1
+            report["nontank"][1] += len(rows)
+            report["nontank"][2] += sum(1 for rec in rows if rec.get("ok", 0) > 0)
+
+    dead = next((death for death in combat_deaths(trace) if death.get("g") in tanks), None)
+    if dead:
+        when, victim = dead["t"], dead["g"]
+        hits = [rec.get("a", 0) + rec.get("ab", 0) for rec in trace.of("dmg")
+                if rec.get("s") == boss and rec.get("d") == victim and when - DEATH_LEAD_MS <= rec["t"] <= when]
+        partner = partner_of(samples, tanks, victim, when - 1)
+        state = None
+        if partner:
+            guid, gap, row = partner
+            state = (guid, gap, aim(trace, row[3]), value_at(stands.get(guid, []), when))
+        report["death"] = (when, victim, hits, state)
+    return report
 
 
 def duties(trace: Trace) -> dict[str, set[int]]:
@@ -310,6 +437,41 @@ def show_covers(trace: Trace) -> None:
                                               for when, guid, name in raid) or "none"))
 
 
+def partner_text(trace: Trace, guid, gap, aimed: str, stand: str) -> str:
+    if guid is None:
+        return "no other tank alive"
+    return f"{trace.name(guid)} {gap:.1f} yd off, {aimed}, stand {stand}"
+
+
+def show_slices(trace: Trace) -> None:
+    print("BONE SLICE")
+    if not mine(trace):
+        return
+    report = slice_report(trace)
+    away = report["away"]
+    alone = sum(1 for row in away if row[3] is None)
+    on_spike = sum(1 for row in away if row[5] == "on a spike")
+    standless = sum(1 for row in away if row[3] is not None and row[6] == "none")
+    print(f"  {report['near'] + len(away)} swings at a tank: the other tank within {SLICE_RADIUS:g} yd "
+          f"{report['near']}, farther {len(away) - alone} (on a spike {on_spike}, holding no stand {standless}), "
+          f"dead {alone}")
+    for when, victim, taken, guid, gap, aimed, stand in away[:AWAY_LIMIT]:
+        print(f"    {clock(when)}  {trace.name(victim)} took {kilo(taken)}; {partner_text(trace, guid, gap, aimed, stand)}")
+    if len(away) > AWAY_LIMIT:
+        print(f"    ... {len(away) - AWAY_LIMIT} more")
+    splashed, splash_kills = report["splash"]
+    print(f"  non-tanks hit beside a tank {splashed}, killed {splash_kills}")
+    count, hits, kills = report["nontank"]
+    print(f"  swings at a non-tank {count}: {hits} hits, {kills} killed")
+    if report["death"] is None:
+        print("  no tank died")
+        return
+    when, victim, hits_taken, state = report["death"]
+    taken = " ".join(kilo(amount) for amount in hits_taken) or "nothing from him"
+    other = partner_text(trace, *state) if state else "no other tank alive"
+    print(f"  first tank death  {trace.name(victim)} {clock(when)} after {taken}; {other}")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -330,12 +492,15 @@ SECTIONS = (
     ("dodges", "the Coldflame dodge branches each bot took", show_dodges),
     ("defensives", "the tank buttons spent as Bone Slice resumes, calls to a human tank", show_defensives),
     ("covers", "the raid cooldowns dealt and cast in each Bone Storm", show_covers),
+    ("slices", "Bone Slice at a tank with the other tank out of its reach, at a non-tank, and the first tank "
+               "death", show_slices),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("slices",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

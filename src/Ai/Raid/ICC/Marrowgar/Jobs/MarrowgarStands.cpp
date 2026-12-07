@@ -151,7 +151,7 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
         {
             Player* mainTank = GetMainTank(bot);
             int32 const index = IndexOf(state.offTanks, guid);
-            if (!mainTank || mainTank == bot || mainTank->isMoving() || index < 0)
+            if (!mainTank || mainTank == bot || index < 0)
                 return false;
 
             float const across = mainTank->GetAngle(boss) + static_cast<float>(M_PI) / 2.0f;
