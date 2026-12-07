@@ -166,6 +166,7 @@ struct LkState
     bool scanned = false;
     std::vector<AddInfo> adds;
     std::unordered_map<ObjectGuid, uint32> addSeen;
+    uint32 shamblingMs = 0;
     std::vector<SpiritInfo> spirits;
     std::vector<SphereInfo> spheres;
     std::vector<TrapInfo> traps;

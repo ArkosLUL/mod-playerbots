@@ -114,13 +114,15 @@ after its last scan (`LateState`: platform or Frostmourne).
 - **Adds**: the free tank taunts each emerged add on someone else, the nearest Shambling first, then
   a Shambling in the last 1.5 s of its 5 s emerge (`emerge`), so the 3 s taunt aura still holds when
   it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd),
-  leftovers through the winters too. Only a tank's or a duty's threat lands on an add (the holds in
-  Rules). With no tank player but the holder, phase one's stand-in (`lk.tank` 3), a DK, then a
-  paladin damage dealer, kept while able, holds the ghouls alone at AT: its class taunt on each
-  loose one, its pick a loose ghoul, else its own healthiest; it never walks the plague and its cure
-  is `addtank`. Hunters Tranquilize each Enrage (`lk.enrage`), nearest first. Heroic Frenzy: one
-  stun in flight per Shambling (`lk.stun`), the next by guid at 0.5 s left; a stunner that hasn't
-  landed in 1.5 s sits out 2 s. Melee DPS kill a Frenzied Shambling.
+  leftovers through the winters too. In phase one it also spares ghouls its taunt from 55.5 s to 63 s
+  after the last Shambling appeared, so the 8 s cooldown is up for the next one's emerge. Only a
+  tank's or a duty's threat lands on an add (the holds in Rules). With no tank player but the
+  holder, phase one's stand-in (`lk.tank` 3), a DK, then a paladin damage dealer, kept while able,
+  holds the ghouls alone at AT: its class taunt on each loose one, its pick a loose ghoul, else its
+  own healthiest; it never walks the plague and its cure is `addtank`. Hunters Tranquilize each
+  Enrage (`lk.enrage`), nearest first. Heroic Frenzy: one stun in flight per Shambling (`lk.stun`),
+  the next by guid at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Melee DPS kill
+  a Frenzied Shambling.
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
@@ -229,7 +231,8 @@ Source, then the choice:
 - Script (adds join zone combat at summon), `--shamblings` on `6fb528b18` (63 of 117 Shamblings
   emerged onto a non-tank, 28 onto a healer, despite those holds): the held taunt lands late in the
   emerge, and the free tank's pick goes there too, since a taunt keeps only matched threat once its
-  aura fades.
+  aura fades. The next Shambling appears 60.4-61.1 s after the last; 15 of 59 second ones there
+  came right after a ghoul taunt whose 8 s cooldown outlasted their emerge.
 - WH: the plague cured once delivered, by one curer. WT, WH: Enrage answered by hunters only
   (Anesthetic Poison needs weapon poisons bots don't manage), stuns only on heroic Frenzy.
 - Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every

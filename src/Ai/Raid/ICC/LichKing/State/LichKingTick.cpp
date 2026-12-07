@@ -101,6 +101,8 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             auto const known = st.addSeen.find(info.guid);
             info.seenMs = known != st.addSeen.end() ? known->second : now;
             seen[info.guid] = info.seenMs;
+            if (known == st.addSeen.end() && entry == NPC_LK_SHAMBLING_HORROR && !info.emerged)
+                st.shamblingMs = now;
             info.inCombat = add->IsInCombat();
             if (Unit* victim = add->GetVictim())
                 info.victim = victim->GetGUID();

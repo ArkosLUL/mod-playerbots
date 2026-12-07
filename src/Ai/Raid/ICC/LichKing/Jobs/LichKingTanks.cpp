@@ -43,11 +43,24 @@ constexpr uint32 SHAMBLING_EMERGE_MS = 5000;
 constexpr uint32 TAUNT_AURA_MS = 3000;
 constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
+constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
+constexpr uint32 SHAMBLING_LATE_MS = 3000;
+constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 
 bool IsFighting(IccLichKingPhaseId phase)
 {
     return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two ||
            phase == IccLichKingPhaseId::Three;
+}
+
+bool ShamblingDue(LkState const& st, uint32 now)
+{
+    if (st.phase != IccLichKingPhaseId::One || !st.shamblingMs)
+        return false;
+
+    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
+    return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
+           since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
 }
 
 uint32 AoeTauntSpell(Player* tank)
@@ -228,14 +241,14 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         AddInfo const* nearest = nullptr;
         AddInfo const* shambling = nullptr;
         AddInfo const* rising = RisingShambling(st, freeTank, now);
-        bool emerging = false;
+        bool saveTaunt = ShamblingDue(st, now);
         size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
         { return !than || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(than->pos); };
 
         for (AddInfo const& add : st.adds)
         {
-            emerging = emerging || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
+            saveTaunt = saveTaunt || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
             if (!add.emerged || !add.inCombat || add.victim == st.freeTank)
                 continue;
 
@@ -251,7 +264,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
 
         if (!shambling && rising)
             elect(freeTank, "emerge", rising->guid, false);
-        else if (AddInfo const* pick = shambling ? shambling : emerging ? nullptr : nearest)
+        else if (AddInfo const* pick = shambling ? shambling : saveTaunt ? nullptr : nearest)
             elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
     }
 }

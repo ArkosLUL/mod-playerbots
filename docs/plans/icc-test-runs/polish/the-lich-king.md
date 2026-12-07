@@ -67,13 +67,14 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   from 98 over six pulls to one or none in 26 of 30 25n pulls); a member still
   dies in a Shambling's first second in 11 of 60 pulls.
 - r2: the free tank taunts and picks a Shambling in its emerge's last 1.5 s
-  (`emerge`). Verdict: pending.
+  (`emerge`), and spares ghouls its taunt 55.5-63 s after the last Shambling
+  appeared, so the cooldown is up. Verdict: pending.
 
 **Ideas tried and rejected:**
 
-- Taunting 2.5 s before the emerge: the 3 s aura fades first, and a taunt
-  only matches top threat, so healing threat retakes it before the free tank
-  hits it.
+- Taunting 2.5 s before the emerge (reasoned in r2, never pulled): the 3 s
+  aura fades first, and a taunt only matches top threat, so healing threat
+  retakes it before the free tank hits it.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off, loop order,
@@ -154,6 +155,11 @@ emerged add on someone else, so the taunt always trails the first swing.
 - `LichKingTargets.cpp` `PhaseOnePick`: the free tank's pick is that
   Shambling (`lk.target emerge`), so its own threat holds once the aura
   fades.
+- Review: `AssignTaunts` (`ShamblingDue`) holds the free tank's taunt off
+  ghouls in phase one 55.5-63 s after the last Shambling appeared
+  (`LkState::shamblingMs`). On `6fb528b18` the second one appeared 60.4-61.1 s
+  after the first, and the free tank's 8 s taunt cooldown ran through the
+  emerge window of 20 of 59 second Shamblings, 15 of them after a ghoul taunt.
 - Reader `--infest` (each cast: members hit, cleared past 90% with median and
   longest hold, deaths with it on, living healers' mana at the cast), in
   `--summary`; tests. 25h baseline over 30 pulls: casts 1 and 2 cleared in a
@@ -163,7 +169,8 @@ emerged add on someone else, so the taunt always trails the first swing.
 Shared code: none. pb-check (`PB_JOBS=4`) green.
 
 **Next window should show:** `lk.taunt emerge` on each Shambling about 3.5-4 s
-after it appears, and `lk.target emerge` on the free tank; in `--shamblings`
+after it appears, the second one's too (no free tank ghoul taunt in the 4.5 s
+before it), and `lk.target emerge` on the free tank; in `--shamblings`
 the free tank as first victim of every Shambling spawned in range, non-tank
 first victims far under 63 of 117; no death at 0:21-0:28 or 1:21-1:28 from a
 Shambling. Infest rows at 25h unchanged (no Infest change this round).
