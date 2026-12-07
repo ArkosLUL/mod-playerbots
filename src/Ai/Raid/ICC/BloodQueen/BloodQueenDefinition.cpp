@@ -79,6 +79,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});
     e.Block("icc bql innervate hold", Role::Any, &IsBqlLive, 0, {"innervate", "innervate on healer"});
+    e.Block("icc bql tank ward hold", Role::Any, &IsBqlLive, 0, {"fear ward on main tank"});
     e.Block("icc bql tank defensive hold", Role::Tank, &IsBqlTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bql whirl cover hold", Role::Any, &IsBqlWhirlCoverHeld, 0, RaidCoverClassNodes());
 

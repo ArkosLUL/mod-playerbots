@@ -256,6 +256,36 @@ class Mana(unittest.TestCase):
             "  innervate  2:03.000 Shiv -> Mend (heal)\n"))
 
 
+def heals() -> list[dict]:
+    return [
+        {"t": 6000, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48071, "a": 15000, "oh": 3000},
+        {"t": 8000, "e": "heal", "s": SHIV, "d": SHIV, "sp": 48071, "a": 2000, "oh": 0},
+        {"t": 7000, "e": "abs", "s": MEND, "d": AEGIS, "sp": 48066, "a": 4000},
+        {"t": 9000, "e": "dmg", "s": QUEEN, "d": MEND, "sp": 71481, "a": 1200},
+        {"t": 9500, "e": "dmg", "s": SHIV, "d": QUEEN, "sp": 1, "a": 50000},
+        {"t": 40000, "e": "dmg", "s": QUEEN, "d": BULWARK, "sp": 1, "a": 9000, "ab": 1000},
+        {"t": 170000, "e": "dmg", "s": QUEEN, "d": BULWARK, "sp": 1, "a": 9000},
+    ]
+
+
+class Heal(unittest.TestCase):
+    def test_rows_split_healers_from_everyone_else_on_players_only(self):
+        self.assertEqual(bql.heal_rows(load(pull() + heals())), [
+            {"start": 0, "taken": 53700, "healers": 12000, "others": 2000, "absorbed": 4000, "over": 3000},
+            {"start": 30000, "taken": 10000, "healers": 0, "others": 0, "absorbed": 0, "over": 0},
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_heal, load(pull() + heals())), (
+            "HEAL\n"
+            "  per 30 s, in k: damage the players took against effective healing from healers and from"
+            " everyone else, absorbs, overhealing\n"
+            "\n"
+            "      from     taken   healers    others  absorbed      over\n"
+            "      0:00        54        12         2         4         3\n"
+            "      0:30        10         0         0         0         0\n"))
+
+
 class Bites(unittest.TestCase):
     def test_rows_read_picks_and_outcome(self):
         rows = bql.bite_rows(load(pull()))
@@ -335,6 +365,13 @@ class Fear(unittest.TestCase):
         waves = bql.fear_waves(load(pull() + carriers() + keeper_ward()))
         self.assertEqual(waves[0]["carriers"][1]["ward"], (126500, ARCANE))
 
+    def test_every_ward_the_keeper_cast_is_listed(self):
+        self.assertEqual(bql.keeper_wards(load(pull())), {ARCANE: []})
+        spent = [{"t": 60000, "e": "aura", "d": BULWARK, "s": ARCANE, "sp": 6346, "r": 0},
+                 {"t": 70000, "e": "aura", "d": BULWARK, "s": ARCANE, "sp": 6346, "r": 1}]
+        self.assertEqual(bql.keeper_wards(load(pull() + spent + keeper_ward())),
+                         {ARCANE: [(60000, BULWARK), (126500, SHIV)]})
+
     def test_the_last_tremor_drop_is_read_with_its_pulse_and_party(self):
         waves = bql.fear_waves(load(pull() + tremors()))
         self.assertEqual(waves[0]["tremors"], [{
@@ -346,7 +383,8 @@ class Fear(unittest.TestCase):
         self.assertEqual(printed(bql.show_fear, load(pull() + carriers() + keeper_ward() + tremors())), (
             "FEAR\n"
             "  1 Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres and casts,"
-            " each Tremor Totem's pulse and party, a shadows carrier mid-trail; ward keeper Arcane\n"
+            " each Tremor Totem's pulse and party, a shadows carrier mid-trail;"
+            " ward keeper Arcane (warded Shiv 2:06.500)\n"
             "\n"
             "     2:07.200  feared 4, freed early 2\n"
             "      Mend  on Arcane (ranged)  cast +1.8s\n"

@@ -9,6 +9,7 @@
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, how it ended
     blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
+    blood_queen_lana_thel.py <file> --heal        per 30 s: damage the players took against healing and absorbs
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
                                                   each Tremor Totem's pulse and the party it freed,
@@ -47,7 +48,8 @@ What the generic views miss here:
   carrier whose trail outlasts her walk to the centre casts its own fear guard** on the way: Berserker
   Rage 18499, Anti-Magic Shell 48707, Lichborne 49039, Cloak of Shadows 31224, Fear Ward 6346 or
   Divine Shield 642; `--fear` shows it per Incite Terror. **`bql.wardkeeper` is `1` on the priest that
-  keeps its Fear Ward** through the first Incite Terror for a later carrier with no guard of its own.
+  keeps its Fear Ward** through the first Incite Terror for a later carrier with no guard of its own;
+  `--fear` lists whom each keeper warded and when.
 - **`bql.tremor` is the node a shaman drops Tremor Totem 8143 on**, 1-45, from 8 s before her walk until
   the Whirl's air nodes let go; it pulses every 3 s from the drop, freeing its party within 30 yd.
   **`bql.tremorparty`** is that shaman's guid on each party member it covers (no tank, nobody on side
@@ -60,7 +62,8 @@ What the generic views miss here:
   the centre until 3 s after Bloodbolt Whirl 71772 ends, as its last bolts land up to 2.5 s after it,
   **`bql.group`** a melee group 1-3; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
   hits (71447 row) and its bolt (71446 row) and splash deaths at the moment the air nodes let go.
-  **`bql.dodge`** is a bot stepping off a shadow: `melee`, `clear`, `blocked`, `none`. **`bql.detour`**
+  **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
+  5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite or Pact walk round shadows: `via` a point clear of them, `blocked` straight through, `none`.
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
   damage-dealer mirror under 40%, and the last minute before Berserk for her holder and the mirror.
@@ -97,6 +100,8 @@ INNERVATE = 29166
 MANA_MARKS = (60000, 120000, 180000, 240000, 300000)
 MANA_SAMPLE_MS = 2000
 OOM_PCT = 5.0
+HEAL_BIN_MS = 30000
+HEAL_COLUMNS = ("taken", "healers", "others", "absorbed", "over")
 UNCONTROLLABLE_FRENZY = 70923
 PACT_OF_THE_DARKFALLEN = 71340
 SWARMING_SHADOWS = (71264, 71265)
@@ -416,6 +421,45 @@ def show_mana(trace: Trace) -> None:
                                        f" ({trace.role(rec.get('tgt'))})" for rec in casts) or "none"))
 
 
+def heal_rows(trace: Trace) -> list[dict]:
+    players = roster_guids(trace)
+    healers = {guid for guid in players if trace.role(guid) == "heal"}
+    end = icc.pull_end(trace)
+    bins: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+
+    def inside(rec: dict) -> bool:
+        return rec.get("d") in players and 0 <= rec["t"] <= end
+
+    for rec in trace.of("dmg"):
+        if inside(rec):
+            bins[rec["t"] // HEAL_BIN_MS]["taken"] += rec.get("a", 0) + rec.get("ab", 0)
+    for rec in trace.of("heal"):
+        if inside(rec):
+            row = bins[rec["t"] // HEAL_BIN_MS]
+            row["healers" if rec.get("s") in healers else "others"] += rec.get("a", 0) - rec.get("oh", 0)
+            row["over"] += rec.get("oh", 0)
+    for rec in trace.of("abs"):
+        if inside(rec):
+            bins[rec["t"] // HEAL_BIN_MS]["absorbed"] += rec.get("a", 0)
+    return [{"start": index * HEAL_BIN_MS, **{key: bins[index][key] for key in HEAL_COLUMNS}}
+            for index in sorted(bins)]
+
+
+def show_heal(trace: Trace) -> None:
+    if refuse(trace, "HEAL"):
+        return
+    rows = heal_rows(trace)
+    if not rows:
+        print("  no damage or healing on the players")
+        return
+    print(f"  per {HEAL_BIN_MS // 1000} s, in k: damage the players took against effective healing from healers"
+          " and from everyone else, absorbs, overhealing\n")
+    print("    " + f"{'from':>6}" + "".join(f"{key:>10}" for key in HEAL_COLUMNS))
+    for row in rows:
+        print("    " + f"{clock(row['start']).split('.')[0]:>6}"
+              + "".join(f"{row[key] / 1000:>10.0f}" for key in HEAL_COLUMNS))
+
+
 def show_cc(trace: Trace) -> None:
     if refuse(trace, "CC"):
         return
@@ -508,6 +552,14 @@ def fear_waves(trace: Trace) -> list[dict]:
     return waves
 
 
+def keeper_wards(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    keepers = [guid for guid, spans in holder_spans(trace, "bql.wardkeeper").items()
+               if any(value == "1" for value, _, _ in spans)]
+    return {guid: [(rec["t"], rec["d"]) for rec in trace.of("aura")
+                   if rec.get("sp") == FEAR_WARD and rec.get("s") == guid and not rec.get("r")]
+            for guid in keepers}
+
+
 def show_fear(trace: Trace) -> None:
     if refuse(trace, "FEAR"):
         return
@@ -515,11 +567,13 @@ def show_fear(trace: Trace) -> None:
     if not waves:
         print("  no Incite Terror landed")
         return
-    keepers = sorted(trace.name(guid) for guid, spans in holder_spans(trace, "bql.wardkeeper").items()
-                     if any(value == "1" for value, _, _ in spans))
+    wards = keeper_wards(trace)
+    keepers = ", ".join(f"{trace.name(guid)} (warded "
+                        + (", ".join(f"{trace.name(target)} {clock(when)}" for when, target in rows) or "none") + ")"
+                        for guid, rows in sorted(wards.items(), key=lambda item: trace.name(item[0])))
     print(f"  {len(waves)} Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres"
           " and casts, each Tremor Totem's pulse and party, a shadows carrier mid-trail;"
-          f" ward keeper {', '.join(keepers) or 'none'}\n")
+          f" ward keeper {keepers or 'none'}\n")
     for wave in waves:
         land = wave["start"]
         print(f"    {clock(land):>9}  feared {len(wave['feared'])}, freed early {wave['early']}")
@@ -748,6 +802,7 @@ SECTIONS = (
     ("mirror", "each Blood Mirror link: who carried it, its role, the mirrored damage, a death", show_mirror),
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
     ("mana", "per healer: mana at each minute, when it ran dry; every Innervate", show_mana),
+    ("heal", "per 30 s: damage the players took against healing, absorbs and overhealing", show_heal),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
