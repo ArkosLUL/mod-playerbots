@@ -212,8 +212,10 @@ uint8 GroupCost(PpState const& st, uint8 group, uint8 need, uint32 now)
 void UpdateGroup(PpState& st, uint8 need, uint32 now)
 {
     uint8 const current = st.group.Get();
+    bool const held = current && st.groupSpot == st.spot.Get();
     uint8 const tight = need + GROUP_SLACK;
-    if (current && st.groupSpot == st.spot.Get() && GroupCost(st, current, need, now) <= tight)
+    uint8 const currentCost = held ? GroupCost(st, current, need, now) : 0;
+    if (held && currentCost <= tight)
         return;
 
     float const behind = std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
@@ -235,6 +237,9 @@ void UpdateGroup(PpState& st, uint8 need, uint32 now)
             bestTurn = turn;
         }
     }
+
+    if (held && bestCost + GROUP_SLACK >= currentCost)
+        return;
 
     st.group = best;
     st.groupSpot = st.spot.Get();

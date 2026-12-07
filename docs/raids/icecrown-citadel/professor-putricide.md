@@ -46,10 +46,11 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   slot, else takes the nearest free one. Unusable: under a puddle (with a yard of growth), a bomb's gas or
   armed blast, or goo in flight. The bearing, one of 16, is re-picked when the spot moves, or once the core
   reaches more than 2 slots past its size, counting every bomb armed and puddles 2 yd wider: the bearing
-  nearest behind him (opposite the holder's stand) among those within that bound, else the tightest. Reach
-  and spell movers are held while a stand holds; healers keep heal reach. The slots (`pp.rings`) hold from
-  his first coming within 10 yd of the spot, so the raid's own reach follows his drag from the table; then
-  they let go while anyone but a bot tank holds him more than 15 yd off the spot, and hold again within 10.
+  nearest behind him (opposite the holder's stand) among those within that bound, else the tightest, on an
+  unmoved spot only if more than 2 slots tighter than the current. Reach and spell movers are held while a
+  stand holds; healers keep heal reach. The slots (`pp.rings`) hold from his first coming within 10 yd of
+  the spot, so the raid's own reach follows his drag from the table; then they let go while anyone but a
+  bot tank holds him more than 15 yd off the spot, and hold again within 10.
 - **Kite** (`pp.kite`): the bloated bot runs 10 yd legs, each planned 3 yd before the last ends so it
   never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
   clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg. It

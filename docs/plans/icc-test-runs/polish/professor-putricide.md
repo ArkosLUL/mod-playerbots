@@ -175,9 +175,11 @@ anchor, one per healer and caster (`AssignSlots`). The bearing, one of 16
 (`pp.group`), is re-picked on a spot move or once the core reaches more than
 2 slots past its size, counting bombs armed and puddles 2 yd wider
 (`GroupCost`, `UpdateGroup`): nearest behind him among those within that
-bound, else the tightest. Behind, because 83% of melee within 12 yd of him
-stood 90-180 degrees off his tank (14 pulls sampled), so melee victims sit
-near the group. The slots lie inside the probed 42 yd disk (at most 38 yd
+bound, else the tightest, on an unmoved spot only if more than 2 slots
+tighter than the current (review: without that, a room full of puddles in
+P3 would swing the whole group on every 1-slot change). Behind, because 83%
+of melee within 12 yd of him stood 90-180 degrees off his tank (14 pulls
+sampled), so melee victims sit near the group. The slots lie inside the probed 42 yd disk (at most 38 yd
 from the centre), unprobed themselves: no Docker in this lane. Watch on
 25H: a plague carrier's lattice neighbours (4.5 yd) sit inside the dodge's
 5 yd trigger and step off until it leaves.
