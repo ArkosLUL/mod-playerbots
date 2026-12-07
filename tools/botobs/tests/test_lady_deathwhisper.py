@@ -3,8 +3,9 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind rows with their duty, CC
-chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and the
-cheat filter, and the shared v14 fixture shows every section reads empty on a trace that is not hers.
+chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
+cap, the add waves with their pickups, losses and deaths, and the cheat filter, and the shared v14 fixture
+shows every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -30,6 +31,13 @@ MEND = 6203     # healer, dominated, cycloned on duty
 ARKOS = 6204    # human, dominated, no CC
 BRAMBLE = 6205  # druid, holds the CC duty
 BOSS = 7001
+FANATIC = 8001    # low door; Bulwark takes it, loses it to Bramble hitting it, it kills Bramble
+ADHERENT = 8002   # entrance, never held, kills Mend, later Arkos after the first tank death
+LATE = 8003       # high door, second wave, on Aegis from the start
+
+
+def snap(when: int, rows: list[tuple]) -> dict:
+    return {"t": when, "e": "snap", "u": [[guid, x, y, 51.0, 0.0, hp, 0.0, target] for guid, x, y, hp, target in rows]}
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
@@ -83,6 +91,22 @@ def pull(boss: str = "lady-deathwhisper") -> list[dict]:
         note(108000, BRAMBLE, ldw.BRAKE, "0"),
         note(110000, BRAMBLE, ldw.BRAKE, "1"),
         note(111000, BRAMBLE, ldw.BRAKE, "0"),
+        note(9000, BRAMBLE, ldw.ADD_CAP, "1"),
+        note(9500, BRAMBLE, ldw.ADD_CAP, "0"),
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
+        snap(5000, [(FANATIC, -600.0, 2160.0, 100.0, MEND), (BULWARK, -590.0, 2200.0, 100.0, BOSS)]),
+        snap(5500, [(FANATIC, -600.0, 2170.0, 100.0, MEND), (ADHERENT, -530.0, 2212.0, 100.0, MEND)]),
+        snap(7000, [(FANATIC, -598.0, 2190.0, 100.0, BULWARK), (ADHERENT, -560.0, 2212.0, 100.0, MEND),
+                    (BULWARK, -590.0, 2195.0, 100.0, FANATIC)]),
+        snap(9000, [(FANATIC, -598.0, 2195.0, 90.0, BRAMBLE), (ADHERENT, -580.0, 2212.0, 100.0, MEND),
+                    (BULWARK, -590.0, 2195.0, 100.0, BOSS), (BRAMBLE, -580.0, 2200.0, 100.0, FANATIC)]),
+        {"t": 8000, "e": "death", "g": MEND, "killer": ADHERENT},
+        {"t": 10000, "e": "death", "g": BRAMBLE, "killer": FANATIC},
+        {"t": 20000, "e": "death", "g": AEGIS, "killer": FANATIC},
+        {"t": 21000, "e": "death", "g": ARKOS, "killer": ADHERENT},
+        snap(50000, [(LATE, -600.0, 2265.0, 100.0, AEGIS)]),
         {"t": 40000, "e": "cheat", "g": BULWARK, "k": "ldw.nothreat", "n": 1},
         {"t": 40000, "e": "cheat", "g": BULWARK, "k": "dbs.example", "n": 1},
         {"t": 120000, "e": "end", "out": "kill"},
@@ -145,6 +169,25 @@ class SyntheticPull(unittest.TestCase):
     def test_brake_holds_sum_the_time_held(self):
         self.assertEqual(ldw.brake_holds(self.trace), {BRAMBLE: (2, 4000)})
         self.assertIn("2 hold(s)", printed(ldw.show_brake, self.trace))
+
+    def test_add_cap_reads_like_the_brake(self):
+        self.assertEqual(ldw.brake_holds(self.trace, ldw.ADD_CAP), {BRAMBLE: (1, 500)})
+
+    def test_adds_group_waves_and_time_the_pickup(self):
+        report = ldw.add_handling(self.trace)
+        self.assertEqual(report["tank_death"], 20000)
+        self.assertEqual(report["waves"], [(5000, {"low door": 1, "entrance": 1}, [2000, None]),
+                                           (50000, {"high door": 1}, [0])])
+
+    def test_a_loss_names_who_took_it_and_where_the_tank_was(self):
+        self.assertEqual(ldw.add_handling(self.trace)["losses"], [(9000, FANATIC, BULWARK, BRAMBLE, True, True)])
+
+    def test_deaths_split_never_held_from_lost_and_stop_at_the_first_tank_death(self):
+        self.assertEqual(ldw.add_handling(self.trace)["deaths"],
+                         [(8000, MEND, ADHERENT, False), (10000, BRAMBLE, FANATIC, True)])
+        text = printed(ldw.show_adds, self.trace)
+        self.assertIn("first tank death 0:20.000", text)
+        self.assertIn("non-tank deaths to adds: 1 never held, 1 lost by a tank (1 adherent, 1 fanatic)", text)
 
     def test_a_frostbolt_with_no_latch_is_counted(self):
         self.assertEqual(ldw.frostbolts(self.trace), [(100000, [AEGIS]), (112000, [])])

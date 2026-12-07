@@ -63,6 +63,10 @@ Kill order of the DPS resolver, after a player's skull:
 Within a tier the bot keeps its current target, else the lowest health, then guid. The tanks' pick
 ends on her too, so the targeting rule covers the whole fight.
 
+**Fanatic cap** (`ldw.addcap`): a damage dealer skips a Cult or Deformed Fanatic a tank holds from 90%
+of that tank's threat on it, and takes it back under 80%, so the pick falls through the tiers, to her at
+worst. While one such fanatic within 12 yd of the bot or its target is at 90%, area damage holds.
+
 ### Tank defensives
 
 `NextTankDefensive` (`RaidTankDefensive.h`) presses the weakest ready button, and nothing while one runs.
@@ -93,6 +97,7 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | Defensive windows: Deformed in melee, a Frostbolt nobody kicks, under 35% | Convention 43; Wowhead's Frostbolt 45-60k to the tank | a button on every Frostbolt |
 | No window on her own swing or the Touch stacks | A steady hit every 2 s, about 11k (10N) to 28k (25H) before armor, is healed; Touch costs threat, not health; the 35% valve covers a bad stretch | a window on 25H phase 2 |
 | Damage dealers hold fire at 90% of the top tank's threat, free under 80%, on every difficulty | ToC Anub'arak's cap; her pull is 110% (melee), and the "threat" value wraps past 255% so the threat list is read | heroic only, the `ldw.nothreat` buff |
+| The same cap on a tank's Cult or Deformed Fanatic, by skipping it, not idling | Bots run no generic threat strategy (`AiFactory` only removes `threat`). A 25H fanatic swing (damage modifier 80.5, Deformed 241.5) kills cloth in one or two; on `e01f91cf8` 225 of 488 adds lost by a tank went to the unit hitting it | every add: adherents hit for 36.7 and lead the physical kill order |
 | No Divine Shield | A shielded victim is immune, so she drops it (`ShouldBeSuppressed`) and, untauntable on heroic, takes whoever has next-most threat; two tanks already trade her by stacks | shield the victim at 4-5 stacks with a second tank in reach |
 | A non-lethal dodge spot must see the bot's target | A spot behind a torch post drops the target (`invalid target`); a shade or its blast keeps the nearest spot | no sight test |
 | Only a shade or its blast cuts a cast that pins the bot | A shade's blast kills outright; the other hazards only hurt | cut a cast for every hazard |
@@ -131,7 +136,40 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 - A defensive per unkicked Frostbolt, and the next one each time a button ends under a Deformed Fanatic,
   spends long cooldowns; tank health is unmeasured.
 - Darnavan is outside the kill order.
-- No trace from this build yet, never built.
+- The fanatic cap misses heal threat, pets and DoTs already ticking.
+
+## Test runs
+
+Scenario `icc-deathwhisper` ([raid test runs](../../systems/raid-test-runs.md)): Marrowgar set done, the
+raid dropped on the stairs at (-540, 2211, 57.05), her room's Deathspeakers despawned, DC engages her on
+the main tank, cutting her intro. Zone buff off. Two tanks and four healers at 25, two and two at 10; 25N
+and 25H first, the 10-man checks after.
+
+**Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
+are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30).
+
+**Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
+with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
+Necrotic Strike 45, adherent melee 31, Death and Decay 24. Before the first tank death (median about 3:30),
+adds killed 206 non-tanks: 112 never held by a tank, 94 held and lost; of 488 adds lost by a tank, the tank
+was on another target in 364.
+
+**Open**, ranked:
+
+1. 25H pickup: between waves both tanks stand on her, 50-60 yd from the doors, and a tank's one taunt per
+   8 s meets 3-4 adds a side; adds stay on non-tanks about 9 s (25N 6 s), and the entrance add, inside
+   the raid's path, is a far tank's.
+2. 25H adds lost by a tank (the fanatic cap is the first answer).
+3. Shadow Cleave: 54 non-tank deaths before the first tank death, 50 beside a tanked fanatic, 31 of them
+   melee.
+4. 25H phase 1 never ends: 16-20 bots on her drained the barrier 0.6-0.8% a second against 25N's 1.2-1.5%
+   (one pull each read), so the 45 s waves pile up until a tank dies.
+5. 25N: the barrier broke at 18-34 s in 26 of 30 pulls with no hit in the trace big enough; the other 4
+   drained it by 2:08-3:08.
+6. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
+   `--defensives` beside any without one), no death to a shade or a pool, reanimated adds only on the
+   right school; 25H: nobody but a tank holds her in phase 2, `--brake` shows the holds, no heroic blast
+   hits a second player, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
 
 ## What a trace answers
 
@@ -144,15 +182,12 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 | `ldw.dodge` | per bot | The hazard walked out of: `dnd`, `martyrdom`, `shade`, `blast`, `none` |
 | `ldw.defensive` | per tank | The ladder's answer while a window is open: a cast name, `covered`, `none`; an unchanged answer is not written again |
 | `ldw.brake` | per damage dealer | `1` while it holds fire on her |
+| `ldw.addcap` | per damage dealer | `1` while its pick skipped a capped fanatic |
 | `ldw.humancall` | note | A call to a human tank, with the spell named |
 
 Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathwhisper.py`:
 `--phases`, `--targets`, `--cc` (each Dominate Mind, its duty, every control aura with its offset and the
 time free of the 12 s), `--kicks` (each Frostbolt and its interrupter), `--dodges`, `--defensives`,
-`--brake`, `--cheats`.
-
-Next pull, 25N: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (`--kicks`; read
-`--defensives` beside any without one), no death to a shade or a pool, reanimated adds only on the right
-school. 25H: nobody but a tank holds her
-in phase 2 and `--brake` shows the holds, no heroic blast hits a second player, and a Deformed Fanatic
-on a tank shows a `ldw.defensive` button.
+`--brake` (both caps), `--adds` (in `--summary`: per wave the spawn points and time to the first tank hold,
+adds lost by a tank, non-tank deaths to adds never held or lost, all up to the first tank death),
+`--cheats`.

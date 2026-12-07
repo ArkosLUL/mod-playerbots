@@ -12,6 +12,15 @@
 
 namespace IccDeathwhisper
 {
+namespace
+{
+bool HitsHard(Unit* add)
+{
+    uint32 const entry = add->GetEntry();
+    return entry == NPC_LDW_CULT_FANATIC || entry == NPC_LDW_DEFORMED_FANATIC;
+}
+}
+
 void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
 {
     bool hold = false;
@@ -38,5 +47,41 @@ bool LdwThreatBraked(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     LdwState const* state = LiveState(botAI);
     return state && state->braked.count(bot->GetGUID());
+}
+
+bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt)
+{
+    if (!HitsHard(add) || !HeldByTank(add))
+        return false;
+
+    Unit* holder = add->GetVictim();
+    if (holder == bot)
+        return false;
+
+    float const held = add->GetThreatMgr().GetThreat(holder);
+    float const own = add->GetThreatMgr().GetThreat(bot);
+    return held > 0.0f && own > 0.0f && own >= (onIt ? LDW_THREAT_CAP : LDW_THREAT_RELEASE) * held;
+}
+
+bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    if (!state || !IsRaidDpsBot(bot))
+        return false;
+
+    for (ObjectGuid const& guid : state->adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!add || !add->IsAlive())
+            continue;
+
+        bool const inReach = bot->GetExactDist2d(add) <= LDW_BRAKE_AREA_REACH ||
+                             (target && target->GetExactDist2d(add) <= LDW_BRAKE_AREA_REACH);
+        if (inReach && LdwCappedOnAdd(bot, add, true))
+            return true;
+    }
+
+    return false;
 }
 }
