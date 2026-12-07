@@ -64,6 +64,7 @@ struct AddInfo
     Position pos;
     float healthPct = 100.0f;
     bool emerged = false;
+    uint32 seenMs = 0;
     bool inCombat = false;
     ObjectGuid victim;
     bool enraged = false;
@@ -164,6 +165,8 @@ struct LkState
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<AddInfo> adds;
+    std::unordered_map<ObjectGuid, uint32> addSeen;
+    uint32 shamblingMs = 0;
     std::vector<SpiritInfo> spirits;
     std::vector<SphereInfo> spheres;
     std::vector<TrapInfo> traps;

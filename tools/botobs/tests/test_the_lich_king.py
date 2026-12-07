@@ -540,7 +540,49 @@ class Shamblings(unittest.TestCase):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
 
     def test_summary_prints_it(self):
-        self.assertEqual(lk.SUMMARY, ("shamblings",))
+        self.assertIn("shamblings", lk.SUMMARY)
+
+
+def mana(when: int, healer: int, pct: float, health: float = 100.0) -> dict:
+    return {"t": when, "e": "snap", "u": [[healer, 500.0, -2120.0, 840.86, 0.0, health, pct, 0, 0, 0, 0, 0, 0, pct]]}
+
+
+def infest_pull() -> list[dict]:
+    return pull() + [
+        {"t": 1, "e": "spell", "sp": 73781, "n": "Infest"},
+        mana(4000, MEND, 80.0),
+        {"t": 5000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+        aura(7050, BULWARK, 73781),
+        aura(7050, MEND, 73781),
+        aura(7060, SHIV, 73781),
+        aura(7060, ARCANE, 73781),
+        aura(8050, BULWARK, 73781, removed=1),
+        aura(10050, MEND, 73781, removed=1),
+        aura(12000, SHIV, 73781, removed=1),
+        {"t": 12000, "e": "death", "g": SHIV, "killer": LICH_KING},
+        mana(27000, MEND, 60.0),
+        {"t": 27500, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+        aura(29550, BULWARK, 73781),
+        aura(31550, BULWARK, 73781, removed=1),
+        mana(40000, MEND, 0.0, health=0.0),
+        {"t": 50000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+    ]
+
+
+class Infest(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_infest, load(infest_pull())), (
+            "INFEST\n"
+            "  each Infest: when it landed, members hit, cleared past 90% (median and longest hold), died with it"
+            " on, healer mana at the cast\n"
+            "    0:07.000  4 hit, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the end; healer mana 80-80%\n"
+            "    0:29.500  1 hit, 1 cleared (2.0 s, 2.0 s), 0 died with it; healer mana 60-60%\n"))
+
+    def test_a_pull_with_no_infest_says_so(self):
+        self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))
+
+    def test_summary_prints_it(self):
+        self.assertEqual(lk.SUMMARY, ("shamblings", "infest"))
 
 
 class Traps(unittest.TestCase):

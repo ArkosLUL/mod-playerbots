@@ -200,14 +200,18 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
             st.adds, [&](AddInfo const& a)
             { return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && a.victim == own; });
 
-        AddInfo const* pick = ownShambling ? ownShambling : looseShambling ? looseShambling : loose;
+        AddInfo const* rising = RisingShambling(st, bot, getMSTime());
+        AddInfo const* pick = rising         ? rising
+                              : ownShambling ? ownShambling
+                              : looseShambling ? looseShambling
+                                               : loose;
         if (!pick)
             pick = Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && a.victim == own; });
 
         if (pick)
             if (Unit* unit = FoeOf(bot, pick->guid))
             {
-                rule = pick->victim == own ? "add" : "loose";
+                rule = pick == rising ? "emerge" : pick->victim == own ? "add" : "loose";
                 return unit;
             }
     }

@@ -22,7 +22,8 @@ enum class LkTankRole : uint8
 };
 
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
-void AssignTaunts(LkState& st, Player* bot, Creature* boss);
+void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
+AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, Player* bot, Creature* boss);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);
 

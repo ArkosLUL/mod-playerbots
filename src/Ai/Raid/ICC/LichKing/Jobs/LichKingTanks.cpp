@@ -39,11 +39,28 @@ constexpr uint32 SPELL_CHALLENGING_ROAR = 5209;
 constexpr uint32 SIPHON_DEFENSIVE_STACKS = 15;
 constexpr float TANK_LOW_PCT = 40.0f;
 constexpr float TANK_LAST_RESORT_PCT = 25.0f;
+constexpr uint32 SHAMBLING_EMERGE_MS = 5000;
+constexpr uint32 TAUNT_AURA_MS = 3000;
+constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
+static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
+constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
+constexpr uint32 SHAMBLING_LATE_MS = 3000;
+constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 
 bool IsFighting(IccLichKingPhaseId phase)
 {
     return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two ||
            phase == IccLichKingPhaseId::Three;
+}
+
+bool ShamblingDue(LkState const& st, uint32 now)
+{
+    if (st.phase != IccLichKingPhaseId::One || !st.shamblingMs)
+        return false;
+
+    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
+    return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
+           since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
 }
 
 uint32 AoeTauntSpell(Player* tank)
@@ -165,7 +182,7 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
         st.tank[st.standIn] = static_cast<uint8>(LkTankRole::StandIn);
 }
 
-void AssignTaunts(LkState& st, Player* bot, Creature* boss)
+void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
 {
     st.taunts.clear();
     if (!boss->IsInCombat() || st.phase == IccLichKingPhaseId::Outro ||
@@ -223,14 +240,15 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss)
     {
         AddInfo const* nearest = nullptr;
         AddInfo const* shambling = nullptr;
-        bool emerging = false;
+        AddInfo const* rising = RisingShambling(st, freeTank, now);
+        bool saveTaunt = ShamblingDue(st, now);
         size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
         { return !than || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(than->pos); };
 
         for (AddInfo const& add : st.adds)
         {
-            emerging = emerging || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
+            saveTaunt = saveTaunt || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
             if (!add.emerged || !add.inCombat || add.victim == st.freeTank)
                 continue;
 
@@ -244,9 +262,23 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss)
                 shambling = &add;
         }
 
-        if (AddInfo const* pick = shambling ? shambling : emerging ? nullptr : nearest)
+        if (!shambling && rising)
+            elect(freeTank, "emerge", rising->guid, false);
+        else if (AddInfo const* pick = shambling ? shambling : saveTaunt ? nullptr : nearest)
             elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
     }
+}
+
+AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
+{
+    AddInfo const* rising = nullptr;
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged &&
+            getMSTimeDiff(add.seenMs, now) >= SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
+            (!rising || tank->GetExactDist2d(add.pos) < tank->GetExactDist2d(rising->pos)))
+            rising = &add;
+
+    return rising;
 }
 
 void UpdateBrake(LkState& st, Player* bot, Creature* boss)

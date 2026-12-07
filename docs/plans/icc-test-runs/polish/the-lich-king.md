@@ -7,140 +7,170 @@ can't see; DC picks Tirion's gossip, his intro (about 60 s) replays every pull
 and ends with the Lich King attacking; Tirion respawns 20 s after a wipe; the
 ICC zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers.
 Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
-`--summary` prints `--shamblings`), tests in
+`--summary` prints `--shamblings` and `--infest`), tests in
 `tools/botobs/tests/test_the_lich_king.py`. Mechanics and decisions:
-`docs/raids/icecrown-citadel/the-lich-king.md`.
+`docs/raids/icecrown-citadel/the-lich-king.md`. Older rounds:
+`history/the-lich-king.md`.
 
 ## State
 
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
-**Fight model** (from round 1's six pulls, build `71cd04ca2`):
+**Fight model** (builds `71cd04ca2`, `6fb528b18`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5). Ghouls spawn
   beside him (155-205°, 20-24 yd) at 10 s then every 30 s; Shamblings spawn in
-  front of him among the raid (2-18 yd from C) at 15 s then every 60 s. Each
-  emerges 5 s later onto its top threat, else a random non-tank, and keeps the
-  top (core `boss_the_lich_king.cpp` `StartMovementEvent`, line 498). A ghoul
-  wave emerges about 5 s before each Shambling (0:16 and 0:21, 1:16 and 1:22),
-  so a taunt spent on a ghoul is on cooldown when the Shambling lands.
-- A Shambling's swing on a non-tank is 30-78k: one or two kill. Its Shockwave
-  cone follows its victim, so a Shambling loose in the raid also kills the
-  people near that victim.
-- First winter at about 2:00 (25n); 25h never reached it.
-- What kills raids now: Shamblings on non-tanks, then the first winter's
-  Raging Spirits (25n), Infest (25h) and his melee once the holder dies.
+  front of him among the raid (2-18 yd from C; 32 of 108 past 30 yd of the
+  free tank) at about 0:16 and 1:16. Each is in zone combat from its spawn,
+  passive 5 s, then attacks its top threat, else a random non-tank (core
+  `boss_the_lich_king.cpp` `StartMovementEvent`). A ghoul wave emerges about
+  5 s before each Shambling.
+- A Shambling's swing on a non-tank is 30-78k and kills in under half a
+  second; its Shockwave cone follows its victim.
+- Infest lands at about 0:07, 0:30, 0:52 and 1:15. At 25h the first two clear
+  (median 4-5 s), the third leaves a third of the raid dying under it with the
+  lowest healer still at about 67% mana (throughput, not mana); the holder
+  (dead 0:35-1:33) and the free tank (0:40-1:30) fall around it, then his
+  melee and the ghouls finish the raid: wipes 1:20-2:20, never out of phase
+  one.
+- At 25n phase one holds to the first winter (1:43-1:56) with both Shamblings
+  (26-100%) and 5-12 ghouls still alive; the free tank dies under them on its
+  forced walk to the spirit spot (7°, 62) beside the tank cluster, then
+  Shamblings and Raging Spirits kill the cluster: wipes 2:23-4:01, phase two
+  rarely.
 
-**Compositions on `71cd04ca2`** (one pull each, all wipes):
+**Compositions on `6fb528b18`** (10 pulls each, all wipes, 0 of 10 clean):
 
 | | 25n | 25h |
 |---|---|---|
-| A | 3:13, 32 deaths, reached phase two; Raging Spirit 15, Soul Shriek 9, Shambling 4 | 1:50, 33; Infest 14, Shambling 9, ghouls 5 |
-| B | 2:43, 31, first winter; Shockwave 13, Raging Spirit 8, Shambling melee 7 | 2:04, 31; his melee 8, Infest 8, Shambling 13 |
-| C | 2:28, 32, first winter; Shambling melee 19, Shockwave 9 | 1:33, 31; Shambling 24, his melee 5 |
+| A | 2:36-3:03; Shockwave 93, Raging Spirit 82, Shambling 82 | 1:37-2:03; Infest 144, ghouls 57, his melee 54 |
+| B | 2:23-4:01; Shambling 87, Shockwave 71, Raging Spirit 54 | 1:20-1:50; Infest 106, his melee 71, ghouls 49 |
+| C | 2:44-3:11; Raging Spirit 111, Shambling 81, Shockwave 51 | 1:31-2:20; Infest 113, his melee 72, Shambling 59 |
 
-**Open failures**, ranked by deaths over the six pulls:
+**Open failures**, ranked by deaths over the 60 pulls:
 
-1. Shamblings on non-tanks: melee 54, Shockwave 44. Round 1 fix, unread.
-2. First-winter Raging Spirits: melee 25, Soul Shriek 9 (25n, mostly A).
-3. Infest at 25h: 22.
-4. His melee: 21, mostly after the holder died; 25h C lost a melee DK to
-   him at 0:13.
-5. Drudge Ghoul melee: 9 (25h).
+1. Shamblings: melee 396, Shockwave 299; at 25n in the first winter once the
+   free tank falls under the pile (question asked, r2), plus a member in a
+   Shambling's first second in 11 pulls (r2 fix).
+2. Infest at 25h: 363 (third cast onward).
+3. First-winter Raging Spirits at 25n: melee 247, Soul Shriek 51.
+4. His melee: 197 at 25h (median first death 1:02), the holder among them.
+5. Drudge Ghoul melee: 157 at 25h, 57 at 25n.
 
 **Fixes in place:**
 
-- r1: no non-tank on-attacker DoTs, no healer target pickers (whole fight;
-  the resolver hands healers him outside the winters), no Army of the Dead
-  in phase one and the winters; the free tank taunts Shamblings first, holds
-  its taunt off ghouls while a Shambling emerges, and picks its own Shambling
-  first. Verdict: pending.
+- r1: no non-tank on-attacker DoTs, no healer target pickers, no Army of the
+  Dead in phase one and the winters; the free tank taunts Shamblings first,
+  holds its taunt off ghouls while one emerges, picks its own Shambling first.
+  Verdict: works in all six comps (Shambling deaths before the first winter
+  from 98 over six pulls to one or none in 26 of 30 25n pulls); a member still
+  dies in a Shambling's first second in 11 of 60 pulls.
+- r2: the free tank taunts and picks a Shambling in its emerge's last 1.5 s
+  (`emerge`), and spares ghouls its taunt 55.5-63 s after the last Shambling
+  appeared, so the cooldown is up. Verdict: pending.
 
-**Ideas tried and rejected:** none.
+**Ideas tried and rejected:**
+
+- Taunting 2.5 s before the emerge (reasoned in r2, never pulled): the 3 s
+  aura fades first, and a taunt only matches top threat, so healing threat
+  retakes it before the free tank hits it.
 
 **User answers in force:** the ICC decisions in
-`docs/plans/icc-test-runs/icc-test-runs.PLAN.md` (zone buff off, loop order).
+`docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off, loop order,
+two tanks only (7), four healers at 25 unless a fifth is shown necessary,
+druids Innervate healers (8).
 
-**Open questions:** none for the user.
+**Open questions:**
+
+- Should DPS kill each Shambling in phase one once the add tank holds it,
+  with the raid holding him above 70% (the brake) while one lives, instead of
+  leaving Shamblings to the plague? Recommended yes: the plague leaves both
+  alive into the first winter in every 25n pull, where they kill the free
+  tank and then the tank cluster (465 Shambling deaths at 25n). At 25h a kill
+  passes 20% Frenzy, which the stun rotation already covers.
 
 **Watch next:**
 
-- Deaths in a Shambling's first seconds (random non-tank before the taunt
-  lands). If they stay, a taunt or ranged pull during the 5 s emerge is the
-  next idea; it changes the documented "taunt each emerged add".
-- Shamblings alive into the first winter (84-96% at 2:00 in 25n C): their
-  Shockwave in the winter tank cluster. If those deaths show once phase one
-  holds, ask the user whether DPS kill Shamblings in phase one instead of
-  leaving them to the plague.
+- r2: `lk.taunt emerge` per Shambling, its first victim the free tank.
+- 25h Infest: the healers keep mana but clear too slowly. Next ideas, before
+  any fifth healer: heal the member nearest 90% first, healer idle time
+  (priests' wands), tank buttons while the holder is under it.
+- Raging Spirits in the first winter (25n), once Shamblings no longer kill
+  the cluster.
 
-## Round 1
+## Round 2
 
-**Read:** `w124-the-lich-king-25n-job1.md` and `w124-the-lich-king-25h-job2.md`
-(head `71cd04ca2`, two builds after it). Traces 25n: A
-`631_1_the-lich-king_1796590235`, B `631_5_the-lich-king_1796590219`, C
-`631_6_the-lich-king_1796636227`; 25h: A `631_2_…_1796636227`, B
-`631_3_…_1796636227`, C `631_4_…_1796636227`.
+**Read:** `w125-the-lich-king-25n-job7.md` and `w125-the-lich-king-25h-job8.md`
+(head `6fb528b18`, 30 pulls each, one per pool), and all 60 traces through
+the reader and scratch scripts; rows cited below from 25n B
+`631_204_…_1796645079` and 25n A `631_210_…_1796645187`.
 
-**Deaths per pull** (by cause): 25n A Raging Spirit 15, Soul Shriek 9,
-Shambling 3, his melee 2, Shockwave 1; 25n B Shockwave 13, Raging Spirit 8,
-Shambling 7; 25n C Shambling 19, Shockwave 9, his melee 2, Raging Spirit 2;
-25h A Infest 14, Shambling 6, ghoul 5, his melee 4, Shockwave 3; 25h B his
-melee 8, Infest 8, Shambling 8, Shockwave 5; 25h C Shockwave 13, Shambling 11,
-his melee 5.
+**Deaths per composition** (top mechanics over 10 pulls; wipe range):
 
-**Picked:** Shamblings on non-tanks (98 deaths, every pull).
+- 25n A 2:36-3:03: Shockwave 93, Raging Spirit 82, Shambling 82, ghouls 18.
+- 25n B 2:23-4:01: Shambling 87, Shockwave 71, Raging Spirit 54, ghouls 26.
+- 25n C 2:44-3:11: Raging Spirit 111, Shambling 81, Shockwave 51, Soul
+  Shriek 19.
+- 25h A 1:37-2:03: Infest 144, ghouls 57, his melee 54, Shambling 40.
+- 25h B 1:20-1:50: Infest 106, his melee 71, ghouls 49, Shambling 47.
+- 25h C 1:31-2:20: Infest 113, his melee 72, Shambling 59, ghouls 51.
 
-**Root cause**, three threat leaks and a starved free tank:
+**Verdict on r1:** works at 25n A, B, C: Shambling melee and Shockwave now
+start at the first winter (median first death 2:00, against 0:21-1:37 on
+`71cd04ca2`), and 26 of 30 pulls lose one member or none before it. What is
+left: a member dies in a Shambling's first second at 0:21 (pulls 1, 10, 12)
+or 1:21 (11, 29), and a DK's Death and Decay still ticks on Shamblings. 25h
+A, B, C: no early collapse from Shamblings, but 6 pulls lose a member at
+0:21-0:28 to an emerging one; the raid dies at the third Infest before
+Shamblings matter. Over both, 63 of 117 Shamblings emerge onto a non-tank
+member (28 healers, 24 ranged, 11 melee), 12 onto a pet, 42 onto a tank.
 
-- Non-tanks put threat on adds. Casts aimed at Shamblings by non-tanks in
-  25n C's phase one: healers' Shoot 69 (Icndae 41, Icndac 28), three
-  warlocks' Seed of Corruption 48 (`seed of corruption on attacker`), Serpent
-  Sting, Living Bomb, Corruption, Shadow Word: Pain; the same in every pull.
-  The Seeds land during the 5 s emerge (0:16.7-0:17.4), so the Shambling
-  emerges onto a warlock: 25n C 647 on Icndav at 0:21.2, then back and forth
-  between Icndal and the free tank Icndab until Icndal dies at 0:55.9; 712
-  emerges at 1:22.2 on Icndal and kills Icndal, Icndar, Icndap, Icndad and
-  Icndaf by 1:37.
-- Healers run `dps assist` (Icndae OK at 0:12.36) and take ghouls, then
-  Shamblings, as targets: `icc lich king target hold` and the resolver cover
-  tanks and DPS only (`IsLkTargetHeld`, `LichKingTargets.cpp:496` at head).
-- Army of the Dead ghouls take the first Shambling in four of six pulls
-  (first victim) and hold it 8-30 s in the melee by him; 25h C's 6 Shockwave
-  deaths came while its victim was an army ghoul.
-- The free tank's pick was the nearest loose add, else its lowest own
-  (`PhaseOnePick`, `LichKingTargets.cpp:176`): with ghouls always loose it
-  stood at AT on a far ghoul, so 25n C Icndab cast 4 Swipes and 4 Mauls in
-  110 s and never built threat on its Shamblings. Its taunt went to the
-  nearest loose add (`AssignTaunts`, `LichKingTanks.cpp:222`): at 1:21.9 it
-  taunted ghoul 701, and 712, emerged at 1:22.2, waited until 1:33.7.
+**Picked:** Shamblings alive into the first winter at 25n (Shambling melee
+250, Shockwave 215, median first death 2:00). Every 25n pull enters the
+winter with both Shamblings at 26-100% and 5-12 ghouls; the plague, the only
+thing meant to kill them, does not. In the winter the free tank walks, forced,
+to its spirit spot (7°, 62) beside the tank cluster with the pile on it and
+dies 3-15 s in (1:40-2:24): `631_210` free tank Icntam 80% to 43% at 1:47,
+dead at 1:56.9 despite two Lay on Hands; the loose Shamblings' Shockwave and
+melee then hit the cluster. Killing them is a kill-order change: asked (State,
+open questions), not implemented.
 
-**Fix** (bug: the strategy already says DPS ignore the adds and the add tank
-holds the pile):
+**Second, independent and small (bug):** a Shambling emerges onto its top
+threat before the free tank's taunt. `631_204`: Shambling 660 seen at
+0:16.195; the free tank Icniab picks loose ghouls through its emerge
+(`lk.target loose` 656, 657, 659); 660 emerges at 0:21.233 onto Icniao
+(ranged), who dies at 0:21.642; `lk.taunt add 660` at 0:21.784, 660 on
+Icniab at 0:21.955. `AssignTaunts` (`LichKingTanks.cpp`) taunted only an
+emerged add on someone else, so the taunt always trails the first swing.
 
-- `LichKingDefinition.cpp:79-83`: `icc lich king add dot hold` blocks
-  `DebuffOnAttacker` for non-tanks while live; `healer target hold` blocks a
-  healer's target pickers while live, and `ResolveTarget` hands a healer him
-  in phase one, two, three and the outro (no skull), so a holy paladin keeps
-  Judgement of Light; `army hold` blocks
-  `army of the dead` in phase one and the winters.
-- `AssignTaunts`: the free tank's taunt goes to the nearest loose Shambling
-  first, and to no ghoul while a Shambling is still emerging.
-- `PhaseOnePick`: the free tank picks its own lowest Shambling, else the
-  nearest loose add (a Shambling first), else its lowest own add.
-- Reader: `--shamblings` (each Shambling's first victim, time on tanks /
-  non-tanks / others, victim changes; non-tank casts on Shamblings and ghouls)
-  in `--summary`; Enrage and Frenzy now counted from casts, since aura rows
-  never cover creatures (the old count read 0 with Enrage cast 9 times).
+**Fix:**
+
+- `LichKingTick.cpp` `Scan`: each add's first-seen time (`LkState::addSeen`,
+  `AddInfo::seenMs`).
+- `LichKingTanks.cpp` `RisingShambling`: the Shambling nearest the free tank
+  in the last 1.5 s of its 5 s emerge; `AssignTaunts` elects `emerge` on it
+  when no emerged Shambling is loose. The taunt goes out 3.5-5 s after the
+  spawn and its 3 s aura spans the emerge.
+- `LichKingTargets.cpp` `PhaseOnePick`: the free tank's pick is that
+  Shambling (`lk.target emerge`), so its own threat holds once the aura
+  fades.
+- Review: `AssignTaunts` (`ShamblingDue`) holds the free tank's taunt off
+  ghouls in phase one 55.5-63 s after the last Shambling appeared
+  (`LkState::shamblingMs`). On `6fb528b18` the second one appeared 60.4-61.1 s
+  after the first, and the free tank's 8 s taunt cooldown ran through the
+  emerge window of 20 of 59 second Shamblings, 15 of them after a ghoul taunt.
+- Reader `--infest` (each cast: members hit, cleared past 90% with median and
+  longest hold, deaths with it on, living healers' mana at the cast), in
+  `--summary`; tests. 25h baseline over 30 pulls: casts 1 and 2 cleared in a
+  median 4-5 s (2 and 20 died); cast 3 hit 715, cleared 468, 247 died, lowest
+  healer mana median 67%; cast 4 265 died, mana 44%.
 
 Shared code: none. pb-check (`PB_JOBS=4`) green.
 
-**Next window should show** in `--shamblings`: each Shambling on a tank except
-its first seconds after emerging, no first victim an army ghoul, non-tank
-casts on Shamblings near zero (Tranquilizing Shot and heroic Frenzy duties
-only); healers' `lk.target` `boss` in phase one; `lk.taunt` `add` on each
-Shambling within about a second of emerging; Shambling melee and Shockwave
-deaths far under 98 over six pulls. 25n should reach the first winter with
-most of the raid alive.
-
-**Verdict on the previous fix:** none, first round.
+**Next window should show:** `lk.taunt emerge` on each Shambling about 3.5-4 s
+after it appears, the second one's too (no free tank ghoul taunt in the 4.5 s
+before it), and `lk.target emerge` on the free tank; in `--shamblings`
+the free tank as first victim of every Shambling spawned in range, non-tank
+first victims far under 63 of 117; no death at 0:21-0:28 or 1:21-1:28 from a
+Shambling. Infest rows at 25h unchanged (no Infest change this round).

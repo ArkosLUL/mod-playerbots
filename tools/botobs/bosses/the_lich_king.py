@@ -8,6 +8,7 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, and non-tank casts on the adds
+    the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
@@ -44,6 +45,9 @@ What the generic views miss here:
 - **`--shamblings` reads victims off the snapshots**, no probe: each Shambling's time on a tank, on
   another member and on anything else (a pet, Army of the Dead ghouls), and the casts non-tank members
   aimed at Shamblings and ghouls, which nothing but a tank should touch. `--summary` prints it.
+- **`--infest` reads the aura rows**, no probe: per cast, the members it landed on, how long each held
+  it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
+  living healers at the cast. `--summary` prints it.
 """
 from __future__ import annotations
 
@@ -58,6 +62,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
+from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "the-lich-king"
@@ -109,7 +114,12 @@ DEFILE_TAIL_MS = 1000
 DRUDGE_GHOUL = 37695
 SHAMBLING_HORROR = 37698
 SNAP_VICTIM = 7
+SNAP_MANA = 6
+SNAP_HEALTH = 5
 ADD_CAST_LIMIT = 4
+INFEST = (70541, 73779, 73780, 73781)
+INFEST_LAND_MS = 1500
+INFEST_CAST_MS = 2000
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
 VILE_SPIRIT = 37799
@@ -553,6 +563,78 @@ def show_shamblings(trace: Trace) -> None:
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
 
+def infest_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "cleared": [],
+             "died": 0, "held": 0, "mana": []}
+            for rec in trace.of("cast") if rec.get("sp") in INFEST]
+    if not rows:
+        return rows
+
+    deaths: dict[int, list[int]] = {}
+    for rec in trace.of("death"):
+        deaths.setdefault(rec.get("g"), []).append(rec["t"])
+    healers = {guid for guid in roster if trace.role(guid) == "heal"}
+    mana: dict[int, float] = {}
+    pending = iter(rows)
+    waiting = next(pending, None)
+    infested: dict[int, tuple[int, dict]] = {}
+    for rec in trace.records:
+        while waiting and rec.get("t", 0) > waiting["cast"]:
+            waiting["mana"] = sorted(mana.values())
+            waiting = next(pending, None)
+        event = rec.get("e")
+        if event == "snap":
+            for unit in rec.get("u", []):
+                if unit[0] in healers and len(unit) > SNAP_MANA:
+                    if unit[SNAP_HEALTH] > 0:
+                        mana[unit[0]] = unit[SNAP_MANA]
+                    else:
+                        mana.pop(unit[0], None)
+        elif event == "aura" and rec.get("sp") in INFEST and rec.get("d") in roster:
+            guid = rec["d"]
+            if not rec.get("r"):
+                owner = next((row for row in reversed(rows)
+                              if row["land"] - INFEST_LAND_MS <= rec["t"] <= row["land"] + INFEST_LAND_MS), None)
+                if owner and guid not in infested:
+                    infested[guid] = (rec["t"], owner)
+                    owner["hit"] += 1
+            elif guid in infested:
+                start, owner = infested.pop(guid)
+                if any(abs(died - rec["t"]) <= STRIP_AT_DEATH_MS for died in deaths.get(guid, [])):
+                    owner["died"] += 1
+                else:
+                    owner["cleared"].append(rec["t"] - start)
+        elif event == "death" and rec.get("g") in infested:
+            infested.pop(rec["g"])[1]["died"] += 1
+    while waiting:
+        waiting["mana"] = sorted(mana.values())
+        waiting = next(pending, None)
+    for _, owner in infested.values():
+        owner["held"] += 1
+    return rows
+
+
+def show_infest(trace: Trace) -> None:
+    if refuse(trace, "INFEST"):
+        return
+    rows = infest_rows(trace)
+    if not rows:
+        print("  no Infest cast")
+        return
+    print("  each Infest: when it landed, members hit, cleared past 90% (median and longest hold), died with it on,"
+          " healer mana at the cast")
+    for row in rows:
+        if not row["hit"]:
+            continue
+        cleared = sorted(row["cleared"])
+        hold = (f" ({cleared[len(cleared) // 2] / 1000:.1f} s, {cleared[-1] / 1000:.1f} s)" if cleared else "")
+        still = f", {row['held']} held it at the end" if row["held"] else ""
+        spread = (f"{row['mana'][0]:.0f}-{row['mana'][-1]:.0f}%" if row["mana"] else "-")
+        print(f"    {clock(row['land'])}  {row['hit']} hit, {len(cleared)} cleared{hold}, {row['died']} died with it"
+              f"{still}; healer mana {spread}")
+
+
 def show_traps(trace: Trace) -> None:
     if refuse(trace, "TRAPS"):
         return
@@ -771,6 +853,7 @@ SECTIONS = (
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, and non-tank casts on the adds", show_shamblings),
+    ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
@@ -780,7 +863,7 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("shamblings",)
+SUMMARY = ("shamblings", "infest")
 
 
 def main() -> int:
