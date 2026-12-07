@@ -153,3 +153,82 @@ its shielded victim must still merge), `--carriers` shield duties. 25H:
 casts, 60 deaths); short casts under 72 and their deaths under 80;
 `--spread` ranged on inner slots well under 23.8k s over 30 pulls, healers on
 outer slots.
+
+## Round 3 (build `0f8518b8e`)
+
+Read: `w130-rotface-25n-job9.md`, `w130-rotface-25h-job10.md`; all 30 25H
+traces (`631_262`-`631_300`) and the 30 25N (`631_218`-`631_267`) by scratch
+scans: deaths by cause per composition, his target while his tank lived, how
+his tank got confused, Big Ooze holders over time, each switch off the kiter
+with the casts behind it, the kiter's casts while towing, casts on Big Oozes
+by everyone else mapped to the action that fired them; postmortem of icch11
+`631_273`, icch2 `631_287`, icch20 `631_266`, icch26 `631_292`, icch27
+`631_275`. Then the new `--grabs` on `631_292`, `631_275`, `631_295`.
+
+Deaths by mechanic (report): 25N Big Ooze melee 46 (37 opening swings), his
+melee 3, explosion 2, Radiating Ooze 1. 25H Big Ooze melee 102 (61 opening),
+his melee 56, Vile Gas 50, explosion 19, Radiating Ooze 13, flood 5. By
+composition: A 37 (opening 16, gas 7, his melee 5); B 157 (his melee 49, gas
+30, opening 25, later Big Ooze melee 20, explosion 14, Radiating 10); C 60
+(opening 22, later Big Ooze melee 15, gas 13).
+
+**Verdict on r2** per composition, as in State: ring return and healers out
+hold (short casts A 6, B 14, C 5; deaths 0, 15, 9); the `in` dodge holds
+(melee beyond his pick range 2 s after the marks A 43/267, B 32/256, C
+14/291); shields hold, partial (opening deaths A 16, B 23, C 22 at 25H; 10,
+13, 14 at 25N). `--spread` ranged on inner slots rose 23.8k to 31.8k s,
+expected with healers on the outer ring.
+
+**Picked: Big Oozes off the kiter**, two sources, both small.
+
+Big Ooze time on the kiter A 93%, B 77%, C 75% (25N 96, 90, 90); on his tank B
+395 s, A 13, C 30; on ranged A 204, B 443, C 923 s.
+
+Root cause 1, B: his tank is a warrior. `TankWarriorStrategy.cpp:225-231`
+fires `heroic throw on snare target` (falls back to `taunt on snare target`)
+at `ACTION_INTERRUPT`, and `GenericWarriorStrategy.cpp:68` `shockwave on snare
+target`; `SnareTargetValue.cpp:12-58` takes any attacker in spell range moving
+after a non-tank, here every ooze. `icc rotface kiter taunts` blocks the
+kiter only. His tank cast Taunt on Big Oozes 79 times in 10 B pulls; each
+then stood at him. icch11 `631_273`: ooze born 2:10.712, `taunt on snare
+target` 2:11.300 and 2:21.806, on him 2:11-2:44 while the bear sat in
+`pickup` 2:10.951-2:45.653; his tank died 2:44.081 (two ooze swings 50k, his
+melee 54k), then 19 to his melee, wipe. icch2 `631_287` 0:51.295: the ooze 4
+yd from him on his tank, slots squeezed, 7 beyond his pick range, gas hit 12,
+6 died. Ooze time on his tank per B pull: 98 s (icch20, wipe), 95, 53 (wipe),
+42, 36, 33 (wipe), 17, 12, 10 (clean), 2 (clean).
+
+Root cause 2, B and C: DoT spreaders, `<dot> on attacker`
+(`CastDebuffSpellOnAttackerAction`, Family::DebuffOnAttacker, outside
+`icc rotface targeting`'s families): 2.6k casts on Big Oozes over 30 pulls
+(corruption, unstable affliction, curse of agony, immolate, serpent sting,
+shadow word: pain, vampiric touch, living bomb). A bear's ranged threat while
+towing is Faerie Fire (Feral), 188 casts in 2299 s (C); a Death Knight's Icy
+Touch 314 and Death Coil 102 in 1912 s (A). Switches off the kiter past the
+opening swing in C: 81 to ranged, warlocks 42, priests 26, mostly with their
+DoTs in the 8 s before; icch27 `631_275` 2:40-3:55 the shadow priest took the
+ooze four times right after Misery, Shadow Word: Pain, Vampiric Touch. Later
+Big Ooze melee deaths on a warlock or priest who had dotted that ooze: B 6,
+C 9.
+
+Classified a bug: the resolver (`RotfaceTargets.cpp:41-64`) gives everyone
+but the kiter him, and only the kiter's duty takes an ooze.
+
+**Fix** (`RotfaceDefinition.cpp:67-68`, every difficulty, 10 and 25): rule
+`icc rotface ooze grabs`, all roles while he is live, blocks
+Family::DebuffOnAttacker and `taunt on snare target`, `heroic throw on snare
+target`, `shockwave on snare target`. The single-target DoTs stay on him. A has
+no warrior and only loses DoTs on oozes. Reader: `--grabs` (time by holder,
+each switch off the kiter with the casts behind it, casts on Big Oozes by
+others), tests. Shared code: none.
+
+Not picked: Starfall's stars still reach oozes 30 yd out (A, B balance
+druid, 24 s of B's ooze time); healers' wand and Judgement on oozes (B
+holy paladin 160 s, mostly no cast before the switch).
+
+**Next window should show:** `--grabs` Big Oozes on the kiter near 93% in B
+and C at 25H (77%, 75%) and 25N (90%, 90%), on his tank near 0 (395 s),
+no DoT or Taunt casts on them (2.6k, 79), `icc rotface ooze grabs` vetoes;
+25H later Big Ooze melee (B 20, C 15) and Radiating Ooze (B 10) down, no B
+wipe opened by his tank dying under an ooze; A and 25N at least as on
+`0f8518b8e`.

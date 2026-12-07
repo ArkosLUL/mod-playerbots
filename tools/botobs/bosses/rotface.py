@@ -10,6 +10,7 @@
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
     rotface.py <file> --bursts      each Unstable Ooze Explosion: melee out of his pick range after it, their dodges
+    rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others
     rotface.py <file> --cheats      this encounter's cheat uses
 
 Rotface has no phase. What the generic views miss here:
@@ -32,6 +33,9 @@ Rotface has no phase. What the generic views miss here:
   and the gas deaths and deaths to his melee on a confused tank up to the next cast `died`.
 - **An Unstable Ooze Explosion marks every player's spot**, and the dodges off those marks can carry
   the melee pile past his pick range for the 6-12 s the marks fly: `--bursts` counts them.
+- **The tank he opens on is the main tank**, since the pull engages him on it. Kiting while the other
+  tank lives means a threat flicker swapped the two jobs; `--tanks` times that, and each span past
+  the opening he spent on someone but a tank.
 - **`rf.kiter` is the elected bot, `rf.bigooze` its duty**: a tank, or with one bot tank a Death Knight
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
   one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
@@ -100,6 +104,9 @@ SHIELDS = {642: "Divine Shield", 45438: "Ice Block", 19263: "Deterrence", 1022: 
 SHIELD_NEAR = 10.0
 GRAB_LOOKBACK_MS = 8000
 GRAB_SPELLS_SHOWN = 6
+OFF_TANK_FROM_MS = 10000
+OFF_TANK_MIN_MS = 1000
+TANK_HOLDERS_SHOWN = 4
 
 
 def mine(trace: Trace) -> bool:
@@ -633,6 +640,64 @@ def show_bursts(trace: Trace) -> None:
         print(f"    {clock(row['t']):>9}  ooze {yards:>2} yd from him  melee out {out}  dodges: {dodged}")
 
 
+def tank_rows(trace: Trace) -> dict:
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    kiters = [(int(value) if value.isdigit() else 0, start, stop)
+              for value, start, stop in latch_spans(trace, "rf.kiter", icc.pull_end(trace))]
+    snaps = [snap for snap in frames(trace) if snap["t"] >= 0]
+    held: collections.Counter = collections.Counter()
+    opener = 0
+    kited = 0
+    spans: list[tuple[int, int, int]] = []
+    current, since = 0, 0
+    for index, snap in enumerate(snaps):
+        units = {row[0]: row for row in snap.get("u", []) if len(row) > 7}
+        boss = units.get(rotface)
+        if boss is None or boss[5] <= 0:
+            continue
+        when = snap["t"]
+        step = snaps[index + 1]["t"] - when if index + 1 < len(snaps) else 0
+        target = boss[7]
+        held[target] += step
+        opener = opener or (target if target in tanks else 0)
+        kiter = next((guid for guid, start, stop in kiters if start <= when < stop), 0)
+        if opener and kiter == opener and any(units[guid][5] > 0 for guid in tanks - {opener} if guid in units):
+            kited += step
+        if target != current:
+            if current and current not in tanks and since >= OFF_TANK_FROM_MS and when - since >= OFF_TANK_MIN_MS:
+                spans.append((since, when, current))
+            current, since = target, when
+    end = snaps[-1]["t"] if snaps else 0
+    if current and current not in tanks and since >= OFF_TANK_FROM_MS and end - since >= OFF_TANK_MIN_MS:
+        spans.append((since, end, current))
+    return {"held": held, "opener": opener, "kited": kited, "spans": spans}
+
+
+def show_tanks(trace: Trace) -> None:
+    if refuse(trace, "TANKS"):
+        return
+    rows = tank_rows(trace)
+    total = sum(rows["held"].values())
+    if not total:
+        print("  Rotface never sampled")
+        return
+    def label(guid: int) -> str:
+        return "pet" if guid in trace.owners else trace.role(guid)
+
+    print("  his time: " + ", ".join(
+        f"{trace.name(guid) if guid else 'nobody'} ({label(guid)}) {span * 100 / total:.1f}%"
+        for guid, span in rows["held"].most_common(TANK_HOLDERS_SHOWN)))
+    if rows["opener"]:
+        kited = f"kited {clock(rows['kited'])} of it" if rows["kited"] else "never kited"
+        print(f"  opened on {trace.name(rows['opener'])}, who {kited} while another tank lived")
+    spans = rows["spans"]
+    print(f"  {len(spans)} span(s) on others past {clock(OFF_TANK_FROM_MS)}, "
+          f"{sum(stop - start for start, stop, _ in spans) / 1000:.1f} s")
+    for start, stop, guid in spans:
+        print(f"    {clock(start):>9}  {trace.name(guid) + ' (' + label(guid) + ')':<24}  {(stop - start) / 1000:.1f} s")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -661,6 +726,7 @@ SECTIONS = (
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
     ("bursts", "each Unstable Ooze Explosion: melee out of his pick range after it, their dodges", show_bursts),
+    ("tanks", "whom Rotface hit, the tank he opened on kiting, his spans on others", show_tanks),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("births", "vilegas")

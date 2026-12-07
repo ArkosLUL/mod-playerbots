@@ -33,10 +33,11 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 - **Main tank**: the bot tank he hits holds a stand 5 yd east of his spawn (4445.87, 3137.31). Once he is
   4.5 yd off it, the stand moves 9 yd past the spawn on the far side from him until he is back within 2.5.
 - **Kiter** (`rf.kiter`): one bot tank, not the one holding him, an assist tank first, kept while it can;
-  with none, a Death Knight, then a paladin damage dealer, kept until a tank other than the main tank is
-  free (the main tank is free whenever he drops his victim for a moment, and would take the duty for one
-  refresh). Its duty (`rf.bigooze`): with carriers out and no Big Ooze it waits at the ooze spot; it
-  taunts a Big Ooze not on it from 30 yd (`icc rotface ooze taunt`, never at the immune level of taunt
+  with none, a Death Knight, then a paladin damage dealer. A damage dealer, or the main tank with no Big
+  Ooze on it, is kept only until a tank other than the main tank is free (the main tank is free whenever
+  he drops his victim for a moment, and would take the duty for one refresh). Its duty (`rf.bigooze`):
+  with carriers out and no Big Ooze it waits at the ooze spot; it taunts a Big Ooze not on it from 30 yd
+  (`icc rotface ooze taunt`, never at the immune level of taunt
   diminishing returns) and walks to it; it holds one under 3 stacks at the ooze spot while within 15 yd
   of it, else kites it: once the ooze is within 15 yd, a leg of 20, 30, 10 or 40 degrees in that order
   (20 degrees is 12.5 yd) along the kite ring (36 yd), counter-clockwise first, to a point 16 yd from the
@@ -146,6 +147,7 @@ outside the north-west flood.
 | Heroic: melee and his tank dodge inside his pick range before anywhere else | An explosion's marks sent the melee pile 15-19 yd out for 6-12 s, where a cast picked it and hit 8-14 | The nearest clear spot |
 | Heroic: a healer or ranged on the other ring goes home once its own ring has a usable free slot | A swapped slot stuck long after the flood moved on (ranged on inner slots a fifth of their time on `fbd076c73`), leaving fewer than 8 beyond his pick range | Keep any held slot still usable (normal) |
 | Main tank drags him back past 4.5 yd | His 10.8 yd reach keeps him where the pull left him | No drag |
+| The main tank hands the kite duty back once the other tank is free, unless a Big Ooze is on it | A flick onto the assist tank at the pull made the main tank the kiter for the whole fight: a kiter's generic taunts are blocked, so the flagged main tank never took him back | Keep any tank kiter |
 | One bot tank: a Death Knight, then a paladin damage dealer kites, never standing for the ooze | Gap lanes' rule; Dark Command and Hand of Reckoning need no stance or form; a 25-man swing averages 54k | Warrior or cat (Taunt and Growl need Defensive Stance or Bear Form), a hunter (no taunt), the main tank; nobody (old) |
 | No debuffs on other attackers, no snare-target Taunt, Heroic Throw or Shockwave | Only the kiter threatens an ooze: a bear kiter's ranged threat is Faerie Fire and Growl, so spread DoTs took its oozes to warlocks and priests (it held them three quarters of the time on `0f8518b8e`, a Death Knight 93%), and a warrior holding him taunted them onto the melee pile and died under one | Spread DoTs; the holder catches loose oozes |
 | The holder and the kiter ignore a player's skull | Each must keep its unit; Saurfang's holder does the same | The skull wins |
@@ -185,6 +187,9 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
   Behind a shield the ooze turns to the top threat anywhere in the room until the kiter's pickup taunt.
 - An explosion can leave no spot inside his pick range clear of every mark (about a fifth of melee dodges
   replayed on `fbd076c73`'s marks); those melee still step out of it, where a gas can pick them.
+- On heroic at 25, 14 healers and ranged share 13 outer slots; a flood and a Big Ooze near the ring
+  leave 6-9 usable, so the rest stand on inner slots or the stack, inside his pick range, and a cast
+  with fewer than 8 beyond it can land on the melee pile.
 - `rf.explosionslot` is declared in `ICCScripts.h` but never written, so every banner names it absent.
 
 ## Test runs
@@ -196,29 +201,29 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
-and `0f8518b8e` (A 10, B 9, C 10 on both); 25H not yet.
+and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b` (A 10, B 10, C 10); 25H not yet (`98994c87b`: A 10,
+B 7, C 9).
 
-**Baseline** `0f8518b8e`, 30 pulls each. 25N: all kills, 52 deaths, 37 to a new Big Ooze's opening swing.
-25H: clean A 9, B 2, C 7, 3 wipes (all B), 254 deaths (A 37, B 157, C 60); by cause a new Big Ooze's
-opening swing 61, his melee 56 (49 in B, mostly after his tank died), Vile Gas 50 (24 after casts finding
-fewer than 8 beyond his pick range, 3 on the melee pile under explosion marks), other Big Ooze melee 41,
-explosion 19, Radiating Ooze 13. `--grabs`: Big Oozes on the kiter A 93%, B 77%, C 75%; on his tank 395 s
-in B, a warrior's 79 snare-target Taunts; on ranged A 204 s, B 443 s, C 923 s; 2.6k DoT casts on them.
-`--bursts`: melee beyond his pick range 2 s / 6 s after the marks 89/814, 92/797; `--spread`: ranged on
-inner slots 31.8k s, healers on inner slots 8.6k s.
+**Baseline** `98994c87b`, 30 pulls each. 25N: all kills, 39 deaths, 27 to a new Big Ooze's opening swing.
+25H: clean A 10, B 7, C 9, 1 wipe (C), 108 deaths (A 22, B 35, C 51); by cause a new Big Ooze's opening
+swing 44 (27 the first after an explosion), his melee 24, Vile Gas 21 (with his melee on confused tanks,
+22 after 4 casts whose victim stood inside his pick range), other Big Ooze melee 7, explosion 5.
+`--grabs`: Big Oozes on the kiter A 98%, B 90%, C 89%, on his tank 12 s in B, no DoT or Taunt on them;
+`--bursts`: melee beyond his pick range 2 s after the marks 87/798; `--tanks`: the tank he opened on
+kited a whole pull in 1 of 30 (B, 12 deaths).
 
 **Open**, ranked:
 
-1. 25H B and C: Big Oozes off the kiter, through spread DoTs and a warrior holder's snare-target taunts;
-   B's wipes followed his tank dying under one. The ooze grabs hold answers both; `--grabs` judges it.
-2. A new Big Ooze's opening swing (Known gaps). Shields answer it in part; `--births` judges it.
-3. 25H Vile Gas casts finding fewer than 8 beyond his pick range; `--vilegas` `short` and `--spread`
-   judge them.
-4. His first swings at 0:01 land on melee or a healer: DC engages from 27 yd.
+1. A new Big Ooze's opening swing (Known gaps). Shields answer it in part; `--births` judges it.
+2. 25H Vile Gas casts whose victim stands inside his pick range, from the outer ring's capacity (Known
+   gaps); `--vilegas` `short` judges them.
+3. His melee: his first swings at 0:01 land on melee or a healer (DC engages from 27 yd), and on
+   confused tanks.
+4. The tank he opened on kiting after a flick onto the assist tank; the hand-back answers it, `--tanks`
+   judges it.
 
-**Next pulls should show:** `--grabs` the Big Oozes on the kiter near A's 93% in B and C, none on his
-tank, no DoT or Taunt casts on them; at 25H B and C fewer later Big Ooze melee and Radiating Ooze deaths
-and no tank dying under an ooze at him; 25N as on `0f8518b8e`.
+**Next pulls should show:** `--tanks` no pull where the tank he opened on kites while the other tank
+lives; 25H B 8 or more clean; A, C and 25N as on `98994c87b`.
 
 ## What a trace answers
 
@@ -251,4 +256,6 @@ per bot), `--spread` (floods, ooze spot, slots, time on the other ring, the heal
 heroic with three or more healers), `--vilegas` (each cast's victim, players beyond his pick range,
 players hit, `short` under 3 / 8, `marks` while explosion marks fly, `died` up to the next cast; gas deaths, deaths to
 his melee while a tank was confused), `--bursts` (each explosion: melee beyond his pick range 2 and 6 s
-after the marks, their mark dodges by branch), `--cheats`. `--summary` is `--births` and `--vilegas`.
+after the marks, their mark dodges by branch), `--tanks` (his time by target, the tank he opened on and
+its kite time while another tank lived, his spans past 10 s on anyone but a tank), `--cheats`.
+`--summary` is `--births` and `--vilegas`.

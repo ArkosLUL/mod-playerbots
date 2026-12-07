@@ -58,6 +58,12 @@ bool CanKiteAsDps(Player* member)
     return IsRaidDpsBot(member) && (cls == CLASS_DEATH_KNIGHT || cls == CLASS_PALADIN);
 }
 
+bool Towing(Player* kiter, RfState const& st)
+{
+    std::vector<Creature*> const oozes = Resolve(kiter, st.bigOozes);
+    return std::any_of(oozes.begin(), oozes.end(), [kiter](Creature* ooze) { return ooze->GetVictim() == kiter; });
+}
+
 uint8 KiterRank(Player* member)
 {
     if (!IsTankPlayer(member))
@@ -195,7 +201,11 @@ Player* ElectKiter(RfState const& st, std::vector<Player*> const& members)
     }
 
     bool const tankFree = best && IsTankPlayer(best) && !PlayerbotAI::IsMainTank(best);
-    return kept && (IsTankPlayer(kept) || !tankFree) ? kept : best;
+    if (!kept || !tankFree)
+        return kept ? kept : best;
+
+    bool const yields = !IsTankPlayer(kept) || (PlayerbotAI::IsMainTank(kept) && !Towing(kept, st));
+    return yields ? best : kept;
 }
 
 void UpdateOozeSpot(RfState& st)
