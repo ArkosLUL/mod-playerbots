@@ -91,8 +91,9 @@ uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
-    if (!st || !ball || ball->GetEntry() != NPC_BPC_BALL_OF_INFERNO_FLAME ||
-        ball->GetExactDist2d(bot) > BALL_SPEED * FLAME_LEAD_S)
+    Unit* landing = ball ? ball->GetVictim() : nullptr;
+    if (!st || !landing || ball->GetEntry() != NPC_BPC_BALL_OF_INFERNO_FLAME ||
+        ball->GetExactDist2d(landing) > BALL_SPEED * FLAME_LEAD_S || landing->GetExactDist2d(bot) >= BALL_CLEAR)
     {
         if (st)
             NoteDerived(bot, "bpc.flame", "idle");
@@ -115,7 +116,7 @@ uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
         return 0;
     }
 
-    uint32 const needMs = static_cast<uint32>(ball->GetExactDist2d(bot) / BALL_SPEED * 1000.0f) + FLAME_TAIL_MS;
+    uint32 const needMs = static_cast<uint32>(ball->GetExactDist2d(landing) / BALL_SPEED * 1000.0f) + FLAME_TAIL_MS;
     uint32 spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
     if (spellId == SPELL_CLOAK_OF_SHADOWS)
         spellId = 0;

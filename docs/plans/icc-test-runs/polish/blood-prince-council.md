@@ -179,7 +179,9 @@ threat: on `631_85` a Ball of Inferno Flame chased shaman Icidaj's Healing
 Stream Totem and its Flames killed him. The owner now walks clear, the totem
 counted as a player to clear (`bpc.ball` `… minion …`); soakers line up on
 the path to the ball's victim, the owner left out. A pet fighting a prince is
-not called back (Known gaps).
+not called back (Known gaps). Review: the Inferno catch button keys on where
+the ball lands, so an owner 16.5 yd clear of its totem or minion keeps its
+cooldown (`BloodPrincesDefensives.cpp`).
 
 Not picked: Felguard nucleus thefts (150 at 25N after the first phase,
 `--thefts`); Flames from Inferno victims near the pair tank (25N 42 on 6

@@ -15,6 +15,7 @@
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
+    blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
@@ -45,8 +46,9 @@ What the generic views miss here:
   bomb falls low with nobody's hit on it, `walk` while its node is out of reach of the bomb as that
   window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
   bomb the bot's pet stays under.
-- **`bpc.ball` is a ball's victim**: `plain` or `inferno`, then `clear` (nobody in reach of the
-  explosion), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
+- **`bpc.ball` is a ball's victim**: `plain` or `inferno`, `minion` when the ball is on its totem or
+  minion, then `clear` (nobody in reach of the explosion), `step` (walking clear), `fewest`
+  (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
   button, `safe` when the explosion leaves it above a quarter, `none` with nothing to cast, `idle`
   otherwise.

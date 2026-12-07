@@ -119,8 +119,9 @@ state as missing 1 s after the last scan.
   it; any tank under 40% spends a physical button; class buttons are held to 25%. A human tank is
   called for both (`bpc.humancall`). A stand-in asks `GetRaidPersonalDefensive` on each lance at it,
   the hit due from the cast's end over 1 s of bolt flight, as a victim keeper: an immunity would drop
-  Keleseth off it. The Inferno victim, 1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting
-  0.5 s past the predicted catch, when Flames plus the ball's stack bonus would leave it under 25%;
+  Keleseth off it. The Inferno victim, or a chased totem's or minion's owner within 16.5 yd of it,
+  1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting 0.5 s past the predicted catch, when
+  Flames plus the ball's stack bonus would leave it under 25%;
   never an immunity (Flames ignores them) or Cloak of Shadows (Flames always hits,
   `SPELL_ATTR3_ALWAYS_HIT`). Wowhead's Divine Guardian and Pain Suppression are externals no shared
   dealer hands out.

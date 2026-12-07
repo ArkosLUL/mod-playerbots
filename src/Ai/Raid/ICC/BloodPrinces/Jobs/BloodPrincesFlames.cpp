@@ -26,7 +26,6 @@ namespace IccBloodPrinces
 {
 namespace
 {
-constexpr float BALL_CLEAR = 15.0f + 1.5f;
 constexpr float BALL_STEP = 15.0f;
 constexpr float FLARE_REACH = 8.0f;
 constexpr uint8 SOAKERS = 3;

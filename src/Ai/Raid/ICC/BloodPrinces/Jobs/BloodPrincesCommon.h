@@ -90,6 +90,7 @@ constexpr float VORTEX_RADIUS = 12.0f;
 constexpr float VORTEX_TRIGGER = VORTEX_RADIUS + 0.5f;
 constexpr float VORTEX_CLEAR = VORTEX_RADIUS + BPC_STAND_PARK + 1.5f;
 constexpr float BALL_SPEED = 11.0f;
+constexpr float BALL_CLEAR = 15.0f + 1.5f;
 constexpr float BOT_SPEED = 7.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 
