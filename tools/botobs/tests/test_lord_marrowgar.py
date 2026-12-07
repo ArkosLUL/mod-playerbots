@@ -296,6 +296,25 @@ class Recentre(unittest.TestCase):
             "       2:35.000    3.0 yd             -        0  none\n"
             "  2 pull(s), 1 still open when Bone Slice resumed; 2 swing(s) landed during a pull\n"))
 
+    def test_walks_short_of_the_pull_point_add_up_inside_the_pulls(self):
+        records = recentre_pull()[:-1] + [
+            note(60000, WALL, lm.WALK, "held"),
+            note(65200, WALL, lm.WALK, "short"),
+            note(66000, WALL, lm.WALK, "held"),
+            note(68000, WALL, lm.WALK, "full"),
+            note(71000, WALL, lm.WALK, "none"),
+            note(74500, WALL, lm.WALK, "held"),
+            note(75000, WALL, lm.WALK, "full"),
+            {"t": 160000, "e": "end", "out": "kill"},
+        ]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_recentre(load(records))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2  "
+                                   "+0.2s to +6.0s held 2.0s, +9.0s to +11.0s held 0.5s")
+        self.assertEqual(lines[-1], "  Coldflame on the pull point: walked short 0.8s, held 2.5s")
+
     def test_no_boss_reads_empty(self):
         self.assertEqual(lm.recentres(load(pull())), [])
 

@@ -63,8 +63,11 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
 
 Stands round him use his settled position (still 500 ms) and hold while he stays within 3 yd of where
 they latched; otherwise reach follows him. Tank stands (`tank`, `pull`, `offtank`) keep attacks only
-(`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a pull. A bot on
-a spike holds no stand, an anchor excepted, nor does anyone while he evades home after a wipe.
+(`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a pull. They
+also walk through Coldflame: with a patch within 6 yd of the stand, a tank walks to the clear point
+nearest it on its way, and its dodge holds while it walks to a clear spot. Waiting out a heroic patch
+(8 s) instead held the 25H pull walks until Bone Slice resumed. A bot on a spike holds no stand, an
+anchor excepted, nor does anyone while he evades home after a wipe.
 
 Navprobed `--nav 0x09` (settled Z 41.4-42.4): every named spot, the stack ring, the bait ring and inner
 slots for him up to 6 yd off his spot, 10 yd round each anchor, and the pull points from each anchor.
@@ -98,7 +101,8 @@ s), and while he charges in a storm the two nearest patches of each line of the 
 end. The dodge fires within 5 yd of one, at `ACTION_EMERGENCY + 6` with `MOVEMENT_FORCED`, interrupts a
 pinning cast and walks to the nearest spot 7 yd clear (5.5 if none), near its stand, below x −340,
 on a walk that crosses no other patch within 5 yd (`cross` in `lm.dodge`: taken only when no such walk
-exists, over standing in a line). A stand never walks into or across one. The anchor a charge aims at leaves before he lands.
+exists, over standing in a line). A raid stand never walks into or across one; a tank stand crosses
+them ([Layout](#layout)). The anchor a charge aims at leaves before he lands.
 `avoid aoe` is blocked while live.
 
 ## Defensives
@@ -153,32 +157,33 @@ door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, a
 main tank. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N passes on `fbd076c73` (clean A 9, B 9, C 10; deaths Bone Slice 61, Impaled 2, his melee 1). 25H
-does not: clean A 6, B 2, C 8, 20 kills in 30; deaths Bone Slice 281, Impaled 19, his melee 15,
-Coldflame 12, Bone Storm 11, and 17 to a Deathbound Ward one pull dragged in. Tanks on him only and the
-off-tank following the main tank ([Layout](#layout), [Targeting](#targeting)) took the 25H swings at a
-tank with the other tank past 5 yd from 191 to 70, none on a spike. Tank buttons landed in 73 of 76
-Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
+25N passes on `0f8518b8e` (clean A 10, B 10, C 10; 12 deaths, all Bone Slice). 25H does not: clean A
+6, B 2, C 6, 21 kills in 30; deaths Bone Slice 302, Coldflame 19, Impaled 15, Bone Storm 11. Tanks on
+him only and the off-tank following the main tank ([Layout](#layout), [Targeting](#targeting)) took
+the 25H swings at a tank with the other tank past 5 yd from 191 to 70, none on a spike. Tank buttons
+landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`.
 
 **Open**, ranked by 25H deaths:
 
-1. The recentre pull after a storm runs into Bone Slice: on `fbd076c73` 41 of 60 post-storm pulls were
-   still open as it resumed, 186 swings landed during one, and he was over 5 yd off his spot at 40 of
-   60 resumptions. Causes: the pull waited for him to settle (late in 22 of the 41), reach melee walked
-   tanks toward him off a pull or the stack (135 walks), and a heroic Coldflame patch (8 s) on the pull
-   walk holds it. The first two are fixed ([Layout](#layout)); `--recentre` judges it.
-2. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
-   then he takes a damage dealer and each swing kills two or three of the inner group (92 swings
-   killed 150 at 25H; a tank died in 18 of 30 pulls).
-3. Inner bots 2 yd from his centre end up within Bone Slice's 5 yd of his victim as he walks after it
-   or backs off it: 96 hit (83 killed) at 25H, 79 (45) at 25N.
-4. Composition B (protection warrior main tank, bear off-tank) also loses tanks while both stand
-   stacked: 2 of 10 clean at 25H.
+1. The recentre pull after a storm runs into Bone Slice. Deciding it as the storm ends and holding
+   reach off tank stands ([Layout](#layout)) took it on `0f8518b8e` from 41 of 60 post-storm pulls
+   open as Bone Slice resumed to 34 of 62 at 25H (2 of 51 at 25N), and from 186 swings during one to
+   85. The open ones stood still with a heroic Coldflame patch on the walk or within 6 yd of the pull
+   point, and 9 of 18 first tank deaths fell in such a phase. Tanks now walk through; `--recentre`
+   judges it.
+2. Both tanks stacked still die to the shared swings: 10 of 18 first tank deaths at 25H had the other
+   tank within 5 yd, the tanks taking 110-200k in the last 6 s against 40-80k healing on them, a healer
+   Impaled in 5 of those 10 pulls. Composition B (protection warrior main tank, bear off-tank) is the
+   worst: 2 of 10 clean.
+3. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
+   then he takes a damage dealer and each swing kills two or three of the inner group (108 swings
+   killed 170 at 25H).
+4. Inner bots 2 yd from his centre end up within Bone Slice's 5 yd of his victim as he walks after it
+   or backs off it: 93 hit (80 killed) at 25H, 19 (12) at 25N.
 5. His plain swings (21-30k at 25H) kill the main tank as it walks him from the door, about 0:06.
 
-**Next pulls should show:** `--recentre` with post-storm pulls ending before Bone Slice resumes and
-few swings during one, `--slices` no worse than 70 farther per 30 25H pulls; 25N no worse than its
-baseline.
+**Next pulls should show:** `--recentre` with few 25H pulls open as Bone Slice resumes and little
+`held` time; `--slices` no worse than 70 farther per 30 25H pulls; 25N no worse than its baseline.
 
 ## What a trace answers
 
@@ -190,6 +195,7 @@ baseline.
 | `lm.stand` | per bot | `tank`, `pull`, `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
 | `lm.spike` | per bot | `skull`, `melee`, `far`, `spread`, `boss` |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
+| `lm.walk` | per tank bot, on a tank stand | `full` walking to it, `short` to the clear point nearest it, `held` with none ahead, `none` parked |
 | `lm.defensive` | per tank bot | the button offered (cast name), `covered` once one runs, `none` with nothing ready, `idle` outside a window |
 | `lm.humancall` | per call | the button a human tank was told to press |
 | `icc.cover` | roster | the raid cooldown dealt to each holder: 1 Aura Mastery, 2 Divine Sacrifice, 3 Anti-Magic Zone (never cast), 4 Divine Hymn, 5 Tranquility |
@@ -200,4 +206,4 @@ baseline.
 casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at a tank with the other
 tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--recentre` (per
 `normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
-`pull` spans, swings during one), `--cheats`.
+`pull` spans, swings during one, its `held` and `short` time in them), `--cheats`.

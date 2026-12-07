@@ -29,6 +29,7 @@ constexpr uint32 RECENTRE_MAX_PULLS = 3;
 constexpr int32 RECENTRE_LEAD_MS = 5000;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
+constexpr float TANK_WALK_STEP = 1.0f;
 
 char const* StandName(StandKind kind)
 {
@@ -206,6 +207,44 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
     }
 }
 
+void NoteWalk(Player* bot, char const* value)
+{
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "lm.walk", value);
+}
+
+bool TankWalk(Player* bot, Stand const& stand, std::vector<Position> const& circles, Position& spot)
+{
+    float const clearance = LM_DODGE_TRIGGER + LM_STAND_PARK;
+    if (ClearOf(stand.spot, circles, clearance))
+    {
+        NoteWalk(bot, "full");
+        spot = stand.spot;
+        return true;
+    }
+
+    Position const from = bot->GetPosition();
+    float const back = stand.spot.GetAngle(&from);
+    float const reach = stand.spot.GetExactDist2d(from) - LM_STAND_UNPARK;
+    for (float step = TANK_WALK_STEP; step <= reach; step += TANK_WALK_STEP)
+    {
+        Position const point = Offset(stand.spot, back, step);
+        if (!ClearOf(point, circles, clearance))
+            continue;
+
+        Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
+        if (!ClearOf(floor, circles, clearance))
+            continue;
+
+        NoteWalk(bot, "short");
+        spot = floor;
+        return true;
+    }
+
+    NoteWalk(bot, "held");
+    return false;
+}
+
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
     LmState const* state = LiveState(botAI);
@@ -291,12 +330,23 @@ bool GetLmStandSpot(PlayerbotAI* botAI, Position& spot)
 bool GetLmStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Stand const* stand = HeldStand(botAI);
-    if (!stand || stand->parked)
+    if (!stand)
         return false;
+
+    Player* bot = botAI->GetBot();
+    bool const tank = IsTankStand(stand->kind);
+    if (stand->parked)
+    {
+        if (tank)
+            NoteWalk(bot, "none");
+        return false;
+    }
 
     std::vector<Position> circles;
     GetLmColdflame(botAI, circles);
-    Player* bot = botAI->GetBot();
+    if (tank)
+        return TankWalk(bot, *stand, circles, spot);
+
     if (!ClearOf(stand->spot, circles, LM_DODGE_TRIGGER + LM_STAND_PARK))
         return false;
     for (Position const& circle : circles)
