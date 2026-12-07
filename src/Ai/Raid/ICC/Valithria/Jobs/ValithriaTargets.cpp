@@ -35,9 +35,7 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-using IcecrownHelpers::IsHeroic;
-
-int8 TierOf(uint32 entry, bool heroic)
+int8 TierOf(uint32 entry)
 {
     switch (entry)
     {
@@ -46,12 +44,12 @@ int8 TierOf(uint32 entry, bool heroic)
         case NPC_SUPPRESSER:
             return 1;
         case NPC_BLISTERING_ZOMBIE:
-            return heroic ? 2 : 5;
+            return 2;
         case NPC_ROT_WORM:
             return 3;
-        case NPC_RISEN_ARCHMAGE:
-            return 4;
         case NPC_GLUTTONOUS_ABOMINATION:
+            return 4;
+        case NPC_RISEN_ARCHMAGE:
             return 5;
         default:
             return -1;
@@ -77,7 +75,7 @@ char const* TierName(uint32 entry)
     }
 }
 
-bool IsVdAdd(Unit* unit) { return unit && TierOf(unit->GetEntry(), false) >= 0; }
+bool IsVdAdd(Unit* unit) { return unit && TierOf(unit->GetEntry()) >= 0; }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 {
@@ -103,7 +101,6 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     }
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
-    bool const heroic = IsHeroic(bot);
     auto const usable = [&](Creature* add)
     {
         uint32 const entry = add->GetEntry();
@@ -123,7 +120,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         if (!usable(add))
             continue;
 
-        int8 const tier = TierOf(add->GetEntry(), heroic);
+        int8 const tier = TierOf(add->GetEntry());
         if (!best || tier < bestTier ||
             (tier == bestTier && valithria->GetExactDist2d(add) < valithria->GetExactDist2d(best)))
         {
@@ -135,7 +132,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* held = current ? current->ToCreature() : nullptr;
     if (best && held && held != best && held->IsAlive() && IsVdAdd(held) &&
-        TierOf(held->GetEntry(), heroic) == bestTier &&
+        TierOf(held->GetEntry()) == bestTier &&
         std::find(st.adds.begin(), st.adds.end(), held->GetGUID()) != st.adds.end() && usable(held))
         best = held;
 
