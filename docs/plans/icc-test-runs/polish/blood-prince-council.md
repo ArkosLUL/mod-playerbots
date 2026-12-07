@@ -153,8 +153,10 @@ one bot tank already had. The rest existed for three tanks and the one-tank
 stand-in: Taldaram's own spot (node 1 off the lattice, healers covering it),
 the recovery taunt, the stand-in's nucleus picks, threat dump block and
 `icc.personal`. A tank death falls back to one tank on both, the same
-stand-in kept; a human tank keeps Keleseth for himself (no stand-in). Normal
-unchanged. Reader: `--swings` (in `--summary`, which stays at 1.9 KB on
+stand-in kept. A human tank takes what the bots leave: beside one bot tank
+on heroic, Taldaram (the bot holds Valanar alone, the stand-in Keleseth;
+review fix, r4 first held both on the bot); as a third tank, Keleseth (no
+stand-in). Normal unchanged. Reader: `--swings` (in `--summary`, which stays at 1.9 KB on
 `631_101`) and `--tanks` each prince's time on its owner, with tests. Same
 code at 10/25 heroic, with or without a player. Shared code: none.
 

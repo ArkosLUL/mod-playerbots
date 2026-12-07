@@ -241,8 +241,6 @@ class Tanks(unittest.TestCase):
         self.assertEqual(bpc.prince_names("0"), "none")
 
     def test_heroic_split_weighs_each_prince_on_its_owner(self):
-        # Heroic, two tanks: Bulwark on Valanar, Aegis on Taldaram, Arcane stands in on Keleseth. All
-        # three open on Bulwark; the pre-pull frame is left out. Non-empowered princes read 0% health.
         self.assertEqual(printed(bpc.show_tanks, load(split_pull())), (
             "TANKS\n"
             "  per tank: the princes it owned, from when\n"
@@ -285,7 +283,6 @@ def swing_pull() -> list[dict]:
         {"t": 1, "e": "mhp", "g": MEND, "mhp": 30000},
         swing(5000, VALANAR, BULWARK, 30000, 100.0),
         swing(5100, TALDARAM, BULWARK, 28000, 50.0),
-        # 0.5 s apart: two single swings, not a pair
         swing(8000, VALANAR, BULWARK, 20000, 70.0),
         swing(8500, TALDARAM, BULWARK, 20000, 40.0),
         {"t": 9000, "e": "dmg", "s": TALDARAM, "d": BULWARK, "sp": 72796, "a": 4000, "hp": 30.0},

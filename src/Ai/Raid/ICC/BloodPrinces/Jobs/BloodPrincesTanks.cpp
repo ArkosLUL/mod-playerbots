@@ -100,15 +100,12 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
     }
     else if (!ranked.empty())
     {
+        bool const split = heroic && tankPlayers >= 2;
+        masks[ranked[0].second->GetGUID()] = split ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
         if (ranked.size() == 2)
-        {
-            masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR;
             masks[ranked[1].second->GetGUID()] = BPC_PRINCE_TALDARAM;
-        }
-        else
-            masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 
-        if (tankPlayers == ranked.size())
+        if (tankPlayers < (heroic ? 3u : 2u))
             if (Player* standIn = PickStandIn(st, members))
                 masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;
     }

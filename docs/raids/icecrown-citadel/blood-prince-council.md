@@ -57,9 +57,9 @@ state as missing 1 s after the last scan.
 
 - **Tanks** (`bpc.tank`): bot tanks ranked main tank, assist tanks in order, guid. Three or more:
   Valanar, Keleseth, Taldaram one each; two: Valanar and Taldaram, then Keleseth, on heroic Valanar,
-  then Taldaram; one: Valanar and Taldaram. Keleseth left over with no other tank in the raid, human
-  or bot, goes to a stand-in: a warlock, else a DK or paladin DPS (class taunt), else any ranged DPS,
-  kept while it lives. A tank's resolver takes its own prince somebody else holds first, then its
+  then Taldaram; one: Valanar and Taldaram, on heroic Valanar alone beside a human tank, who takes
+  Taldaram. Keleseth goes to a stand-in while the raid, humans included, has under two tanks (heroic
+  three): a warlock, else a DK or paladin DPS (class taunt), else any ranged DPS, kept while it lives. A tank's resolver takes its own prince somebody else holds first, then its
   empowered one, then the one it is on. With all its princes on it, it walks to its spot; a melee
   owner of Keleseth alone stops once he parks within 12 yd of his spot and fights him there, dragging
   him back past 16; a ranged stand-in keeps the spot. A prince of its own on someone else is taunted
@@ -165,8 +165,8 @@ while a bot holds either.
 - A tank's own prince, a stand-in's nucleus and a bomb shot outrank a player's skull, as Rotface's
   kiter's ooze does: the bomb would land, the prince go to a DPS.
 - One tank: a warlock stands in first, as Warcraft Tavern and Wowhead tank Keleseth; a DK or paladin
-  next for its taunt; never other melee, since he casts from 10 yd. No bot stands in beside a human
-  tank: humans hold no duty.
+  next for its taunt; never other melee, since he casts from 10 yd. A human tank holds no duty and
+  takes what the bots leave: Keleseth at normal, so no bot stands in beside him, Taldaram on heroic.
 - Heroic gives Valanar and Taldaram a tank each and Keleseth a stand-in, normal one tank on both
   (the user's call): on `d98c29b4a` their swings landed together for up to 78k against the 25H
   tank's 50-62k health and killed him on 14 of 30 pulls, 7 by 0:15.
