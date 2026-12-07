@@ -458,7 +458,6 @@ def show_spikes(trace: Trace) -> None:
 
 
 def impaled(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(guid, start, stop)` per Impaled span on a roster member, in start order."""
     roster = roster_guids(trace)
     deaths = collections.defaultdict(list)
     for rec in trace.of("death"):

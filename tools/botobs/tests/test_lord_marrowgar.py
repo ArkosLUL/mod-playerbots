@@ -154,7 +154,7 @@ def recentre_pull() -> list[dict]:
     ]
 
 
-MEND = 6105     # healer, Impaled twice
+MEND = 6105
 
 
 def impale(when: int, victim: int, spike: int, removed: bool = False) -> dict:
