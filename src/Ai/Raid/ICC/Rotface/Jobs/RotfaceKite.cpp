@@ -226,15 +226,20 @@ Creature* DutyOoze(Player* kiter, RfState const& st)
     return Nearest(kiter->GetPosition(), loose.empty() ? oozes : loose);
 }
 
-KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze)
+std::vector<Creature*> TowedOozes(Player* kiter, RfState const& st)
 {
-    ooze = DutyOoze(kiter, st);
-    if (!ooze)
-        return st.carriers.empty() && st.littleOozes.empty() ? KiteMode::None : KiteMode::Spot;
+    std::vector<Creature*> towed;
+    for (Creature* ooze : Resolve(kiter, st.bigOozes))
+        if (!Bursting(ooze) && ooze->GetVictim() == kiter)
+            towed.push_back(ooze);
 
-    if (ooze->GetVictim() != kiter)
-        return KiteMode::Pickup;
+    return towed;
+}
 
+namespace
+{
+KiteMode TowMode(Player* kiter, RfState const& st, Creature* ooze)
+{
     if (!IsTankPlayer(kiter))
         return KiteMode::Run;
 
@@ -245,6 +250,24 @@ KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze)
     bool const spotHeld = spot && !WetAt(st, OozeSpotOf(spot - 1), KITE_FLOOD_CLEARANCE) &&
                           kiter->GetExactDist2d(OozeSpotOf(spot - 1)) <= KITE_TANK_REACH;
     return Stacks(ooze) < RF_KITE_FROM_STACKS && spotHeld ? KiteMode::Tank : KiteMode::Run;
+}
+}
+
+KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze)
+{
+    ooze = DutyOoze(kiter, st);
+    if (!ooze)
+        return st.carriers.empty() && st.littleOozes.empty() ? KiteMode::None : KiteMode::Spot;
+
+    if (ooze->GetVictim() == kiter)
+        return TowMode(kiter, st, ooze);
+
+    Creature* towed = Nearest(kiter->GetPosition(), TowedOozes(kiter, st));
+    if (!towed || towed->GetExactDist2d(kiter) >= KiteGo(kiter, st) || TowMode(kiter, st, towed) != KiteMode::Run)
+        return KiteMode::Pickup;
+
+    ooze = towed;
+    return KiteMode::Run;
 }
 
 char const* ModeName(KiteMode mode, bool wading)

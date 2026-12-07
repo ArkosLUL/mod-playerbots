@@ -11,6 +11,7 @@
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
     rotface.py <file> --bursts      each Unstable Ooze Explosion: melee out of his pick range after it, their dodges
     rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others
+    rotface.py <file> --kiterdeaths each death of the elected kiter: Big Oozes on it, its duty and dodges before
     rotface.py <file> --cheats      this encounter's cheat uses
 
 Rotface has no phase. What the generic views miss here:
@@ -41,7 +42,8 @@ Rotface has no phase. What the generic views miss here:
   one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
   `wade <ooze>` through a flood with no dry leg left, `hold <ooze>` while the kiter carries an ooze
   itself, `none`. `rf.freedom` is the bot due to free a slowed kiter, the kiter itself included, `0`
-  none.
+  none. A dead kiter hands its oozes to the next, so one death can start a chain: `--kiterdeaths`
+  gives each with the Big Oozes on it, their damage in the 10 s before, and its last duty and dodge rows.
 - **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `little` to another Little Ooze, `spot` to
   the ooze spot, `none` once it carries nothing. `rf.dispel` is keyed on the infected player, its value
   the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low.
@@ -52,8 +54,9 @@ Rotface has no phase. What the generic views miss here:
   inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight,
   `<hazard> none` with no clear spot, `<hazard> locked` when the walk was refused, `pinned` when the
   bot can't move.
-- **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him; `0` is a
-  release. `rf.flood` and `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
+- **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him, 21 a
+  heroic overflow spot just past his Vile Gas pick range; `0` is a release. `rf.flood` and
+  `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
 """
 from __future__ import annotations
 
@@ -107,6 +110,10 @@ GRAB_SPELLS_SHOWN = 6
 OFF_TANK_FROM_MS = 10000
 OFF_TANK_MIN_MS = 1000
 TANK_HOLDERS_SHOWN = 4
+KITER_HIT_MS = 10000
+KITER_TRAIL_MS = 12000
+KITER_STEPS_SHOWN = 5
+OVERFLOW_SLOT = 21
 
 
 def mine(trace: Trace) -> bool:
@@ -385,12 +392,19 @@ def slot_name(value: str) -> str:
         return "released"
     if slot == STACK_SLOT:
         return "stack"
+    if slot == OVERFLOW_SLOT:
+        return "overflow"
     return f"inner {slot}" if slot <= INNER_SLOTS else f"outer {slot}"
 
 
 def healers_out(trace: Trace) -> bool:
     healers = sum(1 for role in trace.roles.values() if role == "heal")
     return heroic(trace) and healers >= HEALERS_OUT_MIN
+
+
+def overflow_ms(trace: Trace) -> int:
+    return sum(stop - start for spans in holder_spans(trace, "rf.slot", icc.pull_end(trace)).values()
+               for value, start, stop in spans if value == str(OVERFLOW_SLOT))
 
 
 def other_ring_ms(trace: Trace) -> tuple[int, int]:
@@ -421,7 +435,8 @@ def show_spread(trace: Trace) -> None:
         return
     ranged, healers = other_ring_ms(trace)
     print(f"  on the other ring: ranged on inner slots {ranged / 1000:.1f} s, healers on "
-          f"{'inner' if healers_out(trace) else 'outer'} slots {healers / 1000:.1f} s")
+          f"{'inner' if healers_out(trace) else 'outer'} slots {healers / 1000:.1f} s; "
+          f"on overflow spots {overflow_ms(trace) / 1000:.1f} s")
     print("\n  rf.slot per bot, each slot it held")
     for guid, spans in sorted(slots.items(), key=lambda item: trace.name(item[0])):
         held = ", ".join(f"{slot_name(value)}@{clock(start)}" for value, start, _ in spans)
@@ -672,6 +687,50 @@ def tank_rows(trace: Trace) -> dict:
     return {"held": held, "opener": opener, "kited": kited, "spans": spans}
 
 
+def kiter_death_rows(trace: Trace) -> list[dict]:
+    oozes = big_oozes(trace)
+    kiter_at_time = kiter_lookup(trace)
+    born = {row["ooze"]: row["t"] for row in birth_rows(trace)}
+    burst = {}
+    for start, _, ooze in burst_casts(trace):
+        burst.setdefault(ooze, start)
+    hits = [rec for rec in trace.of("dmg") if rec.get("s") in oozes]
+    trail = sorted((rec for key in ("rf.bigooze", "rf.dodge") for rec in notes(trace, key)), key=lambda rec: rec["t"])
+    rows = []
+    for death in combat_deaths(trace):
+        guid, when = death["g"], death["t"]
+        if kiter_at_time(when - 1) != guid:
+            continue
+        alive = [ooze for ooze, start in born.items() if start <= when < burst.get(ooze, when + 1)]
+        units = snapshot_at(trace, when - 1)
+        on_it = sum(1 for ooze in alive if ooze in units and len(units[ooze]) > 7 and units[ooze][7] == guid)
+        damage = sum(rec.get("a", 0) for rec in hits if rec.get("d") == guid and when - KITER_HIT_MS <= rec["t"] <= when)
+        steps = []
+        for rec in trail:
+            text = str(rec.get("txt", ""))
+            if rec["g"] == guid and when - KITER_TRAIL_MS <= rec["t"] <= when and text != "hold":
+                steps.append((rec["t"], text.split()[0] if rec["k"] == "rf.bigooze" else text))
+        rows.append({"t": when, "kiter": guid, "alive": len(alive), "on": on_it, "damage": damage,
+                     "steps": steps[-KITER_STEPS_SHOWN:]})
+    return rows
+
+
+def show_kiter_deaths(trace: Trace) -> None:
+    if refuse(trace, "KITER DEATHS"):
+        return
+    rows = kiter_death_rows(trace)
+    if not rows:
+        print("  no kiter died")
+        return
+    roles = collections.Counter(trace.role(row["kiter"]) for row in rows)
+    print(f"  {len(rows)} kiter death(s): " + ", ".join(f"{role} {n}" for role, n in roles.most_common()))
+    for row in rows:
+        who = f"{trace.name(row['kiter'])} ({trace.role(row['kiter'])})"
+        steps = ", ".join(f"{clock(when)} {text}" for when, text in row["steps"]) or "no duty or dodge change"
+        print(f"    {clock(row['t']):>9}  {who:<20}  Big Oozes on it {row['on']} of {row['alive']}, "
+              f"{row['damage'] / 1000:.0f}k from them in {KITER_HIT_MS // 1000} s; {steps}")
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -726,9 +785,11 @@ SECTIONS = (
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
     ("bursts", "each Unstable Ooze Explosion: melee out of his pick range after it, their dodges", show_bursts),
     ("tanks", "whom Rotface hit, the tank he opened on kiting, his spans on others", show_tanks),
+    ("kiterdeaths", "each death of the elected kiter: Big Oozes on it, their damage, its duty and dodges before",
+     show_kiter_deaths),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("births", "vilegas")
+SUMMARY = ("births", "kiterdeaths", "vilegas")
 
 
 def main() -> int:

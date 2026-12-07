@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -30,9 +31,12 @@ namespace IccRotface
 namespace
 {
 constexpr uint8 STAND_STACK = RF_SLOT_COUNT + 1;
-constexpr uint8 STAND_TANK = STAND_STACK + 1;
+constexpr uint8 STAND_OVERFLOW = STAND_STACK + 1;
+constexpr uint8 STAND_TANK = STAND_OVERFLOW + 1;
 constexpr uint8 STAND_OOZE_SPOT = STAND_TANK + 1;
 constexpr float SLOT_MARGIN = 1.0f + RF_STAND_PARK;
+constexpr uint8 OVERFLOW_POINTS = 36;
+constexpr float OVERFLOW_GAP_CAP = RF_VILE_GAS_RADIUS + SLOT_MARGIN;
 constexpr float LONE_HEALER_REACH = 30.0f;
 constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
 constexpr float ROUTE_STEP_DEG = 15.0f;
@@ -80,9 +84,8 @@ Position DragSpot(Creature* boss)
                     ICC_RF_CENTER.GetPositionY() + dy / len * RF_DRAG_DISTANCE, ICC_RF_CENTER.GetPositionZ());
 }
 
-bool SlotUsable(RfState const& st, Player* bot, uint8 id)
+bool SpotUsable(RfState const& st, Player* bot, Position const& spot)
 {
-    Position const spot = SlotSpot(id);
     if (WetAt(st, spot, RF_FLOOD_RADIUS + SLOT_MARGIN) || StickyAt(st, spot, RF_STICKY_RADIUS + SLOT_MARGIN))
         return false;
 
@@ -93,12 +96,49 @@ bool SlotUsable(RfState const& st, Player* bot, uint8 id)
     return true;
 }
 
+bool SlotUsable(RfState const& st, Player* bot, uint8 id) { return SpotUsable(st, bot, SlotSpot(id)); }
+
 float VileGasPickRange(Player* bot, Creature* boss)
 {
     return boss->GetCombatReach() + bot->GetCombatReach() + RF_VILE_GAS_PICK;
 }
 
 float VileGasKeep(Player* bot, Creature* boss) { return VileGasPickRange(bot, boss) + RF_VILE_GAS_PICK_MARGIN; }
+
+bool OverflowUsable(RfState const& st, Player* bot, Creature* boss, Player* member, Position const& spot)
+{
+    return spot.GetExactDist2d(ICC_RF_CENTER) <= RF_OUTER_RADIUS &&
+           boss->GetExactDist2d(spot) >= VileGasKeep(member, boss) && SpotUsable(st, bot, spot);
+}
+
+Position FindOverflowSpot(RfState const& st, Player* bot, Creature* boss, Player* member,
+                          std::vector<Position> const& taken)
+{
+    float const radius = VileGasKeep(member, boss) + RF_STAND_PARK;
+    Position best;
+    float bestScore = 0.0f;
+    for (uint8 step = 0; step < OVERFLOW_POINTS; ++step)
+    {
+        float const angle = step * 2.0f * PI_F / OVERFLOW_POINTS;
+        Position const spot(boss->GetPositionX() + radius * std::cos(angle),
+                            boss->GetPositionY() + radius * std::sin(angle), ICC_RF_CENTER.GetPositionZ());
+        if (!OverflowUsable(st, bot, boss, member, spot))
+            continue;
+
+        float gap = OVERFLOW_GAP_CAP;
+        for (Position const& other : taken)
+            gap = std::min(gap, other.GetExactDist2d(spot));
+
+        float const score = member->GetExactDist2d(spot) - 100.0f * std::round(gap);
+        if (best == Position() || score < bestScore)
+        {
+            best = spot;
+            bestScore = score;
+        }
+    }
+
+    return best;
+}
 
 bool CoveredByHazard(std::vector<Hazard> const& hazards, Position const& spot)
 {
@@ -144,7 +184,7 @@ bool RouteRoundGasPick(PlayerbotAI* botAI, RfState const& st, Creature* boss, Po
 }
 }
 
-void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
+void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> const& members)
 {
     std::vector<Player*> healers;
     std::vector<Player*> ranged;
@@ -213,7 +253,7 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
     for (Player* member : otherRing)
     {
         uint8 const id = st.slot[member->GetGUID()];
-        bool moves = used[id];
+        bool moves = used[id] || ownRing(member, RF_INNER_SLOTS + 1);
         for (uint8 other = 1; other <= RF_SLOT_COUNT && !moves; ++other)
             moves = !used[other] && ownRing(member, other) && SlotUsable(st, bot, other);
 
@@ -223,11 +263,41 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
             take(member, id);
     }
 
+    std::unordered_map<ObjectGuid, Position> overflow;
+    auto const takenSpots = [&](ObjectGuid const& placing)
+    {
+        std::vector<Position> taken;
+        for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
+            if (used[id])
+                taken.push_back(SlotSpot(id));
+        for (auto const& entry : overflow)
+            taken.push_back(entry.second);
+        for (auto const& entry : st.overflow)
+            if (entry.first != placing && !overflow.count(entry.first))
+                taken.push_back(entry.second);
+
+        return taken;
+    };
+    auto const spill = [&](Player* member)
+    {
+        auto const held = st.overflow.find(member->GetGUID());
+        Position const spot = held != st.overflow.end() && OverflowUsable(st, bot, boss, member, held->second)
+                                  ? held->second
+                                  : FindOverflowSpot(st, bot, boss, member, takenSpots(member->GetGUID()));
+        if (spot == Position())
+            return false;
+
+        overflow[member->GetGUID()] = spot;
+        st.slot[member->GetGUID()] = STAND_OVERFLOW;
+        return true;
+    };
+
     for (Player* member : unplaced)
     {
         bool const healer = PlayerbotAI::IsHeal(member);
         bool const hunter = member->getClass() == CLASS_HUNTER;
         bool const spread = healer && st.slot.find(member->GetGUID()) == st.slot.end();
+        bool const outerRing = ownRing(member, RF_INNER_SLOTS + 1);
         uint8 best = 0;
         float bestScore = 0.0f;
         for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
@@ -254,6 +324,9 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
             }
         }
 
+        if (heroic && boss && outerRing && member != lone && (!best || !IsOuterSlot(best)) && spill(member))
+            continue;
+
         if (best)
         {
             take(member, best);
@@ -264,6 +337,8 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
         else
             st.slot[member->GetGUID()] = STAND_STACK;
     }
+
+    st.overflow = std::move(overflow);
 }
 
 void UpdateStand(RfState& st, Player* bot, Creature* boss)
@@ -291,7 +366,13 @@ void UpdateStand(RfState& st, Player* bot, Creature* boss)
         else
         {
             auto const held = st.slot.find(bot->GetGUID());
-            if (held != st.slot.end())
+            auto const spilled = st.overflow.find(bot->GetGUID());
+            if (spilled != st.overflow.end())
+            {
+                id = STAND_OVERFLOW;
+                spot = spilled->second;
+            }
+            else if (held != st.slot.end() && held->second != STAND_OVERFLOW)
             {
                 id = held->second;
                 spot = SlotSpot(id);
@@ -341,7 +422,7 @@ bool KeepsOutOfVileGasPick(PlayerbotAI* botAI, Creature* boss)
 {
     Player* bot = botAI->GetBot();
     Stand const* stand = HeldStand(botAI);
-    return stand && IsOuterSlot(stand->id) && IsHeroic(bot) &&
+    return stand && (IsOuterSlot(stand->id) || stand->id == STAND_OVERFLOW) && IsHeroic(bot) &&
            boss->GetExactDist2d(bot) >= VileGasKeep(bot, boss) - RF_VILE_GAS_PICK_MARGIN;
 }
 
