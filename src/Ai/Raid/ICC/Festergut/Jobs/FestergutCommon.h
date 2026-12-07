@@ -89,6 +89,9 @@ constexpr uint32 FG_BLOAT_CLEAR_GRACE_MS = 6000;
 
 constexpr float FG_BRAKE_CAP = 0.9f;
 constexpr float FG_BRAKE_RELEASE = 0.8f;
+constexpr float FG_DPS_BRAKE_MELEE = 1.0f;
+constexpr float FG_DPS_BRAKE_RANGED = 1.2f;
+constexpr float FG_DPS_BRAKE_SLACK = 0.1f;
 
 constexpr uint32 FG_BLIGHT_MINOR = 2;
 constexpr uint32 FG_BLIGHT_MAJOR = 3;

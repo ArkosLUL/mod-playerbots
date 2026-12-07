@@ -35,7 +35,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, FgState const& state, Creature* boss)
     if (!tank && !IsRaidDpsBot(bot))
         return nullptr;
 
-    if (tank && state.brake.count(bot->GetGUID()))
+    if (state.brake.count(bot->GetGUID()))
     {
         NoteDerived(bot, "fg.target", "brake");
         return nullptr;

@@ -7,15 +7,19 @@
 #ifndef PLAYERBOTS_ICCFESTERGUT_H
 #define PLAYERBOTS_ICCFESTERGUT_H
 
+#include <vector>
+
 #include "Define.h"
 
 class PlayerbotAI;
 
 namespace IccFestergut
 {
+std::vector<uint32> const& GetFgOpenerBosses(PlayerbotAI* botAI);
 uint8 IccFestergutResistSchools(PlayerbotAI* botAI, uint8 previous);
 }
 
+using IccFestergut::GetFgOpenerBosses;
 using IccFestergut::IccFestergutResistSchools;
 
 #endif

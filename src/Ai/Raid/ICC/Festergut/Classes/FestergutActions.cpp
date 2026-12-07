@@ -21,6 +21,7 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
+#include "Spell.h"
 #include "Timer.h"
 
 using namespace IccFestergut;
@@ -178,13 +179,27 @@ bool IccFestergutBrakeStopAction::Execute(Event /*event*/)
     if (!boss || !IsFgBraked(botAI))
         return false;
 
+    bool stopped = false;
     if (bot->GetVictim() == boss)
+    {
         bot->AttackStop();
+        stopped = true;
+    }
+
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    if (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss)
+    {
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+        stopped = true;
+    }
 
     if (AI_VALUE(Unit*, "current target") == boss)
+    {
         context->GetValue<Unit*>("current target")->Set(nullptr);
+        stopped = true;
+    }
 
-    return true;
+    return stopped;
 }
 
 bool IccFestergutStandAction::Execute(Event /*event*/)

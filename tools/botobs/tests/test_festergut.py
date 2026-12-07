@@ -32,6 +32,7 @@ AEGIS = 7202    # tank, tank spot 2, takes him at 9
 MEND = 7203     # healer, slot 1
 SHIV = 7204     # melee, leg
 ARCANE = 7205   # ranged, slot 4
+IMP = (1 << 32) | 700
 
 ROSTER = ((BULWARK, "Bulwark", "tank"), (AEGIS, "Aegis", "tank"), (MEND, "Mend", "heal"),
           (SHIV, "Shiv", "melee"), (ARCANE, "Arcane", "ranged"))
@@ -139,6 +140,36 @@ def pull(boss: str = "festergut", diff: int = 3, tank_class: int = 1) -> list[di
     ]
 
 
+def race_snap(when: int, target: int, shiv: int, arcane: int) -> dict:
+    rows = [[FESTERGUT, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, target, 0, 0, 0, 0],
+            [SHIV, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, 0, 0, 0, shiv],
+            [ARCANE, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, 0, 0, 0, arcane]]
+    return {"t": when, "e": "snap", "hz": [], "u": rows}
+
+
+def race_pull() -> list[dict]:
+    """One minute of damage: Shiv carries 5k from before the pull, a spore window runs 0:20 to 0:32 at
+    half the rate, he swings at Arcane's imp and at Shiv once each before Bulwark dies and at Mend once
+    after, and Shiv is braked 2 s."""
+    head = pull()[:3]
+    head[2] = dict(head[2], mhp=1000000)
+    return head + [
+        {"t": 1, "e": "unit", "g": IMP, "en": 416, "n": "Blaz", "own": ARCANE},
+        note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
+        note(32000, SHIV, "fg.phase", "normal"),
+        race_snap(-1000, BULWARK, 5000, 0), race_snap(0, BULWARK, 5000, 0),
+        race_snap(1000, IMP, 5000, 0), race_snap(1500, BULWARK, 5000, 0),
+        race_snap(10000, SHIV, 105000, 50000), race_snap(11000, BULWARK, 105000, 50000),
+        race_snap(20000, BULWARK, 205000, 100000), race_snap(32000, BULWARK, 265000, 130000),
+        race_snap(45000, MEND, 405000, 200000), race_snap(46000, AEGIS, 405000, 200000),
+        race_snap(60000, AEGIS, 545000, 270000),
+        {"t": 40000, "e": "death", "g": BULWARK, "killer": FESTERGUT},
+        note(50000, SHIV, fg.BRAKE, 1), note(52000, SHIV, fg.BRAKE, 0),
+        note(50000, AEGIS, fg.BRAKE, 1), note(55000, AEGIS, fg.BRAKE, 0),
+        {"t": 61000, "e": "end", "out": "wipe"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -235,6 +266,33 @@ class Defensives(unittest.TestCase):
         self.assertIn("  0:35.000  Aegis       0:01.000  offered Shield Wall; cast Shield Wall +0.1s\n", out)
         self.assertIn("  calls to a human tank  871 0:36.500\n", out)
         self.assertIn("  Pungent Blight 1:20.000: Aura Mastery Mend\n", out)
+
+
+class Race(unittest.TestCase):
+    def test_damage_by_mark_role_and_window(self):
+        row = fg.race_rows(load(race_pull()))
+        self.assertEqual(row["hp"], 1000000)
+        self.assertEqual(row["marks"], [(60000, 810000)])
+        self.assertEqual(row["last"], 810000)
+        self.assertAlmostEqual(row["roles"]["melee"], 540000 / 61)
+        self.assertAlmostEqual(row["roles"]["ranged"], 270000 / 61)
+        self.assertAlmostEqual(row["spore"], 7500.0)
+        self.assertAlmostEqual(row["normal"], 15000.0)
+
+    def test_non_tanks_hit_before_a_tank_died_and_damage_dealers_braked(self):
+        row = fg.race_rows(load(race_pull()))
+        self.assertEqual(row["hits"], [(10000, SHIV)])
+        self.assertEqual(row["pets"], 1)
+        self.assertEqual(row["braked"], (1, 2000))
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_race, load(race_pull())), (
+            "RACE\n"
+            "  his health 1.00M, berserk at 5:00\n"
+            "  raid damage by 1:00 0.8M, 0.8M (81.0% of his health) by the end at 1:01.000\n"
+            "  per second: raid 13.3k, melee 8.9k, ranged 4.4k, tank 0.0k; in spore windows 7.5k, outside 15.0k\n"
+            "  he hit a non-tank 1 time(s) before a tank died: 0:10.000 Shiv (melee); a pet 1 time(s)\n"
+            "  damage dealers braked: 1 bot(s), 0:02.000 in all\n"))
 
 
 class Phases(unittest.TestCase):

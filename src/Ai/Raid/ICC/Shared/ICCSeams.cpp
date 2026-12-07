@@ -27,7 +27,7 @@ std::vector<IccEncounterHooks> const& HookRows()
         {&IccMarrowgarDefinition, nullptr, &IccMarrowgar::GetLmOpenerBosses, nullptr, nullptr},
         {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
-        {&IccFestergutDefinition, nullptr, nullptr, &IccFestergutResistSchools, nullptr},
+        {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
         {&IccBloodPrincesDefinition, &IccBloodPrincesBurstWindow, &GetBpcOpenerBosses, &IccBloodPrincesResistSchools,
          nullptr},

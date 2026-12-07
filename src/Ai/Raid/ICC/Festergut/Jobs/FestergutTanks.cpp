@@ -99,17 +99,26 @@ bool NobodyTakesHim(FgState const* state, Player* bot, Creature* boss)
     return holder && IsTankPlayer(holder) && Stacks(holder, BloatId(boss)) >= FG_SWAP_STACKS &&
            !boss->HasAuraType(SPELL_AURA_MOD_TAUNT) && !SwapTaunter(state, bot, boss);
 }
+
+float BrakeShare(Player* bot, Creature* boss, bool braked)
+{
+    if (IsTankPlayer(bot))
+        return braked ? FG_BRAKE_RELEASE : FG_BRAKE_CAP;
+
+    float const cap = boss->IsWithinMeleeRange(bot) ? FG_DPS_BRAKE_MELEE : FG_DPS_BRAKE_RANGED;
+    return braked ? cap - FG_DPS_BRAKE_SLACK : cap;
+}
 }
 
 void UpdateBrake(Player* bot, Creature* boss, FgState& state)
 {
     bool hold = false;
     Unit* holder = boss->GetVictim();
-    if (IsDutyBot(bot) && IsTankPlayer(bot) && holder && holder != bot)
+    if (IsDutyBot(bot) && !PlayerbotAI::IsHeal(bot) && holder && holder != bot)
     {
         float const top = boss->GetThreatMgr().GetThreat(holder);
         float const own = boss->GetThreatMgr().GetThreat(bot);
-        float const share = state.brake.count(bot->GetGUID()) ? FG_BRAKE_RELEASE : FG_BRAKE_CAP;
+        float const share = BrakeShare(bot, boss, state.brake.count(bot->GetGUID()) != 0);
         hold = top > 0.0f && own > 0.0f && own >= share * top;
     }
 
