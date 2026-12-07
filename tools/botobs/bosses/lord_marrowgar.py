@@ -46,13 +46,13 @@ What the generic views miss here:
   as in reach when the swing hit it too, whatever its last snapshot says.
 - **A recentre is the main tank's `pull` stand.** It is decided as a normal phase opens, from where he
   stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
-  storm. A pull still open when the swings resume walks the tanks through them.
+  storm. It ends once he stands within 8 yd of his spot or the tank is on the pull point. A pull still
+  open when the swings resume walks the tanks through them.
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
   facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
   waits on one, `none` parked. A tank walks through Coldflame on the way; `--recentre` adds up the
-  main tank's `short` and `held` time inside its pulls. A pull ends once he stands within 8 yd of his
-  spot or the tank is on the pull point.
+  main tank's `short` and `held` time inside its pulls.
 """
 from __future__ import annotations
 
