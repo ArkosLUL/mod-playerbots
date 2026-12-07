@@ -619,9 +619,6 @@ def show_abominations(trace: Trace) -> None:
 
 
 def spray_hits(trace: Trace) -> dict:
-    """`hits`, one per Gut Spray landing on a player: `when`, `victim`, `aimed` (the abomination's last
-    snapshot before it targets that player; None with no such sample) and `core` (within SPRAY_CORE_YD of
-    the abomination then; None without both samples); `deaths`, per role, players Gut Spray finished."""
     snaps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
     stamps = [rec["t"] for rec in snaps]
     hits = []

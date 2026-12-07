@@ -46,7 +46,8 @@ constexpr int SPRAY_BEARINGS = 16;
 constexpr int SPRAY_PROBES = 4;
 constexpr float HEALER_HER_RANGE = 34.0f;
 constexpr char const* SPRAY = "spray";
-static_assert(SPRAY_ARC_DANGER < SPRAY_ARC_CLEAR && DANGER_PAD < CLEAR_PAD, "a dodge has to end outside its own trigger");
+static_assert(SPRAY_ARC_DANGER < SPRAY_ARC_CLEAR && DANGER_PAD < CLEAR_PAD && DANGER_PAD < SPRAY_CORE_CLEAR_PAD,
+              "a dodge has to end outside its own trigger");
 
 std::vector<HazardCircle> Hazards(VdState const& st, Player* bot, bool voids)
 {
