@@ -5,9 +5,10 @@ Trace slug `rotface`, raids `iccn` (25n) and `icch` (25h), DC scenario
 Saurfang), dropped north of his door at (4445.7, 3095, 360.39); DC engages him
 on the main tank; Precious is left alive; the ICC zone buff is off. Comps: 25 2
 tanks, 4 healers; 10 2 tanks, 2 healers. Reader `tools/botobs/bosses/rotface.py`
-(`--summary` is `--births` and `--vilegas`), tests in
-`tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
-`docs/raids/icecrown-citadel/rotface.md`.
+(`--summary` is `--births` and `--vilegas`; `--bursts`, `--spread` judge the r2
+fix), tests in `tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
+`docs/raids/icecrown-citadel/rotface.md`. Older rounds:
+`history/rotface.md`.
 
 ## State
 
@@ -18,41 +19,43 @@ victim once cured; carriers walk to the Big Ooze and are cured there, and two
 Little Oozes merging make a new Big Ooze. That ooze is born on one of the two
 carriers and swings at once at the nearest player, 37-50k at 25H: usually the
 carrier just cured. A flood every 25 s covers a quadrant, 4-5 of the 13 outer
-slots. 25H adds Vile Gas every ~20 s: Putricide picks among players more than
-14.5 yd from Rotface while 8 stand there, else anyone; the hit set (8 yd round
-the victim) is fixed at the cast and lands 3-4 s later; gas and its carriers'
-pulses confuse, and a confused main tank loses his hold, so he swings 46-51k at
-the next on threat. What kills 25H raids: gas on the melee pile or the main
-tank and his swings after it, and the Big Ooze's opening swing; at 25N only the
-opening swing.
+slots. A Big Ooze at 5 stacks explodes: every player and pet is marked, and
+everyone dodges off the marks and waits until the last lands, 6-12 s. 25H adds
+Vile Gas every ~20 s: Putricide picks among players more than 14.5 yd from
+Rotface while 8 stand there, else anyone; the hit set (8 yd round the victim)
+is fixed at the cast and lands 3-4 s later; gas and its carriers' pulses
+confuse, and a confused main tank loses his hold, so he swings 46-51k at the
+next on threat. What kills 25H raids: the gas on the melee pile (8-14 hit, each
+pulsing on the rest) and his swings after it, and the Big Ooze's opening swing;
+at 25N only the opening swing. The pile meets the gas two ways: a cast finding
+fewer than 8 beyond his pick range, or the pile itself beyond it after an
+explosion's dodge.
 
-**Compositions on `e01f91cf8`** (10 pulls per design): 25N clean A 9, B 10,
-C 10, all kills: meets the done rule. 25H clean A 3, B 5, C 3; 9 wipes (A 3,
-B 2, C 4), 427 deaths.
+**Compositions on `fbd076c73`** (10 pulls per design): 25N clean A 10, B 9,
+C 10, all kills: meets the done rule. 25H clean A 5, B 1, C 2; 7 wipes (A 2,
+B 3, C 2), 444 deaths (`e01f91cf8`: A 3, B 5, C 3, 9 wipes, 427).
 
-**Open failures, ranked** (deaths over 30 pulls each):
+**Open failures, ranked** (deaths over 30 pulls on `fbd076c73`):
 
-1. Vile Gas cascade, 25H 163 (gas 117, his melee while a tank was confused
-   46): 133 of 556 casts found fewer than 8 beyond 14.5 yd, and landed on the
-   melee pile or the main tank. At flood handovers outer ranged dodged the
-   warning 8-10 yd inward or cut across the middle to new slots. Fix in r1,
-   unjudged. A second path: a ranged victim within 8 yd of the main tank gasses
-   it with enough players outside (icch5 2:27).
-2. A new Big Ooze's opening swing, 25N 57 of 72, 25H 122. No stand answers
+1. A new Big Ooze's opening swing, 25H 116, 25N 58 of 79. No stand answers
    it. Q1.
-3. Other Big Ooze melee, 25H 46 (ranged 20, kiter 13, melee 7, healers 6),
-   and Radiating Ooze 30, late in long pulls.
-4. His first swings at 0:01 on melee, 4 at 25N and 4 at 25H: DC engages from
-   27 yd. Generic, not picked.
-5. A flood leaves 8-9 outer slots for 9-10 ranged: ranged overflow inward and
-   healers outward. Q2 if 1 persists.
+2. Vile Gas short casts outside explosions, 25H 72 casts, 73 gas + 7 his
+   melee deaths: ranged held inner slots (swapped by a flood, never sent back)
+   and dead ranged late in long pulls. Fix in r2.
+3. Vile Gas on the melee pile under explosion marks, 25H 24 casts, 57 gas + 3
+   his melee deaths: the pile dodges 15-19 yd out together. Fix in r2.
+4. Other Big Ooze melee 25H 67 and Radiating Ooze 34, late in long pulls.
+5. His first swings at 0:01 on melee: DC engages from 27 yd. Generic, not
+   picked.
 
 **Fixes in place:**
 
-- r1: heroic outer-slot holders beyond the gas pick range keep out of it: their
-  dodges try spots 2 yd past it first, walks outside it (`rf.dodge` branch
-  `out`), unless a flood ticks or is 1.5 s from ticking on them; their slot
-  walks round the outer ring by 15-degree points. Verdict pending.
+- r1: heroic outer-slot holders keep out of his pick range in dodges (`out`)
+  and slot walks. Verdict on `fbd076c73`: holds, partial: short casts outside
+  explosions 113 to 72 (A 42 to 24, B 28 to 24, C 43 to 24), his melee on a
+  confused tank 46 to 26; deaths on short casts barely moved (79 to 73 gas).
+- r2: heroic healers and ranged return to their own ring once it has room;
+  heroic melee and his tank dodge inside his pick range (`in`). Pending.
 
 **Tried and rejected:**
 
@@ -67,7 +70,7 @@ B 2, C 4), 427 deaths.
 buff off; two tanks for every boss, no third; four healers at 25 unless a fifth
 is shown necessary; the loop runs without asking. Done call: 8 of 10 clean per
 roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
-`e01f91cf8`, 25H not.
+`e01f91cf8` and `fbd076c73`, 25H not.
 
 **Open questions:**
 
@@ -76,59 +79,84 @@ roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
   Shield, Ice Block, Deterrence), else a paladin bot's Hand of Protection,
   else nothing. Costs a 5-minute cooldown and Forbearance; covers 4-5 births a
   pull only with two or three paladins. Recommendation: yes, it is the top
-  25N death and the second at 25H.
+  death at 25N and at 25H (116 of 444 on `fbd076c73`).
 - Q2 (r1): on heroic, healers to the outer ring so 8 stay beyond the pick
-  range through a flood. Costs heal reach to the main tank (outer slots are
-  up to 26.5 yd from him) and makes healers gas targets. Recommendation: only if the
-  r1 window still shows early `short` casts.
+  range through a flood. Costs heal reach to the main tank (outer slots are up
+  to 26.5 yd from him) and makes healers gas targets. Recommendation: hold
+  until the r2 ring return is judged; most remaining short casts had ranged
+  on inner slots with outer slots free, which healers outward would not fix.
 
-## Round 1 (build `e01f91cf8`)
+## Round 2 (build `fbd076c73`)
 
-Read: `w126-rotface-25n-job9.md`, `w126-rotface-25h-job10.md`; all 60 traces
-(25N `631_223`-`631_277`, 25H `631_253`-`631_300`) by scratch scans: deaths
-by root cause, gas cast geometry, births, flood dodges, and a simulation of
-outer-slot holders kept outside. Then the new `--vilegas` and `--births` on
-`631_253` (icch5, kill, 6 deaths) and `631_283` (icch4, wipe, 33).
+Read: `w128-rotface-25n-job9.md`, `w128-rotface-25h-job10.md`; all 30 25H
+traces (`631_269`-`631_301`) and the 30 of `e01f91cf8` by scratch scans: each
+gas cast's victim, its yards from him, the hit set, deaths up to the next
+cast, time since the last explosion; who stood inside on short casts; melee
+beyond his pick range after each explosion; a replay of each explosion's
+marks for spots inside his pick range; time per role on the other ring. Then
+the new `--bursts`, `--vilegas` and `--spread` on `631_292` (icch9, kill, 14).
 
-Deaths by mechanic (report): 25N Big Ooze melee 67, his melee 4 (0:01),
-explosion 1. 25H Big Ooze melee 168, his melee 87, Vile Gas 73174 85, 73020
-32, Radiating Ooze 30, Weak Radiating Ooze 13, explosion 6, Mutated Infection
-5, Slime Spray 1. By root cause, 25H: a new Big Ooze's opening swing 122, gas
-117, his melee on non-tanks while a tank was confused 46, other Big Ooze melee
-46, Radiating Ooze 30, his melee on a tank 13, after both tanks died 13, Weak
-Radiating 13; 25N: opening swing 57 of 72.
+Deaths by mechanic (report): 25N Big Ooze melee 71 (58 opening swings),
+explosion 3, Radiating Ooze 3, his melee 2. 25H Big Ooze melee 183 (116
+opening swings), 73174 109, his melee 59, 73020 37, Radiating Ooze 34,
+explosion 10, flood 4, Weak Radiating 3, Mutated Infection 3, Slime Spray 2.
+Gas casts by cause (552 casts, 146 gas and 26 his-melee deaths): short and
+outside explosions 72 casts, 73 + 7 (melee victims 23 casts, 57 + 5); under
+explosion marks with a melee victim 24 casts, 57 + 3; the rest 16 + 16.
 
-**Picked: the Vile Gas cascade (163).** Root cause: `boss_rotface.cpp:315`
-`SelectTargetList(targets, minTargets, Random, 0, -5.0f, true)` takes players
-beyond 5 yd plus both combat reaches (14.5 yd) only while 8 stand there, else
-anyone. 133 of 556 casts found fewer, 29 of the 322 with two or fewer dead.
-Those early ones cluster at flood handovers (0:33-0:38, then every 25 s): outer
-ranged dodged the warning inward (`rf.dodge flood move 8-10`, the nearest
-clear spot lies toward him), walked chords through the middle to new slots, or
-overflowed to inner slots. Trace: icch4 `0:38.357 rf.vilegas Ichean` (melee),
-`out 7`; 73020 at 0:41.93 on 10 (8 melee, the main tank Icheam); Icheai,
-Icheat, Icheaf dead at 0:43.92 (73174/73020), Icheai and Icheay at 0:45.92.
-A gassed tank: icch5 `2:27.277 rf.vilegas Ichfas`, 73020 at 2:30.30 on
-Ichfas, Ichfay and the main tank Ichfaa; 69248 on Ichfaa at 2:33.77; Ichfap
-(ranged) dies to his 46.3k melee at 2:35.44. Core: `ThreatManager.cpp:129`
-suppresses a confused victim that isn't taunting. Simulation: with outer-slot
-holders kept outside, early short casts fall from 29 to 6 (late 104 to 89).
+**Verdict on r1** per composition, short casts outside explosions and their
+gas + his-melee deaths, `e01f91cf8` to `fbd076c73`: A 42 to 24 casts, 29 to
+27 deaths; B 28 to 24, 24 to 34; C 43 to 24, 44 to 19. Holds, partial: fewer
+short casts, half the deaths to his melee on a confused tank, but the short
+casts left still find the pile. The rise in gas deaths (117 to 146) is the
+explosion path, 8 to 57 deaths; melee stood beyond his pick range after
+explosions as often on both builds (54% / 55% at 4 s), and r1 never touched
+melee, so no regression call from one build.
 
-**Fix** (bug within the decision "healers inside 14.5 yd, ranged outside";
-heroic only, Rotface files only): `KeepsOutOfVileGasPick` and
-`VileGasPickCircle` (`RotfaceStands.cpp:302-313`, constants `RF_VILE_GAS_PICK`,
-`RF_VILE_GAS_PICK_MARGIN` in `RotfaceCommon.h`). `FindRfDodgeSpot`
-(`RotfaceHazards.cpp:188-254`) tries an `out` attempt after the melee one: no
-spot or walk inside min(pick + 2, own distance - 0.5); skipped inside a ticking
-flood or its last 1.5 s. `GetRfStandWalk` routes through `RouteRoundGasPick`
-(`RotfaceStands.cpp:105`): the outer-ring point nearest the slot, every 15
-degrees, whose leg stays outside the pick range, off hazards and out of the
-spray; with none, a straight walk. Reader: `--births` (birth, opening swing, death, kiter distance) and
-`--vilegas` (`out`, `hit`, `short`, gas deaths, deaths to his melee on a
-confused tank), both in `--summary`, with tests. Same code at 10 and 25; normal
-unchanged. Shared code: none.
+**Picked: Vile Gas on the melee pile**, both remaining paths, independent
+and each small.
 
-**Next window should show:** 25N as on `e01f91cf8`. 25H: `--vilegas` near no
-`short` cast before 2:00 and fewer overall, fewer gas deaths and fewer killed
-by his melee on a confused tank; `--dodges` `flood out` rows in place of most
-outer ranged `flood move`. Then pick Q1's answer or the second gas path.
+Root cause 1, short casts: `AssignSlots` kept any held usable slot whatever
+its ring (`RotfaceStands.cpp:176-190` before), so a ranged a flood pushed onto
+an inner slot stayed there after the flood moved on. In 10 pulls ranged held
+inner slots 6.9k s (20% of their slot time), 6.6k s in spans over 30 s, while
+5-8 outer slots stood unheld in 92% of those samples. 37 of the 72 short
+casts would have had 8 beyond with those ranged outside; 61 gas + 3 his-melee
+deaths fell after them. Trace: icch11 `631_269` 0:53.101 `out 6`, three ranged
+on inner slots, `rf.vilegas` Ichlax (melee, 5 yd), hit 9, 7 died.
+
+Root cause 2, explosion: a melee bot's first dodge (within 9 yd of him, clear
+by 2.5 yd, walk clean) finds nothing among the pile's, the tank's and the
+pets' marks, so the pile takes `mark cross 12-14` to 15-19 yd and stays until
+the last mark lands (`IsRfHazardHeld`, `RotfaceHazards.cpp:305`): 393 of 791
+melee beyond 14.5 yd 2 s after the marks, 450 of 785 at 6 s. A cast picks
+among the ~20 beyond, the pile included: icch9 `631_292` explosion 3:18.8,
+`mark cross 12` on every melee at 3:23, `3:27.112 rf.vilegas Ichjaj` (melee,
+19 yd, out 22), hit 10, 6 died. On all 24 such casts the non-melee beyond his
+range numbered 8 or more, so a pile kept inside is not picked. The replay
+finds a spot within 13.5 yd of him clear of every mark by 0.75 yd for 79% of
+melee (64% within 12.5).
+
+**Fix** (bugs within "healers inside 14.5 yd, ranged outside" and "melee and
+the main tank within 9 yd of him first"; heroic only, Rotface files only):
+
+- `AssignSlots` (`RotfaceStands.cpp:175-219`): a healer or ranged on the
+  other ring keeps its slot only while its own ring has no usable free slot;
+  else it is re-placed after those who lost theirs. Not the lone healer.
+- `FindRfDodgeSpot` (`RotfaceHazards.cpp:180-287`): melee duty bots (melee
+  damage dealers, the holder) try `in` after `move` within 9 yd: inside
+  `VileGasKeepIn` (his pick range less 1 yd, 13.5), clear by 2.5 then 0.75
+  yd, the walk free to cross marks more than 2.5 s from landing, on a 1 yd /
+  11.25 degree grid capped at that reach. `VileGasKeepIn` in
+  `RotfaceStands.cpp`, `RF_VILE_GAS_KEEP_IN_MARGIN` in `RotfaceCommon.h`.
+- Reader: `--bursts` (each explosion: ooze yards, melee beyond his pick range
+  2 and 6 s after the marks, their mark dodges), `--vilegas` tags `marks` and
+  `died`, `--spread` time on the other ring; tests.
+
+Same code at 10 and 25; normal unchanged. Shared code: none.
+
+**Next window should show:** 25N as on `fbd076c73`. 25H: `--bursts` melee
+beyond his pick range well under 393/791 and 450/785, with `mark in` dodges;
+`--vilegas` melee victims tagged `marks` near none (27 casts, 60 deaths);
+short casts under 72 and their deaths under 80; `--spread` ranged on inner
+slots well under 23.8k s over 30 pulls. Then Q1's answer.

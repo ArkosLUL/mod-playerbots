@@ -144,6 +144,15 @@ def pull(boss: str = "rotface", diff: int = 3) -> list[dict]:
     ]
 
 
+def burst_pull() -> list[dict]:
+    later = snap(18000, AEGIS)
+    for row in later["u"]:
+        if row[0] == STRIKE:
+            row[1], row[2] = 16.0, 0.0
+    return pull() + [{"t": 12000, "e": "cast", "s": OOZE_A, "sp": 69839, "tgt": 0, "ct": 4000}, later,
+                     note(16200, STRIKE, "rf.dodge", "mark in 9"), note(16400, STRIKE, "rf.dodge", "hold")]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -211,10 +220,15 @@ class Spread(unittest.TestCase):
             "SPREAD\n"
             "  flood: NE@0:08.000, NW@0:33.000\n"
             "  ooze spot: SW@0:04.000, none@0:40.000\n"
+            "  on the other ring: ranged on inner slots 0.0 s, healers on outer slots 0.0 s\n"
             "\n"
             "  rf.slot per bot, each slot it held\n"
             "    Arcane          outer 7@0:00.100, outer 12@0:09.000\n"
             "    Mend            inner 1@0:00.100\n"))
+
+    def test_time_on_the_other_ring(self):
+        records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
+        self.assertEqual(rf.other_ring_ms(load(records)), (4000, 30000))
 
     def test_slot_names(self):
         self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20")],
@@ -251,10 +265,16 @@ class VileGas(unittest.TestCase):
 
     def test_section_marks_humans_and_short_casts(self):
         text = printed(rf.show_vilegas, load(pull()))
-        self.assertIn("  3 cast(s), 3 with fewer than 8 beyond 14.5 yd of him, 1 hitting more than one; "
-                      "1 gas death(s), 1 killed by his melee while a tank was confused\n", text)
+        self.assertIn("  3 cast(s), 3 with fewer than 8 beyond 14.5 yd of him, 1 hitting more than one, 0 while "
+                      "explosion marks flew; 1 gas death(s), 1 killed by his melee while a tank was confused\n", text)
         self.assertIn("     0:35.000  Arkos (human) ranged      out  3  hit 1  short\n", text)
         self.assertIn("  by victim: Arcane 2, Arkos 1\n", text)
+
+    def test_rows_tag_casts_under_explosion_marks_and_the_deaths_after_them(self):
+        text = printed(rf.show_vilegas, load(burst_pull()))
+        self.assertIn(", 1 while explosion marks flew;", text)
+        self.assertIn("     0:15.000  Arcane ranged             out  3  hit 2  short  marks  died 1\n", text)
+        self.assertIn("     0:40.000  Arcane ranged             out  4  hit 0  short  died 1\n", text)
 
     def test_ten_man_needs_three(self):
         text = printed(rf.show_vilegas, load(pull(diff=2)))
@@ -264,6 +284,22 @@ class VileGas(unittest.TestCase):
     def test_normal_mode_has_none(self):
         self.assertIn("normal mode: Putricide casts no Vile Gas on Rotface",
                       printed(rf.show_vilegas, load(pull(diff=1))))
+
+
+class Bursts(unittest.TestCase):
+    def test_rows_count_melee_beyond_his_pick_range_and_their_mark_dodges(self):
+        rows = rf.burst_rows(load(burst_pull()))
+        self.assertEqual([(row["t"], round(row["yards"]), row["out"], dict(row["dodges"])) for row in rows],
+                         [(12000, 30, [(1, 1), (1, 1)], {"mark in": 1})])
+
+    def test_section(self):
+        self.assertEqual(printed(rf.show_bursts, load(burst_pull())), (
+            "BURSTS\n"
+            "  1 explosion(s); melee beyond 14.5 yd of him 2 s / 6 s after the marks: 1/1, 1/1\n"
+            "     0:12.000  ooze 30 yd from him  melee out 1/1, 1/1  dodges: mark in 1\n"))
+
+    def test_none_cast(self):
+        self.assertIn("  no Unstable Ooze Explosion cast\n", printed(rf.show_bursts, load(pull())))
 
 
 class Cheats(unittest.TestCase):

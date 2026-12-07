@@ -73,6 +73,7 @@ constexpr float RF_MARK_RADIUS = 6.0f;
 constexpr float RF_VILE_GAS_RADIUS = 8.0f;
 constexpr float RF_VILE_GAS_PICK = 5.0f;
 constexpr float RF_VILE_GAS_PICK_MARGIN = 2.0f;
+constexpr float RF_VILE_GAS_KEEP_IN_MARGIN = 1.0f;
 constexpr float RF_RADIATING_RADIUS = 10.0f;
 constexpr float RF_MERGE_RADIUS = 8.0f;
 constexpr float RF_SPRAY_ARC_DEG = 25.0f;
