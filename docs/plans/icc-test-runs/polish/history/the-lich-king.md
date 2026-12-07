@@ -218,3 +218,87 @@ winter far under 478; `lk.line` only with one alive under 72%; `lk.addbrake`
 present, its time and the kill time saying whether the cap needs
 Misdirection; no rise in Necrotic Plague deaths. 25h: fewer Shambling deaths
 (161 melee, 76 Shockwave); Infest unchanged.
+
+## Round 4 (build `d98c29b4a`)
+
+**Read:** `w129-the-lich-king-25n-job7.md` and `w129-the-lich-king-25h-job8.md`
+(head `d98c29b4a`, 30 pulls each, one per pool), and all 60 traces through
+the reader and scratch scripts (per Shockwave cast its victim at landing, the
+distance and every hit; stuns on Shamblings; each Shambling's kill time;
+phases reached; Shambling deaths split by phase); rows cited from 25n
+`631_218_…_1796661371` and `631_237_…_1796661496`.
+
+**Deaths per composition** (top mechanics over 10 pulls; wipe range):
+
+- 25n A 4:26-8:51: Raging Spirit 98, Soul Shriek 53, Shockwave 42, Shambling
+  35, his melee 31.
+- 25n B 1:40-5:33: Shockwave 84, Raging Spirit 64, Shambling 58, his melee 54.
+- 25n C 1:47-5:30: Shockwave 103, his melee 53, Raging Spirit 49, Shambling 44.
+- 25h A 1:34-2:21: Infest 151, ghouls 55, his melee 47, Shambling 46.
+- 25h B 1:01-2:18: Infest 110, Shambling 58, his melee 52, ghouls 48.
+- 25h C 1:31-2:21: Infest 100, Shambling 67, his melee 52, ghouls 50.
+
+**Verdict on r3:** works for its target at 25n. `--shamblings` sends 16-19 DPS
+to each Shambling from about 0:21, 1:22, 2:22 and 3:22; 96 are `gone`, 11-72
+s after the DPS start (median A 31, B 37, C 37 s), and 10 are alive at the
+first winter (60 of 60 on `3a80eba9f`). The first winter moves from 1:44-2:05
+to 2:53-4:20 and phase two comes in 15 of 30 (A 8, B 4, C 3). Shambling
+deaths at 25n drop from 478 to 366, but the mix moved: phase one now carries
+Shockwave 196 (A 22, B 78, C 96) and melee 80, so B and C wipe in phase one in
+9 of 20 pulls. 25h: 7 killed (A 6, C 1, 35-76 s), `lk.line` never fires (he
+stays over 72%), Shambling melee 172 and Shockwave 110 against 161 and 76.
+`lk.addbrake` totals 0:26-11:09 per pull.
+
+**Picked:** Shockwave, 339 deaths (with Shambling melee 308 the top family at
+647); not the r2-r3 failure (Shamblings alive into the winter), which r3 fixed.
+
+**Root cause**, two bugs against the intent that cones go off the raid:
+
+1. Melee inside its boundary. The core's cone check passes any target within
+   `IsWithinBoundaryRadius`, exact distance under max(its boundary radius,
+   `MIN_MELEE_REACH` 2.0) at any bearing. `ReachCombatTo` (MeleeDistance 0.75)
+   parks melee 0.3-2 yd off a target that moves and, once in range, never
+   moves them out. `631_218` 1:42.180: reach melee puts Icodas at (96, 20.3),
+   1.4 yd from Shambling 733; he is 0.6 yd off when its 2:03.5 Shockwave kills
+   6 inside. About 10% of standing melee samples sit within 2 yd. `--shockwave`
+   inside deaths: 25n 77, 25h 48 (12 and 1 on `3a80eba9f`, before DPS joined).
+2. Casts 6 yd or more from its victim: 25n 28 of 154 kill 105, 25h 19 of 76
+   kill 25; most follow a stun within 8 s. r3's `tanked` asked only that the
+   victim be a tank, so DPS piled on a Shambling pinned away from its tank and
+   took its threat. `631_237` Shambling 652 is pinned at (188, 4.7) from
+   0:26.9 to 0:35.2 (pet Intimidation 0:23.1, holder HoJ 0:26.5, Charge Stun
+   0:28.5, HoJ 0:32.5, Intercept 0:34.4); its 0:38.17 Shockwave flips mid-cast
+   to Icndas, a feral druid carrying Icndag's Tricks of the Trade, and kills
+   14. `631_218` Shambling 647 stands 26.6 yd off its tank at 0:36.7.
+
+**Fix** (`src/Ai/Raid/ICC/LichKing/`):
+
+- `State/LichKingTick.cpp:113` `Scan`: `AddInfo::held` replaces `tanked`: its
+  victim a tank player in its melee reach, then kept while within 8 yd
+  (`LkState::heldAdds`); `Jobs/LichKingTanks.cpp:285` `KillableShambling`
+  reads it, so the pick and the add brake wait until it stands at its tank
+  (`lk.line` still holds him while any Shambling lives).
+- `Jobs/LichKingWalks.cpp:75` `UpdateBoundary`: a melee DPS whose pick is a
+  Shambling on someone else, or with no pick (braked) the nearest Shambling
+  (review fix: braked melee idle inside took 22 of the 132 inside hits),
+  within 3 yd of its centre (3.5 once stepping),
+  walks to the nearest of 16 spots 4 yd out on its back half, floor-checked
+  and clear of traps (`WalkKind::Boundary` after plague, before trap reach;
+  `GetLkStandWalk` runs it); probe `lk.boundary`. `TickLkEncounter` now
+  computes the pick for melee DPS in phase one while a Shambling exists.
+- Reader `--shockwave` (in `--summary`): per cast the victim and its distance,
+  others hit inside 2 yd and in the cone, deaths; `lk.boundary` steps; tests.
+- Boss doc: Shambling row, Duties (boundary, held), Decisions, Known gaps,
+  Test runs; `docs/engine/pitfalls.md` cone entry: reach melee keeps nobody
+  out.
+
+Not fixed: stuns from the holder and pets still pin one away from its tank,
+now with no DPS on it; ranged flips at 25h; Tricks of the Trade on melee DPS.
+
+Shared code: none. pb-check (`PB_JOBS=4`) green.
+
+**Next window should show:** `--shockwave` no one inside and far casts rare;
+Shockwave deaths far under 229 (25n) and 110 (25h); `lk.boundary` steps in
+most 25n pulls; `--shamblings` DPS a few seconds later than now with kill
+times like 11-72 s; B and C reaching the first winter like A; Shambling melee
+deaths in phase one not above 80 at 25n.

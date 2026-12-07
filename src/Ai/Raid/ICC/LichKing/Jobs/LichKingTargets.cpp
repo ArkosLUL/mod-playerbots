@@ -124,6 +124,8 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
     if (!IsRaidDpsBot(bot))
         return nullptr;
 
+    LkBotState const* bs = BotOf(st, bot);
+    auto const braked = [&](ObjectGuid const& guid) { return bs && bs->brakedAdds.count(guid); };
     if (ranged)
     {
         SphereInfo const* nearest = nullptr;
@@ -141,11 +143,19 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
     else
     {
         if (SpiritInfo const* spirit = HeldSpirit(st))
+        {
+            if (braked(spirit->guid))
+            {
+                rule = "spiritbrake";
+                return nullptr;
+            }
+
             if (Unit* unit = FoeOf(bot, spirit->guid))
             {
                 rule = "spirit";
                 return unit;
             }
+        }
 
         if (AddInfo const* add = HeldLeftover(st))
             if (Unit* unit = FoeOf(bot, add->guid))
@@ -155,8 +165,8 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
             }
     }
 
-    if (SpiritInfo const* spirit =
-            Lowest<SpiritInfo>(st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos); }))
+    if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
+            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {
             rule = "spirit";
@@ -169,6 +179,9 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
             rule = "leftover";
             return unit;
         }
+
+    if (bs && !bs->brakedAdds.empty())
+        rule = "spiritbrake";
 
     return nullptr;
 }
@@ -331,7 +344,9 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
             }
     }
 
-    if (SpiritInfo const* spirit = Lowest<SpiritInfo>(st.spirits, [](SpiritInfo const& s) { return s.inCombat; }))
+    LkBotState const* bs = BotOf(st, bot);
+    if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
+            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)); }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {
             rule = "spirit";

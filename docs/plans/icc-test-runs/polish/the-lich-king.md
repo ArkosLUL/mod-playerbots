@@ -7,9 +7,9 @@ can't see; DC picks Tirion's gossip, his intro (about 60 s) replays every pull
 and ends with the Lich King attacking; Tirion respawns 20 s after a wipe; the
 ICC zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers.
 Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
-`--summary` prints `--shamblings`, `--shockwave` and `--infest`), tests in
-`tools/botobs/tests/test_the_lich_king.py`. Mechanics and decisions:
-`docs/raids/icecrown-citadel/the-lich-king.md`. Older rounds:
+`--summary` prints `--shamblings`, `--shockwave`, `--spirits` and
+`--infest`), tests in `tools/botobs/tests/test_the_lich_king.py`. Mechanics
+and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`. Older rounds:
 `history/the-lich-king.md`.
 
 ## State
@@ -17,7 +17,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
-**Fight model** (builds `71cd04ca2` to `d98c29b4a`):
+**Fight model** (builds `71cd04ca2` to `4f95646ef`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5). Ghouls spawn
   beside him (155-205°, 20-24 yd) at 10 s then every 30 s; Shamblings spawn in
@@ -28,61 +28,66 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   5 s before each Shambling.
 - Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. With
   every DPS on him the raid takes him to 76-79% by 1:20 at 25n and 86-93% at
-  25h. Since r3 the DPS kill each held Shambling: at 25n in 11-72 s from
-  their start (median 31-37 s per comp), 96 killed over 30 pulls; at 25h 7.
+  25h. Since r4 the DPS start on a Shambling once it stands at its tank: at
+  25n 99 of 104 die, 8-55 s after the DPS start (median 29 s); at 25h 16 of
+  59, in 38-68 s.
 - A Shambling's swing on a non-tank is 30-78k and kills in under half a
   second. Its Shockwave (every 20-25 s, 1.25 s cast) goes at its victim from
   wherever it stands and hits the cone plus anyone within 2 yd of its centre
-  at any bearing; a victim change mid-cast turns the cone.
-- Class stuns pin a Shambling away from its tank (25n: HoJ 93, Charge Stun 75,
-  Intimidation 59, Intercept 91, Deep Freeze 27, Gnaw 24, Bash 8); DPS
-  threat and Tricks of the Trade then flip it to a melee DPS.
+  at any bearing; a victim change mid-cast turns the cone. Class stuns still
+  pin one away from its tank now and then (casts 6 yd or more off: 25n 4,
+  25h 9).
 - Infest lands at about 0:07, 0:30, 0:52 and 1:15. At 25h the first two clear
   (median 4-5 s), the third leaves a third of the raid dying under it with the
   lowest healer still at about 67% mana (throughput, not mana); the holder and
   the free tank fall around it, then his melee and the ghouls finish the raid:
-  wipes 1:01-2:21, never out of phase one.
-- At 25n phase one now holds to 2:53-4:20 where Shockwave lets it (A 10 of
-  10, B 5, C 6); in the first winter the Raging Spirits (melee, Soul Shriek)
-  kill the tank cluster; phase two in 15 of 30, the second winter once.
+  wipes 1:16-2:31, never out of phase one.
+- At 25n the first winter comes in 26 of 30 pulls, phase two in 25, the
+  second winter twice. Each winter a Raging Spirit (2.66M) spawns every 20 s,
+  rooted 3 s, then attacks its top threat; the spirit tank's taunt matches
+  that and forces it for 3 s, after which a member past 110% (melee) or 130%
+  (ranged) of the tank takes it. Soul Shriek is a 15 yd cone at its victim.
+  Leftover spirits go to the free tank at (20, 4) in phase two, 9 yd from the
+  stack at K2.
 
-**Compositions on `d98c29b4a`** (10 pulls each, all wipes, 0 of 10 clean):
+**Compositions on `4f95646ef`** (10 pulls each, all wipes, 0 of 10 clean):
 
 | | 25n | 25h |
 |---|---|---|
-| A | 4:26-8:51, phase two 8; Raging Spirit 98, Soul Shriek 53, Shockwave 42 | 1:34-2:21; Infest 151, ghouls 55, his melee 47, Shambling 46 |
-| B | 1:40-5:33, phase two 4; Shockwave 84, Raging Spirit 64, Shambling 58 | 1:01-2:18; Infest 110, Shambling 58, his melee 52, ghouls 48 |
-| C | 1:47-5:30, phase two 3; Shockwave 103, his melee 53, Raging Spirit 49 | 1:31-2:21; Infest 100, Shambling 67, his melee 52, ghouls 50 |
+| A | 4:31-11:24, phase two 10, winter2 1; Raging Spirit 109, Soul Shriek 71, his melee 46, Infest 40 | 1:42-2:23; Infest 149, ghouls 65, his melee 44, Shambling 40 |
+| B | 3:48-5:53, phase two 5, 4 wipe in phase one; his melee 91, Raging Spirit 83, Shockwave 49, Shambling 34 | 1:16-1:50; Infest 129, his melee 58, Shambling 56, ghouls 41 |
+| C | 4:15-15:04, phase two 10, winter2 1; Raging Spirit 100, Soul Shriek 97, his melee 55, Infest 21 | 1:24-2:31; Infest 119, his melee 71, ghouls 64, Shambling 46 |
 
-**Open failures**, ranked by deaths over the 60 pulls on `d98c29b4a`:
+**Open failures**, ranked by deaths over the 60 pulls on `4f95646ef`:
 
-1. Shamblings: Shockwave 339 (25n 229, 196 of them in phase one; 25h 110),
-   melee 308. r4 targets Shockwave.
-2. Infest at 25h: 361 (third cast onward).
-3. First-winter Raging Spirits at 25n: melee 211, Soul Shriek 85.
-4. His melee: 151 at 25h, 138 at 25n.
-5. Drudge Ghoul melee: 153 at 25h, 33 at 25n.
+1. Raging Spirits at 25n: melee 292, Soul Shriek 194. r5 targets the first
+   winter's melee (165 there) and the free spirit tank's deaths.
+2. Infest at 25h: 397 (25n 63).
+3. His melee: 192 at 25n (59 on tanks: phase one 24, phase two 35; not split
+   further), 173 at 25h.
+4. Drudge Ghoul melee: 170 at 25h, 22 at 25n.
+5. Shamblings: melee 142 at 25h, 44 at 25n; Shockwave 65 at 25n, 58 at 25h.
+6. Soul Shriek outside the winter spots: 25n 29 casts hit 209 at the phase
+   two stack, 9 hit 42 at the Quake hold (open question 1).
 
 **Fixes in place:**
 
 - r1: no non-tank on-attacker DoTs, no healer target pickers, no Army of the
   Dead in phase one and the winters; the free tank taunts Shamblings first,
   holds its taunt off ghouls while one emerges, picks its own Shambling first.
-  Verdict: works in all six comps (early Shambling deaths gone in 26 of 30
-  25n pulls).
+  Verdict: works in all six comps.
 - r2: the free tank taunts and picks a Shambling in its emerge's last 1.5 s
   (`emerge`), and spares ghouls its taunt 55.5-63 s after the last Shambling
-  appeared. Verdict: works at 25n (54 of 60 first on a tank) and for 25h's
-  first Shambling (28 of 30).
+  appeared. Verdict: works at 25n and for 25h's first Shambling.
 - r3 (decision 11): DPS kill each held Shambling, lowest first, ranged within
   30 yd; a per-Shambling threat brake (`lk.addbrake`); every non-holder off him
   at 72% while a Shambling lives (`lk.line`). Verdict: works at 25n (alive at
-  the first winter from 60 of 60 to 10, the winter from 1:44-2:05 to
-  2:53-4:20), but its deaths moved into phase one as Shockwave (r4); at 25h
-  kills stay rare.
-- r4: a Shambling is killable only once held (its victim a tank in its melee
-  reach, then within 8 yd), and melee DPS step out of its 2 yd boundary
-  (`lk.boundary`). Verdict: pending.
+  the first winter from 60 of 60 to 10); at 25h kills stay rare.
+- r4: a Shambling is killable only once held at its tank, and melee DPS step
+  out of its 2 yd boundary (`lk.boundary`). Verdict: works; Shockwave 229 to
+  65 (25n) and 110 to 58 (25h), inside-boundary deaths 77 to 2 and 48 to 2.
+- r5: winter healers first in the tank cluster; DPS threat brake on held
+  Raging Spirits (`lk.spiritbrake`). Verdict: pending.
 
 **Ideas tried and rejected:**
 
@@ -97,102 +102,106 @@ druids Innervate healers (8), DPS kill each Shambling once the add tank holds
 it, him above 70% while one lives (11, in since r3; "holds" read as "stands at
 its tank" since r4).
 
-**Open questions:** none.
+**Open questions:**
+
+1. Phase two keeps every leftover spirit on the free tank at (20, 4), 9 yd
+   from the stack (boss doc Layout, from the WT diagram), so Soul Shriek's
+   15 yd cone sweeps the stack: 29 casts hit 209 members at 25n, 8 tank
+   deaths. Recommendation: while a spirit lives, the free tank holds it 12 yd
+   or more north of him on the holder's side, spirit between them and the
+   free tank outward, so the cone points away from K2; back to (20, 4) once
+   none lives. The holder and the stack stay as they are.
 
 **Watch next:**
 
-- r4: `--shockwave` no one inside the boundary and far casts rare; Shockwave
-  deaths far under 229 (25n) and 110 (25h); `lk.boundary` steps; B and C
-  reaching the winter like A. If far casts stay: stuns the holder and pets
-  still land (next idea: no stun on a Shambling away from its tank), ranged
-  flips at 25h 1.5-3.5 s after DPS start, Tricks of the Trade onto melee DPS
-  (generic, `RogueValues.h`).
+- r5 (25n, `--spirits`): the (7, 62) spirit tank dying in the first winter far
+  under 17 of 24, its nearest healer about 13 yd (44) and its healing over
+  1.8k/s; spirits leaving a live tank near 0 (89 per 30 pulls, 67 in the first
+  winter) and deaths "after it left a live tank" far under 142;
+  `lk.spiritbrake` present; the first spirit's life not far over 35 s (median,
+  23-54 s). If spirits outlive the winter: the cap needs a looser share or
+  Misdirection and Tricks of the Trade on the spirit tanks.
 - 25h Infest, the largest single mechanic: the healers keep mana but clear
   too slowly. Next ideas, before any fifth healer: heal the member nearest
   90% first, healer idle time (priests' wands), tank buttons while the holder
   is under it.
-- Raging Spirits in the first winter, now the top killer at 25n A.
+- His melee at 25n, mostly B: split by who held him and when.
 
-## Round 4
+## Round 5
 
-**Read:** `w129-the-lich-king-25n-job7.md` and `w129-the-lich-king-25h-job8.md`
-(head `d98c29b4a`, 30 pulls each, one per pool), and all 60 traces through
-the reader and scratch scripts (per Shockwave cast its victim at landing, the
-distance and every hit; stuns on Shamblings; each Shambling's kill time;
-phases reached; Shambling deaths split by phase); rows cited from 25n
-`631_218_…_1796661371` and `631_237_…_1796661496`.
+**Read:** `w131-the-lich-king-25n-job5.md` and `w131-the-lich-king-25h-job6.md`
+(head `4f95646ef`, 30 pulls each, one per pool), and all 60 traces through
+the reader (`--phases`, `--shamblings`, `--shockwave`, the new `--spirits`)
+and scratch scripts (each first-winter spirit's victim changes against the
+taunts and hits on it; first-winter deaths by role; Soul Shriek casts and hits
+by phase and radius; the winter slots); rows cited from 25n
+`631_154_…_1796667468` (iccn28) and `631_138_…_1796667379` (iccn14).
 
-**Deaths per composition** (top mechanics over 10 pulls; wipe range):
+**Deaths by mechanic:** 25n Raging Spirit melee 292, Soul Shriek 194, his
+melee 192, Shockwave 65, Infest 63, Shambling melee 44, Remorseless Winter 25.
+25h Infest 397, his melee 173, ghouls 170, Shambling melee 142, Shockwave 58.
 
-- 25n A 4:26-8:51: Raging Spirit 98, Soul Shriek 53, Shockwave 42, Shambling
-  35, his melee 31.
-- 25n B 1:40-5:33: Shockwave 84, Raging Spirit 64, Shambling 58, his melee 54.
-- 25n C 1:47-5:30: Shockwave 103, his melee 53, Raging Spirit 49, Shambling 44.
-- 25h A 1:34-2:21: Infest 151, ghouls 55, his melee 47, Shambling 46.
-- 25h B 1:01-2:18: Infest 110, Shambling 58, his melee 52, ghouls 48.
-- 25h C 1:31-2:21: Infest 100, Shambling 67, his melee 52, ghouls 50.
+**Verdict on r4:** works at both. `--shockwave` 25n: 11 casts past their
+victim (28 of 154 casts 6 yd or more off before, now 4, killing 33), 2 inside
+the boundary (77); `lk.boundary` steps in all 30 pulls (626). 25h: 2 inside
+(48), 9 far casts killing 22 (19, 25). Shockwave deaths 229 to 65 and 110 to
+58, Shambling melee 137 to 44 (25n) and 172 to 142 (25h). 25n reaches the
+first winter in 26 (21) and phase two in 25 (15); B's four phase-one wipes
+(iccn5, 17, 23, 26) die to Shockwave, Shambling melee and his melee. 25h kills
+16 Shamblings (7).
 
-**Verdict on r3:** works for its target at 25n. `--shamblings` sends 16-19 DPS
-to each Shambling from about 0:21, 1:22, 2:22 and 3:22; 96 are `gone`, 11-72
-s after the DPS start (median A 31, B 37, C 37 s), and 10 are alive at the
-first winter (60 of 60 on `3a80eba9f`). The first winter moves from 1:44-2:05
-to 2:53-4:20 and phase two comes in 15 of 30 (A 8, B 4, C 3). Shambling
-deaths at 25n drop from 478 to 366, but the mix moved: phase one now carries
-Shockwave 196 (A 22, B 78, C 96) and melee 80, so B and C wipe in phase one in
-9 of 20 pulls. 25h: 7 killed (A 6, C 1, 35-76 s), `lk.line` never fires (he
-stays over 72%), Shambling melee 172 and Shockwave 110 against 161 and 76.
-`lk.addbrake` totals 0:26-11:09 per pull.
+**Picked:** the first winter's Raging Spirits at 25n, the top killer since
+Shockwave fell: melee 165 there (ranged 97, melee 38, tanks 19, healers 11).
 
-**Picked:** Shockwave, 339 deaths (with Shambling melee 308 the top family at
-647); not the r2-r3 failure (Shamblings alive into the winter), which r3 fixed.
+**Root cause**, two bugs against the intent that each spirit stays on its
+spirit tank:
 
-**Root cause**, two bugs against the intent that cones go off the raid:
-
-1. Melee inside its boundary. The core's cone check passes any target within
-   `IsWithinBoundaryRadius`, exact distance under max(its boundary radius,
-   `MIN_MELEE_REACH` 2.0) at any bearing. `ReachCombatTo` (MeleeDistance 0.75)
-   parks melee 0.3-2 yd off a target that moves and, once in range, never
-   moves them out. `631_218` 1:42.180: reach melee puts Icodas at (96, 20.3),
-   1.4 yd from Shambling 733; he is 0.6 yd off when its 2:03.5 Shockwave kills
-   6 inside. About 10% of standing melee samples sit within 2 yd. `--shockwave`
-   inside deaths: 25n 77, 25h 48 (12 and 1 on `3a80eba9f`, before DPS joined).
-2. Casts 6 yd or more from its victim: 25n 28 of 154 kill 105, 25h 19 of 76
-   kill 25; most follow a stun within 8 s. r3's `tanked` asked only that the
-   victim be a tank, so DPS piled on a Shambling pinned away from its tank and
-   took its threat. `631_237` Shambling 652 is pinned at (188, 4.7) from
-   0:26.9 to 0:35.2 (pet Intimidation 0:23.1, holder HoJ 0:26.5, Charge Stun
-   0:28.5, HoJ 0:32.5, Intercept 0:34.4); its 0:38.17 Shockwave flips mid-cast
-   to Icndas, a feral druid carrying Icndag's Tricks of the Trade, and kills
-   14. `631_218` Shambling 647 stands 26.6 yd off its tank at 0:36.7.
+1. The free spirit tank stood out of heal range. `AssignWinterSlots` laid the
+   tank cluster out as tanks, melee, then healers, so the healers took the
+   arc's far east end. `--spirits` winter1: the (7, 62) tank's nearest living
+   healer is a median 44 yd off (heal range 40) and it takes 1.8k/s from
+   healers; it died in 17 of 24 pulls, the (-7, 62) tank (30 yd, 3.1k/s) in 3
+   of 18. iccn28: Icoeam at (7, 62) 1.0k/s, healer 44 yd, died 3:51.480;
+   iccn14: Icnoaa 3.5k/s, healer 44 yd, died 3:45.104. Its spirit then turns
+   on the cluster.
+2. No threat cap on a spirit. The add brake covered only phase-one
+   Shamblings, so DPS on a spirit from its spawn outran the tank's taunt: in
+   the first winter a spirit left a live tank 67 times (to ranged 46, melee
+   19, healers 2), 64 times for a member that hit it in the 4 s before, 36
+   times 2.99-3.28 s after the last taunt on it (the aura's end). iccn28:
+   spirit 781 on a tank after 5.0 s, then 2 flips to melee; 822 after 6.3 s,
+   3 flips to ranged.
 
 **Fix** (`src/Ai/Raid/ICC/LichKing/`):
 
-- `State/LichKingTick.cpp:113` `Scan`: `AddInfo::held` replaces `tanked`: its
-  victim a tank player in its melee reach, then kept while within 8 yd
-  (`LkState::heldAdds`); `Jobs/LichKingTanks.cpp:285` `KillableShambling`
-  reads it, so the pick and the add brake wait until it stands at its tank
-  (`lk.line` still holds him while any Shambling lives).
-- `Jobs/LichKingWalks.cpp:75` `UpdateBoundary`: a melee DPS whose pick is a
-  Shambling on someone else, or with no pick (braked) the nearest Shambling
-  (review fix: braked melee idle inside took 22 of the 132 inside hits),
-  within 3 yd of its centre (3.5 once stepping),
-  walks to the nearest of 16 spots 4 yd out on its back half, floor-checked
-  and clear of traps (`WalkKind::Boundary` after plague, before trap reach;
-  `GetLkStandWalk` runs it); probe `lk.boundary`. `TickLkEncounter` now
-  computes the pick for melee DPS in phase one while a Shambling exists.
-- Reader `--shockwave` (in `--summary`): per cast the victim and its distance,
-  others hit inside 2 yd and in the cone, deaths; `lk.boundary` steps; tests.
-- Boss doc: Shambling row, Duties (boundary, held), Decisions, Known gaps,
-  Test runs; `docs/engine/pitfalls.md` cone entry: reach melee keeps nobody
-  out.
+- `Jobs/LichKingStands.cpp:252` `AssignWinterSlots`: the cluster's healers
+  (half rounded up, 10N all) take the first slots, each followed by one of
+  the tanks and melee (sphere guards in their middle off 10N), then the rest:
+  at 25 the healers stand at (0, 51) and (-6.7, 51), 11-17 yd from both
+  spirit spots.
+- `Jobs/LichKingTanks.cpp:301` `UpdateBrake`: the per-unit DPS threat brake
+  (90% of its tank's threat until 80%) now covers each Raging Spirit in
+  combat on a tank player, in every phase (`LkState::spiritBrake`, probe
+  `lk.spiritbrake`); `IsLkAddBraked` reads both sets, so the brake
+  multiplier, trigger and target hold apply unchanged.
+- `Jobs/LichKingTargets.cpp:124` `WinterPick` and `:344` `LatePhasePick`: DPS
+  skip a spirit they are braked on; a melee bot braked on the held spirit,
+  or any DPS left with nothing, waits (`lk.target` `spiritbrake`).
+- Reader `--spirits` (in `--summary`): per spirit the time to a tank, flips
+  off a live tank by role, its end; deaths to spirits by cause; per winter
+  each spirit tank's healing and nearest healer; `lk.spiritbrake`. `--infest`
+  folds the casts everyone cleared into one line (iccn28 summary 2.4 KB).
+  Tests.
+- Boss doc: Layout, Duties (Brake, pickers), Decisions, Known gaps, Test
+  runs, What a trace answers.
 
-Not fixed: stuns from the holder and pets still pin one away from its tank,
-now with no DPS on it; ranged flips at 25h; Tricks of the Trade on melee DPS.
+Not fixed: Soul Shriek at the stack and the Quake hold (open question 1;
+the hold's 9 casts follow tanks walking in to 38 yd); spirits reaching a
+tank late (median 3.5 s, 18 of 74 over 5 s, 3 never; 71 deaths before a
+tank held one); area damage near a spirit isn't held; his melee at 25n.
 
-Shared code: none. pb-check (`PB_JOBS=4`) green.
+Shared code: none.
 
-**Next window should show:** `--shockwave` no one inside and far casts rare;
-Shockwave deaths far under 229 (25n) and 110 (25h); `lk.boundary` steps in
-most 25n pulls; `--shamblings` DPS a few seconds later than now with kill
-times like 11-72 s; B and C reaching the first winter like A; Shambling melee
-deaths in phase one not above 80 at 25n.
+**Next window should show:** see Watch next r5; also no rise in Pain and
+Suffering or Soul Shriek deaths on healers in the tank cluster, and
+Remorseless Winter deaths not above 25.

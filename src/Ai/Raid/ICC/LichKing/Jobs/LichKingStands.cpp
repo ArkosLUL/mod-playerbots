@@ -250,11 +250,20 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
     }
 
     size_t const tankHealers = st.tenNormal ? healers.size() : (healers.size() + 1) / 2;
-    std::vector<Player*> cluster(tanks);
-    cluster.insert(cluster.end(), melee.begin(), melee.end());
-    cluster.insert(cluster.end(), healers.begin(), healers.begin() + tankHealers);
-    size_t const middle = (cluster.size() / 2) & ~size_t{1};
-    cluster.insert(cluster.begin() + middle, guards.begin(), guards.end());
+    std::vector<Player*> rest(tanks);
+    rest.insert(rest.end(), melee.begin(), melee.end());
+    size_t const middle = (rest.size() / 2) & ~size_t{1};
+    rest.insert(rest.begin() + middle, guards.begin(), guards.end());
+
+    std::vector<Player*> cluster;
+    auto filler = rest.begin();
+    for (size_t i = 0; i < tankHealers; ++i)
+    {
+        cluster.push_back(healers[i]);
+        if (filler != rest.end())
+            cluster.push_back(*filler++);
+    }
+    cluster.insert(cluster.end(), filler, rest.end());
 
     auto const place = [&](Player* member, bool rangedCluster, bool guard)
     {
