@@ -73,8 +73,10 @@ it is within 12 yd of the bot or its target.
 - **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits 24 yd
   in front of its side's middle door, the main tank at the low (-598.0, 2179.0), the other at the high
   (-598.0, 2243.26), in sight of all three of the side's adds ([Line of sight](#line-of-sight)). While it
-  waits, only the stand, the dodges and a battle res move it; it keeps her as target. With one bot tank
-  (the other a human, dead or dominated) that tank owns both sides and stays off the doors.
+  waits, only the stand, the dodges and a battle res move it; it keeps her as target. It walks to the
+  stand only on a straight path clear of every hazard's dodge trigger, or it walks back into what it
+  dodged. With one bot tank (the other a human, dead or dominated) that tank owns both sides and stays
+  off the doors.
 - **Entrance add** (25-man phase 1, 10H phase 2), told by its summon home: it belongs to the bot tank
   nearest it when first seen, her tank excluded in phase 2, re-picked when that tank dies, is dominated or
   becomes her tank (`ldw.entrance`). In phase 1 that tank, not the side rule, picks it up.
@@ -164,7 +166,7 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 - A defensive per unkicked Frostbolt, and the next one each time a button ends under a Deformed Fanatic,
   spends long cooldowns; tank health is unmeasured.
 - Darnavan is outside the kill order.
-- A barrier break while both tanks wait at the doors opens phase 2 with both about 67 yd from her.
+- A barrier break while both tanks wait at the doors opens phase 2 with both about 49 yd from her.
 - The fanatic cap misses heal threat, pets and DoTs already ticking.
 - A free shade victim still gets caught (37 of 96 25H blasts on `fbd076c73`): each dodge leg ends 16 yd
   from where the shade stood, it closes to 12 again, legs run sideways or into a wall, and a cornered bot

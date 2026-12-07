@@ -60,20 +60,26 @@ death, median 2:38, in brackets):
 - R2 shade-cast hold (`icc lady deathwhisper shade cast hold` vetoes) and no
   Dominate Mind duty while chased: verdict due on the next window.
 - R2 door stands (`ldw.door`), entrance add owner (`ldw.entrance`) and hunter
-  Misdirection duty (`ldw.md`), generic Misdirection held in phase 1: verdict
-  due on the next window.
+  Misdirection duty (`ldw.md`), generic Misdirection held in phase 1; the walk
+  to a stand waits while its path enters a hazard: verdict due on the next
+  window.
 
 **Tried and rejected.** None yet.
 
 **User answers in force.** Two tanks, four healers at 25 (no third tank, no fifth
 healer without evidence). The loop runs without asking; plan questions go to the
-user once per window. Phase 1 tanks wait by their side's doors before each wave,
-not on her (plan decision 13); hunters Misdirect the entrance add onto the
-nearer tank as it spawns (decision 14). Done call: 25N met on `e01f91cf8` (30 of
-30) and `fbd076c73` (A 9, B 10, C 10); no change may cost 25N.
+user once per window. Phase 1 tanks wait at their door spawn points before each
+wave, not on her (plan decision 13; the stand moved, see Open questions);
+hunters Misdirect the entrance add onto the nearer tank as it spawns (decision
+14). Done call: 25N met on `e01f91cf8` (30 of 30) and `fbd076c73` (A 9, B 10,
+C 10); no change may cost 25N.
 
 **Open questions.**
 
+- Decision 13 named the door spawn points, but each sits at the back of a walled
+  passage and sees no other door, so a tank there can't see or taunt its side's
+  outer adds. R2 stands it 24 yd in front of the middle door instead, in sight
+  of all three. Recommend keeping it there.
 - Unexplained barrier break: her mana goes from 99.9% to 0 between two
   snapshots. 25N at 18-34 s in 26 of 30 pulls on `e01f91cf8`; 25H at 6-41 s in
   16 of 30 on `fbd076c73` (3 of 30 on `e01f91cf8`). No roster player's `dealt`
@@ -139,8 +145,9 @@ same change set, every difficulty, with or without a player:
   to its side's stand 24 yd in front of the middle door: low (-598.0, 2179.0)
   for the main tank, high (-598.0, 2243.26) for the other, navprobed, since a
   spawn point sees only its own door. While it waits, only the stand, the
-  dodges and a battle res move it. Needs two bot tanks; phase 2 keeps the
-  old picks.
+  dodges and a battle res move it, and its walk (`LdwDoorWalk`) waits while the
+  straight path enters a hazard's dodge trigger, or it undoes the dodge (review
+  fix). Needs two bot tanks; phase 2 keeps the old picks.
 - Entrance add (`TrackEntranceAdds`): an add whose summon home is the entrance
   spawn (-524.25, 2211.92) belongs to the bot tank nearest it when first seen,
   her tank excluded in phase 2 (`ldw.entrance`); in phase 1 `TankPick` gives it

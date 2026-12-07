@@ -79,7 +79,7 @@ bool IccLadyDeathwhisperDodgeAction::Execute(Event /*event*/)
 bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)
 {
     Position spot;
-    if (!LdwDoorStand(botAI, spot) || bot->GetExactDist2d(spot) <= LDW_DOOR_ARRIVED)
+    if (!LdwDoorWalk(botAI, spot))
         return false;
 
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");

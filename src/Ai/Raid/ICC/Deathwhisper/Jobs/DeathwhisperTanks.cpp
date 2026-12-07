@@ -188,6 +188,19 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     return standing;
 }
 
+bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (!LdwDoorStand(botAI, spot) || bot->GetExactDist2d(spot) <= LDW_DOOR_ARRIVED)
+        return false;
+
+    Position const from = bot->GetPosition();
+    std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
+    return std::none_of(hazards.begin(), hazards.end(),
+                        [&from, &spot](LdwHazard const& hazard)
+                        { return EncounterHelpers::SegmentCrossesCircle(from, spot, {hazard.pos, hazard.trigger}); });
+}
+
 bool LdwHoldsDoor(PlayerbotAI* botAI)
 {
     Position spot;

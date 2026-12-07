@@ -22,6 +22,7 @@ bool LdwSwapTaunt(PlayerbotAI* botAI);
 Player* LdwRedirectTank(PlayerbotAI* botAI);
 
 bool LdwDoorStand(PlayerbotAI* botAI, Position& spot);
+bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot);
 bool LdwHoldsDoor(PlayerbotAI* botAI);
 bool LdwBarrierHeld(PlayerbotAI* botAI);
 

@@ -22,7 +22,7 @@ bool IccLadyDeathwhisperDodgeTrigger::IsActive() { return LdwDodgeKind(botAI) !=
 bool IccLadyDeathwhisperDoorTrigger::IsActive()
 {
     Position spot;
-    return LdwDoorStand(botAI, spot) && bot->GetExactDist2d(spot) > LDW_DOOR_ARRIVED;
+    return LdwDoorWalk(botAI, spot);
 }
 
 bool IccLadyDeathwhisperDefensiveTrigger::IsActive() { return LdwTankDefensive(botAI) != 0; }
