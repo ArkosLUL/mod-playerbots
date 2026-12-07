@@ -86,21 +86,21 @@ healer work first).
 
 Root causes (lines as of `6fb528b18`):
 
-- Raid healers run dry, portal healers never: 58 of 65 raid-duty healers fell under 5% mana at 25N
-  (median 4:14) and spent 30% of their living time there, against 2 of 55 portal healers (25H: 53 of
-  60 at 3:31, 28%; 6 of 60). The split (`ValithriaHealers.cpp:67-75`) gives raid duty to the two
+- Raid healers run dry, portal healers never: all 60 raid-duty healers fell under 5% mana at 25N
+  (median 4:14) and spent 34% of their living time there, against none of 60 portal healers (25H: 58
+  of 62 at 3:29, 30%; 1 of 58). The split (`ValithriaHealers.cpp:67-75`) gives raid duty to the two
   lowest-guid non-paladins, the disc priest and resto shaman in every design: the "priests and
   shamans heal her less" figure is that duty.
 - Innervate went to damage dealers: resto druids hold portal duty, and their self-Innervate
   (`RestoDruidStrategy.cpp:82`, `medium mana` at 25) never outranks `icc valithria heal` at 63
   (`ValithriaDefinition.cpp:52`): 1 cast in 30 pulls. Balance druids cast it on themselves under
   40% mana (`BalanceDruidStrategy.cpp:203`, 43). Only cat druids give it to a healer, under 15%
-  (`CatDruidStrategy.cpp:103`, 39 on raid healers, 2 on portal healers).
+  (`CatDruidStrategy.cpp:103`, 41, all on raid healers).
 - Raid healers topped the raid: they heal her only while everyone within 40 yd is at 85%
   (`ValithriaHealers.cpp:229`), false 43% of the pre-cascade time at 25N (61% at 25H). The generic
   engine then put 2564 of 4141 player casts at 25N on targets at 65% or more, Power Word: Shield 859
-  of them. Overheal on raid members, Beacon of Light's free transfers aside: raid duty 41% at 25N,
-  27% at 25H (portal 82%, 61%, paid by Vigor).
+  of them. Overheal on raid members, Beacon of Light's free transfers aside: raid duty 31% at 25N,
+  25% at 25H (portal 83%, 64%, paid by Vigor).
 - Raid healers' heals on her are worth little: no Vigor reaches them, while a portal paladin's Holy
   Light on her went from ~21k at 0:00 to ~99k at 5:00 (iccn2 Icncac's Glyph of Holy Light splash, a
   tenth of it: median 2071 → 9870). They cast 44% of the heals aimed at her at 25N (4356 of 9925),
@@ -121,9 +121,9 @@ Root causes (lines as of `6fb528b18`):
   5% mana, Innervates taken; each Innervate with its target's mana; overheal by duty, beacon aside.
 
 **Next window should show:** in `--mana`, Innervates on raid-duty healers from resto, balance and cat
-druids, about 3 per druid, none self-cast by a damage dealer; raid healers' `dry` share under 30%
-at 25N and 28% at 25H, their first dry later than 4:14 and 3:31; raid duty's share of casts on her
-above 47% and 36%, its overheal under 41% and 27%; no more worm or tank deaths before the cascade.
+druids, about 3 per druid, none self-cast by a damage dealer; raid healers' `dry` share under 34%
+at 25N and 30% at 25H, their first dry later than 4:14 and 3:29; raid duty's share of casts on her
+above 44% and 35%, its overheal under 31% and 25%; no more worm or tank deaths before the cascade.
 Her 80% mark gains a little at most.
 
 **Checks read on icch1** (`631_99_…`): no death inside a Dream State window, `owned` on both

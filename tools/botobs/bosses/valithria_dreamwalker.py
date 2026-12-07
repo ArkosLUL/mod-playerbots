@@ -32,7 +32,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   it), `none`. `vd.cloud` is written by the bot that moves the shared cloud: `cloud` and the unit, or
   `none`.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
-  `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses.
+  `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses. The split is made
+  before the trace opens, so it first lands at its first change, every carried-over value with it;
+  `--mana` counts that first value from the pull's start.
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
@@ -325,9 +327,9 @@ def healer_duties(trace: Trace) -> dict[int, str]:
     duties = {}
     for guid, spans in holder_spans(trace, "vd.healer", icc.pull_end(trace)).items():
         held = collections.Counter()
-        for value, start, stop in spans:
+        for index, (value, start, stop) in enumerate(spans):
             if value != "0":
-                held[value] += stop - start
+                held[value] += max(stop, 0) - max(start if index else 0, 0)
         if held:
             duties[guid] = HEALER_DUTIES.get(held.most_common(1)[0][0], "?")
     return duties

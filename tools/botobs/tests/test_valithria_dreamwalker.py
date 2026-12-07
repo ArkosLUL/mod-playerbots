@@ -304,6 +304,11 @@ class Mana(unittest.TestCase):
             (MEND, "portal", 3, 2, None, 500, 0, []),
         ])
 
+    def test_duty_counts_the_carried_over_split_from_the_pull(self):
+        records = [rec for rec in pull() if not (rec.get("k") == "vd.healer" and rec.get("g") == LUMEN)]
+        records[-1:-1] = [note(200000, LUMEN, "vd.healer", "1"), note(200000, LUMEN, "vd.healer", "2")]
+        self.assertEqual(vd.healer_duties(load(records))[LUMEN], "raid")
+
     def test_overheal_leaves_beacon_out(self):
         self.assertEqual(vd.overheal_by_duty(load(pull())), {"portal": [2004000, 501000]})
 
