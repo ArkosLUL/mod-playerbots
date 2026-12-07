@@ -132,9 +132,10 @@ snare-class bots in reach. `postmortem --death 1`/`--bot Ichqai` on icch16 (`631
   test added.
 
 **Next window should show:** `--abominations` kills while the holding tank kited near 0 (45 at 25N,
-41 at 25H) and tanks' kiting while holding 0 s; kills by a held abomination of others well under 57
-and 60. Watch, as costs: tank deaths to zombie melee (the first tank death was a zombie's in 10 of 30
-at 25N, 9 at 25H), the first tank death (7:08, 4:21) and the cascade's start.
+41 at 25H) and tanks' kiting while holding near 0 s (`vd.tank` lapses up to 0.5 s after its
+abomination dies); kills by a held abomination of others well under 57 and 60. Watch, as costs:
+tank deaths to zombie melee (the first tank death was a zombie's in 10 of 30 at 25N, 9 at 25H), the
+first tank death (7:08, 4:21) and the cascade's start.
 
 **Questions for the user:**
 

@@ -351,7 +351,6 @@ def mauled(when: int, victim: int) -> dict:
 
 
 def abomination_pull() -> list[dict]:
-    """Bulwark kites a zombie while its abomination kills Shiv, then dies to it; Mend dies after the release."""
     return pull() + [
         note(20000, BULWARK, "vd.kite", "ring cw"),
         note(28000, BULWARK, "vd.kite", "none"),

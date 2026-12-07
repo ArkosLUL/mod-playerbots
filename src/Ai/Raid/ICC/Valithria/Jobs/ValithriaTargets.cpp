@@ -18,6 +18,7 @@
 #include "Timer.h"
 #include "ValithriaKite.h"
 #include "ValithriaState.h"
+#include "ValithriaTanks.h"
 
 namespace IccValithria
 {
@@ -89,9 +90,8 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 
     if (tank)
     {
-        auto const itr = st.tank.find(bot->GetGUID());
-        Creature* abomination = itr != st.tank.end() ? bot->GetMap()->GetCreature(itr->second) : nullptr;
-        if (abomination && abomination->IsAlive() && abomination->IsInCombat())
+        Creature* abomination = OwnedAbomination(st, bot);
+        if (abomination && abomination->IsInCombat())
         {
             NoteDerived(bot, "vd.target", "owned");
             return abomination;

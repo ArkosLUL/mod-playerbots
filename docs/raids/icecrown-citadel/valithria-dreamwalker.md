@@ -169,8 +169,7 @@ a pull, healers included; she never passed 70%.
 **Open:** heroic zombies: ring kiters fall to unsnared 8 yd/s zombies; worms kill ~6 a pull since
 they rank below archmages; abominations kill once both tanks are dead or more than two are up;
 tanks died sooner once one raid healer was left (first tank death 25N ~7:10, 25H ~4:20 on
-`d98c29b4a`). The
-assigned tank's face-tank postdates `d98c29b4a`, unread.
+`d98c29b4a`). The assigned tank's face-tank postdates `d98c29b4a`, unread.
 
 ## What a trace answers
 
