@@ -16,6 +16,8 @@
 #include "PutricideCommon.h"
 #include "RaidObs.h"
 
+class Aura;
+
 namespace IccPutricide
 {
 struct Puddle
@@ -119,6 +121,7 @@ bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);
 bool IsHolder(Player* bot, PpState const& st);
 bool IsTankHolder(Player* bot, PpState const& st);
 bool CloudRepicking(Add const& cloud);
+bool CloudSlowCovers(Add const& cloud, Aura const* slow);
 Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);
 

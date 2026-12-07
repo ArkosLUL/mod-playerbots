@@ -221,3 +221,89 @@ longer; `--spread` no A-B-A spot flip within 3 s (50 in 3 pulls).
 
 **Previous verdict:** the group holds on reach; eruption deaths fell on 25N
 and on 25H A, rose on 25H B and C, where the wear decides (above).
+
+## Round 4 (build `d98c29b4a`)
+
+**Read:** both window reports (25n job 1, 25h job 2); all 60 traces through
+`--chases` (each bloat's start gap, spit, abomination energy, end and catch
+gap; new), `--abom`, `--wear`, `--bursts`, `--spread`, the abomination's
+lifetime and peak energy per ride, kite reversals and stalls per chase, and
+a pure-pursuit sim of the kite disk.
+
+**Deaths by the blow,** per composition over its 10 pulls (all wipes, 25N
+2:03-5:29, 25H 1:34-3:12):
+
+- 25N A: Expunged 115, Transformation 63, Eruption 38, melee 33, Bloat 23.
+- 25N B: Expunged 138, Eruption 59, melee 33, Transformation 26, Slime 16.
+- 25N C: Expunged 159, Eruption 55, Transformation 31, melee 30, Bloat 17.
+- 25H A: Eruption 121, Transformation 69, Expunged 40, Bloat 30, melee 18.
+- 25H B: Expunged 89, Eruption 61, Transformation 57, melee 37, Bloat 28.
+- 25H C: Eruption 77, Expunged 73, Transformation 65, Bloat 30, melee 29.
+
+**Previous verdict (the gate).** On its target it holds: Transformation
+uptime up to the first death 25N A 46%, B 40%, C 46% (90% before), 25H A
+40%, B 39%, C 42% (72%); its share of damage taken a median 44-52% (67-70%);
+eruption deaths' health 25N A 31%, B 30%, C 39%, 25H A 42%, B 37%, C 33%
+(29-33%). Transformation deaths 25N A 61 to 63, B 61 to 26, C 28 to 31, 25H
+A 101 to 69, B 75 to 57, C 65 to 65; eruption deaths 25N A 68 to 38, B 43
+to 59, C 39 to 55, 25H A 71 to 121, B 107 to 61, C 120 to 77. Watched cost:
+Regurgitated Ooze casts 25N 131 to 71, 25H 42 to 44; Expunged Gas 25N A 27
+to 115, B 46 to 138, C 102 to 159, 25H A 61 to 40, B 29 to 89, C 43 to 73;
+25H Slime Puddle 4 to 37, 25N Mutated Slime 46 to 35; 25N median duration
+6:02 to 3:39. One build, so no regression call, but the mechanism below is
+direct. Spot fallback: 0 A-B-A flips within 3 s on either window.
+
+**Picked: Expunged Gas** (614 deaths). Chases on 25N: 166 bloats; with no
+spit on the cloud from 20 s before, 98, caught 42 (346 dead); spat 68,
+caught 11 (73 dead). 25H: 138; unslowed 77, caught 21 (179 dead); spat 61,
+caught 3 (23). 25N catch stacks: 6 killed 121 in 17 catches, 7 183 in 14, 8
+38 in 3, 9 64 in 3, 5 or fewer 13 in 16.
+
+Root cause, two parts. (1) The cloud reaches its kiter at 9.4 yd (median
+snapshot gap before the catch; 25N 53, 25H 24, quartiles 9.0-9.7). With
+that reach the sim (36 yd disk, cloud 8.05, kiter 7) catches the current
+leg rule in a median 7.4 s (9.6 s with 5 s of Nitro Boosts, as the traces
+show bots using), and a farthest-endpoint rule the same; real unslowed
+catches median 7-10 s, d0 40-50 yd sooner (7.7 s). Kiters react in 0.22 s,
+stall 3% of the chase, reverse legs 3+ times in 6 of 162 25N chases: the leg
+rule is not the loss. Example iccn14 B `631_18_…_1796660211`: Icnoaj
+bloated at 1:48.5 58.3 yd off, ran the wall at 17.5 yd/s, caught at 1:55.8
+at 7 stacks, 20 dead. (2) Only the slow saves a chase, and the gate discards it.
+`PutricideAbomination.cpp:247-252` exits once no puddle is left unless a
+spit's energy is held while an unslowed cloud lives; before the first cloud
+none lives. iccn5 B `631_2_…_1796660192`: ride 0:23.9-1:04.4 peaked at 92
+(two spits); the 1:24.1 bloat ran unslowed, caught at 6 stacks, 4 dead; a
+new ride at 1:33.9 had 0 energy at the 1:36.7 bloat, caught at 9 stacks
+after 2.3 s, 18 dead. Abomination up at the first bloat: 25N 10 of 30, 25H
+14 of 30.
+
+**Classified: plan change.** Keeping the abomination up with a spit's
+energy until the next cloud overrides the user's "drive only while puddles
+crowd the spot". No strategy change this round.
+
+**Question (round 4).** Putricide's cloud can't be outrun in his room: it
+reaches its kiter at 9.4 yd, so an unslowed chase ends in 7-10 s at 6-7
+stacks, killing 7-13 on 25N each time; only the abomination's spit saves it.
+The round 3 gate (drive only while puddles crowd his spot) halved the
+abomination's raid hit (uptime to the first death 90/72% to 44/40%,
+Transformation deaths 391 to 311) but each ride exits with its spit unused:
+the first banks 60-100 energy by 0:41-1:18 and leaves before the first cloud
+at about 1:22. Expunged Gas deaths went 308 to 614, and 25N pulls end at
+3:39 instead of 6:02. Options: (a) keep the gate, but a ride holding a
+spit's energy stays mounted, slashing, until the next cloud's chase is spat
+(likely up most of P1 again, energy still lost on other exits); (b) drop the
+gate and drive all of P1-P2 as on `3a80eba9f`, then work the raid hit
+through heal choice and, if needed, a fifth healer (decision 8); (c) keep
+the gate and accept the catches. Recommended: (a), the smallest change that
+targets the loss and keeps the gate's savings when no spit is banked;
+`--chases` and `--wear` then show what the slows win against the hit.
+
+**Reader:** `--chases` (each bloat: the gap to its cloud as it landed, the
+first spit on it from 20 s before, the abomination's energy, caught / kiter
+died / ran out / dropped, the gap at the catch; caught counts unslowed and
+spat; a kiter revived earlier reads `died` too). Not in the `--summary`.
+36 tests pass.
+
+**Next window should show:** nothing new for Putricide until the question
+is answered; a re-pull of this build checks the Expunged Gas and
+`--chases` figures above for spread.

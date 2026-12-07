@@ -6,6 +6,7 @@
 
 #include "PutricideActions.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -43,6 +44,19 @@ constexpr float FOLLOW_REAIM = 1.0f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
+constexpr float MISSILE_MIN_DIST = 5.0f;
+constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
+
+uint32 SpitRecoveryMs(Unit* abo, Unit* target, uint32 spitId)
+{
+    SpellInfo const* spit = sSpellMgr->GetSpellInfo(spitId);
+    if (!spit || spit->Speed <= 0.0f || !target)
+        return VEHICLE_SPELL_RECOVERY_MS;
+
+    float const dist = std::max(MISSILE_MIN_DIST, abo->GetExactDist(target));
+    uint32 const flight = static_cast<uint32>(dist / spit->Speed * IN_MILLISECONDS) + SPIT_LANDING_SLACK_MS;
+    return std::max(VEHICLE_SPELL_RECOVERY_MS, flight);
+}
 
 MovementPriority Below(MovementPriority priority)
 {
@@ -291,7 +305,7 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
             return false;
 
         if (abo->GetPower(POWER_ENERGY) < before)
-            abo->GetSpellHistory()->AddCooldown(spitId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
+            abo->GetSpellHistory()->AddCooldown(spitId, 0, Milliseconds(SpitRecoveryMs(abo, plan.target, spitId)));
 
         return true;
     }

@@ -70,11 +70,14 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`) and a tank
   driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
   with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
-  71618, on an ooze only from 90 or once a cloud is slowed; else, with no puddle left and no spit's energy
-  held while an unslowed cloud lives, it exits (`exit`); else, unless its Unbound Plague pass is due, it
-  eats the puddle crowding the spot most, latched until gone, from 1.5 yd inside its edge; else Mutated
-  Slash and its swing on the ooze, the cloud or him. A refused vehicle cast answers true, so the energy is
-  the receipt for the 1 s cooldown stamp.
+  71618, on an ooze only from 90 or with no spit held; else, with no puddle left, no spit held and none in
+  flight, it exits (`exit`); else, unless its Unbound Plague pass is due, it eats the puddle crowding the
+  spot most, latched until gone, from 1.5 yd inside its edge; else Mutated Slash and its swing on the ooze,
+  the cloud or him. It holds a spit with 45 energy until some cloud lives and every live one is covered:
+  slowed for as long as its victim's bloat stays above 2 stacks at 2 s a stack, 16 s for a cloud
+  re-picking. A refused vehicle cast answers true, so the energy is the receipt for the cooldown stamp: the
+  longer of 1 s and a spit's flight (its distance, at least 5 yd, at 20 yd/s, plus 0.5 s). A spit on
+  cooldown counts as in flight, since the exit's dismissal cancels the missile.
 - **Swap** (`pp.swap`, `icc putricide swap` above the movers): a tank picks him up off anyone else at any
   phase; with no tank alive a bot Death Knight or paladin damage dealer does (the driver last, then Death
   Knights, then the healthiest) and keeps him. In P3 a hold ends after 2 applications, or at 3 stacks
@@ -130,7 +133,7 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim | Wowhead: run at 2-3 stacks | none |
-| Regurgitated Ooze on a cloud first, an ooze only from 90 energy or once a cloud is slowed | WT/Wowhead: the slow is worth most on a cloud; energy only from Eat Ooze | Spend on whatever is up |
+| Regurgitated Ooze on a cloud first, an ooze only from 90 energy or with no spit held | WT/Wowhead: the slow is worth most on a cloud; energy only from Eat Ooze | Spend on whatever is up |
 | The cloud's spit waits for a chase above 2 stacks, never under Tear Gas | Slow and bloat both last 20 s; spat at a spawning cloud on `71cd04ca2`, the normal transition's Tear Gas held the cloud through the slow and the first phase 2 kite ran unslowed | Spit once a cloud is up |
 | Stack, plague and kite walks take over a booking of their own priority | A booking refuses its own priority until it lapses ([pitfalls](../../engine/pitfalls.md)); on `71cd04ca2` the stand's walk back held 448 of 476 refused stack walks 1-3 s, the ooze reaching its victim in 1-4 s | Wait the booking out |
 | Holds of 2 applications, ending at 3 stacks after one when a taker has fewer and DR is under level 3; DPS sharers of one | Wowhead's rotation, taunts 20 s apart clear DR; WT: never 4, delay 3; script: 3+3 costs 31% less a tick than 4+2 | Tanks only; the old swap on every application (immune by the fourth taunt); holds of 2 only (4 by the third hold) |
@@ -141,7 +144,10 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | No opening positions; slots from his first arrival | Pulled at his table 51 yd off the centre, he leaves centre slots out of reach | Pre-pull slots |
 | A damage dealer drives when no bot tank is free | Gap lanes' one-tank rule; driving needs no taunt | Nobody drives; puddles fill the room by P3 |
 | Drive despite the abomination's raid hit | Every guide drives; a puddle hits 4.4k+ a second and grows to 27.5 yd | No abomination |
-| Drive only while a puddle crowds the spot, exit once none is left unless a cloud spit is held | The user's choice over a fifth healer; on `3a80eba9f`, up to the first death, the raid hit ticked 72% (25H) and 90% (25N) of the time, 30-46% of it with no puddle or cloud up, and 80-84% of eruption deaths came under half health | Drive all of P1-P2 (through `3a80eba9f`); a fifth healer |
+| Drive only while a puddle crowds the spot, exit once none is left unless a spit is held | The user's choice over a fifth healer; on `3a80eba9f`, up to the first death, the raid hit ticked 72% (25H) and 90% (25N) of the time, 30-46% of it with no puddle or cloud up, and 80-84% of eruption deaths came under half health | Drive all of P1-P2 (through `3a80eba9f`); a fifth healer |
+| Hold a spit until the next cloud is covered | The user's choice; on `d98c29b4a` 61 of 110 25N rides and 36 of 71 25H exited holding one before any cloud was slowed, and the unslowed chases after them were caught 25 of 40 (157 dead) and 13 of 27 (92) | Exit at the last puddle (`d98c29b4a`) |
+| A slow covers a cloud only through its chase above 2 stacks | The spit is a 20 yd/s missile slowing 20 s, the bloat loses a stack every 2 s; on `d98c29b4a` (icch30) a cloud re-picked at the end of its slow, its rider exited holding 99 and the chase was caught at 6 stacks, 19 dead | Any slow on it |
+| Exit only once the spit has landed | The exit dismisses the abomination, cancelling its missile in flight: on `d98c29b4a` and the two builds before, all 5 clouds still chasing after an exit within their spit's flight ran on at 8 yd/s; a held ride mostly spits from 45-89 with no puddle left, so it would exit next tick | Exit right after the spit |
 | With no spot clear, the spot moves only for 2 yd more clearance | On `3a80eba9f` two puddles growing in turn swung the spot, and the group with it, between two spots every 0.5-1.5 s in 3 of 60 pulls | The widest spot on every scan |
 | A riding tank exits when nobody else can tank him; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule | A damage dealer holds him while the tank rides; he roams the healers |
 | A sharer keeps 25% through two swings, button up by its taunt 1.2 s before the stack | A dead sharer heals him 300k-2.1M a stack; P3 swings run 30.6-42.2k a second before armor on 10N, twice that on 25-man; Wowhead taunts 1 s before | 80% and a button ready, taunt at 2.5 s |
@@ -180,10 +186,10 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 - A riding tank that exits picks him up only once within 30 yd of him; a dead holder in 10-man leaves him
   loose that long.
 - A riding carrier slashing a target that stands in a puddle still draws its receiver into it.
-- An exit throws the abomination's energy away (a new one starts at 0; a spit costs 45, 12 eats). Most
-  rides earn a spit (90 of 110 on 25N `d98c29b4a`), but the gated ride ends before the next cloud: the
-  first banks 60-100 and exits at 0:41-1:18, before the first bloat at a median 1:22, so most chases run
-  unslowed (`--chases`).
+- An exit throws the abomination's energy away (a new one starts at 0; a spit costs 45, 12 eats), what is
+  left once the clouds are covered included. Held until the next cloud, the ride keeps the raid hit up:
+  the first one, from 0:23, would last to the first bloat at a median 1:22 instead of 0:41-1:18
+  (`d98c29b4a`).
 - A released driver walks to the table from where it stands: with the 5 s drink and the drive back, a new
   pair lies uneaten for about 13-18 s.
 - Humans hold no duty; carriers among them are avoided.
@@ -209,11 +215,11 @@ first death the raid hit ticked 44% (25N) and 40% (25H) of the time, about half 
 
 **Open**, ranked:
 
-1. Expunged Gas: the gated ride's spit energy is gone before the next cloud, and an unslowed cloud
-   catches its kiter in 7-10 s, mostly at 6-7 stacks; on 25N 42 of 98 unslowed chases were caught and
-   11 of 68 spat ones, 6 stacks killing about 7 a catch and 7 about 13. Whether to hold a ride for the
-   spit is the user's call.
-2. The abomination's raid hit wears the raid down for the eruptions to finish.
+1. Expunged Gas: an unslowed cloud catches its kiter in 7-10 s, mostly at 6-7 stacks; on 25N 42 of 98
+   unslowed chases were caught and 11 of 68 spat ones, 6 stacks killing about 7 a catch and 7 about 13.
+   Most unslowed chases followed a ride that exited holding a spit; the hold is built, untested.
+2. The abomination's raid hit wears the raid down for the eruptions to finish; the hold keeps it up
+   longer.
 3. Eruptions on a part stack: 39-40% of stack walks start past 15 yd of the victim, and 73-74% of
    stackers are hit (`3a80eba9f`).
 4. His melee once both tanks are dead; on 25H a tank dies to him in P1 in some pulls.
@@ -247,19 +253,21 @@ first death the raid hit ticked 44% (25N) and 40% (25H) of the time, about half 
 `pp.receiver` on normal: `--phases`, `--bursts` (each Ooze Eruption and Expunged Gas with its hits,
 deaths, damage range, victim and the bloat's stacks), `--wear` (up to the first death: damage taken a
 second by source, healing, the raid hit's uptime; each eruption death's health before the blow; with
-`--bursts` the `--summary`), `--adds` (each ooze victim with its stack
-count, each bloat with its kite branches), `--abom` (driver, duty switches with exits, each Regurgitated Ooze
-cast with its cloud's chase), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the
-abomination's energy, caught, kiter dead, ran out or dropped; the gap at the catch), `--plague` (Mutated
-Plague peaks, swap elections, each sharer's model range, braked bots, heroic carriers and their branches,
-receivers walking in), `--dodges`, `--walks` (encounter
-walks refused behind another booking, by the walk holding them; stackers per ooze victim and how many were
-held up), `--reach` (ooze stackers by their distance to the victim as the adhesive landed, and how many the
-eruption hit), `--spread` (spot, group bearing, slots' hold, slots), `--cheats`.
+`--bursts` the `--summary`), `--adds` (each ooze victim with its stack count, each bloat with its kite
+branches), `--abom` (driver, duty switches with exits, each ride's span, peak and last energy and end, an
+exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
+marked), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the abomination's energy,
+caught, kiter dead, ran out or dropped; the gap at the catch), `--plague` (Mutated Plague peaks, swap
+elections, each sharer's model range, braked bots, heroic carriers and their branches, receivers walking
+in), `--dodges`, `--walks` (encounter walks refused behind another booking, by the walk holding them;
+stackers per ooze victim and how many were held up), `--reach` (ooze stackers by their distance to the
+victim as the adhesive landed, and how many the eruption hit), `--spread` (spot, group bearing, slots'
+hold, slots), `--cheats`.
 
-Next pull, 25N: `--wear` the raid hit ticking only while puddles are up, `--reach` stackers mostly within 15
-yd and hit, every ooze victim with 5+ stackers, no
-bloat ending in a death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before
-the fifth application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in
-P2 while everyone holds a group slot, slots held within 15 s of the pull. 25H: every Unbound Plague carrier
-passing before tick 12, a holder or ooze victim's receiver reaching it, nobody dying with it.
+Next pull: `--abom` no exit holding a spit and no spit cancelled, `--chases` few unslowed chases with no
+abomination up, `--wear` the raid hit's uptime against `d98c29b4a`'s 44% (25N) and 40% (25H). 25N:
+`--reach` stackers mostly within 15 yd and hit, every ooze victim with 5+ stackers, no bloat ending in a
+death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before the fifth
+application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in P2 while
+everyone holds a group slot, slots held within 15 s of the pull. 25H: every Unbound Plague carrier passing
+before tick 12, a holder or ooze victim's receiver reaching it, nobody dying with it.

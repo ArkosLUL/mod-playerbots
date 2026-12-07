@@ -14,7 +14,8 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
   one, never lowering its priority.
 - **A vehicle summoned as its rider's minion** (SummonProperties category vehicle) is dismissed by
   `Unit::_ExitVehicle` when the rider leaves, which frees a one-at-a-time source for the next driver
-  (Putricide's abomination table).
+  (Putricide's abomination table). The dismissal also cancels the vehicle's missiles still in flight
+  (`Unit::CleanupBeforeRemoveFromMap`), so a rider stays until its last shot lands.
 - **A vehicle rider never counts as flying.** `Player::CanFly` reads only the bot's own
   `MOVEMENTFLAG_CAN_FLY`, which `UpdateMovementState` strips without a flight aura. So `MoveTo` /
   `ReachCombatTo` (via `bot->UpdateAllowedPositionZ`) or `CheckCollisionAndGetValidCoords` run on
