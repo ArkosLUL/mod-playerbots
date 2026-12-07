@@ -28,6 +28,7 @@ PUTRICIDE = CREATURE | 800
 OOZE = CREATURE | 801
 CLOUD = CREATURE | 802
 PUDDLE = CREATURE | 803
+ABOMINATION = CREATURE | 900
 BULWARK = 7401  # main tank
 AEGIS = 7402    # assist tank, the driver
 MEND = 7403     # healer
@@ -47,8 +48,9 @@ def aura(when: int, guid: int, spell: int, source: int, removed: int = 0, stacks
     return {"t": when, "e": "aura", "d": guid, "s": source, "sp": spell, "r": removed, "st": stacks}
 
 
-def hit(when: int, guid: int, spell: int, source: int, amount: int, absorbed: int = 0) -> dict:
-    return {"t": when, "e": "dmg", "s": source, "d": guid, "sp": spell, "a": amount, "ok": 0, "ab": absorbed}
+def hit(when: int, guid: int, spell: int, source: int, amount: int, absorbed: int = 0, hp: float = 100.0) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": guid, "sp": spell, "a": amount, "ok": 0, "ab": absorbed,
+            "hp": hp}
 
 
 def snap(when: int, *rows: tuple[int, float, float]) -> dict:
@@ -92,8 +94,14 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         walk(31000, MEND, "icc putricide stack"),
         aura(36000, ARCANE, 72836, OOZE, removed=1),
         hit(36000, ARCANE, 72625, OOZE, 9000, 1000),
-        hit(36001, MEND, 72625, OOZE, 8000),
+        hit(36001, MEND, 72625, OOZE, 8000, hp=35.0),
         hit(36002, AEGIS, 72625, OOZE, 7000),
+        # The abomination's raid hit ticks twice on Mend and Arcane; Mend heals Arcane.
+        hit(20000, MEND, 72513, ABOMINATION, 4000),
+        hit(20001, ARCANE, 72513, ABOMINATION, 4000),
+        hit(22000, MEND, 72513, ABOMINATION, 4000),
+        hit(23000, BULWARK, 0, PUTRICIDE, 6000, 2000),
+        {"t": 23500, "e": "heal", "s": MEND, "d": ARCANE, "sp": 48071, "a": 5000, "oh": 1000, "hp": 90.0},
         note(36100, MEND, "pp.stack", "none"),
         # Shiv is bloated, runs away, then along the wall; Arkos is bloated later and dies to it.
         aura(70000, SHIV, 72455, CLOUD, stacks=10),
@@ -354,6 +362,28 @@ class Reach(unittest.TestCase):
             "     20-25 yd    1 of 1   hit  100%\n"
             "\n"
             "  median 15.0 yd over 2 stacker(s), 1 eruption(s)\n"))
+
+
+class Wear(unittest.TestCase):
+    def test_rows_stop_at_the_first_death(self):
+        wear = pp.wear_rows(load(pull()))
+        self.assertEqual((wear["until"], dict(wear["taken"]), wear["healed"], wear["ticks"], wear["eruption_hp"]),
+                         (155000, {"Ooze Eruption": 25000, "Mutated Transformation": 12000, "melee": 8000}, 4000,
+                          [20000, 22000], []))
+
+    def test_section(self):
+        records = pull() + [{"t": 36050, "e": "death", "g": MEND, "killer": OOZE}]
+        self.assertEqual(printed(pp.show_wear, load(records)), (
+            "WEAR\n"
+            "  up to the first death at 0:36.050: damage the raid took a second, by source\n"
+            "\n"
+            "    Ooze Eruption             0.7k   55%\n"
+            "    Mutated Transformation    0.3k   26%\n"
+            "    melee                     0.2k   17%\n"
+            "    healed                    0.1k\n"
+            "\n"
+            "  Mutated Transformation ticked 4 s of 36 s\n"
+            "  1 eruption death(s), health before the blow: median 35%, 35-35%\n"))
 
 
 class Cheats(unittest.TestCase):

@@ -2,7 +2,7 @@
 """Read a Professor Putricide pull from a RaidObs trace: the adds, the abomination, the plagues, the dodges.
 
     professor_putricide.py <file>            every section
-    professor_putricide.py <file> --summary  the banner and --bursts
+    professor_putricide.py <file> --summary  the banner, --wear and --bursts
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
@@ -11,6 +11,7 @@
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
     professor_putricide.py <file> --reach    each ooze stacker's distance to the victim as the adhesive landed, and who the eruption hit
+    professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
     professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
@@ -48,6 +49,9 @@ What the generic views miss here:
   the same priority or higher, named by its last accepted move.
 - **`--reach` reads positions off the snapshot** before each adhesive landed: a stacker is a bot that
   noted standing on that victim before the eruption, and the eruption's hits say who arrived.
+- **`--wear` stops at the first death**, after which a wipe's tail swamps every source. Mutated
+  Transformation's uptime counts its 2 s ticks, so it reads whether the abomination was up; an eruption
+  death's health is the `hp` its own `dmg` row carries, read before the hit.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
@@ -83,6 +87,11 @@ UNBOUND_PLAGUE = (70911, 72854, 72855, 72856)
 REGURGITATED_OOZE = (70539, 72457, 72875, 72876)
 OOZE_ERUPTION = (70492, 72505, 72624, 72625)
 EXPUNGED_GAS = (70701,)
+TRANSFORMATION = (70402, 72511, 72512, 72513)
+MELEE = 0
+WEAR_SOURCES = (("Mutated Transformation", TRANSFORMATION), ("Ooze Eruption", OOZE_ERUPTION),
+                ("Expunged Gas", EXPUNGED_GAS), ("Gaseous Bloat", GASEOUS_BLOAT), ("melee", (MELEE,)))
+TICK_MS = 2000
 BURST_MS = 300
 BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
@@ -526,6 +535,58 @@ def show_reach(trace: Trace) -> None:
           f"{eruptions} eruption(s)")
 
 
+def wear_rows(trace: Trace) -> dict:
+    """Up to the first death: `until`, damage the roster took by source (`taken`), effective healing
+    (`healed`), the Mutated Transformation ticks (`ticks`); and over the pull, each eruption death's
+    health before its blow (`eruption_hp`)."""
+    roster = roster_guids(trace)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    until = min((when for times in deaths.values() for when in times), default=icc.pull_end(trace))
+    taken: collections.Counter = collections.Counter()
+    healed = 0
+    ticks: list[int] = []
+    eruption_hp: list[float] = []
+    for rec in trace.of("dmg", "heal"):
+        if rec.get("d") not in roster:
+            continue
+        spell = rec.get("sp") or MELEE
+        if rec["e"] == "dmg" and spell in OOZE_ERUPTION and "hp" in rec and any(
+                0 <= when - rec["t"] <= BLOW_MS for when in deaths.get(rec["d"], ())):
+            eruption_hp.append(rec["hp"])
+        if not 0 <= rec["t"] < until:
+            continue
+        if rec["e"] == "heal":
+            healed += (rec.get("a") or 0) - (rec.get("oh") or 0)
+            continue
+        taken[next((name for name, spells in WEAR_SOURCES if spell in spells), "other")] += \
+            (rec.get("a") or 0) + (rec.get("ab") or 0)
+        if spell in TRANSFORMATION and (not ticks or rec["t"] - ticks[-1] > BURST_MS):
+            ticks.append(rec["t"])
+    return {"until": until, "taken": taken, "healed": healed, "ticks": ticks, "eruption_hp": eruption_hp}
+
+
+def show_wear(trace: Trace) -> None:
+    if refuse(trace, "WEAR"):
+        return
+    wear = wear_rows(trace)
+    seconds = wear["until"] / 1000
+    if seconds <= 0:
+        print("  the first death came at the pull")
+        return
+    total = sum(wear["taken"].values()) or 1
+    print(f"  up to the first death at {clock(wear['until'])}: damage the raid took a second, by source\n")
+    for name, amount in wear["taken"].most_common():
+        print(f"    {name:<22}  {kilo(amount / seconds):>6}  {100 * amount // total:>3}%")
+    print(f"    {'healed':<22}  {kilo(wear['healed'] / seconds):>6}")
+    print(f"\n  Mutated Transformation ticked {len(wear['ticks']) * TICK_MS / 1000:g} s of {seconds:.0f} s")
+    hp = sorted(wear["eruption_hp"])
+    if hp:
+        print(f"  {len(hp)} eruption death(s), health before the blow: median {statistics.median(hp):.0f}%, "
+              f"{hp[0]:.0f}-{hp[-1]:.0f}%")
+
+
 def slot_name(value: str) -> str:
     if not value.isdigit():
         return value
@@ -591,10 +652,12 @@ SECTIONS = (
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("walks", "encounter walks refused behind another, stackers held up", show_walks),
     ("reach", "ooze stackers by distance to the victim at the adhesive, and who the eruption hit", show_reach),
+    ("wear", "up to the first death: damage taken by source, healing, Transformation uptime; "
+             "eruption deaths' health", show_wear),
     ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("bursts",)
+SUMMARY = ("wear", "bursts")
 
 
 def main() -> int:

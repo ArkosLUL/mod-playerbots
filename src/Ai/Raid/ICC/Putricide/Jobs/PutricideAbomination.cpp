@@ -28,6 +28,13 @@ namespace
 constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
+constexpr float CROWD_REACH = 22.0f;
+
+bool PuddleCrowds(PpState const& st)
+{
+    return std::any_of(st.puddles.begin(), st.puddles.end(), [&st](Puddle const& puddle)
+                       { return puddle.at.GetExactDist2d(st.spotPos) - puddle.radius <= CROWD_REACH; });
+}
 
 bool DriverCandidate(Player* member, PpState const& st, Unit* victim)
 {
@@ -78,7 +85,7 @@ void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& membe
             return;
         }
 
-    if (!st.abomination.IsEmpty())
+    if (!st.abomination.IsEmpty() || !PuddleCrowds(st))
     {
         st.driver = ObjectGuid::Empty;
         return;
@@ -189,7 +196,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
-    if (spit && !abo->GetSpellHistory()->HasCooldown(spitId) && spit->PowerType == POWER_ENERGY)
+    bool spitBanked = false;
+    if (spit && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
         int32 const energy = static_cast<int32>(abo->GetPower(POWER_ENERGY));
@@ -203,28 +211,44 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                 continue;
 
             if (unit->HasAura(slowId))
+            {
                 cloudSlowed = true;
-            else if (!cloud && !CloudRepicking(add) && !unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE) &&
-                     abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
+                continue;
+            }
+
+            spitBanked = spitBanked || energy >= cost;
+            if (!cloud && !CloudRepicking(add) && !unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE) &&
+                abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
                 cloud = unit;
         }
 
-        Creature* ooze = nullptr;
-        for (Creature* unit : Resolve(bot, st->oozes))
-            if (!ooze && !unit->HasAura(slowId) && abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
-                ooze = unit;
-
-        Unit* pick = cloud && energy >= cost ? cloud : nullptr;
-        if (!pick && ooze && (energy >= 2 * cost || (cloudSlowed && energy >= cost)))
-            pick = ooze;
-
-        if (pick)
+        if (!abo->GetSpellHistory()->HasCooldown(spitId))
         {
-            plan.duty = PpAbomDuty::Spit;
-            plan.target = pick;
-            plan.cast = true;
-            return true;
+            Creature* ooze = nullptr;
+            for (Creature* unit : Resolve(bot, st->oozes))
+                if (!ooze && !unit->HasAura(slowId) && abo->GetExactDist(unit) <= SPIT_RANGE &&
+                    abo->IsWithinLOSInMap(unit))
+                    ooze = unit;
+
+            Unit* pick = cloud && energy >= cost ? cloud : nullptr;
+            if (!pick && ooze && (energy >= 2 * cost || (cloudSlowed && energy >= cost)))
+                pick = ooze;
+
+            if (pick)
+            {
+                plan.duty = PpAbomDuty::Spit;
+                plan.target = pick;
+                plan.cast = true;
+                return true;
+            }
         }
+    }
+
+    if (st->puddles.empty() && !spitBanked)
+    {
+        plan.duty = PpAbomDuty::Exit;
+        plan.cast = true;
+        return true;
     }
 
     bool const passing = IsCarrier(*st, bot) && PassDue(bot, boss);
