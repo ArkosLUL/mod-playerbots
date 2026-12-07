@@ -11,6 +11,8 @@
     lord_marrowgar.py <file> --covers   the raid cooldowns dealt and cast in each Bone Storm
     lord_marrowgar.py <file> --slices   Bone Slice at a tank with the other tank out of its reach, at a
                                         non-tank, and the first tank death
+    lord_marrowgar.py <file> --recentre  each normal phase: how far off his spot he started, the main
+                                        tank's pulls back, and whether they ended before Bone Slice resumed
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -38,6 +40,9 @@ What the generic views miss here:
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
   as in reach when the swing hit it too, whatever its last snapshot says.
+- **A recentre is the main tank's `pull` stand.** It is decided as a normal phase opens, from where he
+  stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
+  storm. A pull still open when the swings resume walks the tanks through them.
 """
 from __future__ import annotations
 
@@ -45,6 +50,7 @@ import bisect
 import collections
 import pathlib
 import sys
+from typing import NamedTuple
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -86,6 +92,9 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 BOSS_ENTRY = 36612
 SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
 BONE_SLICE = frozenset({69055, 70814})
+# keep equal to ICC_LM_BOSS_SPOT, the bots' stands are built round it
+BOSS_SPOT = (-401.37, 2211.14)
+PULL = "pull"
 SLICE_RADIUS = 5.0
 SWING_GAP_MS = 100
 AWAY_LIMIT = 8
@@ -270,6 +279,63 @@ def slice_report(trace: Trace) -> dict:
             state = (guid, gap, aim(trace, row[3]), value_at(stands.get(guid, []), when))
         report["death"] = (when, victim, hits, state)
     return report
+
+
+class Recentre(NamedTuple):
+    start: int
+    off_at_start: float | None
+    pulls: list[tuple[int, int]]
+    off_at_slice: float | None
+    swings_in_pull: int
+
+
+def recentres(trace: Trace) -> list[Recentre]:
+    boss = boss_of(trace)
+    if boss is None:
+        return []
+    samples = Samples(trace, {boss})
+    pulls = sorted((start, stop) for spans in holder_spans(trace, STAND, pull_end(trace)).values()
+                   for value, start, stop in spans if value == PULL)
+    hits = [when for when, _ in swings(trace, boss)]
+
+    def off(when: int) -> float | None:
+        row = samples.at(boss, when) or next(iter(samples.rows.get(boss, [])), None)
+        return dist2(row[1:3], BOSS_SPOT) if row else None
+
+    out = []
+    for value, start, stop in phase_steps(trace):
+        if value != NORMAL:
+            continue
+        spans = [(low, high) for low, high in pulls if start <= low < stop]
+        resume = start + SLICE_DELAY_MS
+        during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
+        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during))
+    return out
+
+
+def yards(value: float | None) -> str:
+    return "?" if value is None else f"{value:.1f} yd"
+
+
+def show_recentre(trace: Trace) -> None:
+    print("RECENTRE")
+    if not mine(trace):
+        return
+    rows = recentres(trace)
+    if not rows:
+        print("  no boss or no normal phase in this pull")
+        return
+    late = 0
+    print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  pulls")
+    for start, off_start, spans, off_slice, during in rows:
+        late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
+        pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
+                           for low, high in spans) or "none"
+        at_slice = "-" if off_slice is None else yards(off_slice)
+        print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {pulled}")
+    total = sum(len(row.pulls) for row in rows)
+    swung = sum(row.swings_in_pull for row in rows)
+    print(f"  {total} pull(s), {late} still open when Bone Slice resumed; {swung} swing(s) landed during a pull")
 
 
 def duties(trace: Trace) -> dict[str, set[int]]:
@@ -489,6 +555,8 @@ SECTIONS = (
     ("covers", "the raid cooldowns dealt and cast in each Bone Storm", show_covers),
     ("slices", "Bone Slice at a tank with the other tank out of its reach, at a non-tank, and the first tank "
                "death", show_slices),
+    ("recentre", "each normal phase: how far off his spot he started, the main tank's pulls back, and whether "
+                 "they ended before Bone Slice resumed", show_recentre),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("slices",)

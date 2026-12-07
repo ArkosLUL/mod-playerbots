@@ -136,6 +136,24 @@ def slice_pull() -> list[dict]:
     ]
 
 
+def recentre_pull() -> list[dict]:
+    spot_x, spot_y = lm.BOSS_SPOT
+    return pull()[:-1] + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        snap(0, (BOSS, spot_x, spot_y, 100.0, WALL)),
+        snap(64000, (BOSS, spot_x + 20.0, spot_y, 100.0, WALL)),
+        snap(70500, (BOSS, spot_x + 3.0, spot_y, 100.0, WALL)),
+        note(65200, WALL, lm.STAND, "pull"),
+        note(71000, WALL, lm.STAND, "tank"),
+        note(74000, WALL, lm.STAND, "pull"),
+        note(76000, WALL, lm.STAND, "tank"),
+        slice_hit(74500, WALL, 30000),
+        slice_hit(75500, WALL, 30000),
+        slice_hit(80000, WALL, 30000),
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_3_{records[0]['boss']}_1789900000.ndjson"
@@ -263,6 +281,23 @@ class Slices(unittest.TestCase):
     def test_no_boss_reads_empty(self):
         report = lm.slice_report(load(pull()))
         self.assertEqual((report["near"], report["away"], report["death"]), (0, [], None))
+
+
+class Recentre(unittest.TestCase):
+    def test_recentre_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_recentre(load(recentre_pull()))
+        self.assertEqual(out.getvalue(), (
+            "RECENTRE\n"
+            "    normal from  off spot  off at slice  in pull  pulls\n"
+            "       0:00.100    0.0 yd        0.0 yd        0  none\n"
+            "       1:05.000   20.0 yd        3.0 yd        2  +0.2s to +6.0s, +9.0s to +11.0s\n"
+            "       2:35.000    3.0 yd             -        0  none\n"
+            "  2 pull(s), 1 still open when Bone Slice resumed; 2 swing(s) landed during a pull\n"))
+
+    def test_no_boss_reads_empty(self):
+        self.assertEqual(lm.recentres(load(pull())), [])
 
 
 class EveryView(unittest.TestCase):

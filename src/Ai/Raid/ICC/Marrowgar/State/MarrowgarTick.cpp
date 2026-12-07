@@ -308,6 +308,7 @@ void TickLmEncounter(PlayerbotAI* botAI)
     if (phase != IccLmPhase::Normal)
     {
         state.pulling = false;
+        state.recentreDue = true;
         state.pulls = 0;
     }
 
