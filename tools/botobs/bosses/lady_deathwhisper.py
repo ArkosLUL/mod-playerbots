@@ -3,6 +3,7 @@
 
     lady_deathwhisper.py <file>              every section
     lady_deathwhisper.py <file> --phases     ldw.phase: 1 while Mana Barrier holds, 2 once it breaks
+    lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, ranged picks
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
     lady_deathwhisper.py <file> --kicks      her Frostbolts and who held ldw.interrupter
@@ -16,7 +17,10 @@
 What the generic views miss here:
 
 - **Phase 2 starts when the barrier breaks, not at 95% health.** The barrier tops her health up every
-  second, so health stays full until her mana is gone; `ldw.phase` reads the aura.
+  second, so health stays full until her mana is gone; `ldw.phase` reads the aura. `--barrier` reads her
+  mana column: `from 99.9%` is a break with no drain before it, and the drain splits snapshot pairs by
+  whether an add was alive in the earlier one. In phase 1 ranged bots stay on her (`boss`), casters
+  taking only a Reanimated Fanatic, so their pick shares show the rule held.
 - **`ldw.target` is the kind of unit picked, per bot.** Melee and hunters take the adherents first,
   casters the fanatics; `boss` is her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
@@ -333,6 +337,54 @@ def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
     return out
 
 
+def barrier_drain(trace: Trace) -> dict:
+    """Phase 1 from her snapshot rows' mana column and the bots' `ldw.target`.
+
+    `broke`: the first `ldw.phase` 2, or None; `left`: her last mana above 0 before it (the break's
+    jump, or what was left at the pull's end); `drain`: `{adds up: (mana % lost, ms)}` over snapshot
+    pairs inside phase 1, split by whether a live add was in the earlier one; `ranged`: ms per
+    `ldw.target` value summed over ranged bots, inside phase 1 and before each one's death.
+    """
+    end = pull_end(trace)
+    broke = next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
+    stop = broke if broke is not None else end
+    bosses = boss_guids(trace)
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    left = None
+    drain = {True: [0.0, 0], False: [0.0, 0]}
+    last = None
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when < 0 or when >= stop:
+            continue
+        rows = rec.get("u", [])
+        mana = next((row[6] for row in rows if row[0] in bosses and len(row) > 6), None)
+        if mana is None:
+            continue
+        busy = any(row[0] in adds and len(row) > 5 and row[5] > 0 for row in rows)
+        if mana > 0:
+            left = mana
+            if last is not None:
+                bucket = drain[last[2]]
+                bucket[0] += last[1] - mana
+                bucket[1] += when - last[0]
+        last = (when, mana, busy)
+
+    deaths: dict[int, int] = {}
+    for death in death_records(trace):
+        deaths.setdefault(death.get("g"), death["t"])
+    ranged: dict[str, int] = collections.Counter()
+    for guid, spans in holder_spans(trace, TARGET, end).items():
+        if trace.role(guid) != "ranged":
+            continue
+        cut = min(stop, deaths.get(guid, stop))
+        for value, start, finish in spans:
+            if start < cut:
+                ranged[value] += min(finish, cut) - start
+    return {"broke": broke, "left": left, "drain": {busy: tuple(row) for busy, row in drain.items()},
+            "ranged": dict(ranged)}
+
+
 def shade_blasts(trace: Trace) -> dict:
     """Vengeful Shades, their blasts and what pinned the victim, from the shade rows' victim column.
 
@@ -427,6 +479,31 @@ def show_phases(trace: Trace) -> None:
     print(f"    {'from':>9}  {'held':>9}  value")
     for value, start, stop in steps:
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {value}")
+
+
+def show_barrier(trace: Trace) -> None:
+    print("BARRIER")
+    if not mine(trace):
+        return
+    report = barrier_drain(trace)
+    if report["left"] is None:
+        print("  no snapshot row of hers in phase 1")
+        return
+    if report["broke"] is not None:
+        print(f"  broke at {clock(report['broke'])} from {report['left']:.1f}% mana")
+    else:
+        print(f"  never broke: {report['left']:.1f}% mana left at {clock(pull_end(trace))}")
+    rates = []
+    for busy, label in ((True, "adds up"), (False, "no add")):
+        lost, ms = report["drain"][busy]
+        if ms:
+            rates.append(f"{lost / ms * 1000:.2f}%/s with {label} ({clock(ms)})")
+    print(f"  drain {', '.join(rates) or 'unmeasured'}")
+    picks = report["ranged"]
+    total = sum(picks.values())
+    if total:
+        shares = sorted(picks.items(), key=lambda row: -row[1])
+        print("  ranged picks in phase 1: " + ", ".join(f"{value} {held * 100 // total}%" for value, held in shares))
 
 
 def show_targets(trace: Trace) -> None:
@@ -592,6 +669,8 @@ def show_cheats(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
+    ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, ranged picks",
+     show_barrier),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),
     ("cc", "each Dominate Mind, its ldw.cc caster, the CC chain and the time free", show_cc),
     ("kicks", "her Frostbolts and who held ldw.interrupter", show_kicks),
@@ -602,7 +681,7 @@ SECTIONS = (
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("adds", "shades")
+SUMMARY = ("barrier", "adds", "shades")
 
 
 def main() -> int:

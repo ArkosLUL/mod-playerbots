@@ -89,7 +89,9 @@ char const* AddName(Unit* add)
 
 Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
 {
-    bool const physical = bot->getClass() == CLASS_HUNTER || PlayerbotAI::IsMelee(bot);
+    bool const melee = PlayerbotAI::IsMelee(bot);
+    bool const physical = melee || bot->getClass() == CLASS_HUNTER;
+    bool const onBarrier = !melee && boss->HasAura(SPELL_LDW_MANA_BARRIER);
 
     Unit* best = nullptr;
     int bestTier = 0;
@@ -101,7 +103,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
             continue;
 
         int const tier = AddTier(add, physical);
-        if (tier < 0)
+        if (tier < 0 || (onBarrier && add->GetEntry() != NPC_LDW_REANIMATED_FANATIC))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
