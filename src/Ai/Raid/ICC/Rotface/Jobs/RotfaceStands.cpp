@@ -37,6 +37,7 @@ constexpr float LONE_HEALER_REACH = 30.0f;
 constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
 constexpr float ROUTE_STEP_DEG = 15.0f;
 constexpr float GAS_PICK_SLACK = 0.5f;
+constexpr size_t HEALERS_OUT_MIN = 3;
 
 using IcecrownHelpers::IsHeroic;
 
@@ -177,11 +178,13 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
     std::vector<Player*> otherRing;
     std::vector<uint8> healerSlots;
     bool const heroic = IsHeroic(bot);
-    auto const ownRing = [](Player* member, uint8 id) { return PlayerbotAI::IsHeal(member) != IsOuterSlot(id); };
+    bool const healersOut = heroic && healers.size() >= HEALERS_OUT_MIN;
+    auto const ownRing = [healersOut](Player* member, uint8 id)
+    { return (healersOut || !PlayerbotAI::IsHeal(member)) == IsOuterSlot(id); };
     auto const take = [&](Player* member, uint8 id)
     {
         used[id] = true;
-        if (PlayerbotAI::IsHeal(member) && !IsOuterSlot(id))
+        if (PlayerbotAI::IsHeal(member) && ownRing(member, id))
             healerSlots.push_back(id);
     };
     auto const keep = [&](Player* member)
@@ -251,10 +254,8 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
 
         if (best)
         {
-            used[best] = true;
+            take(member, best);
             st.slot[member->GetGUID()] = best;
-            if (healer && !IsOuterSlot(best))
-                healerSlots.push_back(best);
         }
         else if (hunter)
             st.slot.erase(member->GetGUID());

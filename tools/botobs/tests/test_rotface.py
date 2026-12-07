@@ -202,6 +202,13 @@ class Carriers(unittest.TestCase):
         self.assertIn("  cure walks, curer to carrier\n    Mend\n       0:12.000   0:01.000  Arcane\n",
                       printed(rf.show_carriers, load(pull())))
 
+    def test_shield_duties_name_the_protector(self):
+        records = pull() + [note(12500, ARCANE, "rf.shield", str(MEND)), note(13000, ARCANE, "rf.shield", "0")]
+        self.assertEqual(rf.shield_rows(load(records)), [(12500, ARCANE, MEND)])
+        self.assertIn("  1 shield duty(ies), player by protector\n     0:12.500  Arcane          by Mend\n",
+                      printed(rf.show_carriers, load(records)))
+        self.assertIn("  rf.shield never handed out\n", printed(rf.show_carriers, load(pull())))
+
 
 class Dodges(unittest.TestCase):
     def test_counts_drop_yards_and_holds(self):
@@ -230,6 +237,25 @@ class Spread(unittest.TestCase):
         records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
         self.assertEqual(rf.other_ring_ms(load(records)), (4000, 30000))
 
+    def test_three_bot_healers_on_heroic_count_the_inner_ring_as_the_other(self):
+        records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
+                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
+        trace = load(records)
+        self.assertTrue(rf.healers_out(trace))
+        self.assertEqual(rf.other_ring_ms(trace), (4000, 29900))
+        self.assertIn("healers on inner slots 29.9 s", printed(rf.show_spread, trace))
+
+    def test_a_human_healer_or_normal_mode_keeps_them_inside(self):
+        records = pull()
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
+                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 1}]
+        self.assertFalse(rf.healers_out(load(records)))
+        records = pull(diff=1)
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
+                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
+        self.assertFalse(rf.healers_out(load(records)))
+
     def test_slot_names(self):
         self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20")],
                          ["released", "inner 6", "outer 19", "stack"])
@@ -245,9 +271,18 @@ class Births(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(rf.show_births, load(pull())), (
             "BIRTHS\n"
-            "  2 born: opening swing on the kiter 1, on others 1, 1 killed\n"
+            "  2 born: opening swing on the kiter 1, on others 1, 1 killed; 0 with a shield up within 10 yd\n"
             "     0:09.500  Aegis (kiter) 20.0k             kiter Aegis 3 yd\n"
             "     0:11.500  Mend (heal) 45.0k died          kiter Aegis 40 yd\n"))
+
+    def test_shields_up_beside_the_birth(self):
+        records = pull() + [snap(9000, MEND), aura(9000, ARCANE, 45438), aura(19000, ARCANE, 45438, removed=True),
+                            aura(9000, STRIKE, 19263), aura(9200, BULWARK, 10278), aura(9400, BULWARK, 10278, True)]
+        rows = rf.birth_rows(load(records))
+        self.assertEqual([row["shielded"] for row in rows], [[(ARCANE, 45438)], []])
+        text = printed(rf.show_births, load(records))
+        self.assertIn("1 killed; 1 with a shield up within 10 yd\n", text)
+        self.assertIn("kiter Aegis 3 yd  shielded Arcane Ice Block\n", text)
 
     def test_no_swing_inside_the_window(self):
         records = [rec for rec in pull() if not (rec.get("e") == "dmg" and rec["s"] == OOZE_A)]

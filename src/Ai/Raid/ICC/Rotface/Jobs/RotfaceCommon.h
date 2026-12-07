@@ -42,6 +42,11 @@ constexpr uint32 SPELL_RF_OOZE_FLOOD_WARNINGS[] = {69783, 69797, 69799, 69802};
 constexpr uint32 SPELL_RF_OOZE_FLOOD_ACTIVE = 69788;
 constexpr uint32 SPELL_RF_MUTATED_INFECTION = 69674;
 constexpr uint32 SPELL_RF_VILE_GAS = 69240;
+constexpr uint32 SPELL_RF_DIVINE_SHIELD = 642;
+constexpr uint32 SPELL_RF_ICE_BLOCK = 45438;
+constexpr uint32 SPELL_RF_DETERRENCE = 19263;
+constexpr uint32 SPELL_RF_FORBEARANCE = 25771;
+constexpr uint32 SPELL_RF_HYPOTHERMIA = 41425;
 
 inline Position const ICC_RF_CENTER(4445.87f, 3137.31f, 360.385f);
 constexpr float RF_ROOM_RADIUS = 41.0f;

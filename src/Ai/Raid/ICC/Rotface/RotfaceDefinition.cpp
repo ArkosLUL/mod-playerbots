@@ -17,6 +17,7 @@
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
 #include "RotfaceMultipliers.h"
+#include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceState.h"
 #include "RotfaceTargets.h"
@@ -33,6 +34,7 @@ namespace
 void DefineRotface(EncounterBuilder& e)
 {
     e.Node<IccRotfaceDodgeTrigger, IccRotfaceDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccRotfaceShieldTrigger, IccRotfaceShieldAction>(ACTION_RAID + 13);
     e.Node<IccRotfaceFreedomTrigger, IccRotfaceFreedomAction>(ACTION_RAID + 12);
     e.Node<IccRotfaceTotemTrigger, IccRotfaceTotemAction>(ACTION_RAID + 11);
     e.Node<IccRotfaceTankDefensiveTrigger, IccRotfaceCastTankDefensiveAction>(ACTION_RAID + 10);
@@ -63,6 +65,7 @@ void DefineRotface(EncounterBuilder& e)
     e.Block("icc rotface avoid aoe", Role::Any, &IsRfLive, Family::AvoidAoe);
     e.Block("icc rotface kiter taunts", Role::Any, &IsRfKiter, Family::Taunt);
     e.Block("icc rotface pulls", Role::Any, &IsRfLive, 0, {"death grip", "army of the dead"});
+    e.Block("icc rotface hand of protection reserve", Role::Any, &IsRfLive, 0, {"hand of protection on party"});
     e.Block("icc rotface cures", Role::Any, &IsRfLive, 0,
             {"cure disease", "cure disease on party", "abolish disease", "abolish disease on party",
              "cleanse disease", "cleanse disease on party", "purify disease", "purify disease on party",

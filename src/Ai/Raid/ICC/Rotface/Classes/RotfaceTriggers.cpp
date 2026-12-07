@@ -14,12 +14,19 @@
 #include "RotfaceDefensives.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceTargets.h"
 
 using namespace IccRotface;
 
 bool IccRotfaceDodgeTrigger::IsActive() { return GetRfHazardKind(botAI) != nullptr; }
+
+bool IccRotfaceShieldTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetRfShieldTarget(botAI, spellId) != nullptr;
+}
 
 bool IccRotfaceFreedomTrigger::IsActive()
 {

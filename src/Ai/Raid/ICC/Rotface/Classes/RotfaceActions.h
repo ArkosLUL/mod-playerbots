@@ -43,6 +43,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccRotfaceShieldAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc rotface shield";
+
+    IccRotfaceShieldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccRotfaceFreedomAction : public Action
 {
 public:

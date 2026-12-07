@@ -5,8 +5,9 @@ Trace slug `rotface`, raids `iccn` (25n) and `icch` (25h), DC scenario
 Saurfang), dropped north of his door at (4445.7, 3095, 360.39); DC engages him
 on the main tank; Precious is left alive; the ICC zone buff is off. Comps: 25 2
 tanks, 4 healers; 10 2 tanks, 2 healers. Reader `tools/botobs/bosses/rotface.py`
-(`--summary` is `--births` and `--vilegas`; `--bursts`, `--spread` judge the r2
-fix), tests in `tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
+(`--summary` is `--births` and `--vilegas`; `--bursts`, `--spread`, `--births`
+and `--carriers` judge the r2 fixes), tests in
+`tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/rotface.md`. Older rounds:
 `history/rotface.md`.
 
@@ -38,10 +39,11 @@ B 3, C 2), 444 deaths (`e01f91cf8`: A 3, B 5, C 3, 9 wipes, 427).
 **Open failures, ranked** (deaths over 30 pulls on `fbd076c73`):
 
 1. A new Big Ooze's opening swing, 25H 116, 25N 58 of 79. No stand answers
-   it. Q1.
+   it; shields in r2 (decision 16).
 2. Vile Gas short casts outside explosions, 25H 72 casts, 73 gas + 7 his
    melee deaths: ranged held inner slots (swapped by a flood, never sent back)
-   and dead ranged late in long pulls. Fix in r2.
+   and dead ranged late in long pulls. Fix in r2 (ring return; healers out,
+   decision 17).
 3. Vile Gas on the melee pile under explosion marks, 25H 24 casts, 57 gas + 3
    his melee deaths: the pile dodges 15-19 yd out together. Fix in r2.
 4. Other Big Ooze melee 25H 67 and Radiating Ooze 34, late in long pulls.
@@ -56,6 +58,9 @@ B 3, C 2), 444 deaths (`e01f91cf8`: A 3, B 5, C 3, 9 wipes, 427).
   confused tank 46 to 26; deaths on short casts barely moved (79 to 73 gas).
 - r2: heroic healers and ranged return to their own ring once it has room;
   heroic melee and his tank dodge inside his pick range (`in`). Pending.
+- r2: the two players of a merge that makes a new Big Ooze shield first
+  (`rf.shield`, all difficulties); heroic with 3+ bot healers puts healers
+  on the outer ring. Pending.
 
 **Tried and rejected:**
 
@@ -68,23 +73,14 @@ B 3, C 2), 444 deaths (`e01f91cf8`: A 3, B 5, C 3, 9 wipes, 427).
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
 buff off; two tanks for every boss, no third; four healers at 25 unless a fifth
-is shown necessary; the loop runs without asking. Done call: 8 of 10 clean per
-roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
+is shown necessary; the loop runs without asking; 16, the two players of a
+merge that makes a new Big Ooze take a physical immunity (own, else a paladin
+bot's Hand of Protection, else none); 17, heroic healers to the outer ring
+while early Vile Gas still lands on melee or tanks. Done call: 8 of 10 clean
+per roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
 `e01f91cf8` and `fbd076c73`, 25H not.
 
-**Open questions:**
-
-- Q1 (r1): stop the Big Ooze's opening swing with a physical immunity on the
-  two carriers of a merge that makes a new Big Ooze: the carrier's own (Divine
-  Shield, Ice Block, Deterrence), else a paladin bot's Hand of Protection,
-  else nothing. Costs a 5-minute cooldown and Forbearance; covers 4-5 births a
-  pull only with two or three paladins. Recommendation: yes, it is the top
-  death at 25N and at 25H (116 of 444 on `fbd076c73`).
-- Q2 (r1): on heroic, healers to the outer ring so 8 stay beyond the pick
-  range through a flood. Costs heal reach to the main tank (outer slots are up
-  to 26.5 yd from him) and makes healers gas targets. Recommendation: hold
-  until the r2 ring return is judged; most remaining short casts had ranged
-  on inner slots with outer slots free, which healers outward would not fix.
+**Open questions:** none.
 
 ## Round 2 (build `fbd076c73`)
 
@@ -155,8 +151,36 @@ the main tank within 9 yd of him first"; heroic only, Rotface files only):
 
 Same code at 10 and 25; normal unchanged. Shared code: none.
 
-**Next window should show:** 25N as on `fbd076c73`. 25H: `--bursts` melee
-beyond his pick range well under 393/791 and 450/785, with `mark in` dodges;
-`--vilegas` melee victims tagged `marks` near none (27 casts, 60 deaths);
-short casts under 72 and their deaths under 80; `--spread` ranged on inner
-slots well under 23.8k s over 30 pulls. Then Q1's answer.
+**Decision 16, shields at a birth** (all difficulties). A new Big Ooze attacks
+the nearest player (`boss_rotface.cpp:445`, `:477`), but threat on a
+physically immune one is suppressed (`ThreatManager.cpp:127`), so it turns to
+the top other threat, as a Little Ooze does off a shielded victim. Divine
+Shield 642 and Ice Block 45438 purge Mutated Infection (school 40), so either
+is the carrier's cure; Hand of Protection is physical only; Deterrence only
+parries. icch9 `631_292`: cure duty on Ichjap 3:39.423, born 3:39.728, Ichjap
+46.6k, died. So the carrier's shield lands before its cure (which waits up to
+2 s); the partner's goes out with the cure, since an early one turns its
+Little Ooze away from the merge. Code: `RotfaceShields.cpp`,
+`CureWaitsForShield` in `UpdateDispel` (`RotfaceCures.cpp:111`), node `icc
+rotface shield`, party Hand of Protection blocked; never a tank or the kiter.
+Reader: `--births` shields within 10 yd, `--carriers` `rf.shield` duties.
+
+**Decision 17, heroic healers outside.** Its condition holds on w128 (13 short
+casts outside explosions before 3:00, 6 on melee), and the ring return does
+not close the same shortfall: sending home the ranged on inner slots brings 12
+of the 13 to 8 beyond, healers outside too all 13; of the 59 later ones,
+ranged inside bring 33, with healers 46 (scratch scan). So `AssignSlots`
+(`RotfaceStands.cpp:181`) makes the outer ring the healers' own on heroic with
+three or more bot healers; two stay inside, as two on the outer ring can both
+be 44 yd from the kiter. Reader: `--spread` counts their inner slots as the
+other ring.
+
+**Next window should show:** 25N as on `fbd076c73` but for `--births`. Both:
+`--births` a shield beside most births, opening-swing deaths well under 58
+(25N) and 116 (25H), births per pull about as before (a Little Ooze turned off
+its shielded victim must still merge), `--carriers` shield duties. 25H:
+`--bursts` melee beyond his pick range well under 393/791 and 450/785, with
+`mark in` dodges; `--vilegas` melee victims tagged `marks` near none (27
+casts, 60 deaths); short casts under 72 and their deaths under 80;
+`--spread` ranged on inner slots well under 23.8k s over 30 pulls, healers on
+outer slots.

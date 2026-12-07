@@ -20,8 +20,12 @@
 #include "RotfaceDefensives.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceTargets.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccRotface;
@@ -136,6 +140,20 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
     }
 
     return true;
+}
+
+bool IccRotfaceShieldAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Player* target = GetRfShieldTarget(botAI, spellId);
+    if (!target)
+        return false;
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (info && bot->IsNonMeleeSpellCast(false) && !bot->GetSpellHistory()->HasGlobalCooldown(info))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spellId, target);
 }
 
 bool IccRotfaceFreedomAction::Execute(Event /*event*/)

@@ -23,6 +23,7 @@
 #include "RotfaceCures.h"
 #include "RotfaceDefensives.h"
 #include "RotfaceKite.h"
+#include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceStateWrite.h"
 #include "SpellAuras.h"
@@ -189,7 +190,8 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
 
     AssignSlots(st, bot, members);
     UpdateOozeSpot(st);
-    UpdateDispel(st, members, boss);
+    UpdateShields(st, members, boss, now);
+    UpdateDispel(st, members, boss, now);
     UpdateFreedom(st, bot, members);
 }
 
