@@ -82,6 +82,10 @@ constexpr float FG_SHIFT_REACH = FG_SPORE_BURST - FG_STAND_PARK - 0.5f;
 constexpr float FG_BOSS_DRIFT = 3.5f;
 constexpr float FG_BOSS_SETTLED = 2.5f;
 static_assert(FG_BOSS_SETTLED < FG_BOSS_DRIFT, "the drag has to stop short of where it starts");
+constexpr float FG_DRAG_CATCH_UP = 0.57f;
+constexpr float FG_DRAG_OVERSHOOT = 2.0f;
+constexpr float FG_DRAG_PULL = 1.5f;
+static_assert(FG_DRAG_PULL > FG_STAND_PARK, "a parked holder has to stand past his chase range");
 
 constexpr float FG_GOO_RADIUS = 5.0f;
 constexpr float FG_GOO_RUN = FG_GOO_RADIUS + 1.5f;
