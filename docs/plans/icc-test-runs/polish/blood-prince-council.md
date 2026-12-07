@@ -7,8 +7,8 @@ stand up about 15 s later, then DC engages an attackable prince on the main
 tank, which pulls all three (confirmed on the first pulls); the room's
 Darkfallen despawned, the gallery's (z 384.7) not; the ICC zone buff is off.
 Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
-`tools/botobs/bosses/blood_prince_council.py` (`--summary` is `--lances` and
-`--climb`), tests in `tools/botobs/tests/test_blood_prince_council.py`.
+`tools/botobs/bosses/blood_prince_council.py` (`--summary` is `--lances`,
+`--climb` and `--landings`), tests in `tools/botobs/tests/test_blood_prince_council.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/blood-prince-council.md`.
 Older rounds: `polish/history/blood-prince-council.md`.
 
@@ -16,47 +16,48 @@ Older rounds: `polish/history/blood-prince-council.md`.
 
 **Fight model.** The Invocation sits on Valanar 0:00-0:45, then moves every
 46 s to Keleseth or Taldaram at random, the other, Valanar again. Only the
-empowered prince takes damage; damage on the others becomes threat. 25-man
-roster: the main tank holds Valanar and Taldaram at his spot, the second tank
-Keleseth (A: blood DK, B and C: bear druid). What kills raids: Keleseth's
-empowered Shadow Lance (25N 85-90k raw, 40-55k landed on a tank with no Shadow
-Resonance) every 2.4 s in his phase, which needs his owner holding nuclei
-nobody else touches; once a tank dies the princes walk into the raid and
-their melee (24-31k a swing) takes it apart. 25H adds Shadow Prison and
-heavier Inferno Flames. Every damaging hit lifts a Kinetic Bomb; a pet or bot
-following one up reaches the gallery's Darkfallen or the Blood-Queen (z 402),
-whose engage teleports the raid out (a reset).
+empowered prince takes damage; damage on the others becomes threat, so a DoT
+or cleave on one turns him on its caster. 25-man roster: the main tank holds
+Valanar and Taldaram at his spot, the second tank Keleseth (A: blood DK, B and
+C: bear druid). What kills raids: once a tank dies or is thrown off his spot,
+the princes walk into the raid and their melee (25N 15-31k a swing, 25H
+25-35k) takes it apart. A Kinetic Bomb landing throws the tanks within 50 yd
+20-60 yd off their spots. Keleseth's empowered Shadow Lance (25N 85-90k
+raw) every 2.4 s in his phase needs his owner holding nuclei nobody else
+touches. 25H adds Shadow Prison, heavier Inferno Flames, and Valanar's and
+Taldaram's swings landing together for 55-65k against the tank's 58-61k. Every
+damaging hit lifts a bomb; a pet or bot following one up reaches the gallery's
+Darkfallen or the Blood-Queen (z 402), whose engage teleports the raid out.
 
-**Compositions on `6fb528b18`** (10 pulls per design): 25N clean A 7, B 2,
-C 3, six resets (A 1, B 3, C 2); 25H 0 of 30, every pull a wipe (29-34
-deaths).
+**Compositions on `3a80eba9f`** (10 pulls per design): 25N clean A 6, B 6,
+C 7, wipes A 1, B 1, C 3, no reset; 25H 0 of 30, one kill (C).
 
 **Open failures, ranked** (deaths across the 60 pulls):
 
-1. Empowered Shadow Lance, 440 (25N 167, 25H 273): the owner sat at median 0
-   stacks for every lance in every design. Others took nuclei off it 409
-   times, 30% spawned past its pick circle. Fix in r2, unjudged.
-2. Prince melee, 555 (25N 104, 25H 451): mostly a cascade after a tank
-   death, but on 25H the Valanar+Taldaram tank dies at 0:02-0:04 on about 10
-   of 30 pulls, and ranged die to Taldaram's melee at 0:15-0:47 (median first
-   Taldaram death 0:30). Next pick if r2 holds.
-3. Bomb climb, six 25N resets: four Light's Hammer Teleports after a flying
-   pet followed a bomb up, two gallery pulls after a shooter's reach to z 400.
-   Fix in r2, unjudged.
-4. Shadow Prison 116 (25H), largely bots moving in the cascade.
-5. Flames 60: an Inferno victim tank cannot walk off, so the explosion lands
+1. Prince melee, 637 (25N 131, 25H 506). 25N: about 10 of 17 Valanar and
+   Taldaram tank deaths come within 5 s of a landing bomb throwing him; bombs
+   land 4.0 a pull (25H 3.0, 2.05 on `6fb528b18`). Fix in r3. 25H: the
+   double swing kills that tank by 0:10 on 11 of 30 pulls: Q1.
+2. Empowered Shadow Lance, 199 (25N 56, 25H 143): owner at median 3 stacks
+   (25H 2); 432 thefts, Felguards 197 of the 25N ones, how unread.
+3. Shadow Prison 131 (25H).
+4. Flames 98: an Inferno victim tank cannot walk off, so the explosion lands
    on the melee round it.
-6. Kinetic Bomb 19 (25H): bombs landing.
+5. Kinetic Bomb 38 (25H 35), the same landings as 1.
+6. A non-empowered prince killing a warlock (DoTs on attackers, 0:17-0:48)
+   or a rogue (Blade Flurry, 25H 0:14). Fix in r3.
 
 **Fixes in place:**
 
-- r1: Keleseth's owner grabs nuclei by a damaging spell, not a taunt; no pet
-  on a nucleus. Verdict on `6fb528b18`: failed, owner at 0 stacks median; the
-  grab fires (671 owner grabs) but others take them; cause fixed in r2.
-- r2: hands-off rule (nucleus only the owner's, bomb only its shooter's and
-  that bot's duty pet inside the window, by multiplier and stop node), the
-  owner's room box pick, non-tank Death and Decay and all Starfall blocked,
-  bomb height from the floor z. Verdict pending.
+- r1: Keleseth's owner grabs nuclei by a damaging spell, not a taunt. Failed
+  alone on `6fb528b18`; with r2, median 3 stacks at 25N on `3a80eba9f`.
+- r2: hands off (nucleus the owner's, bomb its shooter's and duty pet's in
+  the window), owner's room box pick, Starfall and non-tank Death and Decay
+  blocked. Verdict on `3a80eba9f`: held for climb (no teleport or reset) and
+  ESL (25N B 82→23, C 76→23); thefts not down; bombs land twice as often,
+  since only a far duty bot still hits them.
+- r3: bomb height over its own target, in-reach shooter first, walk into
+  reach before the window, DoTs on attackers and Blade Flurry held. Pending.
 
 **Tried and rejected:**
 
@@ -72,63 +73,87 @@ buff off; 7, two tanks for every boss, no third (closes the old Q1); 8, four
 healers at 25 unless a fifth is shown necessary. Done call: 8 of 10 clean
 per roster design at 25N and 25H, then the 10N and 10H checks; not reached.
 
-**Open questions:** none.
+**Open questions:**
 
-## Round 2 (build `6fb528b18`)
+- Q1 (r3): at heroic, should Valanar and Taldaram get a tank each, with a
+  warlock stand-in on Keleseth and his nuclei (the one-tank path that already
+  exists), instead of one tank on both? Their swings land within 0.1 s for
+  55-65k, at or above the tank's 58-61k health, and kill him by 0:10 on 11 of
+  30 25H pulls, before healers land much. Recommended: yes at heroic, normal
+  unchanged.
 
-Read: `w125-blood-prince-council-25n-job3.md`, `w125-…-25h-job4.md`; all 60
-traces `631_<instance>_blood-prince-council_179664*` by scratch scans, then
-`--climb`/`--thefts` (new) on `631_140` (25N A kill), `631_100`, `631_118`
-(resets), `631_62` (25H A).
+## Round 3 (build `3a80eba9f`)
 
-Deaths by mechanic: 25N ESL 167 (19/30 pulls, median first 1:44), Taldaram
-melee 65, Valanar melee 39, Flames 35, Shadow Lance 11; resets iccn2, 12, 16,
-17, 23, 30. 25H ESL 273 (29/30, 1:17), Taldaram melee 244 (30/30, 0:30),
-Valanar melee 207, Prison 116, Shadow Lance 25, Flames 25, Kinetic Bomb 19.
-ESL per design: 25N A 9, B 82, C 76; 25H A 78, B 98, C 97. Lances landed on
-the owner at median 0 stacks (3+ on at most 4% of them) in every design.
+Read: `w127-blood-prince-council-25n-job3.md`, `w127-…-25h-job4.md`; all 60
+traces `631_<instance>_blood-prince-council_179665…` and, for the landing
+trend, the 60 of `6fb528b18` (`_179664…`), by scratch scans; `--landings`
+(new) on `631_100` and `631_113`.
 
-**Picked: Empowered Shadow Lance (440), r1 verdict failed.** Snapshot victim
-column on every nucleus (38369): 671 changes to the owner, 409 off it to
-someone else (`--thefts`). Thieves by class over a scan that counts any
-one-time owner (454), with their casts at a nucleus in the 1.5 s before:
-healer priests 158 (wand Shoot 5019 on 127), warlocks 61 (Immolate 47811 on
-58) and their pets 61, DPS DKs 51 (Death and Decay 52212 on 48), shamans 32,
-Shadowfiends 24, paladins 25 (Judgements, Consecration), rogues 8 (Blade
-Flurry). Causes: the
-resolver's pick never covered a bot's current target, wand or pet that stayed
-on a nucleus, and DnD ticks are direct hits. Second, nuclei held only by the
-owner lived a median 38-45 s (DK tank 39.5, bear 40.4) against 75 s untouched;
-the review found that is any holder's rate, not the owner's own hits (see
-Tried and rejected), and dropped the owner's area hold. Third,
-`NearestLooseNucleus` kept a 55 yd circle round the room (`BloodPrincesNuclei.cpp`): 227 of 746 nuclei
-spawned past it, all inside x > 4585, y 2716-2822.
+Deaths: 25N Taldaram melee 76 (17/30 pulls, median first 1:41), ESL 56,
+Valanar melee 55, Flames 49, Shock Vortex 3, Kinetic Bomb 3, Shadow Lance 2;
+wipes iccn3, 6, 16, 23, 30. 25H Taldaram melee 272 (median first 0:20),
+Valanar melee 234, ESL 143, Shadow Prison 131, Flames 49, Kinetic Bomb 35,
+Shadow Lance 34; kill icch3 only.
 
-**Bomb climb** (asked this round): 25N peaks median 39 yd, max 77; 2236 of
-5927 casts at a bomb landed above the 10 yd window (25H 608 of 3831 over
-15 yd). Hitters above 15 yd: priest wands 341, hunters 337 (Auto Shot), druid
-Starfall 212, warlocks 202 (Corruption), pets. Causes: `GetBpcPetTarget`
-returned the duty bomb at any height; shooters kept the bomb as target after
-`ShotFor` dropped it; healer wands and Starfall hit any bomb.
-`631_100`: Shadowfiend 38.7 yd up at 2:24, 25 units teleported at 2:32.
-`631_118`: a ranged bot 23.5 yd up (gallery) at 1:28, then the wipe.
+**r2 verdict, per design.** ESL deaths 25N A 9→10, B 82→23, C 76→23; 25H
+A 78→41, B 98→51, C 97→51. Owner stacks per lance: 25N median 3, 3+ on
+A 50%, B 51%, C 62%; 25H median 2, 41/32/44%. Thefts 297 at 25N (Felguard
+17252 197, shaman pets 28, hunter pets 23, Searing Totem 17, Blade Flurry 15)
+and 135 at 25H, against 409 in all 60 before: not down. Climb fixed: no
+teleport or reset, peaks over 25 yd on 4 of 303 25N and 9 of 178 25H bombs.
+Side effect: landings 121 at 25N (4.0 a pull, 146 tank throws) and 89 at 25H
+(3.0, 61) against 123 (64) in 60 pulls before: wands, Starfall and other
+Auto Shots no longer keep a bomb up for a far duty bot.
 
-**Fix** (bugs, BPC files only): `IccBpcHandsOffMultiplier` (Spell, Attack,
-Reach, PetAttack) zeroes any action whose target is a bomb that isn't the
-bot's `ShotFor` or a nucleus for a non-owner; `IccBpcHandsOff` node
-(ACTION_RAID + 2) clears victim, current target and Auto Shot/wand off one
-and moves minions on one to the pet pick or the empowered prince, else stops
-them (totems skipped). Pets hit their duty bomb only within the 5 s window
-(`PetShotFor`) and never a bomb pick. `BombHeight` measures from z 361.17.
-`InNucleusRoom` replaces the circle. Blocks: Starfall all, Death and Decay
-for non-tanks. Reader: `--thefts`, `--climb` (bomb peaks, casts above the
-window, units over 20 yd, teleports), tests. Same code at 10/25,
+**Picked: prince melee (637).** 25N: the Valanar and Taldaram tank dies within
+about 5 s of a landing's knockback (72052) on 9-10 of his 17 deaths: `631_141`
+thrown 1:30.4 and 1:37.0, dead 1:41.2; `631_102` 2:17.2/2:20.9; `631_133`
+1:41.5/1:45.1; `631_98` 2:57.5/3:00.9; `631_73` 2:12.2/2:17.6; `631_130`
+2:12.7/2:16.7. Healers then stand out of range of where he landed.
+
+Why bombs land (`--landings` over all traces): the duty bot out of reach as
+its window opened, 66 of 121 25N (median 47 yd, 45 hunters) and 56 of 89
+25H. `AssignBombs` ranked hunters first anywhere within 60 yd
+(`BloodPrincesBombs.cpp`, the shooter loop), and nothing walked a bot closer
+before its window: `BombAway` only let it off its node, and generic reach
+moved it once the window opened. `631_71`: hunter at (4643, 2756), bomb at
+(4692, 2741) 51 yd off, walked from 2:15.2, exploded 2:17.6. In reach on the
+dais, 27 (25H 12): `BombHeight` measured from z 361.17, the dais floor is
+364.1, so the window opened 1.5 s late. In reach on the floor, 25 (25H 20):
+see Known gaps.
+
+25H also: the double swing, `631_87` 30.7k + 32k at 0:01.7, `631_68` 35k +
+25.8k, `631_88` a paladin through Ardent Defender; a plan change, Q1.
+
+**Second (small, independent):** CastDebuffSpellOnAttackerAction (Curse of
+Agony, Corruption, Immolate …) and Blade Flurry hit non-empowered princes,
+whose damage becomes threat. `631_71`: warlock CoA on Taldaram 0:17.6,
+Corruption 0:23.2, Taldaram on it 0:29.2, dead 0:31.2; warlocks also on
+iccn1/7/25/4 at 0:26-0:48, icch10 and icch3 at 0:25; the C rogue at 0:14 on
+icch9/18/24.
+
+**Fix** (bugs, BPC files only): Scan keeps Kinetic Bomb Target 38458
+positions; `BombGround` measures a bomb over its own target (1.5 yd), else the
+floor. `AssignBombs` ranks a ranged bot that reaches the bomb from where it
+stands as the window opens (`WindowAcross`: 30 yd, hunters 35, less 2, with
+the window height) before the class tiers. `BombApproach` replaces `BombAway`:
+a ranged duty bot whose node won't reach the bomb (full reach) as the window
+opens holds a node-kind stand on the line to the bomb at that reach less 2
+(floor from `GetMapHeight`) until the window opens, never in an Empowered
+Shock Vortex cast (review: the scatter counts it on its node) or into a
+vortex; `bpc.juggle` `walk`. Block `icc bpc second target hold`:
+`Family::DebuffOnAttacker` and `blade flurry`, non-tanks. Reader `--landings`
+(in `--summary`, at most 2.0 KB on these pulls), tests. Same code at 10/25,
 normal/heroic, with or without a player. Shared code: none.
 
-**Next window should show:** `--thefts` near zero; `--lances` owner at 3+
-stacks for most lances; `--climb` peaks near 20 yd, nobody over 20 yd, no
-teleport, no resets; ESL deaths well down in B and C. Then pick prince melee (25H V+T tank at 0:02-0:04).
+**Next window should show:** `--landings` under 1.5 a 25N pull, `out of reach
+as the window opened` near 0, `walked` before most far windows, tanks thrown
+far under 146/61; fewer Valanar and Taldaram tank deaths and prince melee at
+25N; no warlock or rogue killed by a non-empowered prince in the first
+minute; ESL and `--climb` no worse.
 
-Known gaps left: bear glyphed Maul and DK Heart Strike still hit a nucleus by
-Keleseth; Blade Flurry and Consecration not held; Searing Totem not steered;
-a DK owner walks to a nucleus only with 40 runic power.
+Known gaps left: a mid-cast duty bot sees its window only when the cast ends
+(`WaitForSpellCast`, `PlayerbotAI.cpp:4525`), then casts a 2 s Fireball plus
+flight (`631_100` 0:53.2: window seen at 5.8 yd, casts 0:50.4 and 0:52.5);
+Felguard thefts; Searing Totem; priest wand Shoot hits non-empowered princes
+(3531 at 25N).

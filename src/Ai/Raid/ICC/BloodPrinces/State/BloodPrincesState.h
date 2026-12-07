@@ -36,6 +36,7 @@ struct BpcState
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<ObjectGuid> bombs;
+    std::vector<Position> bombTargets;
     std::vector<ObjectGuid> nuclei;
     std::vector<ObjectGuid> balls;
     std::vector<Position> vortices;

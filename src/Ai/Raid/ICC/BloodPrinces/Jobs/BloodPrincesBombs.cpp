@@ -7,10 +7,12 @@
 #include "BloodPrincesBombs.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
+#include "BloodPrincesFlames.h"
 #include "BloodPrincesTargets.h"
 #include "Creature.h"
 #include "Map.h"
@@ -28,10 +30,35 @@ constexpr float BOMB_DUTY_RANGE = 60.0f;
 constexpr float NODE_SHOT_REACH = 30.0f;
 constexpr float HUNTER_SHOT_REACH = 35.0f;
 constexpr float BOMB_SHOOT_LEAD_S = 5.0f;
+constexpr float BOMB_TARGET_MATCH = 1.5f;
+constexpr float APPROACH_MARGIN = 2.0f;
+constexpr float APPROACH_FLOOR_SEARCH = 2.0f;
+constexpr uint8 BOMB_OUT_OF_REACH_TIERS = 4;
 
-float BombHeight(Creature* bomb) { return std::max(0.0f, bomb->GetPositionZ() - ICC_BPC_ROOM_CENTER.GetPositionZ()); }
+float BombGround(BpcState const& st, Creature* bomb)
+{
+    for (Position const& target : st.bombTargets)
+        if (target.GetExactDist2d(bomb) <= BOMB_TARGET_MATCH)
+            return target.GetPositionZ();
 
-bool BombLow(Creature* bomb, float leadSeconds) { return BombHeight(bomb) <= bomb->GetSpeed(MOVE_WALK) * leadSeconds; }
+    return ICC_BPC_ROOM_CENTER.GetPositionZ();
+}
+
+float WindowHeight(Creature* bomb) { return bomb->GetSpeed(MOVE_WALK) * BOMB_SHOOT_LEAD_S; }
+
+bool BombLow(BpcState const& st, Creature* bomb, float leadSeconds)
+{
+    return bomb->GetPositionZ() - BombGround(st, bomb) <= bomb->GetSpeed(MOVE_WALK) * leadSeconds;
+}
+
+float ShotReach(Player* bot) { return bot->getClass() == CLASS_HUNTER ? HUNTER_SHOT_REACH : NODE_SHOT_REACH; }
+
+float WindowAcross(BpcState const& st, Player* bot, Creature* bomb, Position const& from, float margin)
+{
+    float const reach = ShotReach(bot) - margin;
+    float const rise = std::fabs(BombGround(st, bomb) + WindowHeight(bomb) - from.GetPositionZ());
+    return rise < reach ? std::sqrt(reach * reach - rise * rise) : 0.0f;
+}
 
 uint8 BombTier(Player* member)
 {
@@ -185,9 +212,13 @@ void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members)
                 continue;
 
             float const distance = member->GetExactDist2d(bomb);
-            uint8 const tier = BombTier(member);
             if (distance > BOMB_DUTY_RANGE)
                 continue;
+
+            uint8 tier = BombTier(member);
+            if (!PlayerbotAI::IsRanged(member) ||
+                distance > WindowAcross(st, member, bomb, member->GetPosition(), APPROACH_MARGIN))
+                tier += BOMB_OUT_OF_REACH_TIERS;
 
             if (!best || tier < bestTier || (tier == bestTier && distance < bestDistance))
             {
@@ -213,29 +244,49 @@ Creature* ShotFor(BpcState const& st, Player* bot)
     if (!PlayerbotAI::IsRanged(bot))
         lead += bot->GetExactDist2d(bomb) / BOT_SPEED;
 
-    return BombLow(bomb, lead) ? bomb : nullptr;
+    return BombLow(st, bomb, lead) ? bomb : nullptr;
 }
 
 Creature* PetShotFor(BpcState const& st, Player* bot)
 {
     auto const duty = st.petBomb.find(bot->GetGUID());
     Creature* bomb = duty != st.petBomb.end() ? bot->GetMap()->GetCreature(duty->second) : nullptr;
-    return bomb && bomb->IsAlive() && BombLow(bomb, BOMB_SHOOT_LEAD_S) ? bomb : nullptr;
+    return bomb && bomb->IsAlive() && BombLow(st, bomb, BOMB_SHOOT_LEAD_S) ? bomb : nullptr;
 }
 
-bool BombAway(BpcState const& st, Player* bot)
+bool BombApproach(BpcState const& st, Player* bot, Position& spot)
 {
     uint8 node = 0;
     Creature* bomb = DutyBomb(st, bot, node);
-    return bomb && node && NodeSpot(node).GetExactDist2d(bomb) > RangedReach(bot, true);
+    if (!bomb || !PlayerbotAI::IsRanged(bot) || st.scatterUntilMs || st.soak.count(bot->GetGUID()) ||
+        ShotFor(st, bot) || BallChasing(st, bot))
+        return false;
+
+    Position const from = node ? NodeSpot(node) : bot->GetPosition();
+    float const across = WindowAcross(st, bot, bomb, from, APPROACH_MARGIN);
+    if (across <= 0.0f || from.GetExactDist2d(bomb) <= WindowAcross(st, bot, bomb, from, 0.0f))
+        return false;
+
+    if (bot->GetExactDist2d(bomb) <= across)
+        spot = bot->GetPosition();
+    else
+    {
+        float const angle = bomb->GetAngle(bot);
+        float const x = bomb->GetPositionX() + across * std::cos(angle);
+        float const y = bomb->GetPositionY() + across * std::sin(angle);
+        float const searchZ = std::max(BombGround(st, bomb), bot->GetPositionZ()) + APPROACH_FLOOR_SEARCH;
+        float const z = bot->GetMapHeight(x, y, searchZ);
+        spot.Relocate(x, y, z > INVALID_HEIGHT ? z : bot->GetPositionZ());
+    }
+
+    return !InVortex(st, spot, VORTEX_CLEAR);
 }
 
 bool NodeReachesBomb(BpcState const& st, Player* bot)
 {
     uint8 node = 0;
     Creature* bomb = DutyBomb(st, bot, node);
-    float const reach = bot->getClass() == CLASS_HUNTER ? HUNTER_SHOT_REACH : NODE_SHOT_REACH;
-    return bomb && node && PlayerbotAI::IsRanged(bot) && NodeSpot(node).GetExactDist(bomb) <= reach;
+    return bomb && node && PlayerbotAI::IsRanged(bot) && NodeSpot(node).GetExactDist(bomb) <= ShotReach(bot);
 }
 
 Unit* GetBpcPetTarget(PlayerbotAI* botAI)

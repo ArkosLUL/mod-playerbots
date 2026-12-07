@@ -72,6 +72,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc pulls", Role::Any, &IsBpcLive, 0, {"death grip", "army of the dead"});
     e.Block("icc bpc starfall hold", Role::Any, &IsBpcLive, 0, {"starfall"});
     e.Block("icc bpc ground hold", Role::NonTank, &IsBpcLive, 0, {"death and decay"});
+    e.Block("icc bpc second target hold", Role::NonTank, &IsBpcLive, Family::DebuffOnAttacker, {"blade flurry"});
     e.Block("icc bpc stand-in threat", Role::Any, &IsBpcStandIn, 0,
             {"soulshatter", "fade", "feign death", "invisibility", "misdirection on main tank"});
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);

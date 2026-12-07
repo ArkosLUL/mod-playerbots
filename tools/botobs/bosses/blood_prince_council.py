@@ -12,7 +12,8 @@
     blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
-    blood_prince_council.py <file> --summary   the banner, --lances and --climb
+    blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
+    blood_prince_council.py <file> --summary   the banner, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
@@ -34,8 +35,9 @@ What the generic views miss here:
   cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee`, `clear`, `blocked`
   (no clear spot within 20 yd).
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
-  bomb falls low with nobody's hit on it, `wait` otherwise. `bpc.petbomb` is the bomb the bot's pet
-  stays under.
+  bomb falls low with nobody's hit on it, `walk` while its node is out of reach of the bomb as that
+  window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
+  bomb the bot's pet stays under.
 - **`bpc.ball` is a ball's victim**: `plain` or `inferno`, then `clear` (nobody in reach of the
   explosion), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
@@ -56,6 +58,12 @@ What the generic views miss here:
   or pet more than 20 yd up (a bomb's spawn height; an Ebon Gargoyle hovers at 15) has left the floor:
   the gallery is 23 yd up, the Blood-Queen's floor 40. Light's Hammer Teleport is her moving a raid
   that reached her.
+- **`--landings` is each Kinetic Bomb that went off**: its hits, split where a second passes without
+  one, matched to the lowest bomb under 6 yd whose snapshots end from 1.6 s before to 6.5 s after (a
+  spent bomb stays about 6 s, some leave 1.6 s early; `bomb not sampled` when none does). The duty bot's
+  distance is read as its last `shoot` window opened, against 30 yd (hunters 35); a tank it hit that
+  is more than 20 yd from its spot within 2.5 s was thrown, which no walk covers in that time. `dais`
+  is east of x 4662, 3 yd above the floor.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -65,6 +73,7 @@ What the generic views miss here:
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import sys
 
@@ -102,6 +111,17 @@ SHOT_LEAD_S = radius("BOMB_SHOOT_LEAD_S")
 BOMB_FALL_SPEED = {False: 2.0, True: 3.0}
 HEROIC_DIFFICULTIES = (2, 3)
 OFF_FLOOR_YD = 20.0
+BOMB_EXPLOSIONS = frozenset({72052, 72800, 72801, 72802})
+EXPLOSION_GAP_MS = 1000
+LANDING_BEFORE_MS = 1600
+LANDING_AFTER_MS = 6500
+LANDING_LOOKAHEAD_MS = 300
+LANDING_HEIGHT_YD = 6.0
+DAIS_X = radius("DAIS_X")
+SHOT_REACH = {False: radius("NODE_SHOT_REACH"), True: radius("HUNTER_SHOT_REACH")}
+CLASS_HUNTER = 3
+THROWN_YD = 20.0
+THROWN_MS = 2500
 
 
 def mine(trace: Trace) -> bool:
@@ -505,6 +525,119 @@ def show_climb(trace: Trace) -> None:
     print(f"  Light's Hammer Teleport: {teleported}")
 
 
+def explosion_hits(trace: Trace) -> list[tuple[int, set[int]]]:
+    out: list[tuple[int, set[int]]] = []
+    last = None
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in BOMB_EXPLOSIONS:
+            continue
+        if last is None or rec["t"] - last > EXPLOSION_GAP_MS:
+            out.append((rec["t"], set()))
+        out[-1][1].add(rec.get("d"))
+        last = rec["t"]
+    return out
+
+
+def landed_bomb(heights: dict[int, list[tuple]], when: int) -> int | None:
+    best = None
+    for guid, samples in heights.items():
+        if not when - LANDING_BEFORE_MS <= samples[-1][0] <= when + LANDING_AFTER_MS:
+            continue
+        before = [z for t, z in samples if t <= when + LANDING_LOOKAHEAD_MS]
+        height = (before[-1] if before else samples[-1][1]) - FLOOR_Z
+        if height < LANDING_HEIGHT_YD and (best is None or height < best[1]):
+            best = (guid, height)
+    return best[0] if best else None
+
+
+def thrown(trace: Trace, tanks: dict, paths: dict, victims: set[int], when: int) -> list[tuple[int, float]]:
+    out = []
+    for guid, spans in tanks.items():
+        held = any(value not in ("", "0") and start <= when < stop for value, start, stop in spans)
+        spot = at(trace, guid, when) if held and guid in victims else None
+        if spot is None:
+            continue
+        far = max((math.dist(spot[:2], (x, y)) for t, x, y in paths.get(guid, []) if when < t <= when + THROWN_MS),
+                  default=0.0)
+        if far > THROWN_YD:
+            out.append((guid, far))
+    return out
+
+
+def landing_rows(trace: Trace) -> list[dict]:
+    end = icc.pull_end(trace)
+    heights = track(trace, guids_of_entry(trace, KINETIC_BOMB), ("t", "z"))
+    duties = holder_spans(trace, "bpc.bomb", end)
+    juggles = holder_spans(trace, "bpc.juggle", end)
+    tanks = holder_spans(trace, "bpc.tank", end)
+    paths = track(trace, set(tanks))
+    roster = roster_guids(trace)
+    hunters = {member["g"] for member in trace.header.get("roster", []) if member.get("c") == CLASS_HUNTER}
+    casts = trace.of("cast")
+    rows = []
+    for when, victims in explosion_hits(trace):
+        bomb = landed_bomb(heights, when)
+        spot = at(trace, bomb, when) if bomb else None
+        row = {"t": when, "bomb": bomb, "dais": bool(spot) and spot[0] > DAIS_X, "duty": None, "reach": None,
+               "far": False, "walked": False, "first": None, "hit": len(victims & roster),
+               "thrown": thrown(trace, tanks, paths, victims, when)}
+        rows.append(row)
+        held = [(start, guid) for guid, spans in duties.items() for value, start, _ in spans
+                if bomb and value == str(bomb) and start <= when]
+        if not held:
+            continue
+        since, duty = max(held)
+        row["duty"] = duty
+        spans = [(value, max(start, since)) for value, start, stop in juggles.get(duty, [])
+                 if stop > since and start <= when]
+        row["walked"] = any(value == "walk" for value, _ in spans)
+        opened = [start for value, start in spans if value == "shoot"]
+        if not opened:
+            continue
+        shooter, target = at(trace, duty, opened[-1]), at(trace, bomb, opened[-1])
+        if shooter and target:
+            row["reach"] = math.dist(shooter, target)
+            row["far"] = row["reach"] > SHOT_REACH[duty in hunters]
+        hits = [rec["t"] for rec in casts if rec.get("s") == duty and rec.get("tgt") == bomb
+                and opened[-1] <= rec["t"] <= when]
+        row["first"] = (hits[0] - opened[-1]) / 1000 if hits else None
+    return rows
+
+
+def landing_line(trace: Trace, row: dict) -> str:
+    if row["bomb"] is None:
+        duty = "bomb not sampled"
+    elif row["duty"] is None:
+        duty = "no duty bot"
+    elif row["reach"] is None:
+        duty = f"{trace.name(row['duty'])}  window never opened" + (", walked" if row["walked"] else "")
+    else:
+        first = f"first cast +{row['first']:.1f} s" if row["first"] is not None else "no cast"
+        duty = (f"{trace.name(row['duty'])}  window at {row['reach']:.0f} yd"
+                f"{', walked' if row['walked'] else ''}, {first}")
+    line = f"    {clock(row['t'])}  {'dais ' if row['dais'] else 'floor'}  {duty}  hit {row['hit']}"
+    thrown_tanks = ", ".join(f"{trace.name(guid)} {yd:.0f} yd" for guid, yd in row["thrown"])
+    return line + (f"  thrown {thrown_tanks}" if thrown_tanks else "")
+
+
+def show_landings(trace: Trace) -> None:
+    if refuse(trace, "LANDINGS"):
+        return
+    rows = landing_rows(trace)
+    if not rows:
+        print("  no Kinetic Bomb went off")
+        return
+    print("  Kinetic Bombs that went off: duty bot, its distance as its shot window opened, its first cast"
+          " after,\n  members hit, tanks thrown\n")
+    for row in rows:
+        print(landing_line(trace, row))
+    print(f"  {len(rows)} landings: out of reach as the window opened {sum(row['far'] for row in rows)},"
+          f" never opened {sum(row['duty'] is not None and row['reach'] is None for row in rows)},"
+          f" no duty bot {sum(row['bomb'] is not None and row['duty'] is None for row in rows)},"
+          f" bomb not sampled {sum(row['bomb'] is None for row in rows)};"
+          f" tanks thrown {sum(len(row['thrown']) for row in rows)}")
+
+
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
     """`(guid, holds, held ms)` per bot the threat brake held, by name."""
     rows = []
@@ -613,12 +746,13 @@ SECTIONS = (
     ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
     ("thefts", "per thief: Dark Nuclei taken off Keleseth's owner, and nucleus lives", show_thefts),
     ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
+    ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("lances", "climb")
+SUMMARY = ("lances", "climb", "landings")
 
 
 def main() -> int:
