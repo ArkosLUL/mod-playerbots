@@ -8,11 +8,28 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
-Phases 1-2 built: DC stage A is `70e32e4` on `rt/dc-icc` (worktree
-`build-toc-wt/rt-dc-icc`), merged into `local/wrath-raid-tests` (`7ebbc3d`), so
-the loop's next rebuild builds it; the runner takes raids `iccn` and `icch`.
-Ulduar, ToC and OS are finished (the user's last done call, 2026-12-06), so
-phase 4 waits only for the user's go.
+Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
+fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
+window (w122, then w124 after `330a81b`) got a valid pull of every stage A row
+on each of `iccn1`-`iccn3` and `icch1`-`icch3`, all traces `--verify` clean but
+four (below).
+
+| Boss | 25n | 25h | Leading deaths in the wipes |
+|---|---|---|---|
+| Marrowgar | 3 kills | 3 wipes | Bone Slice (84 of 92) |
+| Deathwhisper | 3 kills | 3 wipes | Cult Fanatic melee, Shadow Cleave |
+| Festergut | 3 kills | 1 kill, 2 wipes | the 5:00 berserk (Gaseous Blight) |
+| Rotface | 3 kills | 3 kills, up to 18 deaths | Big Ooze melee, Vile Gas |
+| Putricide | wipes | wipes | Ooze Eruption, Mutated Transformation, Expunged Gas, Gaseous Bloat; his melee at 25n |
+| Council | 1 kill, 2 wipes | 3 wipes | Empowered Shadow Lance, Taldaram and Valanar melee, Flames |
+| Blood-Queen | 3 kills | 3 wipes | Shroud of Sorrow from ~4:40 (berserk 5:30), Blood Mirror at the pull |
+| Valithria | wipes | wipes | add melee (Gluttonous Abomination, Blistering Zombie), Lay Waste near 9:00 |
+| Lich King | wipes | wipes | Shambling Horror melee, Shockwave, Infest; 25h never leaves phase one, 25n reached two once |
+
+Next: one polish lane per wiping boss (`g-polish.PLAN.md`), each launched
+only on the user's go; then stage B. Trace faults for RaidObs: two council 25n
+traces reference an unnamed guid, two Blood-Queen 25h traces record a death
+with both a blow and a cause.
 
 ICC is not in the loop yet. Its bosses: Marrowgar, Deathwhisper, Festergut,
 Rotface, Putricide, Blood Prince Council, Blood-Queen, Valithria, Lich King
@@ -78,9 +95,10 @@ documented in the header).
   resets 2 to NOT_STARTED).
 - **State reverts:** a boss's `Reset` sets its state NOT_STARTED, so a `preDone`
   boss that evades later (e.g. a prince pulled by the Blood-Queen raid) undoes
-  its DONE. Despawn such a boss (`preDespawn` never calls `Reset`). Instance
-  grids load at creation, so every DB boss has already run its first `Reset`
-  before `preDone`.
+  its DONE. Despawn such a boss (`preDespawn` never calls `Reset`). A boss's
+  first `Reset` comes at the instance's first full map update, not at creation;
+  DC's pre-steps wait for it (DC `330a81b`, `docs/systems/raid-test-runs.md`
+  traps).
 - **`preDespawn`** reaches every DB spawn of an entry in the instance, never
   summons, and is no death: ICC's death-driven counters (whelps, drakes, door
   trash) never move.
@@ -124,7 +142,7 @@ pass `BossStateEquals(<id>, DONE)`. Drops navprobed, the Lich King's aside.
 | `icc-festergut` | 0-3 | aggro | (4267.7, 3095, 360.39) | IN_PROGRESS arrives ~7 s in, when Putricide reaches his balcony (Putricide must live): check DC's start detection copes. Stinky 37025 stays. |
 | `icc-rotface` | 0-3 | aggro | (4445.7, 3095, 360.39) | Same late IN_PROGRESS. Precious 37217 stays. |
 | `icc-putricide` | 0-5 | `AggroStart({}, true)` | (4356.6, 3185, 389.4) | `preState` `BossStateTo(6, NOT_STARTED)`: the evade reruns `Reset`, which clears NOT_SELECTABLE. His `CanAIAttack` wants z 388-410 within 80 yd of (4356, 3211). `preDespawn` Festergut, Rotface: a pull of theirs sends him to watch. |
-| `icc-blood-prince-council` | none | `AggroStart({}, true)` | (4590, 2769, 361.16) | 27 yd from the room trash (`preDespawn` 37571, 37662, 37665, 37666), 94.5 yd from intro NPC 38004, which starts the intro at 100 yd; the princes stand up ~15 s later. Open: does engaging one prince pull the other two. |
+| `icc-blood-prince-council` | 0-3 | `AggroStart({}, true)` | (4640, 2769, 361.18) | `enterAt` the entrance: the raid reaches the drop after the pre-steps, moving within 60 yd of intro NPC 38004 (49 yd), whose `MoveInLineOfSight` starts the intro; the princes stand up ~15 s later. `preDespawn` the room trash 37571, 37662, 37665, 37666. Open: does engaging one prince pull the other two. |
 | `icc-blood-queen` | 0-3, 7 | aggro | (4575, 2769, 400.14) | `preDespawn` 37970, 37972, 37973, 38004 (an evading prince would revert 7). HARD_RESET: she respawns 20 s after a wipe. |
 | `icc-valithria` | 0-3 | `AggroStart({37868})` | (4270, 2484, 365.35) | Focus her combat trigger 38752, not her: she is friendly, and the archmages' Corruption on her leaves her own combat state before the pull in doubt. Engage a Risen Archmage (a summon, within DC's 200 yd scan). The repull's `IsEncounterInProgress` covers her fight, so DC needed no change; a wipe is a clean NOT_STARTED and re-arms in ~10-15 s. Open: wipe and kill detection, checked in the smoke window. |
 | `icc-lich-king` | 0-8, 10, 11, 13 (1 before 2) | `GossipStart(38995, {{{10993, 0}}})`, waits for an attackable focus | (529.302, -2124.49, 840.857, 3.1765) | Spell 70860's landing on the platform. Tirion's intro (~60 s) replays every pull and ends with the Lich King aggressive and in combat with the zone, so no `engageAfterGossip`; HARD_RESET respawns Tirion 20 s after a wipe. Fight area within 90 yd of (503.63, -2124.66), 840 < z < 875. |
