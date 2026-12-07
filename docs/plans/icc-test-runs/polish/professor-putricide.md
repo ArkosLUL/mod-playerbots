@@ -19,8 +19,9 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
 - P1 (100-80%): an Unstable Experiment every 35-40 s, a Volatile Ooze and a
   Gas Cloud in turn; a puddle pair every 35 s from 10 s; the off-tank drives
   the abomination. P2 (80-35%) adds goo and gas bombs. The normal transition
-  stuns raid and adds with Tear Gas; the heroic one casts two more
-  experiments. P3: Mutated Plague tank swaps, abomination gone.
+  stuns raid and adds with Tear Gas, which also drops a cloud's bloat; the
+  heroic one casts two more experiments. P3: Mutated Plague tank swaps,
+  abomination gone.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s
   (p25 1.0, p75 2.9) after the adhesive lands, then re-picks; the eruption
   (25N 165.75k, 25H 243.75k) is shared within 10 yd of the ooze. A stacker's
@@ -28,67 +29,73 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   pulls on `3a80eba9f`): within 10 yd 96-99% hit, 10-15 yd 84-88%, 15-20 yd
   71-72%, 20-25 yd 45-55%, past 25 yd 16-20%. The adhesive's target is
   picked at the end of its 3 s cast, so nobody can move early.
-- Cloud: 8.05 yd/s against the kiter's 7; only Regurgitated Ooze (20 s,
-  -50%) slows it. Caught at s stacks, Expunged Gas hits the whole raid for
-  the per-stack amount times s(s+1)/2; on 25H the bloat's own ticks (1.9k a
-  stack) kill the kiter in most chases. On `3a80eba9f`, 25N: an unslowed
-  chase ended caught 15 of 62 times, a spat one 4 of 120; 25H: kiter died 87
-  of 144 chases, caught 17.
+- Cloud: 8.05 yd/s against the kiter's 7, and it reaches its kiter at 9.4 yd
+  (median snapshot gap before the Expunged Gas, 51 catches on `d98c29b4a`).
+  A pure-pursuit sim of the 36 yd kite disk at that reach catches the current
+  leg rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with
+  5 s of Nitro Boosts); real unslowed catches come at 7-10 s, far starts
+  sooner (the kiter rounds the wall toward a cloud cutting the middle). Only
+  Regurgitated Ooze (20 s, -50%) saves a chase. Caught at s stacks, Expunged
+  Gas hits the whole raid for the per-stack amount (25N 1.5k) times
+  s(s+1)/2: on 25N a catch at 6 stacks killed about 7, at 7 about 13, at 5
+  or fewer almost none. On 25H the bloat's own ticks (1.9k a stack) kill the
+  kiter in most chases (84 of 138 on `d98c29b4a`).
 - Mutated Transformation hits all but the driver every 2 s while the
-  abomination lives (25N 2.9k, 25H 4.4k). On `3a80eba9f`, up to the first
-  death: 70% (25N, 22.8k/s) and 67% (25H, 29.6k/s) of the damage taken,
-  against 27.0k and 33.7k healed a second; it ticked 90% (25N) and 72%
-  (25H) of that time, 46% (25N) and 30% (25H) with no puddle and no cloud
-  up. Healers on `6fb528b18`: never under 20% mana alive, casting 93-100%
-  of their time alive: short of healing per second, not mana.
-- The abomination moves at 16 yd/s; a spit costs 45 energy, 12 eats, and a
-  new abomination starts at 0.
-- Wipe shape on `3a80eba9f`: 25H dies in P1 at 1:00-1:10 as eruptions finish
-  players worn down by Transformation (eruption deaths at a median 33%
-  health before the blow, 80% under half). 25N holds P1 (no P1 eruption
-  death); in P2 eruptions (median 29% health before the blow), Transformation
-  and Expunged Gas kill, and long pulls end on his melee once both tanks are
-  dead.
+  abomination lives (25N 2.9k, 25H 4.4k). Driving all of P1-P2
+  (`3a80eba9f`) it ticked 90% (25N) and 72% (25H) of the time up to the
+  first death, 67-70% of the damage taken; gated (`d98c29b4a`) 44% and 40%,
+  about half. Healers on `6fb528b18`: never under 20% mana alive, casting
+  93-100% of their time alive: short of healing per second, not mana.
+- The abomination moves at 16 yd/s; a spit costs 45 energy, 12 eats; an exit
+  dismisses it and a new one starts at 0. On `d98c29b4a` 90 of 110 25N rides
+  reached 45, but the first (from 0:23, 60-100 energy) exits at 0:41-1:18,
+  before the first bloat (median 1:22): the abomination was up at it in 10
+  of 30 25N and 13 of 30 25H pulls.
+- Wipe shape on `d98c29b4a`: 25N dies to the first or second unslowed catch
+  (Expunged Gas first deaths median 2:06, 6-9 stacks, 13-23 dead a catch);
+  25H dies in P1 at 1:00-1:20 as eruptions finish worn players (health
+  before the blow median 37%) with Transformation and catches on top. Long
+  25N pulls end on his melee once both tanks are dead.
 
-### Status on the newest build (`3a80eba9f`)
+### Status on the newest build (`d98c29b4a`)
 
 Every pull a wipe; median duration, deaths.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 0/10 clean, 6:28, 31-33 | 0/10 clean, 2:47, 29-32 |
-| B | 0/10 clean, 5:04, 29-32 | 0/10 clean, 2:19, 29-32 |
-| C | 0/10 clean, 6:26, 28-32 | 0/10 clean, 2:34, 29-32 |
+| A | 0/10 clean, 4:17, 29-33 | 0/10 clean, 2:31, 29-33 |
+| B | 0/10 clean, 2:58, 29-31 | 0/10 clean, 2:15, 29-31 |
+| C | 0/10 clean, 3:53, 30-32 | 0/10 clean, 2:22, 29-32 |
 
-Deaths by the blow, 25N: his melee 285, Expunged Gas 175, Mutated
-Transformation 150, Ooze Eruption 150, Gaseous Bloat 54, Mutated Slime 46.
-25H: Eruption 298, Transformation 241, Expunged Gas 133, his melee 103,
-Bloat 84, Volatile Ooze Adhesive 28, Unbound Plague 23.
+Deaths by the blow, 25N: Expunged Gas 412, Ooze Eruption 152, Mutated
+Transformation 120, his melee 96, Gaseous Bloat 52, Mutated Slime 35. 25H:
+Eruption 259, Expunged Gas 202, Transformation 191, Bloat 88, his melee 84,
+Slime Puddle 37, Unbound Plague 23.
 
 ### Open failures, ranked
 
-1. **Transformation wear** (Eruption 448 deaths, 80-84% of them under half
-   health; Transformation 391). Round 3: drive only while puddles crowd the
-   spot (decision 8). If it holds and the four healers still fall short,
-   decision 8's next steps are heal choice, then a fifth healer.
-2. **His melee** (388; 25N 285 in 30 pulls, first a median 4:12): he walks
-   through the raid once both tanks are dead. Cause unread; with the drive
-   gated the off-tank stands on foot between puddle pairs.
-3. **Expunged Gas and Gaseous Bloat** (446). Unslowed chases on 25N end
-   caught 24% of the time. Some are caught within 5 s of the bloat (icch22
-   A: 4.4 s in, 8 stacks), so that kiter started close to the cloud; unread
-   past that. The gated drive earns fewer spits (fight model), so watch it.
-4. **Eruption reach**: 39-40% of stack walks still start past 15 yd.
+1. **Expunged Gas** (614; 25N 412, 25H 202): unslowed clouds. The gated ride
+   throws its spit energy away before the next cloud; no kite outruns an
+   unslowed cloud. Waits on the round 4 question.
+2. **Eruptions on worn players** (411) **and Transformation** (311): eruption
+   deaths at a median 34% (25N) and 37% (25H) health. Decision 8's next steps
+   are heal choice, then a fifth healer; how the round 4 question is answered
+   moves the wear.
+3. **His melee** (180): long 25N pulls once both tanks are dead; on 25H a
+   tank dies to him in P1 in some pulls (icch26, icch9, icch27 at 1:12-1:25).
+4. **Puddles on 25H** (Slime Puddle 4 to 37): melee following the ooze die
+   in grown puddles, `pp.dodge` pinned between two (icch29 Icifag 0:53).
+5. **Eruption reach**: 39-40% of stack walks start past 15 yd (`3a80eba9f`).
 
 ### Fixes
 
 | Round | Fix | Verdict |
 |---|---|---|
 | 1 | Stack, plague and kite walks take over a same-priority booking | holds: 3-6% of stack walks held up, every composition |
-| 1 | Spit only on a cloud chasing above 2 stacks, never under Tear Gas | holds: spat chases on 25N caught 4 of 120 against 15 of 62 unslowed |
-| 2 | One loose ranged group behind him, hunters behind it at 22 yd | holds on reach (starts past 15 yd 62-64% to 39-40%, hit 62% to 73-74%); eruption deaths 25N down, 25H B and C up from wear |
-| 3 | Drive only while a puddle crowds the spot, exit once none is left | pending |
-| 3 | With no spot clear, move the spot only for 2 yd more clearance | pending |
+| 1 | Spit only on a cloud chasing above 2 stacks, never under Tear Gas | holds: spat chases on 25N caught 4 of 120 against 15 of 62 unslowed (`3a80eba9f`) |
+| 2 | One loose ranged group behind him, hunters behind it at 22 yd | holds on reach (starts past 15 yd 62-64% to 39-40%, hit 62% to 73-74%) |
+| 3 | Drive only while a puddle crowds the spot, exit once none is left | holds on the wear (uptime 90/72% to 44/40%, Transformation deaths 391 to 311), costs the spit: Expunged Gas 308 to 614, round 4 question |
+| 3 | With no spot clear, move the spot only for 2 yd more clearance | holds: no A-B-A flip within 3 s (50 in 3 pulls before) |
 
 ### Rejected
 
@@ -102,6 +109,8 @@ Bloat 84, Volatile Ooze Adhesive 28, Unbound Plague 23.
 - Stacking during the adhesive's 3 s cast: its target is only picked when
   the cast ends (`Spell::_cast` target selection), so there is no victim to
   walk to.
+- A smarter kite leg: at the cloud's 9.4 yd reach a farthest-endpoint rule
+  is caught as fast as the current one in the sim (round 4).
 
 ### The user's answers in force
 
@@ -120,89 +129,94 @@ Bloat 84, Volatile Ooze Adhesive 28, Unbound Plague 23.
 
 ### Open questions
 
-None.
+- Round 4: hold a ride for the cloud spit, drop the gate, or keep it (round 4
+  entry).
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h
 checks.
 
-## Round 3 (build `3a80eba9f`)
+## Round 4 (build `d98c29b4a`)
 
 **Read:** both window reports (25n job 1, 25h job 2); all 60 traces through
-`--reach`, `--bursts`, `--spread`, `--abom`, `--adds`, the damage taken by
-source up to the first death and each eruption death's health (now
-`--wear`), and the abomination, puddles and clouds present per snapshot.
+`--chases` (each bloat's start gap, spit, abomination energy, end and catch
+gap; new), `--abom`, `--wear`, `--bursts`, `--spread`, the abomination's
+lifetime and peak energy per ride, kite reversals and stalls per chase, and
+a pure-pursuit sim of the kite disk.
 
 **Deaths by the blow,** per composition over its 10 pulls (all wipes, 25N
-2:42-8:29, 25H 1:40-3:02):
+2:03-5:29, 25H 1:34-3:12):
 
-- 25N A: melee 98, Eruption 68, Transformation 61, Expunged 27, Mutated
-  Plague 19, Bloat 17.
-- 25N B: melee 115, Transformation 61, Expunged 46, Eruption 43, Bloat 20.
-- 25N C: Expunged 102, melee 72, Eruption 39, Mutated Slime 35,
-  Transformation 28, Bloat 17.
-- 25H A: Transformation 101, Eruption 71, Expunged 61, melee 26, Bloat 26.
-- 25H B: Eruption 107, Transformation 75, melee 50, Expunged 29, Bloat 22.
-- 25H C: Eruption 120, Transformation 65, Expunged 43, Bloat 36, melee 27.
+- 25N A: Expunged 115, Transformation 63, Eruption 38, melee 33, Bloat 23.
+- 25N B: Expunged 138, Eruption 59, melee 33, Transformation 26, Slime 16.
+- 25N C: Expunged 159, Eruption 55, Transformation 31, melee 30, Bloat 17.
+- 25H A: Eruption 121, Transformation 69, Expunged 40, Bloat 30, melee 18.
+- 25H B: Expunged 89, Eruption 61, Transformation 57, melee 37, Bloat 28.
+- 25H C: Eruption 77, Expunged 73, Transformation 65, Bloat 30, melee 29.
 
-**Previous verdict (the group).** Reach holds everywhere: stack starts past
-15 yd 25N 1534 of 3947 (39%, rings 62%), 25H 654 of 1635 (40%, rings 64%);
-stackers hit 73% and 74% (rings 62%). Median stacker distance 25N A 11.9, B
-12.5, C 11.3 yd; 25H A 10.8, B 13.9, C 12.6 (iccn5 B on the rings 21.0). P1
-eruptions median 15 hit on both (target 17 missed). Eruption deaths 25N A
-83 to 68, B 105 to 43, C 91 to 39; 25N P1 eruptions killed 0 of 113. 25H A
-105 to 71, but B 94 to 107 and C 82 to 120; 25H P1 eruption bursts killed
-162 (rings 214). 25H Unbound Plague deaths 23 (25 before): not up.
-`--spread`: spot spans a median 18 (25N) and 6 (25H) a pull against 26 and
-7 bearings.
+**Previous verdict (the gate).** On its target it holds: Transformation
+uptime up to the first death 25N A 46%, B 40%, C 46% (90% before), 25H A
+40%, B 39%, C 42% (72%); its share of damage taken a median 44-52% (67-70%);
+eruption deaths' health 25N A 31%, B 30%, C 39%, 25H A 42%, B 37%, C 33%
+(29-33%). Transformation deaths 25N A 61 to 63, B 61 to 26, C 28 to 31, 25H
+A 101 to 69, B 75 to 57, C 65 to 65; eruption deaths 25N A 68 to 38, B 43
+to 59, C 39 to 55, 25H A 71 to 121, B 107 to 61, C 120 to 77. Watched cost:
+Regurgitated Ooze casts 25N 131 to 71, 25H 42 to 44; Expunged Gas 25N A 27
+to 115, B 46 to 138, C 102 to 159, 25H A 61 to 40, B 29 to 89, C 43 to 73;
+25H Slime Puddle 4 to 37, 25N Mutated Slime 46 to 35; 25N median duration
+6:02 to 3:39. One build, so no regression call, but the mechanism below is
+direct. Spot fallback: 0 A-B-A flips within 3 s on either window.
 
-**Picked: Ooze Eruption, root cause the Transformation's wear** (Eruption
-448 deaths, Transformation 391). With the stack fixed the victims no longer
-die for lack of sharers: 25N P1 eruptions at a median 15 hit killed nobody,
-while 25H ones at the same 15 killed 162. The eruption's own `dmg` row
-gives the health before the blow: median 29% (25N, 152 deaths) and 33%
-(25H, 314), 84% and 80% under half. Up to the first death Transformation
-was 70% (25N) and 67% (25H) of the damage taken, 22.8k and 29.6k a second
-against 27.0k and 33.7k healed. Example icch28 A
-`631_58_…_1796653672`: Transformation ticked 46 of the first 63 s; the
-1:03.3 and 1:07.3 eruptions hit 16 and 15 for 6.1-14.6k and killed 7, all
-at 19-39% health before the blow.
-The abomination is driven from the first tank hold to P3
-(`PutricideAbomination.cpp:65-118` on `3a80eba9f`) and slashes once no
-puddle is left (`:251-265`): 46% (25N) and 30% (25H) of the time up to the
-first death it lived with no puddle and no cloud up. Classified: the
-user's answer to round 1 question (b), decision 8.
+**Picked: Expunged Gas** (614 deaths). Chases on 25N: 166 bloats; with no
+spit on the cloud from 20 s before, 100, caught 42 (346 dead); spat 66,
+caught 11 (73 dead). 25H: 138; unslowed 80, caught 21 (179 dead); spat 58,
+caught 3 (23). 25N catch stacks: 6 killed 121 in 17 catches, 7 183 in 14, 8
+38 in 3, 9 64 in 3, 5 or fewer 13 in 16.
 
-**Fix:** `PutricideAbomination.cpp`. A driver is elected only while a
-puddle's edge lies within 22 yd of the spot (`PuddleCrowds`, the back row's
-reach); otherwise `st.driver` is empty and the bot plays its role (a tank
-stacks and melees the adds). Riding, after the spit check, it exits once
-no puddle is left at all, unless it holds a spit's energy while an
-unslowed cloud lives; while any puddle is up it eats as before, the most
-crowding first. Same path at 10 and 25, normal and heroic; a human
-driver's abomination still holds the bots off the table.
+Root cause, two parts. (1) The cloud reaches its kiter at 9.4 yd (median
+snapshot gap before the catch; 25N 33, 25H 18, quartiles 8.8-9.7). With
+that reach the sim (36 yd disk, cloud 8.05, kiter 7) catches the current
+leg rule in a median 7.4 s (9.6 s with 5 s of Nitro Boosts, as the traces
+show bots using), and a farthest-endpoint rule the same; real unslowed
+catches median 7-10 s, d0 40-50 yd sooner (7.7 s). Kiters react in 0.22 s,
+stall 3% of the chase, reverse legs 3+ times in 6 of 162 25N chases: the leg
+rule is not the loss. Example iccn14 B `631_18_…_1796660211`: Icnoaj
+bloated at 1:48.5 58.3 yd off, ran the wall at 17.5 yd/s, caught at 1:55.8
+at 7 stacks, 20 dead. (2) Only the slow saves a chase, and the gate discards it.
+`PutricideAbomination.cpp:247-252` exits once no puddle is left unless a
+spit's energy is held while an unslowed cloud lives; before the first cloud
+none lives. iccn5 B `631_2_…_1796660192`: ride 0:23.9-1:04.4 peaked at 92
+(two spits); the 1:24.1 bloat ran unslowed, caught at 6 stacks, 4 dead; a
+new ride at 1:33.9 had 0 energy at the 1:36.7 bloat, caught at 9 stacks
+after 2.3 s, 18 dead. Abomination up at the first bloat: 25N 10 of 30, 25H
+13 of 30.
 
-**Second, small and independent: spot flapping.** In 3 of 60 pulls (iccn5
-B, iccn13 A, iccn24 C) the spot swung between two spots every 0.5-1.5 s,
-11-27 times, the group bearing with it (iccn24 at 6:22-6:42 between 11 and
-12, the bearing 180 degrees each time). With no spot clear,
-`UpdateSpot`'s fallback took the widest every scan, and two puddles growing
-0.5 yd in turn swapped the ranking (iccn5 at 0:10.5: puddles 15.3 yd from
-spot 10 and 15.1 from 14, both fouled). Fix: `PutricideStands.cpp`, the
-fallback moves only when the widest beats the current by 2 yd.
+**Classified: plan change.** Keeping the abomination up with a spit's
+energy until the next cloud overrides the user's "drive only while puddles
+crowd the spot". No strategy change this round.
 
-**Reader:** `--wear` (up to the first death: damage taken a second by
-source, healing, Transformation's uptime; eruption deaths' health before
-the blow), in the `--summary` with `--bursts`. 32 tests pass.
+**Question (round 4).** Putricide's cloud can't be outrun in his room: it
+reaches its kiter at 9.4 yd, so an unslowed chase ends in 7-10 s at 6-7
+stacks, killing 7-13 on 25N each time; only the abomination's spit saves it.
+The round 3 gate (drive only while puddles crowd his spot) halved the
+abomination's raid hit (uptime to the first death 90/72% to 44/40%,
+Transformation deaths 391 to 311) but each ride exits with its spit unused:
+the first banks 60-100 energy by 0:41-1:18 and leaves before the first cloud
+at about 1:22. Expunged Gas deaths went 308 to 614, and 25N pulls end at
+3:39 instead of 6:02. Options: (a) keep the gate, but a ride holding a
+spit's energy stays mounted, slashing, until the next cloud's chase is spat
+(likely up most of P1 again, energy still lost on other exits); (b) drop the
+gate and drive all of P1-P2 as on `3a80eba9f`, then work the raid hit
+through heal choice and, if needed, a fifth healer (decision 8); (c) keep
+the gate and accept the catches. Recommended: (a), the smallest change that
+targets the loss and keeps the gate's savings when no spit is banked;
+`--chases` and `--wear` then show what the slows win against the hit.
 
-**Next window should show:** `--wear` Transformation uptime up to the first
-death well under 90% (25N) and 72% (25H), its share of damage taken under
-67-70%, eruption deaths' median health up from 29-33%; Transformation
-deaths under 150 (25N) and 241 (25H), eruption deaths under 150 and 298;
-`--abom` an `exit` and a new `drink` per puddle pair. Watch: Regurgitated
-Ooze casts (25N 131, 25H 42 in 30 pulls each) and Expunged Gas (175, 133)
-for a rise from the lost energy, Slime Puddle and Mutated Slime deaths (4, 46) for puddles left
-longer; `--spread` no A-B-A spot flip within 3 s (50 in 3 pulls).
+**Reader:** `--chases` (each bloat: the gap to its cloud as it landed, the
+first spit on it from 20 s before, the abomination's energy, caught / kiter
+died / ran out / dropped, the gap at the catch; caught counts unslowed and
+spat). Not in the `--summary`. 35 tests pass.
 
-**Previous verdict:** the group holds on reach; eruption deaths fell on 25N
-and on 25H A, rose on 25H B and C, where the wear decides (above).
+**Next window should show:** nothing new for Putricide until the question
+is answered; a re-pull of this build checks the Expunged Gas and
+`--chases` figures above for spread.

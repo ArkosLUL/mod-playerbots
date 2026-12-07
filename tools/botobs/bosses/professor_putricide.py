@@ -7,6 +7,7 @@
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver and its duty, every Regurgitated Ooze cast and its cloud's chase
+    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
@@ -103,6 +104,9 @@ GROUP_SLOTS = 19
 GROUP_STEP_DEG = 22.5
 REACH_BANDS = (10, 15, 20, 25)
 GAS_CLOUD = 37562
+ABOMINATIONS = (37672, 38285)
+ENERGY = 3
+SLOW_MS = 20000
 
 
 def mine(trace: Trace) -> bool:
@@ -324,6 +328,74 @@ def spit_rows(trace: Trace) -> list[tuple[int, int, tuple[int, int] | None]]:
             for rec in trace.of("cast") if rec.get("sp") in REGURGITATED_OOZE]
 
 
+def chase_rows(trace: Trace) -> list[dict]:
+    rows = rows_before(trace)
+    spits = spit_rows(trace)
+    catches = [burst for burst in burst_rows(trace) if burst["spell"] in EXPUNGED_GAS]
+    chases = []
+    for window in aura_windows(trace, GASEOUS_BLOAT):
+        kiter, cloud, start, stop = window["victim"], window["source"], window["start"], window["stop"]
+        seen = rows(start)
+        held = bloat_at(trace, cloud, stop - 1)
+        chase = {"start": start, "kiter": kiter, "secs": (stop - start) / 1000, "stacks": held[1] if held else 0,
+                 "gap": math.dist(seen[kiter][1:3], seen[cloud][1:3]) if kiter in seen and cloud in seen else None,
+                 "spit": next((when - start for when, target, _ in spits
+                               if target == cloud and start - SLOW_MS < when <= stop), None),
+                 "energy": next((row[13] for guid, row in seen.items() if trace.entries.get(guid) in ABOMINATIONS
+                                 and len(row) > 13 and row[12] == ENERGY), None),
+                 "reach": None, "killed": 0}
+        caught = next((burst for burst in catches
+                       if burst["source"] == cloud and abs(burst["when"] - stop) <= BURST_MS), None)
+        if caught:
+            there = rows(caught["when"])
+            chase.update(end="caught", killed=len(caught["killed"]),
+                         stacks=caught["on"][1] if caught["on"] else chase["stacks"],
+                         reach=math.dist(there[kiter][1:3], there[cloud][1:3])
+                         if kiter in there and cloud in there else None)
+        elif window["died"]:
+            chase["end"] = "died"
+        elif stop - start >= SLOW_MS - BURST_MS or chase["stacks"] <= 1:
+            chase["end"] = "ran out"
+        else:
+            chase["end"] = "dropped"
+        chases.append(chase)
+    return chases
+
+
+def chase_end(chase: dict) -> str:
+    after = f"after {chase['secs']:.1f} s"
+    if chase["end"] == "caught":
+        reach = f", {chase['reach']:.1f} yd off" if chase["reach"] is not None else ""
+        return f"caught at {chase['stacks']} stacks {after}{reach}, {chase['killed']} died"
+    if chase["end"] == "died":
+        return f"kiter died at {chase['stacks']} stacks {after}"
+    if chase["end"] == "ran out":
+        return f"ran out {after}"
+    return f"dropped at {chase['stacks']} stacks {after}"
+
+
+def show_chases(trace: Trace) -> None:
+    if refuse(trace, "CHASES"):
+        return
+    chases = chase_rows(trace)
+    if not chases:
+        print("  no Gaseous Bloat landed")
+        return
+    print("  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
+          "  to the end, the abomination's energy as it landed, how it ended\n")
+    for chase in chases:
+        label = trace.name(chase["kiter"]) + (" human" if chase["kiter"] in trace.humans else "")
+        gap = f"{chase['gap']:.1f} yd" if chase["gap"] is not None else "-"
+        spit = f"spit {chase['spit'] / 1000:+.1f} s" if chase["spit"] is not None else "unslowed"
+        energy = f"{chase['energy']:.0f}" if chase["energy"] is not None else "-"
+        print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  {chase_end(chase)}")
+    slowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is not None]
+    unslowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is None]
+    reaches = [chase["reach"] for chase in chases if chase["reach"] is not None]
+    reach = f"; gap at the catch median {statistics.median(reaches):.1f} yd" if reaches else ""
+    print(f"\n  caught: {sum(unslowed)} of {len(unslowed)} unslowed, {sum(slowed)} of {len(slowed)} slowed{reach}")
+
+
 def plague_peaks(trace: Trace) -> dict[int, int]:
     """The most Mutated Plague stacks each carrier held."""
     peaks: dict[int, int] = {}
@@ -471,16 +543,20 @@ def show_walks(trace: Trace) -> None:
             print(f"    {clock(window['start']):>9}  {trace.name(window['victim'])}  {walkers} walking, {held} held up")
 
 
-def positions_before(trace: Trace):
-    """A lookup `(when) -> {guid: (x, y)}` from the last snapshot at or before `when`."""
-    snaps = [(rec["t"], {row[0]: (row[1], row[2]) for row in rec.get("u", []) if len(row) > 2})
-             for rec in trace.of("snap")]
+def rows_before(trace: Trace):
+    snaps = [(rec["t"], {row[0]: row for row in rec.get("u", []) if len(row) > 2}) for rec in trace.of("snap")]
     times = [when for when, _ in snaps]
 
     def at(when: int) -> dict:
         index = bisect.bisect_right(times, when) - 1
         return snaps[index][1] if index >= 0 else {}
     return at
+
+
+def positions_before(trace: Trace):
+    """A lookup `(when) -> {guid: (x, y)}` from the last snapshot at or before `when`."""
+    rows = rows_before(trace)
+    return lambda when: {guid: (row[1], row[2]) for guid, row in rows(when).items()}
 
 
 def reach_rows(trace: Trace) -> list[tuple[int, int, float, bool]]:
@@ -645,6 +721,8 @@ SECTIONS = (
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
     ("abom", "the abomination's driver, duty and each Regurgitated Ooze cast", show_abom),
+    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
+     show_chases),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("walks", "encounter walks refused behind another, stackers held up", show_walks),
