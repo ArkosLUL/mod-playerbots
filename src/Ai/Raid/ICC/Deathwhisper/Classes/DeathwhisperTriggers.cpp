@@ -19,6 +19,12 @@ bool IccDarkReckoningTrigger::IsActive() { return LdwDarkReckoningDodging(botAI)
 
 bool IccLadyDeathwhisperDodgeTrigger::IsActive() { return LdwDodgeKind(botAI) != LdwHazardKind::None; }
 
+bool IccLadyDeathwhisperDoorTrigger::IsActive()
+{
+    Position spot;
+    return LdwDoorWalk(botAI, spot);
+}
+
 bool IccLadyDeathwhisperDefensiveTrigger::IsActive() { return LdwTankDefensive(botAI) != 0; }
 
 bool IccLadyDeathwhisperFrostboltTrigger::IsActive() { return LdwIsFrostboltInterrupter(botAI); }

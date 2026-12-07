@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCMULTIPLIERS_DEATHWHISPER_H
 #define PLAYERBOTS_ICCMULTIPLIERS_DEATHWHISPER_H
 
+#include <optional>
+
 #include "Multiplier.h"
 #include "RaidSplash.h"
 
@@ -30,6 +32,20 @@ public:
 
 private:
     RaidSplashCache _splash;
+};
+
+class IccLadyDeathwhisperShadeCastMultiplier : public Multiplier
+{
+public:
+    IccLadyDeathwhisperShadeCastMultiplier(PlayerbotAI* botAI)
+        : Multiplier(botAI, "icc lady deathwhisper shade cast hold")
+    {
+    }
+    float GetValue(Action* action) override;
+
+private:
+    uint32 _checkedMs = 0;
+    std::optional<uint32> _leadMs;
 };
 
 #endif

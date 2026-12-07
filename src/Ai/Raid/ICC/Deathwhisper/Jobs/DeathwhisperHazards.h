@@ -7,13 +7,17 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERHAZARDS_H
 #define PLAYERBOTS_ICCDEATHWHISPERHAZARDS_H
 
+#include <optional>
 #include <vector>
 
 #include "DeathwhisperCommon.h"
 
 namespace IccDeathwhisper
 {
+struct LdwState;
+
 std::vector<LdwHazard> LdwHazardsFor(PlayerbotAI* botAI);
+std::optional<uint32> LdwShadeLeadMs(Player* member, LdwState const& state);
 LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI);
 bool LdwNearHazard(PlayerbotAI* botAI);
 std::vector<LdwHazard> LdwDarkReckoningHazards(PlayerbotAI* botAI);

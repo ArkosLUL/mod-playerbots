@@ -158,6 +158,25 @@ std::vector<LdwHazard> LdwHazardsFor(PlayerbotAI* botAI)
     return Memoised(memo, botAI->GetBot(), [botAI] { return BuildHazards(botAI); });
 }
 
+std::optional<uint32> LdwShadeLeadMs(Player* member, LdwState const& state)
+{
+    std::optional<uint32> lead;
+    for (ObjectGuid const& guid : state.shades)
+    {
+        Creature* shade = ObjectAccessor::GetCreature(*member, guid);
+        if (!shade || !shade->IsAlive() || shade->GetVictim() != member)
+            continue;
+
+        float const gap = std::max(0.0f, member->GetExactDist2d(shade) - LDW_SHADE_TRIGGER);
+        float const speed = shade->GetSpeed(MOVE_RUN);
+        uint32 const ms = speed > 0.0f ? static_cast<uint32>(gap / speed * IN_MILLISECONDS) : 0;
+        if (!lead || ms < *lead)
+            lead = ms;
+    }
+
+    return lead;
+}
+
 LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI)
 {
     LdwHazardKind kind = LdwHazardKind::None;

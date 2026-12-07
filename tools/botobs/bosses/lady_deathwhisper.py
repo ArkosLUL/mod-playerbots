@@ -9,7 +9,8 @@
     lady_deathwhisper.py <file> --dodges     ldw.dodge: who walked out of which hazard
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
-    lady_deathwhisper.py <file> --adds       each wave's pickup, adds lost by a tank, non-tank deaths to adds
+    lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
+    lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -31,8 +32,16 @@ What the generic views miss here:
   that tank's threat on it (80% to come back).
 - **`--adds` reads the add rows' victim column**, so it needs no probe. A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
-  her y. A loss is a victim change from a tank to a non-tank while that tank lived; `hitting it` means the
-  new victim had it targeted. Losses and deaths stop at the first tank death, where the cascade begins.
+  her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
+  when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
+  (`ldw.entrance`), the hunter on its Misdirection duty (`ldw.md`), the first Misdirection cast after it
+  spawned and its first tank hold. A loss is a victim change from a tank to a non-tank while that tank
+  lived; `hitting it` means the new victim had it targeted. Losses and deaths stop at the first tank
+  death, where the cascade begins.
+- **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
+  A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
+  the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
+  `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting.
 """
 from __future__ import annotations
 
@@ -60,6 +69,11 @@ DEFENSIVE = "ldw.defensive"
 BRAKE = "ldw.brake"
 ADD_CAP = "ldw.addcap"
 HUMAN_CALL = "ldw.humancall"
+DOOR = "ldw.door"
+ENTRANCE_TANK = "ldw.entrance"
+MISDIRECT = "ldw.md"
+MISDIRECTION = 34477
+DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
 ADDS = {37890: "fanatic", 38135: "deformed", 38009: "reanimated fanatic", 37949: "adherent", 38136: "empowered",
         38010: "reanimated adherent"}
@@ -81,6 +95,10 @@ CONTROL = {
     2094: "Blind",
 }
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
+SHADE = 38222
+BLAST = {71544, 72010, 72011, 72012}
+SHADE_HOLD = "icc lady deathwhisper shade cast hold"
+PINNED_MS = 1500
 
 
 def pull_end(trace: Trace) -> int:
@@ -199,19 +217,28 @@ def first_tank_death(trace: Trace) -> int | None:
     return min(stamps) if stamps else None
 
 
+def nearest_door(x: float, y: float) -> tuple[str, int]:
+    door, (dx, dy) = min(DOOR_STANDS.items(), key=lambda item: (item[1][0] - x) ** 2 + (item[1][1] - y) ** 2)
+    return door, round(((dx - x) ** 2 + (dy - y) ** 2) ** 0.5)
+
+
 def add_handling(trace: Trace) -> dict:
     """Waves, pickups, losses and non-tank deaths to adds, from the add rows' victim column.
 
-    `waves`: `(first seen, {spawn point: adds}, [ms to the first tank hold, None if never])`;
+    `waves`: `(first seen, {spawn point: adds}, [ms to the first tank hold, None if never],
+    [(tank, nearer door stand, yards)] at the first sighting)`;
     `losses`: `(t, add, tank, new victim, new victim targeted it, tank targeted something else)`;
-    `deaths`: `(t, victim, add, add held by a tank before)`; `tank_death`: the first tank death or None.
+    `deaths`: `(t, victim, add, add held by a tank before)`; `tank_death`: the first tank death or None;
+    `entrance`: `(first seen, add)` per add from the entrance; `holds`: `{add: (t, tank)}` for its first tank.
     Losses and deaths stop at `tank_death`.
     """
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
     tank_death = first_tank_death(trace)
     cutoff = tank_death if tank_death is not None else 1 << 62
     spawn: dict[int, tuple[int, str]] = {}
+    tanks_at: dict[int, list[tuple[int, str, int]]] = {}
     held_at: dict[int, int] = {}
+    held_by: dict[int, tuple[int, int]] = {}
     victim: dict[int, int] = {}
     losses = []
     for rec in trace.of("snap"):
@@ -222,11 +249,16 @@ def add_handling(trace: Trace) -> dict:
         for guid, row in rows.items():
             if guid not in adds or row[5] <= 0:
                 continue
-            spawn.setdefault(guid, (when, spawn_point(row[1], row[2])))
+            if guid not in spawn:
+                spawn[guid] = (when, spawn_point(row[1], row[2]))
+                tanks_at.setdefault(when, sorted((tank, *nearest_door(tank_row[1], tank_row[2]))
+                                                 for tank, tank_row in rows.items()
+                                                 if trace.role(tank) == "tank" and tank_row[5] > 0))
             now, before = row[7], victim.get(guid)
             victim[guid] = now
             if trace.role(now) == "tank":
                 held_at.setdefault(guid, when)
+                held_by.setdefault(guid, (when, now))
             if (when > cutoff or before is None or before == now or trace.role(before) != "tank"
                     or trace.role(now) not in NON_TANK):
                 continue
@@ -239,7 +271,7 @@ def add_handling(trace: Trace) -> dict:
     waves = []
     for guid, (when, point) in sorted(spawn.items(), key=lambda item: item[1][0]):
         if not waves or when - waves[-1][0] > WAVE_GAP_MS:
-            waves.append((when, collections.Counter(), []))
+            waves.append((when, collections.Counter(), [], tanks_at.get(when, [])))
         waves[-1][1][point] += 1
         held = held_at.get(guid)
         waves[-1][2].append(held - when if held is not None else None)
@@ -250,8 +282,68 @@ def add_handling(trace: Trace) -> dict:
         if add not in adds or death["t"] > cutoff or trace.role(death.get("g")) not in NON_TANK:
             continue
         deaths.append((death["t"], death["g"], add, held_at.get(add, 1 << 62) <= death["t"]))
-    return {"waves": [(when, dict(points), holds) for when, points, holds in waves], "losses": losses,
-            "deaths": deaths, "tank_death": tank_death}
+    entrance = sorted((when, guid) for guid, (when, point) in spawn.items() if point == "entrance")
+    return {"waves": [(when, dict(points), holds, tanks) for when, points, holds, tanks in waves],
+            "losses": losses, "deaths": deaths, "tank_death": tank_death, "entrance": entrance, "holds": held_by}
+
+
+def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
+    """`(first seen, add, its ldw.entrance tank, [(t, hunter)] ldw.md duties, (t, hunter, tank) of the first
+    Misdirection cast, (t, tank) of the first tank hold)` per entrance add, from `add_handling`'s report.
+
+    Duties and casts count from the add's first sighting to its first tank hold, or 20 s with none.
+    """
+    end = pull_end(trace)
+    owners = holder_spans(trace, ENTRANCE_TANK, end)
+    duties = holder_spans(trace, MISDIRECT, end)
+    casts = sorted((rec["t"], rec.get("s", 0), rec.get("tgt", 0)) for rec in trace.of("cast")
+                   if rec.get("sp") == MISDIRECTION)
+    out = []
+    for when, add in report["entrance"]:
+        hold = report["holds"].get(add)
+        stop = hold[0] if hold else when + 20000
+        owner = next((int(value) for value, _, _ in owners.get(add, []) if value != "0"), None)
+        duty = sorted((start, hunter) for hunter, spans in duties.items() for value, start, finish in spans
+                      if value != "0" and start <= stop and finish >= when)
+        cast = next((row for row in casts if when <= row[0] <= stop), None)
+        out.append((when, add, owner, duty, cast, hold))
+    return out
+
+
+def shade_blasts(trace: Trace) -> dict:
+    """Vengeful Shades, their blasts and what pinned the victim, from the shade rows' victim column.
+
+    `shades`: how many were seen; `blasts`: `(t, victim, hits, deaths, pinning cast or None)`, where the
+    pinning cast is `(start, spell)` for a cast-time spell the victim began after the shade appeared and was
+    still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the pull.
+    """
+    shades = guids_of_entry(trace, SHADE)
+    born: dict[int, int] = {}
+    victim_at: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in shades and len(row) > 7:
+                born.setdefault(row[0], rec["t"])
+                victim_at[row[0]].append((rec["t"], row[7]))
+
+    hits: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in shades and rec.get("sp") in BLAST:
+            hits[rec["s"]].append(rec)
+    casts = [rec for rec in trace.of("cast") if rec.get("ct")]
+
+    blasts = []
+    for shade, rows in sorted(hits.items(), key=lambda item: item[1][0]["t"]):
+        when = rows[0]["t"]
+        seen = [target for stamp, target in victim_at.get(shade, []) if stamp < when and target]
+        victim = seen[-1] if seen else 0
+        start = born.get(shade, when)
+        pinning = [(rec["t"], rec["sp"]) for rec in casts
+                   if rec.get("s") == victim and start <= rec["t"] <= when and rec["t"] + rec["ct"] >= when - PINNED_MS]
+        blasts.append((when, victim, len(rows), sum(1 for rec in rows if rec.get("ok", 0) > 0),
+                       pinning[-1] if pinning else None))
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == SHADE_HOLD)
+    return {"shades": len(shades), "blasts": blasts, "holds": holds}
 
 
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
@@ -407,13 +499,23 @@ def show_adds(trace: Trace) -> None:
     tank_death = report["tank_death"]
     if tank_death is not None:
         print(f"  first tank death {clock(tank_death)}: losses and deaths below stop there")
-    for when, points, holds in report["waves"]:
+    for when, points, holds, tanks in report["waves"]:
         spread = ", ".join(f"{count} {point}" for point, count in sorted(points.items()))
         taken = sorted(hold for hold in holds if hold is not None)
         never = len(holds) - len(taken)
         pickup = (f"first tank hold median {taken[len(taken) // 2] / 1000:.1f} s, slowest {taken[-1] / 1000:.1f} s"
                   if taken else "no tank hold")
-        print(f"  wave {clock(when)}  {len(holds)} adds: {spread}  {pickup}, {never} never held")
+        standing = ", ".join(f"{trace.name(tank)} {yards} yd from {door}" for tank, door, yards in tanks)
+        print(f"  wave {clock(when)}  {len(holds)} adds: {spread}  {pickup}, {never} never held"
+              + (f"; tanks {standing}" if standing else ""))
+    for when, add, owner, duty, cast, hold in entrance_misdirects(trace, report):
+        kind = ADDS.get(trace.entries.get(add), "?")
+        duty_text = ", ".join(f"{trace.name(hunter)} +{(start - when) / 1000:.1f} s" for start, hunter in duty)
+        cast_text = (f"cast by {trace.name(cast[1])} on {trace.name(cast[2])} +{(cast[0] - when) / 1000:.1f} s"
+                     if cast else "no Misdirection cast")
+        hold_text = (f"held by {trace.name(hold[1])} +{(hold[0] - when) / 1000:.1f} s" if hold else "never held")
+        print(f"  entrance {kind} {clock(when)}: its tank {trace.name(owner) if owner else 'none'};"
+              f" duty {duty_text or 'none'}; {cast_text}; {hold_text}")
     losses = report["losses"]
     hitting = sum(1 for loss in losses if loss[4])
     elsewhere = sum(1 for loss in losses if loss[5])
@@ -427,6 +529,24 @@ def show_adds(trace: Trace) -> None:
     kinds = collections.Counter(ADDS.get(trace.entries.get(death[2]), "?") for death in deaths)
     print(f"  non-tank deaths to adds: {len(deaths) - lost} never held, {lost} lost by a tank"
           + (f" ({', '.join(f'{n} {kind}' for kind, n in sorted(kinds.items()))})" if deaths else ""))
+
+
+def show_shades(trace: Trace) -> None:
+    print("SHADES")
+    if not mine(trace):
+        return
+    report = shade_blasts(trace)
+    if not report["shades"]:
+        print("  no Vengeful Shade (phase 2 never came)")
+        return
+    blasts = report["blasts"]
+    pinned = sum(1 for blast in blasts if blast[4])
+    print(f"  {report['shades']} shade(s), {len(blasts)} blast(s): {sum(blast[2] for blast in blasts)} hit(s),"
+          f" {sum(blast[3] for blast in blasts)} death(s); victim mid-cast in {pinned};"
+          f" {report['holds']} shade-cast hold veto(es)")
+    for when, victim, hits, dead, pinning in blasts:
+        cast = f"mid-cast {trace.spell(pinning[1])} from {clock(pinning[0])}" if pinning else "free"
+        print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -451,10 +571,11 @@ SECTIONS = (
     ("dodges", "ldw.dodge: who walked out of which hazard", show_dodges),
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
-    ("adds", "each wave's pickup, adds lost by a tank, non-tank deaths to adds", show_adds),
+    ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),
+    ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("adds",)
+SUMMARY = ("adds", "shades")
 
 
 def main() -> int:

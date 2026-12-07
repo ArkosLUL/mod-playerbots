@@ -7,15 +7,27 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERTANKS_H
 #define PLAYERBOTS_ICCDEATHWHISPERTANKS_H
 
+class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
+struct Position;
 
 namespace IccDeathwhisper
 {
+struct LdwState;
+
 Unit* LdwLooseAddToTaunt(PlayerbotAI* botAI);
 bool LdwSwapTaunt(PlayerbotAI* botAI);
 Player* LdwRedirectTank(PlayerbotAI* botAI);
+
+bool LdwDoorStand(PlayerbotAI* botAI, Position& spot);
+bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot);
+bool LdwHoldsDoor(PlayerbotAI* botAI);
+bool LdwBarrierHeld(PlayerbotAI* botAI);
+
+void LdwUpdateMisdirect(PlayerbotAI* botAI, Creature* boss, LdwState& state);
+Unit* LdwMisdirectDuty(PlayerbotAI* botAI, Player*& tank);
 }
 
 #endif

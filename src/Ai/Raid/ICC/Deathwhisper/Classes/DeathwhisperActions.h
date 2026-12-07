@@ -45,6 +45,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperDoorAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper door";
+
+    IccLadyDeathwhisperDoorAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperDefensiveAction : public Action
 {
 public:
@@ -87,6 +96,7 @@ public:
     static constexpr char const* Name = "icc lady deathwhisper redirect";
 
     IccLadyDeathwhisperRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+    bool Execute(Event event) override;
 
 protected:
     Player* GetRedirectTank() override { return IccDeathwhisper::LdwRedirectTank(botAI); }

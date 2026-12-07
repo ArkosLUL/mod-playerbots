@@ -27,6 +27,13 @@ struct LdwState
     RaidObs::ObsGuidSet braked{"ldw.brake"};
     uint32 humanCallMs = 0;
 
+    RaidObs::ObsGuidMap<ObjectGuid> entranceTank{"ldw.entrance"};
+    std::unordered_set<ObjectGuid> entranceHeld;
+    RaidObs::ObsGuidMap<ObjectGuid> mdDuty{"ldw.md"};
+    ObjectGuid mdAdd;
+    uint32 mdSince = 0;
+    uint32 mdUpdatedMs = 0;
+
     uint32 scanMs = 0;
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> shades;

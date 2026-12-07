@@ -11,6 +11,7 @@
 
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperState.h"
+#include "DeathwhisperTanks.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
@@ -171,8 +172,9 @@ Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current
 
         if (barrier)
         {
+            auto const owner = state.entranceTank.find(add->GetGUID());
             size_t const side = add->GetPositionY() < boss->GetPositionY() ? 0 : 1;
-            if (tanks[side % tanks.size()] != bot)
+            if (owner != state.entranceTank.end() ? owner->second != bot->GetGUID() : tanks[side % tanks.size()] != bot)
                 continue;
         }
 
@@ -218,6 +220,14 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     bool const tank = IsTankPlayer(bot);
     if (!tank && !IsRaidDpsBot(bot))
         return nullptr;
+
+    Player* mdTank = nullptr;
+    Unit* const entrance = tank ? nullptr : LdwMisdirectDuty(botAI, mdTank);
+    if (entrance && Usable(bot, entrance))
+    {
+        RaidObs::NoteDerived(bot, "ldw.target", "entrance");
+        return entrance;
+    }
 
     char const* why = "none";
     Unit* pick = GetRaidHumanSkull(botAI, &IsLdwFightUnit);

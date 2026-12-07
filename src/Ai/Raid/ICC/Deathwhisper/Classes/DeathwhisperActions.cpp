@@ -16,6 +16,7 @@
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -73,6 +74,40 @@ bool IccLadyDeathwhisperDodgeAction::Execute(Event /*event*/)
         return false;
 
     return Dodge(LdwHazardsFor(botAI), kind);
+}
+
+bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!LdwDoorWalk(botAI, spot))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_DOOR_ARRIVED)
+        return true;
+
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperRedirectAction::Execute(Event event)
+{
+    Player* tank = nullptr;
+    Unit* add = LdwMisdirectDuty(botAI, tank);
+    if (!add)
+        return RaidRedirectThreatAction::Execute(event);
+
+    if (bot->HasAura(SPELL_MISDIRECTION_PROC))
+        return botAI->CanCastSpell("steady shot", add) && botAI->CastSpell("steady shot", add);
+
+    if (bot->HasAura(SPELL_LDW_MISDIRECTION) || CurrentTarget(botAI) != add)
+        return false;
+
+    Spell* autoShot = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    if (autoShot && autoShot->m_targets.GetUnitTargetGUID() != add->GetGUID())
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+
+    return botAI->CanCastSpell("misdirection", tank) && botAI->CastSpell("misdirection", tank);
 }
 
 bool IccLadyDeathwhisperFrostboltAction::Execute(Event /*event*/)
