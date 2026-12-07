@@ -13,6 +13,7 @@
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
     lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
+    lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -56,6 +57,11 @@ What the generic views miss here:
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
   the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
   `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting.
+- **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
+  player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
+  fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
+  every cone, `duty` on a Dominate Mind duty, which takes no stand. A hit on a bot reading `clear` or
+  `parked` means the cone model missed it.
 """
 from __future__ import annotations
 
@@ -118,6 +124,10 @@ SHADE = 38222
 BLAST = {71544, 72010, 72011, 72012}
 SHADE_HOLD = "icc lady deathwhisper shade cast hold"
 PINNED_MS = 1500
+CLEAVE = "ldw.cleave"
+SHADOW_CLEAVE = {70670, 72006, 72493, 72494}
+CLEAVE_CAST_GAP_MS = 300
+CLEAVE_SHOWN = 8
 
 
 def pull_end(trace: Trace) -> int:
@@ -480,6 +490,51 @@ def shade_blasts(trace: Trace) -> dict:
     return {"shades": len(shades), "blasts": blasts, "holds": holds}
 
 
+def cleave_hits(trace: Trace) -> dict:
+    """Shadow Cleaves up to the first tank death, each cast's victim read off the cleaver's last row before it.
+
+    `cut`: the first tank death or the pull's end; `casts`: cleaves that landed; `bystanders`:
+    `(t, guid, dead, state)` per hit on anyone but the victim, `state` being that bot's `ldw.cleave` then
+    (`unset` before its first note); `stands`: per `ldw.cleave` value but `clear`, `(entries, bots)`.
+    """
+    cut = first_tank_death(trace) or pull_end(trace)
+    victim_at: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) > 7 and row[7]:
+                victim_at[row[0]].append((rec["t"], row[7]))
+
+    spans = holder_spans(trace, CLEAVE, pull_end(trace))
+
+    def state(guid: int, when: int) -> str:
+        return next((value for value, start, stop in spans.get(guid, []) if start <= when < stop), "unset")
+
+    rows = sorted((rec for rec in trace.of("dmg") if rec.get("sp") in SHADOW_CLEAVE and rec["t"] <= cut),
+                  key=lambda rec: (rec.get("s", 0), rec["t"]))
+    casts = 0
+    last: dict[int, int] = {}
+    bystanders = []
+    for rec in rows:
+        source = rec.get("s", 0)
+        if source not in last or rec["t"] - last[source] > CLEAVE_CAST_GAP_MS:
+            casts += 1
+        last[source] = rec["t"]
+        seen = [victim for stamp, victim in victim_at.get(source, []) if stamp <= rec["t"]]
+        target = rec.get("d")
+        if seen and target != seen[-1]:
+            bystanders.append((rec["t"], target, rec.get("ok", 0) > 0, state(target, rec["t"])))
+
+    entries: dict[str, int] = collections.defaultdict(int)
+    bots: dict[str, set[int]] = collections.defaultdict(set)
+    for guid, held in spans.items():
+        for value, _, _ in held:
+            if value != "clear":
+                entries[value] += 1
+                bots[value].add(guid)
+    return {"cut": cut, "casts": casts, "bystanders": sorted(bystanders),
+            "stands": {value: (entries[value], len(bots[value])) for value in entries}}
+
+
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
     """`(cast start, bots latched interrupter during it)` per Frostbolt she began."""
     bosses = boss_guids(trace)
@@ -747,6 +802,34 @@ def show_cheats(trace: Trace) -> None:
               f"  on {names(trace, targets) if targets else 'self'}")
 
 
+def show_cleave(trace: Trace) -> None:
+    print("CLEAVE")
+    if not mine(trace):
+        return
+    report = cleave_hits(trace)
+    tank_death = first_tank_death(trace)
+    until = f"the first tank death at {clock(tank_death)}" if tank_death else f"the end at {clock(report['cut'])}"
+    hits = report["bystanders"]
+    if not report["casts"]:
+        print(f"  no Shadow Cleave landed before {until}")
+        return
+    roles = collections.Counter(trace.role(guid) for _, guid, _, _ in hits)
+    split = ", ".join(f"{role} {roles[role]}" for role in sorted(roles)) or "none"
+    print(f"  until {until}: {report['casts']} cleave(s), {len(hits)} bystander hit(s) ({split}),"
+          f" {sum(1 for hit in hits if hit[2])} dead")
+    if hits:
+        states = collections.Counter(hit[3] for hit in hits)
+        print("  the bystander's ldw.cleave at the hit: "
+              + ", ".join(f"{value} {count}" for value, count in sorted(states.items())))
+    stands = ", ".join(f"{value} {entries} time(s) by {bots} bot(s)"
+                       for value, (entries, bots) in sorted(report["stands"].items()))
+    print(f"  {CLEAVE}: {stands or 'never left clear'}")
+    for when, guid, dead, held in hits[:CLEAVE_SHOWN]:
+        print(f"  {clock(when)}  {trace.name(guid)} ({trace.role(guid)})  {held}{'  dead' if dead else ''}")
+    if len(hits) > CLEAVE_SHOWN:
+        print(f"  ... {len(hits) - CLEAVE_SHOWN} more")
+
+
 SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
     ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, ranged picks",
@@ -760,6 +843,7 @@ SECTIONS = (
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
     ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
+    ("cleave", "Shadow Cleave hits on bystanders, and their ldw.cleave stand then", show_cleave),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("barrier", "pickup", "adds", "shades")

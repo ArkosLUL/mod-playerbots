@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
@@ -26,6 +27,7 @@ namespace
 {
 constexpr uint32 LDW_STALL_MS = 500;
 constexpr float LDW_CC_STANDOFF = 3.0f;
+constexpr float LDW_CLEAVE_BOOKED = 1.0f;
 }
 
 bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, LdwHazardKind kind)
@@ -74,6 +76,23 @@ bool IccLadyDeathwhisperDodgeAction::Execute(Event /*event*/)
         return false;
 
     return Dodge(LdwHazardsFor(botAI), kind);
+}
+
+bool IccLadyDeathwhisperCleaveAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!LdwCleaveWalk(botAI, spot))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
+        last.clear();
+
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_CLEAVE_BOOKED)
+        return true;
+
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)

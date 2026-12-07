@@ -6,6 +6,7 @@
 
 #include "DeathwhisperTriggers.h"
 
+#include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
@@ -18,6 +19,12 @@ using namespace IccDeathwhisper;
 bool IccDarkReckoningTrigger::IsActive() { return LdwDarkReckoningDodging(botAI); }
 
 bool IccLadyDeathwhisperDodgeTrigger::IsActive() { return LdwDodgeKind(botAI) != LdwHazardKind::None; }
+
+bool IccLadyDeathwhisperCleaveTrigger::IsActive()
+{
+    Position spot;
+    return LdwCleaveWalk(botAI, spot);
+}
 
 bool IccLadyDeathwhisperDoorTrigger::IsActive()
 {

@@ -7,8 +7,9 @@ chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives,
 cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
 shade blasts with the cast that pinned each victim; a third the barrier's break, drain and ranged picks;
-a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; the shared v14
-fixture shows every section reads empty on a trace that is not hers.
+a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
+Cleave bystanders with their `ldw.cleave` stand; the shared v14 fixture shows every section reads empty on a
+trace that is not hers.
 """
 from __future__ import annotations
 
@@ -355,6 +356,54 @@ class Pickup(unittest.TestCase):
 
     def test_no_phase_two_reads_as_such(self):
         self.assertIn("phase 2 never came", printed(ldw.show_pickup, load(barrier_pull(False))))
+
+
+def cleave(when: int, target: int, dead: bool = False) -> dict:
+    return {"t": when, "e": "dmg", "s": FANATIC, "d": target, "sp": 72494, "a": 15000, "ok": 3000 if dead else 0}
+
+
+def cleave_pull() -> list[dict]:
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        snap(9000, [(FANATIC, -600.0, 2180.0, 100.0, BULWARK)]),
+        note(9000, MEND, ldw.CLEAVE, "blocked"),
+        note(9500, BRAMBLE, ldw.CLEAVE, "walk"),
+        note(9800, BRAMBLE, ldw.CLEAVE, "parked"),
+        note(9900, MEND, ldw.CLEAVE, "clear"),
+        cleave(10000, BULWARK),
+        cleave(10001, ARKOS),
+        cleave(10002, BRAMBLE, dead=True),
+        cleave(20000, BULWARK),
+        cleave(20000, MEND),
+        {"t": 30000, "e": "death", "g": AEGIS, "killer": FANATIC},
+        cleave(31000, ARKOS),
+        {"t": 40000, "e": "end", "out": "wipe"},
+    ]
+
+
+class Cleave(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(cleave_pull())
+
+    def test_bystanders_carry_their_stand_and_stop_at_the_first_tank_death(self):
+        self.assertEqual(ldw.cleave_hits(self.trace),
+                         {"cut": 30000, "casts": 2,
+                          "bystanders": [(10001, ARKOS, False, "unset"), (10002, BRAMBLE, True, "parked"),
+                                         (20000, MEND, False, "clear")],
+                          "stands": {"blocked": (1, 1), "walk": (1, 1), "parked": (1, 1)}})
+
+    def test_cleave_section_totals_and_lists_each_hit(self):
+        text = printed(ldw.show_cleave, self.trace)
+        self.assertIn("until the first tank death at 0:30.000: 2 cleave(s), 3 bystander hit(s)"
+                      " (heal 1, melee 1, ranged 1), 1 dead", text)
+        self.assertIn("the bystander's ldw.cleave at the hit: clear 1, parked 1, unset 1", text)
+        self.assertIn("ldw.cleave: blocked 1 time(s) by 1 bot(s), parked 1 time(s) by 1 bot(s)", text)
+        self.assertIn("0:10.002  Bramble (ranged)  parked  dead", text)
+
+    def test_no_cleave_reads_as_such(self):
+        self.assertIn("no Shadow Cleave landed before the end at 0:50.000",
+                      printed(ldw.show_cleave, load(barrier_pull(False))))
 
 
 class EveryView(unittest.TestCase):

@@ -24,7 +24,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Dark Martyrdom 70903 (adherent), 71236 (fanatic) | 4 s cast, then 15 yd, 12k (25k heroic); back 6 s later as Reanimated: adherent immune to magic (71234), fanatic to physical (71235) | Move away; right school on each | Hazard of 15 yd (17.5 clear) while it casts; the kill order skips what the bot's school can't hurt |
 | Shroud of the Occult 70768 | Adherent: 50k absorb, deflects spells, no interrupt | Break it with physical damage | Casters skip a shrouded adherent |
 | Necrotic Strike 70659 (72490-72492) | Fanatic on its victim, every 11-13 s from 10-12 s: 70% of a swing and a heal absorb of 9k/14k/14k/20k | | Generic |
-| Shadow Cleave 70670 (72006, 72493, 72494) | Fanatic, first 14-16 s then every 9.5-11 s: frontal cone, 8 yd, 14-21k; 60 degrees on 10N (`spell_cone`), 104 on the rest | Tanks face fanatics away; melee behind | Generic tank facing and rear flank |
+| Shadow Cleave 70670 (72006, 72493, 72494) | Fanatic, first 14-16 s then every 9.5-11 s: frontal cone, 8 yd, 14-21k; 60 degrees on 10N (`spell_cone`), 104 on the rest | Tanks face fanatics away; melee behind | Generic tank facing. A non-tank bot within 1 yd of a fanatic's cone (aimed at the fanatic's victim: 8 yd plus the bot's combat reach, 104 degrees, all round within 2.5 yd) walks to the nearest spot 2 yd clear of every cone and of her hazards, melee in reach of their target, the rest within 10 yd and no farther from theirs. There only attacks, reach and the dodges move it, until its target changes, a melee target moves 2 yd, a cone comes within 1 yd of the spot, a ranged bot has no fanatic within 6 yd of its cone, or, once there, it is moved 2.5 yd off onto ground clear of every cone. A bot on a Dominate Mind duty takes no stand (`ldw.cleave`) |
 | Vampiric Might 70674 | Fanatic every 20-27 s on a timer (the Tavern guide says at 25% health): +25% damage, heals 300% of what it deals | Spellsteal | Generic |
 | Frost Fever 67767 (67932-67934) | Adherent, 9-13 s from 10-12 s, its victim: disease DoT and -15% attack speed | | Generic |
 | Curse of Torpor 71237 | Adherent, random player, 14-16 s then 9-13 s: +15 s cooldowns, 15 s curse | Decurse at once | Generic: a druid's Remove Curse (57) and a mage's (40) |
@@ -143,6 +143,8 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | A non-lethal dodge spot must see the bot's target | A spot behind a torch post drops the target (`invalid target`); a shade or its blast keeps the nearest spot | no sight test |
 | Only a shade or its blast cuts a cast that pins the bot | A shade's blast kills outright; the other hazards only hurt | cut a cast for every hazard |
 | A chased victim starts no cast, rather than having it cut | A bot mid-cast runs no triggers, so its own dodge can't cut the cast: on `fbd076c73` 58 of 96 25H blasts caught a victim in a spell begun after its shade appeared | another bot's tick cuts it (`RequestSpellInterrupt`) |
+| Non-tank bots step out of every fanatic's Shadow Cleave cone, on every difficulty | Rear flank covers only the bot's own target: on `6e1e78f04` 25H, before the first tank death, cleaves hit 396 melee, 121 ranged and 45 healers besides their victim, mostly melee on another add 2-6 yd from that fanatic's tank (25N 52). The cleave exists on every difficulty | rear flank only; heroic only |
+| A cleave stand lets go once its bot is moved off it onto cone-free ground; a Dominate Mind duty takes none | The walk back outranks reach heal, battle res and the duty walk, pinning those bots by the spot while a fanatic is near | walk back to the spot |
 | Heroic blast clearance stays at the shade within 10 yd of its victim | The shade lives 5 s of chase and its victim outruns it, so the others' move is insurance; earlier would send the raid walking every 12 s | clear whenever a shade is in the blast radius |
 
 ## Line of sight
@@ -190,6 +192,8 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   takes the fallback spot, whose walk may pass the shade. A forced leg already under way is kept while
   its end clears every trigger, even once the shade has stepped into its path. A cast begun before the
   shade appeared still pins its victim.
+- A melee bot whose target stands in another fanatic's cone, as in a pile on one tank, may find no spot
+  in reach outside it (`blocked`) and keeps its place.
 
 ## Test runs
 
@@ -200,7 +204,7 @@ and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
-C 10), `0f8518b8e` (30 of 30) and `98994c87b` (A 10, B 9, C 10).
+C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10) and `6e1e78f04` (A 10, B 10, C 10).
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -210,30 +214,21 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H her melee at the phase 2 open: on `98994c87b` 23 of 30 pulls broke early, and before a tank had
-   her (1-29 s, median 19) she killed 128 non-tanks; her melee killed 137 before the first tank death
-   (93 pull-minutes) against 30 (114) on `0f8518b8e`. The pickup tank answers it.
-2. 25H adds: on `98994c87b`, before the first tank death, 110 fanatic losses (1.2 a pull-minute, 2.6 on
-   `0f8518b8e`), 34 on a loose-add pick (216 of 297), 35 non-tank deaths to lost adds (97); fanatic melee
-   55 and Shadow Cleave 21 non-tank deaths, nearly all in phase 2. Pickup holds: 6 of 233 phase 1 adds
-   never held, first hold median 3.3 s; on `0f8518b8e` both tanks on their stands at 44 of 64 later
-   waves, 84 of 94 entrance adds Misdirected (median +0.6 s, held +4.3 s).
-3. 25H phase 1 with no early break: 7 of 30 pulls on `98994c87b` (15 on `0f8518b8e`). Ranged on her
-   drain 0.17-0.44% a second with adds up (0-0.12), but each pull lost a tank to adds at 0:30-1:29
-   (1:16-9:01) and wiped at 57-72% mana by 2:29.
-4. The barrier breaks with no hit in the trace big enough, from 84-100% mana (`--barrier`): on
-   `98994c87b` 25N at 6-38 s in 26 of 30 pulls (28 on `0f8518b8e`, 26 on `e01f91cf8`; the rest drained
-   it by 2:08-3:08), 25H at 7-38 s in 23 of 30 (15 on `0f8518b8e`, 16 on `fbd076c73`, 3 on
-   `e01f91cf8`). Her health holds 99.3-100% across all 49 on `98994c87b`, so no single hit does it (the
-   excess over her mana would land on her health): her mana reaches 0 by a path the trace doesn't
-   record. On `0f8518b8e` 9 of 15 25H breaks landed in the snapshot a new Kor'kron Vanquisher (37035) is
-   first seen on the rampart above (z 200, 67 yd off), whose respawns also come without one.
-5. 25H Vengeful Blast: the shade-cast hold left 1 of 59 blasts on `0f8518b8e` on a victim mid-cast (58
-   of 96 on `fbd076c73`); 37 deaths before the first tank death on `98994c87b` (71 on `0f8518b8e`), the
-   chase gap in [Known gaps](#known-gaps).
-6. 25H phase 2: Frostbolt Volley 32 non-tank deaths before the first tank death on `98994c87b` (45 on
-   `0f8518b8e`); her own hits killed the first tank in 13 of 30 (melee, an unkicked Frostbolt, Volley).
-7. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
+1. 25H phase 1 fanatic piles: on `6e1e78f04` the first tank died there in 15 of 30 pulls, among them
+   all 14 with no early break, at 0:18-3:34 (1:16-9:01 on `0f8518b8e`, before ranged stayed on her).
+2. 25H Shadow Cleave on bystanders, before the first tank death on `6e1e78f04`: 396 melee, 121 ranged
+   and 45 healer hits besides the cleaver's victim, 42 non-tank deaths by the blow, the melee mostly on
+   another add 2-6 yd from that fanatic's tank. The cleave stand answers it (`--cleave`).
+3. 25H other non-tank deaths before the first tank death on `6e1e78f04`: fanatic melee 54, Vengeful
+   Blast 36 (the chase gap in [Known gaps](#known-gaps)), her melee 35, Frostbolt Volley 31, Death and
+   Decay 8. The pickup tank cut her melee from 137 on `98994c87b`, 6.0 an early break, to 2.2 (design C
+   3.2). The first tank died in phase 2 to her in 9 pulls, to fanatics in 6.
+4. The early barrier break is mod-dungeon-scale's creature reset (`ResetCreatureIfNeeded`), not a hit:
+   it keeps mana as `GetPower / GetMaxPower`, an integer division that zeroes any mana not full, and her
+   next hit ends phase 1. On `6e1e78f04` her mana and both Risen Deathspeaker Servants' (36844) fell to 0
+   in the same snapshot in all 41 early breaks (25N 25 of 30, 25H 16, at 0:17-0:33); the module's own
+   patch keeps her health.
+5. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
 
@@ -250,6 +245,7 @@ was on another target in 364.
 | `ldw.cc` | caster → victim | The CC duty; `0` released |
 | `ldw.interrupter` | per bot | `1` for the bot elected to kick a Frostbolt |
 | `ldw.dodge` | per bot | The hazard walked out of: `dnd`, `martyrdom`, `shade`, `blast`, `none` |
+| `ldw.cleave` | per non-tank bot | Its Shadow Cleave stand: `walk`, `parked`, `blocked` (no clear spot), `clear` (out of every cone), `duty` (on a Dominate Mind duty) |
 | `ldw.defensive` | per tank | The ladder's answer while a window is open: a cast name, `covered`, `none`; an unchanged answer is not written again |
 | `ldw.brake` | per damage dealer | `1` while it holds fire on her |
 | `ldw.addcap` | per damage dealer | `1` while its pick skipped a capped fanatic |
@@ -267,4 +263,6 @@ nearer door stand; per entrance add its tank, duty hunter, first Misdirection ca
 adds lost by a tank, per fanatic loss the tank's pick and whether the taker was capped in the 6 s
 before, non-tank deaths to adds never held or lost, all up to the first tank death), `--shades` (in
 `--summary`: each Vengeful Blast with its hits, deaths and the victim's cast begun after its shade
-appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cheats`.
+appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cleave` (Shadow Cleave hits up to the
+first tank death on anyone but the cleaver's victim, with that bot's `ldw.cleave` then, and the stand
+counts), `--cheats`.
