@@ -6,6 +6,7 @@
 
 #include "FestergutStands.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -33,8 +34,10 @@ bool DragSpot(Creature* boss, Player* holder, Position& spot)
         return false;
 
     float const reach = boss->GetCombatReach() + holder->GetCombatReach() + CONTACT_DISTANCE;
-    spot = Position(ICC_FG_BOSS_SPOT.GetPositionX() + dx / length * reach,
-                    ICC_FG_BOSS_SPOT.GetPositionY() + dy / length * reach, ICC_FG_BOSS_SPOT.GetPositionZ());
+    float const aimed = reach - (FG_DRAG_CATCH_UP * length + FG_DRAG_OVERSHOOT) / (1.0f + FG_DRAG_CATCH_UP);
+    float const lead = std::max({aimed, reach + FG_DRAG_PULL - length, 0.0f});
+    spot = Position(ICC_FG_BOSS_SPOT.GetPositionX() + dx / length * lead,
+                    ICC_FG_BOSS_SPOT.GetPositionY() + dy / length * lead, ICC_FG_BOSS_SPOT.GetPositionZ());
     return true;
 }
 

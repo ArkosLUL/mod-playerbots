@@ -8,10 +8,14 @@
     festergut.py <file> --goo         heroic Malleable Goo: impacts, each bot's dodges, the leg flips
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
+    festergut.py <file> --drags       each drag: the holder, his yards off his spot before and after, how far
+                                      past it he ended, his walk, the gap to the next one
     festergut.py <file> --defensives  tank buttons, each stretch at 3 Inhaled Blight, calls to a human tank,
                                       Pungent Blight cover and buttons
     festergut.py <file> --race        raid damage against the berserk, by role and spore window, non-tanks hit,
                                       how far he walked
+    festergut.py <file> --vilegas     each Vile Gas: his stacks, how many stood past its range, its target,
+                                      the players its gas hit
     festergut.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks of the Trade, by target
     festergut.py <file> --cheats      this encounter's cheat uses
 
@@ -40,6 +44,7 @@ What the generic views miss here:
 - **`fg.drag` is raid-wide**: `1` from him standing 3.5 yd off his spot until he has stopped within 2.5 yd
   of it, or stopped, not mid-cast, with the holder parked on the drag spot fixed as it began. `--race` counts the drags
   and the yards he walked from 0:30, past the opener's pickup: a clean pull shows none and about 0.
+  `--drags` measures each against his spawn (4267.92, 3137.26): `past` positive is an overshoot.
 - **`fg.bloatclear` goes `1` on a paladin holder at 9 Gastric Bloat with nobody to take him**; its
   Divine Shield cast is the bubble, cancelled as it lands.
 - **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone,
@@ -54,11 +59,15 @@ What the generic views miss here:
 - **`fg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: the holder from 2
   Inhaled Blight once a cycle, from 3 every time one ends, any tank under 40%; `kept` while its last
   ready button waits for 3 and a hit taking it under 70%.
+- **Vile Gas's range grows with his stacks**: he picks a player past his melee by 5 yd, his 8 yd reach
+  20% more a stack (14.5 yd from his centre, 19.3 at three), and anyone once fewer than 8 (25) or 3 (10)
+  stand there. `--vilegas` counts the living roster past it from the snapshot before the cast.
 - **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
   3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import math
 import pathlib
@@ -136,6 +145,17 @@ RACE_ROLES = ("melee", "ranged", "tank")
 DEALT = 11
 RACE_NAMED_HITS = 4
 WALK_FROM_MS = 30000
+BOSS_SPOT = (4267.92, 3137.26)
+DRAG_SETTLED_YD = 2.5
+DRAG_CHAIN_MS = 1000
+VILE_GAS = "Vile Gas"
+VILE_GAS_CASTS = (69240, 71218, 73019, 73020)
+VILE_GAS_PAST_YD = 5.0
+VILE_GAS_HIT_MS = 9000
+BOSS_REACH = 8.0
+REACH_PER_STACK = 0.2
+PLAYER_REACH = 1.5
+HP = 5
 
 
 def mine(trace: Trace) -> bool:
@@ -382,6 +402,62 @@ def drag_spans(trace: Trace) -> list[tuple[int, int]]:
     return [(start, stop) for value, start, stop in latch_spans(trace, DRAG, icc.pull_end(trace)) if value == "1"]
 
 
+def drag_rows(trace: Trace) -> list[dict]:
+    """Per drag: `start`, `stop`, `holder` he was on as it began (None if nobody), `off` and `left` his
+    yards off his spot as it began and ended, `past` how far he ended beyond his spot along the line he
+    was dragged on (negative short of it, None without a sample), `walked` the yards he walked in it,
+    `gap` ms from its end to the next drag (None for the last)."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    if not bosses:
+        return []
+    points = track(trace, {bosses[0]}, ("t", "x", "y")).get(bosses[0], [])
+    stamps = [point[0] for point in points]
+    runs = [run for run in victim_runs(trace, bosses[0]) if run[0]]
+
+    def at(ms: int) -> tuple[float, float] | None:
+        index = bisect.bisect_right(stamps, ms) - 1
+        return points[index][1:] if index >= 0 else None
+
+    spans = drag_spans(trace)
+    out = []
+    for index, (start, stop) in enumerate(spans):
+        began, ended = at(start), at(stop)
+        off = math.dist(began, BOSS_SPOT) if began else None
+        past = None
+        if began and ended and off:
+            past = ((ended[0] - BOSS_SPOT[0]) * (BOSS_SPOT[0] - began[0])
+                    + (ended[1] - BOSS_SPOT[1]) * (BOSS_SPOT[1] - began[1])) / off
+        inside = [point for point in points if start <= point[0] <= stop]
+        out.append({
+            "start": start, "stop": stop,
+            "holder": next((victim for victim, since, _ in reversed(runs) if since <= start), None),
+            "off": off, "left": math.dist(ended, BOSS_SPOT) if ended else None, "past": past,
+            "walked": sum(math.hypot(b[1] - a[1], b[2] - a[2]) for a, b in zip(inside, inside[1:])),
+            "gap": spans[index + 1][0] - stop if index + 1 < len(spans) else None,
+        })
+    return out
+
+
+def show_drags(trace: Trace) -> None:
+    if refuse(trace, "DRAGS"):
+        return
+    rows = drag_rows(trace)
+    if not rows:
+        print("  no drag")
+        return
+    left_off = sum(1 for row in rows if row["left"] is not None and row["left"] > DRAG_SETTLED_YD)
+    chained = sum(1 for row in rows if row["gap"] is not None and row["gap"] <= DRAG_CHAIN_MS)
+    print(f"  {len(rows)} drag(s); {left_off} ended over {DRAG_SETTLED_YD} yd off his spot, {chained} followed "
+          f"by another within {DRAG_CHAIN_MS / 1000:.0f} s\n")
+    print(f"    {'from':>9}  {'held':>9}  {'holder':<14}  {'off':>5}  {'left':>5}  {'past':>5}  {'walked':>6}  next")
+    for row in rows:
+        holder = trace.name(row["holder"]) if row["holder"] else "nobody"
+        off, left, past = (f"{row[key]:.1f}" if row[key] is not None else "-" for key in ("off", "left", "past"))
+        gap = clock(row["gap"]) if row["gap"] is not None else "-"
+        print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {holder:<14}  {off:>5}  "
+              f"{left:>5}  {past:>5}  {row['walked']:>6.1f}  {gap}")
+
+
 def boss_walk(trace: Trace) -> tuple[float, int]:
     """`(yards he walked, drags begun)` from WALK_FROM_MS to the pull's end."""
     bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
@@ -557,6 +633,83 @@ def pungent_casts(trace: Trace) -> list[int]:
     return sorted({rec["t"] for rec in trace.of("cast") if rec.get("sp") in PUNGENT_BLIGHT})
 
 
+def blight_steps(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, stacks)` each time his Inhaled Blight count changes: an Inhale Blight lands INHALE_CAST_MS
+    after its cast record, a Pungent Blight cast takes them all."""
+    bosses = guids_of_entry(trace, NPC_FESTERGUT)
+    events = []
+    for when, spell in {(rec["t"], rec.get("sp")) for rec in trace.of("cast") if rec.get("s") in bosses}:
+        if spell in PUNGENT_BLIGHT:
+            events.append((when, 0))
+        elif spell == INHALE_BLIGHT:
+            events.append((when + INHALE_CAST_MS, 1))
+    steps, stacks = [], 0
+    for when, added in sorted(events):
+        stacks = min(stacks + 1, MAJOR_INHALES) if added else 0
+        steps.append((when, stacks))
+    return steps
+
+
+def vile_gas_quota(trace: Trace) -> int:
+    return 8 if trace.header.get("diff") in TWENTY_FIVE else 3
+
+
+def vile_gas_rows(trace: Trace) -> list[dict]:
+    """Per Vile Gas cast: `t`, `stacks` his Inhaled Blight, `radius` the yards from his centre a player
+    stands past his melee by 5 yd at, `past` the roster players alive past it, `target`, `gap` the
+    target's yards from him (None unsampled), `hit` the players its gas hit within VILE_GAS_HIT_MS."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    if not bosses:
+        return []
+    boss = bosses[0]
+    roster = roster_guids(trace)
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+    steps = blight_steps(trace)
+    hits = [(rec["t"], rec.get("d")) for rec in trace.of("dmg")
+            if rec.get("s") == boss and trace.spells.get(rec.get("sp")) == VILE_GAS]
+    out = []
+    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+        if rec.get("s") != boss or rec.get("sp") not in VILE_GAS_CASTS:
+            continue
+        when = rec["t"]
+        stacks = next((count for at, count in reversed(steps) if at <= when), 0)
+        radius = VILE_GAS_PAST_YD + BOSS_REACH * (1 + REACH_PER_STACK * stacks) + PLAYER_REACH
+        index = bisect.bisect_right(stamps, when) - 1
+        rows = {row[0]: row for row in snaps[index].get("u", [])} if index >= 0 else {}
+        centre = rows.get(boss)
+
+        def gap(guid: int) -> float | None:
+            row = rows.get(guid)
+            return math.hypot(row[1] - centre[1], row[2] - centre[2]) if row and centre else None
+
+        out.append({
+            "t": when, "stacks": stacks, "radius": radius, "target": rec.get("tgt"), "gap": gap(rec.get("tgt")),
+            "past": sum(1 for guid in roster if guid in rows and rows[guid][HP] > 0 and (gap(guid) or 0) > radius),
+            "hit": len({guid for at, guid in hits if when <= at <= when + VILE_GAS_HIT_MS}),
+        })
+    return out
+
+
+def show_vile_gas(trace: Trace) -> None:
+    if refuse(trace, "VILE GAS"):
+        return
+    rows = vile_gas_rows(trace)
+    if not rows:
+        print("  no Vile Gas cast")
+        return
+    quota = vile_gas_quota(trace)
+    short = sum(1 for row in rows if row["past"] < quota)
+    inside = sum(1 for row in rows if row["gap"] is not None and row["gap"] <= row["radius"])
+    print(f"  {len(rows)} cast(s); {short} with fewer than {quota} past his melee by 5 yd, where he takes "
+          f"anyone; {inside} on a player inside it")
+    for row in rows:
+        where = "out" if row["gap"] is None or row["gap"] > row["radius"] else "IN"
+        target = f"{trace.name(row['target'])} ({trace.role(row['target'])})" if row["target"] else "?"
+        print(f"    {clock(row['t'])}  {row['stacks']} stack(s), {row['radius']:.1f} yd: {row['past']:>2} past; "
+              f"on {target} {where}, {row['hit']} hit")
+
+
 def major_rows(trace: Trace) -> list[dict]:
     """Per stretch at 3 Inhaled Blight: `start`, `stop`, `holder` who he was on as it opened (None if
     nobody), `cast` `(t, name)` of the holder's tank buttons from WINDOW_LEAD_MS before it to its end,
@@ -689,14 +842,17 @@ SECTIONS = (
     ("goo", "heroic Malleable Goo: impacts, dodges, leg flips", show_goo),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),
+    ("drags", "each drag back to his spot: the holder, his yards off it before and after, his walk", show_drags),
     ("defensives", "tank buttons, each stretch at 3 Inhaled Blight, calls to a human tank, Pungent Blight cover",
      show_defensives),
     ("race", "raid damage against the berserk, by role and spore window, non-tanks hit, the brake, his walk",
      show_race),
+    ("vilegas", "each Vile Gas: his stacks, how many stood past its range, its target and the players hit",
+     show_vile_gas),
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("race",)
+SUMMARY = ("race", "vilegas")
 
 
 def main() -> int:

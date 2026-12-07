@@ -6,7 +6,8 @@ A synthetic 25H pull pins the stands, two spore windows (a spare carrier sent cl
 ranged stack, a shift of each group, the 25-man north half), the goo dodges and a leg flip, the picks, a
 swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent
 Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
-filter; the shared v14 fixture shows every section reads empty on a trace that is not Festergut rather
+filter; two more pin each drag's start, end and overshoot against his spot, and Vile Gas's range growing
+with his stacks; the shared v14 fixture shows every section reads empty on a trace that is not Festergut rather
 than raising.
 """
 from __future__ import annotations
@@ -178,6 +179,42 @@ def race_pull() -> list[dict]:
     ]
 
 
+def at_spot(guid: int, dx: float, dy: float = 0.0, hp: float = 100.0, target: int = 0) -> list:
+    return [guid, fg.BOSS_SPOT[0] + dx, fg.BOSS_SPOT[1] + dy, 0.0, 0.0, hp, 0.0, target, 0, 0, 0, 0]
+
+
+def drag_pull() -> list[dict]:
+    """He stands 6 yd east of his spot; the first drag carries him 4 yd past it to the west, the second
+    back to 1 yd east, 0.2 s after the first ended."""
+    head = pull()[:3]
+    moves = ((4000, 6.0), (5000, 6.0), (8000, -4.0), (8200, -4.0), (10000, 1.0))
+    return head + [{"t": when, "e": "snap", "hz": [], "u": [at_spot(FESTERGUT, dx, target=BULWARK)]} for when, dx in moves] + [
+        note(100, MEND, fg.DRAG, 0), note(5000, MEND, fg.DRAG, 1), note(8000, MEND, fg.DRAG, 0),
+        note(8200, MEND, fg.DRAG, 1), note(10000, MEND, fg.DRAG, 0),
+        {"t": 12000, "e": "end", "out": "kill"},
+    ]
+
+
+def vile_gas_pull() -> list[dict]:
+    """25H: Vile Gas on Arcane 28.5 yd out with no stack, then on Shiv 6 yd out at three Inhaled Blight,
+    its gas hitting Shiv and Bulwark; Mend stands on the 18 yd ring, Aegis is dead."""
+    head = pull()[:3]
+    rows = [at_spot(FESTERGUT, 0.0), at_spot(BULWARK, -4.2, 5.0), at_spot(AEGIS, 30.0, hp=0.0),
+            at_spot(MEND, 0.0, -18.0), at_spot(SHIV, -6.0), at_spot(ARCANE, 0.0, -28.5)]
+    return head + [
+        {"t": 1, "e": "spell", "sp": 73020, "n": fg.VILE_GAS}, {"t": 1, "e": "spell", "sp": 73174, "n": fg.VILE_GAS},
+        {"t": 4000, "e": "snap", "hz": [], "u": rows}, {"t": 39000, "e": "snap", "hz": [], "u": rows},
+        {"t": 5000, "e": "cast", "s": FESTERGUT, "sp": 73020, "tgt": ARCANE},
+        cast(10000, FESTERGUT, fg.INHALE_BLIGHT), cast(20000, FESTERGUT, fg.INHALE_BLIGHT),
+        cast(30000, FESTERGUT, fg.INHALE_BLIGHT),
+        {"t": 40000, "e": "cast", "s": FESTERGUT, "sp": 73020, "tgt": SHIV},
+        {"t": 42000, "e": "dmg", "s": FESTERGUT, "d": SHIV, "sp": 73020, "a": 6000},
+        {"t": 42000, "e": "dmg", "s": FESTERGUT, "d": BULWARK, "sp": 73174, "a": 6000},
+        {"t": 44000, "e": "dmg", "s": FESTERGUT, "d": SHIV, "sp": 73174, "a": 6000},
+        {"t": 60000, "e": "end", "out": "kill"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -280,6 +317,49 @@ class Tanks(unittest.TestCase):
         out = printed(fg.show_tanks, trace)
         self.assertIn("  1:24.500  Bulwark at 9 with nobody to take him, bubbled 0.1 s after\n", out)
         self.assertIn("  dragged back to his spot 1 time(s), 0:03.000 in all\n", out)
+
+
+class Drags(unittest.TestCase):
+    def test_where_each_drag_began_and_ended_against_his_spot(self):
+        rows = fg.drag_rows(load(drag_pull()))
+        self.assertEqual([(row["start"], row["stop"], row["gap"]) for row in rows],
+                         [(5000, 8000, 200), (8200, 10000, None)])
+        for row, (off, left, past, walked) in zip(rows, ((6.0, 4.0, 4.0, 10.0), (4.0, 1.0, 1.0, 5.0))):
+            self.assertAlmostEqual(row["off"], off, places=3)
+            self.assertAlmostEqual(row["left"], left, places=3)
+            self.assertAlmostEqual(row["past"], past, places=3)
+            self.assertAlmostEqual(row["walked"], walked, places=3)
+
+    def test_section(self):
+        out = printed(fg.show_drags, load(drag_pull()))
+        self.assertIn("  2 drag(s); 1 ended over 2.5 yd off his spot, 1 followed by another within 1 s\n", out)
+        self.assertIn("     0:05.000   0:03.000  Bulwark           6.0    4.0    4.0    10.0  0:00.200\n", out)
+
+    def test_no_drag(self):
+        self.assertIn("  no drag\n", printed(fg.show_drags, load(race_pull()[:3] + [race_pull()[-1]])))
+
+
+class VileGas(unittest.TestCase):
+    def test_stacks_count_landed_inhales_until_pungent_blight(self):
+        records = pull()
+        records[-1:-1] = [cast(10000, FESTERGUT, fg.INHALE_BLIGHT), cast(20000, FESTERGUT, fg.INHALE_BLIGHT),
+                          cast(25000, FESTERGUT, 73032), cast(30000, FESTERGUT, fg.INHALE_BLIGHT)]
+        self.assertEqual(fg.blight_steps(load(records)), [(13500, 1), (23500, 2), (25000, 0), (33500, 1), (80000, 0)])
+
+    def test_range_grows_with_his_stacks(self):
+        rows = fg.vile_gas_rows(load(vile_gas_pull()))
+        self.assertEqual([(row["t"], row["stacks"], row["target"], row["past"], row["hit"]) for row in rows],
+                         [(5000, 0, ARCANE, 2, 0), (40000, 3, SHIV, 1, 2)])
+        self.assertAlmostEqual(rows[0]["radius"], 14.5)
+        self.assertAlmostEqual(rows[1]["radius"], 19.3)
+        self.assertAlmostEqual(rows[1]["gap"], 6.0)
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_vile_gas, load(vile_gas_pull())), (
+            "VILE GAS\n"
+            "  2 cast(s); 2 with fewer than 8 past his melee by 5 yd, where he takes anyone; 1 on a player inside it\n"
+            "    0:05.000  0 stack(s), 14.5 yd:  2 past; on Arcane (ranged) out, 0 hit\n"
+            "    0:40.000  3 stack(s), 19.3 yd:  1 past; on Shiv (melee) IN, 2 hit\n"))
 
 
 class Defensives(unittest.TestCase):
