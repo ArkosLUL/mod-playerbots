@@ -338,13 +338,6 @@ def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
 
 
 def barrier_drain(trace: Trace) -> dict:
-    """Phase 1 from her snapshot rows' mana column and the bots' `ldw.target`.
-
-    `broke`: the first `ldw.phase` 2, or None; `left`: her last mana above 0 before it (the break's
-    jump, or what was left at the pull's end); `drain`: `{adds up: (mana % lost, ms)}` over snapshot
-    pairs inside phase 1, split by whether a live add was in the earlier one; `ranged`: ms per
-    `ldw.target` value summed over ranged bots, inside phase 1 and before each one's death.
-    """
     end = pull_end(trace)
     broke = next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
     stop = broke if broke is not None else end

@@ -288,7 +288,6 @@ def barrier_pull(broken: bool = True) -> list[dict]:
         note(5000, BRAMBLE, ldw.TARGET, "boss"),
         barrier_snap(0, 100.0, 100.0),
         barrier_snap(10000, 99.0, 100.0),
-        # The fanatic is dead from here, so the next pair counts as a drain with no add.
         barrier_snap(20000, 98.0, 0.0),
         barrier_snap(30000, 93.0, 0.0),
         {"t": 30000, "e": "death", "g": BRAMBLE, "killer": FANATIC},
