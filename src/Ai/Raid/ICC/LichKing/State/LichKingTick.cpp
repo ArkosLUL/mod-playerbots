@@ -8,6 +8,7 @@
 
 #include <list>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -87,6 +88,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         return units;
     };
 
+    std::unordered_map<ObjectGuid, uint32> seen;
     for (uint32 const entry : {NPC_LK_DRUDGE_GHOUL, NPC_LK_SHAMBLING_HORROR})
         for (Creature* add : found(entry))
         {
@@ -96,6 +98,9 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             info.pos = add->GetPosition();
             info.healthPct = add->GetHealthPct();
             info.emerged = !add->HasReactState(REACT_PASSIVE);
+            auto const known = st.addSeen.find(info.guid);
+            info.seenMs = known != st.addSeen.end() ? known->second : now;
+            seen[info.guid] = info.seenMs;
             info.inCombat = add->IsInCombat();
             if (Unit* victim = add->GetVictim())
                 info.victim = victim->GetGUID();
@@ -103,6 +108,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
             st.adds.push_back(info);
         }
+    st.addSeen.swap(seen);
 
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
     {
@@ -181,7 +187,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateQuake(st, boss);
     AssignTanks(st, bot, members, boss);
     AssignSpirits(st, bot);
-    AssignTaunts(st, bot, boss);
+    AssignTaunts(st, bot, boss, now);
     AssignCures(st, members);
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
