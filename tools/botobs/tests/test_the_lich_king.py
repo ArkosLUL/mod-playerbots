@@ -55,7 +55,7 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
          (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
 
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
-        "lk.spiritbrake", "lk.line", "lk.stand", "lk.plague",
+        "lk.spiritbrake", "lk.spiritwait", "lk.line", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
@@ -229,6 +229,10 @@ def winter_one() -> list[dict]:
         note(85000, SHIV, "lk.target", tag("spirit", RAGING)),
         note(70000, SHIV, "lk.spiritbrake", "1"),
         note(71500, SHIV, "lk.spiritbrake", "0"),
+        note(64000, SHIV, "lk.spiritwait", "1"),
+        note(65000, SHIV, "lk.spiritwait", "0"),
+        note(64000, ARCANE, "lk.spiritwait", "1"),
+        note(68500, ARCANE, "lk.spiritwait", "0"),
         note(118000, BULWARK, "lk.stand", "quake"),
         note(118000, SHIV, "lk.stand", "quake"),
         note(118200, ARCANE, "lk.stand", "quake"),
@@ -703,7 +707,8 @@ class Spirits(unittest.TestCase):
             "  spirit tanks per winter: healing from healers, the nearest living healer (median), death\n"
             "    winter1  Bulwark at (-7, 62) 1.0k/s, healer 13 yd; Bastion at (7, 62) 0.0k/s, healer 13 yd,"
             " died 1:40.000\n"
-            "  lk.spiritbrake: 1 DPS braked on a spirit 1 time(s), 0:01.500 in all\n"))
+            "  lk.spiritbrake: 1 DPS braked on a spirit 1 time(s), 0:01.500 in all\n"
+            "  lk.spiritwait: 2 DPS waited for a spirit to settle 2 time(s), 0:05.500 in all\n"))
 
     def test_a_spirit_whose_tank_died_reads_so(self):
         records = spirit_pull() + [frame(95000, ((BULWARK, spot(-7, 62), 0, 0.0),)),
@@ -718,7 +723,8 @@ class Spirits(unittest.TestCase):
     def test_a_pull_with_no_spirit_says_so(self):
         out = printed(lk.show_spirits, load(phase_one_only()))
         self.assertIn("  no Raging Spirit in the snapshots\n  deaths to spirits: none\n", out)
-        self.assertIn("  lk.spiritbrake: no DPS braked on a spirit\n", out)
+        self.assertIn("  lk.spiritbrake: no DPS braked on a spirit\n"
+                      "  lk.spiritwait: no DPS waited for a spirit to settle\n", out)
 
 
 class Traps(unittest.TestCase):

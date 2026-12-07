@@ -159,7 +159,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   attack and shot stop. In phase one, while a Shambling lives and he is at 72% or under, every
   non-holder is braked on him (`lk.line`). A DPS bot at 90% of its tank's threat on a held Shambling
   until 80% is braked on that Shambling the same way, area damage left to Splash (`lk.addbrake`), and
-  in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`).
+  in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`). A DPS bot is also braked on a
+  spirit until it settles, a tank player its victim in its melee reach (then within 8 yd) for 3 s, a
+  new victim restarting the count, while a bot tank can take it: in a winter either spirit tank, else
+  the free tank (`lk.spiritwait`).
 - **Tank buttons** (`lk.defensive`, `lk.humancall`): the holder at 15 Plague Siphon stacks and each
   Soul Reaper, the free tank on an unanswered Enrage on it, any tank under 40%; Anti-Magic Shell only
   on Soul Reaper (Plague Siphon is physical); class buttons held to 25%; a human tank is called on the
@@ -201,12 +204,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 `GetLkTarget` (`lk.target`), tanks, DPS and healers, per bot per ms: a player's skull, not for a
 healer or a bot braked on it; in the outro him while levitating; then the late picks (Val'kyr
 bucket, siphoner, Vile Spirit, warden, Wicked Spirit), and inside Frostmourne nothing else; nothing on
-a vehicle or under Harvest Soul's stun. DPS take a Raging Spirit only once settled: a tank player
-its victim in its melee reach (then within 8 yd) for 3 s, a new victim restarting the count. Winters:
-spirit tanks their spirit, the free tank then a leftover; ranged DPS the sphere within 30 yd nearest
-its target, else a spirit or leftover in that reach; melee DPS the held spirit or leftover, then any;
-healers nothing. A DPS bot skips a spirit it is braked on and, left with nothing (melee: braked on
-the held spirit), waits (`spiritbrake`). Phase
+a vehicle or under Harvest Soul's stun. Winters: spirit tanks their spirit, the free tank then a
+leftover; ranged DPS the sphere within 30 yd nearest its target, else a spirit or leftover in that
+reach; melee DPS the held spirit or leftover, then any; healers nothing. A DPS bot skips a spirit it
+is braked on and, left with nothing (melee: braked on the held spirit), waits (`spiritbrake`). Phase
 one: the holder him; the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its
 lowest Shambling, else the nearest loose add, a Shambling first, else its lowest own; the stand-in a
 loose ghoul, else its healthiest, which keeps threat and the plague's fodder alive longest; heroic
@@ -254,7 +255,8 @@ Source, then the choice:
   `--spirits` on `a0320f695` (25N first winter, medians: DPS hit a spirit 0.4 s after it appears,
   the first taunt lands at 3.5 s, it stands at its tank at 5.0 s; 47 of 72 flips off a live tank came
   2.9-3.4 s after a taunt, 59 of 76 to ranged DPS braked at the flip or in the 3 s before): DPS start
-  on a spirit once settled at its tank.
+  on a spirit once settled at its tank, held off it by the brake, since a bot with no pick falls to
+  `dps assist` (25N winters there: its first cast after one hit a Raging Spirit 181 times).
 - Script (an add keeps its top threat), `--shamblings` on `71cd04ca2` (warlocks' Seed of Corruption
   on attacker, hunters' Serpent Sting, healers' wands and Army of the Dead ghouls held Shamblings off
   the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add, a
@@ -405,7 +407,7 @@ the phase two stack; Infest at 25H (a fifth healer asked); his melee.
 |---|---|---|
 | `lk.phase` | per bot | `one`, `winter1`, `two`, `winter2`, `three`, `frostmourne`, `outro` |
 | `lk.tank` | traced map, tank | `1` holder, `2` free, `3` stand-in, `0` off |
-| `lk.brake`, `lk.addbrake`, `lk.spiritbrake` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; `0` free |
+| `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.line` | traced value | `1` him held at 72% while a Shambling lives, `0` |
 | `lk.stun` | traced map, bot | heroic: the Frenzied Shambling its stun goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
@@ -441,10 +443,10 @@ non-tank casts aimed at Shamblings and ghouls; `--shockwave` places each cast's 
 other member hit off the snapshots (inside the 2 yd boundary or in the cone, dead within 1 s) and
 counts `lk.boundary` steps; `--spirits` reads each Raging Spirit's victim off the snapshots (time
 until a tank held it and until `lk.target` first handed it to a DPS bot, each time it left a live
-tank and for whom), splits the deaths to spirits by
-where the spirit stood with its tanks, gives each winter's spirit tank bots their healing and
-nearest living healer, and prints `lk.spiritbrake`; `--infest` reads each cast's aura rows: members
-hit, how long each held it before a heal past 90% cleared it, deaths with it on, and the living
+tank and for whom), splits the deaths to spirits by where the spirit stood with its tanks, gives
+each winter's spirit tank bots their healing and nearest living healer, and prints `lk.spiritbrake`
+and `lk.spiritwait`; `--infest` reads each cast's aura rows: members hit, how long each held it
+before a heal past 90% cleared it, deaths with it on, and the living
 healers' mana at the cast, folding the casts everyone cleared into one line. The banner names silent
 keys only for the phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and
 `lk.bombdodge` off heroic and `lk.harvest` on it, and never names the unused `IccInstanceState` keys

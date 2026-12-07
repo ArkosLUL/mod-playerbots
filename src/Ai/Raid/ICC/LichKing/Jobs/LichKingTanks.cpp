@@ -319,6 +319,7 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
     std::unordered_set<ObjectGuid> braked;
     bool shambling = false;
     bool spirit = false;
+    bool waiting = false;
     if (IsRaidDpsBot(bot))
     {
         auto const over = [&](ObjectGuid const& guid)
@@ -342,12 +343,23 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
                     shambling = true;
                 }
 
+        bool const taker = IsWinter(st.phase) ? !st.spiritTanks.empty() : static_cast<bool>(st.freeTank);
         for (SpiritInfo const& info : st.spirits)
-            if (info.inCombat && over(info.guid))
+        {
+            if (!info.inCombat)
+                continue;
+
+            if (over(info.guid))
             {
                 braked.insert(info.guid);
                 spirit = true;
             }
+            else if (taker && !info.settled)
+            {
+                braked.insert(info.guid);
+                waiting = true;
+            }
+        }
     }
 
     bs.brakedAdds.swap(braked);
@@ -360,6 +372,11 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         st.spiritBrake.insert(bot->GetGUID());
     else
         st.spiritBrake.erase(bot->GetGUID());
+
+    if (waiting)
+        st.spiritWait.insert(bot->GetGUID());
+    else
+        st.spiritWait.erase(bot->GetGUID());
 }
 
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid)
@@ -498,7 +515,7 @@ bool IsLkAddBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     ObjectGuid const guid = botAI->GetBot()->GetGUID();
-    return st && (st->addBrake.count(guid) || st->spiritBrake.count(guid));
+    return st && (st->addBrake.count(guid) || st->spiritBrake.count(guid) || st->spiritWait.count(guid));
 }
 
 bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)

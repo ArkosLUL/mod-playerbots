@@ -101,7 +101,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   and 10 of 20 to 5 of 18), partial in B (in the winter 10 times, not 6, its
   tanks still dead 10 of 19); flips off a live tank barely moved (87 to 76).
 - r6: DPS take a Raging Spirit only once settled: its victim a tank player in
-  its melee reach for 3 s. Verdict: pending.
+  its melee reach for 3 s, braked off it till then (`lk.spiritwait`).
+  Verdict: pending.
 
 **Ideas tried and rejected:**
 
@@ -187,8 +188,9 @@ first winter's 76 flips off a live tank (ranged 59, melee 16, healer 1).
 tank: DPS start on a spirit at its spawn, before any tank holds it.
 On `a0320f695` `WinterPick` (`Jobs/LichKingTargets.cpp:88`) handed ranged DPS
 any spirit in combat within 30 yd and melee any after the held one,
-`LatePhasePick` (`:303`) any in combat. Medians over 84 first-winter spirits: the first DPS cast 0.4 s
-after it appears, the first taunt 3.5 s, at its tank (a tank its victim within
+`LatePhasePick` (`:303`) any in combat. Medians over 84 first-winter spirits:
+the first DPS cast 0.4 s after it appears, the first taunt 3.5 s, at its tank
+(a tank its victim within
 6 yd) 5.0 s. A taunt only matches the top threat (`Spell::EffectTaunt`,
 `MatchUnitThreatToHighestThreat`), so the threat DPS built before it, plus
 spells in flight, procs and DoTs once the brake engages, pass 130% by the
@@ -206,11 +208,15 @@ Reckoning 3:11.032.
   player, its victim, has held it in its melee reach (then within 8 yd) for
   3 s (`SPIRIT_SETTLE_MS`); a new victim restarts the count
   (`LkState::spiritHolds`).
-- `Jobs/LichKingTargets.cpp:153`, `:171` `WinterPick` and `:352`
-  `LatePhasePick`: DPS take only a settled spirit; melee by the held spirit
-  wait for it to settle, any other pick falling through as before.
+- `Jobs/LichKingTanks.cpp` `UpdateBrake`: a DPS bot is braked on an
+  unsettled spirit while a bot tank can take it (a winter: either spirit
+  tank; else the free tank), `lk.spiritwait`, so the pickers skip it, melee
+  by the held spirit wait, and the brake's stop, multiplier and target hold
+  keep `dps assist` off it (review: a bare no-pick let `dps assist` choose;
+  on `a0320f695` its first cast after one hit a Raging Spirit 181 times in
+  the 25N winters).
 - Reader `--spirits`: per spirit how many DPS bots `lk.target` handed it and
-  how long after it appeared the first did. Test.
+  how long after it appeared the first did; `lk.spiritwait` spans. Test.
 - Boss doc: Mechanics, Duties (`GetLkTarget`), Decisions, Known gaps, Test
   runs, What a trace answers.
 

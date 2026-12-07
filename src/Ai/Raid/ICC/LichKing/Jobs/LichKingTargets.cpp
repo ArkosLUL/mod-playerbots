@@ -150,12 +150,11 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
                 return nullptr;
             }
 
-            if (spirit->settled)
-                if (Unit* unit = FoeOf(bot, spirit->guid))
-                {
-                    rule = "spirit";
-                    return unit;
-                }
+            if (Unit* unit = FoeOf(bot, spirit->guid))
+            {
+                rule = "spirit";
+                return unit;
+            }
         }
 
         if (AddInfo const* add = HeldLeftover(st))
@@ -167,8 +166,7 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
     }
 
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
-            st.spirits,
-            [&](SpiritInfo const& s) { return s.inCombat && s.settled && inReach(s.pos) && !braked(s.guid); }))
+            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {
             rule = "spirit";
@@ -348,8 +346,7 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
 
     LkBotState const* bs = BotOf(st, bot);
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
-            st.spirits,
-            [&](SpiritInfo const& s) { return s.inCombat && s.settled && !(bs && bs->brakedAdds.count(s.guid)); }))
+            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)); }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {
             rule = "spirit";

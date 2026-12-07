@@ -61,7 +61,8 @@ What the generic views miss here:
   snapshot; then the members a spirit's blow killed, by where that
   spirit stood with its tanks; per winter each spirit tank bot's healing from healers until its death or
   the winter's end and its median distance to the nearest living healer; then `lk.spiritbrake` (a DPS
-  bot at 90% of a spirit's tank's threat until 80%). `--summary` prints it.
+  bot at 90% of a spirit's tank's threat until 80%) and `lk.spiritwait` (a DPS bot held off a spirit
+  until it has stood 3 s at a tank). `--summary` prints it.
 - **`--infest` reads the aura rows**, no probe: per cast that killed or was still held at the end, the
   members it landed on, how long each held it before a heal past 90% cleared it, who died with it on,
   and the lowest and highest mana among the living healers at the cast; the casts everyone cleared fold
@@ -101,6 +102,7 @@ KEY_PHASES = {
     "lk.brake": frozenset({"one", "two", "three"}),
     "lk.addbrake": frozenset({"one"}),
     "lk.spiritbrake": frozenset({*WINTERS, "two", "three"}),
+    "lk.spiritwait": frozenset({*WINTERS, "two", "three"}),
     "lk.boundary": frozenset({"one"}),
     "lk.line": frozenset({"one"}),
     "lk.stand": frozenset({"one", *WINTERS}),
@@ -545,7 +547,6 @@ def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
 
 
 def dps_pickers(trace: Trace, wanted: str) -> dict[int, tuple[set[int], int]]:
-    """Per unit the DPS bots lk.target handed it under the rule `wanted`, and the first such pick."""
     out: dict[int, tuple[set[int], int]] = {}
     for rec in sorted(notes(trace, "lk.target"), key=lambda rec: rec["t"]):
         rule, _, word = str(rec.get("txt", "")).partition(" ")
@@ -573,13 +574,17 @@ def show_line(trace: Trace) -> None:
             if not off(value)]
     told = ", ".join(f"{clock(start)} for {clock(stop - start)}" for start, stop in held)
     print(f"  lk.line, him held at 72% while a Shambling lives: {told or 'never'}")
-    spans = spans_of(trace, "lk.addbrake")
+    show_holds(trace, "lk.addbrake", "braked on a Shambling")
+
+
+def show_holds(trace: Trace, key: str, what: str) -> None:
+    spans = spans_of(trace, key)
     runs = [stop - start for rows in spans.values() for value, start, stop in rows if value == "1"]
     if runs:
-        braked = sum(1 for rows in spans.values() if any(value == "1" for value, _, _ in rows))
-        print(f"  lk.addbrake: {braked} DPS braked on a Shambling {len(runs)} time(s), {clock(sum(runs))} in all")
+        held = sum(1 for rows in spans.values() if any(value == "1" for value, _, _ in rows))
+        print(f"  {key}: {held} DPS {what} {len(runs)} time(s), {clock(sum(runs))} in all")
     else:
-        print("  lk.addbrake: no DPS braked on a Shambling")
+        print(f"  {key}: no DPS {what}")
 
 
 def victim_kind(trace: Trace, victim: int) -> str:
@@ -1002,13 +1007,8 @@ def show_spirits(trace: Trace) -> None:
             told.append(f"{icc.who(trace, row['tank'])}{where} {row['hps']:.1f}k/s{near}{died}")
         if told:
             print(f"    {phase}  " + "; ".join(told))
-    spans = spans_of(trace, "lk.spiritbrake")
-    runs = [stop - start for bot_spans in spans.values() for value, start, stop in bot_spans if value == "1"]
-    if runs:
-        braked = sum(1 for bot_spans in spans.values() if any(value == "1" for value, _, _ in bot_spans))
-        print(f"  lk.spiritbrake: {braked} DPS braked on a spirit {len(runs)} time(s), {clock(sum(runs))} in all")
-    else:
-        print("  lk.spiritbrake: no DPS braked on a spirit")
+    show_holds(trace, "lk.spiritbrake", "braked on a spirit")
+    show_holds(trace, "lk.spiritwait", "waited for a spirit to settle")
 
 
 def valkyr_rows(trace: Trace) -> list[dict]:
