@@ -97,6 +97,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwState& state = sLdwState.For(bot->GetInstanceId());
     LdwUpdateCcDuties(botAI, state);
     Scan(state, boss);
+    LdwUpdatePickup(bot, boss, state);
     LdwUpdateMisdirect(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);

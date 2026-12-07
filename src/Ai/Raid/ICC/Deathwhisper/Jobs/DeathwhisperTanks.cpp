@@ -99,6 +99,46 @@ bool KeepsDuty(Player* holder, Player* tank, Creature* add, LdwState const& stat
     timedOut = getMSTimeDiff(state.mdSince, now) > LDW_MD_DUTY_TIMEOUT_MS;
     return !timedOut && !state.entranceHeld.count(add->GetGUID()) && MisdirectReady(holder);
 }
+
+size_t AddsOn(Player* bot, Player* tank, LdwState const& state)
+{
+    return static_cast<size_t>(std::count_if(state.adds.begin(), state.adds.end(),
+                                             [bot, tank](ObjectGuid guid)
+                                             {
+                                                 Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+                                                 return add && add->IsAlive() && add->GetVictim() == tank;
+                                             }));
+}
+}
+
+void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
+{
+    Unit* victim = boss->GetVictim();
+    if (boss->HasAura(SPELL_LDW_MANA_BARRIER) || (victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer())))
+    {
+        state.pickup = ObjectGuid::Empty;
+        return;
+    }
+
+    std::vector<Player*> const tanks = BotTanks(bot);
+    ObjectGuid const latched = state.pickup;
+    if (std::any_of(tanks.begin(), tanks.end(), [latched](Player* tank) { return tank->GetGUID() == latched; }))
+        return;
+
+    Player* pick = nullptr;
+    size_t pickAdds = 0;
+    for (Player* tank : tanks)
+    {
+        size_t const held = AddsOn(bot, tank, state);
+        if (!pick || held < pickAdds ||
+            (held == pickAdds && tank->GetExactDist2d(boss) < pick->GetExactDist2d(boss)))
+        {
+            pick = tank;
+            pickAdds = held;
+        }
+    }
+
+    state.pickup = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
 Unit* LdwLooseAddToTaunt(PlayerbotAI* botAI)
@@ -160,6 +200,10 @@ Player* LdwRedirectTank(PlayerbotAI* botAI)
     Unit* victim = boss->GetVictim();
     if (victim && victim != bot && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer()))
         return victim->ToPlayer();
+
+    LdwState const* state = LiveState(botAI);
+    if (Player* pickup = state ? PlayerOf(bot, state->pickup) : nullptr)
+        return pickup != bot ? pickup : nullptr;
 
     Player* mainTank = EncounterHelpers::GetGroupMainTank(bot);
     return mainTank != bot ? mainTank : nullptr;

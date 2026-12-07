@@ -143,3 +143,104 @@ losses 176 against 238, 2.3 to 2.2 a minute; non-tank deaths to lost adds 77 (A
 25, B 25, C 27) against 94, 0.9 to 1.0 a minute. `ldw.addcap` holds on 16 bots
 in `631_102`. The tank on another target is now most losses. 25N A 9 of 10 on
 one build is no regression.
+
+## Round 3 (`0f8518b8e`)
+
+**Read.** `w130-lady-deathwhisper-25n-job3.md`, `w130-lady-deathwhisper-25h-job4.md`;
+`--summary` of all 30 25H traces; scratch scripts over all 30 for deaths before
+the first tank death by phase, fanatic losses with the tank's `ldw.target` and
+taunt cooldown, wave holds, mana snapshots and Vanquisher sightings at each
+break; `631_97` fanatic losses row by row.
+
+**Deaths.** 25N: 30 kills, 0-2 deaths, 16 in all: 11 to players under Dominate
+Mind (Maul, Blade Flurry, Sweeping Strikes and others), her melee 3. 25H: 30
+wipes, 28-33 deaths; a pull: fanatic melee 11.0 (10.1 on `fbd076c73`), Shadow
+Cleave 3.8, her melee 2.8, Vengeful Blast 2.5 (4.4), Frostbolt Volley 2.4.
+Before the first tank death (114 pull-minutes, 78 on `fbd076c73`): fanatic
+melee 130 (72 in phase 1, 58 in phase 2), Vengeful Blast 71, Frostbolt Volley
+45, Shadow Cleave 34, her melee 30.
+
+**Picked.** Adds lost by a tank: fanatic melee leads both phases, and R2 closed
+the never-held side (9 of 653 phase 1 adds). Over the 297 fanatic losses before
+the first tank death, the tank's `ldw.target` was a loose add in 216, a held
+add in 75, her in 6; in the phase-1-only pulls its class taunt was cooling
+down in 187 of 204; the taker had been capped (`ldw.addcap` 1) in the 6 s
+before in 193.
+
+Root cause: `TankPick` (`DeathwhisperTargets.cpp:141` on the base) takes the
+nearest loose add before any held one, so a tank whose taunt is cooling down
+walks off and stops hitting its fanatic; the damage dealers' 90% cap can't
+recall threat already under way (DoTs ticking, splash, spells in flight, heal
+threat), so the top rival passes 110% (melee) or 130% (ranged) and takes it.
+`631_97` 3:54.2: tank Ichkam Dark Commands a loose add; Ichkag's Arcane Barrage
+and a Corruption on Ichkam's fanatic carry it over, and at 3:57.2 it goes to
+Ichkag.
+
+**Fix (bug: tanks are meant to hold their adds).** `TankPick`
+(`DeathwhisperTargets.cpp:165`) now picks: her while she is on the tank in
+phase 2; a loose add of its own within taunt range while its class taunt is
+ready (`EncounterHelpers::ClassTauntReady`), fanatics first, then the nearest
+(`loose`); a held Cult or Deformed Fanatic whose top threat outside the tanks
+reached 95% of the tank's (`LdwPullShare`, `DeathwhisperBrake.cpp:90`;
+`LDW_TANK_RISK`), the highest ratio first, the current kept unless another's
+is 0.1 higher (`threat`); else the nearest loose add, fanatics first; a held
+add, the current first; her. 95% sits above the damage dealers' 90% cap, so
+the tank answers a leak past the cap, not a damage dealer held at it. A
+Reanimated Fanatic stays out of `threat` (review fix): uncapped and the
+casters' first target, it would sit above 95% and pin the tank, which as a
+warrior or bear can't hurt it; tanks held 33 of the 37 that rose in the 30
+25H pulls, a warrior or bear in 21 holds. One code path,
+every difficulty; a player tank is untouched. Reader `--adds`: per fanatic
+loss the tank's pick and whether the taker was capped in the 6 s before
+(`fanatic_losses`), tested. Shared code: none.
+
+**Next window should show.** 25H `--adds` fanatic-loss line: `loose` well
+under 216 of 297 and `threat` picks in `ldw.target`; fanatic losses (2.6 a
+pull-minute) and non-tank deaths to lost adds (97, 0.85 a minute) down; never
+held still near 9 of 653 phase 1 adds, first hold median about 3 s. 25N stays
+at least 8 clean per composition.
+
+**Decision 29 (the user's answer to Q3, after the round).** `DpsPick`
+(`DeathwhisperTargets.cpp:90`): while Mana Barrier holds, a ranged bot
+(`!IsMelee`, hunters too) skips every add but a Reanimated Fanatic, which a
+caster still takes first since melee can't hurt it, and picks her (`boss`).
+The entrance Misdirection duty and a player's skull still come first; tanks
+and phase 2 are unchanged. One code path, every difficulty. Reader
+`--barrier` (in `--summary`, tested): the break and her mana before it, the
+drain a second with and without a live add, ranged phase 1 picks. Shared
+code: none.
+
+Baseline, `--barrier` over all 60 traces: 25H, the 15 pulls with no early
+break drain 0-0.12%/s with adds up (most 0.04-0.10), 0.05-0.52 with none,
+ranged on her 10-28% of phase 1, 13.7-100% left at the wipe; the other 15
+break at 14-33 s from 99.9-100%. 25N: 28 break at 18-34 s from 98-100%;
+`631_71` and `631_87` drain it by 2:45 and 2:51 (0.22%/s with adds up,
+0.96-1.01 with none, ranged on her 53%).
+
+**Next window should show (decision 29).** Ranged phase 1 picks nearly all
+`boss` (rest `entrance`, `reanimated fanatic`). 25H: drain with adds up well
+over 0.12%/s; pulls with no early break reach a drained break (from under 1%)
+before the first tank death; phase 1 fanatic losses to ranged down (14 of 17
+in `631_97`). Its cost, adds on melee alone: never held and first hold near
+R2's (9 of 653, 3.1 s), non-tank deaths to adds not up; and a break mid-wave
+with both tanks at the doors: her melee within 20 s of the phase 2 open not up
+per open (22 in 15 opens). 25N must still show 8 of 10 clean per
+composition, median kill near 1:56, deaths to adds near 1 in 30, and a
+drained phase 1 under 2:45. If 25N loses clean pulls or kill time by it over
+the trend, the rule goes heroic only (decision 29).
+
+**Previous fix verdict (R2).**
+
+- Shade-cast hold: works. 25H victim mid-cast 1 of 59 blasts (58 of 96);
+  blasts a phase 2 pull 3.9 (6.0); Vengeful Blast deaths 74 (131) over 15
+  phase 2 pulls (16): A 41 from 29 blasts, B 8 from 12, C 25 from 18. The 58
+  free victims caught are the chase gap.
+- Door stands, entrance owner, Misdirection duty: works. Both tanks at their
+  stand for 44 of 64 later phase 1 waves; 9 of 653 phase 1 adds never held;
+  first hold median 3.1 s (p75 5.3); entrance adds Misdirected in 84 of 94,
+  median 0.6 s, held at 4.3 s. Non-tank deaths to never-held adds 78 (84)
+  over 114 pull-minutes (78): A 28, B 26, C 24. Her melee rose to 85 (78), 30
+  before the first tank death (25), 22 within 20 s of the open: the stands
+  hold both tanks on a wave when the barrier breaks.
+- 25N: A 10, B 10, C 10 clean, kills 1:47-4:13, 0-2 deaths, no Vengeful Blast
+  death.

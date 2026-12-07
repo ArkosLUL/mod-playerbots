@@ -7,7 +7,8 @@ chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives,
 cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
 shade blasts with the cast that pinned each victim; a third the barrier's break, drain and ranged picks;
-the shared v14 fixture shows every section reads empty on a trace that is not hers.
+a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; the shared v14
+fixture shows every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -312,6 +313,48 @@ class Barrier(unittest.TestCase):
 
     def test_no_break_reads_the_mana_left_at_the_end(self):
         self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
+
+
+def her_snap(when: int, victim: int, rows: list[tuple] = ()) -> dict:
+    return snap(when, [(BOSS, -634.0, 2211.0, 100.0, victim), *rows])
+
+
+def pickup_pull() -> list[dict]:
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        note(10, BULWARK, ldw.PHASE, "1"),
+        note(40000, BULWARK, ldw.PHASE, "2"),
+        her_snap(40000, BRAMBLE),
+        {"t": 40100, "e": "note", "k": ldw.PICKUP, "txt": str(AEGIS)},
+        her_snap(40250, BRAMBLE, [(AEGIS, -604.0, 2211.0, 100.0, FANATIC), (FANATIC, -603.0, 2211.0, 100.0, AEGIS)]),
+        {"t": 42000, "e": "death", "g": BRAMBLE, "killer": BOSS,
+         "rewind": [[41000, BOSS, 72504, 5000], [41900, BOSS, 0, 30000]]},
+        {"t": 43000, "e": "death", "g": MEND, "killer": BOSS, "rewind": [[42900, BOSS, 72504, 9000]]},
+        her_snap(43500, 0),
+        her_snap(45000, AEGIS),
+        {"t": 45000, "e": "note", "k": ldw.PICKUP, "txt": "0"},
+        her_snap(46000, MEND),
+        her_snap(46500, BULWARK),
+        her_snap(48000, BRAMBLE),
+        {"t": 48100, "e": "note", "k": ldw.PICKUP, "txt": str(BULWARK)},
+        her_snap(48250, BRAMBLE, [(BULWARK, -634.0, 2251.0, 100.0, BOSS)]),
+        {"t": 50000, "e": "end", "out": "wipe"},
+    ]
+
+
+class Pickup(unittest.TestCase):
+    def test_spans_off_a_tank_skip_short_ones_and_rows_with_no_victim(self):
+        self.assertEqual(ldw.off_tank_stretches(load(pickup_pull())),
+                         [(40000, 45000, AEGIS, (AEGIS, 30, 1), 1), (48000, None, None, (BULWARK, 40, 0), 0)])
+
+    def test_pickup_section_totals_and_lists_each_span(self):
+        text = printed(ldw.show_pickup, load(pickup_pull()))
+        self.assertIn("2 phase 2 span(s) of 1 s or more with her off a tank, 7.0 s in all, 1 non-tank death(s)", text)
+        self.assertIn("0:40.000  5.0 s, then on Aegis; pickup Aegis 30 yd off with 1 add(s); 1 dead to her melee", text)
+        self.assertIn("0:48.000  2.0 s to the end; pickup Bulwark 40 yd off with 0 add(s); 0 dead", text)
+
+    def test_no_phase_two_reads_as_such(self):
+        self.assertIn("phase 2 never came", printed(ldw.show_pickup, load(barrier_pull(False))))
 
 
 class EveryView(unittest.TestCase):
