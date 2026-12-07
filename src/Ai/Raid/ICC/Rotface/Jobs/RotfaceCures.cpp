@@ -21,6 +21,7 @@
 #include "Playerbots.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "RotfaceShields.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 
@@ -40,15 +41,8 @@ bool MergeReady(RfState const& st, Player* carrier, Creature* boss)
     if (!bigs.empty())
         return Nearest(carrier->GetPosition(), bigs)->GetExactDist2d(carrier) <= RF_MERGE_TOUCH;
 
-    for (Creature* ooze : Resolve(carrier, st.littleOozes))
-        if (LittleOozeVictim(ooze) != carrier && ooze->GetExactDist2d(carrier) <= RF_MERGE_TOUCH)
-            return true;
-
-    for (Player* member : MembersOnMap(carrier))
-        if (member != carrier && Infected(member, boss) && member->GetExactDist2d(carrier) <= RF_MERGE_TOUCH)
-            return true;
-
-    return false;
+    ObjectGuid partner;
+    return LittleMergePartner(st, carrier, boss, partner);
 }
 
 using IcecrownHelpers::CanPayFor;
@@ -109,12 +103,13 @@ bool DpsKiterTowing(Player* member, RfState const& st)
 }
 }
 
-void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* boss)
+void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
     std::unordered_set<ObjectGuid> ready;
     for (Player* member : members)
-        if (Infected(member, boss) && (MergeReady(st, member, boss) || DpsKiterTowing(member, st) ||
-                                       member->GetHealthPct() < RF_DISPEL_EMERGENCY_PCT))
+        if (Infected(member, boss) &&
+            ((MergeReady(st, member, boss) && !CureWaitsForShield(st, member, now)) || DpsKiterTowing(member, st) ||
+             member->GetHealthPct() < RF_DISPEL_EMERGENCY_PCT))
             ready.insert(member->GetGUID());
 
     for (auto itr = st.dispel.begin(); itr != st.dispel.end();)

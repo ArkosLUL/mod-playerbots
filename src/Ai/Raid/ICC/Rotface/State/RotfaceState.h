@@ -38,6 +38,13 @@ struct Stand
     bool parked = false;
 };
 
+struct Birth
+{
+    ObjectGuid partner;
+    uint32 sinceMs = 0;
+    bool waiting = false;
+};
+
 struct RfState
 {
     uint32 scanMs = 0;
@@ -62,6 +69,8 @@ struct RfState
     RaidObs::ObsValue<uint8> oozeSpot{"rf.oozespot"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"rf.dispel"};
     std::unordered_map<ObjectGuid, ObjectGuid> cureWalk;
+    std::unordered_map<ObjectGuid, Birth> births;
+    RaidObs::ObsGuidMap<ObjectGuid> shield{"rf.shield"};
     RaidObs::ObsValue<ObjectGuid> freer{"rf.freedom"};
     std::unordered_set<ObjectGuid> carriers;
     bool dragging = false;

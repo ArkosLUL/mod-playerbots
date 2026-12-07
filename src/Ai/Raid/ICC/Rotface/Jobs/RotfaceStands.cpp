@@ -37,7 +37,9 @@ constexpr float LONE_HEALER_REACH = 30.0f;
 constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
 constexpr float ROUTE_STEP_DEG = 15.0f;
 constexpr float GAS_PICK_SLACK = 0.5f;
+constexpr size_t HEALERS_OUT_MIN = 3;
 
+using IcecrownHelpers::IsHealer;
 using IcecrownHelpers::IsHeroic;
 
 Position SlotSpot(uint8 id)
@@ -91,10 +93,12 @@ bool SlotUsable(RfState const& st, Player* bot, uint8 id)
     return true;
 }
 
-float VileGasKeep(Player* bot, Creature* boss)
+float VileGasPickRange(Player* bot, Creature* boss)
 {
-    return boss->GetCombatReach() + bot->GetCombatReach() + RF_VILE_GAS_PICK + RF_VILE_GAS_PICK_MARGIN;
+    return boss->GetCombatReach() + bot->GetCombatReach() + RF_VILE_GAS_PICK;
 }
+
+float VileGasKeep(Player* bot, Creature* boss) { return VileGasPickRange(bot, boss) + RF_VILE_GAS_PICK_MARGIN; }
 
 bool CoveredByHazard(std::vector<Hazard> const& hazards, Position const& spot)
 {
@@ -172,7 +176,19 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
 
     bool used[RF_SLOT_COUNT + 2] = {};
     std::vector<Player*> unplaced;
+    std::vector<Player*> otherRing;
     std::vector<uint8> healerSlots;
+    bool const heroic = IsHeroic(bot);
+    size_t const raidHealers = static_cast<size_t>(std::count_if(members.begin(), members.end(), &IsHealer));
+    bool const healersOut = heroic && raidHealers >= HEALERS_OUT_MIN;
+    auto const ownRing = [healersOut](Player* member, uint8 id)
+    { return (healersOut || !PlayerbotAI::IsHeal(member)) == IsOuterSlot(id); };
+    auto const take = [&](Player* member, uint8 id)
+    {
+        used[id] = true;
+        if (PlayerbotAI::IsHeal(member) && ownRing(member, id))
+            healerSlots.push_back(id);
+    };
     auto const keep = [&](Player* member)
     {
         auto const held = st.slot.find(member->GetGUID());
@@ -181,9 +197,10 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
         bool const strayed = member == lone && SlotSpot(id).GetExactDist2d(kiter) > LONE_HEALER_REACH;
         if (id >= 1 && id <= RF_SLOT_COUNT && !used[id] && !hunterInner && !strayed && SlotUsable(st, bot, id))
         {
-            used[id] = true;
-            if (PlayerbotAI::IsHeal(member) && !IsOuterSlot(id))
-                healerSlots.push_back(id);
+            if (heroic && member != lone && !ownRing(member, id))
+                otherRing.push_back(member);
+            else
+                take(member, id);
         }
         else
             unplaced.push_back(member);
@@ -192,6 +209,19 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
         keep(member);
     for (Player* member : ranged)
         keep(member);
+
+    for (Player* member : otherRing)
+    {
+        uint8 const id = st.slot[member->GetGUID()];
+        bool moves = used[id];
+        for (uint8 other = 1; other <= RF_SLOT_COUNT && !moves; ++other)
+            moves = !used[other] && ownRing(member, other) && SlotUsable(st, bot, other);
+
+        if (moves)
+            unplaced.push_back(member);
+        else
+            take(member, id);
+    }
 
     for (Player* member : unplaced)
     {
@@ -205,7 +235,7 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
             if (used[id] || (hunter && !IsOuterSlot(id)) || !SlotUsable(st, bot, id))
                 continue;
 
-            bool const wanted = healer != IsOuterSlot(id);
+            bool const wanted = ownRing(member, id);
             Player const* from = member == lone ? kiter : member;
             float score = from->GetExactDist2d(SlotSpot(id)) + (wanted ? 0.0f : 100000.0f);
             if (spread && wanted)
@@ -226,10 +256,8 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
 
         if (best)
         {
-            used[best] = true;
+            take(member, best);
             st.slot[member->GetGUID()] = best;
-            if (healer && !IsOuterSlot(best))
-                healerSlots.push_back(best);
         }
         else if (hunter)
             st.slot.erase(member->GetGUID());
@@ -302,6 +330,11 @@ Stand const* HeldStand(PlayerbotAI* botAI)
 HazardCircle VileGasPickCircle(Player* bot, Creature* boss)
 {
     return {boss->GetPosition(), std::min(VileGasKeep(bot, boss), boss->GetExactDist2d(bot) - GAS_PICK_SLACK)};
+}
+
+float VileGasKeepIn(Player* bot, Creature* boss)
+{
+    return VileGasPickRange(bot, boss) - RF_VILE_GAS_KEEP_IN_MARGIN;
 }
 
 bool KeepsOutOfVileGasPick(PlayerbotAI* botAI, Creature* boss)

@@ -20,6 +20,15 @@ public:
     bool IsActive() override;
 };
 
+class IccRotfaceShieldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc rotface shield";
+
+    IccRotfaceShieldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccRotfaceFreedomTrigger : public Trigger
 {
 public:

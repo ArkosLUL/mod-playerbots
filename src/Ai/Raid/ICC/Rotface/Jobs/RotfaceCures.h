@@ -13,7 +13,7 @@
 
 namespace IccRotface
 {
-void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* boss);
+void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
 Player* GetRfDispelTarget(PlayerbotAI* botAI, char const*& spell);
 bool GetRfCureWalk(PlayerbotAI* botAI, Position& spot);
 bool IsRfCureWalkHeld(PlayerbotAI* botAI);

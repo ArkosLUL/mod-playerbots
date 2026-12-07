@@ -2,12 +2,13 @@
 """Read a Rotface pull from a RaidObs trace: the Big Oozes and their kiter, the carriers, the dodges.
 
     rotface.py <file>               every section
-    rotface.py <file> --births      each Big Ooze's birth and whom its opening swing hit
+    rotface.py <file> --births      each Big Ooze's birth, whom its opening swing hit, who was shielded
     rotface.py <file> --oozes       who the Big Oozes hit, the kiter, its duty and its freedom
-    rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure duty and cure walk
+    rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure, shield and cure walk duty
     rotface.py <file> --dodges      each dodge by hazard and how it went
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
+    rotface.py <file> --bursts      each Unstable Ooze Explosion: melee out of his pick range after it, their dodges
     rotface.py <file> --cheats      this encounter's cheat uses
 
 Rotface has no phase. What the generic views miss here:
@@ -15,11 +16,18 @@ Rotface has no phase. What the generic views miss here:
 - **The Big Oozes' victims are the snapshot's target column.** Nothing fixates them, so a Big Ooze
   on anyone but the kiter is threat the kiter lost.
 - **A Big Ooze is born when it casts Radiating Ooze on itself**, and swings at once at the player
-  nearest its birth spot, usually the carrier just cured beside it: `--births` names that player.
+  nearest its birth spot, usually the carrier just cured beside it: `--births` names that player and
+  who stood within 10 yd under Divine Shield, Ice Block, Deterrence or Hand of Protection. An immune
+  swing leaves no damage record, so behind a shield the swing named is the ooze's next, on whoever it
+  turned to. `rf.shield` is keyed on the player due a shield before such a merge, its value the bot
+  casting it, the player itself for its own button.
 - **Vile Gas lands on whoever stood within 8 yd of its victim when Putricide cast it**, 3.5 s before it
   lands, so moving after the cast changes nothing. He picks the victim among players more than 14.5 yd
   from Rotface while 8 (25-man) or 3 (10-man) stand there, else among everyone: `--vilegas` counts
-  them at each cast (`out`) and marks a cast with too few `short`.
+  them at each cast (`out`) and marks a cast with too few `short`, one while explosion marks fly `marks`,
+  and the gas deaths and deaths to his melee on a confused tank up to the next cast `died`.
+- **An Unstable Ooze Explosion marks every player's spot**, and the dodges off those marks can carry
+  the melee pile past his pick range for the 6-12 s the marks fly: `--bursts` counts them.
 - **`rf.kiter` is the elected bot, `rf.bigooze` its duty**: a tank, or with one bot tank a Death Knight
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
   one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
@@ -32,9 +40,10 @@ Rotface has no phase. What the generic views miss here:
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze` or `little`; branch `move`, `out` (heroic, an
-  outer-slot bot kept out of his Vile Gas pick range), `tight` or `cross` (a walk across another
-  hazard); `hold` while a dodge is in flight, `<hazard> none` with no clear spot,
-  `<hazard> locked` when the walk was refused, `pinned` when the bot can't move.
+  outer-slot bot kept out of his Vile Gas pick range), `in` (heroic, a melee bot or his tank kept
+  inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight,
+  `<hazard> none` with no clear spot, `<hazard> locked` when the walk was refused, `pinned` when the
+  bot can't move.
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him; `0` is a
   release. `rf.flood` and `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
 """
@@ -70,12 +79,21 @@ GAS_CONFUSE = 69248
 GAS_FLIGHT_MS = 6000
 PICK_RANGE = 14.5
 PICKS_NEEDED = {False: 3, True: 8}
+BURST_CAST = 69839
+BURST_CAST_MS = 4000
+MARK_FLIGHT_MS = 12000
+BURST_LOOKS_MS = (2000, 6000)
+BURST_DODGE_MS = 3000
 TWENTY_FIVE = (1, 3)
 HEROIC = (2, 3)
 HEROIC_ONLY = {"rf.vilegas"}
 STACK_SLOT = 20
 INNER_SLOTS = 6
+HEALERS_OUT_MIN = 3
 QUADRANTS = {"1": "NE", "2": "NW", "3": "SW", "4": "SE"}
+SHIELDS = {642: "Divine Shield", 45438: "Ice Block", 19263: "Deterrence", 1022: "Hand of Protection",
+           5599: "Hand of Protection", 10278: "Hand of Protection"}
+SHIELD_NEAR = 10.0
 
 
 def mine(trace: Trace) -> bool:
@@ -178,14 +196,22 @@ def show_oozes(trace: Trace) -> None:
     print_spans(trace, rows)
 
 
-def dispel_rows(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(when, carrier, dispeller)` for each cure duty handed out; a release is not a duty."""
+def assignment_rows(trace: Trace, key: str) -> list[tuple[int, int, int]]:
     rows = []
-    for rec in notes(trace, "rf.dispel"):
+    for rec in notes(trace, key):
         txt = str(rec.get("txt", ""))
         if txt.isdigit() and int(txt) != 0:
             rows.append((rec["t"], rec["g"], int(txt)))
     return rows
+
+
+def dispel_rows(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(when, carrier, dispeller)` for each cure duty handed out."""
+    return assignment_rows(trace, "rf.dispel")
+
+
+def shield_rows(trace: Trace) -> list[tuple[int, int, int]]:
+    return assignment_rows(trace, "rf.shield")
 
 
 def show_carriers(trace: Trace) -> None:
@@ -206,6 +232,13 @@ def show_carriers(trace: Trace) -> None:
         print(f"\n  {len(duties)} cure duty(ies)")
         for when, carrier, dispeller in duties:
             print(f"    {clock(when):>9}  {trace.name(carrier):<14}  by {trace.name(dispeller)}")
+    shields = shield_rows(trace)
+    if not shields:
+        print("\n  rf.shield never handed out")
+    else:
+        print(f"\n  {len(shields)} shield duty(ies), player by protector")
+        for when, member, protector in shields:
+            print(f"    {clock(when):>9}  {trace.name(member):<14}  by {trace.name(protector)}")
     walks = {guid: [span for span in spans if span[0] != "none"]
              for guid, spans in spans_by_bot(trace, "rf.curewalk").items()}
     if not any(walks.values()):
@@ -250,6 +283,26 @@ def slot_name(value: str) -> str:
     return f"inner {slot}" if slot <= INNER_SLOTS else f"outer {slot}"
 
 
+def healers_out(trace: Trace) -> bool:
+    healers = sum(1 for role in trace.roles.values() if role == "heal")
+    return heroic(trace) and healers >= HEALERS_OUT_MIN
+
+
+def other_ring_ms(trace: Trace) -> tuple[int, int]:
+    out = healers_out(trace)
+    ranged = healers = 0
+    for guid, spans in holder_spans(trace, "rf.slot", icc.pull_end(trace)).items():
+        role = trace.role(guid)
+        for value, start, stop in spans:
+            slot = int(value) if value.isdigit() else 0
+            inner = 1 <= slot <= INNER_SLOTS
+            if role == "ranged" and inner:
+                ranged += stop - start
+            elif role == "heal" and (inner if out else INNER_SLOTS < slot < STACK_SLOT):
+                healers += stop - start
+    return ranged, healers
+
+
 def show_spread(trace: Trace) -> None:
     if refuse(trace, "SPREAD"):
         return
@@ -261,6 +314,9 @@ def show_spread(trace: Trace) -> None:
     if not slots:
         print("  rf.slot never written")
         return
+    ranged, healers = other_ring_ms(trace)
+    print(f"  on the other ring: ranged on inner slots {ranged / 1000:.1f} s, healers on "
+          f"{'inner' if healers_out(trace) else 'outer'} slots {healers / 1000:.1f} s")
     print("\n  rf.slot per bot, each slot it held")
     for guid, spans in sorted(slots.items(), key=lambda item: trace.name(item[0])):
         held = ", ".join(f"{slot_name(value)}@{clock(start)}" for value, start, _ in spans)
@@ -310,6 +366,7 @@ def birth_rows(trace: Trace) -> list[dict]:
             born.setdefault(rec["s"], rec["t"])
     swings = [rec for rec in trace.of("dmg") if rec.get("sp") == 0 and rec.get("s") in born]
     deaths = combat_deaths(trace)
+    shields = {spell: aura_spans(trace, spell) for spell in SHIELDS}
     rows = []
     for ooze, when in sorted(born.items(), key=lambda item: item[1]):
         swing = next((rec for rec in swings
@@ -321,8 +378,13 @@ def birth_rows(trace: Trace) -> list[dict]:
         here = at(trace, ooze, when, NEAREST, SWING_WINDOW_MS)
         there = at(trace, kiter, when, NEAREST, SWING_WINDOW_MS) if kiter else None
         yards = math.dist(here[:2], there[:2]) if here and there else None
+        units = snapshot_at(trace, when)
+        shielded = sorted(
+            (guid, spell) for spell, spans in shields.items() for guid, held in spans.items()
+            if any(start <= when <= stop for start, stop in held) and here and guid in units
+            and math.dist(units[guid][1:3], here[:2]) <= SHIELD_NEAR)
         rows.append({"t": when, "ooze": ooze, "victim": victim, "amount": swing.get("a", 0) if swing else 0,
-                     "died": died, "kiter": kiter, "yards": yards})
+                     "died": died, "kiter": kiter, "yards": yards, "shielded": shielded})
     return rows
 
 
@@ -336,8 +398,9 @@ def show_births(trace: Trace) -> None:
     swung = [row for row in rows if row["victim"]]
     on_kiter = sum(1 for row in swung if row["victim"] == row["kiter"])
     killed = sum(1 for row in swung if row["died"])
+    shielded = sum(1 for row in rows if row["shielded"])
     print(f"  {len(rows)} born: opening swing on the kiter {on_kiter}, on others {len(swung) - on_kiter}, "
-          f"{killed} killed")
+          f"{killed} killed; {shielded} with a shield up within {SHIELD_NEAR:.0f} yd")
     for row in rows:
         if not row["victim"]:
             hit = "no swing"
@@ -346,7 +409,8 @@ def show_births(trace: Trace) -> None:
             hit = f"{trace.name(row['victim'])} ({role}) {row['amount'] / 1000:.1f}k{' died' if row['died'] else ''}"
         kiter = "none" if not row["kiter"] else (
             f"{trace.name(row['kiter'])} " + ("?" if row["yards"] is None else f"{row['yards']:.0f} yd"))
-        print(f"    {clock(row['t']):>9}  {hit:<30}  kiter {kiter}")
+        shields = ", ".join(f"{trace.name(guid)} {SHIELDS[spell]}" for guid, spell in row["shielded"])
+        print(f"    {clock(row['t']):>9}  {hit:<30}  kiter {kiter}" + (f"  shielded {shields}" if shields else ""))
 
 
 def gas_rows(trace: Trace) -> list[dict]:
@@ -365,18 +429,34 @@ def gas_rows(trace: Trace) -> list[dict]:
     return rows
 
 
-def gas_deaths(trace: Trace) -> tuple[int, int]:
+def gas_death_times(trace: Trace) -> tuple[list[int], list[int]]:
     confused = aura_spans(trace, GAS_CONFUSE)
     tanks = [guid for guid, role in trace.roles.items() if role == "tank"]
-    gassed = swung = 0
+    gassed: list[int] = []
+    swung: list[int] = []
     for death in combat_deaths(trace):
         spell = killing_spell(death)
         if spell in GAS_LANDS or spell in GAS_PULSES:
-            gassed += 1
+            gassed.append(death["t"])
         elif (spell == 0 and trace.entries.get(death.get("killer")) == ROTFACE and trace.role(death["g"]) != "tank"
               and any(start <= death["t"] <= stop for tank in tanks for start, stop in confused.get(tank, []))):
-            swung += 1
+            swung.append(death["t"])
     return gassed, swung
+
+
+def gas_deaths(trace: Trace) -> tuple[int, int]:
+    gassed, swung = gas_death_times(trace)
+    return len(gassed), len(swung)
+
+
+def burst_casts(trace: Trace) -> list[tuple[int, int, int]]:
+    oozes = big_oozes(trace)
+    return [(rec["t"], rec["t"] + (rec.get("ct") or BURST_CAST_MS), rec["s"]) for rec in trace.of("cast")
+            if rec.get("sp") == BURST_CAST and rec.get("s") in oozes]
+
+
+def under_marks(bursts: list[tuple[int, int, int]], when: int) -> bool:
+    return any(start <= when < end + MARK_FLIGHT_MS for start, end, _ in bursts)
 
 
 def show_vilegas(trace: Trace) -> None:
@@ -393,17 +473,66 @@ def show_vilegas(trace: Trace) -> None:
     for row in rows:
         row["short"] = row["out"] is not None and row["out"] < needed
     spread = sum(1 for row in rows if row["hit"] > 1)
-    gassed, swung = gas_deaths(trace)
+    gassed, swung = gas_death_times(trace)
+    bursts = burst_casts(trace)
+    marked = sum(1 for row in rows if under_marks(bursts, row["t"]))
     print(f"  {len(rows)} cast(s), {sum(row['short'] for row in rows)} with fewer than {needed} beyond {PICK_RANGE} "
-          f"yd of him, {spread} hitting more than one; {gassed} gas death(s), {swung} killed by his melee while a "
-          f"tank was confused")
-    for row in rows:
+          f"yd of him, {spread} hitting more than one, {marked} while explosion marks flew; {len(gassed)} gas "
+          f"death(s), {len(swung)} killed by his melee while a tank was confused")
+    for index, row in enumerate(rows):
         human = " (human)" if row["victim"] in trace.humans else ""
         victim = f"{trace.name(row['victim'])}{human} {trace.role(row['victim'])}"
         out = "?" if row["out"] is None else row["out"]
-        print(f"    {clock(row['t']):>9}  {victim:<24}  out {out:>2}  hit {row['hit']}{'  short' if row['short'] else ''}")
+        until = rows[index + 1]["t"] if index + 1 < len(rows) else 1 << 62
+        died = sum(1 for when in gassed + swung if row["t"] < when <= until)
+        tags = ("  short" if row["short"] else "") + ("  marks" if under_marks(bursts, row["t"]) else "") + (
+            f"  died {died}" if died else "")
+        print(f"    {clock(row['t']):>9}  {victim:<24}  out {out:>2}  hit {row['hit']}{tags}")
     counts = collections.Counter(row["victim"] for row in rows)
     print("  by victim: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in counts.most_common()))
+
+
+def burst_rows(trace: Trace) -> list[dict]:
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    melee = {guid for guid, role in trace.roles.items() if role == "melee"}
+    dodges = [rec for rec in notes(trace, "rf.dodge") if rec["g"] in melee]
+    rows = []
+    for start, end, ooze in burst_casts(trace):
+        units = snapshot_at(trace, end)
+        boss = units.get(rotface)
+        here = units.get(ooze)
+        yards = math.dist(here[1:3], boss[1:3]) if here and boss else None
+        out = []
+        for look in BURST_LOOKS_MS:
+            later = snapshot_at(trace, end + look)
+            him = later.get(rotface)
+            alive = [row for guid, row in later.items() if guid in melee and row[5] > 0]
+            far = None if him is None else sum(1 for row in alive if math.dist(row[1:4], him[1:4]) > PICK_RANGE)
+            out.append((far, len(alive)))
+        branches = collections.Counter(
+            " ".join(str(rec.get("txt", "")).split()[:2]) for rec in dodges
+            if end <= rec["t"] <= end + BURST_DODGE_MS and str(rec.get("txt", "")).startswith("mark "))
+        rows.append({"t": start, "yards": yards, "out": out, "dodges": branches})
+    return rows
+
+
+def show_bursts(trace: Trace) -> None:
+    if refuse(trace, "BURSTS"):
+        return
+    rows = burst_rows(trace)
+    if not rows:
+        print("  no Unstable Ooze Explosion cast")
+        return
+    looks = " / ".join(f"{look // 1000} s" for look in BURST_LOOKS_MS)
+    totals = [(sum(row["out"][i][0] or 0 for row in rows), sum(row["out"][i][1] for row in rows))
+              for i in range(len(BURST_LOOKS_MS))]
+    print(f"  {len(rows)} explosion(s); melee beyond {PICK_RANGE} yd of him {looks} after the marks: "
+          + ", ".join(f"{far}/{alive}" for far, alive in totals))
+    for row in rows:
+        yards = "?" if row["yards"] is None else f"{row['yards']:.0f}"
+        out = ", ".join(f"{'?' if far is None else far}/{alive}" for far, alive in row["out"])
+        dodged = ", ".join(f"{branch} {n}" for branch, n in row["dodges"].most_common()) or "none"
+        print(f"    {clock(row['t']):>9}  ooze {yards:>2} yd from him  melee out {out}  dodges: {dodged}")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -426,12 +555,13 @@ def show_cheats(trace: Trace) -> None:
 
 
 SECTIONS = (
-    ("births", "each Big Ooze's birth and whom its opening swing hit", show_births),
+    ("births", "each Big Ooze's birth, whom its opening swing hit, who was shielded", show_births),
     ("oozes", "who the Big Oozes hit, the kiter, its duty and its freedom", show_oozes),
-    ("carriers", "merge walks, cure duties and cure walks", show_carriers),
+    ("carriers", "merge walks, cure duties, shield duties and cure walks", show_carriers),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
+    ("bursts", "each Unstable Ooze Explosion: melee out of his pick range after it, their dodges", show_bursts),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("births", "vilegas")
