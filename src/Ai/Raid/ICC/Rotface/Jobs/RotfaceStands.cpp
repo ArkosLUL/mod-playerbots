@@ -39,6 +39,7 @@ constexpr float ROUTE_STEP_DEG = 15.0f;
 constexpr float GAS_PICK_SLACK = 0.5f;
 constexpr size_t HEALERS_OUT_MIN = 3;
 
+using IcecrownHelpers::IsHealer;
 using IcecrownHelpers::IsHeroic;
 
 Position SlotSpot(uint8 id)
@@ -178,7 +179,8 @@ void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
     std::vector<Player*> otherRing;
     std::vector<uint8> healerSlots;
     bool const heroic = IsHeroic(bot);
-    bool const healersOut = heroic && healers.size() >= HEALERS_OUT_MIN;
+    size_t const raidHealers = static_cast<size_t>(std::count_if(members.begin(), members.end(), &IsHealer));
+    bool const healersOut = heroic && raidHealers >= HEALERS_OUT_MIN;
     auto const ownRing = [healersOut](Player* member, uint8 id)
     { return (healersOut || !PlayerbotAI::IsHeal(member)) == IsOuterSlot(id); };
     auto const take = [&](Player* member, uint8 id)

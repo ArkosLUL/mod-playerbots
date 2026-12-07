@@ -76,8 +76,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   The carrier's lands first and holds its cure; the partner's goes out once the carrier is covered, with the
   cure. A carrier's own Divine Shield or Ice Block is its cure, so it goes out with the partner's. No new
   shield 2 s after the pair first stood there. Generic party Hand of Protection is blocked.
-- **Spread** (`rf.slot`): healers on the inner ring (12 yd, 6 slots), on heroic with three or more bot
-  healers the outer, ranged on the outer (21.5 yd, 13), each on the other ring when theirs is full (on heroic
+- **Spread** (`rf.slot`): healers on the inner ring (12 yd, 6 slots), on heroic with three or more healers
+  in the raid the outer, ranged on the outer (21.5 yd, 13), each on the other ring when theirs is full (on heroic
   only until its own has a usable slot free), hunters outer only, the rest the stack 8 yd behind him. A
   healer's first slot on its own ring leaves the widest gap to the other healers, so with two or more one
   always reaches the kiter (inner slots 90 degrees off it are 38 yd away; three healers spread on the outer
@@ -122,7 +122,7 @@ outside the north-west flood.
 | Choice | Source | Alternative |
 |---|---|---|
 | Spread on two rings, 9.5 yd apart, on every difficulty | Warcraft Tavern: everyone 8 yd apart; Vile Gas 8 yd plus park tolerance | Wowhead normal: stack behind him |
-| Healers inside 14.5 yd, ranged outside; on heroic with three or more bot healers, healers outside too | Vile Gas picks outside while 3 / 8 stand there, so healers aren't its targets; on heroic too few stood outside and it hit the melee pile (the user's call), at the cost of gassed healers and a farther kiter | One ring |
+| Healers inside 14.5 yd, ranged outside; on heroic with three or more healers in the raid, healers outside too | Vile Gas picks outside while 3 / 8 stand there, so healers aren't its targets; on heroic too few stood outside and it hit the melee pile (the user's call), at the cost of gassed healers and a farther kiter | One ring |
 | Kite ring 36 yd, counter-clockwise first | 14.5 yd past the outer ring; a flood moves counter-clockwise, so a kiter behind it is never flooded onto | Kite ring 24-34 yd; fixed points |
 | Wade a flood only with no dry leg either way | Both guides: cross it freed; a held 3-stack ooze hits a tank ~25k a second, a flood 4.4-6.7k | Hold and tank it at the edge; reverse past it (drags the aura onto the outer ring) |
 | Floods leave a towing kiter's dodge | The dodge pulled it out of the leg the kite walked again | Dodge and kite both own floods |
@@ -243,7 +243,7 @@ stood within 10 yd under a shield; an immune swing leaves no damage row, so behi
 is the ooze's next), `--oozes` (Big Ooze time on target by role, the kiter, its duty, its freedom),
 `--carriers` (merge walks, cure duties, shield duties, cure walks), `--dodges` (dodges by hazard and branch,
 per bot), `--spread` (floods, ooze spot, slots, time on the other ring, the healers' own ring outer on
-heroic with three or more bot healers), `--vilegas` (each cast's victim, players beyond his pick range,
+heroic with three or more healers), `--vilegas` (each cast's victim, players beyond his pick range,
 players hit, `short` under 3 / 8, `marks` while explosion marks fly, `died` up to the next cast; gas deaths, deaths to
 his melee while a tank was confused), `--bursts` (each explosion: melee beyond his pick range 2 and 6 s
 after the marks, their mark dodges by branch), `--cheats`. `--summary` is `--births` and `--vilegas`.

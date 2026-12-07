@@ -79,7 +79,8 @@ uint32 HandFor(Player* paladin, Player* target)
 
 uint32 ShieldSpell(Player* protector, Player* target)
 {
-    return protector == target ? OwnShield(target) : HandFor(protector, target);
+    uint32 const own = protector == target ? OwnShield(target) : 0;
+    return own ? own : HandFor(protector, target);
 }
 
 bool Shielded(Player* member)

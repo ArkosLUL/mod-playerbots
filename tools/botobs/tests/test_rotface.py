@@ -246,10 +246,13 @@ class Spread(unittest.TestCase):
         self.assertEqual(rf.other_ring_ms(trace), (4000, 29900))
         self.assertIn("healers on inner slots 29.9 s", printed(rf.show_spread, trace))
 
-    def test_a_human_healer_or_normal_mode_keeps_them_inside(self):
+    def test_a_human_healer_counts_and_normal_mode_keeps_them_inside(self):
         records = pull()
         records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
                                  {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 1}]
+        self.assertTrue(rf.healers_out(load(records)))
+        records = pull()
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0}]
         self.assertFalse(rf.healers_out(load(records)))
         records = pull(diff=1)
         records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},

@@ -59,7 +59,7 @@ B 3, C 2), 444 deaths (`e01f91cf8`: A 3, B 5, C 3, 9 wipes, 427).
 - r2: heroic healers and ranged return to their own ring once it has room;
   heroic melee and his tank dodge inside his pick range (`in`). Pending.
 - r2: the two players of a merge that makes a new Big Ooze shield first
-  (`rf.shield`, all difficulties); heroic with 3+ bot healers puts healers
+  (`rf.shield`, all difficulties); heroic with 3+ healers puts healers
   on the outer ring. Pending.
 
 **Tried and rejected:**
@@ -171,9 +171,9 @@ not close the same shortfall: sending home the ranged on inner slots brings 12
 of the 13 to 8 beyond, healers outside too all 13; of the 59 later ones,
 ranged inside bring 33, with healers 46 (scratch scan). So `AssignSlots`
 (`RotfaceStands.cpp:181`) makes the outer ring the healers' own on heroic with
-three or more bot healers; two stay inside, as two on the outer ring can both
-be 44 yd from the kiter. Reader: `--spread` counts their inner slots as the
-other ring.
+three or more healers in the raid, players counted; two stay inside, as two on
+the outer ring can both be 44 yd from the kiter. Reader: `--spread` counts
+their inner slots as the other ring.
 
 **Next window should show:** 25N as on `fbd076c73` but for `--births`. Both:
 `--births` a shield beside most births, opening-swing deaths well under 58

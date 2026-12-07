@@ -41,8 +41,9 @@ Rotface has no phase. What the generic views miss here:
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze` or `little`; branch `move`, `out` (heroic, an
   outer-slot bot kept out of his Vile Gas pick range), `in` (heroic, a melee bot or his tank kept
-  inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight, `<hazard> none` with no clear spot,
-  `<hazard> locked` when the walk was refused, `pinned` when the bot can't move.
+  inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight,
+  `<hazard> none` with no clear spot, `<hazard> locked` when the walk was refused, `pinned` when the
+  bot can't move.
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him; `0` is a
   release. `rf.flood` and `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
 """
@@ -196,7 +197,6 @@ def show_oozes(trace: Trace) -> None:
 
 
 def assignment_rows(trace: Trace, key: str) -> list[tuple[int, int, int]]:
-    """`(when, key guid, assigned bot)` for each duty handed out under `key`; a release is not a duty."""
     rows = []
     for rec in notes(trace, key):
         txt = str(rec.get("txt", ""))
@@ -211,7 +211,6 @@ def dispel_rows(trace: Trace) -> list[tuple[int, int, int]]:
 
 
 def shield_rows(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(when, player, protector)` for each shield duty before a merge that makes a new Big Ooze."""
     return assignment_rows(trace, "rf.shield")
 
 
@@ -285,13 +284,11 @@ def slot_name(value: str) -> str:
 
 
 def healers_out(trace: Trace) -> bool:
-    """Heroic with three or more bot healers: their own ring is the outer one, like the ranged's."""
-    bots = sum(1 for guid, role in trace.roles.items() if role == "heal" and guid not in trace.humans)
-    return heroic(trace) and bots >= HEALERS_OUT_MIN
+    healers = sum(1 for role in trace.roles.values() if role == "heal")
+    return heroic(trace) and healers >= HEALERS_OUT_MIN
 
 
 def other_ring_ms(trace: Trace) -> tuple[int, int]:
-    """Time ranged held inner slots and healers held slots off their own ring."""
     out = healers_out(trace)
     ranged = healers = 0
     for guid, spans in holder_spans(trace, "rf.slot", icc.pull_end(trace)).items():
