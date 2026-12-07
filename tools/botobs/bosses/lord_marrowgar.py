@@ -41,8 +41,8 @@ What the generic views miss here:
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
   as in reach when the swing hit it too, whatever its last snapshot says.
 - **A recentre is the main tank's `pull` stand.** It is decided as a normal phase opens, from where he
-  stands then, and again once he stands still, never with under 5 s left before Bone Slice resumes. A
-  pull still open when the swings resume walks the tanks through them.
+  stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
+  storm. A pull still open when the swings resume walks the tanks through them.
 """
 from __future__ import annotations
 
@@ -50,6 +50,7 @@ import bisect
 import collections
 import pathlib
 import sys
+from typing import NamedTuple
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -280,9 +281,15 @@ def slice_report(trace: Trace) -> dict:
     return report
 
 
-def recentres(trace: Trace) -> list[tuple[int, float | None, list[tuple[int, int]], float | None, int]]:
-    """Per `normal` span: `(start, yd off his spot at start, pull spans, yd off when Bone Slice resumes or
-    None, swings landed during a pull)`."""
+class Recentre(NamedTuple):
+    start: int
+    off_at_start: float | None
+    pulls: list[tuple[int, int]]
+    off_at_slice: float | None
+    swings_in_pull: int
+
+
+def recentres(trace: Trace) -> list[Recentre]:
     boss = boss_of(trace)
     if boss is None:
         return []
@@ -302,7 +309,7 @@ def recentres(trace: Trace) -> list[tuple[int, float | None, list[tuple[int, int
         spans = [(low, high) for low, high in pulls if start <= low < stop]
         resume = start + SLICE_DELAY_MS
         during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
-        out.append((start, off(start), spans, off(resume) if resume < stop else None, during))
+        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during))
     return out
 
 
@@ -326,8 +333,8 @@ def show_recentre(trace: Trace) -> None:
                            for low, high in spans) or "none"
         at_slice = "-" if off_slice is None else yards(off_slice)
         print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {pulled}")
-    total = sum(len(spans) for _, _, spans, _, _ in rows)
-    swung = sum(during for *_, during in rows)
+    total = sum(len(row.pulls) for row in rows)
+    swung = sum(row.swings_in_pull for row in rows)
     print(f"  {total} pull(s), {late} still open when Bone Slice resumed; {swung} swing(s) landed during a pull")
 
 

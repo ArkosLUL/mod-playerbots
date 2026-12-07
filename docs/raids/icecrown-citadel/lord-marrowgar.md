@@ -35,8 +35,8 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
 - **Main tank** at `ICC_LM_TANK_SPOT`, 14 yd from his spawn `ICC_LM_BOSS_SPOT` away from the gate,
   which keeps him on his spawn. With him more than 8 yd off his spot as a storm ends (read at once, not
   once he settles), or once he stands still and isn't casting, it first walks to a pull point 18 yd
-  past the spot, so he follows back onto it; at most three pulls per normal phase, none started with
-  under 5 s left before Bone Slice resumes, since a pull walking through the swings leaves the
+  past the spot, so he follows back onto it; at most three pulls per normal phase, none started from
+  5 s before Bone Slice resumes to the next storm, since a pull walking through the swings leaves the
   off-tank behind. Taken off it, it holds no stand and the class "lose aggro" taunt brings him back.
 - **Off-tanks** 2 yd beside the main tank across his bearing, following it while it walks too; all tanks
   stack, the 10-man spare included. Alone, a tank takes the whole Bone Slice: 60-94k at 25H, over its

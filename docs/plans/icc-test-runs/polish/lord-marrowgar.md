@@ -68,8 +68,8 @@ no change may cost 25n. 10n waits for 25h.
 - r1: tanks target only him; the off-tank's stand follows the main tank while
   it walks. Worked: 25h farther 191 → 70, on a spike 0, clean 1 → 16 of 30.
 - r2: the post-storm pull is decided as the storm ends; "settled" excludes his
-  casts; no pull starts within 5 s of Bone Slice; tank stands keep no reach.
-  Verdict due next window.
+  casts; no pull starts from 5 s before Bone Slice to the next storm; tank
+  stands keep no reach. Verdict due next window.
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
 ICC boss).
@@ -128,10 +128,10 @@ Root cause, three paths:
 **Fix (bug):** the main tank's first stand call in a normal phase after a
 storm (`LmState::recentreDue`, set in `TickLmEncounter`) decides the pull from
 his position then; the settled check also needs him not casting; no pull
-starts with under 5 s before Bone Slice (`RECENTRE_LEAD_MS`); tank stands
-(`tank`, `pull`, `offtank`) get `icc lm tank stand hold`, attacks only, and
-`icc lm stand hold` keeps reach and heal reach for inner and bait stands.
-Marrowgar files and its reader only; no shared code.
+starts from 5 s before Bone Slice to the next storm (`RECENTRE_LEAD_MS`);
+tank stands (`tank`, `pull`, `offtank`) get `icc lm tank stand hold`, attacks
+only, and `icc lm stand hold` keeps reach and heal reach for inner and bait
+stands. Marrowgar files and its reader only; no shared code.
 
 **Next window should show:** 25h `--recentre` well under 41 open pulls and
 186 swings during one per 30 pulls; `--slices` farther no worse than 70 and
