@@ -91,8 +91,9 @@ which rewrote them after those docs were written.
     follow `docs/systems/raid-test-runs.md` `## The loop` for every ICC boss,
     wave 2 included; the user hears once per window and answers plan
     questions then.
-13. **Deathwhisper add waves** (2026-12-07): tanks wait at their door's spawn
-    point before each wave instead of on her.
+13. **Deathwhisper add waves** (2026-12-07): tanks wait 24 yd in front of their
+    side's middle door before each wave instead of on her; a door's spawn point
+    sits in a walled passage that hides the side's other two doors.
 14. **Deathwhisper entrance add** (2026-12-07): hunters Misdirect it onto the
     nearer tank as it spawns.
 15. **Festergut spores at 25** (2026-12-07): ranged and healers form two spore
@@ -110,6 +111,26 @@ which rewrote them after those docs were written.
     fight, on the tank holding him (the tank taking over around a swap), never
     on a damage dealer, so damage dealers stay under the threat brake as the
     raid's damage grows.
+20. **Blood-Queen at 25 heroic** (2026-12-07): no fifth healer; two more rounds
+    on her heroic deaths, then her 25H done rule is waived if no setup passes.
+21. **Blood-Queen fear** (2026-12-07): one priest keeps its Fear Ward through
+    the first Incite Terror for the second one's shadows carrier.
+22. **Rotface healers on heroic, two healers** (2026-12-07): decision 17's
+    outer ring needs at least 3 bot healers; with 2 they stay inside.
+23. **Blood Prince Council on normal** (2026-12-07): while the tank holding
+    Valanar and Taldaram is over 20 yd off his spot, the healers at his spot
+    walk to within 36 yd of it.
+24. **Putricide gas cloud** (2026-12-07): the abomination is still ridden only
+    while puddles crowd his spot, but a rider holding 45+ energy stays mounted
+    until the next cloud is slowed.
+25. **Valithria kill order** (2026-12-07): worms before archmages.
+26. **Valithria heroic zombies** (2026-12-07): on heroic, ranged kill zombies
+    right after the suppressers.
+27. **Blood-Queen Tremor Totem** (2026-12-07): each shaman bot drops Tremor
+    Totem where its party stands, timed so a pulse lands just after each
+    Incite Terror; its party stays within 30 yd of it through the fear, and
+    its earth totem goes back after. Fear Ward (decision 21) still covers the
+    shadows carrier.
 
 ## Facts
 
