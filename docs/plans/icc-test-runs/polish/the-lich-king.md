@@ -170,10 +170,12 @@ stays over 72%), Shambling melee 172 and Shockwave 110 against 161 and 76.
 - `State/LichKingTick.cpp:113` `Scan`: `AddInfo::held` replaces `tanked`: its
   victim a tank player in its melee reach, then kept while within 8 yd
   (`LkState::heldAdds`); `Jobs/LichKingTanks.cpp:285` `KillableShambling`
-  reads it, so the pick, the add brake and `lk.line` wait until it stands at
-  its tank.
-- `Jobs/LichKingWalks.cpp:59` `UpdateBoundary`: a melee DPS whose pick is a
-  Shambling on someone else, within 3 yd of its centre (3.5 once stepping),
+  reads it, so the pick and the add brake wait until it stands at its tank
+  (`lk.line` still holds him while any Shambling lives).
+- `Jobs/LichKingWalks.cpp:75` `UpdateBoundary`: a melee DPS whose pick is a
+  Shambling on someone else, or with no pick (braked) the nearest Shambling
+  (review fix: braked melee idle inside took 22 of the 132 inside hits),
+  within 3 yd of its centre (3.5 once stepping),
   walks to the nearest of 16 spots 4 yd out on its back half, floor-checked
   and clear of traps (`WalkKind::Boundary` after plague, before trap reach;
   `GetLkStandWalk` runs it); probe `lk.boundary`. `TickLkEncounter` now

@@ -141,9 +141,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   pick passes within 10.5 yd of a trap walks to the clear spot in its melee reach nearest it
   (`reach`), else holds (`hold`).
 - **Shockwave boundary** (`lk.boundary`): in phase one a melee DPS bot with no stand, within 3 yd of
-  the Shambling it picks and not its victim, walks to the nearest of 16 spots 4 yd out on its back
-  half (off the bearing to its victim), on the floor and clear of traps, until 3.5 yd out: reach
-  melee parks a bot inside the boundary of a target that moves.
+  the Shambling it picks (with no pick, braked, the nearest) and not its victim, walks to the nearest
+  of 16 spots 4 yd out on its back half (off the bearing to its victim), on the floor and clear of
+  traps, until 3.5 yd out: reach melee parks a bot inside the boundary of a target that moves.
 - **Splash**: in phase one, non-tank area damage within 12 yd of a ghoul or Shambling is held.
 - **Winters**: slots laid out at his turn to passive. Winter slots and spirit spots are walked forced
   with Nitro Boosts past 15 yd, racing Remorseless Winter's first ticks; phase one stands walk at combat

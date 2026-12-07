@@ -56,12 +56,29 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
     bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
 }
 
+Unit* BoundaryShambling(LkState const& st, Player* bot, Unit* pick)
+{
+    if (pick)
+        return pick->GetEntry() == NPC_LK_SHAMBLING_HORROR ? pick : nullptr;
+
+    if (st.phase != IccLichKingPhaseId::One || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot))
+        return nullptr;
+
+    Unit* nearest = nullptr;
+    for (AddInfo const& add : st.adds)
+        if (Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr)
+            if (!nearest || bot->GetExactDist2d(unit) < bot->GetExactDist2d(nearest))
+                nearest = unit;
+
+    return nearest;
+}
+
 void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
 {
-    Unit* victim = pick && pick->GetEntry() == NPC_LK_SHAMBLING_HORROR && bs.stand == StandKind::None
-                       ? pick->GetVictim()
-                       : nullptr;
-    if (!victim || victim == bot || bot->GetExactDist2d(pick) >= (bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER))
+    Unit* shambling = bs.stand == StandKind::None ? BoundaryShambling(st, bot, pick) : nullptr;
+    Unit* victim = shambling ? shambling->GetVictim() : nullptr;
+    if (!victim || victim == bot ||
+        bot->GetExactDist2d(shambling) >= (bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER))
     {
         bs.boundary = false;
         bs.boundaryAdd.Clear();
@@ -70,7 +87,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
 
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
-    Position const at = pick->GetPosition();
+    Position const at = shambling->GetPosition();
     float const facing = at.GetAbsoluteAngle(victim);
     float const pi = static_cast<float>(M_PI);
     bool found = false;
@@ -98,7 +115,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
     }
 
     bs.boundary = found;
-    bs.boundaryAdd = found ? pick->GetGUID() : ObjectGuid::Empty;
+    bs.boundaryAdd = found ? shambling->GetGUID() : ObjectGuid::Empty;
 }
 
 void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)
