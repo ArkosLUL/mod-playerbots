@@ -84,8 +84,6 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(52000, SHIV, "bql.target", "boss"),
         note(95000, SHIV, "bql.target", "kill"),
         note(100000, SHIV, "bql.target", "boss"),
-        # The opening: Shiv and Mend are held, Shiv still takes the first Blood Mirror, Aegis the next one,
-        # which lets both go.
         note(20, SHIV, "bql.hold", "1"),
         note(20, MEND, "bql.hold", "1"),
         aura(2400, SHIV, 70838),
@@ -96,7 +94,6 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(5000, MEND, "bql.hold", "0"),
         mirrored(5500, AEGIS, 20500),
         mirrored(7000, AEGIS, 20000),
-        # Mend runs dry at 2:02 and Shiv Innervates it.
         mana(60500, MEND, 55),
         mana(120500, MEND, 30),
         mana(122000, MEND, 3),

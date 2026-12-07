@@ -31,7 +31,7 @@ constexpr uint32 OPENING_HOLD_MS = 5500;
 
 bool OpeningHold(BqlState const& st, Player* bot)
 {
-    if (st.mirrorLinked || !st.pullMs || st.phase != IccBqlPhase::Ground ||
+    if (!IsDutyBot(bot) || st.mirrorLinked || !st.pullMs || st.phase != IccBqlPhase::Ground ||
         getMSTimeDiff(st.pullMs, getMSTime()) >= OPENING_HOLD_MS)
         return false;
 
@@ -144,7 +144,8 @@ void UpdateMirrorLink(BqlState& st, std::vector<Player*> const& members)
         return;
 
     for (Player* member : members)
-        if (RoleOf(st, member) == TankRole::Mirror && member->HasAura(SPELL_BQL_BLOOD_MIRROR_LINK))
+        if (member->GetGUID() != st.mainTank && (RoleOf(st, member) == TankRole::Mirror || IsTankPlayer(member)) &&
+            member->HasAura(SPELL_BQL_BLOOD_MIRROR_LINK))
             st.mirrorLinked = true;
 }
 

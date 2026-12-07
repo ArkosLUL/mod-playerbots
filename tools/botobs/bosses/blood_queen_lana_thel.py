@@ -268,7 +268,6 @@ def show_bites(trace: Trace) -> None:
 
 
 def role_at(spans: list[tuple[str, int, int]], when: int) -> str:
-    """The bql.tank role held at `when`, `-` off the roster."""
     for value, start, stop in spans:
         if start <= when < stop:
             return TANK_ROLES.get(value, value) if value != "0" else "-"
@@ -276,8 +275,6 @@ def role_at(spans: list[tuple[str, int, int]], when: int) -> str:
 
 
 def mirror_rows(trace: Trace) -> list[dict]:
-    """Per stretch a player carried Blood Mirror 70838: `carrier`, `start`, `stop`, the bql.tank `role` it
-    held as the link landed, the mirrored `damage` (70821) it took, and whether it `died` linked."""
     end = icc.pull_end(trace)
     roles = holder_spans(trace, "bql.tank", end)
     deaths: dict[int, list[int]] = collections.defaultdict(list)
@@ -295,7 +292,6 @@ def mirror_rows(trace: Trace) -> list[dict]:
 
 
 def hold_release(trace: Trace) -> int | None:
-    """When the first bot held at the pull by bql.hold was let go."""
     released = [start for spans in holder_spans(trace, "bql.hold", icc.pull_end(trace)).values()
                 for (value, _, _), (after, start, _) in zip(spans, spans[1:]) if value == "1" and after == "0"]
     return min(released, default=None)
@@ -320,8 +316,6 @@ def show_mirror(trace: Trace) -> None:
 
 
 def mana_rows(trace: Trace) -> list[dict]:
-    """Per roster healer: its mana percent at each of MANA_MARKS (None once dead or past the pull), and
-    when it first dropped under OOM_PCT."""
     healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
     samples: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
     for snap in trace.of("snap"):

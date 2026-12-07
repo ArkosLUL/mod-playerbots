@@ -105,7 +105,8 @@ pulls, 58 deaths, plus a bear mirror in caster form).
 **Fix** (BQL files only): `bql.hold` holds every bot but the main and mirror
 tanks where it stands (`icc bql opening hold` OwnMovement, attacks and
 dodge only; `icc bql opening movers` blocks Charge and Blink) until the
-mirror carries 70838 (`mirrorLinked`, set in the tick) or 5.5 s pass; the
+mirror, or a human off-tank doing its job, carries 70838 (`mirrorLinked`,
+set in the tick) or 5.5 s pass; the
 mirror walks beside the tank spot as soon as the main tank holds that stand,
 parked or walking (`StandHeadedForTankSpot`); `icc bql tank stance`
 (ACTION_RAID + 13) puts a duty tank in Defensive Stance or (Dire) Bear Form,
