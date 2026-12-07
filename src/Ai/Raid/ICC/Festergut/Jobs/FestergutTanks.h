@@ -14,6 +14,9 @@ namespace IccFestergut
 void UpdateBrake(Player* bot, Creature* boss, FgState& state);
 void CallHumanTank(FgState& state, Player* sender, Creature* boss, uint32 now);
 bool IsFgSwapTaunter(PlayerbotAI* botAI);
+bool IsFgRedirecter(PlayerbotAI* botAI);
+Player* GetFgRedirectTank(PlayerbotAI* botAI);
+bool IsFgRedirectDue(PlayerbotAI* botAI);
 bool IsFgBraked(PlayerbotAI* botAI);
 bool IsFgBloatClear(PlayerbotAI* botAI);
 }

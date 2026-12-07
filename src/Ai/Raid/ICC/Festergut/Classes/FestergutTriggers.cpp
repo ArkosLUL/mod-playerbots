@@ -36,6 +36,8 @@ bool IccFestergutBloatSwapTrigger::IsActive() { return IsFgSwapTaunter(botAI); }
 
 bool IccFestergutBloatClearTrigger::IsActive() { return IsFgBloatClear(botAI); }
 
+bool IccFestergutRedirectTrigger::IsActive() { return IsFgRedirectDue(botAI); }
+
 bool IccFestergutBrakeTrigger::IsActive()
 {
     Creature* boss = IsFgBraked(botAI) ? GetFgBoss(botAI) : nullptr;

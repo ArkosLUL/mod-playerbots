@@ -31,21 +31,17 @@ void ClearDeal(FgState& state)
         released.push_back(guid);
     for (ObjectGuid const& guid : released)
         state.carrier.erase(guid);
-    state.closeCarried = false;
-    state.farCarried = false;
-    state.closeOn.Clear();
-    state.farOn.Clear();
-    state.closeShift = Shift();
-    state.farShift = Shift();
+    for (SporeStack& stack : state.stacks)
+        stack = SporeStack();
 }
 
-Player* SpareCarrier(std::vector<Player*> const& carriers, Unit* holder, Position const& to, bool melee)
+Player* SpareCarrier(std::vector<Player*> const& carriers, Unit* holder, Position const& to, bool fromClose)
 {
     Player* pick = nullptr;
     float pickDistance = 0.0f;
     for (Player* member : carriers)
     {
-        if (!IsDutyBot(member) || member == holder || (melee && IsTankPlayer(member)))
+        if (!IsDutyBot(member) || member == holder || (fromClose && IsTankPlayer(member)))
             continue;
 
         float const distance = member->GetExactDist2d(to);
@@ -169,56 +165,74 @@ void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& memb
     ClearDeal(state);
     state.wave = wave;
 
-    std::vector<Player*> close;
-    std::vector<Player*> distant;
+    uint8 const groups = state.split ? FG_SPORE_GROUPS : FG_SPORE_GROUPS - 1;
+    std::vector<Player*> dealt[FG_SPORE_GROUPS];
     for (Player* member : carriers)
-        (IsCloseRole(member) ? close : distant).push_back(member);
+        dealt[SporeGroupOf(state, member) - 1].push_back(member);
 
-    if (close.empty() && distant.size() >= 2)
+    for (uint8 empty = 0; empty < groups; ++empty)
     {
-        if (Player* spare = SpareCarrier(distant, holder, ICC_FG_CLOSE_ANCHOR, false))
+        if (!dealt[empty].empty())
+            continue;
+
+        Position const& to = SporeAnchor(state, empty + 1);
+        Player* pick = nullptr;
+        uint8 from = 0;
+        float pickDistance = 0.0f;
+        for (uint8 source = 0; source < groups; ++source)
         {
-            distant.erase(std::find(distant.begin(), distant.end(), spare));
-            close.push_back(spare);
+            Player* spare = dealt[source].size() >= 2
+                                ? SpareCarrier(dealt[source], holder, to, source + 1 == GROUP_CLOSE)
+                                : nullptr;
+            if (!spare)
+                continue;
+
+            float const distance = spare->GetExactDist2d(to);
+            if (!pick || distance < pickDistance || (distance == pickDistance && spare->GetGUID() < pick->GetGUID()))
+            {
+                pick = spare;
+                from = source;
+                pickDistance = distance;
+            }
+        }
+
+        if (pick)
+        {
+            dealt[from].erase(std::find(dealt[from].begin(), dealt[from].end(), pick));
+            dealt[empty].push_back(pick);
         }
     }
-    else if (distant.empty() && close.size() >= 2)
+
+    for (uint8 group = 0; group < groups; ++group)
     {
-        if (Player* spare = SpareCarrier(close, holder, ActiveFarAnchor(state), true))
-        {
-            close.erase(std::find(close.begin(), close.end(), spare));
-            distant.push_back(spare);
-        }
+        for (Player* member : dealt[group])
+            state.carrier.Set(member->GetGUID(), group + 1);
+
+        state.stacks[group].carried = !dealt[group].empty();
+        state.stacks[group].on = GroupAnchorOn(dealt[group], holder);
     }
-
-    for (Player* member : close)
-        state.carrier.Set(member->GetGUID(), GROUP_CLOSE);
-    for (Player* member : distant)
-        state.carrier.Set(member->GetGUID(), GROUP_FAR);
-
-    state.closeCarried = !close.empty();
-    state.farCarried = !distant.empty();
-    state.closeOn = GroupAnchorOn(close, holder);
-    state.farOn = GroupAnchorOn(distant, holder);
 }
 
 void UpdateShifts(FgState& state, Player* bot, Creature* boss, std::vector<Position> const& impacts)
 {
-    if (!state.wave.empty() && state.closeCarried)
+    for (uint8 group = GROUP_CLOSE; group <= FG_SPORE_GROUPS; ++group)
     {
-        Player* on = AnchorPlayer(bot, state.closeOn);
+        SporeStack& stack = state.stacks[group - 1];
+        if (state.wave.empty() || !stack.carried)
+            continue;
+
+        Player* on = AnchorPlayer(bot, stack.on);
+        Unit* fixed = on;
         Unit* holder = boss->GetVictim();
-        Unit* fixed = on ? on : (holder && holder->IsPlayer() && IsTankPlayer(holder->ToPlayer()) ? holder : nullptr);
-        UpdateShift(state.closeShift, on ? on->GetPosition() : ICC_FG_CLOSE_ANCHOR, fixed, impacts);
+        if (!fixed && group == GROUP_CLOSE && holder && holder->IsPlayer() && IsTankPlayer(holder->ToPlayer()))
+            fixed = holder;
+
+        UpdateShift(stack.shift, on ? on->GetPosition() : SporeAnchor(state, group), fixed, impacts);
     }
 
-    if (!state.wave.empty() && state.farCarried)
-    {
-        Player* on = AnchorPlayer(bot, state.farOn);
-        UpdateShift(state.farShift, on ? on->GetPosition() : ActiveFarAnchor(state), on, impacts);
-    }
-
-    state.closeShifted = ShiftValue(state.closeShift);
-    state.farShifted = ShiftValue(state.farShift);
+    state.closeShifted = ShiftValue(state.stacks[GROUP_CLOSE - 1].shift);
+    state.farShifted = ShiftValue(state.stacks[GROUP_FAR - 1].shift);
+    if (state.split)
+        state.farShifted2 = ShiftValue(state.stacks[GROUP_FAR2 - 1].shift);
 }
 }

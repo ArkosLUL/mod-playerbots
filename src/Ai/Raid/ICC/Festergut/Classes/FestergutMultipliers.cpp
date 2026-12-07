@@ -12,6 +12,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidRedirectThreat.h"
 
 using namespace IccFestergut;
 
@@ -22,7 +23,8 @@ constexpr float BRAKE_AREA_REACH = 14.0f;
 
 float IccFestergutBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !IsFgBraked(botAI))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        !IsFgBraked(botAI))
         return 1.0f;
 
     Creature* boss = GetFgBoss(botAI);

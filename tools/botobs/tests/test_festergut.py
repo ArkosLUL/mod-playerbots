@@ -3,10 +3,11 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic 25H pull pins the stands, two spore windows (a spare carrier sent close, a goo flip of the
-ranged stack, a shift of each group), the goo dodges and a leg flip, the picks, a swap election with its
-taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent Blight cover, a stretch
-at 3 Inhaled Blight, his walk from 0:30, and the cheat filter; the shared v14 fixture shows every section reads empty on a trace that is not Festergut
-rather than raising.
+ranged stack, a shift of each group, the 25-man north half), the goo dodges and a leg flip, the picks, a
+swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent
+Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
+filter; the shared v14 fixture shows every section reads empty on a trace that is not Festergut rather
+than raising.
 """
 from __future__ import annotations
 
@@ -52,6 +53,10 @@ def aura(when: int, guid: int, spell: int, stacks: int = 1, removed: int = 0) ->
 
 def cast(when: int, source: int, spell: int) -> dict:
     return {"t": when, "e": "cast", "s": source, "d": source, "sp": spell}
+
+
+def redirect(when: int, source: int, spell: int, target: int) -> dict:
+    return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target}
 
 
 def pull(boss: str = "festergut", diff: int = 3, tank_class: int = 1) -> list[dict]:
@@ -210,14 +215,28 @@ class Spores(unittest.TestCase):
         self.assertEqual(rows[0]["stood"], {"close": 3, "far": 1})
         self.assertEqual([row["shifts"] for row in rows], [["close (fixed out)"], ["far"]])
 
+    def test_the_north_half_is_a_third_stack_on_25_man(self):
+        records = pull()
+        records[-1:-1] = [
+            aura(59950, ARCANE, fg.SPELL_GAS_SPORE), note(60050, ARCANE, fg.CARRIER, 3),
+            note(60100, ARCANE, fg.STAND, "far2"), note(100, MEND, fg.SPORESPOT2, 1),
+            note(65000, MEND, fg.SPORESPOT2, 2), note(66000, MEND, fg.FARSHIFT2, 2), note(70000, MEND, fg.FARSHIFT2, 0),
+        ]
+        row = fg.window_rows(load(records))[1]
+        self.assertEqual(row["carriers"], [(ARCANE, "far2"), (SHIV, "close")])
+        self.assertEqual((row["spots"], row["spots2"]), (["2"], ["1", "2"]))
+        self.assertEqual(row["stood"], {"far2": 1})
+        self.assertEqual(row["shifts"], ["far", "far2 (fixed out)"])
+
     def test_section(self):
         self.assertEqual(printed(fg.show_spores, load(pull())), (
             "SPORES\n"
             "  2 window(s); carriers gained Gas Spore from 1 s before the window opened\n"
             "\n"
-            "         from       held  far    close   far  carriers\n"
-            "     0:20.000   0:12.000  1->2       3     1  Arcane (close), Mend (far); shifted close (fixed out)\n"
-            "     1:00.000   0:12.000  2          0     0  Shiv (close); shifted far\n"))
+            "         from       held  spot   spot2  close   far  far2  carriers\n"
+            "     0:20.000   0:12.000  1->2   -          3     1     0  Arcane (close), Mend (far); "
+            "shifted close (fixed out)\n"
+            "     1:00.000   0:12.000  2      -          0     0     0  Shiv (close); shifted far\n"))
 
 
 class Goo(unittest.TestCase):
@@ -325,6 +344,39 @@ class Race(unittest.TestCase):
             "  he walked 11 yd from 0:30, dragged back 1 time(s)\n"))
 
 
+class Redirects(unittest.TestCase):
+    def records(self) -> list[dict]:
+        """Shiv's Tricks land on the holder, on Aegis 1.5 s before he turns to her, and on a ranged; Arcane's
+        Misdirections on the holder, then on Bulwark while Aegis holds him."""
+        records = pull()
+        records[-1:-1] = [
+            redirect(10000, SHIV, fg.TRICKS, BULWARK), redirect(28500, SHIV, fg.TRICKS, AEGIS),
+            redirect(45000, SHIV, fg.TRICKS, ARCANE),
+            redirect(5000, ARCANE, fg.MISDIRECTION, BULWARK), redirect(40000, ARCANE, fg.MISDIRECTION, BULWARK),
+        ]
+        return records
+
+    def test_casts_by_target(self):
+        self.assertEqual(fg.redirect_rows(load(self.records())), [
+            {"guid": ARCANE, "spell": "Misdirection", "casts": 2, "cap": 4, "holder": 1, "taker": 0, "tank": 1,
+             "other": 0},
+            {"guid": SHIV, "spell": "Tricks", "casts": 3, "cap": 4, "holder": 1, "taker": 1, "tank": 0, "other": 1},
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_redirects, load(self.records())), (
+            "REDIRECTS\n"
+            "  casts against the 30 s cooldown, by target: the tank he was on, the tank he turned to within 3 s, "
+            "another tank, anyone else\n"
+            "\n"
+            "    bot             spell         casts  cap  holder  taker  tank  other\n"
+            "    Arcane          Misdirection      2    4       1      0     1      0\n"
+            "    Shiv            Tricks            3    4       1      1     0      1\n"))
+
+    def test_none_cast(self):
+        self.assertIn("  no Misdirection or Tricks of the Trade cast\n", printed(fg.show_redirects, load(pull())))
+
+
 class Phases(unittest.TestCase):
     def test_steps(self):
         self.assertEqual(fg.icc.phase_steps(load(pull())), [
@@ -351,6 +403,10 @@ class Banner(unittest.TestCase):
     def test_normal_mode_does_not_miss_the_heroic_probe(self):
         records = [rec for rec in pull(diff=1) if rec.get("k") != fg.GOO]
         self.assertNotIn("fg.goo", printed(fg.show_banner, load(records)))
+
+    def test_the_north_half_probes_are_missed_only_on_25_man(self):
+        self.assertIn("fg.sporespot2", printed(fg.show_banner, load(pull())))
+        self.assertNotIn("fg.sporespot2", printed(fg.show_banner, load(pull(diff=2))))
 
     def test_the_bubble_probe_is_missed_only_with_a_paladin_tank(self):
         records = [rec for rec in pull(tank_class=fg.CLASS_PALADIN) if rec.get("k") != fg.BLOATCLEAR]

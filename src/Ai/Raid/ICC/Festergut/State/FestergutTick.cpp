@@ -225,6 +225,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
     {
         state.dealRan = true;
         state.dealMs = now;
+        state.split = IsRaid25Man(bot);
         std::vector<Position> const impacts =
             IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
         UpdateFlips(state, impacts);

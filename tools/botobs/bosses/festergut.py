@@ -12,6 +12,7 @@
                                       Pungent Blight cover and buttons
     festergut.py <file> --race        raid damage against the berserk, by role and spore window, non-tanks hit,
                                       how far he walked
+    festergut.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks of the Trade, by target
     festergut.py <file> --cheats      this encounter's cheat uses
 
 What the generic views miss here:
@@ -21,16 +22,21 @@ What the generic views miss here:
 - **`fg.slot` counts from 1.** 1-18 are the Vile Gas slots, 19 the melee legs, 20 and 21 the tank spots;
   `0` is a release. A melee bot on a slot is a fill: too few ranged stood out for Vile Gas (3 on 10-man,
   8 on 25-man).
-- **`fg.stand` is the stand a bot holds right now**: `slot`, `leg`, `tank`, `close` or `far` for a spore
-  stack, `drag` for the holder walking him back, `none` while it holds nothing (the legs release once he
-  stands 3.5 yd off his spot).
+- **`fg.stand` is the stand a bot holds right now**: `slot`, `leg`, `tank`, `close`, `far` or `far2` for a
+  spore stack, `drag` for the holder walking him back, `none` while it holds nothing (the legs release once
+  he stands 3.5 yd off his spot).
 - **`fg.carrier` is the group a Gas Spore carrier was sent to**, 1 the tanks and melee, 2 the ranged and
-  healers, dealt once a wave and again after a swap inside it.
-- **`fg.leg` and `fg.sporespot` are raid-wide**: the melee leg (1 south-east, 2 north-east) and the
-  ranged spore stack (1 east, behind him, 2 north), each flipped once goo lands on the one in use.
-- **`fg.closeshift` and `fg.farshift` are raid-wide**: `1` while goo has moved that spore group onto one
-  clear spot with its fixed player (the holder, or the player it rings) still in the burst, `2` without
-  him, `0` otherwise.
+  healers (on 25-man the south half, slot 1 with it), 3 the north half on 25-man (slot 8 with it), dealt
+  once a wave and again after a swap inside it.
+- **`fg.leg`, `fg.sporespot` and `fg.sporespot2` are raid-wide**: the melee leg (1 south-east, 2
+  north-east), group 2's spore stack (10-man 1 east, behind him, 2 north; 25-man 1 on slot 4, 2 on slot 11)
+  and group 3's (25-man only, 1 on slot 5, 2 on slot 12), each flipped once goo lands on the one in use.
+- **`fg.closeshift`, `fg.farshift` and `fg.farshift2` are raid-wide**: `1` while goo has moved that spore
+  group onto one clear spot with its fixed player (the holder, or the player it rings) still in the burst,
+  `2` without him, `0` otherwise; `fg.farshift2` is 25-man only.
+- **Misdirection and Tricks of the Trade go to the tank he is on**, or the tank taking him over at a swap;
+  `--redirects` reads them off the cast records, a cast on the tank he turns to within 3 s counting as the
+  one taking over.
 - **`fg.drag` is raid-wide**: `1` from him standing 3.5 yd off his spot until he has stopped within 2.5 yd
   of it, or stopped with the holder parked on the drag spot fixed as it began. `--race` counts the drags
   and the yards he walked from 0:30, past the opener's pickup: a clean pull shows none and about 0.
@@ -85,8 +91,10 @@ STAND = "fg.stand"
 CARRIER = "fg.carrier"
 LEG = "fg.leg"
 SPORESPOT = "fg.sporespot"
+SPORESPOT2 = "fg.sporespot2"
 CLOSESHIFT = "fg.closeshift"
 FARSHIFT = "fg.farshift"
+FARSHIFT2 = "fg.farshift2"
 DRAG = "fg.drag"
 GOO = "fg.goo"
 GOO_OUT = "out"
@@ -103,10 +111,18 @@ PERSONAL = "icc.personal"
 SWAP_ACTION = "icc festergut bloat swap"
 FIRST_LEG = 19
 FIRST_TANK_SPOT = 20
-GROUPS = {"1": "close", "2": "far"}
-SHIFTS = ((CLOSESHIFT, "close"), (FARSHIFT, "far"))
+GROUPS = {"1": "close", "2": "far", "3": "far2"}
+STACKS = tuple(GROUPS.values())
+SHIFTS = ((CLOSESHIFT, "close"), (FARSHIFT, "far"), (FARSHIFT2, "far2"))
 HEROIC = (2, 3)
 HEROIC_ONLY = {GOO}
+TWENTY_FIVE = (1, 3)
+TWENTY_FIVE_ONLY = {SPORESPOT2, FARSHIFT2}
+MISDIRECTION = 34477
+TRICKS = 57934
+REDIRECTS = {MISDIRECTION: "Misdirection", TRICKS: "Tricks"}
+REDIRECT_COOLDOWN_MS = 30000
+TAKE_OVER_MS = 3000
 # a button counts for a window from this long before it opens until this long after it closes
 WINDOW_LEAD_MS = 1500
 WINDOW_TAIL_MS = 1500
@@ -145,8 +161,10 @@ def paladin_tank(trace: Trace) -> bool:
 
 def missing_probes(trace: Trace) -> list[str]:
     gone = [key for key, _, _ in silent_keys(emitted_keys(trace), ENCOUNTER)]
+    twenty_five = trace.header.get("diff") in TWENTY_FIVE
     return [key for key in gone
-            if (heroic(trace) or key not in HEROIC_ONLY) and (paladin_tank(trace) or key != BLOATCLEAR)]
+            if (heroic(trace) or key not in HEROIC_ONLY) and (twenty_five or key not in TWENTY_FIVE_ONLY)
+            and (paladin_tank(trace) or key != BLOATCLEAR)]
 
 
 def show_banner(trace: Trace) -> None:
@@ -210,14 +228,15 @@ def spore_windows(trace: Trace) -> list[tuple[int, int]]:
 
 def window_rows(trace: Trace) -> list[dict]:
     """Per spore window: `start`, `stop`, the `carriers` that gained a spore inside it with the group each
-    was sent to, the far `spots` in use, first written first, how many bots `stood` close or far, and the
-    groups goo `shifts` onto one spot."""
+    was sent to, the `spots` and `spots2` of groups 2 and 3 in use, first written first, how many bots
+    `stood` in each stack, and the groups goo `shifts` onto one spot."""
     end = icc.pull_end(trace)
     applied = [(rec["t"], rec["d"]) for rec in trace.of("aura")
                if rec.get("sp") == SPELL_GAS_SPORE and not rec.get("r")]
     sent = holder_spans(trace, CARRIER, end)
     stands = holder_spans(trace, STAND, end)
     spots = latch_spans(trace, SPORESPOT, end)
+    spots2 = latch_spans(trace, SPORESPOT2, end)
     shift_spans = [(group, latch_spans(trace, key, end)) for key, group in SHIFTS]
     rows = []
     for start, stop in spore_windows(trace):
@@ -227,13 +246,14 @@ def window_rows(trace: Trace) -> list[dict]:
             groups = [GROUPS.get(value, value) for value, low, _ in sent.get(guid, [])
                       if start - 1000 <= low < stop and value != "0"]
             carriers.append((guid, groups[-1] if groups else "-"))
-        held = [value for value, low, high in spots if low < stop and high > start]
         stood = collections.Counter(value for spans in stands.values() for value, low, high in spans
-                                    if value in ("close", "far") and low < stop and high > start)
+                                    if value in STACKS and low < stop and high > start)
         shifts = [group if value == "1" else f"{group} (fixed out)" for group, spans in shift_spans
                   for value, low, high in spans if value != "0" and low < stop and high > start]
-        rows.append({"start": start, "stop": stop, "carriers": carriers, "spots": held, "stood": dict(stood),
-                     "shifts": list(dict.fromkeys(shifts))})
+        rows.append({"start": start, "stop": stop, "carriers": carriers,
+                     "spots": [value for value, low, high in spots if low < stop and high > start],
+                     "spots2": [value for value, low, high in spots2 if low < stop and high > start],
+                     "stood": dict(stood), "shifts": list(dict.fromkeys(shifts))})
     return rows
 
 
@@ -245,13 +265,15 @@ def show_spores(trace: Trace) -> None:
         print("  no spore window: fg.phase never read spore")
         return
     print(f"  {len(rows)} window(s); carriers gained Gas Spore from 1 s before the window opened\n")
-    print(f"    {'from':>9}  {'held':>9}  {'far':<5}  {'close':>5}  {'far':>4}  carriers")
+    print(f"    {'from':>9}  {'held':>9}  {'spot':<5}  {'spot2':<5}  {'close':>5}  {'far':>4}  {'far2':>4}  carriers")
     for row in rows:
         spot = "->".join(row["spots"]) or "-"
+        spot2 = "->".join(row["spots2"]) or "-"
+        stood = "  ".join(f"{row['stood'].get(stack, 0):>{max(len(stack), 4)}}" for stack in STACKS)
         carriers = ", ".join(f"{trace.name(guid)} ({group})" for guid, group in row["carriers"]) or "-"
         shifted = f"; shifted {', '.join(row['shifts'])}" if row["shifts"] else ""
-        print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {spot:<5}  "
-              f"{row['stood'].get('close', 0):>5}  {row['stood'].get('far', 0):>4}  {carriers}{shifted}")
+        print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {spot:<5}  {spot2:<5}  "
+              f"{stood}  {carriers}{shifted}")
 
 
 def goo_rows(trace: Trace) -> dict[int, collections.Counter]:
@@ -597,6 +619,50 @@ def show_defensives(trace: Trace) -> None:
         print(f"  Pungent Blight {clock(when)}: {picks}")
 
 
+def redirect_rows(trace: Trace) -> list[dict]:
+    """Per roster bot that cast Misdirection or Tricks of the Trade: `guid`, `spell`, `casts`, `cap` how
+    many its 30 s cooldown allows over the pull, and its casts by target: `holder` the tank he was on,
+    `taker` the tank he turned to within TAKE_OVER_MS, `tank` another tank, `other` anyone else."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = [run for run in victim_runs(trace, bosses[0]) if run[0]] if bosses else []
+    roster = roster_guids(trace)
+    cap = icc.pull_end(trace) // REDIRECT_COOLDOWN_MS + 1
+    rows: dict[int, dict] = {}
+    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+        spell, guid, target, when = rec.get("sp"), rec.get("s"), rec.get("tgt"), rec["t"]
+        if spell not in REDIRECTS or guid not in roster:
+            continue
+        row = rows.setdefault(guid, {"guid": guid, "spell": REDIRECTS[spell], "casts": 0, "cap": cap,
+                                     "holder": 0, "taker": 0, "tank": 0, "other": 0})
+        row["casts"] += 1
+        holder = next((victim for victim, start, _ in reversed(runs) if start <= when), None)
+        takers = {victim for victim, start, _ in runs if when < start <= when + TAKE_OVER_MS and victim != holder}
+        if target == holder:
+            row["holder"] += 1
+        elif target in takers and trace.role(target) == "tank":
+            row["taker"] += 1
+        elif trace.role(target) == "tank":
+            row["tank"] += 1
+        else:
+            row["other"] += 1
+    return sorted(rows.values(), key=lambda row: (row["spell"], trace.name(row["guid"])))
+
+
+def show_redirects(trace: Trace) -> None:
+    if refuse(trace, "REDIRECTS"):
+        return
+    rows = redirect_rows(trace)
+    if not rows:
+        print("  no Misdirection or Tricks of the Trade cast")
+        return
+    print(f"  casts against the {REDIRECT_COOLDOWN_MS // 1000} s cooldown, by target: the tank he was on, the "
+          f"tank he turned to within {TAKE_OVER_MS // 1000} s, another tank, anyone else\n")
+    print(f"    {'bot':<14}  {'spell':<12}  {'casts':>5}  {'cap':>3}  {'holder':>6}  {'taker':>5}  {'tank':>4}  other")
+    for row in rows:
+        print(f"    {trace.name(row['guid']):<14}  {row['spell']:<12}  {row['casts']:>5}  {row['cap']:>3}  "
+              f"{row['holder']:>6}  {row['taker']:>5}  {row['tank']:>4}  {row['other']:>5}")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -627,6 +693,7 @@ SECTIONS = (
      show_defensives),
     ("race", "raid damage against the berserk, by role and spore window, non-tanks hit, the brake, his walk",
      show_race),
+    ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("race",)

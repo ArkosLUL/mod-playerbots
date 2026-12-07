@@ -36,7 +36,8 @@ the 25-man rule, as on `e01f91cf8`); 25H clean A 3, B 1, C 3 (A 6, B 2, C 6 on
 
 1. Berserk wipes (Gaseous Blight past 5:00: 400 deaths to 70140, 116 to
    70137; 23 wipes). The drag ping-pong (fixed r2, judge next window) in 11
-   pulls, all wipes; then the spore windows' walks (Q1).
+   pulls, all wipes; then the spore windows' walks (far group halved at 25,
+   r2).
 2. Tank deaths to his melee (117 melee deaths) at 3 Inhaled Blight, the holder
    with no button left (fixed r2, judge next window). Healing on the tank past
    the buttons is unread.
@@ -58,6 +59,10 @@ the 25-man rule, as on `e01f91cf8`); 25H clean A 3, B 1, C 3 (A 6, B 2, C 6 on
   down to one ready button keeps it under 3 Inhaled Blight and at 3 spends it
   only under 70% (`fg.defensive` `kept`), the human call likewise. Verdict:
   pending.
+- r2 (decisions 15, 19): at 25 the ranged and healers stack as south and
+  north halves (slots 4 or 11, 5 or 12); bot hunters and rogues redirect on
+  cooldown onto the holder, or the tank taking him over, the generic redirect
+  nodes blocked. Verdict: pending.
 
 **Ideas rejected**
 
@@ -77,21 +82,12 @@ the 25-man rule, as on `e01f91cf8`); 25H clean A 3, B 1, C 3 (A 6, B 2, C 6 on
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): two tanks (7),
 four healers at 25 unless a fifth is shown necessary (8), the loop runs without
-asking (12); 25N and 25H first, the 10-man checks once 25H passes too (4). No
-done call yet.
+asking (12); 25N and 25H first, the 10-man checks once 25H passes too (4); two
+far spore groups at 25 (15, Q1); hunters and rogues spend every Misdirection and
+Tricks of the Trade on cooldown on the holder, or the tank taking him over at a
+swap, never on a damage dealer (19). No done call yet.
 
-**Open questions**
-
-- Q1 (r1, unanswered): at 25H the raid falls short of his health by the 5:00
-  berserk. Each spore wave, every ranged and healer walks to one far stack, up
-  to 36 yd from the far slots and back after: on `e01f91cf8` ranged spent
-  33-39% of a spore window moving (13% otherwise), and raid damage a second
-  dropped up to 11% in the windows, which fill a quarter of the fight. Choice:
-  let the ranged and healers form two spore groups at 25 (east and west halves,
-  each stacking on the spore nearest it, which the third 25-man spore allows)
-  instead of one far group. Halving the walk should be worth about 1-2% of raid
-  damage. Cost: a far half with no spore still walks to the other (as now), and
-  10-man keeps two groups. Recommended: yes.
+**Open questions:** none.
 
 ## Round 2 (build `fbd076c73`)
 
@@ -171,3 +167,27 @@ button left; raid damage medians no lower than A 219k, B 207k, C 216k; 25N
 still 10/10/10. A drag ended by the parked clause with him over 2.5 yd off
 shows in `--stands` as a tank stand while he still stands off; read it if
 the walk line stays high.
+
+**Decisions 15 and 19**, answered after the pick, built on it. `--redirects`
+over the 30 25H pulls of `fbd076c73`: Misdirection 427 casts of the 646 the
+cooldown allowed (one hunter 7-11 a pull, the other 1-9), 55% on the holder,
+39% the other tank; Tricks 571, 41% holder, 30% the other tank, 27% a damage
+dealer. The generic picks aim at the main tank, not the holder
+(`GenericHunterStrategy.cpp:70-74`), Tricks at the top melee after 10 s
+(`RogueValues.cpp:15-73`).
+
+**Fix:** `icc festergut redirect` (ACTION_RAID + 3, `IsFgRedirectDue`,
+`FestergutTanks.cpp:218`): a bot hunter or rogue casts on `TakingTank` (:97: a
+taunt's caster still on him, else the elected taunter, else the holder; tanks
+only, a rogue within 20 yd); the three generic nodes are blocked, the brake
+passes it. At 25 `SporeGroupOf` (`FestergutState.cpp:41`) halves the far group
+by slot onto slots 4 or 11 and 5 or 12; `UpdateDeal` (`FestergutSpores.cpp:142`)
+fills close, then each half, from the nearest spare off a group with two. The
+longest walk to a far stack falls from 37 yd to 21 (27 from slot 8). Keys
+`fg.sporespot2`, `fg.farshift2`, stand `far2`, carrier 3. Shared code: none.
+Reader: `--redirects`, `--spores` with both halves; tested.
+
+**Next window should also show:** each hunter and rogue at 9-11 redirects a
+5:00 pull, all on the holder or the taker; at 25 three spore stacks a window,
+`far` and `far2` about 7 each; spore-window damage a second nearer the rest;
+damage dealers braked under 22 s a pull.

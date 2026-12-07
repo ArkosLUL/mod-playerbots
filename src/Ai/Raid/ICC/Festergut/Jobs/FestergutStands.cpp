@@ -58,32 +58,30 @@ bool HolderParked(FgState const& state, Player* holder)
 
 bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, char const*& kind)
 {
-    if (state.wave.empty() || (!state.closeCarried && !state.farCarried))
+    static constexpr char const* KINDS[FG_SPORE_GROUPS] = {"close", "far", "far2"};
+
+    if (state.wave.empty())
         return false;
 
     auto const carried = state.carrier.find(bot->GetGUID());
-    uint8 group = carried != state.carrier.end() ? carried->second : (IsCloseRole(bot) ? GROUP_CLOSE : GROUP_FAR);
-    if (group == GROUP_CLOSE && !state.closeCarried)
-        group = GROUP_FAR;
-    else if (group == GROUP_FAR && !state.farCarried)
-        group = GROUP_CLOSE;
+    uint8 const group = StackGroup(state, carried != state.carrier.end() ? carried->second : SporeGroupOf(state, bot));
+    if (!group)
+        return false;
 
-    kind = group == GROUP_CLOSE ? "close" : "far";
-    Shift const& shift = group == GROUP_CLOSE ? state.closeShift : state.farShift;
-    if (shift.on)
+    kind = KINDS[group - 1];
+    SporeStack const& stack = state.stacks[group - 1];
+    if (stack.shift.on)
     {
         id = STAND_SPORE_SHIFT;
-        spot = shift.spot;
+        spot = stack.shift.spot;
         return true;
     }
 
-    ObjectGuid const on = group == GROUP_CLOSE ? state.closeOn : state.farOn;
-    Player* anchorPlayer = on.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, on);
+    Player* anchorPlayer = stack.on.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, stack.on);
     if (anchorPlayer && (anchorPlayer == bot || !anchorPlayer->IsAlive() || !IccSameInstance(bot, anchorPlayer)))
         anchorPlayer = nullptr;
 
-    Position const anchor = anchorPlayer ? anchorPlayer->GetPosition()
-                                         : (group == GROUP_CLOSE ? ICC_FG_CLOSE_ANCHOR : ActiveFarAnchor(state));
+    Position const anchor = anchorPlayer ? anchorPlayer->GetPosition() : SporeAnchor(state, group);
     bool const centre = carried != state.carrier.end() && !anchorPlayer;
     id = centre ? STAND_SPORE_CENTRE : STAND_SPORE_RING;
     spot = centre ? anchor : RingSpot(anchor, bot->GetGUID());

@@ -32,6 +32,13 @@ struct Shift
     Position spot;
 };
 
+struct SporeStack
+{
+    bool carried = false;
+    ObjectGuid on;
+    Shift shift;
+};
+
 struct FgState
 {
     uint32 rosterMs = 0;
@@ -40,18 +47,16 @@ struct FgState
 
     uint32 dealMs = 0;
     bool dealRan = false;
+    bool split = false;
     std::vector<ObjectGuid> wave;
     RaidObs::ObsGuidMap<uint8> carrier{"fg.carrier"};
-    bool closeCarried = false;
-    bool farCarried = false;
-    ObjectGuid closeOn;
-    ObjectGuid farOn;
+    SporeStack stacks[FG_SPORE_GROUPS];
     RaidObs::ObsValue<uint8> leg{"fg.leg", 1};
     RaidObs::ObsValue<uint8> farAnchor{"fg.sporespot", 1};
-    Shift closeShift;
-    Shift farShift;
+    RaidObs::ObsValue<uint8> farAnchor2{"fg.sporespot2", 1};
     RaidObs::ObsValue<uint8> closeShifted{"fg.closeshift", 0};
     RaidObs::ObsValue<uint8> farShifted{"fg.farshift", 0};
+    RaidObs::ObsValue<uint8> farShifted2{"fg.farshift2", 0};
     RaidObs::ObsValue<uint8> drag{"fg.drag", 0};
     Position dragSpot;
     RaidObs::ObsGuidSet brake{"fg.brake"};
@@ -68,7 +73,10 @@ struct FgState
 };
 
 FgState const* LiveState(PlayerbotAI* botAI);
-Position const& ActiveFarAnchor(FgState const& state);
+Position const* FarAnchors(FgState const& state, uint8 group);
+Position const& SporeAnchor(FgState const& state, uint8 group);
+uint8 SporeGroupOf(FgState const& state, Player* member);
+uint8 StackGroup(FgState const& state, uint8 group);
 void NoteFgTankDefensive(PlayerbotAI* botAI);
 void TickFgEncounter(PlayerbotAI* botAI);
 void ResetFgEncounter(PlayerbotAI* botAI);

@@ -36,6 +36,7 @@ void DefineFestergut(EncounterBuilder& e)
     e.Node<IccFestergutTankDefensiveTrigger, IccFestergutCastTankDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccFestergutBloatSwapTrigger, IccFestergutBloatSwapAction>(ACTION_RAID + 7);
     e.Node<IccFestergutBrakeTrigger, IccFestergutBrakeStopAction>(ACTION_RAID + 6);
+    e.Node<IccFestergutRedirectTrigger, IccFestergutRedirectAction>(ACTION_RAID + 3);
     e.Node<IccFestergutTargetTrigger, IccFestergutTargetAction>(ACTION_RAID + 2);
     e.Node<IccFestergutStandTrigger, IccFestergutStandAction>(ACTION_RAID + 1, EncounterRow::Mover);
 
@@ -53,6 +54,8 @@ void DefineFestergut(EncounterBuilder& e)
     e.Block("icc festergut spell movers", Role::Any, &IsFgHoldingStand,
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc festergut taunts", Role::Tank, &IsFgFight, Family::Taunt);
+    e.Block("icc festergut generic redirects", Role::Any, &IsFgRedirecter, 0,
+            {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc festergut tank form", Role::Tank, &IsFgFight, 0, {"caster form"});
     e.Block("icc festergut tank defensive hold", Role::Tank, &IsFgTankDefensiveHeld, 0,
             HeldTankDefensiveNames());
