@@ -66,7 +66,7 @@ void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
     ObjectGuid const guid = bot->GetGUID();
     Player* pick = nullptr;
     if (st.phase != IccBqlPhase::Ground && bot->getClass() == CLASS_PRIEST && IsDutyBot(bot) && !IsFeared(bot) &&
-        !IsFrenzied(bot) && botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "mass dispel")->Get())
+        !OnSideDuty(bot) && botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "mass dispel")->Get())
     {
         std::vector<Position> taken;
         for (auto const& [priest, centre] : st.massDispel)

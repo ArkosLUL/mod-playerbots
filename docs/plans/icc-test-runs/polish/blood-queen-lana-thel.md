@@ -62,7 +62,8 @@ short), B 9, C 9 (B and C pass the rule); 25H 0 of 30, every pull a wipe.
   carrier in 60 of 60, opening Blood Mirror deaths 58 → 2, bear form at 0:00,
   Innervates only on healers; 25H healers still dry.
 - r2: the shadows carrier spends its own fear guard on her walk; Mass Dispel
-  takes a feared carrier first. Verdict pending.
+  takes a feared carrier first, never from a priest on side duty. Verdict
+  pending.
 
 **Tried and rejected:**
 
@@ -138,7 +139,9 @@ walk, before she arrives, whose shadows outlast her spline's time left, casts
 the first ready of Berserker Rage, Anti-Magic Shell, Lichborne, Cloak of
 Shadows, Fear Ward, Divine Shield unless one is up; a plain cast, so the
 shadows hold lets it through. `UpdateMassDispel` ranks a feared carrier first,
-without the 3-feared floor. Reader: `--fear` carrier line (feared, guard,
+without the 3-feared floor; a priest on side duty (a warded carrier, whose
+pick would hold the area from free priests while it walks) takes no centre.
+Reader: `--fear` carrier line (feared, guard,
 death), `--pace` (her health and alive each minute and at Berserk, in
 `--summary`), tests. Same code at 10/25, normal/heroic, with or without a
 player; 10-man rarely meets the collision (120 s gap). Shared code: none. It

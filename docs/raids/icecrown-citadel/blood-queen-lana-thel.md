@@ -2,9 +2,9 @@
 
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
 (`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, carrier fear guard, swarming
-shadows, pact of darkfallen, tank stance, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc,
-taunt, brake, target, innervate, stand; multipliers `icc bql brake`, `icc bql splash`,
-`icc bql anti fear totem guard`. Core: `boss_blood_queen_lana_thel.cpp`.
+shadows, pact of darkfallen, tank stance, mass dispel, whirl defensive, whirl cover, tank defensive,
+anti fear, frenzy cc, taunt, brake, target, innervate, stand; multipliers `icc bql brake`,
+`icc bql splash`, `icc bql anti fear totem guard`. Core: `boss_blood_queen_lana_thel.cpp`.
 
 ## Mechanics
 
@@ -138,21 +138,20 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   tank or healer. A Swarming Shadows carrier whose trail outlasts her walk (her spline's time left)
   casts the first ready of Berserker Rage, Anti-Magic Shell, Lichborne, Cloak of Shadows, Fear Ward
   and Divine Shield on the way (`icc bql carrier fear guard`). Under Incite Terror each unfeared priest
-  takes, in 30 yd and sight, fear outlasting the 1.5 s cast, nobody within 15 yd of another free
-  priest's pick: a feared carrier, else the feared player with the most feared within 15 yd (at most
-  10, at least 3) (`bql.massdispel`), and casts Mass Dispel there, stopping a walk first.
+  on no side duty takes, in 30 yd and sight, fear outlasting the 1.5 s cast, nobody within 15 yd of
+  another free priest's pick: a feared carrier, else the feared player with the most feared within
+  15 yd (at most 10, at least 3) (`bql.massdispel`), and casts Mass Dispel there, stopping a walk first.
 - **Hooks** (`HookRows()`): burst `IccBloodQueenBurstWindow` (lust at the vampire peak, after Wowhead:
   once vampires reach 8, 16 on 25-man, or 280 s in), opener `GetBqlOpenerBosses` (her), resist
   `IccBloodQueenResistSchools` (shadow all fight).
 
 Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot moves and
-attacks only for the bite, a shadows carrier only on its lane; Pact members and stand holders keep attacks and resurrect
-reach only (every healer node covers the tank spot and her), the main tank and mirror on their stands,
-any role, attacks only; held at the opening, attacks and shadow dodges only, Charge and Blink blocked;
-spell movers, avoid aoe
-(it flees a shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it
-shares her taunt DR and drags her off the tank spot), tank caster form and the class Innervates
-(self or any healer) blocked.
+attacks only for the bite, a shadows carrier only on its lane; Pact members and stand holders keep
+attacks and resurrect reach only (every healer node covers the tank spot and her), the main tank and
+mirror on their stands, any role, attacks only; held at the opening, attacks and shadow dodges only,
+Charge and Blink blocked; spell movers, avoid aoe (it flees a shadow 5 yd), generic taunts (a mirror
+tank's would move Blood Mirror), Death Grip (it shares her taunt DR and drags her off the tank spot),
+tank caster form and the class Innervates (self or any healer) blocked.
 
 ## Decisions
 
