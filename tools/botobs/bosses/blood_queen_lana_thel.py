@@ -18,6 +18,7 @@
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
+    blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
     blood_queen_lana_thel.py <file> --defensives  tank buttons and calls to a human tank
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
 
@@ -48,8 +49,8 @@ What the generic views miss here:
   carrier whose trail outlasts her walk to the centre casts its own fear guard** on the way: Berserker
   Rage 18499, Anti-Magic Shell 48707, Lichborne 49039, Cloak of Shadows 31224, Fear Ward 6346 or
   Divine Shield 642; `--fear` shows it per Incite Terror. **`bql.wardkeeper` is `1` on the priest that
-  keeps its Fear Ward** through the first Incite Terror for a later carrier with no guard of its own;
-  `--fear` lists whom each keeper warded and when.
+  keeps its Fear Ward** for the first carrier with no guard of its own whose trail outlasts an Incite
+  Terror by 0.5 s, at any fear; `--fear` lists whom each keeper warded and when.
 - **`bql.tremor` is the node a shaman drops Tremor Totem 8143 on**, 1-45, from 8 s before her walk until
   the Whirl's air nodes let go; it pulses every 3 s from the drop, freeing its party within 30 yd.
   **`bql.tremorparty`** is that shaman's guid on each party member it covers (no tank, nobody on side
@@ -60,8 +61,10 @@ What the generic views miss here:
   inner falling; `0` once its trail ends.
 - **`bql.slot`** is a ground node 1-30 (healers, ranged), **`bql.airslot`** a node 1-45 from her walk to
   the centre until 3 s after Bloodbolt Whirl 71772 ends, as its last bolts land up to 2.5 s after it,
-  **`bql.group`** a melee group 1-3; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
+  **`bql.group`** a melee group 1-5; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
   hits (71447 row) and its bolt (71446 row) and splash deaths at the moment the air nodes let go.
+  `--splash` gives each splash hit of a regular Twilight Bloodbolt (71818 row) to the bolt of its
+  volley whose target stood nearest, a splash never hitting its own target.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite or Pact walk round shadows: `via` a point clear of them, `blocked` straight through, `none`.
@@ -71,7 +74,9 @@ What the generic views miss here:
 """
 from __future__ import annotations
 
+import bisect
 import collections
+import math
 import pathlib
 import sys
 
@@ -117,6 +122,11 @@ BLOODBOLT_WHIRL = 71772
 WHIRL_BOLTS = (71446, 71478, 71479, 71480)
 WHIRL_SPLASHES = (71447, 71481, 71482, 71483)
 WHIRL_SPAN_MS = 12000
+REGULAR_BOLTS = (71818, 71819, 71820, 71821)
+VOLLEY_MS = 4000
+SPLASH_MATCH_MS = 100
+HER_MOVED_YD = 1.0
+HER_MOVED_MS = 1000
 # her fear lasts 4 s; one removed this long before that was dispelled
 FEAR_MS = 4000
 FEAR_EARLY_MS = 500
@@ -733,6 +743,112 @@ def show_whirl(trace: Trace) -> None:
                 print(f"      died {label}: {counted(died)}")
 
 
+def positions(trace: Trace):
+    """A lookup of each unit's last sampled `(x, y)` at or before a time."""
+    times: list[int] = []
+    frames: list[dict[int, tuple[float, float]]] = []
+    last: dict[int, tuple[float, float]] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > 2:
+                last[row[0]] = (row[1], row[2])
+        times.append(snap["t"])
+        frames.append(dict(last))
+
+    def at(when: int) -> dict[int, tuple[float, float]]:
+        index = bisect.bisect_right(times, when) - 1
+        return frames[index] if index >= 0 else {}
+
+    return at
+
+
+def held_at(spans: list[tuple[str, int, int]], when: int) -> str:
+    return next((value for value, start, stop in spans if start <= when < stop), "0")
+
+
+def splash_rows(trace: Trace) -> list[dict]:
+    """Per volley of regular Twilight Bloodbolts: `start` (its first hit), whether she `moved` over the
+    HER_MOVED_MS before it, and per bolt the `target`, the bql.group it held and the `hits`: players
+    its Bloodbolt Splash hit, each splash hit given to the volley's bolt whose target stood nearest."""
+    volleys: list[dict] = []
+    groups = holder_spans(trace, "bql.group", icc.pull_end(trace))
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in REGULAR_BOLTS or rec.get("d") not in trace.roles:
+            continue
+        if not volleys or rec["t"] - volleys[-1]["start"] > VOLLEY_MS:
+            volleys.append({"start": rec["t"], "bolts": []})
+        volleys[-1]["bolts"].append({"t": rec["t"], "target": rec["d"],
+                                     "group": held_at(groups.get(rec["d"], []), rec["t"]), "hits": 0})
+    if not volleys:
+        return []
+
+    at = positions(trace)
+    bolts = [bolt for volley in volleys for bolt in volley["bolts"]]
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in WHIRL_SPLASHES:
+            continue
+        near = [bolt for bolt in bolts if abs(bolt["t"] - rec["t"]) <= SPLASH_MATCH_MS and bolt["target"] != rec["d"]]
+        spot = at(rec["t"])
+        hit = spot.get(rec["d"])
+
+        def gap(bolt: dict) -> float:
+            target = spot.get(bolt["target"])
+            return math.dist(target, hit) if target and hit else math.inf
+
+        if near:
+            min(near, key=gap)["hits"] += 1
+
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    for volley in volleys:
+        now, before = at(volley["start"]).get(queen), at(volley["start"] - HER_MOVED_MS).get(queen)
+        volley["moved"] = bool(now and before and math.dist(now, before) > HER_MOVED_YD)
+    return volleys
+
+
+def splash_deaths(trace: Trace) -> collections.Counter:
+    """`(spell name, role)` per death to a regular Twilight Bloodbolt or to a splash outside the Whirls."""
+    whirls = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == BLOODBOLT_WHIRL]
+    died: collections.Counter = collections.Counter()
+    for death in death_records(trace):
+        spell = killing_spell(death)
+        whirl = any(start <= death["t"] <= start + WHIRL_SPAN_MS for start in whirls)
+        if spell in REGULAR_BOLTS or (spell in WHIRL_SPLASHES and not whirl):
+            died[(trace.spells.get(spell, f"spell {spell}"), trace.role(death["g"]))] += 1
+    return died
+
+
+def show_splash(trace: Trace) -> None:
+    if refuse(trace, "SPLASH"):
+        return
+    volleys = splash_rows(trace)
+    if not volleys:
+        print("  no regular Twilight Bloodbolt landed")
+        return
+    print(f"  {len(volleys)} regular Twilight Bloodbolt volley(s): each bolt's target, melee with its bql.group,"
+          " and how many players its Bloodbolt Splash hit; moving when she moved over the second before\n")
+    for volley in volleys:
+        bolts = ", ".join(f"{trace.name(bolt['target'])} ({trace.role(bolt['target'])}"
+                          + (f" {bolt['group']}" if bolt["group"] != "0" else "") + f") {bolt['hits']}"
+                          for bolt in volley["bolts"])
+        print(f"    {clock(volley['start']):>9}  {'moving' if volley['moved'] else 'still':<6}  {bolts}")
+
+    def mean(rows: list[tuple[dict, bool]]) -> str:
+        return f"{sum(bolt['hits'] for bolt, _ in rows) / len(rows):.1f}" if rows else "-"
+
+    rows = [(bolt, volley["moved"]) for volley in volleys for bolt in volley["bolts"]]
+    melee = [row for row in rows if trace.role(row[0]["target"]) == "melee"]
+    rest = [row for row in rows if trace.role(row[0]["target"]) != "melee"]
+    print(f"  players hit per splash: on melee {mean(melee)} over {len(melee)} bolt(s) (her still"
+          f" {mean([row for row in melee if not row[1]])}, moving {mean([row for row in melee if row[1]])});"
+          f" on the rest {mean(rest)} over {len(rest)}")
+    died = splash_deaths(trace)
+    if died:
+        by_spell: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+        for (spell, role), n in died.items():
+            by_spell[spell][role] += n
+        print("  died: " + "; ".join(f"{spell} {counted(roles)}" for spell, roles in sorted(by_spell.items())))
+
+
 def casts_named(trace: Trace, names: frozenset) -> list[tuple[int, int, str]]:
     """`(t, guid, spell name)` for every roster cast of one of `names`, once per ms."""
     roster = roster_guids(trace)
@@ -809,6 +925,7 @@ SECTIONS = (
     ("shadows", "each Swarming Shadows carrier: the lanes it walked", show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),
     ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
+    ("splash", "each regular Twilight Bloodbolt volley: the players each bolt's splash hit", show_splash),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

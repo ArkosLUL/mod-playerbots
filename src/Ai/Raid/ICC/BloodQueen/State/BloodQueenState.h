@@ -17,7 +17,7 @@
 
 namespace IccBloodQueen
 {
-constexpr uint8 GROUP_MAX = 3;
+constexpr uint8 GROUP_MAX = 5;
 
 enum class TankRole : uint8
 {
@@ -95,7 +95,6 @@ struct BqlState
     uint32 nextCenterMs = 0;
     bool centerArrived = false;
     uint32 centerArrivedMs = 0;
-    uint32 fearsLanded = 0;
     bool whirlSeen = false;
     uint32 whirlLastMs = 0;
     bool whirlDone = false;

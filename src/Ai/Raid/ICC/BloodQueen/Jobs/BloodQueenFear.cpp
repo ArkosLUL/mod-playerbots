@@ -41,6 +41,7 @@ constexpr int32 TREMOR_PULSE_LAG_MS = 500;
 constexpr uint32 TREMOR_FRESH_MS = 10000;
 
 constexpr size_t KEEPER_MIN_PRIESTS = 2;
+constexpr int32 KEEPER_TRAIL_MIN_MS = 500;
 
 constexpr float MASS_DISPEL_RANGE = 30.0f;
 constexpr float MASS_DISPEL_RADIUS = 15.0f;
@@ -92,12 +93,10 @@ bool FearGuardUp(Player* member)
                        [member](uint32 guard) { return member->HasAura(guard); });
 }
 
-bool KeepsWard(BqlState const& st, Player* member) { return !st.fearsLanded && st.wardKeeper.count(member->GetGUID()); }
-
-uint32 OwnFearGuard(PlayerbotAI* ai, Player* member, bool keepWard)
+uint32 OwnFearGuard(PlayerbotAI* ai, Player* member)
 {
     for (uint32 guard : CARRIER_FEAR_GUARDS)
-        if ((!keepWard || guard != SPELL_FEAR_WARD) && ai->CanCastSpell(guard, member))
+        if (ai->CanCastSpell(guard, member))
             return guard;
 
     return 0;
@@ -264,7 +263,7 @@ uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI)
         IsFrenzied(bot) || CarryLeftMs(bot) <= ArrivalLeftMs(queen) || FearGuardUp(bot))
         return 0;
 
-    return OwnFearGuard(botAI, bot, KeepsWard(*st, bot));
+    return OwnFearGuard(botAI, bot);
 }
 
 Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI)
@@ -272,8 +271,8 @@ Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI)
     Creature* queen = nullptr;
     BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
-    if (!st || !st->fearsLanded || !st->wardKeeper.count(bot->GetGUID()) || IsFeared(bot) || OnSideDuty(bot) ||
-        !IsBqlFearWindow(botAI) || bot->GetSpellHistory()->HasCooldown(SPELL_FEAR_WARD))
+    if (!st || !st->wardKeeper.count(bot->GetGUID()) || IsFeared(bot) || OnSideDuty(bot) || !IsBqlFearWindow(botAI) ||
+        bot->GetSpellHistory()->HasCooldown(SPELL_FEAR_WARD))
         return nullptr;
 
     int32 const fearIn = FearLandsInMs(*st, queen, getMSTime());
@@ -284,11 +283,12 @@ Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI)
     float pickDistance = 0.0f;
     for (Player* member : MembersOnMap(bot))
     {
-        if (member == bot || !IsCarrier(member) || FearGuardUp(member) || CarryLeftMs(member) <= fearIn)
+        if (member == bot || !IsCarrier(member) || FearGuardUp(member) ||
+            CarryLeftMs(member) <= fearIn + KEEPER_TRAIL_MIN_MS)
             continue;
 
         PlayerbotAI* ai = IsDutyBot(member) ? GET_PLAYERBOT_AI(member) : nullptr;
-        if (ai && OwnFearGuard(ai, member, KeepsWard(*st, member)))
+        if (ai && OwnFearGuard(ai, member))
             continue;
 
         float const distance = bot->GetExactDist(member);
