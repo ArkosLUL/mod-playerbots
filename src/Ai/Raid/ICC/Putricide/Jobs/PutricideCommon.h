@@ -52,12 +52,6 @@ inline Position const ICC_PP_DRINK_STAND(4356.60f, 3265.74f, 389.40f);
 constexpr uint8 PP_SPOT_COUNT = 17;
 constexpr float PP_SPOT_RING_NEAR = 8.0f;
 constexpr float PP_SPOT_RING_FAR = 16.0f;
-constexpr float PP_INNER_RADIUS = 12.0f;
-constexpr uint8 PP_INNER_SLOTS = 14;
-constexpr float PP_OUTER_RADIUS = 22.0f;
-constexpr uint8 PP_OUTER_SLOTS = 24;
-constexpr float PP_OUTER_OFFSET_DEG = 7.5f;
-constexpr uint8 PP_SLOT_COUNT = PP_INNER_SLOTS + PP_OUTER_SLOTS;
 
 constexpr float PP_STAND_PARK = 0.75f;
 constexpr float PP_STAND_UNPARK = 2.5f;

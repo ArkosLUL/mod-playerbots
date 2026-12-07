@@ -51,6 +51,11 @@ def hit(when: int, guid: int, spell: int, source: int, amount: int, absorbed: in
     return {"t": when, "e": "dmg", "s": source, "d": guid, "sp": spell, "a": amount, "ok": 0, "ab": absorbed}
 
 
+def snap(when: int, *rows: tuple[int, float, float]) -> dict:
+    return {"t": when, "e": "snap", "u": [[guid, x, y, 389.4, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0, 0, 100.0]
+                                          for guid, x, y in rows]}
+
+
 def walk(when: int, guid: int, by: str, ok: int = 1) -> dict:
     return {"t": when, "e": "move", "g": guid, "k": "point", "x": 4356.0, "y": 3211.0, "z": 389.4, "tgt": 0,
             "ok": ok, "r": "" if ok else "wait", "by": by, "pr": "combat"}
@@ -75,6 +80,8 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(100, ARCANE, "pp.target", "boss"),
         note(30000, ARCANE, "pp.target", "ooze"),
         # The ooze roots Arcane; Mend and Aegis stand on it, Arcane's own note stays none.
+        snap(29900, (ARCANE, 4356.0, 3200.0), (MEND, 4356.0, 3208.0), (AEGIS, 4356.0, 3222.0)),
+        snap(30500, (ARCANE, 4356.0, 3200.0), (MEND, 4356.0, 3201.0), (AEGIS, 4356.0, 3201.0)),
         aura(30000, ARCANE, 72836, OOZE),
         note(30100, MEND, "pp.stack", str(ARCANE)),
         note(30200, AEGIS, "pp.stack", str(ARCANE)),
@@ -152,9 +159,11 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(120000, SHIV, "pp.dodge", "gas move 4"),
         note(121000, SHIV, "pp.dodge", "gas tight 3"),
         note(44000, MEND, "pp.dodge", "carrier none"),
-        # The spot moves once; Arcane is pushed off its inner slot onto the outer ring.
+        # The spot moves once; Arcane is pushed off the group onto the back row.
         note(100, 0, "pp.spot", "1"),
         note(130000, 0, "pp.spot", "4"),
+        note(100, 0, "pp.group", "5"),
+        note(130000, 0, "pp.group", "1"),
         note(100, 0, "pp.rings", "0"),
         note(8000, 0, "pp.rings", "1"),
         note(100, ARCANE, "pp.slot", "3"),
@@ -312,15 +321,39 @@ class Spread(unittest.TestCase):
         self.assertEqual(printed(pp.show_spread, load(pull())), (
             "SPREAD\n"
             "  boss spot: 1@0:00.100, 4@2:10.000\n"
+            "  group bearing (2): 90deg@0:00.100, 0deg@2:10.000\n"
             "  rings: released@0:00.100, held@0:08.000\n"
             "\n"
             "  pp.slot per bot, each slot it held\n"
-            "    Arcane          inner 3@0:00.100, outer 20@2:11.000\n"
-            "    Mend            inner 1@0:00.100\n"))
+            "    Arcane          group 3@0:00.100, back 20@2:11.000\n"
+            "    Mend            group 1@0:00.100\n"))
 
     def test_slot_names(self):
-        self.assertEqual([pp.slot_name(value) for value in ("0", "14", "15", "38")],
-                         ["released", "inner 14", "outer 15", "outer 38"])
+        self.assertEqual([pp.slot_name(value) for value in ("0", "19", "20", "26")],
+                         ["released", "group 19", "back 20", "back 26"])
+
+    def test_bearing_names(self):
+        self.assertEqual([pp.bearing_name(value) for value in ("0", "1", "4", "16")],
+                         ["0", "0deg", "67.5deg", "337.5deg"])
+
+
+class Reach(unittest.TestCase):
+    def test_rows_measure_from_the_snapshot_before_the_adhesive(self):
+        self.assertEqual(pp.reach_rows(load(pull())), [(36000, AEGIS, 22.0, True), (36000, MEND, 8.0, True)])
+
+    def test_bands(self):
+        self.assertEqual([pp.reach_band(yards) for yards in (0.0, 9.9, 10.0, 24.9, 25.0, 60.0)],
+                         ["0-10 yd", "0-10 yd", "10-15 yd", "20-25 yd", "25+ yd", "25+ yd"])
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_reach, load(pull())), (
+            "REACH\n"
+            "  each ooze stacker's distance to the victim as the adhesive landed: how many the eruption hit\n"
+            "\n"
+            "      0-10 yd    1 of 1   hit  100%\n"
+            "     20-25 yd    1 of 1   hit  100%\n"
+            "\n"
+            "  median 15.0 yd over 2 stacker(s), 1 eruption(s)\n"))
 
 
 class Cheats(unittest.TestCase):
@@ -345,7 +378,8 @@ class Banner(unittest.TestCase):
     def test_every_probe_the_pull_writes_counts(self):
         gone = pp.missing_probes(load(pull()))
         for key in ("pp.phase", "pp.target", "pp.stack", "pp.kite", "pp.driver", "pp.abom", "pp.swap", "pp.sharehp",
-                    "pp.brake", "pp.plague", "pp.receiver", "pp.dodge", "pp.spot", "pp.rings", "pp.slot"):
+                    "pp.brake", "pp.plague", "pp.receiver", "pp.dodge", "pp.spot", "pp.group", "pp.rings",
+                    "pp.slot"):
             self.assertNotIn(key, gone)
 
 
