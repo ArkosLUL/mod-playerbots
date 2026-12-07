@@ -240,6 +240,83 @@ class Tanks(unittest.TestCase):
     def test_zero_mask_reads_none(self):
         self.assertEqual(bpc.prince_names("0"), "none")
 
+    def test_heroic_split_weighs_each_prince_on_its_owner(self):
+        self.assertEqual(printed(bpc.show_tanks, load(split_pull())), (
+            "TANKS\n"
+            "  per tank: the princes it owned, from when\n"
+            "\n"
+            "    Aegis  taldaram 0:00.050\n"
+            "    Arcane  keleseth 0:00.050\n"
+            "    Bulwark  valanar 0:00.050\n"
+            "\n"
+            "  each prince's time on its owner, else on whom by role\n"
+            "\n"
+            "    valanar   owner 100%\n"
+            "    keleseth  owner 98%, tank 2%\n"
+            "    taldaram  owner 98%, tank 2%\n"))
+
+
+def prince(guid: int, victim: int) -> list:
+    return [guid, 4655.0, 2749.0, 361.19, 0.0, 0.0, 0.0, victim]
+
+
+def split_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    return records + [
+        note(50, BULWARK, "bpc.tank", "1"),
+        note(50, AEGIS, "bpc.tank", "4"),
+        note(50, ARCANE, "bpc.tank", "2"),
+        snap(-5000, prince(VALANAR, MEND)),
+        snap(1000, prince(VALANAR, BULWARK), prince(KELESETH, BULWARK), prince(TALDARAM, BULWARK)),
+        snap(3000, prince(VALANAR, BULWARK), prince(KELESETH, ARCANE), prince(TALDARAM, AEGIS)),
+    ]
+
+
+def swing(when: int, source: int, victim: int, amount: int, health: float) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": victim, "sp": 0, "a": amount, "hp": health}
+
+
+def swing_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    return records + [
+        {"t": 1, "e": "mhp", "g": BULWARK, "mhp": 60000},
+        {"t": 1, "e": "mhp", "g": MEND, "mhp": 30000},
+        swing(5000, VALANAR, BULWARK, 30000, 100.0),
+        swing(5100, TALDARAM, BULWARK, 28000, 50.0),
+        swing(8000, VALANAR, BULWARK, 20000, 70.0),
+        swing(8500, TALDARAM, BULWARK, 20000, 40.0),
+        {"t": 9000, "e": "dmg", "s": TALDARAM, "d": BULWARK, "sp": 72796, "a": 4000, "hp": 30.0},
+        swing(20000, TALDARAM, BULWARK, 31000, 60.0),
+        swing(20050, VALANAR, BULWARK, 30000, 8.3),
+        {"t": 20050, "e": "death", "g": BULWARK, "killer": VALANAR, "blow": [VALANAR, 30000],
+         "rewind": [[20050, VALANAR, 0, 30000]]},
+        swing(30000, VALANAR, MEND, 5000, 100.0),
+        swing(30100, TALDARAM, MEND, 5000, 83.0),
+    ]
+
+
+class Swings(unittest.TestCase):
+    def test_rows_pair_the_two_princes_within_the_gap(self):
+        rows = bpc.swing_rows(load(swing_pull()))
+        self.assertEqual([(row["t"], row["victim"], row["first"], row["second"], row["pool"], row["before"],
+                           row["killed"]) for row in rows],
+                         [(5000, BULWARK, 30000, 28000, 60000, 60000.0, False),
+                          (20000, BULWARK, 31000, 30000, 60000, 36000.0, True),
+                          (30000, MEND, 5000, 5000, 30000, 30000.0, False)])
+
+    def test_section_shows_the_heavy_and_the_killing(self):
+        self.assertEqual(printed(bpc.show_swings, load(swing_pull())), (
+            "SWINGS\n"
+            "  Valanar's and Taldaram's melee within 0.3 s on one member, against its health pool;\n"
+            "  shown at 80% of the pool or killing\n"
+            "\n"
+            "    0:05.000  Bulwark  30.0k + 28.0k = 58.0k  pool 60.0k, 60.0k before\n"
+            "    0:20.000  Bulwark  31.0k + 30.0k = 61.0k  pool 60.0k, 36.0k before  killed\n"
+            "  3 double swings, 2 shown, 1 killed\n"))
+
+    def test_no_pair(self):
+        self.assertIn("never landed together", printed(bpc.show_swings, load(pull())))
+
 
 class Spread(unittest.TestCase):
     def test_rows_count_moves_releases_and_dodges(self):

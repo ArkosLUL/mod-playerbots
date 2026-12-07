@@ -108,3 +108,79 @@ teleport, no resets; ESL deaths well down in B and C. Then pick prince melee (25
 Known gaps left: bear glyphed Maul and DK Heart Strike still hit a nucleus by
 Keleseth; Blade Flurry and Consecration not held; Searing Totem not steered;
 a DK owner walks to a nucleus only with 40 runic power.
+
+## Round 3 (build `3a80eba9f`)
+
+Read: `w127-blood-prince-council-25n-job3.md`, `w127-…-25h-job4.md`; all 60
+traces `631_<instance>_blood-prince-council_179665…` and, for the landing
+trend, the 60 of `6fb528b18` (`_179664…`), by scratch scans; `--landings`
+(new) on `631_100` and `631_113`.
+
+Deaths: 25N Taldaram melee 76 (17/30 pulls, median first 1:41), ESL 56,
+Valanar melee 55, Flames 49, Shock Vortex 3, Kinetic Bomb 3, Shadow Lance 2;
+wipes iccn3, 6, 16, 23, 30. 25H Taldaram melee 272 (median first 0:20),
+Valanar melee 234, ESL 143, Shadow Prison 131, Flames 49, Kinetic Bomb 35,
+Shadow Lance 34; kill icch3 only.
+
+**r2 verdict, per design.** ESL deaths 25N A 9→10, B 82→23, C 76→23; 25H
+A 78→41, B 98→51, C 97→51. Owner stacks per lance: 25N median 3, 3+ on
+A 50%, B 51%, C 62%; 25H median 2, 41/32/44%. Thefts 297 at 25N (Felguard
+17252 197, shaman pets 28, hunter pets 23, Searing Totem 17, Blade Flurry 15)
+and 135 at 25H, against 409 in all 60 before: not down. Climb fixed: no
+teleport or reset, peaks over 25 yd on 4 of 303 25N and 9 of 178 25H bombs.
+Side effect: landings 121 at 25N (4.0 a pull, 146 tank throws) and 89 at 25H
+(3.0, 61) against 123 (64) in 60 pulls before: wands, Starfall and other
+Auto Shots no longer keep a bomb up for a far duty bot.
+
+**Picked: prince melee (637).** 25N: the Valanar and Taldaram tank dies within
+about 5 s of a landing's knockback (72052) on 9-10 of his 17 deaths: `631_141`
+thrown 1:30.4 and 1:37.0, dead 1:41.2; `631_102` 2:17.2/2:20.9; `631_133`
+1:41.5/1:45.1; `631_98` 2:57.5/3:00.9; `631_73` 2:12.2/2:17.6; `631_130`
+2:12.7/2:16.7. Healers then stand out of range of where he landed.
+
+Why bombs land (`--landings` over all traces): the duty bot out of reach as
+its window opened, 66 of 121 25N (median 47 yd, 45 hunters) and 56 of 89
+25H. `AssignBombs` ranked hunters first anywhere within 60 yd
+(`BloodPrincesBombs.cpp`, the shooter loop), and nothing walked a bot closer
+before its window: `BombAway` only let it off its node, and generic reach
+moved it once the window opened. `631_71`: hunter at (4643, 2756), bomb at
+(4692, 2741) 51 yd off, walked from 2:15.2, exploded 2:17.6. In reach on the
+dais, 27 (25H 12): `BombHeight` measured from z 361.17, the dais floor is
+364.1, so the window opened 1.5 s late. In reach on the floor, 25 (25H 20):
+see Known gaps.
+
+25H also: the double swing, `631_87` 30.7k + 32k at 0:01.7, `631_68` 35k +
+25.8k, `631_88` a paladin through Ardent Defender; a plan change, Q1.
+
+**Second (small, independent):** CastDebuffSpellOnAttackerAction (Curse of
+Agony, Corruption, Immolate …) and Blade Flurry hit non-empowered princes,
+whose damage becomes threat. `631_71`: warlock CoA on Taldaram 0:17.6,
+Corruption 0:23.2, Taldaram on it 0:29.2, dead 0:31.2; warlocks also on
+iccn1/7/25/4 at 0:26-0:48, icch10 and icch3 at 0:25; the C rogue at 0:14 on
+icch9/18/24.
+
+**Fix** (bugs, BPC files only): Scan keeps Kinetic Bomb Target 38458
+positions; `BombGround` measures a bomb over its own target (1.5 yd), else the
+floor. `AssignBombs` ranks a ranged bot that reaches the bomb from where it
+stands as the window opens (`WindowAcross`: 30 yd, hunters 35, less 2, with
+the window height) before the class tiers. `BombApproach` replaces `BombAway`:
+a ranged duty bot whose node won't reach the bomb (full reach) as the window
+opens holds a node-kind stand on the line to the bomb at that reach less 2
+(floor from `GetMapHeight`) until the window opens, never in an Empowered
+Shock Vortex cast (review: the scatter counts it on its node) or into a
+vortex; `bpc.juggle` `walk`. Block `icc bpc second target hold`:
+`Family::DebuffOnAttacker` and `blade flurry`, non-tanks. Reader `--landings`
+(in `--summary`, at most 2.0 KB on these pulls), tests. Same code at 10/25,
+normal/heroic, with or without a player. Shared code: none.
+
+**Next window should show:** `--landings` under 1.5 a 25N pull, `out of reach
+as the window opened` near 0, `walked` before most far windows, tanks thrown
+far under 146/61; fewer Valanar and Taldaram tank deaths and prince melee at
+25N; no warlock or rogue killed by a non-empowered prince in the first
+minute; ESL and `--climb` no worse.
+
+Known gaps left: a mid-cast duty bot sees its window only when the cast ends
+(`WaitForSpellCast`, `PlayerbotAI.cpp:4525`), then casts a 2 s Fireball plus
+flight (`631_100` 0:53.2: window seen at 5.8 yd, casts 0:50.4 and 0:52.5);
+Felguard thefts; Searing Totem; priest wand Shoot hits non-empowered princes
+(3531 at 25N).

@@ -65,7 +65,7 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 }
 }
 
-void AssignTanks(BpcState& st, std::vector<Player*> const& members)
+void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
 {
     size_t const tankPlayers = std::count_if(members.begin(), members.end(), &IsTankPlayer);
     std::vector<std::pair<uint8, Player*>> ranked;
@@ -93,15 +93,19 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members)
         masks[ranked[1].second->GetGUID()] = BPC_PRINCE_KELESETH;
         masks[ranked[2].second->GetGUID()] = BPC_PRINCE_TALDARAM;
     }
-    else if (ranked.size() == 2)
+    else if (ranked.size() == 2 && !heroic)
     {
         masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
         masks[ranked[1].second->GetGUID()] = BPC_PRINCE_KELESETH;
     }
-    else if (ranked.size() == 1)
+    else if (!ranked.empty())
     {
-        masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        if (tankPlayers == 1)
+        bool const split = heroic && tankPlayers >= 2;
+        masks[ranked[0].second->GetGUID()] = split ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
+        if (ranked.size() == 2)
+            masks[ranked[1].second->GetGUID()] = BPC_PRINCE_TALDARAM;
+
+        if (tankPlayers < (heroic ? 3u : 2u))
             if (Player* standIn = PickStandIn(st, members))
                 masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;
     }

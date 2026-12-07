@@ -4,7 +4,8 @@
     blood_prince_council.py <file>             every section
     blood_prince_council.py <file> --phases    bpc.phase, the prince Invocation of Blood is on
     blood_prince_council.py <file> --targets   per bot: the resolver branches it was handed
-    blood_prince_council.py <file> --tanks     per tank: the princes it owned
+    blood_prince_council.py <file> --tanks     per tank: the princes it owned; each prince's time on its owner
+    blood_prince_council.py <file> --swings    Valanar's and Taldaram's melee landing together, against the pool
     blood_prince_council.py <file> --spread    per bot: the lattice nodes it held, its vortex dodges
     blood_prince_council.py <file> --bombs     per duty bot: the Kinetic Bombs it juggled, its shots
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
@@ -13,7 +14,7 @@
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
-    blood_prince_council.py <file> --summary   the banner, --lances, --climb and --landings
+    blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
@@ -28,7 +29,12 @@ What the generic views miss here:
   owner on its own prince), `recover` (its prince is on somebody else), `bomb`, `skull`, `brake` (the
   threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  With one tank in the raid a DPS bot holds 2 as Keleseth's stand-in.
+  With one tank in the raid, or two on heroic (1 and 4 then), a DPS bot holds 2 as Keleseth's
+  stand-in. `--tanks` also weighs each snapshot until the next: the prince's victim is one of its
+  owners then, else that victim's role, `none` while nobody owns the prince.
+- **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
+  on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
+  died within 0.2 s of the second.
 - **`bpc.slot` is a lattice node per bot**, 1-41, `0` when it gave it up. Healers keep theirs, the
   ranged follow the empowered prince's side, everyone else holds one only through Empowered Shock
   Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
@@ -85,11 +91,18 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, at, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
+from raidobs.space import role_held  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "blood-prince-council"
 TITLE = "Blood Prince Council"
 PRINCES = ((1, "valanar"), (2, "keleseth"), (4, "taldaram"))
+PRINCE_ENTRIES = ((1, 37970), (2, 37972), (4, 37973))
+VALANAR, TALDARAM = 37970, 37973
+DOUBLE_SWING_MS = 300
+SWING_KILL_MS = 200
+SWING_SHOWN_SHARE = 0.8
+SWING_LINES = 6
 TARGET_BRANCHES = ("nucleus", "owned", "recover", "bomb", "skull", "brake", "empowered", "none")
 DEFENSIVE = "bpc.defensive"
 HUMAN_CALL = "bpc.humancall"
@@ -205,6 +218,31 @@ def tank_rows(trace: Trace) -> list[dict]:
     return sorted(rows, key=lambda row: trace.name(row["guid"]))
 
 
+def hold_shares(trace: Trace) -> dict[int, collections.Counter]:
+    """Per prince bit: milliseconds its victim was one of its owners at that snapshot (`owner`), else
+    the victim's role, `none` while nobody owned it."""
+    end = icc.pull_end(trace)
+    spans = holder_spans(trace, "bpc.tank", end)
+    princes = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
+    shots = frames(trace)
+    shares: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    for index, shot in enumerate(shots):
+        if shot["t"] >= end:
+            break
+        if shot["t"] < 0:
+            continue
+        step = min(shots[index + 1]["t"] if index + 1 < len(shots) else end, end) - shot["t"]
+        for row in shot.get("u", []):
+            bit = princes.get(row[0])
+            if not bit or len(row) < 8 or not row[7]:
+                continue
+            owners = {guid for guid, held in spans.items() for value, start, stop in held
+                      if start <= shot["t"] < stop and value.isdigit() and int(value) & bit}
+            victim = row[7]
+            shares[bit]["owner" if victim in owners else role_held(trace, victim) if owners else "none"] += step
+    return shares
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -216,6 +254,67 @@ def show_tanks(trace: Trace) -> None:
     for row in rows:
         held = ", ".join(f"{names} {clock(start)}" for names, start in row["held"])
         print(f"    {trace.name(row['guid'])}  {held}")
+    shares = hold_shares(trace)
+    if not shares:
+        return
+    print("\n  each prince's time on its owner, else on whom by role\n")
+    for bit, name in PRINCES:
+        counts = shares.get(bit)
+        if not counts:
+            continue
+        total = sum(counts.values()) or 1
+        split = ", ".join(f"{who} {span * 100 / total:.0f}%" for who, span in counts.most_common())
+        print(f"    {name:<9} {split}")
+
+
+def swing_rows(trace: Trace) -> list[dict]:
+    """Valanar's and Taldaram's melee landing within DOUBLE_SWING_MS of each other on one member: both
+    amounts, the member's pool then and its health before the first, and whether it died right after."""
+    roster = roster_guids(trace)
+    sources = guids_of_entry(trace, VALANAR) | guids_of_entry(trace, TALDARAM)
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    rows: list[dict] = []
+    last: dict[int, dict] = {}
+    for rec in trace.of("dmg"):
+        victim = rec.get("d")
+        if rec.get("sp") or rec.get("s") not in sources or victim not in roster:
+            continue
+        prev = last.pop(victim, None)
+        if not prev or prev["s"] == rec["s"] or rec["t"] - prev["t"] > DOUBLE_SWING_MS:
+            last[victim] = rec
+            continue
+        pool = trace.maxhp_at(victim, prev["t"])
+        rows.append({"t": prev["t"], "victim": victim, "first": prev.get("a", 0), "second": rec.get("a", 0),
+                     "pool": pool, "before": prev.get("hp", 100.0) * pool / 100 if pool else None,
+                     "killed": any(rec["t"] <= when <= rec["t"] + SWING_KILL_MS for when in deaths[victim])})
+    return rows
+
+
+def kilo(amount: float) -> str:
+    return f"{amount / 1000:.1f}k"
+
+
+def show_swings(trace: Trace) -> None:
+    if refuse(trace, "SWINGS"):
+        return
+    rows = swing_rows(trace)
+    if not rows:
+        print("  Valanar's and Taldaram's melee never landed together on one member")
+        return
+    print(f"  Valanar's and Taldaram's melee within {DOUBLE_SWING_MS / 1000:.1f} s on one member, against its"
+          f" health pool;\n  shown at {SWING_SHOWN_SHARE:.0%} of the pool or killing\n")
+    big = [row for row in rows if row["killed"] or
+           (row["pool"] and row["first"] + row["second"] >= SWING_SHOWN_SHARE * row["pool"])]
+    for row in big[:SWING_LINES]:
+        pool = f"pool {kilo(row['pool'])}" if row["pool"] else "pool unknown"
+        before = f", {kilo(row['before'])} before" if row["before"] is not None else ""
+        print(f"    {clock(row['t'])}  {trace.name(row['victim'])}  {kilo(row['first'])} + {kilo(row['second'])}"
+              f" = {kilo(row['first'] + row['second'])}  {pool}{before}{'  killed' if row['killed'] else ''}")
+    if len(big) > SWING_LINES:
+        print(f"    and {len(big) - SWING_LINES} more")
+    print(f"  {len(rows)} double swings, {len(big)} shown, {sum(row['killed'] for row in rows)} killed")
 
 
 def spread_rows(trace: Trace) -> list[dict]:
@@ -738,7 +837,9 @@ def show_cheats(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "bpc.phase, the empowered prince", show_phases),
     ("targets", "per bot: the resolver branches it was handed", show_targets),
-    ("tanks", "per tank: the princes it owned", show_tanks),
+    ("tanks", "per tank: the princes it owned; each prince's time on its owner", show_tanks),
+    ("swings", "Valanar's and Taldaram's melee landing together on one member, against its health pool",
+     show_swings),
     ("spread", "per bot: lattice nodes held and vortex dodges", show_spread),
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
@@ -752,7 +853,7 @@ SECTIONS = (
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("lances", "climb", "landings")
+SUMMARY = ("swings", "lances", "climb", "landings")
 
 
 def main() -> int:
