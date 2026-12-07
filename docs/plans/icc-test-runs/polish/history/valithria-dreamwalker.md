@@ -186,3 +186,84 @@ lone raid healer's dry share (17-29% now), deaths before the cascade (25N 3.2-4.
 6.2-8.5), and archmage deaths at 25N (Volley 34, archmage melee 36, Column 6, Mana Void 4).
 
 **Shared code:** none touched.
+
+## Round 4 (traces on `d98c29b4a`)
+
+**Read:** w129 reports `w129-valithria-dreamwalker-25n-job5.md`, `-25h-job6.md` (30 valid pulls
+each, one per pool). Over all 60 traces and w127's 60 on `3a80eba9f`: deaths by mechanic and
+composition, health marks, suppressers per minute, add lives, the raid healer's mana; per add-melee
+death the killer's age, the bots targeting it and the victim's healing; abomination kills against
+`vd.tank` and `vd.kite`; tank deaths' damage and healing; heroic zombie kills' speed, snare age and
+snare-class bots in reach. `postmortem --death 1`/`--bot Ichqai` on icch16 (`631_166_…1796660832`);
+`--abominations` on iccn28 (`631_152_…1796660753`); `--waves` on iccn8 and icch1.
+
+**Deaths a pull by mechanic:**
+
+- 25N A: abomination 10.4, worm 7.4, zombie 4.9, Gut Spray 2.5, archmage 2.3; B: abomination 12.5,
+  zombie 4.9, Gut Spray 3.2, worm 3.1, Lay Waste 1.7; C: abomination 7.9, worm 6.6, zombie 5.3,
+  archmage 3.4, Volley 2.5.
+- 25H A: zombie 12.5, abomination 8.9, worm 6.4, Gut Spray 1.9; B: 11.4, 8.2, worm 6.2, Gut Spray
+  1.7; C: 12.6, 8.6, worm 5.4, Gut Spray 2.1.
+
+**Previous fix (round 3): suppressers worked in every composition; her clock moved only at 80%.**
+
+- Suppressers channelling on her, `3a80eba9f` → `d98c29b4a`: 25N over 7:00-8:00 A 3.2 → 2.7, B 4.4
+  → 2.5, C 3.9 → 2.3; over 8:00-9:00 6.6 → 5.1, 7.3 → 3.8, 6.6 → 4.5; 25H over 5:00-6:00 3.0 → 2.1,
+  3.1 → 1.8, 3.5 → 1.9. Killed ones' median life 25N 22.5-23.3 → 17.0-17.3 s, 25H 22.3-25.5 →
+  16.9-18.0 s.
+- Split as asked: one raid and three portal healers, three claims a wave. The lone raid healer's
+  share under 5% mana: 25N A 4%, B 25%, C 14%; 25H A 5%, B 11%, C 9%.
+- Her marks: 60% and 70% within 10 s of `3a80eba9f` in every 25N composition (A 2:38, 4:35; B 3:00,
+  4:49; C 2:40, 4:47). 80% in A 6 → 7, B 3 → 4, C 8 → 7 of 10, medians A 6:30 → 5:40, B 7:50 →
+  6:21, C 6:27 → 6:25. 25H peaks 55-65% → 50-70%.
+- Costs, one build so no regression call: worm melee 25N 2.0 → 5.7 a pull, 25H 2.2 → 6.0 (killing
+  worms' median age 9 → 15 s and 11 → 18 s; 160 of 171 and 174 of 180 had no bot targeting them).
+  25N archmage melee 36 → 72, Volley 34 → 51. Deaths before the cascade 25N A 3.8 → 4.5, B 4.9 →
+  6.3, C 3.2 → 5.6; cascade A 8:21 → 7:00, B 8:04 → 6:48, C 8:17 → 7:44. First tank death 25N 8:37
+  → 7:08, 25H 4:59 → 4:21.
+
+**Picked: abomination melee** (565, the most deaths; 25N 308, 25H 257).
+
+- Kills by an abomination a live tank held, of anyone but that tank: 57 at 25N, 60 at 25H, the
+  holder a median 24-25 yd off it. In 45 and 41 of them the holder was kiting a zombie (25N A 20,
+  B 18, C 7; 25H A 18, B 12, C 11); tanks kited while holding one 18-38 s a pull at 25N, 14-17 s at
+  25H.
+- Root cause: `Kiting` (`ValithriaKite.cpp:80` as of `d98c29b4a`) exempted a tank only while
+  `HoldsAbomination` (`ValithriaTanks.cpp:49-54`), true once the abomination's victim is the tank. A
+  tank given an abomination still on someone else, with a zombie after it, kited the ring instead;
+  the kite (emergency +5, an exclusive hold) outranks the taunt (raid +7) and the target action, so
+  it never went for its abomination. iccn28: Icoeaa held one from 6:34.8 and kited a `ring cw` leg
+  until 7:32 while it killed six, three of them healers.
+- The rest is plan-level: both tanks dead (92, 116), more abominations than tanks (115, 40), the
+  tank itself (44, 41).
+
+**Fix** (`ValithriaKite.cpp`, `ValithriaTanks.*`):
+
+- `OwnedAbomination`, the tank's assigned abomination while alive; `HoldsAbomination` and the taunt
+  read it. `Kiting` exempts a tank with one assigned, on it yet or not, so the tank taunts it back or
+  walks to it and face-tanks the zombie meanwhile, as the doc's ring-kite decision intends.
+- Reader `--abominations` (not in `SUMMARY`): per abomination melee death, its own tank, held by
+  another tank and that tank's kite leg, or held by none; the time tanks kited while holding one;
+  test added.
+
+**Next window should show:** `--abominations` kills while the holding tank kited near 0 (45 at 25N,
+41 at 25H) and tanks' kiting while holding near 0 s (`vd.tank` lapses up to 0.5 s after its
+abomination dies); kills by a held abomination of others well under 57 and 60. Watch, as costs:
+tank deaths to zombie melee (the first tank death was a zombie's in 10 of 30 at 25N, 9 at 25H), the
+first tank death (7:08, 4:21) and the cascade's start.
+
+**Questions for the user:**
+
+1. **Worms ahead of archmages?** Since worms rank after suppressers and archmages, their bites kill
+   5.7 a pull at 25N and 6.0 at 25H (2.0 and 2.2 when they shared a tier with suppressers); the
+   worms that kill have lived 15-18 s with no bot attacking them. A worm has 70k health at 25N (112k
+   at 25H). Choice: skeleton, suppresser, worm, archmage, or keep archmages ahead of worms.
+   Recommended: worms ahead; they die in seconds, archmages wait that long, suppressers keep their
+   place.
+2. **Heroic zombies earlier?** On 25H zombies kill ~12 a pull, nearly all while their victim kites: an
+   8 yd/s zombie catches a 7 yd/s kiter whenever no snare holds (158 of 234 kiting kills had none
+   cast for 8 s), and zombies live ~30 s because they rank last. Choice: on heroic, ranged take
+   zombies right after suppressers (still ranged only), or keep them last. Recommended: right after
+   suppressers on heroic; normal zombies (5 yd/s) stay last.
+
+**Shared code:** none touched.

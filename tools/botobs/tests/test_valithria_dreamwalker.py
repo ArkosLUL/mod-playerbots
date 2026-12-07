@@ -424,6 +424,48 @@ class Suppressers(unittest.TestCase):
         self.assertEqual(printed(vd.show_suppressers, load(pull())), "SUPPRESSERS\n  no Suppresser sampled\n")
 
 
+WORM = CREATURE | 910
+
+
+def worm_at(when: int, hp: float, aimed: int) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [[WORM, 0.0, 0.0, 0.0, 0.0, hp, 0.0, SHIV, 1, 0, 0, 0],
+                                                    [ARCANE, 0.0, 0.0, 0.0, 0.0, 100.0, 50.0, aimed, 0, 0, 0, 0]]}
+
+
+def lives_pull() -> list[dict]:
+    return pull() + [
+        unit(WORM, 37907, "Rot Worm"),
+        worm_at(10000, 100.0, SKELETON),
+        worm_at(20000, 100.0, WORM),
+        worm_at(30000, 50.0, WORM),
+        worm_at(40000, 0.0, WORM),
+        {"t": 25000, "e": "death", "g": SHIV, "killer": WORM, "rewind": [[24900, WORM, 0, 5000]], "blow": [WORM, 5000]},
+    ]
+
+
+class Lives(unittest.TestCase):
+    def test_rows_age_the_killer_and_share_its_targeted_samples(self):
+        rows = vd.add_lives(load(lives_pull()))
+        self.assertEqual([(row["kind"], row["seen"], row["lives"], row["kills"]) for row in rows], [
+            ("worm", 1, [20000], [(15000, 0.5)]),
+            ("zombie", 1, [1700], []),
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_lives, load(lives_pull())), (
+            "LIVES\n"
+            "  per add kind: seen, gone before the end and their median life (first sample to last); players its "
+            "melee killed, the killers' median age then and the median share of their samples a bot targeted them\n"
+            "\n"
+            "    kind          seen  gone    life  kills     age  targeted\n"
+            "    worm             1     1   20.0s      1   15.0s       50%\n"
+            "    zombie           1     1    1.7s      0       -         -\n"))
+
+    def test_none_sampled(self):
+        records = [rec for rec in pull() if rec.get("e") != "snap"]
+        self.assertEqual(printed(vd.show_lives, load(records)), "LIVES\n  no add sampled\n")
+
+
 class Zombies(unittest.TestCase):
     def test_rows_drop_none(self):
         rows = vd.zombie_rows(load(pull()))

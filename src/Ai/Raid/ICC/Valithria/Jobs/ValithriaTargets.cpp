@@ -11,6 +11,7 @@
 
 #include "AiObjectContext.h"
 #include "Creature.h"
+#include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -34,7 +35,9 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-int8 TierOf(uint32 entry)
+using IcecrownHelpers::IsHeroic;
+
+int8 TierOf(uint32 entry, bool heroic)
 {
     switch (entry)
     {
@@ -42,13 +45,14 @@ int8 TierOf(uint32 entry)
             return 0;
         case NPC_SUPPRESSER:
             return 1;
-        case NPC_RISEN_ARCHMAGE:
-            return 2;
+        case NPC_BLISTERING_ZOMBIE:
+            return heroic ? 2 : 5;
         case NPC_ROT_WORM:
             return 3;
-        case NPC_BLISTERING_ZOMBIE:
-        case NPC_GLUTTONOUS_ABOMINATION:
+        case NPC_RISEN_ARCHMAGE:
             return 4;
+        case NPC_GLUTTONOUS_ABOMINATION:
+            return 5;
         default:
             return -1;
     }
@@ -73,7 +77,7 @@ char const* TierName(uint32 entry)
     }
 }
 
-bool IsVdAdd(Unit* unit) { return unit && TierOf(unit->GetEntry()) >= 0; }
+bool IsVdAdd(Unit* unit) { return unit && TierOf(unit->GetEntry(), false) >= 0; }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 {
@@ -99,6 +103,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     }
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
+    bool const heroic = IsHeroic(bot);
     auto const usable = [&](Creature* add)
     {
         uint32 const entry = add->GetEntry();
@@ -118,7 +123,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         if (!usable(add))
             continue;
 
-        int8 const tier = TierOf(add->GetEntry());
+        int8 const tier = TierOf(add->GetEntry(), heroic);
         if (!best || tier < bestTier ||
             (tier == bestTier && valithria->GetExactDist2d(add) < valithria->GetExactDist2d(best)))
         {
@@ -129,7 +134,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 
     Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* held = current ? current->ToCreature() : nullptr;
-    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) && TierOf(held->GetEntry()) == bestTier &&
+    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) && TierOf(held->GetEntry(), heroic) == bestTier &&
         std::find(st.adds.begin(), st.adds.end(), held->GetGUID()) != st.adds.end() && usable(held))
         best = held;
 
