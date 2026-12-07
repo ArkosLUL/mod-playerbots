@@ -59,7 +59,7 @@ Position const* IccPutricideWalkAction::WalkInFlight()
     return &walkSpot;
 }
 
-bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority priority)
+bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool takeOver)
 {
     if (bot->IsMovementPreventedByCasting())
         return false;
@@ -70,8 +70,9 @@ bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority prior
         last.clear();
 
     MovementPriority const booked = last.priority;
-    bool const lowered = walking && BookedOnWalkSpot() && booked >= priority &&
-                         spot.GetExactDist2d(walkSpot) > WALK_SPOT_TOLERANCE;
+    bool const ours = walking && BookedOnWalkSpot();
+    bool const lowered = ours ? booked >= priority && spot.GetExactDist2d(walkSpot) > WALK_SPOT_TOLERANCE
+                              : takeOver && booked == priority;
     if (lowered)
         last.priority = Below(priority);
 
@@ -195,7 +196,7 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
         bot->InterruptNonMeleeSpells(true);
 
     EncounterHelpers::UseNitroBoosts(bot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT))
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
     {
         NoteDerived(bot, "pp.kite", "locked");
         return false;
@@ -220,7 +221,7 @@ bool IccPutricidePlagueAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
 }
 
 bool IccPutricideStackAction::Execute(Event /*event*/)
@@ -236,7 +237,7 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
 }
 
 bool IccPutricideAbominationAction::Execute(Event /*event*/)

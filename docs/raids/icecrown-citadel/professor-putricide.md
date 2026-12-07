@@ -62,7 +62,8 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   on foot is passed first. Riding, it never shows as moving, so its walk is read off the abomination.
   While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`) and a tank
   driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
-  with 45 energy on a cloud not slowed, on an ooze only from 90 or once a cloud is slowed; else, unless
+  with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
+  71618, on an ooze only from 90 or once a cloud is slowed; else, unless
   its Unbound Plague pass is due, it eats the puddle crowding the spot most, latched until gone, from 1.5
   yd inside its edge; else Mutated Slash and its swing on the ooze, the cloud or him. A refused vehicle
   cast answers true, so the energy is the receipt for the 1 s cooldown stamp.
@@ -93,6 +94,8 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   a cloud re-picking within 15 yd, to the nearest spot clear by 2.5 yd (0.75 when nothing is), its walk
   across none, melee within his melee range first. Puddles, gas, blasts and goo landing within 2 s cut a
   cast. A stand walks back only once nothing covers it.
+- **Walks**: a stack, plague or kite walk takes over any walk the bot is still booked on at its own
+  priority, the stand's walk back included; the stand waits out every other walk.
 - **Targets** (`pp.target`): the holder stays on him unless he is passive; others take a player's skull,
   their 25H Variable's add, the ooze, the cloud (not melee while it re-picks), him. A ranged bot takes an add
   only within 30 yd (a hunter 35), its spell range from a slot.
@@ -118,6 +121,8 @@ spots are derived inside that probed disk. Gameobject collision isn't in navprob
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim | Wowhead: run at 2-3 stacks | none |
 | Regurgitated Ooze on a cloud first, an ooze only from 90 energy or once a cloud is slowed | WT/Wowhead: the slow is worth most on a cloud; energy only from Eat Ooze | Spend on whatever is up |
+| The cloud's spit waits for a chase above 2 stacks, never under Tear Gas | Slow and bloat both last 20 s; spat at a spawning cloud on `71cd04ca2`, the normal transition's Tear Gas held the cloud through the slow and the first phase 2 kite ran unslowed | Spit once a cloud is up |
+| Stack, plague and kite walks take over a booking of their own priority | A booking refuses its own priority until it lapses ([pitfalls](../../engine/pitfalls.md)); on `71cd04ca2` the stand's walk back held 448 of 476 refused stack walks 1-3 s, the ooze reaching its victim in 1-4 s | Wait the booking out |
 | Holds of 2 applications, ending at 3 stacks after one when a taker has fewer and DR is under level 3; DPS sharers of one | Wowhead's rotation, taunts 20 s apart clear DR; WT: never 4, delay 3; script: 3+3 costs 31% less a tick than 4+2 | Tanks only; the old swap on every application (immune by the fourth taunt); holds of 2 only (4 by the third hold) |
 | Brake on every non-holder | Festergut's 90/80% | Tanks only |
 | Unbound Plague pass line from tick 8 | WT: about 10 s each | Wowhead: let the carrier die, battle-res |
@@ -145,7 +150,7 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 
 ## Known gaps
 
-- The user built `623638b99` clean on 2026-10-29; no 631 trace yet, so no figure here is measured.
+- Figures outside [Test runs](#test-runs) are unchecked against traces.
 - One bot tank: a damage dealer shares one application at most, so the tank still takes two of every three
   (`--plague` peaks). On 25-man the sharer model likely passes everyone over (`pp.sharehp`), its swing
   figure being an estimate: no crushing blows, heals or avoidance.
@@ -163,6 +168,31 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   loose that long.
 - A riding carrier slashing a target that stands in a puddle still draws its receiver into it.
 - Humans hold no duty; carriers among them are avoided.
+
+## Test runs
+
+Scenario `icc-putricide` ([raid test runs](../../systems/raid-test-runs.md)): Festergut and Rotface set
+done and despawned (a pull of theirs sends him to watch), his state back to not started so he resets
+attackable; the raid drops in his lab at (4356.6, 3185, 389.4) and DC engages him on the main tank. Zone
+buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first, the 10-man checks after.
+
+**Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
+are clean: a kill with at most 5 deaths.
+
+**Baseline** `71cd04ca2`, one pull per design and difficulty: six wipes, 25N at 2:55-7:08 with 31-32
+deaths, 25H at 2:10-2:38 with 30. Deaths by the blow: Ooze Eruption 58, his melee 40, Mutated
+Transformation 36, Expunged Gas 30, Gaseous Bloat 11. While the abomination lives, Mutated Transformation
+is 57-71% of the raid's damage taken (25N 20-26k a second against 25-32k healed, 25H 36k against 38-39k),
+so each eruption or Expunged Gas on top kills.
+
+**Open**, ranked:
+
+1. Eruptions on a part stack: ranged and healers on the 12 and 22 yd rings rarely reach the victim within
+   the 1-4 s the ooze takes.
+2. The abomination's raid hit with four healers.
+3. Expunged Gas: an unslowed cloud outruns its kiter (8.05 against 7 yd a second), faster along the wall.
+   On 25H it caught kiters at 7-10 stacks for up to 98k a hit, and the bloat's ticks killed others.
+4. 25N: his melee once both tanks are dead, before or early in phase 3.
 
 ## What a trace answers
 
@@ -188,10 +218,13 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 | `pp.humancall` | per sender | The button or taunt a human tank was told to press |
 
 `tools/botobs/bosses/professor_putricide.py`; its banner names declared keys the pull never wrote, sparing
-`pp.receiver` on normal: `--phases`, `--adds` (each ooze victim with its stack count, each bloat with its kite
-branches), `--abom` (driver, duty switches with exits, Regurgitated Ooze), `--plague` (Mutated Plague peaks,
-swap elections, each sharer's model range, braked bots, heroic carriers and their branches, receivers walking
-in), `--dodges`, `--spread` (spot, rings, slots), `--cheats`.
+`pp.receiver` on normal: `--phases`, `--bursts` (the `--summary`: each Ooze Eruption and Expunged Gas with
+its hits, deaths, damage range, victim and the bloat's stacks), `--adds` (each ooze victim with its stack
+count, each bloat with its kite branches), `--abom` (driver, duty switches with exits, each Regurgitated Ooze
+cast with its cloud's chase), `--plague` (Mutated Plague peaks, swap elections, each sharer's model range,
+braked bots, heroic carriers and their branches, receivers walking in), `--dodges`, `--walks` (encounter
+walks refused behind another booking, by the walk holding them; stackers per ooze victim and how many were
+held up), `--spread` (spot, rings, slots), `--cheats`.
 
 Next pull, 25N: every ooze victim with 5+ stackers, no bloat ending in a death, no puddle older than 15 s in
 P1-P2, no Mutated Plague carrier above 3 stacks before the fifth application, no sharer dying, `pp.sharehp`

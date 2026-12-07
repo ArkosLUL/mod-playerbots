@@ -47,6 +47,15 @@ def aura(when: int, guid: int, spell: int, source: int, removed: int = 0, stacks
     return {"t": when, "e": "aura", "d": guid, "s": source, "sp": spell, "r": removed, "st": stacks}
 
 
+def hit(when: int, guid: int, spell: int, source: int, amount: int, absorbed: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": guid, "sp": spell, "a": amount, "ok": 0, "ab": absorbed}
+
+
+def walk(when: int, guid: int, by: str, ok: int = 1) -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": 4356.0, "y": 3211.0, "z": 389.4, "tgt": 0,
+            "ok": ok, "r": "" if ok else "wait", "by": by, "pr": "combat"}
+
+
 def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": diff, "boss": boss,
@@ -70,7 +79,14 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(30100, MEND, "pp.stack", str(ARCANE)),
         note(30200, AEGIS, "pp.stack", str(ARCANE)),
         note(30100, ARCANE, "pp.stack", "none"),
+        walk(29000, MEND, "icc putricide stand"),
+        walk(30100, MEND, "icc putricide stack", ok=0),
+        walk(30200, AEGIS, "icc putricide stack"),
+        walk(31000, MEND, "icc putricide stack"),
         aura(36000, ARCANE, 72836, OOZE, removed=1),
+        hit(36000, ARCANE, 72625, OOZE, 9000, 1000),
+        hit(36001, MEND, 72625, OOZE, 8000),
+        hit(36002, AEGIS, 72625, OOZE, 7000),
         note(36100, MEND, "pp.stack", "none"),
         # Shiv is bloated, runs away, then along the wall; Arkos is bloated later and dies to it.
         aura(70000, SHIV, 72455, CLOUD, stacks=10),
@@ -79,6 +95,11 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(73000, SHIV, "pp.kite", "away"),
         aura(90000, SHIV, 72455, CLOUD, removed=1),
         aura(150000, ARKOS, 72455, CLOUD, stacks=10),
+        aura(152000, ARKOS, 72455, CLOUD, stacks=9),
+        aura(154000, ARKOS, 72455, CLOUD, stacks=8),
+        hit(155000, ARKOS, 70701, CLOUD, 30000),
+        hit(155001, SHIV, 70701, CLOUD, 20000),
+        hit(155002, MEND, 70701, CLOUD, 19000, 2000),
         {"t": 155000, "e": "death", "g": ARKOS, "killer": CLOUD},
         aura(155000, ARKOS, 72455, CLOUD, removed=1),
         # Aegis drives: drinks, eats a puddle, spits on the cloud, slashes him.
@@ -90,7 +111,8 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(71000, AEGIS, "pp.abom", f"spit {CLOUD}"),
         note(72000, AEGIS, "pp.abom", f"slash {PUTRICIDE}"),
         note(80000, AEGIS, "pp.abom", "exit"),
-        aura(71500, CLOUD, 72457, CREATURE | 900),
+        {"t": 60000, "e": "cast", "s": CREATURE | 900, "sp": 72457, "tgt": CLOUD},
+        {"t": 71500, "e": "cast", "s": CREATURE | 900, "sp": 72457, "tgt": CLOUD},
         note(200100, 0, "pp.driver", "0"),
         # Phase 3: Bulwark holds two, Aegis takes him, Shiv shares one, Bulwark takes him back.
         aura(210000, BULWARK, 72463, PUTRICIDE, stacks=1),
@@ -199,8 +221,46 @@ class Abomination(unittest.TestCase):
             "ABOMINATION\n"
             "  driver: none@0:00.100, Aegis@0:02.000, none@3:20.100\n"
             "  duty switches: drink 1, eat 1, exit 1, slash 2, spit 1\n"
-            "  1 Regurgitated Ooze\n"
-            "     1:11.500  Gas Cloud\n"))
+            "  2 Regurgitated Ooze cast(s), each with the chase its cloud was on\n"
+            "     1:00.000  Gas Cloud  no victim\n"
+            "     1:11.500  Gas Cloud  chasing Shiv at 10 stacks\n"))
+
+    def test_bloat_at_follows_the_stacks_and_removal(self):
+        trace = load(pull())
+        self.assertEqual(pp.bloat_at(trace, CLOUD, 154999), (ARKOS, 8))
+        self.assertIsNone(pp.bloat_at(trace, CLOUD, 155000))
+
+
+class Bursts(unittest.TestCase):
+    def test_rows_group_hits_and_name_the_victim(self):
+        rows = pp.burst_rows(load(pull()))
+        self.assertEqual([(row["when"], len(row["hit"]), row["killed"], row["low"], row["high"], row["on"])
+                          for row in rows],
+                         [(36000, 3, set(), 7000, 10000, (ARCANE, 0)),
+                          (155000, 3, {ARKOS}, 20000, 30000, (ARKOS, 8))])
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_bursts, load(pull())), (
+            "BURSTS\n"
+            "  each Ooze Eruption (shared within 10 yd of the ooze) and Expunged Gas (the whole raid)\n"
+            "\n"
+            "     0:36.000  Ooze Eruption   3 hit   0 died  7.0k-10.0k  on Arcane\n"
+            "     2:35.000  Expunged Gas    3 hit   1 died  20.0k-30.0k  caught Arkos at 8 stacks\n"))
+
+
+class Walks(unittest.TestCase):
+    def test_refusals_name_the_walk_holding_the_bot(self):
+        self.assertEqual(pp.refused_walks(load(pull())),
+                         [(30100, MEND, "icc putricide stack", "icc putricide stand")])
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_walks, load(pull())), (
+            "WALKS\n"
+            "  encounter walks refused behind another booking, by the walk holding the bot\n"
+            "    stack            1  stand 1\n"
+            "\n"
+            "  stack walks per ooze victim: bots that started one, and how many were first refused\n"
+            "     0:30.000  Arcane  2 walking, 1 held up\n"))
 
 
 class Plague(unittest.TestCase):
