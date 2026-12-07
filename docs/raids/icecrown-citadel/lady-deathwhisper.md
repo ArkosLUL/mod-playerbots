@@ -15,11 +15,11 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
-| Mana Barrier 70842 | Phase 1: each second heals her missing health out of her mana. Phase 2 on the first hit at least her remaining mana: barrier off, every threat wiped, she moves and melees | Burn the mana, end phase 1 just after a wave dies | `ldw.phase` reads the aura. Ranged damage dealers drain it through the waves while melee kill the adds (kill order below) |
+| Mana Barrier 70842 | Phase 1: each second heals her missing health out of her mana. Phase 2 on the first hit at least her remaining mana: barrier off, every threat wiped, she moves and melees | Burn the mana, end phase 1 just after a wave dies | `ldw.phase` reads the aura. On heroic, ranged damage dealers drain it through the waves while melee kill the adds (kill order below) |
 | Shadow Bolt 71254 | Phase 1, every 2.1 s on a random player, 2 s cast, no interrupt | Heal | Generic |
 | Death and Decay 71001/72108/72109/72110 | Dynobject, 8 yd plus the player's 1.5 yd reach, 10 s; from 10 s, then every 22-30 s under a random player | Step out; melee spread round her | One dodge covers her hazards (pools, shades, blasts), so no two forced walks fight: a spot 12.5 yd from every pool, nearest the bot's target, or just past the reach when overlapping pools leave nothing that clear; generic movers held inside that band, `avoid aoe` blocked while she fights (it steps 5 yd at most and its flees lock out the dodge), and a melee bot whose target stands in a pool waits |
 | Dominate Mind 71289 | From 30 s, every 40-45 s: none/1/1/3 players within 150 yd, never her victim or an add's; 12 s, +200% damage, +500% healing | Cyclone at once, any CC will do; stop cleaving | CC duty, one bot per victim (`ldw.cc`), see [Dominate Mind](#dominate-mind) |
-| Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, waits at its door and taunts its side's adds a non-tank holds; the entrance add is Misdirected to a tank ([Add pickup](#add-pickup)). Phase 2: the tanks she isn't on take any loose add. DPS kill order below |
+| Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, waits at its door and taunts its side's adds a non-tank holds; the entrance add is Misdirected to a tank ([Add pickup](#add-pickup)). Phase 2: the tanks she isn't on, the pickup tank aside, take any loose add. DPS kill order below |
 | Dark Empowerment 70901, Dark Transformation 70900 | Phase 1 only (the event is phase-bound): a random cultist every 18-25 s from 20-30 s, or Dark Martyrdom instead. Empowered Adherent: no interrupt, Deathchill Blast 10 yd. Deformed Fanatic: damage x3 (entry 38135 modifier 76.2 against 25.4) plus a +99% aura, 4 yd/s against 8 | Bounce the Deformed one between tanks and hunters; no face-tank without a major defensive | Empowered first for physical DPS, Deformed second for casters; ranged only from phase 2. On a tank in melee, a [defensive window](#tank-defensives); no bounce or kite, a slowed add walks the tank back into the raid |
 | Dark Martyrdom 70903 (adherent), 71236 (fanatic) | 4 s cast, then 15 yd, 12k (25k heroic); back 6 s later as Reanimated: adherent immune to magic (71234), fanatic to physical (71235) | Move away; right school on each | Hazard of 15 yd (17.5 clear) while it casts; the kill order skips what the bot's school can't hurt |
 | Shroud of the Occult 70768 | Adherent: 50k absorb, deflects spells, no interrupt | Break it with physical damage | Casters skip a shrouded adherent |
@@ -31,7 +31,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Deathchill Bolt 70594 (72005, 72488, 72489) | Adherent, 2 s cast on its victim, then every 9-13 s | Interrupt | Generic: melee and hunters take adherents first, so the bot on one kicks its bolt; empowered and shrouded ones can't be kicked |
 | Frostbolt 71420/72007/72501/72502 | Phase 2, on her victim from 10-12 s, every 12 s; 2 s cast, 41-62k | Interrupt every one | Duty for the lowest-guid bot with a kick in reach and castable in its form (`ldw.interrupter`); she is immune to silence. Unkicked, a [defensive window](#tank-defensives) |
 | Frostbolt Volley 72905 (72906-72908) | Phase 2, raid-wide every 13-15 s from 19-21 s, 30% slow for 4 s | Heal | Generic |
-| Touch of Insignificance 71204 | Phase 2, on her victim every 6-9 s from 6-9 s: -20% threat a stack, 5 stacks, 30 s. Heroic: no taunt or attack-me all fight (`creature_immunities` -287) | Normal: the second tank taunts. Heroic, no taunt: two tanks keep level on threat, Misdirection and Tricks on the tank, Divine Shield drops the stacks | Normal: the lowest-guid tank free of stacks, taunt ready and within 30 yd, taunts when she holds a tank at 3 stacks or a non-tank. Stacks last 30 s, so each later swap waits for the taunter's stacks to fade and lands at 4-5. Heroic: every tank she isn't on keeps hitting her; hunters and rogues redirect onto her tank. Every difficulty: a damage dealer holds fire on her, area damage within 12 yd of her included, from 90% of the top tank's threat until it falls under 80% (`ldw.brake`) |
+| Touch of Insignificance 71204 | Phase 2, on her victim every 6-9 s from 6-9 s: -20% threat a stack, 5 stacks, 30 s. Heroic: no taunt or attack-me all fight (`creature_immunities` -287) | Normal: the second tank taunts. Heroic, no taunt: two tanks keep level on threat, Misdirection and Tricks on the tank, Divine Shield drops the stacks | Normal: the lowest-guid tank free of stacks, taunt ready and within 30 yd, taunts when she holds a tank at 3 stacks or a non-tank. Stacks last 30 s, so each later swap waits for the taunter's stacks to fade and lands at 4-5. Heroic: every tank she isn't on keeps hitting her; hunters and rogues redirect onto her tank, or the [pickup tank](#add-pickup) while she is on none. Every difficulty: a damage dealer holds fire on her, area damage within 12 yd of her included, from 90% of the top tank's threat until it falls under 80% (`ldw.brake`) |
 | Vengeful Shade 38222 | Phase 2 every 12 s from 12-15 s, near 1/2/1/3 non-tanks (10N/25N/10H/25H). Summoned for 7 s (spell 71426), rooted 2 s, then chases the player nearest its spawn at 5.25 yd/s for 5 s (26 yd); no immunity to snare, stun or root (fear and horror only). Its first swing casts Vengeful Blast: 71544/72010 on that player, 72011 15 yd, 72012 20 yd round it | Run, Nitro Boosts; never let one touch | The shade's victim clears it by 16 yd once it is within 12, its cast broken, Nitro Boosts used, on a walk passing no closer than 6 yd to the shade, which swings at it on the way. While chased it starts no cast-time spell outlasting the shade's walk to 12 yd at its live speed, and holds no Dominate Mind duty. Heroic: everyone else clears the victim by the blast plus 2.5 once the shade is within 10 yd of it, its cast broken too |
 | Berserk | 10 min | | |
 | Dark Reckoning 69483 | Trash, the High Priest: from 5-10 s, every 10-15 s on a random player; 8 s later 15k to everyone within 15 yd of it | | Between pulls too, within 70 yd of her spawn, where both priests stand. A marked non-tank bot walks 17.5 yd clear of every member; the rest clear a marked tank, which keeps the priest where he is, or a player, who decides for himself |
@@ -60,9 +60,10 @@ Kill order of the DPS resolver, after a player's skull:
 - magic (casters): Reanimated Fanatic, Deformed Fanatic, Cult Fanatic, Empowered Adherent, Cult
   Adherent (neither shrouded), then her.
 
-In phase 1 ranged damage dealers (casters, hunters) take her, a caster a Reanimated Fanatic first, which
-melee can't hurt. Within a tier the bot keeps its current target, else the lowest health, then guid. The
-tank pick ([Add pickup](#add-pickup)) ends on her too, so the targeting rule covers the whole fight.
+On heroic, in phase 1 ranged damage dealers (casters, hunters) take her, a caster a Reanimated Fanatic
+first, which melee can't hurt. Within a tier the bot keeps its current target, else the lowest health,
+then guid. The tank pick ([Add pickup](#add-pickup)) ends on her too, so the targeting rule covers the
+whole fight.
 
 **Fanatic cap** (`ldw.addcap`): a damage dealer skips a Cult or Deformed Fanatic a tank holds from 90%
 of that tank's threat on it, and takes it back under 80%, so the pick falls through the tiers, to her at
@@ -71,12 +72,16 @@ it is within 12 yd of the bot or its target.
 
 ### Add pickup
 
-- **Tank pick:** her while she is on that tank in phase 2; else a loose add of its own (phase 1 its
-  side's or its entrance add, phase 2 any) within taunt range while its class taunt is ready, fanatics
-  (Cult, Deformed, Reanimated) first, then the nearest; else a held Cult or Deformed Fanatic whose top
-  threat outside the tanks reached 95% of its own (`threat`), the current one kept unless another's ratio
-  is 0.1 higher; else the nearest loose add, fanatics first; else a held add, the current one first;
-  else her.
+- **Tank pick:** in phase 2 her while she is on that tank or it is the pickup tank (`pickup`); else a
+  loose add of its own (phase 1 its side's or its entrance add, phase 2 any) within taunt range while its
+  class taunt is ready, fanatics (Cult, Deformed, Reanimated) first, then the nearest; else a held Cult
+  or Deformed Fanatic whose top threat outside the tanks reached 95% of its own (`threat`), the current
+  one kept unless another's ratio is 0.1 higher; else the nearest loose add, fanatics first; else a held
+  add, the current one first; else her.
+- **Pickup tank** (`ldw.pickup`), phase 2 while she is on no tank (the threat reset at the break, a lost
+  tank): the bot tank with the fewest adds on it, the nearer to her on a tie, kept until she is on a tank
+  or it dies or is dominated. Its adds walk with it; hunters and rogues redirect onto it. On normal the
+  walk in brings it into the swap taunt's 30 yd.
 - **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits 24 yd
   in front of its side's middle door, the main tank at the low (-598.0, 2179.0), the other at the high
   (-598.0, 2243.26), in sight of all three of the side's adds ([Line of sight](#line-of-sight)). While it
@@ -92,7 +97,7 @@ it is within 12 yd of the bot or its target.
   Auto Shot on anything else, casts Misdirection on the add's tank, then shoots the add, Steady Shot while
   the proc runs. A shade on it ends the duty; else it holds while Misdirection is primed or its proc runs,
   held add or not, and ends once the add is held, Misdirection is spent, or 5 s pass uncast (another
-  hunter takes it). The duty outranks the phase 2 redirect onto her tank.
+  hunter takes it). The duty outranks the phase 2 redirect onto her tank or the pickup tank.
 - **Misdirection reserve:** phase 1 holds the generic `misdirection on main tank`, so the duty finds the
   cooldown ready.
 
@@ -121,7 +126,8 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | No phase 2 drag: she is tanked where she stands | Wowhead drags her to each heroic wave's side; the free tank takes the add instead | the drag |
 | Kill order by school, melee on adherents and casters on fanatics | instant-carry; the immunities 71234, 71235 and Shroud | one kill order |
-| Phase 1 ranged damage dealers stay on her while melee kill the adds, on every difficulty; a caster takes a Reanimated Fanatic first | The user; heroic only if normal loses by it. On `0f8518b8e` the 15 25H pulls with no early break drained her 0-0.12% a second with adds up against 0.05-0.52% with none, ranged on her 10-28% of phase 1, and never broke. A Reanimated Fanatic would otherwise outlive phase 1 | the kill order by school in phase 1; heroic only |
+| Phase 1 ranged damage dealers stay on her while melee kill the adds, on heroic; a caster takes a Reanimated Fanatic first | The user, heroic only if normal loses by it. On `0f8518b8e` the 15 25H pulls with no early break drained her 0-0.12% a second with adds up against 0.05-0.52% with none, ranged on her 10-28% of phase 1, and never broke. On every difficulty (`98994c87b`) 25N gained nothing, the early break still ending 26 of 30 phase 1s, and lost 4 tanks to fanatics in phase 1 against 0, 30 deaths against 16. A Reanimated Fanatic would otherwise outlive phase 1 | the kill order by school in phase 1; every difficulty |
+| Phase 2: while she is on no tank, the bot tank with the fewest adds goes to her before any add | On heroic nobody can taunt her, and at the break both tanks held 1-4 adds 31-65 yd off until those died: on `98994c87b` she killed 128 non-tanks in 23 25H opens of 1-29 s. Fewest adds drags the fewest fanatics into the raid, for up to 21 yd more walk in the 14 opens it was the farther tank | the nearest tank; a tank takes her once its adds are dead |
 | Lust waits for phase 2 on every difficulty | Wowhead (heroic) | normal free |
 | Only the encounter taunts her: tanks' class taunts are blocked | All four entries carry taunt diminishing returns (`flags_extra` 0x80000), and generic taunts would spend them | generic taunts on |
 | Dark Reckoning walks to a hazard-clear spot, not a fixed one | The old spot at the entrance was 106 yd from both priests, against 56 yd in 8 s | the fixed spot |
@@ -175,11 +181,10 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 - A defensive per unkicked Frostbolt, and the next one each time a button ends under a Deformed Fanatic,
   spends long cooldowns; tank health is unmeasured.
 - Darnavan is outside the kill order.
-- Heroic phase 2 opens with no tank on her: a tank picks her only once she is on it or no add is left
-  to it, and a break during a wave finds both 50-60 yd off holding it, so she melees non-tanks for 5-21 s
-  (22 deaths within 20 s of the open on `0f8518b8e`).
+- On heroic the pickup tank takes her by threat alone, against a victim whose DoTs and spells in flight
+  run on past the brake, and her swings land on top of its adds'.
 - The fanatic cap misses heal threat, pets, splash, DoTs already ticking and spells in flight: on
-  `0f8518b8e` 193 of 297 25H fanatic losses went to a bot capped in the 6 s before.
+  `98994c87b` 49 of 110 25H fanatic losses went to a bot capped in the 6 s before.
 - A free shade victim still gets caught (58 of 59 25H blasts on `0f8518b8e`): each dodge leg ends 16 yd
   from where the shade stood, it closes to 12 again, legs run sideways or into a wall, and a cornered bot
   takes the fallback spot, whose walk may pass the shade. A forced leg already under way is kept while
@@ -195,7 +200,7 @@ and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
-C 10) and `0f8518b8e` (30 of 30).
+C 10), `0f8518b8e` (30 of 30) and `98994c87b` (A 10, B 9, C 10).
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -205,27 +210,29 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H adds lost by a tank: on `0f8518b8e`, before the first tank death (114 pull-minutes), adds killed
-   175 non-tanks, 97 after a tank had held them; of 297 fanatic losses the tank was on a loose add in
-   216, which the tank pick's `threat` tier answers. Pickup holds: 9 of 653 phase 1 adds never held,
-   first hold median 3.1 s, both tanks on their stands at 44 of 64 later waves, 84 of 94 entrance adds
-   Misdirected (median +0.6 s, held +4.3 s).
-2. 25H phase 1 without a break never ends: on `0f8518b8e` 15 of 30 pulls stayed in phase 1 until the wipe
-   (2:22-9:44, first tank death 1:16-9:01), 13.7-100% mana left; `--barrier` drain 0-0.12% a second
-   with adds up, 0.05-0.52% with none, against 25N's 0.22 and 0.96-1.01 in its 2 drained pulls. Ranged
-   on her in phase 1 ([Decisions](#decisions)) answers it.
-3. The barrier breaks with no hit in the trace big enough, from 98-100% mana (`--barrier`): 25N at
-   18-34 s in 26 of 30 pulls on `e01f91cf8` and 28 of 30 on `0f8518b8e` (the rest drained it by
-   2:08-3:08), 25H at 14-33 s in 15 of 30 on `0f8518b8e` (16 on `fbd076c73`, 3 on `e01f91cf8`); no
-   roster player's `dealt` jumps at the break. 9 of those 15 land in the snapshot a new Kor'kron
-   Vanquisher (37035) is first seen on the rampart above (z 200, 67 yd off), whose respawns also come
-   without one.
-4. 25H Vengeful Blast: the shade-cast hold left 1 of 59 blasts on `0f8518b8e` on a victim mid-cast (58
-   of 96 on `fbd076c73`); 71 deaths before the first tank death, the chase gap in
-   [Known gaps](#known-gaps).
-5. 25H phase 2: Frostbolt Volley 45 and her melee 30 non-tank deaths before the first tank death on
-   `0f8518b8e`, 22 of hers at the open ([Known gaps](#known-gaps)).
-6. Shadow Cleave: 34 non-tank deaths before the first tank death on `0f8518b8e`.
+1. 25H her melee at the phase 2 open: on `98994c87b` 23 of 30 pulls broke early, and before a tank had
+   her (1-29 s, median 19) she killed 128 non-tanks; her melee killed 137 before the first tank death
+   (93 pull-minutes) against 30 (114) on `0f8518b8e`. The pickup tank answers it.
+2. 25H adds: on `98994c87b`, before the first tank death, 110 fanatic losses (1.2 a pull-minute, 2.6 on
+   `0f8518b8e`), 34 on a loose-add pick (216 of 297), 35 non-tank deaths to lost adds (97); fanatic melee
+   55 and Shadow Cleave 21 non-tank deaths, nearly all in phase 2. Pickup holds: 6 of 233 phase 1 adds
+   never held, first hold median 3.3 s; on `0f8518b8e` both tanks on their stands at 44 of 64 later
+   waves, 84 of 94 entrance adds Misdirected (median +0.6 s, held +4.3 s).
+3. 25H phase 1 with no early break: 7 of 30 pulls on `98994c87b` (15 on `0f8518b8e`). Ranged on her
+   drain 0.17-0.44% a second with adds up (0-0.12), but each pull lost a tank to adds at 0:30-1:29
+   (1:16-9:01) and wiped at 57-72% mana by 2:29.
+4. The barrier breaks with no hit in the trace big enough, from 84-100% mana (`--barrier`): on
+   `98994c87b` 25N at 6-38 s in 26 of 30 pulls (28 on `0f8518b8e`, 26 on `e01f91cf8`; the rest drained
+   it by 2:08-3:08), 25H at 7-38 s in 23 of 30 (15 on `0f8518b8e`, 16 on `fbd076c73`, 3 on
+   `e01f91cf8`). Her health holds 99.3-100% across all 49 on `98994c87b`, so no single hit does it (the
+   excess over her mana would land on her health): her mana reaches 0 by a path the trace doesn't
+   record. On `0f8518b8e` 9 of 15 25H breaks landed in the snapshot a new Kor'kron Vanquisher (37035) is
+   first seen on the rampart above (z 200, 67 yd off), whose respawns also come without one.
+5. 25H Vengeful Blast: the shade-cast hold left 1 of 59 blasts on `0f8518b8e` on a victim mid-cast (58
+   of 96 on `fbd076c73`); 37 deaths before the first tank death on `98994c87b` (71 on `0f8518b8e`), the
+   chase gap in [Known gaps](#known-gaps).
+6. 25H phase 2: Frostbolt Volley 32 non-tank deaths before the first tank death on `98994c87b` (45 on
+   `0f8518b8e`); her own hits killed the first tank in 13 of 30 (melee, an unkicked Frostbolt, Volley).
 7. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
@@ -235,7 +242,8 @@ was on another target in 364.
 | Key | Shape | Says |
 |---|---|---|
 | `ldw.phase` | per bot | `1` while Mana Barrier holds, `2` after |
-| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
+| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `pickup` (her, for the pickup tank), `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
+| `ldw.pickup` | raid | The [pickup tank](#add-pickup)'s guid, `0` none |
 | `ldw.door` | per tank | `low` or `high` while it waits at that door stand, `none` |
 | `ldw.entrance` | add → tank | The bot tank an entrance add belongs to |
 | `ldw.md` | hunter → tank | The Misdirection duty on an entrance add; `0` released |
@@ -249,7 +257,9 @@ was on another target in 364.
 
 Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathwhisper.py`:
 `--phases`, `--barrier` (in `--summary`: the break and her mana just before it, or what was left; her mana
-drain a second with a live add and with none; ranged bots' phase 1 picks), `--targets`, `--cc` (each
+drain a second with a live add and with none; ranged bots' phase 1 picks), `--pickup` (in `--summary`:
+each phase 2 span of 1 s or more with her on no tank, the tank that ended it, the `ldw.pickup` tank with
+its yards to her and adds then, non-tank deaths to her melee in it), `--targets`, `--cc` (each
 Dominate Mind, its duty, every control aura with its offset and the time free of the 12 s), `--kicks`
 (each Frostbolt and its interrupter), `--dodges`, `--defensives`, `--brake` (both caps), `--adds` (in
 `--summary`: per wave the spawn points, time to the first tank hold and each tank's distance to the

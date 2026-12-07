@@ -34,6 +34,8 @@ struct LdwState
     uint32 mdSince = 0;
     uint32 mdUpdatedMs = 0;
 
+    RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
+
     uint32 scanMs = 0;
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> shades;

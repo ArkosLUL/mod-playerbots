@@ -91,7 +91,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 {
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const physical = melee || bot->getClass() == CLASS_HUNTER;
-    bool const onBarrier = !melee && boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    bool const onBarrier = !melee && IsHeroic(bot) && boss->HasAura(SPELL_LDW_MANA_BARRIER);
 
     Unit* best = nullptr;
     int bestTier = 0;
@@ -176,6 +176,12 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
     if (!barrier && boss->GetVictim() == bot)
     {
         why = "boss";
+        return boss;
+    }
+
+    if (!barrier && state.pickup.Get() == bot->GetGUID() && Usable(bot, boss))
+    {
+        why = "pickup";
         return boss;
     }
 

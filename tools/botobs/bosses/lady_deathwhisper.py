@@ -4,6 +4,7 @@
     lady_deathwhisper.py <file>              every section
     lady_deathwhisper.py <file> --phases     ldw.phase: 1 while Mana Barrier holds, 2 once it breaks
     lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, ranged picks
+    lady_deathwhisper.py <file> --pickup     phase 2: each span with her off a tank, the ldw.pickup tank, her kills
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
     lady_deathwhisper.py <file> --kicks      her Frostbolts and who held ldw.interrupter
@@ -19,10 +20,16 @@ What the generic views miss here:
 - **Phase 2 starts when the barrier breaks, not at 95% health.** The barrier tops her health up every
   second, so health stays full until her mana is gone; `ldw.phase` reads the aura. `--barrier` reads her
   mana column: `from 99.9%` is a break with no drain before it, and the drain splits snapshot pairs by
-  whether an add was alive in the earlier one. In phase 1 ranged bots stay on her (`boss`), casters
-  taking only a Reanimated Fanatic, so their pick shares show the rule held.
+  whether an add was alive in the earlier one. On heroic, in phase 1 ranged bots stay on her (`boss`),
+  casters taking only a Reanimated Fanatic, so their pick shares show the rule held.
+- **The break wipes her threat, so phase 2 opens with her on whoever hits her first.** `--pickup` reads
+  her rows' victim column from the break: each span of 1 s or more with her victim no tank (a row with
+  no victim keeps the state before it), how long until she was on a tank and which, the `ldw.pickup`
+  tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
+  last hit was her melee swing inside the span.
 - **`ldw.target` is the kind of unit picked, per bot.** Melee and hunters take the adherents first,
-  casters the fanatics; `boss` is her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
+  casters the fanatics; `boss` is her, `pickup` her for the tank going to take her, `loose`, `threat` and
+  `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -79,6 +86,9 @@ HUMAN_CALL = "ldw.humancall"
 DOOR = "ldw.door"
 ENTRANCE_TANK = "ldw.entrance"
 MISDIRECT = "ldw.md"
+PICKUP = "ldw.pickup"
+OFF_TANK_MIN_MS = 1000
+OFF_TANK_SHOWN = 5
 MISDIRECTION = 34477
 DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
@@ -378,6 +388,62 @@ def barrier_drain(trace: Trace) -> dict:
             "ranged": dict(ranged)}
 
 
+def her_melee_kill(death: dict, bosses: set[int]) -> bool:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
+    return bool(rewind) and rewind[-1][1] in bosses and not rewind[-1][2]
+
+
+def off_tank_stretches(trace: Trace) -> list[tuple]:
+    end = pull_end(trace)
+    broke = next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
+    if broke is None:
+        return []
+    bosses = boss_guids(trace)
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    latches = [(int(value), start, stop) for value, start, stop in latch_spans(trace, PICKUP, end) if value != "0"]
+    spans = []
+    open_at = None
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when < broke:
+            continue
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > 7}
+        her = next((rows[guid] for guid in bosses if guid in rows), None)
+        if not her or not her[7]:
+            continue
+        on_tank = trace.role(her[7]) == "tank"
+        if open_at is None and not on_tank:
+            open_at = when
+        elif open_at is not None and on_tank:
+            spans.append((open_at, when, her[7]))
+            open_at = None
+    if open_at is not None:
+        spans.append((open_at, None, None))
+
+    snaps = [rec for rec in trace.of("snap") if rec["t"] >= broke]
+    deaths = [death for death in combat_deaths(trace)
+              if trace.role(death.get("g")) != "tank" and her_melee_kill(death, bosses)]
+    out = []
+    for start, stop, tank in spans:
+        last = stop if stop is not None else end
+        if last - start < OFF_TANK_MIN_MS:
+            continue
+        pickup = None
+        latch = next(((guid, begin) for guid, begin, finish in latches if begin < last and finish > start), None)
+        if latch:
+            rec = next((rec for rec in snaps if rec["t"] >= latch[1]), None)
+            rows = {row[0]: row for row in rec.get("u", []) if len(row) > 7} if rec else {}
+            her = next((rows[guid] for guid in bosses if guid in rows), None)
+            picked = rows.get(latch[0])
+            yards = (round(((picked[1] - her[1]) ** 2 + (picked[2] - her[2]) ** 2) ** 0.5)
+                     if her and picked else None)
+            held = sum(1 for guid, row in rows.items() if guid in adds and row[5] > 0 and row[7] == latch[0])
+            pickup = (latch[0], yards, held)
+        dead = sum(1 for death in deaths if start <= death["t"] <= last)
+        out.append((start, stop, tank, pickup, dead))
+    return out
+
+
 def shade_blasts(trace: Trace) -> dict:
     """Vengeful Shades, their blasts and what pinned the victim, from the shade rows' victim column.
 
@@ -497,6 +563,27 @@ def show_barrier(trace: Trace) -> None:
     if total:
         shares = sorted(picks.items(), key=lambda row: -row[1])
         print("  ranged picks in phase 1: " + ", ".join(f"{value} {held * 100 // total}%" for value, held in shares))
+
+
+def show_pickup(trace: Trace) -> None:
+    print("PICKUP")
+    if not mine(trace):
+        return
+    rows = off_tank_stretches(trace)
+    if not any(value == "2" for value, _, _ in phase_steps(trace)):
+        print("  phase 2 never came")
+        return
+    end = pull_end(trace)
+    total = sum((stop if stop is not None else end) - start for start, stop, _, _, _ in rows)
+    print(f"  {len(rows)} phase 2 span(s) of 1 s or more with her off a tank, {total / 1000:.1f} s in all,"
+          f" {sum(row[4] for row in rows)} non-tank death(s) to her melee in them")
+    for start, stop, tank, pickup, dead in rows[:OFF_TANK_SHOWN]:
+        landed = (f"{(stop - start) / 1000:.1f} s, then on {trace.name(tank)}" if stop is not None
+                  else f"{(end - start) / 1000:.1f} s to the end")
+        latch = (f"pickup {trace.name(pickup[0])}"
+                 + (f" {pickup[1]} yd off" if pickup[1] is not None else "") + f" with {pickup[2]} add(s)"
+                 if pickup else "no pickup")
+        print(f"  {clock(start)}  {landed}; {latch}; {dead} dead to her melee")
 
 
 def show_targets(trace: Trace) -> None:
@@ -664,6 +751,7 @@ SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
     ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, ranged picks",
      show_barrier),
+    ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee", show_pickup),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),
     ("cc", "each Dominate Mind, its ldw.cc caster, the CC chain and the time free", show_cc),
     ("kicks", "her Frostbolts and who held ldw.interrupter", show_kicks),
@@ -674,7 +762,7 @@ SECTIONS = (
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("barrier", "adds", "shades")
+SUMMARY = ("barrier", "pickup", "adds", "shades")
 
 
 def main() -> int:
