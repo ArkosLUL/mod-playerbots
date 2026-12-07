@@ -16,6 +16,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PutricideStateWrite.h"
+#include "SpellAuras.h"
 #include "Timer.h"
 
 namespace IccPutricide
@@ -23,6 +24,8 @@ namespace IccPutricide
 namespace
 {
 constexpr uint8 CLOUD_REPICK_STACKS = 2;
+constexpr uint8 CLOUD_BLOAT_STACKS = 10;
+constexpr int32 CLOUD_BLOAT_TICK_MS = 2000;
 constexpr uint32 STATE_STALE_MS = 1000;
 
 PpState* LiveFind(PlayerbotAI* botAI)
@@ -89,6 +92,12 @@ bool IsHolder(Player* bot, PpState const& st) { return !st.holder.IsEmpty() && s
 bool IsTankHolder(Player* bot, PpState const& st) { return IsHolder(bot, st) && IsTankPlayer(bot); }
 
 bool CloudRepicking(Add const& cloud) { return cloud.victim.IsEmpty() || cloud.stacks <= CLOUD_REPICK_STACKS; }
+
+bool CloudSlowCovers(Add const& cloud, Aura const* slow)
+{
+    uint8 const stacks = CloudRepicking(cloud) ? CLOUD_BLOAT_STACKS : cloud.stacks;
+    return slow && slow->GetDuration() >= (stacks - CLOUD_REPICK_STACKS) * CLOUD_BLOAT_TICK_MS;
+}
 
 Creature* KiteCloud(PpState const& st, Player* bot)
 {

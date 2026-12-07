@@ -196,32 +196,36 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
-    bool spitBanked = false;
+    bool spitHeld = false;
     if (spit && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
         int32 const energy = static_cast<int32>(abo->GetPower(POWER_ENERGY));
         uint32 const slowId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_REGURGITATED_OOZE, abo);
         Creature* cloud = nullptr;
-        bool cloudSlowed = false;
+        bool cloudCovered = false;
+        bool cloudOpen = false;
         for (Add const& add : st->clouds)
         {
             Creature* unit = bot->GetMap()->GetCreature(add.guid);
             if (!unit || !unit->IsAlive() || !unit->IsInCombat())
                 continue;
 
-            if (unit->HasAura(slowId))
+            if (Aura const* slow = unit->GetAura(slowId))
             {
-                cloudSlowed = true;
+                bool const covers = CloudSlowCovers(add, slow);
+                cloudCovered = cloudCovered || covers;
+                cloudOpen = cloudOpen || !covers;
                 continue;
             }
 
-            spitBanked = spitBanked || energy >= cost;
+            cloudOpen = true;
             if (!cloud && !CloudRepicking(add) && !unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE) &&
                 abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
                 cloud = unit;
         }
 
+        spitHeld = energy >= cost && (cloudOpen || !cloudCovered);
         if (!abo->GetSpellHistory()->HasCooldown(spitId))
         {
             Creature* ooze = nullptr;
@@ -231,7 +235,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     ooze = unit;
 
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
-            if (!pick && ooze && (energy >= 2 * cost || (cloudSlowed && energy >= cost)))
+            if (!pick && ooze && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;
 
             if (pick)
@@ -244,7 +248,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         }
     }
 
-    if (st->puddles.empty() && !spitBanked)
+    if (st->puddles.empty() && !spitHeld)
     {
         plan.duty = PpAbomDuty::Exit;
         plan.cast = true;

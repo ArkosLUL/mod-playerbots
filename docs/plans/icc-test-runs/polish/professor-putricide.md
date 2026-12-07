@@ -47,10 +47,14 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   about half. Healers on `6fb528b18`: never under 20% mana alive, casting
   93-100% of their time alive: short of healing per second, not mana.
 - The abomination moves at 16 yd/s; a spit costs 45 energy, 12 eats; an exit
-  dismisses it and a new one starts at 0. On `d98c29b4a` 90 of 110 25N rides
-  reached 45, but the first (from 0:23, 60-100 energy) exits at 0:41-1:18,
-  before the first bloat (median 1:22): the abomination was up at it in 10
-  of 30 25N and 14 of 30 25H pulls.
+  dismisses it and a new one starts at 0. The spit is a 20 yd/s missile
+  slowing 20 s; the bloat loses a stack every 2 s, so a cloud re-picking
+  near the end of its slow runs its next chase unslowed. On `d98c29b4a` 90
+  of 110 25N rides reached 45, but 61 of 110 25N and 36 of 71 25H rides
+  exited holding a spit with no cloud slowed (median 72 and 64 energy); the
+  first (from 0:23) exits at 0:41-1:18, before the first bloat (median
+  1:22). The unslowed chases after those exits were caught 25 of 40 (157
+  dead) and 13 of 27 (92 dead).
 - Wipe shape on `d98c29b4a`: 25N dies to the first or second unslowed catch
   (Expunged Gas first deaths median 2:06, 6-9 stacks, 13-23 dead a catch);
   25H dies in P1 at 1:00-1:20 as eruptions finish worn players (health
@@ -75,12 +79,12 @@ Slime Puddle 37, Unbound Plague 23.
 ### Open failures, ranked
 
 1. **Expunged Gas** (614; 25N 412, 25H 202): unslowed clouds. The gated ride
-   throws its spit energy away before the next cloud; no kite outruns an
-   unslowed cloud. Waits on the round 4 question.
+   threw its spit energy away before the next cloud; no kite outruns an
+   unslowed cloud. Round 5 holds the spit (decision 24), untested.
 2. **Eruptions on worn players** (411) **and Transformation** (311): eruption
    deaths at a median 34% (25N) and 37% (25H) health. Decision 8's next steps
-   are heal choice, then a fifth healer; how the round 4 question is answered
-   moves the wear.
+   are heal choice, then a fifth healer; round 5's hold keeps the raid hit
+   up longer.
 3. **His melee** (180): long 25N pulls once both tanks are dead; on 25H a
    tank dies to him in P1 in some pulls (icch26, icch9, icch27 at 1:12-1:25).
 4. **Puddles on 25H** (Slime Puddle 4 to 37): melee following the ooze die
@@ -96,6 +100,7 @@ Slime Puddle 37, Unbound Plague 23.
 | 2 | One loose ranged group behind him, hunters behind it at 22 yd | holds on reach (starts past 15 yd 62-64% to 39-40%, hit 62% to 73-74%) |
 | 3 | Drive only while a puddle crowds the spot, exit once none is left | holds on the wear (uptime 90/72% to 44/40%, Transformation deaths 391 to 311), costs the spit: Expunged Gas 308 to 614, round 4 question |
 | 3 | With no spot clear, move the spot only for 2 yd more clearance | holds: no A-B-A flip within 3 s (50 in 3 pulls before) |
+| 5 | A rider holding 45 energy stays mounted until every live cloud's slow covers its chase above 2 stacks (decision 24); an ooze spit from 45 only then | untested |
 
 ### Rejected
 
@@ -125,27 +130,27 @@ Slime Puddle 37, Unbound Plague 23.
 - One loose ranged group on one side, hunters behind (decision 9, question
   a; built in round 2).
 - The loop runs without asking (decision 12).
+- The abomination is still ridden only while puddles crowd his spot, but a
+  rider holding 45+ energy stays mounted until the next cloud is slowed
+  (decision 24, round 4's question; built in round 5).
 - No done call.
 
 ### Open questions
 
-- Round 4: hold a ride for the cloud spit, drop the gate, or keep it (round 4
-  entry).
+- None.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h
 checks.
 
-## Round 4 (build `d98c29b4a`)
+## Round 5 (build `d98c29b4a`)
 
-**Read:** both window reports (25n job 1, 25h job 2); all 60 traces through
-`--chases` (each bloat's start gap, spit, abomination energy, end and catch
-gap; new), `--abom`, `--wear`, `--bursts`, `--spread`, the abomination's
-lifetime and peak energy per ride, kite reversals and stalls per chase, and
-a pure-pursuit sim of the kite disk.
+**Read:** both window reports again (25n job 1, 25h job 2; round 4 changed
+only the reader, so no newer window ran him); all 60 traces through the
+merged `--chases` and `--abom`, with the new rides view below.
 
-**Deaths by the blow,** per composition over its 10 pulls (all wipes, 25N
-2:03-5:29, 25H 1:34-3:12):
+**Deaths by the blow,** the same 60 wipes as round 4 (25N 2:03-5:29, 25H
+1:34-3:12):
 
 - 25N A: Expunged 115, Transformation 63, Eruption 38, melee 33, Bloat 23.
 - 25N B: Expunged 138, Eruption 59, melee 33, Transformation 26, Slime 16.
@@ -154,70 +159,58 @@ a pure-pursuit sim of the kite disk.
 - 25H B: Expunged 89, Eruption 61, Transformation 57, melee 37, Bloat 28.
 - 25H C: Eruption 77, Expunged 73, Transformation 65, Bloat 30, melee 29.
 
-**Previous verdict (the gate).** On its target it holds: Transformation
-uptime up to the first death 25N A 46%, B 40%, C 46% (90% before), 25H A
-40%, B 39%, C 42% (72%); its share of damage taken a median 44-52% (67-70%);
-eruption deaths' health 25N A 31%, B 30%, C 39%, 25H A 42%, B 37%, C 33%
-(29-33%). Transformation deaths 25N A 61 to 63, B 61 to 26, C 28 to 31, 25H
-A 101 to 69, B 75 to 57, C 65 to 65; eruption deaths 25N A 68 to 38, B 43
-to 59, C 39 to 55, 25H A 71 to 121, B 107 to 61, C 120 to 77. Watched cost:
-Regurgitated Ooze casts 25N 131 to 71, 25H 42 to 44; Expunged Gas 25N A 27
-to 115, B 46 to 138, C 102 to 159, 25H A 61 to 40, B 29 to 89, C 43 to 73;
-25H Slime Puddle 4 to 37, 25N Mutated Slime 46 to 35; 25N median duration
-6:02 to 3:39. One build, so no regression call, but the mechanism below is
-direct. Spot fallback: 0 A-B-A flips within 3 s on either window.
+**Stop rules:** 0 of 10 clean in every composition. Expunged Gas is picked
+for the second round (round 4 asked, this round builds), so not stuck.
 
-**Picked: Expunged Gas** (614 deaths). Chases on 25N: 166 bloats; with no
-spit on the cloud from 20 s before, 98, caught 42 (346 dead); spat 68,
-caught 11 (73 dead). 25H: 138; unslowed 77, caught 21 (179 dead); spat 61,
-caught 3 (23). 25N catch stacks: 6 killed 121 in 17 catches, 7 183 in 14, 8
-38 in 3, 9 64 in 3, 5 or fewer 13 in 16.
+**Previous verdict:** round 4 changed only the reader; with no newer build
+the round 3 gate's verdict stands (holds on the wear, costs the spit).
 
-Root cause, two parts. (1) The cloud reaches its kiter at 9.4 yd (median
-snapshot gap before the catch; 25N 53, 25H 24, quartiles 9.0-9.7). With
-that reach the sim (36 yd disk, cloud 8.05, kiter 7) catches the current
-leg rule in a median 7.4 s (9.6 s with 5 s of Nitro Boosts, as the traces
-show bots using), and a farthest-endpoint rule the same; real unslowed
-catches median 7-10 s, d0 40-50 yd sooner (7.7 s). Kiters react in 0.22 s,
-stall 3% of the chase, reverse legs 3+ times in 6 of 162 25N chases: the leg
-rule is not the loss. Example iccn14 B `631_18_…_1796660211`: Icnoaj
-bloated at 1:48.5 58.3 yd off, ran the wall at 17.5 yd/s, caught at 1:55.8
-at 7 stacks, 20 dead. (2) Only the slow saves a chase, and the gate discards it.
-`PutricideAbomination.cpp:247-252` exits once no puddle is left unless a
-spit's energy is held while an unslowed cloud lives; before the first cloud
-none lives. iccn5 B `631_2_…_1796660192`: ride 0:23.9-1:04.4 peaked at 92
-(two spits); the 1:24.1 bloat ran unslowed, caught at 6 stacks, 4 dead; a
-new ride at 1:33.9 had 0 energy at the 1:36.7 bloat, caught at 9 stacks
-after 2.3 s, 18 dead. Abomination up at the first bloat: 25N 10 of 30, 25H
-14 of 30.
+**Picked: Expunged Gas** (614), the fix decision 24 orders. The merged
+`--chases` reproduces round 4: 25N unslowed 98, caught 42 (346 dead), spat
+68, caught 11 (73); 25H unslowed 77, caught 21 (179), spat 61, caught 3
+(23). New `--abom` rides: 25N 110 (101 exits, 6 lost with the driver, 3 at
+the pull's end), 61 exiting with 45+ energy and no cloud spat in their last
+20 s (median 72); 25H 71 (65, 5, 1), 36 such (median 64). The chases that
+followed those exits with no abomination up, unslowed:
 
-**Classified: plan change.** Keeping the abomination up with a spit's
-energy until the next cloud overrides the user's "drive only while puddles
-crowd the spot". No strategy change this round.
+| | chases | caught | dead |
+|---|---|---|---|
+| 25N A / B / C | 15 / 11 / 14 | 7 / 6 / 12 | 49 / 33 / 75 |
+| 25H A / B / C | 6 / 12 / 9 | 5 / 5 / 3 | 11 / 60 / 21 |
 
-**Question (round 4).** Putricide's cloud can't be outrun in his room: it
-reaches its kiter at 9.4 yd, so an unslowed chase ends in 7-10 s at 6-7
-stacks, killing 7-13 on 25N each time; only the abomination's spit saves it.
-The round 3 gate (drive only while puddles crowd his spot) halved the
-abomination's raid hit (uptime to the first death 90/72% to 44/40%,
-Transformation deaths 391 to 311) but each ride exits with its spit unused:
-the first banks 60-100 energy by 0:41-1:18 and leaves before the first cloud
-at about 1:22. Expunged Gas deaths went 308 to 614, and 25N pulls end at
-3:39 instead of 6:02. Options: (a) keep the gate, but a ride holding a
-spit's energy stays mounted, slashing, until the next cloud's chase is spat
-(likely up most of P1 again, energy still lost on other exits); (b) drop the
-gate and drive all of P1-P2 as on `3a80eba9f`, then work the raid hit
-through heal choice and, if needed, a fifth healer (decision 8); (c) keep
-the gate and accept the catches. Recommended: (a), the smallest change that
-targets the loss and keeps the gate's savings when no spit is banked;
-`--chases` and `--wear` then show what the slows win against the hit.
+A ride up with 45+ at the bloat yet no spit came 3 times in 175 unslowed
+chases, so range and sight are not the loss.
 
-**Reader:** `--chases` (each bloat: the gap to its cloud as it landed, the
-first spit on it from 20 s before, the abomination's energy, caught / kiter
-died / ran out / dropped, the gap at the catch; caught counts unslowed and
-spat; a kiter revived earlier reads `died` too). Not in the `--summary`.
-36 tests pass.
+Second cause, same gate: any slow on a cloud counted as spent. icch30
+`631_55_…_1796660291`: Icigab spat the cloud chasing Icigat at 1:24.69; it
+re-picked Icigag at 1:44.78 with its 20 s slow (a 20 yd/s missile) nearly
+gone; Icigab, eating until 1:38 and at 99 energy, exited at 1:46.6 because
+the old loop skipped a slowed cloud (`PutricideAbomination.cpp:213-217` on
+`d98c29b4a`) and saw no unslowed one; the chase was caught at 6 stacks
+after 8.8 s, 19 dead.
 
-**Next window should show:** nothing new for Putricide until the question
-is answered; a re-pull of this build checks the Expunged Gas and
-`--chases` figures above for spread.
+**Classified:** decision 24 (round 4's question), now a bug against it.
+
+**Fix** (`src/Ai/Raid/ICC/Putricide/` only, no shared code):
+
+- `PutricideAbomination.cpp:228`: `spitHeld` is 45+ energy while some live
+  cloud is not covered or none is; with no puddle left the rider exits only
+  without it (`:251`), and spits an ooze from 45 only without it (`:238`).
+- `PutricideState.cpp:96` `CloudSlowCovers`: a slow covers a cloud while
+  its remaining duration reaches the victim's bloat down to 2 stacks at 2 s
+  a stack, 16 s for a cloud re-picking (2 stacks, the spit's and the melee's
+  threshold).
+
+**Reader:** `--abom` lists each ride: first and last snapshot, peak and last
+energy, how it ended (`exit` noted up to 3 s before, `died`, `phase 3`,
+`pull end`, `lost`), and marks `holding a spit` an exit with 45+ and no
+cloud spat in its last 20 s. Not in the `--summary`. 38 tests pass;
+pb-check green.
+
+**Next window should show:** `--abom` exits holding a spit near 0 (61 and
+36), bar a riding tank leaving to pick him up; `--chases` unslowed chases
+with no abomination up well under 25N 62, 25H 56, so Expunged Gas deaths
+under 412 and 202. Watched cost: Transformation uptime to the first death
+above 44/40% and its deaths (120/191) and eruption deaths (152/259) up; on
+25H slowed kiters die to their own bloat (47 of 61 spat chases), so Bloat
+deaths (88) may rise. Judge per composition.

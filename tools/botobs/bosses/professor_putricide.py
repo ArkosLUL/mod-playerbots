@@ -6,7 +6,7 @@
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver and its duty, every Regurgitated Ooze cast and its cloud's chase
+    professor_putricide.py <file> --abom     the driver and its duty, each ride's energy and end, every Regurgitated Ooze cast and its cloud's chase
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
@@ -107,6 +107,8 @@ GAS_CLOUD = 37562
 ABOMINATIONS = (37672, 38285)
 ENERGY = 3
 SLOW_MS = 20000
+EXIT_MS = 3000
+SPIT_ENERGY = 45
 
 
 def mine(trace: Trace) -> bool:
@@ -296,6 +298,15 @@ def show_abom(trace: Trace) -> None:
     counts = duty_counts(trace)
     if counts:
         print("  duty switches: " + ", ".join(f"{duty} {n}" for duty, n in sorted(counts.items())))
+    rides = ride_rows(trace)
+    if rides:
+        print(f"  {len(rides)} ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
+              f"  marks an exit with {SPIT_ENERGY}+ energy and no cloud spat in its last 20 s")
+        for ride in rides:
+            held = ", holding a spit" if ride["end"] == "exit" and ride["last"] >= SPIT_ENERGY \
+                and not ride["slowed"] else ""
+            print(f"    {clock(ride['start']):>9}  {clock(ride['stop']):>9}  peak {ride['peak']:>3.0f}  "
+                  f"last {ride['last']:>3.0f}  {ride['end']}{held}")
     spits = spit_rows(trace)
     if not spits:
         print("  no Regurgitated Ooze cast")
@@ -328,6 +339,40 @@ def bloat_at(trace: Trace, cloud: int, when: int) -> tuple[int, int] | None:
 def spit_rows(trace: Trace) -> list[tuple[int, int, tuple[int, int] | None]]:
     return [(rec["t"], rec.get("tgt", 0), bloat_at(trace, rec.get("tgt", 0), rec["t"]))
             for rec in trace.of("cast") if rec.get("sp") in REGURGITATED_OOZE]
+
+
+def ride_rows(trace: Trace) -> list[dict]:
+    seen: dict[int, dict] = {}
+    last_snap = 0
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        last_snap = rec["t"]
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) not in ABOMINATIONS or len(row) <= 13 or row[12] != ENERGY:
+                continue
+            ride = seen.setdefault(row[0], {"start": rec["t"], "peak": 0.0})
+            ride.update(stop=rec["t"], last=row[13], peak=max(ride["peak"], row[13]))
+    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
+    dead = {rec["g"] for rec in trace.of("death")}
+    exits = [rec["t"] for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")) == "exit"]
+    spits = [when for when, target, _ in spit_rows(trace) if trace.entries.get(target) == GAS_CLOUD]
+    rides = []
+    for guid, ride in sorted(seen.items(), key=lambda item: item[1]["start"]):
+        stop = ride["stop"]
+        if guid in dead:
+            ride["end"] = "died"
+        elif any(stop - EXIT_MS <= when <= stop + BURST_MS for when in exits):
+            ride["end"] = "exit"
+        elif third is not None and stop >= third:
+            ride["end"] = "phase 3"
+        elif stop == last_snap:
+            ride["end"] = "pull end"
+        else:
+            ride["end"] = "lost"
+        ride["slowed"] = any(stop - SLOW_MS <= when <= stop for when in spits)
+        rides.append(ride)
+    return rides
 
 
 def chase_rows(trace: Trace) -> list[dict]:
@@ -722,7 +767,7 @@ SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty and each Regurgitated Ooze cast", show_abom),
+    ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast", show_abom),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
      show_chases),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),

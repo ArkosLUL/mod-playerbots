@@ -293,6 +293,38 @@ class Chases(unittest.TestCase):
             "  caught: 1 of 1 unslowed, 0 of 1 slowed; gap at the catch median 9.5 yd\n"))
 
 
+SECOND_ABOMINATION = CREATURE | 901
+
+
+def ridden(spits: bool = True) -> list[dict]:
+    records = chased() + [{"t": 1, "e": "unit", "g": SECOND_ABOMINATION, "en": 38285, "n": "Mutated Abomination"}]
+    for when, guid, energy in ((-5000, ABOMINATION, 0.0), (10000, ABOMINATION, 0.0), (50000, ABOMINATION, 92.0),
+                               (79800, ABOMINATION, 47.0), (150000, SECOND_ABOMINATION, 12.0),
+                               (205000, SECOND_ABOMINATION, 30.0)):
+        records.append({"t": when, "e": "snap",
+                        "u": [[guid, 4356.0, 3190.0, 389.4, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 3, energy]]})
+    return records if spits else [rec for rec in records if rec.get("e") != "cast"]
+
+
+class Rides(unittest.TestCase):
+    def test_rows_read_energy_end_and_slow(self):
+        rows = pp.ride_rows(load(ridden()))
+        self.assertEqual([(row["start"], row["stop"], row["peak"], row["last"], row["end"], row["slowed"])
+                          for row in rows],
+                         [(10000, 79800, 92.0, 47.0, "exit", True), (150000, 205000, 30.0, 30.0, "phase 3", False)])
+
+    def test_an_exit_with_no_cloud_spat_holds_a_spit(self):
+        self.assertEqual(printed(pp.show_abom, load(ridden(spits=False))), (
+            "ABOMINATION\n"
+            "  driver: none@0:00.100, Aegis@0:02.000, none@3:20.100\n"
+            "  duty switches: drink 1, eat 1, exit 1, slash 2, spit 1\n"
+            "  2 ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
+            "  marks an exit with 45+ energy and no cloud spat in its last 20 s\n"
+            "     0:10.000   1:19.800  peak  92  last  47  exit, holding a spit\n"
+            "     2:30.000   3:25.000  peak  30  last  30  phase 3\n"
+            "  no Regurgitated Ooze cast\n"))
+
+
 class Bursts(unittest.TestCase):
     def test_rows_group_hits_and_name_the_victim(self):
         rows = pp.burst_rows(load(pull()))
