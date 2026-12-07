@@ -31,13 +31,14 @@ int8 StandInTier(Player* member)
 
     switch (member->getClass())
     {
-        case CLASS_WARLOCK:
-            return 0;
         case CLASS_DEATH_KNIGHT:
+            return 0;
         case CLASS_PALADIN:
             return 1;
+        case CLASS_WARLOCK:
+            return 2;
         default:
-            return PlayerbotAI::IsRanged(member) ? 2 : -1;
+            return PlayerbotAI::IsRanged(member) ? 3 : -1;
     }
 }
 

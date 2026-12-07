@@ -16,6 +16,7 @@
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
+    blood_prince_council.py <file> --standins  per non-tank holding Keleseth: class, hold, lances and stacks, death
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
@@ -80,6 +81,9 @@ What the generic views miss here:
 - **`--nucleus` also reads the owner's feet**: nucleus and stand walks issued while it held Keleseth, `flips`
   between the two (a walk loop), its time moving and its highest Shadow Prison tick, which on heroic grows
   with every second it moves.
+- **`--standins` is Keleseth's stand-ins**: every member outside the tank role that held his bit, in the
+  order they took him, with the roster's class; a death counts until 1 s past its last hold, since the
+  hold ends at the next duty deal after it.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -145,6 +149,8 @@ LANDING_HEIGHT_YD = 6.0
 DAIS_X = radius("DAIS_X")
 SHOT_REACH = {False: radius("NODE_SHOT_REACH"), True: radius("HUNTER_SHOT_REACH")}
 CLASS_HUNTER = 3
+CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
+               8: "mage", 9: "warlock", 11: "druid"}
 THROWN_YD = 20.0
 THROWN_MS = 2500
 VALANAR_SPOT = anchor("ICC_BPC_VALANAR_SPOT")
@@ -157,6 +163,7 @@ KELESETH = 37972
 OWNER_MELEE_YD = 5.0
 FLICK_LANCE_TAIL_MS = 1000
 FLICK_LINES = 8
+STANDIN_STACKS_LISTED = 4
 
 
 def mine(trace: Trace) -> bool:
@@ -957,6 +964,65 @@ def show_flicks(trace: Trace) -> None:
           f" of his hold")
 
 
+def class_name(value) -> str:
+    return CLASS_NAMES.get(value, str(value)) if isinstance(value, int) else str(value or "?")
+
+
+def death_mechanic(trace: Trace, death: dict) -> str:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
+    if not rewind:
+        return f"killed by {trace.name(death.get('killer'))}"
+    name = trace.spell(rewind[-1][2])
+    return f"melee from {trace.name(rewind[-1][1])}" if name == "melee" else name
+
+
+def standin_rows(trace: Trace) -> list[dict]:
+    owners = {guid: spans for guid, spans in owned_intervals(trace, KELESETH_BIT).items()
+              if trace.role(guid) != "tank"}
+    if not owners:
+        return []
+    classes = {member["g"]: class_name(member.get("c")) for member in trace.header.get("roster", [])}
+    rows = {guid: {"guid": guid, "cls": classes.get(guid, "?"), "start": spans[0][0],
+                   "held": sum(stop - start for start, stop in spans), "stacks": [], "died": None, "by": None}
+            for guid, spans in owners.items()}
+    beams: dict[int, set] = collections.defaultdict(set)
+    for rec in trace.records:
+        event = rec.get("e")
+        if event == "aura" and rec.get("sp") == SHADOW_RESONANCE:
+            if rec.get("r"):
+                beams[rec["d"]].discard(rec.get("s"))
+            else:
+                beams[rec["d"]].add(rec.get("s"))
+        elif event == "dmg" and rec.get("sp") in EMPOWERED_LANCES and rec.get("d") in rows:
+            if within(owners[rec["d"]], rec["t"]):
+                rows[rec["d"]]["stacks"].append(len(beams[rec["d"]]))
+    for death in combat_deaths(trace):
+        row = rows.get(death["g"])
+        if row and row["died"] is None and row["start"] <= death["t"] <= owners[death["g"]][-1][1] + FLICK_LANCE_TAIL_MS:
+            row["died"], row["by"] = death["t"], death_mechanic(trace, death)
+    return sorted(rows.values(), key=lambda row: (row["start"], trace.name(row["guid"])))
+
+
+def show_standins(trace: Trace) -> None:
+    if refuse(trace, "STANDINS"):
+        return
+    rows = standin_rows(trace)
+    if not rows:
+        print("  nobody outside the tank role held Keleseth")
+        return
+    print("  per member outside the tank role that held Keleseth: its class, from when, how long, Empowered Shadow"
+          "\n  Lances on it and its Shadow Resonance stacks as each landed, its death while it held him\n")
+    for row in rows:
+        stacks = row["stacks"]
+        spread = ", ".join(map(str, stacks)) if len(stacks) <= STANDIN_STACKS_LISTED else f"{min(stacks)}-{max(stacks)}"
+        lances = f"  lances {len(stacks)} at {spread}" if stacks else "  lances 0"
+        died = f"  died {clock(row['died'])} {row['by']}" if row["died"] is not None else ""
+        print(f"    {trace.name(row['guid'])}  {row['cls']}  {clock(row['start'])}  {row['held'] / 1000:.1f} s"
+              f"{lances}{died}")
+    classes = collections.Counter(row["cls"] for row in rows)
+    print(f"  {len(rows)} stand-ins: {counted(classes)}; died holding him {sum(row['died'] is not None for row in rows)}")
+
+
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
     """`(guid, holds, held ms)` per bot the threat brake held, by name."""
     rows = []
@@ -1070,6 +1136,7 @@ SECTIONS = (
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
+    ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, death", show_standins),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

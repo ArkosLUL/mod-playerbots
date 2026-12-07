@@ -323,3 +323,85 @@ phase; `--lances` the owner at 2-3 stacks at his first phase. The first
 empowered lance may still kill it (Q3). 25N: `--offspot` far fewer spans
 with time alone than 24 of 71 and under 74 s, fewer tank deaths in them
 (7), and clean A 8, B 8, C 10 kept.
+
+## Round 6 (build `a0320f695`)
+
+Read: `w134-blood-prince-council-25n-job1.md`, `w134-…-25h-job2.md` (r5 on a
+server with core crash fix `d1a1b5463`, nothing else changed); traces
+`631_<1-30>_blood-prince-council_17966772…/73…` (25N) and `631_<31-57>_…`
+(25H), against `4f95646ef`'s 60, by `--tanks`, `--lances`, `--nucleus`,
+`--offspot`, `--balls`, `--landings` and the new `--flicks`; scratch scans of
+Keleseth's distance to his spot and his owner, his victim changes against the
+brake, lance deaths by victim, the first 25H stand-in's fate and walks;
+`631_85_…_1796673657` row by row for the totem ball.
+
+Deaths: 25N Taldaram melee 77, ESL 68 (15 pulls), Valanar melee 54, Flames
+42 (6 pulls), Shadow Lance 5, Kinetic Bomb 1, Sparks 1; six wipes. 25H ESL
+331, Shadow Prison 186, Taldaram melee 100, Valanar melee 67, Kinetic Bomb
+50, Shadow Lance 49, Flames 23, Sparks 10, Empowered Shock Vortex 7, Shock
+Vortex 6, Empowered Flare 5, Shadow Resonance 2; no kill.
+
+**What r5 cost at 25N:** nothing traceable to r5. Fix 1 runs only for an
+owner that grabs nuclei by damage: `NucleusGrab` returns none for a tank
+(`GrabsBySpell`), so 25N's Keleseth tank walks as before; fix 2 moves only
+healers. The drop came with Keleseth leaving his owner more in every design:
+flicks A 7→16, B 6→19, C 11→20, 12→33 killed, the owner within 5 yd of him
+53/48/49%→42/45/36% of his hold. Its cause predates r5 (below), and 25N
+clean has moved 5-10 per design over four builds: one build is no trend.
+
+**r5 verdict.** Fix 1 (stand-in walk loop), by the 25H stand-in's walks:
+held at A, B and C. Flips between nucleus and stand walks before 0:46
+13.6→2.6, 9.5→2.3, 6.5→2.2 a pull; moving 20.1→14.2 s; first stand-in
+deaths to Shadow Prison 10→2, plain lances 11→5, so it reaches his phase and
+his first empowered lance kills it, 17 of 27 against 9 of 30 (Q3). Shadow
+Prison overall 5.9→6.9 a pull, with pulls 37 s longer. Fix 2 (healer walk),
+by `--offspot` at 25N: flat. Spans with no healer within 38 yd 24 of 71→36
+of 86, 74→80 s alone, tank deaths in them 7→12; by design A 41.5→21.3 s,
+B 16.9→21.9, C 15.8→37.0. Landings rose 2.4→3.0 a pull, hence more spans.
+
+**Picked: Empowered Shadow Lance on members other than a living owner (25N
+34 of 68, 25H 171 of 331).** At 25N his melee owner seldom melees him.
+Keleseth's AI casts from 10 yd (`AttackStartCaster(who, 10.0f)`), so he
+stops about 13 yd off his victim (10 yd plus both combat reaches). With his
+tank on its spot he stood 12.5-14.5 yd off the spot 84% of the time it
+parked there, past `KELESETH_PARKED` (12 yd): `kelesethParked` stayed false,
+the tank kept its stand and held him by Faerie Fire and taunts alone, within
+5 yd of him 41% of his hold (pull median about 50% with no flick, 23% with
+one). The brake holds DPS at 90% of the owner's threat and frees them at
+80%, but their DoTs, bleeds and procs keep landing (Ignite, Explosive Shot,
+Wandering Plague, Deep Wounds) past the 110% melee pull: 55 flicks in his
+phase, 45 onto braked bots, 33 of them killed. A bug: the strategy means a
+melee owner fights him at his spot.
+
+**Fix 1:** `KELESETH_PARKED` 12→15 yd, `KELESETH_DRIFTED` 16→19
+(`BloodPrincesTick.cpp`): parked 13 yd off, the melee owner is let go, walks
+into melee and holds him by its full rotation; dragged back past 19 yd. A
+ranged stand-in keeps the spot, so 25H is unchanged while a warlock holds
+him. Same at 10 and 25; a human tank holds him as he likes.
+
+**Fix 2 (asked):** a ball whose victim is a bot's totem or minion chases
+that bot (`ChasedPlayer` through `GetCharmerOrOwnerPlayerOrPlayerItself`,
+`BloodPrincesFlames.cpp`). Taldaram picks a player, but the ball follows
+threat: on `631_85` a Ball of Inferno Flame chased shaman Icidaj's Healing
+Stream Totem and its Flames killed him. The owner now walks clear, the totem
+counted as a player to clear (`bpc.ball` `… minion …`); soakers line up on
+the path to the ball's victim, the owner left out. A pet fighting a prince is
+not called back (Known gaps). Review: the Inferno catch button keys on where
+the ball lands, so an owner 16.5 yd clear of its totem or minion keeps its
+cooldown (`BloodPrincesDefensives.cpp`).
+
+Not picked: Felguard nucleus thefts (150 at 25N after the first phase,
+`--thefts`); Flames from Inferno victims near the pair tank (25N 42 on 6
+pulls); the brake's margin itself, which at 25H takes Keleseth off the
+warlock (Q3 first).
+
+Reader: `--flicks` (new): each time Keleseth's victim leaves a living owner
+in his phase, to whom, braked or not, the owner's distance, Empowered Shadow
+Lances on that member until he left it, kills; the owner's time within 5 yd
+of him; with tests, not in `--summary`. Shared code: none.
+
+**Next window should show:** 25N `--flicks` far fewer than 55 (45 braked)
+and the owner within 5 yd of Keleseth most of his hold (41%); lance deaths on
+others with an owner alive far under 34 of 68; clean back toward A 8, B 8,
+C 10. 25H as on `a0320f695` (ranged stand-in). `--balls` `minion` spans with
+the totem's owner stepping clear, and no Flames death to a totem's ball.
