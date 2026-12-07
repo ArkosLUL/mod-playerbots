@@ -197,6 +197,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
     bool spitHeld = false;
+    bool spitInFlight = false;
     if (spit && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
@@ -226,7 +227,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         }
 
         spitHeld = energy >= cost && (cloudOpen || !cloudCovered);
-        if (!abo->GetSpellHistory()->HasCooldown(spitId))
+        spitInFlight = abo->GetSpellHistory()->HasCooldown(spitId);
+        if (!spitInFlight)
         {
             Creature* ooze = nullptr;
             for (Creature* unit : Resolve(bot, st->oozes))
@@ -248,7 +250,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         }
     }
 
-    if (st->puddles.empty() && !spitHeld)
+    // exiting dismisses the abomination, which cancels a spit still in flight
+    if (st->puddles.empty() && !spitHeld && !spitInFlight)
     {
         plan.duty = PpAbomDuty::Exit;
         plan.cast = true;

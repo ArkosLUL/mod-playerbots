@@ -100,7 +100,7 @@ Slime Puddle 37, Unbound Plague 23.
 | 2 | One loose ranged group behind him, hunters behind it at 22 yd | holds on reach (starts past 15 yd 62-64% to 39-40%, hit 62% to 73-74%) |
 | 3 | Drive only while a puddle crowds the spot, exit once none is left | holds on the wear (uptime 90/72% to 44/40%, Transformation deaths 391 to 311), costs the spit: Expunged Gas 308 to 614, round 4 question |
 | 3 | With no spot clear, move the spot only for 2 yd more clearance | holds: no A-B-A flip within 3 s (50 in 3 pulls before) |
-| 5 | A rider holding 45 energy stays mounted until every live cloud's slow covers its chase above 2 stacks (decision 24); an ooze spit from 45 only then | untested |
+| 5 | A rider holding 45 energy stays mounted until every live cloud's slow covers its chase above 2 stacks (decision 24); an ooze spit from 45 only then; no exit while a spit flies | untested |
 
 ### Rejected
 
@@ -201,6 +201,15 @@ after 8.8 s, 19 dead.
   a stack, 16 s for a cloud re-picking (2 stacks, the spit's and the melee's
   threshold).
 
+**Review fix:** the exit dismisses the abomination and cancels a spit still
+in flight (`Unit::CleanupBeforeRemoveFromMap`), and a held ride with no
+puddle spits from 45-89, so it would exit the next tick and lose the slow. On
+`d98c29b4a` and the two builds before, all 5 clouds still chasing after an
+exit within their spit's flight ran on at 8 yd/s. The spit's cooldown stamp
+now spans its flight (`PutricideActions.cpp` `SpitRecoveryMs`) and the exit
+waits it out (`PutricideAbomination.cpp` `spitInFlight`); `--abom` marks a
+spit an exit cancelled.
+
 **Reader:** `--abom` lists each ride: first and last snapshot, peak and last
 energy, how it ended (`exit` noted up to 3 s before, `died`, `phase 3`,
 `pull end`, `lost`), and marks `holding a spit` an exit with 45+ and no
@@ -208,7 +217,7 @@ cloud spat in its last 20 s. Not in the `--summary`. 38 tests pass;
 pb-check green.
 
 **Next window should show:** `--abom` exits holding a spit near 0 (61 and
-36), bar a riding tank leaving to pick him up; `--chases` unslowed chases
+36), bar a riding tank leaving to pick him up, and no spit cancelled; `--chases` unslowed chases
 with no abomination up well under 25N 62, 25H 56, so Expunged Gas deaths
 under 412 and 202. Watched cost: Transformation uptime to the first death
 above 44/40% and its deaths (120/191) and eruption deaths (152/259) up; on

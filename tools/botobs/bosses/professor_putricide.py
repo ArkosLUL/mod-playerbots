@@ -6,7 +6,7 @@
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver and its duty, each ride's energy and end, every Regurgitated Ooze cast and its cloud's chase
+    professor_putricide.py <file> --abom     the driver, duties, rides, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
@@ -109,6 +109,8 @@ ENERGY = 3
 SLOW_MS = 20000
 EXIT_MS = 3000
 SPIT_ENERGY = 45
+SPIT_SPEED = 20.0
+MISSILE_MIN_YD = 5.0
 
 
 def mine(trace: Trace) -> bool:
@@ -311,7 +313,9 @@ def show_abom(trace: Trace) -> None:
     if not spits:
         print("  no Regurgitated Ooze cast")
         return
-    print(f"  {len(spits)} Regurgitated Ooze cast(s), each with the chase its cloud was on")
+    print(f"  {len(spits)} Regurgitated Ooze cast(s), each with the chase its cloud was on; cancelled marks an exit\n"
+          f"  before the missile ({SPIT_SPEED:.0f} yd/s) landed, since dismissing the abomination cancels it")
+    cut = cancelled_spits(trace)
     for when, target, chase in spits:
         if target not in trace.entries or trace.entries[target] != GAS_CLOUD:
             shown = "-"
@@ -319,7 +323,27 @@ def show_abom(trace: Trace) -> None:
             shown = "no victim"
         else:
             shown = f"chasing {trace.name(chase[0])} at {chase[1]} stacks"
+        if when in cut:
+            shown += f", cancelled by the exit {cut[when] / 1000:.1f} s later"
         print(f"    {clock(when):>9}  {trace.name(target)}  {shown}")
+
+
+def cancelled_spits(trace: Trace) -> dict[int, int]:
+    at = rows_before(trace)
+    exits = sorted(rec["t"] for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")) == "exit")
+    cut = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in REGURGITATED_OOZE:
+            continue
+        seen = at(rec["t"])
+        caster, target = seen.get(rec.get("s")), seen.get(rec.get("tgt"))
+        after = next((when - rec["t"] for when in exits if when >= rec["t"]), None)
+        if not caster or not target or after is None:
+            continue
+        flight = max(MISSILE_MIN_YD, math.dist(caster[1:4], target[1:4])) / SPIT_SPEED * 1000
+        if after < flight:
+            cut[rec["t"]] = after
+    return cut
 
 
 def bloat_at(trace: Trace, cloud: int, when: int) -> tuple[int, int] | None:
@@ -767,7 +791,7 @@ SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast", show_abom),
+    ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast, cancelled or not", show_abom),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
      show_chases),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
