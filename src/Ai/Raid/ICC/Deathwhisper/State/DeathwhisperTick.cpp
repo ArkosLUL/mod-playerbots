@@ -10,6 +10,7 @@
 
 #include "CellImpl.h"
 #include "DeathwhisperBrake.h"
+#include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperStateWrite.h"
@@ -98,6 +99,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwUpdateCcDuties(botAI, state);
     Scan(state, boss);
     LdwUpdatePickup(bot, boss, state);
+    LdwUpdateCleaveStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);

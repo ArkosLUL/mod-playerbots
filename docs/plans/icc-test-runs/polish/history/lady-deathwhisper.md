@@ -244,3 +244,77 @@ the trend, the rule goes heroic only (decision 29).
   hold both tanks on a wave when the barrier breaks.
 - 25N: A 10, B 10, C 10 clean, kills 1:47-4:13, 0-2 deaths, no Vengeful Blast
   death.
+
+## Round 4 (`98994c87b`)
+
+**Read.** `w132-lady-deathwhisper-25n-job3.md`,
+`w132-lady-deathwhisper-25h-job4.md`; `--barrier --pickup --adds` over all 60
+traces and the 30 25H of `0f8518b8e`; scratch scripts for non-tank deaths
+before the first tank death by blow, phase 1 deaths per build, each tank's
+pick, adds and yards through the 25H opens (`631_93`, `631_96` row by row),
+the first tank's killer, NPC casts before each break.
+
+**Deaths.** 25N: 30 kills, 0-7 deaths, 30 in all (16 on `0f8518b8e`): her
+melee 7 (ranged at the open, 0:14-0:46), fanatic melee 7, Shadow Cleave 5,
+Consecration 3; 4 tanks died to fanatics in phase 1 (0:28-1:29). 25H: 30
+wipes, 28-33 deaths; a pull: fanatic melee 8.4 (11.0), her melee 7.1 (2.8),
+Shadow Cleave 3.8, Frostbolt Volley 2.5, Vengeful Blast 1.8 (2.5). Non-tank
+deaths before the first tank death (93 pull-minutes, 114 on `0f8518b8e`): her
+melee 137 (30), fanatic melee 55 (130), Vengeful Blast 37 (71), Frostbolt
+Volley 32 (45), Shadow Cleave 21 (34).
+
+**Picked.** Her melee at the phase 2 open. 23 of 30 25H pulls broke early
+(15 on `0f8518b8e`); `--pickup` open spans 1.1-29.0 s, median 19.0, with 128
+non-tank deaths (19 in 15 opens on `0f8518b8e`). 25N opens median 3.8 s, 6
+deaths.
+
+Root cause: `TankPick` (`DeathwhisperTargets.cpp:167` on the base) takes her
+only once she is on the tank or no add is left to it, and at the break both
+tanks hold adds (`ldw.target` `held` through the span). On heroic nobody can
+taunt her, and the brake (`UpdateBrake`) holds damage dealers at 90% of a tank
+that never comes, so she walks the threat ladder of the ranged. `631_93` 0:28:
+Ichbam 36 yd off with 4 adds, Ichbaa 57 yd with 2; she kills 10 non-tanks in
+28.6 s, Ichbam picks her at +24.3 once its adds are dead. Decision 29 feeds it:
+ranged pick her 95-97% of phase 1, so every one is on her at the reset.
+
+**Fix (bug: a tank is meant to take her).** `LdwUpdatePickup`
+(`DeathwhisperTanks.cpp:114`, from the tick): in phase 2 while her victim is
+no tank, latch the bot tank with the fewest adds on it, the nearer to her on a
+tie (`ldw.pickup`), until she is on a tank or it drops out. `TankPick` takes
+her for it right after her own tank (`pickup`), before any add;
+`LdwRedirectTank` sends Misdirection and Tricks to it, not the main tank.
+Fewest adds over nearest: it drags fewer fanatics into the raid, for up to 21
+yd more walk in the 14 of 23 25H opens where it was the farther. On normal the
+walk brings it inside the swap taunt's 30 yd. One code path, every
+difficulty; a human tank taking her clears the latch. Reader `--pickup` (in
+`--summary`, tested): each phase 2 span of 1 s or more with her on no tank,
+the tank that ended it, the pickup with its yards and adds, deaths to her
+melee. Shared code: none.
+
+**Decision 29 at 25N.** Lost by it on `98994c87b`: early break unchanged (26
+of 30 against 28), the 4 drained phase 1s 2:35-3:05 (2:45-2:51), but 4 phase
+1 tank deaths to fanatics against 0 (1 on `fbd076c73`), phase 1 deaths 16
+against 1, deaths 30 against 16, her melee 7 against 3, iccn2 not clean.
+`DpsPick` (`DeathwhisperTargets.cpp:94`) gates `onBarrier` on `IsHeroic`; 10H
+keeps it.
+
+**Next window should show.** 25H `--pickup`: a pickup latched in each open,
+open spans well under the 19 s median, deaths to her melee in the opens well
+under 5.6 an open; her melee before the first tank death well under 137; the
+pickup tank not dying to her plus its adds faster than the first tank death
+now (13 pulls to her). 25N: ranged phase 1 picks back on the kill order
+(`--barrier` `boss` 20-53% as on `0f8518b8e`, not 91-100%), no phase 1 tank
+death, opens near 3.8 s, at least 8 clean per composition.
+
+**Previous fix verdict (R3).**
+
+- Tank pick: works, every composition. Fanatic losses before the first tank
+  death 110 (297) over 93 pull-minutes (114), 1.2 a minute (2.6): A 2.3 to
+  1.2, B 3.0 to 1.2, C 2.7 to 1.2; on a loose-add pick 34 (216), `threat` 66;
+  taker capped in the 6 s before 49 (193). Non-tank deaths to lost adds 35
+  (97), 0.38 a minute (0.85): A 18, B 10, C 7.
+- Decision 29 at 25H: mixed. Ranged on her 95-97% of phase 1; drain with adds
+  up 0.17-0.44%/s (0-0.12); no-break pulls 7 (15), but each lost a tank to
+  fanatics at 0:30-1:29 (1:16-9:01) and wiped at 57-72% mana by 2:29; at the
+  23 opens it put every ranged on her (her melee above).
+- 25N: A 10, B 9, C 10 clean, kills 1:45-5:23, median 1:59 (1:56).

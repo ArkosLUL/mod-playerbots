@@ -31,6 +31,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperCleaveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper cleave";
+
+    IccLadyDeathwhisperCleaveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperDoorTrigger : public Trigger
 {
 public:

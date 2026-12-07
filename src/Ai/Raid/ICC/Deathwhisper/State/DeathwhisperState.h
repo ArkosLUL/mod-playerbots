@@ -17,6 +17,14 @@
 
 namespace IccDeathwhisper
 {
+struct LdwCleaveStand
+{
+    Position spot;
+    Position anchor;
+    ObjectGuid target;
+    bool parked = false;
+};
+
 struct LdwState
 {
     RaidObs::ObsGuidMap<ObjectGuid> ccDuty{"ldw.cc"};
@@ -35,6 +43,9 @@ struct LdwState
     uint32 mdUpdatedMs = 0;
 
     RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
+
+    std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
+    std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
 
     uint32 scanMs = 0;
     std::vector<ObjectGuid> adds;

@@ -8,6 +8,7 @@
 
 #include "DeathwhisperActions.h"
 #include "ICCEncounterGate.h"
+#include "DeathwhisperCleave.h"
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperMultipliers.h"
@@ -46,6 +47,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
                                                                                EncounterRow::Mover);
                    });
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
+    e.Node<IccLadyDeathwhisperCleaveTrigger, IccLadyDeathwhisperCleaveAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperFrostboltTrigger, IccLadyDeathwhisperFrostboltAction>(ACTION_RAID + 6);
     e.Node<IccLadyDeathwhisperDominateMindTrigger, IccLadyDeathwhisperDominateMindAction>(ACTION_RAID + 5);
     e.Node<IccLadyDeathwhisperTauntTrigger, IccLadyDeathwhisperTauntAction>(ACTION_RAID + 4);
@@ -67,6 +69,11 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.OwnMovement("lady deathwhisper door hold", Role::Tank, &LdwHoldsDoor, Family::Attack,
                   {IccLadyDeathwhisperDoorAction::Name, IccLadyDeathwhisperDodgeAction::Name,
                    IccDarkReckoningAction::Name, "reach party member to resurrect"});
+    e.OwnMovement("lady deathwhisper cleave hold", Role::NonTank, &LdwHoldsCleaveStand,
+                  Family::Attack | Family::Reach | Family::ReachHeal,
+                  {IccLadyDeathwhisperCleaveAction::Name, IccLadyDeathwhisperDodgeAction::Name,
+                   IccDarkReckoningAction::Name, IccLadyDeathwhisperDominateMindAction::Name,
+                   "reach party member to resurrect"});
     e.Block("lady deathwhisper hazard band", Role::Any, &LdwNearHazard,
             Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);
