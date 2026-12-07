@@ -16,7 +16,7 @@ area is a creature's, or a player's on players: centre to centre.
 | Volatile Ooze 37697 | Taunt-immune, 9 yd/s, immunity set -362 (snare, root, stun and more) like the cloud's. Adhesive 70447/72836/72837/72838: 3 s cast on a random player without its 25 s protection, roots and ticks. Erupts 70492/72505/72624/72625 when within 5 yd of the victim (search every 1 s): 10 yd round the ooze, damage shared, knockback; then re-picks | Everyone stacks on the rooted victim | Ranged, healers and tanks with nothing to hold stand within 3.5 yd of it, 6 yd on the ooze's side of one carrying Unbound Plague (`pp.stack`); melee stay on the ooze |
 | Gas Cloud 37562 | Taunt-immune, 8.05 yd/s against a player's 7, set -362: only Regurgitated Ooze slows it. Gaseous Bloat 70672/72455/72832/72833: 3 s cast, 10 stacks, a tick every 2 s (1.2k/1.5k/1.5k/1.9k a stack) that burns one; Expunged Gas 70701 on the whole raid when it reaches its victim, the per-stack amount times (stacks+1)/2. At 0 it re-picks a random player | Kite it the whole bloat; melee leave it at 2-3 stacks | Kite legs (`pp.kite`); melee 15 yd off it from 2 stacks |
 | Slime Puddle 70341 | Every 35 s from 10 s, under 2 random players: a Growing Ooze Puddle 37690 hitting 70346/72456/72868/72869 every 1 s within 2.5 yd times its scale. 7 Grow stacks at spawn (6 yd), +1 every 1.5 s (+0.5 yd), 50 at most (27.5 yd) | Spread, drag him off; the abomination eats them | Dodge; the boss spot and slots move off them |
-| Malleable Goo 70852 | P2 on, every 25-30 s: 1 player (25N 2, 25H 3), never his last victim nor within 7 yd plus both reaches (16.3 yd, 17.5 once he transforms to reach 9). A 6 yd/s missile to where the target stood; 5 yd impact 70853 with a 15 s cast slow | Dodge | The rings sit inside the exclusion; the dodge clears every impact until it lands, timed from where he stood when it showed |
+| Malleable Goo 70852 | P2 on, every 25-30 s: 1 player (25N 2, 25H 3), never his last victim nor within 7 yd plus both reaches (16.3 yd, 17.5 once he transforms to reach 9). A 6 yd/s missile to where the target stood; 5 yd impact 70853 with a 15 s cast slow | Dodge | The group sits inside the exclusion; the dodge clears every impact until it lands, timed from where he stood when it showed |
 | Choking Gas Bomb 71255 | P2 on, every 35-40 s: 2 of 3 bombs 38159 within 6 yd of him for 10 s. Gas 71278/72460/72619/72620 within 3 yd every 1 s (-75% hit); explosion 71279/72459/72621/72622 within 10 yd on a 10 s period | Drag him away, step out | The spot moves; the dodge clears the gas, the blast from 8 s |
 | Melee | Every 1.5 s, (177.07 + attack power 805 / 14 × attack time) × DamageModifier 87/176.4/118/243.4 to ×1.5 that: 10N 22.9-30.6k before armor | Tank cooldowns as needed, kept for P3 | Any tank under 40% |
 | Mutated Strength 71603/72461 | P3 buff: +50% damage and attack speed (10N 30.6-42.2k a second before armor) | Tank cooldowns | Tank buttons |
@@ -39,12 +39,17 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   leave widest.
 - **Holder**: the bot tank he hits stands past the spot on the line he comes in along, 1.5 yd inside his
   melee range, so he stops on the spot. Not while he is passive at his table.
-- **Rings** (`pp.slot`): healers, then casters, on 14 slots at 12 yd round the spot; hunters and the overflow
-  on 24 at 22 yd. Slots are more than 4.5 yd apart. One covered by a puddle (with a yard of growth), a bomb's
-  gas or armed blast, or goo in flight changes for the nearest usable one. Reach and spell movers are held
-  while a stand holds; healers keep heal reach. The rings (`pp.rings`) hold from his first coming within 10
-  yd of the spot, so the raid's own reach follows his drag from the table; then they let go while anyone
-  but a bot tank holds him more than 15 yd off the spot, and hold again within 10.
+- **Group** (`pp.group`, `pp.slot`): healers and casters stand in one loose group on one side of the spot, a
+  hex lattice 4.5 yd apart round an anchor 10 yd out, kept 6.5-16 yd from the spot: 19 slots, nearest the
+  anchor first. Hunters and the overflow take a back row of 7 at 22 yd, 16 degrees apart, centred behind
+  it. The core is the usable group slots nearest the anchor, one per healer and caster; a bot keeps a core
+  slot, else takes the nearest free one. Unusable: under a puddle (with a yard of growth), a bomb's gas or
+  armed blast, or goo in flight. The bearing, one of 16, is re-picked when the spot moves, or once the core
+  reaches more than 2 slots past its size, counting every bomb armed and puddles 2 yd wider: the bearing
+  nearest behind him (opposite the holder's stand) among those within that bound, else the tightest. Reach
+  and spell movers are held while a stand holds; healers keep heal reach. The slots (`pp.rings`) hold from
+  his first coming within 10 yd of the spot, so the raid's own reach follows his drag from the table; then
+  they let go while anyone but a bot tank holds him more than 15 yd off the spot, and hold again within 10.
 - **Kite** (`pp.kite`): the bloated bot runs 10 yd legs, each planned 3 yd before the last ends so it
   never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
   clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg. It
@@ -103,19 +108,21 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   any tank under 40%; class buttons held to 25%. A human tank gets the same as calls, and a call to taunt
   when a bot holder is due to hand him over and no bot can (`pp.humancall`).
 
-All 17 spots' 646 slots sit on the floor (navprobe `--nav 0x09`, settled z 389.39-389.45) and see their spot
-(`los`), re-probed on 2026-10-30; rings round the centre from 6 to 45 yd are on the floor, at 50 yd the
-north-east and north-west corners are not, and every ray from it to 42 yd is clear. The drink stand settles
-at 389.397, its 54 yd path from the centre is normal and in sight. The holder's, dodge, stack and receiver
-spots are derived inside that probed disk. Gameobject collision isn't in navprobe's sight.
+Rings round the centre from 6 to 45 yd are on the floor (navprobe `--nav 0x09`, settled z 389.39-389.45), at
+50 yd the north-east and north-west corners are not, and every ray from it to 42 yd is clear; ring slots at 12
+and 22 yd round all 17 spots sat on the floor and saw their spot (`los`), probed on 2026-10-30. The drink
+stand settles at 389.397, its 54 yd path from the centre is normal and in sight. The group and back-row slots
+(at most 38 yd from the centre), the holder's, dodge, stack and receiver spots are derived inside that probed
+disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 
 ## Decisions
 
 | Choice | Source | Alternative |
 |---|---|---|
 | Boss spot near the room's centre, moved only when a puddle or bomb fouls it | Script: puddles land on random players, bombs within 6 yd of him; guides: drag him off both | Wowhead's spot under the green tank, which leaves the kite and the stack out of heal reach |
-| Casters and healers at 12 yd, hunters and overflow at 22 | Goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Guides: ranged spread at range, dodging every goo |
-| Rings let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
+| Casters and healers in one loose group 6.5-16 yd from the spot, hunters and overflow behind it at 22 | The user's choice; on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%; goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Rings round the spot at 12 and 22 yd (through `6fb528b18`); guides: ranged spread at range, dodging every goo |
+| The group behind him, turned only when the spot moves or slots crowd out, bombs counted armed | Melee stand behind him (83% of those within 12 yd on `6fb528b18`), so their ooze victims are near; the spot leaves a bomb at once, its blast arms at 8 s | Any free side; the bombs' current reach, which walks the group onto them and off again |
+| Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
 | Kite straight away, then along the wall | WT: kite the whole bloat; a pure-pursuit simulation catches a ring kite in 10-14 s, a straight run gains 1.05 yd/s on it | The old scored open-space flee |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
@@ -128,7 +135,7 @@ spots are derived inside that probed disk. Gameobject collision isn't in navprob
 | Unbound Plague pass line from tick 8 | WT: about 10 s each | Wowhead: let the carrier die, battle-res |
 | Tank buttons for P3 holds | WT/Wowhead: Mutated Strength | Also P1-P2 swings |
 | Bomb blast from 8 s | 10 s period, 10 s summon | Gas only |
-| No opening positions; rings from his first arrival | Pulled at his table 51 yd off the centre, he leaves centre slots out of reach | Pre-pull rings |
+| No opening positions; slots from his first arrival | Pulled at his table 51 yd off the centre, he leaves centre slots out of reach | Pre-pull slots |
 | A damage dealer drives when no bot tank is free | Gap lanes' one-tank rule; driving needs no taunt | Nobody drives; puddles fill the room by P3 |
 | Drive despite the abomination's raid hit | Every guide drives; a puddle hits 4.4k+ a second and grows to 27.5 yd | No abomination |
 | A riding tank exits when nobody else can tank him; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule | A damage dealer holds him while the tank rides; he roams the healers |
@@ -139,7 +146,7 @@ spots are derived inside that probed disk. Gameobject collision isn't in navprob
 | An anchored carrier's receiver walks to it; stackers keep 6 yd off a plagued ooze victim | Jump 3 yd plus reach; eruption 10 yd round the ooze, which erupts within 5 yd of its victim | The carrier waits or drags him |
 | Goo timed from his position when the impact first showed, kept 16 s | A scan follows the cast within 200 ms; impacts live until the next cast | From where he stands now, dropped at 9 s |
 | No kite slow but Regurgitated Ooze, no Hand of Freedom | Set -362 makes both adds immune to snares; nothing slows the kiter | Player snares |
-| Healers keep heal reach on the rings | One walks to a kiter past 40 yd | A healer slot following the kiter |
+| Healers keep heal reach on their slots | One walks to a kiter past 40 yd | A healer slot following the kiter |
 | The driver ignores hazards | 441k-945k health, and standing in a puddle is its job | Dodges for the abomination |
 
 ## Cheats
@@ -160,9 +167,10 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   20 s.
 - A plague landing in the melee cluster can jump before its carrier steps out (the searcher's second tick
   at 1 s); `--plague` carrier branches on 25H say how often.
-- In P3 puddles fill the room; the spot takes the least covered one. Wowhead's wall drag and ranged stack
-  would move every ring off the probed disk and out of the goo exclusion; `--spread` shows when the slots
-  run out.
+- In P3 puddles fill the room; the spot takes the least covered one. Wowhead's wall drag would move the
+  slots off the probed disk and out of the goo exclusion; `--spread` shows when the slots run out.
+- An Unbound Plague carrier inside the group puts its lattice neighbours (4.5 yd) inside the dodge's 5 yd
+  trigger, so they leave their slots until it steps clear.
 - The bomb blast timing is read off the DBC, unconfirmed (`--dodges` blast rows).
 - A riding tank that exits picks him up only once within 30 yd of him; a dead holder in 10-man leaves him
   loose that long.
@@ -179,17 +187,19 @@ buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths.
 
-**Baseline** `71cd04ca2`, one pull per design and difficulty: six wipes, 25N at 2:55-7:08 with 31-32
-deaths, 25H at 2:10-2:38 with 30. Deaths by the blow: Ooze Eruption 58, his melee 40, Mutated
-Transformation 36, Expunged Gas 30, Gaseous Bloat 11. While the abomination lives, Mutated Transformation
-is 57-71% of the raid's damage taken (25N 20-26k a second against 25-32k healed, 25H 36k against 38-39k),
-so each eruption or Expunged Gas on top kills.
+**Baseline** `6fb528b18`, 30 pulls at 25N and 30 at 25H, the rings still up: all wipes, 25N at 2:39-8:21
+with 29-33 deaths, 25H at 1:27-3:23 with 28-32. Deaths by the blow, 25N: Ooze Eruption 279, Mutated
+Transformation 207, his melee 185, Expunged Gas 105, Gaseous Bloat 65; 25H: Eruption 281, Transformation
+281, Bloat 103, his melee 101, Expunged Gas 77. The ooze erupts a median 2 s after its adhesive lands.
+Healers never fell under 20% mana alive and cast a median 93% (25N) and 100% (25H) of their time, so they
+lack healing per second, not mana. On `71cd04ca2` Mutated Transformation was 57-71% of the raid's damage
+taken while the abomination lived (25N 20-26k a second against 25-32k healed, 25H 36k against 38-39k), so
+each eruption or Expunged Gas on top kills.
 
 **Open**, ranked:
 
-1. Eruptions on a part stack: ranged and healers on the 12 and 22 yd rings rarely reach the victim within
-   the 1-4 s the ooze takes.
-2. The abomination's raid hit with four healers.
+1. Eruptions on a part stack: on the rings, stackers past 20 yd from the victim mostly arrived late.
+2. The abomination's raid hit with four healers short of healing per second.
 3. Expunged Gas: an unslowed cloud outruns its kiter (8.05 against 7 yd a second), faster along the wall.
    On 25H it caught kiters at 7-10 stacks for up to 98k a hit, and the bloat's ticks killed others.
 4. 25N: his melee once both tanks are dead, before or early in phase 3.
@@ -201,8 +211,9 @@ so each eruption or Expunged Gas on top kills.
 | `pp.phase` | per bot | `1`, `2`, `3` from his health |
 | `pp.target` | per bot | `skull`, `ooze`, `cloud`, `boss`, `brake`, `variable ooze`/`cloud`/`boss` |
 | `pp.spot` | raid | The boss spot, 1-17 |
+| `pp.group` | raid | The group's bearing from the spot, 1-16 for 0-337.5 degrees |
 | `pp.rings` | raid | `1` while the slots hold |
-| `pp.slot` | per bot | 1-14 the 12 yd ring, 15-38 the 22 yd; `0` released |
+| `pp.slot` | per bot | 1-19 the group, nearest its anchor first; 20-26 the back row; `0` released |
 | `pp.stack` | per bot | The rooted victim it stands on, `none` |
 | `pp.kite` | kiter | Leg branch `away`, `wall`, `cross`; `none`, `locked` |
 | `pp.driver` | raid | The driver's guid, `0` none |
@@ -224,10 +235,11 @@ count, each bloat with its kite branches), `--abom` (driver, duty switches with 
 cast with its cloud's chase), `--plague` (Mutated Plague peaks, swap elections, each sharer's model range,
 braked bots, heroic carriers and their branches, receivers walking in), `--dodges`, `--walks` (encounter
 walks refused behind another booking, by the walk holding them; stackers per ooze victim and how many were
-held up), `--spread` (spot, rings, slots), `--cheats`.
+held up), `--reach` (ooze stackers by their distance to the victim as the adhesive landed, and how many the
+eruption hit), `--spread` (spot, group bearing, slots' hold, slots), `--cheats`.
 
-Next pull, 25N: every ooze victim with 5+ stackers, no bloat ending in a death, no puddle older than 15 s in
-P1-P2, no Mutated Plague carrier above 3 stacks before the fifth application, no sharer dying, `pp.sharehp`
-against the health sharers really kept, no goo cast in P2 while everyone holds a ring slot, rings held within
-15 s of the pull. 25H: every Unbound Plague carrier passing before tick 12, a holder or ooze victim's receiver
-reaching it, nobody dying with it.
+Next pull, 25N: `--reach` stackers mostly within 15 yd and hit, every ooze victim with 5+ stackers, no
+bloat ending in a death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before
+the fifth application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in
+P2 while everyone holds a group slot, slots held within 15 s of the pull. 25H: every Unbound Plague carrier
+passing before tick 12, a holder or ooze victim's receiver reaching it, nobody dying with it.

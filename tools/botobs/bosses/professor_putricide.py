@@ -10,7 +10,8 @@
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
-    professor_putricide.py <file> --spread   the boss spot, the rings' hold and the ring slots
+    professor_putricide.py <file> --reach    each ooze stacker's distance to the victim as the adhesive landed, and who the eruption hit
+    professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -45,15 +46,21 @@ What the generic views miss here:
   Expunged Gas names the kiter it caught and the bloat stacks left, which set its damage.
 - **`--walks` reads `move` rows refused with `r=wait`**: the bot was still booked on another walk at
   the same priority or higher, named by its last accepted move.
+- **`--reach` reads positions off the snapshot** before each adhesive landed: a stacker is a bot that
+  noted standing on that victim before the eruption, and the eruption's hits say who arrived.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
-  **`pp.slot` counts from 1**: 1-14 the 12 yd ring, 15-38 the 22 yd one; `0` is a release. **`pp.rings`**
-  is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd off it unless a bot
-  tank drags him.
+  **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
+  counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
+  first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
+  his first arrival on the spot, let go past 15 yd off it unless a bot tank drags him.
 """
 from __future__ import annotations
 
+import bisect
 import collections
+import math
 import pathlib
+import statistics
 import sys
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
@@ -83,7 +90,9 @@ KITE_BRANCHES = ("away", "wall", "cross", "none", "locked")
 SWAP_KINDS = ("take", "share", "back", "pickup")
 PLAGUE_BRANCHES = ("hold", "clear", "pass")
 SHARE_FLOOR = 25
-INNER_SLOTS = 14
+GROUP_SLOTS = 19
+GROUP_STEP_DEG = 22.5
+REACH_BANDS = (10, 15, 20, 25)
 GAS_CLOUD = 37562
 
 
@@ -453,13 +462,83 @@ def show_walks(trace: Trace) -> None:
             print(f"    {clock(window['start']):>9}  {trace.name(window['victim'])}  {walkers} walking, {held} held up")
 
 
+def positions_before(trace: Trace):
+    """A lookup `(when) -> {guid: (x, y)}` from the last snapshot at or before `when`."""
+    snaps = [(rec["t"], {row[0]: (row[1], row[2]) for row in rec.get("u", []) if len(row) > 2})
+             for rec in trace.of("snap")]
+    times = [when for when, _ in snaps]
+
+    def at(when: int) -> dict:
+        index = bisect.bisect_right(times, when) - 1
+        return snaps[index][1] if index >= 0 else {}
+    return at
+
+
+def reach_rows(trace: Trace) -> list[tuple[int, int, float, bool]]:
+    """`(eruption, stacker, yards, hit)`: each bot that noted standing on an ooze victim before its eruption,
+    its distance to the victim in the snapshot before the adhesive landed, and whether the eruption hit it."""
+    at = positions_before(trace)
+    windows = aura_windows(trace, ADHESIVE)
+    rows = []
+    for burst in burst_rows(trace):
+        if burst["spell"] not in OOZE_ERUPTION or burst["on"] is None:
+            continue
+        victim = burst["on"][0]
+        landed = [row["start"] for row in windows
+                  if row["victim"] == victim and row["start"] <= burst["when"] <= row["stop"] + BLOW_MS]
+        if not landed:
+            continue
+        seen = at(landed[-1])
+        if victim not in seen:
+            continue
+        for guid in sorted(stackers(trace, victim, landed[-1], burst["when"])):
+            if guid in seen:
+                rows.append((burst["when"], guid, math.dist(seen[guid], seen[victim]), guid in burst["hit"]))
+    return rows
+
+
+def reach_band(yards: float) -> str:
+    low = 0
+    for high in REACH_BANDS:
+        if yards < high:
+            return f"{low}-{high} yd"
+        low = high
+    return f"{low}+ yd"
+
+
+def show_reach(trace: Trace) -> None:
+    if refuse(trace, "REACH"):
+        return
+    rows = reach_rows(trace)
+    if not rows:
+        print("  no ooze stacker with a position before its victim's adhesive")
+        return
+    print("  each ooze stacker's distance to the victim as the adhesive landed: how many the eruption hit\n")
+    bands: dict[str, list[bool]] = collections.defaultdict(list)
+    for _, _, yards, hit in rows:
+        bands[reach_band(yards)].append(hit)
+    for band in [reach_band(high - 1) for high in REACH_BANDS] + [reach_band(REACH_BANDS[-1])]:
+        if band in bands:
+            hits = bands[band]
+            print(f"    {band:>9}  {sum(hits):>3} of {len(hits):<3} hit  {100 * sum(hits) // len(hits):>3}%")
+    eruptions = len({when for when, _, _, _ in rows})
+    print(f"\n  median {statistics.median(yards for _, _, yards, _ in rows):.1f} yd over {len(rows)} stacker(s), "
+          f"{eruptions} eruption(s)")
+
+
 def slot_name(value: str) -> str:
     if not value.isdigit():
         return value
     slot = int(value)
     if slot == 0:
         return "released"
-    return f"inner {slot}" if slot <= INNER_SLOTS else f"outer {slot}"
+    return f"group {slot}" if slot <= GROUP_SLOTS else f"back {slot}"
+
+
+def bearing_name(value: str) -> str:
+    if not value.isdigit() or value == "0":
+        return value
+    return f"{(int(value) - 1) * GROUP_STEP_DEG:g}deg"
 
 
 def show_spread(trace: Trace) -> None:
@@ -468,6 +547,9 @@ def show_spread(trace: Trace) -> None:
     end = icc.pull_end(trace)
     spots = [f"{value}@{clock(start)}" for value, start, _ in latch_spans(trace, "pp.spot", end)]
     print("  boss spot: " + (", ".join(spots) if spots else "never written"))
+    groups = [f"{bearing_name(value)}@{clock(start)}" for value, start, _ in latch_spans(trace, "pp.group", end)]
+    if groups:
+        print(f"  group bearing ({len(groups)}): " + ", ".join(groups))
     rings = [f"{'held' if value == '1' else 'released'}@{clock(start)}"
              for value, start, _ in latch_spans(trace, "pp.rings", end)]
     print("  rings: " + (", ".join(rings) if rings else "never written"))
@@ -508,7 +590,8 @@ SECTIONS = (
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("walks", "encounter walks refused behind another, stackers held up", show_walks),
-    ("spread", "the boss spot, the rings' hold and the ring slots", show_spread),
+    ("reach", "ooze stackers by distance to the victim at the adhesive, and who the eruption hit", show_reach),
+    ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("bursts",)

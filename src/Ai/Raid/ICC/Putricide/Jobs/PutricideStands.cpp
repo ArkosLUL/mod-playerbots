@@ -7,8 +7,10 @@
 #include "PutricideStands.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
+#include <tuple>
 #include <unordered_set>
 #include <vector>
 
@@ -25,7 +27,19 @@ namespace IccPutricide
 {
 namespace
 {
-constexpr uint8 STAND_TANK = PP_SLOT_COUNT + 1;
+constexpr float GROUP_ANCHOR = 10.0f;
+constexpr float GROUP_NEAR = 6.5f;
+constexpr float GROUP_FAR = 16.0f;
+constexpr float GROUP_SPACING = 4.5f;
+constexpr uint8 GROUP_SLOTS = 19;
+constexpr uint8 GROUP_BEARINGS = 16;
+constexpr uint8 GROUP_SLACK = 2;
+constexpr float GROUP_PUDDLE_AHEAD = 2.0f;
+constexpr float BACK_RADIUS = 22.0f;
+constexpr uint8 BACK_SLOTS = 7;
+constexpr float BACK_STEP_DEG = 16.0f;
+constexpr uint8 SLOT_COUNT = GROUP_SLOTS + BACK_SLOTS;
+constexpr uint8 STAND_TANK = SLOT_COUNT + 1;
 
 constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
@@ -36,6 +50,44 @@ constexpr float RING_RELEASE = 15.0f;
 constexpr float RING_REHOLD = 10.0f;
 
 constexpr float SLOT_MARGIN = 1.0f + PP_STAND_PARK;
+
+struct Offset
+{
+    float along = 0.0f;
+    float across = 0.0f;
+};
+
+std::array<Offset, GROUP_SLOTS> const& GroupOffsets()
+{
+    static std::array<Offset, GROUP_SLOTS> const offsets = []
+    {
+        float const rowStep = GROUP_SPACING * std::sqrt(3.0f) / 2.0f;
+        std::vector<Offset> lattice;
+        for (int32 row = -5; row <= 5; ++row)
+            for (int32 col = -5; col <= 5; ++col)
+            {
+                Offset const at{GROUP_ANCHOR + row * rowStep, (col + (row % 2 ? 0.5f : 0.0f)) * GROUP_SPACING};
+                float const fromSpot = std::hypot(at.along, at.across);
+                if (fromSpot >= GROUP_NEAR && fromSpot <= GROUP_FAR)
+                    lattice.push_back(at);
+            }
+
+        auto const key = [](Offset const& at)
+        {
+            return std::make_tuple(std::lround(std::hypot(at.along - GROUP_ANCHOR, at.across) * 100.0f),
+                                   std::lround(at.across * 100.0f), std::lround(at.along * 100.0f));
+        };
+        std::sort(lattice.begin(), lattice.end(),
+                  [&key](Offset const& left, Offset const& right) { return key(left) < key(right); });
+
+        std::array<Offset, GROUP_SLOTS> nearest{};
+        std::copy_n(lattice.begin(), std::min<size_t>(lattice.size(), GROUP_SLOTS), nearest.begin());
+        return nearest;
+    }();
+    return offsets;
+}
+
+float GroupBearing(uint8 group) { return (std::max<uint8>(group, 1) - 1) * 2.0f * PI_F / GROUP_BEARINGS; }
 
 Position RingPoint(Position const& centre, float radius, float bearingDeg)
 {
@@ -55,15 +107,24 @@ Position SpotPos(uint8 id)
     return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 22.5f + 45.0f * (id - 10));
 }
 
-Position SlotPos(Position const& spot, uint8 id)
+bool IsGroupSlot(uint8 id) { return id >= 1 && id <= GROUP_SLOTS; }
+
+Position SlotPos(Position const& spot, uint8 group, uint8 id)
 {
-    if (id <= PP_INNER_SLOTS)
-        return RingPoint(spot, PP_INNER_RADIUS, (id - 1) * 360.0f / PP_INNER_SLOTS);
+    float const bearing = GroupBearing(group);
+    if (IsGroupSlot(id))
+    {
+        Offset const& at = GroupOffsets()[id - 1];
+        float const c = std::cos(bearing);
+        float const s = std::sin(bearing);
+        return Position(spot.GetPositionX() + at.along * c - at.across * s,
+                        spot.GetPositionY() + at.along * s + at.across * c, ICC_PP_CENTER.GetPositionZ());
+    }
 
-    return RingPoint(spot, PP_OUTER_RADIUS, PP_OUTER_OFFSET_DEG + (id - 1 - PP_INNER_SLOTS) * 360.0f / PP_OUTER_SLOTS);
+    uint8 const back = id - GROUP_SLOTS;
+    float const step = (back / 2) * (back % 2 ? 1.0f : -1.0f) * BACK_STEP_DEG;
+    return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
-
-bool IsInnerSlot(uint8 id) { return id >= 1 && id <= PP_INNER_SLOTS; }
 
 bool SpotFouled(PpState const& st, Position const& at, float extra)
 {
@@ -113,16 +174,17 @@ Position TankStandFor(Position const& spot, Creature* boss)
                     ICC_PP_CENTER.GetPositionZ());
 }
 
-bool SlotUsable(PpState const& st, uint8 id, uint32 now)
+bool SlotUsable(PpState const& st, uint8 group, uint8 id, uint32 now, bool ahead = false)
 {
-    Position const spot = SlotPos(st.spotPos, id);
+    Position const spot = SlotPos(st.spotPos, group, id);
+    float const growth = PUDDLE_GROWTH + (ahead ? GROUP_PUDDLE_AHEAD : 0.0f);
     for (Puddle const& puddle : st.puddles)
-        if (puddle.at.GetExactDist2d(spot) < puddle.radius + PUDDLE_GROWTH + SLOT_MARGIN)
+        if (puddle.at.GetExactDist2d(spot) < puddle.radius + growth + SLOT_MARGIN)
             return false;
 
     for (Bomb const& bomb : st.bombs)
     {
-        float const radius = bomb.ageMs >= BLAST_ARMED_MS ? PP_BLAST_RADIUS : PP_GAS_RADIUS;
+        float const radius = ahead || bomb.ageMs >= BLAST_ARMED_MS ? PP_BLAST_RADIUS : PP_GAS_RADIUS;
         if (bomb.at.GetExactDist2d(spot) < radius + SLOT_MARGIN)
             return false;
     }
@@ -132,6 +194,50 @@ bool SlotUsable(PpState const& st, uint8 id, uint32 now)
             return false;
 
     return true;
+}
+
+uint8 GroupCost(PpState const& st, uint8 group, uint8 need, uint32 now)
+{
+    if (!need)
+        return 0;
+
+    uint8 usable = 0;
+    for (uint8 id = 1; id <= GROUP_SLOTS; ++id)
+        if (SlotUsable(st, group, id, now, true) && ++usable == need)
+            return id;
+
+    return GROUP_SLOTS + need - usable;
+}
+
+void UpdateGroup(PpState& st, uint8 need, uint32 now)
+{
+    uint8 const current = st.group.Get();
+    uint8 const tight = need + GROUP_SLACK;
+    if (current && st.groupSpot == st.spot.Get() && GroupCost(st, current, need, now) <= tight)
+        return;
+
+    float const behind = std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
+                                    st.spotPos.GetPositionX() - st.tankStand.GetPositionX());
+    uint8 best = 0;
+    uint8 bestCost = 0;
+    float bestTurn = 0.0f;
+    for (uint8 group = 1; group <= GROUP_BEARINGS; ++group)
+    {
+        uint8 cost = GroupCost(st, group, need, now);
+        if (cost <= tight)
+            cost = 0;
+
+        float const turn = std::fabs(std::remainder(GroupBearing(group) - behind, 2.0f * PI_F));
+        if (!best || cost < bestCost || (cost == bestCost && turn < bestTurn))
+        {
+            best = group;
+            bestCost = cost;
+            bestTurn = turn;
+        }
+    }
+
+    st.group = best;
+    st.groupSpot = st.spot.Get();
 }
 }
 
@@ -219,38 +325,52 @@ void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)
     for (auto itr = st.slot.begin(); itr != st.slot.end();)
         itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
 
-    bool used[PP_SLOT_COUNT + 1] = {};
-    bool usable[PP_SLOT_COUNT + 1] = {};
-    for (uint8 id = 1; id <= PP_SLOT_COUNT; ++id)
-        usable[id] = SlotUsable(st, id, now);
+    uint8 const need = static_cast<uint8>(std::min<size_t>(healers.size() + casters.size(), GROUP_SLOTS));
+    UpdateGroup(st, need, now);
+
+    bool used[SLOT_COUNT + 1] = {};
+    bool usable[SLOT_COUNT + 1] = {};
+    bool core[SLOT_COUNT + 1] = {};
+    uint8 cored = 0;
+    for (uint8 id = 1; id <= SLOT_COUNT; ++id)
+    {
+        usable[id] = SlotUsable(st, st.group.Get(), id, now);
+        if (usable[id] && IsGroupSlot(id) && cored < need)
+        {
+            core[id] = true;
+            ++cored;
+        }
+    }
 
     std::vector<Player*> unplaced;
-    auto const keep = [&](Player* member)
+    auto const keep = [&](Player* member, bool hunter)
     {
         auto const held = st.slot.find(member->GetGUID());
         uint8 const id = held != st.slot.end() ? held->second : 0;
-        bool const hunterInner = member->getClass() == CLASS_HUNTER && IsInnerSlot(id);
-        if (id >= 1 && id <= PP_SLOT_COUNT && !used[id] && usable[id] && !hunterInner)
+        bool const fits = id >= 1 && id <= SLOT_COUNT && (hunter ? !IsGroupSlot(id) && usable[id] : core[id]);
+        if (fits && !used[id])
             used[id] = true;
         else
             unplaced.push_back(member);
     };
-    for (std::vector<Player*> const* group : {&healers, &casters, &hunters})
+    for (Player* member : hunters)
+        keep(member, true);
+    for (std::vector<Player*> const* group : {&healers, &casters})
         for (Player* member : *group)
-            keep(member);
+            keep(member, false);
 
     for (Player* member : unplaced)
     {
         bool const hunter = member->getClass() == CLASS_HUNTER;
         uint8 best = 0;
         float bestScore = 0.0f;
-        for (uint8 id = 1; id <= PP_SLOT_COUNT; ++id)
+        for (uint8 id = 1; id <= SLOT_COUNT; ++id)
         {
-            if (used[id] || !usable[id] || (hunter && IsInnerSlot(id)))
+            bool const group = IsGroupSlot(id);
+            if (used[id] || !usable[id] || (group && (hunter || !core[id])))
                 continue;
 
-            float const score =
-                member->GetExactDist2d(SlotPos(st.spotPos, id)) + (IsInnerSlot(id) || hunter ? 0.0f : 1000.0f);
+            float const score = member->GetExactDist2d(SlotPos(st.spotPos, st.group.Get(), id)) + (group ? 0.0f : 1000.0f);
             if (!best || score < bestScore)
             {
                 best = id;
@@ -309,7 +429,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
             if (held != st.slot.end())
             {
                 id = held->second;
-                spot = SlotPos(st.spotPos, id);
+                spot = SlotPos(st.spotPos, st.group.Get(), id);
             }
         }
     }

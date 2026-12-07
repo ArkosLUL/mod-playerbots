@@ -90,6 +90,8 @@ struct PpState
     RaidObs::ObsValue<uint8> spot{"pp.spot"};
     Position spotPos;
     Position tankStand;
+    RaidObs::ObsValue<uint8> group{"pp.group"};
+    uint8 groupSpot = 0;
     RaidObs::ObsGuidMap<uint8> slot{"pp.slot"};
     bool arrived = false;
     RaidObs::ObsValue<bool> rings{"pp.rings"};
