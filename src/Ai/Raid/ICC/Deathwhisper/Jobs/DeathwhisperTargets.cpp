@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperState.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
@@ -91,6 +92,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 
     Unit* best = nullptr;
     int bestTier = 0;
+    bool capped = false;
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
@@ -100,6 +102,12 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         int const tier = AddTier(add, physical);
         if (tier < 0)
             continue;
+
+        if (LdwCappedOnAdd(bot, add, add == current))
+        {
+            capped = true;
+            continue;
+        }
 
         bool better = !best || tier < bestTier;
         if (best && tier == bestTier && best != current)
@@ -113,6 +121,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         }
     }
 
+    RaidObs::NoteDerived(bot, "ldw.addcap", capped ? "1" : "0");
     if (best)
     {
         why = AddName(best);

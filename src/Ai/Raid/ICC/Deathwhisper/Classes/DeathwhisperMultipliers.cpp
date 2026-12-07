@@ -38,16 +38,31 @@ float IccLadyDeathwhisperMultiplier::GetValue(Action* action)
 
 float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !LdwThreatBraked(botAI))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
+    if (aimed && LdwCappedOnAdd(bot, aimed, true) && IsRaidDpsBot(bot))
+        return 0.0f;
+
+    bool const braked = LdwThreatBraked(botAI);
+    bool const area = IsRaidAreaDamage(botAI, action, _splash);
+    if (!braked && !area)
         return 1.0f;
 
     Creature* boss = LdwBoss(botAI);
     if (!boss)
         return 1.0f;
 
-    Unit* target = action->GetTarget();
-    if (target == boss || (!target && AI_VALUE(Unit*, "current target") == boss))
+    if (braked && aimed == boss)
         return 0.0f;
 
-    return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= LDW_BRAKE_AREA_REACH ? 0.0f : 1.0f;
+    if (!area)
+        return 1.0f;
+
+    if (braked && bot->GetExactDist2d(boss) <= LDW_BRAKE_AREA_REACH)
+        return 0.0f;
+
+    return LdwCappedAddNear(botAI, target) ? 0.0f : 1.0f;
 }
