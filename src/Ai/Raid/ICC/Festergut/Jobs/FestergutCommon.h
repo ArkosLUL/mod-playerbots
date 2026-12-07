@@ -56,6 +56,11 @@ inline Position const ICC_FG_FAR_ANCHORS[] = {
     {4267.92f, 3119.26f, 360.385f},
     {4284.49f, 3130.23f, 360.385f},
 };
+inline Position const ICC_FG_SPLIT_ANCHORS[2][2] = {
+    {{4251.35f, 3130.23f, 360.385f}, {4248.85f, 3116.08f, 360.385f}},
+    {{4284.49f, 3130.23f, 360.385f}, {4286.99f, 3116.08f, 360.385f}},
+};
+constexpr uint8 FG_SOUTH_AXIS_SLOT = 1;
 
 constexpr uint8 FG_STAND_LEG = FG_SLOT_COUNT + 1;
 constexpr uint8 FG_STAND_TANK = FG_STAND_LEG + 1;
@@ -97,9 +102,15 @@ constexpr uint32 FG_BLIGHT_MINOR = 2;
 constexpr uint32 FG_BLIGHT_MAJOR = 3;
 constexpr float FG_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float FG_TANK_LAST_RESORT_PCT = 25.0f;
+constexpr float FG_TANK_LAST_BUTTON_PCT = 70.0f;
+static_assert(FG_TANK_DEFENSIVE_PCT < FG_TANK_LAST_BUTTON_PCT, "a tank under 40% at 3 stacks spends its last button");
 
 constexpr uint8 GROUP_CLOSE = 1;
 constexpr uint8 GROUP_FAR = 2;
+constexpr uint8 GROUP_FAR2 = 3;
+constexpr uint8 FG_SPORE_GROUPS = GROUP_FAR2;
+
+constexpr float FG_TRICKS_RANGE = 20.0f;
 
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;

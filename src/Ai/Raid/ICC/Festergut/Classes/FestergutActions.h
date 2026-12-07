@@ -11,10 +11,12 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
+#include "FestergutTanks.h"
 #include "FestergutTargets.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RaidRedirectThreat.h"
 
 class IccFestergutWalkAction : public MovementAction
 {
@@ -86,6 +88,18 @@ public:
 
     IccFestergutBloatClearAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccFestergutRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "icc festergut redirect";
+
+    IccFestergutRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override { return IccFestergut::GetFgRedirectTank(botAI); }
+    Unit* GetThreatDumpTarget() override { return nullptr; }
 };
 
 class IccFestergutBrakeStopAction : public Action

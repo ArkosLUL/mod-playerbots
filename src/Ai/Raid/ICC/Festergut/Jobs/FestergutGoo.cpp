@@ -23,22 +23,24 @@ namespace
 {
 constexpr float DODGE_SWEEP_RADIUS = 16.0f;
 constexpr float SPREAD_KEEPOUT = FG_VILE_GAS_RADIUS + 0.5f;
+
+void Flip(RaidObs::ObsValue<uint8>& value, Position const* spots, float clear, std::vector<Position> const& impacts)
+{
+    uint8 pick = value.Get() == 2 ? 2 : 1;
+    if (!ClearOf(spots[pick - 1], impacts, clear) && ClearOf(spots[2 - pick], impacts, clear))
+        pick = static_cast<uint8>(3 - pick);
+    value = pick;
+}
 }
 
 void UpdateFlips(FgState& state, std::vector<Position> const& impacts)
 {
-    float const legClear = FG_GOO_CLEARANCE + FG_STAND_PARK;
-    uint8 leg = state.leg.Get() == 2 ? 2 : 1;
-    if (!ClearOf(ICC_FG_LEGS[leg - 1], impacts, legClear) && ClearOf(ICC_FG_LEGS[2 - leg], impacts, legClear))
-        leg = static_cast<uint8>(3 - leg);
-    state.leg = leg;
+    Flip(state.leg, ICC_FG_LEGS, FG_GOO_CLEARANCE + FG_STAND_PARK, impacts);
 
     float const farClear = FG_GOO_CLEARANCE + FG_SPORE_RING + FG_STAND_PARK;
-    uint8 farAnchor = state.farAnchor.Get() == 2 ? 2 : 1;
-    if (!ClearOf(ICC_FG_FAR_ANCHORS[farAnchor - 1], impacts, farClear) &&
-        ClearOf(ICC_FG_FAR_ANCHORS[2 - farAnchor], impacts, farClear))
-        farAnchor = static_cast<uint8>(3 - farAnchor);
-    state.farAnchor = farAnchor;
+    Flip(state.farAnchor, FarAnchors(state, GROUP_FAR), farClear, impacts);
+    if (state.split)
+        Flip(state.farAnchor2, FarAnchors(state, GROUP_FAR2), farClear, impacts);
 }
 
 bool GetFgGoo(PlayerbotAI* botAI, std::vector<Position>& impacts)

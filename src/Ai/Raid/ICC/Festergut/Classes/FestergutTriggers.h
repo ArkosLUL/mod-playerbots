@@ -65,6 +65,15 @@ public:
     bool IsActive() override;
 };
 
+class IccFestergutRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc festergut redirect";
+
+    IccFestergutRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccFestergutBrakeTrigger : public Trigger
 {
 public:

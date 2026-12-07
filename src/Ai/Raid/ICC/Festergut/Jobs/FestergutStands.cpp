@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "FestergutGoo.h"
 #include "ICCSharedHelpers.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -49,34 +50,38 @@ constexpr uint8 STAND_SPORE_RING = 201;
 constexpr uint8 STAND_SPORE_SHIFT = 202;
 constexpr uint8 STAND_DRAG = 203;
 
+bool HolderParked(FgState const& state, Player* holder)
+{
+    auto const itr = state.stands.find(holder->GetGUID());
+    return itr != state.stands.end() && itr->second.held && itr->second.id == STAND_DRAG && itr->second.parked;
+}
+
 bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, char const*& kind)
 {
-    if (state.wave.empty() || (!state.closeCarried && !state.farCarried))
+    static constexpr char const* KINDS[FG_SPORE_GROUPS] = {"close", "far", "far2"};
+
+    if (state.wave.empty())
         return false;
 
     auto const carried = state.carrier.find(bot->GetGUID());
-    uint8 group = carried != state.carrier.end() ? carried->second : (IsCloseRole(bot) ? GROUP_CLOSE : GROUP_FAR);
-    if (group == GROUP_CLOSE && !state.closeCarried)
-        group = GROUP_FAR;
-    else if (group == GROUP_FAR && !state.farCarried)
-        group = GROUP_CLOSE;
+    uint8 const group = StackGroup(state, carried != state.carrier.end() ? carried->second : SporeGroupOf(state, bot));
+    if (!group)
+        return false;
 
-    kind = group == GROUP_CLOSE ? "close" : "far";
-    Shift const& shift = group == GROUP_CLOSE ? state.closeShift : state.farShift;
-    if (shift.on)
+    kind = KINDS[group - 1];
+    SporeStack const& stack = state.stacks[group - 1];
+    if (stack.shift.on)
     {
         id = STAND_SPORE_SHIFT;
-        spot = shift.spot;
+        spot = stack.shift.spot;
         return true;
     }
 
-    ObjectGuid const on = group == GROUP_CLOSE ? state.closeOn : state.farOn;
-    Player* anchorPlayer = on.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, on);
+    Player* anchorPlayer = stack.on.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, stack.on);
     if (anchorPlayer && (anchorPlayer == bot || !anchorPlayer->IsAlive() || !IccSameInstance(bot, anchorPlayer)))
         anchorPlayer = nullptr;
 
-    Position const anchor = anchorPlayer ? anchorPlayer->GetPosition()
-                                         : (group == GROUP_CLOSE ? ICC_FG_CLOSE_ANCHOR : ActiveFarAnchor(state));
+    Position const anchor = anchorPlayer ? anchorPlayer->GetPosition() : SporeAnchor(state, group);
     bool const centre = carried != state.carrier.end() && !anchorPlayer;
     id = centre ? STAND_SPORE_CENTRE : STAND_SPORE_RING;
     spot = centre ? anchor : RingSpot(anchor, bot->GetGUID());
@@ -92,9 +97,10 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     if (holder == bot && !IsTankPlayer(bot))
         return false;
 
-    if (holder == bot && state.drag.Get() && DragSpot(boss, bot, spot))
+    if (holder == bot && state.drag.Get())
     {
         id = STAND_DRAG;
+        spot = state.dragSpot;
         kind = "drag";
         return true;
     }
@@ -139,10 +145,13 @@ void UpdateDrag(FgState& state, Creature* boss)
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     float const drift = boss->GetExactDist2d(ICC_FG_BOSS_SPOT);
     bool dragging = state.drag.Get() != 0;
-    if (!holder || !IsDutyBot(holder) || !IsTankPlayer(holder) || !state.wave.empty() || drift <= FG_BOSS_SETTLED)
+    if (!holder || !IsDutyBot(holder) || !IsTankPlayer(holder) || !state.wave.empty())
         dragging = false;
-    else if (drift > FG_BOSS_DRIFT)
-        dragging = true;
+    else if (dragging)
+        dragging = !boss->movespline->Finalized() ||
+                   (drift > FG_BOSS_SETTLED && (!HolderParked(state, holder) || boss->IsMovementPreventedByCasting()));
+    else
+        dragging = drift > FG_BOSS_DRIFT && DragSpot(boss, holder, state.dragSpot);
 
     state.drag = dragging ? 1 : 0;
 }

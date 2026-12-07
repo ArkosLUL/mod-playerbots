@@ -11,12 +11,14 @@
 #include <vector>
 
 #include "Creature.h"
+#include "FestergutDefensives.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -92,6 +94,18 @@ Player* HumanTaunter(Player* sender, Unit* holder, Creature* boss)
     return nullptr;
 }
 
+Player* TakingTank(FgState const* state, Player* bot, Creature* boss)
+{
+    Unit::AuraEffectList const& taunts = boss->GetAuraEffectsByType(SPELL_AURA_MOD_TAUNT);
+    Unit* taker = taunts.empty() ? SwapTaunter(state, bot, boss) : taunts.back()->GetCaster();
+    if (!taker)
+        taker = boss->GetVictim();
+
+    Player* tank = taker ? taker->ToPlayer() : nullptr;
+    return tank && tank != bot && tank->IsAlive() && IsTankPlayer(tank) && tank->IsInSameRaidWith(bot) ? tank
+                                                                                                         : nullptr;
+}
+
 bool NobodyTakesHim(FgState const* state, Player* bot, Creature* boss)
 {
     Unit* victim = boss->GetVictim();
@@ -163,7 +177,7 @@ void CallHumanTank(FgState& state, Player* sender, Creature* boss, uint32 now)
                        state.humanMinorCall != state.blightCycle + 1;
     bool const major = stacks >= FG_BLIGHT_MAJOR;
     bool const low = holder->GetHealthPct() < FG_TANK_DEFENSIVE_PCT;
-    if (!minor && !major && !low)
+    if ((!minor && !major && !low) || KeepsLastButton(holder, stacks))
         return;
 
     uint32 const spellId = ReadyTankDefensiveSpell(holder, true, 0, 0);
@@ -182,6 +196,30 @@ bool IsFgSwapTaunter(PlayerbotAI* botAI)
     bool const elected = SwapTaunter(LiveState(botAI), bot, boss) == bot;
     NoteDerived(bot, "fg.swap", elected ? "1" : "0");
     return elected;
+}
+
+bool IsFgRedirecter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsDutyBot(bot) && IsFgFight(botAI);
+}
+
+Player* GetFgRedirectTank(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = IsFgRedirecter(botAI) ? GetFgBoss(botAI) : nullptr;
+    Player* tank = boss ? TakingTank(LiveState(botAI), bot, boss) : nullptr;
+    if (tank && bot->getClass() == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, FG_TRICKS_RANGE))
+        return nullptr;
+
+    return tank;
+}
+
+bool IsFgRedirectDue(PlayerbotAI* botAI)
+{
+    Player* tank = GetFgRedirectTank(botAI);
+    char const* spell = botAI->GetBot()->getClass() == CLASS_ROGUE ? "tricks of the trade" : "misdirection";
+    return tank && botAI->CanCastSpell(spell, tank);
 }
 
 bool IsFgBraked(PlayerbotAI* botAI)

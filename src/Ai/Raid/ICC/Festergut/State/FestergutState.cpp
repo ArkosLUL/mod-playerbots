@@ -21,7 +21,57 @@ FgState const* LiveState(PlayerbotAI* botAI)
     return bot && bot->GetInstanceId() && GetFgBoss(botAI) ? fgStates.Find(bot->GetInstanceId()) : nullptr;
 }
 
-Position const& ActiveFarAnchor(FgState const& state) { return ICC_FG_FAR_ANCHORS[state.farAnchor.Get() == 2 ? 1 : 0]; }
+Position const* FarAnchors(FgState const& state, uint8 group)
+{
+    if (group == GROUP_FAR2)
+        return ICC_FG_SPLIT_ANCHORS[1];
+
+    return state.split ? ICC_FG_SPLIT_ANCHORS[0] : ICC_FG_FAR_ANCHORS;
+}
+
+Position const& SporeAnchor(FgState const& state, uint8 group)
+{
+    if (group == GROUP_CLOSE)
+        return ICC_FG_CLOSE_ANCHOR;
+
+    uint8 const flip = group == GROUP_FAR2 ? state.farAnchor2.Get() : state.farAnchor.Get();
+    return FarAnchors(state, group)[flip == 2 ? 1 : 0];
+}
+
+uint8 SporeGroupOf(FgState const& state, Player* member)
+{
+    if (IsCloseRole(member))
+        return GROUP_CLOSE;
+
+    if (!state.split)
+        return GROUP_FAR;
+
+    auto const held = state.slot.find(member->GetGUID());
+    bool const slotted = held != state.slot.end() && held->second >= 1 && held->second <= FG_SLOT_COUNT;
+    if (slotted && held->second == FG_SOUTH_AXIS_SLOT)
+        return GROUP_FAR;
+
+    Position const at = slotted ? ICC_FG_SLOTS[held->second - 1] : member->GetPosition();
+    return at.GetPositionX() < ICC_FG_BOSS_SPOT.GetPositionX() ? GROUP_FAR : GROUP_FAR2;
+}
+
+uint8 StackGroup(FgState const& state, uint8 group)
+{
+    static constexpr uint8 order[FG_SPORE_GROUPS][FG_SPORE_GROUPS] = {
+        {GROUP_CLOSE, GROUP_FAR, GROUP_FAR2},
+        {GROUP_FAR, GROUP_FAR2, GROUP_CLOSE},
+        {GROUP_FAR2, GROUP_FAR, GROUP_CLOSE},
+    };
+
+    if (group < GROUP_CLOSE || group > FG_SPORE_GROUPS)
+        return 0;
+
+    for (uint8 pick : order[group - 1])
+        if (state.stacks[pick - 1].carried)
+            return pick;
+
+    return 0;
+}
 
 void NoteFgTankDefensive(PlayerbotAI* botAI)
 {

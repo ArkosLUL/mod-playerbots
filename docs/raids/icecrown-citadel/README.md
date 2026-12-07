@@ -346,8 +346,9 @@ it, and a has-state read (`ActiveGooPositions`, the reset) uses `Find`. Assignme
 traced containers, unordered, and no loop over one depends on its order. Saurfang keeps
 `dbs.slot`, `dbs.kill`, `dbs.cc`, `dbs.markheal` and `dbs.protect` in its stem's own
 `RaidInstanceState`, Stinky and Precious `dogs.brake` and `dogs.guard` (`ObsGuidSet`), Festergut
-`fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.brake`, `fg.closeshift`, `fg.farshift` and
-`fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`, `rf.flood`, `rf.oozespot` and
+`fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.sporespot2`, `fg.brake`, `fg.closeshift`,
+`fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`,
+`rf.flood`, `rf.oozespot` and
 `rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings` (`ObsValue`), `pp.driver`,
 `pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
@@ -401,7 +402,7 @@ Every trigger name starts `icc `, mostly followed by its boss: `lm`, `lady death
 `icc lady deathwhisper` dodge, defensive, frostbolt, dominate mind, taunt, redirect and target;
 Marrowgar's include `icc lm tank defensive` and `icc lm storm cover`, Saurfang's `icc dbs tank
 defensive` and `icc dbs mark defensive`. Festergut's are `icc festergut` goo, pungent defensive,
-pungent cover, tank defensive, bloat swap, bloat clear, brake, target and stand; Rotface's `icc
+pungent cover, tank defensive, bloat swap, bloat clear, brake, redirect, target and stand; Rotface's `icc
 rotface` dodge, freedom, totem, tank defensive, dispel, ooze taunt, kite, carrier, cure walk, target
 and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination,
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
