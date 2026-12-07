@@ -105,6 +105,11 @@ which rewrote them after those docs were written.
 18. **Blood Prince Council on heroic** (2026-12-07): Valanar and Taldaram get a
     tank each and a warlock tanks Keleseth and his nuclei; normal keeps one
     tank on both. Still two tanks (decision 7).
+19. **Festergut threat redirection** (2026-12-07): hunters and rogues spend
+    every Misdirection and Tricks of the Trade, on cooldown through the whole
+    fight, on the tank holding him (the tank taking over around a swap), never
+    on a damage dealer, so damage dealers stay under the threat brake as the
+    raid's damage grows.
 
 ## Facts
 
