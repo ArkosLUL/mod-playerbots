@@ -148,7 +148,8 @@ void UpdateDrag(FgState& state, Creature* boss)
     if (!holder || !IsDutyBot(holder) || !IsTankPlayer(holder) || !state.wave.empty())
         dragging = false;
     else if (dragging)
-        dragging = !boss->movespline->Finalized() || (drift > FG_BOSS_SETTLED && !HolderParked(state, holder));
+        dragging = !boss->movespline->Finalized() ||
+                   (drift > FG_BOSS_SETTLED && (!HolderParked(state, holder) || boss->IsMovementPreventedByCasting()));
     else
         dragging = drift > FG_BOSS_DRIFT && DragSpot(boss, holder, state.dragSpot);
 

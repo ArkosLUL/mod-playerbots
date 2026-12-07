@@ -55,10 +55,10 @@ the 25-man rule, as on `e01f91cf8`); 25H clean A 3, B 1, C 3 (A 6, B 2, C 6 on
   120% out, release 10 points under. Verdict (r2): early rips fixed; it costs
   0.1-0.9% of his health by 2:00. Kept.
 - r2: the drag's spot latched as it begins, the drag ended only once he has
-  stopped within 2.5 yd or stopped with the holder parked on the spot; a tank
-  down to one ready button keeps it under 3 Inhaled Blight and at 3 spends it
-  only under 70% (`fg.defensive` `kept`), the human call likewise. Verdict:
-  pending.
+  stopped within 2.5 yd or stopped, not mid-cast, with the holder parked on
+  the spot; a tank down to one ready button keeps it under 3 Inhaled Blight
+  and at 3 spends it only under 70% (`fg.defensive` `kept`), the human call
+  likewise. Verdict: pending.
 - r2 (decisions 15, 19): at 25 the ranged and healers stack as south and
   north halves (slots 4 or 11, 5 or 12); bot hunters and rogues redirect on
   cooldown onto the holder, or the tank taking him over, the generic redirect
@@ -134,9 +134,11 @@ a walking chase (`TargetedMovementGenerator.cpp:330`; the 400 ms stop check at
 :283-296 halts him only within reach of a victim standing still), so he walked
 on past his spawn, stopped 8-10 yd beyond it, and a drag began the other way;
 `DesiredStand` re-aimed `DragSpot` every tick from where he stood, flipping
-sides mid-walk. Rows on icch5 at 0:31-0:45 and icch1 at 4:04-4:22 show him at
-speed 1.3, 4.3, 8.5 north, then dragged the other way. This is the lesson's
-"plan one leg on a boss that has stood still" (`raid-mechanics-lessons.md`).
+sides mid-walk. Rows on icch5 at 0:31-0:45 and icch1 at 4:04-4:22 show the
+drag ending 0.6-2 yd off his spawn as he runs through it at about 11 yd/s, him
+stopping 8-11 yd past it (east-west), then dragged the other way. This is the
+lesson's "plan one leg on a boss that has stood still"
+(`raid-mechanics-lessons.md`).
 
 **Picked 2: tank buttons at 3** (bug against both guides' "major at 3"). On
 both builds the holder had no real button in 74 of 119 stretches at 3 Inhaled
@@ -147,11 +149,13 @@ weakest first: icch17 Ichraa Last Stand 0:35, Shield Wall 1:03, dead 2:01;
 icch6 Ichgaa Divine Protection 0:33, dead 1:53. Deaths fall 0-28 s into the
 stretch, from 70% or more to dead in about 1.2 s; reaction median 0.19 s.
 
-**Fix** (r2): `FestergutStands.cpp:144-158` latches `dragSpot` (new in
+**Fix** (r2): `FestergutStands.cpp:142-157` latches `dragSpot` (new in
 `FestergutState.h`) when the drag starts and ends it only once
-`movespline->Finalized()` and he is within 2.5 yd, or stopped with the holder
-parked on the drag stand (`HolderParked`, :53-57); `DesiredStand` reads the
-latched spot. `FestergutDefensives.cpp:41-45` `KeepsLastButton`: with one
+`movespline->Finalized()` and he is within 2.5 yd, or stopped, not mid-cast
+(his cast only pauses the chase, so a parked end there restarts every tick),
+with the holder parked on the drag stand (`HolderParked`, :53-57);
+`DesiredStand` reads the latched spot. `FestergutDefensives.cpp:41-45`
+`KeepsLastButton`: with one
 ready physical button, none below 3 Inhaled Blight and at 3 only under 70%
 (`FG_TANK_LAST_BUTTON_PCT`), noted `kept`; `CallHumanTank`
 (`FestergutTanks.cpp:167`) applies it to a human holder. Shared code: none

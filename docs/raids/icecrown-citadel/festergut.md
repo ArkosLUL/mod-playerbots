@@ -65,7 +65,8 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   on the far side from him, by the distance his chase stops at: both combat reaches plus 0.5, 10 yd and
   14.8 at three Inhaled Blight (`fg.drag`, stand `drag`). He follows a tank past his melee range, so he
   stops on his spawn. The spot is fixed as the drag begins; it ends once he has stopped within 2.5 yd, or
-  stopped with the holder parked on it, or when a wave starts, where the holder keeps its tank spot.
+  stopped, not mid-cast, with the holder parked on it, or when a wave starts, where the holder keeps its
+  tank spot.
 - **Tank defensives** (`fg.defensive`, physical only): the holder spends one button at 2 Inhaled Blight
   once a cycle (a cycle ends at each Pungent Blight), and one whenever none runs from 3; any tank under
   40%. A tank down to one ready button keeps it under 3, and at 3 spends it only under 70% (`kept`).
@@ -130,7 +131,7 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | Legs at 135°, 7 yd, released 3.5 yd off his spawn | his 10.83 yd melee range; behind him for either tank | Legs derived from where he settles |
 | Heal reach kept on slots | the spread is 55 yd wide; the heal pick adds 30 to a member past 38.5 yd, so a healer walks only for one 30 points lower than everyone in reach; slot 1 reaches every stand, slots 2 and 3 all but two each, each covering the other's | Held, as Saurfang does |
 | Lust free | neither guide times it; a 5 min DPS race | Lust at 3 Inhaled Blight |
-| Drag past 3.5 yd to his chase stop beyond his spawn, its spot fixed, done once he stops within 2.5 or by the parked holder, never in a spore wave | core chase: past his melee range he walks to both reaches plus 0.5 off a tank, a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two, and a moving victim re-paths a walking chase, so a drag ended while he walks carries him past his spawn and a re-aimed one back; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks |
+| Drag past 3.5 yd to his chase stop beyond his spawn, its spot fixed, done once he stops within 2.5 or, not mid-cast, by the parked holder, never in a spore wave | core chase: past his melee range he walks to both reaches plus 0.5 off a tank, a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two, and a moving victim re-paths a walking chase, so a drag ended while he walks carries him past his spawn and a re-aimed one back; his cast only pauses the chase; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks |
 | A tank's last ready button kept for 3 Inhaled Blight, spent there under 70% | both guides: the major cooldown at 3; the 40% rule at 1 and the window at 2 left 25H holders nothing at 3, where his swings take a tank from 70% to dead in about 1.2 s | Spend in every window |
 | A shifted stack is one spot, kept for the wave | no 2.5 yd ring fits between the 7.5 yd goo clearance and a fixed player 8 yd off; Vile Gas is held for the window; a walk back can land on the burst | Members dodge one by one and wait the impact out |
 | A shift that can't keep its fixed player in still moves the rest | the others keep their stack | Leave the group to dodge |

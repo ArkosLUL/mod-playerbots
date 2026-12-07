@@ -38,7 +38,7 @@ What the generic views miss here:
   `--redirects` reads them off the cast records, a cast on the tank he turns to within 3 s counting as the
   one taking over.
 - **`fg.drag` is raid-wide**: `1` from him standing 3.5 yd off his spot until he has stopped within 2.5 yd
-  of it, or stopped with the holder parked on the drag spot fixed as it began. `--race` counts the drags
+  of it, or stopped, not mid-cast, with the holder parked on the drag spot fixed as it began. `--race` counts the drags
   and the yards he walked from 0:30, past the opener's pickup: a clean pull shows none and about 0.
 - **`fg.bloatclear` goes `1` on a paladin holder at 9 Gastric Bloat with nobody to take him**; its
   Divine Shield cast is the bubble, cancelled as it lands.
