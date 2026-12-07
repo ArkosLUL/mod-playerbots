@@ -14,6 +14,9 @@ namespace IccLichKing
 {
 Unit* GetLkTarget(PlayerbotAI* botAI);
 bool IsLkTargetHeld(PlayerbotAI* botAI);
+bool IsLkAddDotHeld(PlayerbotAI* botAI);
+bool IsLkHealerTargetHeld(PlayerbotAI* botAI);
+bool IsLkArmyHeld(PlayerbotAI* botAI);
 Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule);
 bool IsLkLateTargetHeld(PlayerbotAI* botAI);
 }

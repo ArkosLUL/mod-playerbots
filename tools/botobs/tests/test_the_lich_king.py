@@ -153,12 +153,11 @@ def phase_one() -> list[dict]:
         note(52000, MEND, "lk.cure", "none"),
         dmg(51000, BASTION, 73914),
         # Adds: two Enrages called to Arcane, one Tranquilizing Shot, Shiv on the Frenzied Shambling.
-        aura(20000, SHAMBLING, 72148),
+        cast(20000, SHAMBLING, 72148),
         note(20100, ARCANE, "lk.enrage", str(counter(SHAMBLING))),
         cast(20500, ARCANE, 19801, SHAMBLING),
         note(20600, ARCANE, "lk.enrage", "none"),
-        aura(26000, SHAMBLING, 72148, removed=1),
-        aura(42000, SHAMBLING, 72148),
+        cast(42000, SHAMBLING, 72148),
         note(42100, ARCANE, "lk.enrage", str(counter(SHAMBLING))),
         note(42600, ARCANE, "lk.enrage", "none"),
         note(52000, SHIV, "lk.target", tag("frenzy", SHAMBLING)),
@@ -169,7 +168,7 @@ def phase_one() -> list[dict]:
 def heroic_one() -> list[dict]:
     return [
         # lk.stun is a traced map, so it names the whole guid
-        aura(52000, SHAMBLING, 28747),
+        cast(52000, SHAMBLING, 28747),
         note(52100, SHIV, "lk.stun", str(SHAMBLING)),
         note(53500, BULWARK, "lk.stun", str(SHAMBLING)),
         note(54000, SHIV, "lk.stun", "0"),
@@ -504,6 +503,44 @@ class Adds(unittest.TestCase):
 
     def test_normal_has_no_frenzy_stuns(self):
         self.assertIn("  lk.stun: Frenzy is heroic only\n", printed(lk.show_adds, load(pull(diff=1))))
+
+
+def snap(when: int, unit: int, victim: int) -> dict:
+    return {"t": when, "e": "snap", "u": [[unit, 500.0, -2120.0, 840.86, 0.0, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0]]}
+
+
+def shambling_pull() -> list[dict]:
+    return pull() + [
+        {"t": 1, "e": "spell", "sp": 47836, "n": "Seed of Corruption"},
+        {"t": 1, "e": "spell", "sp": 5019, "n": "Shoot"},
+        snap(16000, SHAMBLING, 0),
+        snap(21000, SHAMBLING, ARCANE),
+        snap(23000, SHAMBLING, BASTION),
+        snap(29000, SHAMBLING, MEND),
+        snap(31000, SHAMBLING, BASTION),
+        snap(35000, SHAMBLING, BASTION),
+        cast(17000, ARCANE, 47836, SHAMBLING),
+        cast(18500, ARCANE, 47836, SHAMBLING),
+        cast(19000, BULWARK, 47836, SHAMBLING),
+        cast(24000, MEND, 5019, GHOUL),
+    ]
+
+
+class Shamblings(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_shamblings, load(shambling_pull())), (
+            "SHAMBLINGS\n"
+            "  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes\n"
+            "    0:21.000  Shambling Horror 972  first Arcane (ranged); 0:10.000 / 0:04.000 / 0:00.000; 3 change(s)\n"
+            "  non-tank casts on Shamblings: ranged 3\n"
+            "    most: Arcane Seed of Corruption 2, Arcane 19801 1\n"
+            "  non-tank casts on ghouls: heal 1\n"))
+
+    def test_a_pull_with_no_snapshot_says_so(self):
+        self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
+
+    def test_summary_prints_it(self):
+        self.assertEqual(lk.SUMMARY, ("shamblings",))
 
 
 class Traps(unittest.TestCase):

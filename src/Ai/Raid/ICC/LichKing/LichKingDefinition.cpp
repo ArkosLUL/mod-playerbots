@@ -76,6 +76,11 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom | Family::PetAttack);
+    e.Block("icc lich king add dot hold", Role::Any, &IsLkAddDotHeld, Family::DebuffOnAttacker);
+    e.Block("icc lich king healer target hold", Role::Any, &IsLkHealerTargetHeld,
+            Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
+                Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
+    e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack); });
     e.OwnMovement("icc lich king late movement", Role::Any, &IsLkLateMovementOwned);

@@ -180,17 +180,34 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
     {
         ObjectGuid const own = bot->GetGUID();
         AddInfo const* loose = nullptr;
+        AddInfo const* looseShambling = nullptr;
+        auto const nearer = [&](AddInfo const& add, AddInfo const* than)
+        { return !than || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(than->pos); };
+
         for (AddInfo const& add : st.adds)
-            if (add.emerged && add.inCombat && add.victim != own &&
-                (!loose || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(loose->pos)))
+        {
+            if (!add.emerged || !add.inCombat || add.victim == own)
+                continue;
+
+            if (nearer(add, loose))
                 loose = &add;
 
-        AddInfo const* pick =
-            loose ? loose : Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && a.victim == own; });
+            if (add.entry == NPC_LK_SHAMBLING_HORROR && nearer(add, looseShambling))
+                looseShambling = &add;
+        }
+
+        AddInfo const* ownShambling = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a)
+            { return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && a.victim == own; });
+
+        AddInfo const* pick = ownShambling ? ownShambling : looseShambling ? looseShambling : loose;
+        if (!pick)
+            pick = Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && a.victim == own; });
+
         if (pick)
             if (Unit* unit = FoeOf(bot, pick->guid))
             {
-                rule = loose ? "loose" : "add";
+                rule = pick->victim == own ? "add" : "loose";
                 return unit;
             }
     }
@@ -292,11 +309,12 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
 Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
 {
     Player* bot = botAI->GetBot();
-    if (!IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
+    bool const healer = IsLkHealer(bot);
+    if (!healer && !IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
     bool const braked = st.brake.count(bot->GetGUID()) != 0;
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
+    if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
         if (!braked || skull != boss)
         {
             if (RaidObs::Active())
@@ -503,6 +521,16 @@ bool IsLkTargetHeld(PlayerbotAI* botAI)
         return true;
 
     return IsLkBraked(botAI) && !GetLkTarget(botAI);
+}
+
+bool IsLkAddDotHeld(PlayerbotAI* botAI) { return !IsLkTankPlayer(botAI->GetBot()) && IsLkLive(botAI); }
+
+bool IsLkHealerTargetHeld(PlayerbotAI* botAI) { return IsLkHealer(botAI->GetBot()) && IsLkLive(botAI); }
+
+bool IsLkArmyHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && (st->phase == IccLichKingPhaseId::One || IsWinter(st->phase));
 }
 
 Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule)

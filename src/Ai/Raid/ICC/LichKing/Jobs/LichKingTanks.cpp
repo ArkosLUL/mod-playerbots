@@ -222,21 +222,30 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss)
     if (freeTank && (st.phase == IccLichKingPhaseId::One || IsWinter(st.phase)))
     {
         AddInfo const* nearest = nullptr;
+        AddInfo const* shambling = nullptr;
+        bool emerging = false;
         size_t close = 0;
+        auto const nearer = [&](AddInfo const& add, AddInfo const* than)
+        { return !than || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(than->pos); };
+
         for (AddInfo const& add : st.adds)
         {
+            emerging = emerging || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
             if (!add.emerged || !add.inCombat || add.victim == st.freeTank)
                 continue;
 
             if (freeTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
                 ++close;
 
-            if (!nearest || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(nearest->pos))
+            if (nearer(add, nearest))
                 nearest = &add;
+
+            if (add.entry == NPC_LK_SHAMBLING_HORROR && nearer(add, shambling))
+                shambling = &add;
         }
 
-        if (nearest)
-            elect(freeTank, "add", nearest->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
+        if (AddInfo const* pick = shambling ? shambling : emerging ? nullptr : nearest)
+            elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
     }
 }
 
