@@ -49,6 +49,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaSnareTrigger, IccValithriaSnareAction>(ACTION_RAID + 6);
     e.Node<IccValithriaVoidTrigger, IccValithriaVoidAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<IccValithriaTargetTrigger, IccValithriaTargetAction>(ACTION_RAID + 4);
+    e.Node<IccValithriaInnervateTrigger, IccValithriaInnervateAction>(ACTION_RAID + 3.5f);
     e.Node<IccValithriaHealTrigger, IccValithriaHealAction>(ACTION_RAID + 3, EncounterRow::Mover);
 
     e.LiveMultiplier<IccValithriaSplashMultiplier>(Family::Spell);
@@ -69,6 +70,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Block("icc valithria tank defensive hold", Role::Tank, &IsVdTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,
             {"beacon of light on main tank", "beacon of light on tank"});
+    e.Block("icc valithria innervate hold", Role::Any, &IsVdLive, 0, {"innervate", "innervate on healer"});
 
     e.BetweenPulls(&IsVdRtiUnchecked, [](EncounterBuilder& s) { s.Tick(&TickVdEncounter); });
     e.OnFightEnd(&ResetVdEncounter);

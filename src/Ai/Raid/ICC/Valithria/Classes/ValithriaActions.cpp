@@ -311,6 +311,21 @@ bool IccValithriaBeaconAction::Execute(Event /*event*/)
     return valithria && botAI->CastSpell("beacon of light", valithria);
 }
 
+bool IccValithriaInnervateAction::Execute(Event /*event*/)
+{
+    Player* healer = GetVdInnervateTarget(botAI);
+    return healer && botAI->CastSpell("innervate", healer);
+}
+
+std::vector<NextAction> IccValithriaInnervateAction::getPrerequisites()
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form == FORM_NONE || form == FORM_TREE || form == FORM_MOONKIN)
+        return {};
+
+    return {NextAction("caster form")};
+}
+
 bool IccValithriaHealAction::Execute(Event /*event*/)
 {
     Creature* valithria = GetVdHealTarget(botAI);

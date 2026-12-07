@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCACTIONS_VALITHRIA_H
 
 #include <string>
+#include <vector>
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
@@ -166,6 +167,16 @@ public:
 
     IccValithriaBeaconAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccValithriaInnervateAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria innervate";
+
+    IccValithriaInnervateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+    std::vector<NextAction> getPrerequisites() override;
 };
 
 class IccValithriaHealAction : public MovementAction

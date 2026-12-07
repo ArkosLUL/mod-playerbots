@@ -53,6 +53,8 @@ bool IccValithriaVoidTrigger::IsActive()
 
 bool IccValithriaHealTrigger::IsActive() { return GetVdHealTarget(botAI) != nullptr; }
 
+bool IccValithriaInnervateTrigger::IsActive() { return GetVdInnervateTarget(botAI) != nullptr; }
+
 bool IccValithriaInterruptTrigger::IsActive()
 {
     char const* spell = nullptr;

@@ -19,6 +19,9 @@
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "ValithriaKite.h"
 
 namespace IccValithria
@@ -28,13 +31,17 @@ namespace
 constexpr float PORTAL_AT = 2.0f;
 constexpr float HEAL_CHECK_RANGE = 40.0f;
 constexpr float RAID_LOW_PCT = 40.0f;
-constexpr float RAID_TOPPED_PCT = 85.0f;
+constexpr float RAID_TANK_TOPPED_PCT = 85.0f;
+constexpr float RAID_HURT_PCT = 65.0f;
 
 constexpr uint8 HEALER_RAID = 1;
 constexpr uint8 HEALER_PORTAL = 2;
 
 constexpr float BEACON_RANGE = 60.0f;
 constexpr int32 BEACON_REFRESH_MS = 5000;
+
+constexpr uint32 SPELL_INNERVATE = 29166;
+constexpr float INNERVATE_MANA_PCT = 60.0f;
 
 using IcecrownHelpers::IsHeroic;
 
@@ -54,6 +61,17 @@ Creature* RealPortalAt(VdState const& st, Player* bot, Position const& spot)
             return portal;
 
     return nullptr;
+}
+
+bool TakesInnervate(VdState const& st, Player* member)
+{
+    if (!IsHealer(member) || !member->GetMaxPower(POWER_MANA) || Dreaming(member) ||
+        member->HasAura(SPELL_INNERVATE) || member->HasAura(VigorId(member)) ||
+        member->GetPowerPct(POWER_MANA) >= INNERVATE_MANA_PCT)
+        return false;
+
+    auto const duty = st.healer.find(member->GetGUID());
+    return duty == st.healer.end() || duty->second != HEALER_PORTAL;
 }
 }
 
@@ -225,12 +243,38 @@ Creature* GetVdHealTarget(PlayerbotAI* botAI)
         if (Dreaming(member) || bot->GetExactDist(member) > HEAL_CHECK_RANGE)
             continue;
 
-        float const health = member->GetHealthPct();
-        if ((raid && health < RAID_TOPPED_PCT) || (!raid && health < RAID_LOW_PCT))
+        float const least = !raid ? RAID_LOW_PCT : IsTankPlayer(member) ? RAID_TANK_TOPPED_PCT : RAID_HURT_PCT;
+        if (member->GetHealthPct() < least)
             return nullptr;
     }
 
     return valithria;
+}
+
+Player* GetVdInnervateTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_DRUID || !IsDutyBot(bot) || PlayerbotAI::IsTank(bot) || Dreaming(bot) ||
+        !bot->HasSpell(SPELL_INNERVATE) || bot->GetSpellHistory()->HasCooldown(SPELL_INNERVATE))
+        return nullptr;
+
+    VdState const* st = LiveState(botAI);
+    SpellInfo const* info = st ? sSpellMgr->GetSpellInfo(SPELL_INNERVATE) : nullptr;
+    if (!info)
+        return nullptr;
+
+    float const range = info->GetMaxRange(true, bot);
+    Player* driest = nullptr;
+    for (Player* member : MembersOnMap(bot))
+    {
+        if (!TakesInnervate(*st, member) || !bot->IsWithinDistInMap(member, range) || !bot->IsWithinLOSInMap(member))
+            continue;
+
+        if (!driest || member->GetPowerPct(POWER_MANA) < driest->GetPowerPct(POWER_MANA))
+            driest = member;
+    }
+
+    return driest && botAI->CanCastSpell(SPELL_INNERVATE, driest) ? driest : nullptr;
 }
 
 bool IsVdBeaconOnHer(PlayerbotAI* botAI)

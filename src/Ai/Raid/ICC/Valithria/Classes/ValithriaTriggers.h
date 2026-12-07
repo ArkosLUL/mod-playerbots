@@ -91,6 +91,15 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaInnervateTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria innervate";
+
+    IccValithriaInnervateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccValithriaInterruptTrigger : public Trigger
 {
 public:

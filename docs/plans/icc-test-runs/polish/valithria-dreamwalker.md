@@ -2,106 +2,132 @@
 
 Trace slug `valithria-dreamwalker`, raids `iccn` (25n) and `icch` (25h); scenario, comps and done
 rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dreamwalker.py`
-(`--summary` = `--health`, `--chase`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`.
-Mechanics and decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`.
+(`--summary` = `--health`, `--chase`; healers in `--mana`), tests
+`tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
+`docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds: `history/valithria-dreamwalker.md`.
 
 ## State
 
 **Fight model.** She starts at 50% and must be healed to 100%; adds spawn from the doors on decaying
-timers (zombies every 30 s), so the add count ramps until it outpaces the raid. Raids die two ways:
-the ramp overruns the raid before she is full (25N: cascade at 8:28-8:58, Lay Waste from piled-up
-skeletons and abomination melee once the tanks fall), or zombies pick off players one swing at a time
-(25H: a 30-60k swing on cloth, 12-20 deaths a pull, healers included, cascade at 4:40-5:00). Heroic
-zombies run 8 yd/s (normal 5) against a player's 7, so on heroic the kite holds only while a snare
-does. Her health is invisible before `vd.health` (round 1).
+timers, so the add count ramps until it outpaces the raid. Her healing comes almost wholly from the
+portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack, about 6 stacks a
+dream at 25N (40-61 by the end in the pulls read), so they never run dry and their heals on her grow
+fivefold by 5:00.
+Raid healers carry no Vigor and run dry. Suppressers (−10% healing on her each) and, late, piled-up
+skeletons stall her at 75-85%. Raids die two ways: the ramp overruns the raid before she is full
+(25N: cascade at ~8:30, Lay Waste and abomination melee once the tanks fall), or zombies pick off
+players one swing at a time (25H: 30-60k swings, 13-15 deaths a pull, healers included, wipes at
+5:00-8:50, median 6:30). Heroic zombies run 8 yd/s (normal 5) against a player's 7, so on heroic the kite holds
+only while a snare does.
 
-**Compositions on `71cd04ca2`** (one pull per design, every one a wipe):
+**Compositions on `6fb528b18`** (10 pulls each, every one a wipe; deaths a pull):
 
 | | 25N | 25H |
 |---|---|---|
-| A | wipe 9:12, 32 deaths | wipe 6:06, 32 |
-| B | wipe 9:23, 31 | wipe 5:30, 30 |
-| C | wipe 8:48, 31 | wipe 5:59, 31 |
+| A | 30-33 | 31-33 |
+| B | 30-31 | 30-31 |
+| C | 30-33 | 30-32 |
 
-**Open failures, ranked by deaths across all six pulls:**
+25N: she peaked at 70-95%, reaching 80% in 17 of 30 pulls (median 6:32); 25H: 55-65%.
 
-1. Zombie melee, 51 (44 on 25H): heroic zombies outrun kiters between snares; on 25N kite legs ran
-   into a zombie cutting the ring. Fix in place (round 1).
-2. 25N's clock: she passed 80% only at 6:20-7:40 (`vd.push` open), and the ramp overran the raid at
-   8:28-8:58 (Lay Waste 42, abomination melee 18). Question 1.
-3. Abomination melee on 25H (43), after zombies have killed the healers: expected to follow 1.
+**Open failures, ranked by deaths across all 60 pulls:**
+
+1. 25N's clock: the ~8:30 cascade (Lay Waste 378, abomination melee 223, Gut Spray 76) comes before
+   she is full. Round 2's healer fix in place; the healer split (question 1) and suppressers
+   (question 2) are the bigger levers.
+2. Zombie melee, 515 (421 on 25H, first deaths at ~1:16): round 1's fix did not move it. 131 of 424
+   heroic kills are ring kiters caught by an 8 yd/s zombie with no snare in the last 8 s; 116
+   heroic victims (53 of 97 normal) were not kiting at all. Next pick unless the clock moves first.
+3. Abomination melee on 25H (355), after zombies have killed the healers: expected to follow 2.
 
 **Fixes in place:**
 
-- Round 1, snare election and kite reach (zombies): unread.
+- Round 1, snare election and kite reach (zombies): failed on `6fb528b18`.
+- Round 2, Innervate on the driest non-portal healer, raid healers heal her unless a tank is under 85%
+  or anyone else under 65%: unread.
 
 **Ideas tried and rejected:** none yet.
 
-**User answers in force:** none for this boss; done call is the loop's rule.
+**User answers in force:** two tanks at 10 and 25, never a third (plan decision 7); four healers at
+25 unless a fifth is shown necessary, the four made to perform first, druids Innervating healers
+(decision 8). Done call: the loop's rule.
 
 **Open questions:**
 
-1. 25N healer count (plan change): a fifth healer at 25 (the design's italic healer for a DPS),
-   portals taking three? Recommend yes, sized by round 2's `--health` curve: guides use 5-10 in 25,
-   and four left her short of full at 8:30-9:20.
+1. Healer split at 25 (plan change): one raid healer and three portal healers instead of two and two?
+   Her healing rides on the portal healers' Vigor (a portal paladin's Holy Light on her ~99k at 5:00
+   against a raid healer's unbuffed heals), and portal healers never run dry, so a third adds about
+   half again to her healing. Recommend yes: the guides' 25-man layout keeps 1-2 healers outside,
+   and portal healers heal anyone within 40 yd under 40%.
+2. Suppressers into tier 1 (kill order)? Each channels −10% healing on her: 0.8-1.4 on average over
+   0-7 min at 25N (1.5-2.2 at 25H), and 10-13 alive from 7:00, where she stalls. Recommend yes,
+   right after skeletons, as Wowhead ranks them.
 
-**Unread checks** (no pull answered them yet): `--dream` descends before each window ends with no
-death inside one; `--adds` has `owned` on each abomination's tank; 25H no portal healer past 25
-Twisted Nightmares and each paladin healer `her` in `vd.beacon`.
+## Round 2 (traces on `6fb528b18`)
 
-## Round 1 (traces on `71cd04ca2`)
+**Read:** w125 reports `w125-valithria-dreamwalker-25n-job5.md`, `-25h-job6.md` (30 valid pulls each,
+one per pool); `--mana`, `--health` and kill and snapshot scans over all 60 traces; timelines from
+`631_161_…1796644620` (iccn2 B), `631_155_…1796644565` (iccn4 A), `631_99_…1796644305` (icch1 A).
 
-**Read:** w124 reports `w124-valithria-dreamwalker-25n-job5.md`, `-25h-job6.md`; traces
-`631_30_…1796592472` (iccn1 A), `631_17_…1796591108` (iccn2 B), `631_13_…1796590970` (iccn3 C),
-`631_5_…1796636680` (icch1 A), `631_28_…1796592332` (icch2 B), `631_16_…1796591068` (icch3 C).
+**Deaths a pull by mechanic:**
 
-**Deaths by killer per pull** (cascade = first five deaths inside 30 s):
+- 25N A: Lay Waste 14.8, abomination 6.3, zombie 2.9, Gut Spray 2.1; B: 13.3, 6.5, Gut Spray 3.0,
+  zombie 2.8; C: 9.7, 9.5, zombie 3.7, Gut Spray 2.5. Lay Waste's first death median 8:33.
+- 25H A: zombie 14.5, abomination 12.4, Gut Spray 2.2, worm 1.7; B: 14.6, 9.7, worm 2.6, Gut Spray
+  2.2; C: abomination 13.4, zombie 13.0, worm 2.3, Gut Spray 1.4. Zombies' first death median 1:16.
 
-- iccn1 32: skeleton 16, abomination 7, archmage 5, zombie 2, worm 2; cascade 8:51.
-- iccn2 31: skeleton 19, abomination 7, archmage 3, zombie 2; cascade 8:58.
-- iccn3 31: skeleton 12, abomination 10, zombie 4, worm 4, archmage 1; cascade 8:28.
-- icch1 32: abomination 17, zombie 12, worm 2, archmage 1; cascade 5:00, 6 zombie deaths before.
-- icch2 30: abomination 17, zombie 12, worm 1; cascade 4:41, 9 zombie deaths before (4 healers).
-- icch3 31: zombie 20, abomination 9, Twisted Nightmares 1, skeleton 1; cascade 4:44.
+**Previous fix (round 1, zombies): failed** in every composition. Zombie deaths a pull: 25H A 14.5,
+B 14.6, C 13.0 (12, 12, 20 on `71cd04ca2`); 25N 2.9, 2.8, 3.7 (2, 2, 4). `--chase` share at 7 yd/s
+or more still 28-41% on 25H. The kill shape persists: icch2 (`631_107_…`) Ichcav 2:29, Ichcal 4:32,
+Ichcaq 5:19 died on the ring at 7.5 yd to a zombie at 7.9-8.0 yd/s whose last snare was 0.7-19 s old.
 
-**Picked: zombie melee** (51, the first deaths in five of six pulls). Of 44 on 25H, 29 were ring
-kiters and 5 `blocked` kiters, killed 7.26-7.65 yd centre to centre by a zombie at 7.7-8.0 yd/s.
+**Picked: 25N's clock, through the healers** (the cascade's ~680 deaths at 25N; decision 8 sets the
+healer work first).
 
-Root causes (lines as of `71cd04ca2`):
+Root causes (lines as of `6fb528b18`):
 
-- Heroic zombies run 8 yd/s: `Creature::InitEntry` takes the difficulty row's `speed_run` 1.14286
-  (rows 38723, 38733; 25N's 38170 has 0.714286). Snapshots agree: 25H zombies moved at 7 yd/s or
-  more 33/38/33% of their moving time, 25N 0%. The doc's "5 yd/s against a player's 7" held for
-  normal only.
-- Their swing lands within 7.66 yd while both run (`GetMeleeRange` 5 yd floor, `Object.cpp:1763`
-  leeway 2.66), but kite legs kept only 6 yd (`ValithriaKite.cpp:28`). Replaying the leg choice on
-  the snapshots, 4-35 samples a pull picked a leg passing inside 7.66 yd. iccn3 Icndal 1:33-1:41:
-  ccw legs from 39 yd closed to 7.6 yd on a zombie cutting the ring at 4-5 yd/s.
-- Snare gaps on heroic: a slow counted while any `MOD_DECREASE_SPEED` aura sat on the zombie
-  (`ValithriaControl.cpp:121`), so a decayed Chains of Ice blocked the next snare and a flat one
-  lapsed before anyone was elected; icch1 Ichbak: Frost Shock ran out at 1:30.9, the zombie went
-  4.0 → 8.0 yd/s, the next Concussive Shot came at 1:32.511, the kill at 1:33.007 from 7.61 yd.
-  `CanCastSpell` ignores mana and runes (`PlayerbotAI.cpp:3588`, `TRIGGERED_IGNORE_POWER_AND_REAGENT_COST`),
-  so rune-less death knights were elected and failed (DK snare acts FAILED 14/40, 10/31, 5/18, 9/28),
-  re-elected each scan: icch1 1:15-1:23 the zombie ran unslowed while Ichbal and Ichbah failed.
-  A snare in flight left the zombie unslowed for the next scan, so a second bot cast too (icch1
-  1:22.534 Concussive Shot, 1:22.775 Frost Shock; 1-8 such pairs a pull). Kiters were electable,
-  though the kite hold lets them only kite.
+- Raid healers run dry, portal healers never: all 60 raid-duty healers fell under 5% mana at 25N
+  (median 4:14) and spent 34% of their living time there, against none of 60 portal healers (25H: 58
+  of 62 at 3:29, 30%; 1 of 58). The split (`ValithriaHealers.cpp:67-75`) gives raid duty to the two
+  lowest-guid non-paladins, the disc priest and resto shaman in every design: the "priests and
+  shamans heal her less" figure is that duty.
+- Innervate went to damage dealers: resto druids hold portal duty, and their self-Innervate
+  (`RestoDruidStrategy.cpp:82`, `medium mana` at 25) never outranks `icc valithria heal` at 63
+  (`ValithriaDefinition.cpp:52`): 1 cast in 30 pulls. Balance druids cast it on themselves under
+  40% mana (`BalanceDruidStrategy.cpp:203`, 43). Only cat druids give it to a healer, under 15%
+  (`CatDruidStrategy.cpp:103`, 41, all on raid healers).
+- Raid healers topped the raid: they heal her only while everyone within 40 yd is at 85%
+  (`ValithriaHealers.cpp:229`), false 43% of the pre-cascade time at 25N (61% at 25H). The generic
+  engine then put 2564 of 4141 player casts at 25N on targets at 65% or more, Power Word: Shield 859
+  of them. Overheal on raid members, Beacon of Light's free transfers aside: raid duty 31% at 25N,
+  25% at 25H (portal 83%, 64%, paid by Vigor).
+- Raid healers' heals on her are worth little: no Vigor reaches them, while a portal paladin's Holy
+  Light on her went from ~21k at 0:00 to ~99k at 5:00 (iccn2 Icncac's Glyph of Holy Light splash, a
+  tenth of it: median 2071 → 9870). They cast 44% of the heals aimed at her at 25N (4356 of 9925),
+  by that ratio about a fifth of her healing at most. So this fix moves the clock little: question 1.
+- Suppressers: 0.8-1.4 channel on her on average over 0-7 min in 8 pulls at 25N (−8 to −14%
+  healing taken), 1.5-2.2 in 6 at 25H; 10-13 alive from 7:00 in 12 pulls at 25N, when she stalls:
+  question 2.
 
-**Fix** (`ValithriaControl.cpp`, `ValithriaKite.cpp`, `ValithriaState.*`, `ValithriaTick.cpp`,
-`ValithriaActions.cpp`):
+**Fix** (`ValithriaHealers.*`, `ValithriaActions.*`, `ValithriaTriggers.*`, `ValithriaDefinition.cpp`):
 
-- A zombie needs a snare unless a slow on it lasts over 1 s more and it runs under 90% of its
-  victim's speed; the snarer must pay for the spell (mana, runes) and not be kiting; a failed snarer
-  sits out 1.5 s; a cast holds that zombie's next election 1 s.
-- Kite legs keep the zombie's running reach plus 2.5 yd (about 10), or, already inside it, never
-  close in; endpoints stay 12 yd off. Replay: no leg inside 7.66 yd, `blocked` 0.2-0.8% of kite
-  samples (was 1.0-3.9%).
-- Probe `vd.health` (her health floored to 5%) and reader sections `--health`, `--chase`.
+- `icc valithria innervate` at `ACTION_RAID + 3.5`, above the heal node: every druid bot but a tank,
+  outside Dream State, Innervates the healer with the least mana under 60% in range and sight,
+  itself included, skipping portal-duty healers and anyone carrying Emerald Vigor; `innervate` and
+  `innervate on healer` blocked while she is live.
+- Raid healers heal her unless a tank within 40 yd is under 85% or anyone else under 65%; replayed
+  on the snapshots, that blocks them 27% of the pre-cascade time at 25N (43% at 25H).
+- Reader `--mana`: per healer its duty, casts and share on her, first time and share of time under
+  5% mana, Innervates taken; each Innervate with its target's mana; overheal by duty, beacon aside.
 
-**Next window should show:** 25H zombie deaths well under 12 a pull and none of the kiter-at-7.6-yd
-shape; `--chase` share at 7 yd/s or more falling from about 35% toward the run-in from the door;
-DK snare FAILED acts near zero (`postmortem.py --bot`); 25N zombie deaths 0-2. `--health` gives
-25N's peak and when it stalls: size question 1 on it.
+**Next window should show:** in `--mana`, Innervates on raid-duty healers from resto, balance and cat
+druids, about 3 per druid, none self-cast by a damage dealer; raid healers' `dry` share under 34%
+at 25N and 30% at 25H, their first dry later than 4:14 and 3:29; raid duty's share of casts on her
+above 44% and 35%, its overheal under 31% and 25%; no more worm or tank deaths before the cascade.
+Her 80% mark gains a little at most.
 
-**Previous fix:** none (first round). Shared code: none touched.
+**Checks read on icch1** (`631_99_…`): no death inside a Dream State window, `owned` on both
+abomination tanks, the paladin's beacon `her`, and the 25-stack cap held portal healers out (Ichbab
+after 4 dreams, Ichbae at 25 by 5:11).
+
+**Shared code:** none touched; the generic Innervates are blocked by name inside this encounter only.
