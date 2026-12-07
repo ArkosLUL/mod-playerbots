@@ -120,7 +120,10 @@ its tank" since r4).
   winter) and deaths "after it left a live tank" far under 142;
   `lk.spiritbrake` present; the first spirit's life not far over 35 s (median,
   23-54 s). If spirits outlive the winter: the cap needs a looser share or
-  Misdirection and Tricks of the Trade on the spirit tanks.
+  Misdirection and Tricks of the Trade on the spirit tanks. The brake also
+  runs in phase two, where a longer-lived spirit on the free tank 9 yd from
+  the stack means more Soul Shriek there: its hits at the stack not above 29
+  casts and 209 members.
 - 25h Infest, the largest single mechanic: the healers keep mana but clear
   too slowly. Next ideas, before any fifth healer: heal the member nearest
   90% first, healer idle time (priests' wands), tank buttons while the holder

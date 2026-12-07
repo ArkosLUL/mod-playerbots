@@ -205,16 +205,15 @@ a vehicle or under Harvest Soul's stun. Winters: spirit tanks their spirit, the 
 leftover; ranged DPS the sphere within 30 yd nearest its target, else a spirit or leftover in that
 reach; melee DPS the held spirit or leftover, then any; healers nothing. A DPS bot skips a spirit it
 is braked on and, left with nothing (melee: braked on the held spirit), waits (`spiritbrake`). Phase
-one: the holder him;
-the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its lowest Shambling, else the
-nearest loose add, a Shambling first, else its lowest own; the stand-in a loose ghoul, else its
-healthiest, which keeps threat and the plague's fodder alive longest; heroic melee DPS a Frenzied
-Shambling; DPS the lowest emerged Shambling held at its tank (its victim a tank in its melee reach,
-then kept within 8 yd) they aren't braked on, ranged within 30 yd
-(`shambling`), a melee bot braked on one waiting (`addbrake`); else him. Phases two and three: the
-free tank a loose or its own spirit, ranged a leftover sphere (it still knocks its target off the
-platform), DPS the lowest spirit they aren't braked on, else him; a melee bot on a spirit within 12 yd of him leaves its
-stack node (`lk.stack` `p2 spirit`). A braked bot gets nothing for him.
+one: the holder him; the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its
+lowest Shambling, else the nearest loose add, a Shambling first, else its lowest own; the stand-in a
+loose ghoul, else its healthiest, which keeps threat and the plague's fodder alive longest; heroic
+melee DPS a Frenzied Shambling; DPS the lowest emerged Shambling held at its tank (its victim a tank
+in its melee reach, then kept within 8 yd) they aren't braked on, ranged within 30 yd (`shambling`),
+a melee bot braked on one waiting (`addbrake`); else him. Phases two and three: the free tank a
+loose or its own spirit, ranged a leftover sphere (it still knocks its target off the platform), DPS
+the lowest spirit they aren't braked on, else him; a melee bot on a spirit within 12 yd of him
+leaves its stack node (`lk.stack` `p2 spirit`). A braked bot gets nothing for him.
 
 Rules: `OwnTargeting`; a `Block` of the pickers, follow, random moves and the pet picker while the
 resolver holds a tank or DPS bot; while live, `DebuffOnAttacker` blocked for non-tanks
@@ -328,11 +327,12 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   start (25H: hunters, mages, shamans); a mid-cast victim change turns Shockwave on the new victim.
   Melee at the pile stand within the plague's 10 yd jump of the ghouls; pets aren't braked on a
   Shambling; class stuns still land on one walking to its tank.
-- Raging Spirits: area damage isn't held near one, and the spirit brake caps DPS at its tank's
-  threat rate (the first spirit lived a median 35 s on `4f95646ef`, unbraked). Soul Shriek, a 15 yd
-  cone at its victim, still reaches others: at the Quake hold, where spirits follow their tanks in
-  to 38 yd, and in phase two, where every spirit stays on the free tank at (20, 4), 9 yd from the
-  stack (25N, `4f95646ef`: 9 casts hit 42 at the hold, 29 hit 209 at the stack).
+- Raging Spirits: area damage isn't held near one, pets aren't braked on one, and the spirit brake
+  caps DPS at its tank's threat rate (the first spirit lived a median 35 s on `4f95646ef`,
+  unbraked). Soul Shriek, a 15 yd cone at its victim, still reaches others: at the Quake hold, where
+  spirits follow their tanks in to 38 yd, and in phase two, where every spirit stays on the free
+  tank at (20, 4), 9 yd from the stack (25N, `4f95646ef`: 9 casts hit 42 at the hold, 29 hit 209 at
+  the stack).
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
@@ -357,9 +357,9 @@ phase, a reaper swap only on an uncovered Soul Reaper, `lk.brake` on the free ta
 carrier `delivered` or `isolate` and few `emergency` cures; `--adds` every Enrage Tranquilized;
 `--shamblings` each Shambling's first victim the free tank, DPS on each held one, none alive into
 the first winter, `lk.line` only while one lives; `--shockwave` no one hit but its victim;
-`--infest` each Infest cleared before its ticks
-ramp; `--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the
-Quake hold; `--spirits` each spirit on a tank till it dies; `--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no
+`--infest` each Infest cleared before its ticks ramp; `--winters` a third of the ranged as sphere
+guards, spheres killed before Ice Burst and the Quake hold; `--spirits` each spirit on a tank till
+it dies; `--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no
 puddle hits; `--vile` one soaker, no burst on the stack; `--frostmourne` the warden killed. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns, siphon taunts, bomb dodges
 with no death inside and no `winter2` after the return. With one tank player, `--tanks` names a
@@ -435,7 +435,7 @@ until a tank held it, each time it left a live tank and for whom), splits the de
 where the spirit stood with its tanks, gives each winter's spirit tank bots their healing and
 nearest living healer, and prints `lk.spiritbrake`; `--infest` reads each cast's aura rows: members
 hit, how long each held it before a heal past 90% cleared it, deaths with it on, and the living
-healers' mana at the cast, folding the casts everyone cleared into one line. The banner names silent keys only for the phases the pull reached, spares
-`lk.trap`, `lk.stun`, `lk.siphon` and `lk.bombdodge` off heroic and `lk.harvest` on it, and never
-names the unused `IccInstanceState` keys `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound`,
-`lk.sharedslot`.
+healers' mana at the cast, folding the casts everyone cleared into one line. The banner names silent
+keys only for the phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and
+`lk.bombdodge` off heroic and `lk.harvest` on it, and never names the unused `IccInstanceState` keys
+`lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound`, `lk.sharedslot`.
