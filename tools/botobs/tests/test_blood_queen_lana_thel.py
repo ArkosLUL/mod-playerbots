@@ -378,6 +378,39 @@ class Spread(unittest.TestCase):
             "    Shiv  air 29  group 1  dodges -  detours via 1\n"))
 
 
+def whirl() -> list[dict]:
+    return [
+        {"t": 1, "e": "spell", "sp": 71481, "n": "Bloodbolt Splash"},
+        {"t": 135000, "e": "cast", "s": QUEEN, "sp": 71772},
+        {"t": 138000, "e": "dmg", "s": ARCANE, "d": MEND, "sp": 71481, "a": 7000},
+        {"t": 141000, "e": "dmg", "s": QUEEN, "d": SHIV, "sp": 71478, "a": 15000},
+        {"t": 141200, "e": "dmg", "s": SHIV, "d": ARCANE, "sp": 71481, "a": 7000},
+        {"t": 141200, "e": "dmg", "s": SHIV, "d": MEND, "sp": 71481, "a": 7000},
+        {"t": 141400, "e": "dmg", "s": ARKOS, "d": ARCANE, "sp": 71481, "a": 7000},
+        {"t": 141200, "e": "death", "g": MEND, "killer": SHIV, "rewind": [[141200, SHIV, 71481, 7000]]},
+    ]
+
+
+class Whirl(unittest.TestCase):
+    def test_rows_split_at_the_air_node_release(self):
+        rows = bql.whirl_rows(load(pull() + whirl()))
+        self.assertEqual(rows, [{"start": 135000, "release": 140000, "last": 141400, "before": 1, "after": 3,
+                                 "twice": 2, "deaths": [(141200, MEND, 71481)]}])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_whirl, load(pull() + whirl())), (
+            "WHIRL\n"
+            "  1 Bloodbolt Whirl(s): when the air nodes let go and the last bolt landed, Bloodbolt Splash hits"
+            " before and after that, deaths to a bolt or splash\n"
+            "\n"
+            "     2:15.000  air nodes let go +5.0s, last bolt +6.4s\n"
+            "      splashes 1 before, 3 after; 2 player(s) hit twice\n"
+            "      died after: Bloodbolt Splash 1\n"))
+
+    def test_no_whirl(self):
+        self.assertEqual(printed(bql.show_whirl, load(pull())), "WHIRL\n  no Bloodbolt Whirl cast\n")
+
+
 class Defensives(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bql.show_defensives, load(pull())), (

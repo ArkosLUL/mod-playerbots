@@ -69,3 +69,94 @@ included, none on a damage dealer, and fewer dry healers in 25N B. Then pick
 the 25H healing gap or the post-mirror chain.
 
 Previous verdict: none (round 1).
+
+## Round 2 (build `fbd076c73`)
+
+Read: `w128-blood-queen-lana-thel-25n-job5.md`, `w128-…-25h-job6.md`; all 60
+traces by scratch scans (deaths by mechanic and time window through
+`pulls.death_mechanic`, healer mana and casts, Innervates, druid forms, her
+health per minute, casts on her in the air, carriers at each fear), then with
+the reader `631_137` (iccn21 C), `631_140` (iccn15 C), `631_138` (iccn25 A),
+`631_128` (iccn8 B), `631_139` (iccn19 A), `631_119` (iccn2 B kill),
+`631_147` (icch6 C).
+
+**r1 verdict, per design.** Opening: the mirror tank carried 70838 first in
+all 60 pulls (2.3-2.8 s), hold released 2.5-2.8 s; opening Blood Mirror deaths
+58 → 2, both B bears; Dire Bear Form at 0:00 in B and C. Innervate: only on
+healers in every design, B's balance druid twice a fight. Healers under 5%:
+25N A 15 → 9, B 33 → 29, C 20 → 12 of 40; 25H A 27 → 35, B 33 → 37, C 31 →
+33 (pulls run longer). Works at 25N; the 25H healing gap stands.
+
+Deaths by mechanic: 25N Shroud 94, Blood Mirror 20, Swarming Shadows 16,
+Splash 15; not clean iccn8 B, iccn15 C, iccn16 A, iccn25 A (wipes at Berserk),
+iccn19 A (trash at 1:18). 25H Shroud 310, Blood Mirror 193, Splash 83, her
+melee 81, Twilight Bloodbolt 78 + Whirl bolt 40, Delirious Slash 46, Swarming
+Shadows 44. By window at 25H: 0-2:00 27, first air 52, 2:30-3:45 154, second
+air 222, 4:15-5:30 329, after Berserk 156; at 25N second air 31 (shadows 10).
+
+**Picked: Swarming Shadows at the second Incite Terror.** Shroud and Blood
+Mirror rank higher, but at 25N they fall after Berserk and at 25H they follow
+healer throughput, a plan question (1). The carrier is the worst bot failure
+left and feeds the Berserk wipes: losing a damage dealer or healer at 3:52
+costs about the 2.5-4% the 25N wipes miss by.
+
+- Timing (`boss_blood_queen_lana_thel.cpp:305` next air 100 s after reaching
+  the centre at 25-man, `:321` shadows 20 s after landing): `631_119` centre
+  3:49.732, shadows 3:50.778, fear 3:52.367.
+- `--fear` carrier line over all pulls: first fear 2 carriers mid-trail, none
+  died; second fear 25N 29 of 29 mid-trail, all feared, 10 dead within 12 s;
+  25H 28 of 29, 25 feared, 14 dead. `631_137` Icnvav feared 4.0 s, died;
+  `631_140` Icnpau 3.3 s, died, Berserk at 3.1%; `631_138` Icnzac (healer)
+  1.9 s, died, Berserk at 2.5% with 25 alive.
+- Cause: nothing guards the carrier. Priests ward themselves at the first fear
+  and the 3 min cooldown still runs at the second (`IsBqlSelfWardDue`,
+  `BloodQueenFear.cpp`); Mass Dispel wants 3 feared within 15 yd
+  (`UpdateMassDispel`), never the lone carrier; the lane walk
+  (ACTION_EMERGENCY + 4) outranks `icc bql anti fear` (ACTION_RAID + 8). A
+  feared carrier walks about 7 yd, then stands in its fresh pools (one every
+  0.5 s).
+- Carrier classes at the second fear (57): priest 13, warlock 10, mage 6,
+  hunter 6, DK 5, shaman 5, druid 5, warrior 4, paladin 2, rogue 1.
+
+**Fix** (BQL files only): `icc bql carrier fear guard` (ACTION_EMERGENCY +
+4.5, `GetBqlCarrierFearGuard` in `BloodQueenFear.cpp`): a duty carrier in her
+walk, before she arrives, whose shadows outlast her spline's time left, casts
+the first ready of Berserker Rage, Anti-Magic Shell, Lichborne, Cloak of
+Shadows, Fear Ward, Divine Shield unless one is up; a plain cast, so the
+shadows hold lets it through. `UpdateMassDispel` ranks a feared carrier first,
+without the 3-feared floor; a priest on side duty (a warded carrier, whose
+pick would hold the area from free priests while it walks) takes no centre.
+Reader: `--fear` carrier line (feared, guard,
+death), `--pace` (her health and alive each minute and at Berserk, in
+`--summary`), tests. Same code at 10/25, normal/heroic, with or without a
+player; 10-man rarely meets the collision (120 s gap). Shared code: none. It
+covers warrior, DK, rogue and paladin carriers (12 of 57) and a priest with
+its ward ready; the rest need a free priest in reach (question 2).
+
+**Next window should show:** `--fear` at the second Incite Terror warrior,
+DK, rogue and paladin carriers `not feared` with a guard cast on her walk, a
+feared carrier first in a free priest's `bql.massdispel` with a cast, fewer
+carrier deaths within 12 s than 25N 10 and 25H 14; `--pace` fewer 25N
+Berserk wipes, A at 8 clean. Shroud and the 25H gap unchanged until
+question 1 is answered.
+
+**Questions:**
+
+1. 25H. Four healers run dry at 1:46-2:54 even with every Innervate on a
+   healer, then Shroud kills the raid; yet the best 25H pull still reached
+   Berserk with her at 3.0%, so a fifth healer (one fewer damage dealer) likely
+   trades Shroud deaths for Berserk. Options: a fifth healer (decision 8), the
+   zone buff for 25H, or waiving the 25H done rule for her. Recommended: no
+   fifth healer now; two more rounds on 25H deaths (the carrier, the mirror
+   chain), then waive 25H for her if no pull is clean. The class healers'
+   mana use (disc Power Word: Shield spam, one Divine Plea) is shared code
+   worth its own task.
+2. Fear Ward for the carrier. 45 of 57 second-fear carriers have no guard
+   then (13 priests with the ward spent on the first fear, 10 warlocks, 6
+   mages, 6 hunters, 5 shamans, 5 druids), and the priests are mostly feared
+   themselves. One priest keeping its ward and
+   putting it on the second fear's carrier (known 1.5 s ahead, 30 yd) would
+   cover every class; it changes the decision "priests ward themselves".
+   Recommended: yes, one priest per raid.
+
+Previous verdict: r1 works (above).

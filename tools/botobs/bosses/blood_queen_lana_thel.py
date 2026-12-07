@@ -15,6 +15,7 @@
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
+    blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --defensives  tank buttons and calls to a human tank
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
 
@@ -50,7 +51,9 @@ What the generic views miss here:
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
   inner falling; `0` once its trail ends.
 - **`bql.slot`** is a ground node 1-30 (healers, ranged), **`bql.airslot`** a node 1-45 from her walk to
-  the centre until Bloodbolt Whirl ends, **`bql.group`** a melee group 1-3; `0` given up.
+  the centre until 3 s after Bloodbolt Whirl 71772 ends, as its last bolts land up to 2.5 s after it,
+  **`bql.group`** a melee group 1-3; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
+  hits (71447 row) and its bolt (71446 row) and splash deaths at the moment the air nodes let go.
   **`bql.dodge`** is a bot stepping off a shadow: `melee`, `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite or Pact walk round shadows: `via` a point clear of them, `blocked` straight through, `none`.
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
@@ -70,7 +73,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, first_deaths, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, death_records, first_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "blood-queen-lana-thel"
 TITLE = "Blood-Queen Lana'thel"
@@ -93,6 +96,10 @@ PACT_OF_THE_DARKFALLEN = 71340
 SWARMING_SHADOWS = (71264, 71265)
 INCITE_TERROR = 73070
 MASS_DISPEL = 32375
+BLOODBOLT_WHIRL = 71772
+WHIRL_BOLTS = (71446, 71478, 71479, 71480)
+WHIRL_SPLASHES = (71447, 71481, 71482, 71483)
+WHIRL_SPAN_MS = 12000
 # her fear lasts 4 s; one removed this long before that was dispelled
 FEAR_MS = 4000
 FEAR_EARLY_MS = 500
@@ -571,6 +578,59 @@ def show_spread(trace: Trace) -> None:
         print(f"    {trace.name(row['guid'])}  {'  '.join(parts)}")
 
 
+def killing_spell(death: dict) -> int:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
+    return rewind[-1][2] if rewind else 0
+
+
+def whirl_rows(trace: Trace) -> list[dict]:
+    airslots = holder_spans(trace, "bql.airslot", icc.pull_end(trace))
+    hits = [rec for rec in trace.of("dmg") if rec.get("sp") in WHIRL_BOLTS + WHIRL_SPLASHES]
+    deaths = death_records(trace)
+    rows = []
+    for start in sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") == BLOODBOLT_WHIRL):
+        stop = start + WHIRL_SPAN_MS
+        inside = [rec for rec in hits if start <= rec["t"] <= stop]
+        releases = [held_stop for spans in airslots.values() for value, _, held_stop in spans
+                    if value != "0" and start < held_stop <= stop]
+        release = max(releases, default=None)
+        splashes = [rec for rec in inside if rec.get("sp") in WHIRL_SPLASHES]
+        after = [rec for rec in splashes if release is not None and rec["t"] > release]
+        rows.append({
+            "start": start,
+            "release": release,
+            "last": max((rec["t"] for rec in inside), default=None),
+            "before": len(splashes) - len(after),
+            "after": len(after),
+            "twice": sum(n >= 2 for n in collections.Counter(rec["d"] for rec in splashes).values()),
+            "deaths": [(death["t"], death["g"], killing_spell(death)) for death in deaths
+                       if start <= death["t"] <= stop and killing_spell(death) in WHIRL_BOLTS + WHIRL_SPLASHES],
+        })
+    return rows
+
+
+def show_whirl(trace: Trace) -> None:
+    if refuse(trace, "WHIRL"):
+        return
+    rows = whirl_rows(trace)
+    if not rows:
+        print("  no Bloodbolt Whirl cast")
+        return
+    print(f"  {len(rows)} Bloodbolt Whirl(s): when the air nodes let go and the last bolt landed, Bloodbolt Splash"
+          " hits before and after that, deaths to a bolt or splash\n")
+    for row in rows:
+        release = f"+{(row['release'] - row['start']) / 1000:.1f}s" if row["release"] is not None else "never"
+        last = f"+{(row['last'] - row['start']) / 1000:.1f}s" if row["last"] is not None else "-"
+        print(f"    {clock(row['start']):>9}  air nodes let go {release}, last bolt {last}")
+        print(f"      splashes {row['before']} before, {row['after']} after; {row['twice']} player(s) hit twice")
+        for label, early in (("before", True), ("after", False)):
+            died = collections.Counter(
+                trace.spells.get(spell, f"spell {spell}") for when, _, spell in row["deaths"]
+                if (row["release"] is None or when <= row["release"]) == early)
+            if died:
+                print(f"      died {label}: {counted(died)}")
+
+
 def casts_named(trace: Trace, names: frozenset) -> list[tuple[int, int, str]]:
     """`(t, guid, spell name)` for every roster cast of one of `names`, once per ms."""
     roster = roster_guids(trace)
@@ -645,12 +705,13 @@ SECTIONS = (
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
     ("shadows", "each Swarming Shadows carrier: the lanes it walked", show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),
+    ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 
 
-SUMMARY = ("pace", "mirror")
+SUMMARY = ("pace", "mirror", "whirl")
 
 
 def main() -> int:

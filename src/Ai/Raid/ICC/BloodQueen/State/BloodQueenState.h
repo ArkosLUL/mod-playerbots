@@ -91,6 +91,7 @@ struct BqlState
     uint32 nextCenterMs = 0;
     bool centerArrived = false;
     bool whirlSeen = false;
+    uint32 whirlLastMs = 0;
     bool whirlDone = false;
 
     uint8 pactSpot = 0;

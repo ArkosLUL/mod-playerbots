@@ -41,6 +41,7 @@ constexpr uint32 NEXT_AIR_MS_10 = 120000;
 constexpr uint32 NEXT_AIR_MS_25 = 100000;
 constexpr uint32 CENTER_WALK_MS = 3000;
 constexpr float CENTER_ARRIVED = 1.5f;
+constexpr uint32 WHIRL_BOLT_TAIL_MS = 3000;
 
 void Scan(BqlState& st, Player* bot, uint32 now)
 {
@@ -94,8 +95,11 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         st.whirlDone = false;
     }
     else if (whirling)
+    {
         st.whirlSeen = true;
-    else if (st.whirlSeen)
+        st.whirlLastMs = now;
+    }
+    else if (st.whirlSeen && getMSTimeDiff(st.whirlLastMs, now) >= WHIRL_BOLT_TAIL_MS)
         st.whirlDone = true;
 
     st.phase = phase;
