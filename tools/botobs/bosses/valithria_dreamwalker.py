@@ -11,6 +11,7 @@
     valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
+    valithria_dreamwalker.py <file> --lives    per add kind, its life, its melee kills, the killers' age and targeting
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
@@ -40,13 +41,14 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `suppresser`, `archmage`, `worm`, `zombie`, `abomination`) or
+  abomination), the tier (`skeleton`, `suppresser`, `worm`, `archmage`, `zombie`, `abomination`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
-  takes a suppresser's last sample as its death.
+  takes a suppresser's last sample as its death. `--lives` reads every add kind the same way, and
+  takes a bot as on an add while its snapshot target column names it.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -82,7 +84,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "worm", "zombie", "abomination", "none")
+TIERS = ("skull", "owned", "skeleton", "suppresser", "worm", "archmage", "zombie", "abomination", "none")
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -100,6 +102,8 @@ BEACON_HEALS = {53652, 53654}
 SUPPRESSER = 37863
 SUPPRESSION = 70588
 ABOMINATION = 37886
+ADD_KINDS = {36791: "skeleton", 37863: "suppresser", 37907: "worm", 37868: "archmage", 37934: "zombie",
+             ABOMINATION: "abomination"}
 DRY_PCT = 5.0
 SUMMARY = ("health", "chase")
 
@@ -479,6 +483,61 @@ def show_suppressers(trace: Trace) -> None:
         print(f"    {minute:>6}  {alive:5.1f}  {channelling:11.1f}")
 
 
+def add_lives(trace: Trace) -> list[dict]:
+    """Per add kind sampled: `kind`, `seen`, `lives` (first sample to last, of those gone before the end)
+    and `kills`, one `(age, targeted)` per player its melee killed: the killer's age then and the share
+    of its samples up to then in which a bot targeted it."""
+    end = icc.pull_end(trace)
+    bots = set(trace.roles) - trace.humans
+    samples: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        rows = rec.get("u", [])
+        aimed = {row[7] for row in rows if row[0] in bots and len(row) > 7}
+        for row in rows:
+            if trace.entries.get(row[0]) in ADD_KINDS and len(row) > 5 and row[5] > 0:
+                samples[row[0]].append((rec["t"], row[0] in aimed))
+    kills: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+        if not rewind or rewind[-1][2] or rewind[-1][1] not in samples:
+            continue
+        killer = rewind[-1][1]
+        before = [aimed for when, aimed in samples[killer] if when <= death["t"]]
+        kills[trace.entries[killer]].append((death["t"] - samples[killer][0][0],
+                                             sum(before) / len(before) if before else 0.0))
+    rows = []
+    for entry, kind in ADD_KINDS.items():
+        guids = [guid for guid in samples if trace.entries[guid] == entry]
+        if not guids:
+            continue
+        lives = [samples[guid][-1][0] - samples[guid][0][0] for guid in guids
+                 if end - samples[guid][-1][0] > SAMPLE_GAP_MS]
+        rows.append({"kind": kind, "seen": len(guids), "lives": sorted(lives), "kills": kills.get(entry, [])})
+    return rows
+
+
+def show_lives(trace: Trace) -> None:
+    if refuse(trace, "LIVES"):
+        return
+    rows = add_lives(trace)
+    if not rows:
+        print("  no add sampled")
+        return
+    print("  per add kind: seen, gone before the end and their median life (first sample to last); players its "
+          "melee killed, the killers' median age then and the median share of their samples a bot targeted them\n")
+    print(f"    {'kind':<12}  seen  gone    life  kills     age  targeted")
+    for row in rows:
+        lives, kills = row["lives"], row["kills"]
+        life = f"{lives[len(lives) // 2] / 1000:5.1f}s" if lives else "     -"
+        ages = sorted(age for age, _ in kills)
+        shares = sorted(share for _, share in kills)
+        age = f"{ages[len(ages) // 2] / 1000:5.1f}s" if kills else "     -"
+        share = f"{shares[len(shares) // 2]:.0%}" if kills else "-"
+        print(f"    {row['kind']:<12}  {row['seen']:>4}  {len(lives):>4}  {life}  {len(kills):>5}  {age}  {share:>8}")
+
+
 def show_adds(trace: Trace) -> None:
     if refuse(trace, "ADDS"):
         return
@@ -660,6 +719,7 @@ SECTIONS = (
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
+    ("lives", "per add kind, its life, its melee kills, the killers' age and how long bots targeted them", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

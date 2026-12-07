@@ -15,14 +15,14 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Win and loss | Friendly, at (4203.65, 2483.89), guid slot 10; starts at 50%, healed to 100% wins (credit spell 72706), `DONE` ~6.5 s later (Dreamwalker's Rage, then Dream Slip kills the trigger), she despawns 4 s after that; at 0 the combat trigger 38752 (slot 35) sets `NOT_STARTED` and despawns the room 5 s later. `IN_PROGRESS` once a player pulls one of the archmages channelling on her. Immune to percent heals. `CREATURE_TYPE_FLAG_TREAT_AS_RAID_UNIT`, so raid-targeted spells reach her. Heroic's 7 min berserk is a yell only | Heal her; 5-10 healers in 25, 3-5 in 10, 1 tank; from 80% after a Dream State, lust, Guardian Spirit 47788 and healing cooldowns; heroic, a paladin's Beacon of Light on her | Bot healers heal her by name (`icc valithria heal`); the push (`vd.push`); Beacon on her |
 | Adds | The Lich King controller summons at the doors, north corners on 10-man (x 4241), all four on 25-man, on decaying timers (floor 5 s), first at: Gluttonous Abomination 37886 5 s, Suppresser 37863 10 s (3 at each of 2 doors), Blistering Zombie 37934 15 s, Risen Archmage 37868 20 s, Blazing Skeleton 36791 30 s. Each attacks a random player within 200 yd; suppressers go for her. None obeys taunt DR | Skeletons and archmages, then worms and suppressers, then zombies and abominations | Resolver by tier, nearest her (`vd.target`) |
 | Lay Waste 69325/71730 | Skeleton, 15-20 s, every 2 s for 12 s 69326 (row 2095) on the raid and her | Kill skeletons first | Tier 1; fire resistance aura |
-| Frostbolt Volley 70759 (row 2112) | Archmage, 2 s cast every 8-15 s, 40 yd, slows 50% for 8 s, magic snare; archmages are silence immune | Interrupt | Tier 3; one elected kicker per cast (`vd.interrupt`); a slowed kiter freed (`vd.freedom`) |
+| Frostbolt Volley 70759 (row 2112) | Archmage, 2 s cast every 8-15 s, 40 yd, slows 50% for 8 s, magic snare; archmages are silence immune | Interrupt | Tier 4, heroic 5; one elected kicker per cast (`vd.interrupt`); a slowed kiter freed (`vd.freedom`) |
 | Column of Frost 70704/71747 | Archmage, on a random player past 10 yd: a marker 37918 that 2 s later casts 70702 (row 2101) 11-20k and a knock-up within 3 yd | Move out | Forced dodge, cutting a cast, to 5.5 yd while the marker is under 2.5 s old (`vd.dodge column`) |
 | Mana Void 71179/71741 | Archmage, on a mana user past 15 yd: a void 38068 burning mana within 6 yd every 0.5 s (71086, row 2100) for 36 s | Move out | Mana users step to 8.5 yd, finishing their cast first (`vd.void`) |
 | Suppression 70588 | Each suppresser channelling on her: -10% healing taken | Burn them, they have no threat | Tier 2 |
 | Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning | Nobody near a dying zombie | Everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
-| Zombie melee, Corrosion 70751 | Huge swings (30-60k on cloth at 25H) stacking -10% armour, 5 stacks, landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7 | Kite, snare with Chains of Ice, ranged only | Victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one; area damage held within 10 yd of one |
+| Zombie melee, Corrosion 70751 | Huge swings (30-60k on cloth at 25H) stacking -10% armour, 5 stacks, landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7 | Kite, snare with Chains of Ice, ranged only | Victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one, ranged at tier 5, heroic 3; area damage held within 10 yd of one |
 | Gut Spray 70633 (row 2002) | Abomination, 10-13 s, 8 yd cone at its victim: nature DoT, +25% physical taken, disease | One tank, faced away; cleanse | Tank roster (`vd.tank`); generic melee stand behind; class cleanses; tank valve (`vd.defensive`) |
-| Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them, off the healers | Tier 4; tanks taunt them off healers |
+| Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them, off the healers | Tier 3, heroic 4; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
 | Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end | Flight mover (`vd.dream`, `vd.cloud`) |
 | Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Refresh before stacks lapse; heroic: heal each other, mind the stacks | A heroic healer skips portals at 25 stacks |
@@ -80,9 +80,10 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
   exempts Dream State 70766 from its in-flight refusal, as it does Gravity Lapse, so heroic dreamers
   heal each other.
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the tiers
-  (skeletons, suppressers, archmages, worms, then zombies and abominations), nearest her within 50
-  yd, the current pick kept inside its tier. Zombies are ranged only; damage dealers take an
-  abomination only once a tank holds it.
+  (skeletons, suppressers, worms, archmages, then zombies and abominations; on heroic zombies
+  third), nearest her within 50 yd, the current pick kept inside its tier. Zombies are ranged only,
+  and none at 1 health (bursting, past damage); damage dealers take an abomination only once a tank
+  holds it.
 - **Tanks** (`vd.tank`): each abomination to the nearest free bot tank. A tank taunts its own back,
   else a worm off a healer, else, holding none, a zombie off a healer; generic taunts, which would pull
   a zombie, are blocked.
@@ -114,7 +115,10 @@ it flees 5 yd at most, against the dodges.
 ## Decisions
 
 - **Kill order**: Warcraft Tavern 25's tiers, but suppressers right after skeletons, as Wowhead ranks
-  them (the user's call: each costs her 10% healing); nearest her within a tier, so every bot agrees.
+  them (each costs her 10% healing), and worms before archmages (unattacked worms bit ~5 a pull
+  behind them); on heroic, ranged take zombies right after suppressers (an 8 yd/s zombie outruns
+  its kiter unless slowed). All three are the user's calls. Nearest her within a tier, so every bot
+  agrees.
 - **Melee and zombies**: never, per Wowhead's one-shot warning; area damage near one is held too,
   since its threat would turn the zombie.
 - **One raid healer** at 10 and 25 (the user's call; Warcraft Tavern keeps 1-2 at 25), since the
@@ -161,15 +165,16 @@ kill once her boss state reads done; the ICC zone buff is off. Two tanks and fou
 and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
-No baseline: all 60 pulls wiped on `6fb528b18`, `3a80eba9f` and `d98c29b4a`. On `d98c29b4a` 25N
-lasted 6:30-9:10: she peaked at 65-95% (80% in 18 of 30, from ~6:00) and the adds overran the raid
-from ~7:00 (abomination, worm and zombie melee). 25H wiped at 4:20-7:40 after zombies had killed ~12
-a pull, healers included; she never passed 70%.
+No baseline: every pull wiped on `6fb528b18`, `3a80eba9f` and `d98c29b4a`; on `4f95646ef` 25N
+killed twice in 30, once clean. There 25N lasted 6:20-9:25: she peaked at 65-100% (80% in 18 of 30,
+from ~5:50) and the adds overran the raid from ~7:00 (abomination, zombie and worm melee). 25H wiped
+at 3:15-7:25 after zombies had killed ~12 a pull, healers included; she never passed 65%.
 
-**Open:** heroic zombies: ring kiters fall to unsnared 8 yd/s zombies; worms kill ~6 a pull since
-they rank below archmages; abominations kill once both tanks are dead or more than two are up;
-tanks died sooner once one raid healer was left (first tank death 25N ~7:10, 25H ~4:20 on
-`d98c29b4a`). The assigned tank's face-tank postdates `d98c29b4a`, unread.
+**Open:** heroic zombies: ring kiters fall to unsnared 8 yd/s zombies; worms kill ~5 a pull, nearly
+none of the killers ever attacked; abominations kill once both tanks are dead or every live tank
+holds one, and on heroic their own tanks first (first tank death 25N ~6:50, 25H ~3:45 on
+`4f95646ef`). Worms before archmages and heroic zombies after suppressers postdate `4f95646ef`,
+unread.
 
 ## What a trace answers
 
@@ -216,6 +221,8 @@ and `--summary` adds the first two sections:
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
   suppresser's last sample stands in;
+- `--lives`: per add kind, the median life of those gone before the end, read the same way; per
+  player its melee killed, the killer's age and the share of its samples a bot targeted it;
 - `--zombies`: kites, snares, kicks, freedom, dodges and void steps per bot;
 - `--push`: the open windows, the lust, Guardian Spirit and Beacon of Light casts, `vd.beacon`;
 - `--defensives`: tank buttons and human tank calls;
