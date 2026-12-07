@@ -40,8 +40,11 @@ engage while the council lives teleports the raid out (Light's Hammer Teleport 7
 - **Nodes** (`ICC_BPC_NODES`, 41): only 15 reach Valanar's spot within 28 yd, 14 with Taldaram's own
   spot. Healers stay out of that zone while a node outside it reaches a tank spot, each tank spot in use
   reached within 36 yd (held to 38; heals pick targets out to 38.5) by half the healers rounded up, every healer node by one spot at
-  least; with no bot tank any node serves. The dais field, the five dais nodes within 28 yd of his
-  spot, is never a healer's and in his phase no ranged bot's: the melee scatter there. Ranged take the
+  least; with no bot tank any node serves. On normal, while the tank holding Valanar and Taldaram is
+  over 20 yd off his spot after first reaching it, each healer whose node reaches that spot within
+  36 yd and him not stands 34 yd from him on the line to its node, re-aimed past 2 yd, never in an
+  Empowered Shock Vortex cast or a vortex; it goes back once he is within 20 yd. The dais field, the
+  five dais nodes within 28 yd of his spot, is never a healer's and in his phase no ranged bot's: the melee scatter there. Ranged take the
   nearest node within 28 yd (hunters 32) of the empowered prince, held to 31 (35): 30 yd spells
   (hunters 35) plus both combat reaches, 1.5 and the princes' 1.75, less his drift. During Empowered
   Shock Vortex every other bot takes the nearest free node it runs to at 7 yd/s in the cast left less
@@ -71,7 +74,8 @@ state as missing 1 s after the last scan.
   Heroic Throw, a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick,
   its pet held off it. Outside his phase (the stacks are for it, and he stays on his owner through
   it), a 30 yd hit ready (else its stand walks it straight back) or none, it walks to 28 yd of one
-  farther off.
+  farther off. A stand-in walks only for a nucleus out of its reach, and with one in reach skips its
+  spot walk until the hit lands.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -169,7 +173,15 @@ while a bot holds either.
   takes what the bots leave: Keleseth at normal, so no bot stands in beside him, Taldaram on heroic.
 - Heroic gives Valanar and Taldaram a tank each and Keleseth a stand-in, normal one tank on both
   (the user's call): on `d98c29b4a` their swings landed together for up to 78k against the 25H
-  tank's 50-62k health and killed him on 14 of 30 pulls, 7 by 0:15.
+  tank's 50-62k health and killed him on 14 of 30 pulls, 7 by 0:15; split, on `4f95646ef`, once.
+- On normal, healers walk to a thrown Valanar and Taldaram tank (the user's call): a landing throws him
+  34-36 yd, out of every healer's reach. On `4f95646ef` (25N) 24 of his 71 spans over 20 yd off his
+  spot had no healer within 38 yd for a while, 74 s in all; he died in 7 spans, 5 of those. Heroic
+  keeps healers put: every step stacks Shadow Prison.
+- A stand-in with a nucleus in reach holds still for its hit: on `4f95646ef` (25H) it walked to 28 yd
+  of a nucleus already in its 30 yd reach, then back to its spot before the hit landed; the first
+  stand-in switched walks up to 63 times before Keleseth's first phase, moving 11-33 s of 46, Shadow
+  Prison ticks up to 15k.
 - Bombs are hit only when low, pets included, unlike the guides' all-fight pets: the old shooter fired
   all fight, a lost DPS slot, and on `6fb528b18` each hit above the window climbed a bomb (25N peaks
   39 yd median, 77 max) and a flying pet after one reached the Blood-Queen (4 of 30 25N pulls
@@ -197,12 +209,17 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   keep it off Keleseth.
 - A DK owner walks to a nucleus only with 40 runic power for Death Coil: Icy Touch reaches 20 yd.
 - A stand-in takes Keleseth with no Shadow Resonance at the pull, 15.6-20k a lance until its first
-  nucleus 10-15 s in (`icc.personal`, its deaths); a 25H warlock has about 28k health. Without a
+  nucleus 10-15 s in (`icc.personal`, its deaths); a 25H warlock has 26-31k health. Without a
   class taunt it takes him off the main tank by damage alone, which turns into threat on him. With
   no warlock, DK, paladin or ranged DPS bot nobody holds him.
-- A thrown Valanar and Taldaram tank is out of every healer's reach: half the healers sit within 36
-  yd of his spot, the rest 44-62 yd off, and a landing throws him 34-36 yd further. He walks back
-  under both princes on HoTs alone, which started all five 25N design B wipes on `d98c29b4a`.
+- A stand-in can't outlast a 25H Empowered Shadow Lance: a nucleus comes every 10-15 s and a held one
+  lives about 40 s, so it holds 3 at most at his first phase (0:46), and each stack keeps 65% of the
+  95-100k: 63k at one, 41k at two, 27k at three, before resists. On `4f95646ef` the first lance
+  killed every warlock that reached his phase (1-3 stacks); he then turns on healers by healing
+  threat, and a warlock stand-in has no taunt to take him back.
+- Keleseth's tank, grabbing by spell, still loops between nucleus and spot walks: 72 switches on
+  `4f95646ef` `631_9` (25N), moving 146 of 311 s. Normal has no Shadow Prison, so it costs uptime.
+- On heroic a thrown tank walks back under his prince on HoTs alone: no healer walks to him.
 - Whether a pet held to the shot window and a melee bot's reach get under a bomb before it lands needs
   a pull (`--bombs` pet, `--landings`). No DPS bot in 60 yd and no pet: the bomb lands.
 - A duty bot mid-cast sees its window only once that cast ends (the AI sleeps through it), then may
@@ -243,29 +260,27 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 at normal and Taldaram on heroic, where Keleseth goes to a warlock.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet. Baseline (`d98c29b4a`, 10 pulls per design): 25N clean A 8, B 5, C 10, the five B pulls
-wiped, no reset; 25H none clean, no kill. Deaths at 25N: Taldaram and Valanar melee 122, Empowered
-Shadow Lance 34, Flames 19; at 25H: melee 501, Shadow Prison 153, lance 104, Flames 80, Shadow Lance
-39, Kinetic Bomb 24.
+Not yet: 25N met it on `4f95646ef` (clean A 8, B 8, C 10, one wipe); 25H none clean, no kill. Deaths
+there at 25N: Flames 26, Empowered Shadow Lance 23, Valanar and Taldaram melee 32; at 25H: lance 375,
+Shadow Prison 176, melee 193, Shadow Lance 73, Kinetic Bomb 51, Flames 38.
 
 **Open**, ranked:
 
-1. At 25H Valanar's and Taldaram's swings land together and kill the tank holding both (see
-   Decisions): the heroic split answers it; `--swings` and `--tanks` judge it.
-2. Landing bombs throw the Valanar and Taldaram tank off his spot and out of healer reach (Known
-   gaps): 2.4 landings a 25N pull, 3.0 at 25H, a third with the duty bot out of reach as its window
-   opened. At 25N he died on 9 of 30 pulls, 6 of them within 6.5 s of a throw; 6 of the 9 were B's
-   warrior.
-3. Empowered Shadow Lance: the owner holds a median 3 stacks per lance at 25N, 2 at 25H; nuclei
-   still taken off him (`--thefts`, `--lances`).
+1. At 25H Keleseth's stand-in dies before or at his first phase, to Shadow Prison from its walks,
+   to plain lances, or to the first empowered one; he then kills healers (Known gaps): 303 of 413
+   empowered lances landed on others, the owner at a median 1 stack (`--lances`, `--nucleus`).
+2. Shadow Prison at 25H, mostly the stand-in and the bots after the tanks fell.
+3. Landing bombs throw the tanks off their spots: 2.3 landings a 25N pull, 3.4 at 25H, 20 and 57
+   with the duty bot out of reach as its window opened (`--landings`, `--offspot`).
 4. A tank chosen as the Inferno victim cannot walk off, so the explosion and its stacks land on the
    melee round it: 15 dead at once on one 25H pull (`71cd04ca2`).
 
 **Next pulls should show:** `--swings` no killing pair at 25H; `--tanks` each prince on its owner
-most of the pull (25H `d98c29b4a`: 73-79%, 25N 92-95%), and with a stand-in, Keleseth on it from
-the first seconds; `--landings` few, the duty bot in reach and no tank thrown; `--thefts`
-next to no thefts; `--lances` with the owner at 4 or more stacks for most lances and none on others;
-`--climb` peaks near the 20 yd spawn, nobody off the floor, no teleport, and no resets;
+most of the pull (`4f95646ef`: 25H Valanar and Taldaram 90%, Keleseth 45%), and with a stand-in,
+Keleseth on it from the first seconds; `--nucleus` a stand-in's flips near 0 and Shadow Prison peak
+far under 15k; `--offspot` at normal a healer within 38 yd of a thrown tank within seconds;
+`--landings` few, the duty bot in reach and no tank thrown; `--thefts` next to no thefts; `--lances`
+with the owner at 4 or more stacks for most lances and none on others; `--climb` peaks near the 20 yd spawn, nobody off the floor, no teleport, and no resets;
 `--targets` `empowered` for DPS after each transfer, `recover` only at the
 pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each; `--spread` every non-tank
 on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst; `--balls`
@@ -292,13 +307,15 @@ soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering e
 `tools/botobs/bosses/blood_prince_council.py`: `--phases`, `--targets`, `--tanks` (owners, then each
 prince's time on its owner, else on whom by role), `--swings` (Valanar's and Taldaram's melee within
 0.3 s on one member, against its health pool, and whether it killed), `--spread`, `--bombs`,
-`--balls`, `--nucleus`, `--lances` (per Keleseth phase: lances on his owner and others, its stacks as
-each landed, lance deaths), `--thefts` (per thief, nuclei taken off the owner by the snapshots' victim
+`--balls`, `--nucleus` (also each owner's nucleus and spot walks, switches between them, time moving
+and highest Shadow Prison tick), `--lances` (per Keleseth phase: lances on his owner and others, its
+stacks as each landed, lance deaths), `--thefts` (per thief, nuclei taken off the owner by the snapshots' victim
 column and its casts at one in the 1.5 s before; nucleus lives by holder), `--climb` (bomb peaks over
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
 Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance as its window opened,
-walk, first cast, members hit, tanks thrown over 20 yd), `--brake`, `--dispels`, `--defensives`,
-`--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
+walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
+his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--brake`,
+`--dispels`, `--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 
 ## Blood Prince trash

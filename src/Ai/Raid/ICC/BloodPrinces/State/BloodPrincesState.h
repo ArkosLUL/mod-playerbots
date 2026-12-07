@@ -56,6 +56,7 @@ struct BpcState
     std::unordered_map<ObjectGuid, uint8> scatterHits;
     uint32 scatterUntilMs = 0;
     bool kelesethParked = false;
+    bool pairTankSettled = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;

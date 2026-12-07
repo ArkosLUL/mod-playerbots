@@ -184,3 +184,69 @@ Known gaps left: a mid-cast duty bot sees its window only when the cast ends
 flight (`631_100` 0:53.2: window seen at 5.8 yd, casts 0:50.4 and 0:52.5);
 Felguard thefts; Searing Totem; priest wand Shoot hits non-empowered princes
 (3531 at 25N).
+
+## Round 4 (build `d98c29b4a`)
+
+Read: `w129-blood-prince-council-25n-job3.md`, `w129-…-25h-job4.md`; all 60
+traces `631_<instance>_blood-prince-council_17966…` by `--landings`,
+`--swings` and `--tanks` (both new this round) and scratch scans of tank
+deaths and early prince kills; healer distances around the throws on
+`631_69`, `631_64`, `631_71`, `631_61`, `631_118`.
+
+Deaths: 25N Taldaram melee 70 (9/30 pulls, median first 1:46), Valanar melee
+52, ESL 34, Flames 19, Kinetic Bomb 5, Shadow Lance 5, Sparks 1, Empowered
+Shock Vortex 1; wipes iccn5, 14, 20, 26, 29 (all B). 25H Taldaram melee 288,
+Valanar melee 213, Shadow Prison 153, ESL 104, Flames 80, Shadow Lance 39,
+Kinetic Bomb 24, Shock Vortex 10, Empowered Shock Vortex 9, Sparks 5,
+Empowered Flare 4; no kill.
+
+**r3 verdict, per design** (`--landings`: landings / out of reach as the
+window opened / tanks thrown): 25N A 22/8/29, B 35/11/29, C 14/6/15, total
+71/25/73 against 121/66/146 on `3a80eba9f`. 25H A 28/9/16, B 29/9/15, C
+32/14/20, total 89/32/51 against 89/56/61, over longer pulls (median 2:58
+against 2:25). The Valanar and Taldaram tank died at 25N on 9 pulls (r3
+counted 17 deaths), 6 within 6.5 s of a throw (5 of them B). In-reach
+landings remain:
+`631_64` 1:25.651, hunter Icofau at 33 yd after its walk, Auto Shot cast
++0.6 s, its first shot on the ranged timer at +2.6 s, too late; bombs carry
+no `dmg` rows, so a hit on one can't be read. Second fix: no warlock or rogue
+killed by a prince in the first minute at 25N or 25H; the only early prince
+kills are healers at 0:05-0:08 to Taldaram (healing threat), 1 at 25N and 5
+at 25H. Verdict: held at 25N, flat at 25H.
+
+**Picked: prince melee (623).** 25H, `--swings` (new): Valanar's and
+Taldaram's melee within 0.3 s killed the tank holding both 18 times on 14 of
+30 pulls (A 3, B 6, C 5), 7 by 0:15. `631_88` (icch17) 0:02.437 42.9k +
+35.6k against a 58.6k pool; `631_62` (icch10) 0:06.911 65.0k against 58.4k;
+`631_79` (icch28) 0:03.086 60.8k against 58.2k. Healers then hold Taldaram
+(`--tanks` on `631_88`: on healers 43% of the pull). Over all 25H pulls the
+princes sat on their owners 73-79% of the time (25N 92-95%). Root cause: the
+plan, one tank on both at heroic; decision 18 answers r3's Q1.
+
+25N, the throws: `631_69` Icnoaa (B warrior) thrown 36 yd at 1:36.8, healers
+36/36/47/59 yd off before, 80-108 after; he walked back taking 26.9k + 21.7k,
+got Lay on Hands, then 27.7k + 30.6k at 1:41.65 against 61.0k, dead. The same
+on `631_64`, `631_71`, `631_61`, `631_118` (healers 41-95 yd after the
+throw): a plan change, Q2.
+
+**Fix** (decision 18): `AssignTanks` (`BloodPrincesTanks.cpp`) takes the
+difficulty. Two bot tanks on heroic: the first holds Valanar, the second
+Taldaram, and Keleseth goes to the stand-in (`PickStandIn`: warlock, else DK
+or paladin DPS, else ranged DPS) when no other tank is in the raid, the rule
+one bot tank already had. The rest existed for three tanks and the one-tank
+stand-in: Taldaram's own spot (node 1 off the lattice, healers covering it),
+the recovery taunt, the stand-in's nucleus picks, threat dump block and
+`icc.personal`. A tank death falls back to one tank on both, the same
+stand-in kept. A human tank takes what the bots leave: beside one bot tank
+on heroic, Taldaram (the bot holds Valanar alone, the stand-in Keleseth;
+review fix, r4 first held both on the bot); as a third tank, Keleseth (no
+stand-in). Normal unchanged. Reader: `--swings` (in `--summary`, which stays at 1.9 KB on
+`631_101`) and `--tanks` each prince's time on its owner, with tests. Same
+code at 10/25 heroic, with or without a player. Shared code: none.
+
+**Next window should show:** 25H `--swings` no killing pair while both tanks
+live; `--tanks` Valanar and Taldaram on their owners well above 73-79% and
+Keleseth on the warlock from the first seconds; fewer prince melee deaths and
+later first deaths at 25H; the warlock's lances by `--lances` (a 25H warlock
+has about 28k health; no class taunt, so it takes Keleseth by damage turned
+into threat); 25N unchanged.
