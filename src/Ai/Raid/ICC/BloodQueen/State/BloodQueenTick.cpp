@@ -41,6 +41,7 @@ constexpr uint32 NEXT_AIR_MS_10 = 120000;
 constexpr uint32 NEXT_AIR_MS_25 = 100000;
 constexpr uint32 CENTER_WALK_MS = 3000;
 constexpr float CENTER_ARRIVED = 1.5f;
+constexpr uint32 WHIRL_BOLT_TAIL_MS = 3000;
 
 void Scan(BqlState& st, Player* bot, uint32 now)
 {
@@ -84,6 +85,8 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         queen->GetExactDist2d(ICC_BQL_ROOM_CENTER) <= CENTER_ARRIVED)
     {
         st.centerArrived = true;
+        st.centerArrivedMs = now;
+        ++st.fearsLanded;
         st.nextCenterMs = now + nextAir;
     }
 
@@ -94,8 +97,11 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         st.whirlDone = false;
     }
     else if (whirling)
+    {
         st.whirlSeen = true;
-    else if (st.whirlSeen)
+        st.whirlLastMs = now;
+    }
+    else if (st.whirlSeen && getMSTimeDiff(st.whirlLastMs, now) >= WHIRL_BOLT_TAIL_MS)
         st.whirlDone = true;
 
     st.phase = phase;
@@ -123,7 +129,9 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     AssignSlots(st, bot, members, queen);
     uint8 const groups = AssignGroups(st, members);
     UpdateGroupSpots(st, queen, groups);
+    AssignTremor(st, members, now);
     AssignAirSlots(st, members);
+    AssignWardKeeper(st, members);
     AssignBites(st, bot, members, queen);
     AssignCc(st, bot, members, now);
 }

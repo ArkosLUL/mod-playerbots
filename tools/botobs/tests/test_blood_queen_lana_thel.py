@@ -159,6 +159,13 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(129100, MEND, "bql.massdispel", "0"),
         aura(131200, BULWARK, 73070, 1),
         aura(131300, ARKOS, 73070, 1),
+        note(50, ARCANE, "bql.wardkeeper", "1"),
+        note(119000, MEND, "bql.tremor", "37"),
+        note(119000, SHIV, "bql.tremorparty", f"{MEND}"),
+        note(119000, ARKOS, "bql.tremorparty", f"{MEND}"),
+        note(140000, MEND, "bql.tremor", "0"),
+        note(140000, SHIV, "bql.tremorparty", "0"),
+        note(140000, ARKOS, "bql.tremorparty", "0"),
         # Bulwark under 40%: offered Shield Wall, casts it a second later.
         note(60000, BULWARK, "bql.defensive", "shield wall"),
         {"t": 61000, "e": "cast", "s": BULWARK, "sp": 871, "tgt": BULWARK},
@@ -297,30 +304,55 @@ def carriers() -> list[dict]:
     ]
 
 
+def keeper_ward() -> list[dict]:
+    return [{"t": 126500, "e": "aura", "d": SHIV, "s": ARCANE, "sp": 6346, "r": 0}]
+
+
+def tremors() -> list[dict]:
+    return [
+        {"t": 1, "e": "spell", "sp": 8143, "n": "Tremor Totem"},
+        {"t": 116000, "e": "cast", "s": MEND, "sp": 8143, "tgt": MEND},
+        {"t": 126000, "e": "cast", "s": MEND, "sp": 8143, "tgt": MEND},
+    ]
+
+
 class Fear(unittest.TestCase):
     def test_waves_count_the_dispelled(self):
         waves = bql.fear_waves(load(pull()))
         self.assertEqual([(wave["start"], len(wave["feared"]), wave["early"]) for wave in waves], [(127200, 4, 2)])
         self.assertEqual(waves[0]["priests"], {MEND: {"centres": [f"{ARCANE}"], "casts": [129000]}})
         self.assertEqual(waves[0]["carriers"], [])
+        self.assertEqual(waves[0]["tremors"], [])
 
     def test_a_carrier_mid_trail_is_read_with_its_fear_guard_and_death(self):
         waves = bql.fear_waves(load(pull() + carriers()))
         self.assertEqual(waves[0]["carriers"], [
-            {"carrier": AEGIS, "held": None, "guard": (125500, 6346), "died": False},
-            {"carrier": SHIV, "held": 1800, "guard": None, "died": True},
+            {"carrier": AEGIS, "held": None, "guard": (125500, 6346), "ward": None, "died": False},
+            {"carrier": SHIV, "held": 1800, "guard": None, "ward": None, "died": True},
         ])
 
+    def test_a_ward_from_another_priest_is_read_on_the_carrier(self):
+        waves = bql.fear_waves(load(pull() + carriers() + keeper_ward()))
+        self.assertEqual(waves[0]["carriers"][1]["ward"], (126500, ARCANE))
+
+    def test_the_last_tremor_drop_is_read_with_its_pulse_and_party(self):
+        waves = bql.fear_waves(load(pull() + tremors()))
+        self.assertEqual(waves[0]["tremors"], [{
+            "shaman": MEND, "drop": 126000, "pulse": 129000, "party": [SHIV, ARKOS],
+            "feared": [SHIV, ARKOS], "freed": [SHIV],
+        }])
+
     def test_section(self):
-        self.assertEqual(printed(bql.show_fear, load(pull() + carriers())), (
+        self.assertEqual(printed(bql.show_fear, load(pull() + carriers() + keeper_ward() + tremors())), (
             "FEAR\n"
             "  1 Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres and casts,"
-            " a shadows carrier mid-trail\n"
+            " each Tremor Totem's pulse and party, a shadows carrier mid-trail; ward keeper Arcane\n"
             "\n"
             "     2:07.200  feared 4, freed early 2\n"
             "      Mend  on Arcane (ranged)  cast +1.8s\n"
+            "      tremor Mend  drop -1.2s, pulse +1.8s, party 2: feared 2, freed by it 1\n"
             "      shadows Aegis (tank)  not feared, guard Fear Ward 6346 -1.7s\n"
-            "      shadows Shiv (melee)  feared 1.8s, guard none, died\n"))
+            "      shadows Shiv (melee)  feared 1.8s, guard none, ward from Arcane -0.7s, died\n"))
 
 
 def snap(when: int, queen_pct: float, dead: tuple[int, ...] = ()) -> dict:
@@ -376,6 +408,39 @@ class Spread(unittest.TestCase):
             "    Arcane  ground 3/5 (moved 1)  dodges -\n"
             "    Mend  ground 4 (moved 0)  dodges clear 1\n"
             "    Shiv  air 29  group 1  dodges -  detours via 1\n"))
+
+
+def whirl() -> list[dict]:
+    return [
+        {"t": 1, "e": "spell", "sp": 71481, "n": "Bloodbolt Splash"},
+        {"t": 135000, "e": "cast", "s": QUEEN, "sp": 71772},
+        {"t": 138000, "e": "dmg", "s": ARCANE, "d": MEND, "sp": 71481, "a": 7000},
+        {"t": 141000, "e": "dmg", "s": QUEEN, "d": SHIV, "sp": 71478, "a": 15000},
+        {"t": 141200, "e": "dmg", "s": SHIV, "d": ARCANE, "sp": 71481, "a": 7000},
+        {"t": 141200, "e": "dmg", "s": SHIV, "d": MEND, "sp": 71481, "a": 7000},
+        {"t": 141400, "e": "dmg", "s": ARKOS, "d": ARCANE, "sp": 71481, "a": 7000},
+        {"t": 141200, "e": "death", "g": MEND, "killer": SHIV, "rewind": [[141200, SHIV, 71481, 7000]]},
+    ]
+
+
+class Whirl(unittest.TestCase):
+    def test_rows_split_at_the_air_node_release(self):
+        rows = bql.whirl_rows(load(pull() + whirl()))
+        self.assertEqual(rows, [{"start": 135000, "release": 140000, "last": 141400, "before": 1, "after": 3,
+                                 "twice": 2, "deaths": [(141200, MEND, 71481)]}])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_whirl, load(pull() + whirl())), (
+            "WHIRL\n"
+            "  1 Bloodbolt Whirl(s): when the air nodes let go and the last bolt landed, Bloodbolt Splash hits"
+            " before and after that, deaths to a bolt or splash\n"
+            "\n"
+            "     2:15.000  air nodes let go +5.0s, last bolt +6.4s\n"
+            "      splashes 1 before, 3 after; 2 player(s) hit twice\n"
+            "      died after: Bloodbolt Splash 1\n"))
+
+    def test_no_whirl(self):
+        self.assertEqual(printed(bql.show_whirl, load(pull())), "WHIRL\n  no Bloodbolt Whirl cast\n")
 
 
 class Defensives(unittest.TestCase):

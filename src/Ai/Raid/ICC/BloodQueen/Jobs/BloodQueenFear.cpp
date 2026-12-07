@@ -7,26 +7,40 @@
 #include "BloodQueenFear.h"
 
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "Map.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidAntiFear.h"
+#include "ShamanTriggers.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+#include "Totem.h"
 
 namespace IccBloodQueen
 {
 namespace
 {
 constexpr uint32 FEAR_LEAD_MS = 8000;
+constexpr uint32 INCITE_TERROR_MS = 4000;
+constexpr uint32 FEAR_HOLD_SLACK_MS = 500;
+constexpr int32 CENTER_WALK_GUESS_MS = 2700;
+
+constexpr int32 TREMOR_PULSE_MS = 3000;
+constexpr int32 TREMOR_PULSE_LAG_MS = 500;
+constexpr uint32 TREMOR_FRESH_MS = 10000;
+
+constexpr size_t KEEPER_MIN_PRIESTS = 2;
 
 constexpr float MASS_DISPEL_RANGE = 30.0f;
 constexpr float MASS_DISPEL_RADIUS = 15.0f;
@@ -58,6 +72,90 @@ int32 ArrivalLeftMs(Creature* queen)
 {
     return queen->movespline->Finalized() ? 0 : queen->movespline->Duration() - queen->movespline->timePassed();
 }
+
+int32 FearLandsInMs(BqlState const& st, Creature* queen, uint32 now)
+{
+    switch (PhaseOf(queen))
+    {
+        case IccBqlPhase::Center:
+            return ArrivalLeftMs(queen);
+        case IccBqlPhase::Air:
+            return 0;
+        default:
+            return std::max(0, static_cast<int32>(st.nextCenterMs - now)) + CENTER_WALK_GUESS_MS;
+    }
+}
+
+bool FearGuardUp(Player* member)
+{
+    return std::any_of(std::begin(CARRIER_FEAR_GUARDS), std::end(CARRIER_FEAR_GUARDS),
+                       [member](uint32 guard) { return member->HasAura(guard); });
+}
+
+bool KeepsWard(BqlState const& st, Player* member) { return !st.fearsLanded && st.wardKeeper.count(member->GetGUID()); }
+
+uint32 OwnFearGuard(PlayerbotAI* ai, Player* member, bool keepWard)
+{
+    for (uint32 guard : CARRIER_FEAR_GUARDS)
+        if ((!keepWard || guard != SPELL_FEAR_WARD) && ai->CanCastSpell(guard, member))
+            return guard;
+
+    return 0;
+}
+
+bool TremorAhead(BqlState const* st, Creature* queen, Player* bot)
+{
+    return st && st->tremor.count(bot->GetGUID()) && PhaseOf(queen) == IccBqlPhase::Center &&
+           !queen->movespline->Finalized() && !HasFreshTremor(bot);
+}
+}
+
+bool FearLeadOpen(BqlState const& st, uint32 now)
+{
+    return st.nextCenterMs && static_cast<int32>(st.nextCenterMs - now) <= static_cast<int32>(FEAR_LEAD_MS);
+}
+
+bool HasFreshTremor(Player* bot)
+{
+    Creature* totem = bot->GetMap()->GetCreature(bot->m_SummonSlot[SUMMON_SLOT_TOTEM_EARTH]);
+    SpellInfo const* tremor = sSpellMgr->GetSpellInfo(SPELL_TREMOR_TOTEM_RANK_1);
+    if (!totem || !totem->IsTotem() || !tremor || totem->GetUInt32Value(UNIT_CREATED_BY_SPELL) != SPELL_TREMOR_TOTEM_RANK_1)
+        return false;
+
+    return static_cast<Totem*>(totem)->GetTotemDuration() + TREMOR_FRESH_MS > static_cast<uint32>(tremor->GetMaxDuration());
+}
+
+void AssignWardKeeper(BqlState& st, std::vector<Player*> const& members)
+{
+    std::vector<Player*> priests;
+    for (Player* member : members)
+        if (IsDutyBot(member) && member->getClass() == CLASS_PRIEST && member->HasSpell(SPELL_FEAR_WARD))
+            priests.push_back(member);
+
+    for (Player* priest : priests)
+        if (st.wardKeeper.count(priest->GetGUID()))
+            return;
+
+    std::vector<ObjectGuid> const gone(st.wardKeeper.begin(), st.wardKeeper.end());
+    for (ObjectGuid const& guid : gone)
+        st.wardKeeper.erase(guid);
+
+    if (priests.size() < KEEPER_MIN_PRIESTS)
+        return;
+
+    Player* pick = nullptr;
+    for (Player* priest : priests)
+    {
+        if (priest->GetSpellHistory()->HasCooldown(SPELL_FEAR_WARD))
+            continue;
+
+        bool const healer = PlayerbotAI::IsHeal(priest);
+        if (!pick || (healer != PlayerbotAI::IsHeal(pick) ? !healer : priest->GetGUID() < pick->GetGUID()))
+            pick = priest;
+    }
+
+    if (pick)
+        st.wardKeeper.insert(pick->GetGUID());
 }
 
 void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
@@ -134,15 +232,21 @@ bool IsBqlFearWindow(PlayerbotAI* botAI)
         case IccBqlPhase::Air:
             return false;
         default:
-            return st->nextCenterMs &&
-                   static_cast<int32>(st->nextCenterMs - getMSTime()) <= static_cast<int32>(FEAR_LEAD_MS);
+            return FearLeadOpen(*st, getMSTime());
     }
+}
+
+bool IsBqlWardKeeper(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && st->wardKeeper.count(botAI->GetBot()->GetGUID());
 }
 
 bool IsBqlSelfWardDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (bot->getClass() != CLASS_PRIEST || bot->HasAura(SPELL_FEAR_WARD) || !IsBqlFearWindow(botAI))
+    if (bot->getClass() != CLASS_PRIEST || bot->HasAura(SPELL_FEAR_WARD) || !IsBqlFearWindow(botAI) ||
+        IsBqlWardKeeper(botAI))
         return false;
 
     AiObjectContext* context = botAI->GetAiObjectContext();
@@ -157,18 +261,80 @@ uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI)
     BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
     if (!st || st->centerArrived || PhaseOf(queen) != IccBqlPhase::Center || !IsDutyBot(bot) || !IsCarrier(bot) ||
-        IsFrenzied(bot) || CarryLeftMs(bot) <= ArrivalLeftMs(queen))
+        IsFrenzied(bot) || CarryLeftMs(bot) <= ArrivalLeftMs(queen) || FearGuardUp(bot))
         return 0;
 
-    for (uint32 guard : CARRIER_FEAR_GUARDS)
-        if (bot->HasAura(guard))
-            return 0;
+    return OwnFearGuard(botAI, bot, KeepsWard(*st, bot));
+}
 
-    for (uint32 guard : CARRIER_FEAR_GUARDS)
-        if (botAI->CanCastSpell(guard, bot))
-            return guard;
+Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    Player* bot = botAI->GetBot();
+    if (!st || !st->fearsLanded || !st->wardKeeper.count(bot->GetGUID()) || IsFeared(bot) || OnSideDuty(bot) ||
+        !IsBqlFearWindow(botAI) || bot->GetSpellHistory()->HasCooldown(SPELL_FEAR_WARD))
+        return nullptr;
 
-    return 0;
+    int32 const fearIn = FearLandsInMs(*st, queen, getMSTime());
+    if (fearIn <= 0)
+        return nullptr;
+
+    Player* pick = nullptr;
+    float pickDistance = 0.0f;
+    for (Player* member : MembersOnMap(bot))
+    {
+        if (member == bot || !IsCarrier(member) || FearGuardUp(member) || CarryLeftMs(member) <= fearIn)
+            continue;
+
+        PlayerbotAI* ai = IsDutyBot(member) ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (ai && OwnFearGuard(ai, member, KeepsWard(*st, member)))
+            continue;
+
+        float const distance = bot->GetExactDist(member);
+        if (!pick || distance < pickDistance)
+        {
+            pick = member;
+            pickDistance = distance;
+        }
+    }
+
+    return pick;
+}
+
+bool IsBqlTremorPending(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    return TremorAhead(st, queen, botAI->GetBot());
+}
+
+bool IsBqlTremorDue(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    Player* bot = botAI->GetBot();
+    return TremorAhead(st, queen, bot) && ArrivalLeftMs(queen) <= TREMOR_PULSE_MS - TREMOR_PULSE_LAG_MS &&
+           botAI->CanCastSpell("tremor totem", bot);
+}
+
+bool IsBqlTremorHeld(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    if (!st || !st->tremor.count(botAI->GetBot()->GetGUID()))
+        return false;
+
+    switch (PhaseOf(queen))
+    {
+        case IccBqlPhase::Center:
+            return true;
+        case IccBqlPhase::Air:
+            return st->centerArrivedMs &&
+                   getMSTimeDiff(st->centerArrivedMs, getMSTime()) < INCITE_TERROR_MS + FEAR_HOLD_SLACK_MS;
+        default:
+            return false;
+    }
 }
 
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI)

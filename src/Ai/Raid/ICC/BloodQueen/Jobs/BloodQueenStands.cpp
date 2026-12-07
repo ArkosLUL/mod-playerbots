@@ -9,15 +9,18 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
+#include "BloodQueenFear.h"
 #include "BloodQueenMindControl.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "ShamanTriggers.h"
 #include "Timer.h"
 
 namespace IccBloodQueen
@@ -38,6 +41,9 @@ constexpr float GROUP_MAX_OFFSET = 2.1f;
 constexpr float ROOM_RADIUS = 36.0f;
 constexpr float MAIN_LEASH = 15.0f;
 
+constexpr float TREMOR_KEEP = 22.5f;
+constexpr float TREMOR_TAKE = 21.0f;
+
 Position const& NodeSpot(uint8 id) { return ICC_BQL_NODES[id - 1]; }
 
 bool NodeClear(BqlState const& st, uint8 id)
@@ -47,13 +53,77 @@ bool NodeClear(BqlState const& st, uint8 id)
 
 bool GroundNodeUsable(BqlState const& st, uint8 id) { return id <= BQL_GROUND_NODES && NodeClear(st, id); }
 
-uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, Player* bot)
+uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, ObjectGuid guid)
 {
-    auto const itr = map.find(bot->GetGUID());
+    auto const itr = map.find(guid);
     return itr != map.end() ? itr->second : 0;
 }
 
+uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, Player* bot) { return Held(map, bot->GetGUID()); }
+
 bool AirSpread(BqlState const& st) { return st.phase != IccBqlPhase::Ground && !st.whirlDone; }
+
+bool TremorWindow(BqlState const& st, uint32 now)
+{
+    return st.phase == IccBqlPhase::Ground ? FearLeadOpen(st, now) : AirSpread(st);
+}
+
+bool TremorCovers(BqlState const& st, Player* member)
+{
+    TankRole const role = RoleOf(st, member);
+    return role != TankRole::Main && role != TankRole::Mirror && !OnSideDuty(member);
+}
+
+Position PlannedSpot(BqlState const& st, Player* member)
+{
+    auto const itr = st.stands.find(member->GetGUID());
+    return itr != st.stands.end() && itr->second.kind != StandKind::None ? itr->second.spot : member->GetPosition();
+}
+
+Position const* TremorSpotOf(BqlState const& st, Player* member)
+{
+    auto const itr = st.tremorParty.find(member->GetGUID());
+    uint8 const node = itr != st.tremorParty.end() ? Held(st.tremor, itr->second) : 0;
+    return node ? &NodeSpot(node) : nullptr;
+}
+
+bool OthersTremorNode(BqlState const& st, uint8 node, Player* member)
+{
+    return std::any_of(st.tremor.begin(), st.tremor.end(), [&](auto const& entry)
+                       { return entry.second == node && entry.first != member->GetGUID(); });
+}
+
+uint8 PickTremorNode(BqlState const& st, Player* shaman, std::vector<Position> const& spots, bool const* used, uint8 own)
+{
+    uint8 best = 0;
+    bool bestCovers = false;
+    float bestWorst = 0.0f;
+    float bestWalk = 0.0f;
+    for (uint8 node = 1; node <= BQL_NODE_COUNT; ++node)
+    {
+        if ((used[node] && node != own) || !NodeClear(st, node))
+            continue;
+
+        float worst = 0.0f;
+        for (Position const& spot : spots)
+            worst = std::max(worst, NodeSpot(node).GetExactDist2d(spot));
+
+        float const walk = shaman->GetExactDist2d(NodeSpot(node));
+        bool const covers = worst <= TREMOR_KEEP;
+        bool const better = covers != bestCovers ? covers
+                            : covers             ? walk < bestWalk
+                                                 : worst < bestWorst || (worst == bestWorst && walk < bestWalk);
+        if (!best || better)
+        {
+            best = node;
+            bestCovers = covers;
+            bestWorst = worst;
+            bestWalk = walk;
+        }
+    }
+
+    return best;
+}
 
 float DefaultGroupOffset(uint8 index, uint8 count)
 {
@@ -202,7 +272,7 @@ void AssignSlots(BqlState& st, Player* bot, std::vector<Player*> const& members,
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BQL_GROUND_NODES; ++node)
         {
-            if (used[node] || !GroundNodeUsable(st, node) || !takes(NodeSpot(node)))
+            if (used[node] || !GroundNodeUsable(st, node) || !takes(NodeSpot(node)) || OthersTremorNode(st, node, member))
                 continue;
 
             float const distance = member->GetExactDist2d(NodeSpot(node));
@@ -267,6 +337,75 @@ uint8 AssignGroups(BqlState& st, std::vector<Player*> const& members)
     return count;
 }
 
+void AssignTremor(BqlState& st, std::vector<Player*> const& members, uint32 now)
+{
+    bool const open = TremorWindow(st, now);
+    std::vector<Player*> shamans;
+    for (Player* member : members)
+        if (open && IsDutyBot(member) && member->getClass() == CLASS_SHAMAN &&
+            member->HasSpell(SPELL_TREMOR_TOTEM_RANK_1) && (st.tremor.count(member->GetGUID()) || !OnSideDuty(member)))
+            shamans.push_back(member);
+
+    std::sort(shamans.begin(), shamans.end(), IccGuidLess());
+    std::unordered_set<ObjectGuid> roster;
+    for (Player* shaman : shamans)
+        roster.insert(shaman->GetGUID());
+
+    std::vector<ObjectGuid> gone;
+    for (auto const& entry : st.tremor)
+        if (!roster.count(entry.first))
+            gone.push_back(entry.first);
+
+    for (ObjectGuid const& guid : gone)
+        st.tremor.erase(guid);
+
+    bool used[BQL_NODE_COUNT + 1] = {};
+    for (auto const& entry : st.slot)
+        if (entry.second >= 1 && entry.second <= BQL_NODE_COUNT)
+            used[entry.second] = true;
+
+    std::unordered_map<ObjectGuid, ObjectGuid> party;
+    for (Player* shaman : shamans)
+    {
+        std::vector<Position> spots;
+        for (Player* member : members)
+        {
+            if (member == shaman || !shaman->IsInSameGroupWith(member) || !TremorCovers(st, member))
+                continue;
+
+            party[member->GetGUID()] = shaman->GetGUID();
+            spots.push_back(PlannedSpot(st, member));
+        }
+
+        uint8 const own = Held(st.slot, shaman);
+        uint8 const held = Held(st.tremor, shaman);
+        if (held && (HasFreshTremor(shaman) || (NodeClear(st, held) && (!used[held] || held == own))))
+        {
+            used[held] = true;
+            continue;
+        }
+
+        if (uint8 const node = PickTremorNode(st, shaman, spots, used, own))
+        {
+            used[node] = true;
+            st.tremor[shaman->GetGUID()] = node;
+        }
+        else
+            st.tremor.erase(shaman->GetGUID());
+    }
+
+    std::vector<ObjectGuid> left;
+    for (auto const& entry : st.tremorParty)
+        if (!party.count(entry.first))
+            left.push_back(entry.first);
+
+    for (ObjectGuid const& guid : left)
+        st.tremorParty.erase(guid);
+
+    for (auto const& [member, shaman] : party)
+        st.tremorParty[member] = shaman;
+}
+
 void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
 {
     if (!AirSpread(st))
@@ -286,10 +425,24 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
         if (entry.second >= 1 && entry.second <= BQL_NODE_COUNT)
             used[entry.second] = true;
 
+    for (auto const& entry : st.tremor)
+        used[entry.second] = true;
+
+    auto const outOfReach = [&](Player* member)
+    {
+        Position const* reach = TremorSpotOf(st, member);
+        uint8 const ground = Held(st.slot, member);
+        return reach && ground && NodeSpot(ground).GetExactDist2d(*reach) > TREMOR_KEEP;
+    };
+
     std::vector<Player*> wanted;
     for (Player* member : members)
-        if (IsDutyBot(member) && RoleOf(st, member) != TankRole::Main && !st.slot.count(member->GetGUID()))
+    {
+        ObjectGuid const guid = member->GetGUID();
+        if (IsDutyBot(member) && RoleOf(st, member) != TankRole::Main && !st.tremor.count(guid) &&
+            (!st.slot.count(guid) || st.airslot.count(guid) || outOfReach(member)))
             wanted.push_back(member);
+    }
 
     std::sort(wanted.begin(), wanted.end(), IccGuidLess());
     std::unordered_set<ObjectGuid> roster;
@@ -301,24 +454,35 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
 
     for (Player* member : wanted)
     {
+        Position const* reach = TremorSpotOf(st, member);
+        bool const ground = st.slot.count(member->GetGUID());
+        auto const inReach = [reach](uint8 node, float range)
+        { return !reach || NodeSpot(node).GetExactDist2d(*reach) <= range; };
+
         uint8 const id = Held(st.airslot, member);
-        if (NodeClear(st, id) && !used[id])
+        if (NodeClear(st, id) && !used[id] && inReach(id, TREMOR_KEEP))
         {
             used[id] = true;
             continue;
         }
 
         uint8 best = 0;
+        bool bestCovered = false;
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BQL_NODE_COUNT; ++node)
         {
             if (used[node] || !NodeClear(st, node))
                 continue;
 
+            bool const covered = inReach(node, TREMOR_TAKE);
+            if (ground && !covered)
+                continue;
+
             float const distance = member->GetExactDist2d(NodeSpot(node));
-            if (!best || distance < bestDistance)
+            if (!best || (covered != bestCovered ? covered : distance < bestDistance))
             {
                 best = node;
+                bestCovered = covered;
                 bestDistance = distance;
             }
         }
@@ -345,6 +509,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
         uint8 const ground = Held(st.slot, bot);
         uint8 const air = Held(st.airslot, bot);
         uint8 const group = Held(st.group, bot);
+        uint8 const tremor = Held(st.tremor, bot);
         Unit* victim = queen->GetVictim();
         if (role == TankRole::Main)
         {
@@ -354,6 +519,11 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
                 kind = StandKind::Tank;
                 spot = ICC_BQL_TANK_SPOT;
             }
+        }
+        else if (tremor)
+        {
+            kind = StandKind::Tremor;
+            spot = NodeSpot(tremor);
         }
         else if (air && AirSpread(st))
         {
@@ -409,8 +579,8 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
 bool IsBqlHoldingStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
-    return stand &&
-           (stand->kind == StandKind::Node || stand->kind == StandKind::Air || stand->kind == StandKind::Group);
+    return stand && (stand->kind == StandKind::Node || stand->kind == StandKind::Air ||
+                     stand->kind == StandKind::Group || stand->kind == StandKind::Tremor);
 }
 
 bool IsBqlHoldingTankStand(PlayerbotAI* botAI)

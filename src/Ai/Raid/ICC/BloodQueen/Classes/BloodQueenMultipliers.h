@@ -41,6 +41,8 @@ public:
     {
     }
 
+    float GetValue(Action* action) override;
+
 protected:
     bool FearWindowActive() override;
 };

@@ -17,6 +17,7 @@ void UpdateHer(BqlState& st, Creature* queen, uint32 now);
 void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count);
 void AssignSlots(BqlState& st, Player* bot, std::vector<Player*> const& members, Creature* queen);
 uint8 AssignGroups(BqlState& st, std::vector<Player*> const& members);
+void AssignTremor(BqlState& st, std::vector<Player*> const& members, uint32 now);
 void AssignAirSlots(BqlState& st, std::vector<Player*> const& members);
 void UpdateStand(BqlState& st, Player* bot, Creature* queen);
 bool IsBqlHoldingStand(PlayerbotAI* botAI);

@@ -34,7 +34,8 @@ enum class StandKind : uint8
     Mirror,
     Group,
     Node,
-    Air
+    Air,
+    Tremor
 };
 
 struct Stand
@@ -75,6 +76,9 @@ struct BqlState
     std::unordered_map<ObjectGuid, uint32> looseSince;
     RaidObs::ObsGuidSet kill{"bql.kill"};
     RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bql.massdispel"};
+    RaidObs::ObsGuidSet wardKeeper{"bql.wardkeeper"};
+    RaidObs::ObsGuidMap<uint8> tremor{"bql.tremor"};
+    RaidObs::ObsGuidMap<ObjectGuid> tremorParty{"bql.tremorparty"};
     RaidObs::ObsGuidMap<uint8> curve{"bql.curve"};
     RaidObs::ObsGuidSet brake{"bql.brake"};
 
@@ -90,7 +94,10 @@ struct BqlState
     IccBqlPhase phase = IccBqlPhase::Ground;
     uint32 nextCenterMs = 0;
     bool centerArrived = false;
+    uint32 centerArrivedMs = 0;
+    uint32 fearsLanded = 0;
     bool whirlSeen = false;
+    uint32 whirlLastMs = 0;
     bool whirlDone = false;
 
     uint8 pactSpot = 0;
