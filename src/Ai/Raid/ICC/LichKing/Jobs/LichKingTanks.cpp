@@ -32,6 +32,7 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
+constexpr int32 SHAMBLING_LINE_PCT = 72;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr size_t AOE_TAUNT_MIN = 2;
 constexpr uint32 SPELL_CHALLENGING_SHOUT = 1161;
@@ -281,7 +282,23 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
     return rising;
 }
 
-void UpdateBrake(LkState& st, Player* bot, Creature* boss)
+bool KillableShambling(AddInfo const& add)
+{
+    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.tanked;
+}
+
+void UpdateLine(LkState& st, Creature* boss)
+{
+    bool shambling = false;
+    for (AddInfo const& add : st.adds)
+        shambling = shambling || add.entry == NPC_LK_SHAMBLING_HORROR;
+
+    bool const hold = st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && shambling &&
+                      !boss->HealthAbovePct(SHAMBLING_LINE_PCT);
+    st.line = static_cast<uint8>(hold);
+}
+
+void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 {
     bool hold = false;
     Player* holder = PlayerOf(bot, st.holder);
@@ -298,6 +315,33 @@ void UpdateBrake(LkState& st, Player* bot, Creature* boss)
         st.brake.insert(bot->GetGUID());
     else
         st.brake.erase(bot->GetGUID());
+
+    std::unordered_set<ObjectGuid> braked;
+    if (st.phase == IccLichKingPhaseId::One && IsRaidDpsBot(bot))
+        for (AddInfo const& add : st.adds)
+        {
+            Creature* unit = KillableShambling(add) ? CreatureOf(bot, add.guid) : nullptr;
+            Unit* victim = unit ? unit->GetVictim() : nullptr;
+            if (!victim)
+                continue;
+
+            float const top = unit->GetThreatMgr().GetThreat(victim);
+            float const own = unit->GetThreatMgr().GetThreat(bot);
+            float const share = bs.brakedAdds.count(add.guid) ? BRAKE_RELEASE : BRAKE_CAP;
+            if (top > 0.0f && own > 0.0f && own >= share * top)
+                braked.insert(add.guid);
+        }
+
+    bs.brakedAdds.swap(braked);
+    if (bs.brakedAdds.empty())
+        st.addBrake.erase(bot->GetGUID());
+    else
+        st.addBrake.insert(bot->GetGUID());
+}
+
+bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid)
+{
+    return st.brake.count(guid) || (st.line.Get() && guid != st.holder);
 }
 
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
@@ -424,6 +468,27 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
 bool IsLkBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && st->brake.count(botAI->GetBot()->GetGUID());
+    return st && BrakedOnBoss(*st, botAI->GetBot()->GetGUID());
+}
+
+bool IsLkAddBraked(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->addBrake.count(botAI->GetBot()->GetGUID());
+}
+
+bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
+{
+    Creature* boss = nullptr;
+    LkState const* st = unit ? LiveStateOf(botAI, &boss) : nullptr;
+    if (!st)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (unit == boss)
+        return BrakedOnBoss(*st, bot->GetGUID());
+
+    LkBotState const* bs = BotOf(*st, bot);
+    return bs && bs->brakedAdds.count(unit->GetGUID());
 }
 }

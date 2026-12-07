@@ -67,8 +67,10 @@ bool IccLichKingTotemTrigger::IsActive() { return GetLkTotemSwap(botAI) != nullp
 
 bool IccLichKingBrakeTrigger::IsActive()
 {
-    Creature* boss = IsLkBraked(botAI) ? GetLkBoss(botAI) : nullptr;
-    return boss && (bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss);
+    if (!IsLkBraked(botAI) && !IsLkAddBraked(botAI))
+        return false;
+
+    return IsLkBrakedOn(botAI, bot->GetVictim()) || IsLkBrakedOn(botAI, AI_VALUE(Unit*, "current target"));
 }
 
 bool IccLichKingStandTrigger::IsActive()

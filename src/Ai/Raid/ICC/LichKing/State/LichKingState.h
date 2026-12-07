@@ -67,6 +67,7 @@ struct AddInfo
     uint32 seenMs = 0;
     bool inCombat = false;
     ObjectGuid victim;
+    bool tanked = false;
     bool enraged = false;
     bool frenzied = false;
 };
@@ -156,6 +157,8 @@ struct LkBotState
 
     bool quake = false;
     Position quakeSpot;
+
+    std::unordered_set<ObjectGuid> brakedAdds;
 };
 
 struct LkState
@@ -186,6 +189,8 @@ struct LkState
     ObjectGuid standIn;
     RaidObs::ObsGuidMap<uint8> tank{"lk.tank"};
     RaidObs::ObsGuidSet brake{"lk.brake"};
+    RaidObs::ObsGuidSet addBrake{"lk.addbrake"};
+    RaidObs::ObsValue<uint8> line{"lk.line"};
     std::unordered_map<ObjectGuid, TauntDuty> taunts;
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;

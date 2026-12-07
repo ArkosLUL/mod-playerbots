@@ -241,14 +241,45 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
                 return unit;
             }
     }
-    else if (bot->GetGUID() != st.holder && st.heroic && IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
+    else if (bot->GetGUID() != st.holder && IsRaidDpsBot(bot))
     {
-        if (AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.frenzied && a.inCombat; }))
-            if (Unit* unit = FoeOf(bot, add->guid))
+        bool const melee = PlayerbotAI::IsMelee(bot);
+        LkBotState const* bs = BotOf(st, bot);
+        auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
+        if (st.heroic && melee)
+            if (AddInfo const* add = Lowest<AddInfo>(
+                    st.adds, [&](AddInfo const& a) { return a.frenzied && a.inCombat && !braked(a); }))
+                if (Unit* unit = FoeOf(bot, add->guid))
+                {
+                    rule = "frenzy";
+                    return unit;
+                }
+
+        AddInfo const* held = nullptr;
+        bool waiting = false;
+        for (AddInfo const& add : st.adds)
+        {
+            if (!KillableShambling(add) || (!melee && bot->GetExactDist2d(add.pos) > RANGED_REACH))
+                continue;
+
+            if (braked(add))
+                waiting = true;
+            else if (!held || add.healthPct < held->healthPct)
+                held = &add;
+        }
+
+        if (held)
+            if (Unit* unit = FoeOf(bot, held->guid))
             {
-                rule = "frenzy";
+                rule = "shambling";
                 return unit;
             }
+
+        if (waiting && melee)
+        {
+            rule = "addbrake";
+            return nullptr;
+        }
     }
 
     return boss;
@@ -317,7 +348,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
     if (!healer && !IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
-    bool const braked = st.brake.count(bot->GetGUID()) != 0;
+    bool const braked = BrakedOnBoss(st, bot->GetGUID());
     if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
         if (!braked || skull != boss)
         {
@@ -524,7 +555,7 @@ bool IsLkTargetHeld(PlayerbotAI* botAI)
     if (bot->GetVehicle() || HarvestStunned(bot) || IsLkLateTargetHeld(botAI))
         return true;
 
-    return IsLkBraked(botAI) && !GetLkTarget(botAI);
+    return (IsLkBraked(botAI) || IsLkAddBraked(botAI)) && !GetLkTarget(botAI);
 }
 
 bool IsLkAddDotHeld(PlayerbotAI* botAI) { return !IsLkTankPlayer(botAI->GetBot()) && IsLkLive(botAI); }

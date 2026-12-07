@@ -7,7 +7,7 @@
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
-    the_lich_king.py <file> --shamblings   each Shambling's victims by role, and non-tank casts on the adds
+    the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
@@ -42,9 +42,12 @@ What the generic views miss here:
   each bot did about it.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank.
-- **`--shamblings` reads victims off the snapshots**, no probe: each Shambling's time on a tank, on
-  another member and on anything else (a pet, Army of the Dead ghouls), and the casts non-tank members
-  aimed at Shamblings and ghouls, which nothing but a tank should touch. `--summary` prints it.
+- **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
+  another member and on anything else (a pet, Army of the Dead ghouls), the DPS bots `lk.target` sent
+  to it, its last snapshot (`gone` before the pull's end: killed or out of reach), `lk.line` (DPS held
+  off him at 72% while a Shambling lives), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
+  threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
+  plague fodder). `--summary` prints it.
 - **`--infest` reads the aura rows**, no probe: per cast, the members it landed on, how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
   living healers at the cast. `--summary` prints it.
@@ -78,6 +81,8 @@ NORMAL_ONLY = frozenset({"lk.harvest"})
 # the phases a key's duty runs in; a key missing here runs in all of them
 KEY_PHASES = {
     "lk.brake": frozenset({"one", "two", "three"}),
+    "lk.addbrake": frozenset({"one"}),
+    "lk.line": frozenset({"one"}),
     "lk.stand": frozenset({"one", *WINTERS}),
     "lk.plague": frozenset({"one"}),
     "lk.cure": frozenset({"one"}),
@@ -117,6 +122,7 @@ SNAP_VICTIM = 7
 SNAP_MANA = 6
 SNAP_HEALTH = 5
 ADD_CAST_LIMIT = 4
+SHAMBLING_GONE_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
@@ -501,6 +507,48 @@ def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
     return out
 
 
+def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
+    """Per Shambling: its last snapshot and its health there."""
+    out: dict[int, tuple[int, float]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) > SNAP_HEALTH and trace.entries.get(row[0]) == SHAMBLING_HORROR:
+                out[row[0]] = (rec["t"], row[SNAP_HEALTH])
+    return out
+
+
+def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
+    """Per Shambling: the bots `lk.target` handed it under `shambling`, and the first time."""
+    out: dict[int, tuple[set[int], int]] = {}
+    for rec in sorted(notes(trace, "lk.target"), key=lambda rec: rec["t"]):
+        rule, _, word = str(rec.get("txt", "")).partition(" ")
+        unit = unit_of(trace, word) if rule == "shambling" else None
+        if unit is not None:
+            out.setdefault(unit, (set(), rec["t"]))[0].add(rec.get("g", 0))
+    return out
+
+
+def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -> str:
+    when, health = ends[unit]
+    if when + SHAMBLING_GONE_MS < icc.pull_end(trace):
+        return f"gone {clock(when)} at {health:.0f}%"
+    return f"{health:.0f}% at the end"
+
+
+def show_line(trace: Trace) -> None:
+    held = [(start, stop) for value, start, stop in latch_spans(trace, "lk.line", icc.pull_end(trace))
+            if not off(value)]
+    told = ", ".join(f"{clock(start)} for {clock(stop - start)}" for start, stop in held)
+    print(f"  lk.line, him held at 72% while a Shambling lives: {told or 'never'}")
+    spans = spans_of(trace, "lk.addbrake")
+    runs = [stop - start for rows in spans.values() for value, start, stop in rows if value == "1"]
+    if runs:
+        braked = sum(1 for rows in spans.values() if any(value == "1" for value, _, _ in rows))
+        print(f"  lk.addbrake: {braked} DPS braked on a Shambling {len(runs)} time(s), {clock(sum(runs))} in all")
+    else:
+        print("  lk.addbrake: no DPS braked on a Shambling")
+
+
 def victim_kind(trace: Trace, victim: int) -> str:
     if victim not in roster_guids(trace):
         return "other"
@@ -537,8 +585,11 @@ def show_shamblings(trace: Trace) -> None:
     if refuse(trace, "SHAMBLINGS"):
         return
     rows = shambling_victims(trace)
+    ends = shambling_ends(trace)
+    pickers = shambling_pickers(trace)
     if rows:
-        print("  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes")
+        print("  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes;"
+              " then the DPS bots that picked it, and its end")
     else:
         print("  no Shambling in the snapshots")
     for unit, samples in sorted(rows.items(), key=lambda item: item[1][0][0]):
@@ -559,6 +610,10 @@ def show_shamblings(trace: Trace) -> None:
             continue
         spent = " / ".join(clock(held[kind]) for kind in ("tank", "non-tank", "other"))
         print(f"    {clock(emerged)}  {name}  first {victim_label(trace, first)}; {spent}; {changes} change(s)")
+        bots, since = pickers.get(unit, (set(), 0))
+        picked = f"{len(bots)} DPS from {clock(since)}" if bots else "no DPS"
+        print(f"      {picked}; {shambling_end(trace, unit, ends)}")
+    show_line(trace)
     show_add_casts(trace, SHAMBLING_HORROR, "Shamblings", True)
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
@@ -852,7 +907,8 @@ SECTIONS = (
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns", show_adds),
-    ("shamblings", "each Shambling's victims by role, and non-tank casts on the adds", show_shamblings),
+    ("shamblings", "each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds",
+     show_shamblings),
     ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
