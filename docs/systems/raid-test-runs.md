@@ -82,7 +82,7 @@ GM security: master of every bot, not in the group. Fork code it needs:
 | Re-pull | `a67164f`, `09cef94`, `e9f488e` | re-pull in the same instance until the kill; pet cooldowns cleared; only a boss-state `DONE` success re-pulls |
 | Clean slate | `132fcb8`, `3eee56e` | an XT-002 pull 106 s after Vezax kept Profound Darkness at 37 stacks on 22 raiders (first bomb 68k, not 14.5k); a positive aura keeps its remaining time over a logout, so a Starfall from the last run came back live and pulled Mimiron |
 | Refresh | `c074c2b`, `00fa99a`, `8d68654`, `698f4bb` | `maintenance` on 25 bots in one tick froze the server ~6.5 s per run start; pets refreshed too |
-| Start | `9d5e1b2`, `0498f87`, `7c55fb5`, `1709ee3`, `5443dbc` | `preDone` sets NOT_STARTED first (`TO_BE_DECIDED` → `DONE` reads as loading, so ToC never ran its next stage); `EngageAfterGossip`; object starts retried; a blessing wait; the record says when the boss engaged before the start step |
+| Start | `9d5e1b2`, `0498f87`, `7c55fb5`, `1709ee3`, `5443dbc`, `330a81b` | `preDone` sets NOT_STARTED first (`TO_BE_DECIDED` → `DONE` reads as loading, so ToC never ran its next stage); `EngageAfterGossip`; object starts retried; a blessing wait; the record says when the boss engaged before the start step; pre-steps wait for the first full map update; `enterAt` |
 | Logins | `7c36d1e` | a 25-man run's logins all at once made every run in a burst wait for the whole burst |
 | Rosters | `2e80368`, `ea39b4f`, `4c6866f`, `d25d9ec`, `bdb43d8`, `3083130`, `0b2488a`, `71de602`, `eb37ec9` | pools; levelled, tiered, guildless; no member left naked on a gear restore; parties of five in listed order; DK talents (Ebon Hold gives partial points); professions (`InitTradeSkills` skips non-random bots); forms off before the role is read; respec; a save guard |
 | Gear rules | `f112ff1`, `1fb23d5`, `31100a0` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
@@ -109,7 +109,8 @@ start step and pre-steps:
   attackable; `firstPullAfterS` delays the first pull.
 - **Pre-steps:** `preDone`, `preState`, `preData` write instance state;
   `preDespawn` removes trash; `useObjects` uses a GameObject once per run,
-  with a lent key; an "attackable focus" check waits for readiness.
+  with a lent key; an "attackable focus" check waits for readiness;
+  `enterAt` lands the raid elsewhere and moves it to the drop after them.
 - **Success** is `BossStateEquals(id, DONE)`, the only predicate that
   re-pulls.
 - A spell-credited or summoned boss needs a roster anchor
@@ -379,11 +380,20 @@ One orchestrator session owns the server; lanes do the code.
 - **Revive only after the wipe has resolved** (ToC: Beasts `FAIL` and Barrett
   back with his gossip; XT-002: out of combat with his evade done). Earlier
   hands the still-fighting boss fresh targets.
-- **Pre-steps run on a live instance:** every static creature has already
-  reset (grids load at creation) and the members have entered, so
-  `OnPlayerEnter` saw the instance untouched. A pre-step changing state a
-  script read in its `Reset()` needs that creature reset afterwards
-  (`EnterEvadeMode` calls `Reset()` even out of combat).
+- **Pre-steps wait for the instance's first full map update**
+  (`DcMapUpdateWatch`): it runs every static creature's first update,
+  however far from the players, and that update's `JustRespawned` →
+  `Reset()` sets a boss NOT_STARTED over `preDone`. A dungeon gets a full
+  update only every fourth map tick, so without the wait setup lands first
+  and ICC's guards throw the raid out with Light's Hammer. By then the
+  members have entered, so `OnPlayerEnter` saw the instance untouched. A
+  pre-step changing state a script read in its `Reset()` needs that creature
+  reset afterwards (`EnterEvadeMode` calls `Reset()` even out of combat).
+- **A standing creature's `MoveInLineOfSight` fires only for a unit moving
+  within 60 yd of it** (`ExecuteDelayedUnitAINotifyEvent`), whatever its
+  sight range, and an intro it starts before its own first update dies in
+  that update's `Reset()`. An intro trigger's row drops within 60 yd and
+  enters elsewhere (`enterAt`): Blood Prince Council's intro Blood-Queen.
 - **A `preDone` boss that evades later reverts to NOT_STARTED** in its
   `Reset()`. Despawn it instead: `preDespawn` never calls `Reset()`; it
   reaches every DB spawn of the entry but no summon, and is no death, so
