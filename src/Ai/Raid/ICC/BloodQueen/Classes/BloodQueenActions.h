@@ -118,6 +118,15 @@ protected:
     bool FearWindowActive() override;
 };
 
+class IccBqlCarrierFearGuardAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql carrier fear guard";
+
+    IccBqlCarrierFearGuardAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBqlMassDispelAction : public Action
 {
 public:

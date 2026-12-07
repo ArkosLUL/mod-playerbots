@@ -237,6 +237,12 @@ bool IccBqlAntiFearAction::isUseful() { return IsBqlSelfWardDue(botAI) || RaidAn
 
 bool IccBqlAntiFearAction::FearWindowActive() { return IsBqlFearWindow(botAI); }
 
+bool IccBqlCarrierFearGuardAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetBqlCarrierFearGuard(botAI);
+    return spellId && botAI->CastSpell(spellId, bot);
+}
+
 bool IccBqlMassDispelAction::Execute(Event /*event*/)
 {
     Player* centre = GetBqlMassDispelTarget(botAI);

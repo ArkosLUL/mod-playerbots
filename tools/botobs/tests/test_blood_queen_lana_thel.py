@@ -275,19 +275,76 @@ class Cc(unittest.TestCase):
             "     1:30.000   0:10.000  Mend  Arcane  kill 1:35.000\n"))
 
 
+def carriers() -> list[dict]:
+    """Three shadows: Shiv's runs through the Incite Terror, feared and killed; Mend's ends before it
+    lands; Aegis wards itself on her walk and stays free."""
+    return [
+        aura(126000, SHIV, 71264),
+        aura(128000, SHIV, 71264, 1),
+        aura(128000, SHIV, 71265),
+        aura(134000, SHIV, 71265, 1),
+        {"t": 133000, "e": "death", "g": SHIV, "killer": QUEEN},
+        aura(119000, MEND, 71264),
+        aura(121000, MEND, 71264, 1),
+        aura(121000, MEND, 71265),
+        aura(127000, MEND, 71265, 1),
+        {"t": 1, "e": "spell", "sp": 6346, "n": "Fear Ward"},
+        aura(125000, AEGIS, 71264),
+        aura(127000, AEGIS, 71264, 1),
+        aura(127000, AEGIS, 71265),
+        aura(133000, AEGIS, 71265, 1),
+        {"t": 125500, "e": "cast", "s": AEGIS, "sp": 6346, "tgt": AEGIS},
+    ]
+
+
 class Fear(unittest.TestCase):
     def test_waves_count_the_dispelled(self):
         waves = bql.fear_waves(load(pull()))
         self.assertEqual([(wave["start"], len(wave["feared"]), wave["early"]) for wave in waves], [(127200, 4, 2)])
         self.assertEqual(waves[0]["priests"], {MEND: {"centres": [f"{ARCANE}"], "casts": [129000]}})
+        self.assertEqual(waves[0]["carriers"], [])
+
+    def test_a_carrier_mid_trail_is_read_with_its_fear_guard_and_death(self):
+        waves = bql.fear_waves(load(pull() + carriers()))
+        self.assertEqual(waves[0]["carriers"], [
+            {"carrier": AEGIS, "held": None, "guard": (125500, 6346), "died": False},
+            {"carrier": SHIV, "held": 1800, "guard": None, "died": True},
+        ])
 
     def test_section(self):
-        self.assertEqual(printed(bql.show_fear, load(pull())), (
+        self.assertEqual(printed(bql.show_fear, load(pull() + carriers())), (
             "FEAR\n"
-            "  1 Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres and casts\n"
+            "  1 Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres and casts,"
+            " a shadows carrier mid-trail\n"
             "\n"
             "     2:07.200  feared 4, freed early 2\n"
-            "      Mend  on Arcane (ranged)  cast +1.8s\n"))
+            "      Mend  on Arcane (ranged)  cast +1.8s\n"
+            "      shadows Aegis (tank)  not feared, guard Fear Ward 6346 -1.7s\n"
+            "      shadows Shiv (melee)  feared 1.8s, guard none, died\n"))
+
+
+def snap(when: int, queen_pct: float, dead: tuple[int, ...] = ()) -> dict:
+    rows = [[QUEEN, 4630.0, 2769.0, 401.7, 0.0, queen_pct, 0.0, 0]]
+    rows += [[guid, 4600.0, 2770.0, 400.1, 0.0, 0.0 if guid in dead else 100.0, 50.0, 0] for guid, *_ in ROSTER]
+    return {"t": when, "e": "snap", "u": rows}
+
+
+class Pace(unittest.TestCase):
+    def test_rows_read_each_minute_and_the_berserk_in_time_order(self):
+        records = pull() + [snap(60200, 80.0), snap(120100, 55.0, (SHIV,)), snap(150100, 20.0, (SHIV, ARKOS)),
+                            {"t": 150000, "e": "cast", "s": QUEEN, "sp": 26662, "tr": 1}]
+        self.assertEqual(bql.pace_rows(load(records)), [
+            ("1:00", 60000, 80.0, 6), ("2:00", 120000, 55.0, 5), ("Berserk", 150000, 20.0, 4)])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_pace, load(pull() + [snap(60200, 80.0)])), (
+            "PACE\n"
+            "  her health and the players alive at each minute and at her Berserk\n"
+            "\n"
+            "    1:00                80.0%  6 alive\n"))
+
+    def test_no_sample_of_her(self):
+        self.assertEqual(printed(bql.show_pace, load(pull())), "PACE\n  her health never sampled\n")
 
 
 class Pact(unittest.TestCase):

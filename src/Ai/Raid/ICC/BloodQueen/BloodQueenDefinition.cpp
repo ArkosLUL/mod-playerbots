@@ -35,6 +35,7 @@ void DefineBloodQueen(EncounterBuilder& e)
 {
     e.Node<IccBqlDodgeTrigger, IccBqlDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccBqlBiteTrigger, IccBqlBiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
+    e.Node<IccBqlCarrierFearGuardTrigger, IccBqlCarrierFearGuardAction>(ACTION_EMERGENCY + 4.5f);
     e.Node<IccBqlShadowsTrigger, IccBqlShadowsAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<IccBqlPactTrigger, IccBqlPactAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<IccBqlTankStanceTrigger, IccBqlTankStanceAction>(ACTION_RAID + 13);

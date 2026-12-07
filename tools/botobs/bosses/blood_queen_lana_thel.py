@@ -3,13 +3,15 @@
 
     blood_queen_lana_thel.py <file>               every section
     blood_queen_lana_thel.py <file> --phases      bql.phase: ground, center, air
+    blood_queen_lana_thel.py <file> --pace        her health and the players alive each minute and at her Berserk
     blood_queen_lana_thel.py <file> --targets     per bot: the resolver branches it was handed, its brake
     blood_queen_lana_thel.py <file> --tanks       per tank: its role, from when
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, how it ended
     blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
-    blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them
+    blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
+                                                  the shadows carrier: feared, its own fear guard, a death
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
@@ -39,7 +41,10 @@ What the generic views miss here:
 - **`bql.cc` is the mind-controlled vampire a CC bot holds**, `0` once released. **`bql.kill`** is `1`
   on a vampire no bot could control for 2 s, which the damage dealers then kill.
 - **`bql.massdispel` is the feared player a priest centres Mass Dispel on**, `0` once none is worth
-  it. Incite Terror is 73070, Mass Dispel 32375.
+  it; a feared Swarming Shadows carrier comes first. Incite Terror is 73070, Mass Dispel 32375. **A
+  carrier whose trail outlasts her walk to the centre casts its own fear guard** on the way: Berserker
+  Rage 18499, Anti-Magic Shell 48707, Lichborne 49039, Cloak of Shadows 31224, Fear Ward 6346 or
+  Divine Shield 642; `--fear` shows it per Incite Terror.
 - **`bql.pact` is a Pact member's spot**: `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either
   side of it, `human` once the bots walk to a human member who didn't come, `none` outside a Pact.
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
@@ -69,6 +74,12 @@ from raidobs.trace import Trace, clock, first_deaths, notes, roster_guids  # noq
 
 ENCOUNTER = "blood-queen-lana-thel"
 TITLE = "Blood-Queen Lana'thel"
+NPC_BLOOD_QUEEN = 37955
+BERSERK = 26662
+PACE_MARKS = (60000, 120000, 180000, 240000, 300000)
+CARRIER_FEAR_GUARDS = (18499, 48707, 49039, 31224, 6346, 642)
+GUARD_LEAD_MS = 5000
+FEAR_DEATH_MS = 12000
 FRENZIED_BLOODTHIRST = (70877, 71474)
 ESSENCE_OF_THE_BLOOD_QUEEN = (70879, 71525, 71530, 71531)
 BLOOD_MIRROR_LINK = 70838
@@ -136,6 +147,42 @@ def show_phases(trace: Trace) -> None:
     print(f"    {'from':>9}  {'held':>9}  phase")
     for value, start, stop in steps:
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {value}")
+
+
+def pace_rows(trace: Trace) -> list[tuple[str, int, float, int]]:
+    """`(label, t, her health %, roster alive)` at each PACE_MARKS minute the pull reached, then at her
+    Berserk cast if she cast it, read off the first snapshot at or past each."""
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    roster = roster_guids(trace)
+    wanted = [(clock(mark)[:4], mark) for mark in PACE_MARKS]
+    wanted += [("Berserk", rec["t"]) for rec in trace.of("cast")
+               if rec.get("sp") == BERSERK and rec.get("s") == queen][:1]
+    wanted.sort(key=lambda item: item[1])
+    health: dict[int, float] = {}
+    rows = []
+    for snap in trace.of("snap"):
+        sampled = False
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                health[row[0]] = row[5]
+                sampled |= row[0] == queen
+        while sampled and len(rows) < len(wanted) and snap["t"] >= wanted[len(rows)][1]:
+            label, when = wanted[len(rows)]
+            rows.append((label, when, health[queen], sum(health.get(guid, 0) > 0 for guid in roster)))
+    return rows
+
+
+def show_pace(trace: Trace) -> None:
+    if refuse(trace, "PACE"):
+        return
+    rows = pace_rows(trace)
+    if not rows:
+        print("  her health never sampled")
+        return
+    print("  her health and the players alive at each minute and at her Berserk\n")
+    for label, when, hp, alive in rows:
+        mark = f"{label} {clock(when)}" if label == "Berserk" else label
+        print(f"    {mark:<17}  {hp:5.1f}%  {alive} alive")
 
 
 def value_counts(trace: Trace, key: str) -> dict[int, collections.Counter]:
@@ -374,17 +421,32 @@ def show_cc(trace: Trace) -> None:
 
 
 def fear_waves(trace: Trace) -> list[dict]:
-    """Per Incite Terror: `start`, the `feared` players, how many lost the fear `early`, and per priest the
-    centres bql.massdispel handed it and the times it cast Mass Dispel."""
+    """Per Incite Terror: `start`, the `feared` players, how many lost the fear `early`, per priest the
+    centres bql.massdispel handed it and the times it cast Mass Dispel, and per Swarming Shadows carrier
+    whose trail ran as it landed a `carriers` row: `held` ms feared (None unfeared), the `guard` it cast
+    as `(t, spell)` and whether it `died` within FEAR_DEATH_MS."""
     windows = aura_windows(trace, (INCITE_TERROR,))
     waves: list[dict] = []
     for player, start, stop in sorted(windows, key=lambda window: window[1]):
         if not waves or start - waves[-1]["start"] > FEAR_WAVE_MS:
-            waves.append({"start": start, "stop": stop, "feared": [], "early": 0})
+            waves.append({"start": start, "stop": stop, "feared": [], "early": 0, "held": {}})
         wave = waves[-1]
         wave["feared"].append(player)
+        wave["held"][player] = max(wave["held"].get(player, 0), stop - start)
         wave["stop"] = max(wave["stop"], stop)
         wave["early"] += stop - start < FEAR_MS - FEAR_EARLY_MS
+
+    dead = first_deaths(trace)
+    guards = [(rec["t"], rec.get("s"), rec.get("sp")) for rec in trace.of("cast")
+              if rec.get("sp") in CARRIER_FEAR_GUARDS]
+    for wave in waves:
+        land = wave["start"]
+        wave["carriers"] = [{
+            "carrier": carrier, "held": wave["held"].get(carrier),
+            "guard": next(((when, spell) for when, guid, spell in guards
+                           if guid == carrier and land - GUARD_LEAD_MS <= when <= land), None),
+            "died": land <= dead.get(carrier, -1) <= land + FEAR_DEATH_MS,
+        } for carrier, start, stop in aura_windows(trace, SWARMING_SHADOWS) if start <= land <= stop]
 
     casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == MASS_DISPEL]
     for wave in waves:
@@ -409,7 +471,7 @@ def show_fear(trace: Trace) -> None:
         print("  no Incite Terror landed")
         return
     print(f"  {len(waves)} Incite Terror(s): players feared and freed early, each priest's Mass Dispel centres"
-          " and casts\n")
+          " and casts, a shadows carrier mid-trail\n")
     for wave in waves:
         print(f"    {clock(wave['start']):>9}  feared {len(wave['feared'])}, freed early {wave['early']}")
         for guid in sorted(wave["priests"], key=trace.name):
@@ -417,6 +479,12 @@ def show_fear(trace: Trace) -> None:
             centres = " -> ".join(picked(trace, pick) for pick in row["centres"]) or "-"
             casts = ", ".join(f"{(when - wave['start']) / 1000:+.1f}s" for when in row["casts"]) or "none"
             print(f"      {trace.name(guid)}  on {centres}  cast {casts}")
+        for row in wave["carriers"]:
+            feared = f"feared {row['held'] / 1000:.1f}s" if row["held"] is not None else "not feared"
+            guard = (f"{trace.spell(row['guard'][1])} {(row['guard'][0] - wave['start']) / 1000:+.1f}s"
+                     if row["guard"] else "none")
+            died = ", died" if row["died"] else ""
+            print(f"      shadows {picked(trace, str(row['carrier']))}  {feared}, guard {guard}{died}")
 
 
 def show_pact(trace: Trace) -> None:
@@ -566,13 +634,14 @@ def show_cheats(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "bql.phase: ground, center, air", show_phases),
+    ("pace", "her health and the players alive each minute and at her Berserk", show_pace),
     ("targets", "per bot: resolver branches and threat brake", show_targets),
     ("tanks", "per tank: its role, from when", show_tanks),
     ("mirror", "each Blood Mirror link: who carried it, its role, the mirrored damage, a death", show_mirror),
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
     ("mana", "per healer: mana at each minute, when it ran dry; every Innervate", show_mana),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
-    ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them", show_fear),
+    ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
     ("shadows", "each Swarming Shadows carrier: the lanes it walked", show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),
@@ -581,7 +650,7 @@ SECTIONS = (
 )
 
 
-SUMMARY = ("mirror",)
+SUMMARY = ("pace", "mirror")
 
 
 def main() -> int:
