@@ -98,6 +98,8 @@ drains the barrier. Area damage holds while such a fanatic within 12 yd of the
 bot or its target is at 90% (`IccLadyDeathwhisperBrakeMultiplier`). Adherents
 are left out: their melee is 36.7 and they lead the physical kill order. Probe
 `ldw.addcap`; reader `--adds` (in `--summary`) and `--brake`. Shared code: none.
+Review: from 90% damage aimed at a capped fanatic holds too, so a player's
+skull can't bypass the cap; `--brake` ends a hold at the bot's death.
 
 **Next window should show.** 25H `--adds`: fanatic losses well under 238/30 a
 pull and few "to the unit hitting it"; non-tank deaths to lost adds under 94;

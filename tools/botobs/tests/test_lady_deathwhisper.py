@@ -31,9 +31,9 @@ MEND = 6203     # healer, dominated, cycloned on duty
 ARKOS = 6204    # human, dominated, no CC
 BRAMBLE = 6205  # druid, holds the CC duty
 BOSS = 7001
-FANATIC = 8001    # low door; Bulwark takes it, loses it to Bramble hitting it, it kills Bramble
-ADHERENT = 8002   # entrance, never held, kills Mend, later Arkos after the first tank death
-LATE = 8003       # high door, second wave, on Aegis from the start
+FANATIC = 8001
+ADHERENT = 8002
+LATE = 8003
 
 
 def snap(when: int, rows: list[tuple]) -> dict:
@@ -93,6 +93,7 @@ def pull(boss: str = "lady-deathwhisper") -> list[dict]:
         note(111000, BRAMBLE, ldw.BRAKE, "0"),
         note(9000, BRAMBLE, ldw.ADD_CAP, "1"),
         note(9500, BRAMBLE, ldw.ADD_CAP, "0"),
+        note(9800, BRAMBLE, ldw.ADD_CAP, "1"),
         {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
         {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
         {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
@@ -170,8 +171,8 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual(ldw.brake_holds(self.trace), {BRAMBLE: (2, 4000)})
         self.assertIn("2 hold(s)", printed(ldw.show_brake, self.trace))
 
-    def test_add_cap_reads_like_the_brake(self):
-        self.assertEqual(ldw.brake_holds(self.trace, ldw.ADD_CAP), {BRAMBLE: (1, 500)})
+    def test_add_cap_reads_like_the_brake_and_ends_at_a_death(self):
+        self.assertEqual(ldw.brake_holds(self.trace, ldw.ADD_CAP), {BRAMBLE: (2, 700)})
 
     def test_adds_group_waves_and_time_the_pickup(self):
         report = ldw.add_handling(self.trace)

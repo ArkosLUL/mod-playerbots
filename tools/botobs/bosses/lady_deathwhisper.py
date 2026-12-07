@@ -47,7 +47,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
 from raidobs.geometry import guids_of_entry  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
-from raidobs.trace import Trace, cheat_uses, clock, combat_deaths  # noqa: E402
+from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, death_records  # noqa: E402
 
 SLUG = "lady-deathwhisper"
 NAME = "Lady Deathwhisper"
@@ -176,9 +176,13 @@ def human_calls(trace: Trace) -> list[tuple[int, int, str]]:
 
 def brake_holds(trace: Trace, key: str = BRAKE) -> dict[int, tuple[int, int]]:
     """Per damage dealer: `(times the key went to 1, ms it held 1)`: `ldw.brake` on her, `ldw.addcap` on fanatics."""
+    deaths = collections.defaultdict(list)
+    for death in death_records(trace):
+        deaths[death.get("g")].append(death["t"])
     out = {}
     for guid, spans in holder_spans(trace, key, pull_end(trace)).items():
-        held = [(start, stop) for value, start, stop in spans if value == "1"]
+        held = [(start, min([stop] + [when for when in deaths[guid] if start <= when < stop]))
+                for value, start, stop in spans if value == "1"]
         if held:
             out[guid] = (len(held), sum(stop - start for start, stop in held))
     return out

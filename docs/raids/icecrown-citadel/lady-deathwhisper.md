@@ -65,7 +65,8 @@ ends on her too, so the targeting rule covers the whole fight.
 
 **Fanatic cap** (`ldw.addcap`): a damage dealer skips a Cult or Deformed Fanatic a tank holds from 90%
 of that tank's threat on it, and takes it back under 80%, so the pick falls through the tiers, to her at
-worst. While one such fanatic within 12 yd of the bot or its target is at 90%, area damage holds.
+worst. From 90%, damage aimed at it holds, under a player's skull too, and so does area damage while
+it is within 12 yd of the bot or its target.
 
 ### Tank defensives
 
@@ -97,7 +98,7 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | Defensive windows: Deformed in melee, a Frostbolt nobody kicks, under 35% | Convention 43; Wowhead's Frostbolt 45-60k to the tank | a button on every Frostbolt |
 | No window on her own swing or the Touch stacks | A steady hit every 2 s, about 11k (10N) to 28k (25H) before armor, is healed; Touch costs threat, not health; the 35% valve covers a bad stretch | a window on 25H phase 2 |
 | Damage dealers hold fire at 90% of the top tank's threat, free under 80%, on every difficulty | ToC Anub'arak's cap; her pull is 110% (melee), and the "threat" value wraps past 255% so the threat list is read | heroic only, the `ldw.nothreat` buff |
-| The same cap on a tank's Cult or Deformed Fanatic, by skipping it, not idling | Bots run no generic threat strategy (`AiFactory` only removes `threat`). A 25H fanatic swing (damage modifier 80.5, Deformed 241.5) kills cloth in one or two; on `e01f91cf8` 225 of 488 adds lost by a tank went to the unit hitting it | every add: adherents hit for 36.7 and lead the physical kill order |
+| The same cap on a tank's Cult or Deformed Fanatic, by skipping it, not idling; on a player's skull, by holding fire | Bots run no generic threat strategy (`AiFactory` only removes `threat`). A 25H fanatic swing (damage modifier 80.5, Deformed 241.5) kills cloth in one or two; on `e01f91cf8` 225 of 488 adds lost by a tank went to the unit hitting it. A skull is the player's pick, which the bot keeps | every add: adherents hit for 36.7 and lead the physical kill order; skipping a skulled fanatic |
 | No Divine Shield | A shielded victim is immune, so she drops it (`ShouldBeSuppressed`) and, untauntable on heroic, takes whoever has next-most threat; two tanks already trade her by stacks | shield the victim at 4-5 stacks with a second tank in reach |
 | A non-lethal dodge spot must see the bot's target | A spot behind a torch post drops the target (`invalid target`); a shade or its blast keeps the nearest spot | no sight test |
 | Only a shade or its blast cuts a cast that pins the bot | A shade's blast kills outright; the other hazards only hurt | cut a cast for every hazard |
