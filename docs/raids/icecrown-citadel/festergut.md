@@ -60,10 +60,13 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
 - **Drag**: once he stands 3.5 yd off his spawn outside a spore wave, a bot holder walks past his spawn,
   on the far side from him, by the distance his chase stops at: both combat reaches plus 0.5, 10 yd and
   14.8 at three Inhaled Blight (`fg.drag`, stand `drag`). He follows a tank past his melee range, so he
-  stops on his spawn. It ends within 2.5 yd, or when a wave starts, where the holder keeps its tank spot.
+  stops on his spawn. The spot is fixed as the drag begins; it ends once he has stopped within 2.5 yd, or
+  stopped with the holder parked on it, or when a wave starts, where the holder keeps its tank spot.
 - **Tank defensives** (`fg.defensive`, physical only): the holder spends one button at 2 Inhaled Blight
   once a cycle (a cycle ends at each Pungent Blight), and one whenever none runs from 3; any tank under
-  40%. Class nodes stay held until 25%. A human holder gets the same windows as calls (`fg.humancall`).
+  40%. A tank down to one ready button keeps it under 3, and at 3 spends it only under 70% (`kept`).
+  Class nodes stay held until 25%. A human holder gets the same windows and rule as calls
+  (`fg.humancall`).
 - **Melee**: both stand on one leg, 7 yd out south-east or north-east, behind him whichever tank he faces;
   `fg.leg` flips to the other once goo lands within 8.25 yd of the one in use and the other is clear. The
   legs release once he stands 3.5 yd off his spawn, until the drag brings him back.
@@ -118,7 +121,8 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | Legs at 135°, 7 yd, released 3.5 yd off his spawn | his 10.83 yd melee range; behind him for either tank | Legs derived from where he settles |
 | Heal reach kept on slots | the spread is 55 yd wide; the heal pick adds 30 to a member past 38.5 yd, so a healer walks only for one 30 points lower than everyone in reach; slot 1 reaches every stand, slots 2 and 3 all but two each, each covering the other's | Held, as Saurfang does |
 | Lust free | neither guide times it; a 5 min DPS race | Lust at 3 Inhaled Blight |
-| Drag past 3.5 yd to his chase stop beyond his spawn, done at 2.5, never in a spore wave | core chase: past his melee range he walks to both reaches plus 0.5 off a tank, a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands |
+| Drag past 3.5 yd to his chase stop beyond his spawn, its spot fixed, done once he stops within 2.5 or by the parked holder, never in a spore wave | core chase: past his melee range he walks to both reaches plus 0.5 off a tank, a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two, and a moving victim re-paths a walking chase, so a drag ended while he walks carries him past his spawn and a re-aimed one back; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks |
+| A tank's last ready button kept for 3 Inhaled Blight, spent there under 70% | both guides: the major cooldown at 3; the 40% rule at 1 and the window at 2 left 25H holders nothing at 3, where his swings take a tank from 70% to dead in about 1.2 s | Spend in every window |
 | A shifted stack is one spot, kept for the wave | no 2.5 yd ring fits between the 7.5 yd goo clearance and a fixed player 8 yd off; Vile Gas is held for the window; a walk back can land on the burst | Members dodge one by one and wait the impact out |
 | A shift that can't keep its fixed player in still moves the rest | the others keep their stack | Leave the group to dodge |
 | Third tank holding him trades stands with the relieved tank | his facing and the close stack follow the tank spots | Third tank on the close anchor, inside goo reach of both spot tanks |
@@ -135,8 +139,10 @@ None ever.
   that the shift can't clear within 6.75 yd of him leaves him out of the burst (`fg.closeshift` 2).
 - One bot tank that is no paladin, with no human able to taunt, explodes at the 10th Gastric Bloat unless
   he dies first (about 150 s in).
-- The drag rests on the core's chase stop distance; `fg.drag` spans and `--stands` show whether each one
-  ends.
+- The drag rests on the core's chase stop distance; `fg.drag` spans, `--stands` and `--race`'s walk line
+  show whether each one ends.
+- A paladin holder keeping its last button can fall under 25%, where its class nodes spend Lay on Hands
+  or Divine Shield; the bubble hands him to the next on his threat list.
 - A cancelled bubble leaves the holder suppressed on his threat list until its next hit or Consecration
   tick, and his once-a-second threat check in between can hand him to the next player for a swing.
   `--tanks` shows his target runs round each bubble.
@@ -150,32 +156,39 @@ Scenario `icc-festergut` ([raid test runs](../../systems/raid-test-runs.md)): th
 toward the door and the holder drags him back. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N met on `e01f91cf8` (clean A 10, B 10, C 10); 25H not yet.
+25N met on `e01f91cf8` and `fbd076c73` (clean A 10, B 10, C 10); 25H not yet.
 
-**Baseline** `e01f91cf8`, 30 pulls at 25H: clean A 6, B 2, C 6. His health is 67.98M at 25H (52.57M at
-25N), so a kill by the 5:00 berserk takes about 227k damage a second; the raid's median was A 227k, B
-215k, C 229k, and his berserk kills the raid with Gaseous Blight. Deaths: Gaseous Blight past the
-berserk 336, his melee 119, Vile Gas 17, Gastric Bloat 10, Gastric Explosion 8. He swung at a non-tank
-in the first 30 s of 28 pulls: at about 1 s, Intercept or Death and Decay before any tank threat, then
-arms and fury warriors from 4 to 23 s; 7 damage dealers died of it in 4 pulls, all wipes. In spore
-windows the ranged move 33-39% of the time (13% otherwise) and the raid deals up to 11% less a second.
+**Baseline** `fbd076c73`, 30 pulls at 25H: clean A 3, B 1, C 3 (A 6, B 2, C 6 on `e01f91cf8`, before
+the opener and the damage dealers' brake). His health is 67.98M at 25H (52.57M at 25N), so a kill by the
+5:00 berserk takes about 227k damage a second; the raid's median was A 219k, B 207k, C 216k, and his
+berserk kills the raid with Gaseous Blight. Deaths: Gaseous Blight past the berserk 400 (70140) and 116
+(70137), his melee 117, Vile Gas 32, Gastric Bloat 18, Blighted Spores 16, Pungent Blight 6, Gastric
+Explosion 4. No damage dealer died in the first 30 s (7 in 4 pulls on `e01f91cf8`); the brake held
+damage dealers about 22 bot-seconds a pull, about 0.5-1% of his health. From 0:30 he walked 66 yd and
+was dragged 10 s a pull on average: a drag ended while he walked sent him past his spawn and the next
+back, up to 22 drags and 401 yd in one pull, and every pull with three or more wiped. On both builds the
+holder had no button left in 74 of 119 stretches at 3 Inhaled Blight (30 ended in a tank death), its
+last spent under 40% at 1 or in the window at 2. On `e01f91cf8` the ranged moved 33-39% of spore
+windows (13% otherwise), the raid dealing up to 11% less a second there.
 
 **Open**, ranked:
 
-1. Damage short of the berserk, B most; the spore windows' walks are the largest loss in sight.
-2. Tank deaths to his melee at 2-3 Inhaled Blight, from 1:20 to 2:10 and 3:30 to 4:25, in about 20 of 30
-   25H pulls; a death hands him to damage dealers. Cause unread: buttons spent early (Divine Protection
-   under 40% at 0:33, Shield Wall in the two-stack window) or healing.
-3. Vile Gas through the melee leg: two 25H B pulls lost 6-7 melee at 2:12-2:13, each hit by several
-   Vile Gas 73174 at once.
+1. Damage short of the berserk, B most; past the drags, the spore windows' walks are the largest loss
+   in sight.
+2. Tank deaths to his melee at 3 Inhaled Blight, 1:38 to 2:10 and 3:54 to 4:27 (the first tank death
+   fell in the first stretch in 10 of 30 25H pulls); a death hands him to damage dealers. Past the
+   buttons, healing is unread.
+3. Vile Gas through the melee leg at 2:11-2:15, several Vile Gas 73174 at once: four 25H C pulls and
+   one 25N C pull lost melee to it.
 
-**Next pulls should show:** `--race` (in `--summary`) with no non-tank hit before a tank died, no damage
-dealer dead in the first 30 s, damage dealers braked seconds per pull, not tens, and raid damage by 5:00
-no lower than the baseline; 25N still clean. Standing checks: three Inoculated on everyone at each
-Pungent Blight, every swap at 9 with no explosion, no tank braked into a rip, no second player hit by a
-Vile Gas, a tank button in each Inhaled Blight window, every drag ending inside 2.5 yd; at 25H no player
-hit twice by one goo, no goo on a stand held, the far stack flipped before a goo lands, every shifted
-group Inoculated at its burst.
+**Next pulls should show:** `--race` (in `--summary`) with him walking a few yards from 0:30, at most one
+drag, and raid damage by 5:00 above the baseline; `--defensives` with the holder casting a button in
+each stretch at 3 Inhaled Blight and fewer tank deaths in them; 25N still clean. Standing checks: no
+non-tank hit before a tank died, no damage dealer dead in the first 30 s, damage dealers braked seconds
+per pull, three Inoculated on everyone at each Pungent Blight, every swap at 9 with no explosion, no
+tank braked into a rip, no second player hit by a Vile Gas; at 25H no player hit twice by one goo, no
+goo on a stand held, the far stack flipped before a goo lands, every shifted group Inoculated at its
+burst.
 
 ## What a trace answers
 
@@ -187,21 +200,23 @@ group Inoculated at its burst.
 | `fg.carrier` | carrier → group | 1 close, 2 far; `0` once the wave ends |
 | `fg.leg`, `fg.sporespot` | raid-wide | The melee leg, the far spore anchor |
 | `fg.closeshift`, `fg.farshift` | raid-wide | `1` shifted with the fixed player in the burst, `2` without him, `0` none |
-| `fg.drag` | raid-wide | `1` while the holder walks him back |
+| `fg.drag` | raid-wide | `1` while the holder walks him back, until he stops |
 | `fg.goo` | per bot | A dodge's branch: `stand`, `spread`, `tight`, `none`; `out` between dodges while goo is live |
 | `fg.target` | per bot | `boss`, `skull`, `brake` |
 | `fg.swap` | per tank | `1` for the bot elected to taunt him |
 | `fg.bloatclear` | per paladin tank | `1` while it is due to bubble Gastric Bloat off |
 | `fg.brake` | per tank and damage dealer | `1` while braked |
-| `fg.defensive` | per tank | The ladder's pick: a cast name, `covered`, `none`, `idle` outside a window |
+| `fg.defensive` | per tank | The ladder's pick: a cast name, `covered`, `none`, `kept` saving the last button, `idle` outside a window |
 | `fg.humancall` | per sender | The button or taunt a human tank was told to press |
 | `icc.cover`, `icc.personal` | per bot | Pungent Blight's raid cover and personal picks |
 
 `tools/botobs/bosses/festergut.py`: `--phases`, `--stands`, `--spores` (each window's carriers, where each
 was sent, how many stacked close and far, the shifts), `--goo` (impacts, dodge branches, leg flips),
 `--targets`, `--tanks` (his target runs, elections and their taunts, bubbles, brake time, drags, peak
-Gastric Bloat), `--defensives` (tank windows with the buttons cast, calls to a human tank, each Pungent
-Blight's picks), `--race` (raid damage by each minute against his health and the berserk, damage a second
-by role and in or out of spore windows, non-tanks he hit before a tank died with pets apart, damage
-dealers' brake time; the `--summary` section), `--cheats`. Its banner names declared keys the pull never
-wrote, sparing `fg.goo` on normal and `fg.bloatclear` without a paladin tank.
+Gastric Bloat), `--defensives` (tank windows with the buttons cast, each stretch at 3 Inhaled Blight
+with its holder's buttons and the tanks who died, calls to a human tank, each Pungent Blight's picks),
+`--race` (raid damage by each minute against his health and the berserk, damage a second by role and in
+or out of spore windows, non-tanks he hit before a tank died with pets apart, damage dealers' brake time,
+the yards he walked and the drags from 0:30; the `--summary` section), `--cheats`. Its banner names
+declared keys the pull never wrote, sparing `fg.goo` on normal and `fg.bloatclear` without a paladin
+tank.

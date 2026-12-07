@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "FestergutDefensives.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -163,7 +164,7 @@ void CallHumanTank(FgState& state, Player* sender, Creature* boss, uint32 now)
                        state.humanMinorCall != state.blightCycle + 1;
     bool const major = stacks >= FG_BLIGHT_MAJOR;
     bool const low = holder->GetHealthPct() < FG_TANK_DEFENSIVE_PCT;
-    if (!minor && !major && !low)
+    if ((!minor && !major && !low) || KeepsLastButton(holder, stacks))
         return;
 
     uint32 const spellId = ReadyTankDefensiveSpell(holder, true, 0, 0);

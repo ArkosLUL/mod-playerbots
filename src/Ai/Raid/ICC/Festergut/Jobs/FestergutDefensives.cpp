@@ -38,6 +38,12 @@ bool BlightWindow(FgState const& state, Player* tank, uint32 stacks)
 }
 }
 
+bool KeepsLastButton(Player* tank, uint32 stacks)
+{
+    return ReadyTankDefensiveCount(tank, true) == 1 &&
+           (stacks < FG_BLIGHT_MAJOR || tank->GetHealthPct() >= FG_TANK_LAST_BUTTON_PCT);
+}
+
 void UpdateBlight(FgState& state, Creature* boss)
 {
     uint32 const stacks = BlightStacks(boss);
@@ -55,12 +61,14 @@ uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;
 
+    uint32 const stacks = BlightStacks(boss);
     bool const window = bot->GetHealthPct() < FG_TANK_DEFENSIVE_PCT ||
-                        (boss->GetVictim() == bot && BlightWindow(*state, bot, BlightStacks(boss)));
-    if (!window)
+                        (boss->GetVictim() == bot && BlightWindow(*state, bot, stacks));
+    char const* held = !window ? "idle" : (KeepsLastButton(bot, stacks) ? "kept" : nullptr);
+    if (held)
     {
         if (noteKind)
-            NoteDerived(bot, noteKind, "idle");
+            NoteDerived(bot, noteKind, held);
 
         return 0;
     }

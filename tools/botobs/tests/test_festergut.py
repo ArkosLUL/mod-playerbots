@@ -4,8 +4,8 @@
 
 A synthetic 25H pull pins the stands, two spore windows (a spare carrier sent close, a goo flip of the
 ranged stack, a shift of each group), the goo dodges and a leg flip, the picks, a swap election with its
-taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent Blight cover, and the
-cheat filter; the shared v14 fixture shows every section reads empty on a trace that is not Festergut
+taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent Blight cover, a stretch
+at 3 Inhaled Blight, his walk from 0:30, and the cheat filter; the shared v14 fixture shows every section reads empty on a trace that is not Festergut
 rather than raising.
 """
 from __future__ import annotations
@@ -140,8 +140,8 @@ def pull(boss: str = "festergut", diff: int = 3, tank_class: int = 1) -> list[di
     ]
 
 
-def race_snap(when: int, target: int, shiv: int, arcane: int) -> dict:
-    rows = [[FESTERGUT, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, target, 0, 0, 0, 0],
+def race_snap(when: int, target: int, shiv: int, arcane: int, x: float = 0.0) -> dict:
+    rows = [[FESTERGUT, x, 0.0, 0.0, 0.0, 90.0, 0.0, target, 0, 0, 0, 0],
             [SHIV, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, 0, 0, 0, shiv],
             [ARCANE, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, 0, 0, 0, arcane]]
     return {"t": when, "e": "snap", "hz": [], "u": rows}
@@ -150,19 +150,22 @@ def race_snap(when: int, target: int, shiv: int, arcane: int) -> dict:
 def race_pull() -> list[dict]:
     """One minute of damage: Shiv carries 5k from before the pull, a spore window runs 0:20 to 0:32 at
     half the rate, he swings at Arcane's imp and at Shiv once each before Bulwark dies and at Mend once
-    after, and Shiv is braked 2 s."""
+    after, and Shiv is braked 2 s. He walks 5 yd out and back before 0:30, which doesn't count, then
+    11 yd with one drag."""
     head = pull()[:3]
     head[2] = dict(head[2], mhp=1000000)
     return head + [
         {"t": 1, "e": "unit", "g": IMP, "en": 416, "n": "Blaz", "own": ARCANE},
         note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
         note(32000, SHIV, "fg.phase", "normal"),
+        note(100, MEND, fg.DRAG, 0), note(11000, MEND, fg.DRAG, 1), note(12000, MEND, fg.DRAG, 0),
+        note(45000, MEND, fg.DRAG, 1), note(47000, MEND, fg.DRAG, 0),
         race_snap(-1000, BULWARK, 5000, 0), race_snap(0, BULWARK, 5000, 0),
         race_snap(1000, IMP, 5000, 0), race_snap(1500, BULWARK, 5000, 0),
-        race_snap(10000, SHIV, 105000, 50000), race_snap(11000, BULWARK, 105000, 50000),
+        race_snap(10000, SHIV, 105000, 50000), race_snap(11000, BULWARK, 105000, 50000, x=5.0),
         race_snap(20000, BULWARK, 205000, 100000), race_snap(32000, BULWARK, 265000, 130000),
-        race_snap(45000, MEND, 405000, 200000), race_snap(46000, AEGIS, 405000, 200000),
-        race_snap(60000, AEGIS, 545000, 270000),
+        race_snap(45000, MEND, 405000, 200000, x=3.0), race_snap(46000, AEGIS, 405000, 200000, x=7.0),
+        race_snap(60000, AEGIS, 545000, 270000, x=3.0),
         {"t": 40000, "e": "death", "g": BULWARK, "killer": FESTERGUT},
         note(50000, SHIV, fg.BRAKE, 1), note(52000, SHIV, fg.BRAKE, 0),
         note(50000, AEGIS, fg.BRAKE, 1), note(55000, AEGIS, fg.BRAKE, 0),
@@ -267,6 +270,27 @@ class Defensives(unittest.TestCase):
         self.assertIn("  calls to a human tank  871 0:36.500\n", out)
         self.assertIn("  Pungent Blight 1:20.000: Aura Mastery Mend\n", out)
 
+    def test_three_stacks_name_the_holder_his_buttons_and_tank_deaths(self):
+        records = pull()
+        records[-1:-1] = [
+            cast(20000, FESTERGUT, fg.INHALE_BLIGHT), cast(20000, FESTERGUT, fg.INHALE_BLIGHT),
+            cast(40000, FESTERGUT, fg.INHALE_BLIGHT), cast(60000, FESTERGUT, fg.INHALE_BLIGHT),
+            cast(61000, BULWARK, 871), cast(62500, BULWARK, 871), cast(70000, AEGIS, 871),
+            {"t": 76000, "e": "death", "g": BULWARK, "killer": FESTERGUT},
+            {"t": 76000, "e": "death", "g": SHIV, "killer": FESTERGUT},
+        ]
+        trace = load(records)
+        self.assertEqual(fg.major_rows(trace), [{"start": 63500, "stop": 80000, "holder": BULWARK,
+                                                 "cast": [(62500, "Shield Wall")],
+                                                 "deaths": [(76000, BULWARK)]}])
+        self.assertIn("  3 Inhaled Blight 1:03.500 for 0:16.500: Bulwark cast Shield Wall -1.0s; "
+                      "tank deaths Bulwark 1:16.000\n", printed(fg.show_defensives, trace))
+
+    def test_no_stretch_before_the_third_inhale(self):
+        records = pull()
+        records[-1:-1] = [cast(20000, FESTERGUT, fg.INHALE_BLIGHT), cast(40000, FESTERGUT, fg.INHALE_BLIGHT)]
+        self.assertEqual(fg.major_rows(load(records)), [])
+
 
 class Race(unittest.TestCase):
     def test_damage_by_mark_role_and_window(self):
@@ -285,6 +309,11 @@ class Race(unittest.TestCase):
         self.assertEqual(row["pets"], 1)
         self.assertEqual(row["braked"], (1, 2000))
 
+    def test_walk_and_drags_count_from_half_a_minute(self):
+        yards, drags = fg.race_rows(load(race_pull()))["walk"]
+        self.assertAlmostEqual(yards, 11.0)
+        self.assertEqual(drags, 1)
+
     def test_section(self):
         self.assertEqual(printed(fg.show_race, load(race_pull())), (
             "RACE\n"
@@ -292,7 +321,8 @@ class Race(unittest.TestCase):
             "  raid damage by 1:00 0.8M, 0.8M (81.0% of his health) by the end at 1:01.000\n"
             "  per second: raid 13.3k, melee 8.9k, ranged 4.4k, tank 0.0k; in spore windows 7.5k, outside 15.0k\n"
             "  he hit a non-tank 1 time(s) before a tank died: 0:10.000 Shiv (melee); a pet 1 time(s)\n"
-            "  damage dealers braked: 1 bot(s), 0:02.000 in all\n"))
+            "  damage dealers braked: 1 bot(s), 0:02.000 in all\n"
+            "  he walked 11 yd from 0:30, dragged back 1 time(s)\n"))
 
 
 class Phases(unittest.TestCase):

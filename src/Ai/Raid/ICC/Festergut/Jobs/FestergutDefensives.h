@@ -13,6 +13,7 @@
 
 namespace IccFestergut
 {
+bool KeepsLastButton(Player* tank, uint32 stacks);
 void UpdateBlight(FgState& state, Creature* boss);
 uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsFgTankDefensiveHeld(PlayerbotAI* botAI);

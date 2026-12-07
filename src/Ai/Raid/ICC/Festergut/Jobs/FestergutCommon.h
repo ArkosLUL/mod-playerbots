@@ -97,6 +97,8 @@ constexpr uint32 FG_BLIGHT_MINOR = 2;
 constexpr uint32 FG_BLIGHT_MAJOR = 3;
 constexpr float FG_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float FG_TANK_LAST_RESORT_PCT = 25.0f;
+constexpr float FG_TANK_LAST_BUTTON_PCT = 70.0f;
+static_assert(FG_TANK_DEFENSIVE_PCT < FG_TANK_LAST_BUTTON_PCT, "a tank under 40% at 3 stacks spends its last button");
 
 constexpr uint8 GROUP_CLOSE = 1;
 constexpr uint8 GROUP_FAR = 2;

@@ -8,8 +8,10 @@
     festergut.py <file> --goo         heroic Malleable Goo: impacts, each bot's dodges, the leg flips
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
-    festergut.py <file> --defensives  tank buttons, calls to a human tank, Pungent Blight cover and buttons
-    festergut.py <file> --race        raid damage against the berserk, by role and spore window, non-tanks hit
+    festergut.py <file> --defensives  tank buttons, each stretch at 3 Inhaled Blight, calls to a human tank,
+                                      Pungent Blight cover and buttons
+    festergut.py <file> --race        raid damage against the berserk, by role and spore window, non-tanks hit,
+                                      how far he walked
     festergut.py <file> --cheats      this encounter's cheat uses
 
 What the generic views miss here:
@@ -29,7 +31,9 @@ What the generic views miss here:
 - **`fg.closeshift` and `fg.farshift` are raid-wide**: `1` while goo has moved that spore group onto one
   clear spot with its fixed player (the holder, or the player it rings) still in the burst, `2` without
   him, `0` otherwise.
-- **`fg.drag` is raid-wide**: `1` while a bot holder walks him back from 3.5 yd off his spot to 2.5 yd.
+- **`fg.drag` is raid-wide**: `1` from him standing 3.5 yd off his spot until he has stopped within 2.5 yd
+  of it, or stopped with the holder parked on the drag spot fixed as it began. `--race` counts the drags
+  and the yards he walked from 0:30, past the opener's pickup: a clean pull shows none and about 0.
 - **`fg.bloatclear` goes `1` on a paladin holder at 9 Gastric Bloat with nobody to take him**; its
   Divine Shield cast is the bubble, cancelled as it lands.
 - **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone,
@@ -42,11 +46,15 @@ What the generic views miss here:
   his health from the `unit` record; a non-tank he hit counts only before the first tank death, since
   after one the next on his threat list takes him by design, and a pet or guardian counts apart.
 - **`fg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: the holder from 2
-  Inhaled Blight once a cycle, from 3 every time one ends, any tank under 40%.
+  Inhaled Blight once a cycle, from 3 every time one ends, any tank under 40%; `kept` while its last
+  ready button waits for 3 and a hit taking it under 70%.
+- **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
+  3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
 """
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import sys
 
@@ -66,6 +74,9 @@ NPC_FESTERGUT = 36626
 SPELL_GAS_SPORE = 69279
 GASTRIC_BLOAT = (72219, 72551, 72552, 72553)
 PUNGENT_BLIGHT = (69195, 71219, 73031, 73032)
+INHALE_BLIGHT = 69165
+INHALE_CAST_MS = 3500
+MAJOR_INHALES = 3
 # Putricide's own Malleable Goo and the balcony one he throws on heroic, both difficulty-free
 GOO_SPELLS = (70852, 72296)
 BLOAT_SWAP = 9
@@ -108,6 +119,7 @@ RACE_MARKS_MS = (60000, 120000, 180000, 240000)
 RACE_ROLES = ("melee", "ranged", "tank")
 DEALT = 11
 RACE_NAMED_HITS = 4
+WALK_FROM_MS = 30000
 
 
 def mine(trace: Trace) -> bool:
@@ -348,6 +360,18 @@ def drag_spans(trace: Trace) -> list[tuple[int, int]]:
     return [(start, stop) for value, start, stop in latch_spans(trace, DRAG, icc.pull_end(trace)) if value == "1"]
 
 
+def boss_walk(trace: Trace) -> tuple[float, int]:
+    """`(yards he walked, drags begun)` from WALK_FROM_MS to the pull's end."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    if not bosses:
+        return 0.0, 0
+    end = icc.pull_end(trace)
+    points = [point for point in track(trace, {bosses[0]}, ("t", "x", "y")).get(bosses[0], [])
+              if WALK_FROM_MS <= point[0] <= end]
+    yards = sum(math.hypot(b[1] - a[1], b[2] - a[2]) for a, b in zip(points, points[1:]))
+    return yards, sum(1 for start, _ in drag_spans(trace) if start >= WALK_FROM_MS)
+
+
 def brake_time(trace: Trace) -> dict[int, tuple[int, int]]:
     """Per bot: `(times braked, ms held)`."""
     out: dict[int, tuple[int, int]] = {}
@@ -394,7 +418,7 @@ def race_rows(trace: Trace) -> dict:
     damage by the berserk or the end, `roles` damage per second by roster role, `spore` and `normal`
     the raid's damage per second inside and outside spore windows, `hits` `(t, unit)` per run of him
     on a non-tank player before any tank died, `pets` the runs on a pet or guardian before then,
-    `braked` `(damage dealers, ms)` held by the brake."""
+    `braked` `(damage dealers, ms)` held by the brake, `walk` boss_walk's `(yards, drags)`."""
     end = icc.pull_end(trace)
     roster = roster_guids(trace)
     windows = spore_windows(trace)
@@ -453,6 +477,7 @@ def race_rows(trace: Trace) -> dict:
         "hits": hits,
         "pets": len(early) - len(hits),
         "braked": (len(braked), sum(braked)),
+        "walk": boss_walk(trace),
     }
 
 
@@ -479,6 +504,8 @@ def show_race(trace: Trace) -> None:
           + pets)
     bots, held = row["braked"]
     print(f"  damage dealers braked: {bots} bot(s), {clock(held)} in all")
+    yards, drags = row["walk"]
+    print(f"  he walked {yards:.0f} yd from {clock(WALK_FROM_MS)[:4]}, dragged back {drags} time(s)")
 
 
 def casts_named(trace: Trace, names: frozenset) -> list[tuple[int, int, str]]:
@@ -508,6 +535,39 @@ def pungent_casts(trace: Trace) -> list[int]:
     return sorted({rec["t"] for rec in trace.of("cast") if rec.get("sp") in PUNGENT_BLIGHT})
 
 
+def major_rows(trace: Trace) -> list[dict]:
+    """Per stretch at 3 Inhaled Blight: `start`, `stop`, `holder` who he was on as it opened (None if
+    nobody), `cast` `(t, name)` of the holder's tank buttons from WINDOW_LEAD_MS before it to its end,
+    `deaths` `(t, tank)` of the tanks who died in it or WINDOW_TAIL_MS after."""
+    bosses = set(guids_of_entry(trace, NPC_FESTERGUT))
+    if not bosses:
+        return []
+    end = icc.pull_end(trace)
+    pungent = pungent_casts(trace)
+    starts, inhales = [], 0
+    for when, spell in sorted({(rec["t"], rec.get("sp")) for rec in trace.of("cast") if rec.get("s") in bosses}):
+        if spell in PUNGENT_BLIGHT:
+            inhales = 0
+        elif spell == INHALE_BLIGHT:
+            inhales += 1
+            if inhales == MAJOR_INHALES and when + INHALE_CAST_MS < end:
+                starts.append(when + INHALE_CAST_MS)
+    runs = victim_runs(trace, min(bosses))
+    casts = casts_named(trace, TANK_BUTTONS)
+    deaths = [(death["t"], death.get("g")) for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
+    out = []
+    for start in starts:
+        stop = next((when for when in pungent if when > start), end)
+        holder = next((victim for victim, began, _ in reversed(runs) if began <= start), 0) or None
+        out.append({
+            "start": start, "stop": stop, "holder": holder,
+            "cast": [(when, name) for when, guid, name in casts
+                     if guid == holder and start - WINDOW_LEAD_MS <= when <= stop],
+            "deaths": [(when, guid) for when, guid in deaths if start <= when <= stop + WINDOW_TAIL_MS],
+        })
+    return out
+
+
 def show_defensives(trace: Trace) -> None:
     if refuse(trace, "DEFENSIVES"):
         return
@@ -521,6 +581,12 @@ def show_defensives(trace: Trace) -> None:
         offered = ", ".join(dict.fromkeys(values))
         cast = ", ".join(f"{name} {(when - start) / 1000:+.1f}s" for when, _, name in spent) or "none"
         print(f"  {clock(start)}  {trace.name(tank):<10} {clock(stop - start):>9}  offered {offered}; cast {cast}")
+    for row in major_rows(trace):
+        cast = ", ".join(f"{name} {(when - row['start']) / 1000:+.1f}s" for when, name in row["cast"]) or "nothing"
+        died = ", ".join(f"{trace.name(guid)} {clock(when)}" for when, guid in row["deaths"]) or "none"
+        holder = trace.name(row["holder"]) if row["holder"] else "nobody"
+        print(f"  3 Inhaled Blight {clock(row['start'])} for {clock(row['stop'] - row['start'])}: {holder} cast "
+              f"{cast}; tank deaths {died}")
     calls = notes(trace, HUMAN_CALL)
     if calls:
         print("  calls to a human tank  " + ", ".join(f"{rec['txt']} {clock(rec['t'])}" for rec in calls))
@@ -557,8 +623,9 @@ SECTIONS = (
     ("goo", "heroic Malleable Goo: impacts, dodges, leg flips", show_goo),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),
-    ("defensives", "tank buttons, calls to a human tank, Pungent Blight cover", show_defensives),
-    ("race", "raid damage against the berserk, by role and spore window, non-tanks hit, the brake",
+    ("defensives", "tank buttons, each stretch at 3 Inhaled Blight, calls to a human tank, Pungent Blight cover",
+     show_defensives),
+    ("race", "raid damage against the berserk, by role and spore window, non-tanks hit, the brake, his walk",
      show_race),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

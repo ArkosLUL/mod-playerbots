@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "FestergutGoo.h"
 #include "ICCSharedHelpers.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -48,6 +49,12 @@ constexpr uint8 STAND_SPORE_CENTRE = 200;
 constexpr uint8 STAND_SPORE_RING = 201;
 constexpr uint8 STAND_SPORE_SHIFT = 202;
 constexpr uint8 STAND_DRAG = 203;
+
+bool HolderParked(FgState const& state, Player* holder)
+{
+    auto const itr = state.stands.find(holder->GetGUID());
+    return itr != state.stands.end() && itr->second.held && itr->second.id == STAND_DRAG && itr->second.parked;
+}
 
 bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, char const*& kind)
 {
@@ -92,9 +99,10 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     if (holder == bot && !IsTankPlayer(bot))
         return false;
 
-    if (holder == bot && state.drag.Get() && DragSpot(boss, bot, spot))
+    if (holder == bot && state.drag.Get())
     {
         id = STAND_DRAG;
+        spot = state.dragSpot;
         kind = "drag";
         return true;
     }
@@ -139,10 +147,12 @@ void UpdateDrag(FgState& state, Creature* boss)
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     float const drift = boss->GetExactDist2d(ICC_FG_BOSS_SPOT);
     bool dragging = state.drag.Get() != 0;
-    if (!holder || !IsDutyBot(holder) || !IsTankPlayer(holder) || !state.wave.empty() || drift <= FG_BOSS_SETTLED)
+    if (!holder || !IsDutyBot(holder) || !IsTankPlayer(holder) || !state.wave.empty())
         dragging = false;
-    else if (drift > FG_BOSS_DRIFT)
-        dragging = true;
+    else if (dragging)
+        dragging = !boss->movespline->Finalized() || (drift > FG_BOSS_SETTLED && !HolderParked(state, holder));
+    else
+        dragging = drift > FG_BOSS_DRIFT && DragSpot(boss, holder, state.dragSpot);
 
     state.drag = dragging ? 1 : 0;
 }

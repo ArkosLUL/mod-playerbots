@@ -53,6 +53,7 @@ struct FgState
     RaidObs::ObsValue<uint8> closeShifted{"fg.closeshift", 0};
     RaidObs::ObsValue<uint8> farShifted{"fg.farshift", 0};
     RaidObs::ObsValue<uint8> drag{"fg.drag", 0};
+    Position dragSpot;
     RaidObs::ObsGuidSet brake{"fg.brake"};
 
     uint32 blightLast = 0;
