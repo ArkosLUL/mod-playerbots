@@ -70,11 +70,11 @@ it is within 12 yd of the bot or its target.
 
 ### Add pickup
 
-- **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits at
-  its side's middle door spawn point, the main tank at the low (-598.90, 2155.01), the other at the high
-  (-598.97, 2269.26), 20 yd from the side's other two. While it waits, only the stand, the dodges and a
-  battle res move it; it keeps her as target. With one bot tank (the other a human, dead or dominated)
-  that tank owns both sides and stays off the doors.
+- **Door stand** (`ldw.door`), phase 1 only: a bot tank with no loose or held add of its side waits 24 yd
+  in front of its side's middle door, the main tank at the low (-598.0, 2179.0), the other at the high
+  (-598.0, 2243.26), in sight of all three of the side's adds ([Line of sight](#line-of-sight)). While it
+  waits, only the stand, the dodges and a battle res move it; it keeps her as target. With one bot tank
+  (the other a human, dead or dominated) that tank owns both sides and stays off the doors.
 - **Entrance add** (25-man phase 1, 10H phase 2), told by its summon home: it belongs to the bot tank
   nearest it when first seen, her tank excluded in phase 2, re-picked when that tank dies, is dominated or
   becomes her tank (`ldw.entrance`). In phase 1 that tank, not the side rule, picks it up.
@@ -105,7 +105,7 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | Choice | Source | Alternative |
 |---|---|---|
 | No tank stand at the torches: each tank meets its side's adds where they come | Warcraft Tavern stands the tanks at the torches to break casters' sight, which a bot can't plan | navprobed stands at the posts (see [Line of sight](#line-of-sight)) |
-| Phase 1 tanks wait between waves at their side's middle door spawn point | The user. On her they stood 50-60 yd from the doors, a taunt per 8 s met 3-4 adds a side, and adds stayed on non-tanks about 9 s (25N 6 s) | wait on her |
+| Phase 1 tanks wait between waves 24 yd in front of their side's middle door | The user. On her they stood 50-60 yd from the doors, a taunt per 8 s met 3-4 adds a side, and adds stayed on non-tanks about 9 s (25N 6 s). A spawn point sees only its own door | wait on her; at the middle spawn point |
 | No door stand in phase 2 | The tank she isn't on keeps her threat level on heroic and stays in taunt range on normal | heroic phase 2 waves at the door |
 | A hunter Misdirects the entrance add onto the bot tank nearest it | The user: it walks in behind the raid, inside its path, and was a far tank's | the y-side tank's pickup |
 | Phase 1 holds the generic Misdirection on the main tank | It fired at the wave spawn (4.4 s after the entrance add on `fbd076c73`, `631_100`), sending a random add's threat to the main tank and spending the duty's cooldown | generic on |
@@ -130,15 +130,17 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 
 ## Line of sight
 
-No fixed stand in this stem, so none to move. Probed with navprobe `ring --los-from` and `los` on the
-room (floor Z 50.9 at the doors, 51.6-52.2 on her platform):
+Probed with navprobe `ring --los-from` and `los` on the room (floor Z 50.9 at the doors, 50.1 and 49.9
+at the low and high door stands, 51.6-52.2 on her platform):
 
 - Torch posts stand about 13.8 yd from her at the 45 and 315 degree bearings, near (-625.0, 2221.1) and
   (-625.0, 2201.7): a ray from her is clear to 13.5 yd and blocked from 14, and the slots behind them at 20
   and 30 yd are blind. Every other bearing is in sight out to 30 yd.
 - Door spawn points (-619.3, 2154.5), (-598.9, 2155.0), (-619.4, 2268.5) and the entrance (-524.2, 2211.9)
-  see her; (-578.7, 2154.2), (-578.7, 2269.9) and (-598.97, 2269.3) don't. Unprobed: sight from each door
-  stand to its side's other two spawn points, which its taunt needs.
+  see her; (-578.7, 2154.2), (-578.7, 2269.9) and (-598.97, 2269.3) don't.
+- Each door spawn point sits at the back of its own walled passage, about 14 yd deep, and sees no other
+  door; no spot within 30 yd of a side's three spawn points sees all three. Over a 3x3 grid at 1 yd, a
+  door stand sees its middle spawn point and each outer add once it walks 2-6 yd out, within 30 yd.
 - The dodge sweeps for a spot that sees the bot's target ([Decisions](#decisions)); a Dominate Mind caster
   walks until it sees its victim.
 - Not checkable offline: gameobject collision (a door, the elevator).

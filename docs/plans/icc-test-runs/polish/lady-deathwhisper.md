@@ -67,16 +67,13 @@ death, median 2:38, in brackets):
 
 **User answers in force.** Two tanks, four healers at 25 (no third tank, no fifth
 healer without evidence). The loop runs without asking; plan questions go to the
-user once per window. Phase 1 tanks wait at their door's spawn point before each
-wave, not on her (plan decision 13); hunters Misdirect the entrance add onto the
+user once per window. Phase 1 tanks wait by their side's doors before each wave,
+not on her (plan decision 13); hunters Misdirect the entrance add onto the
 nearer tank as it spawns (decision 14). Done call: 25N met on `e01f91cf8` (30 of
 30) and `fbd076c73` (A 9, B 10, C 10); no change may cost 25N.
 
 **Open questions.**
 
-- For the orchestrator: navprobe `los` from each door stand (-598.90, 2155.01),
-  (-598.97, 2269.26) to its side's other two spawn points; the doc marks it
-  unprobed.
 - Unexplained barrier break: her mana goes from 99.9% to 0 between two
   snapshots. 25N at 18-34 s in 26 of 30 pulls on `e01f91cf8`; 25H at 6-41 s in
   16 of 30 on `fbd076c73` (3 of 30 on `e01f91cf8`). No roster player's `dealt`
@@ -139,10 +136,10 @@ same change set, every difficulty, with or without a player:
 - Door stand (`LdwDoorStand`, `DeathwhisperTanks.cpp`; node `icc lady
   deathwhisper door`, rule `lady deathwhisper door hold`): in phase 1 a bot tank
   whose `TankPick` falls through to her (no loose or held add of its side) walks
-  to its side's middle door spawn point, the core's `SummonPositions[1]` and
-  `[4]`: low (-598.90, 2155.01) for the main tank, high (-598.97, 2269.26) for
-  the other, 20 yd from the side's outer two. While it waits, only the stand,
-  the dodges and a battle res move it. Needs two bot tanks; phase 2 keeps the
+  to its side's stand 24 yd in front of the middle door: low (-598.0, 2179.0)
+  for the main tank, high (-598.0, 2243.26) for the other, navprobed, since a
+  spawn point sees only its own door. While it waits, only the stand, the
+  dodges and a battle res move it. Needs two bot tanks; phase 2 keeps the
   old picks.
 - Entrance add (`TrackEntranceAdds`): an add whose summon home is the entrance
   spawn (-524.25, 2211.92) belongs to the bot tank nearest it when first seen,
@@ -161,10 +158,10 @@ same change set, every difficulty, with or without a player:
   entrance add its tank, duty, first Misdirection cast and first tank hold;
   tested. Shared code: none (the redirect base class is overridden, not
   changed). Risk: a barrier break while both tanks wait opens phase 2 with them
-  about 67 yd from her.
+  about 49 yd from her.
 
 **Next window should show (13, 14).** 25H `--adds`: every wave after the first
-spawns with each tank within 3 yd of its door, unless it still holds adds; the
+spawns with each tank within 3 yd of its stand, unless it still holds adds; the
 first tank hold median under 3 s (0-17 s a wave now) and "never held" near 0; each
 entrance line shows a duty and a Misdirection by that hunter on its tank within
 about 1 s, then held by that tank; non-tank deaths to never-held adds well under

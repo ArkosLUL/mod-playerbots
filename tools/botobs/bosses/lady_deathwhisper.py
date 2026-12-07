@@ -32,7 +32,7 @@ What the generic views miss here:
   that tank's threat on it (80% to come back).
 - **`--adds` reads the add rows' victim column**, so it needs no probe. A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
-  her y. A wave lists each live tank's distance to the nearer door stand (a side's middle spawn point)
+  her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
   when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
   (`ldw.entrance`), the hunter on its Misdirection duty (`ldw.md`), the first Misdirection cast after it
   spawned and its first tank hold. A loss is a victim change from a tank to a non-tank while that tank
@@ -73,7 +73,7 @@ DOOR = "ldw.door"
 ENTRANCE_TANK = "ldw.entrance"
 MISDIRECT = "ldw.md"
 MISDIRECTION = 34477
-DOOR_STANDS = {"low door": (-598.9028, 2155.005), "high door": (-598.9688, 2269.264)}
+DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
 ADDS = {37890: "fanatic", 38135: "deformed", 38009: "reanimated fanatic", 37949: "adherent", 38136: "empowered",
         38010: "reanimated adherent"}

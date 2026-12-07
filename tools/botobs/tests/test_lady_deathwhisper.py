@@ -185,9 +185,9 @@ class SyntheticPull(unittest.TestCase):
         report = ldw.add_handling(self.trace)
         self.assertEqual(report["tank_death"], 20000)
         self.assertEqual(report["waves"], [(5000, {"low door": 1, "entrance": 1}, [2000, None],
-                                            [(BULWARK, "low door", 46)]),
+                                            [(BULWARK, "low door", 22)]),
                                            (50000, {"high door": 1}, [0], [])])
-        self.assertIn("1 never held; tanks Bulwark 46 yd from low door", printed(ldw.show_adds, self.trace))
+        self.assertIn("1 never held; tanks Bulwark 22 yd from low door", printed(ldw.show_adds, self.trace))
 
     def test_an_entrance_add_pairs_its_tank_duty_and_misdirection(self):
         rows = ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))
