@@ -64,8 +64,9 @@ state as missing 1 s after the last scan.
   Taldaram. Keleseth goes to a stand-in while the raid, humans included, has under two tanks (heroic
   three): a warlock, else a DK or paladin DPS (class taunt), else any ranged DPS, kept while it lives. A tank's resolver takes its own prince somebody else holds first, then its
   empowered one, then the one it is on. With all its princes on it, it walks to its spot; a melee
-  owner of Keleseth alone stops once he parks within 12 yd of his spot and fights him there, dragging
-  him back past 16; a ranged stand-in keeps the spot. A prince of its own on someone else is taunted
+  owner of Keleseth alone stops once he parks within 15 yd of his spot (he casts from 10 yd plus both
+  combat reaches: 13 yd off it while his tank stands on it) and fights him there, dragging him back
+  past 19; a ranged stand-in keeps the spot. A prince of its own on someone else is taunted
   only below DR level 3 (`icc bpc prince taunt`). A fourth tank fights the empowered prince under the
   brake.
 - **Keleseth's owner**: under 6 Shadow Resonance (past six the ticks cost more than the cut saves) it
@@ -106,6 +107,8 @@ state as missing 1 s after the last scan.
   same 5 s, knockback or not, and no other bomb.
 - **Balls**: a chased bot walks to the nearest spot within 15 yd 16.5 yd from every other player and
   clear of vortices, else to the node within 20 yd with fewer players in 16.5 yd than where it stands.
+  A ball on a bot's totem or minion chases that bot, the totem counting as a player to clear; the
+  explosion lands where the ball's victim stands, the soak path ends there.
   For a Ball of Inferno Flame with stacks, three non-tank bots without a bomb or a prince, melee first,
   nearest its path: one within 6 yd of the path (Flare reaches 8.6 yd across the floor from a ball 5 yd
   up) and 16.5 yd of the victim holds there (`icc bpc soak hold`), any other walks to the first point
@@ -116,8 +119,9 @@ state as missing 1 s after the last scan.
   it; any tank under 40% spends a physical button; class buttons are held to 25%. A human tank is
   called for both (`bpc.humancall`). A stand-in asks `GetRaidPersonalDefensive` on each lance at it,
   the hit due from the cast's end over 1 s of bolt flight, as a victim keeper: an immunity would drop
-  Keleseth off it. The Inferno victim, 1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting
-  0.5 s past the predicted catch, when Flames plus the ball's stack bonus would leave it under 25%;
+  Keleseth off it. The Inferno victim, or a chased totem's or minion's owner within 16.5 yd of it,
+  1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting 0.5 s past the predicted catch, when
+  Flames plus the ball's stack bonus would leave it under 25%;
   never an immunity (Flames ignores them) or Cloak of Shadows (Flames always hits,
   `SPELL_ATTR3_ALWAYS_HIT`). Wowhead's Divine Guardian and Pain Suppression are externals no shared
   dealer hands out.
@@ -182,6 +186,10 @@ while a bot holds either.
   of a nucleus already in its 30 yd reach, then back to its spot before the hit landed; the first
   stand-in switched walks up to 63 times before Keleseth's first phase, moving 11-33 s of 46, Shadow
   Prison ticks up to 15k.
+- Keleseth's melee owner is let go at 15 yd, not 12: on `a0320f695` (25N) he stood 12.5-14.5 yd off
+  his spot for 84% of the time his tank parked on it, so the tank held him by Faerie Fire and taunts,
+  within 5 yd of him 41% of his hold, and braked bots' DoTs and procs carried them past its threat:
+  55 times in his phase, 45 of them braked, and half the 68 lance deaths were theirs.
 - Bombs are hit only when low, pets included, unlike the guides' all-fight pets: the old shooter fired
   all fight, a lost DPS slot, and on `6fb528b18` each hit above the window climbed a bomb (25N peaks
   39 yd median, 77 max) and a flying pet after one reached the Blood-Queen (4 of 30 25N pulls
@@ -237,6 +245,10 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   and no healthstone: the victim mostly walks, and an item use stops it.
 - The soak path is the straight line from the ball to its victim; a kiting victim bends it. The
   fallback node can hop as players move.
+- A ball on a pet fighting a prince lands there: its owner walks clear but never calls the pet back.
+- A braked bot's DoTs, bleeds and procs keep building threat (Ignite, Explosive Shot, Wandering
+  Plague, Deep Wounds): 90% of a slow owner's threat is no margin, so they take Keleseth off a heroic
+  warlock stand-in (`--flicks`).
 - Glittering Sparks on a carrier with no priest or paladin bot within 30 yd waits for the class
   dispel nodes.
 - The brake is blind at a threat wipe, a braked bot idles, and its pet keeps hitting the empowered
@@ -260,33 +272,36 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 at normal and Taldaram on heroic, where Keleseth goes to a warlock.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet: 25N met it on `4f95646ef` (clean A 8, B 8, C 10, one wipe); 25H none clean, no kill. Deaths
-there at 25N: Flames 26, Empowered Shadow Lance 23, Valanar and Taldaram melee 32; at 25H: lance 375,
-Shadow Prison 176, melee 193, Shadow Lance 73, Kinetic Bomb 51, Flames 38.
+Not yet: 25N met it on `4f95646ef` (clean A 8, B 8, C 10), not on `a0320f695` (A 7, B 6, C 6, six
+wipes); 25H none clean, no kill. Deaths on `a0320f695` at 25N: Valanar and Taldaram melee 131,
+Empowered Shadow Lance 68, Flames 42; at 25H: lance 331, Shadow Prison 186, melee 167, Kinetic Bomb
+50, Shadow Lance 49, Flames 23.
 
 **Open**, ranked:
 
-1. At 25H Keleseth's stand-in dies before or at his first phase, to Shadow Prison from its walks,
-   to plain lances, or to the first empowered one; he then kills healers (Known gaps): 303 of 413
-   empowered lances landed on others, the owner at a median 1 stack (`--lances`, `--nucleus`).
-2. Shadow Prison at 25H, mostly the stand-in and the bots after the tanks fell.
-3. Landing bombs throw the tanks off their spots: 2.3 landings a 25N pull, 3.4 at 25H, 20 and 57
-   with the duty bot out of reach as its window opened (`--landings`, `--offspot`).
-4. A tank chosen as the Inferno victim cannot walk off, so the explosion and its stacks land on the
-   melee round it: 15 dead at once on one 25H pull (`71cd04ca2`).
+1. Keleseth's lance on members other than his living owner: 34 of 68 lance deaths at 25N, 171 of
+   331 at 25H, mostly braked bots that passed the owner's threat (`--flicks`, Decisions, Known gaps).
+2. At 25H his warlock stand-in dies to his first empowered lance (17 of 27 first stand-ins on
+   `a0320f695`), then he kills healers (Known gaps).
+3. Shadow Prison at 25H, mostly after the tanks fell.
+4. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
+   (`--landings`, `--offspot`).
+5. An Inferno victim within 15 yd of the melee round Valanar's spot takes them with it; a tank victim
+   cannot walk off (15 dead at once on a 25H pull, `71cd04ca2`).
 
 **Next pulls should show:** `--swings` no killing pair at 25H; `--tanks` each prince on its owner
 most of the pull (`4f95646ef`: 25H Valanar and Taldaram 90%, Keleseth 45%), and with a stand-in,
 Keleseth on it from the first seconds; `--nucleus` a stand-in's flips near 0 and Shadow Prison peak
 far under 15k; `--offspot` at normal a healer within 38 yd of a thrown tank within seconds;
 `--landings` few, the duty bot in reach and no tank thrown; `--thefts` next to no thefts; `--lances`
-with the owner at 4 or more stacks for most lances and none on others; `--climb` peaks near the 20 yd spawn, nobody off the floor, no teleport, and no resets;
-`--targets` `empowered` for DPS after each transfer, `recover` only at the
-pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each; `--spread` every non-tank
-on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst; `--balls`
-soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each Glittering Sparks.
-25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a stand-in:
-`--nucleus` its `hit`.
+with the owner at 4 or more stacks for most lances and none on others; `--flicks` none, and at normal
+the owner within 5 yd of Keleseth most of his hold; `--climb` peaks near the 20 yd spawn, nobody off
+the floor, no teleport, and no resets; `--targets` `empowered` for DPS after each transfer,
+`recover` only at the pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each;
+`--spread` every non-tank on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst;
+`--balls` soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each
+Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a
+stand-in: `--nucleus` its `hit`.
 
 ## What a trace answers
 
@@ -298,7 +313,7 @@ soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering e
 | `bpc.slot`, `bpc.hits` | per bot | node 1-41, `0` given up; vortex hits on it in the cast, `none` outside |
 | `bpc.dodge` | per bot | `melee`, `clear`, `blocked`, `none` |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
-| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno` then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
+| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.brake` | per bot | `1` held, `0` freed |
 | `bpc.dispel` | per carrier | the bot dealt to dispel it, `0` done |
@@ -314,8 +329,10 @@ column and its casts at one in the 1.5 s before; nucleus lives by holder), `--cl
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
 Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance as its window opened,
 walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
-his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--brake`,
-`--dispels`, `--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
+his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
+(Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
+distance, lances on that member; the owner's time within 5 yd of him), `--brake`, `--dispels`,
+`--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 
 ## Blood Prince trash

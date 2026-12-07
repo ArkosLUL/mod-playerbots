@@ -26,27 +26,24 @@ namespace IccBloodPrinces
 {
 namespace
 {
-constexpr float BALL_CLEAR = 15.0f + 1.5f;
 constexpr float BALL_STEP = 15.0f;
 constexpr float FLARE_REACH = 8.0f;
 constexpr uint8 SOAKERS = 3;
 constexpr float SOAK_MAX_WALK = 20.0f;
 constexpr float BALL_CROWD_WALK = 20.0f;
 
-Creature* InfernoBall(BpcState const& st, Player* bot, Player*& victim)
+Player* ChasedPlayer(Unit* chased) { return chased ? chased->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr; }
+
+Creature* InfernoBall(BpcState const& st, Player* bot, Unit*& chased)
 {
-    victim = nullptr;
+    chased = nullptr;
     for (Creature* ball : Resolve(bot, st.balls))
     {
-        if (ball->GetEntry() != NPC_BPC_BALL_OF_INFERNO_FLAME)
-            continue;
-
-        Unit* chased = ball->GetVictim();
-        if (!chased || !chased->IsPlayer() ||
+        if (ball->GetEntry() != NPC_BPC_BALL_OF_INFERNO_FLAME || !ChasedPlayer(ball->GetVictim()) ||
             !ball->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_BALL_OF_FLAMES_PROC, ball)))
             continue;
 
-        victim = chased->ToPlayer();
+        chased = ball->GetVictim();
         return ball;
     }
 
@@ -83,15 +80,15 @@ SoakPlace FindSoakPlace(BpcState const& st, Player* bot, Position& spot)
     if (!st.soak.count(bot->GetGUID()))
         return SoakPlace::None;
 
-    Player* victim = nullptr;
-    Creature* ball = InfernoBall(st, bot, victim);
+    Unit* chased = nullptr;
+    Creature* ball = InfernoBall(st, bot, chased);
     if (!ball || ball->GetGUID() != st.soakBall)
         return SoakPlace::None;
 
     Position const from = ball->GetPosition();
-    Position const to = victim->GetPosition();
+    Position const to = chased->GetPosition();
     if (DistanceToSegment(from, to, bot->GetPosition()) <= FLARE_REACH - 2.0f &&
-        bot->GetExactDist2d(victim) >= BALL_CLEAR)
+        bot->GetExactDist2d(chased) >= BALL_CLEAR)
         return SoakPlace::OnPath;
 
     float const length = from.GetExactDist2d(to);
@@ -114,8 +111,8 @@ SoakPlace FindSoakPlace(BpcState const& st, Player* bot, Position& spot)
 
 void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
 {
-    Player* victim = nullptr;
-    Creature* ball = InfernoBall(st, bot, victim);
+    Unit* chased = nullptr;
+    Creature* ball = InfernoBall(st, bot, chased);
     if (!ball)
     {
         ReleaseSoakers(st);
@@ -128,6 +125,7 @@ void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
 
     ReleaseSoakers(st);
     st.soakBall = ball->GetGUID();
+    Player* victim = ChasedPlayer(chased);
     std::vector<std::pair<float, Player*>> ranked;
     for (Player* member : members)
     {
@@ -135,7 +133,7 @@ void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
             st.bomb.count(member->GetGUID()))
             continue;
 
-        float const away = DistanceToSegment(ball->GetPosition(), victim->GetPosition(), member->GetPosition());
+        float const away = DistanceToSegment(ball->GetPosition(), chased->GetPosition(), member->GetPosition());
         ranked.emplace_back(away + (PlayerbotAI::IsRanged(member) ? 1000.0f : 0.0f), member);
     }
 
@@ -149,7 +147,7 @@ void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
 Creature* BallChasing(BpcState const& st, Player* bot)
 {
     for (Creature* ball : Resolve(bot, st.balls))
-        if (ball->GetVictim() == bot)
+        if (ChasedPlayer(ball->GetVictim()) == bot)
             return ball;
 
     return nullptr;
@@ -160,18 +158,22 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
-    if (!ball)
+    Unit* chased = ball ? ball->GetVictim() : nullptr;
+    if (!chased)
         return false;
 
-    char const* kind = ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME ? "inferno" : "plain";
+    std::string const kind = std::string(ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME ? "inferno" : "plain") +
+                             (chased != bot ? " minion" : "");
     std::vector<Position> others;
-    std::vector<HazardCircle> hazards;
     for (Player* member : MembersOnMap(bot))
         if (member != bot)
-        {
             others.push_back(member->GetPosition());
-            hazards.emplace_back(member->GetPosition(), BALL_CLEAR);
-        }
+    if (chased != bot && chased->IsTotem())
+        others.push_back(chased->GetPosition());
+
+    std::vector<HazardCircle> hazards;
+    for (Position const& other : others)
+        hazards.emplace_back(other, BALL_CLEAR);
     for (Position const& vortex : st->vortices)
         hazards.emplace_back(vortex, VORTEX_CLEAR);
 
@@ -180,7 +182,7 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     if (clear)
     {
         if (RaidObs::Active())
-            NoteDerived(bot, "bpc.ball", std::string(kind) + " clear");
+            NoteDerived(bot, "bpc.ball", kind + " clear");
 
         return false;
     }
@@ -189,7 +191,7 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     if (found.GetPositionX() != 0.0f || found.GetPositionY() != 0.0f)
     {
         if (RaidObs::Active())
-            NoteDerived(bot, "bpc.ball", std::string(kind) + " step");
+            NoteDerived(bot, "bpc.ball", kind + " step");
 
         spot = found;
         return true;
@@ -221,13 +223,13 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     if (!best)
     {
         if (RaidObs::Active())
-            NoteDerived(bot, "bpc.ball", std::string(kind) + " none");
+            NoteDerived(bot, "bpc.ball", kind + " none");
 
         return false;
     }
 
     if (RaidObs::Active())
-        NoteDerived(bot, "bpc.ball", std::string(kind) + " fewest");
+        NoteDerived(bot, "bpc.ball", kind + " fewest");
 
     spot = NodeSpot(best);
     return true;
