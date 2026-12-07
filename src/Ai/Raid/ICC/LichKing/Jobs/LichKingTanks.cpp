@@ -317,26 +317,49 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         st.brake.erase(bot->GetGUID());
 
     std::unordered_set<ObjectGuid> braked;
-    if (st.phase == IccLichKingPhaseId::One && IsRaidDpsBot(bot))
-        for (AddInfo const& add : st.adds)
+    bool shambling = false;
+    bool spirit = false;
+    if (IsRaidDpsBot(bot))
+    {
+        auto const over = [&](ObjectGuid const& guid)
         {
-            Creature* unit = KillableShambling(add) ? CreatureOf(bot, add.guid) : nullptr;
+            Creature* unit = CreatureOf(bot, guid);
             Unit* victim = unit ? unit->GetVictim() : nullptr;
-            if (!victim)
-                continue;
+            if (!victim || !IsLkTankPlayer(victim->ToPlayer()))
+                return false;
 
             float const top = unit->GetThreatMgr().GetThreat(victim);
             float const own = unit->GetThreatMgr().GetThreat(bot);
-            float const share = bs.brakedAdds.count(add.guid) ? BRAKE_RELEASE : BRAKE_CAP;
-            if (top > 0.0f && own > 0.0f && own >= share * top)
-                braked.insert(add.guid);
-        }
+            float const share = bs.brakedAdds.count(guid) ? BRAKE_RELEASE : BRAKE_CAP;
+            return top > 0.0f && own > 0.0f && own >= share * top;
+        };
+
+        if (st.phase == IccLichKingPhaseId::One)
+            for (AddInfo const& add : st.adds)
+                if (KillableShambling(add) && over(add.guid))
+                {
+                    braked.insert(add.guid);
+                    shambling = true;
+                }
+
+        for (SpiritInfo const& info : st.spirits)
+            if (info.inCombat && over(info.guid))
+            {
+                braked.insert(info.guid);
+                spirit = true;
+            }
+    }
 
     bs.brakedAdds.swap(braked);
-    if (bs.brakedAdds.empty())
-        st.addBrake.erase(bot->GetGUID());
-    else
+    if (shambling)
         st.addBrake.insert(bot->GetGUID());
+    else
+        st.addBrake.erase(bot->GetGUID());
+
+    if (spirit)
+        st.spiritBrake.insert(bot->GetGUID());
+    else
+        st.spiritBrake.erase(bot->GetGUID());
 }
 
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid)
@@ -474,7 +497,8 @@ bool IsLkBraked(PlayerbotAI* botAI)
 bool IsLkAddBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && st->addBrake.count(botAI->GetBot()->GetGUID());
+    ObjectGuid const guid = botAI->GetBot()->GetGUID();
+    return st && (st->addBrake.count(guid) || st->spiritBrake.count(guid));
 }
 
 bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)

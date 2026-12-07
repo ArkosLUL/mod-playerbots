@@ -12,6 +12,7 @@
     the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
+    the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs and hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
@@ -54,13 +55,22 @@ What the generic views miss here:
   member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
   cone, and how many died within 1 s; then `lk.boundary`, the melee DPS that stepped out of a
   Shambling's boundary. `--summary` prints it.
-- **`--infest` reads the aura rows**, no probe: per cast, the members it landed on, how long each held
-  it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
-  living healers at the cast. `--summary` prints it.
+- **`--spirits` reads victims off the snapshots**: per Raging Spirit how long until a tank first held it,
+  each time it left a live tank for another member (by that member's role; a tank alive reads off its
+  snapshot health), and its last snapshot; then the members a spirit's blow killed, by where that
+  spirit stood with its tanks; per winter each spirit tank bot's healing from healers until its death or
+  the winter's end and its median distance to the nearest living healer; then `lk.spiritbrake` (a DPS
+  bot at 90% of a spirit's tank's threat until 80%). `--summary` prints it.
+- **`--infest` reads the aura rows**, no probe: per cast that killed or was still held at the end, the
+  members it landed on, how long each held it before a heal past 90% cleared it, who died with it on,
+  and the lowest and highest mana among the living healers at the cast; the casts everyone cleared fold
+  into one line. `--summary` prints it.
 """
 from __future__ import annotations
 
+import bisect
 import collections
+import math
 import pathlib
 import sys
 
@@ -70,10 +80,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import at, dist2  # noqa: E402
+from raidobs.geometry import anchor, at, dist2, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
-from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "the-lich-king"
 TITLE = "Lich King"
@@ -89,6 +99,7 @@ NORMAL_ONLY = frozenset({"lk.harvest"})
 KEY_PHASES = {
     "lk.brake": frozenset({"one", "two", "three"}),
     "lk.addbrake": frozenset({"one"}),
+    "lk.spiritbrake": frozenset({*WINTERS, "two", "three"}),
     "lk.boundary": frozenset({"one"}),
     "lk.line": frozenset({"one"}),
     "lk.stand": frozenset({"one", *WINTERS}),
@@ -141,6 +152,9 @@ INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
+SPIRIT_TANK_SPOT_MS = 20000
+SPIRIT_TANK_SETTLE_MS = 5000
+SPIRIT_TANK_SAMPLE_MS = 2000
 VILE_SPIRIT = 37799
 WICKED_SPIRIT = 39190
 NECROTIC_PLAGUE = (70337, 73912, 73913, 73914)
@@ -744,17 +758,30 @@ def show_infest(trace: Trace) -> None:
     if not rows:
         print("  no Infest cast")
         return
-    print("  each Infest: when it landed, members hit, cleared past 90% (median and longest hold), died with it on,"
-          " healer mana at the cast")
+    print("  each Infest that killed or was held at the end: when it landed, members hit, cleared past 90% (median"
+          " and longest hold), died with it on, healer mana at the cast")
+
+    def hold(cleared: list[int]) -> str:
+        cleared = sorted(cleared)
+        return f" ({cleared[len(cleared) // 2] / 1000:.1f} s, {cleared[-1] / 1000:.1f} s)" if cleared else ""
+
+    def spread(mana: list[float]) -> str:
+        return f"{min(mana):.0f}-{max(mana):.0f}%" if mana else "-"
+
+    clean = []
     for row in rows:
         if not row["hit"]:
             continue
-        cleared = sorted(row["cleared"])
-        hold = (f" ({cleared[len(cleared) // 2] / 1000:.1f} s, {cleared[-1] / 1000:.1f} s)" if cleared else "")
+        if not row["died"] and not row["held"]:
+            clean.append(row)
+            continue
         still = f", {row['held']} held it at the end" if row["held"] else ""
-        spread = (f"{row['mana'][0]:.0f}-{row['mana'][-1]:.0f}%" if row["mana"] else "-")
-        print(f"    {clock(row['land'])}  {row['hit']} hit, {len(cleared)} cleared{hold}, {row['died']} died with it"
-              f"{still}; healer mana {spread}")
+        print(f"    {clock(row['land'])}  {row['hit']} hit, {len(row['cleared'])} cleared{hold(row['cleared'])},"
+              f" {row['died']} died with it{still}; healer mana {spread(row['mana'])}")
+    if clean:
+        cleared = [held for row in clean for held in row["cleared"]]
+        mana = [pct for row in clean for pct in row["mana"]]
+        print(f"    {len(clean)} more everyone cleared{hold(cleared)}; healer mana {spread(mana)}")
 
 
 def show_traps(trace: Trace) -> None:
@@ -824,6 +851,150 @@ def show_winters(trace: Trace) -> None:
         print(f"    silence dispels  {dispels or 'none'}")
         held = ", ".join(f"{icc.who(trace, guid)} {clock(at)}" for at, guid in row["quake"])
         print(f"    Quake hold  {held or 'nobody'}")
+
+
+def spirit_samples(trace: Trace) -> dict[int, list[tuple[int, int, float]]]:
+    out: dict[int, list[tuple[int, int, float]]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) > SNAP_VICTIM and trace.entries.get(row[0]) == RAGING_SPIRIT:
+                out.setdefault(row[0], []).append((rec["t"], row[SNAP_VICTIM], row[SNAP_HEALTH]))
+    return dict(sorted(out.items(), key=lambda item: item[1][0][0]))
+
+
+def alive_check(trace: Trace, guids: set[int]):
+    rows = track(trace, guids, ("t", "hp"))
+    stamps = {guid: [stamp for stamp, _ in samples] for guid, samples in rows.items()}
+
+    def alive(guid: int, when: int) -> bool:
+        index = bisect.bisect_right(stamps.get(guid, []), when)
+        return not index or rows[guid][index - 1][1] > 0
+
+    return alive
+
+
+def spirit_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    alive = alive_check(trace, tanks)
+    rows = []
+    for unit, samples in spirit_samples(trace).items():
+        held = next((when for when, victim, _ in samples if victim in tanks), None)
+        flips: collections.Counter = collections.Counter()
+        last = 0
+        for when, victim, _ in samples:
+            if not victim:
+                continue
+            if last in tanks and victim != last and victim in roster and victim not in tanks and alive(last, when):
+                flips[trace.role(victim)] += 1
+            last = victim
+        rows.append({"unit": unit, "seen": samples[0][0], "held_after": held - samples[0][0] if held is not None
+                     else None, "flips": flips, "end": samples[-1][0], "health": samples[-1][2]})
+    return rows
+
+
+def spirit_death_causes(trace: Trace) -> collections.Counter:
+    roster = roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    alive = alive_check(trace, tanks)
+    samples = spirit_samples(trace)
+    causes: collections.Counter = collections.Counter()
+    for death in combat_deaths(trace):
+        rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+        source = rewind[-1][1] if rewind and len(rewind[-1]) > 1 else None
+        if death.get("g") not in roster or source not in samples:
+            continue
+        victims = [victim for when, victim, _ in samples[source] if when <= death["t"] and victim]
+        tanked = [victim for victim in victims if victim in tanks]
+        if not tanked:
+            causes["before a tank held it"] += 1
+        elif victims[-1] in tanks:
+            causes["while a tank held it"] += 1
+        elif alive(tanked[-1], death["t"]):
+            causes["after it left a live tank"] += 1
+        else:
+            causes["after its tank died"] += 1
+    return causes
+
+
+def spirit_tank_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    healers = {guid for guid in roster if trace.role(guid) == "heal"}
+    alive = alive_check(trace, healers)
+    stands = spans_of(trace, "lk.stand")
+    deaths = {}
+    for death in combat_deaths(trace):
+        deaths.setdefault(death["g"], []).append(death["t"])
+    rows = []
+    for phase, start, stop in icc.phase_steps(trace):
+        if phase not in WINTERS:
+            continue
+        for tank in sorted(guid for guid in roster if trace.role(guid) == "tank"):
+            if not any(value == "spirit" and start <= began < stop for value, began, _ in stands.get(tank, [])):
+                continue
+            died = next((when for when in deaths.get(tank, []) if start <= when < stop), None)
+            until = died if died is not None else stop
+            spot = at(trace, tank, min(start + SPIRIT_TANK_SPOT_MS, until))
+            healed = sum(rec.get("a", 0) - rec.get("oh", 0) for rec in trace.of("heal")
+                         if rec.get("d") == tank and rec.get("s") in healers and start <= rec["t"] < until)
+            gaps = []
+            for when in range(start + SPIRIT_TANK_SETTLE_MS, until, SPIRIT_TANK_SAMPLE_MS):
+                here = at(trace, tank, when)
+                near = [dist2(here, there) for healer in healers if alive(healer, when)
+                        for there in [at(trace, healer, when)] if here and there]
+                if near:
+                    gaps.append(min(near))
+            gaps.sort()
+            rows.append({"phase": phase, "tank": tank, "spot": spot, "died": died,
+                         "hps": healed / max(until - start, 1), "healer": gaps[len(gaps) // 2] if gaps else None})
+    return rows
+
+
+def polar(spot) -> str:
+    centre = anchor("LK_CENTER")
+    dx, dy = spot[0] - centre[0], spot[1] - centre[1]
+    return f"({math.degrees(math.atan2(dy, dx)):.0f}, {math.hypot(dx, dy):.0f})"
+
+
+def show_spirits(trace: Trace) -> None:
+    if refuse(trace, "SPIRITS"):
+        return
+    rows = spirit_rows(trace)
+    if not rows:
+        print("  no Raging Spirit in the snapshots")
+    else:
+        print("  each Raging Spirit: how long until a tank held it, the members it left a live tank for, its end")
+    for row in rows:
+        after = row["held_after"]
+        held = f"on a tank after {after / 1000:.1f} s" if after is not None else "never on a tank"
+        flips = sum(row["flips"].values())
+        left = f"{flips} flip(s) to {counted(row['flips'])}" if flips else "no flip"
+        end = (f"gone {clock(row['end'])}" if row["end"] + SHAMBLING_GONE_MS < icc.pull_end(trace)
+               else f"{row['health']:.0f}% at the end")
+        print(f"    {clock(row['seen'])}  {trace.name(row['unit'])} {row['unit'] & COUNTER_MASK}  {held}; {left}; {end}")
+    causes = spirit_death_causes(trace)
+    order = ("before a tank held it", "after it left a live tank", "after its tank died", "while a tank held it")
+    print("  deaths to spirits: " + (", ".join(f"{causes[cause]} {cause}" for cause in order if causes[cause])
+                                     or "none"))
+    tanks = spirit_tank_rows(trace)
+    if tanks:
+        print("  spirit tanks per winter: healing from healers, the nearest living healer (median), death")
+    for phase in WINTERS:
+        told = []
+        for row in (row for row in tanks if row["phase"] == phase):
+            where = f" at {polar(row['spot'])}" if row["spot"] else ""
+            near = f", healer {row['healer']:.0f} yd" if row["healer"] is not None else ", no healer"
+            died = f", died {clock(row['died'])}" if row["died"] is not None else ""
+            told.append(f"{icc.who(trace, row['tank'])}{where} {row['hps']:.1f}k/s{near}{died}")
+        if told:
+            print(f"    {phase}  " + "; ".join(told))
+    spans = spans_of(trace, "lk.spiritbrake")
+    runs = [stop - start for bot_spans in spans.values() for value, start, stop in bot_spans if value == "1"]
+    if runs:
+        braked = sum(1 for bot_spans in spans.values() if any(value == "1" for value, _, _ in bot_spans))
+        print(f"  lk.spiritbrake: {braked} DPS braked on a spirit {len(runs)} time(s), {clock(sum(runs))} in all")
+    else:
+        print("  lk.spiritbrake: no DPS braked on a spirit")
 
 
 def valkyr_rows(trace: Trace) -> list[dict]:
@@ -981,6 +1152,8 @@ SECTIONS = (
     ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
+    ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
+     show_spirits),
     ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
     ("defile", "each Defile: its target and the runs, puddle step-outs and hits", show_defile),
     ("vile", "Vile Spirits: soakers, Frost Traps, side flips, bursts taken", show_vile),
@@ -988,7 +1161,7 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("shamblings", "shockwave", "infest")
+SUMMARY = ("shamblings", "shockwave", "spirits", "infest")
 
 
 def main() -> int:

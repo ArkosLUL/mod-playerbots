@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -53,8 +54,8 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
          (VALKYR_B, 36609, "Val'kyr Shadowguard"), (PUDDLE, 38757, "Defile"), (VILE, 37799, "Vile Spirit"),
          (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
 
-KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake", "lk.line",
-        "lk.stand", "lk.plague",
+KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
+        "lk.spiritbrake", "lk.line", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
@@ -226,6 +227,8 @@ def winter_one() -> list[dict]:
         note(84000, BASTION, "lk.taunt", tag("spirit", RAGING)),
         note(85000, BASTION, "lk.taunt", "none"),
         note(85000, SHIV, "lk.target", tag("spirit", RAGING)),
+        note(70000, SHIV, "lk.spiritbrake", "1"),
+        note(71500, SHIV, "lk.spiritbrake", "0"),
         note(118000, BULWARK, "lk.stand", "quake"),
         note(118000, SHIV, "lk.stand", "quake"),
         note(118200, ARCANE, "lk.stand", "quake"),
@@ -639,16 +642,76 @@ class Infest(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_infest, load(infest_pull())), (
             "INFEST\n"
-            "  each Infest: when it landed, members hit, cleared past 90% (median and longest hold), died with it"
-            " on, healer mana at the cast\n"
+            "  each Infest that killed or was held at the end: when it landed, members hit, cleared past 90% (median"
+            " and longest hold), died with it on, healer mana at the cast\n"
             "    0:07.000  4 hit, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the end; healer mana 80-80%\n"
-            "    0:29.500  1 hit, 1 cleared (2.0 s, 2.0 s), 0 died with it; healer mana 60-60%\n"))
+            "    1 more everyone cleared (2.0 s, 2.0 s); healer mana 60-60%\n"))
 
     def test_a_pull_with_no_infest_says_so(self):
         self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))
 
     def test_summary_prints_it(self):
-        self.assertEqual(lk.SUMMARY, ("shamblings", "shockwave", "infest"))
+        self.assertEqual(lk.SUMMARY, ("shamblings", "shockwave", "spirits", "infest"))
+
+
+CENTRE = (503.63, -2124.66)
+
+
+def spot(degrees: float, radius: float) -> tuple[float, float]:
+    angle = math.radians(degrees)
+    return CENTRE[0] + radius * math.cos(angle), CENTRE[1] + radius * math.sin(angle)
+
+
+def frame(when: int, rows: tuple) -> dict:
+    return {"t": when, "e": "snap",
+            "u": [[guid, x, y, 840.86, 0.0, health, 0.0, victim, 0, 0, 0, 0, 1, 0.0]
+                  for guid, (x, y), victim, health in rows]}
+
+
+def blow(when: int, guid: int, source: int) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": source, "rewind": [[when, source, 0, 30000]]}
+
+
+def spirit_pull() -> list[dict]:
+    middle = spot(0, 51)
+    return pull() + [
+        frame(60000, ((BULWARK, spot(-7, 62), 0, 100.0), (BASTION, spot(7, 62), 0, 100.0),
+                      (MEND, middle, 0, 100.0))),
+        frame(64000, ((RAGING, middle, 0, 100.0),)),
+        frame(67500, ((RAGING, middle, ARCANE, 100.0),)),
+        frame(68000, ((RAGING, middle, BULWARK, 90.0),)),
+        frame(72000, ((RAGING, middle, SHIV, 60.0),)),
+        frame(73000, ((RAGING, middle, BULWARK, 50.0),)),
+        frame(90000, ((RAGING, middle, BULWARK, 2.0),)),
+        blow(67800, ARCANE, RAGING),
+        blow(72500, SHIV, RAGING),
+        blow(100000, BASTION, RAGING),
+        {"t": 70000, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48782, "a": 70000, "oh": 5000},
+        {"t": 71000, "e": "heal", "s": ARCANE, "d": BASTION, "sp": 48782, "a": 9000, "oh": 0},
+    ]
+
+
+class Spirits(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_spirits, load(spirit_pull())), (
+            "SPIRITS\n"
+            "  each Raging Spirit: how long until a tank held it, the members it left a live tank for, its end\n"
+            "    1:04.000  Raging Spirit 975  on a tank after 4.0 s; 1 flip(s) to melee 1; gone 1:30.000\n"
+            "  deaths to spirits: 1 before a tank held it, 1 after it left a live tank, 1 while a tank held it\n"
+            "  spirit tanks per winter: healing from healers, the nearest living healer (median), death\n"
+            "    winter1  Bulwark at (-7, 62) 1.0k/s, healer 13 yd; Bastion at (7, 62) 0.0k/s, healer 13 yd,"
+            " died 1:40.000\n"
+            "  lk.spiritbrake: 1 DPS braked on a spirit 1 time(s), 0:01.500 in all\n"))
+
+    def test_a_spirit_whose_tank_died_reads_so(self):
+        records = spirit_pull() + [frame(95000, ((BULWARK, spot(-7, 62), 0, 0.0),)),
+                                   frame(96000, ((RAGING, spot(0, 51), MEND, 2.0),)), blow(97000, MEND, RAGING)]
+        self.assertIn("1 after it left a live tank, 2 after its tank died\n", printed(lk.show_spirits, load(records)))
+
+    def test_a_pull_with_no_spirit_says_so(self):
+        out = printed(lk.show_spirits, load(phase_one_only()))
+        self.assertIn("  no Raging Spirit in the snapshots\n  deaths to spirits: none\n", out)
+        self.assertIn("  lk.spiritbrake: no DPS braked on a spirit\n", out)
 
 
 class Traps(unittest.TestCase):
