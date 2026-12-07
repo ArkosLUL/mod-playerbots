@@ -7,6 +7,7 @@
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
+    the_lich_king.py <file> --shamblings   each Shambling's victims by role, and non-tank casts on the adds
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
@@ -40,6 +41,9 @@ What the generic views miss here:
   each bot did about it.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank.
+- **`--shamblings` reads victims off the snapshots**, no probe: each Shambling's time on a tank, on
+  another member and on anything else (a pet, Army of the Dead ghouls), and the casts non-tank members
+  aimed at Shamblings and ghouls, which nothing but a tank should touch. `--summary` prints it.
 """
 from __future__ import annotations
 
@@ -102,6 +106,10 @@ DEFILE_CAST_MS = 2000
 # the duty tick that notes a run can trail the cast's end
 DEFILE_TAIL_MS = 1000
 
+DRUDGE_GHOUL = 37695
+SHAMBLING_HORROR = 37698
+SNAP_VICTIM = 7
+ADD_CAST_LIMIT = 4
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
 VILE_SPIRIT = 37799
@@ -463,15 +471,88 @@ def show_plague(trace: Trace) -> None:
 def show_adds(trace: Trace) -> None:
     if refuse(trace, "ADDS"):
         return
-    enrages = sum(applied(trace, ENRAGE, False).values())
+    enrages = cast_count(trace, ENRAGE)
     shots = cast_count(trace, TRANQUILIZING_SHOT, roster_only=True)
-    frenzies = sum(applied(trace, FRENZY, False).values())
+    frenzies = cast_count(trace, FRENZY)
     print(f"  Shambling Enrage {enrages} time(s), Tranquilizing Shot cast {shots} time(s), Frenzy {frenzies} time(s)")
     show_duty(trace, "lk.enrage", "Enrage calls, the Shamblings", ruled=False)
     if not heroic(trace) and "lk.stun" not in emitted_keys(trace):
         print("  lk.stun: Frenzy is heroic only")
         return
     show_duty(trace, "lk.stun", "Frenzy stuns called, the units", ruled=False)
+
+
+def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per Shambling: `(t, victim)` at each snapshot that carries it, 0 while it has none."""
+    out: dict[int, list[tuple[int, int]]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) > SNAP_VICTIM and trace.entries.get(row[0]) == SHAMBLING_HORROR:
+                out.setdefault(row[0], []).append((rec["t"], row[SNAP_VICTIM]))
+    return out
+
+
+def victim_kind(trace: Trace, victim: int) -> str:
+    if victim not in roster_guids(trace):
+        return "other"
+    return "tank" if trace.role(victim) == "tank" else "non-tank"
+
+
+def victim_label(trace: Trace, victim: int) -> str:
+    kind = victim_kind(trace, victim)
+    return f"{icc.who(trace, victim)} ({trace.role(victim) if kind != 'other' else 'not a member'})"
+
+
+def add_casts(trace: Trace, entry: int) -> collections.Counter:
+    """Per `(caster, spell)`: casts by non-tank members aimed at a unit of `entry`."""
+    roster = roster_guids(trace)
+    return collections.Counter(
+        (rec["s"], rec.get("sp")) for rec in trace.of("cast")
+        if rec.get("s") in roster and trace.role(rec["s"]) != "tank"
+        and trace.entries.get(rec.get("tgt")) == entry)
+
+
+def show_add_casts(trace: Trace, entry: int, what: str, top: bool) -> None:
+    casts = add_casts(trace, entry)
+    by_role: collections.Counter = collections.Counter()
+    for (caster, _), count in casts.items():
+        by_role[trace.role(caster)] += count
+    print(f"  non-tank casts on {what}: {counted(by_role)}")
+    if not top or not casts:
+        return
+    most = sorted(casts.items(), key=lambda item: (-item[1], trace.name(item[0][0]), item[0][1] or 0))
+    print("    most: " + ", ".join(f"{trace.name(caster)} {trace.spells.get(spell, spell)} {count}"
+                                   for (caster, spell), count in most[:ADD_CAST_LIMIT]))
+
+
+def show_shamblings(trace: Trace) -> None:
+    if refuse(trace, "SHAMBLINGS"):
+        return
+    rows = shambling_victims(trace)
+    if rows:
+        print("  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes")
+    else:
+        print("  no Shambling in the snapshots")
+    for unit, samples in sorted(rows.items(), key=lambda item: item[1][0][0]):
+        held: collections.Counter = collections.Counter()
+        first = emerged = changes = last = 0
+        for (when, victim), (after, _) in zip(samples, samples[1:] + [samples[-1]]):
+            if not victim:
+                continue
+            if not first:
+                first = victim
+                emerged = when
+            changes += bool(last) and victim != last
+            last = victim
+            held[victim_kind(trace, victim)] += after - when
+        name = f"{trace.name(unit)} {unit & COUNTER_MASK}"
+        if not first:
+            print(f"    {name}  never had a victim")
+            continue
+        spent = " / ".join(clock(held[kind]) for kind in ("tank", "non-tank", "other"))
+        print(f"    {clock(emerged)}  {name}  first {victim_label(trace, first)}; {spent}; {changes} change(s)")
+    show_add_casts(trace, SHAMBLING_HORROR, "Shamblings", True)
+    show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
 
 def show_traps(trace: Trace) -> None:
@@ -691,6 +772,7 @@ SECTIONS = (
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns", show_adds),
+    ("shamblings", "each Shambling's victims by role, and non-tank casts on the adds", show_shamblings),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
@@ -700,10 +782,11 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("shamblings",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
