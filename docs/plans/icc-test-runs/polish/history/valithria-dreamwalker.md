@@ -334,3 +334,90 @@ heroic Acid Burst deaths (5), since more zombies now burst beside their kiter.
    longer.
 
 **Shared code:** none touched.
+
+## Round 6 (traces on `a0320f695`)
+
+**Read:** w133c reports `w133c-valithria-dreamwalker-25n-job2.md`, `-25h-job3.md` (30 valid pulls
+each, but they list 29 and 24; regenerated with `raidtest.py report --head a0320f695 --pulls 1` for
+all 30), w131's 60 on `4f95646ef` for the verdict. Over each build's 60 traces: deaths by mechanic
+per composition, `--abominations`, `--lives`. On `a0320f695` also zombie target switches and their
+cause (heal, taunt, targeting), the zombie kills' last 8 s, every Gut Spray application against the
+abomination's target, distance and bearing, and Twisted Nightmares stacks at death, in-dream damage
+against healing, and dreamers' casts by class.
+
+**Deaths a pull by mechanic:**
+
+- 25N A: abomination 9.3, Gut Spray 3.9, zombie 3.9, archmage melee 3.5, worm 3.4, Lay Waste 3.1,
+  Volley 2.8; B: 11.7, zombie 4.8, worm 3.5, Gut Spray 3.4, archmage 1.9; C: 9.1, zombie 5.4, worm
+  4.5, Gut Spray 3.5, Volley 3.0.
+- 25H A: abomination 11.9, zombie 7.4, worm 4.2, Gut Spray 3.7, Twisted Nightmares 1.2; B: 11.2,
+  zombie 8.1, worm 3.6, Gut Spray 2.7, Twisted Nightmares 1.9; C: 10.2, zombie 6.7, worm 6.3, Gut
+  Spray 3.0, Twisted Nightmares 1.4.
+
+**Previous fix (round 5): heroic zombies worked in every composition; worms mixed.**
+
+- Heroic zombie melee a pull, `4f95646ef` → `a0320f695`: A 12.6 → 7.4, B 9.5 → 8.1, C 13.6 → 6.7;
+  zombie life 29 → 16 s, killer age 28 → 19 s, targeted 13% → 24%, never-targeted killers 111 → 53.
+- Worm melee a pull: 25N A 5.1 → 3.4, B 5.2 → 3.5, C 4.0 → 4.5; 25H A 5.2 → 4.2, B 7.0 → 3.6,
+  C 4.9 → 6.3. Worm life 9 → 5 s (25N), 9 → 7 s (25H), but the killers are still never targeted
+  (94 of 114, 122 of 141), 11 s old, a median 7 worms up; at the kills the bots' commonest pick was
+  suppressers in 56/57 (25N/25H), skeletons in 35/49, worms in only 22/35. 25N worm deaths before
+  4:00 53 → 55, 4:00-6:00 29 → 8.
+- Costs, one build so no regression call: 25H abomination melee 8.6 → 11.1 a pull (held by none 186
+  → 270, after both tanks' first deaths 150 → 214); 25N archmage melee 49 → 77, Volley 47 → 74, Lay
+  Waste 58 → 71; 25H Acid Burst 5 → 10.
+
+**Picked: Gut Spray (202), with Twisted Nightmares (47) as a small independent second.** Abominations
+and 25N zombies rank above it but need a kill-order call (questions 1 and 2); worms already moved.
+
+- Gut Spray: 1220 applications at 25N (tank 735, melee 361), 946 at 25H; cleanses work (nearly all
+  off before 11 s). Deaths 25N melee 44, tank 25, ranged 25, heal 14; 25H melee 42, tank 29, ranged
+  17, heal 6. Melee hit while not its target, 25N/25H: in its cone while on another add 208/173,
+  within 2.2 yd on another add 68/47, within 2.2 yd while attacking it 60/60 (at its back ~1.2 yd
+  out). A held abomination's spray hit bystanders in 110 of 735 casts at 25N (271 hit), 79 of 544 at
+  25H (192); they were on that abomination 82/77, suppressers 67/37, archmages 43/45, skeletons 43/21.
+- Root cause: nothing moved a non-tank out of it. `Danger` (`ValithriaHazards.cpp:96-112` on
+  `a0320f695`) knew columns and bursts only, and the generic `SetBehindTargetAction`
+  (`MovementActions.cpp:2906`) parks melee at max(distance, melee range / 2) less both reaches,
+  1.2-1.5 yd from an abomination's centre, where the cone hits at any bearing (boundary radius at
+  least 2 yd; engine pitfalls).
+- Twisted Nightmares: all 47 on portal healers, 27 inside Dream State at 12-24 stacks, below the
+  25-stack skip. Inside dreams the DoT dealt 14.5M against 14.6M healing received. Shaman portal
+  healers cast 1263 times in dreams, 1063 of them totems (Flametongue 344, Mana Spring 289, Stoneskin
+  251, Wrath of Air 189) against Riptide 42, Chain Heal 24, Healing Wave 22; deaths to it per
+  portal-healer seat: shaman 20 of 29 (16 in a dream), priest 12 of 21, paladin 12 of 20, druid 3 of
+  20. Root cause: the generic totem nodes keep firing in Dream State, where a flying shaman leaves its
+  totems behind.
+
+**Fix:**
+
+- `ValithriaHazards.cpp`: a third danger, `spray` (boss doc, Duties: Spray dodge): within 2.75 yd
+  of an abomination on someone else, or in its cone widened to 120°, a bot walks forced to the
+  nearest of 4 collision-checked spots clear of every cone (140°) and core (3.25 yd): melee round
+  their target in reach, off its front; ranged round themselves in spell reach; healers near her.
+  Spots may lie past the 30 yd disc, as abominations sit 24-45 yd out. A human is never moved.
+- `ValithriaMultipliers`: `icc valithria dream totems` zeroes every totem cast and Call of the
+  Elements in Dream State.
+- Reader `--spray` (not in `SUMMARY`), test added.
+
+**Next window should show:** `vd.dodge spray` spans; melee bystander hits in `--spray` well under
+341 (25N) and 296 (25H) over 30 pulls; Gut Spray deaths under 3.6 a pull at 25N and 3.1 at 25H,
+melee's under 44 and 42; no damage cost: abomination lives (median 39 s 25N, 46 s 25H) and
+abomination melee not up. No totem cast inside Dream State; Twisted Nightmares deaths under 47,
+shamans' under 20.
+
+**Questions for the user:**
+
+1. **Abominations ahead of archmages** (round 5, still open). Abomination melee since rose to 11.1 a
+   pull at 25H and stays 9-12 everywhere, most with no tank holding one; still recommended: ahead,
+   at both difficulties.
+2. **On normal, zombies ahead of archmages?** Zombie melee is 4.7 a pull at 25N and isn't a bot
+   bug: zombies follow threat, so each changes victim ~6.6 times, mostly to a healer that healed (596
+   switches) or a tank that taunted it off one (325); 97 of 141 victims had kited in their last 8 s,
+   26 never did (it turned on them in reach). Heroic's ranged-on-zombies-third (decision 26) cut
+   zombie melee there by over a third. Choice: at 25N and 10N ranged take zombies right after worms
+   (skeleton, suppresser, worm, zombie, archmage, abomination; with question 1 also yes,
+   abominations before archmages), or keep them last. Recommended: yes; the cost is archmages
+   living longer, whose deaths already rose (archmage melee 77, Volley 74 over 30 pulls).
+
+**Shared code:** none touched.

@@ -341,6 +341,10 @@ class Adds(unittest.TestCase):
             "    Bulwark         owned 1, skeleton 1\n"
             "    Shiv            skeleton 1, abomination 1\n"
             "\n"
+            "  damage dealers' live time per pick\n"
+            "    melee   skeleton 4%, abomination 96%\n"
+            "    ranged  skeleton 87%, zombie 13%\n"
+            "\n"
             "  vd.tank per bot tank: the abominations it held, from when\n"
             "    Bulwark         Gluttonous Abomination 0:05.000, released 1:00.000\n"))
 

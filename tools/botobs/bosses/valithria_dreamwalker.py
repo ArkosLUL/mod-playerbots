@@ -8,7 +8,7 @@
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
-    valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
+    valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
@@ -42,7 +42,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `suppresser`, `worm`, `archmage`, `zombie`, `abomination`) or
+  abomination), the tier (`skeleton`, `suppresser`, `zombie`, `worm`, `abomination`, `archmage`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
@@ -90,7 +90,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "suppresser", "worm", "archmage", "zombie", "abomination", "none")
+TIERS = ("skull", "owned", "skeleton", "suppresser", "zombie", "worm", "abomination", "archmage", "none")
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -546,6 +546,21 @@ def show_lives(trace: Trace) -> None:
         print(f"    {row['kind']:<12}  {row['seen']:>4}  {len(lives):>4}  {life}  {len(kills):>5}  {age}  {share:>8}")
 
 
+def pick_time(trace: Trace) -> dict[str, collections.Counter]:
+    end = icc.pull_end(trace)
+    dead = first_deaths(trace)
+    time = {"melee": collections.Counter(), "ranged": collections.Counter()}
+    for guid, spans in holder_spans(trace, "vd.target", end).items():
+        counts = time.get(trace.role(guid))
+        if counts is None:
+            continue
+        for value, start, stop in spans:
+            alive = min(stop, dead.get(guid, end)) - start
+            if alive > 0:
+                counts[value] += alive
+    return time
+
+
 def show_adds(trace: Trace) -> None:
     if refuse(trace, "ADDS"):
         return
@@ -554,6 +569,11 @@ def show_adds(trace: Trace) -> None:
         print("  vd.target per bot: spans of each pick\n")
         for guid, counts in by_name(trace, targets):
             print(f"    {trace.name(guid):<14}  {counted(counts, TIERS)}")
+        print("\n  damage dealers' live time per pick")
+        for role, counts in pick_time(trace).items():
+            total = sum(counts.values())
+            shares = ", ".join(f"{key} {counts[key] / total:.0%}" for key in TIERS if counts[key])
+            print(f"    {role:<6}  {shares or '-'}")
     else:
         print("  vd.target never written")
     tanks = holder_spans(trace, "vd.tank", icc.pull_end(trace))
@@ -762,7 +782,7 @@ SECTIONS = (
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
-    ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
+    ("adds", "resolver tiers per bot, damage dealers' time on each, abominations' tanks", show_adds),
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
