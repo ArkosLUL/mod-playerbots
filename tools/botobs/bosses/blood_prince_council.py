@@ -977,10 +977,6 @@ def death_mechanic(trace: Trace, death: dict) -> str:
 
 
 def standin_rows(trace: Trace) -> list[dict]:
-    """Per member outside the tank role that held Keleseth's bit, by its first hold: `cls`, `start`, `held`
-    (ms over all its holds), `stacks` (its Shadow Resonance beams as each Empowered Shadow Lance on it landed
-    while it held him), and `died`/`by` for its first death from its first hold until FLICK_LANCE_TAIL_MS
-    past its last, else None."""
     owners = {guid: spans for guid, spans in owned_intervals(trace, KELESETH_BIT).items()
               if trace.role(guid) != "tank"}
     if not owners:
