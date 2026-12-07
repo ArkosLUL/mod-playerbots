@@ -93,7 +93,18 @@ shadows carrier. 27, each shaman bot drops Tremor Totem where its party
 stands, a pulse just after each Incite Terror, the party within 30 yd of it
 through the fear, its earth totem back after.
 
-**Open questions:** none; Round 2's two were answered by decisions 20 and 21.
+**Open questions:**
+
+1. The ward keeper at 10-man (decision 21). On `0f8518b8e` (25-man) the last
+   Swarming Shadows warning came 8.1-9.7 s before the first Incite Terror (no
+   carrier mid-trail, 0 of 60) and 0.5-3.4 s before the second (59 of 59). At
+   10-man her first walk starts 3 s earlier on the same shadows timer and the
+   next comes 120 s after, not 100 s, so the first fear should land on a
+   carrier with 1-2.5 s of trail left and the second on none (projected from
+   the core timers, no 10-man trace yet): the keeper skips its own first-fear
+   ward and never spends it. Options: a keeper at 25-man only; or the keeper
+   wards the first unguarded carrier at any fear (25-man unchanged).
+   Recommended: the second.
 
 ## Round 3 (build `0f8518b8e`)
 

@@ -15,6 +15,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "ShamanActions.h"
 #include "Timer.h"
 
 using namespace IccBloodQueen;
@@ -58,7 +59,8 @@ float IccBqlSplashMultiplier::GetValue(Action* action)
 
 float IccBqlAntiFearTotemGuardMultiplier::GetValue(Action* action)
 {
-    if (bot->getClass() == CLASS_SHAMAN && dynamic_cast<CastSpellAction*>(action) && IsBqlTremorPending(botAI))
+    if (bot->getClass() == CLASS_SHAMAN && dynamic_cast<CastSpellAction*>(action) &&
+        (IsBqlTremorPending(botAI) || (dynamic_cast<CastCallOfTheElementsAction*>(action) && FearWindowActive())))
         return 0.0f;
 
     return RaidAntiFearTotemGuardMultiplier::GetValue(action);

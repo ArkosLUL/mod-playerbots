@@ -159,7 +159,6 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(129100, MEND, "bql.massdispel", "0"),
         aura(131200, BULWARK, 73070, 1),
         aura(131300, ARKOS, 73070, 1),
-        # Arcane keeps its Fear Ward; Mend walks to node 37 for Tremor Totem, covering Shiv and Arkos.
         note(50, ARCANE, "bql.wardkeeper", "1"),
         note(119000, MEND, "bql.tremor", "37"),
         note(119000, SHIV, "bql.tremorparty", f"{MEND}"),
@@ -306,13 +305,10 @@ def carriers() -> list[dict]:
 
 
 def keeper_ward() -> list[dict]:
-    """Arcane, the ward keeper, puts its Fear Ward on Shiv on her walk."""
     return [{"t": 126500, "e": "aura", "d": SHIV, "s": ARCANE, "sp": 6346, "r": 0}]
 
 
 def tremors() -> list[dict]:
-    """Mend drops Tremor Totem 11 s before the fear, then again 1.2 s before it: that drop's first pulse
-    lands 1.8 s after the fear, as Shiv's fear ends; Arkos runs his out."""
     return [
         {"t": 1, "e": "spell", "sp": 8143, "n": "Tremor Totem"},
         {"t": 116000, "e": "cast", "s": MEND, "sp": 8143, "tgt": MEND},
