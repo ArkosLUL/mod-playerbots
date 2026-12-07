@@ -253,7 +253,8 @@ def grab_rows(trace: Trace) -> dict:
                     spell_name(trace, rec["sp"]) for rec in casts if rec["tgt"] == row[0] and rec["s"] in sources
                     and when - GRAB_LOOKBACK_MS <= rec["t"] <= when))
                 switches.append({"t": when, "target": target, "label": label, "spells": spells})
-            last[row[0]] = target
+            if target:
+                last[row[0]] = target
     by_caster: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     for rec in casts:
         label = grab_label(trace, rec["s"], kiter_at_time(rec["t"]), tank)

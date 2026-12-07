@@ -214,6 +214,11 @@ class Grabs(unittest.TestCase):
     def test_an_ooze_never_on_the_kiter_is_no_switch(self):
         self.assertEqual(rf.grab_rows(load(pull()))["switches"], [])
 
+    def test_a_moment_on_nobody_still_counts_the_switch(self):
+        rows = rf.grab_rows(load(pull() + [snap(16000, 0, AEGIS), snap(17000, ARCANE, AEGIS)]))
+        self.assertEqual([(row["t"], row["target"], row["label"]) for row in rows["switches"]],
+                         [(17000, ARCANE, "ranged")])
+
     def test_section(self):
         self.assertEqual(printed(rf.show_grabs, load(grab_pull())), (
             "GRABS\n"

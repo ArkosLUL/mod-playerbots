@@ -102,8 +102,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   tank holding him, else him. Area damage from a damage dealer but the kiter is held while an ooze is within
   15 yd of it or its target. Army of the Dead (ghouls taunt the oozes), Death Grip (all three are grip
   immune), debuffs on other attackers and a warrior's Taunt, Heroic Throw and Shockwave on a snare target
-  (an ooze chasing a non-tank; `icc rotface ooze grabs`) are held. The kiter's pet attacks him, never the kited ooze: there it would pull the ooze off a
-  kiter that can't reach it, and die to its swings.
+  (an ooze chasing a non-tank; `icc rotface ooze grabs`) are held. The kiter's pet attacks him, never the
+  kited ooze: there it would pull the ooze off a kiter that can't reach it, and die to its swings.
 - **Tank defensives** (`rf.defensive`): a tank kiter under a Big Ooze of 4 stacks within 6 yd, a damage
   dealer kiter under any within 6 yd (its physical buttons), the kiter gassed with its ooze within 20 yd,
   any tank under 40%; class buttons held to 25%. A human tank gets the same as calls (`rf.humancall`).
