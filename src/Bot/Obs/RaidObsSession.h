@@ -170,6 +170,7 @@ struct BotTrace
     bool scriptedWipe = false;
     float lastHpPct = 0.0f;
     uint32 lastHpMs = 0;
+    uint32 lastMaxHp = 0;
     // Everything this bot has landed on something outside the raid, running total. Cumulative rather
     // than a per-snapshot delta, so a coalesced or dropped sample costs nothing and any window still
     // differences cleanly out of two snapshots.

@@ -14,7 +14,7 @@ from .trace import COVERAGE_COLUMNS, DUPLICATE_DEATH_MS, Trace, clock, roster_gu
 VERIFY_UNIT_FIELDS = {
     "dmg": ("s", "d"), "heal": ("s", "d"), "abs": ("d", "s"), "aura": ("d", "s"),
     "cast": ("s", "tgt"), "act": ("g",), "veto": ("g",), "move": ("g", "tgt"),
-    "note": ("g",), "death": ("g", "killer"),
+    "note": ("g",), "death": ("g", "killer"), "mhp": ("g",),
 }
 VERIFY_SPELL_FIELDS = {
     "dmg": ("sp",), "heal": ("sp",), "abs": ("sp",), "aura": ("sp",), "cast": ("sp",), "haz": ("sp",),
@@ -133,12 +133,12 @@ def verify_checks(trace: Trace) -> list[tuple[str, int, list[str]]]:
     # if the post-hit reading ever wins, the field has flipped and every death rewind is off by a hit.
     landed_on, left_behind = [], []
     for guid, rows in hits.items():
-        pool = trace.maxhp.get(guid)
-        if not pool or guid not in roster:
+        if guid not in roster:
             continue
-        touched = healed.get(guid, set())
+        touched = healed.get(guid, set()) | {stamp for stamp, _ in trace.pools.get(guid, ())}
         for (t0, first, hp0), (t1, second, hp1) in zip(rows, rows[1:]):
-            if t1 - t0 > 500 or hp0 - hp1 <= 0.05:
+            pool = trace.maxhp_at(guid, t0)
+            if not pool or t1 - t0 > 500 or hp0 - hp1 <= 0.05:
                 continue
             if any(t0 < when <= t1 for when in touched):
                 continue
