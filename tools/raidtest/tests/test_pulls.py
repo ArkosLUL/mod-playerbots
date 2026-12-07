@@ -296,6 +296,8 @@ class CauseTest(unittest.TestCase):
         trace = FakeTrace()
         self.assertEqual(pulls.death_cause(trace, {"g": 1, "cause": "reset"}), "the wipe command")
         self.assertIn("script", pulls.death_cause(trace, {"g": 1, "cause": "self"}))
+        self.assertEqual(pulls.death_cause(trace, {"g": 1, "killer": 2, "cause": "script"}),
+                         "a script kill by Boss, no blow recorded")
         self.assertEqual(pulls.death_cause(trace, {"g": 1, "blow": [1, 500]}), "its own blow: a fall, lava or .die")
         self.assertEqual(pulls.death_cause(trace, {"g": 1, "killer": 2, "blow": [2, 500]}), "Boss")
         biting_cold = {"g": 1, "killer": 1, "blow": [1, 1087],
@@ -315,6 +317,8 @@ class CauseTest(unittest.TestCase):
         trace = FakeTrace()
         self.assertEqual(pulls.death_mechanic(trace, {"g": 1, "cause": "reset"}), "the wipe command")
         self.assertEqual(pulls.death_mechanic(trace, {"g": 1, "cause": "self"}), "a script kill")
+        scripted = {"g": 1, "killer": 2, "cause": "script", "rewind": [[1, 2, 62188, 10]]}
+        self.assertEqual(pulls.death_mechanic(trace, scripted), "killed by Boss")
         self.assertEqual(pulls.death_mechanic(trace, {"g": 1, "blow": [1, 500]}), "its own blow")
         self.assertEqual(pulls.death_mechanic(trace, {"g": 1, "killer": 2, "blow": [2, 500]}), "killed by Boss")
         biting_cold = {"g": 1, "killer": 1, "blow": [1, 1087], "rewind": [[181924, 1, 62188, 1087]]}

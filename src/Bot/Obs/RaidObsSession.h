@@ -282,6 +282,7 @@ public:
 
     std::vector<ObjectGuid> roster;
     std::unordered_set<uint64> seenUnits;
+    std::unordered_set<uint64> guidNamedUnits;
     std::unordered_set<uint32> seenSpells;
     std::unordered_set<ObjectGuid> watched;
     // NPC entries an encounter asked for: the roster's hits on them are logged like hits on a player.
@@ -309,6 +310,7 @@ public:
     // Same, for a record built before this session existed. Shares `seenUnits`, so a pre-roll pet
     // still alive at the pull is not written twice.
     void EnsureUnitRecord(uint64 key, std::string const& fields);
+    void EnsureCaster(Unit* caster, ObjectGuid guid);
     void EnsureSpell(uint32 spellId);
     bool Tracks(Unit* unit);
 

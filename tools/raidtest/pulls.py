@@ -110,6 +110,8 @@ def death_cause(trace: Trace, death: dict) -> str:
         return "the wipe command"
     if cause == "self":
         return "a script kill, no blow recorded"
+    if cause == "script":
+        return f"a script kill by {trace.name(death.get('killer'))}, no blow recorded"
     if own_blow(death):
         spell = own_blow_spell(death)
         return f"its own {trace.spell(spell)}" if spell else "its own blow: a fall, lava or .die"
@@ -127,6 +129,8 @@ def death_mechanic(trace: Trace, death: dict) -> str:
         return "the wipe command"
     if cause == "self":
         return "a script kill"
+    if cause == "script":
+        return f"killed by {trace.name(death.get('killer'))}"
     if own_blow(death):
         spell = own_blow_spell(death)
         return f"its own {trace.spell(spell)}" if spell else "its own blow"

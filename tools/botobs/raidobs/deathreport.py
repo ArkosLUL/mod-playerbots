@@ -148,6 +148,8 @@ def death_block(trace: Trace, death: dict, index: int, brief: bool) -> None:
         # Yogg's Insane running out, the Brain killing whoever hits it early. Falling or lava does pass
         # DealDamage, and reads as a blow from the victim itself.
         print("     killed by a script, no blow recorded")
+    elif cause == "script":
+        print(f"     killed by {trace.name(death.get('killer'))} through a script, no blow recorded")
     elif own_blow(death):
         spell = own_blow_spell(death)
         if spell:

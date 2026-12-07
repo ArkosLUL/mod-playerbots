@@ -6,9 +6,11 @@
 
 #include "RaidObsSession.h"
 
+#include "CharacterCache.h"
 #include "Creature.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
+#include "ObjectMgr.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -357,6 +359,88 @@ void ObsSession::EnsureUnitRecord(uint64 key, std::string const& fields)
 {
     if (!key || fields.empty() || !seenUnits.insert(key).second)
         return;
+
+    Emit(getMSTime(), "unit", fields);
+}
+
+static PetStable::PetInfo const* StabledPet(Map* map, uint32 petNumber, uint64& owner)
+{
+    if (!map)
+        return nullptr;
+
+    Map::PlayerList const& players = map->GetPlayers();
+    for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+    {
+        Player* player = itr->GetSource();
+        PetStable const* stable = player ? player->GetPetStable() : nullptr;
+        if (!stable)
+            continue;
+
+        PetStable::PetInfo const* found = nullptr;
+        if (stable->CurrentPet && stable->CurrentPet->PetNumber == petNumber)
+            found = &*stable->CurrentPet;
+
+        for (Optional<PetStable::PetInfo> const& slot : stable->StabledPets)
+            if (!found && slot && slot->PetNumber == petNumber)
+                found = &*slot;
+
+        for (PetStable::PetInfo const& info : stable->UnslottedPets)
+            if (!found && info.PetNumber == petNumber)
+                found = &info;
+
+        if (found)
+        {
+            owner = GuidKey(player->GetGUID());
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
+void ObsSession::EnsureCaster(Unit* caster, ObjectGuid guid)
+{
+    if (caster)
+    {
+        EnsureUnit(caster);
+        return;
+    }
+
+    uint64 const key = GuidKey(guid);
+    if (!key || seenUnits.count(key) || !guidNamedUnits.insert(key).second)
+        return;
+
+    std::string name = "?";
+    uint32 entry = 0;
+    uint64 owner = 0;
+    // pet guids keep the pet number in the entry slot, a template lookup on it finds the wrong creature
+    if (guid.IsPet())
+    {
+        if (PetStable::PetInfo const* pet = StabledPet(map, guid.GetEntry(), owner))
+        {
+            entry = pet->CreatureId;
+            name = pet->Name;
+        }
+    }
+    else if (guid.IsPlayer())
+        sCharacterCache->GetCharacterNameByGuid(guid, name);
+    else if (guid.IsGameObject())
+    {
+        if (GameObjectTemplate const* info = sObjectMgr->GetGameObjectTemplate(guid.GetEntry()))
+            name = info->name;
+    }
+    else
+        entry = guid.GetEntry();
+
+    if (name.empty() || name == "?")
+        if (CreatureTemplate const* info = entry ? sObjectMgr->GetCreatureTemplate(entry) : nullptr)
+            name = info->Name;
+
+    std::string fields = "\"g\":" + std::to_string(key);
+    fields += ",\"en\":" + std::to_string(entry);
+    fields += ",\"n\":" + Quoted(name.empty() ? "?" : name);
+    if (owner)
+        fields += ",\"own\":" + std::to_string(owner);
 
     Emit(getMSTime(), "unit", fields);
 }

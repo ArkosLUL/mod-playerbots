@@ -257,6 +257,8 @@ void NoteAuraApplied(Unit* target, Aura* aura)
     state.stacks = aura->GetStackAmount();
     state.duration = aura->GetDuration();
     state.positive = info && info->IsPositive();
+
+    probe.Session().EnsureCaster(aura->GetCaster(), aura->GetCasterGUID());
 }
 
 void NoteAura(Unit* target, Aura* aura, bool removed)
@@ -316,10 +318,7 @@ void NoteAura(Unit* target, Aura* aura, bool removed)
     }
 
     s.EnsureSpell(spellId);
-
-    // Null once the caster is gone, which EnsureUnit handles. The guid below stays valid either way,
-    // so a caster that despawned before this fired keeps its bare number - the honest answer.
-    s.EnsureUnit(aura->GetCaster());
+    s.EnsureCaster(aura->GetCaster(), aura->GetCasterGUID());
 
     // trace.py fills skipped fields back in on load, keep its defaults in step with what's skipped here
     std::string fields = "\"d\":" + std::to_string(key);
@@ -566,11 +565,10 @@ void NoteDeath(Unit* unit, Unit* killer)
         fields += "," + std::to_string(blowAmount) + "]";
     }
 
-    // Both of these reach Unit::Kill without passing DealDamage, so there is no blow to point at and
-    // `killer` is the bot itself. Saying which one it was is the difference between a death worth
-    // reading and one that should never have been counted.
     if (!blowAmount && killer == unit)
         fields += trace.scriptedWipe ? ",\"cause\":\"reset\"" : ",\"cause\":\"self\"";
+    else if (!blowAmount)
+        fields += ",\"cause\":\"script\"";
 
     trace.killBlowSource = 0;
     trace.killBlowAmount = 0;

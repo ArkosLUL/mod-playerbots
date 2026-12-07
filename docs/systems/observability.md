@@ -315,14 +315,15 @@ damage before applying it and a heal after. So `dmg.hp` never reads 0, and `ok` 
 a hit was lethal; read as an outcome it shifts a death's trajectory down a row and hides the blow.
 
 **`cause` explains a death with no `blow`.** `Unit::Kill` called directly never reaches `DealDamage`,
-so the hook feeding `blow` never fires and `killer` is the victim itself: `reset` is the master's
-`wipe` command (`WipeAction`), `self` any other script's kill - Yogg's Insane running out, the Brain
-killing whoever hits it before its tentacles die. Falling, lava and `.die` on yourself do pass
-`DealDamage`, reading as a `blow` from the victim with no `dmg` row, since none reaches the combat log;
-`--verify` allows that. A self-cast spell (Biting Cold `62188`, Stone Grip `64292`) is a `blow` from the
-victim too, but logged: the rewind ends on the victim's row of the blow's amount, which
-`trace.own_blow_spell` names. `cause` is absent whenever there is a `blow`. `postmortem.py` numbers
-`--death N` over the others and counts resets separately.
+so the hook feeding `blow` never fires. With the victim as `killer`, `reset` is the master's `wipe`
+command (`WipeAction`), `self` any other script's kill - Yogg's Insane running out, the Brain killing
+whoever hits it before its tentacles die. From v18 `script` is a script's kill naming another
+`killer`: Blood-Queen kills whoever still has Uncontrollable Frenzy when she evades. Falling, lava
+and `.die` on yourself do pass `DealDamage`, reading as a `blow` from the victim with no `dmg` row,
+since none reaches the combat log; `--verify` allows that. A self-cast spell (Biting Cold `62188`,
+Stone Grip `64292`) is a `blow` from the victim too, but logged: the rewind ends on the victim's row
+of the blow's amount, which `trace.own_blow_spell` names. `cause` is absent whenever there is a
+`blow`. `postmortem.py` numbers `--death N` over the others and counts resets separately.
 
 **An aura that kills its owner when it comes off writes one death twice.** Yogg's Insane calls
 `Unit::Kill` from `OnRemove` and dying strips it, so the kill re-enters and `OnUnitDeath` fires nested
@@ -339,9 +340,11 @@ id — `aura.s`, `cast.tgt` and `NoteHazard` each shipped unswept once. Where no
 and `unitRecords` on the pre-roll ring, emitted at the drain through `EnsureSpell` /
 `EnsureUnitRecord` — and a unit record is built at sample time, because an expiring guardian (Army of
 the Dead ghouls, Mirror Images) is gone by the drain. A guid inside `note.txt` is the exception: free
-text the recorder cannot inspect, so `postmortem.py` joins it on read. **Open:** `NoteAuraApplied`
-sets the caster without `EnsureUnit`, so a same-tick aura from a caster that left the map can reach
-`death.auras` unnamed.
+text the recorder cannot inspect, so `postmortem.py` joins it on read. An aura outlives its caster,
+so both aura hooks name it through `EnsureCaster`, which from v18 names one gone from the map by its
+guid: a creature or gameobject from its template, a player from the character cache, a pet from its
+owner's pet stable with the owner, since a pet guid holds the pet number where others hold the
+entry. A unit that turns up later still gets its full record, which `Trace` reads over this one.
 
 **Emit per engine pass, not per verdict.** A pass walks several action nodes and reports a verdict for
 each, so no single verdict is news on its own. `act` and `veto` buffer until `BeginTick` closes the

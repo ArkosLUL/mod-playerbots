@@ -3610,6 +3610,21 @@ class RichFixture(unittest.TestCase):
         self.assertIn("killed by its own Biting Cold 62188\n", buffer.getvalue())
         self.assertNotIn("own blow", buffer.getvalue())
 
+    def test_a_script_kill_by_another_unit_names_its_killer(self):
+        trace = rich()
+        death = trace.of("death")[0]
+        killer = next(guid for guid in trace.names if guid != death["g"])
+        death.pop("blow", None)
+        death["killer"] = killer
+        death["cause"] = "script"
+        failed = [name for name, count, _ in verify_checks(trace) if count]
+        self.assertNotIn("a death carries a blow or a cause, never both", failed)
+
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            deathreport.death_block(trace, death, 0, True)
+        self.assertIn(f"killed by {trace.name(killer)} through a script", buffer.getvalue())
+
     def test_a_death_written_twice_is_caught(self):
         trace = rich()
         death = trace.of("death")[0]
