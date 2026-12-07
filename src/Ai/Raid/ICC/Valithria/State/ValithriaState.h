@@ -33,6 +33,7 @@ struct VdState
 {
     uint32 scanMs = 0;
     bool scanned = false;
+    RaidObs::ObsValue<uint8> health{"vd.health"};
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> zombies;
     std::vector<ObjectGuid> abominations;
@@ -49,6 +50,8 @@ struct VdState
     std::unordered_map<ObjectGuid, Position> claimSpot;
     RaidObs::ObsGuidMap<ObjectGuid> tank{"vd.tank"};
     std::unordered_map<ObjectGuid, ObjectGuid> snarer;
+    std::unordered_map<ObjectGuid, uint32> snaredMs;
+    std::unordered_map<ObjectGuid, uint32> snareFailMs;
     std::unordered_map<ObjectGuid, int8> kiteDir;
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
@@ -64,6 +67,7 @@ struct VdState
 
 VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);
 VdState const* VdStateOf(Player* bot);
+void MarkVdSnareCast(Player* bot, ObjectGuid const& zombie, bool cast);
 bool IsVdRtiUnchecked(PlayerbotAI* botAI);
 void TickVdEncounter(PlayerbotAI* botAI);
 void ResetVdEncounter(PlayerbotAI* botAI);

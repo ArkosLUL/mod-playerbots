@@ -6,12 +6,14 @@
 
 #include "ValithriaKite.h"
 
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "ObjectDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
@@ -25,7 +27,8 @@ namespace IccValithria
 namespace
 {
 constexpr float KITE_RANGE = 45.0f;
-constexpr float KITE_ZOMBIE_CLEAR = 6.0f;
+constexpr float KITE_END_CLEAR = 12.0f;
+constexpr float KITE_CLOSING_SLACK = 0.1f;
 
 struct OwnedMemo
 {
@@ -123,7 +126,9 @@ bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
 
     uint32 const now = getMSTime();
     Position const from = bot->GetPosition();
-    HazardCircle const chaser(zombie->GetPosition(), KITE_ZOMBIE_CLEAR);
+    float const reach = zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD;
+    float const gap = std::max(bot->GetExactDist2d(zombie) - KITE_CLOSING_SLACK, 0.0f);
+    HazardCircle const chaser(zombie->GetPosition(), std::min(reach, gap));
     std::vector<HazardCircle> bursts;
     for (Creature* other : Resolve(bot, st->zombies))
         if (other != zombie && ZombieDying(other))
@@ -131,7 +136,7 @@ bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
 
     auto const clear = [&](Position const& to)
     {
-        if (SegmentCrossesCircle(from, to, chaser) || to.GetExactDist2d(zombie) < 2.0f * KITE_ZOMBIE_CLEAR)
+        if (SegmentCrossesCircle(from, to, chaser) || to.GetExactDist2d(zombie) < KITE_END_CLEAR)
             return false;
 
         for (auto const& [guid, column] : st->columns)

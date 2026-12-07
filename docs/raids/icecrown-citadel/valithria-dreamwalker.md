@@ -20,7 +20,7 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Mana Void 71179/71741 | Archmage, on a mana user past 15 yd: a void 38068 burning mana within 6 yd every 0.5 s (71086, row 2100) for 36 s | Move out | Mana users step to 8.5 yd, finishing their cast first (`vd.void`) |
 | Suppression 70588 | Each suppresser channelling on her: -10% healing taken | Burn them, they have no threat | Tier 2 |
 | Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning | Nobody near a dying zombie | Everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
-| Zombie melee, Corrosion 70751 | Huge swings stacking -10% armour, 5 stacks; runs 5 yd/s against a player's 7 | Kite, snare with Chains of Ice, ranged only | Victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one; area damage held within 10 yd of one |
+| Zombie melee, Corrosion 70751 | Huge swings (30-60k on cloth at 25H) stacking -10% armour, 5 stacks, landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7 | Kite, snare with Chains of Ice, ranged only | Victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one; area damage held within 10 yd of one |
 | Gut Spray 70633 (row 2002) | Abomination, 10-13 s, 8 yd cone at its victim: nature DoT, +25% physical taken, disease | One tank, faced away; cleanse | Tank roster (`vd.tank`); generic melee stand behind; class cleanses; tank valve (`vd.defensive`) |
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them, off the healers | Tier 2; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
@@ -84,12 +84,16 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
 - **Kite**: a bot a zombie chases within 45 yd, unless it is a tank holding its abomination. It drops
   its cast, uses Nitro Boosts and walks forced along the ring, two points (30°) at a time away from
   the zombie, else three, one, or back the other way, boxed in the ring point farthest from it; legs
-  stay 6 yd off the zombie and clear of live columns and other zombies' bursts, and re-aim once their
-  point moves 2 yd. Meanwhile it only kites, dodges and frees itself; the freedom node runs above the
-  kite, which wins every tick a kiter walks.
-- **Snare**: per chasing unslowed zombie, the nearest non-healer bot with Chains of Ice (20 yd),
-  Concussive Shot (30) or Frost Shock (20) ready and in sight; ranged only, since `IccTryClassCC`'s
-  melee stuns and fears put bots in reach or scatter adds.
+  pass the zombie outside its running reach plus 2.5 yd (about 10), or, once inside that, never
+  closer than it already is, end 12 yd off it, keep clear of live columns and other zombies' bursts,
+  and re-aim once their point moves 2 yd. Meanwhile it only kites, dodges and frees itself; the
+  freedom node runs above the kite, which wins every tick a kiter walks.
+- **Snare**: per chasing zombie no slow holds (none ending over 1 s from now, or it runs at 90% of its
+  victim's speed or more, as under a decayed Chains of Ice), the nearest non-healer bot, not kiting,
+  with Chains of Ice (20 yd), Concussive Shot (30) or Frost Shock (20) ready, paid for and in sight:
+  `CanCastSpell` checks neither mana nor runes. A bot whose snare failed sits out 1.5 s, and a cast
+  holds its zombie's next election 1 s, a Concussive Shot's flight. Ranged only, since
+  `IccTryClassCC`'s melee stuns and fears put bots in reach or scatter adds.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
@@ -112,9 +116,9 @@ it flees 5 yd at most, against the dodges.
   the guides' healer on her; they heal her too while the raid is topped (instant-carry).
 - **Dream group**: Wowhead's refresh-then-gather; the lowest guid leads so every bot agrees.
 - **Fall**: a bot still airborne takes the fall a player would, not a snap.
-- **Ring kite**: on a ring a pursuer settles inside it and behind, about 17 yd at these speeds (outside
-  Acid Burst's 15 yd), and the kiter stays in heal range; a tank holding an abomination face-tanks
-  rather than drag it.
+- **Ring kite**: a normal zombie settles inside the ring and behind, about 17 yd (outside Acid Burst's
+  15 yd), and the kiter stays in heal range; a heroic one outruns the kiter unless slowed, so there
+  the kite rests on the snare. A tank holding an abomination face-tanks rather than drag it.
 - **Beacon on her** for raid healers and on heroic (WT and Wowhead heroic tips); Earth Shield stays on
   the tank, no guide asking for it on her and her rarely being hit.
 - **Volley is kicked** (both guides), and a kiter it still slows is freed, rather than the kite reversing.
@@ -136,22 +140,29 @@ Removed:
 - No push if she never reaches 80%, and no other healing cooldown is timed to it.
 - A kiter the Volley slows with no paladin or priest bot free in 30 yd stays slow.
 - Humans hold no duty; a bot may claim the portal a human takes, and claims again if one is left.
-- No ICC trace yet carries these probes, so nothing here is measured.
+- A heroic zombie outruns its victim while no snarer has it in range, as on its run in from the door.
 
-## Targets for the next pulls
+## Test runs
 
-25N first: `--heal` shows two raid healers and every other bot healer on `portal`; `--waves` has a
-claim per portal healer and each of them in Dream State inside its wave; `--dream` shows `refresh`
-then `cloud` or `gather`, `descend` before every window ends and no death inside one; `--adds` has
-skeletons and archmages first for every damage dealer and `owned` on each abomination's tank;
-`--zombies` shows kites ending without a death to Acid Burst or a zombie swing, a snare per zombie and
-a kick on most Volleys; `--push` has lust and Guardian Spirit inside the first open window. 25H: the
-same, plus no portal healer past 25 Twisted Nightmares and every paladin healer `her` in `vd.beacon`.
+Scenario `icc-valithria` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire set
+done, dropped between her door and bed at (4270, 2484, 365.35); DC tracks her combat trigger 38752,
+since she is friendly, starts the fight by engaging a Risen Archmage on the main tank, and counts a
+kill once her boss state reads done; the ICC zone buff is off. Two tanks and four healers at 25, two
+and two at 10.
+
+**Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
+No baseline: every pull on `71cd04ca2` wiped. 25N lasted 8:50-9:25: she passed 80% only at 6:20-7:40,
+and the adds' ramp then overran the raid (Lay Waste, abomination melee). 25H collapsed at 5:30-6:10
+after zombies had killed 12-20 a pull, healers included; she never reached 80%.
+
+**Open:** heroic zombies (the snare and kite rules above postdate `71cd04ca2`, unread); 25N's clock,
+since four healers heal her too slowly to beat the adds' ramp.
 
 ## What a trace answers
 
 | Key | Shape | Says |
 |---|---|---|
+| `vd.health` | latch | Her health floored to 5%, from the scan: the only record, since a friendly boss is never sampled |
 | `vd.wave` | per bot healer | `pre` while pre-effects show their visual, `open` while a real portal stands, `none` |
 | `vd.healer` | traced map, healer → duty | `1` raid, `2` portal, `0` released |
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
@@ -172,8 +183,12 @@ same, plus no portal healer past 25 Twisted Nightmares and every paladin healer 
 Dream State itself is the `aura` stream (70766), so no probe repeats it; each Column of Frost is a
 3 yd hazard circle for 2.5 s. Notes are change-only per bot.
 
-`tools/botobs/bosses/valithria_dreamwalker.py`; its banner names declared keys the pull never wrote:
+`tools/botobs/bosses/valithria_dreamwalker.py`; its banner names declared keys the pull never wrote,
+and `--summary` adds the first two sections:
 
+- `--health`: her start, peak and last `vd.health`, and when she first reached each 10% mark;
+- `--chase`: per Blistering Zombie, its moving time and share at 7 yd/s or more (no creature aura
+  reaches a trace, so speed is read off snapshots), the snares cast at it and whom it killed;
 - `--waves`: per wave, pre and open times, the claiming healers and who entered Dream State;
 - `--dream`: each Dream State window, `vd.dream` per bot and the `vd.cloud` counts;
 - `--heal`: `vd.healer` per healer;

@@ -37,4 +37,17 @@ VdState const* VdStateOf(Player* bot)
     VdState const* st = vdStates.Find(bot->GetInstanceId());
     return st && Fresh(*st, getMSTime()) ? st : nullptr;
 }
+
+void MarkVdSnareCast(Player* bot, ObjectGuid const& zombie, bool cast)
+{
+    VdState* st = bot->GetInstanceId() ? vdStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!st)
+        return;
+
+    uint32 const now = getMSTime();
+    if (cast)
+        st->snaredMs[zombie] = now;
+    else
+        st->snareFailMs[bot->GetGUID()] = now;
+}
 }

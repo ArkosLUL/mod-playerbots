@@ -7,20 +7,25 @@
 #include "ValithriaControl.h"
 
 #include <algorithm>
+#include <iterator>
 #include <tuple>
 #include <unordered_map>
 #include <vector>
 
 #include "AiObjectContext.h"
 #include "Creature.h"
+#include "DBCStores.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 #include "ValithriaKite.h"
 
 namespace IccValithria
@@ -29,6 +34,11 @@ namespace
 {
 constexpr float MELEE_INTERRUPT_RANGE = 5.0f;
 constexpr float FREEDOM_RANGE = 30.0f;
+
+constexpr uint32 SNARE_LEAD_MS = 1000;
+constexpr uint32 SNARE_FLIGHT_MS = 1000;
+constexpr uint32 SNARE_RETRY_MS = 1500;
+constexpr float SNARE_SPEED_SHARE = 0.9f;
 
 constexpr char const* KICKS[] = {"kick", "pummel", "shield bash", "mind freeze", "counterspell", "wind shear"};
 
@@ -47,6 +57,39 @@ struct Snare
 constexpr Snare SNARES[] = {{"chains of ice", 20.0f}, {"concussive shot", 30.0f}, {"frost shock", 20.0f}};
 constexpr float SNARE_MAX_RANGE = 30.0f;
 
+using IcecrownHelpers::CanPayFor;
+
+bool RunesReady(Player* member, SpellInfo const* info)
+{
+    SpellRuneCostEntry const* cost =
+        info->PowerType == POWER_RUNE ? sSpellRuneCostStore.LookupEntry(info->RuneCostID) : nullptr;
+    if (!cost || cost->NoRuneCost())
+        return true;
+
+    int32 need[RUNE_DEATH];
+    for (uint8 type = 0; type < RUNE_DEATH; ++type)
+        need[type] = static_cast<int32>(cost->RuneCost[type]);
+
+    int32 death = 0;
+    for (uint8 i = 0; i < MAX_RUNES; ++i)
+    {
+        if (member->GetRuneCooldown(i))
+            continue;
+
+        RuneType const rune = member->GetCurrentRune(i);
+        if (rune == RUNE_DEATH)
+            ++death;
+        else if (rune < RUNE_DEATH && need[rune] > 0)
+            --need[rune];
+    }
+
+    int32 shortBy = 0;
+    for (int32 left : need)
+        shortBy += std::max(left, 0);
+
+    return shortBy <= death;
+}
+
 char const* ReadySnare(Player* member, Unit* zombie)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -54,13 +97,56 @@ char const* ReadySnare(Player* member, Unit* zombie)
         return nullptr;
 
     for (Snare const& snare : SNARES)
-        if (member->GetExactDist(zombie) <= snare.range && memberAI->CanCastSpell(snare.spell, zombie))
+    {
+        if (member->GetExactDist(zombie) > snare.range)
+            continue;
+
+        uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", snare.spell)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (info && CanPayFor(member, info) && RunesReady(member, info) && memberAI->CanCastSpell(spellId, zombie))
             return snare.spell;
+    }
 
     return nullptr;
 }
 
-using IcecrownHelpers::CanPayFor;
+bool SlowHolds(Creature* zombie)
+{
+    Unit* victim = zombie->GetVictim();
+    if (victim && zombie->GetSpeed(MOVE_RUN) >= SNARE_SPEED_SHARE * victim->GetSpeed(MOVE_RUN))
+        return false;
+
+    for (AuraEffect const* slow : zombie->GetAuraEffectsByType(SPELL_AURA_MOD_DECREASE_SPEED))
+    {
+        int32 const left = slow->GetBase()->GetDuration();
+        if (left < 0 || left > static_cast<int32>(SNARE_LEAD_MS))
+            return true;
+    }
+
+    return false;
+}
+
+bool Within(std::unordered_map<ObjectGuid, uint32> const& stamps, ObjectGuid const& guid, uint32 now, uint32 keepMs)
+{
+    auto const itr = stamps.find(guid);
+    return itr != stamps.end() && getMSTimeDiff(itr->second, now) < keepMs;
+}
+
+bool Snared(VdState const& st, Creature* zombie, uint32 now)
+{
+    return Within(st.snaredMs, zombie->GetGUID(), now, SNARE_FLIGHT_MS) || SlowHolds(zombie);
+}
+
+bool SnareFailed(VdState const& st, Player* member, uint32 now)
+{
+    return Within(st.snareFailMs, member->GetGUID(), now, SNARE_RETRY_MS);
+}
+
+void ForgetOlder(std::unordered_map<ObjectGuid, uint32>& stamps, uint32 now, uint32 keepMs)
+{
+    for (auto itr = stamps.begin(); itr != stamps.end();)
+        itr = getMSTimeDiff(itr->second, now) >= keepMs ? stamps.erase(itr) : std::next(itr);
+}
 
 char const* ReadyKick(Player* member, Unit* caster)
 {
@@ -114,17 +200,21 @@ Freedom const* ReadyFreedom(Player* member, Player* kiter)
 
 void AssignSnares(VdState& st, Player* bot, std::vector<Player*> const& members)
 {
+    uint32 const now = getMSTime();
+    ForgetOlder(st.snaredMs, now, SNARE_FLIGHT_MS);
+    ForgetOlder(st.snareFailMs, now, SNARE_RETRY_MS);
+
     std::unordered_map<ObjectGuid, ObjectGuid> kept;
     for (Creature* zombie : Resolve(bot, st.zombies))
     {
-        if (!zombie->GetVictim() || zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-            zombie->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED))
+        if (!zombie->GetVictim() || zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || Snared(st, zombie, now))
             continue;
 
         Player* best = nullptr;
         for (Player* member : members)
         {
-            if (!IsDutyBot(member) || IsHealer(member) || Dreaming(member) || !ReadySnare(member, zombie))
+            if (!IsDutyBot(member) || IsHealer(member) || Dreaming(member) || Kiting(st, member) ||
+                SnareFailed(st, member, now) || !ReadySnare(member, zombie))
                 continue;
 
             if (!best || std::make_tuple(member->GetExactDist(zombie), member->GetGUID()) <
@@ -218,13 +308,14 @@ Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell)
     if (!st || !IsDutyBot(bot) || IsHealer(bot))
         return nullptr;
 
+    uint32 const now = getMSTime();
     for (auto const& [zombieGuid, snarer] : st->snarer)
     {
-        if (snarer != bot->GetGUID())
+        if (snarer != bot->GetGUID() || SnareFailed(*st, bot, now))
             continue;
 
         Creature* zombie = bot->GetMap()->GetCreature(zombieGuid);
-        if (!zombie || !zombie->IsAlive() || zombie->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED))
+        if (!zombie || !zombie->IsAlive() || Snared(*st, zombie, now))
             continue;
 
         spell = ReadySnare(bot, zombie);

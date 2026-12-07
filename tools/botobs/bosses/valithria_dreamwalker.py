@@ -2,6 +2,8 @@
 """Read a Valithria Dreamwalker pull from a RaidObs trace: portal waves, Dream State, healers, adds, zombies.
 
     valithria_dreamwalker.py <file>            every section
+    valithria_dreamwalker.py <file> --health   her health: start, when she first reached each tenth, peak, last
+    valithria_dreamwalker.py <file> --chase    each zombie: time at a player's run speed, snares, kills
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
@@ -13,6 +15,12 @@
 
 Valithria has no boss phase, so the portal waves stand in for one. What the generic views miss here:
 
+- **She is friendly, so no snapshot holds her health.** `vd.health` is her health floored to 5%, a
+  raid-wide latch from the scan; `--health` says how far the healing got before the adds won.
+- **Zombie speed is read off snapshots.** No aura on a creature reaches a trace, so `--chase` times
+  each Blistering Zombie at 7 yd/s or more (a running player's speed) from consecutive samples: heroic
+  ones run 8 unslowed, normal ones 5. Snares are the Chains of Ice, Concussive Shot and Frost Shock
+  casts at it.
 - **Portals are friendly, so no snapshot holds them.** `vd.wave` is per bot healer: `pre` while the
   pre-effects show their 15 s visual, `open` while a real portal stands (10 s, or until clicked),
   `none` otherwise. A wave starts at the first healer to note it.
@@ -43,6 +51,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import sys
 
@@ -66,6 +75,14 @@ ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", 
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
 HUMAN_CALL = "vd.humancall"
+HEALTH = "vd.health"
+HEALTH_MARKS = range(10, 101, 10)
+ZOMBIE = 37934
+PLAYER_RUN = 7.0
+STILL = 0.5
+SAMPLE_GAP_MS = 600
+SNARE_SPELLS = {45524: "Chains of Ice", 5116: "Concussive Shot", 49236: "Frost Shock"}
+SUMMARY = ("health", "chase")
 
 
 def mine(trace: Trace) -> bool:
@@ -104,6 +121,87 @@ def counted(counts: collections.Counter, order: tuple[str, ...] = ()) -> str:
 
 def by_name(trace: Trace, rows: dict) -> list:
     return sorted(rows.items(), key=lambda item: trace.name(item[0]))
+
+
+def health_curve(trace: Trace) -> dict | None:
+    spans = [(int(value), start) for value, start, _ in latch_spans(trace, HEALTH, icc.pull_end(trace))
+             if value.isdigit()]
+    if not spans:
+        return None
+    top = max(pct for pct, _ in spans)
+    reached = []
+    for mark in HEALTH_MARKS:
+        if mark <= spans[0][0]:
+            continue
+        when = next((start for pct, start in spans if pct >= mark), None)
+        if when is not None:
+            reached.append((mark, when))
+    return {"start": spans[0], "peak": next(span for span in spans if span[0] == top), "last": spans[-1],
+            "reached": reached}
+
+
+def show_health(trace: Trace) -> None:
+    if refuse(trace, "HEALTH"):
+        return
+    curve = health_curve(trace)
+    if curve is None:
+        print(f"  {HEALTH} never written")
+        return
+    print("  " + "; ".join(f"{label} {pct}% at {clock(when)}" for label, (pct, when) in
+                           (("start", curve["start"]), ("peak", curve["peak"]), ("last", curve["last"]))))
+    if curve["reached"]:
+        print("  first reached " + ", ".join(f"{mark}% {clock(when)}" for mark, when in curve["reached"]))
+
+
+def chases(trace: Trace) -> list[dict]:
+    zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
+    rows: dict[int, dict] = {}
+    seen: dict[int, tuple[int, float, float]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] not in zombies or len(row) < 6 or row[5] <= 0:
+                continue
+            item = rows.setdefault(row[0], {"guid": row[0], "first": rec["t"], "moving": 0, "fast": 0,
+                                            "snares": 0, "kills": []})
+            item["last"] = rec["t"]
+            before = seen.get(row[0])
+            seen[row[0]] = (rec["t"], row[1], row[2])
+            if not before or not 0 < rec["t"] - before[0] <= SAMPLE_GAP_MS:
+                continue
+            step = rec["t"] - before[0]
+            speed = math.hypot(row[1] - before[1], row[2] - before[2]) * 1000 / step
+            if speed >= STILL:
+                item["moving"] += step
+            if speed >= PLAYER_RUN:
+                item["fast"] += step
+    for rec in trace.of("cast"):
+        if rec.get("sp") in SNARE_SPELLS and rec.get("tgt") in rows and not rec.get("tr"):
+            rows[rec["tgt"]]["snares"] += 1
+    for rec in trace.of("death"):
+        if rec.get("killer") in rows:
+            rows[rec["killer"]]["kills"].append(rec["g"])
+    return sorted(rows.values(), key=lambda row: (row["first"], row["guid"]))
+
+
+def show_chase(trace: Trace) -> None:
+    if refuse(trace, "CHASE"):
+        return
+    rows = chases(trace)
+    if not rows:
+        print("  no Blistering Zombie sampled")
+        return
+    moving = sum(row["moving"] for row in rows)
+    fast = sum(row["fast"] for row in rows)
+    kills = sum(len(row["kills"]) for row in rows)
+    share = f"{fast / moving:.0%}" if moving else "-"
+    print(f"  {len(rows)} zombie(s): {share} of their moving time at {PLAYER_RUN:g} yd/s or more, "
+          f"{sum(row['snares'] for row in rows)} snare(s), {kills} kill(s)\n")
+    print(f"    {'first':>9}  {'last':>9}  moving  fast  snares  killed")
+    for row in rows:
+        part = f"{row['fast'] / row['moving']:.0%}" if row["moving"] else "-"
+        killed = ", ".join(trace.name(guid) for guid in row["kills"]) or "-"
+        print(f"    {clock(row['first']):>9}  {clock(row['last']):>9}  {row['moving'] / 1000:5.1f}s  {part:>4}  "
+              f"{row['snares']:>6}  {killed}")
 
 
 def dream_windows(trace: Trace) -> list[dict]:
@@ -337,6 +435,8 @@ def show_cheats(trace: Trace) -> None:
 
 
 SECTIONS = (
+    ("health", "her health: start, when she first reached each tenth, peak, last", show_health),
+    ("chase", "each zombie: time at a player's run speed, snares, kills", show_chase),
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("heal", "which healers heal the raid and which take portals", show_heal),
@@ -349,7 +449,7 @@ SECTIONS = (
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
