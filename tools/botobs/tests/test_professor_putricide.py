@@ -96,7 +96,6 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         hit(36000, ARCANE, 72625, OOZE, 9000, 1000),
         hit(36001, MEND, 72625, OOZE, 8000, hp=35.0),
         hit(36002, AEGIS, 72625, OOZE, 7000),
-        # The abomination's raid hit ticks twice on Mend and Arcane; Mend heals Arcane.
         hit(20000, MEND, 72513, ABOMINATION, 4000),
         hit(20001, ARCANE, 72513, ABOMINATION, 4000),
         hit(22000, MEND, 72513, ABOMINATION, 4000),

@@ -536,9 +536,6 @@ def show_reach(trace: Trace) -> None:
 
 
 def wear_rows(trace: Trace) -> dict:
-    """Up to the first death: `until`, damage the roster took by source (`taken`), effective healing
-    (`healed`), the Mutated Transformation ticks (`ticks`); and over the pull, each eruption death's
-    health before its blow (`eruption_hp`)."""
     roster = roster_guids(trace)
     deaths: dict[int, list[int]] = collections.defaultdict(list)
     for death in combat_deaths(trace):
