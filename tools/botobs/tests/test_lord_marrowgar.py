@@ -110,8 +110,6 @@ def slice_hit(when: int, victim: int, amount: int, absorbed: int = 0, overkill: 
 
 
 def slice_pull() -> list[dict]:
-    """The off-tank walks to a spike, the main tank takes two swings alone and dies, he turns on a
-    melee, then on the off-tank with a ranged beside it."""
     records = pull()[:-1]
     return records + [
         {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
@@ -124,6 +122,8 @@ def slice_pull() -> list[dict]:
         snap(20000, (BOSS, 0.0, 0.0, 100.0, WALL), (WALL, 14.0, 0.0, 100.0, BOSS),
              (BULWARK, 8.0, 10.0, 100.0, SPIKE)),
         slice_hit(20020, WALL, 70000),
+        slice_hit(20600, WALL, 20000),
+        slice_hit(20601, BULWARK, 20000),
         slice_hit(21300, WALL, 60000, 0, 5000),
         {"t": 21300, "e": "death", "g": WALL, "killer": BOSS},
         snap(22000, (BOSS, 0.0, 0.0, 100.0, SHIV), (WALL, 14.0, 0.0, 0.0, 0)),
@@ -240,7 +240,7 @@ class Slices(unittest.TestCase):
 
     def test_swings_group_the_rows_of_one_swing(self):
         self.assertEqual([(when, len(rows)) for when, rows in lm.swings(self.trace, BOSS)],
-                         [(10050, 2), (20020, 1), (21300, 1), (22050, 2), (23000, 2)])
+                         [(10050, 2), (20020, 1), (20600, 2), (21300, 1), (22050, 2), (23000, 2)])
 
     def test_slices_section(self):
         out = io.StringIO()
@@ -248,14 +248,14 @@ class Slices(unittest.TestCase):
             lm.show_slices(self.trace)
         self.assertEqual(out.getvalue(), (
             "BONE SLICE\n"
-            "  4 swings at a tank: the other tank within 5 yd 1, farther 2 (on a spike 2, holding no stand 0), "
+            "  5 swings at a tank: the other tank within 5 yd 2, farther 2 (on a spike 2, holding no stand 0), "
             "dead 1\n"
             "    0:20.020  Wall took 70k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
             "    0:21.300  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
             "    0:23.000  Bulwark took 40k; no other tank alive\n"
             "  non-tanks hit beside a tank 1, killed 1\n"
             "  swings at a non-tank 1: 2 hits, 1 killed\n"
-            "  first tank death  Wall 0:21.300 after 70k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
+            "  first tank death  Wall 0:21.300 after 70k 20k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
 
     def test_slices_in_the_summary(self):
         self.assertEqual(lm.SUMMARY, ("slices",))

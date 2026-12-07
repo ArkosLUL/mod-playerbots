@@ -85,10 +85,10 @@ melee 19, Bone Storm 15; the first death is the main tank in 26 of 30 pulls.
 Kills icch14 (B, 4), icch16 (A, 6), icch9 (C, 14), icch19 (A, 16).
 
 **`--slices` over the 30 25h pulls:** 926 swings at a tank: the other tank
-within 5 yd 544, farther 217 (on a spike 65, no stand 52), dead 165; non-tanks
-hit beside a tank 170 (143 killed); swings at a non-tank 309 (485 killed).
-25n: within 5 yd 763, farther 214 (spike 47, no stand 39); 25 killed beside a
-tank, 20 under non-tank swings (iccn26).
+in reach (within 5 yd, or hit by the same swing) 570, farther 191 (on a spike
+56, no stand 52), dead 165; non-tanks hit beside a tank 170 (143 killed);
+swings at a non-tank 309 (485 killed). 25n: in reach 790, farther 187 (spike
+44, no stand 38); 25 killed beside a tank, 20 under non-tank swings (iccn26).
 
 **Picked:** the main tank dies to a Bone Slice it takes alone. Root cause, two
 paths that take the off-tank out of the stack:
@@ -114,7 +114,7 @@ paths that take the off-tank out of the stack:
 off-tank stand follows the main tank's live position, moving or not (relatch
 past 2 yd). Marrowgar files only; no shared code.
 
-**Next window should show:** 25h `--slices` farther well under 217 per 30
+**Next window should show:** 25h `--slices` farther well under 191 per 30
 pulls with on a spike 0 and no stand near 0, first tank deaths with the other
 tank within 5 yd, fewer swings at non-tanks; 25n still 8+ clean per design.
 Watch `--probes lm.stand` on the off-tank for relatch churn while the main

@@ -36,7 +36,8 @@ What the generic views miss here:
   being physical.
 - **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
-  takes the whole swing. A fully avoided swing leaves no row and is not counted.
+  takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
+  as in reach when the swing hit it too, whatever its last snapshot says.
 """
 from __future__ import annotations
 
@@ -85,7 +86,6 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 BOSS_ENTRY = 36612
 SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
 BONE_SLICE = frozenset({69055, 70814})
-# Bone Slice's radius round his victim (SpellInfoCorrections), centre to centre
 SLICE_RADIUS = 5.0
 SWING_GAP_MS = 100
 AWAY_LIMIT = 8
@@ -171,8 +171,6 @@ def boss_of(trace: Trace) -> int | None:
 
 
 class Samples:
-    """Snapshot rows `(t, x, y, target, hp)` per guid, read at or before a time."""
-
     def __init__(self, trace: Trace, guids):
         self.rows = track(trace, set(guids), cols=("t", "x", "y", "target", "hp"))
         self.times = {guid: [row[0] for row in rows] for guid, rows in self.rows.items()}
@@ -184,7 +182,6 @@ class Samples:
 
 
 def swings(trace: Trace, boss: int) -> list[tuple[int, list[dict]]]:
-    """Each Bone Slice swing that landed: its first stamp and its `dmg` rows."""
     out: list[tuple[int, list[dict]]] = []
     rows = sorted((rec for rec in trace.of("dmg") if rec.get("s") == boss and rec.get("sp") in BONE_SLICE),
                   key=lambda rec: rec["t"])
@@ -212,7 +209,6 @@ def aim(trace: Trace, target) -> str:
 
 
 def partner_of(samples: Samples, tanks: set[int], victim: int, when: int):
-    """`(guid, gap, row)` for the living tank nearest the victim, or None."""
     mine_row = samples.at(victim, when)
     best = None
     for guid in tanks - {victim}:
@@ -230,8 +226,6 @@ def kilo(amount: int) -> str:
 
 
 def slice_report(trace: Trace) -> dict:
-    """Bone Slice swings at a tank, split by whether the other tank stood in its reach, swings at a
-    non-tank, and the first tank death."""
     boss = boss_of(trace)
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
     roster = roster_guids(trace)
@@ -249,7 +243,7 @@ def slice_report(trace: Trace) -> dict:
             report["splash"][0] += len(splashed)
             report["splash"][1] += sum(1 for rec in splashed if rec.get("ok", 0) > 0)
             partner = partner_of(samples, tanks, victim, when)
-            if partner and partner[1] <= SLICE_RADIUS:
+            if partner and (partner[1] <= SLICE_RADIUS or any(rec.get("d") == partner[0] for rec in rows)):
                 report["near"] += 1
                 continue
             taken = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in rows if rec.get("d") == victim)
@@ -456,7 +450,8 @@ def show_slices(trace: Trace) -> None:
           f"{report['near']}, farther {len(away) - alone} (on a spike {on_spike}, holding no stand {standless}), "
           f"dead {alone}")
     for when, victim, taken, guid, gap, aimed, stand in away[:AWAY_LIMIT]:
-        print(f"    {clock(when)}  {trace.name(victim)} took {kilo(taken)}; {partner_text(trace, guid, gap, aimed, stand)}")
+        partner = partner_text(trace, guid, gap, aimed, stand)
+        print(f"    {clock(when)}  {trace.name(victim)} took {kilo(taken)}; {partner}")
     if len(away) > AWAY_LIMIT:
         print(f"    ... {len(away) - AWAY_LIMIT} more")
     splashed, splash_kills = report["splash"]
