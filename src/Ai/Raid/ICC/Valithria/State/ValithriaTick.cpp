@@ -177,7 +177,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
         {
             st.dutiesRan = true;
             st.dutyMs = now;
-            AssignHealers(st, bot, members);
+            AssignHealers(st, members);
             AssignAbominations(st, bot, members);
             AssignPortals(st, bot, members);
         }

@@ -16,7 +16,6 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
@@ -36,6 +35,7 @@ constexpr float RAID_HURT_PCT = 65.0f;
 
 constexpr uint8 HEALER_RAID = 1;
 constexpr uint8 HEALER_PORTAL = 2;
+constexpr size_t RAID_HEALERS = 1;
 
 constexpr float BEACON_RANGE = 60.0f;
 constexpr int32 BEACON_REFRESH_MS = 5000;
@@ -75,7 +75,7 @@ bool TakesInnervate(VdState const& st, Player* member)
 }
 }
 
-void AssignHealers(VdState& st, Player* bot, std::vector<Player*> const& members)
+void AssignHealers(VdState& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> healers;
     for (Player* member : members)
@@ -89,8 +89,7 @@ void AssignHealers(VdState& st, Player* bot, std::vector<Player*> const& members
                          std::make_tuple(b->getClass() == CLASS_PALADIN, b->GetGUID());
               });
 
-    size_t const wanted = IsRaid25Man(bot) ? 2 : 1;
-    size_t const raid = healers.empty() ? 0 : std::min(wanted, healers.size() - 1);
+    size_t const raid = healers.size() > 1 ? RAID_HEALERS : 0;
 
     std::vector<ObjectGuid> gone;
     for (auto const& [guid, duty] : st.healer)

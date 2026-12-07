@@ -32,6 +32,8 @@ CLOUD2 = CREATURE | 904
 SKELETON = CREATURE | 905
 ZOMBIE = CREATURE | 906
 ABOMINATION = CREATURE | 907
+SUPPRESSER1 = CREATURE | 908
+SUPPRESSER2 = CREATURE | 909
 BULWARK = 7401  # tank
 MEND = 7402     # healer, takes portals
 LUMEN = 7403    # healer, heals the raid until the second wave
@@ -341,6 +343,42 @@ class Adds(unittest.TestCase):
             "\n"
             "  vd.tank per bot tank: the abominations it held, from when\n"
             "    Bulwark         Gluttonous Abomination 0:05.000, released 1:00.000\n"))
+
+
+def suppressers_at(when: int, *rows: tuple[int, float, int]) -> dict:
+    return {"t": when, "e": "snap", "hz": [],
+            "u": [[guid, 0.0, 0.0, 0.0, 0.0, hp, 0.0, VALITHRIA, 0, 0, casting, 0] for guid, hp, casting in rows]}
+
+
+def suppresser_pull() -> list[dict]:
+    return [rec for rec in pull() if rec.get("e") != "snap"] + [
+        unit(SUPPRESSER1, 37863, "Suppresser"),
+        unit(SUPPRESSER2, 37863, "Suppresser"),
+        suppressers_at(10000, (SUPPRESSER1, 100.0, 0)),
+        suppressers_at(20000, (SUPPRESSER1, 90.0, 70588)),
+        suppressers_at(70000, (SUPPRESSER1, 40.0, 70588), (SUPPRESSER2, 100.0, 0)),
+        suppressers_at(80000, (SUPPRESSER1, 0.0, 0), (SUPPRESSER2, 100.0, 70588)),
+    ]
+
+
+class Suppressers(unittest.TestCase):
+    def test_minutes_average_their_snapshots(self):
+        rows = vd.suppressers(load(suppresser_pull()))
+        self.assertEqual(rows["minutes"], [(0, 1.0, 0.5), (1, 1.5, 1.0)])
+        self.assertEqual(rows["lives"], [(10000, 70000), (70000, 80000)])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_suppressers, load(suppresser_pull())), (
+            "SUPPRESSERS\n"
+            "  2 suppresser(s), 2 gone before the end, a median 1:00.000 from first sample to last; per minute, "
+            "the mean alive and channelling Suppression on her\n"
+            "\n"
+            "    minute  alive  channelling\n"
+            "         0    1.0          0.5\n"
+            "         1    1.5          1.0\n"))
+
+    def test_none_sampled(self):
+        self.assertEqual(printed(vd.show_suppressers, load(pull())), "SUPPRESSERS\n  no Suppresser sampled\n")
 
 
 class Zombies(unittest.TestCase):

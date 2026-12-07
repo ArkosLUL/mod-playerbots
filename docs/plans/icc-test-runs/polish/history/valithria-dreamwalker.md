@@ -56,3 +56,72 @@ DK snare FAILED acts near zero (`postmortem.py --bot`); 25N zombie deaths 0-2. `
 25N's peak and when it stalls: size question 1 on it.
 
 **Previous fix:** none (first round). Shared code: none touched.
+
+## Round 2 (traces on `6fb528b18`)
+
+**Read:** w125 reports `w125-valithria-dreamwalker-25n-job5.md`, `-25h-job6.md` (30 valid pulls each,
+one per pool); `--mana`, `--health` and kill and snapshot scans over all 60 traces; timelines from
+`631_161_…1796644620` (iccn2 B), `631_155_…1796644565` (iccn4 A), `631_99_…1796644305` (icch1 A).
+
+**Deaths a pull by mechanic:**
+
+- 25N A: Lay Waste 14.8, abomination 6.3, zombie 2.9, Gut Spray 2.1; B: 13.3, 6.5, Gut Spray 3.0,
+  zombie 2.8; C: 9.7, 9.5, zombie 3.7, Gut Spray 2.5. Lay Waste's first death median 8:33.
+- 25H A: zombie 14.5, abomination 12.4, Gut Spray 2.2, worm 1.7; B: 14.6, 9.7, worm 2.6, Gut Spray
+  2.2; C: abomination 13.4, zombie 13.0, worm 2.3, Gut Spray 1.4. Zombies' first death median 1:16.
+
+**Previous fix (round 1, zombies): failed** in every composition. Zombie deaths a pull: 25H A 14.5,
+B 14.6, C 13.0 (12, 12, 20 on `71cd04ca2`); 25N 2.9, 2.8, 3.7 (2, 2, 4). `--chase` share at 7 yd/s
+or more still 28-41% on 25H. The kill shape persists: icch2 (`631_107_…`) Ichcav 2:29, Ichcal 4:32,
+Ichcaq 5:19 died on the ring at 7.5 yd to a zombie at 7.9-8.0 yd/s whose last snare was 0.7-19 s old.
+
+**Picked: 25N's clock, through the healers** (the cascade's ~680 deaths at 25N; decision 8 sets the
+healer work first).
+
+Root causes (lines as of `6fb528b18`):
+
+- Raid healers run dry, portal healers never: all 60 raid-duty healers fell under 5% mana at 25N
+  (median 4:14) and spent 34% of their living time there, against none of 60 portal healers (25H: 58
+  of 62 at 3:29, 30%; 1 of 58). The split (`ValithriaHealers.cpp:67-75`) gives raid duty to the two
+  lowest-guid non-paladins, the disc priest and resto shaman in every design: the "priests and
+  shamans heal her less" figure is that duty.
+- Innervate went to damage dealers: resto druids hold portal duty, and their self-Innervate
+  (`RestoDruidStrategy.cpp:82`, `medium mana` at 25) never outranks `icc valithria heal` at 63
+  (`ValithriaDefinition.cpp:52`): 1 cast in 30 pulls. Balance druids cast it on themselves under
+  40% mana (`BalanceDruidStrategy.cpp:203`, 43). Only cat druids give it to a healer, under 15%
+  (`CatDruidStrategy.cpp:103`, 41, all on raid healers).
+- Raid healers topped the raid: they heal her only while everyone within 40 yd is at 85%
+  (`ValithriaHealers.cpp:229`), false 43% of the pre-cascade time at 25N (61% at 25H). The generic
+  engine then put 2564 of 4141 player casts at 25N on targets at 65% or more, Power Word: Shield 859
+  of them. Overheal on raid members, Beacon of Light's free transfers aside: raid duty 31% at 25N,
+  25% at 25H (portal 83%, 64%, paid by Vigor).
+- Raid healers' heals on her are worth little: no Vigor reaches them, while a portal paladin's Holy
+  Light on her went from ~21k at 0:00 to ~99k at 5:00 (iccn2 Icncac's Glyph of Holy Light splash, a
+  tenth of it: median 2071 → 9870). They cast 44% of the heals aimed at her at 25N (4356 of 9925),
+  by that ratio about a fifth of her healing at most. So this fix moves the clock little: question 1.
+- Suppressers: 0.8-1.4 channel on her on average over 0-7 min in 8 pulls at 25N (−8 to −14%
+  healing taken), 1.5-2.2 in 6 at 25H; 10-13 alive from 7:00 in 12 pulls at 25N, when she stalls:
+  question 2.
+
+**Fix** (`ValithriaHealers.*`, `ValithriaActions.*`, `ValithriaTriggers.*`, `ValithriaDefinition.cpp`):
+
+- `icc valithria innervate` at `ACTION_RAID + 3.5`, above the heal node: every druid bot but a tank,
+  outside Dream State, Innervates the healer with the least mana under 60% in range and sight,
+  itself included, skipping portal-duty healers and anyone carrying Emerald Vigor; `innervate` and
+  `innervate on healer` blocked while she is live.
+- Raid healers heal her unless a tank within 40 yd is under 85% or anyone else under 65%; replayed
+  on the snapshots, that blocks them 27% of the pre-cascade time at 25N (43% at 25H).
+- Reader `--mana`: per healer its duty, casts and share on her, first time and share of time under
+  5% mana, Innervates taken; each Innervate with its target's mana; overheal by duty, beacon aside.
+
+**Next window should show:** in `--mana`, Innervates on raid-duty healers from resto, balance and cat
+druids, about 3 per druid, none self-cast by a damage dealer; raid healers' `dry` share under 34%
+at 25N and 30% at 25H, their first dry later than 4:14 and 3:29; raid duty's share of casts on her
+above 44% and 35%, its overheal under 31% and 25%; no more worm or tank deaths before the cascade.
+Her 80% mark gains a little at most.
+
+**Checks read on icch1** (`631_99_…`): no death inside a Dream State window, `owned` on both
+abomination tanks, the paladin's beacon `her`, and the 25-stack cap held portal healers out (Ichbab
+after 4 dreams, Ichbae at 25 by 5:11).
+
+**Shared code:** none touched; the generic Innervates are blocked by name inside this encounter only.

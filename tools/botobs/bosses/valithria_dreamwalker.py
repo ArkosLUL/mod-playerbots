@@ -9,6 +9,7 @@
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
+    valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
@@ -38,8 +39,11 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `archmage`, `worm`, `suppresser`, `zombie`, `abomination`) or
+  abomination), the tier (`skeleton`, `suppresser`, `archmage`, `worm`, `zombie`, `abomination`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses.
+- **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
+  a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
+  takes a suppresser's last sample as its death.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -75,7 +79,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "archmage", "worm", "suppresser", "zombie", "abomination", "none")
+TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "worm", "zombie", "abomination", "none")
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -90,6 +94,8 @@ SNARE_SPELLS = {45524: "Chains of Ice", 5116: "Concussive Shot", 49236: "Frost S
 VALITHRIA = 36789
 INNERVATE = 29166
 BEACON_HEALS = {53652, 53654}
+SUPPRESSER = 37863
+SUPPRESSION = 70588
 DRY_PCT = 5.0
 SUMMARY = ("health", "chase")
 
@@ -429,6 +435,46 @@ def show_mana(trace: Trace) -> None:
             for duty, (amount, over) in sorted(totals.items())))
 
 
+def suppressers(trace: Trace) -> dict:
+    found = {guid for guid, entry in trace.entries.items() if entry == SUPPRESSER}
+    sums: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
+    lives: dict[int, tuple[int, int]] = {}
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        alive = channelling = 0
+        for row in rec.get("u", []):
+            if row[0] not in found or len(row) < 11 or row[5] <= 0:
+                continue
+            alive += 1
+            channelling += row[10] == SUPPRESSION
+            lives[row[0]] = (lives.get(row[0], (rec["t"], 0))[0], rec["t"])
+        minute = sums[rec["t"] // 60000]
+        minute[0] += 1
+        minute[1] += alive
+        minute[2] += channelling
+    return {"minutes": [(minute, alive / samples, channelling / samples)
+                        for minute, (samples, alive, channelling) in sorted(sums.items())],
+            "lives": [lives[guid] for guid in sorted(lives, key=lambda guid: lives[guid])]}
+
+
+def show_suppressers(trace: Trace) -> None:
+    if refuse(trace, "SUPPRESSERS"):
+        return
+    rows = suppressers(trace)
+    if not rows["lives"]:
+        print("  no Suppresser sampled")
+        return
+    end = icc.pull_end(trace)
+    gone = [last - first for first, last in rows["lives"] if end - last > SAMPLE_GAP_MS]
+    lived = f", a median {clock(sorted(gone)[len(gone) // 2])} from first sample to last" if gone else ""
+    print(f"  {len(rows['lives'])} suppresser(s), {len(gone)} gone before the end{lived}; per minute, the mean "
+          f"alive and channelling Suppression on her\n")
+    print("    minute  alive  channelling")
+    for minute, alive, channelling in rows["minutes"]:
+        print(f"    {minute:>6}  {alive:5.1f}  {channelling:11.1f}")
+
+
 def show_adds(trace: Trace) -> None:
     if refuse(trace, "ADDS"):
         return
@@ -557,6 +603,7 @@ SECTIONS = (
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
+    ("suppressers", "per minute, suppressers alive and channelling on her; how long each lived", show_suppressers),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

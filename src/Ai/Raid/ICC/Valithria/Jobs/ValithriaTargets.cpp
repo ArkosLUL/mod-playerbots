@@ -38,14 +38,16 @@ int8 TierOf(uint32 entry)
     switch (entry)
     {
         case NPC_BLAZING_SKELETON:
-        case NPC_RISEN_ARCHMAGE:
             return 0;
-        case NPC_ROT_WORM:
         case NPC_SUPPRESSER:
             return 1;
+        case NPC_RISEN_ARCHMAGE:
+            return 2;
+        case NPC_ROT_WORM:
+            return 3;
         case NPC_BLISTERING_ZOMBIE:
         case NPC_GLUTTONOUS_ABOMINATION:
-            return 2;
+            return 4;
         default:
             return -1;
     }
@@ -110,7 +112,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     };
 
     Creature* best = nullptr;
-    int8 bestTier = 3;
+    int8 bestTier = 0;
     for (Creature* add : Resolve(bot, st.adds))
     {
         if (!usable(add))

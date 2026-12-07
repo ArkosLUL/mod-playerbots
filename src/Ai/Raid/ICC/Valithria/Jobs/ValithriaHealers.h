@@ -13,7 +13,7 @@
 
 namespace IccValithria
 {
-void AssignHealers(VdState& st, Player* bot, std::vector<Player*> const& members);
+void AssignHealers(VdState& st, std::vector<Player*> const& members);
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(VdState& st, Player* bot);
 void NoteWave(VdState const& st, Player* bot);
