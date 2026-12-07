@@ -2,7 +2,7 @@
 
 Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md)). Code: stem `Valithria`
 (`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, kite, interrupt, freedom, tank
-defensive, lust, guardian spirit, beacon, dream, portal, taunt, snare, void, target, heal; multiplier
+defensive, lust, guardian spirit, beacon, dream, portal, taunt, snare, void, target, innervate, heal; multiplier
 `icc valithria splash`. Core: `boss_valithria_dreamwalker.cpp`.
 
 ## Mechanics
@@ -25,7 +25,7 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them, off the healers | Tier 2; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
 | Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end | Flight mover (`vd.dream`, `vd.cloud`) |
-| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud: +10% healing and damage, 200 mana every 3 s, 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Refresh before stacks lapse; heroic: heal each other, mind the stacks | A heroic healer skips portals at 25 stacks |
+| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Refresh before stacks lapse; heroic: heal each other, mind the stacks | A heroic healer skips portals at 25 stacks |
 | Fall | Leaving Dream State in the air drops the player | Fly low | Descend 3.5 s before the end; a bot still airborne falls with real damage, after the win too |
 
 ## Layout
@@ -50,14 +50,18 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
   the spot; a kited healer claims none, and one holding a claim kites. Its reach is held, since a far
   heal target would walk it off its portal.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
-  reaches her; portal healers unless someone within 40 yd is under 40%, raid healers while everyone
-  within 40 yd is above 85%; inside 36 yd and in sight, else walk to 25 yd from her. By class,
-  renewing a heal over time with 2 s left: druid Lifebloom (3), Rejuvenation, Regrowth, Wild
-  Growth, Nourish, Healing Touch; priest Renew, Penance, Greater Heal, Flash Heal; shaman Riptide,
-  Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light. Earth Shield and
-  Sacred Shield stay on the tank.
+  reaches her; portal healers unless someone within 40 yd is under 40%, raid healers unless a tank
+  within 40 yd is under 85% or anyone else under 65%; inside 36 yd and in sight, else walk to 25 yd
+  from her. By class, renewing a heal over time with 2 s left: druid Lifebloom (3), Rejuvenation,
+  Regrowth, Wild Growth, Nourish, Healing Touch; priest Renew, Penance, Greater Heal, Flash Heal;
+  shaman Riptide, Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light.
+  Earth Shield and Sacred Shield stay on the tank.
 - **Beacon of Light**: a paladin bot healer on the raid duty, or on any duty on heroic, keeps its
   beacon on her, recast inside 5 s of its end, the generic beacon nodes blocked (`vd.beacon`).
+- **Innervate**: every druid bot but a tank, outside Dream State, casts it on the healer with the
+  least mana under 60% in range and sight, itself included, skipping portal healers and anyone
+  carrying Emerald Vigor, which refills them; above the heal node, so a resto healer gets to it. The
+  generic self and healer Innervates are blocked.
 - **Push** (`vd.push`): open while she is at 80%+, no bot healer is in Dream State and a healer carries
   Emerald Vigor, the guides' 80% after a Dream State. The lowest-guid shaman bot able to, neither Sated
   nor Exhausted (the DBC allows that cast), casts Heroism or Bloodlust when none runs, from this
@@ -113,7 +117,10 @@ it flees 5 yd at most, against the dodges.
 - **Melee and zombies**: never, per Wowhead's one-shot warning; area damage near one is held too,
   since its threat would turn the zombie.
 - **Raid healers** 1 and 2 (Warcraft Tavern 10/25); paladins last for it, Beacon and Holy Light being
-  the guides' healer on her; they heal her too while the raid is topped (instant-carry).
+  the guides' healer on her; they heal her too while the raid holds (instant-carry), though without
+  Emerald Vigor that is a small share of her healing: the portal healers' stacks carry it.
+- **Innervate goes to healers, not damage dealers** (the user's call): raid healers run dry, portal
+  healers never do.
 - **Dream group**: Wowhead's refresh-then-gather; the lowest guid leads so every bot agrees.
 - **Fall**: a bot still airborne takes the fall a player would, not a snap.
 - **Ring kite**: a normal zombie settles inside the ring and behind, about 17 yd (outside Acid Burst's
@@ -151,12 +158,15 @@ kill once her boss state reads done; the ICC zone buff is off. Two tanks and fou
 and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
-No baseline: every pull on `71cd04ca2` wiped. 25N lasted 8:50-9:25: she passed 80% only at 6:20-7:40,
-and the adds' ramp then overran the raid (Lay Waste, abomination melee). 25H collapsed at 5:30-6:10
-after zombies had killed 12-20 a pull, healers included; she never reached 80%.
+No baseline: all 60 pulls on `6fb528b18` wiped. 25N lasted 8:20-9:20: she peaked at 70-95% (80% in
+17 of 30, from 6:07) and stalled there until the adds' ramp overran the raid at ~8:30 (Lay Waste,
+abomination melee). 25H wiped at 5:00-8:50 after zombies had killed 13-15 a pull, healers included;
+she never passed 65%.
 
-**Open:** heroic zombies (the snare and kite rules above postdate `71cd04ca2`, unread); 25N's clock,
-since four healers heal her too slowly to beat the adds' ramp.
+**Open:** heroic zombies: ring kiters still fall to unsnared 8 yd/s zombies, and many victims were
+not kiting at all; 25N's clock: her healing rides on the two portal healers' Vigor stacks, raid
+healers run dry by ~4:15 (the Innervate and heal rules above postdate `6fb528b18`, unread), and
+suppressers (−10% healing each) and the late skeleton pile-up stall her.
 
 ## What a trace answers
 
@@ -192,6 +202,10 @@ and `--summary` adds the first two sections:
 - `--waves`: per wave, pre and open times, the claiming healers and who entered Dream State;
 - `--dream`: each Dream State window, `vd.dream` per bot and the `vd.cloud` counts;
 - `--heal`: `vd.healer` per healer;
+- `--mana`: per healer its duty, its casts and their share on her (`cast` rows aimed at her, since
+  no `heal` row reaches her), when and how long it sat under 5% mana, and the Innervates it took;
+  each Innervate with its target's mana; overheal on raid members by duty, Beacon of Light's free
+  transfers aside;
 - `--adds`: `vd.target` per bot and `vd.tank` per tank;
 - `--zombies`: kites, snares, kicks, freedom, dodges and void steps per bot;
 - `--push`: the open windows, the lust, Guardian Spirit and Beacon of Light casts, `vd.beacon`;

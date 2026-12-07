@@ -59,6 +59,18 @@ def zombie_at(when: int, x: float, hp: float = 100.0) -> dict:
     return {"t": when, "e": "snap", "hz": [], "u": [[ZOMBIE, x, 0.0, 0.0, 0.0, hp, 0.0, ARCANE, 1, 0, 0, 0]]}
 
 
+def healer_at(when: int, guid: int, hp: float, mana: float) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [[guid, 0.0, 0.0, 0.0, 0.0, hp, mana, 0, 0, 0, 0, 0]]}
+
+
+def cast(when: int, caster: int, spell: int, target: int) -> dict:
+    return {"t": when, "e": "cast", "s": caster, "sp": spell, "tgt": target}
+
+
+def heal(when: int, healer: int, target: int, spell: int, amount: int, over: int) -> dict:
+    return {"t": when, "e": "heal", "s": healer, "d": target, "sp": spell, "a": amount, "oh": over}
+
+
 def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": diff, "boss": boss,
@@ -164,6 +176,23 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         {"t": 211000, "e": "cast", "s": ARCANE, "sp": 32182, "tr": 1},
         {"t": 211500, "e": "cast", "s": MEND, "sp": 47788, "tgt": VALITHRIA, "tr": 1},
         {"t": 222000, "e": "cast", "s": ARKOS, "sp": 47788, "tgt": VALITHRIA, "tr": 1},
+        cast(10000, MEND, 48782, VALITHRIA),
+        cast(12000, MEND, 48782, VALITHRIA),
+        cast(14000, MEND, 48785, SHIV),
+        cast(-500, LUMEN, 48068, VALITHRIA),
+        cast(10000, LUMEN, 48068, BULWARK),
+        cast(11000, LUMEN, 48068, VALITHRIA),
+        cast(21000, ARCANE, 29166, LUMEN),
+        heal(10500, LUMEN, BULWARK, 48068, 4000, 1000),
+        heal(12500, MEND, SHIV, 53652, 9000, 9000),
+        heal(14500, MEND, SHIV, 48785, 2000000, 500000),
+        healer_at(20000, MEND, 100.0, 100.0),
+        healer_at(20000, LUMEN, 90.0, 30.0),
+        healer_at(20500, MEND, 100.0, 100.0),
+        healer_at(20500, LUMEN, 90.0, 4.0),
+        healer_at(21000, LUMEN, 90.0, 3.0),
+        healer_at(21500, LUMEN, 90.0, 10.0),
+        healer_at(22000, LUMEN, 0.0, 2.0),
         {"t": 130000, "e": "cheat", "g": BULWARK, "k": "lk.hoj", "n": 2, "tgt": SKELETON},
         {"t": 300000, "e": "end", "out": "kill"},
     ]
@@ -263,6 +292,36 @@ class Heal(unittest.TestCase):
             "\n"
             "    Lumen           raid@0:00.100, portal@1:30.000\n"
             "    Mend            portal@0:00.100\n"))
+
+
+class Mana(unittest.TestCase):
+    def test_rows(self):
+        rows = vd.mana_rows(load(pull()))
+        self.assertEqual([(row["guid"], row["duty"], row["casts"], row["her"], row["dry"], row["alive"], row["under"],
+                           row["innervated"]) for row in rows], [
+            (ARKOS, "-", 0, 0, None, 0, 0, []),
+            (LUMEN, "portal", 2, 1, 20500, 2000, 1000, [(21000, ARCANE)]),
+            (MEND, "portal", 3, 2, None, 500, 0, []),
+        ])
+
+    def test_overheal_leaves_beacon_out(self):
+        self.assertEqual(vd.overheal_by_duty(load(pull())), {"portal": [2004000, 501000]})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_mana, load(pull())), (
+            "MANA\n"
+            "  per healer: duty, own targeted casts and the share on her, first under 5% mana alive, share of its "
+            "alive time under it\n"
+            "\n"
+            "    healer          duty      casts   her     dry at   dry  innervated\n"
+            "    Arkos           -             0     -          -     -  -\n"
+            "    Lumen           portal        2   50%   0:20.500   50%  Arcane 0:21.000\n"
+            "    Mend            portal        3   67%          -    0%  -\n"
+            "\n"
+            "  Innervate\n"
+            "     0:21.000  Arcane          on Lumen (heal, 3% mana)\n"
+            "\n"
+            "  healing on raid members, Beacon of Light transfers aside: portal 2.0M at 25% overheal\n"))
 
 
 class Adds(unittest.TestCase):

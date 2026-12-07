@@ -7,6 +7,7 @@
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
+    valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
@@ -32,6 +33,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   `none`.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
   `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses.
+- **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
+  the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
   abomination), the tier (`skeleton`, `archmage`, `worm`, `suppresser`, `zombie`, `abomination`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses.
@@ -82,6 +85,10 @@ PLAYER_RUN = 7.0
 STILL = 0.5
 SAMPLE_GAP_MS = 600
 SNARE_SPELLS = {45524: "Chains of Ice", 5116: "Concussive Shot", 49236: "Frost Shock"}
+VALITHRIA = 36789
+INNERVATE = 29166
+BEACON_HEALS = {53652, 53654}
+DRY_PCT = 5.0
 SUMMARY = ("health", "chase")
 
 
@@ -314,6 +321,112 @@ def show_heal(trace: Trace) -> None:
         print(f"    {trace.name(guid):<14}  {changes}")
 
 
+def healer_duties(trace: Trace) -> dict[int, str]:
+    duties = {}
+    for guid, spans in holder_spans(trace, "vd.healer", icc.pull_end(trace)).items():
+        held = collections.Counter()
+        for value, start, stop in spans:
+            if value != "0":
+                held[value] += stop - start
+        if held:
+            duties[guid] = HEALER_DUTIES.get(held.most_common(1)[0][0], "?")
+    return duties
+
+
+def mana_samples(trace: Trace, guids: set[int]) -> dict[int, list[tuple[int, float, float]]]:
+    samples: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in guids and len(row) > 6:
+                samples[row[0]].append((rec["t"], row[5], row[6]))
+    return samples
+
+
+def mana_at(samples: list[tuple[int, float, float]], when: int) -> float | None:
+    before = [mana for t, _, mana in samples if t <= when]
+    return before[-1] if before else None
+
+
+def mana_rows(trace: Trace) -> list[dict]:
+    her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    duties = healer_duties(trace)
+    samples = mana_samples(trace, healers)
+    rows = {guid: {"guid": guid, "duty": duties.get(guid, "-"), "casts": 0, "her": 0, "dry": None, "alive": 0,
+                   "under": 0, "innervated": []} for guid in healers}
+    for rec in trace.of("cast"):
+        row = rows.get(rec.get("s"))
+        if row is None or rec.get("tr") or not rec.get("tgt") or rec["t"] < 0:
+            continue
+        row["casts"] += 1
+        row["her"] += rec["tgt"] == her
+    for rec in trace.of("cast"):
+        if rec.get("sp") == INNERVATE and rec.get("tgt") in rows:
+            rows[rec["tgt"]]["innervated"].append((rec["t"], rec["s"]))
+    for guid, row in rows.items():
+        last = None
+        for t, hp, mana in samples.get(guid, []):
+            if t < 0:
+                continue
+            if hp > 0 and mana < DRY_PCT and row["dry"] is None:
+                row["dry"] = t
+            if last is not None and 0 < t - last[0] <= SAMPLE_GAP_MS and last[1] > 0:
+                row["alive"] += t - last[0]
+                row["under"] += (t - last[0]) * (last[2] < DRY_PCT)
+            last = (t, hp, mana)
+    return sorted(rows.values(), key=lambda row: trace.name(row["guid"]))
+
+
+def innervates(trace: Trace) -> list[tuple[int, int, int | None, float | None]]:
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") == INNERVATE]
+    samples = mana_samples(trace, {rec.get("tgt") for rec in casts if rec.get("tgt")})
+    return [(rec["t"], rec.get("s"), rec.get("tgt"), mana_at(samples.get(rec.get("tgt"), []), rec["t"]))
+            for rec in casts]
+
+
+def overheal_by_duty(trace: Trace) -> dict[str, list[int]]:
+    duties = healer_duties(trace)
+    totals: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    for rec in trace.of("heal"):
+        if rec.get("s") in duties and rec.get("sp") not in BEACON_HEALS:
+            totals[duties[rec["s"]]][0] += rec.get("a", 0)
+            totals[duties[rec["s"]]][1] += rec.get("oh", 0)
+    return dict(totals)
+
+
+def show_mana(trace: Trace) -> None:
+    if refuse(trace, "MANA"):
+        return
+    rows = mana_rows(trace)
+    if not rows:
+        print("  no healer in the roster")
+        return
+    print(f"  per healer: duty, own targeted casts and the share on her, first under {DRY_PCT:g}% mana alive, "
+          f"share of its alive time under it\n")
+    print(f"    {'healer':<14}  {'duty':<8}  casts   her     dry at   dry  innervated")
+    for row in rows:
+        her = f"{row['her'] / row['casts']:.0%}" if row["casts"] else "-"
+        dry = clock(row["dry"]) if row["dry"] is not None else "-"
+        under = f"{row['under'] / row['alive']:.0%}" if row["alive"] else "-"
+        taken = ", ".join(f"{trace.name(caster)} {clock(when)}" for when, caster in row["innervated"]) or "-"
+        print(f"    {trace.name(row['guid']):<14}  {row['duty']:<8}  {row['casts']:>5}  {her:>4}  {dry:>9}  "
+              f"{under:>4}  {taken}")
+    casts = innervates(trace)
+    if casts:
+        print("\n  Innervate")
+        for when, caster, target, mana in casts:
+            on = trace.name(target) if target else "-"
+            at = f", {mana:.0f}% mana" if mana is not None else ""
+            print(f"    {clock(when):>9}  {trace.name(caster):<14}  on {on} ({trace.role(target) if target else '-'}{at})")
+    else:
+        print("\n  no Innervate cast")
+    totals = overheal_by_duty(trace)
+    if totals:
+        print("\n  healing on raid members, Beacon of Light transfers aside: " + ", ".join(
+            f"{duty} {amount / 1e6:.1f}M at {over / amount:.0%} overheal" if amount else f"{duty} none"
+            for duty, (amount, over) in sorted(totals.items())))
+
+
 def show_adds(trace: Trace) -> None:
     if refuse(trace, "ADDS"):
         return
@@ -440,6 +553,7 @@ SECTIONS = (
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("heal", "which healers heal the raid and which take portals", show_heal),
+    ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
