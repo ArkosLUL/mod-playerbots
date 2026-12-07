@@ -129,8 +129,8 @@ booking only for the bot's own walk spot, so a stacker coming off its slot
 waited. `--walks` over the six: 448 of 476 refused stack walks held 1-3 s,
 almost all behind the stand. 25N A, victim Icnbap at 0:48.0: 13 walking, 13
 held up. 25H C, Ichdar at 0:50.2: 12 walking, 11 held up; healer Ichdac's
-stack moves were `r=wait`, `hpr` combat, `hms` 2682 until 0:53.07, the
-eruption at 0:54.28.
+stack moves were `r=wait`, `hpr` combat, from `hms` 2711 at 0:50.35 until
+0:53.07, the eruption at 0:54.28.
 
 **Fix:** `WalkTo` takes `takeOver`; with it, a booking of the walk's own
 priority is lowered a step for the call and restored if the move fails.
@@ -139,8 +139,8 @@ stand, dodge and abomination don't.
 
 **Second, independent and small: the spit.** `PutricideAbomination.cpp:199-210`
 spat on the first unslowed cloud in range. 25N A spat at 1:17.59 on a cloud
-with no victim while the transition's Tear Gas held it; Icnbal's bloat began
-at 1:37.34 unslowed, and Expunged Gas at 1:46.29 caught Icnbal at 6 stacks,
+0.1 s old with no victim; the transition's Tear Gas landed at 1:18.31 and
+held it, so Icnbal's bloat began at 1:37.34 unslowed, and Expunged Gas at 1:46.29 caught Icnbal at 6 stacks,
 24 hit, 8 died. 25H C spat at 1:17.85 on no victim and at 1:39.38 on a
 chase at 2 stacks. Fix: a cloud qualifies only with a victim above 2 stacks
 (`CloudRepicking` false) and without Tear Gas 71618

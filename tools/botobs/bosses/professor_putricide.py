@@ -133,8 +133,6 @@ def show_phases(trace: Trace) -> None:
 
 
 def burst_rows(trace: Trace) -> list[dict]:
-    """Per Ooze Eruption or Expunged Gas: `when`, `spell`, `source`, the players `hit`, the ones it
-    `killed`, the per-hit damage `low`/`high` with absorbs, and `on`, the ooze victim or caught kiter."""
     roster = roster_guids(trace)
     deaths: dict[int, list[int]] = collections.defaultdict(list)
     for death in combat_deaths(trace):
@@ -160,7 +158,6 @@ def burst_rows(trace: Trace) -> list[dict]:
 
 
 def burst_victim(trace: Trace, burst: dict) -> tuple[int, int] | None:
-    """The eruption's rooted victim `(guid, 0)`, or the kiter an Expunged Gas caught `(guid, stacks)`."""
     if burst["spell"] in OOZE_ERUPTION:
         removed = [rec for rec in trace.of("aura") if rec.get("sp") in ADHESIVE and rec.get("r")
                    and -BLOW_MS <= rec["t"] - burst["when"] <= 50]
@@ -291,7 +288,6 @@ def show_abom(trace: Trace) -> None:
 
 
 def bloat_at(trace: Trace, cloud: int, when: int) -> tuple[int, int] | None:
-    """`(victim, stacks)` of the Gaseous Bloat `cloud` had on a player at `when`, None when it had none."""
     held: dict[int, int] = {}
     for rec in trace.of("aura"):
         if rec["t"] > when:
@@ -306,7 +302,6 @@ def bloat_at(trace: Trace, cloud: int, when: int) -> tuple[int, int] | None:
 
 
 def spit_rows(trace: Trace) -> list[tuple[int, int, tuple[int, int] | None]]:
-    """`(when, target, chase)` per Regurgitated Ooze cast; `chase` is its target cloud's `bloat_at`."""
     return [(rec["t"], rec.get("tgt", 0), bloat_at(trace, rec.get("tgt", 0), rec["t"]))
             for rec in trace.of("cast") if rec.get("sp") in REGURGITATED_OOZE]
 
@@ -414,8 +409,6 @@ def short_walk(name: str | None) -> str:
 
 
 def refused_walks(trace: Trace) -> list[tuple[int, int, str, str]]:
-    """`(when, bot, walk, holder)` per encounter walk refused behind another booking, the holder being
-    the walk of the bot's last accepted move."""
     last_ok: dict[int, str] = {}
     rows = []
     for rec in trace.of("move"):
@@ -428,8 +421,6 @@ def refused_walks(trace: Trace) -> list[tuple[int, int, str, str]]:
 
 
 def stack_starts(trace: Trace) -> list[tuple[dict, int, int]]:
-    """Per Volatile Ooze victim: its `aura_windows` row, the bots whose stack walk started in that
-    window, and how many of them had their first one refused."""
     moves = [rec for rec in trace.of("move") if rec.get("by") == WALK_PREFIX + "stack"]
     rows = []
     for window in aura_windows(trace, ADHESIVE):

@@ -79,7 +79,6 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(30100, MEND, "pp.stack", str(ARCANE)),
         note(30200, AEGIS, "pp.stack", str(ARCANE)),
         note(30100, ARCANE, "pp.stack", "none"),
-        # Mend's stand walk holds it up a beat; Aegis starts at once. The eruption is shared by three.
         walk(29000, MEND, "icc putricide stand"),
         walk(30100, MEND, "icc putricide stack", ok=0),
         walk(30200, AEGIS, "icc putricide stack"),
@@ -112,7 +111,6 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(71000, AEGIS, "pp.abom", f"spit {CLOUD}"),
         note(72000, AEGIS, "pp.abom", f"slash {PUTRICIDE}"),
         note(80000, AEGIS, "pp.abom", "exit"),
-        # One spit lands while the cloud is still spawning, one while it chases Shiv.
         {"t": 60000, "e": "cast", "s": CREATURE | 900, "sp": 72457, "tgt": CLOUD},
         {"t": 71500, "e": "cast", "s": CREATURE | 900, "sp": 72457, "tgt": CLOUD},
         note(200100, 0, "pp.driver", "0"),
