@@ -123,7 +123,7 @@ tanks hold adds (`ldw.target` `held` through the span). On heroic nobody can
 taunt her, and the brake (`UpdateBrake`) holds damage dealers at 90% of a tank
 that never comes, so she walks the threat ladder of the ranged. `631_93` 0:28:
 Ichbam 36 yd off with 4 adds, Ichbaa 57 yd with 2; she kills 10 non-tanks in
-28.6 s, Ichbam picks her at +25.5 once its adds are dead. Decision 29 feeds it:
+28.6 s, Ichbam picks her at +24.3 once its adds are dead. Decision 29 feeds it:
 ranged pick her 95-97% of phase 1, so every one is on her at the reset.
 
 **Fix (bug: a tank is meant to take her).** `LdwUpdatePickup`
@@ -143,16 +143,17 @@ melee. Shared code: none.
 **Decision 29 at 25N.** Lost by it on `98994c87b`: early break unchanged (26
 of 30 against 28), the 4 drained phase 1s 2:35-3:05 (2:45-2:51), but 4 phase
 1 tank deaths to fanatics against 0 (1 on `fbd076c73`), phase 1 deaths 16
-against 1, deaths 30 against 16, her melee 7 against 3, iccn2 not clean. `DpsPick` (`DeathwhisperTargets.cpp:94`) gates `onBarrier` on
-`IsHeroic`; 10H keeps it.
+against 1, deaths 30 against 16, her melee 7 against 3, iccn2 not clean.
+`DpsPick` (`DeathwhisperTargets.cpp:94`) gates `onBarrier` on `IsHeroic`; 10H
+keeps it.
 
 **Next window should show.** 25H `--pickup`: a pickup latched in each open,
 open spans well under the 19 s median, deaths to her melee in the opens well
 under 5.6 an open; her melee before the first tank death well under 137; the
 pickup tank not dying to her plus its adds faster than the first tank death
 now (13 pulls to her). 25N: ranged phase 1 picks back on the kill order
-(`--barrier` no `boss` share), no phase 1 tank death, opens near 3.8 s, at
-least 8 clean per composition.
+(`--barrier` `boss` 20-53% as on `0f8518b8e`, not 91-100%), no phase 1 tank
+death, opens near 3.8 s, at least 8 clean per composition.
 
 **Previous fix verdict (R3).**
 

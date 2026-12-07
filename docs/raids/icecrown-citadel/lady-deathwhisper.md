@@ -243,7 +243,7 @@ was on another target in 364.
 |---|---|---|
 | `ldw.phase` | per bot | `1` while Mana Barrier holds, `2` after |
 | `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `pickup` (her, for the pickup tank), `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` (the Misdirection duty), `none` |
-| `ldw.pickup` | note | The bot tank sent to her while she is on no tank in phase 2; `0` none |
+| `ldw.pickup` | raid | The [pickup tank](#add-pickup)'s guid, `0` none |
 | `ldw.door` | per tank | `low` or `high` while it waits at that door stand, `none` |
 | `ldw.entrance` | add → tank | The bot tank an entrance add belongs to |
 | `ldw.md` | hunter → tank | The Misdirection duty on an entrance add; `0` released |
