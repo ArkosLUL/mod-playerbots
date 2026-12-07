@@ -81,6 +81,16 @@ which rewrote them after those docs were written.
 9. **Putricide ranged layout** (2026-12-07): casters and healers in one loose
    group on one side of his spot, hunters behind them, instead of rings round
    him.
+10. **Valithria at 25** (2026-12-07): one raid healer and three portal
+    healers instead of two and two; Suppressers die right after the
+    skeletons, ahead of the other adds.
+11. **Lich King phase one** (2026-12-07): damage dealers kill each Shambling
+    Horror once the add tank holds it, keeping him above 70% while one lives,
+    instead of leaving them to the plague.
+12. **The loop runs without asking** (2026-12-07): rounds, merges and windows
+    follow `docs/systems/raid-test-runs.md` `## The loop` for every ICC boss,
+    wave 2 included; the user hears once per window and answers plan
+    questions then.
 
 ## Facts
 
