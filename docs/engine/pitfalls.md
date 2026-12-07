@@ -206,8 +206,11 @@ portal this way.
   of `Map::isInLineOfSight`; `ring ... --los-from X Y Z` adds a sight column to a slot sweep — the
   real question is "which of these slots can see the boss". With no coordinates `los` reads 6-tuples
   from stdin, one verdict a line: loading the vmap tree dominates, so batch the rays in one
-  invocation. `point` takes about 0.2 s each inside one throwaway container whose `sh` entrypoint
-  loops a command file, so a whole-room grid (625 points, 4000 rays) takes about two minutes. The eye is `--collision` above both endpoints, matching `IsWithinLOSInMap`.
+  invocation. Its closing `N/M clear` tally goes to stderr: `2>` it apart, since under `2>&1` it
+  lands among the verdicts and shifts them onto the wrong rays. `point` takes about 0.2 s each
+  inside one throwaway container whose `sh` entrypoint loops a command file, so a whole-room grid
+  (625 points, 4000 rays) takes about two minutes. The eye is `--collision` above both endpoints,
+  matching `IsWithinLOSInMap`.
   **GameObject collision needs a live server**, and a map with no vmap tree reads every ray as clear
   (`coverage` warns). The worldserver build never re-tags `acore/ac-wotlk-build:master`, so its
   navprobe can trail the source: if its usage lacks `los`, rebuild the `ac-navprobe` service, capped
