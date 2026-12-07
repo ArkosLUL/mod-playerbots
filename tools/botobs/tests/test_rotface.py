@@ -384,6 +384,38 @@ class Bursts(unittest.TestCase):
         self.assertIn("  no Unstable Ooze Explosion cast\n", printed(rf.show_bursts, load(pull())))
 
 
+def tank_snap(when: int, target: int) -> dict:
+    units = [[ROTFACE, 0.0, 0.0, 0.0, 0.0, 80.0, 0.0, target, 0, 0, 0, 0]]
+    units += [[guid, x, y, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0] for guid, x, y in SPOTS]
+    return {"t": when, "e": "snap", "hz": [], "u": units}
+
+
+def swap_pull() -> list[dict]:
+    return pull()[:3] + [
+        note(100, 0, "rf.kiter", "0"), note(200, 0, "rf.kiter", str(AEGIS)), note(2000, 0, "rf.kiter", str(BULWARK)),
+        tank_snap(0, BULWARK), tank_snap(2000, AEGIS), tank_snap(12000, STRIKE), tank_snap(14000, AEGIS),
+        tank_snap(20000, AEGIS), {"t": 20000, "e": "end", "out": "kill"}]
+
+
+class Tanks(unittest.TestCase):
+    def test_rows_time_the_opening_tank_kiting_and_the_spans_on_others(self):
+        rows = rf.tank_rows(load(swap_pull()))
+        self.assertEqual(rows["held"], {BULWARK: 2000, AEGIS: 16000, STRIKE: 2000})
+        self.assertEqual((rows["opener"], rows["kited"], rows["spans"]), (BULWARK, 18000, [(12000, 14000, STRIKE)]))
+
+    def test_the_main_tank_holding_never_kited(self):
+        rows = rf.tank_rows(load(pull()))
+        self.assertEqual((rows["opener"], rows["kited"], rows["spans"]), (BULWARK, 0, []))
+
+    def test_section(self):
+        self.assertEqual(printed(rf.show_tanks, load(swap_pull())), (
+            "TANKS\n"
+            "  his time: Aegis (tank) 80.0%, Bulwark (tank) 10.0%, Strike (melee) 10.0%\n"
+            "  opened on Bulwark, who kited 0:18.000 of it while another tank lived\n"
+            "  1 span(s) on others past 0:10.000, 2.0 s\n"
+            "     0:12.000  Strike (melee)            2.0 s\n"))
+
+
 class Cheats(unittest.TestCase):
     def test_own_keys_only_and_the_rest_counted(self):
         self.assertEqual(printed(rf.show_cheats, load(pull())), (
