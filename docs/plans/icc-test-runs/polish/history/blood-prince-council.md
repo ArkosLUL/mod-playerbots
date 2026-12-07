@@ -250,3 +250,76 @@ Keleseth on the warlock from the first seconds; fewer prince melee deaths and
 later first deaths at 25H; the warlock's lances by `--lances` (a 25H warlock
 has about 28k health; no class taunt, so it takes Keleseth by damage turned
 into threat); 25N unchanged.
+
+## Round 5 (build `4f95646ef`)
+
+Read: `w131-blood-prince-council-25n-job1.md`, `w131-…-25h-job2.md`; all 60
+traces `631_<1-60>_blood-prince-council_17966665…/66…` by `--tanks`,
+`--swings`, `--lances`, `--landings` and the new `--offspot`; scratch scans
+of the first 25H stand-in's fate, walks and Shadow Prison, and of nucleus
+spawn distances; `631_33`, `631_35`, `631_38`, `631_40`, `631_32` row by row.
+
+Deaths: 25N Flames 26 (3 pulls), ESL 23, Valanar melee 18, Taldaram melee
+14, Shadow Lance 2, Empowered Shock Vortex 2; wipe iccn19 (A). 25H ESL 375
+(median first 0:50), Shadow Prison 176, Taldaram melee 105, Valanar melee
+88, Shadow Lance 73, Kinetic Bomb 51, Flames 38, Shock Vortex 13, Sparks 9,
+Empowered Flare 7, Empowered Shock Vortex 1, Divine Sacrifice 1; no kill.
+
+**r4 verdict** (heroic split), per design over `--swings` and `--tanks`:
+held at A, B and C. One killing double swing in 30 pulls (`631_54`, icch19,
+A) against 18 on 14 pulls; Valanar and Taldaram on their owners median
+A 90/89%, B 90/86%, C 90/90% against 73-79%. The 25H prince melee left
+(193) mostly follows the Keleseth chain. 25N unchanged by r4 (normal code
+untouched): clean A 8, B 8, C 10, melee 122→32.
+
+**Picked: 25H Empowered Shadow Lance (375).** The first stand-in, a warlock
+every pull, died before or at Keleseth's first phase on all 30: 11 to plain
+lances, 10 to Shadow Prison, 9 to the first empowered lance (1-3 stacks:
+`631_32` 0:52.479 49.1k + 12.3k resisted at 1 stack; `631_35` 0:49.500
+28.9k + 3.8k absorbed + 8.2k resisted at 2, from full). Keleseth then sat
+on healers (on his owner median 45%), 303 of 413 empowered lances on others.
+
+Root cause, the walk loop: before 0:46 the first stand-in moved 11-33 s
+and switched between `icc bpc nucleus` and `icc bpc stand` walks up to 63
+times (`631_47`; `631_38` 59), Shadow Prison ticks peaking 4-15k. A nucleus
+28-30 yd off is both in `NucleusGrab` reach (3D 30 yd) and past
+`NucleusToWalkTo`'s 28 yd (`BloodPrincesNuclei.cpp`), and once the walk ends
+`GetBpcStandWalk` (`BloodPrincesStands.cpp`) takes it back to its spot
+before its Shadow Bolt lands: `631_38` 0:15.2-0:19.2 `bpc.nucleus` `hit 0`
+and `walk` alternate every 0.14 s, moves to (4657.14, 2791.31) and back to
+(4655, 2789.5). `631_33` Ichbak walked 41 yd to a nucleus at Valanar's
+spot at 0:15; its prison ticks grew 756→14.7k and an 11.8k tick killed it
+at 0:43.985. Nuclei before 0:46 spawned 13-71 yd from Keleseth's spot
+(median 45, 17 of 89 within 30). A bug: the strategy means one walk out,
+one hit, one walk back. The lance's damage against a 26-31k warlock at 3
+stacks or fewer is the plan: Q3.
+
+**Fix 1:** `InGrabReach` (30 yd and sight): `NucleusToWalkTo` walks a
+non-spell owner (a stand-in) only to a nucleus out of it, and
+`GetBpcStandWalk` skips a tank stand while `NucleusGrab` has one in reach.
+Tanks grab by spell and keep their path, so 25N's Keleseth tank is
+unchanged (it loops too: `631_9` 72 switches, 146 s moving of 311, no
+prison at normal; left alone, as 25N meets the done rule).
+
+**Fix 2 (decision 23):** `PairTankReach` (`BloodPrincesStands.cpp`): on
+normal, once the tank holding Valanar and Taldaram has stood within 20 yd
+of Valanar's spot (`pairTankSettled`), while he is over 20 yd off it, a
+healer whose node reaches that spot within 36 yd and him not takes a node
+stand 34 yd from him on the line to its node (floor from `GetMapHeight`),
+re-aimed past 2 yd, never in a scatter or into a vortex; back to its node
+once he is within 20 yd. Baseline (`--offspot`, 25N): 71 spans over 20 yd,
+24 with no healer within 38 yd for a while, 74 s in all; he died in 7, 5
+of those.
+
+Reader: `--offspot` (new) and the owner walk line in `--nucleus` (walks,
+flips, time moving, prison peak), with tests; not in `--summary`. Same code
+at 10/25 and with or without a player: a human tank takes what the bots
+leave, Keleseth at normal, so the pair's tank is a bot. Shared code: none.
+
+**Next window should show:** 25H `--nucleus` the stand-in's flips near 0,
+far less moving before 0:46 and prison peaks well under 4-15k; fewer first
+stand-in deaths to Shadow Prison (10) and plain lances (11) before his
+phase; `--lances` the owner at 2-3 stacks at his first phase. The first
+empowered lance may still kill it (Q3). 25N: `--offspot` far fewer spans
+with time alone than 24 of 71 and under 74 s, fewer tank deaths in them
+(7), and clean A 8, B 8, C 10 kept.

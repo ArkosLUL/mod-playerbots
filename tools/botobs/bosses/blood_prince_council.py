@@ -151,6 +151,10 @@ HEAL_REACH_YD = 38.0
 OFF_SPOT_DEATH_MS = 2000
 SHADOW_PRISON = 72999
 NUCLEUS_WALK, STAND_WALK = "icc bpc nucleus", "icc bpc stand"
+KELESETH = 37972
+OWNER_MELEE_YD = 5.0
+FLICK_LANCE_TAIL_MS = 1000
+FLICK_LINES = 8
 
 
 def mine(trace: Trace) -> bool:
@@ -883,6 +887,74 @@ def show_offspot(trace: Trace) -> None:
           f" died {sum(row['died'] for row in rows)}")
 
 
+def flick_rows(trace: Trace) -> tuple[list[dict], int, int]:
+    end = icc.pull_end(trace)
+    owners = owned_intervals(trace, KELESETH_BIT)
+    brakes = {guid: [(start, stop) for value, start, stop in spans if value == "1"]
+              for guid, spans in holder_spans(trace, "bpc.brake", end).items()}
+    deaths: dict[int, int] = {}
+    for death in combat_deaths(trace):
+        deaths.setdefault(death["g"], death["t"])
+    phases = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "keleseth"]
+    keleseth = guids_of_entry(trace, KELESETH)
+    shots = frames(trace)
+    rows: list[dict] = []
+    current = None
+    held = close = 0
+    for index, shot in enumerate(shots):
+        when = shot["t"]
+        if when < 0 or when >= end:
+            continue
+        units = {row[0]: row for row in shot.get("u", [])}
+        prince = next((units[guid] for guid in keleseth if guid in units), None)
+        if prince is None or len(prince) <= 7:
+            continue
+        victim = prince[7]
+        living = [guid for guid, spans in owners.items() if within(spans, when) and deaths.get(guid, end) > when]
+        if victim in living and len(units.get(victim, ())) > 2:
+            step = min(shots[index + 1]["t"] if index + 1 < len(shots) else end, end) - when
+            held += step
+            close += step if math.dist(prince[1:3], units[victim][1:3]) <= OWNER_MELEE_YD else 0
+        if current and victim != current["guid"]:
+            current["stop"], current = when, None
+        if current or not victim or victim in living or not living or not any(a <= when < b for a, b in phases):
+            continue
+        owner = units.get(living[0], ())
+        current = {"t": when, "stop": end, "guid": victim, "owner": living[0],
+                   "yd": math.dist(prince[1:3], owner[1:3]) if len(owner) > 2 else None,
+                   "braked": within(brakes.get(victim, []), when)}
+        rows.append(current)
+    lances = [(rec["t"], rec.get("d"), rec.get("a", 0)) for rec in trace.of("dmg") if rec.get("sp") in EMPOWERED_LANCES]
+    for row in rows:
+        last = row["stop"] + FLICK_LANCE_TAIL_MS
+        row["lanced"] = sum(amount for when, victim, amount in lances if victim == row["guid"] and row["t"] <= when <= last)
+        row["killed"] = row["t"] <= deaths.get(row["guid"], -1) <= last
+    return rows, close, held
+
+
+def show_flicks(trace: Trace) -> None:
+    if refuse(trace, "FLICKS"):
+        return
+    rows, close, held = flick_rows(trace)
+    if not held and not rows:
+        print("  Keleseth never stood on a living owner")
+        return
+    print("  Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's distance"
+          "\n  from him then, Empowered Shadow Lances on that member until he left it\n")
+    for row in rows[:FLICK_LINES]:
+        yards = f"{row['yd']:.0f} yd" if row["yd"] is not None else "unseen"
+        lanced = f"  lanced {kilo(row['lanced'])}" if row["lanced"] else ""
+        print(f"    {clock(row['t'])}  {trace.name(row['guid'])} {role_held(trace, row['guid'])}"
+              f"  {'braked' if row['braked'] else 'free'}  owner {trace.name(row['owner'])} {yards}{lanced}"
+              f"{'  killed' if row['killed'] else ''}")
+    if len(rows) > FLICK_LINES:
+        print(f"    and {len(rows) - FLICK_LINES} more")
+    share = f"{close * 100 / held:.0f}%" if held else "-"
+    print(f"  {len(rows)} flicks, {sum(row['braked'] for row in rows)} onto braked bots,"
+          f" {sum(row['killed'] for row in rows)} killed; owner within {OWNER_MELEE_YD:.0f} yd of him {share}"
+          f" of his hold")
+
+
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
     """`(guid, holds, held ms)` per bot the threat brake held, by name."""
     rows = []
@@ -995,6 +1067,7 @@ SECTIONS = (
     ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
+    ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

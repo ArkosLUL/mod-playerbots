@@ -32,8 +32,8 @@ namespace
 constexpr float SCAN_RANGE = 100.0f;
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
-constexpr float KELESETH_PARKED = 12.0f;
-constexpr float KELESETH_DRIFTED = 16.0f;
+constexpr float KELESETH_PARKED = 15.0f;
+constexpr float KELESETH_DRIFTED = 19.0f;
 
 void Scan(BpcState& st, Player* bot, uint32 now)
 {

@@ -604,6 +604,63 @@ class Landings(unittest.TestCase):
         self.assertIn("no Kinetic Bomb went off", printed(bpc.show_landings, load(pull())))
 
 
+def lance(when: int, victim: int, amount: int) -> dict:
+    return {"t": when, "e": "dmg", "s": KELESETH, "d": victim, "sp": 72811, "a": amount}
+
+
+def flick_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    return records + [
+        note(50, BULWARK, "bpc.tank", "5"),
+        note(50, AEGIS, "bpc.tank", "2"),
+        note(1000, BULWARK, "bpc.phase", "valanar"),
+        note(10000, BULWARK, "bpc.phase", "keleseth"),
+        note(14000, SHIV, "bpc.brake", "1"),
+        note(20000, SHIV, "bpc.brake", "0"),
+        snap(2000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
+        snap(4000, prince(KELESETH, ARCANE), placed(AEGIS, 4658, 2749)),
+        snap(6000, prince(KELESETH, AEGIS), placed(AEGIS, 4668, 2749)),
+        snap(10000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
+        snap(15000, prince(KELESETH, SHIV), placed(AEGIS, 4667, 2749)),
+        lance(16000, SHIV, 40000),
+        snap(17000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
+        lance(17500, SHIV, 20000),
+        snap(20000, prince(KELESETH, VOLLEY), placed(AEGIS, 4658, 2749)),
+        lance(21000, VOLLEY, 50000),
+        {"t": 21000, "e": "death", "g": VOLLEY, "killer": KELESETH, "blow": [KELESETH, 50000],
+         "rewind": [[21000, KELESETH, 72811, 50000]]},
+        snap(22000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
+        {"t": 25000, "e": "death", "g": AEGIS, "killer": KELESETH, "blow": [KELESETH, 60000],
+         "rewind": [[25000, KELESETH, 72811, 60000]]},
+        snap(26000, prince(KELESETH, ARCANE)),
+        lance(30000, SHIV, 30000),
+        snap(30000, prince(KELESETH, MEND)),
+    ]
+
+
+class Flicks(unittest.TestCase):
+    def test_rows_skip_other_phases_and_a_dead_owner(self):
+        rows, close, held = bpc.flick_rows(load(flick_pull()))
+        self.assertEqual([(row["t"], row["stop"], row["guid"], row["owner"], round(row["yd"]), row["braked"],
+                           row["lanced"], row["killed"]) for row in rows],
+                         [(15000, 17000, SHIV, AEGIS, 12, True, 60000, False),
+                          (20000, 22000, VOLLEY, AEGIS, 3, False, 50000, True)])
+        self.assertEqual((close, held), (14000, 18000))
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_flicks, load(flick_pull())), (
+            "FLICKS\n"
+            "  Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's distance"
+            "\n  from him then, Empowered Shadow Lances on that member until he left it\n"
+            "\n"
+            "    0:15.000  Shiv melee  braked  owner Aegis 12 yd  lanced 60.0k\n"
+            "    0:20.000  Volley ranged  free  owner Aegis 3 yd  lanced 50.0k  killed\n"
+            "  2 flicks, 1 onto braked bots, 1 killed; owner within 5 yd of him 78% of his hold\n"))
+
+    def test_never_on_an_owner(self):
+        self.assertIn("Keleseth never stood on a living owner", printed(bpc.show_flicks, load(pull())))
+
+
 class Defensives(unittest.TestCase):
     def test_window_cast_and_call(self):
         self.assertEqual(printed(bpc.show_defensives, load(pull())), (
