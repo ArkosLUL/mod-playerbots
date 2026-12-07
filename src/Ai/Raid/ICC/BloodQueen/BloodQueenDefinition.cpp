@@ -15,6 +15,7 @@
 #include "BloodQueenShadows.h"
 #include "BloodQueenStands.h"
 #include "BloodQueenState.h"
+#include "BloodQueenTanks.h"
 #include "BloodQueenTargets.h"
 #include "BloodQueenTriggers.h"
 #include "ICCEncounterGate.h"
@@ -36,6 +37,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlBiteTrigger, IccBqlBiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccBqlShadowsTrigger, IccBqlShadowsAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<IccBqlPactTrigger, IccBqlPactAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
+    e.Node<IccBqlTankStanceTrigger, IccBqlTankStanceAction>(ACTION_RAID + 13);
     e.Node<IccBqlMassDispelTrigger, IccBqlMassDispelAction>(ACTION_RAID + 12);
     e.Node<IccBqlWhirlDefensiveTrigger, IccBqlCastWhirlDefensiveAction>(ACTION_RAID + 11);
     e.Node<IccBqlWhirlCoverTrigger, IccBqlCastWhirlCoverAction>(ACTION_RAID + 10);
@@ -45,6 +47,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlTauntTrigger, IccBqlTauntAction>(ACTION_RAID + 6);
     e.Node<IccBqlBrakeTrigger, IccBqlBrakeStopAction>(ACTION_RAID + 5);
     e.Node<IccBqlTargetTrigger, IccBqlTargetAction>(ACTION_RAID + 4);
+    e.Node<IccBqlInnervateTrigger, IccBqlInnervateAction>(ACTION_RAID + 3.5f);
     e.Node<IccBqlStandTrigger, IccBqlStandAction>(ACTION_RAID + 3, EncounterRow::Mover);
 
     e.LiveMultiplier<IccBqlBrakeMultiplier>(Family::Spell | Family::Melee);
@@ -64,11 +67,14 @@ void DefineBloodQueen(EncounterBuilder& e)
                   {IccBqlStandAction::Name, IccBqlDodgeAction::Name, "reach party member to resurrect"});
     e.OwnMovement("icc bql tank hold", Role::Any, &IsBqlHoldingTankStand, Family::Attack,
                   {IccBqlStandAction::Name, IccBqlDodgeAction::Name});
+    e.OwnMovement("icc bql opening hold", Role::Any, &IsBqlOpeningHold, Family::Attack, {IccBqlDodgeAction::Name});
     e.Block("icc bql spell movers", Role::Any, &IsBqlMovementOwned, Family::Charge | Family::Blink | Family::Disengage);
+    e.Block("icc bql opening movers", Role::Any, &IsBqlOpeningHold, Family::Charge | Family::Blink);
     e.Block("icc bql avoid aoe", Role::Any, &IsBqlLive, Family::AvoidAoe);
     e.Block("icc bql taunts", Role::Tank, &IsBqlLive, Family::Taunt);
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});
+    e.Block("icc bql innervate hold", Role::Any, &IsBqlLive, 0, {"innervate", "innervate on healer"});
     e.Block("icc bql tank defensive hold", Role::Tank, &IsBqlTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bql whirl cover hold", Role::Any, &IsBqlWhirlCoverHeld, 0, RaidCoverClassNodes());
 

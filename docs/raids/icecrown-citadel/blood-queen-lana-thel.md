@@ -2,9 +2,9 @@
 
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
 (`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, swarming shadows, pact of
-darkfallen, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc, taunt, brake,
-target, stand; multipliers `icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`. Core:
-`boss_blood_queen_lana_thel.cpp`.
+darkfallen, tank stance, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc,
+taunt, brake, target, innervate, stand; multipliers `icc bql brake`, `icc bql splash`,
+`icc bql anti fear totem guard`. Core: `boss_blood_queen_lana_thel.cpp`.
 
 ## Mechanics
 
@@ -17,7 +17,7 @@ on players: centre to centre.
 | Blood-Queen 37955 | Instance guid slot 8. `IN_PROGRESS` at her engage, which evades unless the council is `DONE`; zone combat. Combat reach 7.2, so melee reach her from 10 yd. Taunt DR (`flags_extra` 0x80000), no parry haste (0x8), 0x200 leaves her gravity flag to her script. Evades past 64 yd from (4595.93, 2769.37). Berserk at 330 s | 2 tanks, 4-6 healers (10-man 1-3) | Tank roster (`bql.tank`); recovery taunt below DR level 3, generic taunts and Death Grip blocked |
 | Shroud of Sorrow 70986 → 70985 (row 2092) | Every 2 s, shadow within 40 yd: 4k on 10N, 4.5k otherwise | Healed through | Shadow resistance aura (hook) |
 | Presence of the Darkfallen, heroic | Each bite stacks 70995 on her: +5% shadow damage done a vampire | Raid cooldowns late | Counted in the Whirl's predicted hit |
-| Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes each hit the victim took again in its school, only its own immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank; with one tank player in the raid, a damage dealer does |
+| Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes each hit the victim took again in its school, only its own immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank, everyone else held at the pull until it carries the link; with one tank player in the raid, a damage dealer is the mirror |
 | Delirious Slash 71623 (row 2091) | 10-12 s, then every 20-24 s: 50% weapon damage (heroic 75%) plus a 15 s bleed on the linked player within 10 yd plus both reaches, else her victim | Off-tank in stamina gear | Tank buttons under 40% |
 | Vampiric Bite 71726, hers | Once, at 15 s, on the highest-threat player who is no vampire and not her victim, the linked off-tank included: Essence of the Blood Queen 70867 (row 2082) | Bitten third on threat | Tanks but the main one, and a damage-dealer mirror, don't attack her until the first vampire exists |
 | Essence of the Blood Queen 70867, 70879 after a bite (rows 2082, 2087) | 75 s (25-man 60 s): +100% damage, heals 10% of damage done; 70871 sets threat ×0. It ends in Frenzied Bloodthirst 70877 (row 2083: 71474 on 25-man), 15 s (25-man 10 s), with pacify and silence | Bite another player inside the window, in a set order, never a healer | Each frenzied bot is handed a target (`bql.bite`) and bites by id |
@@ -71,9 +71,16 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   then other melee, then ranged, most health, latched so the link doesn't hop as buffs move health; it
   skips groups, nodes, CC and kills. The main tank holds the tank spot all fight, air phase included,
   leaving it only to fetch her while she is on someone else more than 15 yd off it (its taunt reaches
-  30 yd, her landing spot is 35 yd away); the mirror stands on it (1.5 yd beside a bot parked on the
-  spot, else on the main tank) and takes an air node until the Whirl ends; spares join the melee groups.
-  The main tank taunts her back below DR level 3 when she is on somebody else on the ground.
+  30 yd, her landing spot is 35 yd away); the mirror stands on it (1.5 yd beside the spot once a bot main
+  tank holds that stand, parked or still walking, else on the main tank) and takes an air node until the
+  Whirl ends; spares join the melee groups. The main tank taunts her back below DR level 3 when she is on
+  somebody else on the ground. A tank out of Defensive Stance or (Dire) Bear Form takes it: a braked
+  tank has no target, so its class strategy never shifts.
+- **Opening** (`bql.hold`): Blood Mirror first links at 2.5 s to whoever stands nearest the main tank,
+  so every bot but the main and mirror tanks holds where it stands until the mirror carries 70838 or
+  5.5 s pass.
+- **Innervate**: a druid that is no tank and on no side duty casts it on the healer with the least mana
+  under 60%, itself included, in range and sight, leaving a non-caster form first.
 - **Targets and brake** (`bql.target`, `bql.brake`): a player's skull on her or a mind-controlled
   vampire, then for a damage dealer no vampire a vampire marked for the kill, else her; nothing for a
   frenzied bot, nor for a braked one but a vampire. Non-holders other than healers and vampires are
@@ -139,9 +146,11 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
 Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot runs only the
 bite and a shadows carrier only its lane; Pact members and stand holders keep attacks and resurrect
 reach only (every healer node covers the tank spot and her), the main tank and mirror on their stands,
-any role, attacks only; spell movers, avoid aoe
+any role, attacks only; held at the opening, attacks and shadow dodges only, Charge and Blink blocked;
+spell movers, avoid aoe
 (it flees a shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it
-shares her taunt DR and drags her off the tank spot) and tank caster form blocked.
+shares her taunt DR and drags her off the tank spot), tank caster form and the class Innervates
+(self or any healer) blocked.
 
 ## Decisions
 
@@ -164,6 +173,8 @@ shares her taunt DR and drags her off the tank spot) and tank caster form blocke
 - Three dais-edge nodes for the 25-man shortage rather than overflow onto the air nodes by the Pact spot,
   which every Pact walk-in reaches.
 - No opening positions: her aggro radius is 23 yd.
+- Innervate only on healers (the ICC answers): Shroud outlasts their mana, and the class nodes spend it
+  on the druid itself at medium mana, damage dealers included.
 
 ## Cheats
 
@@ -173,11 +184,8 @@ not cheats.
 
 ## Known gaps
 
-- No 631 trace: every threshold is a model until a pull. The user built `623638b99` clean on
-  2026-10-29; the damage-dealer mirror, kill, Mass Dispel, detours, human Pact meeting and dais nodes
-  came after it, unbuilt.
-- A damage-dealer mirror carries the shared hits and Delirious Slash on DPS health: `--tanks`,
-  `--defensives` and its deaths say whether it lasts.
+- A damage-dealer mirror carries the shared hits and Delirious Slash on DPS health: `--mirror` says how
+  long each lasts.
 - Humans hold no duty; two human Pact members apart still keep the Pact up, the bots meeting one.
 - A 25-man kill takes non-vampire damage off her for seconds: `--cc` kill marks against the victim's
   death time say how long.
@@ -200,15 +208,45 @@ not cheats.
   keys this stem reuses) and `NPC_SWARMING_SHADOWS`, `SPELL_PACT_OF_THE_DARKFALLEN`,
   `SPELL_BLOODBOLT_WHIRL` in `ICCData.h`; hoist one walk base.
 
-## Targets for the next pulls
+## Test runs
 
-25N first: `--bites` ends every window `bit`, the first vampire a damage dealer; `--tanks` holds one
-main and one mirror all fight, and no Blood Mirror lands on anyone but the mirror (aura 70838);
-`--targets` shows `brake` on the mirror until 15 s and rarely after; `--pact` has every bot member on
-`spot 1` and Pacts under 6 s; `--shadows` keeps every trail on a lane and no `--spread` node lost to a
-shadow; `--spread` has every caster and healer on a ground node and nobody hit by two 71447 in one
-Whirl; `--fear` frees most of each Incite Terror early; `--cc` marks a kill only once CC runs out. With
-one tank, `--tanks` names a plate damage dealer mirror. 25H: the same, plus deaths in the second Whirl.
+Scenario `icc-blood-queen` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire and the
+council set done, the princes and the intro NPC despawned (an evading prince would undo the council's
+kill), the ICC zone buff off. The raid drops in her bowl at (4575, 2769, 400.14), DC engages her on the
+main tank, and she respawns 20 s after a wipe. Two tanks and four healers at 25, two and two at 10; the
+mirror is the DK (design A) or the bear druid (B, C).
+
+**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
+Not yet. Baseline (`e01f91cf8`, 10 pulls per design): 25N clean A 10, B 6, C 9 (B three wipes and a
+24-death kill); 25H none clean, every pull a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84,
+Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
+Mirror 235, Twilight Bloodbolt 125, her melee 80, Splash 70, Delirious Slash 59, Swarming Shadows 54.
+
+**Open**, ranked:
+
+1. Healer mana: healers run dry from about 2:30 (25N B, all of 25H), then Shroud takes the raid; the
+   druids' Innervates went on themselves. Healer Innervate answers part of it; `--mana` judges it. 25H
+   may need more throughput than four healers give.
+2. Blood Mirror once the mirror dies (25H median 2:46-4:26): a damage-dealer mirror takes over and
+   dies, and the link walks on through the raid (25H 196 deaths, 25N B 23).
+3. Blood Mirror at the opening: the first links at 2.4-5 s took a melee or ranged bot nearer the main
+   tank than the trailing mirror, a mirrored hit from behind (25-35k) killing it, in 20 of 30 25N and 28
+   of 30 25H pulls (58 deaths). The opening hold and the mirror walking to the tank spot answer it;
+   `--mirror` judges it.
+4. The bear mirror stayed in caster form until about 15.5 s, braked and targetless. The stance node
+   answers it.
+5. Berserk at 5:30 took two 25N B and C pulls.
+
+**Next pulls should show:** `--mirror` with only the mirror carrying the link while it lives, no death
+in the first 10 s and the hold released near 2.5 s; `--mana` an Innervate on a healer from each druid every 3 min,
+none on a damage dealer, and design B healers with mana past 4:00; Dire Bear Form (9634) on a bear
+mirror within a second of the pull. Also: `--bites` ends every window `bit`, the first vampire a damage
+dealer; `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
+rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every trail on a
+lane, no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground node, nobody
+hit by two 71447 in one Whirl; `--fear` freeing most of each Incite Terror early; `--cc` a kill only
+once CC runs out. With one tank, `--tanks` names a plate damage-dealer mirror. 25H also: deaths in the
+second Whirl.
 
 ## What a trace answers
 
@@ -218,6 +256,7 @@ one tank, `--tanks` names a plate damage dealer mirror. 25H: the same, plus deat
 | `bql.target` | per bot | `boss`, `skull`, `brake`, `bite`, `kill` |
 | `bql.brake` | per bot | `1` braked, `0` free |
 | `bql.tank` | per tank, or a damage-dealer mirror | `1` main, `2` mirror, `3` spare, `0` off the roster |
+| `bql.hold` | per bot | `1` held at the opening, `0` free |
 | `bql.bite` | per biter | the player handed, `0` once its Frenzy ends |
 | `bql.cc` | per CC bot | the mind-controlled vampire, `0` released |
 | `bql.kill` | per vampire | `1` marked for the kill, `0` dead or released |
@@ -229,7 +268,10 @@ one tank, `--tanks` names a plate damage dealer mirror. 25H: the same, plus deat
 | `bql.detour` | per bite or Pact walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 
-`tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--targets`, `--tanks`, `--bites`
-(per Frenzied Bloodthirst: the players handed, `bit`, `frenzy`, `died` or `open`), `--cc` (with the kill
-mark), `--fear` (per Incite Terror: feared, freed early, each priest's centres and casts), `--pact`,
-`--shadows`, `--spread` (with detours), `--defensives`, `--cheats`.
+`tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--targets`, `--tanks`, `--mirror` (per
+Blood Mirror 70838 carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when
+the opening hold let go; the `--summary`), `--bites` (per Frenzied Bloodthirst: the players handed,
+`bit`, `frenzy`, `died` or `open`), `--mana` (per healer: mana each minute, when it fell under 5%;
+every Innervate cast), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed early,
+each priest's centres and casts), `--pact`, `--shadows`, `--spread` (with detours), `--defensives`,
+`--cheats`.

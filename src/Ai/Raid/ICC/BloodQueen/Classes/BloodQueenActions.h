@@ -136,6 +136,25 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBqlTankStanceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql tank stance";
+
+    IccBqlTankStanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBqlInnervateAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql innervate";
+
+    IccBqlInnervateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+    std::vector<NextAction> getPrerequisites() override;
+};
+
 class IccBqlTauntAction : public RaidDirectAttackAction
 {
 public:

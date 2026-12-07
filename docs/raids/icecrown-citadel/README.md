@@ -405,8 +405,9 @@ and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
 soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), target and
 stand; the
-Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfallen, whirl defensive,
-whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target and stand;
+Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfallen, tank stance, whirl
+defensive, whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target,
+innervate and stand;
 Valithria's `icc valithria` dodge, kite, dream, portal, taunt, snare, void, target, heal, interrupt,
 freedom, tank defensive, lust, guardian spirit and beacon; Sindragosa's `icc sindragosa` blistering
 cold, splash, bomb hide, frost beacon, tank defensive, taunt, buffet hide, unchained magic, hand of

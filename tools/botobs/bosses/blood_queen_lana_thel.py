@@ -5,7 +5,9 @@
     blood_queen_lana_thel.py <file> --phases      bql.phase: ground, center, air
     blood_queen_lana_thel.py <file> --targets     per bot: the resolver branches it was handed, its brake
     blood_queen_lana_thel.py <file> --tanks       per tank: its role, from when
+    blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, how it ended
+    blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
@@ -26,6 +28,10 @@ What the generic views miss here:
 - **`bql.tank` is a role per tank**: `1` main (holds her on the tank spot), `2` mirror (stands on the
   main tank, so Blood Mirror takes it; a damage dealer when the raid has one tank), `3` spare (fights in
   a melee group); `0` off the roster.
+- **Blood Mirror 70838 is on the player linked to her victim**, who takes each hit the victim took again
+  as 70821; `--mirror` lists each carrier with its `bql.tank` role and the mirrored damage. **`bql.hold`**
+  is `1` while a bot that is no main or mirror tank is held where it stands at the pull, until the mirror
+  carries the link or 5.5 s pass, so the mirror is the nearest player to the main tank.
 - **`bql.bite` is the player a frenzied bot was handed**, `0` once its Frenzy ends. Frenzied
   Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood
   Queen (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite
@@ -65,6 +71,12 @@ ENCOUNTER = "blood-queen-lana-thel"
 TITLE = "Blood-Queen Lana'thel"
 FRENZIED_BLOODTHIRST = (70877, 71474)
 ESSENCE_OF_THE_BLOOD_QUEEN = (70879, 71525, 71530, 71531)
+BLOOD_MIRROR_LINK = 70838
+BLOOD_MIRROR_DAMAGE = 70821
+INNERVATE = 29166
+MANA_MARKS = (60000, 120000, 180000, 240000, 300000)
+MANA_SAMPLE_MS = 2000
+OOM_PCT = 5.0
 UNCONTROLLABLE_FRENZY = 70923
 PACT_OF_THE_DARKFALLEN = 71340
 SWARMING_SHADOWS = (71264, 71265)
@@ -253,6 +265,95 @@ def show_bites(trace: Trace) -> None:
         human = " human" if row["biter"] in trace.humans else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  "
               f"{trace.name(row['biter'])}{human}  {picks}  {row['outcome']}")
+
+
+def role_at(spans: list[tuple[str, int, int]], when: int) -> str:
+    """The bql.tank role held at `when`, `-` off the roster."""
+    for value, start, stop in spans:
+        if start <= when < stop:
+            return TANK_ROLES.get(value, value) if value != "0" else "-"
+    return "-"
+
+
+def mirror_rows(trace: Trace) -> list[dict]:
+    """Per stretch a player carried Blood Mirror 70838: `carrier`, `start`, `stop`, the bql.tank `role` it
+    held as the link landed, the mirrored `damage` (70821) it took, and whether it `died` linked."""
+    end = icc.pull_end(trace)
+    roles = holder_spans(trace, "bql.tank", end)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec["g"]].append(rec["t"])
+    taken = [(rec["d"], rec["t"], rec.get("a", 0)) for rec in trace.of("dmg") if rec.get("sp") == BLOOD_MIRROR_DAMAGE]
+    rows = []
+    for carrier, start, stop in aura_windows(trace, (BLOOD_MIRROR_LINK,)):
+        rows.append({
+            "carrier": carrier, "start": start, "stop": stop, "role": role_at(roles.get(carrier, []), start),
+            "damage": sum(amount for guid, when, amount in taken if guid == carrier and start <= when <= stop),
+            "died": any(start <= when <= stop + OUTCOME_SLACK_MS for when in deaths.get(carrier, [])),
+        })
+    return rows
+
+
+def hold_release(trace: Trace) -> int | None:
+    """When the first bot held at the pull by bql.hold was let go."""
+    released = [start for spans in holder_spans(trace, "bql.hold", icc.pull_end(trace)).values()
+                for (value, _, _), (after, start, _) in zip(spans, spans[1:]) if value == "1" and after == "0"]
+    return min(released, default=None)
+
+
+def show_mirror(trace: Trace) -> None:
+    if refuse(trace, "MIRROR"):
+        return
+    rows = mirror_rows(trace)
+    if not rows:
+        print("  no Blood Mirror landed")
+        return
+    print(f"  {len(rows)} Blood Mirror link(s): the player carrying 70838, its bql.tank role, the mirrored damage"
+          " it took\n")
+    for row in rows:
+        died = "  died" if row["died"] else ""
+        print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {trace.name(row['carrier'])}"
+              f" ({trace.role(row['carrier'])}, {row['role']})  {row['damage'] / 1000:.1f}k{died}")
+    released = hold_release(trace)
+    if released is not None:
+        print(f"  opening hold released {clock(released)}")
+
+
+def mana_rows(trace: Trace) -> list[dict]:
+    """Per roster healer: its mana percent at each of MANA_MARKS (None once dead or past the pull), and
+    when it first dropped under OOM_PCT."""
+    healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
+    samples: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if row[0] in healers and len(row) > 6 and row[5] > 0:
+                samples[row[0]].append((snap["t"], row[6]))
+    rows = []
+    for guid in sorted(healers, key=trace.name):
+        track = samples.get(guid, [])
+        marks = [next((pct for when, pct in track if mark <= when < mark + MANA_SAMPLE_MS), None) for mark in MANA_MARKS]
+        dry = next((when for when, pct in track if when >= 0 and pct < OOM_PCT), None)
+        rows.append({"healer": guid, "marks": marks, "dry": dry})
+    return rows
+
+
+def show_mana(trace: Trace) -> None:
+    if refuse(trace, "MANA"):
+        return
+    rows = mana_rows(trace)
+    if not rows:
+        print("  no healer on the roster")
+        return
+    heads = "  ".join(f"{clock(mark)[:4]:>4}" for mark in MANA_MARKS)
+    print(f"  per healer: mana % at each mark, when it first fell under {OOM_PCT:.0f}%; Innervates cast\n")
+    print(f"    {'healer':<10}  {heads}  dry")
+    for row in rows:
+        marks = "  ".join(f"{pct:>4.0f}" if pct is not None else f"{'-':>4}" for pct in row["marks"])
+        dry = clock(row["dry"]) if row["dry"] is not None else "-"
+        print(f"    {trace.name(row['healer']):<10}  {marks}  {dry}")
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") == INNERVATE and rec.get("s") in trace.roles]
+    print("  innervate  " + (", ".join(f"{clock(rec['t'])} {trace.name(rec['s'])} -> {trace.name(rec.get('tgt'))}"
+                                       f" ({trace.role(rec.get('tgt'))})" for rec in casts) or "none"))
 
 
 def show_cc(trace: Trace) -> None:
@@ -473,7 +574,9 @@ SECTIONS = (
     ("phases", "bql.phase: ground, center, air", show_phases),
     ("targets", "per bot: resolver branches and threat brake", show_targets),
     ("tanks", "per tank: its role, from when", show_tanks),
+    ("mirror", "each Blood Mirror link: who carried it, its role, the mirrored damage, a death", show_mirror),
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
+    ("mana", "per healer: mana at each minute, when it ran dry; every Innervate", show_mana),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
@@ -484,8 +587,11 @@ SECTIONS = (
 )
 
 
+SUMMARY = ("mirror",)
+
+
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

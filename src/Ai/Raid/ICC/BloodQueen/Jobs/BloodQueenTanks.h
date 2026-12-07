@@ -14,7 +14,11 @@
 namespace IccBloodQueen
 {
 void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members);
+void UpdateMirrorLink(BqlState& st, std::vector<Player*> const& members);
+void NoteOpeningHold(BqlState const& st, Player* bot);
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
+char const* GetBqlTankStance(PlayerbotAI* botAI);
+bool IsBqlOpeningHold(PlayerbotAI* botAI);
 }
 
 #endif

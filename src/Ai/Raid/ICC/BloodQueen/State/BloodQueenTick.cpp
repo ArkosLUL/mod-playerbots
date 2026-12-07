@@ -113,6 +113,7 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     UpdatePhase(st, queen, bot, now);
     UpdateHer(st, queen, now);
     AssignTanks(st, bot, members);
+    UpdateMirrorLink(st, members);
 
     st.vampires = static_cast<uint32>(std::count_if(members.begin(), members.end(), &IsVampire));
     if (st.vampires || getMSTimeDiff(st.pullMs, now) >= FIRST_BITE_MS)
@@ -144,6 +145,7 @@ void TickBqlEncounter(PlayerbotAI* botAI)
     RefreshDuties(st, bot, queen, now);
     CallHumanTank(st, bot, queen, now);
     IccBqlPhaseOf(bot, queen);
+    NoteOpeningHold(st, bot);
     UpdateBrake(st, bot, queen);
     UpdateMassDispel(st, botAI);
     UpdateLane(st, bot);
