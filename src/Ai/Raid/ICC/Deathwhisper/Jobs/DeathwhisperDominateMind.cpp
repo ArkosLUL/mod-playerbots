@@ -10,6 +10,7 @@
 #include <iterator>
 #include <vector>
 
+#include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -166,7 +167,7 @@ void LdwUpdateCcDuties(PlayerbotAI* botAI, LdwState& state)
         auto const since = state.ccSince.find(caster);
         bool const stale = since == state.ccSince.end() || getMSTimeDiff(since->second, now) > LDW_CC_DUTY_TIMEOUT_MS;
         Player* victim = member(victimGuid);
-        if (!holder || IsDominated(holder) || !NeedsCc(victim) || stale)
+        if (!holder || IsDominated(holder) || !NeedsCc(victim) || stale || LdwShadeLeadMs(holder, state).has_value())
             released.push_back(caster);
         if (stale && NeedsCc(victim))
             timedOut.push_back(caster);
@@ -200,7 +201,7 @@ void LdwUpdateCcDuties(PlayerbotAI* botAI, LdwState& state)
         for (Player* caster : members)
         {
             if (caster == victim || !IsDutyBot(caster) || IsTankPlayer(caster) || IsDominated(caster) ||
-                state.ccDuty.count(caster->GetGUID()) ||
+                state.ccDuty.count(caster->GetGUID()) || LdwShadeLeadMs(caster, state).has_value() ||
                 std::find(timedOut.begin(), timedOut.end(), caster->GetGUID()) != timedOut.end())
                 continue;
 

@@ -4,8 +4,9 @@
 
 A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind rows with their duty, CC
 chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
-cap, the add waves with their pickups, losses and deaths, and the cheat filter, and the shared v14 fixture
-shows every section reads empty on a trace that is not hers.
+cap, the add waves with their pickups, losses and deaths, and the cheat filter; a second one pins the
+shade blasts with the cast that pinned each victim; the shared v14 fixture shows every section reads
+empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -199,6 +200,52 @@ class SyntheticPull(unittest.TestCase):
 
     def test_only_this_encounters_cheats(self):
         self.assertEqual([key for key, _ in ldw.own_cheats(self.trace)], ["ldw.nothreat"])
+
+
+SHADE_ONE = 9001
+SHADE_TWO = 9002
+SHADE_IDLE = 9003
+
+
+def shade_pull() -> list[dict]:
+    records = pull()[:3] + [
+        {"t": 0, "e": "unit", "g": guid, "en": ldw.SHADE, "n": "Vengeful Shade"}
+        for guid in (SHADE_ONE, SHADE_TWO, SHADE_IDLE)]
+    records += [
+        snap(60000, [(SHADE_ONE, -600.0, 2200.0, 100.0, BRAMBLE), (SHADE_IDLE, -610.0, 2200.0, 100.0, MEND)]),
+        # A cast begun before the shade showed up pins nothing; the one begun after does.
+        {"t": 59000, "e": "cast", "s": BRAMBLE, "sp": 47838, "tgt": BOSS, "ct": 2000},
+        {"t": 62000, "e": "cast", "s": BRAMBLE, "sp": 47809, "tgt": BOSS, "ct": 2500},
+        {"t": 62500, "e": "veto", "g": MEND, "m": ldw.SHADE_HOLD, "a": "greater heal"},
+        snap(63000, [(SHADE_ONE, -598.0, 2200.0, 100.0, BRAMBLE), (SHADE_TWO, -590.0, 2210.0, 100.0, AEGIS)]),
+        {"t": 64000, "e": "dmg", "s": SHADE_ONE, "d": BRAMBLE, "sp": 72012, "a": 23000, "ok": 4000, "hp": 60.0},
+        {"t": 64000, "e": "dmg", "s": SHADE_ONE, "d": MEND, "sp": 72012, "a": 21000, "ok": 0, "hp": 90.0},
+        # The second shade's victim was free: its only cast ended 2 s before the blast.
+        {"t": 63100, "e": "cast", "s": AEGIS, "sp": 48782, "tgt": AEGIS, "ct": 1000},
+        {"t": 66100, "e": "dmg", "s": SHADE_TWO, "d": AEGIS, "sp": 72012, "a": 9000, "ok": 0, "hp": 100.0},
+        {"t": 70000, "e": "end", "out": "wipe"},
+    ]
+    return records
+
+
+class Shades(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(shade_pull())
+
+    def test_a_blast_names_the_shades_victim_and_the_cast_that_pinned_it(self):
+        self.assertEqual(ldw.shade_blasts(self.trace),
+                         {"shades": 3, "holds": 1,
+                          "blasts": [(64000, BRAMBLE, 2, 1, (62000, 47809)), (66100, AEGIS, 1, 0, None)]})
+
+    def test_shades_section_totals_and_lists_each_blast(self):
+        text = printed(ldw.show_shades, self.trace)
+        self.assertIn("3 shade(s), 2 blast(s): 3 hit(s), 1 death(s); victim mid-cast in 1; 1 shade-cast hold", text)
+        self.assertIn("Bramble (ranged)  2 hit, 1 dead  mid-cast spell 47809 from 1:02.000", text)
+        self.assertIn("Aegis (tank)  1 hit, 0 dead  free", text)
+
+    def test_no_shade_reads_as_phase_one_only(self):
+        self.assertIn("no Vengeful Shade", printed(ldw.show_shades, load(pull())))
 
 
 class EveryView(unittest.TestCase):

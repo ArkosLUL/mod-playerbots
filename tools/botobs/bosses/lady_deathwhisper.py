@@ -10,6 +10,7 @@
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
     lady_deathwhisper.py <file> --adds       each wave's pickup, adds lost by a tank, non-tank deaths to adds
+    lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -33,6 +34,10 @@ What the generic views miss here:
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
   her y. A loss is a victim change from a tank to a non-tank while that tank lived; `hitting it` means the
   new victim had it targeted. Losses and deaths stop at the first tank death, where the cascade begins.
+- **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
+  A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
+  the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
+  `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting.
 """
 from __future__ import annotations
 
@@ -81,6 +86,10 @@ CONTROL = {
     2094: "Blind",
 }
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
+SHADE = 38222
+BLAST = {71544, 72010, 72011, 72012}
+SHADE_HOLD = "icc lady deathwhisper shade cast hold"
+PINNED_MS = 1500
 
 
 def pull_end(trace: Trace) -> int:
@@ -252,6 +261,42 @@ def add_handling(trace: Trace) -> dict:
         deaths.append((death["t"], death["g"], add, held_at.get(add, 1 << 62) <= death["t"]))
     return {"waves": [(when, dict(points), holds) for when, points, holds in waves], "losses": losses,
             "deaths": deaths, "tank_death": tank_death}
+
+
+def shade_blasts(trace: Trace) -> dict:
+    """Vengeful Shades, their blasts and what pinned the victim, from the shade rows' victim column.
+
+    `shades`: how many were seen; `blasts`: `(t, victim, hits, deaths, pinning cast or None)`, where the
+    pinning cast is `(start, spell)` for a cast-time spell the victim began after the shade appeared and was
+    still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the pull.
+    """
+    shades = guids_of_entry(trace, SHADE)
+    born: dict[int, int] = {}
+    victim_at: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in shades and len(row) > 7:
+                born.setdefault(row[0], rec["t"])
+                victim_at[row[0]].append((rec["t"], row[7]))
+
+    hits: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in shades and rec.get("sp") in BLAST:
+            hits[rec["s"]].append(rec)
+    casts = [rec for rec in trace.of("cast") if rec.get("ct")]
+
+    blasts = []
+    for shade, rows in sorted(hits.items(), key=lambda item: item[1][0]["t"]):
+        when = rows[0]["t"]
+        seen = [target for stamp, target in victim_at.get(shade, []) if stamp < when and target]
+        victim = seen[-1] if seen else 0
+        start = born.get(shade, when)
+        pinning = [(rec["t"], rec["sp"]) for rec in casts
+                   if rec.get("s") == victim and start <= rec["t"] <= when and rec["t"] + rec["ct"] >= when - PINNED_MS]
+        blasts.append((when, victim, len(rows), sum(1 for rec in rows if rec.get("ok", 0) > 0),
+                       pinning[-1] if pinning else None))
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == SHADE_HOLD)
+    return {"shades": len(shades), "blasts": blasts, "holds": holds}
 
 
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
@@ -429,6 +474,24 @@ def show_adds(trace: Trace) -> None:
           + (f" ({', '.join(f'{n} {kind}' for kind, n in sorted(kinds.items()))})" if deaths else ""))
 
 
+def show_shades(trace: Trace) -> None:
+    print("SHADES")
+    if not mine(trace):
+        return
+    report = shade_blasts(trace)
+    if not report["shades"]:
+        print("  no Vengeful Shade (phase 2 never came)")
+        return
+    blasts = report["blasts"]
+    pinned = sum(1 for blast in blasts if blast[4])
+    print(f"  {report['shades']} shade(s), {len(blasts)} blast(s): {sum(blast[2] for blast in blasts)} hit(s),"
+          f" {sum(blast[3] for blast in blasts)} death(s); victim mid-cast in {pinned};"
+          f" {report['holds']} shade-cast hold veto(es)")
+    for when, victim, hits, dead, pinning in blasts:
+        cast = f"mid-cast {trace.spell(pinning[1])} from {clock(pinning[0])}" if pinning else "free"
+        print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -452,9 +515,10 @@ SECTIONS = (
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
     ("adds", "each wave's pickup, adds lost by a tank, non-tank deaths to adds", show_adds),
+    ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("adds",)
+SUMMARY = ("adds", "shades")
 
 
 def main() -> int:

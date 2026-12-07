@@ -53,6 +53,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
 
     e.LiveMultiplier<IccLadyDeathwhisperMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee);
+    e.LiveMultiplier<IccLadyDeathwhisperShadeCastMultiplier>(Family::Spell);
 
     e.Exclusive("lady deathwhisper dodge", Role::Any, &LdwDodging, 0, {IccLadyDeathwhisperDodgeAction::Name});
     e.BetweenPulls(&InLdwRoom,

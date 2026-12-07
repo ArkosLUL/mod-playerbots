@@ -9,9 +9,12 @@
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperDominateMind.h"
+#include "DeathwhisperHazards.h"
+#include "DeathwhisperState.h"
 #include "GenericSpellActions.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccDeathwhisper;
@@ -65,4 +68,30 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return LdwCappedAddNear(botAI, target) ? 0.0f : 1.0f;
+}
+
+float IccLadyDeathwhisperShadeCastMultiplier::GetValue(Action* action)
+{
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
+    if (!cast)
+        return 1.0f;
+
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        LdwState const* state = LiveState(botAI);
+        _leadMs = state ? LdwShadeLeadMs(bot, *state) : std::nullopt;
+    }
+
+    if (!_leadMs)
+        return 1.0f;
+
+    uint32 const spellId = AI_VALUE2(uint32, "spell id", cast->getSpell());
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || info->IsChanneled() || info->IsAutoRepeatRangedSpell())
+        return 1.0f;
+
+    uint32 const castMs = info->CalcCastTime(bot);
+    return castMs && castMs >= *_leadMs ? 0.0f : 1.0f;
 }
