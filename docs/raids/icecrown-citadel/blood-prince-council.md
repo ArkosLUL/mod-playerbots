@@ -74,9 +74,8 @@ state as missing 1 s after the last scan.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
-  splash test can't tell them apart. Tanks are exempt, except Keleseth's sole owner: its own swipes
-  cut its nuclei's lives. On a bomb shot or a nucleus grab, spells that deal no damage on landing are
-  held (`icc bpc direct hit`).
+  splash test can't tell them apart. Tanks are exempt. On a bomb shot or a nucleus grab, spells that
+  deal no damage on landing are held (`icc bpc direct hit`).
 - **Hands off** (`icc bpc hands off`): a bomb belongs to the bot whose shot it is now, and to that
   bot's duty pet inside the same window; a nucleus to Keleseth's owner, never a pet. The multiplier
   zeroes spells, attacks, reach and pet attacks on anyone else's; the node clears a bot's victim,
@@ -154,8 +153,9 @@ while a bot holds either.
   owner 409 times in 60 pulls, and shooters kept hitting a bomb after it left their window.
 - The owner picks from the core's room box, not a 55 yd circle round the room: on `6fb528b18` 227 of
   746 nuclei spawned past the circle, out of its pick.
-- Keleseth's sole owner holds area damage as a DPS bot does: on `6fb528b18` nuclei held only by it
-  lived 38-45 s (median) against 75 s untouched.
+- Keleseth's tank keeps its area damage: on `6fb528b18` a held nucleus lost about 2.5% health a
+  second whoever held it (bear, DK, warlock stand-in, thief) against 1% untouched, and no Swipe
+  landed on one, so its own hits are not what shortens a nucleus's life.
 - A tank's own prince, a stand-in's nucleus and a bomb shot outrank a player's skull, as Rotface's
   kiter's ooze does: the bomb would land, the prince go to a DPS.
 - One tank: a warlock stands in first, as Warcraft Tavern and Wowhead tank Keleseth; a DK or paladin
@@ -228,9 +228,9 @@ shooter's reach); 25H none clean. Deaths at 25N: Empowered Shadow Lance 167, Tal
 
 **Open**, ranked:
 
-1. Empowered Shadow Lance: other bots' hits took nuclei off the owner and its own swipes halved their
-   lives; far worse with a bear owner at 25N (deaths A 9, B 82, C 76; 25H 78, 98, 97). The hands-off
-   rule and the owner's area hold answer it; `--thefts` and `--lances` judge it.
+1. Empowered Shadow Lance: other bots' hits took nuclei off the owner; far worse with a bear owner at
+   25N (deaths A 9, B 82, C 76; 25H 78, 98, 97). The hands-off rule answers it; `--thefts` and
+   `--lances` judge it.
 2. Bomb climb: every hit above the window lifted a bomb, and a pet or shooter followed it off the floor.
    Hands off, pets held to the window and Starfall blocked answer it; `--climb` judges it.
 3. The Valanar and Taldaram tank takes 24-31k swings from each and dies at 0:02-0:04 on about 10 of 30
@@ -240,7 +240,7 @@ shooter's reach); 25H none clean. Deaths at 25N: Empowered Shadow Lance 167, Tal
 5. Ranged DPS taken by a prince outside his phase: Taldaram at 0:15-0:47 at 25H, Valanar once at 25N
    (`71cd04ca2`); cause unread.
 
-**Next pulls should show:** `--thefts` next to no thefts and owner-only nuclei living near 75 s;
+**Next pulls should show:** `--thefts` next to no thefts;
 `--lances` with the owner at 4 or more stacks for most lances and none on others; `--climb` peaks near
 the 20 yd spawn, nobody off the floor, no teleport, and no resets; `--tanks` holding owners all
 fight; `--targets` `empowered` for DPS after each transfer, `recover` only at the pull, `brake`

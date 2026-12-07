@@ -35,8 +35,7 @@ deaths).
 
 1. Empowered Shadow Lance, 440 (25N 167, 25H 273): the owner sat at median 0
    stacks for every lance in every design. Others took nuclei off it 409
-   times, its own area damage halved their lives, 30% spawned past its pick
-   circle. Fix in r2, unjudged.
+   times, 30% spawned past its pick circle. Fix in r2, unjudged.
 2. Prince melee, 555 (25N 104, 25H 451): mostly a cascade after a tank
    death, but on 25H the Valanar+Taldaram tank dies at 0:02-0:04 on about 10
    of 30 pulls, and ranged die to Taldaram's melee at 0:15-0:47 (median first
@@ -56,13 +55,17 @@ deaths).
   grab fires (671 owner grabs) but others take them; cause fixed in r2.
 - r2: hands-off rule (nucleus only the owner's, bomb only its shooter's and
   that bot's duty pet inside the window, by multiplier and stop node), the
-  owner's room box pick, its area hold, non-tank Death and Decay and all
-  Starfall blocked, bomb height from the floor z. Verdict pending.
+  owner's room box pick, non-tank Death and Decay and all Starfall blocked,
+  bomb height from the floor z. Verdict pending.
 
 **Tried and rejected:**
 
 - Taunting nuclei (pre-r1): a taunt lends one for 3 s, then it drifts to a
   healer.
+- Holding Keleseth's tank's area damage (r2 review): a held nucleus loses
+  about 2.5% health a second whoever holds it (bear, DK, warlock stand-in,
+  thief) against 1% untouched, and no Swipe ever landed on one, so it only
+  cost the tank threat.
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
 buff off; 7, two tanks for every boss, no third (closes the old Q1); 8, four
@@ -95,9 +98,10 @@ Shadowfiends 24, paladins 25 (Judgements, Consecration), rogues 8 (Blade
 Flurry). Causes: the
 resolver's pick never covered a bot's current target, wand or pet that stayed
 on a nucleus, and DnD ticks are direct hits. Second, nuclei held only by the
-owner lived a median 38-45 s (DK tank 39.5, bear 40.4) against 75 s untouched:
-its own swipes and DnD near Keleseth. Third, `NearestLooseNucleus` kept a
-55 yd circle round the room (`BloodPrincesNuclei.cpp`): 227 of 746 nuclei
+owner lived a median 38-45 s (DK tank 39.5, bear 40.4) against 75 s untouched;
+the review found that is any holder's rate, not the owner's own hits (see
+Tried and rejected), and dropped the owner's area hold. Third,
+`NearestLooseNucleus` kept a 55 yd circle round the room (`BloodPrincesNuclei.cpp`): 227 of 746 nuclei
 spawned past it, all inside x > 4585, y 2716-2822.
 
 **Bomb climb** (asked this round): 25N peaks median 39 yd, max 77; 2236 of
@@ -116,16 +120,14 @@ bot's `ShotFor` or a nucleus for a non-owner; `IccBpcHandsOff` node
 and moves minions on one to the pet pick or the empowered prince, else stops
 them (totems skipped). Pets hit their duty bomb only within the 5 s window
 (`PetShotFor`) and never a bomb pick. `BombHeight` measures from z 361.17.
-`InNucleusRoom` replaces the circle. `IsBpcAreaDamageHeld` covers Keleseth's
-sole owner. Blocks: Starfall all, Death and Decay for non-tanks. Reader:
-`--thefts`, `--climb` (bomb peaks, casts above the window, units over 20 yd,
-teleports), tests. Same code at 10/25, normal/heroic, with or without a
-player. Shared code: none.
+`InNucleusRoom` replaces the circle. Blocks: Starfall all, Death and Decay
+for non-tanks. Reader: `--thefts`, `--climb` (bomb peaks, casts above the
+window, units over 20 yd, teleports), tests. Same code at 10/25,
+normal/heroic, with or without a player. Shared code: none.
 
-**Next window should show:** `--thefts` near zero and owner-only nuclei near
-75 s; `--lances` owner at 3+ stacks for most lances; `--climb` peaks near
-20 yd, nobody over 20 yd, no teleport, no resets; ESL deaths well down in B
-and C. Then pick prince melee (25H V+T tank at 0:02-0:04).
+**Next window should show:** `--thefts` near zero; `--lances` owner at 3+
+stacks for most lances; `--climb` peaks near 20 yd, nobody over 20 yd, no
+teleport, no resets; ESL deaths well down in B and C. Then pick prince melee (25H V+T tank at 0:02-0:04).
 
 Known gaps left: bear glyphed Maul and DK Heart Strike still hit a nucleus by
 Keleseth; Blade Flurry and Consecration not held; Searing Totem not steered;

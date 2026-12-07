@@ -193,13 +193,14 @@ bool StopBpcHandsOff(PlayerbotAI* botAI)
     if (minions.empty())
         return stopped;
 
-    Unit* pick = GetBpcPetTarget(botAI);
-    if (!pick)
-        pick = EmpoweredPrince(bot);
-
+    Unit* const petPick = GetBpcPetTarget(botAI);
+    Creature* const empowered = EmpoweredPrince(bot);
     for (Creature* minion : minions)
-        if (!pick || MinionHandsOff(*st, bot, minion, pick) || !EncounterHelpers::CommandPetAttack(minion, pick))
+    {
+        Unit* pick = petPick && !MinionHandsOff(*st, bot, minion, petPick) ? petPick : empowered;
+        if (!pick || !EncounterHelpers::CommandPetAttack(minion, pick))
             minion->AttackStop();
+    }
 
     return true;
 }
@@ -228,7 +229,7 @@ bool IsBpcAreaDamageHeld(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || (IsTankPlayer(bot) && OwnedBy(*st, bot) != BPC_PRINCE_KELESETH))
+    if (!st || IsTankPlayer(bot))
         return false;
 
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
