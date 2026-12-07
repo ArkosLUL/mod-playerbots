@@ -11,6 +11,7 @@
 
 namespace IccBloodPrinces
 {
+bool IsNucleusOwner(BpcState const& st, Player* bot);
 Creature* NucleusGrab(BpcState const& st, Player* bot);
 Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI);
 Unit* GetBpcNucleusToHit(PlayerbotAI* botAI, char const*& spell);

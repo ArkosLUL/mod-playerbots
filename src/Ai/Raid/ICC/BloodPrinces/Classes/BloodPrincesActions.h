@@ -122,6 +122,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBpcHandsOffAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc hands off";
+
+    IccBpcHandsOffAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBpcTargetAction : public RaidDirectAttackAction
 {
 public:

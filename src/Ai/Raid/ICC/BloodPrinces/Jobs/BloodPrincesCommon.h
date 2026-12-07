@@ -52,7 +52,6 @@ constexpr uint8 BPC_PRINCE_KELESETH = 2;
 constexpr uint8 BPC_PRINCE_TALDARAM = 4;
 
 inline Position const ICC_BPC_ROOM_CENTER(4638.71f, 2769.37f, 361.17f);
-constexpr float BPC_ROOM_RADIUS = 45.0f;
 
 constexpr float BPC_NODE_SPACING = 13.5f;
 inline Position const ICC_BPC_VALANAR_SPOT(4655.00f, 2749.00f, 361.187f);

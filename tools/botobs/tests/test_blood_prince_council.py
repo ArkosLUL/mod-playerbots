@@ -32,6 +32,9 @@ BOMB_A = CREATURE | 903
 BOMB_B = CREATURE | 904
 NUCLEUS_A = CREATURE | 905
 NUCLEUS_B = CREATURE | 906
+NUCLEUS_C = CREATURE | 907
+NUCLEUS_D = CREATURE | 908
+WOLF = CREATURE | 909
 BULWARK = 7501  # main tank
 AEGIS = 7502    # assist tank
 VOLLEY = 7503   # hunter
@@ -47,6 +50,22 @@ def note(when: int, guid: int, key: str, value: str) -> dict:
     return {"t": when, "e": "note", "g": guid, "k": key, "txt": value}
 
 
+def snap(when: int, *rows: list) -> dict:
+    return {"t": when, "e": "snap", "u": list(rows)}
+
+
+def nucleus(guid: int, victim: int = 0) -> list:
+    return [guid, 4640.0, 2770.0, 361.17, 0.0, 100, 0, victim]
+
+
+def lifted(guid: int, height: float) -> list:
+    return [guid, 4650.0, 2760.0, 361.17 + height, 0.0, 100, 0, 0]
+
+
+def cast(when: int, guid: int, spell: int, target: int, cast_ms: int = 0) -> dict:
+    return {"t": when, "e": "cast", "s": guid, "sp": spell, "tgt": target, "ct": cast_ms}
+
+
 def pull(boss: str = "blood-prince-council") -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": 3, "boss": boss,
@@ -59,6 +78,38 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         {"t": 1, "e": "unit", "g": BOMB_A, "en": 38454, "n": "Kinetic Bomb"},
         {"t": 1, "e": "unit", "g": BOMB_B, "en": 38454, "n": "Kinetic Bomb"},
         {"t": 1, "e": "spell", "sp": 871, "n": "Shield Wall"},
+        {"t": 1, "e": "unit", "g": NUCLEUS_A, "en": 38369, "n": "Dark Nucleus"},
+        {"t": 1, "e": "unit", "g": NUCLEUS_B, "en": 38369, "n": "Dark Nucleus"},
+        {"t": 1, "e": "unit", "g": NUCLEUS_C, "en": 38369, "n": "Dark Nucleus"},
+        {"t": 1, "e": "unit", "g": NUCLEUS_D, "en": 38369, "n": "Dark Nucleus"},
+        {"t": 1, "e": "unit", "g": WOLF, "en": 17252, "n": "Wolf", "own": VOLLEY},
+        {"t": 1, "e": "spell", "sp": 1752, "n": "Sinister Strike"},
+        {"t": 1, "e": "spell", "sp": 2098, "n": "Eviscerate"},
+        {"t": 1, "e": "spell", "sp": 75, "n": "Auto Shot"},
+        {"t": 1, "e": "spell", "sp": 133, "n": "Fireball"},
+        {"t": 1, "e": "spell", "sp": 70781, "n": "Light's Hammer Teleport"},
+        snap(10000, nucleus(NUCLEUS_A), nucleus(NUCLEUS_B)),
+        cast(11000, SHIV, 2098, NUCLEUS_A),
+        snap(11000, nucleus(NUCLEUS_A, AEGIS), nucleus(NUCLEUS_B, AEGIS)),
+        cast(13000, SHIV, 1752, NUCLEUS_A),
+        snap(14000, nucleus(NUCLEUS_A, SHIV), nucleus(NUCLEUS_B, AEGIS)),
+        snap(16000, nucleus(NUCLEUS_A, AEGIS), nucleus(NUCLEUS_B, AEGIS)),
+        snap(17000, nucleus(NUCLEUS_A, WOLF), nucleus(NUCLEUS_B, AEGIS)),
+        cast(19000, VOLLEY, 75, BOMB_A),
+        snap(20000, nucleus(NUCLEUS_A, WOLF), nucleus(NUCLEUS_B, AEGIS), lifted(BOMB_A, 20)),
+        cast(22000, VOLLEY, 75, BOMB_A),
+        snap(22000, nucleus(NUCLEUS_B, AEGIS), lifted(BOMB_A, 14), lifted(BOMB_B, 20)),
+        cast(23000, ARCANE, 133, BOMB_B, 1500),
+        snap(24000, nucleus(NUCLEUS_B, AEGIS), lifted(BOMB_A, 11), lifted(BOMB_B, 27), lifted(WOLF, 30),
+             lifted(VOLLEY, 15)),
+        cast(26000, VOLLEY, 75, BOMB_B),
+        snap(26000, nucleus(NUCLEUS_B, AEGIS), lifted(BOMB_B, 23), lifted(WOLF, 12)),
+        snap(30000, nucleus(NUCLEUS_B, AEGIS), nucleus(NUCLEUS_C)),
+        snap(85000, nucleus(NUCLEUS_B, AEGIS), nucleus(NUCLEUS_C)),
+        snap(105000, nucleus(NUCLEUS_C), nucleus(NUCLEUS_D)),
+        cast(110000, SHIV, 70781, SHIV),
+        cast(110004, MEND, 70781, MEND),
+        snap(118000, nucleus(NUCLEUS_D, ARCANE)),
         note(100, BULWARK, "bpc.phase", "valanar"),
         note(120, SHIV, "bpc.phase", "valanar"),
         note(45000, SHIV, "bpc.phase", "none"),
@@ -283,7 +334,64 @@ class Lances(unittest.TestCase):
                 with contextlib.redirect_stdout(out):
                     self.assertEqual(bpc.main(), 0)
         self.assertIn("LANCES", out.getvalue())
+        self.assertIn("CLIMB", out.getvalue())
         self.assertNotIn("PHASES", out.getvalue())
+
+
+class Thefts(unittest.TestCase):
+    def test_rows_name_the_thief_and_its_casts_just_before(self):
+        rows, grabs = bpc.theft_rows(load(pull()))
+        self.assertEqual([(row["guid"], row["n"], dict(row["spells"])) for row in rows],
+                         [(SHIV, 1, {"Sinister Strike": 1}), (WOLF, 1, {})])
+        self.assertEqual(dict(grabs), {"owner": 3, "stolen": 2, "other": 1})
+
+    def test_lives_split_by_holder_and_skip_the_living(self):
+        self.assertEqual(bpc.nucleus_lives(load(pull())), {"owner": [75.0], "shared": [10.0], "untouched": [75.0]})
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_thefts, load(pull())), (
+            "THEFTS\n"
+            "  Dark Nuclei taken off Keleseth's owner, per thief, with its casts at a nucleus in the 1.5 s before\n"
+            "\n"
+            "    Shiv  thefts 1  casts Sinister Strike 1\n"
+            "    Wolf (Volley)  thefts 1  casts -\n"
+            "  owner grabs 3, taken off the owner 2, other grabs 1\n"
+            "  nucleus life in s, median (count) of those that died: owner only 75.0 (1), shared 10.0 (1),"
+            " no victim 75.0 (1)\n"))
+
+    def test_no_nucleus(self):
+        records = [rec for rec in pull() if rec.get("en") != 38369]
+        self.assertIn("no Dark Nucleus in this trace", printed(bpc.show_thefts, load(records)))
+
+
+class Climb(unittest.TestCase):
+    def test_rows_read_the_height_where_each_cast_lands(self):
+        rows = bpc.climb_rows(load(pull()))
+        self.assertEqual([(row["guid"], round(row["peak"], 1), dict(row["high"]), row["low"]) for row in rows],
+                         [(BOMB_A, 20.0, {}, 1), (BOMB_B, 27.0, {"Arcane": 1, "Volley": 1}, 0)])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_climb, load(pull())), (
+            "CLIMB\n"
+            "  Kinetic Bombs over the floor; casts landing above the 15 yd shot window\n"
+            "\n"
+            "  2 bombs, highest peak 27.0 yd, casts above the window 2 of 3\n"
+            "    0:22.000  peak 27.0 yd  above 2: Arcane 1, Volley 1\n"
+            "  off the floor (over 20 yd up): Wolf (Volley) 30.0 yd from 0:24.000\n"
+            "  Light's Hammer Teleport: 2 units from 1:50.000\n"))
+
+    def test_normal_window_is_ten_yards(self):
+        records = pull()
+        records[0]["diff"] = 1
+        self.assertEqual(bpc.shot_window(load(records)), 10.0)
+
+    def test_no_bomb(self):
+        records = [rec for rec in pull() if rec.get("en") not in (38454, 17252) and rec.get("sp") != 70781]
+        self.assertEqual(printed(bpc.show_climb, load(records)), (
+            "CLIMB\n"
+            "  no Kinetic Bomb in this trace\n"
+            "  off the floor (over 20 yd up): none\n"
+            "  Light's Hammer Teleport: none\n"))
 
 
 class Defensives(unittest.TestCase):

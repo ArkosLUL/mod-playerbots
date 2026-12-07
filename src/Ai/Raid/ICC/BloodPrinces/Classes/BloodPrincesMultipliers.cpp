@@ -77,6 +77,15 @@ float IccBpcBrakeMultiplier::GetValue(Action* action)
     return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(prince) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
 }
 
+float IccBpcHandsOffMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    return IsBpcHandsOff(botAI, target ? target : AI_VALUE(Unit*, "current target")) ? 0.0f : 1.0f;
+}
+
 float IccBpcDirectHitMultiplier::GetValue(Action* action)
 {
     CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
