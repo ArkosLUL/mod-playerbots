@@ -351,6 +351,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   reaches others where a spirit tank walks through its spirit, which turns the cone on the raid: at
   the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on `26d4d4ec6`: 17 casts hit
   146), and on phase two's walk in from there (18 casts hit 170).
+- Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
+  more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt makes it the holder, so
+  its spirits follow it to (0, 3) until the new free tank taunts them off.
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone

@@ -141,6 +141,10 @@ spare tank's spot (33, built r7 at 16 yd).
   free tank while a spirit lives, `p2 spirit` on melee behind it. Casts on the
   walk in (victim 8 yd or more off its spot) will remain. Cost: leftovers
   living no longer, his melee in phase two not above 129.
+- Phase two while a spirit lives (one outlived phase two in 23 of 26 pulls on
+  `26d4d4ec6`): a Soul Reaper swap walks the spirits back to
+  (0, 3) (`lk.taunt` `reaper`, then `--shriek` hits off the holder); at
+  heroic, siphoners beyond C sit past the free tank's taunt range.
 - The Quake hold's Soul Shriek (17 casts, 146 hit, 60 died).
 - B's three phase-one wipes on `26d4d4ec6` (his melee on a tank, Shockwave):
   a trend only if the next builds repeat it.
@@ -199,7 +203,9 @@ in the stack (ranged nodes, healers, the holder, four melee on the spirit),
   840.857), polar (4°, 19.8); a puddle there slides it up to 8 yd, 12 yd or
   more off (20, 4); `lk.stack` `p2 leftover`. 16, not 12: a spirit outward of
   the tank aims its cone (15 yd plus bounding radii) at C, and from 12 yd it
-  would reach the holder at (0, 3). Phase three unchanged.
+  would reach the holder at (0, 3). Phase three unchanged. Decision 33's
+  navprobe reads no floor here (boss doc Layout); `PlatformAccepts` checks the
+  spot live.
 - `Jobs/LichKingWalks.cpp` `UpdateBot`, phases two and three: a melee DPS
   bot whose pick is a spirit with another victim walks 3 yd behind it from
   that victim (on the platform, off puddles), `p2 spirit`; else, within 12 yd

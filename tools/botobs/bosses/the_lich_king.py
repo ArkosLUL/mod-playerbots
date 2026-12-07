@@ -1020,9 +1020,6 @@ def show_spirits(trace: Trace) -> None:
 
 
 def shriek_rows(trace: Trace) -> list[dict]:
-    """Per Soul Shriek cast: `cast`, `phase`, `unit`, `victim` (the spirit's snapshot victim when it
-    lands), `spot` and `victim_spot` there, `hit`, the other members it hit, and `died`, those dead
-    within 1 s of the hit."""
     samples = spirit_samples(trace)
     steps = icc.phase_steps(trace)
     hits_of: dict[int, list[dict]] = {}
