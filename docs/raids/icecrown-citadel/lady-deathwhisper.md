@@ -20,7 +20,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Death and Decay 71001/72108/72109/72110 | Dynobject, 8 yd plus the player's 1.5 yd reach, 10 s; from 10 s, then every 22-30 s under a random player | Step out; melee spread round her | One dodge covers her hazards (pools, shades, blasts), so no two forced walks fight: a spot 12.5 yd from every pool, nearest the bot's target, or just past the reach when overlapping pools leave nothing that clear; generic movers held inside that band, `avoid aoe` blocked while she fights (it steps 5 yd at most and its flees lock out the dodge), and a melee bot whose target stands in a pool waits |
 | Dominate Mind 71289 | From 30 s, every 40-45 s: none/1/1/3 players within 150 yd, never her victim or an add's; 12 s, +200% damage, +500% healing | Cyclone at once, any CC will do; stop cleaving | CC duty, one bot per victim (`ldw.cc`), see [Dominate Mind](#dominate-mind) |
 | Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, waits at its door and taunts its side's adds a non-tank holds; the entrance add is Misdirected to a tank ([Add pickup](#add-pickup)). Phase 2: the tanks she isn't on take any loose add. DPS kill order below |
-| Dark Empowerment 70901, Dark Transformation 70900 | Phase 1 only (the event is phase-bound): a random cultist every 18-25 s from 20-30 s, or Dark Martyrdom instead. Empowered Adherent: no interrupt, Deathchill Blast 10 yd. Deformed Fanatic: damage x3 (entry 38135 modifier 76.2 against 25.4) plus a +99% aura, 4 yd/s against 8 | Bounce the Deformed one between tanks and hunters; no face-tank without a major defensive | Empowered first for physical DPS, Deformed second for casters. On a tank in melee, a [defensive window](#tank-defensives); no bounce or kite, a slowed add walks the tank back into the raid |
+| Dark Empowerment 70901, Dark Transformation 70900 | Phase 1 only (the event is phase-bound): a random cultist every 18-25 s from 20-30 s, or Dark Martyrdom instead. Empowered Adherent: no interrupt, Deathchill Blast 10 yd. Deformed Fanatic: damage x3 (entry 38135 modifier 76.2 against 25.4) plus a +99% aura, 4 yd/s against 8 | Bounce the Deformed one between tanks and hunters; no face-tank without a major defensive | Empowered first for physical DPS, Deformed second for casters; ranged only from phase 2. On a tank in melee, a [defensive window](#tank-defensives); no bounce or kite, a slowed add walks the tank back into the raid |
 | Dark Martyrdom 70903 (adherent), 71236 (fanatic) | 4 s cast, then 15 yd, 12k (25k heroic); back 6 s later as Reanimated: adherent immune to magic (71234), fanatic to physical (71235) | Move away; right school on each | Hazard of 15 yd (17.5 clear) while it casts; the kill order skips what the bot's school can't hurt |
 | Shroud of the Occult 70768 | Adherent: 50k absorb, deflects spells, no interrupt | Break it with physical damage | Casters skip a shrouded adherent |
 | Necrotic Strike 70659 (72490-72492) | Fanatic on its victim, every 11-13 s from 10-12 s: 70% of a swing and a heal absorb of 9k/14k/14k/20k | | Generic |
@@ -250,10 +250,11 @@ was on another target in 364.
 Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathwhisper.py`:
 `--phases`, `--barrier` (in `--summary`: the break and her mana just before it, or what was left; her mana
 drain a second with a live add and with none; ranged bots' phase 1 picks), `--targets`, `--cc` (each
-Dominate Mind, its duty, every control aura with its offset and the time free of the 12 s), `--kicks` (each Frostbolt and its interrupter), `--dodges`, `--defensives`,
-`--brake` (both caps), `--adds` (in `--summary`: per wave the spawn points, time to the first tank hold and
-each tank's distance to the nearer door stand; per entrance add its tank, duty hunter, first Misdirection
-cast and first tank hold; adds lost by a tank, per fanatic loss the tank's pick and whether the taker was
-capped in the 6 s before, non-tank deaths to adds never held or lost, all up to the first tank death),
-`--shades` (in `--summary`: each Vengeful Blast with its hits, deaths and the victim's cast begun after
-its shade appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cheats`.
+Dominate Mind, its duty, every control aura with its offset and the time free of the 12 s), `--kicks`
+(each Frostbolt and its interrupter), `--dodges`, `--defensives`, `--brake` (both caps), `--adds` (in
+`--summary`: per wave the spawn points, time to the first tank hold and each tank's distance to the
+nearer door stand; per entrance add its tank, duty hunter, first Misdirection cast and first tank hold;
+adds lost by a tank, per fanatic loss the tank's pick and whether the taker was capped in the 6 s
+before, non-tank deaths to adds never held or lost, all up to the first tank death), `--shades` (in
+`--summary`: each Vengeful Blast with its hits, deaths and the victim's cast begun after its shade
+appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cheats`.

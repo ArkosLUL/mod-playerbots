@@ -167,9 +167,10 @@ break at 14-33 s from 99.9-100%. 25N: 28 break at 18-34 s from 98-100%;
 `boss` (rest `entrance`, `reanimated fanatic`). 25H: drain with adds up well
 over 0.12%/s; pulls with no early break reach a drained break (from under 1%)
 before the first tank death; phase 1 fanatic losses to ranged down (14 of 17
-in `631_97`). Its cost,
-adds on melee alone: never held and first hold near R2's (9 of 653, 3.1 s),
-non-tank deaths to adds not up. 25N must still show 8 of 10 clean per
+in `631_97`). Its cost, adds on melee alone: never held and first hold near
+R2's (9 of 653, 3.1 s), non-tank deaths to adds not up; and a break mid-wave
+with both tanks at the doors: her melee within 20 s of the phase 2 open not up
+per open (22 in 15 opens). 25N must still show 8 of 10 clean per
 composition, median kill near 1:56, deaths to adds near 1 in 30, and a
 drained phase 1 under 2:45. If 25N loses clean pulls or kill time by it over
 the trend, the rule goes heroic only (decision 29).
