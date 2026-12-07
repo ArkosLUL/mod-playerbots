@@ -87,6 +87,15 @@ protected:
     bool FearWindowActive() override;
 };
 
+class IccBqlCarrierFearGuardTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql carrier fear guard";
+
+    IccBqlCarrierFearGuardTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlMassDispelTrigger : public Trigger
 {
 public:

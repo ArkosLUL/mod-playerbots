@@ -14,6 +14,7 @@ namespace IccBloodQueen
 void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI);
 bool IsBqlFearWindow(PlayerbotAI* botAI);
 bool IsBqlSelfWardDue(PlayerbotAI* botAI);
+uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI);
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI);
 }
 

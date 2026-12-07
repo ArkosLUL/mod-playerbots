@@ -1,8 +1,8 @@
 # Blood-Queen Lana'thel
 
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
-(`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, swarming shadows, pact of
-darkfallen, tank stance, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc,
+(`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, carrier fear guard, swarming
+shadows, pact of darkfallen, tank stance, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc,
 taunt, brake, target, innervate, stand; multipliers `icc bql brake`, `icc bql splash`,
 `icc bql anti fear totem guard`. Core: `boss_blood_queen_lana_thel.cpp`.
 
@@ -24,9 +24,9 @@ on players: centre to centre.
 | Vampiric Bite 70946, the vampire's (row 2084) | Melee range, not a vampire: renews the biter's Essence, gives the target one; an override spell, never in the spellbook | As above | Cast by id: a name resolves to nothing |
 | Uncontrollable Frenzy 70923 | A Frenzy that runs out: a permanent charm with +100% damage; 70924 (25-man 73015, linked) adds immunity to fear and grips, +300% health (25-man +900%) and +1000% healing taken; she kills them all if she evades | Mind controlled until killed (Wowhead) | One CC bot per victim (`bql.cc`), area damage held round it; one no bot can control for 2 s is killed (`bql.kill`) |
 | Pact of the Darkfallen 71340 | 20 s, then every 30 s (5 s after landing), on 2 players (25-man 3), never her victim, the linked off-tank or a frenzy victim, for 28 s. Every second 71341 hits the carrier and every unlinked ally within 10 yd of it, +10% each 5 s, +20% on heroic; it ends once every member stands within 5 yd of every other | Gather at a spot picked in advance, in the middle | Members walk to the latched Pact spot (`bql.pact`), or to a human member who doesn't come; stands keep 12 yd off it |
-| Swarming Shadows 71264 → 71265 | 30 s, then every 30 s (20 s after landing), on a random player not her victim, the off-tank, a Pact member or a frenzy victim: a 2 s warning, then a Swarming Shadows 38163 at its feet every 0.5 s for 6 s, each living 90 s and hitting 71268 (row 2213) within 4 yd every second; the carrier takes 71277 (row 2214) | Run to the edge of the room, never near the Pact spot | The carrier walks a wall lane (`bql.curve`); everyone else dodges, nodes near a shadow are re-dealt (`bql.dodge`), bite and Pact walks detour (`bql.detour`) |
+| Swarming Shadows 71264 → 71265 | 30 s, then every 30 s (20 s after landing), on a random player not her victim, the off-tank, a Pact member or a frenzy victim: a 2 s warning, then a Swarming Shadows 38163 at its feet every 0.5 s for 6 s, each living 90 s and hitting 71268 (row 2213) within 4 yd every second; the carrier takes 71277 (row 2214). On 25-man the one 20 s after landing opens about 1.5 s before the next Incite Terror, so every later fear lands on its carrier as the trail starts | Run to the edge of the room, never near the Pact spot | The carrier walks a wall lane (`bql.curve`); everyone else dodges, nodes near a shadow are re-dealt (`bql.dodge`), bite and Pact walks detour (`bql.detour`) |
 | Twilight Bloodbolt 71818 (row 2109) | 15-25 s, then every 10-15 s, on 2 players (25-man 4) not her victim, the off-tank, Pact or frenzy; 15 yd/s missile, then Bloodbolt Splash 71447 (row 2086) within 6 yd | 6 yd spread, melee in 2-3 small stacks | 7.5 yd lattice, melee in up to 3 groups |
-| Air phase | 124 s (25-man 127 s): passive, she runs to (4595.71, 2769.42), casts Incite Terror 73070 there (instant, a 4 s magic fear within 99 yd, no difficulty row), takes off 2.5 s later to 22 yd up at 4.5 yd/s, then Bloodbolt Whirl. The next comes 120 s (25-man 100 s) after she reaches the centre | Priests Fear Ward themselves, then Mass Dispel; Tremor Totem; tanks stay put | `RaidAntiFear` from 8 s before the walk until takeoff, priests warding themselves; free priests Mass Dispel the feared (`bql.massdispel`); the main tank holds the tank spot |
+| Air phase | 124 s (25-man 127 s): passive, she runs to (4595.71, 2769.42), casts Incite Terror 73070 there (instant, a 4 s magic fear within 99 yd, no difficulty row), takes off 2.5 s later to 22 yd up at 4.5 yd/s, then Bloodbolt Whirl. The next comes 120 s (25-man 100 s) after she reaches the centre | Priests Fear Ward themselves, then Mass Dispel; Tremor Totem; tanks stay put | `RaidAntiFear` from 8 s before the walk until takeoff, priests warding themselves; a shadows carrier whose trail outlasts her walk spends its own fear guard; free priests Mass Dispel the feared, a carrier first (`bql.massdispel`); the main tank holds the tank spot |
 | Bloodbolt Whirl 71772 | A 6 s channel at the top: every 2 s 71899 (row 2113) picks a third of the raid not yet hit, so everyone once; it flies 30 yd/s, then 71446 (row 2085) 40 yd/s, each over the distance less her 7.2 reach, and splashes 71447 within 6 yd. She starts down 7 s after the cast starts, lands at the centre and runs to her top threat | Spread 6 yd, raid and personal cooldowns | Melee, spare and mirror tanks take air nodes until the Whirl ends; raid cover and personal buttons (`icc.cover`, `icc.personal`) |
 
 ## Phase
@@ -135,16 +135,18 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
 - **Fear**: `RaidAntiFear` from 8 s before her predicted walk (124/127 s in, then 120/100 s after she
   reaches the centre, taken as 3 s after the walk starts until a bot sees her arrive) until takeoff:
   Tremor Totem, earth totems held, Fear Ward on each priest knowing Mass Dispel, else the shared main
-  tank or healer. Under Incite Terror each unfeared priest takes the
-  feared player with the most feared within 15 yd (at most 10, at least 3, fear outlasting the 1.5 s
-  cast), in 30 yd and sight, leaving out those within 15 yd of another free priest's pick
-  (`bql.massdispel`), and casts Mass Dispel there, stopping a walk first.
+  tank or healer. A Swarming Shadows carrier whose trail outlasts her walk (her spline's time left)
+  casts the first ready of Berserker Rage, Anti-Magic Shell, Lichborne, Cloak of Shadows, Fear Ward
+  and Divine Shield on the way (`icc bql carrier fear guard`). Under Incite Terror each unfeared priest
+  takes, in 30 yd and sight, fear outlasting the 1.5 s cast, nobody within 15 yd of another free
+  priest's pick: a feared carrier, else the feared player with the most feared within 15 yd (at most
+  10, at least 3) (`bql.massdispel`), and casts Mass Dispel there, stopping a walk first.
 - **Hooks** (`HookRows()`): burst `IccBloodQueenBurstWindow` (lust at the vampire peak, after Wowhead:
   once vampires reach 8, 16 on 25-man, or 280 s in), opener `GetBqlOpenerBosses` (her), resist
   `IccBloodQueenResistSchools` (shadow all fight).
 
-Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot runs only the
-bite and a shadows carrier only its lane; Pact members and stand holders keep attacks and resurrect
+Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot moves and
+attacks only for the bite, a shadows carrier only on its lane; Pact members and stand holders keep attacks and resurrect
 reach only (every healer node covers the tank spot and her), the main tank and mirror on their stands,
 any role, attacks only; held at the opening, attacks and shadow dodges only, Charge and Blink blocked;
 spell movers, avoid aoe
@@ -170,6 +172,8 @@ shares her taunt DR and drags her off the tank spot), tank caster form and the c
   kill dear (+900% on 25-man), and a vampire's doubled damage is worth more on her.
 - Priests ward themselves rather than the main tank, after Warcraft Tavern and Wowhead: she is passive
   through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest.
+- A shadows carrier spends its fear guard, Divine Shield included: feared mid-trail, it lays its pools
+  wherever the fear walks it, among a feared raid.
 - Three dais-edge nodes for the 25-man shortage rather than overflow onto the air nodes by the Pact spot,
   which every Pact walk-in reaches.
 - No opening positions: her aggro radius is 23 yd.
@@ -192,7 +196,10 @@ not cheats.
 - Mass Dispel needs a warded or unfeared priest within 30 yd of a cluster, and Fear Ward's 3 min cooldown
   (2 min glyphed) wards only the first Incite Terror: at the second, 120 s (25-man 100 s) later, only a
   glyphed 10-man priest is warded, the rest waiting for Tremor Totem or the fear's end. Priests could
-  split, half keeping the ward for the second. `--fear` freed early.
+  split, half keeping the ward for the second. `--fear` freed early. A 25-man carrier with no guard
+  of its own (hunter, mage, warlock, druid, shaman, a priest with its ward spent) is feared at the
+  start of its trail unless a free priest is in reach: one priest keeping its ward for that carrier
+  would cover it (`--fear` carrier line).
 - Percent cuts (Shield Wall, Divine Protection, Icebound Fortitude) and absorbs miss the mirrored
   share, which only immunity and health count against (`Unit::DealDamage`): the mirror's buttons cut
   only Delirious Slash and direct hits, and `--defensives` against its deaths says whether to pick
@@ -221,26 +228,28 @@ Not yet. Baseline (`e01f91cf8`, 10 pulls per design): 25N clean A 10, B 6, C 9 (
 24-death kill); 25H none clean, every pull a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84,
 Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
 Mirror 235, Twilight Bloodbolt 125, her melee 80, Splash 70, Delirious Slash 59, Swarming Shadows 54.
+On `fbd076c73`: 25N clean A 7, B 9, C 9 (four wipes at Berserk with her at 2.5-11%, one to Crimson
+Hall trash); 25H 0 of 30.
 
 **Open**, ranked:
 
-1. Healer mana: healers run dry from about 2:30 (25N B, all of 25H), then Shroud takes the raid; the
-   druids' Innervates went on themselves. Healer Innervate answers part of it; `--mana` judges it. 25H
-   may need more throughput than four healers give.
-2. Blood Mirror once the mirror dies (25H median 2:46-4:26): a damage-dealer mirror takes over and
-   dies, and the link walks on through the raid (25H 196 deaths, 25N B 23).
-3. Blood Mirror at the opening: the first links at 2.4-5 s took a melee or ranged bot nearer the main
-   tank than the trailing mirror, a mirrored hit from behind (25-35k) killing it, in 20 of 30 25N and 28
-   of 30 25H pulls (58 deaths). The opening hold and the mirror walking to the tank spot answer it;
-   `--mirror` judges it.
-4. The bear mirror stayed in caster form until about 15.5 s, braked and targetless. The stance node
-   answers it.
-5. Berserk at 5:30 took two 25N B and C pulls.
+1. Shroud of Sorrow (25N 94, mostly after Berserk; 25H 310): 25H healers run dry at 1:46-2:54 with
+   every Innervate on a healer, then Shroud takes the raid; `--mana` judges it.
+2. Blood Mirror once the mirror dies (25H 193): a damage-dealer mirror takes over and dies, and the
+   link walks on through the raid; 25H bear mirrors die at 1:42-2:38 in 9 of 20 B and C pulls.
+3. Berserk: 25N kills land at 5:02-5:27, a few seconds of damage from the wipes; the best 25H pull
+   reached it with her at 3%. `--pace` judges it.
+4. Swarming Shadows at the second Incite Terror: its carrier is feared at the start of its trail in
+   54 of the 58 pulls reaching it and dies within 12 s in 24, others dying in its pools too. The carrier's
+   fear guard and Mass Dispel on a carrier first answer part of it; `--fear` judges it.
+5. A pet pulling Crimson Hall trash (2 of 60 pulls): an enhancement shaman's Feral Spirit summoned
+   on the floor below the dais edge, a feared hunter pet off the bowl.
 
-**Next pulls should show:** `--mirror` with only the mirror carrying the link while it lives, no death
-in the first 10 s and the hold released near 2.5 s; `--mana` an Innervate on a healer from each druid every 3 min,
-none on a damage dealer, and design B healers with mana past 4:00; Dire Bear Form (9634) on a bear
-mirror within a second of the pull. Also: `--bites` ends every window `bit`, the first vampire a damage
+**Next pulls should show:** `--fear` at the second Incite Terror a warrior, death knight, rogue or
+paladin carrier `not feared` with its guard cast on her walk, a feared carrier first in a free
+priest's `bql.massdispel`, and fewer deaths in the 12 s after it; `--pace` fewer 25N Berserk wipes.
+Also: `--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s;
+`--mana` Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage
 dealer; `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
 rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every trail on a
 lane, no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground node, nobody
@@ -268,10 +277,12 @@ second Whirl.
 | `bql.detour` | per bite or Pact walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 
-`tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--targets`, `--tanks`, `--mirror` (per
-Blood Mirror 70838 carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when
-the opening hold let go; the `--summary`), `--bites` (per Frenzied Bloodthirst: the players handed,
-`bit`, `frenzy`, `died` or `open`), `--mana` (per healer: mana each minute, when it fell under 5%;
-every Innervate cast), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed early,
-each priest's centres and casts), `--pact`, `--shadows`, `--spread` (with detours), `--defensives`,
-`--cheats`.
+`tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--pace` (her health and the players alive
+each minute and at her Berserk cast), `--targets`, `--tanks`, `--mirror` (per Blood Mirror 70838
+carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when the opening hold
+let go), `--bites` (per Frenzied Bloodthirst: the players handed, `bit`, `frenzy`, `died` or `open`),
+`--mana` (per healer: mana each minute, when it fell under 5%; every Innervate cast), `--cc` (with the
+kill mark), `--fear` (per Incite Terror: feared, freed early, each priest's centres and casts; a
+shadows carrier mid-trail: feared or not, the fear guard it cast, a death within 12 s), `--pact`,
+`--shadows`, `--spread` (with detours), `--defensives`, `--cheats`. `--summary` is `--pace` and
+`--mirror`.

@@ -55,6 +55,8 @@ bool IccBqlAntiFearTrigger::IsActive() { return IsBqlSelfWardDue(botAI) || RaidA
 
 bool IccBqlAntiFearTrigger::FearWindowActive() { return IsBqlFearWindow(botAI); }
 
+bool IccBqlCarrierFearGuardTrigger::IsActive() { return GetBqlCarrierFearGuard(botAI) != 0; }
+
 bool IccBqlMassDispelTrigger::IsActive() { return GetBqlMassDispelTarget(botAI) != nullptr; }
 
 bool IccBqlFrenzyCcTrigger::IsActive()

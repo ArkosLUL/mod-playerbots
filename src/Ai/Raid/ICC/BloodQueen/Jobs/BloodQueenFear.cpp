@@ -11,12 +11,15 @@
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidAntiFear.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccBloodQueen
@@ -31,7 +34,30 @@ constexpr uint32 MASS_DISPEL_MAX = 10;
 constexpr uint32 MASS_DISPEL_MIN = 3;
 constexpr int32 MASS_DISPEL_CAST_MS = 1500;
 
+constexpr uint32 SPELL_BERSERKER_RAGE = 18499;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
+constexpr uint32 SPELL_LICHBORNE = 49039;
+constexpr uint32 SPELL_CLOAK_OF_SHADOWS = 31224;
+constexpr uint32 SPELL_DIVINE_SHIELD = 642;
+constexpr uint32 CARRIER_FEAR_GUARDS[] = {SPELL_BERSERKER_RAGE,   SPELL_ANTI_MAGIC_SHELL, SPELL_LICHBORNE,
+                                          SPELL_CLOAK_OF_SHADOWS, SPELL_FEAR_WARD,        SPELL_DIVINE_SHIELD};
+
 bool IsFeared(Player* member) { return member->HasAuraType(SPELL_AURA_MOD_FEAR); }
+
+int32 CarryLeftMs(Player* bot)
+{
+    if (Aura* trail = bot->GetAura(SPELL_BQL_SHADOWS_TRAIL))
+        return trail->GetDuration();
+
+    Aura* warning = bot->GetAura(SPELL_BQL_SHADOWS_WARNING);
+    SpellInfo const* trail = sSpellMgr->GetSpellInfo(SPELL_BQL_SHADOWS_TRAIL);
+    return warning && trail ? warning->GetDuration() + trail->GetMaxDuration() : 0;
+}
+
+int32 ArrivalLeftMs(Creature* queen)
+{
+    return queen->movespline->Finalized() ? 0 : queen->movespline->Duration() - queen->movespline->timePassed();
+}
 }
 
 void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
@@ -61,6 +87,7 @@ void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
                 feared.push_back(member);
         }
 
+        bool bestCarrier = false;
         uint32 bestCount = 0;
         float bestDistance = 0.0f;
         for (Player* centre : feared)
@@ -72,15 +99,18 @@ void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
             auto const inside = [centre](Player* other) { return other->GetExactDist2d(centre) <= MASS_DISPEL_RADIUS; };
             uint32 const count = std::min(
                 MASS_DISPEL_MAX, static_cast<uint32>(std::count_if(feared.begin(), feared.end(), inside)));
-            if (count > bestCount || (count == bestCount && distance < bestDistance))
+            bool const carrier = IsCarrier(centre);
+            bool const better = count > bestCount || (count == bestCount && distance < bestDistance);
+            if (carrier != bestCarrier ? carrier : better)
             {
                 pick = centre;
+                bestCarrier = carrier;
                 bestCount = count;
                 bestDistance = distance;
             }
         }
 
-        if (bestCount < MASS_DISPEL_MIN)
+        if (!bestCarrier && bestCount < MASS_DISPEL_MIN)
             pick = nullptr;
     }
 
@@ -119,6 +149,26 @@ bool IsBqlSelfWardDue(PlayerbotAI* botAI)
     uint32 const ward = context->GetValue<uint32>("spell id", "fear ward")->Get();
     return ward && context->GetValue<uint32>("spell id", "mass dispel")->Get() && !bot->GetSpellHistory()->HasCooldown(ward) &&
            botAI->CanCastSpell(ward, bot);
+}
+
+uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    Player* bot = botAI->GetBot();
+    if (!st || st->centerArrived || PhaseOf(queen) != IccBqlPhase::Center || !IsDutyBot(bot) || !IsCarrier(bot) ||
+        IsFrenzied(bot) || CarryLeftMs(bot) <= ArrivalLeftMs(queen))
+        return 0;
+
+    for (uint32 guard : CARRIER_FEAR_GUARDS)
+        if (bot->HasAura(guard))
+            return 0;
+
+    for (uint32 guard : CARRIER_FEAR_GUARDS)
+        if (botAI->CanCastSpell(guard, bot))
+            return guard;
+
+    return 0;
 }
 
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI)
