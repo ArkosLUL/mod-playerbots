@@ -26,6 +26,7 @@ enum class KiteMode : uint8
 Player* ElectKiter(RfState const& st, std::vector<Player*> const& members);
 void UpdateOozeSpot(RfState& st);
 Creature* DutyOoze(Player* kiter, RfState const& st);
+std::vector<Creature*> TowedOozes(Player* kiter, RfState const& st);
 KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze);
 char const* ModeName(KiteMode mode, bool wading);
 bool KiterWet(RfState const& st, Player* kiter);

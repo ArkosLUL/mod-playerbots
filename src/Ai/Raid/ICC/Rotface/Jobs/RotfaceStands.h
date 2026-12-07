@@ -14,7 +14,7 @@
 
 namespace IccRotface
 {
-void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members);
+void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> const& members);
 void UpdateStand(RfState& st, Player* bot, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
 EncounterHelpers::HazardCircle VileGasPickCircle(Player* bot, Creature* boss);

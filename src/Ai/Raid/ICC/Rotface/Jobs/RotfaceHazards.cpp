@@ -41,6 +41,7 @@ constexpr int32 URGENT_WARNING_MS = 1500;
 constexpr float MELEE_KEEP = 9.0f;
 constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
+constexpr float KITE_OOZE_CLEAR = RF_RADIATING_RADIUS + 1.0f;
 constexpr char const* KIND_BURST = "burst";
 constexpr char const* KIND_FLOOD = "flood";
 constexpr char const* KIND_MARK = "mark";
@@ -62,6 +63,15 @@ bool IsMeleeDuty(Player* bot, RfState const& st)
 {
     return !IsKiterBot(bot, st) &&
            (bot->GetGUID() == st.holder || (IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot)));
+}
+
+std::vector<Creature*> Chasers(Player* bot, RfState const& st)
+{
+    Creature* kited = nullptr;
+    if (!IsKiterBot(bot, st) || ModeOf(bot, st, kited) != KiteMode::Run)
+        return {};
+
+    return TowedOozes(bot, st);
 }
 }
 
@@ -193,6 +203,14 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
             crossingLanded.emplace_back(hazard.at, hazard.radius);
     }
 
+    std::vector<Creature*> const chasers = Chasers(bot, *st);
+    for (Creature* ooze : chasers)
+        if (ooze->GetExactDist2d(from) >= KITE_OOZE_CLEAR)
+        {
+            crossing.emplace_back(ooze->GetPosition(), KITE_OOZE_CLEAR);
+            crossingLanded.emplace_back(ooze->GetPosition(), KITE_OOZE_CLEAR);
+        }
+
     bool const melee = IsMeleeDuty(bot, *st);
     bool const kiter = IsKiterBot(bot, *st);
     bool const gasOut = !flooding && KeepsOutOfVileGasPick(botAI, boss);
@@ -200,7 +218,7 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     HazardCircle const gasPick = VileGasPickCircle(bot, boss);
     float const keepIn = VileGasKeepIn(bot, boss);
     Creature* towed = kiter ? DutyOoze(bot, *st) : nullptr;
-    bool const keepOut = kiter && (burst || (towed && towed->GetVictim() == bot));
+    bool const keepOut = kiter && (burst || !chasers.empty() || (towed && towed->GetVictim() == bot));
     Position anchor;
     Position const* preferNear = nullptr;
     if (melee)
@@ -219,9 +237,11 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk, bool keepGas, bool keepGasIn)
     {
         std::vector<HazardCircle> circles;
-        circles.reserve(hazards.size() + 1);
+        circles.reserve(hazards.size() + chasers.size() + 1);
         for (Hazard const& hazard : hazards)
             circles.emplace_back(hazard.at, hazard.radius + margin);
+        for (Creature* ooze : chasers)
+            circles.emplace_back(ooze->GetPosition(), KITE_OOZE_CLEAR + margin);
 
         if (circles.empty())
             circles.emplace_back(from, 1.0f);
@@ -298,8 +318,11 @@ bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot)
         return false;
 
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
+    std::vector<Creature*> const chasers = Chasers(botAI->GetBot(), *st);
     return std::none_of(hazards.begin(), hazards.end(), [&spot](Hazard const& hazard)
-                        { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TIGHT; });
+                        { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TIGHT; }) &&
+           std::none_of(chasers.begin(), chasers.end(),
+                        [&spot](Creature* ooze) { return ooze->GetExactDist2d(spot) < KITE_OOZE_CLEAR; });
 }
 
 bool IsRfHazardHeld(PlayerbotAI* botAI)

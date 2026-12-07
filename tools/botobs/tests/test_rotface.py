@@ -271,7 +271,8 @@ class Spread(unittest.TestCase):
             "SPREAD\n"
             "  flood: NE@0:08.000, NW@0:33.000\n"
             "  ooze spot: SW@0:04.000, none@0:40.000\n"
-            "  on the other ring: ranged on inner slots 0.0 s, healers on outer slots 0.0 s\n"
+            "  on the other ring: ranged on inner slots 0.0 s, healers on outer slots 0.0 s; "
+            "on overflow spots 0.0 s\n"
             "\n"
             "  rf.slot per bot, each slot it held\n"
             "    Arcane          outer 7@0:00.100, outer 12@0:09.000\n"
@@ -304,8 +305,14 @@ class Spread(unittest.TestCase):
         self.assertFalse(rf.healers_out(load(records)))
 
     def test_slot_names(self):
-        self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20")],
-                         ["released", "inner 6", "outer 19", "stack"])
+        self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20", "21")],
+                         ["released", "inner 6", "outer 19", "stack", "overflow"])
+
+    def test_time_on_overflow_spots(self):
+        records = pull() + [note(5000, ARCANE, "rf.slot", "21"), note(30000, MEND, "rf.slot", "21")]
+        trace = load(records)
+        self.assertEqual(rf.overflow_ms(trace), 4000 + 30000)
+        self.assertIn("; on overflow spots 34.0 s\n", printed(rf.show_spread, trace))
 
 
 class Births(unittest.TestCase):
@@ -414,6 +421,33 @@ class Tanks(unittest.TestCase):
             "  opened on Bulwark, who kited 0:18.000 of it while another tank lived\n"
             "  1 span(s) on others past 0:10.000, 2.0 s\n"
             "     0:12.000  Strike (melee)            2.0 s\n"))
+
+
+def kiter_death_pull() -> list[dict]:
+    return pull() + [
+        note(46000, AEGIS, "rf.dodge", "spray move 3"), note(46500, AEGIS, "rf.dodge", "hold"),
+        note(47000, AEGIS, "rf.bigooze", f"pickup {OOZE_B}"),
+        {"t": 49000, "e": "dmg", "s": OOZE_A, "d": AEGIS, "sp": 0, "a": 40000},
+        death(50000, AEGIS, OOZE_A, 0, 40000)]
+
+
+class KiterDeaths(unittest.TestCase):
+    def test_rows_count_the_oozes_on_it_and_their_damage(self):
+        rows = rf.kiter_death_rows(load(kiter_death_pull()))
+        self.assertEqual([(row["t"], row["kiter"], row["on"], row["alive"], row["damage"], row["steps"])
+                          for row in rows],
+                         [(50000, AEGIS, 2, 2, 40000, [(46000, "spray move 3"), (47000, "pickup")])])
+
+    def test_deaths_of_others_are_no_kiter_deaths(self):
+        self.assertEqual(rf.kiter_death_rows(load(pull())), [])
+        self.assertIn("  no kiter died\n", printed(rf.show_kiter_deaths, load(pull())))
+
+    def test_section(self):
+        self.assertEqual(printed(rf.show_kiter_deaths, load(kiter_death_pull())), (
+            "KITER DEATHS\n"
+            "  1 kiter death(s): tank 1\n"
+            "     0:50.000  Aegis (tank)          Big Oozes on it 2 of 2, 40k from them in 10 s; "
+            "0:46.000 spray move 3, 0:47.000 pickup\n"))
 
 
 class Cheats(unittest.TestCase):

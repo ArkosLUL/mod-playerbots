@@ -188,7 +188,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     else if (st.dragging && drift <= RF_BOSS_SETTLED)
         st.dragging = false;
 
-    AssignSlots(st, bot, members);
+    AssignSlots(st, bot, boss, members);
     UpdateOozeSpot(st);
     UpdateShields(st, members, boss, now);
     UpdateDispel(st, members, boss, now);

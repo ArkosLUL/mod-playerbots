@@ -66,6 +66,7 @@ struct RfState
     RaidObs::ObsValue<ObjectGuid> kiter{"rf.kiter"};
     ObjectGuid holder;
     RaidObs::ObsGuidMap<uint8> slot{"rf.slot"};
+    std::unordered_map<ObjectGuid, Position> overflow;
     RaidObs::ObsValue<uint8> oozeSpot{"rf.oozespot"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"rf.dispel"};
     std::unordered_map<ObjectGuid, ObjectGuid> cureWalk;

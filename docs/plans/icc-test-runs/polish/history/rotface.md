@@ -232,3 +232,72 @@ no DoT or Taunt casts on them (2.6k, 79), `icc rotface ooze grabs` vetoes;
 25H later Big Ooze melee (B 20, C 15) and Radiating Ooze (B 10) down, no B
 wipe opened by his tank dying under an ooze; A and 25N at least as on
 `0f8518b8e`.
+
+## Round 4 (build `98994c87b`)
+
+Read: `w132-rotface-25n-job9.md`, `w132-rotface-25h-job10.md`; the 30 25H
+(`631_261`-`631_300`) and 30 25N (`631_226`-`631_271`) traces by scratch
+scans: gas casts by where the victim stood and the slots held, Rotface's
+target over time and each switch off a tank, births by kind, the kite duty
+against the tank he opened on (every Rotface trace on disk); `--grabs`,
+`--bursts`, `--births`, `--vilegas` on all 30 25H; postmortem of icch2
+`631_279`, icch17 `631_278`, icch26 `631_269`, icch9 `631_283`.
+
+Deaths by mechanic (report): 25N Big Ooze melee 30, explosion 6, his melee 3.
+25H Big Ooze melee 51 (44 opening swings), his melee 24, Vile Gas 21,
+explosion 5, Mutated Infection 3, Radiating Ooze 3. By composition: A 22
+(opening 13, his melee 5); B 35 (Big Ooze 14, 11 of them opening; gas 11; his
+melee 6); C 51 (icch9's wipe 30; opening 20, his melee 13, gas 9). B's three
+unclean pulls: icch2 kill 12 (gas 0:55 and 5:07, his melee 2), icch26 kill 8
+(gas under marks 3, two late births), icch17 kill 6 (his melee at 0:01 and
+0:06, the bear kiter dead under two Big Oozes at 4:14, a birth at 4:40).
+
+**Verdict on r3**, by its target: holds in every composition. `--grabs` Big
+Oozes on the kiter 25H A 97.6%, B 90.3%, C 89.3%, 25N 97.9, 97.2, 97.1%; his
+tank 25H B 12 s, C 90 s; no DoT, Taunt, Heroic Throw or Shockwave on them
+(left: Starfall A 500, B 556; healers' Shoot and Judgement). Later Big Ooze
+melee B 20 to 3, C 15 to 4; Radiating Ooze B 10 to 0; his melee in B 49 to
+6; no B wipe.
+
+**Picked: the main tank kiting after an opening threat flicker** (B's worst
+pull). Not the top count, but the top B failure that is a bug: the opening
+swing is the known gap with shields in place, and the gas victims inside his
+pick range are a capacity limit of the rings (Q1).
+
+icch2 `631_279`: he opens on the warrior Ichcaa (0:00.242), flicks to a healer
+(0:00.973) and to the bear Ichcab (0:02.246, Feral Charge and Faerie Fire).
+`RefreshDuties` (`RotfaceTick.cpp:166-172`) makes the bear the holder, and
+`ElectKiter` (`RotfaceKite.cpp:179-199`) skips the holder, so the kite duty
+goes to the warrior at 0:02.043 and is kept: a kept tank always stays
+(`return kept && (IsTankPlayer(kept) || !tankFree)`). Generic taunts are
+blocked for the kiter, so the flagged main tank never takes him back; the bear
+holds him 86.6% of the pull. Its threat loses him to the frost DK 0:17-0:22,
+0:25-0:31 and 0:37-0:54; off his victim, the bear gets Mutated Infection at
+0:47.172 (the infection skips only his victim), walks 45 yd to the Big Ooze,
+Growls him over at 0:54.455, and he walks off the melee pile: the 0:55.759 cast
+picks Ichcam at 16.2 yd and hits 10 (2 deaths). Later he takes the warlock
+twice (4:57, 5:15). On disk, a whole pull with the opening tank kiting while
+the other tank lived: 25H 4 of 123 (deaths 3, 33 wipe, 22, 12), 25N 5 of 124
+(1-4); every one has him leave the assist tank for a damage dealer within
+seconds (icch2 0:04.239, iccn17 0:20.547).
+
+Classified a bug: the duty ranks an assist tank first, and the damage dealer
+kiter already yields once a tank other than the main tank is free.
+
+**Fix** (`RotfaceKite.cpp`, every difficulty, 10 and 25): `ElectKiter` lets a
+kept main tank yield the duty, like a damage dealer, once a tank other than
+the main tank is free, unless a Big Ooze is on him (`Towing`). Once off the
+duty, the flagged main tank's own lose-aggro taunt takes Rotface back. Reader:
+`--tanks` (his time by target, the tank he opened on and its kite time while
+another tank lived, his spans past 10 s on anyone but a tank), tests. Shared
+code: none.
+
+Not picked: Q1; melee `in` dodges finding no spot under marks (icch26 2:02:
+5 of 9 melee `tight`, `move` or `cross`, inner-ring marks covering the band
+inside his pick range); stray merges after an emergency cure under 35% beside
+a second carrier (icch5 4:28).
+
+**Next window should show:** `--tanks` no pull where the tank he opened on
+kites while the other tank lives (a flick onto the assist tank hands the duty
+back at the next span on someone else); 25H B 8 or more clean; A, C and 25N at
+least as on `98994c87b`.
