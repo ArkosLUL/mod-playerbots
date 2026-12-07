@@ -13,7 +13,8 @@
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
     professor_putricide.py <file> --reach    each ooze stacker's distance to the victim as the adhesive landed, and who the eruption hit
     professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
-    professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
+    professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving
+    professor_putricide.py <file> --spread  the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -53,6 +54,10 @@ What the generic views miss here:
 - **`--wear` stops at the first death**, after which a wipe's tail swamps every source. Mutated
   Transformation's uptime counts its 2 s ticks, so it reads whether the abomination was up; an eruption
   death's health is the `hp` its own `dmg` row carries, read before the hit.
+- **`--healers` reads the snapshot's moving flag and the raid's mean health**, each snapshot standing
+  until the next; a moving stretch is owned by the healer's last accepted walk, and a heal counts as
+  still or moving by the snapshot before it landed. The eruption line covers each eruption up to the
+  next adhesive landing within 8 s, the stackers' walk back to their slots before the ooze's next pick.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
@@ -111,6 +116,10 @@ EXIT_MS = 3000
 SPIT_ENERGY = 45
 SPIT_SPEED = 20.0
 MISSILE_MIN_YD = 5.0
+HEALTH = 5
+MOVING = 8
+HEAL_BAND = 80
+REPICK_MS = 8000
 
 
 def mine(trace: Trace) -> bool:
@@ -731,6 +740,99 @@ def show_wear(trace: Trace) -> None:
               f"{hp[0]:.0f}-{hp[-1]:.0f}%")
 
 
+def repick_windows(trace: Trace, until: int) -> list[tuple[int, int]]:
+    lands = sorted(window["start"] for window in aura_windows(trace, ADHESIVE))
+    windows = []
+    for burst in burst_rows(trace):
+        if burst["spell"] not in OOZE_ERUPTION or burst["when"] >= until:
+            continue
+        landed = next((start for start in lands if start > burst["when"]), None)
+        if landed is not None and landed - burst["when"] <= REPICK_MS:
+            windows.append((burst["when"], landed))
+    return windows
+
+
+def healer_rows(trace: Trace) -> dict:
+    roster = roster_guids(trace)
+    healers = [guid for guid in roster if trace.role(guid) == "heal"]
+    until = min((death["t"] for death in combat_deaths(trace)), default=icc.pull_end(trace))
+    walk_times: dict[int, list[int]] = {guid: [] for guid in healers}
+    walk_names: dict[int, list[str]] = {guid: [] for guid in healers}
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("g") in walk_times:
+            walk_times[rec["g"]].append(rec["t"])
+            walk_names[rec["g"]].append(short_walk(rec.get("by")))
+    stamps: list[int] = []
+    states: list[dict[int, tuple[bool, bool]]] = []
+    for rec in trace.of("snap"):
+        if rec["t"] < 0 or rec["t"] >= until:
+            continue
+        seen = {row[0]: row for row in rec.get("u", []) if len(row) > MOVING}
+        health = [seen[guid][HEALTH] for guid in roster if guid in seen]
+        under = bool(health) and statistics.mean(health) < HEAL_BAND
+        stamps.append(rec["t"])
+        states.append({guid: (under, bool(seen[guid][MOVING])) for guid in healers if guid in seen})
+    repicks = repick_windows(trace, until)
+    rows: dict[tuple[int, bool], dict] = {}
+    gap: collections.Counter = collections.Counter()
+    for index, when in enumerate(stamps):
+        span = (stamps[index + 1] if index + 1 < len(stamps) else until) - when
+        inside = any(start <= when < stop for start, stop in repicks)
+        for guid, (under, moving) in states[index].items():
+            row = rows.setdefault((guid, under), {"ms": {False: 0, True: 0}, "healed": {False: 0, True: 0},
+                                                  "walks": collections.Counter()})
+            row["ms"][moving] += span
+            walk = ""
+            if moving:
+                at = bisect.bisect_right(walk_times[guid], when) - 1
+                walk = walk_names[guid][at] if at >= 0 else "?"
+                row["walks"][walk] += span
+            if inside:
+                gap["all"] += span
+                gap["moving"] += span if moving else 0
+                gap["stand"] += span if walk == "stand" else 0
+    for rec in trace.of("heal"):
+        guid = rec.get("s")
+        if guid not in walk_times or not 0 <= rec["t"] < until:
+            continue
+        index = bisect.bisect_right(stamps, rec["t"]) - 1
+        if index < 0 or guid not in states[index]:
+            continue
+        under, moving = states[index][guid]
+        rows[(guid, under)]["healed"][moving] += (rec.get("a") or 0) - (rec.get("oh") or 0)
+    return {"until": until, "rows": rows, "repicks": repicks, "gap": gap}
+
+
+def per_second(amount: int, ms: int) -> str:
+    return kilo(amount * 1000 / ms) if ms else "-"
+
+
+def show_healers(trace: Trace) -> None:
+    if refuse(trace, "HEALERS"):
+        return
+    data = healer_rows(trace)
+    if not data["rows"]:
+        print("  no healer in a snapshot before the first death")
+        return
+    print(f"  up to the first death at {clock(data['until'])}: each healer's time by the raid's mean health, the\n"
+          f"  share of it moving and the walks that moved it, its healing a second standing and moving\n")
+    for (guid, under), row in sorted(data["rows"].items(), key=lambda item: (trace.name(item[0][0]), not item[0][1])):
+        total = row["ms"][False] + row["ms"][True]
+        moving = row["ms"][True]
+        walks = ", ".join(f"{walk} {100 * ms // moving}%" for walk, ms in row["walks"].most_common(3))
+        band = f"under {HEAL_BAND}%" if under else f"{HEAL_BAND}%+"
+        print(f"    {trace.name(guid):<14}  raid {band:<9}  {total / 1000:>4.0f} s  "
+              f"moving {100 * moving // max(total, 1):>3}%  "
+              f"heals {per_second(row['healed'][False], row['ms'][False])} still, "
+              f"{per_second(row['healed'][True], moving)} moving  {walks}".rstrip())
+    gap = data["gap"]
+    if gap["all"]:
+        spans = [stop - start for start, stop in data["repicks"]]
+        print(f"\n  between an eruption and the next adhesive ({len(spans)}, median "
+              f"{statistics.median(spans) / 1000:.1f} s): healers moving {100 * gap['moving'] // gap['all']}%, "
+              f"walking back to a slot {100 * gap['stand'] // gap['all']}%")
+
+
 def slot_name(value: str) -> str:
     if not value.isdigit():
         return value
@@ -800,6 +902,8 @@ SECTIONS = (
     ("reach", "ooze stackers by distance to the victim at the adhesive, and who the eruption hit", show_reach),
     ("wear", "up to the first death: damage taken by source, healing, Transformation uptime; "
              "eruption deaths' health", show_wear),
+    ("healers", "up to the first death: each healer's time moving by the raid's health, the walks, its healing "
+                "still and moving", show_healers),
     ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
