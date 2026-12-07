@@ -6,8 +6,8 @@ A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind ro
 chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
 cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
-shade blasts with the cast that pinned each victim; the shared v14 fixture shows every section reads
-empty on a trace that is not hers.
+shade blasts with the cast that pinned each victim; a third the barrier's break, drain and ranged picks;
+the shared v14 fixture shows every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -272,6 +272,46 @@ class Shades(unittest.TestCase):
 
     def test_no_shade_reads_as_phase_one_only(self):
         self.assertIn("no Vengeful Shade", printed(ldw.show_shades, load(pull())))
+
+
+def barrier_snap(when: int, mana: float, add_hp: float) -> dict:
+    return {"t": when, "e": "snap", "u": [[BOSS, -634.0, 2211.0, 52.0, 0.0, 100.0, mana, BULWARK],
+                                          [FANATIC, -600.0, 2180.0, 50.0, 0.0, add_hp, 0.0, BULWARK]]}
+
+
+def barrier_pull(broken: bool = True) -> list[dict]:
+    records = pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        note(10, BULWARK, ldw.PHASE, "1"),
+        note(1000, BRAMBLE, ldw.TARGET, "fanatic"),
+        note(1000, ARKOS, ldw.TARGET, "adherent"),
+        note(5000, BRAMBLE, ldw.TARGET, "boss"),
+        barrier_snap(0, 100.0, 100.0),
+        barrier_snap(10000, 99.0, 100.0),
+        barrier_snap(20000, 98.0, 0.0),
+        barrier_snap(30000, 93.0, 0.0),
+        {"t": 30000, "e": "death", "g": BRAMBLE, "killer": FANATIC},
+    ]
+    if broken:
+        records += [barrier_snap(39000, 0.0, 0.0), note(40000, BULWARK, ldw.PHASE, "2"),
+                    barrier_snap(45000, 50.0, 0.0), note(41000, BRAMBLE, ldw.TARGET, "fanatic")]
+    return records + [{"t": 50000, "e": "end", "out": "wipe"}]
+
+
+class Barrier(unittest.TestCase):
+    def test_a_break_reads_her_last_mana_and_splits_the_drain_by_live_adds(self):
+        self.assertEqual(ldw.barrier_drain(load(barrier_pull())),
+                         {"broke": 40000, "left": 93.0, "drain": {True: (2.0, 20000), False: (5.0, 10000)},
+                          "ranged": {"fanatic": 4000, "boss": 25000}})
+
+    def test_barrier_section_prints_the_break_drain_and_ranged_shares(self):
+        text = printed(ldw.show_barrier, load(barrier_pull()))
+        self.assertIn("broke at 0:40.000 from 93.0% mana", text)
+        self.assertIn("drain 0.10%/s with adds up (0:20.000), 0.50%/s with no add (0:10.000)", text)
+        self.assertIn("ranged picks in phase 1: boss 86%, fanatic 13%", text)
+
+    def test_no_break_reads_the_mana_left_at_the_end(self):
+        self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
 
 
 class EveryView(unittest.TestCase):

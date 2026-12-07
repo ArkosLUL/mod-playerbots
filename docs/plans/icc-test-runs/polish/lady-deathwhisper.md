@@ -5,7 +5,7 @@ Trace slug `lady-deathwhisper`, raids `iccn` (25n) and `icch` (25h), DC scenario
 57.05); DC engages her on the main tank, cutting her intro; her room's
 Deathspeakers despawned; the ICC zone buff is off. Comps: 25 2 tanks, 4 healers;
 10 2 tanks, 2 healers. Reader `tools/botobs/bosses/lady_deathwhisper.py`
-(`--summary` runs `--adds` and `--shades`), tests in
+(`--summary` runs `--barrier`, `--adds` and `--shades`), tests in
 `tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
 `history/lady-deathwhisper.md`.
@@ -26,8 +26,9 @@ yd/s for 5 s; the first swing lands at about 7 yd and blasts 20 yd round the
 victim for ~23k (25H; 25N hits the victim only), on a raid Frostbolt Volley
 keeps low. A bot mid-cast runs no triggers, so it can't dodge.
 
-What kills 25H, two regimes on `0f8518b8e`. No barrier break (15 of 30): 16-20
-bots drain 0.6-0.8% a second and only between waves, so phase 1 never ends;
+What kills 25H, two regimes on `0f8518b8e`. No barrier break (15 of 30): her
+mana drains 0-0.12% a second with adds up, 0.05-0.52% with none
+(`--barrier`; ranged on her 10-28% of phase 1), so phase 1 never ends;
 fanatics on non-tanks (lost by a tank or never held) and Shadow Cleave beside a
 tanked fanatic until a tank dies (1:16-9:01). Break at 14-33 s (15 of 30): a
 phase 2 grind of Vengeful Blasts, Frostbolt Volley, fanatics, and her melee on
@@ -43,7 +44,7 @@ death, 114 pull-minutes, in brackets):
 1. Fanatic melee 330 (130). Non-tank deaths to adds: 97 lost by a tank, 78
    never held. 297 fanatic losses: the tank on a loose add in 216, the taker
    capped in the 6 s before in 193 (R3 fix).
-2. Phase 1 without a break never ends (15 of 30 pulls): see Open questions.
+2. Phase 1 without a break never ends (15 of 30 pulls): R3 decision 29 change.
 3. Unexplained barrier break at 14-33 s (15 of 30): see Open questions.
 4. Phase 2 (15 pulls): Vengeful Blast 74 (71), 58 of 59 blasts on a free victim
    the chase doesn't save; Frostbolt Volley 71 (45); her melee 85 (30), 22
@@ -64,6 +65,8 @@ death, 114 pull-minutes, in brackets):
   3.1 s, entrance Misdirected in 84 of 94.
 - R3 tank pick (`TankPick`: taunt-ready grab, held Cult or Deformed Fanatic
   at 95% risk `threat`, fanatics first): verdict due on the next window.
+- R3 phase 1 ranged on her (decision 29, `DpsPick` `onBarrier`; casters still
+  take a Reanimated Fanatic first): verdict due on the next window.
 
 **Tried and rejected.** None yet.
 
@@ -72,18 +75,13 @@ loop runs without asking; plan questions go to the user once per window
 (decision 12). Phase 1 tanks wait 24 yd in front of their side's middle door
 before each wave, not on her (decision 13, amended on Custom `b9db6b426`);
 hunters Misdirect the entrance add onto the nearer tank as it spawns (decision
-14). Done call: 25N met on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
-C 10) and `0f8518b8e` (30 of 30); no change may cost 25N.
+14). Phase 1 ranged damage dealers stay on her while melee kill the adds, on
+every difficulty unless normal loses by it, then heroic only (decision 29).
+Done call: 25N met on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10, C 10)
+and `0f8518b8e` (30 of 30); no change may cost 25N.
 
 **Open questions.**
 
-- Q3 (user, plan change): on 25H, should ranged damage dealers stay on her
-  through phase 1 while melee kill the adds? Without the unexplained break,
-  25H phase 1 never ends: the raid drains her barrier only between waves, and
-  the waves pile up until a tank dies. Ranged on her would drain it during
-  waves too, and keep ranged threat off the fanatics (ranged took 14 of 17
-  phase 1 fanatic losses in `631_97`). Cost: adds die on melee alone, slower.
-  Recommend yes, 25H only, so 25N is untouched.
 - Unexplained barrier break (investigation, no user call): her mana goes from
   99.9% to 0 between two snapshots. 25N at 18-34 s in 26 of 30 pulls on
   `e01f91cf8`; 25H at 14-33 s in 15 of 30 on `0f8518b8e` (16 on `fbd076c73`,
@@ -147,6 +145,35 @@ under 216 of 297 and `threat` picks in `ldw.target`; fanatic losses (2.6 a
 pull-minute) and non-tank deaths to lost adds (97, 0.85 a minute) down; never
 held still near 9 of 653 phase 1 adds, first hold median about 3 s. 25N stays
 at least 8 clean per composition.
+
+**Decision 29 (the user's answer to Q3, after the round).** `DpsPick`
+(`DeathwhisperTargets.cpp:90`): while Mana Barrier holds, a ranged bot
+(`!IsMelee`, hunters too) skips every add but a Reanimated Fanatic, which a
+caster still takes first since melee can't hurt it, and picks her (`boss`).
+The entrance Misdirection duty and a player's skull still come first; tanks
+and phase 2 are unchanged. One code path, every difficulty. Reader
+`--barrier` (in `--summary`, tested): the break and her mana before it, the
+drain a second with and without a live add, ranged phase 1 picks. Shared
+code: none.
+
+Baseline, `--barrier` over all 60 traces: 25H, the 15 pulls with no early
+break drain 0-0.12%/s with adds up (most 0.04-0.10), 0.05-0.52 with none,
+ranged on her 10-28% of phase 1, 13.7-100% left at the wipe; the other 15
+break at 14-33 s from 99.9-100%. 25N: 28 break at 18-34 s from 98-100%;
+`631_71` and `631_87` drain it by 2:45 and 2:51 (0.22%/s with adds up,
+0.96-1.01 with none, ranged on her 53%).
+
+**Next window should show (decision 29).** Ranged phase 1 picks nearly all
+`boss` (rest `entrance`, `reanimated fanatic`). 25H: drain with adds up well
+over 0.12%/s; pulls with no early break reach a drained break (from under 1%)
+before the first tank death; phase 1 fanatic losses to ranged down (14 of 17
+in `631_97`). Its cost, adds on melee alone: never held and first hold near
+R2's (9 of 653, 3.1 s), non-tank deaths to adds not up; and a break mid-wave
+with both tanks at the doors: her melee within 20 s of the phase 2 open not up
+per open (22 in 15 opens). 25N must still show 8 of 10 clean per
+composition, median kill near 1:56, deaths to adds near 1 in 30, and a
+drained phase 1 under 2:45. If 25N loses clean pulls or kill time by it over
+the trend, the rule goes heroic only (decision 29).
 
 **Previous fix verdict (R2).**
 
