@@ -124,8 +124,6 @@ def by_name(trace: Trace, rows: dict) -> list:
 
 
 def health_curve(trace: Trace) -> dict | None:
-    """Her `vd.health` latch: `start`, `peak` and `last` as `(pct, when)`, the peak at its first reach,
-    and `reached`, `(mark, when)` for each 10% mark above the start she first got to."""
     spans = [(int(value), start) for value, start, _ in latch_spans(trace, HEALTH, icc.pull_end(trace))
              if value.isdigit()]
     if not spans:
@@ -156,9 +154,6 @@ def show_health(trace: Trace) -> None:
 
 
 def chases(trace: Trace) -> list[dict]:
-    """Per Blistering Zombie, by first sample: `guid`, `first` and `last` sampled alive, `moving` and
-    `fast` (ms it moved, and at a running player's speed or more, between snapshots under
-    SAMPLE_GAP_MS apart), `snares` cast at it and `kills`, the roster guids it killed."""
     zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
     rows: dict[int, dict] = {}
     seen: dict[int, tuple[int, float, float]] = {}

@@ -74,7 +74,6 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         unit(SKELETON, 36791, "Blazing Skeleton"),
         unit(ZOMBIE, 37934, "Blistering Zombie"),
         unit(ABOMINATION, 37886, "Gluttonous Abomination"),
-        # Her health climbs from the start, slips once and peaks short of the win; Lumen restates it.
         note(200, MEND, "vd.health", "50"),
         note(250, LUMEN, "vd.health", "50"),
         note(30000, MEND, "vd.health", "65"),
@@ -82,8 +81,6 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(61000, LUMEN, "vd.health", "75"),
         note(90000, MEND, "vd.health", "95"),
         note(100000, MEND, "vd.health", "90"),
-        # The zombie runs at 8 yd/s, then 4 under Shiv's Chains of Ice, stops, and is sampled again past
-        # the gap; it kills Arcane, and its last row is dead.
         zombie_at(40000, 0.0),
         zombie_at(40250, 2.0),
         zombie_at(40500, 4.0),
