@@ -4,6 +4,7 @@
     rotface.py <file>               every section
     rotface.py <file> --births      each Big Ooze's birth, whom its opening swing hit, who was shielded
     rotface.py <file> --oozes       who the Big Oozes hit, the kiter, its duty and its freedom
+    rotface.py <file> --grabs       Big Oozes off the kiter: their time by holder, who took them, the casts on them
     rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure, shield and cure walk duty
     rotface.py <file> --dodges      each dodge by hazard and how it went
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
@@ -21,6 +22,9 @@ Rotface has no phase. What the generic views miss here:
   swing leaves no damage record, so behind a shield the swing named is the ooze's next, on whoever it
   turned to. `rf.shield` is keyed on the player due a shield before such a merge, its value the bot
   casting it, the player itself for its own button.
+- **A Big Ooze off the kiter is threat someone else put on it**: `--grabs` splits the oozes' time
+  between the kiter, his tank (the tank Rotface held longest) and the other roles, and names each ooze
+  taken off the kiter past its opening swing with the casts its new holder put on it in the 8 s before.
 - **Vile Gas lands on whoever stood within 8 yd of its victim when Putricide cast it**, 3.5 s before it
   lands, so moving after the cast changes nothing. He picks the victim among players more than 14.5 yd
   from Rotface while 8 (25-man) or 3 (10-man) stand there, else among everyone: `--vilegas` counts
@@ -94,6 +98,8 @@ QUADRANTS = {"1": "NE", "2": "NW", "3": "SW", "4": "SE"}
 SHIELDS = {642: "Divine Shield", 45438: "Ice Block", 19263: "Deterrence", 1022: "Hand of Protection",
            5599: "Hand of Protection", 10278: "Hand of Protection"}
 SHIELD_NEAR = 10.0
+GRAB_LOOKBACK_MS = 8000
+GRAB_SPELLS_SHOWN = 6
 
 
 def mine(trace: Trace) -> bool:
@@ -194,6 +200,97 @@ def show_oozes(trace: Trace) -> None:
         return
     print("\n  rf.bigooze, each change")
     print_spans(trace, rows)
+
+
+def kiter_lookup(trace: Trace):
+    spans = [(int(value) if value.isdigit() else 0, start, stop)
+             for value, start, stop in latch_spans(trace, "rf.kiter", icc.pull_end(trace))]
+    return lambda when: next((guid for guid, start, stop in spans if start <= when < stop), 0)
+
+
+def his_tank(trace: Trace) -> int:
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    held = collections.Counter(row[7] for snap in frames(trace) for row in snap.get("u", [])
+                               if row[0] == rotface and len(row) > 7 and trace.role(row[7]) == "tank")
+    return held.most_common(1)[0][0] if held else 0
+
+
+def grab_label(trace: Trace, guid: int, kiter: int, tank: int) -> str:
+    if not guid:
+        return "nobody"
+    if guid == kiter:
+        return "kiter"
+    if guid == tank:
+        return "his tank"
+    return "pet" if guid in trace.owners else trace.role(guid)
+
+
+def grab_rows(trace: Trace) -> dict:
+    oozes = big_oozes(trace)
+    kiter_at_time = kiter_lookup(trace)
+    tank = his_tank(trace)
+    born = {row["ooze"]: row["t"] for row in birth_rows(trace)}
+    casts = [rec for rec in trace.of("cast") if rec.get("tgt") in oozes and
+             (rec.get("s") in trace.roles or trace.owners.get(rec.get("s")) in trace.roles)]
+    share: collections.Counter = collections.Counter()
+    switches = []
+    last: dict[int, int] = {}
+    snaps = frames(trace)
+    for index, snap in enumerate(snaps):
+        when = snap["t"]
+        step = snaps[index + 1]["t"] - when if index + 1 < len(snaps) else 0
+        kiter = kiter_at_time(when)
+        for row in snap.get("u", []):
+            if row[0] not in oozes or len(row) < 8 or row[5] <= 0:
+                continue
+            target = row[7]
+            label = grab_label(trace, target, kiter, tank)
+            share[label] += step
+            if (kiter and last.get(row[0]) == kiter and target and target != kiter
+                    and when - born.get(row[0], 0) > SWING_WINDOW_MS):
+                sources = {target} | {pet for pet, owner in trace.owners.items() if owner == target}
+                spells = list(dict.fromkeys(
+                    spell_name(trace, rec["sp"]) for rec in casts if rec["tgt"] == row[0] and rec["s"] in sources
+                    and when - GRAB_LOOKBACK_MS <= rec["t"] <= when))
+                switches.append({"t": when, "target": target, "label": label, "spells": spells})
+            last[row[0]] = target
+    by_caster: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for rec in casts:
+        label = grab_label(trace, rec["s"], kiter_at_time(rec["t"]), tank)
+        if label != "kiter":
+            by_caster[label][spell_name(trace, rec["sp"])] += 1
+    return {"share": share, "switches": switches, "casts": by_caster}
+
+
+def spell_name(trace: Trace, spell: int) -> str:
+    return trace.spells.get(spell, f"spell {spell}")
+
+
+def show_grabs(trace: Trace) -> None:
+    if refuse(trace, "GRABS"):
+        return
+    rows = grab_rows(trace)
+    total = sum(rows["share"].values())
+    if not total:
+        print("  no Big Ooze sampled")
+        return
+    print("  Big Oozes' time: " + ", ".join(f"{label} {span * 100.0 / total:.1f}%"
+                                            for label, span in rows["share"].most_common()))
+    switches = rows["switches"]
+    counts = collections.Counter(row["label"] for row in switches)
+    print(f"  {len(switches)} taken off the kiter past the opening swing"
+          + (": " + ", ".join(f"{label} {n}" for label, n in counts.most_common()) if switches else ""))
+    for row in switches:
+        who = f"{trace.name(row['target'])} ({row['label']})"
+        cast = ", ".join(row["spells"]) or "-"
+        print(f"    {clock(row['t']):>9}  {who:<28}  {cast}")
+    if not rows["casts"]:
+        print("  no cast on a Big Ooze but the kiter's")
+        return
+    print("  casts on Big Oozes but the kiter's:")
+    for label, spells in sorted(rows["casts"].items(), key=lambda item: -sum(item[1].values())):
+        shown = ", ".join(f"{spell} {n}" for spell, n in spells.most_common(GRAB_SPELLS_SHOWN))
+        print(f"    {label:<9} {shown}")
 
 
 def assignment_rows(trace: Trace, key: str) -> list[tuple[int, int, int]]:
@@ -557,6 +654,7 @@ def show_cheats(trace: Trace) -> None:
 SECTIONS = (
     ("births", "each Big Ooze's birth, whom its opening swing hit, who was shielded", show_births),
     ("oozes", "who the Big Oozes hit, the kiter, its duty and its freedom", show_oozes),
+    ("grabs", "Big Oozes off the kiter: their time by holder, who took them, the casts on them", show_grabs),
     ("carriers", "merge walks, cure duties, shield duties and cure walks", show_carriers),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),

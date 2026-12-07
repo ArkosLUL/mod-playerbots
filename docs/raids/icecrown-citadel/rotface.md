@@ -100,8 +100,9 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   generic movers are held while a mark flies or he sprays.
 - **Targets** (`rf.target`): the kiter's Big Ooze, then a player's skull on him or an ooze for all but the
   tank holding him, else him. Area damage from a damage dealer but the kiter is held while an ooze is within
-  15 yd of it or its target. Army of the Dead (ghouls taunt the oozes) and Death Grip (all three are grip
-  immune) are held. The kiter's pet attacks him, never the kited ooze: there it would pull the ooze off a
+  15 yd of it or its target. Army of the Dead (ghouls taunt the oozes), Death Grip (all three are grip
+  immune), debuffs on other attackers and a warrior's Taunt, Heroic Throw and Shockwave on a snare target
+  (an ooze chasing a non-tank; `icc rotface ooze grabs`) are held. The kiter's pet attacks him, never the kited ooze: there it would pull the ooze off a
   kiter that can't reach it, and die to its swings.
 - **Tank defensives** (`rf.defensive`): a tank kiter under a Big Ooze of 4 stacks within 6 yd, a damage
   dealer kiter under any within 6 yd (its physical buttons), the kiter gassed with its ooze within 20 yd,
@@ -146,6 +147,7 @@ outside the north-west flood.
 | Heroic: a healer or ranged on the other ring goes home once its own ring has a usable free slot | A swapped slot stuck long after the flood moved on (ranged on inner slots a fifth of their time on `fbd076c73`), leaving fewer than 8 beyond his pick range | Keep any held slot still usable (normal) |
 | Main tank drags him back past 4.5 yd | His 10.8 yd reach keeps him where the pull left him | No drag |
 | One bot tank: a Death Knight, then a paladin damage dealer kites, never standing for the ooze | Gap lanes' rule; Dark Command and Hand of Reckoning need no stance or form; a 25-man swing averages 54k | Warrior or cat (Taunt and Growl need Defensive Stance or Bear Form), a hunter (no taunt), the main tank; nobody (old) |
+| No debuffs on other attackers, no snare-target Taunt, Heroic Throw or Shockwave | Only the kiter threatens an ooze: a bear kiter's ranged threat is Faerie Fire and Growl, so spread DoTs took its oozes to warlocks and priests (it held them three quarters of the time on `0f8518b8e`, a Death Knight 93%), and a warrior holding him taunted them onto the melee pile and died under one | Spread DoTs; the holder catches loose oozes |
 | The holder and the kiter ignore a player's skull | Each must keep its unit; Saurfang's holder does the same | The skull wins |
 | A towing kiter keeps 32.5 yd in its last dodge | A puddle or mark on the kiter costs less than its ooze's aura on the outer ring | Drop the keep-out last |
 | The kiter's rotation stays free mid-leg | An instant's facing lasts until the spline's next update (`Unit::UpdateSplinePosition`), and `PlayerbotAI::CastSpell` refuses a cast-time spell while moving | Block its casts while walking |
@@ -157,9 +159,10 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
 
 ## Known gaps
 
-- The kiter keeps a kited Big Ooze by its threat and instants alone; heal threat can still pull it, a damage
-  dealer kiter's sooner (no threat multiplier). The taunt hits the immune level after four taunts inside
-  15 s of each other. `--oozes` gives the share on the kiter.
+- The kiter keeps a kited Big Ooze by its threat and instants alone; heal threat and Starfall's stars
+  (any enemy within 30 yd of the druid) can still pull it, a damage dealer kiter's sooner (no threat
+  multiplier). The taunt hits the immune level after four taunts inside 15 s of each other. `--grabs`
+  gives the share on the kiter and who took the rest.
 - Sticky Ooze's slow has no mechanic, so only a Death Knight's Anti-Magic Shell keeps it off a kiter. A
   paladin beyond 30 yd never walks to free one. The shell a wading Death Knight spends isn't there for a
   4-stack ooze. A wade can find no leg at all (every point a puddle or past the ooze); the kiter then stands
@@ -192,30 +195,30 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 25, two and two at 10; 25N and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
-are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10) and `fbd076c73`
-(A 10, B 9, C 10); 25H not yet.
+are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
+and `0f8518b8e` (A 10, B 9, C 10 on both); 25H not yet.
 
-**Baseline** `fbd076c73`, 30 pulls each. 25N: all kills, 79 deaths, 58 to a new Big Ooze's opening swing.
-25H: clean A 5, B 1, C 2, 7 wipes, 444 deaths; by cause a new Big Ooze's opening swing 116, Vile Gas 146
-(73 on casts finding fewer than 8 beyond his pick range, 57 on the melee pile under explosion marks), other
-Big Ooze melee 67, his melee 59 (26 while a tank was confused), Radiating Ooze 34. `--bursts`: melee beyond
-his pick range 2 s / 6 s after the marks 393/791, 450/785; `--spread`: ranged on inner slots 23.8k s,
-healers on outer slots 5.9k s.
+**Baseline** `0f8518b8e`, 30 pulls each. 25N: all kills, 52 deaths, 37 to a new Big Ooze's opening swing.
+25H: clean A 9, B 2, C 7, 3 wipes (all B), 254 deaths (A 37, B 157, C 60); by cause a new Big Ooze's
+opening swing 61, his melee 56 (49 in B, mostly after his tank died), Vile Gas 50 (24 after casts finding
+fewer than 8 beyond his pick range, 3 on the melee pile under explosion marks), other Big Ooze melee 41,
+explosion 19, Radiating Ooze 13. `--grabs`: Big Oozes on the kiter A 93%, B 77%, C 75%; on his tank 395 s
+in B, a warrior's 79 snare-target Taunts; on ranged A 204 s, B 443 s, C 923 s; 2.6k DoT casts on them.
+`--bursts`: melee beyond his pick range 2 s / 6 s after the marks 89/814, 92/797; `--spread`: ranged on
+inner slots 31.8k s, healers on inner slots 8.6k s.
 
 **Open**, ranked:
 
-1. A new Big Ooze's opening swing (Known gaps). Shields answer it; `--births` judges it.
-2. 25H Vile Gas casts finding fewer than 8 beyond his pick range: ranged on inner slots, dead ranged late
-   in long pulls. The ring return answers the first, healers on the outer ring the second; `--spread` and
-   `--vilegas` `short` judge them.
-3. 25H Vile Gas on the melee pile under explosion marks. The `in` dodge answers it; `--bursts` and
-   `--vilegas` `marks` judge it.
-4. His first swings at 0:01 land on melee: DC engages from 27 yd.
+1. 25H B and C: Big Oozes off the kiter, through spread DoTs and a warrior holder's snare-target taunts;
+   B's wipes followed his tank dying under one. The ooze grabs hold answers both; `--grabs` judges it.
+2. A new Big Ooze's opening swing (Known gaps). Shields answer it in part; `--births` judges it.
+3. 25H Vile Gas casts finding fewer than 8 beyond his pick range; `--vilegas` `short` and `--spread`
+   judge them.
+4. His first swings at 0:01 land on melee or a healer: DC engages from 27 yd.
 
-**Next pulls should show:** `--births` a shield beside most births and opening-swing deaths well under 58
-(25N) and 116 (25H), births per pull as before; `--carriers` shield duties. 25H: `--bursts` melee beyond
-his pick range well under half, `mark in` dodges; `--vilegas` few melee victims tagged `marks` and fewer
-`short`; `--spread` ranged on inner slots well under 23.8k s, healers on outer slots.
+**Next pulls should show:** `--grabs` the Big Oozes on the kiter near A's 93% in B and C, none on his
+tank, no DoT or Taunt casts on them; at 25H B and C fewer later Big Ooze melee and Radiating Ooze deaths
+and no tank dying under an ooze at him; 25N as on `0f8518b8e`.
 
 ## What a trace answers
 
@@ -241,6 +244,8 @@ his pick range well under half, `mark in` dodges; `--vilegas` few melee victims 
 on normal: `--births` (each Big Ooze's opening swing: victim, damage, death, the kiter's distance, who
 stood within 10 yd under a shield; an immune swing leaves no damage row, so behind a shield the swing named
 is the ooze's next), `--oozes` (Big Ooze time on target by role, the kiter, its duty, its freedom),
+`--grabs` (Big Ooze time on the kiter, his tank and other roles; each ooze taken off the kiter past its
+opening swing with its new holder's casts on it in the 8 s before; casts on Big Oozes but the kiter's),
 `--carriers` (merge walks, cure duties, shield duties, cure walks), `--dodges` (dodges by hazard and branch,
 per bot), `--spread` (floods, ooze spot, slots, time on the other ring, the healers' own ring outer on
 heroic with three or more healers), `--vilegas` (each cast's victim, players beyond his pick range,
