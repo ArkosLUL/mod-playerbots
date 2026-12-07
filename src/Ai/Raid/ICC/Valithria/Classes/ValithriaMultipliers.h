@@ -20,4 +20,11 @@ private:
     RaidSplashCache _splash;
 };
 
+class IccValithriaDreamTotemMultiplier : public Multiplier
+{
+public:
+    IccValithriaDreamTotemMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc valithria dream totems") {}
+    float GetValue(Action* action) override;
+};
+
 #endif

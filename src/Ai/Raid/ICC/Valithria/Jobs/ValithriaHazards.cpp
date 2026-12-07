@@ -6,13 +6,19 @@
 
 #include "ValithriaHazards.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
+#include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Map.h"
+#include "ObjectDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ValithriaKite.h"
@@ -25,6 +31,22 @@ namespace
 {
 constexpr int32 BURST_HEALTH_PCT = 15;
 constexpr float DODGE_SWEEP = 20.0f;
+
+constexpr float Degrees(float degrees) { return degrees * static_cast<float>(M_PI) / 180.0f; }
+
+constexpr float SPRAY_RADIUS = 8.0f;
+constexpr float SPRAY_ARC = Degrees(104.0f);
+constexpr float SPRAY_ARC_DANGER = SPRAY_ARC + Degrees(16.0f);
+constexpr float SPRAY_ARC_CLEAR = SPRAY_ARC + Degrees(36.0f);
+constexpr float SPRAY_CORE_CLEAR_PAD = 1.25f;
+constexpr float FRONT_ARC = Degrees(200.0f);
+constexpr float REACH_SLACK = 0.25f;
+constexpr float SPRAY_RINGS[] = {2.0f, 4.0f, 6.0f, 8.0f, 10.0f, 12.0f};
+constexpr int SPRAY_BEARINGS = 16;
+constexpr int SPRAY_PROBES = 4;
+constexpr float HEALER_HER_RANGE = 34.0f;
+constexpr char const* SPRAY = "spray";
+static_assert(SPRAY_ARC_DANGER < SPRAY_ARC_CLEAR && DANGER_PAD < CLEAR_PAD, "a dodge has to end outside its own trigger");
 
 std::vector<HazardCircle> Hazards(VdState const& st, Player* bot, bool voids)
 {
@@ -80,6 +102,137 @@ bool ClearSpot(Player* bot, Creature* valithria, std::vector<HazardCircle> const
     spot = found;
     return true;
 }
+
+bool InArc(Position const& from, float facing, float arc, Position const& at)
+{
+    float const off = Position::NormalizeOrientation(from.GetAbsoluteAngle(at) - facing);
+    return off < arc / 2.0f || off > 2.0f * static_cast<float>(M_PI) - arc / 2.0f;
+}
+
+bool InSpray(Creature* abomination, Player* bot, Position const& at, float corePad, float reachPad, float arc)
+{
+    float const distance = abomination->GetExactDist2d(at);
+    if (distance < MIN_MELEE_REACH + corePad)
+        return true;
+
+    if (distance >= abomination->GetCombatReach() + bot->GetCombatReach() + SPRAY_RADIUS + reachPad)
+        return false;
+
+    Position const from = abomination->GetPosition();
+    Unit* victim = abomination->GetVictim();
+    return InArc(from, abomination->GetOrientation(), arc, at) ||
+           (victim && InArc(from, from.GetAbsoluteAngle(victim), arc, at));
+}
+
+bool Sprayed(VdState const& st, Player* bot)
+{
+    if (IsTankPlayer(bot) || st.claimSpot.count(bot->GetGUID()))
+        return false;
+
+    for (Creature* abomination : Resolve(bot, st.abominations))
+    {
+        Unit* victim = abomination->GetVictim();
+        if (victim && victim != bot &&
+            InSpray(abomination, bot, bot->GetPosition(), DANGER_PAD, DANGER_PAD, SPRAY_ARC_DANGER))
+            return true;
+    }
+
+    return false;
+}
+
+float ReachOf(PlayerbotAI* botAI, Player* bot, Unit* target, bool melee)
+{
+    float const range = melee ? sPlayerbotAIConfig.MeleeDistance : botAI->GetRange("spell");
+    return bot->GetCombatReach() + target->GetCombatReach() + range - REACH_SLACK;
+}
+
+bool SpraySpot(VdState const& st, Player* bot, Creature* valithria, Position& spot)
+{
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    if (!botAI)
+        return false;
+
+    bool const healer = IsHealer(bot);
+    Unit* target = healer ? nullptr : botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    bool const melee = target && !PlayerbotAI::IsRanged(bot);
+    bool const keepBehind = melee && target->GetVictim() != bot;
+    float const reach = target ? ReachOf(botAI, bot, target, melee) : 0.0f;
+    float const herLimit = std::max(HEALER_HER_RANGE, valithria->GetExactDist2d(bot));
+    std::vector<HazardCircle> const hazards = Hazards(st, bot, bot->getPowerType() == POWER_MANA);
+    std::vector<Creature*> const abominations = Resolve(bot, st.abominations);
+
+    auto const clear = [&](Position const& at)
+    {
+        for (HazardCircle const& hazard : hazards)
+            if (hazard.first.GetExactDist2d(at) < hazard.second)
+                return false;
+
+        for (Creature* abomination : abominations)
+        {
+            Unit* victim = abomination->GetVictim();
+            if (victim && victim != bot &&
+                InSpray(abomination, bot, at, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_ARC_CLEAR))
+                return false;
+        }
+
+        if (healer)
+            return valithria->GetExactDist2d(at) <= herLimit;
+
+        if (target && target->GetExactDist2d(at) > reach)
+            return false;
+
+        return !keepBehind || !target->HasInArc(FRONT_ARC, &at);
+    };
+
+    Position const from = bot->GetPosition();
+    std::vector<Position> candidates;
+    auto const ring = [&](Position const& centre, float radius)
+    {
+        for (int k = 0; k < SPRAY_BEARINGS; ++k)
+        {
+            float const angle = static_cast<float>(k) * 2.0f * static_cast<float>(M_PI) / SPRAY_BEARINGS;
+            Position const at(centre.GetPositionX() + radius * std::cos(angle),
+                              centre.GetPositionY() + radius * std::sin(angle), centre.GetPositionZ());
+            if (clear(at))
+                candidates.push_back(at);
+        }
+    };
+
+    if (melee)
+    {
+        ring(target->GetPosition(), reach);
+        ring(target->GetPosition(), reach - 1.0f);
+    }
+    else
+        for (float radius : SPRAY_RINGS)
+            ring(from, radius);
+
+    std::sort(candidates.begin(), candidates.end(), [&from](Position const& a, Position const& b)
+              { return from.GetExactDist2d(a) < from.GetExactDist2d(b); });
+
+    int probes = 0;
+    for (Position const& candidate : candidates)
+    {
+        if (++probes > SPRAY_PROBES)
+            break;
+
+        float x = candidate.GetPositionX();
+        float y = candidate.GetPositionY();
+        float z = candidate.GetPositionZ();
+        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, from.GetPositionX(), from.GetPositionY(),
+                                                            from.GetPositionZ(), x, y, z))
+            continue;
+
+        Position const landed(x, y, z);
+        if (!clear(landed))
+            continue;
+
+        spot = landed;
+        return true;
+    }
+
+    return false;
+}
 }
 
 bool ColumnLive(Column const& column, uint32 now) { return getMSTimeDiff(column.seenMs, now) < COLUMN_LIVE_MS; }
@@ -107,6 +260,9 @@ char const* Danger(VdState const& st, Player* bot)
         if (zombie->GetVictim() != bot && ZombieDying(zombie) &&
             bot->GetExactDist2d(zombie) < BURST_RADIUS + DANGER_PAD)
             return "burst";
+
+    if (Sprayed(st, bot))
+        return SPRAY;
 
     return nullptr;
 }
@@ -146,7 +302,10 @@ bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot)
     if (!danger)
         return false;
 
-    if (!ClearSpot(bot, valithria, Hazards(*st, bot, bot->getPowerType() == POWER_MANA), spot))
+    bool const found = danger == SPRAY
+                           ? SpraySpot(*st, bot, valithria, spot)
+                           : ClearSpot(bot, valithria, Hazards(*st, bot, bot->getPowerType() == POWER_MANA), spot);
+    if (!found)
     {
         NoteDerived(bot, "vd.dodge", "blocked");
         return false;

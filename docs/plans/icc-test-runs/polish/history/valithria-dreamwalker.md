@@ -267,3 +267,70 @@ first tank death (7:08, 4:21) and the cascade's start.
    suppressers on heroic; normal zombies (5 yd/s) stay last.
 
 **Shared code:** none touched.
+
+## Round 5 (traces on `4f95646ef`)
+
+**Read:** w131 reports `w131-valithria-dreamwalker-25n-job3.md`, `-25h-job4.md` (30 valid pulls
+each, one per pool), and w129's 60 on `d98c29b4a` for the verdict. Over each build's 60 traces:
+deaths by mechanic per composition, `--abominations`, loose abomination kills against the tanks'
+first deaths, first tank death and its mechanic, her marks. On `4f95646ef` also `--lives` per
+composition, the adds up at each worm and zombie kill, healing on tanks in their last 15 s, and
+`vd.target` time by role; `--lives` on iccn2 (`631_67_…1796666818`) and icch4 (`631_64_…1796666843`).
+
+**Deaths a pull by mechanic:**
+
+- 25N A: abomination 10.7, worm 5.1, zombie 4.4, Gut Spray 3.3, Lay Waste 2.4, Volley 2.2; B: 12.0,
+  worm 5.2, zombie 4.4, Gut Spray 2.7, Volley 1.8; C: 8.8, zombie 5.9, worm 4.0, Gut Spray 3.3, Lay
+  Waste 2.6.
+- 25H A: zombie 12.6, abomination 9.2, worm 5.2, Gut Spray 1.8; B: zombie 9.5, 8.3, worm 7.0, Gut
+  Spray 2.6; C: zombie 13.6, 8.3, worm 4.9, Gut Spray 2.0.
+
+**Previous fix (round 4): worked in every composition.**
+
+- Kills by an abomination whose holding tank kited a zombie, `d98c29b4a` → `4f95646ef`: 25N A 20 →
+  0, B 18 → 0, C 7 → 0; 25H A 18 → 0, B 12 → 0, C 11 → 0. Tanks' kiting while holding one, median a
+  pull: 25N 21.2, 20.8, 7.8 s → 0.1, 0.1, 0.3 s (max 0.6, the `vd.tank` lapse); 25H 11.0, 6.9, 6.0 s
+  → 0.1 s.
+- Kills of others by an abomination a live tank held: 25N 57 → 9, 25H 60 → 15.
+- Costs, one build so no regression call: abomination deaths a pull unchanged (25N 10.3 → 10.5, 25H
+  8.6 → 8.6); held by none 207 → 263 and 156 → 186; own-tank kills 44 → 43 and 41 → 57; first tank
+  death to abomination melee 8 → 10 of 30 at 25N, 4 → 17 at 25H, to a zombie 10 → 5 and 9 → 7.
+- Her 80% mark at 25N in A 7 → 9, B 4 → 3, C 7 → 6 of 10; two kills (C). 25H peaks 50-70% → 55-65%.
+
+**Picked: worm melee (314) and heroic zombie melee (357)**, as plan decisions 25 and 26 answer
+round 4's questions; abominations rank first but are plan-level (question 1).
+
+- Worms (`--lives`): killers a median 12-18 s old per composition; 124 of 143 at 25N and 151 of 171
+  at 25H never targeted by a bot; all worms lived a median 6-11 s. An archmage was up at 126 and 151
+  of those kills; no skeleton or suppresser at 17 and 38.
+- Heroic zombies: killers 27-32 s old, a bot had them targeted a median 8-22% of their samples, 111
+  of 357 never; zombies lived 26-30 s. No skeleton or suppresser was up at 150 of the 357 kills.
+- Root cause: `TierOf` (`ValithriaTargets.cpp:37-55` as of `4f95646ef`) ranked archmages (2) ahead
+  of worms (3) and zombies last with abominations (4).
+
+**Fix** (`ValithriaTargets.cpp`): `TierOf(entry, heroic)`: skeleton 0, suppresser 1, worm 3,
+archmage 4, abomination 5; a zombie 2 on heroic, else 5 beside abominations. Melee still never take
+a zombie, so on heroic only ranged move to them; review added: nobody takes a zombie at 1 health,
+already bursting. Reader `--lives` (not in `SUMMARY`): per add kind its median life, its melee
+kills, the killer's age and the share of its samples a bot targeted it; test added.
+
+**Next window should show:** worm killers targeted above 0% in `--lives` and worm melee under 4.8 a
+pull at 25N and 5.7 at 25H, at least the kills with no skeleton or suppresser up (17, 38) gone; on
+25H zombies living and their killers aged under 26-32 s, targeted above 8-22%, zombie melee under
+11.9 a pull. Watch, as costs: 25N archmage deaths (melee 49, Volley 47, Column 6, Mana Void 6) and
+heroic Acid Burst deaths (5), since more zombies now burst beside their kiter.
+
+**Question for the user:**
+
+1. **Abominations ahead of archmages?** Abominations kill the most (10.5 a pull at 25N, 8.6 at 25H)
+   and live 26-53 s under a tank, because damage dealers take them last: melee spend 11-14% of their
+   time on them and 26-27% on archmages. Two tanks (decision 7) can't hold a third: 137 kills came
+   while every live tank held one, and abomination melee made 10 of 30 first tank deaths at 25N and
+   17 at 25H, ahead of the cascade (312 kills after both tanks' first deaths). Archmages kill ~3.6 a
+   pull at 25N (melee, Volley, Column, Mana Void), ~0.6 at 25H. Choice: damage dealers take a
+   tank-held abomination right after worms (skeleton, suppresser, worm, abomination, archmage;
+   heroic zombies stay third for ranged), or keep it last. Recommended: ahead, at both difficulties;
+   the costs are each abomination's five worms sooner, which now rank above it, and archmages casting
+   longer.
+
+**Shared code:** none touched.

@@ -10,6 +10,7 @@
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     the resolver's tiers per bot and the abominations' tanks
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
+    valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
     valithria_dreamwalker.py <file> --lives    per add kind, its life, its melee kills, the killers' age and targeting
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
@@ -45,6 +46,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
+- **Gut Spray is the `aura` stream** (70633, 71283, 72025, 72026). `--spray` takes a hit as aimed when
+  the abomination's last snapshot before it targets the player hit, else as a bystander's, and a
+  bystander within 2.5 yd of it then as hit in its core (the cone reaches 2 yd at any bearing, plus
+  sampling slack).
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
   takes a suppresser's last sample as its death. `--lives` reads every add kind the same way, and
@@ -52,8 +57,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
-  the Volley slowed, `none`), `vd.dodge` (`column`, `burst`, `blocked`, `none`) and `vd.void` (`step`,
-  `blocked`, `none`) per bot.
+  the Volley slowed, `none`), `vd.dodge` (`column`, `burst`, `spray`, `blocked`, `none`) and `vd.void`
+  (`step`, `blocked`, `none`) per bot.
 - **The push**: `vd.push` is `open` once she is at 80% with no bot healer in Dream State and a healer
   carrying Emerald Vigor, else `closed`, from the first shaman or priest to note each edge. Lust
   (2825/32182), Guardian Spirit 47788 and Beacon of Light 53563 are `cast` rows; `vd.beacon` is `her`
@@ -64,6 +69,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import math
 import pathlib
@@ -105,6 +111,8 @@ ABOMINATION = 37886
 ADD_KINDS = {36791: "skeleton", 37863: "suppresser", 37907: "worm", 37868: "archmage", 37934: "zombie",
              ABOMINATION: "abomination"}
 DRY_PCT = 5.0
+GUT_SPRAY = {70633, 71283, 72025, 72026}
+SPRAY_CORE_YD = 2.5
 SUMMARY = ("health", "chase")
 
 
@@ -610,6 +618,47 @@ def show_abominations(trace: Trace) -> None:
               f"{trace.name(row['holder']) if row['holder'] else '-':<14}  {row['kite'] or '-'}")
 
 
+def spray_hits(trace: Trace) -> dict:
+    """`hits`, one per Gut Spray landing on a player: `when`, `victim`, `aimed` (the abomination's last
+    snapshot before it targets that player; None with no such sample) and `core` (within SPRAY_CORE_YD of
+    the abomination then; None without both samples); `deaths`, per role, players Gut Spray finished."""
+    snaps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
+    stamps = [rec["t"] for rec in snaps]
+    hits = []
+    for aura in trace.of("aura"):
+        if aura.get("sp") not in GUT_SPRAY or aura.get("r") or aura.get("d") not in trace.roles:
+            continue
+        index = bisect.bisect_right(stamps, aura["t"]) - 1
+        rows = {row[0]: row for row in snaps[index].get("u", []) if len(row) > 7} if index >= 0 else {}
+        source, victim = rows.get(aura.get("s")), rows.get(aura["d"])
+        hits.append({"when": aura["t"], "victim": aura["d"],
+                     "aimed": source[7] == aura["d"] if source else None,
+                     "core": math.hypot(source[1] - victim[1], source[2] - victim[2]) < SPRAY_CORE_YD
+                     if source and victim else None})
+    deaths: collections.Counter = collections.Counter()
+    for death in combat_deaths(trace):
+        rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+        if rewind and rewind[-1][2] in GUT_SPRAY:
+            deaths[trace.role(death["g"])] += 1
+    return {"hits": hits, "deaths": deaths}
+
+
+def show_spray(trace: Trace) -> None:
+    if refuse(trace, "SPRAY"):
+        return
+    found = spray_hits(trace)
+    hits = found["hits"]
+    bystanders = [hit for hit in hits if hit["aimed"] is False]
+    core = sum(hit["core"] is True for hit in bystanders)
+    print(f"  {len(hits)} Gut Spray hit(s) on players: {sum(hit['aimed'] is True for hit in hits)} on the "
+          f"abomination's target, {len(bystanders)} on bystanders ({core} within {SPRAY_CORE_YD} yd of it), "
+          f"{sum(hit['aimed'] is None for hit in hits)} unsampled")
+    print(f"  bystanders by role: {counted(collections.Counter(trace.role(hit['victim']) for hit in bystanders))}")
+    print(f"  deaths to Gut Spray by role: {counted(found['deaths'])}")
+    dodges = {guid: counts['spray'] for guid, counts in value_counts(trace, "vd.dodge").items() if counts['spray']}
+    print(f"  spray dodges: {sum(dodges.values())} by {len(dodges)} bot(s)")
+
+
 def zombie_rows(trace: Trace) -> list[dict]:
     """Per bot that noted any zombie or hazard key: its counts of each value but `none`."""
     counts = {key: value_counts(trace, key) for key in ZOMBIE_KEYS}
@@ -718,6 +767,7 @@ SECTIONS = (
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "the resolver's tiers per bot and the abominations' tanks", show_adds),
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
+    ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
     ("lives", "per add kind, its life, its melee kills, the killers' age and how long bots targeted them", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
