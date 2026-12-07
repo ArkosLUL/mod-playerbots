@@ -15,6 +15,7 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidDefensive.h"
+#include "Spell.h"
 
 using namespace IccFestergut;
 
@@ -37,8 +38,13 @@ bool IccFestergutBloatClearTrigger::IsActive() { return IsFgBloatClear(botAI); }
 
 bool IccFestergutBrakeTrigger::IsActive()
 {
-    Creature* boss = GetFgBoss(botAI);
-    return boss && IsFgBraked(botAI) && (bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss);
+    Creature* boss = IsFgBraked(botAI) ? GetFgBoss(botAI) : nullptr;
+    if (!boss)
+        return false;
+
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    return bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss ||
+           (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss);
 }
 
 bool IccFestergutStandTrigger::IsActive()

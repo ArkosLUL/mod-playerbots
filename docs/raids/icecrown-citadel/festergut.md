@@ -49,7 +49,9 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   called to taunt when no bot can.
 - **Damage dealers**: hold damage on him until a tank has held him 2 s (the ICC opener, `icc.opener`).
   Then the same brake as a tank's (`fg.brake`), past 100% of the holder's threat in his melee range or
-  120% out of it, until 10 points under.
+  120% out of it, until 10 points under. Any braked bot drops to the non-combat engine with no target, so
+  its follow and random moves are blocked, and its swing, Auto Shot or wand on him stops
+  (`icc festergut brake`).
 - **Nobody to take him** at 9 (one tank, or none able): a bot paladin holder free of Forbearance and
   61987 (either refuses the bubble, `spell_pal_immunities`) casts Divine Shield and cancels it as it
   lands (`fg.bloatclear`), at once when no other tank lives, else 6 s after the 9th stack; a human
@@ -200,6 +202,6 @@ was sent, how many stacked close and far, the shifts), `--goo` (impacts, dodge b
 `--targets`, `--tanks` (his target runs, elections and their taunts, bubbles, brake time, drags, peak
 Gastric Bloat), `--defensives` (tank windows with the buttons cast, calls to a human tank, each Pungent
 Blight's picks), `--race` (raid damage by each minute against his health and the berserk, damage a second
-by role and in or out of spore windows, non-tanks he hit before a tank died, damage dealers' brake time;
-the `--summary` section), `--cheats`. Its banner names declared keys the pull never wrote, sparing
-`fg.goo` on normal and `fg.bloatclear` without a paladin tank.
+by role and in or out of spore windows, non-tanks he hit before a tank died with pets apart, damage
+dealers' brake time; the `--summary` section), `--cheats`. Its banner names declared keys the pull never
+wrote, sparing `fg.goo` on normal and `fg.bloatclear` without a paladin tank.

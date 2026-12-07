@@ -32,6 +32,7 @@ AEGIS = 7202    # tank, tank spot 2, takes him at 9
 MEND = 7203     # healer, slot 1
 SHIV = 7204     # melee, leg
 ARCANE = 7205   # ranged, slot 4
+IMP = (1 << 32) | 700
 
 ROSTER = ((BULWARK, "Bulwark", "tank"), (AEGIS, "Aegis", "tank"), (MEND, "Mend", "heal"),
           (SHIV, "Shiv", "melee"), (ARCANE, "Arcane", "ranged"))
@@ -148,14 +149,16 @@ def race_snap(when: int, target: int, shiv: int, arcane: int) -> dict:
 
 def race_pull() -> list[dict]:
     """One minute of damage: Shiv carries 5k from before the pull, a spore window runs 0:20 to 0:32 at
-    half the rate, he swings at Shiv once before Bulwark dies and at Mend once after, and Shiv is braked
-    2 s."""
+    half the rate, he swings at Arcane's imp and at Shiv once each before Bulwark dies and at Mend once
+    after, and Shiv is braked 2 s."""
     head = pull()[:3]
     head[2] = dict(head[2], mhp=1000000)
     return head + [
+        {"t": 1, "e": "unit", "g": IMP, "en": 416, "n": "Blaz", "own": ARCANE},
         note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
         note(32000, SHIV, "fg.phase", "normal"),
         race_snap(-1000, BULWARK, 5000, 0), race_snap(0, BULWARK, 5000, 0),
+        race_snap(1000, IMP, 5000, 0), race_snap(1500, BULWARK, 5000, 0),
         race_snap(10000, SHIV, 105000, 50000), race_snap(11000, BULWARK, 105000, 50000),
         race_snap(20000, BULWARK, 205000, 100000), race_snap(32000, BULWARK, 265000, 130000),
         race_snap(45000, MEND, 405000, 200000), race_snap(46000, AEGIS, 405000, 200000),
@@ -279,6 +282,7 @@ class Race(unittest.TestCase):
     def test_non_tanks_hit_before_a_tank_died_and_damage_dealers_braked(self):
         row = fg.race_rows(load(race_pull()))
         self.assertEqual(row["hits"], [(10000, SHIV)])
+        self.assertEqual(row["pets"], 1)
         self.assertEqual(row["braked"], (1, 2000))
 
     def test_section(self):
@@ -287,7 +291,7 @@ class Race(unittest.TestCase):
             "  his health 1.00M, berserk at 5:00\n"
             "  raid damage by 1:00 0.8M, 0.8M (81.0% of his health) by the end at 1:01.000\n"
             "  per second: raid 13.3k, melee 8.9k, ranged 4.4k, tank 0.0k; in spore windows 7.5k, outside 15.0k\n"
-            "  he hit a non-tank 1 time(s) before a tank died: 0:10.000 Shiv (melee)\n"
+            "  he hit a non-tank 1 time(s) before a tank died: 0:10.000 Shiv (melee); a pet 1 time(s)\n"
             "  damage dealers braked: 1 bot(s), 0:02.000 in all\n"))
 
 

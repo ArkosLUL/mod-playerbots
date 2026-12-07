@@ -50,7 +50,8 @@ the 25-man rule); 25H clean A 6, B 2, C 6. 25H raid damage a second, median: A
 
 - r1: ICC opener on him (hold damage until a tank held him 2 s) and the brake
   extended to damage dealers at 100% of the holder's threat in his melee range,
-  120% out, release 10 points under. Verdict: pending.
+  120% out, release 10 points under; a braked bot's Auto Shot or wand on him
+  stops, its follow and random moves blocked. Verdict: pending.
 
 **Ideas rejected**
 
@@ -110,8 +111,10 @@ Cost check: the race is decided by 0-3% (icch1 dealt 99.1% by 5:00, icch19
 brakes every duty bot but healers, damage dealers at 1.0 of the holder's threat
 in his melee range and 1.2 out (core turns at 1.1 and 1.3), released 0.1 under;
 the resolver gives any braked bot nothing; `icc festergut brake hold` blocks
-pickers for any role. Shared code: `ICCSeams.cpp` (Festergut's row only).
-Reader: `--race` (in `--summary`), tested.
+pickers, follow and random moves for any role (targetless, a braked bot drops to
+the non-combat engine); `icc festergut brake` also stops Auto Shot or a wand on
+him, which `AttackStop` leaves running. Shared code: `ICCSeams.cpp` (Festergut's
+row only). Reader: `--race` (in `--summary`, pets counted apart), tested.
 
 **Next window should show:** `--race` with no non-tank hit before a tank died
 in most pulls and no damage dealer dead in the first 30 s; damage dealers braked

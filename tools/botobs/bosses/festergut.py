@@ -40,7 +40,7 @@ What the generic views miss here:
   melee range or 120% out of it, until 10 points under.
 - **The race reads `dealt` off the snapshots**, each roster bot's damage less its pre-roll value, against
   his health from the `unit` record; a non-tank he hit counts only before the first tank death, since
-  after one the next on his threat list takes him by design.
+  after one the next on his threat list takes him by design, and a pet or guardian counts apart.
 - **`fg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: the holder from 2
   Inhaled Blight once a cycle, from 3 every time one ends, any tank under 40%.
 """
@@ -393,7 +393,8 @@ def race_rows(trace: Trace) -> dict:
     `(ms, raid damage by then)` per minute before both the end and the berserk, `last` the raid's
     damage by the berserk or the end, `roles` damage per second by roster role, `spore` and `normal`
     the raid's damage per second inside and outside spore windows, `hits` `(t, unit)` per run of him
-    on a non-tank before any tank died, `braked` `(damage dealers, ms)` held by the brake."""
+    on a non-tank player before any tank died, `pets` the runs on a pet or guardian before then,
+    `braked` `(damage dealers, ms)` held by the brake."""
     end = icc.pull_end(trace)
     roster = roster_guids(trace)
     windows = spore_windows(trace)
@@ -437,8 +438,9 @@ def race_rows(trace: Trace) -> dict:
     tank_deaths = [death["t"] for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
     first_tank_death = min(tank_deaths, default=end)
     runs = victim_runs(trace, bosses[0]) if bosses else []
-    hits = [(start, victim) for victim, start, _ in runs
-            if victim and start < first_tank_death and trace.role(victim) != "tank"]
+    early = [(start, victim) for victim, start, _ in runs
+             if victim and start < first_tank_death and trace.role(victim) != "tank"]
+    hits = [(start, victim) for start, victim in early if victim not in trace.owners]
     braked = [held for guid, (_, held) in brake_time(trace).items() if trace.role(guid) != "tank"]
     return {
         "hp": max((trace.maxhp.get(guid, 0) for guid in bosses), default=0),
@@ -449,6 +451,7 @@ def race_rows(trace: Trace) -> dict:
         "spore": 1000 * rate["spore"][0] / rate["spore"][1] if rate["spore"][1] else 0.0,
         "normal": 1000 * rate["normal"][0] / rate["normal"][1] if rate["normal"][1] else 0.0,
         "hits": hits,
+        "pets": len(early) - len(hits),
         "braked": (len(braked), sum(braked)),
     }
 
@@ -471,7 +474,9 @@ def show_race(trace: Trace) -> None:
     named = ", ".join(f"{clock(when)} {trace.name(guid)} ({trace.role(guid)})"
                       for when, guid in hits[:RACE_NAMED_HITS])
     more = f" and {len(hits) - RACE_NAMED_HITS} more" if len(hits) > RACE_NAMED_HITS else ""
-    print(f"  he hit a non-tank {len(hits)} time(s) before a tank died" + (f": {named}{more}" if hits else ""))
+    pets = f"; a pet {row['pets']} time(s)" if row["pets"] else ""
+    print(f"  he hit a non-tank {len(hits)} time(s) before a tank died" + (f": {named}{more}" if hits else "")
+          + pets)
     bots, held = row["braked"]
     print(f"  damage dealers braked: {bots} bot(s), {clock(held)} in all")
 

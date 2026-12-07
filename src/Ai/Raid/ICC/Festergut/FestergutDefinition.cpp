@@ -45,7 +45,8 @@ void DefineFestergut(EncounterBuilder& e)
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
     e.Block("icc festergut brake hold", Role::Any, &IsFgBraked,
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
-                Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
+                Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
+                Family::MoveRandom);
     e.OwnMovement("icc festergut stand hold", Role::Any, &IsFgHoldingStand, Family::Attack | Family::ReachHeal,
                   {IccFestergutStandAction::Name, IccFestergutDodgeGooAction::Name,
                    "reach party member to resurrect"});
