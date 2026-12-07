@@ -74,7 +74,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   the kiter, again once its own is 30 yd from it. Every slot is 9.5 yd or more from every other. A slot
   within 1.75 yd of a flood or puddle or 11.75 of a Big Ooze changes for the nearest usable one. Reach,
   heal reach and spell movers are held while a stand holds. On heroic an outer-slot holder beyond his Vile
-  Gas pick range walks to a new slot round the outer ring by 15-degree points, never through that range.
+  Gas pick range walks to a new slot round the outer ring by 15-degree points whose legs stay out of that
+  range, else straight.
 - **Dodge** (`rf.dodge`, emergency, forced): within half a yard of a hazard (Slime Spray cone, a mark not
   yet landed, a puddle, a flood or its warning but for a towing kiter, a Vile Gas carrier for others, a Big
   Ooze casting its explosion for all by 12.5 yd, any other Big or Little Ooze for all but the kiter and

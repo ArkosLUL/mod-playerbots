@@ -115,15 +115,15 @@ suppresses a confused victim that isn't taunting. Simulation: with outer-slot
 holders kept outside, early short casts fall from 29 to 6 (late 104 to 89).
 
 **Fix** (bug within the decision "healers inside 14.5 yd, ranged outside";
-heroic only, Rotface files only): `KeepsOutOfVileGasPick` and `VileGasKeep`
-(`RotfaceStands.cpp:298-311`, constants `RF_VILE_GAS_PICK`,
+heroic only, Rotface files only): `KeepsOutOfVileGasPick` and
+`VileGasPickCircle` (`RotfaceStands.cpp:302-313`, constants `RF_VILE_GAS_PICK`,
 `RF_VILE_GAS_PICK_MARGIN` in `RotfaceCommon.h`). `FindRfDodgeSpot`
-(`RotfaceHazards.cpp:189-256`) tries an `out` attempt after the melee one: no
+(`RotfaceHazards.cpp:188-254`) tries an `out` attempt after the melee one: no
 spot or walk inside min(pick + 2, own distance - 0.5); skipped inside a ticking
 flood or its last 1.5 s. `GetRfStandWalk` routes through `RouteRoundGasPick`
-(`RotfaceStands.cpp:100`): the outer-ring point nearest the slot, every 15
+(`RotfaceStands.cpp:105`): the outer-ring point nearest the slot, every 15
 degrees, whose leg stays outside the pick range, off hazards and out of the
-spray. Reader: `--births` (birth, opening swing, death, kiter distance) and
+spray; with none, a straight walk. Reader: `--births` (birth, opening swing, death, kiter distance) and
 `--vilegas` (`out`, `hit`, `short`, gas deaths, deaths to his melee on a
 confused tank), both in `--summary`, with tests. Same code at 10 and 25; normal
 unchanged. Shared code: none.

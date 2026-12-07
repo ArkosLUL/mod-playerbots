@@ -37,7 +37,6 @@ constexpr int32 URGENT_WARNING_MS = 1500;
 constexpr float MELEE_KEEP = 9.0f;
 constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
-constexpr float GAS_SLACK = 0.5f;
 constexpr char const* KIND_BURST = "burst";
 constexpr char const* KIND_FLOOD = "flood";
 
@@ -187,8 +186,7 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     bool const melee = IsMeleeDuty(bot, *st);
     bool const kiter = IsKiterBot(bot, *st);
     bool const gasOut = !flooding && KeepsOutOfVileGasPick(botAI, boss);
-    HazardCircle const gasPick(boss->GetPosition(),
-                               gasOut ? std::min(VileGasKeep(bot, boss), boss->GetExactDist2d(from) - GAS_SLACK) : 0.0f);
+    HazardCircle const gasPick = VileGasPickCircle(bot, boss);
     Creature* towed = kiter ? DutyOoze(bot, *st) : nullptr;
     bool const keepOut = kiter && (burst || (towed && towed->GetVictim() == bot));
     Position anchor;

@@ -275,7 +275,6 @@ def kiter_at(trace: Trace, when: int) -> int:
 
 
 def snapshot_at(trace: Trace, when: int) -> dict[int, list]:
-    """guid -> row of the last snapshot at or before `when`."""
     snaps = frames(trace)
     index = bisect.bisect_right([snap["t"] for snap in snaps], when)
     return {row[0]: row for row in snaps[index - 1].get("u", []) if len(row) > 5} if index else {}
@@ -304,9 +303,6 @@ def aura_spans(trace: Trace, spell: int) -> dict[int, list[tuple[int, int]]]:
 
 
 def birth_rows(trace: Trace) -> list[dict]:
-    """Each Big Ooze's birth: `t`, `ooze`, its opening melee swing's `victim` and `amount` (victim 0
-    with none inside SWING_WINDOW_MS), whether that swing's victim `died` to it, the `kiter` then and
-    its `yards` from the ooze."""
     oozes = big_oozes(trace)
     born: dict[int, int] = {}
     for rec in trace.of("cast"):
@@ -354,8 +350,6 @@ def show_births(trace: Trace) -> None:
 
 
 def gas_rows(trace: Trace) -> list[dict]:
-    """Each Vile Gas cast: `t`, `victim`, `out` the live players beyond PICK_RANGE of Rotface at the
-    cast (None with no snapshot of him), `hit` the players its landing gassed."""
     rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
     landed = [rec for rec in trace.of("aura") if rec.get("sp") in GAS_LANDS and not rec.get("r")]
     rows = []
@@ -372,7 +366,6 @@ def gas_rows(trace: Trace) -> list[dict]:
 
 
 def gas_deaths(trace: Trace) -> tuple[int, int]:
-    """Deaths to Vile Gas, and non-tanks killed by Rotface's melee while a tank was confused by it."""
     confused = aura_spans(trace, GAS_CONFUSE)
     tanks = [guid for guid, role in trace.roles.items() if role == "tank"]
     gassed = swung = 0

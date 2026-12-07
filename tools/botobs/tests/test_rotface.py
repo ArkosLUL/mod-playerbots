@@ -33,12 +33,11 @@ AEGIS = 7302    # assist tank, the kiter
 MEND = 7303     # healer
 ARCANE = 7304   # ranged
 ARKOS = 7305    # human ranged
-STRIKE = 7306   # melee
+STRIKE = 7306
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 0), (AEGIS, "Aegis", "tank", 0), (MEND, "Mend", "heal", 0),
           (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "ranged", 1), (STRIKE, "Strike", "melee", 0))
 
-# Arcane, Arkos and Aegis stand beyond 14.5 yd of Rotface, the rest beside him.
 SPOTS = ((BULWARK, 3.0, 0.0), (STRIKE, 2.0, 2.0), (MEND, 10.0, 0.0), (ARCANE, 20.0, 0.0), (ARKOS, 0.0, -20.0),
          (AEGIS, 30.0, 3.0))
 
@@ -123,13 +122,11 @@ def pull(boss: str = "rotface", diff: int = 3) -> list[dict]:
         note(27000, BULWARK, "rf.dodge", "spray move 3"),
         note(19000, AEGIS, "rf.dodge", "burst move 8"),
         note(28000, MEND, "rf.dodge", "little move 4"),
-        # Ooze A's opening swing lands on its kiter; ooze B's kills Mend.
         {"t": 9500, "e": "cast", "s": OOZE_A, "sp": 69760, "tr": 1},
         {"t": 9600, "e": "dmg", "s": OOZE_A, "d": AEGIS, "sp": 0, "a": 20000},
         {"t": 11500, "e": "cast", "s": OOZE_B, "sp": 69760, "tr": 1},
         {"t": 11600, "e": "dmg", "s": OOZE_B, "d": MEND, "sp": 0, "a": 45000},
         death(11600, MEND, OOZE_B, 0, 45000),
-        # The first gas lands on Arcane and Aegis; the confused Bulwark loses Rotface to Strike.
         note(15000, ARCANE, "rf.vilegas", "73020"),
         aura(18500, ARCANE, 73020),
         aura(18500, AEGIS, 73020),
