@@ -64,6 +64,8 @@ void DefineRotface(EncounterBuilder& e)
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc rotface avoid aoe", Role::Any, &IsRfLive, Family::AvoidAoe);
     e.Block("icc rotface kiter taunts", Role::Any, &IsRfKiter, Family::Taunt);
+    e.Block("icc rotface ooze grabs", Role::Any, &IsRfLive, Family::DebuffOnAttacker,
+            {"taunt on snare target", "heroic throw on snare target", "shockwave on snare target"});
     e.Block("icc rotface pulls", Role::Any, &IsRfLive, 0, {"death grip", "army of the dead"});
     e.Block("icc rotface hand of protection reserve", Role::Any, &IsRfLive, 0, {"hand of protection on party"});
     e.Block("icc rotface cures", Role::Any, &IsRfLive, 0,

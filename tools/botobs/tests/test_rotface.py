@@ -187,6 +187,50 @@ class Oozes(unittest.TestCase):
                       printed(rf.show_oozes, load(pull())))
 
 
+def grab_pull() -> list[dict]:
+    return pull() + [
+        {"t": 2, "e": "spell", "sp": 355, "n": "Taunt"},
+        {"t": 2, "e": "spell", "sp": 47813, "n": "Corruption"},
+        {"t": 2, "e": "spell", "sp": 47812, "n": "Corruption"},
+        {"t": 2, "e": "spell", "sp": 6795, "n": "Growl"},
+        {"t": 15000, "e": "cast", "s": BULWARK, "sp": 355, "tgt": OOZE_A},
+        {"t": 15500, "e": "cast", "s": ARCANE, "sp": 47813, "tgt": OOZE_B},
+        {"t": 15600, "e": "cast", "s": ARCANE, "sp": 47812, "tgt": OOZE_B},
+        {"t": 15700, "e": "cast", "s": AEGIS, "sp": 6795, "tgt": OOZE_A},
+        snap(16000, BULWARK, ARCANE), snap(17000, AEGIS, AEGIS)]
+
+
+class Grabs(unittest.TestCase):
+    def test_his_tank_is_the_tank_he_held(self):
+        self.assertEqual(rf.his_tank(load(pull())), BULWARK)
+
+    def test_rows_split_the_time_and_name_who_took_each_ooze(self):
+        rows = rf.grab_rows(load(grab_pull()))
+        self.assertEqual(rows["share"], {"heal": 1000, "kiter": 9000, "his tank": 1000, "ranged": 1000})
+        self.assertEqual([(row["t"], row["target"], row["label"], row["spells"]) for row in rows["switches"]],
+                         [(16000, BULWARK, "his tank", ["Taunt"]), (16000, ARCANE, "ranged", ["Corruption"])])
+        self.assertEqual(rows["casts"], {"his tank": {"Taunt": 1}, "ranged": {"Corruption": 2}})
+
+    def test_an_ooze_never_on_the_kiter_is_no_switch(self):
+        self.assertEqual(rf.grab_rows(load(pull()))["switches"], [])
+
+    def test_a_moment_on_nobody_still_counts_the_switch(self):
+        rows = rf.grab_rows(load(pull() + [snap(16000, 0, AEGIS), snap(17000, ARCANE, AEGIS)]))
+        self.assertEqual([(row["t"], row["target"], row["label"]) for row in rows["switches"]],
+                         [(17000, ARCANE, "ranged")])
+
+    def test_section(self):
+        self.assertEqual(printed(rf.show_grabs, load(grab_pull())), (
+            "GRABS\n"
+            "  Big Oozes' time: kiter 75.0%, heal 8.3%, his tank 8.3%, ranged 8.3%\n"
+            "  2 taken off the kiter past the opening swing: his tank 1, ranged 1\n"
+            "     0:16.000  Bulwark (his tank)            Taunt\n"
+            "     0:16.000  Arcane (ranged)               Corruption\n"
+            "  casts on Big Oozes but the kiter's:\n"
+            "    ranged    Corruption 2\n"
+            "    his tank  Taunt 1\n"))
+
+
 class Carriers(unittest.TestCase):
     def test_walks_skip_none_and_count_rules(self):
         text = printed(rf.show_carriers, load(pull()))
