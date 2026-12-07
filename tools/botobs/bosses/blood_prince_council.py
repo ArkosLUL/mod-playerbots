@@ -9,7 +9,9 @@
     blood_prince_council.py <file> --bombs     per duty bot: the Kinetic Bombs it juggled, its shots
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
     blood_prince_council.py <file> --nucleus   per owner: Keleseth's tank or stand-in collecting Dark Nuclei
-    blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
+    blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
+    blood_prince_council.py <file> --summary   the banner and --lances
+    blood_prince_council.py <file> --brake    per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
     blood_prince_council.py <file> --cheats    this encounter's cheat uses
@@ -37,8 +39,12 @@ What the generic views miss here:
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
   button, `safe` when the explosion leaves it above a quarter, `none` with nothing to cast, `idle`
   otherwise.
-- **`bpc.nucleus` is Keleseth's owner**: `taunt N` or `hit N` with N Shadow Resonance stacks, `walk`
-  toward one out of reach, `cooldown`, `full` at six, `none` with no loose nucleus.
+- **`bpc.nucleus` is Keleseth's owner**: `cast N` (a damaging spell on one) or `hit N` (a stand-in
+  attacking one) with N Shadow Resonance stacks, `walk` toward one out of reach, `cooldown` (no hit
+  ready in reach), `full` at six, `none` with no loose nucleus.
+- **`--lances` is what kills in his phase**: a nucleus beams Shadow Resonance (-35% shadow taken each)
+  on whoever last hit it directly, so the owner's stacks as each Empowered Shadow Lance lands say whether
+  it held them. A taunt holds one for 3 s only.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -58,7 +64,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "blood-prince-council"
 TITLE = "Blood Prince Council"
@@ -72,6 +78,9 @@ WINDOW_TAIL_MS = 1500
 # cast names, any rank
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
+KELESETH_BIT = 2
+SHADOW_RESONANCE = 71822
+EMPOWERED_LANCES = frozenset({71815, 72809, 72810, 72811})
 
 
 def mine(trace: Trace) -> bool:
@@ -280,7 +289,70 @@ def show_nucleus(trace: Trace) -> None:
         return
     print("  per owner: spans of each nucleus answer\n")
     for guid, counts in by_name(trace, rows):
-        print(f"    {trace.name(guid)}  {counted(counts, ('taunt', 'hit', 'walk', 'cooldown', 'full', 'none'))}")
+        print(f"    {trace.name(guid)}  {counted(counts, ('cast', 'hit', 'walk', 'cooldown', 'full', 'none'))}")
+
+
+def lance_rows(trace: Trace) -> list[dict]:
+    """Per Keleseth phase (`bpc.phase` keleseth, and every lance until the next one): `start`, `owners`
+    (who held his bit when a lance hit them, in order), `on_owner` and `on_others` (Empowered Shadow
+    Lance hits), `stacks` (the owner's Shadow Resonance beams as each of its hits landed) and `deaths`
+    (deaths to the lance)."""
+    starts = [start for value, start, _ in icc.phase_steps(trace) if value == "keleseth"]
+    if not starts:
+        return []
+    rows = [{"start": start, "owners": [], "on_owner": 0, "on_others": 0, "stacks": [], "deaths": 0}
+            for start in starts]
+
+    def row_at(when: int) -> dict | None:
+        held = [row for row in rows if row["start"] <= when]
+        return held[-1] if held else None
+
+    masks: dict[int, int] = {}
+    beams: dict[int, set] = collections.defaultdict(set)
+    for rec in trace.records:
+        event = rec.get("e")
+        if event == "note" and rec.get("k") == "bpc.tank":
+            masks[rec["g"]] = int(rec["txt"]) if str(rec.get("txt", "")).isdigit() else 0
+        elif event == "aura" and rec.get("sp") == SHADOW_RESONANCE:
+            if rec.get("r"):
+                beams[rec["d"]].discard(rec.get("s"))
+            else:
+                beams[rec["d"]].add(rec.get("s"))
+        elif event == "dmg" and rec.get("sp") in EMPOWERED_LANCES:
+            row = row_at(rec["t"])
+            if row is None:
+                continue
+            victim = rec.get("d")
+            if masks.get(victim, 0) & KELESETH_BIT:
+                row["on_owner"] += 1
+                row["stacks"].append(len(beams[victim]))
+                if victim not in row["owners"]:
+                    row["owners"].append(victim)
+            else:
+                row["on_others"] += 1
+    for death in combat_deaths(trace):
+        rewind = death.get("rewind") or []
+        row = row_at(death["t"])
+        if row is not None and rewind and len(rewind[-1]) >= 3 and rewind[-1][2] in EMPOWERED_LANCES:
+            row["deaths"] += 1
+    return rows
+
+
+def show_lances(trace: Trace) -> None:
+    if refuse(trace, "LANCES"):
+        return
+    rows = lance_rows(trace)
+    if not rows:
+        print("  Keleseth was never empowered")
+        return
+    print("  per Keleseth phase: his owners, Empowered Shadow Lances on them and on others, the owner's"
+          " Shadow Resonance\n  stacks as each landed (min/median/max), lance deaths\n")
+    for row in rows:
+        stacks = sorted(row["stacks"])
+        spread = f"{stacks[0]}/{stacks[len(stacks) // 2]}/{stacks[-1]}" if stacks else "-"
+        owners = ", ".join(trace.name(guid) for guid in row["owners"]) or "-"
+        print(f"    {clock(row['start'])}  {owners}  on owner {row['on_owner']}  on others {row['on_others']}"
+              f"  stacks {spread}  deaths {row['deaths']}")
 
 
 def brake_rows(trace: Trace) -> list[tuple[int, int, int]]:
@@ -388,15 +460,17 @@ SECTIONS = (
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
     ("nucleus", "per owner: Dark Nucleus collection", show_nucleus),
+    ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
+SUMMARY = ("lances",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

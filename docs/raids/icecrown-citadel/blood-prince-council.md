@@ -18,7 +18,7 @@ Ids and damage are 10N/25N/10H/25H where they differ; code remaps a difficulty r
 | Shock Vortex 72037 | 1.5 s cast at 15-20 s, then every 18-23 s while Valanar is not empowered: a vortex 38422 within 13 yd of a random player; from 4.5 s on, 71944 8k/10k/10k/12k and a knockback within 12 yd every 1.5 s, for its 30 s | Stay out; tanks move the princes off one | Nodes within 14.25 yd blocked and re-dealt; a bot without one dodges, forced, cutting a cast (its hits cost more than any cast), melee to within 4 yd of their target's edge (`bpc.dodge`) |
 | Empowered Shock Vortex 72039 (73037-73039) | Empowered, every 30 s instead: a 4.5 s cast (heroic 4), then 5k to every player within 30 yd of him and 72038 5k/6k/7k/8k plus a knockback within 12 yd of each of them | Everyone 12 yd apart; melee scatter toward the back, onto the dais | Healers and ranged already on nodes; everyone else runs to a free node it reaches before the cast ends, else to the reachable node that costs the fewest hits (`bpc.slot`, `bpc.hits`) |
 | Shadow Lance 71405, Empowered 71815 | Keleseth casts from 10 yd off his victim, 1.5 s casts: 15.6-16.4k/17.1-17.9k/18-19k/19-20k; empowered 78-82k/85-90k/90-95k/95-100k | Tank him; save cooldowns for his phase | His tank chains buttons through his phase (`bpc.defensive`); a stand-in spends `icc.personal` on a lance that would leave it under 25% |
-| Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room, else moved to the farthest such point in sight on that line. Area spells skip it (immunities -363); it takes the last unit to hit it directly (500M threat) and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. Taunts land, no DR. It damages itself and dies in about a minute | Keleseth's tank holds up to 6; nobody else touches them | His owner taunts them within 30 yd, a stand-in with no taunt hits them, and walks toward one outside his phase (`bpc.nucleus`); area damage held near them |
+| Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room, else moved to the farthest such point in sight on that line. Area spells skip it (immunities -363); it takes the last unit to hit it directly (500M threat) and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. A taunt lends it for 3 s only: it matches the top threat, on a fresh one a healer's from healing its victim. It damages itself and dies in about a minute | Keleseth's tank holds up to 6; nobody else touches them | His owner hits them within 30 yd and walks toward one outside his phase (`bpc.nucleus`); area damage held near them |
 | Glittering Sparks 71806 → 71807 (72796-72798) | 12-15 s, then every 15-25 s, a cone at Taldaram's victim: fire, then a magic fire DoT and slow, 8 s and 20%, heroic 10 s and 40% | Dispel at once, Mass Dispel on several | The nearest priest or paladin bot within 30 yd dispels each carrier (`bpc.dispel`) |
 | Conjure Flame 71718, Empowered 72040 | 3 s cast at 20 s, then every 20-25 s, or 15 s empowered. A ball 38332 (empowered 38451) appears on him 5 yd up at the cast's start, marks a random player more than 10 yd from him and chases it at 11 yd/s from the cast's end; on contact Flames 71393 7.5k/10k/10k/12k within 15 yd, through immunities (`SPELL_ATTR0_NO_IMMUNITIES`) | Victim moves away from others | The victim walks 16.5 yd clear of everyone, else to the least crowded node within 20 yd (`bpc.ball`) |
 | Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim kites through ranged; defensive cooldowns on the catch | Up to 3 soakers, melee first, stand in its path short of the victim and hold there (`bpc.soak`); the victim spends a magic button or Dispersion on a catch that would leave it under 25% (`bpc.flame`) |
@@ -63,9 +63,11 @@ state as missing 1 s after the last scan.
   the spot. A prince of its own on someone else is taunted only below DR level 3 (`icc bpc prince
   taunt`). A fourth tank fights the empowered prince under the brake.
 - **Keleseth's owner**: under 6 Shadow Resonance (past six the ticks cost more than the cut saves) it
-  taunts the nearest nucleus not on it within 30 yd, or, with no taunt, takes it as its pick; outside
-  his phase (the stacks are for it, and he stays on his owner through it), taunt ready (else its stand
-  walks it straight back) or none, it walks to 28 yd of one farther off.
+  hits the nearest nucleus not on it within 30 yd. A tank, DK or paladin casts its first ready
+  damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield, Death Coil, Heroic
+  Throw, a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick, its pet
+  held off it. Outside his phase (the stacks are for it, and he stays on his owner through it), a hit
+  ready (else its stand walks it straight back) or none, it walks to 28 yd of one farther off.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -132,6 +134,8 @@ while a bot holds either.
   healer on every spot, five of six 25-man healers sat in his 14-node zone and left the ranged and
   melee short. A runner with no free node shares one rather than stay in the melee stack: a shared node
   costs one extra 6-8k vortex, the stack round him one per neighbour.
+- Nuclei are grabbed by a damaging hit, never a taunt: on the first pulls (`71cd04ca2`) taunted ones
+  drifted to healers as the aura faded, and the owner held 0-1 through every empowered lance.
 - A tank's own prince, a stand-in's nucleus and a bomb shot outrank a player's skull, as Rotface's
   kiter's ooze does: the bomb would land, the prince go to a DPS.
 - One tank: a warlock stands in first, as Warcraft Tavern and Wowhead tank Keleseth; a DK or paladin
@@ -154,8 +158,8 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 
 ## Known gaps
 
-- No 631 trace: every threshold is a model until a pull. Built clean at `623638b99` on 2026-10-29;
-  the stand-in, brake, pets, dispels and scatter sharing came after it.
+- A warrior owner grabs only with Heroic Throw, once a minute: Shoot and Throw auto-repeat, which would
+  keep it off Keleseth.
 - A stand-in takes Keleseth with no Shadow Resonance at the pull, 15.6-20k a lance until its first
   nucleus 10-15 s in (`icc.personal`, its deaths). With no warlock, DK, paladin or ranged DPS bot
   nobody holds him.
@@ -182,15 +186,37 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 Not defects: Kinetic Bomb 38775-38777 are 38454's difficulty entries, which `GetEntry` never returns
 ([pitfalls.md](../../engine/pitfalls.md#detection-that-never-fires)).
 
-## Targets for the next pulls
+## Test runs
 
-25N first: `--tanks` holds three owners all fight; `--targets` is `empowered` for DPS after each
-transfer, `recover` only at the pull, `brake` short; `--bombs` has no bomb landing (no 72052 hit),
-shots per bomb under 6 and a pet on each; `--spread` shows every non-tank on a node at each Empowered
-Shock Vortex, `hits` 1 for most and 2 at worst; `--nucleus` reaches `full` before Keleseth's first
-phase; `--balls` shows soakers on every Inferno Flame and no explosion over 20k; `--dispels` covers
-each Glittering Sparks. 25H: the same, plus Shadow Prison stacks under 10 outside the scatter and
-transfers. With one bot tank: `--tanks` shows the stand-in on Keleseth and `--nucleus` its `hit`.
+Scenario `icc-blood-prince-council` ([raid test runs](../../systems/raid-test-runs.md)): no boss set
+done (the council checks none), the room's Darkfallen despawned, the ICC zone buff off. The raid drops
+at (4590, 2769, 361.16), the intro starts at 100 yd, the princes stand up about 15 s later, and DC
+engages an attackable prince on the main tank, which pulls all three. Two tanks and four healers at
+25, two and two at 10; Keleseth's owner is the DK (design A) or the bear druid (B, C).
+
+**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
+Not yet. Baseline (`71cd04ca2`, one pull on each of `iccn1`-`iccn3` and `icch1`-`icch3`): 25N one kill
+with 23 deaths, 25H none; Empowered Shadow Lance 64 deaths, Taldaram and Valanar melee 83 (mostly
+after a tank died), Flames 18.
+
+**Open**, ranked:
+
+1. Keleseth's owner held 0-1 Shadow Resonance through every empowered lance, 40-55k each at 25N, and
+   lances killed on every pull. The damaging grab answers it; `--lances` judges it.
+2. The Valanar and Taldaram tank takes 24-31k swings from each at 25N and 25H, and died in Keleseth's
+   phase on three of the six pulls.
+3. A tank chosen as the Inferno victim cannot walk off, so the explosion and its stacks land on the
+   melee round it: 15 dead at once on one 25H pull.
+4. A ranged DPS taken by Valanar outside his phase (25N design A at 1:41), cause unread.
+
+**Next pulls should show:** `--lances` with the owner at 4 or more stacks for most lances and none on
+others; `--tanks` holding owners all fight; `--targets` `empowered` for DPS after each transfer,
+`recover` only at the pull, `brake` short; `--bombs` no bomb landing (no 72052 hit), shots per bomb
+under 6 and a pet on each; `--spread` every non-tank on a node at each Empowered Shock Vortex, `hits`
+1 for most and 2 at worst; `--balls` soakers on every Inferno Flame and no explosion over 20k;
+`--dispels` covering each Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the
+scatter and transfers. With one bot tank: `--tanks` the stand-in on Keleseth and `--nucleus` its
+`hit`.
 
 ## What a trace answers
 
@@ -203,14 +229,15 @@ transfers. With one bot tank: `--tanks` shows the stand-in on Keleseth and `--nu
 | `bpc.dodge` | per bot | `melee`, `clear`, `blocked`, `none` |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot` or `wait`; its pet's bomb |
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno` then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
-| `bpc.nucleus` | per owner | `taunt N`, `hit N`, `walk`, `cooldown`, `full`, `none` |
+| `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.brake` | per bot | `1` held, `0` freed |
 | `bpc.dispel` | per carrier | the bot dealt to dispel it, `0` done |
 | `bpc.defensive`, `bpc.humancall` | per tank | the button spent, `idle`; the call to a human tank |
 
 `tools/botobs/bosses/blood_prince_council.py`: `--phases`, `--targets`, `--tanks`, `--spread`, `--bombs`,
-`--balls`, `--nucleus`, `--brake`, `--dispels`, `--defensives`, `--cheats`. `blood_prince_trash.py`
-reads a trash file: banner and cheats.
+`--balls`, `--nucleus`, `--lances` (per Keleseth phase: lances on his owner and others, its stacks as
+each landed, lance deaths; the `--summary`), `--brake`, `--dispels`, `--defensives`, `--cheats`.
+`blood_prince_trash.py` reads a trash file: banner and cheats.
 
 ## Blood Prince trash
 

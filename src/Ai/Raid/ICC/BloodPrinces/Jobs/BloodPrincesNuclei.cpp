@@ -10,23 +10,68 @@
 #include <string>
 
 #include "Creature.h"
-#include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
-
-using namespace EncounterHelpers;
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 namespace IccBloodPrinces
 {
 namespace
 {
-constexpr float NUCLEUS_TAUNT_FROM = 28.0f;
+constexpr float NUCLEUS_HIT_RANGE = 30.0f;
+constexpr float NUCLEUS_HIT_FROM = 28.0f;
 
-bool GrabsByTaunt(Player* bot)
+struct NucleusHit
+{
+    char const* spell;
+    bool bearOnly;
+};
+
+constexpr NucleusHit NUCLEUS_HITS[] = {
+    {"faerie fire (feral)", true},
+    {"avenger's shield", false},
+    {"death coil", false},
+    {"heroic throw", false},
+    {"judgement of light", false},
+    {"judgement of wisdom", false},
+    {"judgement of justice", false},
+    {"icy touch", false},
+    {"exorcism", false},
+};
+
+bool GrabsBySpell(Player* bot)
 {
     return IsTankPlayer(bot) || bot->getClass() == CLASS_DEATH_KNIGHT || bot->getClass() == CLASS_PALADIN;
+}
+
+bool InBearForm(Player* bot)
+{
+    return bot->GetShapeshiftForm() == FORM_BEAR || bot->GetShapeshiftForm() == FORM_DIREBEAR;
+}
+
+char const* ReadyNucleusHit(PlayerbotAI* botAI, Unit* nucleus)
+{
+    Player* bot = botAI->GetBot();
+    for (NucleusHit const& hit : NUCLEUS_HITS)
+    {
+        if (hit.bearOnly && !InBearForm(bot))
+            continue;
+
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", hit.spell)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!info || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId) ||
+            !IcecrownHelpers::CanPayFor(bot, info) || info->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
+            continue;
+
+        if (!nucleus || (bot->GetExactDist(nucleus) <= bot->GetSpellMaxRangeForTarget(nucleus, info) &&
+                         botAI->CanCastSpell(spellId, nucleus)))
+            return hit.spell;
+    }
+
+    return nullptr;
 }
 
 bool IsNucleusOwner(BpcState const& st, Player* bot) { return (OwnedBy(st, bot) & BPC_PRINCE_KELESETH) != 0; }
@@ -46,19 +91,20 @@ Creature* NearestLooseNucleus(BpcState const& st, Player* bot)
 
 Creature* NucleusGrab(BpcState const& st, Player* bot)
 {
-    if (!IsNucleusOwner(st, bot) || GrabsByTaunt(bot) ||
+    if (!IsNucleusOwner(st, bot) || GrabsBySpell(bot) ||
         bot->GetAuraCount(SPELL_BPC_SHADOW_RESONANCE) >= BPC_NUCLEUS_STACKS)
         return nullptr;
 
     Creature* nucleus = NearestLooseNucleus(st, bot);
-    return nucleus && bot->GetExactDist(nucleus) <= TAUNT_RANGE && bot->IsWithinLOSInMap(nucleus) ? nucleus : nullptr;
+    return nucleus && bot->GetExactDist(nucleus) <= NUCLEUS_HIT_RANGE && bot->IsWithinLOSInMap(nucleus) ? nucleus
+                                                                                                         : nullptr;
 }
 
 Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     if (!IsNucleusOwner(st, bot) || bot->GetAuraCount(SPELL_BPC_SHADOW_RESONANCE) >= BPC_NUCLEUS_STACKS ||
-        (GrabsByTaunt(bot) && !ClassTauntReady(botAI)))
+        (GrabsBySpell(bot) && !ReadyNucleusHit(botAI, nullptr)))
         return nullptr;
 
     Creature* empowered = EmpoweredPrince(bot);
@@ -66,11 +112,12 @@ Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
         return nullptr;
 
     Creature* nucleus = NearestLooseNucleus(st, bot);
-    return nucleus && bot->GetExactDist2d(nucleus) > NUCLEUS_TAUNT_FROM ? nucleus : nullptr;
+    return nucleus && bot->GetExactDist2d(nucleus) > NUCLEUS_HIT_FROM ? nucleus : nullptr;
 }
 
-Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI)
+Unit* GetBpcNucleusToHit(PlayerbotAI* botAI, char const*& spell)
 {
+    spell = nullptr;
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsNucleusOwner(*st, bot))
@@ -90,17 +137,18 @@ Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI)
         return nullptr;
     }
 
-    if (bot->GetExactDist(nucleus) > TAUNT_RANGE || !bot->IsWithinLOSInMap(nucleus) || !GrabsByTaunt(bot))
+    if (bot->GetExactDist(nucleus) > NUCLEUS_HIT_RANGE || !bot->IsWithinLOSInMap(nucleus) || !GrabsBySpell(bot))
         return nullptr;
 
-    if (!ClassTauntReady(botAI))
+    spell = ReadyNucleusHit(botAI, nucleus);
+    if (!spell)
     {
         NoteDerived(bot, "bpc.nucleus", "cooldown");
         return nullptr;
     }
 
     if (RaidObs::Active())
-        NoteDerived(bot, "bpc.nucleus", "taunt " + std::to_string(stacks));
+        NoteDerived(bot, "bpc.nucleus", "cast " + std::to_string(stacks));
 
     return nucleus;
 }
@@ -113,7 +161,7 @@ bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot)
     if (!nucleus)
         return false;
 
-    float const step = bot->GetExactDist2d(nucleus) - NUCLEUS_TAUNT_FROM + 1.0f;
+    float const step = bot->GetExactDist2d(nucleus) - NUCLEUS_HIT_FROM + 1.0f;
     float const angle = bot->GetAngle(nucleus);
     spot.Relocate(bot->GetPositionX() + step * std::cos(angle), bot->GetPositionY() + step * std::sin(angle),
                   bot->GetPositionZ());

@@ -347,7 +347,11 @@ What lands on a raid add is not what PvP experience predicts.
   taunter to the highest threat on the table, and the 3 s aura forces the target meanwhile. A boss
   whose table is empty at a phase change (one untouched until then) gives the taunter nothing to
   match, so it goes back to the highest real threat as the aura fades
-  ([Thorim](../raids/ulduar/thorim.md#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it)).
+  ([Thorim](../raids/ulduar/thorim.md#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it)). A
+  taunter that never damages the add keeps only the matched threat while healing it hands its healers
+  more, so the add drifts to a healer: the
+  [council's](../raids/icecrown-citadel/blood-prince-council.md) Dark Nuclei are grabbed by a damaging
+  hit.
 - **A ranged pull as a taunt's fallback turns the tank.** Shoot or Throw faces its target, so a
   "taunt, else pull" helper retried while the taunt cools down points a tank holding the boss at the
   add. Gate the fallback on the taunt's own cooldown; a cooldown reset hides this (`IccCastClassTaunt`).

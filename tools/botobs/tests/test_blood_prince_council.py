@@ -14,6 +14,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -29,6 +30,8 @@ KELESETH = CREATURE | 901
 TALDARAM = CREATURE | 902
 BOMB_A = CREATURE | 903
 BOMB_B = CREATURE | 904
+NUCLEUS_A = CREATURE | 905
+NUCLEUS_B = CREATURE | 906
 BULWARK = 7501  # main tank
 AEGIS = 7502    # assist tank
 VOLLEY = 7503   # hunter
@@ -112,11 +115,20 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         # Mend dispels Glittering Sparks off Bulwark
         note(70000, BULWARK, "bpc.dispel", str(MEND)),
         note(70500, BULWARK, "bpc.dispel", "0"),
-        note(11000, AEGIS, "bpc.nucleus", "taunt 0"),
+        note(11000, AEGIS, "bpc.nucleus", "cast 0"),
         note(12000, AEGIS, "bpc.nucleus", "cooldown"),
-        note(22000, AEGIS, "bpc.nucleus", "taunt 1"),
+        note(22000, AEGIS, "bpc.nucleus", "cast 1"),
         note(30000, AEGIS, "bpc.nucleus", "walk"),
         note(33000, AEGIS, "bpc.nucleus", "full"),
+        {"t": 90000, "e": "aura", "d": AEGIS, "s": NUCLEUS_A, "sp": 71822},
+        {"t": 90500, "e": "aura", "d": AEGIS, "s": NUCLEUS_B, "sp": 71822},
+        {"t": 60000, "e": "dmg", "s": KELESETH, "d": AEGIS, "sp": 72806, "a": 9000},
+        {"t": 92000, "e": "dmg", "s": KELESETH, "d": AEGIS, "sp": 72811, "a": 30000},
+        {"t": 95000, "e": "aura", "d": AEGIS, "s": NUCLEUS_A, "sp": 71822, "r": 1},
+        {"t": 96000, "e": "dmg", "s": KELESETH, "d": AEGIS, "sp": 72811, "a": 50000},
+        {"t": 97000, "e": "dmg", "s": KELESETH, "d": SHIV, "sp": 72811, "a": 90000, "ok": 40000},
+        {"t": 97000, "e": "death", "g": SHIV, "killer": KELESETH, "blow": [KELESETH, 90000],
+         "rewind": [[97000, KELESETH, 72811, 90000]]},
         # Keleseth's empowered Shadow Lance on Aegis: Shield Wall inside the window, then a human tank's call
         note(91200, AEGIS, "bpc.defensive", "Shield Wall"),
         {"t": 91300, "e": "cast", "s": AEGIS, "d": AEGIS, "sp": 871},
@@ -236,12 +248,42 @@ class Dispels(unittest.TestCase):
 
 
 class Nucleus(unittest.TestCase):
-    def test_section_groups_taunts_by_word(self):
+    def test_section_groups_casts_by_word(self):
         self.assertEqual(printed(bpc.show_nucleus, load(pull())), (
             "NUCLEUS\n"
             "  per owner: spans of each nucleus answer\n"
             "\n"
-            "    Aegis  taunt 2, walk 1, cooldown 1, full 1\n"))
+            "    Aegis  cast 2, walk 1, cooldown 1, full 1\n"))
+
+
+class Lances(unittest.TestCase):
+    def test_rows_split_owner_and_others_and_read_the_beams_at_each_hit(self):
+        rows = bpc.lance_rows(load(pull()))
+        self.assertEqual(rows, [{"start": 91000, "owners": [AEGIS], "on_owner": 2, "on_others": 1,
+                                 "stacks": [2, 1], "deaths": 1}])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_lances, load(pull())), (
+            "LANCES\n"
+            "  per Keleseth phase: his owners, Empowered Shadow Lances on them and on others, the owner's"
+            " Shadow Resonance\n  stacks as each landed (min/median/max), lance deaths\n"
+            "\n"
+            "    1:31.000  Aegis  on owner 2  on others 1  stacks 1/2/2  deaths 1\n"))
+
+    def test_never_empowered(self):
+        records = [rec for rec in pull() if not (rec.get("k") == "bpc.phase" and rec.get("txt") == "keleseth")]
+        self.assertIn("Keleseth was never empowered", printed(bpc.show_lances, load(records)))
+
+    def test_summary_is_the_banner_and_lances(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "631_5_blood-prince-council_1789800000.ndjson"
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in pull()), encoding="utf-8")
+            with mock.patch.object(sys, "argv", ["blood_prince_council.py", str(path), "--summary"]):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(bpc.main(), 0)
+        self.assertIn("LANCES", out.getvalue())
+        self.assertNotIn("PHASES", out.getvalue())
 
 
 class Defensives(unittest.TestCase):

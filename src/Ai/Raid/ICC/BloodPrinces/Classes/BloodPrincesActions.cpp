@@ -200,10 +200,11 @@ bool IccBpcPrinceTauntAction::Execute(Event /*event*/)
 
 bool IccBpcNucleusAction::Execute(Event /*event*/)
 {
-    if (Unit* nucleus = GetBpcNucleusToTaunt(botAI))
+    char const* spell = nullptr;
+    if (Unit* nucleus = GetBpcNucleusToHit(botAI, spell))
     {
         DropWalk();
-        return IccCastClassTaunt(bot, botAI, nucleus);
+        return botAI->CastSpell(spell, nucleus);
     }
 
     Position spot;
