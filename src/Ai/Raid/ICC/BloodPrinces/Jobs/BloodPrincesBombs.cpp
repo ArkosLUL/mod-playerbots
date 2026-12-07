@@ -12,6 +12,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "BloodPrincesFlames.h"
 #include "BloodPrincesTargets.h"
 #include "Creature.h"
 #include "Map.h"
@@ -52,9 +53,9 @@ bool BombLow(BpcState const& st, Creature* bomb, float leadSeconds)
 
 float ShotReach(Player* bot) { return bot->getClass() == CLASS_HUNTER ? HUNTER_SHOT_REACH : NODE_SHOT_REACH; }
 
-float WindowAcross(BpcState const& st, Player* bot, Creature* bomb, Position const& from)
+float WindowAcross(BpcState const& st, Player* bot, Creature* bomb, Position const& from, float margin)
 {
-    float const reach = ShotReach(bot) - APPROACH_MARGIN;
+    float const reach = ShotReach(bot) - margin;
     float const rise = std::fabs(BombGround(st, bomb) + WindowHeight(bomb) - from.GetPositionZ());
     return rise < reach ? std::sqrt(reach * reach - rise * rise) : 0.0f;
 }
@@ -215,7 +216,8 @@ void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members)
                 continue;
 
             uint8 tier = BombTier(member);
-            if (!PlayerbotAI::IsRanged(member) || distance > WindowAcross(st, member, bomb, member->GetPosition()))
+            if (!PlayerbotAI::IsRanged(member) ||
+                distance > WindowAcross(st, member, bomb, member->GetPosition(), APPROACH_MARGIN))
                 tier += BOMB_OUT_OF_REACH_TIERS;
 
             if (!best || tier < bestTier || (tier == bestTier && distance < bestDistance))
@@ -254,17 +256,15 @@ Creature* PetShotFor(BpcState const& st, Player* bot)
 
 bool BombApproach(BpcState const& st, Player* bot, Position& spot)
 {
-    if (!PlayerbotAI::IsRanged(bot) || st.scatter.count(bot->GetGUID()) || ShotFor(st, bot))
-        return false;
-
     uint8 node = 0;
     Creature* bomb = DutyBomb(st, bot, node);
-    if (!bomb)
+    if (!bomb || !PlayerbotAI::IsRanged(bot) || st.scatterUntilMs || st.soak.count(bot->GetGUID()) ||
+        ShotFor(st, bot) || BallChasing(st, bot))
         return false;
 
     Position const from = node ? NodeSpot(node) : bot->GetPosition();
-    float const across = WindowAcross(st, bot, bomb, from);
-    if (across <= 0.0f || from.GetExactDist2d(bomb) <= across)
+    float const across = WindowAcross(st, bot, bomb, from, APPROACH_MARGIN);
+    if (across <= 0.0f || from.GetExactDist2d(bomb) <= WindowAcross(st, bot, bomb, from, 0.0f))
         return false;
 
     if (bot->GetExactDist2d(bomb) <= across)

@@ -36,7 +36,8 @@ What the generic views miss here:
   (no clear spot within 20 yd).
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
   bomb falls low with nobody's hit on it, `walk` while its node is out of reach of the bomb as that
-  window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the bomb the bot's pet stays under.
+  window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
+  bomb the bot's pet stays under.
 - **`bpc.ball` is a ball's victim**: `plain` or `inferno`, then `clear` (nobody in reach of the
   explosion), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
@@ -525,7 +526,6 @@ def show_climb(trace: Trace) -> None:
 
 
 def explosion_hits(trace: Trace) -> list[tuple[int, set[int]]]:
-    """`(t, victims)` per Kinetic Bomb explosion."""
     out: list[tuple[int, set[int]]] = []
     last = None
     for rec in trace.of("dmg"):
@@ -565,10 +565,6 @@ def thrown(trace: Trace, tanks: dict, paths: dict, victims: set[int], when: int)
 
 
 def landing_rows(trace: Trace) -> list[dict]:
-    """Per Kinetic Bomb explosion: `t`, `bomb` (None when no sampled bomb went off there), `dais`, `duty`
-    (its last duty bot), `reach` (that bot's distance to it as its last shot window opened, None if none
-    did), `far` (beyond 30 yd, hunters 35), `walked` (a `walk` span on that duty), `first` (its first cast
-    at the bomb after the window opened, s), `hit` (members hit) and `thrown` [(tank, yd)]."""
     end = icc.pull_end(trace)
     heights = track(trace, guids_of_entry(trace, KINETIC_BOMB), ("t", "z"))
     duties = holder_spans(trace, "bpc.bomb", end)

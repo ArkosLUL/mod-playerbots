@@ -94,11 +94,11 @@ state as missing 1 s after the last scan.
   361.17 floor; never the map under it, which can be an upper floor; the dais stands 3 yd higher),
   plus its walk for melee, without Kinetic Bomb Knockback, else fights. Before the window a ranged
   bot whose node won't reach the bomb as it opens walks to a spot on the line to the bomb that does,
-  2 yd inside reach, its floor from the map (`bpc.juggle` `walk`), never while scattering or into a
-  vortex; in the window it leaves its node only while its node is out of reach, so a shot never walks
-  it off its node in a cast window. Each bomb also gets the nearest pet within 60 yd, hunter,
-  warlock, DK, others, kept while both live; the pet hits it only inside the same 5 s, knockback or
-  not, and no other bomb.
+  2 yd inside reach, its floor from the map (`bpc.juggle` `walk`), never in an Empowered Shock
+  Vortex cast or into a vortex; in the window it leaves its node only while its node is out of
+  reach, so a shot never walks it off its node in a cast window. Each bomb also gets the nearest pet
+  within 60 yd, hunter, warlock, DK, others, kept while both live; the pet hits it only inside the
+  same 5 s, knockback or not, and no other bomb.
 - **Balls**: a chased bot walks to the nearest spot within 15 yd 16.5 yd from every other player and
   clear of vortices, else to the node within 20 yd with fewer players in 16.5 yd than where it stands.
   For a Ball of Inferno Flame with stacks, three non-tank bots without a bomb or a prince, melee first,

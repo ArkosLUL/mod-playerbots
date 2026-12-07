@@ -137,10 +137,11 @@ positions; `BombGround` measures a bomb over its own target (1.5 yd), else the
 floor. `AssignBombs` ranks a ranged bot that reaches the bomb from where it
 stands as the window opens (`WindowAcross`: 30 yd, hunters 35, less 2, with
 the window height) before the class tiers. `BombApproach` replaces `BombAway`:
-a ranged duty bot whose node won't reach the bomb as the window opens holds a
-node-kind stand on the line to the bomb at that reach (floor from
-`GetMapHeight`) until the window opens, never scattering or into a vortex;
-`bpc.juggle` `walk`. Block `icc bpc second target hold`:
+a ranged duty bot whose node won't reach the bomb (full reach) as the window
+opens holds a node-kind stand on the line to the bomb at that reach less 2
+(floor from `GetMapHeight`) until the window opens, never in an Empowered
+Shock Vortex cast (review: the scatter counts it on its node) or into a
+vortex; `bpc.juggle` `walk`. Block `icc bpc second target hold`:
 `Family::DebuffOnAttacker` and `blade flurry`, non-tanks. Reader `--landings`
 (in `--summary`, at most 2.0 KB on these pulls), tests. Same code at 10/25,
 normal/heroic, with or without a player. Shared code: none.

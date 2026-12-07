@@ -391,7 +391,7 @@ void UpdateStand(BpcState& st, Player* bot)
         if (holdingAll && !letGo && !InVortex(st, spot, VORTEX_CLEAR))
             kind = StandKind::Tank;
     }
-    else if (!BallChasing(st, bot) && !st.soak.count(bot->GetGUID()) && BombApproach(st, bot, spot))
+    else if (BombApproach(st, bot, spot))
         kind = StandKind::Node;
     else if (!OnSideDuty(st, bot))
     {
