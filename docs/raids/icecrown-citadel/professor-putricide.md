@@ -36,7 +36,7 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
 - **Boss spot** (`pp.spot`): the room's centre (the Tear Gas stalker, 4356.64, 3211.78, 389.40), one of 8 at
   8 yd, or one of 8 at 16 yd offset 22.5 degrees. It moves only once a puddle reaches within 11 yd of it or a
   bomb lies within 9, to the nearest spot clear by a yard more; with none clear, to the one the puddles
-  leave widest.
+  leave widest, once that beats its own by 2 yd.
 - **Holder**: the bot tank he hits stands past the spot on the line he comes in along, 1.5 yd inside his
   melee range, so he stops on the spot. Not while he is passive at his table.
 - **Group** (`pp.group`, `pp.slot`): healers and casters stand in one loose group on one side of the spot, a
@@ -58,21 +58,23 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
 - **Ooze stack** (`pp.stack`): ranged, healers and tanks holding nothing walk to within 3.5 yd of the rooted
   victim, ignoring every hazard, as soon as the adhesive lands; 6 yd off it on the ooze's side when it
   carries Unbound Plague. Carriers, the driver and the kiter don't.
-- **Abomination** (`pp.driver`, `pp.abom`): in P1-P2 one bot not holding him, once a tank holds him: the
-  assist tank, any free tank, else a damage dealer (melee first, since Mutated Slash replaces their
-  swings, Death Knights and paladins last of them, their taunt kept to pick him up if the holder dies;
-  then ranged), never a healer; a bot already riding keeps it, a driver holds no slot. It walks to
-  (4356.60, 3265.74), below the table, and uses it: the drink's 5 s aura (70308) summons the abomination
-  as it fades, and another drink would only restart it. Only that walk and the drive move the driver; it
-  attacks only through the abomination or, still on foot, with a pickup taunt, and a plague it carries
-  on foot is passed first. Riding, it never shows as moving, so its walk is read off the abomination.
+- **Abomination** (`pp.driver`, `pp.abom`): in P1-P2, while a puddle's edge lies within 22 yd of the spot,
+  one bot not holding him, once a tank holds him: the assist tank, any free tank, else a damage dealer
+  (melee first, since Mutated Slash replaces their swings, Death Knights and paladins last of them, their
+  taunt kept to pick him up if the holder dies; then ranged), never a healer; a bot already riding keeps
+  it, a driver holds no slot. It walks to (4356.60, 3265.74), below the table, and uses it: the drink's
+  5 s aura (70308) summons the abomination as it fades, and another drink would only restart it. Only that
+  walk and the drive move the driver; it attacks only through the abomination or, still on foot, with a
+  pickup taunt, and a plague it carries on foot is passed first. Riding, it never shows as moving, so its
+  walk is read off the abomination.
   While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`) and a tank
   driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
   with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
-  71618, on an ooze only from 90 or once a cloud is slowed; else, unless
-  its Unbound Plague pass is due, it eats the puddle crowding the spot most, latched until gone, from 1.5
-  yd inside its edge; else Mutated Slash and its swing on the ooze, the cloud or him. A refused vehicle
-  cast answers true, so the energy is the receipt for the 1 s cooldown stamp.
+  71618, on an ooze only from 90 or once a cloud is slowed; else, with no puddle left and no spit's energy
+  held while an unslowed cloud lives, it exits (`exit`); else, unless its Unbound Plague pass is due, it
+  eats the puddle crowding the spot most, latched until gone, from 1.5 yd inside its edge; else Mutated
+  Slash and its swing on the ooze, the cloud or him. A refused vehicle cast answers true, so the energy is
+  the receipt for the 1 s cooldown stamp.
 - **Swap** (`pp.swap`, `icc putricide swap` above the movers): a tank picks him up off anyone else at any
   phase; with no tank alive a bot Death Knight or paladin damage dealer does (the driver last, then Death
   Knights, then the healthiest) and keeps him. In P3 a hold ends after 2 applications, or at 3 stacks
@@ -139,6 +141,8 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | No opening positions; slots from his first arrival | Pulled at his table 51 yd off the centre, he leaves centre slots out of reach | Pre-pull slots |
 | A damage dealer drives when no bot tank is free | Gap lanes' one-tank rule; driving needs no taunt | Nobody drives; puddles fill the room by P3 |
 | Drive despite the abomination's raid hit | Every guide drives; a puddle hits 4.4k+ a second and grows to 27.5 yd | No abomination |
+| Drive only while a puddle crowds the spot, exit once none is left unless a cloud spit is held | The user's choice over a fifth healer; on `3a80eba9f`, up to the first death, the raid hit ticked 72% (25H) and 90% (25N) of the time, 30-46% of it with no puddle or cloud up, and 80-84% of eruption deaths came under half health | Drive all of P1-P2 (through `3a80eba9f`); a fifth healer |
+| With no spot clear, the spot moves only for 2 yd more clearance | On `3a80eba9f` two puddles growing in turn swung the spot, and the group with it, between two spots every 0.5-1.5 s in 3 of 60 pulls | The widest spot on every scan |
 | A riding tank exits when nobody else can tank him; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule | A damage dealer holds him while the tank rides; he roams the healers |
 | A sharer keeps 25% through two swings, button up by its taunt 1.2 s before the stack | A dead sharer heals him 300k-2.1M a stack; P3 swings run 30.6-42.2k a second before armor on 10N, twice that on 25-man; Wowhead taunts 1 s before | 80% and a button ready, taunt at 2.5 s |
 | The tank takes a sharer's stack back inside the sharer's taunt aura | `ThreatManager::TauntUpdate`: the latest taunt wins; Wowhead's tank taunts back 2 s after the sharer | Wait out its 3 s aura, three or four P3 swings |
@@ -176,6 +180,10 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 - A riding tank that exits picks him up only once within 30 yd of him; a dead holder in 10-man leaves him
   loose that long.
 - A riding carrier slashing a target that stands in a puddle still draws its receiver into it.
+- An abomination starts at 0 energy and a spit costs 45, 12 eats: a drive for one puddle pair rarely earns
+  one, so most cloud chases run unslowed (`--abom`).
+- A released driver walks to the table from where it stands: with the 5 s drink and the drive back, a new
+  pair lies uneaten for about 13-18 s.
 - Humans hold no duty; carriers among them are avoided.
 
 ## Test runs
@@ -188,21 +196,24 @@ buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths.
 
-**Baseline** `6fb528b18`, 30 pulls at 25N and 30 at 25H, the rings still up: all wipes, 25N at 2:39-8:21
-with 29-33 deaths, 25H at 1:27-3:23 with 28-32. Deaths by the blow, 25N: Ooze Eruption 279, Mutated
-Transformation 207, his melee 185, Expunged Gas 105, Gaseous Bloat 65; 25H: Eruption 281, Transformation
-281, Bloat 103, his melee 101, Expunged Gas 77. The ooze erupts a median 2 s after its adhesive lands.
-Healers never fell under 20% mana alive and cast a median 93% (25N) and 100% (25H) of their time, so they
-lack healing per second, not mana. On `71cd04ca2` Mutated Transformation was 57-71% of the raid's damage
-taken while the abomination lived (25N 20-26k a second against 25-32k healed, 25H 36k against 38-39k), so
-each eruption or Expunged Gas on top kills.
+**Baseline** `3a80eba9f`, 30 pulls at 25N and 30 at 25H, the group up, driving all of P1-P2: all wipes,
+25N at 2:42-8:29 with 28-33 deaths, 25H at 1:40-3:02 with 29-32. Deaths by the blow, 25N: his melee 285,
+Expunged Gas 175, Mutated Transformation 150, Ooze Eruption 150, Gaseous Bloat 54, Mutated Slime 46; 25H:
+Eruption 298, Transformation 241, Expunged Gas 133, his melee 103, Bloat 84. The ooze erupts a median 2 s
+after its adhesive lands. Healers never fell under 20% mana alive and cast a median 93% (25N) and 100%
+(25H) of their time on `6fb528b18`, so they lack healing per second, not mana. Up to the first death the
+raid hit was 70% (25N, 22.8k a second against 27.0k healed) and 67% (25H, 29.6k against 33.7k) of the
+damage taken, so each eruption or Expunged Gas on top kills: eruption deaths came at a median 29% (25N)
+and 33% (25H) health.
 
 **Open**, ranked:
 
-1. Eruptions on a part stack: on the rings, stackers past 20 yd from the victim mostly arrived late.
-2. The abomination's raid hit with four healers short of healing per second.
+1. The abomination's raid hit wears the raid down for the eruptions to finish.
+2. Eruptions on a part stack: 39-40% of stack walks start past 15 yd of the victim, and 73-74% of
+   stackers are hit.
 3. Expunged Gas: an unslowed cloud outruns its kiter (8.05 against 7 yd a second), faster along the wall.
-   On 25H it caught kiters at 7-10 stacks for up to 98k a hit, and the bloat's ticks killed others.
+   On 25N it caught its kiter in 24% of unslowed chases and 3% of spat ones; on 25H the bloat's ticks
+   killed the kiter in 87 of 144 chases.
 4. 25N: his melee once both tanks are dead, before or early in phase 3.
 
 ## What a trace answers
@@ -230,8 +241,10 @@ each eruption or Expunged Gas on top kills.
 | `pp.humancall` | per sender | The button or taunt a human tank was told to press |
 
 `tools/botobs/bosses/professor_putricide.py`; its banner names declared keys the pull never wrote, sparing
-`pp.receiver` on normal: `--phases`, `--bursts` (the `--summary`: each Ooze Eruption and Expunged Gas with
-its hits, deaths, damage range, victim and the bloat's stacks), `--adds` (each ooze victim with its stack
+`pp.receiver` on normal: `--phases`, `--bursts` (each Ooze Eruption and Expunged Gas with its hits,
+deaths, damage range, victim and the bloat's stacks), `--wear` (up to the first death: damage taken a
+second by source, healing, the raid hit's uptime; each eruption death's health before the blow; with
+`--bursts` the `--summary`), `--adds` (each ooze victim with its stack
 count, each bloat with its kite branches), `--abom` (driver, duty switches with exits, each Regurgitated Ooze
 cast with its cloud's chase), `--plague` (Mutated Plague peaks, swap elections, each sharer's model range,
 braked bots, heroic carriers and their branches, receivers walking in), `--dodges`, `--walks` (encounter
@@ -239,7 +252,8 @@ walks refused behind another booking, by the walk holding them; stackers per ooz
 held up), `--reach` (ooze stackers by their distance to the victim as the adhesive landed, and how many the
 eruption hit), `--spread` (spot, group bearing, slots' hold, slots), `--cheats`.
 
-Next pull, 25N: `--reach` stackers mostly within 15 yd and hit, every ooze victim with 5+ stackers, no
+Next pull, 25N: `--wear` the raid hit ticking only while puddles are up, `--reach` stackers mostly within 15
+yd and hit, every ooze victim with 5+ stackers, no
 bloat ending in a death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before
 the fifth application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in
 P2 while everyone holds a group slot, slots held within 15 s of the pull. 25H: every Unbound Plague carrier

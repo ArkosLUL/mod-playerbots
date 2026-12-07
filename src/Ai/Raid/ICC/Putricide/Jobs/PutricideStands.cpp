@@ -45,6 +45,7 @@ constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
 constexpr float SPOT_PICK_MARGIN = 1.0f;
+constexpr float SPOT_SWITCH_MARGIN = 2.0f;
 constexpr float DRAG_SHORT = 1.5f;
 constexpr float RING_RELEASE = 15.0f;
 constexpr float RING_REHOLD = 10.0f;
@@ -286,6 +287,9 @@ void UpdateSpot(PpState& st, Creature* boss)
                     bestClearance = clearance;
                 }
             }
+
+            if (bestClearance < SpotClearance(st, from) + SPOT_SWITCH_MARGIN)
+                best = id;
         }
 
         moved = best != id;
