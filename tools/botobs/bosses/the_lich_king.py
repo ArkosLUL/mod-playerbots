@@ -508,7 +508,6 @@ def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
-    """Per Shambling: its last snapshot and its health there."""
     out: dict[int, tuple[int, float]] = {}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
@@ -518,7 +517,6 @@ def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
 
 
 def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
-    """Per Shambling: the bots `lk.target` handed it under `shambling`, and the first time."""
     out: dict[int, tuple[set[int], int]] = {}
     for rec in sorted(notes(trace, "lk.target"), key=lambda rec: rec["t"]):
         rule, _, word = str(rec.get("txt", "")).partition(" ")

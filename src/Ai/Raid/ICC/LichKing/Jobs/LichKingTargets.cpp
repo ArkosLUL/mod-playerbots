@@ -349,8 +349,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
         return nullptr;
 
     bool const braked = BrakedOnBoss(st, bot->GetGUID());
+    LkBotState const* bs = BotOf(st, bot);
     if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
-        if (!braked || skull != boss)
+        if (skull == boss ? !braked : !(bs && bs->brakedAdds.count(skull->GetGUID())))
         {
             if (RaidObs::Active())
                 NoteDerived(bot, "lk.target", Tag("skull", skull));

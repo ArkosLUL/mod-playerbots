@@ -194,7 +194,7 @@ after its last scan (`LateState`: platform or Frostmourne).
 - **Hooks**: lust in phase one, opener boss 36597, shadow and frost resistance.
 
 `GetLkTarget` (`lk.target`), tanks, DPS and healers, per bot per ms: a player's skull, not for a
-healer (not him for a braked bot); in the outro him while levitating; then the late picks (Val'kyr
+healer or a bot braked on it; in the outro him while levitating; then the late picks (Val'kyr
 bucket, siphoner, Vile Spirit, warden, Wicked Spirit), and inside Frostmourne nothing else; nothing on
 a vehicle or under Harvest Soul's stun. Winters: spirit tanks their spirit, the free tank then a
 leftover; ranged DPS the sphere within 30 yd nearest its target, else a spirit or leftover in that
