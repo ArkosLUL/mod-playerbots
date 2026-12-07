@@ -72,6 +72,15 @@ which rewrote them after those docs were written.
 6. **Gear:** quill 49686 and wand 50204 are in
    `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS` (`configurationOverrides/Playerbot.env`);
    all 60 ICC pools were re-geared on it and nobody wears either.
+7. **Two tanks** for every ICC boss at 10 and 25 (2026-12-07): no lane proposes
+   a third.
+8. **Four healers at 25** stay unless a fifth is shown necessary (2026-12-07):
+   first make the four perform, mana included (druids Innervate healers, not
+   DPS). A fifth healer is asked only with evidence that nothing else closes
+   the gap.
+9. **Putricide ranged layout** (2026-12-07): casters and healers in one loose
+   group on one side of his spot, hunters behind them, instead of rings round
+   him.
 
 ## Facts
 
