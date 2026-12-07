@@ -14,7 +14,7 @@ from .trace import COVERAGE_COLUMNS, DUPLICATE_DEATH_MS, Trace, clock, roster_gu
 VERIFY_UNIT_FIELDS = {
     "dmg": ("s", "d"), "heal": ("s", "d"), "abs": ("d", "s"), "aura": ("d", "s"),
     "cast": ("s", "tgt"), "act": ("g",), "veto": ("g",), "move": ("g", "tgt"),
-    "note": ("g",), "death": ("g", "killer"),
+    "note": ("g",), "death": ("g", "killer"), "mhp": ("g",),
 }
 VERIFY_SPELL_FIELDS = {
     "dmg": ("sp",), "heal": ("sp",), "abs": ("sp",), "aura": ("sp",), "cast": ("sp",), "haz": ("sp",),

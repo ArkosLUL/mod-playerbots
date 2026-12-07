@@ -3441,22 +3441,44 @@ class ShortRows(unittest.TestCase):
 class PoolChanges(unittest.TestCase):
     LEDGER = "`dmg.hp` reads as the health the hit landed on"
 
-    def trace(self, resized: bool) -> Trace:
+    def load(self, records: list) -> Trace:
         roster = [{"g": guid, "n": f"Bot{guid}", "r": "melee"} for guid in range(1, 5)]
-        rows = [{"e": "hdr", "v": 19, "boss": "pools", "roster": roster}]
+        rows = [{"e": "hdr", "v": 19, "boss": "pools", "roster": roster}] + records
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "631_1_pools_1796650000.ndjson"
+            path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+            return Trace(path)
+
+    def trace(self, resized: bool) -> Trace:
+        rows = []
         for guid in range(1, 5):
             rows.append({"t": -500, "e": "unit", "g": guid, "n": f"Bot{guid}", "mhp": 10000})
             if resized:
                 rows.append({"t": 0, "e": "mhp", "g": guid, "mhp": 13000})
             rows += [{"t": 100 * hit + guid, "e": "dmg", "s": 99, "d": guid, "sp": 0, "a": 520,
                       "hp": 100.0 - 4.0 * hit} for hit in range(20)]
-        with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "631_1_pools_1796650000.ndjson"
-            path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
-            return Trace(path)
+        return self.load(rows)
 
     def failed(self, trace: Trace) -> list:
         return [label for label, count, _ in verify_checks(trace) if count]
+
+    def test_a_pair_spanning_a_pool_change_is_not_read(self):
+        rows = []
+        for guid in range(1, 5):
+            rows.append({"t": -500, "e": "unit", "g": guid, "n": f"Bot{guid}", "mhp": 12500})
+            for pair in range(60):
+                start, after = 1000 * pair + guid, 99.6
+                if pair % 4:
+                    rows += [{"t": start - 400, "e": "mhp", "g": guid, "mhp": 10000},
+                             {"t": start + 50, "e": "mhp", "g": guid, "mhp": 12500}]
+                    after = 79.6
+                rows += [{"t": start, "e": "dmg", "s": 99, "d": guid, "sp": 0, "a": 50, "hp": 100.0},
+                         {"t": start + 100, "e": "dmg", "s": 99, "d": guid, "sp": 0, "a": 50, "hp": after}]
+        self.assertNotIn(self.LEDGER, self.failed(self.load(rows)))
+
+    def test_a_pool_row_names_its_guid(self):
+        trace = self.load([{"t": 0, "e": "mhp", "g": 7, "mhp": 9000}])
+        self.assertIn("every guid referenced is named", self.failed(trace))
 
     def test_the_pool_follows_the_mhp_rows(self):
         trace = self.trace(True)

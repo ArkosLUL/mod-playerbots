@@ -281,7 +281,7 @@ else `7`. `0` still means no unit.
 | `hdr` | `v`, `ts` epoch ms, `map`, `inst`, `diff`, `boss`, `bin`, `cfg` (`iccbuffs` from v14), `roster[]` of `{g,n,c,r,h}` — `c` numeric class id (paladin 2), `r` role, `h` human |
 | `pull` / `end` | `boss`,`src`: bossstate, mark, engage, rename (then `was`) / `out`: kill, wipe, reset, idle, mapgone, shutdown |
 | `unit` | `g`,`en` entry,`n`,`lvl`,`mhp`,`b` is-boss,`own` owner guid when it has one, plus `c`,`r`,`h` for a player — once per guid |
-| `mhp` | `g`,`mhp` — a roster player's health pool, from v19 at its first live snapshot and on every change (buffs, death, resurrection) |
+| `mhp` | `g`,`mhp` — a roster player's health pool, from v19 at its first live snapshot and each later one finding it changed (buffs, death, resurrection) |
 | `spell` | `sp`,`n` — once per spell id |
 | `snap` | `u[]` rows `[guid,x,y,z,o,hp%,mana%,target,moving,moveGen,castingSpell,dealt,powerType,power%]`, `dealt` cumulative damage to non-raid targets, 0 off the roster and on pet rows; `powerType` the unit's own, so a vehicle's bar reads there and not in `mana%`; roster players, their pets and guardians, ridden vehicles and the swept creatures; `hz[]` swept dynamic objects `[spellId,x,y,z,radius,foe]`. From v15 a row equal to its guid's last full row is `[guid]` alone, and `hz` is absent while equal to the last one written |
 | `dmg` | `s`,`d`,`sp`,`a`,`ok` overkill,`sc` school,`ab`,`rs`,`hp` before the hit — roster players and the non-hostile vehicles they ride |
