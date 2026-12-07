@@ -345,6 +345,50 @@ class Adds(unittest.TestCase):
             "    Bulwark         Gluttonous Abomination 0:05.000, released 1:00.000\n"))
 
 
+def mauled(when: int, victim: int) -> dict:
+    return {"t": when, "e": "death", "g": victim, "killer": ABOMINATION, "rewind": [[when - 100, ABOMINATION, 0, 40000]],
+            "blow": [ABOMINATION, 40000]}
+
+
+def abomination_pull() -> list[dict]:
+    """Bulwark kites a zombie while its abomination kills Shiv, then dies to it; Mend dies after the release."""
+    return pull() + [
+        note(20000, BULWARK, "vd.kite", "ring cw"),
+        note(28000, BULWARK, "vd.kite", "none"),
+        mauled(25000, SHIV),
+        mauled(50000, BULWARK),
+        mauled(65000, MEND),
+    ]
+
+
+class Abominations(unittest.TestCase):
+    def test_deaths_name_the_holder_and_its_kite(self):
+        found = vd.abomination_deaths(load(abomination_pull()))
+        self.assertEqual([(row["when"], row["victim"], row["holder"], row["kite"]) for row in found["rows"]], [
+            (25000, SHIV, BULWARK, "ring cw"),
+            (50000, BULWARK, BULWARK, None),
+            (65000, MEND, None, None),
+        ])
+        self.assertEqual(found["kited_ms"], 8000)
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_abominations, load(abomination_pull())), (
+            "ABOMINATIONS\n"
+            "  3 death(s) to abomination melee: 1 its own tank, 1 held by another tank (1 while that tank kited a "
+            "zombie), 1 held by none; tanks kited 0:08.000 while holding one\n"
+            "\n"
+            "         when  victim          role    held by         tank kiting\n"
+            "     0:25.000  Shiv            melee   Bulwark         ring cw\n"
+            "     0:50.000  Bulwark         tank    Bulwark         -\n"
+            "     1:05.000  Mend            heal    -               -\n"))
+
+    def test_none(self):
+        self.assertEqual(printed(vd.show_abominations, load(pull())), (
+            "ABOMINATIONS\n"
+            "  0 death(s) to abomination melee: 0 its own tank, 0 held by another tank (0 while that tank kited a "
+            "zombie), 0 held by none; tanks kited 0:00.000 while holding one\n"))
+
+
 def suppressers_at(when: int, *rows: tuple[int, float, int]) -> dict:
     return {"t": when, "e": "snap", "hz": [],
             "u": [[guid, 0.0, 0.0, 0.0, 0.0, hp, 0.0, VALITHRIA, 0, 0, casting, 0] for guid, hp, casting in rows]}

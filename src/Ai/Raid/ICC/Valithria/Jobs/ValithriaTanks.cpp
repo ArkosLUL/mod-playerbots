@@ -46,11 +46,17 @@ bool AbominationHits(VdState const& st, Player* bot, Player* member)
 }
 }
 
-bool HoldsAbomination(VdState const& st, Player* bot)
+Creature* OwnedAbomination(VdState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());
     Creature* abomination = itr != st.tank.end() ? bot->GetMap()->GetCreature(itr->second) : nullptr;
-    return abomination && abomination->IsAlive() && abomination->GetVictim() == bot;
+    return abomination && abomination->IsAlive() ? abomination : nullptr;
+}
+
+bool HoldsAbomination(VdState const& st, Player* bot)
+{
+    Creature* abomination = OwnedAbomination(st, bot);
+    return abomination && abomination->GetVictim() == bot;
 }
 
 void AssignAbominations(VdState& st, Player* bot, std::vector<Player*> const& members)
@@ -119,9 +125,8 @@ Unit* GetVdTankTaunt(PlayerbotAI* botAI)
     auto const reachable = [bot](Unit* unit)
     { return bot->GetExactDist(unit) <= TAUNT_RANGE && bot->IsWithinLOSInMap(unit); };
 
-    auto const owned = st->tank.find(bot->GetGUID());
-    Creature* abomination = owned != st->tank.end() ? bot->GetMap()->GetCreature(owned->second) : nullptr;
-    bool const holding = abomination && abomination->IsAlive();
+    Creature* abomination = OwnedAbomination(*st, bot);
+    bool const holding = abomination != nullptr;
     if (holding && abomination->GetVictim() != bot && reachable(abomination))
         return abomination;
 

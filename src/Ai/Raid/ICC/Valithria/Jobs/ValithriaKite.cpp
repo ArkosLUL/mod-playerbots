@@ -77,7 +77,7 @@ int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
 
 bool Kiting(VdState const& st, Player* bot)
 {
-    return !Dreaming(bot) && ChasingZombie(st, bot) && !(IsTankPlayer(bot) && HoldsAbomination(st, bot));
+    return !Dreaming(bot) && ChasingZombie(st, bot) && !OwnedAbomination(st, bot);
 }
 
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members)
