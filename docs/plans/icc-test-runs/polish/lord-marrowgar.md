@@ -58,9 +58,8 @@ work on 25h, and no change may cost 25n. 10n waits for 25h.
    other tank within 5 yd; tanks took 110-200k in the last 6 s against 40-80k
    healing on them; a healer Impaled in 5 of those 10 pulls; healers also spend
    on Coldflame and Impaled raiders. Composition B worst (2 of 10 clean).
-   Candidates: spikes on healers first (a target-order change, question
-   below); then a fifth healer, which decision 8 allows only once the four
-   perform.
+   Healers' spikes now go first (r3, decision 28); next a fifth healer,
+   which decision 8 allows only once the four perform.
 3. Threat after a tank dies: non-tank swings 108 killed 170 at 25h. Candidate:
    a threat brake on him for damage dealers (Festergut, Deathwhisper
    precedent).
@@ -81,15 +80,20 @@ work on 25h, and no change may cost 25n. 10n waits for 25h.
 - r3: tank stands walk through Coldflame to the clear point nearest the stand
   (`lm.walk`); the dodge holds while a tank walks to a clear spot. Verdict
   due next window.
+- r3 (decision 28): a spike holding a healer goes first for every damage
+  dealer that reaches it (`lm.spike` `healer`). Baseline `--impaled` on
+  `0f8518b8e`: healer spans 25h median 2.6 s, 28 of 198 over 4 s; 25n
+  1.8 s, 2 of 80. Verdict due next window.
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
 ICC boss).
 
 **User answers in force:** two tanks at 10 and 25, no lane proposes a third;
 four healers at 25 unless a fifth is shown necessary, the four made to
-perform first; the loop runs without asking.
+perform first; the loop runs without asking; a spike holding a healer goes
+first for every damage dealer that reaches it (decision 28).
 
-**Open questions:** spikes on healers first (round 3).
+**Open questions:** none.
 
 ## Round 3 (build `0f8518b8e`)
 
@@ -151,10 +155,27 @@ tanks would show the cost of crossing.
 **Question (target order):** spikes on healers first? At 25h a healer was
 Impaled in 5 of the 10 pulls where stacked tanks died, out of the heals for
 the spike's life (icch17: holy paladin Impaled 1:56.8-2:02.8, tank dead
-2:05.0). Today melee take the nearest spike within 10 yd and ranged split by
-guid. Recommended: yes, a spike holding a healer goes first for every damage
-dealer that reaches it, since it frees a fifth of the raid's healing; it is
-the step decision 8 wants before a fifth healer.
+2:05.0). Answered after the round: yes (plan decision 28).
+
+**Decision 28 (added after the round):** a spike holding a healer
+(`PlayerbotAI::IsHeal`, by spec for a human) goes first for every damage
+dealer that reaches it. `ReadSpikes` flags those spikes (`spikeHealer`);
+in `GetLmTarget` melee take the nearest healer's spike within 10 yd and
+outside the 8 yd main-tank keepout before any other, and ranged split by
+guid over the healers' spikes before the far or all-spike pools; the storm
+reach limits and a player's skull still apply. New `lm.spike` value
+`healer`; new reader section `--impaled` (Impaled spans per role, each
+healer span listed). Marrowgar files and its reader only; no shared code.
+Baseline on `0f8518b8e` (`--impaled` over the 60 pulls above): 25h healers
+198 spans, median 2.6 s, mean 2.9 s, 28 over 4 s, others 904, median 3.2 s,
+371 over 4 s (B worst: healers median 3.1 s, 13 over 4 s); 25n healers 80,
+median 1.8 s, 2 over 4 s, others 412, median 2.0 s.
+
+**Next window should show for it:** `--spikes` with `healer` picks; 25h
+healer spans' median well under 2.6 s and well under 28 over 4 s; fewer
+stacked-tank deaths with a healer Impaled (5 of 10 here); others' spans may
+lengthen, but Impaled deaths no worse than 15 at 25h; 25n still 8+ clean
+per design.
 
 **Previous fix (r2, pull decided as the storm ends, tank stands keep no
 reach):** worked on its targets. Late pull starts 22 of 41 → 0 (all within 1
