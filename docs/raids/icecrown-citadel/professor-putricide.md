@@ -126,7 +126,7 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | Casters and healers in one loose group 6.5-16 yd from the spot, hunters and overflow behind it at 22 | The user's choice; on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%; goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Rings round the spot at 12 and 22 yd (through `6fb528b18`); guides: ranged spread at range, dodging every goo |
 | The group behind him, turned only when the spot moves or slots crowd out, bombs counted armed | Melee stand behind him (83% of those within 12 yd on `6fb528b18`), so their ooze victims are near; the spot leaves a bomb at once, its blast arms at 8 s | Any free side; the bombs' current reach, which walks the group onto them and off again |
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
-| Kite straight away, then along the wall | WT: kite the whole bloat; a pure-pursuit simulation catches a ring kite in 10-14 s, a straight run gains 1.05 yd/s on it | The old scored open-space flee |
+| Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim | Wowhead: run at 2-3 stacks | none |
@@ -180,8 +180,10 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 - A riding tank that exits picks him up only once within 30 yd of him; a dead holder in 10-man leaves him
   loose that long.
 - A riding carrier slashing a target that stands in a puddle still draws its receiver into it.
-- An abomination starts at 0 energy and a spit costs 45, 12 eats: a drive for one puddle pair rarely earns
-  one, so most cloud chases run unslowed (`--abom`).
+- An exit throws the abomination's energy away (a new one starts at 0; a spit costs 45, 12 eats). Most
+  rides earn a spit (90 of 110 on 25N `d98c29b4a`), but the gated ride ends before the next cloud: the
+  first banks 60-100 and exits at 0:41-1:18, before the first bloat at a median 1:22, so most chases run
+  unslowed (`--chases`).
 - A released driver walks to the table from where it stands: with the 5 s drink and the drive back, a new
   pair lies uneaten for about 13-18 s.
 - Humans hold no duty; carriers among them are avoided.
@@ -196,25 +198,26 @@ buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths.
 
-**Baseline** `3a80eba9f`, 30 pulls at 25N and 30 at 25H, the group up, driving all of P1-P2: all wipes,
-25N at 2:42-8:29 with 28-33 deaths, 25H at 1:40-3:02 with 29-32. Deaths by the blow, 25N: his melee 285,
-Expunged Gas 175, Mutated Transformation 150, Ooze Eruption 150, Gaseous Bloat 54, Mutated Slime 46; 25H:
-Eruption 298, Transformation 241, Expunged Gas 133, his melee 103, Bloat 84. The ooze erupts a median 2 s
-after its adhesive lands. Healers never fell under 20% mana alive and cast a median 93% (25N) and 100%
-(25H) of their time on `6fb528b18`, so they lack healing per second, not mana. Up to the first death the
-raid hit was 70% (25N, 22.8k a second against 27.0k healed) and 67% (25H, 29.6k against 33.7k) of the
-damage taken, so each eruption or Expunged Gas on top kills: eruption deaths came at a median 29% (25N)
-and 33% (25H) health.
+**Baseline** `d98c29b4a`, 30 pulls at 25N and 30 at 25H, the group up, the drive gated on puddles: all
+wipes, 25N at 2:03-5:29 with 29-33 deaths, 25H at 1:34-3:12 with 29-33. Deaths by the blow, 25N: Expunged
+Gas 412, Ooze Eruption 152, Mutated Transformation 120, his melee 96, Gaseous Bloat 52, Mutated Slime 35;
+25H: Eruption 259, Expunged Gas 202, Transformation 191, Bloat 88, his melee 84, Slime Puddle 37. The ooze
+erupts a median 2 s after its adhesive lands. Healers never fell under 20% mana alive and cast a median 93%
+(25N) and 100% (25H) of their time on `6fb528b18`, so they lack healing per second, not mana. Up to the
+first death the raid hit ticked 44% (25N) and 40% (25H) of the time, about half the damage taken (90% and
+72% driving all of P1-P2 on `3a80eba9f`); eruption deaths came at a median 34% (25N) and 37% (25H) health.
 
 **Open**, ranked:
 
-1. The abomination's raid hit wears the raid down for the eruptions to finish.
-2. Eruptions on a part stack: 39-40% of stack walks start past 15 yd of the victim, and 73-74% of
-   stackers are hit.
-3. Expunged Gas: an unslowed cloud outruns its kiter (8.05 against 7 yd a second), faster along the wall.
-   On 25N it caught its kiter in 24% of unslowed chases and 3% of spat ones; on 25H the bloat's ticks
-   killed the kiter in 87 of 144 chases.
-4. 25N: his melee once both tanks are dead, before or early in phase 3.
+1. Expunged Gas: the gated ride's spit energy is gone before the next cloud, and an unslowed cloud
+   catches its kiter in 7-10 s, mostly at 6-7 stacks; on 25N 42 of 98 unslowed chases were caught and
+   11 of 68 spat ones, 6 stacks killing about 7 a catch and 7 about 13. Whether to hold a ride for the
+   spit is the user's call.
+2. The abomination's raid hit wears the raid down for the eruptions to finish.
+3. Eruptions on a part stack: 39-40% of stack walks start past 15 yd of the victim, and 73-74% of
+   stackers are hit (`3a80eba9f`).
+4. His melee once both tanks are dead; on 25H a tank dies to him in P1 in some pulls.
+5. 25H: melee following the ooze die in grown puddles (Slime Puddle 37, 4 on `3a80eba9f`).
 
 ## What a trace answers
 
@@ -246,8 +249,10 @@ deaths, damage range, victim and the bloat's stacks), `--wear` (up to the first 
 second by source, healing, the raid hit's uptime; each eruption death's health before the blow; with
 `--bursts` the `--summary`), `--adds` (each ooze victim with its stack
 count, each bloat with its kite branches), `--abom` (driver, duty switches with exits, each Regurgitated Ooze
-cast with its cloud's chase), `--plague` (Mutated Plague peaks, swap elections, each sharer's model range,
-braked bots, heroic carriers and their branches, receivers walking in), `--dodges`, `--walks` (encounter
+cast with its cloud's chase), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the
+abomination's energy, caught, kiter dead, ran out or dropped; the gap at the catch), `--plague` (Mutated
+Plague peaks, swap elections, each sharer's model range, braked bots, heroic carriers and their branches,
+receivers walking in), `--dodges`, `--walks` (encounter
 walks refused behind another booking, by the walk holding them; stackers per ooze victim and how many were
 held up), `--reach` (ooze stackers by their distance to the victim as the adhesive landed, and how many the
 eruption hit), `--spread` (spot, group bearing, slots' hold, slots), `--cheats`.

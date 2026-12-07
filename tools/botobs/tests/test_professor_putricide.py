@@ -247,6 +247,52 @@ class Abomination(unittest.TestCase):
         self.assertIsNone(pp.bloat_at(trace, CLOUD, 155000))
 
 
+def chased() -> list[dict]:
+    return pull() + [
+        {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+        snap(149000, (ARKOS, 4356.0, 3230.0), (CLOUD, 4356.0, 3206.0)),
+        snap(154900, (ARKOS, 4356.0, 3220.0), (CLOUD, 4356.0, 3210.5)),
+    ]
+
+
+def with_energy(records: list[dict], when: int, energy: float) -> list[dict]:
+    for rec in records:
+        if rec.get("e") == "snap" and rec["t"] == when:
+            rec["u"].append([ABOMINATION, 4356.0, 3190.0, 389.4, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 3, energy])
+    return records
+
+
+class Chases(unittest.TestCase):
+    def test_rows_read_the_gap_slow_energy_and_end(self):
+        rows = pp.chase_rows(load(with_energy(chased(), 149000, 48.0)))
+        self.assertEqual([(row["kiter"], row["end"], row["stacks"], row["spit"], row["energy"], row["killed"])
+                          for row in rows],
+                         [(SHIV, "ran out", 10, -10000, None, 0), (ARKOS, "caught", 8, None, 48.0, 1)])
+        self.assertEqual((rows[0]["gap"], rows[1]["gap"], rows[1]["reach"]), (None, 24.0, 9.5))
+
+    def test_a_bloat_dropped_early_is_not_a_catch(self):
+        records = [rec for rec in chased() if not (rec.get("e") == "dmg" and rec.get("sp") == 70701)]
+        records = [rec for rec in records if rec.get("e") != "death"]
+        self.assertEqual([row["end"] for row in pp.chase_rows(load(records))], ["ran out", "dropped"])
+
+    def test_a_revived_kiter_dying_in_its_bloat_is_not_a_drop(self):
+        records = [rec for rec in chased() if not (rec.get("e") == "dmg" and rec.get("sp") == 70701)]
+        records.insert(2, {"t": 100000, "e": "death", "g": ARKOS, "killer": OOZE})
+        self.assertEqual([row["end"] for row in pp.chase_rows(load(records))], ["ran out", "died"])
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_chases, load(with_energy(chased(), 149000, 48.0))), (
+            "CHASES\n"
+            "  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
+            "  to the end, the abomination's energy as it landed, how it ended\n"
+            "\n"
+            "     1:10.000  Shiv                  -  spit -10.0 s  abom   -  ran out after 20.0 s\n"
+            "     2:30.000  Arkos human     24.0 yd  unslowed      abom  48  "
+            "caught at 8 stacks after 5.0 s, 9.5 yd off, 1 died\n"
+            "\n"
+            "  caught: 1 of 1 unslowed, 0 of 1 slowed; gap at the catch median 9.5 yd\n"))
+
+
 class Bursts(unittest.TestCase):
     def test_rows_group_hits_and_name_the_victim(self):
         rows = pp.burst_rows(load(pull()))

@@ -140,3 +140,84 @@ often as the spot moves; 25H Unbound Plague deaths (25) and `--dodges`
 carrier rows not up much.
 
 **Previous verdict:** walk takeover and spit both hold (above).
+
+## Round 3 (build `3a80eba9f`)
+
+**Read:** both window reports (25n job 1, 25h job 2); all 60 traces through
+`--reach`, `--bursts`, `--spread`, `--abom`, `--adds`, the damage taken by
+source up to the first death and each eruption death's health (now
+`--wear`), and the abomination, puddles and clouds present per snapshot.
+
+**Deaths by the blow,** per composition over its 10 pulls (all wipes, 25N
+2:42-8:29, 25H 1:40-3:02):
+
+- 25N A: melee 98, Eruption 68, Transformation 61, Expunged 27, Mutated
+  Plague 19, Bloat 17.
+- 25N B: melee 115, Transformation 61, Expunged 46, Eruption 43, Bloat 20.
+- 25N C: Expunged 102, melee 72, Eruption 39, Mutated Slime 35,
+  Transformation 28, Bloat 17.
+- 25H A: Transformation 101, Eruption 71, Expunged 61, melee 26, Bloat 26.
+- 25H B: Eruption 107, Transformation 75, melee 50, Expunged 29, Bloat 22.
+- 25H C: Eruption 120, Transformation 65, Expunged 43, Bloat 36, melee 27.
+
+**Previous verdict (the group).** Reach holds everywhere: stack starts past
+15 yd 25N 1534 of 3947 (39%, rings 62%), 25H 654 of 1635 (40%, rings 64%);
+stackers hit 73% and 74% (rings 62%). Median stacker distance 25N A 11.9, B
+12.5, C 11.3 yd; 25H A 10.8, B 13.9, C 12.6 (iccn5 B on the rings 21.0). P1
+eruptions median 15 hit on both (target 17 missed). Eruption deaths 25N A
+83 to 68, B 105 to 43, C 91 to 39; 25N P1 eruptions killed 0 of 113. 25H A
+105 to 71, but B 94 to 107 and C 82 to 120; 25H P1 eruption bursts killed
+162 (rings 214). 25H Unbound Plague deaths 23 (25 before): not up.
+`--spread`: spot spans a median 18 (25N) and 6 (25H) a pull against 26 and
+7 bearings.
+
+**Picked: Ooze Eruption, root cause the Transformation's wear** (Eruption
+448 deaths, Transformation 391). With the stack fixed the victims no longer
+die for lack of sharers: 25N P1 eruptions at a median 15 hit killed nobody,
+while 25H ones at the same 15 killed 162. The eruption's own `dmg` row
+gives the health before the blow: median 29% (25N, 152 deaths) and 33%
+(25H, 314), 84% and 80% under half. Up to the first death Transformation
+was 70% (25N) and 67% (25H) of the damage taken, 22.8k and 29.6k a second
+against 27.0k and 33.7k healed. Example icch28 A
+`631_58_…_1796653672`: Transformation ticked 46 of the first 63 s; the
+1:03.3 and 1:07.3 eruptions hit 16 and 15 for 6.1-14.6k and killed 7, all
+at 19-39% health before the blow.
+The abomination is driven from the first tank hold to P3
+(`PutricideAbomination.cpp:65-118` on `3a80eba9f`) and slashes once no
+puddle is left (`:251-265`): 46% (25N) and 30% (25H) of the time up to the
+first death it lived with no puddle and no cloud up. Classified: the
+user's answer to round 1 question (b), decision 8.
+
+**Fix:** `PutricideAbomination.cpp`. A driver is elected only while a
+puddle's edge lies within 22 yd of the spot (`PuddleCrowds`, the back row's
+reach); otherwise `st.driver` is empty and the bot plays its role (a tank
+stacks and melees the adds). Riding, after the spit check, it exits once
+no puddle is left at all, unless it holds a spit's energy while an
+unslowed cloud lives; while any puddle is up it eats as before, the most
+crowding first. Same path at 10 and 25, normal and heroic; a human
+driver's abomination still holds the bots off the table.
+
+**Second, small and independent: spot flapping.** In 3 of 60 pulls (iccn5
+B, iccn13 A, iccn24 C) the spot swung between two spots every 0.5-1.5 s,
+11-27 times, the group bearing with it (iccn24 at 6:22-6:42 between 11 and
+12, the bearing 180 degrees each time). With no spot clear,
+`UpdateSpot`'s fallback took the widest every scan, and two puddles growing
+0.5 yd in turn swapped the ranking (iccn5 at 0:10.5: puddles 15.3 yd from
+spot 10 and 15.1 from 14, both fouled). Fix: `PutricideStands.cpp`, the
+fallback moves only when the widest beats the current by 2 yd.
+
+**Reader:** `--wear` (up to the first death: damage taken a second by
+source, healing, Transformation's uptime; eruption deaths' health before
+the blow), in the `--summary` with `--bursts`. 32 tests pass.
+
+**Next window should show:** `--wear` Transformation uptime up to the first
+death well under 90% (25N) and 72% (25H), its share of damage taken under
+67-70%, eruption deaths' median health up from 29-33%; Transformation
+deaths under 150 (25N) and 241 (25H), eruption deaths under 150 and 298;
+`--abom` an `exit` and a new `drink` per puddle pair. Watch: Regurgitated
+Ooze casts (25N 131, 25H 42 in 30 pulls each) and Expunged Gas (175, 133)
+for a rise from the lost energy, Slime Puddle and Mutated Slime deaths (4, 46) for puddles left
+longer; `--spread` no A-B-A spot flip within 3 s (50 in 3 pulls).
+
+**Previous verdict:** the group holds on reach; eruption deaths fell on 25N
+and on 25H A, rose on 25H B and C, where the wear decides (above).
