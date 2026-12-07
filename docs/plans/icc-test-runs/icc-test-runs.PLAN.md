@@ -91,6 +91,20 @@ which rewrote them after those docs were written.
     follow `docs/systems/raid-test-runs.md` `## The loop` for every ICC boss,
     wave 2 included; the user hears once per window and answers plan
     questions then.
+13. **Deathwhisper add waves** (2026-12-07): tanks wait at their door's spawn
+    point before each wave instead of on her.
+14. **Deathwhisper entrance add** (2026-12-07): hunters Misdirect it onto the
+    nearer tank as it spawns.
+15. **Festergut spores at 25** (2026-12-07): ranged and healers form two spore
+    groups instead of one far stack.
+16. **Rotface Big Ooze** (2026-12-07): the two players whose oozes merge into a
+    new Big Ooze take a physical immunity first: their own (Divine Shield, Ice
+    Block, Deterrence), else a paladin bot's Hand of Protection, else none.
+17. **Rotface healers on heroic** (2026-12-07): healers move to the outer ring
+    if the newest window still shows early Vile Gas landing on melee or tanks.
+18. **Blood Prince Council on heroic** (2026-12-07): Valanar and Taldaram get a
+    tank each and a warlock tanks Keleseth and his nuclei; normal keeps one
+    tank on both. Still two tanks (decision 7).
 
 ## Facts
 
