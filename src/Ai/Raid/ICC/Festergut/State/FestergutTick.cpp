@@ -36,7 +36,6 @@ constexpr size_t VILE_GAS_MIN_TARGETS_10 = 3;
 constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
 
 constexpr uint8 HEALER_SLOTS[] = {1, 2, 3, 8, 9, 10};
-// 11-18 first: at 3 Inhaled Blight only the outer ring is past Vile Gas range, too few there and it hits melee
 constexpr uint8 RANGED_SLOTS[] = {11, 12, 13, 14, 15, 16, 17, 18, 4, 5, 6, 7, 2, 3, 9, 10, 1, 8};
 constexpr uint8 FILL_SLOTS[] = {2, 3, 1, 4, 5, 6, 7, 9, 10, 8, 11, 12, 13, 14, 15, 16, 17, 18};
 
