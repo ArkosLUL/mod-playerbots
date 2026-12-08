@@ -59,9 +59,9 @@ What the generic views miss here:
   until the next; a moving stretch is owned by the healer's last accepted walk, and a heal counts as
   still or moving by the snapshot before it landed. The eruption line covers each eruption up to the
   next adhesive landing within 8 s: the stackers' walk back to their slots before the ooze's next pick, and
-  their time held by `pp.stay`. The reach line runs to the first tank death instead: healers past heal
-  distance (38.5 yd) of the player he hits, read off his snapshot target, and the share of it held by
-  `pp.stay`.
+  their time held by `pp.stay`. The reach line runs to the first tank death instead, or the pull's end
+  with none: healers past heal distance (38.5 yd) of the player he hits, read off his snapshot target, and
+  the share of it held by `pp.stay`.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
@@ -814,12 +814,12 @@ def healer_rows(trace: Trace) -> dict:
 
 
 def holder_reach(trace: Trace) -> dict:
-    """Healers' time past heal distance of the player he hits, up to the first tank death, and the share of it
-    they spent held by `pp.stay`."""
+    """Healers' time past heal distance of the player he hits, up to the first tank death or the pull's end, and
+    the share of it they spent held by `pp.stay`."""
     roster = roster_guids(trace)
     healers = [guid for guid in roster if trace.role(guid) == "heal"]
-    until = min((death["t"] for death in combat_deaths(trace) if trace.role(death["g"]) == "tank"),
-                default=icc.pull_end(trace))
+    tank_deaths = [death["t"] for death in combat_deaths(trace) if trace.role(death["g"]) == "tank"]
+    until = min(tank_deaths, default=icc.pull_end(trace))
     stays = holder_spans(trace, "pp.stay", until)
     stamps = [rec for rec in trace.of("snap") if 0 <= rec["t"] < until]
     out: collections.Counter = collections.Counter()
@@ -840,7 +840,7 @@ def holder_reach(trace: Trace) -> dict:
                 out["out"] += span
                 out["stay"] += span if any(held != "0" and start <= rec["t"] < stop
                                            for held, start, stop in stays.get(guid, ())) else 0
-    return {"until": until, "ms": out}
+    return {"until": until, "tank": bool(tank_deaths), "ms": out}
 
 
 def per_second(amount: int, ms: int) -> str:
@@ -874,7 +874,8 @@ def show_healers(trace: Trace) -> None:
     reach = holder_reach(trace)
     ms = reach["ms"]
     if ms["all"]:
-        print(f"\n  up to the first tank death at {clock(reach['until'])}: healers past {HEAL_DISTANCE:g} yd of the player "
+        end = "the first tank death" if reach["tank"] else "the pull's end"
+        print(f"\n  up to {end} at {clock(reach['until'])}: healers past {HEAL_DISTANCE:g} yd of the player "
               f"he hits {100 * ms['out'] // ms['all']}% of their time, staying {100 * ms['stay'] // max(ms['out'], 1)}% "
               f"of it")
 

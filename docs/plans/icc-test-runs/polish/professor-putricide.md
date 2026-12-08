@@ -207,8 +207,8 @@ deaths come with healers away: in the 15 s before, healer snapshots past
 40 yd of the tank were 35-90% in iccn16, 8, 29, 26, 19, 30 (25H icch2, 5,
 24: 75-83%), mostly under `pp.stay`. iccn8: all four healers stayed at
 (4314, 3232), 56-65 yd from Icniaa at (4376, 3210), from 5:10 to 5:20; he
-fell from 57% and died to three 20k swings as they walked back. Over P1-P2
-up to the first tank death, healers past 38.5 yd of the player he hits: 25N
+fell from 57% and died to three 20k swings as they walked back. Up to the
+first tank death in any phase, healers past 38.5 yd of the player he hits: 25N
 A 11.2%, B 10.9%, C 8.9%, 25H A 9.4%, B 12.3%, C 12.2% (`a0320f695`: 4.2-6.6%,
 1.6-2.7%), 63-85% of it staying.
 

@@ -523,7 +523,6 @@ def far_from_the_tank() -> list[dict]:
                 "u": [[PUTRICIDE, 4356.0, 3201.0, 389.4, 0.0, 90.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0],
                       [BULWARK, 4356.0, 3211.0, 389.4, 0.0, 80.0, 0.0, PUTRICIDE, 0, 0, 0, 0, 0, 0.0],
                       [MEND, 4356.0, mend_y, 389.4, 0.0, 90.0, 80.0, 0, 0, 0, 0, 0, 0, 80.0]]}
-    # Mend stays 49 yd off Bulwark, walks within reach, then stands far again on its own; Bulwark dies.
     records = pull() + [
         note(37900, MEND, "pp.stay", str(OOZE)),
         note(45000, MEND, "pp.stay", "0"),
@@ -536,12 +535,18 @@ def far_from_the_tank() -> list[dict]:
 class HolderReach(unittest.TestCase):
     def test_time_past_heal_distance_to_the_first_tank_death(self):
         data = pp.holder_reach(load(far_from_the_tank()))
-        self.assertEqual((data["until"], dict(data["ms"])), (50000, {"all": 12000, "out": 8000, "stay": 4000}))
+        self.assertEqual((data["until"], data["tank"], dict(data["ms"])),
+                         (50000, True, {"all": 12000, "out": 8000, "stay": 4000}))
 
     def test_section_line(self):
         self.assertTrue(printed(pp.show_healers, load(far_from_the_tank())).endswith(
             "\n  up to the first tank death at 0:50.000: healers past 38.5 yd of the player he hits 66% of their "
             "time, staying 50% of it\n"))
+
+    def test_no_tank_death_runs_to_the_pull_end(self):
+        trace = load([rec for rec in far_from_the_tank() if rec.get("e") != "death"])
+        self.assertFalse(pp.holder_reach(trace)["tank"])
+        self.assertIn("\n  up to the pull's end at ", printed(pp.show_healers, trace))
 
 
 class Cheats(unittest.TestCase):

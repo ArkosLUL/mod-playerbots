@@ -276,7 +276,9 @@ deaths, damage range, victim and the bloat's stacks), `--wear` (up to the first 
 second by source, healing, the raid hit's uptime; each eruption death's health before the blow; with
 `--bursts` the `--summary`), `--healers` (up to the first death: each healer's time with the raid's mean
 health under 80% and above, the share moving and the walks owning it, its healing a second standing and
-moving; how much healers move, walk back to a slot and stay, between an eruption and the next adhesive),
+moving; how much healers move, walk back to a slot and stay, between an eruption and the next adhesive;
+up to the first tank death or the pull's end, their time past heal distance of the player he hits and
+the share staying),
 `--adds` (each ooze victim with its stack count, each bloat with its kite branches), `--abom` (driver,
 duty switches with exits, each ride's span, peak and last energy and end, an
 exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
