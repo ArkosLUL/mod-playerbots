@@ -56,9 +56,9 @@ What the generic views miss here:
 - **`bpc.nucleus` is Keleseth's owner**: `cast N` (a damaging spell on one) or `hit N` (a stand-in
   attacking one) with N Shadow Resonance stacks, `walk` toward one out of reach, `cooldown` (no hit
   ready in reach), `full` at six, `none` with no loose nucleus. `--nucleus` counts the owner's `cast`
-  spans by the action's verdict standing then: `FAILED` is a cast the core refused, Death Coil's on a
-  nucleus behind it. A verdict is written only when it changes, so a pass the action lost reads the last
-  one, and `no verdict` before the action's first.
+  spans by the action's verdict standing then: `FAILED` is a cast the core refused (on `42a171ef9`
+  mostly Death Coil on a nucleus behind the caster). A verdict is written only when it changes, so a
+  pass the action lost reads the last one, and `no verdict` before the action's first.
 - **`--lances` is what kills in his phase**: a nucleus beams Shadow Resonance (-35% shadow taken each)
   on whoever last hit it directly, so the owner's stacks as each Empowered Shadow Lance lands say whether
   it held them. A taunt holds one for 3 s only.
