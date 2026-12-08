@@ -23,9 +23,10 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
   heroic one casts two more experiments. P3: Mutated Plague tank swaps,
   abomination gone.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s
-  (p25 1.0, p75 2.9) after the adhesive lands; its next adhesive lands 4.0 s
-  after the eruption. The eruption (25N 165.75k, 25H 243.75k) is shared
-  within 10 yd of the ooze. A stacker's distance as the adhesive lands
+  (p25 1.0, p75 2.9) after the adhesive lands; it stops where it erupts and
+  its next adhesive lands 4.0 s later (1 s, then the 3 s cast). The
+  eruption (25N 165.75k, 25H 243.75k) is shared within 10 yd of the ooze.
+  A stacker's distance as the adhesive lands
   decides whether it shares (`--reach`, 60 pulls on `3a80eba9f`): within
   10 yd 96-99% hit, 10-15 yd 84-88%, 15-20 yd 71-72%, 20-25 yd 45-55%, past
   25 yd 16-20%. The adhesive's target is picked at the end of its 3 s cast,
@@ -69,7 +70,8 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
 
 ### Status on the newest build (`a0320f695`)
 
-Every pull a wipe; median duration, deaths.
+Every pull a wipe; median duration, deaths. The round 7 build (the stay)
+is not pulled yet.
 
 | Design | 25N | 25H |
 |---|---|---|
@@ -86,7 +88,8 @@ Slime Puddle 26.
 ### Open failures, ranked
 
 1. **Ooze Eruption** (620; 25N 241, 25H 379) **on players worn by
-   Transformation** (288): stuck, picked in rounds 1-3. Round 6 question.
+   Transformation** (288): stuck, picked in rounds 1-3; the user's answer
+   to the round 6 question (decision 38, the stay) built in round 7.
 2. **Expunged Gas** (271; 25N 143, 25H 128): unslowed clouds once the
    abomination is gone; on 25H in the wipe's tail.
 3. **His melee** (233): 25N tanks die in P2 (iccn8, 17, 20, 24 at
@@ -109,6 +112,7 @@ Slime Puddle 26.
 | 3 | Drive only while a puddle crowds the spot, exit once none is left | holds on the wear (uptime 90/72% to 44/40%, Transformation deaths 391 to 311), costs the spit: Expunged Gas 308 to 614, round 4 question |
 | 3 | With no spot clear, move the spot only for 2 yd more clearance | holds: no A-B-A flip within 3 s (50 in 3 pulls before) |
 | 5 | A rider holding 45 energy stays mounted until every live cloud's slow covers its chase above 2 stacks (decision 24); an ooze spit from 45 only then; no exit while a spit flies | holds on 25N (Expunged Gas 412 to 143, first deaths about 50 s later); 25H 202 to 128, first deaths unmoved; costs the raid hit's uptime (to 61-64%) and eruption deaths (411 to 620) |
+| 7 | Stackers, and a victim with their role, stay where they stand until the ooze dies instead of walking back to their slots (decision 38, `pp.stay`) | pending |
 
 ### Rejected
 
@@ -141,104 +145,73 @@ Slime Puddle 26.
 - The abomination is still ridden only while puddles crowd his spot, but a
   rider holding 45+ energy stays mounted until the next cloud is slowed
   (decision 24, round 4's question; built in round 5).
+- The players stacked on the ooze's target stay there until the ooze dies,
+  at every difficulty (decision 38, round 6's question; built in round 7).
 - No done call.
 
 ### Open questions
 
-- **Round 6: after an eruption, should stackers stay put while the ooze
-  lives instead of walking back to their slots?** The 25H raid dies in P1
-  around 1:05 on every build so far, and the round 5 change that cut 25N's
-  gas deaths by two thirds did not move it: there, eruptions finish players
-  already worn down by the abomination's raid hit. Every drive rule tried
-  (all of P1-P2, only for puddles, held for the spit) just trades that raid
-  hit against unslowed clouds, and the eruption failure is stuck after
-  three rounds. The
-  four healers lack healing per second, and the traces show why: while the
-  raid's mean health is under 80%, healers are walking 70-72% of the time,
-  healing about half as much a second as when standing. Half of that is the
-  walk back to their group slot after each eruption, only to walk out again
-  4 s later to the ooze's next victim. Choices: (a) ranged, healers and free
-  tanks stay where they stand after an eruption and walk back to their
-  slots only once the ooze is dead; (b) healers no longer stack on the
-  victim and heal from their slots, so fewer share the eruption (25H
-  243.75k over about 11 instead of 15); (c) a fifth healer at 25
-  (decision 8). Recommended: (a) for one window at 25n and 25h, backed out
-  if `--reach` stackers hit fall under 70%; (c) if 25H's first deaths
-  still sit at about 1:05.
+None. Ask the user whether to back the stay out if it drops `--reach`
+stackers hit under 70%, and for a fifth healer (decision 8, round 6's
+option c) if 25H's first deaths still sit at about 1:05 with it.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h
 checks.
 
-## Round 6 (build `a0320f695`)
+## Round 7 (build `a0320f695`)
 
-**Read:** the 25n window report (job 1, which covers only the 2-pool rerun,
-regenerated over all 30 pools with `raidtest.py report --pulls 1`) and the
-25h one (job 2); all 60 traces, and the 60 of `d98c29b4a`, through `--abom`,
-`--chases`, `--wear`, `--plague` and the new `--healers`; healer spells and
-casts up to the first death.
+**Read:** the 25n (job 1) and 25h (job 2) window reports and the 25n
+2-pool rerun (iccn24, iccn25), all on `a0320f695`, since round 6 changed
+only the reader; `--adds` and `--healers` on icch1; the core's ooze AI.
 
-**Deaths by the blow** (all wipes, 25N 3:17-9:18, 25H 1:33-2:57):
+**Deaths by the blow:** as round 6 (all 60 wipes; 25N led by Eruption 241,
+Transformation 162, melee 148, Expunged Gas 143; 25H by Eruption 379,
+Expunged Gas 128, Transformation 126, Bloat 125). The rerun: iccn24 (C)
+4:23, 32 dead, first a healer to Transformation at 2:55 and the main tank
+to his melee at 2:58, then Mutated Slime 13 and eruptions; iccn25 (A) 9:13,
+32 dead, first a melee to Transformation at 4:06, the tail his melee 17
+and Mutated Slime.
 
-- 25N A: Eruption 89, Transformation 68, melee 46, Expunged 28, Slime 27.
-- 25N B: melee 63, Expunged 62, Eruption 51, Transformation 48, Bloat 26.
-- 25N C: Eruption 101, Expunged 53, Transformation 46, melee 39, Slime 37.
-- 25H A: Eruption 153, Bloat 46, Expunged 36, Transformation 31, melee 24.
-- 25H B: Eruption 108, Transformation 57, melee 41, Bloat 40, Expunged 34.
-- 25H C: Eruption 118, Expunged 58, Bloat 39, Transformation 38, melee 20.
+**Stop rules:** 0 of 10 clean in every composition. Eruption is stuck
+(rounds 1-3), but the user answered round 6's question with decision 38,
+so this round builds it.
 
-**Stop rules:** 0 of 10 clean in every composition. Ooze Eruption, the worst
-failure (620 deaths), was picked in rounds 1, 2 and 3 and is still present:
-**stuck**, so no strategy change this round.
+**Previous verdict:** round 6 changed only the reader; round 5's verdict
+stands.
 
-**Previous verdict (the held spit), Expunged Gas by the blow from
-`d98c29b4a`:** 25N A 115 to 28, B 138 to 62, C 159 to 53, holds; 25H A 40
-to 36, B 89 to 34, C 73 to 58, partly. Exits holding a spit 25N 61 to 14,
-25H 36 to 7; the three read (iccn3, icch11, and iccn10's cancelled spit,
-one of 4 on 25N) were each a riding tank leaving to pick him up as the
-main tank died. Unslowed chases 25N 98 to 63 (no abomination up 62 to
-44), 25H 77 to 84 (56 to 67): in the two 25H pulls read the only ride
-ended at 1:28-1:29 with 30-42 energy and no puddle called a new driver, so
-the later chases ran in the wipe. First deaths, median per design: 25N A 1:41
-to 2:39, B 1:30 to 2:19, C 2:08 to 2:47, every pull now into P2 (26 of 30
-before); 25H A 1:02 to 1:03, B 1:15 to 1:05, C 1:04 to 1:03. Costs as
-watched: Transformation uptime to the first death 25N 42-49% to 61-64%, 25H
-39-41% to 62%; eruption deaths 25N 152 to 241, 25H 259 to 379; Bloat 25H 88
-to 125.
+**Picked:** Ooze Eruption (620) on players worn by Transformation. Root
+cause (round 6): healers move 70-72% of their time with the raid under
+80%, healing about half as much a second moving; between an eruption and
+the next adhesive half that is the walk back to their slot, since the
+stack duty ends with the adhesive and `UpdateStand` hands the slot back.
+On icch1 the four gaps read moving 73%, walking back 36%. The ooze stops
+where it erupts (`npc_putricide_oozeAI::SelectNewTarget`: stop, 1 s, then
+the 3 s adhesive), so the stack stands at it.
 
-**Did the hold move the first deaths?** On 25N, by about 50 s. On 25H no,
-and they never were the cloud's: 12 of 30 pulls open on an Unbound Plague
-carrier dying 7-15 s into its hold (icch19 Ichtau after 7 s, icch3 Ichdad
-after 9 s), the rest on eruptions and Transformation at 0:51-1:27. The plan
-needs to change for the heal deficit, not the cloud: the round 6 question.
+**Fix (decision 38, every difficulty):** `UpdateStay`
+(`PutricideStack.cpp:56`), run by the tick before `UpdateStand`, latches
+`pp.stay` per bot: the ooze whose victim it stands on, or is, while it has
+the stack role (`StackRole`, `:27`: alive duty bot, not the holder, a
+rider, the kiter, a carrier or the driver; healer, ranged or tank). The
+latch goes when that ooze dies or the bot leaves the role.
+`UpdateStand` (`PutricideStands.cpp:436`) gives a staying bot a stand at
+its own position (`STAND_STAY`), so it is always parked: the stand hold
+owns its movement (heal reach, dodges, resurrect reach pass; reach and the
+spell movers are blocked) and nothing walks it back. An in-flight stack
+walk ends at the victim. The slot returns when the latch goes. A victim
+with the role stays too, so the stack holds together.
 
-**Root cause behind the stuck failure:** eruption deaths at a median 28-34%
-(25N) and 39-43% (25H) health before the blow. Up to the first death 25H
-took 40-44k a second against 29-35k healed (`--wear`, the report's six).
-Heal choice holds: group heals, and priests' 642 wand shots came with the
-raid at a median 100% health. Movement does not: with the raid's mean
-health under 80% healers moved 70% (25N) and 72% (25H) of the time,
-healing 10k and 13k a second standing against 5k and 7k moving; on 25H
-standing against moving, paladins 18.2k against 8.8k, priests 12.0k
-against 4.7k, shamans 12.0k against 5.9k, druids 13.1k against 11.6k.
-Between an eruption and the next adhesive (median 4.0 s; 160 on 25N, 81
-on 25H) healers moved 89% and 85%, walking back to a slot 50% and 46%: the
-stack duty ends with the adhesive (`PutricideStack.cpp:40` `StackDuty`),
-so `UpdateStand` (`PutricideStands.cpp:417`) walks each stacker back until
-the ooze picks again. `d98c29b4a` shows the same (74%, 75% moving under
-80%).
+**Reader:** `--healers`' eruption line adds `staying N%`, the gap time
+healers held `pp.stay`. 41 tests pass.
 
-**Classified:** a plan change (where stackers stand between eruptions, or a
-fifth healer), asked, not built.
-
-**Reader:** `--healers`: up to the first death, each healer's time with the
-raid's mean health under 80% and above, the share moving and the walks
-owning it, its healing a second standing and moving; then healers moving
-and walking back to a slot between an eruption and the next adhesive. Not
-in the `--summary`. 41 tests pass.
-
-**Next window should show:** nothing new until the question is answered; a
-re-pull of this build checks the figures above for spread. With (a):
-`--healers` walking back to a slot between eruptions near 0 and moving under
-80% well below 70-72%, eruption deaths' health up from 28-43%, 25H first
-deaths past 1:05.
+**Next window should show,** per composition against round 6:
+`--healers` walking back to a slot between eruptions near 0 (from 50% 25N,
+46% 25H) and staying most of the gap; moving with the raid under 80% well
+below 70-72% and more healing a second; `--wear` eruption deaths' health
+above 28-34% (25N) and 39-43% (25H); 25H first deaths past 1:05;
+Eruption deaths per pull down from 8.0 (25N) and 12.6 (25H). Watch:
+`--reach` stackers hit at 70% or more (73-74% on `3a80eba9f`); Malleable
+Goo deaths on 25N (stayers can sit outside the 16.3 yd goo exclusion);
+hunters staying inside their minimum range of the ooze; a free tank's
+damage on the ooze, since the stand hold keeps it from reaching melee.

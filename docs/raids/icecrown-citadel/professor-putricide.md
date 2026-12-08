@@ -55,9 +55,11 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
   clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg. It
   cuts a cast to move and uses Nitro Boosts.
-- **Ooze stack** (`pp.stack`): ranged, healers and tanks holding nothing walk to within 3.5 yd of the rooted
-  victim, ignoring every hazard, as soon as the adhesive lands; 6 yd off it on the ooze's side when it
-  carries Unbound Plague. Carriers, the driver and the kiter don't.
+- **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to within 3.5 yd of
+  the rooted victim, ignoring every hazard, as soon as the adhesive lands; 6 yd off it on the ooze's side
+  when it carries Unbound Plague. Carriers, the driver and the kiter don't. After the eruption they, and a
+  victim in those roles, stay where they stand (heal reach and dodges aside) until that ooze dies or they
+  take another duty, then return to their slots.
 - **Abomination** (`pp.driver`, `pp.abom`): in P1-P2, while a puddle's edge lies within 22 yd of the spot,
   one bot not holding him, once a tank holds him: the assist tank, any free tank, else a damage dealer
   (melee first, since Mutated Slash replaces their swings, Death Knights and paladins last of them, their
@@ -131,6 +133,7 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
 | Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
+| Stackers stay where they stand until the ooze dies | The user's choice over a fifth healer; on `a0320f695`, with the raid under 80%, healers walked 70% (25N) and 72% (25H) of the time, healing about half as much a second, half of it back to their slots between eruptions; the ooze stops where it erupts and re-picks 4 s later | Back to the slots after each eruption (through `a0320f695`); heal from the slots, not stacking; a fifth healer |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim | Wowhead: run at 2-3 stacks | none |
 | Regurgitated Ooze on a cloud first, an ooze only from 90 energy or with no spit held | WT/Wowhead: the slow is worth most on a cloud; energy only from Eat Ooze | Spend on whatever is up |
@@ -221,7 +224,7 @@ driving all of P1-P2 on `3a80eba9f`); eruption deaths came at a median 28-34% (2
 **Open**, ranked:
 
 1. Eruptions finishing players worn by the abomination's raid hit (Eruption 620, Transformation 288 deaths):
-   stuck after three rounds; the healers' walking is the open lever (polish round 6 question).
+   stuck after three rounds; the stackers' stay, cutting the healers' walking, is unjudged.
 2. Expunged Gas: an unslowed cloud catches its kiter in 7-10 s, and on 25N a catch at 6 stacks killed
    about 7, at 7 about 13 (`d98c29b4a`). The held spit cut 25N's deaths from 412 to 143 and 25H's from 202
    to 128, the rest once the abomination is gone, on 25H in the wipe's tail.
@@ -244,6 +247,7 @@ driving all of P1-P2 on `3a80eba9f`); eruption deaths came at a median 28-34% (2
 | `pp.rings` | raid | `1` while the slots hold |
 | `pp.slot` | per bot | 1-19 the group, nearest its anchor first; 20-26 the back row; `0` released |
 | `pp.stack` | per bot | The rooted victim it stands on, `none` |
+| `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies; `0` released |
 | `pp.kite` | kiter | Leg branch `away`, `wall`, `cross`; `none`, `locked` |
 | `pp.driver` | raid | The driver's guid, `0` none |
 | `pp.abom` | driver | `drink`, `spit <unit>`, `eat <puddle>`, `slash <unit>`, `exit`, `none` |
@@ -263,7 +267,7 @@ deaths, damage range, victim and the bloat's stacks), `--wear` (up to the first 
 second by source, healing, the raid hit's uptime; each eruption death's health before the blow; with
 `--bursts` the `--summary`), `--healers` (up to the first death: each healer's time with the raid's mean
 health under 80% and above, the share moving and the walks owning it, its healing a second standing and
-moving; how much healers move, and walk back to a slot, between an eruption and the next adhesive),
+moving; how much healers move, walk back to a slot and stay, between an eruption and the next adhesive),
 `--adds` (each ooze victim with its stack count, each bloat with its kite branches), `--abom` (driver,
 duty switches with exits, each ride's span, peak and last energy and end, an
 exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
@@ -276,9 +280,11 @@ victim as the adhesive landed, and how many the eruption hit), `--spread` (spot,
 hold, slots), `--cheats`.
 
 Next pull: `--healers` healers moving with the raid under 80% against `a0320f695`'s 70% (25N) and 72%
-(25H), and walking back to a slot between eruptions against 50% and 46%; `--abom` exits holding a spit or
-cancelling one only by riding tanks leaving to pick him up; `--wear` the raid hit's uptime against
-`a0320f695`'s 61-64% (25N) and 62% (25H). 25N:
+(25H), and between eruptions walking back to a slot near 0 against its 50% and 46%, staying most of the
+gap; `--wear` eruption deaths' health above its 28-34% (25N) and 39-43% (25H), the raid hit's uptime
+against its 61-64% and 62%; `--reach` stackers hit at 70% or more; Malleable Goo deaths, since stayers can
+sit outside the goo exclusion; `--abom` exits holding a spit or cancelling one only by riding tanks leaving
+to pick him up. 25N:
 `--reach` stackers mostly within 15 yd and hit, every ooze victim with 5+ stackers, no bloat ending in a
 death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before the fifth
 application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in P2 while

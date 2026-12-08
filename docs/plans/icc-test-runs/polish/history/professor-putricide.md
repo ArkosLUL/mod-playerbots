@@ -388,3 +388,76 @@ under 412 and 202. Watched cost: Transformation uptime to the first death
 above 44/40% and its deaths (120/191) and eruption deaths (152/259) up; on
 25H slowed kiters die to their own bloat (47 of 61 spat chases), so Bloat
 deaths (88) may rise. Judge per composition.
+
+## Round 6 (build `a0320f695`)
+
+**Read:** the 25n window report (job 1, which covers only the 2-pool rerun,
+regenerated over all 30 pools with `raidtest.py report --pulls 1`) and the
+25h one (job 2); all 60 traces, and the 60 of `d98c29b4a`, through `--abom`,
+`--chases`, `--wear`, `--plague` and the new `--healers`; healer spells and
+casts up to the first death.
+
+**Deaths by the blow** (all wipes, 25N 3:17-9:18, 25H 1:33-2:57):
+
+- 25N A: Eruption 89, Transformation 68, melee 46, Expunged 28, Slime 27.
+- 25N B: melee 63, Expunged 62, Eruption 51, Transformation 48, Bloat 26.
+- 25N C: Eruption 101, Expunged 53, Transformation 46, melee 39, Slime 37.
+- 25H A: Eruption 153, Bloat 46, Expunged 36, Transformation 31, melee 24.
+- 25H B: Eruption 108, Transformation 57, melee 41, Bloat 40, Expunged 34.
+- 25H C: Eruption 118, Expunged 58, Bloat 39, Transformation 38, melee 20.
+
+**Stop rules:** 0 of 10 clean in every composition. Ooze Eruption, the worst
+failure (620 deaths), was picked in rounds 1, 2 and 3 and is still present:
+**stuck**, so no strategy change this round.
+
+**Previous verdict (the held spit), Expunged Gas by the blow from
+`d98c29b4a`:** 25N A 115 to 28, B 138 to 62, C 159 to 53, holds; 25H A 40
+to 36, B 89 to 34, C 73 to 58, partly. Exits holding a spit 25N 61 to 14,
+25H 36 to 7; the three read (iccn3, icch11, and iccn10's cancelled spit,
+one of 4 on 25N) were each a riding tank leaving to pick him up as the
+main tank died. Unslowed chases 25N 98 to 63 (no abomination up 62 to
+44), 25H 77 to 84 (56 to 67): in the two 25H pulls read the only ride
+ended at 1:28-1:29 with 30-42 energy and no puddle called a new driver, so
+the later chases ran in the wipe. First deaths, median per design: 25N A 1:41
+to 2:39, B 1:30 to 2:19, C 2:08 to 2:47, every pull now into P2 (26 of 30
+before); 25H A 1:02 to 1:03, B 1:15 to 1:05, C 1:04 to 1:03. Costs as
+watched: Transformation uptime to the first death 25N 42-49% to 61-64%, 25H
+39-41% to 62%; eruption deaths 25N 152 to 241, 25H 259 to 379; Bloat 25H 88
+to 125.
+
+**Did the hold move the first deaths?** On 25N, by about 50 s. On 25H no,
+and they never were the cloud's: 12 of 30 pulls open on an Unbound Plague
+carrier dying 7-15 s into its hold (icch19 Ichtau after 7 s, icch3 Ichdad
+after 9 s), the rest on eruptions and Transformation at 0:51-1:27. The plan
+needs to change for the heal deficit, not the cloud: the round 6 question.
+
+**Root cause behind the stuck failure:** eruption deaths at a median 28-34%
+(25N) and 39-43% (25H) health before the blow. Up to the first death 25H
+took 40-44k a second against 29-35k healed (`--wear`, the report's six).
+Heal choice holds: group heals, and priests' 642 wand shots came with the
+raid at a median 100% health. Movement does not: with the raid's mean
+health under 80% healers moved 70% (25N) and 72% (25H) of the time,
+healing 10k and 13k a second standing against 5k and 7k moving; on 25H
+standing against moving, paladins 18.2k against 8.8k, priests 12.0k
+against 4.7k, shamans 12.0k against 5.9k, druids 13.1k against 11.6k.
+Between an eruption and the next adhesive (median 4.0 s; 160 on 25N, 81
+on 25H) healers moved 89% and 85%, walking back to a slot 50% and 46%: the
+stack duty ends with the adhesive (`PutricideStack.cpp:40` `StackDuty`),
+so `UpdateStand` (`PutricideStands.cpp:417`) walks each stacker back until
+the ooze picks again. `d98c29b4a` shows the same (74%, 75% moving under
+80%).
+
+**Classified:** a plan change (where stackers stand between eruptions, or a
+fifth healer), asked, not built.
+
+**Reader:** `--healers`: up to the first death, each healer's time with the
+raid's mean health under 80% and above, the share moving and the walks
+owning it, its healing a second standing and moving; then healers moving
+and walking back to a slot between an eruption and the next adhesive. Not
+in the `--summary`. 41 tests pass.
+
+**Next window should show:** nothing new until the question is answered; a
+re-pull of this build checks the figures above for spread. With (a):
+`--healers` walking back to a slot between eruptions near 0 and moving under
+80% well below 70-72%, eruption deaths' health up from 28-43%, 25H first
+deaths past 1:05.

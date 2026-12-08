@@ -13,6 +13,8 @@ namespace IccPutricide
 {
 Player* StackVictim(PpState const& st, Player* bot);
 bool StackDuty(PpState const& st, Player* bot);
+void UpdateStay(PpState& st, Player* bot);
+bool IsStaying(PpState const& st, Player* bot);
 
 bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpStacking(PlayerbotAI* botAI);

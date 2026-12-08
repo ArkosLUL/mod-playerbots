@@ -223,6 +223,7 @@ void TickPpEncounter(PlayerbotAI* botAI)
     Scan(st, bot, boss, now);
     RefreshDuties(st, bot, boss, now);
     UpdateBrake(st, bot, boss);
+    UpdateStay(st, bot);
     UpdateStand(st, bot, boss);
     CallHumanTank(st, bot, boss, now);
     NoteDuties(st, botAI);
