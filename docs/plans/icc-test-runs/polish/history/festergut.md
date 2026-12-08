@@ -168,3 +168,90 @@ Reader: `--redirects`, `--spores` with both halves; tested.
 5:00 pull, all on the holder or the taker; at 25 three spore stacks a window,
 `far` and `far2` about 7 each; spore-window damage a second nearer the rest;
 damage dealers braked under 22 s a pull.
+
+## Round 3 (build `0f8518b8e`)
+
+**Read:** `w130-festergut-25n-job7.md` and `w130-festergut-25h-job8.md` (30
+pulls each); every 25N and 25H trace through scratch scripts (each drag's
+start, end and where it left him against his and the holder's tracks, a fit of
+that overshoot, Vile Gas casts against his stacks and who stood past its
+range, tank buttons per 3-stack stretch); `--drags`, `--vilegas`, `--race`,
+`--tanks` on icch20, 27, 24 and the B wipes.
+
+**25H deaths by pull, short:**
+
+- A: 10 clean, tank deaths only (icch13 2:00, icch4 4:00, 16 4:05, 10 4:14,
+  7 4:22).
+- B wipes: icch8 (tank 2:00, 12 drags from 0:30, his melee through the raid
+  from 4:12, 195.8k), icch20 (tank 1:52, 16 drags, both tanks dead by 2:57,
+  wiped 3:58), icch17 (tank 1:20, 7 drags, Gastric Explosion ×11 at 4:27),
+  icch5 (Vile Gas ×3 at 2:14, 9 drags, berserk at 208k), icch11 (tank 4:13,
+  berserk at 220.7k); icch2 killed at 5:07 with 29 dead to the berserk.
+  B clean: icch23 (tank 1:19), 14, 29, 26.
+- C: icch27 and icch12 lost the melee leg to Vile Gas at 2:12-2:13, then the
+  berserk; icch6 clean with 5 (tank 3:35); icch24's only death a melee at
+  0:13; the rest one death or none.
+- 25N: 30 clean kills at 3:51-4:07; Vile Gas 8 deaths at 2:13-2:15 in 5
+  pulls, his melee 1.
+
+Across the 30 25H: Gaseous Blight 131, his melee 94, Vile Gas 14, Gastric
+Explosion 11, Pungent Blight 8, Gastric Bloat 3, Blighted Spores 2, own blow
+2, Malleable Goo 1.
+
+**r2 verdicts.** Drag latch: failed. From 0:30 nine pulls had three drags or
+more (eleven on `fbd076c73`); 12 of 117 drags ended within 2.5 yd of his
+spawn. Last button: partly, a button in 48 of 60 stretches at 3 Inhaled
+Blight (45 of 119 on the two builds before), first-stretch tank deaths 3 (9 on
+`fbd076c73`), but a tank still died in 15 stretches, mostly the second.
+Redirects: worked, 1166 of 1220, all on the holder or the taker. Spore halves:
+worked, three stacks a window, `far` and `far2` 6-8 each, damage a second in
+spore windows equal to the rest. r1 brake: one rip (icch24 0:13).
+
+**Picked 1: drags chaining past his spawn** (bug, r2's own target). icch20
+`--drags` from 2:13: five drags in 17 s, each with the holder parked on the
+spot 10 yd past his spawn, each leaving him 4.7-7.9 yd past it on the far side
+(`past` 6.7, 4.7, 5.7, 7.9, 5.9), the next starting 0.21-0.27 s later the
+other way. Root cause: `DragSpot` (`FestergutStands.cpp:28`) put the holder at
+his full chase stop beyond the spawn. The chase
+(`TargetedMovementGenerator.cpp`, `pitfalls.md` "A chase doesn't settle") starts once the holder is past both
+reaches plus 0.5 and heads for its near point at 11 yd/s to its 7 until a
+400 ms recheck finds it still, so he gains 0.57 yd for each yard the holder
+walks past that range and arrives with way on. Over the drags from 0:30 that
+began 3.4-10.5 yd off, least squares gives `past` = 0.43 d + 2.0; at the
+chase's own 0.57 the residual has median 1.9, 80% within about 7.5 yd where
+he moved (`--drags` reads where he stopped, the first sample from a drag's
+end). With d 3.5-10 that leaves him 4-8 yd past, over the 3.5 yd trigger,
+and the next drag starts.
+
+**Fix 1:** `DragSpot` (`FestergutStands.cpp:36-40`) leads the spot past his
+spawn by reach − (0.57 d + 2) / 1.57, which centres the fitted landing on his
+spawn (the least-squares fit lands him within 2 yd of it), at least reach + 1.5 − d so the holder stands 1.5 yd past his chase
+range (else he never moves; `FG_DRAG_PULL` asserted over `FG_STAND_PARK`),
+never short of his spawn. d 6 at no stack: 6.6 yd past the spawn instead of 10.
+Constants `FG_DRAG_CATCH_UP`, `FG_DRAG_OVERSHOOT`, `FG_DRAG_PULL` in
+`FestergutCommon.h`. Latch and end unchanged.
+
+**Picked 2: Vile Gas through the melee at 3 Inhaled Blight** (bug).
+`boss_festergut.cpp:224-236` takes players past combat range 5 (his reach plus
+6.5 from his centre: 14.5, 16.1, 17.7, 19.3 yd at 0-3 stacks), anyone when
+fewer than 8 (25) or 3 (10) stand there. At 3 stacks the 18 yd ring falls
+inside, and the ranged took 4, 5, 11-14, 6, 7, 15, 16: ten ranged put six on
+the outer ring, with slot 8's healer 7 out, one short. Over the 60 pulls
+every cast with the quota met (292) went out; at 3 stacks 41 of 72 casts were
+short of it, and 37 of those landed inside. icch27 2:08: "3 stack(s), 19.3 yd: 7 past; on Icidag (melee)
+IN, 12 hit"; 4:19 the same with 6 hit.
+
+**Fix 2:** `RANGED_SLOTS` (`FestergutTick.cpp:40`) takes 11-18 first, then
+4-7: at 25 the ranged fill all eight outer slots, so 9 stand past 19.3 yd with
+slot 8's healer (C's nine ranged too); at 10 they take 11-13. Healer and melee
+fill orders unchanged; the two moved to 17 and 18 walk 18 yd to their spore
+anchor instead of 10. Shared code: none. Reader: `--drags`, `--vilegas` (in
+`--summary`); tested.
+
+**Next window should show:** 25H `--drags` with most drags from 0:30 ending
+within 3.5 yd of his spawn, `past` around 0 either side, few followed by
+another within 1 s, and `--race` at most two drags from 0:30 in most pulls;
+if `past` runs below −3, lower `FG_DRAG_OVERSHOOT`. `--vilegas` with 8 past
+at every 25-man cast and none on a player inside at 3 stacks. 25N 10/10/10,
+25H A 10 and C 8 held, B up from 4. Then read the B tank deaths at 1:19-2:00:
+the holder's health, buttons and heals in the 5 s before.
