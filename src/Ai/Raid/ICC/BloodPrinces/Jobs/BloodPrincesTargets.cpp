@@ -6,6 +6,7 @@
 
 #include "BloodPrincesTargets.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
+#include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -23,6 +25,8 @@
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccBloodPrinces
@@ -150,6 +154,88 @@ Unit* AutoRepeatTarget(Player* bot)
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
     return autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
 }
+
+bool PetSpellSplashes(SpellInfo const* info)
+{
+    if (!info || info->IsPositive())
+        return false;
+
+    if (info->IsTargetingArea() || info->IsAffectingArea())
+        return true;
+
+    for (SpellEffectInfo const& effect : info->Effects)
+        if (effect.ChainTarget > 1)
+            return true;
+
+    return false;
+}
+
+bool NucleusNearPet(BpcState const& st, Player* bot, Pet* pet)
+{
+    Unit* victim = pet->GetVictim();
+    for (Creature* nucleus : Resolve(bot, st.nuclei))
+        if (nucleus != victim && (nucleus->GetExactDist2d(pet) < SPLASH_GUARD ||
+                                  (victim && nucleus->GetExactDist2d(victim) < SPLASH_GUARD)))
+            return true;
+
+    return false;
+}
+
+void RestorePetSplash(Pet* pet, std::vector<uint32> const& spells)
+{
+    for (uint32 const spellId : spells)
+        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId))
+            if (pet->HasSpell(spellId))
+                pet->ToggleAutocast(info, true);
+}
+}
+
+void HoldPetSplash(BpcState& st, Player* bot)
+{
+    Pet* pet = bot->GetPet();
+    if (!pet || !pet->IsAlive())
+        return;
+
+    if (NucleusNearPet(st, bot, pet))
+    {
+        std::vector<uint32> splash;
+        for (uint8 pos = 0; pos < pet->GetPetAutoSpellSize(); ++pos)
+        {
+            uint32 const spellId = pet->GetPetAutoSpellOnPos(pos);
+            if (pet->HasSpell(spellId) && PetSpellSplashes(sSpellMgr->GetSpellInfo(spellId)))
+                splash.push_back(spellId);
+        }
+
+        std::vector<uint32>& held = st.petSplash[bot->GetGUID()];
+        for (uint32 const spellId : splash)
+        {
+            pet->ToggleAutocast(sSpellMgr->GetSpellInfo(spellId), false);
+            if (std::find(held.begin(), held.end(), spellId) == held.end())
+                held.push_back(spellId);
+        }
+
+        NoteDerived(bot, "bpc.petsplash", held.empty() ? "none" : "held");
+        return;
+    }
+
+    auto const held = st.petSplash.find(bot->GetGUID());
+    if (held != st.petSplash.end())
+    {
+        RestorePetSplash(pet, held->second);
+        st.petSplash.erase(held);
+    }
+
+    NoteDerived(bot, "bpc.petsplash", "free");
+}
+
+void ReleasePetSplash(BpcState& st, Player* bot)
+{
+    for (auto const& [guid, spells] : st.petSplash)
+        if (Player* owner = ObjectAccessor::GetPlayer(*bot, guid))
+            if (Pet* pet = owner->GetPet())
+                RestorePetSplash(pet, spells);
+
+    st.petSplash.clear();
 }
 
 bool IsBpcHandsOff(PlayerbotAI* botAI, Unit* unit)

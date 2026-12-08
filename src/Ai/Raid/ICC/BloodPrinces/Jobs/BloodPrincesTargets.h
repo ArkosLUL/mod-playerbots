@@ -21,6 +21,8 @@ bool IsBpcDirectHitPick(PlayerbotAI* botAI);
 Creature* GetBpcBrakeTarget(PlayerbotAI* botAI);
 bool IsBpcBraked(PlayerbotAI* botAI);
 void UpdateBrake(BpcState& st, Player* bot);
+void HoldPetSplash(BpcState& st, Player* bot);
+void ReleasePetSplash(BpcState& st, Player* bot);
 }
 
 #endif

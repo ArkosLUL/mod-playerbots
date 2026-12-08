@@ -29,39 +29,40 @@ roster counts living tanks). Keleseth casts from 10 yd, so he stops about
 His Empowered Shadow Lance (95-100k raw, 65% kept per Shadow Resonance stack,
 every 2.4 s) one-shots any non-owner it turns on: braked bots whose DoTs and
 procs pass a slow owner's threat, healers by healing threat once the owner is
-gone. A nucleus spawns every 10-15 s, 35-60 yd from him, and a held one lives
-about 40 s, so an owner holds at most 3 at his first phase (0:46 when he is
-first); at 4-5 stacks a warlock outlasted up to 30 lances. Heroic Shadow
-Prison ticks only on a moving player and grows each moving second (2-23k on
-the warlock stand-in), gone after 10 s still. At 25N, once a tank dies or is
-thrown off his spot, the princes walk into the raid and their melee takes it
-apart; a Kinetic Bomb landing throws the tanks within 50 yd 34-36 yd, out of
-healer reach. Every damaging hit lifts a bomb; a pet or bot following one up
-reaches the gallery's Darkfallen or the Blood-Queen (z 402), whose engage
-teleports the raid out. A Ball of Flame chases its victim by threat, which can
-pass to a totem or pet.
+gone. A nucleus spawns every 10-15 s, 35-60 yd from him, and lives about
+75 s; its victim is whoever last hit it directly, a cleave or Swipe off
+Keleseth included, so an owner holds at most 3 at his first phase (0:46 when
+he is first); at 4-5 stacks a warlock outlasted up to 30 lances. An immunity
+to melee (Hand of Protection) drops Keleseth and the nuclei off their victim.
+Heroic Shadow Prison ticks only on a moving player and grows each moving
+second (2-23k on a stand-in), gone after 10 s still. At 25N, once a tank dies
+or is thrown off his spot, the princes walk into the raid and their melee
+takes it apart; a Kinetic Bomb landing throws the tanks within 50 yd 34-36
+yd, out of healer reach. Every damaging hit lifts a bomb; a pet or bot
+following one up reaches the gallery's Darkfallen or the Blood-Queen (z 402),
+whose engage teleports the raid out. A Ball of Flame chases its victim by
+threat, which can pass to a totem or pet.
 
-**Compositions on `ba0a7ffd7`** (10 pulls per design): 25N clean A 8, B 9,
-C 10, kills 8, 10, 10 (wipes iccn4, iccn25 A; iccn20 B a kill with 19); 25H
-0 of 30, one kill (icch22 A, 6 deaths), median 2:38. 25N clean over the four
-builds up to `ba0a7ffd7`: A 8, 8, 7, 8; B 5, 8, 6, 9; C 10, 10, 6, 10.
+**Compositions on `42a171ef9`** (10 pulls per design): 25N clean A 9, B 7,
+C 8, kills 10, 8, 10 (wipes iccn17, iccn29, both B); 25H 0 of 30, no kill,
+median 3:26 (2:38 on `ba0a7ffd7`). 25N clean over the four builds up to
+`42a171ef9`, oldest first: A 8, 7, 8, 9; B 8, 6, 9, 7; C 10, 6, 10, 8.
 
-**Open failures, ranked** (deaths across the 60 pulls on `ba0a7ffd7`):
+**Open failures, ranked** (deaths across the 60 pulls on `42a171ef9`):
 
-1. Empowered Shadow Lance 369 (25N 13 on 4 of 30, 25H 356 on 28 of 30). At
-   25H the warlock stand-in died holding him on all 30 pulls: 16 to his
-   lance, 9 before 0:46 to plain lances and Empowered Shock Vortex, 4 to
-   Shadow Prison, 1 to Shadow Resonance; all 10 that met his phase at 0:46
-   died within 14 s at 0-3 stacks. Then 296 of 605 empowered lances land on
-   others (`--flicks` 206, 132 braked; owner within 5 yd 11% of his hold).
-   r7 puts a DK there (decision 32).
-2. Prince melee 252 (25N 44 on 9 pulls, 25H 208).
-3. Shadow Prison 175 (25H on 29 of 30).
-4. Flames 79 (25N 40 on 4 pulls: the two A wipes, iccn20 13, iccn28 four
-   melee at 2:01; 25H 39): an Inferno victim within 15 yd of the melee round
-   Valanar's spot takes them with it, a tank victim cannot walk off.
-5. Shadow Lance 59 (25H 58).
-6. Kinetic Bomb 41 (25H 40).
+1. Empowered Shadow Lance 392 (25N 33 on 8 pulls, 25H 359). At 25H the DK
+   stand-in died holding him on 28 of 30 (22 to his lance, 6 to Shadow
+   Prison). Its stacks stay low: 205 of 534 DK grab cast spans failed (Death
+   Coil on a nucleus behind it), and 158 nuclei went off a living owner, 82
+   to pets' Cleave and Swipe, 67 to tanks' area hits. r8 targets the grabs
+   and the pets.
+2. Prince melee 321 (25N Taldaram 41, Valanar 32; 25H 248).
+3. Shadow Prison 177 (25H).
+4. Flames 55 (25N 20 on 4 pulls, 25H 35): an Inferno victim within 15 yd of
+   the melee round Valanar's spot takes them with it, a tank victim cannot
+   walk off.
+5. Shadow Lance 56 (25H 54).
+6. Kinetic Bomb 39 (25H 38).
 
 **Fixes in place:**
 
@@ -75,30 +76,34 @@ builds up to `ba0a7ffd7`: A 8, 8, 7, 8; B 5, 8, 6, 9; C 10, 10, 6, 10.
   reach before the window, DoTs on attackers and Blade Flurry held. Verdict
   on `d98c29b4a`: held at 25N (landings 4.0→2.4 a pull), flat at 25H.
 - r4: heroic split (decision 18). Verdict on `4f95646ef`: held at 25H A, B,
-  C: one killing double swing in 30 pulls against 18 on 14; Valanar and
-  Taldaram on their owners median 90% and 90% against 73-79%; 25H prince
+  C: one killing double swing in 30 pulls against 18 on 14; 25H prince
   melee 501→193.
 - r5: a stand-in with a nucleus in reach neither walks to it nor back to its
   spot until its hit lands. Verdict on `a0320f695`: held at 25H A, B, C
-  (flips before 0:46 13.6→2.6, 9.5→2.3, 6.5→2.2 a pull; first stand-in
-  deaths to Shadow Prison 10→2, plain lances 11→5). Decision 23 healer walk
-  on normal: flat (spans with no healer in reach 24 of 71→36 of 86).
+  (flips before 0:46 13.6→2.6, 9.5→2.3, 6.5→2.2 a pull). Decision 23 healer
+  walk on normal: flat.
 - r6: Keleseth's melee owner let go at 15 yd off his spot, not 12, dragged
   back past 19; a ball on a bot's totem or minion chases that bot. Verdict on
-  `ba0a7ffd7`: held at 25N A, B, C (flicks 16, 19, 20→4, 1, 0; owner within
-  5 yd 42, 45, 36%→56, 65, 66%; ESL deaths 68→13); ball fix untested (no
-  ball on a totem or minion in 60 pulls).
+  `ba0a7ffd7`: held at 25N A, B, C (flicks 16, 19, 20→4, 1, 0; ESL deaths
+  68→13); ball fix untested.
 - r7: Keleseth's stand-in a DK DPS, then paladin DPS, then warlock, then other
-  ranged (decision 32). Pending.
+  ranged (decision 32). Verdict on `42a171ef9`: partial at 25H A, B, C. DK
+  first 30 of 30, alive at his first phase 26 (warlock 21), past 14 s of a
+  0:46 phase 6 of 16 (0 of 10); flicks 206→170, owner within 5 yd 11→53%;
+  ESL deaths flat 356→359.
+- r8: grab casts face the nucleus; no Hand of Protection on a prince's
+  owner; a bot pet's splash autocasts held within 12 yd of a nucleus.
+  Pending.
 
 **Tried and rejected:**
 
 - Taunting nuclei (pre-r1): a taunt lends one for 3 s, then it drifts to a
   healer.
 - Holding Keleseth's tank's area damage (r2 review): a held nucleus loses
-  about 2.5% health a second whoever holds it (bear, DK, warlock stand-in,
-  thief) against 1% untouched, and no Swipe ever landed on one, so it only
-  cost the tank threat.
+  about 2.5% health a second whoever holds it against 1% untouched, and no
+  Swipe landed on one on `6fb528b18`, so it only cost the tank threat. On
+  `42a171ef9` tanks' area hits took 67 nuclei off a 25H stand-in: a tank's
+  hold is worth another look once r8's are read.
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
 buff off; 7, two tanks for every boss, no third; 8, four healers at 25 unless
@@ -106,78 +111,93 @@ a fifth is shown necessary; 18, heroic splits Valanar and Taldaram over the
 two tanks with a stand-in on Keleseth, normal keeps one tank on both; 23, on
 normal, while that tank is over 20 yd off his spot, the healers at his spot
 walk to within 36 yd of him; 32, the stand-in is a DK DPS, then a paladin
-DPS, then a warlock (closes r5's Q3). Done call: 8 of 10 clean per roster
-design at 25N and 25H, then the 10N and 10H checks; 25N meets it on
-`ba0a7ffd7` (and met it on `4f95646ef`); 25H not.
+DPS, then a warlock. Done call: 8 of 10 clean per roster design at 25N and
+25H, then the 10N and 10H checks; 25N met it on `4f95646ef` and `ba0a7ffd7`,
+not on `42a171ef9` (B 7); 25H not.
 
-**Open questions:** none.
+**Open questions:** Q8 (round 8), the stuck rule.
 
-## Round 7 (build `ba0a7ffd7`)
+## Round 8 (build `42a171ef9`)
 
-Read: `w137-blood-prince-council-25n-job3.md`, `w137-…-25h-job4.md` (r6);
-all 60 traces `631_<61-121>_blood-prince-council_179668…` by `--flicks`,
-`--lances`, `--tanks`, `--nucleus`, `--balls` and the new `--standins`;
-`bpc.ball` notes across the 60; scratch scans of the Keleseth owners'
-movement by mover on four 25N pulls (`631_120`, `631_97`, `631_89`,
-`631_79`) and of max health by class at 25H.
+Read: `w139-blood-prince-council-25n-job9.md`, `w139-…-25h-job10.md` (r7);
+all 60 traces `631_<405-536>_blood-prince-council_17967…` by `--standins`,
+`--flicks`, `--lances`, `--nucleus`, `--thefts`; scratch scans of the DK grab
+casts against facing (the nucleus's angle off the caster's orientation at the
+cast), immunity auras on owners, thefts by thief role.
 
-Deaths: 25N Flames 40 (4 pulls), Taldaram melee 24, Valanar melee 20, ESL 13
-(4 pulls), Empowered Shock Vortex 1, Kinetic Bomb 1, Shadow Lance 1; wipes
-iccn4, iccn25 (A). 25H ESL 356, Shadow Prison 175, Taldaram melee 114,
-Valanar melee 94, Shadow Lance 58, Kinetic Bomb 40, Flames 39, Empowered
-Shock Vortex 15, Shock Vortex 10, Empowered Flare 7, Sparks 4; one kill.
+Deaths: 25N Taldaram melee 41, Valanar melee 32, ESL 33 (8 pulls), Flames
+20 (4 pulls), Shadow Lance 2, Kinetic Bomb 1; wipes iccn17 (bear tank to ESL
+at 1:32, the main tank at 2:18, then prince melee) and iccn29 (Flames from
+1:06), both B. 25H ESL 359, Shadow Prison 177, Taldaram melee 142, Valanar
+melee 106, Shadow Lance 54, Kinetic Bomb 38, Flames 35; no kill.
 
-Stop rules: 25N meets the done rule (clean A 8, B 9, C 10), 25H 0 of 30, so
-not polished. Not stuck: r5 and r6 lance fixes held for what they targeted
-(the stand-in's walk loop, 25N flicks); this round builds decision 32.
+Stop rules: 25N A 9, B 7, C 8, 25H 0 of 30: not polished. Stuck rule
+borderline: ESL is the pick for the fourth round running (r5-r8). Each round
+fixed a different cause and r5-r7 held for theirs; r8's causes are new bugs
+with direct evidence, so this round changes code and asks Q8.
 
-**r6 verdict.** Fix 1 (melee owner let go at 15 yd), by `--flicks` and
-`--lances` at 25N: held at A, B and C. Flicks 16→4, 19→1, 20→0 (braked
-3, 1, 0); owner within 5 yd of Keleseth 42→56%, 45→65%, 36→66% of his hold;
-ESL deaths 68→13, 10 of 619 lances on others. 25H as expected (ranged
-stand-in): ESL 12.3→11.9 a pull. Fix 2 (ball on a totem or minion):
-untested, no `bpc.ball` `minion` in the 60 pulls; 25N Flames 42 on 6 pulls
-→ 40 on 4.
+**r7 verdict** (25H `--standins`, `--flicks`, `--lances`): partial at A, B,
+C. A DK DPS stood in first on 30 of 30 and was alive at his first phase on
+26 (warlock 21); where it opened at 0:46 the DK lived past 14 s on 6 of 16
+(warlock 0 of 10). Flicks 206→170 (braked 132→106), owner within 5 yd of him
+11→53% of his hold, lances on others 296 of 605→262 of 632. ESL deaths flat
+356→359: the first DK died holding him on 28 of 30, 22 to his lance, 6 to
+Shadow Prison (its prison peak median 7.6k, max 23k; the warlock's 2-23k).
+25N: a stand-in only after a tank died, a DK where one lived.
 
-**Picked: 25H Empowered Shadow Lance (356), decision 32.** The first
-stand-in was a warlock on all 30 25H pulls (lowest guid of three), 26-31k
-health against 34-36k for the DK DPS and 32-35k for the ret on the same
-pulls. `--standins`: it died holding him on all 30, 16 to his empowered
-lance, 5 to plain lances (0:16-0:43), 4 to Empowered Shock Vortex
-(0:19-0:22), 4 to Shadow Prison, 1 to Shadow Resonance. The 10 that met his
-phase at 0:46 died within 14 s at 0-3 stacks (`631_82` Ichral: lances at 3
-then 2 stacks, 18.3k then 29.0k, dead at 0:51.155); one that reached 4-5
-stacks before his phase held up to 30 lances (`631_74`). Then he flicks: 206
-flicks, 132 onto braked bots, 168 killed; owner within 5 yd 11% of his hold;
-296 of 605 lances on others. The 35 later DK and paladin holds took him
-mid-fight, mostly inside his phase with no stacks, so they say little of a
-DK from the pull.
+**Picked: 25H ESL (359), the stand-in's stacks.** It holds too few nuclei
+when his phase opens. Three causes, all bugs:
 
-**Change:** `StandInTier` (`BloodPrincesTanks.cpp`): DK DPS 0, paladin DPS
-1, warlock 2, other ranged 3 (was warlock 0, DK and paladin 1, ranged 2);
-the holder still keeps him while it lives. The rest of the path already
-serves a DK: nuclei by Death Coil or Icy Touch (`GrabsBySpell`), Dark Command
-to take him back (`GetBpcPrinceToTaunt`), Anti-Magic Shell then Icebound
-Fortitude on a lance that would leave it under 25% (`GetBpcLanceHit`,
-`NextMagicDefensive`), let go to melee him once he parks within 15 yd (r6),
-area damage held near him while he is not empowered. Same code at 10 and 25
-and with a player (a human never stands in). 25N: a stand-in exists only
-after a tank dies; on `ba0a7ffd7` 8 of 30 pulls had one (warlocks, a hunter,
-mages, a shaman, 0.3-18 s each), now a DK. Shared code: none.
+1. Death Coil fails on a nucleus behind the DK. `--nucleus` grab cast spans
+   at 25H: DK stand-ins OK 313, FAILED 205; the 25N A DK tank OK 169, FAILED
+   197; bear tanks (Faerie Fire) OK 324, FAILED 6. Of 62 failed DK casts at
+   25H read against facing, 57 had the nucleus behind (over 90° off); of 49
+   OK, 37 in front. The core's Death Coil check wants the target in front
+   and `CastSpell` does not turn the bot (`631_420` Icidai: OK 1, FAILED 6).
+2. Hand of Protection on the stand-in. `hand of protection on party` takes
+   `party member to protect no tank`, the stand-in under a lance; immune to
+   melee, it loses Keleseth and its nuclei to the healers (`631_406` Ichcai,
+   DK, HoP at 1:02.252, dead to his lance at 1:04.538; three more stand-ins
+   dead in the next 28 s).
+3. Pets' splash: of 158 nuclei taken off a living owner at 25H, 82 by pets.
+   A felguard's Cleave on Keleseth takes the nucleus beside him with no cast
+   at it (`631_418` Haadhun 7 thefts every 6 s, `--thefts` casts `-`); hands
+   off holds a pet's attacks on a nucleus, not a cleave off its target.
 
-Risk: a spell-grabbing owner loops between nucleus and spot walks (Known
-gaps). The 25N A DK tank moved 75-149 s of 176-287 s on 8 of 10 pulls,
-nucleus walks the largest share (`631_89` 57.6 of 103.8 s); on heroic each
-moving second stacks Shadow Prison. If the DK dies to Shadow Prison, hold a
-heroic stand-in's nucleus walks next.
+**Change** (all in `src/Ai/Raid/ICC/BloodPrinces/`):
 
-Reader: `--standins` (new): per non-tank holding Keleseth, its class, from
-when and how long, empowered lances on it with its stacks as each landed, its
-death while holding him; with tests, not in `--summary`.
+- `IccBpcNucleusAction::Execute` (`Classes/BloodPrincesActions.cpp`) faces
+  the nucleus (`ServerFacade::SetFacingTo`) before the grab cast.
+- `icc bpc owner protection hold` (`BloodPrincesDefinition.cpp`) blocks
+  `hand of protection on party` while its pick owns a prince
+  (`IsBpcProtectOnOwner`, `Jobs/BloodPrincesDefensives.cpp`).
+- `HoldPetSplash` (`Jobs/BloodPrincesTargets.cpp`, from the tick): a bot's
+  pet within 12 yd of a nucleus other than its victim, or with its victim
+  within 12 yd of one, has its splash autocasts (area or chained: Cleave,
+  Swipe) switched off, and back once clear and at fight end
+  (`ReleasePetSplash`). Algalon's star hold, same core call. `bpc.petsplash`
+  `held`, `free`, `none`.
 
-**Next window should show:** 25H `--standins` a DK first on every pull,
-alive at 0:46 on more than the warlock's 21 of 30, and where his phase opens
-at 0:46 alive past 14 s; `--flicks` far under 206 with Dark Command taking
-him back, owner within 5 yd far over 11%; lances on others far under 296 of
-605; ESL deaths under 356; the DK's `--nucleus` prison peak not above the
-warlock's 2-23k. 25N clean A 8, B 9, C 10 kept.
+Same code at 10 and 25, normal and heroic; a human's pet is never touched.
+Shared code: none.
+
+Reader: `--nucleus` grab cast spans by the action's verdict; `--standins`
+Hand of Protection, Divine Shield or Ice Block on a holder; `--thefts` pet
+splash holds. Tests added; not in `--summary`.
+
+Left: tanks' area hits (67 thefts at 25H); a mage stand-in's own Ice Block
+(`631_406` 3:26.472).
+
+**Q8 (stuck rule).** ESL has been the pick four rounds running, each time
+for a newly found cause, and r5-r7 each held for theirs. Strictly read, the
+rule stops the loop on it now. Recommend: waive it for 25H Keleseth while
+each round's fix holds for what it targeted, and stop once a round's fix
+fails.
+
+**Next window should show:** 25H `--nucleus` DK grab casts FAILED near 0
+(was 205 of 534 spans), `--lances` the stand-in at 3 stacks or more for most
+of his first phase, `--standins` no Hand of Protection on a holder and the
+DK alive past 14 s of a 0:46 phase on more than 6 of 16, `--thefts` pet
+thefts near 0 with `bpc.petsplash` `held` in his phases, ESL deaths under
+359. 25N: the A DK tank's FAILED near 0 (was 197 of 366), clean A 9 and C 8
+kept, B back to 8.

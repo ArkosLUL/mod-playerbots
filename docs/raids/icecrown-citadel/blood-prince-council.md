@@ -70,9 +70,10 @@ state as missing 1 s after the last scan.
   only below DR level 3 (`icc bpc prince taunt`). A fourth tank fights the empowered prince under the
   brake.
 - **Keleseth's owner**: under 6 Shadow Resonance (past six the ticks cost more than the cut saves) it
-  hits the nearest nucleus inside the room box not on it within 30 yd. A tank, DK or paladin casts its
-  first ready damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield, Death Coil,
-  Heroic Throw, a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick,
+  hits the nearest nucleus inside the room box not on it within 30 yd. A tank, DK or paladin turns to it
+  and casts its first ready damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield,
+  Death Coil (whose script refuses a target behind, and `CastSpell` doesn't turn the bot), Heroic Throw,
+  a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick,
   its pet held off it. Outside his phase (the stacks are for it, and he stays on his owner through
   it), a 30 yd hit ready (else its stand walks it straight back) or none, it walks to 28 yd of one
   farther off. A stand-in walks only for a nucleus out of its reach, and with one in reach skips its
@@ -80,7 +81,9 @@ state as missing 1 s after the last scan.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
-  splash test can't tell them apart. Tanks are exempt. On a bomb shot or a nucleus grab, spells that
+  splash test can't tell them apart. Tanks are exempt. A bot's pet with a nucleus other than its victim
+  within 12 yd of it or of its victim has its area and chained autocasts (Cleave, Swipe) off, restored
+  once clear and at fight end (`bpc.petsplash`). On a bomb shot or a nucleus grab, spells that
   deal no damage on landing are held (`icc bpc direct hit`).
 - **Hands off** (`icc bpc hands off`): a bomb belongs to the bot whose shot it is now, and to that
   bot's duty pet inside the same window; a nucleus to Keleseth's owner, never a pet. The multiplier
@@ -119,7 +122,7 @@ state as missing 1 s after the last scan.
   it; any tank under 40% spends a physical button; class buttons are held to 25%. A human tank is
   called for both (`bpc.humancall`). A stand-in asks `GetRaidPersonalDefensive` on each lance at it,
   the hit due from the cast's end over 1 s of bolt flight, as a victim keeper: an immunity would drop
-  Keleseth off it. The Inferno victim, or a chased totem's or minion's owner within 16.5 yd of it,
+  Keleseth off it, so no Hand of Protection lands on any prince's owner either. The Inferno victim, or a chased totem's or minion's owner within 16.5 yd of it,
   1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting 0.5 s past the predicted catch, when
   Flames plus the ball's stack bonus would leave it under 25%;
   never an immunity (Flames ignores them) or Cloak of Shadows (Flames always hits,
@@ -164,7 +167,10 @@ while a bot holds either.
   drifted to healers as the aura faded, and the owner held 0-1 through every empowered lance.
 - Nuclei are the owner's alone and bombs their shooter's, enforced on every action and pet, not only
   by the resolver: on `6fb528b18` wands, Immolate, Death and Decay ticks and pets took nuclei off the
-  owner 409 times in 60 pulls, and shooters kept hitting a bomb after it left their window.
+  owner 409 times in 60 pulls, and shooters kept hitting a bomb after it left their window. Hands off
+  holds a pet's attacks on a nucleus, not its cleave off Keleseth, so near one its splash autocasts go
+  off too: on `42a171ef9` pets took 82 of 158 25H nuclei off a living stand-in, a felguard's Cleave
+  every 6 s with no cast at the nucleus.
 - The owner picks from the core's room box, not a 55 yd circle round the room: on `6fb528b18` 227 of
   746 nuclei spawned past the circle, out of its pick.
 - Keleseth's tank keeps its area damage: on `6fb528b18` a held nucleus lost about 2.5% health a
@@ -225,10 +231,10 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   nucleus 10-15 s in (`icc.personal`, its deaths). A warlock or other ranged stand-in, with no class
   taunt, takes him off the main tank by damage alone, which turns into threat on him. With no DK,
   paladin, warlock or ranged DPS bot nobody holds him.
-- A stand-in may not outlast a 25H Empowered Shadow Lance: a nucleus comes every 10-15 s and a held
-  one lives about 40 s, so it holds 3 at most at his first phase (0:46), and each stack keeps 65% of
-  the 95-100k: 63k at one, 41k at two, 27k at three, before resists. Once he leaves it he turns on
-  healers by healing threat.
+- A stand-in may not outlast a 25H Empowered Shadow Lance: a nucleus comes every 10-15 s (and lives
+  about 75 s), so it holds 3 at most at his first phase (0:46), and each stack keeps 65% of the
+  95-100k: 63k at one, 41k at two, 27k at three, before resists. Once he leaves it he turns on healers
+  by healing threat.
 - Keleseth's owner grabbing by spell (a tank, a DK or paladin stand-in) still loops between nucleus
   and spot walks: 72 switches on `4f95646ef` `631_9` (25N), moving 146 of 311 s. At normal it costs
   uptime, on heroic Shadow Prison stacks.
@@ -240,9 +246,9 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   the bot in reach. The walk spot is not navprobed: an obstacle on the line ends the walk short.
 - A tank's second-target and area hits aren't held: the owner's glyphed Maul (bear) or Heart Strike
   (DK) on Keleseth also hits a nucleus beside him, shortening its life, and a paladin tank's
-  Consecration takes one off its owner. A totem (Searing) is never steered off a nucleus or bomb.
-  Felguards still take nuclei off the owner past hands off, how unread: 197 of 297 25N thefts on
-  `3a80eba9f`.
+  Consecration takes one off its owner: on `42a171ef9` tanks' area hits took 67 of 158 25H nuclei off
+  a living stand-in. A totem (Searing) is never steered off a nucleus or bomb.
+- A stand-in's own immunity (a mage's Ice Block) still drops Keleseth off it.
 - 25-man scatter overflow shares a node, two vortices each (`--spread` hits); a shooter whose node
   is out of the bomb's reach still leaves it mid-cast.
 - A healer node reaches only some tank spots, so a far tank relies on half the healers.
@@ -277,16 +283,17 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 at normal and Taldaram on heroic, where Keleseth goes to a DK DPS.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet: 25N meets it on `ba0a7ffd7` (clean A 8, B 9, C 10; also `4f95646ef`); 25H none clean, one
-kill in 30. Deaths on `ba0a7ffd7` at 25N: Flames 40 (4 pulls), Valanar and Taldaram melee 44,
-Empowered Shadow Lance 13; at 25H: lance 356, Shadow Prison 175, melee 208, Shadow Lance 58, Kinetic
-Bomb 40, Flames 39.
+Not yet: 25N met it on `4f95646ef` and `ba0a7ffd7`, not on `42a171ef9` (clean A 9, B 7, C 8); 25H
+none clean and no kill on `42a171ef9`. Deaths there at 25N: Valanar and Taldaram melee 73,
+Empowered Shadow Lance 33, Flames 20 (4 pulls); at 25H: lance 359, Shadow Prison 177, melee 248,
+Shadow Lance 54, Kinetic Bomb 38, Flames 35.
 
 **Open**, ranked:
 
-1. At 25H Keleseth's stand-in dies before or in his first phase (the warlock on all 30 pulls on
-   `ba0a7ffd7`, Decisions), then he takes others: 296 of 605 empowered lances, after 206 flicks, 132
-   onto braked bots that passed the owner's threat (`--standins`, `--flicks`, Known gaps).
+1. At 25H Keleseth's DK stand-in still dies holding him (28 of 30 pulls on `42a171ef9`, 22 to his
+   lance), then he takes others: 262 of 632 empowered lances, after 170 flicks. Its stacks stay low:
+   205 of 534 Death Coil grab cast spans failed on a nucleus behind it, and pets (82) and tanks'
+   area hits (67) took nuclei off it (`--nucleus`, `--thefts`, `--standins`, Known gaps).
 2. Shadow Prison at 25H, mostly after the tanks fell.
 3. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
    (`--landings`, `--offspot`).
@@ -305,7 +312,8 @@ the floor, no teleport, and no resets; `--targets` `empowered` for DPS after eac
 `--spread` every non-tank on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst;
 `--balls` soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each
 Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a
-stand-in: `--nucleus` its `cast` or `hit`; `--standins` a DK holding him through his first phase.
+stand-in: `--nucleus` its `cast` or `hit`, grab casts `FAILED` near none; `--standins` a DK holding him
+through his first phase, no immunity on it; `--thefts` no pet thefts.
 
 ## What a trace answers
 
@@ -319,6 +327,7 @@ stand-in: `--nucleus` its `cast` or `hit`; `--standins` a DK holding him through
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
+| `bpc.petsplash` | per pet owner | `held` (splash autocasts off near a nucleus), `free`, `none` (nothing to hold) |
 | `bpc.brake` | per bot | `1` held, `0` freed |
 | `bpc.dispel` | per carrier | the bot dealt to dispel it, `0` done |
 | `bpc.defensive`, `bpc.humancall` | per tank | the button spent, `idle`; the call to a human tank |
@@ -326,18 +335,19 @@ stand-in: `--nucleus` its `cast` or `hit`; `--standins` a DK holding him through
 `tools/botobs/bosses/blood_prince_council.py`: `--phases`, `--targets`, `--tanks` (owners, then each
 prince's time on its owner, else on whom by role), `--swings` (Valanar's and Taldaram's melee within
 0.3 s on one member, against its health pool, and whether it killed), `--spread`, `--bombs`,
-`--balls`, `--nucleus` (also each owner's nucleus and spot walks, switches between them, time moving
-and highest Shadow Prison tick), `--lances` (per Keleseth phase: lances on his owner and others, its
-stacks as each landed, lance deaths), `--thefts` (per thief, nuclei taken off the owner by the snapshots' victim
-column and its casts at one in the 1.5 s before; nucleus lives by holder), `--climb` (bomb peaks over
+`--balls`, `--nucleus` (also grab cast spans by the action's verdict, each owner's nucleus and spot
+walks, switches between them, time moving and highest Shadow Prison tick), `--lances` (per Keleseth
+phase: lances on his owner and others, its stacks as each landed, lance deaths), `--thefts` (per
+thief, nuclei taken off the owner by the snapshots' victim column and its casts at one in the 1.5 s
+before; pet splash holds; nucleus lives by holder), `--climb` (bomb peaks over
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
 Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance as its window opened,
 walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
 his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
 (Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
 distance, lances on that member; the owner's time within 5 yd of him), `--standins` (each non-tank
-holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, death while
-holding him), `--brake`, `--dispels`,
+holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, Hand of
+Protection, Divine Shield or Ice Block on it, death while holding him), `--brake`, `--dispels`,
 `--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 

@@ -55,14 +55,19 @@ What the generic views miss here:
   otherwise.
 - **`bpc.nucleus` is Keleseth's owner**: `cast N` (a damaging spell on one) or `hit N` (a stand-in
   attacking one) with N Shadow Resonance stacks, `walk` toward one out of reach, `cooldown` (no hit
-  ready in reach), `full` at six, `none` with no loose nucleus.
+  ready in reach), `full` at six, `none` with no loose nucleus. `--nucleus` counts the owner's `cast`
+  spans by the action's verdict standing then: `FAILED` is a cast the core refused (on `42a171ef9`
+  mostly Death Coil on a nucleus behind the caster). A verdict is written only when it changes, so a
+  pass the action lost reads the last one, and `no verdict` before the action's first.
 - **`--lances` is what kills in his phase**: a nucleus beams Shadow Resonance (-35% shadow taken each)
   on whoever last hit it directly, so the owner's stacks as each Empowered Shadow Lance lands say whether
   it held them. A taunt holds one for 3 s only.
 - **`--thefts` reads the snapshots' victim column**: a nucleus whose victim moves off Keleseth's owner to
   anyone else was taken by that unit's direct hit, and its casts at a nucleus in the 1.5 s before name
   the hit. Untouched, a nucleus lives 75 s; the owner's own area damage shortens it. A nucleus still
-  in the last snapshot is left out of the lives.
+  in the last snapshot is left out of the lives. `bpc.petsplash` is `held` while a bot's pet has its
+  splash autocasts (Cleave, Swipe) switched off within 12 yd of a nucleus, `free` once they are back,
+  `none` with nothing to hold.
 - **`--climb` is each Kinetic Bomb's height over the council floor**: every damaging hit lifts it, so a
   cast landing above the shot window (5 s of fall: 10 yd normal, 15 yd heroic) climbs it. A member
   or pet more than 20 yd up (a bomb's spawn height; an Ebon Gargoyle hovers at 15) has left the floor:
@@ -83,7 +88,8 @@ What the generic views miss here:
   with every second it moves.
 - **`--standins` is Keleseth's stand-ins**: every member outside the tank role that held his bit, in the
   order they took him, with the roster's class; a death counts until 1 s past its last hold, since the
-  hold ends at the next duty deal after it.
+  hold ends at the next duty deal after it. Hand of Protection, Divine Shield or Ice Block landing on it
+  while it held him is named with its time: Keleseth and the nuclei skip an immune victim.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -164,6 +170,7 @@ OWNER_MELEE_YD = 5.0
 FLICK_LANCE_TAIL_MS = 1000
 FLICK_LINES = 8
 STANDIN_STACKS_LISTED = 4
+IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
 
 
 def mine(trace: Trace) -> bool:
@@ -459,6 +466,11 @@ def show_nucleus(trace: Trace) -> None:
     print("  per owner: spans of each nucleus answer\n")
     for guid, counts in by_name(trace, rows):
         print(f"    {trace.name(guid)}  {counted(counts, ('cast', 'hit', 'walk', 'cooldown', 'full', 'none'))}")
+    grabs = grab_casts(trace)
+    if grabs:
+        print("\n  per owner: nucleus grab cast spans by the action's verdict\n")
+        for guid, counts in by_name(trace, grabs):
+            print(f"    {trace.name(guid)}  {counted(counts, ('OK', 'FAILED'))}")
     walks = owner_walk_rows(trace)
     if not walks:
         return
@@ -468,6 +480,24 @@ def show_nucleus(trace: Trace) -> None:
         peak = kilo(row["prison"]) if row["prison"] else "-"
         print(f"    {trace.name(row['guid'])}  nucleus {row['nucleus']}  stand {row['stand']}  flips {row['flips']}"
               f"  moving {row['moving'] / 1000:.1f} s of {row['held'] / 1000:.1f} s  prison peak {peak}")
+
+
+def grab_casts(trace: Trace) -> dict[int, collections.Counter]:
+    """Per bot: its `bpc.nucleus` `cast N` spans, by the nucleus action's verdict standing at that ms. An
+    `act` record is written only when the verdict changes, so the last one at or before the span is the
+    verdict the cast got, unless the action lost that pass."""
+    verdicts: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("a") == NUCLEUS_WALK:
+            verdicts[rec.get("g")].append((rec["t"], rec.get("vd") or "?"))
+    rows: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    for rec in notes(trace, "bpc.nucleus"):
+        if not str(rec.get("txt", "")).startswith("cast"):
+            continue
+        seen = verdicts.get(rec["g"], [])
+        index = bisect.bisect_right([when for when, _ in seen], rec["t"]) - 1
+        rows[rec["g"]][seen[index][1] if index >= 0 else "no verdict"] += 1
+    return dict(rows)
 
 
 def owned_intervals(trace: Trace, bit: int) -> dict[int, list[tuple[int, int]]]:
@@ -629,6 +659,16 @@ def nucleus_lives(trace: Trace) -> dict[str, list[float]]:
     return lives
 
 
+def splash_holds(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(guid, holds, held ms)` per pet owner whose splash autocasts `bpc.petsplash` held, by name."""
+    rows = []
+    for guid, spans in holder_spans(trace, "bpc.petsplash", icc.pull_end(trace)).items():
+        held = [(start, stop) for value, start, stop in spans if value == "held"]
+        if held:
+            rows.append((guid, len(held), sum(stop - start for start, stop in held)))
+    return sorted(rows, key=lambda row: trace.name(row[0]))
+
+
 def median_life(lives: list[float]) -> str:
     return f"{sorted(lives)[len(lives) // 2]:.1f} ({len(lives)})" if lives else "-"
 
@@ -644,6 +684,10 @@ def show_thefts(trace: Trace) -> None:
     for row in rows:
         print(f"    {trace.name(row['guid'])}  thefts {row['n']}  casts {counted(row['spells'])}")
     print(f"  owner grabs {grabs['owner']}, taken off the owner {grabs['stolen']}, other grabs {grabs['other']}")
+    splash = splash_holds(trace)
+    if splash:
+        print("  pet splash autocasts held near a nucleus: "
+              + ", ".join(f"{trace.name(guid)} {holds}x {held / 1000:.1f} s" for guid, holds, held in splash))
     lives = nucleus_lives(trace)
     print(f"  nucleus life in s, median (count) of those that died: owner only {median_life(lives['owner'])},"
           f" shared {median_life(lives['shared'])}, no victim {median_life(lives['untouched'])}")
@@ -983,7 +1027,8 @@ def standin_rows(trace: Trace) -> list[dict]:
         return []
     classes = {member["g"]: class_name(member.get("c")) for member in trace.header.get("roster", [])}
     rows = {guid: {"guid": guid, "cls": classes.get(guid, "?"), "start": spans[0][0],
-                   "held": sum(stop - start for start, stop in spans), "stacks": [], "died": None, "by": None}
+                   "held": sum(stop - start for start, stop in spans), "stacks": [], "immune": [], "died": None,
+                   "by": None}
             for guid, spans in owners.items()}
     beams: dict[int, set] = collections.defaultdict(set)
     for rec in trace.records:
@@ -993,6 +1038,10 @@ def standin_rows(trace: Trace) -> list[dict]:
                 beams[rec["d"]].discard(rec.get("s"))
             else:
                 beams[rec["d"]].add(rec.get("s"))
+        elif event == "aura" and not rec.get("r") and rec.get("d") in rows and within(owners[rec["d"]], rec["t"]):
+            name = trace.spells.get(rec.get("sp"), "")
+            if name in IMMUNITIES:
+                rows[rec["d"]]["immune"].append((rec["t"], name))
         elif event == "dmg" and rec.get("sp") in EMPOWERED_LANCES and rec.get("d") in rows:
             if within(owners[rec["d"]], rec["t"]):
                 rows[rec["d"]]["stacks"].append(len(beams[rec["d"]]))
@@ -1011,14 +1060,16 @@ def show_standins(trace: Trace) -> None:
         print("  nobody outside the tank role held Keleseth")
         return
     print("  per member outside the tank role that held Keleseth: its class, from when, how long, Empowered Shadow"
-          "\n  Lances on it and its Shadow Resonance stacks as each landed, its death while it held him\n")
+          "\n  Lances on it and its Shadow Resonance stacks as each landed, immunities on it and its death while it"
+          "\n  held him\n")
     for row in rows:
         stacks = row["stacks"]
         spread = ", ".join(map(str, stacks)) if len(stacks) <= STANDIN_STACKS_LISTED else f"{min(stacks)}-{max(stacks)}"
         lances = f"  lances {len(stacks)} at {spread}" if stacks else "  lances 0"
         died = f"  died {clock(row['died'])} {row['by']}" if row["died"] is not None else ""
+        immune = "".join(f"  {name} {clock(when)}" for when, name in row["immune"])
         print(f"    {trace.name(row['guid'])}  {row['cls']}  {clock(row['start'])}  {row['held'] / 1000:.1f} s"
-              f"{lances}{died}")
+              f"{lances}{immune}{died}")
     classes = collections.Counter(row["cls"] for row in rows)
     print(f"  {len(rows)} stand-ins: {counted(classes)}; died holding him {sum(row['died'] is not None for row in rows)}")
 

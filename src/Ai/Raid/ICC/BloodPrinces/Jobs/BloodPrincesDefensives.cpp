@@ -60,6 +60,17 @@ bool IsBpcTankDefensiveHeld(PlayerbotAI* botAI)
     return IsBpcLive(botAI) && botAI->GetBot()->GetHealthPct() >= BPC_TANK_LAST_RESORT_PCT;
 }
 
+bool IsBpcProtectOnOwner(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    if (!st)
+        return false;
+
+    Unit* pick = botAI->GetAiObjectContext()->GetValue<Unit*>("party member to protect no tank")->Get();
+    Player* member = pick ? pick->ToPlayer() : nullptr;
+    return member && OwnedBy(*st, member);
+}
+
 bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     if (!IsBpcStandIn(botAI))

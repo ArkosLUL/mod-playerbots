@@ -24,6 +24,7 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
+#include "ServerFacade.h"
 #include "Spell.h"
 #include "Timer.h"
 
@@ -206,6 +207,8 @@ bool IccBpcNucleusAction::Execute(Event /*event*/)
     if (Unit* nucleus = GetBpcNucleusToHit(botAI, spell))
     {
         DropWalk();
+        // Death Coil's script needs the nucleus in front, CastSpell won't turn for it
+        ServerFacade::instance().SetFacingTo(bot, nucleus);
         return botAI->CastSpell(spell, nucleus);
     }
 
