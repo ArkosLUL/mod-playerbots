@@ -187,7 +187,10 @@ which rewrote them after those docs were written.
     fixed.
 49. **Marrowgar 10-man heroic spikes** (2026-12-08): at 10H, melee also break a
     Bone Spike holding a ranged player, walking out to it. Heroic only: there a
-    spike has 113k health against 39k at 10N.
+    spike has 113k health against 39k at 10N. Not built: decision 50.
+50. **Marrowgar done** (2026-12-08): good enough as on `f89dd28f9` (25N, 25H and
+    10N pass, 10H 6/6/9 clean); his 10H rule is waived and he gets no more
+    rounds.
 
 ## Facts
 
