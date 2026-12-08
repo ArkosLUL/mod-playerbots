@@ -90,6 +90,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperBoltKickAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper bolt kick";
+
+    IccLadyDeathwhisperBoltKickAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperDominateMindAction : public MovementAction
 {
 public:

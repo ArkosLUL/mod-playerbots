@@ -9,7 +9,9 @@ and deaths, the entrance add's Misdirection, and the cheat filter; a second one 
 shade blasts with the cast that pinned each victim; a third the barrier's break, drain and picks by role;
 a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
-the `ldw.heal` walks; the shared v14 fixture shows every section reads empty on a trace that is not hers.
+the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
+Deathchill Bolts with their landing, kick and `ldw.kick` holder; the shared v14 fixture shows every section
+reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -454,6 +456,87 @@ class Healers(unittest.TestCase):
         self.assertIn("ldw.heal: walk 2 time(s) by 1 bot(s)", text)
         self.assertIn("first tank death 0:05.000 (Aegis, 0.4 healer(s) in 40 yd over its last 10 s, 0 at the fewest)",
                       printed(ldw.show_adds, trace))
+
+
+SECOND = 8004
+
+
+def bolt(when: int, add: int, victim: int) -> dict:
+    return {"t": when, "e": "cast", "s": add, "sp": 72489, "tgt": victim, "ct": 2000}
+
+
+def tank_pull() -> list[dict]:
+    def rows(fanatic_hp: float, second: bool) -> list[tuple]:
+        return [(BULWARK, -598.0, 2179.0, 100.0, FANATIC), (AEGIS, -598.0, 2243.0, 100.0, ADHERENT),
+                (FANATIC, -599.0, 2180.0, fanatic_hp, BULWARK), (ADHERENT, -599.0, 2244.0, 100.0, AEGIS),
+                *([(SECOND, -597.0, 2244.0, 100.0, AEGIS)] if second else [])]
+
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": SECOND, "en": 37949, "n": "Cult Adherent"},
+        note(100, BULWARK, ldw.DOOR, "low"),
+        note(100, AEGIS, ldw.DOOR, "high"),
+        note(200, AEGIS, ldw.DOOR, "low"),
+        snap(1000, rows(100.0, False)),
+        snap(3000, rows(100.0, True)),
+        snap(4000, rows(0.0, False)),
+        bolt(2000, ADHERENT, AEGIS),
+        {"t": 4300, "e": "dmg", "s": ADHERENT, "d": AEGIS, "sp": 72489, "a": 20000, "ok": 0},
+        bolt(6000, ADHERENT, AEGIS),
+        note(6100, ARKOS, ldw.KICK, str(ADHERENT)),
+        {"t": 7000, "e": "cast", "s": ARKOS, "sp": 1766, "tgt": ADHERENT},
+        note(7100, ARKOS, ldw.KICK, "0"),
+        bolt(9000, SECOND, MEND),
+        {"t": 9500, "e": "cast", "s": BULWARK, "sp": 72, "tgt": SECOND},
+        {"t": 1000, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48782, "a": 9000, "oh": 0},
+        {"t": 8000, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48782, "a": 10000, "oh": 4000},
+        {"t": 8000, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48782, "a": 7000, "oh": 0},
+        {"t": 12000, "e": "death", "g": AEGIS, "killer": ADHERENT,
+         "rewind": [[1500, ADHERENT, 72489, 9999], [3000, ADHERENT, 72489, 20000], [4000, SECOND, 72489, 15000],
+                    [4500, ADHERENT, 0, 8000], [11000, BOSS, 0, 6000]]},
+        bolt(13000, ADHERENT, BULWARK),
+        snap(13000, rows(100.0, True)),
+        {"t": 20000, "e": "end", "out": "wipe"},
+    ]
+
+
+class TankLoad(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(tank_pull())
+
+    def test_load_weights_live_adds_on_each_tank_up_to_the_first_tank_death(self):
+        self.assertEqual(ldw.tank_load(self.trace), [(BULWARK, "low", 3000, 2000, 0), (AEGIS, "high", 3000, 0, 5000)])
+
+    def test_last_blows_sum_the_rewind_and_the_landed_healing_of_its_last_ten_seconds(self):
+        self.assertEqual(ldw.last_blows(self.trace),
+                         (AEGIS, 49000, [("adherent spell 72489", 35000), ("adherent melee", 8000),
+                                         ("Lady Deathwhisper melee", 6000)], 6000))
+
+    def test_adds_section_prints_the_blows_and_the_load(self):
+        text = printed(ldw.show_adds, self.trace)
+        self.assertIn("Aegis took 49k over its last 10 s (adherent spell 72489 35k, adherent melee 8k,"
+                      " Lady Deathwhisper melee 6k), healed 6k", text)
+        self.assertIn("held until then: Bulwark (low) 0.67 fanatic(s), 0.00 adherent(s);"
+                      " Aegis (high) 0.00 fanatic(s), 1.67 adherent(s)", text)
+
+    def test_bolts_pair_their_landing_kick_and_duty(self):
+        self.assertEqual(ldw.bolt_kicks(self.trace),
+                         {"cut": 12000,
+                          "bolts": [(2000, ADHERENT, AEGIS, True, None, None),
+                                    (6000, ADHERENT, AEGIS, False, (7000, ARKOS, "Kick"), ARKOS),
+                                    (9000, SECOND, MEND, False, (9500, BULWARK, "Shield Bash"), None)]})
+
+    def test_kicks_section_totals_the_bolts(self):
+        text = printed(ldw.show_kicks, self.trace)
+        self.assertIn("until the first tank death at 0:12.000: 3 cast(s), 2 on a tank, 1 landed, 2 kicked;"
+                      " ldw.kick on 1, its holder kicked 1", text)
+        self.assertIn("kicks: Kick 1, Shield Bash 1", text)
+
+    def test_no_bolt_reads_as_such(self):
+        self.assertIn("no adherent began one before the first tank death at 0:20.000",
+                      printed(ldw.show_kicks, load(pull())))
 
 
 class EveryView(unittest.TestCase):

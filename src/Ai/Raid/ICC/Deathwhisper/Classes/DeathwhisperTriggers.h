@@ -76,6 +76,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperBoltKickTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper bolt kick";
+
+    IccLadyDeathwhisperBoltKickTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperDominateMindTrigger : public Trigger
 {
 public:

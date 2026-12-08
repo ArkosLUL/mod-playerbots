@@ -14,6 +14,7 @@
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHealers.h"
+#include "DeathwhisperInterrupts.h"
 #include "DeathwhisperStateWrite.h"
 #include "DeathwhisperTanks.h"
 #include "DynamicObject.h"
@@ -108,6 +109,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwUpdateCleaveStand(botAI, state);
     LdwUpdateHealerStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
+    LdwUpdateBoltKicks(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }
