@@ -245,7 +245,8 @@ and `--summary` adds the first three sections:
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
   suppresser's last sample stands in;
 - `--lives`: per add kind, the median life of those gone before the end, read the same way; per
-  player its melee killed, the killer's age and the share of its samples a bot targeted it;
+  player its melee killed, the killer's age, the share of its samples a bot targeted it, and whether
+  an add ahead of it in the kill order stood within 50 yd of her (`ahead`);
 - `--zombies`: kites, snares, kicks, freedom, dodges and void steps per bot;
 - `--push`: the open windows, the lust, Guardian Spirit and Beacon of Light casts, `vd.beacon`;
 - `--defensives`: tank buttons and human tank calls;

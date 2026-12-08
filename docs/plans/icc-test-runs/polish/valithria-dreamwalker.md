@@ -4,8 +4,8 @@ Trace slug `valithria-dreamwalker`, raids `iccn` (25n) and `icch` (25h); scenari
 rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dreamwalker.py`
 (`--summary` = `--health`, `--chase`, `--tanks`, the last each tank's death against the raid
 healer; healers in `--mana`, suppressers in `--suppressers`, abomination kills against their tanks
-in `--abominations`, add lives and their killers' age and targeting in `--lives`, Gut Spray
-bystanders in `--spray`, damage dealers' live time per pick in `--adds`), tests
+in `--abominations`, add lives and their killers' age, targeting and adds ahead in `--lives`, Gut
+Spray bystanders in `--spray`, damage dealers' live time per pick in `--adds`), tests
 `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
@@ -143,16 +143,19 @@ early aura removals (25N).
   suppresser at 129/126.
 - Root cause: `TierOf` (`ValithriaTargets.cpp:38-57` on `6e62e1cd2`) ranked worms fourth:
   melee took them only once no skeleton or suppresser stood within 50 yd, ranged once no zombie
-  did either.
+  did either. Skeletons stay ahead: one stood within 50 yd at 84/50 of the kills, so the new order
+  reaches at most 89/133 of them, the most at 25H.
 - No second fix: abomination melee (350) is at its third pick; of the 16 tank deaths to Gut Spray
   at 25N, the blow was the spray's opening 9-13k hit on a tank low from melee, and cleanses already
   remove 581 of 584 sprays on tanks early.
 
 **Fix** (`ValithriaTargets.cpp`): `TierOf` skeleton 0, worm 1, suppresser 2, zombie 3 (ranged
-only), abomination 4 (held), archmage 5. Reader `TIERS` follows the order.
+only), abomination 4 (held), archmage 5. Reader `TIERS` follows the order; `--lives` counts each
+kind's kills with an add ahead of it in `TIERS` within 50 yd of her (`ahead`).
 
 **Next window should show:** worm melee under 173/183 and its killers never targeted under 149/138
-(`--lives`); worm deaths before the first tank death under 25N 4.2/4.6/4.0 and 25H A 5.4 a pull.
+(`--lives`), worm kills with no skeleton near her (kills minus `ahead`) under 89/133; worm deaths
+before the first tank death under 25N 4.2/4.6/4.0 and 25H A 5.4 a pull.
 Costs: suppressers channelling (a median 1.50/1.39 a minute), suppresser life 17.5/18.7 s, her 80%
 mark (25N 26 of 30), 25H zombie melee 7.3/7.5/7.0 a pull and zombie life 18.9/17.0 s.
 
