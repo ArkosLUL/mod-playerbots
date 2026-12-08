@@ -10,7 +10,7 @@
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
-    the_lich_king.py <file> --infest      each Infest: members hit, cleared, dead with it on; healer mana
+    the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake

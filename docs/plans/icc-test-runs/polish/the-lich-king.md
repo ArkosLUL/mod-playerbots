@@ -38,8 +38,9 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   pin one away from its tank now and then.
 - Misdirection and Tricks of the Trade move all their caster's threat, on any
   unit, to the recipient for 4 s and 6 s, past every brake; rogues pick the
-  main tank in the first 10 s, then their top-AP melee
-  (`src/Ai/Class/Rogue/RogueValues.cpp:32-73`). Unheld until r8: at 25n on
+  main tank within 20 yd in the first 10 s or while their threat on their
+  target tops half the tank's, else their top-AP melee
+  (`src/Ai/Class/Rogue/RogueValues.cpp:15-73`). Unheld until r8: at 25n on
   `42a171ef9` a Shambling turned onto a recipient 15 times, a spirit 39, him
   onto a melee 15; at 25h him onto a melee 23 times, in 18 of 30 pulls before
   0:20.

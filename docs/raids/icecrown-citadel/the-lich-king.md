@@ -267,7 +267,8 @@ Source, then the choice:
   holder at (0, 3) and the stack; melee stand behind a spirit, not where reach parks them; ranged take
   a spirit within 30 yd only, since a far node's reach fights its stack walk.
 - Misdirection and Tricks of the Trade hand their caster's threat, on any unit, to the recipient,
-  past the brakes; rogues pick their top-AP melee after 10 s. `--redirects` on `42a171ef9` (25N: a
+  past the brakes; rogues pick the main tank within 20 yd in the first 10 s or while their threat on
+  their target tops half the tank's, else their top-AP melee. `--redirects` on `42a171ef9` (25N: a
   Shambling turned onto a recipient 15 times, a spirit 39; 8 Shockwaves on the holder from the pile
   killed 47; 25H: him onto a melee 23 times, in 18 of 30 pulls before 0:20): redirects go only onto
   the holder, while the caster's pick is him.
