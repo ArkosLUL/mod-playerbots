@@ -27,7 +27,8 @@ casts Shadow Cleave on its victim, first at 14-16 s, then every 9.5-11 s: a
 104 degree cone (60 on 10N), 8 yd plus the target's 1.5 yd reach, and anyone
 within 2 yd of the fanatic. Adherents melee their victim and cast Deathchill
 Bolt on it (2 s, every 9-13 s, kickable); Shroud of the Occult reflects
-spells, so only a physical kick lands on a shrouded or Reanimated Adherent.
+spells, so only a physical kick lands on a shrouded one (a Reanimated one only
+takes no magic damage, 71234, so any kick lands).
 Adds open on a random player and go to healers on heal threat; between waves
 the tanks wait at their door stands. Phase 2: every 12 s 3 shades (25H) each
 chase the player nearest its spawn bar her victim, rooted 2 s, then 5.1-5.3
@@ -179,7 +180,8 @@ bolt share, a bug against the doc's counter ("Interrupt").
   her. The duty drops with the cast or once the holder can't kick. Probe
   `ldw.kick` (bot to adherent, `0` released), state `kickDuty`.
 - `LdwReadyInterrupt` tries only physical kicks (Kick, Pummel, Shield Bash) on
-  a shrouded or Reanimated Adherent.
+  a shrouded adherent. Review: a Reanimated one was first held to them too,
+  but 71234 is -100% magic damage taken, not an immunity, so it isn't.
 - Node `icc lady deathwhisper bolt kick` at `ACTION_RAID + 7.5`, above the
   cleave stand; a plain action, so no brake or shade-cast multiplier holds it.
   Every difficulty, both phases.

@@ -30,10 +30,7 @@ bool CastingFrostbolt(Unit* boss)
     return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT, boss)) != nullptr;
 }
 
-bool PhysicalKickOnly(Unit* target)
-{
-    return target->GetEntry() == NPC_LDW_REANIMATED_ADHERENT || target->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT);
-}
+bool PhysicalKickOnly(Unit* target) { return target->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT); }
 
 bool CastingKickableBolt(Creature* add)
 {
