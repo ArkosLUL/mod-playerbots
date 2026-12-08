@@ -5,6 +5,8 @@
     festergut.py <file> --phases      fg.phase, the spore cycle
     festergut.py <file> --stands      each bot's roster stand and how long it held each kind
     festergut.py <file> --spores      each spore window: carriers, where each was sent, who stacked where, shifts
+    festergut.py <file> --healers     bot healers walking with no heal cast: the pull, each spore window to 8 s
+                                      past its end with its far anchor, and the tank's lowest health then
     festergut.py <file> --goo         heroic Malleable Goo: impacts, each bot's dodges, the leg flips
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
@@ -62,6 +64,9 @@ What the generic views miss here:
 - **Vile Gas's range grows with his stacks**: he picks a player past his melee by 5 yd, his 8 yd reach
   20% more a stack (14.5 yd from his centre, 19.3 at three), and anyone once fewer than 8 (25) or 3 (10)
   stand there. `--vilegas` counts the living roster past it from the snapshot before the cast.
+- **A healer walking a stand or a goo dodge heals nothing**: the walk claims every engine pass until it
+  arrives. `--healers` counts a bot healer moving with no targeted cast for 1.5 s off the snapshots, so a
+  heal cast the walk let through still breaks it.
 - **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
   3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
 """
@@ -156,6 +161,10 @@ BOSS_REACH = 8.0
 REACH_PER_STACK = 0.2
 PLAYER_REACH = 1.5
 HP = 5
+TARGET_COL = 7
+MOVING = 8
+HEAL_GAP_MS = 1500
+WALK_BACK_MS = 8000
 
 
 def mine(trace: Trace) -> bool:
@@ -294,6 +303,73 @@ def show_spores(trace: Trace) -> None:
         shifted = f"; shifted {', '.join(row['shifts'])}" if row["shifts"] else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {spot:<5}  {spot2:<5}  "
               f"{stood}  {carriers}{shifted}")
+
+
+def healer_rows(trace: Trace) -> dict:
+    """Bot healers walking with no targeted cast for HEAL_GAP_MS, off the snapshots' moving flag: `healers`,
+    `pull` ms per healer over the pull and `all` ms every living one walked so at once, `windows` per spore
+    window `start`, `stop`, `spots` group 2's anchors, `held` ms per healer and `all` from its start to
+    WALK_BACK_MS past its end, `low` the lowest health of a tank he was on then (None unsampled)."""
+    healers = sorted((guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and guid not in trace.humans),
+                     key=lambda guid: trace.name(guid))
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    end = icc.pull_end(trace)
+    casts = {guid: sorted(rec["t"] for rec in trace.of("cast") if rec.get("s") == guid and rec.get("tgt"))
+             for guid in healers}
+    windows = [{"start": row["start"], "stop": row["stop"], "spots": row["spots"],
+                "held": dict.fromkeys(healers, 0), "all": 0, "low": None} for row in window_rows(trace)]
+    out = {"healers": healers, "pull": dict.fromkeys(healers, 0), "all": 0, "windows": windows}
+    snaps = [snap for snap in frames(trace) if 0 <= snap["t"] < end]
+    for snap, after in zip(snaps, snaps[1:] + [{"t": end}]):
+        when, span = snap["t"], after["t"] - snap["t"]
+        rows = {row[0]: row for row in snap.get("u", [])}
+        held, living = [], 0
+        for guid in healers:
+            row = rows.get(guid)
+            if not row or row[HP] <= 0:
+                continue
+            living += 1
+            index = bisect.bisect_right(casts[guid], when) - 1
+            if len(row) > MOVING and row[MOVING] and (index < 0 or when - casts[guid][index] > HEAL_GAP_MS):
+                held.append(guid)
+        boss = rows.get(bosses[0]) if bosses else None
+        victim = rows.get(boss[TARGET_COL]) if boss and len(boss) > TARGET_COL else None
+        tank_hp = victim[HP] if victim and trace.role(victim[0]) == "tank" and victim[HP] > 0 else None
+        every = bool(held) and len(held) == living
+        for guid in held:
+            out["pull"][guid] += span
+        out["all"] += span if every else 0
+        for window in windows:
+            if not window["start"] <= when < min(window["stop"] + WALK_BACK_MS, end):
+                continue
+            for guid in held:
+                window["held"][guid] += span
+            window["all"] += span if every else 0
+            if tank_hp is not None:
+                window["low"] = tank_hp if window["low"] is None else min(window["low"], tank_hp)
+    return out
+
+
+def show_healers(trace: Trace) -> None:
+    if refuse(trace, "HEALERS"):
+        return
+    rows = healer_rows(trace)
+    if not rows["healers"]:
+        print("  no bot healer")
+        return
+
+    def held(spent: dict) -> str:
+        return ", ".join(f"{trace.name(guid)} {spent[guid] / 1000:.1f}" for guid in rows["healers"])
+
+    print(f"  seconds each bot healer walked with no heal cast for {HEAL_GAP_MS / 1000:.1f} s, and every one "
+          f"at once;\n  each spore window to {WALK_BACK_MS // 1000} s past its end, with the lowest health of the "
+          f"tank he was on\n")
+    print(f"  pull: {held(rows['pull'])}; all at once {rows['all'] / 1000:.1f}")
+    for window in rows["windows"]:
+        spot = "->".join(window["spots"]) or "-"
+        low = f"{window['low']:.0f}%" if window["low"] is not None else "-"
+        print(f"    {clock(window['start']):>9}  spot {spot:<5}  {held(window['held'])}; all at once "
+              f"{window['all'] / 1000:.1f}; tank low {low}")
 
 
 def goo_rows(trace: Trace) -> dict[int, collections.Counter]:
@@ -843,6 +919,8 @@ SECTIONS = (
     ("phases", "fg.phase, the spore cycle", show_phases),
     ("stands", "each bot's roster stand and how long it held each kind", show_stands),
     ("spores", "each spore window: carriers, where each was sent, who stacked where, shifts", show_spores),
+    ("healers", "bot healers walking without a heal cast, per spore window with the tank's lowest health",
+     show_healers),
     ("goo", "heroic Malleable Goo: impacts, dodges, leg flips", show_goo),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),

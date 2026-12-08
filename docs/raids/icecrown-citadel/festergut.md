@@ -86,7 +86,8 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   spots. The ranged and healers stack at 10 as one far group on slot 1 east of him or 5 north
   (`fg.sporespot`); at 25 as two halves by slot (a player without one by where it stands): south, x
   below his spawn's plus slot 1, on slot 4 or 11 (`fg.sporespot`), north on slot 5 or 12
-  (`fg.sporespot2`). Each anchor flips like the legs once goo lands within 10.75 yd. Close first, then
+  (`fg.sporespot2`). Each anchor flips like the legs once goo lands within 10.75 yd, and between waves
+  goes back to its first spot (1 at 10, 4 and 5 at 25) whenever that is clear. Close first, then
   each far group, a group with no spore takes the one nearest its anchor off a group with two (never a
   tank off the close group, never the holder); a group still without one stacks with the other far half,
   else the close group, and the close group with the first far group carried. A bot carrier stands on
@@ -134,6 +135,7 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | Lust free | neither guide times it; a 5 min DPS race | Lust at 3 Inhaled Blight |
 | Drag past 3.5 yd toward his chase stop beyond his spawn, short by his overshoot, its spot fixed, done once he stops within 2.5 or, not mid-cast, by the parked holder, never in a spore wave | core chase ([pitfalls](../../engine/pitfalls.md)): he starts once the holder passes both reaches plus 0.5, then heads for its near point, at 11 yd/s to its 7, until a 400 ms recheck finds it still. So he gains 0.57 yd for each yard it walks past that range, and a holder parked at the full chase stop pulled him 0.43 d + 2 yd past his spawn by least squares, 0.57 d + 1.9 at the median (60 pulls of `0f8518b8e`: 12 of 117 drags from 0:30 ended within 2.5 yd), the next drag back as far, up to 19 a pull; a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two; his cast only pauses the chase; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks; the full chase stop |
 | A tank's last ready button kept for 3 Inhaled Blight, spent there under 70% | both guides: the major cooldown at 3; the 40% rule at 1 and the window at 2 left 25H holders nothing at 3, where his swings take a tank from 70% to dead in about 1.2 s | Spend in every window |
+| A far anchor back on its first spot between waves | A walking healer heals nothing. On `42a171ef9` 10H a goo flip latched the far anchor on slot 5 for 129 of 190 spore windows. From the second window on (the first always opens on slot 1), each healer walked 4.1 s a window there against 2.2 on slot 1, both at once 2.1 s against 0.7, and the tank fell under 40% in 70 of 121 against 17 of 37 | The flip kept until goo fouls the other anchor |
 | A shifted stack is one spot, kept for the wave | no 2.5 yd ring fits between the 7.5 yd goo clearance and a fixed player 8 yd off; Vile Gas is held for the window; a walk back can land on the burst | Members dodge one by one and wait the impact out |
 | A shift that can't keep its fixed player in still moves the rest | the others keep their stack | Leave the group to dodge |
 | Third tank holding him trades stands with the relieved tank | his facing and the close stack follow the tank spots | Third tank on the close anchor, inside goo reach of both spot tanks |
@@ -160,6 +162,11 @@ None ever.
   `--tanks` shows his target runs round each bubble.
 - At 25 a far half dealt no spore (no spare but a tank or the holder) walks to the other half, 33 yd
   anchor to anchor.
+- A bot walking to its stand or out of goo casts nothing, heals included (`--healers`): at 10 both
+  healers walk to the far stack, so a goo flip mid-wave or a stack on slot 5 leaves the tank unhealed
+  for seconds.
+- The opener's brake can't stop a Killing Spree already running: on `42a171ef9` one ripped him at
+  0:15 and died to one swing.
 - Humans hold no duty.
 
 ## Test runs
@@ -170,7 +177,8 @@ Scenario `icc-festergut` ([raid test runs](../../systems/raid-test-runs.md)): th
 toward the door and the holder drags him back. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N met on `e01f91cf8`, `fbd076c73` and `0f8518b8e` (clean A 10, B 10, C 10); 25H not yet.
+25N met on `e01f91cf8`, `fbd076c73` and `0f8518b8e` (clean A 10, B 10, C 10); 25H not yet. 10N met on
+`42a171ef9` (clean A 10, B 10, C 10, kills at 3:05-3:38); 10H not yet.
 
 **Baseline** `0f8518b8e`, 30 pulls at 25H: clean A 10, B 4, C 8 (A 3, B 1, C 3 on `fbd076c73`). His
 health is 67.98M at 25H (52.57M at 25N), so a kill by the 5:00 berserk takes about 227k damage a second;
@@ -180,17 +188,27 @@ Pungent Blight 8. The holder cast a button in 48 of 60 stretches at 3 Inhaled Bl
 3 of them the first. Misdirection and Tricks went out 1166 times of the 1220 their cooldowns allowed,
 all on the holder or the taker. From 0:30 nine pulls had three drags or more (eleven on `fbd076c73`).
 
+**10H baseline** `42a171ef9`, 30 pulls: clean A 7, B 8, C 8. His health is 17.77M, about 59k a second
+for the berserk; the raid's median was A 59.1k, B 63.0k, C 63.9k. Deaths: his melee 38, Gaseous Blight
+past the berserk 31, Gastric Explosion 7. Each bot healer walked 26 s a pull without healing, both at
+once 11 s (10N 7 and 2). The tank taking him at the swap (about 2:30) holds the whole second cycle.
+
 **Open**, ranked:
 
-1. B wipes: a tank death at Inhaled Blight hands him to the raid, then the drags chain (icch8, 20, 17),
-   or the raid runs 1-3% short (icch2, 11).
-2. Tank deaths to his melee at 3 Inhaled Blight, now mostly in the second stretch (3:54-4:27); past
-   the buttons, healing is unread.
+1. 10H: that second tank dying at 2 Inhaled Blight (3:29-3:33, three wipes), two of them while both
+   healers walked. Three of the five tank deaths before the berserk held a button the last-button rule
+   kept for 3.
+2. 10H A at the berserk: four pulls at 4:56-5:04 or short.
+3. 25H B wipes: a tank death at Inhaled Blight hands him to the raid, then the drags chain (icch8, 20,
+   17), or the raid runs 1-3% short (icch2, 11).
+4. 25H tank deaths to his melee at 3 Inhaled Blight, now mostly in the second stretch (3:54-4:27).
 
-**Next pulls should show:** `--drags` with most drags ending within 3.5 yd of his spawn, `past` near 0,
-and few followed by another within 1 s; `--race` (in `--summary`) with at most two drags from 0:30;
-`--vilegas` (in `--summary`) with 8 (25) past its range at every cast and none landing inside; 25N
-still clean, A and C at 25H no worse. Standing checks: no non-tank hit before a tank died, no damage
+**Next pulls should show:** at 10H `--spores` with most windows opening on spot 1 and `--healers` with
+both healers walking at once well under 11 s a pull, the tank deaths at 2 Inhaled Blight gone; 10N still
+clean. At 25H `--drags` with most drags ending within 3.5 yd of his spawn, `past` near 0, and few
+followed by another within 1 s; `--race` (in `--summary`) with at most two drags from 0:30; `--vilegas`
+(in `--summary`) with 8 (25) past its range at every cast and none landing inside; 25N still clean, A
+and C at 25H no worse. Standing checks: no non-tank hit before a tank died, no damage
 dealer dead in the first 30 s, damage dealers braked seconds per pull, three Inoculated on everyone at
 each Pungent Blight, every swap at 9 with no explosion, no tank braked into a rip, no second player hit
 by a Vile Gas; at 25H no player hit twice by one goo, no goo on a stand held, the far stacks flipped
@@ -217,7 +235,9 @@ before a goo lands, every shifted group Inoculated at its burst.
 | `icc.cover`, `icc.personal` | per bot | Pungent Blight's raid cover and personal picks |
 
 `tools/botobs/bosses/festergut.py`: `--phases`, `--stands`, `--spores` (each window's carriers, where each
-was sent, both far anchors, how many stood in each stack, the shifts), `--goo` (impacts, dodge branches,
+was sent, both far anchors, how many stood in each stack, the shifts), `--healers` (seconds each bot
+healer walked with no heal cast, and all at once, over the pull and each spore window to 8 s past it,
+with its far anchor and the tank's lowest health), `--goo` (impacts, dodge branches,
 leg flips), `--targets`, `--tanks` (his target runs, elections and their taunts, bubbles, brake time,
 drags, peak Gastric Bloat), `--drags` (each drag's holder, his yards off his spawn as it began and
 ended, how far past it he ended, his walk, the gap to the next), `--defensives` (tank windows with the

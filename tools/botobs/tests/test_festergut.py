@@ -6,9 +6,9 @@ A synthetic 25H pull pins the stands, two spore windows (a spare carrier sent cl
 ranged stack, a shift of each group, the 25-man north half), the goo dodges and a leg flip, the picks, a
 swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent
 Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
-filter; two more pin each drag's start, end and overshoot against his spot, and Vile Gas's range growing
-with his stacks; the shared v14 fixture shows every section reads empty on a trace that is not Festergut rather
-than raising.
+filter; three more pin each drag's start, end and overshoot against his spot, Vile Gas's range growing
+with his stacks, and a healer walking without a heal cast through a spore window; the shared v14 fixture
+shows every section reads empty on a trace that is not Festergut rather than raising.
 """
 from __future__ import annotations
 
@@ -212,6 +212,26 @@ def vile_gas_pull() -> list[dict]:
         {"t": 42000, "e": "dmg", "s": FESTERGUT, "d": BULWARK, "sp": 73174, "a": 6000},
         {"t": 44000, "e": "dmg", "s": FESTERGUT, "d": SHIV, "sp": 73174, "a": 6000},
         {"t": 60000, "e": "end", "out": "kill"},
+    ]
+
+
+def heal_snap(when: int, moving: int, tank_hp: float = 90.0) -> dict:
+    rows = [[FESTERGUT, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, BULWARK, 0, 0, 0, 0],
+            [BULWARK, 0.0, 0.0, 0.0, 0.0, tank_hp, 0.0, FESTERGUT, 0, 0, 0, 0],
+            [MEND, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0, moving, 0, 0, 0]]
+    return {"t": when, "e": "snap", "hz": [], "u": rows}
+
+
+def heal_pull() -> list[dict]:
+    """A spore window 0:20 to 0:32 on spot 2: Mend walks from 0:20 to 0:25 with a shield on Bulwark at 0:22.5,
+    then walks again at 0:41, past the 8 s after the window. Bulwark drops to 60% at 0:21."""
+    head = pull()[:3]
+    walks = ((19000, 0), (20000, 1), (21000, 1), (22000, 1), (23000, 1), (24100, 1), (25000, 0), (41000, 1))
+    return head + [heal_snap(when, moving, 60.0 if when == 21000 else 90.0) for when, moving in walks] + [
+        note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
+        note(32000, SHIV, "fg.phase", "normal"), note(100, MEND, fg.SPORESPOT, 2),
+        {"t": 22500, "e": "cast", "s": MEND, "sp": 48066, "tgt": BULWARK},
+        {"t": 42000, "e": "end", "out": "kill"},
     ]
 
 
@@ -455,6 +475,25 @@ class Redirects(unittest.TestCase):
 
     def test_none_cast(self):
         self.assertIn("  no Misdirection or Tricks of the Trade cast\n", printed(fg.show_redirects, load(pull())))
+
+
+class Healers(unittest.TestCase):
+    def test_walking_without_a_heal_cast_per_pull_and_window(self):
+        rows = fg.healer_rows(load(heal_pull()))
+        self.assertEqual(rows["healers"], [MEND])
+        self.assertEqual(rows["pull"], {MEND: 4900})
+        self.assertEqual(rows["all"], 4900)
+        self.assertEqual(rows["windows"], [{"start": 20000, "stop": 32000, "spots": ["2"], "held": {MEND: 3900},
+                                            "all": 3900, "low": 60.0}])
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_healers, load(heal_pull())), (
+            "HEALERS\n"
+            "  seconds each bot healer walked with no heal cast for 1.5 s, and every one at once;\n"
+            "  each spore window to 8 s past its end, with the lowest health of the tank he was on\n"
+            "\n"
+            "  pull: Mend 4.9; all at once 4.9\n"
+            "     0:20.000  spot 2      Mend 3.9; all at once 3.9; tank low 60%\n"))
 
 
 class Phases(unittest.TestCase):
