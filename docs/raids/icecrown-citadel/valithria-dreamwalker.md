@@ -53,11 +53,13 @@ follow the abominations, 24-45 yd from her, so the map's collision check
   heal target would walk it off its portal.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; portal healers unless someone within 40 yd is under 40%, raid healers unless a tank
-  within 40 yd is under 85% or anyone else under 65%; inside 36 yd and in sight, else walk to 25 yd
-  from her. By class, renewing a heal over time with 2 s left: druid Lifebloom (3), Rejuvenation,
-  Regrowth, Wild Growth, Nourish, Healing Touch; priest Renew, Penance, Greater Heal, Flash Heal;
-  shaman Riptide, Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light.
-  Earth Shield and Sacred Shield stay on the tank.
+  anywhere is under 85% or anyone else within 40 yd under 65%; inside 36 yd and in sight, else walk
+  to 25 yd from her. With a tank past 40 yd under 85% and nobody within 40 yd hurt, the raid healer
+  walks to 25 yd from the lowest such tank, and the generic heal takes it once within 40 yd. By
+  class, renewing a heal over time with 2 s left: druid Lifebloom (3), Rejuvenation, Regrowth, Wild
+  Growth, Nourish, Healing Touch; priest Renew, Penance, Greater Heal, Flash Heal; shaman Riptide,
+  Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light. Earth Shield
+  and Sacred Shield stay on the tank.
 - **Beacon of Light**: a paladin bot healer on the raid duty, or on any duty on heroic, keeps its
   beacon on her, recast inside 5 s of its end, the generic beacon nodes blocked (`vd.beacon`).
 - **Innervate**: every druid bot but a tank, outside Dream State, casts it on the healer with the
@@ -134,7 +136,8 @@ it flees 5 yd at most, against the dodges.
 - **One raid healer** at 10 and 25 (the user's call; Warcraft Tavern keeps 1-2 at 25), since the
   portal healers' Emerald Vigor stacks carry her healing. Paladins last for it, Beacon and Holy Light
   being the guides' healer on her; it heals her too while the raid holds (instant-carry), a small
-  share without Vigor.
+  share without Vigor. It leaves her for a hurt tank wherever the tank stands: on `42a171ef9` tanks
+  holding abominations 45-65 yd from her died out of its 40 yd check while it healed her.
 - **Innervate goes to healers, not damage dealers** (the user's call): raid healers run dry, portal
   healers never do.
 - **Dream group**: Wowhead's refresh-then-gather; the lowest guid leads so every bot agrees.
@@ -178,17 +181,17 @@ and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
 No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a0320f695`; 25N killed
-twice in 30 on `4f95646ef` (once clean) and three times on `ba0a7ffd7`, all clean. On `ba0a7ffd7`
-25N lasted a median 8:07: she peaked at 55-100% (80% in 21 of 30) and the adds overran the raid
-once its tanks fell (first tank death ~7:25). 25H wiped every pull at a median 6:21, peak 55-70%,
-first tank death ~4:40.
+twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on `42a171ef9`, all
+clean. On `42a171ef9` 25N lasted a median 8:09: she peaked at 70-100% (80% in 25 of 30) and the adds
+overran the raid once its tanks fell (first tank death ~7:30). 25H wiped every pull at a median
+6:11, peak 55-70%, first tank death ~4:55.
 
-**Open** (a pull on `ba0a7ffd7`): abomination melee ~9-14 (25N C 5.5), nearly all once no tank
-holds one; zombie ~5 at 25N, where healing threat and taunts keep switching them, ~7-8 at 25H;
-worms ~2.5-5, their killers never attacked; Gut Spray ~2-3, mostly melee in its cone; 25N skeletons
-and archmages ~6.5, mostly after 8:00 (Lay Waste, Volley, melee); heroic portal healers ~1.7 to Twisted
-Nightmares, below the 25-stack skip. The current kill order (zombies third at 25N, abominations
-ahead of archmages) postdates `ba0a7ffd7`, unread.
+**Open** (a pull on `42a171ef9`): worm melee ~5-7, the most before the first tank death, its killers
+never attacked while a skeleton or suppresser stands; abomination melee ~3-8, nearly all after the
+first tank death; zombie ~2-3 at 25N, where healing threat and taunts keep switching them, ~7-8 at
+25H; 25N archmages ~7-10 (Volley, melee) and Lay Waste ~2-5, mostly after 7:00; Gut Spray ~1.3-2.7;
+heroic portal healers ~1.4 to Twisted Nightmares, below the 25-stack skip. The raid healer's walk to
+a far tank postdates `42a171ef9`, unread.
 
 ## What a trace answers
 
@@ -216,11 +219,13 @@ Dream State itself is the `aura` stream (70766), so no probe repeats it; each Co
 3 yd hazard circle for 2.5 s. Notes are change-only per bot.
 
 `tools/botobs/bosses/valithria_dreamwalker.py`; its banner names declared keys the pull never wrote,
-and `--summary` adds the first two sections:
+and `--summary` adds the first three sections:
 
 - `--health`: her start, peak and last `vd.health`, and when she first reached each 10% mark;
 - `--chase`: per Blistering Zombie, its moving time and share at 7 yd/s or more (no creature aura
   reaches a trace, so speed is read off snapshots), the snares cast at it and whom it killed;
+- `--tanks`: per tank's death, its yards from her spawn and from the raid healer then and 5 s
+  before, that healer's mana, and the healing the tank took in its last 15 s by duty;
 - `--waves`: per wave, pre and open times, the claiming healers and who entered Dream State;
 - `--dream`: each Dream State window, `vd.dream` per bot and the `vd.cloud` counts;
 - `--heal`: `vd.healer` per healer;

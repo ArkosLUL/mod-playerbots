@@ -2,10 +2,11 @@
 
 Trace slug `valithria-dreamwalker`, raids `iccn` (25n) and `icch` (25h); scenario, comps and done
 rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dreamwalker.py`
-(`--summary` = `--health`, `--chase`; healers in `--mana`, suppressers in `--suppressers`,
-abomination kills against their tanks in `--abominations`, add lives and their killers' age and
-targeting in `--lives`, Gut Spray bystanders in `--spray`, damage dealers' live time per pick in
-`--adds`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
+(`--summary` = `--health`, `--chase`, `--tanks`, the last each tank's death against the raid
+healer; healers in `--mana`, suppressers in `--suppressers`, abomination kills against their tanks
+in `--abominations`, add lives and their killers' age and targeting in `--lives`, Gut Spray
+bystanders in `--spray`, damage dealers' live time per pick in `--adds`), tests
+`tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
 
@@ -14,43 +15,45 @@ targeting in `--lives`, Gut Spray bystanders in `--spray`, damage dealers' live 
 **Fight model.** She starts at 50% and must be healed to 100%; adds spawn from the doors on decaying
 timers, so the add count ramps until it outpaces the raid. Her healing comes almost wholly from the
 portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack, so they never run
-dry and their heals on her grow fivefold by 5:00. Raid healers carry no Vigor. Suppressers (−10%
-healing on her each) and, late, piled-up skeletons stall her at 75-95%. Each bot tank holds one
-abomination and face-tanks any zombie meanwhile; damage dealers take abominations only under a tank,
-so they pile up; once the tanks die, the loose abominations, worms and zombies cascade through the
-raid. Zombies follow threat: at 25N each changes victim ~6.6 times, mostly to a healer healing or a
-tank taunting, and one-shots a caster it turns on in reach. Heroic zombies run 8 yd/s (normal 5)
-against a player's 7, so on heroic the kite holds only while a snare does. Worms (70k health at
-25N, 112k at 25H, five per dead abomination) bite whoever they spawned on. On heroic, portal healers
-carry Twisted Nightmares stacks between waves (never 40 s apart), and inside a dream the DoT matches
-all the healing they get.
+dry and their heals on her grow fivefold by 5:00. Raid healers carry no Vigor, so the one raid
+healer, healing her too, runs low late. Suppressers (−10% healing on her
+each) and, late, piled-up skeletons stall her at 75-95%. Each bot tank holds one abomination where
+it meets it, often 45-65 yd from her by a door, and face-tanks any zombie meanwhile; damage dealers
+take abominations only under a tank and within 50 yd of her. Once a tank dies, the loose
+abominations, worms and zombies cascade through the raid. Zombies follow threat: at 25N each changes
+victim ~6.6 times, mostly to a healer healing or a tank taunting, and one-shots a caster it turns on
+in reach. Heroic zombies run 8 yd/s (normal 5) against a player's 7, so on heroic the kite holds
+only while a snare does. Each dead abomination leaves 8 worms at 25 (70k health at 25N, 112k at
+25H), each biting a random player. On heroic, portal healers carry Twisted Nightmares stacks between
+waves (never 40 s apart), and inside a dream the DoT matches all the healing they get.
 
-**Compositions on `ba0a7ffd7`** (10 pulls each; deaths a pull):
+**Compositions on `42a171ef9`** (10 pulls each; deaths a pull):
 
 | | 25N | 25H |
 |---|---|---|
-| A | wipes 31-33, a kill with 2 | wipes 30-33 |
-| B | wipes 29-31 | wipes 29-31 |
-| C | wipes 31-32, kills with 3 and 4 | wipes 31-32 |
+| A | wipes 30-33, a kill with 5 | wipes 31-33 |
+| B | wipes 29-30 | wipes 29-31 |
+| C | wipes 30-32, a kill with 1 | wipes 31-32 |
 
-25N: a median 8:07 (3:47-9:23); she peaked at 55-100%, 80% in 21 of 30; the three kills, all clean,
-are the first since `4f95646ef`. 25H: a median 6:21 (4:12-8:23), peak 55-70%. First tank death
-median 25N 7:27, 25H 4:41.
+25N: a median 8:09 (6:42-9:16); she peaked at 70-100%, 80% in 25 of 30; first tank death median A
+8:22, B 6:49, C 6:44. 25H: a median 6:11 (4:14-8:06), peak 55-70%; first tank death A 5:56, B 3:25,
+C 4:47.
 
-**Open failures, ranked by deaths across the 60 pulls on `ba0a7ffd7`:**
+**Open failures, ranked by deaths across the 60 pulls on `42a171ef9`:**
 
-1. Abomination melee, 637 (25N 286, 25H 351): held by none 238/278 (25N/25H), own tank 38/64,
-   another tank 10/9. Damage dealers spent 7-12% of their live time on abominations, 15-27% on
-   archmages. Decision 31 built in round 7.
-2. Zombie melee, 366 (25N 150, 25H 216). 25N zombies lived 28 s (25H 17-19 s), their killers never
-   targeted; ranged spent 12% of their time on them (25H 23%). Decision 26 at every difficulty
-   (decision 30) built in round 7.
-3. Worm melee, 212 (25N 95, 25H 117): killers 7-16 s old, never targeted. Kill order is the lever;
-   decision 25 is in, and ranged now take zombies ahead of them.
-4. Gut Spray, 154 (25N 75, 25H 79): down since round 6; 25H melee deaths to it unchanged (42 → 43),
-   mostly in the cone.
-5. 25N skeletons and archmages, mostly after 8:00: Lay Waste 81, archmage melee 63, Volley 52.
-6. Twisted Nightmares, 50 (25H portal healers): shamans' halved by round 6, paladins' and druids' up.
+1. Abomination melee, 349 (25N 144, 25H 205), ~93% after the first tank death: held by none 95/127
+   (25N/25H), own tank 43/55, another tank 6/23. Of the first tank deaths with the raid healer alive
+   (22/25), 9/11 stood past its 40 yd check and got a median 0 healing from it in their last 15 s
+   (within reach 11.7k/17.5k); it was under 5% mana at 10/9. Round 8's fix.
+2. Worm melee, 327 (25N 169, 25H 158), the top killer before the first tank death at 25N (A 4.9, B
+   3.1, C 4.6 a pull) and 25H A (4.6). Killers never targeted 141/169, 130/158: a skeleton or
+   suppresser stood within 50 yd at 139/122 of the kills. Kill order is the lever: question 1.
+3. Zombie melee, 296 (25N 67, 25H 229). 25H pulls often open on zombie one-shots on ranged at
+   0:21-0:59. Picked in rounds 1, 5 and 7; r1 failed, r5 (25H) and r7 (25N) held for their targets,
+   so not stuck, but a failing fourth pick would be.
+4. Frostbolt Volley 254 (136/118) and archmage melee 197 (132/65), up since archmages went last;
+   Volley's first death median 7:59/5:40. Kicks stop 71% of Volleys at both.
+5. 25N Lay Waste 96; Gut Spray 101 (49/52); Twisted Nightmares 43 (25H).
 
 **Fixes in place:**
 
@@ -71,7 +74,11 @@ median 25N 7:27, 25H 4:41.
   in 175 shaman dreams, shamans' Twisted Nightmares deaths 20 → 10); 25H melee spray deaths and
   Twisted Nightmares overall (47 → 50) unchanged.
 - Round 7, kill order skeleton, suppresser, zombie (ranged), worm, abomination (held), archmage at
-  every difficulty: unread.
+  every difficulty: worked on `42a171ef9` (abomination melee 286/351 → 144/205, held by none 238/278
+  → 95/127; 25N zombie melee 150 → 67); worms 95/117 → 169/158, Volley 52/25 → 136/118 and archmage
+  melee 63/22 → 132/65 rose.
+- Round 8, the raid healer leaves her for a tank under 85% at any range and walks to 25 yd of it
+  when nobody within 40 yd is hurt: unread.
 
 **Ideas tried and rejected:** none yet.
 
@@ -83,80 +90,80 @@ suppressers (decision 26), at every difficulty (decision 30: a change runs every
 mechanic is heroic-only or a window shows normal loses by it); abominations after the worms, ahead
 of the archmages (decision 31). Done call: the loop's rule.
 
-**Open questions:** none.
+**Open questions:**
 
-**Watch:** tank healing with one raid healer: by every tank death on `4f95646ef`, raid-duty effective
-healing in its last 15 s was a median 0.00-0.14 of its health, all healing 0.53-0.96. Archmages are
-now last: on `ba0a7ffd7` archmage melee 63/22 (25N/25H), Volley 52/25. Worms now behind zombies for
-ranged: worm melee 95/117. Melee now on held abominations: Gut Spray melee bystander hits 189/227,
-melee deaths to it 30/43. Acid Burst 6/16, with ranged now on 25N zombies. Twisted Nightmares by
-class on `ba0a7ffd7`: paladin 18, druid 14, shaman 10, priest 9 (one build). Decision 30: if 25N
-loses by zombies third across builds, they go back to heroic only.
+1. **Worms ahead of suppressers?** (round 8) Worms now kill the most players before the first tank
+   death: 25N 3-5 a pull, mostly ranged. At 139 of 169 (25N) and 122 of 158 (25H) worm kills a
+   skeleton or suppresser stood within 50 yd, so the bots were on it and never touched the biting
+   worm (141 and 130 never targeted, 10-12 s old). Choice: skeleton, worm, suppresser, zombie
+   (ranged), abomination (held), archmage; or keep worms behind suppressers and zombies.
+   Recommended: ahead. A focused worm dies in about 5 s, so each batch of 8 holds the suppressers
+   back only seconds; the cost is their −10% healing each on her meanwhile.
 
-## Round 7 (traces on `ba0a7ffd7`)
+**Watch:** the raid healer at the first tank death: none in 6 of 28 (25N, all dead) and 5 of 30
+(25H, in 4 the last healer alive, whom the split puts on portals), under 5% mana at 10 of the other
+22 and 9 of 25; in three pulls read it spent 35-50% of its
+casts on her and ran dry at 3:28 and 5:03 (25N). If the walk brings those tanks into reach but they
+still die, its mana is next. Archmages last: Volley 136/118, archmage melee 132/65, Lay Waste 96
+(25N). Decision 30: 25N lost nothing by zombies third on `42a171ef9`. Twisted Nightmares 50 → 43.
 
-**Read:** w137 reports `w137-valithria-dreamwalker-25n-job1.md`, `-25h-job2.md` (30 valid pulls
-each, all listed). Over the 60 traces: deaths by mechanic per composition, `--spray`,
-`--abominations`, `--lives`, peak health and first tank death, shamans' totem casts inside Dream
-State, Twisted Nightmares deaths by class, and damage dealers' live time per `vd.target` pick (now
-in `--adds`).
+## Round 8 (traces on `42a171ef9`)
+
+**Read:** w139 reports `w139-valithria-dreamwalker-25n-job7.md`, `-25h-job8.md` (30 valid pulls
+each, all listed). Over the 60 traces: deaths by mechanic per composition and before the first tank
+death, `--abominations`, `--lives`, `--adds`; each worm kill against the adds within 50 yd and the
+bots' picks then; worm batch sizes; Volley casts, landings and kicks; tank taunts by target; each
+first tank death against the raid healer's yards, mana, casts and healing (now `--tanks`).
 
 **Deaths a pull by mechanic:**
 
-- 25N A: abomination 9.2, zombie 5.2, Lay Waste 2.9, Volley 2.7, worm 2.5, Gut Spray 2.5, archmage
-  melee 1.9; B: 13.9, zombie 4.8, worm 3.1, Lay Waste 2.1, Gut Spray 2.0, archmage 1.8; C: 5.5,
-  zombie 5.0, worm 3.9, Lay Waste 3.1, Gut Spray 3.0, archmage 2.6, Volley 1.6. Kills: iccn13 (A,
-  2 deaths), iccn6 (C, 4), iccn9 (C, 3), at 7:50-8:06.
-- 25H A: abomination 12.0, zombie 6.9, worm 3.8, Gut Spray 2.9, Twisted Nightmares 2.0, Volley 1.5;
-  B: 13.0, zombie 6.9, worm 2.8, Gut Spray 2.6, Twisted Nightmares 1.5; C: 10.1, zombie 7.8, worm
-  5.1, Gut Spray 2.4, Twisted Nightmares 1.6, Lay Waste 1.2.
+- 25N A: Volley 6.1, Lay Waste 5.4, worm 5.0, archmage melee 4.2, abomination 2.6, zombie 1.7; B:
+  abomination 7.4, worm 4.8, archmage 3.5, Volley 3.1, zombie 3.0, Gut Spray 2.7, Lay Waste 2.5; C:
+  worm 7.1, archmage 5.5, Volley 4.4, abomination 4.4, zombie 2.0, Lay Waste 1.7. Kills: iccn13 (A,
+  5 deaths, 7:52), iccn3 (C, 1, 8:08).
+- 25H A: zombie 7.7, worm 6.0, abomination 5.6, Volley 5.2, archmage 2.6, Gut Spray 1.8, Twisted
+  Nightmares 1.7; B: abomination 7.9, zombie 7.1, worm 4.9, Volley 2.8, Gut Spray 2.1; C: zombie
+  8.1, abomination 7.0, worm 4.9, Volley 3.8, archmage 2.5.
+- Before the first tank death: 25N A 13.6 (worm 4.9, archmage 1.9, Volley 1.7), B 8.1 (worm 3.1), C
+  8.1 (worm 4.6); 25H A 13.1 (zombie 4.6, worm 4.6, Twisted Nightmares 1.5), B 5.5 (zombie 2.2,
+  worm 1.5), C 7.6 (zombie 3.8, worm 1.5).
 
-**Previous fix (round 6): Gut Spray worked at 25N in every composition and at 25H A and C; the
-totem block worked.**
+**Previous fix (round 7): worked for abominations in every composition and for 25N zombies.**
 
-- Gut Spray deaths a pull, `a0320f695` → `ba0a7ffd7`: 25N A 3.9 → 2.5, B 3.4 → 2.0, C 3.5 → 3.0;
-  25H A 3.7 → 2.9, B 2.7 → 2.6, C 3.0 → 2.4. Melee bystander hits 25N 341 → 189 (A 60, B 64, C 65),
-  25H 296 → 227 (78, 69, 80); bystander hits by place, 25N cone 200, core 49; 25H 198, 77. Melee
-  deaths to it 25N 44 → 30, 25H 42 → 43. `vd.dodge spray` spans 4858 (25N), 3962 (25H).
-- No damage cost on one build: abomination life median 25N 39 → 36/43/43 s (A/B/C), 25H 46 →
-  36/38/46 s; abomination melee a pull 25N 9.3/11.7/9.1 → 9.2/13.9/5.5, 25H 11.9/11.2/10.2 →
-  12.0/13.0/10.1.
-- Totems: none of 3073 shaman totem casts fell inside Dream State (175 shaman dreams). Shamans'
-  Twisted Nightmares deaths 20 → 10, but paladins' 12 → 18 and druids' 3 → 14, so the total held:
-  47 → 50 (A 1.2 → 2.0, B 1.9 → 1.5, C 1.4 → 1.6).
+- Abomination melee a pull, `ba0a7ffd7` → `42a171ef9`: 25N A 9.2 → 2.6, B 13.9 → 7.4, C 5.5 → 4.4;
+  25H A 12.0 → 5.6, B 13.0 → 7.9, C 10.1 → 7.0. Held by none 238/278 → 95/127. Damage dealers' time
+  on abominations 25N melee 12 → 17%, ranged 7 → 9%, 25H 11 → 19%, 8 → 10%; on archmages 25N 24 →
+  16%, 24 → 12%, 25H 27 → 15%, 15 → 12%. Abomination life 25N 28 s, 25H 41 s.
+- 25N zombie melee A 5.2 → 1.7, B 4.8 → 3.0, C 5.0 → 2.0; ranged time on them 12 → 22%, life 28 →
+  19 s. 25H unchanged as expected (6.9/6.9/7.8 → 7.7/7.1/8.1).
+- Costs, one build so no regression call: worms 95/117 → 169/158 (abominations die sooner, 8 worms
+  each), Volley 52/25 → 136/118, archmage melee 63/22 → 132/65, 25N Lay Waste 81 → 96; Gut Spray
+  75/79 → 49/52. 25N peak 80%+ in 21 → 25 of 30, clean kills 3 → 2.
 
-**Picked: abomination melee (637) and zombie melee (366), through the user's kill-order answers:
-decision 31, and decision 26 extended to normal by decision 30.**
+**Picked: abomination melee (349), through the tank deaths that loose them.** Worms (327) rank
+second and need a kill-order call (question 1).
 
-- Abominations: 238/278 (25N/25H) of the deaths came from one nobody held, 38/64 from its own tank,
-  10/9 from one another tank held. Damage dealers' live time per pick over the 30 pulls: 25N melee
-  archmage 24%, abomination 12%; ranged archmage 24%, abomination 7%; 25H melee 27%, 11%; ranged
-  15%, 8%. Abominations lived a median 36-46 s.
-- Zombies at 25N: ranged spent 12% of their live time on them (25H 23%, where they rank third);
-  they lived a median 28 s (25H 17-19 s), and their killers were 39-51 s old and never targeted
-  (median share 0%; 25H 11-20%).
-- Root cause: `TierOf` (`ValithriaTargets.cpp:40-59` on `ba0a7ffd7`) ranked a held abomination
-  last (5, archmages 4) and a normal zombie last too (5, heroic 2).
+- ~93% of abomination melee came after the first tank death (25N 0.7/0.1/0.1 a pull before it, 25H
+  under 0.5). First tank deaths by blow: abomination 11/13, Gut Spray 4/6, zombie 4/5 (25N/25H).
+- Of 22 (25N) and 25 (25H) first tank deaths with the raid healer alive, the tank stood past 40 yd
+  from it at the death and 5 s before in 9 and 11, mostly 45-65 yd from her (iccn20 Icnuaa 52 yd
+  off for 15 s, icch24 Ichzab 64). In its last 15 s the raid healer healed it a median 0 (within
+  reach 11.7k/17.5k) and cast on her 38/89 times.
+- Root cause: `GetVdHealTarget` (`ValithriaHealers.cpp:240-248` on `42a171ef9`) counted only members
+  within `HEAL_CHECK_RANGE` 40 yd, so a far tank under 85% never sent the raid healer off her, and
+  the heal walk kept it within 36 yd of her. A bug: the raid healer exists to keep the raid up.
 
-**Fix:**
+**Fix** (`ValithriaHealers.cpp`, `ValithriaActions.cpp`, `ValithriaTriggers.cpp`): a raid healer
+heals her only while no tank anywhere is under 85% (others within 40 yd under 65% as before). With a
+tank past 40 yd under 85% and nobody within 40 yd hurt, `GetVdTankToReach` has the heal node walk it
+to 25 yd from the lowest such tank (`MoveTo` on the tank); inside 40 yd the generic heal takes over.
+Reader `--tanks` (in `SUMMARY`), test added.
 
-- `ValithriaTargets.cpp` `TierOf`: skeleton 0, suppresser 1, zombie 2, worm 3, abomination 4,
-  archmage 5, at every difficulty. Zombies stay ranged only, abominations only once a tank holds
-  them.
-- Reader `--adds`: melee and ranged bots' live time per pick, each bot cut at its first death;
-  `TIERS` in the new order; test updated.
+**Next window should show:** in `--tanks`, first tank deaths with the raid healer 40+ yd off under
+9/11 and its healing on them above 0; first tank death later than 25N 7:31, 25H 4:55; abomination
+melee under 144/205. Costs: her 80% mark (25N 25 of 30) and heal-her casts; the raid healer's deaths
+before the first tank death (8/5) and its mana.
 
-**Next window should show:**
-
-- 25N ranged time on zombies up from 12% toward 23%; 25N zombie life under 28 s; zombie melee under
-  150 (25N A/B/C 5.2/4.8/5.0 a pull).
-- Damage dealers' time on abominations above 7-12% and on archmages below 15-27%; abomination life
-  under 36-46 s; abomination melee under 286 (25N) and 351 (25H), held by none under 238/278.
-- Costs, read before any regression call: archmage melee 63/22, Volley 52/25, Mana Void, Column of
-  Frost; worm melee 95/117, now behind zombies for ranged; Acid Burst 6/16; Gut Spray on melee, now
-  on held abominations ahead of archmages (melee bystander hits 189/227, melee deaths to it 30/43).
-  If 25N loses by zombies third across builds, decision 30 sends them back to heroic only.
-
-**Questions for the user:** none.
+**Questions for the user:** question 1 (worms ahead of suppressers), in State.
 
 **Shared code:** none touched.

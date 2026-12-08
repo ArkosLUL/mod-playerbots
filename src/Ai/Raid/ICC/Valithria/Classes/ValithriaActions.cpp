@@ -328,6 +328,9 @@ std::vector<NextAction> IccValithriaInnervateAction::getPrerequisites()
 
 bool IccValithriaHealAction::Execute(Event /*event*/)
 {
+    if (Player* tank = GetVdTankToReach(botAI))
+        return MoveTo(tank, HEAL_WALK_TO, MovementPriority::MOVEMENT_COMBAT);
+
     Creature* valithria = GetVdHealTarget(botAI);
     if (!valithria)
         return false;

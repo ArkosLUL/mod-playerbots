@@ -51,7 +51,7 @@ bool IccValithriaVoidTrigger::IsActive()
     return GetVdVoidStep(botAI, spot);
 }
 
-bool IccValithriaHealTrigger::IsActive() { return GetVdHealTarget(botAI) != nullptr; }
+bool IccValithriaHealTrigger::IsActive() { return GetVdTankToReach(botAI) || GetVdHealTarget(botAI); }
 
 bool IccValithriaInnervateTrigger::IsActive() { return GetVdInnervateTarget(botAI) != nullptr; }
 
