@@ -20,6 +20,8 @@
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
     blood_queen_lana_thel.py <file> --defensives  tank buttons and calls to a human tank
+    blood_queen_lana_thel.py <file> --loose       each stretch she struck a player who is no tank: whom, her main
+                                                  tank then and its immunity, deaths to her melee or Blood Mirror
     blood_queen_lana_thel.py <file> --covers      each Bloodbolt Whirl: raid cooldowns cast and held for a later one;
                                                   casts outside a Whirl
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
@@ -89,6 +91,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import icecrown_citadel as icc  # noqa: E402
+from raidobs import geometry  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, resolve_guids, silent_keys  # noqa: E402
@@ -158,6 +161,9 @@ COVER_SPELLS = {31821: "Aura Mastery", 64205: "Divine Sacrifice", 51052: "Anti-M
 # cast names, any rank
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
+IMMUNITIES = {642: "Divine Shield", 1022: "Hand of Protection", 5599: "Hand of Protection",
+              10278: "Hand of Protection", 45438: "Ice Block"}
+LOOSE_NAMES = 4
 
 
 def mine(trace: Trace) -> bool:
@@ -907,6 +913,74 @@ def show_defensives(trace: Trace) -> None:
                                                     for rec in calls))
 
 
+def loose_rows(trace: Trace) -> list[dict]:
+    end = icc.pull_end(trace)
+    queens = {guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN}
+    roster = roster_guids(trace)
+    roles = holder_spans(trace, "bql.tank", end)
+    dead = first_deaths(trace)
+    shields = [(IMMUNITIES[spell], player, start, stop) for spell in IMMUNITIES
+               for player, start, stop in aura_windows(trace, (spell,))]
+    frames = geometry.frames(trace)
+    runs: list[dict] = []
+    open_run = None
+    for index, snap in enumerate(frames):
+        row = next((row for row in snap.get("u", []) if row[0] in queens and len(row) >= 8 and row[5] > 0), None)
+        victim = row[7] if row else 0
+        if not victim or victim not in roster or trace.role(victim) == "tank":
+            open_run = None
+            continue
+        stop = frames[index + 1]["t"] if index + 1 < len(frames) else end
+        if open_run is None:
+            open_run = {"start": snap["t"], "held": []}
+            runs.append(open_run)
+        open_run["stop"] = stop
+        if not open_run["held"] or open_run["held"][-1] != victim:
+            open_run["held"].append(victim)
+
+    deaths = []
+    for death in death_records(trace):
+        spell = killing_spell(death)
+        if spell == BLOOD_MIRROR_DAMAGE:
+            deaths.append((death["t"], "Blood Mirror"))
+        elif spell == 0 and death.get("killer") in queens:
+            deaths.append((death["t"], "melee"))
+    for run in runs:
+        start = run["start"]
+        holders = [guid for guid, spans in roles.items() if held_at(spans, start) == "1"]
+        main = next((guid for guid in holders if dead.get(guid, end + 1) > start), holders[0] if holders else None)
+        run["main"] = main
+        run["alive"] = main is not None and dead.get(main, end + 1) > start
+        run["immune"] = next((name for name, player, held_start, held_stop in shields
+                              if player == main and held_start - WINDOW_LEAD_MS <= start <= held_stop), None)
+        run["deaths"] = collections.Counter(label for when, label in deaths
+                                            if start <= when <= run["stop"] + OUTCOME_SLACK_MS)
+    return runs
+
+
+def show_loose(trace: Trace) -> None:
+    if refuse(trace, "LOOSE"):
+        return
+    rows = loose_rows(trace)
+    if not rows:
+        print("  she never struck a player who is no tank")
+        return
+    print(f"  {len(rows)} stretch(es) she struck a player who is no tank: whom, her bql.tank main tank then and its"
+          " immunity, deaths to her melee or Blood Mirror\n")
+    for row in rows:
+        held = [f"{trace.name(guid)} ({trace.role(guid)})" for guid in row["held"]]
+        if len(held) > LOOSE_NAMES:
+            held = held[:LOOSE_NAMES] + [f"+{len(held) - LOOSE_NAMES}"]
+        if row["main"] is None:
+            main = "no main tank"
+        else:
+            state = row["immune"] or ("alive" if row["alive"] else "dead")
+            main = f"main {trace.name(row['main'])} {state}"
+        died = f"  died {counted(row['deaths'])}" if row["deaths"] else ""
+        print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {' -> '.join(held)}  {main}"
+              f"{died}")
+
+
 def cover_rows(trace: Trace) -> tuple[list[dict], list[tuple[int, int, str]]]:
     end = icc.pull_end(trace)
     roster = roster_guids(trace)
@@ -982,6 +1056,8 @@ SECTIONS = (
     ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
     ("splash", "each regular Twilight Bloodbolt volley: the players each bolt's splash hit", show_splash),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
+    ("loose", "each stretch she struck a player who is no tank: her main tank then, its immunity, the deaths",
+     show_loose),
     ("covers", "each Bloodbolt Whirl: raid cooldowns cast and held for a later one; casts outside a Whirl",
      show_covers),
     ("cheats", "this encounter's cheat uses", show_cheats),

@@ -420,3 +420,90 @@ build: no design at 8 of 10 clean at 25H waives her 25H done rule (decision
 carrier there.
 
 Previous verdict: r4 keeper fix works, mirror keep partial (above).
+
+## Round 6 (build `71b843665`)
+
+Read: `w138-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
+`-10n-job5.md`, `-10h-job6.md`; all 60 25-man traces by scratch scans (raid
+cooldown casts against the Whirls, deaths and players under 25% per Whirl,
+direct-heal overheal by the target's health before it, healer casts in the
+first 10 s, brake time, a heal-hold replay, 10-man Whirl gaps) and `--splash`,
+`--fear` through the reader; row by row `631_111` (icch13), `631_96`
+(icch22), `631_92` (icch2).
+
+**r5 verdict, per design:** decision 34 works at the first fear (no keeper
+ward there, 0 of 60) and at 25N (second-fear carriers dead within 12 s 1 of
+25); at 25H 13 of 25, 8 in the Whirl collapse (Shroud, bolt, splash), 5
+feared with no ward, the keeper alive and unspent. Decision 35 partial
+(State); 25N kills 5:04-5:25, median 5:14, unchanged.
+
+**Deaths by mechanic:** 25N Shroud 50, her melee 9, Twilight Bloodbolt 7,
+Swarming Shadows 5, Blood Mirror 3, Bite 2, Splash 1, Consecration from a
+mind-controlled paladin 1. 25H Shroud 362, Blood Mirror 156, Twilight
+Bloodbolt 142 (Whirl 89, regular 53), her melee 102, Splash 56, Swarming
+Shadows 49, Delirious Slash 32, Bite 18, Pact 16, vampires' spells 9.
+
+**Guides against the code** (WT = Warcraft Tavern 10/25, WH = Wowhead; paths
+under `src/Ai/Raid/ICC/BloodQueen/`; core = `boss_blood_queen_lana_thel.cpp`):
+
+| Tactic | Guide | Strategy (file:line) | Verdict |
+|---|---|---|---|
+| Pact | pre-picked spot near the middle (WT) | spot 1, 6 yd south of the centre (`Jobs/BloodQueenCommon.h:46`, `Jobs/BloodQueenPact.cpp:31`) | matches |
+| Spread | 6 yd always; melee in 2-3 small stacks (WT) | 7.5 yd lattice (`Jobs/BloodQueenCommon.h:69`); five groups (`Jobs/BloodQueenStands.cpp:145`) | matches (five by decision 35) |
+| Swarming Shadows | to a room edge, away from the Pact spot (WT, WH) | wall lanes (`Jobs/BloodQueenShadows.cpp:60`) | matches |
+| Incite Terror | Tremor; priests Fear Ward self, then Mass Dispel; racials (WT, WH) | `Jobs/BloodQueenStands.cpp:367`; `Jobs/BloodQueenFear.cpp:244`, `:340`, keeper `:127`; racials `src/Ai/Base/Strategy/RacialsStrategy.cpp:66,72` | matches |
+| Re-spread for the Whirl | back to 6 yd after the fear (WT, WH) | air nodes until 3 s after the Whirl (`Jobs/BloodQueenStands.cpp:436`) | matches |
+| Raid cooldowns | save them for the Whirl (WT); Divine Guardian, Aura Mastery + Shadow Resistance Aura, Divine Hymn (WH) | class nodes held only over the Whirl's lead-in (`BloodQueenDefinition.cpp:84`); 25H Divine Hymn 49 casts outside a Whirl, 1 at one | bug, fixed this round |
+| Personal cooldowns | over the Whirl (WH) | `Classes/BloodQueenActions.cpp:186` | matches |
+| Shadow resistance | Mark of the Wild (WH) | a druid per design; Shadow Resistance Aura (`Jobs/BloodQueenCommon.cpp:124`) | matches |
+| Heroism | at 16 vampires, about 4:30 (WH) | 16 (10-man 8) or 4:40 (`Jobs/BloodQueenCommon.cpp:108`) | matches |
+| First bite | highest threat but the tanks (WH); tanks top two on threat (WT) | core skips only her victim and the 70821 holder (core:130); tanks and mirror braked until the first vampire (`Jobs/BloodQueenTargets.cpp:84`) | matches |
+| Bite order | top single-target DPS first, descending; ranged slightly ahead; stay near your next biter (WH); never a healer (WT) | damage dealers, then tanks and mirror, then healers, nearest first (`Jobs/BloodQueenBites.cpp:25`, `:83`) | differs, question |
+| Tanks in the air phase | stay put (WT, WH) | main tank on the tank spot (`Jobs/BloodQueenStands.cpp:540`); the mirror takes an air node (`:553`) | differs, question |
+| Mirror at the landing | nearest the main tank (WH) | mirror stand on the main tank (`Jobs/BloodQueenStands.cpp:558`) | matches |
+| Delirious Slash | on the off-tank (WT, WH) | core takes the off-tank within 10 yd (core:410); the mirror stands on the main tank | matches |
+| Tank defensives | for the end (WH) | under 40% or the last minute (`Jobs/BloodQueenDefensives.cpp:169`) | matches |
+| Beacon of Light | two holy paladins beacon each tank (WH) | the class beacon on a tank (`src/Ai/Class/Paladin/Strategy/HealPaladinStrategy.cpp:29`); at most one holy paladin per design | differs, question |
+| Healers | 4-6 at 25, 1-3 at 10 (WT, WH) | 4 and 2 | matches |
+
+**Failure picked: Shroud of Sorrow, the 25H collapse after the second
+Whirl.** Per 25H pull, means: deaths within 12 s of the first Whirl 0.70,
+players under 25% at its worst snapshot 1.8; at the second 4.47 and 4.1. Raid
+cooldowns cast at 25H, outside a Whirl/at one: Divine Hymn 49/1 (two priests
+at 0:06-0:14 in most pulls), Divine Sacrifice 70/25, Aura Mastery 40/36, Tranquility 0/21;
+at the second Whirl nearly none, e.g. `631_92`: Divine Sacrifice and Aura
+Mastery at 2:12-2:13, Aura Mastery alone at the first Whirl, nothing at the
+second. Root cause: `IsBqlWhirlCoverHeld` (`Jobs/BloodQueenDefensives.cpp`)
+blocked the class cover nodes only between the Whirl aura and its first bolt
+(`RaidHitLeadIn`), so the generic healer and paladin nodes spent every cover
+on any group damage; and the deal (`RaidDefensive.cpp` `Deal`) hands out
+every ready cover at the first Whirl, where a 2 min one cannot come back for
+the second 103 s later.
+
+**Fix** (BQL files only):
+
+- `IsBqlClassCoverHeld` blocks the class cover nodes while she is live and a
+  Whirl before Berserk is ahead (this one until 3 s after it, or a next one
+  estimated before Berserk); after the last one they run free.
+- `GetBqlWhirlCover`: a dealt cover waits (`bql.coversave` `1`) when its
+  cooldown (talents applied) outlasts the time to the next Whirl
+  (`nextWhirlMs`, the Whirl's first sight plus the next air timer plus the
+  3 s walk, `BloodQueenTick.cpp`) and that Whirl comes before Berserk, unless
+  it is a channel or another living bot holds a ready one of its kind (Divine
+  Guardian talent, own Shadow Resistance Aura for Aura Mastery): the deal
+  hands out one of each kind per Whirl. At 25 the first Whirl gets the Hymn
+  and Tranquility, the second Aura Mastery, Divine Sacrifice, Anti-Magic Zone
+  and a second priest's Hymn; at 10 every 2 min cover reaches both.
+- Reader `--covers` with tests. Same code at 10/25, normal/heroic, with or
+  without a player (a human's covers were never dealt). Shared code: none.
+
+**Next window should show:** `--covers` no raid cooldown outside a Whirl
+before the last one, at 25 Aura Mastery and Divine Sacrifice at the second
+Whirl with `bql.coversave` at the first; at 10 the 2 min covers at both;
+25H deaths within 12 s of the second Whirl under 4.5 per pull and of the
+first no worse than 0.7; 25H players alive at 4:30 up (`--pace`); 25N still 8
+of 10 clean per design. A first Whirl at 25H much worse without the 2 min
+covers argues for splitting them instead.
+
+Previous verdict: r5 keeper fix works except at 25H's second fear; five
+melee groups partial (above).

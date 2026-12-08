@@ -161,6 +161,17 @@ bool IsBqlOpeningHold(PlayerbotAI* botAI)
     return st && OpeningHold(*st, botAI->GetBot());
 }
 
+bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    if (!st || RoleOf(*st, botAI->GetBot()) != TankRole::Main)
+        return false;
+
+    IccBqlPhase const phase = PhaseOf(queen);
+    return phase == IccBqlPhase::Ground || (phase == IccBqlPhase::Air && st->whirlSeen);
+}
+
 char const* GetBqlTankStance(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);

@@ -19,6 +19,7 @@ void NoteOpeningHold(BqlState const& st, Player* bot);
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
 char const* GetBqlTankStance(PlayerbotAI* botAI);
 bool IsBqlOpeningHold(PlayerbotAI* botAI);
+bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI);
 }
 
 #endif

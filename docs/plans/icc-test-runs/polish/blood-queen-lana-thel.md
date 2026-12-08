@@ -17,50 +17,57 @@ tanks, 4 healers; 10 2 tanks, 2 healers. Reader
 (25k at 25H), 25-35k from behind. From 2.5 s, every 2.5 s, Blood Mirror links
 her victim to the nearest other alive player (70838), who takes each hit again
 after the victim's mitigation (70821): the bot mirror tank (A: blood DK, B and
-C: bear druid) must be that player all fight. Shroud of Sorrow ticks every 2 s
-on the whole raid (25H 4889); at 25H healers run dry at 2:03-4:07, and direct
-heals collide (in raids the shared `PartyMemberToHeal` never skips a member
-another healer is already healing: 85% overheal on raid members at 90% or
-more). Air phase at 2:07, then 100 s after she reaches the centre (her walk
-2.6-3.7 s, Incite Terror at its end, Bloodbolt Whirl at the top about 7 s
-later: 3 ticks 2 s apart, bolts landing up to 2.5 s after the channel; she
-lands about 11.8 s after the cast). Whirls at 25 come at 2:17 and 3:59-4:00
-(102-103 s apart, under the 2 min cooldown of Aura Mastery, Divine Sacrifice
-and Anti-Magic Zone), at 10 at 2:14 and 4:17 (122.5 s). The second is the 25H
-killer: 4.5 deaths per pull within 12 s against 0.7 at the first. On 25-man the
-last Swarming Shadows warning comes 7.9-9.9 s before the first fear and
-1.6-3.1 s before the second. Each air phase stalls her health about 20 s
-(~4%). Bites from 0:15, Berserk at 5:30; 25N kills land at 5:04-5:25 (median
-5:14). Boss health is ×1.3 on this server (`configurationOverrides`
+C: bear druid) must be that player all fight. Main tanks: A and C protection
+paladin, B warrior. An immune victim loses her (core threat suppression): a
+main tank's Divine Shield turns her on the next on threat, a damage dealer,
+for up to 12 s, Blood Mirror following her victim. Shroud of Sorrow ticks
+every 2 s on the whole raid (25H 4889, about 30% resisted), 69% of the damage
+the 25H raid takes before 4:00; 25H healers run dry at 2:10-4:50 (B first),
+Divine Plea comes late (first about 2:02), and direct heals collide (in raids
+the shared `PartyMemberToHeal` never skips a member another healer is already
+healing; Holy Light overheals 46-58%). Air phase at 2:07, then 100 s after she
+reaches the centre (her walk 2.6-3.7 s, Incite Terror at its end, Bloodbolt
+Whirl at the top about 7 s later: 3 ticks 2 s apart, bolts landing up to 2.5 s
+after the channel; she lands about 11.8 s after the cast). Whirls at 25 come
+at 2:17 and 3:59-4:00 (102-103 s apart, under the 2 min cooldown of Aura
+Mastery, Divine Sacrifice and Anti-Magic Zone), at 10 at 2:14 and 4:17
+(122.5 s). The second was the 25H killer until r6 (deaths per pull within
+12 s 4.5, now 1.6; the first 0.4). On 25-man the last Swarming Shadows warning
+comes 7.9-9.9 s before the first fear and 1.6-3.1 s before the second. Each
+air phase stalls her health about 20 s (~4%). Bites from 0:15, Berserk at
+5:30; 25N kills land at 5:04-5:25 (median 5:14). Boss health is ×1.3 on this
+server (`configurationOverrides`
 `AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_*BOSS_HEALTH`). Twilight Bloodbolt (4 at
 25, 2 at 10) goes to random players but her victim, the off-tank and Pact
 members, and splashes 6 yd, never its own target.
 
-**Compositions on `71b843665`** (10 pulls per design): 25N clean A 10, B 9, C
-9 (iccn8 B Berserk at 1.9% with 21 alive, iccn30 C Berserk at 10.4% with 25
-alive): 25N meets its rule a third build running. 25H 0 kills of 30, wipes
-4:36-5:53; best icch13 and icch22: 25 alive at 5:00, her at 5.2% and 8.3% at
-Berserk. 10N and 10H cut short by a server crash (2 valid 10N pulls: a clean
-B kill, a C wipe; no 10H). 25N B over five builds: 9, 7, 9, 10, 9 clean.
+**Compositions on `b377e9b0b`** (10 pulls per design): 25N clean A 9, B 9, C
+9 (iccn19 A a kill with 23 deaths, iccn29 B and iccn15 C wipes): 25N meets
+its rule a fourth build running. 25H 0 kills of 30, wipes 3:44-5:58; best
+icch7: 25 alive at 5:00, her at 3.8% at Berserk. 10N check passed on
+`42a171ef9`; 10H 0 of 30, median wipe 3:58 (4:37 on `42a171ef9`; A's deaths
+before the first Whirl 6 to 24, 10 in icch16: one build, no regression
+called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
 
-**Open failures, ranked** (deaths across the 60 pulls on `71b843665`):
+**Open failures, ranked** (deaths across the 90 pulls on `b377e9b0b`, 25N /
+25H / 10H):
 
-1. Shroud of Sorrow 412 (25N 50, the two Berserk wipes; 25H 362): the 25H
-   collapse after the second Whirl, healers dry and raid cooldowns spent at
-   the pull or the first Whirl. Picked r6.
-2. Blood Mirror 159 (25N 3, 25H 156): after the mirror's death. At 25H 5 of
-   30 mirrors died at 0:06-0:07 to two mirrored hits (23.6k, 28.7k in 2.5 s
-   on about 59k) while healers walked to their nodes, casting only HoTs on
-   the main tank.
-3. Twilight Bloodbolt 25H 142 (Whirl 89, regular 53), 25N 7; Splash 25H 56.
-4. Her melee 25H 102, 25N 9; Delirious Slash 25H 32.
-5. Swarming Shadows 25H 49, 25N 5: at 25H's second fear 5 carriers feared
-   with no guard or ward died within 12 s (4 to their own shadows), the
-   keeper alive and its ward unspent each time; cause unread. Picked r2 and
-   r4; a third failing pick makes it stuck.
-6. 25H damage: the two pulls alive at 5:00 still ended 5-8% short. Ranged
-   braked up to 38-69 s per 25H pull (warlocks; none at 25N).
-7. Singles at 25H: Bite 18, Pact 16, mind-controlled vampires' spells 9.
+1. Shroud of Sorrow 573 (50 / 372 / 151): the 25H collapse at 4:00-5:30 (753
+   of about 1000 deaths), healers dry. Picked r1 (mana) and r6 (covers).
+2. Blood Mirror 247 (18 / 197 / 32): at 25H the mirror tank dies first
+   (4:14-4:26 in 9 of 30 pulls, 2:36-3:14 in 7, 0:06-0:53 in 3), then the
+   main tank, healers spending 0-7 of their 15-40 casts in its last 10 s on
+   it (question 4). Picked r1 and r4.
+3. Her melee 150 (10 / 106 / 34), Delirious Slash 56 (2 / 43 / 11): the main
+   tank's Divine Shield put her on the raid, `--loose` 25H 22 stretches in 9
+   pulls, 19 melee and 11 Blood Mirror deaths; 25N iccn15 1. Picked r7.
+4. Twilight Bloodbolt regular 89 (3 / 61 / 25), Whirl 59 (2 / 32 / 25);
+   Splash 74 (7 / 58 / 9).
+5. Swarming Shadows 98 (10 / 45 / 43): at 10H the first fear catches a
+   carrier with no guard, and a 10-man roster's one priest keeps no ward.
+   Picked r2 and r4; a third failing pick makes it stuck.
+6. 25H damage: the best pulls end 3-6% short at Berserk.
+7. Singles: Pact 10H 18, 25H 5 or more; Bite 25H 12, 25N 1.
 
 **Fixes in place:**
 
@@ -77,15 +84,18 @@ B kill, a C wipe; no 10H). 25N B over five builds: 9, 7, 9, 10, 9 clean.
   5 yd of the main tank. Partial.
 - r5, decision 34: the keeper wards, at any fear, the nearest other carrier
   with no guard whose trail outlasts the fear by 0.5 s. Works at the first
-  fear and at 25N; partial at 25H (item 5).
+  fear and at 25N; partial at 25H.
 - r5, decision 35: five melee groups, `GROUP_SPACING` 7.49, ground nodes
   near a group spot given up. Partial: a bolt on a still melee splashes 1.42
-  others at 25N, 1.51 at 25H (from 2.22, 2.09); 25H melee Splash deaths
-  outside the Whirls 35 (from 31); 25N kill median unchanged.
+  others at 25N, 1.51 at 25H (from 2.22, 2.09).
 - r6: class raid-cover nodes held while a Whirl before Berserk is ahead; a
   dealt cover that would not be back for the next Whirl waits for it unless
   another bot holds a ready one of its kind or it is a channel
-  (`bql.coversave`); reader `--covers`. Verdict pending.
+  (`bql.coversave`); reader `--covers`. Works: deaths within 12 s of the
+  second Whirl per 25H pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2.
+- r7: the main tank's Divine Shield blocked on the ground and once her Whirl
+  starts (`icc bql main tank bubble hold`); reader `--loose`. Verdict
+  pending.
 
 **Tried and rejected:**
 
@@ -95,6 +105,11 @@ B kill, a C wipe; no 10H). 25N B over five builds: 9, 7, 9, 10, 9 clean.
   left at the first fear spent the second fear's ward.
 - A healer hold on topped-up targets (raid 85%, tank 90%) for 25H mana: by
   replay it holds few casts and loses more effective healing than it saves.
+- Both tanks put over the air phase (the guides): on the main tank each
+  would take the other's bolt splash; the mirror keeps an air node, back on
+  the main tank for the landing.
+- A Beacon of Light per tank from two holy paladins (Wowhead): no design has
+  two, and decision 8 keeps four healers.
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
 buff off; 7, two tanks; 8, four healers at 25 (keep making them perform, mana
@@ -106,114 +121,102 @@ fear the keeper wards the first fear target without a ward; 35, five melee
 groups at every difficulty; 40 (replaces 20's waiver), her 25H target stays
 8 kills of 10 per design, deaths not counted; check the strategy against the
 guides. Done call: 25N 8 of 10 clean per design (met on `98994c87b`,
-`6e1e78f04`, `71b843665`), 25H 8 kills of 10 per design, then the 10N and
-10H checks (clean kills).
+`6e1e78f04`, `71b843665`, `b377e9b0b`), 25H 8 kills of 10 per design, then
+the 10N (passed on `42a171ef9`) and 10H checks (clean kills).
 
-**Open questions** (from the round 6 guide check), each with my
-recommendation:
+**Open questions**, each with my recommendation (1-3 from round 6, with the
+user):
 
 1. Bite order: the guides bite the top single-target damage dealers first,
    in descending order; the code bites the nearest damage dealer. Recommend:
    the one with the most damage done on her so far that the biter reaches in
-   its 10 s, nearest as the tie-break, at every difficulty: the 25H kills are
-   5-8% short at Berserk.
-2. The mirror takes an air node over the Whirl; the guides keep tanks put.
-   Recommend keep: on the main tank each takes the other's bolt splash too,
-   and r4 brings it back for the landing.
-3. Beacon of Light from two holy paladins, one per tank (Wowhead).
-   Recommend no: no design has two holy paladins, and decision 8 keeps four
-   healers.
-4. Heal collisions: in raids the shared `PartyMemberToHeal.cpp:85` sends
+   its 10 s, nearest as the tie-break, at every difficulty: the 25H pulls
+   end 3-6% short at Berserk.
+2. Heal collisions: in raids the shared `PartyMemberToHeal.cpp:85` sends
    every healer to the lowest member. Recommend: raid healers skip a member
    another healer's direct heal is already on, as outside raids, tried for
    one ICC window first since it is shared code.
-5. Threat redirection: Misdirection and Tricks on the main tank on cooldown,
+3. Threat redirection: Misdirection and Tricks on the main tank on cooldown,
    as decision 19 does at Festergut, since 25H ranged sit braked up to
    38-69 s per pull. Recommend yes, at every difficulty.
+4. A healer on the mirror tank: at 25H it dies first, before the main tank,
+   its healers spending 0-7 of 15-40 casts in its last 10 s on it. Recommend:
+   one direct healer per design keeps the mirror as its first target while
+   it lives, at every difficulty; not the disc priest, as an absorb misses
+   the mirrored share.
 
-## Round 6 (build `71b843665`)
+## Round 7 (build `b377e9b0b`)
 
-Read: `w138-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
-`-10n-job5.md`, `-10h-job6.md`; all 60 25-man traces by scratch scans (raid
-cooldown casts against the Whirls, deaths and players under 25% per Whirl,
-direct-heal overheal by the target's health before it, healer casts in the
-first 10 s, brake time, a heal-hold replay, 10-man Whirl gaps) and `--splash`,
-`--fear` through the reader; row by row `631_111` (icch13), `631_96`
-(icch22), `631_92` (icch2).
+Read: `w140-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
+`-10h-job5.md`; all 90 traces by scratch scans (deaths by mechanic and around
+each Whirl, players under 25%, alive per minute, healer mana and casts by
+target, overheal by spell, damage taken by source before 4:00, her victim
+after each tank death, the main tank's immunity buttons) and `--covers`,
+`--defensives`, `--loose` through the reader; row by row `631_113`
+(icch13), `631_80` (iccn15), `631_104` (icch27).
 
-**r5 verdict, per design:** decision 34 works at the first fear (no keeper
-ward there, 0 of 60) and at 25N (second-fear carriers dead within 12 s 1 of
-25); at 25H 13 of 25, 8 in the Whirl collapse (Shroud, bolt, splash), 5
-feared with no ward, the keeper alive and unspent. Decision 35 partial
-(State); 25N kills 5:04-5:25, median 5:14, unchanged.
+**r6 verdict, per design: works.** 25H deaths within 12 s of the second
+Whirl per pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2, of the first 0.7 to
+0.4; players under 25% at the second 4.1 to 3.1. Alive at 4:30 A 15.8 to
+21.6, B 7.6 to 12.2, C 9.7 to 14.5; at 5:00 A 10.7 to 17.0, B 1.8 to 0.4, C
+5.5 to 9.2. `--covers` as designed, e.g. icch1: Divine Hymn, Tranquility and
+Divine Sacrifice at the first Whirl, Aura Mastery and Divine Sacrifice at
+the second, the saves held. 25N clean 9, 9, 9.
 
-**Deaths by mechanic:** 25N Shroud 50, her melee 9, Twilight Bloodbolt 7,
-Swarming Shadows 5, Blood Mirror 3, Bite 2, Splash 1, Consecration from a
-mind-controlled paladin 1. 25H Shroud 362, Blood Mirror 156, Twilight
-Bloodbolt 142 (Whirl 89, regular 53), her melee 102, Splash 56, Swarming
-Shadows 49, Delirious Slash 32, Bite 18, Pact 16, vampires' spells 9.
+**Deaths by mechanic:**
 
-**Guides against the code** (WT = Warcraft Tavern 10/25, WH = Wowhead; paths
-under `src/Ai/Raid/ICC/BloodQueen/`; core = `boss_blood_queen_lana_thel.cpp`):
-
-| Tactic | Guide | Strategy (file:line) | Verdict |
+| Mechanic | 25N | 25H | 10H |
 |---|---|---|---|
-| Pact | pre-picked spot near the middle (WT) | spot 1, 6 yd south of the centre (`Jobs/BloodQueenCommon.h:46`, `Jobs/BloodQueenPact.cpp:31`) | matches |
-| Spread | 6 yd always; melee in 2-3 small stacks (WT) | 7.5 yd lattice (`Jobs/BloodQueenCommon.h:69`); five groups (`Jobs/BloodQueenStands.cpp:145`) | matches (five by decision 35) |
-| Swarming Shadows | to a room edge, away from the Pact spot (WT, WH) | wall lanes (`Jobs/BloodQueenShadows.cpp:60`) | matches |
-| Incite Terror | Tremor; priests Fear Ward self, then Mass Dispel; racials (WT, WH) | `Jobs/BloodQueenStands.cpp:367`; `Jobs/BloodQueenFear.cpp:244`, `:340`, keeper `:127`; racials `src/Ai/Base/Strategy/RacialsStrategy.cpp:66,72` | matches |
-| Re-spread for the Whirl | back to 6 yd after the fear (WT, WH) | air nodes until 3 s after the Whirl (`Jobs/BloodQueenStands.cpp:436`) | matches |
-| Raid cooldowns | save them for the Whirl (WT); Divine Guardian, Aura Mastery + Shadow Resistance Aura, Divine Hymn (WH) | class nodes held only over the Whirl's lead-in (`BloodQueenDefinition.cpp:84`); 25H Divine Hymn 49 casts outside a Whirl, 1 at one | bug, fixed this round |
-| Personal cooldowns | over the Whirl (WH) | `Classes/BloodQueenActions.cpp:186` | matches |
-| Shadow resistance | Mark of the Wild (WH) | a druid per design; Shadow Resistance Aura (`Jobs/BloodQueenCommon.cpp:124`) | matches |
-| Heroism | at 16 vampires, about 4:30 (WH) | 16 (10-man 8) or 4:40 (`Jobs/BloodQueenCommon.cpp:108`) | matches |
-| First bite | highest threat but the tanks (WH); tanks top two on threat (WT) | core skips only her victim and the 70821 holder (core:130); tanks and mirror braked until the first vampire (`Jobs/BloodQueenTargets.cpp:84`) | matches |
-| Bite order | top single-target DPS first, descending; ranged slightly ahead; stay near your next biter (WH); never a healer (WT) | damage dealers, then tanks and mirror, then healers, nearest first (`Jobs/BloodQueenBites.cpp:25`, `:83`) | differs, question |
-| Tanks in the air phase | stay put (WT, WH) | main tank on the tank spot (`Jobs/BloodQueenStands.cpp:540`); the mirror takes an air node (`:553`) | differs, question |
-| Mirror at the landing | nearest the main tank (WH) | mirror stand on the main tank (`Jobs/BloodQueenStands.cpp:558`) | matches |
-| Delirious Slash | on the off-tank (WT, WH) | core takes the off-tank within 10 yd (core:410); the mirror stands on the main tank | matches |
-| Tank defensives | for the end (WH) | under 40% or the last minute (`Jobs/BloodQueenDefensives.cpp:169`) | matches |
-| Beacon of Light | two holy paladins beacon each tank (WH) | the class beacon on a tank (`src/Ai/Class/Paladin/Strategy/HealPaladinStrategy.cpp:29`); at most one holy paladin per design | differs, question |
-| Healers | 4-6 at 25, 1-3 at 10 (WT, WH) | 4 and 2 | matches |
+| Shroud of Sorrow | 50 | 372 | 151 |
+| Blood Mirror | 18 | 197 | 32 |
+| Her melee | 10 | 106 | 34 |
+| Twilight Bloodbolt, regular / Whirl | 3 / 2 | 61 / 32 | 25 / 25 |
+| Bloodbolt Splash | 7 | 58 | 9 |
+| Swarming Shadows | 10 | 45 | 43 |
+| Delirious Slash | 2 | 43 | 11 |
+| Vampiric Bite | 1 | 12 | - |
+| Pact of the Darkfallen | - | 5+ | 18 |
 
-**Failure picked: Shroud of Sorrow, the 25H collapse after the second
-Whirl.** Per 25H pull, means: deaths within 12 s of the first Whirl 0.70,
-players under 25% at its worst snapshot 1.8; at the second 4.47 and 4.1. Raid
-cooldowns cast at 25H, outside a Whirl/at one: Divine Hymn 49/1 (two priests
-at 0:06-0:14 in most pulls), Divine Sacrifice 70/25, Aura Mastery 40/36, Tranquility 0/21;
-at the second Whirl nearly none, e.g. `631_92`: Divine Sacrifice and Aura
-Mastery at 2:12-2:13, Aura Mastery alone at the first Whirl, nothing at the
-second. Root cause: `IsBqlWhirlCoverHeld` (`Jobs/BloodQueenDefensives.cpp`)
-blocked the class cover nodes only between the Whirl aura and its first bolt
-(`RaidHitLeadIn`), so the generic healer and paladin nodes spent every cover
-on any group damage; and the deal (`RaidDefensive.cpp` `Deal`) hands out
-every ready cover at the first Whirl, where a 2 min one cannot come back for
-the second 103 s later.
+**The 25H collapse now** comes at 4:00-5:30. Before 4:00 the raid takes
+Shroud 68.7% of its damage, Blood Mirror 9.8%, tank melee 7.5%, Bloodbolt
+6.3%, Splash 2.9%. The mirror tank dies first (see Open failures 2), with
+Beacon of Light on it overhealing 47-62% while the other healers keep off it:
+question 4.
 
-**Fix** (BQL files only):
+**Failure picked: the main tank's Divine Shield.** icch13 (A) row by row:
+at 2:34.843 the main tank Ichnaa, a paladin, takes a 25.0k melee hit at
+56.9%; at 2:34.970 `bql.defensive` offers Divine Protection, but the generic
+critical-health `divine shield` (`GenericPaladinStrategy.cpp:25`,
+`ACTION_EMERGENCY`, over the BQL ladder at `ACTION_RAID + 9`) casts first,
+Lay on Hands on cooldown; at 2:34.971 Blood Mirror leaves the mirror tank;
+from 2:35.686 her victim is the mage Ichnaq, then Ichnak, Ichnar and Ichnao,
+the BQL taunt at 2:35.838 holding her about 3 s. `--loose`: four stretches
+over 11 s, 3 melee and 3 Blood Mirror deaths. The same at icch27 2:38.9,
+iccn15 2:37.8, icch18 2:55 and icch15 2:49; most other bubbles fell at about
+10% health at 4:30-5:39. Over the window, under the main tank's Divine
+Shield: 25H 22 stretches in 9 pulls, 55.5 s, 19 melee and 11 Blood Mirror
+deaths; 25N 3 in iccn15 (C, a wipe), 1 melee death; 10H none. Root cause:
+the core suppresses an immune victim's threat, so she turns on the next on
+threat until the bubble ends; nothing in the fight held the bubble back.
+Precedent: `sartharion main tank bubble hold` (`SartharionDefinition.cpp:116`).
 
-- `IsBqlClassCoverHeld` blocks the class cover nodes while she is live and a
-  Whirl before Berserk is ahead (this one until 3 s after it, or a next one
-  estimated before Berserk); after the last one they run free.
-- `GetBqlWhirlCover`: a dealt cover waits (`bql.coversave` `1`) when its
-  cooldown (talents applied) outlasts the time to the next Whirl
-  (`nextWhirlMs`, the Whirl's first sight plus the next air timer plus the
-  3 s walk, `BloodQueenTick.cpp`) and that Whirl comes before Berserk, unless
-  it is a channel or another living bot holds a ready one of its kind (Divine
-  Guardian talent, own Shadow Resistance Aura for Aura Mastery): the deal
-  hands out one of each kind per Whirl. At 25 the first Whirl gets the Hymn
-  and Tranquility, the second Aura Mastery, Divine Sacrifice, Anti-Magic Zone
-  and a second priest's Hymn; at 10 every 2 min cover reaches both.
-- Reader `--covers` with tests. Same code at 10/25, normal/heroic, with or
-  without a player (a human's covers were never dealt). Shared code: none.
+**Fix** (BQL files only): `icc bql main tank bubble hold`
+(`BloodQueenDefinition.cpp:84`) blocks the `divine shield` action for the bot
+whose `bql.tank` is main (`IsBqlMainTankBubbleHeld`,
+`Jobs/BloodQueenTanks.cpp`), a mirror promoted at the main tank's death
+included, on the ground and in the air once her Whirl starts (review: a
+bubble before the Whirl is about over when she lands 11.8 s after it, and
+one 10H main tank bubbled there, at 2:11); Lay on Hands and the
+ladder's Divine Protection stay. A shadows carrier's Divine Shield is its own
+action (`icc bql carrier fear guard`), cast while she walks passive. Reader
+`--loose` with tests. Same code at 10/25, normal/heroic, with or without a
+player (a human main tank holds no `bql.tank` role). Shared code: none.
 
-**Next window should show:** `--covers` no raid cooldown outside a Whirl
-before the last one, at 25 Aura Mastery and Divine Sacrifice at the second
-Whirl with `bql.coversave` at the first; at 10 the 2 min covers at both;
-25H deaths within 12 s of the second Whirl under 4.5 per pull and of the
-first no worse than 0.7; 25H players alive at 4:30 up (`--pace`); 25N still 8
-of 10 clean per design. A first Whirl at 25H much worse without the 2 min
-covers argues for splitting them instead.
+**Next window should show:** `--loose` no stretch under the main tank's
+Divine Shield; 25H deaths to her melee and Blood Mirror down (30 inside such
+stretches here); `--defensives` Divine Protection or Lay on Hands where the
+bubble went; a paladin main tank may now die there instead, the mirror tank
+then holding her, so judge by the raid's deaths in the 15 s after; 25N still
+8 of 10 clean per design.
 
-Previous verdict: r5 keeper fix works except at 25H's second fear; five
-melee groups partial (above).
+Previous verdict: r6 works (above).
