@@ -168,8 +168,9 @@ first DK's 13 lance deaths came after one aged out in that phase, 7 within
 1:53.5→1:56.2, `631_370` 2:17.1→2:18.4, `631_389` 1:28.7→1:29.2, `631_387`
 3:08.7→3:09.6, `631_390` 1:58.8→2:00.4); the other 3 at 2-3 stacks, low on
 health (Shadow Prison in `631_342`, no heal in 3 s in `631_341`). A walk
-costs no held beam (nuclei follow at about 10 yd/s
-against 7) and little threat (no flick off the first DK in 30 pulls).
+costs no held beam (nuclei follow at about 10 yd/s against 7). Its threat
+cost is untested: it takes a melee owner off him (r6's cause), and none
+walked in his phase before.
 
 **Change:** `NucleusToWalkTo` drops the empowered-Keleseth check: the owner
 walks to 28 yd of a loose nucleus in his phase too, with a 30 yd hit ready
@@ -204,5 +205,6 @@ in his phase (was 21 of 172) and far fewer beams aged out on a living owner
 there (was 70 of 123); `--lances` the first DK's stacks holding through his
 phase instead of falling 2-3; fewer first-DK lance deaths (13) and none just
 after an age-out; `--flicks` still none off the first DK; ESL deaths under
-236. 25N `--beams` likewise (19 of 130 taken), clean B 9 and C 10 kept; A
-hinges on Flames.
+236. 25N `--beams` likewise (19 of 130 taken), `--flicks` near 5 (owner
+within 5 yd of him 61% of his hold), clean B 9 and C 10 kept; A hinges on
+Flames.
