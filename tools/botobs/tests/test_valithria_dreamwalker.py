@@ -430,6 +430,23 @@ class Tanks(unittest.TestCase):
             "         when  tank            her  raid healer         apart  mana    raid  portal   other\n"
             "     0:50.000  Bulwark          50  Lumen             30 (40)   12%    4.0k    3.0k    2.0k\n"))
 
+    def test_a_revived_raid_healer_counts_again(self):
+        revived = pull() + [
+            {"t": 30000, "e": "death", "g": LUMEN, "killer": ABOMINATION},
+            note(32000, LUMEN, "vd.healer", "0"),
+            note(40000, LUMEN, "vd.healer", "1"),
+            mauled(50000, BULWARK),
+        ]
+        self.assertEqual(vd.tank_deaths(load(revived))[0]["healer"], LUMEN)
+
+    def test_a_dead_raid_healer_not_yet_released_is_none(self):
+        unreleased = pull() + [{"t": 48000, "e": "death", "g": LUMEN, "killer": ABOMINATION}, mauled(50000, BULWARK)]
+        self.assertIsNone(vd.tank_deaths(load(unreleased))[0]["healer"])
+
+    def test_no_raid_healer_reads_none(self):
+        self.assertEqual(printed(vd.show_tanks, load(pull() + [mauled(95000, BULWARK)])).splitlines()[-1],
+                         "     1:35.000  Bulwark           -  none                    -     -       0       0       0")
+
     def test_none(self):
         self.assertEqual(printed(vd.show_tanks, load(pull())), "TANKS\n  no tank died\n")
 

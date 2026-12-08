@@ -49,8 +49,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
 - **She is never sampled, so `--tanks` measures from her spawn**, (4203.65, 2483.89). Per tank's death it
   names the raid-duty healer alive then (`vd.healer` `1`, its first value standing from the pull's
-  start), the yards between the two then and 5 s before, its mana, and the effective healing the tank
-  took in its last 15 s by the healer's duty, everything else as `other`.
+  start, no death since the duty began, so a revived one counts), else `none`: dead, or the last
+  healer left, whom the split puts on portals. Then the yards between the two then and 5 s before, its
+  mana, and the effective healing the tank took in its last 15 s by the healer's duty, everything else
+  as `other`.
 - **Gut Spray is the `aura` stream** (70633, 71283, 72025, 72026). `--spray` takes a hit as aimed when
   the abomination's last snapshot before it targets the player hit, else as a bystander's, and a
   bystander within 2.5 yd of it then as hit in its core (the cone reaches 2 yd at any bearing, plus
@@ -647,22 +649,31 @@ def show_abominations(trace: Trace) -> None:
 
 
 def duty_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
-    """A healer's `vd.healer` value at `when`, its first value standing from the pull's start."""
     if spans and when < spans[0][1]:
         return spans[0][0]
     return next((value for value, start, stop in spans if start <= when < stop), None)
 
 
+def raid_healer_at(duties: dict[int, list[tuple[str, int, int]]], deaths: dict[int, list[int]],
+                   when: int) -> int | None:
+    for guid, spans in sorted(duties.items()):
+        if duty_at(spans, when - 1) != "1":
+            continue
+        since = next((start for _, start, stop in spans if start <= when - 1 < stop), -math.inf)
+        if not any(since <= died <= when for died in deaths.get(guid, [])):
+            return guid
+    return None
+
+
 def tank_deaths(trace: Trace) -> list[dict]:
-    """Per tank's first death: `when`, `tank`, `her` (yards from her spawn), `healer` (the raid-duty healer
-    alive then, else None), `apart` and `before` (yards between the two at the death and 5 s earlier),
-    `mana` (the raid healer's then) and `healed`, the effective healing the tank took in its last 15 s by
-    the healer's duty then: `raid`, `portal`, `other`."""
     end = icc.pull_end(trace)
     dead = first_deaths(trace)
     tanks = sorted((when, guid) for guid, when in dead.items() if trace.role(guid) == "tank" and 0 <= when <= end)
     if not tanks:
         return []
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in combat_deaths(trace):
+        deaths[rec["g"]].append(rec["t"])
     duties = holder_spans(trace, "vd.healer", end)
     wanted = {guid for _, guid in tanks} | set(duties)
     track: dict[int, list[tuple[int, float, float, float]]] = collections.defaultdict(list)
@@ -682,8 +693,7 @@ def tank_deaths(trace: Trace) -> list[dict]:
 
     rows = []
     for when, tank in tanks:
-        healer = next((guid for guid, spans in sorted(duties.items())
-                       if duty_at(spans, when - 1) == "1" and dead.get(guid, math.inf) > when), None)
+        healer = raid_healer_at(duties, deaths, when)
         healed = collections.Counter()
         for rec in trace.of("heal"):
             if rec.get("d") == tank and when - TANK_HEAL_MS <= rec["t"] <= when:
@@ -719,7 +729,7 @@ def show_tanks(trace: Trace) -> None:
     for row in rows:
         apart = f"{yards(row['apart'])} ({yards(row['before'])})" if row["healer"] else "-"
         mana = f"{row['mana']:.0f}%" if row["mana"] is not None else "-"
-        healer = trace.name(row["healer"]) if row["healer"] else "dead"
+        healer = trace.name(row["healer"]) if row["healer"] else "none"
         print(f"    {clock(row['when']):>9}  {trace.name(row['tank']):<14}  {yards(row['her']):>3}  {healer:<14}  "
               f"{apart:>9}  {mana:>4}  {thousands(row['healed']['raid']):>6}  {thousands(row['healed']['portal']):>6}  "
               f"{thousands(row['healed']['other']):>6}")

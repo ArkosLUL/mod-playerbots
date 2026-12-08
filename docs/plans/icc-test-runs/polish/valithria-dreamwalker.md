@@ -43,7 +43,7 @@ C 4:47.
 
 1. Abomination melee, 349 (25N 144, 25H 205), ~93% after the first tank death: held by none 95/127
    (25N/25H), own tank 43/55, another tank 6/23. Of the first tank deaths with the raid healer alive
-   (20/25), 8/11 stood past its 40 yd check and got a median 0 healing from it in their last 15 s
+   (22/25), 9/11 stood past its 40 yd check and got a median 0 healing from it in their last 15 s
    (within reach 11.7k/17.5k); it was under 5% mana at 10/9. Round 8's fix.
 2. Worm melee, 327 (25N 169, 25H 158), the top killer before the first tank death at 25N (A 4.9, B
    3.1, C 4.6 a pull) and 25H A (4.6). Killers never targeted 141/169, 130/158: a skeleton or
@@ -100,8 +100,9 @@ of the archmages (decision 31). Done call: the loop's rule.
    Recommended: ahead. A focused worm dies in about 5 s, so each batch of 8 holds the suppressers
    back only seconds; the cost is their −10% healing each on her meanwhile.
 
-**Watch:** the raid healer at the first tank death: dead before it in 8 of 28 (25N) and 5 of 30
-(25H), under 5% mana at 10 of the other 20 and 9 of 25; in three pulls read it spent 35-50% of its
+**Watch:** the raid healer at the first tank death: none in 6 of 28 (25N, all dead) and 5 of 30
+(25H, in 4 the last healer alive, whom the split puts on portals), under 5% mana at 10 of the other
+22 and 9 of 25; in three pulls read it spent 35-50% of its
 casts on her and ran dry at 3:28 and 5:03 (25N). If the walk brings those tanks into reach but they
 still die, its mana is next. Archmages last: Volley 136/118, archmage melee 132/65, Lay Waste 96
 (25N). Decision 30: 25N lost nothing by zombies third on `42a171ef9`. Twisted Nightmares 50 → 43.
@@ -144,8 +145,8 @@ second and need a kill-order call (question 1).
 
 - ~93% of abomination melee came after the first tank death (25N 0.7/0.1/0.1 a pull before it, 25H
   under 0.5). First tank deaths by blow: abomination 11/13, Gut Spray 4/6, zombie 4/5 (25N/25H).
-- Of 20 (25N) and 25 (25H) first tank deaths with the raid healer alive, the tank stood past 40 yd
-  from it at the death and 5 s before in 8 and 11, mostly 45-65 yd from her (iccn20 Icnuaa 52 yd
+- Of 22 (25N) and 25 (25H) first tank deaths with the raid healer alive, the tank stood past 40 yd
+  from it at the death and 5 s before in 9 and 11, mostly 45-65 yd from her (iccn20 Icnuaa 52 yd
   off for 15 s, icch24 Ichzab 64). In its last 15 s the raid healer healed it a median 0 (within
   reach 11.7k/17.5k) and cast on her 38/89 times.
 - Root cause: `GetVdHealTarget` (`ValithriaHealers.cpp:240-248` on `42a171ef9`) counted only members
@@ -159,7 +160,7 @@ to 25 yd from the lowest such tank (`MoveTo` on the tank); inside 40 yd the gene
 Reader `--tanks` (in `SUMMARY`), test added.
 
 **Next window should show:** in `--tanks`, first tank deaths with the raid healer 40+ yd off under
-8/11 and its healing on them above 0; first tank death later than 25N 7:31, 25H 4:55; abomination
+9/11 and its healing on them above 0; first tank death later than 25N 7:31, 25H 4:55; abomination
 melee under 144/205. Costs: her 80% mark (25N 25 of 30) and heal-her casts; the raid healer's deaths
 before the first tank death (8/5) and its mana.
 
