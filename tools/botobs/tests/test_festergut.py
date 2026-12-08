@@ -7,8 +7,9 @@ ranged stack, a shift of each group, the 25-man north half), the goo dodges and 
 swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent
 Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
 filter; three more pin each drag's start, end and overshoot against his spot, Vile Gas's range growing
-with his stacks, and a healer walking without a heal cast through a spore window; the shared v14 fixture
-shows every section reads empty on a trace that is not Festergut rather than raising.
+with his stacks, a healer walking without a heal cast through a spore window, and the 8 s after its burst
+with a tank death inside and one past them; the shared v14 fixture shows every section reads empty on a
+trace that is not Festergut rather than raising.
 """
 from __future__ import annotations
 
@@ -232,6 +233,24 @@ def heal_pull() -> list[dict]:
         note(32000, SHIV, "fg.phase", "normal"), note(100, MEND, fg.SPORESPOT, 2),
         {"t": 22500, "e": "cast", "s": MEND, "sp": 48066, "tgt": BULWARK},
         {"t": 42000, "e": "end", "out": "kill"},
+    ]
+
+
+def burst_pull() -> list[dict]:
+    """heal_pull's window bursts at 0:32 with 2 Inhaled Blight landed: Mend walks 0:33 to 0:36 with no heal
+    cast, Bulwark drops to 40% at 0:34 and dies at 0:38, Aegis dies at 0:45, past the burst's 8 s. Mend heals
+    Bulwark for 10k (2k over) at 0:32.5 and Shiv for 4k at 0:33."""
+    head = pull()[:3]
+    walks = ((19000, 0), (32000, 0), (33000, 1), (34000, 1), (35000, 1), (36000, 0), (44000, 0))
+    return head + [heal_snap(when, moving, 40.0 if when == 34000 else 90.0) for when, moving in walks] + [
+        note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
+        note(32000, SHIV, "fg.phase", "normal"),
+        cast(5000, FESTERGUT, fg.INHALE_BLIGHT), cast(15000, FESTERGUT, fg.INHALE_BLIGHT),
+        {"t": 32500, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48063, "a": 12000, "oh": 2000},
+        {"t": 33000, "e": "heal", "s": MEND, "d": SHIV, "sp": 48063, "a": 4000, "oh": 0},
+        {"t": 38000, "e": "death", "g": BULWARK, "killer": FESTERGUT},
+        {"t": 45000, "e": "death", "g": AEGIS, "killer": FESTERGUT},
+        {"t": 50000, "e": "end", "out": "wipe"},
     ]
 
 
@@ -494,6 +513,31 @@ class Healers(unittest.TestCase):
             "\n"
             "  pull: Mend 4.9; all at once 4.9\n"
             "     0:20.000  spot 2      Mend 3.9; all at once 3.9; tank low 60%\n"))
+
+
+class Bursts(unittest.TestCase):
+    def test_the_holder_its_healing_the_walk_and_the_tank_deaths_after_each_burst(self):
+        out = fg.burst_rows(load(burst_pull()))
+        self.assertEqual(out["bursts"], [{"t": 32000, "stop": 40000, "stacks": 2, "holder": BULWARK, "low": 40.0,
+                                          "holder_heal": 10000, "heal": 14000, "walked": 3000,
+                                          "deaths": [(38000, BULWARK)]}])
+        self.assertEqual((out["tank_deaths"], out["after"]), (2, 1))
+        self.assertAlmostEqual(out["share"], 8000 / 50000)
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_bursts, load(burst_pull())), (
+            "BURSTS\n"
+            "  2 tank death(s) before the berserk, 1 within 8 s of a spore burst, 16% of the pull\n"
+            "  each burst's 8 s: his stacks, the tank he was on at its lowest, the bot healers' healing on it of all,\n"
+            "  their seconds walking with no heal cast, summed\n"
+            "\n"
+            "     0:32.000  2 stack(s)  Bulwark      low  40%  healed 10k of 14k  walked 3.0; "
+            "tank deaths Bulwark 0:38.000\n"))
+
+    def test_no_burst(self):
+        records = race_pull()
+        self.assertIn("  no spore burst before the berserk\n",
+                      printed(fg.show_bursts, load(records[:3] + [records[-1]])))
 
 
 class Phases(unittest.TestCase):

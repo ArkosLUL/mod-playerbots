@@ -165,6 +165,9 @@ None ever.
 - A bot walking to its stand or out of goo casts nothing, heals included (`--healers`): at 10 both
   healers walk to the far stack, so a goo flip mid-wave or a stack on slot 5 leaves the tank unhealed
   for seconds.
+- In the 8 s after a spore burst the holder takes Blighted Spores on top of his swings, the bot healers'
+  load grows by over a third and the far stacks walk back to their slots, and the heal pick weighs every
+  member alike: at 25H most pulls that lose a tank lose the first there (`--bursts`).
 - The opener's brake can't stop a Killing Spree already running: on `42a171ef9` one ripped him at
   0:15 and died to one swing.
 - Humans hold no duty.
@@ -176,43 +179,44 @@ Scenario `icc-festergut` ([raid test runs](../../systems/raid-test-runs.md)): th
 (4267.7, 3095, 360.39), 42 yd south of his spawn, and DC engages him on the main tank, so he walks
 toward the door and the holder drags him back. Two tanks and four healers at 25, two and two at 10.
 
-**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N met on `e01f91cf8`, `fbd076c73` and `0f8518b8e` (clean A 10, B 10, C 10); 25H not yet. 10N met on
-`42a171ef9` (clean A 10, B 10, C 10, kills at 3:05-3:38); 10H not yet.
+**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks,
+all on one build. 25N met on `e01f91cf8`, `fbd076c73`, `0f8518b8e`, `98994c87b` and `f89dd28f9`; 25H on
+`98994c87b` (clean A 10, B 8, C 8); 10N on `42a171ef9` and `f89dd28f9`; 10H on `f89dd28f9` (clean A 10,
+B 9, C 10). Not yet on one build: `f89dd28f9` ran 25H B 6, and `42a171ef9`, with `98994c87b`'s
+Festergut code, 10H A 7.
 
-**Baseline** `0f8518b8e`, 30 pulls at 25H: clean A 10, B 4, C 8 (A 3, B 1, C 3 on `fbd076c73`). His
-health is 67.98M at 25H (52.57M at 25N), so a kill by the 5:00 berserk takes about 227k damage a second;
-the raid's median was A 235k, B 221k, C 237k (B's tanks a warrior and a bear), the same in spore windows
-as out. Deaths: Gaseous Blight past the berserk 131, his melee 94, Vile Gas 14, Gastric Explosion 11,
-Pungent Blight 8. The holder cast a button in 48 of 60 stretches at 3 Inhaled Blight; a tank died in 15,
-3 of them the first. Misdirection and Tricks went out 1166 times of the 1220 their cooldowns allowed,
-all on the holder or the taker. From 0:30 nine pulls had three drags or more (eleven on `fbd076c73`).
+**Baseline** `f89dd28f9`, 30 pulls at 25H: clean A 8, B 6, C 10. His health is 67.98M at 25H (52.57M at
+25N), so a kill by the 5:00 berserk takes about 227k damage a second; the raid's median was A 236k, B
+230k, C 239k (B's tanks a warrior and a bear). Deaths: his melee 98, Gaseous Blight past the berserk 83,
+Pungent Blight 6, Blighted Spores 5. Over `0f8518b8e`, `98994c87b` and `f89dd28f9` B lost a tank before
+4:30 in 7, 6 and 6 of 10 pulls, and 32 of the 47 pulls that lost one lost the first in the 8 s after a
+spore burst, 17% of the pull. Drags from 0:30 fell from 82 on `0f8518b8e` to 17 and 16, and Vile Gas on a
+player inside at 3 Inhaled Blight from 22 of 53 casts to 0 and 2.
 
-**10H baseline** `42a171ef9`, 30 pulls: clean A 7, B 8, C 8. His health is 17.77M, about 59k a second
-for the berserk; the raid's median was A 59.1k, B 63.0k, C 63.9k. Deaths: his melee 38, Gaseous Blight
-past the berserk 31, Gastric Explosion 7. Each bot healer walked 26 s a pull without healing, both at
-once 11 s (10N 7 and 2). The tank taking him at the swap (about 2:30) holds the whole second cycle.
+**10H baseline** `f89dd28f9`, 30 pulls: clean A 10, B 9, C 10 (A 7, B 8, C 8 on `42a171ef9`). His
+health is 17.77M, about 59k a second for the berserk. Deaths: his melee 13, no Gaseous Blight (38 and 32
+on `42a171ef9`). Each bot healer walked 16 s a pull without healing, both at once 6 s (26 and 11). The
+tank taking him at the swap (about 2:30) holds the whole second cycle.
 
 **Open**, ranked:
 
-1. 10H: that second tank dying at 2 Inhaled Blight (3:29-3:33, three wipes), two of them while both
-   healers walked. Three of the five tank deaths before the berserk held a button the last-button rule
-   kept for 3.
-2. 10H A at the berserk: four pulls at 4:56-5:04 or short.
-3. 25H B wipes: a tank death at Inhaled Blight hands him to the raid, then the drags chain (icch8, 20,
-   17), or the raid runs 1-3% short (icch2, 11).
-4. 25H tank deaths to his melee at 3 Inhaled Blight, now mostly in the second stretch (3:54-4:27).
+1. 25H: a tank dead in the 8 s after a spore burst (see Known gaps), B's most of all; it waits on a plan
+   answer, healers on the holder through each burst.
+2. 25H A at the berserk: icch19 with no death before it, icch1 at 98.1% after its DK died at 2:54.
+3. 10H tanks dead at 3 Inhaled Blight (4:10-4:13, both kills), and one wipe after a healer died to his
+   melee at 0:01.
+4. 25N: one Vile Gas at 3 Inhaled Blight with 7 past killed five.
 
-**Next pulls should show:** at 10H `--spores` with most windows opening on spot 1 and `--healers` with
-both healers walking at once well under 11 s a pull, the tank deaths at 2 Inhaled Blight gone; 10N still
-clean. At 25H `--drags` with most drags ending within 3.5 yd of his spawn, `past` near 0, and few
-followed by another within 1 s; `--race` (in `--summary`) with at most two drags from 0:30; `--vilegas`
-(in `--summary`) with 8 (25) past its range at every cast and none landing inside; 25N still clean, A
-and C at 25H no worse. Standing checks: no non-tank hit before a tank died, no damage
-dealer dead in the first 30 s, damage dealers braked seconds per pull, three Inoculated on everyone at
-each Pungent Blight, every swap at 9 with no explosion, no tank braked into a rip, no second player hit
-by a Vile Gas; at 25H no player hit twice by one goo, no goo on a stand held, the far stacks flipped
-before a goo lands, every shifted group Inoculated at its burst.
+**Next pulls should show:** 25N, 25H, 10N and 10H at 8 or more clean per roster design on one build.
+`--bursts` (in `--summary`) with each burst's holder at its lowest and its share of the bot healing; the
+first tank death of most pulls stays after a burst until healers put the holder first. At 25H `--drags`
+with few drags from 0:30 and `--vilegas` with 8 past at every 25-man cast and none inside; at 10H
+`--healers` with both healers walking at once near 6 s a pull and no tank death at 2 Inhaled Blight.
+Standing checks: no non-tank hit before a tank died, no damage dealer dead in the first 30 s, damage
+dealers braked seconds per pull, three Inoculated on everyone at each Pungent Blight, every swap at 9 with
+no explosion, no tank braked into a rip, no second player hit by a Vile Gas; at 25H no player hit twice
+by one goo, no goo on a stand held, the far stacks flipped before a goo lands, every shifted group
+Inoculated at its burst.
 
 ## What a trace answers
 
@@ -237,17 +241,18 @@ before a goo lands, every shifted group Inoculated at its burst.
 `tools/botobs/bosses/festergut.py`: `--phases`, `--stands`, `--spores` (each window's carriers, where each
 was sent, both far anchors, how many stood in each stack, the shifts), `--healers` (seconds each bot
 healer walked with no heal cast, and all at once, over the pull and each spore window to 8 s past it,
-with its far anchor and the tank's lowest health), `--goo` (impacts, dodge branches,
-leg flips), `--targets`, `--tanks` (his target runs, elections and their taunts, bubbles, brake time,
-drags, peak Gastric Bloat), `--drags` (each drag's holder, his yards off his spawn as it began and
-ended, how far past it he ended, his walk, the gap to the next), `--defensives` (tank windows with the
-buttons cast, each stretch at 3 Inhaled Blight with its holder's buttons and the tanks who died, calls
-to a human tank, each Pungent Blight's picks), `--race` (raid damage by each minute against his health
-and the berserk, damage a second by role and in or out of spore windows, non-tanks he hit before a tank
-died with pets apart, damage dealers' brake time, the yards he walked and the drags from 0:30),
-`--vilegas` (each cast's Inhaled Blight, its range, how many stood past it, its target in or out, the
-players hit; with `--race` the `--summary`), `--redirects` (each hunter's and rogue's casts against its
-cooldown, by target: the holder, the tank he turned to within 3 s, another tank, anyone else; read off
-cast records), `--cheats`. Its banner names declared keys the pull never wrote,
-sparing `fg.goo` on normal, `fg.sporespot2` and `fg.farshift2` on 10-man, and `fg.bloatclear` without a
-paladin tank.
+with its far anchor and the tank's lowest health), `--bursts` (the 8 s after each spore burst: his
+stacks, the tank he was on at its lowest, the bot healers' healing on it of all, their walking, tank
+deaths), `--goo` (impacts, dodge branches, leg flips), `--targets`, `--tanks` (his target runs, elections
+and their taunts, bubbles, brake time, drags, peak Gastric Bloat), `--drags` (each drag's holder, his
+yards off his spawn as it began and ended, how far past it he ended, his walk, the gap to the next),
+`--defensives` (tank windows with the buttons cast, each stretch at 3 Inhaled Blight with its holder's
+buttons and the tanks who died, calls to a human tank, each Pungent Blight's picks), `--race` (raid
+damage by each minute against his health and the berserk, damage a second by role and in or out of
+spore windows, non-tanks he hit before a tank died with pets apart, damage dealers' brake time, the
+yards he walked and the drags from 0:30), `--vilegas` (each cast's Inhaled Blight, its range, how many
+stood past it, its target in or out, the players hit; with `--race` and `--bursts` the `--summary`),
+`--redirects` (each hunter's and rogue's casts against its cooldown, by target: the holder, the tank he
+turned to within 3 s, another tank, anyone else; read off cast records), `--cheats`. Its banner names
+declared keys the pull never wrote, sparing `fg.goo` on normal, `fg.sporespot2` and `fg.farshift2` on
+10-man, and `fg.bloatclear` without a paladin tank.

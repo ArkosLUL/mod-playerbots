@@ -255,3 +255,69 @@ if `past` runs below −3, lower `FG_DRAG_OVERSHOOT`. `--vilegas` with 8 past
 at every 25-man cast and none on a player inside at 3 stacks. 25N 10/10/10,
 25H A 10 and C 8 held, B up from 4. Then read the B tank deaths at 1:19-2:00:
 the holder's health, buttons and heals in the 5 s before.
+
+## Round 4 (build `42a171ef9`)
+
+**Read:** `w139-festergut-10n-job15.md` and `w139-festergut-10h-job16.md` (30
+pulls each) with their reader summaries; every 10N and 10H trace through
+scratch scripts (the 10 s before each tank death: his swings, heals landed,
+each healer's casts and walks, the action holding each walking healer; the far
+anchor per spore window against healer walks and the tank's lowest health;
+Vile Gas casts, drags, raid damage per composition).
+
+**Deaths by pull, short:**
+
+- 10N: 30 kills at 3:05-3:38, no death.
+- 10H A: icch1 wiped 3:57 (tank 3:33, then his melee and Gastric Explosion);
+  icch13 wiped at the berserk; icch19, 4, 22 killed at 5:02-5:04 with 7, 2, 5
+  dead; the rest clean at 4:43-4:58.
+- 10H B: icch20 wiped at the berserk after a Killing Spree rip at 0:15 (rogue
+  dead 0:16); icch26 wiped 5:05 (a ranged to Blighted Spores 0:40, tank 1:25);
+  icch14 lost its tank at 4:15 and killed; the rest clean at 4:34-4:49.
+- 10H C: icch15 wiped 3:57 (tank 3:29), icch3 wiped 4:04 (tank 3:32); the rest
+  clean at 4:29-4:50.
+
+Across the 30 10H: his melee 38, Gaseous Blight 32, Gastric Explosion 7,
+Blighted Spores 4, own blow 3, Gastric Bloat 3, Pungent Blight 1.
+
+**r3 verdicts at 10.** Drag aim: untested, one drag from 0:30 in 30 pulls at
+each, ending 0.4 and 1.7 yd from his spawn. Ranged slots: hold, a Vile Gas on a
+player inside 1 of 124 casts at 10N, 8 of 184 at 10H (2 past the berserk, 3 in
+icch26 with 2 past its range), 2 of 43 at 3 stacks. Both 25H verdicts wait. r1
+brake: one rip, icch20's spree cast 0:13.38, before the brake came on (0:13.94).
+
+**Picked: the 10H tank dying at 2 Inhaled Blight** (three wipes). icch3: no
+heal landed on the bear 3:20-3:26, 100 to 37%, the priest silent 3.6 s while
+its goo dodge and stand walk crossed the goo. icch15: both healers walking
+back 3:25-3:30, the bear 100 to 0 in 3.6 s. icch26 and icch14: the window
+before ran on far spot 2.
+
+Root cause: a walking bot heals nothing, and the far anchor stuck on the spot
+that makes healers walk most. `IccFestergutStandAction` and
+`IccFestergutDodgeGooAction` return true while their walk is in flight
+(`FestergutActions.cpp:78-81`, `214-216`); `Engine::DoNextAction` stops at the
+first action that returns true, so the stand walk (61) and the dodge (96) shut
+out every heal (20-36). Over the 30 10H pulls each bot healer walked 26 s with
+no heal cast, both at once 11 s (10N 7 and 2); of the both-held time, stand
+walks 218 s, dodges 54 s. `Flip` (`FestergutGoo.cpp:27`) moved a far anchor
+off a fouled spot and never back, so at 10 it sat on slot 5 (spot 2) for 129
+of 190 spore windows. There each healer walked 4.1 s a window against 1.9 on
+spot 1, both at once 2.0 s against 0.5, and the tank fell under 40% in 73 of
+127 windows against 22 of 61. The first window always opens on spot 1 and
+early; from the second on it is 4.1 s against 2.2, 2.1 against 0.7, and 70 of
+121 against 17 of 37 (review): the walk holds, the tank-health gap shrinks.
+
+**Fix:** `Flip` (`FestergutGoo.cpp:27-35`) takes a home flag; `UpdateFlips`
+sets it for the far anchors while no spore wave is out, so between waves each
+goes back to its first spot (1 at 10; 4 and 5 at 25) whenever that is clear,
+else flips as before. Legs unchanged. Reader `--healers`: seconds each bot
+healer walked without a heal cast, per pull and per spore window with its spot
+and the tank's lowest health; tested. Shared code: none.
+
+**Next window should show:** 10H `--spores` with most windows on spot 1,
+`--healers` with both at once well under 11 s a pull, no tank death at 2
+Inhaled Blight while both healers walk; B and C at 8 or more, A up from 7; 10N
+still clean. A tank still dying at 2 stacks with a healer free points at the
+last-button keep (a button held under 40%), then at heals on the walk (blocks
+on "set facing" and the healthstone). At 25: far halves mostly on 4 and 5,
+plus the r3 25H checks (drags, Vile Gas).
