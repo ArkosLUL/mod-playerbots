@@ -382,7 +382,6 @@ def mirror_heals() -> list[dict]:
         {"t": 22000, "e": "heal", "s": SALVE, "d": AEGIS, "sp": 48071, "a": 5000, "oh": 5000},
         {"t": 23000, "e": "heal", "s": SALVE, "d": SHIV, "sp": 48071, "a": 6000, "oh": 0},
         {"t": 24000, "e": "heal", "s": SHIV, "d": AEGIS, "sp": 1, "a": 1000, "oh": 0},
-        # Only casts in Aegis's last 10 s count, and no heal after its death.
         {"t": 50000, "e": "cast", "s": SALVE, "sp": 48071, "tgt": AEGIS},
         {"t": 62000, "e": "cast", "s": MEND, "sp": 48782, "tgt": AEGIS},
         {"t": 64000, "e": "cast", "s": MEND, "sp": 48782, "tgt": ARCANE},

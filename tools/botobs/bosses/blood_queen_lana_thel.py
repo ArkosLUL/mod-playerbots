@@ -633,7 +633,6 @@ def show_collisions(trace: Trace) -> None:
 
 
 def first_holder(spans: dict[int, list[tuple[str, int, int]]], value: str) -> tuple[int, int] | None:
-    """`(guid, start)` of the earliest span holding `value`."""
     return min(((start, guid) for guid, held in spans.items() for got, start, _ in held if got == value),
                default=None)
 
