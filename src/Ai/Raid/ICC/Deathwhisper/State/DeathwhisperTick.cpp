@@ -13,6 +13,7 @@
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
+#include "DeathwhisperHealers.h"
 #include "DeathwhisperStateWrite.h"
 #include "DeathwhisperTanks.h"
 #include "DynamicObject.h"
@@ -49,7 +50,7 @@ void HeroicBuffs(PlayerbotAI* botAI, Creature* boss)
     }
 }
 
-void Scan(LdwState& state, Creature* boss)
+void Scan(LdwState& state, Player* bot, Creature* boss)
 {
     uint32 const now = getMSTime();
     if (state.scanMs && getMSTimeDiff(state.scanMs, now) < LDW_SCAN_MS)
@@ -59,6 +60,11 @@ void Scan(LdwState& state, Creature* boss)
     state.adds.clear();
     state.shades.clear();
     state.deathAndDecay.clear();
+    state.tanks.clear();
+
+    for (Player* member : MembersOnMap(bot))
+        if (IsTankPlayer(member))
+            state.tanks.push_back(member->GetGUID());
 
     for (Creature* add : IccGetCreaturesByEntries(boss,
                                                   {NPC_LDW_CULT_FANATIC, NPC_LDW_DEFORMED_FANATIC,
@@ -97,9 +103,10 @@ void LdwTick(PlayerbotAI* botAI)
 
     LdwState& state = sLdwState.For(bot->GetInstanceId());
     LdwUpdateCcDuties(botAI, state);
-    Scan(state, boss);
+    Scan(state, bot, boss);
     LdwUpdatePickup(bot, boss, state);
     LdwUpdateCleaveStand(botAI, state);
+    LdwUpdateHealerStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);

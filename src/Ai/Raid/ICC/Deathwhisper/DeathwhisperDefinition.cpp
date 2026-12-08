@@ -54,6 +54,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperRedirectTrigger, IccLadyDeathwhisperRedirectAction>(ACTION_RAID + 3);
     e.Node<IccLadyDeathwhisperTargetTrigger, IccLadyDeathwhisperTargetAction>(ACTION_RAID + 2);
     e.Node<IccLadyDeathwhisperDoorTrigger, IccLadyDeathwhisperDoorAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<IccLadyDeathwhisperHealerTrigger, IccLadyDeathwhisperHealerAction>(ACTION_MOVE + 7, EncounterRow::Mover);
 
     e.LiveMultiplier<IccLadyDeathwhisperMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee);

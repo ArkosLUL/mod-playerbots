@@ -1,8 +1,8 @@
 # Lady Deathwhisper
 
 Boss id 1, slug `lady-deathwhisper`, prefix `ldw.`. Code: stem `Deathwhisper`
-(`src/Ai/Raid/ICC/Deathwhisper/`); nodes `icc lady deathwhisper` dodge, defensive, frostbolt,
-dominate mind, taunt, redirect, target, door, and the trash's `icc dark reckoning`. Raid conventions:
+(`src/Ai/Raid/ICC/Deathwhisper/`); nodes `icc lady deathwhisper` dodge, defensive, cleave, frostbolt,
+dominate mind, taunt, redirect, target, door, healer, and the trash's `icc dark reckoning`. Raid conventions:
 [README.md](README.md). Core: `boss_lady_deathwhisper.cpp`; Dark Reckoning is the Deathspeaker High
 Priest's SmartAI. Her adds, shades and Death and Decay pools within 120 yd (the entrance spawn is 111 yd
 from her) come from the tick's scan, every 200 ms; a scan over 1 s old reads as missing.
@@ -57,6 +57,8 @@ Kill order of the DPS resolver, after a player's skull:
 
 - physical (melee, hunters): Empowered Adherent, Cult Adherent, Reanimated Adherent, Deformed Fanatic,
   Cult Fanatic, then her;
+- melee while the barrier holds, every difficulty: Deformed Fanatic, Cult Fanatic, Empowered Adherent,
+  Cult Adherent, Reanimated Adherent, then her;
 - magic (casters): Reanimated Fanatic, Deformed Fanatic, Cult Fanatic, Empowered Adherent, Cult
   Adherent (neither shrouded), then her.
 
@@ -114,6 +116,22 @@ A tank bot asks it on three windows:
 The class buttons stay held off the tank for the whole fight, so nothing spends a long cooldown on a bare
 health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 
+### Healer stand
+
+`ldw.heal`, every difficulty, both phases. A bot healer over 38 yd from any live, undominated tank (a human
+one too) walks to a spot, taking the first that fits:
+
+1. within 35 yd of every tank, nearest it;
+2. else the one whose farthest tank is nearest, if within 37 yd;
+3. else one within 35 yd of more tanks than it now has within 38 (none: `blocked`, retried after 500 ms).
+
+Candidates lie on its line to, and rings round, the midpoint of the two tanks farthest apart; each is clear
+of every Shadow Cleave cone and hazard, its straight path crosses no hazard, and it is on the floor and in
+sight of every tank. The walk ends at the spot, once every tank is within 35 yd, or when the spot covers
+fewer tanks than it did or a cone or hazard reaches it. A cleave stand, a Dominate Mind duty or a shade on
+the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most heal casts but not the generic
+`reach party member to heal`, so a heal target out of reach still draws the healer.
+
 ## Decisions
 
 | Choice | Source | Alternative |
@@ -126,6 +144,8 @@ health trigger. A human tank is told the same through `CallHumanTankDefensive`.
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | No phase 2 drag: she is tanked where she stands | Wowhead drags her to each heroic wave's side; the free tank takes the add instead | the drag |
 | Kill order by school, melee on adherents and casters on fanatics | instant-carry; the immunities 71234, 71235 and Shroud | one kill order |
+| While the barrier holds, melee take fanatics before adherents, on every difficulty | The user. On `42a171ef9` a fanatic pile killed a 25H tank in phase 1 in all 30 pulls (0:30-4:08, 1-5 fanatics on it, 3-8 up) while melee spent 64-68% of phase 1 on adherents: fanatics lived a median 41.5 s, adherents 20.5 | adherents first in phase 1 |
+| Bot healers stay within 38 yd of every tank, below the generic heal reach | The user (within 40 yd). On `42a171ef9` 25H healers stood where they arrived, at a median x -581, about 35 yd from each door stand; in some pulls at (-575, 2209), 39-41 yd from both, past `HealDistance` (38.5 yd), where the heal pick adds 30 to health, so a tank there drew no healer unless under 70% and 30 points below everyone nearer. A tank holding adds had no healer in 40 yd 10-22% of the time. Below the heal reach because a stand that strands a heal target fights it ([raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md)) | generic heal reach only; a hold above it |
 | Phase 1 ranged damage dealers stay on her while melee kill the adds, on heroic; a caster takes a Reanimated Fanatic first | The user, heroic only if normal loses by it. On `0f8518b8e` the 15 25H pulls with no early break drained her 0-0.12% a second with adds up against 0.05-0.52% with none, ranged on her 10-28% of phase 1, and never broke. On every difficulty (`98994c87b`) 25N gained nothing, the early break still ending 26 of 30 phase 1s, and lost 4 tanks to fanatics in phase 1 against 0, 30 deaths against 16. A Reanimated Fanatic would otherwise outlive phase 1 | the kill order by school in phase 1; every difficulty |
 | Phase 2: while she is on no tank, the bot tank with the fewest adds goes to her before any add | On heroic nobody can taunt her, and at the break both tanks held 1-4 adds 31-65 yd off until those died: on `98994c87b` she killed 128 non-tanks in 23 25H opens of 1-29 s. Fewest adds drags the fewest fanatics into the raid, for up to 21 yd more walk in the 14 opens it was the farther tank | the nearest tank; a tank takes her once its adds are dead |
 | Lust waits for phase 2 on every difficulty | Wowhead (heroic) | normal free |
@@ -193,7 +213,10 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   its end clears every trigger, even once the shade has stepped into its path. A cast begun before the
   shade appeared still pins its victim.
 - A melee bot whose target stands in another fanatic's cone, as in a pile on one tank, may find no spot
-  in reach outside it (`blocked`) and keeps its place.
+  in reach outside it (`blocked`) and keeps its place: on `42a171ef9` 25H, 254 of 395 bystander hits
+  before the first tank death.
+- A heal target out of the healer stand's reach draws a healer away, and the stand walks it back once
+  that target is healed or in range.
 
 ## Test runs
 
@@ -204,7 +227,14 @@ and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
-C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10) and `6e1e78f04` (A 10, B 10, C 10).
+C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10), `6e1e78f04` (A 10, B 10, C 10) and
+`42a171ef9` (30 of 30).
+
+**Barrier.** Until mod-dungeon-scale's local commit `1092464`, its creature reset (`ResetCreatureIfNeeded`)
+kept mana as `GetPower / GetMaxPower`, an integer division that zeroed any mana not full, so her next hit
+ended phase 1 (41 of 60 pulls on `6e1e78f04`, at 0:17-0:33). From `42a171ef9` no pull broke early: 25N
+phase 1 drains to a break at 2:41-4:19 (median 2:50), kills at 3:58-5:52; 25H drains a median 0.27-0.35%
+a second per composition and never broke, 21-71% mana left at the wipe, so it needs about 5 min of phase 1.
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -214,21 +244,21 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H phase 1 fanatic piles: on `6e1e78f04` the first tank died there in 15 of 30 pulls, among them
-   all 14 with no early break, at 0:18-3:34 (1:16-9:01 on `0f8518b8e`, before ranged stayed on her).
-2. 25H Shadow Cleave on bystanders, before the first tank death on `6e1e78f04`: 396 melee, 121 ranged
-   and 45 healer hits besides the cleaver's victim, 42 non-tank deaths by the blow, the melee mostly on
-   another add 2-6 yd from that fanatic's tank. The cleave stand answers it (`--cleave`).
-3. 25H other non-tank deaths before the first tank death on `6e1e78f04`: fanatic melee 54, Vengeful
-   Blast 36 (the chase gap in [Known gaps](#known-gaps)), her melee 35, Frostbolt Volley 31, Death and
-   Decay 8. The pickup tank cut her melee from 137 on `98994c87b`, 6.0 an early break, to 2.2 (design C
-   3.2). The first tank died in phase 2 to her in 9 pulls, to fanatics in 6.
-4. The early barrier break is mod-dungeon-scale's creature reset (`ResetCreatureIfNeeded`), not a hit:
-   it keeps mana as `GetPower / GetMaxPower`, an integer division that zeroes any mana not full, and her
-   next hit ends phase 1. On `6e1e78f04` her mana and both Risen Deathspeaker Servants' (36844) fell to 0
-   in the same snapshot in all 41 early breaks (25N 25 of 30, 25H 16, at 0:17-0:33); the module's own
-   patch keeps her health.
-5. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
+1. 25H phase 1 fanatic piles: on `42a171ef9` the first tank died there in all 30 pulls, at 0:30-4:08
+   (median 1:18), 1-5 fanatics on it and 3-8 up, taking 80-217k in its last 10 s (fanatic melee,
+   Necrotic Strike, Shadow Cleave); the raid wipes in phase 1. Melee fanatics first answers it
+   (`--barrier` melee picks).
+2. 25H Shadow Cleave, 201 deaths on `42a171ef9`, 19 before the first tank death. The cleave stand cut
+   the ranged and healer bystander hits before it to 25 and 9 (121 and 45 on `6e1e78f04`); melee took 361
+   in 50 pull-minutes (396 in 76), 254 of all hits on bots reading `blocked` ([Known gaps](#known-gaps)).
+3. 25H fanatic melee 559 deaths and Necrotic Strike 69 on `42a171ef9`, nearly all after the first tank
+   death.
+4. 25H phase 2, unseen since `42a171ef9`: on `6e1e78f04` Vengeful Blast 36, her melee 35 and Frostbolt
+   Volley 31 non-tank deaths before the first tank death; the first tank died to her in 9 pulls, to
+   fanatics in 6.
+5. A dying 25H tank with under 2 healers in 40 yd over its last 10 s, 5 of 30 on `42a171ef9`: the
+   [healer stand](#healer-stand) answers it (`--healers`).
+6. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
 
@@ -246,6 +276,7 @@ was on another target in 364.
 | `ldw.interrupter` | per bot | `1` for the bot elected to kick a Frostbolt |
 | `ldw.dodge` | per bot | The hazard walked out of: `dnd`, `martyrdom`, `shade`, `blast`, `none` |
 | `ldw.cleave` | per non-tank bot | Its Shadow Cleave stand: `walk`, `parked`, `blocked` (no clear spot), `clear` (out of every cone), `duty` (on a Dominate Mind duty) |
+| `ldw.heal` | per bot healer | Its [healer stand](#healer-stand): `in` (within 38 yd of every tank), `walk`, `blocked`, `yield` |
 | `ldw.defensive` | per tank | The ladder's answer while a window is open: a cast name, `covered`, `none`; an unchanged answer is not written again |
 | `ldw.brake` | per damage dealer | `1` while it holds fire on her |
 | `ldw.addcap` | per damage dealer | `1` while its pick skipped a capped fanatic |
@@ -253,7 +284,7 @@ was on another target in 364.
 
 Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathwhisper.py`:
 `--phases`, `--barrier` (in `--summary`: the break and her mana just before it, or what was left; her mana
-drain a second with a live add and with none; ranged bots' phase 1 picks), `--pickup` (in `--summary`:
+drain a second with a live add and with none; ranged and melee bots' phase 1 picks), `--pickup` (in `--summary`:
 each phase 2 span of 1 s or more with her on no tank, the tank that ended it, the `ldw.pickup` tank with
 its yards to her and adds then, non-tank deaths to her melee in it), `--targets`, `--cc` (each
 Dominate Mind, its duty, every control aura with its offset and the time free of the 12 s), `--kicks`
@@ -261,8 +292,11 @@ Dominate Mind, its duty, every control aura with its offset and the time free of
 `--summary`: per wave the spawn points, time to the first tank hold and each tank's distance to the
 nearer door stand; per entrance add its tank, duty hunter, first Misdirection cast and first tank hold;
 adds lost by a tank, per fanatic loss the tank's pick and whether the taker was capped in the 6 s
-before, non-tank deaths to adds never held or lost, all up to the first tank death), `--shades` (in
+before, non-tank deaths to adds never held or lost, all up to the first tank death, which names that tank
+and the healers within 40 yd over its last 10 s), `--shades` (in
 `--summary`: each Vengeful Blast with its hits, deaths and the victim's cast begun after its shade
 appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--cleave` (Shadow Cleave hits up to the
 first tank death on anyone but the cleaver's victim, with that bot's `ldw.cleave` then, and the stand
-counts), `--cheats`.
+counts), `--healers` (up to the first tank death, the time tanks held adds, her too from the break, the
+share of it with no healer within 40 yd and the healers within 40 yd on average; that tank's healers over
+its last 10 s; the `ldw.heal` counts), `--cheats`.

@@ -399,7 +399,8 @@ id.
 
 Every trigger name starts `icc `, mostly followed by its boss: `lm`, `lady deathwhisper`, `dbs`,
 `festergut`, `rotface`, `putricide`, `bpc`, `bql`, `valithria`, `sindragosa`, `lich king`. Deathwhisper's are
-`icc lady deathwhisper` dodge, defensive, frostbolt, dominate mind, taunt, redirect and target;
+`icc lady deathwhisper` dodge, defensive, cleave, frostbolt, dominate mind, taunt, redirect, target, door
+and healer;
 Marrowgar's include `icc lm tank defensive` and `icc lm storm cover`, Saurfang's `icc dbs tank
 defensive` and `icc dbs mark defensive`. Festergut's are `icc festergut` goo, pungent defensive,
 pungent cover, tank defensive, bloat swap, bloat clear, brake, redirect, target and stand; Rotface's `icc

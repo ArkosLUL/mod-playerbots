@@ -26,6 +26,12 @@ struct LdwCleaveStand
     bool reached = false;
 };
 
+struct LdwHealerStand
+{
+    Position spot;
+    size_t covers = 0;
+};
+
 struct LdwState
 {
     RaidObs::ObsGuidMap<ObjectGuid> ccDuty{"ldw.cc"};
@@ -48,10 +54,14 @@ struct LdwState
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
 
+    std::unordered_map<ObjectGuid, LdwHealerStand> healerStands;
+    std::unordered_map<ObjectGuid, uint32> healerSearchMs;
+
     uint32 scanMs = 0;
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> shades;
     std::vector<Position> deathAndDecay;
+    std::vector<ObjectGuid> tanks;
 };
 
 LdwState const* LiveState(PlayerbotAI* botAI);

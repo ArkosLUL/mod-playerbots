@@ -40,6 +40,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperHealerTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper healer";
+
+    IccLadyDeathwhisperHealerTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperDoorTrigger : public Trigger
 {
 public:

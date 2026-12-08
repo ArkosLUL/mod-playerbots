@@ -3,7 +3,7 @@
 
     lady_deathwhisper.py <file>              every section
     lady_deathwhisper.py <file> --phases     ldw.phase: 1 while Mana Barrier holds, 2 once it breaks
-    lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, ranged picks
+    lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, picks by role
     lady_deathwhisper.py <file> --pickup     phase 2: each span with her off a tank, the ldw.pickup tank, her kills
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
@@ -14,6 +14,7 @@
     lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
+    lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -28,9 +29,9 @@ What the generic views miss here:
   no victim keeps the state before it), how long until she was on a tank and which, the `ldw.pickup`
   tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
   last hit was her melee swing inside the span.
-- **`ldw.target` is the kind of unit picked, per bot.** Melee and hunters take the adherents first,
-  casters the fanatics; `boss` is her, `pickup` her for the tank going to take her, `loose`, `threat` and
-  `held` a tank's add, `skull` a player's mark.
+- **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
+  the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `pickup` her for
+  the tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -62,10 +63,18 @@ What the generic views miss here:
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
   every cone, `duty` on a Dominate Mind duty, which takes no stand. A hit on a bot reading `clear` or
   `parked` means the cone model missed it.
+- **`--healers` reads positions, not heals**: a tank counts while a live add (her too from the break) has it
+  as victim, and a healer is in reach within 40 yd in 2D. `ldw.heal` is each bot healer's stand: `in` within
+  38 yd of every live tank, `walk` to a spot nearer them, `blocked` with no clear spot in reach of more tanks
+  than where it stands, `yield` while a cleave stand, a Dominate Mind duty or a shade has it. `--adds` names
+  the first tank to die with the healers in reach over its last 10 s.
+- **`--barrier` splits phase 1 picks by role**: melee take fanatics before adherents while the barrier
+  holds, so `fanatic` and `deformed` should lead their shares.
 """
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import sys
 
@@ -128,6 +137,9 @@ CLEAVE = "ldw.cleave"
 SHADOW_CLEAVE = {70670, 72006, 72493, 72494}
 CLEAVE_CAST_GAP_MS = 300
 CLEAVE_SHOWN = 8
+HEAL = "ldw.heal"
+HEAL_REACH = 40.0
+LAST_STRETCH_MS = 10000
 
 
 def pull_end(trace: Trace) -> int:
@@ -386,16 +398,17 @@ def barrier_drain(trace: Trace) -> dict:
     deaths: dict[int, int] = {}
     for death in death_records(trace):
         deaths.setdefault(death.get("g"), death["t"])
-    ranged: dict[str, int] = collections.Counter()
+    picks: dict[str, dict[str, int]] = {"ranged": collections.Counter(), "melee": collections.Counter()}
     for guid, spans in holder_spans(trace, TARGET, end).items():
-        if trace.role(guid) != "ranged":
+        shares = picks.get(trace.role(guid))
+        if shares is None:
             continue
         cut = min(stop, deaths.get(guid, stop))
         for value, start, finish in spans:
             if start < cut:
-                ranged[value] += min(finish, cut) - start
+                shares[value] += min(finish, cut) - start
     return {"broke": broke, "left": left, "drain": {busy: tuple(row) for busy, row in drain.items()},
-            "ranged": dict(ranged)}
+            "ranged": dict(picks["ranged"]), "melee": dict(picks["melee"])}
 
 
 def her_melee_kill(death: dict, bosses: set[int]) -> bool:
@@ -535,6 +548,58 @@ def cleave_hits(trace: Trace) -> dict:
             "stands": {value: (entries[value], len(bots[value])) for value in entries}}
 
 
+def healer_cover(trace: Trace) -> dict:
+    """Live healers within `HEAL_REACH` of each live tank holding an add (her too from the break), per snapshot
+    up to the first tank death, each snapshot weighted by the gap since the one before.
+
+    `cut`: the first tank death or the pull's end; `held`: ms summed over tanks; `bare`: of that, ms with no
+    healer in reach; `near`: healers in reach times ms; `last`: `(tank, mean, fewest)` healers in reach of the
+    first tank to die over its last `LAST_STRETCH_MS`, or None; `stands`: per `ldw.heal` value but `in`,
+    `(entries, bots)`.
+    """
+    tank_death = first_tank_death(trace)
+    cut = tank_death if tank_death is not None else pull_end(trace)
+    broke = next((start for value, start, _ in phase_steps(trace) if value == "2"), 1 << 62)
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    bosses = boss_guids(trace)
+    dying = next((death["g"] for death in combat_deaths(trace)
+                  if death["t"] == tank_death and trace.role(death.get("g")) == "tank"), None)
+    held = bare = near = 0
+    stretch = []
+    last = None
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when < 0 or when > cut:
+            continue
+        gap = when - last if last is not None else 0
+        last = when
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > 7}
+        healers = [row for guid, row in rows.items() if trace.role(guid) == "heal" and row[5] > 0]
+        holders = (adds | bosses) if when >= broke else adds
+        for guid, row in rows.items():
+            if trace.role(guid) != "tank" or row[5] <= 0:
+                continue
+            count = sum(1 for healer in healers if math.dist(healer[1:3], row[1:3]) <= HEAL_REACH)
+            if guid == dying and when >= cut - LAST_STRETCH_MS:
+                stretch.append(count)
+            if not any(unit in holders and unit_row[5] > 0 and unit_row[7] == guid for unit, unit_row in rows.items()):
+                continue
+            held += gap
+            near += count * gap
+            bare += 0 if count else gap
+
+    entries: dict[str, int] = collections.defaultdict(int)
+    bots: dict[str, set[int]] = collections.defaultdict(set)
+    for guid, spans in holder_spans(trace, HEAL, pull_end(trace)).items():
+        for value, _, _ in spans:
+            if value != "in":
+                entries[value] += 1
+                bots[value].add(guid)
+    return {"cut": cut, "held": held, "bare": bare, "near": near,
+            "last": (dying, sum(stretch) / len(stretch), min(stretch)) if stretch else None,
+            "stands": {value: (entries[value], len(bots[value])) for value in entries}}
+
+
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
     """`(cast start, bots latched interrupter during it)` per Frostbolt she began."""
     bosses = boss_guids(trace)
@@ -613,11 +678,12 @@ def show_barrier(trace: Trace) -> None:
         if ms:
             rates.append(f"{lost / ms * 1000:.2f}%/s with {label} ({clock(ms)})")
     print(f"  drain {', '.join(rates) or 'unmeasured'}")
-    picks = report["ranged"]
-    total = sum(picks.values())
-    if total:
-        shares = sorted(picks.items(), key=lambda row: -row[1])
-        print("  ranged picks in phase 1: " + ", ".join(f"{value} {held * 100 // total}%" for value, held in shares))
+    for role in ("ranged", "melee"):
+        picks = report[role]
+        total = sum(picks.values())
+        if total:
+            shares = sorted(picks.items(), key=lambda row: -row[1])
+            print(f"  {role} picks in phase 1: " + ", ".join(f"{value} {held * 100 // total}%" for value, held in shares))
 
 
 def show_pickup(trace: Trace) -> None:
@@ -733,7 +799,10 @@ def show_adds(trace: Trace) -> None:
         return
     tank_death = report["tank_death"]
     if tank_death is not None:
-        print(f"  first tank death {clock(tank_death)}: losses and deaths below stop there")
+        cover = healer_cover(trace)["last"]
+        healed = (f" ({trace.name(cover[0])}, {cover[1]:.1f} healer(s) in {HEAL_REACH:.0f} yd over its last"
+                  f" {LAST_STRETCH_MS // 1000} s, {cover[2]} at the fewest)" if cover else "")
+        print(f"  first tank death {clock(tank_death)}{healed}: losses and deaths below stop there")
     for when, points, holds, tanks in report["waves"]:
         spread = ", ".join(f"{count} {point}" for point, count in sorted(points.items()))
         taken = sorted(hold for hold in holds if hold is not None)
@@ -830,9 +899,31 @@ def show_cleave(trace: Trace) -> None:
         print(f"  ... {len(hits) - CLEAVE_SHOWN} more")
 
 
+def show_healers(trace: Trace) -> None:
+    print("HEALERS")
+    if not mine(trace):
+        return
+    report = healer_cover(trace)
+    tank_death = first_tank_death(trace)
+    until = f"the first tank death at {clock(tank_death)}" if tank_death else f"the end at {clock(report['cut'])}"
+    if report["held"]:
+        print(f"  until {until}: tanks held adds or her {clock(report['held'])} in all,"
+              f" {report['bare'] * 100 // report['held']}% of it with no healer in {HEAL_REACH:.0f} yd,"
+              f" {report['near'] / report['held']:.1f} healer(s) in {HEAL_REACH:.0f} yd on average")
+    else:
+        print(f"  until {until}: no tank held an add or her")
+    if report["last"]:
+        tank, mean, fewest = report["last"]
+        print(f"  {trace.name(tank)}, the first tank to die: {mean:.1f} healer(s) in {HEAL_REACH:.0f} yd"
+              f" over its last {LAST_STRETCH_MS // 1000} s, {fewest} at the fewest")
+    stands = ", ".join(f"{value} {entries} time(s) by {bots} bot(s)"
+                       for value, (entries, bots) in sorted(report["stands"].items()))
+    print(f"  {HEAL}: {stands or 'never left in'}")
+
+
 SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
-    ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, ranged picks",
+    ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, picks by role",
      show_barrier),
     ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee", show_pickup),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),
@@ -844,6 +935,7 @@ SECTIONS = (
     ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cleave", "Shadow Cleave hits on bystanders, and their ldw.cleave stand then", show_cleave),
+    ("healers", "healers within 40 yd of each tank holding adds or her, and the ldw.heal walks", show_healers),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("barrier", "pickup", "adds", "shades")

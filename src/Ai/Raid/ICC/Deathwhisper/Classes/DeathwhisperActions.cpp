@@ -12,6 +12,7 @@
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
+#include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
@@ -27,7 +28,7 @@ namespace
 {
 constexpr uint32 LDW_STALL_MS = 500;
 constexpr float LDW_CC_STANDOFF = 3.0f;
-constexpr float LDW_CLEAVE_BOOKED = 1.0f;
+constexpr float LDW_WALK_BOOKED = 1.0f;
 }
 
 bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, LdwHazardKind kind)
@@ -88,7 +89,24 @@ bool IccLadyDeathwhisperCleaveAction::Execute(Event /*event*/)
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
         last.clear();
 
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_CLEAVE_BOOKED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+        return true;
+
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperHealerAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!LdwHealerWalk(botAI, spot))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
+        last.clear();
+
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,

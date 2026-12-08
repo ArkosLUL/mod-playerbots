@@ -6,10 +6,10 @@ A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind ro
 chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
 cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
-shade blasts with the cast that pinned each victim; a third the barrier's break, drain and ranged picks;
+shade blasts with the cast that pinned each victim; a third the barrier's break, drain and picks by role;
 a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
-Cleave bystanders with their `ldw.cleave` stand; the shared v14 fixture shows every section reads empty on a
-trace that is not hers.
+Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
+the `ldw.heal` walks; the shared v14 fixture shows every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -304,13 +304,14 @@ class Barrier(unittest.TestCase):
     def test_a_break_reads_her_last_mana_and_splits_the_drain_by_live_adds(self):
         self.assertEqual(ldw.barrier_drain(load(barrier_pull())),
                          {"broke": 40000, "left": 93.0, "drain": {True: (2.0, 20000), False: (5.0, 10000)},
-                          "ranged": {"fanatic": 4000, "boss": 25000}})
+                          "ranged": {"fanatic": 4000, "boss": 25000}, "melee": {"adherent": 39000}})
 
-    def test_barrier_section_prints_the_break_drain_and_ranged_shares(self):
+    def test_barrier_section_prints_the_break_drain_and_shares_by_role(self):
         text = printed(ldw.show_barrier, load(barrier_pull()))
         self.assertIn("broke at 0:40.000 from 93.0% mana", text)
         self.assertIn("drain 0.10%/s with adds up (0:20.000), 0.50%/s with no add (0:10.000)", text)
         self.assertIn("ranged picks in phase 1: boss 86%, fanatic 13%", text)
+        self.assertIn("melee picks in phase 1: adherent 100%", text)
 
     def test_no_break_reads_the_mana_left_at_the_end(self):
         self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
@@ -404,6 +405,55 @@ class Cleave(unittest.TestCase):
     def test_no_cleave_reads_as_such(self):
         self.assertIn("no Shadow Cleave landed before the end at 0:50.000",
                       printed(ldw.show_cleave, load(barrier_pull(False))))
+
+
+def cover_snap(when: int, mend: tuple[float, float], bulwark: tuple[float, float], fanatic_on: int) -> dict:
+    return snap(when, [(BOSS, -634.0, 2211.0, 100.0, BULWARK), (BULWARK, *bulwark, 100.0, BOSS),
+                       (AEGIS, -598.0, 2243.0, 100.0, FANATIC), (MEND, *mend, 100.0, AEGIS),
+                       (FANATIC, -600.0, 2200.0, 100.0, fanatic_on)])
+
+
+def healer_pull(broken: bool = False) -> list[dict]:
+    edge, near, out = (-575.0, 2209.0), (-590.0, 2211.0), (-610.0, 2170.0)
+    records = pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        note(10, BULWARK, ldw.PHASE, "1"),
+        cover_snap(1000, edge, (-598.0, 2179.0), BULWARK),
+        note(1500, MEND, ldw.HEAL, "in"),
+        cover_snap(2000, edge, out, BULWARK),
+        note(2500, MEND, ldw.HEAL, "walk"),
+        cover_snap(3000, edge, out, AEGIS),
+        note(3900, MEND, ldw.HEAL, "in"),
+        cover_snap(4000, near, out, AEGIS),
+        note(4200, MEND, ldw.HEAL, "walk"),
+        cover_snap(4500, near, out, AEGIS),
+        {"t": 5000, "e": "death", "g": AEGIS, "killer": FANATIC},
+        cover_snap(6000, edge, out, BULWARK),
+        {"t": 8000, "e": "end", "out": "wipe"},
+    ]
+    if broken:
+        records.append(note(2500, BULWARK, ldw.PHASE, "2"))
+    return records
+
+
+class Healers(unittest.TestCase):
+    def test_cover_weights_each_snapshot_by_its_gap_and_counts_her_only_from_the_break(self):
+        self.assertEqual(ldw.healer_cover(load(healer_pull())),
+                         {"cut": 5000, "held": 3500, "bare": 2000, "near": 1500, "last": (AEGIS, 0.4, 0),
+                          "stands": {"walk": (2, 1)}})
+        self.assertEqual({key: value for key, value in ldw.healer_cover(load(healer_pull(True))).items()
+                          if key in ("held", "bare", "near")},
+                         {"held": 6000, "bare": 4500, "near": 1500})
+
+    def test_healers_section_and_the_first_tank_death_line(self):
+        trace = load(healer_pull())
+        text = printed(ldw.show_healers, trace)
+        self.assertIn("until the first tank death at 0:05.000: tanks held adds or her 0:03.500 in all,"
+                      " 57% of it with no healer in 40 yd, 0.4 healer(s) in 40 yd on average", text)
+        self.assertIn("Aegis, the first tank to die: 0.4 healer(s) in 40 yd over its last 10 s, 0 at the fewest", text)
+        self.assertIn("ldw.heal: walk 2 time(s) by 1 bot(s)", text)
+        self.assertIn("first tank death 0:05.000 (Aegis, 0.4 healer(s) in 40 yd over its last 10 s, 0 at the fewest)",
+                      printed(ldw.show_adds, trace))
 
 
 class EveryView(unittest.TestCase):
