@@ -178,6 +178,16 @@ which rewrote them after those docs were written.
 46. **Blood-Queen threat redirection** (2026-12-08): hunters and rogues spend
     Misdirection and Tricks of the Trade on the main tank on cooldown, at every
     difficulty, as decision 19 does at Festergut.
+47. **Lich King Infest shields** (2026-12-08): in phase one each priest bot
+    shields members without Weakened Soul, lowest health first, from 8 s
+    before each Infest, ahead of its other heals.
+48. **Lich King Soul Reaper externals** (2026-12-08): planned externals (Hand
+    of Sacrifice, Divine Guardian, Aura Mastery, Pain Suppression, Guardian
+    Spirit) on each Soul Reaper, once the tank deaths at phase two's start are
+    fixed.
+49. **Marrowgar 10-man heroic spikes** (2026-12-08): at 10H, melee also break a
+    Bone Spike holding a ranged player, walking out to it. Heroic only: there a
+    spike has 113k health against 39k at 10N.
 
 ## Facts
 
