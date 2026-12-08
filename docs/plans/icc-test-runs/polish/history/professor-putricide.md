@@ -461,3 +461,60 @@ re-pull of this build checks the figures above for spread. With (a):
 `--healers` walking back to a slot between eruptions near 0 and moving under
 80% well below 70-72%, eruption deaths' health up from 28-43%, 25H first
 deaths past 1:05.
+
+## Round 7 (build `a0320f695`)
+
+**Read:** the 25n (job 1) and 25h (job 2) window reports and the 25n
+2-pool rerun (iccn24, iccn25), all on `a0320f695`, since round 6 changed
+only the reader; `--adds` and `--healers` on icch1; the core's ooze AI.
+
+**Deaths by the blow:** as round 6 (all 60 wipes; 25N led by Eruption 241,
+Transformation 162, melee 148, Expunged Gas 143; 25H by Eruption 379,
+Expunged Gas 128, Transformation 126, Bloat 125). The rerun: iccn24 (C)
+4:23, 32 dead, first a healer to Transformation at 2:55 and the main tank
+to his melee at 2:58, then Mutated Slime 13 and eruptions; iccn25 (A) 9:13,
+32 dead, first a melee to Transformation at 4:06, the tail his melee 17
+and Mutated Slime.
+
+**Stop rules:** 0 of 10 clean in every composition. Eruption is stuck
+(rounds 1-3), but the user answered round 6's question with decision 38,
+so this round builds it.
+
+**Previous verdict:** round 6 changed only the reader; round 5's verdict
+stands.
+
+**Picked:** Ooze Eruption (620) on players worn by Transformation. Root
+cause (round 6): healers move 70-72% of their time with the raid under
+80%, healing about half as much a second moving; between an eruption and
+the next adhesive half that is the walk back to their slot, since the
+stack duty ends with the adhesive and `UpdateStand` hands the slot back.
+On icch1 the four gaps read moving 73%, walking back 36%. The ooze stops
+where it erupts (`npc_putricide_oozeAI::SelectNewTarget`: stop, 1 s, then
+the 3 s adhesive), so the stack stands at it.
+
+**Fix (decision 38, every difficulty):** `UpdateStay`
+(`PutricideStack.cpp:56`), run by the tick before `UpdateStand`, latches
+`pp.stay` per bot: the ooze whose victim it stands on, or is, while it has
+the stack role (`StackRole`, `:27`: alive duty bot, not the holder, a
+rider, the kiter, a carrier or the driver; healer, ranged or tank). The
+latch goes when that ooze dies or the bot leaves the role.
+`UpdateStand` (`PutricideStands.cpp:436`) gives a staying bot a stand at
+its own position (`STAND_STAY`), so it is always parked: the stand hold
+owns its movement (heal reach, dodges, resurrect reach pass; reach and the
+spell movers are blocked) and nothing walks it back. An in-flight stack
+walk ends at the victim. The slot returns when the latch goes. A victim
+with the role stays too, so the stack holds together.
+
+**Reader:** `--healers`' eruption line adds `staying N%`, the gap time
+healers held `pp.stay`. 41 tests pass.
+
+**Next window should show,** per composition against round 6:
+`--healers` walking back to a slot between eruptions near 0 (from 50% 25N,
+46% 25H) and staying most of the gap; moving with the raid under 80% well
+below 70-72% and more healing a second; `--wear` eruption deaths' health
+above 28-34% (25N) and 39-43% (25H); 25H first deaths past 1:05;
+Eruption deaths per pull down from 8.0 (25N) and 12.6 (25H). Watch:
+`--reach` stackers hit at 70% or more (73-74% on `3a80eba9f`); Malleable
+Goo deaths on 25N (stayers can sit outside the 16.3 yd goo exclusion);
+hunters staying inside their minimum range of the ooze; a free tank's
+damage on the ooze, since the stand hold keeps it from reaching melee.

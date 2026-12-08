@@ -13,7 +13,7 @@
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
     professor_putricide.py <file> --reach    each ooze stacker's distance to the victim as the adhesive landed, and who the eruption hit
     professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
-    professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving
+    professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving; up to the first tank death, their time past heal distance of the player he hits
     professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
@@ -59,7 +59,9 @@ What the generic views miss here:
   until the next; a moving stretch is owned by the healer's last accepted walk, and a heal counts as
   still or moving by the snapshot before it landed. The eruption line covers each eruption up to the
   next adhesive landing within 8 s: the stackers' walk back to their slots before the ooze's next pick, and
-  their time held by `pp.stay`.
+  their time held by `pp.stay`. The reach line runs to the first tank death instead: healers past heal
+  distance (38.5 yd) of the player he hits, read off his snapshot target, and the share of it held by
+  `pp.stay`.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
@@ -119,9 +121,12 @@ SPIT_ENERGY = 45
 SPIT_SPEED = 20.0
 MISSILE_MIN_YD = 5.0
 HEALTH = 5
+TARGET = 7
 MOVING = 8
 HEAL_BAND = 80
 REPICK_MS = 8000
+PUTRICIDE = 36678
+HEAL_DISTANCE = 38.5
 
 
 def mine(trace: Trace) -> bool:
@@ -808,6 +813,36 @@ def healer_rows(trace: Trace) -> dict:
     return {"until": until, "rows": rows, "repicks": repicks, "gap": gap}
 
 
+def holder_reach(trace: Trace) -> dict:
+    """Healers' time past heal distance of the player he hits, up to the first tank death, and the share of it
+    they spent held by `pp.stay`."""
+    roster = roster_guids(trace)
+    healers = [guid for guid in roster if trace.role(guid) == "heal"]
+    until = min((death["t"] for death in combat_deaths(trace) if trace.role(death["g"]) == "tank"),
+                default=icc.pull_end(trace))
+    stays = holder_spans(trace, "pp.stay", until)
+    stamps = [rec for rec in trace.of("snap") if 0 <= rec["t"] < until]
+    out: collections.Counter = collections.Counter()
+    for index, rec in enumerate(stamps):
+        span = (stamps[index + 1]["t"] if index + 1 < len(stamps) else until) - rec["t"]
+        seen = {row[0]: row for row in rec.get("u", []) if len(row) > HEALTH}
+        boss = next((row for guid, row in seen.items() if trace.entries.get(guid) == PUTRICIDE and len(row) > TARGET),
+                    None)
+        holder = seen.get(boss[TARGET]) if boss else None
+        if holder is None or boss[TARGET] not in roster:
+            continue
+        for guid in healers:
+            row = seen.get(guid)
+            if row is None or row[HEALTH] <= 0 or guid == boss[TARGET]:
+                continue
+            out["all"] += span
+            if math.dist(row[1:3], holder[1:3]) > HEAL_DISTANCE:
+                out["out"] += span
+                out["stay"] += span if any(held != "0" and start <= rec["t"] < stop
+                                           for held, start, stop in stays.get(guid, ())) else 0
+    return {"until": until, "ms": out}
+
+
 def per_second(amount: int, ms: int) -> str:
     return kilo(amount * 1000 / ms) if ms else "-"
 
@@ -836,6 +871,12 @@ def show_healers(trace: Trace) -> None:
         print(f"\n  between an eruption and the next adhesive ({len(spans)}, median "
               f"{statistics.median(spans) / 1000:.1f} s): healers moving {100 * gap['moving'] // gap['all']}%, "
               f"walking back to a slot {100 * gap['stand'] // gap['all']}%, staying {100 * gap['stay'] // gap['all']}%")
+    reach = holder_reach(trace)
+    ms = reach["ms"]
+    if ms["all"]:
+        print(f"\n  up to the first tank death at {clock(reach['until'])}: healers past {HEAL_DISTANCE:g} yd of the player "
+              f"he hits {100 * ms['out'] // ms['all']}% of their time, staying {100 * ms['stay'] // max(ms['out'], 1)}% "
+              f"of it")
 
 
 def slot_name(value: str) -> str:

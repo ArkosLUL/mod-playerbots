@@ -18,6 +18,7 @@
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "PutricideDodge.h"
 #include "PutricidePlague.h"
@@ -52,6 +53,7 @@ constexpr float RING_RELEASE = 15.0f;
 constexpr float RING_REHOLD = 10.0f;
 
 constexpr float SLOT_MARGIN = 1.0f + PP_STAND_PARK;
+constexpr float STAY_HEAL_MARGIN = 4.0f;
 
 struct Offset
 {
@@ -173,6 +175,25 @@ Position TankStandFor(Position const& spot, Creature* boss)
 
     float const reach = MeleeRange(boss) - DRAG_SHORT;
     return Position(spot.GetPositionX() + dx / length * reach, spot.GetPositionY() + dy / length * reach,
+                    ICC_PP_CENTER.GetPositionZ());
+}
+
+Position StaySpot(Player* bot, Creature* boss)
+{
+    Position const here = bot->GetPosition();
+    Unit* victim = PlayerbotAI::IsHeal(bot) ? boss->GetVictim() : nullptr;
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    if (!holder || holder == bot)
+        return here;
+
+    float const reach = sPlayerbotAIConfig.HealDistance - STAY_HEAL_MARGIN;
+    float const distance = holder->GetExactDist2d(here);
+    if (distance <= reach)
+        return here;
+
+    float const scale = reach / distance;
+    return Position(holder->GetPositionX() + (here.GetPositionX() - holder->GetPositionX()) * scale,
+                    holder->GetPositionY() + (here.GetPositionY() - holder->GetPositionY()) * scale,
                     ICC_PP_CENTER.GetPositionZ());
 }
 
@@ -436,7 +457,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
         else if (IsStaying(st, bot))
         {
             id = STAND_STAY;
-            spot = bot->GetPosition();
+            spot = StaySpot(bot, boss);
         }
         else if (st.rings.Get())
         {
