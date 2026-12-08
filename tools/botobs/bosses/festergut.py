@@ -7,6 +7,8 @@
     festergut.py <file> --spores      each spore window: carriers, where each was sent, who stacked where, shifts
     festergut.py <file> --healers     bot healers walking with no heal cast: the pull, each spore window to 8 s
                                       past its end with its far anchor, and the tank's lowest health then
+    festergut.py <file> --bursts      the 8 s after each spore burst: his stacks, the tank he was on at its
+                                      lowest, the healing it got of all, healers walking, tank deaths
     festergut.py <file> --goo         heroic Malleable Goo: impacts, each bot's dodges, the leg flips
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
@@ -67,6 +69,9 @@ What the generic views miss here:
 - **A healer walking a stand or a goo dodge heals nothing**: the walk claims every engine pass until it
   arrives. `--healers` counts a bot healer moving with no targeted cast for 1.5 s off the snapshots, so a
   heal cast the walk let through still breaks it.
+- **A spore burst is a spore window's end**: the carriers' Gas Spore runs out and everyone stacked with one
+  takes Blighted Spores for 6 s, the tank he is on included, while the stacks walk back to their stands.
+  `--bursts` reads the 8 s after each; a tank death counts against the burst whose 8 s it fell in.
 - **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
   3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
 """
@@ -165,6 +170,7 @@ TARGET_COL = 7
 MOVING = 8
 HEAL_GAP_MS = 1500
 WALK_BACK_MS = 8000
+BURST_TAIL_MS = 8000
 
 
 def mine(trace: Trace) -> bool:
@@ -305,23 +311,18 @@ def show_spores(trace: Trace) -> None:
               f"{stood}  {carriers}{shifted}")
 
 
-def healer_rows(trace: Trace) -> dict:
-    """Bot healers walking with no targeted cast for HEAL_GAP_MS, off the snapshots' moving flag: `healers`,
-    `pull` ms per healer over the pull and `all` ms every living one walked so at once, `windows` per spore
-    window `start`, `stop`, `spots` group 2's anchors, `held` ms per healer and `all` from its start to
-    WALK_BACK_MS past its end, `low` the lowest health of a tank he was on then (None unsampled)."""
-    healers = sorted((guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and guid not in trace.humans),
-                     key=lambda guid: trace.name(guid))
+def bot_healers(trace: Trace) -> list[int]:
+    return sorted((guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and guid not in trace.humans),
+                  key=lambda guid: trace.name(guid))
+
+
+def healer_frames(trace: Trace, healers: list[int], end: int):
     bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
-    end = icc.pull_end(trace)
     casts = {guid: sorted(rec["t"] for rec in trace.of("cast") if rec.get("s") == guid and rec.get("tgt"))
              for guid in healers}
-    windows = [{"start": row["start"], "stop": row["stop"], "spots": row["spots"],
-                "held": dict.fromkeys(healers, 0), "all": 0, "low": None} for row in window_rows(trace)]
-    out = {"healers": healers, "pull": dict.fromkeys(healers, 0), "all": 0, "windows": windows}
     snaps = [snap for snap in frames(trace) if 0 <= snap["t"] < end]
     for snap, after in zip(snaps, snaps[1:] + [{"t": end}]):
-        when, span = snap["t"], after["t"] - snap["t"]
+        when = snap["t"]
         rows = {row[0]: row for row in snap.get("u", [])}
         held, living = [], 0
         for guid in healers:
@@ -335,7 +336,20 @@ def healer_rows(trace: Trace) -> dict:
         boss = rows.get(bosses[0]) if bosses else None
         victim = rows.get(boss[TARGET_COL]) if boss and len(boss) > TARGET_COL else None
         tank_hp = victim[HP] if victim and trace.role(victim[0]) == "tank" and victim[HP] > 0 else None
-        every = bool(held) and len(held) == living
+        yield when, after["t"] - when, held, bool(held) and len(held) == living, tank_hp
+
+
+def healer_rows(trace: Trace) -> dict:
+    """Bot healers walking with no targeted cast for HEAL_GAP_MS, off the snapshots' moving flag: `healers`,
+    `pull` ms per healer over the pull and `all` ms every living one walked so at once, `windows` per spore
+    window `start`, `stop`, `spots` group 2's anchors, `held` ms per healer and `all` from its start to
+    WALK_BACK_MS past its end, `low` the lowest health of a tank he was on then (None unsampled)."""
+    healers = bot_healers(trace)
+    end = icc.pull_end(trace)
+    windows = [{"start": row["start"], "stop": row["stop"], "spots": row["spots"],
+                "held": dict.fromkeys(healers, 0), "all": 0, "low": None} for row in window_rows(trace)]
+    out = {"healers": healers, "pull": dict.fromkeys(healers, 0), "all": 0, "windows": windows}
+    for when, span, held, every, tank_hp in healer_frames(trace, healers, end):
         for guid in held:
             out["pull"][guid] += span
         out["all"] += span if every else 0
@@ -370,6 +384,73 @@ def show_healers(trace: Trace) -> None:
         low = f"{window['low']:.0f}%" if window["low"] is not None else "-"
         print(f"    {clock(window['start']):>9}  spot {spot:<5}  {held(window['held'])}; all at once "
               f"{window['all'] / 1000:.1f}; tank low {low}")
+
+
+def burst_rows(trace: Trace) -> dict:
+    end = min(icc.pull_end(trace), BERSERK_MS)
+    starts = [stop for _, stop in spore_windows(trace) if stop < end]
+    tails = [(start, min(start + BURST_TAIL_MS, end)) for start in starts]
+    steps = blight_steps(trace)
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    run_starts = [start for _, start, _ in runs]
+
+    def holder_at(when: int) -> int | None:
+        index = bisect.bisect_right(run_starts, when) - 1
+        return runs[index][0] if index >= 0 else None
+
+    def tail_of(when: int) -> dict | None:
+        return next((row for row in rows if row["t"] <= when < row["stop"]), None)
+
+    rows = [{"t": start, "stop": stop, "stacks": next((s for at, s in reversed(steps) if at <= start), 0),
+             "holder": holder_at(start) or None, "low": None, "holder_heal": 0, "heal": 0, "walked": 0,
+             "deaths": []} for start, stop in tails]
+    healers = bot_healers(trace)
+    for when, span, held, _, tank_hp in healer_frames(trace, healers, end):
+        row = tail_of(when)
+        if not row:
+            continue
+        row["walked"] += span * len(held)
+        if tank_hp is not None:
+            row["low"] = tank_hp if row["low"] is None else min(row["low"], tank_hp)
+    for rec in trace.of("heal"):
+        row = tail_of(rec["t"]) if rec.get("s") in healers else None
+        if not row:
+            continue
+        landed = max(rec.get("a", 0) - rec.get("oh", 0), 0)
+        row["heal"] += landed
+        target = rec.get("d")
+        if target == holder_at(rec["t"]) and trace.role(target) == "tank":
+            row["holder_heal"] += landed
+    deaths = [(death["t"], death.get("g")) for death in combat_deaths(trace)
+              if trace.role(death.get("g")) == "tank" and 0 <= death["t"] < end]
+    for when, guid in deaths:
+        row = tail_of(when)
+        if row:
+            row["deaths"].append((when, guid))
+    spanned = sum(stop - start for start, stop in tails)
+    return {"bursts": rows, "tank_deaths": len(deaths), "after": sum(len(row["deaths"]) for row in rows),
+            "share": spanned / end if end > 0 else 0.0}
+
+
+def show_bursts(trace: Trace) -> None:
+    if refuse(trace, "BURSTS"):
+        return
+    out = burst_rows(trace)
+    if not out["bursts"]:
+        print("  no spore burst before the berserk")
+        return
+    tail = BURST_TAIL_MS // 1000
+    print(f"  {out['tank_deaths']} tank death(s) before the berserk, {out['after']} within {tail} s of a spore burst, "
+          f"{100 * out['share']:.0f}% of the pull")
+    print(f"  each burst's {tail} s: his stacks, the tank he was on at its lowest, the bot healers' healing on it "
+          f"of all,\n  their seconds walking with no heal cast, summed\n")
+    for row in out["bursts"]:
+        low = f"{row['low']:.0f}%" if row["low"] is not None else "-"
+        died = ", ".join(f"{trace.name(guid)} {clock(when)}" for when, guid in row["deaths"])
+        print(f"    {clock(row['t']):>9}  {row['stacks']} stack(s)  {trace.name(row['holder']):<12} low {low:>4}  "
+              f"healed {row['holder_heal'] / 1000:.0f}k of {row['heal'] / 1000:.0f}k  walked "
+              f"{row['walked'] / 1000:.1f}" + (f"; tank deaths {died}" if died else ""))
 
 
 def goo_rows(trace: Trace) -> dict[int, collections.Counter]:
@@ -921,6 +1002,8 @@ SECTIONS = (
     ("spores", "each spore window: carriers, where each was sent, who stacked where, shifts", show_spores),
     ("healers", "bot healers walking without a heal cast, per spore window with the tank's lowest health",
      show_healers),
+    ("bursts", "the 8 s after each spore burst: the tank he was on, its healing, healers walking, tank deaths",
+     show_bursts),
     ("goo", "heroic Malleable Goo: impacts, dodges, leg flips", show_goo),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),
@@ -934,7 +1017,7 @@ SECTIONS = (
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
-SUMMARY = ("race", "vilegas")
+SUMMARY = ("race", "vilegas", "bursts")
 
 
 def main() -> int:
