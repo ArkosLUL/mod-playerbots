@@ -80,6 +80,12 @@ bool IccBqlInnervateTrigger::IsActive() { return GetBqlInnervateTarget(botAI) !=
 
 bool IccBqlHealSpreadTrigger::IsActive() { return GetBqlHealSpreadTarget(botAI) != nullptr; }
 
+bool IccBqlMirrorHealTrigger::IsActive()
+{
+    bool beacon = false;
+    return GetBqlMirrorHealWork(botAI, urgent, beacon) != nullptr;
+}
+
 bool IccBqlRedirectTrigger::IsActive() { return IsBqlRedirectDue(botAI); }
 
 bool IccBqlTauntTrigger::IsActive() { return GetBqlTauntTarget(botAI) != nullptr; }

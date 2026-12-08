@@ -13,6 +13,7 @@
 #include "BloodQueenBites.h"
 #include "BloodQueenDefensives.h"
 #include "BloodQueenFear.h"
+#include "BloodQueenHeals.h"
 #include "BloodQueenMindControl.h"
 #include "BloodQueenPact.h"
 #include "BloodQueenShadows.h"
@@ -134,6 +135,7 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     AssignTremor(st, members, now);
     AssignAirSlots(st, members);
     AssignWardKeeper(st, members);
+    AssignMirrorHealer(st, members);
     AssignBites(st, bot, members, queen);
     AssignCc(st, bot, members, now);
 }

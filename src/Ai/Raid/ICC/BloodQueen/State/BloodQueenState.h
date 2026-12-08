@@ -78,6 +78,7 @@ struct BqlState
     RaidObs::ObsGuidSet kill{"bql.kill"};
     RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bql.massdispel"};
     RaidObs::ObsGuidSet wardKeeper{"bql.wardkeeper"};
+    RaidObs::ObsGuidSet mirrorHealer{"bql.mirrorhealer"};
     RaidObs::ObsGuidMap<uint8> tremor{"bql.tremor"};
     RaidObs::ObsGuidMap<ObjectGuid> tremorParty{"bql.tremorparty"};
     RaidObs::ObsGuidMap<uint8> curve{"bql.curve"};

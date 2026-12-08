@@ -159,6 +159,29 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlMirrorHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql mirror heal";
+
+    IccBqlMirrorHealTrigger(PlayerbotAI* botAI, char const* name = Name, bool urgent = false)
+        : Trigger(botAI, name), urgent(urgent)
+    {
+    }
+    bool IsActive() override;
+
+private:
+    bool const urgent;
+};
+
+class IccBqlMirrorHealUrgentTrigger : public IccBqlMirrorHealTrigger
+{
+public:
+    static constexpr char const* Name = "icc bql mirror heal urgent";
+
+    IccBqlMirrorHealUrgentTrigger(PlayerbotAI* botAI) : IccBqlMirrorHealTrigger(botAI, Name, true) {}
+};
+
 class IccBqlRedirectTrigger : public Trigger
 {
 public:

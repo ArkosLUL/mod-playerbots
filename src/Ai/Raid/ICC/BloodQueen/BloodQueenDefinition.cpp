@@ -10,6 +10,7 @@
 #include "BloodQueenBites.h"
 #include "BloodQueenCommon.h"
 #include "BloodQueenDefensives.h"
+#include "BloodQueenHeals.h"
 #include "BloodQueenMultipliers.h"
 #include "BloodQueenPact.h"
 #include "BloodQueenShadows.h"
@@ -51,7 +52,9 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlBrakeTrigger, IccBqlBrakeStopAction>(ACTION_RAID + 5);
     e.Node<IccBqlTargetTrigger, IccBqlTargetAction>(ACTION_RAID + 4);
     e.Node<IccBqlInnervateTrigger, IccBqlInnervateAction>(ACTION_RAID + 3.5f);
+    e.Node<IccBqlMirrorHealUrgentTrigger, IccBqlMirrorHealUrgentAction>(ACTION_RAID + 3.2f);
     e.Node<IccBqlStandTrigger, IccBqlStandAction>(ACTION_RAID + 3, EncounterRow::Mover);
+    e.Node<IccBqlMirrorHealTrigger, IccBqlMirrorHealAction>(ACTION_RAID + 2.5f);
     e.Node<IccBqlRedirectTrigger, IccBqlRedirectAction>(ACTION_RAID + 2);
     // keep over the class single-target heals (disc penance on party is +7.4) and under group heals (+8)
     e.Node<IccBqlHealSpreadTrigger, IccBqlHealSpreadAction>(ACTION_MEDIUM_HEAL + 7.45f);
@@ -84,6 +87,8 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});
     e.Block("icc bql innervate hold", Role::Any, &IsBqlLive, 0, {"innervate", "innervate on healer"});
+    e.Block("icc bql mirror beacon hold", Role::Any, &IsBqlMirrorHealer, 0,
+            {"beacon of light on tank", "beacon of light on main tank"});
     e.Block("icc bql tank ward hold", Role::Any, &IsBqlLive, 0, {"fear ward on main tank"});
     e.Block("icc bql tank defensive hold", Role::Tank, &IsBqlTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bql main tank bubble hold", Role::Any, &IsBqlMainTankBubbleHeld, 0, {"divine shield"});

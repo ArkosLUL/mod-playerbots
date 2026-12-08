@@ -13,6 +13,8 @@
     blood_queen_lana_thel.py <file> --heal        per 30 s: damage the players took against healing and absorbs
     blood_queen_lana_thel.py <file> --collisions  direct heals started on a player another healer's was still being
                                                   cast on: overhealing, targets; bql.healskip handoffs
+    blood_queen_lana_thel.py <file> --mirrorheal  the mirror tank's healing per healer while it lived, its last 10 s,
+                                                  Beacon of Light; bql.mirrorhealer
     blood_queen_lana_thel.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks, by target
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
@@ -55,7 +57,11 @@ What the generic views miss here:
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
-  and the overhealing on them against the rest.
+  and the overhealing on them against the rest. **`bql.mirrorhealer` is `1` on the bot healer that
+  heals the mirror tank first**; `--mirrorheal` follows the roster's first mirror (`bql.tank` `2`)
+  until it dies: each healer's effective healing on it and its share of the healer's own, the casts on
+  a player in its last 10 s and those on it, and how long Beacon of Light 53563 sat on it and on the
+  main tank.
 - **`bql.cc` is the mind-controlled vampire a CC bot holds**, `0` once released. **`bql.kill`** is `1`
   on a vampire no bot could control for 2 s, which the damage dealers then kill.
 - **`bql.massdispel` is the feared player a priest centres Mass Dispel on**, `0` once none is worth
@@ -137,6 +143,9 @@ HEAL_LAND_LATE_MS = 700
 CRITICAL_PCT = 25.0
 MEDIUM_PCT = 65.0
 HEAL_BANDS = ("under 25%", "25-65%", "65% and up")
+MIRROR_HEALER = "bql.mirrorhealer"
+MIRROR_LAST_MS = 10000
+BEACON_OF_LIGHT = 53563
 REDIRECTS = {34477: "Misdirection", 57934: "Tricks"}
 REDIRECT_COOLDOWN_MS = 30000
 UNCONTROLLABLE_FRENZY = 70923
@@ -621,6 +630,92 @@ def show_collisions(trace: Trace) -> None:
                         if row["targets"][label])
     print(f"  those by target: {targets or 'none'}")
     print(f"  bql.healskip: {row['handoffs']} heal(s) sent to another player")
+
+
+def first_holder(spans: dict[int, list[tuple[str, int, int]]], value: str) -> tuple[int, int] | None:
+    return min(((start, guid) for guid, held in spans.items() for got, start, _ in held if got == value),
+               default=None)
+
+
+def overlap(windows: list[tuple[int, int, int]], player: int, start: int, stop: int) -> int:
+    return sum(max(0, min(stop, held_stop) - max(start, held_start))
+               for guid, held_start, held_stop in windows if guid == player)
+
+
+def mirror_heal_rows(trace: Trace) -> dict | None:
+    """The roster's first mirror tank from when it took `bql.tank` 2 until it died or the pull ended:
+    `mirror`, `start`, `stop`, `died`; `healers` per roster healer its effective healing on the mirror
+    and its own in all (`on`, `all`), its casts on a player in the mirror's last 10 s and those on it
+    (`last`, `last_on`, None unless it died), `assigned` while it held bql.mirrorhealer; `others` the
+    effective healing on the mirror from everyone else; `beacon` and `beacon_main` the ms Beacon of
+    Light sat on the mirror and on the first main tank."""
+    end = icc.pull_end(trace)
+    roles = holder_spans(trace, "bql.tank", end)
+    first = first_holder(roles, "2")
+    if first is None:
+        return None
+    start, mirror = first
+    main = first_holder(roles, "1")
+    died = first_deaths(trace).get(mirror)
+    stop = died if died is not None and died > start else end
+    healers = {guid: {"on": 0, "all": 0, "last": None, "last_on": None, "assigned": False}
+               for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    others = 0
+    for rec in trace.of("heal"):
+        if not start <= rec["t"] <= stop:
+            continue
+        amount = rec.get("a", 0) - rec.get("oh", 0)
+        row = healers.get(rec.get("s"))
+        if row is not None:
+            row["all"] += amount
+        if rec.get("d") != mirror:
+            continue
+        if row is not None:
+            row["on"] += amount
+        else:
+            others += amount
+    if died is not None:
+        roster = roster_guids(trace)
+        for row in healers.values():
+            row["last"], row["last_on"] = 0, 0
+        for rec in trace.of("cast"):
+            row = healers.get(rec.get("s"))
+            if row is None or rec.get("tgt") not in roster or not died - MIRROR_LAST_MS <= rec["t"] <= died:
+                continue
+            row["last"] += 1
+            row["last_on"] += rec.get("tgt") == mirror
+    for guid, held in holder_spans(trace, MIRROR_HEALER, end).items():
+        if guid in healers:
+            healers[guid]["assigned"] = any(value == "1" and held_start < stop and held_stop > start
+                                            for value, held_start, held_stop in held)
+    beacons = aura_windows(trace, (BEACON_OF_LIGHT,))
+    return {"mirror": mirror, "start": start, "stop": stop, "died": died is not None, "healers": healers,
+            "others": others, "beacon": overlap(beacons, mirror, start, stop),
+            "beacon_main": overlap(beacons, main[1], start, stop) if main else 0}
+
+
+def show_mirror_heal(trace: Trace) -> None:
+    if refuse(trace, "MIRRORHEAL"):
+        return
+    row = mirror_heal_rows(trace)
+    if row is None:
+        print("  no mirror tank on the roster")
+        return
+    span = max(row["stop"] - row["start"], 1)
+    until = f"until it died at {clock(row['stop'])}" if row["died"] else "to the end"
+    print(f"  the mirror tank {trace.name(row['mirror'])} ({trace.role(row['mirror'])}) from {clock(row['start'])}"
+          f" {until}; Beacon of Light on it {row['beacon'] * 100 // span}%, on the main tank"
+          f" {row['beacon_main'] * 100 // span}%")
+    print("  per healer while it lived: effective healing on it in k and its share of the healer's, casts on a"
+          f" player in its last {MIRROR_LAST_MS // 1000} s and those on it; * holds {MIRROR_HEALER}\n")
+    print(f"    {'healer':<12}  {'on it':>6}  {'share':>5}  last")
+    for guid in sorted(row["healers"], key=trace.name):
+        healer = row["healers"][guid]
+        name = trace.name(guid) + (" *" if healer["assigned"] else "")
+        share = f"{healer['on'] * 100 // healer['all']}%" if healer["all"] > 0 else "-"
+        last = f"{healer['last_on']} of {healer['last']}" if healer["last"] is not None else "-"
+        print(f"    {name:<12}  {healer['on'] / 1000:>6.0f}  {share:>5}  {last}")
+    print(f"    {'others':<12}  {row['others'] / 1000:>6.0f}")
 
 
 def redirect_rows(trace: Trace) -> list[dict]:
@@ -1225,6 +1320,8 @@ SECTIONS = (
     ("heal", "per 30 s: damage the players took against healing, absorbs and overhealing", show_heal),
     ("collisions", "direct heals started on a player another healer's was still being cast on; bql.healskip",
      show_collisions),
+    ("mirrorheal", "the mirror tank's healing per healer while it lived, its last 10 s, Beacon of Light;"
+     " bql.mirrorhealer", show_mirror_heal),
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),

@@ -336,6 +336,16 @@ bool IccBqlHealSpreadAction::Execute(Event /*event*/)
     return target && CastBqlSpreadHeal(botAI, target);
 }
 
+bool IccBqlMirrorHealAction::Execute(Event /*event*/)
+{
+    bool beacon = false;
+    Player* target = GetBqlMirrorHealWork(botAI, urgent, beacon);
+    if (!target)
+        return false;
+
+    return beacon ? botAI->CastSpell("beacon of light", target) : CastBqlMirrorHeal(botAI, target, urgent);
+}
+
 bool IccBqlTauntAction::Execute(Event /*event*/)
 {
     Unit* queen = GetBqlTauntTarget(botAI);
