@@ -52,14 +52,43 @@ bool FitsEntrance(Player* tank, Creature* boss)
     return tank && !IsDominated(tank) && (boss->HasAura(SPELL_LDW_MANA_BARRIER) || boss->GetVictim() != tank);
 }
 
-Player* NearestEntranceTank(Player* bot, Creature* boss, Creature* add)
+size_t AddsOn(Player* bot, Player* tank, LdwState const& state, Unit const* skip)
 {
-    Player* best = nullptr;
-    for (Player* tank : BotTanks(bot))
-        if (FitsEntrance(tank, boss) && (!best || tank->GetExactDist2d(add) < best->GetExactDist2d(add)))
-            best = tank;
+    return static_cast<size_t>(std::count_if(state.adds.begin(), state.adds.end(),
+                                             [bot, tank, skip](ObjectGuid guid)
+                                             {
+                                                 Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+                                                 return add && add != skip && add->IsAlive() &&
+                                                        add->GetVictim() == tank;
+                                             }));
+}
 
-    return best;
+Player* FewestAddsTank(Player* bot, std::vector<Player*> const& tanks, LdwState const& state, Unit* anchor)
+{
+    Player* pick = nullptr;
+    size_t pickAdds = 0;
+    for (Player* tank : tanks)
+    {
+        size_t const held = AddsOn(bot, tank, state, anchor);
+        if (!pick || held < pickAdds ||
+            (held == pickAdds && tank->GetExactDist2d(anchor) < pick->GetExactDist2d(anchor)))
+        {
+            pick = tank;
+            pickAdds = held;
+        }
+    }
+
+    return pick;
+}
+
+Player* EntranceTankPick(Player* bot, Creature* boss, LdwState const& state, Creature* add)
+{
+    std::vector<Player*> fitting;
+    for (Player* tank : BotTanks(bot))
+        if (FitsEntrance(tank, boss))
+            fitting.push_back(tank);
+
+    return FewestAddsTank(bot, fitting, state, add);
 }
 
 void TrackEntranceAdds(Player* bot, Creature* boss, LdwState& state, std::vector<Creature*> const& entrance)
@@ -81,7 +110,7 @@ void TrackEntranceAdds(Player* bot, Creature* boss, LdwState& state, std::vector
         if (owner != state.entranceTank.end() && FitsEntrance(PlayerOf(bot, owner->second), boss))
             continue;
 
-        if (Player* tank = NearestEntranceTank(bot, boss, add))
+        if (Player* tank = EntranceTankPick(bot, boss, state, add))
             state.entranceTank[add->GetGUID()] = tank->GetGUID();
         else
             state.entranceTank.erase(add->GetGUID());
@@ -99,16 +128,6 @@ bool KeepsDuty(Player* holder, Player* tank, Creature* add, LdwState const& stat
     timedOut = getMSTimeDiff(state.mdSince, now) > LDW_MD_DUTY_TIMEOUT_MS;
     return !timedOut && !state.entranceHeld.count(add->GetGUID()) && MisdirectReady(holder);
 }
-
-size_t AddsOn(Player* bot, Player* tank, LdwState const& state)
-{
-    return static_cast<size_t>(std::count_if(state.adds.begin(), state.adds.end(),
-                                             [bot, tank](ObjectGuid guid)
-                                             {
-                                                 Creature* add = ObjectAccessor::GetCreature(*bot, guid);
-                                                 return add && add->IsAlive() && add->GetVictim() == tank;
-                                             }));
-}
 }
 
 void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
@@ -125,19 +144,7 @@ void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
     if (std::any_of(tanks.begin(), tanks.end(), [latched](Player* tank) { return tank->GetGUID() == latched; }))
         return;
 
-    Player* pick = nullptr;
-    size_t pickAdds = 0;
-    for (Player* tank : tanks)
-    {
-        size_t const held = AddsOn(bot, tank, state);
-        if (!pick || held < pickAdds ||
-            (held == pickAdds && tank->GetExactDist2d(boss) < pick->GetExactDist2d(boss)))
-        {
-            pick = tank;
-            pickAdds = held;
-        }
-    }
-
+    Player* pick = FewestAddsTank(bot, tanks, state, boss);
     state.pickup = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
