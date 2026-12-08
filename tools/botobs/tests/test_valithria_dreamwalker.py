@@ -392,6 +392,48 @@ class Abominations(unittest.TestCase):
             "zombie), 0 held by none; tanks kited 0:00.000 while holding one\n"))
 
 
+def stand(when: int, guid: int, x: float, hp: float, mana: float) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [[guid, x, 2483.89, 0.0, 0.0, hp, mana, 0, 0, 0, 0, 0]]}
+
+
+def tank_pull() -> list[dict]:
+    return pull() + [
+        stand(45000, BULWARK, 4253.65, 60.0, 0.0),
+        stand(45000, LUMEN, 4213.65, 100.0, 40.0),
+        stand(50000, BULWARK, 4253.65, 5.0, 0.0),
+        stand(50000, LUMEN, 4223.65, 100.0, 12.0),
+        heal(30000, LUMEN, BULWARK, 48068, 9000, 0),
+        heal(40000, LUMEN, BULWARK, 48068, 5000, 1000),
+        heal(44000, MEND, BULWARK, 48782, 3000, 0),
+        heal(46000, BULWARK, BULWARK, 48782, 2000, 0),
+        mauled(50000, BULWARK),
+    ]
+
+
+class Tanks(unittest.TestCase):
+    def test_rows_measure_the_raid_healer_and_split_healing_by_duty(self):
+        rows = vd.tank_deaths(load(tank_pull()))
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual((row["when"], row["tank"], row["healer"], row["mana"]), (50000, BULWARK, LUMEN, 12.0))
+        self.assertAlmostEqual(row["her"], 50.0, places=3)
+        self.assertAlmostEqual(row["apart"], 30.0, places=3)
+        self.assertAlmostEqual(row["before"], 40.0, places=3)
+        self.assertEqual(dict(row["healed"]), {"raid": 4000, "portal": 3000, "other": 2000})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_tanks, load(tank_pull())), (
+            "TANKS\n"
+            "  each tank's death: yards from her, the raid healer then and yards between them (5 s before), its "
+            "mana, and the healing the tank took in its last 15 s by duty\n"
+            "\n"
+            "         when  tank            her  raid healer         apart  mana    raid  portal   other\n"
+            "     0:50.000  Bulwark          50  Lumen             30 (40)   12%    4.0k    3.0k    2.0k\n"))
+
+    def test_none(self):
+        self.assertEqual(printed(vd.show_tanks, load(pull())), "TANKS\n  no tank died\n")
+
+
 def sprayed(when: int, victim: int, removed: int = 0) -> dict:
     return {"t": when, "e": "aura", "s": ABOMINATION, "d": victim, "sp": 71283, "r": removed, "p": 0}
 

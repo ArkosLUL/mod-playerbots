@@ -4,6 +4,7 @@
     valithria_dreamwalker.py <file>            every section
     valithria_dreamwalker.py <file> --health   her health: start, when she first reached each tenth, peak, last
     valithria_dreamwalker.py <file> --chase    each zombie: time at a player's run speed, snares, kills
+    valithria_dreamwalker.py <file> --tanks    each tank's death: its yards from her and the raid healer, the healing it took
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
@@ -46,6 +47,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
+- **She is never sampled, so `--tanks` measures from her spawn**, (4203.65, 2483.89). Per tank's death it
+  names the raid-duty healer alive then (`vd.healer` `1`, its first value standing from the pull's
+  start), the yards between the two then and 5 s before, its mana, and the effective healing the tank
+  took in its last 15 s by the healer's duty, everything else as `other`.
 - **Gut Spray is the `aura` stream** (70633, 71283, 72025, 72026). `--spray` takes a hit as aimed when
   the abomination's last snapshot before it targets the player hit, else as a bystander's, and a
   bystander within 2.5 yd of it then as hit in its core (the cone reaches 2 yd at any bearing, plus
@@ -113,7 +118,10 @@ ADD_KINDS = {36791: "skeleton", 37863: "suppresser", 37907: "worm", 37868: "arch
 DRY_PCT = 5.0
 GUT_SPRAY = {70633, 71283, 72025, 72026}
 SPRAY_CORE_YD = 2.5
-SUMMARY = ("health", "chase")
+HER_AT = (4203.65, 2483.89)
+TANK_LOOKBACK_MS = 5000
+TANK_HEAL_MS = 15000
+SUMMARY = ("health", "chase", "tanks")
 
 
 def mine(trace: Trace) -> bool:
@@ -638,6 +646,85 @@ def show_abominations(trace: Trace) -> None:
               f"{trace.name(row['holder']) if row['holder'] else '-':<14}  {row['kite'] or '-'}")
 
 
+def duty_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
+    """A healer's `vd.healer` value at `when`, its first value standing from the pull's start."""
+    if spans and when < spans[0][1]:
+        return spans[0][0]
+    return next((value for value, start, stop in spans if start <= when < stop), None)
+
+
+def tank_deaths(trace: Trace) -> list[dict]:
+    """Per tank's first death: `when`, `tank`, `her` (yards from her spawn), `healer` (the raid-duty healer
+    alive then, else None), `apart` and `before` (yards between the two at the death and 5 s earlier),
+    `mana` (the raid healer's then) and `healed`, the effective healing the tank took in its last 15 s by
+    the healer's duty then: `raid`, `portal`, `other`."""
+    end = icc.pull_end(trace)
+    dead = first_deaths(trace)
+    tanks = sorted((when, guid) for guid, when in dead.items() if trace.role(guid) == "tank" and 0 <= when <= end)
+    if not tanks:
+        return []
+    duties = holder_spans(trace, "vd.healer", end)
+    wanted = {guid for _, guid in tanks} | set(duties)
+    track: dict[int, list[tuple[int, float, float, float]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in wanted and len(row) > 6:
+                track[row[0]].append((rec["t"], row[1], row[2], row[6]))
+
+    def sample(guid: int, when: int) -> tuple[int, float, float, float] | None:
+        rows = track.get(guid, [])
+        index = bisect.bisect_right(rows, (when, math.inf, math.inf, math.inf)) - 1
+        return rows[index] if index >= 0 else None
+
+    def apart(one: int, two: int, when: int) -> float | None:
+        first, second = sample(one, when), sample(two, when)
+        return math.hypot(first[1] - second[1], first[2] - second[2]) if first and second else None
+
+    rows = []
+    for when, tank in tanks:
+        healer = next((guid for guid, spans in sorted(duties.items())
+                       if duty_at(spans, when - 1) == "1" and dead.get(guid, math.inf) > when), None)
+        healed = collections.Counter()
+        for rec in trace.of("heal"):
+            if rec.get("d") == tank and when - TANK_HEAL_MS <= rec["t"] <= when:
+                duty = HEALER_DUTIES.get(duty_at(duties.get(rec.get("s"), []), rec["t"]))
+                healed[duty if duty in ("raid", "portal") else "other"] += rec.get("a", 0) - rec.get("oh", 0)
+        spot = sample(tank, when)
+        healer_spot = sample(healer, when) if healer else None
+        rows.append({"when": when, "tank": tank,
+                     "her": math.hypot(spot[1] - HER_AT[0], spot[2] - HER_AT[1]) if spot else None,
+                     "healer": healer, "apart": apart(tank, healer, when) if healer else None,
+                     "before": apart(tank, healer, when - TANK_LOOKBACK_MS) if healer else None,
+                     "mana": healer_spot[3] if healer_spot else None, "healed": healed})
+    return rows
+
+
+def show_tanks(trace: Trace) -> None:
+    if refuse(trace, "TANKS"):
+        return
+    rows = tank_deaths(trace)
+    if not rows:
+        print("  no tank died")
+        return
+    print(f"  each tank's death: yards from her, the raid healer then and yards between them (5 s before), its "
+          f"mana, and the healing the tank took in its last {TANK_HEAL_MS // 1000} s by duty\n")
+    print(f"    {'when':>9}  {'tank':<14}  her  {'raid healer':<14}  {'apart':>9}  mana    raid  portal   other")
+
+    def yards(value: float | None) -> str:
+        return f"{value:.0f}" if value is not None else "-"
+
+    def thousands(value: int) -> str:
+        return f"{value / 1000:.1f}k" if value else "0"
+
+    for row in rows:
+        apart = f"{yards(row['apart'])} ({yards(row['before'])})" if row["healer"] else "-"
+        mana = f"{row['mana']:.0f}%" if row["mana"] is not None else "-"
+        healer = trace.name(row["healer"]) if row["healer"] else "dead"
+        print(f"    {clock(row['when']):>9}  {trace.name(row['tank']):<14}  {yards(row['her']):>3}  {healer:<14}  "
+              f"{apart:>9}  {mana:>4}  {thousands(row['healed']['raid']):>6}  {thousands(row['healed']['portal']):>6}  "
+              f"{thousands(row['healed']['other']):>6}")
+
+
 def spray_hits(trace: Trace) -> dict:
     snaps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
     stamps = [rec["t"] for rec in snaps]
@@ -778,6 +865,7 @@ def show_cheats(trace: Trace) -> None:
 SECTIONS = (
     ("health", "her health: start, when she first reached each tenth, peak, last", show_health),
     ("chase", "each zombie: time at a player's run speed, snares, kills", show_chase),
+    ("tanks", "each tank's death: its yards from her and the raid healer, the healing it took", show_tanks),
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("heal", "which healers heal the raid and which take portals", show_heal),
