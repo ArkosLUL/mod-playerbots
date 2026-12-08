@@ -616,9 +616,6 @@ def healer_cover(trace: Trace) -> dict:
 
 
 def tank_load(trace: Trace) -> list[tuple[int, str, int, int, int]]:
-    """`(tank, its first ldw.door side or "?", ms alive, fanatic-ms, adherent-ms)` per tank, over snapshots up to
-    the first tank death, an add counting while alive with that tank as victim; each snapshot weighted by the
-    gap since the one before. Fanatics are the `FANATICS` kinds, adherents every other add."""
     cut = first_tank_death(trace)
     cut = cut if cut is not None else pull_end(trace)
     sides: dict[int, str] = {}
@@ -646,9 +643,6 @@ def tank_load(trace: Trace) -> list[tuple[int, str, int, int, int]]:
 
 
 def last_blows(trace: Trace) -> tuple[int, int, list[tuple[str, int]], int] | None:
-    """`(tank, damage taken, [(source, damage)] largest first, healing that landed)` for the first tank to die,
-    over its last `LAST_STRETCH_MS`: damage from its death record's rewind, a source being the add kind or
-    unit name with the spell, `melee` for a swing; healing is each heal's amount less its overheal."""
     tank_death = first_tank_death(trace)
     death = next((rec for rec in combat_deaths(trace)
                   if rec["t"] == tank_death and trace.role(rec.get("g")) == "tank"), None)
@@ -667,13 +661,6 @@ def last_blows(trace: Trace) -> tuple[int, int, list[tuple[str, int]], int] | No
 
 
 def bolt_kicks(trace: Trace) -> dict:
-    """The adherents' Deathchill Bolts begun up to the first tank death, or the pull's end.
-
-    `cut`; `bolts`: `(t, adherent, victim, landed, kick, duty)` per cast: `landed` when a bolt from that
-    adherent hit within the cast and `BOLT_FLIGHT_MS` after it; `kick` the `(t, bot, spell)` of the first
-    `KICK_SPELLS` cast on the adherent inside the cast, else None; `duty` the bot whose `ldw.kick` named the
-    adherent at some point of the cast, else None.
-    """
     tank_death = first_tank_death(trace)
     cut = tank_death if tank_death is not None else pull_end(trace)
     casts = trace.of("cast")
