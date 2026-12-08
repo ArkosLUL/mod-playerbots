@@ -98,6 +98,14 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   Light, Regrowth, Healing Touch: the node outranks a holy priest's and a druid's group heals in their
   health bands, so those lead. Ranked over the class single-target heals but under the group heal
   settings; with no such member the class heal goes on as before.
+- **Mirror healer** (`bql.mirrorhealer`, `icc bql mirror heal`): one bot healer, latched, the first
+  of a holy paladin, holy priest, restoration shaman and restoration druid (lowest guid on a tie),
+  never a discipline priest, heals the mirror while she is on the ground and it is under the almost
+  full health setting (92% here), in heal reach and sight, with `CastRaidThroughputHeal`; not on side
+  duty, mind controlled, under the low mana setting (15%) or a shaman owing Tremor Totem. Ranked over
+  the class heals and under the walk to its stand, over that walk under the medium health setting
+  (65%, `urgent`), stopping for a cast-time heal once no instant is ready. A paladin keeps its Beacon of
+  Light on the main tank, recast under 5 s left in any phase, after an urgent heal.
 - **Targets and brake** (`bql.target`, `bql.brake`): a player's skull on her or a mind-controlled
   vampire, then for a damage dealer no vampire a vampire marked for the kill, else her; nothing for a
   frenzied bot, nor for a braked one but a vampire. Non-holders other than healers and vampires are
@@ -196,8 +204,8 @@ tank spot and her), the main tank and mirror on their stands, any role, attacks 
 opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it flees a
 shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic redirects, Death Grip
 (it shares her taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self
-or any healer), the class Fear Ward on the main tank and its Divine Shield (on the ground and once her
-Whirl starts) blocked.
+or any healer), the mirror healer's class Beacon of Light, the class Fear Ward on the main tank and its
+Divine Shield (on the ground and once her Whirl starts) blocked.
 
 ## Decisions
 
@@ -219,6 +227,14 @@ Whirl starts) blocked.
   shared heal pick unchanged (the ICC answers): on `b377e9b0b` 24-31% of 25H direct heals started on
   such a member, overhealing 38-58% against 29-44% for the rest, while Shroud runs healers dry. A tank,
   a roster role or anyone under 25% keeps a second heal: Blood Mirror lands the main tank's hits twice.
+- One direct healer heals the mirror first, at every difficulty (the ICC answers): on `6e62e1cd2` the
+  25H mirror died first in 25 of 30 pulls, healers spending 11-13% of their casts in its last 10 s on
+  it. No discipline priest: absorbs miss the mirrored share. Ranked as at Saurfang's marks. A paladin
+  beacons the main tank, so each heal on the mirror lands there too: the class beacon goes to the lower
+  tank and sat on the mirror 82-96% of the time (25H medians, A and B), where the paladin's own heals on
+  it are not copied. Under 65% it stops its walk to heal: two 25H B mirrors died at 0:07 there, one
+  mirrored hit taking 40% of a bear's health, with no heal landing on them while the healers walked to
+  their nodes from the link at 2.5 s.
 - Misdirection and Tricks of the Trade go on the main tank on cooldown, at every difficulty, as at
   Festergut (the ICC answers): the generic Tricks went to a melee 7-11 times per 25H pull on
   `b377e9b0b`, lifting a damage dealer toward the brake (non-hunter ranged spent 42-85 s braked
@@ -337,30 +353,33 @@ a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1
 `b377e9b0b`: 25N clean A 9, B 9, C 9 (an A kill with 23 deaths, a B and a C wipe); 25H 0 of 30, wipes
 3:44-5:58, the best 3.8% short at Berserk; 10H 0 of 30, median wipe 3:58; the 10N check passed on
 `42a171ef9`. There the Whirl covers cut 25H deaths within 12 s of the second Whirl to 1.6 per pull
-(from 4.5), and more players lived at 4:30 in every design.
+(from 4.5), and more players lived at 4:30 in every design. On `6e62e1cd2`: 25N clean A 8, B 8, C 9;
+25H 1 kill of 30 (A, after Berserk), wipes 2:40-5:58; 10H 0 of 30, median wipe 4:01. There no stretch
+she struck the raid fell under the main tank's Divine Shield (22 in 9 25H pulls on `b377e9b0b`).
 
-**Open**, ranked (deaths on `b377e9b0b`, 25N / 25H / 10H):
+**Open**, ranked (deaths on `6e62e1cd2`, 25N / 25H / 10H):
 
-1. Shroud of Sorrow (50 / 372 / 151): the 25H raid falls at 4:00-5:30, healers dry from 2:10-4:50
+1. Shroud of Sorrow (49 / 389 / 130): the 25H raid falls at 4:00-5:30, healers dry from 2:10-4:50
    (`--mana`); Shroud is 69% of the damage it takes before 4:00. Heal spread since (`--collisions`).
-2. Blood Mirror (18 / 197 / 32): at 25H the mirror tank dies first (4:14-4:26 in 9 of 30 pulls), its
-   healers spending few casts on it, and the link walks on through the raid.
-3. Her melee (10 / 106 / 34) and Delirious Slash (2 / 43 / 11): on `b377e9b0b` the main tank's
-   Divine Shield turned her on the raid in 9 of 30 25H pulls, blocked since (`--loose`).
-4. Twilight Bloodbolt: regular 3 / 61 / 25, the Whirl's 2 / 32 / 25, Splash 7 / 58 / 9.
-5. Swarming Shadows (10 / 45 / 43): at 10H the first fear catches a carrier with no guard, and the
+2. Blood Mirror (20 / 155 / 57): at 25H the mirror tank dies first in 25 of 30 pulls (medians A 5:25,
+   B 3:27, C 4:05), two B pulls at 0:07, and the link walks on through the raid. Mirror healer since
+   (`--mirrorheal`).
+3. Her melee (8 / 99 / 41) and Delirious Slash (25H 36, 10H 17): once the main tank is dead.
+4. Twilight Bloodbolt: regular 7 / 68 / 34, the Whirl's 6 / 56 / 19, Splash 11 / 61 / 8.
+5. Swarming Shadows (13 / 37 / 32): at 10H the first fear catches a carrier with no guard, and the
    10-man roster's lone priest keeps no ward.
-6. Damage: the best 25H pulls end 3-6% short at Berserk; 25H ranged sit braked up to 38-69 s per pull
+6. Damage: the best 25H wipes end 8-9% short at Berserk; 25H ranged sit braked up to 38-69 s per pull
    (`71b843665`). `--pace` judges it. Bites by damage done and redirects on the main tank since
    (`--bites`, `--redirects`).
 7. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`): an enhancement shaman's Feral Spirit summoned on the floor below the dais edge, a
    feared hunter pet off the bowl.
 
-**Next pulls should show:** `--loose` no stretch under the main tank's Divine Shield, 25H deaths to her
-melee and Blood Mirror down; `--defensives` Divine Protection or Lay on Hands where it bubbled;
-`--bites` damage dealers handed higher by damage done (median rank 9-10 of 14-15 at 25N, 7-9 of 11-14 at
-25H on `b377e9b0b`) and `--pace` her health at 5:00 lower (25H median 23-30%, 25N 6-10%); `--collisions`
+**Next pulls should show:** `--mirrorheal` the `bql.mirrorhealer` healer's casts in the mirror's last
+10 s mostly on it (every healer's together 11-13% on `6e62e1cd2`), a paladin's beacon mostly on the main
+tank, the 25H mirror dying later (medians above) with fewer Blood Mirror deaths and the main tank no
+sooner (25H medians A 5:30, B 3:44, C 4:28); `--bites` damage dealers handed higher by damage done
+(median rank 9-10 of 14-15 at 25N, 7-9 of 11-14 at 25H on `b377e9b0b`) and `--pace` her health at 5:00 lower (25H median 23-30%, 25N 6-10%); `--collisions`
 fewer colliding heals (25H 53-106 per pull, 25N 63-93) with `bql.healskip` handoffs, 25H deaths to
 Shroud down; `--redirects` every cast on the main tank near the 30 s cap, none on a melee (25H 7-11
 Tricks per pull on a melee); 25N still 8 of 10 clean per design, kills no later (median 5:14);
@@ -400,6 +419,7 @@ nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded c
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 | `bql.coversave` | per bot | `1` holds its dealt raid cooldown (`icc.cover`) for a later Whirl, `0` otherwise |
 | `bql.healskip` | per bot healer | the member it heals instead of its shared pick under another's heal, `0` none |
+| `bql.mirrorhealer` | per bot healer | `1` heals the mirror first, `0` released |
 
 `tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--pace` (her health and the players alive
 each minute and at her Berserk cast), `--targets`, `--tanks`, `--mirror` (per Blood Mirror 70838
@@ -409,7 +429,10 @@ among the damage dealers alive then, no vampire, `bit`, `frenzy`, `died` or `ope
 healer: mana each minute, when it fell under 5%; every Innervate cast), `--heal` (per 30 s: damage the
 players took against effective healing from healers and from everyone else, absorbs, overhealing),
 `--collisions` (cast-time direct heals started on a player another healer's was still on: their
-overhealing against the rest, targets by tank and health band, `bql.healskip` handoffs), `--redirects`
+overhealing against the rest, targets by tank and health band, `bql.healskip` handoffs), `--mirrorheal`
+(the roster's first mirror until it dies: per healer its effective healing on it and that share of its
+own, casts on a player in the mirror's last 10 s and those on it, `bql.mirrorhealer`; the time Beacon of
+Light sat on it and on the main tank), `--redirects`
 (each hunter's and rogue's Misdirection and Tricks against the 30 s cooldown: on the main tank, mirror,
 another tank or someone else), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed
 early, each priest's centres and casts; each shaman's last Tremor drop, its first pulse at or after the

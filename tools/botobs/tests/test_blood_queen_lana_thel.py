@@ -173,6 +173,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(66000, BULWARK, "bql.defensive", "idle"),
         note(50, MEND, "bql.coversave", "0"),
         note(50, MEND, "bql.healskip", "0"),
+        note(50, MEND, "bql.mirrorhealer", "1"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -366,6 +367,55 @@ class Collisions(unittest.TestCase):
             "  overhealing: those 67%, the rest 0%\n"
             "  those by target: tank 1, 25-65% 1\n"
             "  bql.healskip: 1 heal(s) sent to another player\n"))
+
+
+def mirror_heals() -> list[dict]:
+    records = pull()
+    records[0]["roster"].append({"g": SALVE, "n": "Salve", "r": "heal", "c": "priest", "h": 0})
+    return records + [
+        aura(1000, BULWARK, 53563),
+        aura(31000, BULWARK, 53563, 1),
+        aura(31000, AEGIS, 53563),
+        aura(41000, AEGIS, 53563, 1),
+        {"t": 20000, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48782, "a": 15000, "oh": 3000},
+        {"t": 21000, "e": "heal", "s": MEND, "d": ARCANE, "sp": 48782, "a": 4000, "oh": 0},
+        {"t": 22000, "e": "heal", "s": SALVE, "d": AEGIS, "sp": 48071, "a": 5000, "oh": 5000},
+        {"t": 23000, "e": "heal", "s": SALVE, "d": SHIV, "sp": 48071, "a": 6000, "oh": 0},
+        {"t": 24000, "e": "heal", "s": SHIV, "d": AEGIS, "sp": 1, "a": 1000, "oh": 0},
+        # Only casts in Aegis's last 10 s count, and no heal after its death.
+        {"t": 50000, "e": "cast", "s": SALVE, "sp": 48071, "tgt": AEGIS},
+        {"t": 62000, "e": "cast", "s": MEND, "sp": 48782, "tgt": AEGIS},
+        {"t": 64000, "e": "cast", "s": MEND, "sp": 48782, "tgt": ARCANE},
+        {"t": 66000, "e": "cast", "s": SALVE, "sp": 48071, "tgt": SHIV},
+        {"t": 70000, "e": "death", "g": AEGIS, "killer": BULWARK},
+        {"t": 75000, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48782, "a": 9000, "oh": 0},
+    ]
+
+
+class MirrorHeal(unittest.TestCase):
+    def test_rows(self):
+        row = bql.mirror_heal_rows(load(mirror_heals()))
+        self.assertEqual((row["mirror"], row["start"], row["stop"], row["died"], row["others"], row["beacon"],
+                          row["beacon_main"]), (AEGIS, 50, 70000, True, 1000, 10000, 30000))
+        self.assertEqual(row["healers"][MEND], {"on": 12000, "all": 16000, "last": 2, "last_on": 1, "assigned": True})
+        self.assertEqual(row["healers"][SALVE], {"on": 0, "all": 6000, "last": 1, "last_on": 0, "assigned": False})
+
+    def test_a_mirror_that_lives_has_no_last_casts(self):
+        row = bql.mirror_heal_rows(load(mirror_heals()[:-2]))
+        self.assertEqual((row["stop"], row["died"], row["healers"][MEND]["last"]), (160000, False, None))
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_mirror_heal, load(mirror_heals())), (
+            "MIRRORHEAL\n"
+            "  the mirror tank Aegis (tank) from 0:00.050 until it died at 1:10.000; Beacon of Light on it 14%, on the"
+            " main tank 42%\n"
+            "  per healer while it lived: effective healing on it in k and its share of the healer's, casts on a player"
+            " in its last 10 s and those on it; * holds bql.mirrorhealer\n"
+            "\n"
+            "    healer         on it  share  last\n"
+            "    Mend *            12    75%  1 of 2\n"
+            "    Salve              0     0%  0 of 1\n"
+            "    others             1\n"))
 
 
 def redirects() -> list[dict]:

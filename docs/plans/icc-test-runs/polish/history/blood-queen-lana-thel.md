@@ -583,3 +583,85 @@ then holding her, so judge by the raid's deaths in the 15 s after; 25N still
 8 of 10 clean per design.
 
 Previous verdict: r6 works (above).
+
+## Round 8 (build `b377e9b0b`)
+
+Read: `w140-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
+`-10h-job5.md`, round 7's window (r7 merged after it); all 90 traces by a
+scratch scan for the baselines of decisions 44-46 (per bite the handed damage
+dealer's rank by the snapshot's damage done; per cast-time direct heal from a
+healer whether another player's cast was on the same target at its start,
+its overhealing and the target's health band; each Misdirection and Tricks
+target; `bql.brake` time after 0:20; her health at 5:00); row by row
+`631_113` (icch13) through the new `--collisions` and `--redirects`.
+
+**r7 verdict: untested** (merged after this window).
+
+**Deaths per pull** (30 pulls each, 25N / 25H / 10H): Shroud 1.7 / 12.4 /
+5.0, Blood Mirror 0.6 / 6.6 / 1.1, her melee 0.3 / 3.5 / 1.1, Twilight
+Bloodbolt regular and Whirl 0.2 / 3.1 / 1.7, Splash 0.2 / 1.9 / 0.3, Swarming
+Shadows 0.3 / 1.5 / 1.4, Delirious Slash 0.1 / 1.4 / 0.4.
+
+**No failure picked** (the brief): the change set is decisions 44, 45, 46.
+Same code at 10/25, normal/heroic, with or without a player.
+
+**44, bite order.** `AssignBites` (`Jobs/BloodQueenBites.cpp`) handed the
+nearest damage dealer: its median rank by damage done 25N A 9, B 10, C 10 of
+14.0-15.4, 25H A 8, B 9, C 7 of 11.4-14.3; top 3 in 8-16 of 175-203 bites at
+25N, 15-21 of 134-168 at 25H; 10H 3-4 of 3.2-3.8. Her health at 5:00, median:
+25H A 23.1%, B 29.4%, C 30.0%; 25N 10.2, 6.4, 6.3%. Fix:
+`IccBqlDamageScript` (`Jobs/BloodQueenDamage.cpp`, `UNITHOOK_ON_DAMAGE`,
+after absorbs, pets and charms on their owner) adds each player's damage on
+her to `BqlState::damage` through `AddBqlDamage`, reset with the state;
+`RankBite` puts those the biter reaches first (3 yd at run speed with 1.5 s
+of Frenzy to spare), then the old tier, then damage done (damage dealers
+only), then distance. Reader `--bites` ranks each handed damage dealer.
+
+**45, heal collisions.** `PartyMemberToHeal.cpp:85` skips a member under
+another heal only outside raids, and the value is recomputed on every read
+with no per-raid context, so the fix is a BQL node. Cast-time heals from
+healers started on a target another player's was still on, per pull: 25H A
+106, B 53, C 75 (31, 24, 28% of them), 25N 93, 63, 65, 10H 1.3-4.3;
+overhealing on them at 25H 56, 58, 38% against 44, 43, 29% for the rest. 25H
+by spell: Chain Heal 394, 242, 273, Holy Light 346, 209, -, Nourish 186, -,
+223; by target: tanks 256, 118, 264, others under 65% 635, 316, 458, others
+at or over 65% 172, 98, 25. icch13: 355 such heals, 120 colliding, 61%
+against 47% overhealing. Fix: `icc bql heal spread` at `ACTION_MEDIUM_HEAL +
+7.45` (over disc's penance on party, +7.4; under group heals, +8): when a
+bot healer's shared pick is no tank, holds no `bql.tank` role, is at or over
+25% and another player is casting a heal on it, it heals the member under 65%
+in heal reach and sight with the least health plus 1% per 10 yd, by the same
+test skipping others under such a cast (`bql.healskip`, `SPREAD_HEALS`);
+not on side duty, mind controlled, or a shaman owing Tremor Totem. Reader
+`--collisions`.
+
+**46, redirects.** The generic `tricks of the trade` node goes to its
+`tricks of the trade target`, a melee: per 25H pull Tricks on a melee A 10.7,
+B 7.4, C 8.2 (25N 8.8-10.5, 10H 0.8-2.1), on the main tank 8.2-8.9,
+Misdirection on the main tank 9.4-12.2; non-hunter ranged braked after 0:20,
+summed per 25H pull, A 79, B 42, C 85 s. Fix: `icc bql redirect`
+(`IccBqlRedirectAction` on `RaidRedirectThreatAction`, `ACTION_RAID + 2`) on
+the BQL roster's main tank, human or bot, a rogue within 20 yd; the generic
+redirect nodes blocked (`icc bql generic redirects`), the brake multiplier
+exempts it, as at Festergut. Reader `--redirects`.
+
+**Shared code:** `src/Ai/Raid/ICC/Shared/ICCScripts.cpp` registers the damage
+hook (one declaration, one call); the hook sees every damage event server-wide
+and returns at once unless the victim is her.
+
+**Review fixes:** `AssignBites` hands a held bite again once the biter can no
+longer reach it in the Frenzy left (a fear or a dodge on a long walk); the
+spread casts Circle of Healing, Wild Growth and Prayer of Mending ahead of its
+direct heals (the node outranks them in the holy priest's and druid's health
+bands) and tries the next spell when a cast fails (a dry healer's Holy Light).
+
+**Next window should show:** r7's `--loose` items (State); `--bites` handed
+damage dealers mostly top 3 by damage at 25 (from a median 7-10th), no more
+`frenzy` endings; `--pace` her health at 5:00 lower than 23-30% at 25H;
+`--collisions` colliding heals per 25H pull well under 53-106 with
+`bql.healskip` handoffs, 25H Shroud deaths under 12.4 per pull, `--mana`
+healers dry later; `--redirects` every cast on the main tank near the 30 s
+cap, none on a melee; non-hunter ranged braked under 42-85 s per 25H pull;
+25N still 8 of 10 clean per design.
+
+Previous verdict: r7 untested.

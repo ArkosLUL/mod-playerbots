@@ -193,6 +193,29 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBqlMirrorHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql mirror heal";
+
+    IccBqlMirrorHealAction(PlayerbotAI* botAI, char const* name = Name, bool urgent = false)
+        : Action(botAI, name), urgent(urgent)
+    {
+    }
+    bool Execute(Event event) override;
+
+private:
+    bool const urgent;
+};
+
+class IccBqlMirrorHealUrgentAction : public IccBqlMirrorHealAction
+{
+public:
+    static constexpr char const* Name = "icc bql mirror heal urgent";
+
+    IccBqlMirrorHealUrgentAction(PlayerbotAI* botAI) : IccBqlMirrorHealAction(botAI, Name, true) {}
+};
+
 class IccBqlRedirectAction : public RaidRedirectThreatAction
 {
 public:
