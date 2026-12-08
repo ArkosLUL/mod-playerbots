@@ -7,8 +7,8 @@ ranged stack, a shift of each group, the 25-man north half), the goo dodges and 
 swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the tank windows with a Pungent
 Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
 filter; three more pin each drag's start, end and overshoot against his spot, Vile Gas's range growing
-with his stacks, and a healer walking without a heal cast through a spore window; the shared v14 fixture shows every section reads empty on a trace that is not Festergut rather
-than raising.
+with his stacks, and a healer walking without a heal cast through a spore window; the shared v14 fixture
+shows every section reads empty on a trace that is not Festergut rather than raising.
 """
 from __future__ import annotations
 

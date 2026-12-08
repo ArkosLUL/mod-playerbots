@@ -361,8 +361,9 @@ def show_healers(trace: Trace) -> None:
     def held(spent: dict) -> str:
         return ", ".join(f"{trace.name(guid)} {spent[guid] / 1000:.1f}" for guid in rows["healers"])
 
-    print(f"  seconds each bot healer walked with no heal cast for {HEAL_GAP_MS / 1000:.1f} s, and every one at once;\n"
-          f"  each spore window to {WALK_BACK_MS // 1000} s past its end, with the lowest health of the tank he was on\n")
+    print(f"  seconds each bot healer walked with no heal cast for {HEAL_GAP_MS / 1000:.1f} s, and every one "
+          f"at once;\n  each spore window to {WALK_BACK_MS // 1000} s past its end, with the lowest health of the "
+          f"tank he was on\n")
     print(f"  pull: {held(rows['pull'])}; all at once {rows['all'] / 1000:.1f}")
     for window in rows["windows"]:
         spot = "->".join(window["spots"]) or "-"

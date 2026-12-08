@@ -180,7 +180,9 @@ walks 218 s, dodges 54 s. `Flip` (`FestergutGoo.cpp:27`) moved a far anchor
 off a fouled spot and never back, so at 10 it sat on slot 5 (spot 2) for 129
 of 190 spore windows. There each healer walked 4.1 s a window against 1.9 on
 spot 1, both at once 2.0 s against 0.5, and the tank fell under 40% in 73 of
-127 windows against 22 of 61.
+127 windows against 22 of 61. The first window always opens on spot 1 and
+early; from the second on it is 4.1 s against 2.2, 2.1 against 0.7, and 70 of
+121 against 17 of 37 (review): the walk holds, the tank-health gap shrinks.
 
 **Fix:** `Flip` (`FestergutGoo.cpp:27-35`) takes a home flag; `UpdateFlips`
 sets it for the far anchors while no spore wave is out, so between waves each
