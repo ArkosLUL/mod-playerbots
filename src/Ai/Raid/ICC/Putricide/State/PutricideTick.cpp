@@ -58,6 +58,9 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.scanMs = now;
     st.phase = PhaseOf(boss);
     st.passive = boss->GetReactState() == REACT_PASSIVE;
+    if (st.phase == 2 && !st.phase2Ms)
+        st.phase2Ms = now;
+
     st.oozes.clear();
     st.clouds.clear();
     st.puddles.clear();

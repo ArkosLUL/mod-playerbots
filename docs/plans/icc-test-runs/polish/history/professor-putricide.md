@@ -518,3 +518,103 @@ Eruption deaths per pull down from 8.0 (25N) and 12.6 (25H). Watch:
 Goo deaths on 25N (stayers can sit outside the 16.3 yd goo exclusion);
 hunters staying inside their minimum range of the ooze; a free tank's
 damage on the ooze, since the stand hold keeps it from reaching melee.
+
+## Round 8 (build `b377e9b0b`)
+
+**Read:** the 25n (job 6) and 25h (job 7) window reports, all 60 traces
+through `--wear`, `--healers`, `--reach`, `--chases`, `--abom`, `--bursts`
+and `--plague`, the 55 of `a0320f695` through the first five; per pull the
+phase steps, add spawns, deaths by phase and the first tank death; healer
+positions round each first tank death.
+
+**Deaths by the blow,** per composition (25N 2 kills, 58 wipes):
+
+- 25N A: Expunged 80, melee 59, Eruption 44, Slime 32, Mutated Plague 25.
+- 25N B: Expunged 99, melee 86, Transformation 26, Eruption 25, Bloat 20.
+- 25N C: melee 134, Slime 46, Expunged 39, Eruption 33, Transformation 10.
+- 25H A: Expunged 113, Eruption 104, Bloat 39, melee 17, Transformation 13.
+- 25H B: Eruption 105, Expunged 72, Bloat 34, Transformation 33, melee 32.
+- 25H C: Eruption 127, Expunged 86, Bloat 32, melee 27, Transformation 13.
+
+**Stop rules:** 25N A and C 1 of 10 clean, the rest 0. Eruption stays
+stuck; Expunged Gas is picked for its third round (4, 5, 8).
+
+**Previous verdict (the stay):** walking back to a slot between eruptions
+25N 48-50% to 0-2%, 25H 44-48% to 0-4%, staying 79-100%; moving with the
+raid under 80% 25N 67-73% to 51-55%, 25H 64-80% to 49-54%; eruption deaths'
+health 25N 28-34% to 42-57%, 25H 39-44% to 44-52%; eruption deaths as in
+Fixes. First deaths 25N A 2:39 to 3:13, B 2:19 to 4:02, C 2:47 to 3:10; 25H
+1:01-1:10 (1:03-1:05). Watched: `--reach` hit 64-73% (under 70% in 25N B,
+C and 25H A, C), past 25 yd 26-38% of stackers (15-25%); Malleable Goo 18
+to 21. Hunters' minimum range and a free tank's damage on the ooze not
+checked.
+
+**Picked: Expunged Gas** (489). 25H, 245 in the transition: in its first
+50 s over the 23 transition pulls, 73 of 117 chases ran unslowed with
+nobody riding, caught 20 (182 dead); 43 slowed, caught 4 (46). A ride
+overlapped its start in 16 but ended in it spent: first rides exit at
+1:18-1:57 with 6-42 energy, having spat the P1 ooze from 90 at about 0:52
+and the first cloud at about 1:20, and the transition drops no puddle to
+call a new driver. Over whole pulls, 25H chases with nobody riding 89 of
+180, caught 26 (215 dead), against 67 and 12 (109) on `a0320f695`, where
+more kiters died first. A plan change: the question.
+
+25N: 134 of 218 came within 60 s of the first tank death: the riding assist
+tank exits to pick him up holding a spit and the next chase runs unslowed
+(iccn8 `631_128_…_1796722337`: Icniaa died 5:29.8, exit holding 84, caught
+5:41 at 9 stacks, 24 dead; also iccn2, 5, 16, 20, 26). Those tank
+deaths come with healers away: in the 15 s before, healer snapshots past
+40 yd of the tank were 35-90% in iccn16, 8, 29, 26, 19, 30 (25H icch2, 5,
+24: 75-83%), mostly under `pp.stay`. iccn8: all four healers stayed at
+(4314, 3232), 56-65 yd from Icniaa at (4376, 3210), from 5:10 to 5:20; he
+fell from 57% and died to three 20k swings as they walked back. Up to the
+first tank death in any phase, healers past 38.5 yd of the player he hits: 25N
+A 11.2%, B 10.9%, C 8.9%, 25H A 9.4%, B 12.3%, C 12.2% (`a0320f695`: 4.2-6.6%,
+1.6-2.7%), 63-85% of it staying.
+
+Root cause: `UpdateStand` gives a staying bot a stand at its own position
+(`PutricideStands.cpp:436-440` before this round), wherever the ooze last
+erupted; the stack drifts with victims picked inside it, and a staying
+healer past `HealDistance` of the tank never picks him
+(`PartyMemberToHeal.cpp:85-92`, +30 health). The doc's own rule (a healer
+stand keeps its heal targets in range, raid-mechanics-lessons) is broken:
+a bug in round 7's build.
+
+**Fix:** `StaySpot` (`PutricideStands.cpp:181`): a staying healer whose
+position lies past `HealDistance` - 4 (34.5 yd) of the player he hits
+stands at that range on the line from him; other stackers, and healers
+within it, keep their own position. Same code at 10/25, normal/heroic, a
+human holder included. No shared code.
+
+**Reader:** `--healers` ends with healers' time past 38.5 yd of the player
+he hits up to the first tank death, and the share staying. 43 tests pass;
+pb-check green.
+
+**Next window should show:** that line under 5% (25N) and 3% (25H) with
+staying near 0; fewer tanks dying to his melee in P2 (25N 11 of 30) and P1
+(25H 8 of 30); 25N Expunged Gas within a minute of the first tank death
+under 134; healers' movement with the raid under 80% not back up toward
+70%. Watch `--reach` (64-73%) and eruption deaths.
+
+**Questions.**
+
+(a) The heroic transition. On 25H 23 of 30 pulls reach it with 0-6 dead
+and lose a median 27 in 50 s to eruptions (246) and Expunged Gas (245):
+one or two new oozes and a cloud join, and 73 of its 117 chases run with
+nobody riding, since the ride ends in or before it under 45 energy and no
+puddle falls in it to call a driver. Options: (1) on heroic, keep the ride
+mounted from his 85% until P2 resumes, and spend its energy only on clouds
+while P1 lasts, so it brings 45-90 into the transition; costs the raid hit
+(25H 4.4k on 24 players every 2 s) through about 50 s more. (2) Keep the
+gate.
+Recommended: (1); `--chases` in the transition and its first 50 s deaths
+judge it.
+
+(b) The stay drops `--reach` hits under 70% in four compositions (64-73%,
+from 76-83%), the State's condition to ask about backing it out; but
+eruption deaths fell (25N 241 to 102) and 25N first deaths came 30-100 s
+later with the first two kills. Recommended: keep it.
+
+(c) A fifth healer on 25H (decision 8): first deaths still sit at about
+1:05, but only 0-6 die before the transition, which kills the raid.
+Recommended: not yet; ask again with (a)'s result.

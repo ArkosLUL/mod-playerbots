@@ -29,7 +29,9 @@ area is a creature's, or a player's on players: centre to centre.
 His combat reach is 7.8 (9 transformed): melee range 10.6/11.8 yd, a hunter's minimum range 15.6/16.8. Ooze
 Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys taunt diminishing returns
 (`flags_extra` 0x80000). `CanAIAttack` takes only targets within 80 yd of (4356, 3211), z 388-410, y above
-3157.1. `IccPutricidePhase` reads his health rather than `_phase`, which flips a tick or a cast later.
+3157.1. `IccPutricidePhase` reads his health rather than `_phase`, which flips a tick or a cast later. He
+turns passive only on the first damage past 80% or 35%, so a scan can read the new phase while he still
+fights.
 
 ## Duties
 
@@ -73,8 +75,9 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`) and a tank
   driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
   with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
-  71618, on an ooze only from 90 or with no spit held; else, with no puddle left, no spit held and none in
-  flight, it exits (`exit`); else, unless its Unbound Plague pass is due, it eats the puddle crowding the
+  71618, on an ooze only from 90 or with no spit held, never in P1 on heroic; else, with no puddle left, no
+  spit held and none in flight, it exits (`exit`), but not on heroic from his 85% until he resumes P2 (P2's
+  first 2 s count as passive); else, unless its Unbound Plague pass is due, it eats the puddle crowding the
   spot most, latched until gone, from 1.5 yd inside its edge; else Mutated Slash and its swing on the ooze,
   the cloud or him. It holds a spit with 45 energy until some cloud lives and every live one is covered:
   slowed for as long as its victim's bloat stays above 2 stacks at 2 s a stack, 16 s for a cloud
@@ -152,6 +155,7 @@ disk, unprobed themselves. Gameobject collision isn't in navprobe's sight.
 | Drive only while a puddle crowds the spot, exit once none is left unless a spit is held | The user's choice over a fifth healer; on `3a80eba9f`, up to the first death, the raid hit ticked 72% (25H) and 90% (25N) of the time, 30-46% of it with no puddle or cloud up, and 80-84% of eruption deaths came under half health | Drive all of P1-P2 (through `3a80eba9f`); a fifth healer |
 | Hold a spit until the next cloud is covered | The user's choice; on `d98c29b4a` 61 of 110 25N rides and 36 of 71 25H exited holding one before any cloud was slowed, and the unslowed chases after them were caught 25 of 40 (157 dead) and 13 of 27 (92) | Exit at the last puddle (`d98c29b4a`) |
 | A slow covers a cloud only through its chase above 2 stacks | The spit is a 20 yd/s missile slowing 20 s, the bloat loses a stack every 2 s; on `d98c29b4a` (icch30) a cloud re-picked at the end of its slow, its rider exited holding 99 and the chase was caught at 6 stacks, 19 dead | Any slow on it |
+| On heroic the ride holds from his 85% until he resumes P2, spitting no ooze in P1 | The user's choice; on `b377e9b0b` 73 of the 117 chases in the heroic transition's first 50 s ran with nobody riding: the ride ended in or before it under 45 energy, spent on the P1 ooze and the first cloud, and the transition drops no puddle to call a driver | The normal-mode ride on heroic too (through `6e62e1cd2`); calling a fresh driver in the hold, whose abomination starts at 0 energy |
 | Exit only once the spit has landed | The exit dismisses the abomination, cancelling its missile in flight: on `d98c29b4a` and the two builds before, all 5 clouds still chasing after an exit within their spit's flight ran on at 8 yd/s; a held ride mostly spits from 45-89 with no puddle left, so it would exit next tick | Exit right after the spit |
 | With no spot clear, the spot moves only for 2 yd more clearance | On `3a80eba9f` two puddles growing in turn swung the spot, and the group with it, between two spots every 0.5-1.5 s in 3 of 60 pulls | The widest spot on every scan |
 | A riding tank exits when nobody else can tank him; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule | A damage dealer holds him while the tank rides; he roams the healers |
@@ -195,6 +199,9 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   left once the clouds are covered included. Held until the next cloud, the ride keeps the raid hit up:
   up to the first death it ticked 61-64% (25N) and 62% (25H) of the time on `a0320f695`, 44% and 40%
   before the hold (`d98c29b4a`).
+- The heroic hold keeps the raid hit up through the transition (he resumes 40-51 s after 80%) and leaves the
+  P1 ooze unslowed. A held rider still exits to pick him up when no tank holds him, and a ride that ended
+  before his 85% isn't called back.
 - A released driver walks to the table from where it stands: with the 5 s drink and the drive back, a new
   pair lies uneaten for about 13-18 s.
 - Humans hold no duty; carriers among them are avoided.
@@ -209,41 +216,40 @@ buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths.
 
-**Baseline** `b377e9b0b`, 30 pulls at 25N and 30 at 25H, the group up, the drive gated on puddles, the spit
-held, stackers staying (no healer reach clamp yet): 25N killed him twice (A and C, 0-1 deaths) and wiped 28
-times at 2:56-9:22 with 28-33 deaths, 14 pulls reaching P3; 25H wiped every pull at 1:31-3:25 with 25-33, 23
-of them in the heroic transition, reached at 1:17-1:55 with 0-6 dead and losing a median 27 in its first
-50 s. Deaths by the blow, 25N: his melee 279 (197 in P3), Expunged Gas 218, Ooze Eruption 102, Mutated Slime
-94, Mutated Transformation 56, Gaseous Bloat 40, Mutated Plague 25; 25H: Eruption 336, Expunged Gas 271,
-Bloat 105, his melee 76, Transformation 59, Unbound Plague 22, Volatile Ooze Adhesive 21, Slime Puddle 18.
-First deaths come a median 3:10-4:02 per design on 25N, in P2 (2:19-2:47 on `a0320f695`, before the stay),
-and 1:01-1:10 on 25H, in P1 (unchanged). The ooze erupts a median 2 s after its adhesive lands, and its next
-adhesive lands 4 s after the eruption. Healers never fell under 20% mana alive and cast a median 93% (25N)
-and 100% (25H) of their time on `6fb528b18`, mostly group heals (`a0320f695`), so they lack healing per
-second, not mana or heal choice. With the raid's mean health under 80% they walk 49-55% of the time (70% and
-72% on `a0320f695`), healing about half as much a second as standing. Up to the first death the raid hit
-ticked 62-68% (25N) and 59-65% (25H) of the time (44% and 40% on `d98c29b4a`, 90% and 72% driving all of
-P1-P2 on `3a80eba9f`); eruption deaths came at a median 42-57% (25N) and 44-52% (25H) health (28-34% and
-39-43% on `a0320f695`).
+**Baseline** `6e62e1cd2`, 30 pulls at 25N and 30 at 25H, the group up, the drive gated on puddles, the spit
+held, stackers staying, staying healers clamped to heal reach (no heroic hold yet): 25N wiped every pull at
+2:08-9:16 with 28-34 deaths, 7 reaching P3 (two kills and 14 on `b377e9b0b`, before the clamp); 25H wiped
+every pull at 1:40-3:13 with 28-32, 22 of them in the heroic transition, reached at 1:18-1:54 with 0-10 dead
+and losing a median 25 in its first 50 s. Deaths by the blow, 25N: Ooze Eruption 208, Expunged Gas 200, his
+melee 191, Mutated Transformation 100, Mutated Slime 79, Gaseous Bloat 70; 25H: Expunged Gas 319, Eruption
+274, Bloat 107, his melee 86, Transformation 73, Unbound Plague 22, Slime Puddle 16. First deaths come a
+median 2:22-3:24 per design on 25N, in P2, and 1:00-1:09 on 25H, in P1. The ooze erupts a median 2 s after
+its adhesive lands, and its next adhesive lands 4 s after the eruption. Healers never fell under 20% mana
+alive and cast a median 93% (25N) and 100% (25H) of their time on `6fb528b18`, mostly group heals
+(`a0320f695`), so they lack healing per second, not mana or heal choice. With the raid's mean health under
+80% they walk 54-61% (25N) and 48-57% (25H) of the time (70% and 72% on `a0320f695`), healing about half as
+much a second as standing. On `b377e9b0b`, up to the first death, the raid hit ticked 62-68% (25N) and 59-65%
+(25H) of the time (44% and 40% on `d98c29b4a`, 90% and 72% driving all of P1-P2 on `3a80eba9f`), and
+eruption deaths came at a median 42-57% (25N) and 44-52% (25H) health (28-34% and 39-43% on `a0320f695`).
 
 **Open**, ranked:
 
-1. Expunged Gas (489): an unslowed cloud catches its kiter in 7-10 s, and on 25N a catch at 6 stacks
-   killed about 7, at 7 about 13 (`d98c29b4a`). On 25H 245 of 271 come in the heroic transition, 73 of
-   its 117 chases in the first 50 s run with nobody riding: the ride ends in or before it under 45 energy,
-   spent on the first ooze and cloud, and no puddle falls in it to call a driver. On 25N 134 of 218 come
-   within a minute of the first tank death, the riding tank exiting to pick him up.
-2. Ooze Eruption (438): stuck after three rounds. The stay cut 25N's from 241 to 102; 25H's (336) come 246
-   in the heroic transition, where one or two new oozes join.
-3. His melee (355): a tank dies to him in P2 in 11 of 30 25N pulls and in P1 in 8 of 30 25H pulls, on
-   `b377e9b0b` often with staying healers past heal distance of that tank; 25N P3 pulls end on him once both
-   tanks are dead.
-4. 25N hazards and puddles (Mutated Slime 94, Choking Gas 24, Malleable Goo 21): the first death in 7 of 30
-   pulls; on 25H melee die in grown puddles (Slime Puddle 18).
-5. Gaseous Bloat (145; 25H 105): 25H kiters die to their own ticks.
-6. 25H Unbound Plague: a carrier dies 7-15 s into its hold, the first death in 10 of 30 pulls.
-7. Eruptions on a part stack: 64-73% of stackers are hit, 26-38% starting past 25 yd of the victim as
-   its adhesive lands (76-83% and 15-25% on `a0320f695`, before the stay).
+1. Expunged Gas (519): an unslowed cloud catches its kiter in 7-10 s, and on 25N a catch at 6 stacks
+   killed about 7, at 7 about 13 (`d98c29b4a`). On 25H 246 of 319 come in the heroic transition's first
+   50 s, two thirds of its chases unslowed (the heroic hold answers it). On 25N 83 of 200 come in the
+   minute after the normal transition in 5 of 30 pulls: the first ride spends its energy on the P1 ooze
+   and the first P2 cloud, then exits under 45, and the next chase runs unslowed.
+2. Ooze Eruption (482): stuck after four rounds. The stay cut 25N's from 241 to 102 (`b377e9b0b`), 208
+   on the clamp's build, healers' 15 to 48, mostly while staying; 166 of 25H's 274 come in the transition's
+   first 50 s, where one or two new oozes join.
+3. His melee (277): the first tank death is his melee in P2 in 21 of 30 25N pulls, all four healers
+   already dead in 12; in P1 in 10 of 30 25H pulls.
+4. Gaseous Bloat (177; 25H 107): 25H kiters die to their own ticks.
+5. 25N hazards and puddles (Mutated Slime 79, Malleable Goo 23, Choking Gas 21); on 25H melee die in grown
+   puddles (Slime Puddle 16).
+6. 25H Unbound Plague: a carrier dies 7-15 s into its hold.
+7. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
+   adhesive lands (76-83% and 15-25% on `a0320f695`, before the stay).
 
 ## What a trace answers
 
@@ -283,19 +289,24 @@ the share staying),
 duty switches with exits, each ride's span, peak and last energy and end, an
 exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
 marked), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the abomination's energy,
-caught, kiter dead, ran out or dropped; the gap at the catch), `--plague` (Mutated Plague peaks, swap
-elections, each sharer's model range, braked bots, heroic carriers and their branches, receivers walking
-in), `--dodges`, `--walks` (encounter walks refused behind another booking, by the walk holding them;
-stackers per ooze victim and how many were held up), `--reach` (ooze stackers by their distance to the
-victim as the adhesive landed, and how many the eruption hit), `--spread` (spot, group bearing, slots'
-hold, slots), `--cheats`.
+caught, kiter dead, ran out or dropped; the gap at the catch), `--transition` (his 85%, 80% and
+resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
+ooze spits before 80%, the chases and deaths of the transition's first 50 s), `--plague` (Mutated Plague
+peaks, swap elections, each sharer's model range, braked bots, heroic carriers and their branches,
+receivers walking in), `--dodges`, `--walks` (encounter walks refused behind another booking, by the walk
+holding them; stackers per ooze victim and how many were held up), `--reach` (ooze stackers by their
+distance to the victim as the adhesive landed, and how many the eruption hit), `--spread` (spot, group
+bearing, slots' hold, slots), `--cheats`.
 
-Next pull: `--healers` healers past heal distance of the player he hits under 5% (25N) and 3% (25H)
-against `b377e9b0b`'s 9-11% and 9-12%, staying near 0, and moving with the raid under 80% not back toward
-70% from its 51-55% and 49-54%; tanks dying to his melee fewer than its 11 of 30 in P2 (25N) and 8 of 30
-in P1 (25H); 25N Expunged Gas deaths within a minute of the first tank death under its 134; `--reach`
-stackers hit at 70% or more; Malleable Goo deaths, since stayers can sit outside the goo exclusion;
-`--abom` exits holding a spit or cancelling one only by riding tanks leaving to pick him up. 25N:
+Next pull: 25H `--transition` with a ride mounted from his 85% through his resuming in every pull that
+reaches 80%, no ooze spit before 80% and mostly 45+ energy at 80%; more of the transition's chases slowed
+than `6e62e1cd2`'s 33 of 100, fewer dead to unslowed catches than its 194, and fewer than its median 25
+deaths in the first 50 s; 25H P1 eruption deaths against its 71, the P1 ooze now unslowed; Transformation
+deaths against its 73. 25N eruption deaths against its 208 and healers' against 48, to judge the healer
+clamp. `--healers` healers past heal distance of the player he hits under 5% (25N) and 3% (25H) against
+`6e62e1cd2`'s 5.5-6.2% and 3.4-7.1%; `--reach` stackers hit at 70% or more; Malleable Goo deaths, since
+stayers can sit outside the goo exclusion; `--abom` exits holding a spit or cancelling one only by riding
+tanks leaving to pick him up. 25N:
 `--reach` stackers mostly within 15 yd and hit, every ooze victim with 5+ stackers, no bloat ending in a
 death, no puddle older than 15 s in P1-P2, no Mutated Plague carrier above 3 stacks before the fifth
 application, no sharer dying, `pp.sharehp` against the health sharers really kept, no goo cast in P2 while
