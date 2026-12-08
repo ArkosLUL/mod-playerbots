@@ -169,6 +169,15 @@ which rewrote them after those docs were written.
 43. **mod-dungeon-scale** (2026-12-08): two local module commits: the mana
     percent on a rescale is computed in floating point, and the gunship faction
     code skips a map with no players.
+44. **Blood-Queen bite order** (2026-12-08): a bite goes to the damage dealer
+    with the most damage done on her that the biter reaches in its 10 s,
+    nearest as the tie-break, at every difficulty.
+45. **Blood-Queen heal collisions** (2026-12-08): no change to the shared heal
+    pick; at Blood-Queen only, raid healers may skip a member another healer's
+    direct heal is already on, where that helps her fight.
+46. **Blood-Queen threat redirection** (2026-12-08): hunters and rogues spend
+    Misdirection and Tricks of the Trade on the main tank on cooldown, at every
+    difficulty, as decision 19 does at Festergut.
 
 ## Facts
 
