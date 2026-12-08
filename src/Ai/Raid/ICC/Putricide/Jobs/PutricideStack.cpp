@@ -6,6 +6,7 @@
 
 #include "PutricideStack.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "Creature.h"
@@ -22,6 +23,15 @@ constexpr float STACK_RANGE = 3.5f;
 constexpr float STACK_OFFSET = 1.5f;
 constexpr float PLAGUE_STACK = PP_CARRIER_CLEAR + 1.5f;
 constexpr float PLAGUE_STACK_PARK = 1.5f;
+
+bool StackRole(PpState const& st, Player* bot)
+{
+    if (!bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) || KiteCloud(st, bot) ||
+        IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get())
+        return false;
+
+    return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
+}
 }
 
 Player* StackVictim(PpState const& st, Player* bot)
@@ -39,14 +49,35 @@ Player* StackVictim(PpState const& st, Player* bot)
 
 bool StackDuty(PpState const& st, Player* bot)
 {
-    if (!bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) || KiteCloud(st, bot) ||
-        IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get())
-        return false;
-
-    bool const role = PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
-    Player* victim = role ? StackVictim(st, bot) : nullptr;
+    Player* victim = StackRole(st, bot) ? StackVictim(st, bot) : nullptr;
     return victim && victim != bot;
 }
+
+void UpdateStay(PpState& st, Player* bot)
+{
+    ObjectGuid const guid = bot->GetGUID();
+    bool const role = StackRole(st, bot);
+    if (Player* victim = role ? StackVictim(st, bot) : nullptr)
+    {
+        for (Add const& ooze : st.oozes)
+            if (ooze.victim == victim->GetGUID())
+                st.stay[guid] = ooze.guid;
+
+        return;
+    }
+
+    auto const held = st.stay.find(guid);
+    if (held == st.stay.end())
+        return;
+
+    ObjectGuid const ooze = held->second;
+    bool const live =
+        std::any_of(st.oozes.begin(), st.oozes.end(), [&ooze](Add const& add) { return add.guid == ooze; });
+    if (!role || !live)
+        st.stay.erase(guid);
+}
+
+bool IsStaying(PpState const& st, Player* bot) { return st.stay.count(bot->GetGUID()) != 0; }
 
 bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
 {

@@ -40,6 +40,7 @@ constexpr uint8 BACK_SLOTS = 7;
 constexpr float BACK_STEP_DEG = 16.0f;
 constexpr uint8 SLOT_COUNT = GROUP_SLOTS + BACK_SLOTS;
 constexpr uint8 STAND_TANK = SLOT_COUNT + 1;
+constexpr uint8 STAND_STAY = STAND_TANK + 1;
 
 constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
@@ -431,6 +432,11 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
                 id = STAND_TANK;
                 spot = st.tankStand;
             }
+        }
+        else if (IsStaying(st, bot))
+        {
+            id = STAND_STAY;
+            spot = bot->GetPosition();
         }
         else if (st.rings.Get())
         {

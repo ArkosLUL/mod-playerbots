@@ -110,6 +110,7 @@ struct PpState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
+    RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
     std::unordered_map<ObjectGuid, Position> kiteDir;
 };
 
