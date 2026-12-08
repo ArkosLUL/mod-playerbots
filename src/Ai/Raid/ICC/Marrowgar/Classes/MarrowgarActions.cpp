@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "Creature.h"
 #include "MarrowgarColdflame.h"
 #include "MarrowgarDefensives.h"
 #include "MarrowgarState.h"
@@ -18,6 +19,7 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "Timer.h"
 
 using namespace IccMarrowgar;
@@ -38,6 +40,35 @@ void NoteDodge(Player* bot, char const* branch)
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "lm.dodge", branch);
 }
+}
+
+bool IccLmBrakeStopAction::Execute(Event /*event*/)
+{
+    Creature* boss = IsLmBraked(botAI) ? GetLmBoss(botAI) : nullptr;
+    if (!boss)
+        return false;
+
+    bool stopped = false;
+    if (bot->GetVictim() == boss)
+    {
+        bot->AttackStop();
+        stopped = true;
+    }
+
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    if (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss)
+    {
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+        stopped = true;
+    }
+
+    if (AI_VALUE(Unit*, "current target") == boss)
+    {
+        context->GetValue<Unit*>("current target")->Set(nullptr);
+        stopped = true;
+    }
+
+    return stopped;
 }
 
 Position const* IccLmWalkAction::WalkInFlight()

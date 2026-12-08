@@ -93,6 +93,8 @@ struct LmState
     std::vector<bool> spikeHealer;
     std::vector<ObjectGuid> rangedDps;
 
+    RaidObs::ObsGuidSet brake{"lm.brake"};
+
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 

@@ -17,6 +17,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "ThreatManager.h"
 #include "Timer.h"
 
 namespace IccMarrowgar
@@ -24,6 +25,8 @@ namespace IccMarrowgar
 namespace
 {
 constexpr std::array<uint32, 3> SPIKE_ENTRIES = {NPC_SPIKE1, NPC_SPIKE2, NPC_SPIKE3};
+constexpr float BRAKE_CAP = 0.9f;
+constexpr float BRAKE_RELEASE = 0.8f;
 
 bool IsSpikeEntry(uint32 entry)
 {
@@ -99,6 +102,37 @@ void ReadSpikes(LmState& state, Player* bot, uint32 now)
     }
 }
 
+void UpdateBrake(LmState& state, Player* bot, Creature* boss)
+{
+    bool hold = false;
+    if (IcecrownHelpers::IsDutyBot(bot) && IsRaidDpsBot(bot))
+    {
+        ThreatManager& threat = boss->GetThreatMgr();
+        float top = 0.0f;
+        ForEachMember(bot,
+                      [&](Player* member)
+                      {
+                          if (member != bot && member->IsAlive() && IcecrownHelpers::IsTankPlayer(member))
+                              top = std::max(top, threat.GetThreat(member));
+                      });
+
+        float const own = threat.GetThreat(bot);
+        float const share = state.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
+        hold = top > 0.0f && own > 0.0f && own >= share * top;
+    }
+
+    if (hold)
+        state.brake.insert(bot->GetGUID());
+    else
+        state.brake.erase(bot->GetGUID());
+}
+
+bool IsLmBraked(PlayerbotAI* botAI)
+{
+    LmState const* state = LiveState(botAI);
+    return state && state->brake.count(botAI->GetBot()->GetGUID());
+}
+
 namespace
 {
 void NoteSpike(Player* bot, char const* rule)
@@ -129,11 +163,19 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
         return duty == IccLmDuty::MainTank || duty == IccLmDuty::OffTank ? boss : nullptr;
     }
 
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsLmUnit))
+    bool const braked = state->brake.count(bot->GetGUID()) != 0;
+    auto const onBoss = [bot, boss, braked]() -> Unit*
     {
-        NoteSpike(bot, "skull");
-        return skull;
-    }
+        NoteSpike(bot, braked ? "brake" : "boss");
+        return braked ? nullptr : boss;
+    };
+
+    if (Unit* skull = GetRaidHumanSkull(botAI, &IsLmUnit))
+        if (!braked || skull != boss)
+        {
+            NoteSpike(bot, "skull");
+            return skull;
+        }
 
     Map* map = bot->GetMap();
     bool const storm = !state->spikes.empty() && ReadPhase(boss) != IccLmPhase::Normal;
@@ -155,10 +197,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
     }
 
     if (spikes.empty())
-    {
-        NoteSpike(bot, "boss");
-        return boss;
-    }
+        return onBoss();
 
     if (!PlayerbotAI::IsRanged(bot))
     {
@@ -180,8 +219,11 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
             }
         }
 
-        NoteSpike(bot, !pick ? "boss" : pickHealer ? "healer" : "melee");
-        return pick ? pick : boss;
+        if (!pick)
+            return onBoss();
+
+        NoteSpike(bot, pickHealer ? "healer" : "melee");
+        return pick;
     }
 
     std::vector<Creature*> const& pool = !healerSpikes.empty() ? healerSpikes
@@ -189,10 +231,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
                                                                : farSpikes;
     int32 const index = IndexOf(state->rangedDps, bot->GetGUID());
     if (index < 0)
-    {
-        NoteSpike(bot, "boss");
-        return boss;
-    }
+        return onBoss();
 
     std::vector<size_t> const sizes = IccBalancedGroupSizes(state->rangedDps.size(), pool.size());
     size_t const bucket = IccAssignedBucketIndex(static_cast<size_t>(index), sizes);

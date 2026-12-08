@@ -17,6 +17,8 @@
                                         and the deaths in its first 25 s
     lord_marrowgar.py <file> --stance   each warrior or druid tank's Defensive Stance or bear form gained
                                         in the pull, and his plain swings on it before then
+    lord_marrowgar.py <file> --brake    each damage dealer the threat brake held off him, and his swings
+                                        at a non-tank with every tank alive
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -29,7 +31,10 @@ What the generic views miss here:
   holds none, so reach can walk it; so does everyone while he walks between stands.
 - **`lm.spike` is the rule that picked, not what was hit.** `skull` a player's mark, `healer` a spike
   holding a healer (melee: one in reach), `melee` a spike in reach, `far` a ranged on a spike no melee
-  reaches, `spread` a ranged helping on the others, `boss` him.
+  reaches, `spread` a ranged helping on the others, `boss` him, `brake` nothing while the threat brake holds
+  it off him.
+- **`lm.brake` is `1` from when a damage dealer bot's threat on him reaches 90% of the top tank's** until it
+  falls under 80%; the bot still hits spikes meanwhile.
 - **An Impaled span runs from the aura to its removal**, else to the member's death or the pull's end;
   `--impaled` splits them by the roster role, `heal` or any other.
 - **`lm.dodge` writes `clear` whenever a bot is out of every patch**, so a dodge is the row before it:
@@ -87,6 +92,7 @@ DODGE = "lm.dodge"
 DEFENSIVE = "lm.defensive"
 HUMAN_CALL = "lm.humancall"
 COVER = "icc.cover"
+BRAKE = "lm.brake"
 # Berserk, and when Bone Slice resumes after the engage and after a storm (EVENT_ENABLE_BONE_SLICE)
 BERSERK_MS = 600000
 SLICE_DELAY_MS = 10000
@@ -259,12 +265,16 @@ def slice_report(trace: Trace) -> dict:
     boss = boss_of(trace)
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
     roster = roster_guids(trace)
-    report = {"near": 0, "away": [], "nontank": [0, 0, 0], "splash": [0, 0], "death": None}
+    report = {"near": 0, "away": [], "nontank": [0, 0, 0], "loose": [], "splash": [0, 0], "death": None}
     if boss is None:
         return report
 
     samples = Samples(trace, tanks | {boss})
     stands = holder_spans(trace, STAND, pull_end(trace))
+    tank_dead: dict[int, int] = {}
+    for death in combat_deaths(trace):
+        if death.get("g") in tanks:
+            tank_dead.setdefault(death["g"], death["t"])
     for when, rows in swings(trace, boss):
         boss_row = samples.at(boss, when)
         victim = boss_row[3] if boss_row else None
@@ -284,9 +294,12 @@ def slice_report(trace: Trace) -> dict:
             else:
                 report["away"].append((when, victim, taken, None, None, "", ""))
         elif victim in roster:
+            kills = sum(1 for rec in rows if rec.get("ok", 0) > 0)
             report["nontank"][0] += 1
             report["nontank"][1] += len(rows)
-            report["nontank"][2] += sum(1 for rec in rows if rec.get("ok", 0) > 0)
+            report["nontank"][2] += kills
+            if all(tank_dead.get(guid, when + 1) > when for guid in tanks):
+                report["loose"].append((when, victim, len(rows), kills))
 
     dead = next((death for death in combat_deaths(trace) if death.get("g") in tanks), None)
     if dead:
@@ -615,7 +628,8 @@ def show_slices(trace: Trace) -> None:
     splashed, splash_kills = report["splash"]
     print(f"  non-tanks hit beside a tank {splashed}, killed {splash_kills}")
     count, hits, kills = report["nontank"]
-    print(f"  swings at a non-tank {count}: {hits} hits, {kills} killed")
+    print(f"  swings at a non-tank {count} ({len(report['loose'])} with every tank alive): {hits} hits, "
+          f"{kills} killed")
     if report["death"] is None:
         print("  no tank died")
         return
@@ -678,6 +692,35 @@ def show_stance(trace: Trace) -> None:
             print(f"{line} gained none in the pull")
 
 
+def brake_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per damage dealer, the `(start, stop)` spans `lm.brake` held it off him."""
+    out = {}
+    for guid, spans in holder_spans(trace, BRAKE, pull_end(trace)).items():
+        held = [(start, stop) for value, start, stop in spans if value == "1"]
+        if held:
+            out[guid] = held
+    return out
+
+
+def show_brake(trace: Trace) -> None:
+    print("THREAT BRAKE")
+    if not mine(trace):
+        return
+    held = brake_spans(trace)
+    if held:
+        rows = sorted(held.items(), key=lambda row: -sum(stop - start for start, stop in row[1]))
+        print("  held  " + ", ".join(f"{trace.name(guid)} {len(spans)}x {seconds(sum(b - a for a, b in spans))}"
+                                     for guid, spans in rows))
+    else:
+        print("  no damage dealer held")
+    loose = slice_report(trace)["loose"]
+    print(f"  swings at a non-tank with every tank alive: {len(loose)}")
+    for when, victim, hits, kills in loose[:AWAY_LIMIT]:
+        print(f"    {clock(when)}  {trace.name(victim)} ({trace.role(victim)}) {hits} hit(s), {kills} killed")
+    if len(loose) > AWAY_LIMIT:
+        print(f"    ... {len(loose) - AWAY_LIMIT} more")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -705,6 +748,8 @@ SECTIONS = (
                  "ended before Bone Slice resumed, and the deaths in its first 25 s", show_recentre),
     ("stance", "each warrior or druid tank's Defensive Stance or bear form gained in the pull, and his plain "
                "swings on it before then", show_stance),
+    ("brake", "each damage dealer the threat brake held off him, and his swings at a non-tank with every tank "
+              "alive", show_brake),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("slices",)
