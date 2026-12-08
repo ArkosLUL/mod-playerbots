@@ -20,6 +20,7 @@ void NoteWave(VdState const& st, Player* bot);
 bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal);
 bool IsVdHoldingPortal(PlayerbotAI* botAI);
 Creature* GetVdHealTarget(PlayerbotAI* botAI);
+Player* GetVdTankToReach(PlayerbotAI* botAI);
 Player* GetVdInnervateTarget(PlayerbotAI* botAI);
 bool IsVdBeaconOnHer(PlayerbotAI* botAI);
 Creature* GetVdBeaconTarget(PlayerbotAI* botAI);

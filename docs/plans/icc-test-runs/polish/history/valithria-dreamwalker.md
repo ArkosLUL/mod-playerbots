@@ -421,3 +421,71 @@ shamans' under 20.
    living longer, whose deaths already rose (archmage melee 77, Volley 74 over 30 pulls).
 
 **Shared code:** none touched.
+
+## Round 7 (traces on `ba0a7ffd7`)
+
+**Read:** w137 reports `w137-valithria-dreamwalker-25n-job1.md`, `-25h-job2.md` (30 valid pulls
+each, all listed). Over the 60 traces: deaths by mechanic per composition, `--spray`,
+`--abominations`, `--lives`, peak health and first tank death, shamans' totem casts inside Dream
+State, Twisted Nightmares deaths by class, and damage dealers' live time per `vd.target` pick (now
+in `--adds`).
+
+**Deaths a pull by mechanic:**
+
+- 25N A: abomination 9.2, zombie 5.2, Lay Waste 2.9, Volley 2.7, worm 2.5, Gut Spray 2.5, archmage
+  melee 1.9; B: 13.9, zombie 4.8, worm 3.1, Lay Waste 2.1, Gut Spray 2.0, archmage 1.8; C: 5.5,
+  zombie 5.0, worm 3.9, Lay Waste 3.1, Gut Spray 3.0, archmage 2.6, Volley 1.6. Kills: iccn13 (A,
+  2 deaths), iccn6 (C, 4), iccn9 (C, 3), at 7:50-8:06.
+- 25H A: abomination 12.0, zombie 6.9, worm 3.8, Gut Spray 2.9, Twisted Nightmares 2.0, Volley 1.5;
+  B: 13.0, zombie 6.9, worm 2.8, Gut Spray 2.6, Twisted Nightmares 1.5; C: 10.1, zombie 7.8, worm
+  5.1, Gut Spray 2.4, Twisted Nightmares 1.6, Lay Waste 1.2.
+
+**Previous fix (round 6): Gut Spray worked at 25N in every composition and at 25H A and C; the
+totem block worked.**
+
+- Gut Spray deaths a pull, `a0320f695` → `ba0a7ffd7`: 25N A 3.9 → 2.5, B 3.4 → 2.0, C 3.5 → 3.0;
+  25H A 3.7 → 2.9, B 2.7 → 2.6, C 3.0 → 2.4. Melee bystander hits 25N 341 → 189 (A 60, B 64, C 65),
+  25H 296 → 227 (78, 69, 80); bystander hits by place, 25N cone 200, core 49; 25H 198, 77. Melee
+  deaths to it 25N 44 → 30, 25H 42 → 43. `vd.dodge spray` spans 4858 (25N), 3962 (25H).
+- No damage cost on one build: abomination life median 25N 39 → 36/43/43 s (A/B/C), 25H 46 →
+  36/38/46 s; abomination melee a pull 25N 9.3/11.7/9.1 → 9.2/13.9/5.5, 25H 11.9/11.2/10.2 →
+  12.0/13.0/10.1.
+- Totems: none of 3073 shaman totem casts fell inside Dream State (175 shaman dreams). Shamans'
+  Twisted Nightmares deaths 20 → 10, but paladins' 12 → 18 and druids' 3 → 14, so the total held:
+  47 → 50 (A 1.2 → 2.0, B 1.9 → 1.5, C 1.4 → 1.6).
+
+**Picked: abomination melee (637) and zombie melee (366), through the user's kill-order answers:
+decision 31, and decision 26 extended to normal by decision 30.**
+
+- Abominations: 238/278 (25N/25H) of the deaths came from one nobody held, 38/64 from its own tank,
+  10/9 from one another tank held. Damage dealers' live time per pick over the 30 pulls: 25N melee
+  archmage 24%, abomination 12%; ranged archmage 24%, abomination 7%; 25H melee 27%, 11%; ranged
+  15%, 8%. Abominations lived a median 36-46 s.
+- Zombies at 25N: ranged spent 12% of their live time on them (25H 23%, where they rank third);
+  they lived a median 28 s (25H 17-19 s), and their killers were 39-51 s old and never targeted
+  (median share 0%; 25H 11-20%).
+- Root cause: `TierOf` (`ValithriaTargets.cpp:40-59` on `ba0a7ffd7`) ranked a held abomination
+  last (5, archmages 4) and a normal zombie last too (5, heroic 2).
+
+**Fix:**
+
+- `ValithriaTargets.cpp` `TierOf`: skeleton 0, suppresser 1, zombie 2, worm 3, abomination 4,
+  archmage 5, at every difficulty. Zombies stay ranged only, abominations only once a tank holds
+  them.
+- Reader `--adds`: melee and ranged bots' live time per pick, each bot cut at its first death;
+  `TIERS` in the new order; test updated.
+
+**Next window should show:**
+
+- 25N ranged time on zombies up from 12% toward 23%; 25N zombie life under 28 s; zombie melee under
+  150 (25N A/B/C 5.2/4.8/5.0 a pull).
+- Damage dealers' time on abominations above 7-12% and on archmages below 15-27%; abomination life
+  under 36-46 s; abomination melee under 286 (25N) and 351 (25H), held by none under 238/278.
+- Costs, read before any regression call: archmage melee 63/22, Volley 52/25, Mana Void, Column of
+  Frost; worm melee 95/117, now behind zombies for ranged; Acid Burst 6/16; Gut Spray on melee, now
+  on held abominations ahead of archmages (melee bystander hits 189/227, melee deaths to it 30/43).
+  If 25N loses by zombies third across builds, decision 30 sends them back to heroic only.
+
+**Questions for the user:** none.
+
+**Shared code:** none touched.

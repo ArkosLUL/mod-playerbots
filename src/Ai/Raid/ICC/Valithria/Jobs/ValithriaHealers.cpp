@@ -73,6 +73,48 @@ bool TakesInnervate(VdState const& st, Player* member)
     auto const duty = st.healer.find(member->GetGUID());
     return duty == st.healer.end() || duty->second != HEALER_PORTAL;
 }
+
+bool OnDuty(VdState const* st, Player* bot)
+{
+    return st && IsDutyBot(bot) && IsHealer(bot) && !Dreaming(bot) && !Kiting(*st, bot);
+}
+
+bool RaidDuty(VdState const& st, Player* bot)
+{
+    auto const duty = st.healer.find(bot->GetGUID());
+    return duty != st.healer.end() && duty->second == HEALER_RAID;
+}
+
+bool HurtInReach(Player* bot, std::vector<Player*> const& members, bool raid)
+{
+    for (Player* member : members)
+    {
+        if (Dreaming(member) || bot->GetExactDist(member) > HEAL_CHECK_RANGE)
+            continue;
+
+        float const least = !raid ? RAID_LOW_PCT : IsTankPlayer(member) ? RAID_TANK_TOPPED_PCT : RAID_HURT_PCT;
+        if (member->GetHealthPct() < least)
+            return true;
+    }
+
+    return false;
+}
+
+Player* HurtTankOutOfReach(Player* bot, std::vector<Player*> const& members)
+{
+    Player* lowest = nullptr;
+    for (Player* member : members)
+    {
+        if (!IsTankPlayer(member) || Dreaming(member) || bot->GetExactDist(member) <= HEAL_CHECK_RANGE ||
+            member->GetHealthPct() >= RAID_TANK_TOPPED_PCT)
+            continue;
+
+        if (!lowest || member->GetHealthPct() < lowest->GetHealthPct())
+            lowest = member;
+    }
+
+    return lowest;
+}
 }
 
 void AssignHealers(VdState& st, std::vector<Player*> const& members)
@@ -232,22 +274,26 @@ Creature* GetVdHealTarget(PlayerbotAI* botAI)
     Creature* valithria = nullptr;
     VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
-    if (!st || !IsDutyBot(bot) || !IsHealer(bot) || Dreaming(bot) || Kiting(*st, bot))
+    if (!OnDuty(st, bot))
         return nullptr;
 
-    auto const duty = st->healer.find(bot->GetGUID());
-    bool const raid = duty != st->healer.end() && duty->second == HEALER_RAID;
-    for (Player* member : MembersOnMap(bot))
-    {
-        if (Dreaming(member) || bot->GetExactDist(member) > HEAL_CHECK_RANGE)
-            continue;
-
-        float const least = !raid ? RAID_LOW_PCT : IsTankPlayer(member) ? RAID_TANK_TOPPED_PCT : RAID_HURT_PCT;
-        if (member->GetHealthPct() < least)
-            return nullptr;
-    }
+    bool const raid = RaidDuty(*st, bot);
+    std::vector<Player*> const members = MembersOnMap(bot);
+    if (HurtInReach(bot, members, raid) || (raid && HurtTankOutOfReach(bot, members)))
+        return nullptr;
 
     return valithria;
+}
+
+Player* GetVdTankToReach(PlayerbotAI* botAI)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!OnDuty(st, bot) || !RaidDuty(*st, bot))
+        return nullptr;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    return HurtInReach(bot, members, true) ? nullptr : HurtTankOutOfReach(bot, members);
 }
 
 Player* GetVdInnervateTarget(PlayerbotAI* botAI)
