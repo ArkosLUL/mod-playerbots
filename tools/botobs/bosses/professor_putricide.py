@@ -8,6 +8,7 @@
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, duties, rides, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end
+    professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
     professor_putricide.py <file> --walks    the encounter's walks refused behind another walk, and the stackers held up
@@ -48,6 +49,9 @@ What the generic views miss here:
 - **`--bursts` groups `dmg` rows** of one Ooze Eruption or Expunged Gas within 300 ms: an eruption is
   shared among everyone within 10 yd of the ooze, so its players hit is the stack that made it; an
   Expunged Gas names the kiter it caught and the bloat stacks left, which set its damage.
+- **`--transition` times his 80% transition from `pp.phase`**, his 85% from his snapshot health and his
+  resuming from his first melee swing 10 s or more after 80%, since a transition stops his swings. The ride
+  is the abomination's snapshots spanning each mark, its energy the one before 80%.
 - **`--walks` reads `move` rows refused with `r=wait`**: the bot was still booked on another walk at
   the same priority or higher, named by its last accepted move.
 - **`--reach` reads positions off the snapshot** before each adhesive landed: a stacker is a bot that
@@ -126,7 +130,11 @@ MOVING = 8
 HEAL_BAND = 80
 REPICK_MS = 8000
 PUTRICIDE = 36678
+VOLATILE_OOZE = 37697
 HEAL_DISTANCE = 38.5
+HOLD_PCT = 85
+TRANSITION_MS = 50000
+RESUME_AFTER_MS = 10000
 
 
 def mine(trace: Trace) -> bool:
@@ -481,6 +489,80 @@ def show_chases(trace: Trace) -> None:
     reaches = [chase["reach"] for chase in chases if chase["reach"] is not None]
     reach = f"; gap at the catch median {statistics.median(reaches):.1f} yd" if reaches else ""
     print(f"\n  caught: {sum(unslowed)} of {len(unslowed)} unslowed, {sum(slowed)} of {len(slowed)} slowed{reach}")
+
+
+def health_cross(trace: Trace, pct: float) -> int | None:
+    """The first in-pull snapshot with his health at or under `pct`."""
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) == PUTRICIDE and len(row) > HEALTH and 0 < row[HEALTH] <= pct:
+                return rec["t"]
+    return None
+
+
+def resumed_at(trace: Trace, after: int) -> int | None:
+    return next((rec["t"] for rec in trace.of("dmg") if rec["t"] >= after + RESUME_AFTER_MS
+                 and rec.get("sp") == MELEE and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
+
+
+def death_blow(trace: Trace, death: dict) -> str:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
+    if not rewind:
+        return "no blow recorded"
+    name = trace.spell(rewind[-1][2])
+    return f"melee from {trace.name(rewind[-1][1])}" if name == "melee" else name
+
+
+def transition_row(trace: Trace) -> dict | None:
+    second = next((start for value, start, _ in icc.phase_steps(trace) if value == "2"), None)
+    if second is None:
+        return None
+    stop = second + TRANSITION_MS
+    hold = health_cross(trace, HOLD_PCT)
+    rides = ride_rows(trace)
+    ride = next((ride for ride in rides if ride["start"] <= second <= ride["stop"]), None)
+    energy = next((row[13] for guid, row in rows_before(trace)(second).items()
+                   if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
+    return {"hold": hold, "second": second, "resumed": resumed_at(trace, second),
+            "held": hold is not None and any(row["start"] <= hold <= row["stop"] for row in rides),
+            "ride": ride, "energy": energy if ride else None,
+            "ooze_spits": sum(1 for when, target, _ in spit_rows(trace)
+                              if when < second and trace.entries.get(target) == VOLATILE_OOZE),
+            "chases": [chase for chase in chase_rows(trace) if second <= chase["start"] < stop],
+            "deaths": collections.Counter(death_blow(trace, death) for death in combat_deaths(trace)
+                                          if second <= death["t"] < stop)}
+
+
+def chase_tally(chases: list[dict]) -> str:
+    return (f"{len(chases)} (caught {sum(chase['end'] == 'caught' for chase in chases)}, "
+            f"{sum(chase['killed'] for chase in chases)} died)")
+
+
+def show_transition(trace: Trace) -> None:
+    if refuse(trace, "TRANSITION"):
+        return
+    row = transition_row(trace)
+    if row is None:
+        print("  he never reached 80%")
+        return
+    print(f"  his 80% transition: the ride from his {HOLD_PCT}% to his resuming, the chases and deaths of its first "
+          f"{TRANSITION_MS // 1000} s\n")
+    resumed = f"resumed {clock(row['resumed'])} ({(row['resumed'] - row['second']) / 1000:.1f} s)" \
+        if row["resumed"] is not None else "not resumed by the pull's end"
+    print(f"    {HOLD_PCT}% at {clock(row['hold']) if row['hold'] is not None else '-'}, 80% at "
+          f"{clock(row['second'])}, {resumed}")
+    ride = row["ride"]
+    ended = f"energy {row['energy']:.0f} at 80%, ended {clock(ride['stop'])} ({ride['end']})" if ride else "none at 80%"
+    print(f"    ride: {'mounted' if row['held'] else 'none'} at {HOLD_PCT}%, {ended}")
+    print(f"    ooze spits before 80%: {row['ooze_spits']}")
+    slowed = [chase for chase in row["chases"] if chase["spit"] is not None]
+    unslowed = [chase for chase in row["chases"] if chase["spit"] is None]
+    print(f"    chases: unslowed {chase_tally(unslowed)}, slowed {chase_tally(slowed)}")
+    deaths = row["deaths"]
+    print(f"    deaths: {sum(deaths.values())}" + (": " + ", ".join(f"{blow} {n}" for blow, n in deaths.most_common())
+                                                   if deaths else ""))
 
 
 def plague_peaks(trace: Trace) -> dict[int, int]:
@@ -943,6 +1025,8 @@ SECTIONS = (
     ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast, cancelled or not", show_abom),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
      show_chases),
+    ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
+                   "and deaths", show_transition),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("walks", "encounter walks refused behind another, stackers held up", show_walks),

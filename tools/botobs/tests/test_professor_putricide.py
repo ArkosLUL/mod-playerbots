@@ -337,6 +337,54 @@ class Rides(unittest.TestCase):
                       printed(pp.show_abom, trace))
 
 
+def transition() -> list[dict]:
+    def abom(when: int, energy: float) -> dict:
+        return {"t": when, "e": "snap", "u": [[ABOMINATION, 4356.0, 3190.0, 389.4, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 3,
+                                               energy]]}
+    records = ridden() + [
+        {"t": 1, "e": "spell", "sp": 70701, "n": "Expunged Gas"},
+        {"t": 60000, "e": "snap", "u": [[PUTRICIDE, 4356.0, 3201.0, 389.4, 0.0, 84.0, 0.0, BULWARK, 0, 0, 0, 0, 0,
+                                         0.0]]},
+        {"t": 50000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE},
+        abom(95000, 50.0),
+        note(95000, AEGIS, "pp.abom", "exit"),
+        aura(100000, ARCANE, 72455, CLOUD, stacks=10),
+        aura(108000, ARCANE, 72455, CLOUD, removed=1),
+        hit(108000, ARCANE, 70701, CLOUD, 50000),
+        {"t": 108000, "e": "death", "g": ARCANE, "killer": CLOUD, "rewind": [[108000, CLOUD, 70701, 50000]]},
+        hit(120000, BULWARK, 0, PUTRICIDE, 6000),
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", float("-inf")))
+
+
+class Transition(unittest.TestCase):
+    def test_row_reads_the_marks_ride_and_window(self):
+        row = pp.transition_row(load(transition()))
+        self.assertEqual((row["hold"], row["second"], row["resumed"], row["held"], row["ride"]["stop"], row["energy"],
+                          row["ooze_spits"], [chase["end"] for chase in row["chases"]], dict(row["deaths"])),
+                         (60000, 90000, 120000, True, 95000, 47.0, 1, ["caught"], {"Expunged Gas 70701": 1}))
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_transition, load(transition())), (
+            "TRANSITION\n"
+            "  his 80% transition: the ride from his 85% to his resuming, the chases and deaths of its first 50 s\n"
+            "\n"
+            "    85% at 1:00.000, 80% at 1:30.000, resumed 2:00.000 (30.0 s)\n"
+            "    ride: mounted at 85%, energy 47 at 80%, ended 1:35.000 (exit)\n"
+            "    ooze spits before 80%: 1\n"
+            "    chases: unslowed 1 (caught 1, 1 died), slowed 0 (caught 0, 0 died)\n"
+            "    deaths: 1: Expunged Gas 70701 1\n"))
+
+    def test_a_swing_inside_the_first_10_s_is_not_the_resume(self):
+        records = [rec for rec in transition() if not (rec.get("e") == "dmg" and rec["t"] == 120000)]
+        records.append(hit(95000, BULWARK, 0, PUTRICIDE, 6000))
+        self.assertIn("not resumed by the pull's end", printed(pp.show_transition, load(records)))
+
+    def test_no_phase_two(self):
+        records = [rec for rec in pull() if not (rec.get("k") == "pp.phase" and rec["txt"] != "1")]
+        self.assertIn("he never reached 80%", printed(pp.show_transition, load(records)))
+
+
 class Bursts(unittest.TestCase):
     def test_rows_group_hits_and_name_the_victim(self):
         rows = pp.burst_rows(load(pull()))

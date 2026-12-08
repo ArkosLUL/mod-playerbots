@@ -19,10 +19,11 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
 - P1 (100-80%): an Unstable Experiment every 35-40 s, a Volatile Ooze and a
   Gas Cloud in turn; a puddle pair every 35 s from 10 s; the off-tank drives
   the abomination. P2 (80-35%) adds goo and gas bombs. The normal transition
-  stuns raid and adds with Tear Gas, which also drops a cloud's bloat; the
-  heroic one casts two more experiments (an ooze and a cloud, beside any P1
-  add still alive) and no puddle falls in it (about 49 s). P3: Mutated
-  Plague tank swaps, abomination gone, live adds stay.
+  stuns raid and adds with Tear Gas, which also drops a cloud's bloat, and he
+  resumes 18-29 s after 80%; the heroic one casts two more experiments (an
+  ooze and a cloud, beside any P1 add still alive), no puddle falls in it, and
+  he resumes 40-51 s after 80% (`--transition`), which 25H reaches 14-54 s
+  after 85%. P3: Mutated Plague tank swaps, abomination gone, live adds stay.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s
   (p25 1.0, p75 2.9) after the adhesive lands; it stops where it erupts and
   its next adhesive lands 4.0 s later (1 s, then the 3 s cast). The
@@ -48,57 +49,58 @@ zone buff is off. Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
 - The abomination moves at 16 yd/s; a spit costs 45 energy, 12 eats; an exit
   dismisses it and a new one starts at 0. The spit is a 20 yd/s missile
   slowing 20 s; the bloat loses a stack every 2 s. The first ride starts at
-  0:23, peaks at 88-92 by 0:50, spits the first ooze at about 0:52 (from 90)
-  and the first cloud at about 1:20.
+  0:23, peaks at 88-100 by 0:50, spits the first ooze at about 0:52 (from 90)
+  and the first cloud at about 1:20 (through `6e62e1cd2`).
 - Healers: never under 20% mana alive, casting 93-100% of their time alive
   (`6fb528b18`), mostly group heals (`a0320f695`). With the raid's mean
-  health under 80% they move 49-55% of the time on `b377e9b0b` (70-72%
-  before the stay), healing about half as much a second moving. The heal
-  pick (`PartyMemberToHeal.cpp:85-92`) ranks a member past `HealDistance`
-  38.5 yd 30 points healthier, so a healer that far from the tank leaves
-  him to the others until he is nearly dead.
-- Wipe shape on `b377e9b0b`: 25N reaches P2 at 1:12-1:45 in every pull and
-  P3 (5:29-8:45) in 14; P2 wipes end on Expunged Gas, 134 of 218 within a
-  minute of the first tank death as the riding tank exits to pick him up;
-  P3 wipes end on his melee once both tanks die, and Mutated Slime. 25H: 23
-  of 30 reach the heroic transition at 1:17-1:55 with 0-6 dead and lose a
-  median 27 in its first 50 s (Eruption 246 and Expunged Gas 245 of the 640
-  P2 deaths), its chases mostly with nobody riding; the other 7 wipe in P1,
-  8 of 30 pulls losing a tank to his melee in P1.
+  health under 80% they move 54-61% (25N) and 48-57% (25H) of the time on
+  `6e62e1cd2` (70-72% before the stay), healing about half as much a second
+  moving. The heal pick (`PartyMemberToHeal.cpp:85-92`) ranks a member past
+  `HealDistance` 38.5 yd 30 points healthier, so a healer that far from the
+  tank leaves him to the others until he is nearly dead.
+- Wipe shape on `6e62e1cd2`: 25N reaches P2 at 1:15-1:39 in every pull and
+  P3 in 7 (14 on `b377e9b0b`); the first tank death is to his melee in P2 in
+  21 pulls (11), all four healers dead before it in 12; 5 pulls lose 83 to
+  Expunged Gas in the minute after the normal transition. 25H: 22 of 30 reach
+  the heroic transition at 1:18-1:54 with 0-10 dead and lose a median 25 in
+  its first 50 s (Expunged Gas 246, Eruption 166, Bloat 59); the other 8 wipe
+  in P1, 10 of 30 pulls losing a tank to his melee in P1.
 
-### Status on the newest build (`b377e9b0b`)
+### Status on the newest build (`6e62e1cd2`)
 
-Median duration, wipe deaths. The round 8 build (the healers' reach clamp)
-is not pulled yet.
+Median duration, wipe deaths. The round 9 build (decision 54) is not pulled
+yet.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 1/10 clean (iccn10, 1 dead), 7:07, 30-33 | 0/10 clean, 2:39, 28-33 |
-| B | 0/10 clean, 5:56, 28-32 | 0/10 clean, 2:26, 25-32 |
-| C | 1/10 clean (iccn15, 0 dead), 8:05, 30-32 | 0/10 clean, 2:34, 29-32 |
+| A | 0/10 clean, 5:36, 28-34 | 0/10 clean, 2:32, 30-32 |
+| B | 0/10 clean, 5:44, 30-31 | 0/10 clean, 2:20, 28-30 |
+| C | 0/10 clean, 6:06, 28-32 | 0/10 clean, 2:28, 29-32 |
 
-Deaths by the blow, 25N: his melee 279 (197 in P3), Expunged Gas 218,
-Eruption 102, Mutated Slime 94, Transformation 56, Bloat 40, Mutated Plague
-25, Choking Gas 24, Malleable Goo 21. 25H: Eruption 336, Expunged Gas 271,
-Bloat 105, his melee 76, Transformation 59, Unbound Plague 22, Adhesive 21,
-Slime Puddle 18.
+Deaths by the blow, 25N: Eruption 208, Expunged Gas 200, his melee 191,
+Transformation 100, Mutated Slime 79, Bloat 70, Malleable Goo 23, Mutated
+Plague 22, Choking Gas 21. 25H: Expunged Gas 319, Eruption 274, Bloat 107,
+his melee 86, Transformation 73, Unbound Plague 22, Slime Puddle 16,
+Adhesive 13.
 
 ### Open failures, ranked
 
-1. **Expunged Gas** (489; 25N 218, 25H 271): picked in rounds 4, 5 and 8.
-   25H: 245 in the heroic transition, nobody riding (round 8 question).
-   25N: 134 within a minute of the first tank death.
-2. **Ooze Eruption** (438; 25N 102, 25H 336): stuck (rounds 1-3, 7); 25H's
-   246 in the transition, where one or two new oozes join.
-3. **His melee** (355): a tank dies to him in P2 in 11 of 30 25N pulls, in
-   P1 in 8 of 30 25H pulls; staying healers out of his reach (round 8 fix).
-   25N P3 pulls end on him once both tanks are dead.
-4. **25N hazards and puddles** (Mutated Slime 94, Choking Gas 24, Goo 21):
-   the first death in 7 of 30 25N pulls; 25H Slime Puddle 18.
-5. **Gaseous Bloat** (145; 25H 105): 25H kiters die to their own ticks.
-6. **25H Unbound Plague** (22): the first death in 10 of 30 pulls.
-7. **Eruption reach**: stackers hit 64-73% (76-83% before the stay), 26-38%
-   starting past 25 yd of the victim (15-25%).
+1. **Expunged Gas** (519; 25N 200, 25H 319): picked in rounds 4, 5, 8 and 9,
+   the stuck rule waived this round by decision 54. 25H: 246 in the heroic
+   transition's first 50 s (round 9 fix). 25N: 83 in the minute after the
+   normal transition in 5 pulls (round 9 question); 61 within a minute of
+   the first tank death (134 on `b377e9b0b`).
+2. **Ooze Eruption** (482; 25N 208, 25H 274): stuck (rounds 1-3, 7). 25N up
+   from 102 on one build, healers' 15 to 48, mostly while staying (watch
+   round 8's clamp); 25H 166 in the transition's first 50 s.
+3. **His melee** (277): the first tank death in P2 in 21 of 30 25N pulls,
+   mostly after the healers; in P1 in 10 of 30 25H pulls.
+4. **Gaseous Bloat** (177; 25H 107): 25H kiters die to their own ticks.
+5. **Mutated Transformation** (173; 25N 100, from 56).
+6. **25N hazards and puddles** (Mutated Slime 79, Goo 23, Choking Gas 21);
+   25H Slime Puddle 16.
+7. **25H Unbound Plague** (22).
+8. **Eruption reach**: stackers hit 62-69%, 25-33% starting past 25 yd.
 
 ### Fixes
 
@@ -111,7 +113,8 @@ Slime Puddle 18.
 | 3 | With no spot clear, move the spot only for 2 yd more clearance | holds: no A-B-A flip within 3 s (50 in 3 pulls before) |
 | 5 | A rider holding 45 energy stays mounted until every live cloud's slow covers its chase above 2 stacks (decision 24); an ooze spit from 45 only then; no exit while a spit flies | holds on 25N (Expunged Gas 412 to 143, first deaths about 50 s later); 25H 202 to 128, first deaths unmoved; costs the raid hit's uptime (to 61-64%) and eruption deaths (411 to 620) |
 | 7 | Stackers, and a victim with their role, stay where they stand until the ooze dies instead of walking back to their slots (decision 38, `pp.stay`) | holds on 25N: eruption deaths A 89 to 44, B 51 to 25, C 101 to 33, first deaths 30-100 s later, two kills; 25H A 153 to 104, B 108 to 105, C 118 to 127, first deaths unmoved; costs reach (hit 76-83% to 64-73%) and healers' reach to the tank (round 8) |
-| 8 | A staying healer past 34.5 yd of the player he hits stays at that range on the line to him (`StaySpot`) | pending |
+| 8 | A staying healer past 34.5 yd of the player he hits stays at that range on the line to him (`StaySpot`) | holds on its measure: healers past 38.5 yd of him up to the first tank death 25N 10-12% to 5.5-6.2%, 25H 10-13% to 3.4-7.1%, 57-93% of it still staying; tank deaths to his melee not down; watch 25N eruption deaths (102 to 208, one build) |
+| 9 | On heroic the rider stays mounted from his 85% until P2 resumes and spits no ooze in P1 (decision 54) | pending |
 
 ### Rejected
 
@@ -129,6 +132,8 @@ Slime Puddle 18.
   is caught as fast as the current one in the sim (round 4).
 - Releasing a far staying healer to its slot: the clamp walks it only as far
   as heal reach needs (round 8).
+- Calling a fresh driver in the heroic hold: a new abomination starts at 0
+  energy, so it would add only the raid hit (round 9).
 
 ### The user's answers in force
 
@@ -139,7 +144,8 @@ Slime Puddle 18.
   perform, druids Innervate healers; here drive the abomination only while
   puddles crowd the spot (built in round 3) and check heal choice (checked
   in round 6: group heals), and ask for a fifth only with evidence both
-  fall short (decision 8, round 1 question b).
+  fall short (decision 8, round 1 question b). No fifth 25H healer until
+  decision 54 has a result (round 8 question c).
 - One loose ranged group on one side, hunters behind (decision 9, question
   a; built in round 2).
 - The loop runs without asking (decision 12).
@@ -147,114 +153,97 @@ Slime Puddle 18.
   rider holding 45+ energy stays mounted until the next cloud is slowed
   (decision 24, round 4's question; built in round 5).
 - The players stacked on the ooze's target stay there until the ooze dies,
-  at every difficulty (decision 38, round 6's question; built in round 7).
+  at every difficulty (decision 38, round 6's question; built in round 7),
+  kept despite the lower `--reach` hit (round 8 question b).
+- On heroic the rider stays mounted from his 85% until P2 resumes and
+  spends its P1 energy only on clouds; decision 24 still holds on normal
+  (decision 54, round 8 question a; built in round 9).
 - No done call.
 
 ### Open questions
 
-Round 8's three, below: the heroic transition's ride, keeping the stay at
-its reach cost, and a fifth healer on 25H.
+Round 9's: decision 54 on normal.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h
 checks.
 
-## Round 8 (build `b377e9b0b`)
+## Round 9 (build `6e62e1cd2`)
 
-**Read:** the 25n (job 6) and 25h (job 7) window reports, all 60 traces
-through `--wear`, `--healers`, `--reach`, `--chases`, `--abom`, `--bursts`
-and `--plague`, the 55 of `a0320f695` through the first five; per pull the
-phase steps, add spawns, deaths by phase and the first tank death; healer
-positions round each first tank death.
+**Read:** the 25n (job 8) and 25h (job 9) window reports; all 60 traces
+through `--healers`, `--abom`, `--chases`, `--phases`, `--bursts`, `--reach`
+and the new `--transition`; the 60 of `b377e9b0b` through the same for the
+verdict; per pull deaths by the blow and phase, the first tank and healer
+deaths, healers alive and within heal distance of the tank in the 15 s
+before it.
 
-**Deaths by the blow,** per composition (25N 2 kills, 58 wipes):
+**Deaths by the blow,** per composition (60 wipes):
 
-- 25N A: Expunged 80, melee 59, Eruption 44, Slime 32, Mutated Plague 25.
-- 25N B: Expunged 99, melee 86, Transformation 26, Eruption 25, Bloat 20.
-- 25N C: melee 134, Slime 46, Expunged 39, Eruption 33, Transformation 10.
-- 25H A: Expunged 113, Eruption 104, Bloat 39, melee 17, Transformation 13.
-- 25H B: Eruption 105, Expunged 72, Bloat 34, Transformation 33, melee 32.
-- 25H C: Eruption 127, Expunged 86, Bloat 32, melee 27, Transformation 13.
+- 25N A: Eruption 81, melee 51, Transformation 51, Expunged 41, Slime 33.
+- 25N B: melee 86, Eruption 83, Slime 34, Expunged 29, Transformation 27.
+- 25N C: Expunged 130, melee 54, Eruption 44, Bloat 29, Transformation 22.
+- 25H A: Expunged 118, Eruption 103, Bloat 37, Transformation 19, melee 18.
+- 25H B: Expunged 115, Eruption 72, Bloat 35, melee 27, Transformation 24.
+- 25H C: Eruption 99, Expunged 86, melee 41, Bloat 35, Transformation 30.
 
-**Stop rules:** 25N A and C 1 of 10 clean, the rest 0. Eruption stays
-stuck; Expunged Gas is picked for its third round (4, 5, 8).
+**Stop rules:** 0 of 10 clean everywhere. Eruption stays stuck; Expunged
+Gas is picked a fourth time, which decision 54 waives.
 
-**Previous verdict (the stay):** walking back to a slot between eruptions
-25N 48-50% to 0-2%, 25H 44-48% to 0-4%, staying 79-100%; moving with the
-raid under 80% 25N 67-73% to 51-55%, 25H 64-80% to 49-54%; eruption deaths'
-health 25N 28-34% to 42-57%, 25H 39-44% to 44-52%; eruption deaths as in
-Fixes. First deaths 25N A 2:39 to 3:13, B 2:19 to 4:02, C 2:47 to 3:10; 25H
-1:01-1:10 (1:03-1:05). Watched: `--reach` hit 64-73% (under 70% in 25N B,
-C and 25H A, C), past 25 yd 26-38% of stackers (15-25%); Malleable Goo 18
-to 21. Hunters' minimum range and a free tank's damage on the ooze not
-checked.
+**Previous verdict (the clamp):** healers past 38.5 yd of the player he
+hits, up to the first tank death, 25N A 12.1% to 5.5%, B 10.5% to 6.2%, C
+10.1% to 6.1%; 25H A 9.7% to 3.4%, B 12.0% to 7.1%, C 13.1% to 7.1%, still
+57-93% staying (target under 5% and 3%, staying near 0). Tank deaths to
+his melee did not drop: 25N first tank death in P2 to his melee 21 of 30
+pulls (11), and in 12 of them all four healers were already dead (3 of 11
+on `b377e9b0b`, where the living healers spent 33-81% of the 15 s before it
+past heal distance in 5); 25H in P1 10 of 30 (8). Healers die earlier
+(first healer death 25N A 4:25 to 3:56, B 4:15 to 3:50) and more to
+eruptions (25N 15 to 48), mostly while staying. 25N eruption deaths 102 to
+208 and P3 reached 14 to 7, from one build: watched, not called. 25N
+Expunged Gas within a minute of the first tank death 134 to 61. Moving with
+the raid under 80% 25N 52-56% to 54-61%, 25H 49-55% to 48-57%.
 
-**Picked: Expunged Gas** (489). 25H, 245 in the transition: in its first
-50 s over the 23 transition pulls, 73 of 117 chases ran unslowed with
-nobody riding, caught 20 (182 dead); 43 slowed, caught 4 (46). A ride
-overlapped its start in 16 but ended in it spent: first rides exit at
-1:18-1:57 with 6-42 energy, having spat the P1 ooze from 90 at about 0:52
-and the first cloud at about 1:20, and the transition drops no puddle to
-call a new driver. Over whole pulls, 25H chases with nobody riding 89 of
-180, caught 26 (215 dead), against 67 and 12 (109) on `a0320f695`, where
-more kiters died first. A plan change: the question.
+**Picked: Expunged Gas** (519), its 25H transition part, by decision 54.
+Over the 22 transition pulls, its first 50 s killed a median 25: Expunged
+Gas 246, Eruption 166, Bloat 59. Of its 100 chases, 67 ran unslowed and
+were caught 20 times (194 dead), 33 slowed and caught 4 (41). A ride was
+mounted at 85% in all 22, still at 80% in 14 with 0-100 energy, and every
+one exited 2-45 s after 80%, all but one before he resumed 40-51 s after
+it; each had spat the P1 ooze from 90 (22 spits before 80%).
 
-25N: 134 of 218 came within 60 s of the first tank death: the riding assist
-tank exits to pick him up holding a spit and the next chase runs unslowed
-(iccn8 `631_128_…_1796722337`: Icniaa died 5:29.8, exit holding 84, caught
-5:41 at 9 stacks, 24 dead; also iccn2, 5, 16, 20, 26). Those tank
-deaths come with healers away: in the 15 s before, healer snapshots past
-40 yd of the tank were 35-90% in iccn16, 8, 29, 26, 19, 30 (25H icch2, 5,
-24: 75-83%), mostly under `pp.stay`. iccn8: all four healers stayed at
-(4314, 3232), 56-65 yd from Icniaa at (4376, 3210), from 5:10 to 5:20; he
-fell from 57% and died to three 20k swings as they walked back. Up to the
-first tank death in any phase, healers past 38.5 yd of the player he hits: 25N
-A 11.2%, B 10.9%, C 8.9%, 25H A 9.4%, B 12.3%, C 12.2% (`a0320f695`: 4.2-6.6%,
-1.6-2.7%), 63-85% of it staying.
+Root cause: `GetPpAbomPlan` spits the ooze from 90 at any phase
+(`PutricideAbomination.cpp` ooze pick, before this round) and exits once no
+puddle is left and no spit held, and the heroic transition drops no puddle
+to call a driver back.
 
-Root cause: `UpdateStand` gives a staying bot a stand at its own position
-(`PutricideStands.cpp:436-440` before this round), wherever the ooze last
-erupted; the stack drifts with victims picked inside it, and a staying
-healer past `HealDistance` of the tank never picks him
-(`PartyMemberToHeal.cpp:85-92`, +30 health). The doc's own rule (a healer
-stand keeps its heal targets in range, raid-mechanics-lessons) is broken:
-a bug in round 7's build.
+**Fix (decision 54):** `HeroicRideHeld` (`PutricideAbomination.cpp`): on
+heroic, from his 85% through P1 and, in P2, while he is passive, the rider
+never takes the no-puddle exit; `cloudsOnly` drops the ooze spit on heroic
+P1. The pickup exit (no tank holding him) still runs inside the hold, and
+the hold calls no fresh driver: a new abomination starts at 0. In the
+transition the old rule holds: cloud first, ooze from 90. Same code at 10H
+and 25H; normal unchanged. No shared code.
 
-**Fix:** `StaySpot` (`PutricideStands.cpp:181`): a staying healer whose
-position lies past `HealDistance` - 4 (34.5 yd) of the player he hits
-stands at that range on the line from him; other stackers, and healers
-within it, keep their own position. Same code at 10/25, normal/heroic, a
-human holder included. No shared code.
+**Reader:** `--transition` (his 85%, 80% and resuming, the ride at 85% and
+80% with its energy and end, P1 ooze spits, the first 50 s of chases and
+deaths). 48 tests pass; pb-check green.
 
-**Reader:** `--healers` ends with healers' time past 38.5 yd of the player
-he hits up to the first tank death, and the share staying. 43 tests pass;
-pb-check green.
+**Next window should show:** 25H `--transition` with a ride mounted from
+85% through his resuming in every transition pull, no ooze spit before 80%,
+45+ energy at 80% in most; more of the transition's chases slowed (33 of
+100) and fewer dead to unslowed catches (194); its first 50 s deaths under
+a median 25 and Expunged Gas there under 246. Watch 25H P1 eruption deaths
+(71: 18, 22, 31), the P1 ooze now unslowed, and Transformation deaths (73)
+with the ride up about 40 s longer. Also watch the clamp: 25N eruption
+deaths (208) and healers' eruption deaths while staying.
 
-**Next window should show:** that line under 5% (25N) and 3% (25H) with
-staying near 0; fewer tanks dying to his melee in P2 (25N 11 of 30) and P1
-(25H 8 of 30); 25N Expunged Gas within a minute of the first tank death
-under 134; healers' movement with the raid under 80% not back up toward
-70%. Watch `--reach` (64-73%) and eruption deaths.
-
-**Questions.**
-
-(a) The heroic transition. On 25H 23 of 30 pulls reach it with 0-6 dead
-and lose a median 27 in 50 s to eruptions (246) and Expunged Gas (245):
-one or two new oozes and a cloud join, and 73 of its 117 chases run with
-nobody riding, since the ride ends in or before it under 45 energy and no
-puddle falls in it to call a driver. Options: (1) on heroic, keep the ride
-mounted from his 85% until P2 resumes, and spend its energy only on clouds
-while P1 lasts, so it brings 45-90 into the transition; costs the raid hit
-(25H 4.4k on 24 players every 2 s) through about 50 s more. (2) Keep the
-gate.
-Recommended: (1); `--chases` in the transition and its first 50 s deaths
-judge it.
-
-(b) The stay drops `--reach` hits under 70% in four compositions (64-73%,
-from 76-83%), the State's condition to ask about backing it out; but
-eruption deaths fell (25N 241 to 102) and 25N first deaths came 30-100 s
-later with the first two kills. Recommended: keep it.
-
-(c) A fifth healer on 25H (decision 8): first deaths still sit at about
-1:05, but only 0-6 die before the transition, which kills the raid.
-Recommended: not yet; ask again with (a)'s result.
+**Question.** (a) Decision 54 on normal. On 25N 5 of 30 pulls lost 83 to
+Expunged Gas in the minute after the normal transition (iccn12, 6, 25, 21,
+24): the first ride spends 45 on the P1 ooze and 45 on the first P2 cloud
+(in iccn12 and 24 just before Tear Gas froze that chase), then exits under
+45 with no puddle, and the cloud's next chase runs unslowed (iccn12, 25,
+24) or with a new ride's spit 7.6 s late (iccn21). Options: (1) run
+decision 54 on normal too (hold from 85% until he resumes, about 20 s
+after 80%; no P1 ooze spit, which killed 1-2 on 25N in P1); (2) keep
+decision 24 on normal. Recommended: (1), by decision 30, since the
+mechanic exists on normal; `--transition` on 25N judges it.

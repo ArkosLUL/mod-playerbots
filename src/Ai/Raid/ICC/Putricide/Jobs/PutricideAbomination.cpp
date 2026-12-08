@@ -29,6 +29,15 @@ constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
 constexpr float CROWD_REACH = 22.0f;
+constexpr int32 HEROIC_HOLD_PCT = 85;
+
+bool HeroicRideHeld(PpState const& st, Player* bot, Creature* boss)
+{
+    if (!IcecrownHelpers::IsHeroic(bot))
+        return false;
+
+    return st.phase == 1 ? !boss->HealthAbovePct(HEROIC_HOLD_PCT) : st.phase == 2 && st.passive;
+}
 
 bool PuddleCrowds(PpState const& st)
 {
@@ -236,8 +245,9 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     abo->IsWithinLOSInMap(unit))
                     ooze = unit;
 
+            bool const cloudsOnly = st->phase == 1 && IcecrownHelpers::IsHeroic(bot);
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
-            if (!pick && ooze && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
+            if (!pick && ooze && !cloudsOnly && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;
 
             if (pick)
@@ -251,7 +261,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     }
 
     // exiting dismisses the abomination, which cancels a spit still in flight
-    if (st->puddles.empty() && !spitHeld && !spitInFlight)
+    if (st->puddles.empty() && !spitHeld && !spitInFlight && !HeroicRideHeld(*st, bot, boss))
     {
         plan.duty = PpAbomDuty::Exit;
         plan.cast = true;
