@@ -170,6 +170,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(60000, BULWARK, "bql.defensive", "shield wall"),
         {"t": 61000, "e": "cast", "s": BULWARK, "sp": 871, "tgt": BULWARK},
         note(66000, BULWARK, "bql.defensive", "idle"),
+        note(50, MEND, "bql.coversave", "0"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -538,6 +539,46 @@ class Defensives(unittest.TestCase):
         self.assertEqual(printed(bql.show_defensives, load(pull())), (
             "DEFENSIVES\n"
             "  1:00.000  Bulwark     0:06.000  offered shield wall; cast Shield Wall +1.0s\n"))
+
+
+def covers() -> list[dict]:
+    return [
+        {"t": 1, "e": "spell", "sp": 64844, "n": "Divine Hymn"},
+        {"t": 6100, "e": "cast", "s": MEND, "sp": 64843, "tgt": MEND},
+        {"t": 8100, "e": "cast", "s": MEND, "sp": 64844, "tgt": MEND},
+        # The first Whirl: Arcane's Hymn goes out, Bulwark keeps Aura Mastery for the second.
+        {"t": 70000, "e": "cast", "s": QUEEN, "sp": 71772},
+        note(70300, BULWARK, "icc.cover", "1"),
+        note(70300, ARCANE, "icc.cover", "4"),
+        note(70300, BULWARK, "bql.coversave", "1"),
+        {"t": 71400, "e": "cast", "s": ARCANE, "sp": 64843, "tgt": ARCANE},
+        note(72000, BULWARK, "bql.coversave", "0"),
+        note(72000, BULWARK, "icc.cover", "0"),
+        note(72000, ARCANE, "icc.cover", "0"),
+        {"t": 135000, "e": "cast", "s": QUEEN, "sp": 71772},
+        note(135300, BULWARK, "icc.cover", "1"),
+        {"t": 136300, "e": "cast", "s": BULWARK, "sp": 31821, "tgt": BULWARK},
+    ]
+
+
+class Covers(unittest.TestCase):
+    def test_rows(self):
+        rows, outside = bql.cover_rows(load(pull() + covers()))
+        self.assertEqual(rows, [
+            {"start": 70000, "cast": [(ARCANE, "Divine Hymn")], "held": [(BULWARK, "Aura Mastery")]},
+            {"start": 135000, "cast": [(BULWARK, "Aura Mastery")], "held": []},
+        ])
+        self.assertEqual(outside, [(6100, MEND, "Divine Hymn")])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_covers, load(pull() + covers())), (
+            "COVERS\n"
+            "  raid cooldowns cast at each Bloodbolt Whirl (1.5 s before its cast to 12 s after), held there for"
+            " a later one (bql.coversave), cast outside a Whirl\n"
+            "\n"
+            "     1:10.000  cast Divine Hymn (Arcane); held Aura Mastery (Bulwark)\n"
+            "     2:15.000  cast Aura Mastery (Bulwark); held none\n"
+            "  outside a Whirl: Divine Hymn (Mend) 0:06.100\n"))
 
 
 class Cheats(unittest.TestCase):

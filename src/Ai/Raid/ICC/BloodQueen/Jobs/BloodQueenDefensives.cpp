@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "ICCSeams.h"
 #include "Player.h"
@@ -37,6 +38,55 @@ constexpr float PRESENCE_PER_STACK = 0.05f;
 bool EndWindow(BqlState const& st, uint32 now)
 {
     return st.pullMs && getMSTimeDiff(st.pullMs, now) >= BERSERK_MS - END_WINDOW_MS;
+}
+
+bool WhirlAhead(BqlState const& st)
+{
+    bool const current = st.phase != IccBqlPhase::Ground && !st.whirlDone;
+    return current || !st.nextWhirlMs || getMSTimeDiff(st.pullMs, st.nextWhirlMs) < BERSERK_MS;
+}
+
+bool AnotherReady(Player* bot, RaidCover cover)
+{
+    for (Player* member : MembersOnMap(bot))
+    {
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        uint32 const spellId = member != bot && member->IsAlive() && memberAI ? RaidCoverSpellId(memberAI, cover) : 0;
+        if (!spellId || member->GetSpellHistory()->HasCooldown(spellId))
+            continue;
+
+        if (cover == RaidCover::DivineSacrifice && !RaidHasDivineGuardian(member))
+            continue;
+
+        if (cover == RaidCover::AuraMastery &&
+            !member->GetAuraOfRankedSpell(SPELL_SHADOW_RESISTANCE_AURA_RANK_1, member->GetGUID()))
+            continue;
+
+        return true;
+    }
+
+    return false;
+}
+
+bool SavedForNextWhirl(BqlState const& st, PlayerbotAI* botAI, RaidCover cover, uint32 now)
+{
+    if (IsRaidCoverChannel(cover) || AnotherReady(botAI->GetBot(), cover))
+        return false;
+
+    if (!st.whirlSeen)
+        return true;
+
+    if (getMSTimeDiff(st.pullMs, st.nextWhirlMs) >= BERSERK_MS)
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return false;
+
+    int32 cooldown = static_cast<int32>(std::max(info->RecoveryTime, info->CategoryRecoveryTime));
+    botAI->GetBot()->ApplySpellMod(spellId, SPELLMOD_COOLDOWN, cooldown);
+    return static_cast<int32>(st.nextWhirlMs - now) < cooldown;
 }
 }
 
@@ -103,13 +153,17 @@ RaidCover GetBqlWhirlCover(PlayerbotAI* botAI)
         return RaidCover::None;
 
     RaidPredictedHit hit;
-    return GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, GetBqlWhirlHit(botAI, hit) ? &hit : nullptr);
+    RaidCover const cover = GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, GetBqlWhirlHit(botAI, hit) ? &hit : nullptr);
+    BqlState const* st = cover != RaidCover::None ? LiveState(botAI) : nullptr;
+    bool const saved = st && SavedForNextWhirl(*st, botAI, cover, getMSTime());
+    NoteDerived(botAI->GetBot(), "bql.coversave", saved ? "1" : "0");
+    return saved ? RaidCover::None : cover;
 }
 
-bool IsBqlWhirlCoverHeld(PlayerbotAI* botAI)
+bool IsBqlClassCoverHeld(PlayerbotAI* botAI)
 {
-    RaidPredictedHit hit;
-    return GetBqlWhirlHit(botAI, hit) && RaidHitLeadIn(hit);
+    BqlState const* st = LiveState(botAI);
+    return st ? WhirlAhead(*st) : IsBqlLive(botAI);
 }
 
 uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind)
