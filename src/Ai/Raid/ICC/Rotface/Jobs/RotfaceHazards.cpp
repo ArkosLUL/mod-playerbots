@@ -151,6 +151,11 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
         for (Creature* ooze : Resolve(bot, st.littleOozes))
             hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "little", false});
 
+    Creature* boss = wantsOozes && !kiter ? RotfaceUnit(bot) : nullptr;
+    if (boss && Infected(bot, boss))
+        for (Creature* ooze : StrayLittleOozes(bot, st))
+            hazards.push_back({ooze->GetPosition(), RF_STRAY_CLEAR, "stray", false});
+
     return hazards;
 }
 

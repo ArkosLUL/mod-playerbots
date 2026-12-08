@@ -60,9 +60,13 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   one before the first flood. At a handover the old flood's last tick can overlap the next warning, so
   the warned quadrant counts (`rf.flood` too).
 - **Carriers** (`rf.carrier`): a bot with Mutated Infection or a Little Ooze on it walks to the Big Ooze
-  (the kiter's first), else another Little Ooze, else the ooze spot, and stops within 4 yd.
+  (the kiter's first), else another Little Ooze, else the ooze spot, and stops within 4 yd. While a Big
+  Ooze not bursting lives, an infected one but the kiter keeps 10 yd off every stray (another's Little
+  Ooze more than 8 yd from every such Big Ooze): its walk waits while it would cross one, its dodge
+  steps off one.
 - **Cure duty** (`rf.dispel`): an infected player within 6 yd of the Big Ooze, or of another Little Ooze,
-  or of another infected player with neither up, or under 35%, gets the nearest bot priest, paladin or
+  or of another infected player with neither up, or under 35%, and, but for the kiter, 10 yd from every
+  stray, gets the nearest bot priest, paladin or
   shaman with a disease cure ready within 30 yd and in sight; one whose cure makes a new Big Ooze waits
   while its shield is due, up to 2 s from first standing there, unless under 35%. With none, the nearest
   one with a cure ready that holds neither him nor the kite and carries nothing walks to 25 yd of the
@@ -99,7 +103,7 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 - **Dodge** (`rf.dodge`, emergency, forced): within half a yard of a hazard (Slime Spray cone, a mark not
   yet landed, a puddle, a flood or its warning but for a towing kiter, a Vile Gas carrier for others, a Big
   Ooze casting its explosion for all by 12.5 yd, any other Big or Little Ooze for all but the kiter and
-  carriers), to the nearest spot clear of all of them by 2.5 yd, 0.75 when nothing is, its walk across none,
+  carriers, a stray for an infected carrier but the kiter), to the nearest spot clear of all of them by 2.5 yd, 0.75 when nothing is, its walk across none,
   the cone cleared by 2 yd; melee and the main tank within 9 yd of him first; on heroic an outer-slot or
   overflow holder beyond his Vile Gas pick range to a spot 2 yd past it (or no nearer than it stands)
   first, its walk outside it, unless a flood ticks or is 1.5 s from ticking on it (`out`); on heroic melee
@@ -143,6 +147,7 @@ outside the north-west flood.
 | Taunt only off the kiter, never at the immune level | 0x80000 on the ooze | Taunt every ooze each cooldown |
 | No threat redirect onto the kiter | The pickup taunt recovers it; Misdirection's shots on him would hand the kiter his threat | Misdirection on each pickup |
 | Cure at the merge, the first not at all, any under 35% | Wowhead's three-step order; -50/75% healing on a 12 s DoT | Never cure; cure at once |
+| An infected carrier keeps 10 yd off a stray and gets no cure nearer | Two Little Oozes meeting away from a live Big Ooze make another, whose opening swing kills: 15-32 such births in 30 25H pulls on each build from `0f8518b8e` to `42a171ef9`, 9-24 of them lethal, most from a cure under 35% or a lapsed infection beside a stray | Cure and walk wherever |
 | Shield the two players whose oozes merge into a new Big Ooze: own Divine Shield, Ice Block or Deterrence, else a paladin bot's Hand of Protection | The user's call: its opening swing, 37-50k at 25H, was the top death at 25N and 25H | Take the swing |
 | The carrier's shield before its cure, the partner's with it | The cured carrier is the usual victim; the partner's shield turns its Little Ooze off it, so an early one can carry the ooze out of merge reach | Both, then the cure |
 | No shield for tanks or the kiter | Suppressed threat would cost the kiter the new ooze's pickup | Everyone |
@@ -200,6 +205,9 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
   shield does only while a button is ready (4-5 births a pull against 1.5-5 min cooldowns), and the
   partner's, going out with the cure, can land after the birth. Deterrence only parries from the front.
   Behind a shield the ooze turns to the top threat anywhere in the room until the kiter's pickup taunt.
+- Carriers towing a Little Ooze don't keep off each other's, so two can still meet away from the Big
+  Ooze (`--births` `littles` beside a live one). An infected carrier held off a stray can die to the
+  infection, its Little Ooze then spawning where it fell.
 - An explosion can leave no spot inside his pick range clear of every mark (about a fifth of melee dodges
   replayed on `fbd076c73`'s marks); those melee still step out of it, where a gas can pick them.
 - On heroic at 25, 14 healers and ranged share 13 outer slots; a flood and a Big Ooze near the ring
@@ -216,28 +224,27 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
-and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b` and `6e1e78f04` (A 10, B 10, C 10 on both); 25H
-not yet (`6e1e78f04`: A 7, B 7, C 6).
+and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04` and `42a171ef9` (A 10, B 10, C 10 on
+all three); 25H not yet (`42a171ef9`: A 5, B 6, C 9).
 
-**Baseline** `6e1e78f04`, 30 pulls each. 25N: all kills, 28 deaths, 19 to a new Big Ooze's opening swing.
-25H: clean A 7, B 7, C 6, 2 wipes (B, C), 186 deaths (A 40, B 66, C 80); by cause his melee 53, a new
-Big Ooze's opening swing 50, other Big Ooze melee 33, Vile Gas 26 (about 21 after 5 casts that picked
-the melee pile or the stack), Radiating Ooze 11, explosion 9. A tank kiter died under the ooze it kited
-in 5 pulls, both wipes among them. `--tanks`: the tank he opened on never kited past 4.8 s while the
-other tank lived.
+**Baseline** `42a171ef9`, 30 pulls each. 25N: all kills, 34 deaths, 23 to a new Big Ooze's opening swing,
+7 to explosions. 25H: clean A 5, B 6, C 9, one wipe (B), 170 deaths (A 61, B 75, C 34); by cause a new
+Big Ooze's opening swing 65 (24 from 32 births beside a live Big Ooze), his melee 29 (17 in the wipe),
+Vile Gas 17, Radiating Ooze 16, other Big Ooze melee 13 (6 a kiter under its own ooze), explosion 8,
+Mutated Infection 8, flood 8. `--vilegas`: 2 `short` casts of 469; 287 hit more than one.
 
 **Open**, ranked:
 
-1. A new Big Ooze's opening swing (Known gaps). Shields answer it in part; `--births` judges it.
-2. The kiter caught by the ooze it kites, mid-pickup or in a dodge; `--kiterdeaths` judges it.
-3. 25H Vile Gas casts whose victim stands inside his pick range, from the outer ring's capacity (Known
-   gaps); overflow spots answer it, `--vilegas` `short` and `--spread` judge them.
-4. His melee: his first swings at 0:01 land on melee or a healer (DC engages from 27 yd), on confused
-   tanks, and on the raid after a kiter death.
+1. A new Big Ooze's opening swing (Known gaps). Shields answer births with no live Big Ooze in part, the
+   stray rule those beside one; `--births` judges both.
+2. His melee: at 0:01 on melee or a healer (DC engages from 27 yd), on confused tanks, and on the raid
+   once the main tank dies, since no bot tank takes him then (the wipe: 122.9 s on others in `--tanks`).
+3. The kiter caught by the ooze it kites after a `spray`, `sticky` or `pickup` row (`--kiterdeaths`).
+4. 25H Vile Gas casts hitting two or more beside the overflow spots (Known gaps).
 
-**Next pulls should show:** `--kiterdeaths` no tank kiter killed by the ooze it kites after a `pickup`,
-`sticky` or `spray` row; at 25H `--spread` time on overflow spots, fewer `short` casts and gas deaths
-under 26; 25H at least A 7, B 7, C 6; 25N as on `6e1e78f04`.
+**Next pulls should show:** at 25H `--births` under 10 births beside a live Big Ooze and under 8 of them
+lethal, `--dodges` `stray` rows, Mutated Infection deaths not above 8; 25H at least A 5, B 6, C 9; 25N as
+on `42a171ef9`.
 
 ## What a trace answers
 
@@ -254,7 +261,7 @@ under 26; 25H at least A 7, B 7, C 6; 25N as on `6e1e78f04`.
 | `rf.slot` | per bot | 1-6 inner, 7-19 outer, 20 the stack, 21 an overflow spot; `0` released |
 | `rf.flood` | raid | The flooding quadrant counter-clockwise from east, 1-4; `0` none |
 | `rf.oozespot` | raid | The ooze spot's quadrant, 1-4; `0` no merge pending |
-| `rf.dodge` | per bot | `<hazard> <branch> <yards>`, hazard `spray`, `mark`, `sticky`, `flood`, `gas`, `burst`, `ooze`, `little`, branch `move`, `out`, `in`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
+| `rf.dodge` | per bot | `<hazard> <branch> <yards>`, hazard `spray`, `mark`, `sticky`, `flood`, `gas`, `burst`, `ooze`, `little`, `stray`, branch `move`, `out`, `in`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
 | `rf.defensive` | per tank or kiter | The ladder's pick, `idle` outside a window |
 | `rf.humancall` | per sender | The button a human tank was told to press |
 | `rf.vilegas` | event | Heroic: the victim of each cast, `txt` the spell id |
@@ -262,7 +269,8 @@ under 26; 25H at least A 7, B 7, C 6; 25N as on `6e1e78f04`.
 `tools/botobs/bosses/rotface.py`; its banner names declared keys the pull never wrote, sparing Vile Gas
 on normal: `--births` (each Big Ooze's opening swing: victim, damage, death, the kiter's distance, who
 stood within 10 yd under a shield; an immune swing leaves no damage row, so behind a shield the swing named
-is the ooze's next), `--oozes` (Big Ooze time on target by role, the kiter, its duty, its freedom),
+is the ooze's next; how its second Little Ooze came out, `cure`, `low cure` under 35%, `lapse` uncured or
+`littles` both already out; the yards to another live Big Ooze `beside` it), `--oozes` (Big Ooze time on target by role, the kiter, its duty, its freedom),
 `--grabs` (Big Ooze time on the kiter, his tank and other roles; each ooze taken off the kiter past its
 opening swing with its new holder's casts on it in the 8 s before; casts on Big Oozes but the kiter's),
 `--carriers` (merge walks, cure duties, shield duties, cure walks), `--dodges` (dodges by hazard and branch,

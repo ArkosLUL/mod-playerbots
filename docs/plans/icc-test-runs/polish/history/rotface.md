@@ -301,3 +301,82 @@ a second carrier (icch5 4:28).
 kites while the other tank lives (a flick onto the assist tank hands the duty
 back at the next span on someone else); 25H B 8 or more clean; A, C and 25N at
 least as on `98994c87b`.
+
+## Round 5 (build `6e1e78f04`)
+
+Read: `w135-rotface-25n-job7.md`, `w135-rotface-25h-job8.md`; the 30 25H
+(`631_203`-`631_240`) and 30 25N (`631_177`-`631_222`) traces by scratch
+scans: deaths by cause and composition, kiter elections and swaps against the
+tank he opened on, each kiter death with the oozes on it and its duty and
+dodge rows before, pickups with an ooze already on the kiter, the kiter's
+track against its oozes in icch20 `631_225`, icch9 `631_232`, icch24
+`631_227`, icch15 `631_224`; `--tanks` and `--vilegas` on all 30 25H.
+
+Deaths by mechanic (report): 25N Big Ooze melee 22 (19 opening swings),
+explosion 4, his melee 2; A 5, B 13, C 10. 25H Big Ooze melee 83 (50
+opening), his melee 53, Vile Gas 26, Radiating Ooze 11, explosion 9,
+Mutated Infection 2. Unclean: A icch1 kill 9, icch10 kill 6, icch25 kill 8;
+B icch2 kill 8, icch8 kill 6, icch20 wipe 30; C icch9 kill 15, icch15 wipe
+31, icch24 kill 13, icch30 kill 6.
+
+**Verdict on r4**, by its target: holds in A, B and C and cost nothing. Its
+yield fired in 3 of 30 25H pulls, all inside the first 12 s, and he went back
+to the main tank within 1-2 s; `--tanks` shows no pull where the tank he
+opened on kited past 4.8 s while the other tank lived (25N 3.2 s). The drop
+from 10/7/9 to 7/7/6 comes from tank kiter deaths (6 pulls, both wipes) and
+gas casts on the pile; tank kiter deaths per build run 10 (`0f8518b8e`), 3
+(`98994c87b`) and 6 pulls, so that is variance in a standing failure, not r4.
+No shared code changed between the two builds.
+
+**Picked: the tank kiter caught by the ooze it kites** (both wipes' opener).
+The opening swing is the known gap with shields in place; his melee is
+mostly downstream of kiter deaths and gas.
+
+- icch20 `631_225`: the bear Ichvab tows the 0:32 ooze; the 2:13 birth turns
+  `rf.bigooze` to `pickup` with flood dodges in between, the 0:32 ooze swings
+  from 2:18.97 and kills it at 2:21.05; kiters die in turn to the wipe.
+- icch9 `631_232`: Ichjab `pickup` from 2:10.7 for the 2:10.5 birth; the 0:34
+  ooze swings from 2:18.7 and kills it at 2:20.75.
+- icch15 `631_224`: Ichpab towing the 2:22 ooze dodges `sticky` 3:01-3:03
+  beside it; swings from 2:56.65, dead at 3:05.99; the wipe follows.
+- icch24 `631_227`: Ichzab's spray dodge at 4:00.8 lands between two oozes;
+  dead at 4:06.34.
+- Across builds a pull's first tank kiter death came from the ooze it was
+  kiting in 5 of 6 such pulls here, 3 of 3 on `98994c87b`, 7 of 10 on
+  `0f8518b8e`.
+
+Root cause: `ModeOf` (`RotfaceKite.cpp:229-236`) returns `Pickup` for the
+loose ooze `DutyOoze` (`:217`) prefers whatever ooze is on the kiter, so the
+pickup walk ends the kite while the towed ooze closes at 4 yd/s; and the
+kiter's dodge (`RotfaceHazards.cpp:165-203`) counts no Big Ooze as a hazard,
+so a sticky or spray dodge can end beside its own ooze. Classified a bug: the
+strategy already kites any Big Ooze on the kiter.
+
+**Fix** (every difficulty, 10 and 25): `ModeOf` kites the nearest Big Ooze on
+the kiter (`TowedOozes`) instead of a pickup while that ooze is within
+`KiteGo` (15 yd, 9 for a damage dealer kiter carrying a Little Ooze) and it
+would kite it, not hold it; the taunt on the loose ooze still fires from
+30 yd. A kiting kiter's dodge spots clear every ooze on it by 11 yd plus the
+margin, its walk crosses none it stands 11 yd from, and the 32.5 yd keep-out
+holds while it kites one. On 25N pickups with such an ooze within 15 yd add up
+to 23 s over 30 pulls, so normal barely sees it.
+
+**Decision 36** (`RotfaceStands.cpp`, heroic): a healer or ranged whose own
+ring is the outer and finds no usable outer slot takes an overflow spot
+(`rf.slot` 21): one of 36 points 17.25 yd round him, within 21.5 yd of the
+spawn, at least 16.5 yd from him, clear like a slot, in the widest gap to held
+stands (gaps over 9.75 yd alike), then the nearest; kept while it stays so,
+left for a free outer slot. Not the lone healer; hunters too. Its holders keep
+out of his pick range in dodges and walks like outer-slot holders.
+
+Reader: `--kiterdeaths` (each kiter death: Big Oozes on it, their damage in
+the 10 s before, its last duty and dodge rows), in `--summary`; `--spread`
+time on overflow spots; tests. Shared code: none.
+
+Not picked: the opening swing (known gap); his melee at the pull (generic).
+
+**Next window should show:** `--kiterdeaths` no tank kiter killed by the ooze
+it kites after a `pickup`, `sticky` or `spray` row; at 25H `--spread` time on
+overflow spots, fewer `short` casts in `--vilegas` and gas deaths under 26;
+no wipe opened by a kiter death; 25H at least A 7, B 7, C 6; 25N as on
+`6e1e78f04`.

@@ -85,6 +85,9 @@ constexpr float RF_SPRAY_ARC_DEG = 25.0f;
 constexpr float RF_SPRAY_BOUNDARY = 2.0f;
 constexpr float RF_MARK_SPEED = 5.0f;
 
+constexpr float RF_STRAY_CLEAR = RF_RADIATING_RADIUS;
+static_assert(RF_STRAY_CLEAR > RF_MERGE_RADIUS, "a cure clear of a stray Little Ooze spawns out of its merge reach");
+
 constexpr float RF_MERGE_TOUCH = 6.0f;
 constexpr float RF_DISPEL_RANGE = 30.0f;
 constexpr float RF_DISPEL_EMERGENCY_PCT = 35.0f;
@@ -115,6 +118,7 @@ std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids
 bool Bursting(Creature* ooze);
 uint8 Stacks(Creature* ooze);
 std::vector<Creature*> MergeableOozes(Player* bot, RfState const& st);
+std::vector<Creature*> StrayLittleOozes(Player* bot, RfState const& st);
 Creature* Nearest(Position const& from, std::vector<Creature*> const& units);
 Player* LittleOozeVictim(Creature* ooze);
 bool Infected(Player* member, Creature* boss);

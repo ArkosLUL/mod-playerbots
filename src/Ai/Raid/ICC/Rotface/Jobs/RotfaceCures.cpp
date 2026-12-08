@@ -101,13 +101,23 @@ bool DpsKiterTowing(Player* member, RfState const& st)
     Creature* ooze = nullptr;
     return IsKiterBot(member, st) && !IsTankPlayer(member) && ModeOf(member, st, ooze) == KiteMode::Run;
 }
+
+bool StrayNear(RfState const& st, Player* carrier)
+{
+    if (IsKiterBot(carrier, st))
+        return false;
+
+    std::vector<Creature*> const strays = StrayLittleOozes(carrier, st);
+    return std::any_of(strays.begin(), strays.end(),
+                       [carrier](Creature* ooze) { return ooze->GetExactDist2d(carrier) < RF_STRAY_CLEAR; });
+}
 }
 
 void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
     std::unordered_set<ObjectGuid> ready;
     for (Player* member : members)
-        if (Infected(member, boss) &&
+        if (Infected(member, boss) && !StrayNear(st, member) &&
             ((MergeReady(st, member, boss) && !CureWaitsForShield(st, member, now)) || DpsKiterTowing(member, st) ||
              member->GetHealthPct() < RF_DISPEL_EMERGENCY_PCT))
             ready.insert(member->GetGUID());
