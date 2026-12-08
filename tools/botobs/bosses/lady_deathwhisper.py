@@ -7,7 +7,7 @@
     lady_deathwhisper.py <file> --pickup     phase 2: each span with her off a tank, the ldw.pickup tank, her kills
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
-    lady_deathwhisper.py <file> --kicks      her Frostbolts and who held ldw.interrupter
+    lady_deathwhisper.py <file> --kicks      her Frostbolts and ldw.interrupter; the adherents' bolts and ldw.kick
     lady_deathwhisper.py <file> --dodges     ldw.dodge: who walked out of which hazard
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
@@ -37,13 +37,17 @@ What the generic views miss here:
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
   fades, so an instant CC from another class is what keeps it short.
 - **`ldw.interrupter` is `1` only inside a Frostbolt cast**, for the one bot elected to kick; generic
-  interrupts on her current target can beat it to the kick.
+  interrupts on her current target can beat it to the kick. `ldw.kick` names the adherent whose Deathchill
+  Bolt a bot is to kick, `0` once the cast ends; `--kicks` counts the bolts up to the first tank death: on
+  a tank, landed (a bolt hit from that adherent within the cast and 1.5 s after), kicked (a class interrupt
+  cast on it inside the cast), under a duty, and kicked by the duty's holder.
 - **`ldw.defensive` is the ladder's answer when a tank asked for a button**: the cast name, `covered`
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
 - **`ldw.addcap` is `1` while the resolver skipped a fanatic** a tank holds because the bot sat at 90% of
   that tank's threat on it (80% to come back).
-- **`--adds` reads the add rows' victim column**, so it needs no probe. A wave is the adds first seen
+- **`--adds` reads the add rows' victim column**, so it needs no probe; it lists the first 5 waves and 3 entrance
+  adds (`--shades` the first 4 blasts). A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
   her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
   when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
@@ -53,7 +57,9 @@ What the generic views miss here:
   `ldw.target` at that moment (`threat` is a held Cult or Deformed Fanatic whose rival threat reached 95%
   of the tank's) and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past
   their cap with DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where
-  the cascade begins.
+  the cascade begins. That tank's last 10 s list the damage in its death record's rewind by add kind and
+  spell and the healing that landed (amount less overheal); `held until` is each tank's average live
+  fanatics and adherents on it up to then, with its first `ldw.door` side.
 - **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
   the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
@@ -140,6 +146,15 @@ CLEAVE_SHOWN = 8
 HEAL = "ldw.heal"
 HEAL_REACH = 40.0
 LAST_STRETCH_MS = 10000
+BLOWS_SHOWN = 4
+WAVES_SHOWN = 5
+ENTRANCE_SHOWN = 3
+BLASTS_SHOWN = 4
+KICK = "ldw.kick"
+DEATHCHILL_BOLT = {70594, 72005, 72488, 72489}
+KICK_SPELLS = {1766: "Kick", 6552: "Pummel", 72: "Shield Bash", 47528: "Mind Freeze", 2139: "Counterspell",
+               57994: "Wind Shear"}
+BOLT_FLIGHT_MS = 1500
 
 
 def pull_end(trace: Trace) -> int:
@@ -600,6 +615,91 @@ def healer_cover(trace: Trace) -> dict:
             "stands": {value: (entries[value], len(bots[value])) for value in entries}}
 
 
+def tank_load(trace: Trace) -> list[tuple[int, str, int, int, int]]:
+    """`(tank, its first ldw.door side or "?", ms alive, fanatic-ms, adherent-ms)` per tank, over snapshots up to
+    the first tank death, an add counting while alive with that tank as victim; each snapshot weighted by the
+    gap since the one before. Fanatics are the `FANATICS` kinds, adherents every other add."""
+    cut = first_tank_death(trace)
+    cut = cut if cut is not None else pull_end(trace)
+    sides: dict[int, str] = {}
+    for rec in trace.of("note"):
+        if rec.get("k") == DOOR and rec.get("txt") in ("low", "high"):
+            sides.setdefault(rec.get("g"), rec["txt"])
+    kinds = {guid: ADDS[entry] in FANATICS for guid, entry in trace.entries.items() if entry in ADDS}
+    load: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
+    last = None
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when < 0 or when > cut:
+            continue
+        gap = when - last if last is not None else 0
+        last = when
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > 7}
+        for guid, row in rows.items():
+            if trace.role(guid) != "tank" or row[5] <= 0:
+                continue
+            on = [kinds[add] for add, add_row in rows.items() if add in kinds and add_row[5] > 0 and add_row[7] == guid]
+            load[guid][0] += gap
+            load[guid][1] += gap * sum(on)
+            load[guid][2] += gap * (len(on) - sum(on))
+    return sorted((guid, sides.get(guid, "?"), *row) for guid, row in load.items() if row[0])
+
+
+def last_blows(trace: Trace) -> tuple[int, int, list[tuple[str, int]], int] | None:
+    """`(tank, damage taken, [(source, damage)] largest first, healing that landed)` for the first tank to die,
+    over its last `LAST_STRETCH_MS`: damage from its death record's rewind, a source being the add kind or
+    unit name with the spell, `melee` for a swing; healing is each heal's amount less its overheal."""
+    tank_death = first_tank_death(trace)
+    death = next((rec for rec in combat_deaths(trace)
+                  if rec["t"] == tank_death and trace.role(rec.get("g")) == "tank"), None)
+    if death is None:
+        return None
+    start = tank_death - LAST_STRETCH_MS
+    sources: dict[str, int] = collections.Counter()
+    for row in death.get("rewind") or []:
+        if len(row) < 4 or row[0] < start:
+            continue
+        kind = ADDS.get(trace.entries.get(row[1]), trace.name(row[1]))
+        sources[f"{kind} {trace.spell(row[2]) if row[2] else 'melee'}"] += row[3]
+    healed = sum(rec.get("a", 0) - rec.get("oh", 0) for rec in trace.of("heal")
+                 if rec.get("d") == death["g"] and start <= rec["t"] <= tank_death)
+    return death["g"], sum(sources.values()), sorted(sources.items(), key=lambda row: -row[1]), healed
+
+
+def bolt_kicks(trace: Trace) -> dict:
+    """The adherents' Deathchill Bolts begun up to the first tank death, or the pull's end.
+
+    `cut`; `bolts`: `(t, adherent, victim, landed, kick, duty)` per cast: `landed` when a bolt from that
+    adherent hit within the cast and `BOLT_FLIGHT_MS` after it; `kick` the `(t, bot, spell)` of the first
+    `KICK_SPELLS` cast on the adherent inside the cast, else None; `duty` the bot whose `ldw.kick` named the
+    adherent at some point of the cast, else None.
+    """
+    tank_death = first_tank_death(trace)
+    cut = tank_death if tank_death is not None else pull_end(trace)
+    casts = trace.of("cast")
+    hits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in DEATHCHILL_BOLT:
+            hits[rec.get("s")].append(rec["t"])
+    kicks: dict[int, list[tuple[int, int, str]]] = collections.defaultdict(list)
+    for rec in sorted(casts, key=lambda rec: rec["t"]):
+        if rec.get("sp") in KICK_SPELLS:
+            kicks[rec.get("tgt")].append((rec["t"], rec.get("s", 0), KICK_SPELLS[rec["sp"]]))
+    duties = holder_spans(trace, KICK, pull_end(trace))
+    bolts = []
+    for rec in casts:
+        if rec.get("sp") not in DEATHCHILL_BOLT or not 0 <= rec["t"] <= cut:
+            continue
+        when, add = rec["t"], rec.get("s", 0)
+        end = when + int(rec.get("ct", 2000))
+        landed = any(when <= stamp <= end + BOLT_FLIGHT_MS for stamp in hits.get(add, []))
+        kick = next((row for row in kicks.get(add, []) if when <= row[0] <= end), None)
+        duty = next((bot for bot, spans in duties.items()
+                     if any(value == str(add) and start <= end and stop >= when for value, start, stop in spans)), None)
+        bolts.append((when, add, rec.get("tgt", 0), landed, kick, duty))
+    return {"cut": cut, "bolts": sorted(bolts)}
+
+
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
     """`(cast start, bots latched interrupter during it)` per Frostbolt she began."""
     bosses = boss_guids(trace)
@@ -741,11 +841,27 @@ def show_kicks(trace: Trace) -> None:
     rows = frostbolts(trace)
     if not rows:
         print("  she began no Frostbolt (phase 2 never came)")
+    else:
+        unlatched = sum(1 for _, kickers in rows if not kickers)
+        print(f"  {len(rows)} cast(s), {unlatched} with nobody latched as interrupter")
+        for when, kickers in rows:
+            print(f"  {clock(when)}  {names(trace, kickers)}")
+    print("DEATHCHILL BOLT")
+    report = bolt_kicks(trace)
+    tank_death = first_tank_death(trace)
+    until = f"the first tank death at {clock(tank_death)}" if tank_death else f"the end at {clock(report['cut'])}"
+    bolts = report["bolts"]
+    if not bolts:
+        print(f"  no adherent began one before {until}")
         return
-    unlatched = sum(1 for _, kickers in rows if not kickers)
-    print(f"  {len(rows)} cast(s), {unlatched} with nobody latched as interrupter")
-    for when, kickers in rows:
-        print(f"  {clock(when)}  {names(trace, kickers)}")
+    kicked = [bolt for bolt in bolts if bolt[4]]
+    print(f"  until {until}: {len(bolts)} cast(s), {sum(1 for bolt in bolts if trace.role(bolt[2]) == 'tank')} on a"
+          f" tank, {sum(1 for bolt in bolts if bolt[3])} landed, {len(kicked)} kicked;"
+          f" {KICK} on {sum(1 for bolt in bolts if bolt[5])}, its holder kicked"
+          f" {sum(1 for bolt in kicked if bolt[4][1] == bolt[5])}")
+    spells = collections.Counter(bolt[4][2] for bolt in kicked)
+    if spells:
+        print("  kicks: " + ", ".join(f"{spell} {count}" for spell, count in sorted(spells.items())))
 
 
 def show_dodges(trace: Trace) -> None:
@@ -803,7 +919,18 @@ def show_adds(trace: Trace) -> None:
         healed = (f" ({trace.name(cover[0])}, {cover[1]:.1f} healer(s) in {HEAL_REACH:.0f} yd over its last"
                   f" {LAST_STRETCH_MS // 1000} s, {cover[2]} at the fewest)" if cover else "")
         print(f"  first tank death {clock(tank_death)}{healed}: losses and deaths below stop there")
-    for when, points, holds, tanks in report["waves"]:
+        blows = last_blows(trace)
+        if blows:
+            tank, taken, sources, landed = blows
+            top = ", ".join(f"{source} {amount // 1000}k" for source, amount in sources[:BLOWS_SHOWN])
+            print(f"  {trace.name(tank)} took {taken // 1000}k over its last {LAST_STRETCH_MS // 1000} s"
+                  f" ({top or 'no hit recorded'}), healed {landed // 1000}k")
+    load = tank_load(trace)
+    if load:
+        print("  held until " + ("then" if tank_death is not None else "the end") + ": "
+              + "; ".join(f"{trace.name(tank)} ({side}) {fanatic / alive:.2f} fanatic(s), {adherent / alive:.2f}"
+                          f" adherent(s)" for tank, side, alive, fanatic, adherent in load))
+    for when, points, holds, tanks in report["waves"][:WAVES_SHOWN]:
         spread = ", ".join(f"{count} {point}" for point, count in sorted(points.items()))
         taken = sorted(hold for hold in holds if hold is not None)
         never = len(holds) - len(taken)
@@ -812,7 +939,9 @@ def show_adds(trace: Trace) -> None:
         standing = ", ".join(f"{trace.name(tank)} {yards} yd from {door}" for tank, door, yards in tanks)
         print(f"  wave {clock(when)}  {len(holds)} adds: {spread}  {pickup}, {never} never held"
               + (f"; tanks {standing}" if standing else ""))
-    for when, add, owner, duty, cast, hold in entrance_misdirects(trace, report):
+    if len(report["waves"]) > WAVES_SHOWN:
+        print(f"  ... {len(report['waves']) - WAVES_SHOWN} more wave(s)")
+    for when, add, owner, duty, cast, hold in entrance_misdirects(trace, report)[:ENTRANCE_SHOWN]:
         kind = ADDS.get(trace.entries.get(add), "?")
         duty_text = ", ".join(f"{trace.name(hunter)} +{(start - when) / 1000:.1f} s" for start, hunter in duty)
         cast_text = (f"cast by {trace.name(cast[1])} on {trace.name(cast[2])} +{(cast[0] - when) / 1000:.1f} s"
@@ -852,9 +981,11 @@ def show_shades(trace: Trace) -> None:
     print(f"  {report['shades']} shade(s), {len(blasts)} blast(s): {sum(blast[2] for blast in blasts)} hit(s),"
           f" {sum(blast[3] for blast in blasts)} death(s); victim mid-cast in {pinned};"
           f" {report['holds']} shade-cast hold veto(es)")
-    for when, victim, hits, dead, pinning in blasts:
+    for when, victim, hits, dead, pinning in blasts[:BLASTS_SHOWN]:
         cast = f"mid-cast {trace.spell(pinning[1])} from {clock(pinning[0])}" if pinning else "free"
         print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
+    if len(blasts) > BLASTS_SHOWN:
+        print(f"  ... {len(blasts) - BLASTS_SHOWN} more")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -928,7 +1059,8 @@ SECTIONS = (
     ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee", show_pickup),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),
     ("cc", "each Dominate Mind, its ldw.cc caster, the CC chain and the time free", show_cc),
-    ("kicks", "her Frostbolts and who held ldw.interrupter", show_kicks),
+    ("kicks", "her Frostbolts and who held ldw.interrupter; the adherents' Deathchill Bolts, kicks and ldw.kick",
+     show_kicks),
     ("dodges", "ldw.dodge: who walked out of which hazard", show_dodges),
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),

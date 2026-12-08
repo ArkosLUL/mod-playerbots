@@ -7,14 +7,19 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERINTERRUPTS_H
 #define PLAYERBOTS_ICCDEATHWHISPERINTERRUPTS_H
 
+class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
 
 namespace IccDeathwhisper
 {
-char const* LdwReadyInterrupt(Player* bot, Unit* boss);
+struct LdwState;
+
+char const* LdwReadyInterrupt(Player* bot, Unit* target);
 bool LdwIsFrostboltInterrupter(PlayerbotAI* botAI);
+void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state);
+Creature* LdwBoltKickDuty(PlayerbotAI* botAI);
 }
 
 #endif

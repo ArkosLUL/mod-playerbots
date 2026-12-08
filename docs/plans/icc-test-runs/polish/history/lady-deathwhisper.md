@@ -396,3 +396,84 @@ mechanic is her melee in the phase 2 open.
 - 25N: every open picked up, median 2.3-3.0 s, 2 deaths in them (C); ranged
   phase 1 picks back on the kill order (`--barrier` `boss` 22-59%, 91-100% on
   `98994c87b`), no phase 1 tank death; A 10, B 10, C 10 clean.
+
+## Round 6 (`42a171ef9`)
+
+**Read.** `w139-lady-deathwhisper-25n-job3.md`,
+`w139-lady-deathwhisper-25h-job4.md`; `--barrier`, `--cleave` and `--adds` over
+all 60 traces; scratch scripts for deaths by blow before the first tank death,
+the first tank death (adds on it, damage and heals in its last 10 s, healers
+in 40 yd), add lifetimes, melee picks before it and healer positions.
+
+**Deaths.** 25N: 30 kills, 0-5 deaths, 36 in all, none over 6 of one
+mechanic (fanatic melee 6, her melee 6, Consecration 4). 25H: 30 wipes, 29-33
+deaths, all in phase 1; by blow A/B/C: fanatic melee 178/191/190, Shadow Cleave
+69/51/81, Necrotic Strike 25/26/18, adherent melee 12/11/5. Non-tank deaths
+before the first tank death (50 pull-minutes, 76 on `6e1e78f04`): fanatic
+melee 24, Shadow Cleave 19, Dominate Mind victims' spells 14, her Shadow Bolt
+3, Dark Martyrdom 2, adherent melee 1, Death and Decay 1, Hand of Sacrifice 1.
+
+**Picked.** The change set is decisions 41 and 42; failure 1 is decision 42's
+target and nothing ranked below it is both independent and small.
+
+- Decision 42: the first tank died to a fanatic pile in phase 1 in all 30 25H
+  pulls. `DpsPick` (`DeathwhisperTargets.cpp`) ranked melee by the physical
+  school order, adherents first, so melee held adherents 64-68% of the time
+  before the first tank death and fanatics 21-23% (deformed 0-2%).
+- Decision 41: 25H healers stood at a median x -581 (y 2206-2213), 54 yd from
+  her and about 35 yd from each door stand; in icch5 and icch2 at (-575, 2209),
+  39-41 yd from both. Past `HealDistance` 38.5 yd `PartyMemberToHeal` adds
+  30 to health, so a tank there drew no healer unless under 70% and 30 points
+  below everyone nearer. A tank holding adds had no healer in 40 yd A 13%,
+  B 22%, C 10% of the time
+  (2.9-3.3 of 4 on average); the first tank to die averaged under 2 over its
+  last 10 s in icch5 (1.6), icch2 (0.8), icch27 (0.0, its healer dead),
+  icch20 (2.0) and icch29 (2.0).
+
+**Fix (both plan answers).**
+
+- `MeleeBarrierTier` in `DpsPick`: while the barrier holds, melee rank Deformed
+  Fanatic, Cult Fanatic, Empowered Adherent, Cult Adherent, Reanimated
+  Adherent, then her; hunters, casters and phase 2 keep their order. Every
+  difficulty; the fanatic cap still skips a capped fanatic.
+- `DeathwhisperHealers.cpp`, from the tick: a bot healer over 38 yd from any
+  live, undominated tank (humans included) latches the first fitting spot:
+  within 35 yd of every tank, nearest; else the min-max spot within 37; else
+  one within 35 yd of more tanks than it now has within 38. Candidates on its
+  line to, and rings round, the midpoint of the two tanks farthest apart,
+  clear of every cleave cone (`LdwClearOfCleaves`, exposed from
+  `DeathwhisperCleave.cpp`) and hazard, on a path crossing no hazard, on the
+  floor and in sight of every tank, six tries. The walk (`icc lady deathwhisper
+  healer`, `ACTION_MOVE + 7`, below the generic heal reach) ends at the spot,
+  within 35 yd of every tank, or when the spot loses a tank, a cone or a
+  hazard. A cleave stand, a Dominate Mind duty or a shade comes first. Probe
+  `ldw.heal` (`in`, `walk`, `blocked`, `yield`); the scan now lists the raid's
+  tanks every 200 ms. Reader: `--healers` (tested, not in `--summary`),
+  `--adds` names the first dead tank with its healers over its last 10 s,
+  `--barrier` adds melee picks. Shared code: none.
+
+**Next window should show.**
+
+- 25H `--barrier` melee picks: fanatic and deformed above half of phase 1,
+  adherent well under 64-68%.
+- 25H the first tank death later than 0:30-4:08 (median 1:18) or absent, fewer
+  than 3-8 fanatics up at it; fanatic melee deaths under 18.6 a pull; melee
+  cleave bystander hits on `blocked` bots under 254.
+- 25H `--healers`: a tank holding adds with no healer in 40 yd under 10-22% of
+  the time; the dying tank's last 10 s at 3 or more healers in most pulls;
+  `ldw.heal` mostly `walk` and `in`, few `blocked`.
+- 25N: at least 8 clean per composition; adherents now die last for melee, so
+  watch adherent melee (2 deaths now) and Deathchill Bolt deaths.
+
+**Previous fix verdict (R5 cleave stand).** Partial, kept; its mechanic is
+Shadow Cleave on bystanders.
+
+- 25H before the first tank death, melee/ranged/healer bystander hits: A
+  171/19/4 (180/65/13 on `6e1e78f04`), B 107/6/3 (92/47/14), C 83/0/2
+  (124/9/18); deaths by the blow A 8, B 7, C 4 (42 in all). Over 50 pull-minutes
+  against 76, so ranged and healers fell 4-5 times, melee rose a minute.
+- The bystander's stand at the hit: `blocked` 254, `walk` 116, `parked` 11,
+  `clear` 8, `duty` 6, unset 3: the cone model holds (19 on `parked`/`clear`);
+  melee in a pile on one tank find no spot in reach (`blocked`).
+- 25N: 92 bystander hits over 126 pull-minutes, no death; A 10, B 10, C 10
+  clean.

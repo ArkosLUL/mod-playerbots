@@ -154,6 +154,13 @@ bool IccLadyDeathwhisperFrostboltAction::Execute(Event /*event*/)
     return interrupt && botAI->CastSpell(interrupt, boss);
 }
 
+bool IccLadyDeathwhisperBoltKickAction::Execute(Event /*event*/)
+{
+    Creature* add = LdwBoltKickDuty(botAI);
+    char const* interrupt = add ? LdwReadyInterrupt(bot, add) : nullptr;
+    return interrupt && botAI->CastSpell(interrupt, add);
+}
+
 bool IccLadyDeathwhisperDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const defensive = LdwTankDefensive(botAI);

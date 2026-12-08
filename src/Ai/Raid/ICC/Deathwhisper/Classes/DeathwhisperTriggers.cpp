@@ -43,6 +43,8 @@ bool IccLadyDeathwhisperDefensiveTrigger::IsActive() { return LdwTankDefensive(b
 
 bool IccLadyDeathwhisperFrostboltTrigger::IsActive() { return LdwIsFrostboltInterrupter(botAI); }
 
+bool IccLadyDeathwhisperBoltKickTrigger::IsActive() { return LdwBoltKickDuty(botAI) != nullptr; }
+
 bool IccLadyDeathwhisperDominateMindTrigger::IsActive()
 {
     char const* spell = nullptr;

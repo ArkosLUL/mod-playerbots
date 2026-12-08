@@ -51,6 +51,9 @@ struct LdwState
 
     RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
 
+    RaidObs::ObsGuidMap<ObjectGuid> kickDuty{"ldw.kick"};
+    uint32 kickUpdatedMs = 0;
+
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
 
