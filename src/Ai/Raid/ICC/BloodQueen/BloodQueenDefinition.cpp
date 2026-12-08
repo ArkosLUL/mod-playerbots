@@ -52,6 +52,9 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlTargetTrigger, IccBqlTargetAction>(ACTION_RAID + 4);
     e.Node<IccBqlInnervateTrigger, IccBqlInnervateAction>(ACTION_RAID + 3.5f);
     e.Node<IccBqlStandTrigger, IccBqlStandAction>(ACTION_RAID + 3, EncounterRow::Mover);
+    e.Node<IccBqlRedirectTrigger, IccBqlRedirectAction>(ACTION_RAID + 2);
+    // keep over the class single-target heals (disc penance on party is +7.4) and under group heals (+8)
+    e.Node<IccBqlHealSpreadTrigger, IccBqlHealSpreadAction>(ACTION_MEDIUM_HEAL + 7.45f);
 
     e.LiveMultiplier<IccBqlBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccBqlSplashMultiplier>(Family::Spell);
@@ -76,6 +79,8 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql opening movers", Role::Any, &IsBqlOpeningHold, Family::Charge | Family::Blink);
     e.Block("icc bql avoid aoe", Role::Any, &IsBqlLive, Family::AvoidAoe);
     e.Block("icc bql taunts", Role::Tank, &IsBqlLive, Family::Taunt);
+    e.Block("icc bql generic redirects", Role::Any, &IsBqlRedirecter, 0,
+            {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});
     e.Block("icc bql innervate hold", Role::Any, &IsBqlLive, 0, {"innervate", "innervate on healer"});

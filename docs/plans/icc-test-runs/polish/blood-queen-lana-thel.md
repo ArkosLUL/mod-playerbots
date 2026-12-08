@@ -25,21 +25,22 @@ every 2 s on the whole raid (25H 4889, about 30% resisted), 69% of the damage
 the 25H raid takes before 4:00; 25H healers run dry at 2:10-4:50 (B first),
 Divine Plea comes late (first about 2:02), and direct heals collide (in raids
 the shared `PartyMemberToHeal` never skips a member another healer is already
-healing; Holy Light overheals 46-58%). Air phase at 2:07, then 100 s after she
-reaches the centre (her walk 2.6-3.7 s, Incite Terror at its end, Bloodbolt
-Whirl at the top about 7 s later: 3 ticks 2 s apart, bolts landing up to 2.5 s
-after the channel; she lands about 11.8 s after the cast). Whirls at 25 come
-at 2:17 and 3:59-4:00 (102-103 s apart, under the 2 min cooldown of Aura
-Mastery, Divine Sacrifice and Anti-Magic Zone), at 10 at 2:14 and 4:17
-(122.5 s). The second was the 25H killer until r6 (deaths per pull within
-12 s 4.5, now 1.6; the first 0.4). On 25-man the last Swarming Shadows warning
+healing: 24-31% of 25H cast-time heals on `b377e9b0b`, overhealing 38-58%
+against 29-44%; r8 spreads them at her fight). Air phase at 2:07, then 100 s
+after she reaches the centre (her walk 2.6-3.7 s, Incite Terror at its end,
+Bloodbolt Whirl at the top about 7 s later: 3 ticks 2 s apart, bolts landing
+up to 2.5 s after the channel; she lands about 11.8 s after the cast). Whirls
+at 25 come at 2:17 and 3:59-4:00 (102-103 s apart, under the 2 min cooldown of
+Aura Mastery, Divine Sacrifice and Anti-Magic Zone), at 10 at 2:14 and 4:17
+(122.5 s). The second was the 25H killer until r6 (deaths per pull within 12 s
+4.5, now 1.6; the first 0.4). On 25-man the last Swarming Shadows warning
 comes 7.9-9.9 s before the first fear and 1.6-3.1 s before the second. Each
-air phase stalls her health about 20 s (~4%). Bites from 0:15, Berserk at
-5:30; 25N kills land at 5:04-5:25 (median 5:14). Boss health is ×1.3 on this
-server (`configurationOverrides`
-`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_*BOSS_HEALTH`). Twilight Bloodbolt (4 at
-25, 2 at 10) goes to random players but her victim, the off-tank and Pact
-members, and splashes 6 yd, never its own target.
+air phase stalls her health about 20 s (~4%). Bites from 0:15 (until r8 the
+nearest damage dealer, a median 7-10th by damage done at 25), Berserk at 5:30;
+25N kills land at 5:04-5:25 (median 5:14). Boss health is ×1.3 on this server
+(`configurationOverrides` `AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_*BOSS_HEALTH`).
+Twilight Bloodbolt (4 at 25, 2 at 10) goes to random players but her victim,
+the off-tank and Pact members, and splashes 6 yd, never its own target.
 
 **Compositions on `b377e9b0b`** (10 pulls per design): 25N clean A 9, B 9, C
 9 (iccn19 A a kill with 23 deaths, iccn29 B and iccn15 C wipes): 25N meets
@@ -53,7 +54,8 @@ called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
 25H / 10H):
 
 1. Shroud of Sorrow 573 (50 / 372 / 151): the 25H collapse at 4:00-5:30 (753
-   of about 1000 deaths), healers dry. Picked r1 (mana) and r6 (covers).
+   of about 1000 deaths), healers dry. Picked r1 (mana) and r6 (covers); r8
+   heal spread (decision 45).
 2. Blood Mirror 247 (18 / 197 / 32): at 25H the mirror tank dies first
    (4:14-4:26 in 9 of 30 pulls, 2:36-3:14 in 7, 0:06-0:53 in 3), then the
    main tank, healers spending 0-7 of their 15-40 casts in its last 10 s on
@@ -66,7 +68,8 @@ called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
 5. Swarming Shadows 98 (10 / 45 / 43): at 10H the first fear catches a
    carrier with no guard, and a 10-man roster's one priest keeps no ward.
    Picked r2 and r4; a third failing pick makes it stuck.
-6. 25H damage: the best pulls end 3-6% short at Berserk.
+6. 25H damage: the best pulls end 3-6% short at Berserk. r8 bites by damage
+   done (decision 44) and redirects on the main tank (46).
 7. Singles: Pact 10H 18, 25H 5 or more; Bite 25H 12, 25N 1.
 
 **Fixes in place:**
@@ -96,6 +99,13 @@ called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
 - r7: the main tank's Divine Shield blocked on the ground and once her Whirl
   starts (`icc bql main tank bubble hold`); reader `--loose`. Verdict
   pending.
+- r8, decision 44: a bite goes to the most damage done on her
+  (`IccBqlDamageScript`) among those the biter reaches in its Frenzy, nearest
+  on a tie. Verdict pending.
+- r8, decision 45: `icc bql heal spread` (`bql.healskip`), reader
+  `--collisions`. Verdict pending.
+- r8, decision 46: `icc bql redirect` on the main tank, generic redirects
+  blocked, reader `--redirects`. Verdict pending.
 
 **Tried and rejected:**
 
@@ -115,108 +125,99 @@ called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
 buff off; 7, two tanks; 8, four healers at 25 (keep making them perform, mana
 included), druids Innervate healers, not DPS; 21, one priest keeps its Fear
 Ward for the shadows carrier; 27, Tremor Totem per shaman party just after
-each Incite Terror; 30, a change runs at every difficulty unless its
-mechanic is heroic-only or a window shows normal loses by it; 34, at every
-fear the keeper wards the first fear target without a ward; 35, five melee
-groups at every difficulty; 40 (replaces 20's waiver), her 25H target stays
-8 kills of 10 per design, deaths not counted; check the strategy against the
-guides. Done call: 25N 8 of 10 clean per design (met on `98994c87b`,
-`6e1e78f04`, `71b843665`, `b377e9b0b`), 25H 8 kills of 10 per design, then
-the 10N (passed on `42a171ef9`) and 10H checks (clean kills).
+each Incite Terror; 30, a change runs at every difficulty unless its mechanic
+is heroic-only or a window shows normal loses by it; 34, at every fear the
+keeper wards the first fear target without a ward; 35, five melee groups at
+every difficulty; 40 (replaces 20's waiver), her 25H target stays 8 kills of
+10 per design, deaths not counted; check the strategy against the guides; 44,
+a bite to the most damage done that the biter reaches, nearest on a tie; 45,
+at her fight only, raid healers skip a member another healer's direct heal is
+on, the shared heal pick unchanged; 46, Misdirection and Tricks on the main
+tank on cooldown; 44 and 46 at every difficulty. Done call: 25N 8 of 10 clean
+per design (met on `98994c87b`, `6e1e78f04`, `71b843665`, `b377e9b0b`), 25H 8
+kills of 10 per design, then the 10N (passed on `42a171ef9`) and 10H checks
+(clean kills).
 
-**Open questions**, each with my recommendation (1-3 from round 6, with the
-user):
+**Open questions**, with my recommendation (from round 7, with the user):
 
-1. Bite order: the guides bite the top single-target damage dealers first,
-   in descending order; the code bites the nearest damage dealer. Recommend:
-   the one with the most damage done on her so far that the biter reaches in
-   its 10 s, nearest as the tie-break, at every difficulty: the 25H pulls
-   end 3-6% short at Berserk.
-2. Heal collisions: in raids the shared `PartyMemberToHeal.cpp:85` sends
-   every healer to the lowest member. Recommend: raid healers skip a member
-   another healer's direct heal is already on, as outside raids, tried for
-   one ICC window first since it is shared code.
-3. Threat redirection: Misdirection and Tricks on the main tank on cooldown,
-   as decision 19 does at Festergut, since 25H ranged sit braked up to
-   38-69 s per pull. Recommend yes, at every difficulty.
-4. A healer on the mirror tank: at 25H it dies first, before the main tank,
+1. A healer on the mirror tank: at 25H it dies first, before the main tank,
    its healers spending 0-7 of 15-40 casts in its last 10 s on it. Recommend:
    one direct healer per design keeps the mirror as its first target while
    it lives, at every difficulty; not the disc priest, as an absorb misses
    the mirrored share.
 
-## Round 7 (build `b377e9b0b`)
+## Round 8 (build `b377e9b0b`)
 
 Read: `w140-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
-`-10h-job5.md`; all 90 traces by scratch scans (deaths by mechanic and around
-each Whirl, players under 25%, alive per minute, healer mana and casts by
-target, overheal by spell, damage taken by source before 4:00, her victim
-after each tank death, the main tank's immunity buttons) and `--covers`,
-`--defensives`, `--loose` through the reader; row by row `631_113`
-(icch13), `631_80` (iccn15), `631_104` (icch27).
+`-10h-job5.md`, round 7's window (r7 merged after it); all 90 traces by a
+scratch scan for the baselines of decisions 44-46 (per bite the handed damage
+dealer's rank by the snapshot's damage done; per cast-time direct heal from a
+healer whether another player's cast was on the same target at its start,
+its overhealing and the target's health band; each Misdirection and Tricks
+target; `bql.brake` time after 0:20; her health at 5:00); row by row
+`631_113` (icch13) through the new `--collisions` and `--redirects`.
 
-**r6 verdict, per design: works.** 25H deaths within 12 s of the second
-Whirl per pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2, of the first 0.7 to
-0.4; players under 25% at the second 4.1 to 3.1. Alive at 4:30 A 15.8 to
-21.6, B 7.6 to 12.2, C 9.7 to 14.5; at 5:00 A 10.7 to 17.0, B 1.8 to 0.4, C
-5.5 to 9.2. `--covers` as designed, e.g. icch1: Divine Hymn, Tranquility and
-Divine Sacrifice at the first Whirl, Aura Mastery and Divine Sacrifice at
-the second, the saves held. 25N clean 9, 9, 9.
+**r7 verdict: untested** (merged after this window).
 
-**Deaths by mechanic:**
+**Deaths per pull** (30 pulls each, 25N / 25H / 10H): Shroud 1.7 / 12.4 /
+5.0, Blood Mirror 0.6 / 6.6 / 1.1, her melee 0.3 / 3.5 / 1.1, Twilight
+Bloodbolt regular and Whirl 0.2 / 3.1 / 1.7, Splash 0.2 / 1.9 / 0.3, Swarming
+Shadows 0.3 / 1.5 / 1.4, Delirious Slash 0.1 / 1.4 / 0.4.
 
-| Mechanic | 25N | 25H | 10H |
-|---|---|---|---|
-| Shroud of Sorrow | 50 | 372 | 151 |
-| Blood Mirror | 18 | 197 | 32 |
-| Her melee | 10 | 106 | 34 |
-| Twilight Bloodbolt, regular / Whirl | 3 / 2 | 61 / 32 | 25 / 25 |
-| Bloodbolt Splash | 7 | 58 | 9 |
-| Swarming Shadows | 10 | 45 | 43 |
-| Delirious Slash | 2 | 43 | 11 |
-| Vampiric Bite | 1 | 12 | - |
-| Pact of the Darkfallen | - | 5+ | 18 |
+**No failure picked** (the brief): the change set is decisions 44, 45, 46.
+Same code at 10/25, normal/heroic, with or without a player.
 
-**The 25H collapse now** comes at 4:00-5:30. Before 4:00 the raid takes
-Shroud 68.7% of its damage, Blood Mirror 9.8%, tank melee 7.5%, Bloodbolt
-6.3%, Splash 2.9%. The mirror tank dies first (see Open failures 2), with
-Beacon of Light on it overhealing 47-62% while the other healers keep off it:
-question 4.
+**44, bite order.** `AssignBites` (`Jobs/BloodQueenBites.cpp`) handed the
+nearest damage dealer: its median rank by damage done 25N A 9, B 10, C 10 of
+14.0-15.4, 25H A 8, B 9, C 7 of 11.4-14.3; top 3 in 8-16 of 175-203 bites at
+25N, 15-21 of 134-168 at 25H; 10H 3-4 of 3.2-3.8. Her health at 5:00, median:
+25H A 23.1%, B 29.4%, C 30.0%; 25N 10.2, 6.4, 6.3%. Fix:
+`IccBqlDamageScript` (`Jobs/BloodQueenDamage.cpp`, `UNITHOOK_ON_DAMAGE`,
+after absorbs, pets and charms on their owner) adds each player's damage on
+her to `BqlState::damage` through `AddBqlDamage`, reset with the state;
+`RankBite` puts those the biter reaches first (3 yd at run speed with 1.5 s
+of Frenzy to spare), then the old tier, then damage done (damage dealers
+only), then distance. Reader `--bites` ranks each handed damage dealer.
 
-**Failure picked: the main tank's Divine Shield.** icch13 (A) row by row:
-at 2:34.843 the main tank Ichnaa, a paladin, takes a 25.0k melee hit at
-56.9%; at 2:34.970 `bql.defensive` offers Divine Protection, but the generic
-critical-health `divine shield` (`GenericPaladinStrategy.cpp:25`,
-`ACTION_EMERGENCY`, over the BQL ladder at `ACTION_RAID + 9`) casts first,
-Lay on Hands on cooldown; at 2:34.971 Blood Mirror leaves the mirror tank;
-from 2:35.686 her victim is the mage Ichnaq, then Ichnak, Ichnar and Ichnao,
-the BQL taunt at 2:35.838 holding her about 3 s. `--loose`: four stretches
-over 11 s, 3 melee and 3 Blood Mirror deaths. The same at icch27 2:38.9,
-iccn15 2:37.8, icch18 2:55 and icch15 2:49; most other bubbles fell at about
-10% health at 4:30-5:39. Over the window, under the main tank's Divine
-Shield: 25H 22 stretches in 9 pulls, 55.5 s, 19 melee and 11 Blood Mirror
-deaths; 25N 3 in iccn15 (C, a wipe), 1 melee death; 10H none. Root cause:
-the core suppresses an immune victim's threat, so she turns on the next on
-threat until the bubble ends; nothing in the fight held the bubble back.
-Precedent: `sartharion main tank bubble hold` (`SartharionDefinition.cpp:116`).
+**45, heal collisions.** `PartyMemberToHeal.cpp:85` skips a member under
+another heal only outside raids, and the value is recomputed on every read
+with no per-raid context, so the fix is a BQL node. Cast-time heals from
+healers started on a target another player's was still on, per pull: 25H A
+106, B 53, C 75 (31, 24, 28% of them), 25N 93, 63, 65, 10H 1.3-4.3;
+overhealing on them at 25H 56, 58, 38% against 44, 43, 29% for the rest. 25H
+by spell: Chain Heal 394, 242, 273, Holy Light 346, 209, -, Nourish 186, -,
+223; by target: tanks 256, 118, 264, others under 65% 635, 316, 458, others
+at or over 65% 172, 98, 25. icch13: 355 such heals, 120 colliding, 61%
+against 47% overhealing. Fix: `icc bql heal spread` at `ACTION_MEDIUM_HEAL +
+7.45` (over disc's penance on party, +7.4; under group heals, +8): when a
+bot healer's shared pick is no tank, holds no `bql.tank` role, is at or over
+25% and another player is casting a heal on it, it heals the member under 65%
+in heal reach and sight with the least health plus 1% per 10 yd, by the same
+test skipping others under such a cast (`bql.healskip`, `SPREAD_HEALS`);
+not on side duty, mind controlled, or a shaman owing Tremor Totem. Reader
+`--collisions`.
 
-**Fix** (BQL files only): `icc bql main tank bubble hold`
-(`BloodQueenDefinition.cpp:84`) blocks the `divine shield` action for the bot
-whose `bql.tank` is main (`IsBqlMainTankBubbleHeld`,
-`Jobs/BloodQueenTanks.cpp`), a mirror promoted at the main tank's death
-included, on the ground and in the air once her Whirl starts (review: a
-bubble before the Whirl is about over when she lands 11.8 s after it, and
-one 10H main tank bubbled there, at 2:11); Lay on Hands and the
-ladder's Divine Protection stay. A shadows carrier's Divine Shield is its own
-action (`icc bql carrier fear guard`), cast while she walks passive. Reader
-`--loose` with tests. Same code at 10/25, normal/heroic, with or without a
-player (a human main tank holds no `bql.tank` role). Shared code: none.
+**46, redirects.** The generic `tricks of the trade` node goes to its
+`tricks of the trade target`, a melee: per 25H pull Tricks on a melee A 10.7,
+B 7.4, C 8.2 (25N 8.8-10.5, 10H 0.8-2.1), on the main tank 8.2-8.9,
+Misdirection on the main tank 9.4-12.2; non-hunter ranged braked after 0:20,
+summed per 25H pull, A 79, B 42, C 85 s. Fix: `icc bql redirect`
+(`IccBqlRedirectAction` on `RaidRedirectThreatAction`, `ACTION_RAID + 2`) on
+the BQL roster's main tank, human or bot, a rogue within 20 yd; the generic
+redirect nodes blocked (`icc bql generic redirects`), the brake multiplier
+exempts it, as at Festergut. Reader `--redirects`.
 
-**Next window should show:** `--loose` no stretch under the main tank's
-Divine Shield; 25H deaths to her melee and Blood Mirror down (30 inside such
-stretches here); `--defensives` Divine Protection or Lay on Hands where the
-bubble went; a paladin main tank may now die there instead, the mirror tank
-then holding her, so judge by the raid's deaths in the 15 s after; 25N still
-8 of 10 clean per design.
+**Shared code:** `src/Ai/Raid/ICC/Shared/ICCScripts.cpp` registers the damage
+hook (one declaration, one call); the hook sees every damage event server-wide
+and returns at once unless the victim is her.
 
-Previous verdict: r6 works (above).
+**Next window should show:** r7's `--loose` items (State); `--bites` handed
+damage dealers mostly top 3 by damage at 25 (from a median 7-10th), no more
+`frenzy` endings; `--pace` her health at 5:00 lower than 23-30% at 25H;
+`--collisions` colliding heals per 25H pull well under 53-106 with
+`bql.healskip` handoffs, 25H Shroud deaths under 12.4 per pull, `--mana`
+healers dry later; `--redirects` every cast on the main tank near the 30 s
+cap, none on a melee; non-hunter ranged braked under 42-85 s per 25H pull;
+25N still 8 of 10 clean per design.
+
+Previous verdict: r7 untested.

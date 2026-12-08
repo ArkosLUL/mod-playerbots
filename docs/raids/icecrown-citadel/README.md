@@ -49,7 +49,8 @@ Raid-wide parts:
   next GCD.
 - `Shared/ICCScripts.{h,cpp}`: per-instance state, the spell listeners, the state reset, the Blood
   Prince trash hook and the RaidObs name table, registered by `AddSC_IcecrownBotScripts` from
-  `src/Script/Playerbots.cpp`.
+  `src/Script/Playerbots.cpp`; it also registers the Blood-Queen's damage hook
+  (`AddSC_IccBloodQueenBotScripts`, `BloodQueen/Jobs/BloodQueenDamage.cpp`).
 - Umbrellas `ICCActions.h`, `ICCTriggers.h`, `ICCMultipliers.h` include
   every stem; `RS/RSMultipliers.cpp` includes `ICCActions.h`.
 
@@ -411,7 +412,7 @@ soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake sto
 stand; the
 Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfallen, tank stance, whirl
 defensive, whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target,
-innervate and stand;
+innervate, stand, redirect and heal spread;
 Valithria's `icc valithria` dodge, kite, dream, portal, taunt, snare, void, target, heal, interrupt,
 freedom, tank defensive, lust, guardian spirit and beacon; Sindragosa's `icc sindragosa` blistering
 cold, splash, bomb hide, frost beacon, tank defensive, taunt, buffet hide, unchained magic, hand of

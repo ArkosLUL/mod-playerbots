@@ -72,6 +72,7 @@ struct BqlState
     RaidObs::ObsGuidMap<uint8> airslot{"bql.airslot"};
     RaidObs::ObsGuidMap<uint8> group{"bql.group"};
     RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
+    std::unordered_map<ObjectGuid, uint64> damage;
     RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
     std::unordered_map<ObjectGuid, uint32> looseSince;
     RaidObs::ObsGuidSet kill{"bql.kill"};
@@ -115,6 +116,7 @@ bool InShadow(BqlState const& st, Position const& pos, float reach);
 TankRole RoleOf(BqlState const& st, Player* bot);
 BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
 Player* MainTank(BqlState const& st, Player* bot);
+void AddBqlDamage(uint32 instanceId, ObjectGuid player, uint32 damage);
 void TickBqlEncounter(PlayerbotAI* botAI);
 void ResetBqlEncounter(PlayerbotAI* botAI);
 }

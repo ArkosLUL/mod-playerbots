@@ -10,6 +10,7 @@
 #include "BloodQueenCommon.h"
 #include "BloodQueenDefensives.h"
 #include "BloodQueenFear.h"
+#include "BloodQueenHeals.h"
 #include "BloodQueenMana.h"
 #include "BloodQueenMindControl.h"
 #include "BloodQueenPact.h"
@@ -76,6 +77,10 @@ bool IccBqlFrenzyCcTrigger::IsActive()
 bool IccBqlTankStanceTrigger::IsActive() { return GetBqlTankStance(botAI) != nullptr; }
 
 bool IccBqlInnervateTrigger::IsActive() { return GetBqlInnervateTarget(botAI) != nullptr; }
+
+bool IccBqlHealSpreadTrigger::IsActive() { return GetBqlHealSpreadTarget(botAI) != nullptr; }
+
+bool IccBqlRedirectTrigger::IsActive() { return IsBqlRedirectDue(botAI); }
 
 bool IccBqlTauntTrigger::IsActive() { return GetBqlTauntTarget(botAI) != nullptr; }
 

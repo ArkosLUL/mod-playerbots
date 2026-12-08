@@ -3,9 +3,9 @@
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
 (`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, carrier fear guard, swarming
 shadows, keeper ward, pact of darkfallen, tremor totem, tank stance, mass dispel, whirl defensive, whirl
-cover, tank defensive, anti fear, frenzy cc, taunt, brake, target, innervate, stand; multipliers
-`icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`. Core:
-`boss_blood_queen_lana_thel.cpp`.
+cover, tank defensive, anti fear, frenzy cc, taunt, brake, target, innervate, stand, redirect, heal
+spread; multipliers `icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`; damage hook
+`IccBqlDamageScript`. Core: `boss_blood_queen_lana_thel.cpp`.
 
 ## Mechanics
 
@@ -88,6 +88,14 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   5.5 s pass.
 - **Innervate**: a druid that is no tank and on no side duty casts it on the healer with the least mana
   under 60%, itself included, in range and sight, leaving a non-caster form first.
+- **Heal spread** (`bql.healskip`, `icc bql heal spread`): a bot healer on no side duty, not mind
+  controlled, and no shaman owing Tremor Totem, whose shared heal pick (`party member to heal`) another
+  player is casting a heal on, heals someone else unless that pick is a tank, holds a `bql.tank` role
+  or is under 25% health: the member under 65% within heal reach and sight with the least health plus
+  1% per 10 yd, skipping members under another's heal by the same test. It casts the first it can of
+  Holy Shock, Riptide, Penance, Chain Heal, Holy Light, Nourish, Greater Heal, Flash Heal, Healing
+  Wave, Lesser Healing Wave, Flash of Light, Regrowth, Healing Touch. Ranked over the class
+  single-target heals but under group heals; with no such member the class heal goes on as before.
 - **Targets and brake** (`bql.target`, `bql.brake`): a player's skull on her or a mind-controlled
   vampire, then for a damage dealer no vampire a vampire marked for the kill, else her; nothing for a
   frenzied bot, nor for a braked one but a vampire. Non-holders other than healers and vampires are
@@ -95,10 +103,16 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   to the centre until she lands on her top threat); tanks but the main one, and a damage-dealer mirror,
   are braked until a vampire exists or 20 s in. A braked bot's attacks on her and its area damage
   within 17 yd of her are held.
-- **Bites** (`bql.bite`): each frenzied bot is handed the nearest damage dealer, then a tank she isn't
-  on or a damage-dealer mirror, then a healer, who gains nothing from it, never her victim or the main
-  tank, nobody another biter holds, no vampire, mind control or shadows carrier; anyone under 15k
-  health (a bite hits up to 11.8k) after those. It cancels Ice Block, walks within 3 yd and bites by id.
+- **Redirects** (`icc bql redirect`): bot hunters and rogues cast Misdirection or Tricks of the Trade on
+  the roster's main tank, human or bot, on cooldown all fight, a rogue only within 20 yd. The generic
+  redirect nodes are blocked, and the brake never holds the cast.
+- **Bites** (`bql.bite`): each frenzied bot is handed the damage dealer with the most damage done on
+  her this pull (pets and charms counted, `IccBqlDamageScript`), nearest on a tie, then the nearest tank
+  she isn't on or damage-dealer mirror, then the nearest healer, who gains nothing from it, never her
+  victim or the main tank, nobody another biter holds, no vampire, mind control or shadows carrier;
+  anyone under 15k health (a bite hits up to 11.8k) after those, and last, nearest first in the same
+  order, anyone it can't reach within 3 yd at run speed with 1.5 s of its Frenzy to spare. It cancels
+  Ice Block, walks within 3 yd and bites by id.
 - **Mind control** (`bql.cc`, `bql.kill`): each Uncontrollable Frenzy victim gets the nearest bot that
   can land a CC now (Polymorph, Cyclone, Hex, Repentance or Hammer of Justice, Blind, Death Coil, Scatter
   Shot: known, off cooldown, in its form, short of DR immunity, not immune, in range); it recasts
@@ -177,10 +191,10 @@ attacks only for the bite, a shadows carrier only on its lane; Pact members and 
 attacks and resurrect reach only, stand holders the keeper's walk too (every healer node covers the
 tank spot and her), the main tank and mirror on their stands, any role, attacks only; held at the
 opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it flees a
-shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it shares her
-taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self or any
-healer), the class Fear Ward on the main tank and its Divine Shield (on the ground and once her Whirl
-starts) blocked.
+shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic redirects, Death Grip
+(it shares her taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self
+or any healer), the class Fear Ward on the main tank and its Divine Shield (on the ground and once her
+Whirl starts) blocked.
 
 ## Decisions
 
@@ -194,6 +208,18 @@ starts) blocked.
 - Bites reach tanks and healers after the damage dealers: Warcraft Tavern's 10-man count of eight
   vampires by 3:30 needs them, and an Uncontrollable Frenzy costs more. Never the main tank: a vampire
   makes no threat.
+- Among damage dealers the bite goes to the most damage done on her that the biter reaches in its
+  Frenzy, nearest on a tie, at every difficulty (the ICC answers): Essence doubles a vampire's damage,
+  so the top damage dealer gains most. Nearest first handed a damage dealer ranked by damage a median
+  9-10 of 14-15 at 25N, 7-9 of 11-14 at 25H (`b377e9b0b`).
+- Bot healers heal past a member another player's cast-time heal is already on, at her fight only, the
+  shared heal pick unchanged (the ICC answers): on `b377e9b0b` 24-31% of 25H direct heals started on
+  such a member, overhealing 38-58% against 29-44% for the rest, while Shroud runs healers dry. A tank,
+  a roster role or anyone under 25% keeps a second heal: Blood Mirror lands the main tank's hits twice.
+- Misdirection and Tricks of the Trade go on the main tank on cooldown, at every difficulty, as at
+  Festergut (the ICC answers): the generic Tricks went to a melee 7-11 times per 25H pull on
+  `b377e9b0b`, lifting a damage dealer toward the brake (non-hunter ranged spent 42-85 s braked
+  together per 25H pull after 0:20).
 - The mind-controlled vampire is controlled while any bot can, so area damage near it is held; a
   player's skull on it still wins. Warlocks use Death Coil: the vampire is immune to fear. One nobody
   can control is killed, after Wowhead, by the damage dealers that are no vampire: its health makes the
@@ -313,7 +339,7 @@ a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1
 **Open**, ranked (deaths on `b377e9b0b`, 25N / 25H / 10H):
 
 1. Shroud of Sorrow (50 / 372 / 151): the 25H raid falls at 4:00-5:30, healers dry from 2:10-4:50
-   (`--mana`); Shroud is 69% of the damage it takes before 4:00.
+   (`--mana`); Shroud is 69% of the damage it takes before 4:00. Heal spread since (`--collisions`).
 2. Blood Mirror (18 / 197 / 32): at 25H the mirror tank dies first (4:14-4:26 in 9 of 30 pulls), its
    healers spending few casts on it, and the link walks on through the raid.
 3. Her melee (10 / 106 / 34) and Delirious Slash (2 / 43 / 11): on `b377e9b0b` the main tank's
@@ -322,23 +348,28 @@ a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1
 5. Swarming Shadows (10 / 45 / 43): at 10H the first fear catches a carrier with no guard, and the
    10-man roster's lone priest keeps no ward.
 6. Damage: the best 25H pulls end 3-6% short at Berserk; 25H ranged sit braked up to 38-69 s per pull
-   (`71b843665`). `--pace` judges it.
+   (`71b843665`). `--pace` judges it. Bites by damage done and redirects on the main tank since
+   (`--bites`, `--redirects`).
 7. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`): an enhancement shaman's Feral Spirit summoned on the floor below the dais edge, a
    feared hunter pet off the bowl.
 
 **Next pulls should show:** `--loose` no stretch under the main tank's Divine Shield, 25H deaths to her
-melee and Blood Mirror down; `--defensives` Divine Protection or Lay on Hands where it bubbled; 25N
-still 8 of 10 clean per design, kills no later (median 5:14); `--covers` no raid cooldown outside a
-Whirl before the last one, at 25 Aura Mastery and Divine Sacrifice at the second Whirl with
-`bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the keeper's ward on the second
-fear's carrier at 25-man, the first's at 10-man; `--whirl` no splash or Whirl death after the release;
-`--fear` each Tremor pulse at +0.2 to +1.0 s freeing most of its feared party. Also:
-`--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
-Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage dealer;
-`--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
-rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every trail on a
-lane, no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground node; `--whirl`
+melee and Blood Mirror down; `--defensives` Divine Protection or Lay on Hands where it bubbled;
+`--bites` damage dealers handed higher by damage done (median rank 9-10 of 14-15 at 25N, 7-9 of 11-14 at
+25H on `b377e9b0b`) and `--pace` her health at 5:00 lower (25H median 23-30%, 25N 6-10%); `--collisions`
+fewer colliding heals (25H 53-106 per pull, 25N 63-93) with `bql.healskip` handoffs, 25H deaths to
+Shroud down; `--redirects` every cast on the main tank near the 30 s cap, none on a melee (25H 7-11
+Tricks per pull on a melee); 25N still 8 of 10 clean per design, kills no later (median 5:14);
+`--covers` no raid cooldown outside a Whirl before the last one, at 25 Aura Mastery and Divine Sacrifice
+at the second Whirl with `bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the
+keeper's ward on the second fear's carrier at 25-man, the first's at 10-man; `--whirl` no splash or
+Whirl death after the release; `--fear` each Tremor pulse at +0.2 to +1.0 s freeing most of its feared
+party. Also: `--mirror` with only the mirror carrying the link while it lives, no death in the first 10
+s; `--mana` Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage
+dealer; `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and
+rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every trail on a lane,
+no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground node; `--whirl`
 nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded carrier `not feared`;
 `--cc` a kill only once CC runs out. With one tank, `--tanks` names a plate damage-dealer mirror.
 
@@ -365,24 +396,28 @@ nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded c
 | `bql.detour` | per bite or Pact walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 | `bql.coversave` | per bot | `1` holds its dealt raid cooldown (`icc.cover`) for a later Whirl, `0` otherwise |
+| `bql.healskip` | per bot healer | the member it heals instead of its shared pick under another's heal, `0` none |
 
 `tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--pace` (her health and the players alive
 each minute and at her Berserk cast), `--targets`, `--tanks`, `--mirror` (per Blood Mirror 70838
-carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when the opening hold
-let go), `--bites` (per Frenzied Bloodthirst: the players handed, `bit`, `frenzy`, `died` or `open`),
-`--mana` (per healer: mana each minute, when it fell under 5%; every Innervate cast), `--heal` (per
-30 s: damage the players took against effective healing from healers and from everyone else,
-absorbs, overhealing), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed early,
-each priest's centres and casts; each shaman's last Tremor drop, its first pulse at or after the fear,
-its `bql.tremorparty` members feared and freed by that pulse; a shadows carrier mid-trail: feared or
-not, the fear guard it cast, a Fear Ward from another player, a death within 12 s; the ward keeper and
-each Fear Ward it cast), `--pact`,
-`--shadows`, `--spread` (with detours), `--whirl` (per Bloodbolt Whirl: when the air nodes let go and
-the last bolt landed, splashes before and after that, players hit twice, deaths to a bolt or splash),
-`--splash` (per regular Twilight Bloodbolt volley: whether she moved over the second before, each
-bolt's target with its group and the players its splash hit; the mean on melee and on the rest, the
-hits on the main tank or mirror, deaths to a bolt or splash outside the Whirls), `--defensives`,
-`--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank` main tank then, alive,
-dead or under Divine Shield, Hand of Protection or Ice Block, deaths to her melee or Blood Mirror),
-`--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one; those cast outside a
-Whirl), `--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.
+carrier: its `bql.tank` role, the mirrored 70821 damage, a death while linked; when the opening hold let
+go), `--bites` (per Frenzied Bloodthirst: the players handed, a damage dealer's rank by damage done
+among the damage dealers alive then, no vampire, `bit`, `frenzy`, `died` or `open`), `--mana` (per
+healer: mana each minute, when it fell under 5%; every Innervate cast), `--heal` (per 30 s: damage the
+players took against effective healing from healers and from everyone else, absorbs, overhealing),
+`--collisions` (cast-time direct heals started on a player another healer's was still on: their
+overhealing against the rest, targets by tank and health band, `bql.healskip` handoffs), `--redirects`
+(each hunter's and rogue's Misdirection and Tricks against the 30 s cooldown: on the main tank, mirror,
+another tank or someone else), `--cc` (with the kill mark), `--fear` (per Incite Terror: feared, freed
+early, each priest's centres and casts; each shaman's last Tremor drop, its first pulse at or after the
+fear, its `bql.tremorparty` members feared and freed by that pulse; a shadows carrier mid-trail: feared
+or not, the fear guard it cast, a Fear Ward from another player, a death within 12 s; the ward keeper
+and each Fear Ward it cast), `--pact`, `--shadows`, `--spread` (with detours), `--whirl` (per Bloodbolt
+Whirl: when the air nodes let go and the last bolt landed, splashes before and after that, players hit
+twice, deaths to a bolt or splash), `--splash` (per regular Twilight Bloodbolt volley: whether she moved
+over the second before, each bolt's target with its group and the players its splash hit; the mean on
+melee and on the rest, the hits on the main tank or mirror, deaths to a bolt or splash outside the
+Whirls), `--defensives`, `--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank`
+main tank then, alive, dead or under Divine Shield, Hand of Protection or Ice Block, deaths to her melee
+or Blood Mirror), `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one;
+those cast outside a Whirl), `--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.

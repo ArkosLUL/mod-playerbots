@@ -15,21 +15,77 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
 
 namespace IccBloodQueen
 {
 namespace
 {
 constexpr uint32 BITE_SAFE_HEALTH = 15000;
+constexpr float BITE_REACH = 3.0f;
+constexpr int32 BITE_WALK_SLACK_MS = 1500;
+
+struct BiteRank
+{
+    bool late = false;
+    uint8 tier = 0;
+    uint64 damage = 0;
+    float distance = 0.0f;
+
+    bool operator<(BiteRank const& other) const
+    {
+        if (late != other.late)
+            return !late;
+
+        if (tier != other.tier)
+            return tier < other.tier;
+
+        if (damage != other.damage)
+            return damage > other.damage;
+
+        return distance < other.distance;
+    }
+};
+
+bool BiteTank(BqlState const& st, Player* candidate)
+{
+    return IsTankPlayer(candidate) || RoleOf(st, candidate) == TankRole::Mirror;
+}
 
 uint8 BiteTier(BqlState const& st, Player* candidate)
 {
-    bool const tank = IsTankPlayer(candidate) || RoleOf(st, candidate) == TankRole::Mirror;
-    uint8 tier = tank ? 1 : PlayerbotAI::IsHeal(candidate) ? 2 : 0;
+    uint8 tier = BiteTank(st, candidate) ? 1 : PlayerbotAI::IsHeal(candidate) ? 2 : 0;
     if (candidate->GetHealth() < BITE_SAFE_HEALTH)
         tier += 3;
 
     return tier;
+}
+
+bool ReachesInFrenzy(Player* biter, float distance)
+{
+    Aura const* frenzy =
+        biter->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, biter));
+    float const speed = biter->GetSpeed(MOVE_RUN);
+    if (!frenzy || speed <= 0.0f)
+        return false;
+
+    float const walkMs = std::max(0.0f, distance - BITE_REACH) / speed * IN_MILLISECONDS;
+    return frenzy->GetDuration() >= static_cast<int32>(walkMs) + BITE_WALK_SLACK_MS;
+}
+
+BiteRank RankBite(BqlState const& st, Player* biter, Player* candidate)
+{
+    BiteRank rank;
+    rank.tier = BiteTier(st, candidate);
+    rank.distance = biter->GetExactDist2d(candidate);
+    rank.late = !ReachesInFrenzy(biter, rank.distance);
+    if (rank.late || BiteTank(st, candidate) || PlayerbotAI::IsHeal(candidate))
+        return rank;
+
+    auto const dealt = st.damage.find(candidate->GetGUID());
+    rank.damage = dealt != st.damage.end() ? dealt->second : 0;
+    return rank;
 }
 
 bool BiteCandidate(BqlState const& st, Player* member, Unit* victim)
@@ -73,20 +129,17 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
             continue;
 
         Player* best = nullptr;
-        uint8 bestTier = 0;
-        float bestDistance = 0.0f;
+        BiteRank bestRank;
         for (Player* member : members)
         {
             if (claimed.count(member->GetGUID()) || !BiteCandidate(st, member, victim))
                 continue;
 
-            uint8 const tier = BiteTier(st, member);
-            float const distance = biter->GetExactDist2d(member);
-            if (!best || tier < bestTier || (tier == bestTier && distance < bestDistance))
+            BiteRank const rank = RankBite(st, biter, member);
+            if (!best || rank < bestRank)
             {
                 best = member;
-                bestTier = tier;
-                bestDistance = distance;
+                bestRank = rank;
             }
         }
 

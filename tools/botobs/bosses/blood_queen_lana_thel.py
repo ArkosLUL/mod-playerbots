@@ -7,9 +7,13 @@
     blood_queen_lana_thel.py <file> --targets     per bot: the resolver branches it was handed, its brake
     blood_queen_lana_thel.py <file> --tanks       per tank: its role, from when
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
-    blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, how it ended
+    blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, a damage
+                                                  dealer's rank by damage done, how it ended
     blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --heal        per 30 s: damage the players took against healing and absorbs
+    blood_queen_lana_thel.py <file> --collisions  direct heals started on a player another healer's was still being
+                                                  cast on: overhealing, targets; bql.healskip handoffs
+    blood_queen_lana_thel.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks, by target
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
                                                   each Tremor Totem's pulse and the party it freed,
@@ -45,7 +49,13 @@ What the generic views miss here:
 - **`bql.bite` is the player a frenzied bot was handed**, `0` once its Frenzy ends. Frenzied
   Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood
   Queen (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite
-  never made.
+  never made. `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets
+  folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
+  the biter: `#1 of 12` is the top one.
+- **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
+  whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
+  direct heals with a cast time (by name) started while another healer's was on the same target,
+  and the overhealing on them against the rest.
 - **`bql.cc` is the mind-controlled vampire a CC bot holds**, `0` once released. **`bql.kill`** is `1`
   on a vampire no bot could control for 2 s, which the damage dealers then kill.
 - **`bql.massdispel` is the feared player a priest centres Mass Dispel on**, `0` once none is worth
@@ -107,6 +117,11 @@ GUARD_LEAD_MS = 5000
 FEAR_DEATH_MS = 12000
 FRENZIED_BLOODTHIRST = (70877, 71474)
 ESSENCE_OF_THE_BLOOD_QUEEN = (70879, 71525, 71530, 71531)
+QUEEN_ESSENCE = (70867, 71473, 71532, 71533)
+VAMPIRE_AURAS = FRENZIED_BLOODTHIRST + ESSENCE_OF_THE_BLOOD_QUEEN + QUEEN_ESSENCE
+DEALT_COLUMN = 11
+HP_COLUMN = 5
+DAMAGE_ROLES = ("melee", "ranged")
 BLOOD_MIRROR_LINK = 70838
 BLOOD_MIRROR_DAMAGE = 70821
 INNERVATE = 29166
@@ -115,6 +130,15 @@ MANA_SAMPLE_MS = 2000
 OOM_PCT = 5.0
 HEAL_BIN_MS = 30000
 HEAL_COLUMNS = ("taken", "healers", "others", "absorbed", "over")
+DIRECT_HEALS = frozenset({"Holy Light", "Flash of Light", "Greater Heal", "Flash Heal", "Binding Heal", "Healing Wave",
+                          "Lesser Healing Wave", "Chain Heal", "Nourish", "Regrowth", "Healing Touch"})
+HEAL_LAND_EARLY_MS = 300
+HEAL_LAND_LATE_MS = 700
+CRITICAL_PCT = 25.0
+MEDIUM_PCT = 65.0
+HEAL_BANDS = ("under 25%", "25-65%", "65% and up")
+REDIRECTS = {34477: "Misdirection", 57934: "Tricks"}
+REDIRECT_COOLDOWN_MS = 30000
 UNCONTROLLABLE_FRENZY = 70923
 PACT_OF_THE_DARKFALLEN = 71340
 SWARMING_SHADOWS = (71264, 71265)
@@ -308,16 +332,54 @@ def aura_windows(trace: Trace, spells) -> list[tuple[int, int, int]]:
     return sorted(windows, key=lambda window: (window[1], window[0]))
 
 
-def values_inside(trace: Trace, key: str, guid: int, start: int, stop: int, skip=("none", "0")) -> list[str]:
-    """The notes `guid` wrote under `key` inside the window, a repeat of the one before folded away."""
-    out: list[str] = []
+def timed_values(trace: Trace, key: str, guid: int, start: int, stop: int,
+                 skip=("none", "0")) -> list[tuple[str, int]]:
+    """`(value, t)` per note `guid` wrote under `key` inside the window, a repeat of the one before folded
+    away."""
+    out: list[tuple[str, int]] = []
     for rec in sorted(notes(trace, key), key=lambda rec: rec["t"]):
         value = str(rec.get("txt", ""))
         if rec["g"] != guid or not start <= rec["t"] <= stop or value in skip:
             continue
-        if not out or out[-1] != value:
-            out.append(value)
+        if not out or out[-1][0] != value:
+            out.append((value, rec["t"]))
     return out
+
+
+def values_inside(trace: Trace, key: str, guid: int, start: int, stop: int, skip=("none", "0")) -> list[str]:
+    """The notes `guid` wrote under `key` inside the window, a repeat of the one before folded away."""
+    return [value for value, _ in timed_values(trace, key, guid, start, stop, skip)]
+
+
+def column_samples(trace: Trace, column: int) -> tuple[list[int], list[dict[int, float]]]:
+    """Each snapshot's stamp and the `column` of every row it carries, by guid."""
+    times: list[int] = []
+    samples: list[dict[int, float]] = []
+    for snap in trace.of("snap"):
+        sample = {row[0]: row[column] for row in snap.get("u", []) if len(row) > column}
+        if sample:
+            times.append(snap["t"])
+            samples.append(sample)
+    return times, samples
+
+
+def sampled_at(samples: tuple[list[int], list[dict[int, float]]], when: int) -> dict[int, float]:
+    times, rows = samples
+    index = bisect.bisect_right(times, when) - 1
+    return rows[index] if index >= 0 else {}
+
+
+def damage_rank(trace: Trace, dealt: dict[int, float], vampires: dict[int, list[tuple[int, int]]],
+                dead: dict[int, int], biter: int, pick: int, when: int) -> tuple[int, int] | None:
+    """`(rank, of)` of the handed player's damage done among the damage dealers a bite could take then:
+    roster melee and ranged, alive, no vampire, not the biter; None for anyone else."""
+    eligible = [guid for guid in roster_guids(trace)
+                if trace.role(guid) in DAMAGE_ROLES and guid != biter and guid in dealt
+                and dead.get(guid, when + 1) > when
+                and not any(start <= when <= stop for start, stop in vampires.get(guid, ()))]
+    if pick not in eligible:
+        return None
+    return 1 + sum(dealt[guid] > dealt[pick] for guid in eligible), len(eligible)
 
 
 def applied(trace: Trace, guid: int, spells, start: int, stop: int) -> bool:
@@ -326,11 +388,18 @@ def applied(trace: Trace, guid: int, spells, start: int, stop: int) -> bool:
 
 
 def bite_rows(trace: Trace) -> list[dict]:
-    """Per Frenzied Bloodthirst: `biter`, `start`, `stop`, the `picks` bql.bite handed it inside, and
-    `outcome`: bit, frenzy, died, or open."""
+    """Per Frenzied Bloodthirst: `biter`, `start`, `stop`, the `picks` bql.bite handed it inside with
+    each one's `ranks` (`damage_rank` then), and `outcome`: bit, frenzy, died, or open."""
     dead = first_deaths(trace)
+    dealt = column_samples(trace, DEALT_COLUMN)
+    vampires: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for guid, start, stop in aura_windows(trace, VAMPIRE_AURAS):
+        vampires[guid].append((start, stop))
     rows = []
     for biter, start, stop in aura_windows(trace, FRENZIED_BLOODTHIRST):
+        timed = timed_values(trace, "bql.bite", biter, start, stop)
+        ranks = [damage_rank(trace, sampled_at(dealt, when), vampires, dead, biter, int(value), when)
+                 if value.isdigit() else None for value, when in timed]
         if applied(trace, biter, ESSENCE_OF_THE_BLOOD_QUEEN, stop - OUTCOME_SLACK_MS, stop + OUTCOME_SLACK_MS):
             outcome = "bit"
         elif applied(trace, biter, (UNCONTROLLABLE_FRENZY,), stop - OUTCOME_SLACK_MS, stop + OUTCOME_SLACK_MS):
@@ -340,16 +409,17 @@ def bite_rows(trace: Trace) -> list[dict]:
         else:
             outcome = "open"
         rows.append({"biter": biter, "start": start, "stop": stop, "outcome": outcome,
-                     "picks": values_inside(trace, "bql.bite", biter, start, stop)})
+                     "picks": [value for value, _ in timed], "ranks": ranks})
     return rows
 
 
-def picked(trace: Trace, pick: str) -> str:
-    """A handed player by name and roster role."""
+def picked(trace: Trace, pick: str, rank: tuple[int, int] | None = None) -> str:
+    """A handed player by name and roster role, with its damage rank when it has one."""
     guid = int(pick) if pick.isdigit() else None
     if guid is None or guid not in trace.names:
         return pick
-    return f"{trace.name(guid)} ({trace.role(guid)})"
+    ranked = f", #{rank[0]} of {rank[1]}" if rank else ""
+    return f"{trace.name(guid)} ({trace.role(guid)}{ranked})"
 
 
 def show_bites(trace: Trace) -> None:
@@ -359,9 +429,10 @@ def show_bites(trace: Trace) -> None:
     if not rows:
         print("  no Frenzied Bloodthirst landed")
         return
-    print(f"  {len(rows)} frenzy window(s): the biter, each player it was handed, how it ended\n")
+    print(f"  {len(rows)} frenzy window(s): the biter, each player it was handed (a damage dealer with its rank by"
+          " damage done among those a bite could take), how it ended\n")
     for row in rows:
-        picks = " -> ".join(picked(trace, pick) for pick in row["picks"]) or "-"
+        picks = " -> ".join(picked(trace, pick, rank) for pick, rank in zip(row["picks"], row["ranks"])) or "-"
         human = " human" if row["biter"] in trace.humans else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  "
               f"{trace.name(row['biter'])}{human}  {picks}  {row['outcome']}")
@@ -487,6 +558,110 @@ def show_heal(trace: Trace) -> None:
     for row in rows:
         print("    " + f"{clock(row['start']).split('.')[0]:>6}"
               + "".join(f"{row[key] / 1000:>10.0f}" for key in HEAL_COLUMNS))
+
+
+def health_band(pct: float | None) -> str:
+    if pct is None:
+        return "unsampled"
+    if pct < CRITICAL_PCT:
+        return HEAL_BANDS[0]
+    return HEAL_BANDS[1] if pct < MEDIUM_PCT else HEAL_BANDS[2]
+
+
+def collision_rows(trace: Trace) -> dict:
+    """The direct heals with a cast time roster healers started and landed: `casts`, `colliding` those
+    started on a player another healer's was still being cast on, `amount` and `over` per kind
+    (`colliding`, `rest`), `targets` the colliding by target (`tank`, else the health band at the cast),
+    and `handoffs` the heals bql.healskip sent to someone else."""
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    casts = sorted((rec["t"], rec["t"] + rec["ct"], rec["s"], rec["tgt"], trace.spells.get(rec.get("sp"), ""))
+                   for rec in trace.of("cast")
+                   if rec.get("s") in healers and rec.get("tgt") and rec.get("ct", 0) > 0
+                   and trace.spells.get(rec.get("sp"), "") in DIRECT_HEALS)
+    landed: dict[tuple, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("heal"):
+        landed[(rec.get("s"), rec.get("d"), trace.spells.get(rec.get("sp"), ""))].append(rec)
+    health = column_samples(trace, HP_COLUMN)
+    out = {"casts": 0, "colliding": 0, "amount": collections.Counter(), "over": collections.Counter(),
+           "targets": collections.Counter()}
+    for start, stop, healer, target, name in casts:
+        hit = next((rec for rec in landed.get((healer, target, name), [])
+                    if stop - HEAL_LAND_EARLY_MS <= rec["t"] <= stop + HEAL_LAND_LATE_MS), None)
+        if hit is None:
+            continue
+        colliding = any(other != healer and other_target == target and other_start <= start < other_stop
+                        for other_start, other_stop, other, other_target, _ in casts)
+        kind = "colliding" if colliding else "rest"
+        out["casts"] += 1
+        out["amount"][kind] += hit.get("a", 0)
+        out["over"][kind] += hit.get("oh", 0)
+        if colliding:
+            out["colliding"] += 1
+            tank = trace.role(target) == "tank"
+            out["targets"]["tank" if tank else health_band(sampled_at(health, start).get(target))] += 1
+    out["handoffs"] = sum(1 for rec in notes(trace, "bql.healskip") if str(rec.get("txt", "")) not in ("0", "none"))
+    return out
+
+
+def show_collisions(trace: Trace) -> None:
+    if refuse(trace, "COLLISIONS"):
+        return
+    row = collision_rows(trace)
+    if not row["casts"]:
+        print("  no direct heal with a cast time landed")
+        return
+
+    def over(kind: str) -> str:
+        return f"{row['over'][kind] / row['amount'][kind] * 100:.0f}%" if row["amount"][kind] else "-"
+
+    print(f"  {row['casts']} direct heals with a cast time landed from the healers, {row['colliding']} started on a"
+          " player another healer's was still being cast on")
+    print(f"  overhealing: those {over('colliding')}, the rest {over('rest')}")
+    targets = ", ".join(f"{label} {row['targets'][label]}" for label in ("tank",) + HEAL_BANDS
+                        if row["targets"][label])
+    print(f"  those by target: {targets or 'none'}")
+    print(f"  bql.healskip: {row['handoffs']} heal(s) sent to another player")
+
+
+def redirect_rows(trace: Trace) -> list[dict]:
+    """Per roster player that cast Misdirection or Tricks of the Trade: `guid`, `spell`, `casts`, `cap` how
+    many its cooldown allows over the pull, and its casts by target: `main` and `mirror` by bql.tank,
+    `tank` another tank, `other` anyone else."""
+    end = icc.pull_end(trace)
+    roles = holder_spans(trace, "bql.tank", end)
+    roster = roster_guids(trace)
+    cap = end // REDIRECT_COOLDOWN_MS + 1
+    rows: dict[int, dict] = {}
+    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+        spell, guid, target = rec.get("sp"), rec.get("s"), rec.get("tgt")
+        if spell not in REDIRECTS or guid not in roster:
+            continue
+        row = rows.setdefault(guid, {"guid": guid, "spell": REDIRECTS[spell], "casts": 0, "cap": cap,
+                                     "main": 0, "mirror": 0, "tank": 0, "other": 0})
+        row["casts"] += 1
+        role = role_at(roles.get(target, []), rec["t"])
+        if role in ("main", "mirror"):
+            row[role] += 1
+        elif trace.role(target) == "tank":
+            row["tank"] += 1
+        else:
+            row["other"] += 1
+    return sorted(rows.values(), key=lambda row: (row["spell"], trace.name(row["guid"])))
+
+
+def show_redirects(trace: Trace) -> None:
+    if refuse(trace, "REDIRECTS"):
+        return
+    rows = redirect_rows(trace)
+    if not rows:
+        print("  no Misdirection or Tricks of the Trade cast")
+        return
+    print(f"  casts against the {REDIRECT_COOLDOWN_MS // 1000} s cooldown, by target: her bql.tank main tank, the"
+          " mirror, another tank, anyone else\n")
+    print(f"    {'bot':<14}  {'spell':<12}  {'casts':>5}  {'cap':>3}  {'main':>4}  {'mirror':>6}  {'tank':>4}  other")
+    for row in rows:
+        print(f"    {trace.name(row['guid']):<14}  {row['spell']:<12}  {row['casts']:>5}  {row['cap']:>3}  "
+              f"{row['main']:>4}  {row['mirror']:>6}  {row['tank']:>4}  {row['other']:>5}")
 
 
 def show_cc(trace: Trace) -> None:
@@ -1048,6 +1223,9 @@ SECTIONS = (
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
     ("mana", "per healer: mana at each minute, when it ran dry; every Innervate", show_mana),
     ("heal", "per 30 s: damage the players took against healing, absorbs and overhealing", show_heal),
+    ("collisions", "direct heals started on a player another healer's was still being cast on; bql.healskip",
+     show_collisions),
+    ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),

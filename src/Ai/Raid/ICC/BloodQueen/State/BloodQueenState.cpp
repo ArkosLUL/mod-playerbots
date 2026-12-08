@@ -52,4 +52,10 @@ Player* MainTank(BqlState const& st, Player* bot)
     Player* main = st.mainTank ? ObjectAccessor::GetPlayer(*bot, st.mainTank) : nullptr;
     return main && main->IsAlive() && IccSameInstance(bot, main) ? main : nullptr;
 }
+
+void AddBqlDamage(uint32 instanceId, ObjectGuid player, uint32 damage)
+{
+    if (BqlState* st = bqlStates.Find(instanceId))
+        st->damage[player] += damage;
+}
 }

@@ -150,6 +150,24 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlHealSpreadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql heal spread";
+
+    IccBqlHealSpreadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBqlRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql redirect";
+
+    IccBqlRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlTauntTrigger : public Trigger
 {
 public:
