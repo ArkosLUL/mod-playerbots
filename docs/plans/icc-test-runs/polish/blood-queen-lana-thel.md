@@ -93,8 +93,9 @@ called). 25N B over six builds: 9, 7, 9, 10, 9, 9 clean.
   another bot holds a ready one of its kind or it is a channel
   (`bql.coversave`); reader `--covers`. Works: deaths within 12 s of the
   second Whirl per 25H pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2.
-- r7: the main tank's Divine Shield blocked (`icc bql main tank bubble
-  hold`); reader `--loose`. Verdict pending.
+- r7: the main tank's Divine Shield blocked on the ground and once her Whirl
+  starts (`icc bql main tank bubble hold`); reader `--loose`. Verdict
+  pending.
 
 **Tried and rejected:**
 
@@ -201,8 +202,11 @@ Precedent: `sartharion main tank bubble hold` (`SartharionDefinition.cpp:116`).
 
 **Fix** (BQL files only): `icc bql main tank bubble hold`
 (`BloodQueenDefinition.cpp:84`) blocks the `divine shield` action for the bot
-whose `bql.tank` is main (`IsBqlMainTank`, `Jobs/BloodQueenTanks.cpp`), a
-mirror promoted at the main tank's death included; Lay on Hands and the
+whose `bql.tank` is main (`IsBqlMainTankBubbleHeld`,
+`Jobs/BloodQueenTanks.cpp`), a mirror promoted at the main tank's death
+included, on the ground and in the air once her Whirl starts (review: a
+bubble before the Whirl is about over when she lands 11.8 s after it, and
+one 10H main tank bubbled there, at 2:11); Lay on Hands and the
 ladder's Divine Protection stay. A shadows carrier's Divine Shield is its own
 action (`icc bql carrier fear guard`), cast while she walks passive. Reader
 `--loose` with tests. Same code at 10/25, normal/heroic, with or without a

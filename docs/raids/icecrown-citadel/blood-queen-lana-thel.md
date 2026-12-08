@@ -179,7 +179,8 @@ tank spot and her), the main tank and mirror on their stands, any role, attacks 
 opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it flees a
 shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it shares her
 taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self or any
-healer), the class Fear Ward on the main tank and its Divine Shield blocked.
+healer), the class Fear Ward on the main tank and its Divine Shield (on the ground and once her Whirl
+starts) blocked.
 
 ## Decisions
 
@@ -201,10 +202,11 @@ healer), the class Fear Ward on the main tank and its Divine Shield blocked.
   through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest. The
   class node warding the main tank would spend that ward first: it took the keeper's in 56 of 60 pulls
   on `98994c87b`.
-- No Divine Shield on the main tank: the core skips an immune victim on her threat list, so she turns on
-  the next player on it, a damage dealer, for up to 12 s, Blood Mirror following her victim (on
-  `b377e9b0b` 30 25H deaths to her melee and the link that way, in 9 of 30 pulls). Lay on Hands and
-  Divine Protection keep her.
+- No Divine Shield on the main tank on the ground or once her Whirl starts: the core skips an immune
+  victim on her threat list, so she turns on the next player on it, a damage dealer, for up to 12 s,
+  Blood Mirror following her victim (on `b377e9b0b` 30 25H deaths to her melee and the link that way,
+  in 9 of 30 pulls). Lay on Hands and Divine Protection keep her. Earlier in the air phase it may
+  bubble: she is passive and lands 11.8 s after the Whirl cast, the bubble about over.
 - One priest keeps its ward for the first shadows carrier a fear catches mid-trail, at any fear (the
   ICC answers): at 25-man the second fear's (the first lands after the trail), at 10-man, walking 3 s
   sooner on the same shadows timer, the first's. Fear Ward's 3 min cooldown leaves the other priests
@@ -329,9 +331,9 @@ a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1
 melee and Blood Mirror down; `--defensives` Divine Protection or Lay on Hands where it bubbled; 25N
 still 8 of 10 clean per design, kills no later (median 5:14); `--covers` no raid cooldown outside a
 Whirl before the last one, at 25 Aura Mastery and Divine Sacrifice at the second Whirl with
-`bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the keeper's ward on the second fear's carrier at 25-man, the first's at
-10-man; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at +0.2 to
-+1.0 s freeing most of its feared party. Also:
+`bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the keeper's ward on the second
+fear's carrier at 25-man, the first's at 10-man; `--whirl` no splash or Whirl death after the release;
+`--fear` each Tremor pulse at +0.2 to +1.0 s freeing most of its feared party. Also:
 `--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
 Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage dealer;
 `--tanks` one main and one mirror all fight; `--targets` `brake` on the mirror until 15 s and

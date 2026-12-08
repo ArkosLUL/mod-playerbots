@@ -547,7 +547,6 @@ def struck(when: int, victim: int) -> dict:
 
 
 def loose() -> list[dict]:
-    # Bulwark bubbles and she turns on Arcane, then Shiv; a Bloodbolt death in there is no loose blow.
     return [
         struck(80000, BULWARK),
         aura(80400, BULWARK, 642),

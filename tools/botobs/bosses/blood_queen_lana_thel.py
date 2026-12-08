@@ -914,9 +914,6 @@ def show_defensives(trace: Trace) -> None:
 
 
 def loose_rows(trace: Trace) -> list[dict]:
-    """Per run of snapshots her victim was a roster player who is no tank: `start`, `stop`, the `held`
-    players in order, the `bql.tank` main tank then, whether it was `alive`, its `immune` aura at the start,
-    and the `deaths` to her melee or Blood Mirror from the start until OUTCOME_SLACK_MS after the stop."""
     end = icc.pull_end(trace)
     queens = {guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN}
     roster = roster_guids(trace)
