@@ -207,6 +207,17 @@ which rewrote them after those docs were written.
 56. **Deathwhisper entrance add** (2026-12-08): Misdirection puts it on the
     tank holding the fewest adds, the nearer on a tie, replacing decision 14's
     nearer tank.
+57. **Deathwhisper tank defensives** (2026-12-08): a tank holding a Cult or
+    Deformed Fanatic presses its weakest defensive first from 60% health; other
+    tanks keep 35%. Every difficulty.
+58. **Festergut spore bursts** (2026-12-08): for 8 s after each spore burst,
+    and while he has 2-3 Inhaled Blight stacks and the tank he is on is under
+    50%, the holy paladin and discipline priest heal that tank first. Festergut
+    only; the shared heal pick stays unchanged.
+59. **Lich King phase two Infests** (2026-12-08): decision 47's shields also
+    before phase two Infests, once a window shows the phase one shields work.
+60. **Putricide transition on normal** (2026-12-08): decision 54 runs on normal
+    too.
 
 ## Facts
 
