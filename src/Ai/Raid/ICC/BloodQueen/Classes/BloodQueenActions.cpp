@@ -12,6 +12,7 @@
 #include "BloodQueenCommon.h"
 #include "BloodQueenDefensives.h"
 #include "BloodQueenFear.h"
+#include "BloodQueenHeals.h"
 #include "BloodQueenMana.h"
 #include "BloodQueenMindControl.h"
 #include "BloodQueenPact.h"
@@ -327,6 +328,12 @@ std::vector<NextAction> IccBqlInnervateAction::getPrerequisites()
         return {};
 
     return {NextAction("caster form")};
+}
+
+bool IccBqlHealSpreadAction::Execute(Event /*event*/)
+{
+    Player* target = GetBqlHealSpreadTarget(botAI);
+    return target && CastBqlSpreadHeal(botAI, target);
 }
 
 bool IccBqlTauntAction::Execute(Event /*event*/)

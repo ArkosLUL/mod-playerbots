@@ -507,3 +507,79 @@ covers argues for splitting them instead.
 
 Previous verdict: r5 keeper fix works except at 25H's second fear; five
 melee groups partial (above).
+
+## Round 7 (build `b377e9b0b`)
+
+Read: `w140-blood-queen-lana-thel-25n-job3.md`, `-25h-job4.md`,
+`-10h-job5.md`; all 90 traces by scratch scans (deaths by mechanic and around
+each Whirl, players under 25%, alive per minute, healer mana and casts by
+target, overheal by spell, damage taken by source before 4:00, her victim
+after each tank death, the main tank's immunity buttons) and `--covers`,
+`--defensives`, `--loose` through the reader; row by row `631_113`
+(icch13), `631_80` (iccn15), `631_104` (icch27).
+
+**r6 verdict, per design: works.** 25H deaths within 12 s of the second
+Whirl per pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2, of the first 0.7 to
+0.4; players under 25% at the second 4.1 to 3.1. Alive at 4:30 A 15.8 to
+21.6, B 7.6 to 12.2, C 9.7 to 14.5; at 5:00 A 10.7 to 17.0, B 1.8 to 0.4, C
+5.5 to 9.2. `--covers` as designed, e.g. icch1: Divine Hymn, Tranquility and
+Divine Sacrifice at the first Whirl, Aura Mastery and Divine Sacrifice at
+the second, the saves held. 25N clean 9, 9, 9.
+
+**Deaths by mechanic:**
+
+| Mechanic | 25N | 25H | 10H |
+|---|---|---|---|
+| Shroud of Sorrow | 50 | 372 | 151 |
+| Blood Mirror | 18 | 197 | 32 |
+| Her melee | 10 | 106 | 34 |
+| Twilight Bloodbolt, regular / Whirl | 3 / 2 | 61 / 32 | 25 / 25 |
+| Bloodbolt Splash | 7 | 58 | 9 |
+| Swarming Shadows | 10 | 45 | 43 |
+| Delirious Slash | 2 | 43 | 11 |
+| Vampiric Bite | 1 | 12 | - |
+| Pact of the Darkfallen | - | 5+ | 18 |
+
+**The 25H collapse now** comes at 4:00-5:30. Before 4:00 the raid takes
+Shroud 68.7% of its damage, Blood Mirror 9.8%, tank melee 7.5%, Bloodbolt
+6.3%, Splash 2.9%. The mirror tank dies first (see Open failures 2), with
+Beacon of Light on it overhealing 47-62% while the other healers keep off it:
+question 4.
+
+**Failure picked: the main tank's Divine Shield.** icch13 (A) row by row:
+at 2:34.843 the main tank Ichnaa, a paladin, takes a 25.0k melee hit at
+56.9%; at 2:34.970 `bql.defensive` offers Divine Protection, but the generic
+critical-health `divine shield` (`GenericPaladinStrategy.cpp:25`,
+`ACTION_EMERGENCY`, over the BQL ladder at `ACTION_RAID + 9`) casts first,
+Lay on Hands on cooldown; at 2:34.971 Blood Mirror leaves the mirror tank;
+from 2:35.686 her victim is the mage Ichnaq, then Ichnak, Ichnar and Ichnao,
+the BQL taunt at 2:35.838 holding her about 3 s. `--loose`: four stretches
+over 11 s, 3 melee and 3 Blood Mirror deaths. The same at icch27 2:38.9,
+iccn15 2:37.8, icch18 2:55 and icch15 2:49; most other bubbles fell at about
+10% health at 4:30-5:39. Over the window, under the main tank's Divine
+Shield: 25H 22 stretches in 9 pulls, 55.5 s, 19 melee and 11 Blood Mirror
+deaths; 25N 3 in iccn15 (C, a wipe), 1 melee death; 10H none. Root cause:
+the core suppresses an immune victim's threat, so she turns on the next on
+threat until the bubble ends; nothing in the fight held the bubble back.
+Precedent: `sartharion main tank bubble hold` (`SartharionDefinition.cpp:116`).
+
+**Fix** (BQL files only): `icc bql main tank bubble hold`
+(`BloodQueenDefinition.cpp:84`) blocks the `divine shield` action for the bot
+whose `bql.tank` is main (`IsBqlMainTankBubbleHeld`,
+`Jobs/BloodQueenTanks.cpp`), a mirror promoted at the main tank's death
+included, on the ground and in the air once her Whirl starts (review: a
+bubble before the Whirl is about over when she lands 11.8 s after it, and
+one 10H main tank bubbled there, at 2:11); Lay on Hands and the
+ladder's Divine Protection stay. A shadows carrier's Divine Shield is its own
+action (`icc bql carrier fear guard`), cast while she walks passive. Reader
+`--loose` with tests. Same code at 10/25, normal/heroic, with or without a
+player (a human main tank holds no `bql.tank` role). Shared code: none.
+
+**Next window should show:** `--loose` no stretch under the main tank's
+Divine Shield; 25H deaths to her melee and Blood Mirror down (30 inside such
+stretches here); `--defensives` Divine Protection or Lay on Hands where the
+bubble went; a paladin main tank may now die there instead, the mirror tank
+then holding her, so judge by the raid's deaths in the 15 s after; 25N still
+8 of 10 clean per design.
+
+Previous verdict: r6 works (above).

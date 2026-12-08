@@ -172,6 +172,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         {"t": 61000, "e": "cast", "s": BULWARK, "sp": 871, "tgt": BULWARK},
         note(66000, BULWARK, "bql.defensive", "idle"),
         note(50, MEND, "bql.coversave", "0"),
+        note(50, MEND, "bql.healskip", "0"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -288,6 +289,11 @@ class Heal(unittest.TestCase):
             "      0:30        10         0         0         0         0\n"))
 
 
+def dealt(when: int, *rows: tuple[int, int]) -> dict:
+    return {"t": when, "e": "snap", "u": [[guid, 4600.0, 2770.0, 400.1, 0.0, 90, 50, 0, 0, 0, 0, amount]
+                                          for guid, amount in rows]}
+
+
 class Bites(unittest.TestCase):
     def test_rows_read_picks_and_outcome(self):
         rows = bql.bite_rows(load(pull()))
@@ -296,13 +302,98 @@ class Bites(unittest.TestCase):
             (MEND, 75000, 90000, [f"{AEGIS}"], "frenzy"),
         ])
 
+    def test_a_damage_dealer_is_ranked_among_those_a_bite_could_take(self):
+        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000), (SHIV, 900000), (MEND, 1000))]
+        rows = bql.bite_rows(load(records))
+        self.assertEqual(rows[0]["ranks"], [None, (2, 2)])
+
+    def test_a_vampire_or_a_dead_player_is_not_ranked_against(self):
+        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000)),
+                            {"t": 15200, "e": "death", "g": ARKOS, "killer": QUEEN}]
+        self.assertEqual(bql.bite_rows(load(records))[0]["ranks"], [None, (1, 1)])
+        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000)), aura(14000, ARKOS, 71473)]
+        self.assertEqual(bql.bite_rows(load(records))[0]["ranks"], [None, (1, 1)])
+
     def test_section(self):
-        self.assertEqual(printed(bql.show_bites, load(pull())), (
+        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000))]
+        self.assertEqual(printed(bql.show_bites, load(records)), (
             "BITES\n"
-            "  2 frenzy window(s): the biter, each player it was handed, how it ended\n"
+            "  2 frenzy window(s): the biter, each player it was handed (a damage dealer with its rank by damage"
+            " done among those a bite could take), how it ended\n"
             "\n"
-            "     0:15.000   0:03.000  Shiv  Mend (heal) -> Arcane (ranged)  bit\n"
+            "     0:15.000   0:03.000  Shiv  Mend (heal) -> Arcane (ranged, #2 of 2)  bit\n"
             "     1:15.000   0:15.000  Mend  Aegis (tank)  frenzy\n"))
+
+
+SALVE = 7607
+
+
+def collisions() -> list[dict]:
+    records = pull()
+    records[0]["roster"].append({"g": SALVE, "n": "Salve", "r": "heal", "c": "priest", "h": 0})
+    return records + [
+        {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+        {"t": 1, "e": "spell", "sp": 48071, "n": "Flash Heal"},
+        {"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
+        {"t": 50900, "e": "snap", "u": [[SHIV, 4600.0, 2770.0, 400.1, 0.0, 40, 0, 0]]},
+        {"t": 50000, "e": "cast", "s": MEND, "sp": 48782, "tgt": SHIV, "ct": 2500},
+        {"t": 51000, "e": "cast", "s": SALVE, "sp": 48782, "tgt": SHIV, "ct": 2500},
+        {"t": 52500, "e": "heal", "s": MEND, "d": SHIV, "sp": 48782, "a": 20000, "oh": 0},
+        {"t": 53500, "e": "heal", "s": SALVE, "d": SHIV, "sp": 48782, "a": 20000, "oh": 15000},
+        {"t": 55000, "e": "cast", "s": SALVE, "sp": 48071, "tgt": BULWARK, "ct": 1500},
+        {"t": 55500, "e": "cast", "s": MEND, "sp": 48071, "tgt": BULWARK, "ct": 1500},
+        {"t": 56500, "e": "heal", "s": SALVE, "d": BULWARK, "sp": 48071, "a": 10000, "oh": 0},
+        {"t": 57000, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48071, "a": 10000, "oh": 5000},
+        {"t": 58000, "e": "cast", "s": MEND, "sp": 48068, "tgt": SHIV, "ct": 1500},
+        {"t": 59000, "e": "cast", "s": SALVE, "sp": 48782, "tgt": ARCANE, "ct": 2500},
+        note(51000, MEND, "bql.healskip", f"{ARCANE}"),
+        note(51100, MEND, "bql.healskip", "0"),
+    ]
+
+
+class Collisions(unittest.TestCase):
+    def test_rows(self):
+        row = bql.collision_rows(load(collisions()))
+        self.assertEqual((row["casts"], row["colliding"], dict(row["targets"]), row["handoffs"]),
+                         (4, 2, {"tank": 1, "25-65%": 1}, 1))
+        self.assertEqual((row["amount"]["colliding"], row["over"]["colliding"], row["over"]["rest"]), (30000, 20000, 0))
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_collisions, load(collisions())), (
+            "COLLISIONS\n"
+            "  4 direct heals with a cast time landed from the healers, 2 started on a player another healer's was"
+            " still being cast on\n"
+            "  overhealing: those 67%, the rest 0%\n"
+            "  those by target: tank 1, 25-65% 1\n"
+            "  bql.healskip: 1 heal(s) sent to another player\n"))
+
+
+def redirects() -> list[dict]:
+    return pull() + [
+        {"t": 30000, "e": "cast", "s": SHIV, "sp": 57934, "tgt": BULWARK},
+        {"t": 40000, "e": "cast", "s": ARCANE, "sp": 34477, "tgt": AEGIS},
+        {"t": 60000, "e": "cast", "s": SHIV, "sp": 57934, "tgt": ARCANE},
+    ]
+
+
+class Redirects(unittest.TestCase):
+    def test_rows_split_by_tank_role(self):
+        rows = bql.redirect_rows(load(redirects()))
+        self.assertEqual([(row["guid"], row["spell"], row["casts"], row["cap"], row["main"], row["mirror"],
+                           row["tank"], row["other"]) for row in rows], [
+            (ARCANE, "Misdirection", 1, 6, 0, 1, 0, 0),
+            (SHIV, "Tricks", 2, 6, 1, 0, 0, 1),
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_redirects, load(redirects())), (
+            "REDIRECTS\n"
+            "  casts against the 30 s cooldown, by target: her bql.tank main tank, the mirror, another tank,"
+            " anyone else\n"
+            "\n"
+            "    bot             spell         casts  cap  main  mirror  tank  other\n"
+            "    Arcane          Misdirection      1    6     0       1     0      0\n"
+            "    Shiv            Tricks            2    6     1       0     0      1\n"))
 
 
 class Cc(unittest.TestCase):

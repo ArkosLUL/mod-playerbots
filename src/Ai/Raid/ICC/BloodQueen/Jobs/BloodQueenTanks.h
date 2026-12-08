@@ -20,6 +20,9 @@ Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
 char const* GetBqlTankStance(PlayerbotAI* botAI);
 bool IsBqlOpeningHold(PlayerbotAI* botAI);
 bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI);
+bool IsBqlRedirecter(PlayerbotAI* botAI);
+Player* GetBqlRedirectTank(PlayerbotAI* botAI);
+bool IsBqlRedirectDue(PlayerbotAI* botAI);
 }
 
 #endif

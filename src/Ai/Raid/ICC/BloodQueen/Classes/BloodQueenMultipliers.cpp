@@ -15,6 +15,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidRedirectThreat.h"
 #include "ShamanActions.h"
 #include "Timer.h"
 
@@ -28,7 +29,8 @@ constexpr float SPLASH_HOLD_RANGE = 15.0f;
 
 float IccBqlBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !IsBqlBraked(botAI))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        !IsBqlBraked(botAI))
         return 1.0f;
 
     Creature* queen = GetBqlQueen(botAI);

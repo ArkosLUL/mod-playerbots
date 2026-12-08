@@ -10,12 +10,14 @@
 #include <string>
 
 #include "Action.h"
+#include "BloodQueenTanks.h"
 #include "BloodQueenTargets.h"
 #include "ICCRaidWideActions.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidAntiFear.h"
 #include "RaidDirectTargeting.h"
+#include "RaidRedirectThreat.h"
 
 class IccBqlWalkAction : public MovementAction
 {
@@ -180,6 +182,27 @@ public:
     IccBqlInnervateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
     std::vector<NextAction> getPrerequisites() override;
+};
+
+class IccBqlHealSpreadAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql heal spread";
+
+    IccBqlHealSpreadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBqlRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "icc bql redirect";
+
+    IccBqlRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override { return IccBloodQueen::GetBqlRedirectTank(botAI); }
+    Unit* GetThreatDumpTarget() override { return nullptr; }
 };
 
 class IccBqlTauntAction : public RaidDirectAttackAction

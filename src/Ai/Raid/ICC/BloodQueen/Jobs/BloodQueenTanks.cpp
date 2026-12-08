@@ -28,6 +28,7 @@ namespace
 {
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 OPENING_HOLD_MS = 5500;
+constexpr float TRICKS_RANGE = 20.0f;
 
 bool OpeningHold(BqlState const& st, Player* bot)
 {
@@ -170,6 +171,30 @@ bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI)
 
     IccBqlPhase const phase = PhaseOf(queen);
     return phase == IccBqlPhase::Ground || (phase == IccBqlPhase::Air && st->whirlSeen);
+}
+
+bool IsBqlRedirecter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsDutyBot(bot) && IsBqlLive(botAI);
+}
+
+Player* GetBqlRedirectTank(PlayerbotAI* botAI)
+{
+    BqlState const* st = IsBqlRedirecter(botAI) ? LiveState(botAI) : nullptr;
+    Player* bot = botAI->GetBot();
+    Player* tank = st ? MainTank(*st, bot) : nullptr;
+    if (!tank || tank == bot || (bot->getClass() == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, TRICKS_RANGE)))
+        return nullptr;
+
+    return tank;
+}
+
+bool IsBqlRedirectDue(PlayerbotAI* botAI)
+{
+    Player* tank = GetBqlRedirectTank(botAI);
+    char const* spell = botAI->GetBot()->getClass() == CLASS_ROGUE ? "tricks of the trade" : "misdirection";
+    return tank && botAI->CanCastSpell(spell, tank);
 }
 
 char const* GetBqlTankStance(PlayerbotAI* botAI)

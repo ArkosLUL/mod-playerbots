@@ -188,6 +188,8 @@ public:
     }
 };
 
+void AddSC_IccBloodQueenBotScripts();
+
 void AddSC_IcecrownBotScripts()
 {
     RaidObs::NameBossStates(ICC_MAP_ID, {
@@ -213,4 +215,5 @@ void AddSC_IcecrownBotScripts()
     new IccLichKingListenerScript();
     new IccBossStateResetScript();
     new IccBloodPrinceTrashScript();
+    AddSC_IccBloodQueenBotScripts();
 }
