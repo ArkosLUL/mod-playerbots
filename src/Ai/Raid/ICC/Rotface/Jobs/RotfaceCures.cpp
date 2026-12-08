@@ -89,7 +89,8 @@ char const* ReadyCure(Player* member, Player* carrier, bool inReach = true)
 
 bool CanWalkToCure(RfState const& st, Player* member, Player* carrier)
 {
-    if (member->GetGUID() == st.holder || IsKiterBot(member, st) || IsCarrierBot(member, st))
+    if (member->GetGUID() == st.holder || member->GetGUID() == st.taker.Get() || IsKiterBot(member, st) ||
+        IsCarrierBot(member, st))
         return false;
 
     return std::none_of(st.dispel.Raw().begin(), st.dispel.Raw().end(), [&](auto const& duty)

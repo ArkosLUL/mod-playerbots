@@ -10,7 +10,7 @@
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
     rotface.py <file> --bursts      each Unstable Ooze Explosion: melee out of his pick range after it, their dodges
-    rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others
+    rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others, the taker
     rotface.py <file> --kiterdeaths each death of the elected kiter: Big Oozes on it, its duty and dodges before
     rotface.py <file> --cheats      this encounter's cheat uses
 
@@ -39,7 +39,9 @@ Rotface has no phase. What the generic views miss here:
   the melee pile past his pick range for the 6-12 s the marks fly: `--bursts` counts them.
 - **The tank he opens on is the main tank**, since the pull engages him on it. Kiting while the other
   tank lives means a threat flicker swapped the two jobs; `--tanks` times that, and each span past
-  the opening he spent on someone but a tank.
+  the opening he spent on someone but a tank. `rf.taker` is the one live tank once he has spent 2 s
+  on no tank, due to take him and leave the oozes to a Death Knight or paladin damage dealer, `0`
+  none: `--tanks` gives each with when he left the tanks and when it held him.
 - **`rf.kiter` is the elected bot, `rf.bigooze` its duty**: a tank, or with one bot tank a Death Knight
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
   one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
@@ -762,6 +764,23 @@ def tank_rows(trace: Trace) -> dict:
     return {"held": held, "opener": opener, "kited": kited, "spans": spans}
 
 
+def taker_rows(trace: Trace) -> list[dict]:
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    targets = [(snap["t"], row[7]) for snap in frames(trace) if snap["t"] >= 0
+               for row in snap.get("u", []) if row[0] == rotface and len(row) > 7 and row[5] > 0]
+    rows = []
+    for value, start, stop in latch_spans(trace, "rf.taker", icc.pull_end(trace)):
+        if not value.isdigit() or value == "0":
+            continue
+        guid = int(value)
+        before = [index for index, (when, target) in enumerate(targets) if when <= start and target in tanks]
+        lost = targets[before[-1] + 1][0] if before and before[-1] + 1 < len(targets) else None
+        held = next((when for when, target in targets if start <= when < stop and target == guid), None)
+        rows.append({"taker": guid, "start": start, "stop": stop, "lost": lost, "held": held})
+    return rows
+
+
 def kiter_death_rows(trace: Trace) -> list[dict]:
     oozes = big_oozes(trace)
     kiter_at_time = kiter_lookup(trace)
@@ -829,6 +848,11 @@ def show_tanks(trace: Trace) -> None:
           f"{sum(stop - start for start, stop, _ in spans) / 1000:.1f} s")
     for start, stop, guid in spans:
         print(f"    {clock(start):>9}  {trace.name(guid) + ' (' + label(guid) + ')':<24}  {(stop - start) / 1000:.1f} s")
+    for row in taker_rows(trace):
+        lost = f"off the tanks since {clock(row['lost'])}" if row["lost"] is not None else "never on a tank"
+        held = f"held him at {clock(row['held'])}" if row["held"] is not None else "never held him"
+        lasted = (row["stop"] - row["start"]) / 1000
+        print(f"  taker {trace.name(row['taker'])} at {clock(row['start'])} for {lasted:.1f} s ({lost}), {held}")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -859,7 +883,7 @@ SECTIONS = (
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
     ("bursts", "each Unstable Ooze Explosion: melee out of his pick range after it, their dodges", show_bursts),
-    ("tanks", "whom Rotface hit, the tank he opened on kiting, his spans on others", show_tanks),
+    ("tanks", "whom Rotface hit, the tank he opened on kiting, his spans on others, the taker", show_tanks),
     ("kiterdeaths", "each death of the elected kiter: Big Oozes on it, their damage, its duty and dodges before",
      show_kiter_deaths),
     ("cheats", "this encounter's cheat uses", show_cheats),

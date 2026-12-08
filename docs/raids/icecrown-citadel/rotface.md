@@ -32,6 +32,10 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 
 - **Main tank**: the bot tank he hits holds a stand 5 yd east of his spawn (4445.87, 3137.31). Once he is
   4.5 yd off it, the stand moves 9 yd past the spawn on the far side from him until he is back within 2.5.
+- **Taker** (`rf.taker`): once he has spent 2 s on no tank and the one live tank is a bot, it takes him
+  with its class taunt, skipping a player's skull and cure walks, and leaves the kite to a Death Knight,
+  then a paladin damage dealer; none is named with no such damage dealer. It stays the taker until
+  another tank lives.
 - **Kiter** (`rf.kiter`): one bot tank, not the one holding him, an assist tank first, kept while it can;
   with none, a Death Knight, then a paladin damage dealer. A damage dealer, or the main tank with no Big
   Ooze on it, is kept only until a tank other than the main tank is free (the main tank is free whenever
@@ -165,6 +169,7 @@ outside the north-west flood.
 | The kiter kites a Big Ooze on it within 15 yd before walking to a loose one, and its dodges clear that ooze | The pickup walk and a dodge ignoring the towed ooze let it catch the kiter: a pull's first tank kiter death came from the ooze it was kiting in 5 of 6 such pulls on `6e1e78f04`, 3 of 3 on `98994c87b`, 7 of 10 on `0f8518b8e` | Pick up whatever the towed ooze does |
 | Main tank drags him back past 4.5 yd | His 10.8 yd reach keeps him where the pull left him | No drag |
 | The main tank hands the kite duty back once the other tank is free, unless a Big Ooze is on it | A flick onto the assist tank at the pull made the main tank the kiter for the whole fight: a kiter's generic taunts are blocked, so the flagged main tank never took him back | Keep any tank kiter |
+| He spends 2 s on no tank and one tank lives: it takes him, a damage dealer the kite | The user's call: with the main tank dead the kiter kept kiting and he killed a player every few seconds (one 25H wipe on `42a171ef9`, 17 deaths in 122.9 s). Only with one live tank: with two, the main tank taunts him back itself once Vile Gas's 6 s confusion ends | Keep kiting (old); any tank after 2 s, swapping the jobs on each gassed main tank |
 | One bot tank: a Death Knight, then a paladin damage dealer kites, never standing for the ooze | Gap lanes' rule; Dark Command and Hand of Reckoning need no stance or form; a 25-man swing averages 54k | Warrior or cat (Taunt and Growl need Defensive Stance or Bear Form), a hunter (no taunt), the main tank; nobody (old) |
 | No debuffs on other attackers, no snare-target Taunt, Heroic Throw or Shockwave | Only the kiter threatens an ooze: a bear kiter's ranged threat is Faerie Fire and Growl, so spread DoTs took its oozes to warlocks and priests (it held them three quarters of the time on `0f8518b8e`, a Death Knight 93%), and a warrior holding him taunted them onto the melee pile and died under one | Spread DoTs; the holder catches loose oozes |
 | The holder and the kiter ignore a player's skull | Each must keep its unit; Saurfang's holder does the same | The skull wins |
@@ -200,8 +205,9 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
   the kiter.
 - On heroic the kiter, 36 yd out, is a Vile Gas target, and its ooze still catches it in the 6 s of
   confusion; only the defensive answers it.
-- With no second bot tank and no Death Knight or paladin damage dealer, no one kites. Humans hold no duty,
-  but get cured and their gas avoided.
+- With no second bot tank and no Death Knight or paladin damage dealer, no one kites, and a lone tank
+  kiter never takes him. Humans hold no duty, but get cured and their gas avoided.
+- The taker walks to him with its Big Oozes on it until the new kiter taunts them off.
 - A new Big Ooze opens on the player nearest its birth, usually the carrier just cured beside it, since the
   second Little Ooze spawns at that carrier's feet: 37-50k at 25H, often lethal. No stand answers it; a
   shield does only while a button is ready (4-5 births a pull against 1.5-5 min cooldowns), and the
@@ -226,27 +232,29 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
-and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04` and `42a171ef9` (A 10, B 10, C 10 on
-all three); 25H not yet (`42a171ef9`: A 5, B 6, C 9).
+and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04`, `42a171ef9` and `6e62e1cd2` (A 10,
+B 10, C 10 on all four); 25H not yet (`6e62e1cd2`: A 7, B 6, C 9).
 
-**Baseline** `42a171ef9`, 30 pulls each. 25N: all kills, 34 deaths, 23 to a new Big Ooze's opening swing,
-7 to explosions. 25H: clean A 5, B 6, C 9, one wipe (B), 170 deaths (A 61, B 75, C 34); by cause a new
-Big Ooze's opening swing 65 (24 from 32 births beside a live Big Ooze), his melee 29 (17 in the wipe),
-Vile Gas 17, Radiating Ooze 16, other Big Ooze melee 13 (6 a kiter under its own ooze), explosion 8,
-Mutated Infection 8, flood 8. `--vilegas`: 2 `short` casts of 469; 287 hit more than one.
+**Baseline** `6e62e1cd2`, 30 pulls each. 25N: all kills, 37 deaths, 27 to a new Big Ooze's opening swing
+(6 from births beside a live Big Ooze), 4 to explosions, 4 to his melee. 25H: clean A 7, B 6, C 9, one
+wipe (B), 163 deaths (A 57, B 74, C 32); by cause a new Big Ooze's opening swing 52 (12 from 15 births
+beside a live Big Ooze), Vile Gas 25 (A 14), other Big Ooze melee 23 (20 kiter deaths, 8 of them damage
+dealer kiters), his melee 22 (11 in the wipe), Radiating Ooze 18, explosion 8, Mutated Infection 8.
+`--vilegas`: 5 `short` casts of 477; 294 hit more than one.
 
 **Open**, ranked:
 
 1. A new Big Ooze's opening swing (Known gaps). Shields answer births with no live Big Ooze in part, the
    stray rule those beside one; `--births` judges both.
-2. His melee: at 0:01 on melee or a healer (DC engages from 27 yd), on confused tanks, and on the raid
-   once the main tank dies, since no bot tank takes him then (the wipe: 122.9 s on others in `--tanks`).
-3. The kiter caught by the ooze it kites after a `spray`, `sticky` or `pickup` row (`--kiterdeaths`).
-4. 25H Vile Gas casts hitting two or more beside the overflow spots (Known gaps).
+2. The kiter caught by the ooze it kites after a `spray`, `sticky` or `pickup` row, and after a tank
+   kiter's death the damage dealer kiters, three dead in 14 s in the wipe (`--kiterdeaths`).
+3. 25H Vile Gas casts hitting two or more beside the overflow spots (Known gaps).
+4. His melee: at 0:01 on melee or a healer (DC engages from 27 yd), on confused tanks, and on the raid
+   once both tanks are dead; the taker answers a dead main tank (`--tanks`).
 
-**Next pulls should show:** at 25H `--births` under 10 births beside a live Big Ooze and under 8 of them
-lethal, `--dodges` `stray` rows and next to no melee carrier dodge of 15+ yd ending within 12 yd of him
-(61), Mutated Infection deaths not above 8; 25H at least A 5, B 6, C 9; 25N as on `42a171ef9`.
+**Next pulls should show:** a `--tanks` `taker` line in a pull whose main tank dies while the other tank
+lives, holding him within about 5 s of his leaving the tanks, and no span past 10 s on others after it;
+none while both tanks live; 25H at least A 7, B 6, C 9; 25N all clean.
 
 ## What a trace answers
 
@@ -254,6 +262,7 @@ lethal, `--dodges` `stray` rows and next to no melee carrier dodge of 15+ yd end
 |---|---|---|
 | `rf.target` | per bot | The resolver's rule: `skull`, `ooze`, `boss` |
 | `rf.kiter` | raid | The elected kiter's guid, `0` none |
+| `rf.taker` | raid | The one live tank due to take him after 2 s on no tank, `0` none |
 | `rf.bigooze` | kiter | `none`, `spot`, `pickup <ooze>`, `tank <ooze>`, `kite <ooze>`, `wade <ooze>`, `hold <ooze>` |
 | `rf.freedom` | raid | The bot due to free the kiter, the kiter itself included, `0` none |
 | `rf.carrier` | per bot | Merge walk to `ooze`, `little`, `spot`; `none` |
@@ -283,6 +292,7 @@ three or more healers), `--vilegas` (each cast's victim, players beyond his
 pick range, players hit, `short` under 3 / 8, `marks` while explosion marks fly, `died` up to the next
 cast; gas deaths, deaths to his melee while a tank was confused), `--bursts` (each explosion: melee beyond
 his pick range 2 and 6 s after the marks, their mark dodges by branch), `--tanks` (his time by target, the
-tank he opened on and its kite time while another tank lived, his spans past 10 s on anyone but a tank),
+tank he opened on and its kite time while another tank lived, his spans past 10 s on anyone but a tank,
+each taker with when he left the tanks and when it held him),
 `--kiterdeaths` (each death of the kiter: the Big Oozes on it, their damage in the 10 s before, its last
 `rf.bigooze` and `rf.dodge` rows), `--cheats`. `--summary` is `--births`, `--kiterdeaths` and `--vilegas`.

@@ -434,7 +434,26 @@ def swap_pull() -> list[dict]:
         tank_snap(20000, AEGIS), {"t": 20000, "e": "end", "out": "kill"}]
 
 
+def taker_pull() -> list[dict]:
+    return pull()[:3] + [
+        note(100, 0, "rf.kiter", str(AEGIS)), note(100, 0, "rf.taker", "0"), note(12000, 0, "rf.taker", str(AEGIS)),
+        note(12200, 0, "rf.kiter", str(STRIKE)),
+        tank_snap(0, BULWARK), tank_snap(9000, BULWARK), tank_snap(10000, STRIKE), tank_snap(13000, STRIKE),
+        tank_snap(14000, AEGIS), tank_snap(20000, AEGIS), {"t": 20000, "e": "end", "out": "kill"}]
+
+
 class Tanks(unittest.TestCase):
+    def test_taker_rows_time_the_lost_hold_and_the_take(self):
+        self.assertEqual(rf.taker_rows(load(taker_pull())),
+                         [{"taker": AEGIS, "start": 12000, "stop": 20000, "lost": 10000, "held": 14000}])
+
+    def test_no_taker_named_no_rows(self):
+        self.assertEqual(rf.taker_rows(load(swap_pull())), [])
+
+    def test_section_names_the_taker(self):
+        self.assertIn("  taker Aegis at 0:12.000 for 8.0 s (off the tanks since 0:10.000), held him at 0:14.000\n",
+                      printed(rf.show_tanks, load(taker_pull())))
+
     def test_rows_time_the_opening_tank_kiting_and_the_spans_on_others(self):
         rows = rf.tank_rows(load(swap_pull()))
         self.assertEqual(rows["held"], {BULWARK: 2000, AEGIS: 16000, STRIKE: 2000})

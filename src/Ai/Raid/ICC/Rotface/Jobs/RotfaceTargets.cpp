@@ -52,7 +52,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, RfState const& st, Creature* boss)
         return ooze;
     }
 
-    if (bot->GetGUID() != st.holder)
+    if (bot->GetGUID() != st.holder && bot->GetGUID() != st.taker.Get())
         if (Unit* skull = GetRaidHumanSkull(botAI, &IsRfUnit))
         {
             NoteDerived(bot, "rf.target", "skull");
