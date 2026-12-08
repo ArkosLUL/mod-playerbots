@@ -318,3 +318,81 @@ death, opens near 3.8 s, at least 8 clean per composition.
   fanatics at 0:30-1:29 (1:16-9:01) and wiped at 57-72% mana by 2:29; at the
   23 opens it put every ranged on her (her melee above).
 - 25N: A 10, B 9, C 10 clean, kills 1:45-5:23, median 1:59 (1:56).
+
+## Round 5 (`6e1e78f04`)
+
+**Read.** `w135-lady-deathwhisper-25n-job3.md`,
+`w135-lady-deathwhisper-25h-job4.md`; `--barrier --pickup --adds --shades`
+over all 60 traces; scratch scripts for the first tank death (phase, killer,
+adds on it, 10 s damage and heals), non-tank deaths before it by blow, healers
+in 40 yd of each tank, Shadow Cleave hits by role, bystander angle and target,
+creature mana per snapshot round each break, `DungeonScale.cpp`
+`ResetCreatureIfNeeded`, the core cone target check and the fanatic AI.
+
+**Deaths.** 25N: 30 kills, 0-3 deaths, 14 in all: Dominate Mind victims' spells
+9, fanatic melee 3, her melee 2. 25H: 30 wipes, 28-33 deaths; a pull: fanatic
+melee 12.9 (8.4), Shadow Cleave 4.5 (3.8), her melee 3.6 (7.1). Non-tank deaths
+before the first tank death (76 pull-minutes, 93 on `98994c87b`): fanatic melee
+54 (55), Shadow Cleave 42 (21), Vengeful Blast 36 (37), her melee 35 (137),
+Frostbolt Volley 31 (32), Death and Decay 8 (12). First tank death: phase 1
+fanatic pile 15, phase 2 her 9, phase 2 fanatics 6.
+
+**Picked.** Shadow Cleave on bystanders: the largest killer a bot fix can
+reach. The first-ranked failure, phase 1 fanatic piles, is a kill order call
+(question 3). Before the first tank death the cleave hit 562 players other than
+its victim (melee 396, ranged 121, healers 45; 42 deaths by the blow); per
+composition melee/ranged/healers A 180/65/13, B 92/47/14, C 124/9/18. Melee
+bystanders stood 0-30 degrees off the fanatic's facing in 205 hits, 30-60 in
+137, beyond 60 in 54; their own target was another add on the same tank in
+195, an add held elsewhere in 121, the cleaver itself in 39, other 41, mostly
+2-6 yd from the fanatic's tank. 25N: 52 bystander hits, no death.
+
+Root cause: the boss doc meant melee behind the fanatics, through generic tank
+facing and rear flank, but rear flank (and `SetBehind`) covers only the bot's
+own target. A bot on an adherent or another tank's add stands in front of
+every other fanatic in the pile; nothing in the encounter knew where any cone
+pointed.
+
+**Fix (bug: melee are meant out of the cleave).** `DeathwhisperCleave.cpp`,
+from the tick: each non-tank bot within 1 yd of a live fanatic's cone (aimed at
+the fanatic's victim, 8 yd plus the bot's reach, 104 degrees, anywhere inside
+2.5 yd) latches the nearest spot 2 yd clear of every cone and every
+`LdwHazardsFor` hazard: melee on a ring at melee range less 1.5 yd round its
+target, the rest up to 10 yd from where they stand, no farther from their
+target; each candidate is LOS- and floor-checked, nearest first, six at most.
+Park within 0.75 yd, unpark past 2.5. The stand drops when the target changes,
+a melee target moves 2 yd, a cone comes within 1 yd of the spot, or a ranged
+bot has no fanatic within 6 yd of its cone. `icc lady deathwhisper cleave`
+walks there (`ACTION_RAID + 7`, below the dodge); `lady deathwhisper cleave
+hold` (`OwnMovement`, non-tanks) keeps only attacks, reach, the cleave walk,
+both dodges, the Dominate Mind duty and battle res while a stand is held. No
+clear spot: `blocked`, retried after 500 ms. Every difficulty (decision 30: the
+cleave exists on all four); same code with a real player in the raid, whose
+fanatics count as anyone's. Probe `ldw.cleave` (`walk`, `parked`, `blocked`,
+`clear`); reader `--cleave` (tested, not in `--summary`). Shared code: none.
+
+**Review fix.** The walk (`ACTION_RAID + 7`) outranks reach heal, battle res
+and the Dominate Mind duty walk, so it pulled those bots back to the spot while
+a fanatic stood near it. A stand reached once now lets go when its bot is moved
+2.5 yd off onto cone-free ground, and a bot on a Dominate Mind duty takes none
+(`ldw.cleave` `duty`).
+
+**Next window should show.** 25H `--cleave`: bystander hits before the first
+tank death well under 562 (melee under 396), Shadow Cleave deaths under 42,
+and most remaining hits on bots reading `blocked` or `walk`, few on `parked` or
+`clear` (those would mean the cone model is off). Fanatic melee and her melee
+before the first tank death not above 54 and 35. 25N: at least 8 clean per
+composition, kills not slower than 1:44-5:11 (median 1:57), its 52 bystander
+hits down.
+
+**Previous fix verdict (R4 pickup tank).** Works in every composition; its
+mechanic is her melee in the phase 2 open.
+
+- 25H: a pickup latched in all 16 opens and took her each time. Open span
+  median A 6.4 s (8 opens), B 6.1 (2), C 8.0 (6), all 2.5-11.4 s (19.0 median
+  on `98994c87b`); deaths to her melee in the opens A 12, B 3, C 18, 2.1 an
+  open (5.6; A 51 in 8, B 24 in 7, C 53 in 8). Before the first tank death her
+  melee killed 35 (137): A 13, B 3, C 19. C stays highest, 3.0 an open.
+- 25N: every open picked up, median 2.3-3.0 s, 2 deaths in them (C); ranged
+  phase 1 picks back on the kill order (`--barrier` `boss` 22-59%, 91-100% on
+  `98994c87b`), no phase 1 tank death; A 10, B 10, C 10 clean.

@@ -284,4 +284,10 @@ bool LdwCleaveWalk(PlayerbotAI* botAI, Position& spot)
 }
 
 bool LdwHoldsCleaveStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
+
+std::function<bool(float, float)> LdwClearOfCleaves(Player* bot, LdwState const& state)
+{
+    return [zones = CleaveZones(bot, state)](float x, float y)
+    { return !InAnyZone(zones, x, y, CLEAVE_CLEAR_MARGIN); };
+}
 }

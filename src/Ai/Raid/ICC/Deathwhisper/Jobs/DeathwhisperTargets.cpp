@@ -66,6 +66,25 @@ int AddTier(Unit* add, bool physical)
     }
 }
 
+int MeleeBarrierTier(Unit* add)
+{
+    switch (add->GetEntry())
+    {
+        case NPC_LDW_DEFORMED_FANATIC:
+            return 0;
+        case NPC_LDW_CULT_FANATIC:
+            return 1;
+        case NPC_LDW_EMPOWERED_ADHERENT:
+            return 2;
+        case NPC_LDW_CULT_ADHERENT:
+            return 3;
+        case NPC_LDW_REANIMATED_ADHERENT:
+            return 4;
+        default:
+            return -1;
+    }
+}
+
 char const* AddName(Unit* add)
 {
     switch (add->GetEntry())
@@ -91,7 +110,9 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 {
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const physical = melee || bot->getClass() == CLASS_HUNTER;
-    bool const onBarrier = !melee && IsHeroic(bot) && boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    bool const onBarrier = !melee && IsHeroic(bot) && barrier;
+    bool const fanaticsFirst = melee && barrier;
 
     Unit* best = nullptr;
     int bestTier = 0;
@@ -102,7 +123,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         if (!Usable(bot, add))
             continue;
 
-        int const tier = AddTier(add, physical);
+        int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
         if (tier < 0 || (onBarrier && add->GetEntry() != NPC_LDW_REANIMATED_FANATIC))
             continue;
 

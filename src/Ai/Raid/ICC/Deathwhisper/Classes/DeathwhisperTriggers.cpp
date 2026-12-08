@@ -10,6 +10,7 @@
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
+#include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
 #include "DeathwhisperTanks.h"
 #include "Playerbots.h"
@@ -24,6 +25,12 @@ bool IccLadyDeathwhisperCleaveTrigger::IsActive()
 {
     Position spot;
     return LdwCleaveWalk(botAI, spot);
+}
+
+bool IccLadyDeathwhisperHealerTrigger::IsActive()
+{
+    Position spot;
+    return LdwHealerWalk(botAI, spot);
 }
 
 bool IccLadyDeathwhisperDoorTrigger::IsActive()

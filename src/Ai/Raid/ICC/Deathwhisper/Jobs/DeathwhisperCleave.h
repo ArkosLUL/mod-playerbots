@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERCLEAVE_H
 #define PLAYERBOTS_ICCDEATHWHISPERCLEAVE_H
 
+#include <functional>
+
+class Player;
 class PlayerbotAI;
 struct Position;
 
@@ -17,6 +20,7 @@ struct LdwState;
 void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state);
 bool LdwCleaveWalk(PlayerbotAI* botAI, Position& spot);
 bool LdwHoldsCleaveStand(PlayerbotAI* botAI);
+std::function<bool(float, float)> LdwClearOfCleaves(Player* bot, LdwState const& state);
 }
 
 #endif
