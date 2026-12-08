@@ -51,10 +51,10 @@ What the generic views miss here:
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
   her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
   when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
-  (`ldw.entrance`) with the other live adds on each tank in the snapshot that first shows it (the tank
-  holding the fewest should own it, the nearer on a tie), the hunter on its Misdirection duty (`ldw.md`),
-  the first Misdirection cast after it spawned and its first tank hold; a line above totals the pull's
-  entrance adds by owner. A loss is a victim change from a tank to a non-tank while that tank
+  (`ldw.entrance`) with the other live adds on each tank in the snapshot that first shows it, her tank
+  left out from the break (the tank holding the fewest should own it, the nearer on a tie), the hunter on
+  its Misdirection duty (`ldw.md`), the first Misdirection cast after it spawned and its first tank hold;
+  a line above totals the pull's entrance adds by owner. A loss is a victim change from a tank to a non-tank while that tank
   lived; `hitting it` means the new victim had it targeted. Each fanatic loss also names the tank's own
   `ldw.target` at that moment (`threat` is a held Cult or Deformed Fanatic whose rival threat reached 95%
   of the tank's) and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past
@@ -288,10 +288,13 @@ def add_handling(trace: Trace) -> dict:
     `losses`: `(t, add, tank, new victim, new victim targeted it, tank targeted something else)`;
     `deaths`: `(t, victim, add, add held by a tank before)`; `tank_death`: the first tank death or None;
     `entrance`: `(first seen, add)` per add from the entrance; `holds`: `{add: (t, tank)}` for its first tank;
-    `loads`: `{entrance add: {live tank: other live adds on it}}` at the add's first sighting.
+    `loads`: `{entrance add: {live tank: other live adds on it}}` at the add's first sighting, her tank left
+    out from the break.
     Losses and deaths stop at `tank_death`.
     """
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    bosses = boss_guids(trace)
+    broke = next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
     tank_death = first_tank_death(trace)
     cutoff = tank_death if tank_death is not None else 1 << 62
     spawn: dict[int, tuple[int, str]] = {}
@@ -315,11 +318,13 @@ def add_handling(trace: Trace) -> dict:
                                                  for tank, tank_row in rows.items()
                                                  if trace.role(tank) == "tank" and tank_row[5] > 0))
                 if spawn[guid][1] == "entrance":
+                    hers = ({boss_row[7] for boss, boss_row in rows.items() if boss in bosses}
+                            if broke is not None and when >= broke else set())
                     loads[guid] = {tank: sum(1 for other, other_row in rows.items()
                                              if other in adds and other != guid and other_row[5] > 0
                                              and other_row[7] == tank)
                                    for tank, tank_row in rows.items()
-                                   if trace.role(tank) == "tank" and tank_row[5] > 0}
+                                   if trace.role(tank) == "tank" and tank_row[5] > 0 and tank not in hers}
             now, before = row[7], victim.get(guid)
             victim[guid] = now
             if trace.role(now) == "tank":

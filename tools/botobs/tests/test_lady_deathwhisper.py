@@ -542,6 +542,7 @@ class TankLoad(unittest.TestCase):
 
 TIED = 8005
 HEAVY = 8006
+PHASED = 8007
 
 
 def entrance_pull() -> list[dict]:
@@ -555,6 +556,7 @@ def entrance_pull() -> list[dict]:
         {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
         {"t": 0, "e": "unit", "g": TIED, "en": 37949, "n": "Cult Adherent"},
         {"t": 0, "e": "unit", "g": HEAVY, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": PHASED, "en": 37890, "n": "Cult Fanatic"},
         note(100, BULWARK, ldw.DOOR, "low"),
         note(100, AEGIS, ldw.DOOR, "high"),
         snap(5000, rows(100.0)),
@@ -564,6 +566,10 @@ def entrance_pull() -> list[dict]:
         note(60100, HEAVY, ldw.ENTRANCE_TANK, str(AEGIS)),
         snap(100000, rows(0.0) + [(TIED, -524.0, 2212.0, 100.0, MEND)]),
         note(100100, TIED, ldw.ENTRANCE_TANK, str(AEGIS)),
+        note(105000, BULWARK, ldw.PHASE, "2"),
+        snap(110000, rows(0.0) + [(TIED, -590.0, 2230.0, 100.0, AEGIS), (BOSS, -620.0, 2211.0, 100.0, BULWARK),
+                                  (PHASED, -524.0, 2212.0, 100.0, MEND)]),
+        note(110100, PHASED, ldw.ENTRANCE_TANK, str(AEGIS)),
         {"t": 120000, "e": "end", "out": "kill"},
     ]
 
@@ -575,15 +581,16 @@ class EntranceOwner(unittest.TestCase):
 
     def test_the_load_counts_other_live_adds_on_each_tank_at_the_first_sighting(self):
         loads = [row[6] for row in ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))]
-        self.assertEqual(loads, [{BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 0}])
+        self.assertEqual(loads, [{BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 0},
+                                 {AEGIS: 1}])
 
     def test_owners_count_the_fewest_and_the_ties(self):
         rows = ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))
-        self.assertEqual(ldw.entrance_owners(rows), (2, 1, {BULWARK: 1, AEGIS: 2}))
+        self.assertEqual(ldw.entrance_owners(rows), (3, 1, {BULWARK: 1, AEGIS: 3}))
 
     def test_adds_section_prints_the_owner_total_and_each_load(self):
         text = printed(ldw.show_adds, self.trace)
-        self.assertIn("entrance adds 3, on the tank holding fewest 2 (1 tied): Bulwark (low) 1, Aegis (high) 2", text)
+        self.assertIn("entrance adds 4, on the tank holding fewest 3 (1 tied): Bulwark (low) 1, Aegis (high) 3", text)
         self.assertIn("entrance fanatic 0:50.000: its tank Bulwark holding 0 (Aegis 2);", text)
         self.assertIn("entrance adherent 1:00.000: its tank Aegis holding 2 (Bulwark 0);", text)
 
