@@ -3,7 +3,7 @@
 
     lady_deathwhisper.py <file>              every section
     lady_deathwhisper.py <file> --phases     ldw.phase: 1 while Mana Barrier holds, 2 once it breaks
-    lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, ranged picks
+    lady_deathwhisper.py <file> --barrier    phase 1: the break, her mana drain with and without adds, picks by role
     lady_deathwhisper.py <file> --pickup     phase 2: each span with her off a tank, the ldw.pickup tank, her kills
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
@@ -30,8 +30,8 @@ What the generic views miss here:
   tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
   last hit was her melee swing inside the span.
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
-  the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `pickup` her for the tank going to take her, `loose`, `threat` and
-  `held` a tank's add, `skull` a player's mark.
+  the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `pickup` her for
+  the tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -923,7 +923,7 @@ def show_healers(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
-    ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, ranged picks",
+    ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, picks by role",
      show_barrier),
     ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee", show_pickup),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),

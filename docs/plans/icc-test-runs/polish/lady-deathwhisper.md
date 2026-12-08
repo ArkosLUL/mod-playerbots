@@ -139,9 +139,10 @@ target and nothing ranked below it is both independent and small.
   before the first tank death and fanatics 21-23% (deformed 0-2%).
 - Decision 41: 25H healers stood at a median x -581 (y 2206-2213), 54 yd from
   her and about 35 yd from each door stand; in icch5 and icch2 at (-575, 2209),
-  39-41 yd from both. `PartyMemberToHeal` picks only within `HealDistance`
-  38.5 yd, so nothing walked them to a tank just past it. A
-  tank holding adds had no healer in 40 yd A 13%, B 22%, C 10% of the time
+  39-41 yd from both. Past `HealDistance` 38.5 yd `PartyMemberToHeal` adds
+  30 to health, so a tank there drew no healer unless under 70% and 30 points
+  below everyone nearer. A tank holding adds had no healer in 40 yd A 13%,
+  B 22%, C 10% of the time
   (2.9-3.3 of 4 on average); the first tank to die averaged under 2 over its
   last 10 s in icch5 (1.6), icch2 (0.8), icch27 (0.0, its healer dead),
   icch20 (2.0) and icch29 (2.0).
