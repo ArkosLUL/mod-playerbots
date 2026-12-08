@@ -435,7 +435,6 @@ def swap_pull() -> list[dict]:
 
 
 def taker_pull() -> list[dict]:
-    # Bulwark dies at 10 s, Strike holds him, Aegis is named the taker at 12 s and takes him at 14 s.
     return pull()[:3] + [
         note(100, 0, "rf.kiter", str(AEGIS)), note(100, 0, "rf.taker", "0"), note(12000, 0, "rf.taker", str(AEGIS)),
         note(12200, 0, "rf.kiter", str(STRIKE)),
@@ -452,7 +451,7 @@ class Tanks(unittest.TestCase):
         self.assertEqual(rf.taker_rows(load(swap_pull())), [])
 
     def test_section_names_the_taker(self):
-        self.assertIn("  taker Aegis at 0:12.000 for 0:08.000 (off the tanks since 0:10.000), held him at 0:14.000\n",
+        self.assertIn("  taker Aegis at 0:12.000 for 8.0 s (off the tanks since 0:10.000), held him at 0:14.000\n",
                       printed(rf.show_tanks, load(taker_pull())))
 
     def test_rows_time_the_opening_tank_kiting_and_the_spans_on_others(self):

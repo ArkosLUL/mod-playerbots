@@ -851,8 +851,8 @@ def show_tanks(trace: Trace) -> None:
     for row in taker_rows(trace):
         lost = f"off the tanks since {clock(row['lost'])}" if row["lost"] is not None else "never on a tank"
         held = f"held him at {clock(row['held'])}" if row["held"] is not None else "never held him"
-        print(f"  taker {trace.name(row['taker'])} at {clock(row['start'])} for {clock(row['stop'] - row['start'])}"
-              f" ({lost}), {held}")
+        lasted = (row["stop"] - row["start"]) / 1000
+        print(f"  taker {trace.name(row['taker'])} at {clock(row['start'])} for {lasted:.1f} s ({lost}), {held}")
 
 
 def show_cheats(trace: Trace) -> None:
