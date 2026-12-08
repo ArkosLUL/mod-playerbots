@@ -51,8 +51,10 @@ What the generic views miss here:
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
   her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
   when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
-  (`ldw.entrance`), the hunter on its Misdirection duty (`ldw.md`), the first Misdirection cast after it
-  spawned and its first tank hold. A loss is a victim change from a tank to a non-tank while that tank
+  (`ldw.entrance`) with the other live adds on each tank in the snapshot that first shows it (the tank
+  holding the fewest should own it, the nearer on a tie), the hunter on its Misdirection duty (`ldw.md`),
+  the first Misdirection cast after it spawned and its first tank hold; a line above totals the pull's
+  entrance adds by owner. A loss is a victim change from a tank to a non-tank while that tank
   lived; `hitting it` means the new victim had it targeted. Each fanatic loss also names the tank's own
   `ldw.target` at that moment (`threat` is a held Cult or Deformed Fanatic whose rival threat reached 95%
   of the tank's) and counts the takers whose `ldw.addcap` read 1 in the 6 s before: those pulled it past
@@ -285,7 +287,8 @@ def add_handling(trace: Trace) -> dict:
     [(tank, nearer door stand, yards)] at the first sighting)`;
     `losses`: `(t, add, tank, new victim, new victim targeted it, tank targeted something else)`;
     `deaths`: `(t, victim, add, add held by a tank before)`; `tank_death`: the first tank death or None;
-    `entrance`: `(first seen, add)` per add from the entrance; `holds`: `{add: (t, tank)}` for its first tank.
+    `entrance`: `(first seen, add)` per add from the entrance; `holds`: `{add: (t, tank)}` for its first tank;
+    `loads`: `{entrance add: {live tank: other live adds on it}}` at the add's first sighting.
     Losses and deaths stop at `tank_death`.
     """
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
@@ -293,6 +296,7 @@ def add_handling(trace: Trace) -> dict:
     cutoff = tank_death if tank_death is not None else 1 << 62
     spawn: dict[int, tuple[int, str]] = {}
     tanks_at: dict[int, list[tuple[int, str, int]]] = {}
+    loads: dict[int, dict[int, int]] = {}
     held_at: dict[int, int] = {}
     held_by: dict[int, tuple[int, int]] = {}
     victim: dict[int, int] = {}
@@ -310,6 +314,12 @@ def add_handling(trace: Trace) -> dict:
                 tanks_at.setdefault(when, sorted((tank, *nearest_door(tank_row[1], tank_row[2]))
                                                  for tank, tank_row in rows.items()
                                                  if trace.role(tank) == "tank" and tank_row[5] > 0))
+                if spawn[guid][1] == "entrance":
+                    loads[guid] = {tank: sum(1 for other, other_row in rows.items()
+                                             if other in adds and other != guid and other_row[5] > 0
+                                             and other_row[7] == tank)
+                                   for tank, tank_row in rows.items()
+                                   if trace.role(tank) == "tank" and tank_row[5] > 0}
             now, before = row[7], victim.get(guid)
             victim[guid] = now
             if trace.role(now) == "tank":
@@ -340,7 +350,8 @@ def add_handling(trace: Trace) -> dict:
         deaths.append((death["t"], death["g"], add, held_at.get(add, 1 << 62) <= death["t"]))
     entrance = sorted((when, guid) for guid, (when, point) in spawn.items() if point == "entrance")
     return {"waves": [(when, dict(points), holds, tanks) for when, points, holds, tanks in waves],
-            "losses": losses, "deaths": deaths, "tank_death": tank_death, "entrance": entrance, "holds": held_by}
+            "losses": losses, "deaths": deaths, "tank_death": tank_death, "entrance": entrance, "holds": held_by,
+            "loads": loads}
 
 
 def fanatic_losses(trace: Trace, report: dict) -> tuple[dict[str, int], int]:
@@ -363,7 +374,8 @@ def fanatic_losses(trace: Trace, report: dict) -> tuple[dict[str, int], int]:
 
 def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
     """`(first seen, add, its ldw.entrance tank, [(t, hunter)] ldw.md duties, (t, hunter, tank) of the first
-    Misdirection cast, (t, tank) of the first tank hold)` per entrance add, from `add_handling`'s report.
+    Misdirection cast, (t, tank) of the first tank hold, {tank: adds on it then})` per entrance add, from
+    `add_handling`'s report.
 
     Duties and casts count from the add's first sighting to its first tank hold, or 20 s with none.
     """
@@ -380,8 +392,30 @@ def entrance_misdirects(trace: Trace, report: dict) -> list[tuple]:
         duty = sorted((start, hunter) for hunter, spans in duties.items() for value, start, finish in spans
                       if value != "0" and start <= stop and finish >= when)
         cast = next((row for row in casts if when <= row[0] <= stop), None)
-        out.append((when, add, owner, duty, cast, hold))
+        out.append((when, add, owner, duty, cast, hold, report["loads"].get(add, {})))
     return out
+
+
+def entrance_owners(rows: list[tuple]) -> tuple[int, int, dict[int, int]]:
+    fewest = ties = 0
+    owned: dict[int, int] = collections.Counter()
+    for _, _, owner, _, _, _, load in rows:
+        if not owner:
+            continue
+        owned[owner] += 1
+        if owner in load and load[owner] == min(load.values()):
+            fewest += 1
+            if list(load.values()).count(load[owner]) > 1:
+                ties += 1
+    return fewest, ties, dict(owned)
+
+
+def door_sides(trace: Trace) -> dict[int, str]:
+    sides: dict[int, str] = {}
+    for rec in trace.of("note"):
+        if rec.get("k") == DOOR and rec.get("txt") in ("low", "high"):
+            sides.setdefault(rec.get("g"), rec["txt"])
+    return sides
 
 
 def barrier_drain(trace: Trace) -> dict:
@@ -618,10 +652,7 @@ def healer_cover(trace: Trace) -> dict:
 def tank_load(trace: Trace) -> list[tuple[int, str, int, int, int]]:
     cut = first_tank_death(trace)
     cut = cut if cut is not None else pull_end(trace)
-    sides: dict[int, str] = {}
-    for rec in trace.of("note"):
-        if rec.get("k") == DOOR and rec.get("txt") in ("low", "high"):
-            sides.setdefault(rec.get("g"), rec["txt"])
+    sides = door_sides(trace)
     kinds = {guid: ADDS[entry] in FANATICS for guid, entry in trace.entries.items() if entry in ADDS}
     load: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
     last = None
@@ -928,13 +959,22 @@ def show_adds(trace: Trace) -> None:
               + (f"; tanks {standing}" if standing else ""))
     if len(report["waves"]) > WAVES_SHOWN:
         print(f"  ... {len(report['waves']) - WAVES_SHOWN} more wave(s)")
-    for when, add, owner, duty, cast, hold in entrance_misdirects(trace, report)[:ENTRANCE_SHOWN]:
+    entrance = entrance_misdirects(trace, report)
+    if entrance:
+        fewest, ties, owned = entrance_owners(entrance)
+        sides = door_sides(trace)
+        spread = ", ".join(f"{trace.name(tank)} ({sides.get(tank, '?')}) {count}"
+                           for tank, count in sorted(owned.items()))
+        print(f"  entrance adds {len(entrance)}, on the tank holding fewest {fewest} ({ties} tied): {spread or 'none'}")
+    for when, add, owner, duty, cast, hold, load in entrance[:ENTRANCE_SHOWN]:
         kind = ADDS.get(trace.entries.get(add), "?")
+        others = ", ".join(f"{trace.name(tank)} {held}" for tank, held in sorted(load.items()) if tank != owner)
+        holding = (f" holding {load[owner]}" + (f" ({others})" if others else "")) if owner in load else ""
         duty_text = ", ".join(f"{trace.name(hunter)} +{(start - when) / 1000:.1f} s" for start, hunter in duty)
         cast_text = (f"cast by {trace.name(cast[1])} on {trace.name(cast[2])} +{(cast[0] - when) / 1000:.1f} s"
                      if cast else "no Misdirection cast")
         hold_text = (f"held by {trace.name(hold[1])} +{(hold[0] - when) / 1000:.1f} s" if hold else "never held")
-        print(f"  entrance {kind} {clock(when)}: its tank {trace.name(owner) if owner else 'none'};"
+        print(f"  entrance {kind} {clock(when)}: its tank {trace.name(owner) if owner else 'none'}{holding};"
               f" duty {duty_text or 'none'}; {cast_text}; {hold_text}")
     losses = report["losses"]
     hitting = sum(1 for loss in losses if loss[4])

@@ -477,3 +477,84 @@ Shadow Cleave on bystanders.
   melee in a pile on one tank find no spot in reach (`blocked`).
 - 25N: 92 bystander hits over 126 pull-minutes, no death; A 10, B 10, C 10
   clean.
+
+## Round 7 (`b377e9b0b`)
+
+**Read.** `w140-lady-deathwhisper-25n-job1.md`,
+`w140-lady-deathwhisper-25h-job2.md`; `--adds`, `--kicks` and `--barrier`
+over all 60 traces, and the 30 25H traces of `42a171ef9` for the bolts;
+scratch scripts for deaths by blow split by phase and the first tank death,
+each tank's adds up to it, the dying tank's last 10 s by source and the heals
+on it, healer cover and heal targets, spawns per door, every adherent's bolt
+(landed, kicked, kickers in reach) and kicks on shrouded adherents by school.
+
+**Deaths.** 25N: 30 kills, 0-5 deaths, 37 in all (fanatic melee 13,
+Necrotic Strike 3, the rest player and pet spells, Consecration 4 and Maul 3
+the most); no Deathchill Bolt death. 25H: 30 wipes, 29-33 deaths; by blow
+fanatic melee 353, adherent melee 109, Shadow Cleave 96, her melee 90,
+Deathchill Bolt 59, Frostbolt Volley 31, Necrotic Strike 28, Vengeful Blast
+24, Deathchill Blast 19, Shadow
+Bolt 19. Non-tank deaths before the first tank death: phase 1 117 (fanatic
+melee 52), phase 2 59.
+
+**Picked.** Failure 1, the first tank death in phase 1; this round takes its
+bolt share, a bug against the doc's counter ("Interrupt").
+
+- The dying tank's last 10 s, summed over 30: Deathchill Bolt 519k and
+  adherent melee 469k behind fanatic melee 1570k; the high door's tank (2.64
+  adherents on it) died first in 18 of 21 phase 1 tank deaths.
+- Bolts before the first tank death: 1731 (18.4 a minute), 1618 on a tank,
+  1468 landed (85%), 166 kicked (10%). On `42a171ef9`: 3.3 a minute, 79 of 167
+  kicked (47%).
+- Root cause: the counter was generic, the bot on an adherent kicks its bolt
+  (doc row "melee and hunters take adherents first"). Decision 42 took melee
+  off adherents in phase 1 (1-20% of melee picks) and decision 29 keeps heroic
+  ranged on her, so no bot had an adherent as target, and the generic
+  interrupts only kick the bot's own target. A bot with a kick stood in reach
+  of 1610 of 1730 casts (melee within 5 yd of 877).
+- Shroud: on shrouded adherents physical kicks stopped 47 of 48 bolts, spell
+  kicks 48 of 97; on bare ones magic 159 of 166, physical 82 of 82. The doc's
+  "shrouded ones can't be kicked" was wrong.
+
+**Fix.**
+
+- `LdwUpdateBoltKicks` (`DeathwhisperInterrupts.cpp`), from the tick every
+  100 ms: each Cult or Reanimated Adherent casting a Deathchill Bolt with no
+  duty, lowest guid first, goes to the lowest-guid free bot with a kick ready
+  in reach (`LdwReadyInterrupt`); free is alive, undominated, not mid-cast, on
+  no kick or CC duty and, once the barrier is down, without a kick in reach of
+  her. The duty drops with the cast or once the holder can't kick. Probe
+  `ldw.kick` (bot to adherent, `0` released), state `kickDuty`.
+- `LdwReadyInterrupt` tries only physical kicks (Kick, Pummel, Shield Bash) on
+  a shrouded adherent. Review: a Reanimated one was first held to them too,
+  but 71234 is -100% magic damage taken, not an immunity, so it isn't.
+- Node `icc lady deathwhisper bolt kick` at `ACTION_RAID + 7.5`, above the
+  cleave stand; a plain action, so no brake or shade-cast multiplier holds it.
+  Every difficulty, both phases.
+- Reader: `--kicks` counts the bolts up to the first tank death (on a tank,
+  landed, kicked, under `ldw.kick`, kicked by its holder, kicks by spell);
+  `--adds` adds the dying tank's last 10 s by source with the healing that
+  landed, and each tank's average fanatics and adherents held up to then;
+  `--summary` caps waves at 5, entrance adds at 3, blasts at 4 (1.9-3.3 KB
+  over the 60 pulls). Six tests. Shared code: none.
+
+**Next window should show.**
+
+- 25H `--kicks`: well over 10% of bolts kicked and well under 85% landed
+  before the first tank death, `ldw.kick` on most of them, its holder doing
+  most kicks; Deathchill Bolt deaths under 59.
+- 25H `--adds`: the dying tank's Deathchill Bolt share of its last 10 s down;
+  the first tank death later than a median 3:22, fewer than 21 of 30 in
+  phase 1; more pulls reaching phase 2 than 16.
+- 25N: at least 8 clean per composition; the kick node must not pull melee
+  off fanatics (`--barrier` melee picks still mostly fanatic).
+
+**Previous fix verdict (R6).** Works in every composition, kept.
+
+- Decision 42 (melee fanatics first): 25H melee phase 1 picks fanatic 68-89%,
+  adherent 1-20% (64-68% adherent on `42a171ef9`); fanatic melee deaths 18.6
+  to 11.8 a pull, Shadow Cleave 6.7 to 3.2; the first tank death median 1:18
+  to about 3:22, in phase 1 21 of 30 instead of 30.
+- Decision 41 (healer stand): a 25H tank holding adds had no healer in 40 yd
+  0-15% of the time (10-22% before; one pull 44%, its tank dead at 0:21).
+- 25N: A 10, B 10, C 10 clean, no Deathchill Bolt death.

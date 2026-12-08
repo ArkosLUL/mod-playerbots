@@ -10,8 +10,9 @@ shade blasts with the cast that pinned each victim; a third the barrier's break,
 a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
-Deathchill Bolts with their landing, kick and `ldw.kick` holder; the shared v14 fixture shows every section
-reads empty on a trace that is not hers.
+Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
+the adds on every tank when it spawned; the shared v14 fixture shows every section reads empty on a trace
+that is not hers.
 """
 from __future__ import annotations
 
@@ -195,7 +196,7 @@ class SyntheticPull(unittest.TestCase):
 
     def test_an_entrance_add_pairs_its_tank_duty_and_misdirection(self):
         rows = ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))
-        self.assertEqual(rows, [(5500, ADHERENT, BULWARK, [(5700, BRAMBLE)], (6000, BRAMBLE, BULWARK), None)])
+        self.assertEqual(rows, [(5500, ADHERENT, BULWARK, [(5700, BRAMBLE)], (6000, BRAMBLE, BULWARK), None, {})])
         self.assertIn("entrance adherent 0:05.500: its tank Bulwark; duty Bramble +0.2 s;"
                       " cast by Bramble on Bulwark +0.5 s; never held", printed(ldw.show_adds, self.trace))
 
@@ -537,6 +538,54 @@ class TankLoad(unittest.TestCase):
     def test_no_bolt_reads_as_such(self):
         self.assertIn("no adherent began one before the first tank death at 0:20.000",
                       printed(ldw.show_kicks, load(pull())))
+
+
+TIED = 8005
+HEAVY = 8006
+
+
+def entrance_pull() -> list[dict]:
+    def rows(door_hp: float) -> list[tuple]:
+        return [(BULWARK, -598.0, 2179.0, 100.0, BOSS), (AEGIS, -598.0, 2243.0, 100.0, FANATIC),
+                (FANATIC, -599.0, 2244.0, door_hp, AEGIS), (ADHERENT, -599.0, 2245.0, door_hp, AEGIS)]
+
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": TIED, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": HEAVY, "en": 37949, "n": "Cult Adherent"},
+        note(100, BULWARK, ldw.DOOR, "low"),
+        note(100, AEGIS, ldw.DOOR, "high"),
+        snap(5000, rows(100.0)),
+        snap(50000, rows(100.0) + [(LATE, -524.0, 2212.0, 100.0, BULWARK)]),
+        note(50100, LATE, ldw.ENTRANCE_TANK, str(BULWARK)),
+        snap(60000, rows(100.0) + [(HEAVY, -524.0, 2212.0, 100.0, MEND)]),
+        note(60100, HEAVY, ldw.ENTRANCE_TANK, str(AEGIS)),
+        snap(100000, rows(0.0) + [(TIED, -524.0, 2212.0, 100.0, MEND)]),
+        note(100100, TIED, ldw.ENTRANCE_TANK, str(AEGIS)),
+        {"t": 120000, "e": "end", "out": "kill"},
+    ]
+
+
+class EntranceOwner(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(entrance_pull())
+
+    def test_the_load_counts_other_live_adds_on_each_tank_at_the_first_sighting(self):
+        loads = [row[6] for row in ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))]
+        self.assertEqual(loads, [{BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 2}, {BULWARK: 0, AEGIS: 0}])
+
+    def test_owners_count_the_fewest_and_the_ties(self):
+        rows = ldw.entrance_misdirects(self.trace, ldw.add_handling(self.trace))
+        self.assertEqual(ldw.entrance_owners(rows), (2, 1, {BULWARK: 1, AEGIS: 2}))
+
+    def test_adds_section_prints_the_owner_total_and_each_load(self):
+        text = printed(ldw.show_adds, self.trace)
+        self.assertIn("entrance adds 3, on the tank holding fewest 2 (1 tied): Bulwark (low) 1, Aegis (high) 2", text)
+        self.assertIn("entrance fanatic 0:50.000: its tank Bulwark holding 0 (Aegis 2);", text)
+        self.assertIn("entrance adherent 1:00.000: its tank Aegis holding 2 (Bulwark 0);", text)
 
 
 class EveryView(unittest.TestCase):

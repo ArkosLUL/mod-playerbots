@@ -92,8 +92,9 @@ it is within 12 yd of the bot or its target.
   dodged. With one bot tank (the other a human, dead or dominated) that tank owns both sides and stays
   off the doors.
 - **Entrance add** (25-man phase 1, 10H phase 2), told by its summon home: it belongs to the bot tank
-  nearest it when first seen, her tank excluded in phase 2, re-picked when that tank dies, is dominated or
-  becomes her tank (`ldw.entrance`). In phase 1 that tank, not the side rule, picks it up.
+  with the fewest other adds on it when first seen, the nearer on a tie, her tank excluded in phase 2,
+  re-picked the same way when that tank dies, is dominated or becomes her tank (`ldw.entrance`). In
+  phase 1 that tank, not the side rule, picks it up.
 - **Misdirection duty** (`ldw.md`), only on an entrance add no tank has held yet: the bot hunter nearest
   it with Misdirection ready and no shade on it. It targets the add (`ldw.target` `entrance`), stops an
   Auto Shot on anything else, casts Misdirection on the add's tank, then shoots the add, Steady Shot while
@@ -151,7 +152,7 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 | No tank stand at the torches: each tank meets its side's adds where they come | Warcraft Tavern stands the tanks at the torches to break casters' sight, which a bot can't plan | navprobed stands at the posts (see [Line of sight](#line-of-sight)) |
 | Phase 1 tanks wait between waves 24 yd in front of their side's middle door | The user. On her they stood 50-60 yd from the doors, a taunt per 8 s met 3-4 adds a side, and adds stayed on non-tanks about 9 s (25N 6 s). A spawn point sees only its own door | wait on her; at the middle spawn point |
 | No door stand in phase 2 | The tank she isn't on keeps her threat level on heroic and stays in taunt range on normal | heroic phase 2 waves at the door |
-| A hunter Misdirects the entrance add onto the bot tank nearest it | The user: it walks in behind the raid, inside its path, and was a far tank's | the y-side tank's pickup |
+| A hunter Misdirects the entrance add onto the bot tank with the fewest adds on it, the nearer on a tie | The user: it walks in behind the raid, inside its path, and was a far tank's. The nearer tank alone was the high door's in 88 of 134 25H spawns on `b377e9b0b`, the side already taking two adherents a wave, whose tank died first in 18 of 21 phase 1 tank deaths | the y-side tank's pickup; the nearer tank |
 | Phase 1 holds the generic Misdirection on the main tank | It fired at the wave spawn (4.4 s after the entrance add on `fbd076c73`, `631_100`), sending a random add's threat to the main tank and spending the duty's cooldown | generic on |
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | No phase 2 drag: she is tanked where she stands | Wowhead drags her to each heroic wave's side; the free tank takes the add instead | the drag |
@@ -242,14 +243,14 @@ and 25H first, the 10-man checks after.
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
 C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10), `6e1e78f04` (A 10, B 10, C 10),
-`42a171ef9` (30 of 30) and `b377e9b0b` (30 of 30).
+`42a171ef9`, `b377e9b0b` and `6e62e1cd2` (30 of 30 each).
 
 **Barrier.** Until mod-dungeon-scale's local commit `1092464`, its creature reset (`ResetCreatureIfNeeded`)
 kept mana as `GetPower / GetMaxPower`, an integer division that zeroed any mana not full, so her next hit
 ended phase 1 (41 of 60 pulls on `6e1e78f04`, at 0:17-0:33). From `42a171ef9` no pull broke early: 25N
 phase 1 drains to a break at 2:41-4:19 (median 2:50), kills at 3:58-5:52; 25H drains a median 0.27-0.35%
 a second per composition, so it needs about 5 min of phase 1: on `42a171ef9` no 25H pull lasted that long,
-on `b377e9b0b` 16 of 30 broke it, at 3:50-5:26.
+on `b377e9b0b` 16 of 30 broke it, at 3:50-5:26, on `6e62e1cd2` 13, at 3:44-5:21.
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -259,17 +260,20 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H first tank death: on `b377e9b0b` at 0:21-8:33 (median about 3:22; 1:18 on `42a171ef9`), 21 of 30
-   in phase 1, the high door's tank in 18 of those. Over their last 10 s the 30 dying tanks took fanatic
-   melee 1570k, Deathchill Bolt 519k, adherent melee 469k, Necrotic Strike 367k, Shadow Cleave 233k, and
-   166 of 1731 bolts before it were kicked. The [bolt kicks](#bolt-kicks) answer the bolts (`--kicks`).
-2. The high door's tank holds more up to then: 2.64 adherents and 0.76 fanatics on average against the
-   low's 1.35 and 0.89 (`--adds` `held until`). The high door spawns two adherents a wave, and the entrance
-   add goes to the nearer tank, the high one in 88 of 134 (its stand 0.6 yd nearer).
-3. 25H phase 2, reached in 16 of 30 on `b377e9b0b`: her melee 90 deaths; at the break the pickup tank
-   stood 16-65 yd off her.
-4. 25H on `b377e9b0b`: fanatic melee 353 deaths, adherent melee 109, Shadow Cleave 96 (559, 28 and 201
-   on `42a171ef9`), most after the first tank death.
+1. 25H first tank death: on `6e62e1cd2` at 0:19-9:17 (median about 3:32; 3:22 on `b377e9b0b`, 1:18 on
+   `42a171ef9`), 21 of 30 in phase 1, the high door's tank in 15 of those (18 on `b377e9b0b`); fanatic
+   melee led the dying tank's last 10 s in 17 of the 21, and of the 17 seen under 35% (the defensive
+   valve) the median lived 3.6 s more. The [bolt kicks](#bolt-kicks) took the bolts
+   off it: before it 1191 of 1727 kicked and 507 landed, against 166 and 1468 of 1731 on `b377e9b0b`.
+2. The high door's tank holds more up to then: on `6e62e1cd2` 2.05 adherents and 0.80 fanatics on
+   average against the low's 1.17 and 0.78 (`--adds` `held until`; 2.64, 0.76, 1.35, 0.89 on
+   `b377e9b0b`). The high door spawns two adherents a wave, and the nearer-tank rule gave the high tank
+   115 of 174 entrance adds, 52 of them while it held more adds than the low; the fewest-adds rule
+   answers it (`--adds` `entrance adds`).
+3. 25H phase 2, reached in 13 of 30 on `6e62e1cd2`: her melee 64 deaths, Frostbolt Volley 50; on
+   `b377e9b0b` the pickup tank stood 16-65 yd off her at the break.
+4. 25H on `6e62e1cd2`: fanatic melee 323 deaths, adherent melee 137, Shadow Cleave 85 (353, 109, 96 on
+   `b377e9b0b`), most after the first tank death.
 5. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
@@ -304,8 +308,10 @@ Dominate Mind, its duty, every control aura with its offset and the time free of
 (each Frostbolt and its interrupter; up to the first tank death the adherents' Deathchill Bolts: on a
 tank, landed, kicked, under `ldw.kick` and kicked by its holder, kicks by spell), `--dodges`,
 `--defensives`, `--brake` (both caps), `--adds` (in `--summary`: the first 5 waves, each with its spawn
-points, time to the first tank hold and each tank's distance to the nearer door stand; the first 3
-entrance adds, each with its tank, duty hunter, first Misdirection cast and first tank hold; adds lost by
+points, time to the first tank hold and each tank's distance to the nearer door stand; the pull's
+entrance adds by tank, and how many went to the tank holding the fewest other adds when first seen; the
+first 3, each with its tank, the adds on each tank then, duty hunter, first Misdirection cast and first
+tank hold; adds lost by
 a tank, per fanatic loss the tank's pick and whether the taker was capped in the 6 s before, non-tank
 deaths to adds never held or lost, all up to the first tank death, which names that tank, the healers
 within 40 yd over its last 10 s, its damage taken then by source and the healing that landed; each
