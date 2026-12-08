@@ -43,7 +43,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `suppresser`, `zombie`, `worm`, `abomination`, `archmage`) or
+  abomination), the tier (`skeleton`, `worm`, `suppresser`, `zombie`, `abomination`, `archmage`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
@@ -97,7 +97,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "suppresser", "zombie", "worm", "abomination", "archmage", "none")
+TIERS = ("skull", "owned", "skeleton", "worm", "suppresser", "zombie", "abomination", "archmage", "none")
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"

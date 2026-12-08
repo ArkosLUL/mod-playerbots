@@ -41,11 +41,11 @@ int8 TierOf(uint32 entry)
     {
         case NPC_BLAZING_SKELETON:
             return 0;
-        case NPC_SUPPRESSER:
-            return 1;
-        case NPC_BLISTERING_ZOMBIE:
-            return 2;
         case NPC_ROT_WORM:
+            return 1;
+        case NPC_SUPPRESSER:
+            return 2;
+        case NPC_BLISTERING_ZOMBIE:
             return 3;
         case NPC_GLUTTONOUS_ABOMINATION:
             return 4;
