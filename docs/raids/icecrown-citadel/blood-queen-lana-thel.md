@@ -179,7 +179,7 @@ tank spot and her), the main tank and mirror on their stands, any role, attacks 
 opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it flees a
 shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), Death Grip (it shares her
 taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self or any
-healer) and the class Fear Ward on the main tank blocked.
+healer), the class Fear Ward on the main tank and its Divine Shield blocked.
 
 ## Decisions
 
@@ -201,6 +201,10 @@ healer) and the class Fear Ward on the main tank blocked.
   through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest. The
   class node warding the main tank would spend that ward first: it took the keeper's in 56 of 60 pulls
   on `98994c87b`.
+- No Divine Shield on the main tank: the core skips an immune victim on her threat list, so she turns on
+  the next player on it, a damage dealer, for up to 12 s, Blood Mirror following her victim (on
+  `b377e9b0b` 30 25H deaths to her melee and the link that way, in 9 of 30 pulls). Lay on Hands and
+  Divine Protection keep her.
 - One priest keeps its ward for the first shadows carrier a fear catches mid-trail, at any fear (the
   ICC answers): at 25-man the second fear's (the first lands after the trail), at 10-man, walking 3 s
   sooner on the same shadows timer, the first's. Fear Ward's 3 min cooldown leaves the other priests
@@ -298,31 +302,34 @@ tank, and second-fear carriers dead within 12 s fell to 25N 1, 25H 3. On `71b843
 B 9, C 9 (both wipes at Berserk, her at 1.9% and 10.4%), kills 5:04-5:25; 25H 0 kills of 30, wipes
 4:36-5:53, the best two with 25 alive at 5:00 and her at 5-8% at Berserk; the 10-man jobs cut short by
 a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1.5 others (from
-2.1-2.2), and raid cooldowns went at the pull or the first Whirl, none left for the second.
+2.1-2.2), and raid cooldowns went at the pull or the first Whirl, none left for the second. On
+`b377e9b0b`: 25N clean A 9, B 9, C 9 (an A kill with 23 deaths, a B and a C wipe); 25H 0 of 30, wipes
+3:44-5:58, the best 3.8% short at Berserk; 10H 0 of 30, median wipe 3:58; the 10N check passed on
+`42a171ef9`. There the Whirl covers cut 25H deaths within 12 s of the second Whirl to 1.6 per pull
+(from 4.5), and more players lived at 4:30 in every design.
 
-**Open**, ranked (deaths on `71b843665`):
+**Open**, ranked (deaths on `b377e9b0b`, 25N / 25H / 10H):
 
-1. Shroud of Sorrow (25N 50, the two Berserk wipes; 25H 362): 25H healers run dry at 2:03-4:07
-   (`--mana`), and the raid falls after the second Whirl (3:59), 4.5 players per pull within 12 s.
-   Raid cooldowns are saved for the Whirls since this build (`--covers`).
-2. Blood Mirror once the mirror dies (25N 3, 25H 156): a damage-dealer mirror takes over and dies, and
-   the link walks on through the raid. At 25H 5 of 30 mirrors died at 0:06-0:07 to two mirrored hits
-   while healers walked to their nodes.
-3. Twilight Bloodbolt at 25H: the Whirl's 89, her regular bolt 53, Splash 56.
-4. Her melee 25H 102 and Delirious Slash 32: tanks and mirrors with healers dry.
-5. Swarming Shadows (25N 5, 25H 49): at 25H's second fear 5 carriers feared with no ward died within
-   12 s, the keeper alive with its ward unspent.
-6. Damage: 25H pulls alive at 5:00 still end 5-8% short at Berserk; 25H ranged sit braked up to
-   38-69 s per pull. 25N wipes are Berserk at 1.9-10.4%. `--pace` judges it.
+1. Shroud of Sorrow (50 / 372 / 151): the 25H raid falls at 4:00-5:30, healers dry from 2:10-4:50
+   (`--mana`); Shroud is 69% of the damage it takes before 4:00.
+2. Blood Mirror (18 / 197 / 32): at 25H the mirror tank dies first (4:14-4:26 in 9 of 30 pulls), its
+   healers spending few casts on it, and the link walks on through the raid.
+3. Her melee (10 / 106 / 34) and Delirious Slash (2 / 43 / 11): on `b377e9b0b` the main tank's
+   Divine Shield turned her on the raid in 9 of 30 25H pulls, blocked since (`--loose`).
+4. Twilight Bloodbolt: regular 3 / 61 / 25, the Whirl's 2 / 32 / 25, Splash 7 / 58 / 9.
+5. Swarming Shadows (10 / 45 / 43): at 10H the first fear catches a carrier with no guard, and the
+   10-man roster's lone priest keeps no ward.
+6. Damage: the best 25H pulls end 3-6% short at Berserk; 25H ranged sit braked up to 38-69 s per pull
+   (`71b843665`). `--pace` judges it.
 7. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`): an enhancement shaman's Feral Spirit summoned on the floor below the dais edge, a
    feared hunter pet off the bowl.
 
-**Next pulls should show:** `--covers` no raid cooldown outside a Whirl before the last one, at 25
-Aura Mastery and Divine Sacrifice at the second Whirl with `bql.coversave` at the first, at 10 the
-2 min covers at both; 25H deaths within 12 s of the second Whirl under 4.5 per pull, of the first no
-worse than 0.7; `--pace` 25H players alive at 4:30 up, 25N kills no later (median 5:14); 25N still 8 of
-10 clean per design; `--fear` the keeper's ward on the second fear's carrier at 25-man, the first's at
+**Next pulls should show:** `--loose` no stretch under the main tank's Divine Shield, 25H deaths to her
+melee and Blood Mirror down; `--defensives` Divine Protection or Lay on Hands where it bubbled; 25N
+still 8 of 10 clean per design, kills no later (median 5:14); `--covers` no raid cooldown outside a
+Whirl before the last one, at 25 Aura Mastery and Divine Sacrifice at the second Whirl with
+`bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the keeper's ward on the second fear's carrier at 25-man, the first's at
 10-man; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at +0.2 to
 +1.0 s freeing most of its feared party. Also:
 `--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
@@ -373,5 +380,7 @@ the last bolt landed, splashes before and after that, players hit twice, deaths 
 `--splash` (per regular Twilight Bloodbolt volley: whether she moved over the second before, each
 bolt's target with its group and the players its splash hit; the mean on melee and on the rest, the
 hits on the main tank or mirror, deaths to a bolt or splash outside the Whirls), `--defensives`,
+`--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank` main tank then, alive,
+dead or under Divine Shield, Hand of Protection or Ice Block, deaths to her melee or Blood Mirror),
 `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one; those cast outside a
 Whirl), `--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.

@@ -161,6 +161,12 @@ bool IsBqlOpeningHold(PlayerbotAI* botAI)
     return st && OpeningHold(*st, botAI->GetBot());
 }
 
+bool IsBqlMainTank(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && RoleOf(*st, botAI->GetBot()) == TankRole::Main;
+}
+
 char const* GetBqlTankStance(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);

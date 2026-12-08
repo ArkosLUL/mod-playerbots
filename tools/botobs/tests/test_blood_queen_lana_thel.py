@@ -7,6 +7,7 @@ a trace that is not the Blood-Queen rather than raising.
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import io
 import json
@@ -539,6 +540,54 @@ class Defensives(unittest.TestCase):
         self.assertEqual(printed(bql.show_defensives, load(pull())), (
             "DEFENSIVES\n"
             "  1:00.000  Bulwark     0:06.000  offered shield wall; cast Shield Wall +1.0s\n"))
+
+
+def struck(when: int, victim: int) -> dict:
+    return {"t": when, "e": "snap", "u": [[QUEEN, 4630.0, 2769.0, 401.7, 0.0, 60.0, 0.0, victim]]}
+
+
+def loose() -> list[dict]:
+    # Bulwark bubbles and she turns on Arcane, then Shiv; a Bloodbolt death in there is no loose blow.
+    return [
+        struck(80000, BULWARK),
+        aura(80400, BULWARK, 642),
+        struck(80500, ARCANE),
+        struck(81000, ARCANE),
+        {"t": 81200, "e": "death", "g": ARCANE, "killer": QUEEN, "rewind": [[81200, QUEEN, 0, 30000]]},
+        struck(81500, SHIV),
+        {"t": 81800, "e": "death", "g": MEND, "killer": QUEEN, "rewind": [[81800, QUEEN, 71818, 9000]]},
+        {"t": 82000, "e": "death", "g": SHIV, "killer": BULWARK, "rewind": [[82000, BULWARK, 70821, 12000]]},
+        struck(82500, BULWARK),
+        aura(92400, BULWARK, 642, 1),
+        {"t": 149000, "e": "death", "g": BULWARK, "killer": QUEEN, "rewind": [[149000, QUEEN, 0, 40000]]},
+        struck(149500, AEGIS),
+        struck(150000, ARKOS),
+        struck(150500, 0),
+    ]
+
+
+class Loose(unittest.TestCase):
+    def test_rows(self):
+        self.assertEqual(bql.loose_rows(load(pull() + loose())), [
+            {"start": 80500, "stop": 82500, "held": [ARCANE, SHIV], "main": BULWARK, "alive": True,
+             "immune": "Divine Shield", "deaths": collections.Counter({"melee": 1, "Blood Mirror": 1})},
+            {"start": 150000, "stop": 150500, "held": [ARKOS], "main": BULWARK, "alive": False, "immune": None,
+             "deaths": collections.Counter()},
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_loose, load(pull() + loose())), (
+            "LOOSE\n"
+            "  2 stretch(es) she struck a player who is no tank: whom, her bql.tank main tank then and its"
+            " immunity, deaths to her melee or Blood Mirror\n"
+            "\n"
+            "     1:20.500   0:02.000  Arcane (ranged) -> Shiv (melee)  main Bulwark Divine Shield"
+            "  died Blood Mirror 1, melee 1\n"
+            "     2:30.000   0:00.500  Arkos (ranged)  main Bulwark dead\n"))
+
+    def test_tanks_only(self):
+        self.assertEqual(printed(bql.show_loose, load(pull() + [struck(80000, BULWARK)])),
+                         "LOOSE\n  she never struck a player who is no tank\n")
 
 
 def covers() -> list[dict]:
