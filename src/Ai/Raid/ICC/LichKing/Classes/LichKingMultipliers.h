@@ -55,4 +55,16 @@ private:
     std::unordered_map<Action*, uint8> _kinds;
 };
 
+class IccLichKingRedirectMultiplier : public Multiplier
+{
+public:
+    IccLichKingRedirectMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc lich king redirect hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    bool Redirects(Action* action);
+
+    std::unordered_map<Action*, bool> _redirects;
+};
+
 #endif

@@ -8,17 +8,20 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
+#include "HunterActions.h"
 #include "LichKingActions.h"
 #include "LichKingCommon.h"
 #include "LichKingDispels.h"
 #include "LichKingPlague.h"
 #include "LichKingTanks.h"
+#include "LichKingTargets.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
+#include "RogueActions.h"
 #include "ShamanActions.h"
 #include "Timer.h"
 
@@ -136,4 +139,27 @@ float IccLichKingCureHoldMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return kind == CURE_DISEASE || IsLkPlagueCarrier(action->GetTarget()) ? 0.0f : 1.0f;
+}
+
+bool IccLichKingRedirectMultiplier::Redirects(Action* action)
+{
+    auto const cached = _redirects.find(action);
+    if (cached != _redirects.end())
+        return cached->second;
+
+    bool const redirects = dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
+                           dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action) ||
+                           dynamic_cast<CastTricksOfTheTradeAction*>(action);
+    _redirects.emplace(action, redirects);
+    return redirects;
+}
+
+float IccLichKingRedirectMultiplier::GetValue(Action* action)
+{
+    if (!action || !Redirects(action))
+        return 1.0f;
+
+    Creature* boss = GetLkBoss(botAI);
+    Player* holder = GetLkHolder(botAI);
+    return boss && holder && action->GetTarget() == holder && GetLkTarget(botAI) == boss ? 1.0f : 0.0f;
 }
