@@ -101,10 +101,11 @@ instance a bot's saved rti of cross or star goes back to skull for the icon-led 
 once, so a player's later order sticks.
 
 Damage dealer bots run the [threat brake](../README.md#defensive-windows-and-threat-brakes) (`lm.brake`)
-against the top living tank, area spells within his 20.25 yd reach included; a braked bot still takes
-spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot first: he took the rogue
-at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed healers inside him, opening 4
-of the 10H wipes.
+against the top living tank. It also holds area spells and Killing Spree cast from or aimed within his
+20.25 yd reach, and drops Blade Flurry and Sweeping Strikes, which carry its hits on a spike onto him.
+A braked bot still takes spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot
+first: he took the rogue at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed
+healers inside him, opening 4 of the 10H wipes.
 
 ## Coldflame
 

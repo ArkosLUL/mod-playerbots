@@ -24,7 +24,7 @@ bool IccLmBrakeTrigger::IsActive()
 
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
     return bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss ||
-           (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss);
+           (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss) || GetLmBrakeCleaveBuff(botAI);
 }
 
 bool IccLmStandTrigger::IsActive()

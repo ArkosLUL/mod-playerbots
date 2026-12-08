@@ -68,6 +68,12 @@ bool IccLmBrakeStopAction::Execute(Event /*event*/)
         stopped = true;
     }
 
+    if (char const* buff = GetLmBrakeCleaveBuff(botAI))
+    {
+        botAI->RemoveAura(buff);
+        stopped = true;
+    }
+
     return stopped;
 }
 

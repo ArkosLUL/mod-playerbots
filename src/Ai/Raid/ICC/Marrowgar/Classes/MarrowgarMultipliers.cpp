@@ -30,5 +30,10 @@ float IccLmBrakeMultiplier::GetValue(Action* action)
     if (target == boss || (!target && AI_VALUE(Unit*, "current target") == boss))
         return 0.0f;
 
-    return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= LM_COMBAT_REACH ? 0.0f : 1.0f;
+    if (!IsRaidAreaDamage(botAI, action, _splash) && action->getName() != "killing spree")
+        return 1.0f;
+
+    return bot->GetExactDist2d(boss) <= LM_COMBAT_REACH || (target && target->GetExactDist2d(boss) <= LM_COMBAT_REACH)
+               ? 0.0f
+               : 1.0f;
 }

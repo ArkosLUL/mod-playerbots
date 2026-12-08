@@ -133,6 +133,19 @@ bool IsLmBraked(PlayerbotAI* botAI)
     return state && state->brake.count(botAI->GetBot()->GetGUID());
 }
 
+char const* GetLmBrakeCleaveBuff(PlayerbotAI* botAI)
+{
+    static char const* const buffs[] = {"blade flurry", "sweeping strikes"};
+    if (!IsLmBraked(botAI))
+        return nullptr;
+
+    for (char const* buff : buffs)
+        if (botAI->HasAura(buff, botAI->GetBot()))
+            return buff;
+
+    return nullptr;
+}
+
 namespace
 {
 void NoteSpike(Player* bot, char const* rule)

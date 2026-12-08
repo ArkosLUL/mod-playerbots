@@ -173,8 +173,10 @@ on `71b843665` shows none (more redirects at 25).
 the tick) holds a bot at 90% of the top living tank's threat on him, frees it
 under 80% (`lm.brake`); `GetLmTarget` then gives a spike if one is in reach,
 else nothing (`lm.spike` `brake`); `icc lm brake stop` (`ACTION_RAID + 5.5`)
-drops the swing, auto-repeat and current target on him; `icc lm brake`
-multiplier zeroes spells and melee at him and area spells within 20.25 yd;
+drops the swing, auto-repeat and current target on him, and Blade Flurry or
+Sweeping Strikes (they carry its hits on a spike beside him onto him);
+`icc lm brake` multiplier zeroes spells and melee at him, and area spells and
+Killing Spree cast from or aimed within 20.25 yd of him;
 `icc lm brake hold` blocks the generic pickers. Every difficulty: the threat
 race is not heroic-only. Reader: `--brake` (spans, swings at a non-tank with
 every tank alive), and `--slices` counts those swings apart; tests.
