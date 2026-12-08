@@ -154,10 +154,6 @@ Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
         (GrabsBySpell(bot) && !ReadyNucleusHit(botAI, nullptr)))
         return nullptr;
 
-    Creature* empowered = EmpoweredPrince(bot);
-    if (empowered && empowered->GetEntry() == NPC_BPC_KELESETH)
-        return nullptr;
-
     Creature* nucleus = NearestLooseNucleus(st, bot);
     if (!nucleus || bot->GetExactDist2d(nucleus) <= NUCLEUS_HIT_FROM ||
         (!GrabsBySpell(bot) && InGrabReach(bot, nucleus)))

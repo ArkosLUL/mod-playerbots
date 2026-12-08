@@ -475,3 +475,88 @@ at 0:46 alive past 14 s; `--flicks` far under 206 with Dark Command taking
 him back, owner within 5 yd far over 11%; lances on others far under 296 of
 605; ESL deaths under 356; the DK's `--nucleus` prison peak not above the
 warlock's 2-23k. 25N clean A 8, B 9, C 10 kept.
+
+## Round 8 (build `42a171ef9`)
+
+Read: `w139-blood-prince-council-25n-job9.md`, `w139-…-25h-job10.md` (r7);
+all 60 traces `631_<405-536>_blood-prince-council_17967…` by `--standins`,
+`--flicks`, `--lances`, `--nucleus`, `--thefts`; scratch scans of the DK grab
+casts against facing (the nucleus's angle off the caster's orientation at the
+cast), immunity auras on owners, thefts by thief role.
+
+Deaths: 25N Taldaram melee 41, Valanar melee 32, ESL 33 (8 pulls), Flames
+20 (4 pulls), Shadow Lance 2, Kinetic Bomb 1; wipes iccn17 (bear tank to ESL
+at 1:32, the main tank at 2:18, then prince melee) and iccn29 (Flames from
+1:06), both B. 25H ESL 359, Shadow Prison 177, Taldaram melee 142, Valanar
+melee 106, Shadow Lance 54, Kinetic Bomb 38, Flames 35; no kill.
+
+Stop rules: 25N A 9, B 7, C 8, 25H 0 of 30: not polished. Stuck rule
+borderline: ESL is the pick for the fourth round running (r5-r8). Each round
+fixed a different cause and r5-r7 held for theirs; r8's causes are new bugs
+with direct evidence, so this round changes code and asks Q8.
+
+**r7 verdict** (25H `--standins`, `--flicks`, `--lances`): partial at A, B,
+C. A DK DPS stood in first on 30 of 30 and was alive at his first phase on
+26 (warlock 21); where it opened at 0:46 the DK lived past 14 s on 6 of 16
+(warlock 0 of 10). Flicks 206→170 (braked 132→106), owner within 5 yd of him
+11→53% of his hold, lances on others 296 of 605→262 of 632. ESL deaths flat
+356→359: the first DK died holding him on 28 of 30, 22 to his lance, 6 to
+Shadow Prison (its prison peak median 7.6k, max 23k; the warlock's 2-23k).
+25N: a stand-in only after a tank died, a DK where one lived.
+
+**Picked: 25H ESL (359), the stand-in's stacks.** It holds too few nuclei
+when his phase opens. Three causes, all bugs:
+
+1. Death Coil fails on a nucleus behind the DK. `--nucleus` grab cast spans
+   at 25H: DK stand-ins OK 313, FAILED 205; the 25N A DK tank OK 169, FAILED
+   197; bear tanks (Faerie Fire) OK 324, FAILED 6. Of 62 failed DK casts at
+   25H read against facing, 57 had the nucleus behind (over 90° off); of 49
+   OK, 37 in front. The core's Death Coil check wants the target in front
+   and `CastSpell` does not turn the bot (`631_420` Icidai: OK 1, FAILED 6).
+2. Hand of Protection on the stand-in. `hand of protection on party` takes
+   `party member to protect no tank`, the stand-in under a lance; immune to
+   melee, it loses Keleseth and its nuclei to the healers (`631_406` Ichcai,
+   DK, HoP at 1:02.252, dead to his lance at 1:04.538; three more stand-ins
+   dead in the next 28 s).
+3. Pets' splash: of 158 nuclei taken off a living owner at 25H, 82 by pets.
+   A felguard's Cleave on Keleseth takes the nucleus beside him with no cast
+   at it (`631_418` Haadhun 7 thefts every 6 s, `--thefts` casts `-`); hands
+   off holds a pet's attacks on a nucleus, not a cleave off its target.
+
+**Change** (all in `src/Ai/Raid/ICC/BloodPrinces/`):
+
+- `IccBpcNucleusAction::Execute` (`Classes/BloodPrincesActions.cpp`) faces
+  the nucleus (`ServerFacade::SetFacingTo`) before the grab cast.
+- `icc bpc owner protection hold` (`BloodPrincesDefinition.cpp`) blocks
+  `hand of protection on party` while its pick owns a prince
+  (`IsBpcProtectOnOwner`, `Jobs/BloodPrincesDefensives.cpp`).
+- `HoldPetSplash` (`Jobs/BloodPrincesTargets.cpp`, from the tick): a bot's
+  pet within 12 yd of a nucleus other than its victim, or with its victim
+  within 12 yd of one, has its splash autocasts (area or chained: Cleave,
+  Swipe) switched off, and back once clear and at fight end
+  (`ReleasePetSplash`). Algalon's star hold, same core call. `bpc.petsplash`
+  `held`, `free`, `none`.
+
+Same code at 10 and 25, normal and heroic; a human's pet is never touched.
+Shared code: none.
+
+Reader: `--nucleus` grab cast spans by the action's verdict; `--standins`
+Hand of Protection, Divine Shield or Ice Block on a holder; `--thefts` pet
+splash holds. Tests added; not in `--summary`.
+
+Left: tanks' area hits (67 thefts at 25H); a mage stand-in's own Ice Block
+(`631_406` 3:26.472).
+
+**Q8 (stuck rule).** ESL has been the pick four rounds running, each time
+for a newly found cause, and r5-r7 each held for theirs. Strictly read, the
+rule stops the loop on it now. Recommend: waive it for 25H Keleseth while
+each round's fix holds for what it targeted, and stop once a round's fix
+fails.
+
+**Next window should show:** 25H `--nucleus` DK grab casts FAILED near 0
+(was 205 of 534 spans), `--lances` the stand-in at 3 stacks or more for most
+of his first phase, `--standins` no Hand of Protection on a holder and the
+DK alive past 14 s of a 0:46 phase on more than 6 of 16, `--thefts` pet
+thefts near 0 with `bpc.petsplash` `held` in his phases, ESL deaths under
+359. 25N: the A DK tank's FAILED near 0 (was 197 of 366), clean A 9 and C 8
+kept, B back to 8.
