@@ -379,10 +379,11 @@ she struck the raid fell under the main tank's Divine Shield (22 in 9 25H pulls 
 10 s mostly on it (every healer's together 11-13% on `6e62e1cd2`), a paladin's beacon mostly on the main
 tank, the 25H mirror dying later (medians above) with fewer Blood Mirror deaths and the main tank no
 sooner (25H medians A 5:30, B 3:44, C 4:28); `--bites` damage dealers handed higher by damage done
-(median rank 9-10 of 14-15 at 25N, 7-9 of 11-14 at 25H on `b377e9b0b`) and `--pace` her health at 5:00 lower (25H median 23-30%, 25N 6-10%); `--collisions`
-fewer colliding heals (25H 53-106 per pull, 25N 63-93) with `bql.healskip` handoffs, 25H deaths to
-Shroud down; `--redirects` every cast on the main tank near the 30 s cap, none on a melee (25H 7-11
-Tricks per pull on a melee); 25N still 8 of 10 clean per design, kills no later (median 5:14);
+(median rank 9-10 of 14-15 at 25N, 7-9 of 11-14 at 25H on `b377e9b0b`) and `--pace` her health at
+5:00 lower (25H median 23-30%, 25N 6-10%); `--collisions` fewer colliding heals (25H 53-106 per pull,
+25N 63-93) with `bql.healskip` handoffs, 25H deaths to Shroud down; `--redirects` every cast on the
+main tank near the 30 s cap, none on a melee (25H 7-11 Tricks per pull on a melee); 25N still 8 of 10
+clean per design, kills no later (median 5:14);
 `--covers` no raid cooldown outside a Whirl before the last one, at 25 Aura Mastery and Divine Sacrifice
 at the second Whirl with `bql.coversave` at the first, at 10 the 2 min covers at both; `--fear` the
 keeper's ward on the second fear's carrier at 25-man, the first's at 10-man; `--whirl` no splash or
