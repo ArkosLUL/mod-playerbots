@@ -11,6 +11,7 @@
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
     blood_prince_council.py <file> --nucleus   per owner: Keleseth's tank or stand-in collecting Dark Nuclei
     blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
+    blood_prince_council.py <file> --beams     per Keleseth phase: beams his owners lost; nuclei spawned, taken
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
@@ -62,6 +63,14 @@ What the generic views miss here:
 - **`--lances` is what kills in his phase**: a nucleus beams Shadow Resonance (-35% shadow taken each)
   on whoever last hit it directly, so the owner's stacks as each Empowered Shadow Lance lands say whether
   it held them. A taunt holds one for 3 s only.
+- **`--beams` is why those stacks fell**: each Shadow Resonance beam leaving a member that holds Keleseth,
+  by cause: `gone` (the nucleus left the snapshots within 1.5 s; untouched it lives 75 s, so a median
+  age near 75 is old age), `taken` (its victim is someone else 0.3 s later), `out of 15 yd` (14 yd or
+  more off the holder as the beam left; the core beams within 15), `died` (it left from 0.1 s before
+  the holder's death to 2 s after, so a nucleus aging out just before the killing lance reads `gone`),
+  `other` (mostly a beam the nucleus re-casts). Per Keleseth phase also the
+  nuclei first seen in it and how many a holder of his bit took before it ended: they spawn 35-60 yd
+  from him, so a holder that never walks in his phase takes few.
 - **`--thefts` reads the snapshots' victim column**: a nucleus whose victim moves off Keleseth's owner to
   anyone else was taken by that unit's direct hit, and its casts at a nucleus in the 1.5 s before name
   the hit. Untouched, a nucleus lives 75 s; the owner's own area damage shortens it. A nucleus still
@@ -141,6 +150,12 @@ DARK_NUCLEUS = 38369
 KINETIC_BOMB = 38454
 LIGHTS_HAMMER_TELEPORT = 70781
 THEFT_LOOKBACK_MS = 1500
+BEAM_CAUSES = ("gone", "taken", "out of 15 yd", "died", "other")
+BEAM_GONE_MS = 1500
+BEAM_TAKEN_AFTER_MS = 300
+BEAM_REACH_YD = 14.0
+BEAM_DIED_LEAD_MS = 100
+BEAM_DIED_TAIL_MS = 2000
 FLOOR_Z = anchor("ICC_BPC_ROOM_CENTER")[2]
 SHOT_LEAD_S = radius("BOMB_SHOOT_LEAD_S")
 BOMB_FALL_SPEED = {False: 2.0, True: 3.0}
@@ -604,6 +619,93 @@ def show_lances(trace: Trace) -> None:
         owners = ", ".join(trace.name(guid) for guid in row["owners"]) or "-"
         print(f"    {clock(row['start'])}  {owners}  on owner {row['on_owner']}  on others {row['on_others']}"
               f"  stacks {spread}  deaths {row['deaths']}")
+
+
+def beam_cause(trace: Trace, owner: int, nucleus: int, when: int, samples: dict, last_frame: int,
+               deaths: dict[int, list[int]]) -> str:
+    if any(death - BEAM_DIED_LEAD_MS <= when <= death + BEAM_DIED_TAIL_MS for death in deaths.get(owner, ())):
+        return "died"
+    rows = samples.get(nucleus)
+    if not rows:
+        return "other"
+    if rows[-1][0] < min(when + BEAM_GONE_MS, last_frame):
+        return "gone"
+    after = next((row for row in rows if row[0] >= when + BEAM_TAKEN_AFTER_MS), None)
+    if after and after[3] and after[3] != owner:
+        return "taken"
+    before = [row for row in rows if row[0] <= when]
+    spot = at(trace, owner, when)
+    if before and spot and math.dist(before[-1][1:3], spot[:2]) >= BEAM_REACH_YD:
+        return "out of 15 yd"
+    return "other"
+
+
+def beam_rows(trace: Trace) -> tuple[list[dict], dict]:
+    """Per Keleseth phase (each `bpc.phase` keleseth step): `start`, `stop`, `owners` (who held his bit in
+    it), `lost` (Shadow Resonance beams that left a member holding his bit, by cause), `ages` (each gone
+    nucleus's age in ms as its beam left), `spawned` (nuclei first seen in it) and `taken` (those a holder
+    of his bit took before it ended); then `lost` and `ages` outside his phases."""
+    phases = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "keleseth"]
+    owners = owned_intervals(trace, KELESETH_BIT)
+    samples = track(trace, guids_of_entry(trace, DARK_NUCLEUS), ("t", "x", "y", "target"))
+    shots = frames(trace)
+    last_frame = shots[-1]["t"] if shots else 0
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    rows = [{"start": start, "stop": stop, "owners": [], "lost": collections.Counter(), "ages": [], "spawned": 0,
+             "taken": 0} for start, stop in phases]
+    outside = {"lost": collections.Counter(), "ages": []}
+
+    def bucket(when: int) -> dict:
+        return next((row for row in rows if row["start"] <= when < row["stop"]), outside)
+
+    for rec in trace.of("aura"):
+        owner = rec.get("d")
+        if rec.get("sp") != SHADOW_RESONANCE or not rec.get("r") or not within(owners.get(owner, []), rec["t"]):
+            continue
+        cause = beam_cause(trace, owner, rec.get("s"), rec["t"], samples, last_frame, deaths)
+        into = bucket(rec["t"])
+        into["lost"][cause] += 1
+        if cause == "gone":
+            into["ages"].append(rec["t"] - samples[rec.get("s")][0][0])
+    for row in rows:
+        row["owners"] = [guid for guid, spans in sorted(owners.items(), key=lambda item: item[1][0][0])
+                         if any(start < row["stop"] and stop > row["start"] for start, stop in spans)]
+    for nucleus_rows in samples.values():
+        row = bucket(nucleus_rows[0][0])
+        if row is outside:
+            continue
+        row["spawned"] += 1
+        row["taken"] += any(row["start"] <= when <= row["stop"] and victim and within(owners.get(victim, []), when)
+                            for when, _, _, victim in nucleus_rows)
+    return rows, outside
+
+
+def lost_text(lost: collections.Counter, ages: list[int]) -> str:
+    parts = []
+    for cause in BEAM_CAUSES:
+        if lost[cause]:
+            age = f" ({sorted(ages)[len(ages) // 2] / 1000:.1f} s)" if cause == "gone" and ages else ""
+            parts.append(f"{cause} {lost[cause]}{age}")
+    return ", ".join(parts) or "none"
+
+
+def show_beams(trace: Trace) -> None:
+    if refuse(trace, "BEAMS"):
+        return
+    rows, outside = beam_rows(trace)
+    if not rows and not outside["lost"]:
+        print("  no Shadow Resonance beam left a holder of Keleseth")
+        return
+    print("  per Keleseth phase: Shadow Resonance beams his owners lost, by cause (gone: the nucleus despawned,"
+          "\n  median age; taken by another unit; out of 15 yd; owner died), nuclei spawned in it, those an owner"
+          " took\n")
+    for row in rows:
+        owners = ", ".join(trace.name(guid) for guid in row["owners"]) or "-"
+        print(f"    {clock(row['start'])}  {owners}  lost {lost_text(row['lost'], row['ages'])}"
+              f"  spawned {row['spawned']}, taken {row['taken']}")
+    print(f"  outside his phases: lost {lost_text(outside['lost'], outside['ages'])}")
 
 
 def keleseth_owners(trace: Trace) -> set[int]:
@@ -1182,6 +1284,7 @@ SECTIONS = (
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
     ("nucleus", "per owner: Dark Nucleus collection", show_nucleus),
     ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
+    ("beams", "per Keleseth phase: beams his owners lost by cause; nuclei spawned in it and taken", show_beams),
     ("thefts", "per thief: Dark Nuclei taken off Keleseth's owner, and nucleus lives", show_thefts),
     ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),

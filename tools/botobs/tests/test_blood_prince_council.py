@@ -497,6 +497,81 @@ class Lances(unittest.TestCase):
         self.assertNotIn("PHASES", out.getvalue())
 
 
+NUCLEUS_E = CREATURE | 910
+
+
+def beam(when: int, holder: int, source: int, removed: bool = False) -> dict:
+    return {"t": when, "e": "aura", "d": holder, "s": source, "sp": 71822, **({"r": 1} if removed else {})}
+
+
+def beams_pull() -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    far_c = [NUCLEUS_C, 4660.0, 2770.0, 361.17, 0.0, 100, 0, ARCANE]
+    arcane = placed(ARCANE, 4640, 2770)
+    return records + [
+        {"t": 1, "e": "unit", "g": NUCLEUS_E, "en": 38369, "n": "Dark Nucleus"},
+        note(50, ARCANE, "bpc.tank", "2"),
+        note(1000, BULWARK, "bpc.phase", "valanar"),
+        note(10000, BULWARK, "bpc.phase", "keleseth"),
+        note(40000, BULWARK, "bpc.phase", "none"),
+        note(40500, BULWARK, "bpc.phase", "taldaram"),
+        snap(0, arcane, nucleus(NUCLEUS_A, ARCANE), nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE)),
+        snap(12000, arcane, nucleus(NUCLEUS_A, ARCANE), nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE),
+             nucleus(NUCLEUS_D)),
+        snap(14000, arcane, nucleus(NUCLEUS_A, ARCANE), nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE),
+             nucleus(NUCLEUS_D, ARCANE)),
+        snap(15000, arcane, nucleus(NUCLEUS_A, ARCANE), nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE),
+             nucleus(NUCLEUS_D, ARCANE), nucleus(NUCLEUS_E)),
+        snap(20000, arcane, nucleus(NUCLEUS_A, ARCANE), nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE),
+             nucleus(NUCLEUS_D, ARCANE), nucleus(NUCLEUS_E)),
+        snap(25000, arcane, nucleus(NUCLEUS_B, ARCANE), nucleus(NUCLEUS_C, ARCANE), nucleus(NUCLEUS_D, ARCANE),
+             nucleus(NUCLEUS_E)),
+        snap(26000, arcane, nucleus(NUCLEUS_B, SHIV), nucleus(NUCLEUS_C, ARCANE), nucleus(NUCLEUS_D, ARCANE),
+             nucleus(NUCLEUS_E)),
+        snap(30000, arcane, nucleus(NUCLEUS_B, SHIV), far_c, nucleus(NUCLEUS_D, ARCANE), nucleus(NUCLEUS_E)),
+        snap(36000, arcane, nucleus(NUCLEUS_C, ARCANE), nucleus(NUCLEUS_D, ARCANE), nucleus(NUCLEUS_E)),
+        snap(52000, arcane, nucleus(NUCLEUS_D, ARCANE), nucleus(NUCLEUS_E)),
+        beam(1000, ARCANE, NUCLEUS_A), beam(1000, ARCANE, NUCLEUS_B), beam(1000, ARCANE, NUCLEUS_C),
+        beam(14500, ARCANE, NUCLEUS_D),
+        beam(20000, ARCANE, NUCLEUS_A, True),
+        beam(25000, ARCANE, NUCLEUS_B, True),
+        beam(30000, ARCANE, NUCLEUS_C, True),
+        beam(36000, ARCANE, NUCLEUS_D, True),
+        beam(37000, ARCANE, NUCLEUS_D),
+        beam(37000, ARCANE, NUCLEUS_C),
+        beam(50700, ARCANE, NUCLEUS_C, True),
+        beam(51000, ARCANE, NUCLEUS_D, True),
+        {"t": 51000, "e": "death", "g": ARCANE, "killer": KELESETH, "blow": [KELESETH, 40000],
+         "rewind": [[51000, KELESETH, 72806, 40000]]},
+        beam(16000, MEND, NUCLEUS_E, True),
+    ]
+
+
+class Beams(unittest.TestCase):
+    def test_rows_read_each_loss_by_cause_and_the_phase_spawns(self):
+        rows, outside = bpc.beam_rows(load(beams_pull()))
+        self.assertEqual([(row["start"], row["stop"], row["owners"], dict(row["lost"]), row["ages"], row["spawned"],
+                           row["taken"]) for row in rows],
+                         [(10000, 40000, [ARCANE], {"gone": 1, "taken": 1, "out of 15 yd": 1, "other": 1}, [20000],
+                           2, 1)])
+        self.assertEqual((dict(outside["lost"]), outside["ages"]), ({"gone": 1, "died": 1}, [50700]))
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_beams, load(beams_pull())), (
+            "BEAMS\n"
+            "  per Keleseth phase: Shadow Resonance beams his owners lost, by cause (gone: the nucleus despawned,\n"
+            "  median age; taken by another unit; out of 15 yd; owner died), nuclei spawned in it, those an owner"
+            " took\n"
+            "\n"
+            "    0:10.000  Arcane  lost gone 1 (20.0 s), taken 1, out of 15 yd 1, other 1  spawned 2, taken 1\n"
+            "  outside his phases: lost gone 1 (50.7 s), died 1\n"))
+
+    def test_no_beam_lost(self):
+        records = [rec for rec in pull() if not (rec.get("e") == "aura" and rec.get("r"))
+                   and not (rec.get("k") == "bpc.phase" and rec.get("txt") == "keleseth")]
+        self.assertIn("no Shadow Resonance beam left a holder of Keleseth", printed(bpc.show_beams, load(records)))
+
+
 class Thefts(unittest.TestCase):
     def test_rows_name_the_thief_and_its_casts_just_before(self):
         rows, grabs = bpc.theft_rows(load(pull()))

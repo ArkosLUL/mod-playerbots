@@ -18,7 +18,7 @@ Ids and damage are 10N/25N/10H/25H where they differ; code remaps a difficulty r
 | Shock Vortex 72037 | 1.5 s cast at 15-20 s, then every 18-23 s while Valanar is not empowered: a vortex 38422 within 13 yd of a random player; from 4.5 s on, 71944 8k/10k/10k/12k and a knockback within 12 yd every 1.5 s, for its 30 s | Stay out; tanks move the princes off one | Nodes within 14.25 yd blocked and re-dealt; a bot without one dodges, forced, cutting a cast (its hits cost more than any cast), melee to within 4 yd of their target's edge (`bpc.dodge`) |
 | Empowered Shock Vortex 72039 (73037-73039) | Empowered, every 30 s instead: a 4.5 s cast (heroic 4), then 5k to every player within 30 yd of him and 72038 5k/6k/7k/8k plus a knockback within 12 yd of each of them | Everyone 12 yd apart; melee scatter toward the back, onto the dais | Healers and ranged already on nodes; everyone else runs to a free node it reaches before the cast ends, else to the reachable node that costs the fewest hits (`bpc.slot`, `bpc.hits`) |
 | Shadow Lance 71405, Empowered 71815 | Keleseth casts from 10 yd off his victim, 1.5 s casts: 15.6-16.4k/17.1-17.9k/18-19k/19-20k; empowered 78-82k/85-90k/90-95k/95-100k | Tank him; save cooldowns for his phase | His tank chains buttons through his phase (`bpc.defensive`); a stand-in spends `icc.personal` on a lance that would leave it under 25% |
-| Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room (x > 4585, y 2716-2822), else moved to the farthest such point in sight on that line. Area searches skip it (immunities -363), yet Death and Decay ticks (52212), cleaves and chains land on it; it takes the last unit to hit it directly (500M threat) and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. A taunt lends it for 3 s only: it matches the top threat, on a fresh one a healer's from healing its victim. It damages itself (72980, 4k a 3 s tick) and dies in 75 s untouched | Keleseth's tank holds up to 6; nobody else touches them | His owner hits them within 30 yd and walks toward one outside his phase (`bpc.nucleus`); nobody else or any pet touches one; area damage held near them |
+| Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room (x > 4585, y 2716-2822), else moved to the farthest such point in sight on that line. Area searches skip it (immunities -363), yet Death and Decay ticks (52212), cleaves and chains land on it; it takes the last unit to hit it directly (500M threat) and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. A taunt lends it for 3 s only: it matches the top threat, on a fresh one a healer's from healing its victim. It damages itself (72980, 4k a 3 s tick) and dies in 75 s untouched | Keleseth's tank holds up to 6; nobody else touches them | His owner hits them within 30 yd and walks toward one (`bpc.nucleus`); nobody else or any pet touches one; area damage held near them |
 | Glittering Sparks 71806 → 71807 (72796-72798) | 12-15 s, then every 15-25 s, a cone at Taldaram's victim: fire, then a magic fire DoT and slow, 8 s and 20%, heroic 10 s and 40% | Dispel at once, Mass Dispel on several | The nearest priest or paladin bot within 30 yd dispels each carrier (`bpc.dispel`) |
 | Conjure Flame 71718, Empowered 72040 | 3 s cast at 20 s, then every 20-25 s, or 15 s empowered. A ball 38332 (empowered 38451) appears on him 5 yd up at the cast's start, marks a random player more than 10 yd from him and chases it at 11 yd/s from the cast's end; on contact Flames 71393 7.5k/10k/10k/12k within 15 yd, through immunities (`SPELL_ATTR0_NO_IMMUNITIES`) | Victim moves away from others | The victim walks 16.5 yd clear of everyone, else to the least crowded node within 20 yd (`bpc.ball`) |
 | Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim kites through ranged; defensive cooldowns on the catch | Up to 3 soakers, melee first, stand in its path short of the victim and hold there (`bpc.soak`); the victim spends a magic button or Dispersion on a catch that would leave it under 25% (`bpc.flame`) |
@@ -74,10 +74,9 @@ state as missing 1 s after the last scan.
   and casts its first ready damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield,
   Death Coil (whose script refuses a target behind, and `CastSpell` doesn't turn the bot), Heroic Throw,
   a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick,
-  its pet held off it. Outside his phase (the stacks are for it, and he stays on his owner through
-  it), a 30 yd hit ready (else its stand walks it straight back) or none, it walks to 28 yd of one
-  farther off. A stand-in walks only for a nucleus out of its reach, and with one in reach skips its
-  spot walk until the hit lands.
+  its pet held off it. With a 30 yd hit ready (else its stand walks it straight back) or none, it
+  walks to 28 yd of one farther off, in his phase too. A stand-in walks only for a nucleus out of
+  its reach, and with one in reach skips its spot walk until the hit lands.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -197,6 +196,11 @@ while a bot holds either.
   of a nucleus already in its 30 yd reach, then back to its spot before the hit landed; the first
   stand-in switched walks up to 63 times before Keleseth's first phase, moving 11-33 s of 46, Shadow
   Prison ticks up to 15k.
+- Keleseth's owner walks for nuclei in his phase too: a nucleus lives 75 s and spawns 35-60 yd off
+  him, so an owner that only holds through his 46 s phase loses one every 10-15 s. On `6e62e1cd2`
+  (25H), with no walk in his phase, 70 of the 123 beams that left a living owner there aged out
+  (median 75 s), owners took 21 of the 172 nuclei spawned in it, and 10 of the first DK stand-in's
+  13 deaths to his lance came after one aged out in his phase, 7 within 3 s.
 - Keleseth's melee owner is let go at 15 yd, not 12: on `a0320f695` (25N) he stood 12.5-14.5 yd off
   his spot for 84% of the time his tank parked on it, so the tank held him by Faerie Fire and taunts,
   within 5 yd of him 41% of his hold, and braked bots' DoTs and procs carried them past its threat:
@@ -237,7 +241,9 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   by healing threat.
 - Keleseth's owner grabbing by spell (a tank, a DK or paladin stand-in) still loops between nucleus
   and spot walks: 72 switches on `4f95646ef` `631_9` (25N), moving 146 of 311 s. At normal it costs
-  uptime, on heroic Shadow Prison stacks.
+  uptime. On heroic it is rarely still the 10 s that clears Shadow Prison: on `6e62e1cd2` (25H) the
+  first DK stand-in took a median 255k of it a pull (33-534k), 42% after nucleus walks, 27% after
+  melee reach to Keleseth, 13% after stand walks, and 9 of 26 died to it.
 - On heroic a thrown tank walks back under his prince on HoTs alone: no healer walks to him.
 - Whether a pet held to the shot window and a melee bot's reach get under a bomb before it lands needs
   a pull (`--bombs` pet, `--landings`). No DPS bot in 60 yd and no pet: the bomb lands.
@@ -283,29 +289,31 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 at normal and Taldaram on heroic, where Keleseth goes to a DK DPS.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet: 25N met it on `4f95646ef` and `ba0a7ffd7`, not on `42a171ef9` (clean A 9, B 7, C 8); 25H
-none clean and no kill on `42a171ef9`. Deaths there at 25N: Valanar and Taldaram melee 73,
-Empowered Shadow Lance 33, Flames 20 (4 pulls); at 25H: lance 359, Shadow Prison 177, melee 248,
-Shadow Lance 54, Kinetic Bomb 38, Flames 35.
+Not yet: 25N met it on `4f95646ef` and `ba0a7ffd7`, not on `6e62e1cd2` (clean A 7, B 9, C 10); 25H
+1 clean per design on `6e62e1cd2`, 4 kills in 30. Deaths there at 25N: Flames 39 (5 pulls),
+Valanar and Taldaram melee 32, Empowered Shadow Lance 14 (3 pulls); at 25H: lance 236, melee 236,
+Shadow Prison 182, Flames 57, Shadow Lance 48, Kinetic Bomb 41.
 
 **Open**, ranked:
 
-1. At 25H Keleseth's DK stand-in still dies holding him (28 of 30 pulls on `42a171ef9`, 22 to his
-   lance), then he takes others: 262 of 632 empowered lances, after 170 flicks. Its stacks stay low:
-   205 of 534 Death Coil grab cast spans failed on a nucleus behind it, and pets (82) and tanks'
-   area hits (67) took nuclei off it (`--nucleus`, `--thefts`, `--standins`, Known gaps).
+1. At 25H Keleseth's DK stand-in still dies holding him (26 of 30 pulls on `6e62e1cd2`: his lance
+   13, Shadow Prison 9, plain lances 3), then he takes the next stand-in at no stacks and the
+   healers. Its stacks fall through his phase as nuclei age out (`--beams`), and its walks stack
+   Shadow Prison on it (`--nucleus`, Known gaps).
 2. Shadow Prison at 25H, mostly after the tanks fell.
-3. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
+3. An Inferno victim within 15 yd of the melee round Valanar's spot takes them with it; a tank victim
+   cannot walk off (15 dead at once on a 25H pull, `71cd04ca2`; 10-16 Flames deaths on each of
+   25N A's three unclean pulls on `6e62e1cd2`).
+4. Landing bombs throw the tanks off their spots: 3.0 landings a 25N pull on `a0320f695`
    (`--landings`, `--offspot`).
-4. An Inferno victim within 15 yd of the melee round Valanar's spot takes them with it; a tank victim
-   cannot walk off (15 dead at once on a 25H pull, `71cd04ca2`; 25N's worst on `ba0a7ffd7`).
 
 **Next pulls should show:** `--swings` no killing pair at 25H; `--tanks` each prince on its owner
 most of the pull (`4f95646ef`: 25H Valanar and Taldaram 90%, Keleseth 45%), and with a stand-in,
 Keleseth on it from the first seconds; `--nucleus` a stand-in's flips near 0 and Shadow Prison peak
 far under 15k; `--offspot` at normal a healer within 38 yd of a thrown tank within seconds;
 `--landings` few, the duty bot in reach and no tank thrown; `--thefts` next to no thefts; `--lances`
-with the owner at 4 or more stacks for most lances and none on others; `--flicks` none, and at normal
+with the owner at 4 or more stacks for most lances and none on others; `--beams` most nuclei spawned
+in his phase taken and few beams aged out on a living owner there; `--flicks` none, and at normal
 the owner within 5 yd of Keleseth most of his hold; `--climb` peaks near the 20 yd spawn, nobody off
 the floor, no teleport, and no resets; `--targets` `empowered` for DPS after each transfer,
 `recover` only at the pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each;
@@ -337,7 +345,10 @@ prince's time on its owner, else on whom by role), `--swings` (Valanar's and Tal
 0.3 s on one member, against its health pool, and whether it killed), `--spread`, `--bombs`,
 `--balls`, `--nucleus` (also grab cast spans by the action's verdict, each owner's nucleus and spot
 walks, switches between them, time moving and highest Shadow Prison tick), `--lances` (per Keleseth
-phase: lances on his owner and others, its stacks as each landed, lance deaths), `--thefts` (per
+phase: lances on his owner and others, its stacks as each landed, lance deaths), `--beams` (per
+Keleseth phase, then outside them: Shadow Resonance beams that left a holder of his bit, by cause,
+gone with the median age, taken, out of 15 yd, owner died; nuclei spawned in his phase and how many a
+holder took), `--thefts` (per
 thief, nuclei taken off the owner by the snapshots' victim column and its casts at one in the 1.5 s
 before; pet splash holds; nucleus lives by holder), `--climb` (bomb peaks over
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
