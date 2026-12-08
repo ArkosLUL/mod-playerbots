@@ -202,12 +202,14 @@ Root cause: three loads meet in those 8 s and nothing puts the tank first. The
 holder takes Blighted Spores in the close stack (about 24k over 6 s) on top of
 his swings; everyone stacked takes it too, so the bot healers land 37k a
 second against 27k elsewhere; and the far stacks walk back, a walking healer
-casting nothing (`FestergutActions.cpp:78-81`): 5.0 s summed in a burst with a
+casting nothing (`FestergutActions.cpp:214-216`): 5.0 s summed in a burst with a
 tank death against 4.0 without, B 5.0-5.3 against A 3.5 and C 3.7. The heal
 pick (`PartyMemberToHeal.cpp:84-104`) takes the lowest health plus distance /
 10, with no weight for the tank he is on, so the holder gets 25-28% of the
 healing in a burst whether it dies or not, and at 3 stacks his swings take it
-from 70% to dead in 1.2 s. The bug levers checked hold nothing (Ideas
+from 70% to dead in 1.2 s. The stacks don't explain it: a tank dies 0.92 times
+a minute in those 8 s at 2 Inhaled Blight against 0.14 elsewhere at 2, and
+1.63 against 0.32 at 3. The bug levers checked hold nothing (Ideas
 rejected, r5).
 
 **Classified:** a plan change (a healer assignment), so Q1, no strategy change.
@@ -221,7 +223,9 @@ after each spore burst, and while he has 2-3 Inhaled Blight with that tank
 under 50%? Recommended: yes, two healers (the holy
 paladin and disc priest where there are, else the first two) on the holder in
 those windows, the rest on the raid; a Festergut-only weight in the heal pick,
-like the Warsong carrier's −15 there. Alternatives: B's bear first (the
+like the Warsong carrier's −15 there. That weight is shared code
+(`PartyMemberToHeal.cpp`, every boss's healers), which decision 45 kept
+unchanged at Blood-Queen. Alternatives: B's bear first (the
 warrior dies in cycle 1 in 12 of 30 pulls), or a fifth healer (decision 8).
 
 **Next window should show:** on the same Festergut code, 25H A, B, C at 8 or
