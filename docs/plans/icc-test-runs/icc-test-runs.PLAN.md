@@ -191,6 +191,22 @@ which rewrote them after those docs were written.
 50. **Marrowgar done** (2026-12-08): good enough as on `f89dd28f9` (25N, 25H and
     10N pass, 10H 6/6/9 clean); his 10H rule is waived and he gets no more
     rounds.
+51. **Blood Prince stuck rule** (2026-12-08): waived for 25H Keleseth's
+    Empowered Shadow Lance while each round's fix holds for its own cause;
+    the rounds stop once one fails.
+52. **Rotface main tank death** (2026-12-08): once no tank holds him for 2 s,
+    the other tank takes him and hands the oozes to a DK or paladin damage
+    dealer, as the one-tank rule does at the pull.
+53. **Valithria kill order** (2026-12-08): skeleton, worm, suppresser, zombie,
+    abomination, archmage, replacing the orders of decisions 10, 25, 31 and 37.
+54. **Putricide heroic transition** (2026-12-08): on heroic the abomination's
+    rider stays mounted from his 85% until phase two resumes and spends its
+    phase one energy only on clouds (decision 24 still holds on normal).
+55. **Blood-Queen mirror tank** (2026-12-08): one direct healer per design (not
+    a discipline priest) puts the Blood Mirror tank first, at every difficulty.
+56. **Deathwhisper entrance add** (2026-12-08): Misdirection puts it on the
+    tank holding the fewest adds, the nearer on a tie, replacing decision 14's
+    nearer tank.
 
 ## Facts
 
