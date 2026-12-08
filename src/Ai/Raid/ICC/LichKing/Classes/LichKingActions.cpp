@@ -14,6 +14,7 @@
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
+#include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
@@ -142,6 +143,13 @@ bool IccLichKingPlagueCureAction::Execute(Event /*event*/)
 bool IccLichKingPlagueWalkAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetLkPlagueWalk, MovementPriority::MOVEMENT_FORCED, true, true);
+}
+
+bool IccLichKingInfestShieldAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Unit* member = GetLkInfestShieldTarget(botAI, spellId);
+    return member && botAI->CastSpell(spellId, member);
 }
 
 bool IccLichKingTranquilizeAction::Execute(Event /*event*/)

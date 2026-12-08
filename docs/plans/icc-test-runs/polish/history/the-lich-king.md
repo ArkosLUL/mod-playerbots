@@ -541,3 +541,113 @@ Shared code: none.
 
 **Next window should show:** see Watch next r7; also no `p2 leftover` outside
 phase two and no fall in spirits killed in phase two.
+
+## Round 8 (build `42a171ef9`)
+
+**Read:** `w139-the-lich-king-25n-job5.md` and
+`w139-the-lich-king-25h-job6.md` (head `42a171ef9`, 30 pulls each, one per
+pool); all 60 traces through the reader (`--shriek`, `--shockwave`,
+`--infest`, `--spirits`) and scratch scripts (deaths per phase and
+composition; phase-two tank deaths against the first Soul Reaper; healer
+casts, moves and shields around each Infest; Shambling and his victim changes
+against Misdirection and Tricks windows), then the new `--redirects`; the
+three cached guides against the code (decision 39). Rows cited from 25n
+`631_302_…_1796718417` (iccn20, B) and 25h `631_307_…_1796718457` (icch18,
+C).
+
+**Deaths by mechanic:** 25n his melee 197, Soul Shriek 186, Raging Spirit
+melee 157, Infest 111, Shockwave 95, Shambling melee 42, Ice Burst 33,
+Remorseless Winter 27; by phase one 158 (Shockwave 69, his melee 37, Shambling
+29, ghouls 19; 133 of them B's), first winter 167, two 483 (his melee 154,
+Infest 103, Soul Shriek 98, spirit melee 95), second winter 71, three 38.
+Reached: first winter 26, phase two 25, second winter 4, three 4. 25h all in
+phase one: Infest 383, his melee 177, Shambling melee 168, ghouls 151,
+Shockwave 69.
+
+**Verdict on r7** (phase two, `26d4d4ec6` to `42a171ef9`): works in A and C,
+partial in B. Soul Shriek deaths in phase two 204 to 98 (A 92 to 35, B 48 to
+32, C 64 to 31; pulls reaching phase two A 10, B 7 to 6, C 9); `--shriek`
+phase two 75 casts, 53 past the victim, 279 hit, 91 dead within 1 s (73, 62,
+547, 207); the median victim spot (4, 20) in most pulls, the free tank on its
+leftover spot. Spirit melee in phase two 131 to 95 (A 35 to 32, B 42 to 29,
+C 54 to 34). Cost: his melee in phase two 129 to 154 (A 35 to 79, B 34 to 50,
+C 60 to 25), with more alive into it. The first winter's Soul Shriek 61 to
+64: the Quake hold is untouched.
+
+**Guides against the code** (WT = Warcraft Tavern 10/25, WH = Wowhead; paths
+under `src/Ai/Raid/ICC/LichKing/`; core = `boss_the_lich_king.cpp`, which
+wins: Infest every 22-23 s, not 20):
+
+| Tactic | Guide | Strategy (file:line) | Verdict |
+|---|---|---|---|
+| Holder | him near the centre, faced off the raid (WT, WH) | L1 (180°, 12), raid round C (`Jobs/LichKingStands.cpp:34-41`, `:105-109`) | matches |
+| Adds | off-tank picks up ghouls and Shamblings, faced off the raid (WT, WH) | free tank's taunts and emerge (`Jobs/LichKingTanks.cpp:240-270`) at AT (90, 22) (`Jobs/LichKingCommon.h:116`, `Jobs/LichKingStands.cpp:111-116`); Misdirection and Tricks turned Shamblings onto the holder | bug, fixed this round |
+| Ghouls | ignored, plague fodder (WT, WH) | area damage held near them (`Classes/LichKingMultipliers.cpp:79-103`) | matches |
+| Shamblings | tanked, not killed (WT, WH) | DPS kill held ones (`Jobs/LichKingTargets.cpp:271-289`, `Jobs/LichKingTanks.cpp:285-288`) | differs, user decision 11 |
+| Enrage | Tranquilizing Shot or Anesthetic Poison (WH) | hunters only (`Jobs/LichKingControl.cpp:151`) | differs, question 6 |
+| Frenzy | stun the Shambling (WH) | heroic stun chain (`Jobs/LichKingControl.cpp:184`), melee kill it (`Jobs/LichKingTargets.cpp:262-269`) | matches |
+| Necrotic Plague | dispel onto an add, or isolated (WT, WH) | carrier walks to the pile or isolates (`Jobs/LichKingPlague.cpp:29`, `:90`), one curer (`Jobs/LichKingDispels.cpp:119`, `:138`) | matches |
+| Plague Siphon | the holder kept topped as his swing ramps (WT, WH) | healers' engine; the holder's buttons from 15 stacks (`Jobs/LichKingTanks.cpp:40`, `:453-454`) | matches |
+| Infest | heal everyone past 90% (WT, WH) | healers' engine | matches |
+| Infest | Power Word: Shield over the raid first (WH) | none: priests' generic nodes | differs, question 1 |
+| Shadow Trap | step away (WT, WH) | dodge and reach (`Jobs/LichKingTraps.cpp:108`, `:161`) | matches |
+| Remorseless Winter | to the ice past 45 yd; kill the adds, then cure the plague isolated (WT, WH) | winter radii 51/57 (`Jobs/LichKingStands.cpp:43-48`); leftover adds (`Jobs/LichKingTargets.cpp:160-181`); isolate (`Jobs/LichKingPlague.cpp:90`) | matches |
+| Pain and Suffering | spread off its cone (WT) | two clusters (`Jobs/LichKingStands.cpp:203-288`) | matches |
+| Raging Spirits | tanked at once, faced out, burned (WT, WH) | one per spirit tank (`Jobs/LichKingSpirits.cpp:82-131`), taunts (`Jobs/LichKingTanks.cpp:215-226`), DPS after the settle (`:357-361`) | matches |
+| Soul Shriek | dispel the silence (WH) | `Jobs/LichKingDispels.cpp:182` | matches |
+| Ice Spheres | ranged, hunters first (WH) | sphere guards (`Jobs/LichKingStands.cpp:242-250`), nearest to its victim (`Jobs/LichKingTargets.cpp:129-142`) | matches |
+| Quake | back in before the edge falls (WT, WH) | `Jobs/LichKingWalks.cpp:45`, `:216` | matches |
+| Phase two stack | him at the centre, raid stacked at his back (WT, WH) | holder (0, 3), stack (180, 5) (`Jobs/LichKingStack.cpp:32-34`, `:91`) | matches |
+| Leftover spirits | off-tank holds them on top of him, cleaved (WT) | 16 yd north of the free tank's spot (`Jobs/LichKingStack.cpp:39`, `:55`) | differs, user decision 33 |
+| Defile | target runs out; spread for each cast (WT), regroup (WH) | target runs, Nitro past 15 yd (`Jobs/LichKingDefile.cpp:39`, `:235`; `Classes/LichKingActions.cpp:29-50`); the stack stays | differs, question 3 |
+| Soul Reaper | tank swap, planned externals (WH) | swap and the tank's buttons (`Jobs/LichKingTanks.cpp:204-206`, `:443-475`) | differs, question 2 |
+| Val'kyrs | stuns, slows, focus; heroic: off at 50% (WT, WH) | buckets, stuns, slows (`Jobs/LichKingValkyrs.cpp:87`, `:165`); siphon taunts (`:318`) | matches |
+| Val'kyrs | him dragged to them for cleave (WH) | holder stays (`Jobs/LichKingStack.cpp:32`) | differs, question 4 |
+| Val'kyrs | warlocks and hunters by the edge (WH) | they stack (`Jobs/LichKingStack.cpp:170`) | differs, question 5 |
+| Vile Spirits | raid to the far side, a soaker pops them (WT, WH) | side flip, soaker, Frost Trap (`Jobs/LichKingVile.cpp:89`, `:110`, `:185`) | matches |
+| Harvest Soul | kill the warden, kick Soul Rip, heal Terenas (WH) | `Jobs/LichKingFrostmourne.cpp:163` | matches |
+| Heroic Frostmourne | one group, Wicked Spirits killed, bombs dodged (WH) | leader dodge (`Jobs/LichKingFrostmourne.cpp:97`), Wicked Spirits (`Jobs/LichKingTargets.cpp:459-486`) | matches |
+| Return | spread off the Defile on landing (WH) | Defile run (`Jobs/LichKingDefile.cpp:235`) | matches |
+| Composition | 2 tanks, healers per raid size (WT, WH) | 2 tanks, 4 healers at 25 (decision 39) | matches |
+
+**Picked:** threat redirects. Infest, the top killer, shows no bug: healers
+cast all the time, and the missing shield blanket is question 1. The
+redirects are a bug behind the Shamblings (237 at 25h, 137 at 25n) and B's
+phase-one wipes.
+
+**Root cause:** Misdirection (`misdirection on main tank`) and both Tricks of
+the Trade actions (`tricks of the trade on main tank`; `tricks of the trade`
+on the rogue's target value, its top-AP melee after 10 s) ran unheld; the
+recipient takes its caster's threat on any unit, and the brakes
+(`Classes/LichKingMultipliers.cpp:39-65`) hold the caster, not the recipient.
+`--redirects` on `42a171ef9`, windows: 25n Misdirection holder 501, other
+tank 91, Tricks holder 212, melee 322, other tank 30; 25h Misdirection
+holder 152, other tank 13, Tricks holder 45, melee 78, other tank 4. Turns
+onto a recipient: 25n a Shambling 15 (holder 7, free tank 5, melee 3), a
+spirit 39 (holder 28), him onto a melee 15; 25h him onto a melee 23, a
+Shambling 14 (holder 8). A Shambling at AT turned onto the holder at L1 fires
+Shockwave across the raid: 8 such casts killed 47 at 25n. iccn20: 1:39.758
+Shambling 688's Shockwave on the holder Icnuaa 21.1 yd off, 11 in the cone,
+11 died, the turn inside Icnuar's Tricks; the same in iccn26 at 0:40 (13
+died), iccn17 1:40 (10), iccn21 1:41 (7), and iccn9 1:41 onto a melee with
+Tricks (8). icch18: him onto Ichsam (melee) at 0:09.429 inside Ichsag's
+Tricks and 0:11.686 inside Ichsat's; Ichsam dead at 0:13.56 to a 44.7k swing.
+
+**Fix:**
+
+- `Classes/LichKingMultipliers.{h,cpp}` `IccLichKingRedirectMultiplier`,
+  live (`LichKingDefinition.cpp`): zeroes `CastMisdirectionOnMainTankAction`,
+  `CastTricksOfTheTradeOnMainTankAction` and `CastTricksOfTheTradeAction`
+  unless the recipient is the holder and the caster's resolver pick is him.
+  The pull's redirect onto the holder stays.
+- Reader `--redirects` (not in `--summary`): windows by recipient, `holder`
+  off `lk.tank`; each turn of him, a Shambling or a Raging Spirit onto a
+  window's recipient. Tests.
+- Boss doc: Rules, Decisions, Test runs, What a trace answers.
+
+Not fixed: Infest at 25h (question 1); phase two's entry, its tank deaths in
+the first 10 s not yet traced to a cause; the Quake hold.
+
+Shared code: none.
+
+**Next window should show:** see Watch next r8.

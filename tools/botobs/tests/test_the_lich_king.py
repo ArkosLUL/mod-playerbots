@@ -55,7 +55,7 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
          (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
 
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
-        "lk.spiritbrake", "lk.spiritwait", "lk.line", "lk.stand", "lk.plague",
+        "lk.spiritbrake", "lk.spiritwait", "lk.line", "lk.infest", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
@@ -171,6 +171,8 @@ def phase_one() -> list[dict]:
         note(100, BULWARK, "lk.line", "0"),
         note(55000, BULWARK, "lk.line", "1"),
         note(58000, BULWARK, "lk.line", "0"),
+        note(100, BULWARK, "lk.infest", "1"),
+        note(7000, BULWARK, "lk.infest", "0"),
     ]
 
 
@@ -658,15 +660,34 @@ def mana(when: int, healer: int, pct: float, health: float = 100.0) -> dict:
     return {"t": when, "e": "snap", "u": [[healer, 500.0, -2120.0, 840.86, 0.0, health, pct, 0, 0, 0, 0, 0, 0, pct]]}
 
 
+def shield(when: int, priest: int, member: int, removed: int = 0) -> list[dict]:
+    if removed:
+        return [{"t": when, "e": "abs", "d": member, "s": priest, "sp": 48066, "a": 9000},
+                {"t": when, "e": "aura", "d": member, "s": priest, "sp": 48066, "r": 1}]
+    return [{"t": when, "e": "cast", "s": priest, "sp": 48066, "tgt": member},
+            {"t": when, "e": "aura", "d": member, "s": priest, "sp": 48066}]
+
+
 def infest_pull() -> list[dict]:
     return pull() + [
         {"t": 1, "e": "spell", "sp": 73781, "n": "Infest"},
+        {"t": 1, "e": "spell", "sp": 48066, "n": "Power Word: Shield"},
+        note(0, MEND, "lk.infest", "1"),
+        *shield(1000, MEND, MEND),
+        *shield(1500, MEND, SHIV),
+        *shield(2000, MEND, ARCANE),
         mana(4000, MEND, 80.0),
         {"t": 5000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+        *shield(6000, MEND, ARCANE, removed=1),
         aura(7050, BULWARK, 73781),
         aura(7050, MEND, 73781),
+        note(7050, MEND, "lk.infest", "0"),
+        *shield(7055, MEND, SHIV, removed=1),
         aura(7060, SHIV, 73781),
         aura(7060, ARCANE, 73781),
+        *shield(15000, MEND, BULWARK),
+        note(23000, MEND, "lk.infest", "1"),
+        *shield(24000, MEND, SHIV),
         aura(8050, BULWARK, 73781, removed=1),
         aura(10050, MEND, 73781, removed=1),
         aura(12000, SHIV, 73781, removed=1),
@@ -674,6 +695,7 @@ def infest_pull() -> list[dict]:
         mana(27000, MEND, 60.0),
         {"t": 27500, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
         aura(29550, BULWARK, 73781),
+        note(29550, MEND, "lk.infest", "0"),
         aura(31550, BULWARK, 73781, removed=1),
         mana(40000, MEND, 0.0, health=0.0),
         {"t": 50000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
@@ -684,10 +706,22 @@ class Infest(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_infest, load(infest_pull())), (
             "INFEST\n"
-            "  each Infest that killed or was held at the end: when it landed, members hit, cleared past 90% (median"
-            " and longest hold), died with it on, healer mana at the cast\n"
-            "    0:07.000  4 hit, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the end; healer mana 80-80%\n"
-            "    1 more everyone cleared (2.0 s, 2.0 s); healer mana 60-60%\n"))
+            "  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
+            " cleared past 90% (median and longest hold), died with it on, healer mana at the cast\n"
+            "    0:07.000  4 hit, 2 shielded, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the end;"
+            " healer mana 80-80%\n"
+            "    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded; healer mana 60-60%\n"
+            "  lk.infest, the shield window before each phase one Infest: 2 window(s), 4 Power Word: Shield cast(s)"
+            " on members inside\n"))
+
+    def test_a_shield_gone_without_an_absorb_on_the_hit_does_not_count(self):
+        records = [rec for rec in infest_pull() if not (rec.get("t") == 7055 and rec.get("e") == "abs")]
+        self.assertIn("    0:07.000  4 hit, 1 shielded,", printed(lk.show_infest, load(records)))
+
+    def test_a_pull_without_the_window_says_so(self):
+        records = [rec for rec in infest_pull() if rec.get("k") != "lk.infest"]
+        self.assertIn("  lk.infest, the shield window before each phase one Infest: never\n",
+                      printed(lk.show_infest, load(records)))
 
     def test_a_pull_with_no_infest_says_so(self):
         self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))

@@ -227,6 +227,10 @@ struct LkState
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
 
+    uint32 infestMs = 0;
+    bool infestCasting = false;
+    RaidObs::ObsValue<uint8> infest{"lk.infest"};
+
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
 
