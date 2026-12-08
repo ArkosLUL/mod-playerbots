@@ -82,13 +82,15 @@ Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)
     Player* lowest = nullptr;
     for (Player* member : LkMembersOnMap(bot))
     {
+        if (lowest && (member->GetHealth() > lowest->GetHealth() ||
+                       (member->GetHealth() == lowest->GetHealth() && lowest->GetGUID() < member->GetGUID())))
+            continue;
+
         if (member->GetVehicle() || member->HasAura(SPELL_WEAKENED_SOUL) ||
             (member != bot && (bot->GetExactDist(member) > range || !bot->IsWithinLOSInMap(member))))
             continue;
 
-        if (!lowest || member->GetHealth() < lowest->GetHealth() ||
-            (member->GetHealth() == lowest->GetHealth() && member->GetGUID() < lowest->GetGUID()))
-            lowest = member;
+        lowest = member;
     }
 
     if (!lowest || !botAI->CanCastSpell(shield, lowest))
