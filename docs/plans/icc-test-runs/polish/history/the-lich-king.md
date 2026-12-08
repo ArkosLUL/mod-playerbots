@@ -462,3 +462,82 @@ Shared code: none.
 **Next window should show:** see Watch next r6; also no rise in deaths
 "before a tank held it" on the spirits' summoners and no fall in spirits
 killed inside the first winter.
+
+## Round 7 (build `26d4d4ec6`)
+
+**Read:** `w136-the-lich-king-25n-job1.md` and
+`w136-the-lich-king-25h-job2.md` (head `26d4d4ec6`, 30 pulls each, one per
+pool); all 60 traces through the new reader section `--shriek` and scratch
+scripts (deaths per phase and composition; first-winter spirit rows per
+composition; each phase-two Soul Shriek's spirit and victim spots and whom it
+hit, with their `lk.stack` notes; the first winter's Soul Shrieks split at
+the Quake); rows cited from 25n `631_11_…_1796680142` (iccn11, B).
+
+**Deaths by mechanic:** 25n Soul Shriek 276, Raging Spirit melee 187, his
+melee 183, Infest 128, Shockwave 42, Shambling melee 41; by phase one 133 (his
+melee 49, Shockwave 39, Shambling 36; 101 of them B's, three B pulls wiped
+there), first winter 134 (Soul Shriek 61, spirit melee 47), phase two 597
+(Soul Shriek 204, spirit melee 131, his melee 129, Infest 122), second winter
+30, three 18. 25h all in phase one: Infest 393, his melee 181, ghouls 167,
+Shambling melee 141, Shockwave 62.
+
+**Verdict on r6** (first winter, `a0320f695` to `26d4d4ec6`): works in all
+three. Spirit melee A 28 to 10, B 42 to 24, C 41 to 13; flips off a live tank
+76 to 34 (A 10, B 14, C 10); deaths after a spirit left a live tank 86 to 10,
+before a tank held it 59 to 31. The first DPS pick comes a median 10.4 s (A),
+15.2 s (B), 12.0 s (C) after a spirit appears, not 0.4 s; a killed spirit
+lives a median 35.5, 40.4 and 36.7 s (37 before). Leftovers into phase two
+40 in 26 pulls (41 in 26 before). Cost: phase two's Soul Shriek 143 to 204,
+7.8 a pull against 5.1, with more alive there (A 17-25).
+
+**Picked:** Soul Shriek at 25n (276), phase two's 204: plan decision 33, the
+user's answer to r6's open question 1.
+
+**Root cause** (`--shriek` and scratch, phase two at 25n: 73 casts, 62 hit
+past the victim, 547 members hit, 207 dead within 1 s): with the free tank
+at (20, 4) (`Jobs/LichKingStack.cpp:33` `FREE_OFFSET`), 9 yd from the stack,
+its spirit stood outward of it, where the tank had dragged it in from the
+Quake hold, and pointed the cone through C onto K2: 18 casts there hit 232.
+The walk in from the Quake hold, spirits trailing outward, hit 170 in 18
+casts; loose spirits on non-tanks 92 in 25; spirits on the holder 50 in 6.
+Melee DPS on a spirit within 12 yd of him left their node and stood where
+reach parked them, often in the cone (`OnLeftoverSpirit`,
+`Jobs/LichKingWalks.cpp:139`). iccn11: phase two at 4:24.6; 4:28.573 a
+spirit at (9, 18) on the free tank at (11, 11) hits 13 walking in at
+(-32..13, 9-13); 4:31.069 one at (14, 7) on the free tank at (20, 4) hits 16
+in the stack (ranged nodes, healers, the holder, four melee on the spirit),
+11 dead.
+
+**Fix** (`src/Ai/Raid/ICC/LichKing/`):
+
+- `Jobs/LichKingStack.cpp` `UpdateStack`, `StackSpotOf`: in phase two, while
+  `LkState` holds a Raging Spirit in combat, the free tank's stack spot is 16
+  yd north of its (20, 4) spot in the anchor's frame, at (523.39, -2123.29,
+  840.857), polar (4°, 19.8); a puddle there slides it up to 8 yd, 12 yd or
+  more off (20, 4); `lk.stack` `p2 leftover`. 16, not 12: a spirit outward of
+  the tank aims its cone (15 yd plus bounding radii) at C, and from 12 yd it
+  would reach the holder at (0, 3). Phase three unchanged. Decision 33's
+  navprobe reads no floor here (boss doc Layout); `PlatformAccepts` checks the
+  spot live.
+- `Jobs/LichKingWalks.cpp` `UpdateBot`, phases two and three: a melee DPS
+  bot whose pick is a spirit with another victim walks 3 yd behind it from
+  that victim (on the platform, off puddles), `p2 spirit`; else, within 12 yd
+  of him, leaves its node as before. Without it a melee bot on a spirit 20 yd
+  out would swing between its node and reach.
+- `Jobs/LichKingTargets.cpp` `LatePhasePick`, phases two and three: ranged
+  DPS take a spirit only within 30 yd, as in the winters; else him (K2's far
+  nodes stand 29 yd from the new spot, up to 32 from a spirit outward of it).
+- Reader `--shriek` (in `--summary`): per phase the Soul Shrieks past the
+  victim, members hit and dead within 1 s; phase two's median spirit and
+  victim spots. Test.
+- Boss doc: Layout, the Raging Spirit row, `GetLkTarget`, Decisions, Known
+  gaps, Targets, Test runs, What a trace answers.
+
+Not fixed: the Quake hold (17 casts hit 146) and the walk in from it (both
+come from a spirit tank walking through its spirit); Infest at 25h (open
+question 1); his melee; B's phase-one wipes.
+
+Shared code: none.
+
+**Next window should show:** see Watch next r7; also no `p2 leftover` outside
+phase two and no fall in spirits killed in phase two.

@@ -69,6 +69,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.LiveMultiplier<IccLichKingBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingSplashMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingCureHoldMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccLichKingRedirectMultiplier>(Family::Spell);
 
     e.OwnTargeting("icc lich king targeting", Role::Any, &IccResolverPicks<&GetLkTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);

@@ -228,7 +228,8 @@ walk or stand, Attack and Reach under a `LateState` one (a Harvest Soul victim w
 Warden, far stack nodes step into melee), Attack alone in heroic Frostmourne and on a walk round a
 puddle; spell movers blocked; `AvoidAoe` (it flees a few yards at most, against the forced runs),
 tanks' taunts and caster form blocked while live; the tank defensive hold. Multipliers: brake, splash,
-cure hold.
+cure hold, redirect hold (Misdirection and Tricks of the Trade only onto the holder, while the
+caster's pick is him).
 
 ## Decisions
 
@@ -265,6 +266,12 @@ Source, then the choice:
   the decision's minimum 12, so even a spirit outward of the tank, its cone at the tank, misses the
   holder at (0, 3) and the stack; melee stand behind a spirit, not where reach parks them; ranged take
   a spirit within 30 yd only, since a far node's reach fights its stack walk.
+- Misdirection and Tricks of the Trade hand their caster's threat, on any unit, to the recipient,
+  past the brakes; rogues pick the main tank within 20 yd in the first 10 s or while their threat on
+  their target tops half the tank's, else their top-AP melee. `--redirects` on `42a171ef9` (25N: a
+  Shambling turned onto a recipient 15 times, a spirit 39; 8 Shockwaves on the holder from the pile
+  killed 47; 25H: him onto a melee 23 times, in 18 of 30 pulls before 0:20): redirects go only onto
+  the holder, while the caster's pick is him.
 - Script (an add keeps its top threat), `--shamblings` on `71cd04ca2` (warlocks' Seed of Corruption
   on attacker, hunters' Serpent Sting, healers' wands and Army of the Dead ghouls held Shamblings off
   the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add, a
@@ -378,11 +385,11 @@ phase, a reaper swap only on an uncovered Soul Reaper, `lk.brake` on the free ta
 carrier `delivered` or `isolate` and few `emergency` cures; `--adds` every Enrage Tranquilized;
 `--shamblings` each Shambling's first victim the free tank, DPS on each held one, none alive into
 the first winter, `lk.line` only while one lives; `--shockwave` no one hit but its victim;
-`--infest` each Infest cleared before its ticks ramp; `--winters` a third of the ranged as sphere
-guards, spheres killed before Ice Burst and the Quake hold; `--spirits` each spirit on a tank till
-it dies; `--shriek` nobody hit past the victim; `--valkyrs` chained stuns, no drop, `round` only
-beside a puddle; `--defile` runs with no puddle hits; `--vile` one soaker, no burst on the stack;
-`--frostmourne` the warden killed. 25H:
+`--redirects` windows only on the holder; `--infest` each Infest cleared before its ticks ramp;
+`--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the Quake
+hold; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit past the victim;
+`--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no puddle
+hits; `--vile` one soaker, no burst on the stack; `--frostmourne` the warden killed. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns, siphon taunts, bomb dodges
 with no death inside and no `winter2` after the return. With one tank player, `--tanks` names a
 stand-in.
@@ -403,13 +410,14 @@ reached the first winter, phase two once (A), 25H never left phase one. Shamblin
 melee 54 (41 on non-tank members) and Shockwave 44; then Raging Spirit melee and Soul Shriek in the
 first winter (34, 25N), Infest (23, 25H) and his melee (21).
 
-**Now** on `26d4d4ec6`, 30 pulls each, all wipes: 25N reaches the first winter in 26 pulls, phase
-two in 26 and the second winter twice, and dies to Soul Shriek (276: phase two 204, the Quake hold
-60), Raging Spirit melee (187), his melee (183) and Infest (128); 25H dies in phase one by 2:22 to
-Infest (393), his melee (181), ghouls (167), Shambling melee (141) and Shockwave (62).
+**Now** on `42a171ef9`, 30 pulls each, all wipes: 25N reaches the first winter in 26 pulls, phase
+two in 25 and the second winter in 4, and dies to his melee (197: phase two 154), Soul Shriek (186:
+phase two 98, the first winter 64), Raging Spirit melee (157), Infest (111) and Shockwave (95); 25H
+dies in phase one by 2:21 to Infest (383), his melee (177), Shambling melee (168), ghouls (151) and
+Shockwave (69).
 
-**Open:** Soul Shriek on phase two's stack (fix pending), at the Quake hold and on the walk in from
-it; Infest at 25H (a fifth healer asked); his melee.
+**Open:** threat redirects onto anyone but the holder (fix pending); Infest at 25H (a Power Word:
+Shield blanket asked); the tank deaths in phase two's first 10 s; Soul Shriek at the Quake hold.
 
 ## What a trace answers
 
@@ -442,24 +450,27 @@ it; Infest at 25H (a fifth healer asked); his melee.
 Change-only per bot; units are guid counters.
 
 `tools/botobs/bosses/the_lich_king.py`: `--phases`, `--tanks`, `--stands`, `--plague`, `--adds`,
-`--shamblings`, `--shockwave`, `--spirits`, `--shriek`, `--infest`, `--traps`, `--winters`,
-`--valkyrs`, `--defile`, `--vile`, `--frostmourne`, `--targets`, `--cheats`; `--summary` is the
-banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
+`--shamblings`, `--shockwave`, `--redirects`, `--spirits`, `--shriek`, `--infest`, `--traps`,
+`--winters`, `--valkyrs`, `--defile`, `--vile`, `--frostmourne`, `--targets`, `--cheats`;
+`--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
 Besides the probes it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile
 and bomb hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
 snapshots (time on tanks, other members and anything else), the DPS bots `lk.target` sent to it and
 its last snapshot (`gone` before the pull's end), prints `lk.line` and `lk.addbrake`, and counts
 non-tank casts aimed at Shamblings and ghouls; `--shockwave` places each cast's victim and every
 other member hit off the snapshots (inside the 2 yd boundary or in the cone, dead within 1 s) and
-counts `lk.boundary` steps; `--spirits` reads each Raging Spirit's victim off the snapshots (time
-until a tank held it and until `lk.target` first handed it to a DPS bot, each time it left a live
-tank and for whom), splits the deaths to spirits by where the spirit stood with its tanks, gives
-each winter's spirit tank bots their healing and nearest living healer, and prints `lk.spiritbrake`
-and `lk.spiritwait`; `--shriek` places each Soul Shriek off the snapshots, per phase the casts that
-hit past the spirit's victim, the members hit and those dead within 1 s, and in phase two the median
-spot of the spirit and its victim; `--infest` reads each cast's aura rows: members hit, how long
-each held it before a heal past 90% cleared it, deaths with it on, and the living healers' mana at
-the cast, folding the casts everyone cleared into one line. The banner names silent
-keys only for the phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and
+counts `lk.boundary` steps; `--redirects` reads Misdirection's proc (its recipient the hunter's last
+Misdirection target) and the Tricks of the Trade buff as windows, counts them by recipient (`holder`
+off `lk.tank`), and lists each turn of him, a Shambling or a Raging Spirit onto a window's recipient
+from 0.5 s before it opens to 1.5 s after it closes; `--spirits` reads each Raging Spirit's victim
+off the snapshots (time until a tank held it and until `lk.target` first handed it to a DPS bot,
+each time it left a live tank and for whom), splits the deaths to spirits by where the spirit stood
+with its tanks, gives each winter's spirit tank bots their healing and nearest living healer, and
+prints `lk.spiritbrake` and `lk.spiritwait`; `--shriek` places each Soul Shriek off the snapshots,
+per phase the casts that hit past the spirit's victim, the members hit and those dead within 1 s,
+and in phase two the median spot of the spirit and its victim; `--infest` reads each cast's aura
+rows: members hit, how long each held it before a heal past 90% cleared it, deaths with it on, and
+the living healers' mana at the cast, folding the casts everyone cleared into one line. The banner
+names silent keys only for the phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and
 `lk.bombdodge` off heroic and `lk.harvest` on it, and never names the unused `IccInstanceState` keys
 `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound`, `lk.sharedslot`.

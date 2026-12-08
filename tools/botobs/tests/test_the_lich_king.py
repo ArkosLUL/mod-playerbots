@@ -616,6 +616,44 @@ class Shockwave(unittest.TestCase):
         self.assertIn("shockwave", lk.SUMMARY)
 
 
+def proc(when: int, guid: int, spell: int, source: int, removed: int = 0) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": source, "sp": spell, "r": removed, "dur": -1 if removed else 0}
+
+
+def redirect_pull() -> list[dict]:
+    return phase_one_only() + [
+        snap(6000, LICH_KING, BULWARK),
+        proc(7000, SHIV, 57933, ARKOS),
+        snap(8000, LICH_KING, SHIV),
+        cast(9000, ARCANE, 34477, BULWARK),
+        snap(9500, SHAMBLING, BASTION),
+        proc(10000, ARCANE, 35079, ARCANE),
+        snap(11000, SHAMBLING, BULWARK),
+        proc(12000, SHIV, 57933, ARKOS, removed=1),
+        snap(20000, SHAMBLING, BASTION),
+        proc(30000, BASTION, 57933, SHIV),
+    ]
+
+
+class Redirects(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_redirects, load(redirect_pull())), (
+            "REDIRECTS\n"
+            "  windows by recipient: Misdirection holder 1; Tricks of the Trade melee 1, tank 1\n"
+            "  turns of him, a Shambling or a Raging Spirit onto a window's recipient:\n"
+            "    0:08.000  The Lich King onto Shiv (melee), Arkos's Tricks of the Trade\n"
+            "    0:11.000  Shambling Horror 972 onto Bulwark (holder), Arcane's Misdirection\n"))
+
+    def test_a_turn_with_no_window_is_not_listed(self):
+        records = [rec for rec in redirect_pull() if rec.get("sp") != 35079 and rec.get("t") != 8000]
+        self.assertIn("  no turn of him, a Shambling or a Raging Spirit onto a window's recipient\n",
+                      printed(lk.show_redirects, load(records)))
+
+    def test_a_pull_with_no_redirect_says_so(self):
+        self.assertIn("  no Misdirection or Tricks of the Trade window\n",
+                      printed(lk.show_redirects, load(phase_one_only())))
+
+
 def mana(when: int, healer: int, pct: float, health: float = 100.0) -> dict:
     return {"t": when, "e": "snap", "u": [[healer, 500.0, -2120.0, 840.86, 0.0, health, pct, 0, 0, 0, 0, 0, 0, pct]]}
 

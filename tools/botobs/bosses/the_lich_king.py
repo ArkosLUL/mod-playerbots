@@ -9,6 +9,7 @@
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
+    the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
@@ -56,6 +57,11 @@ What the generic views miss here:
   member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
   cone, and how many died within 1 s; then `lk.boundary`, the melee DPS that stepped out of a
   Shambling's boundary. `--summary` prints it.
+- **`--redirects` reads the proc auras**, no probe: a Misdirection window opens with the hunter's proc and
+  goes to the target of its last Misdirection cast, a Tricks of the Trade window opens with the buff on its
+  recipient. Windows count by recipient, `holder` for the tank `lk.tank` held at `1`. A turn is him, a
+  Shambling or a Raging Spirit leaving one member for a window's recipient from 0.5 s before it opens to
+  1.5 s after it closes.
 - **`--spirits` reads victims off the snapshots**: per Raging Spirit how long until a tank first held it,
   how long until `lk.target` first handed it to a DPS bot and to how many, each time it left a live tank
   for another member (by that member's role; a tank alive reads off its snapshot health), and its last
@@ -179,6 +185,12 @@ VILE_SPIRITS = (70498,)
 SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
 HARVEST_SOUL = (68980, 74325)
+THE_LICH_KING = 36597
+MISDIRECTION = 34477
+REDIRECT_PROCS = {35079: ("Misdirection", 4000), 57933: ("Tricks of the Trade", 6000)}
+REDIRECT_LEAD_MS = 500
+REDIRECT_TAIL_MS = 1500
+TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 
 
 def mine(trace: Trace) -> bool:
@@ -720,6 +732,84 @@ def show_shockwave(trace: Trace) -> None:
           if steps else "  lk.boundary: no melee DPS stepped out of a Shambling's boundary")
 
 
+def redirect_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    aimed: dict[int, int] = {}
+    rows = []
+    for rec in sorted(trace.of("cast", "aura"), key=lambda rec: rec["t"]):
+        spell = rec.get("sp")
+        if rec.get("e") == "cast":
+            if spell == MISDIRECTION and rec.get("s") in roster:
+                aimed[rec["s"]] = rec.get("tgt")
+            continue
+        if spell not in REDIRECT_PROCS or rec.get("r"):
+            continue
+        name, lasts = REDIRECT_PROCS[spell]
+        if name == "Misdirection":
+            caster, recipient = rec.get("d"), aimed.get(rec.get("d"))
+        else:
+            caster, recipient = rec.get("s"), rec.get("d")
+        if caster not in roster or recipient not in roster:
+            continue
+        duration = rec.get("dur") or 0
+        rows.append({"start": rec["t"], "stop": rec["t"] + (duration if duration > 0 else lasts), "spell": name,
+                     "caster": caster, "recipient": recipient})
+    return rows
+
+
+def redirect_turns(trace: Trace, windows: list[dict]) -> list[dict]:
+    roster = roster_guids(trace)
+    last: dict[int, int] = {}
+    turns = []
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) <= SNAP_VICTIM or trace.entries.get(row[0]) not in TURNERS or not row[SNAP_VICTIM]:
+                continue
+            unit, victim = row[0], row[SNAP_VICTIM]
+            before, last[unit] = last.get(unit), victim
+            if not before or victim == before or victim not in roster:
+                continue
+            window = next((window for window in windows if window["recipient"] == victim
+                           and window["start"] - REDIRECT_LEAD_MS <= rec["t"] <= window["stop"] + REDIRECT_TAIL_MS),
+                          None)
+            if window:
+                turns.append({"t": rec["t"], "unit": unit, "victim": victim, "window": window})
+    return turns
+
+
+def show_redirects(trace: Trace) -> None:
+    if refuse(trace, "REDIRECTS"):
+        return
+    windows = redirect_rows(trace)
+    if not windows:
+        print("  no Misdirection or Tricks of the Trade window")
+        return
+    tanks = spans_of(trace, "lk.tank")
+
+    def recipient(guid: int, when: int) -> str:
+        held = any(value == "1" and start <= when < stop for value, start, stop in tanks.get(guid, []))
+        return "holder" if held else trace.role(guid)
+
+    by_spell: dict[str, collections.Counter] = {}
+    for window in windows:
+        by_spell.setdefault(window["spell"], collections.Counter())[recipient(window["recipient"],
+                                                                                window["start"])] += 1
+    print("  windows by recipient: " + "; ".join(f"{spell} {counted(counts)}"
+                                                 for spell, counts in sorted(by_spell.items())))
+    turns = redirect_turns(trace, windows)
+    if not turns:
+        print("  no turn of him, a Shambling or a Raging Spirit onto a window's recipient")
+        return
+    print("  turns of him, a Shambling or a Raging Spirit onto a window's recipient:")
+    for turn in turns[:LIST_LIMIT]:
+        unit, window = turn["unit"], turn["window"]
+        name = trace.name(unit) + ("" if trace.entries.get(unit) == THE_LICH_KING else f" {unit & COUNTER_MASK}")
+        print(f"    {clock(turn['t'])}  {name} onto {icc.who(trace, turn['victim'])}"
+              f" ({recipient(turn['victim'], window['start'])}), {trace.name(window['caster'])}'s {window['spell']}")
+    if len(turns) > LIST_LIMIT:
+        print(f"    {len(turns) - LIST_LIMIT} more")
+
+
 def infest_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
     rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "cleared": [],
@@ -1232,6 +1322,8 @@ SECTIONS = (
      show_shamblings),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
      show_shockwave),
+    ("redirects", "Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient",
+     show_redirects),
     ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
