@@ -13,7 +13,7 @@
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
-    valithria_dreamwalker.py <file> --lives    per add kind, its life, its melee kills, the killers' age and targeting
+    valithria_dreamwalker.py <file> --lives    per add kind, its life, melee kills, the killers' age, targeting, adds ahead
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
@@ -43,7 +43,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `suppresser`, `zombie`, `worm`, `abomination`, `archmage`) or
+  abomination), the tier (`skeleton`, `worm`, `suppresser`, `zombie`, `abomination`, `archmage`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
@@ -60,7 +60,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
   takes a suppresser's last sample as its death. `--lives` reads every add kind the same way, and
-  takes a bot as on an add while its snapshot target column names it.
+  takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
+  where an add of a kind before the killer's in `TIERS` stood within 50 yd of her spawn in the last
+  snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -97,7 +99,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "suppresser", "zombie", "worm", "abomination", "archmage", "none")
+TIERS = ("skull", "owned", "skeleton", "worm", "suppresser", "zombie", "abomination", "archmage", "none")
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -121,6 +123,7 @@ DRY_PCT = 5.0
 GUT_SPRAY = {70633, 71283, 72025, 72026}
 SPRAY_CORE_YD = 2.5
 HER_AT = (4203.65, 2483.89)
+ADD_REACH = 50.0
 TANK_LOOKBACK_MS = 5000
 TANK_HEAL_MS = 15000
 SUMMARY = ("health", "chase", "tanks")
@@ -503,28 +506,39 @@ def show_suppressers(trace: Trace) -> None:
 
 def add_lives(trace: Trace) -> list[dict]:
     """Per add kind sampled: `kind`, `seen`, `lives` (first sample to last, of those gone before the end)
-    and `kills`, one `(age, targeted)` per player its melee killed: the killer's age then and the share
-    of its samples up to then in which a bot targeted it."""
+    and `kills`, one `(age, targeted, ahead)` per player its melee killed: the killer's age then, the
+    share of its samples up to then in which a bot targeted it, and whether an add of a kind ahead of it
+    in `TIERS` stood within 50 yd of her in the last snapshot before."""
     end = icc.pull_end(trace)
     bots = set(trace.roles) - trace.humans
     samples: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
+    near: list[tuple[int, set[str]]] = []
     for rec in trace.of("snap"):
         if rec["t"] < 0:
             continue
         rows = rec.get("u", [])
         aimed = {row[7] for row in rows if row[0] in bots and len(row) > 7}
+        kinds = set()
         for row in rows:
-            if trace.entries.get(row[0]) in ADD_KINDS and len(row) > 5 and row[5] > 0:
+            kind = ADD_KINDS.get(trace.entries.get(row[0]))
+            if kind and len(row) > 5 and row[5] > 0:
                 samples[row[0]].append((rec["t"], row[0] in aimed))
-    kills: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
+                if math.hypot(row[1] - HER_AT[0], row[2] - HER_AT[1]) <= ADD_REACH:
+                    kinds.add(kind)
+        near.append((rec["t"], kinds))
+    stamps = [when for when, _ in near]
+    kills: dict[int, list[tuple[int, float, bool]]] = collections.defaultdict(list)
     for death in combat_deaths(trace):
         rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
         if not rewind or rewind[-1][2] or rewind[-1][1] not in samples:
             continue
         killer = rewind[-1][1]
         before = [aimed for when, aimed in samples[killer] if when <= death["t"]]
+        index = bisect.bisect_right(stamps, death["t"]) - 1
+        rank = TIERS.index(ADD_KINDS[trace.entries[killer]])
+        ahead = index >= 0 and any(TIERS.index(kind) < rank for kind in near[index][1])
         kills[trace.entries[killer]].append((death["t"] - samples[killer][0][0],
-                                             sum(before) / len(before) if before else 0.0))
+                                             sum(before) / len(before) if before else 0.0, ahead))
     rows = []
     for entry, kind in ADD_KINDS.items():
         guids = [guid for guid in samples if trace.entries[guid] == entry]
@@ -544,16 +558,19 @@ def show_lives(trace: Trace) -> None:
         print("  no add sampled")
         return
     print("  per add kind: seen, gone before the end and their median life (first sample to last); players its "
-          "melee killed, the killers' median age then and the median share of their samples a bot targeted them\n")
-    print(f"    {'kind':<12}  seen  gone    life  kills     age  targeted")
+          "melee killed, the killers' median age then, the median share of their samples a bot targeted them, "
+          "and the kills with an add of a kind ahead in the kill order within 50 yd of her\n")
+    print(f"    {'kind':<12}  seen  gone    life  kills     age  targeted  ahead")
     for row in rows:
         lives, kills = row["lives"], row["kills"]
         life = f"{lives[len(lives) // 2] / 1000:5.1f}s" if lives else "     -"
-        ages = sorted(age for age, _ in kills)
-        shares = sorted(share for _, share in kills)
+        ages = sorted(age for age, _, _ in kills)
+        shares = sorted(share for _, share, _ in kills)
         age = f"{ages[len(ages) // 2] / 1000:5.1f}s" if kills else "     -"
         share = f"{shares[len(shares) // 2]:.0%}" if kills else "-"
-        print(f"    {row['kind']:<12}  {row['seen']:>4}  {len(lives):>4}  {life}  {len(kills):>5}  {age}  {share:>8}")
+        ahead = sum(flag for _, _, flag in kills)
+        print(f"    {row['kind']:<12}  {row['seen']:>4}  {len(lives):>4}  {life}  {len(kills):>5}  {age}  {share:>8}"
+              f"  {ahead:>5}")
 
 
 def pick_time(trace: Trace) -> dict[str, collections.Counter]:
@@ -884,7 +901,8 @@ SECTIONS = (
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
-    ("lives", "per add kind, its life, its melee kills, the killers' age and how long bots targeted them", show_lives),
+    ("lives", "per add kind, its life, its melee kills, the killers' age, how long bots targeted them and the "
+     "kills with an add ahead in the kill order near her", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
