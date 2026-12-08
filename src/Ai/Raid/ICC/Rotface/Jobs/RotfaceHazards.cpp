@@ -62,7 +62,8 @@ bool LiveMarks(RfState const& st, uint32 now)
 bool IsMeleeDuty(Player* bot, RfState const& st)
 {
     return !IsKiterBot(bot, st) &&
-           (bot->GetGUID() == st.holder || (IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot)));
+           (bot->GetGUID() == st.holder ||
+            (IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot) && !IsCarrierBot(bot, st)));
 }
 
 std::vector<Creature*> Chasers(Player* bot, RfState const& st)
@@ -150,6 +151,11 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
     if (!wantsOozes)
         for (Creature* ooze : Resolve(bot, st.littleOozes))
             hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "little", false});
+
+    Creature* boss = wantsOozes && !kiter ? RotfaceUnit(bot) : nullptr;
+    if (boss && Infected(bot, boss))
+        for (Creature* ooze : StrayLittleOozes(bot, st))
+            hazards.push_back({ooze->GetPosition(), RF_STRAY_CLEAR, "stray", false});
 
     return hazards;
 }

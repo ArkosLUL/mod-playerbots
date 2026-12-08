@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RotfaceHazards.h"
@@ -17,6 +18,23 @@
 
 namespace IccRotface
 {
+namespace
+{
+bool StrayInWay(Player* bot, RfState const& st, Creature* boss, Position const& spot)
+{
+    if (!Infected(bot, boss))
+        return false;
+
+    std::vector<Creature*> const strays = StrayLittleOozes(bot, st);
+    return std::any_of(strays.begin(), strays.end(),
+                       [&](Creature* ooze)
+                       {
+                           return EncounterHelpers::SegmentCrossesCircle(bot->GetPosition(), spot,
+                                                                         {ooze->GetPosition(), RF_STRAY_CLEAR});
+                       });
+}
+}
+
 bool CarrierWalks(Player* bot, RfState const& st)
 {
     return IsCarrierBot(bot, st) && (!IsKiterBot(bot, st) || !DutyOoze(bot, st));
@@ -24,7 +42,8 @@ bool CarrierWalks(Player* bot, RfState const& st)
 
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
 {
-    RfState const* st = LiveState(botAI);
+    Creature* boss = nullptr;
+    RfState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !CarrierWalks(bot, *st))
         return false;
@@ -52,7 +71,7 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
     if (target)
     {
         spot = target->GetPosition();
-        return bot->GetExactDist2d(spot) > RF_MERGE_TOUCH - 2.0f;
+        return bot->GetExactDist2d(spot) > RF_MERGE_TOUCH - 2.0f && !StrayInWay(bot, *st, boss, spot);
     }
 
     spot = OozeSpot(*st);

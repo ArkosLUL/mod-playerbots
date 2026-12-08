@@ -108,6 +108,22 @@ std::vector<Creature*> MergeableOozes(Player* bot, RfState const& st)
     return oozes;
 }
 
+std::vector<Creature*> StrayLittleOozes(Player* bot, RfState const& st)
+{
+    std::vector<Creature*> strays;
+    std::vector<Creature*> const bigs = MergeableOozes(bot, st);
+    if (bigs.empty())
+        return strays;
+
+    for (Creature* little : Resolve(bot, st.littleOozes))
+        if (LittleOozeVictim(little) != bot &&
+            std::none_of(bigs.begin(), bigs.end(),
+                         [little](Creature* big) { return big->GetExactDist2d(little) <= RF_MERGE_RADIUS; }))
+            strays.push_back(little);
+
+    return strays;
+}
+
 Creature* Nearest(Position const& from, std::vector<Creature*> const& units)
 {
     Creature* best = nullptr;

@@ -263,6 +263,19 @@ class Dodges(unittest.TestCase):
     def test_section(self):
         text = printed(rf.show_dodges, load(pull()))
         self.assertIn("  by bot: Mend 3, Aegis 1, Arcane 1, Bulwark 1\n", text)
+        self.assertIn("  carrier dodges of 15+ yd: none\n", text)
+
+    def test_long_carrier_dodges_end_by_him_or_not(self):
+        def dodge(when: int, guid: int, x: float, txt: str) -> list[dict]:
+            return [{"t": when, "e": "move", "g": guid, "k": "point", "x": x, "y": 0.0, "ok": 1,
+                     "by": "icc rotface dodge"}, note(when, guid, "rf.dodge", txt)]
+
+        records = (pull() + [note(10500, STRIKE, "rf.carrier", "ooze")] + dodge(11000, STRIKE, 5.0, "mark move 20")
+                   + dodge(12000, ARCANE, 40.0, "flood move 16") + dodge(12500, BULWARK, 4.0, "spray move 20")
+                   + dodge(12600, ARCANE, 30.0, "gas move 6"))
+        self.assertEqual(rf.long_carrier_dodges(load(records)), [(11000, STRIKE, 5.0), (12000, ARCANE, 40.0)])
+        self.assertIn("  carrier dodges of 15+ yd: melee 1 (1 within 12 yd of him), ranged 1 (0 within 12 yd of him)\n",
+                      printed(rf.show_dodges, load(records)))
 
 
 class Spread(unittest.TestCase):
@@ -325,9 +338,26 @@ class Births(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(rf.show_births, load(pull())), (
             "BIRTHS\n"
-            "  2 born: opening swing on the kiter 1, on others 1, 1 killed; 0 with a shield up within 10 yd\n"
-            "     0:09.500  Aegis (kiter) 20.0k             kiter Aegis 3 yd\n"
-            "     0:11.500  Mend (heal) 45.0k died          kiter Aegis 40 yd\n"))
+            "  2 born: opening swing on the kiter 1, on others 1, 1 killed; 0 with a shield up within 10 yd; "
+            "1 beside a live Big Ooze, 1 of them killed\n"
+            "     0:09.500  Aegis (kiter) 20.0k             littles                 kiter Aegis 3 yd\n"
+            "     0:11.500  Mend (heal) 45.0k died          littles, beside 42 yd   kiter Aegis 40 yd\n"))
+
+    def test_merge_cause_reads_the_infection_that_ended(self):
+        infected = [aura(5000, ARCANE, 73023), aura(11400, ARCANE, 73023, removed=True)]
+        cured = infected + [{"t": 11350, "e": "cast", "s": MEND, "sp": 4987, "tgt": ARCANE}]
+        low = snap(11300, AEGIS)
+        for row in low["u"]:
+            if row[0] == ARCANE:
+                row[5] = 30.0
+        for records, made in ((infected, "lapse"), (cured, "cure"), (cured + [low], "low cure")):
+            rows = rf.birth_rows(load(pull() + records))
+            self.assertEqual([row["made"] for row in rows], ["littles", made])
+
+    def test_a_bursting_ooze_is_no_live_one_beside(self):
+        rows = rf.birth_rows(load(pull() + [{"t": 11000, "e": "cast", "s": OOZE_A, "sp": 69839, "tgt": 0, "ct": 4000}]))
+        self.assertEqual([row["beside"] for row in rows], [None, None])
+        self.assertAlmostEqual(rf.birth_rows(load(pull()))[1]["beside"], 30.0 * 2 ** 0.5)
 
     def test_shields_up_beside_the_birth(self):
         records = pull() + [snap(9000, MEND), aura(9000, ARCANE, 45438), aura(19000, ARCANE, 45438, removed=True),
@@ -335,7 +365,7 @@ class Births(unittest.TestCase):
         rows = rf.birth_rows(load(records))
         self.assertEqual([row["shielded"] for row in rows], [[(ARCANE, 45438)], []])
         text = printed(rf.show_births, load(records))
-        self.assertIn("1 killed; 1 with a shield up within 10 yd\n", text)
+        self.assertIn("1 killed; 1 with a shield up within 10 yd; ", text)
         self.assertIn("kiter Aegis 3 yd  shielded Arcane Ice Block\n", text)
 
     def test_no_swing_inside_the_window(self):
