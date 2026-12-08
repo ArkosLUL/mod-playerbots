@@ -97,6 +97,9 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
     }
     else if (whirling)
     {
+        if (!st.whirlSeen)
+            st.nextWhirlMs = now + nextAir + CENTER_WALK_MS;
+
         st.whirlSeen = true;
         st.whirlLastMs = now;
     }

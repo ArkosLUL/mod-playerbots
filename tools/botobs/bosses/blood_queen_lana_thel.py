@@ -20,6 +20,8 @@
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
     blood_queen_lana_thel.py <file> --defensives  tank buttons and calls to a human tank
+    blood_queen_lana_thel.py <file> --covers      each Bloodbolt Whirl: raid cooldowns cast and held for a later one;
+                                                  casts outside a Whirl
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
 
 What the generic views miss here:
@@ -72,6 +74,8 @@ What the generic views miss here:
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
   damage-dealer mirror under 40%, and the last minute before Berserk for her holder and the mirror.
   `bql.humancall` is a call to a human tank.
+- **`bql.coversave` is `1` while a bot holds a raid cooldown dealt for a Whirl** (`icc.cover`, 1-5 in
+  `RaidCover` order) because it would not be back for a later Whirl before Berserk; `0` otherwise.
 """
 from __future__ import annotations
 
@@ -143,6 +147,14 @@ HUMAN_CALL = "bql.humancall"
 # a button counts for a window from this long before it opens until this long after it closes
 WINDOW_LEAD_MS = 1500
 WINDOW_TAIL_MS = 1500
+COVER_DEALT = "icc.cover"
+COVER_SAVE = "bql.coversave"
+# icc.cover writes the RaidCover enum value, so these keys follow its order
+RAID_COVERS = {"1": "Aura Mastery", "2": "Divine Sacrifice", "3": "Anti-Magic Zone", "4": "Divine Hymn",
+               "5": "Tranquility"}
+# match by id, a channel's ticks share its name
+COVER_SPELLS = {31821: "Aura Mastery", 64205: "Divine Sacrifice", 51052: "Anti-Magic Zone", 64843: "Divine Hymn",
+                48447: "Tranquility"}
 # cast names, any rank
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
@@ -895,6 +907,45 @@ def show_defensives(trace: Trace) -> None:
                                                     for rec in calls))
 
 
+def cover_rows(trace: Trace) -> tuple[list[dict], list[tuple[int, int, str]]]:
+    end = icc.pull_end(trace)
+    roster = roster_guids(trace)
+    casts = sorted({(rec["t"], rec["s"], COVER_SPELLS[rec["sp"]]) for rec in trace.of("cast")
+                    if rec.get("sp") in COVER_SPELLS and rec.get("s") in roster})
+    dealt = holder_spans(trace, COVER_DEALT, end)
+    saves = holder_spans(trace, COVER_SAVE, end)
+    rows = []
+    inside: set[tuple[int, int, str]] = set()
+    for start in sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") == BLOODBOLT_WHIRL):
+        low, high = start - WINDOW_LEAD_MS, start + WHIRL_SPAN_MS
+        cast = [entry for entry in casts if low <= entry[0] <= high]
+        inside.update(cast)
+        held = []
+        for guid, spans in saves.items():
+            when = next((held_start for value, held_start, _ in spans if value == "1" and low <= held_start <= high),
+                        None)
+            if when is not None:
+                held.append((guid, RAID_COVERS.get(held_at(dealt.get(guid, []), when), "?")))
+        rows.append({"start": start, "cast": [(guid, name) for _, guid, name in cast], "held": sorted(held)})
+    return rows, [entry for entry in casts if entry not in inside]
+
+
+def show_covers(trace: Trace) -> None:
+    if refuse(trace, "COVERS"):
+        return
+    rows, outside = cover_rows(trace)
+    print(f"  raid cooldowns cast at each Bloodbolt Whirl ({WINDOW_LEAD_MS / 1000:.1f} s before its cast to"
+          f" {WHIRL_SPAN_MS // 1000} s after), held there for a later one ({COVER_SAVE}), cast outside a Whirl\n")
+
+    def listed(entries: list[tuple[int, str]]) -> str:
+        return ", ".join(f"{name} ({trace.name(guid)})" for guid, name in entries) or "none"
+
+    for row in rows:
+        print(f"    {clock(row['start']):>9}  cast {listed(row['cast'])}; held {listed(row['held'])}")
+    print("  outside a Whirl: " + (", ".join(f"{name} ({trace.name(guid)}) {clock(when)}"
+                                            for when, guid, name in outside) or "none"))
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -931,6 +982,8 @@ SECTIONS = (
     ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
     ("splash", "each regular Twilight Bloodbolt volley: the players each bolt's splash hit", show_splash),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
+    ("covers", "each Bloodbolt Whirl: raid cooldowns cast and held for a later one; casts outside a Whirl",
+     show_covers),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 

@@ -15,7 +15,7 @@ namespace IccBloodQueen
 void CallHumanTank(BqlState& st, Player* sender, Creature* queen, uint32 now);
 bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetBqlWhirlCover(PlayerbotAI* botAI);
-bool IsBqlWhirlCoverHeld(PlayerbotAI* botAI);
+bool IsBqlClassCoverHeld(PlayerbotAI* botAI);
 uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsBqlTankDefensiveHeld(PlayerbotAI* botAI);
 }

@@ -137,8 +137,10 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   within 5.75 yd of a shadow are given up.
 - **Defensives**: raid cover and personal buttons over the Whirl (a third of a bolt per tick left, each
   landing 850 ms after its tick, plus Shroud's ticks, heroic Presence counted; frenzied bots skip it),
-  class cover nodes held over its lead-in. Any tank or damage-dealer mirror under 40%, and her holder
-  and the mirror in the last minute before Berserk, spend `NextTankDefensive` (a damage dealer
+  class cover nodes held while a Whirl before Berserk is ahead. A dealt cover not back by the next
+  Whirl before Berserk waits for it (`bql.coversave`), unless a channel or another bot holds a ready one
+  of its kind. Any tank or damage-dealer mirror under 40%, and her holder and the mirror in the last
+  minute before Berserk, spend `NextTankDefensive` (a damage dealer
   `NextPhysicalDefensive`, `bql.defensive`), tank class buttons held to 25% until that minute: no hit of
   hers is predictable, and Wowhead saves them for the end. A human tank is called for both
   (`bql.humancall`).
@@ -221,6 +223,12 @@ healer) and the class Fear Ward on the main tank blocked.
 - No opening positions: her aggro radius is 23 yd.
 - Innervate only on healers (the ICC answers): Shroud outlasts their mana, and the class nodes spend it
   on the druid itself at medium mana, damage dealers included.
+- Raid cooldowns only at the Whirls (Warcraft Tavern): the class nodes spent them on any group damage,
+  two Divine Hymns at the pull. At 25 the Whirls come 103 s apart, under the 2 min cooldown of Aura
+  Mastery, Divine Sacrifice and Anti-Magic Zone, so a lone holder keeps it for the second, the worst on
+  heroic (Wowhead; on `71b843665` 25H lost 4.5 players per pull there, 0.7 at the first). Channels go at
+  the first: the deal hands out one of each kind per Whirl, so a second priest's Hymn waits anyway. At
+  10 (123 s) each 2 min cover reaches both.
 
 ## Cheats
 
@@ -273,10 +281,10 @@ mirror is the DK (design A) or the bear druid (B, C). Parties fill five at a tim
 enhancement and elemental shamans lead two more; the shadow priest is the ward keeper. On
 `0f8518b8e` 263 of 1500 party members at a fear stood over 30 yd from their shaman.
 
-**Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-Not yet. Baseline (`e01f91cf8`, 10 pulls per design): 25N clean A 10, B 6, C 9 (B three wipes and a
-24-death kill); 25H none clean, every pull a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84,
-Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
+**Done** by the rule: 8 of 10 clean per roster design at 25N, 8 kills of 10 per design at 25H (deaths
+not counted, the ICC answers), then the 10N and 10H checks. Not yet. Baseline (`e01f91cf8`, 10 pulls
+per design): 25N clean A 10, B 6, C 9 (B three wipes and a 24-death kill); 25H none clean, every pull
+a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84, Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
 Mirror 235, Twilight Bloodbolt 125, her melee 80, Splash 70, Delirious Slash 59, Swarming Shadows 54.
 On `fbd076c73`: 25N clean A 7, B 9, C 9 (four wipes at Berserk with her at 2.5-11%, one to Crimson
 Hall trash); 25H 0 of 30. On `0f8518b8e`: 25N clean A 10, B 7, C 10 (B wipes: a healer dead on its own
@@ -286,32 +294,36 @@ trail at 1:16, a mirror dead at 4:50, Berserk at 3.8%); 25H A 1, B 0, C 0, the f
 (no splash or Whirl death after the release), and Tremor Totem pulsed just after the fear. On
 `6e1e78f04`: 25N clean A 10, B 10, C 9 (C: two shadows deaths at 3:55, then Shroud, Berserk at 1.3%);
 25H 0 of 30 (icch1 and icch22 wiped to Crimson Hall trash by 1:27). There the keeper warded no main
-tank, and second-fear carriers dead within 12 s fell to 25N 1, 25H 3.
+tank, and second-fear carriers dead within 12 s fell to 25N 1, 25H 3. On `71b843665`: 25N clean A 10,
+B 9, C 9 (both wipes at Berserk, her at 1.9% and 10.4%), kills 5:04-5:25; 25H 0 kills of 30, wipes
+4:36-5:53, the best two with 25 alive at 5:00 and her at 5-8% at Berserk; the 10-man jobs cut short by
+a server crash. There five melee groups cut a still melee bolt's splash to 1.4-1.5 others (from
+2.1-2.2), and raid cooldowns went at the pull or the first Whirl, none left for the second.
 
-**Open**, ranked (deaths on `6e1e78f04`):
+**Open**, ranked (deaths on `71b843665`):
 
-1. Shroud of Sorrow (25N 26, 23 of them in one pull; 25H 314): 25H healing keeps pace with the damage
-   until about 2:30 (`--heal`), then healers run dry (2:26-3:50, `--mana`) and Shroud takes the raid.
-2. Blood Mirror once the mirror dies (25N 4, 25H 204): a damage-dealer mirror takes over and dies, and
-   the link walks on through the raid. A mirror alive lost the link after 4 of 60 25N landings (from 6),
-   3 takers dying: a melee whose air node lay in shadows dodged onto the main tank's spot over the air
-   phase and stood nearest it at the landing.
-3. Twilight Bloodbolt at 25H: her regular bolt 53, the Whirl's 60 (none after its air nodes let go),
-   Splash 52, 38 of them outside the Whirls (31 melee).
-4. Her melee 25H 100 and Delirious Slash 53: tanks and mirrors with healers dry, and twice a main tank
-   dead about 11 s after the first landing.
-5. Swarming Shadows (25N 4, 25H 31): mostly carriers no keeper ward reached.
-6. Berserk: 25N kills land at 5:03-5:32, a few seconds of damage from the wipes. `--pace` judges it.
+1. Shroud of Sorrow (25N 50, the two Berserk wipes; 25H 362): 25H healers run dry at 2:03-4:07
+   (`--mana`), and the raid falls after the second Whirl (3:59), 4.5 players per pull within 12 s.
+   Raid cooldowns are saved for the Whirls since this build (`--covers`).
+2. Blood Mirror once the mirror dies (25N 3, 25H 156): a damage-dealer mirror takes over and dies, and
+   the link walks on through the raid. At 25H 5 of 30 mirrors died at 0:06-0:07 to two mirrored hits
+   while healers walked to their nodes.
+3. Twilight Bloodbolt at 25H: the Whirl's 89, her regular bolt 53, Splash 56.
+4. Her melee 25H 102 and Delirious Slash 32: tanks and mirrors with healers dry.
+5. Swarming Shadows (25N 5, 25H 49): at 25H's second fear 5 carriers feared with no ward died within
+   12 s, the keeper alive with its ward unspent.
+6. Damage: 25H pulls alive at 5:00 still end 5-8% short at Berserk; 25H ranged sit braked up to
+   38-69 s per pull. 25N wipes are Berserk at 1.9-10.4%. `--pace` judges it.
 7. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`): an enhancement shaman's Feral Spirit summoned on the floor below the dais edge, a
    feared hunter pet off the bowl.
 
-**Next pulls should show:** `--splash` a bolt on a melee with her still splashing about 1 other (from
-2.1-2.2), fewer 25H Splash deaths on melee and few splash hits on the main tank or mirror (25N 15 of
-2401, 25H 51 of 1823 on `6e1e78f04`); `--pace` 25N kills no later (median 5:14, none past Berserk),
-since the 120-degree groups can be parried; `--spread` `group` 1-5 on the melee; `--fear` at 25-man the
-keeper's ward still on the second fear's carrier, at 10-man on the first's; 25N still 8 of 10 clean per
-design; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at +0.2 to
+**Next pulls should show:** `--covers` no raid cooldown outside a Whirl before the last one, at 25
+Aura Mastery and Divine Sacrifice at the second Whirl with `bql.coversave` at the first, at 10 the
+2 min covers at both; 25H deaths within 12 s of the second Whirl under 4.5 per pull, of the first no
+worse than 0.7; `--pace` 25H players alive at 4:30 up, 25N kills no later (median 5:14); 25N still 8 of
+10 clean per design; `--fear` the keeper's ward on the second fear's carrier at 25-man, the first's at
+10-man; `--whirl` no splash or Whirl death after the release; `--fear` each Tremor pulse at +0.2 to
 +1.0 s freeing most of its feared party. Also:
 `--mirror` with only the mirror carrying the link while it lives, no death in the first 10 s; `--mana`
 Innervates only on healers; `--bites` ends every window `bit`, the first vampire a damage dealer;
@@ -343,6 +355,7 @@ nobody hit twice; `--fear` freeing most of each Incite Terror early, a guarded c
 | `bql.dodge` | per bot | `melee`, `mirror`, `clear`, `blocked`, `none` |
 | `bql.detour` | per bite or Pact walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
+| `bql.coversave` | per bot | `1` holds its dealt raid cooldown (`icc.cover`) for a later Whirl, `0` otherwise |
 
 `tools/botobs/bosses/blood_queen_lana_thel.py`: `--phases`, `--pace` (her health and the players alive
 each minute and at her Berserk cast), `--targets`, `--tanks`, `--mirror` (per Blood Mirror 70838
@@ -360,4 +373,5 @@ the last bolt landed, splashes before and after that, players hit twice, deaths 
 `--splash` (per regular Twilight Bloodbolt volley: whether she moved over the second before, each
 bolt's target with its group and the players its splash hit; the mean on melee and on the rest, the
 hits on the main tank or mirror, deaths to a bolt or splash outside the Whirls), `--defensives`,
-`--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.
+`--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one; those cast outside a
+Whirl), `--cheats`. `--summary` is `--pace`, `--mirror` and `--whirl`.

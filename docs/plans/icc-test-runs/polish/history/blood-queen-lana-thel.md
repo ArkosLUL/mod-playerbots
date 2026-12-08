@@ -339,3 +339,84 @@ the mirror tanks and `--mirror` no damage dealer on the link after a landing
 
 Previous verdict: r3 Whirl hold and Tremor Totem work, keeper ward fails
 (above).
+
+## Round 5 (build `6e1e78f04`)
+
+Read: `w135-blood-queen-lana-thel-25n-job5.md`,
+`w135-blood-queen-lana-thel-25h-job6.md`; all 60 traces by scratch scans
+(`--fear` per wave and every keeper ward, mirror links after each landing,
+splash hits per regular volley, first-fear walk and warning timing, group stand
+angles off her back in 4 pulls), then row by row `631_121` (iccn6 C, the
+landing link loss) and `631_141` (icch5 B, `--fear`, `--splash`).
+
+**r4 verdict, per design:**
+
+- Keeper off the main tank: works. Keeper wards on the main tank 0 of 42.
+  Second-fear carriers with the keeper's ward 25N A 6/9, B 5/7, C 7/8; 25H A
+  3/6, B 8/9, C 6/9; dead within 12 s 25N A 0, B 0, C 1 (from 1, 0, 1), 25H A
+  0, B 0, C 3 (from 4/8, 6/8, 5/10; icch12 and icch9 warded, not feared).
+  Swarming Shadows deaths 25N 6 → 4, 25H 47 → 31.
+- Mirror dodge keep: partial. `mirror` dodges on the ground (25N A 51, C 69);
+  a mirror alive lost the link within 15 s of a landing at 25N A 2, B 0, C 2
+  of 20 landings each (from 6 of 60), 3 takers dead. `631_121`: Icngaj
+  (enhancement shaman) on air node 33 dodged `clear` to (4631, 2773), 19 yd
+  off, 10+ times from 3:56 and stood 0.3-1.8 yd from the main tank when she
+  landed at 4:11.9; the mirror was 9-12 yd away on its air node; the link went
+  to Icngaj at 4:13.969, who died. 25H losses with the mirror alive follow a
+  main tank's death (icch2 2:42, icch20 2:40).
+
+**Deaths by mechanic:** 25N Shroud 26, Splash 7, Whirl bolt 4, Blood Mirror 4,
+Swarming Shadows 4, her melee 3, Delirious Slash 1; not clean iccn27 C only.
+25H Shroud 314, Blood Mirror 204, her melee 100, Whirl bolt 60, regular bolt
+53, Delirious Slash 53, Splash 52, Swarming Shadows 31, Bite 17, Pact 10,
+Crimson Hall trash (icch1, icch22).
+
+**Built: decisions 34 and 35.** Shroud and Blood Mirror rank above, but Shroud
+is healer throughput (decision 20) and the round carries the user's answers.
+
+- Decision 34. `GetBqlKeeperWardTarget` (`BloodQueenFear.cpp`) waited for the
+  first fear (`fearsLanded`). Its ground estimate is the predicted walk plus
+  2.7 s; the 25-man walks took 2.6-3.7 s. First fears: last warning 7.87-9.9 s
+  before, so a carrier is mid-trail at most 0.11 s (iccn7, icch16); with no
+  margin iccn28 (walk 3.2 s, trail ending 0.4 s before the fear) would also
+  qualify. Hence `KEEPER_TRAIL_MIN_MS` 500, about one pool: none of the 60
+  first fears qualifies, every second fear (1.6-3.1 s warning, 4.9-6.4 s of
+  trail left) does. `KeepsWard` and `fearsLanded` are gone: the keeper as a
+  carrier spends its Fear Ward on itself at any fear.
+- Decision 35. `GROUP_MAX` 3 → 5 (`BloodQueenState.h`); `DefaultGroupOffset`
+  0, +60, −60, +120, −120 (two groups ±45, as before). Bug found on the way:
+  60-degree neighbours on the 7.5 yd ring are exactly `BQL_NODE_SPACING`
+  apart, and the float test failed: group 2 stood at 90 degrees in `631_149`,
+  `631_158` and half of `631_169`. Now `GROUP_SPACING` 7.49, a static_assert
+  below `GROUP_RADIUS`. With her latch at (4622-4626, 2772-2775), the 120 spots
+  lie 3.7-8 yd from ground nodes 28 and 29 (held in 40 and 32 of 60 pulls) and
+  the back spot 6.9 yd from node 1: `GroundNodeUsable` now gives up a node
+  within 7.49 yd of a live group spot. Five spots fill the ±120 ring, so a
+  fouled one has nowhere to step: its members join the nearest valid group
+  (`GroupSpotFor`) instead of chasing her.
+- Reader `--splash` (not in `--summary`): per regular volley, her moving or
+  still, each bolt's target, group and players its splash hit; means on melee
+  and the rest; bolt and splash deaths outside the Whirls. Tests.
+- Same code at 10/25, normal/heroic, with or without a player. Shared code:
+  none.
+
+**Risk to 25N:** the ±120 groups stand in her front arc, where the core lets
+a world boss parry (13.4% + 0.6, before expertise): 3-4 of 9-10 melee there,
+about 2% raid damage by estimate, some 6 s on a 5:14 kill; four 25N kills
+landed at 5:24-5:32. Her entries carry `NO_PARRY_HASTEN`: no parry haste.
+The −120 group lies 5-7.5 yd from the mirror at the latches seen on
+`6e1e78f04` (per-pull medians 5.3-7.3 yd), often within a 6 yd splash.
+
+**Next window should show:** `--splash` bolts on melee with her still
+splashing about 1 other (25H 2.09, 25N 2.22 on `6e1e78f04`), 25H Splash deaths
+on melee outside the Whirls under 31, few splash hits on the main tank or
+mirror (25N 15 of 2401, 25H 51 of 1823 on `6e1e78f04`); `--spread` groups 1-5;
+`--pace` 25N kills no later (median 5:14, none past Berserk) and 25N still 8 of
+10 clean per design, else decision 30 puts the five groups on heroic only; `--fear` at
+25-man no keeper ward at the first fear, its ward on the second fear's carrier,
+second-fear carriers dead within 12 s 25N ≤ 1, 25H ≤ 3. This is round 5's
+build: no design at 8 of 10 clean at 25H waives her 25H done rule (decision
+20); the 10-man checks then decide, the keeper warding the first fear's
+carrier there.
+
+Previous verdict: r4 keeper fix works, mirror keep partial (above).
