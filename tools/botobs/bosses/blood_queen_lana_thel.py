@@ -147,7 +147,6 @@ HUMAN_CALL = "bql.humancall"
 # a button counts for a window from this long before it opens until this long after it closes
 WINDOW_LEAD_MS = 1500
 WINDOW_TAIL_MS = 1500
-# cast names, any rank
 COVER_DEALT = "icc.cover"
 COVER_SAVE = "bql.coversave"
 # icc.cover writes the RaidCover enum value, so these keys follow its order
@@ -156,6 +155,7 @@ RAID_COVERS = {"1": "Aura Mastery", "2": "Divine Sacrifice", "3": "Anti-Magic Zo
 # match by id, a channel's ticks share its name
 COVER_SPELLS = {31821: "Aura Mastery", 64205: "Divine Sacrifice", 51052: "Anti-Magic Zone", 64843: "Divine Hymn",
                 48447: "Tranquility"}
+# cast names, any rank
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 

@@ -546,7 +546,6 @@ def covers() -> list[dict]:
         {"t": 1, "e": "spell", "sp": 64844, "n": "Divine Hymn"},
         {"t": 6100, "e": "cast", "s": MEND, "sp": 64843, "tgt": MEND},
         {"t": 8100, "e": "cast", "s": MEND, "sp": 64844, "tgt": MEND},
-        # The first Whirl: Arcane's Hymn goes out, Bulwark keeps Aura Mastery for the second.
         {"t": 70000, "e": "cast", "s": QUEEN, "sp": 71772},
         note(70300, BULWARK, "icc.cover", "1"),
         note(70300, ARCANE, "icc.cover", "4"),

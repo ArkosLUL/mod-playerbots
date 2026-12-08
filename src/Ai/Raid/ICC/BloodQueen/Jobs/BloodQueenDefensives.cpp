@@ -10,6 +10,7 @@
 
 #include "BossAuraTriggers.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSeams.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -80,13 +81,10 @@ bool SavedForNextWhirl(BqlState const& st, PlayerbotAI* botAI, RaidCover cover, 
         return false;
 
     uint32 const spellId = RaidCoverSpellId(botAI, cover);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
+    if (!spellId)
         return false;
 
-    int32 cooldown = static_cast<int32>(std::max(info->RecoveryTime, info->CategoryRecoveryTime));
-    botAI->GetBot()->ApplySpellMod(spellId, SPELLMOD_COOLDOWN, cooldown);
-    return static_cast<int32>(st.nextWhirlMs - now) < cooldown;
+    return static_cast<int32>(st.nextWhirlMs - now) < EncounterHelpers::SpellCooldownMs(botAI->GetBot(), spellId);
 }
 }
 
