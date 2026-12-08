@@ -65,6 +65,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingInfestShieldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king infest shield";
+
+    IccLichKingInfestShieldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingTranquilizeTrigger : public Trigger
 {
 public:

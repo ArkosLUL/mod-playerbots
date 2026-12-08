@@ -27,7 +27,7 @@ Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
 
 | Ability | Script | Guide | Bot |
 |---|---|---|---|
-| Infest 70541/73779/73780/73781 | 2 s cast, 5 s then 22.5 s; after the first Quake 14 s then 22.5 s; none in phase three. Raid-wide hit, then 1k/1k/1.5k/2k shadow per s growing 15% a tick from the 2nd, removed above 90% health | heal everyone above 90%, shields | healer engine |
+| Infest 70541/73779/73780/73781 | 2 s cast, 5 s then 22.5 s; after the first Quake 14 s then 22.5 s; none in phase three. Raid-wide hit, then 1k/1k/1.5k/2k shadow per s growing 15% a tick from the 2nd, removed above 90% health | heal everyone above 90%, shields | healer engine; in phase one priest bots shield first |
 | Necrotic Plague 70337/73912/73913/73914, jump 70338/73785/73786/73787 | phase one, 30-31 s then 30-31 s (5 s retry); a random player but his victim. Disease, 15 s, 50k/100k/75k/150k shadow every 5 s. Dispel, expiry or death jumps it to the nearest unit within 10 yd, adds included, not him; expiry or death adds a stack, a dispel's stack is lost. Each jump gives him Plague Siphon 74074, +2% physical damage | the carrier runs to the add pile and is dispelled there before the first tick; in a winter the carrier stands 10 yd off everyone, then is dispelled | carrier walks to the pile's raid side; an elected curer dispels once its nearest unit is an add, or with under 1 s to the tick or under 35% health; class cures held off carriers, a Cleansing Totem replaced; with no add alive, and after phase one, it isolates first |
 | Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim wherever it stands, 90° on 10N, plus anyone within 2 yd of its centre. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste. Stun and grip land; snare, root and interrupt don't | off-tank faces Shockwave away; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy; the plague kills it, DPS ignore it | the free tank taunts it during its emerge and holds the pile with its cones off the raid; hunters Tranquilize; the add tank's button on an Enrage no hunter answers; DPS kill it once it stands at its tank, melee 3 yd or more off its centre, him held at 72% while one lives; heroic Frenzy: stun rotation, melee finish it |
 | Drudge Ghoul 37695 (70358) | phase one, 0.5 s cast, 10 s then 30 s; three over 3 s by him, passive 5 s, negligible damage | off-tank; keep them alive as plague fodder, no cleave | add tank picks them up, else a DK or paladin damage dealer stands in; area damage held near adds in phase one |
@@ -138,6 +138,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   carrier lives, cures that also strip a disease (Cleanse, Purify, Cleanse Spirit, Cure Toxins,
   Stoneform) only off a carrier; a shaman bot's Cleansing Totem already down is replaced by Mana
   Spring, else Healing Stream (`lk.cure` `totem`).
+- **Infest shields** (`lk.infest`): in phase one, from 8 s before each Infest lands (the first from
+  the pull, the next 24.5 s after the last cast began) until it lands, 5 s past a late one at most,
+  every priest bot, shadow too, shields the member lowest in health points, in range and sight,
+  without Weakened Soul, ahead of its heals and below the plague cure and walk.
 - **Shadow Traps**, heroic (`lk.trap`): see the table. A melee DPS bot whose straight approach to its
   pick passes within 10.5 yd of a trap walks to the clear spot in its melee reach nearest it
   (`reach`), else holds (`hold`).
@@ -272,6 +276,12 @@ Source, then the choice:
   Shambling turned onto a recipient 15 times, a spirit 39; 8 Shockwaves on the holder from the pile
   killed 47; 25H: him onto a melee 23 times, in 18 of 30 pulls before 0:20): redirects go only onto
   the holder, while the caster's pick is him.
+- The user (plan decision 47), WH (a Power Word: Shield blanket before each Infest), `--infest` on
+  `f89dd28f9` (25H: Infest killed 354 in phase one, 5-12 a cast at the third and fourth, 0.6-3.2
+  members shielded at each hit): priest bots shield before each phase one Infest at every
+  difficulty, lowest health points first, since the hit is flat (25H median 14.0k against a
+  non-tank's 26-34k). Shadow priests too: Shadowform allows the spell, and its 4 s cooldown without
+  Soul Warding costs them two casts a window.
 - Script (an add keeps its top threat), `--shamblings` on `71cd04ca2` (warlocks' Seed of Corruption
   on attacker, hunters' Serpent Sting, healers' wands and Army of the Dead ghouls held Shamblings off
   the free tank, whose pick sat on far loose ghouls): no healer, DoT or army threat on an add, a
@@ -385,7 +395,8 @@ phase, a reaper swap only on an uncovered Soul Reaper, `lk.brake` on the free ta
 carrier `delivered` or `isolate` and few `emergency` cures; `--adds` every Enrage Tranquilized;
 `--shamblings` each Shambling's first victim the free tank, DPS on each held one, none alive into
 the first winter, `lk.line` only while one lives; `--shockwave` no one hit but its victim;
-`--redirects` windows only on the holder; `--infest` each Infest cleared before its ticks ramp;
+`--redirects` windows only on the holder; `--infest` each Infest cleared before its ticks ramp, most
+members shielded at each phase one hit;
 `--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the Quake
 hold; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit past the victim;
 `--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no puddle
@@ -410,14 +421,15 @@ reached the first winter, phase two once (A), 25H never left phase one. Shamblin
 melee 54 (41 on non-tank members) and Shockwave 44; then Raging Spirit melee and Soul Shriek in the
 first winter (34, 25N), Infest (23, 25H) and his melee (21).
 
-**Now** on `42a171ef9`, 30 pulls each, all wipes: 25N reaches the first winter in 26 pulls, phase
-two in 25 and the second winter in 4, and dies to his melee (197: phase two 154), Soul Shriek (186:
-phase two 98, the first winter 64), Raging Spirit melee (157), Infest (111) and Shockwave (95); 25H
-dies in phase one by 2:21 to Infest (383), his melee (177), Shambling melee (168), ghouls (151) and
-Shockwave (69).
+**Now** on `f89dd28f9`, 30 pulls each, all wipes: 25N reaches the first winter in 30 pulls, phase
+two in 26, the second winter in 10 and phase three in 5, and dies to Raging Spirit melee (197), Soul
+Shriek (181), his melee (135), Infest (134: phase two 121) and Remorseless Winter (63), only 36 in
+phase one; 25H dies in phase one by 2:22 to Infest (354), ghouls (173), Shambling melee (161), his
+melee (158) and Shockwave (83).
 
-**Open:** threat redirects onto anyone but the holder (fix pending); Infest at 25H (a Power Word:
-Shield blanket asked); the tank deaths in phase two's first 10 s; Soul Shriek at the Quake hold.
+**Open:** Infest at 25H (shields pending) and in 25N's phase two; tank deaths within 11 s of phase
+two's start (A 2 of 10 pulls, B 6 of 7, C 6 of 9), mostly the bear druid's, to spirit melee and Soul
+Shriek; Soul Shriek at the Quake hold.
 
 ## What a trace answers
 
@@ -427,6 +439,7 @@ Shield blanket asked); the tank deaths in phase two's first 10 s; Soul Shriek at
 | `lk.tank` | traced map, tank | `1` holder, `2` free, `3` stand-in, `0` off |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.line` | traced value | `1` him held at 72% while a Shambling lives, `0` |
+| `lk.infest` | traced value | `1` phase one's shield window before an Infest, `0` |
 | `lk.stun` | traced map, bot | heroic: the Frenzied Shambling its stun goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.stand` | per bot | `opening`, `holder`, `addtank`, `ranged <n>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
@@ -469,8 +482,10 @@ with its tanks, gives each winter's spirit tank bots their healing and nearest l
 prints `lk.spiritbrake` and `lk.spiritwait`; `--shriek` places each Soul Shriek off the snapshots,
 per phase the casts that hit past the spirit's victim, the members hit and those dead within 1 s,
 and in phase two the median spot of the spirit and its victim; `--infest` reads each cast's aura
-rows: members hit, how long each held it before a heal past 90% cleared it, deaths with it on, and
-the living healers' mana at the cast, folding the casts everyone cleared into one line. The banner
+rows: members hit, those with Power Word: Shield at the hit (or a shield absorb on its stamp, since
+the hit's own removal comes first), how long each held it before a heal past 90% cleared it, deaths
+with it on, and the living healers' mana at the cast, folding the casts everyone cleared into one
+line, then the `lk.infest` windows and the shields cast on members inside them. The banner
 names silent keys only for the phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and
 `lk.bombdodge` off heroic and `lk.harvest` on it, and never names the unused `IccInstanceState` keys
 `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound`, `lk.sharedslot`.

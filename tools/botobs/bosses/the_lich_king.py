@@ -10,7 +10,7 @@
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
-    the_lich_king.py <file> --infest       each Infest: members hit, cleared, dead with it on; healer mana
+    the_lich_king.py <file> --infest       each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
@@ -74,10 +74,13 @@ What the generic views miss here:
   where both stood, every other member it hit and how many of those died within 1 s, summed per phase;
   phase two adds the median spot of the spirit and its victim (the free tank's leftover spot shows
   there). `--summary` prints it.
-- **`--infest` reads the aura rows**, no probe: per cast that killed or was still held at the end, the
-  members it landed on, how long each held it before a heal past 90% cleared it, who died with it on,
-  and the lowest and highest mana among the living healers at the cast; the casts everyone cleared fold
-  into one line. `--summary` prints it.
+- **`--infest` reads the aura rows**: per cast that killed or was still held at the end, the
+  members it landed on, those carrying Power Word: Shield at the hit (a shield the hit used up is
+  gone a few ms before the Infest aura, so an absorb on the hit's stamp counts too), how long each held
+  it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
+  living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest`, phase
+  one's shield window before each Infest, and the shields priests cast on members inside it.
+  `--summary` prints it.
 """
 from __future__ import annotations
 
@@ -116,6 +119,7 @@ KEY_PHASES = {
     "lk.spiritwait": frozenset({*WINTERS, "two", "three"}),
     "lk.boundary": frozenset({"one"}),
     "lk.line": frozenset({"one"}),
+    "lk.infest": frozenset({"one"}),
     "lk.stand": frozenset({"one", *WINTERS}),
     "lk.plague": frozenset({"one"}),
     "lk.cure": frozenset({"one"}),
@@ -164,6 +168,8 @@ DEATH_AFTER_HIT_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
+POWER_WORD_SHIELD = (17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901, 25217, 25218, 48065, 48066)
+SHIELD_HIT_MS = 100
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
 SPIRIT_TANK_SPOT_MS = 20000
@@ -812,8 +818,8 @@ def show_redirects(trace: Trace) -> None:
 
 def infest_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
-    rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "cleared": [],
-             "died": 0, "held": 0, "mana": []}
+    rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "shielded": 0,
+             "cleared": [], "died": 0, "held": 0, "mana": []}
             for rec in trace.of("cast") if rec.get("sp") in INFEST]
     if not rows:
         return rows
@@ -823,6 +829,8 @@ def infest_rows(trace: Trace) -> list[dict]:
         deaths.setdefault(rec.get("g"), []).append(rec["t"])
     healers = {guid for guid in roster if trace.role(guid) == "heal"}
     mana: dict[int, float] = {}
+    shields: set[int] = set()
+    absorbed: dict[int, int] = {}
     pending = iter(rows)
     waiting = next(pending, None)
     infested: dict[int, tuple[int, dict]] = {}
@@ -838,6 +846,13 @@ def infest_rows(trace: Trace) -> list[dict]:
                         mana[unit[0]] = unit[SNAP_MANA]
                     else:
                         mana.pop(unit[0], None)
+        elif event in ("aura", "abs") and rec.get("sp") in POWER_WORD_SHIELD and rec.get("d") in roster:
+            if event == "abs":
+                absorbed[rec["d"]] = rec["t"]
+            elif rec.get("r"):
+                shields.discard(rec["d"])
+            else:
+                shields.add(rec["d"])
         elif event == "aura" and rec.get("sp") in INFEST and rec.get("d") in roster:
             guid = rec["d"]
             if not rec.get("r"):
@@ -846,6 +861,8 @@ def infest_rows(trace: Trace) -> list[dict]:
                 if owner and guid not in infested:
                     infested[guid] = (rec["t"], owner)
                     owner["hit"] += 1
+                    if guid in shields or rec["t"] - absorbed.get(guid, -SHIELD_HIT_MS - 1) <= SHIELD_HIT_MS:
+                        owner["shielded"] += 1
             elif guid in infested:
                 start, owner = infested.pop(guid)
                 if any(abs(died - rec["t"]) <= STRIP_AT_DEATH_MS for died in deaths.get(guid, [])):
@@ -869,8 +886,8 @@ def show_infest(trace: Trace) -> None:
     if not rows:
         print("  no Infest cast")
         return
-    print("  each Infest that killed or was held at the end: when it landed, members hit, cleared past 90% (median"
-          " and longest hold), died with it on, healer mana at the cast")
+    print("  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
+          " cleared past 90% (median and longest hold), died with it on, healer mana at the cast")
 
     def hold(cleared: list[int]) -> str:
         cleared = sorted(cleared)
@@ -887,12 +904,28 @@ def show_infest(trace: Trace) -> None:
             clean.append(row)
             continue
         still = f", {row['held']} held it at the end" if row["held"] else ""
-        print(f"    {clock(row['land'])}  {row['hit']} hit, {len(row['cleared'])} cleared{hold(row['cleared'])},"
-              f" {row['died']} died with it{still}; healer mana {spread(row['mana'])}")
+        print(f"    {clock(row['land'])}  {row['hit']} hit, {row['shielded']} shielded, {len(row['cleared'])} cleared"
+              f"{hold(row['cleared'])}, {row['died']} died with it{still}; healer mana {spread(row['mana'])}")
     if clean:
         cleared = [held for row in clean for held in row["cleared"]]
         mana = [pct for row in clean for pct in row["mana"]]
-        print(f"    {len(clean)} more everyone cleared{hold(cleared)}; healer mana {spread(mana)}")
+        shielded = sum(row["shielded"] for row in clean)
+        print(f"    {len(clean)} more everyone cleared{hold(cleared)}, {shielded} shielded; healer mana {spread(mana)}")
+    show_shield_windows(trace)
+
+
+def show_shield_windows(trace: Trace) -> None:
+    windows = [(start, stop) for value, start, stop in latch_spans(trace, "lk.infest", icc.pull_end(trace))
+               if value == "1"]
+    if not windows:
+        print("  lk.infest, the shield window before each phase one Infest: never")
+        return
+    roster = roster_guids(trace)
+    casts = sum(1 for rec in trace.of("cast")
+                if rec.get("sp") in POWER_WORD_SHIELD and rec.get("s") in roster and rec.get("tgt") in roster
+                and any(start <= rec["t"] < stop for start, stop in windows))
+    print(f"  lk.infest, the shield window before each phase one Infest: {len(windows)} window(s),"
+          f" {casts} Power Word: Shield cast(s) on members inside")
 
 
 def show_traps(trace: Trace) -> None:
@@ -1324,7 +1357,8 @@ SECTIONS = (
      show_shockwave),
     ("redirects", "Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient",
      show_redirects),
-    ("infest", "each Infest: members hit, cleared, dead with it on; healer mana", show_infest),
+    ("infest", "each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows",
+     show_infest),
     ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",

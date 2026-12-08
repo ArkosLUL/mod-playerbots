@@ -19,6 +19,7 @@
 #include "LichKingDefile.h"
 #include "LichKingDispels.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingInfest.h"
 #include "LichKingPlague.h"
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
@@ -212,6 +213,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss);
+    UpdateInfest(st, boss, now);
     AssignTanks(st, bot, members, boss);
     UpdateLine(st, boss);
     AssignSpirits(st, bot);

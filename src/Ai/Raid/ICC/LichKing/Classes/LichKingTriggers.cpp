@@ -10,6 +10,7 @@
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
+#include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
@@ -47,6 +48,12 @@ bool IccLichKingPlagueWalkTrigger::IsActive()
 {
     Position spot;
     return GetLkPlagueWalk(botAI, spot);
+}
+
+bool IccLichKingInfestShieldTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetLkInfestShieldTarget(botAI, spellId) != nullptr;
 }
 
 bool IccLichKingTranquilizeTrigger::IsActive() { return GetLkTranquilizeTarget(botAI) != nullptr; }
