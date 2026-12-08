@@ -158,6 +158,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     if (st.dutiesRan && getMSTimeDiff(st.dutyMs, now) < DUTY_REFRESH_MS)
         return;
 
+    bool const first = !st.dutiesRan;
     st.dutiesRan = true;
     st.dutyMs = now;
 
@@ -165,7 +166,13 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
 
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    st.holder = holder && IsDutyBot(holder) && IsTankPlayer(holder) ? holder->GetGUID() : ObjectGuid::Empty;
+    bool const tankHeld = holder && IsTankPlayer(holder);
+    st.holder = tankHeld && IsDutyBot(holder) ? holder->GetGUID() : ObjectGuid::Empty;
+    if (first || tankHeld)
+        st.tankHeldMs = now;
+
+    Player* taker = ElectTaker(st, members, now);
+    st.taker = taker ? taker->GetGUID() : ObjectGuid::Empty;
 
     ObjectGuid const lastKiter = st.kiter;
     Player* kiter = ElectKiter(st, members);

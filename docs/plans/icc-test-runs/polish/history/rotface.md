@@ -380,3 +380,86 @@ it kites after a `pickup`, `sticky` or `spray` row; at 25H `--spread` time on
 overflow spots, fewer `short` casts in `--vilegas` and gas deaths under 26;
 no wipe opened by a kiter death; 25H at least A 7, B 7, C 6; 25N as on
 `6e1e78f04`.
+
+## Round 6 (build `42a171ef9`)
+
+Read: `w139-rotface-25n-job1.md`, `w139-rotface-25h-job2.md`; the 30 25H
+(`631_79`-`631_221`) and 30 25N (`631_2`-`631_66`) traces through
+`--kiterdeaths`, `--tanks`, `--oozes`, `--grabs`, `--births`, `--carriers`
+and scratch scans (deaths by cause per composition, births by the infection
+that ended and a live Big Ooze beside them, Little Ooze spawn distance and
+life, infected players' health, `rf.bigooze` mode time, gas casts), the same
+scans on the 25H traces of `6e1e78f04`, `98994c87b` and `0f8518b8e`.
+
+Deaths by mechanic (25H): Big Ooze melee 78 (65 opening swings), his melee
+29, Vile Gas 17, Radiating Ooze 16, explosion 8, Mutated Infection 8, flood
+8, Sticky 3, Weak Radiating 3. A 61 (opening 25, his melee 7, gas 6, kiter
+under its ooze 4), B 75 (opening 24, his melee 20, Radiating 8, flood 5), C 34
+(opening 16, gas 7). Unclean: A icch1 9, icch7 11, icch13 7, icch25 8, icch28
+8; B icch8 15, icch17 7, icch23 7, icch26 wipe 31; C icch15 7. 25N: Big Ooze
+melee 26 (23 opening), explosion 7, his melee 1; all clean.
+
+**Verdict on r5**, by its targets. Kiter: deaths of the kiter to Big Ooze
+melee past the opening 21 to 6; B and C hold, A does not (icch7 1:47 after
+`spray move 2`, `spray move 6`; icch22 4:57 after `sticky move 14`, `sticky
+move 8`; icch28 1:56 after `flood` moves, 3:31 after `sticky`, `pickup`); no
+wipe opened by a kiter death. Overflow: holds (see State). A's fall from 7 to
+5 clean is its opening swing, 11 to 25, not r5's targets.
+
+**Picked: births beside a live Big Ooze**, the part of the top failure (the
+opening swing) the strategy means to prevent.
+
+- `--births` across four builds, 25H: births beside a live Big Ooze 20, 15,
+  18, 32 on `0f8518b8e`, `98994c87b`, `6e1e78f04`, `42a171ef9`, lethal 14, 9,
+  13, 24; on `42a171ef9` 18 `low cure`, 11 `lapse`, 2 `littles`, 1 `cure`.
+  25N: 1 of 91 births.
+- Little Oozes spawned more than 8 yd from every live Big Ooze: 99, 78, 83,
+  134 on those builds, median life 7.3-8.0 s; within 8 yd median 0 s
+  (absorbed at once). 25N 16.
+- icch16 `631_160` 3:00.370: Ichqab self-cured 7 yd off the kited oozes at
+  2:51.4, its Little Ooze spawned 10 yd off and trailed it behind the oozes for
+  8 s; Ichqaq, infected at 2:51.7, walked to the same oozes, crossed that
+  Little Ooze at (4440, 3105), fell to 30% and was cured beside it at 2:59.878:
+  a Big Ooze born at (4444, 3106) hit it for 64.1k, dead.
+- icch26 `631_221`: the birth at 3:22.378, 34 yd from the live ooze, killed
+  Icicap, then hit the main tank Icicaa (63.9k in 3 swings), dead at 3:39 and,
+  soulstoned, 3:40; Rotface spent 122.9 s on others, 17 deaths.
+
+Root cause (code on `42a171ef9`): carriers skip every Little Ooze as a hazard
+(`RotfaceHazards.cpp:141-152`), the carrier walk heads straight for the Big
+Ooze (`RotfaceCarriers.cpp:32-56`), and a cure fires anywhere under 35%
+(`RotfaceCures.cpp:110-113`), so an infected carrier crossing another's
+trailing Little Ooze is cured or lapses beside it. A bug: the strategy merges
+every Little Ooze into the live Big Ooze. Why more on this build is open:
+infected players under 40% 2% to 4% of their infected time, cures under 36%
+81 to 137, healers within 40 yd unchanged (3.1); more multi-hit gas from the
+overflow spots is a guess.
+
+**Fix** (every difficulty, 10 and 25): `StrayLittleOozes`
+(`RotfaceCommon.cpp`): while a Big Ooze not bursting lives, another player's
+Little Ooze more than 8 yd from every such one. An infected carrier but the
+kiter dodges strays by 10 yd (`stray`, `RotfaceHazards.cpp`), its walk waits
+while it would cross one (`RotfaceCarriers.cpp`), and an infected player but
+the kiter gets no cure duty within 10 yd of one, the emergency cure included
+(`RotfaceCures.cpp`). With no live Big Ooze nothing changes, so the merge at
+the ooze spot runs as before. Review addition: a carrier is no melee duty in
+its dodges (`IsMeleeDuty`, `RotfaceHazards.cpp`), since the first dodge
+attempt kept melee within 9 yd of him and heroic `in` inside his pick range,
+so a melee carrier's `stray` dodge on the kite ring would run back to him: on
+this build 61 of 323 melee carrier dodges at 25H went 15+ yd to within 12 yd
+of him, ranged carriers' none. A walk already in flight is not cut when a
+stray blocks it; the 10.5 yd `stray` dodge stops it. Shared code: none.
+
+Reader: `--births` names how each birth's second Little Ooze came out (`cure`,
+`low cure`, `lapse`, `littles`) and the yards to a live Big Ooze `beside` it;
+the header counts those births and their kills; `--dodges` counts carriers'
+dodges of 15+ yd by role and those ending within 12 yd of him; tests.
+
+Not picked: his melee once the main tank dies (Q1, a plan change); A's kiter
+deaths after dodges (4); Mutated Infection deaths (8, the hold may add some).
+
+**Next window should show:** at 25H `--births` under 10 births beside a live
+Big Ooze and under 8 of them lethal (32, 24); `--dodges` `stray` rows;
+`--dodges` melee carrier dodges of 15+ yd within 12 yd of him near 0 (61);
+Mutated Infection deaths not above 8; 25H at least A 5, B 6, C 9; 25N all
+clean.

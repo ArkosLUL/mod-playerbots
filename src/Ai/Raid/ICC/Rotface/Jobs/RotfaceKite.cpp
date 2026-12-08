@@ -18,6 +18,7 @@
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "SpellAuras.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -45,6 +46,7 @@ constexpr uint32 SPELL_RF_ANTI_MAGIC_SHELL = 48707;
 constexpr float DPS_PICKUP_STANDOFF = 20.0f;
 constexpr float DPS_PICKUP_REACH = 25.0f;
 constexpr float DPS_MERGE_GO = 9.0f;
+constexpr uint32 TAKE_AFTER_MS = 2000;
 
 Position KitePoint(int32 index)
 {
@@ -182,6 +184,31 @@ bool PlanKiteLeg(Player* kiter, RfState const& st, Creature* ooze, bool wade, Po
 }
 }
 
+Player* ElectTaker(RfState const& st, std::vector<Player*> const& members, uint32 now)
+{
+    Player* tank = nullptr;
+    for (Player* member : members)
+    {
+        if (!IsTankPlayer(member))
+            continue;
+
+        if (tank)
+            return nullptr;
+
+        tank = member;
+    }
+
+    if (!tank || !IsDutyBot(tank))
+        return nullptr;
+
+    if (tank->GetGUID() == st.taker.Get())
+        return tank;
+
+    bool const dpsKiter = std::any_of(members.begin(), members.end(),
+                                      [](Player* member) { return IsDutyBot(member) && CanKiteAsDps(member); });
+    return dpsKiter && getMSTimeDiff(st.tankHeldMs, now) >= TAKE_AFTER_MS ? tank : nullptr;
+}
+
 Player* ElectKiter(RfState const& st, std::vector<Player*> const& members)
 {
     ObjectGuid const current = st.kiter;
@@ -189,7 +216,8 @@ Player* ElectKiter(RfState const& st, std::vector<Player*> const& members)
     Player* best = nullptr;
     for (Player* member : members)
     {
-        if (!IsDutyBot(member) || member->GetGUID() == st.holder || (!IsTankPlayer(member) && !CanKiteAsDps(member)))
+        if (!IsDutyBot(member) || member->GetGUID() == st.holder || member->GetGUID() == st.taker.Get() ||
+            (!IsTankPlayer(member) && !CanKiteAsDps(member)))
             continue;
 
         if (member->GetGUID() == current)

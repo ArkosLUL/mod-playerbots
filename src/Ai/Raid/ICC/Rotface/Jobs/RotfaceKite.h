@@ -23,6 +23,7 @@ enum class KiteMode : uint8
     Run
 };
 
+Player* ElectTaker(RfState const& st, std::vector<Player*> const& members, uint32 now);
 Player* ElectKiter(RfState const& st, std::vector<Player*> const& members);
 void UpdateOozeSpot(RfState& st);
 Creature* DutyOoze(Player* kiter, RfState const& st);

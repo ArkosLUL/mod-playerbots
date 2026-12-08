@@ -65,6 +65,8 @@ struct RfState
     bool dutiesRan = false;
     RaidObs::ObsValue<ObjectGuid> kiter{"rf.kiter"};
     ObjectGuid holder;
+    uint32 tankHeldMs = 0;
+    RaidObs::ObsValue<ObjectGuid> taker{"rf.taker"};
     RaidObs::ObsGuidMap<uint8> slot{"rf.slot"};
     std::unordered_map<ObjectGuid, Position> overflow;
     RaidObs::ObsValue<uint8> oozeSpot{"rf.oozespot"};
