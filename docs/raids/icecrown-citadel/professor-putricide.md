@@ -29,7 +29,9 @@ area is a creature's, or a player's on players: centre to centre.
 His combat reach is 7.8 (9 transformed): melee range 10.6/11.8 yd, a hunter's minimum range 15.6/16.8. Ooze
 Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys taunt diminishing returns
 (`flags_extra` 0x80000). `CanAIAttack` takes only targets within 80 yd of (4356, 3211), z 388-410, y above
-3157.1. `IccPutricidePhase` reads his health rather than `_phase`, which flips a tick or a cast later.
+3157.1. `IccPutricidePhase` reads his health rather than `_phase`, which flips a tick or a cast later. He
+turns passive only on the first damage past 80% or 35%, so a scan can read the new phase while he still
+fights.
 
 ## Duties
 
@@ -74,8 +76,8 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
   driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
   with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
   71618, on an ooze only from 90 or with no spit held, never in P1 on heroic; else, with no puddle left, no
-  spit held and none in flight, it exits (`exit`), but not on heroic from his 85% until he resumes P2; else,
-  unless its Unbound Plague pass is due, it eats the puddle crowding the
+  spit held and none in flight, it exits (`exit`), but not on heroic from his 85% until he resumes P2 (P2's
+  first 2 s count as passive); else, unless its Unbound Plague pass is due, it eats the puddle crowding the
   spot most, latched until gone, from 1.5 yd inside its edge; else Mutated Slash and its swing on the ooze,
   the cloud or him. It holds a spit with 45 energy until some cloud lives and every live one is covered:
   slowed for as long as its victim's bloat stays above 2 stacks at 2 s a stack, 16 s for a cloud

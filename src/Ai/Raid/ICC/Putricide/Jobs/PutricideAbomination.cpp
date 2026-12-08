@@ -20,6 +20,7 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccPutricide
 {
@@ -30,13 +31,18 @@ constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
 constexpr float CROWD_REACH = 22.0f;
 constexpr int32 HEROIC_HOLD_PCT = 85;
+constexpr uint32 PASSIVE_GRACE_MS = 2000;
 
 bool HeroicRideHeld(PpState const& st, Player* bot, Creature* boss)
 {
     if (!IcecrownHelpers::IsHeroic(bot))
         return false;
 
-    return st.phase == 1 ? !boss->HealthAbovePct(HEROIC_HOLD_PCT) : st.phase == 2 && st.passive;
+    if (st.phase == 1)
+        return !boss->HealthAbovePct(HEROIC_HOLD_PCT);
+
+    // he turns passive only on the first hit after 80%, so a scan can read phase 2 before that
+    return st.phase == 2 && (st.passive || getMSTimeDiff(st.phase2Ms, getMSTime()) < PASSIVE_GRACE_MS);
 }
 
 bool PuddleCrowds(PpState const& st)

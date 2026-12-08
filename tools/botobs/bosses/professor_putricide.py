@@ -492,7 +492,6 @@ def show_chases(trace: Trace) -> None:
 
 
 def health_cross(trace: Trace, pct: float) -> int | None:
-    """The first in-pull snapshot with his health at or under `pct`."""
     for rec in trace.of("snap"):
         if rec["t"] < 0:
             continue

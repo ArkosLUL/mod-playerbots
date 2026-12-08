@@ -222,7 +222,9 @@ never takes the no-puddle exit; `cloudsOnly` drops the ooze spit on heroic
 P1. The pickup exit (no tank holding him) still runs inside the hold, and
 the hold calls no fresh driver: a new abomination starts at 0. In the
 transition the old rule holds: cloud first, ooze from 90. Same code at 10H
-and 25H; normal unchanged. No shared code.
+and 25H; normal unchanged. No shared code. Review: P2's first 2 s count as
+passive (`phase2Ms`), since he turns passive only on the first damage past
+80% and a scan between could drop the hold.
 
 **Reader:** `--transition` (his 85%, 80% and resuming, the ride at 85% and
 80% with its energy and end, P1 ooze spits, the first 50 s of chases and

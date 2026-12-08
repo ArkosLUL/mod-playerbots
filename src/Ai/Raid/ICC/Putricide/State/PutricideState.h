@@ -104,6 +104,7 @@ struct PpState
     ObjectGuid holder;
     uint8 holderStart = 0;
     uint32 holderSinceMs = 0;
+    uint32 phase2Ms = 0;
     uint32 phase3Ms = 0;
 
     uint32 humanCallMs = 0;
