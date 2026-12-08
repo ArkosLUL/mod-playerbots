@@ -23,7 +23,10 @@ Rotface has no phase. What the generic views miss here:
   who stood within 10 yd under Divine Shield, Ice Block, Deterrence or Hand of Protection. An immune
   swing leaves no damage record, so behind a shield the swing named is the ooze's next, on whoever it
   turned to. `rf.shield` is keyed on the player due a shield before such a merge, its value the bot
-  casting it, the player itself for its own button.
+  casting it, the player itself for its own button. Each birth says how its second Little Ooze came
+  out: `cure`, `low cure` (the carrier under 35%), `lapse` (the infection ended uncured: expiry, a
+  purge, a death) or `littles` (no infection ended, both were already out); `beside` gives the yards
+  to another Big Ooze alive and not bursting, a birth the carriers should have merged into that one.
 - **A Big Ooze off the kiter is threat someone else put on it**: `--grabs` splits the oozes' time
   between the kiter, his tank (the tank Rotface held longest) and the other roles, and names each ooze
   taken off the kiter past its opening swing with the casts its new holder put on it in the 8 s before.
@@ -49,7 +52,8 @@ Rotface has no phase. What the generic views miss here:
   the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low.
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
-  `burst` (a Big Ooze casting its explosion), `ooze` or `little`; branch `move`, `out` (heroic, an
+  `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off
+  another's Little Ooze no Big Ooze will absorb); branch `move`, `out` (heroic, an
   outer-slot bot kept out of his Vile Gas pick range), `in` (heroic, a melee bot or his tank kept
   inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight,
   `<hazard> none` with no clear spot, `<hazard> locked` when the walk was refused, `pinned` when the
@@ -114,6 +118,12 @@ KITER_HIT_MS = 10000
 KITER_TRAIL_MS = 12000
 KITER_STEPS_SHOWN = 5
 OVERFLOW_SLOT = 21
+INFECTION = {69674, 71224, 73022, 73023}
+CURES = {526, 528, 552, 1152, 4987, 51886}
+MERGE_LOOKBACK_MS = 2500
+CURE_LOOKBACK_MS = 1500
+CURE_SLACK_MS = 200
+LOW_CURE_PCT = 35.0
 
 
 def mine(trace: Trace) -> bool:
@@ -478,6 +488,28 @@ def aura_spans(trace: Trace, spell: int) -> dict[int, list[tuple[int, int]]]:
     return spans
 
 
+def merge_cause(trace: Trace, when: int, lapses: list[dict], cures: list[dict]) -> str:
+    ended = [rec for rec in lapses if when - MERGE_LOOKBACK_MS <= rec["t"] <= when]
+    if not ended:
+        return "littles"
+    last = ended[-1]
+    cure = next((rec for rec in cures if rec["tgt"] == last["d"]
+                 and last["t"] - CURE_LOOKBACK_MS <= rec["t"] <= last["t"] + CURE_SLACK_MS), None)
+    if not cure:
+        return "lapse"
+    carrier = snapshot_at(trace, cure["t"]).get(last["d"])
+    return "low cure" if carrier and carrier[5] < LOW_CURE_PCT else "cure"
+
+
+def live_beside(trace: Trace, born: dict[int, int], bursts: dict[int, int], ooze: int, when: int) -> float | None:
+    units = snapshot_at(trace, when - 1)
+    here = at(trace, ooze, when, NEAREST, SWING_WINDOW_MS)
+    near = [math.dist(units[other][1:3], here[:2]) for other, start in born.items()
+            if other != ooze and start < when and bursts.get(other, when + 1) > when
+            and other in units and units[other][5] > 0] if here else []
+    return min(near) if near else None
+
+
 def birth_rows(trace: Trace) -> list[dict]:
     oozes = big_oozes(trace)
     born: dict[int, int] = {}
@@ -487,6 +519,11 @@ def birth_rows(trace: Trace) -> list[dict]:
     swings = [rec for rec in trace.of("dmg") if rec.get("sp") == 0 and rec.get("s") in born]
     deaths = combat_deaths(trace)
     shields = {spell: aura_spans(trace, spell) for spell in SHIELDS}
+    bursts: dict[int, int] = {}
+    for start, _, burster in burst_casts(trace):
+        bursts.setdefault(burster, start)
+    lapses = [rec for rec in trace.of("aura") if rec.get("sp") in INFECTION and rec.get("r")]
+    cures = [rec for rec in trace.of("cast") if rec.get("sp") in CURES and rec.get("tgt")]
     rows = []
     for ooze, when in sorted(born.items(), key=lambda item: item[1]):
         swing = next((rec for rec in swings
@@ -504,7 +541,9 @@ def birth_rows(trace: Trace) -> list[dict]:
             if any(start <= when <= stop for start, stop in held) and here and guid in units
             and math.dist(units[guid][1:3], here[:2]) <= SHIELD_NEAR)
         rows.append({"t": when, "ooze": ooze, "victim": victim, "amount": swing.get("a", 0) if swing else 0,
-                     "died": died, "kiter": kiter, "yards": yards, "shielded": shielded})
+                     "died": died, "kiter": kiter, "yards": yards, "shielded": shielded,
+                     "made": merge_cause(trace, when, lapses, cures),
+                     "beside": live_beside(trace, born, bursts, ooze, when)})
     return rows
 
 
@@ -519,8 +558,10 @@ def show_births(trace: Trace) -> None:
     on_kiter = sum(1 for row in swung if row["victim"] == row["kiter"])
     killed = sum(1 for row in swung if row["died"])
     shielded = sum(1 for row in rows if row["shielded"])
+    beside = [row for row in rows if row["beside"] is not None]
     print(f"  {len(rows)} born: opening swing on the kiter {on_kiter}, on others {len(swung) - on_kiter}, "
-          f"{killed} killed; {shielded} with a shield up within {SHIELD_NEAR:.0f} yd")
+          f"{killed} killed; {shielded} with a shield up within {SHIELD_NEAR:.0f} yd; {len(beside)} beside a live "
+          f"Big Ooze, {sum(1 for row in beside if row['died'])} of them killed")
     for row in rows:
         if not row["victim"]:
             hit = "no swing"
@@ -529,8 +570,10 @@ def show_births(trace: Trace) -> None:
             hit = f"{trace.name(row['victim'])} ({role}) {row['amount'] / 1000:.1f}k{' died' if row['died'] else ''}"
         kiter = "none" if not row["kiter"] else (
             f"{trace.name(row['kiter'])} " + ("?" if row["yards"] is None else f"{row['yards']:.0f} yd"))
+        made = row["made"] + ("" if row["beside"] is None else f", beside {row['beside']:.0f} yd")
         shields = ", ".join(f"{trace.name(guid)} {SHIELDS[spell]}" for guid, spell in row["shielded"])
-        print(f"    {clock(row['t']):>9}  {hit:<30}  kiter {kiter}" + (f"  shielded {shields}" if shields else ""))
+        print(f"    {clock(row['t']):>9}  {hit:<30}  {made:<22}  kiter {kiter}"
+              + (f"  shielded {shields}" if shields else ""))
 
 
 def gas_rows(trace: Trace) -> list[dict]:

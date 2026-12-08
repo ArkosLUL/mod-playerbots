@@ -325,9 +325,26 @@ class Births(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(rf.show_births, load(pull())), (
             "BIRTHS\n"
-            "  2 born: opening swing on the kiter 1, on others 1, 1 killed; 0 with a shield up within 10 yd\n"
-            "     0:09.500  Aegis (kiter) 20.0k             kiter Aegis 3 yd\n"
-            "     0:11.500  Mend (heal) 45.0k died          kiter Aegis 40 yd\n"))
+            "  2 born: opening swing on the kiter 1, on others 1, 1 killed; 0 with a shield up within 10 yd; "
+            "1 beside a live Big Ooze, 1 of them killed\n"
+            "     0:09.500  Aegis (kiter) 20.0k             littles                 kiter Aegis 3 yd\n"
+            "     0:11.500  Mend (heal) 45.0k died          littles, beside 42 yd   kiter Aegis 40 yd\n"))
+
+    def test_merge_cause_reads_the_infection_that_ended(self):
+        infected = [aura(5000, ARCANE, 73023), aura(11400, ARCANE, 73023, removed=True)]
+        cured = infected + [{"t": 11350, "e": "cast", "s": MEND, "sp": 4987, "tgt": ARCANE}]
+        low = snap(11300, AEGIS)
+        for row in low["u"]:
+            if row[0] == ARCANE:
+                row[5] = 30.0
+        for records, made in ((infected, "lapse"), (cured, "cure"), (cured + [low], "low cure")):
+            rows = rf.birth_rows(load(pull() + records))
+            self.assertEqual([row["made"] for row in rows], ["littles", made])
+
+    def test_a_bursting_ooze_is_no_live_one_beside(self):
+        rows = rf.birth_rows(load(pull() + [{"t": 11000, "e": "cast", "s": OOZE_A, "sp": 69839, "tgt": 0, "ct": 4000}]))
+        self.assertEqual([row["beside"] for row in rows], [None, None])
+        self.assertAlmostEqual(rf.birth_rows(load(pull()))[1]["beside"], 30.0 * 2 ** 0.5)
 
     def test_shields_up_beside_the_birth(self):
         records = pull() + [snap(9000, MEND), aura(9000, ARCANE, 45438), aura(19000, ARCANE, 45438, removed=True),
@@ -335,7 +352,7 @@ class Births(unittest.TestCase):
         rows = rf.birth_rows(load(records))
         self.assertEqual([row["shielded"] for row in rows], [[(ARCANE, 45438)], []])
         text = printed(rf.show_births, load(records))
-        self.assertIn("1 killed; 1 with a shield up within 10 yd\n", text)
+        self.assertIn("1 killed; 1 with a shield up within 10 yd; ", text)
         self.assertIn("kiter Aegis 3 yd  shielded Arcane Ice Block\n", text)
 
     def test_no_swing_inside_the_window(self):
