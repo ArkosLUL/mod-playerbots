@@ -10,8 +10,10 @@
 #include "ICCEncounterGate.h"
 #include "MarrowgarCommon.h"
 #include "MarrowgarDefensives.h"
+#include "MarrowgarMultipliers.h"
 #include "MarrowgarStands.h"
 #include "MarrowgarState.h"
+#include "MarrowgarTargets.h"
 #include "ICCSeams.h"
 #include "MarrowgarTriggers.h"
 #include "RaidDefensive.h"
@@ -31,10 +33,17 @@ void DefineMarrowgar(EncounterBuilder& e)
     e.Node<IccLmTankStanceTrigger, IccLmTankStanceAction>(ACTION_RAID + 8);
     e.Node<IccLmStormCoverTrigger, IccLmCastStormCoverAction>(ACTION_RAID + 7);
     e.Node<IccLmTankDefensiveTrigger, IccLmCastTankDefensiveAction>(ACTION_RAID + 6);
+    e.Node<IccLmBrakeTrigger, IccLmBrakeStopAction>(ACTION_RAID + 5.5f);
     e.Node<IccLmTargetTrigger, IccLmAttackTargetAction>(ACTION_RAID + 5);
     e.Node<IccLmStandTrigger, IccLmMoveToStandAction>(ACTION_RAID + 4, EncounterRow::Mover);
 
+    e.LiveMultiplier<IccLmBrakeMultiplier>(Family::Spell | Family::Melee);
+
     e.OwnTargeting("icc lm targeting", Role::Any, &IccResolverPicks<&GetLmTarget>);
+    e.Block("icc lm brake hold", Role::Any, &IsLmBraked,
+            Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
+                Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
+                Family::MoveRandom);
     e.OwnMovement("icc lm tank stand hold", Role::Any, &IccLmHoldsTankStand, Family::Attack);
     e.OwnMovement("icc lm stand hold", Role::Any, &IccLmHoldsRaidStand,
                   Family::Attack | Family::Reach | Family::ReachHeal);

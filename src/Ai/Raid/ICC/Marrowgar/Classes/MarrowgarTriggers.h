@@ -19,6 +19,15 @@ public:
     IccLmTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccMarrowgar::GetLmTarget) {}
 };
 
+class IccLmBrakeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lm brake";
+
+    IccLmBrakeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLmStandTrigger : public Trigger
 {
 public:

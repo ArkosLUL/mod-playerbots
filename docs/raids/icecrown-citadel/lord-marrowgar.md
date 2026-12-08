@@ -13,7 +13,7 @@ and world DB checked). His combat reach is 20.25. Timers run from the engage.
 |---|---|---|---|
 | Bone Slice 69055 / 70814 / 69055 / 70814 | Every swing from 10 s in and 10 s after each storm. 5 yd round his victim (SpellInfoCorrections, not the guides' 8), at most 2 (10) or 3 (25) random targets, damage split. Hit players can't be spiked. | 2-3 tanks stacked, everyone else 8 yd off the main tank | Off-tanks 2 yd beside the main tank, everyone else 10+ yd off; every tank spends a defensive as it resumes ([Defensives](#defensives)) |
 | Coldflame 69140, patch 69146 / 70823 / 70824 / 70825 | Every 5 s outside storms, at a random player over 22.75 yd (3D) from his centre who is not his last victim or Impaled, else at anyone. A head (36672) appears 10.1 yd out on that bearing, lays a patch where it stands every 450 ms and steps 5 yd, for 12 s or until a wall. Patch: 3 yd (SpellInfoCorrections) plus the player's 1.5, 3 s (heroic 8 s), 1 s ticks of 6k / 8k / 9k / 11k. | 8 (25) or 3 (10) out of melee, melee inside his hitbox | Baits on a ring 31 yd out, everyone else within 3 yd of his centre, where no line reaches; a dodge |
-| Bone Spike Graveyard 69057 / 70826 / 72088 / 72089 | 3 s cast at 10-15 s, then every 15-20 s; normal skips storms and re-arms 15-20 s after. 1 (10) or 3 (25) spikes (36619, 38712, 38711) on random players within 150 yd but his victim and the last Bone Slice targets. Impaled 69065: 10% max HP a second, physical. | Melee cleave spikes near them, ranged take far ones; Hand of Protection stops Impaled's ticks | Direct targeting, below. No Hand of Protection: Impaled carries `SPELL_ATTR0_NO_IMMUNITIES`, so the physical immunity doesn't stop its ticks on this core |
+| Bone Spike Graveyard 69057 / 70826 / 72088 / 72089 | 3 s cast at 10-15 s, then every 15-20 s; normal skips storms and re-arms 15-20 s after. 1 (10) or 3 (25) spikes (36619, 38712, 38711; 39k / 63k / 113k / 113k health) on random players within 150 yd but his victim and the last Bone Slice targets. Impaled 69065: 10% max HP a second, physical. | Melee cleave spikes near them, ranged take far ones; Hand of Protection stops Impaled's ticks | Direct targeting, below. No Hand of Protection: Impaled carries `SPELL_ATTR0_NO_IMMUNITIES`, so the physical immunity doesn't stop its ticks on this core |
 | Bone Storm 69076, hit 69075 / 70834 / 70835 / 70836 | 3 s cast at 45-50 s, then every 90-95 s. 20 s (10) or 30 s (25). Every 2 s 6k / 6k / 12k / 14k to all, divided by √(d − 9) past 10 yd. Drops his target (so tanks count), then every 5 s charges at 25 yd/s at the farthest player (25: one of the two farthest) under x −337 and drops 72705: four heads 2.5 yd out on the world diagonals. No swings, Bone Slice or plain Coldflame meanwhile. After: back to top threat. | Raid stacked mid-room, tanks and a hunter or warlock in a triangle 30-40 yd out; whoever he reaches steps off the cross; rotate defensive cooldowns, Divine Guardian early | Storm stack and three anchors, below; raid cover per 6 s of ticks ([Defensives](#defensives)) |
 | Heroic | Bone Spike Graveyard goes on through storms, as an instant | Spikes go on through the storm | Same targeting; in a storm a bot takes only a spike it reaches from its stand |
 | Berserk 26662 | 10 min | Very lenient | No pacing; `--phases` prints the margin |
@@ -100,6 +100,13 @@ from Impaled members' vehicle, no sweep. `icc lm targeting` holds the generic pi
 instance a bot's saved rti of cross or star goes back to skull for the icon-led fights after him; only
 once, so a player's later order sticks.
 
+Damage dealer bots run the [threat brake](../README.md#defensive-windows-and-threat-brakes) (`lm.brake`)
+against the top living tank. It also holds area spells and Killing Spree cast from or aimed within his
+20.25 yd reach, and drops Blade Flurry and Sweeping Strikes, which carry its hits on a spike onto him.
+A braked bot still takes spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot
+first: he took the rogue at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed
+healers inside him, opening 4 of the 10H wipes.
+
 ## Coldflame
 
 `GetLmColdflame` reads the tick's sweep from him, at most every 100 ms per instance: every live
@@ -169,10 +176,12 @@ door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, a
 main tank. Two tanks and four healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N passes on `6e1e78f04` (clean A 10, B 10, C 10; 1 death), as on `98994c87b` and `0f8518b8e`. 25H
-does not: clean A 10, B 6, C 10 on `6e1e78f04` (`98994c87b`: 9, 7, 9), all four wipes B; deaths Bone
-Slice 116, Impaled 7, his melee 5, Coldflame 5, Bone Storm 3. Tanks on him only and the off-tank
-following the main tank ([Layout](#layout), [Targeting](#targeting)) took the 25H swings at a tank
+25N and 25H pass on `71b843665` (clean A, B, C: 10, 10, 10 and 10, 8, 9), 10N on `42a171ef9` (10, 10, 10;
+1 death). 10H does not: clean A 6, B 7, C 3 on `42a171ef9`, ten wipes; Impaled 61, Coldflame 51, Bone
+Slice 51, Bone Storm 16, and 121 of the 181 dead were Impaled when they died.
+
+Tanks on him only and the off-tank following the main tank ([Layout](#layout), [Targeting](#targeting))
+took the 25H swings at a tank
 with the other tank past 5 yd from 191 to 35 (15 on `6e1e78f04`), none on a spike. Tank buttons
 landed in 73 of 76 Bone Slice windows at 25H, 66 of 67 at 25N, on `e01f91cf8`. Healers' spikes first
 took 25H healers' Impaled median from 2.6 s to 1.7 s (over 4 s 28 of 198 to 15 of 213) and Impaled
@@ -181,15 +190,18 @@ Coldflame, to a clear point beside a line, and pulls ending with him within 8 yd
 took the 25H post-storm pulls still open as Bone Slice resumed from 34 of 62 to 5 of 54, swings
 during one from 85 to 5, and the deaths in the first 25 s of a phase opening from the 180 anchor from
 39 to 11 (`--recentre`), on `6e1e78f04`, with no tank dead to Coldflame. No tank channelled Ritual of
-Souls past the engage there (icch20's off-tank had for 13 s, a wipe).
+Souls past the engage there (icch20's off-tank had for 13 s, a wipe). Warrior tanks taking Defensive
+Stance first ([Defensives](#defensives)) had it within 0.1 s in every B pull at 25H, 10H and 10N, and
+took 25H B from 6 to 8 clean on `71b843665`, none dead out of it (at 0:06 in 5 of 40 B pulls over the
+four builds before).
 
-**Open**, ranked by 25H deaths on `6e1e78f04`:
+**Open**, 10H ranked on `42a171ef9`, then 25H on `6e1e78f04`:
 
-1. The engage, design B: the protection warrior main tank walked to its stand with no stance until
-   9 s in, under plain swings landing from behind 14% heavier (median 27.9k against 24.5k in
-   Defensive Stance), and died at 0:06 in 3 of 10 B pulls, 5 of 40 over four builds; the paladin
-   main tanks of A and C never did in 80. icch26 then lost the bear alone to Bone Slice, a wipe; it
-   now takes the stance first ([Defensives](#defensives)).
+1. 10H Bone Spikes: 113k health against six damage dealers, and all three 10-man ranged are baits, so
+   a bait's spike gets only the other two while melee stay on him ([Targeting](#targeting)). Bait
+   spikes lasted a median 11.0 s (96 of 117 over 8 s; 10N 5.0 s, 25H 6.1 s), inner ones 5.4 s (25H
+   2.6 s); pinned bots die to Impaled, or to Coldflame and Bone Storm they can't leave. Who takes a
+   bait's spike at 10H is a plan question.
 2. The engage: he chases a slowed main tank onto the tank spot. His swings from behind Dazed (1604)
    icch5's walking main tank at 7.5 s (2 of 30 25H engages); he followed it 14 yd past his spot, the
    inner group stood round him within 5 yd of the main tank, and Bone Slice killed 11, a wipe.
@@ -198,18 +210,18 @@ Souls past the engage there (icch20's off-tank had for 13 s, a wipe).
    15 s, 5 splashed.
 4. Both tanks stacked still die to the shared swings when healing falls behind (icch11 2:01, icch15
    0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`).
-5. The damage dealers outrun the off-tank's threat: once the main tank dies its taunt holds him 3 s,
-   then he takes a damage dealer and each swing kills two or three of the inner group (38 swings
-   killed 84 at 25H).
+5. The damage dealers outran the off-tank's threat: once the main tank died its taunt held him 3 s,
+   then he took a damage dealer and each swing killed two or three of the inner group (38 swings
+   killed 84 at 25H). The threat brake now holds them under the off-tank.
 6. Inner bots end up within Bone Slice's 5 yd of his victim as he walks after it or backs off it, or
    as they walk to their stand past a tank still pulling: 22 killed at 25H, 16 of them in items 2
    and 3.
 7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
    pulls, up to 15 s), on every boss DC engages that way.
 
-**Next pulls should show:** 25H `--stance` with every warrior main tank in Defensive Stance within a
-second of the engage and no main tank dead before 0:10; B 8+ clean; A and C still 8+ clean; 25N no
-worse than its baseline.
+**Next pulls should show:** 10H `--brake` with no swing at a non-tank while every tank lives (39 on
+`42a171ef9`, 8 killed) and no healer dead in the first 40 s; 10N still 8+ clean per design; 25N and 25H
+still passing.
 
 ## What a trace answers
 
@@ -219,7 +231,8 @@ worse than its baseline.
 | `lm.duty` | roster | 1 main tank, 2 off-tank, 3 inside, 4 bait, 0 lost |
 | `lm.anchor` | roster | 1 at 180 (every tank), 2 at 60, 3 at 300 |
 | `lm.stand` | per bot | `tank`, `pull`, `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
-| `lm.spike` | per bot | `skull`, `healer`, `melee`, `far`, `spread`, `boss` |
+| `lm.spike` | per bot | `skull`, `healer`, `melee`, `far`, `spread`, `boss`, `brake` (nothing: the brake holds it off him) |
+| `lm.brake` | per damage dealer bot | `1` held off him by the threat brake, `0` free |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
 | `lm.walk` | per tank bot, on a tank stand | `full` walking to it, `short` to the clear point nearest it, `held` with none 2.5 yd nearer the stand, also while it waits on one, `none` parked |
 | `lm.defensive` | per tank bot | the button offered (cast name), `covered` once one runs, `none` with nothing ready, `idle` outside a window |
@@ -230,9 +243,10 @@ worse than its baseline.
 `tools/botobs/bosses/lord_marrowgar.py`: `--phases` (ends with the Berserk margin), `--duties`,
 `--storms`, `--spikes`, `--impaled` (Impaled spans, healers apart), `--dodges`, `--defensives` (a window opens 10 s into every `normal` phase; the
 casts are the `cast` rows), `--covers`, `--slices` (also `--summary`: swings at a tank with the other
-tank past 5 yd and what it was doing, at non-tanks, and the first tank death), `--recentre` (per
-`normal` phase: his distance off his spot at its start and as Bone Slice resumes, the main tank's
-`pull` spans, swings during one, its `held` and `short` time in them, deaths in the phase's first
-25 s), `--stance` (each warrior or druid tank's Defensive Stance or bear form gained in the pull, from
+tank past 5 yd and what it was doing, at non-tanks, those with every tank alive apart, and the first
+tank death), `--recentre` (per `normal` phase: his distance off his spot at its start and as Bone
+Slice resumes, the main tank's `pull` spans, swings during one, its `held` and `short` time in them,
+deaths in the phase's first 25 s), `--stance` (each warrior or druid tank's Defensive Stance or bear form gained in the pull, from
 its `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are
-gains, so one held from before the trace shows none), `--cheats`.
+gains, so one held from before the trace shows none), `--brake` (each damage dealer's `lm.brake`
+spans, and his swings at a non-tank with every tank alive), `--cheats`.

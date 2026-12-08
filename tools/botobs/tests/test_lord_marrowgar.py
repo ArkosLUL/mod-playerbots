@@ -301,7 +301,7 @@ class Slices(unittest.TestCase):
             "    0:21.300  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
             "    0:23.000  Bulwark took 40k; no other tank alive\n"
             "  non-tanks hit beside a tank 1, killed 1\n"
-            "  swings at a non-tank 1: 2 hits, 1 killed\n"
+            "  swings at a non-tank 1 (0 with every tank alive): 2 hits, 1 killed\n"
             "  first tank death  Wall 0:21.300 after 70k 20k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
 
     def test_slices_in_the_summary(self):
@@ -420,6 +420,48 @@ class Stance(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             lm.show_stance(load(stance_pull({})))
         self.assertEqual(out.getvalue(), "TANK STANCE\n  no warrior or druid tank\n")
+
+
+def brake_pull() -> list[dict]:
+    records = pull()[:-1]
+    return records + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        note(14000, SHIV, lm.BRAKE, "1"),
+        note(16500, SHIV, lm.BRAKE, "0"),
+        note(30000, SHIV, lm.BRAKE, "1"),
+        note(31000, SHIV, lm.BRAKE, "0"),
+        note(20000, ARROW, lm.BRAKE, "1"),
+        note(20500, ARROW, lm.BRAKE, "0"),
+        snap(18000, (BOSS, 0.0, 0.0, 100.0, SHIV), (WALL, 14.0, 0.0, 100.0, BOSS),
+             (BULWARK, 14.0, 2.0, 100.0, BOSS), (SHIV, -2.0, 0.0, 100.0, BOSS)),
+        slice_hit(18050, SHIV, 50000, 0, 20000),
+        slice_hit(18051, FEL, 30000),
+        {"t": 40000, "e": "death", "g": WALL, "killer": BOSS},
+        snap(41000, (BOSS, 0.0, 0.0, 100.0, ARROW), (WALL, 14.0, 0.0, 0.0, 0)),
+        slice_hit(41050, ARROW, 50000),
+        {"t": 160000, "e": "end", "out": "wipe"},
+    ]
+
+
+class Brake(unittest.TestCase):
+    def test_brake_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_brake(load(brake_pull()))
+        self.assertEqual(out.getvalue(), (
+            "THREAT BRAKE\n"
+            "  held  Shiv 2x 3.5s, Arrow 1x 0.5s\n"
+            "  swings at a non-tank with every tank alive: 1\n"
+            "    0:18.050  Shiv (melee) 2 hit(s), 1 killed\n"))
+
+    def test_nobody_held(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_brake(load(pull()))
+        self.assertEqual(out.getvalue(), (
+            "THREAT BRAKE\n"
+            "  no damage dealer held\n"
+            "  swings at a non-tank with every tank alive: 0\n"))
 
 
 class EveryView(unittest.TestCase):

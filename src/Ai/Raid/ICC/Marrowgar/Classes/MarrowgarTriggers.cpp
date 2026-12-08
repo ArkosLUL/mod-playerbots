@@ -6,12 +6,26 @@
 
 #include "MarrowgarTriggers.h"
 
+#include "Creature.h"
 #include "MarrowgarColdflame.h"
 #include "MarrowgarDefensives.h"
 #include "MarrowgarStands.h"
+#include "Playerbots.h"
 #include "Position.h"
+#include "Spell.h"
 
 using namespace IccMarrowgar;
+
+bool IccLmBrakeTrigger::IsActive()
+{
+    Creature* boss = IsLmBraked(botAI) ? GetLmBoss(botAI) : nullptr;
+    if (!boss)
+        return false;
+
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    return bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss ||
+           (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == boss) || GetLmBrakeCleaveBuff(botAI);
+}
 
 bool IccLmStandTrigger::IsActive()
 {

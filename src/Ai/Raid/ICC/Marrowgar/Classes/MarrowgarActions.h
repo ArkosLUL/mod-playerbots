@@ -24,6 +24,15 @@ public:
     IccLmAttackTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccMarrowgar::GetLmTarget) {}
 };
 
+class IccLmBrakeStopAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lm brake stop";
+
+    IccLmBrakeStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLmWalkAction : public MovementAction
 {
 public:

@@ -15,6 +15,9 @@ class Unit;
 namespace IccMarrowgar
 {
 void ReadSpikes(LmState& state, Player* bot, uint32 now);
+void UpdateBrake(LmState& state, Player* bot, Creature* boss);
+bool IsLmBraked(PlayerbotAI* botAI);
+char const* GetLmBrakeCleaveBuff(PlayerbotAI* botAI);
 Unit* GetLmTarget(PlayerbotAI* botAI);
 }
 

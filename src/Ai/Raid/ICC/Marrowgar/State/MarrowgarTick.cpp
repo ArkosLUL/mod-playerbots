@@ -303,6 +303,7 @@ void TickLmEncounter(PlayerbotAI* botAI)
     ScanColdflame(state, boss, now);
     if (IsRaidDpsBot(bot) && !bot->HasAura(SPELL_LM_IMPALED))
         ReadSpikes(state, bot, now);
+    UpdateBrake(state, bot, boss);
 
     IccLmPhase const phase = GetLmPhase(bot, boss);
     if (phase != IccLmPhase::Normal)
