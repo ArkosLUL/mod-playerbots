@@ -25,9 +25,10 @@ namespace
 {
 constexpr float PROBE_YARDS_PER_PCT = 10.0f;
 
-char const* const SPREAD_HEALS[] = {"holy shock", "riptide", "penance", "chain heal", "holy light", "nourish",
-                                    "greater heal", "flash heal", "healing wave", "lesser healing wave",
-                                    "flash of light", "regrowth", "healing touch"};
+char const* const SPREAD_HEALS[] = {"circle of healing", "wild growth", "holy shock", "riptide", "penance",
+                                    "prayer of mending", "chain heal", "holy light", "nourish", "greater heal",
+                                    "flash heal", "healing wave", "lesser healing wave", "flash of light",
+                                    "regrowth", "healing touch"};
 
 bool DirectHealOn(Player* caster, Player* target)
 {
@@ -111,8 +112,8 @@ Player* GetBqlHealSpreadTarget(PlayerbotAI* botAI)
 bool CastBqlSpreadHeal(PlayerbotAI* botAI, Player* target)
 {
     for (char const* heal : SPREAD_HEALS)
-        if (botAI->CanCastSpell(heal, target))
-            return botAI->CastSpell(heal, target);
+        if (botAI->CanCastSpell(heal, target) && botAI->CastSpell(heal, target))
+            return true;
 
     return false;
 }

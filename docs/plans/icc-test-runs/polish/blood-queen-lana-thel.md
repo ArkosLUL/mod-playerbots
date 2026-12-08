@@ -211,6 +211,12 @@ exempts it, as at Festergut. Reader `--redirects`.
 hook (one declaration, one call); the hook sees every damage event server-wide
 and returns at once unless the victim is her.
 
+**Review fixes:** `AssignBites` hands a held bite again once the biter can no
+longer reach it in the Frenzy left (a fear or a dodge on a long walk); the
+spread casts Circle of Healing, Wild Growth and Prayer of Mending ahead of its
+direct heals (the node outranks them in the holy priest's and druid's health
+bands) and tries the next spell when a cast fails (a dry healer's Holy Light).
+
 **Next window should show:** r7's `--loose` items (State); `--bites` handed
 damage dealers mostly top 3 by damage at 25 (from a median 7-10th), no more
 `frenzy` endings; `--pace` her health at 5:00 lower than 23-30% at 25H;

@@ -7,6 +7,7 @@
 #include "BloodQueenBites.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -62,7 +63,7 @@ uint8 BiteTier(BqlState const& st, Player* candidate)
     return tier;
 }
 
-bool ReachesInFrenzy(Player* biter, float distance)
+bool ReachesInFrenzy(Player* biter, float distance, int32 slackMs)
 {
     Aura const* frenzy =
         biter->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, biter));
@@ -71,7 +72,7 @@ bool ReachesInFrenzy(Player* biter, float distance)
         return false;
 
     float const walkMs = std::max(0.0f, distance - BITE_REACH) / speed * IN_MILLISECONDS;
-    return frenzy->GetDuration() >= static_cast<int32>(walkMs) + BITE_WALK_SLACK_MS;
+    return frenzy->GetDuration() >= static_cast<int32>(walkMs) + slackMs;
 }
 
 BiteRank RankBite(BqlState const& st, Player* biter, Player* candidate)
@@ -79,7 +80,7 @@ BiteRank RankBite(BqlState const& st, Player* biter, Player* candidate)
     BiteRank rank;
     rank.tier = BiteTier(st, candidate);
     rank.distance = biter->GetExactDist2d(candidate);
-    rank.late = !ReachesInFrenzy(biter, rank.distance);
+    rank.late = !ReachesInFrenzy(biter, rank.distance, BITE_WALK_SLACK_MS);
     if (rank.late || BiteTank(st, candidate) || PlayerbotAI::IsHeal(candidate))
         return rank;
 
@@ -99,23 +100,27 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
 {
     Unit* victim = queen->GetVictim();
     std::vector<Player*> biters;
-    std::unordered_set<ObjectGuid> biterGuids;
+    std::unordered_map<ObjectGuid, Player*> biterByGuid;
     for (Player* member : members)
         if (IsDutyBot(member) && IsFrenzied(member))
         {
             biters.push_back(member);
-            biterGuids.insert(member->GetGUID());
+            biterByGuid[member->GetGUID()] = member;
         }
 
     std::sort(biters.begin(), biters.end(), IccGuidLess());
 
     std::unordered_set<ObjectGuid> claimed;
+    std::unordered_set<ObjectGuid> rehanded;
     std::vector<ObjectGuid> ended;
     for (auto const& [biter, target] : st.bite)
     {
+        auto const biting = biterByGuid.find(biter);
         Player* held = ObjectAccessor::GetPlayer(*bot, target);
-        if (!biterGuids.count(biter) || !held || !IccSameInstance(bot, held) || !BiteCandidate(st, held, victim))
+        if (biting == biterByGuid.end() || !held || !IccSameInstance(bot, held) || !BiteCandidate(st, held, victim))
             ended.push_back(biter);
+        else if (!ReachesInFrenzy(biting->second, biting->second->GetExactDist2d(held), 0))
+            rehanded.insert(biter);
         else
             claimed.insert(target);
     }
@@ -125,7 +130,7 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
 
     for (Player* biter : biters)
     {
-        if (st.bite.count(biter->GetGUID()))
+        if (st.bite.count(biter->GetGUID()) && !rehanded.count(biter->GetGUID()))
             continue;
 
         Player* best = nullptr;

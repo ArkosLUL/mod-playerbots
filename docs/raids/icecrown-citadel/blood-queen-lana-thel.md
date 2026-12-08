@@ -92,10 +92,12 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   controlled, and no shaman owing Tremor Totem, whose shared heal pick (`party member to heal`) another
   player is casting a heal on, heals someone else unless that pick is a tank, holds a `bql.tank` role
   or is under 25% health: the member under 65% within heal reach and sight with the least health plus
-  1% per 10 yd, skipping members under another's heal by the same test. It casts the first it can of
-  Holy Shock, Riptide, Penance, Chain Heal, Holy Light, Nourish, Greater Heal, Flash Heal, Healing
-  Wave, Lesser Healing Wave, Flash of Light, Regrowth, Healing Touch. Ranked over the class
-  single-target heals but under group heals; with no such member the class heal goes on as before.
+  1% per 10 yd, skipping members under another's heal by the same test. It casts the first that
+  succeeds of Circle of Healing, Wild Growth, Holy Shock, Riptide, Penance, Prayer of Mending, Chain
+  Heal, Holy Light, Nourish, Greater Heal, Flash Heal, Healing Wave, Lesser Healing Wave, Flash of
+  Light, Regrowth, Healing Touch: the node outranks a holy priest's and a druid's group heals in their
+  health bands, so those lead. Ranked over the class single-target heals but under the group heal
+  settings; with no such member the class heal goes on as before.
 - **Targets and brake** (`bql.target`, `bql.brake`): a player's skull on her or a mind-controlled
   vampire, then for a damage dealer no vampire a vampire marked for the kill, else her; nothing for a
   frenzied bot, nor for a braked one but a vampire. Non-holders other than healers and vampires are
@@ -111,8 +113,9 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   she isn't on or damage-dealer mirror, then the nearest healer, who gains nothing from it, never her
   victim or the main tank, nobody another biter holds, no vampire, mind control or shadows carrier;
   anyone under 15k health (a bite hits up to 11.8k) after those, and last, nearest first in the same
-  order, anyone it can't reach within 3 yd at run speed with 1.5 s of its Frenzy to spare. It cancels
-  Ice Block, walks within 3 yd and bites by id.
+  order, anyone it can't reach within 3 yd at run speed with 1.5 s of its Frenzy to spare. A held
+  target it can no longer reach in the Frenzy left is handed again by that order. It cancels Ice
+  Block, walks within 3 yd and bites by id.
 - **Mind control** (`bql.cc`, `bql.kill`): each Uncontrollable Frenzy victim gets the nearest bot that
   can land a CC now (Polymorph, Cyclone, Hex, Repentance or Hammer of Justice, Blind, Death Coil, Scatter
   Shot: known, off cooldown, in its form, short of DR immunity, not immune, in range); it recasts
