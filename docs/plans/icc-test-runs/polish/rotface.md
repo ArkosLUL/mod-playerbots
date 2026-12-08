@@ -8,9 +8,9 @@ tanks, 4 healers; 10 2 tanks, 2 healers. Tanks: A prot paladin holds, blood
 DK kites; B prot warrior holds, bear kites; C prot paladin holds, bear kites.
 Reader `tools/botobs/bosses/rotface.py` (`--summary` is `--births`,
 `--kiterdeaths` and `--vilegas`; `--grabs` judges r3, `--tanks` r4,
-`--kiterdeaths` and `--spread` r5, `--births` `beside` and `--dodges` `stray`
-r6), tests in `tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
-`docs/raids/icecrown-citadel/rotface.md`. Older rounds:
+`--kiterdeaths` and `--spread` r5, `--births` `beside`, `--dodges` `stray` and
+carrier dodges r6), tests in `tools/botobs/tests/test_rotface.py`. Mechanics
+and decisions: `docs/raids/icecrown-citadel/rotface.md`. Older rounds:
 `history/rotface.md`.
 
 ## State
@@ -85,7 +85,8 @@ A 5, B 6, C 9; 1 wipe (B icch26), 170 deaths: A 61, B 75, C 34
   melee on a confused tank 18 to 5; casts hitting two or more 141 to 287.
 - r6: while a Big Ooze lives, an infected carrier but the kiter keeps 10 yd off
   a stray (another's Little Ooze more than 8 yd from every live Big Ooze): its
-  walk waits, it dodges (`stray`), it gets no cure within 10 yd. Pending.
+  walk waits, it dodges (`stray`), it gets no cure within 10 yd; a melee
+  carrier dodges like ranged, not back to his melee range. Pending.
 
 **Tried and rejected:**
 
@@ -178,16 +179,24 @@ kiter dodges strays by 10 yd (`stray`, `RotfaceHazards.cpp`), its walk waits
 while it would cross one (`RotfaceCarriers.cpp`), and an infected player but
 the kiter gets no cure duty within 10 yd of one, the emergency cure included
 (`RotfaceCures.cpp`). With no live Big Ooze nothing changes, so the merge at
-the ooze spot runs as before. Shared code: none.
+the ooze spot runs as before. Review addition: a carrier is no melee duty in
+its dodges (`IsMeleeDuty`, `RotfaceHazards.cpp`), since the first dodge
+attempt kept melee within 9 yd of him and heroic `in` inside his pick range,
+so a melee carrier's `stray` dodge on the kite ring would run back to him: on
+this build 61 of 323 melee carrier dodges at 25H went 15+ yd to within 12 yd
+of him, ranged carriers' none. A walk already in flight is not cut when a
+stray blocks it; the 10.5 yd `stray` dodge stops it. Shared code: none.
 
 Reader: `--births` names how each birth's second Little Ooze came out (`cure`,
 `low cure`, `lapse`, `littles`) and the yards to a live Big Ooze `beside` it;
-the header counts those births and their kills; tests.
+the header counts those births and their kills; `--dodges` counts carriers'
+dodges of 15+ yd by role and those ending within 12 yd of him; tests.
 
 Not picked: his melee once the main tank dies (Q1, a plan change); A's kiter
 deaths after dodges (4); Mutated Infection deaths (8, the hold may add some).
 
 **Next window should show:** at 25H `--births` under 10 births beside a live
 Big Ooze and under 8 of them lethal (32, 24); `--dodges` `stray` rows;
+`--dodges` melee carrier dodges of 15+ yd within 12 yd of him near 0 (61);
 Mutated Infection deaths not above 8; 25H at least A 5, B 6, C 9; 25N all
 clean.

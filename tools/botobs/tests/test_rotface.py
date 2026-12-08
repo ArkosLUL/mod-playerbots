@@ -263,6 +263,19 @@ class Dodges(unittest.TestCase):
     def test_section(self):
         text = printed(rf.show_dodges, load(pull()))
         self.assertIn("  by bot: Mend 3, Aegis 1, Arcane 1, Bulwark 1\n", text)
+        self.assertIn("  carrier dodges of 15+ yd: none\n", text)
+
+    def test_long_carrier_dodges_end_by_him_or_not(self):
+        def dodge(when: int, guid: int, x: float, txt: str) -> list[dict]:
+            return [{"t": when, "e": "move", "g": guid, "k": "point", "x": x, "y": 0.0, "ok": 1,
+                     "by": "icc rotface dodge"}, note(when, guid, "rf.dodge", txt)]
+
+        records = (pull() + [note(10500, STRIKE, "rf.carrier", "ooze")] + dodge(11000, STRIKE, 5.0, "mark move 20")
+                   + dodge(12000, ARCANE, 40.0, "flood move 16") + dodge(12500, BULWARK, 4.0, "spray move 20")
+                   + dodge(12600, ARCANE, 30.0, "gas move 6"))
+        self.assertEqual(rf.long_carrier_dodges(load(records)), [(11000, STRIKE, 5.0), (12000, ARCANE, 40.0)])
+        self.assertIn("  carrier dodges of 15+ yd: melee 1 (1 within 12 yd of him), ranged 1 (0 within 12 yd of him)\n",
+                      printed(rf.show_dodges, load(records)))
 
 
 class Spread(unittest.TestCase):

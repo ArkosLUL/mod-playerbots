@@ -62,7 +62,8 @@ bool LiveMarks(RfState const& st, uint32 now)
 bool IsMeleeDuty(Player* bot, RfState const& st)
 {
     return !IsKiterBot(bot, st) &&
-           (bot->GetGUID() == st.holder || (IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot)));
+           (bot->GetGUID() == st.holder ||
+            (IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot) && !IsCarrierBot(bot, st)));
 }
 
 std::vector<Creature*> Chasers(Player* bot, RfState const& st)

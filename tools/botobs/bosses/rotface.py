@@ -49,15 +49,16 @@ Rotface has no phase. What the generic views miss here:
   gives each with the Big Oozes on it, their damage in the 10 s before, and its last duty and dodge rows.
 - **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `little` to another Little Ooze, `spot` to
   the ooze spot, `none` once it carries nothing. `rf.dispel` is keyed on the infected player, its value
-  the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low.
+  the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low,
+  and, with a Big Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
-  `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off
-  another's Little Ooze no Big Ooze will absorb); branch `move`, `out` (heroic, an
-  outer-slot bot kept out of his Vile Gas pick range), `in` (heroic, a melee bot or his tank kept
-  inside it), `tight` or `cross` (a walk across another hazard); `hold` while a dodge is in flight,
-  `<hazard> none` with no clear spot, `<hazard> locked` when the walk was refused, `pinned` when the
-  bot can't move.
+  `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off a
+  stray); branch `move`, `out` (heroic, an outer-slot bot kept out of his Vile Gas pick range), `in`
+  (heroic, a melee bot or his tank kept inside it), `tight` or `cross` (a walk across another hazard);
+  `hold` while a dodge is in flight, `<hazard> none` with no clear spot, `<hazard> locked` when the
+  walk was refused, `pinned` when the bot can't move. `--dodges` also counts carriers' dodges of 15+ yd
+  by role, and those ending within 12 yd of him: a carrier's job is the Big Ooze out on the kite ring.
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him, 21 a
   heroic overflow spot just past his Vile Gas pick range; `0` is a release. `rf.flood` and
   `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
@@ -124,6 +125,9 @@ MERGE_LOOKBACK_MS = 2500
 CURE_LOOKBACK_MS = 1500
 CURE_SLACK_MS = 200
 LOW_CURE_PCT = 35.0
+DODGE_MOVER = "icc rotface dodge"
+LONG_DODGE_YD = 15
+NEAR_HIM_YD = 12.0
 
 
 def mine(trace: Trace) -> bool:
@@ -380,6 +384,27 @@ def dodge_counts(trace: Trace) -> collections.Counter:
     return counts
 
 
+def long_carrier_dodges(trace: Trace) -> list[tuple[int, int, float | None]]:
+    """Each dodge of 15+ yd by a bot carrying an ooze: when, who, the yards from him to where it ended."""
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    carrying: dict[int, bool] = {}
+    ends: dict[int, tuple[float, float]] = {}
+    rows = []
+    for rec in trace.records:
+        guid = rec.get("g")
+        if rec.get("e") == "move" and rec.get("by") == DODGE_MOVER and rec.get("ok"):
+            ends[guid] = (rec["x"], rec["y"])
+        elif rec.get("e") == "note" and rec.get("k") == "rf.carrier":
+            carrying[guid] = rec.get("txt") != "none"
+        elif rec.get("e") == "note" and rec.get("k") == "rf.dodge" and carrying.get(guid):
+            words = str(rec.get("txt", "")).split()
+            if len(words) == 3 and words[2].isdigit() and int(words[2]) >= LONG_DODGE_YD:
+                him = at(trace, rotface, rec["t"], NEAREST, SWING_WINDOW_MS) if rotface else None
+                end = ends.get(guid)
+                rows.append((rec["t"], guid, math.dist(end, him[:2]) if end and him else None))
+    return rows
+
+
 def show_dodges(trace: Trace) -> None:
     if refuse(trace, "DODGES"):
         return
@@ -392,6 +417,13 @@ def show_dodges(trace: Trace) -> None:
     per_bot = collections.Counter(rec["g"] for rec in notes(trace, "rf.dodge")
                                   if str(rec.get("txt", "")).split()[:1] not in (["hold"], []))
     print("\n  by bot: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in per_bot.most_common()))
+    long = long_carrier_dodges(trace)
+    by_role = collections.Counter(trace.role(guid) for _, guid, _ in long)
+    near = collections.Counter(trace.role(guid) for _, guid, yards in long
+                               if yards is not None and yards <= NEAR_HIM_YD)
+    print(f"  carrier dodges of {LONG_DODGE_YD}+ yd: " + (", ".join(
+        f"{role} {n} ({near[role]} within {NEAR_HIM_YD:.0f} yd of him)" for role, n in by_role.most_common())
+        or "none"))
 
 
 def slot_name(value: str) -> str:
