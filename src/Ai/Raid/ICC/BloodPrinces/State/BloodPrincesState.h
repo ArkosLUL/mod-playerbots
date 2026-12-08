@@ -62,6 +62,7 @@ struct BpcState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
+    std::unordered_map<ObjectGuid, std::vector<uint32>> petSplash;
 };
 
 bool InVortex(BpcState const& st, Position const& pos, float reach);

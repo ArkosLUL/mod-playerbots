@@ -14,6 +14,7 @@ namespace IccBloodPrinces
 {
 uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsBpcTankDefensiveHeld(PlayerbotAI* botAI);
+bool IsBpcProtectOnOwner(PlayerbotAI* botAI);
 bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 uint32 GetBpcFlameDefensive(PlayerbotAI* botAI);
 void CallHumanTank(BpcState& st, Player* sender, uint32 now);

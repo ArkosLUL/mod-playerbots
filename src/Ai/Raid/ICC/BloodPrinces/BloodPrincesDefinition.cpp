@@ -75,6 +75,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc second target hold", Role::NonTank, &IsBpcLive, Family::DebuffOnAttacker, {"blade flurry"});
     e.Block("icc bpc stand-in threat", Role::Any, &IsBpcStandIn, 0,
             {"soulshatter", "fade", "feign death", "invisibility", "misdirection on main tank"});
+    e.Block("icc bpc owner protection hold", Role::Any, &IsBpcProtectOnOwner, 0, {"hand of protection on party"});
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);
     e.Block("icc bpc tank defensive hold", Role::Tank, &IsBpcTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bpc tank form", Role::Tank, &IsBpcLive, 0, {"caster form"});

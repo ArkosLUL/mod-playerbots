@@ -171,6 +171,13 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(22000, AEGIS, "bpc.nucleus", "cast 1"),
         note(30000, AEGIS, "bpc.nucleus", "walk"),
         note(33000, AEGIS, "bpc.nucleus", "full"),
+        # Aegis's second grab cast is refused
+        {"t": 11000, "e": "act", "g": AEGIS, "a": "icc bpc nucleus", "vd": "OK"},
+        {"t": 22000, "e": "act", "g": AEGIS, "a": "icc bpc nucleus", "vd": "FAILED"},
+        {"t": 30000, "e": "act", "g": AEGIS, "a": "icc bpc nucleus", "vd": "OK"},
+        # Volley's wolf stops cleaving while a nucleus is near it
+        note(17000, VOLLEY, "bpc.petsplash", "held"),
+        note(21000, VOLLEY, "bpc.petsplash", "free"),
         {"t": 90000, "e": "aura", "d": AEGIS, "s": NUCLEUS_A, "sp": 71822},
         {"t": 90500, "e": "aura", "d": AEGIS, "s": NUCLEUS_B, "sp": 71822},
         {"t": 60000, "e": "dmg", "s": KELESETH, "d": AEGIS, "sp": 72806, "a": 9000},
@@ -396,6 +403,10 @@ class Nucleus(unittest.TestCase):
             "\n"
             "    Aegis  cast 2, walk 1, cooldown 1, full 1\n"
             "\n"
+            "  per owner: nucleus grab cast spans by the action's verdict\n"
+            "\n"
+            "    Aegis  OK 1, FAILED 1\n"
+            "\n"
             "  per Keleseth owner while it held him: nucleus and stand walks issued, switches between the two,\n"
             "  time moving, the highest Shadow Prison tick on it\n"
             "\n"
@@ -504,6 +515,7 @@ class Thefts(unittest.TestCase):
             "    Shiv  thefts 1  casts Sinister Strike 1\n"
             "    Wolf (Volley)  thefts 1  casts -\n"
             "  owner grabs 3, taken off the owner 2, other grabs 1\n"
+            "  pet splash autocasts held near a nucleus: Volley 1x 4.0 s\n"
             "  nucleus life in s, median (count) of those that died: owner only 75.0 (1), shared 10.0 (1),"
             " no victim 75.0 (1)\n"))
 
@@ -681,6 +693,11 @@ def standin_pull() -> list[dict]:
         note(20000, SHIV, "bpc.tank", "2"),
         lance(25000, SHIV, 90000),
         lance(26000, VOLLEY, 90000),
+        {"t": 1, "e": "spell", "sp": 10278, "n": "Hand of Protection"},
+        {"t": 25500, "e": "aura", "d": ARCANE, "s": MEND, "sp": 10278},
+        {"t": 30000, "e": "aura", "d": SHIV, "s": MEND, "sp": 10278},
+        {"t": 30000, "e": "aura", "d": VOLLEY, "s": MEND, "sp": 10278},
+        {"t": 40000, "e": "aura", "d": SHIV, "s": MEND, "sp": 10278, "r": 1},
     ]
 
 
@@ -696,10 +713,11 @@ class StandIns(unittest.TestCase):
         self.assertEqual(printed(bpc.show_standins, load(standin_pull())), (
             "STANDINS\n"
             "  per member outside the tank role that held Keleseth: its class, from when, how long, Empowered Shadow"
-            "\n  Lances on it and its Shadow Resonance stacks as each landed, its death while it held him\n"
+            "\n  Lances on it and its Shadow Resonance stacks as each landed, immunities on it and its death while it"
+            "\n  held him\n"
             "\n"
             "    Arcane  warlock  0:01.000  19.0 s  lances 2 at 2, 1  died 0:19.800 Empowered Shadow Lance 72811\n"
-            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0\n"
+            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  Hand of Protection 0:30.000\n"
             "  2 stand-ins: death knight 1, warlock 1; died holding him 1\n"))
 
     def test_tanks_only(self):

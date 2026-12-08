@@ -405,3 +405,73 @@ and the owner within 5 yd of Keleseth most of his hold (41%); lance deaths on
 others with an owner alive far under 34 of 68; clean back toward A 8, B 8,
 C 10. 25H as on `a0320f695` (ranged stand-in). `--balls` `minion` spans with
 the totem's owner stepping clear, and no Flames death to a totem's ball.
+
+## Round 7 (build `ba0a7ffd7`)
+
+Read: `w137-blood-prince-council-25n-job3.md`, `w137-…-25h-job4.md` (r6);
+all 60 traces `631_<61-121>_blood-prince-council_179668…` by `--flicks`,
+`--lances`, `--tanks`, `--nucleus`, `--balls` and the new `--standins`;
+`bpc.ball` notes across the 60; scratch scans of the Keleseth owners'
+movement by mover on four 25N pulls (`631_120`, `631_97`, `631_89`,
+`631_79`) and of max health by class at 25H.
+
+Deaths: 25N Flames 40 (4 pulls), Taldaram melee 24, Valanar melee 20, ESL 13
+(4 pulls), Empowered Shock Vortex 1, Kinetic Bomb 1, Shadow Lance 1; wipes
+iccn4, iccn25 (A). 25H ESL 356, Shadow Prison 175, Taldaram melee 114,
+Valanar melee 94, Shadow Lance 58, Kinetic Bomb 40, Flames 39, Empowered
+Shock Vortex 15, Shock Vortex 10, Empowered Flare 7, Sparks 4; one kill.
+
+Stop rules: 25N meets the done rule (clean A 8, B 9, C 10), 25H 0 of 30, so
+not polished. Not stuck: r5 and r6 lance fixes held for what they targeted
+(the stand-in's walk loop, 25N flicks); this round builds decision 32.
+
+**r6 verdict.** Fix 1 (melee owner let go at 15 yd), by `--flicks` and
+`--lances` at 25N: held at A, B and C. Flicks 16→4, 19→1, 20→0 (braked
+3, 1, 0); owner within 5 yd of Keleseth 42→56%, 45→65%, 36→66% of his hold;
+ESL deaths 68→13, 10 of 619 lances on others. 25H as expected (ranged
+stand-in): ESL 12.3→11.9 a pull. Fix 2 (ball on a totem or minion):
+untested, no `bpc.ball` `minion` in the 60 pulls; 25N Flames 42 on 6 pulls
+→ 40 on 4.
+
+**Picked: 25H Empowered Shadow Lance (356), decision 32.** The first
+stand-in was a warlock on all 30 25H pulls (lowest guid of three), 26-31k
+health against 34-36k for the DK DPS and 32-35k for the ret on the same
+pulls. `--standins`: it died holding him on all 30, 16 to his empowered
+lance, 5 to plain lances (0:16-0:43), 4 to Empowered Shock Vortex
+(0:19-0:22), 4 to Shadow Prison, 1 to Shadow Resonance. The 10 that met his
+phase at 0:46 died within 14 s at 0-3 stacks (`631_82` Ichral: lances at 3
+then 2 stacks, 18.3k then 29.0k, dead at 0:51.155); one that reached 4-5
+stacks before his phase held up to 30 lances (`631_74`). Then he flicks: 206
+flicks, 132 onto braked bots, 168 killed; owner within 5 yd 11% of his hold;
+296 of 605 lances on others. The 35 later DK and paladin holds took him
+mid-fight, mostly inside his phase with no stacks, so they say little of a
+DK from the pull.
+
+**Change:** `StandInTier` (`BloodPrincesTanks.cpp`): DK DPS 0, paladin DPS
+1, warlock 2, other ranged 3 (was warlock 0, DK and paladin 1, ranged 2);
+the holder still keeps him while it lives. The rest of the path already
+serves a DK: nuclei by Death Coil or Icy Touch (`GrabsBySpell`), Dark Command
+to take him back (`GetBpcPrinceToTaunt`), Anti-Magic Shell then Icebound
+Fortitude on a lance that would leave it under 25% (`GetBpcLanceHit`,
+`NextMagicDefensive`), let go to melee him once he parks within 15 yd (r6),
+area damage held near him while he is not empowered. Same code at 10 and 25
+and with a player (a human never stands in). 25N: a stand-in exists only
+after a tank dies; on `ba0a7ffd7` 8 of 30 pulls had one (warlocks, a hunter,
+mages, a shaman, 0.3-18 s each), now a DK. Shared code: none.
+
+Risk: a spell-grabbing owner loops between nucleus and spot walks (Known
+gaps). The 25N A DK tank moved 75-149 s of 176-287 s on 8 of 10 pulls,
+nucleus walks the largest share (`631_89` 57.6 of 103.8 s); on heroic each
+moving second stacks Shadow Prison. If the DK dies to Shadow Prison, hold a
+heroic stand-in's nucleus walks next.
+
+Reader: `--standins` (new): per non-tank holding Keleseth, its class, from
+when and how long, empowered lances on it with its stacks as each landed, its
+death while holding him; with tests, not in `--summary`.
+
+**Next window should show:** 25H `--standins` a DK first on every pull,
+alive at 0:46 on more than the warlock's 21 of 30, and where his phase opens
+at 0:46 alive past 14 s; `--flicks` far under 206 with Dark Command taking
+him back, owner within 5 yd far over 11%; lances on others far under 296 of
+605; ESL deaths under 356; the DK's `--nucleus` prison peak not above the
+warlock's 2-23k. 25N clean A 8, B 9, C 10 kept.

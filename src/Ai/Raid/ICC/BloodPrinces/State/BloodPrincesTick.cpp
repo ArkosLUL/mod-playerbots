@@ -130,11 +130,19 @@ void TickBpcEncounter(PlayerbotAI* botAI)
     Scan(st, bot, now);
     RefreshDuties(st, bot, boss, now);
     UpdateBrake(st, bot);
+    HoldPetSplash(st, bot);
     CallHumanTank(st, bot, now);
     GetBpcEmpoweredPrince(botAI);
     NoteDuties(st, bot);
     UpdateStand(st, bot);
 }
 
-void ResetBpcEncounter(PlayerbotAI* botAI) { bpcStates.Reset(botAI->GetBot()->GetInstanceId()); }
+void ResetBpcEncounter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (BpcState* st = bpcStates.Find(bot->GetInstanceId()))
+        ReleasePetSplash(*st, bot);
+
+    bpcStates.Reset(bot->GetInstanceId());
+}
 }
