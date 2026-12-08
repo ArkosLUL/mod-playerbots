@@ -483,6 +483,8 @@ def healing() -> list[dict]:
     records = pull() + [
         walk(36100, MEND, "icc putricide stand"),
         walk(37900, MEND, "icc putricide stack"),
+        note(37900, MEND, "pp.stay", str(OOZE)),
+        note(45000, MEND, "pp.stay", "0"),
         at(36500, 40.0, 1), at(38000, 40.0, 1), at(40000, 40.0, 0), at(50000, 100.0, 0),
         aura(40000, SHIV, 72836, OOZE),
         {"t": 37000, "e": "heal", "s": MEND, "d": ARCANE, "sp": 48071, "a": 3000, "oh": 0, "hp": 50.0},
@@ -499,7 +501,7 @@ class Healers(unittest.TestCase):
                          ({False: 10000, True: 3500}, {False: 6000, True: 3000}, {"stand": 1500, "stack": 2000}))
         self.assertEqual((over["ms"], over["healed"]), ({False: 111600, True: 0}, {False: 0, True: 0}))
         self.assertEqual((data["repicks"], dict(data["gap"])),
-                         ([(36000, 40000)], {"all": 3500, "moving": 3500, "stand": 1500}))
+                         ([(36000, 40000)], {"all": 3500, "moving": 3500, "stand": 1500, "stay": 2000}))
 
     def test_section(self):
         self.assertEqual(printed(pp.show_healers, load(healing())), (
@@ -512,7 +514,7 @@ class Healers(unittest.TestCase):
             "    Mend            raid 80%+        112 s  moving   0%  heals 0.0k still, - moving\n"
             "\n"
             "  between an eruption and the next adhesive (1, median 4.0 s): healers moving 100%, walking back to a "
-            "slot 42%\n"))
+            "slot 42%, staying 57%\n"))
 
 
 class Cheats(unittest.TestCase):

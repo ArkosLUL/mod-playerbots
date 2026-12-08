@@ -24,7 +24,8 @@ What the generic views miss here:
 - **`pp.target` is per bot**: `skull`, `ooze`, `cloud`, `boss`, `brake` (held off him, nothing else to
   hit), `variable ooze`/`variable cloud`/`variable boss` on a 25H intermission.
 - **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `none` otherwise. Melee stay on
-  the ooze and never note one.
+  the ooze and never note one. **`pp.stay` is per bot, the ooze whose victim it last stood on or was**,
+  held where it stands until that ooze dies; `0` is a release.
 - **`pp.kite` is per bloated bot**, the branch of each leg: `away` (straight from the cloud), `wall`
   (clamped to the kite disk's edge), `cross` (through a hazard), `none`, `locked` (the walk was refused).
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
@@ -57,7 +58,8 @@ What the generic views miss here:
 - **`--healers` reads the snapshot's moving flag and the raid's mean health**, each snapshot standing
   until the next; a moving stretch is owned by the healer's last accepted walk, and a heal counts as
   still or moving by the snapshot before it landed. The eruption line covers each eruption up to the
-  next adhesive landing within 8 s, the stackers' walk back to their slots before the ooze's next pick.
+  next adhesive landing within 8 s: the stackers' walk back to their slots before the ooze's next pick, and
+  their time held by `pp.stay`.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
@@ -773,6 +775,7 @@ def healer_rows(trace: Trace) -> dict:
         stamps.append(rec["t"])
         states.append({guid: (under, bool(seen[guid][MOVING])) for guid in healers if guid in seen})
     repicks = repick_windows(trace, until)
+    stays = holder_spans(trace, "pp.stay", until)
     rows: dict[tuple[int, bool], dict] = {}
     gap: collections.Counter = collections.Counter()
     for index, when in enumerate(stamps):
@@ -791,6 +794,8 @@ def healer_rows(trace: Trace) -> dict:
                 gap["all"] += span
                 gap["moving"] += span if moving else 0
                 gap["stand"] += span if walk == "stand" else 0
+                gap["stay"] += span if any(held != "0" and start <= when < stop
+                                           for held, start, stop in stays.get(guid, ())) else 0
     for rec in trace.of("heal"):
         guid = rec.get("s")
         if guid not in walk_times or not 0 <= rec["t"] < until:
@@ -830,7 +835,7 @@ def show_healers(trace: Trace) -> None:
         spans = [stop - start for start, stop in data["repicks"]]
         print(f"\n  between an eruption and the next adhesive ({len(spans)}, median "
               f"{statistics.median(spans) / 1000:.1f} s): healers moving {100 * gap['moving'] // gap['all']}%, "
-              f"walking back to a slot {100 * gap['stand'] // gap['all']}%")
+              f"walking back to a slot {100 * gap['stand'] // gap['all']}%, staying {100 * gap['stay'] // gap['all']}%")
 
 
 def slot_name(value: str) -> str:
