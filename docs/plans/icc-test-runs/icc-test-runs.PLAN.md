@@ -153,6 +153,22 @@ which rewrote them after those docs were written.
 36. **Rotface Vile Gas overflow** (2026-12-07): on heroic, a healer or ranged
     left without an outer spot takes one about 16.5 yd out in the widest clear
     gap.
+37. **Valithria zombies at every difficulty** (2026-12-08): decision 26 runs on
+    normal too (decision 30).
+38. **Putricide ooze stack** (2026-12-08): the players stacked on the ooze's
+    target stay there until the ooze dies, at every difficulty.
+39. **Lich King healers** (2026-12-08): four healers stay at 25; check the
+    strategy against the guides instead.
+40. **Blood-Queen at 25 heroic** (2026-12-08): replaces decision 20's waiver.
+    Her 25H target stays 8 kills of 10, deaths not counted; check the strategy
+    against the guides.
+41. **Deathwhisper healers** (2026-12-08): healers stay within 40 yd of the
+    tanks.
+42. **Deathwhisper phase 1 melee** (2026-12-08): melee kill fanatics before
+    adherents, at every difficulty.
+43. **mod-dungeon-scale** (2026-12-08): two local module commits: the mana
+    percent on a rescale is computed in floating point, and the gunship faction
+    code skips a map with no players.
 
 ## Facts
 
