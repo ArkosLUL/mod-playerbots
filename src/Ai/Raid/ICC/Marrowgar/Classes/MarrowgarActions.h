@@ -99,4 +99,22 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLmCastStormDefensiveAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lm cast storm defensive";
+
+    IccLmCastStormDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLmDeterrenceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lm anchor deterrence";
+
+    IccLmDeterrenceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 #endif

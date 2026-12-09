@@ -9,11 +9,13 @@
 #include <algorithm>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "MarrowgarColdflame.h"
+#include "MarrowgarDefensives.h"
 #include "MarrowgarStands.h"
 #include "MarrowgarStateWrite.h"
 #include "MarrowgarTargets.h"
@@ -58,6 +60,29 @@ uint8 BaitRank(Player* player)
         default:
             return 6;
     }
+}
+
+std::vector<size_t> BaitSlotOrder(size_t count)
+{
+    std::vector<size_t> order;
+    auto const taken = [&order](size_t slot) { return std::find(order.begin(), order.end(), slot) != order.end(); };
+    for (Position const* anchor : {&ICC_LM_STORM_ANCHOR_60, &ICC_LM_STORM_ANCHOR_300})
+    {
+        size_t best = count;
+        for (size_t slot = 0; slot < count; ++slot)
+            if (!taken(slot) && (best == count || BaitSlot(ICC_LM_BOSS_SPOT, slot).GetExactDist2d(anchor) <
+                                                      BaitSlot(ICC_LM_BOSS_SPOT, best).GetExactDist2d(anchor)))
+                best = slot;
+
+        if (best < count)
+            order.push_back(best);
+    }
+
+    for (size_t slot = 0; slot < count; ++slot)
+        if (!taken(slot))
+            order.push_back(slot);
+
+    return order;
 }
 
 void ScanBoss(LmState& state, Player* bot, uint32 now)
@@ -128,6 +153,12 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
             baits.push_back(member);
     if (baits.empty() && !healers.empty())
         baits.push_back(healers.front());
+
+    std::vector<size_t> const slotOrder = BaitSlotOrder(baits.size());
+    std::vector<Player*> slotted(baits.size());
+    for (size_t i = 0; i < baits.size(); ++i)
+        slotted[slotOrder[i]] = baits[i];
+    baits = std::move(slotted);
 
     auto const isBait = [&baits](Player* member)
     { return std::find(baits.begin(), baits.end(), member) != baits.end(); };
@@ -214,7 +245,7 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
 
 uint32 StormElapsedMs(Aura const* storm, bool raid25)
 {
-    uint32 const total = raid25 ? 30000 : 20000;
+    uint32 const total = raid25 ? LM_STORM_MS_25 : LM_STORM_MS_10;
     int32 const left = storm->GetDuration();
     return left < 0 || static_cast<uint32>(left) > total ? 0 : total - static_cast<uint32>(left);
 }
@@ -290,6 +321,12 @@ void TickLmEncounter(PlayerbotAI* botAI)
 
     LmState& state = lmStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
+    if (!state.engaged)
+    {
+        state.engaged = true;
+        state.engageMs = now;
+    }
+
     ScanBoss(state, bot, now);
     Creature* boss = GetLmBoss(botAI);
     if (!boss)
@@ -314,6 +351,7 @@ void TickLmEncounter(PlayerbotAI* botAI)
     }
 
     ArmWindows(state, bot, boss, phase, now);
+    DealLmStormCover(state, bot, now);
     RefreshRoster(state, bot, now);
     CallHumanTank(state, bot, boss, now);
     UpdateStand(state, botAI, boss, phase, now);

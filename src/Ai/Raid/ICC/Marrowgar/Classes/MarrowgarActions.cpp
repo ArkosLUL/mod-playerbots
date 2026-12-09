@@ -19,6 +19,7 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "ServerFacade.h"
 #include "Spell.h"
 #include "Timer.h"
 
@@ -235,4 +236,35 @@ bool IccLmCastStormCoverAction::Execute(Event /*event*/)
 
     FinishRaidCover(botAI, cover);
     return true;
+}
+
+bool IccLmCastStormDefensiveAction::Execute(Event /*event*/)
+{
+    RaidPersonalPick const pick = GetLmStormPersonal(botAI);
+    if (!pick)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return pick.consumable ? botAI->DoSpecificAction(pick.consumable, Event(), true)
+                           : botAI->CastSpell(pick.spellId, bot);
+}
+
+bool IccLmDeterrenceAction::Execute(Event /*event*/)
+{
+    switch (GetLmDeterrence(botAI))
+    {
+        case LmDeterrence::Cast:
+            return botAI->CastSpell("deterrence", bot);
+        case LmDeterrence::Face:
+            if (Creature* boss = GetLmBoss(botAI))
+            {
+                ServerFacade::instance().SetFacingTo(bot, boss);
+                return true;
+            }
+            return false;
+        default:
+            return false;
+    }
 }

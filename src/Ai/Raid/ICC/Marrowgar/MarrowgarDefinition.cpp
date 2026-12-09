@@ -31,6 +31,8 @@ void DefineMarrowgar(EncounterBuilder& e)
 {
     e.Node<IccLmColdflameTrigger, IccLmDodgeColdflameAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccLmTankStanceTrigger, IccLmTankStanceAction>(ACTION_RAID + 8);
+    e.Node<IccLmDeterrenceTrigger, IccLmDeterrenceAction>(ACTION_RAID + 7.75f);
+    e.Node<IccLmStormDefensiveTrigger, IccLmCastStormDefensiveAction>(ACTION_RAID + 7.5f);
     e.Node<IccLmStormCoverTrigger, IccLmCastStormCoverAction>(ACTION_RAID + 7);
     e.Node<IccLmTankDefensiveTrigger, IccLmCastTankDefensiveAction>(ACTION_RAID + 6);
     e.Node<IccLmBrakeTrigger, IccLmBrakeStopAction>(ACTION_RAID + 5.5f);

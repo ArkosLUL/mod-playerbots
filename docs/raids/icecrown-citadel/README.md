@@ -130,7 +130,9 @@ definition alone:
   raise action casts outside the queue, and for the hunter every aspect, since a vetoed node still pushes
   its alternatives (dragonhawk, hawk, monkey). With no hook the opener and aura triggers neither fire
   nor note.
-  Rows: Marrowgar's opener (boss 36612), Deathwhisper's burst window (lust waits for phase 2),
+  Rows: Marrowgar's opener (boss 36612), burst window (lust waits for the main tank on its spot, at
+  most 15 s) and resist schools (frost while a non-tank bot paladin lives), Deathwhisper's burst
+  window (lust waits for phase 2),
   Saurfang's opener (boss 37813) and burst window (lust waits for Frenzy), Festergut's opener (boss
   36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight), Putricide's opener
   (boss 36678),
@@ -148,8 +150,9 @@ definition alone:
   `HeldTankDefensiveNames()` keeping the class nodes off them until a low-health valve, and
   `CallHumanTankDefensive` tells a human tank. Users:
   - Marrowgar: `icc lm tank defensive` (each Bone Slice window and under 40%, class buttons held to
-    25%, `lm.defensive`, `lm.humancall`) and `icc lm storm cover` (`GetRaidCover` per 6 s of Bone
-    Storm ticks, class cover nodes held over the lead);
+    25%, `lm.defensive`, `lm.humancall`), `icc lm storm cover` (its own rotation, one cover per 6 s
+    of Bone Storm ticks on `lm.cover`, not `GetRaidCover`; class cover nodes held through the storm)
+    and `icc lm storm defensive` (`GetRaidPersonalDefensive` per 6 s of ticks);
   - Deathwhisper: `icc lady deathwhisper defensive` (Deformed Fanatic, unkicked Frostbolt, under 35%),
     plus `icc lady deathwhisper brake`, a `LiveMultiplier` holding damage dealers at 90% of the top
     tank's threat (frees at 80%);

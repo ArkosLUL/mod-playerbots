@@ -464,6 +464,116 @@ class Brake(unittest.TestCase):
             "  swings at a non-tank with every tank alive: 0\n"))
 
 
+COLDFLAME_NPC = 12884902600
+
+
+def coldflame(when: int, victim: int, amount: int, resisted: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": COLDFLAME_NPC, "d": victim, "sp": 70823, "a": amount, "ok": 0, "sc": 16,
+            "ab": 0, "rs": resisted, "hp": 100.0}
+
+
+def guide_pull() -> list[dict]:
+    records = pull()[:-1]
+    classes = {WALL: 1, ARROW: 3, FEL: 9, BULWARK: 2, SHIV: 4}
+    for member in records[0]["roster"]:
+        member["c"] = classes[member["g"]]
+    records[0]["roster"].append({"g": MEND, "n": "Mend", "r": "heal", "c": 5, "h": 0})
+    spot_x, spot_y = lm.BOSS_SPOT
+    tank_x, tank_y = lm.anchor("ICC_LM_TANK_SPOT")[:2]
+    return records + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        {"e": "spell", "sp": 32182, "n": "Heroism"},
+        {"e": "spell", "sp": 64843, "n": "Divine Hymn"},
+        {"t": 0, "e": "aura", "d": SHIV, "s": BULWARK, "sp": 48945, "dur": -1, "p": 0},
+        snap(5500, (BOSS, spot_x, spot_y, 100.0, WALL), (WALL, tank_x + 1.0, tank_y, 100.0, BOSS),
+             (BULWARK, tank_x + 1.0, tank_y + 2.0, 100.0, BOSS), (SHIV, spot_x - 2.0, spot_y, 100.0, BOSS),
+             (MEND, spot_x - 3.0, spot_y, 100.0, 0), (ARROW, spot_x - 30.0, spot_y, 100.0, BOSS)),
+        {"t": 6000, "e": "cast", "s": MEND, "sp": 32182},
+        impale(13000, MEND, SPIKE),
+        impale(13000, SHIV, SPIKE + 1),
+        coldflame(14000, SHIV, 6000),
+        impale(15500, MEND, SPIKE, removed=True),
+        impale(17000, SHIV, SPIKE + 1, removed=True),
+        slice_hit(20000, WALL, 30000),
+        slice_hit(20001, BULWARK, 30000),
+        coldflame(30000, SHIV, 6000, 2000),
+        snap(31000, (SHIV, spot_x - 20.0, spot_y, 100.0, BOSS)),
+        coldflame(32000, SHIV, 6000),
+        coldflame(33000, ARROW, 8000),
+        {"t": 44000, "e": "aura", "d": ARROW, "s": ARROW, "sp": lm.DETERRENCE, "dur": 5000, "p": 0},
+        {"t": 46000, "e": "dmg", "s": BOSS, "d": ARROW, "sp": 69075, "a": 4000, "ok": 0, "sc": 1, "ab": 0, "rs": 0,
+         "hp": 100.0},
+        note(49000, MEND, lm.PERSONAL, "Desperate Prayer"),
+        {"t": 49000, "e": "aura", "d": ARROW, "s": ARROW, "sp": lm.DETERRENCE, "r": 1},
+        snap(50000, (MEND, spot_x - 3.0, spot_y, 20.0, 0)),
+        {"t": 50000, "e": "dmg", "s": BOSS, "d": ARROW, "sp": 69075, "a": 6000, "ok": 0, "sc": 1, "ab": 0, "rs": 0,
+         "hp": 100.0},
+        {"t": 52000, "e": "cast", "s": BULWARK, "sp": 64205},
+        {"t": 58000, "e": "cast", "s": MEND, "sp": 64843},
+        snap(70000, (BOSS, spot_x + 3.0, spot_y, 100.0, WALL)),
+        note(139000, SHIV, lm.PERSONAL, "none"),
+        snap(140000, (SHIV, spot_x - 2.0, spot_y, 10.0, BOSS)),
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+
+
+class Guide(unittest.TestCase):
+    def test_guide_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_guide(load(guide_pull()))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], "GUIDE")
+        self.assertEqual([line[:23] for line in lines[1:]], [
+            "  heroism         PASS ",
+            "  slice shared    PASS ",
+            "  slice clear     PASS ",
+            "  stack inside    FAIL ",
+            "  baits at range  FAIL ",
+            "  frost aura      FAIL ",
+            "  spikes          PASS ",
+            "  healer spikes   PASS ",
+            "  hunter soaks    PASS ",
+            "  deterrence      FAIL ",
+            "  storm covers    FAIL ",
+            "  personal saves  FAIL ",
+            "  back on spot    PASS "])
+        self.assertTrue(lines[1].startswith("  heroism         PASS  Heroism 0:06.000, main tank 1.0 yd off its spot  "
+                                            "[from 5 s with the main tank within 3 yd of its spot, or from 15 s]"))
+
+    def test_guide_values(self):
+        values = {line.tactic: line.value for line in lm.guide_lines(load(guide_pull()))}
+        self.assertEqual(values, {
+            "heroism": "Heroism 0:06.000, main tank 1.0 yd off its spot",
+            "slice shared": "1 of 1",
+            "slice clear": "0 non-tank hit(s), 0 killed",
+            "stack inside": "1 tick(s) on 1 bot(s)",
+            "baits at range": "2",
+            "frost aura": "3 of 4 ticks under it, 7% resisted",
+            "spikes": "median 3.2s over 2",
+            "healer spikes": "healers 2.5s, others 4.0s",
+            "hunter soaks": "1: 1 of 1 with 1 alive; 2: 1 of 1 with 1 alive",
+            "deterrence": "1 of 2 soak storms, 1 tick(s) under it",
+            "storm covers": "1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none",
+            "personal saves": "1 of 2",
+            "back on spot": "worst 3.0 yd over 2"})
+
+    def test_a_pull_that_never_met_a_tactic_reads_not_applicable(self):
+        verdicts = {line.tactic: line.verdict for line in lm.guide_lines(load(pull()))}
+        self.assertEqual([tactic for tactic, outcome in verdicts.items() if outcome == lm.NONE], [
+            "heroism", "slice shared", "slice clear", "stack inside", "frost aura", "spikes", "healer spikes",
+            "deterrence", "personal saves", "back on spot"])
+
+    def test_ten_man_wants_three_baits(self):
+        records = pull()
+        records[0]["diff"] = 0
+        line = lm.guide_baits(load(records))
+        self.assertEqual((line.value, line.verdict, line.rule), ("2", lm.FAIL, "3 baits at range"))
+
+    def test_guide_stays_out_of_the_summary(self):
+        self.assertNotIn("guide", lm.SUMMARY)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         for trace in (Trace(FULL), load(pull(boss="lady-deathwhisper"))):
