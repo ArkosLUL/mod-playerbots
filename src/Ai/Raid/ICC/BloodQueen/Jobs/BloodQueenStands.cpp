@@ -78,11 +78,9 @@ uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, ObjectGuid guid)
 
 uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, Player* bot) { return Held(map, bot->GetGUID()); }
 
-bool AirSpread(BqlState const& st) { return st.phase != IccBqlPhase::Ground && !st.whirlDone; }
-
 bool TremorWindow(BqlState const& st, uint32 now)
 {
-    return st.phase == IccBqlPhase::Ground ? FearLeadOpen(st, now) : AirSpread(st);
+    return st.phase == IccBqlPhase::Ground ? FearLeadOpen(st, now) : IsAirSpread(st);
 }
 
 bool TremorCovers(BqlState const& st, Player* member)
@@ -435,7 +433,7 @@ void AssignTremor(BqlState& st, std::vector<Player*> const& members, uint32 now)
 
 void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
 {
-    if (!AirSpread(st))
+    if (!IsAirSpread(st))
     {
         std::vector<ObjectGuid> held;
         for (auto const& entry : st.airslot)
@@ -552,7 +550,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
             kind = StandKind::Tremor;
             spot = NodeSpot(tremor);
         }
-        else if (air && AirSpread(st))
+        else if (air && IsAirSpread(st))
         {
             kind = StandKind::Air;
             spot = NodeSpot(air);

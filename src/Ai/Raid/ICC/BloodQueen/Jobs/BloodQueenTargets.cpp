@@ -40,7 +40,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BqlState const& st, Creature* queen)
     if (!IsTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
-    if (IsFrenzied(bot))
+    if (IsBiteDue(bot))
     {
         NoteDerived(bot, "bql.target", "bite");
         return nullptr;

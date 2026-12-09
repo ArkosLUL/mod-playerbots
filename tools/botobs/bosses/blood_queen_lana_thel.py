@@ -31,6 +31,8 @@
     blood_queen_lana_thel.py <file> --covers      each Bloodbolt Whirl: raid cooldowns cast and held for a later one;
                                                   casts outside a Whirl
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
+    blood_queen_lana_thel.py <file> --guide       each video guide tactic: what the pull measured against its pass
+                                                  threshold
 
 What the generic views miss here:
 
@@ -53,7 +55,9 @@ What the generic views miss here:
   Queen (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite
   never made. `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets
   folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
-  the biter: `#1 of 12` is the top one.
+  the biter: `#1 of 12` is the top one. **`bql.bitehold`** is `1` while a frenzied bot holds its bite
+  until the air spread ends, `2` while it holds it on the ground so the pair's next Frenzy starts late
+  enough to wait the next spread out; `0` once it may bite.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
@@ -88,12 +92,21 @@ What the generic views miss here:
   the main tank or mirror (`bql.tank`).
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
-  is a bite or Pact walk round shadows: `via` a point clear of them, `blocked` straight through, `none`.
+  is a bite, Pact or stand walk round shadows: `via` a point clear of them, `blocked` straight through,
+  `none`.
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
   damage-dealer mirror under 40%, and the last minute before Berserk for her holder and the mirror.
   `bql.humancall` is a call to a human tank.
 - **`bql.coversave` is `1` while a bot holds a raid cooldown dealt for a Whirl** (`icc.cover`, 1-5 in
   `RaidCover` order) because it would not be back for a later Whirl before Berserk; `0` otherwise.
+- **`--guide` reads the video guide's tactics off auras, casts and probes**: bot bites landing in an air
+  spread (her walk until the Whirl's air nodes let go), `bql.bitehold` holds and a mind control after
+  one, `bql.bite` picks on an immune player, the first Bloodlust or Heroism against each Whirl's let-go,
+  the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
+  Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
+  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more with the next
+  Whirl closer than their shortest cooldown, and Swarming Shadows ticks on a bot in the 10 s after its
+  own trail.
 """
 from __future__ import annotations
 
@@ -197,6 +210,21 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 IMMUNITIES = {642: "Divine Shield", 1022: "Hand of Protection", 5599: "Hand of Protection",
               10278: "Hand of Protection", 45438: "Ice Block"}
 LOOSE_NAMES = 4
+BITE_HOLD = "bql.bitehold"
+LUSTS = {2825: "Bloodlust", 32182: "Heroism"}
+PERSONALS = {48707: "Anti-Magic Shell", 48792: "Icebound Fortitude", 22812: "Barkskin", 31224: "Cloak of Shadows",
+             498: "Divine Protection", 642: "Divine Shield"}
+DIVINE_SHIELD = 642
+PALADIN, ROGUE, DEATH_KNIGHT, DRUID = 2, 4, 6, 11
+PERSONAL_CLASSES = (PALADIN, ROGUE, DEATH_KNIGHT, DRUID)
+PERSONAL_PASS = 0.75
+SAVED_COOLDOWN_MS = {22812: 60000, 48707: 45000, 48792: 120000, 31224: 60000, 498: 120000}
+SAVED_SLACK_MS = 2000
+SAVED_NAMES = 4
+LAST_RESORT_PCT = 25.0
+SHADOW_TICKS = (71268, 72635, 72636, 72637)
+WALK_BACK_MS = 10000
+WALK_BACK_PASS = 1.0
 
 
 def mine(trace: Trace) -> bool:
@@ -1309,6 +1337,214 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def air_spreads(trace: Trace) -> list[tuple[int, int]]:
+    """`(start, stop)` per air spread: from bql.phase leaving ground until the air nodes of the Whirl cast
+    inside let go, or until she is on the ground again when none did."""
+    spreads: list[list[int]] = []
+    for value, start, stop in icc.phase_steps(trace):
+        if value == "ground":
+            continue
+        if spreads and spreads[-1][1] >= start:
+            spreads[-1][1] = stop
+        else:
+            spreads.append([start, stop])
+    for row in whirl_rows(trace):
+        for spread in spreads:
+            if spread[0] <= row["start"] <= spread[1] and row["release"] is not None:
+                spread[1] = row["release"]
+    return [(start, stop) for start, stop in spreads]
+
+
+def bot_bites(trace: Trace) -> list[dict]:
+    return [row for row in bite_rows(trace) if row["biter"] not in trace.humans]
+
+
+def guide_bite_timing(trace: Trace) -> tuple[int, int]:
+    """Bot bites that landed inside an air spread, and every bot bite."""
+    spreads = air_spreads(trace)
+    landed = [row["stop"] for row in bot_bites(trace) if row["outcome"] == "bit"]
+    return sum(any(start <= when <= stop for start, stop in spreads) for when in landed), len(landed)
+
+
+def guide_bite_holds(trace: Trace) -> dict | None:
+    """Holds bql.bitehold noted by kind, and the held frenzies that ended in a mind control; None when the
+    trace carries no bql.bitehold."""
+    if BITE_HOLD not in emitted_keys(trace):
+        return None
+    spans = holder_spans(trace, BITE_HOLD, icc.pull_end(trace))
+    kinds = collections.Counter(value for held in spans.values() for value, _, _ in held if value != "0")
+    controlled = 0
+    for row in bot_bites(trace):
+        held = any(value != "0" and start <= row["stop"] and row["start"] <= stop
+                   for value, start, stop in spans.get(row["biter"], []))
+        controlled += held and row["outcome"] == "frenzy"
+    return {"air": kinds["1"], "chain": kinds["2"], "controlled": controlled}
+
+
+def guide_immune_picks(trace: Trace) -> tuple[int, int]:
+    """bql.bite picks handed while the picked player sat under an immunity, and every pick."""
+    shields = aura_windows(trace, tuple(IMMUNITIES))
+    picks = [(int(rec["txt"]), rec["t"]) for rec in notes(trace, "bql.bite")
+             if str(rec.get("txt", "")).isdigit() and str(rec["txt"]) != "0"]
+    immune = sum(any(player == pick and start <= when <= stop for player, start, stop in shields)
+                 for pick, when in picks)
+    return immune, len(picks)
+
+
+def guide_lust(trace: Trace) -> dict | None:
+    """The first Bloodlust or Heroism a roster player cast and when each Whirl's air nodes let go (its cast
+    plus WHIRL_SPAN_MS when none did); None without a lust."""
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], LUSTS[rec["sp"]]) for rec in trace.of("cast")
+                   if rec.get("sp") in LUSTS and rec.get("s") in roster)
+    if not casts:
+        return None
+    releases = [row["release"] if row["release"] is not None else row["start"] + WHIRL_SPAN_MS
+                for row in whirl_rows(trace)]
+    return {"t": casts[0][0], "name": casts[0][1], "releases": releases}
+
+
+def guide_personals(trace: Trace) -> list[dict]:
+    """Per Bloodbolt Whirl: the bots that could press a personal button for it (no tank, a paladin, rogue,
+    death knight or druid alive and neither frenzied nor mind-controlled at its cast) and the button each
+    had up from WINDOW_LEAD_MS before the cast to WHIRL_SPAN_MS after."""
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    dead = first_deaths(trace)
+    busy = aura_windows(trace, FRENZIED_BLOODTHIRST + (UNCONTROLLABLE_FRENZY,))
+    up = [(spell, player, start, stop) for spell in PERSONALS for player, start, stop in aura_windows(trace, (spell,))]
+    rows = []
+    for whirl in whirl_rows(trace):
+        cast = whirl["start"]
+        low, high = cast - WINDOW_LEAD_MS, cast + WHIRL_SPAN_MS
+        eligible = sorted(guid for guid in roster_guids(trace)
+                          if guid not in trace.humans and trace.role(guid) != "tank"
+                          and classes.get(guid) in PERSONAL_CLASSES and dead.get(guid, high + 1) > cast
+                          and not any(player == guid and start <= cast <= stop for player, start, stop in busy))
+        pressed: dict[int, int] = {}
+        for spell, player, start, stop in up:
+            if player in eligible and start <= high and low <= stop:
+                pressed.setdefault(player, spell)
+        paladins = [guid for guid in eligible if classes.get(guid) == PALADIN]
+        shields = [guid for guid in paladins if pressed.get(guid) == DIVINE_SHIELD]
+        rows.append({"start": cast, "eligible": eligible, "pressed": pressed, "paladins": paladins,
+                     "shields": shields})
+    return rows
+
+
+def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(t, guid, spell)` per saved button a bot that is no tank cast outside a Whirl at 25% health or more,
+    off a shadows trail, with the next Whirl closer than the button's shortest cooldown."""
+    roster = roster_guids(trace)
+    whirls = [row["start"] for row in whirl_rows(trace)]
+    health = column_samples(trace, HP_COLUMN)
+    trails = aura_windows(trace, SWARMING_SHADOWS)
+    out = []
+    for rec in trace.of("cast"):
+        spell, guid, when = rec.get("sp"), rec.get("s"), rec["t"]
+        if spell not in SAVED_COOLDOWN_MS or guid not in roster or guid in trace.humans or trace.role(guid) == "tank":
+            continue
+        if any(start - WINDOW_LEAD_MS <= when <= start + WHIRL_SPAN_MS for start in whirls):
+            continue
+        if any(player == guid and start - GUARD_LEAD_MS <= when <= stop for player, start, stop in trails):
+            continue
+        upcoming = [start for start in whirls if start > when]
+        if not upcoming or upcoming[0] - when >= SAVED_COOLDOWN_MS[spell] - SAVED_SLACK_MS:
+            continue
+        hp = sampled_at(health, when).get(guid)
+        if hp is not None and hp < LAST_RESORT_PCT:
+            continue
+        out.append((when, guid, spell))
+    return sorted(out)
+
+
+def guide_walk_back(trace: Trace) -> dict:
+    """Swarming Shadows ticks on a bot in the WALK_BACK_MS after its own trail ended, its trails, the ticks
+    on bots outside their own trail and that window, and walks round shadows (bql.detour `via`)."""
+    roster = {guid for guid in roster_guids(trace) if guid not in trace.humans}
+    trails = [(player, start, stop) for player, start, stop in aura_windows(trace, SWARMING_SHADOWS)
+              if player in roster]
+    after = others = 0
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in SHADOW_TICKS or rec.get("d") not in roster:
+            continue
+        own = [(start, stop) for player, start, stop in trails if player == rec["d"]]
+        if any(start <= rec["t"] <= stop for start, stop in own):
+            continue
+        if any(stop < rec["t"] <= stop + WALK_BACK_MS for _, stop in own):
+            after += 1
+        else:
+            others += 1
+    via = sum(str(rec.get("txt")) == "via" for rec in notes(trace, "bql.detour"))
+    return {"after": after, "trails": len(trails), "others": others, "via": via}
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    """`(tactic, verdict, measure, threshold)` per guide tactic, verdict PASS, FAIL or n/a."""
+    rows = []
+    inside, landed = guide_bite_timing(trace)
+    rows.append(("bite timing", "n/a" if not landed else "PASS" if inside == 0 else "FAIL",
+                 f"{inside} of {landed} bot bite(s) landed in an air spread", "0"))
+
+    holds = guide_bite_holds(trace)
+    if holds is None:
+        rows.append(("bite hold", "n/a", f"{BITE_HOLD} absent", "0 held frenzies end in a mind control"))
+    else:
+        rows.append(("bite hold", "PASS" if holds["controlled"] == 0 else "FAIL",
+                     f"held {holds['air']} in the air, {holds['chain']} on the ground; {holds['controlled']}"
+                     " ended in a mind control", "0 held frenzies end in a mind control"))
+
+    immune, picks = guide_immune_picks(trace)
+    rows.append(("bite on immune", "n/a" if not picks else "PASS" if immune == 0 else "FAIL",
+                 f"{immune} of {picks} pick(s) handed to a player under an immunity", "0"))
+
+    lust = guide_lust(trace)
+    if lust is None:
+        rows.append(("lust", "n/a", "no Bloodlust or Heroism cast", "no Whirl lets go after it"))
+    else:
+        later = [when for when in lust["releases"] if when > lust["t"]]
+        released = ", ".join(clock(when) for when in lust["releases"]) or "none"
+        rows.append(("lust", "FAIL" if later else "PASS",
+                     f"{lust['name']} {clock(lust['t'])}; Whirls let go {released}", "no Whirl lets go after it"))
+
+    personals = guide_personals(trace)
+    if not personals or not personals[0]["eligible"]:
+        rows.append(("whirl personals", "n/a", "no Whirl with an eligible bot",
+                     f"{PERSONAL_PASS:.0%} at the first Whirl"))
+    else:
+        first = personals[0]
+        share = len(first["pressed"]) / len(first["eligible"])
+        later = "".join(f"; {clock(row['start'])} {len(row['pressed'])} of {len(row['eligible'])}"
+                        for row in personals[1:])
+        rows.append(("whirl personals", "PASS" if share >= PERSONAL_PASS else "FAIL",
+                     f"{clock(first['start'])} {len(first['pressed'])} of {len(first['eligible'])} eligible"
+                     f" (Divine Shield {len(first['shields'])} of {len(first['paladins'])} paladins){later}",
+                     f"{PERSONAL_PASS:.0%} at the first Whirl"))
+
+    saved = guide_saved(trace)
+    named = ", ".join(f"{trace.name(guid)} {PERSONALS[spell]} {clock(when)}"
+                      for when, guid, spell in saved[:SAVED_NAMES])
+    more = f" +{len(saved) - SAVED_NAMES}" if len(saved) > SAVED_NAMES else ""
+    rows.append(("saved buttons", "PASS" if not saved else "FAIL",
+                 f"{len(saved)} spent with a Whirl closer than their cooldown" + (f": {named}{more}" if saved else ""),
+                 "0"))
+
+    back = guide_walk_back(trace)
+    rate = back["after"] / back["trails"] if back["trails"] else 0.0
+    rows.append(("walk back", "n/a" if not back["trails"] else "PASS" if rate <= WALK_BACK_PASS else "FAIL",
+                 f"{back['after']} shadow tick(s) over {back['trails']} trail(s) in the {WALK_BACK_MS // 1000} s"
+                 f" after; {back['others']} on others; {back['via']} walk(s) round shadows",
+                 f"{WALK_BACK_PASS:.0f} per trail"))
+    return rows
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  each video guide tactic the strategy plays: its verdict, what this pull measured, the threshold\n")
+    for tactic, verdict, measure, threshold in guide_rows(trace):
+        print(f"    {tactic:<15}  {verdict:<4}  {measure}  (pass: {threshold})")
+
+
 SECTIONS = (
     ("phases", "bql.phase: ground, center, air", show_phases),
     ("pace", "her health and the players alive each minute and at her Berserk", show_pace),
@@ -1336,6 +1572,7 @@ SECTIONS = (
     ("covers", "each Bloodbolt Whirl: raid cooldowns cast and held for a later one; casts outside a Whirl",
      show_covers),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "each video guide tactic: what the pull measured against its pass threshold", show_guide),
 )
 
 

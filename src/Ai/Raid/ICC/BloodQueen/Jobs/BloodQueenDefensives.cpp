@@ -29,22 +29,31 @@ namespace
 {
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 
-constexpr uint32 BERSERK_MS = 330000;
 constexpr uint32 END_WINDOW_MS = 60000;
 
 constexpr uint32 WHIRL_FLIGHT_MS = 850;
 constexpr float WHIRL_TICKS = 3.0f;
 constexpr float PRESENCE_PER_STACK = 0.05f;
 
+constexpr uint32 SPELL_DIVINE_SHIELD = 642;
+
 bool EndWindow(BqlState const& st, uint32 now)
 {
-    return st.pullMs && getMSTimeDiff(st.pullMs, now) >= BERSERK_MS - END_WINDOW_MS;
+    return st.pullMs && getMSTimeDiff(st.pullMs, now) >= BQL_BERSERK_MS - END_WINDOW_MS;
 }
 
-bool WhirlAhead(BqlState const& st)
+bool OnWhirlPersonalDuty(BqlState const& st, Player* bot)
 {
-    bool const current = st.phase != IccBqlPhase::Ground && !st.whirlDone;
-    return current || !st.nextWhirlMs || getMSTimeDiff(st.pullMs, st.nextWhirlMs) < BERSERK_MS;
+    return bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && RoleOf(st, bot) == TankRole::None &&
+           !IsBiteDue(bot) && !IsMindControlled(bot);
+}
+
+uint32 NextWhirlNeedMs(BqlState const& st, uint32 now)
+{
+    if (st.phase == IccBqlPhase::Ground || st.whirlDone)
+        return st.nextCenterMs + BQL_WHIRL_FROM_WALK_MS;
+
+    return st.whirlSeen ? now : st.centerSinceMs + BQL_WHIRL_FROM_WALK_MS;
 }
 
 bool AnotherReady(Player* bot, RaidCover cover)
@@ -77,7 +86,7 @@ bool SavedForNextWhirl(BqlState const& st, PlayerbotAI* botAI, RaidCover cover, 
     if (!st.whirlSeen)
         return true;
 
-    if (getMSTimeDiff(st.pullMs, st.nextWhirlMs) >= BERSERK_MS)
+    if (getMSTimeDiff(st.pullMs, st.nextWhirlMs) >= BQL_BERSERK_MS)
         return false;
 
     uint32 const spellId = RaidCoverSpellId(botAI, cover);
@@ -158,10 +167,46 @@ RaidCover GetBqlWhirlCover(PlayerbotAI* botAI)
     return saved ? RaidCover::None : cover;
 }
 
+RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI)
+{
+    RaidPredictedHit hit;
+    Player* bot = botAI->GetBot();
+    if (IsBiteDue(bot) || !GetBqlWhirlHit(botAI, hit))
+        return {};
+
+    RaidPersonalPick pick = GetRaidPersonalDefensive(botAI, ICC_DEFENSIVE_SCOPE, &hit);
+    BqlState const* st = pick ? nullptr : LiveState(botAI);
+    if (!st || !OnWhirlPersonalDuty(*st, bot) || bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        return pick;
+
+    int32 const toFirst = static_cast<int32>(hit.startMs - getMSTime());
+    if (toFirst > static_cast<int32>(RAID_PERSONAL_LEAD_MS))
+        return pick;
+
+    uint32 const needMs = static_cast<uint32>(std::max(toFirst, 0)) + hit.durationMs;
+    if (bot->getClass() == CLASS_PALADIN && !IsVampire(bot) && botAI->CanCastSpell(SPELL_DIVINE_SHIELD, bot))
+        pick.spellId = SPELL_DIVINE_SHIELD;
+    else
+        pick.spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
+
+    return pick;
+}
+
 bool IsBqlClassCoverHeld(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
-    return st ? WhirlAhead(*st) : IsBqlLive(botAI);
+    return st ? IsWhirlAhead(*st) : IsBqlLive(botAI);
+}
+
+bool IsBqlPersonalSaved(PlayerbotAI* botAI, uint32 spellId)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !OnWhirlPersonalDuty(*st, bot) || !IsWhirlAhead(*st) || bot->GetHealthPct() < BQL_LAST_RESORT_PCT)
+        return false;
+
+    uint32 const now = getMSTime();
+    return static_cast<int32>(NextWhirlNeedMs(*st, now) - now) < EncounterHelpers::SpellCooldownMs(bot, spellId);
 }
 
 uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -194,6 +239,6 @@ uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 bool IsBqlTankDefensiveHeld(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
-    return st && botAI->GetBot()->GetHealthPct() >= BQL_TANK_LAST_RESORT_PCT && !EndWindow(*st, getMSTime());
+    return st && botAI->GetBot()->GetHealthPct() >= BQL_LAST_RESORT_PCT && !EndWindow(*st, getMSTime());
 }
 }

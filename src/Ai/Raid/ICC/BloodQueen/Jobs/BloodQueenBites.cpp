@@ -17,7 +17,9 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccBloodQueen
 {
@@ -26,6 +28,15 @@ namespace
 constexpr uint32 BITE_SAFE_HEALTH = 15000;
 constexpr float BITE_REACH = 3.0f;
 constexpr int32 BITE_WALK_SLACK_MS = 1500;
+constexpr int32 BITE_HOLD_MARGIN_MS = 1000;
+constexpr int32 PAIR_WALK_MS = 2000;
+
+enum class BiteHold : uint8
+{
+    None = 0,
+    Air = 1,
+    Chain = 2
+};
 
 struct BiteRank
 {
@@ -63,16 +74,81 @@ uint8 BiteTier(BqlState const& st, Player* candidate)
     return tier;
 }
 
-bool ReachesInFrenzy(Player* biter, float distance, int32 slackMs)
+int32 FrenzyLeftMs(Player* biter)
 {
     Aura const* frenzy =
         biter->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, biter));
-    float const speed = biter->GetSpeed(MOVE_RUN);
-    if (!frenzy || speed <= 0.0f)
-        return false;
+    return frenzy ? frenzy->GetDuration() : -1;
+}
 
-    float const walkMs = std::max(0.0f, distance - BITE_REACH) / speed * IN_MILLISECONDS;
-    return frenzy->GetDuration() >= static_cast<int32>(walkMs) + slackMs;
+int32 WalkMs(Player* biter, float distance)
+{
+    float const speed = biter->GetSpeed(MOVE_RUN);
+    return speed > 0.0f ? static_cast<int32>(std::max(0.0f, distance - BITE_REACH) / speed * IN_MILLISECONDS) : -1;
+}
+
+bool ReachesInFrenzy(Player* biter, float distance, int32 slackMs)
+{
+    int32 const left = FrenzyLeftMs(biter);
+    int32 const walk = WalkMs(biter, distance);
+    return left >= 0 && walk >= 0 && left >= walk + slackMs;
+}
+
+int32 MaxDurationMs(uint32 spellId, Player* member)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(spellId, member));
+    return info ? info->GetMaxDuration() : 0;
+}
+
+uint32 AirSpreadEndMs(BqlState const& st, Creature* queen, uint32 now)
+{
+    if (Aura const* whirl = queen->GetAura(SPELL_BQL_BLOODBOLT_WHIRL))
+        return now + static_cast<uint32>(std::max(whirl->GetDuration(), 0)) + BQL_WHIRL_TAIL_MS;
+
+    if (st.whirlSeen)
+        return st.whirlLastMs + BQL_WHIRL_TAIL_MS;
+
+    return st.centerSinceMs + BQL_AIR_SPREAD_MS;
+}
+
+BiteHold HoldFor(BqlState const& st, Player* biter, Player* target, Creature* queen, uint32 now)
+{
+    if (IsCarrier(biter) || biter->HasAura(SPELL_BQL_PACT))
+        return BiteHold::None;
+
+    int32 const left = FrenzyLeftMs(biter);
+    int32 const walk = WalkMs(biter, biter->GetExactDist2d(target));
+    int32 const room = left - walk - BITE_WALK_SLACK_MS - BITE_HOLD_MARGIN_MS;
+    if (left < 0 || walk < 0 || room <= 0)
+        return BiteHold::None;
+
+    if (IsAirSpread(st))
+        return static_cast<int32>(AirSpreadEndMs(st, queen, now) - now) <= room ? BiteHold::Air : BiteHold::None;
+
+    if (!st.pullMs || !st.nextCenterMs || getMSTimeDiff(st.pullMs, st.nextCenterMs) >= BQL_BERSERK_MS)
+        return BiteHold::None;
+
+    int32 const essence = MaxDurationMs(SPELL_BQL_ESSENCE, biter);
+    int32 const frenzy = MaxDurationMs(SPELL_BQL_FRENZIED_BLOODTHIRST, biter);
+    int32 const toAir = static_cast<int32>(st.nextCenterMs - now);
+    int32 const pairWait = frenzy - PAIR_WALK_MS - BITE_WALK_SLACK_MS - BITE_HOLD_MARGIN_MS;
+    int32 const waitsOutAir = toAir + static_cast<int32>(BQL_AIR_SPREAD_MS) - pairWait;
+    auto const clearOfAir = [&](int32 pairFrenzyIn)
+    { return pairFrenzyIn + PAIR_WALK_MS <= toAir || pairFrenzyIn >= waitsOutAir; };
+
+    int32 const biteNow = walk + essence;
+    return !clearOfAir(biteNow) && clearOfAir(biteNow + room) ? BiteHold::Chain : BiteHold::None;
+}
+
+void UpdateBiteHold(BqlState& st, Player* bot, Player* biter, Creature* queen, uint32 now)
+{
+    auto const itr = st.bite.find(biter->GetGUID());
+    Player* target = itr != st.bite.end() ? ObjectAccessor::GetPlayer(*bot, itr->second) : nullptr;
+    BiteHold const hold = target ? HoldFor(st, biter, target, queen, now) : BiteHold::None;
+    if (hold == BiteHold::None)
+        st.biteHold.erase(biter->GetGUID());
+    else
+        st.biteHold[biter->GetGUID()] = static_cast<uint8>(hold);
 }
 
 BiteRank RankBite(BqlState const& st, Player* biter, Player* candidate)
@@ -92,7 +168,7 @@ BiteRank RankBite(BqlState const& st, Player* biter, Player* candidate)
 bool BiteCandidate(BqlState const& st, Player* member, Unit* victim)
 {
     return member->IsAlive() && member != victim && member->GetGUID() != st.mainTank && !IsVampire(member) &&
-           !IsMindControlled(member) && !IsCarrier(member);
+           !IsMindControlled(member) && !IsCarrier(member) && !member->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL);
 }
 }
 
@@ -154,16 +230,28 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
         claimed.insert(best->GetGUID());
         st.bite[biter->GetGUID()] = best->GetGUID();
     }
+
+    std::vector<ObjectGuid> released;
+    for (auto const& entry : st.biteHold)
+        if (!biterByGuid.count(entry.first))
+            released.push_back(entry.first);
+
+    for (ObjectGuid const& guid : released)
+        st.biteHold.erase(guid);
+
+    uint32 const now = getMSTime();
+    for (Player* biter : biters)
+        UpdateBiteHold(st, bot, biter, queen, now);
 }
 
-bool IsBqlBiting(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsFrenzied(botAI->GetBot()); }
+bool IsBqlBiting(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsBiteDue(botAI->GetBot()); }
 
 Player* GetBqlBiteTarget(PlayerbotAI* botAI)
 {
     Creature* queen = nullptr;
     BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
-    if (!st || !IsFrenzied(bot))
+    if (!st || !IsFrenzied(bot) || st->biteHold.count(bot->GetGUID()))
         return nullptr;
 
     auto const itr = st->bite.find(bot->GetGUID());
