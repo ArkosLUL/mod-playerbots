@@ -50,6 +50,33 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccDbsShadowfuryAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs shadowfury";
+
+    IccDbsShadowfuryAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsRaidCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs raid cover";
+
+    IccDbsRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsRighteousFuryAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs righteous fury";
+
+    IccDbsRighteousFuryAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccDbsMarkHealAction : public Action
 {
 public:

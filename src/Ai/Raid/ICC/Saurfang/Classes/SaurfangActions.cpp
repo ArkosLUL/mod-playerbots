@@ -17,12 +17,14 @@
 #include "RaidDefensive.h"
 #include "SaurfangCommon.h"
 #include "SaurfangControl.h"
+#include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
 #include "SaurfangMarks.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
 #include "SaurfangState.h"
 #include "SaurfangTanks.h"
+#include "ServerFacade.h"
 #include "Timer.h"
 
 using namespace IccSaurfang;
@@ -72,8 +74,43 @@ bool IccDbsBeastControlAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
     Unit* beast = GetDbsControlDuty(botAI, spell);
-    return beast && spell && botAI->CastSpell(spell, beast);
+    if (!beast || !spell)
+        return false;
+
+    // Typhoon's cone has no facing flag, CastSpell won't turn the bot for it
+    if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, beast))
+        ServerFacade::instance().SetFacingTo(bot, beast);
+
+    return botAI->CastSpell(spell, beast);
 }
+
+bool IccDbsShadowfuryAction::Execute(Event /*event*/)
+{
+    Unit* center = GetDbsShadowfuryDuty(botAI);
+    return center && botAI->CastSpell("shadowfury", center);
+}
+
+bool IccDbsRaidCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetDbsCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
+bool IccDbsRighteousFuryAction::Execute(Event /*event*/) { return botAI->CastSpell("righteous fury", bot); }
 
 bool IccDbsMarkHealAction::Execute(Event /*event*/)
 {

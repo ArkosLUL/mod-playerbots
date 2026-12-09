@@ -31,6 +31,7 @@ constexpr uint32 SPELL_DBS_BEACON_OF_LIGHT = 53563;
 constexpr uint32 SPELL_DBS_FORBEARANCE = 25771;
 constexpr uint32 SPELL_DBS_MARK_SPLASH = 72255;
 constexpr uint32 SPELL_DBS_BOILING_BLOOD = 72385;
+constexpr uint32 SPELL_DBS_RIGHTEOUS_FURY = 25780;
 
 inline Position const ICC_DBS_BOSS_SPOT(-496.35f, 2211.33f, 541.11f);
 inline Position const ICC_DBS_TANK_SPOTS[] = {
@@ -65,6 +66,7 @@ constexpr float DBS_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float DBS_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr int32 DBS_PROTECT_MIN_LEFT_MS = 7000;
 constexpr float DBS_PROTECT_RANGE = 30.0f;
+constexpr float DBS_MELEE_BEAST_LEASH = 9.0f;
 
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;
@@ -76,6 +78,7 @@ bool IsDbsLive(PlayerbotAI* botAI);
 Creature* GetDbsBoss(PlayerbotAI* botAI);
 bool InDbsRoom(PlayerbotAI* botAI);
 bool IsDbsArmyHeld(PlayerbotAI* botAI);
+bool IsDbsBaitPaladin(Player* member);
 }
 
 #endif

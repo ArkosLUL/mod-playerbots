@@ -25,8 +25,9 @@ namespace
 {
 bool CanBeProtected(Player* member)
 {
-    return IsDutyBot(member) && !IsTankPlayer(member) && !PlayerbotAI::IsMelee(member) &&
-           member->getClass() != CLASS_HUNTER;
+    uint8 const cls = member->getClass();
+    return IsDutyBot(member) && !IsTankPlayer(member) &&
+           (cls == CLASS_PRIEST || cls == CLASS_MAGE || cls == CLASS_WARLOCK);
 }
 
 bool CanCastProtection(Player* paladin, Player* target)
@@ -43,6 +44,8 @@ bool CanCastProtection(Player* paladin, Player* target)
 void UpdateProtect(DbsState& state, Creature* boss, std::vector<Player*> const& members)
 {
     uint32 const boiling = sSpellMgr->GetSpellIdForDifficulty(SPELL_DBS_BOILING_BLOOD, boss);
+    bool const window =
+        boss->HasAura(SPELL_DBS_FRENZY) || boss->GetPower(POWER_ENERGY) >= DBS_BLOOD_POWER_PEAK;
     std::vector<Player*> targets;
     std::vector<Player*> paladins;
     for (Player* member : members)
@@ -50,7 +53,7 @@ void UpdateProtect(DbsState& state, Creature* boss, std::vector<Player*> const& 
         if (member->getClass() == CLASS_PALADIN && IsDutyBot(member) && !IsTankPlayer(member))
             paladins.push_back(member);
 
-        Aura const* aura = member->HasAura(SPELL_DBS_MARK) ? member->GetAura(boiling) : nullptr;
+        Aura const* aura = window ? member->GetAura(boiling) : nullptr;
         if (aura && aura->GetDuration() >= DBS_PROTECT_MIN_LEFT_MS && CanBeProtected(member) &&
             !member->HasAura(SPELL_DBS_FORBEARANCE))
             targets.push_back(member);
@@ -73,7 +76,13 @@ void UpdateProtect(DbsState& state, Creature* boss, std::vector<Player*> const& 
     for (ObjectGuid const& paladin : released)
         state.protect.erase(paladin);
 
-    std::sort(targets.begin(), targets.end(), IccGuidLess());
+    std::sort(targets.begin(), targets.end(),
+              [](Player* a, Player* b)
+              {
+                  bool const markA = a->HasAura(SPELL_DBS_MARK);
+                  bool const markB = b->HasAura(SPELL_DBS_MARK);
+                  return markA != markB ? markA : a->GetGUID() < b->GetGUID();
+              });
     for (Player* target : targets)
     {
         bool covered = false;

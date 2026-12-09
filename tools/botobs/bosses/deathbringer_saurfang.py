@@ -13,6 +13,7 @@
     deathbringer_saurfang.py <file> --defensives  tank buttons, calls to a human tank, the marked bots' own buttons
     deathbringer_saurfang.py <file> --protect   each Hand of Protection duty and whether the hand went out
     deathbringer_saurfang.py <file> --cheats    this encounter's cheat uses
+    deathbringer_saurfang.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule
 
 What the generic views miss here:
 
@@ -21,8 +22,8 @@ What the generic views miss here:
   bot on a slot is a fill: too few ranged and healers were out to give Blood Nova victims.
 - **`dbs.defensive` is the tank ladder's pick**, a cast name, `covered` once one runs, `none` with
   nothing ready, `idle` outside a window. A window is the holder or a Mark carrier from Blood Power 70
-  (40 with a Mark) once per cycle, the same all through Frenzy, or any tank under 40%. Blood Power is not
-  traced: Frenzy is `dbs.phase` 2, a cycle ends at each Mark.
+  (40 with a Mark) once per cycle, the same all through Frenzy, or any tank under 40%. Frenzy is
+  `dbs.phase` 2, a cycle ends at each Mark.
 - **`icc.personal` is shared with the other raids.** Here it is a marked bot's pick at Blood Power 70
   or in Frenzy.
 - **A swap is the elected tank's taunt.** `dbs.swap` goes `1` for the bot the rule elects once the rune
@@ -31,9 +32,21 @@ What the generic views miss here:
 - **One Blood Nova is one stamp of damage rows.** Its victims all take 72380-72440 in the same update, so
   a nova that hit two players is two rows within a few ms.
 - **`dbs.markheal` is keyed on the marked player**, its value the healer, so one healer can carry two.
+- **Beasts and his Blood Power come from snapshots.** A wave is the beasts first seen within 5 s of each
+  other, a beast's death its last snapshot alive, his Blood Power his snapshot power column.
+- **`dbs.meleebeast` is keyed on the beast**, `1` while it is the melee's back beast; `dbs.shadowfury`
+  holds the warlock's stun center (him or a beast), `dbs.cover` the raid cooldown a holder is due, as
+  RaidCover's number (1 Aura Mastery, 2 Divine Sacrifice, 4 Divine Hymn). `dbs.rf` is `1` while a healer
+  paladin has Righteous Fury up.
+- **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
+  passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
+  target; the bait reads Righteous Fury at each wave's first snapshot, a bot paladin's only; a beast still
+  up at the end counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s,
+  Divine Hymn 8 s) from its cast.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import pathlib
 import sys
@@ -43,6 +56,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
+from raidobs.geometry import guids_of_entry, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
 from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, first_deaths, notes, roster_guids  # noqa: E402
 
@@ -59,6 +73,10 @@ MARKHEAL = "dbs.markheal"
 DEFENSIVE = "dbs.defensive"
 HUMAN_CALL = "dbs.humancall"
 PROTECT = "dbs.protect"
+MELEE_BEAST = "dbs.meleebeast"
+SHADOWFURY = "dbs.shadowfury"
+COVER = "dbs.cover"
+RIGHTEOUS_FURY = "dbs.rf"
 PERSONAL = "icc.personal"
 SWAP_ACTION = "icc dbs rune swap"
 SPELL_RUNE_OF_BLOOD = 72410
@@ -81,6 +99,34 @@ HAND_OF_PROTECTION = frozenset({"Hand of Protection"})
 # icc.personal values that are not a pick
 NO_PICK = frozenset({"none", "covered", "channel"})
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
+NPC_SAURFANG = 37813
+NPC_BLOOD_BEAST = 38508
+SPELL_BEACON_OF_LIGHT = 53563
+CLASS_PALADIN = 2
+CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK = 5, 8, 9
+CLOTH = frozenset({CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK})
+BAIT_SLOTS = frozenset({6, 7})
+SHADOWFURY_NAME = frozenset({"Shadowfury"})
+CONTROL_SPELLS = frozenset({"Hammer of Justice", "Concussion Blow", "Bash", "Chains of Ice", "Typhoon", "Slow",
+                            "Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Hamstring", "Wing Clip"})
+UNTARGETED_CONTROL = frozenset({"Typhoon"})
+LUST = frozenset({"Heroism", "Bloodlust"})
+# keyed by RaidCover's numbers in RaidDefensive.h, keep in step with that enum
+COVER_NAMES = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn"}
+COVER_RUN_MS = {"Aura Mastery": 6000, "Divine Sacrifice": 6000, "Divine Hymn": 8000}
+MARK_PLAN = (0, 1, 0)
+PEAK_POWER = 70
+FRENZY_COVER_POWER = 50
+WAVE_SPLIT_MS = 5000
+SNAP_SLACK_MS = 1000
+SHADOWFURY_MS = 5000
+SWAP_MS = 2000
+BEAST_LIFE_MS = 10000
+NOVA_SHARED_PASS = 0.10
+SWAP_PASS = 0.90
+BEAST_DEATH_PASS = 0.90
+DUTY_CAST_PASS = 0.75
+COVER_UPTIME_PASS = 0.50
 
 
 def pull_end(trace: Trace) -> int:
@@ -403,6 +449,287 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {key}  {entry['n']} use(s) from {clock(entry['first'])}  by {names(trace, entry['bots'])}")
 
 
+def beast_life(trace: Trace) -> dict[int, tuple[int, int]]:
+    rows = track(trace, guids_of_entry(trace, NPC_BLOOD_BEAST), ("t", "hp"))
+    alive = {guid: [when for when, hp in samples if hp > 0] for guid, samples in rows.items()}
+    return {guid: (seen[0], seen[-1]) for guid, seen in alive.items() if seen}
+
+
+def waves(trace: Trace) -> list[tuple[int, list[int]]]:
+    out: list[tuple[int, list[int]]] = []
+    for guid, (first, _) in sorted(beast_life(trace).items(), key=lambda item: (item[1][0], item[0])):
+        if out and first - out[-1][0] <= WAVE_SPLIT_MS:
+            out[-1][1].append(guid)
+        else:
+            out.append((first, [guid]))
+    return out
+
+
+def blood_power(trace: Trace) -> list[tuple[int, int]]:
+    rows = track(trace, guids_of_entry(trace, NPC_SAURFANG), ("t", "power"))
+    return sorted(sample for samples in rows.values() for sample in samples)
+
+
+def power_at(samples: list[tuple[int, int]], when: int) -> int | None:
+    index = bisect.bisect_right(samples, (when + SNAP_SLACK_MS, 1 << 30))
+    return samples[index - 1][1] if index else None
+
+
+def first_holders(trace: Trace, key: str) -> dict[int, int]:
+    out: dict[int, int] = {}
+    for guid, spans in holder_spans(trace, key, pull_end(trace)).items():
+        held = next((int(value) for value, _, _ in spans if value.isdigit() and value != "0"), None)
+        if held is not None:
+            out[guid] = held
+    return out
+
+
+def roster_class(trace: Trace) -> dict[int, int]:
+    return {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+
+
+def control_duties(trace: Trace) -> list[tuple[int, int, int, int, int | None]]:
+    casts = [(rec["t"], rec.get("s"), rec.get("tgt"), trace.spells.get(rec.get("sp"), ""))
+             for rec in trace.of("cast")]
+    out = []
+    for caster, spans in holder_spans(trace, CONTROL, pull_end(trace)).items():
+        for value, start, stop in spans:
+            if not value.isdigit() or value == "0":
+                continue
+            beast = int(value)
+            cast = next((when for when, source, target, name in casts
+                         if source == caster and name in CONTROL_SPELLS
+                         and (target == beast or (not target and name in UNTARGETED_CONTROL))
+                         and start - PROTECT_LEAD_MS <= when <= stop + PROTECT_TAIL_MS), None)
+            out.append((start, stop, caster, beast, cast))
+    return sorted(out)
+
+
+def cover_duties(trace: Trace) -> list[tuple[int, int, int, str, int | None]]:
+    casts = casts_named(trace, frozenset(COVER_RUN_MS))
+    out = []
+    for holder, spans in holder_spans(trace, COVER, pull_end(trace)).items():
+        for value, start, stop in spans:
+            name = COVER_NAMES.get(value)
+            if name is None:
+                continue
+            cast = next((when for when, guid, spell in casts if guid == holder and spell == name
+                         and start - PROTECT_LEAD_MS <= when <= stop + PROTECT_TAIL_MS), None)
+            out.append((start, stop, holder, name, cast))
+    return sorted(out)
+
+
+def share(part: int, whole: int) -> float:
+    return part / whole if whole else 0.0
+
+
+def guide_spread(trace: Trace) -> tuple[str, str]:
+    rows = novas(trace)
+    if not rows:
+        return "n/a", "no Blood Nova hit anyone"
+    shared = sum(1 for _, hit in rows if len(hit) > 1)
+    return ("pass" if share(shared, len(rows)) < NOVA_SHARED_PASS else "FAIL"), f"{shared}/{len(rows)} shared"
+
+
+def guide_rune_swap(trace: Trace) -> tuple[str, str]:
+    rows = swaps(trace)
+    if not rows:
+        return "n/a", "no Rune of Blood landed"
+    fast = sum(1 for when, _, _, taunt, _ in rows if taunt is not None and taunt - when <= SWAP_MS)
+    return ("pass" if share(fast, len(rows)) >= SWAP_PASS else "FAIL"), f"{fast}/{len(rows)} runes"
+
+
+def guide_bait(trace: Trace) -> tuple[str, str]:
+    bots = {member["g"] for member in trace.header.get("roster", []) if not member.get("h")}
+    paladins = sorted(guid for guid, cls in roster_class(trace).items()
+                      if cls == CLASS_PALADIN and trace.roles.get(guid) == "heal" and guid in bots)
+    if not paladins:
+        return "n/a", "no bot healer paladin"
+    held = stands(trace)
+    fury = holder_spans(trace, RIGHTEOUS_FURY, pull_end(trace))
+    starts = [start for start, _ in waves(trace)]
+    parts = []
+    good = True
+    for guid in paladins:
+        stand = held.get(guid, [0])[0]
+        reads = fury.get(guid, [])
+        if not reads:
+            on, state = False, "fury unread"
+        elif starts:
+            hits = sum(1 for when in starts
+                       if any(value == "1" and start <= when < stop for value, start, stop in reads))
+            on, state = hits == len(starts), f"fury on at {hits}/{len(starts)} waves"
+        else:
+            on = any(value == "1" for value, _, _ in reads)
+            state = "fury on, no wave" if on else "fury off, no wave"
+        good = good and stand in BAIT_SLOTS and on
+        parts.append(f"{trace.name(guid)} {stand_name(stand) if stand else 'no stand'} {state}")
+    return ("pass" if good else "FAIL"), ", ".join(parts)
+
+
+def guide_shadowfury(trace: Trace) -> tuple[str, str]:
+    casts = [when for when, _, _ in casts_named(trace, SHADOWFURY_NAME)]
+    if not casts and not notes(trace, SHADOWFURY):
+        return "n/a", "no Shadowfury duty or cast"
+    rows = waves(trace)
+    if not rows:
+        return "n/a", "no beast wave"
+    caught = sum(1 for start, _ in rows if any(start - SNAP_SLACK_MS <= when <= start + SHADOWFURY_MS
+                                               for when in casts))
+    return ("pass" if caught == len(rows) else "FAIL"), f"{caught}/{len(rows)} waves"
+
+
+def guide_melee_beast(trace: Trace) -> tuple[str, str]:
+    split = [beasts for _, beasts in waves(trace) if len(beasts) > 1]
+    if not split:
+        return "n/a", "no wave of two or more beasts"
+    picked = {guid for guid, spans in holder_spans(trace, MELEE_BEAST, pull_end(trace)).items()
+              if any(value == "1" for value, _, _ in spans)}
+    taken = sum(1 for beasts in split if picked & set(beasts))
+    bots, held = target_time(trace).get("meleebeast", (0, 0))
+    verdict = "pass" if taken == len(split) and bots else "FAIL"
+    return verdict, f"{taken}/{len(split)} waves, {bots} melee bot(s) on it for {clock(held)} in all"
+
+
+def guide_beast_hits(trace: Trace) -> tuple[str, str]:
+    rows = waves(trace)
+    if not rows:
+        return "n/a", "no beast wave"
+    beasts = set(beast_life(trace))
+    roster = roster_guids(trace)
+    hits = [rec["d"] for rec in trace.of("dmg") if rec.get("s") in beasts and rec.get("d") in roster]
+    loose = sum(1 for victim in hits if trace.roles.get(victim) != "tank")
+    verdict = "pass" if loose < len(rows) else "FAIL"
+    return verdict, f"{loose} on non-tanks, {len(hits) - loose} on tanks, {len(rows)} wave(s)"
+
+
+def guide_beast_deaths(trace: Trace) -> tuple[str, str]:
+    lives = beast_life(trace)
+    if not lives:
+        return "n/a", "no beast seen"
+    end = pull_end(trace)
+    spans = [last - first for first, last in lives.values() if end - last > SNAP_SLACK_MS]
+    judged = len(spans) + sum(1 for first, last in lives.values()
+                              if end - last <= SNAP_SLACK_MS and end - first > BEAST_LIFE_MS)
+    if not judged:
+        return "n/a", f"{len(lives)} beast(s) up under {BEAST_LIFE_MS // 1000} s at the end"
+    quick = sum(1 for span in spans if span <= BEAST_LIFE_MS)
+    slowest = f", slowest {clock(max(spans))[:-4]}" if spans else ""
+    verdict = "pass" if share(quick, judged) >= BEAST_DEATH_PASS else "FAIL"
+    return verdict, f"{quick}/{judged} dead in time{slowest}"
+
+
+def guide_control(trace: Trace) -> tuple[str, str]:
+    duties = control_duties(trace)
+    if not duties:
+        return "n/a", f"{CONTROL} never written"
+    cast = sum(1 for row in duties if row[4] is not None)
+    return ("pass" if share(cast, len(duties)) >= DUTY_CAST_PASS else "FAIL"), f"{cast}/{len(duties)} cast"
+
+
+def guide_protect(trace: Trace) -> tuple[str, str]:
+    duties = protect_duties(trace)
+    if not duties:
+        return "n/a", f"{PROTECT} never written"
+    power = blood_power(trace)
+    frenzy = frenzy_start(trace)
+    classes = roster_class(trace)
+    cast = sum(1 for row in duties if row[4] is not None)
+    timed = sum(1 for start, *_ in duties
+                if (frenzy is not None and start >= frenzy) or (power_at(power, start) or 0) >= PEAK_POWER)
+    cloth = sum(1 for row in duties if classes.get(row[3]) in CLOTH)
+    good = share(cast, len(duties)) >= DUTY_CAST_PASS and timed == cloth == len(duties)
+    return ("pass" if good else "FAIL"), f"{cast}/{len(duties)} cast, {timed} timed, {cloth} on cloth"
+
+
+def guide_mark_plan(trace: Trace) -> tuple[str, str]:
+    rows = marks(trace)
+    if not rows:
+        return "n/a", "no Mark landed"
+    healers = first_holders(trace, MARKHEAL)
+    plan = [healers.get(victim) for _, victim, _, _ in rows[:len(MARK_PLAN)]]
+    good = all(healer is not None for healer in plan)
+    for index, healer in enumerate(plan):
+        same = plan[0] == healer
+        good = good and (same if MARK_PLAN[index] == MARK_PLAN[0] else not same)
+    first, healer = rows[0][1], plan[0]
+    beaconed = any(rec.get("d") == first and rec.get("s") == healer
+                   for rec in trace.of("aura") if rec.get("sp") == SPELL_BEACON_OF_LIGHT and not rec.get("r"))
+    paladin = roster_class(trace).get(healer) == CLASS_PALADIN
+    good = good and (beaconed or not paladin)
+    beacon = "beacon on 1" if beaconed else ("no beacon on 1" if paladin else "no paladin on 1")
+    carried = ", ".join(f"{index + 1} {trace.name(guid) if guid else 'nobody'}" for index, guid in enumerate(plan))
+    return ("pass" if good else "FAIL"), f"{carried}; {beacon}"
+
+
+def guide_lust(trace: Trace) -> tuple[str, str]:
+    frenzy = frenzy_start(trace)
+    casts = casts_named(trace, LUST)
+    if not casts:
+        return ("n/a" if frenzy is None else "FAIL"), "none cast"
+    when, _, name = casts[0]
+    up = sum(1 for first, last in beast_life(trace).values() if first <= when <= last)
+    good = frenzy is not None and when >= frenzy and up == 0
+    entered = clock(frenzy) if frenzy is not None else "never"
+    return ("pass" if good else "FAIL"), f"{name} {clock(when)}, Frenzy {entered}, {up} beast(s) up"
+
+
+def guide_covers(trace: Trace) -> tuple[str, str]:
+    duties = cover_duties(trace)
+    frenzy = frenzy_start(trace)
+    if not duties:
+        return ("n/a" if frenzy is None else "FAIL"), f"{COVER} never written"
+    cast = [row for row in duties if row[4] is not None]
+    late = sum(1 for row in cast if frenzy is not None and row[4] >= frenzy)
+    kinds = ", ".join(f"{name} {count}" for name, count in collections.Counter(row[3] for row in cast).items())
+    good = share(len(cast), len(duties)) >= DUTY_CAST_PASS and (frenzy is None or late)
+    return ("pass" if good else "FAIL"), f"{len(cast)}/{len(duties)} cast ({kinds or 'none'}), {late} in Frenzy"
+
+
+def guide_cover_uptime(trace: Trace) -> tuple[str, str]:
+    frenzy = frenzy_start(trace)
+    if frenzy is None:
+        return "n/a", "never in Frenzy"
+    samples = [when for when, power in blood_power(trace) if when >= frenzy and power > FRENZY_COVER_POWER]
+    if not samples:
+        return "n/a", f"Blood Power never over {FRENZY_COVER_POWER} in Frenzy"
+    runs = [(when, when + COVER_RUN_MS[name]) for when, _, name in casts_named(trace, frozenset(COVER_RUN_MS))]
+    covered = sum(1 for when in samples if any(start <= when < stop for start, stop in runs))
+    part = share(covered, len(samples))
+    return ("pass" if part >= COVER_UPTIME_PASS else "FAIL"), f"{100 * part:.0f}% of {len(samples)} snapshot(s)"
+
+
+GUIDE = (
+    ("Blood Nova spread", f"under {100 * NOVA_SHARED_PASS:.0f}% of novas shared", guide_spread),
+    ("rune swap at once", f"{100 * SWAP_PASS:.0f}% taunted within {SWAP_MS // 1000} s", guide_rune_swap),
+    ("paladin bait at the back", "each bot healer paladin on slot 6 or 7, fury on at every wave", guide_bait),
+    ("Shadowfury each wave", f"one within {SHADOWFURY_MS // 1000} s of every wave", guide_shadowfury),
+    ("a back beast to the melee", "one picked each wave, melee on it", guide_melee_beast),
+    ("nobody hit by a beast", "under one hit on a non-tank a wave", guide_beast_hits),
+    ("beasts die at once", f"{100 * BEAST_DEATH_PASS:.0f}% within {BEAST_LIFE_MS // 1000} s", guide_beast_deaths),
+    ("stuns and slows on beasts", f"{100 * DUTY_CAST_PASS:.0f}% of {CONTROL} duties cast", guide_control),
+    ("Hand of Protection", f"{100 * DUTY_CAST_PASS:.0f}% cast, all at {PEAK_POWER}+ or Frenzy, on cloth",
+     guide_protect),
+    ("Mark healing plan", "1 and 3 share a healer, 2 another; beacon on 1", guide_mark_plan),
+    ("lust in Frenzy", "after Frenzy with no beast up", guide_lust),
+    ("raid covers", f"{100 * DUTY_CAST_PASS:.0f}% of {COVER} duties cast, one in Frenzy", guide_covers),
+    ("covers over 50 in Frenzy", f"{100 * COVER_UPTIME_PASS:.0f}% of those snapshots", guide_cover_uptime),
+)
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    print("GUIDE")
+    if not mine(trace):
+        return
+    print("  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n")
+    for name, rule, verdict, measured in guide_rows(trace):
+        print(f"    {name:<26} {verdict:<4}  [{rule}] {measured}")
+
+
 SECTIONS = (
     ("phases", "dbs.phase: 1, then 2 once he is in Frenzy", show_phases),
     ("slots", "each bot's stand: a slot, the stack or a tank spot", show_slots),
@@ -415,6 +742,7 @@ SECTIONS = (
     ("defensives", "tank buttons, calls to a human tank, the marked bots' own buttons", show_defensives),
     ("protect", "each Hand of Protection duty and whether the hand went out", show_protect),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
 )
 
 

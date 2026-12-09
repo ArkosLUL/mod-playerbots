@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ObjectGuid.h"
+#include "RaidDefensive.h"
 #include "RaidObs.h"
 #include "SaurfangCommon.h"
 
@@ -33,6 +34,13 @@ struct DbsState
     std::unordered_set<ObjectGuid> beastsSeen;
     uint32 waveMs = 0;
     bool waveSeen = false;
+    uint32 wave = 0;
+    uint32 waveStartMs = 0;
+
+    RaidObs::ObsGuidSet meleeBeast{"dbs.meleebeast"};
+    uint32 meleeWave = 0;
+    RaidObs::ObsGuidMap<ObjectGuid> shadowfury{"dbs.shadowfury"};
+    uint32 shadowfuryWave = 0;
 
     uint32 rosterMs = 0;
     bool rosterBuilt = false;
@@ -45,7 +53,13 @@ struct DbsState
     RaidObs::ObsGuidMap<ObjectGuid> control{"dbs.cc"};
     std::unordered_map<ObjectGuid, uint32> controlSince;
     RaidObs::ObsGuidMap<ObjectGuid> markHealer{"dbs.markheal"};
+    std::vector<ObjectGuid> markOrder;
     RaidObs::ObsGuidMap<ObjectGuid> protect{"dbs.protect"};
+    RaidObs::ObsGuidMap<RaidCover> cover{"dbs.cover"};
+    std::unordered_map<ObjectGuid, uint32> coverSince;
+    uint32 coverEndsMs = 0;
+    bool coverRunning = false;
+    RaidCover coverLast = RaidCover::None;
 
     uint32 powerLast = 0;
     uint32 powerCycle = 0;

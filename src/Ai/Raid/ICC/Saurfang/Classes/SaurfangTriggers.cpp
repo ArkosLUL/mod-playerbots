@@ -13,6 +13,7 @@
 #include "RaidDefensive.h"
 #include "SaurfangCommon.h"
 #include "SaurfangControl.h"
+#include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
 #include "SaurfangMarks.h"
 #include "SaurfangProtect.h"
@@ -36,6 +37,16 @@ bool IccDbsBeastControlTrigger::IsActive()
 {
     char const* spell = nullptr;
     return GetDbsControlDuty(botAI, spell) != nullptr;
+}
+
+bool IccDbsShadowfuryTrigger::IsActive() { return GetDbsShadowfuryDuty(botAI) != nullptr; }
+
+bool IccDbsRaidCoverTrigger::IsActive() { return GetDbsCover(botAI) != RaidCover::None; }
+
+bool IccDbsRighteousFuryTrigger::IsActive()
+{
+    return IsDbsBaitPaladin(bot) && !bot->HasAura(SPELL_DBS_RIGHTEOUS_FURY) &&
+           botAI->CanCastSpell("righteous fury", bot);
 }
 
 bool IccDbsMarkHealTrigger::IsActive()
