@@ -15,6 +15,7 @@
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
     lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
+    lady_deathwhisper.py <file> --guide      one line per video guide tactic: pass or FAIL against its rule, the value
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -23,7 +24,9 @@ What the generic views miss here:
   second, so health stays full until her mana is gone; `ldw.phase` reads the aura. `--barrier` reads her
   mana column: `from 99.9%` is a break with no drain before it, and the drain splits snapshot pairs by
   whether an add was alive in the earlier one. On heroic, in phase 1 ranged bots stay on her (`boss`),
-  casters taking only a Reanimated Fanatic, so their pick shares show the rule held.
+  casters taking only a Reanimated or Deformed Fanatic and hunters only a Reanimated Adherent, so their
+  pick shares show the rule held. While `ldw.push` reads `1` (her mana at 5% with an add up) nobody
+  hits her: a bot with no add to take reads `push`.
 - **The break wipes her threat, so phase 2 opens with her on whoever hits her first.** `--pickup` reads
   her rows' victim column from the break: each span of 1 s or more with her victim no tank (a row with
   no victim keeps the state before it), how long until she was on a tank and which, the `ldw.pickup`
@@ -38,9 +41,10 @@ What the generic views miss here:
   fades, so an instant CC from another class is what keeps it short.
 - **`ldw.interrupter` is `1` only inside a Frostbolt cast**, for the one bot elected to kick; generic
   interrupts on her current target can beat it to the kick. `ldw.kick` names the adherent whose Deathchill
-  Bolt a bot is to kick, `0` once the cast ends; `--kicks` counts the bolts up to the first tank death: on
-  a tank, landed (a bolt hit from that adherent within the cast and 1.5 s after), kicked (a class interrupt
-  cast on it inside the cast), under a duty, and kicked by the duty's holder.
+  Bolt (an Empowered Adherent's Deathchill Blast) a bot is to kick, `0` once the cast ends; `ldw.purge` the
+  add whose Vampiric Might a bot is to purge or steal. `--kicks` counts the bolts up to the first tank
+  death: on a tank, landed (a bolt hit from that adherent within the cast and 1.5 s after), kicked (a class
+  interrupt cast on it inside the cast), under a duty, and kicked by the duty's holder.
 - **`ldw.defensive` is the ladder's answer when a tank asked for a button**: the cast name, `covered`
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
@@ -76,14 +80,19 @@ What the generic views miss here:
   38 yd of every live tank, `walk` to a spot nearer them, `blocked` with no clear spot in reach of more tanks
   than where it stands, `yield` while a cleave stand, a Dominate Mind duty or a shade has it. `--adds` names
   the first tank to die with the healers in reach over its last 10 s.
-- **`--barrier` splits phase 1 picks by role**: melee take fanatics before adherents while the barrier
-  holds, so `fanatic` and `deformed` should lead their shares.
+- **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
+  the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares.
+- **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
+  casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
+  before her next Dominate Mind is due to 2.5 s after). A reanimated add rises at its Determination cast
+  and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
 """
 from __future__ import annotations
 
 import collections
 import math
 import pathlib
+import statistics
 import sys
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
@@ -93,7 +102,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
 from raidobs.geometry import guids_of_entry  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
-from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, death_records  # noqa: E402
+from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, death_records, roster_guids  # noqa: E402
 
 SLUG = "lady-deathwhisper"
 NAME = "Lady Deathwhisper"
@@ -157,6 +166,33 @@ DEATHCHILL_BOLT = {70594, 72005, 72488, 72489}
 KICK_SPELLS = {1766: "Kick", 6552: "Pummel", 72: "Shield Bash", 47528: "Mind Freeze", 2139: "Counterspell",
                57994: "Wind Shear"}
 BOLT_FLIGHT_MS = 1500
+PUSH = "ldw.push"
+DOMINATE_DUE = "ldw.dmdue"
+HEROIC_25 = 3
+GUIDE_PICKUP_MS = 10000
+THIRD_TANK_SHARE = 0.1
+ROOM_CENTER = (-598.0, 2211.13)
+CENTER_SETTLE_MS = 10000
+CENTER_PASS_YARDS = 8.0
+DOOR_PASS_YARDS = 10.0
+LUST = {"Heroism", "Bloodlust"}
+VAMPIRIC_MIGHT = 70674
+PURGES = {"Purge", "Spellsteal", "Dispel Magic", "Tranquilizing Shot"}
+PURGE_MS = 3000
+PURGE_PASS = 0.8
+DEATHCHILL_BLAST = {70906, 72485, 72486, 72487}
+RISEN = {71234: "adherent", 71235: "fanatic"}
+RISEN_MS = 20000
+RISEN_PASS = 0.8
+VANISHED_MS = 1000
+DOMINATE_GROUP_MS = 1000
+DOMINATE_DUE_PASS = 0.8
+FROST_AURA = "Frost Resistance Aura"
+FROST_AURA_PASS = 0.9
+AURA_MASTERY = "Aura Mastery"
+VOLLEY = {72905, 72906, 72907, 72908}
+MASTERY_LEAD_MS = 3000
+MASTERY_LATE_MS = 1000
 
 
 def pull_end(trace: Trace) -> int:
@@ -1084,6 +1120,344 @@ def show_healers(trace: Trace) -> None:
     print(f"  {HEAL}: {stands or 'never left in'}")
 
 
+def break_ms(trace: Trace) -> int | None:
+    return next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
+
+
+def snap_rows(rec: dict) -> dict[int, list]:
+    return {row[0]: row for row in rec.get("u", []) if len(row) > 7}
+
+
+def her_row(rows: dict[int, list], bosses: set[int]) -> list | None:
+    return next((rows[guid] for guid in bosses if guid in rows), None)
+
+
+def verdict(ok: bool) -> str:
+    return "pass" if ok else "FAIL"
+
+
+def casts_named(trace: Trace, wanted: set[str]) -> list[dict]:
+    roster = roster_guids(trace)
+    return sorted((rec for rec in trace.of("cast")
+                   if rec.get("s") in roster and trace.spells.get(rec.get("sp"), "") in wanted),
+                  key=lambda rec: rec["t"])
+
+
+def guide_pickup(trace: Trace) -> tuple[str, str]:
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    bosses = boss_guids(trace)
+    for rec in trace.of("snap"):
+        if rec["t"] < broke:
+            continue
+        her = her_row(snap_rows(rec), bosses)
+        if her and her[7] and trace.role(her[7]) == "tank":
+            took = rec["t"] - broke
+            return verdict(took <= GUIDE_PICKUP_MS), f"{trace.name(her[7])} after {took / 1000:.1f} s"
+    return "FAIL", "never on a tank"
+
+
+def phase_two_holds(trace: Trace, broke: int) -> dict[int, int]:
+    """Per tank: ms she had it as victim from the break, each snapshot weighted by the gap to the next."""
+    bosses = boss_guids(trace)
+    snaps = [rec for rec in trace.of("snap") if rec["t"] >= broke]
+    held: dict[int, int] = collections.Counter()
+    for rec, after in zip(snaps, snaps[1:]):
+        her = her_row(snap_rows(rec), bosses)
+        if her and her[5] > 0 and trace.role(her[7]) == "tank":
+            held[her[7]] += after["t"] - rec["t"]
+    return dict(held)
+
+
+def guide_two_tanks(trace: Trace) -> tuple[str, str]:
+    tanks = sorted(guid for guid in roster_guids(trace) if trace.role(guid) == "tank")
+    if len(tanks) < 3:
+        return "n/a", f"{len(tanks)} tank(s)"
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    held = phase_two_holds(trace, broke)
+    total = sum(held.values())
+    if not total:
+        return "FAIL", "never on a tank"
+    shares = sorted(((held.get(tank, 0) / total, tank) for tank in tanks), reverse=True)
+    third = sum(share for share, _ in shares[2:])
+    text = ", ".join(f"{trace.name(tank)} {share:.0%}" for share, tank in shares)
+    return verdict(third < THIRD_TANK_SHARE), text
+
+
+def guide_center(trace: Trace) -> tuple[str, str]:
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    bosses = boss_guids(trace)
+    yards = []
+    for rec in trace.of("snap"):
+        if rec["t"] < broke + CENTER_SETTLE_MS:
+            continue
+        her = her_row(snap_rows(rec), bosses)
+        if her and her[5] > 0:
+            yards.append(math.hypot(her[1] - ROOM_CENTER[0], her[2] - ROOM_CENTER[1]))
+    if not yards:
+        return "n/a", f"phase 2 under {CENTER_SETTLE_MS // 1000} s"
+    middle = statistics.median(yards)
+    return verdict(middle <= CENTER_PASS_YARDS), f"median {middle:.0f} yd off it over {len(yards)} snapshots"
+
+
+def phase_two_waves(trace: Trace, broke: int) -> list[tuple[int, str, dict[int, list]]]:
+    """`(first seen, door, snapshot rows then)` per wave from a side door first seen after the break."""
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    seen: set[int] = set()
+    waves: list[tuple[int, str, dict[int, list]]] = []
+    for rec in trace.of("snap"):
+        rows = snap_rows(rec)
+        fresh = [row for guid, row in rows.items() if guid in adds and guid not in seen and row[5] > 0]
+        seen.update(row[0] for row in fresh)
+        doors = [spawn_point(row[1], row[2]) for row in fresh]
+        doors = [door for door in doors if door != "entrance"]
+        if rec["t"] < broke or not doors:
+            continue
+        if waves and rec["t"] - waves[-1][0] <= WAVE_GAP_MS:
+            continue
+        waves.append((rec["t"], max(set(doors), key=doors.count), rows))
+    return waves
+
+
+def guide_add_door(trace: Trace) -> tuple[str, str]:
+    if trace.header.get("diff") != HEROIC_25:
+        return "n/a", "25-man heroic only"
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    bosses = boss_guids(trace)
+    yards = []
+    for _, door, rows in phase_two_waves(trace, broke):
+        her = her_row(rows, bosses)
+        stand = DOOR_STANDS[door]
+        near = [math.hypot(row[1] - stand[0], row[2] - stand[1]) for guid, row in rows.items()
+                if trace.role(guid) == "tank" and row[5] > 0 and (not her or her[7] != guid)]
+        if near:
+            yards.append(min(near))
+    if not yards:
+        return "n/a", "no phase 2 wave"
+    middle = statistics.median(yards)
+    each = ", ".join(f"{value:.0f}" for value in yards)
+    return verdict(middle <= DOOR_PASS_YARDS), f"median {middle:.0f} yd ({each}) over {len(yards)} wave(s)"
+
+
+def guide_push(trace: Trace) -> tuple[str, str]:
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    before = [rec for rec in trace.of("snap") if rec["t"] < broke]
+    rows = snap_rows(before[-1]) if before else {}
+    live = sum(1 for guid, row in rows.items() if guid in adds and row[5] > 0)
+    held = sum(stop - start for value, start, stop in latch_spans(trace, PUSH, pull_end(trace)) if value == "1")
+    text = f"{live} add(s) up" + (f", {PUSH} held {held / 1000:.1f} s" if held else "")
+    return verdict(live == 0), text
+
+
+def guide_lust(trace: Trace) -> tuple[str, str]:
+    casts = casts_named(trace, LUST)
+    if not casts:
+        return "FAIL", "none cast"
+    first = casts[0]
+    when = first["t"]
+    broke = break_ms(trace)
+    bosses = boss_guids(trace)
+    before = [rec for rec in trace.of("snap") if rec["t"] <= when]
+    her = her_row(snap_rows(before[-1]), bosses) if before else None
+    on_tank = bool(her) and trace.role(her[7]) == "tank"
+    after = broke is not None and when >= broke
+    where = f"{(when - broke) / 1000:.1f} s after the break" if after else "in phase 1"
+    text = f"{trace.spells.get(first['sp'])} {clock(when)}, {where}, her on {'a tank' if on_tank else 'no tank'}"
+    return verdict(after and on_tank), text
+
+
+def guide_purge(trace: Trace) -> tuple[str, str]:
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    mights = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
+              if rec.get("sp") == VAMPIRIC_MIGHT and rec.get("s") in adds and not rec.get("tr")]
+    if not mights:
+        return "n/a", "no Vampiric Might"
+    answers = [rec for rec in casts_named(trace, PURGES) if rec.get("tgt") in adds]
+    used: dict[str, int] = collections.Counter()
+    answered = 0
+    for when, add in mights:
+        answer = next((rec for rec in answers if rec.get("tgt") == add and when <= rec["t"] <= when + PURGE_MS),
+                      None)
+        if answer:
+            answered += 1
+            used[trace.spells.get(answer["sp"], "?")] += 1
+    share = answered / len(mights)
+    spells = ", ".join(f"{name} {count}" for name, count in sorted(used.items()))
+    return verdict(share >= PURGE_PASS), f"{answered}/{len(mights)}" + (f" ({spells})" if spells else "")
+
+
+def guide_blast(trace: Trace) -> tuple[str, str]:
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in DEATHCHILL_BLAST and rec.get("s") in adds]
+    if not casts:
+        return "n/a", "no Deathchill Blast"
+    hits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in DEATHCHILL_BLAST:
+            hits[rec.get("s")].append(rec["t"])
+    kicks = [rec for rec in trace.of("cast") if rec.get("sp") in KICK_SPELLS]
+    landed = kicked = 0
+    for rec in casts:
+        when, add = rec["t"], rec.get("s")
+        stop = when + int(rec.get("ct", 2000))
+        landed += any(when <= stamp <= stop + BOLT_FLIGHT_MS for stamp in hits.get(add, []))
+        kicked += any(kick.get("tgt") == add and when <= kick["t"] <= stop for kick in kicks)
+    return verdict(landed == 0), f"{landed}/{len(casts)} landed, {kicked} kicked"
+
+
+def guide_risen(trace: Trace) -> tuple[str, str]:
+    rises = [(rec["t"], rec.get("s"), RISEN[rec["sp"]]) for rec in trace.of("cast") if rec.get("sp") in RISEN]
+    if not rises:
+        return "n/a", "no add rose"
+    end = pull_end(trace)
+    last_seen: dict[int, int] = {}
+    for rec in trace.of("snap"):
+        for guid, row in snap_rows(rec).items():
+            if row[5] > 0:
+                last_seen[guid] = rec["t"]
+    alive: dict[str, list[int]] = collections.defaultdict(list)
+    quick = 0
+    for when, add, kind in rises:
+        dead = last_seen.get(add)
+        if dead is None or dead < when or end - dead < VANISHED_MS:
+            continue
+        alive[kind].append(dead - when)
+        quick += dead - when <= RISEN_MS
+    share = quick / len(rises)
+    medians = ", ".join(f"{kind} median {statistics.median(times) / 1000:.0f} s"
+                        for kind, times in sorted(alive.items()))
+    return verdict(share >= RISEN_PASS), f"{quick}/{len(rises)}" + (f" ({medians})" if medians else "")
+
+
+def dominate_windows(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(victim, start, stop)` per Dominate Mind aura, to its removal or 12 s."""
+    auras = sorted(trace.of("aura"), key=lambda rec: rec["t"])
+    out = []
+    for rec in auras:
+        if rec.get("sp") != SPELL_DOMINATE_MIND or rec.get("r"):
+            continue
+        victim, when = rec["d"], rec["t"]
+        stop = min([when + DOMINATE_MS] + [end["t"] for end in auras
+                                           if end.get("d") == victim and end.get("sp") == SPELL_DOMINATE_MIND
+                                           and end.get("r") and end["t"] > when])
+        out.append((victim, when, stop))
+    return out
+
+
+def guide_dominate_due(trace: Trace) -> tuple[str, str]:
+    bosses = boss_guids(trace)
+    casts = sorted(rec["t"] for rec in trace.of("cast")
+                   if rec.get("s") in bosses and rec.get("sp") == SPELL_DOMINATE_MIND)
+    starts = [when for index, when in enumerate(casts) if not index or when - casts[index - 1] > DOMINATE_GROUP_MS]
+    if not starts:
+        return "n/a", "no Dominate Mind"
+    if not any(rec.get("k") == DOMINATE_DUE for rec in trace.of("note")):
+        return "n/a", f"{len(starts)} Dominate Mind(s), no {DOMINATE_DUE} in this trace"
+    spans = [(start, stop) for value, start, stop in latch_spans(trace, DOMINATE_DUE, pull_end(trace))
+             if value == "1"]
+    inside = sum(1 for when in starts if any(start <= when <= stop for start, stop in spans))
+    return verdict(inside / len(starts) >= DOMINATE_DUE_PASS), f"{inside}/{len(starts)}"
+
+
+def guide_dominated_deaths(trace: Trace) -> tuple[str, str]:
+    windows = dominate_windows(trace)
+    if not windows:
+        return "n/a", "no Dominate Mind"
+    roster = roster_guids(trace)
+    deaths = sum(1 for death in death_records(trace)
+                 if any(death.get("g") == victim and start <= death["t"] <= stop for victim, start, stop in windows))
+    friendly = sum(rec.get("a", 0) for rec in trace.of("dmg")
+                   if rec.get("s") in roster and rec.get("s") != rec.get("d")
+                   and any(rec.get("d") == victim and start <= rec["t"] <= stop for victim, start, stop in windows))
+    return verdict(deaths == 0), f"{deaths} in {len(windows)} dominations, {friendly / 1000:.0f}k raid damage on them"
+
+
+def guide_frost_aura(trace: Trace) -> tuple[str, str]:
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    end = pull_end(trace)
+    if end <= broke:
+        return "n/a", "phase 2 empty"
+    spans = []
+    since: dict[int, int] = {}
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if trace.spells.get(rec.get("sp"), "") != FROST_AURA:
+            continue
+        member = rec.get("d")
+        if not rec.get("r"):
+            since.setdefault(member, rec["t"])
+        elif member in since:
+            spans.append((since.pop(member), rec["t"]))
+    spans += [(start, end) for start in since.values()]
+    covered = 0
+    edge = broke
+    for start, stop in sorted(spans):
+        start, stop = max(start, edge), min(stop, end)
+        if stop > start:
+            covered += stop - start
+            edge = stop
+    share = covered / (end - broke)
+    return verdict(share >= FROST_AURA_PASS), f"{share:.0%} of phase 2"
+
+
+def guide_mastery(trace: Trace) -> tuple[str, str]:
+    broke = break_ms(trace)
+    if broke is None:
+        return "n/a", "no phase 2"
+    bosses = boss_guids(trace)
+    volleys = sorted(rec["t"] for rec in trace.of("cast") if rec.get("s") in bosses and rec.get("sp") in VOLLEY)
+    masteries = [rec["t"] for rec in casts_named(trace, {AURA_MASTERY}) if rec["t"] >= broke]
+    if not masteries:
+        return "n/a", f"none cast, {len(volleys)} volley(s)"
+    timed = sum(1 for when in masteries
+                if any(volley - MASTERY_LEAD_MS <= when <= volley + MASTERY_LATE_MS for volley in volleys))
+    return verdict(timed == len(masteries)), f"{timed}/{len(masteries)}, {len(volleys)} volley(s)"
+
+
+GUIDE = (
+    ("phase 2 pickup", f"her on a tank within {GUIDE_PICKUP_MS // 1000} s of the break", guide_pickup),
+    ("two tanks share her", f"3 tanks: the third under {THIRD_TANK_SHARE:.0%} of phase 2", guide_two_tanks),
+    ("tanked at the center", f"median within {CENTER_PASS_YARDS:.0f} yd after {CENTER_SETTLE_MS // 1000} s",
+     guide_center),
+    ("add tank at the next door", f"25H: a free tank median {DOOR_PASS_YARDS:.0f} yd from the wave's stand",
+     guide_add_door),
+    ("wave cleared before the push", "no live add at the break", guide_push),
+    ("lust in phase 2", "after the break, her on a tank", guide_lust),
+    ("Vampiric Might purged", f"{PURGE_PASS:.0%} within {PURGE_MS // 1000} s", guide_purge),
+    ("Deathchill Blast kicked", "none lands", guide_blast),
+    ("reanimated adds die fast", f"{RISEN_PASS:.0%} within {RISEN_MS // 1000} s", guide_risen),
+    ("area damage held for Mind", f"{DOMINATE_DUE_PASS:.0%} of casts inside {DOMINATE_DUE}", guide_dominate_due),
+    ("no dominated player dies", "none", guide_dominated_deaths),
+    ("Frost Resistance Aura", f"up {FROST_AURA_PASS:.0%} of phase 2", guide_frost_aura),
+    ("Aura Mastery on volleys",
+     f"each cast {MASTERY_LEAD_MS // 1000} s before to {MASTERY_LATE_MS // 1000} s after one", guide_mastery),
+)
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    print("GUIDE")
+    if not mine(trace):
+        return
+    print("  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured")
+    for name, rule, result, measured in guide_rows(trace):
+        print(f"    {name:<29} {result:<4}  [{rule}] {measured}")
+
+
 SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
     ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, picks by role",
@@ -1100,6 +1474,7 @@ SECTIONS = (
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cleave", "Shadow Cleave hits on bystanders, and their ldw.cleave stand then", show_cleave),
     ("healers", "healers within 40 yd of each tank holding adds or her, and the ldw.heal walks", show_healers),
+    ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("barrier", "pickup", "adds", "shades")

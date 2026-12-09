@@ -21,7 +21,7 @@ public:
 private:
     RaidSplashCache _splash;
     uint32 _checkedMs = 0;
-    bool _victimNear = false;
+    bool _held = false;
 };
 
 class IccLadyDeathwhisperBrakeMultiplier : public Multiplier

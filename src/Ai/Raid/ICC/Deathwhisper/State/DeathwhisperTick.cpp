@@ -6,6 +6,7 @@
 
 #include "DeathwhisperState.h"
 
+#include <algorithm>
 #include <list>
 
 #include "CellImpl.h"
@@ -15,6 +16,7 @@
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperPurge.h"
 #include "DeathwhisperStateWrite.h"
 #include "DeathwhisperTanks.h"
 #include "DynamicObject.h"
@@ -22,6 +24,8 @@
 #include "GridNotifiersImpl.h"
 #include "ICCSharedHelpers.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
+#include "RaidObs.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -51,11 +55,108 @@ void HeroicBuffs(PlayerbotAI* botAI, Creature* boss)
     }
 }
 
+void CountWave(LdwState& state, Creature* add, uint32 now)
+{
+    if (!state.addsSeen.insert(add->GetGUID()).second)
+        return;
+
+    if (!state.waveMs || getMSTimeDiff(state.waveMs, now) > LDW_WAVE_GAP_MS)
+        ++state.waves;
+
+    state.waveMs = now;
+}
+
+bool AnyAddUp(LdwState const& state, Player* bot)
+{
+    return std::any_of(state.adds.begin(), state.adds.end(),
+                       [bot](ObjectGuid guid)
+                       {
+                           Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+                           return add && add->IsAlive() && add->IsInCombat();
+                       });
+}
+
+bool DominateDue(LdwState const& state, Player* bot, uint32 now)
+{
+    if (!state.pullMs || (!IsHeroic(bot) && !IsRaid25Man(bot)))
+        return false;
+
+    uint32 const earliest = state.dominateMs ? state.dominateMs + LDW_DOMINATE_MIN_MS : state.pullMs + LDW_DOMINATE_FIRST_MS;
+    uint32 const latest = state.dominateMs ? state.dominateMs + LDW_DOMINATE_MAX_MS : state.pullMs + LDW_DOMINATE_FIRST_MS;
+    return static_cast<int32>(now - earliest) >= -LDW_DOMINATE_LEAD_MS &&
+           static_cast<int32>(now - latest) <= LDW_DOMINATE_LATE_MS;
+}
+
+void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
+{
+    std::vector<Player*> const members = MembersOnMap(bot);
+    if (std::any_of(members.begin(), members.end(), [](Player* member) { return IsDominated(member); }) &&
+        (!state.dominateMs || getMSTimeDiff(state.dominateMs, now) > LDW_DOMINATE_SAME_MS))
+        state.dominateMs = now;
+
+    state.dominateDue = DominateDue(state, bot, now);
+
+    bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    if (!barrier && !state.breakMs)
+        state.breakMs = now;
+
+    uint32 const volleyId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss);
+    bool const volleyUp = !barrier && std::any_of(members.begin(), members.end(),
+                                                  [volleyId](Player* member) { return member->HasAura(volleyId); });
+    if (volleyUp && !state.volleyUp)
+        state.volleyMs = now;
+    state.volleyUp = volleyUp;
+
+    bool const addUp = AnyAddUp(state, bot);
+    bool hold = false;
+    if (barrier && addUp && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT)
+    {
+        if (!state.pushSince)
+            state.pushSince = now;
+
+        hold = getMSTimeDiff(state.pushSince, now) < LDW_PUSH_HOLD_MAX_MS;
+    }
+    else if (!addUp)
+        state.pushSince = 0;
+
+    state.push = hold;
+}
+
+char const* JobName(LdwTankJob job)
+{
+    switch (job)
+    {
+        case LdwTankJob::Low:
+            return "low";
+        case LdwTankJob::High:
+            return "high";
+        case LdwTankJob::Spare:
+            return "spare";
+        case LdwTankJob::Boss:
+            return "boss";
+        case LdwTankJob::Adds:
+            return "adds";
+        default:
+            return "any";
+    }
+}
+
+void NoteJob(Player* bot, Creature* boss)
+{
+    if (!IsDutyBot(bot) || !IsTankPlayer(bot) || IsDominated(bot))
+        return;
+
+    RaidObs::NoteDerived(bot, "ldw.role", JobName(LdwJobOf(bot, boss, BotTanks(bot))));
+}
+
 void Scan(LdwState& state, Player* bot, Creature* boss)
 {
     uint32 const now = getMSTime();
     if (state.scanMs && getMSTimeDiff(state.scanMs, now) < LDW_SCAN_MS)
         return;
+
+    if (!state.pullMs)
+        state.pullMs = now;
 
     state.scanMs = now;
     state.adds.clear();
@@ -72,7 +173,10 @@ void Scan(LdwState& state, Player* bot, Creature* boss)
                                                    NPC_LDW_REANIMATED_FANATIC, NPC_LDW_CULT_ADHERENT,
                                                    NPC_LDW_EMPOWERED_ADHERENT, NPC_LDW_REANIMATED_ADHERENT},
                                                   LDW_SCAN_RANGE))
+    {
         state.adds.push_back(add->GetGUID());
+        CountWave(state, add, now);
+    }
 
     for (Creature* shade : IccGetCreaturesByEntries(boss, {NPC_SHADE}, LDW_SCAN_RANGE))
         state.shades.push_back(shade->GetGUID());
@@ -86,6 +190,8 @@ void Scan(LdwState& state, Player* bot, Creature* boss)
     for (WorldObject* object : objects)
         if (object->GetTypeId() == TYPEID_DYNAMICOBJECT && static_cast<DynamicObject*>(object)->GetSpellId() == dndId)
             state.deathAndDecay.emplace_back(object->GetPositionX(), object->GetPositionY(), object->GetPositionZ());
+
+    TrackFight(state, bot, boss, now);
 }
 }
 
@@ -101,6 +207,7 @@ void LdwTick(PlayerbotAI* botAI)
 
     LdwBarrierUp(bot, boss);
     HeroicBuffs(botAI, boss);
+    NoteJob(bot, boss);
 
     LdwState& state = sLdwState.For(bot->GetInstanceId());
     LdwUpdateCcDuties(botAI, state);
@@ -110,6 +217,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwUpdateHealerStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
     LdwUpdateBoltKicks(botAI, boss, state);
+    LdwUpdatePurges(botAI, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }

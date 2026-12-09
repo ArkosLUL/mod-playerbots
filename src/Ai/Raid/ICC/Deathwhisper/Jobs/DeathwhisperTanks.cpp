@@ -14,6 +14,7 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTargets.h"
+#include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "RaidRedirectThreat.h"
 #include "SpellAuras.h"
@@ -128,6 +129,15 @@ bool KeepsDuty(Player* holder, Player* tank, Creature* add, LdwState const& stat
     timedOut = getMSTimeDiff(state.mdSince, now) > LDW_MD_DUTY_TIMEOUT_MS;
     return !timedOut && !state.entranceHeld.count(add->GetGUID()) && MisdirectReady(holder);
 }
+
+bool PathClear(PlayerbotAI* botAI, Position const& spot)
+{
+    Position const from = botAI->GetBot()->GetPosition();
+    std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
+    return std::none_of(hazards.begin(), hazards.end(),
+                        [&from, &spot](LdwHazard const& hazard)
+                        { return EncounterHelpers::SegmentCrossesCircle(from, spot, {hazard.pos, hazard.trigger}); });
+}
 }
 
 void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
@@ -144,7 +154,12 @@ void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
     if (std::any_of(tanks.begin(), tanks.end(), [latched](Player* tank) { return tank->GetGUID() == latched; }))
         return;
 
-    Player* pick = FewestAddsTank(bot, tanks, state, boss);
+    std::vector<Player*> bossTanks;
+    for (Player* tank : tanks)
+        if (LdwJobOf(tank, boss, tanks) != LdwTankJob::Adds)
+            bossTanks.push_back(tank);
+
+    Player* pick = tanks.size() >= 3 ? tanks[2] : FewestAddsTank(bot, bossTanks, state, boss);
     state.pickup = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
@@ -155,7 +170,8 @@ Unit* LdwLooseAddToTaunt(PlayerbotAI* botAI)
         return nullptr;
 
     Unit* pick = LdwTarget(botAI);
-    if (!pick || pick->GetEntry() == NPC_LADY_DEATHWHISPER || pick->GetVictim() == bot || HeldByTank(pick))
+    Creature* boss = LdwBoss(botAI);
+    if (!pick || !boss || pick == boss || pick->GetVictim() == bot || LdwTankKeeps(pick, boss, BotTanks(bot)))
         return nullptr;
 
     return bot->GetExactDist2d(pick) <= LDW_TAUNT_RANGE && EncounterHelpers::ClassTauntReady(botAI) ? pick : nullptr;
@@ -176,17 +192,18 @@ bool LdwSwapTaunt(PlayerbotAI* botAI)
     if (victimIsTank && TouchStacks(victim) < LDW_SWAP_STACKS)
         return false;
 
-    auto canTake = [boss, victimIsTank](Player* tank)
+    std::vector<Player*> const tanks = BotTanks(bot);
+    auto canTake = [boss, victimIsTank, &tanks](Player* tank)
     {
         PlayerbotAI* tankAI = GET_PLAYERBOT_AI(tank);
-        return tankAI && (!victimIsTank || !TouchStacks(tank)) && tank->GetExactDist2d(boss) <= LDW_TAUNT_RANGE &&
-               EncounterHelpers::ClassTauntReady(tankAI);
+        return tankAI && LdwJobOf(tank, boss, tanks) != LdwTankJob::Adds && (!victimIsTank || !TouchStacks(tank)) &&
+               tank->GetExactDist2d(boss) <= LDW_TAUNT_RANGE && EncounterHelpers::ClassTauntReady(tankAI);
     };
 
     if (!canTake(bot))
         return false;
 
-    for (Player* tank : BotTanks(bot))
+    for (Player* tank : tanks)
         if (tank != bot && tank != victim && tank->GetGUID() < bot->GetGUID() && canTake(tank))
             return false;
 
@@ -223,10 +240,24 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return false;
 
-    bool standing = false;
     std::vector<Player*> const tanks = BotTanks(bot);
-    size_t const side = std::find(tanks.begin(), tanks.end(), bot) - tanks.begin();
-    if (boss->HasAura(SPELL_LDW_MANA_BARRIER) && tanks.size() >= 2 && side < 2)
+    LdwTankJob const job = LdwJobOf(bot, boss, tanks);
+    size_t side = 0;
+    bool waiting = false;
+    if (job == LdwTankJob::Low || job == LdwTankJob::High)
+    {
+        side = job == LdwTankJob::High ? 1 : 0;
+        waiting = true;
+    }
+    else if (job == LdwTankJob::Adds && IsHeroic(bot) && IsRaid25Man(bot) && boss->GetVictim() != bot)
+    {
+        LdwState const* state = LiveState(botAI);
+        side = state ? state->waves & 1 : 0;
+        waiting = state != nullptr;
+    }
+
+    bool standing = false;
+    if (waiting)
     {
         Unit* pick = LdwTarget(botAI);
         standing = !pick || pick == boss;
@@ -245,11 +276,27 @@ bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot)
     if (!LdwDoorStand(botAI, spot) || bot->GetExactDist2d(spot) <= LDW_DOOR_ARRIVED)
         return false;
 
-    Position const from = bot->GetPosition();
-    std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
-    return std::none_of(hazards.begin(), hazards.end(),
-                        [&from, &spot](LdwHazard const& hazard)
-                        { return EncounterHelpers::SegmentCrossesCircle(from, spot, {hazard.pos, hazard.trigger}); });
+    return PathClear(botAI, spot);
+}
+
+bool LdwDragsToCenter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = LdwBoss(botAI);
+    bool const dragging = boss && IsDutyBot(bot) && IsTankPlayer(bot) && !IsDominated(bot) &&
+                          !boss->HasAura(SPELL_LDW_MANA_BARRIER) && boss->GetVictim() == bot;
+    RaidObs::NoteDerived(bot, "ldw.center", dragging ? "1" : "0");
+    return dragging;
+}
+
+bool LdwCenterWalk(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (!LdwDragsToCenter(botAI) || bot->GetExactDist2d(LDW_ROOM_CENTER) <= LDW_CENTER_ARRIVED)
+        return false;
+
+    spot = LDW_ROOM_CENTER;
+    return PathClear(botAI, spot);
 }
 
 bool LdwHoldsDoor(PlayerbotAI* botAI)

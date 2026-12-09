@@ -6,10 +6,16 @@
 
 #include "DeathwhisperDefensives.h"
 
+#include <algorithm>
+
+#include "Deathwhisper.h"
 #include "DeathwhisperInterrupts.h"
+#include "ICCSeams.h"
 #include "RaidHumanTankCall.h"
+#include "RaidResistAura.h"
 #include "RaidTankDefensive.h"
 #include "Spell.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -118,4 +124,52 @@ uint32 LdwTankDefensive(PlayerbotAI* botAI)
 
     return NextTankDefensive(botAI, bot, "ldw.defensive", incoming.Physical());
 }
+
+bool GetLdwVolleyHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
+{
+    Creature* boss = LdwBoss(botAI);
+    LdwState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state || !state->breakMs || boss->HasAura(SPELL_LDW_MANA_BARRIER))
+        return false;
+
+    uint32 const now = getMSTime();
+    uint32 const start =
+        state->volleyMs ? state->volleyMs + LDW_VOLLEY_REPEAT_MS : state->breakMs + LDW_VOLLEY_FIRST_MS;
+    int32 const until = static_cast<int32>(start - now);
+    if (until > static_cast<int32>(2 * RAID_COVER_WINDOW_LEAD_MS) ||
+        until < -static_cast<int32>(RAID_COVER_WINDOW_LATE_MS))
+        return false;
+
+    SpellInfo const* info =
+        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss));
+    if (!info)
+        return false;
+
+    SpellEffectInfo const& effect = info->Effects[EFFECT_0];
+    hit = RaidPredictedHit();
+    hit.startMs = start;
+    hit.damage = static_cast<uint32>(std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0));
+    hit.school = SPELL_SCHOOL_MASK_FROST;
+    return true;
+}
+
+RaidCover GetLdwVolleyCover(PlayerbotAI* botAI)
+{
+    RaidPredictedHit hit;
+    return GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, GetLdwVolleyHit(botAI, hit) ? &hit : nullptr);
+}
+
+bool IsLdwVolleyCoverHeld(PlayerbotAI* botAI)
+{
+    RaidPredictedHit hit;
+    return GetLdwVolleyHit(botAI, hit) && RaidHitLeadIn(hit);
+}
+
+uint8 IccDeathwhisperResistSchools(PlayerbotAI* botAI, uint8 /*previous*/)
+{
+    Creature* boss = LdwBoss(botAI);
+    return boss && !boss->HasAura(SPELL_LDW_MANA_BARRIER) ? RAID_RESIST_FROST : 0;
+}
+
+bool IccDeathwhisperFrostWantsMastery(PlayerbotAI* botAI) { return IccDeathwhisperResistSchools(botAI, 0) != 0; }
 }

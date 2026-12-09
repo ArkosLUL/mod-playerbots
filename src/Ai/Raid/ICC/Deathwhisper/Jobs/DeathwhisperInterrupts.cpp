@@ -34,12 +34,18 @@ bool PhysicalKickOnly(Unit* target) { return target->HasAura(SPELL_LDW_SHROUD_OF
 
 bool CastingKickableBolt(Creature* add)
 {
-    if (!add || !add->IsAlive() ||
-        (add->GetEntry() != NPC_LDW_CULT_ADHERENT && add->GetEntry() != NPC_LDW_REANIMATED_ADHERENT))
+    if (!add || !add->IsAlive())
         return false;
 
-    return add->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_DEATHCHILL_BOLT, add)) !=
-           nullptr;
+    uint32 spell = 0;
+    if (add->GetEntry() == NPC_LDW_CULT_ADHERENT || add->GetEntry() == NPC_LDW_REANIMATED_ADHERENT)
+        spell = SPELL_LDW_DEATHCHILL_BOLT;
+    else if (add->GetEntry() == NPC_LDW_EMPOWERED_ADHERENT)
+        spell = SPELL_LDW_DEATHCHILL_BLAST;
+    else
+        return false;
+
+    return add->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(spell, add)) != nullptr;
 }
 
 bool KickHeldFor(LdwState const& state, ObjectGuid add)

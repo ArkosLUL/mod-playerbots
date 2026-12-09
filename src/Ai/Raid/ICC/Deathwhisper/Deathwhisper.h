@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPER_H
 #define PLAYERBOTS_ICCDEATHWHISPER_H
 
+#include "Define.h"
 #include "RaidBurstWindow.h"
 
 class PlayerbotAI;
@@ -14,8 +15,12 @@ class PlayerbotAI;
 namespace IccDeathwhisper
 {
 RaidBurstWindow IccDeathwhisperBurstWindow(PlayerbotAI* botAI);
+uint8 IccDeathwhisperResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IccDeathwhisperFrostWantsMastery(PlayerbotAI* botAI);
 }
 
 using IccDeathwhisper::IccDeathwhisperBurstWindow;
+using IccDeathwhisper::IccDeathwhisperFrostWantsMastery;
+using IccDeathwhisper::IccDeathwhisperResistSchools;
 
 #endif

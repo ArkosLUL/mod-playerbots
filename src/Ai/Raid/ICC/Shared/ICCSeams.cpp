@@ -25,7 +25,8 @@ std::vector<IccEncounterHooks> const& HookRows()
 {
     static std::vector<IccEncounterHooks> const rows = {
         {&IccMarrowgarDefinition, nullptr, &IccMarrowgar::GetLmOpenerBosses, nullptr, nullptr},
-        {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow},
+        {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow, nullptr, &IccDeathwhisperResistSchools, nullptr,
+         &IccDeathwhisperFrostWantsMastery},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
         {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
@@ -75,6 +76,12 @@ bool IccResistFireWantsMastery(PlayerbotAI* botAI)
 {
     IccEncounterHooks const* live = IccLiveHooks(botAI);
     return live && live->fireWantsMastery && live->fireWantsMastery(botAI);
+}
+
+bool IccResistFrostWantsMastery(PlayerbotAI* botAI)
+{
+    IccEncounterHooks const* live = IccLiveHooks(botAI);
+    return live && live->frostWantsMastery && live->frostWantsMastery(botAI);
 }
 
 bool IccResistAuraWanted(PlayerbotAI* botAI)

@@ -11,8 +11,8 @@ a fourth the phase 2 spans with her off a tank, their pickup tank and her melee 
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
-the adds on every tank when it spawned; the shared v14 fixture shows every section reads empty on a trace
-that is not hers.
+the adds on every tank when it spawned; a ninth, 25H with a third tank, every `--guide` line; the shared v14
+fixture shows every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -593,6 +593,137 @@ class EntranceOwner(unittest.TestCase):
         self.assertIn("entrance adds 4, on the tank holding fewest 3 (1 tied): Bulwark (low) 1, Aegis (high) 3", text)
         self.assertIn("entrance fanatic 0:50.000: its tank Bulwark holding 0 (Aegis 2);", text)
         self.assertIn("entrance adherent 1:00.000: its tank Aegis holding 2 (Bulwark 0);", text)
+
+
+WARDEN = 6206  # third tank
+RISER = 8010
+MIGHTY = 8011
+EMPOWERED = 8012
+WAVE = 8013
+
+
+def guide_pull() -> list[dict]:
+    def her(when: int, x: float, victim: int, extra: list[tuple] = ()) -> dict:
+        return snap(when, [(BOSS, x, 2211.0, 100.0, victim)] + list(extra))
+
+    def cast(when: int, source: int, spell: int, target: int = 0, cast_ms: int = 0) -> dict:
+        return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target, "ct": cast_ms}
+
+    records = pull()
+    records[0]["diff"] = 3
+    records[0]["roster"].append({"g": WARDEN, "n": "Warden", "r": "tank", "c": "x", "h": 0})
+    return records[:3] + [
+        {"e": "spell", "sp": 32182, "n": "Heroism"},
+        {"e": "spell", "sp": 8012, "n": "Purge"},
+        {"e": "spell", "sp": 48945, "n": "Frost Resistance Aura"},
+        {"e": "spell", "sp": 31821, "n": "Aura Mastery"},
+        {"t": 0, "e": "unit", "g": RISER, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": MIGHTY, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": EMPOWERED, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": WAVE, "en": 37890, "n": "Cult Fanatic"},
+        note(50, BULWARK, ldw.PHASE, "1"),
+        cast(10000, BOSS, ldw.SPELL_DOMINATE_MIND, MEND),
+        cast(10100, BOSS, ldw.SPELL_DOMINATE_MIND, ARKOS),
+        note(9500, 0, ldw.DOMINATE_DUE, "1"),
+        note(12000, 0, ldw.DOMINATE_DUE, "0"),
+        cast(55000, BOSS, ldw.SPELL_DOMINATE_MIND, MEND),
+        aura(10000, MEND, ldw.SPELL_DOMINATE_MIND),
+        aura(55000, MEND, ldw.SPELL_DOMINATE_MIND),
+        {"t": 56000, "e": "dmg", "s": BRAMBLE, "d": MEND, "sp": 0, "a": 4000},
+        {"t": 60000, "e": "death", "g": MEND, "killer": BRAMBLE},
+        cast(20000, MIGHTY, ldw.VAMPIRIC_MIGHT),
+        cast(21500, BRAMBLE, 8012, MIGHTY),
+        cast(40000, MIGHTY, ldw.VAMPIRIC_MIGHT),
+        cast(30000, EMPOWERED, 72487, BULWARK, 2000),
+        cast(31000, ARKOS, 1766, EMPOWERED),
+        cast(50000, EMPOWERED, 72487, BULWARK, 2000),
+        {"t": 52100, "e": "dmg", "s": EMPOWERED, "d": BULWARK, "sp": 72487, "a": 9000},
+        cast(35000, RISER, 71234),
+        snap(36000, [(RISER, -600.0, 2190.0, 100.0, BULWARK)]),
+        snap(47000, [(RISER, -600.0, 2190.0, 5.0, BULWARK), (MIGHTY, -600.0, 2160.0, 100.0, AEGIS)]),
+        snap(89000, [(MIGHTY, -600.0, 2160.0, 0.0, AEGIS), (EMPOWERED, -590.0, 2240.0, 50.0, BULWARK)]),
+        {"t": 80000, "e": "aura", "d": MEND, "s": AEGIS, "sp": 48945, "r": 0},
+        note(90000, BULWARK, ldw.PHASE, "2"),
+        note(88000, 0, ldw.PUSH, "1"),
+        note(89500, 0, ldw.PUSH, "0"),
+        her(91000, -630.0, MEND),
+        her(93000, -620.0, WARDEN),
+        cast(95000, BRAMBLE, 32182),
+        her(96000, -610.0, WARDEN),
+        her(101000, -600.0, WARDEN),
+        her(111000, -598.0, BULWARK),
+        her(131000, -598.0, BULWARK, [(WAVE, -578.7, 2154.2, 100.0, MEND), (WARDEN, -600.0, 2180.0, 100.0, 0),
+                                      (AEGIS, -598.0, 2245.0, 100.0, 0)]),
+        her(141000, -597.0, AEGIS),
+        her(146000, -597.0, AEGIS),
+        cast(129000, AEGIS, 31821),
+        cast(131500, BOSS, 72908),
+        cast(150000, AEGIS, 31821),
+        {"t": 145000, "e": "aura", "d": MEND, "s": AEGIS, "sp": 48945, "r": 1},
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+
+
+class Guide(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(guide_pull())
+        cls.rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(cls.trace)}
+
+    def test_pickup_times_her_first_tank_from_the_break(self):
+        self.assertEqual(self.rows["phase 2 pickup"], ("pass", "Warden after 3.0 s"))
+
+    def test_the_third_tank_share_weights_each_snapshot(self):
+        self.assertEqual(self.rows["two tanks share her"], ("pass", "Bulwark 57%, Warden 34%, Aegis 9%"))
+
+    def test_center_skips_the_first_ten_seconds(self):
+        self.assertEqual(self.rows["tanked at the center"], ("pass", "median 1 yd off it over 5 snapshots"))
+
+    def test_the_add_tank_is_the_free_tank_nearest_the_waves_stand(self):
+        self.assertEqual(self.rows["add tank at the next door"], ("pass", "median 2 yd (2) over 1 wave(s)"))
+
+    def test_push_counts_adds_up_before_the_break_and_the_hold(self):
+        self.assertEqual(self.rows["wave cleared before the push"], ("FAIL", "1 add(s) up, ldw.push held 1.5 s"))
+
+    def test_lust_after_the_break_on_a_tank(self):
+        self.assertEqual(self.rows["lust in phase 2"],
+                         ("pass", "Heroism 1:35.000, 5.0 s after the break, her on a tank"))
+
+    def test_purge_answers_within_three_seconds(self):
+        self.assertEqual(self.rows["Vampiric Might purged"], ("FAIL", "1/2 (Purge 1)"))
+
+    def test_blast_splits_landed_from_kicked(self):
+        self.assertEqual(self.rows["Deathchill Blast kicked"], ("FAIL", "1/2 landed, 1 kicked"))
+
+    def test_a_risen_add_dies_when_it_last_shows_alive(self):
+        self.assertEqual(self.rows["reanimated adds die fast"], ("pass", "1/1 (adherent median 12 s)"))
+
+    def test_dominate_due_counts_each_cast_group_once(self):
+        self.assertEqual(self.rows["area damage held for Mind"], ("FAIL", "1/2"))
+
+    def test_deaths_and_raid_damage_inside_a_domination(self):
+        self.assertEqual(self.rows["no dominated player dies"],
+                         ("FAIL", "1 in 2 dominations, 4k raid damage on them"))
+
+    def test_frost_aura_covers_phase_two_until_removed(self):
+        self.assertEqual(self.rows["Frost Resistance Aura"], ("FAIL", "79% of phase 2"))
+
+    def test_mastery_counts_casts_near_a_volley(self):
+        self.assertEqual(self.rows["Aura Mastery on volleys"], ("FAIL", "1/2, 1 volley(s)"))
+
+    def test_guide_section_prints_the_rule_and_the_value(self):
+        text = printed(ldw.show_guide, self.trace)
+        self.assertIn("phase 2 pickup                pass  [her on a tank within 10 s of the break] Warden after 3.0 s",
+                      text)
+        self.assertNotIn("guide", ldw.SUMMARY)
+
+    def test_without_a_third_tank_or_a_break_the_lines_read_na(self):
+        records = [rec for rec in guide_pull() if rec.get("k") != ldw.PHASE]
+        records[0]["roster"] = records[0]["roster"][:-1]
+        rows = {name: result for name, _, result, _ in ldw.guide_rows(load(records))}
+        self.assertEqual(rows["two tanks share her"], "n/a")
+        self.assertEqual(rows["phase 2 pickup"], "n/a")
+        self.assertEqual(rows["tanked at the center"], "n/a")
 
 
 class EveryView(unittest.TestCase):

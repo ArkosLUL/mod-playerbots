@@ -72,6 +72,33 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperCenterAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper center";
+
+    IccLadyDeathwhisperCenterAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperPurgeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper purge";
+
+    IccLadyDeathwhisperPurgeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperVolleyCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper volley cover";
+
+    IccLadyDeathwhisperVolleyCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperDefensiveAction : public Action
 {
 public:

@@ -27,6 +27,7 @@ struct IccEncounterHooks
     std::vector<uint32> const& (*openerBosses)(PlayerbotAI* botAI) = nullptr;
     uint8 (*resistSchools)(PlayerbotAI* botAI, uint8 previous) = nullptr;
     bool (*fireWantsMastery)(PlayerbotAI* botAI) = nullptr;
+    bool (*frostWantsMastery)(PlayerbotAI* botAI) = nullptr;
 };
 
 IccEncounterHooks const* IccLiveHooks(PlayerbotAI* botAI);
@@ -35,11 +36,12 @@ RaidBurstWindow IccLiveBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& IccOpenerBosses(PlayerbotAI* botAI);
 uint8 IccResistWantedSchools(PlayerbotAI* botAI, uint8 previous);
 bool IccResistFireWantsMastery(PlayerbotAI* botAI);
+bool IccResistFrostWantsMastery(PlayerbotAI* botAI);
 bool IccResistAuraWanted(PlayerbotAI* botAI);
 
 inline constexpr RaidOpenerConfig ICC_OPENER{ICC_MAP_ID, "icc.opener", &IccOpenerBosses};
 inline constexpr RaidResistAuraConfig ICC_RESIST_AURA{ICC_MAP_ID, "icc.aura", &IccResistWantedSchools,
-                                                      &IccResistFireWantsMastery};
+                                                      &IccResistFireWantsMastery, &IccResistFrostWantsMastery};
 inline constexpr RaidDefensiveScope ICC_DEFENSIVE_SCOPE{ICC_MAP_ID, "icc.cover", "icc.personal"};
 
 using IccResolver = Unit* (*)(PlayerbotAI* botAI);

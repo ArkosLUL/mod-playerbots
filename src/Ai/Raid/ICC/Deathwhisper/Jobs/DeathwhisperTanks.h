@@ -24,6 +24,8 @@ Player* LdwRedirectTank(PlayerbotAI* botAI);
 bool LdwDoorStand(PlayerbotAI* botAI, Position& spot);
 bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot);
 bool LdwHoldsDoor(PlayerbotAI* botAI);
+bool LdwDragsToCenter(PlayerbotAI* botAI);
+bool LdwCenterWalk(PlayerbotAI* botAI, Position& spot);
 bool LdwBarrierHeld(PlayerbotAI* botAI);
 
 void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state);

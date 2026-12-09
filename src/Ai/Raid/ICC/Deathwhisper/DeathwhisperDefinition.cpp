@@ -10,6 +10,7 @@
 #include "ICCEncounterGate.h"
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperCommon.h"
+#include "DeathwhisperDefensives.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperMultipliers.h"
 #include "DeathwhisperState.h"
@@ -46,15 +47,19 @@ void DefineDeathwhisper(EncounterBuilder& e)
                        s.Node<IccDarkReckoningTrigger, IccDarkReckoningAction>(ACTION_EMERGENCY + 5,
                                                                                EncounterRow::Mover);
                    });
+    e.Node<IccLadyDeathwhisperVolleyCoverTrigger, IccLadyDeathwhisperVolleyCoverAction>(ACTION_RAID + 8.5f);
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccLadyDeathwhisperBoltKickTrigger, IccLadyDeathwhisperBoltKickAction>(ACTION_RAID + 7.5f);
     e.Node<IccLadyDeathwhisperCleaveTrigger, IccLadyDeathwhisperCleaveAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperFrostboltTrigger, IccLadyDeathwhisperFrostboltAction>(ACTION_RAID + 6);
     e.Node<IccLadyDeathwhisperDominateMindTrigger, IccLadyDeathwhisperDominateMindAction>(ACTION_RAID + 5);
+    e.Node<IccLadyDeathwhisperPurgeTrigger, IccLadyDeathwhisperPurgeAction>(ACTION_RAID + 4.5f);
     e.Node<IccLadyDeathwhisperTauntTrigger, IccLadyDeathwhisperTauntAction>(ACTION_RAID + 4);
     e.Node<IccLadyDeathwhisperRedirectTrigger, IccLadyDeathwhisperRedirectAction>(ACTION_RAID + 3);
     e.Node<IccLadyDeathwhisperTargetTrigger, IccLadyDeathwhisperTargetAction>(ACTION_RAID + 2);
     e.Node<IccLadyDeathwhisperDoorTrigger, IccLadyDeathwhisperDoorAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<IccLadyDeathwhisperCenterTrigger, IccLadyDeathwhisperCenterAction>(ACTION_RAID + 0.5f,
+                                                                              EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperHealerTrigger, IccLadyDeathwhisperHealerAction>(ACTION_MOVE + 7, EncounterRow::Mover);
 
     e.LiveMultiplier<IccLadyDeathwhisperMultiplier>(Family::Spell);
@@ -71,6 +76,9 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.OwnMovement("lady deathwhisper door hold", Role::Tank, &LdwHoldsDoor, Family::Attack,
                   {IccLadyDeathwhisperDoorAction::Name, IccLadyDeathwhisperDodgeAction::Name,
                    IccDarkReckoningAction::Name, "reach party member to resurrect"});
+    e.OwnMovement("lady deathwhisper center hold", Role::Tank, &LdwDragsToCenter, Family::Attack,
+                  {IccLadyDeathwhisperCenterAction::Name, IccLadyDeathwhisperDodgeAction::Name,
+                   IccDarkReckoningAction::Name, "reach party member to resurrect"});
     e.OwnMovement("lady deathwhisper cleave hold", Role::NonTank, &LdwHoldsCleaveStand,
                   Family::Attack | Family::Reach | Family::ReachHeal,
                   {IccLadyDeathwhisperCleaveAction::Name, IccLadyDeathwhisperDodgeAction::Name,
@@ -82,6 +90,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Block("lady deathwhisper taunts", Role::Tank, &LdwFightLive, Family::Taunt);
     e.Block("lady deathwhisper tank defensives", Role::Tank, &LdwFightLive, 0, HeldTankDefensiveNames());
     e.Block("lady deathwhisper misdirection reserve", Role::Any, &LdwBarrierHeld, 0, {"misdirection on main tank"});
+    e.Block("lady deathwhisper volley cover hold", Role::Any, &IsLdwVolleyCoverHeld, 0, RaidCoverClassNodes());
     e.OwnTargeting("lady deathwhisper targeting", Role::Any, &IccResolverPicks<&LdwTarget>);
 
     e.Tick(&LdwTick);

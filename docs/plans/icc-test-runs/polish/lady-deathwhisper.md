@@ -3,13 +3,13 @@
 Trace slug `lady-deathwhisper`, raids `iccn` (25n) and `icch` (25h), DC scenario
 `icc-deathwhisper`: Marrowgar set done, dropped on the stairs at (-540, 2211,
 57.05); DC engages her on the main tank, cutting her intro; her room's
-Deathspeakers despawned; the ICC zone buff is off. Comps: 25 2 tanks, 4 healers;
+Deathspeakers despawned; the ICC zone buff is off. Comps: 25 3 tanks, 5 healers;
 10 2 tanks, 2 healers. Reader `tools/botobs/bosses/lady_deathwhisper.py`
 (`--summary` runs `--barrier`, `--pickup`, `--adds` and `--shades`; `--cleave`
 reads the Shadow Cleave stand, `--healers` the healer stand, `--kicks` the
-Frostbolt and Deathchill Bolt kicks), tests in
-`tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and decisions:
-`docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
+Frostbolt and Deathchill Bolt kicks, `--guide` the video guide's tactics),
+tests in `tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and
+decisions: `docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
 `history/lady-deathwhisper.md`.
 
 ## State
@@ -61,11 +61,13 @@ C 0/10, all wipes, 28-34 deaths.
 **Open failures, 25H, ranked** (30 pulls, `6e62e1cd2`):
 
 1. The first tank dies in phase 1 in 21 of 30, fanatic melee leading; the
-   35% defensive valve fires a median 3.6 s before death. Question Q2.
+   35% defensive valve fires a median 3.6 s before death. Decision 57
+   answers it; not built yet.
 2. The high door's tank holds more adherents: the high door spawns two a
    wave, and the nearer-tank rule gave the high tank 115 of 174 entrance
    adds, 52 of them while it held more adds than the low. R8 (decision 56).
 3. Phase 2 (reached in 13 of 30): her melee 64 deaths, Frostbolt Volley 50.
+   The guide round's third-tank pickup, frost aura and volley cover aim here.
 4. The cascade after the first tank death: fanatic melee 323 deaths, adherent
    melee 137, Shadow Cleave 85, Necrotic Strike 33.
 5. Healers spend about half their phase 1 effective healing on non-tanks
@@ -86,22 +88,35 @@ C 0/10, all wipes, 28-34 deaths.
   1.2 a pull-minute, on a loose-add pick 216 of 297 to 34 of 110.
 - R3/R4 phase 1 ranged on her (decision 29, `DpsPick` `onBarrier`): heroic
   only; 25H ranged on her 60-99% of phase 1, drain a median 0.27-0.35%/s per
-  composition.
+  composition. Guide round: casters also take a Deformed Fanatic, hunters a
+  Reanimated Adherent, all ranged the adds under the push hold; verdict due.
 - R4 pickup tank (`ldw.pickup`, `TankPick` `pickup`, redirects onto it):
-  works in every composition (Round 5 verdict).
+  works in every composition (Round 5 verdict). Guide round: the third bot
+  tank at 25; verdict due.
 - R5 Shadow Cleave stand (`ldw.cleave`, `DeathwhisperCleave.cpp`): partial,
   kept; 25H Shadow Cleave deaths 201 on `42a171ef9`, 96 on `b377e9b0b`.
 - R6 melee fanatics first while the barrier holds (decision 42): works; melee
   phase 1 picks fanatic 68-89%, adherent 1-20% (64-68% adherent before);
   fanatic melee deaths 18.6 to 11.8 a pull, Shadow Cleave 6.7 to 3.2; first
-  tank death median 1:18 to about 3:22.
+  tank death median 1:18 to about 3:22. Guide round: a Reanimated Adherent
+  first; verdict due.
 - R6 healer stand (`ldw.heal`, decision 41): works; a tank holding adds had no
   healer in 40 yd 0-15% of the time (10-22% before), one pull 44%.
 - R7 Deathchill Bolt kick duty (`ldw.kick`, `DeathwhisperInterrupts.cpp`):
   works; 25H bolts before the first tank death kicked 10% to 69%, landed 85%
   to 29%, Deathchill Bolt deaths 59 to 43; the first tank death didn't move.
+  Guide round: Deathchill Blasts too; verdict due.
 - R8 entrance add to the tank holding the fewest adds (decision 56,
   `EntranceTankPick` in `DeathwhisperTanks.cpp`): verdict due.
+- Guide round, verdicts due (`--guide` lines in brackets): tank roles
+  (`ldw.role`; two tanks share her), her tank holds her at the room's middle
+  (`ldw.center`; tanked at the center), 25H phase 2 add tank at the next
+  wave's door (add tank at the next door), push hold (`ldw.push`; wave
+  cleared before the push), area damage held for Dominate Mind (`ldw.dmdue`),
+  purge duty (`ldw.purge`; Vampiric Might purged), each school's Reanimated
+  add first (reanimated adds die fast), Frost Resistance Aura from the break
+  and the volley cover (Frost Resistance Aura, Aura Mastery on volleys), lust
+  only with her on a tank (lust in phase 2).
 
 **Tried and rejected.**
 
@@ -109,99 +124,123 @@ C 0/10, all wipes, 28-34 deaths.
   early break still ended 26 of 30 phase 1s) and lost 4 phase 1 tank deaths
   against 0, 30 deaths against 16; heroic only, per the decision.
 
-**User answers in force.** Two tanks, four healers at 25 (decisions 7, 8). The
+**User answers in force.** Three tanks, five healers at 25, two and two at 10
+(decision 61). The video guide is the tactics source; after its window, no
+polish round until the user says (decision 62). The
 loop runs without asking; plan questions go to the user once per window
 (decision 12). Phase 1 tanks wait 24 yd in front of their side's middle door
 before each wave, not on her (decision 13, amended on Custom `b9db6b426`);
 hunters Misdirect the entrance add as it spawns (decision 14) onto the tank
 holding the fewest adds, the nearer on a tie (decision 56). Phase 1 ranged
 damage dealers stay on her while melee kill the adds, heroic only since normal
-lost by it on `98994c87b` (decision 29). A change runs at every difficulty
+lost by it on `98994c87b` (decision 29; the guide round adds the Deformed and
+Reanimated picks). A change runs at every difficulty
 unless its mechanic is heroic only or a window shows normal loses by it
 (decision 30). Healers stay within 40 yd of the tanks (decision 41). Melee kill
-fanatics before adherents in phase 1, at every difficulty (decision 42).
+fanatics before adherents in phase 1, at every difficulty (decision 42; a
+Reanimated Adherent first since the guide round).
 mod-dungeon-scale keeps the mana percent on a rescale (decision 43, module
-commit `1092464`). Done call: 25N met on `e01f91cf8` (30 of 30),
+commit `1092464`). A tank holding a Cult or Deformed Fanatic presses its
+weakest defensive from 60%, the others from 35% (decision 57, not built yet).
+Done call: 25N met on `e01f91cf8` (30 of 30),
 `fbd076c73` (A 9, B 10, C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9,
 C 10), `6e1e78f04` (A 10, B 10, C 10), `42a171ef9`, `b377e9b0b` and
 `6e62e1cd2` (30 of 30 each); no change may cost 25N.
 
 **Open questions.**
 
-- Q2 (amends the boss doc's defensive windows): a 25H tank's only health
-  window is under 35%, and it presses the weakest ready button. On
-  `6e62e1cd2` the first tank to die in phase 1 lived a median 3.6 s past 35%
-  (17 seen there; 4 more died from above it), so the button came too late or
-  too small. Open a window at 60% while the tank holds a Cult or Deformed
-  Fanatic, still weakest first, keeping 35% for the rest? Recommended: yes, at
-  every difficulty (decision 30), with 25N's cooldown use read in the window
-  after. Failure 1 was picked in R6 and R7: a fix for it next round is its
-  third.
+- G1 (would replace decision 13): the video guide stands the raid on her
+  platform between the pillars and has each side's tank bring its adds up the
+  steps to the platform corners, a Frost Trap between them. Ours wait at the
+  door stands, where 6 of 233 25H phase 1 adds went unheld. The guide's spot
+  puts fanatic cleaves and Martyrdom blasts beside the raid's clump.
+  Recommended: keep the door stands.
+- G2: the guide kites a Deformed Fanatic while casters finish it; ours is
+  face-tanked on a defensive, and heroic phase 1 casters now take it off her.
+  A kite at 4 yd/s drags it through the raid. Recommended: keep the
+  face-tank.
+- G3: in phase 2 the guide spreads ranged and healers over four corner spots
+  of 3-4, so a shade blast reaches few; ours clear each shade's victim as it
+  comes. Spots would stretch healer reach to the add tank. Recommended: not
+  before the guide window's `--shades` shows hits per blast with her centred.
+- G4: the guide's taking-over tank fires its damage cooldowns at once. Bot
+  tanks carry few, and the brake already holds damage dealers under the tank.
+  Recommended: no, unless `--guide` shows her on non-tanks after swaps.
 
-## Round 8 (`6e62e1cd2`)
+## Round guide (on `af3983128`)
 
-**Read.** `w142-lady-deathwhisper-25n-job1.md`,
-`w142-lady-deathwhisper-25h-job2.md`; `--kicks`, `--barrier`, `--adds` and
-`--healers` over all 60 traces; scratch scripts for the entrance adds the new
-rule would move, and each phase 1 dying tank's health and `ldw.defensive`
-answers over its last 20 s.
+**Read.** `build-icc-wt/_guides/text/lady-deathwhisper.video.md` (video,
+sheet maps, "On our server"); baseline `--guide` over 25N `631_187`,
+`631_164` and 25H `631_90`, `631_89` (old build, 2 tanks, 4 healers).
 
-**Deaths.** 25N: 30 kills, 0-5 deaths (median 1), 27 in all: fanatic melee
-5, her melee 4, the rest player and pet spells (2 each at most); no Deathchill
-Bolt death. 25H: 30 wipes, 28-34 deaths; by blow fanatic melee 323, adherent
-melee 137, Shadow Cleave 85, her melee 64, Frostbolt Volley 50, Deathchill
-Bolt 43, Necrotic Strike 33, Shadow Bolt 25, Deathchill Blast 21, Vengeful
-Blast 19.
+**Tactics changed** (every difficulty unless named; 10-man and a 25-man tank
+down keep the two-tank rules):
 
-**Picked.** The change set is decision 56, failure 2, as the window assigned.
-Failure 1 ranks first, but its next lever, a defensive window, is a plan
-change (Q2), and nothing else ranked is both independent and small.
+- Tank roles at 25 (decision 61's third tank): phase 1 low, high, spare;
+  phase 2 the first and third on her, the second on the adds; the third
+  picks her up at the break; the normal swap taunt and the heroic threat
+  race stay between the two on her.
+- Her tank walks her to the room's middle (-598.0, 2211.13, 50.01, derived
+  halfway between the door stands, not navprobed) and holds her there.
+- 25H phase 2: the add tank waits at the next wave's door stand; the tick
+  counts waves, and the core alternates from the first phase 1 wave.
+- Push hold: from 5% of her mana while an add is up, no damage on her, area
+  within 12 yd of her too, until no add is up, at most 25 s.
+- Area damage holds from 1 s before each Dominate Mind is due to 2.5 s after
+  (not 10N, which has none).
+- Purge duty on Vampiric Might: Purge, Spellsteal, Dispel Magic or
+  Tranquilizing Shot, nearest damage dealer first.
+- Deathchill Blast on the kick duty.
+- Kill order: a Reanimated Adherent first for physical and for melee under
+  the barrier; heroic phase 1 casters take a Reanimated or Deformed Fanatic,
+  hunters a Reanimated Adherent; everyone on the adds under the push hold.
+- Frost Resistance Aura from the break, held by the Aura Mastery paladin when
+  it can; the cover planner gets each Frostbolt Volley (20 s after the
+  break, then 14 s after the last).
+- Lust only once she is on a tank in phase 2.
 
-- `--adds` `held until`, 25H: the high door's tank 2.05 adherents and 0.80
-  fanatics on average, the low's 1.17 and 0.78; the high door's tank died
-  first in 15 of 21 phase 1 tank deaths.
-- Entrance adds, 25H: 174, the high tank owning 115, the low 55. At first
-  sighting 63 went to the tank holding more other adds, 52 of them the high
-  tank (40 adherents, 23 fanatics); 107 of 174 went to the one holding the
-  fewest, 41 on a tie. 25N: the high tank 90 of 93, 14 to the one holding more.
-- Root cause: `NearestEntranceTank` (`DeathwhisperTanks.cpp:55`) took the
-  nearest fitting tank, whatever it held; the high stand is 0.6 yd nearer.
+**Answers replaced.** Decision 42 amended (a Reanimated Adherent before the
+fanatics), decision 29 amended (Deformed and Reanimated picks, the push
+hold). Boss doc rows: "No door stand in phase 2", "No phase 2 drag" replaced;
+the pickup tank and lust rows amended. Decision 13 stays (question G1).
 
-**Fix.**
+**Skipped.** Divine Sacrifice in turn (phase 1 and shades): no hit to predict,
+Martyrdom and shades are dodged. Curse of Torpor kicks: kicks stay on bolts,
+decurse covers it. Fixed interrupters per spawn and a 3-player Frostbolt
+rotation: the kick duty and the elected interrupter do the same. Death knight
+range-tanking her: there is a third tank. Darnavan: no weekly quest in the
+scenario. Moving her off a shade: the guide leaves it to the melee.
 
-- `EntranceTankPick` (`DeathwhisperTanks.cpp`): of the bot tanks that fit
-  (undominated, not her tank in phase 2), the one with the fewest other live
-  adds on it, the nearer to the add on a tie. Latched at first sighting and
-  re-picked the same way when the owner stops fitting, as before; the
-  Misdirection duty follows the owner unchanged. Every difficulty; 10H's phase
-  2 entrance add keeps her tank out, leaving one candidate.
-- `FewestAddsTank` now also picks the phase 2 pickup tank (`LdwUpdatePickup`),
-  unchanged in behaviour: she is not in the add list.
-- Reader: `--adds` totals the pull's entrance adds by owner, with how many went
-  to the tank holding the fewest other adds at first sighting and how many of
-  those on a tie; each entrance line lists every tank's other adds then. Three
-  tests; `--summary` 2.0-3.3 KB over the 60 pulls. Shared code: none.
+**Dead code removed.** None: every identifier still has a caller and every
+`ldw` node fired on the newest traces; rules the guide changed were edited in
+place.
 
-**Next window should show.**
+**Shared code.** `ICCSeams.h`/`.cpp`: `IccEncounterHooks::frostWantsMastery`
+and `IccResistFrostWantsMastery` in `ICC_RESIST_AURA`, null for every other
+boss.
 
-- 25H `--adds` `entrance adds`: almost all on the tank holding the fewest (107
-  of 174 now), the low tank owning well over 55 of about 174.
-- 25H `held until`: the high tank's adherent lead (2.05 against 1.17)
-  narrower; the high door's tank first to die in fewer than 15 of the phase 1
-  tank deaths.
-- 25N: at least 8 clean per composition; only 14 of its 93 entrance adds
-  change owner.
+**`--guide` baseline** (25N `631_187`, `631_164`; 25H `631_90`, `631_89`):
 
-**Previous fix verdict (R7).** Works on its mechanic in every composition,
-kept.
+| Line | 25N | 25H |
+|---|---|---|
+| phase 2 pickup | 1.4, 2.3 s | 8.9, 7.6 s |
+| two tanks share her | n/a (2 tanks) | n/a |
+| tanked at the center | 23, 13 yd | 44, 27 yd |
+| add tank at the next door | n/a | 58, 47 yd |
+| wave cleared before the push | 0, 0 up | 5, 13 up |
+| lust in phase 2 | pass, pass | pass, none cast |
+| Vampiric Might purged | 3/3, 1/1 | 4/19, 6/21 |
+| Deathchill Blast kicked | none cast | 2/2, 8/10 landed |
+| reanimated adds die fast | 2/2, none | 0/7, 0/5 (adherents 69, 174 s) |
+| area damage held for Mind | no probe | no probe |
+| no dominated player dies | 0, 0 | 3, 0 |
+| Frost Resistance Aura | 0%, 0% | 0%, 100% |
+| Aura Mastery on volleys | 2/2, 0/2 | none cast |
 
-- 25H bolts before the first tank death, kicked and landed: A 477 and 224 of
-  706, B 394 and 147 of 553, C 320 and 136 of 468; in all 69% kicked (10% on
-  `b377e9b0b`), 29% landed (85%). `ldw.kick` was on 1148, its holder made
-  1074 of the 1191 kicks. Deathchill Bolt deaths 59 to 43.
-- The outcome didn't move: first tank death median 3:22 to about 3:32, 21 of
-  30 in phase 1 on both builds; phase 2 reached in 13 against 16, one build,
-  no regression call.
-- 25N: nearly every bolt kicked (0-1 landed a pull); melee phase 1 picks
-  fanatic 33-45%, adherent 0-13%, the rest her; A 10, B 10, C 10 clean.
-
+**Next window should show** every line passing in most pulls: her picked up
+within 10 s and the third tank under 10% of her; median under 8 yd off the
+middle; 25H the add tank under 10 yd from the wave's stand; no add up at the
+break; Vampiric Might 80% purged; no Blast landing; 80% of reanimated adds
+dead in 20 s; 80% of Dominate Minds inside `ldw.dmdue`; no dominated death;
+Frost Resistance Aura 90% of phase 2; each Aura Mastery on a volley. 25N
+stays clean.
