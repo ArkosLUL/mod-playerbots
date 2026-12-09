@@ -38,6 +38,19 @@ bool Dreaming(Player* player) { return player->HasAura(SPELL_DREAM_STATE); }
 
 uint32 VigorId(Player* bot) { return sSpellMgr->GetSpellIdForDifficulty(SPELL_EMERALD_VIGOR, bot); }
 
+int8 SideOfY(Creature* valithria, float y) { return y >= valithria->GetPositionY() ? VD_WEST : VD_EAST; }
+
+Position SideStand(Creature* valithria, int8 side)
+{
+    return Position(valithria->GetPositionX(), valithria->GetPositionY() + side * VD_SIDE_STAND,
+                    valithria->GetPositionZ());
+}
+
+Position RaidStand(Creature* valithria)
+{
+    return Position(valithria->GetPositionX() + VD_RAID_STAND, valithria->GetPositionY(), valithria->GetPositionZ());
+}
+
 bool LandingPending(Player* bot)
 {
     if (!bot->HasUnitMovementFlag(MOVEMENTFLAG_FLYING | MOVEMENTFLAG_DISABLE_GRAVITY) || bot->HasFlyAura() ||

@@ -327,7 +327,8 @@ does the Blood-Queen's main
 tank, with Death Grip blocked too; with one tank player in the raid her mirror is a damage dealer
 (plate melee first). Svalna's captains go to bot tanks by roster, taunted back when lost; her
 gauntlet elects one rescue taunt per Warlord, Battle-Maiden or Corrupted Ymirjar on a non-tank,
-generic taunts free. Valithria's tanks taunt worms and zombies off healers, generic taunts blocked.
+generic taunts free. Valithria's tanks taunt worms off healers and hunters Distracting Shot zombies,
+generic taunts blocked.
 Sindragosa's holder taunts her back off a non-tank and her last-phase swap is one elected taunt,
 generic taunts blocked; a swapper she isn't on 1 s after its taunt goes back to the melee stand. The
 drakes' free tanks have generic taunts blocked; the Sindragosa gauntlet elects one rescue taunt per
@@ -355,7 +356,8 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
 `bql.group`, `bql.bite`, `bql.cc`, `bql.curve`, `bql.brake`, `bql.kill` (`ObsGuidSet`) and
 `bql.massdispel`, Svalna `ss.spear` and `ss.tank`,
-Valithria `vd.healer`, `vd.portalclaim` and `vd.tank`, Sindragosa `sg.tank`, `sg.brake`, `sg.breath`,
+Valithria `vd.healer`, `vd.portalclaim`, `vd.tank` and `vd.side`,
+Sindragosa `sg.tank`, `sg.brake`, `sg.breath`,
 `sg.bombs`, `sg.tombhold` and `sg.beacon`, her drakes `sg.drake.tank`, `sg.drake.brake` and
 `sg.drake.air`; Deathwhisper's stem latches `ldw.brake`
 (`ObsGuidSet`) and the frost giant's `rfg.apart` (`ObsGuidSet`) the same way. Unused: the gunship's
@@ -414,7 +416,8 @@ Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfall
 defensive, whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target,
 innervate, stand, redirect and heal spread;
 Valithria's `icc valithria` dodge, kite, dream, portal, taunt, snare, void, target, heal, interrupt,
-freedom, tank defensive, lust, guardian spirit and beacon; Sindragosa's `icc sindragosa` blistering
+freedom, distract, tank defensive, lust, guardian spirit, amplify, beacon, dream aura, tank stand and
+raid stand; Sindragosa's `icc sindragosa` blistering
 cold, splash, bomb hide, frost beacon, tank defensive, taunt, buffet hide, unchained magic, hand of
 freedom, holder cover, beacon heal, hold, target and stand, her drakes' `icc sindragosa drake` dodge,
 tank defensive, anti fear, brake, target and stand, her gauntlet's `icc sindragosa gauntlet` dodge,

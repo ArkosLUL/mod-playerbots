@@ -42,7 +42,7 @@ bool IccValithriaTauntTrigger::IsActive() { return GetVdTankTaunt(botAI) != null
 bool IccValithriaSnareTrigger::IsActive()
 {
     char const* spell = nullptr;
-    return GetVdZombieToSnare(botAI, spell) != nullptr;
+    return GetVdSnareTarget(botAI, spell) != nullptr;
 }
 
 bool IccValithriaVoidTrigger::IsActive()
@@ -51,7 +51,7 @@ bool IccValithriaVoidTrigger::IsActive()
     return GetVdVoidStep(botAI, spot);
 }
 
-bool IccValithriaHealTrigger::IsActive() { return GetVdTankToReach(botAI) || GetVdHealTarget(botAI); }
+bool IccValithriaHealTrigger::IsActive() { return GetVdHealTarget(botAI) != nullptr; }
 
 bool IccValithriaInnervateTrigger::IsActive() { return GetVdInnervateTarget(botAI) != nullptr; }
 
@@ -74,3 +74,21 @@ bool IccValithriaLustTrigger::IsActive() { return GetVdLust(botAI) != nullptr; }
 bool IccValithriaGuardianSpiritTrigger::IsActive() { return GetVdGuardianSpiritTarget(botAI) != nullptr; }
 
 bool IccValithriaBeaconTrigger::IsActive() { return GetVdBeaconTarget(botAI) != nullptr; }
+
+bool IccValithriaDistractTrigger::IsActive() { return GetVdDistract(botAI) != nullptr; }
+
+bool IccValithriaAmplifyTrigger::IsActive() { return GetVdAmplifyTarget(botAI) != nullptr; }
+
+bool IccValithriaDreamAuraTrigger::IsActive() { return WantsVdDreamAura(botAI); }
+
+bool IccValithriaTankStandTrigger::IsActive()
+{
+    Position spot;
+    return GetVdTankStand(botAI, spot);
+}
+
+bool IccValithriaRaidStandTrigger::IsActive()
+{
+    Position spot;
+    return GetVdRaidStand(botAI, spot);
+}

@@ -18,6 +18,7 @@
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
+    valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
 
 Valithria has no boss phase, so the portal waves stand in for one. What the generic views miss here:
 
@@ -43,10 +44,14 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
-  abomination), the tier (`skeleton`, `worm`, `suppresser`, `zombie`, `abomination`, `archmage`) or
+  abomination), the kind (`skeleton`, `suppresser`, `archmage`, `zombie`, `abomination`, `worm`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
+- **`vd.side` is each bot tank's and damage dealer's half of the room**: `1` west (+y of her), `2`
+  east. An add's half is where it was first sampled. `vd.stand` is a bot tank's walk to its half's
+  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`. `vd.distract` is
+  `zombie` while a bot hunter is elected to Distracting Shot a zombie off someone else, else `none`.
 - **She is never sampled, so `--tanks` measures from her spawn**, (4203.65, 2483.89). Per tank's death it
   names the raid-duty healer alive then (`vd.healer` `1`, its first value standing from the pull's
   start, no death since the duty began, so a revived one counts), else `none`: dead, or the last
@@ -61,8 +66,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
   takes a suppresser's last sample as its death. `--lives` reads every add kind the same way, and
   takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
-  where an add of a kind before the killer's in `TIERS` stood within 50 yd of her spawn in the last
+  where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
+- **`--guide` scores each guide tactic off snapshots, casts, auras and probes**, one line each with
+  its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -99,7 +106,8 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
-TIERS = ("skull", "owned", "skeleton", "worm", "suppresser", "zombie", "abomination", "archmage", "none")
+TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
+KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -127,6 +135,23 @@ ADD_REACH = 50.0
 TANK_LOOKBACK_MS = 5000
 TANK_HEAL_MS = 15000
 SUMMARY = ("health", "chase", "tanks")
+WEST = 1
+EAST = -1
+TRACED_SIDES = {"1": WEST, "2": EAST}
+SIDE_STAND_YD = 18.0
+RAID_STAND = (HER_AT[0] + 5.0, HER_AT[1])
+HEAL_REACH = 40.0
+VIGOR = {70873, 71941}
+DEATH_SLACK_MS = 2000
+PENANCE = {47540, 53005, 53006, 53007}
+DISTRACTING_SHOT = 20736
+TAUNTS = {355, 6795, 49576, 56222, 62124}
+AMPLIFY_MAGIC = {1008, 8455, 10169, 10170, 27130, 33946, 43017}
+AMPLIFY_BY_MS = 60000
+CRUSADER_AURA = 32223
+SUPPRESSER_SNARES = {31935, 32699, 32700, 48826, 48827, 45524, 5116, 49235, 49236}
+CLASS_PALADIN = 2
+CLASS_HUNTER = 3
 
 
 def mine(trace: Trace) -> bool:
@@ -482,9 +507,11 @@ def suppressers(trace: Trace) -> dict:
         minute[0] += 1
         minute[1] += alive
         minute[2] += channelling
+    total = sum(minute[0] for minute in sums.values())
     return {"minutes": [(minute, alive / samples, channelling / samples)
                         for minute, (samples, alive, channelling) in sorted(sums.items())],
-            "lives": [lives[guid] for guid in sorted(lives, key=lambda guid: lives[guid])]}
+            "lives": [lives[guid] for guid in sorted(lives, key=lambda guid: lives[guid])],
+            "channelling": sum(minute[2] for minute in sums.values()) / total if total else None}
 
 
 def show_suppressers(trace: Trace) -> None:
@@ -508,7 +535,7 @@ def add_lives(trace: Trace) -> list[dict]:
     """Per add kind sampled: `kind`, `seen`, `lives` (first sample to last, of those gone before the end)
     and `kills`, one `(age, targeted, ahead)` per player its melee killed: the killer's age then, the
     share of its samples up to then in which a bot targeted it, and whether an add of a kind ahead of it
-    in `TIERS` stood within 50 yd of her in the last snapshot before."""
+    in `KILL_RANK` stood within 50 yd of her in the last snapshot before."""
     end = icc.pull_end(trace)
     bots = set(trace.roles) - trace.humans
     samples: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
@@ -535,8 +562,8 @@ def add_lives(trace: Trace) -> list[dict]:
         killer = rewind[-1][1]
         before = [aimed for when, aimed in samples[killer] if when <= death["t"]]
         index = bisect.bisect_right(stamps, death["t"]) - 1
-        rank = TIERS.index(ADD_KINDS[trace.entries[killer]])
-        ahead = index >= 0 and any(TIERS.index(kind) < rank for kind in near[index][1])
+        rank = KILL_RANK[ADD_KINDS[trace.entries[killer]]]
+        ahead = index >= 0 and any(KILL_RANK[kind] < rank for kind in near[index][1])
         kills[trace.entries[killer]].append((death["t"] - samples[killer][0][0],
                                              sum(before) / len(before) if before else 0.0, ahead))
     rows = []
@@ -889,6 +916,300 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def live_snaps(trace: Trace) -> list[tuple[int, dict[int, list]]]:
+    """`(t, {guid: row})` per snapshot inside the pull."""
+    end = icc.pull_end(trace)
+    return [(rec["t"], {row[0]: row for row in rec.get("u", []) if len(row) > 7})
+            for rec in trace.of("snap") if 0 <= rec["t"] <= end]
+
+
+def roster_classes(trace: Trace) -> dict[int, int]:
+    return {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+
+
+def alive(row: list) -> bool:
+    return row[5] > 0
+
+
+def her_dist(row: list, spot: tuple[float, float] = HER_AT) -> float:
+    return math.hypot(row[1] - spot[0], row[2] - spot[1])
+
+
+def side_of_y(y: float) -> int:
+    return WEST if y >= HER_AT[1] else EAST
+
+
+def side_stand(side: int) -> tuple[float, float]:
+    return HER_AT[0], HER_AT[1] + side * SIDE_STAND_YD
+
+
+def bot_sides(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
+    """Per bot that held a half: `(side, start, stop)`, `side` 1 west or -1 east."""
+    return {guid: [(TRACED_SIDES[value], start, stop) for value, start, stop in spans if value in TRACED_SIDES]
+            for guid, spans in holder_spans(trace, "vd.side", icc.pull_end(trace)).items()}
+
+
+def side_at(spans: list[tuple[int, int, int]], when: int) -> int | None:
+    if spans and when < spans[0][1]:
+        return spans[0][0]
+    return next((side for side, start, stop in spans if start <= when < stop), None)
+
+
+def add_sides(trace: Trace) -> dict[int, int]:
+    """Per add sampled alive: the half of its first sample."""
+    sides: dict[int, int] = {}
+    for _, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if guid not in sides and trace.entries.get(guid) in ADD_KINDS and alive(row):
+                sides[guid] = side_of_y(row[2])
+    return sides
+
+
+def dreaming(windows: list[dict], bot: int, when: int) -> bool:
+    return any(window["bot"] == bot and window["start"] <= when <= window["stop"] for window in windows)
+
+
+def median(values: list[float]) -> float | None:
+    return sorted(values)[len(values) // 2] if values else None
+
+
+def share(hits: int, total: int) -> float | None:
+    return hits / total if total else None
+
+
+def pct(value: float | None) -> str:
+    return f"{value:.0%}" if value is not None else "-"
+
+
+def verdict(value: float | None, passes) -> str:
+    return "n/a" if value is None else "PASS" if passes(value) else "FAIL"
+
+
+def picks(trace: Trace) -> dict:
+    """Damage dealers' add samples: `order` (on the first kind left in the kill order, of all), and
+    `side` (on their own half, of those where an add of the same rank stood on it)."""
+    dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
+    sides = bot_sides(trace)
+    add_half = add_sides(trace)
+    windows = dream_windows(trace)
+    order = [0, 0]
+    own = [0, 0]
+    for when, rows in live_snaps(trace):
+        adds = {guid: ADD_KINDS[trace.entries[guid]] for guid, row in rows.items()
+                if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= ADD_REACH}
+        for guid in dps & rows.keys():
+            row = rows[guid]
+            if not alive(row) or row[7] not in adds or dreaming(windows, guid, when):
+                continue
+            melee = trace.role(guid) == "melee"
+            ranks = [KILL_RANK[kind] for kind in adds.values() if not (melee and kind == "zombie")]
+            rank = KILL_RANK[adds[row[7]]]
+            order[0] += rank == min(ranks, default=rank)
+            order[1] += 1
+            mine = side_at(sides.get(guid, []), when)
+            if mine and any(KILL_RANK[kind] == rank and add_half.get(add) == mine for add, kind in adds.items()):
+                own[0] += add_half.get(row[7]) == mine
+                own[1] += 1
+    return {"order": share(*order), "order_n": order[1], "side": share(*own), "side_n": own[1]}
+
+
+def halves(trace: Trace) -> dict[int, collections.Counter]:
+    """Per half: each role's count of bots whose last `vd.side` named it."""
+    counts = {WEST: collections.Counter(), EAST: collections.Counter()}
+    for guid, spans in bot_sides(trace).items():
+        if spans:
+            counts[spans[-1][0]][trace.role(guid)] += 1
+    return counts
+
+
+def tank_stands(trace: Trace) -> dict:
+    """Bot tanks' yards from their half's stand while an abomination's target, and the abominations
+    first held by a tank of their own half."""
+    sides = bot_sides(trace)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"} - trace.humans
+    yards = []
+    for when, rows in live_snaps(trace):
+        victims = {row[7] for guid, row in rows.items() if trace.entries.get(guid) == ABOMINATION and alive(row)}
+        for guid in tanks & victims & rows.keys():
+            side = side_at(sides.get(guid, []), when)
+            if side and alive(rows[guid]):
+                yards.append(her_dist(rows[guid], side_stand(side)))
+    add_half = add_sides(trace)
+    first: dict[int, tuple[int, int]] = {}
+    for tank, spans in held_spans(trace).items():
+        for abomination, start, _ in spans:
+            if abomination not in first or start < first[abomination][0]:
+                first[abomination] = (start, tank)
+    matched = [add_half[abomination] == side_at(sides.get(tank, []), start)
+               for abomination, (start, tank) in first.items()
+               if abomination in add_half and side_at(sides.get(tank, []), start)]
+    return {"yards": median(yards), "samples": len(yards), "own": share(sum(matched), len(matched)),
+            "held": len(matched)}
+
+
+def raid_stand(trace: Trace) -> dict:
+    """The raid-duty bot healer's yards from its stand under her, and the share of live bot tank samples
+    within heal range of it."""
+    duties = holder_spans(trace, "vd.healer", icc.pull_end(trace))
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    windows = dream_windows(trace)
+    yards = []
+    near = [0, 0]
+    for when, rows in live_snaps(trace):
+        for guid, spans in duties.items():
+            row = rows.get(guid)
+            if not row or not alive(row) or duty_at(spans, when) != "1" or dreaming(windows, guid, when):
+                continue
+            yards.append(her_dist(row, RAID_STAND))
+            for tank in tanks & rows.keys():
+                if alive(rows[tank]) and not dreaming(windows, tank, when):
+                    near[0] += math.hypot(rows[tank][1] - row[1], rows[tank][2] - row[2]) <= HEAL_REACH
+                    near[1] += 1
+    return {"yards": median(yards), "samples": len(yards), "tanks": share(*near)}
+
+
+def raid_healer_spec(trace: Trace) -> dict:
+    """Whether every bot healer that mostly held raid duty cast Penance; `None` when nobody did."""
+    casters = {rec.get("s") for rec in trace.of("cast") if rec.get("sp") in PENANCE and not rec.get("tr")}
+    raid = sorted(guid for guid, duty in healer_duties(trace).items() if duty == "raid")
+    return {"raid": raid, "disc": all(guid in casters for guid in raid) if casters and raid else None}
+
+
+def vigor(trace: Trace) -> dict:
+    """Emerald Vigor (Twisted Nightmares on heroic) removals on bots inside the pull, those within
+    2 s of the bot's death aside, and the peak stack count."""
+    end = icc.pull_end(trace)
+    deaths = collections.defaultdict(list)
+    for rec in combat_deaths(trace):
+        deaths[rec["g"]].append(rec["t"])
+    rows = [rec for rec in trace.of("aura") if rec.get("sp") in VIGOR and rec.get("d") in trace.roles]
+    lapses = [rec for rec in rows if rec.get("r") and 0 <= rec["t"] <= end and
+              not any(abs(rec["t"] - died) <= DEATH_SLACK_MS for died in deaths.get(rec["d"], []))]
+    return {"lapses": lapses, "peak": max((rec.get("st") or 1 for rec in rows), default=None)}
+
+
+def zombie_takers(trace: Trace) -> dict:
+    """Zombie samples chasing a player, the share chasing a hunter, the Distracting Shots cast and the
+    bot tanks' taunts at a zombie."""
+    classes = roster_classes(trace)
+    chased = [0, 0]
+    for _, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if trace.entries.get(guid) == ZOMBIE and alive(row) and row[7] in classes:
+                chased[0] += classes[row[7]] == CLASS_HUNTER
+                chased[1] += 1
+    zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
+    shots = sum(rec.get("sp") == DISTRACTING_SHOT and not rec.get("tr") for rec in trace.of("cast"))
+    taunts = sum(rec.get("sp") in TAUNTS and rec.get("tgt") in zombies and trace.role(rec.get("s")) == "tank"
+                 for rec in trace.of("cast"))
+    elected = sum(counts["zombie"] for counts in value_counts(trace, "vd.distract").values())
+    return {"hunters": share(*chased), "samples": chased[1], "shots": shots, "taunts": taunts,
+            "elected": elected}
+
+
+def amplified(trace: Trace) -> int | None:
+    """When the first Amplify Magic on her landed, else None."""
+    her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
+    return next((rec["t"] for rec in trace.of("cast")
+                 if rec.get("sp") in AMPLIFY_MAGIC and rec.get("tgt") == her and her), None)
+
+
+def dream_auras(trace: Trace) -> dict:
+    """Bot paladins' Dream State windows and those with Crusader Aura up on them inside."""
+    classes = roster_classes(trace)
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    open_at: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") != CRUSADER_AURA:
+            continue
+        if not rec.get("r"):
+            open_at.setdefault(rec["d"], rec["t"])
+        elif rec["d"] in open_at:
+            spans[rec["d"]].append((open_at.pop(rec["d"]), rec["t"]))
+    for bot, start in open_at.items():
+        spans[bot].append((start, math.inf))
+    windows = [window for window in dream_windows(trace)
+               if classes.get(window["bot"]) == CLASS_PALADIN and window["bot"] not in trace.humans]
+    covered = sum(any(start <= window["stop"] and stop >= window["start"] for start, stop in spans[window["bot"]])
+                  for window in windows)
+    return {"windows": len(windows), "covered": share(covered, len(windows))}
+
+
+def suppressers_snared(trace: Trace) -> dict:
+    found = {guid for _, rows in live_snaps(trace) for guid in rows if trace.entries.get(guid) == SUPPRESSER}
+    snared = {rec.get("tgt") for rec in trace.of("cast") if rec.get("sp") in SUPPRESSER_SNARES and not rec.get("tr")}
+    return {"seen": len(found), "snared": share(len(found & snared), len(found))}
+
+
+def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
+    """`(tactic, verdict, measured, threshold)` per guide tactic."""
+    lines = []
+    chosen = picks(trace)
+    lines.append(("kill order", verdict(chosen["order"], lambda v: v >= 0.75),
+                  f"{pct(chosen['order'])} of {chosen['order_n']} damage dealer add samples on the first kind left",
+                  ">= 75%"))
+    skeleton = next((row for row in add_lives(trace) if row["kind"] == "skeleton"), None)
+    life = median(skeleton["lives"]) / 1000 if skeleton and skeleton["lives"] else None
+    lines.append(("skeleton life", verdict(life, lambda v: v <= 20),
+                  f"median {life:.1f}s" if life is not None else "no skeleton gone", "<= 20 s"))
+    channel = suppressers(trace)["channelling"]
+    lines.append(("suppressers on her", verdict(channel, lambda v: v <= 0.5),
+                  f"mean {channel:.2f} channelling" if channel is not None else "-", "<= 0.5"))
+    sides = halves(trace)
+    held = any(sides[side] for side in sides)
+    even = (all(sides[side]["tank"] for side in sides) and abs(sides[WEST]["melee"] - sides[EAST]["melee"]) <= 1
+            and abs(sides[WEST]["ranged"] - sides[EAST]["ranged"]) <= 1)
+    lines.append(("halves", "n/a" if not held else "PASS" if even else "FAIL",
+                  "; ".join(f"{name} {counted(sides[side], ('tank', 'melee', 'ranged'))}"
+                            for name, side in (("west", WEST), ("east", EAST))) if held else "vd.side never written",
+                  "a tank each, melee and ranged within 1"))
+    lines.append(("own half", verdict(chosen["side"], lambda v: v >= 0.8),
+                  f"{pct(chosen['side'])} of {chosen['side_n']} samples with that rank on the bot's half", ">= 80%"))
+    stands = tank_stands(trace)
+    lines.append(("tank stand", verdict(stands["yards"], lambda v: v <= 8),
+                  f"median {stands['yards']:.1f} yd over {stands['samples']} held samples"
+                  if stands["yards"] is not None else "no abomination on a bot tank with a half", "<= 8 yd"))
+    lines.append(("abomination half", verdict(stands["own"], lambda v: v >= 0.75),
+                  f"{pct(stands['own'])} of {stands['held']} first held by their half's tank", ">= 75%"))
+    raid = raid_stand(trace)
+    lines.append(("raid healer stand", verdict(raid["yards"], lambda v: v <= 6),
+                  f"median {raid['yards']:.1f} yd over {raid['samples']} samples"
+                  if raid["yards"] is not None else "no raid-duty sample", "<= 6 yd"))
+    lines.append(("raid healer reach", verdict(raid["tanks"], lambda v: v >= 0.9),
+                  f"{pct(raid['tanks'])} of tank samples within {HEAL_REACH:g} yd", ">= 90%"))
+    spec = raid_healer_spec(trace)
+    lines.append(("raid healer disc", "n/a" if spec["disc"] is None else "PASS" if spec["disc"] else "FAIL",
+                  ", ".join(trace.name(guid) for guid in spec["raid"]) or "no raid-duty healer",
+                  "casts Penance"))
+    stacks = vigor(trace)
+    lines.append(("stacks kept", "n/a" if stacks["peak"] is None else "FAIL" if stacks["lapses"] else "PASS",
+                  f"{len(stacks['lapses'])} lapse(s), peak {stacks['peak'] or 0}", "0 lapses"))
+    takers = zombie_takers(trace)
+    lines.append(("hunters on zombies",
+                  verdict(takers["hunters"], lambda v: v >= 0.5 and not takers["taunts"]),
+                  f"{pct(takers['hunters'])} of {takers['samples']} chase samples, {takers['shots']} Distracting "
+                  f"Shot(s), {takers['elected']} election(s), {takers['taunts']} tank taunt(s)",
+                  ">= 50%, 0 taunts"))
+    landed = amplified(trace)
+    lines.append(("amplify magic", "PASS" if landed is not None and landed <= AMPLIFY_BY_MS else "FAIL",
+                  f"on her at {clock(landed)}" if landed is not None else "never cast on her", "by 1:00"))
+    auras = dream_auras(trace)
+    lines.append(("dream aura", verdict(auras["covered"], lambda v: v >= 0.8),
+                  f"{pct(auras['covered'])} of {auras['windows']} paladin dream windows", ">= 80%"))
+    snares = suppressers_snared(trace)
+    lines.append(("suppressers slowed", verdict(snares["snared"], lambda v: v >= 0.5),
+                  f"{pct(snares['snared'])} of {snares['seen']} snared at least once", ">= 50%"))
+    return lines
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  per guide tactic: PASS or FAIL against the threshold in brackets, n/a when the pull never tested it\n")
+    for tactic, outcome, measured, threshold in guide_lines(trace):
+        print(f"    {tactic:<20}  {outcome:<4}  {measured}  [{threshold}]")
+
+
 SECTIONS = (
     ("health", "her health: start, when she first reached each tenth, peak, last", show_health),
     ("chase", "each zombie: time at a player's run speed, snares, kills", show_chase),
@@ -907,6 +1228,7 @@ SECTIONS = (
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
+    ("guide", "each guide tactic: its measured value, pass or fail", show_guide),
 )
 
 

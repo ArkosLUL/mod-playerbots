@@ -268,6 +268,15 @@ char const* Danger(VdState const& st, Player* bot)
     return nullptr;
 }
 
+bool SpotInHazard(VdState const& st, Player* bot, Position const& spot)
+{
+    for (HazardCircle const& hazard : Hazards(st, bot, bot->getPowerType() == POWER_MANA))
+        if (hazard.first.GetExactDist2d(spot) < hazard.second)
+            return true;
+
+    return false;
+}
+
 bool InVoid(VdState const& st, Player* bot)
 {
     if (bot->getPowerType() != POWER_MANA || Dreaming(bot) || Kiting(st, bot))

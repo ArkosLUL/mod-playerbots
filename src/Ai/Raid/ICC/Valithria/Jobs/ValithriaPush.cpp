@@ -17,6 +17,7 @@ namespace IccValithria
 namespace
 {
 constexpr float GUARDIAN_RANGE = 40.0f;
+constexpr float AMPLIFY_RANGE = 30.0f;
 
 bool PushWindow(Creature* valithria, Player* bot)
 {
@@ -67,6 +68,14 @@ bool CanGuardSpirit(Player* priest, Creature* valithria)
     return priestAI && priest->getClass() == CLASS_PRIEST && priest->GetExactDist(valithria) <= GUARDIAN_RANGE &&
            priestAI->CanCastSpell("guardian spirit", valithria) && priest->IsWithinLOSInMap(valithria);
 }
+
+bool CanAmplify(VdState const& st, Player* mage, Creature* valithria)
+{
+    PlayerbotAI* mageAI = GET_PLAYERBOT_AI(mage);
+    return mageAI && mage->getClass() == CLASS_MAGE && IsDutyBot(mage) && !Dreaming(mage) && !Kiting(st, mage) &&
+           mage->GetExactDist(valithria) <= AMPLIFY_RANGE && mageAI->CanCastSpell("amplify magic", valithria) &&
+           mage->IsWithinLOSInMap(valithria);
+}
 }
 
 bool IsVdPushWindow(PlayerbotAI* botAI)
@@ -115,6 +124,24 @@ Creature* GetVdGuardianSpiritTarget(PlayerbotAI* botAI)
     for (Player* member : MembersOnMap(bot))
         if (member->GetGUID() < bot->GetGUID() && IsDutyBot(member) && IsHealer(member) && !Dreaming(member) &&
             !Kiting(*st, member) && CanGuardSpirit(member, valithria))
+            return nullptr;
+
+    return valithria;
+}
+
+Creature* GetVdAmplifyTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_MAGE)
+        return nullptr;
+
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    if (!st || botAI->HasAura("amplify magic", valithria) || !CanAmplify(*st, bot, valithria))
+        return nullptr;
+
+    for (Player* member : MembersOnMap(bot))
+        if (member->GetGUID() < bot->GetGUID() && CanAmplify(*st, member, valithria))
             return nullptr;
 
     return valithria;
