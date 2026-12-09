@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ICCFESTERGUTDEFENSIVES_H
 #define PLAYERBOTS_ICCFESTERGUTDEFENSIVES_H
 
+#include <string>
+#include <vector>
+
 #include "Define.h"
 #include "FestergutState.h"
 #include "RaidDefensive.h"
@@ -15,11 +18,12 @@ namespace IccFestergut
 {
 bool KeepsLastButton(Player* tank, uint32 stacks);
 void UpdateBlight(FgState& state, Creature* boss);
+void UpdateExternal(FgState& state, Creature* boss, std::vector<Player*> const& members);
 uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsFgTankDefensiveHeld(PlayerbotAI* botAI);
+Unit* GetFgTankExternal(PlayerbotAI* botAI, std::string& spell);
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own);
 RaidCover GetFgPungentCover(PlayerbotAI* botAI);
-bool IsFgPungentCoverHeld(PlayerbotAI* botAI);
 }
 
 #endif

@@ -30,6 +30,7 @@ namespace
 void DefineFestergut(EncounterBuilder& e)
 {
     e.Node<IccFestergutGooTrigger, IccFestergutDodgeGooAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccFestergutTankExternalTrigger, IccFestergutTankExternalAction>(ACTION_RAID + 12);
     e.Node<IccFestergutBloatClearTrigger, IccFestergutBloatClearAction>(ACTION_RAID + 11);
     e.Node<IccFestergutPungentDefensiveTrigger, IccFestergutCastPungentDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccFestergutPungentCoverTrigger, IccFestergutCastPungentCoverAction>(ACTION_RAID + 9);
@@ -59,7 +60,7 @@ void DefineFestergut(EncounterBuilder& e)
     e.Block("icc festergut tank form", Role::Tank, &IsFgFight, 0, {"caster form"});
     e.Block("icc festergut tank defensive hold", Role::Tank, &IsFgTankDefensiveHeld, 0,
             HeldTankDefensiveNames());
-    e.Block("icc festergut pungent cover hold", Role::Any, &IsFgPungentCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc festergut pungent cover hold", Role::Any, &IsFgFight, 0, RaidCoverClassNodes());
 
     e.Tick(&TickFgEncounter);
     e.OnFightEnd(&ResetFgEncounter);

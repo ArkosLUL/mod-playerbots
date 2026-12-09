@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "AiFactory.h"
 #include "Creature.h"
 #include "FestergutDefensives.h"
 #include "FestergutGoo.h"
@@ -35,9 +36,25 @@ constexpr uint32 DEAL_REFRESH_MS = 200;
 constexpr size_t VILE_GAS_MIN_TARGETS_10 = 3;
 constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
 
-constexpr uint8 HEALER_SLOTS[] = {1, 2, 3, 8, 9, 10};
+constexpr uint8 HEALER_SLOTS_10[] = {1, 2, 3, 8, 9, 10};
+constexpr uint8 HEALER_SLOTS_25[] = {4, 5, 6, 2, 7, 3, 1, 8, 9, 10};
 constexpr uint8 RANGED_SLOTS[] = {11, 12, 13, 14, 15, 16, 17, 18, 4, 5, 6, 7, 2, 3, 9, 10, 1, 8};
 constexpr uint8 FILL_SLOTS[] = {2, 3, 1, 4, 5, 6, 7, 9, 10, 8, 11, 12, 13, 14, 15, 16, 17, 18};
+
+uint8 StandStillRank(Player* healer)
+{
+    switch (healer->getClass())
+    {
+        case CLASS_PALADIN:
+            return 0;
+        case CLASS_PRIEST:
+            return AiFactory::GetPlayerSpecTab(healer) == PRIEST_TAB_HOLY ? 1 : 3;
+        case CLASS_SHAMAN:
+            return 2;
+        default:
+            return 4;
+    }
+}
 
 void SeatThirdTank(std::unordered_map<ObjectGuid, uint8>& wanted, std::vector<Player*> const& tanks, Creature* boss)
 {
@@ -101,7 +118,13 @@ void RefreshRoster(FgState& state, Player* bot, Creature* boss, uint32 now)
             melee.push_back(member);
     }
 
-    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(healers.begin(), healers.end(),
+              [](Player* a, Player* b)
+              {
+                  uint8 const rankA = StandStillRank(a);
+                  uint8 const rankB = StandStillRank(b);
+                  return rankA != rankB ? rankA < rankB : a->GetGUID() < b->GetGUID();
+              });
     std::sort(ranged.begin(), ranged.end(), IccGuidLess());
     std::sort(melee.begin(), melee.end(), IccGuidLess());
     std::sort(tanks.begin(), tanks.end(),
@@ -158,9 +181,12 @@ void RefreshRoster(FgState& state, Player* bot, Creature* boss, uint32 now)
         if (!keep(member))
             openRanged.push_back(member);
 
+    bool const raid25 = IsRaid25Man(bot);
+    uint8 const* healerSlots = raid25 ? HEALER_SLOTS_25 : HEALER_SLOTS_10;
+    size_t const healerSlotCount = raid25 ? std::size(HEALER_SLOTS_25) : std::size(HEALER_SLOTS_10);
     std::vector<Player*> spareHealers;
     for (Player* member : openHealers)
-        if (!take(HEALER_SLOTS, std::size(HEALER_SLOTS), member))
+        if (!take(healerSlots, healerSlotCount, member))
             spareHealers.push_back(member);
     for (Player* member : openRanged)
         take(RANGED_SLOTS, std::size(RANGED_SLOTS), member);
@@ -170,7 +196,7 @@ void RefreshRoster(FgState& state, Player* bot, Creature* boss, uint32 now)
     size_t slotted = playersOut;
     for (uint8 id = 1; id <= FG_SLOT_COUNT; ++id)
         slotted += taken[id] ? 1 : 0;
-    size_t const needed = IsRaid25Man(bot) ? VILE_GAS_MIN_TARGETS_25 : VILE_GAS_MIN_TARGETS_10;
+    size_t const needed = raid25 ? VILE_GAS_MIN_TARGETS_25 : VILE_GAS_MIN_TARGETS_10;
     if (slotted < needed)
     {
         size_t fill = needed - slotted;
@@ -228,10 +254,12 @@ void TickFgEncounter(PlayerbotAI* botAI)
         state.split = IsRaid25Man(bot);
         std::vector<Position> const impacts =
             IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
+        std::vector<Player*> const members = MembersOnMap(bot);
         UpdateFlips(state, impacts);
-        UpdateDeal(state, boss, MembersOnMap(bot));
+        UpdateDeal(state, boss, members);
         UpdateShifts(state, bot, boss, impacts);
         UpdateDrag(state, boss);
+        UpdateExternal(state, boss, members);
     }
 
     UpdateBrake(bot, boss, state);

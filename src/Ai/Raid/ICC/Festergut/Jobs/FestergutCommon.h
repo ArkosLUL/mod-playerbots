@@ -118,6 +118,7 @@ constexpr float FG_TRICKS_RANGE = 20.0f;
 
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::IsHealer;
 bool IsCloseRole(Player* player);
 using IcecrownHelpers::NoteDerived;
 uint32 Stacks(Unit* unit, uint32 spellId);

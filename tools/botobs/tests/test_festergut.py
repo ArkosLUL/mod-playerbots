@@ -254,6 +254,55 @@ def burst_pull() -> list[dict]:
     ]
 
 
+HYMN = 7206
+
+
+def guide_snap(when: int, target: int, moving: int = 0) -> dict:
+    rows = [[FESTERGUT, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, target, 0, 0, 0, 0]]
+    rows += [[guid, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, int(guid == moving), 0, 0, 0]
+             for guid in (BULWARK, AEGIS, MEND, SHIV, ARCANE, HYMN)]
+    return {"t": when, "e": "snap", "hz": [], "u": rows}
+
+
+def targeted(when: int, source: int, spell: int, target: int) -> dict:
+    return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target}
+
+
+def guide_pull(diff: int = 3) -> list[dict]:
+    head = pull(diff=diff)[:3]
+    head[0]["roster"].append({"g": HYMN, "n": "Hymn", "r": "heal", "c": 5, "h": 0})
+    spells = ((871, "Shield Wall"), (31821, "Aura Mastery"), (32182, "Heroism"), (33206, "Pain Suppression"),
+              (64205, "Divine Sacrifice"), (64843, "Divine Hymn"), (73020, fg.VILE_GAS), (73174, fg.VILE_GAS))
+    return head + [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in spells] + [
+        guide_snap(0, BULWARK), guide_snap(20000, BULWARK), guide_snap(21000, BULWARK, moving=MEND),
+        guide_snap(22000, BULWARK), guide_snap(40000, BULWARK), guide_snap(50000, AEGIS), guide_snap(85000, AEGIS),
+        note(50, MEND, fg.SLOT, 4), note(50, HYMN, fg.SLOT, 5),
+        note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
+        note(32000, SHIV, "fg.phase", "normal"),
+        note(100, MEND, fg.SPORESPOT, 1), note(100, MEND, fg.SPORESPOT2, 1),
+        note(100, MEND, fg.RESIST, "shadow"),
+        cast(4000, SHIV, 32182),
+        targeted(15000, FESTERGUT, 73020, ARCANE),
+        {"t": 17000, "e": "dmg", "s": FESTERGUT, "d": ARCANE, "sp": 73174, "a": 6000},
+        aura(29000, BULWARK, 72552, 9),
+        cast(10000, FESTERGUT, fg.INHALE_BLIGHT), cast(20000, FESTERGUT, fg.INHALE_BLIGHT),
+        cast(30000, FESTERGUT, fg.INHALE_BLIGHT),
+        aura(33000, BULWARK, 871), aura(38000, BULWARK, 871, removed=1),
+        note(100, HYMN, fg.EXTERNAL, "none"), note(33600, HYMN, fg.EXTERNAL, "pain suppression"),
+        targeted(38000, HYMN, 33206, BULWARK), aura(38000, BULWARK, 33206),
+        note(38100, HYMN, fg.EXTERNAL, "none"), aura(46000, BULWARK, 33206, removed=1),
+        *[aura(35000, guid, 72103, 3) for guid in (BULWARK, AEGIS, MEND, SHIV, ARCANE, HYMN)],
+        cast(40000, FESTERGUT, 73032),
+        cast(40200, SHIV, 64205), cast(40500, MEND, 31821), cast(42000, HYMN, 64843),
+        targeted(45000, FESTERGUT, 73020, SHIV),
+        {"t": 47000, "e": "dmg", "s": FESTERGUT, "d": SHIV, "sp": 73174, "a": 6000},
+        {"t": 47000, "e": "dmg", "s": FESTERGUT, "d": MEND, "sp": 73174, "a": 6000},
+        cast(50000, FESTERGUT, fg.INHALE_BLIGHT), cast(60000, FESTERGUT, fg.INHALE_BLIGHT),
+        cast(70000, FESTERGUT, fg.INHALE_BLIGHT),
+        {"t": 90000, "e": "end", "out": "kill"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -538,6 +587,71 @@ class Bursts(unittest.TestCase):
         records = race_pull()
         self.assertIn("  no spore burst before the berserk\n",
                       printed(fg.show_bursts, load(records[:3] + [records[-1]])))
+
+
+class Guide(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(fg.show_guide, load(guide_pull())), (
+            "GUIDE\n"
+            "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
+            "\n"
+            "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
+            "    stack points planted          pass  [a healer on each, under 1.0 s walked a window] "
+            "slot 4 Mend (heal), slot 5 Hymn (heal); walked 0.5 s a window on the home anchor\n"
+            "    Inoculated at Pungent Blight  pass  [90% of the living at 3] 0:40 6/6\n"
+            "    swap before 10 Gastric Bloat  pass  [peak 9 or under, no explosion] peak 9, 1 swap(s)\n"
+            "    tank buttons at 3 Inhaled     FAIL  [75% of each stretch covered] 0:33 100%, 1:13 0%\n"
+            "    externals at 3 Inhaled        FAIL  [one on the holder each stretch] "
+            "0:33 Pain Suppression (called pain suppression), 1:13 none (none called)\n"
+            "    Pungent Blight covers         pass  [Aura Mastery on shadow and Divine Sacrifice each cast] "
+            "0:40 Aura Mastery Mend (shadow), Divine Sacrifice Shiv\n"
+            "    raid heal after Pungent       pass  [Divine Hymn or Tranquility within 8 s] 0:40 Divine Hymn\n"
+            "    Vile Gas spread               FAIL  [one player a cast] 2 cast(s), 1 hit more than one, most 2\n"))
+
+    def test_ten_man_has_one_stack_point_on_slot_1(self):
+        records = [note(50, MEND, fg.SLOT, 1) if rec.get("k") == fg.SLOT and rec["g"] == MEND else rec
+                   for rec in guide_pull(diff=2)]
+        self.assertEqual(fg.stack_point_rows(load(records)), [{"slot": 1, "guid": MEND, "walked": 1000, "windows": 1}])
+
+    def test_a_walk_off_a_flipped_anchor_does_not_count(self):
+        rows = fg.stack_point_rows(load(guide_pull() + [note(20500, MEND, fg.SPORESPOT, 2)]))
+        self.assertEqual([(row["slot"], row["walked"]) for row in rows], [(4, 0), (5, 0)])
+
+    def test_a_ranged_on_a_stack_point_fails(self):
+        records = [note(50, ARCANE, fg.SLOT, 5) if rec.get("k") == fg.SLOT and rec["g"] == HYMN else rec
+                   for rec in guide_pull()]
+        verdict, measured = fg.guide_stack_points(load(records))
+        self.assertEqual(verdict, "FAIL")
+        self.assertIn("slot 5 Arcane (ranged)", measured)
+
+    def test_inoculated_counts_the_living_only(self):
+        records = [aura(35000, HYMN, 72103, 2) if rec.get("sp") == 72103 and rec["d"] == HYMN else rec
+                   for rec in guide_pull()]
+        self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:40 5/6"))
+        dead = [dict(rec, u=[row[:5] + [0.0] + row[6:] if row[0] == HYMN else row for row in rec["u"]])
+                if rec.get("e") == "snap" else rec for rec in records]
+        self.assertEqual(fg.inoculated_rows(load(dead)), [(40000, 5, 5)])
+
+    def test_aura_mastery_off_the_shadow_aura_fails(self):
+        records = [note(100, MEND, fg.RESIST, "frost") if rec.get("k") == fg.RESIST else rec for rec in guide_pull()]
+        self.assertEqual(fg.guide_covers(load(records)),
+                         ("FAIL", "0:40 Aura Mastery Mend (frost), Divine Sacrifice Shiv"))
+
+    def test_gastric_explosion_fails_the_swap(self):
+        records = guide_pull()
+        records.insert(-1, {"t": 60000, "e": "dmg", "s": BULWARK, "d": BULWARK, "sp": 72230, "a": 9000})
+        self.assertEqual(fg.guide_swap(load(records)), ("FAIL", "peak 9, 1 swap(s), Gastric Explosion"))
+
+    def test_externals_before_the_probe(self):
+        records = [rec for rec in guide_pull() if rec.get("k") != fg.EXTERNAL]
+        self.assertEqual(fg.guide_externals(load(records)), ("FAIL", "0:33 Pain Suppression, 1:13 none"))
+
+    def test_lines_without_their_mechanic(self):
+        records = guide_pull()
+        rows = fg.guide_rows(load(records[:3] + [records[-1]]))
+        self.assertEqual([verdict for _, _, verdict, _ in rows],
+                         ["FAIL", "FAIL", "n/a", "pass", "n/a", "n/a", "n/a", "n/a", "n/a"])
+        self.assertEqual(rows[0][3], "none cast")
 
 
 class Phases(unittest.TestCase):

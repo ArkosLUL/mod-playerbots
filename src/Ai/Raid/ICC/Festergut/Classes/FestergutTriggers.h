@@ -47,6 +47,15 @@ public:
     bool IsActive() override;
 };
 
+class IccFestergutTankExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc festergut tank external";
+
+    IccFestergutTankExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccFestergutBloatSwapTrigger : public Trigger
 {
 public:

@@ -64,6 +64,7 @@ struct FgState
     uint32 blightLast = 0;
     uint32 blightCycle = 0;
     std::unordered_map<ObjectGuid, uint32> minorSpent;
+    ObjectGuid externalBy;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;

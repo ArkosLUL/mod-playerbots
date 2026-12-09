@@ -148,6 +148,13 @@ bool IccFestergutCastTankDefensiveAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccFestergutTankExternalAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Unit* holder = GetFgTankExternal(botAI, spell);
+    return holder && botAI->CastSpell(spell, holder);
+}
+
 bool IccFestergutBloatSwapAction::Execute(Event /*event*/)
 {
     Creature* boss = GetFgBoss(botAI);

@@ -72,6 +72,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccFestergutTankExternalAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc festergut tank external";
+
+    IccFestergutTankExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccFestergutBloatSwapAction : public RaidDirectAttackAction
 {
 public:

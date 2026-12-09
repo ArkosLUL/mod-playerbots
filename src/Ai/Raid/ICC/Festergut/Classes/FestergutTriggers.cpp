@@ -32,6 +32,12 @@ bool IccFestergutPungentCoverTrigger::IsActive() { return GetFgPungentCover(botA
 
 bool IccFestergutTankDefensiveTrigger::IsActive() { return GetFgTankDefensive(botAI, "fg.defensive") != 0; }
 
+bool IccFestergutTankExternalTrigger::IsActive()
+{
+    std::string spell;
+    return GetFgTankExternal(botAI, spell) != nullptr;
+}
+
 bool IccFestergutBloatSwapTrigger::IsActive() { return IsFgSwapTaunter(botAI); }
 
 bool IccFestergutBloatClearTrigger::IsActive() { return IsFgBloatClear(botAI); }

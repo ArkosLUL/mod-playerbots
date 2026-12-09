@@ -21,6 +21,7 @@
     festergut.py <file> --vilegas     each Vile Gas: his stacks, how many stood past its range, its target,
                                       the players its gas hit
     festergut.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks of the Trade, by target
+    festergut.py <file> --guide       one line per video guide tactic: pass or FAIL against its rule, the value
     festergut.py <file> --cheats      this encounter's cheat uses
 
 What the generic views miss here:
@@ -74,6 +75,15 @@ What the generic views miss here:
   `--bursts` reads the 8 s after each; a tank death counts against the burst whose 8 s it fell in.
 - **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
   3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
+- **`fg.external` is the external a bot healer is due to put on the tank he is on**: `pain suppression` or
+  `guardian spirit`, one priest at a time while he has 3 Inhaled Blight and that tank carries none of them
+  nor Hand of Sacrifice; `none` otherwise.
+- **`--guide` checks the video guide's tactics**, each against the rule in its brackets. The stack points are
+  the far anchors' home slots, 4 and 5 on 25-man and 1 on 10-man, where the healers who stand still to cast
+  sit; their walk counts only while the anchor is home, so a goo flip doesn't fail it. The externals line
+  adds what `fg.external` called in each stretch, once a trace carries the key. The covers and the
+  raid heal are read off cast records from the Pungent Blight cast on, an Aura Mastery passing only from a
+  paladin whose `icc.aura` read `shadow`.
 """
 from __future__ import annotations
 
@@ -162,6 +172,23 @@ VILE_GAS = "Vile Gas"
 VILE_GAS_CASTS = (69240, 71218, 73019, 73020)
 VILE_GAS_PAST_YD = 5.0
 VILE_GAS_HIT_MS = 9000
+GUIDE_LUST_MS = 10000
+LUST = frozenset({"Heroism", "Bloodlust"})
+INOCULATED = (69291, 72101, 72102, 72103)
+INOCULATED_FULL = 3
+INOCULATED_PASS = 0.9
+GASTRIC_EXPLOSION = (72227, 72228, 72229, 72230)
+STACK_POINTS_25 = ((4, SPORESPOT), (5, SPORESPOT2))
+STACK_POINTS_10 = ((1, SPORESPOT),)
+PLANTED_WALK_MS = 1000
+EXTERNAL_CASTS = {33206: "Pain Suppression", 47788: "Guardian Spirit", 6940: "Hand of Sacrifice"}
+EXTERNALS = frozenset(EXTERNAL_CASTS.values())
+EXTERNAL = "fg.external"
+BUTTON_COVER_PASS = 0.75
+COVER_LATE_MS = 5000
+RAID_HEAL_MS = 8000
+RAID_HEALS = frozenset({"Divine Hymn", "Tranquility"})
+RESIST = "icc.aura"
 BOSS_REACH = 8.0
 REACH_PER_STACK = 0.2
 PLAYER_REACH = 1.5
@@ -977,6 +1004,265 @@ def show_redirects(trace: Trace) -> None:
               f"{row['holder']:>6}  {row['taker']:>5}  {row['tank']:>4}  {row['other']:>5}")
 
 
+def snap_at(trace: Trace, when: int) -> dict[int, list]:
+    snaps = frames(trace)
+    index = bisect.bisect_right([snap["t"] for snap in snaps], when) - 1
+    return {row[0]: row for row in snaps[index].get("u", [])} if index >= 0 else {}
+
+
+def clipped(spans: list[tuple[int, int]], low: int, high: int) -> int:
+    total, reach = 0, low
+    for start, stop in sorted(spans):
+        start, stop = max(start, reach), min(stop, high)
+        if stop > start:
+            total += stop - start
+            reach = stop
+    return total
+
+
+def aura_spans(trace: Trace, names: frozenset) -> dict[int, list[tuple[int, int]]]:
+    end = icc.pull_end(trace)
+    held: dict[tuple, int] = {}
+    out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if trace.spells.get(rec.get("sp"), "") not in names:
+            continue
+        key = (rec["d"], rec.get("sp"), rec.get("s"))
+        if rec.get("r"):
+            if key in held:
+                out[rec["d"]].append((held.pop(key), rec["t"]))
+        else:
+            held.setdefault(key, rec["t"])
+    for (guid, _, _), start in held.items():
+        out[guid].append((start, end))
+    return dict(out)
+
+
+def moving_ms(trace: Trace, guid: int, spans: list[tuple[int, int]]) -> int:
+    snaps = frames(trace)
+    total = 0
+    for snap, after in zip(snaps, snaps[1:]):
+        if not any(start <= snap["t"] < stop for start, stop in spans):
+            continue
+        row = next((row for row in snap.get("u", []) if row[0] == guid), None)
+        if row and len(row) > MOVING and row[MOVING]:
+            total += after["t"] - snap["t"]
+    return total
+
+
+def guide_lust(trace: Trace) -> tuple[str, str]:
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], trace.spells.get(rec.get("sp"), "")) for rec in trace.of("cast")
+                   if rec.get("s") in roster and trace.spells.get(rec.get("sp"), "") in LUST)
+    if not casts:
+        return "FAIL", "none cast"
+    when, name = casts[0]
+    return ("pass" if when <= GUIDE_LUST_MS else "FAIL"), f"{name} {clock(when)}"
+
+
+def stack_point_rows(trace: Trace) -> list[dict]:
+    end = icc.pull_end(trace)
+    seats = holder_spans(trace, SLOT, end)
+    windows = spore_windows(trace)
+    points = STACK_POINTS_25 if trace.header.get("diff") in TWENTY_FIVE else STACK_POINTS_10
+    rows = []
+    for slot, key in points:
+        held = {guid: sum(stop - start for value, start, stop in spans if value == str(slot))
+                for guid, spans in seats.items()}
+        guid = max((guid for guid in held if held[guid]), key=lambda guid: held[guid], default=None)
+        home = [(start, stop) for value, start, stop in latch_spans(trace, key, end) if value == "1"]
+        spans = [(max(low, start), min(high, stop)) for low, high in windows for start, stop in home
+                 if max(low, start) < min(high, stop)]
+        rows.append({"slot": slot, "guid": guid, "walked": moving_ms(trace, guid, spans) if guid else 0,
+                     "windows": sum(1 for low, high in windows if any(start < high and stop > low
+                                                                    for start, stop in home))})
+    return rows
+
+
+def guide_stack_points(trace: Trace) -> tuple[str, str]:
+    rows = stack_point_rows(trace)
+    seated = all(row["guid"] and trace.role(row["guid"]) == "heal" for row in rows)
+    windows = sum(row["windows"] for row in rows)
+    walked = sum(row["walked"] for row in rows) / windows if windows else 0.0
+    named = ", ".join(f"slot {row['slot']} {trace.name(row['guid'])} ({trace.role(row['guid'])})" if row["guid"]
+                      else f"slot {row['slot']} nobody" for row in rows)
+    verdict = "pass" if seated and walked < PLANTED_WALK_MS else "FAIL"
+    return verdict, f"{named}; walked {walked / 1000:.1f} s a window on the home anchor"
+
+
+def inoculated_rows(trace: Trace) -> list[tuple[int, int, int]]:
+    roster = roster_guids(trace)
+    records = sorted((rec["t"], rec["d"], 0 if rec.get("r") else int(rec.get("st") or 1))
+                     for rec in trace.of("aura") if rec.get("sp") in INOCULATED)
+    out = []
+    for when in pungent_casts(trace):
+        stacks: dict[int, int] = {}
+        for at, guid, count in records:
+            if at > when:
+                break
+            stacks[guid] = count
+        living = [guid for guid, row in snap_at(trace, when).items() if guid in roster and row[HP] > 0]
+        out.append((when, len(living), sum(1 for guid in living if stacks.get(guid, 0) >= INOCULATED_FULL)))
+    return out
+
+
+def guide_inoculated(trace: Trace) -> tuple[str, str]:
+    rows = inoculated_rows(trace)
+    if not rows:
+        return "n/a", "no Pungent Blight cast"
+    full = all(living and stacked >= INOCULATED_PASS * living for _, living, stacked in rows)
+    return ("pass" if full else "FAIL"), ", ".join(f"{clock(when)[:4]} {stacked}/{living}"
+                                                    for when, living, stacked in rows)
+
+
+def guide_swap(trace: Trace) -> tuple[str, str]:
+    peaks = peak_stacks(trace, GASTRIC_BLOAT)
+    peak = max(peaks.values(), default=0)
+    exploded = any(rec.get("sp") in GASTRIC_EXPLOSION for rec in trace.of("cast", "dmg"))
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    tanks = [victim for victim, _, _ in (victim_runs(trace, bosses[0]) if bosses else [])
+             if victim and trace.role(victim) == "tank"]
+    swaps = sum(1 for before, after in zip(tanks, tanks[1:]) if before != after)
+    value = f"peak {peak}, {swaps} swap(s)" + (", Gastric Explosion" if exploded else "")
+    return ("pass" if peak <= BLOAT_SWAP and not exploded else "FAIL"), value
+
+
+def button_cover_rows(trace: Trace) -> list[tuple[int, float]]:
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    spans = aura_spans(trace, TANK_BUTTONS | EXTERNALS)
+    out = []
+    for row in major_rows(trace):
+        start, stop = row["start"], row["stop"]
+        covered = sum(clipped(spans.get(victim, []), max(low, start), min(high, stop))
+                      for victim, low, high in runs if victim and trace.role(victim) == "tank")
+        out.append((start, covered / (stop - start) if stop > start else 0.0))
+    return out
+
+
+def guide_buttons(trace: Trace) -> tuple[str, str]:
+    rows = button_cover_rows(trace)
+    if not rows:
+        return "n/a", "never at 3 Inhaled Blight"
+    verdict = "pass" if all(share >= BUTTON_COVER_PASS for _, share in rows) else "FAIL"
+    return verdict, ", ".join(f"{clock(start)[:4]} {100 * share:.0f}%" for start, share in rows)
+
+
+def external_rows(trace: Trace) -> list[tuple[int, list[str], list[str] | None]]:
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], rec.get("tgt"), EXTERNAL_CASTS[rec["sp"]]) for rec in trace.of("cast")
+                   if rec.get("s") in roster and rec.get("sp") in EXTERNAL_CASTS)
+    calls = holder_spans(trace, EXTERNAL, icc.pull_end(trace)) if EXTERNAL in emitted_keys(trace) else None
+    out = []
+    for row in major_rows(trace):
+        low, high = row["start"] - WINDOW_LEAD_MS, row["stop"]
+        names = [name for when, target, name in casts if low <= when <= high
+                 and target == next((victim for victim, since, _ in reversed(runs) if since <= when), None)]
+        called = None if calls is None else sorted({value for spans in calls.values() for value, start, stop in spans
+                                                    if value != "none" and start < high and stop > low})
+        out.append((row["start"], names, called))
+    return out
+
+
+def guide_externals(trace: Trace) -> tuple[str, str]:
+    rows = external_rows(trace)
+    if not rows:
+        return "n/a", "never at 3 Inhaled Blight"
+
+    def named(start: int, names: list[str], called: list[str] | None) -> str:
+        text = f"{clock(start)[:4]} {' + '.join(names) or 'none'}"
+        if called is None:
+            return text
+        return text + (f" (called {' + '.join(called)})" if called else " (none called)")
+
+    verdict = "pass" if all(names for _, names, _ in rows) else "FAIL"
+    return verdict, ", ".join(named(*row) for row in rows)
+
+
+def cover_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    schools = holder_spans(trace, RESIST, icc.pull_end(trace))
+    casts = sorted((rec["t"], rec.get("s"), trace.spells.get(rec.get("sp"), "")) for rec in trace.of("cast")
+                   if rec.get("s") in roster)
+
+    def school(guid: int, when: int) -> str:
+        return next((value for value, start, stop in schools.get(guid, []) if start <= when < stop), "none")
+
+    def casters(name: str, low: int, high: int) -> list[int]:
+        return list(dict.fromkeys(guid for at, guid, cast in casts if cast == name and low <= at <= high))
+
+    out = []
+    for when in pungent_casts(trace):
+        out.append({"t": when,
+                    "mastery": [(guid, school(guid, when))
+                                for guid in casters("Aura Mastery", when, when + COVER_LATE_MS)],
+                    "sacrifice": casters("Divine Sacrifice", when, when + COVER_LATE_MS),
+                    "heals": [name for at, _, name in casts
+                              if name in RAID_HEALS and when <= at <= when + RAID_HEAL_MS]})
+    return out
+
+
+def guide_covers(trace: Trace) -> tuple[str, str]:
+    rows = cover_rows(trace)
+    if not rows:
+        return "n/a", "no Pungent Blight cast"
+    shadow = all(any(held == "shadow" for _, held in row["mastery"]) and row["sacrifice"] for row in rows)
+
+    def named(row: dict) -> str:
+        parts = [f"Aura Mastery {trace.name(guid)} ({held})" for guid, held in row["mastery"]]
+        parts += [f"Divine Sacrifice {trace.name(guid)}" for guid in row["sacrifice"]]
+        return f"{clock(row['t'])[:4]} {', '.join(parts) or 'nothing'}"
+
+    return ("pass" if shadow else "FAIL"), "; ".join(named(row) for row in rows)
+
+
+def guide_raid_heals(trace: Trace) -> tuple[str, str]:
+    rows = cover_rows(trace)
+    if not rows:
+        return "n/a", "no Pungent Blight cast"
+    verdict = "pass" if all(row["heals"] for row in rows) else "FAIL"
+    return verdict, ", ".join(f"{clock(row['t'])[:4]} {' + '.join(dict.fromkeys(row['heals'])) or 'none'}"
+                              for row in rows)
+
+
+def guide_vile_gas(trace: Trace) -> tuple[str, str]:
+    rows = vile_gas_rows(trace)
+    if not rows:
+        return "n/a", "no Vile Gas cast"
+    worst = max(row["hit"] for row in rows)
+    shared = sum(1 for row in rows if row["hit"] > 1)
+    return ("pass" if worst <= 1 else "FAIL"), f"{len(rows)} cast(s), {shared} hit more than one, most {worst}"
+
+
+GUIDE = (
+    ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
+    ("stack points planted", f"a healer on each, under {PLANTED_WALK_MS / 1000:.1f} s walked a window",
+     guide_stack_points),
+    ("Inoculated at Pungent Blight", f"{100 * INOCULATED_PASS:.0f}% of the living at {INOCULATED_FULL}",
+     guide_inoculated),
+    ("swap before 10 Gastric Bloat", f"peak {BLOAT_SWAP} or under, no explosion", guide_swap),
+    ("tank buttons at 3 Inhaled", f"{100 * BUTTON_COVER_PASS:.0f}% of each stretch covered", guide_buttons),
+    ("externals at 3 Inhaled", "one on the holder each stretch", guide_externals),
+    ("Pungent Blight covers", "Aura Mastery on shadow and Divine Sacrifice each cast", guide_covers),
+    ("raid heal after Pungent", f"Divine Hymn or Tranquility within {RAID_HEAL_MS // 1000} s", guide_raid_heals),
+    ("Vile Gas spread", "one player a cast", guide_vile_gas),
+)
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n")
+    for name, rule, verdict, measured in guide_rows(trace):
+        print(f"    {name:<29} {verdict:<4}  [{rule}] {measured}")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -1015,6 +1301,7 @@ SECTIONS = (
     ("vilegas", "each Vile Gas: his stacks, how many stood past its range, its target and the players hit",
      show_vile_gas),
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
+    ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("race", "vilegas", "bursts")

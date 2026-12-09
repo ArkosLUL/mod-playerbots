@@ -118,13 +118,15 @@ definition alone:
   Gunship tick a `star`, between pulls too (table above); a bot none of them reaches keeps what the old
   code set.
 - hooks: a row in `HookRows()` (`Shared/ICCSeams.cpp`), `{&Icc<Stem>Definition, burstWindow,
-  openerBosses, resistSchools, fireWantsMastery}`, unused hooks null, the functions in the stem's
-  helpers. Only the first row whose definition is live is asked, so none answers between pulls.
+  openerBosses, resistSchools, fireWantsMastery, shadowWantsMastery}`, unused hooks null, the functions
+  in the stem's helpers. Only the first row whose definition is live is asked, so none answers between
+  pulls.
   `burstWindow` feeds `icc burst window` (`RaidBurstWindow.h`), which with no row lets
   every burst through. `openerBosses` feeds the opener (`RaidOpener.h`, `icc.opener`): a DPS bot holds
   its damage on a listed boss until a group tank has held it 2 s, or 5 s after it came into combat.
-  `resistSchools` and `fireWantsMastery` feed the aura election (`RaidResistAura.h`, `icc.aura`): one
-  bot paladin per wanted fire, frost or shadow school, the nature hunter's Aspect of the Wild, and the
+  `resistSchools`, `fireWantsMastery` and `shadowWantsMastery` feed the aura election (`RaidResistAura.h`,
+  `icc.aura`): one bot paladin per wanted fire, frost or shadow school, one knowing Aura Mastery first
+  where its school's hook says so, the nature hunter's Aspect of the Wild, and the
   hold rules keep each holder's own auras or aspects off. The aura slot is exclusive, so a paladin's own
   buff strategy would take it back on the next GCD; the hold also lists the resistance auras, which the
   raise action casts outside the queue, and for the hunter every aspect, since a vetoed node still pushes
@@ -132,7 +134,8 @@ definition alone:
   nor note.
   Rows: Marrowgar's opener (boss 36612), Deathwhisper's burst window (lust waits for phase 2),
   Saurfang's opener (boss 37813) and burst window (lust waits for Frenzy), Festergut's opener (boss
-  36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight), Putricide's opener
+  36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight) with Aura Mastery
+  wanted on shadow, Putricide's opener
   (boss 36678),
   burst window (lust waits for phase 3) and resist schools (shadow), the council's opener (Valanar
   37970), burst window (lust in Keleseth's empowered phase) and resist schools (shadow and fire), the
