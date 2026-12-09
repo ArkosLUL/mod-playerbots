@@ -351,3 +351,76 @@ Bone Slice resumed 18 of 51 → 5 of 54, swings during one 15 → 5, held 135 �
 60 s, deaths in a phase's first 25 s from 180 39 → 11 (60/300 3 → 5); no
 tank channelled Ritual of Souls past the engage (1 on `98994c87b`); no tank
 died to Coldflame. 25h clean A 9 → 10, C 9 → 10; B 7 → 6 from the engage.
+
+## Round 6 (10-man check, build `42a171ef9`)
+
+**Read:** `w139-lord-marrowgar-10n-job11.md`, `w139-lord-marrowgar-10h-job12.md`
+(30 valid pulls each); `w138-lord-marrowgar-25h-job2.md` and `-25n-job1.md`
+for the r5 verdict and the 25-man done call (`71b843665`). All 60 10-man
+traces scanned for deaths with duty, phase and Impaled at death, swings at a
+non-tank with both tanks up, Impaled spans by duty and phase (25h for
+comparison), who targeted each spike; icch28 (`631_482_…483`) rogue and main
+tank timelines 0:00-0:30, damage dealt by member at 5/10/15/20 s in icch7,
+icch9, icch10, icch15, icch28; spike and boss `unit` max health at 10N, 25N,
+10H, 25H; `--stance` on every B pull of w138 25h, w139 10h and 10n.
+
+**Deaths:** 10n: 1 (iccn27 disc priest 0:23, Bone Slice after a rogue took
+him at 0:16). 10h: Impaled 61, Coldflame 51, Bone Slice 51, Bone Storm 16,
+own Impale 1, his melee 1. Wipes: icch28 A rogue took him 0:22, both healers
+dead to Bone Slice by 0:29; icch9 C rogue 0:14, both healers dead by 0:34;
+icch10 A rogue 0:17, disc priest dead 0:21, then Impaled and storm deaths;
+icch24 C rogue 0:21, disc priest dead 0:21, then Impaled deaths; icch19 A
+rogue 0:14 (no death), storm Coldflame on two at 1:05, Impaled; icch25 A
+Impaled deaths, both healers by 2:41, tanks from 3:04; icch29 B disc priest
+splashed 2:07, storm
+and Impaled; icch6, icch27 C Impaled cascades; icch30 C Coldflame on Impaled
+bots. Not clean kills: icch14 B 8 (rogue 0:18), icch26 B 7 (storm, bait
+spikes), icch3 C 7 (Coldflame on Impaled), icch12 C 10 (bait spikes 15.7 s,
+39.7 s).
+
+**Picked first, a plan question:** 10H spikes. Impaled was on 121 of the
+181 dead. Normal-phase bait spikes: 117, median 11.0 s, 96 over 8 s, 19 died
+on the spike (10n 68, 5.0 s, none; 25h 299, 6.1 s, 3). Per bait spike only
+the other ranged target it (`lm.spike` `far`, mostly 85-100% of the span);
+every melee holds `boss`, 11-58 yd off (most 25-35). Spike health 113,400 at
+10H against 39,060
+at 10N; 25H has the same 113,400 with 19 damage dealers. The targeting rule
+(`GetLmTarget`, `MarrowgarTargets.cpp:111` on HEAD: melee within 10 yd only)
+works as written, so the lever is who takes a bait's spike: question in
+State.
+
+**Picked second, a bug:** the engage threat. The strategy means the tanks to
+hold him; no damage dealer has a brake (`GetLmTarget` returned him whatever
+its threat, `MarrowgarTargets.cpp:159`, `:193`; `docs/engine/pitfalls.md:723`).
+icch28: rogue Icieaf's Tricks held on the main tank 0:01.7-0:07.7, Heroism at
+0:05.2, Killing Spree 0:10.9; by 0:20 it had dealt 389k against the paladin
+main tank's 44k and the DK off-tank's 33k (icch10 411k / 35k, icch9 262k /
+31k); his target turned to it at 0:21.805, the first swing 0:22.018 took the
+disc priest beside it from 100% (32,292), the holy paladin died 0:29.555. 25h
+on `71b843665` shows none (more redirects at 25).
+
+**Fix (bug):** threat brake for damage dealer bots, the
+`docs/raids/README.md` pattern: `UpdateBrake` (`MarrowgarTargets.cpp`, run in
+the tick) holds a bot at 90% of the top living tank's threat on him, frees it
+under 80% (`lm.brake`); `GetLmTarget` then gives a spike if one is in reach,
+else nothing (`lm.spike` `brake`); `icc lm brake stop` (`ACTION_RAID + 5.5`)
+drops the swing, auto-repeat and current target on him, and Blade Flurry or
+Sweeping Strikes (they carry its hits on a spike beside him onto him);
+`icc lm brake` multiplier zeroes spells and melee at him, and area spells and
+Killing Spree cast from or aimed within 20.25 yd of him;
+`icc lm brake hold` blocks the generic pickers. Every difficulty: the threat
+race is not heroic-only. Reader: `--brake` (spans, swings at a non-tank with
+every tank alive), and `--slices` counts those swings apart; tests.
+Marrowgar files and its reader only; no shared code.
+
+**Next window should show:** 10h `--brake` with no swing at a non-tank while
+both tanks live (39 on `42a171ef9`) and no healer dead before 0:40; brake
+spans on the rogue in the first 30 s; 10n still 8+ clean per design; 25n and
+25h still passing when next pulled.
+
+**Previous fix (r5, warrior tanks take Defensive Stance first):** worked.
+Every warrior main tank had it within 0.04 s at 25h (`71b843665`) and within
+0.11 s at 10h and 10n (`42a171ef9`), no plain swing before it; no B main tank
+died out of it at 25h (icch20's died in it to the first Bone Slice at 0:10;
+before, 5 of 40 died at 0:06 out of it); 25h B 6 → 8
+clean, A 10, C 9: the 25-man done rule is met.

@@ -19,6 +19,8 @@
                                         in the pull, and his plain swings on it before then
     lord_marrowgar.py <file> --brake    each damage dealer the threat brake held off him, and his swings
                                         at a non-tank with every tank alive
+    lord_marrowgar.py <file> --guide    one line per video guide tactic: what the pull measured, PASS or
+                                        FAIL, and the rule
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -44,9 +46,19 @@ What the generic views miss here:
   each storm ends, so a window opens 10 s into every `normal` phase span. `lm.defensive` is the button
   a main tank or off-tank was offered then: a cast name, `covered` once one runs, `none` with nothing
   ready, `idle` outside a window. The casts themselves are the `cast` rows.
-- **`icc.cover` is the deal, not the cast**: one holder per raid cooldown, written when a window of
-  three Bone Storm ticks is about to start (3 s before it). Anti-Magic Zone is never cast, Bone Storm
-  being physical.
+- **`lm.cover` is the deal, not the cast**: one holder for one 6 s window of three Bone Storm ticks,
+  written 1.5 s before it and erased (`0`) when the next window is dealt or the storm ends. Each of
+  Divine Sacrifice, Divine Hymn, Tranquility and Aura Mastery is dealt at most once a storm, the late
+  windows first when there are fewer ready than windows. Traces before it carry `icc.cover`, the
+  shared threshold deal; `--covers` reads both.
+- **`icc.personal` is a non-tank's personal save in a storm window**: a cast name or `healthstone`,
+  `none` with nothing worth casting, `channel` while it channels a raid cooldown, `covered` while one
+  of its own runs.
+- **`--guide` grades the pull against the video guide**, one line per tactic, `n/a` when the pull
+  never met the tactic's condition. A Bone Storm tick a hunter deflects under Deterrence leaves no
+  `dmg` row, so its line counts the ticks that still landed, and only for a soak he came within
+  10 yd of. Heroism reads the main tank from the samples either side of the cast, as it walks in.
+  A personal save counts once the bot casts what `icc.personal` offered it.
 - **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
@@ -75,7 +87,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
-from raidobs.geometry import dist2, track  # noqa: E402
+from raidobs.geometry import anchor, dist2, radius, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
 from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -91,7 +103,10 @@ SPIKE = "lm.spike"
 DODGE = "lm.dodge"
 DEFENSIVE = "lm.defensive"
 HUMAN_CALL = "lm.humancall"
-COVER = "icc.cover"
+COVER = "lm.cover"
+OLD_COVER = "icc.cover"
+PERSONAL = "icc.personal"
+PERSONAL_IDLE = frozenset({"none", "channel", "covered"})
 BRAKE = "lm.brake"
 # Berserk, and when Bone Slice resumes after the engage and after a storm (EVENT_ENABLE_BONE_SLICE)
 BERSERK_MS = 600000
@@ -101,7 +116,7 @@ WINDOW_LEAD_MS = 1500
 WINDOW_SPAN_MS = 7000
 # a cover cast counts for a storm from this long before it starts
 COVER_LEAD_MS = 3000
-# icc.cover values, RaidCover's order
+# lm.cover and icc.cover values, RaidCover's order
 COVER_KINDS = {1: "aura mastery", 2: "divine sacrifice", 3: "anti magic zone", 4: "divine hymn", 5: "tranquility"}
 # cast names, any rank; Divine Guardian is Divine Sacrifice's proc
 RAID_COVERS = frozenset({"Aura Mastery", "Divine Sacrifice", "Divine Guardian", "Anti-Magic Zone", "Divine Hymn",
@@ -127,9 +142,37 @@ AWAY_LIMIT = 8
 DEATH_LEAD_MS = 4000
 PHASE_DEATH_SPAN_MS = 25000
 DUTIES = {"1": "main tank", "2": "off-tank", "3": "inside", "4": "bait"}
+DUTY_BAIT = "4"
 ANCHOR_SLOTS = {"1": "180", "2": "60", "3": "300"}
 STORM_STANDS = ("anchor", "stack")
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
+RAID_25 = frozenset({1, 3})
+PASS, FAIL, NONE = "PASS", "FAIL", "n/a"
+LUSTS = frozenset({"Heroism", "Bloodlust"})
+LUST_EARLIEST_MS = 5000
+LUST_LATEST_MS = 15000
+FROST_AURAS = frozenset({19888, 19897, 19898, 27152, 48945})
+COLDFLAME = frozenset({69146, 70823, 70824, 70825})
+FROST_SHARE = 0.9
+BONE_STORM_HITS = frozenset({69075, 70834, 70835, 70836})
+DETERRENCE = 19263
+HUNTER = 3
+PALADIN = 2
+WRATH = "Avenging Wrath"
+WRATH_COOLDOWN_MS = 180000
+COVER_RUNS_MS = {"Divine Sacrifice": 6000, "Divine Guardian": 6000, "Aura Mastery": 6000, "Divine Hymn": 8000,
+                 "Tranquility": 8000}
+COVER_GAP_MS = 2000
+LOW_PCT = 25.0
+PERSONAL_SHARE = 0.75
+PERSONAL_LEAD_MS = 3000
+PERSONAL_LATE_MS = 1000
+PERSONAL_CAST_MS = 1000
+SLICE_SHARED = 0.9
+STACK_REACH = 8.0
+RECENTRE_LIMIT = 8.0
+SPIKE_MEDIAN_MS = 8000
+BAIT_COUNTS = {True: (6, 8), False: (3, 3)}
 
 
 def pull_end(trace: Trace) -> int:
@@ -215,6 +258,11 @@ class Samples:
         times = self.times.get(guid, [])
         index = bisect.bisect_right(times, when)
         return self.rows[guid][index - 1] if index else None
+
+    def after(self, guid: int, when: int):
+        times = self.times.get(guid, [])
+        index = bisect.bisect_left(times, when)
+        return self.rows[guid][index] if index < len(times) else None
 
 
 def swings(trace: Trace, boss: int) -> list[tuple[int, list[dict]]]:
@@ -482,7 +530,9 @@ def show_spikes(trace: Trace) -> None:
         print(f"  {value:<8} {names(trace, held[value])}")
 
 
-def impaled(trace: Trace) -> list[tuple[int, int, int]]:
+def aura_spans(trace: Trace, spells: frozenset) -> list[tuple[int, int, int]]:
+    """`(guid, start, stop)` per roster member and caster holding one of `spells`: from the aura to its
+    removal, else to the member's death or the pull's end."""
     roster = roster_guids(trace)
     deaths = collections.defaultdict(list)
     for rec in trace.of("death"):
@@ -491,7 +541,7 @@ def impaled(trace: Trace) -> list[tuple[int, int, int]]:
     opened: dict[tuple[int, int], int] = {}
     spans = []
     for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
-        if rec.get("sp") != IMPALED or rec.get("d") not in roster:
+        if rec.get("sp") not in spells or rec.get("d") not in roster:
             continue
         key = (rec["d"], rec.get("s"))
         if not rec.get("r"):
@@ -502,6 +552,10 @@ def impaled(trace: Trace) -> list[tuple[int, int, int]]:
         stop = min((when for when in deaths[guid] if when >= start), default=end)
         spans.append((guid, start, stop))
     return sorted(spans, key=lambda span: (span[1], span[0]))
+
+
+def impaled(trace: Trace) -> list[tuple[int, int, int]]:
+    return aura_spans(trace, frozenset({IMPALED}))
 
 
 def impaled_by_role(trace: Trace) -> dict[str, list[tuple[int, int, int]]]:
@@ -590,7 +644,8 @@ def show_covers(trace: Trace) -> None:
         print("  no Bone Storm in this pull")
         return
     casts = casts_named(trace, RAID_COVERS)
-    deals = [rec for rec in notes(trace, COVER) if str(rec.get("txt", "")).isdigit() and int(rec["txt"])]
+    deals = sorted((rec for key in (COVER, OLD_COVER) for rec in notes(trace, key)
+                    if str(rec.get("txt", "")).isdigit() and int(rec["txt"])), key=lambda rec: rec["t"])
     for index, (start, stop) in enumerate(spans, 1):
         low = start - COVER_LEAD_MS
         raid = [cast for cast in casts if low <= cast[0] <= stop]
@@ -721,6 +776,307 @@ def show_brake(trace: Trace) -> None:
         print(f"    ... {len(loose) - AWAY_LIMIT} more")
 
 
+class GuideLine(NamedTuple):
+    tactic: str
+    value: str
+    verdict: str
+    rule: str
+
+
+def roster_classes(trace: Trace) -> dict[int, int]:
+    return {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+
+
+def holds(spans: list[tuple[int, int, int]], guid: int, when: int) -> bool:
+    return any(owner == guid and start <= when < stop for owner, start, stop in spans)
+
+
+def coldflame_ticks(trace: Trace, guids=None) -> list[dict]:
+    roster = roster_guids(trace) if guids is None else guids
+    return [rec for rec in trace.of("dmg") if rec.get("sp") in COLDFLAME and rec.get("d") in roster]
+
+
+def storm_soaks(trace: Trace, start: int, stop: int) -> set[int]:
+    held = anchors(trace, start, stop)
+    return held.get(ANCHOR_SLOTS["2"], set()) | held.get(ANCHOR_SLOTS["3"], set())
+
+
+def verdict(ok: bool) -> str:
+    return PASS if ok else FAIL
+
+
+def guide_heroism(trace: Trace) -> GuideLine:
+    parked = radius("LM_LUST_TANK_PARKED")
+    rule = (f"from {LUST_EARLIEST_MS // 1000} s with the main tank within {parked:g} yd of its spot, or from "
+            f"{LUST_LATEST_MS // 1000} s")
+    casts = casts_named(trace, LUSTS)
+    if not casts:
+        return GuideLine("heroism", "none cast", NONE, rule)
+    when, _, name = casts[0]
+    tank = next((guid for guid, value in holders_at(trace, DUTY, when).items() if value == "1"), None)
+    samples = Samples(trace, {tank}) if tank is not None else None
+    rows = [row for row in (samples.at(tank, when), samples.after(tank, when)) if row] if samples else []
+    spot = anchor("ICC_LM_TANK_SPOT")[:2]
+    off = min((dist2(row[1:3], spot) for row in rows), default=None)
+    ok = when >= LUST_LATEST_MS or (when >= LUST_EARLIEST_MS and off is not None and off <= parked)
+    return GuideLine("heroism", f"{name} {clock(when)}, main tank {yards(off)} off its spot", verdict(ok), rule)
+
+
+def guide_slice_shared(trace: Trace) -> GuideLine:
+    rule = f"{SLICE_SHARED:.0%} of his swings at a tank find the other tank within {SLICE_RADIUS:g} yd"
+    report = slice_report(trace)
+    total = report["near"] + len(report["away"])
+    if not total:
+        return GuideLine("slice shared", "no swing at a tank", NONE, rule)
+    return GuideLine("slice shared", f"{report['near']} of {total}", verdict(report["near"] >= SLICE_SHARED * total),
+                     rule)
+
+
+def guide_slice_clear(trace: Trace) -> GuideLine:
+    rule = f"no non-tank hit by a swing at a tank, so nobody else within {SLICE_RADIUS:g} yd of it"
+    report = slice_report(trace)
+    if not report["near"] + len(report["away"]):
+        return GuideLine("slice clear", "no swing at a tank", NONE, rule)
+    hits, kills = report["splash"]
+    return GuideLine("slice clear", f"{hits} non-tank hit(s), {kills} killed", verdict(not hits), rule)
+
+
+def guide_stack(trace: Trace) -> GuideLine:
+    rule = f"no Coldflame tick on an inside bot within {STACK_REACH:g} yd of him, off a spike, in a normal phase"
+    inner = duties(trace).get(DUTIES["3"], set())
+    boss = boss_of(trace)
+    if not inner or boss is None:
+        return GuideLine("stack inside", "nobody inside", NONE, rule)
+    normal = [(start, stop) for value, start, stop in phase_steps(trace) if value == NORMAL]
+    spiked = impaled(trace)
+    samples = Samples(trace, inner | {boss})
+
+    def stacked(rec: dict) -> bool:
+        me, him = samples.at(rec["d"], rec["t"]), samples.at(boss, rec["t"])
+        return bool(me and him) and dist2(me[1:3], him[1:3]) <= STACK_REACH and not holds(spiked, rec["d"], rec["t"])
+
+    ticks = [rec for rec in coldflame_ticks(trace, inner)
+             if any(start <= rec["t"] < stop for start, stop in normal) and stacked(rec)]
+    return GuideLine("stack inside", f"{len(ticks)} tick(s) on {len({rec['d'] for rec in ticks})} bot(s)",
+                     verdict(not ticks), rule)
+
+
+def guide_baits(trace: Trace) -> GuideLine:
+    low, high = BAIT_COUNTS[trace.header.get("diff") in RAID_25]
+    rule = f"{low}-{high} baits at range" if low != high else f"{low} baits at range"
+    count = sum(1 for value in holders_at(trace, DUTY, LUST_EARLIEST_MS).values() if value == DUTY_BAIT)
+    return GuideLine("baits at range", str(count), verdict(low <= count <= high), rule)
+
+
+def guide_frost(trace: Trace) -> GuideLine:
+    rule = f"{FROST_SHARE:.0%} of Coldflame ticks land on a member under a Frost Resistance Aura"
+    ticks = coldflame_ticks(trace)
+    if not ticks:
+        return GuideLine("frost aura", "no Coldflame tick", NONE, rule)
+    spans = aura_spans(trace, FROST_AURAS)
+    under = sum(1 for rec in ticks if holds(spans, rec["d"], rec["t"]))
+    total = sum(rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0) for rec in ticks)
+    resisted = sum(rec.get("rs", 0) for rec in ticks) / total if total else 0.0
+    return GuideLine("frost aura", f"{under} of {len(ticks)} ticks under it, {resisted:.0%} resisted",
+                     verdict(under >= FROST_SHARE * len(ticks)), rule)
+
+
+def guide_spikes(trace: Trace) -> GuideLine:
+    rule = f"Impaled median at most {seconds(SPIKE_MEDIAN_MS)}"
+    spans = impaled(trace)
+    if not spans:
+        return GuideLine("spikes", "nobody Impaled", NONE, rule)
+    median = statistics.median(stop - start for _, start, stop in spans)
+    return GuideLine("spikes", f"median {seconds(median)} over {len(spans)}", verdict(median <= SPIKE_MEDIAN_MS),
+                     rule)
+
+
+def guide_healer_spikes(trace: Trace) -> GuideLine:
+    rule = "a healer's spike dies no later than the others, by median"
+    split = impaled_by_role(trace)
+    if not split["healers"] or not split["others"]:
+        return GuideLine("healer spikes", "no healer and other spikes to compare", NONE, rule)
+    medians = {label: statistics.median(stop - start for _, start, stop in spans) for label, spans in split.items()}
+    return GuideLine("healer spikes", f"healers {seconds(medians['healers'])}, others {seconds(medians['others'])}",
+                     verdict(medians["healers"] <= medians["others"]), rule)
+
+
+def guide_soaks(trace: Trace) -> GuideLine:
+    rule = "the 60 and 300 anchors go to hunters, as many as the raid has alive, up to two"
+    spans = storms(trace)
+    if not spans:
+        return GuideLine("hunter soaks", "no Bone Storm", NONE, rule)
+    classes = roster_classes(trace)
+    parts = []
+    ok = True
+    for index, (start, stop) in enumerate(spans, 1):
+        hunters = {guid for guid in holders_at(trace, DUTY, start) if classes.get(guid) == HUNTER}
+        soaks = storm_soaks(trace, start, stop)
+        got = len(soaks & hunters)
+        ok = ok and got >= min(2, len(hunters))
+        parts.append(f"{index}: {got} of {len(soaks)} with {len(hunters)} alive")
+    return GuideLine("hunter soaks", "; ".join(parts), verdict(ok), rule)
+
+
+def guide_deterrence(trace: Trace) -> GuideLine:
+    reach = radius("LM_STORM_FULL_TICK")
+    rule = (f"every hunter soak he comes within {reach:g} yd of uses Deterrence that storm, at most one Bone Storm "
+            f"tick landing under each")
+    classes = roster_classes(trace)
+    boss = boss_of(trace)
+    spans = storms(trace)
+    hunters = {guid for start, stop in spans for guid in storm_soaks(trace, start, stop)
+               if classes.get(guid) == HUNTER}
+    if boss is None or not hunters:
+        return GuideLine("deterrence", "no hunter soak", NONE, rule)
+    samples = Samples(trace, hunters | {boss})
+    deterred = aura_spans(trace, frozenset({DETERRENCE}))
+    hits = [rec for rec in trace.of("dmg") if rec.get("sp") in BONE_STORM_HITS]
+
+    def reached(guid: int, start: int, stop: int) -> bool:
+        for row in samples.rows.get(boss, []):
+            mine_row = samples.at(guid, row[0]) if start <= row[0] < stop else None
+            if mine_row and dist2(mine_row[1:3], row[1:3]) <= reach:
+                return True
+        return False
+
+    soaks = used = landed = 0
+    for start, stop in spans:
+        for guid in storm_soaks(trace, start, stop):
+            if classes.get(guid) != HUNTER or not reached(guid, start, stop):
+                continue
+            soaks += 1
+            mine = [(low, high) for owner, low, high in deterred
+                    if owner == guid and low < stop and high > start - COVER_LEAD_MS]
+            used += bool(mine)
+            landed += sum(1 for rec in hits
+                          if rec.get("d") == guid and any(low <= rec["t"] < high for low, high in mine))
+    if not soaks:
+        return GuideLine("deterrence", "he reached no hunter soak", NONE, rule)
+    return GuideLine("deterrence", f"{used} of {soaks} soak storms, {landed} tick(s) under it",
+                     verdict(used == soaks and landed <= used), rule)
+
+
+def guide_covers(trace: Trace) -> GuideLine:
+    rule = (f"each storm casts a raid cooldown and keeps one running from the first to its end, no gap over "
+            f"{seconds(COVER_GAP_MS)}")
+    spans = storms(trace)
+    if not spans:
+        return GuideLine("storm covers", "no Bone Storm", NONE, rule)
+    casts = casts_named(trace, RAID_COVERS)
+    parts = []
+    ok = True
+    for index, (start, stop) in enumerate(spans, 1):
+        runs = sorted((max(when, start), min(when + COVER_RUNS_MS.get(name, 0), stop)) for when, _, name in casts
+                      if start - COVER_LEAD_MS <= when <= stop)
+        runs = [(low, high) for low, high in runs if high > low]
+        if not runs:
+            parts.append(f"{index}: none")
+            ok = False
+            continue
+        covered = gap = 0
+        reach = runs[0][0]
+        for low, high in runs:
+            gap = max(gap, low - reach)
+            covered += max(0, high - max(low, reach))
+            reach = max(reach, high)
+        gap = max(gap, stop - reach)
+        ok = ok and gap <= COVER_GAP_MS
+        parts.append(f"{index}: {len(runs)} cast, {seconds(covered)} of {seconds(stop - start)} from "
+                     f"+{seconds(runs[0][0] - start)}")
+    return GuideLine("storm covers", "; ".join(parts), verdict(ok), rule)
+
+
+def used_pick(pick: str, cast: str) -> bool:
+    pick, cast = pick.lower(), cast.lower()
+    return cast == pick or (pick == "healthstone" and pick in cast)
+
+
+def guide_personal(trace: Trace) -> GuideLine:
+    rule = (f"{PERSONAL_SHARE:.0%} of non-tank bots under {LOW_PCT:g}% in a storm cast the personal save offered "
+            f"them")
+    spans = storms(trace)
+    if not spans:
+        return GuideLine("personal saves", "no Bone Storm", NONE, rule)
+    held = duties(trace)
+    tanks = held.get(DUTIES["1"], set()) | held.get(DUTIES["2"], set())
+    rows = track(trace, roster_guids(trace) - tanks - trace.humans, cols=("t", "hp"))
+    picks = collections.defaultdict(list)
+    for rec in notes(trace, PERSONAL):
+        if str(rec.get("txt", "")) not in PERSONAL_IDLE:
+            picks[rec["g"]].append((rec["t"], str(rec["txt"])))
+    casts = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        casts[rec.get("s")].append((rec["t"], trace.spells.get(rec.get("sp"), "")))
+    low = offered = used = 0
+    for start, stop in spans:
+        for guid, samples in rows.items():
+            when = next((t for t, hp in samples if start <= t < stop and 0 < hp < LOW_PCT), None)
+            if when is None:
+                continue
+            low += 1
+            mine = [(t, pick) for t, pick in picks.get(guid, ())
+                    if start - PERSONAL_LEAD_MS <= t <= when + PERSONAL_LATE_MS]
+            offered += bool(mine)
+            used += any(t <= at <= t + PERSONAL_CAST_MS and used_pick(pick, name)
+                        for t, pick in mine for at, name in casts.get(guid, ()))
+    if not low:
+        return GuideLine("personal saves", f"no bot under {LOW_PCT:g}% in a storm", NONE, rule)
+    return GuideLine("personal saves", f"{used} of {low} cast, {offered} offered",
+                     verdict(used >= PERSONAL_SHARE * low), rule)
+
+
+def guide_wrath(trace: Trace) -> GuideLine:
+    rule = (f"a healer paladin bot casts {WRATH} in each Bone Storm it has it off cooldown for "
+            f"({WRATH_COOLDOWN_MS // 60000} min)")
+    spans = storms(trace)
+    if not spans:
+        return GuideLine("storm wrath", "no Bone Storm", NONE, rule)
+    classes = roster_classes(trace)
+    paladins = {guid for guid, role in trace.roles.items()
+                if role == "heal" and classes.get(guid) == PALADIN and guid not in trace.humans}
+    if not paladins:
+        return GuideLine("storm wrath", "no healer paladin bot", NONE, rule)
+    casts = [(when, guid) for when, guid, _ in casts_named(trace, frozenset({WRATH})) if guid in paladins]
+    due = cast = 0
+    for start, stop in spans:
+        low = start - COVER_LEAD_MS
+        for guid in paladins & holders_at(trace, DUTY, start).keys():
+            mine = [when for when, owner in casts if owner == guid]
+            if any(low - WRATH_COOLDOWN_MS < when < low for when in mine):
+                continue
+            due += 1
+            cast += any(low <= when < stop for when in mine)
+    if not due:
+        return GuideLine("storm wrath", "never off cooldown at a storm", NONE, rule)
+    return GuideLine("storm wrath", f"{cast} of {due}", verdict(cast == due), rule)
+
+
+def guide_spot(trace: Trace) -> GuideLine:
+    rule = f"within {RECENTRE_LIMIT:g} yd of his spot each time Bone Slice resumes"
+    offs = [row.off_at_slice for row in recentres(trace) if row.off_at_slice is not None]
+    if not offs:
+        return GuideLine("back on spot", "no Bone Slice resume", NONE, rule)
+    return GuideLine("back on spot", f"worst {max(offs):.1f} yd over {len(offs)}", verdict(max(offs) <= RECENTRE_LIMIT),
+                     rule)
+
+
+GUIDE = (guide_heroism, guide_slice_shared, guide_slice_clear, guide_stack, guide_baits, guide_frost, guide_spikes,
+         guide_healer_spikes, guide_soaks, guide_deterrence, guide_covers, guide_wrath, guide_personal, guide_spot)
+
+
+def guide_lines(trace: Trace) -> list[GuideLine]:
+    return [line(trace) for line in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    print("GUIDE")
+    if not mine(trace):
+        return
+    for tactic, value, outcome, rule in guide_lines(trace):
+        print(f"  {tactic:<15} {outcome:<4}  {value}  [{rule}]")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -750,6 +1106,7 @@ SECTIONS = (
                "swings on it before then", show_stance),
     ("brake", "each damage dealer the threat brake held off him, and his swings at a non-tank with every tank "
               "alive", show_brake),
+    ("guide", "one line per video guide tactic: what the pull measured, PASS or FAIL, and the rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("slices",)
