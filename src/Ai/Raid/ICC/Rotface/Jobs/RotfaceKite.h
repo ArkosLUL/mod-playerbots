@@ -18,7 +18,6 @@ enum class KiteMode : uint8
     None,
     Spot,
     Pickup,
-    Tank,
     Hold,
     Run
 };

@@ -315,18 +315,22 @@ bool IsBpcAreaDamageHeld(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || IsTankPlayer(bot))
+    bool const tank = IsTankPlayer(bot);
+    if (!st || (tank && IsNucleusOwner(*st, bot)))
         return false;
 
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     auto const close = [&](Unit* unit)
     { return unit->GetExactDist2d(bot) < SPLASH_GUARD || (target && unit->GetExactDist2d(target) < SPLASH_GUARD); };
 
-    Creature* empowered = EmpoweredPrince(bot);
-    for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_KELESETH, BPC_PRINCE_TALDARAM})
-        if (Creature* prince = LivePrince(bot, bit))
-            if (prince != empowered && close(prince))
-                return true;
+    if (!tank)
+    {
+        Creature* empowered = EmpoweredPrince(bot);
+        for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_KELESETH, BPC_PRINCE_TALDARAM})
+            if (Creature* prince = LivePrince(bot, bit))
+                if (prince != empowered && close(prince))
+                    return true;
+    }
 
     for (Creature* nucleus : Resolve(bot, st->nuclei))
         if (close(nucleus))

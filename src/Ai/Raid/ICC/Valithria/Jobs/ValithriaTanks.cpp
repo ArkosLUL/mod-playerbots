@@ -6,6 +6,7 @@
 
 #include "ValithriaTanks.h"
 
+#include <cstring>
 #include <tuple>
 #include <vector>
 
@@ -20,6 +21,10 @@
 #include "RaidTankDefensive.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+#include "ValithriaHazards.h"
+#include "ValithriaKite.h"
+#include "ValithriaSides.h"
+#include "ValithriaTargets.h"
 
 using namespace EncounterHelpers;
 
@@ -29,6 +34,7 @@ namespace
 {
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+constexpr float TANK_STAND_SLACK = 6.0f;
 
 float TankDefensivePct(Player* tank)
 {
@@ -81,14 +87,21 @@ void AssignAbominations(VdState& st, Player* bot, std::vector<Player*> const& me
         if (owned)
             continue;
 
+        int8 const side = AddSideOf(st, abomination->GetGUID());
+        auto const key = [&](Player* member)
+        {
+            int8 const memberSide = SideOf(st, member->GetGUID());
+            return std::make_tuple(side && memberSide && memberSide != side, member->GetExactDist2d(abomination),
+                                   member->GetGUID());
+        };
+
         Player* best = nullptr;
         for (Player* member : members)
         {
             if (!IsDutyBot(member) || !IsTankPlayer(member) || Dreaming(member) || st.tank.count(member->GetGUID()))
                 continue;
 
-            if (!best || std::make_tuple(member->GetExactDist2d(abomination), member->GetGUID()) <
-                             std::make_tuple(best->GetExactDist2d(abomination), best->GetGUID()))
+            if (!best || key(member) < key(best))
                 best = member;
         }
 
@@ -126,22 +139,14 @@ Unit* GetVdTankTaunt(PlayerbotAI* botAI)
     { return bot->GetExactDist(unit) <= TAUNT_RANGE && bot->IsWithinLOSInMap(unit); };
 
     Creature* abomination = OwnedAbomination(*st, bot);
-    bool const holding = abomination != nullptr;
-    if (holding && abomination->GetVictim() != bot && reachable(abomination))
+    if (abomination && abomination->GetVictim() != bot && reachable(abomination))
         return abomination;
-
-    auto const onHealer = [](Unit* add)
-    {
-        Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
-        return victim && IsHealer(victim);
-    };
 
     Creature* best = nullptr;
     for (Creature* add : Resolve(bot, st->adds))
     {
-        bool const wanted = add->GetEntry() == NPC_ROT_WORM ||
-                            (!holding && add->GetEntry() == NPC_BLISTERING_ZOMBIE);
-        if (!wanted || !onHealer(add) || !reachable(add))
+        Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
+        if (add->GetEntry() != NPC_ROT_WORM || !victim || !IsHealer(victim) || !reachable(add))
             continue;
 
         if (!best || bot->GetExactDist(add) < bot->GetExactDist(best))
@@ -149,6 +154,27 @@ Unit* GetVdTankTaunt(PlayerbotAI* botAI)
     }
 
     return best;
+}
+
+bool GetVdTankStand(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot))
+        return false;
+
+    int8 const side = SideOf(*st, bot->GetGUID());
+    char const* why = "none";
+    if (side && !Dreaming(bot) && !Kiting(*st, bot))
+    {
+        spot = SideStand(valithria, side);
+        if (bot->GetExactDist2d(spot) > TANK_STAND_SLACK && !SpotInHazard(*st, bot, spot))
+            why = HoldsAbomination(*st, bot) ? "hold" : !GetVdTarget(botAI) ? "idle" : "none";
+    }
+
+    NoteDerived(bot, "vd.stand", why);
+    return std::strcmp(why, "none") != 0;
 }
 
 uint32 GetVdTankDefensive(PlayerbotAI* botAI, char const* noteKind)

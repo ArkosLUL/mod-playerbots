@@ -7,7 +7,9 @@
 #include "ValithriaTargets.h"
 
 #include <algorithm>
+#include <tuple>
 #include <unordered_map>
+#include <utility>
 
 #include "AiObjectContext.h"
 #include "Creature.h"
@@ -18,6 +20,7 @@
 #include "RaidDirectTargeting.h"
 #include "Timer.h"
 #include "ValithriaKite.h"
+#include "ValithriaSides.h"
 #include "ValithriaState.h"
 #include "ValithriaTanks.h"
 
@@ -41,16 +44,15 @@ int8 TierOf(uint32 entry)
     {
         case NPC_BLAZING_SKELETON:
             return 0;
-        case NPC_ROT_WORM:
-            return 1;
         case NPC_SUPPRESSER:
+            return 1;
+        case NPC_RISEN_ARCHMAGE:
             return 2;
         case NPC_BLISTERING_ZOMBIE:
             return 3;
         case NPC_GLUTTONOUS_ABOMINATION:
+        case NPC_ROT_WORM:
             return 4;
-        case NPC_RISEN_ARCHMAGE:
-            return 5;
         default:
             return -1;
     }
@@ -113,26 +115,22 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         return true;
     };
 
-    Creature* best = nullptr;
-    int8 bestTier = 0;
-    for (Creature* add : Resolve(bot, st.adds))
+    int8 const side = SideOf(st, bot->GetGUID());
+    auto const group = [&](Creature* add)
     {
-        if (!usable(add))
-            continue;
+        int8 const addSide = AddSideOf(st, add->GetGUID());
+        return std::make_pair(TierOf(add->GetEntry()), side && addSide && addSide != side);
+    };
+    auto const rank = [&](Creature* add) { return std::make_tuple(group(add), valithria->GetExactDist2d(add)); };
 
-        int8 const tier = TierOf(add->GetEntry());
-        if (!best || tier < bestTier ||
-            (tier == bestTier && valithria->GetExactDist2d(add) < valithria->GetExactDist2d(best)))
-        {
+    Creature* best = nullptr;
+    for (Creature* add : Resolve(bot, st.adds))
+        if (usable(add) && (!best || rank(add) < rank(best)))
             best = add;
-            bestTier = tier;
-        }
-    }
 
     Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* held = current ? current->ToCreature() : nullptr;
-    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) &&
-        TierOf(held->GetEntry()) == bestTier &&
+    if (best && held && held != best && held->IsAlive() && IsVdAdd(held) && group(held) == group(best) &&
         std::find(st.adds.begin(), st.adds.end(), held->GetGUID()) != st.adds.end() && usable(held))
         best = held;
 

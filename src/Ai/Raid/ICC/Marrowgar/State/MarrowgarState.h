@@ -49,6 +49,9 @@ struct Head
 
 struct LmState
 {
+    bool engaged = false;
+    uint32 engageMs = 0;
+
     ObjectGuid boss;
     uint32 bossScanMs = 0;
     bool bossScanned = false;
@@ -78,6 +81,13 @@ struct LmState
 
     bool stormArmed = false;
     uint32 stormStartMs = 0;
+
+    RaidObs::ObsGuidMap<uint8> cover{"lm.cover"};
+    bool coverArmed = false;
+    uint32 coverNext = 0;
+    uint8 coverSpent = 0;
+    ObjectGuid coverHolder;
+    uint32 coverStartMs = 0;
 
     uint32 hazardMs = 0;
     bool hazardScanned = false;

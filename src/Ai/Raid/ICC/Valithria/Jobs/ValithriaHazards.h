@@ -14,6 +14,7 @@ namespace IccValithria
 bool ColumnLive(Column const& column, uint32 now);
 bool ZombieDying(Creature* zombie);
 char const* Danger(VdState const& st, Player* bot);
+bool SpotInHazard(VdState const& st, Player* bot, Position const& spot);
 bool InVoid(VdState const& st, Player* bot);
 bool IsVdInDanger(PlayerbotAI* botAI);
 bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot);

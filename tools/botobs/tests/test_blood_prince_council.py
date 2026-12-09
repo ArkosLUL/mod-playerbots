@@ -831,6 +831,132 @@ class Banner(unittest.TestCase):
         self.assertIn("not a Blood Prince Council pull", printed(bpc.show_phases, load(pull("blood-prince-trash"))))
 
 
+INFERNO = CREATURE | 911
+PLAIN = CREATURE | 912
+
+
+def aura(when: int, holder: int, source: int, spell: int, removed: bool = False, stacks: int = 1) -> dict:
+    return {"t": when, "e": "aura", "d": holder, "s": source, "sp": spell, "st": stacks, **({"r": 1} if removed else {})}
+
+
+def hit(when: int, source: int, victim: int, spell: int, amount: int = 1000) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": victim, "sp": spell, "a": amount}
+
+
+def guide_frame(when: int, *extra: list, keleseth: int = AEGIS) -> dict:
+    return snap(when, prince(VALANAR, BULWARK), prince(KELESETH, keleseth), prince(TALDARAM, BULWARK), *extra)
+
+
+def ball(guid: int, x: float, victim: int) -> list:
+    return [guid, x, 2750.0, 361.17, 0.0, 100, 0, victim]
+
+
+def guide_pull(diff: int = 3) -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    records[0] = {**records[0], "diff": diff}
+    return records + [
+        {"t": 1, "e": "unit", "g": INFERNO, "en": 38451, "n": "Ball of Inferno Flame"},
+        {"t": 1, "e": "unit", "g": PLAIN, "en": 38332, "n": "Ball of Flame"},
+        note(100, BULWARK, "bpc.phase", "valanar"),
+        note(45000, BULWARK, "bpc.phase", "keleseth"),
+        note(91000, BULWARK, "bpc.phase", "taldaram"),
+        note(50, BULWARK, "bpc.tank", "5"),
+        note(50, AEGIS, "bpc.tank", "2"),
+        guide_frame(1000, [WOLF, 4650.0, 2760.0, 361.17, 0.0, 100, 0, BOMB_A], lifted(BOMB_A, 10),
+                    lifted(BOMB_B, 10)),
+        aura(19000, MEND, BULWARK, 70940),
+        hit(20000, VALANAR, BULWARK, 73039),
+        hit(20000, VALANAR, SHIV, 73039),
+        hit(20100, SHIV, ARCANE, 72817),
+        aura(25000, MEND, BULWARK, 70940, removed=True),
+        cast(30000, VALANAR, 72037, 0),
+        hit(35000, VALANAR, ARCANE, 72814),
+        cast(50000, VALANAR, 72037, 0),
+        guide_frame(46000, nucleus(NUCLEUS_A, AEGIS)),
+        guide_frame(47000, nucleus(NUCLEUS_A, BULWARK)),
+        aura(45200, AEGIS, MEND, 33206),
+        hit(45500, KELESETH, AEGIS, 72811, 40000),
+        aura(45700, AEGIS, MEND, 33206, removed=True),
+        hit(45900, KELESETH, AEGIS, 72811, 60000),
+        beam(46000, AEGIS, NUCLEUS_A), beam(46000, AEGIS, NUCLEUS_B), beam(46000, AEGIS, NUCLEUS_C),
+        beam(46000, AEGIS, NUCLEUS_D),
+        hit(50000, KELESETH, AEGIS, 72811, 20000),
+        hit(52000, KELESETH, AEGIS, 72811, 20000),
+        cast(46500, MEND, 32182, 0),
+        hit(60000, PLAIN, ARCANE, 72791, 10000),
+        aura(70000, SHIV, TALDARAM, 72798), aura(70800, SHIV, TALDARAM, 72798, removed=True),
+        aura(71000, ARCANE, TALDARAM, 72798), aura(74000, ARCANE, TALDARAM, 72798, removed=True),
+        aura(72000, MEND, TALDARAM, 72798), aura(72500, MEND, TALDARAM, 72798, removed=True),
+        note(79000, SHIV, "bpc.prison", "Divine Protection"),
+        aura(80000, SHIV, VALANAR, 72999, stacks=4),
+        note(80000, SHIV, "bpc.prison", "covered"),
+        {"t": 100000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 3000],
+         "rewind": [[100000, VALANAR, 72999, 3000]]},
+        guide_frame(92000, ball(INFERNO, 4600.0, MEND), placed(MEND, 4620, 2750)),
+        aura(93000, MEND, MEND, 31821),
+        guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4630, 2750)),
+        hit(94500, INFERNO, MEND, 72791, 12000),
+        hit(94500, INFERNO, SHIV, 72791, 13000),
+        aura(99000, MEND, MEND, 31821, removed=True),
+        guide_frame(110000, keleseth=SHIV),
+    ]
+
+
+class Guide(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_guide, load(guide_pull())), (
+            "GUIDE\n"
+            "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
+            "\n"
+            "    vortex spread    pass  1.0 knockbacks off a neighbour per cast (1 / 1)  [<= 2 per cast]\n"
+            "    vortex dodge     pass  0.5 hits per vortex (1 / 2)  [<= 1 per vortex]\n"
+            "    divine guardian  pass  1 of 1 (100%) landings under Divine Guardian  [>= 50% of landings]\n"
+            "    kinetic bombs    pass  0 of 2 went off; a pet on 1 of 2 (50%)  [none went off]\n"
+            "    prince holds     pass  valanar 100%, keleseth 92%, taldaram 100%  [each >= 80% on its owner]\n"
+            "    nucleus stacks   pass  median 4 stacks at 4 lances on the owner  [median >= 4]\n"
+            "    nucleus thefts   FAIL  1 by tanks, 1 by anyone  [none by a tank]\n"
+            "    lance externals  pass  1 of 2 (50%) lances under 3 stacks; lance deaths 0"
+            "  [>= 50% of those lances]\n"
+            "    sparks dispels   pass  median 0.8 s on a member (3 carriers)  [median <= 2 s]\n"
+            "    inferno away     pass  1 of 1 (100%) victims that moved went away from the ball"
+            "  [>= 75% of movers]\n"
+            "    aura mastery     pass  1 of 1 phases with an explosion; 1 of 1 (100%) explosions"
+            "  [every phase with an explosion]\n"
+            "    inferno soak     pass  13.0k per member hit against a plain ball's 10.0k (1.3x)"
+            "  [<= 2x a plain ball]\n"
+            "    heroism          pass  first at 0:46.500 with keleseth empowered  [keleseth empowered]\n"
+            "    shadow prison    FAIL  deaths 1, peak 4 stacks, bpc.prison buttons 1  [no death to it]\n"))
+
+    def test_normal_has_no_prison_and_bare_pull_reads_na(self):
+        out = printed(bpc.show_guide, load(guide_pull(diff=1)))
+        self.assertIn("shadow prison    n/a   normal, no Shadow Prison", out)
+        bare = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+        out = printed(bpc.show_guide, load(bare))
+        self.assertIn("vortex spread    n/a   no Empowered Shock Vortex landed", out)
+        self.assertIn("aura mastery     n/a   no Ball of Inferno Flame went off", out)
+        self.assertIn("heroism          n/a   no Heroism or Bloodlust", out)
+
+    def test_a_victim_walking_toward_the_ball_fails(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 94000)]
+        records.append(guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4612, 2750)))
+        self.assertIn("inferno away     FAIL  0 of 1 (0%)", printed(bpc.show_guide, load(records)))
+
+    def test_a_ball_landing_after_the_swap_counts_toward_its_own_phase(self):
+        late = CREATURE | 913
+        records = sorted(guide_pull() + [
+            {"t": 1, "e": "unit", "g": late, "en": 38451, "n": "Ball of Inferno Flame"},
+            guide_frame(95000, ball(late, 4600.0, MEND)),
+            note(105000, BULWARK, "bpc.phase", "valanar"),
+            hit(106000, late, MEND, 72791, 12000),
+        ], key=lambda rec: rec.get("t", -1))
+        self.assertIn("aura mastery     pass  1 of 1 phases with an explosion; 1 of 2 (50%) explosions",
+                      printed(bpc.show_guide, load(records)))
+
+    def test_guide_stays_out_of_the_summary(self):
+        self.assertNotIn("guide", bpc.SUMMARY)
+        self.assertIn("guide", [name for name, _, _ in bpc.SECTIONS])
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_raid(self):
         trace = Trace(FULL_V14)

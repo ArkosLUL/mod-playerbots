@@ -188,4 +188,16 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
     NoteDerived(bot, "vd.dream", "hover");
     return VdFlight::Hover;
 }
+
+bool IsVdDreamAuraHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsVdDreaming(botAI);
+}
+
+bool WantsVdDreamAura(PlayerbotAI* botAI)
+{
+    return IsVdDreamAuraHeld(botAI) && !botAI->GetBot()->HasAura(SPELL_VD_CRUSADER_AURA) &&
+           botAI->CanCastSpell("crusader aura", botAI->GetBot());
+}
 }

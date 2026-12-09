@@ -14,6 +14,7 @@
 namespace IccBloodPrinces
 {
 void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members);
+Creature* InfernoBall(BpcState const& st, Player* bot, Unit*& chased);
 Creature* BallChasing(BpcState const& st, Player* bot);
 bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot);
 bool GetBpcSoakWalk(PlayerbotAI* botAI, Position& spot);

@@ -268,6 +268,26 @@ char const* Danger(VdState const& st, Player* bot)
     return nullptr;
 }
 
+bool SpotInHazard(VdState const& st, Player* bot, Position const& spot)
+{
+    for (HazardCircle const& hazard : Hazards(st, bot, bot->getPowerType() == POWER_MANA))
+        if (hazard.first.GetExactDist2d(spot) < hazard.second)
+            return true;
+
+    if (IsTankPlayer(bot))
+        return false;
+
+    for (Creature* abomination : Resolve(bot, st.abominations))
+    {
+        Unit* victim = abomination->GetVictim();
+        if (victim && victim != bot &&
+            InSpray(abomination, bot, spot, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_ARC_CLEAR))
+            return true;
+    }
+
+    return false;
+}
+
 bool InVoid(VdState const& st, Player* bot)
 {
     if (bot->getPowerType() != POWER_MANA || Dreaming(bot) || Kiting(st, bot))

@@ -27,6 +27,8 @@ enum class VdFlight : uint8
 
 void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest);
+bool IsVdDreamAuraHeld(PlayerbotAI* botAI);
+bool WantsVdDreamAura(PlayerbotAI* botAI);
 }
 
 #endif

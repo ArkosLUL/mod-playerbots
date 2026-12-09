@@ -37,6 +37,8 @@ struct VdState
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> zombies;
     std::vector<ObjectGuid> abominations;
+    std::vector<ObjectGuid> suppressers;
+    std::unordered_map<ObjectGuid, int8> addSide;
     std::vector<ObjectGuid> preEffects;
     std::vector<ObjectGuid> portals;
     std::vector<Position> voids;
@@ -49,6 +51,8 @@ struct VdState
     RaidObs::ObsGuidMap<ObjectGuid> portalClaim{"vd.portalclaim"};
     std::unordered_map<ObjectGuid, Position> claimSpot;
     RaidObs::ObsGuidMap<ObjectGuid> tank{"vd.tank"};
+    RaidObs::ObsGuidMap<uint8> side{"vd.side"};
+    std::unordered_map<ObjectGuid, ObjectGuid> distract;
     std::unordered_map<ObjectGuid, ObjectGuid> snarer;
     std::unordered_map<ObjectGuid, uint32> snaredMs;
     std::unordered_map<ObjectGuid, uint32> snareFailMs;
@@ -67,7 +71,7 @@ struct VdState
 
 VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);
 VdState const* VdStateOf(Player* bot);
-void MarkVdSnareCast(Player* bot, ObjectGuid const& zombie, bool cast);
+void MarkVdSnareCast(Player* bot, ObjectGuid const& unit, bool cast);
 bool IsVdRtiUnchecked(PlayerbotAI* botAI);
 void TickVdEncounter(PlayerbotAI* botAI);
 void ResetVdEncounter(PlayerbotAI* botAI);
