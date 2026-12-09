@@ -558,3 +558,70 @@ bolt share, a bug against the doc's counter ("Interrupt").
 - Decision 41 (healer stand): a 25H tank holding adds had no healer in 40 yd
   0-15% of the time (10-22% before; one pull 44%, its tank dead at 0:21).
 - 25N: A 10, B 10, C 10 clean, no Deathchill Bolt death.
+
+## Round 8 (`6e62e1cd2`)
+
+**Read.** `w142-lady-deathwhisper-25n-job1.md`,
+`w142-lady-deathwhisper-25h-job2.md`; `--kicks`, `--barrier`, `--adds` and
+`--healers` over all 60 traces; scratch scripts for the entrance adds the new
+rule would move, and each phase 1 dying tank's health and `ldw.defensive`
+answers over its last 20 s.
+
+**Deaths.** 25N: 30 kills, 0-5 deaths (median 1), 27 in all: fanatic melee
+5, her melee 4, the rest player and pet spells (2 each at most); no Deathchill
+Bolt death. 25H: 30 wipes, 28-34 deaths; by blow fanatic melee 323, adherent
+melee 137, Shadow Cleave 85, her melee 64, Frostbolt Volley 50, Deathchill
+Bolt 43, Necrotic Strike 33, Shadow Bolt 25, Deathchill Blast 21, Vengeful
+Blast 19.
+
+**Picked.** The change set is decision 56, failure 2, as the window assigned.
+Failure 1 ranks first, but its next lever, a defensive window, is a plan
+change (Q2), and nothing else ranked is both independent and small.
+
+- `--adds` `held until`, 25H: the high door's tank 2.05 adherents and 0.80
+  fanatics on average, the low's 1.17 and 0.78; the high door's tank died
+  first in 15 of 21 phase 1 tank deaths.
+- Entrance adds, 25H: 174, the high tank owning 115, the low 55. At first
+  sighting 63 went to the tank holding more other adds, 52 of them the high
+  tank (40 adherents, 23 fanatics); 107 of 174 went to the one holding the
+  fewest, 41 on a tie. 25N: the high tank 90 of 93, 14 to the one holding more.
+- Root cause: `NearestEntranceTank` (`DeathwhisperTanks.cpp:55`) took the
+  nearest fitting tank, whatever it held; the high stand is 0.6 yd nearer.
+
+**Fix.**
+
+- `EntranceTankPick` (`DeathwhisperTanks.cpp`): of the bot tanks that fit
+  (undominated, not her tank in phase 2), the one with the fewest other live
+  adds on it, the nearer to the add on a tie. Latched at first sighting and
+  re-picked the same way when the owner stops fitting, as before; the
+  Misdirection duty follows the owner unchanged. Every difficulty; 10H's phase
+  2 entrance add keeps her tank out, leaving one candidate.
+- `FewestAddsTank` now also picks the phase 2 pickup tank (`LdwUpdatePickup`),
+  unchanged in behaviour: she is not in the add list.
+- Reader: `--adds` totals the pull's entrance adds by owner, with how many went
+  to the tank holding the fewest other adds at first sighting and how many of
+  those on a tie; each entrance line lists every tank's other adds then. Three
+  tests; `--summary` 2.0-3.3 KB over the 60 pulls. Shared code: none.
+
+**Next window should show.**
+
+- 25H `--adds` `entrance adds`: almost all on the tank holding the fewest (107
+  of 174 now), the low tank owning well over 55 of about 174.
+- 25H `held until`: the high tank's adherent lead (2.05 against 1.17)
+  narrower; the high door's tank first to die in fewer than 15 of the phase 1
+  tank deaths.
+- 25N: at least 8 clean per composition; only 14 of its 93 entrance adds
+  change owner.
+
+**Previous fix verdict (R7).** Works on its mechanic in every composition,
+kept.
+
+- 25H bolts before the first tank death, kicked and landed: A 477 and 224 of
+  706, B 394 and 147 of 553, C 320 and 136 of 468; in all 69% kicked (10% on
+  `b377e9b0b`), 29% landed (85%). `ldw.kick` was on 1148, its holder made
+  1074 of the 1191 kicks. Deathchill Bolt deaths 59 to 43.
+- The outcome didn't move: first tank death median 3:22 to about 3:32, 21 of
+  30 in phase 1 on both builds; phase 2 reached in 13 against 16, one build,
+  no regression call.
+- 25N: nearly every bolt kicked (0-1 landed a pull); melee phase 1 picks
+  fanatic 33-45%, adherent 0-13%, the rest her; A 10, B 10, C 10 clean.

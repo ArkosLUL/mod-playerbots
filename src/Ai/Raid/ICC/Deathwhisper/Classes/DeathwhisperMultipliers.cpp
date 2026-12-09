@@ -33,10 +33,10 @@ float IccLadyDeathwhisperMultiplier::GetValue(Action* action)
     if (now != _checkedMs)
     {
         _checkedMs = now;
-        _victimNear = LdwVictimInSplash(botAI, LDW_SPLASH_HOLD_RANGE);
+        _held = LdwDominateDue(botAI) || LdwVictimInSplash(botAI, LDW_SPLASH_HOLD_RANGE);
     }
 
-    return _victimNear ? 0.0f : 1.0f;
+    return _held ? 0.0f : 1.0f;
 }
 
 float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
@@ -49,7 +49,7 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
     if (aimed && LdwCappedOnAdd(bot, aimed, true) && IsRaidDpsBot(bot))
         return 0.0f;
 
-    bool const braked = LdwThreatBraked(botAI);
+    bool const braked = LdwThreatBraked(botAI) || LdwPushHeld(botAI);
     bool const area = IsRaidAreaDamage(botAI, action, _splash);
     if (!braked && !area)
         return 1.0f;
