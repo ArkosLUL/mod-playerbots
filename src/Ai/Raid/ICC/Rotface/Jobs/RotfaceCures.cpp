@@ -106,7 +106,7 @@ bool DpsKiterTowing(Player* member, RfState const& st)
 bool FirstCarrierAway(RfState const& st, Player* carrier, Creature* boss, std::vector<Player*> const& members)
 {
     if (!st.littleOozes.empty() || !MergeableOozes(carrier, st).empty() ||
-        carrier->GetExactDist2d(OozeSpot(st)) > RF_STAND_UNPARK)
+        (IsDutyBot(carrier) && carrier->GetExactDist2d(OozeSpot(st)) > RF_STAND_UNPARK))
         return false;
 
     ObjectGuid const kiter = st.kiter;

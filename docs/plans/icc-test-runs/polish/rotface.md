@@ -152,9 +152,9 @@ kiter swings by `rf.bigooze` mode over the window.
   tank kiter unless it carries an ooze; `KiteMode::Tank`, `KITE_TANK_REACH`,
   `RF_KITE_FROM_STACKS` and the `tank` note value are gone.
 - First infection: `FirstCarrierAway` (`RotfaceCures.cpp`) readies the cure
-  once no Little Ooze or mergeable Big Ooze lives, the carrier stands within
-  2.5 yd of the ooze spot, no one else is infected and no one but the kiter is
-  within 10 yd.
+  once no Little Ooze or mergeable Big Ooze lives, a bot carrier stands within
+  2.5 yd of the ooze spot (a human anywhere), no one else is infected and no
+  one but the kiter is within 10 yd.
 - Healers out: `AssignSlots` (`RotfaceStands.cpp`) drops the heroic gate on 3+
   healers.
 - Heroism: `icc rotface lust` (`RotfaceRaidCooldowns.cpp`), 5 s after the
@@ -184,10 +184,16 @@ Totem, so it stays.
 |---|---|---|---|---|
 | lust | FAIL 12.8 s | FAIL 3.4 s | PASS 4.1 s | FAIL 3.8 s |
 | healers out | PASS 93% | PASS 94% | FAIL 29% | FAIL 13% |
-| first cure | FAIL 0/2 away | FAIL 0/4 | FAIL 0/3 (lapsed) | FAIL 0/2 (lapsed) |
+| first cure | FAIL 0/2 away | FAIL 0/3 (1 joined) | FAIL 0/1 (2 joined) | FAIL 0/1 (1 joined) |
 | kite | FAIL 3.6/ooze | FAIL 2.5 | FAIL 3.7 | FAIL 4.0 |
 | sacrifice | FAIL 0/3 | FAIL 0/4 | FAIL 0/2 | FAIL 0/2 |
-| infected defensive | FAIL 1/4 | FAIL 1/4 | FAIL 0/2 | FAIL 1/5 |
+| infected defensive | FAIL 1/4 | FAIL 1/3 | FAIL 0/2 | FAIL 1/5 |
+
+Lines with no case print `n/a`: lust with no shaman in the raid, healers out
+under 3 healers. Left out: first infections joined by a second before their
+end, explosions with no holy or protection paladin off its 2 min cooldown or
+within 21 s of the last Divine Sacrifice, infections within a minute of the
+player's own defensive.
 
 **Next window's `--guide` should show:** lust PASS (4-8 s) in every pull with
 a shaman; healers out PASS at 25N and 25H; first cure 80%+ away; at most 2

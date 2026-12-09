@@ -47,13 +47,15 @@ Rotface has no phase. What the generic views miss here:
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
   one not on it, `kite <ooze>` on the kite ring, `wade <ooze>` through a flood with no dry leg left,
   `hold <ooze>` while the kiter carries an ooze itself, `none`; older builds also wrote `tank <ooze>`,
-  holding it at the spot under 3 stacks. `rf.freedom` is the bot due to free a slowed kiter, the kiter itself included, `0`
-  none. A dead kiter hands its oozes to the next, so one death can start a chain: `--kiterdeaths`
-  gives each with the Big Oozes on it, their damage in the 10 s before, and its last duty and dodge rows.
+  holding it at the spot under 3 stacks. `rf.freedom` is the bot due to free a slowed kiter, the kiter
+  itself included, `0` none. A dead kiter hands its oozes to the next, so one death can start a chain:
+  `--kiterdeaths` gives each with the Big Oozes on it, their damage in the 10 s before, and its last
+  duty and dodge rows.
 - **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `little` to another Little Ooze, `spot` to
   the ooze spot, `none` once it carries nothing. `rf.dispel` is keyed on the infected player, its value
-  the bot that cures it; the duty opens only once the carrier stands where its ooze merges, or runs low,
-  and, with a Big Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
+  the bot that cures it; the duty opens only once the carrier stands where its ooze merges, the first
+  carrier stands 10 yd from all but the kiter (a bot at the ooze spot), or it runs low, and, with a Big
+  Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off a
@@ -65,12 +67,14 @@ Rotface has no phase. What the generic views miss here:
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him, 21 a
   heroic overflow spot just past his Vile Gas pick range; `0` is a release. `rf.flood` and
   `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
-- **`--guide` measures the video guide's tactics**, each against the rule it prints: the first
-  Heroism 4-8 s in; healers beyond his pick range with 3+ healers; a first infection (no ooze or other
-  infection up) cured 10 yd from all but the kiter; Big Ooze swings on the kiter past each opening;
-  Divine Sacrifice on each explosion while a holy or protection paladin lives; an infected druid, death
-  knight or enhancement shaman (not a tank or the kiter) pressing a defensive within 3 s. `rf.sacrifice`
-  is the paladin due to cast it for the explosion under way, `0` none.
+- **`--guide` measures the video guide's tactics**, each against the rule it prints, `n/a` when it
+  had no case: the first Heroism 4-8 s in, with a shaman in the raid; bot healers beyond his pick range
+  with 3+ healers; a first infection (no ooze or other infection up, none joining before it ends) cured
+  10 yd from all but the kiter; Big Ooze swings on the kiter past each opening; Divine Sacrifice on each
+  explosion while a holy or protection paladin lives with it off cooldown, none in the 21 s before; an
+  infected druid, death knight or enhancement shaman bot (not a tank or the kiter, no defensive in the
+  minute before) pressing one within 3 s. `rf.sacrifice` is the paladin due to cast it for the
+  explosion under way, `0` none.
 """
 from __future__ import annotations
 
@@ -146,10 +150,13 @@ FIRST_CURE_PASS = 0.8
 KITER_SWINGS_PASS = 2.0
 SACRIFICE = 64205
 SACRIFICE_LATE_MS = 2000
+SACRIFICE_COOLDOWN_MS = 120000
+SACRIFICE_TURN_MS = 21000
 SACRIFICE_PASS = 0.8
 CLASS_PALADIN, CLASS_SHAMAN, CLASS_DEATH_KNIGHT, CLASS_DRUID = 2, 7, 6, 11
 INFECTED_DEFENSIVES = {22812, 22842, 61336, 48707, 48792, 55233, 30823}
 INFECTED_DEFENSIVE_MS = 3000
+DEFENSIVE_COOLDOWN_MS = 60000
 INFECTED_DEFENSIVE_PASS = 0.7
 
 
@@ -903,6 +910,8 @@ def verdict(ok: bool | None) -> str:
 
 
 def guide_lust(trace: Trace) -> tuple[str, bool | None]:
+    if CLASS_SHAMAN not in roster_classes(trace).values():
+        return "no shaman in the raid", None
     cast = next((rec for rec in trace.of("cast") if rec.get("sp") in LUSTS and rec["t"] >= 0), None)
     if not cast:
         return "no Heroism or Bloodlust cast", False
@@ -915,6 +924,7 @@ def guide_healers_out(trace: Trace) -> tuple[str, bool | None]:
     if len(healers) < HEALERS_OUT_MIN:
         return f"{len(healers)} healer(s): they keep the inner ring", None
     rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    bots = healers - trace.humans
     out = total = 0
     for snap in frames(trace):
         if snap["t"] < 0:
@@ -923,20 +933,19 @@ def guide_healers_out(trace: Trace) -> tuple[str, bool | None]:
         him = units.get(rotface)
         if him is None or him[5] <= 0:
             continue
-        for guid in healers:
+        for guid in bots:
             row = units.get(guid)
             if row is not None and row[5] > 0:
                 total += 1
                 out += math.dist(row[1:3], him[1:3]) > PICK_RANGE
     if not total:
-        return "no healer sampled", None
+        return "no bot healer sampled", None
     share = out / total
-    return f"{len(healers)} healers, {share * 100:.0f}% of their samples beyond {PICK_RANGE} yd of him", \
+    return f"{len(healers)} healers, {share * 100:.0f}% of the bots' samples beyond {PICK_RANGE} yd of him", \
         share >= HEALERS_OUT_PASS
 
 
 def infection_spans(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(start, stop, player)` for every Mutated Infection, any difficulty's id."""
     return sorted((start, stop, guid) for spell in INFECTION for guid, spans in aura_spans(trace, spell).items()
                   for start, stop in spans)
 
@@ -951,8 +960,22 @@ def ooze_live(trace: Trace, units: dict[int, list], bursts: dict[int, int], when
     return False
 
 
+def first_cure_how(trace: Trace, guid: int, cure: dict | None, joined: bool, kiter: int) -> tuple[str, float | None]:
+    if joined:
+        return "joined", None
+    if not cure:
+        return "lapsed", None
+    units = snapshot_at(trace, cure["t"])
+    here = units.get(guid)
+    if here is None:
+        return "unseen", None
+    others = [math.dist(row[1:3], here[1:3]) for other, row in units.items()
+              if is_player(other) and other not in (guid, kiter) and row[5] > 0]
+    nearest = min(others) if others else None
+    return ("away" if nearest is None or nearest >= FIRST_AWAY_YD else "near"), nearest
+
+
 def first_cure_rows(trace: Trace) -> list[dict]:
-    """Each infection that lands with no other infection, Little Ooze or Big Ooze up, and how it ended."""
     spans = infection_spans(trace)
     bursts: dict[int, int] = {}
     for start, _, ooze in burst_casts(trace):
@@ -967,15 +990,9 @@ def first_cure_rows(trace: Trace) -> list[dict]:
             continue
         cure = next((rec for rec in cures if rec["tgt"] == guid
                      and stop - CURE_LOOKBACK_MS <= rec["t"] <= stop + CURE_SLACK_MS), None)
-        nearest = None
-        if cure:
-            units = snapshot_at(trace, cure["t"])
-            kiter = kiter_at_time(cure["t"])
-            here = units.get(guid)
-            others = [math.dist(row[1:3], here[1:3]) for other, row in units.items()
-                      if here and is_player(other) and other not in (guid, kiter) and row[5] > 0]
-            nearest = min(others) if others else None
-        how = "lapsed" if not cure else ("away" if nearest is None or nearest >= FIRST_AWAY_YD else "near")
+        ended = cure["t"] if cure else stop
+        joined = any(other != guid and start < begin < ended for begin, _, other in spans)
+        how, nearest = first_cure_how(trace, guid, cure, joined, kiter_at_time(ended))
         rows.append({"t": start, "player": guid, "how": how, "after": (cure["t"] - start) if cure else None,
                      "nearest": nearest})
     return rows
@@ -983,18 +1000,20 @@ def first_cure_rows(trace: Trace) -> list[dict]:
 
 def guide_first_cure(trace: Trace) -> tuple[str, bool | None]:
     rows = first_cure_rows(trace)
-    if not rows:
-        return "no infection landed with no ooze or other infection up", None
     counts = collections.Counter(row["how"] for row in rows)
-    afters = sorted(row["after"] for row in rows if row["after"] is not None)
+    judged = counts["away"] + counts["near"] + counts["lapsed"]
+    if not judged:
+        return (f"no infection landed and ended with no ooze or other infection up "
+                f"({counts['joined']} joined by a second)"), None
+    afters = sorted(row["after"] for row in rows if row["how"] in ("away", "near"))
     median = f", median {afters[len(afters) // 2] / 1000:.1f} s to the cure" if afters else ""
-    return (f"{len(rows)} first infection(s): cured away {counts['away']}, cured near others {counts['near']}, "
-            f"lapsed {counts['lapsed']}{median}"), counts["away"] / len(rows) >= FIRST_CURE_PASS
+    return (f"{judged} first infection(s): cured away {counts['away']}, cured near others {counts['near']}, "
+            f"lapsed {counts['lapsed']}{median}; {counts['joined']} joined by a second, "
+            f"{counts['unseen']} unseen"), counts["away"] / judged >= FIRST_CURE_PASS
 
 
 def kiter_swings(trace: Trace) -> tuple[int, int]:
-    """Big Ooze melee hits on the kiter of the moment past each ooze's opening swing, and Big Oozes born."""
-    born = {row["ooze"]: row["t"] for row in birth_rows(trace)}
+    born ={row["ooze"]: row["t"] for row in birth_rows(trace)}
     kiter_at_time = kiter_lookup(trace)
     opened: set[int] = set()
     hits = 0
@@ -1023,16 +1042,18 @@ def guide_sacrifice(trace: Trace) -> tuple[str, bool | None]:
     classes = roster_classes(trace)
     paladins = {guid for guid, cls in classes.items()
                 if cls == CLASS_PALADIN and trace.role(guid) in ("heal", "tank")}
-    sacrifices = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == SACRIFICE]
+    sacrifices = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") == SACRIFICE]
     due = covered = 0
     for start, end, _ in burst_casts(trace):
         units = snapshot_at(trace, start)
-        if not any(guid in units and units[guid][5] > 0 for guid in paladins):
+        ready = [guid for guid in paladins if guid in units and units[guid][5] > 0 and not any(
+            who == guid and start - SACRIFICE_COOLDOWN_MS < when < start for who, when in sacrifices)]
+        if not ready or any(start - SACRIFICE_TURN_MS < when < start for _, when in sacrifices):
             continue
         due += 1
-        covered += any(start <= when <= end + SACRIFICE_LATE_MS for when in sacrifices)
+        covered += any(start <= when <= end + SACRIFICE_LATE_MS for _, when in sacrifices)
     if not due:
-        return "no explosion while a holy or protection paladin lived", None
+        return "no explosion while a holy or protection paladin had Divine Sacrifice ready", None
     return f"Divine Sacrifice on {covered} of {due} explosion(s)", covered / due >= SACRIFICE_PASS
 
 
@@ -1048,26 +1069,34 @@ def guide_infected_defensive(trace: Trace) -> tuple[str, bool | None]:
     for start, _, guid in infection_spans(trace):
         role = trace.role(guid)
         if (role == "tank" or guid in trace.humans or guid == kiter_at_time(start)
-                or not defensive_class(classes.get(guid), role)):
+                or not defensive_class(classes.get(guid), role)
+                or any(who == guid and start - DEFENSIVE_COOLDOWN_MS < when < start for who, when in pressed)):
             continue
         due += 1
         covered += any(who == guid and start <= when <= start + INFECTED_DEFENSIVE_MS for who, when in pressed)
     if not due:
-        return "no infection on a druid, death knight or enhancement shaman but a tank or the kiter", None
+        return ("no infection on a druid, death knight or enhancement shaman but a tank or the kiter, "
+                "with no defensive of its own in the minute before"), None
     return f"a defensive on {covered} of {due} infection(s) that had one", covered / due >= INFECTED_DEFENSIVE_PASS
 
 
 GUIDE = (
-    ("lust", guide_lust, f"first Heroism or Bloodlust {LUST_PASS_S[0]:.0f}-{LUST_PASS_S[1]:.0f} s after the pull"),
+    ("lust", guide_lust,
+     f"first Heroism or Bloodlust {LUST_PASS_S[0]:.0f}-{LUST_PASS_S[1]:.0f} s after the pull, with a shaman"),
     ("healers out", guide_healers_out,
-     f"{HEALERS_OUT_PASS * 100:.0f}%+ beyond {PICK_RANGE} yd of him with {HEALERS_OUT_MIN}+ healers"),
+     f"{HEALERS_OUT_PASS * 100:.0f}%+ of bot healers' samples beyond {PICK_RANGE} yd of him with "
+     f"{HEALERS_OUT_MIN}+ healers"),
     ("first cure", guide_first_cure,
-     f"{FIRST_CURE_PASS * 100:.0f}%+ cured {FIRST_AWAY_YD:.0f} yd from everyone but the kiter"),
+     f"{FIRST_CURE_PASS * 100:.0f}%+ cured {FIRST_AWAY_YD:.0f} yd from everyone but the kiter, those joined by "
+     f"a second infection before their end left out"),
     ("kite", guide_kite, f"at most {KITER_SWINGS_PASS:.0f} per Big Ooze"),
     ("sacrifice", guide_sacrifice, f"{SACRIFICE_PASS * 100:.0f}%+ of explosions while a holy or protection "
-     f"paladin lives, cast from the explosion's start to {SACRIFICE_LATE_MS // 1000} s past its end"),
+     f"paladin lives with none of its own in the {SACRIFICE_COOLDOWN_MS // 1000} s before and none at all in "
+     f"the {SACRIFICE_TURN_MS // 1000} s before, cast from the explosion's start to "
+     f"{SACRIFICE_LATE_MS // 1000} s past its end"),
     ("infected defensive", guide_infected_defensive,
-     f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection"),
+     f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection, "
+     f"those with one pressed in the {DEFENSIVE_COOLDOWN_MS // 1000} s before left out"),
 )
 
 

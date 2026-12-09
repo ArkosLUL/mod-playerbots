@@ -71,12 +71,11 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   steps off one.
 - **Cure duty** (`rf.dispel`): an infected player within 6 yd of the Big Ooze, or of another Little Ooze,
   or of another infected player with neither up, or the first carrier (no ooze or other infection up)
-  within 2.5 yd of the ooze spot with no one but the kiter within 10 yd, or under 35%, and, but for the
-  kiter, 10 yd from every stray, gets the nearest bot priest, paladin or shaman with a disease cure
-  ready within 30 yd and in sight; one whose cure makes a new Big Ooze waits while its shield is due, up to 2 s from first
-  standing there, unless under 35%. With none, the nearest
-  one with a cure ready that holds neither him nor the kite and carries nothing walks to 25 yd of the
-  carrier on its own side,
+  with no one but the kiter within 10 yd, a bot one within 2.5 yd of the ooze spot, or under 35%, and,
+  but for the kiter, 10 yd from every stray, gets the nearest bot priest, paladin or shaman with a disease
+  cure ready within 30 yd and in sight; one whose cure makes a new Big Ooze waits while its shield is due,
+  up to 2 s from first standing there, unless under 35%. With none, the nearest one with a cure ready
+  that holds neither him nor the kite and carries nothing walks to 25 yd of the carrier on its own side,
   swung 20 degrees at a time until clear of every hazard, its stand released (`rf.curewalk`). The class
   cure nodes, Stoneform and Cleansing Totem are blocked; a paladin's own Cleanse and Purify through `icc
   rotface self cure`, since they report `cleanse` and `purify`, not the names they register under. A
@@ -165,7 +164,7 @@ outside the north-west flood.
 | Healers' first slots spread round the inner ring; a lone one follows the kiter | Kiter in heal reach at any bearing; an inner slot within 30 degrees of a kite ring point is 26.3 yd from it | Nearest slot; fixed slot |
 | Taunt only off the kiter, never at the immune level | 0x80000 on the ooze | Taunt every ooze each cooldown |
 | No threat redirect onto the kiter | The pickup taunt recovers it; Misdirection's shots on him would hand the kiter his threat | Misdirection on each pickup |
-| Cure the first at the ooze spot once no one but the kiter is within 10 yd, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 11 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s | The first not cured (old, Wowhead); cure at once |
+| Cure the first once no one but the kiter is within 10 yd, a bot at the ooze spot, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 7 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s. A human picks his own spot | The first not cured (old, Wowhead); cure at once |
 | An infected carrier keeps 10 yd off a stray and gets no cure nearer | Two Little Oozes meeting away from a live Big Ooze make another, whose opening swing kills: 15-32 such births in 30 25H pulls on each build from `0f8518b8e` to `42a171ef9`, 9-24 of them lethal, most from a cure under 35% or a lapsed infection beside a stray | Cure and walk wherever |
 | Shield the two players whose oozes merge into a new Big Ooze: own Divine Shield, Ice Block or Deterrence, else a paladin bot's Hand of Protection | The user's call: its opening swing, 37-50k at 25H, was the top death at 25N and 25H | Take the swing |
 | The carrier's shield before its cure, the partner's with it | The cured carrier is the usual victim; the partner's shield turns its Little Ooze off it, so an early one can carry the ooze out of merge reach | Both, then the cure |
@@ -259,8 +258,8 @@ beside a live Big Ooze), Vile Gas 25 (A 14), other Big Ooze melee 23 (20 kiter d
 dealer kiters), his melee 22 (11 in the wipe), Radiating Ooze 18, explosion 8, Mutated Infection 8.
 `--vilegas`: 5 `short` casts of 477; 294 hit more than one. `--guide` on two 25N and two 25H pulls: lust
 3.4-12.8 s, in 4-8 s in 1 of 4; healers out 25H 93-94%, 25N 13-29% (inside then); first infections cured
-away 0 of 11 (8 lapsed); kiter swings 2.5-4.0 per Big Ooze; Divine Sacrifice on 0 of 11 explosions;
-infected defensive 3 of 15.
+away 0 of 7 (4 lapsed; 4 more joined by a second); kiter swings 2.5-4.0 per Big Ooze; Divine Sacrifice
+on 0 of 11 explosions; infected defensive 3 of 14.
 
 **Open**, ranked:
 
@@ -319,8 +318,9 @@ tank he opened on and its kite time while another tank lived, his spans past 10 
 each taker with when he left the tanks and when it held him),
 `--kiterdeaths` (each death of the kiter: the Big Oozes on it, their damage in the 10 s before, its last
 `rf.bigooze` and `rf.dodge` rows), `--cheats`, `--guide` (one line per video-guide tactic, its value
-and PASS or FAIL against the rule it prints: the first lust's time, healers' share beyond his pick range,
-first infections cured 10 yd from all but the kiter, Big Ooze swings on the kiter past the openings,
-explosions with Divine Sacrifice while a holy or protection paladin lives, infected druids, Death
-Knights and enhancement shamans pressing a defensive within 3 s). `--summary` is `--births`,
-`--kiterdeaths` and `--vilegas`.
+and PASS, FAIL or `n/a` with no case against the rule it prints: the first lust's time with a shaman in
+the raid, bot healers' share beyond his pick range, first infections no second joined cured 10 yd from
+all but the kiter, Big Ooze swings on the kiter past the openings, explosions with Divine Sacrifice while
+a holy or protection paladin has it off cooldown, none in the 21 s before, infected druid, Death Knight
+and enhancement shaman bots with no defensive in the minute before pressing one within 3 s).
+`--summary` is `--births`, `--kiterdeaths` and `--vilegas`.
