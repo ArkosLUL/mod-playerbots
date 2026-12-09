@@ -821,6 +821,15 @@ class Guide(unittest.TestCase):
     def test_a_pick_under_an_immunity_is_counted(self):
         self.assertEqual(bql.guide_immune_picks(load(guided())), (1, 4))
 
+    def test_a_pick_kept_after_its_player_turned_immune_is_counted(self):
+        records = guided() + [aura(129000, SHIV, 45438), aura(131000, SHIV, 45438, 1)]
+        self.assertEqual(bql.guide_immune_picks(load(records)), (2, 4))
+
+    def test_a_pick_dropped_as_its_player_turns_immune_is_not_counted(self):
+        records = guided() + [aura(129000, SHIV, 45438), note(129300, ARCANE, "bql.bite", "0"),
+                              aura(131000, SHIV, 45438, 1)]
+        self.assertEqual(bql.guide_immune_picks(load(records)), (1, 4))
+
     def test_lust_before_a_whirl_lets_go_fails(self):
         rows = dict((row[0], row[1]) for row in bql.guide_rows(load(guided(lust_at=130000))))
         self.assertEqual(rows["lust"], "FAIL")
@@ -844,7 +853,7 @@ class Guide(unittest.TestCase):
             "    bite timing      FAIL  1 of 2 bot bite(s) landed in an air spread  (pass: 0)\n"
             "    bite hold        FAIL  held 1 in the air, 1 on the ground; 1 ended in a mind control"
             "  (pass: 0 held frenzies end in a mind control)\n"
-            "    bite on immune   FAIL  1 of 4 pick(s) handed to a player under an immunity  (pass: 0)\n"
+            "    bite on immune   FAIL  1 of 4 pick(s) on a player under an immunity  (pass: 0)\n"
             "    lust             PASS  Heroism 2:30.000; Whirls let go 2:20.000  (pass: no Whirl lets go after it)\n"
             "    whirl personals  FAIL  2:15.000 1 of 2 eligible (Divine Shield 1 of 1 paladins)"
             "  (pass: 75% at the first Whirl)\n"

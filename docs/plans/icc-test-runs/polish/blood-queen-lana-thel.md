@@ -185,7 +185,8 @@ normal/heroic, with or without a player):
   23 bot bites landed in an air spread (10H 0 of 3); hold n/a (no probe).
 - Bite targets: no pick on a player immune to physical (Vampiric Bite is
   physical, a miss leaves the biter frenzied), for a paladin's Divine Shield
-  below. Baseline 0 of 18, 0 of 27 picks.
+  below. Baseline 0 of 15, 24, 13, 23 picks (10H 0 of 4), a pick counting
+  if handed or kept over 0.5 s on a player under an immunity.
 - Lust: at the vampire peak only once no Whirl before Berserk is ahead
   (`IsWhirlAhead`), else 280 s. Baseline PASS: Heroism 4:27.8 (Whirls let go
   2:26.8, 4:09.2), 4:40.1, 4:31.6; 25H `631_173` none.

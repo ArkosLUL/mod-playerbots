@@ -211,6 +211,7 @@ IMMUNITIES = {642: "Divine Shield", 1022: "Hand of Protection", 5599: "Hand of P
               10278: "Hand of Protection", 45438: "Ice Block"}
 LOOSE_NAMES = 4
 BITE_HOLD = "bql.bitehold"
+IMMUNE_GRACE_MS = 500
 LUSTS = {2825: "Bloodlust", 32182: "Heroism"}
 PERSONALS = {48707: "Anti-Magic Shell", 48792: "Icebound Fortitude", 22812: "Barkskin", 31224: "Cloak of Shadows",
              498: "Divine Protection", 642: "Divine Shield"}
@@ -1338,8 +1339,6 @@ def show_cheats(trace: Trace) -> None:
 
 
 def air_spreads(trace: Trace) -> list[tuple[int, int]]:
-    """`(start, stop)` per air spread: from bql.phase leaving ground until the air nodes of the Whirl cast
-    inside let go, or until she is on the ground again when none did."""
     spreads: list[list[int]] = []
     for value, start, stop in icc.phase_steps(trace):
         if value == "ground":
@@ -1360,15 +1359,12 @@ def bot_bites(trace: Trace) -> list[dict]:
 
 
 def guide_bite_timing(trace: Trace) -> tuple[int, int]:
-    """Bot bites that landed inside an air spread, and every bot bite."""
     spreads = air_spreads(trace)
     landed = [row["stop"] for row in bot_bites(trace) if row["outcome"] == "bit"]
     return sum(any(start <= when <= stop for start, stop in spreads) for when in landed), len(landed)
 
 
 def guide_bite_holds(trace: Trace) -> dict | None:
-    """Holds bql.bitehold noted by kind, and the held frenzies that ended in a mind control; None when the
-    trace carries no bql.bitehold."""
     if BITE_HOLD not in emitted_keys(trace):
         return None
     spans = holder_spans(trace, BITE_HOLD, icc.pull_end(trace))
@@ -1382,18 +1378,17 @@ def guide_bite_holds(trace: Trace) -> dict | None:
 
 
 def guide_immune_picks(trace: Trace) -> tuple[int, int]:
-    """bql.bite picks handed while the picked player sat under an immunity, and every pick."""
     shields = aura_windows(trace, tuple(IMMUNITIES))
-    picks = [(int(rec["txt"]), rec["t"]) for rec in notes(trace, "bql.bite")
-             if str(rec.get("txt", "")).isdigit() and str(rec["txt"]) != "0"]
-    immune = sum(any(player == pick and start <= when <= stop for player, start, stop in shields)
-                 for pick, when in picks)
+    picks = [(int(value), start, stop)
+             for held in holder_spans(trace, "bql.bite", icc.pull_end(trace)).values()
+             for value, start, stop in held if value.isdigit() and value != "0"]
+    immune = sum(any(player == pick and (low <= start <= high or min(stop, high) - max(start, low) > IMMUNE_GRACE_MS)
+                     for player, low, high in shields)
+                 for pick, start, stop in picks)
     return immune, len(picks)
 
 
 def guide_lust(trace: Trace) -> dict | None:
-    """The first Bloodlust or Heroism a roster player cast and when each Whirl's air nodes let go (its cast
-    plus WHIRL_SPAN_MS when none did); None without a lust."""
     roster = roster_guids(trace)
     casts = sorted((rec["t"], LUSTS[rec["sp"]]) for rec in trace.of("cast")
                    if rec.get("sp") in LUSTS and rec.get("s") in roster)
@@ -1405,9 +1400,6 @@ def guide_lust(trace: Trace) -> dict | None:
 
 
 def guide_personals(trace: Trace) -> list[dict]:
-    """Per Bloodbolt Whirl: the bots that could press a personal button for it (no tank, a paladin, rogue,
-    death knight or druid alive and neither frenzied nor mind-controlled at its cast) and the button each
-    had up from WINDOW_LEAD_MS before the cast to WHIRL_SPAN_MS after."""
     classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
     dead = first_deaths(trace)
     busy = aura_windows(trace, FRENZIED_BLOODTHIRST + (UNCONTROLLABLE_FRENZY,))
@@ -1432,8 +1424,6 @@ def guide_personals(trace: Trace) -> list[dict]:
 
 
 def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(t, guid, spell)` per saved button a bot that is no tank cast outside a Whirl at 25% health or more,
-    off a shadows trail, with the next Whirl closer than the button's shortest cooldown."""
     roster = roster_guids(trace)
     whirls = [row["start"] for row in whirl_rows(trace)]
     health = column_samples(trace, HP_COLUMN)
@@ -1458,8 +1448,6 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
 
 
 def guide_walk_back(trace: Trace) -> dict:
-    """Swarming Shadows ticks on a bot in the WALK_BACK_MS after its own trail ended, its trails, the ticks
-    on bots outside their own trail and that window, and walks round shadows (bql.detour `via`)."""
     roster = {guid for guid in roster_guids(trace) if guid not in trace.humans}
     trails = [(player, start, stop) for player, start, stop in aura_windows(trace, SWARMING_SHADOWS)
               if player in roster]
@@ -1479,7 +1467,6 @@ def guide_walk_back(trace: Trace) -> dict:
 
 
 def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
-    """`(tactic, verdict, measure, threshold)` per guide tactic, verdict PASS, FAIL or n/a."""
     rows = []
     inside, landed = guide_bite_timing(trace)
     rows.append(("bite timing", "n/a" if not landed else "PASS" if inside == 0 else "FAIL",
@@ -1495,7 +1482,7 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
 
     immune, picks = guide_immune_picks(trace)
     rows.append(("bite on immune", "n/a" if not picks else "PASS" if immune == 0 else "FAIL",
-                 f"{immune} of {picks} pick(s) handed to a player under an immunity", "0"))
+                 f"{immune} of {picks} pick(s) on a player under an immunity", "0"))
 
     lust = guide_lust(trace)
     if lust is None:
