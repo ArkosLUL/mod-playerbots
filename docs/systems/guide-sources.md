@@ -2,8 +2,9 @@
 
 Raid strategy takes mechanics (ids, timers, radii, targeting) from the core script and tactics (kill
 order, positions, assignments) from community guides; on a conflict the script wins. Guides reach agents
-only through `tools/guides/guide_text.py`, which fetches the pages a site lets it read and converts them,
-plus Wowhead pages the user saves, into Markdown in a cache outside git.
+through `tools/guides/guide_text.py`, which fetches the pages a site lets it read and converts them,
+plus Wowhead pages the user saves, into Markdown in a cache outside git; only the `video` source is
+made by hand.
 
 ## Sources
 
@@ -15,6 +16,7 @@ plus Wowhead pages the user saves, into Markdown in a cache outside git.
 | Old raid blogs (Blogger, WordPress.com) | `blog` | Trash and gauntlets the main guides skip | allowed |
 | noobtoboss | `ntb` | — | robots.txt disallows `ClaudeBot`: refused |
 | Icy Veins, warcraft.wiki.gg, wowwiki-archive.fandom.com | — | — | answer scripts with 403; not worked around |
+| ICC YouTube guides, Whisper-transcribed and cleaned, plus a guild's assignment sheet | `video` | 25-man heroic tactics, positions and their maps | by hand, ICC only; `convert` leaves these files alone |
 
 Warcraft Tavern serves no author or update date, so its text files carry the fetch date only.
 
@@ -52,6 +54,7 @@ Both take `--slug S` (repeatable). A failed re-fetch keeps the earlier raw copy,
 | `text/<slug>.<tag>.md` | Converted text; read these |
 | `raw/<tag>/<slug>.html`, `img/<tag>/<slug>/` | Fetched pages and their article images |
 | `wowhead/` | Pages the user saves from Wowhead, any file name |
+| `sheet/`, `img/sheet/<slug>/` | The `video` source's assignment sheet (xlsx) and its position maps |
 | `fetch-log.json`, `convert-log.json` | What each command did, for `INDEX.md` |
 
 **Manifest** `tools/guides/sources/<raid>.json`, URLs only. Its slugs are the raid's trace-name
