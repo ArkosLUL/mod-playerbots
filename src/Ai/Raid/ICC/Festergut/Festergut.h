@@ -17,9 +17,11 @@ namespace IccFestergut
 {
 std::vector<uint32> const& GetFgOpenerBosses(PlayerbotAI* botAI);
 uint8 IccFestergutResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IccFestergutShadowWantsMastery(PlayerbotAI* botAI);
 }
 
 using IccFestergut::GetFgOpenerBosses;
 using IccFestergut::IccFestergutResistSchools;
+using IccFestergut::IccFestergutShadowWantsMastery;
 
 #endif

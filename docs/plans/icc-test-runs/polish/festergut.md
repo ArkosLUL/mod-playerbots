@@ -4,9 +4,10 @@ Trace slug `festergut`, raids `iccn` (25N, 10N) and `icch` (25H, 10H), DC
 scenario `icc-festergut`: the lower spire set done (Marrowgar, Deathwhisper,
 Gunship, Saurfang), dropped north of his door at (4267.7, 3095, 360.39); DC
 engages him on the main tank; Stinky is left alive; the ICC zone buff is off.
-Comps: 25 2 tanks, 4 healers; 10 2 tanks, 2 healers. Reader
+Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 `tools/botobs/bosses/festergut.py` (`--summary` runs `--race`, `--vilegas`
-and `--bursts`; `--healers` for heal gaps), tests in
+and `--bursts`; `--healers` for heal gaps, `--guide` for the video guide's
+tactics), tests in
 `tools/botobs/tests/test_festergut.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/festergut.md`. Older rounds:
 [history/festergut.md](history/festergut.md).
@@ -69,7 +70,8 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 1. 25H tank deaths after a spore burst: over `0f8518b8e`, `98994c87b` and
    `f89dd28f9`, the first tank death of 32 of the 47 pulls with one fell
    within 8 s of a burst (A 7 of 12, B 12 of 19, C 13 of 16). On `f89dd28f9`
-   B's wipes icch17, 11, 20 and 2, and A's icch1. Picked r5; plan change, Q1.
+   B's wipes icch17, 11, 20 and 2, and A's icch1. Picked r5; its answer,
+   decision 58, is not built yet.
 2. 25H A at the berserk: icch19 wiped at 5:00 with no death before, icch1 at
    98.1% after its DK died at 2:54.
 3. 10H tanks dead at 3 Inhaled Blight: icch11 4:13, icch13 4:10, both kills.
@@ -105,6 +107,11 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 - r4: far anchors back on their first spot between waves when clear. Worked at
   10H (clean 7, 8, 8 to 10, 9, 10; no tank death at 2 stacks). At 25H
   neutral: B's tank deaths unchanged.
+- guide (decision 62): healers planted on the far anchors' first spots at 25,
+  ranged on 9, 10, 8 before 4-7, a priest's Pain Suppression or Guardian
+  Spirit on the holder at 3 Inhaled Blight, Pungent Blight's cover on the raw
+  hit every cast with a shadow Aura Mastery paladin, cover class nodes held
+  all fight. Untested.
 
 **Ideas rejected**
 
@@ -118,8 +125,6 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
   only remove it); changing that is shared code for every raid.
 - Loosening the r1 brake to win its 0.1-0.9% back: the rips it stopped killed
   7 damage dealers in 4 of 30 pulls.
-- A fifth 25H healer for the tank deaths (decision 8): a damage dealer less is
-  about 4% of raid damage in a race lost by 1-28%.
 - The drag to his full chase stop, waiting for him to settle (r2): he walks on
   0.57 d + 2 yd past his spawn and the next drag starts the other way.
 - Ranged on 4 and 5 first for the nearer spore anchors: at 3 stacks only 7
@@ -139,97 +144,95 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 - Far stacks staying put after the burst (r5): Vile Gas can come 8 s later.
 - r4's home anchors at 10 only (r5): at 25 they cost a healer 0.25 s a window
   (2.20 against 1.95 flipped), with B's tank deaths unchanged.
+- The guide's Aura Mastery on spore bursts too, paladins in rotation (guide):
+  every design has one holy paladin, and its 2 min cooldown fits only the two
+  Pungent Blights, 2:16 apart.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): two tanks (7),
-four healers at 25 unless a fifth is shown necessary (8), the loop runs without
-asking (12); 25N and 25H first, the 10-man checks once 25H passes too (4); two
-far spore groups at 25 (15, Q1); hunters and rogues spend every Misdirection and
-Tricks of the Trade on cooldown on the holder, or the tank taking him over at a
-swap, never on a damage dealer (19). No done call yet.
+five healers at 25 (61), the loop runs without asking (12); 25N and 25H first,
+the 10-man checks once 25H passes too (4); two far spore groups at 25 (15);
+hunters and rogues spend every Misdirection and Tricks of the Trade on
+cooldown on the holder, or the tank taking him over at a swap, never on a
+damage dealer (19); the holy paladin and discipline priest heal the holder
+first for 8 s after each burst and at 2-3 Inhaled Blight under 50% (58, not
+built); the video guide folded in, then one window for kill data and no polish
+round after it until the user says (62). No done call yet.
 
-**Open questions:** Q1 (r5), below.
+**Open questions:** G1-G3 (guide), below.
 
-## Round 5 (build `f89dd28f9`)
+## Round guide (build `f89dd28f9`, video guide)
 
-**Read:** `w141-festergut-10n-job7.md`, `-10h-job8.md`, `-25n-job9.md`,
-`-25h-job10.md` (30 pulls each) with their reader summaries; every 25H trace
-of `0f8518b8e`, `98994c87b` and `f89dd28f9` (90) and every 10H trace of
-`42a171ef9` and `f89dd28f9` (60) through the reader and scratch scripts: tank
-deaths by holder, cycle and stacks; buttons, heals landed and healer walks
-round each; far anchors per spore window; his hits on the tank against the
-melee in front of him.
+**Read:** `_guides/text/festergut.video.md` with its sheet maps, the
+`festergut.video.md` section of `review/video-guides-review.md`; `--guide` on
+the newest two 25N (`631_300`, `631_301`) and two 25H (`631_285`, `631_286`)
+traces of `f89dd28f9`; node coverage over 120 traces. No window read.
 
-**Deaths by pull, short:**
+**Tactics changed** (each holds at 10 and 25, normal and heroic):
 
-- 25N: 30 kills at 3:56-4:34; iccn2 B lost five ranged to one Vile Gas at
-  2:15; two single deaths.
-- 25H A: icch19 wiped at the berserk with no death before; icch1 lost its DK
-  at 2:54, berserk at 98.1%; the rest killed at 4:37-4:50.
-- 25H B (raised tanks die again): icch17 bear to a Gastric Bloat hit at 2:58,
-  both tanks at 3:29-3:32 after the 3:26 burst, wiped 4:33; icch11 tank 3:32
-  (2 stacks), wiped 4:30; icch20 warrior 1:22.8 at 2 stacks holding Shield
-  Wall (Last Stand spent at 0:40.8 under 40%), again 1:51, berserk; icch2 lost
-  five to Blighted Spores at 2:50, tanks from 4:12, berserk.
-- 25H C: 10 kills, at most 3 deaths.
-- 10N: 30 kills, no death. 10H: icch17 B a healer to his melee at 0:01, tank
-  0:45, wiped 1:47; icch11 and icch13 tanks at 3 stacks, 4:10-4:13, killed.
+- Stack-point healers: healers take slots by stand-still rank (holy paladin,
+  holy priest, shaman, discipline priest, the rest), at 25 4, 5, 6, 2, 7, 3, 1,
+  8, 9, 10, so the first two sit on the far anchors' first spots (the sheet's
+  H1 and H4, both holy paladins; every design has one, so a holy priest stands
+  in); at 10 1, 2, 3, 8, 9, 10 as before. A bot whose slot is the spore anchor
+  stands on it, the rest ring round (`SporeStand`).
+- Ranged after 11-18 take 9, 10, 8 before 4-7 (review): with the healers on
+  the 18 yd ring at 25, 10 (A, B) or 9 (C) still stand past Vile Gas at three
+  Inhaled Blight, against 9 and 8 with 4-7 first (10 before this round).
+- Externals at 3 Inhaled Blight: one bot priest healer casts Pain Suppression,
+  else Guardian Spirit, on the tank he is on while it carries neither nor Hand
+  of Sacrifice, nearest first (`icc festergut tank external`, `fg.external`).
+- Pungent Blight's cover: dealt on the raw hit every cast (it was cut by the
+  lowest Inoculated stack on the map and dealt on 2 of the 6 baseline casts);
+  the shadow aura goes to a paladin knowing Aura Mastery (`shadowWantsMastery`);
+  the cover's class nodes are held all fight, so Aura Mastery and Divine
+  Sacrifice keep for the casts. The personal button still reads the bot's own
+  stacks.
+- Lust on the pull: already so (Heroism at 0:04 in all four); no change.
 
-Across the 30 25H: his melee 98, Gaseous Blight 83 (past the berserk),
-Pungent Blight 6, Blighted Spores 5, Gastric Bloat 4. 10H: his melee 13 (38 on
-`42a171ef9`), Gaseous Blight 0 (32).
+**Answers replaced:** none. Decisions 15 and 19 match the guide; 7, 30 and 61
+are not tactics; 58 is outside the guide and still unbuilt.
 
-**r4 verdict.** 10H: worked. Windows by far spot went from 1: 40, 2: 94,
-1->2: 21, 2->1: 35 on `42a171ef9` to 1: 108, 1->2: 51, 2: 17, 2->1: 3,
-2->1->2: 1; both healers walking at once 11.4 to 5.8 s a pull, each 26.0 to
-16.2; no tank death at 2 Inhaled Blight. 25H: not the cause of B's 6. Between `98994c87b` (B 8)
-and `f89dd28f9` Festergut's code differs only in `FestergutGoo.cpp`, and no
-shared code changed. B lost a tank before 4:30 in 7, 6, 6 pulls on
-`0f8518b8e`, `98994c87b`, `f89dd28f9`; the failing pools repeat (icch2, 11,
-17, 20 failed on `0f8518b8e` too); the tank fell under 40% in 68%, 63%, 67% of
-B's windows. What moved is whether the raid outlived the tank. r4's one 25H
-cost: on the home anchors a healer walks 2.20 s a window against 1.95 flipped
-(slot 8 to slot 5 is 27 yd, to 12 is 20; B's holy priest 34.8 to 41.7 s a
-pull).
+**Dead code removed:** `IsFgPungentCoverHeld` (the lead-in hold, replaced by
+the all-fight hold) and the min-over-members Inoculated loop in
+`GetFgPungentHit`. Every node fired in the 120 traces or handles a real
+mechanic (bloat clear, pungent defensive, goo on heroic).
 
-**Picked: 25H tank deaths after a spore burst.** `--bursts` over the 90 25H
-pulls: 103 tank deaths before the berserk (a raised tank counts again), 63
-within 8 s of a burst, in 17% of the time. Counting each pull's first: 47
-pulls lost a tank, 32 of them first within 8 s of a burst (A 7 of 12, B 12 of
-19, C 13 of 16). B's warrior dies in the first cycle in 12 of 30 pulls; second
-holders die A 8, B 11, C 13; first-cycle paladins A 3, C 5.
+**Shared code:** `RaidResistAura.h/.cpp` (`shadowWantsMastery`, null for
+every other config), `ICCSeams.h/.cpp` (the hook, its forwarder, the config,
+Festergut's row). No new coordinate: the stands are existing slots.
 
-Root cause: three loads meet in those 8 s and nothing puts the tank first. The
-holder takes Blighted Spores in the close stack (about 24k over 6 s) on top of
-his swings; everyone stacked takes it too, so the bot healers land 37k a
-second against 27k elsewhere; and the far stacks walk back, a walking healer
-casting nothing (`FestergutActions.cpp:214-216`): 5.0 s summed in a burst with a
-tank death against 4.0 without, B 5.0-5.3 against A 3.5 and C 3.7. The heal
-pick (`PartyMemberToHeal.cpp:84-104`) takes the lowest health plus distance /
-10, with no weight for the tank he is on, so the holder gets 25-28% of the
-healing in a burst whether it dies or not, and at 3 stacks his swings take it
-from 70% to dead in 1.2 s. The stacks don't explain it: a tank dies 0.92 times
-a minute in those 8 s at 2 Inhaled Blight against 0.14 elsewhere at 2, and
-1.63 against 0.32 at 3. The bug levers checked hold nothing (Ideas
-rejected, r5).
+**Reader:** `--guide`, one line per tactic with its rule, tested. Baseline
+(`f89dd28f9`; pass/FAIL per pull 25N 300, 301, 25H 285, 286):
 
-**Classified:** a plan change (a healer assignment), so Q1, no strategy change.
-Reader `--bursts` (each burst's stacks, the holder at its lowest, the bot
-healers' healing on it of all, their walking, tank deaths; in `--summary`,
-2.0 KB at most over the 150 heroic pulls); `--healers` and `--bursts` share
-`healer_frames`; tested. Shared code: none.
+| Line | Rule | Baseline |
+|---|---|---|
+| lust on the pull | by 0:10 | pass all (0:03.9-0:04.1) |
+| stack points planted | a healer on 4 and 5, off it under 1 s a window | FAIL all: a ranged on 4, a ranged or nobody on 5; off 5.4-9.5 s |
+| Inoculated at Pungent Blight | 90% of the living at 3 | pass, pass, pass, FAIL (22/25 at 4:25) |
+| swap before 10 Gastric Bloat | peak 9, no explosion | pass all |
+| tank buttons at 3 Inhaled | 75% of each stretch | FAIL all (0-54%, one 96%) |
+| externals at 3 Inhaled | one on the holder each stretch | FAIL all (one Guardian Spirit in 8 stretches) |
+| Pungent Blight covers | shadow Aura Mastery and Divine Sacrifice each cast | FAIL all (both on 2 of 6 casts) |
+| raid heal after Pungent | Divine Hymn or Tranquility in 8 s | pass, pass, FAIL, FAIL |
+| Vile Gas spread | one player a cast | FAIL, FAIL, FAIL, pass (one cast of 5-6 hit two) |
 
-**Q1 (r5).** Should bot healers heal the tank he is on first for the 8 s
-after each spore burst, and while he has 2-3 Inhaled Blight with that tank
-under 50%? Recommended: yes, two healers (the holy
-paladin and disc priest where there are, else the first two) on the holder in
-those windows, the rest on the raid; a Festergut-only weight in the heal pick,
-like the Warsong carrier's −15 there. That weight is shared code
-(`PartyMemberToHeal.cpp`, every boss's healers), which decision 45 kept
-unchanged at Blood-Queen. Alternatives: B's bear first (the
-warrior dies in cycle 1 in 12 of 30 pulls), or a fifth healer (decision 8).
+**Next window's `--guide` should show:** at 25 stack points, externals,
+covers and the raid heal passing; tank buttons higher with the externals
+counted; lust, swap and Inoculated passing as before; Vile Gas unchanged. At
+10 the stack point is slot 1 with the first healer.
 
-**Next window should show:** on the same Festergut code, 25H A, B, C at 8 or
-more with 25N, 10N and 10H held, which polishes him; else `--bursts` with
-most pulls' first tank death after a burst again. Once Q1 is built:
-`--bursts` with the holder's share of healing well over 28% and few first
-tank deaths after a burst, B at 8 or more.
+**G1.** Should a paladin also cast Hand of Sacrifice on the tank at 3 Inhaled
+Blight, as the guide says? It moves 30% of his hits onto the paladin until the
+paladin's own health is spent, about 4 s at 25H, so it can kill a healer.
+Recommended: no; the two priest externals cover about 18 s of the 30 s
+stretch.
+
+**G2.** Should a paladin tank bubble Gastric Bloat off on purpose instead of
+waiting for the swap at 9? Recommended: no, keep the swap at 9 and the bubble
+only when nobody can take him: the cancelled bubble leaves him on the next
+player of his threat list for a swing.
+
+**G3.** Should every damage dealer spend a personal at every Pungent Blight, as
+the guide says? Recommended: no, keep it to a bot the hit would leave under
+25%: with three Inoculated and the cover the hit leaves most well above that,
+and an immunity costs damage in a 5 min race.

@@ -321,3 +321,88 @@ still clean. A tank still dying at 2 stacks with a healer free points at the
 last-button keep (a button held under 40%), then at heals on the walk (blocks
 on "set facing" and the healthstone). At 25: far halves mostly on 4 and 5,
 plus the r3 25H checks (drags, Vile Gas).
+
+## Round 5 (build `f89dd28f9`)
+
+**Read:** `w141-festergut-10n-job7.md`, `-10h-job8.md`, `-25n-job9.md`,
+`-25h-job10.md` (30 pulls each) with their reader summaries; every 25H trace
+of `0f8518b8e`, `98994c87b` and `f89dd28f9` (90) and every 10H trace of
+`42a171ef9` and `f89dd28f9` (60) through the reader and scratch scripts: tank
+deaths by holder, cycle and stacks; buttons, heals landed and healer walks
+round each; far anchors per spore window; his hits on the tank against the
+melee in front of him.
+
+**Deaths by pull, short:**
+
+- 25N: 30 kills at 3:56-4:34; iccn2 B lost five ranged to one Vile Gas at
+  2:15; two single deaths.
+- 25H A: icch19 wiped at the berserk with no death before; icch1 lost its DK
+  at 2:54, berserk at 98.1%; the rest killed at 4:37-4:50.
+- 25H B (raised tanks die again): icch17 bear to a Gastric Bloat hit at 2:58,
+  both tanks at 3:29-3:32 after the 3:26 burst, wiped 4:33; icch11 tank 3:32
+  (2 stacks), wiped 4:30; icch20 warrior 1:22.8 at 2 stacks holding Shield
+  Wall (Last Stand spent at 0:40.8 under 40%), again 1:51, berserk; icch2 lost
+  five to Blighted Spores at 2:50, tanks from 4:12, berserk.
+- 25H C: 10 kills, at most 3 deaths.
+- 10N: 30 kills, no death. 10H: icch17 B a healer to his melee at 0:01, tank
+  0:45, wiped 1:47; icch11 and icch13 tanks at 3 stacks, 4:10-4:13, killed.
+
+Across the 30 25H: his melee 98, Gaseous Blight 83 (past the berserk),
+Pungent Blight 6, Blighted Spores 5, Gastric Bloat 4. 10H: his melee 13 (38 on
+`42a171ef9`), Gaseous Blight 0 (32).
+
+**r4 verdict.** 10H: worked. Windows by far spot went from 1: 40, 2: 94,
+1->2: 21, 2->1: 35 on `42a171ef9` to 1: 108, 1->2: 51, 2: 17, 2->1: 3,
+2->1->2: 1; both healers walking at once 11.4 to 5.8 s a pull, each 26.0 to
+16.2; no tank death at 2 Inhaled Blight. 25H: not the cause of B's 6. Between `98994c87b` (B 8)
+and `f89dd28f9` Festergut's code differs only in `FestergutGoo.cpp`, and no
+shared code changed. B lost a tank before 4:30 in 7, 6, 6 pulls on
+`0f8518b8e`, `98994c87b`, `f89dd28f9`; the failing pools repeat (icch2, 11,
+17, 20 failed on `0f8518b8e` too); the tank fell under 40% in 68%, 63%, 67% of
+B's windows. What moved is whether the raid outlived the tank. r4's one 25H
+cost: on the home anchors a healer walks 2.20 s a window against 1.95 flipped
+(slot 8 to slot 5 is 27 yd, to 12 is 20; B's holy priest 34.8 to 41.7 s a
+pull).
+
+**Picked: 25H tank deaths after a spore burst.** `--bursts` over the 90 25H
+pulls: 103 tank deaths before the berserk (a raised tank counts again), 63
+within 8 s of a burst, in 17% of the time. Counting each pull's first: 47
+pulls lost a tank, 32 of them first within 8 s of a burst (A 7 of 12, B 12 of
+19, C 13 of 16). B's warrior dies in the first cycle in 12 of 30 pulls; second
+holders die A 8, B 11, C 13; first-cycle paladins A 3, C 5.
+
+Root cause: three loads meet in those 8 s and nothing puts the tank first. The
+holder takes Blighted Spores in the close stack (about 24k over 6 s) on top of
+his swings; everyone stacked takes it too, so the bot healers land 37k a
+second against 27k elsewhere; and the far stacks walk back, a walking healer
+casting nothing (`FestergutActions.cpp:214-216`): 5.0 s summed in a burst with a
+tank death against 4.0 without, B 5.0-5.3 against A 3.5 and C 3.7. The heal
+pick (`PartyMemberToHeal.cpp:84-104`) takes the lowest health plus distance /
+10, with no weight for the tank he is on, so the holder gets 25-28% of the
+healing in a burst whether it dies or not, and at 3 stacks his swings take it
+from 70% to dead in 1.2 s. The stacks don't explain it: a tank dies 0.92 times
+a minute in those 8 s at 2 Inhaled Blight against 0.14 elsewhere at 2, and
+1.63 against 0.32 at 3. The bug levers checked hold nothing (Ideas
+rejected, r5).
+
+**Classified:** a plan change (a healer assignment), so Q1, no strategy change.
+Reader `--bursts` (each burst's stacks, the holder at its lowest, the bot
+healers' healing on it of all, their walking, tank deaths; in `--summary`,
+2.0 KB at most over the 150 heroic pulls); `--healers` and `--bursts` share
+`healer_frames`; tested. Shared code: none.
+
+**Q1 (r5).** Should bot healers heal the tank he is on first for the 8 s
+after each spore burst, and while he has 2-3 Inhaled Blight with that tank
+under 50%? Recommended: yes, two healers (the holy
+paladin and disc priest where there are, else the first two) on the holder in
+those windows, the rest on the raid; a Festergut-only weight in the heal pick,
+like the Warsong carrier's −15 there. That weight is shared code
+(`PartyMemberToHeal.cpp`, every boss's healers), which decision 45 kept
+unchanged at Blood-Queen. Alternatives: B's bear first (the
+warrior dies in cycle 1 in 12 of 30 pulls), or a fifth healer (decision 8).
+
+**Next window should show:** on the same Festergut code, 25H A, B, C at 8 or
+more with 25N, 10N and 10H held, which polishes him; else `--bursts` with
+most pulls' first tank death after a burst again. Once Q1 is built:
+`--bursts` with the holder's share of healing well over 28% and few first
+tank deaths after a burst, B at 8 or more.

@@ -338,6 +338,8 @@ ResistAuraState const* ReadResist(PlayerbotAI* botAI, RaidResistAuraConfig const
         withMastery |= RAID_RESIST_FIRE;
     if ((state.wanted & RAID_RESIST_FROST) && config.frostWantsMastery && config.frostWantsMastery(botAI))
         withMastery |= RAID_RESIST_FROST;
+    if ((state.wanted & RAID_RESIST_SHADOW) && config.shadowWantsMastery && config.shadowWantsMastery(botAI))
+        withMastery |= RAID_RESIST_SHADOW;
 
     // Kept, the Aura Mastery paladin would hold the school on past the window that wanted it
     uint8 const released = static_cast<uint8>(state.withMastery & ~withMastery);

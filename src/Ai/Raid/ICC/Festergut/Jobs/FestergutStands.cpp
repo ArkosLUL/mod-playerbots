@@ -59,6 +59,13 @@ bool HolderParked(FgState const& state, Player* holder)
     return itr != state.stands.end() && itr->second.held && itr->second.id == STAND_DRAG && itr->second.parked;
 }
 
+bool SeatedOn(FgState const& state, Player* bot, Position const& anchor)
+{
+    auto const held = state.slot.find(bot->GetGUID());
+    return held != state.slot.end() && held->second >= 1 && held->second <= FG_SLOT_COUNT &&
+           ICC_FG_SLOTS[held->second - 1].GetExactDist2d(anchor) < FG_STAND_PARK;
+}
+
 bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, char const*& kind)
 {
     static constexpr char const* KINDS[FG_SPORE_GROUPS] = {"close", "far", "far2"};
@@ -85,7 +92,7 @@ bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, ch
         anchorPlayer = nullptr;
 
     Position const anchor = anchorPlayer ? anchorPlayer->GetPosition() : SporeAnchor(state, group);
-    bool const centre = carried != state.carrier.end() && !anchorPlayer;
+    bool const centre = !anchorPlayer && (carried != state.carrier.end() || SeatedOn(state, bot, anchor));
     id = centre ? STAND_SPORE_CENTRE : STAND_SPORE_RING;
     spot = centre ? anchor : RingSpot(anchor, bot->GetGUID());
     return true;

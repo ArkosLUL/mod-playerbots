@@ -1,8 +1,8 @@
 # Festergut
 
 Boss id 4, slug `festergut`, prefix `fg.`. Code: stem `Festergut` (`src/Ai/Raid/ICC/Festergut/`);
-nodes `icc festergut` goo, bloat clear, pungent defensive, pungent cover, tank defensive, bloat swap,
-brake, redirect, target, stand; multiplier `icc festergut brake`. Raid conventions:
+nodes `icc festergut` goo, tank external, bloat clear, pungent defensive, pungent cover, tank defensive,
+bloat swap, brake, redirect, target, stand; multiplier `icc festergut brake`. Raid conventions:
 [README.md](README.md). Core: `boss_festergut.cpp`.
 
 ## Mechanics
@@ -17,8 +17,8 @@ centre.
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
 | Gaseous Blight 69157/69162/69164 | Putricide fills the room from his balcony at the pull: shadow every 2 s, three levels, each Inhale Blight a level less | Heal through | Generic heals; a paladin's Shadow Resistance Aura (`HookRows()`) |
-| Inhale Blight 69165, Inhaled Blight 69166 (10), 71912 (25) | 3.5 s cast every 34 s from 25-30 s; each stack +25% (10) or +30% (25) damage and attack speed, three at most | Tank cooldowns: minor at 2 stacks, major at 3 | Holder spends a button at 2 once a cycle, keeps one up from 3 (`fg.defensive`) |
-| Pungent Blight 69195/71219/73031/73032 | The fourth inhale event: 3 s cast, 42.9-45.1k / 48.8-51.3k / 63.4-66.6k / 73.1-76.9k shadow to everyone; takes his stacks and everyone's Inoculated; next Gas Spore 20-25 s later | Three Inoculated; Aura Mastery with Shadow Resistance Aura, shields; immunities | `GetRaidCover` and `GetRaidPersonalDefensive` on the cast, the hit cut 25% per Inoculated stack |
+| Inhale Blight 69165, Inhaled Blight 69166 (10), 71912 (25) | 3.5 s cast every 34 s from 25-30 s; each stack +25% (10) or +30% (25) damage and attack speed, three at most | Tank cooldowns: minor at 2 stacks, major at 3; externals at 3 | Holder spends a button at 2 once a cycle, keeps one up from 3 (`fg.defensive`); a priest's external on him at 3 (`fg.external`) |
+| Pungent Blight 69195/71219/73031/73032 | The fourth inhale event: 3 s cast, 42.9-45.1k / 48.8-51.3k / 63.4-66.6k / 73.1-76.9k shadow to everyone; takes his stacks and everyone's Inoculated; next Gas Spore 20-25 s later | Three Inoculated; Aura Mastery with Shadow Resistance Aura, Divine Sacrifice, then Divine Hymn; shields; immunities | `GetRaidCover` on the raw hit, `GetRaidPersonalDefensive` on it cut 25% per own Inoculated stack |
 | Gas Spore 69278 (10), 71221 (25) → 69279 | 2 (10) or 3 (25) random players, first at 20-25 s, every 40-45 s; bursts at 12 s: Blighted Spores 69290/71222/73033/73034 on everyone within 8 yd of the carrier (1.95-2.05k / 2.9-3.1k / 2.9-3.1k / 3.9-4.1k shadow a second for 6 s); Inoculated 69291/72101/72102/72103 as it ends, 120 s, −25% shadow area damage a stack, three at most, one per 10 s | Groups stack on a carrier: WT10 melee with tanks and ranged; WT25 tanks, melee, ranged; a spare carrier moves to an empty group | Two groups at 10, three at 25, a deal per wave (`fg.carrier`, `fg.stand`) |
 | Vile Gas 69240/71218/73019/73020 | From 30-40 s, every 28-35 s, held to 20 s after every spore. On a random player past his melee by 5 yd (14.5 yd from his centre, 16.1, 17.7 and 19.3 at one to three Inhaled Blight) once 3 (10) or 8 (25) stand there, else anyone: everyone within 8 yd of it, then each victim within 8 yd of its allies, 3.9-4.1k / 4.9-5.1k / 4.9-5.1k / 6.3-6.7k every 2 s for 6 s and disoriented | Ranged and healers 8 yd apart | 18 slots, 10.4 yd apart, 1-7 at 18 yd, 8-18 at 28.5; ranged fill 11-18 first; melee fill when too few stand out, players counted by spec |
 | Gastric Bloat 72219/72551/72552/72553 | On his victim from 12.5-15 s, every 15-17.5 s: 9.8-10.3k / 12.2-12.8k / 12.2-12.8k / 14.6-15.4k nature, +10% damage done a stack, 100 s; at 10 Gastric Explosion 72227/72228 (10 yd, 29.3-30.8k) or 72229/72230 (everyone, 48.8-51.3k). School 40, no `SPELL_ATTR0_NO_IMMUNITIES`: Divine Shield 642 purges it on apply | Swap at 9 once the other tank's has dropped; the relieved tank stops attacking a while; a protection paladin can bubble it off (Wowhead) | Elected swap at 9 (`fg.swap`); threat brake (`fg.brake`); a paladin holder nobody can relieve bubbles (`fg.bloatclear`) |
@@ -72,16 +72,20 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   40%. A tank down to one ready button keeps it under 3, and at 3 spends it only under 70% (`kept`).
   Class nodes stay held until 25%. A human holder gets the same windows and rule as calls
   (`fg.humancall`).
+- **Tank externals** (`fg.external`): at 3 Inhaled Blight, while the tank he is on carries no Pain
+  Suppression, Guardian Spirit or Hand of Sacrifice, one bot priest healer casts on it, Pain Suppression
+  before Guardian Spirit, the nearest first; the next goes as it ends.
 - **Melee**: both stand on one leg, 7 yd out south-east or north-east, behind him whichever tank he faces;
   `fg.leg` flips to the other once goo lands within 8.25 yd of the one in use and the other is clear. The
   legs release once he stands 3.5 yd off his spawn, until the drag brings him back.
 - **Ranged and healers**: one latched slot each (`fg.slot`), released once he is 10 yd off his spawn
   (reach stays blocked on a slot, so a holder would watch him walk out of range).
-  Healers take 1, 2, 3, 8, 9, 10 first; from there both tank spots and all but two or three slots are in
-  40 yd. The ranged take 11-18 first, then 4-7, so 3 (10) or 8 (25) stand past Vile Gas's range at
-  three Inhaled Blight, where the 18 yd ring falls inside it. While fewer than 3 (10) or 8 (25) stand
-  out, bots on slots plus players in ranged or healer specs, melee fill the free ones, nearest the legs
-  first. Reach and spell movers are held on a stand, heal reach is not.
+  Healers take slots by stand-still rank (holy paladin, holy priest, shaman, discipline priest, the rest):
+  at 25 4, 5, 6, 2, 7, 3, 1, 8, 9, 10, the first two planted on the far anchors' first spots; at 10 1, 2,
+  3, 8, 9, 10. From each, both tank spots and all but two to five slots are in 40 yd. The ranged take
+  11-18, then 9, 10, 8, then 4-7, so 3 (10) or 8 (25) stand past Vile Gas's range at three Inhaled
+  Blight, where the 18 yd ring, at 25 the healers', falls inside it. While fewer than 3 (10) or 8 (25) stand out, bots on slots plus players
+  in ranged or healer specs, melee fill the free ones, nearest the legs first. Reach and spell movers are held on a stand, heal reach is not.
 - **Spores**: per wave, the tanks and melee are the close group, stacking on the anchor between the tank
   spots. The ranged and healers stack at 10 as one far group on slot 1 east of him or 5 north
   (`fg.sporespot`); at 25 as two halves by slot (a player without one by where it stands): south, x
@@ -90,10 +94,10 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   goes back to its first spot (1 at 10, 4 and 5 at 25) whenever that is clear. Close first, then
   each far group, a group with no spore takes the one nearest its anchor off a group with two (never a
   tank off the close group, never the holder); a group still without one stacks with the other far half,
-  else the close group, and the close group with the first far group carried. A bot carrier stands on
-  its anchor, everyone else on a 2.5 yd ring round it; a group carried only by the holder rings round
-  him, one carried only by players round the first of them. A swap inside the wave deals again. The
-  holder never moves.
+  else the close group, and the close group with the first far group carried. A bot carrier, or the bot
+  whose slot the anchor is, stands on its anchor, everyone else on a 2.5 yd ring round it; a group
+  carried only by the holder rings round him, one carried only by players round the first of them. A swap
+  inside the wave deals again. The holder never moves.
 - **Stack shift**: goo within 10 yd of the close stack, or of a far stack the flips can't move (both anchors
   fouled, or ringing a player), sends the whole group onto one spot 7.5 yd clear of every impact
   (`fg.closeshift`, `fg.farshift`, `fg.farshift2`): the nearest to its stack within 6.75 yd of its fixed
@@ -104,9 +108,10 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
 - **Malleable Goo**: a bot other than the holder within 6.5 yd of a live impact interrupts its cast and
   walks, forced, to its own stand if that is 7.5 yd clear, else to the nearest clear spot, a ranged one
   8.5 yd from everyone (so one Vile Gas still takes one player) outside a spore window. A stand under goo waits until the impact ages out.
-- **Pungent Blight**: during the cast the raid cover is dealt on the lowest Inoculated stack on the map,
-  its class nodes held over the lead-in; each bot asks for its own button on its own stacks, so a bot
-  short of Inoculated takes an immunity or a healthstone.
+- **Pungent Blight**: during the cast the raid cover is dealt on the raw hit, Aura Mastery to the
+  shadow aura's holder, elected among paladins knowing it (`HookRows()`); its class nodes stay held all
+  fight. Each bot asks for its own button on its own stacks, so a bot short of Inoculated takes an
+  immunity or a healthstone.
 - **Targets** (`fg.target`): a player's skull, else him; a braked bot nothing.
 
 Stands are in `FestergutCommon.h` round his spawn (4267.92, 3137.26): slots 1-7 at 18 yd and 8-18 at
@@ -128,11 +133,15 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | A group with no carrier collapses on the other far half, else the close group, ranged into melee included | script: Vile Gas held 20 s past every spore | Wowhead: ranged never collapse into melee |
 | Misdirection and Tricks on cooldown on the holder, or the tank taking him over, never a damage dealer | the user: redirected threat keeps damage dealers under the brake as raid damage grows; the generic picks follow the main tank and a rogue's top melee, so on `fbd076c73` 55% of Misdirections and 41% of Tricks reached the holder, 27% of Tricks a damage dealer | Generic picks; Tricks' 15% on a melee |
 | Goo 5 yd, run at 6.5, stand at 7.5, live 8.5 s from the throw | DBC 72297 row 2197; the farthest stand's flight | Each impact's own flight |
-| Pungent Blight hit cut by Inoculated | `ExpectedDamage` ignores aura 229 | Raw damage, a cover on every cast |
+| Pungent Blight's cover on the raw hit, every cast; a personal button on the bot's own Inoculated | the video guide: Aura Mastery and Divine Sacrifice on every cast, a player short of three stacks on his own button; `ExpectedDamage` ignores aura 229. Cut by the lowest stack on the map, the cover drew both on 2 of 6 casts in the four newest 25-man pulls of `f89dd28f9` | The hit cut by the lowest stack on the map |
+| Raid cover class nodes held all fight | Aura Mastery's 2 min cooldown fits both Pungent Blights, 2:16 apart, only if spent nowhere else | Held over the hit's lead-in |
+| A paladin knowing Aura Mastery holds the shadow aura | Aura Mastery doubles only its caster's own aura | The cheapest paladin |
+| One priest's Pain Suppression or Guardian Spirit on the tank at 3 Inhaled Blight, the next as it ends | the video guide's externals at 3 stacks; the stretch runs about 30 s against their 8-10 s | Hand of Sacrifice too: it moves his hits onto the paladin, up to its own health |
+| The first two healers planted on the far anchors' first spots at 25, by stand-still rank | the video guide plants a holy paladin on each ranged stack point; every design has one, so a holy priest takes the second; a walking healer heals nothing | Healers nearest the tanks first |
 | No opening stands | stands inside his aggro radius pull him; every stand is seconds from the pull | Stands at the door |
 | Legs at 135°, 7 yd, released 3.5 yd off his spawn | his 10.83 yd melee range; behind him for either tank | Legs derived from where he settles |
-| Heal reach kept on slots | the spread is 55 yd wide; the heal pick adds 30 to a member past 38.5 yd, so a healer walks only for one 30 points lower than everyone in reach; slot 1 reaches every stand, slots 2 and 3 all but two each, each covering the other's | Held, as Saurfang does |
-| Lust free | neither guide times it; a 5 min DPS race | Lust at 3 Inhaled Blight |
+| Heal reach kept on slots | the spread is 55 yd wide; the heal pick adds 30 to a member past 38.5 yd, so a healer walks only for one 30 points lower than everyone in reach; slot 1 reaches every stand, slots 2 and 3 all but two each, 4 and 5 all but three, 6 and 7 all but five, each pair covering the other's | Held, as Saurfang does |
+| Lust on the pull: no burst window hook, so the generic lust goes at once | the video guide; a 5 min DPS race | Lust at 3 Inhaled Blight |
 | Drag past 3.5 yd toward his chase stop beyond his spawn, short by his overshoot, its spot fixed, done once he stops within 2.5 or, not mid-cast, by the parked holder, never in a spore wave | core chase ([pitfalls](../../engine/pitfalls.md)): he starts once the holder passes both reaches plus 0.5, then heads for its near point, at 11 yd/s to its 7, until a 400 ms recheck finds it still. So he gains 0.57 yd for each yard it walks past that range, and a holder parked at the full chase stop pulled him 0.43 d + 2 yd past his spawn by least squares, 0.57 d + 1.9 at the median (60 pulls of `0f8518b8e`: 12 of 117 drags from 0:30 ended within 2.5 yd), the next drag back as far, up to 19 a pull; a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two; his cast only pauses the chase; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks; the full chase stop |
 | A tank's last ready button kept for 3 Inhaled Blight, spent there under 70% | both guides: the major cooldown at 3; the 40% rule at 1 and the window at 2 left 25H holders nothing at 3, where his swings take a tank from 70% to dead in about 1.2 s | Spend in every window |
 | A far anchor back on its first spot between waves | A walking healer heals nothing. On `42a171ef9` 10H a goo flip latched the far anchor on slot 5 for 129 of 190 spore windows. From the second window on (the first always opens on slot 1), each healer walked 4.1 s a window there against 2.2 on slot 1, both at once 2.1 s against 0.7, and the tank fell under 40% in 70 of 121 against 17 of 37 | The flip kept until goo fouls the other anchor |
@@ -162,9 +171,9 @@ None ever.
   `--tanks` shows his target runs round each bubble.
 - At 25 a far half dealt no spore (no spare but a tank or the holder) walks to the other half, 33 yd
   anchor to anchor.
-- A bot walking to its stand or out of goo casts nothing, heals included (`--healers`): at 10 both
-  healers walk to the far stack, so a goo flip mid-wave or a stack on slot 5 leaves the tank unhealed
-  for seconds.
+- A bot walking to its stand or out of goo casts nothing, heals included (`--healers`): healers off a far
+  anchor's first spot walk to their stack each wave (at 10 the second), and a goo flip mid-wave or a stack
+  on slot 5 moves the planted ones too, leaving the tank unhealed for seconds.
 - In the 8 s after a spore burst the holder takes Blighted Spores on top of his swings, the bot healers'
   load grows by over a third and the far stacks walk back to their slots, and the heal pick weighs every
   member alike: at 25H most pulls that lose a tank lose the first there (`--bursts`).
@@ -200,8 +209,8 @@ tank taking him at the swap (about 2:30) holds the whole second cycle.
 
 **Open**, ranked:
 
-1. 25H: a tank dead in the 8 s after a spore burst (see Known gaps), B's most of all; it waits on a plan
-   answer, healers on the holder through each burst.
+1. 25H: a tank dead in the 8 s after a spore burst (see Known gaps), B's most of all; the holy paladin
+   and discipline priest healing the holder first there (plan decision 58) is not built yet.
 2. 25H A at the berserk: icch19 with no death before it, icch1 at 98.1% after its DK died at 2:54.
 3. 10H tanks dead at 3 Inhaled Blight (4:10-4:13, both kills), and one wipe after a healer died to his
    melee at 0:01.
@@ -212,6 +221,9 @@ tank taking him at the swap (about 2:30) holds the whole second cycle.
 first tank death of most pulls stays after a burst until healers put the holder first. At 25H `--drags`
 with few drags from 0:30 and `--vilegas` with 8 past at every 25-man cast and none inside; at 10H
 `--healers` with both healers walking at once near 6 s a pull and no tank death at 2 Inhaled Blight.
+`--guide` at 25 passing the stack points, the externals, the covers and the raid heal, tank buttons at 3
+Inhaled Blight up with the externals counted, Vile Gas spread as before: of the four newest 25-man
+pulls `f89dd28f9` passed lust and the swap in all, Inoculated in three, Vile Gas in one, nothing else.
 Standing checks: no non-tank hit before a tank died, no damage dealer dead in the first 30 s, damage
 dealers braked seconds per pull, three Inoculated on everyone at each Pungent Blight, every swap at 9 with
 no explosion, no tank braked into a rip, no second player hit by a Vile Gas; at 25H no player hit twice
@@ -236,6 +248,7 @@ Inoculated at its burst.
 | `fg.brake` | per tank and damage dealer | `1` while braked |
 | `fg.defensive` | per tank | The ladder's pick: a cast name, `covered`, `none`, `kept` saving the last button, `idle` outside a window |
 | `fg.humancall` | per sender | The button or taunt a human tank was told to press |
+| `fg.external` | per bot healer | `pain suppression` or `guardian spirit` while due on the tank he is on, else `none` |
 | `icc.cover`, `icc.personal` | per bot | Pungent Blight's raid cover and personal picks |
 
 `tools/botobs/bosses/festergut.py`: `--phases`, `--stands`, `--spores` (each window's carriers, where each
@@ -253,6 +266,9 @@ spore windows, non-tanks he hit before a tank died with pets apart, damage deale
 yards he walked and the drags from 0:30), `--vilegas` (each cast's Inhaled Blight, its range, how many
 stood past it, its target in or out, the players hit; with `--race` and `--bursts` the `--summary`),
 `--redirects` (each hunter's and rogue's casts against its cooldown, by target: the holder, the tank he
-turned to within 3 s, another tank, anyone else; read off cast records), `--cheats`. Its banner names
+turned to within 3 s, another tank, anyone else; read off cast records), `--guide` (one line per video
+guide tactic, pass or FAIL against the rule it states: lust, the planted stack points, Inoculated, the
+swap, tank buttons and externals at 3 Inhaled Blight with what `fg.external` called, Pungent Blight's
+covers and raid heal, Vile Gas spread; not in `--summary`), `--cheats`. Its banner names
 declared keys the pull never wrote, sparing `fg.goo` on normal, `fg.sporespot2` and `fg.farshift2` on
 10-man, and `fg.bloatclear` without a paladin tank.

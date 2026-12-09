@@ -29,7 +29,8 @@ std::vector<IccEncounterHooks> const& HookRows()
         {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow, nullptr, &IccDeathwhisperResistSchools, nullptr,
          &IccDeathwhisperFrostWantsMastery},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
-        {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr},
+        {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr, nullptr,
+         &IccFestergutShadowWantsMastery},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
         {&IccBloodPrincesDefinition, &IccBloodPrincesBurstWindow, &GetBpcOpenerBosses, &IccBloodPrincesResistSchools,
          &IccBloodPrincesFireWantsMastery},
@@ -83,6 +84,12 @@ bool IccResistFrostWantsMastery(PlayerbotAI* botAI)
 {
     IccEncounterHooks const* live = IccLiveHooks(botAI);
     return live && live->frostWantsMastery && live->frostWantsMastery(botAI);
+}
+
+bool IccResistShadowWantsMastery(PlayerbotAI* botAI)
+{
+    IccEncounterHooks const* live = IccLiveHooks(botAI);
+    return live && live->shadowWantsMastery && live->shadowWantsMastery(botAI);
 }
 
 bool IccResistAuraWanted(PlayerbotAI* botAI)
