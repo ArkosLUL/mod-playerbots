@@ -204,8 +204,9 @@ fanatics), decision 29 amended (Deformed and Reanimated picks, the push
 hold). Boss doc rows: "No door stand in phase 2", "No phase 2 drag" replaced;
 the pickup tank and lust rows amended. Decision 13 stays (question G1).
 
-**Skipped.** Divine Sacrifice in turn (phase 1 and shades): no hit to predict,
-Martyrdom and shades are dodged. Curse of Torpor kicks: kicks stay on bolts,
+**Skipped.** Divine Sacrifice in turn (phase 1 and shades), Aura Mastery on
+Shadow Resistance Aura for the shades: no hit to predict, Martyrdom and shades
+are dodged. Curse of Torpor kicks: kicks stay on bolts,
 decurse covers it. Fixed interrupters per spawn and a 3-player Frostbolt
 rotation: the kick duty and the elected interrupter do the same. Death knight
 range-tanking her: there is a third tank. Darnavan: no weekly quest in the
@@ -238,7 +239,7 @@ boss.
 | Aura Mastery on volleys | 2/2, 0/2 | none cast |
 
 **Next window should show** every line passing in most pulls: her picked up
-within 10 s and the third tank under 10% of her; median under 8 yd off the
+within 10 s and the add tank under 10% of her; median under 8 yd off the
 middle; 25H the add tank under 10 yd from the wave's stand; no add up at the
 break; Vampiric Might 80% purged; no Blast landing; 80% of reanimated adds
 dead in 20 s; 80% of Dominate Minds inside `ldw.dmdue`; no dominated death;

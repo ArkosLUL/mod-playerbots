@@ -595,7 +595,7 @@ class EntranceOwner(unittest.TestCase):
         self.assertIn("entrance adherent 1:00.000: its tank Aegis holding 2 (Bulwark 0);", text)
 
 
-WARDEN = 6206  # third tank
+WARDEN = 6206
 RISER = 8010
 MIGHTY = 8011
 EMPOWERED = 8012
@@ -716,6 +716,18 @@ class Guide(unittest.TestCase):
         self.assertIn("phase 2 pickup                pass  [her on a tank within 10 s of the break] Warden after 3.0 s",
                       text)
         self.assertNotIn("guide", ldw.SUMMARY)
+
+    def test_the_tank_share_reads_the_add_tank_by_its_role(self):
+        roles = [note(90000, BULWARK, ldw.ROLE, "boss"), note(90000, WARDEN, ldw.ROLE, "adds"),
+                 note(90000, AEGIS, ldw.ROLE, "boss")]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(guide_pull() + roles))}
+        self.assertEqual(rows["two tanks share her"],
+                         ("FAIL", "on the add tank 34%; Bulwark 57%, Warden 34%, Aegis 9%"))
+
+    def test_no_lust_without_a_break_reads_na(self):
+        records = [rec for rec in guide_pull() if rec.get("k") != ldw.PHASE and rec.get("sp") != 32182]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(records))}
+        self.assertEqual(rows["lust in phase 2"], ("n/a", "none cast, no phase 2"))
 
     def test_without_a_third_tank_or_a_break_the_lines_read_na(self):
         records = [rec for rec in guide_pull() if rec.get("k") != ldw.PHASE]

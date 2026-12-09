@@ -360,4 +360,5 @@ stand counts), `--healers` (up to the first tank death, the time tanks held adds
 the share of it with no healer within 40 yd and the healers within 40 yd on average; that tank's healers
 over its last 10 s; the `ldw.heal` counts), `--guide` (not in `--summary`: one line per video guide
 tactic, pass or FAIL against the rule it prints, read off positions, casts and auras, so an older trace
-reads too; only the Dominate Mind hold needs `ldw.dmdue`), `--cheats`.
+reads too; only the Dominate Mind hold needs `ldw.dmdue`; the tank share counts her on the `ldw.role`
+`adds` tank, on a trace without it the third tank), `--cheats`.

@@ -84,8 +84,9 @@ What the generic views miss here:
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
   casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
-  before her next Dominate Mind is due to 2.5 s after). A reanimated add rises at its Determination cast
-  and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
+  before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
+  `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
+  Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
 """
 from __future__ import annotations
 
@@ -168,6 +169,7 @@ KICK_SPELLS = {1766: "Kick", 6552: "Pummel", 72: "Shield Bash", 47528: "Mind Fre
 BOLT_FLIGHT_MS = 1500
 PUSH = "ldw.push"
 DOMINATE_DUE = "ldw.dmdue"
+ROLE = "ldw.role"
 HEROIC_25 = 3
 GUIDE_PICKUP_MS = 10000
 THIRD_TANK_SHARE = 0.1
@@ -1158,16 +1160,23 @@ def guide_pickup(trace: Trace) -> tuple[str, str]:
     return "FAIL", "never on a tank"
 
 
-def phase_two_holds(trace: Trace, broke: int) -> dict[int, int]:
-    """Per tank: ms she had it as victim from the break, each snapshot weighted by the gap to the next."""
+def role_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
+    return next((value for value, start, stop in spans if start <= when < stop), None)
+
+
+def phase_two_holds(trace: Trace, broke: int,
+                    roles: dict[int, list[tuple[str, int, int]]]) -> tuple[dict[int, int], int]:
     bosses = boss_guids(trace)
     snaps = [rec for rec in trace.of("snap") if rec["t"] >= broke]
     held: dict[int, int] = collections.Counter()
+    on_adds = 0
     for rec, after in zip(snaps, snaps[1:]):
         her = her_row(snap_rows(rec), bosses)
         if her and her[5] > 0 and trace.role(her[7]) == "tank":
-            held[her[7]] += after["t"] - rec["t"]
-    return dict(held)
+            gap = after["t"] - rec["t"]
+            held[her[7]] += gap
+            on_adds += gap if role_at(roles.get(her[7], []), rec["t"]) == "adds" else 0
+    return dict(held), on_adds
 
 
 def guide_two_tanks(trace: Trace) -> tuple[str, str]:
@@ -1177,13 +1186,17 @@ def guide_two_tanks(trace: Trace) -> tuple[str, str]:
     broke = break_ms(trace)
     if broke is None:
         return "n/a", "no phase 2"
-    held = phase_two_holds(trace, broke)
+    roles = holder_spans(trace, ROLE, pull_end(trace))
+    held, on_adds = phase_two_holds(trace, broke, roles)
     total = sum(held.values())
     if not total:
         return "FAIL", "never on a tank"
     shares = sorted(((held.get(tank, 0) / total, tank) for tank in tanks), reverse=True)
-    third = sum(share for share, _ in shares[2:])
     text = ", ".join(f"{trace.name(tank)} {share:.0%}" for share, tank in shares)
+    if roles:
+        share = on_adds / total
+        return verdict(share < THIRD_TANK_SHARE), f"on the add tank {share:.0%}; {text}"
+    third = sum(share for share, _ in shares[2:])
     return verdict(third < THIRD_TANK_SHARE), text
 
 
@@ -1206,7 +1219,6 @@ def guide_center(trace: Trace) -> tuple[str, str]:
 
 
 def phase_two_waves(trace: Trace, broke: int) -> list[tuple[int, str, dict[int, list]]]:
-    """`(first seen, door, snapshot rows then)` per wave from a side door first seen after the break."""
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
     seen: set[int] = set()
     waves: list[tuple[int, str, dict[int, list]]] = []
@@ -1261,11 +1273,11 @@ def guide_push(trace: Trace) -> tuple[str, str]:
 
 def guide_lust(trace: Trace) -> tuple[str, str]:
     casts = casts_named(trace, LUST)
+    broke = break_ms(trace)
     if not casts:
-        return "FAIL", "none cast"
+        return ("n/a", "none cast, no phase 2") if broke is None else ("FAIL", "none cast")
     first = casts[0]
     when = first["t"]
-    broke = break_ms(trace)
     bosses = boss_guids(trace)
     before = [rec for rec in trace.of("snap") if rec["t"] <= when]
     her = her_row(snap_rows(before[-1]), bosses) if before else None
@@ -1340,7 +1352,6 @@ def guide_risen(trace: Trace) -> tuple[str, str]:
 
 
 def dominate_windows(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(victim, start, stop)` per Dominate Mind aura, to its removal or 12 s."""
     auras = sorted(trace.of("aura"), key=lambda rec: rec["t"])
     out = []
     for rec in auras:
@@ -1427,7 +1438,8 @@ def guide_mastery(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("phase 2 pickup", f"her on a tank within {GUIDE_PICKUP_MS // 1000} s of the break", guide_pickup),
-    ("two tanks share her", f"3 tanks: the third under {THIRD_TANK_SHARE:.0%} of phase 2", guide_two_tanks),
+    ("two tanks share her",
+     f"3 tanks: the {ROLE} add tank (none read: the third) under {THIRD_TANK_SHARE:.0%} of phase 2", guide_two_tanks),
     ("tanked at the center", f"median within {CENTER_PASS_YARDS:.0f} yd after {CENTER_SETTLE_MS // 1000} s",
      guide_center),
     ("add tank at the next door", f"25H: a free tank median {DOOR_PASS_YARDS:.0f} yd from the wave's stand",

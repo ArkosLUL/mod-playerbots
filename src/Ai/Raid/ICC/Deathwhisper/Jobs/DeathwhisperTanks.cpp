@@ -154,12 +154,7 @@ void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state)
     if (std::any_of(tanks.begin(), tanks.end(), [latched](Player* tank) { return tank->GetGUID() == latched; }))
         return;
 
-    std::vector<Player*> bossTanks;
-    for (Player* tank : tanks)
-        if (LdwJobOf(tank, boss, tanks) != LdwTankJob::Adds)
-            bossTanks.push_back(tank);
-
-    Player* pick = tanks.size() >= 3 ? tanks[2] : FewestAddsTank(bot, bossTanks, state, boss);
+    Player* pick = tanks.size() >= 3 ? tanks[2] : FewestAddsTank(bot, tanks, state, boss);
     state.pickup = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
