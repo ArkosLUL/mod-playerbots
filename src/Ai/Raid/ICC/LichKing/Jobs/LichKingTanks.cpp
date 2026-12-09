@@ -540,7 +540,8 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     bool enrage = false;
     if (st->freeTank == bot->GetGUID())
         for (AddInfo const& add : st->adds)
-            enrage = enrage || (add.enraged && add.victim == bot->GetGUID() && !IsLkEnrageAnswered(*st, add.guid));
+            if (Unit* unit = add.enraged && add.victim == bot->GetGUID() ? FoeOf(bot, add.guid) : nullptr)
+                enrage = enrage || !IsLkEnrageAnswered(*st, unit);
 
     if (!low && !reaper && !siphon && !enrage)
     {

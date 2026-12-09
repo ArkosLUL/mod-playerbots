@@ -371,13 +371,13 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
     }
 }
 
-bool IsLkEnrageAnswered(LkState const& st, ObjectGuid const& guid)
+bool IsLkEnrageAnswered(LkState const& st, Unit* add)
 {
-    if (Tranquilized(st, guid))
+    if (Tranquilized(st, add->GetGUID()) || StunRemainingMs(add) > 0)
         return true;
 
     for (auto const& entry : st.stun)
-        if (entry.second == guid)
+        if (entry.second == add->GetGUID())
             return true;
 
     return false;

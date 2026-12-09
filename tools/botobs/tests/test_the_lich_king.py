@@ -996,7 +996,10 @@ def unit_row(when: int, unit: int, x: float, y: float, z: float = 840.86, health
 
 def guide_pull(diff: int = 3) -> list[dict]:
     east = spot(270, 33)
-    return pull(diff) + [
+    dps_buckets = [rec for rec in pull(diff) if not (rec.get("k") == "lk.valkyr" and rec.get("g") == BASTION)]
+    return dps_buckets + [
+        note(7600, MEND, "lk.cover", "0"),
+        note(152000, MEND, "lk.external", "0"),
         {"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"},
         {"t": 1, "e": "spell", "sp": 31821, "n": "Aura Mastery"},
         {"t": 1, "e": "spell", "sp": 64205, "n": "Divine Sacrifice"},
@@ -1073,6 +1076,18 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [note(150000, ARKOS, "lk.valkyr", tag("dps", VALKYR_A)),
                                   note(155000, SHIV, "lk.valkyr", tag("dps", VALKYR_B))]
         self.assertIn("    valkyr split  0 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_melee_and_ranged_on_one_valkyr_while_another_is_called_fails_the_split(self):
+        records = guide_pull() + [note(150000, MEND, "lk.valkyr", tag("stun", VALKYR_B)),
+                                  note(152000, MEND, "lk.valkyr", "none")]
+        self.assertIn("    valkyr split  0 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_stun_past_the_push_is_no_bucket(self):
+        records = guide_pull() + [note(291000, ARCANE, "lk.valkyr", tag("stun", VALKYR_B)),
+                                  note(296000, ARCANE, "lk.valkyr", "none")]
+        self.assertIn("; 0 DPS still on a Val'kyr after it  [no bucket after 41%]  PASS\n",
                       printed(lk.show_guide, load(records)))
 
     def test_a_due_phase_three_lust_fails(self):

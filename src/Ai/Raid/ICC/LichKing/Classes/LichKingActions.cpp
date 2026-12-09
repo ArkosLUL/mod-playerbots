@@ -160,6 +160,9 @@ bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
     if (!spellId)
         return false;
 
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
     if (IsRaidCoverChannel(cover) && bot->isMoving())
         bot->StopMoving();
 

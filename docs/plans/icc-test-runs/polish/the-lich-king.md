@@ -223,6 +223,9 @@ included, so a busy hunter was skipped and nothing else answered on normal.
   out of the pool; from 41% in phase two no buckets and no siphoner pick.
 - Phase three anchor 32 yd out (`SIDE_R`, was 20); lust also in phase three
   once no Raging Spirit lives.
+- Review: the cover holder's cast is broken inside its window (it waited on
+  `CanCastSpell`, so a healer mid heal or moving missed it); the add tank's
+  Enrage button waits while a stun holds the Shambling.
 
 **Answers replaced:** plan decision 48 (externals waited on phase two's
 entry); the boss doc's WH lines "swap once the tank has nothing left",

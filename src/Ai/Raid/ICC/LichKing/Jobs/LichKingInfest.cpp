@@ -46,6 +46,13 @@ constexpr RaidCover COVERS[] = {RaidCover::AuraMastery, RaidCover::DivineSacrifi
 
 int32 MsFrom(uint32 from, uint32 now) { return static_cast<int32>(now - from); }
 
+bool InCoverWindow(LkState const& st, RaidCover cover, uint32 now)
+{
+    int32 const fromLand = MsFrom(st.coverLandMs, now);
+    int32 const lead = IsRaidCoverChannel(cover) ? 0 : COVER_LEAD_MS;
+    return fromLand >= -lead && fromLand <= COVER_LATE_MS;
+}
+
 bool CoverReady(Player* member, RaidCover cover, std::vector<Player*> const& members)
 {
     PlayerbotAI* ai = member->IsAlive() && !UnableToAct(member) ? GET_PLAYERBOT_AI(member) : nullptr;
@@ -81,6 +88,46 @@ void DropCovers(LkState& st)
 
     for (ObjectGuid const& guid : held)
         st.cover.erase(guid);
+}
+
+void DealCover(LkState& st, std::vector<Player*> const& members)
+{
+    for (size_t step = 0; step < std::size(COVERS); ++step)
+    {
+        size_t const i = (st.coverNext + step) % std::size(COVERS);
+        bool const channel = IsRaidCoverChannel(COVERS[i]);
+        Player* best = nullptr;
+        auto const rank = [channel](Player* member)
+        { return std::make_pair(channel && !PlayerbotAI::IsHeal(member), member->GetGUID()); };
+        for (Player* member : members)
+            if (IsLkDutyBot(member) && CoverReady(member, COVERS[i], members) && (!best || rank(member) < rank(best)))
+                best = member;
+
+        if (best)
+        {
+            st.cover[best->GetGUID()] = static_cast<uint8>(COVERS[i]);
+            st.coverNext = static_cast<uint8>((i + 1) % std::size(COVERS));
+            return;
+        }
+    }
+}
+
+void BreakForCover(LkState const& st, std::vector<Player*> const& members, uint32 now)
+{
+    for (Player* member : members)
+    {
+        auto const itr = st.cover.find(member->GetGUID());
+        PlayerbotAI* ai = itr != st.cover.end() ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (!ai)
+            continue;
+
+        RaidCover const cover = static_cast<RaidCover>(itr->second);
+        uint32 const spellId = RaidCoverSpellId(ai, cover);
+        Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (spellId && InCoverWindow(st, cover, now) && KnownReady(member, spellId) && spell &&
+            spell->getState() == SPELL_STATE_PREPARING && spell->m_spellInfo->Id != spellId)
+            ai->RequestSpellInterrupt();
+    }
 }
 
 Spell* InfestCast(Creature* boss)
@@ -143,30 +190,15 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
         return;
     }
 
-    if (st.coverFor && std::abs(MsFrom(st.coverFor, hitFor)) < SAME_HIT_MS)
-        return;
-
-    st.coverFor = hitFor;
-    st.coverLandMs = landMs;
-    DropCovers(st);
-    for (size_t step = 0; step < std::size(COVERS); ++step)
+    if (!st.coverFor || std::abs(MsFrom(st.coverFor, hitFor)) >= SAME_HIT_MS)
     {
-        size_t const i = (st.coverNext + step) % std::size(COVERS);
-        bool const channel = IsRaidCoverChannel(COVERS[i]);
-        Player* best = nullptr;
-        auto const rank = [channel](Player* member)
-        { return std::make_pair(channel && !PlayerbotAI::IsHeal(member), member->GetGUID()); };
-        for (Player* member : members)
-            if (IsLkDutyBot(member) && CoverReady(member, COVERS[i], members) && (!best || rank(member) < rank(best)))
-                best = member;
-
-        if (best)
-        {
-            st.cover[best->GetGUID()] = static_cast<uint8>(COVERS[i]);
-            st.coverNext = static_cast<uint8>((i + 1) % std::size(COVERS));
-            return;
-        }
+        st.coverFor = hitFor;
+        st.coverLandMs = landMs;
+        DropCovers(st);
+        DealCover(st, members);
     }
+
+    BreakForCover(st, members, now);
 }
 
 RaidCover GetLkInfestCover(PlayerbotAI* botAI)
@@ -181,11 +213,10 @@ RaidCover GetLkInfestCover(PlayerbotAI* botAI)
         return RaidCover::None;
 
     RaidCover const cover = static_cast<RaidCover>(itr->second);
-    int32 const fromLand = MsFrom(st->coverLandMs, getMSTime());
-    int32 const lead = IsRaidCoverChannel(cover) ? 0 : COVER_LEAD_MS;
     uint32 const spellId = RaidCoverSpellId(botAI, cover);
-    if (fromLand < -lead || fromLand > COVER_LATE_MS || !spellId || !KnownReady(bot, spellId) ||
-        !botAI->CanCastSpell(spellId, bot))
+    Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    if (!InCoverWindow(*st, cover, getMSTime()) || !spellId || !KnownReady(bot, spellId) ||
+        (channel && channel->m_spellInfo->Id == spellId))
         return RaidCover::None;
 
     return cover;

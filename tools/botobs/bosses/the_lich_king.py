@@ -91,7 +91,8 @@ What the generic views miss here:
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
   three once Sated, the phase's start and every Raging Spirit seen by then are past; the first holder's
   class; per Val'kyr wave (`lk.valkyr` calls 20 s apart start a new one) whether the melee and the
-  ranged each shared one Val'kyr at every moment held 1 s; deaths in phase two whose last snapshot
+  ranged each shared one Val'kyr at every moment held 1 s, and not the same one while a bucket, stun
+  or slow call named another; deaths in phase two whose last snapshot
   sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
   snapshot at 41% in phase two; and his median distance from C in phase three. Not in `--summary`.
 """
@@ -239,6 +240,8 @@ LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 SATED_MS = 600000
 VALKYR_WAVE_MS = 20000
 VALKYR_SETTLE_MS = 1000
+VALKYR_BUCKET_RULES = ("dps", "round")
+VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
 DROP_REACH_YD = 60.0
 PUSH_PCT = 41
@@ -1538,7 +1541,7 @@ def guide_reaper_external(trace: Trace) -> tuple[str, bool | None]:
         return "no Soul Reaper", None
     used = collections.Counter(row["external"] for row in rows if row["external"])
     covered = sum(used.values())
-    called = len(notes(trace, "lk.external"))
+    called = sum(rec.get("txt") != "0" for rec in notes(trace, "lk.external"))
     return (f"{covered} of {len(rows)} Soul Reapers with an external ({counted(used)}); {called} lk.external note(s)",
             covered * EXTERNAL_SHARE[1] >= len(rows) * EXTERNAL_SHARE[0])
 
@@ -1563,7 +1566,7 @@ def guide_infest_cover(trace: Trace) -> tuple[str, bool | None]:
         return "no Infest in phases one and two", None
     covered = [row for row in rows if row["covers"]]
     used = collections.Counter(row["covers"][0] for row in covered)
-    elected = len(notes(trace, "lk.cover"))
+    elected = sum(rec.get("txt") != "0" for rec in notes(trace, "lk.cover"))
     return (f"{len(covered)} of {len(rows)} Infests with a raid cooldown ({counted(used)}); "
             f"{elected} lk.cover note(s)"), len(covered) * 2 >= len(rows)
 
@@ -1621,12 +1624,12 @@ def guide_tanks(trace: Trace) -> tuple[str, bool | None]:
 
 
 def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
-    """lk.valkyr's dps and round spans, `(start, stop, rule, bot, valkyr)`, grouped by wave."""
+    """lk.valkyr's bucket, stun and slow spans, `(start, stop, rule, bot, valkyr)`, grouped by wave."""
     spans = []
     for guid, held in spans_of(trace, "lk.valkyr").items():
         for value, start, stop in held:
             rule, _, word = value.partition(" ")
-            if rule in ("dps", "round") and word:
+            if rule in VALKYR_BUCKET_RULES + VALKYR_CONTROL_RULES and word:
                 spans.append((start, stop, rule, guid, unit_of(trace, word) or word))
     waves: list[list] = []
     for span in sorted(spans, key=lambda span: span[0]):
@@ -1638,21 +1641,25 @@ def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
 
 def wave_split(trace: Trace, wave: list) -> bool:
     """Whether, at every settled moment of the wave, the melee bots shared one Val'kyr and the ranged
-    bots one."""
-    stamps = sorted({stamp for start, stop, *_ in wave for stamp in (start, stop)})
+    bots one, and not the same one while any call named another."""
+    stamps = sorted({stamp for start, stop, rule, *_ in wave if rule in VALKYR_BUCKET_RULES
+                     for stamp in (start, stop)})
     for low, high in zip(stamps, stamps[1:]):
         if high - low < VALKYR_SETTLE_MS:
             continue
         middle = (low + high) // 2
-        current = {(trace.role(bot), valkyr) for start, stop, _, bot, valkyr in wave if start <= middle < stop}
-        for role in ("melee", "ranged"):
-            if len({valkyr for kind, valkyr in current if kind == role}) > 1:
-                return False
+        held = [(rule, trace.role(bot), valkyr) for start, stop, rule, bot, valkyr in wave if start <= middle < stop]
+        melee, ranged = ({valkyr for rule, kind, valkyr in held if rule in VALKYR_BUCKET_RULES and kind == role}
+                         for role in ("melee", "ranged"))
+        if len(melee) > 1 or len(ranged) > 1:
+            return False
+        if melee and melee == ranged and any(valkyr not in melee for _, _, valkyr in held):
+            return False
     return True
 
 
 def guide_valkyr_split(trace: Trace) -> tuple[str, bool | None]:
-    waves = valkyr_waves(trace)
+    waves = [wave for wave in valkyr_waves(trace) if any(span[2] in VALKYR_BUCKET_RULES for span in wave)]
     if not waves:
         return "lk.valkyr dealt no bucket", None
     split = sum(wave_split(trace, wave) for wave in waves)
@@ -1688,8 +1695,9 @@ def guide_push(trace: Trace) -> tuple[str, bool | None]:
         low = next((when for when, pct in health if start <= when < stop and pct <= PUSH_PCT), None)
         if low is None:
             continue
-        held = {bot for wave in valkyr_waves(trace) for begin, end, _, bot, _ in wave
-                if trace.role(bot) in ("melee", "ranged") and begin < stop and end > low + PUSH_GRACE_MS}
+        held = {bot for wave in valkyr_waves(trace) for begin, end, rule, bot, _ in wave
+                if rule in VALKYR_BUCKET_RULES and trace.role(bot) in ("melee", "ranged")
+                and begin < stop and end > low + PUSH_GRACE_MS}
         return (f"{PUSH_PCT}% at {clock(low)}, phase two over {(stop - low) / 1000:.1f} s later; "
                 f"{len(held)} DPS still on a Val'kyr after it"), not held
     return f"phase two never reached {PUSH_PCT}%", None

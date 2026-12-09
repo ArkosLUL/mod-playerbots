@@ -15,7 +15,7 @@ namespace IccLichKing
 {
 void AssignTranquilize(LkState& st, std::vector<Player*> const& members);
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
-bool IsLkEnrageAnswered(LkState const& st, ObjectGuid const& guid);
+bool IsLkEnrageAnswered(LkState const& st, Unit* add);
 
 uint32 LkReadyStun(Player* member, Unit* target);
 uint32 LkReadySlow(Player* member, Unit* target);
