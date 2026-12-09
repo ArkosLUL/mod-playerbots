@@ -8,6 +8,48 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Guide build `f1cd37a61`** (decision 62): the eleven video guide lanes are
+merged and polishing waits for the user. Its window pulled each stage A boss
+30 times at 25n and 25h on the decision 61 comps; clean pulls per design A, B,
+C (kills of 30 in brackets):
+
+| Boss | 25n | 25h | Before the guides (25n; 25h) |
+|---|---|---|---|
+| Marrowgar | 10, 10, 10 (30) | 10, 9, 10 (29) | done |
+| Deathwhisper | 10, 10, 10 (30) | 0 (0) | passed; 0 |
+| Festergut | 10, 10, 10 (30) | 2, 1, 8 (15): the 5:00 berserk | passed; 8, 6, 10 |
+| Rotface | 10, 10, 10 (30) | 4, 2, 9 (29): Big Ooze melee | passed; 7, 6, 9 |
+| Putricide | 2, 2, 4 (8) | 0 (0) | 0-2 kills; 0 |
+| Council | 10, 10, 8 (30) | 3, 2, 4 (13) | 7, 9, 10; 4 kills |
+| Blood-Queen | 8, 10, 10 (29) | 0 (1): Shroud of Sorrow, her berserk | passed; 1 kill |
+| Valithria | 6, 6, 6 (22) | 0 (0) | 0-2 kills; 0 |
+| Lich King | 0 (0), pulls last ~10 min | 0 (0) | 0; 0 |
+
+Guide checks (`--guide`) that rarely pass, the leads for the next rounds:
+Valithria's halves never run (`vd.side` never written), hunters on zombies 2 of
+60, suppressers slowed 1 of 60; council vortex spread 1 of 60, kinetic bombs 4
+of 60; Deathwhisper Deathchill Blast kicked 0 of 29 at 25h; Blood-Queen saved
+buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
+Putricide no add at a transition 3 of 51.
+
+Guide questions the lanes left (each recommends keeping the current tactic):
+Marrowgar healers in the ranged spread, two opposite storm soaks; Deathwhisper
+phase 1 corners with Frost Trap, kiting the Deformed Fanatic, a phase 2
+four-spot spread, DPS cooldowns for her new tank; Saurfang Frost Trap at the
+spawn, Divine Intervention on marks 4-5, kiting, pre-pull spots; Festergut Hand
+of Sacrifice at 3 Inhaled, a planned Gastric Bloat bubble, DPS personals each
+Pungent Blight; Rotface the sheet's four spots; Putricide Divine Sacrifice and
+Aura Mastery raid covers (needs a who-is-hit filter in shared `RaidDefensive`),
+the sheet's fury warrior first in phase 3, plague holders healed first; council
+the sheet's stacking, stair-top tank spots, a fury warrior on Taldaram, a
+shadow priest stand-in for Keleseth, split princes on normal; Blood-Queen Aura
+Mastery or Divine Sacrifice on the Pact, Misdirection onto the first vampire;
+Valithria the hunter pet Beacon trick; Sindragosa carriers stop casting in
+phases 1-2, healer carriers stop in phase 3, a three tank healer split; Lich
+King a Defile spread, cleaving ghouls, the add tank by him, an Infernal on a
+Val'kyr, Army and stuns on Vile Spirits, Divine Sacrifice on a spirit hit, a
+healer split, soulstones.
+
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
 window (w122, then w124 after `330a81b`) got a valid pull of every stage A row
@@ -227,7 +269,9 @@ which rewrote them after those docs were written.
 62. **Video guides** (2026-12-09): fold each boss's video guide into its
     strategy, drop the dead code, and add observability that shows whether each
     tactic happens (one lane per boss, `g-guides.PLAN.md`); then one window
-    for kill data and no polish rounds after it until the user says.
+    for kill data and no polish rounds after it until the user says. A guide
+    tactic replaces an earlier answer on the same point: it replaced 17, 24,
+    48, 53, 54 and 60, and amended 29 and 42.
 
 ## Facts
 
