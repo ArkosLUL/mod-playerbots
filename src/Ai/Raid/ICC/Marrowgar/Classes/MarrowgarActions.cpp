@@ -251,6 +251,11 @@ bool IccLmCastStormDefensiveAction::Execute(Event /*event*/)
                            : botAI->CastSpell(pick.spellId, bot);
 }
 
+bool IccLmCastStormWrathAction::Execute(Event /*event*/)
+{
+    return IsLmStormWrathDue(botAI) && botAI->CastSpell("avenging wrath", bot);
+}
+
 bool IccLmDeterrenceAction::Execute(Event /*event*/)
 {
     switch (GetLmDeterrence(botAI))

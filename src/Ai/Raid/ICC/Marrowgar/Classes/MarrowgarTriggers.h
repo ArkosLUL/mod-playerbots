@@ -82,6 +82,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLmStormWrathTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lm storm wrath";
+
+    IccLmStormWrathTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLmDeterrenceTrigger : public Trigger
 {
 public:

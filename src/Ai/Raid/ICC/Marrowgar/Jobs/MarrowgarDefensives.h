@@ -32,6 +32,7 @@ RaidPersonalPick GetLmStormPersonal(PlayerbotAI* botAI);
 void DealLmStormCover(LmState& state, Player* bot, uint32 now);
 RaidCover GetLmStormCover(PlayerbotAI* botAI);
 bool IsLmStormCoverHeld(PlayerbotAI* botAI);
+bool IsLmStormWrathDue(PlayerbotAI* botAI);
 LmDeterrence GetLmDeterrence(PlayerbotAI* botAI);
 }
 

@@ -43,7 +43,6 @@ struct StormCover
     bool channel;
 };
 
-// Dealt in this order, one per window, each at most once a storm
 constexpr StormCover STORM_COVERS[] = {
     {RaidCover::DivineSacrifice, CLASS_PALADIN, false},
     {RaidCover::DivineHymn, CLASS_PRIEST, true},
@@ -290,6 +289,16 @@ bool IsLmStormCoverHeld(PlayerbotAI* botAI)
 {
     Creature* boss = GetLmBoss(botAI);
     return boss && ReadPhase(boss) != IccLmPhase::Normal;
+}
+
+bool IsLmStormWrathDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN || !PlayerbotAI::IsHeal(bot) || !bot->IsAlive())
+        return false;
+
+    Creature* boss = GetLmBoss(botAI);
+    return boss && ReadPhase(boss) == IccLmPhase::Storm && botAI->CanCastSpell("avenging wrath", bot);
 }
 
 LmDeterrence GetLmDeterrence(PlayerbotAI* botAI)

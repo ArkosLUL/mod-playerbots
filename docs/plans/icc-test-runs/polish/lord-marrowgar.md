@@ -87,9 +87,10 @@ at five healers on 25.
 - r6: damage dealer threat brake (`lm.brake`, 90% / 80% of the top living
   tank's threat), braked bots' splash onto him dropped. No round judged it;
   the done call came on `f89dd28f9`.
-- guide: storm cover rotation on `lm.cover`, personal saves in storms, hunters
-  on the 60 and 300 anchors with Deterrence, Frost Resistance Aura, Heroism
-  after the main tank parks. Verdict next window (`--guide`).
+- guide: storm cover rotation on `lm.cover`, healer paladins' Avenging Wrath
+  and personal saves in storms, hunters on the 60 and 300 anchors with
+  Deterrence, Frost Resistance Aura, Heroism after the main tank parks.
+  Verdict next window (`--guide`).
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
 ICC boss). Inner bots crossing Coldflame into him after a storm (r4 draft):
@@ -153,10 +154,13 @@ reader and tests, plus the Marrowgar row of `ICCSeams.cpp`):
 5. Frost Resistance Aura while a non-tank bot paladin lives (ICC hook
    `resistSchools`; baseline 0 ticks under it, 0-30% resisted).
 6. Heroism from 5 s with the main tank within 3 yd of its spot, else 15 s
-   (hook `burstWindow`; baseline 3.4-6.2 s, main tank 11-32 yd off).
+   (hook `burstWindow`; baseline 3.4-6.2 s, main tank 10-31 yd off).
+7. Review: a healer paladin bot casts Avenging Wrath as the storm aura
+   lands (`icc lm storm wrath`), the guide's healer cooldown the rotation
+   lacked (no healer paladin cast it in the six baseline pulls).
 
 **Answers replaced:** none. No decision set storm covers, soaks, Deterrence,
-Heroism or a resistance aura; 28, 49, 50 and 61 stand.
+Heroism, healer cooldowns or a resistance aura; 28, 49, 50 and 61 stand.
 
 **Dead code removed:** Marrowgar's `GetRaidCover` call (its Anti-Magic Zone
 filter with it) and the lead-in-only cover hold (`RaidHitLeadIn`), both
@@ -169,12 +173,15 @@ mechanic, kept), `icc lm brake` none in 162 (fires elsewhere, kept).
 six; slice shared and slice clear PASS; stack inside FAIL 163 (2 ticks), 75
 (8), 87 (4); baits PASS; frost aura FAIL all (0 ticks under it); spikes PASS
 but 87 (10.1 s); healer spikes PASS; hunter soaks FAIL all (0 of 2); storm
-covers FAIL all (none); deterrence n/a (no hunter soak); personal saves n/a
-at 25, FAIL 0 of 2 at 10H; back on spot FAIL 247 (8.7 yd), 255 (8.2).
+covers FAIL all (none); deterrence n/a (no hunter soak); storm wrath FAIL
+162, 247 (0 of 2), 87 (0 of 3), n/a without a healer paladin; personal
+saves n/a at 25, FAIL 0 of 2 cast at 10H; back on spot FAIL 247 (8.7 yd),
+255 (8.2).
 
 **Next window's `--guide` should show:** heroism PASS; frost aura PASS with
 resisted up about 10 points; hunter soaks PASS (2 of 2 at 25, 1 at 10);
 deterrence PASS, at most one tick landing under it; storm covers cast in
-every storm with no gap over 2 s from the first cast; personal saves PASS
+every storm with no gap over 2 s from the first cast; storm wrath PASS
+where a healer paladin plays; personal saves PASS
 where anyone drops under 25%; the rest no worse, and no new deaths in storms
 or on the anchors.

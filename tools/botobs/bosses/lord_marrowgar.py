@@ -56,7 +56,9 @@ What the generic views miss here:
   of its own runs.
 - **`--guide` grades the pull against the video guide**, one line per tactic, `n/a` when the pull
   never met the tactic's condition. A Bone Storm tick a hunter deflects under Deterrence leaves no
-  `dmg` row, so its line counts the ticks that still landed.
+  `dmg` row, so its line counts the ticks that still landed, and only for a soak he came within
+  10 yd of. Heroism reads the main tank from the samples either side of the cast, as it walks in.
+  A personal save counts once the bot casts what `icc.personal` offered it.
 - **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
@@ -155,6 +157,9 @@ FROST_SHARE = 0.9
 BONE_STORM_HITS = frozenset({69075, 70834, 70835, 70836})
 DETERRENCE = 19263
 HUNTER = 3
+PALADIN = 2
+WRATH = "Avenging Wrath"
+WRATH_COOLDOWN_MS = 180000
 COVER_RUNS_MS = {"Divine Sacrifice": 6000, "Divine Guardian": 6000, "Aura Mastery": 6000, "Divine Hymn": 8000,
                  "Tranquility": 8000}
 COVER_GAP_MS = 2000
@@ -162,6 +167,7 @@ LOW_PCT = 25.0
 PERSONAL_SHARE = 0.75
 PERSONAL_LEAD_MS = 3000
 PERSONAL_LATE_MS = 1000
+PERSONAL_CAST_MS = 1000
 SLICE_SHARED = 0.9
 STACK_REACH = 8.0
 RECENTRE_LIMIT = 8.0
@@ -252,6 +258,11 @@ class Samples:
         times = self.times.get(guid, [])
         index = bisect.bisect_right(times, when)
         return self.rows[guid][index - 1] if index else None
+
+    def after(self, guid: int, when: int):
+        times = self.times.get(guid, [])
+        index = bisect.bisect_left(times, when)
+        return self.rows[guid][index] if index < len(times) else None
 
 
 def swings(trace: Trace, boss: int) -> list[tuple[int, list[dict]]]:
@@ -803,8 +814,10 @@ def guide_heroism(trace: Trace) -> GuideLine:
         return GuideLine("heroism", "none cast", NONE, rule)
     when, _, name = casts[0]
     tank = next((guid for guid, value in holders_at(trace, DUTY, when).items() if value == "1"), None)
-    row = Samples(trace, {tank}).at(tank, when) if tank is not None else None
-    off = dist2(row[1:3], anchor("ICC_LM_TANK_SPOT")[:2]) if row else None
+    samples = Samples(trace, {tank}) if tank is not None else None
+    rows = [row for row in (samples.at(tank, when), samples.after(tank, when)) if row] if samples else []
+    spot = anchor("ICC_LM_TANK_SPOT")[:2]
+    off = min((dist2(row[1:3], spot) for row in rows), default=None)
     ok = when >= LUST_LATEST_MS or (when >= LUST_EARLIEST_MS and off is not None and off <= parked)
     return GuideLine("heroism", f"{name} {clock(when)}, main tank {yards(off)} off its spot", verdict(ok), rule)
 
@@ -906,22 +919,40 @@ def guide_soaks(trace: Trace) -> GuideLine:
 
 
 def guide_deterrence(trace: Trace) -> GuideLine:
-    rule = "every hunter soak uses Deterrence each storm, at most one Bone Storm tick landing under each"
+    reach = radius("LM_STORM_FULL_TICK")
+    rule = (f"every hunter soak he comes within {reach:g} yd of uses Deterrence that storm, at most one Bone Storm "
+            f"tick landing under each")
     classes = roster_classes(trace)
+    boss = boss_of(trace)
+    spans = storms(trace)
+    hunters = {guid for start, stop in spans for guid in storm_soaks(trace, start, stop)
+               if classes.get(guid) == HUNTER}
+    if boss is None or not hunters:
+        return GuideLine("deterrence", "no hunter soak", NONE, rule)
+    samples = Samples(trace, hunters | {boss})
     deterred = aura_spans(trace, frozenset({DETERRENCE}))
     hits = [rec for rec in trace.of("dmg") if rec.get("sp") in BONE_STORM_HITS]
+
+    def reached(guid: int, start: int, stop: int) -> bool:
+        for row in samples.rows.get(boss, []):
+            mine_row = samples.at(guid, row[0]) if start <= row[0] < stop else None
+            if mine_row and dist2(mine_row[1:3], row[1:3]) <= reach:
+                return True
+        return False
+
     soaks = used = landed = 0
-    for start, stop in storms(trace):
+    for start, stop in spans:
         for guid in storm_soaks(trace, start, stop):
-            if classes.get(guid) != HUNTER:
+            if classes.get(guid) != HUNTER or not reached(guid, start, stop):
                 continue
             soaks += 1
             mine = [(low, high) for owner, low, high in deterred
                     if owner == guid and low < stop and high > start - COVER_LEAD_MS]
             used += bool(mine)
-            landed += sum(1 for rec in hits if rec.get("d") == guid and any(low <= rec["t"] < high for low, high in mine))
+            landed += sum(1 for rec in hits
+                          if rec.get("d") == guid and any(low <= rec["t"] < high for low, high in mine))
     if not soaks:
-        return GuideLine("deterrence", "no hunter soak", NONE, rule)
+        return GuideLine("deterrence", "he reached no hunter soak", NONE, rule)
     return GuideLine("deterrence", f"{used} of {soaks} soak storms, {landed} tick(s) under it",
                      verdict(used == soaks and landed <= used), rule)
 
@@ -956,27 +987,69 @@ def guide_covers(trace: Trace) -> GuideLine:
     return GuideLine("storm covers", "; ".join(parts), verdict(ok), rule)
 
 
+def used_pick(pick: str, cast: str) -> bool:
+    pick, cast = pick.lower(), cast.lower()
+    return cast == pick or (pick == "healthstone" and pick in cast)
+
+
 def guide_personal(trace: Trace) -> GuideLine:
-    rule = f"{PERSONAL_SHARE:.0%} of non-tanks under {LOW_PCT:g}% in a storm get a personal save offered"
+    rule = (f"{PERSONAL_SHARE:.0%} of non-tank bots under {LOW_PCT:g}% in a storm cast the personal save offered "
+            f"them")
     spans = storms(trace)
     if not spans:
         return GuideLine("personal saves", "no Bone Storm", NONE, rule)
     held = duties(trace)
     tanks = held.get(DUTIES["1"], set()) | held.get(DUTIES["2"], set())
-    rows = track(trace, roster_guids(trace) - tanks, cols=("t", "hp"))
-    picks = [(rec["g"], rec["t"]) for rec in notes(trace, PERSONAL) if str(rec.get("txt", "")) not in PERSONAL_IDLE]
-    low = saved = 0
+    rows = track(trace, roster_guids(trace) - tanks - trace.humans, cols=("t", "hp"))
+    picks = collections.defaultdict(list)
+    for rec in notes(trace, PERSONAL):
+        if str(rec.get("txt", "")) not in PERSONAL_IDLE:
+            picks[rec["g"]].append((rec["t"], str(rec["txt"])))
+    casts = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        casts[rec.get("s")].append((rec["t"], trace.spells.get(rec.get("sp"), "")))
+    low = offered = used = 0
     for start, stop in spans:
         for guid, samples in rows.items():
             when = next((t for t, hp in samples if start <= t < stop and 0 < hp < LOW_PCT), None)
             if when is None:
                 continue
             low += 1
-            saved += any(owner == guid and start - PERSONAL_LEAD_MS <= t <= when + PERSONAL_LATE_MS
-                         for owner, t in picks)
+            mine = [(t, pick) for t, pick in picks.get(guid, ())
+                    if start - PERSONAL_LEAD_MS <= t <= when + PERSONAL_LATE_MS]
+            offered += bool(mine)
+            used += any(t <= at <= t + PERSONAL_CAST_MS and used_pick(pick, name)
+                        for t, pick in mine for at, name in casts.get(guid, ()))
     if not low:
-        return GuideLine("personal saves", f"nobody under {LOW_PCT:g}% in a storm", NONE, rule)
-    return GuideLine("personal saves", f"{saved} of {low}", verdict(saved >= PERSONAL_SHARE * low), rule)
+        return GuideLine("personal saves", f"no bot under {LOW_PCT:g}% in a storm", NONE, rule)
+    return GuideLine("personal saves", f"{used} of {low} cast, {offered} offered",
+                     verdict(used >= PERSONAL_SHARE * low), rule)
+
+
+def guide_wrath(trace: Trace) -> GuideLine:
+    rule = (f"a healer paladin bot casts {WRATH} in each Bone Storm it has it off cooldown for "
+            f"({WRATH_COOLDOWN_MS // 60000} min)")
+    spans = storms(trace)
+    if not spans:
+        return GuideLine("storm wrath", "no Bone Storm", NONE, rule)
+    classes = roster_classes(trace)
+    paladins = {guid for guid, role in trace.roles.items()
+                if role == "heal" and classes.get(guid) == PALADIN and guid not in trace.humans}
+    if not paladins:
+        return GuideLine("storm wrath", "no healer paladin bot", NONE, rule)
+    casts = [(when, guid) for when, guid, _ in casts_named(trace, frozenset({WRATH})) if guid in paladins]
+    due = cast = 0
+    for start, stop in spans:
+        low = start - COVER_LEAD_MS
+        for guid in paladins & holders_at(trace, DUTY, start).keys():
+            mine = [when for when, owner in casts if owner == guid]
+            if any(low - WRATH_COOLDOWN_MS < when < low for when in mine):
+                continue
+            due += 1
+            cast += any(low <= when < stop for when in mine)
+    if not due:
+        return GuideLine("storm wrath", "never off cooldown at a storm", NONE, rule)
+    return GuideLine("storm wrath", f"{cast} of {due}", verdict(cast == due), rule)
 
 
 def guide_spot(trace: Trace) -> GuideLine:
@@ -989,7 +1062,7 @@ def guide_spot(trace: Trace) -> GuideLine:
 
 
 GUIDE = (guide_heroism, guide_slice_shared, guide_slice_clear, guide_stack, guide_baits, guide_frost, guide_spikes,
-         guide_healer_spikes, guide_soaks, guide_deterrence, guide_covers, guide_personal, guide_spot)
+         guide_healer_spikes, guide_soaks, guide_deterrence, guide_covers, guide_wrath, guide_personal, guide_spot)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

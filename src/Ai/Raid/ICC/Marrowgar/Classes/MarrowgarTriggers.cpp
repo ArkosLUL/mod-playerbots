@@ -43,4 +43,6 @@ bool IccLmStormCoverTrigger::IsActive() { return GetLmStormCover(botAI) != RaidC
 
 bool IccLmStormDefensiveTrigger::IsActive() { return static_cast<bool>(GetLmStormPersonal(botAI)); }
 
+bool IccLmStormWrathTrigger::IsActive() { return IsLmStormWrathDue(botAI); }
+
 bool IccLmDeterrenceTrigger::IsActive() { return GetLmDeterrence(botAI) != LmDeterrence::None; }

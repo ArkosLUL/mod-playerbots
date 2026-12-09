@@ -15,7 +15,7 @@ and world DB checked). His combat reach is 20.25. Timers run from the engage.
 | Bone Slice 69055 / 70814 / 69055 / 70814 | Every swing from 10 s in and 10 s after each storm. 5 yd round his victim (SpellInfoCorrections, not the guides' 8), at most 2 (10) or 3 (25) random targets, damage split. Hit players can't be spiked. | 2-3 tanks stacked, everyone else 8 yd off the main tank | Off-tanks 2 yd beside the main tank, everyone else 10+ yd off; every tank spends a defensive as it resumes ([Defensives](#defensives)) |
 | Coldflame 69140, patch 69146 / 70823 / 70824 / 70825 | Every 5 s outside storms, at a random player over 22.75 yd (3D) from his centre who is not his last victim or Impaled, else at anyone. A head (36672) appears 10.1 yd out on that bearing, lays a patch where it stands every 450 ms and steps 5 yd, for 12 s or until a wall. Patch: 3 yd (SpellInfoCorrections) plus the player's 1.5, 3 s (heroic 8 s), 1 s ticks of 6k / 8k / 9k / 11k, partly resistible. | 6-8 (25) or 3 (10) out of melee, everyone else under him; Frost Resistance Aura | Baits on a ring 31 yd out, everyone else within 3 yd of his centre, where no line reaches; a dodge; Frost Resistance Aura ([Heroism and aura](#heroism-and-aura)) |
 | Bone Spike Graveyard 69057 / 70826 / 72088 / 72089 | 3 s cast at 10-15 s, then every 15-20 s; normal skips storms and re-arms 15-20 s after. 1 (10) or 3 (25) spikes (36619, 38712, 38711; 39k / 63k / 113k / 113k health) on random players within 150 yd but his victim and the last Bone Slice targets. Impaled 69065: 10% max HP a second, physical. | Melee cleave spikes near them, ranged take far ones; Hand of Protection stops Impaled's ticks | Direct targeting, below. No Hand of Protection: Impaled carries `SPELL_ATTR0_NO_IMMUNITIES`, so the physical immunity doesn't stop its ticks on this core |
-| Bone Storm 69076, hit 69075 / 70834 / 70835 / 70836 | 3 s cast at 45-50 s, then every 90-95 s. 20 s (10) or 30 s (25). Every 2 s 6k / 6k / 12k / 14k to all, divided by √(d − 9) past 10 yd. Drops his target (so tanks count), then every 5 s charges at 25 yd/s at the farthest player (25: one of the two farthest) under x −337 and drops 72705: four heads 2.5 yd out on the world diagonals. No swings, Bone Slice or plain Coldflame meanwhile. After: back to top threat. Its hits can be parried from the front. | Raid stacked mid-room; two soaks of a tank and a hunter on opposite sides (older guides: tanks and a hunter or warlock in a triangle 30-40 yd out); whoever he reaches steps off the cross; hunters Deterrence; raid cooldowns one after another so one always runs, Divine Guardian early; personal saves | Storm stack and three anchors, hunters on 60 and 300 with Deterrence, below; a raid cooldown per 6 s of ticks and personal saves ([Defensives](#defensives)) |
+| Bone Storm 69076, hit 69075 / 70834 / 70835 / 70836 | 3 s cast at 45-50 s, then every 90-95 s. 20 s (10) or 30 s (25). Every 2 s 6k / 6k / 12k / 14k to all, divided by √(d − 9) past 10 yd. Drops his target (so tanks count), then every 5 s charges at 25 yd/s at the farthest player (25: one of the two farthest) under x −337 and drops 72705: four heads 2.5 yd out on the world diagonals. No swings, Bone Slice or plain Coldflame meanwhile. After: back to top threat. Its hits can be parried from the front. | Raid stacked mid-room; two soaks of a tank and a hunter on opposite sides (older guides: tanks and a hunter or warlock in a triangle 30-40 yd out); whoever he reaches steps off the cross; hunters Deterrence; raid cooldowns one after another so one always runs, Divine Guardian early; healers' big cooldowns (Avenging Wrath); personal saves | Storm stack and three anchors, hunters on 60 and 300 with Deterrence, below; a raid cooldown per 6 s of ticks, healer paladins' Avenging Wrath and personal saves ([Defensives](#defensives)) |
 | Heroic | Bone Spike Graveyard goes on through storms, as an instant | Spikes go on through the storm | Same targeting; in a storm a bot takes only a spike it reaches from its stand |
 | Berserk 26662 | 10 min | Very lenient | No pacing; `--phases` prints the margin |
 
@@ -152,6 +152,9 @@ victim on every swing.
   storm cover`); the class cover nodes are held while he is out of `normal`. Anti-Magic Zone is never
   dealt: it absorbs spells only. Cooldowns: Divine Sacrifice and Aura Mastery 2 min, Divine Hymn and
   Tranquility 8 min, storms 90-95 s apart.
+- **Avenging Wrath**: a healer paladin bot casts it once the storm aura lands (`icc lm storm wrath`),
+  so its 20 s cover the windows the rotation leaves bare. The class strategy never cast it in a storm
+  on its own.
 - **Personal saves**: `GetLmStormHit` gets each window as a hit, the tick at 28 yd (the raid's mean
   distance as he ping-pongs between anchors), timed from the aura's remaining time (the core shortens
   the aura to the storm's 20 or 30 s just after it lands, so a longer reading means none has passed).
@@ -167,7 +170,7 @@ Through the ICC hooks (`ICCSeams.cpp`):
 
 - **Heroism** (`GetLmBurstWindow`): from 5 s after the engage once the main tank stands within 3 yd of
   `ICC_LM_TANK_SPOT`, else from 15 s; the sheet casts it about 5 s in, once threat and positions are
-  set. Ungated, it went out at 3.4-6.2 s with the main tank still 11-32 yd off.
+  set. Ungated, it went out at 3.4-6.2 s with the main tank still 10-31 yd off.
 - **Frost Resistance Aura** (`GetLmResistSchools`): wanted while a non-tank bot paladin lives.
   Coldflame is resistible, and the aura's 130 frost resistance replaces Mark of the Wild's 54-75 (the
   two don't stack): about 9-12 more points of each tick resisted.
@@ -250,10 +253,11 @@ four builds before).
    pulls, up to 15 s), on every boss DC engages that way.
 
 **Next pulls should show** the video guide's tactics in `--guide`, which failed or never happened on
-`f89dd28f9`: Heroism after the main tank parks (cast at 3.4-6.2 s, 11-32 yd off), most
+`f89dd28f9`: Heroism after the main tank parks (cast at 3.4-6.2 s, 10-31 yd off), most
 Coldflame ticks under Frost Resistance Aura (none, 0-30% resisted), hunters on 60 and 300 (0 of 2)
-with Deterrence, a raid cooldown running from the first cast to the storm's end (none cast), and
-personal saves offered to the low; 25N, 25H and 10N still passing, 10H `--brake` with no swing at a
+with Deterrence, a raid cooldown running from the first cast to the storm's end (none cast), a healer
+paladin's Avenging Wrath in each storm it is ready for (0 of 2-3), and personal saves cast by the
+low; 25N, 25H and 10N still passing, 10H `--brake` with no swing at a
 non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
@@ -290,4 +294,5 @@ non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
   so one held from before the trace shows none.
 - `--brake`: each damage dealer's `lm.brake` spans, and his swings at a non-tank with every tank alive.
 - `--guide`: one line per video guide tactic, the measured value, PASS, FAIL or `n/a`, and the rule;
-  kept out of `--summary`.
+  kept out of `--summary`. Heroism takes the main tank's sample nearer its spot either side of the
+  cast; Deterrence counts only a soak he came within 10 yd of; a personal save counts once cast.
