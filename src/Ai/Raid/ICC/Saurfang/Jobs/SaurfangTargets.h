@@ -9,6 +9,8 @@
 
 #include <vector>
 
+#include "Define.h"
+
 class Creature;
 class Player;
 class PlayerbotAI;
@@ -18,6 +20,8 @@ namespace IccSaurfang
 {
 struct DbsState;
 
+void UpdateMeleeBeast(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts,
+                      uint32 now);
 void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& beasts);
 Unit* GetDbsTarget(PlayerbotAI* botAI);
 }

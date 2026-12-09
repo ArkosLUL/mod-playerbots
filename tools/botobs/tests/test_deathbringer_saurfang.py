@@ -5,7 +5,9 @@
 A synthetic 10N pull pins the phase steps, the stands, the pick totals, a swapped and yielded rune and
 an unswapped one, a shared Blood Nova, the kill and control duties, a healed and an unhealed Mark, the tank
 windows with a call to a human tank and a marked bot's button, a Hand of Protection duty and the cheat
-filter, and the shared v14 fixture shows every section reads empty on a trace that is not his.
+filter. The same pull with classes, snapshots of him and one beast wave, and the guide's duties on top
+pins every `--guide` line, and the shared v14 fixture shows every section reads empty on a trace that is
+not his.
 """
 from __future__ import annotations
 
@@ -112,6 +114,58 @@ def pull(boss: str = "deathbringer-saurfang") -> list[dict]:
     ]
 
 
+BOSS = (1 << 32) | 9000
+CLASSES = {BULWARK: 1, AEGIS: 6, ARROW: 3, FEL: 9, MEND: 2, SHIV: 7}
+
+
+def unit_row(guid: int, hp: int, power: int = 0) -> list:
+    return [guid, -496.0, 2211.0, 541.0, 0.0, hp, 0, 0, 0, 0, 0, 0, 3, power]
+
+
+def snap(when: int, power: int, beasts: dict[int, int]) -> dict:
+    return {"t": when, "e": "snap",
+            "u": [unit_row(BOSS, 90, power)] + [unit_row(guid, hp) for guid, hp in beasts.items()]}
+
+
+def guide_pull() -> list[dict]:
+    records = pull()
+    for member in records[0]["roster"]:
+        member["c"] = CLASSES[member["g"]]
+    return records[:-1] + [
+        {"t": 0, "e": "unit", "g": BOSS, "en": dbs.NPC_SAURFANG, "n": "Deathbringer Saurfang", "b": 1},
+        {"e": "spell", "sp": 47847, "n": "Shadowfury"},
+        {"e": "spell", "sp": 10308, "n": "Hammer of Justice"},
+        {"e": "spell", "sp": 32182, "n": "Heroism"},
+        {"e": "spell", "sp": 64205, "n": "Divine Sacrifice"},
+        note(100, MEND, dbs.RIGHTEOUS_FURY, 1),
+        snap(30000, 10, {BEAST_A: 100, BEAST_B: 100}),
+        snap(31000, 12, {BEAST_A: 100, BEAST_B: 100}),
+        note(30400, BEAST_B, dbs.MELEE_BEAST, 1),
+        note(30500, FEL, dbs.SHADOWFURY, BOSS),
+        {"t": 30600, "e": "cast", "s": MEND, "sp": 10308, "tgt": BEAST_B},
+        note(31000, SHIV, dbs.TARGET, "meleebeast"),
+        {"t": 31500, "e": "cast", "s": FEL, "sp": 47847},
+        note(31600, FEL, dbs.SHADOWFURY, 0),
+        {"t": 33000, "e": "dmg", "s": BEAST_A, "d": ARROW, "sp": 0, "a": 5000},
+        {"t": 34000, "e": "dmg", "s": BEAST_B, "d": AEGIS, "sp": 0, "a": 5000},
+        snap(36000, 20, {BEAST_A: 5, BEAST_B: 60}),
+        snap(37000, 22, {BEAST_B: 40}),
+        note(38000, BEAST_B, dbs.MELEE_BEAST, 0),
+        snap(41000, 30, {BEAST_B: 3}),
+        snap(42000, 31, {}),
+        snap(50000, 72, {}),
+        {"t": 50150, "e": "aura", "d": FEL, "s": MEND, "sp": dbs.SPELL_BEACON_OF_LIGHT, "r": 0},
+        snap(100000, 55, {}),
+        {"t": 100500, "e": "cast", "s": SHIV, "sp": 32182},
+        note(101000, MEND, dbs.COVER, 2),
+        {"t": 101200, "e": "cast", "s": MEND, "sp": 64205},
+        note(101300, MEND, dbs.COVER, 0),
+        snap(104000, 60, {}),
+        snap(110000, 65, {}),
+        records[-1],
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_3_{records[0]['boss']}_1789900000.ndjson"
@@ -190,6 +244,70 @@ class SyntheticPull(unittest.TestCase):
 
     def test_cheats_filter_other_encounters(self):
         self.assertIn("no dbs.* or icc.* cheat fired", printed(dbs.show_cheats, self.trace))
+
+
+class GuidePull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(guide_pull())
+
+    def test_waves_lives_and_power_come_from_snapshots(self):
+        self.assertEqual(dbs.beast_life(self.trace), {BEAST_A: (30000, 36000), BEAST_B: (30000, 41000)})
+        self.assertEqual(dbs.waves(self.trace), [(30000, [BEAST_A, BEAST_B])])
+        power = dbs.blood_power(self.trace)
+        self.assertEqual(dbs.power_at(power, 49500), 72)
+        self.assertEqual(dbs.power_at(power, 48000), 31)
+
+    def test_guide_section(self):
+        self.assertEqual(printed(dbs.show_guide, self.trace), (
+            "GUIDE\n"
+            "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n\n"
+            "    Blood Nova spread          FAIL  [under 10% of novas shared] 1/2 shared\n"
+            "    rune swap at once          FAIL  [90% taunted within 2 s] 1/2 runes\n"
+            "    paladin bait at the back   FAIL  [each healer paladin on slot 6 or 7, fury on] Mend slot 1 fury on\n"
+            "    Shadowfury each wave       pass  [one within 5 s of every wave] 1/1 waves\n"
+            "    a back beast to the melee  pass  [one picked each wave, melee on it] "
+            "1/1 waves, 1 melee bot(s) on it for 0:02.000 in all\n"
+            "    nobody hit by a beast      FAIL  [under one hit on a non-tank a wave] "
+            "1 on non-tanks, 1 on tanks, 1 wave(s)\n"
+            "    beasts die at once         FAIL  [90% within 10 s] 1/2 dead in time, slowest 0:11\n"
+            "    stuns and slows on beasts  pass  [75% of dbs.cc duties cast] 1/1 cast\n"
+            "    Hand of Protection         pass  [75% cast, all at 70+ or Frenzy, on cloth] "
+            "1/1 cast, 1 timed, 1 on cloth\n"
+            "    Mark healing plan          FAIL  [1 and 3 share a healer, 2 another; beacon on 1] "
+            "1 Mend, 2 nobody; beacon on 1\n"
+            "    lust in Frenzy             pass  [after Frenzy with no beast up] "
+            "Heroism 1:40.500, Frenzy 1:40.000, 0 beast(s) up\n"
+            "    raid covers                pass  [75% of dbs.cover duties cast, one in Frenzy] "
+            "1/1 cast (Divine Sacrifice 1), 1 in Frenzy\n"
+            "    covers over 50 in Frenzy   FAIL  [50% of those snapshots] 33% of 3 snapshot(s)\n"))
+
+    def test_bait_passes_on_a_back_slot(self):
+        records = [note(100, MEND, dbs.SLOT, 7) if rec.get("k") == dbs.SLOT and rec.get("g") == MEND else rec
+                   for rec in guide_pull()]
+        self.assertEqual(dbs.guide_bait(load(records)), ("pass", "Mend slot 7 fury on"))
+
+    def test_mark_plan_holds_for_three_marks(self):
+        records = guide_pull() + [
+            note(80100, ARROW, dbs.MARKHEAL, AEGIS),
+            aura(90000, SHIV, dbs.SPELL_MARK_OF_THE_FALLEN_CHAMPION),
+            note(90100, SHIV, dbs.MARKHEAL, MEND),
+        ]
+        self.assertEqual(dbs.guide_mark_plan(load(records)), ("pass", "1 Mend, 2 Aegis, 3 Mend; beacon on 1"))
+
+    def test_a_beast_up_holds_the_lust(self):
+        records = guide_pull() + [snap(100400, 55, {BEAST_A: 80}), snap(100600, 55, {BEAST_A: 70})]
+        verdict, measured = dbs.guide_lust(load(records))
+        self.assertEqual((verdict, measured[-13:]), ("FAIL", "1 beast(s) up"))
+
+    def test_a_pull_without_the_new_duties_reads_na_or_fail(self):
+        rows = {name: (verdict, measured) for name, _, verdict, measured in dbs.guide_rows(load(pull()))}
+        self.assertEqual(rows["Shadowfury each wave"], ("n/a", "no Shadowfury duty or cast"))
+        self.assertEqual(rows["a back beast to the melee"], ("n/a", "no wave of two or more beasts"))
+        self.assertEqual(rows["paladin bait at the back"], ("n/a", "no healer paladin"))
+        self.assertEqual(rows["lust in Frenzy"], ("FAIL", "none cast"))
+        self.assertEqual(rows["raid covers"], ("FAIL", "dbs.cover never written"))
+        self.assertEqual(rows["stuns and slows on beasts"], ("FAIL", "0/1 cast"))
 
 
 class EveryView(unittest.TestCase):

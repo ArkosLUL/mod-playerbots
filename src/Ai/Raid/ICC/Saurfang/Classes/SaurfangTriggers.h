@@ -47,6 +47,33 @@ public:
     bool IsActive() override;
 };
 
+class IccDbsShadowfuryTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs shadowfury";
+
+    IccDbsShadowfuryTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsRaidCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs raid cover";
+
+    IccDbsRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsRighteousFuryTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs righteous fury";
+
+    IccDbsRighteousFuryTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccDbsMarkHealTrigger : public Trigger
 {
 public:

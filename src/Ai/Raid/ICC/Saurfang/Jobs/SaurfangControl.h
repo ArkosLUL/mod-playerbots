@@ -23,6 +23,9 @@ struct DbsState;
 void UpdateControl(DbsState& state, Creature* boss, std::vector<Player*> const& members,
                    std::vector<Creature*> const& beasts, uint32 now);
 Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell);
+void UpdateShadowfury(DbsState& state, Creature* boss, std::vector<Player*> const& members,
+                      std::vector<Creature*> const& beasts, uint32 now);
+Unit* GetDbsShadowfuryDuty(PlayerbotAI* botAI);
 }
 
 #endif
