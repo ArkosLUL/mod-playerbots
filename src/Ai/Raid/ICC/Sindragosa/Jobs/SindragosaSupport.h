@@ -10,16 +10,20 @@
 #include <string>
 #include <vector>
 
+#include "RaidDefensive.h"
 #include "SindragosaState.h"
 
 namespace IccSindragosa
 {
 void AssignFreedom(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
 void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void AssignRaidCover(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI);
 Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell);
 Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell);
+RaidCover GetSgRaidCover(PlayerbotAI* botAI);
+bool IsSgHymnSaved(PlayerbotAI* botAI);
 }
 
 #endif

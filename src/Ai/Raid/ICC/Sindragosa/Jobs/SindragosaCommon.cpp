@@ -21,6 +21,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "RaidResistAura.h"
@@ -82,6 +83,11 @@ bool CastingBreath(Unit* boss)
            boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH_LAST, boss));
 }
 
+Spell* ColdCast(Unit* boss)
+{
+    return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_BLISTERING_COLD, boss));
+}
+
 IccSindragosaPhaseId IccSindragosaPhase(Player* bot, Unit const* boss)
 {
     IccSindragosaPhaseId const phase = PhaseOf(boss);
@@ -120,7 +126,9 @@ RaidBurstWindow IccSindragosaBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
     Creature* boss = GetSgBoss(botAI);
-    window.allowLust = boss && PhaseOf(boss) == IccSindragosaPhaseId::Last;
+    bool const last = boss && PhaseOf(boss) == IccSindragosaPhaseId::Last;
+    window.allowLust = last;
+    window.allowAll = last || !IsRaidDpsBot(botAI->GetBot());
     return window;
 }
 
@@ -131,4 +139,6 @@ std::vector<uint32> const& GetSgOpenerBosses(PlayerbotAI* /*botAI*/)
 }
 
 uint8 IccSindragosaResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/) { return RAID_RESIST_FROST; }
+
+bool IccSindragosaFrostWantsMastery(PlayerbotAI* /*botAI*/) { return true; }
 }

@@ -148,6 +148,14 @@ struct SgState
     ObjectGuid newestTomb;
     std::unordered_set<ObjectGuid> coverTombs;
 
+    RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};
+    bool raidCoverOpen = false;
+    bool raidCoverPaladin = false;
+    bool raidCoverHymn = false;
+    uint32 raidCoverLandMs = 0;
+    uint8 lastTombs = 0;
+    uint8 lastColds = 0;
+
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
 

@@ -36,6 +36,9 @@ constexpr float BREATH_KEEP_DEG = 22.0f;
 constexpr float TAIL_KEEP = 23.0f;
 constexpr float SIGHT_EYE = 2.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
+constexpr uint32 CHILLED_STOP_LAST = 4;
+constexpr uint32 CHILLED_STOP_RESET = 1;
+constexpr float CHILLED_RESET_PCT = 38.0f;
 constexpr Polar TAIL_SMASH{270.0f, 20.0f};
 
 constexpr int UNCHAINED_GRID_I0 = -13;
@@ -229,12 +232,19 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         crowded = std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
                               [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 
-    bs.unchainedHeld = live && (bs.unchainedLatch || crowded);
+    bool const lastDps = st.phase == IccSindragosaPhaseId::Last && !IsHealer(bot) && (carrier || instability);
+    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || lastDps);
+
+    uint32 stopAt = CHILLED_STOP_STACKS;
+    if (st.phase == IccSindragosaPhaseId::Last)
+        stopAt = CHILLED_STOP_LAST;
+    else if (st.phase == IccSindragosaPhaseId::Ground && boss->GetHealthPct() <= CHILLED_RESET_PCT)
+        stopAt = CHILLED_STOP_RESET;
 
     uint32 const chill = bot->GetAuraCount(SPELL_SG_CHILLED_TO_THE_BONE);
     if (!chill || st.holder == bot->GetGUID())
         bs.chilled = false;
-    else if (chill >= CHILLED_STOP_STACKS)
+    else if (chill >= stopAt)
         bs.chilled = true;
 
     bs.chilled = bs.chilled && live;

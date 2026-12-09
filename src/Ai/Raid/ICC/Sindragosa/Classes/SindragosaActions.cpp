@@ -163,6 +163,26 @@ bool IccSindragosaCoverAction::Execute(Event /*event*/)
     return holder && botAI->CastSpell(spell, holder);
 }
 
+bool IccSindragosaRaidCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetSgRaidCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
 bool IccSindragosaBeaconHealAction::Execute(Event /*event*/)
 {
     std::string spell;
@@ -187,12 +207,13 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
         if (!unit)
             return false;
 
-        return (due & SG_HOLD_ALL) || ((due & SG_HOLD_HER) && unit == boss) ||
-               ((due & SG_HOLD_TOMB) && IsSgAtTombFloor(unit) && IsSgHeldTomb(botAI, unit));
+        bool const tomb = unit->GetEntry() == NPC_SG_ICE_TOMB;
+        return ((due & SG_HOLD_ALL) && !tomb) || ((due & SG_HOLD_HER) && unit == boss) ||
+               ((due & SG_HOLD_TOMB) && tomb && IsSgAtTombFloor(unit) && IsSgHeldTomb(botAI, unit));
     };
 
     bool acted = false;
-    if (autoRepeat && ((due & SG_HOLD_ALL) || stops(shot)))
+    if (autoRepeat && (stops(shot) || (!shot && (due & SG_HOLD_ALL))))
     {
         bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
         acted = true;

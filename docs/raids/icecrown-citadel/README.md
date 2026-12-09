@@ -193,12 +193,14 @@ definition alone:
     tank under 40%, `ss.gauntlet.defensive`, `ss.gauntlet.humancall`), class buttons held to 25%;
   - Valithria: `icc valithria tank defensive` (an abomination's tank under 40%, 50% under Gut Spray,
     class buttons held to 25%, `vd.defensive`, `vd.humancall`);
-  - Sindragosa: `icc sindragosa tank defensive` (the holder on each breath cast at 3 Mystic Buffet
+  - Sindragosa: `icc sindragosa tank defensive` (the holder on each breath cast at 5 Mystic Buffet
     stacks in the last phase or under 50%, any tank under 40%, class buttons held to 25%,
     `sg.defensive`, `sg.humancall`), `icc sindragosa holder cover` (a healer bot's Pain Suppression,
     Guardian Spirit or Hand of Sacrifice on a holder no swap relieves, from 5 Mystic Buffet stacks,
-    `sg.cover`), plus `icc sindragosa brake`, a `LiveMultiplier` holding non-holders but healers at
-    90% of the holder's threat (frees at 80%);
+    `sg.cover`), `icc sindragosa raid cover` (Aura Mastery or Divine Sacrifice on air tomb sets, the
+    last phase's first tomb and its Blistering Colds, Divine Hymn on its first two tombs,
+    `sg.raidcover`), plus `icc sindragosa brake`, a `LiveMultiplier` holding non-holders but healers
+    at 90% of the holder's threat (frees at 80%);
   - her drakes: `icc sindragosa drake tank defensive` (a drake's tank under 40%, physical only;
     Rimefang's on each Frost Breath under 60%; `sg.drake.defensive`, `sg.drake.humancall`), plus `icc
     sindragosa drake brake` (free tanks all fight, everyone but healers while Rimefang flies);
