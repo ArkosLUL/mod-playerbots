@@ -121,7 +121,13 @@ AURA_MASTERY = 31821
 DIVINE_SACRIFICE = 64205
 DIVINE_HYMN = 64843
 COVER_NAMES = {AURA_MASTERY: "AM", DIVINE_SACRIFICE: "DS", DIVINE_HYMN: "Hymn"}
+COVER_COOLDOWN_MS = {AURA_MASTERY: 120000, DIVINE_SACRIFICE: 120000, DIVINE_HYMN: 480000}
+CLASS_PALADIN = 2
+CLASS_PRIEST = 5
+COVER_CLASS = {AURA_MASTERY: CLASS_PALADIN, DIVINE_SACRIFICE: CLASS_PALADIN, DIVINE_HYMN: CLASS_PRIEST}
+COVER_ROLES = {AURA_MASTERY: ("heal",), DIVINE_SACRIFICE: ("heal", "tank"), DIVINE_HYMN: ("heal",)}
 PALADIN_COVERS = (AURA_MASTERY, DIVINE_SACRIFICE)
+HYMN_COVERS = (DIVINE_HYMN,)
 RAID_COVERS = {"1": AURA_MASTERY, "2": DIVINE_SACRIFICE, "4": DIVINE_HYMN}
 COVER_LEAD_MS = 3000
 COVER_LATE_MS = 500
@@ -760,12 +766,28 @@ def tomb_landings(trace: Trace) -> list[int]:
 def cover_casts(trace: Trace) -> list[tuple[int, int, int]]:
     roster = roster_guids(trace)
     return sorted((rec["t"], rec["s"], rec["sp"]) for rec in trace.of("cast")
-                  if rec.get("sp") in COVER_NAMES and rec.get("s") in roster)
+                  if rec.get("sp") in COVER_NAMES and rec.get("s") in roster and not rec.get("tr"))
 
 
 def covers_near(casts: list[tuple[int, int, int]], land: int) -> list[int]:
     return list(dict.fromkeys(spell for when, _, spell in casts
                               if land - COVER_LEAD_MS <= when <= land + COVER_LATE_MS))
+
+
+def none_ready(trace: Trace, casts: list[tuple[int, int, int]], group: tuple[int, ...], land: int) -> bool:
+    opens = land - COVER_LEAD_MS
+    busy = {player for player, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, ICE_TOMB)) if start <= opens < stop}
+    for member in trace.header.get("roster", []):
+        if member.get("h") or member.get("g") in busy:
+            continue
+        for spell in group:
+            if member.get("c") != COVER_CLASS[spell] or member.get("r") not in COVER_ROLES[spell]:
+                continue
+            last = max((when for when, who, used in casts if who == member.get("g") and used == spell and when < opens),
+                       default=None)
+            if last is None or opens - last >= COVER_COOLDOWN_MS[spell]:
+                return False
+    return True
 
 
 @functools.lru_cache(maxsize=1)
@@ -921,25 +943,33 @@ def guide_backlash(trace: Trace) -> GuideLine:
 
 def guide_air_covers(trace: Trace) -> GuideLine:
     rule = (f"each air phase's tombs land under Aura Mastery or Divine Sacrifice, cast up to "
-            f"{COVER_LEAD_MS // 1000} s before")
+            f"{COVER_LEAD_MS // 1000} s before; a set no bot had either ready for is not graded")
     lands = tomb_landings(trace)
     sets = [land for land in (next((land for land in lands if start <= land < stop), None)
                               for start, stop in phase_windows(trace, "air")) if land is not None]
     if not sets:
         return GuideLine("air covers", "no air tomb", NONE, rule)
     casts = cover_casts(trace)
-    covered = sum(1 for land in sets if set(covers_near(casts, land)) & set(PALADIN_COVERS))
-    return GuideLine("air covers", f"{covered} of {len(sets)} tomb set(s)", verdict(covered == len(sets)), rule)
+    covered = excused = 0
+    for land in sets:
+        if set(covers_near(casts, land)) & set(PALADIN_COVERS):
+            covered += 1
+        elif none_ready(trace, casts, PALADIN_COVERS, land):
+            excused += 1
+    graded = len(sets) - excused
+    value = f"{covered} of {graded} tomb set(s)" + (f", {excused} with none ready" if excused else "")
+    return GuideLine("air covers", value, verdict(covered == graded) if graded else NONE, rule)
 
 
 def guide_last_covers(trace: Trace) -> GuideLine:
-    rule = "last phase: tomb 1 under AM or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS"
+    rule = ("last phase: tomb 1 under AM or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS; "
+            "a cover no bot had ready is not graded")
     start = last_start(trace)
     if start is None:
         return GuideLine("last covers", "no last phase", NONE, rule)
     needs = []
     for index, land in enumerate([land for land in tomb_landings(trace) if land >= start][:2], 1):
-        needs.append((land, f"tomb {index}", ([PALADIN_COVERS] if index == 1 else []) + [(DIVINE_HYMN,)]))
+        needs.append((land, f"tomb {index}", ([PALADIN_COVERS] if index == 1 else []) + [HYMN_COVERS]))
     for index, land in enumerate([row["land"] for row in cold_rows(trace) if row["land"] >= start][:2], 1):
         needs.append((land, f"cold {index}", [PALADIN_COVERS]))
     if not needs:
@@ -947,11 +977,19 @@ def guide_last_covers(trace: Trace) -> GuideLine:
     casts = cover_casts(trace)
     parts = []
     ok = True
+    graded = False
     for land, label, groups in sorted(needs):
         found = covers_near(casts, land)
-        ok = ok and all(any(spell in found for spell in group) for group in groups)
-        parts.append(f"{label} " + ("+".join(COVER_NAMES[spell] for spell in found) or "-"))
-    return GuideLine("last covers", ", ".join(parts), verdict(ok), rule)
+        missed = [group for group in groups if not any(spell in found for spell in group)]
+        excused = [group for group in missed if none_ready(trace, casts, group, land)]
+        ok = ok and len(missed) == len(excused)
+        graded = graded or len(excused) < len(groups)
+        text = f"{label} " + ("+".join(COVER_NAMES[spell] for spell in found) or "-")
+        if excused:
+            names = ", ".join("/".join(COVER_NAMES[spell] for spell in group) for group in excused)
+            text += f" (no {names} ready)"
+        parts.append(text)
+    return GuideLine("last covers", ", ".join(parts), verdict(ok) if graded else NONE, rule)
 
 
 def guide_cover_deals(trace: Trace) -> GuideLine:
@@ -987,7 +1025,7 @@ def guide_cooldowns(trace: Trace) -> GuideLine:
     dps = bots(trace, ("melee", "ranged"))
     names = burst_names()
     spent = collections.Counter(trace.spells.get(rec["sp"], "") for rec in trace.of("cast")
-                                if rec.get("s") in dps and 0 <= rec["t"] < stop
+                                if rec.get("s") in dps and 0 <= rec["t"] < stop and not rec.get("tr")
                                 and trace.spells.get(rec.get("sp"), "").lower() in names)
     total = sum(spent.values())
     return GuideLine("cooldowns saved", f"{total} cast(s)" + (f": {counted(spent)}" if spent else ""),

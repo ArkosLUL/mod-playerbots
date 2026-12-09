@@ -301,8 +301,9 @@ RaidCover GetSgRaidCover(PlayerbotAI* botAI)
     RaidCover const cover = itr != st->raidCover.end() ? static_cast<RaidCover>(itr->second) : RaidCover::None;
     uint32 const spellId = RaidCoverSpellId(botAI, cover);
     Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    SgBotState const* bs = BotOf(*st, bot);
     if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId) ||
-        (channel && channel->GetSpellInfo()->Id == spellId))
+        (channel && channel->GetSpellInfo()->Id == spellId) || (IsRaidCoverChannel(cover) && bs && bs->splash))
         return RaidCover::None;
 
     return cover;

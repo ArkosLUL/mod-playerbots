@@ -43,6 +43,8 @@ ARKOS = 7706    # human melee
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 0), (AEGIS, "Aegis", "tank", 0), (MEND, "Mend", "heal", 0),
           (SHIV, "Shiv", "melee", 0), (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "melee", 1))
+CLASSES = {AEGIS: sg.CLASS_PALADIN, MEND: sg.CLASS_PRIEST}
+CLASS_WARRIOR = 1
 
 BOSS_KEYS = ("sg.phase", "sg.tank", "sg.breath", "sg.swap", "sg.cover", "sg.stand", "sg.cold", "sg.unchained",
              "sg.chilled", "sg.brake", "sg.beacon", "sg.splash", "sg.hide", "sg.bombs", "sg.tombhold", "sg.target",
@@ -89,7 +91,7 @@ def opening(diff: int, src: str) -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": diff, "boss": "sindragosa",
          "bin": 1789799000000, "cfg": {"cheats": "food,taxi,raid", "mapthreads": 2, "iccbuffs": 1},
-         "roster": [{"g": guid, "n": name, "r": role, "c": "warrior", "h": human}
+         "roster": [{"g": guid, "n": name, "r": role, "c": CLASSES.get(guid, CLASS_WARRIOR), "h": human}
                     for guid, name, role, human in ROSTER]},
         {"t": 0, "e": "pull", "boss": "sindragosa", "src": src},
         {"t": 1, "e": "spell", "sp": 871, "n": "Shield Wall"},
@@ -368,6 +370,7 @@ def guide_pull() -> list[dict]:
         cast(258000, SINDRAGOSA, 73064, 1500, AEGIS),
         cast(1000, MEND, 31884),
         cast(150000, ARCANE, 12472),
+        {"t": 150500, "e": "cast", "s": SHIV, "sp": 12292, "tgt": SHIV, "tr": 1},
         cast(205000, SHIV, 12292),
         {"t": 300000, "e": "end", "out": "kill"},
     ]
@@ -574,9 +577,10 @@ class Guide(unittest.TestCase):
             "the last phase]\n"
             "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
-            "Sacrifice, cast up to 3 s before]\n"
-            "  last covers     FAIL  tomb 1 DS+Hymn, tomb 2 -, cold 1 AM  [last phase: tomb 1 under AM or DS and Hymn, "
-            "tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS]\n"
+            "Sacrifice, cast up to 3 s before; a set no bot had either ready for is not graded]\n"
+            "  last covers     PASS  tomb 1 DS+Hymn, tomb 2 - (no Hymn ready), cold 1 AM  [last phase: tomb 1 under AM "
+            "or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS; a cover no bot had ready is not "
+            "graded]\n"
             "  cover deals     FAIL  4 of 5 cast  [each sg.raidcover deal is cast by its bot before the deal closes]\n"
             "  heroism         PASS  3:23.000 (+3.0s from it)  [the first Bloodlust or Heroism goes out within 15 s of "
             "the last phase]\n"
@@ -602,6 +606,30 @@ class Guide(unittest.TestCase):
 
     def test_a_drakes_pull_is_no_boss_pull(self):
         self.assertEqual(printed(sg.show_guide, load(drakes_pull())), "GUIDE\n  no sg.phase written: not a boss pull\n")
+
+    def test_a_healer_priest_with_hymn_ready_fails_the_tomb_it_left_uncovered(self):
+        records = guide_pull()
+        records[0]["roster"].append({"g": 7707, "n": "Solace", "r": "heal", "c": sg.CLASS_PRIEST, "h": 0})
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "last covers")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "tomb 1 DS+Hymn, tomb 2 -, cold 1 AM"))
+
+    def test_an_air_set_no_paladin_could_cover_is_not_graded(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
+        for member in records[0]["roster"]:
+            member["c"] = CLASS_WARRIOR
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "0 of 0 tomb set(s), 1 with none ready"))
+
+    def test_an_air_set_whose_paladin_is_cooling_down_is_not_graded(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
+        records.append(cast(20000, AEGIS, sg.DIVINE_SACRIFICE))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "0 of 0 tomb set(s), 1 with none ready"))
+
+    def test_an_air_set_a_ready_paladin_left_uncovered_fails(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tomb set(s)"))
 
 
 class Banner(unittest.TestCase):

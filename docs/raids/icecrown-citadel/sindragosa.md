@@ -136,8 +136,9 @@ uses them past 12 yd.
   health or more); the last phase's first two tombs also a priest's Divine Hymn, a healer first.
   Lowest guid; a bot dealt it untombed, without Unchained Magic, the spell ready and paid for, a Hymn
   caster unbeaconed. Retried each duty pass until dealt, erased (`0`) as the hit lands. The bot casts
-  it over any cast, a Hymn standing still; the class nodes for Aura Mastery and Divine Sacrifice are
-  blocked while live, Hymn's until the second last-phase tomb has landed.
+  it over any cast, a Hymn standing still once out of a splash dodge, whose forced walk would cut the
+  channel; the class nodes for Aura Mastery and Divine Sacrifice are blocked while live, Hymn's until
+  the second last-phase tomb has landed.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 5 Buffet stacks
@@ -319,13 +320,17 @@ when the pull never met the condition; bots only unless a line says player:
 | last covers | the same window: tomb 1 AM or DS and Hymn, tomb 2 Hymn, last-phase Colds 1 and 2 AM or DS |
 | cover deals | every `sg.raidcover` deal cast by its bot before it closes |
 | heroism | the first lust within 15 s of the last phase |
-| cooldowns saved | no DPS burst cooldown (`burstCooldownNames` but lust and Shadowfiend) before the last phase |
+| cooldowns saved | no untriggered DPS burst cooldown cast (`burstCooldownNames` but lust and Shadowfiend) before the last phase |
 | tomb pace | each last-phase tomb ≤ floor + 10% when the next lands, read from its snapshots; one already gone is counted, not failed |
 | asphyxiation | no Asphyxiation tick on a player |
 | healer hide | each healer buffet hide starts at ≤ 2 stacks |
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4; the holder hands over at ≤ 5 |
 | breath buttons | each last-phase breath on a tank at 5+ stacks meets a tank button or external cast from 8 s before |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 or 8 |
+
+Air and last covers grade a cover only where a bot could have cast it: a healing (AM, DS) or tanking (DS)
+paladin bot, or a healing priest bot (Hymn), untombed, without Unchained Magic, and off cooldown by
+its own casts this pull (AM and DS 2 min, Hymn 8 min); nothing graded reads `n/a`.
 
 ## Sindragosa gauntlet
 
