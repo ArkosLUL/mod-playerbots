@@ -83,8 +83,8 @@ it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entri
   Healers take slots by stand-still rank (holy paladin, holy priest, shaman, discipline priest, the rest):
   at 25 4, 5, 6, 2, 7, 3, 1, 8, 9, 10, the first two planted on the far anchors' first spots; at 10 1, 2,
   3, 8, 9, 10. From each, both tank spots and all but two to five slots are in 40 yd. The ranged take
-  11-18 first, then 4-7, so 3 (10) or 8 (25) stand past Vile Gas's range at three Inhaled Blight, where
-  the 18 yd ring falls inside it. While fewer than 3 (10) or 8 (25) stand out, bots on slots plus players
+  11-18, then 9, 10, 8, then 4-7, so 3 (10) or 8 (25) stand past Vile Gas's range at three Inhaled
+  Blight, where the 18 yd ring, at 25 the healers', falls inside it. While fewer than 3 (10) or 8 (25) stand out, bots on slots plus players
   in ranged or healer specs, melee fill the free ones, nearest the legs first. Reach and spell movers are held on a stand, heal reach is not.
 - **Spores**: per wave, the tanks and melee are the close group, stacking on the anchor between the tank
   spots. The ranged and healers stack at 10 as one far group on slot 1 east of him or 5 north

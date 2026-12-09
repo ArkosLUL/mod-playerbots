@@ -108,9 +108,10 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
   10H (clean 7, 8, 8 to 10, 9, 10; no tank death at 2 stacks). At 25H
   neutral: B's tank deaths unchanged.
 - guide (decision 62): healers planted on the far anchors' first spots at 25,
-  a priest's Pain Suppression or Guardian Spirit on the holder at 3 Inhaled
-  Blight, Pungent Blight's cover on the raw hit every cast with a shadow Aura
-  Mastery paladin, cover class nodes held all fight. Untested.
+  ranged on 9, 10, 8 before 4-7, a priest's Pain Suppression or Guardian
+  Spirit on the holder at 3 Inhaled Blight, Pungent Blight's cover on the raw
+  hit every cast with a shadow Aura Mastery paladin, cover class nodes held
+  all fight. Untested.
 
 **Ideas rejected**
 
@@ -174,6 +175,9 @@ traces of `f89dd28f9`; node coverage over 120 traces. No window read.
   H1 and H4, both holy paladins; every design has one, so a holy priest stands
   in); at 10 1, 2, 3, 8, 9, 10 as before. A bot whose slot is the spore anchor
   stands on it, the rest ring round (`SporeStand`).
+- Ranged after 11-18 take 9, 10, 8 before 4-7 (review): with the healers on
+  the 18 yd ring at 25, 10 (A, B) or 9 (C) still stand past Vile Gas at three
+  Inhaled Blight, against 9 and 8 with 4-7 first (10 before this round).
 - Externals at 3 Inhaled Blight: one bot priest healer casts Pain Suppression,
   else Guardian Spirit, on the tank he is on while it carries neither nor Hand
   of Sacrifice, nearest first (`icc festergut tank external`, `fg.external`).
@@ -203,7 +207,7 @@ Festergut's row). No new coordinate: the stands are existing slots.
 | Line | Rule | Baseline |
 |---|---|---|
 | lust on the pull | by 0:10 | pass all (0:03.9-0:04.1) |
-| stack points planted | a healer on 4 and 5, under 1 s walked a window | FAIL all: a ranged on 4, a ranged or nobody on 5 |
+| stack points planted | a healer on 4 and 5, off it under 1 s a window | FAIL all: a ranged on 4, a ranged or nobody on 5; off 5.4-9.5 s |
 | Inoculated at Pungent Blight | 90% of the living at 3 | pass, pass, pass, FAIL (22/25 at 4:25) |
 | swap before 10 Gastric Bloat | peak 9, no explosion | pass all |
 | tank buttons at 3 Inhaled | 75% of each stretch | FAIL all (0-54%, one 96%) |

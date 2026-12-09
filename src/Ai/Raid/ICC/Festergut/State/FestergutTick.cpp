@@ -38,7 +38,7 @@ constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
 
 constexpr uint8 HEALER_SLOTS_10[] = {1, 2, 3, 8, 9, 10};
 constexpr uint8 HEALER_SLOTS_25[] = {4, 5, 6, 2, 7, 3, 1, 8, 9, 10};
-constexpr uint8 RANGED_SLOTS[] = {11, 12, 13, 14, 15, 16, 17, 18, 4, 5, 6, 7, 2, 3, 9, 10, 1, 8};
+constexpr uint8 RANGED_SLOTS[] = {11, 12, 13, 14, 15, 16, 17, 18, 9, 10, 8, 4, 5, 6, 7, 2, 3, 1};
 constexpr uint8 FILL_SLOTS[] = {2, 3, 1, 4, 5, 6, 7, 9, 10, 8, 11, 12, 13, 14, 15, 16, 17, 18};
 
 uint8 StandStillRank(Player* healer)

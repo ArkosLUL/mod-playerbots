@@ -257,9 +257,21 @@ def burst_pull() -> list[dict]:
 HYMN = 7206
 
 
-def guide_snap(when: int, target: int, moving: int = 0) -> dict:
+def slot_spot(slot: int) -> tuple[float, float]:
+    return fg.slot_spots()[slot - 1]
+
+
+def ringed(spot: tuple[float, float]) -> tuple[float, float]:
+    return spot[0] + fg.radius("FG_SPORE_RING"), spot[1]
+
+
+def guide_snap(when: int, target: int, spots: dict, stepped: int = 0) -> dict:
+    def where(guid: int) -> tuple[float, float]:
+        spot = spots.get(guid, (0.0, 0.0))
+        return ringed(spot) if guid == stepped else spot
+
     rows = [[FESTERGUT, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, target, 0, 0, 0, 0]]
-    rows += [[guid, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, FESTERGUT, int(guid == moving), 0, 0, 0]
+    rows += [[guid, *where(guid), 0.0, 0.0, 100.0, 0.0, FESTERGUT, int(guid == stepped), 0, 0, 0]
              for guid in (BULWARK, AEGIS, MEND, SHIV, ARCANE, HYMN)]
     return {"t": when, "e": "snap", "hz": [], "u": rows}
 
@@ -268,14 +280,16 @@ def targeted(when: int, source: int, spell: int, target: int) -> dict:
     return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target}
 
 
-def guide_pull(diff: int = 3) -> list[dict]:
+def guide_pull(diff: int = 3, spots: dict | None = None) -> list[dict]:
+    spots = {MEND: slot_spot(4), HYMN: slot_spot(5), **(spots or {})}
     head = pull(diff=diff)[:3]
     head[0]["roster"].append({"g": HYMN, "n": "Hymn", "r": "heal", "c": 5, "h": 0})
     spells = ((871, "Shield Wall"), (31821, "Aura Mastery"), (32182, "Heroism"), (33206, "Pain Suppression"),
               (64205, "Divine Sacrifice"), (64843, "Divine Hymn"), (73020, fg.VILE_GAS), (73174, fg.VILE_GAS))
     return head + [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in spells] + [
-        guide_snap(0, BULWARK), guide_snap(20000, BULWARK), guide_snap(21000, BULWARK, moving=MEND),
-        guide_snap(22000, BULWARK), guide_snap(40000, BULWARK), guide_snap(50000, AEGIS), guide_snap(85000, AEGIS),
+        guide_snap(0, BULWARK, spots), guide_snap(20000, BULWARK, spots),
+        guide_snap(21000, BULWARK, spots, stepped=MEND), guide_snap(22000, BULWARK, spots),
+        guide_snap(40000, BULWARK, spots), guide_snap(50000, AEGIS, spots), guide_snap(85000, AEGIS, spots),
         note(50, MEND, fg.SLOT, 4), note(50, HYMN, fg.SLOT, 5),
         note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
         note(32000, SHIV, "fg.phase", "normal"),
@@ -596,8 +610,8 @@ class Guide(unittest.TestCase):
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
-            "    stack points planted          pass  [a healer on each, under 1.0 s walked a window] "
-            "slot 4 Mend (heal), slot 5 Hymn (heal); walked 0.5 s a window on the home anchor\n"
+            "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
+            "slot 4 Mend (heal), slot 5 Hymn (heal); off the point 0.5 s a window on the home anchor\n"
             "    Inoculated at Pungent Blight  pass  [90% of the living at 3] 0:40 6/6\n"
             "    swap before 10 Gastric Bloat  pass  [peak 9 or under, no explosion] peak 9, 1 swap(s)\n"
             "    tank buttons at 3 Inhaled     FAIL  [75% of each stretch covered] 0:33 100%, 1:13 0%\n"
@@ -610,12 +624,17 @@ class Guide(unittest.TestCase):
 
     def test_ten_man_has_one_stack_point_on_slot_1(self):
         records = [note(50, MEND, fg.SLOT, 1) if rec.get("k") == fg.SLOT and rec["g"] == MEND else rec
-                   for rec in guide_pull(diff=2)]
-        self.assertEqual(fg.stack_point_rows(load(records)), [{"slot": 1, "guid": MEND, "walked": 1000, "windows": 1}])
+                   for rec in guide_pull(diff=2, spots={MEND: slot_spot(1)})]
+        self.assertEqual(fg.stack_point_rows(load(records)), [{"slot": 1, "guid": MEND, "off": 1000, "windows": 1}])
 
-    def test_a_walk_off_a_flipped_anchor_does_not_count(self):
+    def test_a_step_off_a_flipped_anchor_does_not_count(self):
         rows = fg.stack_point_rows(load(guide_pull() + [note(20500, MEND, fg.SPORESPOT, 2)]))
-        self.assertEqual([(row["slot"], row["walked"]) for row in rows], [(4, 0), (5, 0)])
+        self.assertEqual([(row["slot"], row["off"]) for row in rows], [(4, 0), (5, 0)])
+
+    def test_a_healer_ringing_its_stack_point_fails(self):
+        verdict, measured = fg.guide_stack_points(load(guide_pull(spots={MEND: ringed(slot_spot(4))})))
+        self.assertEqual(verdict, "FAIL")
+        self.assertIn("off the point 6.0 s a window", measured)
 
     def test_a_ranged_on_a_stack_point_fails(self):
         records = [note(50, ARCANE, fg.SLOT, 5) if rec.get("k") == fg.SLOT and rec["g"] == HYMN else rec

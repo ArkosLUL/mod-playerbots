@@ -80,7 +80,9 @@ What the generic views miss here:
   nor Hand of Sacrifice; `none` otherwise.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. The stack points are
   the far anchors' home slots, 4 and 5 on 25-man and 1 on 10-man, where the healers who stand still to cast
-  sit; their walk counts only while the anchor is home, so a goo flip doesn't fail it. The externals line
+  sit. A healer counts as off its point past `FG_SPORE_RING` less `FG_STAND_PARK` from the slot's spot in
+  `ICC_FG_SLOTS`, where none parked on the spore ring can stand; that time counts only inside spore windows
+  while the anchor is home, so a goo flip doesn't fail it. The externals line
   adds what `fg.external` called in each stretch, once a trace carries the key. The covers and the
   raid heal are read off cast records from the Pungent Blight cast on, an Aura Mastery passing only from a
   paladin whose `icc.aura` read `shadow`.
@@ -89,8 +91,10 @@ from __future__ import annotations
 
 import bisect
 import collections
+import functools
 import math
 import pathlib
+import re
 import sys
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
@@ -99,7 +103,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import frames, guids_of_entry, track  # noqa: E402
+from raidobs.geometry import NUMBER, dist2, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -180,7 +185,11 @@ INOCULATED_PASS = 0.9
 GASTRIC_EXPLOSION = (72227, 72228, 72229, 72230)
 STACK_POINTS_25 = ((4, SPORESPOT), (5, SPORESPOT2))
 STACK_POINTS_10 = ((1, SPORESPOT),)
-PLANTED_WALK_MS = 1000
+PLANTED_OFF_MS = 1000
+PLANTED_YD = radius("FG_SPORE_RING") - radius("FG_STAND_PARK")
+FG_COMMON = raid_source_or_missing("ICC", "FestergutCommon.h")
+SLOT_TABLE = re.compile(r"\bICC_FG_SLOTS\[\]\s*=\s*\{(.*?)\};", re.S)
+SLOT_ROW = re.compile(r"\{\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*\}")
 EXTERNAL_CASTS = {33206: "Pain Suppression", 47788: "Guardian Spirit", 6940: "Hand of Sacrifice"}
 EXTERNALS = frozenset(EXTERNAL_CASTS.values())
 EXTERNAL = "fg.external"
@@ -1038,15 +1047,27 @@ def aura_spans(trace: Trace, names: frozenset) -> dict[int, list[tuple[int, int]
     return dict(out)
 
 
-def moving_ms(trace: Trace, guid: int, spans: list[tuple[int, int]]) -> int:
+@functools.lru_cache(maxsize=1)
+def slot_spots() -> tuple[tuple[float, float], ...]:
+    """Each `fg.slot`'s ground spot, slot 1 first, off `ICC_FG_SLOTS`; empty without the source."""
+    try:
+        found = SLOT_TABLE.search(FG_COMMON.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return ()
+    return tuple((float(x), float(y)) for x, y, _ in SLOT_ROW.findall(found.group(1))) if found else ()
+
+
+def off_point_ms(trace: Trace, guid: int, spot: tuple[float, float], spans: list[tuple[int, int]]) -> int:
+    """ms inside `spans` the guid stood more than PLANTED_YD from `spot`, each snapshot holding till the next."""
     snaps = frames(trace)
     total = 0
     for snap, after in zip(snaps, snaps[1:]):
-        if not any(start <= snap["t"] < stop for start, stop in spans):
+        inside = sum(max(0, min(after["t"], stop) - max(snap["t"], start)) for start, stop in spans)
+        if not inside:
             continue
         row = next((row for row in snap.get("u", []) if row[0] == guid), None)
-        if row and len(row) > MOVING and row[MOVING]:
-            total += after["t"] - snap["t"]
+        if row and len(row) > 2 and dist2(row[1:3], spot) > PLANTED_YD:
+            total += inside
     return total
 
 
@@ -1061,9 +1082,12 @@ def guide_lust(trace: Trace) -> tuple[str, str]:
 
 
 def stack_point_rows(trace: Trace) -> list[dict]:
+    """Per stack point: its `slot`, the `guid` holding that slot longest, the ms it stood `off` the slot's spot
+    inside spore windows while the anchor was home, and how many `windows` the anchor was home in."""
     end = icc.pull_end(trace)
     seats = holder_spans(trace, SLOT, end)
     windows = spore_windows(trace)
+    spots = slot_spots()
     points = STACK_POINTS_25 if trace.header.get("diff") in TWENTY_FIVE else STACK_POINTS_10
     rows = []
     for slot, key in points:
@@ -1073,21 +1097,24 @@ def stack_point_rows(trace: Trace) -> list[dict]:
         home = [(start, stop) for value, start, stop in latch_spans(trace, key, end) if value == "1"]
         spans = [(max(low, start), min(high, stop)) for low, high in windows for start, stop in home
                  if max(low, start) < min(high, stop)]
-        rows.append({"slot": slot, "guid": guid, "walked": moving_ms(trace, guid, spans) if guid else 0,
+        rows.append({"slot": slot, "guid": guid,
+                     "off": off_point_ms(trace, guid, spots[slot - 1], spans) if guid else 0,
                      "windows": sum(1 for low, high in windows if any(start < high and stop > low
                                                                     for start, stop in home))})
     return rows
 
 
 def guide_stack_points(trace: Trace) -> tuple[str, str]:
+    if len(slot_spots()) < max(slot for slot, _ in STACK_POINTS_25 + STACK_POINTS_10):
+        return "n/a", f"no ICC_FG_SLOTS in {FG_COMMON.name}"
     rows = stack_point_rows(trace)
     seated = all(row["guid"] and trace.role(row["guid"]) == "heal" for row in rows)
     windows = sum(row["windows"] for row in rows)
-    walked = sum(row["walked"] for row in rows) / windows if windows else 0.0
+    off = sum(row["off"] for row in rows) / windows if windows else 0.0
     named = ", ".join(f"slot {row['slot']} {trace.name(row['guid'])} ({trace.role(row['guid'])})" if row["guid"]
                       else f"slot {row['slot']} nobody" for row in rows)
-    verdict = "pass" if seated and walked < PLANTED_WALK_MS else "FAIL"
-    return verdict, f"{named}; walked {walked / 1000:.1f} s a window on the home anchor"
+    verdict = "pass" if seated and off < PLANTED_OFF_MS else "FAIL"
+    return verdict, f"{named}; off the point {off / 1000:.1f} s a window on the home anchor"
 
 
 def inoculated_rows(trace: Trace) -> list[tuple[int, int, int]]:
@@ -1238,7 +1265,7 @@ def guide_vile_gas(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
-    ("stack points planted", f"a healer on each, under {PLANTED_WALK_MS / 1000:.1f} s walked a window",
+    ("stack points planted", f"a healer on each, off it under {PLANTED_OFF_MS / 1000:.1f} s a window",
      guide_stack_points),
     ("Inoculated at Pungent Blight", f"{100 * INOCULATED_PASS:.0f}% of the living at {INOCULATED_FULL}",
      guide_inoculated),
