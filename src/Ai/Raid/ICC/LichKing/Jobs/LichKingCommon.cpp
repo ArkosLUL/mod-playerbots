@@ -467,8 +467,12 @@ RaidBurstWindow IccLichKingBurstWindow(PlayerbotAI* botAI)
     RaidBurstWindow window;
     Creature* boss = nullptr;
     LkState const* st = StateOf(botAI, &boss);
-    window.allowLust = boss && boss->IsInCombat() &&
-                       PhaseOf(boss, false, false, st ? st->winters : WINTERS_UNKNOWN) == IccLichKingPhaseId::One;
+    if (!boss || !boss->IsInCombat())
+        return window;
+
+    IccLichKingPhaseId const phase = PhaseOf(boss, false, false, st ? st->winters : WINTERS_UNKNOWN);
+    window.allowLust = phase == IccLichKingPhaseId::One ||
+                       (phase == IccLichKingPhaseId::Three && st && st->spirits.empty());
     return window;
 }
 

@@ -7,13 +7,19 @@
 #ifndef PLAYERBOTS_ICCLICHKINGINFEST_H
 #define PLAYERBOTS_ICCLICHKINGINFEST_H
 
+#include <vector>
+
 #include "LichKingState.h"
+#include "RaidDefensive.h"
 
 namespace IccLichKing
 {
 void UpdateInfest(LkState& st, Creature* boss, uint32 now);
+void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now);
 
 Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId);
+RaidCover GetLkInfestCover(PlayerbotAI* botAI);
+bool IsLkCoverHeld(PlayerbotAI* botAI);
 }
 
 #endif

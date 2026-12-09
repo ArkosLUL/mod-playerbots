@@ -651,3 +651,72 @@ the first 10 s not yet traced to a cause; the Quake hold.
 Shared code: none.
 
 **Next window should show:** see Watch next r8.
+
+## Round 9 (build `f89dd28f9`)
+
+**Read:** `w141-the-lich-king-25n-job1.md` and
+`w141-the-lich-king-25h-job2.md` (head `f89dd28f9`, 30 pulls each, one per
+pool); all 60 traces through the reader (`--redirects`, `--infest`,
+`--shockwave`, `--shamblings`) and scratch scripts (deaths by phase and
+mechanic; tank deaths around phase two's start with their last hits, his
+victims and the tanks' `lk.taunt`, `lk.stack`, `lk.defensive`; Power Word:
+Shield casts and shielded members per phase one Infest; Shamblings killed and
+Shockwaves on the holder from afar, against the `42a171ef9` traces).
+
+**Deaths by mechanic:** 25n Raging Spirit melee 197, Soul Shriek 181, his
+melee 135, Infest 134, Remorseless Winter 63, Shockwave 52, Shambling melee
+49, Pain and Suffering 46; by phase one 36, first winter 247 (spirit melee
+82, Soul Shriek 47, Shockwave 43, Shambling 39), two 409 (Infest 121, his
+melee 104, Soul Shriek 97, spirit melee 54), second winter 175, three 61.
+Reached: first winter 30, phase two 26, second winter 10, three 5. 25h all in
+phase one: Infest 354, ghouls 173, Shambling melee 161, his melee 158,
+Shockwave 83.
+
+**Verdict on r8** (redirects, `42a171ef9` to `f89dd28f9`): works in all six
+comps. Windows: 25n Misdirection holder 354 (other tank 1), Tricks holder 152
+(melee 322 before); 25h Misdirection holder 112 (tank 1), Tricks holder 38
+(melee 78 before). Turns: him onto a melee 25h 23 to 0, 25n 15 to 0; him onto
+the holder 25h 27 (18 before 0:20, meant); a Shambling onto the holder 25n 5
+(15 onto recipients before), 25h 10 (14); a spirit 39 to 1. Shockwaves on the
+holder from more than 10 yd: 25n 5 casts killing 42 to 0, 25h 3 killing 5 to
+1 killing 3. 25n phase one deaths 158 to 36 (Shockwave there 69 to 9), B's
+phase-one wipes 4 to 0, phase two reached 25 to 26, the second winter 4 to
+10. Cost: 25h Shamblings killed 12 to 5 of about 60 (25n 86 of 103 to 87 of
+101); 25h Shockwave deaths 69 to 83.
+
+**Phase two's entry** (decision 48's gate): not fixed. Pulls with a tank
+death within 11 s of its start: A 2 of 10, B 6 of 7, C 6 of 9 (`42a171ef9`:
+4 of 10, 5 of 6, 6 of 9); 16 of the 28 deaths the bear druid's: iccn11
+Icnlab (holder) +1.7 s and +7.1 s to his melee after spirit melee and Soul
+Shriek; iccn3 Icndab +6.5 s, +8.9 s spirit melee 22-26k; iccn24 Icnyab
++3.3 s, +10.6 s; iccn29 Icofab -8.9 s. So decision 48 waits.
+
+**Picked:** Infest (488 over both difficulties, 354 at 25h), by decision 47.
+No bug behind it: the strategy left shields to the priests' generic nodes,
+3.4 shield casts in the 12 s before each 25h landing, 0.6-3.2 members
+shielded at each hit. The phase two entry is not small (a tank's survival
+through the Quake hold), so it is next round's candidate.
+
+**Fix:**
+
+- `Jobs/LichKingInfest.{h,cpp}`: `UpdateInfest` in the duty pass reads his
+  Infest cast (start = now less its elapsed cast time) and opens `lk.infest`
+  in phase one from 8 s before each landing: the first from the pull (cast
+  at 5 s, lands at 7 s), the next 24.5 s after the last cast began, open
+  through a cast and at most 5 s past a late one. `GetLkInfestShieldTarget`:
+  a priest bot, Power Word: Shield known and ready, shields the member with
+  the lowest health points in range (40 yd) and sight without Weakened Soul.
+- `IccLichKingInfestShieldTrigger` and `Action` at `ACTION_RAID` + 9.5 (below
+  the plague cure and walk, above every heal).
+- Reader `--infest`: members shielded at each hit (an absorb on the hit's
+  stamp counts, the hit's own removal comes first), the `lk.infest` windows
+  and shields cast inside them. Tests.
+- Boss doc: Infest row, Duties, Decisions, Targets, Test runs, What a trace
+  answers.
+
+Not fixed: phase two's entry; Infest in phase two (question 1); the Quake
+hold's Soul Shriek.
+
+Shared code: none.
+
+**Next window should show:** see Watch next r9.

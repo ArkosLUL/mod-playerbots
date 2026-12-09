@@ -10,6 +10,7 @@
 #include "LichKingLateActions.h"
 #include "ICCEncounterGate.h"
 #include "LichKingCommon.h"
+#include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
 #include "ICCSeams.h"
 #include "LichKingState.h"
@@ -18,6 +19,7 @@
 #include "LichKingTriggers.h"
 #include "LichKingLateTriggers.h"
 #include "LichKingWalks.h"
+#include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 
@@ -52,8 +54,10 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingTotemTrigger, IccLichKingTotemAction>(ACTION_RAID + 15);
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
     e.Node<IccLichKingTauntTrigger, IccLichKingTauntAction>(ACTION_RAID + 13);
+    e.Node<IccLichKingReaperExternalTrigger, IccLichKingReaperExternalAction>(ACTION_RAID + 12.5f);
     e.Node<IccLichKingSiphonTauntTrigger, IccLichKingSiphonTauntAction>(ACTION_RAID + 12);
     e.Node<IccLichKingPlagueCureTrigger, IccLichKingPlagueCureAction>(ACTION_RAID + 11);
+    e.Node<IccLichKingInfestCoverTrigger, IccLichKingInfestCoverAction>(ACTION_RAID + 10.5f);
     e.Node<IccLichKingPlagueWalkTrigger, IccLichKingPlagueWalkAction>(ACTION_RAID + 10, EncounterRow::Mover);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
@@ -83,6 +87,7 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
+    e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack); });
     e.OwnMovement("icc lich king late movement", Role::Any, &IsLkLateMovementOwned);

@@ -103,7 +103,7 @@ constexpr float PLATFORM_REACH = 120.0f;
 constexpr float ANCHOR_MAX_R = 40.0f;
 constexpr float SPOT_MOVED = 0.5f;
 constexpr float SWEEP_STEP = 2.0f;
-constexpr float SIDE_R = 20.0f;
+constexpr float SIDE_R = 32.0f;
 constexpr uint8 SIDE_EAST = 1;
 constexpr uint8 SIDE_WEST = 2;
 

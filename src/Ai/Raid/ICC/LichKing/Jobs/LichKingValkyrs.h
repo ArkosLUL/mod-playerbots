@@ -15,8 +15,8 @@
 namespace IccLichKing
 {
 Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid);
-void UpdateValkyrs(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
-                   uint32 now);
+void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
+                   IccLichKingPhaseId phase, uint32 now);
 void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase);
 void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase, std::string& note);
 

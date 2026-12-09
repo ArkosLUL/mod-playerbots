@@ -497,7 +497,7 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
                     return valkyr;
                 }
 
-        if (!dps || !ranged || !IsHeroic(bot))
+        if (!dps || !ranged || !IsHeroic(bot) || st.push)
             return nullptr;
 
         Unit* best = nullptr;
