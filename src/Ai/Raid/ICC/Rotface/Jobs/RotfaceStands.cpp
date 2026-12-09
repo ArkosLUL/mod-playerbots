@@ -220,7 +220,7 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
     std::vector<uint8> healerSlots;
     bool const heroic = IsHeroic(bot);
     size_t const raidHealers = static_cast<size_t>(std::count_if(members.begin(), members.end(), &IsHealer));
-    bool const healersOut = heroic && raidHealers >= HEALERS_OUT_MIN;
+    bool const healersOut = raidHealers >= HEALERS_OUT_MIN;
     auto const ownRing = [healersOut](Player* member, uint8 id)
     { return (healersOut || !PlayerbotAI::IsHeal(member)) == IsOuterSlot(id); };
     auto const take = [&](Player* member, uint8 id)
@@ -357,7 +357,7 @@ void UpdateStand(RfState& st, Player* bot, Creature* boss)
         {
             Creature* ooze = nullptr;
             KiteMode const mode = ModeOf(bot, st, ooze);
-            if (mode == KiteMode::Spot || mode == KiteMode::Tank)
+            if (mode == KiteMode::Spot)
             {
                 id = STAND_OOZE_SPOT;
                 spot = IsTankPlayer(bot) ? OozeSpot(st) : DpsKiterWait(st);

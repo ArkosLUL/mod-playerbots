@@ -169,7 +169,9 @@ definition alone:
   - Rotface: `icc rotface tank defensive` (a tank kiter under a Big Ooze of 4+ stacks within 6 yd, a
     damage dealer kiter under any Big Ooze within 6 yd through `NextPhysicalDefensive`, the kiter
     gassed with its ooze within 20 yd, any tank under 40%, class buttons held to 25%,
-    `rf.defensive`, `rf.humancall`);
+    `rf.defensive`, `rf.humancall`), `icc rotface infected defensive` (`NextMagicDefensive` on an
+    infected damage dealer or healer) and `icc rotface sacrifice` (Divine Sacrifice on each
+    explosion, `rf.sacrifice`);
   - Putricide: `icc putricide tank defensive` (first 4 s of each phase 3 hold, under 40%, class
     buttons held to 25%, `pp.defensive`, `pp.humancall`), plus `icc putricide brake`, a
     `LiveMultiplier` holding non-holders at 90% of the holder's threat (frees at 80%);
@@ -352,7 +354,7 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `RaidInstanceState`, Stinky and Precious `dogs.brake` and `dogs.guard` (`ObsGuidSet`), Festergut
 `fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.sporespot2`, `fg.brake`, `fg.closeshift`,
 `fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`,
-`rf.flood`, `rf.oozespot` and
+`rf.flood`, `rf.oozespot`, `rf.sacrifice` and
 `rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings` (`ObsValue`), `pp.driver`,
 `pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
@@ -363,8 +365,7 @@ Valithria `vd.healer`, `vd.portalclaim` and `vd.tank`, Sindragosa `sg.tank`, `sg
 `sg.drake.air`; Deathwhisper's stem latches `ldw.brake`
 (`ObsGuidSet`) and the frost giant's `rfg.apart` (`ObsGuidSet`) the same way. Unused: the gunship's
 `gsbLastStarPos` and `gsbLastRocketPackUse`, Festergut's `fgSlotState`, `festergutGooWaitUntil` and
-`SpreadSlotState`, Rotface's `rotfaceVileGasWaitUntil` and `rfExplosionSlotMemory`
-(`rf.explosionslot`, silent), Putricide's `ppBloatLastDir` and `BloatDir`, the council's
+`SpreadSlotState`, Putricide's `ppBloatLastDir` and `BloatDir`, the council's
 `bpcSpreadLockTimers`, the Blood-Queen's `bqlBotCurrentCurve`, `bqlAirSlotMemory` and
 `bqlBotSlotMemory`, Valithria's `vtCloudSync` and `vtPortalClaim` (the stems reuse their keys),
 Sindragosa's `sgFlaredRedThisPhase`, `sgLastPhase3` and the traced `sg.flaredblue`, `sg.group`,
@@ -408,7 +409,8 @@ and healer;
 Marrowgar's include `icc lm tank defensive` and `icc lm storm cover`, Saurfang's `icc dbs tank
 defensive` and `icc dbs mark defensive`. Festergut's are `icc festergut` goo, pungent defensive,
 pungent cover, tank defensive, bloat swap, bloat clear, brake, redirect, target and stand; Rotface's `icc
-rotface` dodge, freedom, totem, tank defensive, dispel, ooze taunt, kite, carrier, cure walk, target
+rotface` dodge, sacrifice, lust, shield, freedom, totem, infected defensive, tank defensive, dispel, ooze
+taunt, kite, carrier, cure walk, target
 and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination,
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
 soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), target and

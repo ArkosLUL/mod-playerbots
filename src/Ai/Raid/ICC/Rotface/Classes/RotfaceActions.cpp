@@ -13,6 +13,7 @@
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidDefensive.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "RotfaceCarriers.h"
@@ -20,6 +21,7 @@
 #include "RotfaceDefensives.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "RotfaceRaidCooldowns.h"
 #include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceTargets.h"
@@ -142,6 +144,22 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccRotfaceLustAction::Execute(Event /*event*/)
+{
+    char const* lust = GetRfLust(botAI);
+    return lust && botAI->CastSpell(lust, bot);
+}
+
+bool IccRotfaceSacrificeAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = RaidCoverSpellId(botAI, RaidCover::DivineSacrifice);
+    if (!spellId || !IsRfSacrificeDue(botAI) || !botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+    return true;
+}
+
 bool IccRotfaceShieldAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;
@@ -172,6 +190,12 @@ bool IccRotfaceTotemAction::Execute(Event /*event*/)
 bool IccRotfaceCastTankDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetRfTankDefensive(botAI, "rf.defensive");
+    return spellId && botAI->CastSpell(spellId, bot);
+}
+
+bool IccRotfaceCastInfectedDefensiveAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetRfInfectedDefensive(botAI);
     return spellId && botAI->CastSpell(spellId, bot);
 }
 
