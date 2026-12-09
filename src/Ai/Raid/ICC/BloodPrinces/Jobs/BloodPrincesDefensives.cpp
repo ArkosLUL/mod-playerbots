@@ -38,9 +38,7 @@ constexpr uint32 SPELL_DISPERSION = 47585;
 constexpr uint32 SPELL_CLOAK_OF_SHADOWS = 31224;
 constexpr uint32 LANCE_FLIGHT_MS = 1000;
 
-constexpr float EXTERNAL_RANGE = 40.0f;
 constexpr float AURA_REACH = 40.0f;
-constexpr float GUARDIAN_REACH = 30.0f;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr int32 SACRIFICE_CAST_LEFT_MS = 2500;
 constexpr uint32 PRISON_TICKS_AHEAD = 3;
@@ -51,12 +49,13 @@ struct ExternalSpell
 {
     char const* name;
     uint8 playerClass;
+    bool cheatsDeath;
 };
 
 constexpr ExternalSpell EXTERNALS[] = {
-    {"pain suppression", CLASS_PRIEST},
-    {"guardian spirit", CLASS_PRIEST},
-    {"hand of sacrifice", CLASS_PALADIN},
+    {"pain suppression", CLASS_PRIEST, false},
+    {"guardian spirit", CLASS_PRIEST, true},
+    {"hand of sacrifice", CLASS_PALADIN, false},
 };
 
 using IcecrownHelpers::CanPayFor;
@@ -87,12 +86,31 @@ bool HasExternal(Player* target)
            target->HasAura(SPELL_BPC_HAND_OF_SACRIFICE);
 }
 
-char const* ReadyExternal(Player* healer, Player* target)
+bool ExternalSaves(SpellInfo const* info, Player* healer, Player* target, float expected)
+{
+    float kept = 1.0f;
+    float passed = 0.0f;
+    for (SpellEffectInfo const& effect : info->Effects)
+    {
+        if (effect.ApplyAuraName == SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN)
+            kept *= 1.0f + static_cast<float>(effect.CalcValue(healer)) / 100.0f;
+        else if (effect.ApplyAuraName == SPELL_AURA_SPLIT_DAMAGE_PCT)
+            passed += static_cast<float>(effect.CalcValue(healer)) / 100.0f;
+    }
+
+    if (expected * std::max(kept - passed, 0.0f) >= static_cast<float>(target->GetHealth()))
+        return false;
+
+    float const floor = RAID_DEFENSIVE_FLOOR_PCT / 100.0f * static_cast<float>(healer->GetMaxHealth());
+    return passed <= 0.0f || static_cast<float>(healer->GetHealth()) - expected * passed >= floor;
+}
+
+char const* ReadyExternal(Player* healer, Player* target, float expected)
 {
     PlayerbotAI* healerAI = GET_PLAYERBOT_AI(healer);
     if (!healerAI || healer == target || !IsDutyBot(healer) || !healer->IsAlive() || !PlayerbotAI::IsHeal(healer) ||
         healer->HasUnitState(UNIT_STATE_LOST_CONTROL) || healer->HasUnitFlag(UNIT_FLAG_SILENCED) ||
-        healer->GetExactDist(target) > EXTERNAL_RANGE || !healer->IsWithinLOSInMap(target))
+        !healer->IsWithinLOSInMap(target))
         return nullptr;
 
     for (ExternalSpell const& external : EXTERNALS)
@@ -103,18 +121,20 @@ char const* ReadyExternal(Player* healer, Player* target)
         uint32 const spellId = healerAI->GetAiObjectContext()->GetValue<uint32>("spell id", external.name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (info && healer->HasSpell(spellId) && !healer->GetSpellHistory()->HasCooldown(spellId) &&
-            CanPayFor(healer, info))
+            CanPayFor(healer, info) &&
+            healer->IsWithinCombatRange(target, healer->GetSpellMaxRangeForTarget(target, info)) &&
+            (external.cheatsDeath || ExternalSaves(info, healer, target, expected)))
             return external.name;
     }
 
     return nullptr;
 }
 
-bool SacrificeReady(Player* member, Creature* valanar)
+bool SacrificeReady(Player* member)
 {
     PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
     if (!memberAI || !IsDutyBot(member) || !member->IsAlive() || !RaidHasDivineGuardian(member) ||
-        member->GetHealthPct() < SACRIFICE_MIN_PCT || member->GetExactDist2d(valanar) > GUARDIAN_REACH)
+        member->GetHealthPct() < SACRIFICE_MIN_PCT)
         return false;
 
     uint32 const spellId = RaidCoverSpellId(memberAI, RaidCover::DivineSacrifice);
@@ -141,7 +161,8 @@ bool VortexCoverDue(PlayerbotAI* botAI)
     Spell* cast = valanar ? valanar->FindCurrentSpellBySpellId(
                                 sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_EMPOWERED_SHOCK_VORTEX, valanar))
                           : nullptr;
-    if (!cast || cast->GetCastTimeRemaining() > SACRIFICE_CAST_LEFT_MS || !SacrificeReady(bot, valanar))
+    SpellInfo const* guardian = sSpellMgr->GetSpellInfo(SPELL_BPC_DIVINE_GUARDIAN);
+    if (!cast || !guardian || cast->GetCastTimeRemaining() > SACRIFICE_CAST_LEFT_MS || !SacrificeReady(bot))
         return false;
 
     std::vector<Player*> const members = MembersOnMap(bot);
@@ -149,9 +170,31 @@ bool VortexCoverDue(PlayerbotAI* botAI)
                     [](Player* member) { return member->HasAura(SPELL_BPC_DIVINE_GUARDIAN); }))
         return false;
 
+    float const vortexReach = cast->GetSpellInfo()->Effects[EFFECT_0].CalcRadius();
+    float const guardianReach = guardian->Effects[EFFECT_0].CalcRadius();
+    auto const guarded = [&](Player* paladin)
+    {
+        return std::count_if(members.begin(), members.end(),
+                             [&](Player* member)
+                             {
+                                 return member->GetExactDist2d(valanar) <= vortexReach &&
+                                        member->GetExactDist(paladin) <= guardianReach;
+                             });
+    };
+
+    auto const mine = guarded(bot);
+    if (!mine)
+        return false;
+
     for (Player* member : members)
-        if (member->GetGUID() < bot->GetGUID() && SacrificeReady(member, valanar))
+    {
+        if (member == bot || !SacrificeReady(member))
+            continue;
+
+        auto const theirs = guarded(member);
+        if (theirs > mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
             return false;
+    }
 
     return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineSacrifice), bot);
 }
@@ -241,9 +284,13 @@ Player* GetBpcLanceExternal(PlayerbotAI* botAI, char const*& spell)
     char const* bestSpell = nullptr;
     for (Player* member : MembersOnMap(bot))
     {
-        char const* name = ReadyExternal(member, target);
-        if (name && (!best || member->GetExactDist(target) < best->GetExactDist(target) ||
-                     (member->GetExactDist(target) == best->GetExactDist(target) && member->GetGUID() < best->GetGUID())))
+        char const* name = ReadyExternal(member, target, expected);
+        if (!name)
+            continue;
+
+        float const distance = member->GetExactDist(target);
+        if (!best || distance < best->GetExactDist(target) ||
+            (distance == best->GetExactDist(target) && member->GetGUID() < best->GetGUID()))
         {
             best = member;
             bestSpell = name;
@@ -292,7 +339,8 @@ bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
     uint32 const stacks = bot->GetAuraCount(prisonId);
     uint32 damage = 0;
     for (uint32 tick = 1; tick <= PRISON_TICKS_AHEAD; ++tick)
-        damage += AverageHit(info->Effects[EFFECT_0]) + AverageHit(info->Effects[EFFECT_1]) * std::min(stacks + tick, cap);
+        damage += AverageHit(info->Effects[EFFECT_0]) +
+                  AverageHit(info->Effects[EFFECT_1]) * std::min(stacks + tick, cap);
 
     hit = RaidPredictedHit();
     hit.startMs = getMSTime() + PRISON_TICK_MS;

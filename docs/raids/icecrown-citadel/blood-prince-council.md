@@ -133,15 +133,19 @@ state as missing 1 s after the last scan.
   when Shadow Prison's next 3 ticks at its stacks would leave it under 25%, a prince's owner as a
   victim keeper; Keleseth's owner never in his phase, where its buttons go to his lances.
 - **Externals**: on an Empowered Shadow Lance whose hit, after the victim's shadow resistance and
-  damage taken cuts (Shadow Resonance), would leave it under 25%, the nearest healer bot within 40 yd
-  and in sight with Pain Suppression, Guardian Spirit or Hand of Sacrifice ready casts it, guid
-  breaking ties, cutting its cast; never on a victim already under one.
+  damage taken cuts (Shadow Resonance), would leave it under 25%, the nearest healer bot in sight and
+  in the spell's range with Pain Suppression, Guardian Spirit or Hand of Sacrifice ready casts it, guid
+  breaking ties, cutting its cast; never on a victim already under one. Guardian Spirit always
+  counts; Pain Suppression or Hand of Sacrifice only if the hit after its cut leaves the victim alive,
+  Hand of Sacrifice also only if its share leaves the paladin at 25%.
 - **Raid covers** (`icc bpc raid cover`; the class Aura Mastery and Divine Sacrifice are blocked all
   fight): the paladin bot holding Fire Resistance Aura (the resist election hands fire to one with
   Aura Mastery) casts Aura Mastery once a stacked Inferno ball is 1.5 s off a victim within 40 yd of
   it. In the last 2.5 s of an Empowered Shock Vortex cast, with Divine Guardian on nobody, the
-  lowest-guid paladin bot with Divine Guardian, Divine Sacrifice ready, 50% health and within 30 yd
-  of Valanar casts Divine Sacrifice, removed again once Divine Guardian is up.
+  paladin bot with Divine Guardian, Divine Sacrifice ready and 50% health whose Divine Guardian
+  (30 yd) reaches the most members within the vortex's 30 yd of Valanar, guid breaking ties, casts
+  Divine Sacrifice, removed again once Divine Guardian is up. Healers stand outside the vortex, so
+  without a prot paladin it is the holy one from its node.
 - **Glittering Sparks**: per carrier the nearest priest (Dispel Magic) or paladin (Cleanse) bot that can
   land it now within 30 yd, kept while it can; nobody walks and no Mass Dispel: the cone mostly hits
   Taldaram's tank, and nodes block the walk.

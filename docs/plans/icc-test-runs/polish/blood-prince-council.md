@@ -142,15 +142,16 @@ no window, so no verdict.
 **Changed** (same code at 10 and 25, normal and heroic, bots only):
 
 - Lance externals (walkthrough step 4): Pain Suppression, Guardian Spirit or
-  Hand of Sacrifice from the nearest ready healer bot on an Empowered Shadow
-  Lance that would leave its victim under 25% after resists and Shadow
-  Resonance (`GetBpcLanceExternal`).
+  Hand of Sacrifice from the nearest ready healer bot in that spell's range
+  on an Empowered Shadow Lance that would leave its victim under 25% after
+  resists and Shadow Resonance, only an external that keeps the victim alive
+  (`GetBpcLanceExternal`).
 - Raid covers (sheet, healer tips): the Fire Resistance Aura paladin casts
   Aura Mastery 1.5 s before an Inferno ball lands (fire now goes to a paladin
   with it, `IccBloodPrincesFireWantsMastery`, the one shared line in
-  `Shared/ICCSeams.cpp`); one Divine Guardian paladin casts Divine Sacrifice
-  in the last 2.5 s of each Empowered Shock Vortex; the class nodes for both
-  are blocked all fight.
+  `Shared/ICCSeams.cpp`); the Divine Guardian paladin covering the most
+  vortex targets casts Divine Sacrifice in the last 2.5 s of each Empowered
+  Shock Vortex; the class nodes for both are blocked all fight.
 - Tank nucleus hold (tank tips): tanks other than Keleseth's hold area hits,
   Hammer of the Righteous and Avenger's Shield within 12 yd of a nucleus.
 - Inferno victim (walkthrough step 5): steps straight away from the ball
@@ -182,7 +183,7 @@ landing (healer engine).
 | lance externals | 1/2 | 0/5 F | 4/23 F | 3/22 F |
 | sparks dispels | 0.9 s | 0.9 s | 0.5 s | 1.2 s |
 | inferno away | 0/2 F | 1/2 F | 2/2 | 0/2 F |
-| aura mastery | 0/1 F | 0/1 F | 0/2 F | 0/4 F |
+| aura mastery | 0/1 F | 0/1 F | 0/2 F | 0/3 F |
 | inferno soak | 1.0x | 1.0x | 3.7x F | 1.0x |
 | heroism | Keleseth | Keleseth | none | none |
 | shadow prison | n/a | n/a | 5 F | 6 F |

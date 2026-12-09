@@ -862,23 +862,18 @@ def guide_pull(diff: int = 3) -> list[dict]:
         note(91000, BULWARK, "bpc.phase", "taldaram"),
         note(50, BULWARK, "bpc.tank", "5"),
         note(50, AEGIS, "bpc.tank", "2"),
-        # Volley's wolf on the first bomb
         guide_frame(1000, [WOLF, 4650.0, 2760.0, 361.17, 0.0, 100, 0, BOMB_A], lifted(BOMB_A, 10),
                     lifted(BOMB_B, 10)),
-        # One Empowered Shock Vortex under Divine Guardian, one knockback off a neighbour
         aura(19000, MEND, BULWARK, 70940),
         hit(20000, VALANAR, BULWARK, 73039),
         hit(20000, VALANAR, SHIV, 73039),
         hit(20100, SHIV, ARCANE, 72817),
         aura(25000, MEND, BULWARK, 70940, removed=True),
-        # Two Shock Vortexes, one hit
         cast(30000, VALANAR, 72037, 0),
         hit(35000, VALANAR, ARCANE, 72814),
         cast(50000, VALANAR, 72037, 0),
-        # Bulwark's area hit takes a nucleus off Aegis
         guide_frame(46000, nucleus(NUCLEUS_A, AEGIS)),
         guide_frame(47000, nucleus(NUCLEUS_A, BULWARK)),
-        # Aegis: a covered and a bare lance before its nuclei, then two at four stacks
         aura(45200, AEGIS, MEND, 33206),
         hit(45500, KELESETH, AEGIS, 72811, 40000),
         aura(45700, AEGIS, MEND, 33206, removed=True),
@@ -889,17 +884,14 @@ def guide_pull(diff: int = 3) -> list[dict]:
         hit(52000, KELESETH, AEGIS, 72811, 20000),
         cast(46500, MEND, 32182, 0),
         hit(60000, PLAIN, ARCANE, 72791, 10000),
-        # Glittering Sparks held 0.8, 3.0 and 0.5 s
         aura(70000, SHIV, TALDARAM, 72798), aura(70800, SHIV, TALDARAM, 72798, removed=True),
         aura(71000, ARCANE, TALDARAM, 72798), aura(74000, ARCANE, TALDARAM, 72798, removed=True),
         aura(72000, MEND, TALDARAM, 72798), aura(72500, MEND, TALDARAM, 72798, removed=True),
-        # Shadow Prison: Shiv's button, Arcane's death
         note(79000, SHIV, "bpc.prison", "Divine Protection"),
         aura(80000, SHIV, VALANAR, 72999, stacks=4),
         note(80000, SHIV, "bpc.prison", "covered"),
         {"t": 100000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 3000],
          "rewind": [[100000, VALANAR, 72999, 3000]]},
-        # Mend walks straight away from the Inferno ball, which goes off under Aura Mastery
         guide_frame(92000, ball(INFERNO, 4600.0, MEND), placed(MEND, 4620, 2750)),
         aura(93000, MEND, MEND, 31821),
         guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4630, 2750)),
@@ -948,6 +940,17 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 94000)]
         records.append(guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4612, 2750)))
         self.assertIn("inferno away     FAIL  0 of 1 (0%)", printed(bpc.show_guide, load(records)))
+
+    def test_a_ball_landing_after_the_swap_counts_toward_its_own_phase(self):
+        late = CREATURE | 913
+        records = sorted(guide_pull() + [
+            {"t": 1, "e": "unit", "g": late, "en": 38451, "n": "Ball of Inferno Flame"},
+            guide_frame(95000, ball(late, 4600.0, MEND)),
+            note(105000, BULWARK, "bpc.phase", "valanar"),
+            hit(106000, late, MEND, 72791, 12000),
+        ], key=lambda rec: rec.get("t", -1))
+        self.assertIn("aura mastery     pass  1 of 1 phases with an explosion; 1 of 2 (50%) explosions",
+                      printed(bpc.show_guide, load(records)))
 
     def test_guide_stays_out_of_the_summary(self):
         self.assertNotIn("guide", bpc.SUMMARY)

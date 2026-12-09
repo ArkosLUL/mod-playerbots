@@ -111,7 +111,7 @@ What the generic views miss here:
   the value, the threshold in brackets. It reads damage, auras, casts and snapshots, so it measures a
   build that predates a tactic too. Neighbour knockbacks are the Empowered Shock Vortex hits a player
   passes on; Divine Guardian and Aura Mastery count when up on anyone as the vortex lands or the
-  Inferno ball goes off; `inferno away` reads the victim's step from the ball's first sample to its
+  Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches.
 """
@@ -129,7 +129,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import anchor, at, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.geometry import anchor, at, first_seen, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
 from raidobs.space import role_held  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -196,7 +196,6 @@ FLICK_LANCE_TAIL_MS = 1000
 FLICK_LINES = 8
 STANDIN_STACKS_LISTED = 4
 IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
-# spell ids per difficulty, 10N 25N 10H 25H
 EMPOWERED_VORTEX = frozenset({72039, 73037, 73038, 73039})
 VORTEX_KNOCKS = frozenset({72038, 72815, 72816, 72817})
 SHOCK_VORTEX = 72037
@@ -1501,8 +1500,9 @@ def guide_aura_mastery(trace: Trace):
     if not explosions:
         return None, "no Ball of Inferno Flame went off"
     mastery = aura_spans(trace, frozenset({AURA_MASTERY}))
-    phases = {phase_at(trace, when)[1] for when in explosions.values()}
-    covered = {phase_at(trace, when)[1] for when in explosions.values() if anyone_under(mastery, when)}
+    phase = {ball: phase_at(trace, first_seen(trace, [ball]) or when)[1] for ball, when in explosions.items()}
+    phases = set(phase.values())
+    covered = {phase[ball] for ball, when in explosions.items() if anyone_under(mastery, when)}
     hits = sum(anyone_under(mastery, when) for when in explosions.values())
     return (len(covered) == len(phases),
             f"{len(covered)} of {len(phases)} phases with an explosion; {share(hits, len(explosions))} explosions")
