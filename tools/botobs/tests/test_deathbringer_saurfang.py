@@ -264,7 +264,8 @@ class GuidePull(unittest.TestCase):
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n\n"
             "    Blood Nova spread          FAIL  [under 10% of novas shared] 1/2 shared\n"
             "    rune swap at once          FAIL  [90% taunted within 2 s] 1/2 runes\n"
-            "    paladin bait at the back   FAIL  [each healer paladin on slot 6 or 7, fury on] Mend slot 1 fury on\n"
+            "    paladin bait at the back   FAIL  [each bot healer paladin on slot 6 or 7, fury on at every wave] "
+            "Mend slot 1 fury on at 1/1 waves\n"
             "    Shadowfury each wave       pass  [one within 5 s of every wave] 1/1 waves\n"
             "    a back beast to the melee  pass  [one picked each wave, melee on it] "
             "1/1 waves, 1 melee bot(s) on it for 0:02.000 in all\n"
@@ -285,7 +286,40 @@ class GuidePull(unittest.TestCase):
     def test_bait_passes_on_a_back_slot(self):
         records = [note(100, MEND, dbs.SLOT, 7) if rec.get("k") == dbs.SLOT and rec.get("g") == MEND else rec
                    for rec in guide_pull()]
-        self.assertEqual(dbs.guide_bait(load(records)), ("pass", "Mend slot 7 fury on"))
+        self.assertEqual(dbs.guide_bait(load(records)), ("pass", "Mend slot 7 fury on at 1/1 waves"))
+
+    def test_bait_fails_with_fury_off_at_a_wave(self):
+        records = guide_pull() + [note(29000, MEND, dbs.RIGHTEOUS_FURY, 0), note(31000, MEND, dbs.RIGHTEOUS_FURY, 1)]
+        self.assertEqual(dbs.guide_bait(load(records)), ("FAIL", "Mend slot 1 fury on at 0/1 waves"))
+
+    def test_bait_skips_a_human_paladin(self):
+        records = guide_pull()
+        for member in records[0]["roster"]:
+            member["h"] = int(member["g"] == MEND)
+        self.assertEqual(dbs.guide_bait(load(records)), ("n/a", "no bot healer paladin"))
+
+    def test_control_needs_a_duty_spell_on_the_beast_or_a_typhoon(self):
+        def control_cast(*extra: dict) -> list:
+            records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 10308)]
+            return records[:-1] + [{"e": "spell", "sp": 48819, "n": "Consecration"},
+                                   {"e": "spell", "sp": 61384, "n": "Typhoon"}, *extra, records[-1]]
+
+        stray = control_cast({"t": 30600, "e": "cast", "s": MEND, "sp": 48819},
+                             {"t": 30700, "e": "cast", "s": MEND, "sp": 10308, "tgt": BEAST_A})
+        self.assertEqual(dbs.guide_control(load(stray)), ("FAIL", "0/1 cast"))
+        typhoon = control_cast({"t": 30600, "e": "cast", "s": MEND, "sp": 61384})
+        self.assertEqual(dbs.guide_control(load(typhoon)), ("pass", "1/1 cast"))
+
+    def test_a_beast_younger_than_its_window_at_the_end_is_not_judged(self):
+        young = (1 << 32) | 9003
+        records = guide_pull()
+        records = records[:-1] + [
+            {"t": 115000, "e": "unit", "g": young, "en": 38508, "n": "Blood Beast C", "b": 0},
+            snap(115000, 65, {young: 90}),
+            snap(119500, 65, {young: 80}),
+            records[-1],
+        ]
+        self.assertEqual(dbs.guide_beast_deaths(load(records)), ("FAIL", "1/2 dead in time, slowest 0:11"))
 
     def test_mark_plan_holds_for_three_marks(self):
         records = guide_pull() + [
@@ -304,7 +338,7 @@ class GuidePull(unittest.TestCase):
         rows = {name: (verdict, measured) for name, _, verdict, measured in dbs.guide_rows(load(pull()))}
         self.assertEqual(rows["Shadowfury each wave"], ("n/a", "no Shadowfury duty or cast"))
         self.assertEqual(rows["a back beast to the melee"], ("n/a", "no wave of two or more beasts"))
-        self.assertEqual(rows["paladin bait at the back"], ("n/a", "no healer paladin"))
+        self.assertEqual(rows["paladin bait at the back"], ("n/a", "no bot healer paladin"))
         self.assertEqual(rows["lust in Frenzy"], ("FAIL", "none cast"))
         self.assertEqual(rows["raid covers"], ("FAIL", "dbs.cover never written"))
         self.assertEqual(rows["stuns and slows on beasts"], ("FAIL", "0/1 cast"))

@@ -39,8 +39,10 @@ What the generic views miss here:
   RaidCover's number (1 Aura Mastery, 2 Divine Sacrifice, 4 Divine Hymn). `dbs.rf` is `1` while a healer
   paladin has Righteous Fury up.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
-  passes on any cast its holder aims at the beast or at a spot; a cover keeps the raid covered for its own
-  run (6 s, Divine Hymn 8 s) from its cast.
+  passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
+  target; the bait reads Righteous Fury at each wave's first snapshot, a bot paladin's only; a beast still
+  up at the end counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s,
+  Divine Hymn 8 s) from its cast.
 """
 from __future__ import annotations
 
@@ -105,6 +107,9 @@ CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK = 5, 8, 9
 CLOTH = frozenset({CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK})
 BAIT_SLOTS = frozenset({6, 7})
 SHADOWFURY_NAME = frozenset({"Shadowfury"})
+CONTROL_SPELLS = frozenset({"Hammer of Justice", "Concussion Blow", "Bash", "Chains of Ice", "Typhoon", "Slow",
+                            "Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Hamstring", "Wing Clip"})
+UNTARGETED_CONTROL = frozenset({"Typhoon"})
 LUST = frozenset({"Heroism", "Bloodlust"})
 # keyed by RaidCover's numbers in RaidDefensive.h, keep in step with that enum
 COVER_NAMES = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn"}
@@ -484,16 +489,17 @@ def roster_class(trace: Trace) -> dict[int, int]:
 
 
 def control_duties(trace: Trace) -> list[tuple[int, int, int, int, int | None]]:
-    casts = [(rec["t"], rec.get("s"), rec.get("tgt")) for rec in trace.of("cast")]
+    casts = [(rec["t"], rec.get("s"), rec.get("tgt"), trace.spells.get(rec.get("sp"), ""))
+             for rec in trace.of("cast")]
     out = []
     for caster, spans in holder_spans(trace, CONTROL, pull_end(trace)).items():
         for value, start, stop in spans:
             if not value.isdigit() or value == "0":
                 continue
             beast = int(value)
-            # Typhoon goes out at a spot, so its cast row carries no target
-            cast = next((when for when, source, target in casts
-                         if source == caster and target in (beast, None, 0)
+            cast = next((when for when, source, target, name in casts
+                         if source == caster and name in CONTROL_SPELLS
+                         and (target == beast or (not target and name in UNTARGETED_CONTROL))
                          and start - PROTECT_LEAD_MS <= when <= stop + PROTECT_TAIL_MS), None)
             out.append((start, stop, caster, beast, cast))
     return sorted(out)
@@ -534,20 +540,29 @@ def guide_rune_swap(trace: Trace) -> tuple[str, str]:
 
 
 def guide_bait(trace: Trace) -> tuple[str, str]:
-    classes = roster_class(trace)
-    paladins = sorted(guid for guid, cls in classes.items()
-                      if cls == CLASS_PALADIN and trace.roles.get(guid) == "heal")
+    bots = {member["g"] for member in trace.header.get("roster", []) if not member.get("h")}
+    paladins = sorted(guid for guid, cls in roster_class(trace).items()
+                      if cls == CLASS_PALADIN and trace.roles.get(guid) == "heal" and guid in bots)
     if not paladins:
-        return "n/a", "no healer paladin"
+        return "n/a", "no bot healer paladin"
     held = stands(trace)
     fury = holder_spans(trace, RIGHTEOUS_FURY, pull_end(trace))
+    starts = [start for start, _ in waves(trace)]
     parts = []
     good = True
     for guid in paladins:
         stand = held.get(guid, [0])[0]
         reads = fury.get(guid, [])
-        state = "fury unread" if not reads else ("fury on" if reads[0][0] == "1" else "fury off")
-        good = good and stand in BAIT_SLOTS and state == "fury on"
+        if not reads:
+            on, state = False, "fury unread"
+        elif starts:
+            hits = sum(1 for when in starts
+                       if any(value == "1" and start <= when < stop for value, start, stop in reads))
+            on, state = hits == len(starts), f"fury on at {hits}/{len(starts)} waves"
+        else:
+            on = any(value == "1" for value, _, _ in reads)
+            state = "fury on, no wave" if on else "fury off, no wave"
+        good = good and stand in BAIT_SLOTS and on
         parts.append(f"{trace.name(guid)} {stand_name(stand) if stand else 'no stand'} {state}")
     return ("pass" if good else "FAIL"), ", ".join(parts)
 
@@ -594,10 +609,14 @@ def guide_beast_deaths(trace: Trace) -> tuple[str, str]:
         return "n/a", "no beast seen"
     end = pull_end(trace)
     spans = [last - first for first, last in lives.values() if end - last > SNAP_SLACK_MS]
+    judged = len(spans) + sum(1 for first, last in lives.values()
+                              if end - last <= SNAP_SLACK_MS and end - first > BEAST_LIFE_MS)
+    if not judged:
+        return "n/a", f"{len(lives)} beast(s) up under {BEAST_LIFE_MS // 1000} s at the end"
     quick = sum(1 for span in spans if span <= BEAST_LIFE_MS)
     slowest = f", slowest {clock(max(spans))[:-4]}" if spans else ""
-    verdict = "pass" if share(quick, len(lives)) >= BEAST_DEATH_PASS else "FAIL"
-    return verdict, f"{quick}/{len(lives)} dead in time{slowest}"
+    verdict = "pass" if share(quick, judged) >= BEAST_DEATH_PASS else "FAIL"
+    return verdict, f"{quick}/{judged} dead in time{slowest}"
 
 
 def guide_control(trace: Trace) -> tuple[str, str]:
@@ -683,7 +702,7 @@ def guide_cover_uptime(trace: Trace) -> tuple[str, str]:
 GUIDE = (
     ("Blood Nova spread", f"under {100 * NOVA_SHARED_PASS:.0f}% of novas shared", guide_spread),
     ("rune swap at once", f"{100 * SWAP_PASS:.0f}% taunted within {SWAP_MS // 1000} s", guide_rune_swap),
-    ("paladin bait at the back", "each healer paladin on slot 6 or 7, fury on", guide_bait),
+    ("paladin bait at the back", "each bot healer paladin on slot 6 or 7, fury on at every wave", guide_bait),
     ("Shadowfury each wave", f"one within {SHADOWFURY_MS // 1000} s of every wave", guide_shadowfury),
     ("a back beast to the melee", "one picked each wave, melee on it", guide_melee_beast),
     ("nobody hit by a beast", "under one hit on a non-tank a wave", guide_beast_hits),

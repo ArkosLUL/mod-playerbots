@@ -39,12 +39,7 @@ void DefineSaurfang(EncounterBuilder& e)
     e.Node<IccDbsShadowfuryTrigger, IccDbsShadowfuryAction>(ACTION_RAID + 6);
     e.Node<IccDbsBeastControlTrigger, IccDbsBeastControlAction>(ACTION_RAID + 5);
     e.Node<IccDbsMarkHealTrigger, IccDbsMarkHealAction>(ACTION_RAID + 4);
-    e.BetweenPulls(&InDbsRoom,
-                   [](EncounterBuilder& s)
-                   {
-                       s.Node<IccDbsRighteousFuryTrigger, IccDbsRighteousFuryAction>(ACTION_RAID + 3);
-                       s.Block("icc dbs army", Role::Any, &IsDbsArmyHeld, 0, {"army of the dead"});
-                   });
+    e.Node<IccDbsRighteousFuryTrigger, IccDbsRighteousFuryAction>(ACTION_RAID + 3);
     e.Node<IccDbsTargetTrigger, IccDbsTargetAction>(ACTION_RAID + 2);
     e.Node<IccDbsStandTrigger, IccDbsStandAction>(ACTION_RAID + 1, EncounterRow::Mover);
 
@@ -62,6 +57,8 @@ void DefineSaurfang(EncounterBuilder& e)
                   {IccDbsStandAction::Name});
     e.Block("icc dbs spell movers", Role::Any, &IsDbsHoldingStand, Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc dbs taunts", Role::Tank, &IsDbsLive, Family::Taunt);
+    e.BetweenPulls(&InDbsRoom, [](EncounterBuilder& s)
+                   { s.Block("icc dbs army", Role::Any, &IsDbsArmyHeld, 0, {"army of the dead"}); });
     e.Block("icc dbs tank form", Role::Tank, &IsDbsLive, 0, {"caster form"});
     e.Block("icc dbs hand of protection reserve", Role::Any, &IsDbsLive, 0, {"hand of protection on party"});
     e.Block("icc dbs cover hold", Role::Any, &IsDbsLive, 0, {"divine sacrifice", "aura mastery", "divine hymn"});

@@ -60,9 +60,10 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
   `reach spell`'s 32. Bots park within 0.75 yd, so neighbours stay 12 yd apart. Reach, heal reach and
   spell movers are held while a slot holds. While fewer bots than Blood Nova needs (4 on 10, 10 on 25)
   hold a slot, melee bots idle on the free inner ones, those already out first.
-- **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from entering the room,
-  between pulls too, until the fight ends, which removes it. Its heals then draw every beast nobody has
-  hit yet to plate at the back.
+- **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
+  fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
+  would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
+  at the back.
 - **Shadowfury** (`dbs.shadowfury`, warlock → him or a beast): 1-4 s into each wave, the lowest-guid
   bot warlock with it ready, in range and sight stuns at him or at the beast that catches the most
   unstunned beasts within 7.5 yd, at least two (one when only one lives). One cast a wave: a holder's
@@ -172,6 +173,8 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
   the pull coming.
 - Aura Mastery comes only from a paladin already running Devotion Aura; nothing switches auras for it.
 - Healer paladin jobs (bait, Beacon) skip design C at 10, which has none.
+- No healing debuff duty (sheet: Aimed Shot, which only matters on him): hunter rotations cast it
+  whenever they are on him.
 - No healer external cooldowns (Pain Suppression, Guardian Spirit, Hand of Sacrifice) at Blood Power 70
   or in Frenzy: no shared dealer exists for a single-target cooldown.
 - A rune holder with no free tank, and a tank on a scented beast, get only the low-health rule. A human
