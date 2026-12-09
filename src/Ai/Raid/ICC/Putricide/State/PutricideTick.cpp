@@ -29,7 +29,9 @@
 #include "PutricideTargets.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
 #include "Timer.h"
@@ -45,6 +47,7 @@ constexpr uint32 BOMB_LIFETIME_MS = 10000;
 constexpr float GOO_SPEED = 6.0f;
 constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
+constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
 
 using IcecrownHelpers::IsHeroic;
 using IcecrownHelpers::DescribeGuid;
@@ -58,8 +61,16 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.scanMs = now;
     st.phase = PhaseOf(boss);
     st.passive = boss->GetReactState() == REACT_PASSIVE;
+    st.healthPct = boss->GetHealthPct();
+    if (!st.engageMs)
+        st.engageMs = now;
     if (st.phase == 2 && !st.phase2Ms)
         st.phase2Ms = now;
+
+    Spell const* cast = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNSTABLE_EXPERIMENT, boss) &&
+        (!st.experimentMs || getMSTimeDiff(st.experimentMs, now) > EXPERIMENT_SEEN_MS))
+        st.experimentMs = now;
 
     st.oozes.clear();
     st.clouds.clear();
@@ -176,6 +187,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.phase3Ms = now;
 
     std::vector<Player*> const members = MembersOnMap(bot);
+    UpdateGate(st, IsHeroic(bot), now);
     UpdateSpot(st, boss);
     AssignSlots(st, members, now);
     UpdateDriver(st, boss, members);

@@ -34,7 +34,6 @@ constexpr int8 WADE_LEG_STEPS[] = {4, 3, 2, 1};
 static_assert(std::size(KITE_LEG_STEPS) == std::size(WADE_LEG_STEPS), "both leg orders walk the same steps");
 constexpr float KITE_FLOOD_CLEARANCE = RF_FLOOD_RADIUS + 3.0f;
 constexpr float KITE_STICKY_CLEARANCE = RF_STICKY_RADIUS + 2.5f;
-constexpr float KITE_TANK_REACH = 15.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr float FREEDOM_OOZE_NEAR = 20.0f;
 constexpr float FREEDOM_RANGE = 30.0f;
@@ -266,18 +265,9 @@ std::vector<Creature*> TowedOozes(Player* kiter, RfState const& st)
 
 namespace
 {
-KiteMode TowMode(Player* kiter, RfState const& st, Creature* ooze)
+KiteMode TowMode(Player* kiter, RfState const& st)
 {
-    if (!IsTankPlayer(kiter))
-        return KiteMode::Run;
-
-    if (st.carriers.count(kiter->GetGUID()))
-        return KiteMode::Hold;
-
-    uint8 const spot = st.oozeSpot;
-    bool const spotHeld = spot && !WetAt(st, OozeSpotOf(spot - 1), KITE_FLOOD_CLEARANCE) &&
-                          kiter->GetExactDist2d(OozeSpotOf(spot - 1)) <= KITE_TANK_REACH;
-    return Stacks(ooze) < RF_KITE_FROM_STACKS && spotHeld ? KiteMode::Tank : KiteMode::Run;
+    return IsTankPlayer(kiter) && st.carriers.count(kiter->GetGUID()) ? KiteMode::Hold : KiteMode::Run;
 }
 }
 
@@ -288,10 +278,10 @@ KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze)
         return st.carriers.empty() && st.littleOozes.empty() ? KiteMode::None : KiteMode::Spot;
 
     if (ooze->GetVictim() == kiter)
-        return TowMode(kiter, st, ooze);
+        return TowMode(kiter, st);
 
     Creature* towed = Nearest(kiter->GetPosition(), TowedOozes(kiter, st));
-    if (!towed || towed->GetExactDist2d(kiter) >= KiteGo(kiter, st) || TowMode(kiter, st, towed) != KiteMode::Run)
+    if (!towed || towed->GetExactDist2d(kiter) >= KiteGo(kiter, st) || TowMode(kiter, st) != KiteMode::Run)
         return KiteMode::Pickup;
 
     ooze = towed;
@@ -306,8 +296,6 @@ char const* ModeName(KiteMode mode, bool wading)
             return "spot";
         case KiteMode::Pickup:
             return "pickup";
-        case KiteMode::Tank:
-            return "tank";
         case KiteMode::Hold:
             return "hold";
         case KiteMode::Run:

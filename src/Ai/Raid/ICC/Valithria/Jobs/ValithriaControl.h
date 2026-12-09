@@ -15,10 +15,12 @@ class Unit;
 
 namespace IccValithria
 {
-void AssignSnares(VdState& st, Player* bot, std::vector<Player*> const& members);
+void AssignSnares(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members);
 void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignFreedom(VdState& st, std::vector<Player*> const& members);
-Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell);
+void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members);
+Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell);
+Unit* GetVdDistract(PlayerbotAI* botAI);
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell);
 Unit* GetVdFreedom(PlayerbotAI* botAI, char const*& spell);
 }

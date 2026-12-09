@@ -53,13 +53,10 @@ bool ReceiverEligible(Player* member, PpState const& st, Unit* victim)
 
 uint8 ReceiverRank(Player* member)
 {
-    if (PlayerbotAI::IsHeal(member))
+    if (IsTankPlayer(member))
         return 2;
 
-    if (IsTankPlayer(member))
-        return 3;
-
-    return PlayerbotAI::IsRanged(member) ? 0 : 1;
+    return PlayerbotAI::IsHeal(member) || PlayerbotAI::IsRanged(member) ? 0 : 1;
 }
 
 bool IsAnchoredCarrier(PpState const& st, Player* carrier)

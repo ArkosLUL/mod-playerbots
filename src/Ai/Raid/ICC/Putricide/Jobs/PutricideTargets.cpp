@@ -29,6 +29,15 @@ constexpr float RANGED_REACH = 30.0f;
 constexpr float HUNTER_REACH = 35.0f;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float GATE_PHASE1_PCT = 82.0f;
+constexpr float GATE_PHASE2_PCT = 37.0f;
+constexpr uint32 GATE_CAP_MS = 45000;
+constexpr uint32 EXPERIMENT_LANDS_MS = 8500;
+constexpr int32 EXPERIMENT_LEAD_MS = 10000;
+constexpr uint32 EXPERIMENT_FIRST_MS = 30000;
+constexpr uint32 EXPERIMENT_EVERY_MS = 35000;
+constexpr uint32 TRANSITION_DELAY_MS = 24000;
+constexpr uint32 HEROIC_TRANSITION_DELAY_MS = 25000;
 
 struct TargetMemo
 {
@@ -41,6 +50,27 @@ bool IsPpUnit(Unit* unit)
 {
     uint32 const entry = unit ? unit->GetEntry() : 0;
     return entry == NPC_PP_PUTRICIDE || entry == NPC_PP_VOLATILE_OOZE || entry == NPC_PP_GAS_CLOUD;
+}
+
+bool NearTransition(PpState const& st)
+{
+    if (st.passive)
+        return false;
+
+    if (st.phase == 1)
+        return st.healthPct <= GATE_PHASE1_PCT;
+
+    return st.phase == 2 && st.healthPct <= GATE_PHASE2_PCT;
+}
+
+uint32 NextExperimentMs(PpState const& st, bool heroic)
+{
+    uint32 due = st.experimentMs ? st.experimentMs + EXPERIMENT_EVERY_MS : st.engageMs + EXPERIMENT_FIRST_MS;
+    bool const delayed = st.phase2Ms && (!st.experimentMs || static_cast<int32>(st.phase2Ms - st.experimentMs) > 0);
+    if (delayed)
+        due += TRANSITION_DELAY_MS + (heroic ? HEROIC_TRANSITION_DELAY_MS : 0);
+
+    return due;
 }
 
 Add const* AddOf(std::vector<Add> const& adds, ObjectGuid guid)
@@ -121,6 +151,35 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
 }
 }
 
+void UpdateGate(PpState& st, bool heroic, uint32 now)
+{
+    if (!NearTransition(st))
+    {
+        st.gateSinceMs = 0;
+        st.gate = PpGate::Off;
+        return;
+    }
+
+    if (!st.gateSinceMs)
+        st.gateSinceMs = now;
+
+    bool const landing = st.experimentMs && getMSTimeDiff(st.experimentMs, now) < EXPERIMENT_LANDS_MS;
+    int32 const untilDue = static_cast<int32>(NextExperimentMs(st, heroic) - now);
+    if (getMSTimeDiff(st.gateSinceMs, now) >= GATE_CAP_MS)
+        st.gate = PpGate::Push;
+    else if (!st.oozes.empty() || !st.clouds.empty())
+        st.gate = PpGate::HoldAdd;
+    else if (landing || untilDue < EXPERIMENT_LEAD_MS)
+        st.gate = PpGate::HoldExperiment;
+    else
+        st.gate = PpGate::Push;
+}
+
+bool IsPpGateHolding(PpState const& st)
+{
+    return st.gate.Get() == PpGate::HoldAdd || st.gate.Get() == PpGate::HoldExperiment;
+}
+
 void UpdateBrake(PpState& st, Player* bot, Creature* boss)
 {
     bool hold = false;
@@ -130,7 +189,7 @@ void UpdateBrake(PpState& st, Player* bot, Creature* boss)
         float const top = boss->GetThreatMgr().GetThreat(holder);
         float const own = boss->GetThreatMgr().GetThreat(bot);
         float const share = st.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
-        hold = top > 0.0f && own > 0.0f && own >= share * top;
+        hold = IsPpGateHolding(st) || (top > 0.0f && own > 0.0f && own >= share * top);
     }
 
     if (hold)

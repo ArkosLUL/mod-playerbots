@@ -33,6 +33,7 @@ constexpr float SOAK_MAX_WALK = 20.0f;
 constexpr float BALL_CROWD_WALK = 20.0f;
 
 Player* ChasedPlayer(Unit* chased) { return chased ? chased->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr; }
+}
 
 Creature* InfernoBall(BpcState const& st, Player* bot, Unit*& chased)
 {
@@ -50,6 +51,8 @@ Creature* InfernoBall(BpcState const& st, Player* bot, Unit*& chased)
     return nullptr;
 }
 
+namespace
+{
 float DistanceToSegment(Position const& from, Position const& to, Position const& pos)
 {
     float const dx = to.GetPositionX() - from.GetPositionX();
@@ -187,11 +190,28 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
         return false;
     }
 
-    Position const found = FindNearestPositionClearOfHazards(bot, hazards, BALL_STEP, nullptr);
-    if (found.GetPositionX() != 0.0f || found.GetPositionY() != 0.0f)
+    auto const isSpot = [](Position const& pos) { return pos.GetPositionX() != 0.0f || pos.GetPositionY() != 0.0f; };
+    Position found;
+    bool away = false;
+    if (ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME && chased == bot)
+    {
+        float const angle = ball->GetAngle(bot);
+        float const from = ball->GetExactDist2d(bot);
+        Position const straight(bot->GetPositionX() + BALL_STEP * std::cos(angle),
+                                bot->GetPositionY() + BALL_STEP * std::sin(angle), bot->GetPositionZ());
+        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_STEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  &straight, [ball, from](float x, float y)
+                                                  { return ball->GetExactDist2d(x, y) > from; });
+        away = isSpot(found);
+    }
+
+    if (!away)
+        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_STEP, nullptr);
+
+    if (isSpot(found))
     {
         if (RaidObs::Active())
-            NoteDerived(bot, "bpc.ball", kind + " step");
+            NoteDerived(bot, "bpc.ball", kind + (away ? " away" : " step"));
 
         spot = found;
         return true;

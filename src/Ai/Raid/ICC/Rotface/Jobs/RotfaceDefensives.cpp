@@ -15,6 +15,8 @@
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccRotface
@@ -24,6 +26,9 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float OOZE_REACH = 6.0f;
 constexpr float GAS_OOZE_NEAR = 20.0f;
+constexpr int32 INFECTED_COVER_MS = 5000;
+constexpr uint32 SPELL_RF_DIVINE_PROTECTION = 498;
+constexpr uint32 SPELL_RF_CLOAK_OF_SHADOWS = 31224;
 
 bool GassedWithOozeNear(RfState const& st, Player* member, std::vector<Creature*> const& oozes)
 {
@@ -62,6 +67,23 @@ uint32 GetRfTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     }
 
     return tank ? NextTankDefensive(botAI, bot, noteKind, false) : NextPhysicalDefensive(botAI, bot, noteKind, 0);
+}
+
+uint32 GetRfInfectedDefensive(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    RfState const* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive() || !IsDutyBot(bot) || IsTankPlayer(bot) || IsKiterBot(bot, *st))
+        return 0;
+
+    Aura const* infection = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_RF_MUTATED_INFECTION, boss));
+    if (!infection)
+        return 0;
+
+    uint32 const needMs = static_cast<uint32>(std::clamp(infection->GetDuration(), 0, INFECTED_COVER_MS));
+    uint32 const spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
+    return spellId == SPELL_RF_DIVINE_PROTECTION || spellId == SPELL_RF_CLOAK_OF_SHADOWS ? 0 : spellId;
 }
 
 bool IsRfTankDefensiveHeld(PlayerbotAI* botAI)

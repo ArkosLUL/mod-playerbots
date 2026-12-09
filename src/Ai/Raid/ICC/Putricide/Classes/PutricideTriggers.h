@@ -29,6 +29,24 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricideFeignTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide feign";
+
+    IccPutricideFeignTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideHandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide hand";
+
+    IccPutricideHandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccPutricideTankDefensiveTrigger : public Trigger
 {
 public:

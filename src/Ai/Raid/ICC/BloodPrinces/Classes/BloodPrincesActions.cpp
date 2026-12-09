@@ -114,6 +114,46 @@ bool IccBpcCastLanceDefensiveAction::Execute(Event /*event*/)
                            : botAI->CastSpell(pick.spellId, bot);
 }
 
+bool IccBpcLanceExternalAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* target = GetBpcLanceExternal(botAI, spell);
+    if (!target || !spell)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spell, target);
+}
+
+bool IccBpcCastRaidCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetBpcRaidCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
+bool IccBpcCastPrisonDefensiveAction::Execute(Event /*event*/)
+{
+    RaidPersonalPick const pick = GetBpcPrisonDefensive(botAI);
+    if (!pick)
+        return false;
+
+    return pick.consumable ? botAI->DoSpecificAction(pick.consumable, Event(), true)
+                           : botAI->CastSpell(pick.spellId, bot);
+}
+
 bool IccBpcCastFlameDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetBpcFlameDefensive(botAI);

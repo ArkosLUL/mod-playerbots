@@ -18,6 +18,7 @@ bool IsStaying(PpState const& st, Player* bot);
 
 bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpStacking(PlayerbotAI* botAI);
+uint32 GetPpFeignSpell(PlayerbotAI* botAI);
 }
 
 #endif

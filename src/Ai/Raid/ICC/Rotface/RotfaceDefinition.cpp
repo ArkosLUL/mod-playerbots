@@ -34,9 +34,12 @@ namespace
 void DefineRotface(EncounterBuilder& e)
 {
     e.Node<IccRotfaceDodgeTrigger, IccRotfaceDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccRotfaceSacrificeTrigger, IccRotfaceSacrificeAction>(ACTION_RAID + 15);
+    e.Node<IccRotfaceLustTrigger, IccRotfaceLustAction>(ACTION_RAID + 14);
     e.Node<IccRotfaceShieldTrigger, IccRotfaceShieldAction>(ACTION_RAID + 13);
     e.Node<IccRotfaceFreedomTrigger, IccRotfaceFreedomAction>(ACTION_RAID + 12);
     e.Node<IccRotfaceTotemTrigger, IccRotfaceTotemAction>(ACTION_RAID + 11);
+    e.Node<IccRotfaceInfectedDefensiveTrigger, IccRotfaceCastInfectedDefensiveAction>(ACTION_RAID + 10.5f);
     e.Node<IccRotfaceTankDefensiveTrigger, IccRotfaceCastTankDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccRotfaceDispelTrigger, IccRotfaceDispelAction>(ACTION_RAID + 9);
     e.Node<IccRotfaceOozeTauntTrigger, IccRotfaceOozeTauntAction>(ACTION_RAID + 8);
@@ -68,6 +71,8 @@ void DefineRotface(EncounterBuilder& e)
             {"taunt on snare target", "heroic throw on snare target", "shockwave on snare target"});
     e.Block("icc rotface pulls", Role::Any, &IsRfLive, 0, {"death grip", "army of the dead"});
     e.Block("icc rotface hand of protection reserve", Role::Any, &IsRfLive, 0, {"hand of protection on party"});
+    e.Block("icc rotface lust hold", Role::Any, &IsRfLive, 0, {"heroism", "bloodlust"});
+    e.Block("icc rotface sacrifice hold", Role::Any, &IsRfLive, 0, {"divine sacrifice"});
     e.Block("icc rotface cures", Role::Any, &IsRfLive, 0,
             {"cure disease", "cure disease on party", "abolish disease", "abolish disease on party",
              "cleanse disease", "cleanse disease on party", "purify disease", "purify disease on party",

@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDETARGETS_H
 #define PLAYERBOTS_ICCPUTRICIDETARGETS_H
 
+#include "Define.h"
+
 class Creature;
 class Player;
 class PlayerbotAI;
@@ -16,6 +18,8 @@ namespace IccPutricide
 {
 struct PpState;
 
+void UpdateGate(PpState& st, bool heroic, uint32 now);
+bool IsPpGateHolding(PpState const& st);
 void UpdateBrake(PpState& st, Player* bot, Creature* boss);
 
 Unit* GetPpTarget(PlayerbotAI* botAI);

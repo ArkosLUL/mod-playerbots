@@ -40,3 +40,9 @@ bool IccLmTankStanceTrigger::IsActive() { return IsLmTankStanceDue(botAI); }
 bool IccLmTankDefensiveTrigger::IsActive() { return GetLmTankDefensive(botAI, "lm.defensive") != 0; }
 
 bool IccLmStormCoverTrigger::IsActive() { return GetLmStormCover(botAI) != RaidCover::None; }
+
+bool IccLmStormDefensiveTrigger::IsActive() { return static_cast<bool>(GetLmStormPersonal(botAI)); }
+
+bool IccLmStormWrathTrigger::IsActive() { return IsLmStormWrathDue(botAI); }
+
+bool IccLmDeterrenceTrigger::IsActive() { return GetLmDeterrence(botAI) != LmDeterrence::None; }

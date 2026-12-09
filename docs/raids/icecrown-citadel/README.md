@@ -130,7 +130,9 @@ definition alone:
   raise action casts outside the queue, and for the hunter every aspect, since a vetoed node still pushes
   its alternatives (dragonhawk, hawk, monkey). With no hook the opener and aura triggers neither fire
   nor note.
-  Rows: Marrowgar's opener (boss 36612), Deathwhisper's burst window (lust waits for phase 2),
+  Rows: Marrowgar's opener (boss 36612), burst window (lust waits for the main tank on its spot, at
+  most 15 s) and resist schools (frost while a non-tank bot paladin lives), Deathwhisper's burst
+  window (lust waits for phase 2),
   Saurfang's opener (boss 37813) and burst window (lust waits for Frenzy), Festergut's opener (boss
   36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight), Putricide's opener
   (boss 36678),
@@ -148,8 +150,9 @@ definition alone:
   `HeldTankDefensiveNames()` keeping the class nodes off them until a low-health valve, and
   `CallHumanTankDefensive` tells a human tank. Users:
   - Marrowgar: `icc lm tank defensive` (each Bone Slice window and under 40%, class buttons held to
-    25%, `lm.defensive`, `lm.humancall`) and `icc lm storm cover` (`GetRaidCover` per 6 s of Bone
-    Storm ticks, class cover nodes held over the lead);
+    25%, `lm.defensive`, `lm.humancall`), `icc lm storm cover` (its own rotation, one cover per 6 s
+    of Bone Storm ticks on `lm.cover`, not `GetRaidCover`; class cover nodes held through the storm)
+    and `icc lm storm defensive` (`GetRaidPersonalDefensive` per 6 s of ticks);
   - Deathwhisper: `icc lady deathwhisper defensive` (Deformed Fanatic, unkicked Frostbolt, under 35%),
     plus `icc lady deathwhisper brake`, a `LiveMultiplier` holding damage dealers at 90% of the top
     tank's threat (frees at 80%);
@@ -166,7 +169,9 @@ definition alone:
   - Rotface: `icc rotface tank defensive` (a tank kiter under a Big Ooze of 4+ stacks within 6 yd, a
     damage dealer kiter under any Big Ooze within 6 yd through `NextPhysicalDefensive`, the kiter
     gassed with its ooze within 20 yd, any tank under 40%, class buttons held to 25%,
-    `rf.defensive`, `rf.humancall`);
+    `rf.defensive`, `rf.humancall`), `icc rotface infected defensive` (`NextMagicDefensive` on an
+    infected damage dealer or healer) and `icc rotface sacrifice` (Divine Sacrifice on each
+    explosion, `rf.sacrifice`);
   - Putricide: `icc putricide tank defensive` (first 4 s of each phase 3 hold, under 40%, class
     buttons held to 25%, `pp.defensive`, `pp.humancall`), plus `icc putricide brake`, a
     `LiveMultiplier` holding non-holders at 90% of the holder's threat (frees at 80%);
@@ -188,12 +193,14 @@ definition alone:
     tank under 40%, `ss.gauntlet.defensive`, `ss.gauntlet.humancall`), class buttons held to 25%;
   - Valithria: `icc valithria tank defensive` (an abomination's tank under 40%, 50% under Gut Spray,
     class buttons held to 25%, `vd.defensive`, `vd.humancall`);
-  - Sindragosa: `icc sindragosa tank defensive` (the holder on each breath cast at 3 Mystic Buffet
+  - Sindragosa: `icc sindragosa tank defensive` (the holder on each breath cast at 5 Mystic Buffet
     stacks in the last phase or under 50%, any tank under 40%, class buttons held to 25%,
     `sg.defensive`, `sg.humancall`), `icc sindragosa holder cover` (a healer bot's Pain Suppression,
     Guardian Spirit or Hand of Sacrifice on a holder no swap relieves, from 5 Mystic Buffet stacks,
-    `sg.cover`), plus `icc sindragosa brake`, a `LiveMultiplier` holding non-holders but healers at
-    90% of the holder's threat (frees at 80%);
+    `sg.cover`), `icc sindragosa raid cover` (Aura Mastery or Divine Sacrifice on air tomb sets, the
+    last phase's first tomb and its Blistering Colds, Divine Hymn on its first two tombs,
+    `sg.raidcover`), plus `icc sindragosa brake`, a `LiveMultiplier` holding non-holders but healers
+    at 90% of the holder's threat (frees at 80%);
   - her drakes: `icc sindragosa drake tank defensive` (a drake's tank under 40%, physical only;
     Rimefang's on each Frost Breath under 60%; `sg.drake.defensive`, `sg.drake.humancall`), plus `icc
     sindragosa drake brake` (free tanks all fight, everyone but healers while Rimefang flies);
@@ -327,7 +334,8 @@ does the Blood-Queen's main
 tank, with Death Grip blocked too; with one tank player in the raid her mirror is a damage dealer
 (plate melee first). Svalna's captains go to bot tanks by roster, taunted back when lost; her
 gauntlet elects one rescue taunt per Warlord, Battle-Maiden or Corrupted Ymirjar on a non-tank,
-generic taunts free. Valithria's tanks taunt worms and zombies off healers, generic taunts blocked.
+generic taunts free. Valithria's tanks taunt worms off healers and hunters Distracting Shot zombies,
+generic taunts blocked.
 Sindragosa's holder taunts her back off a non-tank and her last-phase swap is one elected taunt,
 generic taunts blocked; a swapper she isn't on 1 s after its taunt goes back to the melee stand. The
 drakes' free tanks have generic taunts blocked; the Sindragosa gauntlet elects one rescue taunt per
@@ -349,19 +357,19 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `RaidInstanceState`, Stinky and Precious `dogs.brake` and `dogs.guard` (`ObsGuidSet`), Festergut
 `fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.sporespot2`, `fg.brake`, `fg.closeshift`,
 `fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`,
-`rf.flood`, `rf.oozespot` and
-`rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings` (`ObsValue`), `pp.driver`,
+`rf.flood`, `rf.oozespot`, `rf.sacrifice` and
+`rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings`, `pp.gate` (`ObsValue`), `pp.driver`,
 `pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
 `bql.group`, `bql.bite`, `bql.cc`, `bql.curve`, `bql.brake`, `bql.kill` (`ObsGuidSet`) and
 `bql.massdispel`, Svalna `ss.spear` and `ss.tank`,
-Valithria `vd.healer`, `vd.portalclaim` and `vd.tank`, Sindragosa `sg.tank`, `sg.brake`, `sg.breath`,
+Valithria `vd.healer`, `vd.portalclaim`, `vd.tank` and `vd.side`,
+Sindragosa `sg.tank`, `sg.brake`, `sg.breath`,
 `sg.bombs`, `sg.tombhold` and `sg.beacon`, her drakes `sg.drake.tank`, `sg.drake.brake` and
 `sg.drake.air`; Deathwhisper's stem latches `ldw.brake`
 (`ObsGuidSet`) and the frost giant's `rfg.apart` (`ObsGuidSet`) the same way. Unused: the gunship's
 `gsbLastStarPos` and `gsbLastRocketPackUse`, Festergut's `fgSlotState`, `festergutGooWaitUntil` and
-`SpreadSlotState`, Rotface's `rotfaceVileGasWaitUntil` and `rfExplosionSlotMemory`
-(`rf.explosionslot`, silent), Putricide's `ppBloatLastDir` and `BloatDir`, the council's
+`SpreadSlotState`, Putricide's `ppBloatLastDir` and `BloatDir`, the council's
 `bpcSpreadLockTimers`, the Blood-Queen's `bqlBotCurrentCurve`, `bqlAirSlotMemory` and
 `bqlBotSlotMemory`, Valithria's `vtCloudSync` and `vtPortalClaim` (the stems reuse their keys),
 Sindragosa's `sgFlaredRedThisPhase`, `sgLastPhase3` and the traced `sg.flaredblue`, `sg.group`,
@@ -405,7 +413,8 @@ and healer;
 Marrowgar's include `icc lm tank defensive` and `icc lm storm cover`, Saurfang's `icc dbs tank
 defensive` and `icc dbs mark defensive`. Festergut's are `icc festergut` goo, pungent defensive,
 pungent cover, tank defensive, bloat swap, bloat clear, brake, redirect, target and stand; Rotface's `icc
-rotface` dodge, freedom, totem, tank defensive, dispel, ooze taunt, kite, carrier, cure walk, target
+rotface` dodge, sacrifice, lust, shield, freedom, totem, infected defensive, tank defensive, dispel, ooze
+taunt, kite, carrier, cure walk, target
 and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination,
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
 soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), target and
@@ -414,7 +423,8 @@ Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfall
 defensive, whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target,
 innervate, stand, redirect and heal spread;
 Valithria's `icc valithria` dodge, kite, dream, portal, taunt, snare, void, target, heal, interrupt,
-freedom, tank defensive, lust, guardian spirit and beacon; Sindragosa's `icc sindragosa` blistering
+freedom, distract, tank defensive, lust, guardian spirit, amplify, beacon, dream aura, tank stand and
+raid stand; Sindragosa's `icc sindragosa` blistering
 cold, splash, bomb hide, frost beacon, tank defensive, taunt, buffet hide, unchained magic, hand of
 freedom, holder cover, beacon heal, hold, target and stand, her drakes' `icc sindragosa drake` dodge,
 tank defensive, anti fear, brake, target and stand, her gauntlet's `icc sindragosa gauntlet` dodge,

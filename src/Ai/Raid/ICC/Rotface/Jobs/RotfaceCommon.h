@@ -92,7 +92,6 @@ constexpr float RF_MERGE_TOUCH = 6.0f;
 constexpr float RF_DISPEL_RANGE = 30.0f;
 constexpr float RF_DISPEL_EMERGENCY_PCT = 35.0f;
 
-constexpr uint8 RF_KITE_FROM_STACKS = 3;
 constexpr uint8 RF_OOZE_DEFENSIVE_STACKS = 4;
 constexpr float RF_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float RF_TANK_LAST_RESORT_PCT = 25.0f;

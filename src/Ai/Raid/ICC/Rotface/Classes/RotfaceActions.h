@@ -43,6 +43,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccRotfaceLustAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc rotface lust";
+
+    IccRotfaceLustAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccRotfaceSacrificeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc rotface sacrifice";
+
+    IccRotfaceSacrificeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccRotfaceShieldAction : public Action
 {
 public:
@@ -76,6 +94,15 @@ public:
     static constexpr char const* Name = "icc rotface cast tank defensive";
 
     IccRotfaceCastTankDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccRotfaceCastInfectedDefensiveAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc rotface cast infected defensive";
+
+    IccRotfaceCastInfectedDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

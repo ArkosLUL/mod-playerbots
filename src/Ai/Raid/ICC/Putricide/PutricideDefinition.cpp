@@ -83,6 +83,8 @@ void TickPutricide(PlayerbotAI* botAI)
 void DefinePutricide(EncounterBuilder& e)
 {
     e.Node<IccPutricideDodgeTrigger, IccPutricideDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccPutricideFeignTrigger, IccPutricideFeignAction>(ACTION_EMERGENCY + 5);
+    e.Node<IccPutricideHandTrigger, IccPutricideHandAction>(ACTION_RAID + 12);
     e.Node<IccPutricideSwapTrigger, IccPutricideSwapAction>(ACTION_RAID + 11);
     e.Node<IccPutricideTankDefensiveTrigger, IccPutricideCastTankDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccPutricideKiteTrigger, IccPutricideKiteAction>(ACTION_RAID + 9, EncounterRow::Mover);

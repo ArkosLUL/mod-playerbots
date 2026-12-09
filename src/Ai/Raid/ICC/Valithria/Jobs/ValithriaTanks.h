@@ -20,6 +20,7 @@ bool HoldsAbomination(VdState const& st, Player* bot);
 void AssignAbominations(VdState& st, Player* bot, std::vector<Player*> const& members);
 void CallHumanTank(VdState& st, Player* sender, std::vector<Player*> const& members, uint32 now);
 Unit* GetVdTankTaunt(PlayerbotAI* botAI);
+bool GetVdTankStand(PlayerbotAI* botAI, Position& spot);
 uint32 GetVdTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsVdTankDefensiveHeld(PlayerbotAI* botAI);
 }

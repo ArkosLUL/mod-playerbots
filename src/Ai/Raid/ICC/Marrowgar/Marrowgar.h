@@ -10,12 +10,15 @@
 #include <vector>
 
 #include "Define.h"
+#include "RaidBurstWindow.h"
 
 class PlayerbotAI;
 
 namespace IccMarrowgar
 {
 std::vector<uint32> const& GetLmOpenerBosses(PlayerbotAI* botAI);
+RaidBurstWindow GetLmBurstWindow(PlayerbotAI* botAI);
+uint8 GetLmResistSchools(PlayerbotAI* botAI, uint8 previous);
 }
 
 #endif

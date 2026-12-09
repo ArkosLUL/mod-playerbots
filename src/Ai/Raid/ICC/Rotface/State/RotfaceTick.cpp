@@ -23,6 +23,7 @@
 #include "RotfaceCures.h"
 #include "RotfaceDefensives.h"
 #include "RotfaceKite.h"
+#include "RotfaceRaidCooldowns.h"
 #include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceStateWrite.h"
@@ -200,6 +201,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     UpdateShields(st, members, boss, now);
     UpdateDispel(st, members, boss, now);
     UpdateFreedom(st, bot, members);
+    UpdateSacrifice(st, bot, members, now);
 }
 
 void NoteDuties(RfState const& st, Player* bot)
@@ -253,6 +255,12 @@ void TickRfEncounter(PlayerbotAI* botAI)
 
     RfState& st = rfStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
+    if (!st.engaged)
+    {
+        st.engaged = true;
+        st.engagedMs = now;
+    }
+
     Scan(st, bot, boss, now);
     RefreshDuties(st, bot, boss, now);
     CallHumanTank(st, bot, boss, now);

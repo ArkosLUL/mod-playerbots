@@ -101,6 +101,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaRaidCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa raid cover";
+
+    IccSindragosaRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaBeaconHealTrigger : public Trigger
 {
 public:

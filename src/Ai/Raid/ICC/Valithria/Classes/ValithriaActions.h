@@ -169,6 +169,51 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccValithriaDistractAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria distract";
+
+    IccValithriaDistractAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaAmplifyAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria amplify";
+
+    IccValithriaAmplifyAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaDreamAuraAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria dream aura";
+
+    IccValithriaDreamAuraAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaTankStandAction : public IccVdWalkAction
+{
+public:
+    static constexpr char const* Name = "icc valithria tank stand";
+
+    IccValithriaTankStandAction(PlayerbotAI* botAI) : IccVdWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaRaidStandAction : public IccVdWalkAction
+{
+public:
+    static constexpr char const* Name = "icc valithria raid stand";
+
+    IccValithriaRaidStandAction(PlayerbotAI* botAI) : IccVdWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccValithriaInnervateAction : public Action
 {
 public:

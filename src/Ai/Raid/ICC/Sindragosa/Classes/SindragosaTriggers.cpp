@@ -68,6 +68,8 @@ bool IccSindragosaCoverTrigger::IsActive()
     return GetSgCoverTarget(botAI, spell) != nullptr;
 }
 
+bool IccSindragosaRaidCoverTrigger::IsActive() { return GetSgRaidCover(botAI) != RaidCover::None; }
+
 bool IccSindragosaBeaconHealTrigger::IsActive()
 {
     std::string spell;

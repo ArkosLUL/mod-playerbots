@@ -90,11 +90,6 @@ bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Po
     return true;
 }
 
-bool CastingCold(Unit* boss)
-{
-    return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_BLISTERING_COLD, boss));
-}
-
 bool IsHolderOrSwapper(SgState const& st, Player* bot)
 {
     return st.holder == bot->GetGUID() || (st.swapper == bot->GetGUID() && !st.swapMissed);
@@ -118,7 +113,7 @@ bool EscapeFouled(SgState const& st, std::vector<Position> const& hazards, Posit
 
 void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
-    bool const casting = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && CastingCold(boss);
+    bool const casting = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && ColdCast(boss);
     if (!casting || IsTombed(bot))
     {
         bs.cold = false;
@@ -271,14 +266,16 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
     uint32 const stacks = BuffetStacks(bot, boss);
+    bool const healer = IsHealer(bot);
     if (!stacks)
         bs.buffetTried.Clear();
 
-    if (!stacks || !boss->IsInCombat() || IsTombed(bot) || IsHolderOrSwapper(st, bot) ||
-        (bs.buffetTomb && !FindTomb(st, bs.buffetTomb)))
+    if ((!stacks && !healer) || !boss->IsInCombat() || IsTombed(bot) || IsHolderOrSwapper(st, bot) ||
+        st.phase != IccSindragosaPhaseId::Last || (bs.buffetTomb && !FindTomb(st, bs.buffetTomb)))
         bs.buffetTomb.Clear();
 
-    uint32 const hideAt = RoleOf(st, bot) == TankRole::Free ? FREE_TANK_HIDE_STACKS : BUFFET_HIDE_STACKS;
+    uint32 const hideAt =
+        RoleOf(st, bot) == TankRole::Free || healer ? FREE_TANK_HIDE_STACKS : BUFFET_HIDE_STACKS;
     if (bs.buffetTomb || stacks < hideAt || st.phase != IccSindragosaPhaseId::Last ||
         bs.buffetTried == st.newestTomb || IsHolderOrSwapper(st, bot) || IsBeaconed(bot) || IsTombed(bot) ||
         (IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY)))

@@ -43,6 +43,10 @@ constexpr uint8 SLOT_COUNT = GROUP_SLOTS + BACK_SLOTS;
 constexpr uint8 STAND_TANK = SLOT_COUNT + 1;
 constexpr uint8 STAND_STAY = STAND_TANK + 1;
 
+constexpr uint8 SPOT_CENTRE = 1;
+constexpr uint8 RING_FIRST = 10;
+constexpr uint8 RING_SPOTS = 8;
+constexpr uint8 ROUTE_START = 13;
 constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
@@ -102,13 +106,16 @@ Position RingPoint(Position const& centre, float radius, float bearingDeg)
 
 Position SpotPos(uint8 id)
 {
-    if (id <= 1)
+    if (id <= SPOT_CENTRE)
         return ICC_PP_CENTER;
 
-    if (id <= 9)
+    if (id == PP_SPOT_GREEN)
+        return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 0.0f);
+
+    if (id < RING_FIRST)
         return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_NEAR, 45.0f * (id - 2));
 
-    return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 22.5f + 45.0f * (id - 10));
+    return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 22.5f + 45.0f * (id - RING_FIRST));
 }
 
 bool IsGroupSlot(uint8 id) { return id >= 1 && id <= GROUP_SLOTS; }
@@ -232,6 +239,17 @@ uint8 GroupCost(PpState const& st, uint8 group, uint8 need, uint32 now)
     return GROUP_SLOTS + need - usable;
 }
 
+float GroupFacing(PpState const& st)
+{
+    float const dx = st.spotPos.GetPositionX() - ICC_PP_CENTER.GetPositionX();
+    float const dy = st.spotPos.GetPositionY() - ICC_PP_CENTER.GetPositionY();
+    if (st.spot.Get() == SPOT_CENTRE || std::hypot(dx, dy) < 1.0f)
+        return std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
+                          st.spotPos.GetPositionX() - st.tankStand.GetPositionX());
+
+    return st.phase == 3 ? std::atan2(dy, dx) : std::atan2(-dy, -dx);
+}
+
 void UpdateGroup(PpState& st, uint8 need, uint32 now)
 {
     uint8 const current = st.group.Get();
@@ -241,8 +259,7 @@ void UpdateGroup(PpState& st, uint8 need, uint32 now)
     if (held && currentCost <= tight)
         return;
 
-    float const behind = std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
-                                    st.spotPos.GetPositionX() - st.tankStand.GetPositionX());
+    float const behind = GroupFacing(st);
     uint8 best = 0;
     uint8 bestCost = 0;
     float bestTurn = 0.0f;
@@ -267,64 +284,91 @@ void UpdateGroup(PpState& st, uint8 need, uint32 now)
     st.group = best;
     st.groupSpot = st.spot.Get();
 }
+
+uint8 WidestSpot(PpState const& st, uint8 from)
+{
+    uint8 best = 0;
+    float bestClearance = 0.0f;
+    for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+    {
+        float const clearance = SpotClearance(st, SpotPos(candidate));
+        if (!best || clearance > bestClearance)
+        {
+            best = candidate;
+            bestClearance = clearance;
+        }
+    }
+
+    return from && bestClearance < SpotClearance(st, SpotPos(from)) + SPOT_SWITCH_MARGIN ? from : best;
+}
+
+uint8 NearestClearSpot(PpState const& st, uint8 from)
+{
+    Position const at = SpotPos(from);
+    uint8 best = 0;
+    float bestTravel = 0.0f;
+    for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+    {
+        Position const to = SpotPos(candidate);
+        if (SpotFouled(st, to, SPOT_PICK_MARGIN))
+            continue;
+
+        float const travel = to.GetExactDist2d(at);
+        if (!best || travel < bestTravel)
+        {
+            best = candidate;
+            bestTravel = travel;
+        }
+    }
+
+    return best ? best : WidestSpot(st, from);
+}
+
+uint8 NextRouteSpot(PpState const& st, uint8 from)
+{
+    uint8 const start = from >= RING_FIRST && from < RING_FIRST + RING_SPOTS ? from : ROUTE_START - 1;
+    for (uint8 step = 1; step <= RING_SPOTS; ++step)
+    {
+        uint8 const candidate = RING_FIRST + (start - RING_FIRST + step) % RING_SPOTS;
+        if (!SpotFouled(st, SpotPos(candidate), SPOT_PICK_MARGIN))
+            return candidate;
+    }
+
+    return WidestSpot(st, from);
+}
 }
 
 void UpdateSpot(PpState& st, Creature* boss)
 {
     uint8 id = st.spot;
-    bool moved = false;
-    if (!id)
+    uint8 next = id;
+    if (st.phase == 3)
     {
-        id = 1;
-        moved = true;
+        if (!st.routeStarted)
+        {
+            st.routeStarted = true;
+            st.groupSpot = 0;
+            next = SpotFouled(st, SpotPos(ROUTE_START), SPOT_PICK_MARGIN) ? NextRouteSpot(st, ROUTE_START)
+                                                                           : ROUTE_START;
+        }
+        else if (SpotFouled(st, SpotPos(id), 0.0f))
+            next = NextRouteSpot(st, id);
     }
+    else if (!id)
+        next = PP_SPOT_GREEN;
     else if (SpotFouled(st, SpotPos(id), 0.0f))
+        next = NearestClearSpot(st, id);
+    else if (id != PP_SPOT_GREEN &&
+             !SpotFouled(st, SpotPos(PP_SPOT_GREEN), SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN))
+        next = PP_SPOT_GREEN;
+
+    if (next != id || !id)
     {
-        Position const from = SpotPos(id);
-        uint8 best = 0;
-        float bestTravel = 0.0f;
-        for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
-        {
-            Position const at = SpotPos(candidate);
-            if (SpotFouled(st, at, SPOT_PICK_MARGIN))
-                continue;
-
-            float const travel = at.GetExactDist2d(from);
-            if (!best || travel < bestTravel)
-            {
-                best = candidate;
-                bestTravel = travel;
-            }
-        }
-
-        if (!best)
-        {
-            float bestClearance = 0.0f;
-            for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
-            {
-                float const clearance = SpotClearance(st, SpotPos(candidate));
-                if (!best || clearance > bestClearance)
-                {
-                    best = candidate;
-                    bestClearance = clearance;
-                }
-            }
-
-            if (bestClearance < SpotClearance(st, from) + SPOT_SWITCH_MARGIN)
-                best = id;
-        }
-
-        moved = best != id;
-        id = best;
-    }
-
-    if (moved)
-    {
-        st.spotPos = SpotPos(id);
+        st.spotPos = SpotPos(next);
         st.tankStand = TankStandFor(st.spotPos, boss);
     }
 
-    st.spot = id;
+    st.spot = next;
 }
 
 void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)

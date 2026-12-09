@@ -24,20 +24,21 @@ namespace
 std::vector<IccEncounterHooks> const& HookRows()
 {
     static std::vector<IccEncounterHooks> const rows = {
-        {&IccMarrowgarDefinition, nullptr, &IccMarrowgar::GetLmOpenerBosses, nullptr, nullptr},
+        {&IccMarrowgarDefinition, &IccMarrowgar::GetLmBurstWindow, &IccMarrowgar::GetLmOpenerBosses,
+         &IccMarrowgar::GetLmResistSchools, nullptr},
         {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow, nullptr, &IccDeathwhisperResistSchools, nullptr,
          &IccDeathwhisperFrostWantsMastery},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
         {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
         {&IccBloodPrincesDefinition, &IccBloodPrincesBurstWindow, &GetBpcOpenerBosses, &IccBloodPrincesResistSchools,
-         nullptr},
+         &IccBloodPrincesFireWantsMastery},
         {&IccBloodQueenDefinition, &IccBloodQueenBurstWindow, &GetBqlOpenerBosses, &IccBloodQueenResistSchools,
          nullptr},
         {&IccValithriaDefinition, nullptr, nullptr, &IccValithriaResistSchools, nullptr},
         {&IccSindragosaDrakesDefinition, nullptr, nullptr, &IccSindragosaDrakesResistSchools, nullptr},
         {&IccSindragosaDefinition, &IccSindragosaBurstWindow, &GetSgOpenerBosses, &IccSindragosaResistSchools,
-         nullptr},
+         nullptr, &IccSindragosaFrostWantsMastery},
         {&IccLichKingDefinition, &IccLichKingBurstWindow, &GetLkOpenerBosses, &IccLichKingResistSchools, nullptr},
     };
     return rows;

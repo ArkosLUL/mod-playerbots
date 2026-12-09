@@ -47,6 +47,8 @@ struct Birth
 
 struct RfState
 {
+    uint32 engagedMs = 0;
+    bool engaged = false;
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<ObjectGuid> bigOozes;
@@ -75,6 +77,9 @@ struct RfState
     std::unordered_map<ObjectGuid, Birth> births;
     RaidObs::ObsGuidMap<ObjectGuid> shield{"rf.shield"};
     RaidObs::ObsValue<ObjectGuid> freer{"rf.freedom"};
+    RaidObs::ObsValue<ObjectGuid> sacrificer{"rf.sacrifice"};
+    uint32 coverMs = 0;
+    bool coverSeen = false;
     std::unordered_set<ObjectGuid> carriers;
     bool dragging = false;
     int8 kiteDir = 1;

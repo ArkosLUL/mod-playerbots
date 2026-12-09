@@ -31,6 +31,19 @@ bool InShadow(BqlState const& st, Position const& pos, float reach)
                        [&](Position const& shadow) { return shadow.GetExactDist2d(pos) < reach; });
 }
 
+bool IsAirSpread(BqlState const& st) { return st.phase != IccBqlPhase::Ground && !st.whirlDone; }
+
+bool IsWhirlAhead(BqlState const& st)
+{
+    return IsAirSpread(st) || !st.nextWhirlMs || getMSTimeDiff(st.pullMs, st.nextWhirlMs) < BQL_BERSERK_MS;
+}
+
+bool IsBiteHeld(Player* member)
+{
+    BqlState const* st = member->GetInstanceId() ? bqlStates.Find(member->GetInstanceId()) : nullptr;
+    return st && st->biteHold.count(member->GetGUID());
+}
+
 TankRole RoleOf(BqlState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());
