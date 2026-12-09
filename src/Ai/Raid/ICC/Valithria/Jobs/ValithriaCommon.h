@@ -41,6 +41,7 @@ constexpr uint32 SPELL_VD_SATED = 57724;
 constexpr uint32 SPELL_VD_COLUMN_OF_FROST = 70702;
 constexpr uint32 SPELL_VD_FROSTBOLT_VOLLEY = 70759;
 constexpr uint32 SPELL_VD_GUT_SPRAY = 70633;
+constexpr uint32 SPELL_VD_CRUSADER_AURA = 32223;
 
 constexpr float VD_PUSH_PCT = 80.0f;
 constexpr float VD_TANK_DEFENSIVE_PCT = 40.0f;
@@ -55,7 +56,10 @@ constexpr float VD_STAND_PARK = 1.0f;
 constexpr float VD_STAND_UNPARK = 2.5f;
 static_assert(VD_STAND_PARK < VD_STAND_UNPARK, "a walk has to end inside its own trigger");
 
-constexpr uint8 VD_NIGHTMARE_STACK_CAP = 25;
+constexpr int8 VD_WEST = 1;
+constexpr int8 VD_EAST = -1;
+constexpr float VD_SIDE_STAND = 18.0f;
+constexpr float VD_RAID_STAND = 5.0f;
 
 constexpr float SCAN_RANGE = 100.0f;
 constexpr float COLUMN_RADIUS = 3.0f;
@@ -84,6 +88,9 @@ using IcecrownHelpers::Resolve;
 bool Dreaming(Player* player);
 uint32 VigorId(Player* bot);
 bool LandingPending(Player* bot);
+int8 SideOfY(Creature* valithria, float y);
+Position SideStand(Creature* valithria, int8 side);
+Position RaidStand(Creature* valithria);
 }
 
 #endif

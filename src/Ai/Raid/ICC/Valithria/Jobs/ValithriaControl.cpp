@@ -10,6 +10,7 @@
 #include <iterator>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "AiObjectContext.h"
@@ -26,6 +27,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+#include "ValithriaHazards.h"
 #include "ValithriaKite.h"
 
 namespace IccValithria
@@ -53,8 +55,12 @@ struct Snare
 {
     char const* spell;
     float range;
+    bool onZombie;
 };
-constexpr Snare SNARES[] = {{"chains of ice", 20.0f}, {"concussive shot", 30.0f}, {"frost shock", 20.0f}};
+constexpr Snare SNARES[] = {{"chains of ice", 20.0f, true},
+                            {"concussive shot", 30.0f, true},
+                            {"frost shock", 20.0f, true},
+                            {"avenger's shield", 30.0f, false}};
 constexpr float SNARE_MAX_RANGE = 30.0f;
 
 using IcecrownHelpers::CanPayFor;
@@ -90,33 +96,35 @@ bool RunesReady(Player* member, SpellInfo const* info)
     return shortBy <= death;
 }
 
-char const* ReadySnare(Player* member, Unit* zombie)
+char const* ReadySnare(Player* member, Creature* unit)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    if (!memberAI || member->GetExactDist(zombie) > SNARE_MAX_RANGE || !member->IsWithinLOSInMap(zombie))
+    if (!memberAI || member->GetExactDist(unit) > SNARE_MAX_RANGE || !member->IsWithinLOSInMap(unit))
         return nullptr;
 
+    bool const zombie = unit->GetEntry() == NPC_BLISTERING_ZOMBIE;
     for (Snare const& snare : SNARES)
     {
-        if (member->GetExactDist(zombie) > snare.range)
+        if ((zombie && !snare.onZombie) || member->GetExactDist(unit) > snare.range)
             continue;
 
         uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", snare.spell)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (info && CanPayFor(member, info) && RunesReady(member, info) && memberAI->CanCastSpell(spellId, zombie))
+        if (info && CanPayFor(member, info) && RunesReady(member, info) && memberAI->CanCastSpell(spellId, unit))
             return snare.spell;
     }
 
     return nullptr;
 }
 
-bool SlowHolds(Creature* zombie)
+bool SlowHolds(Creature* unit)
 {
-    Unit* victim = zombie->GetVictim();
-    if (victim && zombie->GetSpeed(MOVE_RUN) >= SNARE_SPEED_SHARE * victim->GetSpeed(MOVE_RUN))
+    Unit* victim = unit->GetVictim();
+    if (unit->GetEntry() == NPC_BLISTERING_ZOMBIE && victim &&
+        unit->GetSpeed(MOVE_RUN) >= SNARE_SPEED_SHARE * victim->GetSpeed(MOVE_RUN))
         return false;
 
-    for (AuraEffect const* slow : zombie->GetAuraEffectsByType(SPELL_AURA_MOD_DECREASE_SPEED))
+    for (AuraEffect const* slow : unit->GetAuraEffectsByType(SPELL_AURA_MOD_DECREASE_SPEED))
     {
         int32 const left = slow->GetBase()->GetDuration();
         if (left < 0 || left > static_cast<int32>(SNARE_LEAD_MS))
@@ -132,9 +140,9 @@ bool Within(std::unordered_map<ObjectGuid, uint32> const& stamps, ObjectGuid con
     return itr != stamps.end() && getMSTimeDiff(itr->second, now) < keepMs;
 }
 
-bool Snared(VdState const& st, Creature* zombie, uint32 now)
+bool Snared(VdState const& st, Creature* unit, uint32 now)
 {
-    return Within(st.snaredMs, zombie->GetGUID(), now, SNARE_FLIGHT_MS) || SlowHolds(zombie);
+    return Within(st.snaredMs, unit->GetGUID(), now, SNARE_FLIGHT_MS) || SlowHolds(unit);
 }
 
 bool SnareFailed(VdState const& st, Player* member, uint32 now)
@@ -183,6 +191,19 @@ bool Slowed(Player* kiter)
     return kiter->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_FROSTBOLT_VOLLEY, kiter));
 }
 
+bool ReadyDistract(Player* member, Creature* zombie)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI)
+        return false;
+
+    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "distracting shot")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && CanPayFor(member, info) &&
+           member->IsWithinCombatRange(zombie, member->GetSpellMaxRangeForTarget(zombie, info)) &&
+           member->IsWithinLOSInMap(zombie) && memberAI->CanCastSpell(spellId, zombie);
+}
+
 Freedom const* ReadyFreedom(Player* member, Player* kiter)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -198,32 +219,44 @@ Freedom const* ReadyFreedom(Player* member, Player* kiter)
 }
 }
 
-void AssignSnares(VdState& st, Player* bot, std::vector<Player*> const& members)
+void AssignSnares(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members)
 {
     uint32 const now = getMSTime();
     ForgetOlder(st.snaredMs, now, SNARE_FLIGHT_MS);
     ForgetOlder(st.snareFailMs, now, SNARE_RETRY_MS);
 
-    std::unordered_map<ObjectGuid, ObjectGuid> kept;
+    std::vector<Creature*> units;
     for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->GetVictim() && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            units.push_back(zombie);
+    for (Creature* suppresser : Resolve(bot, st.suppressers))
+        if (!suppresser->IsWithinMeleeRange(valithria))
+            units.push_back(suppresser);
+
+    std::unordered_map<ObjectGuid, ObjectGuid> kept;
+    std::unordered_set<ObjectGuid> busy;
+    for (Creature* unit : units)
     {
-        if (!zombie->GetVictim() || zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || Snared(st, zombie, now))
+        if (Snared(st, unit, now))
             continue;
 
         Player* best = nullptr;
         for (Player* member : members)
         {
             if (!IsDutyBot(member) || IsHealer(member) || Dreaming(member) || Kiting(st, member) ||
-                SnareFailed(st, member, now) || !ReadySnare(member, zombie))
+                busy.count(member->GetGUID()) || SnareFailed(st, member, now) || !ReadySnare(member, unit))
                 continue;
 
-            if (!best || std::make_tuple(member->GetExactDist(zombie), member->GetGUID()) <
-                             std::make_tuple(best->GetExactDist(zombie), best->GetGUID()))
+            if (!best || std::make_tuple(member->GetExactDist(unit), member->GetGUID()) <
+                             std::make_tuple(best->GetExactDist(unit), best->GetGUID()))
                 best = member;
         }
 
         if (best)
-            kept[zombie->GetGUID()] = best->GetGUID();
+        {
+            kept[unit->GetGUID()] = best->GetGUID();
+            busy.insert(best->GetGUID());
+        }
     }
 
     st.snarer.swap(kept);
@@ -300,7 +333,46 @@ void AssignFreedom(VdState& st, std::vector<Player*> const& members)
     }
 }
 
-Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell)
+void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members)
+{
+    st.distract.clear();
+    std::vector<Creature*> const zombies = Resolve(bot, st.zombies);
+    auto const chased = [&zombies](Player* member)
+    {
+        return std::any_of(zombies.begin(), zombies.end(),
+                           [member](Creature* zombie) { return zombie->GetVictim() == member; });
+    };
+
+    std::vector<Creature*> loose;
+    for (Creature* zombie : zombies)
+    {
+        Player* victim = zombie->GetVictim() ? zombie->GetVictim()->ToPlayer() : nullptr;
+        if (victim && victim->getClass() != CLASS_HUNTER && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+            !ZombieDying(zombie) && !zombie->HasAuraType(SPELL_AURA_MOD_TAUNT))
+            loose.push_back(zombie);
+    }
+    std::sort(loose.begin(), loose.end(), IccGuidLess());
+
+    for (Creature* zombie : loose)
+    {
+        Player* best = nullptr;
+        for (Player* member : members)
+        {
+            if (member->getClass() != CLASS_HUNTER || !IsDutyBot(member) || Dreaming(member) ||
+                st.distract.count(member->GetGUID()) || chased(member) || !ReadyDistract(member, zombie))
+                continue;
+
+            if (!best || std::make_tuple(member->GetExactDist(zombie), member->GetGUID()) <
+                             std::make_tuple(best->GetExactDist(zombie), best->GetGUID()))
+                best = member;
+        }
+
+        if (best)
+            st.distract[best->GetGUID()] = zombie->GetGUID();
+    }
+}
+
+Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell)
 {
     VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
@@ -309,25 +381,40 @@ Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell)
         return nullptr;
 
     uint32 const now = getMSTime();
-    for (auto const& [zombieGuid, snarer] : st->snarer)
+    for (auto const& [unitGuid, snarer] : st->snarer)
     {
         if (snarer != bot->GetGUID() || SnareFailed(*st, bot, now))
             continue;
 
-        Creature* zombie = bot->GetMap()->GetCreature(zombieGuid);
-        if (!zombie || !zombie->IsAlive() || Snared(*st, zombie, now))
+        Creature* unit = bot->GetMap()->GetCreature(unitGuid);
+        if (!unit || !unit->IsAlive() || Snared(*st, unit, now))
             continue;
 
-        spell = ReadySnare(bot, zombie);
+        spell = ReadySnare(bot, unit);
         if (spell)
         {
             NoteDerived(bot, "vd.snare", spell);
-            return zombie;
+            return unit;
         }
     }
 
     NoteDerived(bot, "vd.snare", "none");
     return nullptr;
+}
+
+Unit* GetVdDistract(PlayerbotAI* botAI)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || bot->getClass() != CLASS_HUNTER || !IsDutyBot(bot))
+        return nullptr;
+
+    auto const itr = st->distract.find(bot->GetGUID());
+    Creature* zombie = itr != st->distract.end() ? bot->GetMap()->GetCreature(itr->second) : nullptr;
+    Unit* victim = zombie && zombie->IsAlive() ? zombie->GetVictim() : nullptr;
+    bool const taking = victim && victim != bot && ReadyDistract(bot, zombie);
+    NoteDerived(bot, "vd.distract", taking ? "zombie" : "none");
+    return taking ? zombie : nullptr;
 }
 
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell)

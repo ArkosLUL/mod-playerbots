@@ -10,6 +10,7 @@
 #include <tuple>
 #include <vector>
 
+#include "AiFactory.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
@@ -21,6 +22,7 @@
 #include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "ValithriaHazards.h"
 #include "ValithriaKite.h"
 
 namespace IccValithria
@@ -43,15 +45,13 @@ constexpr int32 BEACON_REFRESH_MS = 5000;
 constexpr uint32 SPELL_INNERVATE = 29166;
 constexpr float INNERVATE_MANA_PCT = 60.0f;
 
+constexpr float RAID_STAND_SLACK = 5.0f;
+
 using IcecrownHelpers::IsHeroic;
 
-uint8 NightmareStacks(Player* bot)
+bool DiscPriest(Player* member)
 {
-    if (!IsHeroic(bot))
-        return 0;
-
-    Aura* nightmares = bot->GetAura(VigorId(bot));
-    return nightmares ? nightmares->GetStackAmount() : 0;
+    return member->getClass() == CLASS_PRIEST && AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_DISCIPLINE;
 }
 
 Creature* RealPortalAt(VdState const& st, Player* bot, Position const& spot)
@@ -99,22 +99,6 @@ bool HurtInReach(Player* bot, std::vector<Player*> const& members, bool raid)
 
     return false;
 }
-
-Player* HurtTankOutOfReach(Player* bot, std::vector<Player*> const& members)
-{
-    Player* lowest = nullptr;
-    for (Player* member : members)
-    {
-        if (!IsTankPlayer(member) || Dreaming(member) || bot->GetExactDist(member) <= HEAL_CHECK_RANGE ||
-            member->GetHealthPct() >= RAID_TANK_TOPPED_PCT)
-            continue;
-
-        if (!lowest || member->GetHealthPct() < lowest->GetHealthPct())
-            lowest = member;
-    }
-
-    return lowest;
-}
 }
 
 void AssignHealers(VdState& st, std::vector<Player*> const& members)
@@ -127,8 +111,8 @@ void AssignHealers(VdState& st, std::vector<Player*> const& members)
     std::sort(healers.begin(), healers.end(),
               [](Player* a, Player* b)
               {
-                  return std::make_tuple(a->getClass() == CLASS_PALADIN, a->GetGUID()) <
-                         std::make_tuple(b->getClass() == CLASS_PALADIN, b->GetGUID());
+                  return std::make_tuple(!DiscPriest(a), a->getClass() == CLASS_PALADIN, a->GetGUID()) <
+                         std::make_tuple(!DiscPriest(b), b->getClass() == CLASS_PALADIN, b->GetGUID());
               });
 
     size_t const raid = healers.size() > 1 ? RAID_HEALERS : 0;
@@ -174,7 +158,7 @@ void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members
     {
         auto const duty = st.healer.find(member->GetGUID());
         if (duty == st.healer.end() || duty->second != HEALER_PORTAL || st.portalClaim.count(member->GetGUID()) ||
-            Dreaming(member) || Kiting(st, member) || NightmareStacks(member) >= VD_NIGHTMARE_STACK_CAP)
+            Dreaming(member) || Kiting(st, member))
             continue;
 
         healers.push_back(member);
@@ -277,23 +261,26 @@ Creature* GetVdHealTarget(PlayerbotAI* botAI)
     if (!OnDuty(st, bot))
         return nullptr;
 
-    bool const raid = RaidDuty(*st, bot);
-    std::vector<Player*> const members = MembersOnMap(bot);
-    if (HurtInReach(bot, members, raid) || (raid && HurtTankOutOfReach(bot, members)))
-        return nullptr;
-
-    return valithria;
+    return HurtInReach(bot, MembersOnMap(bot), RaidDuty(*st, bot)) ? nullptr : valithria;
 }
 
-Player* GetVdTankToReach(PlayerbotAI* botAI)
+bool IsVdRaidHealer(PlayerbotAI* botAI)
 {
     VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!OnDuty(st, bot) || !RaidDuty(*st, bot))
-        return nullptr;
+    return OnDuty(st, bot) && RaidDuty(*st, bot);
+}
 
-    std::vector<Player*> const members = MembersOnMap(bot);
-    return HurtInReach(bot, members, true) ? nullptr : HurtTankOutOfReach(bot, members);
+bool GetVdRaidStand(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    if (!OnDuty(st, bot) || !RaidDuty(*st, bot))
+        return false;
+
+    spot = RaidStand(valithria);
+    return bot->GetExactDist2d(spot) > RAID_STAND_SLACK && !SpotInHazard(*st, bot, spot);
 }
 
 Player* GetVdInnervateTarget(PlayerbotAI* botAI)
