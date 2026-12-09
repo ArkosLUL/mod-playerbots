@@ -141,7 +141,8 @@ definition alone:
   her lust is the `icc valithria lust` node, which the burst gate never sees),
   the drakes' resist schools (frost: Rimefang's Frost Aura), Sindragosa's opener (boss 36853), burst
   window (lust in the last phase) and resist schools (frost), the Lich King's opener (boss 36597),
-  burst window (lust in phase one) and resist schools (shadow and frost).
+  burst window (lust in phase one, and in phase three once no Raging Spirit lives) and resist schools
+  (shadow and frost).
 - defensives: `GetRaidCover` and `GetRaidPersonalDefensive` (`RaidDefensive.h`) with
   `ICC_DEFENSIVE_SCOPE` (`icc.cover`, `icc.personal`) and a `RaidPredictedHit` the stem builds.
   Tank buttons go through `NextTankDefensive` (`RaidTankDefensive.h`) with a `Block` over

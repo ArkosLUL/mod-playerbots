@@ -50,6 +50,14 @@ bool IccLichKingPlagueWalkTrigger::IsActive()
     return GetLkPlagueWalk(botAI, spot);
 }
 
+bool IccLichKingReaperExternalTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetLkReaperExternal(botAI, spellId) != nullptr;
+}
+
+bool IccLichKingInfestCoverTrigger::IsActive() { return GetLkInfestCover(botAI) != RaidCover::None; }
+
 bool IccLichKingInfestShieldTrigger::IsActive()
 {
     uint32 spellId = 0;

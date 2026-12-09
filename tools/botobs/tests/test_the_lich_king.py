@@ -57,7 +57,8 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
         "lk.spiritbrake", "lk.spiritwait", "lk.line", "lk.infest", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
-        "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge")
+        "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge",
+        "lk.cover", "lk.external")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
 DECLARED = {key: (probes.HOLDER, "ICCHelpers_LichKing.cpp:1") for key in KEYS + UNUSED_KEYS}
 
@@ -173,6 +174,9 @@ def phase_one() -> list[dict]:
         note(58000, BULWARK, "lk.line", "0"),
         note(100, BULWARK, "lk.infest", "1"),
         note(7000, BULWARK, "lk.infest", "0"),
+        note(5100, MEND, "lk.cover", "1"),
+        note(42050, SHIV, "lk.stun", str(SHAMBLING)),
+        note(42400, SHIV, "lk.stun", "0"),
     ]
 
 
@@ -271,6 +275,7 @@ def phase_two() -> list[dict]:
         note(153500, SHIV, "lk.valkyr", tag("round", VALKYR_A)),
         note(154000, BASTION, "lk.valkyr", tag("dps", VALKYR_B)),
         *(note(160000, guid, "lk.valkyr", "none") for guid in (ARCANE, SHIV, BASTION)),
+        note(150100, MEND, "lk.external", str(counter(BULWARK))),
         note(160000, ARCANE, "lk.target", tag("boss", LICH_KING)),
         note(160000, SHIV, "lk.target", tag("boss", LICH_KING)),
         # Defile on Arcane: it runs, Mend and Shiv clear off it, the human stands in the puddle.
@@ -514,12 +519,12 @@ class Adds(unittest.TestCase):
             "  Shambling Enrage 2 time(s), Tranquilizing Shot cast 1 time(s), Frenzy 1 time(s)\n"
             "  lk.enrage per bot: Enrage calls, the Shamblings\n"
             "    Arcane  2  on Shambling Horror\n"
-            "  lk.stun per bot: Frenzy stuns called, the units\n"
+            "  lk.stun per bot: stuns called on an Enrage cast, an unanswered Enrage or Frenzy, the units\n"
             "    Bulwark  1  on Shambling Horror\n"
-            "    Shiv  1  on Shambling Horror\n"))
+            "    Shiv  2  on Shambling Horror\n"))
 
-    def test_normal_has_no_frenzy_stuns(self):
-        self.assertIn("  lk.stun: Frenzy is heroic only\n", printed(lk.show_adds, load(pull(diff=1))))
+    def test_normal_reads_its_enrage_stuns(self):
+        self.assertIn("    Shiv  1  on Shambling Horror\n", printed(lk.show_adds, load(pull(diff=1))))
 
 
 def snap(when: int, unit: int, victim: int, health: float = 100.0) -> dict:
@@ -982,6 +987,102 @@ class Banner(unittest.TestCase):
     def test_no_phase_calls_nothing_absent(self):
         records = [rec for rec in pull() if rec.get("k") != "lk.phase"]
         self.assertIn("lk.phase never written, so no probe is called absent\n", banner(records))
+
+
+def unit_row(when: int, unit: int, x: float, y: float, z: float = 840.86, health: float = 100.0, victim: int = 0,
+             casting: int = 0) -> dict:
+    return {"t": when, "e": "snap", "u": [[unit, x, y, z, 0.0, health, 0.0, victim, 0, 0, casting, 0, 1, 0.0]]}
+
+
+def guide_pull(diff: int = 3) -> list[dict]:
+    east = spot(270, 33)
+    return pull(diff) + [
+        {"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"},
+        {"t": 1, "e": "spell", "sp": 31821, "n": "Aura Mastery"},
+        {"t": 1, "e": "spell", "sp": 64205, "n": "Divine Sacrifice"},
+        {"t": 1, "e": "spell", "sp": 32182, "n": "Heroism"},
+        cast(3000, MEND, 32182),
+        cast(30000, SHAMBLING, 72148),
+        cast(30100, SHIV, 853, SHAMBLING),
+        unit_row(30000, SHAMBLING, 500.0, -2120.0, casting=72148),
+        unit_row(30300, SHAMBLING, 500.0, -2120.0),
+        unit_row(45000, SHAMBLING, 500.0, -2120.0),
+        cast(5000, LICH_KING, 73781),
+        cast(7200, MEND, 31821),
+        cast(200000, LICH_KING, 73781),
+        unit_row(149000, BULWARK, 500.0, -2125.0),
+        unit_row(149000, BASTION, 502.0, -2125.0),
+        aura(150000, BULWARK, 73799),
+        aura(150500, BULWARK, 33206),
+        unit_row(151000, LICH_KING, *CENTRE, victim=BASTION),
+        unit_row(179000, BULWARK, 500.0, -2125.0),
+        unit_row(179000, BASTION, 502.0, -2125.0),
+        aura(180000, BASTION, 73799),
+        unit_row(181000, LICH_KING, *CENTRE, victim=BASTION),
+        unit_row(199000, SHIV, 503.0, -2200.0, z=700.0),
+        blow(200000, SHIV, VALKYR_A),
+        unit_row(250000, LICH_KING, *CENTRE, health=50.0),
+        unit_row(290000, LICH_KING, *CENTRE, health=41.0),
+        unit_row(370000, LICH_KING, *east, health=38.0),
+        unit_row(450000, LICH_KING, *east, health=30.0),
+        cast(440500, BASTION, 64205),
+    ]
+
+
+class Guide(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_guide, load(guide_pull())), (
+            "GUIDE\n"
+            "  one line per guide tactic: what the pull did [the threshold] PASS, FAIL, or - where it never got there\n"
+            "    enrage        3 Enrages: stopped 1 (1 with a stun cast in it), tranquilized 1 (median 0.5 s), stunned 0,"
+            " gone 0, open 1  [open 0]  FAIL\n"
+            "    reaper swap   swapped on 1 of 2 Soul Reapers within 3 s  [every one]  FAIL\n"
+            "    reaper cover  1 of 2 Soul Reapers with an external (Pain Suppression 1); 1 lk.external note(s)"
+            "  [two thirds]  FAIL\n"
+            "    infest cover  1 of 2 Infests with a raid cooldown (Aura Mastery 1); 1 lk.cover note(s)  [half]  PASS\n"
+            "    return cover  1 of 1 returns with a raid cooldown  [every one]  PASS\n"
+            "    lust          phase one at 0:03.000; phase three none, not due before 10:03.000"
+            "  [phase one, phase three once due]  PASS\n"
+            "    tanks         first holder Bulwark (warrior), free tank Bastion (warrior)"
+            "  [no paladin holder beside another tank]  PASS\n"
+            "    valkyr split  1 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  PASS\n"
+            "    valkyr drops  1 died off the platform in phase two (Shiv)  [0]  FAIL\n"
+            "    push          41% at 4:50.000, phase two over 10.0 s later; 0 DPS still on a Val'kyr after it"
+            "  [no bucket after 41%]  PASS\n"
+            "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"))
+
+    def test_a_pull_that_never_got_there_reads_dashes(self):
+        out = printed(lk.show_guide, load(phase_one_only()))
+        self.assertIn("    reaper swap   no Soul Reaper with a second tank alive  [every one]  -\n", out)
+        self.assertIn("    side          phase three not reached  [28 yd or more]  -\n", out)
+
+    def test_a_paladin_holder_beside_another_tank_fails(self):
+        records = guide_pull()
+        records[0] = {**records[0], "roster": [{**member, "c": 2 if member["g"] == BULWARK else 6}
+                                               for member in records[0]["roster"]]}
+        self.assertIn("    tanks         first holder Bulwark (paladin), free tank Bastion (death knight)"
+                      "  [no paladin holder beside another tank]  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_bucket_past_the_push_fails(self):
+        records = guide_pull() + [note(291000, ARCANE, "lk.valkyr", tag("dps", VALKYR_B)),
+                                  note(296000, ARCANE, "lk.valkyr", "none")]
+        self.assertIn("; 1 DPS still on a Val'kyr after it  [no bucket after 41%]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_melee_on_two_valkyrs_fails_the_split(self):
+        records = guide_pull() + [note(150000, ARKOS, "lk.valkyr", tag("dps", VALKYR_A)),
+                                  note(155000, SHIV, "lk.valkyr", tag("dps", VALKYR_B))]
+        self.assertIn("    valkyr split  0 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_due_phase_three_lust_fails(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 32182)]
+        out = printed(lk.show_guide, load(records))
+        self.assertIn("    lust          phase one none; phase three none, due from 6:05.000"
+                      "  [phase one, phase three once due]  FAIL\n", out)
+
+    def test_not_in_summary(self):
+        self.assertNotIn("guide", lk.SUMMARY)
 
 
 class EveryView(unittest.TestCase):

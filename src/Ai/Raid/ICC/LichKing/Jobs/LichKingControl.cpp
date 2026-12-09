@@ -7,6 +7,7 @@
 #include "LichKingControl.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -16,7 +17,9 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -31,10 +34,18 @@ namespace
 constexpr int32 STUN_NEXT_MS = 500;
 constexpr uint32 STUN_STALE_MS = 1500;
 constexpr uint32 STUN_RETRY_MS = 2000;
+constexpr size_t CAST_STUNNERS = 2;
 constexpr uint32 SPELL_GNAW = 47481;
 constexpr uint32 SPELL_INTIMIDATION = 19577;
 constexpr uint32 SPELL_INTIMIDATION_STUN = 24394;
 constexpr float MELEE_SPELL_RANGE = 5.0f;
+
+enum class StunNeed : uint8
+{
+    None,
+    Cast,
+    Chain
+};
 
 struct ControlSpell
 {
@@ -80,7 +91,7 @@ bool StunLands(Unit* target, SpellInfo const* info)
            target->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) < DIMINISHING_LEVEL_IMMUNE;
 }
 
-uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell const& entry, bool stun)
+uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell const& entry, bool stun, bool now)
 {
     if (entry.cls && entry.cls != member->getClass())
         return 0;
@@ -90,19 +101,19 @@ uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell 
     if (!info || (stun && !StunLands(target, info)) || (!stun && target->IsImmunedToSpell(info)) ||
         (info->NeedsComboPoints() && !member->GetComboPoints(target)) ||
         !InReach(member, target, info, entry.frontal) || !member->IsWithinLOSInMap(target) ||
-        !ai->CanCastSpell(spellId, target))
+        (now && !ai->CanCastSpell(spellId, target)))
         return 0;
 
     return spellId;
 }
 
-uint32 ReadyIntimidation(PlayerbotAI* ai, Player* member, Unit* target)
+uint32 ReadyIntimidation(PlayerbotAI* ai, Player* member, Unit* target, bool now)
 {
     Pet* pet = member->GetPet();
     SpellInfo const* info = KnownReady(member, SPELL_INTIMIDATION);
     SpellInfo const* stun = sSpellMgr->GetSpellInfo(SPELL_INTIMIDATION_STUN);
     if (!pet || !pet->IsAlive() || !info || !stun || !pet->IsWithinMeleeRange(target) || !StunLands(target, stun) ||
-        !ai->CanCastSpell(SPELL_INTIMIDATION, member))
+        (now && !ai->CanCastSpell(SPELL_INTIMIDATION, member)))
         return 0;
 
     return SPELL_INTIMIDATION;
@@ -119,6 +130,44 @@ uint32 ReadyGnaw(Player* member, Unit* target)
     return SPELL_GNAW;
 }
 
+uint32 ReadyStun(Player* member, Unit* target, bool now, bool intimidation)
+{
+    PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!ai || !member->IsAlive() || !target->IsAlive())
+        return 0;
+
+    for (ControlSpell const& entry : STUN_SPELLS)
+        if (uint32 const spellId = ReadyControl(ai, member, target, entry, true, now))
+            return spellId;
+
+    if (intimidation && member->getClass() == CLASS_HUNTER)
+        return ReadyIntimidation(ai, member, target, now);
+
+    if (member->getClass() == CLASS_DEATH_KNIGHT)
+        return ReadyGnaw(member, target);
+
+    return 0;
+}
+
+uint32 GcdLeftMs(Player* member, uint32 spellId)
+{
+    SpellInfo const* info = spellId == SPELL_GNAW ? nullptr : sSpellMgr->GetSpellInfo(spellId);
+    return info ? member->GetSpellHistory()->GetRemainingGlobalCooldown(info) : 0;
+}
+
+bool Casting(Player* member)
+{
+    Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return (spell && spell->getState() == SPELL_STATE_PREPARING) || member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+}
+
+void BreakCast(Player* member)
+{
+    if (Casting(member))
+        if (PlayerbotAI* ai = GET_PLAYERBOT_AI(member))
+            ai->RequestSpellInterrupt();
+}
+
 int32 StunRemainingMs(Unit* unit)
 {
     int32 longest = 0;
@@ -132,7 +181,7 @@ int32 StunRemainingMs(Unit* unit)
     return longest;
 }
 
-uint32 TranquilizeFor(Player* hunter, Unit* add)
+uint32 TranquilizeKnown(Player* hunter, Unit* add)
 {
     PlayerbotAI* ai = GET_PLAYERBOT_AI(hunter);
     if (!ai || hunter->getClass() != CLASS_HUNTER)
@@ -140,63 +189,106 @@ uint32 TranquilizeFor(Player* hunter, Unit* add)
 
     uint32 const spellId = SpellIdOf(ai, "tranquilizing shot");
     SpellInfo const* info = KnownReady(hunter, spellId);
-    if (!info || !InReach(hunter, add, info, false) || !hunter->IsWithinLOSInMap(add) ||
-        !ai->CanCastSpell(spellId, add))
+    if (!info || !InReach(hunter, add, info, false) || !hunter->IsWithinLOSInMap(add))
         return 0;
 
     return spellId;
+}
+
+uint32 TranquilizeFor(Player* hunter, Unit* add)
+{
+    uint32 const spellId = TranquilizeKnown(hunter, add);
+    PlayerbotAI* ai = spellId ? GET_PLAYERBOT_AI(hunter) : nullptr;
+    return ai && ai->CanCastSpell(spellId, add) ? spellId : 0;
+}
+
+bool WantsTranquilize(AddInfo const& add) { return add.inCombat && (add.enraged || add.enraging); }
+
+bool Tranquilized(LkState const& st, ObjectGuid const& guid)
+{
+    for (auto const& entry : st.tranq)
+        if (entry.second == guid)
+            return true;
+
+    return false;
+}
+
+StunNeed NeedOf(LkState const& st, AddInfo const& add)
+{
+    if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.inCombat)
+        return StunNeed::None;
+
+    if (add.enraging)
+        return StunNeed::Cast;
+
+    return add.frenzied || (add.enraged && !Tranquilized(st, add.guid)) ? StunNeed::Chain : StunNeed::None;
 }
 }
 
 void AssignTranquilize(LkState& st, std::vector<Player*> const& members)
 {
-    st.tranq.clear();
     std::vector<Player*> hunters;
     for (Player* member : members)
         if (IsLkDutyBot(member) && member->getClass() == CLASS_HUNTER && !UnableToAct(member))
             hunters.push_back(member);
 
     std::sort(hunters.begin(), hunters.end(), IccGuidLess());
+    std::unordered_map<ObjectGuid, ObjectGuid> previous;
+    previous.swap(st.tranq);
+    if (hunters.empty())
+        return;
+
     std::unordered_set<ObjectGuid> busy;
-    for (AddInfo const& add : st.adds)
-    {
-        if (!add.enraged || !add.inCombat)
-            continue;
-
-        Creature* unit = hunters.empty() ? nullptr : ObjectAccessor::GetCreature(*hunters.front(), add.guid);
-        if (!unit)
-            continue;
-
-        Player* best = nullptr;
-        for (Player* hunter : hunters)
-            if (!busy.count(hunter->GetGUID()) && TranquilizeFor(hunter, unit) &&
-                (!best || hunter->GetExactDist(unit) < best->GetExactDist(unit)))
-                best = hunter;
-
-        if (best)
+    std::unordered_set<ObjectGuid> covered;
+    for (bool const keep : {true, false})
+        for (AddInfo const& add : st.adds)
         {
+            Creature* unit = WantsTranquilize(add) && !covered.count(add.guid)
+                                 ? ObjectAccessor::GetCreature(*hunters.front(), add.guid)
+                                 : nullptr;
+            if (!unit)
+                continue;
+
+            Player* best = nullptr;
+            for (Player* hunter : hunters)
+            {
+                auto const was = previous.find(hunter->GetGUID());
+                if (busy.count(hunter->GetGUID()) || (keep && (was == previous.end() || was->second != add.guid)) ||
+                    !TranquilizeKnown(hunter, unit))
+                    continue;
+
+                if (!best || hunter->GetExactDist(unit) < best->GetExactDist(unit))
+                    best = hunter;
+            }
+
+            if (!best)
+                continue;
+
             busy.insert(best->GetGUID());
+            covered.insert(add.guid);
             st.tranq[best->GetGUID()] = add.guid;
+            if (add.enraged)
+                BreakCast(best);
         }
-    }
 }
 
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
-    std::unordered_set<ObjectGuid> frenzied;
-    if (st.heroic && st.phase == IccLichKingPhaseId::One)
-        for (AddInfo const& add : st.adds)
-            if (add.entry == NPC_LK_SHAMBLING_HORROR && add.frenzied && add.inCombat)
-                frenzied.insert(add.guid);
+    std::unordered_map<ObjectGuid, StunNeed> needs;
+    for (AddInfo const& add : st.adds)
+        if (StunNeed const need = NeedOf(st, add); need != StunNeed::None)
+            needs[add.guid] = need;
 
     std::vector<ObjectGuid> dropped;
     for (auto const& [stunner, guid] : st.stun)
     {
         Player* member = PlayerOf(bot, stunner);
-        Creature* unit = frenzied.count(guid) ? ObjectAccessor::GetCreature(*bot, guid) : nullptr;
+        auto const need = needs.find(guid);
+        Creature* unit = need != needs.end() ? ObjectAccessor::GetCreature(*bot, guid) : nullptr;
         auto const since = st.stunSince.find(stunner);
         bool const stale = since == st.stunSince.end() || getMSTimeDiff(since->second, now) > STUN_STALE_MS;
-        if (!member || !unit || StunRemainingMs(unit) >= STUN_NEXT_MS || stale || !LkReadyStun(member, unit))
+        if (!member || !unit || StunRemainingMs(unit) >= STUN_NEXT_MS || stale ||
+            !ReadyStun(member, unit, false, need->second == StunNeed::Chain))
         {
             dropped.push_back(stunner);
             if (stale)
@@ -210,60 +302,88 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
         st.stunSince.erase(guid);
     }
 
-    if (frenzied.empty())
+    if (needs.empty())
         return;
 
     std::vector<Player*> stunners;
     for (Player* member : members)
-        if (IsLkDutyBot(member) && !UnableToAct(member))
+        if (IsLkDutyBot(member) && !UnableToAct(member) && member->GetGUID() != st.holder)
             stunners.push_back(member);
 
-    std::sort(stunners.begin(), stunners.end(), IccGuidLess());
-    std::vector<ObjectGuid> order(frenzied.begin(), frenzied.end());
-    std::sort(order.begin(), order.end());
-    for (ObjectGuid const& guid : order)
+    struct Pick
     {
-        bool covered = false;
-        for (auto const& entry : st.stun)
-            covered = covered || entry.second == guid;
+        Player* member;
+        bool healer;
+        bool casting;
+        uint32 waitMs;
+    };
 
-        Creature* unit = ObjectAccessor::GetCreature(*bot, guid);
-        if (covered || !unit || StunRemainingMs(unit) >= STUN_NEXT_MS)
+    for (AddInfo const& add : st.adds)
+    {
+        auto const need = needs.find(add.guid);
+        Creature* unit = need != needs.end() ? ObjectAccessor::GetCreature(*bot, add.guid) : nullptr;
+        if (!unit || StunRemainingMs(unit) >= STUN_NEXT_MS)
             continue;
 
+        bool const cast = need->second == StunNeed::Cast;
+        size_t const want = cast ? CAST_STUNNERS : 1;
+        size_t have = 0;
+        for (auto const& entry : st.stun)
+            have += entry.second == add.guid;
+
+        if (have >= want)
+            continue;
+
+        std::vector<Pick> picks;
         for (Player* member : stunners)
         {
             auto const tried = st.stunTried.find(member->GetGUID());
             if (st.stun.count(member->GetGUID()) ||
-                (tried != st.stunTried.end() && getMSTimeDiff(tried->second, now) < STUN_RETRY_MS) ||
-                !LkReadyStun(member, unit))
+                (tried != st.stunTried.end() && getMSTimeDiff(tried->second, now) < STUN_RETRY_MS))
                 continue;
 
-            st.stun[member->GetGUID()] = guid;
+            uint32 const spellId = ReadyStun(member, unit, false, !cast);
+            uint32 const waitMs = spellId ? GcdLeftMs(member, spellId) : 0;
+            if (spellId && (!cast || static_cast<int32>(waitMs) < add.enrageLeftMs))
+                picks.push_back({member, PlayerbotAI::IsHeal(member), Casting(member), waitMs});
+        }
+
+        std::sort(picks.begin(), picks.end(),
+                  [](Pick const& a, Pick const& b)
+                  {
+                      if (a.healer != b.healer)
+                          return !a.healer;
+                      if (a.casting != b.casting)
+                          return !a.casting;
+                      if (a.waitMs != b.waitMs)
+                          return a.waitMs < b.waitMs;
+                      return a.member->GetGUID() < b.member->GetGUID();
+                  });
+
+        for (size_t i = 0; i < picks.size() && have < want; ++i, ++have)
+        {
+            Player* member = picks[i].member;
+            st.stun[member->GetGUID()] = add.guid;
             st.stunSince[member->GetGUID()] = now;
-            break;
+            if (cast)
+                BreakCast(member);
         }
     }
 }
 
-uint32 LkReadyStun(Player* member, Unit* target)
+bool IsLkEnrageAnswered(LkState const& st, ObjectGuid const& guid)
 {
-    PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
-    if (!ai || !member->IsAlive() || !target->IsAlive())
-        return 0;
+    if (Tranquilized(st, guid))
+        return true;
 
-    for (ControlSpell const& entry : STUN_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, true))
-            return spellId;
+    for (auto const& entry : st.stun)
+        if (entry.second == guid)
+            return true;
 
-    if (member->getClass() == CLASS_HUNTER)
-        return ReadyIntimidation(ai, member, target);
-
-    if (member->getClass() == CLASS_DEATH_KNIGHT)
-        return ReadyGnaw(member, target);
-
-    return 0;
+    return false;
 }
+
+uint32 LkReadyStun(Player* member, Unit* target) { return ReadyStun(member, target, true, true); }
 
 uint32 LkReadySlow(Player* member, Unit* target)
 {
@@ -272,7 +392,7 @@ uint32 LkReadySlow(Player* member, Unit* target)
         return 0;
 
     for (ControlSpell const& entry : SLOW_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, false))
+        if (uint32 const spellId = ReadyControl(ai, member, target, entry, false, true))
             return spellId;
 
     return 0;
@@ -324,7 +444,7 @@ Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId)
 
     auto const itr = st->stun.find(bot->GetGUID());
     Unit* add = itr != st->stun.end() ? FoeOf(bot, itr->second) : nullptr;
-    if (!add)
+    if (!add || StunRemainingMs(add) >= STUN_NEXT_MS)
         return nullptr;
 
     spellId = LkReadyStun(bot, add);

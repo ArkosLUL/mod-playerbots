@@ -6,7 +6,7 @@
     the_lich_king.py <file> --tanks        tank roles, taunts by rule, the brake, tank buttons, human calls
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
-    the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns
+    the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
@@ -21,13 +21,14 @@
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
     the_lich_king.py <file> --cheats       this encounter's cheat uses
+    the_lich_king.py <file> --guide        one line per guide tactic: its measured value against a stated threshold
 
 What the generic views miss here:
 
 - **`lk.phase` is his script's own state**, per bot: `winter1` and `winter2` from his turn to passive
   at 70% and 40% until he turns aggressive after the Quake, `frostmourne` for a bot in heroic's
   Harvest Souls, `outro` once combat is disallowed at 10%. The banner names silent keys only for the
-  phases the pull reached, spares `lk.trap`, `lk.stun`, `lk.siphon` and `lk.bombdodge` off heroic and
+  phases the pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and
   `lk.harvest` on it, and never names `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound` or
   `lk.sharedslot`, which no code writes.
 - **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer standing in for the
@@ -81,6 +82,18 @@ What the generic views miss here:
   living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest`, phase
   one's shield window before each Infest, and the shields priests cast on members inside it.
   `--summary` prints it.
+- **`--guide` measures each video guide tactic off casts, auras and snapshots**, never off the probes
+  that order it: each Enrage cut short in its 1 s cast (the Shambling's snapshot cast ends before 850 ms,
+  it still alive), else Tranquilized or stunned while it lasts, gone, or open; each Soul Reaper on a
+  member followed within 3 s by his target on another `lk.tank` tank, and an external (Pain
+  Suppression, Hand of Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
+  one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
+  Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
+  three once Sated, the phase's start and every Raging Spirit seen by then are past; the first holder's
+  class; per Val'kyr wave (`lk.valkyr` calls 20 s apart start a new one) whether the melee and the
+  ranged each shared one Val'kyr at every moment held 1 s; deaths in phase two whose last snapshot
+  sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
+  snapshot at 41% in phase two; and his median distance from C in phase three. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -109,7 +122,7 @@ WINTERS = ("winter1", "winter2")
 HEROIC = (2, 3)
 # IccInstanceState members that no code writes
 UNUSED_KEYS = frozenset({"lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot"})
-HEROIC_ONLY = frozenset({"lk.trap", "lk.stun", "lk.siphon", "lk.bombdodge"})
+HEROIC_ONLY = frozenset({"lk.trap", "lk.siphon", "lk.bombdodge"})
 NORMAL_ONLY = frozenset({"lk.harvest"})
 # the phases a key's duty runs in; a key missing here runs in all of them
 KEY_PHASES = {
@@ -125,6 +138,8 @@ KEY_PHASES = {
     "lk.cure": frozenset({"one"}),
     "lk.enrage": frozenset({"one"}),
     "lk.stun": frozenset({"one"}),
+    "lk.cover": frozenset({"one", "two"}),
+    "lk.external": frozenset({"two", "three"}),
     "lk.trap": frozenset({"one"}),
     "lk.silence": frozenset(WINTERS),
     "lk.stack": frozenset({"two", "three", "frostmourne"}),
@@ -197,6 +212,38 @@ REDIRECT_PROCS = {35079: ("Misdirection", 4000), 57933: ("Tricks of the Trade", 
 REDIRECT_LEAD_MS = 500
 REDIRECT_TAIL_MS = 1500
 TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
+SNAP_CASTING = 10
+LK_CENTRE = (503.63, -2124.66)
+CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
+               8: "mage", 9: "warlock", 11: "druid"}
+ENRAGE_CAST_MS = 1000
+ENRAGE_STOPPED_MS = 850
+ENRAGE_MS = 5000
+ENRAGE_TEN_NORMAL_MS = 6000
+ENRAGE_GONE_MS = 1500
+ENRAGE_SHOT_SLACK_MS = 300
+CONTROL_NAMES = frozenset({"Hammer of Justice", "Concussion Blow", "Bash", "Kidney Shot", "Shockwave", "Holy Wrath",
+                           "Shadowfury", "War Stomp", "Intimidation", "Gnaw"})
+SOUL_REAPER = (69409, 73797, 73798, 73799)
+REAPER_HIT_MS = 5000
+REAPER_SWAP_MS = 3000
+EXTERNAL_LEAD_MS = 1000
+REAPER_EXTERNALS = {33206: "Pain Suppression", 6940: "Hand of Sacrifice", 47788: "Guardian Spirit"}
+EXTERNAL_SHARE = (2, 3)
+COVER_NAMES = frozenset({"Aura Mastery", "Divine Sacrifice", "Anti-Magic Zone", "Divine Hymn", "Tranquility"})
+COVER_LEAD_MS = 1500
+COVER_LATE_MS = 1500
+RETURN_LEAD_MS = 1000
+RETURN_LATE_MS = 2500
+LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
+SATED_MS = 600000
+VALKYR_WAVE_MS = 20000
+VALKYR_SETTLE_MS = 1000
+FLOOR_Z = 835.0
+DROP_REACH_YD = 60.0
+PUSH_PCT = 41
+PUSH_GRACE_MS = 500
+SIDE_MIN_YD = 28.0
 
 
 def mine(trace: Trace) -> bool:
@@ -548,10 +595,7 @@ def show_adds(trace: Trace) -> None:
     frenzies = cast_count(trace, FRENZY)
     print(f"  Shambling Enrage {enrages} time(s), Tranquilizing Shot cast {shots} time(s), Frenzy {frenzies} time(s)")
     show_duty(trace, "lk.enrage", "Enrage calls, the Shamblings", ruled=False)
-    if not heroic(trace) and "lk.stun" not in emitted_keys(trace):
-        print("  lk.stun: Frenzy is heroic only")
-        return
-    show_duty(trace, "lk.stun", "Frenzy stuns called, the units", ruled=False)
+    show_duty(trace, "lk.stun", "stuns called on an Enrage cast, an unanswered Enrage or Frenzy, the units", ruled=False)
 
 
 def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
@@ -1345,12 +1389,352 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def phase_at(steps: list[tuple[str, int, int]], when: int) -> str:
+    """The lk.phase value of the step running at `when`, `?` before the first."""
+    current = "?"
+    for value, start, _ in steps:
+        if start > when:
+            break
+        current = value
+    return current
+
+
+def samples_of(trace: Trace, entry: int) -> list[tuple[int, list]]:
+    """`(t, row)` per snapshot row of a unit of `entry`, in time order."""
+    return [(rec["t"], row) for rec in trace.of("snap") for row in rec.get("u", [])
+            if trace.entries.get(row[0]) == entry]
+
+
+def last_seen(trace: Trace, entry: int) -> dict[int, int]:
+    out: dict[int, int] = {}
+    for when, row in samples_of(trace, entry):
+        out[row[0]] = when
+    return out
+
+
+def class_of(trace: Trace, guid: int) -> str:
+    for member in trace.header.get("roster", []):
+        if member["g"] == guid:
+            cls = member.get("c")
+            return CLASS_NAMES.get(cls, str(cls)) if isinstance(cls, int) else str(cls)
+    return "?"
+
+
+def median(values: list) -> float:
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def enrage_rows(trace: Trace) -> list[dict]:
+    """Per Shambling Enrage cast: `t`, `unit`, `outcome` (`stopped` when its cast ended early with the
+    Shambling alive, `tranquilized`, `stunned` while enraged, `gone` before it could land, else `open`),
+    `lag` from the cast to the first Tranquilizing Shot, and `stun`, a stun cast on it during the cast."""
+    casting: dict[int, list[tuple[int, int]]] = {}
+    for when, row in samples_of(trace, SHAMBLING_HORROR):
+        casting.setdefault(row[0], []).append((when, row[SNAP_CASTING] if len(row) > SNAP_CASTING else 0))
+    seen = last_seen(trace, SHAMBLING_HORROR)
+    casts = trace.of("cast")
+    shots = [(rec["t"], rec.get("tgt")) for rec in casts if rec.get("sp") in TRANQUILIZING_SHOT]
+    stuns = [(rec["t"], rec.get("tgt")) for rec in casts
+             if trace.spells.get(rec.get("sp"), "") in CONTROL_NAMES
+             and trace.entries.get(rec.get("s")) != SHAMBLING_HORROR]
+    lasting = ENRAGE_TEN_NORMAL_MS if trace.header.get("diff") == 0 else ENRAGE_MS
+    rows = []
+    for rec in casts:
+        if rec.get("sp") not in ENRAGE:
+            continue
+        unit, start = rec.get("s"), rec["t"]
+        end = start + (rec.get("ct") or ENRAGE_CAST_MS)
+        stop = next((when for when, spell in casting.get(unit, []) if when > start and spell != rec["sp"]), None)
+        stopped = stop is not None and stop - start < ENRAGE_STOPPED_MS and seen.get(unit, 0) > stop
+        shot = next((when for when, target in shots
+                     if target == unit and start <= when <= end + lasting + ENRAGE_SHOT_SLACK_MS), None)
+        stunned = any(target == unit and end <= when <= end + lasting for when, target in stuns)
+        if stopped:
+            outcome = "stopped"
+        elif shot is not None:
+            outcome = "tranquilized"
+        elif stunned:
+            outcome = "stunned"
+        elif seen.get(unit, 0) < end + ENRAGE_GONE_MS:
+            outcome = "gone"
+        else:
+            outcome = "open"
+        rows.append({"t": start, "unit": unit, "outcome": outcome, "lag": None if shot is None else shot - start,
+                     "stun": any(target == unit and start <= when <= end for when, target in stuns)})
+    return rows
+
+
+def guide_enrage(trace: Trace) -> tuple[str, bool | None]:
+    rows = enrage_rows(trace)
+    if not rows:
+        return "no Enrage cast", None
+    outcomes = collections.Counter(row["outcome"] for row in rows)
+    lags = [row["lag"] for row in rows if row["outcome"] == "tranquilized"]
+    lag = f" (median {median(lags) / 1000:.1f} s)" if lags else ""
+    stunned = sum(row["stun"] for row in rows if row["outcome"] == "stopped")
+    return (f"{len(rows)} Enrages: stopped {outcomes['stopped']} ({stunned} with a stun cast in it), "
+            f"tranquilized {outcomes['tranquilized']}{lag}, stunned {outcomes['stunned']}, gone {outcomes['gone']}, "
+            f"open {outcomes['open']}"), outcomes["open"] == 0
+
+
+def tank_guids(trace: Trace) -> set[int]:
+    return {guid for guid, spans in spans_of(trace, "lk.tank").items()
+            if any(value in ("1", "2") for value, _, _ in spans)}
+
+
+def reaper_rows(trace: Trace) -> list[dict]:
+    """Per Soul Reaper on a roster member: `t`, `victim`, `swap` (his target a tank other than the victim
+    within REAPER_SWAP_MS), `spare` (another tank alive), `external` (its name, or None)."""
+    roster = roster_guids(trace)
+    tanks = tank_guids(trace)
+    targets = [(when, row[SNAP_VICTIM]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_VICTIM]
+    health: dict[int, list[tuple[int, float]]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in tanks and len(row) > SNAP_HEALTH:
+                health.setdefault(row[0], []).append((rec["t"], row[SNAP_HEALTH]))
+
+    def alive(tank: int, when: int) -> bool:
+        rows = health.get(tank, [])
+        index = bisect.bisect_right(rows, (when, math.inf)) - 1
+        return index >= 0 and rows[index][1] > 0
+
+    auras = trace.of("aura")
+    externals = [(rec["t"], rec.get("d"), REAPER_EXTERNALS[rec["sp"]]) for rec in auras
+                 if rec.get("sp") in REAPER_EXTERNALS and not rec.get("r")]
+    rows = []
+    last: dict[int, int] = {}
+    for rec in auras:
+        victim, when = rec.get("d"), rec["t"]
+        if rec.get("sp") not in SOUL_REAPER or rec.get("r") or victim not in roster:
+            continue
+        if when - last.get(victim, -REAPER_HIT_MS) < REAPER_HIT_MS:
+            continue
+        last[victim] = when
+        rows.append({
+            "t": when, "victim": victim,
+            "swap": any(when < stamp <= when + REAPER_SWAP_MS and target != victim and target in tanks
+                        for stamp, target in targets),
+            "spare": any(tank != victim and alive(tank, when) for tank in tanks),
+            "external": next((name for stamp, member, name in externals
+                              if member == victim and when - EXTERNAL_LEAD_MS <= stamp <= when + REAPER_HIT_MS),
+                             None),
+        })
+    return rows
+
+
+def guide_reaper_swap(trace: Trace) -> tuple[str, bool | None]:
+    rows = [row for row in reaper_rows(trace) if row["spare"]]
+    if not rows:
+        return "no Soul Reaper with a second tank alive", None
+    swapped = sum(row["swap"] for row in rows)
+    return f"swapped on {swapped} of {len(rows)} Soul Reapers within {REAPER_SWAP_MS // 1000} s", swapped == len(rows)
+
+
+def guide_reaper_external(trace: Trace) -> tuple[str, bool | None]:
+    rows = reaper_rows(trace)
+    if not rows:
+        return "no Soul Reaper", None
+    used = collections.Counter(row["external"] for row in rows if row["external"])
+    covered = sum(used.values())
+    called = len(notes(trace, "lk.external"))
+    return (f"{covered} of {len(rows)} Soul Reapers with an external ({counted(used)}); {called} lk.external note(s)",
+            covered * EXTERNAL_SHARE[1] >= len(rows) * EXTERNAL_SHARE[0])
+
+
+def cover_rows(trace: Trace) -> list[dict]:
+    """Per Infest cast in phases one and two: `t` and `covers`, the raid cooldowns cast round its landing."""
+    steps = icc.phase_steps(trace)
+    covers = casts_named(trace, COVER_NAMES)
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in INFEST or phase_at(steps, rec["t"]) not in ("one", "two"):
+            continue
+        land = rec["t"] + (rec.get("ct") or INFEST_CAST_MS)
+        rows.append({"t": rec["t"], "covers": [name for when, _, name in covers
+                                               if land - COVER_LEAD_MS <= when <= land + COVER_LATE_MS]})
+    return rows
+
+
+def guide_infest_cover(trace: Trace) -> tuple[str, bool | None]:
+    rows = cover_rows(trace)
+    if not rows:
+        return "no Infest in phases one and two", None
+    covered = [row for row in rows if row["covers"]]
+    used = collections.Counter(row["covers"][0] for row in covered)
+    elected = len(notes(trace, "lk.cover"))
+    return (f"{len(covered)} of {len(rows)} Infests with a raid cooldown ({counted(used)}); "
+            f"{elected} lk.cover note(s)"), len(covered) * 2 >= len(rows)
+
+
+def guide_return_cover(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    returns = [start for (before, _, _), (after, start, _) in zip(steps, steps[1:])
+               if before == "frostmourne" and after != "frostmourne"]
+    if not returns:
+        return "no return from Frostmourne", None
+    covers = casts_named(trace, COVER_NAMES)
+    covered = sum(any(start - RETURN_LEAD_MS <= when <= start + RETURN_LATE_MS for when, _, _ in covers)
+                  for start in returns)
+    return f"{covered} of {len(returns)} returns with a raid cooldown", covered == len(returns)
+
+
+def guide_lust(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    lusts = [when for when, _, _ in casts_named(trace, LUST_NAMES)]
+    first = [when for when in lusts if phase_at(steps, when) == "one"]
+    threes = [(start, stop) for value, start, stop in steps if value == "three"]
+    said = f"phase one {'at ' + clock(first[0]) if first else 'none'}"
+    if not threes:
+        return said + "; phase three not reached", bool(first)
+    start, stop = threes[0][0], threes[-1][1]
+    born: dict[int, int] = {}
+    for stamp, row in samples_of(trace, RAGING_SPIRIT):
+        born.setdefault(row[0], stamp)
+    spirits = [when for unit, when in last_seen(trace, RAGING_SPIRIT).items() if born[unit] <= start]
+    due = max([start, *spirits, *(when + SATED_MS for when in lusts if when < start)])
+    late = [when for when in lusts if when >= start and phase_at(steps, when) == "three"]
+    if late:
+        return said + f"; phase three at {clock(late[0])}", bool(first)
+    if due >= stop:
+        return said + f"; phase three none, not due before {clock(due)}", bool(first)
+    return said + f"; phase three none, due from {clock(due)}", False
+
+
+def guide_tanks(trace: Trace) -> tuple[str, bool | None]:
+    firsts: dict[str, tuple[int, int]] = {}
+    for guid, spans in spans_of(trace, "lk.tank").items():
+        for value, start, _ in spans:
+            if value in ("1", "2") and (value not in firsts or start < firsts[value][0]):
+                firsts[value] = (start, guid)
+    if "1" not in firsts:
+        return "lk.tank never named a holder", None
+    holder = firsts["1"][1]
+    free = firsts["2"][1] if "2" in firsts else None
+    said = f"first holder {icc.who(trace, holder)} ({class_of(trace, holder)})"
+    if free is not None:
+        said += f", free tank {icc.who(trace, free)} ({class_of(trace, free)})"
+    tanks = tank_guids(trace)
+    other = any(class_of(trace, tank) != "paladin" for tank in tanks)
+    return said, class_of(trace, holder) != "paladin" or not other
+
+
+def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
+    """lk.valkyr's dps and round spans, `(start, stop, rule, bot, valkyr)`, grouped by wave."""
+    spans = []
+    for guid, held in spans_of(trace, "lk.valkyr").items():
+        for value, start, stop in held:
+            rule, _, word = value.partition(" ")
+            if rule in ("dps", "round") and word:
+                spans.append((start, stop, rule, guid, unit_of(trace, word) or word))
+    waves: list[list] = []
+    for span in sorted(spans, key=lambda span: span[0]):
+        if not waves or span[0] - waves[-1][0][0] > VALKYR_WAVE_MS:
+            waves.append([])
+        waves[-1].append(span)
+    return waves
+
+
+def wave_split(trace: Trace, wave: list) -> bool:
+    """Whether, at every settled moment of the wave, the melee bots shared one Val'kyr and the ranged
+    bots one."""
+    stamps = sorted({stamp for start, stop, *_ in wave for stamp in (start, stop)})
+    for low, high in zip(stamps, stamps[1:]):
+        if high - low < VALKYR_SETTLE_MS:
+            continue
+        middle = (low + high) // 2
+        current = {(trace.role(bot), valkyr) for start, stop, _, bot, valkyr in wave if start <= middle < stop}
+        for role in ("melee", "ranged"):
+            if len({valkyr for kind, valkyr in current if kind == role}) > 1:
+                return False
+    return True
+
+
+def guide_valkyr_split(trace: Trace) -> tuple[str, bool | None]:
+    waves = valkyr_waves(trace)
+    if not waves:
+        return "lk.valkyr dealt no bucket", None
+    split = sum(wave_split(trace, wave) for wave in waves)
+    return f"{split} of {len(waves)} waves with melee on one Val'kyr and ranged on one", split == len(waves)
+
+
+def guide_valkyr_drops(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    if "two" not in {value for value, _, _ in steps}:
+        return "phase two not reached", None
+    roster = roster_guids(trace)
+    rows: dict[int, list] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in roster:
+                rows.setdefault(row[0], []).append((rec["t"], row))
+    dropped = []
+    for rec in trace.of("death"):
+        if phase_at(steps, rec["t"]) != "two":
+            continue
+        before = [row for when, row in rows.get(rec.get("g"), []) if when <= rec["t"]]
+        if before and (before[-1][3] < FLOOR_Z
+                       or math.hypot(before[-1][1] - LK_CENTRE[0], before[-1][2] - LK_CENTRE[1]) > DROP_REACH_YD):
+            dropped.append(rec.get("g"))
+    names = f" ({icc.named(trace, set(dropped))})" if dropped else ""
+    return f"{len(dropped)} died off the platform in phase two{names}", not dropped
+
+
+def guide_push(trace: Trace) -> tuple[str, bool | None]:
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    health = [(when, row[SNAP_HEALTH]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_HEALTH]
+    for start, stop in twos:
+        low = next((when for when, pct in health if start <= when < stop and pct <= PUSH_PCT), None)
+        if low is None:
+            continue
+        held = {bot for wave in valkyr_waves(trace) for begin, end, _, bot, _ in wave
+                if trace.role(bot) in ("melee", "ranged") and begin < stop and end > low + PUSH_GRACE_MS}
+        return (f"{PUSH_PCT}% at {clock(low)}, phase two over {(stop - low) / 1000:.1f} s later; "
+                f"{len(held)} DPS still on a Val'kyr after it"), not held
+    return f"phase two never reached {PUSH_PCT}%", None
+
+
+def guide_side(trace: Trace) -> tuple[str, bool | None]:
+    threes = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "three"]
+    yards = [math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1]) for when, row in samples_of(trace, THE_LICH_KING)
+             if any(start <= when < stop for start, stop in threes)]
+    if not yards:
+        return "phase three not reached", None
+    return f"him a median {median(yards):.1f} yd from C in phase three", median(yards) >= SIDE_MIN_YD
+
+
+GUIDE = (
+    ("enrage", "open 0", guide_enrage),
+    ("reaper swap", "every one", guide_reaper_swap),
+    ("reaper cover", "two thirds", guide_reaper_external),
+    ("infest cover", "half", guide_infest_cover),
+    ("return cover", "every one", guide_return_cover),
+    ("lust", "phase one, phase three once due", guide_lust),
+    ("tanks", "no paladin holder beside another tank", guide_tanks),
+    ("valkyr split", "every wave", guide_valkyr_split),
+    ("valkyr drops", "0", guide_valkyr_drops),
+    ("push", f"no bucket after {PUSH_PCT}%", guide_push),
+    ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
+)
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  one line per guide tactic: what the pull did [the threshold] PASS, FAIL, or - where it never got there")
+    for name, threshold, measure in GUIDE:
+        value, ok = measure(trace)
+        verdict = "-" if ok is None else "PASS" if ok else "FAIL"
+        print(f"    {name:<13} {value}  [{threshold}]  {verdict}")
+
+
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
     ("tanks", "tank roles, taunts by rule, the brake, tank buttons, human calls", show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
-    ("adds", "Shamblings: Enrage and Tranquilizing Shot, the Frenzy stuns", show_adds),
+    ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds",
      show_shamblings),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
@@ -1371,6 +1755,7 @@ SECTIONS = (
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")
 

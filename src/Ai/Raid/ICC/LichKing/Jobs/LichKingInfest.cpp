@@ -7,13 +7,20 @@
 #include "LichKingInfest.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <iterator>
+#include <utility>
+#include <vector>
 
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidDefensive.h"
 #include "Spell.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccLichKing
@@ -27,6 +34,54 @@ constexpr uint32 INFEST_EVERY_MS = 22500;
 constexpr uint32 INFEST_CAST_MS = 2000;
 constexpr uint32 SHIELD_LEAD_MS = 8000;
 constexpr uint32 INFEST_LATE_MS = 5000;
+constexpr int32 COVER_LEAD_MS = 1000;
+constexpr int32 COVER_LATE_MS = 1500;
+constexpr int32 SAME_HIT_MS = 1000;
+constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr uint32 SPELL_ANTI_MAGIC_ZONE_AURA = 50461;
+constexpr uint32 SPELL_SHADOW_RESISTANCE_AURA = 19876;
+constexpr uint32 COVER_MIN_INSIDE = 3;
+constexpr RaidCover COVERS[] = {RaidCover::AuraMastery, RaidCover::DivineSacrifice, RaidCover::AntiMagicZone,
+                                RaidCover::DivineHymn, RaidCover::Tranquility};
+
+int32 MsFrom(uint32 from, uint32 now) { return static_cast<int32>(now - from); }
+
+bool CoverReady(Player* member, RaidCover cover, std::vector<Player*> const& members)
+{
+    PlayerbotAI* ai = member->IsAlive() && !UnableToAct(member) ? GET_PLAYERBOT_AI(member) : nullptr;
+    uint32 const spellId = ai ? RaidCoverSpellId(ai, cover) : 0;
+    if (!spellId || !KnownReady(member, spellId))
+        return false;
+
+    switch (cover)
+    {
+        case RaidCover::AuraMastery:
+            return member->GetAuraOfRankedSpell(SPELL_SHADOW_RESISTANCE_AURA, member->GetGUID()) != nullptr;
+        case RaidCover::DivineSacrifice:
+            return RaidHasDivineGuardian(member) && member->GetHealthPct() >= SACRIFICE_MIN_PCT;
+        case RaidCover::AntiMagicZone:
+        {
+            SpellInfo const* zone = sSpellMgr->GetSpellInfo(SPELL_ANTI_MAGIC_ZONE_AURA);
+            float const radius = zone ? zone->Effects[EFFECT_0].CalcRadius() : 0.0f;
+            return static_cast<uint32>(std::count_if(members.begin(), members.end(),
+                                                     [member, radius](Player* other)
+                                                     { return member->GetExactDist(other) <= radius; })) >=
+                   COVER_MIN_INSIDE;
+        }
+        default:
+            return true;
+    }
+}
+
+void DropCovers(LkState& st)
+{
+    std::vector<ObjectGuid> held;
+    for (auto const& entry : st.cover)
+        held.push_back(entry.first);
+
+    for (ObjectGuid const& guid : held)
+        st.cover.erase(guid);
+}
 
 Spell* InfestCast(Creature* boss)
 {
@@ -63,6 +118,83 @@ void UpdateInfest(LkState& st, Creature* boss, uint32 now)
         st.infestMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - cast->GetCastTimeRemaining()));
 
     st.infest = static_cast<uint8>(ShieldWindow(st, now));
+}
+
+void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now)
+{
+    uint32 hitFor = 0;
+    uint32 landMs = 0;
+    bool const infestPhase = st.phase == IccLichKingPhaseId::One || st.phase == IccLichKingPhaseId::Two;
+    if (infestPhase && st.infestMs && MsFrom(st.infestMs, now) <= static_cast<int32>(INFEST_CAST_MS) + COVER_LATE_MS)
+    {
+        hitFor = st.infestMs;
+        landMs = st.infestMs + INFEST_CAST_MS;
+    }
+    else if (st.returnMs && MsFrom(st.returnMs, now) <= COVER_LATE_MS)
+    {
+        hitFor = st.returnMs;
+        landMs = st.returnMs;
+    }
+
+    if (!hitFor)
+    {
+        st.coverFor = 0;
+        DropCovers(st);
+        return;
+    }
+
+    if (st.coverFor && std::abs(MsFrom(st.coverFor, hitFor)) < SAME_HIT_MS)
+        return;
+
+    st.coverFor = hitFor;
+    st.coverLandMs = landMs;
+    DropCovers(st);
+    for (size_t step = 0; step < std::size(COVERS); ++step)
+    {
+        size_t const i = (st.coverNext + step) % std::size(COVERS);
+        bool const channel = IsRaidCoverChannel(COVERS[i]);
+        Player* best = nullptr;
+        auto const rank = [channel](Player* member)
+        { return std::make_pair(channel && !PlayerbotAI::IsHeal(member), member->GetGUID()); };
+        for (Player* member : members)
+            if (IsLkDutyBot(member) && CoverReady(member, COVERS[i], members) && (!best || rank(member) < rank(best)))
+                best = member;
+
+        if (best)
+        {
+            st.cover[best->GetGUID()] = static_cast<uint8>(COVERS[i]);
+            st.coverNext = static_cast<uint8>((i + 1) % std::size(COVERS));
+            return;
+        }
+    }
+}
+
+RaidCover GetLkInfestCover(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsLkDutyBot(bot) || UnableToAct(bot))
+        return RaidCover::None;
+
+    auto const itr = st->cover.find(bot->GetGUID());
+    if (itr == st->cover.end())
+        return RaidCover::None;
+
+    RaidCover const cover = static_cast<RaidCover>(itr->second);
+    int32 const fromLand = MsFrom(st->coverLandMs, getMSTime());
+    int32 const lead = IsRaidCoverChannel(cover) ? 0 : COVER_LEAD_MS;
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (fromLand < -lead || fromLand > COVER_LATE_MS || !spellId || !KnownReady(bot, spellId) ||
+        !botAI->CanCastSpell(spellId, bot))
+        return RaidCover::None;
+
+    return cover;
+}
+
+bool IsLkCoverHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && (st->phase == IccLichKingPhaseId::One || st->phase == IccLichKingPhaseId::Two);
 }
 
 Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)

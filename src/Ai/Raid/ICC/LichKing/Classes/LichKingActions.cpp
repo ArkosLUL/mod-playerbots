@@ -18,6 +18,7 @@
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
+#include "RaidDefensive.h"
 #include "Spell.h"
 #include "Timer.h"
 
@@ -143,6 +144,30 @@ bool IccLichKingPlagueCureAction::Execute(Event /*event*/)
 bool IccLichKingPlagueWalkAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetLkPlagueWalk, MovementPriority::MOVEMENT_FORCED, true, true);
+}
+
+bool IccLichKingReaperExternalAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Unit* victim = GetLkReaperExternal(botAI, spellId);
+    return victim && botAI->CastSpell(spellId, victim);
+}
+
+bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetLkInfestCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
 }
 
 bool IccLichKingInfestShieldAction::Execute(Event /*event*/)

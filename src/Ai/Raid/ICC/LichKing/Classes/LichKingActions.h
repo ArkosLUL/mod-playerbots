@@ -89,6 +89,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingReaperExternalAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king reaper external";
+
+    IccLichKingReaperExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingInfestCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king infest cover";
+
+    IccLichKingInfestCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingInfestShieldAction : public Action
 {
 public:
