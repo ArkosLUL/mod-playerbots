@@ -224,6 +224,10 @@ which rewrote them after those docs were written.
     three tanks for Deathwhisper at 25, within the guides' ranges; 10-man stays
     two tanks and two healers. Deathwhisper's third tank has no side or door
     stand of its own yet.
+62. **Video guides** (2026-12-09): fold each boss's video guide into its
+    strategy, drop the dead code, and add observability that shows whether each
+    tactic happens (one lane per boss, `g-guides.PLAN.md`); then one window
+    for kill data and no polish rounds after it until the user says.
 
 ## Facts
 
