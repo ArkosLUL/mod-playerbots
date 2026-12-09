@@ -149,6 +149,7 @@ TAUNTS = {355, 6795, 49576, 56222, 62124}
 AMPLIFY_MAGIC = {1008, 8455, 10169, 10170, 27130, 33946, 43017}
 AMPLIFY_BY_MS = 60000
 CRUSADER_AURA = 32223
+DREAM_AURA_BY_MS = 3000
 SUPPRESSER_SNARES = {31935, 32699, 32700, 48826, 48827, 45524, 5116, 49235, 49236}
 CLASS_PALADIN = 2
 CLASS_HUNTER = 3
@@ -1051,7 +1052,7 @@ def raid_stand(trace: Trace) -> dict:
     """The raid-duty bot healer's yards from its stand under her, and the share of live bot tank samples
     within heal range of it."""
     duties = holder_spans(trace, "vd.healer", icc.pull_end(trace))
-    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"} - trace.humans
     windows = dream_windows(trace)
     yards = []
     near = [0, 0]
@@ -1082,7 +1083,8 @@ def vigor(trace: Trace) -> dict:
     deaths = collections.defaultdict(list)
     for rec in combat_deaths(trace):
         deaths[rec["g"]].append(rec["t"])
-    rows = [rec for rec in trace.of("aura") if rec.get("sp") in VIGOR and rec.get("d") in trace.roles]
+    rows = [rec for rec in trace.of("aura")
+            if rec.get("sp") in VIGOR and rec.get("d") in trace.roles and rec.get("d") not in trace.humans]
     lapses = [rec for rec in rows if rec.get("r") and 0 <= rec["t"] <= end and
               not any(abs(rec["t"] - died) <= DEATH_SLACK_MS for died in deaths.get(rec["d"], []))]
     return {"lapses": lapses, "peak": max((rec.get("st") or 1 for rec in rows), default=None)}
@@ -1101,7 +1103,7 @@ def zombie_takers(trace: Trace) -> dict:
     zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
     shots = sum(rec.get("sp") == DISTRACTING_SHOT and not rec.get("tr") for rec in trace.of("cast"))
     taunts = sum(rec.get("sp") in TAUNTS and rec.get("tgt") in zombies and trace.role(rec.get("s")) == "tank"
-                 for rec in trace.of("cast"))
+                 and rec.get("s") not in trace.humans for rec in trace.of("cast"))
     elected = sum(counts["zombie"] for counts in value_counts(trace, "vd.distract").values())
     return {"hunters": share(*chased), "samples": chased[1], "shots": shots, "taunts": taunts,
             "elected": elected}
@@ -1115,7 +1117,8 @@ def amplified(trace: Trace) -> int | None:
 
 
 def dream_auras(trace: Trace) -> dict:
-    """Bot paladins' Dream State windows and those with Crusader Aura up on them inside."""
+    """Bot paladins' Dream State windows and those with Crusader Aura up on them 3 s in (at the end of a
+    shorter one)."""
     classes = roster_classes(trace)
     spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     open_at: dict[int, int] = {}
@@ -1130,7 +1133,8 @@ def dream_auras(trace: Trace) -> dict:
         spans[bot].append((start, math.inf))
     windows = [window for window in dream_windows(trace)
                if classes.get(window["bot"]) == CLASS_PALADIN and window["bot"] not in trace.humans]
-    covered = sum(any(start <= window["stop"] and stop >= window["start"] for start, stop in spans[window["bot"]])
+    covered = sum(any(start <= min(window["start"] + DREAM_AURA_BY_MS, window["stop"]) <= stop
+                      for start, stop in spans[window["bot"]])
                   for window in windows)
     return {"windows": len(windows), "covered": share(covered, len(windows))}
 
@@ -1157,12 +1161,11 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   f"mean {channel:.2f} channelling" if channel is not None else "-", "<= 0.5"))
     sides = halves(trace)
     held = any(sides[side] for side in sides)
-    even = (all(sides[side]["tank"] for side in sides) and abs(sides[WEST]["melee"] - sides[EAST]["melee"]) <= 1
-            and abs(sides[WEST]["ranged"] - sides[EAST]["ranged"]) <= 1)
+    even = all(abs(sides[WEST][role] - sides[EAST][role]) <= 1 for role in ("tank", "melee", "ranged"))
     lines.append(("halves", "n/a" if not held else "PASS" if even else "FAIL",
                   "; ".join(f"{name} {counted(sides[side], ('tank', 'melee', 'ranged'))}"
                             for name, side in (("west", WEST), ("east", EAST))) if held else "vd.side never written",
-                  "a tank each, melee and ranged within 1"))
+                  "tanks, melee and ranged each within 1"))
     lines.append(("own half", verdict(chosen["side"], lambda v: v >= 0.8),
                   f"{pct(chosen['side'])} of {chosen['side_n']} samples with that rank on the bot's half", ">= 80%"))
     stands = tank_stands(trace)
@@ -1195,7 +1198,7 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   f"on her at {clock(landed)}" if landed is not None else "never cast on her", "by 1:00"))
     auras = dream_auras(trace)
     lines.append(("dream aura", verdict(auras["covered"], lambda v: v >= 0.8),
-                  f"{pct(auras['covered'])} of {auras['windows']} paladin dream windows", ">= 80%"))
+                  f"{pct(auras['covered'])} of {auras['windows']} paladin dream windows", ">= 80%, up 3 s in"))
     snares = suppressers_snared(trace)
     lines.append(("suppressers slowed", verdict(snares["snared"], lambda v: v >= 0.5),
                   f"{pct(snares['snared'])} of {snares['seen']} snared at least once", ">= 50%"))

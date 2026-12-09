@@ -274,6 +274,17 @@ bool SpotInHazard(VdState const& st, Player* bot, Position const& spot)
         if (hazard.first.GetExactDist2d(spot) < hazard.second)
             return true;
 
+    if (IsTankPlayer(bot))
+        return false;
+
+    for (Creature* abomination : Resolve(bot, st.abominations))
+    {
+        Unit* victim = abomination->GetVictim();
+        if (victim && victim != bot &&
+            InSpray(abomination, bot, spot, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_ARC_CLEAR))
+            return true;
+    }
+
     return false;
 }
 

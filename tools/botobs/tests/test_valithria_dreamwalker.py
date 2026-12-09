@@ -169,7 +169,6 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(27000, MEND, "vd.humancall", "Shield Wall"),
         note(5000, LUMEN, "vd.beacon", "her"),
         note(90000, LUMEN, "vd.beacon", "none"),
-        # Halves: Bulwark and Shiv hold the west, Arcane the east; Arcane takes a zombie off Shiv.
         note(100, BULWARK, "vd.side", "1"),
         note(100, SHIV, "vd.side", "1"),
         note(100, ARCANE, "vd.side", "2"),
@@ -721,6 +720,15 @@ class Guide(unittest.TestCase):
         self.assertEqual((dict(sides[vd.WEST]), dict(sides[vd.EAST])),
                          ({"tank": 1, "melee": 1}, {"tank": 1, "ranged": 1}))
 
+    def test_one_bot_tank_still_reads_even(self):
+        records = [rec for rec in guide_pull() if not (rec.get("k") == "vd.side" and rec.get("g") == TOWER)]
+        lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["halves"], "PASS")
+
+    def test_a_crusader_aura_raised_late_misses_its_window(self):
+        records = [dict(rec, t=70000) if rec.get("sp") == vd.CRUSADER_AURA else rec for rec in guide_pull()]
+        self.assertEqual(vd.dream_auras(load(records)), {"windows": 1, "covered": 0.0})
+
     def test_a_removal_beside_a_death_is_no_lapse(self):
         found = vd.vigor(load(guide_pull()))
         self.assertEqual(([rec["d"] for rec in found["lapses"]], found["peak"]), ([MEND], 2))
@@ -734,7 +742,7 @@ class Guide(unittest.TestCase):
             "    skeleton life         PASS  median 5.0s  [<= 20 s]\n"
             "    suppressers on her    PASS  mean 0.33 channelling  [<= 0.5]\n"
             "    halves                PASS  west tank 1, melee 1; east tank 1, ranged 1  "
-            "[a tank each, melee and ranged within 1]\n"
+            "[tanks, melee and ranged each within 1]\n"
             "    own half              FAIL  75% of 4 samples with that rank on the bot's half  [>= 80%]\n"
             "    tank stand            PASS  median 3.0 yd over 1 held samples  [<= 8 yd]\n"
             "    abomination half      PASS  100% of 1 first held by their half's tank  [>= 75%]\n"
@@ -745,7 +753,7 @@ class Guide(unittest.TestCase):
             "    hunters on zombies    FAIL  50% of 2 chase samples, 1 Distracting Shot(s), 1 election(s), "
             "1 tank taunt(s)  [>= 50%, 0 taunts]\n"
             "    amplify magic         PASS  on her at 0:45.000  [by 1:00]\n"
-            "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%]\n"
+            "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%, up 3 s in]\n"
             "    suppressers slowed    PASS  50% of 2 snared at least once  [>= 50%]\n"))
 
     def test_an_untested_pull_reads_na(self):

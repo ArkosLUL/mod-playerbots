@@ -49,7 +49,7 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   guid; one raid healer, never the last bot healer. The rest take portals, every wave at any stack
   count.
 - **Raid healer stand**: 5 yd from her toward the entrance, walked back to once 5 yd off unless the
-  spot sits in a column, burst or void; its generic reach to a far heal target is blocked, the 30 yd
+  spot sits in a column, burst, void or spray; its generic reach to a far heal target is blocked, the 30 yd
   floor staying within 40 yd of it.
 - **Portal healers**: each claims the nearest unclaimed pre-effect, walks to it and parks within 1 yd
   (back past 2.5); a Mana Void on the spot waits for the portal to open, an open portal is worth a
@@ -203,7 +203,8 @@ Removed:
 - Guide tactics left out: Aura Mastery on Crusader Aura (6 s on a 2 min cooldown), Lay on Hands on
   her (a flat heal of the paladin's own health), stuns on zombies (immune), healers flexing from
   hybrids (no respec), the 15 s portal re-entry wait (none on this core), the hunter pet parked in
-  her for Beacon and Holy Light (unverified, optional in the video).
+  her for Beacon and Holy Light (unverified, optional in the video), the sheet's two tank healers,
+  flex healer and second raid healer (the video's one raid healer kept).
 
 ## Test runs
 
@@ -297,12 +298,12 @@ and `--summary` adds the first three sections:
 - `--guide`: one line per guide tactic, its measured value and `PASS`, `FAIL` or `n/a` (untested)
   against the threshold in brackets: damage dealers' add samples on the first kind left in the kill
   order (75%+) and, with that rank on their half, on their own half (80%+); skeleton median life
-  (20 s or less); suppressers channelling on her, mean (0.5 or less); halves (a tank each, melee and
-  ranged within 1); bot tanks' median yards from their stand while an abomination's target (8 or
-  less) and abominations first held by their half's tank (75%+); the raid healer's median yards
-  from its stand (6 or less) and tank samples within 40 yd of it (90%+); every raid-duty healer a
-  Penance caster; Emerald Vigor or Twisted Nightmares removals on bots, those within 2 s of a death
-  aside (0), with the peak stacks; zombie chase samples on a hunter (50%+, no tank taunt at a
-  zombie), with Distracting Shots and `vd.distract` elections; Amplify Magic on her (by 1:00);
-  paladin bots' Dream State windows with Crusader Aura up (80%+); suppressers snared at least once
-  (50%+).
+  (20 s or less); suppressers channelling on her, mean (0.5 or less); halves (tanks, melee and
+  ranged each within 1); bot tanks' median yards from their stand while an abomination's target (8
+  or less) and abominations first held by their half's tank (75%+); the raid healer's median yards
+  from its stand (6 or less) and bot tank samples within 40 yd of it (90%+); every raid-duty healer
+  a Penance caster; Emerald Vigor or Twisted Nightmares removals on bots, those within 2 s of a
+  death aside (0), with the peak stacks; zombie chase samples on a hunter (50%+, no bot tank taunt
+  at a zombie), with Distracting Shots and `vd.distract` elections; Amplify Magic on her (by 1:00);
+  paladin bots' Dream State windows with Crusader Aura up 3 s in (80%+); suppressers snared at
+  least once (50%+).
