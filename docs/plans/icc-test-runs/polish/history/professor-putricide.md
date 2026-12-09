@@ -618,3 +618,85 @@ later with the first two kills. Recommended: keep it.
 (c) A fifth healer on 25H (decision 8): first deaths still sit at about
 1:05, but only 0-6 die before the transition, which kills the raid.
 Recommended: not yet; ask again with (a)'s result.
+
+## Round 9 (build `6e62e1cd2`)
+
+**Read:** the 25n (job 8) and 25h (job 9) window reports; all 60 traces
+through `--healers`, `--abom`, `--chases`, `--phases`, `--bursts`, `--reach`
+and the new `--transition`; the 60 of `b377e9b0b` through the same for the
+verdict; per pull deaths by the blow and phase, the first tank and healer
+deaths, healers alive and within heal distance of the tank in the 15 s
+before it.
+
+**Deaths by the blow,** per composition (60 wipes):
+
+- 25N A: Eruption 81, melee 51, Transformation 51, Expunged 41, Slime 33.
+- 25N B: melee 86, Eruption 83, Slime 34, Expunged 29, Transformation 27.
+- 25N C: Expunged 130, melee 54, Eruption 44, Bloat 29, Transformation 22.
+- 25H A: Expunged 118, Eruption 103, Bloat 37, Transformation 19, melee 18.
+- 25H B: Expunged 115, Eruption 72, Bloat 35, melee 27, Transformation 24.
+- 25H C: Eruption 99, Expunged 86, melee 41, Bloat 35, Transformation 30.
+
+**Stop rules:** 0 of 10 clean everywhere. Eruption stays stuck; Expunged
+Gas is picked a fourth time, which decision 54 waives.
+
+**Previous verdict (the clamp):** healers past 38.5 yd of the player he
+hits, up to the first tank death, 25N A 12.1% to 5.5%, B 10.5% to 6.2%, C
+10.1% to 6.1%; 25H A 9.7% to 3.4%, B 12.0% to 7.1%, C 13.1% to 7.1%, still
+57-93% staying (target under 5% and 3%, staying near 0). Tank deaths to
+his melee did not drop: 25N first tank death in P2 to his melee 21 of 30
+pulls (11), and in 12 of them all four healers were already dead (3 of 11
+on `b377e9b0b`, where the living healers spent 33-81% of the 15 s before it
+past heal distance in 5); 25H in P1 10 of 30 (8). Healers die earlier
+(first healer death 25N A 4:25 to 3:56, B 4:15 to 3:50) and more to
+eruptions (25N 15 to 48), mostly while staying. 25N eruption deaths 102 to
+208 and P3 reached 14 to 7, from one build: watched, not called. 25N
+Expunged Gas within a minute of the first tank death 134 to 61. Moving with
+the raid under 80% 25N 52-56% to 54-61%, 25H 49-55% to 48-57%.
+
+**Picked: Expunged Gas** (519), its 25H transition part, by decision 54.
+Over the 22 transition pulls, its first 50 s killed a median 25: Expunged
+Gas 246, Eruption 166, Bloat 59. Of its 100 chases, 67 ran unslowed and
+were caught 20 times (194 dead), 33 slowed and caught 4 (41). A ride was
+mounted at 85% in all 22, still at 80% in 14 with 0-100 energy, and every
+one exited 2-45 s after 80%, all but one before he resumed 40-51 s after
+it; each had spat the P1 ooze from 90 (22 spits before 80%).
+
+Root cause: `GetPpAbomPlan` spits the ooze from 90 at any phase
+(`PutricideAbomination.cpp` ooze pick, before this round) and exits once no
+puddle is left and no spit held, and the heroic transition drops no puddle
+to call a driver back.
+
+**Fix (decision 54):** `HeroicRideHeld` (`PutricideAbomination.cpp`): on
+heroic, from his 85% through P1 and, in P2, while he is passive, the rider
+never takes the no-puddle exit; `cloudsOnly` drops the ooze spit on heroic
+P1. The pickup exit (no tank holding him) still runs inside the hold, and
+the hold calls no fresh driver: a new abomination starts at 0. In the
+transition the old rule holds: cloud first, ooze from 90. Same code at 10H
+and 25H; normal unchanged. No shared code. Review: P2's first 2 s count as
+passive (`phase2Ms`), since he turns passive only on the first damage past
+80% and a scan between could drop the hold.
+
+**Reader:** `--transition` (his 85%, 80% and resuming, the ride at 85% and
+80% with its energy and end, P1 ooze spits, the first 50 s of chases and
+deaths). 48 tests pass; pb-check green.
+
+**Next window should show:** 25H `--transition` with a ride mounted from
+85% through his resuming in every transition pull, no ooze spit before 80%,
+45+ energy at 80% in most; more of the transition's chases slowed (33 of
+100) and fewer dead to unslowed catches (194); its first 50 s deaths under
+a median 25 and Expunged Gas there under 246. Watch 25H P1 eruption deaths
+(71: 18, 22, 31), the P1 ooze now unslowed, and Transformation deaths (73)
+with the ride up about 40 s longer. Also watch the clamp: 25N eruption
+deaths (208) and healers' eruption deaths while staying.
+
+**Question.** (a) Decision 54 on normal. On 25N 5 of 30 pulls lost 83 to
+Expunged Gas in the minute after the normal transition (iccn12, 6, 25, 21,
+24): the first ride spends 45 on the P1 ooze and 45 on the first P2 cloud
+(in iccn12 and 24 just before Tear Gas froze that chase), then exits under
+45 with no puddle, and the cloud's next chase runs unslowed (iccn12, 25,
+24) or with a new ride's spit 7.6 s late (iccn21). Options: (1) run
+decision 54 on normal too (hold from 85% until he resumes, about 20 s
+after 80%; no P1 ooze spit, which killed 1-2 on 25N in P1); (2) keep
+decision 24 on normal. Recommended: (1), by decision 30, since the
+mechanic exists on normal; `--transition` on 25N judges it.

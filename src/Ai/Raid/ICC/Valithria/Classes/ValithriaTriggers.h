@@ -154,4 +154,49 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaDistractTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria distract";
+
+    IccValithriaDistractTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaAmplifyTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria amplify";
+
+    IccValithriaAmplifyTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaDreamAuraTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria dream aura";
+
+    IccValithriaDreamAuraTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaTankStandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria tank stand";
+
+    IccValithriaTankStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaRaidStandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria raid stand";
+
+    IccValithriaRaidStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

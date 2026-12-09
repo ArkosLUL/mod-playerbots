@@ -25,6 +25,7 @@
 #include "ValithriaDream.h"
 #include "ValithriaHealers.h"
 #include "ValithriaKite.h"
+#include "ValithriaSides.h"
 #include "ValithriaStateWrite.h"
 #include "ValithriaTanks.h"
 
@@ -44,6 +45,7 @@ void Scan(VdState& st, Creature* valithria, uint32 now)
     st.adds.clear();
     st.zombies.clear();
     st.abominations.clear();
+    st.suppressers.clear();
     for (uint32 entry : ADD_ENTRIES)
     {
         std::list<Creature*> found;
@@ -61,6 +63,8 @@ void Scan(VdState& st, Creature* valithria, uint32 now)
             st.adds.push_back(add->GetGUID());
             if (entry == NPC_GLUTTONOUS_ABOMINATION)
                 st.abominations.push_back(add->GetGUID());
+            else if (entry == NPC_SUPPRESSER)
+                st.suppressers.push_back(add->GetGUID());
         }
     }
 
@@ -165,12 +169,14 @@ void TickVdEncounter(PlayerbotAI* botAI)
         st.scanMs = now;
         st.health = static_cast<uint8>(static_cast<uint32>(valithria->GetHealthPct()) / HEALTH_STEP * HEALTH_STEP);
         Scan(st, valithria, now);
+        LatchAddSides(st, bot, valithria);
         std::vector<Player*> const members = MembersOnMap(bot);
-        AssignSnares(st, bot, members);
+        AssignSnares(st, bot, valithria, members);
         UpdateKites(st, valithria, members);
         UpdateDream(st, bot, members, now);
         AssignKicks(st, bot, members);
         AssignFreedom(st, members);
+        AssignDistracts(st, bot, members);
         CallHumanTank(st, bot, members, now);
 
         if (!st.dutiesRan || getMSTimeDiff(st.dutyMs, now) >= DUTY_MS)
@@ -178,6 +184,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
             st.dutiesRan = true;
             st.dutyMs = now;
             AssignHealers(st, members);
+            AssignSides(st, members);
             AssignAbominations(st, bot, members);
             AssignPortals(st, bot, members);
         }

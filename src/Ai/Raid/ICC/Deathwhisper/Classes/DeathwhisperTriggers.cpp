@@ -12,6 +12,7 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperPurge.h"
 #include "DeathwhisperTanks.h"
 #include "Playerbots.h"
 
@@ -38,6 +39,20 @@ bool IccLadyDeathwhisperDoorTrigger::IsActive()
     Position spot;
     return LdwDoorWalk(botAI, spot);
 }
+
+bool IccLadyDeathwhisperCenterTrigger::IsActive()
+{
+    Position spot;
+    return LdwCenterWalk(botAI, spot);
+}
+
+bool IccLadyDeathwhisperPurgeTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return LdwPurgeDuty(botAI, spell) != nullptr;
+}
+
+bool IccLadyDeathwhisperVolleyCoverTrigger::IsActive() { return GetLdwVolleyCover(botAI) != RaidCover::None; }
 
 bool IccLadyDeathwhisperDefensiveTrigger::IsActive() { return LdwTankDefensive(botAI) != 0; }
 

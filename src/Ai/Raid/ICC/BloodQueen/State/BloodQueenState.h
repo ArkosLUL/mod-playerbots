@@ -72,6 +72,7 @@ struct BqlState
     RaidObs::ObsGuidMap<uint8> airslot{"bql.airslot"};
     RaidObs::ObsGuidMap<uint8> group{"bql.group"};
     RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
+    RaidObs::ObsGuidMap<uint8> biteHold{"bql.bitehold"};
     std::unordered_map<ObjectGuid, uint64> damage;
     RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
     std::unordered_map<ObjectGuid, uint32> looseSince;
@@ -95,6 +96,7 @@ struct BqlState
 
     IccBqlPhase phase = IccBqlPhase::Ground;
     uint32 nextCenterMs = 0;
+    uint32 centerSinceMs = 0;
     bool centerArrived = false;
     uint32 centerArrivedMs = 0;
     bool whirlSeen = false;
@@ -114,6 +116,9 @@ struct BqlState
 };
 
 bool InShadow(BqlState const& st, Position const& pos, float reach);
+bool IsAirSpread(BqlState const& st);
+bool IsWhirlAhead(BqlState const& st);
+bool IsBiteHeld(Player* member);
 TankRole RoleOf(BqlState const& st, Player* bot);
 BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
 Player* MainTank(BqlState const& st, Player* bot);

@@ -18,6 +18,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Saurfang.h"
+#include "SaurfangState.h"
 
 namespace IccSaurfang
 {
@@ -67,11 +68,17 @@ bool InDbsRoom(PlayerbotAI* botAI)
 
 bool IsDbsArmyHeld(PlayerbotAI* botAI) { return IsDbsLive(botAI) || InDbsRoom(botAI); }
 
+bool IsDbsBaitPaladin(Player* member)
+{
+    return IsDutyBot(member) && member->getClass() == CLASS_PALADIN && IcecrownHelpers::IsHealer(member);
+}
+
 RaidBurstWindow IccSaurfangBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
     Creature* boss = GetDbsBoss(botAI);
-    window.allowLust = boss && boss->HasAura(SPELL_DBS_FRENZY);
+    DbsState const* state = boss ? LiveState(botAI) : nullptr;
+    window.allowLust = state && boss->HasAura(SPELL_DBS_FRENZY) && state->beasts.empty();
     return window;
 }
 

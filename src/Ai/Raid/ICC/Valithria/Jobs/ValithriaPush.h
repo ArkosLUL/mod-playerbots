@@ -15,6 +15,7 @@ namespace IccValithria
 bool IsVdPushWindow(PlayerbotAI* botAI);
 char const* GetVdLust(PlayerbotAI* botAI);
 Creature* GetVdGuardianSpiritTarget(PlayerbotAI* botAI);
+Creature* GetVdAmplifyTarget(PlayerbotAI* botAI);
 }
 
 #endif

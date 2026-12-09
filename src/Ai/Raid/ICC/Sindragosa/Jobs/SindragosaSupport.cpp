@@ -6,14 +6,20 @@
 
 #include "SindragosaSupport.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
+#include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Spell.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -32,6 +38,94 @@ constexpr uint32 FREEDOM_AIR_MS = 6000;
 constexpr uint32 FREEDOM_HOLDER_STACKS = 3;
 constexpr float FREEDOM_RANGE = 30.0f;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
+constexpr uint32 RAID_COVER_LEAD_MS = 3000;
+constexpr int32 RAID_COVER_SAME_MS = 2000;
+constexpr uint8 LAST_TOMBS_COVERED = 1;
+constexpr uint8 LAST_TOMBS_HYMNED = 2;
+constexpr float SACRIFICE_MIN_PCT = 50.0f;
+
+int32 MsUntil(uint32 at, uint32 now) { return static_cast<int32>(at - now); }
+
+bool NextRaidHit(SgState const& st, std::vector<Player*> const& members, Creature* boss, uint32 now, uint32& landMs,
+                 bool& tomb)
+{
+    tomb = false;
+    if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Ground)
+        return false;
+
+    for (Player* member : members)
+        if (Aura const* beacon = member->GetAura(SPELL_SG_FROST_BEACON))
+        {
+            uint32 const land = now + static_cast<uint32>(std::max(beacon->GetDuration(), 0));
+            if (!tomb || MsUntil(land, landMs) < 0)
+                landMs = land;
+
+            tomb = true;
+        }
+
+    bool found = tomb;
+    if (!found && st.phase == IccSindragosaPhaseId::Last)
+        if (Spell* cold = ColdCast(boss))
+        {
+            landMs = now + static_cast<uint32>(std::max(cold->GetCastTimeRemaining(), 0));
+            found = true;
+        }
+
+    return found && MsUntil(landMs, now) <= static_cast<int32>(RAID_COVER_LEAD_MS);
+}
+
+bool RaidCoverReady(Player* member, RaidCover cover)
+{
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(member);
+    uint8 const playerClass = cover == RaidCover::DivineHymn ? CLASS_PRIEST : CLASS_PALADIN;
+    if (!ai || !IsDutyBot(member) || member->getClass() != playerClass || IsTombed(member) ||
+        CarriesUnchained(member))
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(ai, cover);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || member->GetSpellHistory()->HasCooldown(spellId) ||
+        info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK)
+        return false;
+
+    if (info->PowerType == POWER_MANA &&
+        static_cast<int32>(member->GetPower(POWER_MANA)) < info->CalcPowerCost(member, info->GetSchoolMask()))
+        return false;
+
+    switch (cover)
+    {
+        case RaidCover::AuraMastery:
+            return member->GetAuraOfRankedSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1, member->GetGUID()) != nullptr;
+        case RaidCover::DivineSacrifice:
+            return RaidHasDivineGuardian(member) && member->GetHealthPct() >= SACRIFICE_MIN_PCT;
+        case RaidCover::DivineHymn:
+            return !IsBeaconed(member);
+        default:
+            return false;
+    }
+}
+
+Player* PickRaidCover(std::vector<Player*> const& members, RaidCover cover)
+{
+    auto const rank = [cover](Player* member)
+    { return std::make_pair(cover == RaidCover::DivineHymn && !IsHealer(member), member->GetGUID()); };
+
+    Player* best = nullptr;
+    for (Player* member : members)
+        if (RaidCoverReady(member, cover) && (!best || rank(member) < rank(best)))
+            best = member;
+
+    return best;
+}
+
+bool RaidCoverDealt(SgState const& st, bool hymn)
+{
+    for (auto const& entry : st.raidCover)
+        if ((static_cast<RaidCover>(entry.second) == RaidCover::DivineHymn) == hymn)
+            return true;
+
+    return false;
+}
 
 bool Covered(Player* holder)
 {
@@ -147,6 +241,78 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
 
     if (best)
         st.coverBy = best->GetGUID();
+}
+
+void AssignRaidCover(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
+{
+    uint32 landMs = 0;
+    bool tomb = false;
+    bool const due = NextRaidHit(st, members, boss, now, landMs, tomb);
+    if (st.raidCoverOpen && (!due || std::abs(MsUntil(landMs, st.raidCoverLandMs)) > RAID_COVER_SAME_MS))
+    {
+        std::vector<ObjectGuid> holders;
+        for (auto const& entry : st.raidCover)
+            holders.push_back(entry.first);
+
+        for (ObjectGuid const& guid : holders)
+            st.raidCover.erase(guid);
+
+        st.raidCoverOpen = false;
+    }
+
+    if (!due)
+        return;
+
+    if (!st.raidCoverOpen)
+    {
+        st.raidCoverOpen = true;
+        st.raidCoverLandMs = landMs;
+        st.raidCoverPaladin = st.phase == IccSindragosaPhaseId::Air;
+        st.raidCoverHymn = false;
+        if (st.phase == IccSindragosaPhaseId::Last)
+        {
+            uint8 const count = ++(tomb ? st.lastTombs : st.lastColds);
+            st.raidCoverPaladin = !tomb || count <= LAST_TOMBS_COVERED;
+            st.raidCoverHymn = tomb && count <= LAST_TOMBS_HYMNED;
+        }
+    }
+
+    if (st.raidCoverPaladin && !RaidCoverDealt(st, false))
+        for (RaidCover const cover : {RaidCover::AuraMastery, RaidCover::DivineSacrifice})
+            if (Player* best = PickRaidCover(members, cover))
+            {
+                st.raidCover.Set(best->GetGUID(), static_cast<uint8>(cover));
+                break;
+            }
+
+    if (st.raidCoverHymn && !RaidCoverDealt(st, true))
+        if (Player* best = PickRaidCover(members, RaidCover::DivineHymn))
+            st.raidCover.Set(best->GetGUID(), static_cast<uint8>(RaidCover::DivineHymn));
+}
+
+RaidCover GetSgRaidCover(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !st->raidCoverOpen || IsTombed(bot))
+        return RaidCover::None;
+
+    auto const itr = st->raidCover.find(bot->GetGUID());
+    RaidCover const cover = itr != st->raidCover.end() ? static_cast<RaidCover>(itr->second) : RaidCover::None;
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    SgBotState const* bs = BotOf(*st, bot);
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId) ||
+        (channel && channel->GetSpellInfo()->Id == spellId) || (IsRaidCoverChannel(cover) && bs && bs->splash))
+        return RaidCover::None;
+
+    return cover;
+}
+
+bool IsSgHymnSaved(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    return st && (st->lastTombs < LAST_TOMBS_HYMNED || st->raidCoverOpen);
 }
 
 Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)

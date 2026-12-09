@@ -42,7 +42,6 @@ constexpr uint32 NEXT_AIR_MS_10 = 120000;
 constexpr uint32 NEXT_AIR_MS_25 = 100000;
 constexpr uint32 CENTER_WALK_MS = 3000;
 constexpr float CENTER_ARRIVED = 1.5f;
-constexpr uint32 WHIRL_BOLT_TAIL_MS = 3000;
 
 void Scan(BqlState& st, Player* bot, uint32 now)
 {
@@ -76,6 +75,9 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
     }
 
     uint32 const nextAir = Is25(bot) ? NEXT_AIR_MS_25 : NEXT_AIR_MS_10;
+    if (phase != IccBqlPhase::Ground && st.phase == IccBqlPhase::Ground)
+        st.centerSinceMs = now;
+
     if (phase == IccBqlPhase::Center && st.phase != IccBqlPhase::Center)
     {
         st.centerArrived = false;
@@ -104,7 +106,7 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         st.whirlSeen = true;
         st.whirlLastMs = now;
     }
-    else if (st.whirlSeen && getMSTimeDiff(st.whirlLastMs, now) >= WHIRL_BOLT_TAIL_MS)
+    else if (st.whirlSeen && getMSTimeDiff(st.whirlLastMs, now) >= BQL_WHIRL_TAIL_MS)
         st.whirlDone = true;
 
     st.phase = phase;

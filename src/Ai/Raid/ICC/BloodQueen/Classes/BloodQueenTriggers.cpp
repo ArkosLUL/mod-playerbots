@@ -18,7 +18,6 @@
 #include "BloodQueenStands.h"
 #include "BloodQueenTanks.h"
 #include "Creature.h"
-#include "ICCSeams.h"
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidDefensive.h"
@@ -41,12 +40,7 @@ bool IccBqlPactTrigger::IsActive()
     return GetBqlPactWalk(botAI, spot);
 }
 
-bool IccBqlWhirlDefensiveTrigger::IsActive()
-{
-    RaidPredictedHit hit;
-    return !IsBqlBiting(botAI) && GetBqlWhirlHit(botAI, hit) &&
-           static_cast<bool>(GetRaidPersonalDefensive(botAI, ICC_DEFENSIVE_SCOPE, &hit));
-}
+bool IccBqlWhirlDefensiveTrigger::IsActive() { return static_cast<bool>(GetBqlWhirlPersonal(botAI)); }
 
 bool IccBqlWhirlCoverTrigger::IsActive() { return GetBqlWhirlCover(botAI) != RaidCover::None; }
 

@@ -14,6 +14,7 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperPurge.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
@@ -125,6 +126,47 @@ bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
                   false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperCenterAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!LdwCenterWalk(botAI, spot))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_DOOR_ARRIVED)
+        return true;
+
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperPurgeAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Creature* add = LdwPurgeDuty(botAI, spell);
+    return add && spell && botAI->CastSpell(spell, add);
+}
+
+bool IccLadyDeathwhisperVolleyCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetLdwVolleyCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
 }
 
 bool IccLadyDeathwhisperRedirectAction::Execute(Event event)

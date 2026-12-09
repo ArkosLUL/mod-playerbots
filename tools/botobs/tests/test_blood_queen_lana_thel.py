@@ -103,6 +103,8 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         # Mend never bites.
         aura(15000, SHIV, 71474),
         note(15100, SHIV, "bql.bite", f"{MEND}"),
+        note(15200, SHIV, "bql.bitehold", "2"),
+        note(16000, SHIV, "bql.bitehold", "0"),
         note(15500, SHIV, "bql.bite", f"{ARCANE}"),
         note(15600, SHIV, "bql.detour", "via"),
         note(16500, SHIV, "bql.detour", "none"),
@@ -766,6 +768,103 @@ class Covers(unittest.TestCase):
             "     1:10.000  cast Divine Hymn (Arcane); held Aura Mastery (Bulwark)\n"
             "     2:15.000  cast Aura Mastery (Bulwark); held none\n"
             "  outside a Whirl: Divine Hymn (Mend) 0:06.100\n"))
+
+
+CLASSES = {BULWARK: 1, AEGIS: 6, MEND: 2, ARCANE: 8, SHIV: 4, ARKOS: 8}
+
+
+def guided(lust_at: int = 150000) -> list[dict]:
+    records = pull() + whirl()
+    for member in records[0]["roster"]:
+        member["c"] = CLASSES[member["g"]]
+    return records + [
+        aura(128000, ARCANE, 71474),
+        note(128100, ARCANE, "bql.bite", f"{SHIV}"),
+        aura(130000, ARCANE, 71474, 1),
+        aura(130000, ARCANE, 71525),
+        note(80000, MEND, "bql.bitehold", "1"),
+        note(85000, MEND, "bql.bitehold", "0"),
+        aura(15000, MEND, 642),
+        aura(15300, MEND, 642, 1),
+        {"t": lust_at, "e": "cast", "s": ARCANE, "sp": 32182, "tgt": ARCANE},
+        aura(134500, MEND, 642),
+        aura(146500, MEND, 642, 1),
+        {"t": 60000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 100000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 110000, "e": "snap", "u": [[SHIV, 4600.0, 2770.0, 400.1, 0.0, 20, 0, 0]]},
+        {"t": 110500, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 136000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 120000, "e": "cast", "s": AEGIS, "sp": 22812, "tgt": AEGIS},
+        {"t": 35000, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 71268, "a": 3000},
+        {"t": 39000, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 71268, "a": 3000},
+        {"t": 39000, "e": "dmg", "s": QUEEN, "d": SHIV, "sp": 71268, "a": 3000},
+    ]
+
+
+class Guide(unittest.TestCase):
+    def test_an_air_spread_runs_from_her_walk_until_the_air_nodes_let_go(self):
+        self.assertEqual(bql.air_spreads(load(guided())), [(127000, 140000)])
+
+    def test_an_air_spread_without_a_whirl_ends_when_she_lands(self):
+        self.assertEqual(bql.air_spreads(load(pull())), [(127000, 147000)])
+
+    def test_bites_in_a_spread_count_bot_bites_only(self):
+        self.assertEqual(bql.guide_bite_timing(load(guided())), (1, 2))
+
+    def test_a_held_frenzy_that_went_under_is_counted(self):
+        self.assertEqual(bql.guide_bite_holds(load(guided())), {"air": 1, "chain": 1, "controlled": 1})
+
+    def test_no_bite_hold_probe_reads_none(self):
+        records = [rec for rec in guided() if rec.get("k") != "bql.bitehold"]
+        self.assertIsNone(bql.guide_bite_holds(load(records)))
+
+    def test_a_pick_under_an_immunity_is_counted(self):
+        self.assertEqual(bql.guide_immune_picks(load(guided())), (1, 4))
+
+    def test_a_pick_kept_after_its_player_turned_immune_is_counted(self):
+        records = guided() + [aura(129000, SHIV, 45438), aura(131000, SHIV, 45438, 1)]
+        self.assertEqual(bql.guide_immune_picks(load(records)), (2, 4))
+
+    def test_a_pick_dropped_as_its_player_turns_immune_is_not_counted(self):
+        records = guided() + [aura(129000, SHIV, 45438), note(129300, ARCANE, "bql.bite", "0"),
+                              aura(131000, SHIV, 45438, 1)]
+        self.assertEqual(bql.guide_immune_picks(load(records)), (1, 4))
+
+    def test_lust_before_a_whirl_lets_go_fails(self):
+        rows = dict((row[0], row[1]) for row in bql.guide_rows(load(guided(lust_at=130000))))
+        self.assertEqual(rows["lust"], "FAIL")
+
+    def test_personals_count_eligible_bots_with_a_button_up(self):
+        rows = bql.guide_personals(load(guided()))
+        self.assertEqual([(row["start"], row["eligible"], row["pressed"], row["shields"]) for row in rows],
+                         [(135000, [MEND, SHIV], {MEND: 642}, [MEND])])
+
+    def test_saved_buttons_skip_whirls_low_health_and_tanks(self):
+        self.assertEqual(bql.guide_saved(load(guided())), [(100000, SHIV, 31224)])
+
+    def test_walk_back_ticks_follow_the_trail(self):
+        self.assertEqual(bql.guide_walk_back(load(guided())), {"after": 1, "trails": 1, "others": 1, "via": 1})
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_guide, load(guided())), (
+            "GUIDE\n"
+            "  each video guide tactic the strategy plays: its verdict, what this pull measured, the threshold\n"
+            "\n"
+            "    bite timing      FAIL  1 of 2 bot bite(s) landed in an air spread  (pass: 0)\n"
+            "    bite hold        FAIL  held 1 in the air, 1 on the ground; 1 ended in a mind control"
+            "  (pass: 0 held frenzies end in a mind control)\n"
+            "    bite on immune   FAIL  1 of 4 pick(s) on a player under an immunity  (pass: 0)\n"
+            "    lust             PASS  Heroism 2:30.000; Whirls let go 2:20.000  (pass: no Whirl lets go after it)\n"
+            "    whirl personals  FAIL  2:15.000 1 of 2 eligible (Divine Shield 1 of 1 paladins)"
+            "  (pass: 75% at the first Whirl)\n"
+            "    saved buttons    FAIL  1 spent with a Whirl closer than their cooldown: Shiv Cloak of Shadows"
+            " 1:40.000  (pass: 0)\n"
+            "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after; 1 on others;"
+            " 1 walk(s) round shadows  (pass: 1 per trail)\n"))
+
+    def test_a_pull_without_whirl_or_lust_reads_not_applicable(self):
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(pull()))}
+        self.assertEqual((rows["lust"], rows["whirl personals"]), ("n/a", "n/a"))
 
 
 class Cheats(unittest.TestCase):

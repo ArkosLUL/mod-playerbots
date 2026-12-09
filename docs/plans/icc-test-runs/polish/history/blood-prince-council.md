@@ -560,3 +560,88 @@ DK alive past 14 s of a 0:46 phase on more than 6 of 16, `--thefts` pet
 thefts near 0 with `bpc.petsplash` `held` in his phases, ESL deaths under
 359. 25N: the A DK tank's FAILED near 0 (was 197 of 366), clean A 9 and C 8
 kept, B back to 8.
+
+## Round 9 (build `6e62e1cd2`)
+
+Read: `w142-blood-prince-council-25n-job12.md`, `w142-…-25h-job13.md` (r8);
+all 60 traces `631_<313-390>_blood-prince-council_17967…` by `--standins`,
+`--nucleus`, `--thefts`, `--lances`, `--flicks` and the new `--beams`;
+scratch scans of the first DK stand-in's health, stacks, Shadow Prison and
+heals at each lance, its Shadow Prison by the move before each tick, and the
+nuclei spawned in his phase against the owner's distance.
+
+Deaths: 25N Flames 39 (5 pulls), Taldaram melee 21, ESL 14 (3 pulls), Valanar
+melee 11, Empowered Shock Vortex 2, Kinetic Bomb 1; wipe iccn10 (A: Flames
+from 1:51, ESL 8 after both tanks fell); unclean A iccn1 (Flames 11), iccn22
+(tank to Taldaram at 2:16, Flames 10), B iccn26 (tank to a double swing at
+0:59). 25H ESL 236, Shadow Prison 182, Taldaram melee 124, Valanar melee 112,
+Flames 57, Shadow Lance 48, Kinetic Bomb 41, Empowered Shock Vortex 14;
+kills icch13 (A, 1), icch25 (A, 13), icch2 (B, 3), icch18 (C, 2).
+
+Stop rules: 25N A 7, B 9, C 10, 25H 1, 1, 1 of 10: not polished. Stuck rule
+waived by decision 51: r8 held for each of its causes (below), so this round
+goes on with ESL.
+
+**r8 verdict** (by mechanic, `--nucleus`, `--thefts`, `--standins`): held.
+DK grab casts FAILED 205 of 534 spans→15 of 461 (A 1, B 8, C 6); the 25N A
+DK tank 197 of 366→4 of 189. Pet thefts 82→30 (A 6, B 15, C 9; this count
+also takes nuclei drifting off a dead owner). Hand of Protection on a holder
+0 (a mage stand-in's own Ice Block 6, a paladin's Divine Shield 1). ESL
+deaths 359→236 (A 86, B 91, C 59); the first DK died holding him 28→26 of
+30, alive at his first phase 26→28.
+
+**Picked: 25H ESL (236), the first DK stand-in's stacks in his phase.** It
+starts his phase at 3-4 stacks and ends at 0-2: lance rows like `631_350`
+Ichvai 4, 4, 3 … 2, 1 (died at 1 stack, 39k), `631_370` Icigai down to 0.
+Root cause, a bug: `NucleusToWalkTo` (`Jobs/BloodPrincesNuclei.cpp`, the
+`EmpoweredPrince` check) returned no walk while Keleseth is empowered, so the
+owner only held. A nucleus lives 75 s and spawns 35-60 yd off him, out of
+the 30 yd grab: of 172 nuclei spawned in his 25H phases, 20 spawned within
+30 yd of the owner, owners took 21 (25N 19 of 130). `--beams` over the 30
+25H traces: in his phases a living owner lost 123 beams, 70 aged out (median
+75.0 s), 27 taken, 14 out of 15 yd, 12 other (25N: 98 aged out). 10 of the
+first DK's 13 lance deaths came after one aged out in that phase, 7 within
+3 s (`631_352` 1:44.2→1:44.5, `631_373` 1:53.2→1:55.7, `631_374`
+1:53.5→1:56.2, `631_370` 2:17.1→2:18.4, `631_389` 1:28.7→1:29.2, `631_387`
+3:08.7→3:09.6, `631_390` 1:58.8→2:00.4); the other 3 at 2-3 stacks, low on
+health (Shadow Prison in `631_342`, no heal in 3 s in `631_341`). A walk
+costs no held beam (nuclei follow at about 10 yd/s against 7). Its threat
+cost is untested: it takes a melee owner off him (r6's cause), and none
+walked in his phase before.
+
+**Change:** `NucleusToWalkTo` drops the empowered-Keleseth check: the owner
+walks to 28 yd of a loose nucleus in his phase too, with a 30 yd hit ready
+(spell grabbers) and under 6 stacks, as outside it. Same code at 10 and 25,
+normal and heroic (decision 30: nuclei age out at every difficulty), tanks
+and stand-ins; a human owner is never walked. Shared code: none.
+
+Reader: `--beams` (per Keleseth phase, then outside them: beams that left a
+holder of his bit by cause, gone with the median age, taken, out of 15 yd,
+owner died; nuclei spawned in his phase and how many a holder took), with
+tests; not in `--summary`.
+
+Left: Shadow Prison on the stand-in (Q9); tanks' and totems' thefts (25H 27
+in his phases, 25 outside); a mage stand-in's own Ice Block.
+
+**Q9 (heroic stand-in walks).** The first DK stand-in took a median 255k of
+Shadow Prison a pull on `6e62e1cd2` (33-534k, ticks up to 16k against 34-36k
+health), 42% after nucleus walks, 27% after its melee reach to Keleseth, 13%
+after walks back to his spot, and 9 of its 26 deaths were to it; it is
+rarely still the 10 s that clears the stacks. The choice: on heroic, the
+stand-in stays where its last grab left it and lets Keleseth come to it
+(he stops 10 yd off), walking only for nuclei and back into healer reach,
+instead of walking back to his spot and into melee; or keep his spot. It
+matters because walking is what both kills it outright and leaves it under
+75% for a lance at 3 stacks; the cost is its melee on him, so its threat
+lead over healers' healing threat grows slower (no flick off it on
+`6e62e1cd2`). Recommend: stay put on heroic (Shadow Prison is heroic-only,
+decision 30), walking back only once no healer reaches it.
+
+**Next window should show:** 25H `--beams` owners taking most nuclei spawned
+in his phase (was 21 of 172) and far fewer beams aged out on a living owner
+there (was 70 of 123); `--lances` the first DK's stacks holding through his
+phase instead of falling 2-3; fewer first-DK lance deaths (13) and none just
+after an age-out; `--flicks` still none off the first DK; ESL deaths under
+236. 25N `--beams` likewise (19 of 130 taken), `--flicks` near 5 (owner
+within 5 yd of him 61% of his hold), clean B 9 and C 10 kept; A hinges on
+Flames.

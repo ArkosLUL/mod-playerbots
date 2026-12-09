@@ -41,8 +41,8 @@ SHIV = 7404     # melee
 ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
 
-ROSTER = ((BULWARK, "Bulwark", "tank", 0), (MEND, "Mend", "heal", 0), (LUMEN, "Lumen", "heal", 0),
-          (SHIV, "Shiv", "melee", 0), (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "heal", 1))
+ROSTER = ((BULWARK, "Bulwark", "tank", 2, 0), (MEND, "Mend", "heal", 2, 0), (LUMEN, "Lumen", "heal", 5, 0),
+          (SHIV, "Shiv", "melee", 4, 0), (ARCANE, "Arcane", "ranged", 3, 0), (ARKOS, "Arkos", "heal", 5, 1))
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
@@ -77,8 +77,8 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
     return [
         {"e": "hdr", "v": 14, "ts": 1789800000000, "map": 631, "inst": 5, "diff": diff, "boss": boss,
          "bin": 1789799000000, "cfg": {"cheats": "food,taxi,raid", "mapthreads": 2, "iccbuffs": 0},
-         "roster": [{"g": guid, "n": name, "r": role, "c": "priest", "h": human}
-                    for guid, name, role, human in ROSTER]},
+         "roster": [{"g": guid, "n": name, "r": role, "c": klass, "h": human}
+                    for guid, name, role, klass, human in ROSTER]},
         {"t": 0, "e": "pull", "boss": boss, "src": "bossstate"},
         unit(VALITHRIA, 36789, "Valithria Dreamwalker"),
         unit(PORTAL1, 38429, "Nightmare Portal (Pre-effect)"),
@@ -169,6 +169,15 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(27000, MEND, "vd.humancall", "Shield Wall"),
         note(5000, LUMEN, "vd.beacon", "her"),
         note(90000, LUMEN, "vd.beacon", "none"),
+        note(100, BULWARK, "vd.side", "1"),
+        note(100, SHIV, "vd.side", "1"),
+        note(100, ARCANE, "vd.side", "2"),
+        note(1000, BULWARK, "vd.stand", "none"),
+        note(20000, BULWARK, "vd.stand", "hold"),
+        note(22000, BULWARK, "vd.stand", "none"),
+        note(1000, ARCANE, "vd.distract", "none"),
+        note(30500, ARCANE, "vd.distract", "zombie"),
+        note(31500, ARCANE, "vd.distract", "none"),
         {"t": 5100, "e": "cast", "s": LUMEN, "sp": 53563, "tgt": VALITHRIA, "tr": 1},
         # The push opens once the second wave is out; Arcane lusts, Mend and Arkos put Guardian Spirit on her.
         note(200000, MEND, "vd.push", "closed"),
@@ -651,6 +660,107 @@ class Cheats(unittest.TestCase):
             "CHEATS\n"
             "  no cheat of this encounter fired\n"
             "  2 use(s) under other encounters' keys: icecrown_citadel.py --cheats\n"))
+
+
+TOWER = 7407
+
+
+def row(guid: int, dx: float, dy: float, hp: float = 100.0, target: int = 0, casting: int = 0) -> list:
+    return [guid, vd.HER_AT[0] + dx, vd.HER_AT[1] + dy, 0.0, 0.0, hp, 50.0, target, 0, 0, casting, 0]
+
+
+def snap(when: int, *rows: list) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": list(rows)}
+
+
+def vigor(when: int, guid: int, stacks: int, removed: int = 0) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": VALITHRIA, "sp": 70873, "r": removed, "st": stacks, "p": 0}
+
+
+def guide_pull() -> list[dict]:
+    """Shiv (west melee) and Arcane (east hunter) split their picks; Bulwark (west) holds the west
+    abomination at its stand, Tower holds the east; Lumen (disc, raid duty) stands under her."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap" and
+            not (rec.get("k") == "vd.healer" and rec.get("g") == LUMEN and rec.get("txt") == "2")]
+    return kept[:-1] + [
+        {"t": 1, "e": "unit", "g": TOWER, "n": "Tower", "r": "tank"},
+        unit(SUPPRESSER1, 37863, "Suppresser"),
+        unit(SUPPRESSER2, 37863, "Suppresser"),
+        note(100, TOWER, "vd.side", "2"),
+        snap(5000, row(SKELETON, 0, 10)),
+        snap(10000, row(SKELETON, 0, 10), row(SUPPRESSER1, 0, -10, casting=70588),
+             row(SHIV, 0, 8, target=SKELETON), row(ARCANE, 0, -20, target=SUPPRESSER1)),
+        snap(11000, row(SKELETON, 0, 10, hp=0.0), row(SUPPRESSER1, 0, -10, casting=70588), row(SUPPRESSER2, 0, 12),
+             row(SHIV, 0, 8, target=SUPPRESSER1), row(ARCANE, 0, -20, target=SUPPRESSER1)),
+        snap(20000, row(ABOMINATION, 0, 20, target=BULWARK), row(BULWARK, 0, 21), row(TOWER, 0, -18),
+             row(LUMEN, 5, 2)),
+        snap(30000, row(ZOMBIE, 0, 0, target=ARCANE)),
+        snap(31000, row(ZOMBIE, 0, 0, target=SHIV)),
+        cast(25000, LUMEN, 53007, BULWARK),
+        cast(30400, ARCANE, 20736, ZOMBIE),
+        cast(30600, BULWARK, 355, ZOMBIE),
+        cast(45000, ARCANE, 43017, VALITHRIA),
+        cast(12000, BULWARK, 48827, SUPPRESSER1),
+        {"t": 62000, "e": "aura", "d": MEND, "s": MEND, "sp": 32223, "r": 0, "p": 1},
+        vigor(82000, MEND, 1),
+        vigor(85000, MEND, 2),
+        vigor(100000, LUMEN, 1),
+        vigor(120500, LUMEN, 1, removed=1),
+        vigor(130000, MEND, 2, removed=1),
+        kept[-1],
+    ]
+
+
+class Guide(unittest.TestCase):
+    def test_picks_score_the_kill_order_and_the_own_half(self):
+        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.75, "order_n": 4, "side": 0.75, "side_n": 4})
+
+    def test_halves_count_each_role_by_its_last_side(self):
+        sides = vd.halves(load(guide_pull()))
+        self.assertEqual((dict(sides[vd.WEST]), dict(sides[vd.EAST])),
+                         ({"tank": 1, "melee": 1}, {"tank": 1, "ranged": 1}))
+
+    def test_one_bot_tank_still_reads_even(self):
+        records = [rec for rec in guide_pull() if not (rec.get("k") == "vd.side" and rec.get("g") == TOWER)]
+        lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["halves"], "PASS")
+
+    def test_a_crusader_aura_raised_late_misses_its_window(self):
+        records = [dict(rec, t=70000) if rec.get("sp") == vd.CRUSADER_AURA else rec for rec in guide_pull()]
+        self.assertEqual(vd.dream_auras(load(records)), {"windows": 1, "covered": 0.0})
+
+    def test_a_removal_beside_a_death_is_no_lapse(self):
+        found = vd.vigor(load(guide_pull()))
+        self.assertEqual(([rec["d"] for rec in found["lapses"]], found["peak"]), ([MEND], 2))
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_guide, load(guide_pull())), (
+            "GUIDE\n"
+            "  per guide tactic: PASS or FAIL against the threshold in brackets, n/a when the pull never tested it\n"
+            "\n"
+            "    kill order            PASS  75% of 4 damage dealer add samples on the first kind left  [>= 75%]\n"
+            "    skeleton life         PASS  median 5.0s  [<= 20 s]\n"
+            "    suppressers on her    PASS  mean 0.33 channelling  [<= 0.5]\n"
+            "    halves                PASS  west tank 1, melee 1; east tank 1, ranged 1  "
+            "[tanks, melee and ranged each within 1]\n"
+            "    own half              FAIL  75% of 4 samples with that rank on the bot's half  [>= 80%]\n"
+            "    tank stand            PASS  median 3.0 yd over 1 held samples  [<= 8 yd]\n"
+            "    abomination half      PASS  100% of 1 first held by their half's tank  [>= 75%]\n"
+            "    raid healer stand     PASS  median 2.0 yd over 1 samples  [<= 6 yd]\n"
+            "    raid healer reach     PASS  100% of tank samples within 40 yd  [>= 90%]\n"
+            "    raid healer disc      PASS  Lumen  [casts Penance]\n"
+            "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
+            "    hunters on zombies    FAIL  50% of 2 chase samples, 1 Distracting Shot(s), 1 election(s), "
+            "1 tank taunt(s)  [>= 50%, 0 taunts]\n"
+            "    amplify magic         PASS  on her at 0:45.000  [by 1:00]\n"
+            "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%, up 3 s in]\n"
+            "    suppressers slowed    PASS  50% of 2 snared at least once  [>= 50%]\n"))
+
+    def test_an_untested_pull_reads_na(self):
+        records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]
+        lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
+        self.assertEqual({tactic: lines[tactic] for tactic in ("kill order", "halves", "tank stand", "dream aura")},
+                         {"kill order": "n/a", "halves": "n/a", "tank stand": "n/a", "dream aura": "FAIL"})
 
 
 class Banner(unittest.TestCase):

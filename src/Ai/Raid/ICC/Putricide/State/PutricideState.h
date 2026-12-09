@@ -69,12 +69,24 @@ struct Stand
     bool parked = false;
 };
 
+enum class PpGate : uint8
+{
+    Off,
+    HoldAdd,
+    HoldExperiment,
+    Push
+};
+
 struct PpState
 {
     uint32 scanMs = 0;
     bool scanned = false;
     uint8 phase = 1;
     bool passive = false;
+    float healthPct = 100.0f;
+    uint32 engageMs = 0;
+    uint32 experimentMs = 0;
+    uint32 gateSinceMs = 0;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
     std::vector<Puddle> puddles;
@@ -97,6 +109,8 @@ struct PpState
     RaidObs::ObsGuidMap<uint8> slot{"pp.slot"};
     bool arrived = false;
     RaidObs::ObsValue<bool> rings{"pp.rings"};
+    bool routeStarted = false;
+    RaidObs::ObsValue<PpGate> gate{"pp.gate"};
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
     ObjectGuid eating;
     RaidObs::ObsGuidMap<ObjectGuid> receiver{"pp.receiver"};

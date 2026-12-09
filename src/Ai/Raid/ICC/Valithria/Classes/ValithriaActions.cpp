@@ -249,13 +249,62 @@ bool IccValithriaTauntAction::Execute(Event /*event*/)
 bool IccValithriaSnareAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
-    Unit* zombie = GetVdZombieToSnare(botAI, spell);
-    if (!zombie || !spell)
+    Unit* unit = GetVdSnareTarget(botAI, spell);
+    if (!unit || !spell)
         return false;
 
-    bool const cast = botAI->CastSpell(spell, zombie);
-    MarkVdSnareCast(bot, zombie->GetGUID(), cast);
+    bool const cast = botAI->CastSpell(spell, unit);
+    MarkVdSnareCast(bot, unit->GetGUID(), cast);
     return cast;
+}
+
+bool IccValithriaDistractAction::Execute(Event /*event*/)
+{
+    Unit* zombie = GetVdDistract(botAI);
+    return zombie && botAI->CastSpell("distracting shot", zombie);
+}
+
+bool IccValithriaAmplifyAction::Execute(Event /*event*/)
+{
+    Creature* valithria = GetVdAmplifyTarget(botAI);
+    return valithria && botAI->CastSpell("amplify magic", valithria);
+}
+
+bool IccValithriaDreamAuraAction::Execute(Event /*event*/)
+{
+    return WantsVdDreamAura(botAI) && botAI->CastSpell("crusader aura", bot);
+}
+
+bool IccValithriaTankStandAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetVdTankStand(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccValithriaRaidStandAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetVdRaidStand(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool IccValithriaVoidAction::Execute(Event /*event*/)
@@ -328,9 +377,6 @@ std::vector<NextAction> IccValithriaInnervateAction::getPrerequisites()
 
 bool IccValithriaHealAction::Execute(Event /*event*/)
 {
-    if (Player* tank = GetVdTankToReach(botAI))
-        return MoveTo(tank, HEAL_WALK_TO, MovementPriority::MOVEMENT_COMBAT);
-
     Creature* valithria = GetVdHealTarget(botAI);
     if (!valithria)
         return false;

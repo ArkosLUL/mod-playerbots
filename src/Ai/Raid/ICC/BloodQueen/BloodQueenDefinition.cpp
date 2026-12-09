@@ -93,6 +93,15 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql tank defensive hold", Role::Tank, &IsBqlTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bql main tank bubble hold", Role::Any, &IsBqlMainTankBubbleHeld, 0, {"divine shield"});
     e.Block("icc bql whirl cover hold", Role::Any, &IsBqlClassCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc bql barkskin save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_BARKSKIN>, 0, {"barkskin"});
+    e.Block("icc bql anti magic shell save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_ANTI_MAGIC_SHELL>, 0,
+            {"anti magic shell"});
+    e.Block("icc bql icebound fortitude save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_ICEBOUND_FORTITUDE>, 0,
+            {"icebound fortitude"});
+    e.Block("icc bql cloak save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_CLOAK_OF_SHADOWS>, 0,
+            {"cloak of shadows"});
+    e.Block("icc bql divine protection save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_DIVINE_PROTECTION>, 0,
+            {"divine protection"});
 
     e.Tick(&TickBqlEncounter);
     e.OnFightEnd(&ResetBqlEncounter);

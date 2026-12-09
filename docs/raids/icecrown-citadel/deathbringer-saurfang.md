@@ -1,10 +1,11 @@
 # Deathbringer Saurfang
 
 Boss id 3, slug `deathbringer-saurfang`, prefix `dbs.`. Code: stem `Saurfang`
-(`src/Ai/Raid/ICC/Saurfang/`); nodes `icc dbs` rune swap, rune yield, beast taunt, beast
-control, mark heal, protect, tank defensive, mark defensive, target, stand; multipliers `icc dbs area
-damage`, `icc dbs beacon duty`. Raid conventions: [README.md](README.md). Core:
-`boss_deathbringer_saurfang.cpp`.
+(`src/Ai/Raid/ICC/Saurfang/`); nodes `icc dbs` rune swap, rune yield, beast taunt, shadowfury, beast
+control, mark heal, protect, raid cover, righteous fury, tank defensive, mark defensive, target, stand;
+multipliers `icc dbs area damage`, `icc dbs beacon duty`. Raid conventions: [README.md](README.md). Core:
+`boss_deathbringer_saurfang.cpp`. Tactics follow the `video` guide and its sheet; the others fill its
+gaps.
 
 ## Mechanics
 
@@ -17,14 +18,14 @@ swings once a second, 1.3 a second in Frenzy.
 
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
-| Blood Power 72371, Blood Link 72178 | Energy 0-100, +1% of all his damage a point. Fed by his spell damage (+1 a hit, +2 per Blood Nova target), +3 per Blood Beast hit, every difficulty; his swings feed none. At 100: a Mark, energy to 0 | Mitigate his damage, defensives from 70, majors kept for Frenzy | `dbs.phase`; tank ladder, marked bots' buttons |
+| Blood Power 72371, Blood Link 72178 | Energy 0-100, +1% of all his damage a point. Fed by his spell damage (+1 a hit, +2 per Blood Nova target), +3 per Blood Beast hit, every difficulty; his swings feed none. At 100: a Mark, energy to 0 | Mitigate his damage, defensives from 70, majors kept for Frenzy; in Frenzy over 50 a raid cooldown always running | `dbs.phase`; tank ladder, marked bots' buttons, raid cover rotation (`dbs.cover`) |
 | Rune of Blood 72410 | On his victim from 20 s, then every 20-25 s, 20 s aura. Each swing on it leeches 5.1-6.9k (10) or 5.95-8.05k (25) (72409/72447/72448/72449) and heals him 10× that, 20× on heroic | The other tank taunts at once | A bot tank free of the rune swaps (`dbs.swap`), the rune tank stops hitting him (`dbs.yield`); a human partner is called |
-| Boiling Blood 72385/72441/72442/72443 | From 15.5 s, every 15-20 s: 5k every 3 s for 15 s on 1 (10) or 3 (25) players, never his current victim, so the off-tank can carry it | Heal; Hand of Protection on a marked one | Generic heals; Hand of Protection duty (`dbs.protect`) |
+| Boiling Blood 72385/72441/72442/72443 | From 15.5 s, every 15-20 s: 5k every 3 s for 15 s on 1 (10) or 3 (25) players, never his current victim, so the off-tank can carry it | Heal; Hand of Protection on cloth wearers at Blood Power 70+ or in Frenzy | Generic heals; Hand of Protection duty (`dbs.protect`) |
 | Blood Nova 72378 (10), 73058 (25) | 1 s cast from 17 s, every 20-25 s. Victim drawn at random from players more than 12 yd off his edge (15 yd from his centre, 16.5 at full Blood Power), or the farthest 4 (10) / 10 (25) when fewer. 72380/72438/72439/72440: 7.6-8.4k (10) or 9.5-10.5k (25) to everyone within 12 yd of the victim, centre to centre | Ranged and healers 12 yd apart, part of the raid out of melee | 11 slots, 13.5 yd apart; overflow stacks with the melee; melee fill slots when too few are out |
-| Mark of the Fallen Champion 72293 | At 100 Blood Power, 1.5 s cast, on a random player other than his victim or the marked, so the off-tank can carry it; permanent, through death. Each of his swings deals 72255/72444/72445/72446, 4.3-4.7k (10) or 6.2-6.8k (25), to every marked player, armor ignored. A marked death heals him 5% (72260/72278), 20% on heroic (72279/72280) | A healer per Mark, holy paladins with Beacon first; personal cooldowns from Blood Power 70 and in Frenzy | Mark heal duty (`dbs.markheal`); marked bots' own buttons (`icc.personal`); Hand of Protection |
-| Blood Beast 38508 | From 30 s, every 40 s: 2 (10) at his left and right, 5 (25) also back-left, back-right and front, 7 yd out. Rooted 1.5 s, opens on a random player but his victim, then threat; 8 yd/s; Resistant Skin 72723 -95% area damage; open to stun, root, snare, knockback (`creature_immunities` -205) | Ranged focus, the furthest first; melee only those in reach; slows, stuns, knockbacks, no roots; taunt as a last resort; no area damage | Kill split (`dbs.kill`), control duty (`dbs.cc`), the free tank's taunt, melee in reach |
+| Mark of the Fallen Champion 72293 | At 100 Blood Power, 1.5 s cast, on a random player other than his victim or the marked, so the off-tank can carry it; permanent, through death. Each of his swings deals 72255/72444/72445/72446, 4.3-4.7k (10) or 6.2-6.8k (25), to every marked player, armor ignored. A marked death heals him 5% (72260/72278), 20% on heroic (72279/72280) | Mark 1 holy paladin 1 with Beacon, mark 2 holy paladin 2, mark 3 holy paladin 1; marks 4-5 Divine Intervention; marked players use their own buttons | Mark heal plan (`dbs.markheal`); marked bots' own buttons (`icc.personal`); Hand of Protection |
+| Blood Beast 38508 | From 30 s, every 40 s: 2 (10) at his left and right, 5 (25) also back-left, back-right and front, 7 yd out. Rooted 1.5 s, opens on a random player but his victim, then threat; 8 yd/s; Resistant Skin 72723 -95% area damage; open to stun, root, snare, knockback (`creature_immunities` -205) | Shadowfury on the spawn; melee take a back beast, ranged the rest, each the far side's; Chains of Ice, Typhoon, stuns; a loose one taunted back; paladins with Righteous Fury at the back draw them; nobody gets hit; no area damage | Shadowfury duty (`dbs.shadowfury`), melee beast (`dbs.meleebeast`), kill split (`dbs.kill`), control duty (`dbs.cc`), the free tank's taunt, healer paladin bait (`dbs.rf`) |
 | Scent of Blood 72769 (heroic) | 10 s after each wave, on every live beast, older waves too: the raid slowed 80% for 10 s, the beasts +300% damage (72771) | Kill them inside 10 s | 9-21.5 s after the latest wave the beast taunt skips its swap reserve |
-| Frenzy 72737 | Once, at 30%: +30% attack speed | Lust and burn; majors for it | Lust waits for it; `dbs.phase` 2; the holder spends tank buttons throughout |
+| Frenzy 72737 | Once, at 30%: +30% attack speed | Lust at 25-30% with the beasts dead; majors for it | Lust waits for it and no live beast; `dbs.phase` 2; the holder spends tank buttons throughout |
 | Berserk | 8 min (6 min heroic) | | |
 
 He never aggroes by sight (`REACT_DEFENSIVE`, empty `MoveInLineOfSight`), obeys taunt diminishing
@@ -52,33 +53,53 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
   (`dbs.humancall`): per cycle, at Frenzy, when low. A human partner is called to taunt when the rune
   sits on a bot holder and no bot tank is free. The rune is no window: the swap ends it in a swing or
   two.
-- **Ranged and healers**: one latched slot each (`dbs.slot`). Healers take 1, 3, 2, 10, 11 first;
-  ranged, hunters leading (one can't shoot from the stack, inside its minimum range), take 7, 6, 5, 4,
-  9, 8, 1, 3, 2, 10, 11; spare healers the inner rest; the rest stack 3.5 yd behind him (12). Every
-  slot sits within 31 yd of his spot, inside `reach spell`'s 32. Bots park within 0.75 yd, so
-  neighbours stay 12 yd apart. Reach, heal reach and spell movers are held while a slot holds. While
-  fewer bots than Blood Nova needs (4 on 10, 10 on 25) hold a slot, melee bots idle on the free inner
-  ones, those already out first.
+- **Ranged and healers**: one latched slot each (`dbs.slot`). A healer paladin takes 7 or 6 first, the
+  back of the room, other healers 1, 3, 2, 10, 11; ranged, hunters leading (one can't shoot from the
+  stack, inside its minimum range), take 7, 6, 5, 4, 9, 8, 1, 3, 2, 10, 11; spare healers the inner
+  rest; the rest stack 3.5 yd behind him (12). Every slot sits within 31 yd of his spot, inside
+  `reach spell`'s 32. Bots park within 0.75 yd, so neighbours stay 12 yd apart. Reach, heal reach and
+  spell movers are held while a slot holds. While fewer bots than Blood Nova needs (4 on 10, 10 on 25)
+  hold a slot, melee bots idle on the free inner ones, those already out first.
+- **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
+  fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
+  would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
+  at the back.
+- **Shadowfury** (`dbs.shadowfury`, warlock → him or a beast): 1-4 s into each wave, the lowest-guid
+  bot warlock with it ready, in range and sight stuns at him or at the beast that catches the most
+  unstunned beasts within 7.5 yd, at least two (one when only one lives). One cast a wave: a holder's
+  cooldown closes the wave.
+- **Melee beast** (`dbs.meleebeast`, per beast): within 2 s of a wave of two or more, the beast nearest
+  the stack goes to the melee: bot melee damage dealers on no slot, rogues and druids excepted. While it
+  stays within 9 yd of his spot they hit it and the ranged kill split leaves it out, unless it is the
+  last one alive.
 - **DPS targets** (`dbs.target`): a player's skull, then ranged on their kill duty, split evenly over
-  the beasts, each the one furthest from it within 32 yd, kept while in reach; melee on a beast in
-  their melee reach; else him.
+  the beasts, each the one furthest from it within 32 yd, kept while in reach; melee on the melee beast,
+  else a beast in their melee reach; else him.
 - **Control** (`dbs.cc`): each beast on a non-tank and not held by a stun, root or snare with time
   left gets one bot, any but the tank holding him, casting from where it stands in a form or stance
-  the spell allows: Hammer of Justice, Concussion Blow, Bash, Chains of Ice, Slow, Concussive Shot,
-  Frost Shock, Curse of Exhaustion, Hamstring, Wing Clip. Released once it lands, after 4 s, or when
-  the beast dies or reaches a tank.
-- **Mark heal** (`dbs.markheal`): one bot healer per marked player, in reach of it first, then the
-  least loaded: holy paladins, holy priest, shaman, druid, discipline priest. A paladin keeps Beacon
-  of Light on its first mark, its class beacon nodes held (they carry the spell's name, which no rule
-  can list); every duty healer heals its marks under 75% unless a tank is under 35%.
+  the spell allows, facing the beast: Hammer of Justice, Concussion Blow, Bash, Chains of Ice, Typhoon
+  (only within 25 yd and when it pushes the beast away from its victim), Slow, Concussive Shot, Frost
+  Shock, Curse of Exhaustion, Hamstring, Wing Clip. Released once it lands, after 4 s, or when the
+  beast dies or reaches a tank.
+- **Mark heal** (`dbs.markheal`): bot healers rank holy paladins, holy priest, shaman, druid,
+  discipline priest. Mark 1 goes to the top one, mark 2 to the next, mark 3 to the top one again, each
+  when in heal reach of it; any other mark to a healer in reach first, then the least loaded. A paladin
+  keeps Beacon of Light on its earliest mark, its class beacon nodes held (they carry the spell's name,
+  which no rule can list); every duty healer heals its marks under 75% unless a tank is under 35%.
 - **Marked bots** (`icc.personal`): a marked non-tank, from Blood Power 70 or in Frenzy, asks
   `GetRaidPersonalDefensive` about 4 s of splash at the current Blood Power: a class button, and on a
   lethal reading an immunity or a healthstone, since a Mark's death heals him 5%, 20% on heroic.
-- **Hand of Protection** (`dbs.protect`, paladin → player): a bot with a Mark, 7 s or more of Boiling
-  Blood and no Forbearance that fights with spells (no melee, hunter or tank) gets the nearest bot
-  paladin with the hand ready within 30 yd and in sight. Ticks and splash are physical: the hand takes
-  both and the Blood Power they feed. `icc dbs hand of protection reserve` blocks the class
-  `hand of protection on party` all fight, keeping the hand for this duty.
+- **Hand of Protection** (`dbs.protect`, paladin → player): at Blood Power 70 or in Frenzy, a bot
+  priest, mage or warlock (no tank) with 7 s or more of Boiling Blood and no Forbearance gets the nearest
+  bot paladin with the hand ready within 30 yd and in sight, marked ones first. Ticks and splash are
+  physical: the hand takes both and the Blood Power they feed. `icc dbs hand of protection reserve`
+  blocks the class `hand of protection on party` all fight, keeping the hand for this duty.
+- **Raid covers** (`dbs.cover`): before Frenzy from Blood Power 70, in Frenzy above 50, one bot at a
+  time, lowest guid first, is dealt the next ready cover in turn: Divine Sacrifice (a paladin with Divine
+  Guardian at 50% health or more, which drops the Sacrifice right after), Aura Mastery (a paladin with
+  its own Devotion Aura), Divine Hymn (a healer priest, Frenzy only). The next waits for the running one
+  to end (6 s, the Hymn 8 s); a duty not cast in 3 s passes to the next cover. `icc dbs cover hold`
+  blocks the three class nodes all fight.
 - A damage dealer's area damage is held, since he stands alone and Resistant Skin leaves it only pulling
   the beasts (tanks keep theirs for threat), and so is Army of the Dead, whose ghouls taunt the beasts,
   which then feed him Blood Power. The opener holds damage until a tank has him 2 s.
@@ -114,17 +135,22 @@ Gameobject collision isn't in navprobe's sight.
 | No opening positions | 17 s to the first Blood Nova; a pre-pull hold strands bots when the leader leaves | pre-pull stands |
 | Rune tank yields | a taunt only matches threat, so the rune tank could take him back | keep hitting |
 | Beast taunt gated on the rune clock | an 8 s taunt spent on a beast late in the rune misses the next swap | taunt loop |
-| Ranged on the furthest beast | Wowhead: the beast you hit comes for you, so it crosses the slows | nearest |
+| Ranged on the furthest beast | video: the far side's beasts run longest; Wowhead: the beast you hit comes for you, so it crosses the slows | nearest |
+| Melee take the back beast nearest the stack, rogues and druids out | sheet: beast #5 to the melee but rogues and ferals; video: one back beast | melee only on beasts in reach |
+| Shadowfury at each spawn | video, sheet; the 1.5 s root holds the beasts 7 yd from him, inside its 8 yd | Frost Trap at the spawn |
+| Typhoon only when it pushes the beast off its victim | video: knock them back | any knockback |
+| Healer paladins at the back with Righteous Fury | video; a beast opens on a random player at no threat, then follows threat, which every heal gives each beast | no bait |
+| Raid covers in turn, before Frenzy only from 70 | sheet: from 30% Divine Sacrifice, Aura Mastery with Devotion Aura, Divine Hymn; video: one always running above 50 | the shared hit-based dealer |
 | No roots | a rooted creature here keeps its threat victim, unlike the guides' retail note, but roots break on their damage cap under focus fire | roots |
-| Healer order for Marks | Wowhead: the least effective tank healers carry the marks | |
-| Lust on Frenzy | both guides | |
+| Mark heal plan 1-2-1, Beacon on the earliest mark | video, sheet: holy paladin 1, 2, then 1. Each design has one holy paladin, so mark 2 goes to the holy priest at 25, the discipline priest at 10; design C at 10 has no paladin, so its shaman carries marks 1 and 3 with no Beacon | Wowhead: the least effective tank healers carry every mark |
+| Lust in Frenzy with no beast up | sheet: at 25-30% with the beasts dead | at Frenzy |
 | Beast Blood Power on every difficulty | the script | Warcraft Tavern: none on normal |
 | Holder ignores a player's skull | it must keep him | |
 | Scent of Blood by the latest wave's clock | the script's 10 s event on every live beast; 72771's target is unproven | the aura |
 | Tank ladder: one button at Blood Power 70, all in Frenzy, class nodes held to 25% | Wowhead tank tips (defensives from 70, majors for Frenzy); convention 43 | A button per Rune; a timer |
 | A Mark on a tank opens its window at 40, holder or not | the splash hits it every swing and Blood Power scales that too | 70; the holder only |
 | Marked bots ask the shared personal pick about 4 s of splash | Wowhead (personal cooldowns at 70+ and in Frenzy); the pick adds an immunity or a healthstone only when the model reads lethal | Class buttons only |
-| Hand of Protection only on bots that fight with spells | Wowhead (on Boiling Blood, preferably marked); 1022/10278 is physical immunity plus pacify, and nothing on 72255 or 72385 pierces it | Any marked victim; Divine Intervention and Hearthstone lines (cheese) |
+| Hand of Protection on cloth at Blood Power 70+ or in Frenzy, marked first | sheet: a paladin rotation on cloth wearers when Blood Power is high; 1022/10278 is physical immunity plus pacify, and nothing on 72255 or 72385 pierces it | The video's first Boiling Blood; marked spell users only (Wowhead); Divine Intervention and Hearthstone lines (cheese) |
 | Melee fill free slots below the Nova minimum | `spell_deathbringer_blood_nova_targeting`: victim among players off his edge, else the farthest 4 / 10, stack included | The stack takes the Nova |
 | Calls to a human tank, no duty | convention 43; Humans decision | None |
 
@@ -135,14 +161,20 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 
 ## Known gaps
 
-- No Frost Trap or Earthbind Totem at his feet, no knockbacks on cue: both drop at the caster's feet,
-  and anyone at his feet breaks the Blood Nova spread. The control duty slows and stuns from the slots
-  instead. No Righteous Fury paladin bait at max range either: each beast opens on a random player
-  (`JustSummoned`), so threat has nothing to hold before they run.
+- No Frost Trap or Earthbind Totem at the spawn (video, sheet): both drop at the caster's feet, and
+  anyone at his feet breaks the Blood Nova spread. Shadowfury holds the spawn, the control duty slows
+  and stuns from the slots.
 - The tank ladder spends the weakest ready button at each peak and keeps no major for Frenzy.
   `--defensives` shows what each window spent.
-- No Divine Intervention or hearthstone lines (Wowhead strategies 2 and 3): they take the Mark carrier
-  out of the fight; the hand and Beacon lines carry the Marks.
+- No Divine Intervention on marks 4 and 5 (video, sheet) nor hearthstone lines (Wowhead): the spell
+  kills its paladin, who needs a soulstone to come back, and each takes the Mark carrier out of the
+  fight; the hand and Beacon lines carry the Marks.
+- Army of the Dead stays held instead of going out 14 s before the pull (video, sheet): no bot sees
+  the pull coming.
+- Aura Mastery comes only from a paladin already running Devotion Aura; nothing switches auras for it.
+- Healer paladin jobs (bait, Beacon) skip design C at 10, which has none.
+- No healing debuff duty (sheet: Aimed Shot, which only matters on him): hunter rotations cast it
+  whenever they are on him.
 - No healer external cooldowns (Pain Suppression, Guardian Spirit, Hand of Sacrifice) at Blood Power 70
   or in Frenzy: no shared dealer exists for a single-target cooldown.
 - A rune holder with no free tank, and a tank on a scented beast, get only the low-health rule. A human
@@ -151,8 +183,8 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 - Overflow ranged and healers in the stack sit beside the beasts' back spawn points: no room on the
   floor or the causeway holds them 13.5 yd from the rest. `--control` and `--marks` show whether stack
   bots die to first strikes.
-- A beast's victim does not kite it: Scent slows the raid 80%, and the slots hold the Nova spread.
-  `--kills` and `--control` show whether any beast reaches a victim.
+- A beast's victim does not kite or Blink (video): beasts run 8 yd/s, Scent slows the raid 80%, and
+  the slots hold the Nova spread. `--kills` and `--control` show whether any beast reaches a victim.
 - Melee fill counts bots only. Humans hold no duty. Sight is static geometry only.
 - No 631 trace from this build yet, and never built.
 
@@ -162,9 +194,13 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 |---|---|---|
 | `dbs.phase` | per bot | `1`, `2` once he is in Frenzy |
 | `dbs.slot` | per bot | 1-11 a slot, 12 the stack, 13-15 a tank spot; `0` released |
-| `dbs.target` | per bot | The resolver's rule: `skull`, `kill`, `reach`, `beast` (a tank's), `boss`, `none` |
+| `dbs.target` | per bot | The resolver's rule: `skull`, `kill`, `meleebeast`, `reach`, `beast` (a tank's), `boss`, `none` |
 | `dbs.kill` | ranged → beast | The kill duty; `0` released |
+| `dbs.meleebeast` | per beast | `1` while it is the melee's beast |
+| `dbs.shadowfury` | warlock → him or a beast | The Shadowfury duty's centre; `0` released |
 | `dbs.cc` | bot → beast | The control duty; `0` released |
+| `dbs.cover` | per bot | The raid cover dealt, as `RaidCover`'s number: 1 Aura Mastery, 2 Divine Sacrifice, 4 Divine Hymn; `0` released |
+| `dbs.rf` | per healer paladin | `1` while Righteous Fury is up |
 | `dbs.markheal` | marked → healer | The Mark heal duty; `0` released |
 | `dbs.swap` | per tank | `1` for the bot elected to taunt him |
 | `dbs.yield` | per tank | `1` while the rune tank stands off him |
@@ -177,9 +213,9 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 Rune of Blood, the swap taunt after it and the rune tank's yield), `--novas` (players each Blood Nova hit),
 `--kills`, `--control`, `--marks` (each Mark, its healer and whether it died), `--defensives` (tank
 windows with the buttons cast, calls to a human tank, the marked bots' picks), `--protect` (each hand
-duty and its cast), `--cheats`.
+duty and its cast), `--cheats`, `--guide` (one line per video guide tactic, pass or FAIL against the
+rule it prints). His Blood Power is his snapshot power column; a beast wave is the beasts first seen
+within 5 s of each other.
 
-Next pull, 25N: every Rune of Blood swapped within 2 s, no second player hit by a Blood Nova, every
-beast dead inside 10 s without reaching a healer, every Mark with a healer and alive, a tank button in
-every `--defensives` window, each Mark with Boiling Blood under a hand or healed. 25H: no beast alive at
-its Scent of Blood, lust inside Frenzy, no Mark carrier dead.
+Next pull: every `--guide` line passes or reads n/a for a class the roster lacks, every Mark carrier
+alive with a healer, a tank button in every `--defensives` window.

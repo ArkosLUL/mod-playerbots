@@ -72,7 +72,6 @@ namespace IcecrownHelpers
         std::vector<MalleableGooImpact> malleableGoo;
         std::map<ObjectGuid, uint32> festergutGooWaitUntil;
         DefileCastInfo defileCast;
-        std::map<ObjectGuid, uint32> rotfaceVileGasWaitUntil;
         std::map<ObjectGuid, uint32> lastTauntMs;
         std::map<ObjectGuid, uint32> lastCcMs;
         std::map<ObjectGuid, uint32> lastBuffMs;
@@ -110,8 +109,6 @@ namespace IcecrownHelpers
         std::map<ObjectGuid, uint32> bpcSpreadLockTimers;
 
         SpreadSlotState fgSlotState;
-
-        RaidObs::ObsGuidMap<int32> rfExplosionSlotMemory{"rf.explosionslot"};
 
         std::map<ObjectGuid, BloatDir> ppBloatLastDir;
     };

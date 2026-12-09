@@ -49,12 +49,12 @@ int AddTier(Unit* add, bool physical)
     bool const shrouded = add->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT);
     switch (add->GetEntry())
     {
-        case NPC_LDW_EMPOWERED_ADHERENT:
-            return physical ? 0 : (shrouded ? -1 : 3);
-        case NPC_LDW_CULT_ADHERENT:
-            return physical ? 1 : (shrouded ? -1 : 4);
         case NPC_LDW_REANIMATED_ADHERENT:
-            return physical ? 2 : -1;
+            return physical ? 0 : -1;
+        case NPC_LDW_EMPOWERED_ADHERENT:
+            return physical ? 1 : (shrouded ? -1 : 3);
+        case NPC_LDW_CULT_ADHERENT:
+            return physical ? 2 : (shrouded ? -1 : 4);
         case NPC_LDW_DEFORMED_FANATIC:
             return physical ? 3 : 1;
         case NPC_LDW_CULT_FANATIC:
@@ -70,15 +70,15 @@ int MeleeBarrierTier(Unit* add)
 {
     switch (add->GetEntry())
     {
-        case NPC_LDW_DEFORMED_FANATIC:
-            return 0;
-        case NPC_LDW_CULT_FANATIC:
-            return 1;
-        case NPC_LDW_EMPOWERED_ADHERENT:
-            return 2;
-        case NPC_LDW_CULT_ADHERENT:
-            return 3;
         case NPC_LDW_REANIMATED_ADHERENT:
+            return 0;
+        case NPC_LDW_DEFORMED_FANATIC:
+            return 1;
+        case NPC_LDW_CULT_FANATIC:
+            return 2;
+        case NPC_LDW_EMPOWERED_ADHERENT:
+            return 3;
+        case NPC_LDW_CULT_ADHERENT:
             return 4;
         default:
             return -1;
@@ -106,12 +106,26 @@ char const* AddName(Unit* add)
     }
 }
 
+bool OnlyRangedCanTake(Unit* add, bool physical)
+{
+    switch (add->GetEntry())
+    {
+        case NPC_LDW_REANIMATED_ADHERENT:
+            return physical;
+        case NPC_LDW_REANIMATED_FANATIC:
+        case NPC_LDW_DEFORMED_FANATIC:
+            return !physical;
+        default:
+            return false;
+    }
+}
+
 Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
 {
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const physical = melee || bot->getClass() == CLASS_HUNTER;
     bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
-    bool const onBarrier = !melee && IsHeroic(bot) && barrier;
+    bool const onBarrier = !melee && IsHeroic(bot) && barrier && !state.push.Get();
     bool const fanaticsFirst = melee && barrier;
 
     Unit* best = nullptr;
@@ -124,7 +138,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
             continue;
 
         int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
-        if (tier < 0 || (onBarrier && add->GetEntry() != NPC_LDW_REANIMATED_FANATIC))
+        if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
@@ -150,6 +164,12 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     {
         why = AddName(best);
         return best;
+    }
+
+    if (state.push.Get())
+    {
+        why = "push";
+        return nullptr;
     }
 
     if (Usable(bot, boss))
@@ -206,6 +226,12 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         return boss;
     }
 
+    if (LdwJobOf(bot, boss, tanks) == LdwTankJob::Boss && Usable(bot, boss))
+    {
+        why = "boss";
+        return boss;
+    }
+
     Unit* loose = nullptr;
     Unit* grab = nullptr;
     Unit* held = nullptr;
@@ -234,7 +260,7 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
             continue;
         }
 
-        if (HeldByTank(add))
+        if (LdwTankKeeps(add, boss, tanks))
             continue;
 
         if (barrier)
@@ -276,6 +302,12 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
     {
         why = "held";
         return held;
+    }
+
+    if (state.push.Get())
+    {
+        why = "push";
+        return nullptr;
     }
 
     if (Usable(bot, boss))

@@ -19,10 +19,11 @@ namespace IccPutricide
 {
 namespace
 {
-constexpr float STACK_RANGE = 3.5f;
 constexpr float STACK_OFFSET = 1.5f;
+constexpr float STACK_PARK = 1.5f;
 constexpr float PLAGUE_STACK = PP_CARRIER_CLEAR + 1.5f;
 constexpr float PLAGUE_STACK_PARK = 1.5f;
+constexpr float FEIGN_REACH = 12.0f;
 
 bool StackRole(PpState const& st, Player* bot)
 {
@@ -121,14 +122,15 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return true;
     }
 
-    float const distance = victim->GetExactDist2d(bot);
-    if (distance <= STACK_RANGE)
+    float const toTable = victim->GetExactDist2d(ICC_PP_TABLE);
+    float const dx = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionX() - victim->GetPositionX()) / toTable : 0.0f;
+    float const dy = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionY() - victim->GetPositionY()) / toTable : 1.0f;
+    Position const at(victim->GetPositionX() + dx * STACK_OFFSET, victim->GetPositionY() + dy * STACK_OFFSET,
+                      victim->GetPositionZ());
+    if (bot->GetExactDist2d(at) <= STACK_PARK)
         return false;
 
-    float const dx = (bot->GetPositionX() - victim->GetPositionX()) / distance;
-    float const dy = (bot->GetPositionY() - victim->GetPositionY()) / distance;
-    spot = Position(victim->GetPositionX() + dx * STACK_OFFSET, victim->GetPositionY() + dy * STACK_OFFSET,
-                    victim->GetPositionZ());
+    spot = at;
     return true;
 }
 
@@ -136,5 +138,28 @@ bool IsPpStacking(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     return st && StackDuty(*st, botAI->GetBot());
+}
+
+uint32 GetPpFeignSpell(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || bot->getClass() != CLASS_HUNTER || !IsDutyBot(bot) || !bot->IsAlive())
+        return 0;
+
+    for (Add const& add : st->oozes)
+    {
+        if (add.victim != bot->GetGUID())
+            continue;
+
+        Creature* ooze = bot->GetMap()->GetCreature(add.guid);
+        if (!ooze || !ooze->IsAlive() || bot->GetExactDist2d(ooze) > FEIGN_REACH)
+            return 0;
+
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "feign death")->Get();
+        return spellId && botAI->CanCastSpell(spellId, bot) ? spellId : 0;
+    }
+
+    return 0;
 }
 }

@@ -9,6 +9,7 @@
 #include "ValithriaActions.h"
 #include "ICCEncounterGate.h"
 #include "ValithriaCommon.h"
+#include "ValithriaDream.h"
 #include "ValithriaHealers.h"
 #include "ValithriaKite.h"
 #include "ValithriaMultipliers.h"
@@ -35,10 +36,13 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaFreedomTrigger, IccValithriaFreedomAction>(ACTION_EMERGENCY + 5.5f);
     e.Node<IccValithriaKiteTrigger, IccValithriaKiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccValithriaInterruptTrigger, IccValithriaInterruptAction>(ACTION_RAID + 15);
+    e.Node<IccValithriaDistractTrigger, IccValithriaDistractAction>(ACTION_RAID + 14);
     e.Node<IccValithriaTankDefensiveTrigger, IccValithriaCastTankDefensiveAction>(ACTION_RAID + 13);
     e.Node<IccValithriaLustTrigger, IccValithriaLustAction>(ACTION_RAID + 12);
     e.Node<IccValithriaGuardianSpiritTrigger, IccValithriaGuardianSpiritAction>(ACTION_RAID + 11);
+    e.Node<IccValithriaAmplifyTrigger, IccValithriaAmplifyAction>(ACTION_RAID + 10.5f);
     e.Node<IccValithriaBeaconTrigger, IccValithriaBeaconAction>(ACTION_RAID + 10);
+    e.Node<IccValithriaDreamAuraTrigger, IccValithriaDreamAuraAction>(ACTION_RAID + 9.5f);
     e.BetweenPulls(&VdLandingPending,
                    [](EncounterBuilder& s)
                    {
@@ -46,6 +50,8 @@ void DefineValithria(EncounterBuilder& e)
                    });
     e.Node<IccValithriaPortalTrigger, IccValithriaPortalAction>(ACTION_RAID + 8, EncounterRow::Mover);
     e.Node<IccValithriaTauntTrigger, IccValithriaTauntAction>(ACTION_RAID + 7);
+    e.Node<IccValithriaTankStandTrigger, IccValithriaTankStandAction>(ACTION_RAID + 6.5f, EncounterRow::Mover);
+    e.Node<IccValithriaRaidStandTrigger, IccValithriaRaidStandAction>(ACTION_RAID + 6.4f, EncounterRow::Mover);
     e.Node<IccValithriaSnareTrigger, IccValithriaSnareAction>(ACTION_RAID + 6);
     e.Node<IccValithriaVoidTrigger, IccValithriaVoidAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<IccValithriaTargetTrigger, IccValithriaTargetAction>(ACTION_RAID + 4);
@@ -72,6 +78,10 @@ void DefineValithria(EncounterBuilder& e)
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,
             {"beacon of light on main tank", "beacon of light on tank"});
     e.Block("icc valithria innervate hold", Role::Any, &IsVdLive, 0, {"innervate", "innervate on healer"});
+    e.Block("icc valithria raid healer reach hold", Role::Heal, &IsVdRaidHealer, Family::ReachHeal);
+    e.Block("icc valithria dream aura hold", Role::Any, &IsVdDreamAuraHeld, 0,
+            {"devotion aura", "retribution aura", "concentration aura", "sanctity aura", "fire resistance aura",
+             "frost resistance aura", "shadow resistance aura", IccRaiseResistAuraAction::Name});
 
     e.BetweenPulls(&IsVdRtiUnchecked, [](EncounterBuilder& s) { s.Tick(&TickVdEncounter); });
     e.OnFightEnd(&ResetVdEncounter);

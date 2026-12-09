@@ -12,10 +12,23 @@
 
 namespace IccBloodQueen
 {
+constexpr uint32 SPELL_BQL_SAVE_BARKSKIN = 22812;
+constexpr uint32 SPELL_BQL_SAVE_ANTI_MAGIC_SHELL = 48707;
+constexpr uint32 SPELL_BQL_SAVE_ICEBOUND_FORTITUDE = 48792;
+constexpr uint32 SPELL_BQL_SAVE_CLOAK_OF_SHADOWS = 31224;
+constexpr uint32 SPELL_BQL_SAVE_DIVINE_PROTECTION = 498;
+
 void CallHumanTank(BqlState& st, Player* sender, Creature* queen, uint32 now);
 bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetBqlWhirlCover(PlayerbotAI* botAI);
+RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI);
 bool IsBqlClassCoverHeld(PlayerbotAI* botAI);
+bool IsBqlPersonalSaved(PlayerbotAI* botAI, uint32 spellId);
+template <uint32 SpellId>
+bool IsBqlPersonalHeld(PlayerbotAI* botAI)
+{
+    return IsBqlPersonalSaved(botAI, SpellId);
+}
 uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsBqlTankDefensiveHeld(PlayerbotAI* botAI);
 }

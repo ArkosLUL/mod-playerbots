@@ -54,6 +54,22 @@ struct LdwState
     RaidObs::ObsGuidMap<ObjectGuid> kickDuty{"ldw.kick"};
     uint32 kickUpdatedMs = 0;
 
+    RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};
+    std::unordered_map<ObjectGuid, uint32> purgeSince;
+    uint32 purgeUpdatedMs = 0;
+
+    uint32 pullMs = 0;
+    uint32 breakMs = 0;
+    uint32 dominateMs = 0;
+    RaidObs::ObsValue<bool> dominateDue{"ldw.dmdue"};
+    uint32 volleyMs = 0;
+    bool volleyUp = false;
+    uint32 waves = 0;
+    uint32 waveMs = 0;
+    std::unordered_set<ObjectGuid> addsSeen;
+    uint32 pushSince = 0;
+    RaidObs::ObsValue<bool> push{"ldw.push"};
+
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
 

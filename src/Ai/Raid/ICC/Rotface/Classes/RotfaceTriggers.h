@@ -20,6 +20,24 @@ public:
     bool IsActive() override;
 };
 
+class IccRotfaceLustTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc rotface lust";
+
+    IccRotfaceLustTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccRotfaceSacrificeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc rotface sacrifice";
+
+    IccRotfaceSacrificeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccRotfaceShieldTrigger : public Trigger
 {
 public:
@@ -53,6 +71,15 @@ public:
     static constexpr char const* Name = "icc rotface tank defensive";
 
     IccRotfaceTankDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccRotfaceInfectedDefensiveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc rotface infected defensive";
+
+    IccRotfaceInfectedDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

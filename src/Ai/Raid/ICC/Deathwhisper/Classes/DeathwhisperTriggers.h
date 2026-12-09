@@ -58,6 +58,33 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperCenterTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper center";
+
+    IccLadyDeathwhisperCenterTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperPurgeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper purge";
+
+    IccLadyDeathwhisperPurgeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperVolleyCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper volley cover";
+
+    IccLadyDeathwhisperVolleyCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperDefensiveTrigger : public Trigger
 {
 public:

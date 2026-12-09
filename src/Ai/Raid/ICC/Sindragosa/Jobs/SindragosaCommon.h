@@ -19,6 +19,7 @@
 class Creature;
 class Player;
 class PlayerbotAI;
+class Spell;
 class Unit;
 
 namespace IccSindragosa
@@ -68,8 +69,8 @@ struct Polar
 };
 
 constexpr Polar STAND_HOLDER{90.0f, 20.0f};
-constexpr Polar COLD_HOLDER{90.0f, 30.0f};
-constexpr Polar STAND_MELEE{170.0f, 14.0f};
+constexpr Polar COLD_HOLDER{90.0f, 27.0f};
+constexpr Polar STAND_MELEE{193.0f, 17.0f};
 constexpr Polar STAND_RANGED{180.0f, 30.0f};
 constexpr Polar COLD_ESCAPES[] = {{150.0f, 30.0f}, {180.0f, 30.0f}, {210.0f, 30.0f}};
 constexpr Polar TOMB_SPOTS[] = {{140.0f, 31.0f}, {215.0f, 31.0f}};
@@ -97,6 +98,7 @@ bool IsBeaconed(Player* member);
 bool CarriesUnchained(Player* member);
 uint32 BuffetStacks(Player* member, Unit* boss);
 bool CastingBreath(Unit* boss);
+Spell* ColdCast(Unit* boss);
 using IcecrownHelpers::PlayerOf;
 
 IccSindragosaPhaseId IccSindragosaPhase(Player* bot, Unit const* boss);

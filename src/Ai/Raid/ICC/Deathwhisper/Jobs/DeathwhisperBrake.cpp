@@ -51,6 +51,18 @@ bool LdwThreatBraked(PlayerbotAI* botAI)
     return state && state->braked.count(bot->GetGUID());
 }
 
+bool LdwPushHeld(PlayerbotAI* botAI)
+{
+    LdwState const* state = LiveState(botAI);
+    return state && state->push.Get();
+}
+
+bool LdwDominateDue(PlayerbotAI* botAI)
+{
+    LdwState const* state = LiveState(botAI);
+    return state && state->dominateDue.Get();
+}
+
 bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt)
 {
     if (!HitsHard(add) || !HeldByTank(add))

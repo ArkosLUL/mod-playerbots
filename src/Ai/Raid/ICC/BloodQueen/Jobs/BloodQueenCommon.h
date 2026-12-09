@@ -101,7 +101,12 @@ static_assert(BQL_STAND_PARK < BQL_STAND_UNPARK, "a walk has to end inside its o
 static_assert(BQL_NODE_SPACING >= 6.0f + 2 * BQL_STAND_PARK, "two parked neighbours must not share a splash");
 
 constexpr float BQL_TANK_DEFENSIVE_PCT = 40.0f;
-constexpr float BQL_TANK_LAST_RESORT_PCT = 25.0f;
+constexpr float BQL_LAST_RESORT_PCT = 25.0f;
+
+constexpr uint32 BQL_BERSERK_MS = 330000;
+constexpr uint32 BQL_AIR_SPREAD_MS = 20000;
+constexpr uint32 BQL_WHIRL_FROM_WALK_MS = 10000;
+constexpr uint32 BQL_WHIRL_TAIL_MS = 3000;
 
 enum class IccBqlPhase : uint8
 {
@@ -127,6 +132,7 @@ bool IsMindControlled(Unit* member);
 Creature* QueenUnit(Player* bot);
 IccBqlPhase PhaseOf(Unit* boss);
 bool IsFrenzied(Player* member);
+bool IsBiteDue(Player* member);
 bool IsVampire(Player* member);
 bool IsCarrier(Player* member);
 bool IsPactWalker(Player* member);

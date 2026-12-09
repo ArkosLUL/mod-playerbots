@@ -69,6 +69,32 @@ bool HeldByTank(Unit* add)
     return victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer());
 }
 
+LdwTankJob LdwJobOf(Player* tank, Unit* boss, std::vector<Player*> const& tanks)
+{
+    auto const at = std::find(tanks.begin(), tanks.end(), tank);
+    if (at == tanks.end())
+        return LdwTankJob::Any;
+
+    size_t const index = static_cast<size_t>(at - tanks.begin());
+    if (boss->HasAura(SPELL_LDW_MANA_BARRIER))
+    {
+        if (tanks.size() < 2)
+            return LdwTankJob::Any;
+
+        return index == 0 ? LdwTankJob::Low : (index == 1 ? LdwTankJob::High : LdwTankJob::Spare);
+    }
+
+    if (tanks.size() < 3)
+        return LdwTankJob::Any;
+
+    return index == 0 || index == 2 ? LdwTankJob::Boss : LdwTankJob::Adds;
+}
+
+bool LdwTankKeeps(Unit* add, Unit* boss, std::vector<Player*> const& tanks)
+{
+    return HeldByTank(add) && LdwJobOf(add->GetVictim()->ToPlayer(), boss, tanks) != LdwTankJob::Boss;
+}
+
 Creature* LdwBoss(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -92,7 +118,9 @@ RaidBurstWindow IccDeathwhisperBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
     Creature* boss = LdwBoss(botAI);
-    window.allowLust = boss && !boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    Unit* victim = boss ? boss->GetVictim() : nullptr;
+    window.allowLust = boss && !boss->HasAura(SPELL_LDW_MANA_BARRIER) && victim && victim->IsPlayer() &&
+                       IsTankPlayer(victim->ToPlayer());
     return window;
 }
 }

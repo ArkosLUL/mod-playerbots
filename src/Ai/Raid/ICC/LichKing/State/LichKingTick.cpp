@@ -38,6 +38,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -118,7 +119,13 @@ void Scan(LkState& st, Creature* boss, uint32 now)
                 if (info.held)
                     held.insert(info.guid);
             }
-            info.enraged = add->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add));
+            uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
+            info.enraged = add->HasAura(enrage);
+            if (Spell* cast = add->FindCurrentSpellBySpellId(enrage))
+            {
+                info.enraging = true;
+                info.enrageLeftMs = cast->GetCastTimeRemaining();
+            }
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
             st.adds.push_back(info);
         }
@@ -204,7 +211,10 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     Difficulty const difficulty = GetRaidMapDifficulty(bot);
     st.heroic = IsHeroic(bot);
     st.tenNormal = difficulty == RAID_DIFFICULTY_10MAN_NORMAL;
+    IccLichKingPhaseId const was = st.phase;
     st.phase = RaidPhaseOf(boss, members, st.reachedThree, st.winters);
+    if (was == IccLichKingPhaseId::Frostmourne && st.phase != IccLichKingPhaseId::Frostmourne)
+        st.returnMs = now;
     st.reachedThree = st.reachedThree || st.phase == IccLichKingPhaseId::Three;
     if (st.phase == IccLichKingPhaseId::Winter1)
         st.winters |= WINTER_FIRST;
@@ -214,10 +224,12 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     UpdateQuake(st, boss);
     UpdateInfest(st, boss, now);
+    AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     UpdateLine(st, boss);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
+    AssignReaperExternal(st, bot, members, boss);
     AssignCures(st, members);
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
@@ -417,7 +429,7 @@ void ScanFrostmourne(LateState& st, Player* bot, uint32 now)
             st.terenas = unit->GetGUID();
 }
 
-void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, IccLichKingPhaseId phase, uint32 now)
+void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase, uint32 now)
 {
     if (st.platformDutiesRan && getMSTimeDiff(st.platformDutyMs, now) < DUTY_MS)
         return;
@@ -443,7 +455,7 @@ void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, IccLichKingPhaseId
         st.side = SIDE_EAST;
 
     UpdateStack(st, bot, members, phase);
-    UpdateValkyrs(st, bot, members, phase, now);
+    UpdateValkyrs(st, bot, boss, members, phase, now);
     UpdateVileWave(st, bot, members, phase, now);
 }
 
@@ -580,7 +592,7 @@ void TickLkLate(PlayerbotAI* botAI)
 
     DetectVileCast(st, boss, phase, now);
     if (!inFm)
-        RefreshPlatformDuties(st, botAI, phase, now);
+        RefreshPlatformDuties(st, botAI, boss, phase, now);
 
     if (!IsLkDutyBot(bot))
         return;

@@ -65,6 +65,24 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingReaperExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king reaper external";
+
+    IccLichKingReaperExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingInfestCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king infest cover";
+
+    IccLichKingInfestCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingInfestShieldTrigger : public Trigger
 {
 public:

@@ -550,3 +550,64 @@ before the first tank death (8/5) and its mana.
 **Questions for the user:** question 1 (worms ahead of suppressers), in State.
 
 **Shared code:** none touched.
+
+## Round 9 (traces on `6e62e1cd2`)
+
+**Read:** w142 reports `w142-valithria-dreamwalker-25n-job10.md`, `-25h-job11.md` (30 valid pulls
+each, all listed). Over the 60 traces: deaths by mechanic per composition and before the first tank
+death, `--tanks` per first tank death, `--lives` and `--suppressers` per add kind; each worm kill
+against her yards and the adds alive within 50 yd; Gut Spray tank deaths against cleanse casts and
+early aura removals (25N).
+
+**Deaths a pull by mechanic:**
+
+- 25N A: Volley 5.8, archmage melee 5.7, worm 5.1, abomination 3.9, Lay Waste 3.4, zombie 2.8; B:
+  abomination 6.3, worm 5.9, archmage 3.4, Volley 3.2, zombie 3.0, Lay Waste 2.9; C: archmage 6.5,
+  worm 6.3, Volley 6.1, abomination 4.1, zombie 3.3, Lay Waste 2.1. No kill.
+- 25H A: worm 8.5, zombie 7.3, abomination 5.6, Volley 2.6, Twisted Nightmares 1.6; B: abomination
+  8.3, zombie 7.5, worm 4.3, Twisted Nightmares 2.6, Gut Spray 2.0, Volley 2.0; C: zombie 7.0,
+  abomination 6.8, worm 5.5, Volley 3.9, Twisted Nightmares 2.1, Gut Spray 2.0.
+- Before the first tank death: 25N A 12.6 (worm 4.2, archmage 2.5, zombie 1.7), B 10.6 (worm 4.6),
+  C 9.3 (worm 4.0, zombie 1.8); 25H A 12.4 (worm 5.4, zombie 4.0), B 7.9 (zombie 3.3, worm 1.6), C
+  10.0 (zombie 3.5, worm 3.2).
+
+**Previous fix (round 8): failed; abomination melee unchanged in every composition.**
+
+- Abomination melee a pull, `42a171ef9` → `6e62e1cd2`: 25N A 2.6 → 3.9, B 7.4 → 6.3, C 4.4 → 4.1;
+  25H A 5.6 → 5.6, B 7.9 → 8.3, C 7.0 → 6.8.
+- First tank deaths with the raid healer alive and 40+ yd off it at the death and 5 s before: 25N 9
+  of 22 → 8 of 23, 25H 11 of 25 → 8 of 23. Its healing on those tanks in their last 15 s, a median
+  0 → 3.1k/1.1k, against 13.0k/12.2k on tanks within reach. It was under 5% mana at 7 and 12 of
+  them.
+- First tank death median 7:31 → 7:41, 4:55 → 5:12: 25N A 8:22 → 8:05, B 6:49 → 7:01, C 6:44 →
+  7:41; 25H A 5:56 → 5:29, B 3:25 → 5:04, C 4:47 → 5:31.
+- One build, no regression call: 25N clean kills 2 → 0, Volley 136 → 151, archmage melee 132 → 156;
+  25H Twisted Nightmares 43 → 63, worm 158 → 183.
+
+**Picked: worm melee (356), through plan decision 53.**
+
+- Killers never targeted (`--lives`): 149 of 173 (25N), 138 of 183 (25H), median worm life 5.8 s.
+  At the kill the worm stood a median 17 yd from her (quartiles 11-22, 1 of 355 past 50 yd), so the
+  resolver's 50 yd reach covered it, while a zombie stood within 50 yd at 138/129 kills and a
+  suppresser at 129/126.
+- Root cause: `TierOf` (`ValithriaTargets.cpp:38-57` on `6e62e1cd2`) ranked worms fourth:
+  melee took them only once no skeleton or suppresser stood within 50 yd, ranged once no zombie
+  did either. Skeletons stay ahead: one stood within 50 yd at 84/50 of the kills, so the new order
+  reaches at most 89/133 of them, the most at 25H.
+- No second fix: abomination melee (350) is at its third pick; of the 16 tank deaths to Gut Spray
+  at 25N, the blow was the spray's opening 9-13k hit on a tank low from melee, and cleanses already
+  remove 581 of 584 sprays on tanks early.
+
+**Fix** (`ValithriaTargets.cpp`): `TierOf` skeleton 0, worm 1, suppresser 2, zombie 3 (ranged
+only), abomination 4 (held), archmage 5. Reader `TIERS` follows the order; `--lives` counts each
+kind's kills with an add ahead of it in `TIERS` within 50 yd of her (`ahead`).
+
+**Next window should show:** worm melee under 173/183 and its killers never targeted under 149/138
+(`--lives`), worm kills with no skeleton near her (kills minus `ahead`) under 89/133; worm deaths
+before the first tank death under 25N 4.2/4.6/4.0 and 25H A 5.4 a pull.
+Costs: suppressers channelling (a median 1.50/1.39 a minute), suppresser life 17.5/18.7 s, her 80%
+mark (25N 26 of 30), 25H zombie melee 7.3/7.5/7.0 a pull and zombie life 18.9/17.0 s.
+
+**Questions for the user:** none; round 8's question 1 is answered by decision 53.
+
+**Shared code:** none touched.

@@ -35,6 +35,7 @@ namespace
 {
 constexpr uint32 CONTROL_LEAD_MS = 500;
 constexpr uint32 CONTROL_FLIGHT_MS = 1000;
+constexpr int32 PUSH_PCT = 41;
 
 uint32 AuraLeft(Unit* unit, AuraType type)
 {
@@ -75,59 +76,13 @@ bool TauntedBy(Unit* unit, Player* bot)
     return false;
 }
 
-bool HoldsRagingSpirit(Player* tank)
-{
-    for (Unit* attacker : tank->getAttackers())
-        if (attacker && attacker->IsAlive() && attacker->GetEntry() == NPC_LK_RAGING_SPIRIT)
-            return true;
-
-    return false;
-}
-
 void DealBuckets(LateState& st, std::vector<Player*> const& pool, std::vector<ValkyrInfo const*> const& carriers)
 {
     st.bucket.clear();
-    std::vector<size_t> left = IccBalancedGroupSizes(pool.size(), carriers.size());
-    std::vector<Player*> melee;
-    std::vector<Player*> ranged;
     for (Player* member : pool)
-        (PlayerbotAI::IsRanged(member) ? ranged : melee).push_back(member);
-
-    std::sort(melee.begin(), melee.end(), IccGuidLess());
-    std::sort(ranged.begin(), ranged.end(), IccGuidLess());
-
-    for (Player* member : melee)
     {
-        size_t best = carriers.size();
-        float bestDistance = 0.0f;
-        for (size_t i = 0; i < carriers.size(); ++i)
-        {
-            float const distance = member->GetExactDist2d(carriers[i]->pos);
-            if (left[i] && (best == carriers.size() || distance < bestDistance))
-            {
-                best = i;
-                bestDistance = distance;
-            }
-        }
-
-        if (best == carriers.size())
-            continue;
-
-        --left[best];
-        st.bucket[member->GetGUID()] = carriers[best]->guid;
-    }
-
-    size_t index = 0;
-    for (Player* member : ranged)
-    {
-        while (index < carriers.size() && !left[index])
-            ++index;
-
-        if (index == carriers.size())
-            break;
-
-        --left[index];
-        st.bucket[member->GetGUID()] = carriers[index]->guid;
+        size_t const pick = carriers.size() > 1 && PlayerbotAI::IsRanged(member) ? 1 : 0;
+        st.bucket[member->GetGUID()] = carriers[pick]->guid;
     }
 }
 
@@ -162,8 +117,8 @@ Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid)
     return carrier ? CreatureOf(bot, guid) : nullptr;
 }
 
-void UpdateValkyrs(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
-                   uint32 now)
+void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
+                   IccLichKingPhaseId phase, uint32 now)
 {
     st.stunner.clear();
     st.slower.clear();
@@ -188,12 +143,15 @@ void UpdateValkyrs(LateState& st, Player* bot, std::vector<Player*> const& membe
     std::sort(carriers.begin(), carriers.end(),
               [](ValkyrInfo const* a, ValkyrInfo const* b) { return a->guid < b->guid; });
 
-    if (carriers.empty())
+    st.push = phase == IccLichKingPhaseId::Two && !boss->HealthAbovePct(PUSH_PCT);
+    if (carriers.empty() || st.push)
     {
         st.carriers.clear();
         st.bucket.clear();
-        return;
     }
+
+    if (carriers.empty())
+        return;
 
     std::vector<Player*> duty;
     for (Player* member : members)
@@ -206,19 +164,13 @@ void UpdateValkyrs(LateState& st, Player* bot, std::vector<Player*> const& membe
     for (ValkyrInfo const* info : carriers)
         set.push_back(info->guid);
 
-    if (set != st.carriers)
+    if (!st.push && set != st.carriers)
     {
         st.carriers = set;
         std::vector<Player*> pool;
         for (Player* member : duty)
-        {
-            if (member->GetGUID() == st.holder)
-                continue;
-
-            bool const freeTank = member->GetGUID() == st.freeTank && !HoldsRagingSpirit(member);
-            if (IsRaidDpsBot(member) || freeTank)
+            if (IsRaidDpsBot(member))
                 pool.push_back(member);
-        }
 
         DealBuckets(st, pool, carriers);
     }

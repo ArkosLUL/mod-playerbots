@@ -18,6 +18,7 @@
 #include "PlayerbotAI.h"
 #include "RaidDifficulty.h"
 #include "SaurfangControl.h"
+#include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
 #include "SaurfangMarks.h"
 #include "SaurfangProtect.h"
@@ -36,6 +37,9 @@ constexpr uint32 BEAST_SCAN_MS = 200;
 constexpr uint32 ROSTER_REFRESH_MS = 1000;
 constexpr uint32 DUTY_REFRESH_MS = 200;
 
+constexpr uint32 WAVE_SPLIT_MS = 5000;
+
+constexpr uint8 BAIT_SLOTS[] = {7, 6};
 constexpr uint8 HEALER_SLOTS[] = {1, 3, 2, 10, 11};
 constexpr uint8 RANGED_SLOTS[] = {7, 6, 5, 4, 9, 8, 1, 3, 2, 10, 11};
 constexpr uint8 FILL_SLOTS[] = {1, 3, 2, 4, 5, 7, 6, 9, 8, 10, 11};
@@ -62,6 +66,12 @@ void ScanBeasts(DbsState& state, Creature* boss, uint32 now)
         seen.insert(guid);
         if (!state.beastsSeen.count(guid))
         {
+            if (!state.wave || getMSTimeDiff(state.waveStartMs, now) > WAVE_SPLIT_MS)
+            {
+                ++state.wave;
+                state.waveStartMs = now;
+            }
+
             state.waveMs = now;
             state.waveSeen = true;
         }
@@ -159,7 +169,8 @@ void RefreshRoster(DbsState& state, Player* bot, uint32 now)
 
     std::vector<Player*> spareHealers;
     for (Player* member : openHealers)
-        if (!take(HEALER_SLOTS, std::size(HEALER_SLOTS), member))
+        if (!(IsDbsBaitPaladin(member) && take(BAIT_SLOTS, std::size(BAIT_SLOTS), member)) &&
+            !take(HEALER_SLOTS, std::size(HEALER_SLOTS), member))
             spareHealers.push_back(member);
     for (Player* member : openRanged)
         if (!take(RANGED_SLOTS, std::size(RANGED_SLOTS), member))
@@ -192,6 +203,13 @@ void RefreshRoster(DbsState& state, Player* bot, uint32 now)
     for (auto const& [guid, id] : wanted)
         state.slot.Set(guid, id);
 }
+
+void NoteBait(std::vector<Player*> const& members)
+{
+    for (Player* member : members)
+        if (IsDbsBaitPaladin(member))
+            NoteDerived(member, "dbs.rf", member->HasAura(SPELL_DBS_RIGHTEOUS_FURY) ? "1" : "0");
+}
 }
 
 void TickDbsEncounter(PlayerbotAI* botAI)
@@ -218,15 +236,27 @@ void TickDbsEncounter(PlayerbotAI* botAI)
         state.dutyMs = now;
         std::vector<Player*> const members = MembersOnMap(bot);
         std::vector<Creature*> const beasts = LiveBeasts(bot, state);
+        UpdateMeleeBeast(state, members, beasts, now);
         UpdateKill(state, bot, beasts);
+        UpdateShadowfury(state, boss, members, beasts, now);
         UpdateControl(state, boss, members, beasts, now);
         UpdateMarks(state, members);
         UpdateProtect(state, boss, members);
+        UpdateCovers(state, boss, members, now);
+        NoteBait(members);
     }
 
     CallHumanTank(state, bot, boss, now);
     UpdateStand(state, bot);
 }
 
-void ResetDbsEncounter(PlayerbotAI* botAI) { dbsStates.Reset(botAI->GetBot()->GetInstanceId()); }
+void ResetDbsEncounter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    for (Player* member : MembersOnMap(bot))
+        if (IsDbsBaitPaladin(member))
+            member->RemoveAurasDueToSpell(SPELL_DBS_RIGHTEOUS_FURY);
+
+    dbsStates.Reset(bot->GetInstanceId());
+}
 }

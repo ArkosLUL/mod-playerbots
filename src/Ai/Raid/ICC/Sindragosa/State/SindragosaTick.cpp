@@ -217,6 +217,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignUnchained(st, bot, members);
     AssignFreedom(st, bot, members, boss, now);
     AssignCover(st, bot, members, boss, now);
+    AssignRaidCover(st, members, boss, now);
     UpdateNewestTomb(st);
 
     st.coverTombs.clear();

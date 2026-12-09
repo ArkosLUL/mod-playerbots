@@ -26,6 +26,9 @@ constexpr uint32 SPELL_LDW_DOMINATE_MIND = 71289;
 constexpr uint32 SPELL_LDW_SHROUD_OF_THE_OCCULT = 70768;
 constexpr uint32 SPELL_LDW_MISDIRECTION = 34477;
 constexpr uint32 SPELL_LDW_DEATHCHILL_BOLT = 70594;
+constexpr uint32 SPELL_LDW_DEATHCHILL_BLAST = 70906;
+constexpr uint32 SPELL_LDW_VAMPIRIC_MIGHT = 70674;
+constexpr uint32 SPELL_LDW_FROSTBOLT_VOLLEY = 72905;
 
 constexpr uint32 NPC_LADY_DEATHWHISPER = 36855;
 constexpr uint32 NPC_LDW_CULT_FANATIC = 37890;
@@ -51,8 +54,24 @@ constexpr float LDW_ROOM_RADIUS = 70.0f;
 
 inline Position const LDW_DOOR_STANDS[2] = {{-598.0f, 2179.0f, 50.12f}, {-598.0f, 2243.26f, 49.905f}};
 inline Position const LDW_ENTRANCE_SPAWN(-524.248f, 2211.92f, 62.9096f);
+inline Position const LDW_ROOM_CENTER(-598.0f, 2211.13f, 50.01f);
 constexpr float LDW_SPAWN_MATCH = 3.0f;
 constexpr float LDW_DOOR_ARRIVED = 2.0f;
+constexpr float LDW_CENTER_ARRIVED = 5.0f;
+constexpr uint32 LDW_WAVE_GAP_MS = 3000;
+
+constexpr float LDW_PUSH_MANA_PCT = 5.0f;
+constexpr uint32 LDW_PUSH_HOLD_MAX_MS = 25000;
+
+constexpr uint32 LDW_DOMINATE_FIRST_MS = 30000;
+constexpr uint32 LDW_DOMINATE_MIN_MS = 40000;
+constexpr uint32 LDW_DOMINATE_MAX_MS = 45000;
+constexpr uint32 LDW_DOMINATE_SAME_MS = 15000;
+constexpr int32 LDW_DOMINATE_LEAD_MS = 1000;
+constexpr int32 LDW_DOMINATE_LATE_MS = 2500;
+
+constexpr uint32 LDW_VOLLEY_FIRST_MS = 20000;
+constexpr uint32 LDW_VOLLEY_REPEAT_MS = 14000;
 
 constexpr uint8 LDW_SWAP_STACKS = 3;
 constexpr float LDW_TAUNT_RANGE = 30.0f;
@@ -76,6 +95,16 @@ enum class LdwHazardKind : uint8
     DarkReckoning
 };
 
+enum class LdwTankJob : uint8
+{
+    Any,
+    Low,
+    High,
+    Spare,
+    Boss,
+    Adds
+};
+
 struct LdwHazard
 {
     Position pos;
@@ -93,6 +122,8 @@ std::vector<Player*> MembersOnMap(Player* bot);
 Unit* CurrentTarget(PlayerbotAI* botAI);
 std::vector<Player*> BotTanks(Player* bot);
 bool HeldByTank(Unit* add);
+LdwTankJob LdwJobOf(Player* tank, Unit* boss, std::vector<Player*> const& tanks);
+bool LdwTankKeeps(Unit* add, Unit* boss, std::vector<Player*> const& tanks);
 using IcecrownHelpers::CanPayFor;
 using IcecrownHelpers::IsHeroic;
 Creature* LdwBoss(PlayerbotAI* botAI);

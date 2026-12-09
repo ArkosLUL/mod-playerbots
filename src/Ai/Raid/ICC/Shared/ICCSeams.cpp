@@ -24,20 +24,22 @@ namespace
 std::vector<IccEncounterHooks> const& HookRows()
 {
     static std::vector<IccEncounterHooks> const rows = {
-        {&IccMarrowgarDefinition, nullptr, &IccMarrowgar::GetLmOpenerBosses, nullptr, nullptr},
-        {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow},
+        {&IccMarrowgarDefinition, &IccMarrowgar::GetLmBurstWindow, &IccMarrowgar::GetLmOpenerBosses,
+         &IccMarrowgar::GetLmResistSchools, nullptr},
+        {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow, nullptr, &IccDeathwhisperResistSchools, nullptr,
+         &IccDeathwhisperFrostWantsMastery},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
-        {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr,
+        {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr, nullptr,
          &IccFestergutShadowWantsMastery},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
         {&IccBloodPrincesDefinition, &IccBloodPrincesBurstWindow, &GetBpcOpenerBosses, &IccBloodPrincesResistSchools,
-         nullptr},
+         &IccBloodPrincesFireWantsMastery},
         {&IccBloodQueenDefinition, &IccBloodQueenBurstWindow, &GetBqlOpenerBosses, &IccBloodQueenResistSchools,
          nullptr},
         {&IccValithriaDefinition, nullptr, nullptr, &IccValithriaResistSchools, nullptr},
         {&IccSindragosaDrakesDefinition, nullptr, nullptr, &IccSindragosaDrakesResistSchools, nullptr},
         {&IccSindragosaDefinition, &IccSindragosaBurstWindow, &GetSgOpenerBosses, &IccSindragosaResistSchools,
-         nullptr},
+         nullptr, &IccSindragosaFrostWantsMastery},
         {&IccLichKingDefinition, &IccLichKingBurstWindow, &GetLkOpenerBosses, &IccLichKingResistSchools, nullptr},
     };
     return rows;
@@ -76,6 +78,12 @@ bool IccResistFireWantsMastery(PlayerbotAI* botAI)
 {
     IccEncounterHooks const* live = IccLiveHooks(botAI);
     return live && live->fireWantsMastery && live->fireWantsMastery(botAI);
+}
+
+bool IccResistFrostWantsMastery(PlayerbotAI* botAI)
+{
+    IccEncounterHooks const* live = IccLiveHooks(botAI);
+    return live && live->frostWantsMastery && live->frostWantsMastery(botAI);
 }
 
 bool IccResistShadowWantsMastery(PlayerbotAI* botAI)

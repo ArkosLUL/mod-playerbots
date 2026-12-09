@@ -70,6 +70,8 @@ struct AddInfo
     ObjectGuid victim;
     bool held = false;
     bool enraged = false;
+    bool enraging = false;
+    int32 enrageLeftMs = 0;
     bool frenzied = false;
 };
 
@@ -218,6 +220,7 @@ struct LkState
     std::unordered_map<ObjectGuid, uint32> stunSince;
     std::unordered_map<ObjectGuid, uint32> stunTried;
     std::unordered_map<ObjectGuid, ObjectGuid> silence;
+    RaidObs::ObsGuidMap<ObjectGuid> external{"lk.external"};
 
     std::unordered_map<ObjectGuid, uint8> rangedNode;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
@@ -230,6 +233,11 @@ struct LkState
     uint32 infestMs = 0;
     bool infestCasting = false;
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
+    uint32 returnMs = 0;
+    uint32 coverFor = 0;
+    uint32 coverLandMs = 0;
+    uint8 coverNext = 0;
+    RaidObs::ObsGuidMap<uint8> cover{"lk.cover"};
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
@@ -360,6 +368,7 @@ struct LateState
     Position defileRunSpot;
 
     std::vector<ObjectGuid> carriers;
+    bool push = false;
     std::unordered_map<ObjectGuid, ObjectGuid> bucket;
     std::unordered_map<ObjectGuid, ControlCast> stunCast;
     std::unordered_map<ObjectGuid, ControlCast> slowCast;

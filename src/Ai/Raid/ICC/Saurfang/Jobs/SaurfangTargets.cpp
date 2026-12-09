@@ -6,6 +6,7 @@
 
 #include "SaurfangTargets.h"
 
+#include <algorithm>
 #include <unordered_map>
 #include <vector>
 
@@ -27,6 +28,7 @@ namespace IccSaurfang
 namespace
 {
 constexpr float RANGED_REACH = 32.0f;
+constexpr uint32 MELEE_BEAST_PICK_MS = 2000;
 
 struct TargetMemo
 {
@@ -71,6 +73,29 @@ Unit* BeastOn(Player* bot, std::vector<Creature*> const& beasts)
     return nullptr;
 }
 
+bool HoldsSlot(DbsState const& state, Player* member)
+{
+    auto const held = state.slot.find(member->GetGUID());
+    return held != state.slot.end() && held->second >= 1 && held->second <= DBS_SLOT_COUNT;
+}
+
+bool TakesMeleeBeast(DbsState const& state, Player* member)
+{
+    uint8 const cls = member->getClass();
+    return IsDutyBot(member) && member->IsAlive() && IsRaidDpsBot(member) && !PlayerbotAI::IsRanged(member) &&
+           cls != CLASS_ROGUE && cls != CLASS_DRUID && !HoldsSlot(state, member);
+}
+
+Creature* LeashedMeleeBeast(DbsState const& state, std::vector<Creature*> const& beasts)
+{
+    for (Creature* beast : beasts)
+        if (state.meleeBeast.count(beast->GetGUID()) &&
+            beast->GetExactDist2d(ICC_DBS_BOSS_SPOT) <= DBS_MELEE_BEAST_LEASH)
+            return beast;
+
+    return nullptr;
+}
+
 Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 {
     Player* bot = botAI->GetBot();
@@ -105,6 +130,11 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
                 if (duty != state.kill.end() && beast->GetGUID() == duty->second)
                     pick = beast;
         }
+        else if (Creature* mine = TakesMeleeBeast(state, bot) ? LeashedMeleeBeast(state, beasts) : nullptr)
+        {
+            why = "meleebeast";
+            pick = mine;
+        }
         else
         {
             why = "reach";
@@ -123,8 +153,44 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 }
 }
 
-void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& beasts)
+void UpdateMeleeBeast(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts,
+                      uint32 now)
 {
+    std::vector<ObjectGuid> gone;
+    for (ObjectGuid const& guid : state.meleeBeast)
+        if (std::none_of(beasts.begin(), beasts.end(), [guid](Creature* beast) { return beast->GetGUID() == guid; }))
+            gone.push_back(guid);
+    for (ObjectGuid const& guid : gone)
+        state.meleeBeast.erase(guid);
+
+    if (!state.wave || state.meleeWave == state.wave || beasts.size() < 2 ||
+        getMSTimeDiff(state.waveStartMs, now) > MELEE_BEAST_PICK_MS ||
+        std::none_of(members.begin(), members.end(),
+                     [&state](Player* member) { return TakesMeleeBeast(state, member); }))
+        return;
+
+    Creature* pick = nullptr;
+    float pickDistance = 0.0f;
+    for (Creature* beast : beasts)
+    {
+        float const distance = beast->GetExactDist2d(ICC_DBS_STACK_SPOT);
+        if (!pick || distance < pickDistance || (distance == pickDistance && beast->GetGUID() < pick->GetGUID()))
+        {
+            pick = beast;
+            pickDistance = distance;
+        }
+    }
+
+    state.meleeWave = state.wave;
+    state.meleeBeast.insert(pick->GetGUID());
+}
+
+void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& all)
+{
+    std::vector<Creature*> beasts = all;
+    if (Creature* melee = beasts.size() > 1 ? LeashedMeleeBeast(state, beasts) : nullptr)
+        beasts.erase(std::find(beasts.begin(), beasts.end(), melee));
+
     std::vector<Player*> ranged;
     for (ObjectGuid const& guid : state.rangedDps)
     {
