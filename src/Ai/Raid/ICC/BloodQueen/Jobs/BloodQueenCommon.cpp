@@ -61,6 +61,8 @@ bool IsFrenzied(Player* member)
     return member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, member));
 }
 
+bool IsBiteDue(Player* member) { return IsFrenzied(member) && !IsBiteHeld(member); }
+
 bool IsVampire(Player* member)
 {
     return member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_ESSENCE, member)) ||
@@ -78,7 +80,7 @@ bool IsPactWalker(Player* member)
     return member->HasAura(SPELL_BQL_PACT) && !IsCarrier(member) && !IsFrenzied(member);
 }
 
-bool OnSideDuty(Player* bot) { return IsFrenzied(bot) || IsCarrier(bot) || IsPactWalker(bot); }
+bool OnSideDuty(Player* bot) { return IsBiteDue(bot) || IsCarrier(bot) || IsPactWalker(bot); }
 
 IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss)
 {
@@ -110,8 +112,9 @@ RaidBurstWindow IccBloodQueenBurstWindow(PlayerbotAI* botAI)
     RaidBurstWindow window;
     BqlState const* st = LiveState(botAI);
     uint32 const peak = Is25(botAI->GetBot()) ? VAMPIRE_PEAK_25 : VAMPIRE_PEAK_10;
-    window.allowLust =
-        st && st->pullMs && (st->vampires >= peak || getMSTimeDiff(st->pullMs, getMSTime()) >= LUST_LATEST_MS);
+    window.allowLust = st && st->pullMs &&
+                       ((st->vampires >= peak && !IsWhirlAhead(*st)) ||
+                        getMSTimeDiff(st->pullMs, getMSTime()) >= LUST_LATEST_MS);
     return window;
 }
 

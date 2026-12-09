@@ -22,7 +22,6 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
-#include "ICCSeams.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
@@ -186,11 +185,7 @@ bool IccBqlPactAction::Execute(Event /*event*/)
 
 bool IccBqlCastWhirlDefensiveAction::Execute(Event /*event*/)
 {
-    RaidPredictedHit hit;
-    if (IsBqlBiting(botAI) || !GetBqlWhirlHit(botAI, hit))
-        return false;
-
-    RaidPersonalPick const pick = GetRaidPersonalDefensive(botAI, ICC_DEFENSIVE_SCOPE, &hit);
+    RaidPersonalPick const pick = GetBqlWhirlPersonal(botAI);
     if (!pick)
         return false;
 
@@ -387,9 +382,10 @@ bool IccBqlStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    Position const leg = NextLeg(spot);
     if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+        if (inFlight->GetExactDist2d(leg) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkTo(leg, MovementPriority::MOVEMENT_COMBAT);
 }
