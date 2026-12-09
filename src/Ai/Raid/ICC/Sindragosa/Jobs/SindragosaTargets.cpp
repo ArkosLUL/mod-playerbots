@@ -84,6 +84,28 @@ bool Breakable(SgState const& st, TombInfo const& tomb)
     return tomb.danger || tomb.air || tomb.guid != st.newestTomb;
 }
 
+Unit* NewestToWear(SgState const& st, Player* bot)
+{
+    TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
+    if (!tomb || !TombHeld(st, *tomb) || tomb->healthPct <= TombFloorPct(bot->GetMap()))
+        return nullptr;
+
+    return TombUnit(bot, *tomb);
+}
+
+Unit* GroundTombPick(SgState const& st, Player* bot, bool hiding, std::string& rule)
+{
+    rule = "break";
+    Unit* unit = PickTomb(st, bot, &Breakable);
+    if (!unit)
+    {
+        rule = "tomb";
+        unit = NewestToWear(st, bot);
+    }
+
+    return unit && (!hiding || bot->IsWithinLOSInMap(unit)) ? unit : nullptr;
+}
+
 Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, std::string& rule)
 {
     Player* bot = botAI->GetBot();
@@ -136,22 +158,24 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
         return nullptr;
 
     SgBotState const* bs = BotOf(st, bot);
-    if (IsTombed(bot) || (bs && (bs->unchainedHeld || bs->buffetTomb)))
+    if (IsTombed(bot) || (bs && bs->unchainedHeld))
     {
-        NoteDerived(bot, "sg.target", IsTombed(bot) ? "tombed" : bs->buffetTomb ? "hide" : "held");
+        NoteDerived(bot, "sg.target", IsTombed(bot) ? "tombed" : "held");
         return nullptr;
     }
 
+    bool const hiding = bs && bs->buffetTomb;
     bool const braked = st.brake.count(bot->GetGUID()) != 0;
     bool const restrained = braked || (bs && bs->chilled);
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
-        if (!restrained || skull != boss)
-        {
-            if (RaidObs::Active())
-                NoteDerived(bot, "sg.target", Tag("skull", skull));
+    if (!hiding)
+        if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
+            if (!restrained || skull != boss)
+            {
+                if (RaidObs::Active())
+                    NoteDerived(bot, "sg.target", Tag("skull", skull));
 
-            return skull;
-        }
+                return skull;
+            }
 
     std::string rule;
     if (st.phase == IccSindragosaPhaseId::Air)
@@ -164,13 +188,19 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
     }
 
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot))
-        if (Unit* unit = PickTomb(st, bot, &Breakable))
+        if (Unit* unit = GroundTombPick(st, bot, hiding, rule))
         {
             if (RaidObs::Active())
-                NoteDerived(bot, "sg.target", Tag("break", unit));
+                NoteDerived(bot, "sg.target", Tag(rule.c_str(), unit));
 
             return unit;
         }
+
+    if (hiding)
+    {
+        NoteDerived(bot, "sg.target", "hide");
+        return nullptr;
+    }
 
     if (restrained)
     {
@@ -245,8 +275,9 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI)
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
     Unit* shot = autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
 
+    auto const offTomb = [](Unit* unit) { return unit && unit->GetEntry() != NPC_SG_ICE_TOMB; };
     uint8 due = 0;
-    if (bs->buffetTomb && (victim || target || autoRepeat))
+    if (bs->buffetTomb && (offTomb(victim) || offTomb(target) || (autoRepeat && !shot) || offTomb(shot)))
         due |= SG_HOLD_ALL;
 
     bool const restrained = st->brake.count(bot->GetGUID()) || bs->chilled;

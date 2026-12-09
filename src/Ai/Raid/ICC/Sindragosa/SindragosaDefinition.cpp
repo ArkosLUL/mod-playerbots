@@ -16,6 +16,7 @@
 #include "ICCSeams.h"
 #include "SindragosaCommon.h"
 #include "SindragosaState.h"
+#include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
 #include "SindragosaTargets.h"
 #include "SindragosaUnchained.h"
@@ -79,6 +80,7 @@ bool OnSgPlatform(PlayerbotAI* botAI)
 
 void DefineSindragosa(EncounterBuilder& e)
 {
+    e.Node<IccSindragosaRaidCoverTrigger, IccSindragosaRaidCoverAction>(ACTION_EMERGENCY + 7);
     e.Node<IccSindragosaColdTrigger, IccSindragosaColdAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccSindragosaSplashTrigger, IccSindragosaSplashAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccSindragosaBombHideTrigger, IccSindragosaBombHideAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
@@ -109,7 +111,10 @@ void DefineSindragosa(EncounterBuilder& e)
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom | Family::PetAttack);
     e.Block("icc sindragosa unchained hold", Role::Any, &IsSgUnchainedHeld, Family::Spell,
-            {IccSindragosaFreedomAction::Name, IccSindragosaCoverAction::Name, IccSindragosaBeaconHealAction::Name});
+            {IccSindragosaFreedomAction::Name, IccSindragosaCoverAction::Name, IccSindragosaBeaconHealAction::Name,
+             IccSindragosaRaidCoverAction::Name});
+    e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
+    e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
     e.BetweenPulls(&OnSgPlatform,
                    [](EncounterBuilder& s)
                    {

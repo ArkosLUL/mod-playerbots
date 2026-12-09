@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -45,7 +46,7 @@ ROSTER = ((BULWARK, "Bulwark", "tank", 0), (AEGIS, "Aegis", "tank", 0), (MEND, "
 
 BOSS_KEYS = ("sg.phase", "sg.tank", "sg.breath", "sg.swap", "sg.cover", "sg.stand", "sg.cold", "sg.unchained",
              "sg.chilled", "sg.brake", "sg.beacon", "sg.splash", "sg.hide", "sg.bombs", "sg.tombhold", "sg.target",
-             "sg.defensive", "sg.humancall")
+             "sg.defensive", "sg.humancall", "sg.raidcover")
 DRAKE_KEYS = ("sg.drake.target", "sg.drake.tank", "sg.drake.stand", "sg.drake.air", "sg.drake.brake",
               "sg.drake.dodge", "sg.drake.defensive", "sg.drake.humancall")
 NEITHER_KEYS = ("sg.gauntlet.target", "sg.gauntlet.taunt", "sg.gauntlet.dodge", "sg.group", "sg.tomb",
@@ -206,6 +207,8 @@ def boss_pull() -> list[dict]:
         note(69500, MEND, "sg.hide", f"bomb {counter(TOMB2)}"),
         note(74000, MEND, "sg.hide", "none"),
         note(88000, BULWARK, "sg.tombhold", "0"),
+        note(54000, MEND, "sg.raidcover", "1"),
+        note(57000, MEND, "sg.raidcover", "0"),
         # The last phase: beacons on A then B, Shiv hides from Mystic Buffet once.
         aura(206000, SHIV, 72530, 3),
         aura(206000, ARCANE, 72530, 2),
@@ -268,6 +271,105 @@ def drakes_pull() -> list[dict]:
         note(60000, SHIV, "sg.drake.stand", "melee spinestalker"),
         note(70000, SHIV, "sg.drake.target", "spinestalker"),
         {"t": 90000, "e": "end", "out": "kill"},
+    ]
+
+
+LAND = (4419.19, 2484.57)
+FACING = math.pi / 2
+
+
+def spot(deg: float, yards: float) -> tuple[float, float]:
+    return LAND[0] + yards * math.cos(math.radians(deg)), LAND[1] + yards * math.sin(math.radians(deg))
+
+
+def row(guid: int, where: tuple[float, float], facing: float = 0.0, hp: int = 100) -> list:
+    return [guid, where[0], where[1], 203.4, facing, hp, 100, 0, 0, 0, 0, 0, 0, 100]
+
+
+def snap(when: int, *rows: list) -> dict:
+    return {"t": when, "e": "snap", "u": list(rows)}
+
+
+def her(when: int, where: tuple[float, float] = LAND) -> dict:
+    return snap(when, row(SINDRAGOSA, where, FACING))
+
+
+def guide_pull() -> list[dict]:
+    behind, ahead = spot(193, 17), spot(150, 17)
+    return [
+        *opening(3, "bossstate"),
+        {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+        *({"t": 1, "e": "unit", "g": tomb, "en": 36980, "n": "Ice Tomb"} for tomb in (TOMB1, TOMB2, TOMB3)),
+        *({"t": 1, "e": "spell", "sp": spell, "n": name}
+          for spell, name in ((12472, "Icy Veins"), (12292, "Death Wish"), (31884, "Avenging Wrath"))),
+        note(100, BULWARK, "sg.phase", "ground"),
+        note(50000, BULWARK, "sg.phase", "air"),
+        note(92000, BULWARK, "sg.phase", "ground"),
+        note(200000, BULWARK, "sg.phase", "last"),
+        note(50, BULWARK, "sg.tank", "1"),
+        note(50, AEGIS, "sg.tank", "2"),
+        note(240000, BULWARK, "sg.tank", "2"),
+        note(240000, AEGIS, "sg.tank", "1"),
+        *(snap(when, row(SINDRAGOSA, LAND, FACING), row(SHIV, ahead if when == 5000 else behind), row(ARKOS, ahead))
+          for when in range(1000, 11000, 1000)),
+        cast(100000, SINDRAGOSA, 71049, 5000),
+        her(100000),
+        snap(105000, row(SINDRAGOSA, LAND, FACING), row(BULWARK, spot(90, 27))),
+        her(106000, spot(0, 1)),
+        dmg(105000, SHIV, 71049),
+        dmg(105000, ARKOS, 71049),
+        cast(250000, SINDRAGOSA, 71049, 5000),
+        her(250000),
+        snap(255000, row(SINDRAGOSA, LAND, FACING), row(AEGIS, spot(90, 26))),
+        cast(253000, MEND, 31821),
+        note(252000, MEND, "sg.raidcover", "1"),
+        note(255000, MEND, "sg.raidcover", "0"),
+        aura(30000, SHIV, 70106, 7),
+        aura(195000, SHIV, 70106, 1),
+        aura(230000, SHIV, 70106, 6),
+        aura(210000, ARCANE, 69762),
+        aura(215000, ARCANE, 69766, 1),
+        dmg(220000, ARCANE, 71046),
+        aura(240000, ARCANE, 69762, removed=1),
+        aura(50000, SHIV, 70126),
+        note(54500, MEND, "sg.raidcover", "1"),
+        cast(55500, MEND, 31821),
+        note(57000, MEND, "sg.raidcover", "0"),
+        aura(57000, SHIV, 70157),
+        aura(57000, ARCANE, 70157),
+        snap(58000, row(TOMB1, spot(140, 31))),
+        dmg(80000, ARCANE, 71665),
+        cast(203000, SHIV, 2825),
+        aura(203000, MEND, 70126),
+        note(203200, MEND, "sg.beacon", "7"),
+        note(207500, AEGIS, "sg.raidcover", "2"),
+        note(207500, MEND, "sg.raidcover", "4"),
+        cast(208500, AEGIS, 64205),
+        cast(209000, MEND, 64843),
+        note(210000, AEGIS, "sg.raidcover", "0"),
+        note(210000, MEND, "sg.raidcover", "0"),
+        aura(210000, MEND, 70157),
+        note(210000, MEND, "sg.beacon", "0"),
+        snap(210000, row(TOMB2, spot(140, 31))),
+        aura(223000, ARCANE, 70126),
+        note(227500, MEND, "sg.raidcover", "4"),
+        snap(229000, row(TOMB2, spot(140, 31), hp=25)),
+        note(230000, MEND, "sg.raidcover", "0"),
+        aura(230000, ARCANE, 70157),
+        snap(230000, row(TOMB2, spot(140, 31), hp=25), row(TOMB3, spot(215, 31))),
+        aura(211000, MEND, 72530, 1),
+        note(212000, MEND, "sg.hide", f"buffet {counter(TOMB2)}"),
+        note(220000, MEND, "sg.hide", "none"),
+        aura(220000, SHIV, 72530, 4),
+        aura(221000, ARCANE, 72530, 2),
+        aura(235000, BULWARK, 72530, 5),
+        cast(230000, BULWARK, 871),
+        cast(236000, SINDRAGOSA, 73064, 1500, BULWARK),
+        cast(258000, SINDRAGOSA, 73064, 1500, AEGIS),
+        cast(1000, MEND, 31884),
+        cast(150000, ARCANE, 12472),
+        cast(205000, SHIV, 12292),
+        {"t": 300000, "e": "end", "out": "kill"},
     ]
 
 
@@ -452,6 +554,54 @@ class Cheats(unittest.TestCase):
             "    by  Bulwark 4\n"
             "    on  Arkos human\n"
             "  1 use(s) under other encounters' keys: icecrown_citadel.py --cheats\n"))
+
+
+class Guide(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(sg.show_guide, load(guide_pull())), (
+            "GUIDE\n"
+            "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
+            "ground in her front half]\n"
+            "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
+            "  cold drift      PASS  worst 1.0 yd over 2  [she moves at most 3 yd from a Blistering Cold's cast to 3 s "
+            "after it lands]\n"
+            "  cold hits       FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
+            "  chilled ground  PASS  worst 7 (Shiv)  [no non-tank bot past 8 Chilled to the Bone before the last phase]\n"
+            "  chilled reset   PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone into the "
+            "last phase]\n"
+            "  chilled last    FAIL  worst 6 (Shiv)  [no non-tank bot past 5 Chilled to the Bone in the last phase]\n"
+            "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a DPS bot carrying Unchained Magic in "
+            "the last phase]\n"
+            "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
+            "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
+            "Sacrifice, cast up to 3 s before]\n"
+            "  last covers     FAIL  tomb 1 DS+Hymn, tomb 2 -, cold 1 AM  [last phase: tomb 1 under AM or DS and Hymn, "
+            "tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS]\n"
+            "  cover deals     FAIL  4 of 5 cast  [each sg.raidcover deal is cast by its bot before the deal closes]\n"
+            "  heroism         PASS  3:23.000 (+3.0s from it)  [the first Bloodlust or Heroism goes out within 15 s of "
+            "the last phase]\n"
+            "  cooldowns saved FAIL  1 cast(s): Icy Veins 1  [no DPS bot casts a burst cooldown before the last phase]\n"
+            "  tomb pace       PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when the next "
+            "one lands]\n"
+            "  asphyxiation    FAIL  air 1, ground 0  [no Asphyxiation tick on a player]\n"
+            "  healer hide     PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 stacks or "
+            "fewer]\n"
+            "  buffet peak     PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
+            "  swap stacks     PASS  worst 5 over 1 swap(s)  [the holder hands her over at 5 Mystic Buffet stacks or "
+            "fewer]\n"
+            "  breath buttons  PASS  1 of 1  [each last-phase Frost Breath on a tank at 5+ Mystic Buffet stacks meets a "
+            "tank button or an external from 8 s before]\n"
+            "  last beacons    FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"))
+
+    def test_a_pull_without_a_last_phase_grades_its_lines_na(self):
+        records = [rec for rec in guide_pull() if rec.get("t", 0) < 200000 or rec.get("e") == "end"]
+        lines = {line.tactic: line.verdict for line in sg.guide_lines(load(records))}
+        for tactic in ("chilled reset", "chilled last", "unchained last", "last covers", "heroism", "tomb pace",
+                       "buffet peak", "swap stacks", "breath buttons", "last beacons"):
+            self.assertEqual(lines[tactic], sg.NONE, tactic)
+
+    def test_a_drakes_pull_is_no_boss_pull(self):
+        self.assertEqual(printed(sg.show_guide, load(drakes_pull())), "GUIDE\n  no sg.phase written: not a boss pull\n")
 
 
 class Banner(unittest.TestCase):

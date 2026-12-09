@@ -19,12 +19,14 @@ namespace IccSindragosa
 RaidBurstWindow IccSindragosaBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& GetSgOpenerBosses(PlayerbotAI* botAI);
 uint8 IccSindragosaResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IccSindragosaFrostWantsMastery(PlayerbotAI* botAI);
 uint8 IccSindragosaDrakesResistSchools(PlayerbotAI* botAI, uint8 previous);
 }
 
 using IccSindragosa::GetSgOpenerBosses;
 using IccSindragosa::IccSindragosaBurstWindow;
 using IccSindragosa::IccSindragosaDrakesResistSchools;
+using IccSindragosa::IccSindragosaFrostWantsMastery;
 using IccSindragosa::IccSindragosaResistSchools;
 
 #endif

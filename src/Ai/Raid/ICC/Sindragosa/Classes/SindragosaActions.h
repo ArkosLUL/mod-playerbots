@@ -125,6 +125,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaRaidCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa raid cover";
+
+    IccSindragosaRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaBeaconHealAction : public Action
 {
 public:
