@@ -45,11 +45,16 @@ constexpr uint32 SPELL_PP_SLIME_PUDDLE = 70346;
 constexpr uint32 SPELL_PP_MUTATION_INIT = 70308;
 constexpr uint32 SPELL_PP_UNBOUND_SEARCHER = 70917;
 constexpr uint32 SPELL_PP_BOUNCE_PROTECTION = 70955;
+constexpr uint32 SPELL_PP_UNSTABLE_EXPERIMENT = 70351;
+constexpr uint32 SPELL_PP_FORBEARANCE = 25771;
+constexpr uint32 SPELL_PP_AVENGING_WRATH_MARKER = 61987;
 
 inline Position const ICC_PP_CENTER(4356.64f, 3211.78f, 389.40f);
 inline Position const ICC_PP_DRINK_STAND(4356.60f, 3265.74f, 389.40f);
+inline Position const ICC_PP_TABLE(4356.19f, 3262.90f, 389.48f);
 
-constexpr uint8 PP_SPOT_COUNT = 17;
+constexpr uint8 PP_SPOT_COUNT = 18;
+constexpr uint8 PP_SPOT_GREEN = 18;
 constexpr float PP_SPOT_RING_NEAR = 8.0f;
 constexpr float PP_SPOT_RING_FAR = 16.0f;
 

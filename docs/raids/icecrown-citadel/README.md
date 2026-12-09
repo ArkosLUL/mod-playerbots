@@ -356,7 +356,7 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.sporespot2`, `fg.brake`, `fg.closeshift`,
 `fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`,
 `rf.flood`, `rf.oozespot`, `rf.sacrifice` and
-`rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings` (`ObsValue`), `pp.driver`,
+`rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.group`, `pp.slot`, `pp.rings`, `pp.gate` (`ObsValue`), `pp.driver`,
 `pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
 `bql.group`, `bql.bite`, `bql.cc`, `bql.curve`, `bql.brake`, `bql.kill` (`ObsGuidSet`) and

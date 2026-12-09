@@ -15,6 +15,7 @@ void UpdateHolder(PpState& st, Creature* boss, uint32 now);
 void CallHumanTank(PpState& st, Player* sender, Creature* boss, uint32 now);
 
 bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt);
+Player* GetPpHandTarget(PlayerbotAI* botAI);
 
 uint32 GetPpTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsPpTankDefensiveHeld(PlayerbotAI* botAI);
