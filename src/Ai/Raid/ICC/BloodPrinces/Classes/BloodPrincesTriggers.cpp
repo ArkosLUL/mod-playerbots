@@ -35,6 +35,16 @@ bool IccBpcLanceDefensiveTrigger::IsActive()
     return GetBpcLanceHit(botAI, hit) && static_cast<bool>(GetRaidPersonalDefensive(botAI, ICC_DEFENSIVE_SCOPE, &hit));
 }
 
+bool IccBpcLanceExternalTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return GetBpcLanceExternal(botAI, spell) != nullptr;
+}
+
+bool IccBpcRaidCoverTrigger::IsActive() { return GetBpcRaidCover(botAI) != RaidCover::None; }
+
+bool IccBpcPrisonDefensiveTrigger::IsActive() { return static_cast<bool>(GetBpcPrisonDefensive(botAI)); }
+
 bool IccBpcFlameDefensiveTrigger::IsActive() { return GetBpcFlameDefensive(botAI) != 0; }
 
 bool IccBpcDispelTrigger::IsActive()

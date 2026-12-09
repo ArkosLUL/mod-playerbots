@@ -72,6 +72,33 @@ public:
     bool IsActive() override;
 };
 
+class IccBpcLanceExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc lance external";
+
+    IccBpcLanceExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBpcRaidCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc raid cover";
+
+    IccBpcRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBpcPrisonDefensiveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc prison defensive";
+
+    IccBpcPrisonDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBpcFlameDefensiveTrigger : public Trigger
 {
 public:

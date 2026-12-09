@@ -6,6 +6,9 @@
 
 #include "BloodPrincesMultipliers.h"
 
+#include <set>
+#include <string>
+
 #include "BloodPrincesTargets.h"
 #include "Creature.h"
 #include "GenericSpellActions.h"
@@ -20,6 +23,7 @@ using namespace IccBloodPrinces;
 namespace
 {
 constexpr float BRAKE_AREA_REACH = 15.0f;
+std::set<std::string> const TANK_SECOND_TARGET_HITS = {"hammer of the righteous", "avenger's shield"};
 
 bool LandsDamage(SpellInfo const* info)
 {
@@ -55,10 +59,12 @@ bool LandsDamage(SpellInfo const* info)
 
 float IccBpcSplashMultiplier::GetValue(Action* action)
 {
-    if (dynamic_cast<CastHealingSpellAction*>(action) || !IsRaidAreaDamage(botAI, action, _splash))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action))
         return 1.0f;
 
-    return IsBpcAreaDamageHeld(botAI) ? 0.0f : 1.0f;
+    bool const splashes = IsRaidAreaDamage(botAI, action, _splash) ||
+                          (IsTankPlayer(bot) && TANK_SECOND_TARGET_HITS.count(action->getName()));
+    return splashes && IsBpcAreaDamageHeld(botAI) ? 0.0f : 1.0f;
 }
 
 float IccBpcBrakeMultiplier::GetValue(Action* action)

@@ -23,6 +23,7 @@
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
     blood_prince_council.py <file> --cheats    this encounter's cheat uses
+    blood_prince_council.py <file> --guide     one line per guide tactic: pass or FAIL against its threshold
 
 What the generic views miss here:
 
@@ -49,8 +50,8 @@ What the generic views miss here:
   window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
   bomb the bot's pet stays under.
 - **`bpc.ball` is a ball's victim**: `plain` or `inferno`, `minion` when the ball is on its totem or
-  minion, then `clear` (nobody in reach of the explosion), `step` (walking clear), `fewest`
-  (walking to the least crowded node) or `none`.
+  minion, then `clear` (nobody in reach of the explosion), `away` (an Inferno victim walking straight
+  away from its ball), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
   button, `safe` when the explosion leaves it above a quarter, `none` with nothing to cast, `idle`
   otherwise.
@@ -104,6 +105,15 @@ What the generic views miss here:
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
 - **`bpc.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: Keleseth's tank
   through his empowered Shadow Lance, any tank under 40%. `bpc.humancall` is a call to a human tank.
+  `bpc.prison` is a heroic bot's personal button for moving under Shadow Prison: a cast or item name,
+  `covered` or `channel` when held back, `none` with nothing to press.
+- **`--guide` checks the guide's tactics**: one line each, `pass`, `FAIL` or `n/a` (nothing to judge),
+  the value, the threshold in brackets. It reads damage, auras, casts and snapshots, so it measures a
+  build that predates a tactic too. Neighbour knockbacks are the Empowered Shock Vortex hits a player
+  passes on; Divine Guardian and Aura Mastery count when up on anyone as the vortex lands or the
+  Inferno ball goes off; `inferno away` reads the victim's step from the ball's first sample to its
+  last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
+  ball's, which a fully soaked ball matches.
 """
 from __future__ import annotations
 
@@ -186,6 +196,31 @@ FLICK_LANCE_TAIL_MS = 1000
 FLICK_LINES = 8
 STANDIN_STACKS_LISTED = 4
 IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
+# spell ids per difficulty, 10N 25N 10H 25H
+EMPOWERED_VORTEX = frozenset({72039, 73037, 73038, 73039})
+VORTEX_KNOCKS = frozenset({72038, 72815, 72816, 72817})
+SHOCK_VORTEX = 72037
+SHOCK_VORTEX_HITS = frozenset({71944, 72812, 72813, 72814})
+FLAMES = frozenset({71393, 72789, 72790, 72791})
+SPARKS = frozenset({71807, 72796, 72797, 72798})
+EXTERNAL_AURAS = frozenset({33206, 47788, 6940})
+LUSTS = frozenset({32182, 2825})
+AURA_MASTERY = 31821
+DIVINE_GUARDIAN = 70940
+INFERNO_BALL, PLAIN_BALL = 38451, 38332
+PRISON = "bpc.prison"
+PRISON_REASONS = frozenset({"none", "channel", "covered"})
+GUIDE_KNOCKS_PER_CAST = 2.0
+GUIDE_HITS_PER_VORTEX = 1.0
+GUIDE_COVER_SHARE = 0.5
+GUIDE_HOLD_SHARE = 0.8
+GUIDE_OWNER_STACKS = 4
+GUIDE_LOW_STACKS = 3
+GUIDE_SPARKS_S = 2.0
+GUIDE_MOVED_YD = 3.0
+GUIDE_AWAY_COS = 0.7
+GUIDE_AWAY_SHARE = 0.75
+GUIDE_SOAK_RATIO = 2.0
 
 
 def mine(trace: Trace) -> bool:
@@ -1273,6 +1308,269 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def median(values: list) -> float:
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def share(part: int, whole: int) -> str:
+    return f"{part} of {whole} ({part * 100 / whole:.0f}%)" if whole else "0 of 0"
+
+
+def clusters(times: list[int], gap: int = EXPLOSION_GAP_MS) -> list[int]:
+    """The first ms of each run of `times` with no gap over `gap` inside it."""
+    out: list[int] = []
+    last = None
+    for when in sorted(times):
+        if last is None or when - last > gap:
+            out.append(when)
+        last = when
+    return out
+
+
+def aura_spans(trace: Trace, spells: frozenset) -> dict[int, list[tuple[int, int]]]:
+    """Per roster member: `(from, to)` while one of `spells` was on it, the last open one running to the end."""
+    roster = roster_guids(trace)
+    end = icc.pull_end(trace)
+    opened: dict[tuple, int] = {}
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("aura"):
+        if rec.get("sp") not in spells or rec.get("d") not in roster:
+            continue
+        key = (rec["d"], rec.get("sp"), rec.get("s"))
+        if rec.get("r"):
+            if key in opened:
+                spans[rec["d"]].append((opened.pop(key), rec["t"]))
+        else:
+            opened.setdefault(key, rec["t"])
+    for (guid, _, _), start in opened.items():
+        spans[guid].append((start, end))
+    return spans
+
+
+def anyone_under(spans: dict[int, list[tuple[int, int]]], when: int) -> bool:
+    return any(within(held, when) for held in spans.values())
+
+
+def phase_at(trace: Trace, when: int) -> tuple[str, int]:
+    """The empowered prince at `when` and the start of its step."""
+    found = ("none", 0)
+    for value, start, _ in icc.phase_steps(trace):
+        if start > when:
+            break
+        found = (value, start)
+    return found
+
+
+def guide_vortex_spread(trace: Trace):
+    roster = roster_guids(trace)
+    hits = [rec for rec in trace.of("dmg") if rec.get("d") in roster]
+    casts = clusters([rec["t"] for rec in hits if rec.get("sp") in EMPOWERED_VORTEX])
+    knocks = sum(rec.get("sp") in VORTEX_KNOCKS for rec in hits)
+    if not casts:
+        return None, "no Empowered Shock Vortex landed"
+    rate = knocks / len(casts)
+    return rate <= GUIDE_KNOCKS_PER_CAST, f"{rate:.1f} knockbacks off a neighbour per cast ({knocks} / {len(casts)})"
+
+
+def guide_vortex_dodge(trace: Trace):
+    roster = roster_guids(trace)
+    vortexes = sum(rec.get("sp") == SHOCK_VORTEX for rec in trace.of("cast"))
+    hits = sum(rec.get("sp") in SHOCK_VORTEX_HITS and rec.get("d") in roster for rec in trace.of("dmg"))
+    if not vortexes:
+        return None, "no Shock Vortex cast"
+    rate = hits / vortexes
+    return rate <= GUIDE_HITS_PER_VORTEX, f"{rate:.1f} hits per vortex ({hits} / {vortexes})"
+
+
+def guide_divine_guardian(trace: Trace):
+    roster = roster_guids(trace)
+    casts = clusters([rec["t"] for rec in trace.of("dmg") if rec.get("sp") in EMPOWERED_VORTEX
+                      and rec.get("d") in roster])
+    if not casts:
+        return None, "no Empowered Shock Vortex landed"
+    guarded = aura_spans(trace, frozenset({DIVINE_GUARDIAN}))
+    covered = sum(anyone_under(guarded, when) for when in casts)
+    return covered >= GUIDE_COVER_SHARE * len(casts), f"{share(covered, len(casts))} landings under Divine Guardian"
+
+
+def guide_bombs(trace: Trace):
+    bombs = guids_of_entry(trace, KINETIC_BOMB)
+    if not bombs:
+        return None, "no Kinetic Bomb"
+    pets = set(trace.owners)
+    petted = {row[7] for shot in frames(trace) for row in shot.get("u", [])
+              if row[0] in pets and len(row) > 7 and row[7] in bombs}
+    landed = len(explosion_hits(trace))
+    return landed == 0, f"{landed} of {len(bombs)} went off; a pet on {share(len(petted), len(bombs))}"
+
+
+def guide_holds(trace: Trace):
+    shares = hold_shares(trace)
+    owned = {name: shares[bit]["owner"] / sum(shares[bit].values()) for bit, name in PRINCES
+             if sum(shares.get(bit, {}).values())}
+    if not owned:
+        return None, "bpc.tank never written"
+    return (min(owned.values()) >= GUIDE_HOLD_SHARE,
+            ", ".join(f"{name} {part * 100:.0f}%" for name, part in owned.items()))
+
+
+def guide_nuclei(trace: Trace):
+    stacks = [stack for row in lance_rows(trace) for stack in row["stacks"]]
+    if not stacks:
+        return None, "no Empowered Shadow Lance on Keleseth's owner"
+    middle = median(stacks)
+    return middle >= GUIDE_OWNER_STACKS, f"median {middle} stacks at {len(stacks)} lances on the owner"
+
+
+def guide_thefts(trace: Trace):
+    if not guids_of_entry(trace, DARK_NUCLEUS):
+        return None, "no Dark Nucleus"
+    rows, _ = theft_rows(trace)
+    by_tanks = sum(row["n"] for row in rows if trace.role(row["guid"]) == "tank")
+    return by_tanks == 0, f"{by_tanks} by tanks, {sum(row['n'] for row in rows)} by anyone"
+
+
+def last_spell(death: dict) -> int | None:
+    rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
+    return rewind[-1][2] if rewind else None
+
+
+def guide_externals(trace: Trace):
+    externals = aura_spans(trace, EXTERNAL_AURAS)
+    beams: dict[int, set] = collections.defaultdict(set)
+    low = covered = 0
+    for rec in trace.records:
+        if rec.get("e") == "aura" and rec.get("sp") == SHADOW_RESONANCE:
+            if rec.get("r"):
+                beams[rec["d"]].discard(rec.get("s"))
+            else:
+                beams[rec["d"]].add(rec.get("s"))
+        elif rec.get("e") == "dmg" and rec.get("sp") in EMPOWERED_LANCES and len(beams[rec.get("d")]) < GUIDE_LOW_STACKS:
+            low += 1
+            covered += within(externals.get(rec.get("d"), []), rec["t"])
+    deaths = sum(last_spell(death) in EMPOWERED_LANCES for death in combat_deaths(trace))
+    if not low:
+        return None, f"no Empowered Shadow Lance under {GUIDE_LOW_STACKS} stacks; lance deaths {deaths}"
+    return (covered >= GUIDE_COVER_SHARE * low,
+            f"{share(covered, low)} lances under {GUIDE_LOW_STACKS} stacks; lance deaths {deaths}")
+
+
+def guide_sparks(trace: Trace):
+    held = [stop - start for spans in aura_spans(trace, SPARKS).values() for start, stop in spans]
+    if not held:
+        return None, "no Glittering Sparks on a member"
+    middle = median(held) / 1000
+    return middle <= GUIDE_SPARKS_S, f"median {middle:.1f} s on a member ({len(held)} carriers)"
+
+
+def inferno_explosions(trace: Trace) -> dict[int, int]:
+    """Per Ball of Inferno Flame that went off: the ms of its Flames."""
+    balls = guids_of_entry(trace, INFERNO_BALL)
+    out: dict[int, int] = {}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in FLAMES and rec.get("s") in balls:
+            out.setdefault(rec["s"], rec["t"])
+    return out
+
+
+def guide_inferno_away(trace: Trace):
+    away = moved = 0
+    for ball, samples in track(trace, guids_of_entry(trace, INFERNO_BALL), ("t", "x", "y", "target")).items():
+        start = next((sample for sample in samples if sample[3]), None)
+        if start is None:
+            continue
+        before, after = at(trace, start[3], start[0]), at(trace, start[3], samples[-1][0])
+        if not before or not after:
+            continue
+        step = (after[0] - before[0], after[1] - before[1])
+        length = math.hypot(*step)
+        if length < GUIDE_MOVED_YD:
+            continue
+        moved += 1
+        outward = (before[0] - start[1], before[1] - start[2])
+        reach = math.hypot(*outward) or 1.0
+        away += (step[0] * outward[0] + step[1] * outward[1]) / (length * reach) >= GUIDE_AWAY_COS
+    if not moved:
+        return None, "no Inferno victim moved"
+    return away >= GUIDE_AWAY_SHARE * moved, f"{share(away, moved)} victims that moved went away from the ball"
+
+
+def guide_aura_mastery(trace: Trace):
+    explosions = inferno_explosions(trace)
+    if not explosions:
+        return None, "no Ball of Inferno Flame went off"
+    mastery = aura_spans(trace, frozenset({AURA_MASTERY}))
+    phases = {phase_at(trace, when)[1] for when in explosions.values()}
+    covered = {phase_at(trace, when)[1] for when in explosions.values() if anyone_under(mastery, when)}
+    hits = sum(anyone_under(mastery, when) for when in explosions.values())
+    return (len(covered) == len(phases),
+            f"{len(covered)} of {len(phases)} phases with an explosion; {share(hits, len(explosions))} explosions")
+
+
+def guide_inferno_soak(trace: Trace):
+    inferno, plain = guids_of_entry(trace, INFERNO_BALL), guids_of_entry(trace, PLAIN_BALL)
+    raw = {True: [], False: []}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in FLAMES and (rec.get("s") in inferno or rec.get("s") in plain):
+            raw[rec.get("s") in inferno].append(rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0))
+    if not raw[True] or not raw[False]:
+        return None, "no Inferno and plain Flames to compare"
+    ratio = median(raw[True]) / (median(raw[False]) or 1)
+    return (ratio <= GUIDE_SOAK_RATIO,
+            f"{kilo(median(raw[True]))} per member hit against a plain ball's {kilo(median(raw[False]))}"
+            f" ({ratio:.1f}x)")
+
+
+def guide_heroism(trace: Trace):
+    roster = roster_guids(trace)
+    first = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUSTS and rec.get("s") in roster), None)
+    if first is None:
+        return None, "no Heroism or Bloodlust"
+    phase = phase_at(trace, first)[0]
+    return phase == "keleseth", f"first at {clock(first)} with {phase} empowered"
+
+
+def guide_prison(trace: Trace):
+    if trace.header.get("diff") not in HEROIC_DIFFICULTIES:
+        return None, "normal, no Shadow Prison"
+    roster = roster_guids(trace)
+    peak = max((rec.get("st", 0) for rec in trace.of("aura") if rec.get("sp") == SHADOW_PRISON
+                and rec.get("d") in roster), default=0)
+    deaths = sum(last_spell(death) == SHADOW_PRISON for death in combat_deaths(trace))
+    buttons = sum(value not in PRISON_REASONS for spans in holder_spans(trace, PRISON, icc.pull_end(trace)).values()
+                  for value, _, _ in spans)
+    return deaths == 0, f"deaths {deaths}, peak {peak} stacks, {PRISON} buttons {buttons}"
+
+
+GUIDE = (
+    ("vortex spread", f"<= {GUIDE_KNOCKS_PER_CAST:.0f} per cast", guide_vortex_spread),
+    ("vortex dodge", f"<= {GUIDE_HITS_PER_VORTEX:.0f} per vortex", guide_vortex_dodge),
+    ("divine guardian", f">= {GUIDE_COVER_SHARE:.0%} of landings", guide_divine_guardian),
+    ("kinetic bombs", "none went off", guide_bombs),
+    ("prince holds", f"each >= {GUIDE_HOLD_SHARE:.0%} on its owner", guide_holds),
+    ("nucleus stacks", f"median >= {GUIDE_OWNER_STACKS}", guide_nuclei),
+    ("nucleus thefts", "none by a tank", guide_thefts),
+    ("lance externals", f">= {GUIDE_COVER_SHARE:.0%} of those lances", guide_externals),
+    ("sparks dispels", f"median <= {GUIDE_SPARKS_S:.0f} s", guide_sparks),
+    ("inferno away", f">= {GUIDE_AWAY_SHARE:.0%} of movers", guide_inferno_away),
+    ("aura mastery", "every phase with an explosion", guide_aura_mastery),
+    ("inferno soak", f"<= {GUIDE_SOAK_RATIO:.0f}x a plain ball", guide_inferno_soak),
+    ("heroism", "keleseth empowered", guide_heroism),
+    ("shadow prison", "no death to it", guide_prison),
+)
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n")
+    for name, threshold, measure in GUIDE:
+        passed, value = measure(trace)
+        verdict = "n/a" if passed is None else "pass" if passed else "FAIL"
+        print(f"    {name:<16} {verdict:<4}  {value}  [{threshold}]")
+
+
 SECTIONS = (
     ("phases", "bpc.phase, the empowered prince", show_phases),
     ("targets", "per bot: the resolver branches it was handed", show_targets),
@@ -1295,6 +1593,7 @@ SECTIONS = (
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "one line per guide tactic, its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("swings", "lances", "climb", "landings")
 

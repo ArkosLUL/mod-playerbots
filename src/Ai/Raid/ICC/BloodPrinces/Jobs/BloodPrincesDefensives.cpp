@@ -7,10 +7,14 @@
 #include "BloodPrincesDefensives.h"
 
 #include <algorithm>
+#include <vector>
 
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BossAuraTriggers.h"
 #include "Creature.h"
+#include "ICCData.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -33,6 +37,124 @@ constexpr uint32 FLAME_TAIL_MS = 500;
 constexpr uint32 SPELL_DISPERSION = 47585;
 constexpr uint32 SPELL_CLOAK_OF_SHADOWS = 31224;
 constexpr uint32 LANCE_FLIGHT_MS = 1000;
+
+constexpr float EXTERNAL_RANGE = 40.0f;
+constexpr float AURA_REACH = 40.0f;
+constexpr float GUARDIAN_REACH = 30.0f;
+constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr int32 SACRIFICE_CAST_LEFT_MS = 2500;
+constexpr uint32 PRISON_TICKS_AHEAD = 3;
+constexpr uint32 PRISON_TICK_MS = 1000;
+constexpr RaidDefensiveScope BPC_PRISON_SCOPE{ICC_MAP_ID, "icc.cover", "bpc.prison"};
+
+struct ExternalSpell
+{
+    char const* name;
+    uint8 playerClass;
+};
+
+constexpr ExternalSpell EXTERNALS[] = {
+    {"pain suppression", CLASS_PRIEST},
+    {"guardian spirit", CLASS_PRIEST},
+    {"hand of sacrifice", CLASS_PALADIN},
+};
+
+using IcecrownHelpers::CanPayFor;
+using IcecrownHelpers::IsHeroic;
+
+Spell* KelesethLance(Creature* keleseth, bool empoweredOnly)
+{
+    Spell* cast = keleseth ? keleseth->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    if (!cast)
+        return nullptr;
+
+    uint32 const id = cast->GetSpellInfo()->Id;
+    if (id == sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_EMPOWERED_SHADOW_LANCE, keleseth))
+        return cast;
+
+    return !empoweredOnly && id == sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_LANCE, keleseth) ? cast
+                                                                                                         : nullptr;
+}
+
+uint32 AverageHit(SpellEffectInfo const& effect)
+{
+    return static_cast<uint32>(std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0));
+}
+
+bool HasExternal(Player* target)
+{
+    return target->HasAura(SPELL_BPC_PAIN_SUPPRESSION) || target->HasAura(SPELL_BPC_GUARDIAN_SPIRIT) ||
+           target->HasAura(SPELL_BPC_HAND_OF_SACRIFICE);
+}
+
+char const* ReadyExternal(Player* healer, Player* target)
+{
+    PlayerbotAI* healerAI = GET_PLAYERBOT_AI(healer);
+    if (!healerAI || healer == target || !IsDutyBot(healer) || !healer->IsAlive() || !PlayerbotAI::IsHeal(healer) ||
+        healer->HasUnitState(UNIT_STATE_LOST_CONTROL) || healer->HasUnitFlag(UNIT_FLAG_SILENCED) ||
+        healer->GetExactDist(target) > EXTERNAL_RANGE || !healer->IsWithinLOSInMap(target))
+        return nullptr;
+
+    for (ExternalSpell const& external : EXTERNALS)
+    {
+        if (healer->getClass() != external.playerClass)
+            continue;
+
+        uint32 const spellId = healerAI->GetAiObjectContext()->GetValue<uint32>("spell id", external.name)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (info && healer->HasSpell(spellId) && !healer->GetSpellHistory()->HasCooldown(spellId) &&
+            CanPayFor(healer, info))
+            return external.name;
+    }
+
+    return nullptr;
+}
+
+bool SacrificeReady(Player* member, Creature* valanar)
+{
+    PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!memberAI || !IsDutyBot(member) || !member->IsAlive() || !RaidHasDivineGuardian(member) ||
+        member->GetHealthPct() < SACRIFICE_MIN_PCT || member->GetExactDist2d(valanar) > GUARDIAN_REACH)
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(memberAI, RaidCover::DivineSacrifice);
+    return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId);
+}
+
+bool FlameCoverDue(BpcState const& st, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Unit* chased = nullptr;
+    Creature* ball = InfernoBall(st, bot, chased);
+    if (!ball || ball->GetExactDist2d(chased) > BALL_SPEED * FLAME_LEAD_S || bot->GetExactDist(chased) > AURA_REACH ||
+        !bot->GetAuraOfRankedSpell(SPELL_FIRE_RESISTANCE_AURA_RANK_1, bot->GetGUID()))
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(botAI, RaidCover::AuraMastery);
+    return spellId && bot->HasSpell(spellId) && botAI->CanCastSpell(spellId, bot);
+}
+
+bool VortexCoverDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* valanar = LivePrince(bot, BPC_PRINCE_VALANAR);
+    Spell* cast = valanar ? valanar->FindCurrentSpellBySpellId(
+                                sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_EMPOWERED_SHOCK_VORTEX, valanar))
+                          : nullptr;
+    if (!cast || cast->GetCastTimeRemaining() > SACRIFICE_CAST_LEFT_MS || !SacrificeReady(bot, valanar))
+        return false;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    if (std::any_of(members.begin(), members.end(),
+                    [](Player* member) { return member->HasAura(SPELL_BPC_DIVINE_GUARDIAN); }))
+        return false;
+
+    for (Player* member : members)
+        if (member->GetGUID() < bot->GetGUID() && SacrificeReady(member, valanar))
+            return false;
+
+    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineSacrifice), bot);
+}
 }
 
 uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -77,24 +199,114 @@ bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
         return false;
 
     Player* bot = botAI->GetBot();
-    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
-    Spell* cast = keleseth ? keleseth->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    Spell* cast = KelesethLance(LivePrince(bot, BPC_PRINCE_KELESETH), false);
     if (!cast || cast->m_targets.GetUnitTargetGUID() != bot->GetGUID())
         return false;
 
-    uint32 const id = cast->GetSpellInfo()->Id;
-    if (id != sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_LANCE, keleseth) &&
-        id != sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_EMPOWERED_SHADOW_LANCE, keleseth))
-        return false;
-
-    SpellEffectInfo const& effect = cast->GetSpellInfo()->Effects[EFFECT_0];
     hit = RaidPredictedHit();
     hit.startMs = getMSTime() + static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining()));
     hit.durationMs = LANCE_FLIGHT_MS;
-    hit.damage = static_cast<uint32>(std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0));
+    hit.damage = AverageHit(cast->GetSpellInfo()->Effects[EFFECT_0]);
     hit.school = SPELL_SCHOOL_MASK_SHADOW;
     hit.keepVictim = true;
     return true;
+}
+
+Player* GetBpcLanceExternal(PlayerbotAI* botAI, char const*& spell)
+{
+    spell = nullptr;
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !PlayerbotAI::IsHeal(bot))
+        return nullptr;
+
+    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
+    Spell* cast = KelesethLance(keleseth, true);
+    Unit* aimed = cast ? ObjectAccessor::GetUnit(*bot, cast->m_targets.GetUnitTargetGUID()) : nullptr;
+    Player* target = aimed ? aimed->ToPlayer() : nullptr;
+    if (!target || !target->IsAlive() || HasExternal(target))
+        return nullptr;
+
+    float const resist = Unit::GetEffectiveResistChance(nullptr, SPELL_SCHOOL_MASK_SHADOW, target, nullptr,
+                                                        keleseth->GetLevel());
+    float const taken =
+        target->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_SHADOW);
+    float const expected =
+        static_cast<float>(AverageHit(cast->GetSpellInfo()->Effects[EFFECT_0])) * std::max(0.0f, 1.0f - resist) * taken;
+    if (static_cast<float>(target->GetHealth()) - expected >=
+        RAID_DEFENSIVE_FLOOR_PCT / 100.0f * static_cast<float>(target->GetMaxHealth()))
+        return nullptr;
+
+    Player* best = nullptr;
+    char const* bestSpell = nullptr;
+    for (Player* member : MembersOnMap(bot))
+    {
+        char const* name = ReadyExternal(member, target);
+        if (name && (!best || member->GetExactDist(target) < best->GetExactDist(target) ||
+                     (member->GetExactDist(target) == best->GetExactDist(target) && member->GetGUID() < best->GetGUID())))
+        {
+            best = member;
+            bestSpell = name;
+        }
+    }
+
+    if (best != bot)
+        return nullptr;
+
+    spell = bestSpell;
+    return target;
+}
+
+RaidCover GetBpcRaidCover(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || bot->getClass() != CLASS_PALADIN || !IsDutyBot(bot) || !bot->IsAlive())
+        return RaidCover::None;
+
+    if (FlameCoverDue(*st, botAI))
+        return RaidCover::AuraMastery;
+
+    return VortexCoverDue(botAI) ? RaidCover::DivineSacrifice : RaidCover::None;
+}
+
+bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    Creature* valanar = st ? LivePrince(bot, BPC_PRINCE_VALANAR) : nullptr;
+    if (!valanar || !IsHeroic(bot) || !bot->isMoving() || !IsDutyBot(bot))
+        return false;
+
+    uint8 const owned = OwnedBy(*st, bot);
+    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
+    if ((owned & BPC_PRINCE_KELESETH) && keleseth && keleseth->HasAura(SPELL_BPC_INVOCATION_KELESETH))
+        return false;
+
+    uint32 const prisonId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_PRISON, valanar);
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(prisonId);
+    if (!info)
+        return false;
+
+    uint32 const cap = info->StackAmount ? info->StackAmount : 1;
+    uint32 const stacks = bot->GetAuraCount(prisonId);
+    uint32 damage = 0;
+    for (uint32 tick = 1; tick <= PRISON_TICKS_AHEAD; ++tick)
+        damage += AverageHit(info->Effects[EFFECT_0]) + AverageHit(info->Effects[EFFECT_1]) * std::min(stacks + tick, cap);
+
+    hit = RaidPredictedHit();
+    hit.startMs = getMSTime() + PRISON_TICK_MS;
+    hit.durationMs = (PRISON_TICKS_AHEAD - 1) * PRISON_TICK_MS;
+    hit.damage = damage;
+    hit.school = SPELL_SCHOOL_MASK_SHADOW;
+    hit.keepVictim = owned != 0;
+    return true;
+}
+
+RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI)
+{
+    RaidPredictedHit hit;
+    return GetBpcPrisonHit(botAI, hit) ? GetRaidPersonalDefensive(botAI, BPC_PRISON_SCOPE, &hit) : RaidPersonalPick();
 }
 
 uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)

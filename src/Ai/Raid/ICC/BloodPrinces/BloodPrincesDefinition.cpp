@@ -30,7 +30,10 @@ namespace
 void DefineBloodPrinces(EncounterBuilder& e)
 {
     e.Node<IccBpcDodgeTrigger, IccBpcDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccBpcRaidCoverTrigger, IccBpcCastRaidCoverAction>(ACTION_RAID + 15);
+    e.Node<IccBpcLanceExternalTrigger, IccBpcLanceExternalAction>(ACTION_RAID + 14);
     e.Node<IccBpcFlameDefensiveTrigger, IccBpcCastFlameDefensiveAction>(ACTION_RAID + 13);
+    e.Node<IccBpcPrisonDefensiveTrigger, IccBpcCastPrisonDefensiveAction>(ACTION_RAID + 12.5f);
     e.Node<IccBpcLanceDefensiveTrigger, IccBpcCastLanceDefensiveAction>(ACTION_RAID + 12);
     e.Node<IccBpcDispelTrigger, IccBpcDispelAction>(ACTION_RAID + 11);
     e.Node<IccBpcTankDefensiveTrigger, IccBpcCastTankDefensiveAction>(ACTION_RAID + 10);
@@ -79,6 +82,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);
     e.Block("icc bpc tank defensive hold", Role::Tank, &IsBpcTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bpc tank form", Role::Tank, &IsBpcLive, 0, {"caster form"});
+    e.Block("icc bpc raid cover hold", Role::Any, &IsBpcLive, 0, {"aura mastery", "divine sacrifice"});
 
     e.Tick(&TickBpcEncounter);
     e.OnFightEnd(&ResetBpcEncounter);
