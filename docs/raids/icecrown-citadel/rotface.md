@@ -227,7 +227,7 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
 
 Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire set done
 (Marrowgar, Deathwhisper, Gunship, Saurfang), the raid dropped north of his door at (4445.7, 3095,
-360.39), DC engages him on the main tank; Precious stays; zone buff off. Two tanks and four healers at
+360.39), DC engages him on the main tank; Precious stays; zone buff off. Two tanks and five healers at
 25, two and two at 10; 25N and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design

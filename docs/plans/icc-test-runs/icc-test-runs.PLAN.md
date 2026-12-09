@@ -73,11 +73,11 @@ which rewrote them after those docs were written.
    `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS` (`configurationOverrides/Playerbot.env`);
    all 60 ICC pools were re-geared on it and nobody wears either.
 7. **Two tanks** for every ICC boss at 10 and 25 (2026-12-07): no lane proposes
-   a third.
+   a third. Deathwhisper at 25 replaced by decision 61.
 8. **Four healers at 25** stay unless a fifth is shown necessary (2026-12-07):
    first make the four perform, mana included (druids Innervate healers, not
    DPS). A fifth healer is asked only with evidence that nothing else closes
-   the gap.
+   the gap. Replaced by decision 61; druids still Innervate healers.
 9. **Putricide ranged layout** (2026-12-07): casters and healers in one loose
    group on one side of his spot, hunters behind them, instead of rings round
    him.
@@ -113,6 +113,7 @@ which rewrote them after those docs were written.
     raid's damage grows.
 20. **Blood-Queen at 25 heroic** (2026-12-07): no fifth healer; two more rounds
     on her heroic deaths, then her 25H done rule is waived if no setup passes.
+    The healer count is replaced by decision 61.
 21. **Blood-Queen fear** (2026-12-07): one priest keeps its Fear Ward through
     the first Incite Terror for the second one's shadows carrier.
 22. **Rotface healers on heroic, two healers** (2026-12-07): decision 17's
@@ -158,7 +159,8 @@ which rewrote them after those docs were written.
 38. **Putricide ooze stack** (2026-12-08): the players stacked on the ooze's
     target stay there until the ooze dies, at every difficulty.
 39. **Lich King healers** (2026-12-08): four healers stay at 25; check the
-    strategy against the guides instead.
+    strategy against the guides instead. The healer count is replaced by
+    decision 61.
 40. **Blood-Queen at 25 heroic** (2026-12-08): replaces decision 20's waiver.
     Her 25H target stays 8 kills of 10, deaths not counted; check the strategy
     against the guides.
@@ -218,6 +220,10 @@ which rewrote them after those docs were written.
     before phase two Infests, once a window shows the phase one shields work.
 60. **Putricide transition on normal** (2026-12-08): decision 54 runs on normal
     too.
+61. **Guide comps** (2026-12-09): five healers at 25 for every ICC boss and
+    three tanks for Deathwhisper at 25, within the guides' ranges; 10-man stays
+    two tanks and two healers. Deathwhisper's third tank has no side or door
+    stand of its own yet.
 
 ## Facts
 

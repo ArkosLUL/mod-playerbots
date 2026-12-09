@@ -326,7 +326,7 @@ not cheats.
 Scenario `icc-blood-queen` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire and the
 council set done, the princes and the intro NPC despawned (an evading prince would undo the council's
 kill), the ICC zone buff off. The raid drops in her bowl at (4575, 2769, 400.14), DC engages her on the
-main tank, and she respawns 20 s after a wipe. Two tanks and four healers at 25, two and two at 10; the
+main tank, and she respawns 20 s after a wipe. Two tanks and five healers at 25, two and two at 10; the
 mirror is the DK (design A) or the bear druid (B, C). Parties fill five at a time in slot order
 (tanks, healers, damage dealers): at 25 the resto shaman's holds both tanks and two healers, and the
 enhancement and elemental shamans lead two more; the shadow priest is the ward keeper. On

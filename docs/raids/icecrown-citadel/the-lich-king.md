@@ -410,7 +410,7 @@ stand-in.
 Scenario `icc-lich-king` ([raid test runs](../../systems/raid-test-runs.md)): every earlier boss set
 done, the raid dropped at the core's Frozen Throne landing point (529.3, -2124.49, 840.86); DC picks
 Tirion's gossip, the intro (about 60 s) replays every pull and ends with him attacking, and Tirion
-respawns 20 s after a wipe. The ICC zone buff is off. Two tanks at 25 and 10, four healers at 25, two
+respawns 20 s after a wipe. The ICC zone buff is off. Two tanks at 25 and 10, five healers at 25, two
 at 10.
 
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N

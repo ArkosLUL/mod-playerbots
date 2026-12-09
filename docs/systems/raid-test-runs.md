@@ -190,8 +190,9 @@ every raid-wide buff and debuff:
 - The first 6 DPS give a 10-man its interrupts.
 - DPS death knights are created before a DK tank: creation order (GUID) is
   duty order, so the tank never draws Freya's Army of the Dead duty.
-- Comps: 4 healers at 25 and 2 at 10 by default, at most 5 and 3; a third
-  10-man tank only on Anub'arak. The same members are picked every run.
+- Comps: 4 healers at 25 (5 in ICC) and 2 at 10 by default, at most 5 and
+  3; a third 10-man tank only on Anub'arak. The same members are picked every
+  run.
 - Every member has all eleven primary professions at 450 with their perks
   and enchants.
 

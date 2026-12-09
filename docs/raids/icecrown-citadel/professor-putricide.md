@@ -211,7 +211,7 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 Scenario `icc-putricide` ([raid test runs](../../systems/raid-test-runs.md)): Festergut and Rotface set
 done and despawned (a pull of theirs sends him to watch), his state back to not started so he resets
 attackable; the raid drops in his lab at (4356.6, 3185, 389.4) and DC engages him on the main tank. Zone
-buff off. Two tanks and four healers at 25, two and two at 10; 25N and 25H first, the 10-man checks after.
+buff off. Two tanks and five healers at 25, two and two at 10; 25N and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths.

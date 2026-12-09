@@ -90,7 +90,7 @@ it is within 12 yd of the bot or its target.
   waits, only the stand, the dodges and a battle res move it; it keeps her as target. It walks to the
   stand only on a straight path clear of every hazard's dodge trigger, or it walks back into what it
   dodged. With one bot tank (the other a human, dead or dominated) that tank owns both sides and stays
-  off the doors.
+  off the doors. A third bot tank owns no side and takes no stand.
 - **Entrance add** (25-man phase 1, 10H phase 2), told by its summon home: it belongs to the bot tank
   with the fewest other adds on it when first seen, the nearer on a tie, her tank excluded in phase 2,
   re-picked the same way when that tank dies, is dominated or becomes her tank (`ldw.entrance`). In
@@ -237,8 +237,8 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 
 Scenario `icc-deathwhisper` ([raid test runs](../../systems/raid-test-runs.md)): Marrowgar set done, the
 raid dropped on the stairs at (-540, 2211, 57.05), her room's Deathspeakers despawned, DC engages her on
-the main tank, cutting her intro. Zone buff off. Two tanks and four healers at 25, two and two at 10; 25N
-and 25H first, the 10-man checks after.
+the main tank, cutting her intro. Zone buff off. Three tanks and five healers at 25, two and two at 10;
+25N and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,

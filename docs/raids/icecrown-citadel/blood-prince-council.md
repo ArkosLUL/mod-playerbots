@@ -284,7 +284,7 @@ Not defects: Kinetic Bomb 38775-38777 are 38454's difficulty entries, which `Get
 Scenario `icc-blood-prince-council` ([raid test runs](../../systems/raid-test-runs.md)): no boss set
 done (the council checks none), the room's Darkfallen despawned, the ICC zone buff off. The raid drops
 at (4590, 2769, 361.16), the intro starts at 100 yd, the princes stand up about 15 s later, and DC
-engages an attackable prince on the main tank, which pulls all three. Two tanks and four healers at
+engages an attackable prince on the main tank, which pulls all three. Two tanks and five healers at
 25, two and two at 10. The second tank, the DK (design A) or the bear druid (B, C), holds Keleseth
 at normal and Taldaram on heroic, where Keleseth goes to a DK DPS.
 

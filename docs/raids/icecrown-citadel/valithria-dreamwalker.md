@@ -176,7 +176,7 @@ Removed:
 Scenario `icc-valithria` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire set
 done, dropped between her door and bed at (4270, 2484, 365.35); DC tracks her combat trigger 38752,
 since she is friendly, starts the fight by engaging a Risen Archmage on the main tank, and counts a
-kill once her boss state reads done; the ICC zone buff is off. Two tanks and four healers at 25, two
+kill once her boss state reads done; the ICC zone buff is off. Two tanks and five healers at 25, two
 and two at 10.
 
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.

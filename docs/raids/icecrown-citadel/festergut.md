@@ -177,7 +177,7 @@ None ever.
 Scenario `icc-festergut` ([raid test runs](../../systems/raid-test-runs.md)): the lower spire set done
 (Marrowgar, Deathwhisper, Gunship, Saurfang), Stinky left alive, the ICC zone buff off. The raid drops at
 (4267.7, 3095, 360.39), 42 yd south of his spawn, and DC engages him on the main tank, so he walks
-toward the door and the holder drags him back. Two tanks and four healers at 25, two and two at 10.
+toward the door and the holder drags him back. Two tanks and five healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks,
 all on one build. 25N met on `e01f91cf8`, `fbd076c73`, `0f8518b8e`, `98994c87b` and `f89dd28f9`; 25H on

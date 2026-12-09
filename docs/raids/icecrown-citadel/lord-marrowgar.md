@@ -173,7 +173,7 @@ whose next three ticks would take three raiders under 25% (`--covers`).
 
 Scenario `icc-marrowgar` ([raid test runs](../../systems/raid-test-runs.md)): the raid drops inside his
 door at (-358, 2211, 42.3), his room's trash despawned, the ICC zone buff off, and DC engages him on the
-main tank. Two tanks and four healers at 25, two and two at 10.
+main tank. Two tanks and five healers at 25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
 25N and 25H pass on `71b843665` (clean A, B, C: 10, 10, 10 and 10, 8, 9), 10N on `42a171ef9` (10, 10, 10;
