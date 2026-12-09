@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -295,7 +296,7 @@ class Spread(unittest.TestCase):
         records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
         self.assertEqual(rf.other_ring_ms(load(records)), (4000, 30000))
 
-    def test_three_bot_healers_on_heroic_count_the_inner_ring_as_the_other(self):
+    def test_three_bot_healers_count_the_inner_ring_as_the_other(self):
         records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
         records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
                                  {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
@@ -304,7 +305,7 @@ class Spread(unittest.TestCase):
         self.assertEqual(rf.other_ring_ms(trace), (4000, 29900))
         self.assertIn("healers on inner slots 29.9 s", printed(rf.show_spread, trace))
 
-    def test_a_human_healer_counts_and_normal_mode_keeps_them_inside(self):
+    def test_a_human_healer_counts_and_normal_mode_puts_them_out_too(self):
         records = pull()
         records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
                                  {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 1}]
@@ -315,7 +316,7 @@ class Spread(unittest.TestCase):
         records = pull(diff=1)
         records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
                                  {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
-        self.assertFalse(rf.healers_out(load(records)))
+        self.assertTrue(rf.healers_out(load(records)))
 
     def test_slot_names(self):
         self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20", "21")],
@@ -507,6 +508,113 @@ class Cheats(unittest.TestCase):
             "    by  Aegis 3\n"
             "    on  self\n"
             "  1 use(s) under other encounters' keys: icecrown_citadel.py --cheats\n"))
+
+
+INFECTED = 73023
+HEROISM = 32182
+BARKSKIN = 22812
+
+
+def with_classes(records: list[dict], classes: dict[int, int]) -> list[dict]:
+    for member in records[0]["roster"]:
+        member["c"] = classes.get(member["g"], 1)
+    return records
+
+
+def clear_snap(when: int, moved: dict[int, tuple[float, float]] | None = None) -> dict:
+    """Him and the raid with no ooze up, the kiter beside Arcane at the ooze spot."""
+    spots = {ROTFACE: (0.0, 0.0), ARCANE: (30.0, 0.0), AEGIS: (31.0, 0.0), MEND: (10.0, 0.0), BULWARK: (3.0, 0.0),
+             STRIKE: (2.0, 2.0), ARKOS: (0.0, -20.0), **(moved or {})}
+    return {"t": when, "e": "snap", "hz": [],
+            "u": [[guid, x, y, 0.0, 0.0, 100.0, 0.0, BULWARK if guid == ROTFACE else 0, 0, 0, 0, 0]
+                  for guid, (x, y) in spots.items()]}
+
+
+def cure(when: int, carrier: int) -> dict:
+    return {"t": when, "e": "cast", "s": MEND, "sp": 4987, "tgt": carrier}
+
+
+def first_pull(strike_cured: bool = False) -> list[dict]:
+    records = pull() + [clear_snap(5000), aura(2000, ARCANE, INFECTED), cure(6000, ARCANE),
+                        aura(6100, ARCANE, INFECTED, removed=True), aura(7000, STRIKE, INFECTED),
+                        aura(9500, STRIKE, INFECTED, removed=True), aura(12000, ARKOS, INFECTED),
+                        aura(13000, ARKOS, INFECTED, removed=True)]
+    return records + [cure(9400, STRIKE)] if strike_cured else records
+
+
+class Guide(unittest.TestCase):
+    def test_lust_wants_the_first_cast_4_to_8_s_in(self):
+        self.assertEqual(rf.guide_lust(load(pull())), ("no Heroism or Bloodlust cast", False))
+        cast = {"t": 5200, "e": "cast", "s": STRIKE, "sp": HEROISM}
+        self.assertEqual(rf.guide_lust(load(pull() + [cast])), ("Heroism at 5.2 s", True))
+        early = {**cast, "t": 2000}
+        self.assertEqual(rf.guide_lust(load(pull() + [early, cast])), ("Heroism at 2.0 s", False))
+
+    def test_healers_out_needs_three_and_reads_positions(self):
+        self.assertEqual(rf.guide_healers_out(load(pull()))[1], None)
+        records = pull() + [clear_snap(5000)]
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": 5, "h": 0},
+                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": 5, "h": 0}]
+        self.assertEqual(rf.guide_healers_out(load(records)),
+                         ("3 healers, 0% of their samples beyond 14.5 yd of him", False))
+        for rec in records:
+            for row in rec.get("u", []) if rec.get("e") == "snap" and rec["t"] >= 12000 else []:
+                if row[0] == MEND:
+                    row[1] = 20.0
+        self.assertEqual(rf.guide_healers_out(load(records)),
+                         ("3 healers, 40% of their samples beyond 14.5 yd of him", False))
+        records += [clear_snap(14000, {MEND: (20.0, 0.0)}), clear_snap(15000, {MEND: (20.0, 0.0)})]
+        self.assertEqual(rf.guide_healers_out(load(records)),
+                         ("3 healers, 57% of their samples beyond 14.5 yd of him", False))
+        records.append(clear_snap(16000, {MEND: (20.0, 0.0)}))
+        self.assertTrue(rf.guide_healers_out(load(records))[1])
+
+    def test_first_infections_skip_one_landing_with_oozes_up(self):
+        rows = rf.first_cure_rows(load(first_pull()))
+        self.assertEqual([(row["t"], row["player"], row["how"], row["after"]) for row in rows],
+                         [(2000, ARCANE, "away", 4000), (7000, STRIKE, "lapsed", None)])
+
+    def test_a_cure_beside_others_is_near(self):
+        rows = rf.first_cure_rows(load(first_pull(strike_cured=True)))
+        self.assertEqual(rows[1]["how"], "near")
+        self.assertAlmostEqual(rows[1]["nearest"], math.dist((2.0, 2.0), (3.0, 0.0)))
+
+    def test_first_cure_line(self):
+        self.assertEqual(rf.guide_first_cure(load(first_pull())), (
+            "2 first infection(s): cured away 1, cured near others 0, lapsed 1, median 4.0 s to the cure", False))
+        self.assertEqual(rf.guide_first_cure(load(pull()))[1], None)
+
+    def test_kite_counts_swings_on_the_kiter_past_the_opening(self):
+        swing = {"e": "dmg", "s": OOZE_A, "d": AEGIS, "sp": 0, "a": 30000}
+        records = pull() + [{**swing, "t": 20000}, {**swing, "t": 22000}, {**swing, "t": 24000},
+                            {**swing, "t": 25000, "d": MEND}, {**swing, "t": 26000, "a": 0}]
+        self.assertEqual(rf.kiter_swings(load(records)), (3, 2))
+        self.assertEqual(rf.guide_kite(load(records)), (
+            "3 Big Ooze swing(s) on the kiter past the opening ones, 1.5 per Big Ooze (2 born)", True))
+        records += [{**swing, "t": 27000}, {**swing, "t": 28000}]
+        self.assertFalse(rf.guide_kite(load(records))[1])
+
+    def test_sacrifice_covers_an_explosion_a_paladin_lived_through(self):
+        records = with_classes(burst_pull(), {BULWARK: 2})
+        self.assertEqual(rf.guide_sacrifice(load(records)), ("Divine Sacrifice on 0 of 1 explosion(s)", False))
+        records.append({"t": 15500, "e": "cast", "s": BULWARK, "sp": 64205})
+        self.assertEqual(rf.guide_sacrifice(load(records)), ("Divine Sacrifice on 1 of 1 explosion(s)", True))
+        self.assertIsNone(rf.guide_sacrifice(load(with_classes(burst_pull(), {})))[1])
+
+    def test_infected_defensive_counts_classes_that_have_one(self):
+        records = with_classes(first_pull(), {ARCANE: 11, ARKOS: 6})
+        self.assertEqual(rf.guide_infected_defensive(load(records)),
+                         ("a defensive on 0 of 1 infection(s) that had one", False))
+        records.append({"t": 2500, "e": "cast", "s": ARCANE, "sp": BARKSKIN})
+        self.assertEqual(rf.guide_infected_defensive(load(records)),
+                         ("a defensive on 1 of 1 infection(s) that had one", True))
+        self.assertIsNone(rf.guide_infected_defensive(load(pull()))[1])
+
+    def test_section_states_each_rule_and_stays_out_of_the_summary(self):
+        text = printed(rf.show_guide, load(pull()))
+        self.assertTrue(text.startswith("GUIDE\n  lust                FAIL  no Heroism or Bloodlust cast  (pass: "))
+        self.assertEqual(text.count("(pass: "), len(rf.GUIDE))
+        self.assertNotIn("guide", rf.SUMMARY)
 
 
 class Banner(unittest.TestCase):

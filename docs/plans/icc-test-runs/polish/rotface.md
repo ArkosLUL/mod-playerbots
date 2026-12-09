@@ -4,12 +4,12 @@ Trace slug `rotface`, raids `iccn` (25n) and `icch` (25h), DC scenario
 `icc-rotface`: the lower spire set done (Marrowgar, Deathwhisper, Gunship,
 Saurfang), dropped north of his door at (4445.7, 3095, 360.39); DC engages him
 on the main tank; Precious is left alive; the ICC zone buff is off. Comps: 25 2
-tanks, 4 healers; 10 2 tanks, 2 healers. Tanks: A prot paladin holds, blood
-DK kites; B prot warrior holds, bear kites; C prot paladin holds, bear kites.
-Reader `tools/botobs/bosses/rotface.py` (`--summary` is `--births`,
-`--kiterdeaths` and `--vilegas`; `--grabs` judges r3, `--tanks` r4,
+tanks, 5 healers (decision 61); 10 2 tanks, 2 healers. Tanks: A prot paladin
+holds, blood DK kites; B prot warrior holds, bear kites; C prot paladin holds,
+bear kites. Reader `tools/botobs/bosses/rotface.py` (`--summary` is
+`--births`, `--kiterdeaths` and `--vilegas`; `--grabs` judges r3, `--tanks` r4,
 `--kiterdeaths` and `--spread` r5, `--births` `beside`, `--dodges` `stray` and
-carrier dodges r6, `--tanks` `taker` r7), tests in
+carrier dodges r6, `--tanks` `taker` r7, `--guide` the guide round), tests in
 `tools/botobs/tests/test_rotface.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/rotface.md`. Older rounds: `history/rotface.md`.
 
@@ -39,10 +39,10 @@ death the damage dealer kiters one after another (the one wipe); his melee 22,
 11 of them once both tanks were dead; Radiating Ooze 18. At 25N the opening
 swing.
 
-**Compositions on `6e62e1cd2`** (10 pulls per design): 25N clean A 10, B 10,
-C 10, all kills, 37 deaths (A 12, B 13, C 12): meets the done rule. 25H clean
-A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
-(`42a171ef9`: A 5, B 6, C 9, 1 wipe, 170).
+**Compositions on `6e62e1cd2`** (10 pulls per design, four healers at 25): 25N
+clean A 10, B 10, C 10, all kills, 37 deaths (A 12, B 13, C 12): meets the done
+rule. 25H clean A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
+(`42a171ef9`: A 5, B 6, C 9, 1 wipe, 170). The next window runs five healers.
 
 **Open failures, ranked** (25H deaths over 30 pulls on `6e62e1cd2`):
 
@@ -56,7 +56,8 @@ A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
 3. Kiter deaths 20 (tank 12, damage dealer 8): tank kiters under their own
    ooze after `spray`, `sticky`, `pickup` or `flood` rows; in icch11 the bear
    kiter died with both oozes on it, then three damage dealer kiters in 14 s,
-   then the main tank: the wipe.
+   then the main tank: the wipe. 446 of the window's kiter swings past the
+   openings came while it held an ooze under 3 stacks (`tank`), 215 kiting.
 4. His melee 22 (A 5, B 17, C 0): 11 in icch11 once both tanks were dead, 3 at
    0:01, 7 on confused tanks.
 5. Radiating Ooze 18 (A 5, B 10, C 3); explosion 8; Mutated Infection 8.
@@ -66,8 +67,9 @@ A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
 - r1: heroic outer-slot holders keep out of his pick range in dodges (`out`)
   and slot walks. Holds, partial (`fbd076c73`).
 - r2: heroic healers and ranged return to their own ring once it has room;
-  healers own the outer ring at 3+ healers. Holds on `0f8518b8e`: short casts
-  outside explosions 72 to 25, deaths after them 80 to 24.
+  healers own the outer ring at 3+ healers (every difficulty since the guide
+  round). Holds on `0f8518b8e`: short casts outside explosions 72 to 25,
+  deaths after them 80 to 24.
 - r2: heroic melee and his tank dodge inside his pick range (`in`). Holds:
   melee beyond it 2 s after the marks 393/791 to 89/814 (`0f8518b8e`), 87/798
   (`98994c87b`).
@@ -96,6 +98,11 @@ A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
 - r7: once he has spent 2 s on no tank and the one live tank is a bot, it
   takes him and a DK or paladin damage dealer kites (`rf.taker`, decision
   52). Pending.
+- guide: the kiter kites a Big Ooze from the pickup (the hold under 3 stacks
+  is gone); the first infection is cured at the ooze spot once no one but the
+  kiter is within 10 yd; healers on the outer ring at 3+ healers on normal
+  too; Heroism 5 s in; Divine Sacrifice on each explosion (`rf.sacrifice`);
+  an infected bot presses a magic defensive. Pending (`--guide`).
 
 **Tried and rejected:**
 
@@ -105,13 +112,17 @@ A 7, B 6, C 9; 1 wipe (B icch11), 163 deaths: A 57, B 74, C 32
 - Any stand against the opening swing: the Big Ooze is born on a carrier, so
   a carrier is 0-2 yd from it whatever the kiter does (kiter 2-16 yd off on
   icch5's five births on `0f8518b8e`).
+- Holding a Big Ooze under 3 stacks at the ooze spot (from the rebuild to r7):
+  it drew two thirds of the kiter's swings; the video guide kites at once.
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
-buff off; two tanks for every boss, no third; four healers at 25 unless a fifth
-is shown necessary; the loop runs without asking; 16, the two players of a
-merge that makes a new Big Ooze take a physical immunity (own, else a paladin
-bot's Hand of Protection, else none); 17, heroic healers to the outer ring
-while early Vile Gas still lands on melee or tanks; 36, on heroic a healer or
+buff off; the loop runs without asking; 61, two tanks and five healers at 25,
+two and two at 10; 62, the video guide is the main tactic source, then one
+window for kill data and no polish rounds until the user says; 16, the two
+players of a merge that makes a new Big Ooze take a physical immunity (own,
+else a paladin bot's Hand of Protection, else none); 17 replaced by the guide
+round: healers with ranged on the outer ring at 3+ healers on every
+difficulty; 22, with 2 healers they stay inside; 36, on heroic a healer or
 ranged left without an outer spot takes one about 16.5 yd out in the widest
 clear gap; 52, once no tank holds him for 2 s, the other tank takes him and
 hands the oozes to a DK or paladin damage dealer. Done call: 8 of 10 clean per
@@ -119,72 +130,69 @@ roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
 `e01f91cf8`, `fbd076c73`, `0f8518b8e`, `98994c87b`, `6e1e78f04`, `42a171ef9`
 and `6e62e1cd2`, 25H not.
 
-**Open questions:** none.
+**Open questions:**
 
-## Round 7 (build `6e62e1cd2`)
+- The sheet spreads healers and ranged over four spots S1-S4, one per diagonal
+  quarter, 3-4 each. The core floods exactly those quarters (stalkers indexed
+  by angle over 90 degrees), so a group there moves every 25 s, and 3-4 within
+  8 yd chain Vile Gas. Recommendation: keep the two rings (9.5 yd apart, slots
+  swap off the flood), which the guide's "spread so it doesn't chain" also
+  asks for.
 
-Read: `w142-rotface-25n-job6.md`, `w142-rotface-25h-job7.md`; the 30 25H
-(`631_173`-`631_272`) and 30 25N (`631_121`-`631_161`) traces through
-`--births`, `--dodges`, `--tanks`, `--kiterdeaths`, `--vilegas` and a scratch
-scan of deaths by cause per composition; `postmortem.py` on icch11 and icch25.
+## Round guide (build `6e62e1cd2`)
 
-Deaths by mechanic (25H): Big Ooze melee 75 (52 opening swings), Vile Gas 25
-(15 from carriers' pulses), his melee 22, Radiating Ooze 18, explosion 8,
-Mutated Infection 8, Weak Radiating 3, flood 2, Sticky 1, Little Ooze 1. A 57
-(opening 20, gas 14, his melee 5, Radiating 5), B 74 (his melee 17, opening
-13, Radiating 10, gas 9), C 32 (opening 19). Unclean: A icch19 11, icch22 17,
-icch25 12; B icch8 6, icch11 wipe 31, icch17 6, icch29 13; C icch21 8. 25N:
-Big Ooze melee 29 (27 opening), explosion 4, his melee 4; all clean.
+Read: `rotface.video.md` (video, sheet, "On our server"), the review's Rotface
+section, the sheet map, the older guides where the video is silent; `--guide`
+on `631_272`, `631_263` (25H) and `631_161`, `631_157` (25N); a scratch scan of
+kiter swings by `rf.bigooze` mode over the window.
 
-**Verdict on r6**, by its targets. Births beside a live Big Ooze at 25H 32 to
-15, lethal 24 to 12: B (8 to 3) and C (7 to 4) hold, A in part (9 to 5, 6 of
-its 8 in icch22). The `low cure` births it aimed at fell 18 to 4, `lapse` 11 to
-5; `littles` rose 2 to 5. Misses its "under 10, under 8 lethal" mark. Carrier
-dodges of 15+ yd: 13, one ending within 12 yd of him (a healer); melee 2, none
-within 12 yd of him (61). `stray` dodges in 27 of 30 pulls. Mutated Infection
-deaths 8, unchanged. At 25N births beside a live one 1 to 6 (3 `littles`, 2
-`lapse`, 1 `cure`, all 2:47-4:00): one build, no regression call.
+**Tactics changed** (every difficulty, 10 and 25):
 
-**The wipe, icch11** (`631_173`, B): the bear kiter Ichlab died at 4:22.2 with
-both Big Oozes on it after `wade`, `pickup` and `flood move 14` rows; the
-damage dealer kiters Ichlai 4:22.8, Ichlam 4:30.6 and Ichlan 4:36.0 each died
-to one of the two (51-55k in 10 s); the main tank Ichlaa died to his melee at
-4:59.9 and, raised, at 5:10.2; he then killed 10 more. Decision 52 could not
-act: no tank lived.
+- Kite from the pickup: `TowMode` (`RotfaceKite.cpp`) returns `Run` for a
+  tank kiter unless it carries an ooze; `KiteMode::Tank`, `KITE_TANK_REACH`,
+  `RF_KITE_FROM_STACKS` and the `tank` note value are gone.
+- First infection: `FirstCarrierAway` (`RotfaceCures.cpp`) readies the cure
+  once no Little Ooze or mergeable Big Ooze lives, the carrier stands within
+  2.5 yd of the ooze spot, no one else is infected and no one but the kiter is
+  within 10 yd.
+- Healers out: `AssignSlots` (`RotfaceStands.cpp`) drops the heroic gate on 3+
+  healers.
+- Heroism: `icc rotface lust` (`RotfaceRaidCooldowns.cpp`), 5 s after the
+  tick's first run, the lowest-guid ready shaman, with no lust in the raid;
+  generic Heroism and Bloodlust blocked.
+- Divine Sacrifice: `UpdateSacrifice` names the paladin nearest his spawn with
+  it ready and Divine Guardian talented, at 50%+, in the cast's last second;
+  15 s lockout after any Divine Sacrifice or Guardian aura; the action drops
+  the redirect (`FinishRaidCover`). Generic Divine Sacrifice blocked.
+- Infected defensive: `GetRfInfectedDefensive` (`RotfaceDefensives.cpp`), the
+  next `NextMagicDefensive` button covering up to 5 s, never Divine Protection
+  (Forbearance blocks the merge shields) or Cloak (it strips the disease).
 
-**Picked: decision 52** (the prompt's change set): when the main tank dies, the
-surviving tank takes him. No case on this build; icch26 on `42a171ef9` (r6) is
-the evidence: the main tank died at 3:39, he spent 122.9 s on others, 17
-deaths and the wipe. Not picked as a second fix: the opening swing (top, not
-small); kiter deaths (20); Vile Gas (A 6 to 14 on one build, no regression
-call).
+**Answers replaced:** 17 (healers outer on heroic only) by healers outer at 3+
+healers on every difficulty. The boss doc's hold under 3 stacks and "first
+cure not at all" rows are replaced too.
 
-Root cause (code on `6e62e1cd2`): `ElectKiter` (`RotfaceKite.cpp`) excludes
-only the tank he hits (`st.holder`), so with the main tank dead the surviving
-tank stays the kiter; a kiter's generic taunts are blocked (`icc rotface kiter
-taunts`, `RotfaceDefinition.cpp`) and its resolver target is its Big Ooze
-(`RotfaceTargets.cpp`), so no bot taunts him.
+**Dead code removed:** `IccInstanceState::rotfaceVileGasWaitUntil` and
+`rfExplosionSlotMemory` (`rf.explosionslot`, never written) in
+`Shared/ICCScripts.h`; the `Tank` kite mode and its constants. `icc rotface
+totem` never fired in the newest traces but answers the opt-in Cleansing
+Totem, so it stays.
 
-**Fix** (every difficulty, 10 and 25): `RefreshDuties` (`RotfaceTick.cpp`)
-stamps `tankHeldMs` while his victim is a tank, bot or human. `ElectTaker`
-(`RotfaceKite.cpp`, `rf.taker`): with exactly one live tank, a bot, after 2 s
-off the tanks and with a DK or paladin damage dealer bot alive, that tank is
-the taker, kept until another tank lives or it dies. `ElectKiter` skips it, so
-the one-tank rule elects a DK, then a paladin damage dealer. Off the kite its
-taunts unblock and its target is him, a skull ignored (`RotfaceTargets.cpp`);
-the class `lose aggro` taunt fires since he is on a non-tank, and once he is
-on it, it is the holder at the tank spot. It gets no cure walk
-(`RotfaceCures.cpp`). One live tank only: with two, a main tank confused by
-Vile Gas (6 s) taunts him back itself, and naming the kiter would swap the jobs
-on every gassed main tank. A raised tank ends the taker; a flagged main tank
-then taunts him back and the damage dealer kiter yields to the freed tank.
-Shared code: none.
+**Baseline `--guide`** (old build):
 
-Reader: `--tanks` prints each taker with when he left the tanks and when it
-held him; tests.
+| Line | 25H `631_272` | 25H `631_263` | 25N `631_161` | 25N `631_157` |
+|---|---|---|---|---|
+| lust | FAIL 12.8 s | FAIL 3.4 s | PASS 4.1 s | FAIL 3.8 s |
+| healers out | PASS 93% | PASS 94% | FAIL 29% | FAIL 13% |
+| first cure | FAIL 0/2 away | FAIL 0/4 | FAIL 0/3 (lapsed) | FAIL 0/2 (lapsed) |
+| kite | FAIL 3.6/ooze | FAIL 2.5 | FAIL 3.7 | FAIL 4.0 |
+| sacrifice | FAIL 0/3 | FAIL 0/4 | FAIL 0/2 | FAIL 0/2 |
+| infected defensive | FAIL 1/4 | FAIL 1/4 | FAIL 0/2 | FAIL 1/5 |
 
-**Next window should show:** in a pull whose main tank dies while the kiter
-lives, a `--tanks` `taker` line holding him within about 5 s of his leaving
-the tanks and no span past 10 s on others after it; no `taker` line while both
-tanks live; the r6 marks (at 25H under 10 births beside a live Big Ooze, under
-8 lethal); 25H at least A 7, B 6, C 9; 25N all clean.
+**Next window's `--guide` should show:** lust PASS (4-8 s) in every pull with
+a shaman; healers out PASS at 25N and 25H; first cure 80%+ away; at most 2
+kiter swings per Big Ooze; Divine Sacrifice on 80%+ of explosions; infected
+defensive 70%+. Also the r7 marks: a `--tanks` `taker` line only when the main
+tank dies while the kiter lives; 25H at least A 7, B 6, C 9; 25N all clean.
+Watch births beside a live Big Ooze (the first carrier's Little Ooze now waits
+at the ooze spot) and kiter deaths after `pickup` rows.

@@ -13,6 +13,7 @@
     rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others, the taker
     rotface.py <file> --kiterdeaths each death of the elected kiter: Big Oozes on it, its duty and dodges before
     rotface.py <file> --cheats      this encounter's cheat uses
+    rotface.py <file> --guide       each video-guide tactic: its measured value, pass or fail against its rule
 
 Rotface has no phase. What the generic views miss here:
 
@@ -44,9 +45,9 @@ Rotface has no phase. What the generic views miss here:
   none: `--tanks` gives each with when he left the tanks and when it held him.
 - **`rf.kiter` is the elected bot, `rf.bigooze` its duty**: a tank, or with one bot tank a Death Knight
   or paladin damage dealer. `spot` waiting at the ooze spot for the first merge, `pickup <ooze>` with
-  one not on it, `tank <ooze>` holding it at the spot under 3 stacks, `kite <ooze>` on the kite ring,
-  `wade <ooze>` through a flood with no dry leg left, `hold <ooze>` while the kiter carries an ooze
-  itself, `none`. `rf.freedom` is the bot due to free a slowed kiter, the kiter itself included, `0`
+  one not on it, `kite <ooze>` on the kite ring, `wade <ooze>` through a flood with no dry leg left,
+  `hold <ooze>` while the kiter carries an ooze itself, `none`; older builds also wrote `tank <ooze>`,
+  holding it at the spot under 3 stacks. `rf.freedom` is the bot due to free a slowed kiter, the kiter itself included, `0`
   none. A dead kiter hands its oozes to the next, so one death can start a chain: `--kiterdeaths`
   gives each with the Big Oozes on it, their damage in the 10 s before, and its last duty and dodge rows.
 - **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `little` to another Little Ooze, `spot` to
@@ -64,6 +65,12 @@ Rotface has no phase. What the generic views miss here:
 - **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him, 21 a
   heroic overflow spot just past his Vile Gas pick range; `0` is a release. `rf.flood` and
   `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
+- **`--guide` measures the video guide's tactics**, each against the rule it prints: the first
+  Heroism 4-8 s in; healers beyond his pick range with 3+ healers; a first infection (no ooze or other
+  infection up) cured 10 yd from all but the kiter; Big Ooze swings on the kiter past each opening;
+  Divine Sacrifice on each explosion while a holy or protection paladin lives; an infected druid, death
+  knight or enhancement shaman (not a tank or the kiter) pressing a defensive within 3 s. `rf.sacrifice`
+  is the paladin due to cast it for the explosion under way, `0` none.
 """
 from __future__ import annotations
 
@@ -130,6 +137,20 @@ LOW_CURE_PCT = 35.0
 DODGE_MOVER = "icc rotface dodge"
 LONG_DODGE_YD = 15
 NEAR_HIM_YD = 12.0
+LITTLE_OOZE = 36897
+LUSTS = {2825: "Bloodlust", 32182: "Heroism"}
+LUST_PASS_S = (4.0, 8.0)
+HEALERS_OUT_PASS = 0.6
+FIRST_AWAY_YD = 10.0
+FIRST_CURE_PASS = 0.8
+KITER_SWINGS_PASS = 2.0
+SACRIFICE = 64205
+SACRIFICE_LATE_MS = 2000
+SACRIFICE_PASS = 0.8
+CLASS_PALADIN, CLASS_SHAMAN, CLASS_DEATH_KNIGHT, CLASS_DRUID = 2, 7, 6, 11
+INFECTED_DEFENSIVES = {22812, 22842, 61336, 48707, 48792, 55233, 30823}
+INFECTED_DEFENSIVE_MS = 3000
+INFECTED_DEFENSIVE_PASS = 0.7
 
 
 def mine(trace: Trace) -> bool:
@@ -442,8 +463,7 @@ def slot_name(value: str) -> str:
 
 
 def healers_out(trace: Trace) -> bool:
-    healers = sum(1 for role in trace.roles.values() if role == "heal")
-    return heroic(trace) and healers >= HEALERS_OUT_MIN
+    return sum(1 for role in trace.roles.values() if role == "heal") >= HEALERS_OUT_MIN
 
 
 def overflow_ms(trace: Trace) -> int:
@@ -874,6 +894,191 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def roster_classes(trace: Trace) -> dict[int, int]:
+    return {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+
+
+def verdict(ok: bool | None) -> str:
+    return "n/a" if ok is None else ("PASS" if ok else "FAIL")
+
+
+def guide_lust(trace: Trace) -> tuple[str, bool | None]:
+    cast = next((rec for rec in trace.of("cast") if rec.get("sp") in LUSTS and rec["t"] >= 0), None)
+    if not cast:
+        return "no Heroism or Bloodlust cast", False
+    seconds = cast["t"] / 1000
+    return f"{LUSTS[cast['sp']]} at {seconds:.1f} s", LUST_PASS_S[0] <= seconds <= LUST_PASS_S[1]
+
+
+def guide_healers_out(trace: Trace) -> tuple[str, bool | None]:
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    if len(healers) < HEALERS_OUT_MIN:
+        return f"{len(healers)} healer(s): they keep the inner ring", None
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    out = total = 0
+    for snap in frames(trace):
+        if snap["t"] < 0:
+            continue
+        units = {row[0]: row for row in snap.get("u", []) if len(row) > 5}
+        him = units.get(rotface)
+        if him is None or him[5] <= 0:
+            continue
+        for guid in healers:
+            row = units.get(guid)
+            if row is not None and row[5] > 0:
+                total += 1
+                out += math.dist(row[1:3], him[1:3]) > PICK_RANGE
+    if not total:
+        return "no healer sampled", None
+    share = out / total
+    return f"{len(healers)} healers, {share * 100:.0f}% of their samples beyond {PICK_RANGE} yd of him", \
+        share >= HEALERS_OUT_PASS
+
+
+def infection_spans(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(start, stop, player)` for every Mutated Infection, any difficulty's id."""
+    return sorted((start, stop, guid) for spell in INFECTION for guid, spans in aura_spans(trace, spell).items()
+                  for start, stop in spans)
+
+
+def ooze_live(trace: Trace, units: dict[int, list], bursts: dict[int, int], when: int) -> bool:
+    for guid, row in units.items():
+        entry = trace.entries.get(guid)
+        if row[5] <= 0:
+            continue
+        if entry == LITTLE_OOZE or (entry in BIG_OOZE and bursts.get(guid, when + 1) > when):
+            return True
+    return False
+
+
+def first_cure_rows(trace: Trace) -> list[dict]:
+    """Each infection that lands with no other infection, Little Ooze or Big Ooze up, and how it ended."""
+    spans = infection_spans(trace)
+    bursts: dict[int, int] = {}
+    for start, _, ooze in burst_casts(trace):
+        bursts.setdefault(ooze, start)
+    cures = [rec for rec in trace.of("cast") if rec.get("sp") in CURES and rec.get("tgt")]
+    kiter_at_time = kiter_lookup(trace)
+    rows = []
+    for start, stop, guid in spans:
+        if any(other != guid and begin < start < end for begin, end, other in spans):
+            continue
+        if ooze_live(trace, snapshot_at(trace, start), bursts, start):
+            continue
+        cure = next((rec for rec in cures if rec["tgt"] == guid
+                     and stop - CURE_LOOKBACK_MS <= rec["t"] <= stop + CURE_SLACK_MS), None)
+        nearest = None
+        if cure:
+            units = snapshot_at(trace, cure["t"])
+            kiter = kiter_at_time(cure["t"])
+            here = units.get(guid)
+            others = [math.dist(row[1:3], here[1:3]) for other, row in units.items()
+                      if here and is_player(other) and other not in (guid, kiter) and row[5] > 0]
+            nearest = min(others) if others else None
+        how = "lapsed" if not cure else ("away" if nearest is None or nearest >= FIRST_AWAY_YD else "near")
+        rows.append({"t": start, "player": guid, "how": how, "after": (cure["t"] - start) if cure else None,
+                     "nearest": nearest})
+    return rows
+
+
+def guide_first_cure(trace: Trace) -> tuple[str, bool | None]:
+    rows = first_cure_rows(trace)
+    if not rows:
+        return "no infection landed with no ooze or other infection up", None
+    counts = collections.Counter(row["how"] for row in rows)
+    afters = sorted(row["after"] for row in rows if row["after"] is not None)
+    median = f", median {afters[len(afters) // 2] / 1000:.1f} s to the cure" if afters else ""
+    return (f"{len(rows)} first infection(s): cured away {counts['away']}, cured near others {counts['near']}, "
+            f"lapsed {counts['lapsed']}{median}"), counts["away"] / len(rows) >= FIRST_CURE_PASS
+
+
+def kiter_swings(trace: Trace) -> tuple[int, int]:
+    """Big Ooze melee hits on the kiter of the moment past each ooze's opening swing, and Big Oozes born."""
+    born = {row["ooze"]: row["t"] for row in birth_rows(trace)}
+    kiter_at_time = kiter_lookup(trace)
+    opened: set[int] = set()
+    hits = 0
+    for rec in trace.of("dmg"):
+        ooze = rec.get("s")
+        if rec.get("sp") != 0 or ooze not in born:
+            continue
+        if ooze not in opened and rec["t"] <= born[ooze] + SWING_WINDOW_MS:
+            opened.add(ooze)
+            continue
+        opened.add(ooze)
+        if rec.get("a", 0) > 0 and rec.get("d") == kiter_at_time(rec["t"]):
+            hits += 1
+    return hits, len(born)
+
+
+def guide_kite(trace: Trace) -> tuple[str, bool | None]:
+    hits, born = kiter_swings(trace)
+    if not born:
+        return "no Big Ooze born", None
+    return (f"{hits} Big Ooze swing(s) on the kiter past the opening ones, {hits / born:.1f} per Big Ooze "
+            f"({born} born)"), hits / born <= KITER_SWINGS_PASS
+
+
+def guide_sacrifice(trace: Trace) -> tuple[str, bool | None]:
+    classes = roster_classes(trace)
+    paladins = {guid for guid, cls in classes.items()
+                if cls == CLASS_PALADIN and trace.role(guid) in ("heal", "tank")}
+    sacrifices = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == SACRIFICE]
+    due = covered = 0
+    for start, end, _ in burst_casts(trace):
+        units = snapshot_at(trace, start)
+        if not any(guid in units and units[guid][5] > 0 for guid in paladins):
+            continue
+        due += 1
+        covered += any(start <= when <= end + SACRIFICE_LATE_MS for when in sacrifices)
+    if not due:
+        return "no explosion while a holy or protection paladin lived", None
+    return f"Divine Sacrifice on {covered} of {due} explosion(s)", covered / due >= SACRIFICE_PASS
+
+
+def defensive_class(cls: int | None, role: str) -> bool:
+    return cls in (CLASS_DRUID, CLASS_DEATH_KNIGHT) or (cls == CLASS_SHAMAN and role == "melee")
+
+
+def guide_infected_defensive(trace: Trace) -> tuple[str, bool | None]:
+    classes = roster_classes(trace)
+    kiter_at_time = kiter_lookup(trace)
+    pressed = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") in INFECTED_DEFENSIVES]
+    due = covered = 0
+    for start, _, guid in infection_spans(trace):
+        role = trace.role(guid)
+        if (role == "tank" or guid in trace.humans or guid == kiter_at_time(start)
+                or not defensive_class(classes.get(guid), role)):
+            continue
+        due += 1
+        covered += any(who == guid and start <= when <= start + INFECTED_DEFENSIVE_MS for who, when in pressed)
+    if not due:
+        return "no infection on a druid, death knight or enhancement shaman but a tank or the kiter", None
+    return f"a defensive on {covered} of {due} infection(s) that had one", covered / due >= INFECTED_DEFENSIVE_PASS
+
+
+GUIDE = (
+    ("lust", guide_lust, f"first Heroism or Bloodlust {LUST_PASS_S[0]:.0f}-{LUST_PASS_S[1]:.0f} s after the pull"),
+    ("healers out", guide_healers_out,
+     f"{HEALERS_OUT_PASS * 100:.0f}%+ beyond {PICK_RANGE} yd of him with {HEALERS_OUT_MIN}+ healers"),
+    ("first cure", guide_first_cure,
+     f"{FIRST_CURE_PASS * 100:.0f}%+ cured {FIRST_AWAY_YD:.0f} yd from everyone but the kiter"),
+    ("kite", guide_kite, f"at most {KITER_SWINGS_PASS:.0f} per Big Ooze"),
+    ("sacrifice", guide_sacrifice, f"{SACRIFICE_PASS * 100:.0f}%+ of explosions while a holy or protection "
+     f"paladin lives, cast from the explosion's start to {SACRIFICE_LATE_MS // 1000} s past its end"),
+    ("infected defensive", guide_infected_defensive,
+     f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection"),
+)
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    for tactic, measure, rule in GUIDE:
+        value, ok = measure(trace)
+        print(f"  {tactic:<19} {verdict(ok):<4}  {value}  (pass: {rule})")
+
+
 SECTIONS = (
     ("births", "each Big Ooze's birth, whom its opening swing hit, who was shielded", show_births),
     ("oozes", "who the Big Oozes hit, the kiter, its duty and its freedom", show_oozes),
@@ -887,6 +1092,7 @@ SECTIONS = (
     ("kiterdeaths", "each death of the elected kiter: Big Oozes on it, their damage, its duty and dodges before",
      show_kiter_deaths),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "each video-guide tactic: its measured value, pass or fail against the stated rule", show_guide),
 )
 SUMMARY = ("births", "kiterdeaths", "vilegas")
 

@@ -463,3 +463,71 @@ Big Ooze and under 8 of them lethal (32, 24); `--dodges` `stray` rows;
 `--dodges` melee carrier dodges of 15+ yd within 12 yd of him near 0 (61);
 Mutated Infection deaths not above 8; 25H at least A 5, B 6, C 9; 25N all
 clean.
+
+## Round 7 (build `6e62e1cd2`)
+
+Read: `w142-rotface-25n-job6.md`, `w142-rotface-25h-job7.md`; the 30 25H
+(`631_173`-`631_272`) and 30 25N (`631_121`-`631_161`) traces through
+`--births`, `--dodges`, `--tanks`, `--kiterdeaths`, `--vilegas` and a scratch
+scan of deaths by cause per composition; `postmortem.py` on icch11 and icch25.
+
+Deaths by mechanic (25H): Big Ooze melee 75 (52 opening swings), Vile Gas 25
+(15 from carriers' pulses), his melee 22, Radiating Ooze 18, explosion 8,
+Mutated Infection 8, Weak Radiating 3, flood 2, Sticky 1, Little Ooze 1. A 57
+(opening 20, gas 14, his melee 5, Radiating 5), B 74 (his melee 17, opening
+13, Radiating 10, gas 9), C 32 (opening 19). Unclean: A icch19 11, icch22 17,
+icch25 12; B icch8 6, icch11 wipe 31, icch17 6, icch29 13; C icch21 8. 25N:
+Big Ooze melee 29 (27 opening), explosion 4, his melee 4; all clean.
+
+**Verdict on r6**, by its targets. Births beside a live Big Ooze at 25H 32 to
+15, lethal 24 to 12: B (8 to 3) and C (7 to 4) hold, A in part (9 to 5, 6 of
+its 8 in icch22). The `low cure` births it aimed at fell 18 to 4, `lapse` 11 to
+5; `littles` rose 2 to 5. Misses its "under 10, under 8 lethal" mark. Carrier
+dodges of 15+ yd: 13, one ending within 12 yd of him (a healer); melee 2, none
+within 12 yd of him (61). `stray` dodges in 27 of 30 pulls. Mutated Infection
+deaths 8, unchanged. At 25N births beside a live one 1 to 6 (3 `littles`, 2
+`lapse`, 1 `cure`, all 2:47-4:00): one build, no regression call.
+
+**The wipe, icch11** (`631_173`, B): the bear kiter Ichlab died at 4:22.2 with
+both Big Oozes on it after `wade`, `pickup` and `flood move 14` rows; the
+damage dealer kiters Ichlai 4:22.8, Ichlam 4:30.6 and Ichlan 4:36.0 each died
+to one of the two (51-55k in 10 s); the main tank Ichlaa died to his melee at
+4:59.9 and, raised, at 5:10.2; he then killed 10 more. Decision 52 could not
+act: no tank lived.
+
+**Picked: decision 52** (the prompt's change set): when the main tank dies, the
+surviving tank takes him. No case on this build; icch26 on `42a171ef9` (r6) is
+the evidence: the main tank died at 3:39, he spent 122.9 s on others, 17
+deaths and the wipe. Not picked as a second fix: the opening swing (top, not
+small); kiter deaths (20); Vile Gas (A 6 to 14 on one build, no regression
+call).
+
+Root cause (code on `6e62e1cd2`): `ElectKiter` (`RotfaceKite.cpp`) excludes
+only the tank he hits (`st.holder`), so with the main tank dead the surviving
+tank stays the kiter; a kiter's generic taunts are blocked (`icc rotface kiter
+taunts`, `RotfaceDefinition.cpp`) and its resolver target is its Big Ooze
+(`RotfaceTargets.cpp`), so no bot taunts him.
+
+**Fix** (every difficulty, 10 and 25): `RefreshDuties` (`RotfaceTick.cpp`)
+stamps `tankHeldMs` while his victim is a tank, bot or human. `ElectTaker`
+(`RotfaceKite.cpp`, `rf.taker`): with exactly one live tank, a bot, after 2 s
+off the tanks and with a DK or paladin damage dealer bot alive, that tank is
+the taker, kept until another tank lives or it dies. `ElectKiter` skips it, so
+the one-tank rule elects a DK, then a paladin damage dealer. Off the kite its
+taunts unblock and its target is him, a skull ignored (`RotfaceTargets.cpp`);
+the class `lose aggro` taunt fires since he is on a non-tank, and once he is
+on it, it is the holder at the tank spot. It gets no cure walk
+(`RotfaceCures.cpp`). One live tank only: with two, a main tank confused by
+Vile Gas (6 s) taunts him back itself, and naming the kiter would swap the jobs
+on every gassed main tank. A raised tank ends the taker; a flagged main tank
+then taunts him back and the damage dealer kiter yields to the freed tank.
+Shared code: none.
+
+Reader: `--tanks` prints each taker with when he left the tanks and when it
+held him; tests.
+
+**Next window should show:** in a pull whose main tank dies while the kiter
+lives, a `--tanks` `taker` line holding him within about 5 s of his leaving
+the tanks and no span past 10 s on others after it; no `taker` line while both
+tanks live; the r6 marks (at 25H under 10 births beside a live Big Ooze, under
+8 lethal); 25H at least A 7, B 6, C 9; 25N all clean.

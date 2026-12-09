@@ -14,6 +14,7 @@
 #include "RotfaceDefensives.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "RotfaceRaidCooldowns.h"
 #include "RotfaceShields.h"
 #include "RotfaceStands.h"
 #include "RotfaceTargets.h"
@@ -21,6 +22,10 @@
 using namespace IccRotface;
 
 bool IccRotfaceDodgeTrigger::IsActive() { return GetRfHazardKind(botAI) != nullptr; }
+
+bool IccRotfaceLustTrigger::IsActive() { return GetRfLust(botAI) != nullptr; }
+
+bool IccRotfaceSacrificeTrigger::IsActive() { return IsRfSacrificeDue(botAI); }
 
 bool IccRotfaceShieldTrigger::IsActive()
 {
@@ -37,6 +42,8 @@ bool IccRotfaceFreedomTrigger::IsActive()
 bool IccRotfaceTotemTrigger::IsActive() { return GetRfTotemSwap(botAI) != nullptr; }
 
 bool IccRotfaceTankDefensiveTrigger::IsActive() { return GetRfTankDefensive(botAI, "rf.defensive") != 0; }
+
+bool IccRotfaceInfectedDefensiveTrigger::IsActive() { return GetRfInfectedDefensive(botAI) != 0; }
 
 bool IccRotfaceDispelTrigger::IsActive()
 {
