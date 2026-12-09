@@ -65,7 +65,7 @@ bool Handed(Player* member) { return member->IsImmunedToDamage(SPELL_SCHOOL_MASK
 
 Player* HandProtector(PpState const& st, Player* sharer, std::vector<Player*> const& members)
 {
-    if (sharer->HasAura(SPELL_PP_FORBEARANCE))
+    if (sharer->HasAura(SPELL_PP_FORBEARANCE) || sharer->HasAura(SPELL_PP_AVENGING_WRATH_MARKER))
         return nullptr;
 
     Player* best = nullptr;

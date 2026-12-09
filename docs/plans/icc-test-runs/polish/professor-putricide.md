@@ -206,17 +206,19 @@ the old centre-first `UpdateSpot` (`PutricideStands.cpp`). No shared code.
 
 **`--guide` baseline** (`6e62e1cd2`; 216, 215, 330, 327): transition FAIL,
 cloud up at 80% in 216, 215, 327 (330 never reached 80%); ride FAIL 56%,
-69%, 73%, 51%; smallest puddle 25/27, 22/24, 6/6, 7/7; table side FAIL,
-median 114, 74, 96, 98 deg; green side FAIL 39%, 16%, 36%, 16%; P3 route
-n/a (no P3); Hand of Protection n/a (no share taunt); Feign Death FAIL 0/1
-in 216 and 215; receivers pass 4/4 and 6/6 ranged on 25H.
+69%, 73%, 51%, first rides at 0:23; smallest puddle 25/27, 22/24, 6/6,
+7/7; table side FAIL, median 114, 74, 96, 98 deg; green side FAIL 39%,
+16%, 36%, 16%; P3 route n/a (no P3); Hand of Protection n/a (no share
+taunt); Feign Death FAIL in 216 and 215, one rooted hunter each erupted on
+without feigning; receivers pass 4/4 and 6/6 ranged on 25H.
 
 **Next window should show:** `--guide` pass on every line a pull reaches:
 no add or experiment at 80%/35% and `pp.gate` holding for seconds, not 45;
-rides 90%+ of P1-P2; every eat on the newest puddle; table side under 45
-deg; 50%+ of P1-P2 east of the middle; P3 starting on 13 and moving
-counterclockwise; share taunts under Hand of Protection; rooted hunters
-feigning. Against the four-healer baseline: Expunged Gas (519) and
+the first ride by 0:30, then 90%+ of P1-P2; every eat on the newest
+puddle; table side under 45 deg; 50%+ of P1-P2 east of the middle; P3
+starting on 13 and moving counterclockwise; no share taunt bare while a
+paladin bot's hand was free; no eruption on a hunter with Feign Death
+free. Against the four-healer baseline: Expunged Gas (519) and
 eruption deaths (482) down, Transformation deaths (173) watched with the
 ride up all of P1-P2 and a fifth healer.
 

@@ -70,18 +70,21 @@ What the generic views miss here:
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16 from
   22.5 degrees in steps of 45, 18 the green side 16 yd east. Phases 1-2 start on 18 and go back to it once
   clear; phase 3 starts on 13 (top left) and steps counterclockwise round the 16 yd ring.
-- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 and 37% in phase 2: `0` off, `1`
-  an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While `1`
-  or `2`, every damage dealer is in `pp.brake`.
-- **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
-  adds and experiment `cast` rows; the ride off the abomination's snapshots; eat order by each puddle's
-  first snapshot, the newest being the smallest; the stack side off stacker positions before each
-  eruption against the bearing to his table; the green side off his snapshot x; share taunts and Hand of
-  Protection, Feign Death off `cast` and `aura` rows.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
   his first arrival on the spot, let go past 15 yd off it unless a bot tank drags him.
+- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 and 37% in phase 2: `0` off, `1`
+  an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While `1`
+  or `2`, every damage dealer is in `pp.brake`.
+- **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
+  adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
+  ride off the abomination's snapshots, from the pull; eat order by each puddle's first snapshot, the
+  newest being the smallest; the stack side off stacker positions before each eruption against the
+  bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
+  Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
+  and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
+  hunter fails only with no Feign Death in the 30 s before it.
 """
 from __future__ import annotations
 
@@ -149,14 +152,18 @@ RESUME_AFTER_MS = 10000
 PUDDLE = 37690
 UNSTABLE_EXPERIMENT = (70351, 71966, 71967, 71968)
 HAND_OF_PROTECTION = (1022, 5599, 10278)
+HAND_BLOCKS = (25771, 61987)
+HAND_COOLDOWN_MS = 300000
 FEIGN_DEATH = (5384,)
+FEIGN_COOLDOWN_MS = 30000
 TAUNTS = (355, 6795, 56222, 62124)
+CLASS_PALADIN = 2
 CLASS_HUNTER = 3
 ROOM_CENTRE = (4356.64, 3211.78)
 TABLE = (4356.19, 3262.90)
 GATE_HOLDS = ("1", "2")
 GATE_LANDS_MS = 8500
-GATE_CAST_SLACK_MS = 1000
+FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
 PUDDLE_TWIN_MS = 1000
 STACK_MIN_YD = 0.5
@@ -1052,11 +1059,11 @@ def guide_gate(trace: Trace) -> tuple[str, str]:
     gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
     if not crossings:
         return "n/a", "he never reached 80%" + gate
-    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT]
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
     shown = []
     for label, when in crossings:
         late = alive_adds(trace, when)
-        if any(when - GATE_LANDS_MS <= cast <= when - GATE_CAST_SLACK_MS for cast in casts):
+        if any(when - GATE_LANDS_MS <= cast <= when for cast in casts):
             late.append("experiment")
         shown.append(f"{label} {' and '.join(late) + ' up' if late else 'clean'}")
     clean = all(item.endswith("clean") for item in shown)
@@ -1071,9 +1078,10 @@ def guide_ride(trace: Trace) -> tuple[str, str]:
     ridden = sum(max(0, min(ride["stop"], stop) - max(ride["start"], start)) for ride in rides)
     share = 100 * ridden // max(stop - start, 1)
     spits = collections.Counter(trace.entries.get(target) for _, target, _ in spit_rows(trace))
-    return ("pass" if share >= RIDE_SHARE_PCT else "FAIL"), \
-        (f"ridden {share}% of {clock(stop - start)} from the first ride to phase 3; spits on oozes "
-         f"{spits[VOLATILE_OOZE]}, clouds {spits[GAS_CLOUD]}")
+    good = start <= FIRST_RIDE_MS and share >= RIDE_SHARE_PCT
+    return ("pass" if good else "FAIL"), \
+        (f"first ride at {clock(start)}, ridden {share}% of the {clock(stop - start)} from it to phase 3; "
+         f"spits on oozes {spits[VOLATILE_OOZE]}, clouds {spits[GAS_CLOUD]}")
 
 
 def puddle_births(trace: Trace) -> dict[int, int]:
@@ -1181,10 +1189,24 @@ def guide_route(trace: Trace) -> tuple[str, str]:
         f"started on spot {spots[0]}, {ccw} of {len(moves)} move(s) counterclockwise on the 16 yd ring"
 
 
+def bot_class(trace: Trace, cls: int) -> set[int]:
+    return {member["g"] for member in trace.header.get("roster", [])
+            if member.get("c") == cls and member["g"] not in trace.humans}
+
+
+def covering(windows: list[dict], guid: int, when: int) -> bool:
+    return any(row["victim"] == guid and row["start"] <= when <= row["stop"] for row in windows)
+
+
 def guide_hand(trace: Trace) -> tuple[str, str]:
     hands = aura_windows(trace, HAND_OF_PROTECTION)
-    taunts = [rec for rec in trace.of("cast") if rec.get("sp") in TAUNTS]
-    shares = covered = 0
+    blocks = aura_windows(trace, HAND_BLOCKS)
+    casts = trace.of("cast")
+    taunts = [rec for rec in casts if rec.get("sp") in TAUNTS]
+    handed = [(rec.get("s"), rec["t"]) for rec in casts if rec.get("sp") in HAND_OF_PROTECTION]
+    deaths = [(rec["g"], rec["t"]) for rec in trace.of("death")]
+    paladins = bot_class(trace, CLASS_PALADIN)
+    shares = covered = bare = 0
     for guid, spans in holder_spans(trace, "pp.swap", icc.pull_end(trace)).items():
         for value, start, stop in spans:
             if value != "share":
@@ -1194,26 +1216,36 @@ def guide_hand(trace: Trace) -> tuple[str, str]:
             if cast is None:
                 continue
             shares += 1
-            covered += any(row["victim"] == guid and row["start"] <= cast <= row["stop"] for row in hands)
+            if covering(hands, guid, cast):
+                covered += 1
+                continue
+            free = [paladin for paladin in paladins
+                    if not any(dead == paladin and when <= cast for dead, when in deaths)
+                    and not any(caster == paladin and cast - HAND_COOLDOWN_MS <= when <= cast
+                                for caster, when in handed)]
+            bare += bool(free) and not covering(blocks, guid, cast)
     if not shares:
         return "n/a", "no share taunt"
-    return ("pass" if covered == shares else "FAIL"), \
-        f"{covered} of {shares} share taunt(s) under Hand of Protection"
+    return ("pass" if not bare else "FAIL"), \
+        (f"{covered} of {shares} share taunt(s) under Hand of Protection, {bare} bare while a paladin bot "
+         f"had cast none in 5 min")
 
 
 def guide_feign(trace: Trace) -> tuple[str, str]:
-    hunters = {member["g"] for member in trace.header.get("roster", []) if member.get("c") == CLASS_HUNTER}
-    feigns = [rec for rec in trace.of("cast") if rec.get("sp") in FEIGN_DEATH]
-    erupted = [burst["on"][0] for burst in burst_rows(trace)
-               if burst["spell"] in OOZE_ERUPTION and burst["on"] is not None]
+    hunters = bot_class(trace, CLASS_HUNTER)
+    feigns = [(rec.get("s"), rec["t"]) for rec in trace.of("cast") if rec.get("sp") in FEIGN_DEATH]
     rooted = [row for row in aura_windows(trace, ADHESIVE) if row["victim"] in hunters]
     if not rooted:
         return "n/a", "no hunter rooted by an ooze"
-    feigned = sum(1 for row in rooted if any(rec.get("s") == row["victim"]
-                                             and row["start"] <= rec["t"] <= row["stop"] for rec in feigns))
-    blown = sum(1 for guid in erupted if guid in hunters)
-    return ("pass" if feigned == len(rooted) else "FAIL"), \
-        f"{feigned} of {len(rooted)} rooted hunter(s) feigned; {blown} eruption(s) on a hunter"
+    feigned = sum(1 for row in rooted if any(guid == row["victim"] and row["start"] <= when <= row["stop"]
+                                             for guid, when in feigns))
+    blown = [(burst["on"][0], burst["when"]) for burst in burst_rows(trace)
+             if burst["spell"] in OOZE_ERUPTION and burst["on"] is not None and burst["on"][0] in hunters]
+    bare = sum(1 for hunter, at in blown
+               if not any(guid == hunter and at - FEIGN_COOLDOWN_MS <= when <= at for guid, when in feigns))
+    return ("pass" if not bare else "FAIL"), \
+        (f"{feigned} of {len(rooted)} rooted hunter(s) feigned; {len(blown)} eruption(s) on a hunter, "
+         f"{bare} with no Feign Death in the 30 s before")
 
 
 def guide_receivers(trace: Trace) -> tuple[str, str]:
@@ -1232,13 +1264,14 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 80% and 35%", guide_gate),
-    ("abomination rides", f"ridden {RIDE_SHARE_PCT}%+ from the first ride to phase 3", guide_ride),
+    ("abomination rides", f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3",
+     guide_ride),
     ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("tanked on the green side", f"{GREEN_SHARE_PCT}%+ of phases 1-2 east of the middle", guide_green_side),
     ("phase 3 counterclockwise", "starts top left, every move counterclockwise", guide_route),
-    ("Hand of Protection on shares", "every share taunt under it", guide_hand),
-    ("Feign Death off an ooze", "every rooted hunter feigns", guide_feign),
+    ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
+    ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
 )
 

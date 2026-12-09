@@ -96,7 +96,8 @@ fights.
   every tank, that is under Hand of Protection, has a hand coming, or keeps 25% (`pp.sharehp`) through two
   of his swings at his current damage, after its armor, damage taken auras and its ready button's cut. The
   hand (`icc putricide hand`) comes from a paladin bot not holding him, within 30 yd and in sight of the
-  sharer, with it ready and the sharer free of Forbearance: others before the sharer, non-tanks first, then
+  sharer, with it ready and the sharer free of Forbearance and the Avenging Wrath marker (61987), either of
+  which fails the hand's cast: others before the sharer, non-tanks first, then
   the nearest. A sharer with a hand coming taunts only once it is on, with no button; otherwise it raises
   the button from 2.5 s (`pp.sharedefensive`) and taunts within 1.2 s of the application; without the
   button up by then it must survive bare or drops out to the tank. A handed taunter stays his victim for
@@ -321,15 +322,18 @@ receivers walking in), `--dodges`, `--walks` (encounter walks refused behind ano
 holding them; stackers per ooze victim and how many were held up), `--reach` (ooze stackers by their
 distance to the victim as the adhesive landed, and how many the eruption hit), `--spread` (spot, group
 bearing, slots' hold, slots), `--guide` (one line per video guide tactic, pass or FAIL against its rule:
-adds or an experiment at 80% and 35% with `pp.gate`'s hold time, the ride's share of P1-P2 and spits by
-add, eats on the newest puddle, stackers' bearing off the table side before each eruption, his share of
-P1-P2 8+ yd east and the ranged's distance to the middle, the P3 route, share taunts under Hand of
-Protection, rooted hunters feigning, heroic receivers' roles), `--cheats`.
+adds or his own (untriggered) experiment cast at 80% and 35% with `pp.gate`'s hold time, the first ride by
+30 s and its share of P1-P2 with spits by add, eats on the newest puddle, stackers' bearing off the table
+side before each eruption, his share of P1-P2 8+ yd east and the ranged's distance to the middle, the P3
+route, share taunts bare while the sharer was free of Forbearance and the Avenging Wrath marker and a living
+paladin bot had cast no hand in 5 min, eruptions on hunters with no Feign Death in the 30 s before, heroic
+receivers' roles), `--cheats`.
 
 Next pull (the guide build, five healers): `--guide` passing every line the pull reaches, against
 `6e62e1cd2`'s newest four (25N `631_216`, `631_215`; 25H `631_330`, `631_327`): a cloud up at 80% in each
-of the 3 reaching it, rides 51-73% of P1-P2, eats on the newest puddle 25/27, 22/24, 6/6, 7/7, stackers a
-median 74-114 degrees off the table side, him 8+ yd east 16-39% of P1-P2, rooted hunters feigning 0 of 2,
+of the 3 reaching it, first rides at 0:23 riding 51-73% of P1-P2, eats on the newest puddle 25/27, 22/24,
+6/6, 7/7, stackers a median 74-114 degrees off the table side, him 8+ yd east 16-39% of P1-P2, both rooted
+hunters erupted on without feigning,
 heroic receivers all ranged. Expunged Gas (519) and eruption deaths (482) down, Transformation deaths
 (173) watched with the full ride. `--healers` healers past heal distance of the player he hits under 5%
 (25N) and 3% (25H) against `6e62e1cd2`'s 5.5-6.2% and 3.4-7.1%; `--reach` stackers hit at 70% or more;
