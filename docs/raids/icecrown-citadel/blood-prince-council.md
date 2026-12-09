@@ -1,9 +1,10 @@
 # Blood Prince Council
 
 Boss id 7, slug `blood-prince-council`, prefix `bpc.` ([README](README.md)). Code: stem `BloodPrinces`
-(`src/Ai/Raid/ICC/BloodPrinces/`); nodes `icc bpc` dodge, flame defensive, lance defensive, dispel,
-tank defensive, ball, prince taunt, nucleus, soak, target, stand, brake, hands off; multipliers `icc bpc`
-splash, brake, direct hit, hands off. Core: `boss_blood_prince_council.cpp`.
+(`src/Ai/Raid/ICC/BloodPrinces/`); nodes `icc bpc` dodge, raid cover, lance external, flame defensive,
+prison defensive, lance defensive, dispel, tank defensive, ball, prince taunt, nucleus, soak, target,
+stand, brake, hands off; multipliers `icc bpc` splash, brake, direct hit, hands off. Core:
+`boss_blood_prince_council.cpp`.
 
 ## Mechanics
 
@@ -16,13 +17,13 @@ Ids and damage are 10N/25N/10H/25H where they differ; code remaps a difficulty r
 | Invocation of Blood 70952/70981/70982 | Only its holder takes damage; on the others damage becomes threat. Valanar at the pull, then at 45 s and every 46 s on to a random one of the other two, the last, Valanar again, by a 25 yd/s missile; the next takes the current one's health | Kill the empowered one | Resolver on the empowered prince (`bpc.phase`, `bpc.target`) |
 | Kinetic Bomb 72053 | 1.5 s cast at 18-24 s, then every 30.5 s (10) or 20.5 s (25). A bomb 38454 appears 20 yd above its Kinetic Bomb Target 38458, at a random point within 50 yd of Valanar, falls 2 yd/s (heroic 3) and explodes within 2 yd of that target: 72052 10.8-13.2k/12.6-15.4k/16.2-19.8k/18-22k and a knockback within 50 yd that throws a tank 20-60 yd off his spot. A damaging hit, melee included, never periodic or a DoT's application (Unstable 72059, `spell_proc` `SpellTypeMask` 1), gives it Kinetic Bomb Knockback 72087 for 3 s and lifts it 2 yd/s until 3 s after the last hit. Combat reach 0, so melee hits it within 5 yd, height included. Despawns after 60 s | A hunter or three pets juggle | One duty bot per bomb (`bpc.bomb`), one in reach first, melee only when no ranged one is free, walking into reach before its window, shooting it within 5 s of landing (10 yd over its target, heroic 15; melee add their walk) while it carries no knockback (`bpc.juggle`); one pet per bomb (`bpc.petbomb`), on it only in that window; nobody else touches it; spells that deal no damage held on it |
 | Shock Vortex 72037 | 1.5 s cast at 15-20 s, then every 18-23 s while Valanar is not empowered: a vortex 38422 within 13 yd of a random player; from 4.5 s on, 71944 8k/10k/10k/12k and a knockback within 12 yd every 1.5 s, for its 30 s | Stay out; tanks move the princes off one | Nodes within 14.25 yd blocked and re-dealt; a bot without one dodges, forced, cutting a cast (its hits cost more than any cast), melee to within 4 yd of their target's edge (`bpc.dodge`) |
-| Empowered Shock Vortex 72039 (73037-73039) | Empowered, every 30 s instead: a 4.5 s cast (heroic 4), then 5k to every player within 30 yd of him and 72038 5k/6k/7k/8k plus a knockback within 12 yd of each of them | Everyone 12 yd apart; melee scatter toward the back, onto the dais | Healers and ranged already on nodes; everyone else runs to a free node it reaches before the cast ends, else to the reachable node that costs the fewest hits (`bpc.slot`, `bpc.hits`) |
-| Shadow Lance 71405, Empowered 71815 | Keleseth casts from 10 yd off his victim, 1.5 s casts: 15.6-16.4k/17.1-17.9k/18-19k/19-20k; empowered 78-82k/85-90k/90-95k/95-100k | Tank him; save cooldowns for his phase | His tank chains buttons through his phase (`bpc.defensive`); a stand-in spends `icc.personal` on a lance that would leave it under 25% |
+| Empowered Shock Vortex 72039 (73037-73039) | Empowered, every 30 s instead: a 4.5 s cast (heroic 4), then 5k to every player within 30 yd of him and 72038 5k/6k/7k/8k plus a knockback within 12 yd of each of them | Everyone 12 yd apart; melee scatter toward the back, onto the dais; Divine Sacrifice on each | Healers and ranged already on nodes; everyone else runs to a free node it reaches before the cast ends, else to the reachable node that costs the fewest hits (`bpc.slot`, `bpc.hits`); Divine Sacrifice (Raid covers) |
+| Shadow Lance 71405, Empowered 71815 | Keleseth casts from 10 yd off his victim, 1.5 s casts: 15.6-16.4k/17.1-17.9k/18-19k/19-20k; empowered 78-82k/85-90k/90-95k/95-100k | Tank him; save cooldowns for his phase; externals on his tank, most of all under 3 nuclei | His tank chains buttons through his phase (`bpc.defensive`); a stand-in spends `icc.personal` on a lance that would leave it under 25%; a healer's external on that victim (Defensives) |
 | Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room (x > 4585, y 2716-2822), else moved to the farthest such point in sight on that line. Area searches skip it (immunities -363), yet Death and Decay ticks (52212), cleaves and chains land on it; it takes the last unit to hit it directly (500M threat) and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. A taunt lends it for 3 s only: it matches the top threat, on a fresh one a healer's from healing its victim. It damages itself (72980, 4k a 3 s tick) and dies in 75 s untouched | Keleseth's tank holds up to 6; nobody else touches them | His owner hits them within 30 yd and walks toward one (`bpc.nucleus`); nobody else or any pet touches one; area damage held near them |
 | Glittering Sparks 71806 → 71807 (72796-72798) | 12-15 s, then every 15-25 s, a cone at Taldaram's victim: fire, then a magic fire DoT and slow, 8 s and 20%, heroic 10 s and 40% | Dispel at once, Mass Dispel on several | The nearest priest or paladin bot within 30 yd dispels each carrier (`bpc.dispel`) |
 | Conjure Flame 71718, Empowered 72040 | 3 s cast at 20 s, then every 20-25 s, or 15 s empowered. A ball 38332 (empowered 38451) appears on him 5 yd up at the cast's start, marks a random player more than 10 yd from him and chases it at 11 yd/s from the cast's end; on contact Flames 71393 7.5k/10k/10k/12k within 15 yd, through immunities (`SPELL_ATTR0_NO_IMMUNITIES`) | Victim moves away from others | The victim walks 16.5 yd clear of everyone, else to the least crowded node within 20 yd (`bpc.ball`) |
-| Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim kites through ranged; defensive cooldowns on the catch | Up to 3 soakers, melee first, stand in its path short of the victim and hold there (`bpc.soak`); the victim spends a magic button or Dispersion on a catch that would leave it under 25% (`bpc.flame`) |
-| Shadow Prison, heroic | Valanar's 73001 ticks on every player each second, and on a moving one 72999 stacks: 350 plus 500 a stack, gone after 10 s still | Move only when needed | Generic movers held all fight; only the encounter's movers and reach move a bot |
+| Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim runs straight away through ranged; defensive cooldowns on the catch; Aura Mastery (Fire Resistance) before it lands | Up to 3 soakers, melee first, stand in its path short of the victim and hold there (`bpc.soak`); the victim steps straight away (Balls) and spends a magic button or Dispersion on a catch that would leave it under 25% (`bpc.flame`); Aura Mastery (Raid covers) |
+| Shadow Prison, heroic | Valanar's 73001 ticks on every player each second, and on a moving one 72999 stacks: 350 plus 500 a stack, gone after 10 s still | Move only when needed; a defensive for any long move | Generic movers held all fight; only the encounter's movers and reach move a bot; a personal button on a lethal move (Defensives) |
 
 ## Layout
 
@@ -80,10 +81,11 @@ state as missing 1 s after the last scan.
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
-  splash test can't tell them apart. Tanks are exempt. A bot's pet with a nucleus other than its victim
-  within 12 yd of it or of its victim has its area and chained autocasts (Cleave, Swipe) off, restored
-  once clear and at fight end (`bpc.petsplash`). On a bomb shot or a nucleus grab, spells that
-  deal no damage on landing are held (`icc bpc direct hit`).
+  splash test can't tell them apart. Tanks hold only near a nucleus, counting Hammer of the Righteous
+  and Avenger's Shield, which jump to a second target; a tank holding Keleseth never. A bot's pet with
+  a nucleus other than its victim within 12 yd of it or of its victim has its area and chained
+  autocasts (Cleave, Swipe) off, restored once clear and at fight end (`bpc.petsplash`). On a bomb
+  shot or a nucleus grab, spells that deal no damage on landing are held (`icc bpc direct hit`).
 - **Hands off** (`icc bpc hands off`): a bomb belongs to the bot whose shot it is now, and to that
   bot's duty pet inside the same window; a nucleus to Keleseth's owner, never a pet. The multiplier
   zeroes spells, attacks, reach and pet attacks on anyone else's; the node clears a bot's victim,
@@ -110,7 +112,9 @@ state as missing 1 s after the last scan.
 - **Balls**: a chased bot walks to the nearest spot within 15 yd 16.5 yd from every other player and
   clear of vortices, else to the node within 20 yd with fewer players in 16.5 yd than where it stands.
   A ball on a bot's totem or minion chases that bot, the totem counting as a player to clear; the
-  explosion lands where the ball's victim stands, the soak path ends there.
+  explosion lands where the ball's victim stands, the soak path ends there. An Inferno ball's own
+  victim first takes the clear spot nearest 15 yd straight on from the ball, any spot farther from the
+  ball than it stands (`away`), so the path stays straight; else the steps above.
   For a Ball of Inferno Flame with stacks, three non-tank bots without a bomb or a prince, melee first,
   nearest its path: one within 6 yd of the path (Flare reaches 8.6 yd across the floor from a ball 5 yd
   up) and 16.5 yd of the victim holds there (`icc bpc soak hold`), any other walks to the first point
@@ -125,14 +129,30 @@ state as missing 1 s after the last scan.
   1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting 0.5 s past the predicted catch, when
   Flames plus the ball's stack bonus would leave it under 25%;
   never an immunity (Flames ignores them) or Cloak of Shadows (Flames always hits,
-  `SPELL_ATTR3_ALWAYS_HIT`). Wowhead's Divine Guardian and Pain Suppression are externals no shared
-  dealer hands out.
+  `SPELL_ATTR3_ALWAYS_HIT`). On heroic a moving bot spends `GetRaidPersonalDefensive` (`bpc.prison`)
+  when Shadow Prison's next 3 ticks at its stacks would leave it under 25%, a prince's owner as a
+  victim keeper; Keleseth's owner never in his phase, where its buttons go to his lances.
+- **Externals**: on an Empowered Shadow Lance whose hit, after the victim's shadow resistance and
+  damage taken cuts (Shadow Resonance), would leave it under 25%, the nearest healer bot in sight and
+  in the spell's range with Pain Suppression, Guardian Spirit or Hand of Sacrifice ready casts it, guid
+  breaking ties, cutting its cast; never on a victim already under one. Guardian Spirit always
+  counts; Pain Suppression or Hand of Sacrifice only if the hit after its cut leaves the victim alive,
+  Hand of Sacrifice also only if its share leaves the paladin at 25%.
+- **Raid covers** (`icc bpc raid cover`; the class Aura Mastery and Divine Sacrifice are blocked all
+  fight): the paladin bot holding Fire Resistance Aura (the resist election hands fire to one with
+  Aura Mastery) casts Aura Mastery once a stacked Inferno ball is 1.5 s off a victim within 40 yd of
+  it. In the last 2.5 s of an Empowered Shock Vortex cast, with Divine Guardian on nobody, the
+  paladin bot with Divine Guardian, Divine Sacrifice ready and 50% health whose Divine Guardian
+  (30 yd) reaches the most members within the vortex's 30 yd of Valanar, guid breaking ties, casts
+  Divine Sacrifice, removed again once Divine Guardian is up. Healers stand outside the vortex, so
+  without a prot paladin it is the holy one from its node.
 - **Glittering Sparks**: per carrier the nearest priest (Dispel Magic) or paladin (Cleanse) bot that can
   land it now within 30 yd, kept while it can; nobody walks and no Mass Dispel: the cone mostly hits
   Taldaram's tank, and nodes block the walk.
 - **Hooks for the merge stage** (`HookRows()`): burst `IccBloodPrincesBurstWindow` (lust in Keleseth's
   phase, the guide's quietest), opener `GetBpcOpenerBosses` (Valanar), resist
-  `IccBloodPrincesResistSchools` (shadow and fire all fight).
+  `IccBloodPrincesResistSchools` (shadow and fire all fight), `IccBloodPrincesFireWantsMastery` (fire
+  to a paladin with Aura Mastery).
 
 Rules: targeting owned for the whole fight; node holders keep only attacks and resurrect reach (a
 healer walking off breaks the spread), owners
@@ -220,6 +240,13 @@ while a bot holds either.
 - Heroic holds generic movers all fight rather than past a stack count (old: 12, tanks 18).
 - No Berserk pacing: all three berserk at 10 min whatever the bots do, and lust already waits for
   Keleseth's phase.
+- Tanks other than Keleseth's hold area and chained hits near a nucleus, the video's "paladin tanks
+  skip Hammer of the Righteous and Avenger's Shield" widened to every tank: on `42a171ef9` tanks' area
+  hits took 67 of 158 25H nuclei off a living stand-in.
+- One Aura Mastery a Taldaram phase, from the Fire Resistance Aura holder, where the sheet rotates
+  three paladins: it doubles only its caster's own aura. Divine Sacrifice only with Divine Guardian,
+  whose 20% cut is the point: alone its redirect only drains the paladin.
+- The Shadow Prison button is heroic only, as the prison is (decision 30).
 
 ## Cheats
 
@@ -250,10 +277,10 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 - A duty bot mid-cast sees its window only once that cast ends (the AI sleeps through it), then may
   cast a 2 s spell plus flight at the bomb: on `3a80eba9f` 25 of 121 25N bombs landed on the floor with
   the bot in reach. The walk spot is not navprobed: an obstacle on the line ends the walk short.
-- A tank's second-target and area hits aren't held: the owner's glyphed Maul (bear) or Heart Strike
-  (DK) on Keleseth also hits a nucleus beside him, shortening its life, and a paladin tank's
-  Consecration takes one off its owner: on `42a171ef9` tanks' area hits took 67 of 158 25H nuclei off
-  a living stand-in. A totem (Searing) is never steered off a nucleus or bomb.
+- Keleseth's tank keeps its second-target and area hits: its glyphed Maul (bear) or Heart Strike (DK)
+  on him also hits a nucleus beside him, shortening its life. A totem (Searing) is never steered off a
+  nucleus or bomb.
+- Aura Mastery covers one of the two or three Inferno balls of a Taldaram phase.
 - A stand-in's own immunity (a mage's Ice Block) still drops Keleseth off it.
 - 25-man scatter overflow shares a node, two vortices each (`--spread` hits); a shooter whose node
   is out of the bomb's reach still leaves it mid-cast.
@@ -321,7 +348,9 @@ the floor, no teleport, and no resets; `--targets` `empowered` for DPS after eac
 `--balls` soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each
 Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a
 stand-in: `--nucleus` its `cast` or `hit`, grab casts `FAILED` near none; `--standins` a DK holding him
-through his first phase, no immunity on it; `--thefts` no pet thefts.
+through his first phase, no immunity on it; `--thefts` no pet thefts. `--guide` passes `divine
+guardian`, `aura mastery`, `lance externals`, `inferno away` and at 25H `nucleus thefts`, mostly
+failed on `6e62e1cd2`.
 
 ## What a trace answers
 
@@ -333,7 +362,8 @@ through his first phase, no immunity on it; `--thefts` no pet thefts.
 | `bpc.slot`, `bpc.hits` | per bot | node 1-41, `0` given up; vortex hits on it in the cast, `none` outside |
 | `bpc.dodge` | per bot | `melee`, `clear`, `blocked`, `none` |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
-| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
+| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
+| `bpc.prison` | per bot | heroic button on a Shadow Prison move: a cast or item, `covered`, `channel`, `none` |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.petsplash` | per pet owner | `held` (splash autocasts off near a nucleus), `free`, `none` (nothing to hold) |
 | `bpc.brake` | per bot | `1` held, `0` freed |
@@ -359,7 +389,9 @@ his spot once he has reached it: the nearest healer, time with none within 38 yd
 distance, lances on that member; the owner's time within 5 yd of him), `--standins` (each non-tank
 holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, Hand of
 Protection, Divine Shield or Ice Block on it, death while holding him), `--brake`, `--dispels`,
-`--defensives`, `--cheats`. `--summary` is `--swings`, `--lances`, `--climb` and `--landings`.
+`--defensives`, `--cheats`, `--guide` (one line per guide tactic, pass or FAIL against the threshold it
+prints, from damage, auras, casts and snapshots, so it reads an older build too). `--summary` is
+`--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 
 ## Blood Prince trash

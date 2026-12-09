@@ -30,7 +30,7 @@ std::vector<IccEncounterHooks> const& HookRows()
         {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr},
         {&IccPutricideDefinition, &IccPutricideBurstWindow, &GetPpOpenerBosses, &IccPutricideResistSchools, nullptr},
         {&IccBloodPrincesDefinition, &IccBloodPrincesBurstWindow, &GetBpcOpenerBosses, &IccBloodPrincesResistSchools,
-         nullptr},
+         &IccBloodPrincesFireWantsMastery},
         {&IccBloodQueenDefinition, &IccBloodQueenBurstWindow, &GetBqlOpenerBosses, &IccBloodQueenResistSchools,
          nullptr},
         {&IccValithriaDefinition, nullptr, nullptr, &IccValithriaResistSchools, nullptr},

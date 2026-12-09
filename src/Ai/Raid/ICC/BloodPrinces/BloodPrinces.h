@@ -19,10 +19,12 @@ namespace IccBloodPrinces
 RaidBurstWindow IccBloodPrincesBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& GetBpcOpenerBosses(PlayerbotAI* botAI);
 uint8 IccBloodPrincesResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IccBloodPrincesFireWantsMastery(PlayerbotAI* botAI);
 }
 
 using IccBloodPrinces::GetBpcOpenerBosses;
 using IccBloodPrinces::IccBloodPrincesBurstWindow;
+using IccBloodPrinces::IccBloodPrincesFireWantsMastery;
 using IccBloodPrinces::IccBloodPrincesResistSchools;
 
 #endif

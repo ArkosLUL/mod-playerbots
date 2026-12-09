@@ -95,6 +95,33 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBpcLanceExternalAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc lance external";
+
+    IccBpcLanceExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcCastRaidCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc cast raid cover";
+
+    IccBpcCastRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcCastPrisonDefensiveAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc cast prison defensive";
+
+    IccBpcCastPrisonDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBpcCastFlameDefensiveAction : public Action
 {
 public:

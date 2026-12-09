@@ -146,4 +146,6 @@ uint8 IccBloodPrincesResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/)
 {
     return RAID_RESIST_SHADOW | RAID_RESIST_FIRE;
 }
+
+bool IccBloodPrincesFireWantsMastery(PlayerbotAI* /*botAI*/) { return true; }
 }
