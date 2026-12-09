@@ -195,6 +195,15 @@ every raid-wide buff and debuff:
 - Every member has all eleven primary professions at 450 with their perks
   and enchants.
 
+**Hunter pets.** DC's pre-pull refresh (`SetPoolHunterPet`) gives a pool
+run's Survival and Marksmanship hunters a wolf on the stock Ferocity premade
+(the manual raids' wolf build), Beast Mastery a Tundra Crawler worm on
+Nightwarrior's Tenacity link `21003100312120101112`: 22 points, as
+mod-spell-tweaks makes Beast Mastery give 6 pet points (with fewer, the
+refresh relearns it before every pull). It deletes any other pet and
+relearns differing worm talents; it skips a hunter in a vehicle, and a
+right-family pet until it is summoned.
+
 **Gear.** The fork's sim-weighted gearing
 (`.dc test roster gear <pool> <ilvl>`) at the raid's ilvl; previous-tier
 BiS cannot beat hard modes or heroics. `maintenance` re-inits talents,
