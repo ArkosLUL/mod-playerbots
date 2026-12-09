@@ -44,8 +44,50 @@ constexpr uint8 SHARER_MAX_STACKS = 1;
 constexpr uint32 SHARE_WINDOW_MS = static_cast<uint32>(SWAP_LEAD_MS) + 600;
 constexpr uint32 SHARE_HEALTH_STEP = 5;
 constexpr uint32 HOLD_DEFENSIVE_MS = 4000;
+constexpr float HAND_RANGE = 30.0f;
 
 Player* SwapTaunter(PpState const& st, Player* bot, Creature* boss, char const*& kind);
+
+uint32 ReadyHand(Player* paladin)
+{
+    PlayerbotAI* paladinAI = GET_PLAYERBOT_AI(paladin);
+    uint32 const spellId =
+        paladinAI ? paladinAI->GetAiObjectContext()->GetValue<uint32>("spell id", "hand of protection")->Get() : 0;
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || !paladin->HasSpell(spellId) || paladin->GetSpellHistory()->HasCooldown(spellId) ||
+        !IcecrownHelpers::CanPayFor(paladin, info))
+        return 0;
+
+    return spellId;
+}
+
+bool Handed(Player* member) { return member->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL); }
+
+Player* HandProtector(PpState const& st, Player* sharer, std::vector<Player*> const& members)
+{
+    if (sharer->HasAura(SPELL_PP_FORBEARANCE))
+        return nullptr;
+
+    Player* best = nullptr;
+    for (Player* paladin : members)
+    {
+        if (paladin->getClass() != CLASS_PALADIN || !IsDutyBot(paladin) || IsHolder(paladin, st) ||
+            RiddenAbomination(paladin) || paladin->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
+            paladin->HasUnitFlag(UNIT_FLAG_SILENCED) || paladin->GetExactDist(sharer) > HAND_RANGE ||
+            !paladin->IsWithinLOSInMap(sharer) || !ReadyHand(paladin))
+            continue;
+
+        auto const rank = [sharer](Player* player)
+        {
+            return std::make_tuple(player == sharer, IsTankPlayer(player), player->GetExactDist(sharer),
+                                   player->GetGUID());
+        };
+        if (!best || rank(paladin) < rank(best))
+            best = paladin;
+    }
+
+    return best;
+}
 
 bool TauntUsable(Player* member)
 {
@@ -125,11 +167,15 @@ float ShareHealthLeftPct(Player* member, Creature* boss, uint8 cutPct, Player* n
     return pct;
 }
 
-bool CanShare(Player* member, PpState const& st, Creature* boss, int32 nextMs, Player* noter)
+bool CanShare(Player* member, PpState const& st, Creature* boss, int32 nextMs, Player* noter,
+              std::vector<Player*> const& members)
 {
     if (!GET_PLAYERBOT_AI(member) || !IsTauntDps(member) || member->GetHealthPct() < SHARER_MIN_HEALTH_PCT ||
         Stacks(st, member) > SHARER_MAX_STACKS || IsCarrier(st, member))
         return false;
+
+    if (Handed(member) || HandProtector(st, member, members))
+        return true;
 
     bool const running = RunningTankDefensive(member, true, 0) != nullptr;
     uint32 const button = running ? 0 : ReadyTankDefensiveSpell(member, true, 0, 0);
@@ -234,7 +280,7 @@ Player* SwapTaunter(PpState const& st, Player* bot, Creature* boss, char const*&
     for (Player* member : members)
     {
         if (member == holder || IsTankPlayer(member) || Stacks(st, member) >= tankStacks ||
-            !CanShare(member, st, boss, nextMs, bot) || !CanTaunt(member, boss))
+            !CanShare(member, st, boss, nextMs, bot, members) || !CanTaunt(member, boss))
             continue;
 
         auto const rank = [&st](Player* player) { return std::make_tuple(Stacks(st, player), player->GetGUID()); };
@@ -294,11 +340,29 @@ bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt)
     if (std::string(kind) != "share")
         return true;
 
-    if (!RunningTankDefensive(bot, true, 0))
+    bool const handed = Handed(bot);
+    bool const handDue = !handed && HandProtector(*st, bot, MembersOnMap(bot));
+    if (!handed && !handDue && !RunningTankDefensive(bot, true, 0))
         defensive = NextPhysicalDefensive(botAI, bot, "pp.sharedefensive", 0);
 
-    taunt = st->sinceAppMs >= 0 && PLAGUE_PERIOD_MS - st->sinceAppMs <= SWAP_LEAD_MS;
+    taunt = !handDue && st->sinceAppMs >= 0 && PLAGUE_PERIOD_MS - st->sinceAppMs <= SWAP_LEAD_MS;
     return true;
+}
+
+Player* GetPpHandTarget(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    PpState const* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || st->phase != 3 || !IsDutyBot(bot) || bot->getClass() != CLASS_PALADIN)
+        return nullptr;
+
+    char const* kind = nullptr;
+    Player* sharer = SwapTaunter(*st, bot, boss, kind);
+    if (!sharer || !kind || std::string(kind) != "share" || Handed(sharer))
+        return nullptr;
+
+    return HandProtector(*st, sharer, MembersOnMap(bot)) == bot ? sharer : nullptr;
 }
 
 uint32 GetPpTankDefensive(PlayerbotAI* botAI, char const* noteKind)

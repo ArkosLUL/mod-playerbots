@@ -17,6 +17,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PutricidePlague.h"
+#include "PutricideTargets.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -29,27 +30,6 @@ namespace
 constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
-constexpr float CROWD_REACH = 22.0f;
-constexpr int32 HEROIC_HOLD_PCT = 85;
-constexpr uint32 PASSIVE_GRACE_MS = 2000;
-
-bool HeroicRideHeld(PpState const& st, Player* bot, Creature* boss)
-{
-    if (!IcecrownHelpers::IsHeroic(bot))
-        return false;
-
-    if (st.phase == 1)
-        return !boss->HealthAbovePct(HEROIC_HOLD_PCT);
-
-    // he turns passive only on the first hit after 80%, so a scan can read phase 2 before that
-    return st.phase == 2 && (st.passive || getMSTimeDiff(st.phase2Ms, getMSTime()) < PASSIVE_GRACE_MS);
-}
-
-bool PuddleCrowds(PpState const& st)
-{
-    return std::any_of(st.puddles.begin(), st.puddles.end(), [&st](Puddle const& puddle)
-                       { return puddle.at.GetExactDist2d(st.spotPos) - puddle.radius <= CROWD_REACH; });
-}
 
 bool DriverCandidate(Player* member, PpState const& st, Unit* victim)
 {
@@ -100,7 +80,7 @@ void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& membe
             return;
         }
 
-    if (!st.abomination.IsEmpty() || !PuddleCrowds(st))
+    if (!st.abomination.IsEmpty())
     {
         st.driver = ObjectGuid::Empty;
         return;
@@ -155,14 +135,11 @@ void UpdateEating(PpState& st)
     st.eating.Clear();
     float best = 0.0f;
     for (Puddle const& puddle : st.puddles)
-    {
-        float const crowd = puddle.at.GetExactDist2d(st.spotPos) - puddle.radius;
-        if (st.eating.IsEmpty() || crowd < best)
+        if (st.eating.IsEmpty() || puddle.radius < best)
         {
             st.eating = puddle.guid;
-            best = crowd;
+            best = puddle.radius;
         }
-    }
 }
 
 bool IsPpDriver(PlayerbotAI* botAI)
@@ -211,8 +188,6 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
-    bool spitHeld = false;
-    bool spitInFlight = false;
     if (spit && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
@@ -241,9 +216,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                 cloud = unit;
         }
 
-        spitHeld = energy >= cost && (cloudOpen || !cloudCovered);
-        spitInFlight = abo->GetSpellHistory()->HasCooldown(spitId);
-        if (!spitInFlight)
+        bool const spitHeld = energy >= cost && (cloudOpen || !cloudCovered);
+        if (!abo->GetSpellHistory()->HasCooldown(spitId))
         {
             Creature* ooze = nullptr;
             for (Creature* unit : Resolve(bot, st->oozes))
@@ -251,9 +225,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     abo->IsWithinLOSInMap(unit))
                     ooze = unit;
 
-            bool const cloudsOnly = st->phase == 1 && IcecrownHelpers::IsHeroic(bot);
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
-            if (!pick && ooze && !cloudsOnly && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
+            if (!pick && ooze && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;
 
             if (pick)
@@ -264,14 +237,6 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                 return true;
             }
         }
-    }
-
-    // exiting dismisses the abomination, which cancels a spit still in flight
-    if (st->puddles.empty() && !spitHeld && !spitInFlight && !HeroicRideHeld(*st, bot, boss))
-    {
-        plan.duty = PpAbomDuty::Exit;
-        plan.cast = true;
-        return true;
     }
 
     bool const passing = IsCarrier(*st, bot) && PassDue(bot, boss);
@@ -298,7 +263,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     Unit* target = KillPick(bot, st->oozes);
     if (!target)
         target = KillPick(bot, st->clouds);
-    if (!target && !st->passive)
+    if (!target && !st->passive && !IsPpGateHolding(*st))
         target = boss;
     if (!target)
         return false;

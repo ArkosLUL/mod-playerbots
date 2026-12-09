@@ -180,6 +180,31 @@ bool IccPutricideSwapAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccPutricideFeignAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetPpFeignSpell(botAI);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spellId, bot);
+}
+
+bool IccPutricideHandAction::Execute(Event /*event*/)
+{
+    Player* sharer = GetPpHandTarget(botAI);
+    uint32 const spellId = sharer ? AI_VALUE2(uint32, "spell id", "hand of protection") : 0;
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spellId, sharer);
+}
+
 bool IccPutricideCastTankDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetPpTankDefensive(botAI, "pp.defensive");

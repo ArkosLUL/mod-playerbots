@@ -16,6 +16,7 @@
     professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
     professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving; up to the first tank death, their time past heal distance of the player he hits
     professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
+    professor_putricide.py <file> --guide    one line per video guide tactic, pass or fail against its rule
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
 What the generic views miss here:
@@ -66,7 +67,17 @@ What the generic views miss here:
   their time held by `pp.stay`. The reach line runs to the first tank death instead, or the pull's end
   with none: healers past heal distance (38.5 yd) of the player he hits, read off his snapshot target, and
   the share of it held by `pp.stay`.
-- **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16.
+- **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16 from
+  22.5 degrees in steps of 45, 18 the green side 16 yd east. Phases 1-2 start on 18 and go back to it once
+  clear; phase 3 starts on 13 (top left) and steps counterclockwise round the 16 yd ring.
+- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 and 37% in phase 2: `0` off, `1`
+  an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While `1`
+  or `2`, every damage dealer is in `pp.brake`.
+- **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
+  adds and experiment `cast` rows; the ride off the abomination's snapshots; eat order by each puddle's
+  first snapshot, the newest being the smallest; the stack side off stacker positions before each
+  eruption against the bearing to his table; the green side off his snapshot x; share taunts and Hand of
+  Protection, Feign Death off `cast` and `aura` rows.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
@@ -135,6 +146,31 @@ HEAL_DISTANCE = 38.5
 HOLD_PCT = 85
 TRANSITION_MS = 50000
 RESUME_AFTER_MS = 10000
+PUDDLE = 37690
+UNSTABLE_EXPERIMENT = (70351, 71966, 71967, 71968)
+HAND_OF_PROTECTION = (1022, 5599, 10278)
+FEIGN_DEATH = (5384,)
+TAUNTS = (355, 6795, 56222, 62124)
+CLASS_HUNTER = 3
+ROOM_CENTRE = (4356.64, 3211.78)
+TABLE = (4356.19, 3262.90)
+GATE_HOLDS = ("1", "2")
+GATE_LANDS_MS = 8500
+GATE_CAST_SLACK_MS = 1000
+RIDE_SHARE_PCT = 90
+PUDDLE_TWIN_MS = 1000
+STACK_MIN_YD = 0.5
+STACK_ANGLE_DEG = 45
+ERUPTION_YD = 10.0
+GREEN_SIDE_YD = 8.0
+GREEN_SHARE_PCT = 50
+RING_FIRST = 10
+RING_SPOTS = 8
+ROUTE_FIRST = 13
+ROUTE_STEPS = (1, 2, 3)
+ROUTE_SLACK_MS = 500
+SHARE_TAUNT_SLACK_MS = 500
+RECEIVER_SHARE_PCT = 80
 
 
 def mine(trace: Trace) -> bool:
@@ -998,6 +1034,227 @@ def show_spread(trace: Trace) -> None:
         print(f"    {trace.name(guid):<14}  {held}")
 
 
+def p1_p2_end(trace: Trace) -> int:
+    return next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), icc.pull_end(trace))
+
+
+def alive_adds(trace: Trace, when: int) -> list[str]:
+    kinds = {VOLATILE_OOZE: "ooze", GAS_CLOUD: "cloud"}
+    return sorted({kinds[trace.entries[guid]] for guid, row in rows_before(trace)(when).items()
+                   if trace.entries.get(guid) in kinds and len(row) > HEALTH and row[HEALTH] > 0})
+
+
+def guide_gate(trace: Trace) -> tuple[str, str]:
+    crossings = [(f"{'80' if value == '2' else '35'}%", start) for value, start, _ in icc.phase_steps(trace)
+                 if value in ("2", "3")]
+    held = sum(stop - start for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace))
+               if value in GATE_HOLDS)
+    gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
+    if not crossings:
+        return "n/a", "he never reached 80%" + gate
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT]
+    shown = []
+    for label, when in crossings:
+        late = alive_adds(trace, when)
+        if any(when - GATE_LANDS_MS <= cast <= when - GATE_CAST_SLACK_MS for cast in casts):
+            late.append("experiment")
+        shown.append(f"{label} {' and '.join(late) + ' up' if late else 'clean'}")
+    clean = all(item.endswith("clean") for item in shown)
+    return ("pass" if clean else "FAIL"), ", ".join(shown) + gate
+
+
+def guide_ride(trace: Trace) -> tuple[str, str]:
+    rides = ride_rows(trace)
+    if not rides:
+        return "FAIL", "never ridden"
+    start, stop = min(ride["start"] for ride in rides), p1_p2_end(trace)
+    ridden = sum(max(0, min(ride["stop"], stop) - max(ride["start"], start)) for ride in rides)
+    share = 100 * ridden // max(stop - start, 1)
+    spits = collections.Counter(trace.entries.get(target) for _, target, _ in spit_rows(trace))
+    return ("pass" if share >= RIDE_SHARE_PCT else "FAIL"), \
+        (f"ridden {share}% of {clock(stop - start)} from the first ride to phase 3; spits on oozes "
+         f"{spits[VOLATILE_OOZE]}, clouds {spits[GAS_CLOUD]}")
+
+
+def puddle_births(trace: Trace) -> dict[int, int]:
+    born: dict[int, int] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) == PUDDLE:
+                born.setdefault(row[0], rec["t"])
+    return born
+
+
+def guide_eat_order(trace: Trace) -> tuple[str, str]:
+    born = puddle_births(trace)
+    at = rows_before(trace)
+    eats = newest = 0
+    for spans in holder_spans(trace, "pp.abom", icc.pull_end(trace)).values():
+        for value, start, _ in spans:
+            fields = value.split()
+            if len(fields) != 2 or fields[0] != "eat" or not fields[1].isdigit():
+                continue
+            alive = [born[guid] for guid in at(start) if guid in born]
+            eats += 1
+            newest += int(fields[1]) in born and born[int(fields[1])] >= max(alive, default=0) - PUDDLE_TWIN_MS
+    if not eats:
+        return "n/a", "no puddle eaten"
+    return ("pass" if newest == eats else "FAIL"), f"{newest} of {eats} eat(s) on the newest, smallest puddle"
+
+
+def bearing_off_table(victim: tuple[float, float], stacker: tuple[float, float]) -> float | None:
+    out = (stacker[0] - victim[0], stacker[1] - victim[1])
+    table = (TABLE[0] - victim[0], TABLE[1] - victim[1])
+    if math.hypot(*out) < STACK_MIN_YD:
+        return None
+    turn = math.atan2(out[1], out[0]) - math.atan2(table[1], table[0])
+    return abs(math.degrees(math.remainder(turn, 2 * math.pi)))
+
+
+def guide_stack_side(trace: Trace) -> tuple[str, str]:
+    at = positions_before(trace)
+    windows = aura_windows(trace, ADHESIVE)
+    angles = []
+    eruptions = 0
+    for burst in burst_rows(trace):
+        if burst["spell"] not in OOZE_ERUPTION or burst["on"] is None:
+            continue
+        victim = burst["on"][0]
+        landed = [row["start"] for row in windows
+                  if row["victim"] == victim and row["start"] <= burst["when"] <= row["stop"] + BLOW_MS]
+        seen = at(burst["when"] - 1)
+        if not landed or victim not in seen:
+            continue
+        eruptions += 1
+        for guid in stackers(trace, victim, landed[-1], burst["when"]):
+            if guid in seen and math.dist(seen[guid], seen[victim]) <= ERUPTION_YD:
+                angle = bearing_off_table(seen[victim], seen[guid])
+                if angle is not None:
+                    angles.append(angle)
+    if not angles:
+        return "n/a", "no stacker beside an erupting victim"
+    median = statistics.median(angles)
+    return ("pass" if median <= STACK_ANGLE_DEG else "FAIL"), \
+        f"median {median:.0f} deg off the table side over {len(angles)} stacker(s), {eruptions} eruption(s)"
+
+
+def guide_green_side(trace: Trace) -> tuple[str, str]:
+    stop = p1_p2_end(trace)
+    east = total = 0
+    ranged: list[float] = []
+    for rec in trace.of("snap"):
+        if not 0 <= rec["t"] < stop:
+            continue
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) == PUTRICIDE:
+                total += 1
+                east += row[1] >= ROOM_CENTRE[0] + GREEN_SIDE_YD
+            elif trace.role(row[0]) in ("ranged", "heal"):
+                ranged.append(math.dist(row[1:3], ROOM_CENTRE))
+    if not total:
+        return "n/a", "no snapshot of him in phases 1-2"
+    share = 100 * east // total
+    spread = f", the ranged a median {statistics.median(ranged):.0f} yd off the room's middle" if ranged else ""
+    return ("pass" if share >= GREEN_SHARE_PCT else "FAIL"), \
+        f"{share}% of phases 1-2 at least {GREEN_SIDE_YD:.0f} yd east of the middle{spread}"
+
+
+def ring_step(before: int, after: int) -> int | None:
+    if not (RING_FIRST <= before < RING_FIRST + RING_SPOTS and RING_FIRST <= after < RING_FIRST + RING_SPOTS):
+        return None
+    return (after - before) % RING_SPOTS
+
+
+def guide_route(trace: Trace) -> tuple[str, str]:
+    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
+    if third is None:
+        return "n/a", "no phase 3"
+    spots = [int(value) for value, _, stop in latch_spans(trace, "pp.spot", icc.pull_end(trace))
+             if stop > third + ROUTE_SLACK_MS and value.isdigit()]
+    if not spots:
+        return "FAIL", "no spot after phase 3"
+    first = ring_step(ROUTE_FIRST, spots[0])
+    moves = list(zip(spots, spots[1:]))
+    ccw = sum(1 for before, after in moves if (ring_step(before, after) or 0) in ROUTE_STEPS)
+    good = first is not None and (first == 0 or first in ROUTE_STEPS) and ccw == len(moves)
+    return ("pass" if good else "FAIL"), \
+        f"started on spot {spots[0]}, {ccw} of {len(moves)} move(s) counterclockwise on the 16 yd ring"
+
+
+def guide_hand(trace: Trace) -> tuple[str, str]:
+    hands = aura_windows(trace, HAND_OF_PROTECTION)
+    taunts = [rec for rec in trace.of("cast") if rec.get("sp") in TAUNTS]
+    shares = covered = 0
+    for guid, spans in holder_spans(trace, "pp.swap", icc.pull_end(trace)).items():
+        for value, start, stop in spans:
+            if value != "share":
+                continue
+            cast = next((rec["t"] for rec in taunts if rec.get("s") == guid
+                         and start <= rec["t"] <= stop + SHARE_TAUNT_SLACK_MS), None)
+            if cast is None:
+                continue
+            shares += 1
+            covered += any(row["victim"] == guid and row["start"] <= cast <= row["stop"] for row in hands)
+    if not shares:
+        return "n/a", "no share taunt"
+    return ("pass" if covered == shares else "FAIL"), \
+        f"{covered} of {shares} share taunt(s) under Hand of Protection"
+
+
+def guide_feign(trace: Trace) -> tuple[str, str]:
+    hunters = {member["g"] for member in trace.header.get("roster", []) if member.get("c") == CLASS_HUNTER}
+    feigns = [rec for rec in trace.of("cast") if rec.get("sp") in FEIGN_DEATH]
+    erupted = [burst["on"][0] for burst in burst_rows(trace)
+               if burst["spell"] in OOZE_ERUPTION and burst["on"] is not None]
+    rooted = [row for row in aura_windows(trace, ADHESIVE) if row["victim"] in hunters]
+    if not rooted:
+        return "n/a", "no hunter rooted by an ooze"
+    feigned = sum(1 for row in rooted if any(rec.get("s") == row["victim"]
+                                             and row["start"] <= rec["t"] <= row["stop"] for rec in feigns))
+    blown = sum(1 for guid in erupted if guid in hunters)
+    return ("pass" if feigned == len(rooted) else "FAIL"), \
+        f"{feigned} of {len(rooted)} rooted hunter(s) feigned; {blown} eruption(s) on a hunter"
+
+
+def guide_receivers(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: no Unbound Plague"
+    picks = [int(value) for spans in holder_spans(trace, "pp.receiver", icc.pull_end(trace)).values()
+             for value, _, _ in spans if value.isdigit() and value != "0"]
+    if not picks:
+        return "n/a", "no receiver elected"
+    roles = collections.Counter(trace.role(guid) for guid in picks)
+    back = roles["ranged"] + roles["heal"]
+    share = 100 * back // len(picks)
+    shown = ", ".join(f"{role} {n}" for role, n in sorted(roles.items()))
+    return ("pass" if share >= RECEIVER_SHARE_PCT else "FAIL"), f"{share}% healers or ranged of {len(picks)}: {shown}"
+
+
+GUIDE = (
+    ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 80% and 35%", guide_gate),
+    ("abomination rides", f"ridden {RIDE_SHARE_PCT}%+ from the first ride to phase 3", guide_ride),
+    ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
+    ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
+    ("tanked on the green side", f"{GREEN_SHARE_PCT}%+ of phases 1-2 east of the middle", guide_green_side),
+    ("phase 3 counterclockwise", "starts top left, every move counterclockwise", guide_route),
+    ("Hand of Protection on shares", "every share taunt under it", guide_hand),
+    ("Feign Death off an ooze", "every rooted hunter feigns", guide_feign),
+    ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
+)
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    if refuse(trace, "GUIDE"):
+        return
+    print("  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n")
+    for name, rule, verdict, measured in guide_rows(trace):
+        print(f"    {name:<29} {verdict:<4}  [{rule}] {measured}")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -1035,6 +1292,7 @@ SECTIONS = (
     ("healers", "up to the first death: each healer's time moving by the raid's health, the walks, its healing "
                 "still and moving", show_healers),
     ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
+    ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("wear", "bursts")

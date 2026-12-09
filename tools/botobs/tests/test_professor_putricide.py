@@ -624,6 +624,114 @@ class Banner(unittest.TestCase):
             self.assertNotIn(key, gone)
 
 
+def guided() -> list[dict]:
+    records = pull() + [
+        {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+        {"t": 1, "e": "unit", "g": CREATURE | 804, "en": 37690, "n": "Growing Ooze Puddle"},
+        # He stands on the green side for one of two snapshots.
+        snap(1000, (PUTRICIDE, 4372.6, 3211.8), (ARCANE, 4356.6, 3211.8)),
+        snap(1500, (PUTRICIDE, 4356.6, 3211.8)),
+        # Aegis rides from 2 s to just before phase 3; the old puddle is eaten before the new one.
+        snap(2000, (ABOMINATION, 4356.0, 3230.0), (PUDDLE, 4340.0, 3200.0)),
+        snap(5000, (ABOMINATION, 4356.0, 3230.0), (PUDDLE, 4340.0, 3200.0), (CREATURE | 804, 4370.0, 3200.0)),
+        snap(199000, (ABOMINATION, 4356.0, 3230.0)),
+        # A cloud is still up at 80%, and an experiment is cast 4 s before 35%.
+        snap(89500, (CLOUD, 4340.0, 3211.0)),
+        snap(90500, (MEND, 4356.0, 3201.0)),
+        {"t": 196000, "e": "cast", "s": PUTRICIDE, "sp": 71968, "ct": 2500},
+        note(85000, 0, "pp.gate", "1"),
+        note(88000, 0, "pp.gate", "3"),
+        note(91000, 0, "pp.gate", "0"),
+        # Phase 3 starts top left and steps counterclockwise twice.
+        note(200100, 0, "pp.spot", "13"),
+        note(220000, 0, "pp.spot", "14"),
+        note(230000, 0, "pp.spot", "16"),
+        # Shiv's share taunt lands under Hand of Protection; Arcane, a hunter, feigns off the ooze.
+        {"t": 247000, "e": "cast", "s": MEND, "sp": 10278, "tgt": SHIV},
+        aura(247000, SHIV, 10278, MEND),
+        {"t": 247800, "e": "cast", "s": SHIV, "sp": 56222, "tgt": PUTRICIDE},
+        aura(257000, SHIV, 10278, MEND, removed=1),
+        {"t": 35000, "e": "cast", "s": ARCANE, "sp": 5384, "tgt": ARCANE},
+    ]
+    for rec in records:
+        if rec.get("e") == "snap" and rec["t"] in (2000, 5000, 199000):
+            for row in rec["u"]:
+                if row[0] == ABOMINATION:
+                    row[12] = pp.ENERGY
+    for member in records[0]["roster"]:
+        if member["g"] == ARCANE:
+            member["c"] = pp.CLASS_HUNTER
+    return records
+
+
+class Guide(unittest.TestCase):
+    def test_section_on_the_plain_pull(self):
+        self.assertEqual(printed(pp.show_guide, load(pull())), (
+            "GUIDE\n"
+            "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
+            "\n"
+            "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 80% and "
+            "35%] 80% clean, 35% clean; pp.gate not written\n"
+            "    abomination rides             FAIL  [ridden 90%+ from the first ride to phase 3] never ridden\n"
+            "    smallest puddle first         FAIL  [each eat on the newest puddle alive] 0 of 1 eat(s) on the "
+            "newest, smallest puddle\n"
+            "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
+            "table side over 2 stacker(s), 1 eruption(s)\n"
+            "    tanked on the green side      n/a   [50%+ of phases 1-2 east of the middle] no snapshot of him in "
+            "phases 1-2\n"
+            "    phase 3 counterclockwise      FAIL  [starts top left, every move counterclockwise] started on spot "
+            "4, 0 of 0 move(s) counterclockwise on the 16 yd ring\n"
+            "    Hand of Protection on shares  n/a   [every share taunt under it] no share taunt\n"
+            "    Feign Death off an ooze       n/a   [every rooted hunter feigns] no hunter rooted by an ooze\n"
+            "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
+            "of 1: heal 1\n"))
+
+    def test_gate_names_what_was_up(self):
+        self.assertEqual(pp.guide_gate(load(guided())),
+                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s"))
+
+    def test_ride_counts_to_phase_three(self):
+        self.assertEqual(pp.guide_ride(load(guided())),
+                         ("pass", "ridden 99% of 3:18.000 from the first ride to phase 3; spits on oozes 0, clouds 2"))
+
+    def test_eat_on_the_older_puddle_fails(self):
+        self.assertEqual(pp.guide_eat_order(load(guided())),
+                         ("FAIL", "0 of 1 eat(s) on the newest, smallest puddle"))
+        records = [rec for rec in guided() if rec.get("txt") != f"eat {PUDDLE}"]
+        records.append(note(6000, AEGIS, "pp.abom", f"eat {CREATURE | 804}"))
+        self.assertEqual(pp.guide_eat_order(load(records)),
+                         ("pass", "1 of 1 eat(s) on the newest, smallest puddle"))
+
+    def test_stack_side_reads_the_bearing_to_the_table(self):
+        self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3201.5)), 0.0)
+        self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4357.69, 3200.0)), 90.0)
+        self.assertIsNone(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3200.2)))
+
+    def test_green_side_and_the_ranged(self):
+        self.assertEqual(pp.guide_green_side(load(guided())),
+                         ("pass", "50% of phases 1-2 at least 8 yd east of the middle, the ranged a median 11 yd off "
+                                  "the room's middle"))
+
+    def test_route_steps_counterclockwise(self):
+        self.assertEqual(pp.guide_route(load(guided())),
+                         ("pass", "started on spot 13, 2 of 2 move(s) counterclockwise on the 16 yd ring"))
+        self.assertEqual(pp.ring_step(17, 10), 1)
+        self.assertIsNone(pp.ring_step(4, 10))
+
+    def test_share_under_hand(self):
+        self.assertEqual(pp.guide_hand(load(guided())), ("pass", "1 of 1 share taunt(s) under Hand of Protection"))
+
+    def test_rooted_hunter_feigns(self):
+        self.assertEqual(pp.guide_feign(load(guided())),
+                         ("pass", "1 of 1 rooted hunter(s) feigned; 1 eruption(s) on a hunter"))
+
+    def test_receivers_skip_normal(self):
+        self.assertEqual(pp.guide_receivers(load(pull(diff=1))), ("n/a", "normal mode: no Unbound Plague"))
+
+    def test_guide_stays_out_of_the_summary(self):
+        self.assertNotIn("guide", pp.SUMMARY)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_raid(self):
         trace = Trace(FULL_V14)

@@ -29,6 +29,10 @@ bool IccPutricideSwapTrigger::IsActive()
     return IsPpSwapTaunter(botAI, defensive, taunt) && (taunt || defensive);
 }
 
+bool IccPutricideFeignTrigger::IsActive() { return GetPpFeignSpell(botAI) != 0; }
+
+bool IccPutricideHandTrigger::IsActive() { return GetPpHandTarget(botAI) != nullptr; }
+
 bool IccPutricideTankDefensiveTrigger::IsActive() { return GetPpTankDefensive(botAI, "pp.defensive") != 0; }
 
 bool IccPutricideKiteTrigger::IsActive() { return IsPpKiter(botAI); }
