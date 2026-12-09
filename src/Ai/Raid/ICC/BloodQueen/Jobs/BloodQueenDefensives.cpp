@@ -42,6 +42,20 @@ bool EndWindow(BqlState const& st, uint32 now)
     return st.pullMs && getMSTimeDiff(st.pullMs, now) >= BQL_BERSERK_MS - END_WINDOW_MS;
 }
 
+// not CanCastSpell: that fails on the GCD, then Divine Protection wins the pick and its Forbearance locks the shield
+bool ShieldReady(Player* bot)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_DIVINE_SHIELD);
+    if (!info || !bot->HasSpell(SPELL_DIVINE_SHIELD) || bot->GetSpellHistory()->HasCooldown(SPELL_DIVINE_SHIELD) ||
+        (info->ExcludeCasterAuraSpell && bot->HasAura(info->ExcludeCasterAuraSpell)))
+        return false;
+
+    if (info->PreventionType == SPELL_PREVENTION_TYPE_SILENCE && bot->HasUnitFlag(UNIT_FLAG_SILENCED))
+        return false;
+
+    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) || info->HasAttribute(SPELL_ATTR5_ALLOW_WHILE_STUNNED);
+}
+
 bool OnWhirlPersonalDuty(BqlState const& st, Player* bot)
 {
     return bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && RoleOf(st, bot) == TankRole::None &&
@@ -184,7 +198,7 @@ RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI)
         return pick;
 
     uint32 const needMs = static_cast<uint32>(std::max(toFirst, 0)) + hit.durationMs;
-    if (bot->getClass() == CLASS_PALADIN && !IsVampire(bot) && botAI->CanCastSpell(SPELL_DIVINE_SHIELD, bot))
+    if (bot->getClass() == CLASS_PALADIN && !IsVampire(bot) && ShieldReady(bot))
         pick.spellId = SPELL_DIVINE_SHIELD;
     else
         pick.spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
