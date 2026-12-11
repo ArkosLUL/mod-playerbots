@@ -149,23 +149,10 @@ C 10), `6e1e78f04` (A 10, B 10, C 10), `42a171ef9`, `b377e9b0b` and
 
 **Open questions.**
 
-- G1 (would replace decision 13): the video guide stands the raid on her
-  platform between the pillars and has each side's tank bring its adds up the
-  steps to the platform corners, a Frost Trap between them. Ours wait at the
-  door stands, where 6 of 233 25H phase 1 adds went unheld. The guide's spot
-  puts fanatic cleaves and Martyrdom blasts beside the raid's clump.
-  Recommended: keep the door stands.
-- G2: the guide kites a Deformed Fanatic while casters finish it; ours is
-  face-tanked on a defensive, and heroic phase 1 casters now take it off her.
-  A kite at 4 yd/s drags it through the raid. Recommended: keep the
-  face-tank.
-- G3: in phase 2 the guide spreads ranged and healers over four corner spots
-  of 3-4, so a shade blast reaches few; ours clear each shade's victim as it
-  comes. Spots would stretch healer reach to the add tank. Recommended: not
-  before the guide window's `--shades` shows hits per blast with her centred.
-- G4: the guide's taking-over tank fires its damage cooldowns at once. Bot
-  tanks carry few, and the brake already holds damage dealers under the tank.
-  Recommended: no, unless `--guide` shows her on non-tanks after swaps.
+- G1-G4 answered (decisions 64-67, to build): the guide's platform corners
+  with a Frost Trap, the Deformed Fanatic kited, shades studied (does one
+  blow up on any player it touches?) then outrun, the takeover tank's damage
+  cooldowns.
 
 ## Round guide (on `af3983128`)
 

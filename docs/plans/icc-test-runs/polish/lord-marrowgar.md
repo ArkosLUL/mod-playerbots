@@ -107,13 +107,7 @@ every difficulty unless its mechanic is heroic-only or normal loses by it
 
 **Open questions** (round `guide`):
 
-- Healers inside him (current; the sheet's groups stand on his platform) or
-  in the video's ranged spread? Inside no Coldflame line reaches them (none
-  gets within 5.6 yd of him), while a healer on the bait ring stands in the
-  lines and 45 yd from the main tank, past heal range. Recommended: inside.
-- Bone Storm soaks: the three-anchor triangle (current) or the guides' two
-  opposite soaks? Opposite soaks bounce him through the mid-room stack; from
-  the triangle his paths run 17 yd off it. Recommended: the triangle.
+- Answered (decision 63): healers stay inside him, the soaks stay a triangle.
 - Aura Mastery on the Frost Resistance Aura holder, as the sheet plans it,
   needs a `frostWantsMastery` hook in the shared ICC seam (`ICCSeams.cpp`,
   `RaidResistAura` already takes one), so the election prefers a paladin

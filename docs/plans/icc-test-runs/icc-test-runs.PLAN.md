@@ -32,11 +32,9 @@ of 60; Deathwhisper Deathchill Blast kicked 0 of 29 at 25h; Blood-Queen saved
 buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
 Putricide no add at a transition 3 of 51.
 
-Guide questions the lanes left (each recommends keeping the current tactic):
-Marrowgar healers in the ranged spread, two opposite storm soaks; Deathwhisper
-phase 1 corners with Frost Trap, kiting the Deformed Fanatic, a phase 2
-four-spot spread, DPS cooldowns for her new tank; Saurfang Frost Trap at the
-spawn, Divine Intervention on marks 4-5, kiting, pre-pull spots; Festergut Hand
+Guide questions the lanes left (each recommends keeping the current tactic;
+Marrowgar, Deathwhisper and Saurfang answered in decisions 63-70, no lane
+launched yet): Festergut Hand
 of Sacrifice at 3 Inhaled, a planned Gastric Bloat bubble, DPS personals each
 Pungent Blight; Rotface the sheet's four spots; Putricide Divine Sacrifice and
 Aura Mastery raid covers (needs a who-is-hit filter in shared `RaidDefensive`),
@@ -272,6 +270,30 @@ which rewrote them after those docs were written.
     for kill data and no polish rounds after it until the user says. A guide
     tactic replaces an earlier answer on the same point: it replaced 17, 24,
     48, 53, 54 and 60, and amended 29 and 42.
+63. **Guide questions kept** (2026-12-11): Marrowgar's healers stay next to
+    him and the Bone Storm soaks stay a triangle; Saurfang gets no Divine
+    Intervention on marks for now.
+64. **Deathwhisper phase 1 corners** (2026-12-11): the guide's setup replaces
+    decision 13: the raid on her platform between the pillars, each side's
+    tank bringing its adds up the steps to the platform corners, a Frost Trap
+    between them.
+65. **Deathwhisper Deformed Fanatic** (2026-12-11): kited while casters kill
+    it, as the guide does, instead of tanked in place.
+66. **Deathwhisper shades** (2026-12-11): first find out whether a Vengeful
+    Shade explodes only on reaching its target or on touching any player, then
+    improve getting away from it. On `f1cd37a61` 25h, 43 blasts hit 150
+    players and killed 38 in the 20 pulls past the barrier; 25n, 15 blasts hit
+    one player each.
+67. **Deathwhisper tank takeover** (2026-12-11): the tank taking her over fires
+    its damage cooldowns, so damage dealers break less. Today tanks fire them
+    when a real player orders the pull, where they are mostly wasted.
+68. **Saurfang Frost Trap** (2026-12-11): hunters Frost Trap the beasts'
+    spawn, the first one before the pull. Check how long an untriggered trap
+    lasts against the first wave's timing.
+69. **Saurfang beast kiting** (2026-12-11): a beast's target kites it, with
+    Blink, and warlocks with a Demonic Circle placed before the pull.
+70. **Saurfang opening spots** (2026-12-11): the raid takes its spread spots
+    before the pull.
 
 ## Facts
 
