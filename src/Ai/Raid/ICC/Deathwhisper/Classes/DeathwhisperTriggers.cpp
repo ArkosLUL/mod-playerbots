@@ -12,6 +12,8 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperKite.h"
+#include "DeathwhisperPlatform.h"
 #include "DeathwhisperPurge.h"
 #include "DeathwhisperTanks.h"
 #include "Playerbots.h"
@@ -71,6 +73,22 @@ bool IccLadyDeathwhisperTauntTrigger::IsActive()
 {
     return LdwLooseAddToTaunt(botAI) || LdwSwapTaunt(botAI);
 }
+
+bool IccLadyDeathwhisperKiteTrigger::IsActive() { return LdwKiteDue(botAI); }
+
+bool IccLadyDeathwhisperPlatformTrigger::IsActive()
+{
+    Position spot;
+    return LdwPlatformWalk(botAI, spot);
+}
+
+bool IccLadyDeathwhisperFrostTrapTrigger::IsActive() { return LdwFrostTrapDue(botAI); }
+
+bool IccLadyDeathwhisperBlastCoverTrigger::IsActive() { return LdwBlastCoverDue(botAI); }
+
+bool IccLadyDeathwhisperTakeoverTrigger::IsActive() { return LdwTakeoverCooldown(botAI) != nullptr; }
+
+bool IccLadyDeathwhisperPickupNitroTrigger::IsActive() { return LdwPickupNitroDue(botAI); }
 
 bool IccLadyDeathwhisperRedirectTrigger::IsActive()
 {

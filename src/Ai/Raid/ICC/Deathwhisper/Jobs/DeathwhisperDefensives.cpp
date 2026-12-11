@@ -11,10 +11,13 @@
 #include "Deathwhisper.h"
 #include "DeathwhisperInterrupts.h"
 #include "ICCSeams.h"
+#include "BossAuraTriggers.h"
+#include "RaidDifficulty.h"
 #include "RaidHumanTankCall.h"
 #include "RaidResistAura.h"
 #include "RaidTankDefensive.h"
 #include "Spell.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -24,6 +27,8 @@ namespace IccDeathwhisper
 namespace
 {
 constexpr uint32 LDW_HUMAN_CALL_MS = 250;
+constexpr float LDW_SACRIFICE_MIN_PCT = 50.0f;
+constexpr float LDW_GUARDIAN_REACH = 30.0f;
 
 struct Incoming
 {
@@ -76,6 +81,40 @@ Incoming IncomingFor(Player* tank, Creature* boss, LdwState const& state)
     }
 
     return incoming;
+}
+
+bool InCoverWindow(uint32 startMs)
+{
+    int32 const until = static_cast<int32>(startMs - getMSTime());
+    return until <= static_cast<int32>(RAID_COVER_WINDOW_LEAD_MS) && until >= -static_cast<int32>(RAID_COVER_WINDOW_LATE_MS);
+}
+
+bool CoverReady(Player* member, RaidCover cover, Unit* around)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || !IsDutyBot(member) || member->getClass() != CLASS_PALADIN || IsDominated(member))
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(memberAI, cover);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || member->GetSpellHistory()->HasCooldown(spellId) || !CanPayFor(member, info))
+        return false;
+
+    if (cover == RaidCover::AuraMastery)
+        return member->GetAuraOfRankedSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1, member->GetGUID()) != nullptr;
+
+    return RaidHasDivineGuardian(member) && member->GetHealthPct() >= LDW_SACRIFICE_MIN_PCT && around &&
+           member->GetExactDist2d(around) <= LDW_GUARDIAN_REACH;
+}
+
+Player* CoverTurn(Player* bot, RaidCover cover, Unit* around)
+{
+    Player* turn = nullptr;
+    for (Player* member : MembersOnMap(bot))
+        if ((!turn || member->GetGUID() < turn->GetGUID()) && CoverReady(member, cover, around))
+            turn = member;
+
+    return turn;
 }
 }
 
@@ -156,7 +195,49 @@ bool GetLdwVolleyHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 RaidCover GetLdwVolleyCover(PlayerbotAI* botAI)
 {
     RaidPredictedHit hit;
-    return GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, GetLdwVolleyHit(botAI, hit) ? &hit : nullptr);
+    bool const volley = GetLdwVolleyHit(botAI, hit);
+    if (volley && InCoverWindow(hit.startMs) && CoverTurn(botAI->GetBot(), RaidCover::AuraMastery, nullptr) == botAI->GetBot())
+        return RaidCover::AuraMastery;
+
+    RaidCover const cover = GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, volley ? &hit : nullptr);
+    return cover == RaidCover::DivineSacrifice ? RaidCover::None : cover;
+}
+
+bool LdwBlastCoverDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN || !IsDutyBot(bot))
+        return false;
+
+    Creature* boss = LdwBoss(botAI);
+    LdwState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state)
+        return false;
+
+    float const reach = IsRaid25Man(bot) ? LDW_BLAST_REACH_25H : LDW_BLAST_REACH_10H;
+    SpellInfo const* blast =
+        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_VENGEFUL_BLAST, boss));
+    int64 const most = blast ? static_cast<int64>(blast->Effects[EFFECT_0].BasePoints) + blast->Effects[EFFECT_0].DieSides
+                             : 0;
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (ObjectGuid const& guid : state->shades)
+    {
+        Creature* shade = ObjectAccessor::GetCreature(*bot, guid);
+        Unit* target = shade && shade->IsAlive() ? shade->GetVictim() : nullptr;
+        Player* victim = target ? target->ToPlayer() : nullptr;
+        if (!victim || shade->HasUnitState(UNIT_STATE_ROOT) || shade->GetExactDist2d(victim) >= LDW_BLAST_IMMINENT)
+            continue;
+
+        size_t const hit = IsHeroic(bot) ? static_cast<size_t>(std::count_if(members.begin(), members.end(),
+                                                                             [victim, reach](Player* member)
+                                                                             { return member->GetExactDist2d(victim) <= reach; }))
+                                         : 1;
+        bool const lethal = static_cast<int64>(victim->GetHealth()) <= most;
+        if ((hit >= RAID_COVER_MIN_UNDER || lethal) && CoverTurn(bot, RaidCover::DivineSacrifice, victim) == bot)
+            return true;
+    }
+
+    return false;
 }
 
 bool IsLdwVolleyCoverHeld(PlayerbotAI* botAI)

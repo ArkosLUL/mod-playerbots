@@ -625,3 +625,82 @@ kept.
   no regression call.
 - 25N: nearly every bolt kicked (0-1 landed a pull); melee phase 1 picks
   fanatic 33-45%, adherent 0-13%, the rest her; A 10, B 10, C 10 clean.
+
+## Round guide (on `af3983128`)
+
+**Read.** `build-icc-wt/_guides/text/lady-deathwhisper.video.md` (video,
+sheet maps, "On our server"); baseline `--guide` over 25N `631_187`,
+`631_164` and 25H `631_90`, `631_89` (old build, 2 tanks, 4 healers).
+
+**Tactics changed** (every difficulty unless named; 10-man and a 25-man tank
+down keep the two-tank rules):
+
+- Tank roles at 25 (decision 61's third tank): phase 1 low, high, spare;
+  phase 2 the first and third on her, the second on the adds; the third
+  picks her up at the break; the normal swap taunt and the heroic threat
+  race stay between the two on her.
+- Her tank walks her to the room's middle (-598.0, 2211.13, 50.01, derived
+  halfway between the door stands, not navprobed) and holds her there.
+- 25H phase 2: the add tank waits at the next wave's door stand; the tick
+  counts waves, and the core alternates from the first phase 1 wave.
+- Push hold: from 5% of her mana while an add is up, no damage on her, area
+  within 12 yd of her too, until no add is up, at most 25 s.
+- Area damage holds from 1 s before each Dominate Mind is due to 2.5 s after
+  (not 10N, which has none).
+- Purge duty on Vampiric Might: Purge, Spellsteal, Dispel Magic or
+  Tranquilizing Shot, nearest damage dealer first.
+- Deathchill Blast on the kick duty.
+- Kill order: a Reanimated Adherent first for physical and for melee under
+  the barrier; heroic phase 1 casters take a Reanimated or Deformed Fanatic,
+  hunters a Reanimated Adherent; everyone on the adds under the push hold.
+- Frost Resistance Aura from the break, held by the Aura Mastery paladin when
+  it can; the cover planner gets each Frostbolt Volley (20 s after the
+  break, then 14 s after the last).
+- Lust only once she is on a tank in phase 2.
+
+**Answers replaced.** Decision 42 amended (a Reanimated Adherent before the
+fanatics), decision 29 amended (Deformed and Reanimated picks, the push
+hold). Boss doc rows: "No door stand in phase 2", "No phase 2 drag" replaced;
+the pickup tank and lust rows amended. Decision 13 stays (question G1).
+
+**Skipped.** Divine Sacrifice in turn (phase 1 and shades), Aura Mastery on
+Shadow Resistance Aura for the shades: no hit to predict, Martyrdom and shades
+are dodged. Curse of Torpor kicks: kicks stay on bolts,
+decurse covers it. Fixed interrupters per spawn and a 3-player Frostbolt
+rotation: the kick duty and the elected interrupter do the same. Death knight
+range-tanking her: there is a third tank. Darnavan: no weekly quest in the
+scenario. Moving her off a shade: the guide leaves it to the melee.
+
+**Dead code removed.** None: every identifier still has a caller and every
+`ldw` node fired on the newest traces; rules the guide changed were edited in
+place.
+
+**Shared code.** `ICCSeams.h`/`.cpp`: `IccEncounterHooks::frostWantsMastery`
+and `IccResistFrostWantsMastery` in `ICC_RESIST_AURA`, null for every other
+boss.
+
+**`--guide` baseline** (25N `631_187`, `631_164`; 25H `631_90`, `631_89`):
+
+| Line | 25N | 25H |
+|---|---|---|
+| phase 2 pickup | 1.4, 2.3 s | 8.9, 7.6 s |
+| two tanks share her | n/a (2 tanks) | n/a |
+| tanked at the center | 23, 13 yd | 44, 27 yd |
+| add tank at the next door | n/a | 58, 47 yd |
+| wave cleared before the push | 0, 0 up | 5, 13 up |
+| lust in phase 2 | pass, pass | pass, none cast |
+| Vampiric Might purged | 3/3, 1/1 | 4/19, 6/21 |
+| Deathchill Blast kicked | none cast | 2/2, 8/10 landed |
+| reanimated adds die fast | 2/2, none | 0/7, 0/5 (adherents 69, 174 s) |
+| area damage held for Mind | no probe | no probe |
+| no dominated player dies | 0, 0 | 3, 0 |
+| Frost Resistance Aura | 0%, 0% | 0%, 100% |
+| Aura Mastery on volleys | 2/2, 0/2 | none cast |
+
+**Next window should show** every line passing in most pulls: her picked up
+within 10 s and the add tank under 10% of her; median under 8 yd off the
+middle; 25H the add tank under 10 yd from the wave's stand; no add up at the
+break; Vampiric Might 80% purged; no Blast landing; 80% of reanimated adds
+dead in 20 s; 80% of Dominate Minds inside `ldw.dmdue`; no dominated death;
+Frost Resistance Aura 90% of phase 2; each Aura Mastery on a volley. 25N
+stays clean.

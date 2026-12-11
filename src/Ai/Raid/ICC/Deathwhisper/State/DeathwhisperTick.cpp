@@ -100,6 +100,16 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
     if (!barrier && !state.breakMs)
         state.breakMs = now;
 
+    Unit* victim = boss->GetVictim();
+    ObjectGuid const herTank = !barrier && victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer())
+                                   ? victim->GetGUID()
+                                   : ObjectGuid::Empty;
+    if (herTank != state.herTank)
+    {
+        state.herTank = herTank;
+        state.herTankMs = now;
+    }
+
     uint32 const volleyId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss);
     bool const volleyUp = !barrier && std::any_of(members.begin(), members.end(),
                                                   [volleyId](Player* member) { return member->HasAura(volleyId); });
@@ -216,6 +226,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwUpdateCleaveStand(botAI, state);
     LdwUpdateHealerStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
+    LdwUpdateKickPlan(botAI, state);
     LdwUpdateBoltKicks(botAI, boss, state);
     LdwUpdatePurges(botAI, state);
     UpdateBrake(bot, boss, state);

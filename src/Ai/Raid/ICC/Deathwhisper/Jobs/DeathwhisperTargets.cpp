@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "DeathwhisperBrake.h"
+#include "DeathwhisperInterrupts.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
 #include "RaidCombatHelpers.h"
@@ -343,6 +344,13 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     {
         RaidObs::NoteDerived(bot, "ldw.target", "entrance");
         return entrance;
+    }
+
+    Creature* spot = !tank && PlayerbotAI::IsMelee(bot) ? LdwSpotAdherent(botAI) : nullptr;
+    if (spot && Usable(bot, spot))
+    {
+        RaidObs::NoteDerived(bot, "ldw.target", "spot");
+        return spot;
     }
 
     char const* why = "none";

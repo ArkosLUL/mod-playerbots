@@ -139,6 +139,60 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperKiteTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper kite";
+
+    IccLadyDeathwhisperKiteTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperPlatformTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper platform";
+
+    IccLadyDeathwhisperPlatformTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperFrostTrapTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper frost trap";
+
+    IccLadyDeathwhisperFrostTrapTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperBlastCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper blast cover";
+
+    IccLadyDeathwhisperBlastCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperTakeoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper takeover";
+
+    IccLadyDeathwhisperTakeoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperPickupNitroTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper pickup nitro";
+
+    IccLadyDeathwhisperPickupNitroTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperTargetTrigger : public IccDirectTargetTrigger
 {
 public:

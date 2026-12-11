@@ -29,6 +29,8 @@ constexpr uint32 SPELL_LDW_DEATHCHILL_BOLT = 70594;
 constexpr uint32 SPELL_LDW_DEATHCHILL_BLAST = 70906;
 constexpr uint32 SPELL_LDW_VAMPIRIC_MIGHT = 70674;
 constexpr uint32 SPELL_LDW_FROSTBOLT_VOLLEY = 72905;
+constexpr uint32 SPELL_LDW_VENGEFUL_BLAST = 71544;
+constexpr uint32 SPELL_LDW_FROST_TRAP = 13809;
 
 constexpr uint32 NPC_LADY_DEATHWHISPER = 36855;
 constexpr uint32 NPC_LDW_CULT_FANATIC = 37890;
@@ -43,8 +45,11 @@ constexpr float LDW_MARTYRDOM_REACH = 15.0f;
 constexpr float LDW_DARK_RECKONING_REACH = 15.0f;
 constexpr float LDW_BLAST_REACH_10H = 15.0f;
 constexpr float LDW_BLAST_REACH_25H = 20.0f;
-constexpr float LDW_SHADE_TRIGGER = 12.0f;
-constexpr float LDW_SHADE_CLEAR = 16.0f;
+constexpr float LDW_SHADE_TRIGGER = 15.0f;
+constexpr float LDW_SHADE_CLEAR = 24.0f;
+constexpr float LDW_SHADE_PATH = 8.0f;
+constexpr float LDW_NITRO_WALK = 20.0f;
+constexpr uint32 LDW_TAKEOVER_MS = 10000;
 constexpr float LDW_BLAST_IMMINENT = 10.0f;
 constexpr float LDW_DODGE_MARGIN = 2.5f;
 constexpr float LDW_DODGE_SWEEP = 30.0f;
@@ -53,7 +58,15 @@ inline Position const ICC_LDW_HOME(-634.69f, 2211.39f, 51.98f);
 constexpr float LDW_ROOM_RADIUS = 70.0f;
 
 inline Position const LDW_DOOR_STANDS[2] = {{-598.0f, 2179.0f, 50.12f}, {-598.0f, 2243.26f, 49.905f}};
+inline Position const LDW_CORNER_STANDS[2] = {{-626.0f, 2194.0f, 51.26f}, {-626.0f, 2228.8f, 51.0f}};
+inline Position const LDW_PLATFORM_STAND(-638.0f, 2211.4f, 51.55f);
+inline Position const LDW_FROST_TRAP_SPOT(-626.0f, 2211.4f, 51.79f);
 inline Position const LDW_ENTRANCE_SPAWN(-524.248f, 2211.92f, 62.9096f);
+inline Position const LDW_ADHERENT_SPOTS[4] = {{-598.9028f, 2155.005f, 51.0153f},
+                                               {-619.4323f, 2268.523f, 51.0153f},
+                                               {-578.6996f, 2269.856f, 51.0153f},
+                                               {-524.248f, 2211.92f, 62.9096f}};
+constexpr uint8 LDW_ROTA_SLOTS = 3;
 inline Position const LDW_ROOM_CENTER(-598.0f, 2211.13f, 50.01f);
 constexpr float LDW_SPAWN_MATCH = 3.0f;
 constexpr float LDW_DOOR_ARRIVED = 2.0f;

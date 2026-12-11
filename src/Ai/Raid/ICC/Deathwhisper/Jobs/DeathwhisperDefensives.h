@@ -17,6 +17,7 @@ uint32 LdwTankDefensive(PlayerbotAI* botAI);
 bool GetLdwVolleyHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetLdwVolleyCover(PlayerbotAI* botAI);
 bool IsLdwVolleyCoverHeld(PlayerbotAI* botAI);
+bool LdwBlastCoverDue(PlayerbotAI* botAI);
 }
 
 #endif

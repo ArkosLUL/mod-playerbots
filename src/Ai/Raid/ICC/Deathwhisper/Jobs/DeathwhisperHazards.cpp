@@ -12,6 +12,7 @@
 #include "DeathwhisperState.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -20,6 +21,27 @@ namespace IccDeathwhisper
 namespace
 {
 constexpr float LDW_SHADE_CONTACT = 6.0f;
+constexpr float LDW_ESCAPE_MIN_LEG = 10.0f;
+constexpr float LDW_ESCAPE_OPEN = 35.0f;
+constexpr float LDW_ESCAPE_WALL_COST = 0.5f;
+constexpr int LDW_ESCAPE_STEPS = 6;
+constexpr float LDW_ESCAPE_LEGS[] = {28.0f, 20.0f, 13.0f};
+
+EncounterHelpers::HazardCircle ShadePath(Position const& from, Position const& shade)
+{
+    return {shade, std::min(LDW_SHADE_PATH, std::max(0.0f, shade.GetExactDist2d(from) - 0.5f))};
+}
+
+std::vector<EncounterHelpers::HazardCircle> ShadePaths(Position const& from, Unit* shade,
+                                                       std::vector<LdwHazard> const& hazards)
+{
+    std::vector<EncounterHelpers::HazardCircle> paths{ShadePath(from, shade->GetPosition())};
+    for (LdwHazard const& hazard : hazards)
+        if (hazard.kind == LdwHazardKind::Shade)
+            paths.push_back(ShadePath(from, hazard.pos));
+
+    return paths;
+}
 
 struct HazardMemo
 {
@@ -189,9 +211,110 @@ LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI)
     return kind;
 }
 
+Creature* LdwShadeChasing(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    if (!state || IsDominated(bot))
+        return nullptr;
+
+    Creature* nearest = nullptr;
+    for (ObjectGuid const& guid : state->shades)
+    {
+        Creature* shade = ObjectAccessor::GetCreature(*bot, guid);
+        if (shade && shade->IsAlive() && shade->GetVictim() == bot &&
+            (!nearest || bot->GetExactDist2d(shade) < bot->GetExactDist2d(nearest)))
+            nearest = shade;
+    }
+
+    return nearest;
+}
+
+bool LdwShadeEscapeHolds(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards, Position const& end)
+{
+    Position const from = bot->GetPosition();
+    std::vector<EncounterHelpers::HazardCircle> const paths = ShadePaths(from, shade, hazards);
+    return std::none_of(paths.begin(), paths.end(),
+                        [&from, &end](EncounterHelpers::HazardCircle const& path)
+                        {
+                            return path.first.GetExactDist2d(end) < LDW_SHADE_TRIGGER ||
+                                   EncounterHelpers::SegmentCrossesCircle(from, end, path);
+                        });
+}
+
+Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards)
+{
+    Position const from = bot->GetPosition();
+    Position const chaser = shade->GetPosition();
+    std::vector<EncounterHelpers::HazardCircle> const paths = ShadePaths(from, shade, hazards);
+    float const away = std::atan2(from.GetPositionY() - chaser.GetPositionY(), from.GetPositionX() - chaser.GetPositionX());
+
+    Position best;
+    float bestScore = 0.0f;
+    for (float leg : LDW_ESCAPE_LEGS)
+    {
+        for (int step = -LDW_ESCAPE_STEPS; step <= LDW_ESCAPE_STEPS; ++step)
+        {
+            float const angle = away + step * static_cast<float>(M_PI) / (2.0f * LDW_ESCAPE_STEPS);
+            Position const to = EncounterHelpers::ValidateFloorPoint(
+                bot, Position(from.GetPositionX() + leg * std::cos(angle), from.GetPositionY() + leg * std::sin(angle),
+                              from.GetPositionZ()));
+            if (from.GetExactDist2d(to) < LDW_ESCAPE_MIN_LEG || to.GetExactDist2d(ICC_LDW_HOME) > LDW_ROOM_RADIUS ||
+                std::any_of(paths.begin(), paths.end(), [&from, &to](EncounterHelpers::HazardCircle const& path)
+                            { return EncounterHelpers::SegmentCrossesCircle(from, to, path); }))
+                continue;
+
+            bool const blocked = std::any_of(hazards.begin(), hazards.end(),
+                                             [&from, &to](LdwHazard const& hazard)
+                                             {
+                                                 return hazard.kind != LdwHazardKind::Shade &&
+                                                        (to.GetExactDist2d(hazard.pos) < hazard.clear ||
+                                                         EncounterHelpers::SegmentCrossesCircle(
+                                                             from, to, {hazard.pos, hazard.trigger}));
+                                             });
+            if (blocked)
+                continue;
+
+            float nearest = to.GetExactDist2d(chaser);
+            for (EncounterHelpers::HazardCircle const& path : paths)
+                nearest = std::min(nearest, to.GetExactDist2d(path.first));
+
+            float const score = nearest - LDW_ESCAPE_WALL_COST *
+                                              std::max(0.0f, to.GetExactDist2d(LDW_ROOM_CENTER) - LDW_ESCAPE_OPEN);
+            if (LdwIsEmpty(best) || score > bestScore)
+            {
+                best = to;
+                bestScore = score;
+            }
+        }
+
+        if (!LdwIsEmpty(best) && bestScore >= LDW_SHADE_CLEAR)
+            break;
+    }
+
+    return best;
+}
+
+bool LdwShadeNitroDue(Player* bot)
+{
+    if (IsHeroic(bot))
+        return true;
+
+    SpellInfo const* info =
+        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_VENGEFUL_BLAST, bot));
+    if (!info)
+        return false;
+
+    SpellEffectInfo const& effect = info->Effects[EFFECT_0];
+    return static_cast<int64>(bot->GetHealth()) <= static_cast<int64>(effect.BasePoints) + effect.DieSides;
+}
+
 bool LdwNearHazard(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
+    if (LdwShadeChasing(botAI))
+        return true;
+
     Unit* target = PlayerbotAI::IsMelee(bot) ? CurrentTarget(botAI) : nullptr;
     for (LdwHazard const& hazard : LdwHazardsFor(botAI))
     {
@@ -257,7 +380,7 @@ Position FindLdwDodgeSpot(Player* bot, Unit* target, std::vector<LdwHazard> cons
         spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_DODGE_SWEEP, 2.0f,
                                                                    static_cast<float>(M_PI) / 8.0f, &prefer, accept);
 
-    if (LdwIsEmpty(spot))
+    if (LdwIsEmpty(spot) && kind != LdwHazardKind::Shade)
     {
         circles.clear();
         for (LdwHazard const& hazard : hazards)

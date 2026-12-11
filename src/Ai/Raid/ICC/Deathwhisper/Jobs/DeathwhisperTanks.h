@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERTANKS_H
 #define PLAYERBOTS_ICCDEATHWHISPERTANKS_H
 
+#include <string>
+#include <vector>
+
 class Creature;
 class Player;
 class PlayerbotAI;
@@ -27,6 +30,11 @@ bool LdwHoldsDoor(PlayerbotAI* botAI);
 bool LdwDragsToCenter(PlayerbotAI* botAI);
 bool LdwCenterWalk(PlayerbotAI* botAI, Position& spot);
 bool LdwBarrierHeld(PlayerbotAI* botAI);
+bool LdwPickupNitroDue(PlayerbotAI* botAI);
+bool LdwTakeoverWindow(PlayerbotAI* botAI);
+bool LdwHoldsTankCooldowns(PlayerbotAI* botAI);
+char const* LdwTakeoverCooldown(PlayerbotAI* botAI);
+std::vector<std::string> const& LdwTankDamageCooldowns();
 
 void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state);
 void LdwUpdateMisdirect(PlayerbotAI* botAI, Creature* boss, LdwState& state);

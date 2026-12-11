@@ -12,6 +12,7 @@
 
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperHazards.h"
+#include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTargets.h"
 #include "RaidDifficulty.h"
@@ -239,7 +240,8 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     LdwTankJob const job = LdwJobOf(bot, boss, tanks);
     size_t side = 0;
     bool waiting = false;
-    if (job == LdwTankJob::Low || job == LdwTankJob::High)
+    bool const corner = job == LdwTankJob::Low || job == LdwTankJob::High;
+    if (corner)
     {
         side = job == LdwTankJob::High ? 1 : 0;
         waiting = true;
@@ -255,11 +257,11 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     if (waiting)
     {
         Unit* pick = LdwTarget(botAI);
-        standing = !pick || pick == boss;
+        standing = !pick || pick == boss || (corner && pick->GetVictim() == bot);
     }
 
     if (standing)
-        spot = LDW_DOOR_STANDS[side];
+        spot = corner ? LDW_CORNER_STANDS[side] : LDW_DOOR_STANDS[side];
 
     RaidObs::NoteDerived(bot, "ldw.door", standing ? (side ? "high" : "low") : "none");
     return standing;
@@ -268,10 +270,59 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
 bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();
-    if (!LdwDoorStand(botAI, spot) || bot->GetExactDist2d(spot) <= LDW_DOOR_ARRIVED)
+    if (!LdwDoorStand(botAI, spot) || bot->GetExactDist2d(spot) <= LDW_DOOR_ARRIVED || LdwKitesDeformed(botAI))
         return false;
 
     return PathClear(botAI, spot);
+}
+
+bool LdwPickupNitroDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = LdwBoss(botAI);
+    LdwState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state || state->pickup.Get() != bot->GetGUID() || bot->GetExactDist2d(boss) <= LDW_NITRO_WALK)
+        return false;
+
+    Unit* victim = boss->GetVictim();
+    return !(victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer())) &&
+           EncounterHelpers::NitroBoostsReady(bot);
+}
+
+bool LdwTakeoverWindow(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LdwBoss(botAI) ? LiveState(botAI) : nullptr;
+    bool const window = state && IsDutyBot(bot) && IsTankPlayer(bot) && state->herTank == bot->GetGUID() &&
+                        getMSTimeDiff(state->herTankMs, getMSTime()) <= LDW_TAKEOVER_MS;
+    RaidObs::NoteDerived(bot, "ldw.takeover", window ? "1" : "0");
+    return window;
+}
+
+bool LdwHoldsTankCooldowns(PlayerbotAI* botAI) { return LdwBoss(botAI) && !LdwTakeoverWindow(botAI); }
+
+char const* LdwTakeoverCooldown(PlayerbotAI* botAI)
+{
+    if (!LdwTakeoverWindow(botAI))
+        return nullptr;
+
+    Player* bot = botAI->GetBot();
+    Creature* boss = LdwBoss(botAI);
+    for (std::string const& name : LdwTankDamageCooldowns())
+    {
+        Unit* target = name == "dancing rune weapon" ? static_cast<Unit*>(boss) : bot;
+        if (target && botAI->CanCastSpell(name, target))
+            return name.c_str();
+    }
+
+    return nullptr;
+}
+
+std::vector<std::string> const& LdwTankDamageCooldowns()
+{
+    static std::vector<std::string> const names = {"avenging wrath", "berserk", "dancing rune weapon", "berserking",
+                                                   "blood fury"};
+    return names;
 }
 
 bool LdwDragsToCenter(PlayerbotAI* botAI)
