@@ -71,10 +71,10 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
 - **Beacon of Light**: a paladin bot healer on the raid duty, on any duty on heroic, or while a pet
   hunter is named, keeps its beacon on her, recast inside 5 s of its end, the generic beacon nodes
   blocked (`vd.beacon`).
-- **Pet** (`vd.pet`): while a paladin bot healer lives, the lowest-guid bot hunter with a live pet,
-  Tenacity first, sends it passive on stay to 2 yd from her toward the entrance, again once it is 3
-  yd off and not on its way. The fight's end returns every pet left there to the config stance
-  (`Playerbots.DefaultPetStance`), following.
+- **Pet** (`vd.pet`): while a holy paladin, bot or player, lives, the lowest-guid bot hunter with a
+  live pet, Tenacity first, sends it passive on stay to 2 yd from her toward the entrance, again
+  once it is 3 yd off and not on its way. The fight's end returns every pet left there to the config
+  stance (`Playerbots.DefaultPetStance`), following.
 - **Innervate**: every druid bot but a tank, outside Dream State, casts it on the healer with the
   least mana under 60% in range and sight, itself included, skipping portal healers and anyone
   carrying Emerald Vigor, which refills them; above the heal node, so a resto healer gets to it. The
@@ -138,12 +138,12 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   holds its unit's next election 1 s, a Concussive Shot's flight. Ranged only, since
   `IccTryClassCC`'s melee stuns and fears put bots in reach or scatter adds.
 - **Frost Nova** (`vd.nova`): per half with a suppresser walking in (outside her melee reach,
-  unrooted, over 19 yd from her), its lowest-guid bot mage not dreaming or kiting, Frost Nova ready,
-  walks to 28 yd from her on the nearest such suppresser's bearing (`walk`), unless the spot sits in
-  a column, burst or void, and holds there (`post`), any other movement but kite, dodge and void
-  blocked. It drops its cast and novas (`cast`) once its half's walking suppressers within 20 yd
-  are all inside 9 yd, or one inside 9 yd is nearer her than it. A half without a bot mage has no
-  post.
+  unrooted, over 19 yd from her), its lowest-guid bot mage not dreaming or kiting, Frost Nova off
+  its own cooldown and affordable (the global cooldown and casts don't unpost it), walks to 28 yd
+  from her on the nearest such suppresser's bearing (`walk`), unless the spot sits in a column,
+  burst or void, and holds there (`post`), any other movement but kite, dodge and void blocked. It
+  drops its cast and novas (`cast`) once its half's walking suppressers within 20 yd are all inside
+  9 yd, or one inside 9 yd is nearer her than it. A half without a bot mage has no post.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,

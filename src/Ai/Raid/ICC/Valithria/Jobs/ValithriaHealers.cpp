@@ -377,8 +377,8 @@ void AssignPet(VdState& st, std::vector<Player*> const& members)
     bool const paladin = std::any_of(members.begin(), members.end(),
                                      [](Player* member)
                                      {
-                                         return member->getClass() == CLASS_PALADIN && IsDutyBot(member) &&
-                                                IsHealer(member) && member->IsAlive();
+                                         return member->getClass() == CLASS_PALADIN && IsHealer(member) &&
+                                                member->IsAlive();
                                      });
 
     Player* hunter = nullptr;

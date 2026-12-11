@@ -25,6 +25,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -214,7 +215,13 @@ bool ReadyDistract(Player* member, Creature* zombie)
 bool NovaReady(Player* member)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    return memberAI && member->getClass() == CLASS_MAGE && memberAI->CanCastSpell("frost nova", member);
+    if (!memberAI || member->getClass() != CLASS_MAGE)
+        return false;
+
+    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost nova")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+           CanPayFor(member, info);
 }
 
 bool Inbound(Creature* valithria, Creature* suppresser)

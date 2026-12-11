@@ -167,9 +167,11 @@ and stands read n/a in all 60 pulls and the raid healer checks in 17 of 30 at 25
   is nearer her (`AssignNovas`, `GetVdNova`, `icc valithria nova`, other movement held).
 - Nitro (114): only with the chasing zombie within the kiter's running reach plus 5.5 yd and at
   90%+ of its speed (`IsVdNitroDue`).
-- Pet (82): while a paladin bot healer lives, the lowest-guid bot hunter's pet, Tenacity first,
-  parks passive on stay 2 yd from her; paladins Holy Light it while their beacon sits on her,
+- Pet (82): while a holy paladin, bot or player, lives, the lowest-guid bot hunter's pet, Tenacity
+  first, parks passive on stay 2 yd from her; paladins Holy Light it while their beacon sits on her,
   kept there while a pet hunter is named; the fight's end returns parked pets to follow.
+- Review: a mage holds its post until Frost Nova's own cooldown runs (`NovaReady` read the global
+  cooldown, so each cast dropped the post and two mages on a half traded it).
 - Traces: `vd.side` and `vd.healer` restated per trace generation.
 - Reader: `--vigor`, `--nitro`; `--guide` lines stacks per dream (6+), dream mastery, suppressers
   novaed (50%+, counted as slowed), nitro close (75%+), pet beacon (75%+); tests.

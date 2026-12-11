@@ -40,7 +40,7 @@ LUMEN = 7403    # healer, heals the raid until the second wave
 SHIV = 7404     # melee
 ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
-FROST = 7408    # mage
+FROST = 7408
 PET = CREATURE | 911
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 2, 0), (MEND, "Mend", "heal", 2, 0), (LUMEN, "Lumen", "heal", 5, 0),
