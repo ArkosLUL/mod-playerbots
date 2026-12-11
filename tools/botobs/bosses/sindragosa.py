@@ -1216,7 +1216,6 @@ def guide_air_tombs(trace: Trace) -> GuideLine:
 
 
 def heal_splits(trace: Trace) -> list[collections.Counter]:
-    """The sg.healer duties in force at each moment one of them changed."""
     spans = spans_of(trace, "sg.healer")
     moments = sorted({start for rows in spans.values() for _, start, _ in rows})
     return [collections.Counter(HEAL_DUTIES[value] for rows in spans.values() for value, start, stop in rows

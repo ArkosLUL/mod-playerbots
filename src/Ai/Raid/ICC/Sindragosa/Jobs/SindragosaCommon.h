@@ -76,6 +76,8 @@ constexpr Polar STAND_MELEE{257.0f, 17.0f};
 constexpr Polar STAND_RANGED{270.0f, 30.0f};
 constexpr Polar COLD_ESCAPES[] = {{270.0f, 30.0f}, {250.0f, 30.0f}, {230.0f, 31.0f}};
 constexpr Polar TOMB_SPOTS[] = {{310.0f, 31.0f}, {235.0f, 31.0f}};
+constexpr Polar TAIL_SMASH{180.0f, 20.0f};
+constexpr float TAIL_KEEP = 23.0f;
 
 struct TargetMemo
 {

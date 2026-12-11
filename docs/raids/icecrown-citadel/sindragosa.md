@@ -49,8 +49,9 @@ south of H (after each landing and at the pull) the holder's stand is the drag s
 Ground stands are polar from her live spot, re-latched once she drifts 3 yd (θ from +x, north, toward
 +y, west; r in yd), round H through her fly-in and nowhere while she idles at L after a wipe. A stand
 parks within 1 yd and walks back past 2.5. Floor checks (`ValidateStaticFloorPoint`, 1.5 yd): M, S, A
-and B once per latch, turned 10° toward her tail up to 60° while off the floor; Tout at 0, +15, −15,
-+30, −30°; escapes off the floor rank last; hides where used.
+and B once per latch, turned 10° toward her tail while off the floor, up to 60° and never within 23 yd
+of the Tail Smash point; Tout at 0, +15, −15, +30, −30°; escapes off the floor rank last; hides where
+used.
 
 | Stand | θ, r | Who |
 |---|---|---|

@@ -18,7 +18,7 @@ every 18-22 s), no more air phases. Air phase: she rises 20 yd where she
 stands, flies to the beacon point (4476.0, 2484.4, 247.9), casts 2/5/2/6
 beacons (7 s, ignoring sight, 200 yd), then hangs at the far station (4525.6,
 2485.15, 245.1) for all four bombs (markers south of x 4425, blast 5.5 s
-after each, sight-blocked by tombs), and lands at L 5.5 s after the 4th. From
+after each, sight-blocked by tombs), and flies back 5.5 s after the 4th. From
 the floor, after both combat reaches (20.25), a 30 yd spell reaches her at
 the beacon point within 23.2 yd across, a 40 yd one within 40.6; nothing
 reaches her at the far station (the balcony tip is 46 yd off). Air damage

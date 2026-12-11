@@ -83,10 +83,15 @@ bool FloorSpot(Player* bot, Position const& wanted, Position& out)
 
 Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
 {
+    Position const tail = PolarSpot(anchor, TAIL_SMASH);
     for (uint8 turn = 0; turn <= STAND_TURNS; ++turn)
     {
+        Position const wanted = PolarSpot(anchor, {polar.deg - turn * STAND_TURN_DEG, polar.r});
+        if (turn && wanted.GetExactDist2d(tail) < TAIL_KEEP)
+            break;
+
         Position spot;
-        if (FloorSpot(bot, PolarSpot(anchor, {polar.deg - turn * STAND_TURN_DEG, polar.r}), spot))
+        if (FloorSpot(bot, wanted, spot))
             return spot;
     }
 

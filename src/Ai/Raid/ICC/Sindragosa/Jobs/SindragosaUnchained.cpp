@@ -33,13 +33,11 @@ constexpr float UNCHAINED_HER_KEEP = 28.0f;
 constexpr float UNCHAINED_CAST_REACH = 46.0f;
 constexpr float BREATH_REACH = 62.0f;
 constexpr float BREATH_KEEP_DEG = 22.0f;
-constexpr float TAIL_KEEP = 23.0f;
 constexpr float SIGHT_EYE = 2.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
 constexpr uint32 CHILLED_STOP_RESET = 1;
 constexpr float CHILLED_RESET_PCT = 38.0f;
-constexpr Polar TAIL_SMASH{180.0f, 20.0f};
 
 constexpr int UNCHAINED_GRID_I0 = -13;
 constexpr int UNCHAINED_GRID_J0 = -11;
