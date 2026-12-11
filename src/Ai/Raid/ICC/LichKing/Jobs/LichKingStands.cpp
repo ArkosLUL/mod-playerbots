@@ -33,8 +33,10 @@ constexpr uint32 STAND_REST_MS = 3000;
 
 constexpr Polar HOLDER_SPOT{180.0f, 12.0f};
 constexpr Polar OPENING_SPOT{180.0f, 14.0f};
-constexpr Polar ADD_PILE{90.0f, 17.0f};
+constexpr Polar LATTICE_CUT{90.0f, 17.0f};
 constexpr Polar RANGED_ROUND{0.0f, 8.0f};
+constexpr float FACE_REACH = 8.0f;
+constexpr float FACE_GAP = 2.5f;
 constexpr float LATTICE_SPACING = 6.0f;
 constexpr float LATTICE_REACH = 12.0f;
 constexpr float LATTICE_PILE_MIN = 12.0f;
@@ -52,7 +54,7 @@ std::vector<Position> const& Lattice()
     static std::vector<Position> const nodes = []
     {
         Position const round = PolarSpot(RANGED_ROUND);
-        Position const pile = PolarSpot(ADD_PILE);
+        Position const pile = PolarSpot(LATTICE_CUT);
         Position const holder = PolarSpot(HOLDER_SPOT);
         std::vector<std::tuple<int, float, float>> found;
         for (int i = -3; i <= 3; ++i)
@@ -88,6 +90,23 @@ Position WinterSlotSpot(WinterSlot const& slot, bool tenNormal, bool standable)
     return PolarSpot({deg, standable ? r : DAMAGED_HOLD});
 }
 
+bool AddTankStand(LkState const& st, Player* bot, Position& out)
+{
+    out = PolarSpot(ADD_TANK_SPOT);
+    AddInfo const* held = nullptr;
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.held && add.victim == bot->GetGUID() &&
+            add.pos.GetExactDist2d(out) <= FACE_REACH && (!held || add.guid < held->guid))
+            held = &add;
+
+    if (!held || held->pos.GetExactDist2d(LK_CENTER) < FACE_GAP)
+        return false;
+
+    Position const facing = Toward(held->pos, LK_CENTER, -FACE_GAP);
+    out = Position(facing.GetPositionX(), facing.GetPositionY(), FLOOR_Z);
+    return true;
+}
+
 bool StandsOnLattice(Player* member)
 {
     return IsLkDutyBot(member) && !IsLkTankPlayer(member) &&
@@ -112,7 +131,7 @@ void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, P
         {
             kind = StandKind::AddTank;
             wanted = PolarSpot(ADD_TANK_SPOT);
-            note = "addtank";
+            note = live && AddTankStand(st, bot, wanted) ? "addtank face" : "addtank";
         }
         else if (StandsOnLattice(bot))
         {

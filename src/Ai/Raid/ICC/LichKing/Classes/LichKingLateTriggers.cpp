@@ -57,3 +57,11 @@ bool IccLichKingStackTrigger::IsActive()
     Position spot;
     return GetLkStackWalk(botAI, spot);
 }
+
+bool IccLichKingEdgeCastTrigger::IsActive()
+{
+    Position home;
+    return GetLkEdgeCast(botAI, home) != 0;
+}
+
+bool IccLichKingVileSacrificeTrigger::IsActive() { return GetLkVileSacrifice(botAI) != 0; }

@@ -121,6 +121,27 @@ void NoteLkTrapDropped(PlayerbotAI* botAI)
         bs->trapDue = false;
 }
 
+void NoteLkSacrificed(PlayerbotAI* botAI)
+{
+    LateState* st = LiveLateFind(botAI);
+    if (!st || st->sacrificer != botAI->GetBot()->GetGUID())
+        return;
+
+    st->sacrificed = true;
+}
+
+void NoteLkEdgeCast(PlayerbotAI* botAI)
+{
+    LateState* st = LiveLateFind(botAI);
+    LateBot* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs)
+        return;
+
+    bs->edgeCast = 0;
+    if (!bs->edge)
+        bs->edgeBackMs = 0;
+}
+
 void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr)
 {
     LateState* st = LiveLateFind(botAI);

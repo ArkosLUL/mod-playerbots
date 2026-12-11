@@ -238,6 +238,7 @@ struct LkState
     uint32 coverLandMs = 0;
     uint8 coverNext = 0;
     RaidObs::ObsGuidMap<uint8> cover{"lk.cover"};
+    RaidObs::ObsGuidMap<uint8> healer{"lk.healer"};
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
@@ -247,6 +248,8 @@ enum class LateWalkKind : uint8
     None,
     DefileRun,
     DefileClear,
+    DefileSpread,
+    Edge,
     Puddle,
     Soak,
     Trap,
@@ -297,6 +300,7 @@ struct LateBot
 
     uint32 defileFor = 0;
     bool defileValid = false;
+    bool defileSpread = false;
     Position defileSpot;
     uint32 defileBlockedMs = 0;
 
@@ -311,6 +315,13 @@ struct LateBot
 
     uint32 guard = 0;
     bool trapDue = false;
+
+    bool edge = false;
+    bool edgeValid = false;
+    Position edgeSpot;
+    Position edgeHome;
+    uint32 edgeBackMs = 0;
+    uint32 edgeCast = 0;
 
     ObjectGuid controlTarget;
     uint32 controlSpell = 0;
@@ -382,6 +393,8 @@ struct LateState
     ObjectGuid soaker;
     ObjectGuid trapper;
     bool trapDropped = false;
+    ObjectGuid sacrificer;
+    bool sacrificed = false;
     bool soakValid = false;
     Position soakSpot;
     Position trapSpot;
@@ -405,6 +418,8 @@ LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LateBot const* BotOf(LateState const& st, Player* bot);
 
 void NoteLkTrapDropped(PlayerbotAI* botAI);
+void NoteLkSacrificed(PlayerbotAI* botAI);
+void NoteLkEdgeCast(PlayerbotAI* botAI);
 void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr);
 void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun);
 

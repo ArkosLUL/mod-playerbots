@@ -31,6 +31,7 @@ namespace IccLichKing
 namespace
 {
 constexpr float VILE_SHOOT_RANGE = 20.0f;
+constexpr float WALKBACK_MIN = 2.0f;
 
 struct TargetMemo
 {
@@ -85,7 +86,7 @@ Info const* Lowest(std::vector<Info> const& list, std::function<bool(Info const&
     return best;
 }
 
-Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
+Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& rule)
 {
     rule = "winter";
     bool const ranged = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot);
@@ -123,6 +124,13 @@ Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
 
     if (!IsRaidDpsBot(bot))
         return nullptr;
+
+    if (!st.quake && boss->HasReactState(REACT_PASSIVE) && !IccBossHasRemorselessWinter(boss) &&
+        boss->GetExactDist2d(LK_CENTER) > WALKBACK_MIN && InReach(bot, boss))
+    {
+        rule = "walkback";
+        return boss;
+    }
 
     LkBotState const* bs = BotOf(st, bot);
     auto const braked = [&](ObjectGuid const& guid) { return bs && bs->brakedAdds.count(guid); };
@@ -407,7 +415,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
     char const* rule = "none";
     Unit* pick = nullptr;
     if (IsWinter(st.phase))
-        pick = WinterPick(bot, st, rule);
+        pick = WinterPick(bot, st, boss, rule);
     else if (st.phase == IccLichKingPhaseId::One)
         pick = PhaseOnePick(bot, st, boss, rule);
     else if (st.phase == IccLichKingPhaseId::Two || st.phase == IccLichKingPhaseId::Three)

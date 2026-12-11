@@ -113,7 +113,7 @@ struct Polar
     float r;
 };
 
-constexpr Polar ADD_TANK_SPOT{90.0f, 22.0f};
+constexpr Polar ADD_TANK_SPOT{160.0f, 24.0f};
 
 struct FloorContext
 {

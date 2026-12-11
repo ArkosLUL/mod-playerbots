@@ -235,6 +235,20 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
         st.tank[st.standIn] = static_cast<uint8>(LkTankRole::StandIn);
 }
 
+Player* LkMainTank(Player* bot, std::vector<Player*> const& members)
+{
+    if (LkState const* st = LkStateOf(bot))
+        if (Player* holder = PlayerOf(bot, st->holder))
+            return holder;
+
+    std::vector<Player*> tanks;
+    for (Player* member : members)
+        if (IsLkTankPlayer(member) && member->IsAlive())
+            tanks.push_back(member);
+
+    return PreferredHolder(bot, tanks);
+}
+
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
 {
     st.taunts.clear();

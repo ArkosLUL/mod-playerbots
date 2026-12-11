@@ -18,12 +18,13 @@
 #include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDefensive.h"
 
 using namespace IccLichKing;
 
 bool IccLichKingDefileAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkDefileWalk, MovementPriority::MOVEMENT_FORCED, true, IsLkDefileRun(botAI));
+    return WalkFor(&GetLkDefileWalk, MovementPriority::MOVEMENT_FORCED, true, &IsLkDefileRunTight);
 }
 
 bool IccLichKingVileSpiritsAction::Execute(Event /*event*/)
@@ -40,14 +41,14 @@ bool IccLichKingVileSpiritsAction::Execute(Event /*event*/)
         return true;
     }
 
-    return WalkFor(&GetLkVileWalk, MovementPriority::MOVEMENT_FORCED, true, false);
+    return WalkFor(&GetLkVileWalk, MovementPriority::MOVEMENT_FORCED, true);
 }
 
 bool IccLichKingFrostmourneAction::Execute(Event /*event*/)
 {
     bool const urgent = IsLkFrostmourneUrgent(botAI);
     MovementPriority const priority = urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT;
-    return WalkFor(&GetLkFrostmourneWalk, priority, urgent, false);
+    return WalkFor(&GetLkFrostmourneWalk, priority, urgent);
 }
 
 bool IccLichKingSiphonTauntAction::Execute(Event /*event*/)
@@ -88,7 +89,44 @@ bool IccLichKingHarvestSoulAction::Execute(Event /*event*/)
     }
 }
 
+bool IccLichKingEdgeCastAction::Execute(Event /*event*/)
+{
+    Position home;
+    uint32 const spellId = GetLkEdgeCast(botAI, home);
+    if (!spellId)
+        return false;
+
+    if (bot->isMoving())
+        bot->StopMoving();
+
+    if (spellId == SPELL_LK_DISENGAGE)
+        bot->SetFacingTo(home.GetAbsoluteAngle(bot));
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    NoteLkEdgeCast(botAI);
+    return true;
+}
+
+bool IccLichKingVileSacrificeAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetLkVileSacrifice(botAI);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    NoteLkSacrificed(botAI);
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+    return true;
+}
+
 bool IccLichKingStackAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkStackWalk, MovementPriority::MOVEMENT_COMBAT, false, false);
+    return WalkFor(&GetLkStackWalk, MovementPriority::MOVEMENT_COMBAT, false);
 }

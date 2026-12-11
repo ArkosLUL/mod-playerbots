@@ -7,11 +7,13 @@
 #include "LichKingValkyrs.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
+#include "GameObject.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingControl.h"
 #include "LichKingDefile.h"
@@ -36,6 +38,17 @@ namespace
 constexpr uint32 CONTROL_LEAD_MS = 500;
 constexpr uint32 CONTROL_FLIGHT_MS = 1000;
 constexpr int32 PUSH_PCT = 41;
+constexpr float EDGE_CASTER_R = 36.0f;
+constexpr float EDGE_BEARING_MIN = 4.0f;
+constexpr float EDGE_RELATCH = 4.0f;
+constexpr float EDGE_SLIDE_MAX = 8.0f;
+constexpr uint32 EDGE_BACK_MS = 3000;
+constexpr float BACK_MIN = 12.0f;
+constexpr float CIRCLE_AT_HOME = 3.0f;
+constexpr float CIRCLE_NEAR_HOME = 8.0f;
+constexpr float CIRCLE_REACH = 40.0f;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
 
 uint32 AuraLeft(Unit* unit, AuraType type)
 {
@@ -238,6 +251,91 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
         bs.chase.Clear();
 }
 
+void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* home, IccLichKingPhaseId phase,
+              uint32 now)
+{
+    bs.edgeCast = 0;
+    uint8 const cls = bot->getClass();
+    Creature* valkyr = nullptr;
+    auto const bucket = st.bucket.find(bot->GetGUID());
+    if (phase == IccLichKingPhaseId::Two && !st.push && IsRaidDpsBot(bot) &&
+        (cls == CLASS_WARLOCK || cls == CLASS_HUNTER) && bucket != st.bucket.end())
+        valkyr = CarrierOf(st, bot, bucket->second);
+
+    Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
+    float const dx = valkyr ? valkyr->GetPositionX() - centre.GetPositionX() : 0.0f;
+    float const dy = valkyr ? valkyr->GetPositionY() - centre.GetPositionY() : 0.0f;
+    if (valkyr && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
+    {
+        float const deg = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
+        Position const wanted = PointAt(centre, deg, EDGE_CASTER_R);
+        bool const moved = !bs.edgeValid || bs.edgeSpot.GetExactDist2d(wanted) > EDGE_RELATCH;
+        bs.edge = true;
+        if (moved)
+        {
+            Accept const accept = [&](Position const& p) { return PlatformAccepts(bot, p) && !PuddleFouls(st, p); };
+            if (accept(wanted))
+            {
+                bs.edgeSpot = wanted;
+                bs.edgeValid = true;
+            }
+            else
+                bs.edgeValid = Sweep(wanted, std::vector<HazardCircle>(), EDGE_SLIDE_MAX, SWEEP_STEP, accept, &wanted,
+                                     FloorZ(), bs.edgeSpot);
+        }
+
+        return;
+    }
+
+    if (bs.edge)
+    {
+        bs.edge = false;
+        bs.edgeValid = false;
+        bs.edgeBackMs = now;
+    }
+
+    if (!home || !bs.edgeBackMs || getMSTimeDiff(bs.edgeBackMs, now) > EDGE_BACK_MS)
+    {
+        bs.edgeBackMs = 0;
+        if (cls == CLASS_WARLOCK && phase == IccLichKingPhaseId::Two && home &&
+            bot->GetExactDist2d(*home) <= CIRCLE_AT_HOME && KnownReady(bot, SPELL_DEMONIC_CIRCLE_SUMMON))
+        {
+            GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
+            if (!circle || circle->GetExactDist2d(*home) > CIRCLE_NEAR_HOME)
+                bs.edgeCast = SPELL_DEMONIC_CIRCLE_SUMMON;
+        }
+
+        return;
+    }
+
+    float const away = bot->GetExactDist2d(*home);
+    if (away <= BACK_MIN)
+        return;
+
+    bs.edgeHome = *home;
+    if (cls == CLASS_WARLOCK)
+    {
+        GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
+        if (circle && bot->GetExactDist2d(circle) <= CIRCLE_REACH &&
+            circle->GetExactDist2d(*home) + BACK_MIN < away && KnownReady(bot, SPELL_DEMONIC_CIRCLE_TELEPORT))
+            bs.edgeCast = SPELL_DEMONIC_CIRCLE_TELEPORT;
+    }
+    else if (cls == CLASS_HUNTER && bot->IsInCombat() && KnownReady(bot, SPELL_LK_DISENGAGE))
+        bs.edgeCast = SPELL_LK_DISENGAGE;
+}
+
+uint32 GetLkEdgeCast(PlayerbotAI* botAI, Position& home)
+{
+    LateState const* st = LiveLateStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
+    if (!bs || !bs->edgeCast || !bot->IsAlive() || bot->GetVehicle() || UnableToAct(bot))
+        return 0;
+
+    home = bs->edgeHome;
+    return bs->edgeCast;
+}
+
 void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase, std::string& note)
 {
     if (phase != IccLichKingPhaseId::Two)
@@ -264,7 +362,7 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 
     auto const bucket = st.bucket.find(bot->GetGUID());
     if (bucket != st.bucket.end())
-        note = std::string(bs.roundValid ? "round " : "dps ") + Counter(bucket->second);
+        note = std::string(bs.roundValid ? "round " : bs.edge ? "edge " : "dps ") + Counter(bucket->second);
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

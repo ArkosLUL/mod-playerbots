@@ -19,6 +19,7 @@
 #include "LichKingDefile.h"
 #include "LichKingDispels.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
 #include "LichKingSpirits.h"
@@ -226,6 +227,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateInfest(st, boss, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
+    AssignHealers(st, members);
     UpdateLine(st, boss);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
@@ -454,7 +456,7 @@ void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, Creature* boss, Ic
     if (phase == IccLichKingPhaseId::Three && !st.side.Get())
         st.side = SIDE_EAST;
 
-    UpdateStack(st, bot, members, phase);
+    UpdateStack(st, bot, boss, members, phase);
     UpdateValkyrs(st, bot, boss, members, phase, now);
     UpdateVileWave(st, bot, members, phase, now);
 }

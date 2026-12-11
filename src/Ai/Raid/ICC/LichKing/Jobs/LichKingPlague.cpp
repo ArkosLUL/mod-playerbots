@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -200,7 +201,10 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
     if (!st || st->phase != IccLichKingPhaseId::One)
         return;
 
+    LkBotState const* bs = BotOf(*st, botAI->GetBot());
     for (AddInfo const& add : st->adds)
-        out.push_back(add.pos);
+        if (add.entry == NPC_LK_SHAMBLING_HORROR &&
+            (!KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))
+            out.push_back(add.pos);
 }
 }

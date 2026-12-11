@@ -22,6 +22,7 @@ enum class LkTankRole : uint8
 };
 
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
+Player* LkMainTank(Player* bot, std::vector<Player*> const& members);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
