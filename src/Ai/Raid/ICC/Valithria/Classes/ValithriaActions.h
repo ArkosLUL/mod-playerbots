@@ -196,6 +196,33 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccValithriaDreamMasteryAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria dream mastery";
+
+    IccValithriaDreamMasteryAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaNovaAction : public IccVdWalkAction
+{
+public:
+    static constexpr char const* Name = "icc valithria nova";
+
+    IccValithriaNovaAction(PlayerbotAI* botAI) : IccVdWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaPetAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria pet";
+
+    IccValithriaPetAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccValithriaTankStandAction : public IccVdWalkAction
 {
 public:

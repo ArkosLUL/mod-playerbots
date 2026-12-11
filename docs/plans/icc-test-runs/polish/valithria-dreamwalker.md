@@ -5,8 +5,9 @@ rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dre
 (`--summary` = `--health`, `--chase`, `--tanks`, the last each tank's death against the raid
 healer; healers in `--mana`, suppressers in `--suppressers`, abomination kills against their tanks
 in `--abominations`, add lives and their killers' age, targeting and adds ahead in `--lives`, Gut
-Spray bystanders in `--spray`, damage dealers' live time per pick in `--adds`, each guide tactic
-scored in `--guide`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and
+Spray bystanders in `--spray`, damage dealers' live time per pick in `--adds`, Vigor gains per bot
+dream in `--vigor`, Nitro Boosts uses and zombie kills against spent boots in `--nitro`, each guide
+tactic scored in `--guide`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and
 decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
 
@@ -14,169 +15,181 @@ decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 
 **Fight model.** She starts at 50% and must be healed to 100%; adds spawn from the doors on decaying
 timers, so the add count ramps until it outpaces the raid. Her healing comes almost wholly from the
-portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack, so they never run
-dry and their heals on her grow fivefold by 5:00. Raid healers carry no Vigor, so the one raid
-healer, healing her too, runs low late. Suppressers (−10% healing on her
-each) and, late, piled-up skeletons stall her at 75-95%. On `6e62e1cd2` each bot tank held one
-abomination where it met it, often 45-65 yd from her by a door, and face-tanked any zombie
-meanwhile; damage dealers take abominations only under a tank and within 50 yd of her. Once a tank
-dies, the loose abominations, worms and zombies cascade through the raid. Zombies follow threat: at
-25N each changes victim ~6.6 times, mostly to a healer healing or a tank taunting, and one-shots a
-caster it turns on in reach. Heroic zombies run 8 yd/s (normal 5) against a player's 7, so on
-heroic the kite holds only while a snare does. Each dead abomination leaves 8 worms at 25 (70k
-health at 25N, 112k at 25H), each biting a random player, 11-22 yd from her (quartiles of their
-kills). On heroic, portal healers carry Twisted Nightmares stacks between waves (never 40 s apart),
-and inside a dream the DoT matches all the healing they get.
+portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack for 40 s, one stack
+per cloud a dreamer bursts, so the clouds a dream collects set her pace. Normal has 14 clouds back
+10 s after a burst, heroic 9 back after 25 s: on `f1cd37a61` a full bot dream collected a median 5
+at 25N and 4 at 25H, the stacks peaking at a median 44.5 against 24. Suppressers (−10% healing on
+her each) stall her while they channel. Zombies follow threat and one-shot a caster in reach; heroic
+ones run 8 yd/s (normal 5) against a player's 7, so there the kite holds only while a snare or
+Nitro Boosts does. Each dead abomination leaves 8 worms at 25, each biting a random player. On
+heroic, portal healers carry Twisted Nightmares stacks between waves, and inside a dream the DoT
+matches all the healing they get. Once a tank dies, the loose abominations, worms and zombies
+cascade through the raid.
 
-**Compositions on `6e62e1cd2`** (10 pulls each; deaths a pull):
+**Compositions on `f1cd37a61`** (10 pulls each):
 
 | | 25N | 25H |
 |---|---|---|
-| A | wipes 31-32 | wipes 31-33 |
-| B | wipes 29-31 | wipes 29-31 |
-| C | wipes 31-32 | wipes 30-32 |
+| A | 6 clean, 8 kills; wipes 32-33 | wipes 31-33 |
+| B | 6 clean, 7 kills; wipes 31-32 | wipes 30-32 |
+| C | 6 clean, 7 kills; wipes 31-32 | wipes 31-32 |
 
-25N: a median 8:25 (6:57-9:11); she peaked at 65-95%, 80% in 26 of 30; first tank death median A
-8:05, B 7:01, C 7:41. 25H: a median 6:21 (4:37-8:16), peak 55-75%; first tank death A 5:29, B 5:04,
-C 5:31.
+25N: a median 7:11 and 3.5 deaths, kills 6:22-8:07, the unclean ones 7-8 deaths. 25H: a median
+6:30 and 32 deaths, her peak a median 65-67.5% per design.
 
-**Open failures, ranked by deaths across the 60 pulls on `6e62e1cd2`:**
+**Open failures, ranked by deaths across the 60 pulls on `f1cd37a61` (25N/25H):**
 
-1. Worm melee, 356 (25N 173, 25H 183), the top killer before the first tank death at 25N (A 4.2, B
-   4.6, C 4.0 a pull) and 25H A (5.4). Killers never targeted 149/173, 138/183, behind skeletons,
-   suppressers and zombies in the order. Round 9 moved worms up; the guide round puts them last
-   again, with area damage.
-2. Abomination melee, 350 (143/207), ~93% after the first tank death. Picked in rounds 4, 7 and 8:
-   r4 and r7 held for their targets, r8 failed, so a failing fourth pick is stuck. First tank
-   deaths by blow: 25N Gut Spray 10 of 30, abomination 7, zombie 5; 25H abomination 12, worm 5,
-   Gut Spray 5.
-3. Zombie melee, 309 (91/218); 25H 7.0-7.5 a pull, about half before the first tank death.
-   Picked in rounds 1, 5 and 7: r1 failed, r5 and r7 held for their targets, so a failing fourth
-   pick is stuck.
-4. Frostbolt Volley 236 (151/85), archmage melee 201 (156/45), 25N Lay Waste 84: archmages last
-   then, third since the guide round.
-5. Gut Spray 94 (40/54); 25H Twisted Nightmares 63, up from 43.
+1. Zombie melee, 426 (70/356); 25H 11.9 a pull, up from 7.3 on `6e62e1cd2`, the first a median
+   1:30 in. Hunters held 24-30% of 25H chase samples (25N 42-44%); about 70% of the zombie kills in
+   `--nitro` found the victim's Nitro Boosts spent in the 3 min before. Picked in rounds 1, 5 and
+   7: r1 failed, r5 and r7 held for their targets, so a failing fourth pick is stuck.
+2. Abomination melee, 350 (78/272); 25H 9.1 a pull, up from 6.9. Picked in rounds 4, 7 and 8: r4
+   and r7 held, r8 failed, so a failing fourth pick is stuck.
+3. Worm melee, 233 (92/141), the top 25N killer (3.1 a pull); 25H 4.7, down from 6.1.
+4. Gut Spray 82 (17/65); 25H Twisted Nightmares 56, down from 63.
+5. Lay Waste 25, Flesh Rot 25, Volley 24 and archmage melee 14 (Volley 236 and archmage melee 201 on
+   `6e62e1cd2`).
 
 **Fixes in place:**
 
 - Round 1, snare election and kite reach (zombies): failed on `6fb528b18` and `3a80eba9f`.
-- Round 2, Innervate on the driest non-portal healer, raid healers heal her unless a tank is under 85%
-  or anyone else under 65%: worked on mana on `3a80eba9f`, her 80% mark unmoved.
-- Round 3, one raid healer, the rest on portals; suppressers right after skeletons: worked on
-  `d98c29b4a` (fewer channelling, life 17 s from 23); her 60% and 70% marks unmoved; worm deaths
-  tripled on that build.
+- Round 2, Innervate on the driest non-portal healer, raid healers heal her unless a tank is under
+  85% or anyone else under 65%: worked on mana on `3a80eba9f`, her 80% mark unmoved.
+- Round 3, one raid healer, the rest on portals: worked on `d98c29b4a` (fewer channelling, life 17 s
+  from 23); her 60% and 70% marks unmoved.
 - Round 4, a tank with an abomination assigned never kites: worked on `4f95646ef` (kills while the
-  holder kited 45/41 → 0/0, held-by-another-tank kills 57/60 → 9/15); abomination deaths overall
-  unchanged, moved to loose ones and the tanks themselves.
-- Round 5, worms before archmages; on heroic, ranged take zombies right after suppressers: heroic
-  zombies worked on `a0320f695` (12.6/9.5/13.6 → 7.4/8.1/6.7 a pull); worms mixed, their killers
-  still untargeted. Its order is replaced by the guide round's.
+  holder kited 45/41 → 0/0); abomination deaths overall unchanged.
 - Round 6, bots dodge Gut Spray's cone and core; no totems in Dream State: worked on `ba0a7ffd7`
-  (Gut Spray 25N 3.6 → 2.5, 25H 3.1 → 2.6 a pull; melee bystander hits 341/296 → 189/227; no totem
-  in 175 shaman dreams, shamans' Twisted Nightmares deaths 20 → 10); 25H melee spray deaths and
-  Twisted Nightmares overall (47 → 50) unchanged.
-- Round 7, kill order skeleton, suppresser, zombie (ranged), worm, abomination (held), archmage:
-  worked on `42a171ef9` (abomination melee 286/351 → 144/205, held by none 238/278 → 95/127; 25N
-  zombie melee 150 → 67); worms 95/117 → 169/158, Volley 52/25 → 136/118 and archmage melee 63/22
-  → 132/65 rose. Its order is replaced by the guide round's.
-- Round 9, kill order skeleton, worm, suppresser, zombie, abomination, archmage (decision 53):
-  never pulled, replaced by the guide round's.
-- Round guide, the video guide folded in: kill order skeleton, suppresser, archmage, zombie
-  (ranged), abomination (held) with worms; halves with own-side picks; tank stands 18 yd out;
-  abominations to their half's tank; a disc priest raid healer standing under her; no heroic stack
-  cap; hunters Distracting Shot zombies, tanks no longer taunt them; suppressers snared, Avenger's
-  Shield too; Amplify Magic on her; Crusader Aura in dreams: unread.
+  (Gut Spray 25N 3.6 → 2.5, 25H 3.1 → 2.6 a pull; shamans' Twisted Nightmares deaths 20 → 10).
+- Round guide, the video guide folded in (kill order skeleton, suppresser, archmage, zombie
+  (ranged), abomination with worms; halves; tank stands 18 yd out; a disc raid healer under her; no
+  heroic stack cap; hunters Distracting Shot zombies; suppressers snared; Amplify Magic; Crusader
+  Aura in dreams): worked at 25N on `f1cd37a61` (clean 0/0/0 → 6/6/6 of 10, a median 32 → 3.5
+  deaths; Volley 151 → 14, archmage melee 156 → 8, worms 173 → 92, abominations 143 → 78), failed
+  at 25H (no kill; zombie melee 7.3 → 11.9 a pull, abominations 6.9 → 9.1, worms 6.1 → 4.7).
+  `--guide` over the 60: kill order, skeleton life and Amplify Magic pass 60/60, dream aura 59;
+  the raid healer's stand, reach and disc pass wherever traced (25H 30/30, 25N 13); suppressers on
+  her pass 9/30 at 25N (mean 0.50-0.73 channelling) and 0/30 at 25H (0.94-0.96); suppressers slowed
+  1/60 (19-33%); hunters on zombies 2/60; stacks kept 19/60; halves and stands untraced in all 60.
+- Round 10, the user's set: the dream group flies straight to one shared cloud and leaves it on
+  the first Vigor refresh near it, a solo refresh only under 6 s of Vigor (decision 82); Aura
+  Mastery in Dream State (115); a mage per half posted on its suppressers' path for Frost Nova
+  (116); Nitro Boosts only with the zombie within about 13 yd and as fast (114); a hunter pet parked
+  in her for paladins' Holy Light under Beacon (82); `vd.side` and `vd.healer` restated per trace:
+  unread.
 
 **Ideas tried and rejected:**
 
+- Round 5's and round 7's kill orders, and round 9's (never pulled): replaced by the guide round's.
 - Round 8's raid healer walk to a far tank: failed on `6e62e1cd2` (its healing on those tanks a
-  median 3.1k/1.1k against 13.0k/12.2k within reach), removed in the guide round for the stand under
-  her.
+  median 3.1k/1.1k against 13.0k/12.2k within reach), replaced by the stand under her.
 - The heroic 25-stack portal skip (from before the loop): removed in the guide round, the guide
-  keeping stacks up every wave; Twisted Nightmares deaths are the cost to watch.
+  keeping stacks up every wave; Twisted Nightmares deaths are its cost.
+- Wowhead's refresh-then-gather dream flight (from before the loop): a median 5 clouds a full dream
+  at 25N and 4 at 25H on `f1cd37a61`, replaced in round 10.
+- Nitro Boosts on every kite leg: 20-23 uses a pull, 11-22% with the zombie within 13 yd on
+  `f1cd37a61`, replaced in round 10.
 
 **User answers in force:** two tanks at 10 and 25 (plan decision 7); five healers at 25, two at 10
 (decision 61), druids Innervating healers (decision 8); one raid healer, the rest on portals
-(decision 10); the video guides' tactics, kill order skeleton, suppresser, archmage, zombie,
-abomination and worms, zombies ranged only (decision 62, replacing decision 53, itself replacing
-the orders of decisions 10, 25, 31 and 37); a change runs everywhere unless its mechanic is
-heroic-only or a window shows normal loses by it (decision 30). Done call: the loop's rule; after
-the guide window, no polish round until the user says (decision 62).
+(decision 10); the video guides' tactics and kill order skeleton, suppresser, archmage, zombie,
+abomination and worms, zombies ranged only (decision 62, replacing 53 and the orders of 10, 25, 31
+and 37); a hunter pet in her, Beaconed and Holy Lighted, the strategy winning without it, the dream
+clouds' Vigor stacks the main lever (82); Nitro Boosts kept for where a run decides a death (114);
+the dreaming paladin's Aura Mastery on Crusader Aura (115); each half's mage Frost Novas its
+suppressers on their path (116); no Lay on Hands on her (119); a change runs everywhere unless its
+mechanic is heroic-only or a window shows normal loses by it (30). Done call: the loop's rule;
+rounds run on the user's pick (62; round 10's set: 82, 114, 115, 116).
 
-**Open questions:** none. The hunter pet Beacon trick is to be tried, the strategy winning without it,
-the Emerald Vigor stacks from the dream clouds the main lever (decision 82).
+**Open questions:** whether a fourth zombie pick may run (rounds 1, 5 and 7 picked it); recommended:
+read round 10's Nitro rule and Frost Nova posts on 25H first.
 
-**Watch:** the guide round's costs: worms last again (worm melee 173/183 on `6e62e1cd2`), archmages
-third (Volley 151/85, archmage melee 156/45), Twisted Nightmares with no stack cap (63), suppressers
-channelling (`--guide` 1.05-1.36 mean), zombies on hunters, and tanks held at their stands against
-abomination and Gut Spray deaths. The raid healer at the first tank death: under 5% mana at 7 of 23
-(25N) and 12 of 23 (25H) on `6e62e1cd2`. Decision 30: 25N clean kills 2 → 0 on `6e62e1cd2`, one
-build.
+**Watch:** clouds a full bot dream (target 6, from 5/4) and peak stacks (44.5/24), her 25H peak
+(65-67.5%); Aura Mastery inside dreams (25N 4/3/0 and 25H 7/9/12 of the generic casts on
+`f1cd37a61`); suppressers novaed (none yet) and channelling; Nitro uses near a zombie (11-22%) and
+zombie kills on spent boots (~70%); the posted mages' damage, since Frost Nova pulls one damage
+dealer per half off the adds; Holy Lights on the parked pet and pets back on follow after the
+fight; halves and tank stands, traced from round 10. Decision 30: 25N 6/6/6 clean on `f1cd37a61`
+must hold.
 
-## Round guide (no window; video guide folded in on top of `af3983128`)
+## Round 10 (traces on `f1cd37a61`)
 
-**Read:** `_guides/text/valithria-dreamwalker.video.md` with its sheet map
-(`img/sheet/valithria-dreamwalker/positions.png`) and the guide review's Valithria section; the boss
-doc; the core script for suppressers (passive, channel only standing in her melee reach), zombies
-(Acid Burst interruptible, stun immune) and Crusader Aura's flight speed (`Unit::UpdateSpeed`).
-Baseline `--guide` on `631_293_…1796728193`, `631_294_…1796728206` (25N) and `631_357_…1796728696`,
-`631_358_…1796728699` (25H), all wipes on `6e62e1cd2`.
+**Read:** window reports `w144-valithria-dreamwalker-25n-job15.md` and `-25h-job16.md`; 25N kill
+`631_355_…1796831771` (iccn11 B) and 25H wipe `631_418_…1796832187` (icch2 B) through `--summary`,
+`--guide`, `--dream`, `--vigor` and `--nitro`; all 60 traces through scripts on the reader's
+functions (`dream_gains`, `clouds_per_dream`, `vigor`, `zombie_takers`, `suppressers`,
+`nitro_uses`, `zombie_kill_boots`, the Aura Mastery and Frost Nova casts, `guide_lines`).
 
-**Tactics changed:**
+**Deaths by mechanic** (25N/25H): zombie melee 70/356, abomination melee 78/272, worm melee 92/141,
+Gut Spray 17/65, Twisted Nightmares 0/56, Lay Waste 18/7, Volley 14/10, Flesh Rot 12/13, Acid Burst
+8/6, archmage melee 8/6. 25N A 6/8/10, B 6/7/10, C 6/7/10 (clean/kills/pulls); 25H 0/0/10 each.
 
-- Kill order skeleton 0, suppresser 1, archmage 2, zombie 3, abomination and worm 4 (`TierOf`).
-- Halves (`ValithriaSides.cpp`, `vd.side`): bot tanks and damage dealers split by kind, then class,
-  kept once set; each add's half is its first-seen y against hers. The resolver ranks (kind, other
-  half, distance to her) and keeps the current pick while its kind and half match the best.
-- Tank stands at her ±18 yd in y (`icc valithria tank stand`, `vd.stand`): walked to while holding
-  the abomination or idle, once 6 yd off, unless dreaming, kiting or in a hazard. Abominations go
-  to a free tank of their half first.
-- Raid healer: a discipline priest first in the split; stands 5 yd from her toward the entrance
-  (`icc valithria raid stand`), its generic reach heal blocked; it no longer walks to far tanks.
-- Portal healers take every wave on heroic too (stack cap removed).
-- Zombies: a bot hunter Distracting Shots each zombie chasing a non-hunter (`icc valithria distract`,
-  `vd.distract`); `GetVdTankTaunt` no longer taunts zombies.
-- Snares cover suppressers still walking in, one unit per bot, Avenger's Shield on suppressers only.
-- Amplify Magic on her by the lowest-guid able mage (`icc valithria amplify`).
-- Crusader Aura for a paladin dreamer (`icc valithria dream aura`), its other auras and the ICC
-  resistance-aura raise held while it dreams.
+**Verdict on the guide round, per composition:** worked at 25N in A, B and C alike (0 → 6 clean);
+failed at 25H in all three (no kill, 31-33 deaths in A, 30-32 B, 31-32 C). Its tactics' scores are
+under State.
 
-**Answers replaced:** plan decision 53 (kill order), which had replaced 10's suppresser clause, 25,
-31 and 37. Decision 10's one raid healer stays, the guide agreeing.
+**Pick:** the user's set, decisions 82, 115, 116 and 114, the stacks first.
 
-**Dead code removed:** `HurtTankOutOfReach` and `GetVdTankToReach` (round 8's walk) and the heal
-action's walk to a tank; `NightmareStacks` and `VD_NIGHTMARE_STACK_CAP`; `GetVdTankTaunt`'s zombie
-branch; `GetVdZombieToSnare` became `GetVdSnareTarget` for both kinds. Coverage over the newest
-traces showed no dead node.
+**Root cause, stacks** (`ValithriaDream.cpp` at `aa92b4a82`): a full bot dream collected a median 5
+clouds at 25N (A 5.5, B 5, C 5) and 4 at 25H, paladins 6/5, the rest 5/4 (`dream_gains`, 911/625
+full dreams). Three causes:
 
-**Baseline `--guide` on `6e62e1cd2`** (25N 293, 294; 25H 357, 358):
+1. Each burst waited out a fixed 1.3 s at the cloud (`CLOUD_POP_MS`, :31, :85) before the group
+   moved on: the shared cloud switched a median 0.93 s after the Vigor gain (p25 0.61, p75 1.09;
+   883 gains over ten 25H pulls), about 4 s of a 16 s flight.
+2. A dreamer flew alone to its nearest cloud until its Vigor outlasted the dream by 19 s
+   (`Refreshed`, :45-49, :153), so each dreamer's first burst was its own, and heroic's 9 clouds,
+   back only after 25 s, went to those solo pops.
+3. Refreshed dreamers then gathered on the moving leader (`GATHER_RANGE` 6, :170-175): non-paladins
+   gathered a mean 3.0-3.1 s a dream, paladins 1.1-1.2 s, since Crusader Aura's +20% reaches only
+   the paladin's party (2.4 times against 2).
 
-| Line | 25N | 25H | Threshold |
-|---|---|---|---|
-| kill order | 68%, 70% | 58%, 66% | 75%+ |
-| skeleton life | 10.3, 11.5 s | 9.7, 11.0 s | 20 s or less |
-| suppressers on her | 1.36, 1.19 | 1.07, 1.05 | 0.5 or less |
-| halves, own half, tank stand, abomination half | n/a | n/a | traced from this round |
-| raid healer stand | 21.1, 20.0 yd | 24.2, 20.9 yd | 6 yd or less |
-| raid healer reach | 91%, 82% | 85%, 97% | 90%+ |
-| raid healer disc | pass | pass | Penance caster |
-| stacks kept | 1, 1 lapse (peaks 48, 49) | 0, 1 (peaks 25, 20) | 0 lapses |
-| hunters on zombies | 9%, 10%; 8, 5 taunts | 12%, 5%; 4, 5 taunts | 50%+, 0 taunts |
-| amplify magic | never | never | by 1:00 |
-| dream aura | n/a, 0 of 9 | n/a, 0 of 4 | 80%+ |
-| suppressers slowed | 4%, 7% | 5%, 7% | 50%+ |
+**Root cause, Nitro:** the kite used Nitro Boosts on every leg (`ValithriaActions.cpp:128` at
+`aa92b4a82`): 20-23 a pull per design, 11-22% with the zombie within 13 yd; zombie kills found the
+victim's boots spent in the 3 min before 53 of 78 times at 25N and 251 of 361 at 25H (25H kills by
+class: shaman 90, hunter 68, warlock 42).
 
-**Next window's `--guide` should show:** every line at its threshold. Most telling: `halves` PASS
-with `own half` 80%+, `tank stand` 8 yd or less, `raid healer stand` 6 yd or less with reach 90%+,
-`hunters on zombies` 50%+ with 0 taunts, `amplify magic` PASS, `dream aura` 80%+, `suppressers
-slowed` 50%+ and `suppressers on her` down from 1.05-1.36. Deaths to watch against `6e62e1cd2`:
-worm melee (173/183), Volley and archmage melee (151+156 / 85+45), zombie melee (91/218), Twisted
-Nightmares (63).
+**Other evidence:** the generic node cast Aura Mastery 25N 11/8/6 times per design over 10 pulls,
+4/3/0 in Dream State, 25H 13/15/15, 7/9/12 inside. Suppressers slowed 19-33% per design, never
+novaed. `vd.side` and `vd.healer` were set before the trace opened and never restated, so halves
+and stands read n/a in all 60 pulls and the raid healer checks in 17 of 30 at 25N.
 
-**Navprobe before the merge:** west tank stand (4203.65, 2501.89, 364.87), east tank stand (4203.65,
-2465.89, 364.87), raid healer stand (4208.65, 2483.89, 364.87).
+**Fix:**
 
-**Questions for the user:** the hunter pet Beacon trick, in State.
+- Dream (82): every bot dreamer but one under 6 s of Vigor flies straight to the cloud nearest the
+  group's lowest guid; a cloud counts as burst once a dreamer's Vigor duration rises with it nearest
+  within 15 yd (`NoteBursts`), the 1.3 s wait only a fallback; no gather (`UpdateDream`,
+  `GetVdFlight`).
+- Aura Mastery (115): a paladin bot dreamer with its own Crusader Aura and over 5.5 s of Dream
+  State casts it (`icc valithria dream mastery`); the generic one is held for paladin bot healers.
+- Frost Nova (116): per half, its lowest-guid free bot mage walks to 28 yd from her on the lead
+  suppresser's bearing and novas once the walking ones within 20 yd are inside 9 yd or one inside 9
+  is nearer her (`AssignNovas`, `GetVdNova`, `icc valithria nova`, other movement held).
+- Nitro (114): only with the chasing zombie within the kiter's running reach plus 5.5 yd and at
+  90%+ of its speed (`IsVdNitroDue`).
+- Pet (82): while a holy paladin, bot or player, lives, the lowest-guid bot hunter's pet, Tenacity
+  first, parks passive on stay 2 yd from her; paladins Holy Light it while their beacon sits on her,
+  kept there while a pet hunter is named; the fight's end returns parked pets to follow.
+- Review: a mage holds its post until Frost Nova's own cooldown runs (`NovaReady` read the global
+  cooldown, so each cast dropped the post and two mages on a half traded it).
+- Traces: `vd.side` and `vd.healer` restated per trace generation.
+- Reader: `--vigor`, `--nitro`; `--guide` lines stacks per dream (6+), dream mastery, suppressers
+  novaed (50%+, counted as slowed), nitro close (75%+), pet beacon (75%+); tests.
+- Decision 30: everything runs at every size and difficulty; at 10 no design has a hunter (no
+  pet), only A a mage (one post), C no paladin healer (no dream aura or Aura Mastery); the boss doc
+  said every design had a hunter at 10, corrected.
 
-**Shared code:** none in `src`; `docs/raids/icecrown-citadel/README.md` lists the new nodes, `vd.side`
-and the hunters' zombie job.
+**Next window should show:** clouds a full bot dream above 5/4 (`--guide` stacks per dream, 6+),
+peak stacks above 44.5/24 and her 25H peak above 65-67.5%; dream mastery passing wherever a paladin
+dreams; suppressers novaed 50%+ and channelling under 0.73/0.96 mean; nitro close 75%+ on far fewer
+uses, under 70% of zombie kills on spent boots; pet beacon 75%+ (A and C park a Tenacity worm, B a
+wolf); halves and stands traced; 25N still 6+ clean per design.
+
+**Navprobe** (none run here; z is her floor): the parked pet at (4205.65, 2483.89, 364.87), 2 yd
+from her toward the entrance. Frost Nova posts, 28 yd from her on the door bearings (the post
+follows the lead suppresser, so these are the door-line points), a mage on each: NE (4216.58,
+2459.06, 364.87), NW (4216.37, 2508.83, 364.87), and at 25 SE (4190.77, 2459.03, 364.87), SW
+(4190.90, 2508.82, 364.87). The walk refuses a spot in a column, burst or void, not one off the
+floor.
+
+**Shared code:** none.

@@ -2,9 +2,10 @@
 
 Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md)). Code: stem `Valithria`
 (`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, kite, interrupt, freedom, distract, tank
-defensive, lust, guardian spirit, amplify, beacon, dream aura, dream, portal, taunt, tank stand, raid
-stand, snare, void, target, innervate, heal; multipliers `icc valithria splash`, `icc valithria dream
-totems`. Core: `boss_valithria_dreamwalker.cpp`. Main guide: the video guide and its assignment sheet.
+defensive, lust, guardian spirit, amplify, beacon, dream aura, dream mastery, pet, dream, portal,
+taunt, tank stand, raid stand, nova, snare, void, target, innervate, heal; multipliers `icc
+valithria splash`, `icc valithria dream totems`. Core: `boss_valithria_dreamwalker.cpp`. Main
+guide: the video guide and its assignment sheet.
 
 ## Mechanics
 
@@ -13,19 +14,19 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
-| Win and loss | Friendly, at (4203.65, 2483.89), guid slot 10; starts at 50%, healed to 100% wins (credit spell 72706), `DONE` ~6.5 s later (Dreamwalker's Rage, then Dream Slip kills the trigger), she despawns 4 s after that; at 0 the combat trigger 38752 (slot 35) sets `NOT_STARTED` and despawns the room 5 s later. `IN_PROGRESS` once a player pulls one of the archmages channelling on her. Immune to percent heals. `CREATURE_TYPE_FLAG_TREAT_AS_RAID_UNIT`, so raid-targeted spells reach her. Heroic's 7 min berserk is a yell only | Heal her; 5-10 healers in 25, 3-5 in 10, 1 tank; from 80% after a Dream State, lust, Guardian Spirit 47788, Amplify Magic and healing cooldowns; heroic, a paladin's Beacon of Light on her | Bot healers heal her by name (`icc valithria heal`); the push (`vd.push`); Beacon and Amplify Magic on her |
+| Win and loss | Friendly, at (4203.65, 2483.89), guid slot 10; starts at 50%, healed to 100% wins (credit spell 72706), `DONE` ~6.5 s later (Dreamwalker's Rage, then Dream Slip kills the trigger), she despawns 4 s after that; at 0 the combat trigger 38752 (slot 35) sets `NOT_STARTED` and despawns the room 5 s later. `IN_PROGRESS` once a player pulls one of the archmages channelling on her. Immune to percent heals. `CREATURE_TYPE_FLAG_TREAT_AS_RAID_UNIT`, so raid-targeted spells reach her. Heroic's 7 min berserk is a yell only | Heal her; 5-10 healers in 25, 3-5 in 10, 1 tank; from 80% after a Dream State, lust, Guardian Spirit 47788, Amplify Magic and healing cooldowns; heroic, a paladin's Beacon of Light on her; optionally a hunter pet in her, Holy Lighted under Beacon | Bot healers heal her by name (`icc valithria heal`); the push (`vd.push`); Beacon and Amplify Magic on her; a parked pet (`vd.pet`) |
 | Adds | The Lich King controller summons at the doors, north corners on 10-man (x 4241), all four on 25-man, on decaying timers (floor 5 s), first at: Gluttonous Abomination 37886 5 s, Suppresser 37863 10 s (3 at each of 2 doors), Blistering Zombie 37934 15 s, Risen Archmage 37868 20 s, Blazing Skeleton 36791 30 s. Each attacks a random player within 200 yd; suppressers go for her. None obeys taunt DR | Two halves, a tank each, each killing its side's adds: skeletons, suppressers, archmages, zombies, then abominations and their worms | Resolver by kill order, own half first (`vd.target`, `vd.side`) |
 | Lay Waste 69325/71730 | Skeleton, 15-20 s, every 2 s for 12 s 69326 (row 2095) on the raid and her | Kill skeletons first | First; fire resistance aura |
 | Frostbolt Volley 70759 (row 2112) | Archmage, 2 s cast every 8-15 s, 40 yd, slows 50% for 8 s, magic snare; archmages are silence immune | Interrupt | Third; one elected kicker per cast (`vd.interrupt`); a slowed kiter freed (`vd.freedom`) |
 | Column of Frost 70704/71747 | Archmage, on a random player past 10 yd: a marker 37918 that 2 s later casts 70702 (row 2101) 11-20k and a knock-up within 3 yd | Move out | Forced dodge, cutting a cast, to 5.5 yd while the marker is under 2.5 s old (`vd.dodge column`) |
 | Mana Void 71179/71741 | Archmage, on a mana user past 15 yd: a void 38068 burning mana within 6 yd every 0.5 s (71086, row 2100) for 36 s | Move out | Mana users step to 8.5 yd, finishing their cast first (`vd.void`) |
-| Suppression 70588 | Each suppresser channelling on her: -10% healing taken; it channels only standing still in her melee reach | Kill them before they reach her; Avenger's Shield slows them | Second; snared on their walk in (`vd.snare`) |
+| Suppression 70588 | Each suppresser channelling on her: -10% healing taken; it channels only standing still in her melee reach | Kill them before they reach her; Avenger's Shield slows them; a mage Frost Novas them in their path | Second; snared on their walk in (`vd.snare`); a mage per half novas them (`vd.nova`) |
 | Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning | Nobody near a dying zombie | Everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
 | Zombie melee | Huge swings (30-60k on cloth at 25H) landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7; stun immune. Corrosion 70751 is never applied | Hunters take them with Distracting Shot and kite; snare with Chains of Ice; ranged only | A bot hunter Distracting Shots one off anyone else (`vd.distract`); its victim kites the 25 yd ring (`vd.kite`); one snare per zombie (`vd.snare`); melee never target one, ranged fourth; area damage held within 10 yd of one |
 | Gut Spray 70633 (row 2002) | Abomination, 10-13 s, instant 104° cone along its facing, 8 yd past the target's combat reach (9.5 yd centre to centre on a player), and anyone within 2 yd of it at any bearing: nature DoT, +25% physical taken, disease | Its half's tank, faced away from the melee; cleanse | Its half's tank (`vd.tank`) holds it at that half's stand (`vd.stand`), damage dealers on it fifth once held; the rest dodge it (`vd.dodge spray`); class cleanses; tank valve (`vd.defensive`) |
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them | Fifth, with abominations; area damage allowed; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
-| Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end; Crusader Aura speeds the flight | Flight mover (`vd.dream`, `vd.cloud`); a paladin bot dreamer runs Crusader Aura |
+| Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end; Crusader Aura, with Aura Mastery, speeds the flight | Flight mover (`vd.dream`, `vd.cloud`); a paladin bot dreamer runs Crusader Aura and Aura Mastery |
 | Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second | Never let the stacks drop; heroic: heal each other | Portal healers take every wave at any stack count; no totem in Dream State, where a flying shaman re-dropped them instead of healing |
 | Fall | Leaving Dream State in the air drops the player | Fly low | Descend 3.5 s before the end; a bot still airborne falls with real damage, after the win too |
 
@@ -35,8 +36,10 @@ navprobe `--nav 0x09` settles every point within 30 yd of her at 364.86-364.88, 
 headings, each in sight of her; 427 sight lines from the 25 yd ring to every cloud spawn and between
 every pair of clouds are clear. Every derived stand stays in that disc: dodge spots, the kite ring at
 25 yd (24 points), the heal walk to 25 yd, the landing point (the bot's bearing from her, at most 25
-yd out, 1 yd above her), the tank stands 18 yd from her along y (west +y, east -y) and the raid
-healer's 5 yd from her toward the entrance (+x). Her spawn settles at 364.873. Spray dodge spots are
+yd out, 1 yd above her), the tank stands 18 yd from her along y (west +y, east -y), the raid
+healer's 5 yd from her toward the entrance (+x), the parked pet's 2 yd that way, and the Frost Nova
+posts 28 yd out on a suppresser's bearing (toward the doors at x 4166/4241, y 2411.5/2557.5). Her
+spawn settles at 364.873. Spray dodge spots are
 the exception: they follow the abominations, 24-45 yd from her, so the map's collision check
 (`CheckCollisionAndGetValidCoords`) settles each.
 
@@ -62,10 +65,16 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   anyone else under 65% (raid healers); inside 36 yd and in sight, else walk to 25 yd from her. By
   class, renewing a heal over time with 2 s left: druid Lifebloom (3), Rejuvenation, Regrowth, Wild
   Growth, Nourish, Healing Touch; priest Renew, Penance, Greater Heal, Flash Heal; shaman Riptide,
-  Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light. Earth Shield
-  and Sacred Shield stay on the tank.
-- **Beacon of Light**: a paladin bot healer on the raid duty, or on any duty on heroic, keeps its
-  beacon on her, recast inside 5 s of its end, the generic beacon nodes blocked (`vd.beacon`).
+  Healing Wave, Lesser Healing Wave; paladin Holy Shock, Holy Light, Flash of Light, its Holy Light
+  on the parked pet instead while its beacon is on her and the pet within 40 yd and in sight. Earth
+  Shield and Sacred Shield stay on the tank.
+- **Beacon of Light**: a paladin bot healer on the raid duty, on any duty on heroic, or while a pet
+  hunter is named, keeps its beacon on her, recast inside 5 s of its end, the generic beacon nodes
+  blocked (`vd.beacon`).
+- **Pet** (`vd.pet`): while a holy paladin, bot or player, lives, the lowest-guid bot hunter with a
+  live pet, Tenacity first, sends it passive on stay to 2 yd from her toward the entrance, again
+  once it is 3 yd off and not on its way. The fight's end returns every pet left there to the config
+  stance (`Playerbots.DefaultPetStance`), following.
 - **Innervate**: every druid bot but a tank, outside Dream State, casts it on the healer with the
   least mana under 60% in range and sight, itself included, skipping portal healers and anyone
   carrying Emerald Vigor, which refills them; above the heal node, so a resto healer gets to it. The
@@ -79,20 +88,22 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
 - **Amplify Magic**: the lowest-guid mage bot not dreaming or kiting, within 30 yd and in sight,
   keeps it on her from the pull.
 - **Dream flight**: straight 3D splines with the fly flags set by hand (no client answers the aura,
-  and the generic movers fly only with a flying master). First the cloud nearest the bot until a
-  stack is newer than the dream (Vigor holds 19 s or more beyond what is left of Dream State: the dream
-  lasts 20 s, Vigor 40 s from its last cloud, so a smaller gap came from inside the dream); then the group of refreshed bot dreamers flies onto its lowest-guid
-  leader when over 6 yd off, else to the shared cloud nearest the leader, left once the leader has
-  waited 1.3 s within 3 yd. A player in Dream State leads instead. A flight re-aims once its point
-  moves 2 yd. The clouds are read from the combat trigger, which shares the Dream State phase; she
-  doesn't. Descent in the last 3.5 s; once out, a bot still flagged drops through `MoveFall` and
-  `HandleFall`, since no client sends the landing that applies fall damage. `PlayerbotAI::CastSpell`
-  exempts Dream State 70766 from its in-flight refusal, as it does Gravity Lapse, so heroic dreamers
-  heal each other.
+  and the generic movers fly only with a flying master). A bot whose Emerald Vigor has under 6 s
+  left flies to its nearest unburst cloud (`refresh`); every other bot dreamer flies straight to
+  the shared cloud nearest the group's lowest-guid member (`cloud`). A cloud counts as burst,
+  skipped 5 s, once a bot dreamer's Vigor duration rises while that cloud is its nearest and within
+  15 yd, or once the leader has waited 1.3 s within 3 yd; the shared cloud then moves on. A player
+  in Dream State leads instead. A flight re-aims once its point moves 2 yd. The clouds are read from
+  the combat trigger, which shares the Dream State phase; she doesn't. Descent in the last 3.5 s;
+  once out, a bot still flagged drops through `MoveFall` and `HandleFall`, since no client sends
+  the landing that applies fall damage. `PlayerbotAI::CastSpell` exempts Dream State 70766 from its
+  in-flight refusal, as it does Gravity Lapse, so heroic dreamers heal each other.
 - **Crusader Aura in the dream**: a paladin bot in Dream State without it casts it, and its other
   auras, the ICC resistance-aura raise included, are held until it leaves. Its +20% (aura 210, not
-  stacking) is the base `Unit::UpdateSpeed` applies Dream State's +100% to, so its party's dreamers
-  fly at 2.4 times instead of 2.
+  stacking, party-wide) is the base `Unit::UpdateSpeed` applies Dream State's +100% to, so its
+  party's dreamers fly at 2.4 times instead of 2. With its own Crusader Aura up and over 5.5 s of
+  Dream State left, it casts Aura Mastery, which doubles the aura's effects for 6 s: 2.8 times. The
+  generic Aura Mastery is held for paladin bot healers all fight.
 - **Halves** (`vd.side`): bot tanks and damage dealers, kept once set; each new one joins the half
   with fewer of its kind (tank, melee, ranged), then of its class (so mages and death knights
   split), else west. An add's half is where it was first seen. On 10-man the adds come only from the
@@ -110,7 +121,9 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   nearest bot hunter not chased itself or dreaming, with Distracting Shot ready, in range and sight,
   casts it, one zombie each, so the zombie turns onto a ranged kiter.
 - **Kite**: a bot a zombie chases within 45 yd, unless it is a tank with an abomination assigned,
-  on it yet or not. It drops its cast, uses Nitro Boosts and walks forced along the ring, two points
+  on it yet or not. Once the zombie is within its running reach plus 5.5 yd (about 13) and runs at
+  90% of the kiter's speed or more, it drops its cast and uses Nitro Boosts. It walks forced along
+  the ring, two points
   (30°) at a time away from the zombie, else three, one, or back the other way, boxed in the ring
   point farthest from it; legs pass the zombie outside its running reach plus 2.5 yd (about 10), or,
   once inside that, never closer than it already is, end 12 yd off it, keep clear of live columns
@@ -124,6 +137,13 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   `CanCastSpell` checks neither mana nor runes. A bot whose snare failed sits out 1.5 s, and a cast
   holds its unit's next election 1 s, a Concussive Shot's flight. Ranged only, since
   `IccTryClassCC`'s melee stuns and fears put bots in reach or scatter adds.
+- **Frost Nova** (`vd.nova`): per half with a suppresser walking in (outside her melee reach,
+  unrooted, over 19 yd from her), its lowest-guid bot mage not dreaming or kiting, Frost Nova off
+  its own cooldown and affordable (the global cooldown and casts don't unpost it), walks to 28 yd
+  from her on the nearest such suppresser's bearing (`walk`), unless the spot sits in a column,
+  burst or void, and holds there (`post`), any other movement but kite, dodge and void blocked. It
+  drops its cast and novas (`cast`) once its half's walking suppressers within 20 yd are all inside
+  9 yd, or one inside 9 yd is nearer her than it. A half without a bot mage has no post.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
@@ -155,7 +175,7 @@ it flees 5 yd at most, against the dodges.
 - **Melee and zombies**: never, per Wowhead's one-shot warning; area damage near one is held too,
   since its threat would turn the zombie.
 - **Hunters take zombies** with Distracting Shot (the video guide), so no tank wears one: tanks no
-  longer taunt zombies off healers. Every design has a hunter at 10 and 25.
+  longer taunt zombies off healers.
 - **One raid healer** at 10 and 25 (plan decision 10; the video guide uses one), since the portal
   healers' Emerald Vigor stacks carry her healing. A discipline priest takes it, as in the video
   (every design has one), else a non-paladin, holy paladins being her best healers; it heals her
@@ -165,12 +185,28 @@ it flees 5 yd at most, against the dodges.
 - **Stacks never drop** (the video guide): portal healers take every wave, heroic too, with no stack
   cap.
 - **Amplify Magic and Crusader Aura** (the sheet): a mage keeps Amplify Magic on her; a paladin
-  dreamer runs Crusader Aura. Design C at 10 has no paladin healer, so no dreamer runs it there.
+  dreamer runs Crusader Aura, with Aura Mastery whenever ready (plan decision 115).
+- **Designs at 10** (two tanks, the first two healers, the first six damage dealers): none has a
+  hunter, so no Distracting Shot (the chased bot kites) and no pet; only A has a mage, so one
+  half's Frost Nova post and Amplify Magic there, none in B or C; C has no paladin healer, so no
+  dream aura or Aura Mastery.
 - **Suppressers slowed** (the video guide): Avenger's Shield, Chains of Ice, Concussive Shot and
-  Frost Shock on their walk in. Frost Nova is not used: point blank, it needs a mage in their path.
+  Frost Shock on their walk in, and a mage per half posted in their path for Frost Nova (decision
+  116), its root not covered by their immunities; on `f1cd37a61` snares reached 19%/10% of them.
+- **Nitro Boosts saved** (decision 114) for a zombie closing in: spent on every kite leg (20-23 a
+  pull, mostly with the zombie 20-45 yd off), they were on cooldown for about 70% of zombie kills on
+  `f1cd37a61`.
+- **Hunter pet in her** (the video, optional; decision 82): Beacon copies a Holy Light on the pet
+  in full (before the pet's healing-taken modifiers, overheal included) and Glyph of Holy Light
+  splashes 10% onto her, about 10% over healing her directly. On normal it moves portal paladins'
+  beacons off the tanks. The fight must win without it.
 - **Innervate goes to healers, not damage dealers** (the user's call): raid healers run dry, portal
   healers never do.
-- **Dream group**: Wowhead's refresh-then-gather; the lowest guid leads so every bot agrees.
+- **Dream group** (decision 82, stacks the main lever): one shared cloud from the start, a solo
+  refresh only to save stacks; the lowest guid leads so every bot agrees. Wowhead's
+  refresh-then-gather reached a median 5 clouds a full dream at 25N and 4 at 25H on `f1cd37a61`:
+  each burst still waited out 1.3 s at the cloud, gatherers outside the paladin's party trailed at 2
+  times, and heroic's 9 clouds, back only after 25 s, went to solo refreshes.
 - **Fall**: a bot still airborne takes the fall a player would, not a snap.
 - **Ring kite**: a normal zombie settles inside the ring and behind, about 17 yd (outside Acid Burst's
   15 yd), and the kiter stays in heal range; a heroic one outruns the kiter unless slowed, so there
@@ -200,11 +236,11 @@ Removed:
 - A heroic zombie outruns its victim while no snarer has it in range, as on its run in from the door.
 - A melee bot whose target stands deep in an abomination's cone finds no clear spot in reach and
   stays (`vd.dodge blocked`).
-- Guide tactics left out: Aura Mastery on Crusader Aura (6 s on a 2 min cooldown), Lay on Hands on
-  her (a flat heal of the paladin's own health), stuns on zombies (immune), healers flexing from
-  hybrids (no respec), the 15 s portal re-entry wait (none on this core), the hunter pet parked in
-  her for Beacon and Holy Light (unverified, optional in the video), the sheet's two tank healers,
-  flex healer and second raid healer (the video's one raid healer kept).
+- Two suppresser packs on one half get one Frost Nova post; damage breaks its root.
+- Guide tactics left out: Lay on Hands on her (a flat heal of the paladin's own health; plan
+  decision 119), stuns on zombies (immune), healers flexing from hybrids (no respec), the 15 s
+  portal re-entry wait (none on this core), the sheet's two tank healers, flex healer and second
+  raid healer (the video's one raid healer kept).
 
 ## Test runs
 
@@ -217,23 +253,19 @@ and two at 10.
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
 No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a0320f695`; 25N killed
 twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on `42a171ef9`, all
-clean, never on `6e62e1cd2`. On `6e62e1cd2` 25N lasted a median 8:25: she peaked at 65-95% (80% in
-26 of 30) and the adds overran the raid once its tanks fell (first tank death ~7:40). 25H wiped
-every pull at a median 6:21, peak 55-75%, first tank death ~5:10.
+clean, never on `6e62e1cd2`. With the video guide's tactics on `f1cd37a61` 25N killed 22 of 30,
+6 of 10 clean in each design, a median 7:11 and 3.5 deaths; 25H still wiped every pull, a median
+6:30, her peak a median 65-67.5% per design.
 
-**`--guide` on `6e62e1cd2`** (two 25N, two 25H wipes, before the guide tactics): kill order 58-70%,
-skeleton life 10-12 s, suppressers channelling 1.05-1.36, raid healer 20-24 yd off its stand and
-82-97% of tanks within 40 yd, disc raid healer yes, stack lapses 0-1, hunters chased 5-12% with
-4-8 tank taunts at zombies, no Amplify Magic, Crusader Aura in 0 of 13 paladin dreams, suppressers
-slowed 4-7%; halves and stands not yet traced.
+**`--guide` on `f1cd37a61`** (a 25N kill, a 25H wipe): kill order 97%, skeleton life 10-11 s, raid
+healer on its stand, Amplify Magic and Crusader Aura passing; suppressers channelling 0.59/0.94,
+stack lapses 3/1 (peaks 45/24), hunters chased 40%/32%, suppressers slowed 19%/10%; halves and
+stands untraced (`vd.side` predated the trace). Over all 60 pulls: a median 5 clouds a full bot
+dream at 25N, 4 at 25H; no Frost Nova on a suppresser; 11-22% of Nitro Boosts uses per design with
+the zombie within 13 yd.
 
-**Open** (a pull on `6e62e1cd2`): worm melee ~4-9, the most before the first tank death, its
-killers mostly never attacked behind skeletons, suppressers and zombies; the guide's kill order,
-which puts worms last again with area damage, postdates it, unread. Abomination melee ~4-8, nearly
-all after the first tank death, unmoved by the raid healer's walk to a far tank; zombie ~3 at 25N, where healing threat and taunts keep switching
-them, ~7 at 25H; 25N archmages ~7-13 (Volley, melee) and Lay Waste ~2-3, mostly after 7:00; Gut
-Spray ~1-2; heroic Twisted Nightmares ~1.6-2.6 (on `42a171ef9` portal healers, below the 25-stack
-skip, since removed).
+**Open** (a pull on `f1cd37a61`, 25N/25H): zombie melee 2.3/11.9 (7.3 at 25H on `6e62e1cd2`),
+abomination melee 2.6/9.1, worm melee 3.1/4.7, Gut Spray 0.6/2.2, heroic Twisted Nightmares 1.9.
 
 ## What a trace answers
 
@@ -243,7 +275,7 @@ skip, since removed).
 | `vd.wave` | per bot healer | `pre` while pre-effects show their visual, `open` while a real portal stands, `none` |
 | `vd.healer` | traced map, healer → duty | `1` raid, `2` portal, `0` released |
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
-| `vd.dream` | per bot | The flight rule: `refresh`, `gather`, `cloud`, `human`, `hover`, `descend`, `land`, `none` |
+| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `hover`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
 | `vd.cloud` | the bot that moves the shared cloud | `cloud` and the unit, `none` |
 | `vd.target` | per tank and damage dealer | `skull`, `owned`, the add kind, `none` |
 | `vd.side` | traced map, tank or damage dealer → half | `1` west (+y of her), `2` east |
@@ -252,6 +284,8 @@ skip, since removed).
 | `vd.distract` | per hunter bot | `zombie` while elected to Distracting Shot one, `none` |
 | `vd.kite` | per bot | `ring ccw`, `ring cw`, `reverse`, `blocked`, `none` |
 | `vd.snare` | per non-healer bot | The spell, `none` |
+| `vd.nova` | per bot mage | `walk`, `post`, `cast`, `none` |
+| `vd.pet` | per bot hunter | `park` and the pet, `none` |
 | `vd.dodge` | per bot | `column`, `burst`, `spray`, `blocked`, `none` |
 | `vd.void` | per mana user | `step`, `blocked`, `none` |
 | `vd.interrupt` | per bot | `volley` while elected to kick, `none` |
@@ -261,7 +295,9 @@ skip, since removed).
 | `vd.defensive`, `vd.humancall` | per bot tank; per call | The ladder's cast name, `idle`; the button a human tank was told |
 
 Dream State itself is the `aura` stream (70766), so no probe repeats it; each Column of Frost is a
-3 yd hazard circle for 2.5 s. Notes are change-only per bot.
+3 yd hazard circle for 2.5 s. Notes are change-only per bot. `vd.healer` and `vd.side`, set before
+the trace opens, are restated within 0.5 s of it. Aura Mastery, Frost Nova (no target), Nitro
+Boosts and Holy Light are `cast` rows.
 
 `tools/botobs/bosses/valithria_dreamwalker.py`; its banner names declared keys the pull never wrote,
 and `--summary` adds the first three sections:
@@ -273,6 +309,8 @@ and `--summary` adds the first three sections:
   before, that healer's mana, and the healing the tank took in its last 15 s by duty;
 - `--waves`: per wave, pre and open times, the claiming healers and who entered Dream State;
 - `--dream`: each Dream State window, `vd.dream` per bot and the `vd.cloud` counts;
+- `--vigor`: per Dream State window its bot's stacks in and out, the clouds reaching it (a stack
+  gain inside the window or 1.5 s after), the first and the median gap, the time per flight rule;
 - `--heal`: `vd.healer` per healer;
 - `--mana`: per healer its duty, its casts and their share on her (`cast` rows aimed at her, since
   no `heal` row reaches her), when and how long it sat under 5% mana, and the Innervates it took;
@@ -293,6 +331,9 @@ and `--summary` adds the first three sections:
   an add ahead of it in the kill order stood within 50 yd of her (`ahead`);
 - `--zombies`: kites, snares, kicks, freedom, dodges and void steps per bot;
 - `--push`: the open windows, the lust, Guardian Spirit and Beacon of Light casts, `vd.beacon`;
+- `--nitro`: each bot's Nitro Boosts use with its `vd.kite`, the chasing zombie's yards and speed
+  (nearest snapshot within 1 s) and a zombie kill within 20 s; per zombie kill, boots spent in the
+  3 min before;
 - `--defensives`: tank buttons and human tank calls;
 - `--cheats`: uses in the pull, none of them hers;
 - `--guide`: one line per guide tactic, its measured value and `PASS`, `FAIL` or `n/a` (untested)
@@ -303,7 +344,11 @@ and `--summary` adds the first three sections:
   or less) and abominations first held by their half's tank (75%+); the raid healer's median yards
   from its stand (6 or less) and bot tank samples within 40 yd of it (90%+); every raid-duty healer
   a Penance caster; Emerald Vigor or Twisted Nightmares removals on bots, those within 2 s of a
-  death aside (0), with the peak stacks; zombie chase samples on a hunter (50%+, no bot tank taunt
-  at a zombie), with Distracting Shots and `vd.distract` elections; Amplify Magic on her (by 1:00);
-  paladin bots' Dream State windows with Crusader Aura up 3 s in (80%+); suppressers snared at
-  least once (50%+).
+  death aside (0), with the peak stacks; the median clouds per bot dream lived to 19 s (6+); zombie
+  chase samples on a hunter (50%+, no bot tank taunt at a zombie), with Distracting Shots and
+  `vd.distract` elections; Amplify Magic on her (by 1:00); paladin bots' Dream State windows with
+  Crusader Aura up 3 s in (80%+); bot paladins' Aura Mastery casts, all in Dream State (1+);
+  suppressers snared or novaed at least once (50%+); suppressers within 11 yd of a bot mage's Frost
+  Nova in the nearest snapshot (50%+, n/a without a bot mage); bot Nitro Boosts uses with the zombie
+  within 13 yd (75%+); bot paladins' Holy Lights on the `vd.pet` pet among those on her or it while
+  parked (75%+).

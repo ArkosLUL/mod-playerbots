@@ -11,6 +11,8 @@
 
 #include "ValithriaState.h"
 
+class Pet;
+
 namespace IccValithria
 {
 void AssignHealers(VdState& st, std::vector<Player*> const& members);
@@ -25,6 +27,11 @@ bool GetVdRaidStand(PlayerbotAI* botAI, Position& spot);
 Player* GetVdInnervateTarget(PlayerbotAI* botAI);
 bool IsVdBeaconOnHer(PlayerbotAI* botAI);
 Creature* GetVdBeaconTarget(PlayerbotAI* botAI);
+void AssignPet(VdState& st, std::vector<Player*> const& members);
+Pet* GetVdPetToPark(PlayerbotAI* botAI, Position& spot);
+void ParkVdPet(Pet* pet, Position const& spot);
+void ReleaseVdPets(Player* bot);
+Creature* GetVdParkedPet(PlayerbotAI* botAI);
 }
 
 #endif

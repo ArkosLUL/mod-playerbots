@@ -19,6 +19,18 @@ void AssignSnares(VdState& st, Player* bot, Creature* valithria, std::vector<Pla
 void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignFreedom(VdState& st, std::vector<Player*> const& members);
 void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members);
+void AssignNovas(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members);
+
+enum class VdNova : uint8
+{
+    None,
+    Post,
+    Walk,
+    Cast
+};
+
+VdNova GetVdNova(PlayerbotAI* botAI, Position& spot);
+bool IsVdNovaHeld(PlayerbotAI* botAI);
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell);
 Unit* GetVdDistract(PlayerbotAI* botAI);
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell);

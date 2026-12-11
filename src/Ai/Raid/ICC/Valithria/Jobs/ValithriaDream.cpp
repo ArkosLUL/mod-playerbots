@@ -10,10 +10,10 @@
 #include <cmath>
 #include <iterator>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
@@ -25,12 +25,13 @@ namespace IccValithria
 namespace
 {
 constexpr int32 DESCENT_MS = 3500;
-constexpr int32 REFRESHED_MS = 19000;
-constexpr float GATHER_RANGE = 6.0f;
+constexpr int32 REFRESH_FLOOR_MS = 6000;
 constexpr float CLOUD_ARRIVE = 3.0f;
+constexpr float CLOUD_BURST_RANGE = 15.0f;
 constexpr uint32 CLOUD_POP_MS = 1300;
 constexpr uint32 CLOUD_FORGET_MS = 5000;
 constexpr float LAND_HEIGHT = 1.0f;
+constexpr int32 MASTERY_LEAD_MS = 2000;
 
 Player* LowestGuid(std::vector<Player*> const& players)
 {
@@ -42,23 +43,69 @@ Player* LowestGuid(std::vector<Player*> const& players)
     return lowest;
 }
 
-bool Refreshed(Player* player)
+int32 VigorLeft(Player* player)
 {
-    Aura* dream = player->GetAura(SPELL_DREAM_STATE);
     Aura* vigor = player->GetAura(VigorId(player));
-    return dream && vigor && vigor->GetDuration() - dream->GetDuration() >= REFRESHED_MS;
+    return vigor ? vigor->GetDuration() : 0;
+}
+
+bool NeedsRefresh(Player* player)
+{
+    int32 const left = VigorLeft(player);
+    return left > 0 && left < REFRESH_FLOOR_MS;
+}
+
+Creature* NearestCloud(std::vector<Creature*> const& clouds, Unit* unit)
+{
+    Creature* nearest = nullptr;
+    for (Creature* cloud : clouds)
+        if (!nearest || unit->GetExactDist(cloud) < unit->GetExactDist(nearest))
+            nearest = cloud;
+
+    return nearest;
+}
+
+void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<Creature*> const& clouds, uint32 now)
+{
+    std::unordered_map<ObjectGuid, int32> seen;
+    for (Player* dreamer : dreamers)
+    {
+        int32 const left = VigorLeft(dreamer);
+        seen[dreamer->GetGUID()] = left;
+        auto const before = st.vigorSeen.find(dreamer->GetGUID());
+        if (before == st.vigorSeen.end() || left <= before->second)
+            continue;
+
+        Creature* burst = NearestCloud(clouds, dreamer);
+        if (burst && dreamer->GetExactDist(burst) <= CLOUD_BURST_RANGE)
+            st.popped[burst->GetGUID()] = now;
+    }
+
+    st.vigorSeen.swap(seen);
 }
 }
 
 void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
+    std::vector<Player*> dreamers;
     std::vector<Player*> group;
     for (Player* member : members)
-        if (IsDutyBot(member) && Dreaming(member) && Refreshed(member))
-            group.push_back(member);
+        if (IsDutyBot(member) && Dreaming(member))
+        {
+            dreamers.push_back(member);
+            if (!NeedsRefresh(member))
+                group.push_back(member);
+        }
 
     for (auto itr = st.popped.begin(); itr != st.popped.end();)
         itr = getMSTimeDiff(itr->second, now) > CLOUD_FORGET_MS ? st.popped.erase(itr) : std::next(itr);
+
+    std::vector<Creature*> clouds = Resolve(bot, st.clouds);
+    NoteBursts(st, dreamers, clouds, now);
+    Creature* target = nullptr;
+    for (Creature* cloud : clouds)
+        if (cloud->GetGUID() == st.dreamCloud && !st.popped.count(cloud->GetGUID()))
+            target = cloud;
 
     Player* leader = LowestGuid(group);
     st.dreamLeader = leader ? leader->GetGUID() : ObjectGuid::Empty;
@@ -71,12 +118,6 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
             NoteDerived(bot, "vd.cloud", "none");
         return;
     }
-
-    std::vector<Creature*> clouds = Resolve(bot, st.clouds);
-    Creature* target = nullptr;
-    for (Creature* cloud : clouds)
-        if (cloud->GetGUID() == st.dreamCloud)
-            target = cloud;
 
     if (target && leader->GetExactDist(target) <= CLOUD_ARRIVE)
     {
@@ -150,7 +191,7 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
 
     VdState const* st = VdStateOf(bot);
     std::vector<Creature*> clouds = st ? Resolve(bot, st->clouds) : std::vector<Creature*>();
-    if (st && !Refreshed(bot))
+    if (st && NeedsRefresh(bot))
     {
         Creature* nearest = nullptr;
         for (Creature* cloud : clouds)
@@ -165,16 +206,8 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
             return VdFlight::Refresh;
         }
     }
-    else if (st)
-    {
-        Player* leader = st->dreamLeader.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, st->dreamLeader);
-        if (leader && leader != bot && bot->GetExactDist(leader) > GATHER_RANGE)
-        {
-            dest = leader->GetPosition();
-            NoteDerived(bot, "vd.dream", "gather");
-            return VdFlight::Gather;
-        }
 
+    if (st)
         for (Creature* cloud : clouds)
             if (cloud->GetGUID() == st->dreamCloud)
             {
@@ -182,7 +215,6 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
                 NoteDerived(bot, "vd.dream", "cloud");
                 return VdFlight::Cloud;
             }
-    }
 
     dest = bot->GetPosition();
     NoteDerived(bot, "vd.dream", "hover");
@@ -199,5 +231,21 @@ bool WantsVdDreamAura(PlayerbotAI* botAI)
 {
     return IsVdDreamAuraHeld(botAI) && !botAI->GetBot()->HasAura(SPELL_VD_CRUSADER_AURA) &&
            botAI->CanCastSpell("crusader aura", botAI->GetBot());
+}
+
+bool IsVdDreamMasteryHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsHealer(bot) && IsVdLive(botAI);
+}
+
+bool WantsVdDreamMastery(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsVdDreamAuraHeld(botAI) || !bot->HasAura(SPELL_VD_CRUSADER_AURA, bot->GetGUID()))
+        return false;
+
+    Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
+    return dream && dream->GetDuration() > DESCENT_MS + MASTERY_LEAD_MS && botAI->CanCastSpell("aura mastery", bot);
 }
 }

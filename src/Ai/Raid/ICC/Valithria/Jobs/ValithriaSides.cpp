@@ -76,6 +76,7 @@ void AssignSides(VdState& st, std::vector<Player*> const& members)
             continue;
         }
 
+        st.side.Set(member->GetGUID(), held->second);
         ++byKind[static_cast<uint8>(KindOf(member))][Slot(side)];
         ++byClass[member->getClass()][Slot(side)];
     }

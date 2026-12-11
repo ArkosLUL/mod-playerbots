@@ -611,3 +611,71 @@ mark (25N 26 of 30), 25H zombie melee 7.3/7.5/7.0 a pull and zombie life 18.9/17
 **Questions for the user:** none; round 8's question 1 is answered by decision 53.
 
 **Shared code:** none touched.
+
+## Round guide (no window; video guide folded in on top of `af3983128`)
+
+**Read:** `_guides/text/valithria-dreamwalker.video.md` with its sheet map
+(`img/sheet/valithria-dreamwalker/positions.png`) and the guide review's Valithria section; the boss
+doc; the core script for suppressers (passive, channel only standing in her melee reach), zombies
+(Acid Burst interruptible, stun immune) and Crusader Aura's flight speed (`Unit::UpdateSpeed`).
+Baseline `--guide` on `631_293_…1796728193`, `631_294_…1796728206` (25N) and `631_357_…1796728696`,
+`631_358_…1796728699` (25H), all wipes on `6e62e1cd2`.
+
+**Tactics changed:**
+
+- Kill order skeleton 0, suppresser 1, archmage 2, zombie 3, abomination and worm 4 (`TierOf`).
+- Halves (`ValithriaSides.cpp`, `vd.side`): bot tanks and damage dealers split by kind, then class,
+  kept once set; each add's half is its first-seen y against hers. The resolver ranks (kind, other
+  half, distance to her) and keeps the current pick while its kind and half match the best.
+- Tank stands at her ±18 yd in y (`icc valithria tank stand`, `vd.stand`): walked to while holding
+  the abomination or idle, once 6 yd off, unless dreaming, kiting or in a hazard. Abominations go
+  to a free tank of their half first.
+- Raid healer: a discipline priest first in the split; stands 5 yd from her toward the entrance
+  (`icc valithria raid stand`), its generic reach heal blocked; it no longer walks to far tanks.
+- Portal healers take every wave on heroic too (stack cap removed).
+- Zombies: a bot hunter Distracting Shots each zombie chasing a non-hunter (`icc valithria distract`,
+  `vd.distract`); `GetVdTankTaunt` no longer taunts zombies.
+- Snares cover suppressers still walking in, one unit per bot, Avenger's Shield on suppressers only.
+- Amplify Magic on her by the lowest-guid able mage (`icc valithria amplify`).
+- Crusader Aura for a paladin dreamer (`icc valithria dream aura`), its other auras and the ICC
+  resistance-aura raise held while it dreams.
+
+**Answers replaced:** plan decision 53 (kill order), which had replaced 10's suppresser clause, 25,
+31 and 37. Decision 10's one raid healer stays, the guide agreeing.
+
+**Dead code removed:** `HurtTankOutOfReach` and `GetVdTankToReach` (round 8's walk) and the heal
+action's walk to a tank; `NightmareStacks` and `VD_NIGHTMARE_STACK_CAP`; `GetVdTankTaunt`'s zombie
+branch; `GetVdZombieToSnare` became `GetVdSnareTarget` for both kinds. Coverage over the newest
+traces showed no dead node.
+
+**Baseline `--guide` on `6e62e1cd2`** (25N 293, 294; 25H 357, 358):
+
+| Line | 25N | 25H | Threshold |
+|---|---|---|---|
+| kill order | 68%, 70% | 58%, 66% | 75%+ |
+| skeleton life | 10.3, 11.5 s | 9.7, 11.0 s | 20 s or less |
+| suppressers on her | 1.36, 1.19 | 1.07, 1.05 | 0.5 or less |
+| halves, own half, tank stand, abomination half | n/a | n/a | traced from this round |
+| raid healer stand | 21.1, 20.0 yd | 24.2, 20.9 yd | 6 yd or less |
+| raid healer reach | 91%, 82% | 85%, 97% | 90%+ |
+| raid healer disc | pass | pass | Penance caster |
+| stacks kept | 1, 1 lapse (peaks 48, 49) | 0, 1 (peaks 25, 20) | 0 lapses |
+| hunters on zombies | 9%, 10%; 8, 5 taunts | 12%, 5%; 4, 5 taunts | 50%+, 0 taunts |
+| amplify magic | never | never | by 1:00 |
+| dream aura | n/a, 0 of 9 | n/a, 0 of 4 | 80%+ |
+| suppressers slowed | 4%, 7% | 5%, 7% | 50%+ |
+
+**Next window's `--guide` should show:** every line at its threshold. Most telling: `halves` PASS
+with `own half` 80%+, `tank stand` 8 yd or less, `raid healer stand` 6 yd or less with reach 90%+,
+`hunters on zombies` 50%+ with 0 taunts, `amplify magic` PASS, `dream aura` 80%+, `suppressers
+slowed` 50%+ and `suppressers on her` down from 1.05-1.36. Deaths to watch against `6e62e1cd2`:
+worm melee (173/183), Volley and archmage melee (151+156 / 85+45), zombie melee (91/218), Twisted
+Nightmares (63).
+
+**Navprobe before the merge:** west tank stand (4203.65, 2501.89, 364.87), east tank stand (4203.65,
+2465.89, 364.87), raid healer stand (4208.65, 2483.89, 364.87).
+
+**Questions for the user:** the hunter pet Beacon trick, in State.
+
+**Shared code:** none in `src`; `docs/raids/icecrown-citadel/README.md` lists the new nodes, `vd.side`
+and the hunters' zombie job.

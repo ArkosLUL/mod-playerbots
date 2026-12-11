@@ -7,6 +7,7 @@
 #include "ValithriaControl.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <tuple>
 #include <unordered_map>
@@ -24,11 +25,13 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ValithriaHazards.h"
 #include "ValithriaKite.h"
+#include "ValithriaSides.h"
 
 namespace IccValithria
 {
@@ -62,6 +65,11 @@ constexpr Snare SNARES[] = {{"chains of ice", 20.0f, true},
                             {"frost shock", 20.0f, true},
                             {"avenger's shield", 30.0f, false}};
 constexpr float SNARE_MAX_RANGE = 30.0f;
+
+constexpr float NOVA_RING = 28.0f;
+constexpr float NOVA_REACH = 9.0f;
+constexpr float NOVA_PACK = 20.0f;
+constexpr float NOVA_PARK = 2.0f;
 
 using IcecrownHelpers::CanPayFor;
 
@@ -202,6 +210,60 @@ bool ReadyDistract(Player* member, Creature* zombie)
     return info && CanPayFor(member, info) &&
            member->IsWithinCombatRange(zombie, member->GetSpellMaxRangeForTarget(zombie, info)) &&
            member->IsWithinLOSInMap(zombie) && memberAI->CanCastSpell(spellId, zombie);
+}
+
+bool NovaReady(Player* member)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || member->getClass() != CLASS_MAGE)
+        return false;
+
+    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost nova")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+           CanPayFor(member, info);
+}
+
+bool Inbound(Creature* valithria, Creature* suppresser)
+{
+    return suppresser->IsAlive() && !suppresser->IsWithinMeleeRange(valithria) &&
+           !suppresser->HasAuraType(SPELL_AURA_MOD_ROOT) &&
+           valithria->GetExactDist2d(suppresser) > NOVA_RING - NOVA_REACH;
+}
+
+bool NovaDue(VdState const& st, Player* mage, Creature* valithria, int8 side)
+{
+    bool any = false;
+    bool all = true;
+    bool passing = false;
+    for (Creature* suppresser : Resolve(mage, st.suppressers))
+    {
+        if (AddSideOf(st, suppresser->GetGUID()) != side || !Inbound(valithria, suppresser) ||
+            mage->GetExactDist2d(suppresser) > NOVA_PACK)
+            continue;
+
+        bool const inReach = mage->GetExactDist2d(suppresser) <= NOVA_REACH;
+        any = any || inReach;
+        all = all && inReach;
+        passing = passing || (inReach && valithria->GetExactDist2d(suppresser) <= valithria->GetExactDist2d(mage));
+    }
+
+    return any && (all || passing);
+}
+
+char const* NovaLabel(VdNova nova)
+{
+    switch (nova)
+    {
+        case VdNova::Cast:
+            return "cast";
+        case VdNova::Walk:
+            return "walk";
+        case VdNova::Post:
+            return "post";
+        default:
+            return "none";
+    }
 }
 
 Freedom const* ReadyFreedom(Player* member, Player* kiter)
@@ -370,6 +432,77 @@ void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& membe
         if (best)
             st.distract[best->GetGUID()] = zombie->GetGUID();
     }
+}
+
+void AssignNovas(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members)
+{
+    st.novas.clear();
+    std::vector<Creature*> const suppressers = Resolve(bot, st.suppressers);
+    for (int8 side : {VD_WEST, VD_EAST})
+    {
+        Creature* lead = nullptr;
+        for (Creature* suppresser : suppressers)
+            if (AddSideOf(st, suppresser->GetGUID()) == side && Inbound(valithria, suppresser) &&
+                (!lead || valithria->GetExactDist2d(suppresser) < valithria->GetExactDist2d(lead)))
+                lead = suppresser;
+
+        if (!lead)
+            continue;
+
+        Player* mage = nullptr;
+        for (Player* member : members)
+            if (member->getClass() == CLASS_MAGE && IsDutyBot(member) && SideOf(st, member->GetGUID()) == side &&
+                !Dreaming(member) && !Kiting(st, member) && NovaReady(member) &&
+                (!mage || member->GetGUID() < mage->GetGUID()))
+                mage = member;
+
+        if (mage)
+            st.novas[mage->GetGUID()] = lead->GetGUID();
+    }
+}
+
+VdNova GetVdNova(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_MAGE || !IsDutyBot(bot))
+        return VdNova::None;
+
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Creature* lead = nullptr;
+    if (st)
+    {
+        auto const itr = st->novas.find(bot->GetGUID());
+        if (itr != st->novas.end())
+            lead = bot->GetMap()->GetCreature(itr->second);
+    }
+
+    if (!lead || !lead->IsAlive())
+    {
+        NoteDerived(bot, "vd.nova", "none");
+        return VdNova::None;
+    }
+
+    float const angle = valithria->GetAngle(lead);
+    spot.Relocate(valithria->GetPositionX() + NOVA_RING * std::cos(angle),
+                  valithria->GetPositionY() + NOVA_RING * std::sin(angle), valithria->GetPositionZ());
+
+    VdNova nova = VdNova::Post;
+    if (NovaDue(*st, bot, valithria, AddSideOf(*st, lead->GetGUID())))
+        nova = VdNova::Cast;
+    else if (SpotInHazard(*st, bot, spot))
+        nova = VdNova::None;
+    else if (bot->GetExactDist2d(spot) > NOVA_PARK)
+        nova = VdNova::Walk;
+
+    NoteDerived(bot, "vd.nova", NovaLabel(nova));
+    return nova;
+}
+
+bool IsVdNovaHeld(PlayerbotAI* botAI)
+{
+    Position spot;
+    return GetVdNova(botAI, spot) != VdNova::None;
 }
 
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell)

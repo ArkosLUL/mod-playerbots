@@ -40,9 +40,12 @@ LUMEN = 7403    # healer, heals the raid until the second wave
 SHIV = 7404     # melee
 ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
+FROST = 7408
+PET = CREATURE | 911
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 2, 0), (MEND, "Mend", "heal", 2, 0), (LUMEN, "Lumen", "heal", 5, 0),
-          (SHIV, "Shiv", "melee", 4, 0), (ARCANE, "Arcane", "ranged", 3, 0), (ARKOS, "Arkos", "heal", 5, 1))
+          (SHIV, "Shiv", "melee", 4, 0), (ARCANE, "Arcane", "ranged", 3, 0), (ARKOS, "Arkos", "heal", 5, 1),
+          (FROST, "Frost", "ranged", 8, 0))
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
@@ -178,6 +181,8 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(1000, ARCANE, "vd.distract", "none"),
         note(30500, ARCANE, "vd.distract", "zombie"),
         note(31500, ARCANE, "vd.distract", "none"),
+        note(1000, ARCANE, "vd.pet", "none"),
+        note(1000, FROST, "vd.nova", "none"),
         {"t": 5100, "e": "cast", "s": LUMEN, "sp": 53563, "tgt": VALITHRIA, "tr": 1},
         # The push opens once the second wave is out; Arcane lusts, Mend and Arkos put Guardian Spirit on her.
         note(200000, MEND, "vd.push", "closed"),
@@ -297,6 +302,82 @@ class Dream(unittest.TestCase):
             "    Mend            refresh 1, human 1, descend 1, none 1\n"
             "\n"
             "  vd.cloud: cloud 2, none 1\n"))
+
+
+def vigor_pull() -> list[dict]:
+    """Mend carries 2 stacks in, gains 3 inside its dream and one in the landing slack; the gain at 1:30
+    is outside any dream."""
+    records = pull()
+    return records[:-1] + [
+        vigor(30000, MEND, 2),
+        vigor(63000, MEND, 3),
+        vigor(65000, MEND, 4),
+        vigor(67500, MEND, 5),
+        vigor(82500, MEND, 6),
+        vigor(90000, MEND, 7),
+        records[-1],
+    ]
+
+
+class Vigor(unittest.TestCase):
+    def test_gains_inside_each_window_and_time_per_rule(self):
+        rows = vd.dream_gains(load(vigor_pull()))
+        mend = next(row for row in rows if row["bot"] == MEND)
+        self.assertEqual((mend["entry"], mend["exit"], mend["gains"]), (2, 6, [1500, 3500, 6000, 21000]))
+        self.assertEqual(dict(mend["rules"]), {"refresh": 500, "human": 15900, "descend": 3500})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_vigor, load(vigor_pull())), (
+            "VIGOR\n"
+            "  3 Dream State window(s); clouds reaching a dreamer per window: median 4, 4 in all\n"
+            "\n"
+            "      entered  bot              in  out  got    1st    gap  seconds per flight rule\n"
+            "     1:01.500  Mend              2    6    4    1.5    2.5  refresh 0.5, human 15.9, descend 3.5\n"
+            "     1:02.000  Arkos             0    0    0      -      -  -\n"
+            "     1:47.500  Lumen             0    0    0      -      -  refresh 0.9, cloud 191.5  died\n"))
+
+    def test_a_full_dream_counts_toward_the_guide(self):
+        self.assertEqual(vd.clouds_per_dream(load(vigor_pull())), {"windows": 1, "median": 4})
+
+
+def nitro_pull() -> list[dict]:
+    """Shiv spends its boots with its zombie 30 yd off; Arcane spends them on a kite leg 7 yd ahead of a
+    zombie running 8 yd/s, which still kills it."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap"]
+    return kept[:-1] + [
+        snap(20000, row(ZOMBIE, 0, 0, target=SHIV), row(SHIV, 0, 30)),
+        cast(20000, SHIV, 55004, SHIV),
+        snap(41000, row(ZOMBIE, 0, 0, target=ARCANE), row(ARCANE, 0, 6)),
+        snap(41250, row(ZOMBIE, 0, 2, target=ARCANE), row(ARCANE, 0, 9)),
+        cast(41200, ARCANE, 55004, ARCANE),
+        kept[-1],
+    ]
+
+
+class Nitro(unittest.TestCase):
+    def test_uses_read_the_kite_and_the_chasing_zombie(self):
+        rows = vd.nitro_uses(load(nitro_pull()))
+        self.assertEqual([(row["bot"], row["kite"], row["yards"], row["speed"], row["died"]) for row in rows],
+                         [(SHIV, "none", 30.0, 0.0, False), (ARCANE, "ring ccw", 7.0, 8.0, True)])
+
+    def test_a_zombie_kill_with_boots_spent(self):
+        kills = vd.zombie_kill_boots(load(nitro_pull()))
+        self.assertEqual([(kill["bot"], kill["last"], kill["spent"]) for kill in kills], [(ARCANE, 41200, True)])
+
+    def test_close_share_for_the_guide(self):
+        self.assertEqual(vd.nitro_close(load(nitro_pull())), {"uses": 2, "close": 0.5})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_nitro, load(nitro_pull())), (
+            "NITRO\n"
+            "  2 Nitro Boosts use(s) by 2 bot(s); on a kite 1, with its zombie within 13 yd 1; "
+            "zombie melee killed 1 of them within 20 s\n"
+            "\n"
+            "         when  bot             role    kite       yards  yd/s  died\n"
+            "     0:20.000  Shiv            melee   none        30.0   0.0  -\n"
+            "     0:41.200  Arcane          ranged  ring ccw     7.0   8.0  yes\n"
+            "\n"
+            "  zombie melee killed 1 bot(s); boots spent in the 3 min before: 1, of them by a boot wearer 1\n"))
 
 
 class Heal(unittest.TestCase):
@@ -695,7 +776,10 @@ def guide_pull() -> list[dict]:
         snap(10000, row(SKELETON, 0, 10), row(SUPPRESSER1, 0, -10, casting=70588),
              row(SHIV, 0, 8, target=SKELETON), row(ARCANE, 0, -20, target=SUPPRESSER1)),
         snap(11000, row(SKELETON, 0, 10, hp=0.0), row(SUPPRESSER1, 0, -10, casting=70588), row(SUPPRESSER2, 0, 12),
-             row(SHIV, 0, 8, target=SUPPRESSER1), row(ARCANE, 0, -20, target=SUPPRESSER1)),
+             row(SHIV, 0, 8, target=SUPPRESSER1), row(ARCANE, 0, -20, target=SUPPRESSER1),
+             row(FROST, 0, 20, target=SUPPRESSER2)),
+        cast(11100, FROST, 42917, FROST),
+        cast(63000, MEND, 31821, MEND),
         snap(20000, row(ABOMINATION, 0, 20, target=BULWARK), row(BULWARK, 0, 21), row(TOWER, 0, -18),
              row(LUMEN, 5, 2)),
         snap(30000, row(ZOMBIE, 0, 0, target=ARCANE)),
@@ -717,7 +801,7 @@ def guide_pull() -> list[dict]:
 
 class Guide(unittest.TestCase):
     def test_picks_score_the_kill_order_and_the_own_half(self):
-        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.75, "order_n": 4, "side": 0.75, "side_n": 4})
+        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.8, "order_n": 5, "side": 0.75, "side_n": 4})
 
     def test_halves_count_each_role_by_its_last_side(self):
         sides = vd.halves(load(guide_pull()))
@@ -742,7 +826,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: PASS or FAIL against the threshold in brackets, n/a when the pull never tested it\n"
             "\n"
-            "    kill order            PASS  75% of 4 damage dealer add samples on the first kind left  [>= 75%]\n"
+            "    kill order            PASS  80% of 5 damage dealer add samples on the first kind left  [>= 75%]\n"
             "    skeleton life         PASS  median 5.0s  [<= 20 s]\n"
             "    suppressers on her    PASS  mean 0.33 channelling  [<= 0.5]\n"
             "    halves                PASS  west tank 1, melee 1; east tank 1, ranged 1  "
@@ -754,11 +838,39 @@ class Guide(unittest.TestCase):
             "    raid healer reach     PASS  100% of tank samples within 40 yd  [>= 90%]\n"
             "    raid healer disc      PASS  Lumen  [casts Penance]\n"
             "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
+            "    stacks per dream      FAIL  median 1 cloud(s) over 1 full bot dream(s)  [>= 6]\n"
             "    hunters on zombies    FAIL  50% of 2 chase samples, 1 Distracting Shot(s), 1 election(s), "
             "1 tank taunt(s)  [>= 50%, 0 taunts]\n"
             "    amplify magic         PASS  on her at 0:45.000  [by 1:00]\n"
             "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%, up 3 s in]\n"
-            "    suppressers slowed    PASS  50% of 2 snared at least once  [>= 50%]\n"))
+            "    dream mastery         PASS  1 of 1 Aura Mastery cast(s) in Dream State, 1 paladin dream window(s)  "
+            "[>= 1, all in Dream State]\n"
+            "    suppressers slowed    PASS  100% of 2 snared or novaed at least once  [>= 50%]\n"
+            "    suppressers novaed    PASS  50% of 2 within 11 yd of 1 bot Frost Nova(s)  [>= 50%]\n"
+            "    nitro close           n/a   - of 0 bot use(s) with the zombie within 13 yd  [>= 75%]\n"
+            "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
+
+    def test_a_frost_nova_reaches_the_suppressers_near_its_caster(self):
+        found = vd.suppressers_novaed(load(guide_pull()))
+        self.assertEqual((found["seen"], found["casts"], found["hit"], found["novaed"]), (2, 1, {SUPPRESSER2}, 0.5))
+
+    def test_no_bot_mage_reads_na(self):
+        records = guide_pull()
+        records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != FROST])
+        self.assertIsNone(vd.suppressers_novaed(load(records))["novaed"])
+
+    def test_aura_mastery_outside_dream_state_fails(self):
+        records = [dict(rec, t=90000) if rec.get("sp") == vd.AURA_MASTERY else rec for rec in guide_pull()]
+        lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
+        self.assertEqual(vd.dream_masteries(load(records)), {"windows": 1, "casts": 1, "inside": 0})
+        self.assertEqual(lines["dream mastery"], "FAIL")
+
+    def test_pet_heals_count_holy_lights_while_parked(self):
+        records = guide_pull()
+        records[-1:-1] = [unit(PET, 6, "Worm"), note(1500, ARCANE, "vd.pet", f"park {PET}"),
+                          note(13000, ARCANE, "vd.pet", "none"), cast(11500, MEND, 48782, PET),
+                          cast(11800, MEND, 48782, PET), cast(14000, MEND, 48782, PET)]
+        self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 4, "pet": 0.5})
 
     def test_an_untested_pull_reads_na(self):
         records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]

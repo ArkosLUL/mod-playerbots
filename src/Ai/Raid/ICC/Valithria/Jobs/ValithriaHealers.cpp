@@ -7,15 +7,22 @@
 #include "ValithriaHealers.h"
 
 #include <algorithm>
+#include <string>
 #include <tuple>
 #include <vector>
 
 #include "AiFactory.h"
+#include "CharmInfo.h"
 #include "Creature.h"
+#include "DBCStores.h"
 #include "ICCSharedHelpers.h"
+#include "MotionMaster.h"
 #include "ObjectAccessor.h"
+#include "Pet.h"
+#include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
@@ -47,7 +54,54 @@ constexpr float INNERVATE_MANA_PCT = 60.0f;
 
 constexpr float RAID_STAND_SLACK = 5.0f;
 
+constexpr float PET_PARK_OFFSET = 2.0f;
+constexpr float PET_PARKED = 3.0f;
+constexpr int32 PET_TENACITY = 1;
+constexpr float HOLY_LIGHT_RANGE = 40.0f;
+
 using IcecrownHelpers::IsHeroic;
+
+Pet* LivePet(Player* hunter)
+{
+    Pet* pet = hunter->getClass() == CLASS_HUNTER ? hunter->GetPet() : nullptr;
+    return pet && pet->IsAlive() && pet->IsInWorld() && pet->GetCharmInfo() ? pet : nullptr;
+}
+
+bool Tenacity(Pet* pet)
+{
+    CreatureFamilyEntry const* family = sCreatureFamilyStore.LookupEntry(pet->GetCreatureTemplate()->family);
+    return family && family->petTalentType == PET_TENACITY;
+}
+
+Position PetPark(float x, float y, float z) { return Position(x + PET_PARK_OFFSET, y, z); }
+
+Position PetPark(Creature* valithria)
+{
+    return PetPark(valithria->GetPositionX(), valithria->GetPositionY(), valithria->GetPositionZ());
+}
+
+bool PetOnPark(Pet* pet, Position const& spot)
+{
+    CharmInfo* charmInfo = pet->GetCharmInfo();
+    if (!pet->HasReactState(REACT_PASSIVE) || !charmInfo->HasCommandState(COMMAND_STAY))
+        return false;
+
+    return pet->GetExactDist2d(spot) <= PET_PARKED ||
+           (charmInfo->IsReturning() && pet->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE);
+}
+
+ReactStates DefaultReact()
+{
+    switch (sPlayerbotAIConfig.DefaultPetStance)
+    {
+        case 0:
+            return REACT_PASSIVE;
+        case 2:
+            return REACT_AGGRESSIVE;
+        default:
+            return REACT_DEFENSIVE;
+    }
+}
 
 bool DiscPriest(Player* member)
 {
@@ -125,12 +179,7 @@ void AssignHealers(VdState& st, std::vector<Player*> const& members)
         st.healer.erase(guid);
 
     for (size_t i = 0; i < healers.size(); ++i)
-    {
-        uint8 const duty = i < raid ? HEALER_RAID : HEALER_PORTAL;
-        auto const itr = st.healer.find(healers[i]->GetGUID());
-        if (itr == st.healer.end() || itr->second != duty)
-            st.healer[healers[i]->GetGUID()] = duty;
-    }
+        st.healer.Set(healers[i]->GetGUID(), i < raid ? HEALER_RAID : HEALER_PORTAL);
 }
 
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members)
@@ -320,7 +369,105 @@ bool IsVdBeaconOnHer(PlayerbotAI* botAI)
         return false;
 
     auto const duty = st->healer.find(bot->GetGUID());
-    return duty != st->healer.end() && (duty->second == HEALER_RAID || IsHeroic(bot));
+    return duty != st->healer.end() && (duty->second == HEALER_RAID || IsHeroic(bot) || !st->petHunter.IsEmpty());
+}
+
+void AssignPet(VdState& st, std::vector<Player*> const& members)
+{
+    bool const paladin = std::any_of(members.begin(), members.end(),
+                                     [](Player* member)
+                                     {
+                                         return member->getClass() == CLASS_PALADIN && IsHealer(member) &&
+                                                member->IsAlive();
+                                     });
+
+    Player* hunter = nullptr;
+    for (Player* member : members)
+    {
+        Pet* pet = paladin && IsDutyBot(member) ? LivePet(member) : nullptr;
+        if (pet && (!hunter || std::make_tuple(!Tenacity(pet), member->GetGUID()) <
+                                   std::make_tuple(!Tenacity(LivePet(hunter)), hunter->GetGUID())))
+            hunter = member;
+    }
+
+    st.petHunter = hunter ? hunter->GetGUID() : ObjectGuid::Empty;
+}
+
+Pet* GetVdPetToPark(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_HUNTER || !IsDutyBot(bot))
+        return nullptr;
+
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Pet* pet = st && st->petHunter == bot->GetGUID() ? LivePet(bot) : nullptr;
+    NoteDerived(bot, "vd.pet", pet ? "park " + RaidObs::DescribeAssignment(pet->GetGUID()) : std::string("none"));
+    if (!pet)
+        return nullptr;
+
+    spot = PetPark(valithria);
+    return PetOnPark(pet, spot) ? nullptr : pet;
+}
+
+void ParkVdPet(Pet* pet, Position const& spot)
+{
+    CharmInfo* charmInfo = pet->GetCharmInfo();
+    pet->AttackStop();
+    pet->CastStop();
+    pet->SetReactState(REACT_PASSIVE);
+    charmInfo->SetPlayerReactState(REACT_PASSIVE);
+    charmInfo->SetCommandState(COMMAND_STAY);
+    charmInfo->SetIsCommandAttack(false);
+    charmInfo->SetIsCommandFollow(false);
+    charmInfo->SetIsFollowing(false);
+    charmInfo->SetIsAtStay(false);
+    charmInfo->SetIsReturning(true);
+    pet->GetMotionMaster()->Clear(false);
+    // point id must be the pet's guid counter or PetAI never marks it at stay
+    pet->GetMotionMaster()->MovePoint(pet->GetGUID().GetCounter(), spot.GetPositionX(), spot.GetPositionY(),
+                                      spot.GetPositionZ());
+}
+
+void ReleaseVdPets(Player* bot)
+{
+    Position const spot = PetPark(VD_HOME_X, VD_HOME_Y, bot->GetPositionZ());
+    for (Player* member : MembersOnMap(bot))
+    {
+        Pet* pet = IsDutyBot(member) ? LivePet(member) : nullptr;
+        if (!pet || !pet->HasReactState(REACT_PASSIVE) || !pet->GetCharmInfo()->HasCommandState(COMMAND_STAY) ||
+            pet->GetExactDist2d(spot) > PET_PARKED)
+            continue;
+
+        CharmInfo* charmInfo = pet->GetCharmInfo();
+        ReactStates const react = DefaultReact();
+        pet->SetReactState(react);
+        charmInfo->SetPlayerReactState(react);
+        charmInfo->SetCommandState(COMMAND_FOLLOW);
+        charmInfo->SetIsCommandAttack(false);
+        charmInfo->SetIsAtStay(false);
+        charmInfo->SetIsReturning(true);
+        charmInfo->SetIsCommandFollow(true);
+        charmInfo->SetIsFollowing(false);
+        charmInfo->RemoveStayPosition();
+        pet->GetMotionMaster()->MoveFollow(member, PET_FOLLOW_DIST, pet->GetFollowAngle());
+    }
+}
+
+Creature* GetVdParkedPet(PlayerbotAI* botAI)
+{
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    if (!st || st->petHunter.IsEmpty() || !valithria->HasAura(SPELL_VD_BEACON_OF_LIGHT, bot->GetGUID()))
+        return nullptr;
+
+    Player* hunter = ObjectAccessor::GetPlayer(*bot, st->petHunter);
+    Pet* pet = hunter ? LivePet(hunter) : nullptr;
+    return pet && pet->GetExactDist2d(PetPark(valithria)) <= PET_PARKED &&
+                   bot->IsWithinDistInMap(pet, HOLY_LIGHT_RANGE) && bot->IsWithinLOSInMap(pet)
+               ? pet
+               : nullptr;
 }
 
 Creature* GetVdBeaconTarget(PlayerbotAI* botAI)

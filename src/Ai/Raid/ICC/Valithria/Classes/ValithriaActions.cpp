@@ -46,13 +46,14 @@ struct Heal
 {
     char const* spell;
     uint8 keep;
+    bool viaPet = false;
 };
 
 constexpr Heal DRUID_HEALS[] = {{"lifebloom", 3},   {"rejuvenation", 1}, {"regrowth", 1},
                                 {"wild growth", 0}, {"nourish", 0},      {"healing touch", 0}};
 constexpr Heal PRIEST_HEALS[] = {{"renew", 1}, {"penance", 0}, {"greater heal", 0}, {"flash heal", 0}};
 constexpr Heal SHAMAN_HEALS[] = {{"riptide", 1}, {"healing wave", 0}, {"lesser healing wave", 0}};
-constexpr Heal PALADIN_HEALS[] = {{"holy shock", 0}, {"holy light", 0}, {"flash of light", 0}};
+constexpr Heal PALADIN_HEALS[] = {{"holy shock", 0}, {"holy light", 0, true}, {"flash of light", 0}};
 }
 
 Position const* IccVdWalkAction::WalkInFlight()
@@ -118,14 +119,17 @@ bool IccValithriaKiteAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (IsVdNitroDue(botAI))
+    {
+        // drop the cast before the boots, they refuse a casting bot
+        if (bot->IsNonMeleeSpellCast(false))
+            bot->InterruptNonMeleeSpells(true);
+        EncounterHelpers::UseNitroBoosts(bot);
+    }
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(leg) <= REAIM)
             return true;
-
-    // drop the cast before the boots, they refuse a casting bot
-    if (bot->IsNonMeleeSpellCast(false))
-        bot->InterruptNonMeleeSpells(true);
-    EncounterHelpers::UseNitroBoosts(bot);
 
     return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
 }
@@ -275,6 +279,45 @@ bool IccValithriaDreamAuraAction::Execute(Event /*event*/)
     return WantsVdDreamAura(botAI) && botAI->CastSpell("crusader aura", bot);
 }
 
+bool IccValithriaDreamMasteryAction::Execute(Event /*event*/)
+{
+    return WantsVdDreamMastery(botAI) && botAI->CastSpell("aura mastery", bot);
+}
+
+bool IccValithriaNovaAction::Execute(Event /*event*/)
+{
+    Position spot;
+    switch (GetVdNova(botAI, spot))
+    {
+        case VdNova::Cast:
+            DropWalk();
+            if (bot->IsNonMeleeSpellCast(false))
+                bot->InterruptNonMeleeSpells(false);
+
+            return botAI->CastSpell("frost nova", bot);
+        case VdNova::Walk:
+            if (Position const* inFlight = WalkInFlight())
+                if (inFlight->GetExactDist2d(spot) <= REAIM)
+                    return true;
+
+            return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+        default:
+            DropWalk();
+            return false;
+    }
+}
+
+bool IccValithriaPetAction::Execute(Event /*event*/)
+{
+    Position spot;
+    Pet* pet = GetVdPetToPark(botAI, spot);
+    if (!pet)
+        return false;
+
+    ParkVdPet(pet, spot);
+    return true;
+}
+
 bool IccValithriaTankStandAction::Execute(Event /*event*/)
 {
     Position spot;
@@ -418,6 +461,7 @@ bool IccValithriaHealAction::CastHeal(Creature* valithria)
             return false;
     }
 
+    Creature* pet = bot->getClass() == CLASS_PALADIN ? GetVdParkedPet(botAI) : nullptr;
     for (Heal const* heal = begin; heal != end; ++heal)
     {
         if (heal->keep)
@@ -425,8 +469,9 @@ bool IccValithriaHealAction::CastHeal(Creature* valithria)
                 if (hot->GetStackAmount() >= heal->keep && hot->GetDuration() > HOT_REFRESH_MS)
                     continue;
 
-        if (botAI->CanCastSpell(heal->spell, valithria))
-            return botAI->CastSpell(heal->spell, valithria);
+        Creature* target = heal->viaPet && pet ? pet : valithria;
+        if (botAI->CanCastSpell(heal->spell, target))
+            return botAI->CastSpell(heal->spell, target);
     }
 
     return false;
