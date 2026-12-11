@@ -37,9 +37,13 @@ all answered in decisions 63-97, no lane launched yet; then the extra
 batch of every tactic a lane left out or kept different on its own judgment,
 rows in each lane's tactic table, since the user disagrees with some, in
 three parts of 10, the last ending with one line of server impossibilities):
-parts 1 (Marrowgar, Deathwhisper, Saurfang, Festergut) and 2 (Rotface,
-Putricide, council) answered in decisions 98-114, part 3 (Blood-Queen,
-Valithria, Sindragosa, Lich King) open.
+all three parts answered in decisions 98-119 but five the user asked to
+have explained: Sindragosa's far-side balcony, AoE on Saurfang's beasts,
+Putricide tanked far from his table in phase 3, walking the Lich King to the
+edge before 70% and 40% (he walks back to the center passive and attackable,
+`boss_the_lich_king.cpp:775-790`), Darnavan (he does spawn: the instance
+rolls the weekly quest when DC marks Marrowgar done, and he showed in 8 of 30
+pulls at 25N and at 25H on `f1cd37a61`).
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -437,6 +441,27 @@ which rewrote them after those docs were written.
     Valithria, 26 at 25N Lich King, 6-7 at Deathwhisper, 5 at Putricide,
     none at Marrowgar, Festergut, Rotface or the council; about three in
     four pool members wear them.
+115. **Valithria dream speed** (2026-12-11): the dreaming paladin puts Aura
+    Mastery on Crusader Aura for more flying speed, more clouds (decision
+    82).
+116. **Valithria suppresser Frost Nova** (2026-12-11): each half's mage
+    stands on its side's suppresser path and Frost Novas them as they pass.
+    On `f1cd37a61` the suppresser slow check passed in 1 of 60 pulls.
+117. **Sindragosa phase 2 tombs** (2026-12-11): the sheet's six tombs on the
+    stairs, two columns of three 10 yd apart, replacing the video's pairs at
+    the stair foot; spots navprobed first.
+118. **Sindragosa spare Aura Mastery** (2026-12-11): in phase 3 one more Aura
+    Mastery fires when the raid's health drops below a line the lane sets.
+119. **Lane choices kept, part 3** (2026-12-11): no Lay on Hands on Valithria;
+    Sindragosa's damage-dealer carriers take the free spot nearest the raid
+    (revisited later); the Lich King's loose center stack (13 spots 6 yd
+    apart) and Soul Reaper covers (an external plus the tank's own button, no
+    Hand of Salvation); Blood-Queen's Pact spot and spread spots instead of
+    the sheet's marker and rings (revisited later); and left out as server
+    facts or real-player only: Marrowgar immunities against spikes, Bone
+    Storm bleed and stamina gear, dotting Putricide's green ooze, Valithria
+    zombie stuns, Corrosion, a portal lockout and respecs, voice calls, the
+    bite macro, WeakAuras, weekly quests.
 
 ## Facts
 
