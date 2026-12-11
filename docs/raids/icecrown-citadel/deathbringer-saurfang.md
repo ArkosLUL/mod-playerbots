@@ -1,9 +1,11 @@
 # Deathbringer Saurfang
 
 Boss id 3, slug `deathbringer-saurfang`, prefix `dbs.`. Code: stem `Saurfang`
-(`src/Ai/Raid/ICC/Saurfang/`); nodes `icc dbs` rune swap, rune yield, beast taunt, shadowfury, beast
-control, mark heal, protect, raid cover, righteous fury, tank defensive, mark defensive, target, stand;
-multipliers `icc dbs area damage`, `icc dbs beacon duty`. Raid conventions: [README.md](README.md). Core:
+(`src/Ai/Raid/ICC/Saurfang/`); nodes `icc dbs` rune swap, rune yield, kite escape, beast taunt,
+shadowfury, typhoon, beast control, mark heal, frost trap, protect, raid cover, righteous fury, tank
+defensive, mark defensive, target, demonic circle, opening army, stand; the last three, the tick and
+the slot, mover and Army holds also run between pulls in the room. Multipliers `icc dbs area damage`,
+`icc dbs beacon duty`. Raid conventions: [README.md](README.md). Core:
 `boss_deathbringer_saurfang.cpp`. Tactics follow the `video` guide and its sheet; the others fill its
 gaps.
 
@@ -23,14 +25,25 @@ swings once a second, 1.3 a second in Frenzy.
 | Boiling Blood 72385/72441/72442/72443 | From 15.5 s, every 15-20 s: 5k every 3 s for 15 s on 1 (10) or 3 (25) players, never his current victim, so the off-tank can carry it | Heal; Hand of Protection on cloth wearers at Blood Power 70+ or in Frenzy | Generic heals; Hand of Protection duty (`dbs.protect`) |
 | Blood Nova 72378 (10), 73058 (25) | 1 s cast from 17 s, every 20-25 s. Victim drawn at random from players more than 12 yd off his edge (15 yd from his centre, 16.5 at full Blood Power), or the farthest 4 (10) / 10 (25) when fewer. 72380/72438/72439/72440: 7.6-8.4k (10) or 9.5-10.5k (25) to everyone within 12 yd of the victim, centre to centre | Ranged and healers 12 yd apart, part of the raid out of melee | 11 slots, 13.5 yd apart; overflow stacks with the melee; melee fill slots when too few are out |
 | Mark of the Fallen Champion 72293 | At 100 Blood Power, 1.5 s cast, on a random player other than his victim or the marked, so the off-tank can carry it; permanent, through death. Each of his swings deals 72255/72444/72445/72446, 4.3-4.7k (10) or 6.2-6.8k (25), to every marked player, armor ignored. A marked death heals him 5% (72260/72278), 20% on heroic (72279/72280) | Mark 1 holy paladin 1 with Beacon, mark 2 holy paladin 2, mark 3 holy paladin 1; marks 4-5 Divine Intervention; marked players use their own buttons | Mark heal plan (`dbs.markheal`); marked bots' own buttons (`icc.personal`); Hand of Protection |
-| Blood Beast 38508 | From 30 s, every 40 s: 2 (10) at his left and right, 5 (25) also back-left, back-right and front, 7 yd out. Rooted 1.5 s, opens on a random player but his victim, then threat; 8 yd/s; Resistant Skin 72723 -95% area damage; open to stun, root, snare, knockback (`creature_immunities` -205) | Shadowfury on the spawn; melee take a back beast, ranged the rest, each the far side's; Chains of Ice, Typhoon, stuns; a loose one taunted back; paladins with Righteous Fury at the back draw them; nobody gets hit; no area damage | Shadowfury duty (`dbs.shadowfury`), melee beast (`dbs.meleebeast`), kill split (`dbs.kill`), control duty (`dbs.cc`), the free tank's taunt, healer paladin bait (`dbs.rf`) |
+| Blood Beast 38508 | From 30 s, every 40 s: 2 (10) at his left and right, 5 (25) also back-left, back-right and front, 7 yd out. Rooted 1.5 s, opens on a random player but his victim, then threat; 8 yd/s; Resistant Skin 72723 -95% area damage; open to stun, root, snare, knockback (`creature_immunities` -205) | Shadowfury and Frost Trap on the spawn; melee take a back beast, ranged the rest, each the far side's; Chains of Ice, Typhoon, stuns; a loose one taunted back; its target kites it, with Blink and Demonic Circle; paladins with Righteous Fury at the back draw them; nobody gets hit; no area damage | Shadowfury duty (`dbs.shadowfury`), Frost Trap duty (`dbs.trap`), melee beast (`dbs.meleebeast`), kill split (`dbs.kill`), control duty (`dbs.cc`), rogue stun (`dbs.stun`), kites (`dbs.kite`), Typhoon duty (`dbs.typhoon`), the free tank's taunt, healer paladin bait (`dbs.rf`) |
 | Scent of Blood 72769 (heroic) | 10 s after each wave, on every live beast, older waves too: the raid slowed 80% for 10 s, the beasts +300% damage (72771) | Kill them inside 10 s | 9-21.5 s after the latest wave the beast taunt skips its swap reserve |
 | Frenzy 72737 | Once, at 30%: +30% attack speed | Lust at 25-30% with the beasts dead; majors for it | Lust waits for it and no live beast; `dbs.phase` 2; the holder spends tank buttons throughout |
 | Berserk | 8 min (6 min heroic) | | |
 
 He never aggroes by sight (`REACT_DEFENSIVE`, empty `MoveInLineOfSight`), obeys taunt diminishing
 returns (`flags_extra` 0x80000) and is immune to nearly all control and knockback
-(`creature_immunities` -286). His boundary is x -565..-465, y 2160..2260.
+(`creature_immunities` -286). His boundary is x -565..-465, y 2160..2260. Beasts come 30 s after his
+engage (`boss_deathbringer_saurfang.cpp:391`), then every 40 s (:524), later while he casts (:510).
+
+**Intro.** Every pull starts from the event NPC's gossip (Muradin 37200, Horde: High Overlord Saurfang
+37187; instance data 13): his `Reset` clears `_introDone` (:350). The gossip drops the NPC's gossip flag
+(:1008, Horde :664) and starts fixed timers while he runs to his spot. At 24.5 s (:1014; Horde 21.4 s,
+:668) the NPC walks 14.7 yd at 2.5 yd/s, about 5.9 s, from (-556.01, 2211.42) to its first step
+(-541.32, 2211.37); 15.6 s after it arrives (:1094; Horde 66.2 s, :746) `EVENT_INTRO_FINISH` sends him
+at the nearest player within 100 yd (:1160-1167; Horde :844-852). The pull lands about 46.0 s (Horde
+93.5 s) after the gossip. Until then he is immune to all (:347), `CanAIAttack` is false (:414-417) and
+an engage only stops combat (:368-372): no spot in the room pulls him early. His door east (201825 at
+-469.62, 2211.30) shuts when he reaches his spot (:470-476) and opens at his kill.
 
 ## Duties
 
@@ -60,6 +73,12 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
   `reach spell`'s 32. Bots park within 0.75 yd, so neighbours stay 12 yd apart. Reach, heal reach and
   spell movers are held while a slot holds. While fewer bots than Blood Nova needs (4 on 10, 10 on 25)
   hold a slot, melee bots idle on the free inner ones, those already out first.
+- **Opening** (`dbs.opening`): while the intro runs (the NPC without its gossip flag, at most 120 s)
+  every bot takes its stand, melee damage dealers the stack until the pull frees them. A bot death
+  knight, parked or standless, casts Army of the Dead 10 to 4.5 s before the pull, timed from the NPC
+  reaching its first step (`dbs.army`); its ghouls last 40 s, so the last expire up to 4 s into the
+  first wave. A bot warlock parked on its slot with no Demonic Circle within 3 yd summons one, then
+  and whenever it lapses (6 min; `dbs.circle`).
 - **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
   fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
   would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
@@ -73,14 +92,45 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
   stays within 9 yd of his spot they hit it and the ranged kill split leaves it out, unless it is the
   last one alive.
 - **DPS targets** (`dbs.target`): a player's skull, then ranged on their kill duty, split evenly over
-  the beasts, each the one furthest from it within 32 yd, kept while in reach; melee on the melee beast,
-  else a beast in their melee reach; else him.
+  the beasts, each the one furthest from it within 32 yd, kept while in reach; the stun rogue on its
+  beast; melee on the melee beast, else a beast in their melee reach; else him.
 - **Control** (`dbs.cc`): each beast on a non-tank and not held by a stun, root or snare with time
   left gets one bot, any but the tank holding him, casting from where it stands in a form or stance
-  the spell allows, facing the beast: Hammer of Justice, Concussion Blow, Bash, Chains of Ice, Typhoon
-  (only within 25 yd and when it pushes the beast away from its victim), Slow, Concussive Shot, Frost
-  Shock, Curse of Exhaustion, Hamstring, Wing Clip. Released once it lands, after 4 s, or when the
-  beast dies or reaches a tank.
+  the spell allows: Hammer of Justice, Kidney Shot (with combo points on that beast), Concussion Blow,
+  Bash, Chains of Ice, Slow, Concussive Shot, Frost Shock, Curse of Exhaustion, Hamstring, Wing Clip.
+  Released once it lands, after 4 s, or when the beast dies or reaches a tank.
+- **Rogue stun** (`dbs.stun`, rogue → beast): the lowest-guid bot rogue takes the beast nearest it,
+  the melee beast left out while another lives, again when it dies; its combo points there make it
+  the control duty's Kidney Shot, behind Hammer of Justice.
+- **Frost Trap** (`dbs.trap`, hunter → side, 1 north, 2 south): 9 to 2 s before each wave, per side
+  the nearest bot hunter on a slot, not kiting, Frost Trap ready, walks to its trap stand, faces him and
+  drops it 2 yd ahead: 6.47 yd from his spot at ±112.5° from his facing, 2.7 yd from the side's two
+  spawns, past where he would trigger it. The stand pair follows the tank spot nearest his victim. The
+  duty ends when Frost Trap's cooldown starts, then the hunter walks back. The class Freezing Trap,
+  which shares that cooldown, is blocked while he is live. The trap (164639) lasts the spell's 30 s
+  (`SpellEffects.cpp:4861-4862`, `GameObject.cpp:749-753`), arms 1 s after an in-combat drop
+  (`GameObject.cpp:574-586`), triggers on a hostile within 2.5 yd of its edge (about 4.4 yd centre to
+  centre, `GameObject.cpp:48-72`) and slows 50% within 10 yd for 30 s (13810). One laid before the pull
+  is gone when the first wave comes.
+
+  | Tank spot | North stand | South stand |
+  |---|---|---|
+  | 1 | -500.39, 2218.77 | -498.75, 2203.21 |
+  | 2 | -503.83, 2215.29 | -493.86, 2203.24 |
+  | 3 | -495.01, 2219.69 | -503.21, 2206.37 |
+- **Kiting** (`dbs.kite`, bot → slot it runs to): a bot on a slot, healer paladins excepted, kites a
+  beast on it that is within 12 yd, neither rooted nor stunned: to the slot it reaches furthest ahead
+  of the beast (8 yd/s against its 7), at least 6 yd off, its path 6 yd clear of his spot. It repicks
+  on arrival with the beast within 12 yd, or when the beast would arrive first and another slot gains
+  0.5 s; released when the beast dies, leaves it or is 25 yd off. A kiter drops its cast to run and
+  spends Nitro Boosts when the beast is within 8 yd and its walk is 10 yd or more, the fight's only
+  Nitro use. With the beast within 6 yd a mage Blinks toward a slot 20 yd or more off (the leap lands
+  on the path; a ready Blink counts its 20 yd in the pick), a warlock teleports to a Demonic Circle
+  within 40 yd and 12 yd clear of the beast.
+- **Typhoon** (`dbs.typhoon`, druid → beast): a beast chasing a kiter gets the nearest bot druid with
+  Typhoon ready, within 25 yd and sight, where the knockback pushes it away from its victim; the druid
+  turns to it. Released on the cast, after 4 s or when the kite ends. Glyph of Typhoon leaves only the
+  daze.
 - **Mark heal** (`dbs.markheal`): bot healers rank holy paladins, holy priest, shaman, druid,
   discipline priest. Mark 1 goes to the top one, mark 2 to the next, mark 3 to the top one again, each
   when in heal reach of it; any other mark to a healer in reach first, then the least loaded. A paladin
@@ -101,8 +151,9 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
   to end (6 s, the Hymn 8 s); a duty not cast in 3 s passes to the next cover. `icc dbs cover hold`
   blocks the three class nodes all fight.
 - A damage dealer's area damage is held, since he stands alone and Resistant Skin leaves it only pulling
-  the beasts (tanks keep theirs for threat), and so is Army of the Dead, whose ghouls taunt the beasts,
-  which then feed him Blood Power. The opener holds damage until a tank has him 2 s.
+  the beasts (tanks keep theirs for threat), and so is the class Army of the Dead in the room, whose
+  ghouls taunt the beasts, which then feed him Blood Power. The opener holds damage until a tank has
+  him 2 s.
 
 Slots, navprobe-clean (`--nav 0x09`; settled z 539.28-539.29 west, 541.11 east and on the tank
 spots, stack 540.64), paths from the stack normal. `los` from every slot, the stack and each tank spot
@@ -132,13 +183,18 @@ Gameobject collision isn't in navprobe's sight.
 | 13.5 yd slot spacing, 11 slots, overflow with the melee | 72380's 12 yd plus 0.75 yd park tolerance each; the floor holds no more inside reach | 12.5 yd for 13 |
 | Slots 10 and 11 on the east causeway, 17.5 and 31 yd out | navprobe `los`: 33 yd north or south of him the platform edge hides the tank spots (blind from 80° to 95° and from 265° to 285°, clear from 100° and 260° out) while his own spot stays visible, so healers 4 and 5 never saw a tank. The first robust west spots lie 37-39 yd from the tank spots, past the 38.5 yd heal reach of the far one | Keep them at 33 yd |
 | Heal reach held on slots | slot 1 reaches every slot and tank spot; a walk breaks the spread | heal reach kept, as `docs/engine/pitfalls.md` advises |
-| No opening positions | 17 s to the first Blood Nova; a pre-pull hold strands bots when the leader leaves | pre-pull stands |
+| Stands from the intro's start | decision 70; nothing pulls him early, and the hold ends with the intro, so it never strands bots | none before the pull (a hold stranded bots when the leader left) |
+| Army 10-4.5 s before the pull | decision 102, timed off the intro's fixed timers | video, sheet: 14 s |
+| Frost Trap 9-2 s before each wave, none before the pull | decision 68; an untriggered trap lasts 30 s, the first wave comes 30 s after the engage | the first one before the pull |
+| Kiters run from slot to slot | decision 69; slots are navprobed and in reach | open-floor points |
+| Nitro Boosts on kites only | decision 114: the run decides a death only there | any walk |
+| Kidney Shot second in the control duty | decision 103: a backup to Hammer of Justice | a duty of its own |
 | Rune tank yields | a taunt only matches threat, so the rune tank could take him back | keep hitting |
 | Beast taunt gated on the rune clock | an 8 s taunt spent on a beast late in the rune misses the next swap | taunt loop |
 | Ranged on the furthest beast | video: the far side's beasts run longest; Wowhead: the beast you hit comes for you, so it crosses the slows | nearest |
 | Melee take the back beast nearest the stack, rogues and druids out | sheet: beast #5 to the melee but rogues and ferals; video: one back beast | melee only on beasts in reach |
-| Shadowfury at each spawn | video, sheet; the 1.5 s root holds the beasts 7 yd from him, inside its 8 yd | Frost Trap at the spawn |
-| Typhoon only when it pushes the beast off its victim | video: knock them back | any knockback |
+| Shadowfury at each spawn | video, sheet; the 1.5 s root holds the beasts 7 yd from him, inside its 8 yd | Frost Trap alone |
+| Typhoon only on a kited beast, when it pushes it off its victim | video: knock them back; decision 121 | any loose beast, in the control duty |
 | Healer paladins at the back with Righteous Fury | video; a beast opens on a random player at no threat, then follows threat, which every heal gives each beast | no bait |
 | Raid covers in turn, before Frenzy only from 70 | sheet: from 30% Divine Sacrifice, Aura Mastery with Devotion Aura, Divine Hymn; video: one always running above 50 | the shared hit-based dealer |
 | No roots | a rooted creature here keeps its threat victim, unlike the guides' retail note, but roots break on their damage cap under focus fire | roots |
@@ -161,18 +217,18 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 
 ## Known gaps
 
-- No Frost Trap or Earthbind Totem at the spawn (video, sheet): both drop at the caster's feet, and
-  anyone at his feet breaks the Blood Nova spread. Shadowfury holds the spawn, the control duty slows
-  and stuns from the slots.
+- No Earthbind Totem at the spawn (video, sheet): it drops at the shaman's feet, inside his Blood Nova
+  spread for its whole life. The trapping hunter leaves its slot for only a few seconds a wave.
 - The tank ladder spends the weakest ready button at each peak and keeps no major for Frenzy.
   `--defensives` shows what each window spent.
 - No Divine Intervention on marks 4 and 5 (video, sheet) nor hearthstone lines (Wowhead): the spell
   kills its paladin, who needs a soulstone to come back, and each takes the Mark carrier out of the
   fight; the hand and Beacon lines carry the Marks.
-- Army of the Dead stays held instead of going out 14 s before the pull (video, sheet): no bot sees
-  the pull coming.
 - Aura Mastery comes only from a paladin already running Devotion Aura; nothing switches auras for it.
-- Healer paladin jobs (bait, Beacon) skip design C at 10, which has none.
+- Healer paladin jobs (bait, Beacon) skip design C at 10, which has none. Typhoon skips design C, which
+  has no balance druid. The 10-man comps (the first six DPS) carry no hunter, rogue, mage or balance
+  druid, so Frost Trap, the rogue stun, Blink and Typhoon skip them, and Army comes only from design A's
+  death knight tank.
 - No healing debuff duty (sheet: Aimed Shot, which only matters on him): hunter rotations cast it
   whenever they are on him.
 - No healer external cooldowns (Pain Suppression, Guardian Spirit, Hand of Sacrifice) at Blood Power 70
@@ -183,10 +239,23 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 - Overflow ranged and healers in the stack sit beside the beasts' back spawn points: no room on the
   floor or the causeway holds them 13.5 yd from the rest. `--control` and `--marks` show whether stack
   bots die to first strikes.
-- A beast's victim does not kite or Blink (video): beasts run 8 yd/s, Scent slows the raid 80%, and
-  the slots hold the Nova spread. `--kills` and `--control` show whether any beast reaches a victim.
+- A kite only delays a beast at 8 yd/s, and Scent slows the raid 80%; a kiter on another's slot shares
+  its Blood Novas until it walks back. `--kites` shows which kites were caught.
+- Slot 11 lies 4.3 yd east of his door, shut all fight; with `CheckGameObjectLoS` on (the default) a
+  closed door blocks sight, and navprobe doesn't see doors.
 - Melee fill counts bots only. Humans hold no duty. Sight is static geometry only.
-- No 631 trace from this build yet, and never built.
+
+## Test runs
+
+Scenario `icc-deathbringer-saurfang`, not built yet: preDone 0, 1, 2, the event NPC un-hidden, each
+pull started from its gossip with the raid in the room. Never an engage: he can't be attacked before
+the intro ends, and the opening keys on the intro.
+
+**Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
+then the 10N and 10H checks. Not yet. Baseline: none, no pull yet.
+
+**Open**: whether slot 11 sees the tanks past the door; whether Army ghouls, alive up to 34 s past the
+pull, draw the first wave's beasts.
 
 ## What a trace answers
 
@@ -194,7 +263,14 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 |---|---|---|
 | `dbs.phase` | per bot | `1`, `2` once he is in Frenzy |
 | `dbs.slot` | per bot | 1-11 a slot, 12 the stack, 13-15 a tank spot; `0` released |
-| `dbs.target` | per bot | The resolver's rule: `skull`, `kill`, `meleebeast`, `reach`, `beast` (a tank's), `boss`, `none` |
+| `dbs.target` | per bot | The resolver's rule: `skull`, `kill`, `stun`, `meleebeast`, `reach`, `beast` (a tank's), `boss`, `none` |
+| `dbs.opening` | per bot | At the pull: `parked` on its stand, `walking`, `none` |
+| `dbs.army` | per death knight | At the pull: Army of the Dead's lead in seconds, `none` |
+| `dbs.circle` | per warlock | At the pull: `1` with a Demonic Circle down |
+| `dbs.trap` | hunter → side | The Frost Trap duty: 1 north, 2 south; `0` released |
+| `dbs.kite` | per bot | The slot a kiter runs to; `0` released |
+| `dbs.typhoon` | druid → beast | The Typhoon duty; `0` released |
+| `dbs.stun` | rogue → beast | The rogue stun; `0` released |
 | `dbs.kill` | ranged → beast | The kill duty; `0` released |
 | `dbs.meleebeast` | per beast | `1` while it is the melee's beast |
 | `dbs.shadowfury` | warlock → him or a beast | The Shadowfury duty's centre; `0` released |
@@ -213,9 +289,10 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 Rune of Blood, the swap taunt after it and the rune tank's yield), `--novas` (players each Blood Nova hit),
 `--kills`, `--control`, `--marks` (each Mark, its healer and whether it died), `--defensives` (tank
 windows with the buttons cast, calls to a human tank, the marked bots' picks), `--protect` (each hand
-duty and its cast), `--cheats`, `--guide` (one line per video guide tactic, pass or FAIL against the
-rule it prints). His Blood Power is his snapshot power column; a beast wave is the beasts first seen
-within 5 s of each other.
+duty and its cast), `--opening` (stands parked at the pull, Army leads, circles), `--kites` (each kite,
+its beast hits, Blink, Circle and Nitro spent), `--cheats`, `--guide` (one line per guide tactic, pass
+or FAIL against the rule it prints). His Blood Power is his snapshot power column; a beast wave is the
+beasts first seen within 5 s of each other.
 
 Next pull: every `--guide` line passes or reads n/a for a class the roster lacks, every Mark carrier
 alive with a healer, a tank button in every `--defensives` window.

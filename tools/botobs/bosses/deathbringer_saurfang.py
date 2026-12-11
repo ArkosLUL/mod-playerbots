@@ -12,6 +12,8 @@
     deathbringer_saurfang.py <file> --marks     each Mark of the Fallen Champion, its healer and fate
     deathbringer_saurfang.py <file> --defensives  tank buttons, calls to a human tank, the marked bots' own buttons
     deathbringer_saurfang.py <file> --protect   each Hand of Protection duty and whether the hand went out
+    deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army of the Dead leads, Demonic Circles
+    deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits and the tools spent
     deathbringer_saurfang.py <file> --cheats    this encounter's cheat uses
     deathbringer_saurfang.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule
 
@@ -38,6 +40,14 @@ What the generic views miss here:
   holds the warlock's stun center (him or a beast), `dbs.cover` the raid cooldown a holder is due, as
   RaidCover's number (1 Aura Mastery, 2 Divine Sacrifice, 4 Divine Hymn). `dbs.rf` is `1` while a healer
   paladin has Righteous Fury up.
+- **The opening is written once, at the pull**, since notes before it never reach a trace:
+  `dbs.opening` is each stand holder's `parked`, `walking` or `none`, `dbs.army` a bot death knight's
+  Army of the Dead lead in seconds or `none`, `dbs.circle` a bot warlock's `1` with a Demonic Circle
+  down.
+- **`dbs.kite` holds the slot a kiter runs to**, a new one at each repick, `0` at the release; a kite is
+  one run up to its release. `dbs.trap` is a hunter's Frost Trap side (1 north, 2 south), `dbs.typhoon`
+  a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast. Nitro Boosts reads as its
+  54861 aura.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
   passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
   target; the bait reads Righteous Fury at each wave's first snapshot, a bot paladin's only; a beast still
@@ -77,6 +87,13 @@ MELEE_BEAST = "dbs.meleebeast"
 SHADOWFURY = "dbs.shadowfury"
 COVER = "dbs.cover"
 RIGHTEOUS_FURY = "dbs.rf"
+OPENING = "dbs.opening"
+ARMY = "dbs.army"
+CIRCLE = "dbs.circle"
+TRAP = "dbs.trap"
+KITE = "dbs.kite"
+TYPHOON = "dbs.typhoon"
+STUN = "dbs.stun"
 PERSONAL = "icc.personal"
 SWAP_ACTION = "icc dbs rune swap"
 SPELL_RUNE_OF_BLOOD = 72410
@@ -107,8 +124,8 @@ CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK = 5, 8, 9
 CLOTH = frozenset({CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK})
 BAIT_SLOTS = frozenset({6, 7})
 SHADOWFURY_NAME = frozenset({"Shadowfury"})
-CONTROL_SPELLS = frozenset({"Hammer of Justice", "Concussion Blow", "Bash", "Chains of Ice", "Typhoon", "Slow",
-                            "Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Hamstring", "Wing Clip"})
+CONTROL_SPELLS = frozenset({"Hammer of Justice", "Kidney Shot", "Concussion Blow", "Bash", "Chains of Ice", "Typhoon",
+                            "Slow", "Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Hamstring", "Wing Clip"})
 UNTARGETED_CONTROL = frozenset({"Typhoon"})
 LUST = frozenset({"Heroism", "Bloodlust"})
 # keyed by RaidCover's numbers in RaidDefensive.h, keep in step with that enum
@@ -127,6 +144,16 @@ SWAP_PASS = 0.90
 BEAST_DEATH_PASS = 0.90
 DUTY_CAST_PASS = 0.75
 COVER_UPTIME_PASS = 0.50
+CLASS_HUNTER = 3
+ARMY_LEAD_S = (8.0, 12.0)
+TRAP_LEAD_MS = 10000
+KITE_HIT_PASS = 0.25
+SPELL_NITRO_BOOSTS = 54861
+FROST_TRAP = frozenset({"Frost Trap"})
+TYPHOON_NAME = frozenset({"Typhoon"})
+KIDNEY_SHOT = frozenset({"Kidney Shot"})
+KITE_CASTS = {"Blink": "Blink", "Demonic Circle: Teleport": "Circle"}
+KITE_TOOLS = ("Blink", "Circle", "Nitro")
 
 
 def pull_end(trace: Trace) -> int:
@@ -437,6 +464,91 @@ def show_protect(trace: Trace) -> None:
         print(f"  {clock(start)}  {trace.name(paladin)} on {trace.name(target)}  held {clock(stop - start)}  {landed}")
 
 
+def last_notes(trace: Trace, key: str) -> dict[int, str]:
+    """Per bot, the last value its `key` carried."""
+    return {rec.get("g", 0): str(rec.get("txt", "")) for rec in sorted(notes(trace, key), key=lambda rec: rec["t"])}
+
+
+def bot_guids(trace: Trace) -> set[int]:
+    return {member["g"] for member in trace.header.get("roster", []) if not member.get("h")}
+
+
+def kites(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(start, stop, kiter)` per kite: a bot's run of `dbs.kite` slots up to its release, repicks merged."""
+    out = []
+    for guid, spans in holder_spans(trace, KITE, pull_end(trace)).items():
+        run: tuple[int, int] | None = None
+        for value, start, stop in spans:
+            if value.isdigit() and value != "0":
+                run = (run[0] if run else start, stop)
+            elif run:
+                out.append((run[0], run[1], guid))
+                run = None
+        if run:
+            out.append((run[0], run[1], guid))
+    return sorted(out)
+
+
+def kite_rows(trace: Trace) -> list[tuple[int, int, int, int, list[str]]]:
+    """`(start, stop, kiter, beast hits on it, tools spent)` per kite."""
+    beasts = set(guids_of_entry(trace, NPC_BLOOD_BEAST))
+    hits = [(rec["t"], rec.get("d")) for rec in trace.of("dmg") if rec.get("s") in beasts]
+    tools = [(when, guid, KITE_CASTS[name]) for when, guid, name in casts_named(trace, frozenset(KITE_CASTS))]
+    tools += [(when, guid, "Nitro") for when, guid in applications(trace, SPELL_NITRO_BOOSTS)]
+    rows = []
+    for start, stop, kiter in kites(trace):
+        hit = sum(1 for when, victim in hits if victim == kiter and start <= when <= stop)
+        used = [name for when, guid, name in sorted(tools) if guid == kiter and start <= when <= stop]
+        rows.append((start, stop, kiter, hit, used))
+    return rows
+
+
+def duty_casts(trace: Trace, key: str, spells: frozenset) -> list[tuple[int, int, int, int, int | None]]:
+    """`(start, stop, holder, target, t of its cast or None)` per duty, a cast of `spells` on any target."""
+    casts = casts_named(trace, spells)
+    out = []
+    for holder, spans in holder_spans(trace, key, pull_end(trace)).items():
+        for value, start, stop in spans:
+            if not value.isdigit() or value == "0":
+                continue
+            cast = next((when for when, guid, _ in casts
+                         if guid == holder and start - PROTECT_LEAD_MS <= when <= stop + PROTECT_TAIL_MS), None)
+            out.append((start, stop, holder, int(value), cast))
+    return sorted(out)
+
+
+def show_opening(trace: Trace) -> None:
+    print("OPENING")
+    if not mine(trace):
+        return
+    held, leads, circles = last_notes(trace, OPENING), last_notes(trace, ARMY), last_notes(trace, CIRCLE)
+    if not (held or leads or circles):
+        print(f"  {OPENING} never written")
+        return
+    for value in ("parked", "walking", "none"):
+        bots = [guid for guid, stand in held.items() if stand == value]
+        if bots:
+            print(f"  {value:<8} {len(bots):>2}  {names(trace, bots)}")
+    for guid, lead in sorted(leads.items(), key=lambda item: trace.name(item[0])):
+        print(f"  Army of the Dead  {trace.name(guid)}  "
+              f"{'not cast' if lead == 'none' else lead + ' s before the pull'}")
+    for guid, down in sorted(circles.items(), key=lambda item: trace.name(item[0])):
+        print(f"  Demonic Circle    {trace.name(guid)}  {'down' if down == '1' else 'missing'}")
+
+
+def show_kites(trace: Trace) -> None:
+    print("KITES")
+    if not mine(trace):
+        return
+    rows = kite_rows(trace)
+    if not rows:
+        print(f"  {KITE} never written")
+        return
+    for start, stop, kiter, hit, used in rows:
+        print(f"  {clock(start)}  {trace.name(kiter):<10} {clock(stop - start):>9}  {hit} hit(s)  "
+              f"{', '.join(used) or 'no tool'}")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -699,6 +811,94 @@ def guide_cover_uptime(trace: Trace) -> tuple[str, str]:
     return ("pass" if part >= COVER_UPTIME_PASS else "FAIL"), f"{100 * part:.0f}% of {len(samples)} snapshot(s)"
 
 
+def guide_opening(trace: Trace) -> tuple[str, str]:
+    held = {guid: stand for guid, stand in last_notes(trace, OPENING).items() if stand != "none"}
+    if not held:
+        return "n/a", f"{OPENING} never written"
+    walking = [guid for guid, stand in held.items() if stand != "parked"]
+    measured = f"{len(held) - len(walking)}/{len(held)} parked"
+    return ("pass" if not walking else "FAIL"), measured + (f", walking: {names(trace, walking)}" if walking else "")
+
+
+def army_lead_ok(lead: str) -> bool:
+    try:
+        return ARMY_LEAD_S[0] <= float(lead) <= ARMY_LEAD_S[1]
+    except ValueError:
+        return False
+
+
+def guide_army(trace: Trace) -> tuple[str, str]:
+    leads = last_notes(trace, ARMY)
+    if not leads:
+        return "n/a", f"{ARMY} never written"
+    rows = sorted(leads.items(), key=lambda item: trace.name(item[0]))
+    measured = ", ".join(f"{trace.name(guid)} {lead}{'' if lead == 'none' else ' s'}" for guid, lead in rows)
+    return ("pass" if all(army_lead_ok(lead) for lead in leads.values()) else "FAIL"), measured
+
+
+def guide_circle(trace: Trace) -> tuple[str, str]:
+    circles = last_notes(trace, CIRCLE)
+    if not circles:
+        return "n/a", f"{CIRCLE} never written"
+    down = sum(1 for value in circles.values() if value == "1")
+    return ("pass" if down == len(circles) else "FAIL"), f"{down}/{len(circles)} down"
+
+
+def guide_frost_trap(trace: Trace) -> tuple[str, str]:
+    bots = bot_guids(trace)
+    hunters = {guid for guid, cls in roster_class(trace).items() if cls == CLASS_HUNTER and guid in bots}
+    if not hunters:
+        return "n/a", "no bot hunter"
+    rows = waves(trace)
+    if not rows:
+        return "n/a", "no beast wave"
+    casts = [when for when, guid, _ in casts_named(trace, FROST_TRAP) if guid in hunters]
+    laid = sum(1 for start, _ in rows if any(start - TRAP_LEAD_MS - SNAP_SLACK_MS <= when <= start for when in casts))
+    return ("pass" if laid == len(rows) else "FAIL"), f"{laid}/{len(rows)} waves"
+
+
+def guide_kites(trace: Trace) -> tuple[str, str]:
+    rows = kite_rows(trace)
+    if not rows:
+        return "n/a", f"{KITE} never written"
+    hit = sum(1 for row in rows if row[3])
+    used = collections.Counter(name for row in rows for name in row[4])
+    tools = ", ".join(f"{name} {used[name]}" for name in KITE_TOOLS)
+    return ("pass" if share(hit, len(rows)) <= KITE_HIT_PASS else "FAIL"), f"{hit}/{len(rows)} hit; {tools}"
+
+
+def guide_nitro(trace: Trace) -> tuple[str, str]:
+    bots = bot_guids(trace)
+    uses = [(when, guid) for when, guid in applications(trace, SPELL_NITRO_BOOSTS) if guid in bots]
+    if not uses:
+        return "n/a", "no Nitro Boosts used"
+    runs = kites(trace)
+    on = sum(1 for when, guid in uses
+             if any(kiter == guid and start <= when <= stop + SNAP_SLACK_MS for start, stop, kiter in runs))
+    return ("pass" if on == len(uses) else "FAIL"), f"{on}/{len(uses)} on kites"
+
+
+def guide_typhoon(trace: Trace) -> tuple[str, str]:
+    duties = duty_casts(trace, TYPHOON, TYPHOON_NAME)
+    if not duties:
+        return "n/a", f"{TYPHOON} never written"
+    cast = sum(1 for row in duties if row[4] is not None)
+    return ("pass" if share(cast, len(duties)) >= DUTY_CAST_PASS else "FAIL"), f"{cast}/{len(duties)} cast"
+
+
+def guide_stun(trace: Trace) -> tuple[str, str]:
+    duties = holder_spans(trace, STUN, pull_end(trace))
+    if not duties:
+        return "n/a", f"{STUN} never written"
+    rows = waves(trace)
+    if not rows:
+        return "n/a", "no beast wave"
+    stunned = {int(value) for spans in duties.values() for value, _, _ in spans if value.isdigit() and value != "0"}
+    covered = sum(1 for _, beasts in rows if stunned & set(beasts))
+    kidney = sum(1 for _, guid, _ in casts_named(trace, KIDNEY_SHOT) if guid in duties)
+    return ("pass" if covered == len(rows) else "FAIL"), f"{covered}/{len(rows)} waves, {kidney} Kidney Shot(s)"
+
+
 GUIDE = (
     ("Blood Nova spread", f"under {100 * NOVA_SHARED_PASS:.0f}% of novas shared", guide_spread),
     ("rune swap at once", f"{100 * SWAP_PASS:.0f}% taunted within {SWAP_MS // 1000} s", guide_rune_swap),
@@ -714,6 +914,15 @@ GUIDE = (
     ("lust in Frenzy", "after Frenzy with no beast up", guide_lust),
     ("raid covers", f"{100 * DUTY_CAST_PASS:.0f}% of {COVER} duties cast, one in Frenzy", guide_covers),
     ("covers over 50 in Frenzy", f"{100 * COVER_UPTIME_PASS:.0f}% of those snapshots", guide_cover_uptime),
+    ("opening spots", "every stand holder parked at the pull", guide_opening),
+    ("Army before the pull", f"every bot death knight {ARMY_LEAD_S[0]:.0f}-{ARMY_LEAD_S[1]:.0f} s before",
+     guide_army),
+    ("Demonic Circle down", "every bot warlock's circle down at the pull", guide_circle),
+    ("Frost Trap each wave", f"a bot hunter's within {TRAP_LEAD_MS // 1000} s before every wave", guide_frost_trap),
+    ("kite a chasing beast", f"at most {100 * KITE_HIT_PASS:.0f}% of kites hit", guide_kites),
+    ("Nitro only on kites", "every Nitro Boosts inside a kite", guide_nitro),
+    ("Typhoon on chasing beasts", f"{100 * DUTY_CAST_PASS:.0f}% of {TYPHOON} duties cast", guide_typhoon),
+    ("rogue stun each wave", "a rogue on a beast of every wave", guide_stun),
 )
 
 
@@ -741,6 +950,8 @@ SECTIONS = (
     ("marks", "each Mark of the Fallen Champion, its healer and fate", show_marks),
     ("defensives", "tank buttons, calls to a human tank, the marked bots' own buttons", show_defensives),
     ("protect", "each Hand of Protection duty and whether the hand went out", show_protect),
+    ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles", show_opening),
+    ("kites", "each kite of a chasing beast, its hits and the tools spent", show_kites),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
 )

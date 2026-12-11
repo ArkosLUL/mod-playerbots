@@ -30,6 +30,21 @@ DbsState const* LiveState(PlayerbotAI* botAI)
     return state && state->scanned && getMSTimeDiff(state->scanMs, getMSTime()) <= STATE_STALE_MS ? state : nullptr;
 }
 
+DbsState const* IntroState(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    DbsState const* state =
+        bot && bot->GetInstanceId() && bot->GetMapId() == ICC_MAP_ID ? dbsStates.Find(bot->GetInstanceId()) : nullptr;
+    return state && state->introRunning && getMSTimeDiff(state->introTickMs, getMSTime()) <= STATE_STALE_MS ? state
+                                                                                                         : nullptr;
+}
+
+DbsState const* StandState(PlayerbotAI* botAI)
+{
+    DbsState const* live = LiveState(botAI);
+    return live ? live : IntroState(botAI);
+}
+
 std::vector<Creature*> LiveBeasts(Player* bot, DbsState const& state)
 {
     std::vector<Creature*> beasts;
@@ -49,5 +64,13 @@ void NoteDbsTankDefensive(PlayerbotAI* botAI)
     DbsState* state = bot->GetInstanceId() && IsDbsLive(botAI) ? dbsStates.Find(bot->GetInstanceId()) : nullptr;
     if (state)
         state->defensiveCycle[bot->GetGUID()] = state->powerCycle;
+}
+
+void NoteDbsArmyCast(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    DbsState* state = bot->GetInstanceId() ? dbsStates.Find(bot->GetInstanceId()) : nullptr;
+    if (state && state->introRunning)
+        state->armyMs[bot->GetGUID()] = getMSTime();
 }
 }

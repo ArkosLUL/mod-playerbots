@@ -121,6 +121,51 @@ public:
     IccDbsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSaurfang::GetDbsTarget) {}
 };
 
+class IccDbsKiteEscapeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs kite escape";
+
+    IccDbsKiteEscapeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsTyphoonAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs typhoon";
+
+    IccDbsTyphoonAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsFrostTrapAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs frost trap";
+
+    IccDbsFrostTrapAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsOpeningArmyAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs opening army";
+
+    IccDbsOpeningArmyAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccDbsDemonicCircleAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc dbs demonic circle";
+
+    IccDbsDemonicCircleAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccDbsStandAction : public MovementAction
 {
 public:

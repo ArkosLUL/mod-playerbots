@@ -29,19 +29,17 @@ namespace
 constexpr uint32 CONTROL_TIMEOUT_MS = 4000;
 constexpr int32 CONTROL_HELD_MS = 1000;
 constexpr float MELEE_SPELL_RANGE = 5.0f;
-constexpr float KNOCKBACK_REACH = 25.0f;
 
 struct ControlSpell
 {
     uint8 cls;
     char const* name;
-    bool knockback = false;
 };
 
 constexpr ControlSpell CONTROL_SPELLS[] = {
-    {CLASS_PALADIN, "hammer of justice"},   {CLASS_WARRIOR, "concussion blow"},
-    {CLASS_DRUID, "bash"},                  {CLASS_DEATH_KNIGHT, "chains of ice"},
-    {CLASS_DRUID, "typhoon", true},         {CLASS_MAGE, "slow"},
+    {CLASS_PALADIN, "hammer of justice"},   {CLASS_ROGUE, "kidney shot"},
+    {CLASS_WARRIOR, "concussion blow"},     {CLASS_DRUID, "bash"},
+    {CLASS_DEATH_KNIGHT, "chains of ice"},  {CLASS_MAGE, "slow"},
     {CLASS_HUNTER, "concussive shot"},      {CLASS_SHAMAN, "frost shock"},
     {CLASS_WARLOCK, "curse of exhaustion"}, {CLASS_WARRIOR, "hamstring"},
     {CLASS_HUNTER, "wing clip"},
@@ -71,19 +69,6 @@ int32 HeldForMs(Unit* beast)
 
 using IcecrownHelpers::CanPayFor;
 
-bool PushesBack(Player* caster, Unit* beast)
-{
-    Unit* victim = beast->GetVictim();
-    if (!victim || caster->GetExactDist2d(beast) > KNOCKBACK_REACH)
-        return false;
-
-    float const pushX = beast->GetPositionX() - caster->GetPositionX();
-    float const pushY = beast->GetPositionY() - caster->GetPositionY();
-    float const runX = victim->GetPositionX() - beast->GetPositionX();
-    float const runY = victim->GetPositionY() - beast->GetPositionY();
-    return pushX * runX + pushY * runY < 0.0f;
-}
-
 char const* ReadyControlSpell(Player* member, Unit* beast, size_t& rank)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -92,14 +77,14 @@ char const* ReadyControlSpell(Player* member, Unit* beast, size_t& rank)
 
     for (size_t i = 0; i < std::size(CONTROL_SPELLS); ++i)
     {
-        if (CONTROL_SPELLS[i].cls != member->getClass() ||
-            (CONTROL_SPELLS[i].knockback && !PushesBack(member, beast)))
+        if (CONTROL_SPELLS[i].cls != member->getClass())
             continue;
 
         uint32 const spellId =
             memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", CONTROL_SPELLS[i].name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || !CanPayFor(member, info) || info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK)
+        if (!info || !CanPayFor(member, info) || info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK ||
+            (info->NeedsComboPoints() && !member->GetComboPoints(beast)))
             continue;
 
         float const maxRange = member->GetSpellMaxRangeForTarget(beast, info);
@@ -225,6 +210,42 @@ void UpdateControl(DbsState& state, Creature* boss, std::vector<Player*> const& 
             state.controlSince[best->GetGUID()] = now;
         }
     }
+}
+
+void UpdateStun(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts)
+{
+    std::vector<ObjectGuid> released;
+    for (auto const& [rogue, beastGuid] : state.stun.Raw())
+    {
+        bool const member = std::any_of(members.begin(), members.end(),
+                                        [&rogue](Player* p) { return p->GetGUID() == rogue && p->IsAlive(); });
+        bool const alive = std::any_of(beasts.begin(), beasts.end(),
+                                       [&beastGuid](Creature* beast) { return beast->GetGUID() == beastGuid; });
+        if (!member || !alive)
+            released.push_back(rogue);
+    }
+    for (ObjectGuid const& rogue : released)
+        state.stun.erase(rogue);
+
+    if (!state.stun.empty() || beasts.empty())
+        return;
+
+    Player* rogue = nullptr;
+    for (Player* member : members)
+        if (member->getClass() == CLASS_ROGUE && IsDutyBot(member) && member->IsAlive() &&
+            (!rogue || member->GetGUID() < rogue->GetGUID()))
+            rogue = member;
+    if (!rogue)
+        return;
+
+    Creature* pick = nullptr;
+    for (Creature* beast : beasts)
+        if ((beasts.size() < 2 || !state.meleeBeast.count(beast->GetGUID())) &&
+            (!pick || rogue->GetExactDist2d(beast) < rogue->GetExactDist2d(pick)))
+            pick = beast;
+
+    if (pick)
+        state.stun.Set(rogue->GetGUID(), pick->GetGUID());
 }
 
 Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell)

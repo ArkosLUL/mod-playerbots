@@ -34,6 +34,19 @@ Player* LooseVictim(Unit* beast)
     return player && !IsTankPlayer(player) ? player : nullptr;
 }
 
+bool HoldsDbsSlot(DbsState const& state, Player* member)
+{
+    auto const held = state.slot.find(member->GetGUID());
+    return held != state.slot.end() && held->second >= 1 && held->second <= DBS_SLOT_COUNT;
+}
+
+uint32 ReadyDbsSpell(Player* member, char const* name)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    uint32 const spellId = memberAI ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get() : 0;
+    return spellId && !member->GetSpellHistory()->HasCooldown(spellId) ? spellId : 0;
+}
+
 uint32 BloodPowerPeakFor(Player* tank)
 {
     return tank->HasAura(SPELL_DBS_MARK) ? DBS_BLOOD_POWER_PEAK_MARKED : DBS_BLOOD_POWER_PEAK;

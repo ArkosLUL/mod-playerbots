@@ -13,19 +13,25 @@
 #include <vector>
 
 #include "Creature.h"
+#include "ICCEncounterGate.h"
 #include "ICCSharedHelpers.h"
+#include "InstanceScript.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidDifficulty.h"
 #include "SaurfangControl.h"
 #include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
+#include "SaurfangKite.h"
 #include "SaurfangMarks.h"
+#include "SaurfangOpening.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
 #include "SaurfangStateWrite.h"
 #include "SaurfangTanks.h"
 #include "SaurfangTargets.h"
+#include "SaurfangTraps.h"
 #include "Timer.h"
 
 namespace IccSaurfang
@@ -38,6 +44,8 @@ constexpr uint32 ROSTER_REFRESH_MS = 1000;
 constexpr uint32 DUTY_REFRESH_MS = 200;
 
 constexpr uint32 WAVE_SPLIT_MS = 5000;
+constexpr uint32 INTRO_CAP_MS = 120000;
+constexpr float FIRST_STEP_REACH = 0.5f;
 
 constexpr uint8 BAIT_SLOTS[] = {7, 6};
 constexpr uint8 HEALER_SLOTS[] = {1, 3, 2, 10, 11};
@@ -79,7 +87,7 @@ void ScanBeasts(DbsState& state, Creature* boss, uint32 now)
     state.beastsSeen = std::move(seen);
 }
 
-void RefreshRoster(DbsState& state, Player* bot, uint32 now)
+void RefreshRoster(DbsState& state, Player* bot, uint32 now, bool opening)
 {
     if (state.rosterBuilt && getMSTimeDiff(state.rosterMs, now) < ROSTER_REFRESH_MS)
         return;
@@ -193,6 +201,10 @@ void RefreshRoster(DbsState& state, Player* bot, uint32 now)
             if (fill && !wanted.count(member->GetGUID()) && take(FILL_SLOTS, std::size(FILL_SLOTS), member))
                 --fill;
     }
+    if (opening)
+        for (Player* member : melee)
+            if (!wanted.count(member->GetGUID()))
+                wanted[member->GetGUID()] = DBS_STAND_STACK;
 
     std::vector<ObjectGuid> departed;
     for (auto const& [guid, id] : state.slot.Raw())
@@ -210,6 +222,63 @@ void NoteBait(std::vector<Player*> const& members)
         if (IsDbsBaitPaladin(member))
             NoteDerived(member, "dbs.rf", member->HasAura(SPELL_DBS_RIGHTEOUS_FURY) ? "1" : "0");
 }
+
+Creature* IntroNpc(Player* bot, InstanceScript* instance)
+{
+    uint32 const bossState = instance->GetBossState(ICC_BOSS_DEATHBRINGER_SAURFANG);
+    if (bossState == DONE || bossState == IN_PROGRESS)
+        return nullptr;
+
+    Creature* npc = ObjectAccessor::GetCreature(*bot, instance->GetGuidData(DBS_DATA_EVENT_NPC));
+    return npc && npc->IsAlive() && !npc->HasNpcFlag(UNIT_NPC_FLAG_GOSSIP) ? npc : nullptr;
+}
+
+void TickIntro(Player* bot)
+{
+    InstanceScript* instance = bot->GetInstanceScript();
+    if (!instance || instance->GetBossState(ICC_BOSS_DEATHBRINGER_SAURFANG) == IN_PROGRESS)
+        return;
+
+    uint32 const instanceId = bot->GetInstanceId();
+    Creature* npc = IntroNpc(bot, instance);
+    DbsState const* held = dbsStates.Find(instanceId);
+    if (held && (npc ? held->pulled : held->introSeen && !held->pulled))
+        dbsStates.Reset(instanceId);
+    if (!npc)
+        return;
+
+    DbsState& state = dbsStates.For(instanceId);
+    uint32 const now = getMSTime();
+    if (!state.introSeen)
+    {
+        state.introSeen = true;
+        state.introMs = now;
+        state.horde = npc->GetEntry() == NPC_DBS_HIGH_OVERLORD;
+    }
+
+    if (!state.stepSeen && npc->GetExactDist2d(ICC_DBS_FIRST_STEP) <= FIRST_STEP_REACH)
+    {
+        state.stepSeen = true;
+        state.stepMs = now;
+    }
+
+    state.introRunning = getMSTimeDiff(state.introMs, now) <= INTRO_CAP_MS;
+    if (!state.introRunning)
+        return;
+
+    state.introTickMs = now;
+    RefreshRoster(state, bot, now, true);
+    UpdateStand(state, bot);
+}
+
+void StartPull(DbsState& state, Player* bot, uint32 now)
+{
+    state.pulled = true;
+    state.pullMs = now;
+    state.introRunning = false;
+    state.rosterBuilt = false;
+    CaptureOpening(state, MembersOnMap(bot), now);
+}
 }
 
 void TickDbsEncounter(PlayerbotAI* botAI)
@@ -220,15 +289,21 @@ void TickDbsEncounter(PlayerbotAI* botAI)
 
     Creature* boss = GetDbsBoss(botAI);
     if (!boss)
+    {
+        TickIntro(bot);
         return;
+    }
 
     NoteDerived(bot, "dbs.phase", boss->HasAura(SPELL_DBS_FRENZY) ? "2" : "1");
 
     DbsState& state = dbsStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
+    if (!state.pulled)
+        StartPull(state, bot, now);
+
     UpdatePower(state, boss);
     ScanBeasts(state, boss, now);
-    RefreshRoster(state, bot, now);
+    RefreshRoster(state, bot, now, false);
 
     if (!state.dutiesRan || getMSTimeDiff(state.dutyMs, now) >= DUTY_REFRESH_MS)
     {
@@ -239,11 +314,16 @@ void TickDbsEncounter(PlayerbotAI* botAI)
         UpdateMeleeBeast(state, members, beasts, now);
         UpdateKill(state, bot, beasts);
         UpdateShadowfury(state, boss, members, beasts, now);
+        UpdateKites(state, members, beasts);
+        UpdateTyphoons(state, members, beasts, now);
         UpdateControl(state, boss, members, beasts, now);
+        UpdateStun(state, members, beasts);
+        UpdateTraps(state, boss, members, now);
         UpdateMarks(state, members);
         UpdateProtect(state, boss, members);
         UpdateCovers(state, boss, members, now);
         NoteBait(members);
+        NoteOpening(state, members, now);
     }
 
     CallHumanTank(state, bot, boss, now);

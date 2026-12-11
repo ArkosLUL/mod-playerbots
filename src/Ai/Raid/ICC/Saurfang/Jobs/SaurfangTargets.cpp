@@ -73,17 +73,21 @@ Unit* BeastOn(Player* bot, std::vector<Creature*> const& beasts)
     return nullptr;
 }
 
-bool HoldsSlot(DbsState const& state, Player* member)
+Creature* StunBeast(DbsState const& state, Player* bot, std::vector<Creature*> const& beasts)
 {
-    auto const held = state.slot.find(member->GetGUID());
-    return held != state.slot.end() && held->second >= 1 && held->second <= DBS_SLOT_COUNT;
+    auto const duty = state.stun.find(bot->GetGUID());
+    for (Creature* beast : beasts)
+        if (duty != state.stun.end() && beast->GetGUID() == duty->second)
+            return beast;
+
+    return nullptr;
 }
 
 bool TakesMeleeBeast(DbsState const& state, Player* member)
 {
     uint8 const cls = member->getClass();
     return IsDutyBot(member) && member->IsAlive() && IsRaidDpsBot(member) && !PlayerbotAI::IsRanged(member) &&
-           cls != CLASS_ROGUE && cls != CLASS_DRUID && !HoldsSlot(state, member);
+           cls != CLASS_ROGUE && cls != CLASS_DRUID && !HoldsDbsSlot(state, member);
 }
 
 Creature* LeashedMeleeBeast(DbsState const& state, std::vector<Creature*> const& beasts)
@@ -129,6 +133,11 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
             for (Creature* beast : beasts)
                 if (duty != state.kill.end() && beast->GetGUID() == duty->second)
                     pick = beast;
+        }
+        else if (Creature* stun = StunBeast(state, bot, beasts))
+        {
+            why = "stun";
+            pick = stun;
         }
         else if (Creature* mine = TakesMeleeBeast(state, bot) ? LeashedMeleeBeast(state, beasts) : nullptr)
         {
