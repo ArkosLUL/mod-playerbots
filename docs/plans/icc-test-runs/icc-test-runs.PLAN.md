@@ -33,16 +33,12 @@ buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
 Putricide no add at a transition 3 of 51.
 
 Guide questions the lanes left (each recommends keeping the current tactic;
-Marrowgar to Lich King question 3 answered in decisions 63-88, no lane
+Marrowgar to Lich King question 10 answered in decisions 63-96, no lane
 launched yet; after them the user gets a batch of every tactic a lane left
 out or kept different on its own judgment, rows in each lane's tactic table,
-since the user disagrees with some): Blood-Queen Misdirection onto the first
-vampire (the user expects a reason; her first bite at 15 s goes to the
-highest-threat player other than her tank and the Blood Mirror tank,
-`SelectTarget(MaxThreat, VampiricBiteTargetSelector)`); Lich King cleaving
-ghouls, the add tank by him, an Infernal on a Val'kyr, Army and stuns on Vile
-Spirits, Divine Sacrifice on a spirit hit, a healer split, soulstones,
-Anesthetic Poison on an Enrage.
+since the user disagrees with some): Lich King soulstones (the sheet's four
+warlocks stone two healers, the balance druid and his tank; the user finds
+the setup strange).
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -341,6 +337,32 @@ which rewrote them after those docs were written.
 88. **Lich King edge casters** (2026-12-11): warlocks and hunters stand near
     the edge for the Val'kyrs and come back up with Demonic Circle: Teleport
     or Disengage.
+89. **Blood-Queen first vampire** (2026-12-11): a hunter Misdirects onto the
+    planned first vampire, the best single-target damage dealer, before her
+    15 s bite, then back onto the tank (decision 46). The bite goes to the
+    highest-threat player other than her tank, the Blood Mirror tank and a
+    vampire (`VampiricBiteTargetSelector`).
+90. **Lich King Enrage** (2026-12-11): no Anesthetic Poison; Tranquilizing
+    Shot and stuns stay. On `f1cd37a61` 25H, 0-2 of a pull's 4-6 Enrages
+    stayed up.
+91. **Lich King ghouls** (2026-12-11): the Drudge Ghouls are cleaved down, as
+    the sheet. On `f1cd37a61` their melee killed 182 at 25H, in all 30 pulls.
+92. **Lich King add tank** (2026-12-11): the add tank holds the Horrors beside
+    him at the throne side, facing them away from the raid, as the video's
+    map; the spot navprobed first. On `f1cd37a61` Shockwave killed 161 at
+    25H, in 28 of 30 pulls.
+93. **Lich King Val'kyr Infernal** (2026-12-11): no Infernal stun for now,
+    revisited later. On `f1cd37a61` Val'kyrs dropped 15 players in 5 of 30
+    25N pulls.
+94. **Lich King Vile Spirits** (2026-12-11): Army of the Dead, stuns and
+    knockbacks on them wait until pulls meet Vile Spirits, then revisited.
+    On `f1cd37a61` 8 of 30 25N pulls reached phase three, all wiped before
+    the first Vile Spirits.
+95. **Lich King spirit Divine Sacrifice** (2026-12-11): a paladin casts
+    Divine Sacrifice when a Vile Spirit reaches the raid.
+96. **Lich King healer split** (2026-12-11): the sheet's two healers on the
+    tanks, one free, two on the raid, a pick in his strategy alone. On
+    `f1cd37a61` a tank was the first death in 15 of 30 25H pulls.
 
 ## Facts
 

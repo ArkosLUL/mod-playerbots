@@ -160,10 +160,8 @@ kills).
 
 - (a) answered: build Aura Mastery or Divine Sacrifice on the Pact
   (decision 81).
-- (b) Misdirection onto the planned first vampire for one cast, replacing
-  decision 46's main tank? The user expects a reason to: her first bite at
-  15 s goes to the highest-threat player other than her tank and the Blood
-  Mirror tank, so threat decides who carries the doubled damage longest.
+- (b) answered: one Misdirection onto the planned first vampire before the
+  15 s bite, then back onto the tank (decision 89).
 
 ## Round guide (base `af3983128`, traces on `6e62e1cd2`)
 
@@ -208,7 +206,7 @@ to the last wave, Fear Ward then Mass Dispel, the main tank dragging her
 back, raid covers at the Whirls with Divine Sacrifice rotated (r6),
 Innervates, threat brake. Not applicable: the bite macro (bots bite by id).
 
-**Answers replaced:** none; 35, 44 and 46 stay (question (b) above).
+**Answers replaced:** none; 35 and 44 stay, 46 amended by decision 89.
 
 **Dead code removed:** none reachable-dead in the folder: every node
 `--coverage` saw idle handles a real mechanic. Gone: two unused `ICCSeams.h`

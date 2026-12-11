@@ -139,22 +139,20 @@ entry is fixed) is replaced by round guide's external on every Soul Reaper.
    cones off the stack (decision 87).
 3. Answered: warlocks and hunters near the edge, back up with Demonic
    Circle: Teleport or Disengage (decision 88).
-4. Anesthetic Poison on an Enrage (WH)? No: bots don't manage weapon poisons.
-5. Cleave the ghouls down (VG sheet)? No: they are the plague's fodder, and
-   the curers deliver it to the pile.
-6. The add tank beside him at the throne side (VG phase one map)? No: the
-   pile at A keeps Shockwave off the holder and melee.
-7. A warlock's Infernal as a Val'kyr stun (VG)? No: its impact stun on a
-   flying carrier is untested, and the kit rotation already chains stuns.
-8. Army of the Dead, stuns and knockbacks on Vile Spirits (VG)? No: bots
-   can't aim ghouls or a knockback away from the stack; the soaker and
-   ranged handle them.
-9. Divine Sacrifice when a Vile Spirit reaches the raid (VG)? No: its burst
-   hits within 5 yd, and Divine Sacrifice is in the Infest turn.
-10. The sheet's healer split (two on the tanks, one flexible, two on the
-    raid)? No: the shared healer engine has no per-healer assignment.
-11. Soulstones on two healers, the balance druid and his tank (VG)? No: a
-    warlock-wide change outside this boss.
+4. Answered: no Anesthetic Poison (decision 90).
+5. Answered: cleave the ghouls (decision 91).
+6. Answered: the add tank beside him at the throne side (decision 92).
+7. Answered: no Infernal on a Val'kyr for now (decision 93).
+8. Answered: Army, stuns and knockbacks on Vile Spirits wait until pulls
+   meet them (decision 94).
+9. Answered: Divine Sacrifice when a Vile Spirit reaches the raid
+   (decision 95).
+10. Answered: the sheet's healer split, his pick alone (decision 96).
+11. Soulstones on two healers, the balance druid and his tank? Open: the
+    user finds the setup strange. Its source is the sheet alone (four
+    warlock-to-target pairs, `The_Lich_King!BA6:BE9`); the voice chat only
+    has one player asking for a spare stone, Warcraft Tavern and Wowhead
+    none.
 
 **Watch next** (the window after round guide):
 
