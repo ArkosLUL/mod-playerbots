@@ -89,9 +89,13 @@ What the generic views miss here:
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
   `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
   Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
+  The corner line reads each phase 1 `ldw.door` side's tank, the Nitro line matches each speed aura to an
+  `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
+  tank after the break, and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any time.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import math
 import pathlib
@@ -197,6 +201,29 @@ AURA_MASTERY = "Aura Mastery"
 VOLLEY = {72905, 72906, 72907, 72908}
 MASTERY_LEAD_MS = 3000
 MASTERY_LATE_MS = 1000
+CORNER_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8)}
+CORNER_PASS_YARDS = 6.0
+PLATFORM_STAND = (-638.0, 2211.4)
+PLATFORM_YARDS = 10.0
+PLATFORM_PASS = 0.7
+FROST_TRAP = 13809
+TRAP_MS = 30000
+TRAP_PASS = 0.6
+DARK_TRANSFORMATION = 70900
+KITE = "ldw.kite"
+SHADE_PASS = 0.02
+NITRO_SPEED = 54861
+NITRO = "ldw.nitro"
+NITRO_MATCH_MS = 1000
+TAKEOVER_SPELLS = {31884: "Avenging Wrath", 50334: "Berserk", 49028: "Dancing Rune Weapon", 26297: "Berserking",
+                   20572: "Blood Fury", 33697: "Blood Fury", 33702: "Blood Fury"}
+TAKEOVER_MS = 10000
+SACRIFICE = "Divine Sacrifice"
+SACRIFICE_SHADE_YARDS = 12.0
+SPOT = "ldw.spot"
+ROTA = "ldw.rota"
+BOLT_KICK_PASS = 0.8
+FROSTBOLT_KICK_PASS = 0.9
 
 
 def pull_end(trace: Trace) -> int:
@@ -1461,6 +1488,164 @@ def guide_mastery(trace: Trace) -> tuple[str, str]:
     return verdict(timed == len(masteries)), f"{timed}/{len(masteries)}, {len(volleys)} volley(s)"
 
 
+def phase_one_end(trace: Trace) -> int:
+    broke = break_ms(trace)
+    return broke if broke is not None else pull_end(trace)
+
+
+def guide_corners(trace: Trace) -> tuple[str, str]:
+    stop = phase_one_end(trace)
+    sides = holder_spans(trace, DOOR, pull_end(trace))
+    yards = []
+    for rec in trace.of("snap"):
+        if not 0 <= rec["t"] < stop:
+            continue
+        rows = snap_rows(rec)
+        for guid, spans in sides.items():
+            side = role_at(spans, rec["t"])
+            if side in CORNER_STANDS and guid in rows and rows[guid][5] > 0:
+                corner = CORNER_STANDS[side]
+                yards.append(math.hypot(rows[guid][1] - corner[0], rows[guid][2] - corner[1]))
+    if not yards:
+        return "n/a", "no corner stand"
+    middle = statistics.median(yards)
+    return verdict(middle <= CORNER_PASS_YARDS), f"median {middle:.0f} yd over {len(yards)} snapshots"
+
+
+def guide_platform(trace: Trace) -> tuple[str, str]:
+    stop = phase_one_end(trace)
+    inside = total = 0
+    for rec in trace.of("snap"):
+        if not 0 <= rec["t"] < stop:
+            continue
+        for guid, row in snap_rows(rec).items():
+            if trace.role(guid) in ("ranged", "heal") and row[5] > 0:
+                total += 1
+                inside += math.hypot(row[1] - PLATFORM_STAND[0], row[2] - PLATFORM_STAND[1]) <= PLATFORM_YARDS
+    if not total:
+        return "n/a", "no phase 1"
+    share = inside / total
+    return verdict(share >= PLATFORM_PASS), f"{share:.0%} of ranged and healer snapshots"
+
+
+def guide_frost_trap(trace: Trace) -> tuple[str, str]:
+    stop = phase_one_end(trace)
+    if stop <= 0:
+        return "n/a", "no phase 1"
+    roster = roster_guids(trace)
+    casts = sorted(rec["t"] for rec in trace.of("cast")
+                   if rec.get("sp") == FROST_TRAP and rec.get("s") in roster and 0 <= rec["t"] < stop)
+    covered = sum(min(TRAP_MS, after - when) for when, after in zip(casts, casts[1:] + [stop]))
+    share = covered / stop
+    return verdict(share >= TRAP_PASS), f"{len(casts)} cast(s), down {share:.0%} of phase 1"
+
+
+def guide_deformed(trace: Trace) -> tuple[str, str]:
+    born = {rec.get("s"): rec["t"] for rec in trace.of("cast") if rec.get("sp") == DARK_TRANSFORMATION}
+    if not born:
+        return "n/a", "no Deformed Fanatic"
+    kills = sum(1 for rec in trace.of("dmg")
+                if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0)
+    kited = sum(stop - start for spans in holder_spans(trace, KITE, pull_end(trace)).values()
+                for value, start, stop in spans if value == "1")
+    return verdict(kills == 0), f"{kills} killed by {len(born)} Deformed, {KITE} held {kited / 1000:.0f} s"
+
+
+def guide_shades(trace: Trace) -> tuple[str, str]:
+    report = shade_blasts(trace)
+    if not report["shades"]:
+        return "n/a", "no shade"
+    blasts = report["blasts"]
+    rate = len(blasts) / report["shades"]
+    hits = sum(blast[2] for blast in blasts)
+    deaths = sum(blast[3] for blast in blasts)
+    return verdict(rate <= SHADE_PASS), f"{len(blasts)}/{report['shades']} blasted, {hits} hit, {deaths} died"
+
+
+def guide_nitro(trace: Trace) -> tuple[str, str]:
+    roster = roster_guids(trace)
+    uses = [(rec["t"], rec.get("d")) for rec in trace.of("aura")
+            if rec.get("sp") == NITRO_SPEED and not rec.get("r") and rec.get("d") in roster]
+    if not uses:
+        return "n/a", "none used"
+    notes = [(rec["t"], rec.get("g"), (rec.get("txt") or "other").split()[0])
+             for rec in trace.of("note") if rec.get("k") == NITRO]
+    kinds: dict[str, int] = collections.Counter()
+    for when, who in uses:
+        kinds[next((kind for stamp, guid, kind in notes if guid == who and abs(stamp - when) <= NITRO_MATCH_MS),
+                   "other")] += 1
+    text = ", ".join(f"{kind} {count}" for kind, count in sorted(kinds.items()))
+    return verdict(not kinds["other"]), f"{len(uses)} used: {text}"
+
+
+def guide_takeover(trace: Trace) -> tuple[str, str]:
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in TAKEOVER_SPELLS and rec.get("s") in tanks]
+    if not casts:
+        return "n/a", "none cast"
+    broke = break_ms(trace)
+    bosses = boss_guids(trace)
+    took: list[tuple[int, int]] = []
+    last = None
+    for rec in trace.of("snap"):
+        her = her_row(snap_rows(rec), bosses)
+        if broke is None or rec["t"] < broke or not her:
+            continue
+        if her[7] != last and her[7] in tanks:
+            took.append((rec["t"], her[7]))
+        last = her[7]
+    timed = sum(1 for rec in casts if any(guid == rec.get("s") and 0 <= rec["t"] - when <= TAKEOVER_MS
+                                          for when, guid in took))
+    return verdict(timed == len(casts)), f"{timed}/{len(casts)} within {TAKEOVER_MS // 1000} s of taking her"
+
+
+def guide_sacrifice(trace: Trace) -> tuple[str, str]:
+    casts = casts_named(trace, {SACRIFICE})
+    if not casts:
+        return "n/a", "none cast"
+    shades = guids_of_entry(trace, SHADE)
+    snaps = sorted(trace.of("snap"), key=lambda rec: rec["t"])
+    stamps = [rec["t"] for rec in snaps]
+    timed = 0
+    for rec in casts:
+        index = bisect.bisect_right(stamps, rec["t"]) - 1
+        rows = snap_rows(snaps[index]) if index >= 0 else {}
+        timed += any(guid in shades and row[5] > 0 and row[7] in rows
+                     and math.hypot(row[1] - rows[row[7]][1], row[2] - rows[row[7]][2]) <= SACRIFICE_SHADE_YARDS
+                     for guid, row in rows.items())
+    return (verdict(timed == len(casts)),
+            f"{timed}/{len(casts)} with a shade within {SACRIFICE_SHADE_YARDS:.0f} yd of its victim")
+
+
+def guide_bolt_kicks(trace: Trace) -> tuple[str, str]:
+    bolts = bolt_kicks(trace)["bolts"]
+    if not bolts:
+        return "n/a", "no Deathchill Bolt"
+    spotters = set(holder_spans(trace, SPOT, pull_end(trace)))
+    kicked = sum(1 for bolt in bolts if bolt[4])
+    by_spot = sum(1 for bolt in bolts if bolt[4] and bolt[4][1] in spotters)
+    return (verdict(kicked / len(bolts) >= BOLT_KICK_PASS),
+            f"{kicked}/{len(bolts)} kicked, {by_spot} by a spot interrupter")
+
+
+def guide_frostbolt_rota(trace: Trace) -> tuple[str, str]:
+    bosses = boss_guids(trace)
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in bosses and rec.get("sp") in FROSTBOLT]
+    if not casts:
+        return "n/a", "no Frostbolt"
+    kicks = [rec for rec in trace.of("cast") if rec.get("sp") in KICK_SPELLS and rec.get("tgt") in bosses]
+    rota = set(holder_spans(trace, ROTA, pull_end(trace)))
+    kicked = by_rota = 0
+    for rec in casts:
+        stop = rec["t"] + int(rec.get("ct", 2000))
+        kick = next((row for row in kicks if rec["t"] <= row["t"] <= stop), None)
+        if kick:
+            kicked += 1
+            by_rota += kick.get("s") in rota
+    return (verdict(kicked / len(casts) >= FROSTBOLT_KICK_PASS),
+            f"{kicked}/{len(casts)} kicked, {by_rota} by the {ROTA} rotation")
+
+
 GUIDE = (
     ("phase 2 pickup", f"her on a tank within {GUIDE_PICKUP_MS // 1000} s of the break", guide_pickup),
     ("two tanks share her",
@@ -1479,6 +1664,18 @@ GUIDE = (
     ("Frost Resistance Aura", f"up {FROST_AURA_PASS:.0%} of phase 2", guide_frost_aura),
     ("Aura Mastery on volleys",
      f"each cast {MASTERY_LEAD_MS // 1000} s before to {MASTERY_LATE_MS // 1000} s after one", guide_mastery),
+    ("tanks at platform corners", f"phase 1: side tanks median within {CORNER_PASS_YARDS:.0f} yd", guide_corners),
+    ("raid on her platform",
+     f"phase 1: {PLATFORM_PASS:.0%} of ranged and healers within {PLATFORM_YARDS:.0f} yd", guide_platform),
+    ("Frost Trap between corners", f"phase 1: down {TRAP_PASS:.0%} of it", guide_frost_trap),
+    ("Deformed Fanatic kited", "kills nobody", guide_deformed),
+    ("shades outrun", f"blasts from at most {SHADE_PASS:.0%} of shades", guide_shades),
+    ("Nitro on deciding walks", "every use a shade escape or her pickup", guide_nitro),
+    ("tank cooldowns on takeover", f"each within {TAKEOVER_MS // 1000} s of a tank taking her", guide_takeover),
+    ("Divine Sacrifice on blasts",
+     f"each cast with a shade within {SACRIFICE_SHADE_YARDS:.0f} yd of its victim", guide_sacrifice),
+    ("Deathchill Bolts kicked", f"{BOLT_KICK_PASS:.0%} before the first tank death", guide_bolt_kicks),
+    ("Frostbolt rotation", f"{FROSTBOLT_KICK_PASS:.0%} of her Frostbolts kicked", guide_frostbolt_rota),
 )
 
 

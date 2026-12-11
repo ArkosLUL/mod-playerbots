@@ -157,6 +157,60 @@ protected:
     Unit* GetThreatDumpTarget() override { return IccDeathwhisper::LdwBoss(botAI); }
 };
 
+class IccLadyDeathwhisperKiteAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper kite";
+
+    IccLadyDeathwhisperKiteAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperPlatformAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper platform";
+
+    IccLadyDeathwhisperPlatformAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperFrostTrapAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper frost trap";
+
+    IccLadyDeathwhisperFrostTrapAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperBlastCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper blast cover";
+
+    IccLadyDeathwhisperBlastCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperTakeoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper takeover";
+
+    IccLadyDeathwhisperTakeoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperPickupNitroAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper pickup nitro";
+
+    IccLadyDeathwhisperPickupNitroAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperTargetAction : public IccDirectAttackAction
 {
 public:

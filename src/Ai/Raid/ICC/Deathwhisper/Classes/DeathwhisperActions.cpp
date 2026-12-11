@@ -14,11 +14,14 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperKite.h"
+#include "DeathwhisperPlatform.h"
 #include "DeathwhisperPurge.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -30,6 +33,9 @@ namespace
 constexpr uint32 LDW_STALL_MS = 500;
 constexpr float LDW_CC_STANDOFF = 3.0f;
 constexpr float LDW_WALK_BOOKED = 1.0f;
+constexpr float LDW_NITRO_LEG = 10.0f;
+constexpr float LDW_KITE_BOOKED = 3.0f;
+constexpr float LDW_TRAP_ARRIVED = 2.5f;
 }
 
 bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, LdwHazardKind kind)
@@ -47,19 +53,24 @@ bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, Ld
                             { return hazard.pos.GetExactDist2d(x, y) < hazard.trigger; });
     };
 
-    if (bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED &&
-        outsideAll(last.lastMoveToX, last.lastMoveToY))
+    Creature* shade = kind == LdwHazardKind::Shade ? LdwShadeChasing(botAI) : nullptr;
+    bool const walking = bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED;
+    Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    if (walking && (shade ? LdwShadeEscapeHolds(bot, shade, booked) : outsideAll(booked.GetPositionX(), booked.GetPositionY())))
         return true;
 
-    Position const spot = FindLdwDodgeSpot(bot, AI_VALUE(Unit*, "current target"), hazards, kind);
+    Position spot = shade ? FindLdwShadeEscape(bot, shade, hazards) : Position();
+    if (LdwIsEmpty(spot))
+        spot = FindLdwDodgeSpot(bot, AI_VALUE(Unit*, "current target"), hazards, kind);
     if (LdwIsEmpty(spot))
         return false;
 
     if ((kind == LdwHazardKind::Shade || kind == LdwHazardKind::Blast) && bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
-    if (kind == LdwHazardKind::Shade && EncounterHelpers::NitroBoostsReady(bot))
-        EncounterHelpers::UseNitroBoosts(bot);
+    if (shade && LdwShadeNitroDue(bot) && bot->GetExactDist2d(spot) >= LDW_NITRO_LEG &&
+        EncounterHelpers::UseNitroBoosts(bot))
+        RaidObs::Note(bot, "ldw.nitro", "shade");
 
     last.clear();
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -231,6 +242,99 @@ bool IccLadyDeathwhisperDominateMindAction::Execute(Event /*event*/)
 
     LdwLeaveFormFor(botAI, spell);
     return botAI->CastSpell(spell, victim);
+}
+
+bool IccLadyDeathwhisperKiteAction::Execute(Event /*event*/)
+{
+    Creature* add = LdwDeformedOn(botAI);
+    if (!add)
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
+        last.clear();
+
+    if (bot->isMoving() && last.msTime &&
+        add->GetExactDist2d(last.lastMoveToX, last.lastMoveToY) > add->GetMeleeRange(bot) + LDW_KITE_BOOKED)
+        return true;
+
+    Position const spot = FindLdwKiteSpot(botAI);
+    if (LdwIsEmpty(spot))
+        return false;
+
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperPlatformAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!LdwPlatformWalk(botAI, spot))
+        return false;
+
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
+        last.clear();
+
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+        return true;
+
+    Position const floor = EncounterHelpers::ValidateFloorPoint(bot, spot);
+    return MoveTo(bot->GetMapId(), floor.GetPositionX(), floor.GetPositionY(), floor.GetPositionZ(), false, false,
+                  false, false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccLadyDeathwhisperFrostTrapAction::Execute(Event /*event*/)
+{
+    if (!LdwFrostTrapDue(botAI))
+        return false;
+
+    if (bot->GetExactDist2d(LDW_FROST_TRAP_SPOT) > LDW_TRAP_ARRIVED)
+    {
+        LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+        if (bot->isMoving() && last.msTime &&
+            LDW_FROST_TRAP_SPOT.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+            return true;
+
+        return MoveTo(bot->GetMapId(), LDW_FROST_TRAP_SPOT.GetPositionX(), LDW_FROST_TRAP_SPOT.GetPositionY(),
+                      LDW_FROST_TRAP_SPOT.GetPositionZ(), false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+    }
+
+    if (bot->isMoving())
+        bot->StopMoving();
+
+    return botAI->CastSpell(SPELL_LDW_FROST_TRAP, bot);
+}
+
+bool IccLadyDeathwhisperBlastCoverAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = RaidCoverSpellId(botAI, RaidCover::DivineSacrifice);
+    if (!spellId || !botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+    RaidObs::Note(bot, "ldw.sacrifice", "blast");
+    return true;
+}
+
+bool IccLadyDeathwhisperTakeoverAction::Execute(Event /*event*/)
+{
+    char const* name = LdwTakeoverCooldown(botAI);
+    if (!name)
+        return false;
+
+    Unit* target = std::string(name) == "dancing rune weapon" ? static_cast<Unit*>(LdwBoss(botAI)) : bot;
+    return target && botAI->CastSpell(name, target);
+}
+
+bool IccLadyDeathwhisperPickupNitroAction::Execute(Event /*event*/)
+{
+    Creature* boss = LdwBoss(botAI);
+    if (!boss || !LdwPickupNitroDue(botAI) || !EncounterHelpers::UseNitroBoosts(bot))
+        return false;
+
+    RaidObs::Note(bot, "ldw.nitro", "pickup " + std::to_string(static_cast<int32>(bot->GetExactDist2d(boss))));
+    return true;
 }
 
 bool IccLadyDeathwhisperTauntAction::Execute(Event /*event*/)

@@ -53,6 +53,14 @@ struct LdwState
 
     RaidObs::ObsGuidMap<ObjectGuid> kickDuty{"ldw.kick"};
     uint32 kickUpdatedMs = 0;
+    RaidObs::ObsGuidMap<uint8> spotKick{"ldw.spot"};
+    RaidObs::ObsGuidMap<uint8> boltRota{"ldw.rota"};
+    uint32 kickPlanMs = 0;
+    uint32 bolts = 0;
+    bool boltCasting = false;
+
+    ObjectGuid herTank;
+    uint32 herTankMs = 0;
 
     RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};
     std::unordered_map<ObjectGuid, uint32> purgeSince;

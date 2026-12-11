@@ -11,8 +11,9 @@ a fourth the phase 2 spans with her off a tank, their pickup tank and her melee 
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
-the adds on every tank when it spawned; a ninth, 25H with a third tank, every `--guide` line; the shared v14
-fixture shows every section reads empty on a trace that is not hers.
+the adds on every tank when it spawned; a ninth, 25H with a third tank, every `--guide` line; a tenth the
+setup, kite, shade, Nitro, takeover, Divine Sacrifice and kick rotation lines; the shared v14 fixture shows
+every section reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -743,6 +744,97 @@ class Guide(unittest.TestCase):
         self.assertEqual(rows["two tanks share her"], "n/a")
         self.assertEqual(rows["phase 2 pickup"], "n/a")
         self.assertEqual(rows["tanked at the center"], "n/a")
+
+
+SHADE_ONE = 9001
+SHADE_TWO = 9002
+
+
+def setup_pull() -> list[dict]:
+    def cast(when: int, source: int, spell: int, target: int = 0, cast_ms: int = 0) -> dict:
+        return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target, "ct": cast_ms}
+
+    def phase_one(when: int) -> dict:
+        return snap(when, [(BULWARK, -626.0, 2195.0, 100.0, 0), (AEGIS, -626.0, 2232.0, 100.0, 0),
+                           (MEND, -638.0, 2213.0, 100.0, 0), (BRAMBLE, -600.0, 2211.0, 100.0, 0)])
+
+    return pull()[:3] + [
+        {"e": "spell", "sp": 31884, "n": "Avenging Wrath"},
+        {"e": "spell", "sp": 64205, "n": "Divine Sacrifice"},
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
+        {"t": 0, "e": "unit", "g": SHADE_ONE, "en": ldw.SHADE, "n": "Vengeful Shade"},
+        {"t": 0, "e": "unit", "g": SHADE_TWO, "en": ldw.SHADE, "n": "Vengeful Shade"},
+        note(50, BULWARK, ldw.PHASE, "1"),
+        note(100, BULWARK, ldw.DOOR, "low"),
+        note(100, AEGIS, ldw.DOOR, "high"),
+        note(100, ARKOS, ldw.SPOT, "1"),
+        note(100, BRAMBLE, ldw.ROTA, "1"),
+        phase_one(1000),
+        phase_one(2000),
+        cast(3000, ADHERENT, 70594, BULWARK, 2000),
+        cast(3500, ARKOS, 1766, ADHERENT),
+        cast(5000, BRAMBLE, ldw.FROST_TRAP),
+        cast(8000, ADHERENT, 70594, BULWARK, 2000),
+        aura(10000, MEND, ldw.NITRO_SPEED),
+        cast(20000, BULWARK, 31884),
+        cast(20000, BRAMBLE, ldw.FROST_TRAP),
+        cast(30000, FANATIC, ldw.DARK_TRANSFORMATION),
+        note(31000, BULWARK, ldw.KITE, "1"),
+        {"t": 35000, "e": "dmg", "s": FANATIC, "d": ARKOS, "sp": 0, "a": 30000, "ok": 1},
+        note(41000, BULWARK, ldw.KITE, "0"),
+        note(60000, BULWARK, ldw.PHASE, "2"),
+        aura(61000, AEGIS, ldw.NITRO_SPEED),
+        note(61000, AEGIS, ldw.NITRO, "pickup 45"),
+        snap(62000, [(BOSS, -598.0, 2211.0, 100.0, AEGIS)]),
+        cast(63000, BOSS, 71420, AEGIS, 2000),
+        cast(63500, BRAMBLE, 2139, BOSS),
+        cast(65000, AEGIS, 31884),
+        aura(69000, BRAMBLE, ldw.NITRO_SPEED),
+        note(69050, BRAMBLE, ldw.NITRO, "shade"),
+        snap(69400, [(SHADE_ONE, -600.0, 2211.0, 100.0, BRAMBLE), (BRAMBLE, -605.0, 2211.0, 100.0, 0),
+                     (SHADE_TWO, -580.0, 2211.0, 100.0, MEND)]),
+        cast(69500, AEGIS, 64205),
+        {"t": 70000, "e": "dmg", "s": SHADE_ONE, "d": BRAMBLE, "sp": 72012, "a": 24000},
+        {"t": 80000, "e": "end", "out": "kill"},
+    ]
+
+
+class Setup(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull()))}
+
+    def test_corners_read_each_side_tank_in_phase_one(self):
+        self.assertEqual(self.rows["tanks at platform corners"], ("pass", "median 2 yd over 4 snapshots"))
+
+    def test_platform_counts_ranged_and_healers_before_the_break(self):
+        self.assertEqual(self.rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
+
+    def test_frost_trap_uptime_caps_each_cast_at_thirty_seconds(self):
+        self.assertEqual(self.rows["Frost Trap between corners"], ("pass", "2 cast(s), down 75% of phase 1"))
+
+    def test_deformed_kills_and_kite_time(self):
+        self.assertEqual(self.rows["Deformed Fanatic kited"], ("FAIL", "1 killed by 1 Deformed, ldw.kite held 10 s"))
+
+    def test_shades_rate_blasts_per_shade(self):
+        self.assertEqual(self.rows["shades outrun"], ("FAIL", "1/2 blasted, 1 hit, 0 died"))
+
+    def test_nitro_matches_each_use_to_its_note(self):
+        self.assertEqual(self.rows["Nitro on deciding walks"], ("FAIL", "3 used: other 1, pickup 1, shade 1"))
+
+    def test_takeover_counts_casts_after_a_tank_took_her(self):
+        self.assertEqual(self.rows["tank cooldowns on takeover"], ("FAIL", "1/2 within 10 s of taking her"))
+
+    def test_sacrifice_needs_a_shade_near_its_victim(self):
+        self.assertEqual(self.rows["Divine Sacrifice on blasts"],
+                         ("pass", "1/1 with a shade within 12 yd of its victim"))
+
+    def test_bolt_kicks_credit_the_spot_holder(self):
+        self.assertEqual(self.rows["Deathchill Bolts kicked"], ("FAIL", "1/2 kicked, 1 by a spot interrupter"))
+
+    def test_frostbolt_kicks_credit_the_rotation(self):
+        self.assertEqual(self.rows["Frostbolt rotation"], ("pass", "1/1 kicked, 1 by the ldw.rota rotation"))
 
 
 class EveryView(unittest.TestCase):
