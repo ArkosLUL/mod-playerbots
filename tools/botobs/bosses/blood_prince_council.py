@@ -34,15 +34,18 @@ What the generic views miss here:
   owner on its own prince), `recover` (its prince is on somebody else), `bomb`, `skull`, `brake` (the
   threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  With one tank in the raid, or two on heroic (1 and 4 then), a DPS bot holds 2 as Keleseth's
-  stand-in. `--tanks` also weighs each snapshot until the next: the prince's victim is one of its
-  owners then, else that victim's role, `none` while nobody owns the prince.
+  Two tanks split 2 (the blood DK where there is one) and 1; a DPS warrior, fury first, holds 4, else
+  Valanar's tank holds 5. With one living tank a DPS bot holds 2 as Keleseth's stand-in. `--tanks`
+  also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
+  victim's role, `none` while nobody owns the prince.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
   on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
   died within 0.2 s of the second.
-- **`bpc.slot` is a lattice node per bot**, 1-41, `0` when it gave it up. Healers keep theirs, the
-  ranged follow the empowered prince's side, everyone else holds one only through Empowered Shock
-  Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
+- **`bpc.slot` is a lattice node per bot**, 1-47, `0` when it gave it up. Healers keep theirs, the
+  ranged follow Valanar's side, and in Keleseth's and Taldaram's phases both share one stack node
+  (21 and 13, the nearest free one while a vortex covers it); before the pull the healers and ranged
+  whose node clears every prince's aggro range already walk there. Everyone else holds one only
+  through Empowered Shock Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
   cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee`, `clear`, `blocked`
   (no clear spot within 20 yd).
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
@@ -105,6 +108,12 @@ What the generic views miss here:
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
+- **`bpc.kheal` is a healer's pick in Keleseth's phase**: `focus` while it heals his holder (under 3
+  Shadow Resonance stacks and under the almost-full mark), `other` while somebody in reach is lower and
+  under the medium mark, `none` otherwise.
+- **`bpc.nitro` is a Nitro Boosts use**, one row per use: `thrown` (a prince's owner more than 20 yd
+  off its spot, once it had stood there, within 5 s of a bomb landing) or `bomb` (a bomb duty bot more than 10 yd
+  beyond its shot reach within 7 s of the bomb's landing).
 - **`bpc.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: Keleseth's tank
   through his empowered Shadow Lance, any tank under 40%. `bpc.humancall` is a call to a human tank.
   `bpc.prison` is a heroic bot's personal button for moving under Shadow Prison: a cast or item name,
@@ -115,7 +124,13 @@ What the generic views miss here:
   passes on; Divine Guardian and Aura Mastery count when up on anyone as the vortex lands or the
   Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
-  ball's, which a fully soaked ball matches.
+  ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot
+  (Taldaram's on a tank when the roster has no DPS warrior); `stair-top tanks` the princes against
+  their spots from 0:15; `stacks` the healers and ranged alive in each phase against its stack spot;
+  `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
+  deaths before 0:15; `keleseth heals` the holder's last snapshot health before each Empowered Shadow
+  Lance under 3 stacks; `hymn on landing` Divine Hymn casts within 5 s after a Kinetic Bomb landing that
+  hit 3 or more; `nitro boosts` each 54861 applied to a member against its `bpc.nitro` row.
 """
 from __future__ import annotations
 
@@ -156,6 +171,7 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 VALANAR_BIT = 1
 KELESETH_BIT = 2
+TALDARAM_BIT = 4
 SHADOW_RESONANCE = 71822
 EMPOWERED_LANCES = frozenset({71815, 72809, 72810, 72811})
 DARK_NUCLEUS = 38369
@@ -179,7 +195,7 @@ LANDING_BEFORE_MS = 1600
 LANDING_AFTER_MS = 6500
 LANDING_LOOKAHEAD_MS = 300
 LANDING_HEIGHT_YD = 6.0
-DAIS_X = radius("DAIS_X")
+DAIS_X = 4662.0
 SHOT_REACH = {False: radius("NODE_SHOT_REACH"), True: radius("HUNTER_SHOT_REACH")}
 CLASS_HUNTER = 3
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
@@ -222,6 +238,21 @@ GUIDE_MOVED_YD = 3.0
 GUIDE_AWAY_COS = 0.7
 GUIDE_AWAY_SHARE = 0.75
 GUIDE_SOAK_RATIO = 2.0
+TALDARAM_SPOT = anchor("ICC_BPC_TALDARAM_SPOT")
+STACKS = (("keleseth", anchor("ICC_BPC_KELESETH_STACK")), ("taldaram", anchor("ICC_BPC_TALDARAM_STACK")))
+GUIDE_SPOT_YD = 8.0
+GUIDE_SPOT_SETTLE_MS = 15000
+GUIDE_STACK_YD = 10.0
+GUIDE_STACK_SHARE = 0.5
+GUIDE_OPENING_MS = 15000
+GUIDE_OPENING_OFF_YD = 6.0
+GUIDE_KHEAL_PCT = 90.0
+DIVINE_HYMN = 64843
+GUIDE_HYMN_MS = 5000
+GUIDE_HYMN_HIT = 3
+NITRO = "bpc.nitro"
+NITRO_SPEED = 54861
+NITRO_NOTE_MS = 1000
 
 
 def mine(trace: Trace) -> bool:
@@ -1557,7 +1588,152 @@ def guide_prison(trace: Trace):
     return deaths == 0, f"deaths {deaths}, peak {peak} stacks, {PRISON} buttons {buttons}"
 
 
+def prince_victims(trace: Trace) -> dict[int, list[int]]:
+    bits = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
+    out: dict[int, list[int]] = collections.defaultdict(list)
+    for shot in frames(trace):
+        for row in shot.get("u", []):
+            if row[0] in bits and len(row) > 7 and row[7]:
+                out[bits[row[0]]].append(row[7])
+    return out
+
+
+def guide_tank_jobs(trace: Trace):
+    warriors = {member["g"] for member in trace.header.get("roster", [])
+                if class_name(member.get("c")) == "warrior" and trace.role(member["g"]) in ("melee", "ranged")}
+    victims = prince_victims(trace)
+    if not victims:
+        return None, "no prince sampled with a victim"
+
+    def on_tank(guid: int) -> bool:
+        return trace.role(guid) == "tank"
+
+    jobs = ((VALANAR_BIT, "valanar", "a tank", on_tank), (KELESETH_BIT, "keleseth", "a tank", on_tank),
+            (TALDARAM_BIT, "taldaram", "a DPS warrior" if warriors else "a tank (no DPS warrior)",
+             warriors.__contains__ if warriors else on_tank))
+    shares, parts = [], []
+    for bit, name, holder, fits in jobs:
+        seen = victims.get(bit, [])
+        if seen:
+            shares.append(sum(map(fits, seen)) / len(seen))
+            parts.append(f"{name} on {holder} {shares[-1] * 100:.0f}%")
+    return min(shares) >= GUIDE_HOLD_SHARE, ", ".join(parts)
+
+
+def guide_stair_top(trace: Trace):
+    shares, parts = [], []
+    for name, entry, spot in (("valanar", VALANAR, VALANAR_SPOT), ("taldaram", TALDARAM, TALDARAM_SPOT)):
+        samples = [sample for rows in track(trace, guids_of_entry(trace, entry), ("t", "x", "y")).values()
+                   for sample in rows if sample[0] >= GUIDE_SPOT_SETTLE_MS]
+        if samples:
+            shares.append(sum(math.dist(sample[1:], spot[:2]) <= GUIDE_SPOT_YD for sample in samples) / len(samples))
+            parts.append(f"{name} {shares[-1] * 100:.0f}%")
+    if not shares:
+        return None, f"no Valanar or Taldaram sampled after {clock(GUIDE_SPOT_SETTLE_MS)}"
+    return (min(shares) >= GUIDE_HOLD_SHARE,
+            ", ".join(parts) + f" of snapshots within {GUIDE_SPOT_YD:.0f} yd of the spot")
+
+
+def guide_stacks(trace: Trace):
+    members = {guid for guid in roster_guids(trace) if trace.role(guid) in ("heal", "ranged")}
+    samples = track(trace, members, ("t", "x", "y", "hp"))
+    steps = icc.phase_steps(trace)
+    shares, parts = [], []
+    for name, spot in STACKS:
+        spans = [(start, stop) for value, start, stop in steps if value == name]
+        near = total = 0
+        for rows in samples.values():
+            for when, x, y, health in rows:
+                if health > 0 and within(spans, when):
+                    total += 1
+                    near += math.dist((x, y), spot[:2]) <= GUIDE_STACK_YD
+        if total:
+            shares.append(near / total)
+            parts.append(f"{name} {near * 100 / total:.0f}%")
+    if not shares:
+        return None, "no healer or ranged sampled in a Keleseth or Taldaram phase"
+    return (min(shares) >= GUIDE_STACK_SHARE,
+            ", ".join(parts) + f" of healer and ranged snapshots within {GUIDE_STACK_YD:.0f} yd of the stack")
+
+
+def guide_opening(trace: Trace):
+    roster = roster_guids(trace)
+    deaths = sum(death["t"] <= GUIDE_OPENING_MS for death in combat_deaths(trace))
+    first = next((shot for shot in frames(trace) if shot["t"] >= 0), None)
+    spots = {row[0]: (row[1], row[2]) for row in (first or {}).get("u", []) if row[0] in roster}
+    if not spots:
+        return None, f"no snapshot of the raid; deaths in the first {GUIDE_OPENING_MS // 1000} s {deaths}"
+    centre = (median([x for x, _ in spots.values()]), median([y for _, y in spots.values()]))
+    spread = [guid for guid in spots if trace.role(guid) in ("heal", "ranged")]
+    off = sum(math.dist(spots[guid], centre) > GUIDE_OPENING_OFF_YD for guid in spread)
+    return deaths == 0, (f"{off} of {len(spread)} healers and ranged off the raid's stack at {clock(first['t'])};"
+                         f" deaths in the first {GUIDE_OPENING_MS // 1000} s {deaths}")
+
+
+def guide_keleseth_heals(trace: Trace):
+    owners = owned_intervals(trace, KELESETH_BIT)
+    health = track(trace, set(owners), ("t", "hp"))
+    beams: dict[int, set] = collections.defaultdict(set)
+    before: list[float] = []
+    for rec in trace.records:
+        if rec.get("e") == "aura" and rec.get("sp") == SHADOW_RESONANCE:
+            if rec.get("r"):
+                beams[rec["d"]].discard(rec.get("s"))
+            else:
+                beams[rec["d"]].add(rec.get("s"))
+        elif (rec.get("e") == "dmg" and rec.get("sp") in EMPOWERED_LANCES and rec.get("d") in owners
+              and within(owners[rec["d"]], rec["t"]) and len(beams[rec["d"]]) < GUIDE_LOW_STACKS):
+            sampled = [pct for when, pct in health.get(rec["d"], []) if when <= rec["t"]]
+            if sampled:
+                before.append(sampled[-1])
+    if not before:
+        return None, f"no Empowered Shadow Lance on Keleseth's holder under {GUIDE_LOW_STACKS} stacks"
+    topped = sum(pct >= GUIDE_KHEAL_PCT for pct in before)
+    return (topped >= GUIDE_HOLD_SHARE * len(before),
+            f"{share(topped, len(before))} lances under {GUIDE_LOW_STACKS} stacks found his holder at"
+            f" {GUIDE_KHEAL_PCT:.0f}%+")
+
+
+def guide_hymn(trace: Trace):
+    roster = roster_guids(trace)
+    landings = [when for when, victims in explosion_hits(trace) if len(victims & roster) >= GUIDE_HYMN_HIT]
+    hymns = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == DIVINE_HYMN and rec.get("s") in roster]
+    if not landings and not hymns:
+        return None, f"no landing hit {GUIDE_HYMN_HIT} or more, no Divine Hymn"
+
+    def follows(hymn: int, landing: int) -> bool:
+        return 0 <= hymn - landing <= GUIDE_HYMN_MS
+
+    covered = sum(any(follows(hymn, landing) for hymn in hymns) for landing in landings)
+    elsewhere = sum(not any(follows(hymn, landing) for landing in landings) for hymn in hymns)
+    return ((covered > 0 or not landings) and elsewhere == 0,
+            f"{share(covered, len(landings))} landings hitting {GUIDE_HYMN_HIT}+ followed by one within"
+            f" {GUIDE_HYMN_MS // 1000} s; {elsewhere} elsewhere")
+
+
+def guide_nitro(trace: Trace):
+    roster = roster_guids(trace)
+    uses = [(rec["t"], rec["d"]) for rec in trace.of("aura")
+            if rec.get("sp") == NITRO_SPEED and not rec.get("r") and rec.get("d") in roster]
+    if not uses:
+        return None, "no Nitro Boosts used"
+    reasons: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, NITRO):
+        reasons[rec.get("g")].append((rec["t"], str(rec.get("txt", ""))))
+    counts: collections.Counter = collections.Counter()
+    for when, guid in uses:
+        counts[next((text for noted, text in reasons[guid] if 0 <= when - noted <= NITRO_NOTE_MS), "other")] += 1
+    return counts["other"] == 0, f"{len(uses)} uses: {counted(counts, ('thrown', 'bomb', 'other'))}"
+
+
 GUIDE = (
+    ("tank jobs", f"each >= {GUIDE_HOLD_SHARE:.0%}", guide_tank_jobs),
+    ("stair-top tanks", f"each >= {GUIDE_HOLD_SHARE:.0%} from {clock(GUIDE_SPOT_SETTLE_MS)}", guide_stair_top),
+    ("stacks", f"each >= {GUIDE_STACK_SHARE:.0%}", guide_stacks),
+    ("opening", f"no death in the first {GUIDE_OPENING_MS // 1000} s", guide_opening),
+    ("keleseth heals", f">= {GUIDE_HOLD_SHARE:.0%} of those lances", guide_keleseth_heals),
+    ("hymn on landing", "one after a landing, none elsewhere", guide_hymn),
+    ("nitro boosts", "every use on a throw or a bomb walk", guide_nitro),
     ("vortex spread", f"<= {GUIDE_KNOCKS_PER_CAST:.0f} per cast", guide_vortex_spread),
     ("vortex dodge", f"<= {GUIDE_HITS_PER_VORTEX:.0f} per vortex", guide_vortex_dodge),
     ("divine guardian", f">= {GUIDE_COVER_SHARE:.0%} of landings", guide_divine_guardian),

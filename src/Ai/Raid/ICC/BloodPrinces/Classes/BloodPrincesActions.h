@@ -176,4 +176,22 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBpcNitroAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc nitro";
+
+    IccBpcNitroAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcKelesethHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc keleseth heal";
+
+    IccBpcKelesethHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 #endif

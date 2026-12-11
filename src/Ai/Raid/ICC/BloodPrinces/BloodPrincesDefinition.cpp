@@ -30,6 +30,7 @@ namespace
 void DefineBloodPrinces(EncounterBuilder& e)
 {
     e.Node<IccBpcDodgeTrigger, IccBpcDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccBpcNitroTrigger, IccBpcNitroAction>(ACTION_RAID + 16);
     e.Node<IccBpcRaidCoverTrigger, IccBpcCastRaidCoverAction>(ACTION_RAID + 15);
     e.Node<IccBpcLanceExternalTrigger, IccBpcLanceExternalAction>(ACTION_RAID + 14);
     e.Node<IccBpcFlameDefensiveTrigger, IccBpcCastFlameDefensiveAction>(ACTION_RAID + 13);
@@ -42,9 +43,11 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Node<IccBpcNucleusTrigger, IccBpcNucleusAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccBpcSoakTrigger, IccBpcSoakAction>(ACTION_RAID + 6, EncounterRow::Mover);
     e.Node<IccBpcTargetTrigger, IccBpcTargetAction>(ACTION_RAID + 5);
-    e.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover);
+    e.BetweenPulls(&InBpcRoom, [](EncounterBuilder& s)
+                   { s.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover); });
     e.Node<IccBpcBrakeTrigger, IccBpcBrakeStopAction>(ACTION_RAID + 3);
     e.Node<IccBpcHandsOffTrigger, IccBpcHandsOffAction>(ACTION_RAID + 2);
+    e.Node<IccBpcKelesethHealTrigger, IccBpcKelesethHealAction>(ACTION_RAID + 1);
 
     e.LiveMultiplier<IccBpcSplashMultiplier>(Family::Spell);
     e.LiveMultiplier<IccBpcBrakeMultiplier>(Family::Spell | Family::Melee);
@@ -57,9 +60,13 @@ void DefineBloodPrinces(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom);
-    e.OwnMovement("icc bpc stand hold", Role::Any, &IsBpcHoldingStand, Family::Attack,
-                  {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name, IccBpcSoakAction::Name,
-                   "reach party member to resurrect"});
+    e.BetweenPulls(&InBpcRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("icc bpc stand hold", Role::Any, &IsBpcHoldingStand, Family::Attack,
+                                     {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name,
+                                      IccBpcSoakAction::Name, "reach party member to resurrect"});
+                   });
     e.OwnMovement("icc bpc tank hold", Role::Any, &IsBpcHoldingTankStand, Family::Attack,
                   {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name,
                    IccBpcNucleusAction::Name});
@@ -82,9 +89,14 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);
     e.Block("icc bpc tank defensive hold", Role::Tank, &IsBpcTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bpc tank form", Role::Tank, &IsBpcLive, 0, {"caster form"});
-    e.Block("icc bpc raid cover hold", Role::Any, &IsBpcLive, 0, {"aura mastery", "divine sacrifice"});
-
-    e.Tick(&TickBpcEncounter);
+    e.Block("icc bpc raid cover hold", Role::Any, &IsBpcLive, 0, {"aura mastery", "divine sacrifice", "divine hymn"});
+    e.BetweenPulls(&InBpcRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("icc bpc opening still", Role::Any, &IsBpcOpeningStill, Family::Follow,
+                                     {IccBpcStandAction::Name});
+                       s.Tick(&TickBpcEncounter);
+                   });
     e.OnFightEnd(&ResetBpcEncounter);
 }
 }

@@ -153,4 +153,22 @@ public:
     bool IsActive() override;
 };
 
+class IccBpcNitroTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc nitro";
+
+    IccBpcNitroTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccBpcKelesethHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc keleseth heal";
+
+    IccBpcKelesethHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

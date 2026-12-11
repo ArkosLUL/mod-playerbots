@@ -19,6 +19,7 @@ Creature* ShotFor(BpcState const& st, Player* bot);
 Creature* PetShotFor(BpcState const& st, Player* bot);
 bool BombApproach(BpcState const& st, Player* bot, Position& spot);
 bool NodeReachesBomb(BpcState const& st, Player* bot);
+bool BombWalkFar(BpcState const& st, Player* bot);
 Unit* GetBpcPetTarget(PlayerbotAI* botAI);
 }
 

@@ -25,7 +25,6 @@ namespace IccBloodPrinces
 {
 namespace
 {
-constexpr float LIVE_RANGE = 80.0f;
 constexpr float RANGED_TAKE = 28.0f;
 constexpr float RANGED_KEEP = 31.0f;
 constexpr float HUNTER_TAKE = 32.0f;
@@ -92,13 +91,23 @@ float RangedReach(Player* member, bool keep)
 
 bool IsBpcLive(PlayerbotAI* botAI) { return GetBpcValanar(botAI) != nullptr; }
 
-Creature* GetBpcValanar(PlayerbotAI* botAI)
+bool InBpcRoom(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsInWorld() || bot->GetExactDist2d(ICC_BPC_ROOM_CENTER) > LIVE_RANGE)
-        return nullptr;
+    return bot && bot->IsInWorld() && bot->GetMapId() == ICC_MAP_ID &&
+           bot->GetExactDist2d(ICC_BPC_ROOM_CENTER) <= BPC_ROOM_RANGE;
+}
 
-    return LivePrince(bot, BPC_PRINCE_VALANAR);
+Creature* GetBpcValanar(PlayerbotAI* botAI)
+{
+    return InBpcRoom(botAI) ? LivePrince(botAI->GetBot(), BPC_PRINCE_VALANAR) : nullptr;
+}
+
+Creature* GetBpcIdleValanar(PlayerbotAI* botAI)
+{
+    Player* bot = InBpcRoom(botAI) ? botAI->GetBot() : nullptr;
+    Creature* valanar = bot && bot->IsAlive() ? PrinceUnit(bot, BPC_PRINCE_VALANAR) : nullptr;
+    return valanar && valanar->IsAlive() && !valanar->IsInCombat() && !valanar->IsInEvadeMode() ? valanar : nullptr;
 }
 
 Creature* GetBpcEmpoweredPrince(PlayerbotAI* botAI)

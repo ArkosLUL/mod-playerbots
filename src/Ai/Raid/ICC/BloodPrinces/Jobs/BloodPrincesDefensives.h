@@ -18,6 +18,7 @@ bool IsBpcProtectOnOwner(PlayerbotAI* botAI);
 bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 Player* GetBpcLanceExternal(PlayerbotAI* botAI, char const*& spell);
 RaidCover GetBpcRaidCover(PlayerbotAI* botAI);
+Player* GetBpcKelesethHeal(PlayerbotAI* botAI);
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI);
 uint32 GetBpcFlameDefensive(PlayerbotAI* botAI);

@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "AiFactory.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Player.h"
@@ -64,9 +65,40 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 
     return best;
 }
+
+int8 TaldaramTier(Player* member)
+{
+    if (!IsDutyBot(member) || IsTankPlayer(member) || !IsRaidDpsBot(member) || member->getClass() != CLASS_WARRIOR)
+        return -1;
+
+    return AiFactory::GetPlayerSpecTab(member) == WARRIOR_TAB_FURY ? 0 : 1;
 }
 
-void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
+Player* PickTaldaramWarrior(BpcState const& st, std::vector<Player*> const& members)
+{
+    Player* best = nullptr;
+    int8 bestTier = 0;
+    for (Player* member : members)
+    {
+        int8 const tier = TaldaramTier(member);
+        if (tier < 0)
+            continue;
+
+        if (OwnedBy(st, member) == BPC_PRINCE_TALDARAM)
+            return member;
+
+        if (!best || tier < bestTier || (tier == bestTier && member->GetGUID() < best->GetGUID()))
+        {
+            best = member;
+            bestTier = tier;
+        }
+    }
+
+    return best;
+}
+}
+
+void AssignTanks(BpcState& st, std::vector<Player*> const& members)
 {
     size_t const tankPlayers = std::count_if(members.begin(), members.end(), &IsTankPlayer);
     std::vector<std::pair<uint8, Player*>> ranked;
@@ -94,21 +126,27 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
         masks[ranked[1].second->GetGUID()] = BPC_PRINCE_KELESETH;
         masks[ranked[2].second->GetGUID()] = BPC_PRINCE_TALDARAM;
     }
-    else if (ranked.size() == 2 && !heroic)
-    {
-        masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        masks[ranked[1].second->GetGUID()] = BPC_PRINCE_KELESETH;
-    }
     else if (!ranked.empty())
     {
-        bool const split = heroic && tankPlayers >= 2;
-        masks[ranked[0].second->GetGUID()] = split ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        if (ranked.size() == 2)
-            masks[ranked[1].second->GetGUID()] = BPC_PRINCE_TALDARAM;
+        Player* warrior = PickTaldaramWarrior(st, members);
+        uint8 const valanar = warrior ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
+        if (warrior)
+            masks[warrior->GetGUID()] = BPC_PRINCE_TALDARAM;
 
-        if (tankPlayers < (heroic ? 3u : 2u))
-            if (Player* standIn = PickStandIn(st, members))
-                masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;
+        if (ranked.size() == 2)
+        {
+            bool const dkMain = ranked[0].second->getClass() == CLASS_DEATH_KNIGHT &&
+                                ranked[1].second->getClass() != CLASS_DEATH_KNIGHT;
+            masks[ranked[dkMain ? 0 : 1].second->GetGUID()] = BPC_PRINCE_KELESETH;
+            masks[ranked[dkMain ? 1 : 0].second->GetGUID()] = valanar;
+        }
+        else
+        {
+            masks[ranked[0].second->GetGUID()] = valanar;
+            if (tankPlayers < 2)
+                if (Player* standIn = PickStandIn(st, members))
+                    masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;
+        }
     }
 
     std::vector<ObjectGuid> dropped;
@@ -156,7 +194,8 @@ Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     uint8 const owned = st ? OwnedBy(*st, bot) : 0;
-    if (!owned || !ClassTauntReady(botAI))
+    if (!owned || !ClassTauntReady(botAI) ||
+        (bot->getClass() == CLASS_WARRIOR && bot->GetShapeshiftForm() != FORM_DEFENSIVESTANCE))
         return nullptr;
 
     for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})

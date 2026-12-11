@@ -7,6 +7,7 @@
 #include "BloodPrincesDefensives.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <vector>
 
 #include "BloodPrincesFlames.h"
@@ -43,6 +44,11 @@ constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr int32 SACRIFICE_CAST_LEFT_MS = 2500;
 constexpr uint32 PRISON_TICKS_AHEAD = 3;
 constexpr uint32 PRISON_TICK_MS = 1000;
+constexpr uint32 HYMN_AFTER_LANDING_MS = 4000;
+constexpr float HYMN_HURT_PCT = 80.0f;
+constexpr std::ptrdiff_t HYMN_MIN_HURT = 3;
+constexpr float HYMN_REACH = 40.0f;
+constexpr uint32 KELESETH_HEAL_STACKS = 3;
 constexpr RaidDefensiveScope BPC_PRISON_SCOPE{ICC_MAP_ID, "icc.cover", "bpc.prison"};
 
 struct ExternalSpell
@@ -198,6 +204,66 @@ bool VortexCoverDue(PlayerbotAI* botAI)
 
     return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineSacrifice), bot);
 }
+
+uint32 HymnSpell(Player* member)
+{
+    PlayerbotAI* memberAI = member->getClass() == CLASS_PRIEST ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!memberAI || !IsDutyBot(member) || !member->IsAlive() || !PlayerbotAI::IsHeal(member) ||
+        member->HasUnitState(UNIT_STATE_LOST_CONTROL))
+        return 0;
+
+    return RaidCoverSpellId(memberAI, RaidCover::DivineHymn);
+}
+
+bool HymnReady(Player* member)
+{
+    uint32 const spellId = HymnSpell(member);
+    return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId);
+}
+
+bool HymnChanneling(Player* member)
+{
+    uint32 const spellId = HymnSpell(member);
+    Spell const* channel = spellId ? member->GetCurrentSpell(CURRENT_CHANNELED_SPELL) : nullptr;
+    return channel && channel->GetSpellInfo()->Id == spellId;
+}
+
+bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!st.landedMs || getMSTimeDiff(st.landedMs, getMSTime()) > HYMN_AFTER_LANDING_MS || !HymnReady(bot))
+        return false;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    if (std::any_of(members.begin(), members.end(), &HymnChanneling))
+        return false;
+
+    auto const hurt = [&](Player* priest)
+    {
+        return std::count_if(members.begin(), members.end(),
+                             [&](Player* member)
+                             {
+                                 return member->GetHealthPct() < HYMN_HURT_PCT &&
+                                        member->GetExactDist(priest) <= HYMN_REACH;
+                             });
+    };
+
+    auto const mine = hurt(bot);
+    if (mine < HYMN_MIN_HURT)
+        return false;
+
+    for (Player* member : members)
+    {
+        if (member == bot || !HymnReady(member))
+            continue;
+
+        auto const theirs = hurt(member);
+        if (theirs > mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
+            return false;
+    }
+
+    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
+}
 }
 
 uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -308,13 +374,54 @@ RaidCover GetBpcRaidCover(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || bot->getClass() != CLASS_PALADIN || !IsDutyBot(bot) || !bot->IsAlive())
+    if (!st || !IsDutyBot(bot) || !bot->IsAlive())
+        return RaidCover::None;
+
+    if (bot->getClass() == CLASS_PRIEST)
+        return HymnCoverDue(*st, botAI) ? RaidCover::DivineHymn : RaidCover::None;
+
+    if (bot->getClass() != CLASS_PALADIN)
         return RaidCover::None;
 
     if (FlameCoverDue(*st, botAI))
         return RaidCover::AuraMastery;
 
     return VortexCoverDue(botAI) ? RaidCover::DivineSacrifice : RaidCover::None;
+}
+
+Player* GetBpcKelesethHeal(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !PlayerbotAI::IsHeal(bot) || bot->HasUnitState(UNIT_STATE_LOST_CONTROL))
+        return nullptr;
+
+    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
+    Unit* victim = keleseth && keleseth->HasAura(SPELL_BPC_INVOCATION_KELESETH) ? keleseth->GetVictim() : nullptr;
+    Player* owner = victim ? victim->ToPlayer() : nullptr;
+    float const pct = owner ? owner->GetHealthPct() : 100.0f;
+    bool const holder =
+        owner && ((OwnedBy(*st, owner) & BPC_PRINCE_KELESETH) || (!IsDutyBot(owner) && IsTankPlayer(owner)));
+    if (!holder || owner == bot ||
+        owner->GetAuraCount(SPELL_BPC_SHADOW_RESONANCE) >= KELESETH_HEAL_STACKS ||
+        pct >= sPlayerbotAIConfig.AlmostFullHealth || bot->GetExactDist2d(owner) > sPlayerbotAIConfig.HealDistance ||
+        !bot->IsWithinLOSInMap(owner))
+    {
+        NoteDerived(bot, "bpc.kheal", "none");
+        return nullptr;
+    }
+
+    float const lower = std::min(pct, static_cast<float>(sPlayerbotAIConfig.MediumHealth));
+    for (Player* member : MembersOnMap(bot))
+        if (member != owner && member->GetHealthPct() < lower &&
+            bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance)
+        {
+            NoteDerived(bot, "bpc.kheal", "other");
+            return nullptr;
+        }
+
+    NoteDerived(bot, "bpc.kheal", "focus");
+    return owner;
 }
 
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit)

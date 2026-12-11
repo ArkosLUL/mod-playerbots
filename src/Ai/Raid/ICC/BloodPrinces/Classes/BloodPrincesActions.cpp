@@ -23,7 +23,9 @@
 #include "ICCSeams.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
+#include "RaidObs.h"
 #include "ServerFacade.h"
 #include "Spell.h"
 #include "Timer.h"
@@ -298,4 +300,22 @@ bool IccBpcStandAction::Execute(Event /*event*/)
     bool const scattering = IsBpcScattering(botAI);
     return WalkTo(spot, scattering ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
                   scattering);
+}
+
+bool IccBpcNitroAction::Execute(Event /*event*/)
+{
+    char const* reason = GetBpcNitroWalk(botAI);
+    if (!reason || !EncounterHelpers::UseNitroBoosts(bot))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "bpc.nitro", reason);
+
+    return true;
+}
+
+bool IccBpcKelesethHealAction::Execute(Event /*event*/)
+{
+    Player* owner = GetBpcKelesethHeal(botAI);
+    return owner && CastRaidThroughputHeal(botAI, owner);
 }

@@ -645,3 +645,74 @@ after an age-out; `--flicks` still none off the first DK; ESL deaths under
 236. 25N `--beams` likewise (19 of 130 taken), `--flicks` near 5 (owner
 within 5 yd of him 61% of his hold), clean B 9 and C 10 kept; A hinges on
 Flames.
+
+## Round guide (build `6e62e1cd2`, no window)
+
+Read: `_guides/text/blood-prince-council.video.md` (video walkthrough, sheet,
+"On our server"), its sheet maps, its section of
+`_guides/review/video-guides-review.md`; baseline `--guide` on `631_371`,
+`631_372` (25N) and `631_389`, `631_390` (25H), the newest pulls. r9 has had
+no window, so no verdict.
+
+**Changed** (same code at 10 and 25, normal and heroic, bots only):
+
+- Lance externals (walkthrough step 4): Pain Suppression, Guardian Spirit or
+  Hand of Sacrifice from the nearest ready healer bot in that spell's range
+  on an Empowered Shadow Lance that would leave its victim under 25% after
+  resists and Shadow Resonance, only an external that keeps the victim alive
+  (`GetBpcLanceExternal`).
+- Raid covers (sheet, healer tips): the Fire Resistance Aura paladin casts
+  Aura Mastery 1.5 s before an Inferno ball lands (fire now goes to a paladin
+  with it, `IccBloodPrincesFireWantsMastery`, the one shared line in
+  `Shared/ICCSeams.cpp`); the Divine Guardian paladin covering the most
+  vortex targets casts Divine Sacrifice in the last 2.5 s of each Empowered
+  Shock Vortex; the class nodes for both are blocked all fight.
+- Tank nucleus hold (tank tips): tanks other than Keleseth's hold area hits,
+  Hammer of the Righteous and Avenger's Shield within 12 yd of a nucleus.
+- Inferno victim (walkthrough step 5): steps straight away from the ball
+  first (`bpc.ball` `away`), keeping the soak path straight.
+- Shadow Prison (DPS tips, heroic only): a moving bot whose next 3 ticks
+  would leave it under 25% presses its personal button (`bpc.prison`).
+
+As the guide already: vortex spread and return, Shock Vortex dodge, lust in
+Keleseth's phase (sheet), pets and ranged on bombs, nuclei only on Keleseth's
+owner, Sparks dispels, plain ball victim walking clear, tank buttons when
+thrown, heroic split with a DK stand-in, healers in tank reach. Answers
+replaced: none. Dead code: none in the boss's files; the r14 leftovers in
+`ICCData.h` and `ICCScripts.h` are shared. Skipped: pre-pull spread (no
+opening stands), weekly quest, voice-chat bomb calls, healers watching
+Keleseth's tank early (shared heal pick, decision 45), Divine Hymn after a
+landing (healer engine).
+
+**Baseline `--guide`** (25N 371, 372; 25H 389, 390; F fails):
+
+| line | 371 | 372 | 389 | 390 |
+|---|---|---|---|---|
+| vortex spread | 11.7 F | 13.7 F | 7.3 F | 7.4 F |
+| vortex dodge | 11.4 F | 2.4 F | 1.6 F | 1.6 F |
+| divine guardian | 0/3 F | 0/3 F | 0/3 F | 0/5 F |
+| kinetic bombs | 3 F | 0 | 6 F | 9 F |
+| prince holds, Keleseth | 99% | 99% | 78% F | 74% F |
+| nucleus stacks | 4 | 4 | 2 F | 2 F |
+| thefts by tanks | 0 | 0 | 2 F | 8 F |
+| lance externals | 1/2 | 0/5 F | 4/23 F | 3/22 F |
+| sparks dispels | 0.9 s | 0.9 s | 0.5 s | 1.2 s |
+| inferno away | 0/2 F | 1/2 F | 2/2 | 0/2 F |
+| aura mastery | 0/1 F | 0/1 F | 0/2 F | 0/3 F |
+| inferno soak | 1.0x | 1.0x | 3.7x F | 1.0x |
+| heroism | Keleseth | Keleseth | none | none |
+| shadow prison | n/a | n/a | 5 F | 6 F |
+
+**Next window should show:** `--guide` passing `divine guardian` (most
+landings), `aura mastery` (every Taldaram phase with an explosion), `lance
+externals` (half or more of the under-3-stack lances), `inferno away` and,
+at 25H, `nucleus thefts` none by a tank; `shadow prison` deaths under 5-6 a
+25H pull with `bpc.prison` buttons above 0; the other lines no worse.
+
+**Questions** (each keeps the current tactic until answered):
+
+- Qa-Qc answered, to build as the sheet: stacking (decision 77), stair-top
+  tanks (78), a tank on Keleseth and a fury warrior on Taldaram on heroic
+  (79, revisit later). Qd lapsed: 79 leaves Keleseth no stand-in.
+- Qe answered: 79's jobs at normal too (decision 80), backed out at 25N if
+  a window puts it under its done rule.
