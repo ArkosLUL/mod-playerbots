@@ -4,6 +4,9 @@ A pull counts when the trace has no warning at all (batch.py --strict), its buil
 reference commit and its header's difficulty is the one under test. Baseline pulls are the newest such
 traces built before the reference instead. A pull's outcome is the trace's end record, unless its boss
 reader judges it with pull_outcome(trace), as Freya's does when her kill chest outlives a reset end record.
+A pull's progress is how far the boss's health got toward the kill, as (percent left, text): the lowest
+health of the boss-flagged units named after the encounter (several units: their mean), unless its boss
+reader reads it with pull_progress(trace), as Valithria's does with her peak.
 Which pool a trace belongs to is pools.py's business, and so is a pull DC started without its pre-pull
 refresh, since only DC's record says so.
 """
@@ -16,6 +19,7 @@ import importlib
 import json
 import os
 import pathlib
+import statistics
 import sys
 import tempfile
 import time
@@ -26,7 +30,7 @@ if str(BOTOBS) not in sys.path:
     sys.path.insert(0, str(BOTOBS))
 
 from raidobs.corpus import find_traces  # noqa: E402
-from raidobs.encounter import canonical_boss  # noqa: E402
+from raidobs.encounter import canonical_boss, slugify  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, own_blow, own_blow_spell  # noqa: E402
 from raidobs.validity import inspect  # noqa: E402
@@ -39,6 +43,7 @@ DC_MULTIPLIERS = ("dungeon clear", "dungeon clear combat")
 FREEZE_MS = 2000
 CACHE_ROOT = pathlib.Path(tempfile.gettempdir()) / "raidtest" / "facts"
 CACHE_KEEP_S = 14 * 86400
+SNAP_HEALTH = 5
 
 
 @dataclass
@@ -76,6 +81,8 @@ class TraceFacts:
     instance: int | None = None
     snap_gaps: list[int] = field(default_factory=list)
     death_rows: list[DeathRow] = field(default_factory=list)
+    progress: float | None = None
+    progress_text: str = ""
 
     @property
     def name(self) -> str:
@@ -158,21 +165,61 @@ def boss_reader(boss: str) -> pathlib.Path | None:
     return None
 
 
+READER_HOOKS = ("pull_outcome", "pull_progress")
+
+
 @functools.lru_cache(maxsize=None)
-def outcome_reader(boss: str):
+def hook_reader(boss: str):
     path = boss_reader(boss)
     if path is None:
         return None
     module = importlib.import_module(f"bosses.{path.stem}")
-    return module if callable(getattr(module, "pull_outcome", None)) else None
+    return module if any(callable(getattr(module, hook, None)) for hook in READER_HOOKS) else None
+
+
+def reader_hook(boss: str, hook: str):
+    return getattr(hook_reader(boss), hook, None)
 
 
 def outcome_of(trace: Trace, encounter: str) -> str:
     ends = trace.of("end")
     if not ends:
         return "cut short"
-    reader = outcome_reader(encounter)
-    return reader.pull_outcome(trace)[0] if reader else ends[-1].get("out", "?")
+    judge = reader_hook(encounter, "pull_outcome")
+    return judge(trace)[0] if judge else ends[-1].get("out", "?")
+
+
+def percent(value: float) -> str:
+    shown = f"{value:.0f}" if 10 <= value < 99.5 else f"{value:.1f}".removesuffix(".0")
+    return f"{shown}%"
+
+
+def health_lows(trace: Trace, guids: set[int]) -> dict[int, float]:
+    lows: dict[int, float] = {}
+    for snap in trace.of("snap"):
+        if not isinstance(snap.get("t"), (int, float)) or snap["t"] < 0:
+            continue
+        for row in snap.get("u", []):
+            if row[0] in guids and len(row) > SNAP_HEALTH and isinstance(row[SNAP_HEALTH], (int, float)):
+                lows[row[0]] = min(lows.get(row[0], 100.0), float(row[SNAP_HEALTH]))
+    return lows
+
+
+def progress_of(trace: Trace, encounter: str) -> tuple[float, str] | None:
+    read = reader_hook(encounter, "pull_progress")
+    if read:
+        return read(trace)
+    slugs = {guid: slugify(trace.name(guid)) for guid in trace.bosses}
+    guids = ({guid for guid, slug in slugs.items() if slug == encounter}
+             or {guid for guid, slug in slugs.items() if canonical_boss(slug) == encounter})
+    lows = health_lows(trace, guids)
+    if not lows:
+        return None
+    mean = statistics.fmean(lows.values())
+    if len(lows) == 1:
+        return mean, percent(mean)
+    each = ", ".join(f"{name} {percent(low)}" for name, low in sorted((trace.name(g), v) for g, v in lows.items()))
+    return mean, f"{percent(mean)} ({each})"
 
 
 def read_facts(path: pathlib.Path) -> TraceFacts:
@@ -194,6 +241,7 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         for rec in trace.of("veto")
         if rec.get("m") in DC_MULTIPLIERS and start is not None
     ]
+    progress, progress_text = progress_of(trace, facts["encounter"]) or (None, "")
     return TraceFacts(
         path=path,
         encounter=facts["encounter"],
@@ -212,6 +260,8 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         instance=_int_or_none(header.get("inst")),
         snap_gaps=snapshot_gaps(trace),
         death_rows=death_rows,
+        progress=progress,
+        progress_text=progress_text,
     )
 
 
@@ -229,6 +279,7 @@ def facts_to_json(facts: TraceFacts) -> dict:
         "vetoes": [[v.at_ms, v.bot, v.multiplier, v.action] for v in facts.vetoes],
         "map_id": facts.map_id, "instance": facts.instance, "snap_gaps": facts.snap_gaps,
         "death_rows": [[d.t_ms, d.name, d.role, d.mechanic] for d in facts.death_rows],
+        "progress": facts.progress, "progress_text": facts.progress_text,
     }
 
 
@@ -241,12 +292,13 @@ def facts_from_json(data: dict) -> TraceFacts:
         deaths=list(data["deaths"]), wipe_commands=data["wipe_commands"],
         vetoes=[Veto(*row) for row in data["vetoes"]], map_id=data["map_id"], instance=data["instance"],
         snap_gaps=list(data["snap_gaps"]), death_rows=[DeathRow(*row) for row in data["death_rows"]],
+        progress=data["progress"], progress_text=data["progress_text"],
     )
 
 
 def code_stamp(boss: str = "") -> str:
     digest = hashlib.sha1()
-    reader = outcome_reader(boss) if boss else None
+    reader = hook_reader(boss) if boss else None
     sources = [pathlib.Path(__file__), *sorted((BOTOBS / "raidobs").glob("*.py"))]
     for source in sources + ([pathlib.Path(reader.__file__)] if reader else []):
         digest.update(source.name.encode())

@@ -100,6 +100,8 @@ What the generic views miss here:
   order they took him, with the roster's class; a death counts until 1 s past its last hold, since the
   hold ends at the next duty deal after it. Hand of Protection, Divine Shield or Ice Block landing on it
   while it held him is named with its time: Keleseth and the nuclei skip an immune victim.
+- **`pull_progress` (the runner's boss health) is the empowered prince's**: the council's health moves
+  with the Invocation and the other two sit at 1 hp, so each snapshot with all three reads the highest.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
   victim's with no owner on him), freed at 80%.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it.
@@ -232,6 +234,18 @@ def refuse(trace: Trace, title: str) -> bool:
         return False
     print(f"  not a {TITLE} pull")
     return True
+
+
+def pull_progress(trace: Trace) -> tuple[float, str] | None:
+    princes = {guid for _, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
+    low = None
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        pool = [row[5] for row in rec.get("u", []) if row[0] in princes and len(row) > 5]
+        if len(pool) == len(PRINCE_ENTRIES):
+            low = max(pool) if low is None else min(low, max(pool))
+    return None if low is None else (float(low), f"{low:.0f}%")
 
 
 def show_banner(trace: Trace) -> None:

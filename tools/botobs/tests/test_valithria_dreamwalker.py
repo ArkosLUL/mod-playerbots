@@ -238,6 +238,10 @@ class Health(unittest.TestCase):
     def test_never_written(self):
         records = [rec for rec in pull() if rec.get("k") != "vd.health"]
         self.assertEqual(printed(vd.show_health, load(records)), "HEALTH\n  vd.health never written\n")
+        self.assertIsNone(vd.pull_progress(load(records)))
+
+    def test_progress_is_her_peak(self):
+        self.assertEqual(vd.pull_progress(load(pull())), (5.0, "peak 95%"))
 
 
 class Chase(unittest.TestCase):

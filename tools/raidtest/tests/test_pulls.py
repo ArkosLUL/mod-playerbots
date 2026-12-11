@@ -221,15 +221,71 @@ class OutcomeTest(unittest.TestCase):
         self.assertEqual(self.outcome("xt-002-deconstructor", [self.CHEST]), "reset")
         self.assertEqual(self.outcome("auriaya", [self.CHEST]), "reset")
 
-    def test_editing_the_outcome_reader_reads_the_boss_again(self):
+    def test_editing_a_hook_reader_reads_the_boss_again(self):
         source = self.dir / "reader.py"
         source.write_text("one", encoding="utf-8")
-        with mock.patch.object(pulls, "outcome_reader", return_value=mock.Mock(__file__=str(source))):
+        with mock.patch.object(pulls, "hook_reader", return_value=mock.Mock(__file__=str(source))):
             before = pulls.code_stamp("freya")
             source.write_text("two", encoding="utf-8")
             self.assertNotEqual(pulls.code_stamp("freya"), before)
         self.assertNotEqual(pulls.code_stamp("freya"), pulls.code_stamp("xt-002"))
         self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+
+
+def boss_unit(guid: int, name: str, flagged: bool = True) -> dict:
+    return {"e": "unit", "g": guid, "n": name, "en": guid, "b": 1 if flagged else 0}
+
+
+def boss_snap(t: int, health: dict[int, float]) -> dict:
+    return {"e": "snap", "t": t, "u": [[guid, 0, 0, 0, 0, hp, 100, 0, 0, 0, 0, 0] for guid, hp in health.items()]}
+
+
+class ProgressTest(unittest.TestCase):
+    XT, TRAP, STEEL, MOLGEIM, BRUNDIR = 9001, 9002, 9003, 9004, 9005
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = pathlib.Path(folder.name)
+        isolate_cache(self)
+
+    def facts(self, boss: str, records: list[dict]) -> pulls.TraceFacts:
+        path = write_trace(self.dir, HEAD + datetime.timedelta(minutes=30), HEAD, records=records, boss=boss,
+                           out="wipe")
+        return pulls.read_facts(path)
+
+    def test_the_boss_named_after_the_encounter_at_its_lowest_in_the_fight(self):
+        facts = self.facts("xt-002-deconstructor", [
+            boss_unit(self.XT, "XT-002 Deconstructor"), boss_unit(self.TRAP, "Shadow Trap"),
+            boss_snap(-2000, {self.XT: 3.0}), boss_snap(1000, {self.XT: 80.0, self.TRAP: 1.0}),
+            boss_snap(2000, {self.XT: 37.4}), boss_snap(3000, {self.XT: 100.0})])
+        self.assertEqual((facts.progress, facts.progress_text), (37.4, "37%"))
+        self.assertEqual(pulls.facts_from_json(pulls.facts_to_json(facts)), facts)
+
+    def test_an_encounter_of_several_bosses_takes_their_mean(self):
+        facts = self.facts("steelbreaker", [
+            boss_unit(self.STEEL, "Steelbreaker"), boss_unit(self.MOLGEIM, "Runemaster Molgeim"),
+            boss_unit(self.BRUNDIR, "Stormcaller Brundir"),
+            boss_snap(1000, {self.STEEL: 0.0, self.MOLGEIM: 40.0, self.BRUNDIR: 50.0})])
+        self.assertEqual(facts.progress, 30.0)
+        self.assertEqual(facts.progress_text, "30% (Runemaster Molgeim 40%, Steelbreaker 0%, Stormcaller Brundir 50%)")
+
+    def test_no_boss_health_reads_nothing(self):
+        facts = self.facts("xt-002-deconstructor", [boss_unit(self.XT, "XT-002 Deconstructor", flagged=False),
+                                                    boss_snap(1000, {self.XT: 20.0})])
+        self.assertEqual((facts.progress, facts.progress_text), (None, ""))
+
+    def test_a_reader_that_reads_progress_wins(self):
+        reader = mock.Mock(spec=["pull_progress"], pull_progress=mock.Mock(return_value=(36.0, "peak 64%")))
+        with mock.patch.object(pulls, "hook_reader", return_value=reader):
+            facts = self.facts("xt-002-deconstructor", [boss_unit(self.XT, "XT-002 Deconstructor"),
+                                                        boss_snap(1000, {self.XT: 20.0})])
+        self.assertEqual((facts.progress, facts.progress_text), (36.0, "peak 64%"))
+        self.assertEqual(facts.outcome, "wipe")
+
+    def test_percent_keeps_a_decimal_near_both_ends(self):
+        self.assertEqual([pulls.percent(value) for value in (0.0, 4.26, 37.4, 99.54, 100.0)],
+                         ["0%", "4.3%", "37%", "99.5%", "100%"])
 
 
 class MatchTest(unittest.TestCase):

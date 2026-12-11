@@ -319,6 +319,13 @@ class Barrier(unittest.TestCase):
     def test_no_break_reads_the_mana_left_at_the_end(self):
         self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
 
+    def test_progress_reads_her_mana_until_the_break_then_her_health(self):
+        self.assertEqual(ldw.pull_progress(load(barrier_pull(False))), (193.0, "barrier up, 93% mana"))
+        self.assertEqual(ldw.pull_progress(load(barrier_pull())), (100.0, "100%"))
+        wounded = barrier_pull()
+        wounded.insert(-1, {"t": 47000, "e": "snap", "u": [[BOSS, -634.0, 2211.0, 52.0, 0.0, 61.0, 80.0, BULWARK]]})
+        self.assertEqual(ldw.pull_progress(load(wounded)), (61.0, "61%"))
+
 
 def her_snap(when: int, victim: int, rows: list[tuple] = ()) -> dict:
     return snap(when, [(BOSS, -634.0, 2211.0, 100.0, victim), *rows])

@@ -258,6 +258,28 @@ class DigestTest(unittest.TestCase):
         self.assertIn("This build passes", self.section(text, "Done rule"))
         self.assertNotIn("The cap ran out first", text)
 
+    def test_progress_of_each_composition_without_a_kill(self):
+        after = HEAD + datetime.timedelta(minutes=30)
+
+        def wipe(pool: str, left: float | None) -> list[TraceFacts]:
+            text = "" if left is None else f"peak {100 - left:.0f}%"
+            return [facts(pool, after, progress=left, progress_text=text)]
+
+        counted = {"uld1": wipe("a1", 40.0), "uld4": wipe("a4", 15.0), "uld2": [pull("b2", after, "kill", [])],
+                   "uld5": wipe("b5", 5.0), "uld3": wipe("c3", None), "uld6": wipe("c6", 70.0)}
+        text, _ = self.render(self.state(counted))
+        self.assertIn("| 1 | uld1 (A) | tr-uld1 | wipe | peak 60% | 2:05 |", text)
+        self.assertIn("| 6 | uld6 (C) | tr-uld6 | wipe | peak 30% | 2:05 |", text)
+        self.assertIn("| 5 | uld3 (C) | tr-uld3 | wipe | - |", text)
+        progress = self.section(text, "Progress without a kill")
+        self.assertIn("- A: no kill in 2 pulls; closest peak 85% (uld4), median peak 60%\n", progress)
+        self.assertNotIn("- B", progress)
+        self.assertIn("- C: no kill in 2 pulls; closest peak 30% (uld6), median peak 30% over the 1 with boss health",
+                      progress)
+        counted["uld1"] = counted["uld4"] = [pull("a", after, "kill", [])]
+        counted["uld3"] = counted["uld6"] = [pull("c", after, "kill", [])]
+        self.assertNotIn("Progress without a kill", self.render(self.state(counted))[0])
+
     def test_done_rule_needs_every_composition_in_the_report(self):
         after = HEAD + datetime.timedelta(minutes=30)
         state = self.state({"uld1": [pull("a1", after, "kill", [])]})

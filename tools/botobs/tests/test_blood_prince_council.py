@@ -211,6 +211,22 @@ def printed(show, *args) -> str:
     return out.getvalue()
 
 
+def prince_health(guid: int, hp: float) -> list:
+    return [guid, 4640.0, 2770.0, 361.17, 0.0, hp, 0, 0]
+
+
+class Progress(unittest.TestCase):
+    def test_the_council_health_is_the_empowered_princes_in_snapshots_with_all_three(self):
+        records = pull()[:5] + [
+            snap(1000, prince_health(VALANAR, 100.0), prince_health(KELESETH, 0.0), prince_health(TALDARAM, 0.0)),
+            snap(46000, prince_health(VALANAR, 0.0), prince_health(KELESETH, 0.0)),
+            snap(47000, prince_health(VALANAR, 0.0), prince_health(KELESETH, 78.6), prince_health(TALDARAM, 0.0)),
+            snap(92000, prince_health(VALANAR, 0.0), prince_health(KELESETH, 0.0), prince_health(TALDARAM, 60.0)),
+            {"t": 100000, "e": "end", "out": "wipe"}]
+        self.assertEqual(bpc.pull_progress(load(records)), (60.0, "60%"))
+        self.assertIsNone(bpc.pull_progress(load(pull()[:5])))
+
+
 class Phases(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bpc.show_phases, load(pull())), (

@@ -298,14 +298,15 @@ def section_digest_pulls(rows: list[PullRow], state: State, out: TextIO) -> None
     if not rows:
         print("No pulls.", file=out)
         return
-    print("| # | pool | run | outcome | duration | hard mode | deaths | counts | trace |", file=out)
-    print("|---|---|---|---|---|---|---|---|---|", file=out)
+    print("| # | pool | run | outcome | boss health | duration | hard mode | deaths | counts | trace |", file=out)
+    print("|---|---|---|---|---|---|---|---|---|---|", file=out)
     for index, row in enumerate(rows, 1):
         facts = row.trace
         duration = row.window[1] - row.window[0] if row.window else (facts.duration_ms if facts else None)
         outcome = facts.outcome if facts else (row.dc_outcome or "-")
-        print(f"| {index} | {pool_label(row.pool)} | {row.run_id or '-'} | {outcome} | {minutes(duration)} "
-              f"| {hardmode(facts)} | {len(facts.deaths) if facts else '-'} "
+        health = cell(facts.progress_text) if facts and facts.progress_text else "-"
+        print(f"| {index} | {pool_label(row.pool)} | {row.run_id or '-'} | {outcome} | {health} "
+              f"| {minutes(duration)} | {hardmode(facts)} | {len(facts.deaths) if facts else '-'} "
               f"| {verdict(row, state.diff, state.head_time)} | {facts.name if facts else '-'} |", file=out)
     flagged = [(index, row) for index, row in enumerate(rows, 1) if row.trace and row.trace.warnings]
     for index, row in flagged:
@@ -321,6 +322,12 @@ def clean_needed(pulls: int) -> int:
     return math.ceil(DONE_SHARE * pulls - 1e-9)
 
 
+def newest_build_pulls(state: State) -> list[tuple[str, TraceFacts]]:
+    pulls = [(pool, facts) for pool in state.pools for facts in counted_of(state, pool) if facts.built]
+    newest = max((facts.built for _, facts in pulls), default=None)
+    return [(pool, facts) for pool, facts in pulls if facts.built == newest]
+
+
 def section_done_rule(state: State, out: TextIO) -> None:
     print("\n## Done rule\n", file=out)
     designs = ", ".join(COMPOSITIONS)
@@ -329,12 +336,11 @@ def section_done_rule(state: State, out: TextIO) -> None:
     print(f"On one build, {scope} a valid pull and at least "
           f"{DONE_SHARE:.0%} of each composition's pulls (8 of 10) are clean: a kill with at most {DONE_DEATHS} "
           "deaths; an Ulduar kill counts only if the boss reader shows hard mode triggered.\n", file=out)
-    pulls = [(pool, facts) for pool in state.pools for facts in counted_of(state, pool) if facts.built]
+    pulls = newest_build_pulls(state)
     if not pulls:
         print("No valid pull after HEAD.", file=out)
         return
-    newest = max(facts.built for _, facts in pulls)
-    pulls = [(pool, facts) for pool, facts in pulls if facts.built == newest]
+    newest = pulls[0][1].built
     print(f"Pulls of the newest build, built {newest.astimezone().strftime('%m-%d %H:%M')}:\n", file=out)
     passed, missing = [], []
     for comp in COMPOSITIONS:
@@ -377,6 +383,31 @@ def section_done_rule(state: State, out: TextIO) -> None:
     else:
         verdict_text = "not yet: " + ", ".join(comp for comp in COMPOSITIONS if comp not in passed)
     print(f"\nThis build {verdict_text}.", file=out)
+
+
+def section_progress(state: State, out: TextIO) -> None:
+    pulls = newest_build_pulls(state)
+    lines = []
+    for comp in COMPOSITIONS:
+        mine = [(pool, facts) for pool, facts in pulls if composition(pool) == comp]
+        if not mine or any(facts.outcome == "kill" for _, facts in mine):
+            continue
+        read = sorted(((facts.progress, pool, facts.progress_text) for pool, facts in mine
+                       if facts.progress is not None), key=lambda item: item[0])
+        line = f"- {comp}: no kill in {len(mine)} pull{'' if len(mine) == 1 else 's'}"
+        if read:
+            _, pool, text = read[0]
+            line += f"; closest {cell(text)} ({pool}), median {cell(read[len(read) // 2][2])}"
+            if len(read) < len(mine):
+                line += f" over the {len(read)} with boss health"
+        else:
+            line += "; no trace holds the boss's health"
+        lines.append(line)
+    if lines:
+        print("\n## Progress without a kill\n", file=out)
+        print("Boss health at the raid's best point of each pull, from the newest build: the lowest it fell "
+              "to, or what the boss reader reads instead (Valithria's peak).\n", file=out)
+        print("\n".join(lines), file=out)
 
 
 def section_mechanics(rows: list[PullRow], out: TextIO) -> None:
@@ -511,6 +542,7 @@ def render_digest(state: State, run: Run, out: TextIO) -> None:
     rows = state.rows
     section_digest_pulls(rows, state, out)
     section_done_rule(state, out)
+    section_progress(state, out)
     section_mechanics(rows, out)
     section_pull_deaths(rows, out)
     section_trend(state, out)

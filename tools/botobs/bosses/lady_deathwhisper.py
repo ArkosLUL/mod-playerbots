@@ -21,8 +21,10 @@
 What the generic views miss here:
 
 - **Phase 2 starts when the barrier breaks, not at 95% health.** The barrier tops her health up every
-  second, so health stays full until her mana is gone; `ldw.phase` reads the aura. `--barrier` reads her
-  mana column: `from 99.9%` is a break with no drain before it, and the drain splits snapshot pairs by
+  second, so health stays full until her mana is gone; `ldw.phase` reads the aura, and the runner's
+  boss health (`pull_progress`) her lowest mana until then, ranked behind any phase 2 health.
+  `--barrier` reads her mana column: `from 99.9%` is a break with no drain before it, and the drain
+  splits snapshot pairs by
   whether an add was alive in the earlier one. On heroic, in phase 1 ranged bots stay on her (`boss`),
   casters taking only a Reanimated or Deformed Fanatic and hunters only a Reanimated Adherent, so their
   pick shares show the rule held. While `ldw.push` reads `1` (her mana at 5% with an add up) nobody
@@ -1124,6 +1126,29 @@ def show_healers(trace: Trace) -> None:
 
 def break_ms(trace: Trace) -> int | None:
     return next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
+
+
+def pull_progress(trace: Trace) -> tuple[float, str] | None:
+    hers = guids_of_entry(trace, ENTRY)
+    broke = break_ms(trace)
+    health, mana = [], []
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        for row in rec.get("u", []):
+            if row[0] not in hers or len(row) <= 6:
+                continue
+            if broke is not None and rec["t"] >= broke:
+                health.append(row[5])
+            else:
+                mana.append(row[6])
+    if health:
+        return float(min(health)), f"{min(health):.0f}%"
+    if broke is not None:
+        return 100.0, "barrier broken"
+    if mana:
+        return 100.0 + min(mana), f"barrier up, {min(mana):.0f}% mana"
+    return None
 
 
 def snap_rows(rec: dict) -> dict[int, list]:

@@ -23,7 +23,8 @@
 Valithria has no boss phase, so the portal waves stand in for one. What the generic views miss here:
 
 - **She is friendly, so no snapshot holds her health.** `vd.health` is her health floored to 5%, a
-  raid-wide latch from the scan; `--health` says how far the healing got before the adds won.
+  raid-wide latch from the scan; `--health` says how far the healing got before the adds won, and
+  `pull_progress` gives the runner its peak.
 - **Zombie speed is read off snapshots.** No aura on a creature reaches a trace, so `--chase` times
   each Blistering Zombie at 7 yd/s or more (a running player's speed) from consecutive samples: heroic
   ones run 8 unslowed, normal ones 5. Snares are the Chains of Ice, Concussive Shot and Frost Shock
@@ -208,6 +209,14 @@ def health_curve(trace: Trace) -> dict | None:
             reached.append((mark, when))
     return {"start": spans[0], "peak": next(span for span in spans if span[0] == top), "last": spans[-1],
             "reached": reached}
+
+
+def pull_progress(trace: Trace) -> tuple[float, str] | None:
+    curve = health_curve(trace)
+    if curve is None:
+        return None
+    peak = curve["peak"][0]
+    return float(100 - peak), f"peak {peak}%"
 
 
 def show_health(trace: Trace) -> None:

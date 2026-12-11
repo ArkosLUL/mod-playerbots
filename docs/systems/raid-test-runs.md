@@ -239,6 +239,10 @@ scheduling.
   step" voids it). The outcome is the trace's end record unless the boss
   reader's `pull_outcome(trace)` overrides it (Freya's kill chest outlives a
   reset end record). A job counts only its own scenario's runs.
+- **Boss health:** the lowest health in the fight of the boss-flagged units
+  named after the encounter (several: their mean), unless the boss reader's
+  `pull_progress(trace)` reads it: Valithria's peak, Deathwhisper's mana while
+  her barrier holds, the council's shared pool.
 - **Pools and pulls:** a job without `pools` takes `POOLS_PER_DESIGN` (10)
   free pools of each design; raising `POOLS_PER_RAID` lets jobs of one raid
   run side by side. `pulls` counts valid pulls per pool since the head; `cap`
@@ -247,7 +251,8 @@ scheduling.
   then is skipped (`RETRIES` 2): read the `skipped pools` column before
   calling a job done.
 - **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
-  job ends: pulls with pool and design, the done rule per design, deaths by
+  job ends: pulls with pool, design and boss health, the done rule per
+  design, a design's closest and median pull when it has no kill, deaths by
   mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
   reader's `--summary` of each design's pulls with the fewest and the most
   deaths. Recurring analysis becomes a section of the boss reader
@@ -368,7 +373,8 @@ One orchestrator session owns the server; lanes do the code.
   intends); a plan change (new tactic, tank, kill or target order, positions
   or assignments) goes to the user as a question with a recommendation.
 - **Reports** go to the user in chat, one message per window (results,
-  merges, questions); questions as one numbered batch per full cycle, never
+  merges, questions); a boss and difficulty without a kill gives its closest
+  pull's boss health. Questions as one numbered batch per full cycle, never
   per lane. Durable conclusions go into the boss docs.
 - **Judging:** by the mechanic a fix targets (did those deaths stop), per
   design, never by kill rate. A regression needs the trend over several
