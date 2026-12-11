@@ -158,7 +158,8 @@ first for 8 s after each burst and at 2-3 Inhaled Blight under 50% (58, not
 built); the video guide folded in, then one window for kill data and no polish
 round after it until the user says (62). No done call yet.
 
-**Open questions:** G1-G3 (guide), below.
+**Open questions:** none; G1-G3 (guide, below) answered in decisions 71-72:
+build G1 with healers' HoTs on the paladin, keep G2 and G3.
 
 ## Round guide (build `f89dd28f9`, video guide)
 

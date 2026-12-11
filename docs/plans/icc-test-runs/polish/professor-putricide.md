@@ -163,8 +163,9 @@ Adhesive 13.
 
 ### Open questions
 
-Round guide's: raid covers on eruptions and P3 ticks; the sheet's P3 order;
-healing Mutated Plague holders first.
+None. Round guide's three were answered (decisions 74-76, to build): raid
+covers in Putricide's own strategy, a soulstone plague option behind a
+setting, Mutated Plague holders healed first.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h

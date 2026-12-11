@@ -33,16 +33,11 @@ buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
 Putricide no add at a transition 3 of 51.
 
 Guide questions the lanes left (each recommends keeping the current tactic;
-Marrowgar, Deathwhisper and Saurfang answered in decisions 63-70, no lane
+Marrowgar to council Qc answered in decisions 63-79, no lane
 launched yet; after them the user gets a batch of every tactic a lane left
 out or kept different on its own judgment, rows in each lane's tactic table,
-since the user disagrees with some): Festergut Hand
-of Sacrifice at 3 Inhaled, a planned Gastric Bloat bubble, DPS personals each
-Pungent Blight; Rotface the sheet's four spots; Putricide Divine Sacrifice and
-Aura Mastery raid covers (needs a who-is-hit filter in shared `RaidDefensive`),
-the sheet's fury warrior first in phase 3, plague holders healed first; council
-the sheet's stacking, stair-top tank spots, a fury warrior on Taldaram, a
-shadow priest stand-in for Keleseth, split princes on normal; Blood-Queen Aura
+since the user disagrees with some): council decision 79 on normal too;
+Blood-Queen Aura
 Mastery or Divine Sacrifice on the Pact, Misdirection onto the first vampire;
 Valithria the hunter pet Beacon trick; Sindragosa carriers stop casting in
 phases 1-2, healer carriers stop in phase 3, a three tank healer split; Lich
@@ -296,6 +291,33 @@ which rewrote them after those docs were written.
     Blink, and warlocks with a Demonic Circle placed before the pull.
 70. **Saurfang opening spots** (2026-12-11): the raid takes its spread spots
     before the pull.
+71. **Festergut questions kept** (2026-12-11): the swap at 9 Gastric Bloat
+    (a bubble only when nobody can take him), and personals at Pungent Blight
+    only for a bot the hit would leave under 25%.
+72. **Festergut Hand of Sacrifice** (2026-12-11): a paladin casts it on the
+    tank at 3 Inhaled Blight; the other healers keep HoTs on that paladin to
+    offset the damage it takes over.
+73. **Rotface rings** (2026-12-11): the two rings stay; find why bots still
+    die on them and fix it.
+74. **Putricide raid covers** (2026-12-11): Divine Sacrifice on each Ooze
+    Eruption, Divine Sacrifice and Aura Mastery in turn in phase 3, built in
+    Putricide's strategy alone (like Marrowgar's `lm.cover`), no change to
+    the shared raid covers.
+75. **Putricide plague soulstones** (2026-12-11): build the guide's soulstone
+    way of handling phase 3 Mutated Plague beside the taunt rotation, a
+    setting choosing between the two. On `f1cd37a61` 25n the plague killed 24
+    in 5 of 30 pulls.
+76. **Putricide plague heals** (2026-12-11): healers heal Mutated Plague
+    holders first, a pick for Putricide alone; the shared heal pick stays.
+77. **Council stacking** (2026-12-11): as the sheet, the raid stacks behind
+    Keleseth in his phase, ranged and healers together in Taldaram's, instead
+    of the spread grid.
+78. **Council stair-top tanks** (2026-12-11): Valanar and Taldaram tanked on
+    top of the stairs, as the sheet; new spots navprobed first.
+79. **Council heroic tanks** (2026-12-11): the sheet's jobs, a tank on
+    Keleseth (its blood DK where a design has one), the other on Valanar, a
+    fury warrior on Taldaram, replacing decision 18's heroic split and 32's
+    stand-in order. Revisit after some windows.
 
 ## Facts
 

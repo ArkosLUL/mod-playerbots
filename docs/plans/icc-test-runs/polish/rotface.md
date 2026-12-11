@@ -132,12 +132,8 @@ and `6e62e1cd2`, 25H not.
 
 **Open questions:**
 
-- The sheet spreads healers and ranged over four spots S1-S4, one per diagonal
-  quarter, 3-4 each. The core floods exactly those quarters (stalkers indexed
-  by angle over 90 degrees), so a group there moves every 25 s, and 3-4 within
-  8 yd chain Vile Gas. Recommendation: keep the two rings (9.5 yd apart, slots
-  swap off the flood), which the guide's "spread so it doesn't chain" also
-  asks for.
+- None. The sheet's four spots S1-S4 were declined (decision 73): the two
+  rings stay, and the next round finds why bots still die on them.
 
 ## Round guide (build `6e62e1cd2`)
 

@@ -196,17 +196,8 @@ at 25H, `nucleus thefts` none by a tank; `shadow prison` deaths under 5-6 a
 
 **Questions** (each keeps the current tactic until answered):
 
-- Qa: the sheet stacks the raid behind Keleseth in his phase and ranged and
-  healers together in Taldaram's. Keep the lattice: a Shock Vortex stays
-  30 s, so a stack has to move as one, and each Flare tick on a stack costs
-  each member 1.5k every 0.2 s.
-- Qb: the sheet tanks Valanar and Taldaram on top of the stairs. Keep the
-  stair-foot spots: the stairs need new navprobed spots and line-of-sight
-  checks for small gain.
-- Qc: the sheet puts a fury warrior on Taldaram and a blood DK tank on
-  Keleseth. Keep decision 18: Taldaram hits a non-tank for 50-80k.
-- Qd: the video's Keleseth tanks are shadow priest, DK, warlock; decision 32
-  is DK DPS, paladin DPS, warlock. Keep 32: a paladin has more health and a
-  taunt, and the DKs come first in both.
+- Qa-Qc answered, to build as the sheet: stacking (decision 77), stair-top
+  tanks (78), a tank on Keleseth and a fury warrior on Taldaram on heroic
+  (79, revisit later). Qd lapsed: 79 leaves Keleseth no stand-in.
 - Qe: the video splits normal too (one tank per melee prince). Keep 18 at
   normal: Keleseth would need a stand-in facing 85-90k empowered lances.
