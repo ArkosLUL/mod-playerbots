@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "ICCSeams.h"
 #include "LastMovementValue.h"
@@ -19,11 +20,14 @@
 #include "SaurfangControl.h"
 #include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
+#include "SaurfangKite.h"
 #include "SaurfangMarks.h"
+#include "SaurfangOpening.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
 #include "SaurfangState.h"
 #include "SaurfangTanks.h"
+#include "SaurfangTraps.h"
 #include "ServerFacade.h"
 #include "Timer.h"
 
@@ -33,6 +37,8 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
+constexpr float KITE_NITRO_REACH = 8.0f;
+constexpr float KITE_NITRO_WALK = 10.0f;
 }
 
 bool IccDbsRuneSwapAction::Execute(Event /*event*/)
@@ -74,14 +80,58 @@ bool IccDbsBeastControlAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
     Unit* beast = GetDbsControlDuty(botAI, spell);
-    if (!beast || !spell)
+    return beast && spell && botAI->CastSpell(spell, beast);
+}
+
+bool IccDbsKiteEscapeAction::Execute(Event /*event*/)
+{
+    Position toward;
+    char const* spell = GetDbsKiteEscape(botAI, toward);
+    if (!spell)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    bot->SetOrientation(bot->GetAngle(toward.GetPositionX(), toward.GetPositionY()));
+    return botAI->CastSpell(spell, bot);
+}
+
+bool IccDbsTyphoonAction::Execute(Event /*event*/)
+{
+    Unit* beast = GetDbsTyphoonDuty(botAI);
+    if (!beast)
         return false;
 
     // Typhoon's cone has no facing flag, CastSpell won't turn the bot for it
     if (!bot->HasInArc(CAST_ANGLE_IN_FRONT, beast))
         ServerFacade::instance().SetFacingTo(bot, beast);
 
-    return botAI->CastSpell(spell, beast);
+    return botAI->CastSpell("typhoon", beast);
+}
+
+bool IccDbsFrostTrapAction::Execute(Event /*event*/)
+{
+    Creature* boss = GetDbsBoss(botAI);
+    if (!boss || !IsDbsFrostTrapDue(botAI))
+        return false;
+
+    ServerFacade::instance().SetFacingTo(bot, boss);
+    return botAI->CastSpell("frost trap", bot);
+}
+
+bool IccDbsOpeningArmyAction::Execute(Event /*event*/)
+{
+    if (!IsDbsArmyDue(botAI) || !botAI->CastSpell("army of the dead", bot))
+        return false;
+
+    NoteDbsArmyCast(botAI);
+    return true;
+}
+
+bool IccDbsDemonicCircleAction::Execute(Event /*event*/)
+{
+    return IsDbsCircleDue(botAI) && botAI->CastSpell("demonic circle: summon", bot);
 }
 
 bool IccDbsShadowfuryAction::Execute(Event /*event*/)
@@ -167,8 +217,18 @@ bool IccDbsStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    Unit* chaser = GetDbsKiteChaser(botAI);
+    bool const rush = chaser && bot->GetExactDist2d(chaser) <= KITE_NITRO_REACH &&
+                      bot->GetExactDist2d(spot) >= KITE_NITRO_WALK;
     if (walking && bot->isMoving() && walkSpot.GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE && BookedOn(spot))
+    {
+        if (rush)
+            EncounterHelpers::UseNitroBoosts(bot);
         return true;
+    }
+
+    if (chaser && bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
 
     if (bot->IsMovementPreventedByCasting())
         return false;
@@ -180,8 +240,12 @@ bool IccDbsStandAction::Execute(Event /*event*/)
     walkSpot = spot;
     walking = true;
     walkIssuedMs = now;
-    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
-                  false, MovementPriority::MOVEMENT_COMBAT);
+    bool const walked = MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false,
+                               false, false, false, MovementPriority::MOVEMENT_COMBAT);
+    if (walked && rush)
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return walked;
 }
 
 bool IccDbsStandAction::BookedOn(Position const& spot)

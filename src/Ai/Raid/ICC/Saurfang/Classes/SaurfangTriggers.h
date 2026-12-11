@@ -127,4 +127,49 @@ public:
     bool IsActive() override;
 };
 
+class IccDbsKiteEscapeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs kite escape";
+
+    IccDbsKiteEscapeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsTyphoonTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs typhoon";
+
+    IccDbsTyphoonTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsFrostTrapTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs frost trap";
+
+    IccDbsFrostTrapTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsOpeningArmyTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs opening army";
+
+    IccDbsOpeningArmyTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccDbsDemonicCircleTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs demonic circle";
+
+    IccDbsDemonicCircleTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

@@ -14,6 +14,8 @@ namespace IccSaurfang
 {
 namespace
 {
+constexpr float SPOT_MOVED = 0.1f;
+
 Position const& StandSpot(uint8 id)
 {
     if (id >= 1 && id <= DBS_SLOT_COUNT)
@@ -23,16 +25,6 @@ Position const& StandSpot(uint8 id)
         return ICC_DBS_TANK_SPOTS[id - DBS_STAND_TANK];
 
     return ICC_DBS_STACK_SPOT;
-}
-
-Stand const* HeldStand(PlayerbotAI* botAI)
-{
-    DbsState const* state = LiveState(botAI);
-    if (!state)
-        return nullptr;
-
-    auto const itr = state->stands.find(botAI->GetBot()->GetGUID());
-    return itr != state->stands.end() && itr->second.held ? &itr->second : nullptr;
 }
 }
 
@@ -46,10 +38,26 @@ void UpdateStand(DbsState& state, Player* bot)
         return;
     }
 
-    if (!stand.held || stand.id != held->second)
+    StandKind kind = StandKind::Own;
+    Position spot = StandSpot(held->second);
+    auto const kite = state.kite.find(bot->GetGUID());
+    auto const trap = state.trap.find(bot->GetGUID());
+    if (kite != state.kite.end() && kite->second >= 1 && kite->second <= DBS_SLOT_COUNT)
+    {
+        kind = StandKind::Kite;
+        spot = ICC_DBS_SLOTS[kite->second - 1];
+    }
+    else if (trap != state.trap.end() && trap->second >= 1 && trap->second <= DBS_TRAP_SIDES)
+    {
+        kind = StandKind::Trap;
+        spot = ICC_DBS_TRAP_STANDS[state.trapVariant][trap->second - 1];
+    }
+
+    if (!stand.held || stand.id != held->second || stand.kind != kind || stand.spot.GetExactDist2d(spot) > SPOT_MOVED)
     {
         stand.id = held->second;
-        stand.spot = StandSpot(stand.id);
+        stand.kind = kind;
+        stand.spot = spot;
         stand.held = true;
         stand.parked = false;
     }
@@ -58,23 +66,33 @@ void UpdateStand(DbsState& state, Player* bot)
     stand.parked = stand.parked ? distance <= DBS_STAND_UNPARK : distance <= DBS_STAND_PARK;
 }
 
-bool IsDbsHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
+Stand const* GetDbsHeldStand(PlayerbotAI* botAI)
+{
+    DbsState const* state = StandState(botAI);
+    if (!state)
+        return nullptr;
+
+    auto const itr = state->stands.find(botAI->GetBot()->GetGUID());
+    return itr != state->stands.end() && itr->second.held ? &itr->second : nullptr;
+}
+
+bool IsDbsHoldingStand(PlayerbotAI* botAI) { return GetDbsHeldStand(botAI) != nullptr; }
 
 bool IsDbsHoldingSpreadStand(PlayerbotAI* botAI)
 {
-    Stand const* stand = HeldStand(botAI);
+    Stand const* stand = GetDbsHeldStand(botAI);
     return stand && stand->id <= DBS_STAND_STACK;
 }
 
 bool IsDbsHoldingTankStand(PlayerbotAI* botAI)
 {
-    Stand const* stand = HeldStand(botAI);
+    Stand const* stand = GetDbsHeldStand(botAI);
     return stand && stand->id >= DBS_STAND_TANK;
 }
 
 bool GetDbsStandWalk(PlayerbotAI* botAI, Position& spot)
 {
-    Stand const* stand = HeldStand(botAI);
+    Stand const* stand = GetDbsHeldStand(botAI);
     if (!stand || stand->parked)
         return false;
 

@@ -6,8 +6,8 @@ A synthetic 10N pull pins the phase steps, the stands, the pick totals, a swappe
 an unswapped one, a shared Blood Nova, the kill and control duties, a healed and an unhealed Mark, the tank
 windows with a call to a human tank and a marked bot's button, a Hand of Protection duty and the cheat
 filter. The same pull with classes, snapshots of him and one beast wave, and the guide's duties on top
-pins every `--guide` line, and the shared v14 fixture shows every section reads empty on a trace that is
-not his.
+pins every `--guide` line and the opening and kite sections, and the shared v14 fixture shows every
+section reads empty on a trace that is not his.
 """
 from __future__ import annotations
 
@@ -162,7 +162,33 @@ def guide_pull() -> list[dict]:
         note(101300, MEND, dbs.COVER, 0),
         snap(104000, 60, {}),
         snap(110000, 65, {}),
+        *opening_and_kite(),
         records[-1],
+    ]
+
+
+def opening_and_kite() -> list[dict]:
+    """Fel walking at the pull, Aegis's Army 9.6 s before it, Fel's circle down, Arrow's Frost Trap before the
+    wave, Fel kiting with a Circle teleport and Nitro Boosts unhit, Shiv on Blood Beast A with a Kidney Shot."""
+    return [
+        {"e": "spell", "sp": 13809, "n": "Frost Trap"},
+        {"e": "spell", "sp": 48020, "n": "Demonic Circle: Teleport"},
+        {"e": "spell", "sp": 8643, "n": "Kidney Shot"},
+        *(note(10, guid, dbs.OPENING, "walking" if guid == FEL else "parked")
+          for guid in (BULWARK, AEGIS, ARROW, FEL, MEND, SHIV)),
+        note(10, AEGIS, dbs.ARMY, "9.6"),
+        note(10, FEL, dbs.CIRCLE, 1),
+        note(21000, ARROW, dbs.TRAP, 1),
+        {"t": 23000, "e": "cast", "s": ARROW, "sp": 13809},
+        note(23100, ARROW, dbs.TRAP, 0),
+        note(30200, SHIV, dbs.STUN, BEAST_A),
+        note(31000, FEL, dbs.KITE, 3),
+        {"t": 31100, "e": "aura", "d": FEL, "s": FEL, "sp": dbs.SPELL_NITRO_BOOSTS, "r": 0},
+        {"t": 31800, "e": "cast", "s": SHIV, "sp": 8643, "tgt": BEAST_A},
+        {"t": 32000, "e": "cast", "s": FEL, "sp": 48020},
+        note(33500, FEL, dbs.KITE, 4),
+        note(35000, FEL, dbs.KITE, 0),
+        note(36000, SHIV, dbs.STUN, 0),
     ]
 
 
@@ -281,7 +307,62 @@ class GuidePull(unittest.TestCase):
             "Heroism 1:40.500, Frenzy 1:40.000, 0 beast(s) up\n"
             "    raid covers                pass  [75% of dbs.cover duties cast, one in Frenzy] "
             "1/1 cast (Divine Sacrifice 1), 1 in Frenzy\n"
-            "    covers over 50 in Frenzy   FAIL  [50% of those snapshots] 33% of 3 snapshot(s)\n"))
+            "    covers over 50 in Frenzy   FAIL  [50% of those snapshots] 33% of 3 snapshot(s)\n"
+            "    opening spots              FAIL  [every stand holder parked at the pull] 5/6 parked, walking: Fel\n"
+            "    Army before the pull       pass  [every bot death knight 8-12 s before] Aegis 9.6 s\n"
+            "    Demonic Circle down        pass  [every bot warlock's circle down at the pull] 1/1 down\n"
+            "    Frost Trap each wave       pass  [a bot hunter's within 10 s before every wave] 1/1 waves\n"
+            "    kite a chasing beast       pass  [at most 25% of kites hit] 0/1 hit; Blink 0, Circle 1, Nitro 1\n"
+            "    Nitro only on kites        pass  [every Nitro Boosts inside a kite] 1/1 on kites\n"
+            "    Typhoon on chasing beasts  n/a   [75% of dbs.typhoon duties cast] dbs.typhoon never written\n"
+            "    rogue stun each wave       pass  [a rogue on a beast of every wave] 1/1 waves, 1 Kidney Shot(s)\n"))
+
+    def test_opening_section(self):
+        self.assertEqual(printed(dbs.show_opening, self.trace), (
+            "OPENING\n"
+            "  parked    5  Aegis, Arrow, Bulwark, Mend, Shiv\n"
+            "  walking   1  Fel\n"
+            "  Army of the Dead  Aegis  9.6 s before the pull\n"
+            "  Demonic Circle    Fel  down\n"))
+
+    def test_kites_merge_repicks_and_list_their_tools(self):
+        self.assertEqual(dbs.kites(self.trace), [(31000, 35000, FEL)])
+        self.assertEqual(printed(dbs.show_kites, self.trace),
+                         "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle\n")
+
+    def test_a_hit_kite_fails(self):
+        records = guide_pull()
+        records = records[:-1] + [{"t": 34500, "e": "dmg", "s": BEAST_B, "d": FEL, "sp": 0, "a": 4000}, records[-1]]
+        self.assertEqual(dbs.guide_kites(load(records)), ("FAIL", "1/1 hit; Blink 0, Circle 1, Nitro 1"))
+
+    def test_nitro_off_a_kite_fails(self):
+        records = guide_pull()
+        records = records[:-1] + [
+            {"t": 60000, "e": "aura", "d": ARROW, "s": ARROW, "sp": dbs.SPELL_NITRO_BOOSTS, "r": 0}, records[-1]]
+        self.assertEqual(dbs.guide_nitro(load(records)), ("FAIL", "1/2 on kites"))
+
+    def test_army_outside_its_window_or_missing_fails(self):
+        for lead, measured in (("none", "Aegis none"), ("4.2", "Aegis 4.2 s")):
+            records = [note(10, AEGIS, dbs.ARMY, lead) if rec.get("k") == dbs.ARMY else rec for rec in guide_pull()]
+            self.assertEqual(dbs.guide_army(load(records)), ("FAIL", measured))
+
+    def test_a_late_frost_trap_misses_its_wave(self):
+        records = [dict(rec, t=31000) if rec.get("e") == "cast" and rec.get("sp") == 13809 else rec
+                   for rec in guide_pull()]
+        self.assertEqual(dbs.guide_frost_trap(load(records)), ("FAIL", "0/1 waves"))
+
+    def test_typhoon_duty_counts_an_untargeted_cast(self):
+        records = guide_pull()
+        records = records[:-1] + [
+            {"e": "spell", "sp": 61384, "n": "Typhoon"},
+            note(31000, MEND, dbs.TYPHOON, BEAST_B),
+            {"t": 31400, "e": "cast", "s": MEND, "sp": 61384},
+            note(31500, MEND, dbs.TYPHOON, 0),
+            note(40000, MEND, dbs.TYPHOON, BEAST_B),
+            note(44000, MEND, dbs.TYPHOON, 0),
+            records[-1],
+        ]
+        self.assertEqual(dbs.guide_typhoon(load(records)), ("FAIL", "1/2 cast"))
 
     def test_bait_passes_on_a_back_slot(self):
         records = [note(100, MEND, dbs.SLOT, 7) if rec.get("k") == dbs.SLOT and rec.get("g") == MEND else rec
@@ -342,6 +423,13 @@ class GuidePull(unittest.TestCase):
         self.assertEqual(rows["lust in Frenzy"], ("FAIL", "none cast"))
         self.assertEqual(rows["raid covers"], ("FAIL", "dbs.cover never written"))
         self.assertEqual(rows["stuns and slows on beasts"], ("FAIL", "0/1 cast"))
+        self.assertEqual(rows["opening spots"], ("n/a", "dbs.opening never written"))
+        self.assertEqual(rows["Army before the pull"], ("n/a", "dbs.army never written"))
+        self.assertEqual(rows["Demonic Circle down"], ("n/a", "dbs.circle never written"))
+        self.assertEqual(rows["Frost Trap each wave"], ("n/a", "no bot hunter"))
+        self.assertEqual(rows["kite a chasing beast"], ("n/a", "dbs.kite never written"))
+        self.assertEqual(rows["Nitro only on kites"], ("n/a", "no Nitro Boosts used"))
+        self.assertEqual(rows["rogue stun each wave"], ("n/a", "dbs.stun never written"))
 
 
 class EveryView(unittest.TestCase):

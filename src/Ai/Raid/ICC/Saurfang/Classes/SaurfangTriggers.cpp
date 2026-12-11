@@ -15,10 +15,13 @@
 #include "SaurfangControl.h"
 #include "SaurfangCovers.h"
 #include "SaurfangDefensives.h"
+#include "SaurfangKite.h"
 #include "SaurfangMarks.h"
+#include "SaurfangOpening.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
 #include "SaurfangTanks.h"
+#include "SaurfangTraps.h"
 
 using namespace IccSaurfang;
 
@@ -70,3 +73,17 @@ bool IccDbsStandTrigger::IsActive()
     Position spot;
     return GetDbsStandWalk(botAI, spot);
 }
+
+bool IccDbsKiteEscapeTrigger::IsActive()
+{
+    Position toward;
+    return GetDbsKiteEscape(botAI, toward) != nullptr;
+}
+
+bool IccDbsTyphoonTrigger::IsActive() { return GetDbsTyphoonDuty(botAI) != nullptr; }
+
+bool IccDbsFrostTrapTrigger::IsActive() { return IsDbsFrostTrapDue(botAI); }
+
+bool IccDbsOpeningArmyTrigger::IsActive() { return IsDbsArmyDue(botAI); }
+
+bool IccDbsDemonicCircleTrigger::IsActive() { return IsDbsCircleDue(botAI); }

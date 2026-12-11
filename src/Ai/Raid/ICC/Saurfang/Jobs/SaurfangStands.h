@@ -15,8 +15,10 @@ class PlayerbotAI;
 namespace IccSaurfang
 {
 struct DbsState;
+struct Stand;
 
 void UpdateStand(DbsState& state, Player* bot);
+Stand const* GetDbsHeldStand(PlayerbotAI* botAI);
 bool IsDbsHoldingStand(PlayerbotAI* botAI);
 bool IsDbsHoldingSpreadStand(PlayerbotAI* botAI);
 bool IsDbsHoldingTankStand(PlayerbotAI* botAI);

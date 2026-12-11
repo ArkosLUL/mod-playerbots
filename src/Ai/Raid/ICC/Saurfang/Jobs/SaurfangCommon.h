@@ -21,8 +21,12 @@ class Unit;
 
 namespace IccSaurfang
 {
+struct DbsState;
+
 constexpr uint32 NPC_DBS_SAURFANG = 37813;
 constexpr uint32 NPC_DBS_BLOOD_BEAST = 38508;
+constexpr uint32 NPC_DBS_HIGH_OVERLORD = 37187;
+constexpr uint32 DBS_DATA_EVENT_NPC = 13;
 
 constexpr uint32 SPELL_DBS_RUNE_OF_BLOOD = 72410;
 constexpr uint32 SPELL_DBS_MARK = 72293;
@@ -32,6 +36,7 @@ constexpr uint32 SPELL_DBS_FORBEARANCE = 25771;
 constexpr uint32 SPELL_DBS_MARK_SPLASH = 72255;
 constexpr uint32 SPELL_DBS_BOILING_BLOOD = 72385;
 constexpr uint32 SPELL_DBS_RIGHTEOUS_FURY = 25780;
+constexpr uint32 SPELL_DBS_DEMONIC_CIRCLE = 48018;
 
 inline Position const ICC_DBS_BOSS_SPOT(-496.35f, 2211.33f, 541.11f);
 inline Position const ICC_DBS_TANK_SPOTS[] = {
@@ -54,6 +59,19 @@ constexpr uint8 DBS_STAND_STACK = DBS_SLOT_COUNT + 1;
 constexpr uint8 DBS_STAND_TANK = DBS_STAND_STACK + 1;
 constexpr uint8 DBS_TANK_SPOTS = sizeof(ICC_DBS_TANK_SPOTS) / sizeof(ICC_DBS_TANK_SPOTS[0]);
 
+inline Position const ICC_DBS_FIRST_STEP(-541.32f, 2211.37f, 539.29f);
+constexpr uint32 DBS_INTRO_TAIL_ALLIANCE_MS = 15600;
+constexpr uint32 DBS_INTRO_TAIL_HORDE_MS = 66200;
+constexpr uint32 DBS_FIRST_WAVE_MS = 30000;
+constexpr uint32 DBS_WAVE_PERIOD_MS = 40000;
+
+constexpr uint8 DBS_TRAP_SIDES = 2;
+inline Position const ICC_DBS_TRAP_STANDS[DBS_TANK_SPOTS][DBS_TRAP_SIDES] = {
+    {{-500.39f, 2218.77f, 540.64f}, {-498.75f, 2203.21f, 540.64f}},
+    {{-503.83f, 2215.29f, 540.64f}, {-493.86f, 2203.24f, 540.64f}},
+    {{-495.01f, 2219.69f, 540.64f}, {-503.21f, 2206.37f, 540.64f}},
+};
+
 constexpr float DBS_STAND_PARK = 0.75f;
 constexpr float DBS_STAND_UNPARK = 2.5f;
 static_assert(DBS_STAND_PARK < DBS_STAND_UNPARK, "a walk has to end inside its own trigger");
@@ -73,6 +91,8 @@ using IcecrownHelpers::IsDutyBot;
 using IcecrownHelpers::NoteDerived;
 using IcecrownHelpers::MembersOnMap;
 Player* LooseVictim(Unit* beast);
+bool HoldsDbsSlot(DbsState const& state, Player* member);
+uint32 ReadyDbsSpell(Player* member, char const* name);
 uint32 BloodPowerPeakFor(Player* tank);
 bool IsDbsLive(PlayerbotAI* botAI);
 Creature* GetDbsBoss(PlayerbotAI* botAI);
