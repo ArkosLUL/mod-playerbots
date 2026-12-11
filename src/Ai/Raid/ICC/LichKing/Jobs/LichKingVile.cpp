@@ -15,6 +15,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Timer.h"
 
@@ -36,6 +37,8 @@ constexpr uint32 LATE_SPELL_DISPERSION = 47585;
 constexpr uint32 LATE_SPELL_CLOAK = 31224;
 constexpr uint32 LATE_SPELL_ICE_BLOCK = 45438;
 constexpr uint32 LATE_SPELL_HYPOTHERMIA = 41425;
+constexpr float SACRIFICE_REACH = 12.0f;
+constexpr float SACRIFICE_MIN_PCT = 50.0f;
 
 Position SideSpot(uint8 side)
 {
@@ -107,6 +110,40 @@ ObjectGuid ElectSoaker(LateState const& st, std::vector<Player*> const& members)
     return best ? best->GetGUID() : st.freeTank;
 }
 
+uint32 SacrificeReady(Player* member)
+{
+    PlayerbotAI* ai = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+    uint32 const spellId = ai ? RaidCoverSpellId(ai, RaidCover::DivineSacrifice) : 0;
+    return spellId && KnownReady(member, spellId) && member->GetHealthPct() >= SACRIFICE_MIN_PCT ? spellId : 0;
+}
+
+bool SpiritAtRaid(LateState const& st)
+{
+    return std::any_of(st.viles.begin(), st.viles.end(), [&](LateSpiritInfo const& vile)
+                       { return vile.woken && vile.pos.GetExactDist2d(st.stackCentre) <= SACRIFICE_REACH; });
+}
+
+ObjectGuid ElectSacrificer(LateState const& st, std::vector<Player*> const& members)
+{
+    Player* best = nullptr;
+    bool bestGuardian = false;
+    for (Player* member : members)
+    {
+        if (!IsLkDutyBot(member) || !member->IsAlive() || !OnPlatform(member) || member->GetGUID() == st.soaker ||
+            UnableToAct(member) || !SacrificeReady(member))
+            continue;
+
+        bool const guardian = RaidHasDivineGuardian(member);
+        if (!best || (guardian != bestGuardian ? guardian : member->GetGUID() < best->GetGUID()))
+        {
+            best = member;
+            bestGuardian = guardian;
+        }
+    }
+
+    return best ? best->GetGUID() : ObjectGuid::Empty;
+}
+
 ObjectGuid ElectTrapper(LateState const& st, std::vector<Player*> const& members)
 {
     Player* best = nullptr;
@@ -130,6 +167,7 @@ void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& memb
         st.wave = false;
         st.soaker.Clear();
         st.trapper.Clear();
+        st.sacrificer.Clear();
         st.soakValid = false;
         return;
     }
@@ -161,6 +199,20 @@ void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& memb
     Player* trapper = PlayerOf(bot, st.trapper);
     if (!st.trapDropped && (!trapper || !OnPlatform(trapper) || !FrostTrapReady(trapper)))
         st.trapper = ElectTrapper(st, members);
+
+    Player* sacrificer = PlayerOf(bot, st.sacrificer);
+    if (!st.sacrificed && (!sacrificer || !SacrificeReady(sacrificer)) && SpiritAtRaid(st))
+        st.sacrificer = ElectSacrificer(st, members);
+}
+
+uint32 GetLkVileSacrifice(PlayerbotAI* botAI)
+{
+    LateState const* st = LiveLateStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || st->sacrificed || st->sacrificer != bot->GetGUID() || UnableToAct(bot))
+        return 0;
+
+    return SacrificeReady(bot);
 }
 
 void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uint32 now)
@@ -175,6 +227,8 @@ void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uin
         st.soaker.Clear();
         st.trapper.Clear();
         st.trapDropped = false;
+        st.sacrificer.Clear();
+        st.sacrificed = false;
         st.soakValid = false;
         st.platformDutiesRan = false;
     }

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -25,7 +26,11 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellAuras.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -41,6 +46,51 @@ constexpr float BOUNDARY_ENTER = 3.0f;
 constexpr float BOUNDARY_LEAVE = 3.5f;
 constexpr float BOUNDARY_RING = 4.0f;
 constexpr int BOUNDARY_BEARINGS = 16;
+constexpr float WINTER_RADIUS = 45.0f;
+constexpr uint32 WINTER_CAST_MS = 2500;
+constexpr float WINTER_TICK[] = {7900.0f, 10600.0f, 10600.0f, 15900.0f};
+constexpr float WINTER_NITRO_SHARE = 0.75f;
+constexpr uint32 PLAGUE_NITRO_SLACK_MS = 500;
+constexpr uint32 DEFILE_CAST_MS = 2000;
+
+uint32 RunMs(Player* bot, float distance)
+{
+    return static_cast<uint32>(distance / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) * 1000.0f);
+}
+
+float ExitDistance(Position const& from, Position const& to, float radius)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const fx = from.GetPositionX() - LK_CENTER.GetPositionX();
+    float const fy = from.GetPositionY() - LK_CENTER.GetPositionY();
+    float const a = dx * dx + dy * dy;
+    float const b = 2.0f * (fx * dx + fy * dy);
+    float const c = fx * fx + fy * fy - radius * radius;
+    if (a < 0.0001f || c >= 0.0f)
+        return 0.0f;
+
+    float const t = (-b + std::sqrt(b * b - 4.0f * a * c)) / (2.0f * a);
+    return t >= 1.0f ? -1.0f : t * std::sqrt(a);
+}
+
+uint32 WinterLandsInMs(Creature* boss)
+{
+    for (uint32 const spellId : ICC_LK_FIRST_WINTER)
+        if (boss->HasAura(spellId))
+            return 0;
+
+    for (uint32 const spellId : ICC_LK_SECOND_WINTER)
+        if (boss->HasAura(spellId))
+            return 0;
+
+    Spell* cast = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && IccBossCastingRemorselessWinter(boss))
+        return static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining()));
+
+    float const walk = boss->GetExactDist2d(LK_CENTER) / std::max(boss->GetSpeed(MOVE_RUN), 1.0f);
+    return static_cast<uint32>(walk * 1000.0f) + WINTER_CAST_MS;
+}
 
 void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
 {
@@ -315,25 +365,45 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         Position want;
         bool const assigned = StackSpotOf(st, bot, phase, want, stackNote);
         Position const* prefer = assigned ? &want : nullptr;
+        EdgeDuty(st, bs, bot, prefer, phase, now);
 
         if (bot->GetGUID() == st.soaker && st.wave)
             vileNote = "soak";
         else if (bot->GetGUID() == st.trapper && st.wave && !st.trapDropped)
             vileNote = "trap";
+        else if (bot->GetGUID() == st.sacrificer && st.wave && !st.sacrificed)
+            vileNote = "sacrifice";
 
         if (!DefileWalk(st, bs, bot, prefer, now, kind, spot, defileNote) &&
             !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, kind, spot)))
         {
-            UpdateChase(st, bs, bot, phase);
+            Position edgeStep;
+            bool const edging = bs.edge && bs.edgeValid;
+            if (edging)
+            {
+                bs.chase.Clear();
+                bs.roundValid = false;
+            }
+            else
+                UpdateChase(st, bs, bot, phase);
+
             if (bs.roundValid && IsLkMovementOwned(botAI))
                 bs.roundValid = false;
 
-            Unit* spirit = assigned ? MeleeSpiritPick(botAI, st) : nullptr;
+            Unit* spirit = assigned && !edging ? MeleeSpiritPick(botAI, st) : nullptr;
             Position behind;
             bool const stepBehind = spirit && !bs.chase && !IsLkMovementOwned(botAI) &&
                                     BehindSpirit(st, bot, spirit, behind);
 
-            if (bs.roundValid)
+            if (edging)
+            {
+                if (PlanStep(st, bot, bs.edgeSpot, edgeStep))
+                {
+                    kind = LateWalkKind::Edge;
+                    spot = edgeStep;
+                }
+            }
+            else if (bs.roundValid)
             {
                 kind = LateWalkKind::Round;
                 spot = bs.roundStep;
@@ -418,7 +488,9 @@ bool IsLkLateMovementOwned(PlayerbotAI* botAI)
 
 bool GetLkDefileWalk(PlayerbotAI* botAI, Position& spot)
 {
-    return WalkOf(botAI, {LateWalkKind::DefileRun, LateWalkKind::DefileClear, LateWalkKind::Puddle}, spot);
+    return WalkOf(botAI,
+                  {LateWalkKind::DefileRun, LateWalkKind::DefileClear, LateWalkKind::DefileSpread, LateWalkKind::Puddle},
+                  spot);
 }
 
 bool GetLkVileWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, {LateWalkKind::Soak, LateWalkKind::Trap}, spot); }
@@ -437,7 +509,7 @@ bool IsLkLateReachHeld(PlayerbotAI* botAI)
 
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)
 {
-    return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round}, spot);
+    return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round, LateWalkKind::Edge}, spot);
 }
 
 bool IsLkDefileRun(PlayerbotAI* botAI)
@@ -445,6 +517,62 @@ bool IsLkDefileRun(PlayerbotAI* botAI)
     LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->walk == LateWalkKind::DefileRun;
+}
+
+bool IsLkQuakeRunTight(PlayerbotAI* botAI, Position const& spot)
+{
+    Creature* boss = GetLkBoss(botAI);
+    Spell* quake = boss ? boss->FindCurrentSpellBySpellId(SPELL_QUAKE) : nullptr;
+    if (!quake)
+        return true;
+
+    Player* bot = botAI->GetBot();
+    return RunMs(bot, bot->GetExactDist2d(spot)) > static_cast<uint32>(std::max(0, quake->GetCastTimeRemaining()));
+}
+
+bool IsLkPlagueRunTight(PlayerbotAI* botAI, Position const& spot)
+{
+    Player* bot = botAI->GetBot();
+    Aura const* plague = PlagueAura(bot);
+    if (!plague)
+        return false;
+
+    int32 const left = std::max(0, plague->GetDuration());
+    return RunMs(bot, bot->GetExactDist2d(spot)) + PLAGUE_NITRO_SLACK_MS > static_cast<uint32>(left);
+}
+
+bool IsLkWinterRunTight(PlayerbotAI* botAI, Position const& spot)
+{
+    Creature* boss = nullptr;
+    LkState const* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !boss || !IsWinter(st->phase))
+        return false;
+
+    float const exit = ExitDistance(bot->GetPosition(), spot, WINTER_RADIUS);
+    if (exit <= 0.0f)
+        return false;
+
+    uint32 const outMs = RunMs(bot, exit);
+    uint32 const landMs = WinterLandsInMs(boss);
+    if (outMs <= landMs)
+        return false;
+
+    size_t const difficulty = std::min(static_cast<size_t>(GetRaidMapDifficulty(bot)), std::size(WINTER_TICK) - 1);
+    float const taken = static_cast<float>(outMs - landMs) / 1000.0f * WINTER_TICK[difficulty];
+    return taken >= WINTER_NITRO_SHARE * static_cast<float>(bot->GetHealth());
+}
+
+bool IsLkDefileRunTight(PlayerbotAI* botAI, Position const& spot)
+{
+    LateState const* st = LateStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsLkDefileRun(botAI) || !st->defileActive)
+        return false;
+
+    uint32 const since = getMSTimeDiff(st->defileCastMs, getMSTime());
+    uint32 const left = since < DEFILE_CAST_MS ? DEFILE_CAST_MS - since : 0;
+    return RunMs(bot, bot->GetExactDist2d(spot)) > left;
 }
 
 bool IsLkFrostmourneUrgent(PlayerbotAI* botAI)

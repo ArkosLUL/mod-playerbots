@@ -1,0 +1,184 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingHealers.h"
+
+#include <algorithm>
+#include <iterator>
+#include <unordered_map>
+#include <vector>
+
+#include "AiFactory.h"
+#include "ICCSharedHelpers.h"
+#include "Item.h"
+#include "LichKingTanks.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "SpellHistory.h"
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
+constexpr size_t STONED_HEALERS = 2;
+constexpr float SOULSTONE_RANGE = 30.0f;
+
+int8 TankHealRank(Player* member)
+{
+    switch (member->getClass())
+    {
+        case CLASS_PALADIN:
+            return 0;
+        case CLASS_PRIEST:
+            return AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_DISCIPLINE ? 1 : 4;
+        case CLASS_DRUID:
+            return 2;
+        case CLASS_SHAMAN:
+            return 3;
+        default:
+            return 5;
+    }
+}
+
+std::vector<Player*> HealerOrder(std::vector<Player*> const& members)
+{
+    std::vector<Player*> healers;
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && IsLkHealer(member) && member->IsAlive())
+            healers.push_back(member);
+
+    std::sort(healers.begin(), healers.end(),
+              [](Player* a, Player* b)
+              {
+                  int8 const left = TankHealRank(a);
+                  int8 const right = TankHealRank(b);
+                  return left != right ? left < right : a->GetGUID() < b->GetGUID();
+              });
+    return healers;
+}
+
+bool HasSoulstone(Unit* unit)
+{
+    return std::any_of(std::begin(SOULSTONE_AURAS), std::end(SOULSTONE_AURAS),
+                       [unit](uint32 spellId) { return unit->HasAura(spellId); });
+}
+
+Player* StoneSlot(Player* bot, std::vector<Player*> const& members)
+{
+    if (bot->getClass() != CLASS_WARLOCK || !IsLkDutyBot(bot) || !bot->IsAlive())
+        return nullptr;
+
+    std::vector<Player*> warlocks;
+    for (Player* member : members)
+        if (member->getClass() == CLASS_WARLOCK && IsLkDutyBot(member) && member->IsAlive())
+            warlocks.push_back(member);
+
+    std::sort(warlocks.begin(), warlocks.end(), IccGuidLess());
+    size_t const slot = static_cast<size_t>(std::find(warlocks.begin(), warlocks.end(), bot) - warlocks.begin());
+
+    std::vector<Player*> targets;
+    if (Player* tank = LkMainTank(bot, members))
+        targets.push_back(tank);
+
+    std::vector<Player*> const healers = HealerOrder(members);
+    for (size_t i = 0; i < healers.size() && i < STONED_HEALERS; ++i)
+        targets.push_back(healers[i]);
+
+    return slot < targets.size() ? targets[slot] : nullptr;
+}
+}
+
+void AssignHealers(LkState& st, std::vector<Player*> const& members)
+{
+    std::vector<Player*> const healers = HealerOrder(members);
+    size_t const count = healers.size();
+    size_t const tanks = count >= 4 ? 2 : count >= 2 ? 1 : 0;
+    size_t const free = count >= 5 ? 1 : 0;
+
+    std::unordered_map<ObjectGuid, uint8> roles;
+    for (size_t i = 0; i < count; ++i)
+    {
+        LkHealerRole const role = i < tanks ? LkHealerRole::Tanks
+                                  : i < tanks + free ? LkHealerRole::Free
+                                                     : LkHealerRole::Raid;
+        roles[healers[i]->GetGUID()] = static_cast<uint8>(role);
+    }
+
+    std::vector<ObjectGuid> gone;
+    for (auto const& entry : st.healer)
+        if (!roles.count(entry.first))
+            gone.push_back(entry.first);
+
+    for (ObjectGuid const& guid : gone)
+        st.healer.erase(guid);
+
+    for (auto const& entry : roles)
+        st.healer.Set(entry.first, entry.second);
+}
+
+Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || UnableToAct(bot) || bot->GetVehicle() || InFrostmourne(bot))
+        return nullptr;
+
+    auto const itr = st->healer.find(bot->GetGUID());
+    if (itr == st->healer.end())
+        return nullptr;
+
+    LkHealerRole const role = static_cast<LkHealerRole>(itr->second);
+    if (role != LkHealerRole::Tanks && role != LkHealerRole::Raid)
+        return nullptr;
+
+    bool const tanks = role == LkHealerRole::Tanks;
+    float const below = tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth;
+    Player* lowest = nullptr;
+    for (Player* member : LkMembersOnMap(bot))
+    {
+        float const health = member->GetHealthPct();
+        if (IsLkTankPlayer(member) != tanks || health >= below || member->GetVehicle() || InFrostmourne(member) ||
+            (lowest && health >= lowest->GetHealthPct()))
+            continue;
+
+        if (bot->GetExactDist2d(member) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(member))
+            continue;
+
+        lowest = member;
+    }
+
+    return lowest;
+}
+
+Player* GetLkSoulstoneTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_WARLOCK || UnableToAct(bot) || bot->GetVehicle() || !InRoom(bot))
+        return nullptr;
+
+    Player* target = StoneSlot(bot, LkMembersOnMap(bot));
+    if (!target || HasSoulstone(target) || bot->GetExactDist2d(target) > SOULSTONE_RANGE ||
+        !bot->IsWithinLOSInMap(target))
+        return nullptr;
+
+    std::vector<Item*> const items =
+        botAI->GetAiObjectContext()->GetValue<std::vector<Item*>>("inventory items", "soulstone")->Get();
+    if (items.empty() || !items.front())
+        return nullptr;
+
+    uint32 const spellId = items.front()->GetTemplate()->Spells[0].SpellId;
+    return spellId && !bot->GetSpellHistory()->HasCooldown(spellId) ? target : nullptr;
+}
+
+bool IsLkSoulstoneHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_WARLOCK && IsLkDutyBot(bot) && InRoom(bot);
+}
+}

@@ -72,4 +72,22 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingEdgeCastTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king edge cast";
+
+    IccLichKingEdgeCastTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingVileSacrificeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king vile sacrifice";
+
+    IccLichKingVileSacrificeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

@@ -33,7 +33,8 @@ What the generic views miss here:
   `lk.sharedslot`, which no code writes.
 - **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer standing in for the
   ghouls with no other tank player, `0` off. `lk.brake` is `1` while braked, past 90% of the holder's
-  threat until under 80%. `lk.side` is the raid's phase three side, `1` east, `2` west.
+  threat until under 80%. `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
+  role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
   this reader counts. A unit in a value is its guid counter or its whole guid. `lk.stun`, `lk.enrage`,
   `lk.silence` and `lk.siphon` name the unit alone: the stunned add, the enraged Shambling, the
@@ -42,9 +43,12 @@ What the generic views miss here:
   whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the
-  bucket.
+  bucket, and `edge` a warlock or hunter shooting its bucket's Val'kyr from 36 yd out.
+- **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
+  from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
-  each bot did about it.
+  each bot did about it, `spread` a bot leaving the stack for it. `lk.vile` `sacrifice` is the paladin
+  picked for Divine Sacrifice.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank.
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
@@ -94,7 +98,16 @@ What the generic views miss here:
   ranged each shared one Val'kyr at every moment held 1 s, and not the same one while a bucket, stun
   or slow call named another; deaths in phase two whose last snapshot
   sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
-  snapshot at 41% in phase two; and his median distance from C in phase three. Not in `--summary`.
+  snapshot at 41% in phase two; and his median distance from C in phase three. Then the healing
+  `lk.healer`'s tank healers put on `lk.tank` tanks and its raid healers on everyone else; soulstones
+  seen (an aura row or a death's auras) off the tanks and healers; Drudge Ghouls gone 1 s before the
+  end; deaths within 1 s of a Shockwave hit past its victim; his median distance in phase two to the
+  nearest living Val'kyr; Val'kyr waves (first sightings 20 s apart) with a Demonic Circle: Teleport
+  or Disengage by 3 s past their last snapshot; his distance from C at his first snapshot at 40%;
+  at each Defile landing the median living member's distance to its nearest neighbour on the
+  platform, the median over landings; phase three Vile Spirits
+  waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
+  Plague and a Defile on the user. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -152,6 +165,7 @@ KEY_PHASES = {
     "lk.vile": frozenset({"three"}),
     "lk.harvest": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
+    "lk.healer": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -240,13 +254,26 @@ LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 SATED_MS = 600000
 VALKYR_WAVE_MS = 20000
 VALKYR_SETTLE_MS = 1000
-VALKYR_BUCKET_RULES = ("dps", "round")
+VALKYR_BUCKET_RULES = ("dps", "round", "edge")
 VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
 DROP_REACH_YD = 60.0
 PUSH_PCT = 41
 PUSH_GRACE_MS = 500
 SIDE_MIN_YD = 28.0
+HEALER_ROLES = {"1": "tank", "2": "free", "3": "raid"}
+HEAL_SHARE = 0.5
+SOULSTONES = (20707, 20762, 20763, 20764, 20765, 27239, 47883)
+DIVINE_SACRIFICE = (64205,)
+DEFILE_CAST = (72762,)
+DEFILE_SPREAD_YD = 5.0
+VALKYR_SHADOWGUARD = 36609
+DRAG_YD = 10.0
+EDGE_RETURNS = (48020, 781)
+EDGE_BACK_MS = 3000
+EDGE_WALK_PCT = 40
+EDGE_WALK_YD = 25.0
+NITRO_BOOSTS = (55004,)
 
 
 def mine(trace: Trace) -> bool:
@@ -1264,7 +1291,7 @@ def valkyr_rows(trace: Trace) -> list[dict]:
             row = rows.setdefault(valkyr, {"t": at, "valkyr": valkyr, "dps": set(), "round": collections.Counter(),
                                            "stun": collections.Counter(), "slow": collections.Counter()})
             row["t"] = min(row["t"], at)
-            if rule in ("dps", "round"):
+            if rule in VALKYR_BUCKET_RULES:
                 row["dps"].add(guid)
             if rule in ("round", "stun", "slow"):
                 row[rule][guid] += 1
@@ -1712,6 +1739,175 @@ def guide_side(trace: Trace) -> tuple[str, bool | None]:
     return f"him a median {median(yards):.1f} yd from C in phase three", median(yards) >= SIDE_MIN_YD
 
 
+def guide_healers(trace: Trace) -> tuple[str, bool | None]:
+    spans = spans_of(trace, "lk.healer")
+    if not spans:
+        return "lk.healer named no healer", None
+    tanks = tank_guids(trace)
+    healed = {"1": collections.Counter(), "3": collections.Counter()}
+    for rec in trace.of("heal"):
+        role = next((value for value, start, stop in spans.get(rec.get("s"), []) if start <= rec["t"] < stop), None)
+        if role in healed:
+            healed[role][rec.get("d") in tanks] += max(0, rec.get("a", 0) - rec.get("oh", 0))
+    shares = {role: counts[role == "1"] / sum(counts.values()) for role, counts in healed.items()
+              if sum(counts.values())}
+    if not shares:
+        return "no heal from a tank or raid healer", None
+    said = ", ".join(f"{HEALER_ROLES[role]} healers {share:.0%} on {'tanks' if role == '1' else 'the rest'}"
+                     for role, share in sorted(shares.items()))
+    return said, all(share >= HEAL_SHARE for share in shares.values())
+
+
+def guide_soulstones(trace: Trace) -> tuple[str, bool | None]:
+    held = {rec.get("d") for rec in trace.of("aura") if rec.get("sp") in SOULSTONES}
+    held |= {rec.get("g") for rec in trace.of("death")
+             if any(entry and entry[0] in SOULSTONES for entry in rec.get("auras") or [])}
+    held &= roster_guids(trace)
+    if not held:
+        return "no soulstone seen", None
+    tanks = tank_guids(trace)
+    stray = {guid for guid in held if guid not in tanks and trace.role(guid) != "heal"}
+    names = f" ({icc.named(trace, stray)})" if stray else ""
+    return f"stones on {len(held)} member(s), {len(stray)} off the tanks and healers{names}", not stray
+
+
+def guide_ghouls(trace: Trace) -> tuple[str, bool | None]:
+    seen = last_seen(trace, DRUDGE_GHOUL)
+    if not seen:
+        return "no Drudge Ghoul", None
+    end = icc.pull_end(trace)
+    killed = sum(when + SHAMBLING_GONE_MS < end for when in seen.values())
+    return f"{killed} of {len(seen)} Drudge Ghouls gone before the end", killed * 2 >= len(seen)
+
+
+def guide_add_tank(trace: Trace) -> tuple[str, bool | None]:
+    rows = shockwave_rows(trace)
+    if not rows:
+        return "no Shockwave cast", None
+    hits = sum(row["inside"] + row["cone"] for row in rows)
+    died = sum(row["died"] for row in rows)
+    return f"{died} died of {hits} Shockwave hits past the victim over {len(rows)} casts", died == 0
+
+
+def valkyr_sightings(trace: Trace) -> dict[int, list]:
+    """Per snapshot stamp, the rows of the living Val'kyrs in it."""
+    out: dict[int, list] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        if len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0:
+            out.setdefault(when, []).append(row)
+    return out
+
+
+def guide_drag(trace: Trace) -> tuple[str, bool | None]:
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    sightings = valkyr_sightings(trace)
+    yards = [min(math.hypot(row[1] - other[1], row[2] - other[2]) for other in sightings[when])
+             for when, row in samples_of(trace, THE_LICH_KING)
+             if when in sightings and any(start <= when < stop for start, stop in twos)]
+    if not yards:
+        return "no Val'kyr seen beside him in phase two", None
+    return f"him a median {median(yards):.1f} yd from the nearest Val'kyr in phase two", median(yards) <= DRAG_YD
+
+
+def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
+    roster = roster_guids(trace)
+    if not any(class_of(trace, guid) in ("warlock", "hunter") for guid in roster):
+        return "no warlock or hunter", None
+    born: dict[int, int] = {}
+    seen: dict[int, int] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        born.setdefault(row[0], when)
+        seen[row[0]] = when
+    waves: list[list[int]] = []
+    for unit in sorted(born, key=born.get):
+        if not waves or born[unit] - waves[-1][0] > VALKYR_WAVE_MS:
+            waves.append([born[unit], seen[unit]])
+        waves[-1][1] = max(waves[-1][1], seen[unit])
+    if not waves:
+        return "no Val'kyr seen", None
+    backs = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in EDGE_RETURNS and rec.get("s") in roster]
+    covered = sum(any(start <= when <= stop + EDGE_BACK_MS for when in backs) for start, stop in waves)
+    return f"{covered} of {len(waves)} Val'kyr waves with a Circle Teleport or Disengage back", covered == len(waves)
+
+
+def guide_edge_walk(trace: Trace) -> tuple[str, bool | None]:
+    low = next(((when, row) for when, row in samples_of(trace, THE_LICH_KING)
+                if len(row) > SNAP_HEALTH and row[SNAP_HEALTH] <= EDGE_WALK_PCT), None)
+    if low is None:
+        return f"never at {EDGE_WALK_PCT}%", None
+    when, row = low
+    yards = math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1])
+    return f"him {yards:.1f} yd from C at {EDGE_WALK_PCT}% ({clock(when)})", yards >= EDGE_WALK_YD
+
+
+def guide_defile_spread(trace: Trace) -> tuple[str, bool | None]:
+    lands = [rec["t"] + (rec.get("ct") or DEFILE_CAST_MS) for rec in trace.of("cast") if rec.get("sp") in DEFILE_CAST]
+    if not lands:
+        return "no Defile cast", None
+    roster = roster_guids(trace)
+    alive = alive_check(trace, roster)
+    gaps = []
+    for land in lands:
+        spots = [spot for guid in roster if alive(guid, land) for spot in [at(trace, guid, land)]
+                 if spot and spot[2] >= FLOOR_Z and dist2(spot, LK_CENTRE) <= DROP_REACH_YD]
+        near = [min(dist2(spot, other) for index, other in enumerate(spots) if index != mine)
+                for mine, spot in enumerate(spots) if len(spots) > 1]
+        if near:
+            gaps.append(median(near))
+    if not gaps:
+        return "no two members on the platform at a Defile landing", None
+    return (f"a median {median(gaps):.1f} yd to the nearest member at {len(gaps)} Defile landing(s)",
+            median(gaps) >= DEFILE_SPREAD_YD)
+
+
+def guide_sacrifice(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    waves = sorted(rec["t"] for rec in trace.of("cast")
+                   if rec.get("sp") in VILE_SPIRITS and phase_at(steps, rec["t"]) == "three")
+    if not waves:
+        return "no Vile Spirits in phase three", None
+    roster = roster_guids(trace)
+    if not any(class_of(trace, guid) == "paladin" for guid in roster):
+        return "no paladin", None
+    sacrifices = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in DIVINE_SACRIFICE and rec.get("s") in roster]
+    bounds = [*waves[1:], icc.pull_end(trace)]
+    covered = sum(any(start <= when < stop for when in sacrifices) for start, stop in zip(waves, bounds))
+    return f"{covered} of {len(waves)} Vile Spirits waves with a Divine Sacrifice", covered > 0
+
+
+def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
+    roster = roster_guids(trace)
+    boosts = [rec for rec in trace.of("cast") if rec.get("sp") in NITRO_BOOSTS and rec.get("s") in roster]
+    if not boosts:
+        return "no Nitro Boosts", None
+    end = icc.pull_end(trace)
+    plagues: dict[int, list[list[int]]] = {}
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if rec.get("sp") not in NECROTIC_PLAGUE:
+            continue
+        spans = plagues.setdefault(rec.get("d"), [])
+        if not rec.get("r"):
+            spans.append([rec["t"], end])
+        elif spans:
+            spans[-1][1] = rec["t"]
+    defiles = [(rec.get("tgt"), rec["t"]) for rec in trace.of("cast") if rec.get("sp") in DEFILE_CAST]
+    steps = icc.phase_steps(trace)
+    why: collections.Counter = collections.Counter()
+    for rec in boosts:
+        guid, when = rec["s"], rec["t"]
+        if phase_at(steps, when) in WINTERS:
+            why["winter"] += 1
+        elif any(start <= when <= stop for start, stop in plagues.get(guid, [])):
+            why["plague"] += 1
+        elif any(target == guid and cast <= when <= cast + DEFILE_CAST_MS + DEFILE_TAIL_MS
+                 for target, cast in defiles):
+            why["Defile"] += 1
+        else:
+            why["other"] += 1
+    return (f"{len(boosts)} Nitro Boosts: winter {why['winter']}, plague {why['plague']}, "
+            f"Defile {why['Defile']}, other {why['other']}"), why["other"] == 0
+
+
 GUIDE = (
     ("enrage", "open 0", guide_enrage),
     ("reaper swap", "every one", guide_reaper_swap),
@@ -1720,10 +1916,20 @@ GUIDE = (
     ("return cover", "every one", guide_return_cover),
     ("lust", "phase one, phase three once due", guide_lust),
     ("tanks", "no paladin holder beside another tank", guide_tanks),
+    ("healer split", f"{HEAL_SHARE:.0%} each", guide_healers),
+    ("soulstones", "tanks and healers only", guide_soulstones),
+    ("ghouls", "half", guide_ghouls),
+    ("add tank", "0", guide_add_tank),
     ("valkyr split", "every wave", guide_valkyr_split),
     ("valkyr drops", "0", guide_valkyr_drops),
+    ("valkyr drag", f"{DRAG_YD:.0f} yd or less", guide_drag),
+    ("edge casters", "every wave", guide_edge_casters),
     ("push", f"no bucket after {PUSH_PCT}%", guide_push),
+    ("edge walk", f"{EDGE_WALK_YD:.0f} yd or more", guide_edge_walk),
+    ("defile spread", f"{DEFILE_SPREAD_YD:.0f} yd or more", guide_defile_spread),
+    ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
+    ("nitro", "other 0", guide_nitro),
 )
 
 

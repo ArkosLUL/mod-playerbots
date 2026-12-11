@@ -14,14 +14,19 @@
 
 namespace IccLichKing
 {
+constexpr uint32 SPELL_LK_DISENGAGE = 781;
+
 Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid);
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                    IccLichKingPhaseId phase, uint32 now);
 void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase);
 void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase, std::string& note);
+void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* home, IccLichKingPhaseId phase,
+              uint32 now);
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI);
 Unit* GetLkValkyrControl(PlayerbotAI* botAI, uint32& spellId, bool& stun);
+uint32 GetLkEdgeCast(PlayerbotAI* botAI, Position& home);
 }
 
 #endif

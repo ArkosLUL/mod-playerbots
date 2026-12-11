@@ -34,6 +34,11 @@ bool GetLkFrostmourneWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot);
 bool IsLkDefileRun(PlayerbotAI* botAI);
 bool IsLkFrostmourneUrgent(PlayerbotAI* botAI);
+
+bool IsLkQuakeRunTight(PlayerbotAI* botAI, Position const& spot);
+bool IsLkPlagueRunTight(PlayerbotAI* botAI, Position const& spot);
+bool IsLkWinterRunTight(PlayerbotAI* botAI, Position const& spot);
+bool IsLkDefileRunTight(PlayerbotAI* botAI, Position const& spot);
 }
 
 #endif

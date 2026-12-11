@@ -720,3 +720,94 @@ hold's Soul Shriek.
 Shared code: none.
 
 **Next window should show:** see Watch next r9.
+
+## Round guide (build `f89dd28f9`)
+
+**Read:** the video guide `_guides/text/the-lich-king.video.md` with its
+sheet maps (`img/sheet/the-lich-king/`), the review's section on it, and the
+older WT and WH guides where it is silent. Baseline `--guide` (new reader
+section) on the four newest traces, build `f89dd28f9`: 25n
+`631_12_the-lich-king_1796730473` (A), `631_20_the-lich-king_1796730471`
+(A), 25h `631_59_the-lich-king_1796730553` (C),
+`631_60_the-lich-king_1796730550` (A). `postmortem.py --coverage` on
+`631_20` and `631_60`: every silent node handles a phase those pulls never
+reached or a case that never arose (totem swap), none dead.
+
+**Baseline** (25n `631_12`, `631_20`; 25h `631_59`, `631_60`):
+
+| Line | `631_12` | `631_20` | `631_59` | `631_60` |
+|---|---|---|---|---|
+| enrage | 4: tranq 3, open 1 FAIL | 4: tranq 4 PASS | 3: tranq 2, open 1 FAIL | 3: tranq 1, gone 1, open 1 FAIL |
+| reaper swap | - | 2/2 PASS | - | - |
+| reaper cover | 0/1 FAIL | 0/7 FAIL | - | - |
+| infest cover | 0/12 FAIL | 0/20 FAIL | 1/4 FAIL | 2/4 PASS |
+| lust | PASS | PASS | PASS | PASS |
+| tanks | paladin holder FAIL | FAIL | FAIL | FAIL |
+| valkyr split | 1/2 FAIL | 3/9 FAIL | - | - |
+| valkyr drops | 0 PASS | 0 PASS | - | - |
+| push | - | 17 DPS on a bucket past 41% FAIL | - | - |
+| side | - | 18.7 yd FAIL | - | - |
+
+No Enrage was cut short in its cast (`stopped` 0 everywhere); no return from
+Frostmourne.
+
+**Root cause, Enrage:** `AssignTranquilize` picked a hunter only while
+`CanCastSpell` passed in the 250 ms duty pass, global cooldown and casting
+included, so a busy hunter was skipped and nothing else answered on normal.
+
+**Tactics changed** (all difficulties unless the mechanic is heroic only):
+
+- Enrage: two stunners per cast, global cooldown under the cast's time left,
+  dropping their cast; hunters assigned at any global cooldown, kept, and
+  pulled off a cast for a landed Enrage; chained stuns on one no hunter
+  answers (`Jobs/LichKingControl.cpp`, `State/LichKingTick.cpp` reads the
+  cast).
+- Soul Reaper: the free tank taunts on every one; one external per victim
+  (Pain Suppression, Hand of Sacrifice, Guardian Spirit; `lk.external`).
+- Infest: one raid cooldown per hit in phases one and two and per heroic
+  return, in turn over Aura Mastery, Divine Sacrifice, Anti-Magic Zone,
+  Divine Hymn, Tranquility (`lk.cover`); their class nodes blocked in phases
+  one and two (`Jobs/LichKingInfest.cpp`).
+- Tanks: a non-paladin holder first (`PreferredHolder`).
+- Val'kyrs: melee on the first carrier, ranged on the second; the free tank
+  out of the pool; from 41% in phase two no buckets and no siphoner pick.
+- Phase three anchor 32 yd out (`SIDE_R`, was 20); lust also in phase three
+  once no Raging Spirit lives.
+- Review: the cover holder's cast is broken inside its window (it waited on
+  `CanCastSpell`, so a healer mid heal or moving missed it); the add tank's
+  Enrage button waits while a stun holds the Shambling.
+
+**Answers replaced:** plan decision 48 (externals waited on phase two's
+entry); the boss doc's WH lines "swap once the tank has nothing left",
+"Enrage answered by hunters only, stuns only on heroic Frenzy", "lust in
+phase one" and balanced Val'kyr buckets.
+
+**Dead code removed:** `ReaperUncovered` (`LichKingTanks.cpp`),
+`HoldsRagingSpirit` and the balanced `DealBuckets` (`LichKingValkyrs.cpp`;
+`IccBalancedGroupSizes` stays, Blood-Queen, Marrowgar and Saurfang use it),
+the reader's "Frenzy is heroic only" branch. `ICC_BUCKET_MARKERS`,
+`IccRtiNameForBucket` and `IccEnsureIconOn` have no caller but sit in shared
+`ICCSharedHelpers`, left alone.
+
+**Not applicable:** heroic Spirit Warden (normal only here); the sheet's
+"Wicked Spirits" are two adds, both handled; dragging him to the edge at 40%
+(he walks to C wherever he stands).
+
+**New coordinates** (z 840.857, gameobject floor, navprobe can't read it):
+phase three anchors (him) east (503.63, -2156.66), west (503.63, -2092.66);
+holder (503.63, -2159.66), (503.63, -2089.66); free tank (505.00,
+-2160.42), (502.26, -2088.90); stack centres (503.63, -2151.66),
+(503.63, -2097.66), nodes within 4 yd of them.
+
+Shared code: none.
+
+**Next window should show:** `--guide` per pull: `enrage` open 0 with
+`stopped` above 0; `reaper swap` every one; `reaper cover` two thirds or more,
+`lk.external` notes on each; `infest cover` half or more, `lk.cover` notes at
+each Infest; `return cover` every heroic return; `lust` PASS; `tanks` PASS in A
+and C (B has no paladin); `valkyr split` every wave; `valkyr drops` 0; `push`
+no bucket past 41%; `side` 28 yd or more (was 18.7). r9 (`--infest`):
+`lk.infest` windows in every phase one pull, members shielded at each 25h hit
+well above 0.6-3.2. Cost: healer throughput while Divine Hymn or Tranquility
+channel; the Shambling melee and Shockwave deaths with stunners leaving casts;
+Val'kyr drops at 25n after the 41% push.

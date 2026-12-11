@@ -16,6 +16,7 @@
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "UseItemAction.h"
 
 class IccLkWalkAction : public MovementAction
 {
@@ -23,7 +24,10 @@ public:
     IccLkWalkAction(PlayerbotAI* botAI, std::string const name) : MovementAction(botAI, name) {}
 
 protected:
-    bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt, bool nitro);
+    using NitroRule = bool (*)(PlayerbotAI*, Position const&);
+
+    bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
+                 NitroRule nitro = nullptr);
 
 private:
     Position const* WalkInFlight();
@@ -175,6 +179,24 @@ public:
     static constexpr char const* Name = "icc lich king stand";
 
     IccLichKingStandAction(PlayerbotAI* botAI) : IccLkWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingSplitHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king split heal";
+
+    IccLichKingSplitHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingSoulstoneAction : public UseItemAction
+{
+public:
+    static constexpr char const* Name = "icc lich king soulstone";
+
+    IccLichKingSoulstoneAction(PlayerbotAI* botAI) : UseItemAction(botAI, Name, false, "soulstone") {}
     bool Execute(Event event) override;
 };
 

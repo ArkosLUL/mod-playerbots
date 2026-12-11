@@ -7,6 +7,7 @@
 #include "LichKingActions.h"
 
 #include <cmath>
+#include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -14,10 +15,12 @@
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
+#include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
 #include "Spell.h"
 #include "Timer.h"
@@ -28,12 +31,12 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
-constexpr float NITRO_FROM = 15.0f;
+constexpr float NITRO_FROM = 8.0f;
 constexpr float FM_FLOOR_REACH = 50.0f;
 }
 
 bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                              bool nitro)
+                              NitroRule nitro)
 {
     Position spot;
     if (!getter(botAI, spot))
@@ -48,7 +51,8 @@ bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementP
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
     bool const walked = WalkTo(spot, priority, interrupt);
-    if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot))
+    if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot) &&
+        nitro(botAI, spot))
         EncounterHelpers::UseNitroBoosts(bot);
 
     return walked;
@@ -105,12 +109,12 @@ bool IccLkWalkAction::BookedOnWalkSpot()
 
 bool IccLichKingQuakeAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkQuakeWalk, MovementPriority::MOVEMENT_FORCED, true, true);
+    return WalkFor(&GetLkQuakeWalk, MovementPriority::MOVEMENT_FORCED, true, &IsLkQuakeRunTight);
 }
 
 bool IccLichKingShadowTrapAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true, false);
+    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true);
 }
 
 bool IccLichKingCastTankDefensiveAction::Execute(Event /*event*/)
@@ -143,7 +147,7 @@ bool IccLichKingPlagueCureAction::Execute(Event /*event*/)
 
 bool IccLichKingPlagueWalkAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkPlagueWalk, MovementPriority::MOVEMENT_FORCED, true, true);
+    return WalkFor(&GetLkPlagueWalk, MovementPriority::MOVEMENT_FORCED, true, &IsLkPlagueRunTight);
 }
 
 bool IccLichKingReaperExternalAction::Execute(Event /*event*/)
@@ -231,9 +235,26 @@ bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
     return stopped;
 }
 
+bool IccLichKingSplitHealAction::Execute(Event /*event*/)
+{
+    Player* target = GetLkSplitHealTarget(botAI);
+    return target && CastRaidThroughputHeal(botAI, target);
+}
+
+bool IccLichKingSoulstoneAction::Execute(Event /*event*/)
+{
+    Player* target = GetLkSoulstoneTarget(botAI);
+    std::vector<Item*> const items = AI_VALUE2(std::vector<Item*>, "inventory items", "soulstone");
+    if (!target || items.empty() || !items.front())
+        return false;
+
+    bot->SetSelection(target->GetGUID());
+    return UseItem(items.front(), ObjectGuid::Empty, nullptr, target);
+}
+
 bool IccLichKingStandAction::Execute(Event /*event*/)
 {
     bool const urgent = IsLkStandUrgent(botAI);
     return WalkFor(&GetLkStandWalk, urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
-                   false, urgent);
+                   false, urgent ? &IsLkWinterRunTight : nullptr);
 }

@@ -994,10 +994,37 @@ def unit_row(when: int, unit: int, x: float, y: float, z: float = 840.86, health
     return {"t": when, "e": "snap", "u": [[unit, x, y, z, 0.0, health, 0.0, victim, 0, 0, casting, 0, 1, 0.0]]}
 
 
+PALADIN, WARLOCK = 2, 9
+GUIDE_CLASSES = {MEND: PALADIN, ARCANE: WARLOCK}
+
+
+def heal(when: int, source: int, target: int, amount: int) -> dict:
+    return {"t": when, "e": "heal", "s": source, "d": target, "sp": 48782, "a": amount, "oh": 0}
+
+
 def guide_pull(diff: int = 3) -> list[dict]:
     east = spot(270, 33)
+    west = spot(90, 30)
     dps_buckets = [rec for rec in pull(diff) if not (rec.get("k") == "lk.valkyr" and rec.get("g") == BASTION)]
+    dps_buckets[0] = {**dps_buckets[0], "roster": [{**member, "c": GUIDE_CLASSES.get(member["g"], member["c"])}
+                                                   for member in dps_buckets[0]["roster"]]}
     return dps_buckets + [
+        note(100, MEND, "lk.healer", "3"),
+        heal(50000, MEND, SHIV, 8000),
+        heal(50500, MEND, BULWARK, 2000),
+        aura(500, BULWARK, 47883, removed=1),
+        unit_row(10000, GHOUL, 495.0, -2120.0),
+        unit_row(20000, GHOUL, 495.0, -2120.0),
+        unit_row(151000, VALKYR_A, CENTRE[0] + 6.0, CENTRE[1]),
+        cast(152000, ARCANE, 48020),
+        cast(170000, LICH_KING, 72762, ARCANE),
+        unit_row(171000, ARCANE, *west),
+        unit_row(171000, SHIV, west[0] + 12.0, west[1]),
+        aura(45000, SHIV, 73914),
+        cast(45500, SHIV, 55004),
+        aura(47000, SHIV, 73914, removed=1),
+        cast(61000, SHIV, 55004),
+        cast(170500, ARCANE, 55004),
         note(7600, MEND, "lk.cover", "0"),
         note(152000, MEND, "lk.external", "0"),
         {"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"},
@@ -1048,16 +1075,97 @@ class Guide(unittest.TestCase):
             "  [phase one, phase three once due]  PASS\n"
             "    tanks         first holder Bulwark (warrior), free tank Bastion (warrior)"
             "  [no paladin holder beside another tank]  PASS\n"
+            "    healer split  raid healers 80% on the rest  [50% each]  PASS\n"
+            "    soulstones    stones on 1 member(s), 0 off the tanks and healers  [tanks and healers only]  PASS\n"
+            "    ghouls        1 of 1 Drudge Ghouls gone before the end  [half]  PASS\n"
+            "    add tank      no Shockwave cast  [0]  -\n"
             "    valkyr split  1 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  PASS\n"
             "    valkyr drops  1 died off the platform in phase two (Shiv)  [0]  FAIL\n"
+            "    valkyr drag   him a median 6.0 yd from the nearest Val'kyr in phase two  [10 yd or less]  PASS\n"
+            "    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]  PASS\n"
             "    push          41% at 4:50.000, phase two over 10.0 s later; 0 DPS still on a Val'kyr after it"
             "  [no bucket after 41%]  PASS\n"
-            "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"))
+            "    edge walk     him 33.0 yd from C at 40% (6:10.000)  [25 yd or more]  PASS\n"
+            "    defile spread a median 12.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]  PASS\n"
+            "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
+            "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
+            "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
         self.assertIn("    reaper swap   no Soul Reaper with a second tank alive  [every one]  -\n", out)
         self.assertIn("    side          phase three not reached  [28 yd or more]  -\n", out)
+        self.assertIn("    edge walk     never at 40%  [25 yd or more]  -\n", out)
+        self.assertIn("    sacrifice     no Vile Spirits in phase three  [one or more]  -\n", out)
+
+    def test_tank_healers_off_the_tanks_fail(self):
+        records = [rec for rec in guide_pull() if rec.get("k") != "lk.healer"] + [note(100, MEND, "lk.healer", "1")]
+        self.assertIn("    healer split  tank healers 20% on tanks  [50% each]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_stone_off_the_tanks_and_healers_fails(self):
+        records = guide_pull() + [aura(600, SHIV, 47883, removed=1)]
+        self.assertIn("    soulstones    stones on 2 member(s), 1 off the tanks and healers (Shiv)"
+                      "  [tanks and healers only]  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_stone_in_a_death_counts(self):
+        records = guide_pull() + [{"t": 100000, "e": "death", "g": ARCANE, "killer": LICH_KING,
+                                   "auras": [[47883, 1, 1000, ARCANE]]}]
+        self.assertIn("    soulstones    stones on 2 member(s), 1 off the tanks and healers (Arcane)"
+                      "  [tanks and healers only]  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_ghoul_alive_at_the_end_fails(self):
+        records = guide_pull() + [unit_row(499500, GHOUL, 495.0, -2120.0)]
+        self.assertIn("    ghouls        0 of 1 Drudge Ghouls gone before the end  [half]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_shockwave_death_past_the_victim_fails_the_add_tank(self):
+        self.assertIn("    add tank      1 died of 2 Shockwave hits past the victim over 2 casts  [0]  FAIL\n",
+                      printed(lk.show_guide, load(shockwave_pull())))
+
+    def test_him_away_from_the_valkyrs_fails_the_drag(self):
+        far = (CENTRE[0] + 20.0, CENTRE[1])
+        records = guide_pull() + [unit_row(when, unit, *where) for when in (152000, 153000)
+                                  for unit, where in ((LICH_KING, CENTRE), (VALKYR_A, far))]
+        self.assertIn("    valkyr drag   him a median 20.0 yd from the nearest Val'kyr in phase two  [10 yd or less]"
+                      "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_wave_with_no_return_fails_the_edge_casters(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
+        self.assertIn("    edge casters  0 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]"
+                      "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_no_warlock_or_hunter_reads_a_dash(self):
+        records = guide_pull()
+        records[0] = {**records[0], "roster": [{**member, "c": 1} for member in records[0]["roster"]]}
+        self.assertIn("    edge casters  no warlock or hunter  [every wave]  -\n", printed(lk.show_guide, load(records)))
+
+    def test_forty_percent_at_c_fails_the_edge_walk(self):
+        records = guide_pull() + [unit_row(299000, LICH_KING, *CENTRE, health=40.0)]
+        self.assertIn("    edge walk     him 0.0 yd from C at 40% (4:59.000)  [25 yd or more]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_stack_at_a_defile_landing_fails_the_spread(self):
+        west = spot(90, 30)
+        records = guide_pull() + [unit_row(171500, SHIV, west[0] + 3.0, west[1])]
+        self.assertIn("    defile spread a median 3.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]"
+                      "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_dead_member_is_no_neighbour(self):
+        west = spot(90, 30)
+        records = guide_pull() + [unit_row(171500, MEND, west[0] + 3.0, west[1], health=0.0)]
+        self.assertIn("    defile spread a median 12.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]"
+                      "  PASS\n", printed(lk.show_guide, load(records)))
+
+    def test_no_divine_sacrifice_fails(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 64205)]
+        self.assertIn("    sacrifice     0 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_stray_nitro_fails(self):
+        records = guide_pull() + [cast(140000, ARCANE, 55004)]
+        self.assertIn("    nitro         4 Nitro Boosts: winter 1, plague 1, Defile 1, other 1  [other 0]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
 
     def test_a_paladin_holder_beside_another_tank_fails(self):
         records = guide_pull()

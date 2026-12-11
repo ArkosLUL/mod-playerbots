@@ -10,6 +10,7 @@
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
+#include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
@@ -93,3 +94,7 @@ bool IccLichKingStandTrigger::IsActive()
     Position spot;
     return GetLkStandWalk(botAI, spot);
 }
+
+bool IccLichKingSplitHealTrigger::IsActive() { return GetLkSplitHealTarget(botAI) != nullptr; }
+
+bool IccLichKingSoulstoneTrigger::IsActive() { return GetLkSoulstoneTarget(botAI) != nullptr; }

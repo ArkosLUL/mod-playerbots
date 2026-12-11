@@ -73,4 +73,22 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingEdgeCastAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king edge cast";
+
+    IccLichKingEdgeCastAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingVileSacrificeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king vile sacrifice";
+
+    IccLichKingVileSacrificeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 #endif

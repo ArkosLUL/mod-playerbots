@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingDefile.h"
 #include "Player.h"
@@ -39,6 +40,32 @@ constexpr float ANCHOR_SLIDE_STEP = 1.0f;
 constexpr float LEFTOVER_NORTH = 16.0f;
 constexpr float LEFTOVER_MIN = 12.0f;
 constexpr float LEFTOVER_SLIDE_MAX = 8.0f;
+constexpr float LEFTOVER_TURNS[] = {0.0f, 90.0f, -90.0f};
+constexpr float DRAG_MIN = 0.5f;
+constexpr float DRAG_MAX_R = 32.0f;
+constexpr float EDGE_R = 34.0f;
+constexpr int32 EDGE_FROM_PCT = 43;
+constexpr int32 EDGE_TO_PCT = 40;
+constexpr uint8 FRAME_DRAG = 4;
+constexpr uint8 FRAME_EDGE = 5;
+
+ValkyrInfo const* DragValkyr(LateState const& st)
+{
+    if (st.carriers.empty())
+        return nullptr;
+
+    for (ValkyrInfo const& info : st.valkyrs)
+        if (info.guid == st.carriers.front() && info.carrier)
+            return &info;
+
+    return nullptr;
+}
+
+bool EdgeDue(LateState const& st, Creature* boss)
+{
+    return !boss->HealthAbovePct(EDGE_FROM_PCT) && boss->HealthAbovePct(EDGE_TO_PCT) &&
+           std::none_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
+}
 
 bool PointFouled(LateState const& st, Player* bot, Position const& p)
 {
@@ -54,17 +81,23 @@ bool SpiritAlive(Player* bot)
 
 bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
 {
-    Position const preferred = PointAt(st.freeSpot, frame, LEFTOVER_NORTH);
-    if (!PointFouled(st, bot, preferred))
-    {
-        out = preferred;
-        return true;
-    }
-
     Accept const accept = [&](Position const& p)
     { return p.GetExactDist2d(st.freeSpot) >= LEFTOVER_MIN && !PointFouled(st, bot, p); };
-    return Sweep(preferred, std::vector<HazardCircle>(), LEFTOVER_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &preferred,
-                 FloorZ(), out);
+    for (float const turn : LEFTOVER_TURNS)
+    {
+        Position const preferred = PointAt(st.freeSpot, frame + turn, LEFTOVER_NORTH);
+        if (!PointFouled(st, bot, preferred))
+        {
+            out = preferred;
+            return true;
+        }
+
+        if (Sweep(preferred, std::vector<HazardCircle>(), LEFTOVER_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &preferred,
+                  FloorZ(), out))
+            return true;
+    }
+
+    return false;
 }
 
 bool SetFouled(LateState const& st, Player* bot, Position const& anchor, float frame)
@@ -88,7 +121,8 @@ Position SlideAnchor(LateState const& st, Player* bot, float frame, Position con
 }
 }
 
-void UpdateStack(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase)
+void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
+                 IccLichKingPhaseId phase)
 {
     if (phase != IccLichKingPhaseId::Two && phase != IccLichKingPhaseId::Three)
     {
@@ -101,10 +135,25 @@ void UpdateStack(LateState& st, Player* bot, std::vector<Player*> const& members
     }
 
     bool const two = phase == IccLichKingPhaseId::Two;
-    uint8 const frameFor = two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
-    float const frame = two ? 0.0f : SideDeg(st.side.Get());
+    ValkyrInfo const* drag = two ? DragValkyr(st) : nullptr;
+    bool const edge = two && !drag && EdgeDue(st, boss);
+    uint8 const frameFor = drag ? FRAME_DRAG : edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
+    float frame = two ? 0.0f : SideDeg(st.side.Get());
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
-    Position const preferred = two ? centre : PointAt(centre, frame, SIDE_R);
+    Position preferred = two ? centre : PointAt(centre, frame, SIDE_R);
+    if (drag)
+    {
+        float const dx = drag->pos.GetPositionX() - centre.GetPositionX();
+        float const dy = drag->pos.GetPositionY() - centre.GetPositionY();
+        float const reach = std::sqrt(dx * dx + dy * dy);
+        if (reach >= DRAG_MIN)
+            frame = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
+
+        preferred = PointAt(centre, frame, std::min(reach, DRAG_MAX_R));
+    }
+    else if (edge)
+        preferred = PointAt(centre, frame, EDGE_R);
+
     if (frameFor != st.frameFor)
     {
         st.frameFor = frameFor;
@@ -193,7 +242,9 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
         tag = std::to_string(itr->second + 1);
     }
 
-    note = phase == IccLichKingPhaseId::Two ? "p2 " + tag : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
+    char const* mode = st.frameFor == FRAME_DRAG ? "drag " : st.frameFor == FRAME_EDGE ? "edge " : "";
+    note = phase == IccLichKingPhaseId::Two ? std::string("p2 ") + mode + tag
+                                            : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
     return true;
 }
 }

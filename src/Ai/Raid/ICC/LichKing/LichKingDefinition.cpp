@@ -10,12 +10,15 @@
 #include "LichKingLateActions.h"
 #include "ICCEncounterGate.h"
 #include "LichKingCommon.h"
+#include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
 #include "ICCSeams.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
+#include "LichKingValkyrs.h"
+#include "LichKingVile.h"
 #include "LichKingTriggers.h"
 #include "LichKingLateTriggers.h"
 #include "LichKingWalks.h"
@@ -50,6 +53,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingDefileTrigger, IccLichKingDefileAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<IccLichKingVileSpiritsTrigger, IccLichKingVileSpiritsAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
+    e.Node<IccLichKingVileSacrificeTrigger, IccLichKingVileSacrificeAction>(ACTION_EMERGENCY + 2.5f);
     e.Node<IccLichKingFrostmourneTrigger, IccLichKingFrostmourneAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
     e.Node<IccLichKingTotemTrigger, IccLichKingTotemAction>(ACTION_RAID + 15);
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
@@ -66,10 +70,18 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingSilenceDispelTrigger, IccLichKingSilenceDispelAction>(ACTION_RAID + 6);
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);
     e.Node<IccLichKingTargetTrigger, IccLichKingTargetAction>(ACTION_RAID + 4);
+    e.Node<IccLichKingEdgeCastTrigger, IccLichKingEdgeCastAction>(ACTION_RAID + 3.5f);
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover); });
+    e.Node<IccLichKingSplitHealTrigger, IccLichKingSplitHealAction>(ACTION_RAID + 1.5f);
     e.Node<IccLichKingBrakeTrigger, IccLichKingBrakeStopAction>(ACTION_RAID + 1);
+    e.BetweenPulls(&OnFrozenThrone,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccLichKingSoulstoneTrigger, IccLichKingSoulstoneAction>(ACTION_RAID + 0.5f);
+                       s.Block("icc lich king soulstone hold", Role::Any, &IsLkSoulstoneHeld, 0, {"soulstone"});
+                   });
 
     e.LiveMultiplier<IccLichKingBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingSplashMultiplier>(Family::Spell | Family::Melee);

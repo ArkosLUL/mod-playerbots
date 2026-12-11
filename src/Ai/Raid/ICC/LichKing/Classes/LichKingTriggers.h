@@ -154,4 +154,22 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingSplitHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king split heal";
+
+    IccLichKingSplitHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingSoulstoneTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king soulstone";
+
+    IccLichKingSoulstoneTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name, 2000) {}
+    bool IsActive() override;
+};
+
 #endif

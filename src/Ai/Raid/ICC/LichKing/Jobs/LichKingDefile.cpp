@@ -35,6 +35,7 @@ constexpr float DEFILE_CLEAR = 13.0f;
 constexpr float DEFILE_CLEAR_SWEEP = 20.0f;
 constexpr float PUDDLE_SWEEP = 25.0f;
 constexpr float SIDE_UNDEFINED = 2.0f;
+constexpr float SPREAD_SCALE = 4.0f;
 
 bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& out)
 {
@@ -109,6 +110,28 @@ bool FindClearSpot(LateState const& st, Player* bot, Player* target, Position co
     Accept const accept = [&](Position const& p)
     { return SegmentClear(st.puddles, from, p, &from) && PlatformAccepts(bot, p); };
     return Sweep(from, circles, DEFILE_CLEAR_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
+}
+
+bool SpreadSpot(LateState const& st, Player* bot, Player* target, Position const& node, Position& out)
+{
+    if (!st.stackValid)
+        return false;
+
+    float const dx = node.GetPositionX() - st.stackCentre.GetPositionX();
+    float const dy = node.GetPositionY() - st.stackCentre.GetPositionY();
+    out = Position(st.stackCentre.GetPositionX() + dx * SPREAD_SCALE,
+                   st.stackCentre.GetPositionY() + dy * SPREAD_SCALE, FloorZ());
+    Position const from = bot->GetPosition();
+    Position const landing = st.defileRunValid ? st.defileRunSpot : target->GetPosition();
+    return out.GetExactDist2d(landing) >= DEFILE_CLEAR + PARK && PlatformAccepts(bot, out) && !PuddleFouls(st, out) &&
+           SegmentClear(st.puddles, from, out, &from);
+}
+
+bool Spreads(LateState const& st, LateBot const& bs, Player* bot)
+{
+    ObjectGuid const guid = bot->GetGUID();
+    return guid != st.holder && guid != st.freeTank && !bs.edge && !bs.chase &&
+           !(st.wave && (guid == st.soaker || guid == st.trapper));
 }
 
 bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Position& out)
@@ -251,9 +274,22 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
         {
             if (bs.defileFor == st.defileCastMs && bs.defileValid)
             {
-                kind = LateWalkKind::DefileClear;
+                kind = bs.defileSpread ? LateWalkKind::DefileSpread : LateWalkKind::DefileClear;
                 spot = bs.defileSpot;
-                note = "clear";
+                note = bs.defileSpread ? "spread" : "clear";
+                return true;
+            }
+
+            if (bs.defileFor != st.defileCastMs && prefer && Spreads(st, bs, bot) &&
+                SpreadSpot(st, bot, target, *prefer, bs.defileSpot))
+            {
+                bs.defileFor = st.defileCastMs;
+                bs.defileValid = true;
+                bs.defileSpread = true;
+                bs.defileBlockedMs = 0;
+                kind = LateWalkKind::DefileSpread;
+                spot = bs.defileSpot;
+                note = "spread";
                 return true;
             }
 
@@ -264,6 +300,7 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
             if (atDefile && retry)
             {
                 bs.defileFor = st.defileCastMs;
+                bs.defileSpread = false;
                 bs.defileValid = FindClearSpot(st, bot, target, prefer, bs.defileSpot);
                 bs.defileBlockedMs = bs.defileValid ? 0 : now;
                 if (bs.defileValid)

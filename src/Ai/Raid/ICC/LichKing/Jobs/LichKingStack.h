@@ -14,7 +14,8 @@
 
 namespace IccLichKing
 {
-void UpdateStack(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase);
+void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
+                 IccLichKingPhaseId phase);
 bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Position& want,
                  std::string& note);
 }
