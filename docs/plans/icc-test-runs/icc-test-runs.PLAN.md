@@ -582,6 +582,18 @@ pass `BossStateEquals(<id>, DONE)`. Drops navprobed, the Lich King's aside.
 
 ### Stage B: new generic DC steps
 
+Built and merged (DC `f96e3c2`, decisions 126, 128), drops navprobed, not yet
+pulled:
+
+| Row | preDone | Start | Drop | Notes |
+|---|---|---|---|---|
+| `icc-deathbringer-saurfang` | 0-2 | `GossipStart({37200, 37187}, {{ScriptedPick(0)}})` | (-549.07, 2211.29, 539.22) | `replayEnter` reruns `OnPlayerEnter` after the pre-steps, which shows the event NPC and guards once Gunship is DONE. Saurfang attacks the nearest player at the intro's end. |
+| `icc-sindragosa` | 0-3, 10, 13 | `TeleportStart(4384.19, 2484.57, 203.38)` inside lair trigger 5604, `attackableFocus` | (4459.19, 2484.57, 203.38), outside 5604 | `preKill` whelps, handlers, Rimefang, Spinestalker at the entrance; waits up to 60 s for her; `preState` evade re-summons her at L 20 s later. Each pull's trigger re-flies and lands her, and the landing pulls the raid. |
+
+Open until their first pulls: the trigger re-fly and the bots while she
+flies, CAN_FLY after the re-summon, Muradin's scripted pick, the bots
+seeing the restored NPCs, a full `icc` run with her on its roster.
+
 - **`icc-sindragosa`** (decision 3): a step that kills entries on the fresh
   instance through the death hooks (whelps 37532, handlers 37531, then Rimefang
   37533 and Spinestalker 37534), after which she is summoned at (4818.70,
