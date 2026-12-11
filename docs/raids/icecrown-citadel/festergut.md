@@ -203,7 +203,7 @@ None ever.
   0:15 and died to one swing.
 - Opening spots wait on every bot paladin's blessing plan: one that can't finish it, or a dead member
   nobody raises, keeps the raid on the leader to walk in at the pull. DC's engage from 42 yd still draws
-  him 10 yd off his spawn, releasing the slots until the drag brings him back.
+  him 24 yd off his spawn, releasing the slots until the drag brings him back.
 - Humans hold no duty.
 
 ## Test runs
