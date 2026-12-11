@@ -13,9 +13,12 @@ namespace IccFestergut
 {
 void UpdateDrag(FgState& state, Creature* boss);
 void UpdateStand(FgState& state, Player* bot, Creature* boss);
+void UpdateOpeningStand(FgState& state, PlayerbotAI* botAI, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
 bool IsFgHoldingStand(PlayerbotAI* botAI);
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot);
+bool IsFgOpeningStill(PlayerbotAI* botAI);
+bool IsFgNitroWalk(PlayerbotAI* botAI, Position const& spot);
 }
 
 #endif

@@ -19,8 +19,12 @@
 #include "FestergutStands.h"
 #include "FestergutStateWrite.h"
 #include "FestergutTanks.h"
+#include "GenericBuffUtils.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "ICCSharedHelpers.h"
 #include "ICCScripts.h"
+#include "PaladinBlessingAction.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -228,6 +232,49 @@ bool IccFestergutSporeCycle(Player* bot)
     NoteDerived(bot, "fg.phase", spores ? "spore" : "normal");
     return spores;
 }
+
+void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
+{
+    if (state.openingReady || (state.openingRan && getMSTimeDiff(state.openingMs, now) < ROSTER_REFRESH_MS))
+        return;
+
+    state.openingRan = true;
+    state.openingMs = now;
+    std::vector<Player*> members;
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (IccSameInstance(bot, ref->GetSource()))
+                members.push_back(ref->GetSource());
+    }
+    else
+        members.push_back(bot);
+
+    for (Player* member : members)
+    {
+        if (!member->IsAlive() || ai::buff::IsWithinPostLoginBuffGrace(member))
+            return;
+
+        PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
+            return;
+    }
+
+    state.openingReady = true;
+}
+
+void TickFgOpening(PlayerbotAI* botAI, Player* bot)
+{
+    Creature* boss = GetFgIdleBoss(botAI);
+    if (!boss)
+        return;
+
+    FgState& state = fgStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    RefreshRoster(state, bot, boss, now);
+    UpdateOpeningReady(state, bot, now);
+    UpdateOpeningStand(state, botAI, boss);
+}
 }
 
 void TickFgEncounter(PlayerbotAI* botAI)
@@ -238,7 +285,10 @@ void TickFgEncounter(PlayerbotAI* botAI)
 
     Creature* boss = GetFgBoss(botAI);
     if (!boss)
+    {
+        TickFgOpening(botAI, bot);
         return;
+    }
 
     IccFestergutSporeCycle(bot);
 

@@ -34,12 +34,14 @@ void DefineFestergut(EncounterBuilder& e)
     e.Node<IccFestergutBloatClearTrigger, IccFestergutBloatClearAction>(ACTION_RAID + 11);
     e.Node<IccFestergutPungentDefensiveTrigger, IccFestergutCastPungentDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccFestergutPungentCoverTrigger, IccFestergutCastPungentCoverAction>(ACTION_RAID + 9);
+    e.Node<IccFestergutSacrificeHealTrigger, IccFestergutSacrificeHealAction>(ACTION_RAID + 8.5f);
     e.Node<IccFestergutTankDefensiveTrigger, IccFestergutCastTankDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccFestergutBloatSwapTrigger, IccFestergutBloatSwapAction>(ACTION_RAID + 7);
     e.Node<IccFestergutBrakeTrigger, IccFestergutBrakeStopAction>(ACTION_RAID + 6);
     e.Node<IccFestergutRedirectTrigger, IccFestergutRedirectAction>(ACTION_RAID + 3);
     e.Node<IccFestergutTargetTrigger, IccFestergutTargetAction>(ACTION_RAID + 2);
-    e.Node<IccFestergutStandTrigger, IccFestergutStandAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.BetweenPulls(&InFgRoom, [](EncounterBuilder& s)
+                   { s.Node<IccFestergutStandTrigger, IccFestergutStandAction>(ACTION_RAID + 1, EncounterRow::Mover); });
 
     e.LiveMultiplier<IccFestergutBrakeMultiplier>(Family::Spell | Family::Melee);
 
@@ -49,11 +51,19 @@ void DefineFestergut(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom);
-    e.OwnMovement("icc festergut stand hold", Role::Any, &IsFgHoldingStand, Family::Attack | Family::ReachHeal,
-                  {IccFestergutStandAction::Name, IccFestergutDodgeGooAction::Name,
-                   "reach party member to resurrect"});
-    e.Block("icc festergut spell movers", Role::Any, &IsFgHoldingStand,
-            Family::Charge | Family::Blink | Family::Disengage);
+    e.BetweenPulls(&InFgRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("icc festergut stand hold", Role::Any, &IsFgHoldingStand,
+                                     Family::Attack | Family::ReachHeal,
+                                     {IccFestergutStandAction::Name, IccFestergutDodgeGooAction::Name,
+                                      "reach party member to resurrect"});
+                       s.Block("icc festergut spell movers", Role::Any, &IsFgHoldingStand,
+                               Family::Charge | Family::Blink | Family::Disengage);
+                       s.OwnMovement("icc festergut opening still", Role::Any, &IsFgOpeningStill, Family::Follow,
+                                     {IccFestergutStandAction::Name});
+                   });
+    e.Block("icc festergut sacrifice hold", Role::Any, &IsFgFight, 0, {"hand of sacrifice on party"});
     e.Block("icc festergut taunts", Role::Tank, &IsFgFight, Family::Taunt);
     e.Block("icc festergut generic redirects", Role::Any, &IsFgRedirecter, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
@@ -62,7 +72,7 @@ void DefineFestergut(EncounterBuilder& e)
             HeldTankDefensiveNames());
     e.Block("icc festergut pungent cover hold", Role::Any, &IsFgFight, 0, RaidCoverClassNodes());
 
-    e.Tick(&TickFgEncounter);
+    e.BetweenPulls(&InFgRoom, [](EncounterBuilder& s) { s.Tick(&TickFgEncounter); });
     e.OnFightEnd(&ResetFgEncounter);
 }
 }

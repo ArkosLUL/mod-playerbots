@@ -75,9 +75,10 @@ What the generic views miss here:
   `--bursts` reads the 8 s after each; a tank death counts against the burst whose 8 s it fell in.
 - **A stretch at 3 Inhaled Blight runs from the third Inhale Blight landing** (its cast record plus the
   3.5 s cast; the boss's own aura isn't recorded) to the Pungent Blight cast that clears it.
-- **`fg.external` is the external a bot healer is due to put on the tank he is on**: `pain suppression` or
-  `guardian spirit`, one priest at a time while he has 3 Inhaled Blight and that tank carries none of them
-  nor Hand of Sacrifice; `none` otherwise.
+- **`fg.external` is the external a bot is due to put on the tank he is on**: `pain suppression`,
+  `hand of sacrifice` or `guardian spirit`, in that order, one bot at a time while he has 3 Inhaled Blight
+  and that tank carries none of them; priest healers and paladins that aren't tanks note it, a paladin
+  only from 70% health, a retribution one before a holy one; `none` otherwise.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. The stack points are
   the far anchors' home slots, 4 and 5 on 25-man and 1 on 10-man, where the healers who stand still to cast
   sit. A healer counts as off its point past `FG_SPORE_RING` less `FG_STAND_PARK` from the slot's spot in
@@ -86,6 +87,14 @@ What the generic views miss here:
   adds what `fg.external` called in each stretch, once a trace carries the key. The covers and the
   raid heal are read off cast records from the Pungent Blight cast on, an Aura Mastery passing only from a
   paladin whose `icc.aura` read `shadow`.
+- **Opening spots are taken before the pull**, so `fg.stand` never shows them: the trace re-notes each
+  `fg.slot` as it opens, and `--guide` checks every bot whose first slot lies 23 yd (his aggro range for a
+  level 80) plus `FG_OPENING_MARGIN` from his spot against its position at the engage, within
+  `FG_STAND_UNPARK`.
+- **The Sacrifice line takes each stretch's first Hand of Sacrifice on the tank he was on** and counts the
+  other healers' Renew, Rejuvenation or Riptide on its paladin until the Hand's removal record, 12 s
+  without one. The Nitro line reads 54861 casts from the engage, each against the yards its bot stood off
+  where it boosted 5 s later, `FG_NITRO_FROM` less `FG_STAND_UNPARK` at least.
 """
 from __future__ import annotations
 
@@ -103,7 +112,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import NUMBER, dist2, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.geometry import NUMBER, at, dist2, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -207,6 +216,15 @@ MOVING = 8
 HEAL_GAP_MS = 1500
 WALK_BACK_MS = 8000
 BURST_TAIL_MS = 8000
+AGGRO_YD = 23.0
+OPENING_YD = AGGRO_YD + radius("FG_OPENING_MARGIN")
+PARKED_YD = radius("FG_STAND_UNPARK")
+SACRIFICE = 6940
+SACRIFICE_MS = 12000
+SACRIFICE_HOTS = frozenset({"Renew", "Rejuvenation", "Riptide"})
+NITRO = 54861
+NITRO_FROM = radius("FG_NITRO_FROM")
+NITRO_WALK_MS = 5000
 
 
 def mine(trace: Trace) -> bool:
@@ -1263,7 +1281,114 @@ def guide_vile_gas(trace: Trace) -> tuple[str, str]:
     return ("pass" if worst <= 1 else "FAIL"), f"{len(rows)} cast(s), {shared} hit more than one, most {worst}"
 
 
+def opening_rows(trace: Trace) -> list[tuple[int, int, float | None]]:
+    """`(guid, slot, yd)` per bot whose first `fg.slot` lies OPENING_YD or more from his spot: its yards off
+    that slot at the engage, None if it wasn't sampled by then."""
+    spots = slot_spots()
+    out = []
+    for guid, spans in holder_spans(trace, SLOT, icc.pull_end(trace)).items():
+        slot = next((int(value) for value, _, _ in spans if value.isdigit() and value != "0"), 0)
+        if not 1 <= slot <= len(spots) or dist2(spots[slot - 1], BOSS_SPOT) < OPENING_YD:
+            continue
+        where = at(trace, guid, 0)
+        out.append((guid, slot, dist2(where, spots[slot - 1]) if where else None))
+    return sorted(out, key=lambda row: (row[1], row[0]))
+
+
+def guide_opening(trace: Trace) -> tuple[str, str]:
+    if not slot_spots():
+        return "n/a", f"no ICC_FG_SLOTS in {FG_COMMON.name}"
+    rows = opening_rows(trace)
+    if not rows:
+        return "n/a", "nobody held a slot past his aggro range"
+    on = sum(1 for _, _, yd in rows if yd is not None and yd <= PARKED_YD)
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    first = next((victim for victim, _, _ in (victim_runs(trace, bosses[0]) if bosses else []) if victim), None)
+    named = f"{trace.name(first)} ({trace.role(first)})" if first else "nobody"
+    verdict = "pass" if on == len(rows) and first and trace.role(first) == "tank" else "FAIL"
+    return verdict, f"{on}/{len(rows)} on their slot at the engage, first on {named}"
+
+
+def sacrifice_rows(trace: Trace) -> list[dict]:
+    """Per stretch at 3 Inhaled Blight: its `start`, the first Hand of Sacrifice on the tank he was on, from
+    WINDOW_LEAD_MS before it to its end, as its `paladin`, the other `hots` (healers) on that paladin while
+    it ran, and whether the paladin `died` by WINDOW_TAIL_MS past the stretch."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], rec.get("s"), rec.get("tgt")) for rec in trace.of("cast")
+                   if rec.get("s") in roster and rec.get("sp") == SACRIFICE)
+    ends = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == SACRIFICE and rec.get("r")]
+    hots = [(rec["t"], rec["d"], rec.get("s")) for rec in trace.of("aura")
+            if not rec.get("r") and trace.spells.get(rec.get("sp"), "") in SACRIFICE_HOTS]
+    deaths = [(death["t"], death.get("g")) for death in combat_deaths(trace)]
+
+    def holder(when: int) -> int | None:
+        return next((victim for victim, since, _ in reversed(runs) if since <= when), None)
+
+    out = []
+    for row in major_rows(trace):
+        high = row["stop"]
+        cast = next(((when, source, target) for when, source, target in casts
+                     if row["start"] - WINDOW_LEAD_MS <= when <= high and target == holder(when)), None)
+        if not cast:
+            out.append({"start": row["start"], "paladin": None, "hots": 0, "died": False})
+            continue
+        when, paladin, target = cast
+        end = min((stamp for stamp, guid in ends if guid == target and stamp >= when), default=when + SACRIFICE_MS)
+        healers = {source for stamp, guid, source in hots
+                   if guid == paladin and source != paladin and when <= stamp <= end}
+        out.append({"start": row["start"], "paladin": paladin, "hots": len(healers),
+                    "died": any(guid == paladin and when <= stamp <= high + WINDOW_TAIL_MS for stamp, guid in deaths)})
+    return out
+
+
+def guide_sacrifice(trace: Trace) -> tuple[str, str]:
+    rows = sacrifice_rows(trace)
+    if not rows:
+        return "n/a", "never at 3 Inhaled Blight"
+
+    def named(row: dict) -> str:
+        if not row["paladin"]:
+            return f"{clock(row['start'])[:4]} none"
+        dead = ", died" if row["died"] else ""
+        return f"{clock(row['start'])[:4]} {trace.name(row['paladin'])}, {row['hots']} HoT(s){dead}"
+
+    held = all(row["paladin"] and row["hots"] and not row["died"] for row in rows)
+    return ("pass" if held else "FAIL"), "; ".join(named(row) for row in rows)
+
+
+def nitro_rows(trace: Trace) -> list[tuple[int, int, bool, float | None]]:
+    """`(t, guid, held, yd)` per roster Nitro Boosts from the engage on: whether he was on that bot, and the
+    yards it stood from where it boosted NITRO_WALK_MS later, None unsampled."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    runs = victim_runs(trace, bosses[0]) if bosses else []
+    roster = roster_guids(trace)
+    uses = sorted({(rec["t"], rec.get("s")) for rec in trace.of("cast")
+                   if rec.get("sp") == NITRO and rec.get("s") in roster and rec["t"] >= 0})
+    out = []
+    for when, guid in uses:
+        held = next((victim for victim, since, _ in reversed(runs) if since <= when), None) == guid
+        start, stop = at(trace, guid, when), at(trace, guid, when + NITRO_WALK_MS)
+        out.append((when, guid, held, dist2(start, stop) if start and stop else None))
+    return out
+
+
+def guide_nitro(trace: Trace) -> tuple[str, str]:
+    rows = nitro_rows(trace)
+    if not rows:
+        return "FAIL", "none used"
+    roles = collections.Counter(trace.role(guid) for _, guid, _, _ in rows)
+    held = sum(1 for _, _, holder, _ in rows if holder)
+    walks = [yd for _, _, _, yd in rows if yd is not None]
+    shortest = min(walks, default=0.0)
+    verdict = "pass" if not held and len(walks) == len(rows) and shortest >= NITRO_FROM - PARKED_YD else "FAIL"
+    by_role = ", ".join(f"{count} {role}" for role, count in sorted(roles.items()))
+    return verdict, f"{len(rows)} use(s): {by_role}; {held} by the tank he was on, shortest walk {shortest:.0f} yd"
+
+
 GUIDE = (
+    ("opening spots", f"each slot {OPENING_YD:.0f} yd out held at the engage, his first target a tank", guide_opening),
     ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
     ("stack points planted", f"a healer on each, off it under {PLANTED_OFF_MS / 1000:.1f} s a window",
      guide_stack_points),
@@ -1272,9 +1397,13 @@ GUIDE = (
     ("swap before 10 Gastric Bloat", f"peak {BLOAT_SWAP} or under, no explosion", guide_swap),
     ("tank buttons at 3 Inhaled", f"{100 * BUTTON_COVER_PASS:.0f}% of each stretch covered", guide_buttons),
     ("externals at 3 Inhaled", "one on the holder each stretch", guide_externals),
+    ("Sacrifice at 3 Inhaled", "a paladin's Hand on the holder each stretch, HoTs on it, it lives",
+     guide_sacrifice),
     ("Pungent Blight covers", "Aura Mastery on shadow and Divine Sacrifice each cast", guide_covers),
     ("raid heal after Pungent", f"Divine Hymn or Tranquility within {RAID_HEAL_MS // 1000} s", guide_raid_heals),
     ("Vile Gas spread", "one player a cast", guide_vile_gas),
+    ("Nitro Boosts on long walks", f"used, each on a {NITRO_FROM:.0f} yd walk, none by the tank he is on",
+     guide_nitro),
 )
 
 

@@ -70,10 +70,15 @@ struct FgState
     bool humanCallRan = false;
     uint32 humanMinorCall = 0;
 
+    uint32 openingMs = 0;
+    bool openingRan = false;
+    bool openingReady = false;
+
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 
 FgState const* LiveState(PlayerbotAI* botAI);
+FgState const* OpeningState(PlayerbotAI* botAI);
 Position const* FarAnchors(FgState const& state, uint8 group);
 Position const& SporeAnchor(FgState const& state, uint8 group);
 uint8 SporeGroupOf(FgState const& state, Player* member);

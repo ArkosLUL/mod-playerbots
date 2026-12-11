@@ -280,17 +280,22 @@ def targeted(when: int, source: int, spell: int, target: int) -> dict:
     return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target}
 
 
+def healed_over(when: int, source: int, target: int, spell: int) -> dict:
+    return {"t": when, "e": "aura", "d": target, "s": source, "sp": spell, "r": 0, "st": 1}
+
+
 def guide_pull(diff: int = 3, spots: dict | None = None) -> list[dict]:
-    spots = {MEND: slot_spot(4), HYMN: slot_spot(5), **(spots or {})}
+    spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11), **(spots or {})}
     head = pull(diff=diff)[:3]
     head[0]["roster"].append({"g": HYMN, "n": "Hymn", "r": "heal", "c": 5, "h": 0})
     spells = ((871, "Shield Wall"), (31821, "Aura Mastery"), (32182, "Heroism"), (33206, "Pain Suppression"),
-              (64205, "Divine Sacrifice"), (64843, "Divine Hymn"), (73020, fg.VILE_GAS), (73174, fg.VILE_GAS))
+              (64205, "Divine Sacrifice"), (64843, "Divine Hymn"), (73020, fg.VILE_GAS), (73174, fg.VILE_GAS),
+              (fg.SACRIFICE, "Hand of Sacrifice"), (48068, "Renew"), (fg.NITRO, "Nitro Boosts"))
     return head + [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in spells] + [
         guide_snap(0, BULWARK, spots), guide_snap(20000, BULWARK, spots),
         guide_snap(21000, BULWARK, spots, stepped=MEND), guide_snap(22000, BULWARK, spots),
         guide_snap(40000, BULWARK, spots), guide_snap(50000, AEGIS, spots), guide_snap(85000, AEGIS, spots),
-        note(50, MEND, fg.SLOT, 4), note(50, HYMN, fg.SLOT, 5),
+        note(50, MEND, fg.SLOT, 4), note(50, HYMN, fg.SLOT, 5), note(50, ARCANE, fg.SLOT, 11),
         note(100, SHIV, "fg.phase", "normal"), note(20000, SHIV, "fg.phase", "spore"),
         note(32000, SHIV, "fg.phase", "normal"),
         note(100, MEND, fg.SPORESPOT, 1), note(100, MEND, fg.SPORESPOT2, 1),
@@ -302,6 +307,8 @@ def guide_pull(diff: int = 3, spots: dict | None = None) -> list[dict]:
         cast(10000, FESTERGUT, fg.INHALE_BLIGHT), cast(20000, FESTERGUT, fg.INHALE_BLIGHT),
         cast(30000, FESTERGUT, fg.INHALE_BLIGHT),
         aura(33000, BULWARK, 871), aura(38000, BULWARK, 871, removed=1),
+        targeted(34000, SHIV, fg.SACRIFICE, BULWARK), aura(34000, BULWARK, fg.SACRIFICE),
+        healed_over(34500, HYMN, SHIV, 48068), aura(37500, BULWARK, fg.SACRIFICE, removed=1),
         note(100, HYMN, fg.EXTERNAL, "none"), note(33600, HYMN, fg.EXTERNAL, "pain suppression"),
         targeted(38000, HYMN, 33206, BULWARK), aura(38000, BULWARK, 33206),
         note(38100, HYMN, fg.EXTERNAL, "none"), aura(46000, BULWARK, 33206, removed=1),
@@ -609,6 +616,8 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
+            "    opening spots                 pass  [each slot 26 yd out held at the engage, his first target a tank] "
+            "1/1 on their slot at the engage, first on Bulwark (tank)\n"
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
             "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
             "slot 4 Mend (heal), slot 5 Hymn (heal); off the point 0.5 s a window on the home anchor\n"
@@ -616,11 +625,45 @@ class Guide(unittest.TestCase):
             "    swap before 10 Gastric Bloat  pass  [peak 9 or under, no explosion] peak 9, 1 swap(s)\n"
             "    tank buttons at 3 Inhaled     FAIL  [75% of each stretch covered] 0:33 100%, 1:13 0%\n"
             "    externals at 3 Inhaled        FAIL  [one on the holder each stretch] "
-            "0:33 Pain Suppression (called pain suppression), 1:13 none (none called)\n"
+            "0:33 Hand of Sacrifice + Pain Suppression (called pain suppression), 1:13 none (none called)\n"
+            "    Sacrifice at 3 Inhaled        FAIL  [a paladin's Hand on the holder each stretch, HoTs on it, it lives] "
+            "0:33 Shiv, 1 HoT(s); 1:13 none\n"
             "    Pungent Blight covers         pass  [Aura Mastery on shadow and Divine Sacrifice each cast] "
             "0:40 Aura Mastery Mend (shadow), Divine Sacrifice Shiv\n"
             "    raid heal after Pungent       pass  [Divine Hymn or Tranquility within 8 s] 0:40 Divine Hymn\n"
-            "    Vile Gas spread               FAIL  [one player a cast] 2 cast(s), 1 hit more than one, most 2\n"))
+            "    Vile Gas spread               FAIL  [one player a cast] 2 cast(s), 1 hit more than one, most 2\n"
+            "    Nitro Boosts on long walks    FAIL  [used, each on a 15 yd walk, none by the tank he is on] "
+            "none used\n"))
+
+    def test_an_opening_bot_off_its_slot_fails(self):
+        verdict, measured = fg.guide_opening(load(guide_pull(spots={ARCANE: slot_spot(13)})))
+        self.assertEqual((verdict, measured), ("FAIL", "0/1 on their slot at the engage, first on Bulwark (tank)"))
+        self.assertEqual([(slot, round(yd)) for _, slot, yd in fg.opening_rows(load(guide_pull()))], [(11, 0)])
+
+    def test_an_opening_bot_pulling_him_fails(self):
+        spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        records = guide_pull()
+        records.insert(3, guide_snap(-1000, ARCANE, spots))
+        self.assertEqual(fg.guide_opening(load(records)),
+                         ("FAIL", "1/1 on their slot at the engage, first on Arcane (ranged)"))
+
+    def test_a_sacrifice_needs_hots_and_a_living_paladin(self):
+        records = [rec for rec in guide_pull() if rec.get("sp") != 48068]
+        records.insert(-1, {"t": 39000, "e": "death", "g": SHIV, "killer": FESTERGUT})
+        self.assertEqual(fg.guide_sacrifice(load(records)), ("FAIL", "0:33 Shiv, 0 HoT(s), died; 1:13 none"))
+
+    def test_nitro_on_a_long_walk(self):
+        spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(4)}
+        records = guide_pull()
+        records[-1:-1] = [cast(50500, ARCANE, fg.NITRO), guide_snap(55500, AEGIS, spots)]
+        self.assertEqual(fg.guide_nitro(load(records)),
+                         ("pass", "1 use(s): 1 ranged; 0 by the tank he was on, shortest walk 14 yd"))
+
+    def test_nitro_by_the_holder_fails(self):
+        records = guide_pull()
+        records.insert(-1, cast(50500, AEGIS, fg.NITRO))
+        self.assertEqual(fg.guide_nitro(load(records)),
+                         ("FAIL", "1 use(s): 1 tank; 1 by the tank he was on, shortest walk 0 yd"))
 
     def test_ten_man_has_one_stack_point_on_slot_1(self):
         records = [note(50, MEND, fg.SLOT, 1) if rec.get("k") == fg.SLOT and rec["g"] == MEND else rec
@@ -638,7 +681,7 @@ class Guide(unittest.TestCase):
 
     def test_a_ranged_on_a_stack_point_fails(self):
         records = [note(50, ARCANE, fg.SLOT, 5) if rec.get("k") == fg.SLOT and rec["g"] == HYMN else rec
-                   for rec in guide_pull()]
+                   for rec in guide_pull() if rec.get("k") != fg.SLOT or rec["g"] != ARCANE]
         verdict, measured = fg.guide_stack_points(load(records))
         self.assertEqual(verdict, "FAIL")
         self.assertIn("slot 5 Arcane (ranged)", measured)
@@ -663,14 +706,15 @@ class Guide(unittest.TestCase):
 
     def test_externals_before_the_probe(self):
         records = [rec for rec in guide_pull() if rec.get("k") != fg.EXTERNAL]
-        self.assertEqual(fg.guide_externals(load(records)), ("FAIL", "0:33 Pain Suppression, 1:13 none"))
+        self.assertEqual(fg.guide_externals(load(records)),
+                         ("FAIL", "0:33 Hand of Sacrifice + Pain Suppression, 1:13 none"))
 
     def test_lines_without_their_mechanic(self):
         records = guide_pull()
         rows = fg.guide_rows(load(records[:3] + [records[-1]]))
         self.assertEqual([verdict for _, _, verdict, _ in rows],
-                         ["FAIL", "FAIL", "n/a", "pass", "n/a", "n/a", "n/a", "n/a", "n/a"])
-        self.assertEqual(rows[0][3], "none cast")
+                         ["n/a", "FAIL", "FAIL", "n/a", "pass", "n/a", "n/a", "n/a", "n/a", "n/a", "n/a", "FAIL"])
+        self.assertEqual(rows[1][3], "none cast")
 
 
 class Phases(unittest.TestCase):

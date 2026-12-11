@@ -116,6 +116,10 @@ constexpr uint8 FG_SPORE_GROUPS = GROUP_FAR2;
 
 constexpr float FG_TRICKS_RANGE = 20.0f;
 
+constexpr float FG_OPENING_MARGIN = 3.0f;
+constexpr float FG_NITRO_FROM = 15.0f;
+constexpr float FG_SACRIFICE_HEALTH_PCT = 70.0f;
+
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;
 using IcecrownHelpers::IsHealer;
@@ -129,6 +133,9 @@ uint32 BloatId(Creature* boss);
 uint32 BlightStacks(Creature* boss);
 Creature* GetFgBoss(PlayerbotAI* botAI);
 bool IsFgFight(PlayerbotAI* botAI);
+bool InFgRoom(PlayerbotAI* botAI);
+Creature* GetFgIdleBoss(PlayerbotAI* botAI);
+bool FgLeaderInRoom(PlayerbotAI* botAI);
 
 bool FgGateLive(PlayerbotAI* botAI, uint32 encounterId);
 inline constexpr EncounterGate FgGate{&FgGateLive, &FgGateLive, &BossStateGateBetweenPulls};

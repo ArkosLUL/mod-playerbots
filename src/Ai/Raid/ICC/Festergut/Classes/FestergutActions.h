@@ -81,6 +81,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccFestergutSacrificeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc festergut sacrifice heal";
+
+    IccFestergutSacrificeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccFestergutBloatSwapAction : public RaidDirectAttackAction
 {
 public:
