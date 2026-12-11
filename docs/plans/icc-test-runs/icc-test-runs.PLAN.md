@@ -33,12 +33,13 @@ buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
 Putricide no add at a transition 3 of 51.
 
 Guide questions the lanes left (each recommends keeping the current tactic;
-Marrowgar to Lich King question 10 answered in decisions 63-96, no lane
-launched yet; after them the user gets a batch of every tactic a lane left
-out or kept different on its own judgment, rows in each lane's tactic table,
-since the user disagrees with some): Lich King soulstones (the sheet's four
-warlocks stone two healers, the balance druid and his tank; the user finds
-the setup strange).
+all answered in decisions 63-97, no lane launched yet; then the extra
+batch of every tactic a lane left out or kept different on its own judgment,
+rows in each lane's tactic table, since the user disagrees with some, in
+three parts of 10, the last ending with one line of server impossibilities):
+part 1 (Marrowgar, Deathwhisper, Saurfang, Festergut) answered in decisions
+98-104; parts 2 (Rotface, Putricide, council) and 3 (Blood-Queen, Valithria,
+Sindragosa, Lich King) open.
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -363,6 +364,34 @@ which rewrote them after those docs were written.
 96. **Lich King healer split** (2026-12-11): the sheet's two healers on the
     tanks, one free, two on the raid, a pick in his strategy alone. On
     `f1cd37a61` a tank was the first death in 15 of 30 25H pulls.
+97. **Lich King soulstones** (2026-12-11): the sheet's four warlock-to-target
+    pairs cut to our three warlocks: two healers and the tank, a pick in his
+    strategy alone. Dead bots already self-resurrect with a stone.
+98. **Lane skips kept** (2026-12-11): Marrowgar's spread fallback (the stack
+    works), Deathwhisper's Curse of Torpor kicks (decurse) and death knight
+    range tank (only for a raid without a third tank), Aura Mastery on
+    Festergut's spore bursts (no spore death before his berserk on
+    `f1cd37a61`).
+99. **Deathwhisper phase 2 covers** (2026-12-11): as the sheet, Divine
+    Sacrifice in turn for the Vengeful Shades' blasts (a shade drifts toward
+    one player, so its blast is seen coming; with decision 66) and Aura
+    Mastery with Frost Resistance Aura in turn for Frostbolt Volley. On
+    `f1cd37a61` 25H, Volley killed 59 in 15 of 30 pulls, the blasts 38.
+100. **Deathwhisper interrupters** (2026-12-11): one fixed interrupter per
+    adherent spawn spot in both phases, and three players taking turns on her
+    phase 2 Frostbolt, each with a backup. On `f1cd37a61` 25H, Deathchill
+    Blast was kicked 0 of 29 times; Deathchill Bolt and Blast killed 33.
+101. **Deathwhisper shade drag deferred** (2026-12-11): her tank moving her
+    off a shade waits; it mostly helps real players who miss the shades.
+    Revisited with more data.
+102. **Saurfang Army of the Dead** (2026-12-11): cast about 10 s before the
+    pull, counted from his intro, which runs on fixed core timers and ends in
+    his attack; the lane checks the exact time.
+103. **Saurfang rogue stun** (2026-12-11): a rogue builds combo points on a
+    Blood Beast and Kidney Shots it, a backup to Hammer of Justice.
+104. **Festergut opening spots** (2026-12-11): the raid takes its spread spots
+    before the pull where they lie outside his aggro range (checked first);
+    the rest walk in at the pull. At 25H his 5:00 berserk decides the fight.
 
 ## Facts
 

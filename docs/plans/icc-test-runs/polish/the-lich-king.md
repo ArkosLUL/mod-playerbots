@@ -148,11 +148,8 @@ entry is fixed) is replaced by round guide's external on every Soul Reaper.
 9. Answered: Divine Sacrifice when a Vile Spirit reaches the raid
    (decision 95).
 10. Answered: the sheet's healer split, his pick alone (decision 96).
-11. Soulstones on two healers, the balance druid and his tank? Open: the
-    user finds the setup strange. Its source is the sheet alone (four
-    warlock-to-target pairs, `The_Lich_King!BA6:BE9`); the voice chat only
-    has one player asking for a spare stone, Warcraft Tavern and Wowhead
-    none.
+11. Answered: our three warlocks stone two healers and the tank, cut down
+    from the sheet's four pairs (decision 97).
 
 **Watch next** (the window after round guide):
 
