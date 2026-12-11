@@ -200,7 +200,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     UpdateOozeSpot(st);
     UpdateShields(st, members, boss, now);
     UpdateDispel(st, members, boss, now);
-    UpdateFreedom(st, bot, members);
+    UpdateFreedom(st, bot, boss, members);
     UpdateSacrifice(st, bot, members, now);
 }
 

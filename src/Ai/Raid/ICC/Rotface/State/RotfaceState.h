@@ -77,6 +77,7 @@ struct RfState
     std::unordered_map<ObjectGuid, Birth> births;
     RaidObs::ObsGuidMap<ObjectGuid> shield{"rf.shield"};
     RaidObs::ObsValue<ObjectGuid> freer{"rf.freedom"};
+    RaidObs::ObsGuidMap<ObjectGuid> carrierFreer{"rf.carrierfreedom"};
     RaidObs::ObsValue<ObjectGuid> sacrificer{"rf.sacrifice"};
     uint32 coverMs = 0;
     bool coverSeen = false;

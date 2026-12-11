@@ -254,6 +254,15 @@ class Carriers(unittest.TestCase):
                       printed(rf.show_carriers, load(records)))
         self.assertIn("  rf.shield never handed out\n", printed(rf.show_carriers, load(pull())))
 
+    def test_carrier_freedom_duties_name_the_freer(self):
+        records = pull() + [note(12300, ARCANE, "rf.carrierfreedom", str(MEND)),
+                            note(13100, ARCANE, "rf.carrierfreedom", "0")]
+        self.assertEqual(rf.carrier_freer_rows(load(records)), [(12300, ARCANE, MEND)])
+        self.assertIn("  1 carrier freedom duty(ies), carrier by freer\n     0:12.300  Arcane          by Mend\n",
+                      printed(rf.show_carriers, load(records)))
+        self.assertIn("  rf.carrierfreedom never handed out\n", printed(rf.show_carriers, load(pull())))
+        self.assertIn("rf.carrierfreedom", rf.missing_probes(load(pull())))
+
 
 class Dodges(unittest.TestCase):
     def test_counts_drop_yards_and_holds(self):
@@ -655,6 +664,44 @@ class Guide(unittest.TestCase):
         records += [aura(70000, ARCANE, INFECTED), aura(72000, ARCANE, INFECTED, removed=True)]
         self.assertEqual(rf.guide_infected_defensive(load(records)),
                          ("a defensive on 1 of 2 infection(s) that had one", False))
+
+    def test_merge_counts_infections_ending_beside_a_live_big_ooze(self):
+        records = pull() + [aura(10000, ARCANE, INFECTED), aura(12500, ARCANE, INFECTED, removed=True),
+                            aura(10000, AEGIS, INFECTED), aura(12500, AEGIS, INFECTED, removed=True),
+                            aura(2000, ARKOS, INFECTED), aura(4000, ARKOS, INFECTED, removed=True),
+                            aura(20000, STRIKE, INFECTED), aura(25000, STRIKE, INFECTED, removed=True)]
+        rows = rf.merge_rows(load(records))
+        self.assertEqual([(row["player"], round(row["gap"])) for row in rows], [(AEGIS, 3), (ARCANE, 10)])
+        self.assertEqual(rf.guide_merge(load(records)), (
+            "1 of 2 infection(s) ending while a Big Ooze lived ended within 8 yd of one", False))
+        self.assertIsNone(rf.guide_merge(load(pull()))[1])
+
+    def test_nitro_sorts_casts_by_walk(self):
+        boots = {"e": "cast", "sp": 54861}
+        records = pull() + [aura(10000, ARCANE, INFECTED), aura(12500, ARCANE, INFECTED, removed=True),
+                            {**boots, "t": 11000, "s": ARCANE}, {**boots, "t": 15000, "s": AEGIS}]
+        self.assertEqual(rf.nitro_rows(load(records)), [(11000, ARCANE, "carrier"), (15000, AEGIS, "kiter")])
+        self.assertEqual(rf.guide_nitro(load(records)), ("2 used: carrier 1, kiter 1", True))
+        records.append({**boots, "t": 20000, "s": MEND})
+        self.assertEqual(rf.guide_nitro(load(records)), ("3 used: carrier 1, kiter 1, other 1", False))
+        self.assertEqual(rf.guide_nitro(load(pull())), ("0 used", True))
+
+    def test_carrier_freedom_wants_a_hand_on_a_flooded_carrier_a_paladin_reaches(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARCANE, INFECTED), aura(12200, ARCANE, 71588),
+                                                     aura(14000, ARCANE, INFECTED, removed=True)]
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARCANE, "freed": None}])
+        self.assertEqual(rf.guide_carrier_freedom(load(records)),
+                         ("Hand of Freedom on 0 of 1 slowed carrier(s)", False))
+        records.append(aura(13000, ARCANE, 1044))
+        self.assertEqual(rf.guide_carrier_freedom(load(records)),
+                         ("Hand of Freedom on 1 of 1 slowed carrier(s)", True))
+        alone = with_classes(pull(), {}) + records[len(pull()):]
+        self.assertIsNone(rf.guide_carrier_freedom(load(alone))[1])
+
+    def test_carrier_freedom_counts_a_human_carrier(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARKOS, INFECTED), aura(12200, ARKOS, 71588),
+                                                     aura(14000, ARKOS, INFECTED, removed=True)]
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARKOS, "freed": None}])
 
     def test_section_states_each_rule_and_stays_out_of_the_summary(self):
         text = printed(rf.show_guide, load(pull()))
