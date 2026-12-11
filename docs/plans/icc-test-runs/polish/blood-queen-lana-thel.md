@@ -123,7 +123,7 @@ with 25 alive at 5:00, but icch21 (Crimson Hall trash at 0:53); her health at
   saved 25N A 7, B 9, C 4, 25H A 10, B 9, C 8; personals 25N A 5, B 6, C 2,
   25H A 9, B 5, C 1.
 - r10, decisions 81, 89, 114: Pact cover (`bql.pactcover`), first-vampire
-  Misdirection (`bql.firstvampire`), Nitro Boosts on Pact walks past 12 yd
+  Misdirection (`bql.firstvampire`), Nitro Boosts on Pact walks past 20 yd
   (the user's call) and on bite, keeper and mirror walks that decide a death; `--guide` `pact cover`,
   `first vampire`, `nitro`. Verdict pending.
 
@@ -223,7 +223,7 @@ without a player):
   (`bql.firstvampire`); `GetBqlRedirectTank` gives that hunter the planned
   player until a vampire exists, nothing before 8 s, then the main tank.
 - Nitro: `RushAfter` (`Classes/BloodQueenActions.cpp`) on the Pact walk past
-  12 yd (the lane took it off; the user put it back: a fast stack ends the
+  20 yd (the lane took it off; the user put it back: a fast stack ends the
   Pact's damage), the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
   2.5 s), the keeper walk (`IsBqlKeeperRush`: run to 28 yd plus 1 s misses the
   fear), the stand walk (`IsBqlMirrorRush`: the linked mirror over 15 yd off

@@ -36,7 +36,7 @@ constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float BITE_REACH = 3.0f;
-constexpr float PACT_NITRO_FROM = 12.0f;
+constexpr float PACT_NITRO_FROM = 20.0f;
 constexpr float FEAR_WARD_REACH = 28.0f;
 
 bool RushAfter(Player* bot, bool walked, bool rush)

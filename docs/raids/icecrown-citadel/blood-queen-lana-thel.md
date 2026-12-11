@@ -155,7 +155,7 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   its kind: each holder's cooldown matched against the Whirls ahead, 10 s after her predicted walk, then
   103 s apart at 25 and 123 s at 10 (`KeepsWhirlCover`); an Aura Mastery holder counts for Aura Mastery
   only. The class Aura Mastery and Divine Sacrifice nodes are blocked all fight.
-- **Nitro Boosts**, cast once the walk is issued: a Pact member's walk from over 12 yd off its meeting
+- **Nitro Boosts**, cast once the walk is issued: a Pact member's walk from over 20 yd off its meeting
   point, a frenzied bot's bite walk once its Frenzy would not
   outlast the run-speed walk by 2.5 s, the ward keeper's walk once the run to 28 yd plus 1 s would miss
   the fear, the mirror's walk back to its stand from over 15 yd off it and the main tank once Blood
