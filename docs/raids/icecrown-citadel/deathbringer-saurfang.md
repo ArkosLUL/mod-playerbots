@@ -76,7 +76,8 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
 - **Opening** (`dbs.opening`): while the intro runs (the NPC without its gossip flag, at most 120 s)
   every bot takes its stand, melee damage dealers the stack until the pull frees them. A bot death
   knight, parked or standless, casts Army of the Dead 10 to 4.5 s before the pull, timed from the NPC
-  reaching its first step (`dbs.army`); its ghouls last 40 s, so the last expire up to 4 s into the
+  reaching its first step (`dbs.army`); the channel calls a ghoul every 0.5 s for 4 s, each for 40 s,
+  so the last expires 34 s (cast at 10 s) to 39.5 s (at 4.5 s) after the pull, 4-9.5 s into the
   first wave. A bot warlock parked on its slot with no Demonic Circle within 3 yd summons one, then
   and whenever it lapses (6 min; `dbs.circle`).
 - **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
@@ -129,8 +130,9 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   within 40 yd and 12 yd clear of the beast.
 - **Typhoon** (`dbs.typhoon`, druid → beast): a beast chasing a kiter gets the nearest bot druid with
   Typhoon ready, within 25 yd and sight, where the knockback pushes it away from its victim; the druid
-  turns to it. Released on the cast, after 4 s or when the kite ends. Glyph of Typhoon leaves only the
-  daze.
+  turns to it. Released on the cast, after 4 s or when the kite ends. Glyph of Typhoon (62135) drops
+  the knockback (`spell_druid.cpp:1142-1146`) and leaves the 50% daze for 6 s, so a glyphed druid
+  casts from any side.
 - **Mark heal** (`dbs.markheal`): bot healers rank holy paladins, holy priest, shaman, druid,
   discipline priest. Mark 1 goes to the top one, mark 2 to the next, mark 3 to the top one again, each
   when in heal reach of it; any other mark to a healer in reach first, then the least loaded. A paladin
@@ -194,7 +196,7 @@ Gameobject collision isn't in navprobe's sight.
 | Ranged on the furthest beast | video: the far side's beasts run longest; Wowhead: the beast you hit comes for you, so it crosses the slows | nearest |
 | Melee take the back beast nearest the stack, rogues and druids out | sheet: beast #5 to the melee but rogues and ferals; video: one back beast | melee only on beasts in reach |
 | Shadowfury at each spawn | video, sheet; the 1.5 s root holds the beasts 7 yd from him, inside its 8 yd | Frost Trap alone |
-| Typhoon only on a kited beast, when it pushes it off its victim | video: knock them back; decision 121 | any loose beast, in the control duty |
+| Typhoon only on a kited beast, when it pushes it off its victim (any side with the glyph's daze alone) | video: knock them back; decision 121 | any loose beast, in the control duty |
 | Healer paladins at the back with Righteous Fury | video; a beast opens on a random player at no threat, then follows threat, which every heal gives each beast | no bait |
 | Raid covers in turn, before Frenzy only from 70 | sheet: from 30% Divine Sacrifice, Aura Mastery with Devotion Aura, Divine Hymn; video: one always running above 50 | the shared hit-based dealer |
 | No roots | a rooted creature here keeps its threat victim, unlike the guides' retail note, but roots break on their damage cap under focus fire | roots |
@@ -225,8 +227,9 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
   kills its paladin, who needs a soulstone to come back, and each takes the Mark carrier out of the
   fight; the hand and Beacon lines carry the Marks.
 - Aura Mastery comes only from a paladin already running Devotion Aura; nothing switches auras for it.
-- Healer paladin jobs (bait, Beacon) skip design C at 10, which has none. Typhoon skips design C, which
-  has no balance druid. The 10-man comps (the first six DPS) carry no hunter, rogue, mage or balance
+- Healer paladin jobs (bait, Beacon) skip design C at 10, which has none. No pool druid knows Typhoon:
+  the `balance pve` premade (`Playerbots.PremadeSpecLink.11.0.80`) spends no point in it, and its
+  glyphs (`PremadeSpecGlyph.11.0`) carry Glyph of Typhoon (44922). The 10-man comps (the first six DPS) carry no hunter, rogue, mage or balance
   druid, so Frost Trap, the rogue stun, Blink and Typhoon skip them, and Army comes only from design A's
   death knight tank.
 - No healing debuff duty (sheet: Aimed Shot, which only matters on him): hunter rotations cast it
@@ -254,8 +257,9 @@ the intro ends, and the opening keys on the intro.
 **Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
 then the 10N and 10H checks. Not yet. Baseline: none, no pull yet.
 
-**Open**: whether slot 11 sees the tanks past the door; whether Army ghouls, alive up to 34 s past the
-pull, draw the first wave's beasts.
+**Open**: whether slot 11 sees the tanks past the door; whether Army ghouls, alive up to 34-39.5 s past
+the pull, draw the first wave's beasts; whether the `balance pve` premade takes Typhoon and drops its
+glyph, without which decision 121 never runs.
 
 ## What a trace answers
 

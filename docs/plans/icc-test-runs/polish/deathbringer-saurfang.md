@@ -45,8 +45,8 @@ beasts reaching cloth, Blood Nova on a broken spread.
   `dbs.trap`): not yet pulled.
 - R1 kites slot to slot with Blink, Circle teleport and Nitro Boosts
   (decisions 69, 114, `dbs.kite`): not yet pulled.
-- R1 Typhoon on a kited beast only (decision 121, `dbs.typhoon`): not yet
-  pulled.
+- R1 Typhoon on a kited beast only (decision 121, `dbs.typhoon`): idle, no
+  pool druid knows Typhoon (open question 4).
 - R1 rogue on a beast each wave, Kidney Shot second in the control duty
   (decision 103, `dbs.stun`): not yet pulled.
 
@@ -73,10 +73,22 @@ Hammer of Justice), 114 (Nitro Boosts only where the run decides a death),
    reaches his spot and stays shut all fight; `CheckGameObjectLoS` is on by
    default, so the door may block its sight. Recommendation: read slot 11's
    heals and Blood Novas in the first window, then move it west if blind.
-2. Army ghouls live up to 34 s past the pull, 4 s into the first wave, and
-   may pull beasts. Recommendation: read the first wave's beast targets.
+2. Army ghouls live 34-39.5 s past the pull (cast 10 to 4.5 s before it),
+   4-9.5 s into the first wave, and may pull beasts. Recommendation: read
+   the first wave's beast targets.
 3. The DC row must start the intro through the NPC's gossip; an engage
    breaks the opening and Army timing.
+4. Decision 121 can't run on the pools: their `balance pve` druids take the
+   premade `Playerbots.PremadeSpecLink.11.0.80`, which spends no point in
+   Typhoon (Talent.dbc tab 283, 24th by row and column), so the Typhoon
+   duty never finds a caster. Its glyphs (`PremadeSpecGlyph.11.0`) also
+   carry Glyph of Typhoon (item 44922, spell 62135), which drops the
+   knockback (`spell_druid.cpp:1142-1146`) and leaves a 50% daze for 6 s;
+   the duty casts from any side for a glyphed druid. The choice: move a
+   point into Typhoon and swap that glyph in the shared premade (every
+   balance bot, every fight), or drop decision 121. Recommendation: the
+   talent and glyph swap, since a dazed or knocked beast is what lets a
+   kite outrun it.
 
 ## Round 1
 

@@ -37,8 +37,9 @@ constexpr float ESCAPE_REACH = 6.0f;
 constexpr float BLINK_RANGE = 20.0f;
 constexpr float CIRCLE_RANGE = 40.0f;
 constexpr float CIRCLE_CLEAR = 12.0f;
-constexpr float KNOCKBACK_REACH = 25.0f;
+constexpr float TYPHOON_REACH = 25.0f;
 constexpr uint32 TYPHOON_TIMEOUT_MS = 4000;
+constexpr uint32 SPELL_GLYPH_OF_TYPHOON = 62135;
 
 constexpr char const* BLINK = "blink";
 constexpr char const* CIRCLE_TELEPORT = "demonic circle: teleport";
@@ -98,11 +99,14 @@ bool KitesBeasts(DbsState const& state, Player* member)
 
 bool Pinned(Unit* beast) { return beast->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_ROOT); }
 
-bool PushesBack(Player* caster, Unit* beast)
+bool TyphoonAims(Player* caster, Unit* beast)
 {
     Unit* victim = beast->GetVictim();
-    if (!victim || caster->GetExactDist2d(beast) > KNOCKBACK_REACH)
+    if (!victim || caster->GetExactDist2d(beast) > TYPHOON_REACH)
         return false;
+
+    if (caster->HasAura(SPELL_GLYPH_OF_TYPHOON))
+        return true;
 
     float const pushX = beast->GetPositionX() - caster->GetPositionX();
     float const pushY = beast->GetPositionY() - caster->GetPositionY();
@@ -113,7 +117,7 @@ bool PushesBack(Player* caster, Unit* beast)
 
 bool TyphoonReady(Player* member, Unit* beast)
 {
-    if (member->getClass() != CLASS_DRUID || !PushesBack(member, beast) || !member->IsWithinLOSInMap(beast))
+    if (member->getClass() != CLASS_DRUID || !TyphoonAims(member, beast) || !member->IsWithinLOSInMap(beast))
         return false;
 
     uint32 const spellId = ReadyDbsSpell(member, TYPHOON);
