@@ -309,7 +309,7 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
     std::vector<Player*> free;
     for (Player* member : MembersOnMap(bot))
         if (IsDutyBot(member) && member->IsAlive() && !IsDominated(member) && !state.kickDuty.count(member->GetGUID()) &&
-            !state.ccDuty.count(member->GetGUID()) && (barrier || !InRotation(state, member)))
+            !state.ccDuty.count(member->GetGUID()))
             free.push_back(member);
 
     std::sort(free.begin(), free.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
@@ -322,7 +322,11 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
         auto pick = std::find(free.begin(), free.end(), holder);
         if (pick == free.end() || !LdwReadyInterrupt(holder, add))
             pick = std::find_if(free.begin(), free.end(),
-                                [add](Player* member) { return LdwReadyInterrupt(member, add) != nullptr; });
+                                [add, barrier, &state](Player* member)
+                                {
+                                    return (barrier || !InRotation(state, member)) &&
+                                           LdwReadyInterrupt(member, add) != nullptr;
+                                });
         if (pick == free.end())
             continue;
 

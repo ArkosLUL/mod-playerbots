@@ -148,13 +148,13 @@ casters kill it by the kill order. The corner walk waits while it kites (`ACTION
 ### Shade escape
 
 Every difficulty. Once its shade is within 15 yd, the victim (cast broken) runs a leg of 28 yd, else 20,
-else 13, at one of 13 bearings across the half-circle away from the shade, clipped to the floor, within the
-room and at least 10 yd long. Its path keeps 8 yd from the shade (its current distance if nearer) and
-crosses no other hazard's trigger, its end none of their clears. The leg ending farthest from the shade
-wins, less half a yard per yard past 35 yd from the room's middle, so open floor beats a wall. A leg under
-way is kept while its end stays 15 yd off the shade with the path clear. With no leg, the nearest spot
-24 yd clear on a path passing the shade at 6 yd; there is no fallback past the shade. Generic movers stay
-held for the shade's whole life, not only near it.
+else 13, at one of 13 bearings across the half-circle away from the nearest shade, clipped to the floor,
+within the room and at least 10 yd long. Its path keeps 8 yd from every shade on it (its current
+distance if nearer) and crosses no other hazard's trigger, its end none of their clears. The leg ending
+farthest from the nearest of them wins, less half a yard per yard past 35 yd from the room's middle, so
+open floor beats a wall. A leg under way is kept while its end stays 15 yd off each with the path clear.
+With no leg, the nearest spot 24 yd clear on a path passing the shade at 6 yd; there is no fallback past
+the shade. Generic movers stay held for the shade's whole life, not only near it.
 
 **Nitro Boosts** go on a leg of 10 yd or more only where the blast decides a death: heroic always, normal
 while the victim's health is at most the blast's maximum (`ldw.nitro` `shade`). Bots use them nowhere else
@@ -166,7 +166,8 @@ The class nodes for Aura Mastery and Divine Sacrifice are held all fight, so nei
 
 - **Aura Mastery turn:** from 1.5 s before a volley to 1 s after, the lowest-guid bot paladin with Aura
   Mastery ready, payable and its own Frost Resistance Aura up casts it.
-- **Divine Sacrifice turn** (`ldw.sacrifice` note): once a shade is within 10 yd of its victim and the blast
+- **Divine Sacrifice turn** (`ldw.sacrifice` note): once a shade, its root over, is within 10 yd of its
+  victim (on `f1cd37a61` 593 of 852 25H shades spawned that close, before the victim's run) and the blast
   would hit 3 or more (heroic: members within its radius of the victim) or kill the victim (health at most
   the blast's maximum), the lowest-guid bot paladin with Divine Guardian, Divine Sacrifice ready, 50% health
   or more and within 30 yd of the victim casts it; Divine Sacrifice comes off once Divine Guardian is up.
@@ -185,8 +186,8 @@ castable one goes out (`ACTION_RAID + 3.5`), Dancing Rune Weapon on her.
   Blast, with no duty on it, lowest guid first, goes to its spot interrupter when that one is free with a
   kick ready in reach, else to the lowest-guid free bot with one: Kick, Pummel, Shield Bash, Mind Freeze,
   Counterspell or Wind Shear, castable in its form, and only the first three on a shrouded one.
-- Free: alive, undominated, mid-cast in nothing, holding no kick or CC duty, and once the barrier is down
-  outside the Frostbolt rotation.
+- Free: alive, undominated, mid-cast in nothing, holding no kick or CC duty. Once the barrier is down the
+  lowest-guid pick skips the Frostbolt rotation; a spot interrupter in it still takes its own spot's.
 - The duty ends with the cast, or once its holder dies, is dominated or loses the kick. The kick
   (`ACTION_RAID + 7.5`) outranks the cleave stand.
 

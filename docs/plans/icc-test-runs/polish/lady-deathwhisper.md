@@ -201,6 +201,9 @@ assigned; evidence behind each:
   (`ldw.spot`); a melee one targets its spot's adherent. Frostbolt: 3 slots
   each with a backup (`ldw.rota`), the nth to slot ((n-1) mod 3)+1.
 - Reader: 10 `--guide` lines with a fixture and 10 tests. Shared code: none.
+- Review: the escape clears every shade on the victim (on `f1cd37a61` 208 of 852 25H shades shared
+  their victim with another); Divine Sacrifice skips a rooted shade (593 of 852 spawned within 10 yd
+  of their victim); a spot interrupter in the Frostbolt rotation still kicks its own spot in phase 2.
 
 **Next window should show** (baseline on `f1cd37a61`, 25H then 25N FAIL
 counts): corners median within 6 yd (FAIL 30, 30); platform 70% (FAIL 30,

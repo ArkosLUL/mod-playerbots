@@ -225,7 +225,7 @@ bool LdwBlastCoverDue(PlayerbotAI* botAI)
         Creature* shade = ObjectAccessor::GetCreature(*bot, guid);
         Unit* target = shade && shade->IsAlive() ? shade->GetVictim() : nullptr;
         Player* victim = target ? target->ToPlayer() : nullptr;
-        if (!victim || shade->GetExactDist2d(victim) >= LDW_BLAST_IMMINENT)
+        if (!victim || shade->HasUnitState(UNIT_STATE_ROOT) || shade->GetExactDist2d(victim) >= LDW_BLAST_IMMINENT)
             continue;
 
         size_t const hit = IsHeroic(bot) ? static_cast<size_t>(std::count_if(members.begin(), members.end(),

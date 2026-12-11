@@ -56,7 +56,8 @@ bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, Ld
     Creature* shade = kind == LdwHazardKind::Shade ? LdwShadeChasing(botAI) : nullptr;
     bool const walking = bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED;
     Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
-    if (walking && (shade ? LdwShadeEscapeHolds(bot, shade, booked) : outsideAll(booked.GetPositionX(), booked.GetPositionY())))
+    if (walking &&
+        (shade ? LdwShadeEscapeHolds(bot, shade, hazards, booked) : outsideAll(booked.GetPositionX(), booked.GetPositionY())))
         return true;
 
     Position spot = shade ? FindLdwShadeEscape(bot, shade, hazards) : Position();

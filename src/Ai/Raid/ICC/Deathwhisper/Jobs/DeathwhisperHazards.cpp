@@ -27,9 +27,20 @@ constexpr float LDW_ESCAPE_WALL_COST = 0.5f;
 constexpr int LDW_ESCAPE_STEPS = 6;
 constexpr float LDW_ESCAPE_LEGS[] = {28.0f, 20.0f, 13.0f};
 
-float PathClearance(Position const& from, Unit* shade)
+EncounterHelpers::HazardCircle ShadePath(Position const& from, Position const& shade)
 {
-    return std::min(LDW_SHADE_PATH, std::max(0.0f, shade->GetExactDist2d(from) - 0.5f));
+    return {shade, std::min(LDW_SHADE_PATH, std::max(0.0f, shade.GetExactDist2d(from) - 0.5f))};
+}
+
+std::vector<EncounterHelpers::HazardCircle> ShadePaths(Position const& from, Unit* shade,
+                                                       std::vector<LdwHazard> const& hazards)
+{
+    std::vector<EncounterHelpers::HazardCircle> paths{ShadePath(from, shade->GetPosition())};
+    for (LdwHazard const& hazard : hazards)
+        if (hazard.kind == LdwHazardKind::Shade)
+            paths.push_back(ShadePath(from, hazard.pos));
+
+    return paths;
 }
 
 struct HazardMemo
@@ -219,18 +230,23 @@ Creature* LdwShadeChasing(PlayerbotAI* botAI)
     return nearest;
 }
 
-bool LdwShadeEscapeHolds(Player* bot, Unit* shade, Position const& end)
+bool LdwShadeEscapeHolds(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards, Position const& end)
 {
     Position const from = bot->GetPosition();
-    return shade->GetExactDist2d(end) >= LDW_SHADE_TRIGGER &&
-           !EncounterHelpers::SegmentCrossesCircle(from, end, {shade->GetPosition(), PathClearance(from, shade)});
+    std::vector<EncounterHelpers::HazardCircle> const paths = ShadePaths(from, shade, hazards);
+    return std::none_of(paths.begin(), paths.end(),
+                        [&from, &end](EncounterHelpers::HazardCircle const& path)
+                        {
+                            return path.first.GetExactDist2d(end) < LDW_SHADE_TRIGGER ||
+                                   EncounterHelpers::SegmentCrossesCircle(from, end, path);
+                        });
 }
 
 Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards)
 {
     Position const from = bot->GetPosition();
     Position const chaser = shade->GetPosition();
-    EncounterHelpers::HazardCircle const path{chaser, PathClearance(from, shade)};
+    std::vector<EncounterHelpers::HazardCircle> const paths = ShadePaths(from, shade, hazards);
     float const away = std::atan2(from.GetPositionY() - chaser.GetPositionY(), from.GetPositionX() - chaser.GetPositionX());
 
     Position best;
@@ -244,7 +260,8 @@ Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> con
                 bot, Position(from.GetPositionX() + leg * std::cos(angle), from.GetPositionY() + leg * std::sin(angle),
                               from.GetPositionZ()));
             if (from.GetExactDist2d(to) < LDW_ESCAPE_MIN_LEG || to.GetExactDist2d(ICC_LDW_HOME) > LDW_ROOM_RADIUS ||
-                EncounterHelpers::SegmentCrossesCircle(from, to, path))
+                std::any_of(paths.begin(), paths.end(), [&from, &to](EncounterHelpers::HazardCircle const& path)
+                            { return EncounterHelpers::SegmentCrossesCircle(from, to, path); }))
                 continue;
 
             bool const blocked = std::any_of(hazards.begin(), hazards.end(),
@@ -258,9 +275,12 @@ Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> con
             if (blocked)
                 continue;
 
-            float const score = to.GetExactDist2d(chaser) -
-                                LDW_ESCAPE_WALL_COST *
-                                    std::max(0.0f, to.GetExactDist2d(LDW_ROOM_CENTER) - LDW_ESCAPE_OPEN);
+            float nearest = to.GetExactDist2d(chaser);
+            for (EncounterHelpers::HazardCircle const& path : paths)
+                nearest = std::min(nearest, to.GetExactDist2d(path.first));
+
+            float const score = nearest - LDW_ESCAPE_WALL_COST *
+                                              std::max(0.0f, to.GetExactDist2d(LDW_ROOM_CENTER) - LDW_ESCAPE_OPEN);
             if (LdwIsEmpty(best) || score > bestScore)
             {
                 best = to;
