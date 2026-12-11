@@ -33,17 +33,16 @@ buttons 2 of 30 at 25h; Festergut tank buttons at 3 Inhaled 11 of 60;
 Putricide no add at a transition 3 of 51.
 
 Guide questions the lanes left (each recommends keeping the current tactic;
-Marrowgar to council Qc answered in decisions 63-79, no lane
+Marrowgar to Lich King question 3 answered in decisions 63-88, no lane
 launched yet; after them the user gets a batch of every tactic a lane left
 out or kept different on its own judgment, rows in each lane's tactic table,
-since the user disagrees with some): council decision 79 on normal too;
-Blood-Queen Aura
-Mastery or Divine Sacrifice on the Pact, Misdirection onto the first vampire;
-Valithria the hunter pet Beacon trick; Sindragosa carriers stop casting in
-phases 1-2, healer carriers stop in phase 3, a three tank healer split; Lich
-King a Defile spread, cleaving ghouls, the add tank by him, an Infernal on a
-Val'kyr, Army and stuns on Vile Spirits, Divine Sacrifice on a spirit hit, a
-healer split, soulstones.
+since the user disagrees with some): Blood-Queen Misdirection onto the first
+vampire (the user expects a reason; her first bite at 15 s goes to the
+highest-threat player other than her tank and the Blood Mirror tank,
+`SelectTarget(MaxThreat, VampiricBiteTargetSelector)`); Lich King cleaving
+ghouls, the add tank by him, an Infernal on a Val'kyr, Army and stuns on Vile
+Spirits, Divine Sacrifice on a spirit hit, a healer split, soulstones,
+Anesthetic Poison on an Enrage.
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -318,6 +317,30 @@ which rewrote them after those docs were written.
     Keleseth (its blood DK where a design has one), the other on Valanar, a
     fury warrior on Taldaram, replacing decision 18's heroic split and 32's
     stand-in order. Revisit after some windows.
+80. **Council tanks on normal** (2026-12-11): decision 79's jobs at normal
+    too, replacing decision 18 there; backed out at 25N if a window puts it
+    under its done rule.
+81. **Blood-Queen Pact cover** (2026-12-11): Aura Mastery or Divine Sacrifice
+    on each Pact of the Darkfallen, as the video.
+82. **Valithria dream heals** (2026-12-11): try the video's tenacity hunter
+    pet inside her, Beaconed by the holy paladins who Holy Light the pet, but
+    the strategy must win without it; the main lever is building the
+    Emerald Vigor stacks from the dream clouds.
+83. **Sindragosa Instability** (2026-12-11): carriers keep the sheet's hold
+    at 3 Instability in phases 1-2, not the video's full stop.
+84. **Sindragosa healer carriers** (2026-12-11): healer carriers stop casting
+    in phase 3 too, like the damage dealers.
+85. **Sindragosa healer split** (2026-12-11): the sheet's 3 healers on the
+    tanks and 2 on the raid, a pick in Sindragosa's strategy, not the shared
+    heal engine.
+86. **Lich King Defile spread** (2026-12-11): the raid spreads for each
+    Defile, as WT and the video.
+87. **Lich King Val'kyr drag** (2026-12-11): drag him to the Val'kyrs to
+    cleave them, on a path keeping his frontal and the Raging Spirits' cones
+    off the stack.
+88. **Lich King edge casters** (2026-12-11): warlocks and hunters stand near
+    the edge for the Val'kyrs and come back up with Demonic Circle: Teleport
+    or Disengage.
 
 ## Facts
 

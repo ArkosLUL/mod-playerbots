@@ -128,8 +128,8 @@ says. Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N
 and 10H checks; 25N met it on `4f95646ef` and `ba0a7ffd7`, not on
 `6e62e1cd2` (A 7); 25H not.
 
-**Open questions:** Q9 (round 9), the heroic stand-in's walks; Qa-Qe (round
-guide), the guide tactics left out.
+**Open questions:** Q9 (round 9), the heroic stand-in's walks. Qa-Qe (round
+guide) answered in decisions 77-80.
 
 ## Round guide (build `6e62e1cd2`, no window)
 
@@ -199,5 +199,5 @@ at 25H, `nucleus thefts` none by a tank; `shadow prison` deaths under 5-6 a
 - Qa-Qc answered, to build as the sheet: stacking (decision 77), stair-top
   tanks (78), a tank on Keleseth and a fury warrior on Taldaram on heroic
   (79, revisit later). Qd lapsed: 79 leaves Keleseth no stand-in.
-- Qe: the video splits normal too (one tank per melee prince). Keep 18 at
-  normal: Keleseth would need a stand-in facing 85-90k empowered lances.
+- Qe answered: 79's jobs at normal too (decision 80), backed out at 25N if
+  a window puts it under its done rule.

@@ -134,12 +134,11 @@ entry is fixed) is replaced by round guide's external on every Soul Reaper.
 
 **Open questions** (recommendation after each):
 
-1. Spread for each Defile (WT; VG "spread for Defile")? No: keep the target
-   run; Defile killed 8 at 25n on `f89dd28f9`.
-2. Drag him to the Val'kyrs to cleave them (WH)? No: his frontal and the
-   spirits' cones would move with him through the stack.
-3. Warlocks and hunters near the edge for the Val'kyrs (WH)? No: no bot code
-   takes them back up.
+1. Answered: spread for each Defile (decision 86).
+2. Answered: drag him to the Val'kyrs, keeping his frontal and the spirits'
+   cones off the stack (decision 87).
+3. Answered: warlocks and hunters near the edge, back up with Demonic
+   Circle: Teleport or Disengage (decision 88).
 4. Anesthetic Poison on an Enrage (WH)? No: bots don't manage weapon poisons.
 5. Cleave the ghouls down (VG sheet)? No: they are the plague's fodder, and
    the curers deliver it to the pile.

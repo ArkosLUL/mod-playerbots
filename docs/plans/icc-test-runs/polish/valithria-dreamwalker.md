@@ -103,11 +103,8 @@ the orders of decisions 10, 25, 31 and 37); a change runs everywhere unless its 
 heroic-only or a window shows normal loses by it (decision 30). Done call: the loop's rule; after
 the guide window, no polish round until the user says (decision 62).
 
-**Open questions:**
-
-1. The video parks a tenacity hunter pet inside her and has the holy paladins Beacon her and Holy
-   Light the pet, for the pet's healing-taken talent. Unverified on this core and optional in the
-   video, and it needs pet placement and a heal target no bot picks today. Recommended: skip it.
+**Open questions:** none. The hunter pet Beacon trick is to be tried, the strategy winning without it,
+the Emerald Vigor stacks from the dream clouds the main lever (decision 82).
 
 **Watch:** the guide round's costs: worms last again (worm melee 173/183 on `6e62e1cd2`), archmages
 third (Volley 151/85, archmage melee 156/45), Twisted Nightmares with no stack cap (63), suppressers
