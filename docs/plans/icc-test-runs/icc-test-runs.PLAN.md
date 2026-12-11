@@ -501,6 +501,10 @@ which rewrote them after those docs were written.
     are evidence, stop rules unchanged. Each window message lists the
     mechanics missed on bosses that already pass (`--guide` on their newest
     pulls), and the user picks which of those get rounds.
+128. **Stage B row limits accepted** (2026-12-12): `icc-sindragosa` pulls use
+    her lair-trigger re-fly, never her first fly-in or Sindragosa's Fury; on
+    heroic its setup evade spends one of the 50 attempts; the full `icc` run
+    lists her on its roster.
 
 ## Facts
 
