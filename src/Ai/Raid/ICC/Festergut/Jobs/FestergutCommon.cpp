@@ -70,6 +70,27 @@ Creature* GetFgBoss(PlayerbotAI* botAI)
 
 bool IsFgFight(PlayerbotAI* botAI) { return GetFgBoss(botAI) != nullptr; }
 
+bool InFgRoom(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->GetMapId() == ICC_MAP_ID && bot->GetExactDist2d(ICC_FG_BOSS_SPOT) <= ROOM_RADIUS;
+}
+
+Creature* GetFgIdleBoss(PlayerbotAI* botAI)
+{
+    Player* bot = botAI && InFgRoom(botAI) ? botAI->GetBot() : nullptr;
+    InstanceScript* instance = bot && bot->IsAlive() ? bot->GetInstanceScript() : nullptr;
+    Creature* boss = instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(ICC_BOSS_FESTERGUT)) : nullptr;
+    return boss && boss->IsAlive() && !boss->IsInCombat() && !boss->IsInEvadeMode() ? boss : nullptr;
+}
+
+bool FgLeaderInRoom(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Player* leader = botAI->GetGroupLeader();
+    return IccSameInstance(bot, leader) && leader->GetExactDist2d(ICC_FG_BOSS_SPOT) <= ROOM_RADIUS;
+}
+
 bool FgGateLive(PlayerbotAI* botAI, uint32 encounterId)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

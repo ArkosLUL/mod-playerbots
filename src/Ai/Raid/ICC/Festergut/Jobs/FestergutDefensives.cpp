@@ -14,6 +14,7 @@
 #include "Festergut.h"
 #include "ICCSeams.h"
 #include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -33,10 +34,49 @@ constexpr uint32 INOCULATED_MAX = 3;
 constexpr uint32 SPELL_FG_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_FG_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_FG_HAND_OF_SACRIFICE = 6940;
-constexpr char const* TANK_EXTERNALS[] = {"pain suppression", "guardian spirit"};
+
+struct TankExternal
+{
+    char const* name;
+    uint8 cls;
+};
+
+constexpr TankExternal TANK_EXTERNALS[] = {
+    {"pain suppression", CLASS_PRIEST}, {"hand of sacrifice", CLASS_PALADIN}, {"guardian spirit", CLASS_PRIEST}};
 constexpr size_t NO_EXTERNAL = std::size(TANK_EXTERNALS);
 
 using IcecrownHelpers::CanPayFor;
+
+bool ExternalCaster(Player* member)
+{
+    if (!IsDutyBot(member) || !member->IsAlive() || IsTankPlayer(member))
+        return false;
+
+    return member->getClass() == CLASS_PALADIN || (member->getClass() == CLASS_PRIEST && IsHealer(member));
+}
+
+std::vector<char const*> SacrificeHots(Player* healer)
+{
+    switch (healer->getClass())
+    {
+        case CLASS_PRIEST:
+            return {"renew"};
+        case CLASS_DRUID:
+            return {"rejuvenation"};
+        case CLASS_SHAMAN:
+            return {"riptide"};
+        default:
+            return {};
+    }
+}
+
+SpellInfo const* InReach(PlayerbotAI* casterAI, Player* caster, Unit* target, char const* name)
+{
+    uint32 const spellId = casterAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && caster->IsWithinCombatRange(target, caster->GetSpellMaxRangeForTarget(target, info)) ? info
+                                                                                                         : nullptr;
+}
 
 bool BlightWindow(FgState const& state, Player* tank, uint32 stacks)
 {
@@ -59,22 +99,24 @@ Player* ExternalHolder(Creature* boss)
     return holder;
 }
 
-size_t ReadyExternal(Player* healer, Player* holder, bool castNow)
+size_t ReadyExternal(Player* caster, Player* holder, bool castNow)
 {
-    PlayerbotAI* healerAI = GET_PLAYERBOT_AI(healer);
-    if (!healerAI || healer->getClass() != CLASS_PRIEST || !healer->IsWithinLOSInMap(holder))
+    PlayerbotAI* casterAI = GET_PLAYERBOT_AI(caster);
+    if (!casterAI || caster == holder || !ExternalCaster(caster) || !caster->IsWithinLOSInMap(holder))
         return NO_EXTERNAL;
 
     for (size_t i = 0; i < NO_EXTERNAL; ++i)
     {
-        uint32 const spellId =
-            healerAI->GetAiObjectContext()->GetValue<uint32>("spell id", TANK_EXTERNALS[i])->Get();
-        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || healer->GetSpellHistory()->HasCooldown(spellId) || !CanPayFor(healer, info) ||
-            !healer->IsWithinCombatRange(holder, healer->GetSpellMaxRangeForTarget(holder, info)))
+        TankExternal const& external = TANK_EXTERNALS[i];
+        if (external.cls != caster->getClass() ||
+            (external.cls == CLASS_PALADIN && caster->GetHealthPct() < FG_SACRIFICE_HEALTH_PCT))
             continue;
 
-        if (!castNow || healerAI->CanCastSpell(spellId, holder))
+        SpellInfo const* info = InReach(casterAI, caster, holder, external.name);
+        if (!info || caster->GetSpellHistory()->HasCooldown(info->Id) || !CanPayFor(caster, info))
+            continue;
+
+        if (!castNow || casterAI->CanCastSpell(info->Id, holder))
             return i;
     }
 
@@ -105,17 +147,15 @@ void UpdateExternal(FgState& state, Creature* boss, std::vector<Player*> const& 
         return;
 
     Player* pick = nullptr;
-    std::tuple<size_t, float, ObjectGuid> pickRank;
+    std::tuple<size_t, bool, float, ObjectGuid> pickRank;
     for (Player* member : members)
     {
-        if (!IsDutyBot(member) || !IsHealer(member))
-            continue;
-
         size_t const external = ReadyExternal(member, holder, false);
         if (external == NO_EXTERNAL)
             continue;
 
-        auto const rank = std::make_tuple(external, member->GetExactDist2d(holder), member->GetGUID());
+        auto const rank =
+            std::make_tuple(external, IsHealer(member), member->GetExactDist2d(holder), member->GetGUID());
         if (!pick || rank < pickRank)
         {
             pick = member;
@@ -160,18 +200,42 @@ Unit* GetFgTankExternal(PlayerbotAI* botAI, std::string& spell)
     Player* bot = botAI->GetBot();
     FgState const* state = LiveState(botAI);
     Creature* boss = state ? GetFgBoss(botAI) : nullptr;
-    if (!boss || !IsDutyBot(bot) || !IsHealer(bot))
+    if (!boss || !ExternalCaster(bot))
         return nullptr;
 
     Player* holder = state->externalBy == bot->GetGUID() ? ExternalHolder(boss) : nullptr;
     size_t const external = holder ? ReadyExternal(bot, holder, true) : NO_EXTERNAL;
     bool const due = external != NO_EXTERNAL;
-    NoteDerived(bot, "fg.external", due ? TANK_EXTERNALS[external] : "none");
+    NoteDerived(bot, "fg.external", due ? TANK_EXTERNALS[external].name : "none");
     if (!due)
         return nullptr;
 
-    spell = TANK_EXTERNALS[external];
+    spell = TANK_EXTERNALS[external].name;
     return holder;
+}
+
+Unit* GetFgSacrificeHeal(PlayerbotAI* botAI, std::string& spell)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = IsDutyBot(bot) && IsHealer(bot) ? GetFgBoss(botAI) : nullptr;
+    Unit* victim = boss ? boss->GetVictim() : nullptr;
+    Aura const* sacrifice = victim ? victim->GetAura(SPELL_FG_HAND_OF_SACRIFICE) : nullptr;
+    Player* paladin = sacrifice ? ObjectAccessor::GetPlayer(*bot, sacrifice->GetCasterGUID()) : nullptr;
+    if (!paladin || paladin == bot || !paladin->IsAlive() || !IccSameInstance(bot, paladin) ||
+        !bot->IsWithinLOSInMap(paladin))
+        return nullptr;
+
+    for (char const* name : SacrificeHots(bot))
+    {
+        if (botAI->HasAura(name, paladin, false, true) || !InReach(botAI, bot, paladin, name) ||
+            !botAI->CanCastSpell(name, paladin))
+            continue;
+
+        spell = name;
+        return paladin;
+    }
+
+    return nullptr;
 }
 
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own)

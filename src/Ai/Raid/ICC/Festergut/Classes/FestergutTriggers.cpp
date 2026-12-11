@@ -38,6 +38,12 @@ bool IccFestergutTankExternalTrigger::IsActive()
     return GetFgTankExternal(botAI, spell) != nullptr;
 }
 
+bool IccFestergutSacrificeHealTrigger::IsActive()
+{
+    std::string spell;
+    return GetFgSacrificeHeal(botAI, spell) != nullptr;
+}
+
 bool IccFestergutBloatSwapTrigger::IsActive() { return IsFgSwapTaunter(botAI); }
 
 bool IccFestergutBloatClearTrigger::IsActive() { return IsFgBloatClear(botAI); }

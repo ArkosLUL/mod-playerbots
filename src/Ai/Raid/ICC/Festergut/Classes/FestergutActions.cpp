@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "FestergutDefensives.h"
 #include "FestergutGoo.h"
 #include "FestergutStands.h"
@@ -155,6 +156,13 @@ bool IccFestergutTankExternalAction::Execute(Event /*event*/)
     return holder && botAI->CastSpell(spell, holder);
 }
 
+bool IccFestergutSacrificeHealAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Unit* paladin = GetFgSacrificeHeal(botAI, spell);
+    return paladin && botAI->CastSpell(spell, paladin);
+}
+
 bool IccFestergutBloatSwapAction::Execute(Event /*event*/)
 {
     Creature* boss = GetFgBoss(botAI);
@@ -222,5 +230,11 @@ bool IccFestergutStandAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT))
+        return false;
+
+    if (IsFgNitroWalk(botAI, spot) && EncounterHelpers::NitroBoostsReady(bot))
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return true;
 }

@@ -22,6 +22,7 @@ void UpdateExternal(FgState& state, Creature* boss, std::vector<Player*> const& 
 uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsFgTankDefensiveHeld(PlayerbotAI* botAI);
 Unit* GetFgTankExternal(PlayerbotAI* botAI, std::string& spell);
+Unit* GetFgSacrificeHeal(PlayerbotAI* botAI, std::string& spell);
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own);
 RaidCover GetFgPungentCover(PlayerbotAI* botAI);
 }

@@ -21,6 +21,12 @@ FgState const* LiveState(PlayerbotAI* botAI)
     return bot && bot->GetInstanceId() && GetFgBoss(botAI) ? fgStates.Find(bot->GetInstanceId()) : nullptr;
 }
 
+FgState const* OpeningState(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->GetInstanceId() && GetFgIdleBoss(botAI) ? fgStates.Find(bot->GetInstanceId()) : nullptr;
+}
+
 Position const* FarAnchors(FgState const& state, uint8 group)
 {
     if (group == GROUP_FAR2)

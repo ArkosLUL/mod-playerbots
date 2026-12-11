@@ -406,3 +406,80 @@ more with 25N, 10N and 10H held, which polishes him; else `--bursts` with
 most pulls' first tank death after a burst again. Once Q1 is built:
 `--bursts` with the holder's share of healing well over 28% and few first
 tank deaths after a burst, B at 8 or more.
+
+## Round guide (build `f89dd28f9`, video guide)
+
+**Read:** `_guides/text/festergut.video.md` with its sheet maps, the
+`festergut.video.md` section of `review/video-guides-review.md`; `--guide` on
+the newest two 25N (`631_300`, `631_301`) and two 25H (`631_285`, `631_286`)
+traces of `f89dd28f9`; node coverage over 120 traces. No window read.
+
+**Tactics changed** (each holds at 10 and 25, normal and heroic):
+
+- Stack-point healers: healers take slots by stand-still rank (holy paladin,
+  holy priest, shaman, discipline priest, the rest), at 25 4, 5, 6, 2, 7, 3, 1,
+  8, 9, 10, so the first two sit on the far anchors' first spots (the sheet's
+  H1 and H4, both holy paladins; every design has one, so a holy priest stands
+  in); at 10 1, 2, 3, 8, 9, 10 as before. A bot whose slot is the spore anchor
+  stands on it, the rest ring round (`SporeStand`).
+- Ranged after 11-18 take 9, 10, 8 before 4-7 (review): with the healers on
+  the 18 yd ring at 25, 10 (A, B) or 9 (C) still stand past Vile Gas at three
+  Inhaled Blight, against 9 and 8 with 4-7 first (10 before this round).
+- Externals at 3 Inhaled Blight: one bot priest healer casts Pain Suppression,
+  else Guardian Spirit, on the tank he is on while it carries neither nor Hand
+  of Sacrifice, nearest first (`icc festergut tank external`, `fg.external`).
+- Pungent Blight's cover: dealt on the raw hit every cast (it was cut by the
+  lowest Inoculated stack on the map and dealt on 2 of the 6 baseline casts);
+  the shadow aura goes to a paladin knowing Aura Mastery (`shadowWantsMastery`);
+  the cover's class nodes are held all fight, so Aura Mastery and Divine
+  Sacrifice keep for the casts. The personal button still reads the bot's own
+  stacks.
+- Lust on the pull: already so (Heroism at 0:04 in all four); no change.
+
+**Answers replaced:** none. Decisions 15 and 19 match the guide; 7, 30 and 61
+are not tactics; 58 is outside the guide and still unbuilt.
+
+**Dead code removed:** `IsFgPungentCoverHeld` (the lead-in hold, replaced by
+the all-fight hold) and the min-over-members Inoculated loop in
+`GetFgPungentHit`. Every node fired in the 120 traces or handles a real
+mechanic (bloat clear, pungent defensive, goo on heroic).
+
+**Shared code:** `RaidResistAura.h/.cpp` (`shadowWantsMastery`, null for
+every other config), `ICCSeams.h/.cpp` (the hook, its forwarder, the config,
+Festergut's row). No new coordinate: the stands are existing slots.
+
+**Reader:** `--guide`, one line per tactic with its rule, tested. Baseline
+(`f89dd28f9`; pass/FAIL per pull 25N 300, 301, 25H 285, 286):
+
+| Line | Rule | Baseline |
+|---|---|---|
+| lust on the pull | by 0:10 | pass all (0:03.9-0:04.1) |
+| stack points planted | a healer on 4 and 5, off it under 1 s a window | FAIL all: a ranged on 4, a ranged or nobody on 5; off 5.4-9.5 s |
+| Inoculated at Pungent Blight | 90% of the living at 3 | pass, pass, pass, FAIL (22/25 at 4:25) |
+| swap before 10 Gastric Bloat | peak 9, no explosion | pass all |
+| tank buttons at 3 Inhaled | 75% of each stretch | FAIL all (0-54%, one 96%) |
+| externals at 3 Inhaled | one on the holder each stretch | FAIL all (one Guardian Spirit in 8 stretches) |
+| Pungent Blight covers | shadow Aura Mastery and Divine Sacrifice each cast | FAIL all (both on 2 of 6 casts) |
+| raid heal after Pungent | Divine Hymn or Tranquility in 8 s | pass, pass, FAIL, FAIL |
+| Vile Gas spread | one player a cast | FAIL, FAIL, FAIL, pass (one cast of 5-6 hit two) |
+
+**Next window's `--guide` should show:** at 25 stack points, externals,
+covers and the raid heal passing; tank buttons higher with the externals
+counted; lust, swap and Inoculated passing as before; Vile Gas unchanged. At
+10 the stack point is slot 1 with the first healer.
+
+**G1.** Should a paladin also cast Hand of Sacrifice on the tank at 3 Inhaled
+Blight, as the guide says? It moves 30% of his hits onto the paladin until the
+paladin's own health is spent, about 4 s at 25H, so it can kill a healer.
+Recommended: no; the two priest externals cover about 18 s of the 30 s
+stretch.
+
+**G2.** Should a paladin tank bubble Gastric Bloat off on purpose instead of
+waiting for the swap at 9? Recommended: no, keep the swap at 9 and the bubble
+only when nobody can take him: the cancelled bubble leaves him on the next
+player of his threat list for a swing.
+
+**G3.** Should every damage dealer spend a personal at every Pungent Blight, as
+the guide says? Recommended: no, keep it to a bot the hit would leave under
+25%: with three Inoculated and the cover the hit leaves most well above that,
+and an immunity costs damage in a 5 min race.

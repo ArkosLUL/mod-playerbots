@@ -52,6 +52,7 @@ constexpr uint8 STAND_SPORE_CENTRE = 200;
 constexpr uint8 STAND_SPORE_RING = 201;
 constexpr uint8 STAND_SPORE_SHIFT = 202;
 constexpr uint8 STAND_DRAG = 203;
+constexpr uint8 STAND_OPENING = 204;
 
 bool HolderParked(FgState const& state, Player* holder)
 {
@@ -147,6 +148,83 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     kind = "slot";
     return true;
 }
+
+float OpeningClearance(Creature* boss, Player* bot)
+{
+    return boss->GetAggroRange(bot) + boss->m_CombatDistance + FG_OPENING_MARGIN;
+}
+
+bool PathClear(Creature* boss, Position const& from, Position const& to, float clearance)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const lengthSq = dx * dx + dy * dy;
+    float const along =
+        lengthSq > 0.0f ? std::clamp(((boss->GetPositionX() - from.GetPositionX()) * dx +
+                                      (boss->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
+                                     0.0f, 1.0f)
+                        : 0.0f;
+    Position const nearest(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along, from.GetPositionZ());
+    return boss->GetExactDist2d(nearest) >= clearance;
+}
+
+bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (!state.openingReady || !bot->IsAlive() || !IsDutyBot(bot) || !FgLeaderInRoom(botAI))
+        return false;
+
+    auto const held = state.slot.find(bot->GetGUID());
+    if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
+        return false;
+
+    float const clearance = OpeningClearance(boss, bot);
+    Position const& slot = ICC_FG_SLOTS[held->second - 1];
+    Position const from = bot->GetPosition();
+    if (boss->GetExactDist2d(slot) < clearance)
+        return false;
+
+    if (PathClear(boss, from, slot, clearance))
+    {
+        spot = slot;
+        return true;
+    }
+
+    float left = from.GetExactDist2d(slot);
+    bool routed = false;
+    for (Position const& via : ICC_FG_SLOTS)
+    {
+        float const rest = via.GetExactDist2d(slot);
+        if (rest < left && PathClear(boss, from, via, clearance))
+        {
+            left = rest;
+            spot = via;
+            routed = true;
+        }
+    }
+
+    return routed;
+}
+
+void HoldStand(Stand& stand, Player* bot, bool wanted, uint8 id, Position const& spot)
+{
+    if (!wanted)
+    {
+        stand.held = false;
+        return;
+    }
+
+    if (!stand.held || stand.id != id)
+    {
+        stand.id = id;
+        stand.held = true;
+        stand.parked = false;
+    }
+
+    stand.spot = spot;
+    float const distance = bot->GetExactDist2d(stand.spot);
+    stand.parked = stand.parked ? distance <= FG_STAND_UNPARK : distance <= FG_STAND_PARK;
+}
 }
 
 void UpdateDrag(FgState& state, Creature* boss)
@@ -173,29 +251,22 @@ void UpdateStand(FgState& state, Player* bot, Creature* boss)
     char const* kind = "none";
     bool const wanted = bot->IsAlive() && DesiredStand(state, bot, boss, id, spot, kind);
     NoteDerived(bot, "fg.stand", wanted ? kind : "none");
+    HoldStand(state.stands[bot->GetGUID()], bot, wanted, id, spot);
+}
 
-    Stand& stand = state.stands[bot->GetGUID()];
-    if (!wanted)
-    {
-        stand.held = false;
-        return;
-    }
-
-    if (!stand.held || stand.id != id)
-    {
-        stand.id = id;
-        stand.held = true;
-        stand.parked = false;
-    }
-
-    stand.spot = spot;
-    float const distance = bot->GetExactDist2d(stand.spot);
-    stand.parked = stand.parked ? distance <= FG_STAND_UNPARK : distance <= FG_STAND_PARK;
+void UpdateOpeningStand(FgState& state, PlayerbotAI* botAI, Creature* boss)
+{
+    Position spot;
+    bool const wanted = OpeningStand(state, botAI, boss, spot);
+    HoldStand(state.stands[botAI->GetBot()->GetGUID()], botAI->GetBot(), wanted, STAND_OPENING, spot);
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
     FgState const* state = LiveState(botAI);
+    if (!state)
+        state = OpeningState(botAI);
+
     if (!state)
         return nullptr;
 
@@ -217,5 +288,24 @@ bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)
 
     spot = stand->spot;
     return true;
+}
+
+bool IsFgOpeningStill(PlayerbotAI* botAI)
+{
+    FgState const* state = OpeningState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !state->openingReady || !IsDutyBot(bot) || !FgLeaderInRoom(botAI) || HeldStand(botAI))
+        return false;
+
+    Creature* boss = GetFgIdleBoss(botAI);
+    return bot->GetVictim() != boss &&
+           botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() != boss;
+}
+
+bool IsFgNitroWalk(PlayerbotAI* botAI, Position const& spot)
+{
+    Creature* boss = GetFgBoss(botAI);
+    Player* bot = botAI->GetBot();
+    return boss && boss->GetVictim() != bot && bot->GetExactDist2d(spot) > FG_NITRO_FROM;
 }
 }
