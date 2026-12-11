@@ -308,6 +308,9 @@ void UpdateHolder(PpState& st, Creature* boss, uint32 now)
 {
     Unit* victim = boss->GetVictim();
     ObjectGuid const guid = victim && victim->IsPlayer() ? victim->GetGUID() : ObjectGuid::Empty;
+    if (!guid.IsEmpty() && IsTankPlayer(victim->ToPlayer()))
+        st.lastTank = guid;
+
     if (guid == st.holder)
         return;
 
@@ -315,6 +318,17 @@ void UpdateHolder(PpState& st, Creature* boss, uint32 now)
     auto const stacks = st.mutated.find(guid);
     st.holderStart = stacks != st.mutated.end() ? stacks->second : 0;
     st.holderSinceMs = now;
+}
+
+void UpdateWaiter(PpState& st, std::vector<Player*> const& members)
+{
+    ObjectGuid waiter;
+    if (st.phase == 3 && (st.passive || st.holder.IsEmpty()))
+        for (Player* member : members)
+            if (member->GetGUID() == st.lastTank && member->IsAlive() && !RiddenAbomination(member))
+                waiter = member->GetGUID();
+
+    st.waiter = waiter;
 }
 
 bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt)

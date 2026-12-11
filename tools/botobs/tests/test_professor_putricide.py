@@ -662,9 +662,9 @@ def guided() -> list[dict]:
         note(85000, 0, "pp.gate", "1"),
         note(88000, 0, "pp.gate", "3"),
         note(91000, 0, "pp.gate", "0"),
-        note(200100, 0, "pp.spot", "13"),
-        note(220000, 0, "pp.spot", "14"),
-        note(230000, 0, "pp.spot", "16"),
+        note(200100, 0, "pp.spot", "30"),
+        note(220000, 0, "pp.spot", "16"),
+        note(230000, 0, "pp.spot", "17"),
         hand(247000, MEND, SHIV),
         aura(247000, SHIV, 10278, MEND),
         {"t": 247800, "e": "cast", "s": SHIV, "sp": 56222, "tgt": PUTRICIDE},
@@ -688,20 +688,34 @@ class Guide(unittest.TestCase):
             "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 80% and "
             "35%] 80% clean, 35% clean; pp.gate not written\n"
             "    abomination rides             FAIL  [first ride by 30 s, then 90%+ to phase 3] never ridden\n"
+            "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
             "    smallest puddle first         FAIL  [each eat on the newest puddle alive] 0 of 1 eat(s) on the "
             "newest, smallest puddle\n"
             "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
             "table side over 2 stacker(s), 1 eruption(s)\n"
             "    tanked on the green side      n/a   [50%+ of phases 1-2 east of the middle] no snapshot of him in "
             "phases 1-2\n"
-            "    phase 3 counterclockwise      FAIL  [starts top left, every move counterclockwise] started on spot "
-            "4, 0 of 0 move(s) counterclockwise on the 16 yd ring\n"
+            "    dragged along the walls       n/a   [50%+ of phases 1-2 24+ yd off the middle] no snapshot of him in "
+            "phases 1-2\n"
+            "    phase 3 far from the table    n/a   [his first phase 3 swing 60+ yd from his table] no swing of his "
+            "in phase 3\n"
+            "    phase 3 counterclockwise      FAIL  [starts opposite his table, every move counterclockwise] started "
+            "on spot 4, 0 of 0 move(s) counterclockwise on the 16 yd ring\n"
+            "    Divine Sacrifice on eruptions n/a   [50%+ of eruptions under Divine Guardian] no paladin bot\n"
+            "    phase 3 covers in turn        n/a   [a cover cast once his plague reaches 3 stacks] no paladin bot\n"
+            "    plague holders healed         pass  [no Mutated Plague holding ends in a death] 0 of 3 holding(s) "
+            "ended in a death; 0 healer(s) put a holder first\n"
+            "    pets share the eruption       n/a   [pets sent on 50%+ of erupting oozes] no hunter or warlock bot\n"
+            "    Nitro on kites and stacks     n/a   [every Nitro Boosts use on a kite or a stack walk] no Nitro "
+            "Boosts used\n"
             "    Hand of Protection on shares  n/a   [no share taunt bare while a paladin bot's hand was free] no "
             "share taunt\n"
             "    Feign Death off an ooze       n/a   [no eruption on a hunter with Feign Death free] no hunter rooted "
             "by an ooze\n"
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
-            "of 1: heal 1\n"))
+            "of 1: heal 1\n"
+            "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
+            "bot dealt a carrier's soulstone\n"))
 
     def test_gate_names_what_was_up(self):
         self.assertEqual(pp.guide_gate(load(guided())),
@@ -745,9 +759,75 @@ class Guide(unittest.TestCase):
 
     def test_route_steps_counterclockwise(self):
         self.assertEqual(pp.guide_route(load(guided())),
-                         ("pass", "started on spot 13, 2 of 2 move(s) counterclockwise on the 16 yd ring"))
+                         ("pass", "started on spot 30, 2 of 2 move(s) counterclockwise on the 16 yd ring"))
         self.assertEqual(pp.ring_step(17, 10), 1)
         self.assertIsNone(pp.ring_step(4, 10))
+        self.assertEqual(pp.route_step(30, 16), 1)
+
+    def test_first_puddles_at_the_wall(self):
+        self.assertEqual(pp.guide_wall_puddle(load(guided())),
+                         ("FAIL", "first puddle(s) at 0:02.000, 20 yd off the middle; 0 reserve draw(s)"))
+        records = pull() + [snap(12000, (PUDDLE, 4378.6, 3233.7)), note(40000, AEGIS, "pp.abom", f"draw {PUDDLE}")]
+        self.assertEqual(pp.guide_wall_puddle(load(records)),
+                         ("pass", "first puddle(s) at 0:12.000, 31 yd off the middle; 1 reserve draw(s)"))
+
+    def test_dragged_along_the_walls(self):
+        self.assertEqual(pp.guide_wall_drag(load(guided())),
+                         ("FAIL", "0% of phases 1-2 at least 24 yd off the middle"))
+        records = pull() + [snap(10000, (PUTRICIDE, 4387.6, 3211.8)), snap(20000, (PUTRICIDE, 4356.6, 3211.8))]
+        self.assertEqual(pp.guide_wall_drag(load(records)),
+                         ("pass", "50% of phases 1-2 at least 24 yd off the middle"))
+
+    def test_phase_three_first_swing_far_from_the_table(self):
+        swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)
+        far = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3175.0)), swing]
+        near = pull() + [snap(205000, (PUTRICIDE, 4356.2, 3240.0)), swing]
+        self.assertEqual(pp.guide_p3_wait(load(far)),
+                         ("pass", "first phase 3 swing 6.0 s after 35%, 88 yd from his table"))
+        self.assertEqual(pp.guide_p3_wait(load(near)),
+                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 23 yd from his table"))
+
+    def test_eruption_under_divine_guardian(self):
+        records = with_class(pull(), MEND, pp.CLASS_PALADIN)
+        self.assertEqual(pp.guide_eruption_cover(load(records)),
+                         ("FAIL", "0 of 1 eruption(s) under Divine Guardian"))
+        records += [aura(34000, MEND, 70940, MEND), aura(40000, MEND, 70940, MEND, removed=1)]
+        self.assertEqual(pp.guide_eruption_cover(load(records)),
+                         ("pass", "1 of 1 eruption(s) under Divine Guardian"))
+
+    def test_phase_three_cover_from_three_stacks(self):
+        records = with_class(pull(), MEND, pp.CLASS_PALADIN) + [aura(225000, BULWARK, 72463, PUTRICIDE, stacks=3)]
+        self.assertEqual(pp.guide_p3_covers(load(records)),
+                         ("FAIL", "from 3 stacks at 3:45.000: Divine Sacrifice 0, Aura Mastery 0"))
+        records.append({"t": 226000, "e": "cast", "s": MEND, "sp": 64205, "tgt": MEND})
+        self.assertEqual(pp.guide_p3_covers(load(records)),
+                         ("pass", "from 3 stacks at 3:45.000: Divine Sacrifice 1, Aura Mastery 0"))
+
+    def test_holder_death_fails_the_heals(self):
+        records = pull() + [{"t": 245000, "e": "death", "g": AEGIS}, note(241000, MEND, "pp.healfirst", str(AEGIS))]
+        self.assertEqual(pp.guide_holder_heal(load(records)),
+                         ("FAIL", "1 of 3 holding(s) ended in a death; 1 healer(s) put a holder first"))
+
+    def test_pets_sent_on_the_erupting_ooze(self):
+        records = with_class(pull(), ARCANE, pp.CLASS_HUNTER)
+        self.assertEqual(pp.guide_pets(load(records)), ("FAIL", "pets sent on 0 of 1 erupting ooze(s)"))
+        records.append(note(33000, ARCANE, "pp.pet", str(OOZE)))
+        self.assertEqual(pp.guide_pets(load(records)), ("pass", "pets sent on 1 of 1 erupting ooze(s)"))
+
+    def test_nitro_only_on_kites_and_stacks(self):
+        kite = [walk(70050, SHIV, "icc putricide kite"), aura(70100, SHIV, pp.NITRO, SHIV)]
+        self.assertEqual(pp.guide_nitro(load(pull() + kite + [aura(30160, MEND, pp.NITRO, MEND)])),
+                         ("FAIL", "2 use(s): kite 1, other 1"))
+        self.assertEqual(pp.guide_nitro(load(pull() + kite + [aura(31000, MEND, pp.NITRO, MEND)])),
+                         ("pass", "2 use(s): kite 1, stack 1"))
+
+    def test_soulstoned_carrier_never_passes(self):
+        stoned = [note(40050, ARCANE, "pp.stoner", str(ARKOS)), aura(40050, ARCANE, 47883, ARKOS)]
+        self.assertEqual(pp.guide_soulstone(load(pull() + stoned)),
+                         ("FAIL", "1 of 3 carrier(s) soulstoned, 1 passed it on, 0 died"))
+        records = [rec for rec in pull() if rec.get("txt") != "pass"] + stoned
+        self.assertEqual(pp.guide_soulstone(load(records)),
+                         ("pass", "1 of 3 carrier(s) soulstoned, 0 passed it on, 0 died"))
 
     def test_share_under_hand(self):
         self.assertEqual(pp.guide_hand(load(guided())),

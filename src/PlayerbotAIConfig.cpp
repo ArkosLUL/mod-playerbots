@@ -311,6 +311,7 @@ bool PlayerbotAIConfig::Initialize()
     //////////////////////////// ICC
 
     EnableICCBuffs = sConfigMgr->GetOption<bool>("Playerbots.EnableICCBuffs", true);
+    IccPutricideSoulstone = sConfigMgr->GetOption<bool>("Playerbots.IccPutricideSoulstone", false);
 
     //////////////////////////// Professions
     ClassMatchingProfessionChance =

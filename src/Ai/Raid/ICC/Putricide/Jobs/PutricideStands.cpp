@@ -23,6 +23,7 @@
 #include "PutricideDodge.h"
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
+#include "Timer.h"
 
 namespace IccPutricide
 {
@@ -47,6 +48,10 @@ constexpr uint8 SPOT_CENTRE = 1;
 constexpr uint8 RING_FIRST = 10;
 constexpr uint8 RING_SPOTS = 8;
 constexpr uint8 ROUTE_START = 13;
+constexpr uint8 WAIT_RING_BEFORE = 15;
+constexpr float WALL_STEP_DEG = 360.0f / PP_WALL_SPOTS;
+constexpr uint32 OPENING_MAX_MS = 16000;
+constexpr uint32 RESERVE_GRACE_MS = 1000;
 constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
@@ -104,13 +109,15 @@ Position RingPoint(Position const& centre, float radius, float bearingDeg)
                     ICC_PP_CENTER.GetPositionZ());
 }
 
+bool IsWallSpot(uint8 id) { return id >= PP_WALL_FIRST && id <= PP_SPOT_COUNT; }
+
 Position SpotPos(uint8 id)
 {
     if (id <= SPOT_CENTRE)
         return ICC_PP_CENTER;
 
-    if (id == PP_SPOT_GREEN)
-        return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 0.0f);
+    if (IsWallSpot(id))
+        return RingPoint(ICC_PP_CENTER, PP_WALL_RADIUS, WALL_STEP_DEG * (id - PP_WALL_FIRST));
 
     if (id < RING_FIRST)
         return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_NEAR, 45.0f * (id - 2));
@@ -161,10 +168,10 @@ float SpotClearance(PpState const& st, Position const& at)
     return clearance;
 }
 
-Position TankStandFor(Position const& spot, Creature* boss)
+Position TankStandFor(Position const& spot, Position const& from, Creature* boss)
 {
-    float dx = spot.GetPositionX() - boss->GetPositionX();
-    float dy = spot.GetPositionY() - boss->GetPositionY();
+    float dx = spot.GetPositionX() - from.GetPositionX();
+    float dy = spot.GetPositionY() - from.GetPositionY();
     float length = std::sqrt(dx * dx + dy * dy);
     if (length < 1.0f)
     {
@@ -207,6 +214,9 @@ Position StaySpot(Player* bot, Creature* boss)
 bool SlotUsable(PpState const& st, uint8 group, uint8 id, uint32 now, bool ahead = false)
 {
     Position const spot = SlotPos(st.spotPos, group, id);
+    if (spot.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS)
+        return false;
+
     float const growth = PUDDLE_GROWTH + (ahead ? GROUP_PUDDLE_AHEAD : 0.0f);
     for (Puddle const& puddle : st.puddles)
         if (puddle.at.GetExactDist2d(spot) < puddle.radius + growth + SLOT_MARGIN)
@@ -247,7 +257,10 @@ float GroupFacing(PpState const& st)
         return std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
                           st.spotPos.GetPositionX() - st.tankStand.GetPositionX());
 
-    return st.phase == 3 ? std::atan2(dy, dx) : std::atan2(-dy, -dx);
+    if (st.spot.Get() == PP_SPOT_OPENING && !st.openingEndMs)
+        return std::atan2(dy, dx) + PI_F / 2.0f;
+
+    return st.phase == 3 && !IsWallSpot(st.spot.Get()) ? std::atan2(dy, dx) : std::atan2(-dy, -dx);
 }
 
 void UpdateGroup(PpState& st, uint8 need, uint32 now)
@@ -285,12 +298,17 @@ void UpdateGroup(PpState& st, uint8 need, uint32 now)
     st.groupSpot = st.spot.Get();
 }
 
-uint8 WidestSpot(PpState const& st, uint8 from)
+bool SpotCandidate(uint8 id, bool wall) { return wall ? IsWallSpot(id) : !IsWallSpot(id); }
+
+uint8 WidestSpot(PpState const& st, uint8 from, bool wall)
 {
     uint8 best = 0;
     float bestClearance = 0.0f;
     for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
     {
+        if (!SpotCandidate(candidate, wall))
+            continue;
+
         float const clearance = SpotClearance(st, SpotPos(candidate));
         if (!best || clearance > bestClearance)
         {
@@ -310,7 +328,7 @@ uint8 NearestClearSpot(PpState const& st, uint8 from)
     for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
     {
         Position const to = SpotPos(candidate);
-        if (SpotFouled(st, to, SPOT_PICK_MARGIN))
+        if (!SpotCandidate(candidate, true) || SpotFouled(st, to, SPOT_PICK_MARGIN))
             continue;
 
         float const travel = to.GetExactDist2d(at);
@@ -321,12 +339,17 @@ uint8 NearestClearSpot(PpState const& st, uint8 from)
         }
     }
 
-    return best ? best : WidestSpot(st, from);
+    return best ? best : WidestSpot(st, from, true);
 }
 
 uint8 NextRouteSpot(PpState const& st, uint8 from)
 {
-    uint8 const start = from >= RING_FIRST && from < RING_FIRST + RING_SPOTS ? from : ROUTE_START - 1;
+    uint8 start = ROUTE_START - 1;
+    if (from >= RING_FIRST && from < RING_FIRST + RING_SPOTS)
+        start = from;
+    else if (from == PP_SPOT_P3_WAIT)
+        start = WAIT_RING_BEFORE;
+
     for (uint8 step = 1; step <= RING_SPOTS; ++step)
     {
         uint8 const candidate = RING_FIRST + (start - RING_FIRST + step) % RING_SPOTS;
@@ -334,12 +357,42 @@ uint8 NextRouteSpot(PpState const& st, uint8 from)
             return candidate;
     }
 
-    return WidestSpot(st, from);
+    return WidestSpot(st, IsWallSpot(from) ? 0 : from, false);
+}
+
+uint8 HomeSpot(PpState const& st)
+{
+    return SpotFouled(st, SpotPos(PP_SPOT_GREEN), SPOT_PICK_MARGIN) ? NearestClearSpot(st, PP_SPOT_GREEN)
+                                                                    : PP_SPOT_GREEN;
+}
+
+void UpdateOpening(PpState& st, uint32 now)
+{
+    if (!st.openingEndMs)
+    {
+        if (st.phase == 1 && st.puddles.empty() && getMSTimeDiff(st.engageMs, now) < OPENING_MAX_MS)
+            return;
+
+        st.openingEndMs = now;
+    }
+
+    for (auto itr = st.reserve.begin(); itr != st.reserve.end();)
+    {
+        ObjectGuid const guid = *itr;
+        bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
+                                       [guid](Puddle const& puddle) { return puddle.guid == guid; });
+        itr = alive ? std::next(itr) : st.reserve.erase(itr);
+    }
+
+    if (getMSTimeDiff(st.openingEndMs, now) <= RESERVE_GRACE_MS)
+        for (Puddle const& puddle : st.puddles)
+            st.reserve.insert(puddle.guid);
 }
 }
 
-void UpdateSpot(PpState& st, Creature* boss)
+void UpdateSpot(PpState& st, Creature* boss, uint32 now)
 {
+    UpdateOpening(st, now);
     uint8 id = st.spot;
     uint8 next = id;
     if (st.phase == 3)
@@ -348,14 +401,16 @@ void UpdateSpot(PpState& st, Creature* boss)
         {
             st.routeStarted = true;
             st.groupSpot = 0;
-            next = SpotFouled(st, SpotPos(ROUTE_START), SPOT_PICK_MARGIN) ? NextRouteSpot(st, ROUTE_START)
-                                                                           : ROUTE_START;
+            next = SpotFouled(st, SpotPos(PP_SPOT_P3_WAIT), SPOT_PICK_MARGIN) ? NextRouteSpot(st, PP_SPOT_P3_WAIT)
+                                                                              : PP_SPOT_P3_WAIT;
         }
         else if (SpotFouled(st, SpotPos(id), 0.0f))
             next = NextRouteSpot(st, id);
     }
-    else if (!id)
-        next = PP_SPOT_GREEN;
+    else if (!st.openingEndMs)
+        next = PP_SPOT_OPENING;
+    else if (getMSTimeDiff(st.openingEndMs, now) <= RESERVE_GRACE_MS || !IsWallSpot(id))
+        next = HomeSpot(st);
     else if (SpotFouled(st, SpotPos(id), 0.0f))
         next = NearestClearSpot(st, id);
     else if (id != PP_SPOT_GREEN &&
@@ -365,7 +420,7 @@ void UpdateSpot(PpState& st, Creature* boss)
     if (next != id || !id)
     {
         st.spotPos = SpotPos(next);
-        st.tankStand = TankStandFor(st.spotPos, boss);
+        st.tankStand = TankStandFor(st.spotPos, next == PP_SPOT_P3_WAIT ? ICC_PP_TABLE : boss->GetPosition(), boss);
     }
 
     st.spot = next;
@@ -465,6 +520,12 @@ void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)
 
 void UpdateRings(PpState& st, Creature* boss)
 {
+    if (!st.openingEndMs)
+    {
+        st.rings = true;
+        return;
+    }
+
     float const distance = boss->GetExactDist2d(st.spotPos);
     st.arrived = st.arrived || distance <= RING_REHOLD;
     if (!st.arrived)
@@ -490,9 +551,10 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
                       bot->GetGUID() != st.driver.Get() && !ReceiveFrom(st, bot, boss);
     if (free)
     {
-        if (IsTankHolder(bot, st))
+        bool const waiting = st.waiter.Get() == bot->GetGUID();
+        if (waiting || IsTankHolder(bot, st))
         {
-            if (!st.passive)
+            if (waiting || !st.passive)
             {
                 id = STAND_TANK;
                 spot = st.tankStand;

@@ -15,6 +15,7 @@
 #include "Position.h"
 #include "PutricideTargets.h"
 #include "RaidDirectTargeting.h"
+#include "UseItemAction.h"
 
 class IccPutricideWalkAction : public MovementAction
 {
@@ -135,6 +136,34 @@ public:
     static constexpr char const* Name = "icc putricide target";
 
     IccPutricideTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccPutricide::GetPpTarget) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideCastCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide cast cover";
+
+    IccPutricideCastCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideHolderHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide holder heal";
+
+    IccPutricideHolderHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideSoulstoneAction : public UseItemAction
+{
+public:
+    static constexpr char const* Name = "icc putricide soulstone";
+
+    IccPutricideSoulstoneAction(PlayerbotAI* botAI) : UseItemAction(botAI, Name, false, "soulstone") {}
+    bool Execute(Event event) override;
 };
 
 class IccPutricideStandAction : public IccPutricideWalkAction

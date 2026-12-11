@@ -2823,6 +2823,13 @@ Playerbots.RandomClassSpecIndex.11.6 = 6
 # Default: 1 (enabled)
 Playerbots.EnableICCBuffs = 1
 
+# Heroic Professor Putricide: how bots handle Unbound Plague.
+# 0 = pass it between players before it grows too strong.
+# 1 = a warlock bot soulstones the holder, who stays clear of the raid, lets it run out or dies
+#     and resurrects. Falls back to passing while no warlock bot has a ready soulstone.
+# Default: 0 (pass)
+Playerbots.IccPutricideSoulstone = 0
+
 #
 #
 ####################################################################################################

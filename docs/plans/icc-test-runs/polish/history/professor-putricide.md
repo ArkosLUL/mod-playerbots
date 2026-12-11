@@ -700,3 +700,70 @@ decision 54 on normal too (hold from 85% until he resumes, about 20 s
 after 80%; no P1 ooze spit, which killed 1-2 on 25N in P1); (2) keep
 decision 24 on normal. Recommended: (1), by decision 30, since the
 mechanic exists on normal; `--transition` on 25N judges it.
+
+## Round guide (build `6e62e1cd2`)
+
+**Read:** `professor-putricide.video.md` with its two sheet maps, the review's
+section and "Outside the guides" lines; the 4 newest traces (25N
+`631_216`, `631_215`; 25H `631_330`, `631_327`) through the new `--guide`.
+
+**Tactics changed** (decision 62; same code at 10 and 25, normal and
+heroic, with or without a human):
+
+- Transition gate (`pp.gate`, `UpdateGate`): from 82% (P1) and 37% (P2)
+  damage dealers hold off him while an ooze or cloud lives or an Unstable
+  Experiment is landing (8.5 s) or due within 10 s, else push; 45 s cap.
+  Held through `pp.brake`; the abomination slashes no boss meanwhile.
+- The abomination is ridden all of P1-P2 (replaces decisions 24, 54, 60):
+  no puddle gating, no no-puddle exit; the pickup exit stays; both adds
+  slowed, a cloud first, an ooze from 90 or with no spit held.
+- Eat the smallest (newest) puddle first, latched until gone.
+- Stackers stand 1.5 yd off the ooze victim toward his table, so the
+  eruption throws them toward the ranged.
+- P1-P2 spot 18, 16 yd east (green side), back to it once clear; the group
+  faces the room's middle. P3 starts on spot 13 (top left) and steps
+  counterclockwise round the 16 yd ring, the group outward.
+- Unbound Plague receivers: healers and ranged first, then melee, tanks.
+- Hand of Protection (`icc putricide hand`): a paladin bot within 30 yd
+  hands the elected DPS sharer, which then passes the share model, skips
+  its button and taunts only once handed.
+- Feign Death (`icc putricide feign`): a hunter rooted by an ooze within
+  12 yd feigns; the ooze re-picks off a feigning victim.
+
+**Dead code removed:** `HeroicRideHeld`, `HEROIC_HOLD_PCT`,
+`PASSIVE_GRACE_MS`, `PuddleCrowds`, `CROWD_REACH`, `cloudsOnly`, the
+no-puddle exit and the crowd-ranked eating pick (`PutricideAbomination.cpp`),
+the old centre-first `UpdateSpot` (`PutricideStands.cpp`). No shared code.
+
+**`--guide` baseline** (`6e62e1cd2`; 216, 215, 330, 327): transition FAIL,
+cloud up at 80% in 216, 215, 327 (330 never reached 80%); ride FAIL 56%,
+69%, 73%, 51%, first rides at 0:23; smallest puddle 25/27, 22/24, 6/6,
+7/7; table side FAIL, median 114, 74, 96, 98 deg; green side FAIL 39%,
+16%, 36%, 16%; P3 route n/a (no P3); Hand of Protection n/a (no share
+taunt); Feign Death FAIL in 216 and 215, one rooted hunter each erupted on
+without feigning; receivers pass 4/4 and 6/6 ranged on 25H.
+
+**Next window should show:** `--guide` pass on every line a pull reaches:
+no add or experiment at 80%/35% and `pp.gate` holding for seconds, not 45;
+the first ride by 0:30, then 90%+ of P1-P2; every eat on the newest
+puddle; table side under 45 deg; 50%+ of P1-P2 east of the middle; P3
+starting on 13 and moving counterclockwise; no share taunt bare while a
+paladin bot's hand was free; no eruption on a hunter with Feign Death
+free. Against the four-healer baseline: Expunged Gas (519) and
+eruption deaths (482) down, Transformation deaths (173) watched with the
+ride up all of P1-P2 and a fifth healer.
+
+**Questions.** (a) Raid covers: the guide's Divine Sacrifice on eruptions
+and the P3 Divine Sacrifice and Aura Mastery (Shadow) rotation. Today only
+the holy paladin's generic low-group trigger casts both at once.
+`RaidDefensive` counts every member as hit, while an eruption hits only the
+stack within 10 yd, so a correct eruption cover needs an additive "who is
+hit" filter there (shared code: every boss using it is pulled again).
+Recommended: add the filter and a P3 stagger in one shared-code lane after
+this window, judged on eruption and P3 deaths. (b) The sheet's P3 order (a
+Shield Wall fury warrior first, then tanks): taunts need Defensive Stance
+and taunt DR makes a share cost two taunts. Recommended: keep tank holds of
+2 with Hand-backed DPS shares between. (c) Healing Mutated Plague holders
+first: needs a Putricide heal pick like Blood-Queen's mirror tank (decision
+55), since decisions 45 and 58 keep the shared pick unchanged. Recommended:
+build it only if the window shows tank deaths in P3.
