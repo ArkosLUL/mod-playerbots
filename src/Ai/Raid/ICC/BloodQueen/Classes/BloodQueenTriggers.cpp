@@ -44,6 +44,8 @@ bool IccBqlWhirlDefensiveTrigger::IsActive() { return static_cast<bool>(GetBqlWh
 
 bool IccBqlWhirlCoverTrigger::IsActive() { return GetBqlWhirlCover(botAI) != RaidCover::None; }
 
+bool IccBqlPactCoverTrigger::IsActive() { return GetBqlPactCover(botAI) != RaidCover::None; }
+
 bool IccBqlTankDefensiveTrigger::IsActive() { return GetBqlTankDefensive(botAI, "bql.defensive") != 0; }
 
 bool IccBqlAntiFearTrigger::IsActive()

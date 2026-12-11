@@ -42,6 +42,7 @@ constexpr uint32 TREMOR_FRESH_MS = 10000;
 
 constexpr size_t KEEPER_MIN_PRIESTS = 2;
 constexpr int32 KEEPER_TRAIL_MIN_MS = 500;
+constexpr int32 KEEPER_RUSH_SLACK_MS = 1000;
 
 constexpr float MASS_DISPEL_RANGE = 30.0f;
 constexpr float MASS_DISPEL_RADIUS = 15.0f;
@@ -300,6 +301,18 @@ Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI)
     }
 
     return pick;
+}
+
+bool IsBqlKeeperRush(PlayerbotAI* botAI, float walkYards)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    float const speed = botAI->GetBot()->GetSpeed(MOVE_RUN);
+    if (!st || speed <= 0.0f)
+        return false;
+
+    int32 const walkMs = static_cast<int32>(std::max(walkYards, 0.0f) / speed * IN_MILLISECONDS);
+    return FearLandsInMs(*st, queen, getMSTime()) < walkMs + KEEPER_RUSH_SLACK_MS;
 }
 
 bool IsBqlTremorPending(PlayerbotAI* botAI)

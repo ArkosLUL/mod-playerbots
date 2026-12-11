@@ -66,6 +66,15 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlPactCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql pact cover";
+
+    IccBqlPactCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlTankDefensiveTrigger : public Trigger
 {
 public:

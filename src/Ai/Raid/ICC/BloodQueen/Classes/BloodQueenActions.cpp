@@ -36,8 +36,16 @@ constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float BITE_REACH = 3.0f;
-constexpr float PACT_NITRO_FROM = 12.0f;
 constexpr float FEAR_WARD_REACH = 28.0f;
+
+bool RushAfter(Player* bot, bool walked, bool rush)
+{
+    // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
+    if (walked && rush)
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return walked;
+}
 }
 
 Position const* IccBqlWalkAction::WalkInFlight()
@@ -132,11 +140,10 @@ bool IccBqlBiteAction::Execute(Event /*event*/)
     {
         Position const leg = NextLeg(target->GetPosition());
         float const reaim = leg.GetExactDist2d(target) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-        if (Position const* inFlight = WalkInFlight())
-            if (inFlight->GetExactDist2d(leg) <= reaim)
-                return true;
-
-        return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        Position const* inFlight = WalkInFlight();
+        bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
+                            WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        return RushAfter(bot, walked, IsBqlBiteRush(bot, target));
     }
 
     DropWalk();
@@ -175,12 +182,7 @@ bool IccBqlPactAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(leg) <= reaim)
             return true;
 
-    // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
-    bool const walked = WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
-    if (walked && bot->GetExactDist2d(spot) > PACT_NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot))
-        EncounterHelpers::UseNitroBoosts(bot);
-
-    return walked;
+    return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
 }
 
 bool IccBqlCastWhirlDefensiveAction::Execute(Event /*event*/)
@@ -208,6 +210,23 @@ bool IccBqlCastWhirlCoverAction::Execute(Event /*event*/)
 
     if (IsRaidCoverChannel(cover) && bot->isMoving())
         bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
+bool IccBqlCastPactCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetBqlPactCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
 
     if (!botAI->CastSpell(spellId, bot))
         return false;
@@ -260,11 +279,10 @@ bool IccBqlKeeperWardAction::Execute(Event /*event*/)
     {
         Position const leg = NextLeg(carrier->GetPosition());
         float const reaim = leg.GetExactDist2d(carrier) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-        if (Position const* inFlight = WalkInFlight())
-            if (inFlight->GetExactDist2d(leg) <= reaim)
-                return true;
-
-        return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        Position const* inFlight = WalkInFlight();
+        bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
+                            WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        return RushAfter(bot, walked, IsBqlKeeperRush(botAI, bot->GetExactDist(carrier) - FEAR_WARD_REACH));
     }
 
     DropWalk();
@@ -383,9 +401,8 @@ bool IccBqlStandAction::Execute(Event /*event*/)
     }
 
     Position const leg = NextLeg(spot);
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(leg) <= WALK_SPOT_TOLERANCE)
-            return true;
-
-    return WalkTo(leg, MovementPriority::MOVEMENT_COMBAT);
+    Position const* inFlight = WalkInFlight();
+    bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= WALK_SPOT_TOLERANCE) ||
+                        WalkTo(leg, MovementPriority::MOVEMENT_COMBAT);
+    return RushAfter(bot, walked, IsBqlMirrorRush(botAI));
 }

@@ -106,7 +106,16 @@ What the generic views miss here:
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
   knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more with the next
   Whirl closer than their shortest cooldown, and Swarming Shadows ticks on a bot in the 10 s after its
-  own trail.
+  own trail. Lust and saved buttons count only Whirls cast before her Berserk. `pact cover` counts
+  Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and those cast at the
+  last Whirl before Berserk; `first vampire` compares the last Misdirection on a player who is no tank
+  before her first bite (the 70867 row) with the player she bit and that player's damage rank;
+  `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the
+  8 s before an Incite Terror, `mirror` the mirror tank, `pact` a Pact member, `other`.
+- **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
+  Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
+  **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the top
+  damage dealer from 8 s, `0` once a vampire is seen.
 """
 from __future__ import annotations
 
@@ -226,6 +235,15 @@ LAST_RESORT_PCT = 25.0
 SHADOW_TICKS = (71268, 72635, 72636, 72637)
 WALK_BACK_MS = 10000
 WALK_BACK_PASS = 1.0
+HUNTER = 3
+PACT_COVER = "bql.pactcover"
+PACT_COVER_SPELLS = {31821: "Aura Mastery", 64205: "Divine Sacrifice"}
+COVER_RUN_MS = 6000
+PACT_COVER_PASS = 2
+FIRST_VAMPIRE = "bql.firstvampire"
+MISDIRECTION = 34477
+NITRO = 54861
+NITRO_KINDS = ("bite", "keeper", "mirror", "pact", "other")
 
 
 def mine(trace: Trace) -> bool:
@@ -1388,6 +1406,17 @@ def guide_immune_picks(trace: Trace) -> tuple[int, int]:
     return immune, len(picks)
 
 
+def berserk_at(trace: Trace) -> int | None:
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    return min((rec["t"] for rec in trace.of("cast") if rec.get("sp") == BERSERK and rec.get("s") == queen),
+               default=None)
+
+
+def whirls_before_berserk(trace: Trace) -> list[dict]:
+    berserk = berserk_at(trace)
+    return [row for row in whirl_rows(trace) if berserk is None or row["start"] < berserk]
+
+
 def guide_lust(trace: Trace) -> dict | None:
     roster = roster_guids(trace)
     casts = sorted((rec["t"], LUSTS[rec["sp"]]) for rec in trace.of("cast")
@@ -1395,7 +1424,7 @@ def guide_lust(trace: Trace) -> dict | None:
     if not casts:
         return None
     releases = [row["release"] if row["release"] is not None else row["start"] + WHIRL_SPAN_MS
-                for row in whirl_rows(trace)]
+                for row in whirls_before_berserk(trace)]
     return {"t": casts[0][0], "name": casts[0][1], "releases": releases}
 
 
@@ -1426,6 +1455,7 @@ def guide_personals(trace: Trace) -> list[dict]:
 def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
     roster = roster_guids(trace)
     whirls = [row["start"] for row in whirl_rows(trace)]
+    planned = [row["start"] for row in whirls_before_berserk(trace)]
     health = column_samples(trace, HP_COLUMN)
     trails = aura_windows(trace, SWARMING_SHADOWS)
     out = []
@@ -1437,7 +1467,7 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
             continue
         if any(player == guid and start - GUARD_LEAD_MS <= when <= stop for player, start, stop in trails):
             continue
-        upcoming = [start for start in whirls if start > when]
+        upcoming = [start for start in planned if start > when]
         if not upcoming or upcoming[0] - when >= SAVED_COOLDOWN_MS[spell] - SAVED_SLACK_MS:
             continue
         hp = sampled_at(health, when).get(guid)
@@ -1464,6 +1494,88 @@ def guide_walk_back(trace: Trace) -> dict:
             others += 1
     via = sum(str(rec.get("txt")) == "via" for rec in notes(trace, "bql.detour"))
     return {"after": after, "trails": len(trails), "others": others, "via": via}
+
+
+def bot_class(trace: Trace, klass: int) -> list[int]:
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    return [guid for guid in roster_guids(trace) if guid not in trace.humans and classes.get(guid) == klass]
+
+
+def pact_spans(trace: Trace) -> list[tuple[int, int]]:
+    spans: list[list[int]] = []
+    for _, start, stop in aura_windows(trace, (PACT_OF_THE_DARKFALLEN,)):
+        if spans and start <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], stop)
+        else:
+            spans.append([start, stop])
+    return [(start, stop) for start, stop in spans]
+
+
+def guide_pact_cover(trace: Trace) -> dict | None:
+    pacts = pact_spans(trace)
+    if not pacts or not bot_class(trace, PALADIN):
+        return None
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], PACT_COVER_SPELLS[rec["sp"]]) for rec in trace.of("cast")
+                   if rec.get("sp") in PACT_COVER_SPELLS and rec.get("s") in roster)
+    covered: collections.Counter = collections.Counter()
+    for start, stop in pacts:
+        name = next((name for when, name in casts if start - COVER_RUN_MS <= when <= stop), None)
+        if name:
+            covered[name] += 1
+    whirls = whirls_before_berserk(trace)
+    last = whirls[-1]["start"] if whirls else None
+    rows, _ = cover_rows(trace)
+    at_last = sorted({name for row in rows if row["start"] == last for _, name in row["cast"]
+                      if name in PACT_COVER_SPELLS.values()})
+    dealt = sum(str(rec.get("txt")) != "0" for rec in notes(trace, PACT_COVER))
+    return {"pacts": len(pacts), "covered": covered, "dealt": dealt, "last": last, "at_last": at_last}
+
+
+def guide_first_vampire(trace: Trace) -> dict | None:
+    bitten = min(((start, player) for player, start, _ in aura_windows(trace, QUEEN_ESSENCE)), default=None)
+    if not bot_class(trace, HUNTER) or bitten is None:
+        return None
+    when, vampire = bitten
+    roster = roster_guids(trace)
+    redirected = sorted((rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+                        if rec.get("sp") == MISDIRECTION and rec.get("s") in roster and rec["t"] < when
+                        and trace.role(rec.get("tgt")) != "tank")
+    planned = sorted((start, guid) for guid, spans in holder_spans(trace, FIRST_VAMPIRE, icc.pull_end(trace)).items()
+                     for value, start, _ in spans if value == "1")
+    rank = damage_rank(trace, sampled_at(column_samples(trace, DEALT_COLUMN), when), {}, first_deaths(trace), 0,
+                       vampire, when)
+    return {"t": when, "vampire": vampire, "rank": rank, "redirect": redirected[-1] if redirected else None,
+            "planned": planned[-1][1] if planned else None}
+
+
+def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
+    end = icc.pull_end(trace)
+    roster = roster_guids(trace)
+    frenzied = aura_windows(trace, FRENZIED_BLOODTHIRST)
+    pacts = aura_windows(trace, (PACT_OF_THE_DARKFALLEN,))
+    keepers = holder_spans(trace, "bql.wardkeeper", end)
+    roles = holder_spans(trace, "bql.tank", end)
+    fears = sorted({rec["t"] for rec in trace.of("aura") if rec.get("sp") == INCITE_TERROR and not rec.get("r")})
+    rows = []
+    for when, guid in sorted({(rec["t"], rec.get("s")) for rec in trace.of("cast")
+                              if rec.get("sp") == NITRO and rec.get("s") in roster and rec["t"] >= 0}):
+        def held(windows: list[tuple[int, int, int]]) -> bool:
+            return any(player == guid and start <= when <= stop for player, start, stop in windows)
+
+        if held(frenzied):
+            kind = "bite"
+        elif (any(value == "1" and start <= when < stop for value, start, stop in keepers.get(guid, []))
+              and any(when <= fear <= when + WARD_LEAD_MS for fear in fears)):
+            kind = "keeper"
+        elif role_at(roles.get(guid, []), when) == "mirror":
+            kind = "mirror"
+        elif held(pacts):
+            kind = "pact"
+        else:
+            kind = "other"
+        rows.append((when, guid, kind))
+    return rows
 
 
 def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
@@ -1521,6 +1633,38 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
                  f"{back['after']} shadow tick(s) over {back['trails']} trail(s) in the {WALK_BACK_MS // 1000} s"
                  f" after; {back['others']} on others; {back['via']} walk(s) round shadows",
                  f"{WALK_BACK_PASS:.0f} per trail"))
+
+    cover = guide_pact_cover(trace)
+    threshold = f"{PACT_COVER_PASS} Pacts and the last Whirl before Berserk"
+    if cover is None:
+        rows.append(("pact cover", "n/a", "no Pact or no bot paladin", threshold))
+    else:
+        total = sum(cover["covered"].values())
+        split = ", ".join(f"{name} {count}" for name, count in sorted(cover["covered"].items()))
+        whirl = ("no Whirl before Berserk" if cover["last"] is None else
+                 f"last Whirl before Berserk {clock(cover['last'])}: {', '.join(cover['at_last']) or 'none'}")
+        passed = total >= PACT_COVER_PASS and (cover["last"] is None or bool(cover["at_last"]))
+        rows.append(("pact cover", "PASS" if passed else "FAIL",
+                     f"{total} of {cover['pacts']} Pact(s) covered" + (f" ({split})" if split else "")
+                     + f", {cover['dealt']} dealt; {whirl}", threshold))
+
+    first = guide_first_vampire(trace)
+    if first is None:
+        rows.append(("first vampire", "n/a", "no bot hunter or no bite", "Misdirection on the player she bites"))
+    else:
+        redirect = first["redirect"]
+        aimed = (f"Misdirection on {trace.name(redirect[1])} {clock(redirect[0])}" if redirect
+                 else "no Misdirection on a damage dealer")
+        plan = f" (planned {trace.name(first['planned'])})" if first["planned"] else ""
+        rows.append(("first vampire", "PASS" if redirect and redirect[1] == first["vampire"] else "FAIL",
+                     f"{aimed}{plan}; she bit {picked(trace, str(first['vampire']), first['rank'])}"
+                     f" {clock(first['t'])}", "Misdirection on the player she bites"))
+
+    nitro = nitro_rows(trace)
+    kinds = collections.Counter(kind for _, _, kind in nitro)
+    split = ", ".join(f"{kind} {kinds[kind]}" for kind in NITRO_KINDS if kinds[kind])
+    rows.append(("nitro", "PASS" if not kinds["pact"] and not kinds["other"] else "FAIL",
+                 f"{len(nitro)} used" + (f": {split}" if split else ""), "none on a Pact or other walk"))
     return rows
 
 

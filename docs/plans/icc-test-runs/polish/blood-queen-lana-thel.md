@@ -22,59 +22,58 @@ fight; at 25H one mirrored hit takes 40-50% of a bear's health. Main tanks: A
 and C protection paladin, B warrior. An immune victim loses her (core threat
 suppression), so the main tank's Divine Shield is blocked (r7). Shroud of
 Sorrow ticks every 2 s on the whole raid (25H 4889, about 30% resisted), 69%
-of the damage the 25H raid takes before 4:00; 25H healers run dry at
-2:10-4:50 (B first), Divine Plea comes late (first about 2:02), and direct
-heals collide (24-31% of 25H cast-time heals on `b377e9b0b`; r8 spreads
-them). From the link at 2.5 s the healers walk to their nodes and cast only
-instants until about 5.5 s. Air phase at 2:07, then 100 s after she reaches
-the centre (her walk 2.6-3.7 s, Incite Terror at its end, Bloodbolt Whirl at
-the top about 7 s later: 3 ticks 2 s apart, bolts landing up to 2.5 s after
-the channel; she lands about 11.8 s after the cast). Whirls at 25 come at
-2:17 and 3:59-4:00 (102-103 s apart, under the 2 min cooldown of Aura
+of the damage the 25H raid took before 4:00 on `6e62e1cd2`, its healers dry at
+2:10-4:50 (B first), Divine Plea late (first about 2:02). Direct heals
+collide (24-31% of 25H cast-time heals on `b377e9b0b`, about 26% on
+`f1cd37a61`). From the link at 2.5 s the healers walk to their nodes and cast
+only instants until about 5.5 s. Air phase at 2:07, then 100 s after she
+reaches the centre (her walk 2.6-3.7 s, Incite Terror at its end, Bloodbolt
+Whirl at the top about 7 s later: 3 ticks 2 s apart, bolts landing up to 2.5 s
+after the channel; she lands about 11.8 s after the cast). Whirls at 25 come
+at 2:17 and 3:59-4:00 (102-103 s apart, under the 2 min cooldown of Aura
 Mastery, Divine Sacrifice and Anti-Magic Zone), at 10 at 2:14 and 4:17
-(122.5 s). On 25-man the last Swarming Shadows warning comes 7.9-9.9 s before
-the first fear and 1.6-3.1 s before the second. Each air phase stalls her
-health about 20 s (~4%). Bites from 0:15 (r8: to the most damage done):
-Essence of the Blood Queen lasts 60 s at 25 (75 s at 10), Frenzied
+(122.5 s); a third after Berserk (5:40 at 25H). Pacts at 0:20, then every
+30 s, 2:34 after the first landing, each 1.5-7 s. On 25-man the last Swarming
+Shadows warning comes 7.9-9.9 s before the first fear and 1.6-3.1 s before the
+second. Each air phase stalls her health about 20 s (~4%). Her first bite at
+0:15 takes her top threat but her victim; bot bites go to the most damage done
+(r8). Essence of the Blood Queen lasts 60 s at 25 (75 s at 10), Frenzied
 Bloodthirst 10 s at 25 (15 s at 10), a bite on an immune target misses and
 leaves the biter frenzied. Berserk at 5:30; 25N kills land at 5:06-5:32
 (median 5:15). Boss health is ×1.3 on this server (`configurationOverrides`
 `AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_*BOSS_HEALTH`). Twilight Bloodbolt (4 at
 25, 2 at 10) goes to random players but her victim, the off-tank and Pact
-members, and splashes 6 yd, never its own target.
+members, and splashes 6 yd, never its own target. Bots carry Nitro Boosts
+(3 min); until r10 they spent them on Pact walks, 16-22 a pull.
 
-**Compositions on `6e62e1cd2`** (r7; 10 pulls per design, four healers at
-25): 25N clean A 8, B 8, C 9 (A iccn7, B iccn8, C iccn18 wipes, A iccn25 and
-B iccn26 6-death kills): 25N meets its rule a fifth build running. 25H 1 kill
-of 30 (icch10 A, after Berserk at 1.2%, 27 deaths), wipes 2:40-5:58, the best
-8-9% short at Berserk; her health at 5:00 median A 21%, B 23%, C 23% where
-alive. 10N check passed on `42a171ef9`; 10H 0 of 30, median wipe 4:01 (3:58
-on `b377e9b0b`). 25N B over seven builds: 9, 7, 9, 10, 9, 9, 8 clean. The
-next window is the first with five healers at 25 (decision 61): C now
-carries a holy paladin, so the 25-man mirror healer is a holy paladin in
-every design (C's was the holy priest). r8, r9 and the guide round all ride
-it.
+**Compositions on `f1cd37a61`** (r10; 10 pulls per design, five healers at
+25): 25N clean A 8, B 10, C 10 (A iccn1 a 29-death kill after Berserk, iccn16
+a wipe at Berserk, her at 5.4%): 25N meets its rule a sixth build running. 25H
+1 kill of 30 (icch10 A, 5:32, 21 deaths); every other pull a wipe at Berserk
+with 25 alive at 5:00, but icch21 (Crimson Hall trash at 0:53); her health at
+5:00 median A 19.8%, B 22.5%, C 24.5% (21-23% on `6e62e1cd2`), at Berserk
+5.5%, 8.2%, 9.6%. No 10-man jobs: 10N check passed on `42a171ef9`; 10H 0 of
+30 on `6e62e1cd2`, median wipe 4:01. 25N B over eight builds: 9, 7, 9, 10, 9,
+9, 8, 10 clean.
 
-**Open failures, ranked** (deaths across the 90 pulls on `6e62e1cd2`, 25N /
-25H / 10H):
+**Open failures, ranked** (deaths across the 60 pulls on `f1cd37a61`, 25N /
+25H; 10H on `6e62e1cd2`):
 
-1. Shroud of Sorrow 568 (49 / 389 / 130): the 25H collapse at 4:00-5:30,
-   healers dry. Picked r1 (mana) and r6 (covers); r8 heal spread (decision
-   45) and the guide round's Whirl personals untested.
-2. Blood Mirror 232 (20 / 155 / 57): at 25H the mirror dies first in 25 of 30
-   pulls (medians A 5:25, B 3:27, C 4:05; main tank A 5:30, B 3:44, C 4:28),
-   two B mirrors at 0:07; healers spent 11-13% of their casts in its last 10 s
-   on it. Picked r1, r4; r9 mirror healer (decision 55).
-3. Her melee 148 (8 / 99 / 41), Delirious Slash (25H 36, 10H 17): now once the
-   main tank is dead. Picked r7.
-4. Twilight Bloodbolt regular 109 (7 / 68 / 34), Whirl 81 (6 / 56 / 19; 25H
-   32 on `b377e9b0b`, one build); Splash 80 (11 / 61 / 8).
-5. Swarming Shadows 82 (13 / 37 / 32): at 10H the first fear catches a carrier
-   with no guard, and a 10-man roster's one priest keeps no ward. Picked r2
-   and r4; a third failing pick makes it stuck.
-6. 25H damage: the best wipes end 8-9% short at Berserk. r8 bites by damage
-   done (decision 44) and redirects on the main tank (46), untested.
-7. Singles: Pact 10H 14, 25H 6; Bite 25H 10, 10H 2.
+1. 25H damage: the raid lives to Berserk and wipes there, her 5.5-9.6% short;
+   Shroud of Sorrow 849 (54 / 795, 10H 130) kills after it. Picked r1 (mana),
+   r6 (covers), r8 (heal spread, bites, redirects); r10 first-vampire
+   Misdirection (decision 89).
+2. Blood Mirror 39 (6 / 33, 10H 57) and her melee (25H 23): at Berserk now;
+   a 25N B mirror died at 0:06 once. Picked r1, r4, r9.
+3. Swarming Shadows 21 (2 / 19, 10H 32): 25H in 13 pulls, mostly 3:54-3:58,
+   feared players running into trails on the lanes after the second fear; 8 of
+   50 second-fear carriers unwarded, the keeper over 28 yd off in 6. At 10H the
+   first fear catches a carrier with no guard, the lone priest keeps no ward.
+   Picked r2, r4 and r5 (partial); a third failing pick makes it stuck. r10's
+   keeper Nitro Boosts ride decision 114.
+4. Twilight Bloodbolt: 25H Bloodbolt Splash 20 (12 pulls, median 2:34),
+   regular 2 / 8.
+5. Singles: Delirious Slash 25N 2; one trash pull.
 
 **Fixes in place:**
 
@@ -97,27 +96,36 @@ it.
   others at 25N, 1.51 at 25H (from 2.22, 2.09).
 - r6: class raid-cover nodes held while a Whirl before Berserk is ahead; a
   dealt cover that would not be back for the next Whirl waits for it unless
-  another bot holds a ready one of its kind or it is a channel
-  (`bql.coversave`); reader `--covers`. Works: deaths within 12 s of the
-  second Whirl per 25H pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2.
+  another bot's of its kind is ready or it is a channel (`bql.coversave`);
+  reader `--covers`. Works: deaths within 12 s of the second Whirl per 25H
+  pull A 4.1 to 1.3, B 6.1 to 2.3, C 3.2 to 1.2.
 - r7: the main tank's Divine Shield blocked on the ground and once her Whirl
-  starts (`icc bql main tank bubble hold`); reader `--loose`. Works on
-  `6e62e1cd2`: no stretch under an immunity in any design (25H 22 in 9
-  pulls before).
+  starts (`icc bql main tank bubble hold`); reader `--loose`. Works.
 - r8, decision 44: a bite goes to the most damage done on her
-  (`IccBqlDamageScript`) among those the biter reaches in its Frenzy, nearest
-  on a tie. Verdict pending.
+  (`IccBqlDamageScript`) among those the biter reaches in its Frenzy. Works:
+  median pick #2 by damage done (25N 456 picks, 25H 430).
 - r8, decision 45: `icc bql heal spread` (`bql.healskip`), reader
-  `--collisions`. Verdict pending.
+  `--collisions`. Partial: collisions about unchanged (a 25H A pull 87 of 337
+  heals, 135 handoffs), the 25H raid alive to Berserk.
 - r8, decision 46: `icc bql redirect` on the main tank, generic redirects
-  blocked, reader `--redirects`. Verdict pending.
+  blocked, reader `--redirects`. Works: 10-12 casts a pull against a cap of
+  12, all on the main tank.
 - r9, decision 55: mirror healer (`bql.mirrorhealer`, `icc bql mirror heal`
-  and `urgent`), a paladin's beacon on the main tank, class beacon nodes
-  blocked for it; reader `--mirrorheal`. Verdict pending.
+  and `urgent`), a paladin's beacon on the main tank; reader `--mirrorheal`.
+  Works: 25H mirror deaths median A 5:32, B 5:30, C 5:34 (from 5:25, 3:27,
+  4:05).
 - guide: bite hold (`bql.bitehold`), no bite pick on a player immune to
   physical, lust after the last Whirl, Whirl personals with a paladin's
   Divine Shield, saved personal buttons, stand walks detouring round shadows;
-  reader `--guide`. Verdict pending.
+  reader `--guide`. Works but the personals: PASS per 30 pulls with Whirls
+  after Berserk left out (r10 reader): bite timing 25N 28, 25H 25 of 29; bite
+  hold 59 of 60; immune picks 60; lust 25N 30, 25H 28 of 29; walk back 60;
+  saved 25N A 7, B 9, C 4, 25H A 10, B 9, C 8; personals 25N A 5, B 6, C 2,
+  25H A 9, B 5, C 1.
+- r10, decisions 81, 89, 114: Pact cover (`bql.pactcover`), first-vampire
+  Misdirection (`bql.firstvampire`), Nitro Boosts off the Pact walk and on
+  bite, keeper and mirror walks that decide a death; `--guide` `pact cover`,
+  `first vampire`, `nitro`. Verdict pending.
 
 **Tried and rejected:**
 
@@ -148,81 +156,94 @@ design, deaths not counted; check the strategy against the guides; 44, a bite
 to the most damage done that the biter reaches, nearest on a tie; 45, at her
 fight only, raid healers skip a member another healer's direct heal is on, the
 shared heal pick unchanged; 46, Misdirection and Tricks on the main tank on
-cooldown; 44 and 46 at every difficulty; 55, one direct healer per design, no
+cooldown, amended by 89, one hunter's first Misdirection on the planned first
+vampire; 44 and 46 at every difficulty; 55, one direct healer per design, no
 discipline priest, puts the mirror tank first, at every difficulty; 62, the
-video guide folded in, then one window for kill data and no polish round after
-it until the user says. Done call: 25N 8 of 10 clean per design (met on
-`98994c87b`, `6e1e78f04`, `71b843665`, `b377e9b0b`, `6e62e1cd2`), 25H 8 kills
-of 10 per design, then the 10N (passed on `42a171ef9`) and 10H checks (clean
-kills).
+video guide folded in; 81, Aura Mastery or Divine Sacrifice on each Pact; 114,
+Nitro Boosts only where the run decides a death. Done call: 25N 8 of 10 clean
+per design (met on `98994c87b`, `6e1e78f04`, `71b843665`, `b377e9b0b`,
+`6e62e1cd2`, `f1cd37a61`), 25H 8 kills of 10 per design, then the 10N (passed
+on `42a171ef9`) and 10H checks (clean kills).
 
-**Open questions:**
+**Open questions:** none.
 
-- (a) answered: build Aura Mastery or Divine Sacrifice on the Pact
-  (decision 81).
-- (b) answered: one Misdirection onto the planned first vampire before the
-  15 s bite, then back onto the tank (decision 89).
+## Round 10 (build `f1cd37a61`)
 
-## Round guide (base `af3983128`, traces on `6e62e1cd2`)
+Read: window reports `w144-blood-queen-lana-thel-25n-job13.md` and
+`-25h-job14.md`; all 60 traces through `--guide`, `--pace`, `--bites`,
+`--redirects`, `--mirror`, `--covers`, `--fear`; the 54861 casts, keeper
+distances at the warning, and first-bite damage ranks read off the traces.
 
-Read: `_guides/text/blood-queen-lana-thel.video.md` with its sheet maps, the
-"On our server" evidence in `video-guides-review.md`; the newest traces
-through the new `--guide`: 25N `631_210` and `631_203`, 25H `631_173` (wipe
-at 4:42) and `631_170`, 10H `631_209`; `--coverage` over them for dead nodes.
+**Deaths by mechanic** (30 pulls each). 25N: Shroud 54 (3 pulls: the iccn1
+kill after Berserk, two wipes), Blood Mirror 6 (5 pulls), Delirious Slash 2,
+Swarming Shadows 2, Twilight Bloodbolt 2. 25H: Shroud 795 (every pull, median
+5:31, Berserk), Blood Mirror 33 (25 pulls, median 5:31), her melee 23,
+Bloodbolt Splash 20 (12 pulls, median 2:34), Swarming Shadows 19 (13 pulls,
+mostly 3:54-3:58), Twilight Bloodbolt 8; icch21 wiped to Crimson Hall trash.
 
-**Tactics changed** (`--guide` baseline per line; same code at 10/25,
-normal/heroic, with or without a player):
+**Picked:** the user fixed the change set: decisions 81, 89 and Blood-Queen's
+part of 114, no other failure.
 
-- Bite timing (missing): a frenzied bot with no shadows or Pact holds its
-  bite while it can still bite in its Frenzy with 1 s spare (`HoldFor`,
-  `Jobs/BloodQueenBites.cpp`): in an air spread until it ends (`1`), on the
-  ground when biting now would put the pair's next Frenzy in the next spread
-  and biting later would not (`2`); probe `bql.bitehold`, `IsBiteDue`
-  everywhere a frenzied bot acted. Baseline: 2 of 15, 2 of 19, 2 of 8, 2 of
-  23 bot bites landed in an air spread (10H 0 of 3); hold n/a (no probe).
-- Bite targets: no pick on a player immune to physical (Vampiric Bite is
-  physical, a miss leaves the biter frenzied), for a paladin's Divine Shield
-  below. Baseline 0 of 15, 24, 13, 23 picks (10H 0 of 4), a pick counting
-  if handed or kept over 0.5 s on a player under an immunity.
-- Lust: at the vampire peak only once no Whirl before Berserk is ahead
-  (`IsWhirlAhead`), else 280 s. Baseline PASS: Heroism 4:27.8 (Whirls let go
-  2:26.8, 4:09.2), 4:40.1, 4:31.6; 25H `631_173` none.
-- Whirl personals (different): every bot that is no tank presses a personal
-  button from 1 s before the first bolt, a non-vampire paladin Divine Shield
-  first (`GetBqlWhirlPersonal`), not only under the 25% floor. Baseline at the
-  first Whirl 1 of 8, 2 of 9, 5 of 8, 6 of 9 eligible with one up
-  (`631_210` Divine Shield 0 of 2 paladins); 10H 0 of 3.
-- Saved buttons (different): Barkskin, Anti-Magic Shell, Icebound Fortitude,
-  Cloak of Shadows and Divine Protection held above 25% when the next Whirl
-  is closer than their cooldown (`IsBqlPersonalHeld<>`, five `e.Block` rows).
-  Baseline 7, 5, 7, 8 spent too close (10H 0).
-- Walk back (different): stand walks take `NextLeg` like bite and Pact walks
-  (`bql.detour`). Baseline shadow ticks per trail after it ended 1/9, 10/9,
-  6/7, 1/10 (10H 7/7).
+**Root causes:**
 
-As the guide already: two tanks stacked for Blood Mirror, bites by damage
-done (44), shadows to the walls, Pact meeting, bolt spread, Whirl spots held
-to the last wave, Fear Ward then Mass Dispel, the main tank dragging her
-back, raid covers at the Whirls with Divine Sacrifice rotated (r6),
-Innervates, threat brake. Not applicable: the bite macro (bots bite by id).
+- 81: `--guide` `pact cover` saw 0-2 of 10 Pacts per pull get Aura Mastery or
+  Divine Sacrifice, the class nodes' after the last Whirl (4:17-4:38), which
+  `IsBqlClassCoverHeld` frees once no Whirl is ahead.
+- 89: both hunters cast Misdirection on the main tank at 0:00.1-0:00.3
+  (`--redirects`), so nothing steered her 15 s bite (top threat,
+  `VampiricBiteTargetSelector`): she bit the #1-#8 by damage done, mostly
+  #2-#3. Only the mirror is braked by 15 s, so damage dealers sit well under
+  90% of the tank's threat.
+- 114: every 54861 cast was a Pact walk past 12 yd (`IccBqlPactAction`),
+  16-22 a pull. Walks that decided a death at 25H: `631_417` a vampire chased
+  a walker 34 yd for 10 s, mind controlled at 4:43, dead to Death and Decay at
+  5:16; `631_457` frenzied in the first spread, handed twice; 8 of 50
+  second-fear carriers unwarded, the keeper 30-47 yd off at the warning with
+  1.7-2.6 s to the fear in 6 (`631_405`, `369`, `395`, `360`, `333`, `365`;
+  `369` a shadows death); mirrors 33-42 yd off at a landing in `631_344`,
+  `384`, `362` (one re-link) and `356` (three, a death).
 
-**Answers replaced:** none; 35 and 44 stay, 46 amended by decision 89.
+**Fix** (Blood-Queen files only; same code at 10/25, normal/heroic, with or
+without a player):
 
-**Dead code removed:** none reachable-dead in the folder: every node
-`--coverage` saw idle handles a real mechanic. Gone: two unused `ICCSeams.h`
-includes; local `AirSpread`, `WhirlAhead`, `BERSERK_MS` and
-`WHIRL_BOLT_TAIL_MS` folded into `IsAirSpread`, `IsWhirlAhead`,
-`BQL_BERSERK_MS` and `BQL_WHIRL_TAIL_MS`. The unused BQL leftovers in shared
-`ICCScripts.h` and `ICCData.h` stay (shared files).
+- Pact cover: `AssignPactCover` (`Jobs/BloodQueenDefensives.cpp`) deals per
+  Pact one paladin bot's Aura Mastery, else Divine Sacrifice, lowest guid,
+  only where `KeepsWhirlCover` (holders' cooldowns matched greedily against
+  the Whirls before Berserk, `BQL_NEXT_AIR_MS_*` plus `BQL_CENTER_WALK_MS`
+  apart, now in `BloodQueenCommon.h`) keeps the kind's Whirl count; none while
+  a cover runs or off the ground. Node `icc bql pact cover` (RAID+10.5) casts
+  it; class Aura Mastery and Divine Sacrifice blocked all fight.
+  `AnotherReady` counts a holder back by the next Whirl, so a Pact cover
+  makes no Whirl holder save. At 25 that should cover the first Pact (Aura
+  Mastery, saved for the second Whirl anyway), the second (Divine Sacrifice)
+  and one after the last Whirl; Whirls as before (first Divine Sacrifice,
+  second both).
+- First vampire: `PlanFirstVampire` (`Jobs/BloodQueenTanks.cpp`) names the
+  lowest-guid hunter bot and from 8 s latches the top damage dealer
+  (`bql.firstvampire`); `GetBqlRedirectTank` gives that hunter the planned
+  player until a vampire exists, nothing before 8 s, then the main tank.
+- Nitro: off the Pact walk; `RushAfter` (`Classes/BloodQueenActions.cpp`) on
+  the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
+  2.5 s), the keeper walk (`IsBqlKeeperRush`: run to 28 yd plus 1 s misses the
+  fear), the stand walk (`IsBqlMirrorRush`: the linked mirror over 15 yd off
+  its stand).
+- Reader: `--guide` `pact cover`, `first vampire`, `nitro`, with tests; lust
+  and saved buttons skip Whirls cast after Berserk. The guide round's 25H lust
+  and saved-button FAILs were that Whirl (5:40): now lust 28 of 29, saved
+  A 10, B 9, C 8.
 
-**Shared code:** none. **New coordinates:** none.
+Baseline of the new lines: `pact cover` FAIL 59 of 60, `first vampire` FAIL
+60 of 60 (no Misdirection on a damage dealer), `nitro` FAIL 60 of 60.
 
-**Next window's `--guide` should show** every line PASS on 25N and 25H: no
-bot bite in an air spread, `bql.bitehold` holds with no held Frenzy ending in
-a mind control, no pick on an immune player, lust after the last Whirl, 75%
-of eligible bots with a personal up at the first Whirl (paladins' Divine
-Shield), no saved button spent too close to a Whirl, at most one shadow tick
-per trail on the walk back. At 10, B and C lack a non-tank druid and C a
-non-tank paladin, so their buttons stay unpressed.
+**Next window should show:** `pact cover` PASS, about three Pacts covered at
+25 with the second Whirl still getting Aura Mastery and Divine Sacrifice;
+`first vampire` PASS, her bite on the `bql.firstvampire` player; `nitro` PASS,
+a handful of bite, keeper and mirror uses; fewer unwarded second-fear carriers
+and 25H shadows deaths at 3:54-3:58; no Blood Mirror re-link at a landing;
+her health at Berserk under 5.5-9.6%, more 25H kills; 25N still 8 of 10 clean
+per design.
 
-Previous verdict: r9 untested (r8, r9 and this round share the next window).
+**Previous verdict** (per composition, on `f1cd37a61`): r8 bites and
+redirects work in every design, heal spread partial; r9 mirror healer works
+(25H mirror medians A 5:32, B 5:30, C 5:34); guide round works but the Whirl
+personals (25H C 1 of 10).

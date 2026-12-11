@@ -12,6 +12,7 @@
 
 #include "BloodQueenCommon.h"
 #include "ObjectGuid.h"
+#include "RaidDefensive.h"
 #include "RaidInstanceState.h"
 #include "RaidObs.h"
 
@@ -107,6 +108,12 @@ struct BqlState
     uint8 pactSpot = 0;
     uint32 pactSinceMs = 0;
     ObjectGuid pactHuman;
+    RaidObs::ObsGuidMap<RaidCover> pactCover{"bql.pactcover"};
+    uint32 pactCoverFor = 0;
+    bool pactCovered = false;
+
+    ObjectGuid firstVampireHunter;
+    RaidObs::ObsGuidSet firstVampire{"bql.firstvampire"};
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;

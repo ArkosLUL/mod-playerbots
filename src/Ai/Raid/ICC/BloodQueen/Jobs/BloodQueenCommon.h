@@ -107,6 +107,9 @@ constexpr uint32 BQL_BERSERK_MS = 330000;
 constexpr uint32 BQL_AIR_SPREAD_MS = 20000;
 constexpr uint32 BQL_WHIRL_FROM_WALK_MS = 10000;
 constexpr uint32 BQL_WHIRL_TAIL_MS = 3000;
+constexpr uint32 BQL_NEXT_AIR_MS_10 = 120000;
+constexpr uint32 BQL_NEXT_AIR_MS_25 = 100000;
+constexpr uint32 BQL_CENTER_WALK_MS = 3000;
 
 enum class IccBqlPhase : uint8
 {

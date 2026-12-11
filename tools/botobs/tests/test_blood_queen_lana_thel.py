@@ -134,6 +134,10 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         aura(24000, ARKOS, 71340, 1),
         note(24100, ARCANE, "bql.pact", "none"),
         note(24100, SHIV, "bql.pact", "none"),
+        note(20100, MEND, "bql.pactcover", "2"),
+        note(20600, MEND, "bql.pactcover", "0"),
+        note(8000, SHIV, "bql.firstvampire", "1"),
+        note(15100, SHIV, "bql.firstvampire", "0"),
         # Swarming Shadows on Arcane: warning aura, then the trail; it switches lanes once.
         aura(30000, ARCANE, 71264),
         aura(32000, ARCANE, 71264, 1),
@@ -860,7 +864,66 @@ class Guide(unittest.TestCase):
             "    saved buttons    FAIL  1 spent with a Whirl closer than their cooldown: Shiv Cloak of Shadows"
             " 1:40.000  (pass: 0)\n"
             "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after; 1 on others;"
-            " 1 walk(s) round shadows  (pass: 1 per trail)\n"))
+            " 1 walk(s) round shadows  (pass: 1 per trail)\n"
+            "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
+            "  (pass: 2 Pacts and the last Whirl before Berserk)\n"
+            "    first vampire    n/a   no bot hunter or no bite  (pass: Misdirection on the player she bites)\n"
+            "    nitro            PASS  0 used  (pass: none on a Pact or other walk)\n"))
+
+    def test_a_whirl_after_her_berserk_is_left_out(self):
+        records = guided(lust_at=130000) + [{"t": 120000, "e": "cast", "s": QUEEN, "sp": 26662}]
+        self.assertEqual(bql.guide_lust(load(records))["releases"], [])
+        self.assertEqual(bql.guide_saved(load(records)), [])
+
+    def test_pact_cover_counts_pacts_and_the_last_whirl(self):
+        records = guided() + [
+            {"t": 20200, "e": "cast", "s": MEND, "sp": 64205, "tgt": MEND},
+            aura(50000, ARCANE, 71340), aura(50000, SHIV, 71340),
+            aura(54000, ARCANE, 71340, 1), aura(54000, SHIV, 71340, 1),
+            {"t": 45000, "e": "cast", "s": MEND, "sp": 31821, "tgt": MEND},
+            {"t": 135500, "e": "cast", "s": MEND, "sp": 31821, "tgt": MEND},
+        ]
+        cover = bql.guide_pact_cover(load(records))
+        self.assertEqual((cover["pacts"], dict(cover["covered"]), cover["last"], cover["at_last"]),
+                         (2, {"Divine Sacrifice": 1, "Aura Mastery": 1}, 135000, ["Aura Mastery"]))
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(records))}
+        self.assertEqual(rows["pact cover"], "PASS")
+
+    def test_pact_cover_needs_a_bot_paladin(self):
+        records = guided()
+        records[0]["roster"] = [dict(member, c=8) for member in records[0]["roster"]]
+        self.assertIsNone(bql.guide_pact_cover(load(records)))
+
+    def first_vampire(self, target: int) -> list[dict]:
+        records = guided() + [
+            {"t": 100, "e": "cast", "s": ARCANE, "sp": 34477, "tgt": BULWARK},
+            {"t": 9000, "e": "cast", "s": ARCANE, "sp": 34477, "tgt": target},
+            dealt(14000, (SHIV, 90000), (ARCANE, 50000), (ARKOS, 70000)),
+            aura(14500, SHIV, 71473),
+        ]
+        records[0]["roster"] = [dict(member, c=bql.HUNTER if member["g"] == ARCANE else member["c"])
+                                for member in records[0]["roster"]]
+        return records
+
+    def test_first_vampire_reads_the_misdirection_against_her_bite(self):
+        self.assertEqual(bql.guide_first_vampire(load(self.first_vampire(SHIV))),
+                         {"t": 14500, "vampire": SHIV, "rank": (1, 3), "redirect": (9000, SHIV), "planned": SHIV})
+        rows = {row[0]: row[1:3] for row in bql.guide_rows(load(self.first_vampire(SHIV)))}
+        self.assertEqual(rows["first vampire"], (
+            "PASS", "Misdirection on Shiv 0:09.000 (planned Shiv); she bit Shiv (melee, #1 of 3) 0:14.500"))
+
+    def test_first_vampire_on_another_player_fails(self):
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(self.first_vampire(ARKOS)))}
+        self.assertEqual(rows["first vampire"], "FAIL")
+
+    def test_nitro_is_sorted_by_walk(self):
+        records = guided() + [{"t": when, "e": "cast", "s": guid, "sp": 54861, "tgt": guid} for when, guid in
+                              ((15500, SHIV), (21000, SHIV), (60000, MEND), (125000, ARCANE), (145000, AEGIS))]
+        self.assertEqual(bql.nitro_rows(load(records)), [
+            (15500, SHIV, "bite"), (21000, SHIV, "pact"), (60000, MEND, "other"), (125000, ARCANE, "keeper"),
+            (145000, AEGIS, "mirror")])
+        rows = {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
+        self.assertEqual(rows["nitro"], ("FAIL", "5 used: bite 1, keeper 1, mirror 1, pact 1, other 1"))
 
     def test_a_pull_without_whirl_or_lust_reads_not_applicable(self):
         rows = {row[0]: row[1] for row in bql.guide_rows(load(pull()))}

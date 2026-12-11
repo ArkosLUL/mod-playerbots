@@ -742,3 +742,67 @@ A 5:30, B 3:44, C 4:28); 25H Shroud deaths no higher with one healer on the
 mirror; 25N still 8 of 10 clean per design.
 
 Previous verdict: r7 works (above).
+
+## Round guide (base `af3983128`, traces on `6e62e1cd2`)
+
+Read: `_guides/text/blood-queen-lana-thel.video.md` with its sheet maps, the
+"On our server" evidence in `video-guides-review.md`; the newest traces
+through the new `--guide`: 25N `631_210` and `631_203`, 25H `631_173` (wipe
+at 4:42) and `631_170`, 10H `631_209`; `--coverage` over them for dead nodes.
+
+**Tactics changed** (`--guide` baseline per line; same code at 10/25,
+normal/heroic, with or without a player):
+
+- Bite timing (missing): a frenzied bot with no shadows or Pact holds its
+  bite while it can still bite in its Frenzy with 1 s spare (`HoldFor`,
+  `Jobs/BloodQueenBites.cpp`): in an air spread until it ends (`1`), on the
+  ground when biting now would put the pair's next Frenzy in the next spread
+  and biting later would not (`2`); probe `bql.bitehold`, `IsBiteDue`
+  everywhere a frenzied bot acted. Baseline: 2 of 15, 2 of 19, 2 of 8, 2 of
+  23 bot bites landed in an air spread (10H 0 of 3); hold n/a (no probe).
+- Bite targets: no pick on a player immune to physical (Vampiric Bite is
+  physical, a miss leaves the biter frenzied), for a paladin's Divine Shield
+  below. Baseline 0 of 15, 24, 13, 23 picks (10H 0 of 4), a pick counting
+  if handed or kept over 0.5 s on a player under an immunity.
+- Lust: at the vampire peak only once no Whirl before Berserk is ahead
+  (`IsWhirlAhead`), else 280 s. Baseline PASS: Heroism 4:27.8 (Whirls let go
+  2:26.8, 4:09.2), 4:40.1, 4:31.6; 25H `631_173` none.
+- Whirl personals (different): every bot that is no tank presses a personal
+  button from 1 s before the first bolt, a non-vampire paladin Divine Shield
+  first (`GetBqlWhirlPersonal`), not only under the 25% floor. Baseline at the
+  first Whirl 1 of 8, 2 of 9, 5 of 8, 6 of 9 eligible with one up
+  (`631_210` Divine Shield 0 of 2 paladins); 10H 0 of 3.
+- Saved buttons (different): Barkskin, Anti-Magic Shell, Icebound Fortitude,
+  Cloak of Shadows and Divine Protection held above 25% when the next Whirl
+  is closer than their cooldown (`IsBqlPersonalHeld<>`, five `e.Block` rows).
+  Baseline 7, 5, 7, 8 spent too close (10H 0).
+- Walk back (different): stand walks take `NextLeg` like bite and Pact walks
+  (`bql.detour`). Baseline shadow ticks per trail after it ended 1/9, 10/9,
+  6/7, 1/10 (10H 7/7).
+
+As the guide already: two tanks stacked for Blood Mirror, bites by damage
+done (44), shadows to the walls, Pact meeting, bolt spread, Whirl spots held
+to the last wave, Fear Ward then Mass Dispel, the main tank dragging her
+back, raid covers at the Whirls with Divine Sacrifice rotated (r6),
+Innervates, threat brake. Not applicable: the bite macro (bots bite by id).
+
+**Answers replaced:** none; 35 and 44 stay, 46 amended by decision 89.
+
+**Dead code removed:** none reachable-dead in the folder: every node
+`--coverage` saw idle handles a real mechanic. Gone: two unused `ICCSeams.h`
+includes; local `AirSpread`, `WhirlAhead`, `BERSERK_MS` and
+`WHIRL_BOLT_TAIL_MS` folded into `IsAirSpread`, `IsWhirlAhead`,
+`BQL_BERSERK_MS` and `BQL_WHIRL_TAIL_MS`. The unused BQL leftovers in shared
+`ICCScripts.h` and `ICCData.h` stay (shared files).
+
+**Shared code:** none. **New coordinates:** none.
+
+**Next window's `--guide` should show** every line PASS on 25N and 25H: no
+bot bite in an air spread, `bql.bitehold` holds with no held Frenzy ending in
+a mind control, no pick on an immune player, lust after the last Whirl, 75%
+of eligible bots with a personal up at the first Whirl (paladins' Divine
+Shield), no saved button spent too close to a Whirl, at most one shadow tick
+per trail on the walk back. At 10, B and C lack a non-tank druid and C a
+non-tank paladin, so their buttons stay unpressed.
+
+Previous verdict: r9 untested (r8, r9 and this round share the next window).
