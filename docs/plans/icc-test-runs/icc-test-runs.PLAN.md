@@ -34,7 +34,9 @@ Putricide no add at a transition 3 of 51.
 
 Guide questions the lanes left (each recommends keeping the current tactic;
 Marrowgar, Deathwhisper and Saurfang answered in decisions 63-70, no lane
-launched yet): Festergut Hand
+launched yet; after them the user gets a batch of every tactic a lane left
+out or kept different on its own judgment, rows in each lane's tactic table,
+since the user disagrees with some): Festergut Hand
 of Sacrifice at 3 Inhaled, a planned Gastric Bloat bubble, DPS personals each
 Pungent Blight; Rotface the sheet's four spots; Putricide Divine Sacrifice and
 Aura Mastery raid covers (needs a who-is-hit filter in shared `RaidDefensive`),
