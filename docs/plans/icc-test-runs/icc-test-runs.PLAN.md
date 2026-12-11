@@ -37,13 +37,11 @@ all answered in decisions 63-97, no lane launched yet; then the extra
 batch of every tactic a lane left out or kept different on its own judgment,
 rows in each lane's tactic table, since the user disagrees with some, in
 three parts of 10, the last ending with one line of server impossibilities):
-all three parts answered in decisions 98-119 but five the user asked to
-have explained: Sindragosa's far-side balcony, AoE on Saurfang's beasts,
-Putricide tanked far from his table in phase 3, walking the Lich King to the
-edge before 70% and 40% (he walks back to the center passive and attackable,
-`boss_the_lich_king.cpp:775-790`), Darnavan (he does spawn: the instance
-rolls the weekly quest when DC marks Marrowgar done, and he showed in 8 of 30
-pulls at 25N and at 25H on `f1cd37a61`).
+all three parts answered in decisions 98-123. Open: whether decision 120
+moves 117's tomb columns to the far balcony; 122's wall drag (proposed);
+Darnavan, recommended left out (he does spawn: the instance rolls its weekly
+quest when DC marks Marrowgar done, and he showed in 8 of 30 pulls at 25N and
+at 25H on `f1cd37a61`, killing nobody).
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -462,6 +460,27 @@ which rewrote them after those docs were written.
     Storm bleed and stamina gear, dotting Putricide's green ooze, Valithria
     zombie stuns, Corrosion, a portal lockout and respecs, voice calls, the
     bite macro, WeakAuras, weekly quests.
+120. **Sindragosa far balcony** (2026-12-11): the raid takes the air phases
+    on the far-side balcony, so it keeps damage on her while she flies; the
+    sheet's tomb columns (decision 117) go there (the user to confirm).
+    Checked first: the floor spots by navprobe, and that she is in range and
+    sight from there. She beacons from (4476.0, 2484.4, 247.9) and bombs from
+    (4525.6, 2485.2, 245.1); her landing floor is at z 203.4
+    (`boss_sindragosa.cpp:163-165`).
+121. **Saurfang Typhoon** (2026-12-11): the balance druid (designs A and B)
+    knocks a chasing Blood Beast back with Typhoon, part of decision 69's
+    kiting. Area damage on the beasts stays out (Resistant Skin).
+122. **Putricide phase 3 far from the table** (2026-12-11): the tank taking
+    him in phase 3 waits far from his table, so his walk delays the plague
+    stack his melee applies; the 10 s cast still lands at any range.
+    Proposed with decision 109, the user to confirm: whenever the tank moves
+    him in phases 1-2, he is dragged along the walls, so puddles landing in
+    melee grow into the walls (Wowhead).
+123. **Lich King edge walk** (2026-12-11): in the last few percent before
+    40%, after the current Val'kyr wave is dead, the tank drags him toward
+    the edge, so his walk back to the center (passive, attackable,
+    `boss_the_lich_king.cpp:783-790`) is free damage. At 70% the lane checks
+    whether moving him past the throne-side spot gains more.
 
 ## Facts
 
