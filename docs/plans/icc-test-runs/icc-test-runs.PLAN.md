@@ -37,11 +37,10 @@ all answered in decisions 63-97, no lane launched yet; then the extra
 batch of every tactic a lane left out or kept different on its own judgment,
 rows in each lane's tactic table, since the user disagrees with some, in
 three parts of 10, the last ending with one line of server impossibilities):
-all three parts answered in decisions 98-123. Open: whether decision 120
-moves 117's tomb columns to the far balcony; 122's wall drag (proposed);
-Darnavan, recommended left out (he does spawn: the instance rolls its weekly
-quest when DC marks Marrowgar done, and he showed in 8 of 30 pulls at 25N and
-at 25H on `f1cd37a61`, killing nobody).
+all three parts answered in decisions 98-123. Open: decision 120 needs the
+raid on the far side at each takeoff, while today it stages on the stairs at
+x 4346 and she bombs from x 4525.6, so either the whole fight moves to the
+far side or 120 is dropped (recommended).
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -459,7 +458,9 @@ which rewrote them after those docs were written.
     facts or real-player only: Marrowgar immunities against spikes, Bone
     Storm bleed and stamina gear, dotting Putricide's green ooze, Valithria
     zombie stuns, Corrosion, a portal lockout and respecs, voice calls, the
-    bite macro, WeakAuras, weekly quests.
+    bite macro, WeakAuras, weekly quests, keeping Darnavan alive (he spawns
+    when the instance rolls the Deprogramming weekly as DC marks Marrowgar
+    done: 8 of 30 pulls at 25N and at 25H on `f1cd37a61`, killing nobody).
 120. **Sindragosa far balcony** (2026-12-11): the raid takes the air phases
     on the far-side balcony, so it keeps damage on her while she flies; the
     sheet's tomb columns (decision 117) go there (the user to confirm).
@@ -472,10 +473,10 @@ which rewrote them after those docs were written.
     kiting. Area damage on the beasts stays out (Resistant Skin).
 122. **Putricide phase 3 far from the table** (2026-12-11): the tank taking
     him in phase 3 waits far from his table, so his walk delays the plague
-    stack his melee applies; the 10 s cast still lands at any range.
-    Proposed with decision 109, the user to confirm: whenever the tank moves
-    him in phases 1-2, he is dragged along the walls, so puddles landing in
-    melee grow into the walls (Wowhead).
+    stack his melee applies; the 10 s cast still lands at any range. With
+    decision 109: whenever the tank moves him in phases 1-2, he is dragged
+    along the walls, so puddles landing in melee grow into the walls
+    (Wowhead).
 123. **Lich King edge walk** (2026-12-11): in the last few percent before
     40%, after the current Val'kyr wave is dead, the tank drags him toward
     the edge, so his walk back to the center (passive, attackable,
