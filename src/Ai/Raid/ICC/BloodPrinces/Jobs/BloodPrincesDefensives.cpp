@@ -400,7 +400,9 @@ Player* GetBpcKelesethHeal(PlayerbotAI* botAI)
     Unit* victim = keleseth && keleseth->HasAura(SPELL_BPC_INVOCATION_KELESETH) ? keleseth->GetVictim() : nullptr;
     Player* owner = victim ? victim->ToPlayer() : nullptr;
     float const pct = owner ? owner->GetHealthPct() : 100.0f;
-    if (!owner || owner == bot || !(OwnedBy(*st, owner) & BPC_PRINCE_KELESETH) ||
+    bool const holder =
+        owner && ((OwnedBy(*st, owner) & BPC_PRINCE_KELESETH) || (!IsDutyBot(owner) && IsTankPlayer(owner)));
+    if (!holder || owner == bot ||
         owner->GetAuraCount(SPELL_BPC_SHADOW_RESONANCE) >= KELESETH_HEAL_STACKS ||
         pct >= sPlayerbotAIConfig.AlmostFullHealth || bot->GetExactDist2d(owner) > sPlayerbotAIConfig.HealDistance ||
         !bot->IsWithinLOSInMap(owner))
@@ -409,8 +411,9 @@ Player* GetBpcKelesethHeal(PlayerbotAI* botAI)
         return nullptr;
     }
 
+    float const lower = std::min(pct, static_cast<float>(sPlayerbotAIConfig.MediumHealth));
     for (Player* member : MembersOnMap(bot))
-        if (member != owner && member->GetHealthPct() < std::min(pct, static_cast<float>(sPlayerbotAIConfig.MediumHealth)) &&
+        if (member != owner && member->GetHealthPct() < lower &&
             bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance)
         {
             NoteDerived(bot, "bpc.kheal", "other");

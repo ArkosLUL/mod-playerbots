@@ -4,8 +4,8 @@ Boss id 7, slug `blood-prince-council`, prefix `bpc.` ([README](README.md)). Cod
 (`src/Ai/Raid/ICC/BloodPrinces/`); nodes `icc bpc` dodge, nitro, raid cover, lance external, flame
 defensive, prison defensive, lance defensive, dispel, tank defensive, ball, prince taunt, nucleus,
 soak, target, stand, brake, hands off, keleseth heal; multipliers `icc bpc` splash, brake, direct
-hit, hands off. The stand node, the tick and the `icc bpc opening still` hold also run between pulls
-within 80 yd of the room. Core: `boss_blood_prince_council.cpp`.
+hit, hands off. The stand node, the tick and the `icc bpc stand hold` and `opening still` holds also
+run between pulls within 80 yd of the room. Core: `boss_blood_prince_council.cpp`.
 
 ## Mechanics
 
@@ -84,8 +84,8 @@ state as missing 1 s after the last scan.
   each healer and ranged bot takes its node for Valanar's phase if that node and the straight walk
   to it keep aggro range plus combat distance plus 3 yd (26 yd at level 80) off every prince, else
   the node nearest it of those closer than the bot with a clear walk, else stays; on the pull the
-  rest walk in. Until then duty bots without a prince targeted hold still (`icc bpc opening still`,
-  follow blocked).
+  rest walk in. Until then a bot on its node holds it (`icc bpc stand hold`), and any other duty bot
+  without a prince targeted keeps only follow movement (`icc bpc opening still`).
 - **Keleseth's owner**: under 6 Shadow Resonance (past six the ticks cost more than the cut saves) it
   hits the nearest nucleus inside the room box not on it within 30 yd. A tank, DK or paladin turns to it
   and casts its first ready damaging spell in reach: Faerie Fire (Feral) in bear form, Avenger's Shield,
@@ -126,7 +126,7 @@ state as missing 1 s after the last scan.
   within 60 yd, hunter, warlock, DK, others, kept while both live; the pet hits it only inside the
   same 5 s, knockback or not, and no other bomb.
 - **Nitro Boosts** (`icc bpc nitro`, `bpc.nitro`): a prince's owner over 20 yd off its spot after
-  once standing on it (`thrown`), and a ranged bomb duty bot, neither soaker nor chased, over 10 yd
+  once standing on it, within 5 s of a bomb landing (`thrown`), and a ranged bomb duty bot, neither soaker nor chased, over 10 yd
   beyond its reach within 7 s of its bomb landing, the bomb without knockback (`bomb`). No other walk
   spends them.
 - **Balls**: a chased bot walks to the nearest spot within 22 yd 16.5 yd from every other player and
@@ -159,9 +159,9 @@ state as missing 1 s after the last scan.
   counts; Pain Suppression or Hand of Sacrifice only if the hit after its cut leaves the victim alive,
   Hand of Sacrifice also only if its share leaves the paladin at 25%.
 - **Keleseth heals** (`icc bpc keleseth heal`, `bpc.kheal`): while Keleseth is empowered, a healer
-  bot heals his victim with its throughput heal if that victim owns him, holds under 3 Shadow
-  Resonance and sits under the almost-full mark, in heal range and sight, unless somebody else in
-  its range is lower and under the medium mark.
+  bot heals his victim with its throughput heal if that victim owns him or is a human tank, holds
+  under 3 Shadow Resonance and sits under the almost-full mark, in heal range and sight, unless
+  somebody else in its range is lower and under the medium mark.
 - **Raid covers** (`icc bpc raid cover`; the class Aura Mastery, Divine Sacrifice and Divine Hymn
   are blocked all fight): within 4 s of a bomb landing, with nobody channeling Divine Hymn, the
   priest healer bot with it ready whose 40 yd holds the most members under 80%, at least 3, guid

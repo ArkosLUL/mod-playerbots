@@ -27,6 +27,7 @@
 #include "RaidDifficulty.h"
 #include "Spell.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccBloodPrinces
 {
@@ -45,6 +46,7 @@ constexpr float HEALER_SHORT_COST = 1000.0f;
 constexpr float MELEE_FIELD_BEHIND = 1.0f;
 constexpr float OPENING_MARGIN = 3.0f;
 constexpr float BPC_NITRO_THROWN = 20.0f;
+constexpr uint32 BPC_NITRO_THROWN_MS = 5000;
 
 constexpr float SCATTER_REACH = 28.0f;
 constexpr uint32 SCATTER_LAG_MS = 250;
@@ -627,7 +629,8 @@ char const* GetBpcNitroWalk(PlayerbotAI* botAI)
 
     auto const itr = st->stands.find(bot->GetGUID());
     if (itr != st->stands.end() && itr->second.kind == StandKind::Tank && itr->second.settled &&
-        !itr->second.parked && bot->GetExactDist2d(itr->second.spot) > BPC_NITRO_THROWN)
+        !itr->second.parked && bot->GetExactDist2d(itr->second.spot) > BPC_NITRO_THROWN && st->landedMs &&
+        getMSTimeDiff(st->landedMs, getMSTime()) <= BPC_NITRO_THROWN_MS)
         return "thrown";
 
     return BombWalkFar(*st, bot) ? "bomb" : nullptr;

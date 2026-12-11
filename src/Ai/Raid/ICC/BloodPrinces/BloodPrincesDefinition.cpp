@@ -60,9 +60,13 @@ void DefineBloodPrinces(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom);
-    e.OwnMovement("icc bpc stand hold", Role::Any, &IsBpcHoldingStand, Family::Attack,
-                  {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name, IccBpcSoakAction::Name,
-                   "reach party member to resurrect"});
+    e.BetweenPulls(&InBpcRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("icc bpc stand hold", Role::Any, &IsBpcHoldingStand, Family::Attack,
+                                     {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name,
+                                      IccBpcSoakAction::Name, "reach party member to resurrect"});
+                   });
     e.OwnMovement("icc bpc tank hold", Role::Any, &IsBpcHoldingTankStand, Family::Attack,
                   {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name,
                    IccBpcNucleusAction::Name});

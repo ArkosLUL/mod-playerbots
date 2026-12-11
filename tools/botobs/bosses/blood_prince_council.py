@@ -111,8 +111,8 @@ What the generic views miss here:
 - **`bpc.kheal` is a healer's pick in Keleseth's phase**: `focus` while it heals his holder (under 3
   Shadow Resonance stacks and under the almost-full mark), `other` while somebody in reach is lower and
   under the medium mark, `none` otherwise.
-- **`bpc.nitro` is a Nitro Boosts use**, one row per use: `thrown` (a prince's owner walking back from
-  more than 20 yd off its spot, once it had stood there) or `bomb` (a bomb duty bot more than 10 yd
+- **`bpc.nitro` is a Nitro Boosts use**, one row per use: `thrown` (a prince's owner more than 20 yd
+  off its spot, once it had stood there, within 5 s of a bomb landing) or `bomb` (a bomb duty bot more than 10 yd
   beyond its shot reach within 7 s of the bomb's landing).
 - **`bpc.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: Keleseth's tank
   through his empowered Shadow Lance, any tank under 40%. `bpc.humancall` is a call to a human tank.
@@ -1589,7 +1589,6 @@ def guide_prison(trace: Trace):
 
 
 def prince_victims(trace: Trace) -> dict[int, list[int]]:
-    """Per prince bit, its victim in each snapshot that sampled it with one."""
     bits = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
     out: dict[int, list[int]] = collections.defaultdict(list)
     for shot in frames(trace):
