@@ -13,13 +13,17 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Item.h"
+#include "ItemTemplate.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "PutricideDodge.h"
 #include "PutricideStands.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -35,6 +39,9 @@ constexpr float PASS_HEALTH_PCT = 50.0f;
 constexpr uint32 SEARCHER_TICKS = 2;
 constexpr int32 PASS_MIN_LEFT_MS = 3000;
 constexpr float PASS_TOUCH = 1.5f;
+constexpr float SOULSTONE_REACH = 28.0f;
+constexpr uint32 SOULSTONE_ITEMS[] = {5232, 16892, 16893, 16895, 16896, 22116, 36895};
+constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
 
 uint32 PlagueTick(Player* carrier, Creature* boss)
 {
@@ -73,6 +80,99 @@ std::vector<Player*> OthersNear(Player* bot, float radius)
 
     return out;
 }
+
+Player* FindIn(std::vector<Player*> const& members, ObjectGuid guid)
+{
+    auto const itr = std::find_if(members.begin(), members.end(),
+                                  [guid](Player* member) { return member->GetGUID() == guid; });
+    return itr != members.end() ? *itr : nullptr;
+}
+
+bool HasSoulstone(Unit* unit)
+{
+    return std::any_of(std::begin(SOULSTONE_AURAS), std::end(SOULSTONE_AURAS),
+                       [unit](uint32 spellId) { return unit->HasAura(spellId); });
+}
+
+bool StoneWay(PpState const& st, Player* carrier)
+{
+    ObjectGuid const guid = carrier->GetGUID();
+    return sPlayerbotAIConfig.IccPutricideSoulstone && !IsTankPlayer(carrier) && !st.mutated.count(guid) &&
+           !IsAnchoredCarrier(st, carrier) && guid != st.driver.Get() && guid != st.waiter.Get();
+}
+
+bool Stoned(PpState const& st, Player* carrier) { return StoneWay(st, carrier) && HasSoulstone(carrier); }
+
+bool StoneReady(Player* warlock)
+{
+    for (uint32 itemId : SOULSTONE_ITEMS)
+    {
+        Item* stone = warlock->GetItemByEntry(itemId);
+        int32 const spellId = stone ? stone->GetTemplate()->Spells[0].SpellId : 0;
+        if (spellId > 0 && !warlock->GetSpellHistory()->HasCooldown(static_cast<uint32>(spellId), itemId))
+            return true;
+    }
+
+    return false;
+}
+
+bool StonerFits(Player* member, Player* carrier)
+{
+    return member->IsAlive() && member->getClass() == CLASS_WARLOCK && IsDutyBot(member) &&
+           !RiddenAbomination(member) && member->GetExactDist2d(carrier) <= SOULSTONE_REACH &&
+           member->IsWithinLOSInMap(carrier) && StoneReady(member);
+}
+}
+
+void UpdateStoners(PpState& st, std::vector<Player*> const& members)
+{
+    for (auto itr = st.stoner.begin(); itr != st.stoner.end();)
+    {
+        bool const carrier = std::find(st.carriers.begin(), st.carriers.end(), itr->first) != st.carriers.end();
+        itr = carrier ? std::next(itr) : st.stoner.erase(itr);
+    }
+
+    for (ObjectGuid const& guid : st.carriers)
+    {
+        Player* carrier = FindIn(members, guid);
+        if (!carrier || !StoneWay(st, carrier) || HasSoulstone(carrier))
+        {
+            st.stoner.erase(guid);
+            continue;
+        }
+
+        auto const held = st.stoner.find(guid);
+        Player* kept = held != st.stoner.end() ? FindIn(members, held->second) : nullptr;
+        if (kept && StonerFits(kept, carrier))
+            continue;
+
+        Player* pick = nullptr;
+        for (Player* member : members)
+            if (StonerFits(member, carrier) &&
+                (!pick || member->GetExactDist2d(carrier) < pick->GetExactDist2d(carrier)))
+                pick = member;
+
+        if (pick)
+            st.stoner[guid] = pick->GetGUID();
+        else
+            st.stoner.erase(guid);
+    }
+}
+
+Player* GetPpSoulstoneTarget(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive())
+        return nullptr;
+
+    for (auto const& [carrierGuid, stonerGuid] : st->stoner)
+        if (stonerGuid == bot->GetGUID())
+            if (Player* carrier = MemberOf(bot, carrierGuid))
+                if (!HasSoulstone(carrier))
+                    return carrier;
+
+    return nullptr;
 }
 
 void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& members)
@@ -91,7 +191,8 @@ void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& me
             if (member->GetGUID() == guid)
                 carrier = member;
 
-        if (!carrier || !IsDutyBot(carrier) || PlagueTick(carrier, boss) < RECEIVER_ELECT_TICK)
+        if (!carrier || !IsDutyBot(carrier) || PlagueTick(carrier, boss) < RECEIVER_ELECT_TICK ||
+            Stoned(st, carrier))
         {
             st.receiver.erase(guid);
             continue;
@@ -185,9 +286,13 @@ bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
     if (IsAnchoredCarrier(*st, bot))
         return false;
 
+    bool const stoned = Stoned(*st, bot);
+    if (stoned)
+        branch = "stoned";
+
     auto const held = st->receiver.find(bot->GetGUID());
     Player* receiver = held != st->receiver.end() ? MemberOf(bot, held->second) : nullptr;
-    if (receiver && PassDue(bot, boss))
+    if (receiver && !stoned && PassDue(bot, boss))
     {
         float const distance = receiver->GetExactDist2d(bot);
         if (distance <= PASS_TOUCH)
@@ -222,7 +327,7 @@ bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
     if (spot == Position())
         return false;
 
-    branch = "clear";
+    branch = stoned ? "stoned" : "clear";
     return true;
 }
 }

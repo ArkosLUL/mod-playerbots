@@ -107,6 +107,34 @@ public:
     static constexpr char const* Name = "icc putricide target";
 
     IccPutricideTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccPutricide::GetPpTarget) {}
+    bool IsActive() override;
+};
+
+class IccPutricideCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide cover";
+
+    IccPutricideCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideHolderHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide holder heal";
+
+    IccPutricideHolderHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideSoulstoneTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide soulstone";
+
+    IccPutricideSoulstoneTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
 };
 
 class IccPutricideStandTrigger : public Trigger

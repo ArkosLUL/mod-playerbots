@@ -11,12 +11,15 @@
 #include "Position.h"
 #include "PutricideAbomination.h"
 #include "PutricideCommon.h"
+#include "PutricideCovers.h"
 #include "PutricideDodge.h"
+#include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
 #include "PutricideTanks.h"
+#include "TemporarySummon.h"
 
 using namespace IccPutricide;
 
@@ -67,3 +70,20 @@ bool IccPutricideStandTrigger::IsActive()
     Position spot;
     return GetPpStandWalk(botAI, spot);
 }
+
+bool IccPutricideTargetTrigger::IsActive()
+{
+    Creature* ooze = GetPpPetShare(botAI);
+    if (!ooze)
+        return IccDirectTargetTrigger::IsActive();
+
+    Guardian* pet = bot->GetGuardianPet();
+    Unit* pick = GetPpTarget(botAI);
+    return (pet && pet->GetVictim() != ooze) || (pick && AI_VALUE(Unit*, "current target") != pick);
+}
+
+bool IccPutricideCoverTrigger::IsActive() { return GetPpCover(botAI) != RaidCover::None; }
+
+bool IccPutricideHolderHealTrigger::IsActive() { return GetPpHolderHeal(botAI) != nullptr; }
+
+bool IccPutricideSoulstoneTrigger::IsActive() { return GetPpSoulstoneTarget(botAI) != nullptr; }

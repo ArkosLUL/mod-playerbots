@@ -30,6 +30,9 @@ namespace
 constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
+constexpr float RESERVE_CAP = 10.0f;
+constexpr float RESERVE_KEEP = 5.0f;
+constexpr uint32 RESERVE_HUNGRY_ENERGY = 45;
 
 bool DriverCandidate(Player* member, PpState const& st, Unit* victim)
 {
@@ -119,7 +122,7 @@ void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& membe
     st.driver = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
-void UpdateEating(PpState& st)
+void UpdateEating(PpState& st, Creature* boss)
 {
     if (st.driver.Get().IsEmpty())
     {
@@ -129,13 +132,26 @@ void UpdateEating(PpState& st)
 
     bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
                                    [&st](Puddle const& puddle) { return puddle.guid == st.eating; });
-    if (alive)
+    if (alive && !st.reserve.count(st.eating))
         return;
 
     st.eating.Clear();
     float best = 0.0f;
     for (Puddle const& puddle : st.puddles)
-        if (st.eating.IsEmpty() || puddle.radius < best)
+        if (!st.reserve.count(puddle.guid) && (st.eating.IsEmpty() || puddle.radius < best))
+        {
+            st.eating = puddle.guid;
+            best = puddle.radius;
+        }
+
+    if (!st.eating.IsEmpty())
+        return;
+
+    Creature* abo = st.abomination.IsEmpty() ? nullptr : boss->GetMap()->GetCreature(st.abomination);
+    bool const hungry = abo && abo->GetPower(POWER_ENERGY) < RESERVE_HUNGRY_ENERGY;
+    for (Puddle const& puddle : st.puddles)
+        if (st.reserve.count(puddle.guid) && puddle.radius > (hungry ? RESERVE_KEEP : RESERVE_CAP) &&
+            (st.eating.IsEmpty() || puddle.radius > best))
         {
             st.eating = puddle.guid;
             best = puddle.radius;

@@ -11,7 +11,9 @@
 
 #include "Creature.h"
 #include "Map.h"
+#include "PetAI.h"
 #include "Player.h"
+#include "TemporarySummon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 
@@ -28,7 +30,7 @@ constexpr float FEIGN_REACH = 12.0f;
 bool StackRole(PpState const& st, Player* bot)
 {
     if (!bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) || KiteCloud(st, bot) ||
-        IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get())
+        IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get() || bot->GetGUID() == st.waiter.Get())
         return false;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
@@ -138,6 +140,32 @@ bool IsPpStacking(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     return st && StackDuty(*st, botAI->GetBot());
+}
+
+Creature* GetPpPetShare(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive() || !IsDutyBot(bot) || RiddenAbomination(bot) ||
+        (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_WARLOCK))
+        return nullptr;
+
+    Guardian* pet = bot->GetGuardianPet();
+    if (!pet || !pet->IsAlive() || pet->GetReactState() == REACT_PASSIVE || pet->GetEntry() == ENTRY_IMP)
+        return nullptr;
+
+    Creature* pick = nullptr;
+    for (Add const& add : st->oozes)
+    {
+        Creature* ooze = add.victim.IsEmpty() ? nullptr : bot->GetMap()->GetCreature(add.guid);
+        if (!ooze || !ooze->IsAlive() || !bot->IsValidAttackTarget(ooze))
+            continue;
+
+        if (!pick || pet->GetExactDist2d(ooze) < pet->GetExactDist2d(pick))
+            pick = ooze;
+    }
+
+    return pick;
 }
 
 uint32 GetPpFeignSpell(PlayerbotAI* botAI)

@@ -109,6 +109,7 @@ public:
     bool Enabled;
     bool DisabledWithoutRealPlayer;
     bool EnableICCBuffs;
+    bool IccPutricideSoulstone;
     bool AllowAccountBots, AllowGuildBots, AllowTrustedAccountBots;
     bool RandomBotGuildNearby, RandomBotInvitePlayer, InviteChat;
     uint32 GlobalCoolDown, ReactDelay, MaxWaitForMove, DisableMoveSplinePath, MaxMovementSearchTime, ExpireActionTime,

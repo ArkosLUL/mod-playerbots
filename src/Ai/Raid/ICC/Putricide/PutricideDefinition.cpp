@@ -86,6 +86,8 @@ void DefinePutricide(EncounterBuilder& e)
     e.Node<IccPutricideFeignTrigger, IccPutricideFeignAction>(ACTION_EMERGENCY + 5);
     e.Node<IccPutricideHandTrigger, IccPutricideHandAction>(ACTION_RAID + 12);
     e.Node<IccPutricideSwapTrigger, IccPutricideSwapAction>(ACTION_RAID + 11);
+    e.Node<IccPutricideCoverTrigger, IccPutricideCastCoverAction>(ACTION_RAID + 10.5f);
+    e.Node<IccPutricideSoulstoneTrigger, IccPutricideSoulstoneAction>(ACTION_RAID + 10.4f);
     e.Node<IccPutricideTankDefensiveTrigger, IccPutricideCastTankDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccPutricideKiteTrigger, IccPutricideKiteAction>(ACTION_RAID + 9, EncounterRow::Mover);
     e.Node<IccPutricidePlagueTrigger, IccPutricidePlagueAction>(ACTION_RAID + 8, EncounterRow::Mover);
@@ -93,6 +95,7 @@ void DefinePutricide(EncounterBuilder& e)
     e.Node<IccPutricideAbominationTrigger, IccPutricideAbominationAction>(ACTION_RAID + 6, EncounterRow::Mover);
     e.Node<IccPutricideBrakeTrigger, IccPutricideBrakeStopAction>(ACTION_RAID + 5);
     e.Node<IccPutricideTargetTrigger, IccPutricideTargetAction>(ACTION_RAID + 4);
+    e.Node<IccPutricideHolderHealTrigger, IccPutricideHolderHealAction>(ACTION_RAID + 3.2f);
     e.Node<IccPutricideStandTrigger, IccPutricideStandAction>(ACTION_RAID + 3, EncounterRow::Mover);
 
     e.LiveMultiplier<IccPutricideBrakeMultiplier>(Family::Spell | Family::Melee);
@@ -114,6 +117,7 @@ void DefinePutricide(EncounterBuilder& e)
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc putricide avoid aoe", Role::Any, &IsPpLive, Family::AvoidAoe);
     e.Block("icc putricide taunts", Role::Any, &IsPpLive, Family::Taunt);
+    e.Block("icc putricide raid cover hold", Role::Any, &IsPpLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc putricide tank form", Role::Tank, &IsPpLive, 0, {"caster form"});
     e.Block("icc putricide tank defensive hold", Role::Tank, &IsPpTankDefensiveHeld, 0, HeldTankDefensiveNames());
 

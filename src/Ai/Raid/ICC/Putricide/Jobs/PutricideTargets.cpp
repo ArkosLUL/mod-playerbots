@@ -184,6 +184,9 @@ void UpdateBrake(PpState& st, Player* bot, Creature* boss)
 {
     bool hold = false;
     Unit* holder = boss->GetVictim();
+    if (!holder)
+        holder = MemberOf(bot, st.waiter.Get());
+
     if (IsDutyBot(bot) && !PlayerbotAI::IsHeal(bot) && holder && holder != bot && !RiddenAbomination(bot))
     {
         float const top = boss->GetThreatMgr().GetThreat(holder);

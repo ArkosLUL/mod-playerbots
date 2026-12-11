@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 #include "Creature.h"
 #include "CreatureAI.h"
@@ -19,7 +20,9 @@
 #include "Playerbots.h"
 #include "PutricideAbomination.h"
 #include "PutricideCommon.h"
+#include "PutricideCovers.h"
 #include "PutricideDodge.h"
+#include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
@@ -27,6 +30,8 @@
 #include "PutricideState.h"
 #include "PutricideTanks.h"
 #include "PutricideTargets.h"
+#include "RaidCombatHelpers.h"
+#include "RaidDefensive.h"
 #include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -46,6 +51,7 @@ constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
 constexpr float MISSILE_MIN_DIST = 5.0f;
 constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
+constexpr float STACK_NITRO_FROM = 15.0f;
 
 uint32 SpitRecoveryMs(Unit* abo, Unit* target, uint32 spitId)
 {
@@ -234,7 +240,9 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
-    EncounterHelpers::UseNitroBoosts(bot);
+    if (PpKiteWantsNitro(botAI))
+        EncounterHelpers::UseNitroBoosts(bot);
+
     if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
     {
         NoteDerived(bot, "pp.kite", "locked");
@@ -276,7 +284,13 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
+        return false;
+
+    if (bot->GetExactDist2d(spot) >= STACK_NITRO_FROM)
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return true;
 }
 
 bool IccPutricideAbominationAction::Execute(Event /*event*/)
@@ -397,6 +411,54 @@ bool IccPutricideBrakeStopAction::Execute(Event /*event*/)
     }
 
     return stopped;
+}
+
+bool IccPutricideTargetAction::Execute(Event event)
+{
+    Creature* ooze = GetPpPetShare(botAI);
+    if (!ooze)
+        return IccDirectAttackAction::Execute(event);
+
+    EncounterHelpers::CommandPetAttack(botAI, ooze);
+    Unit* pick = GetPpTarget(botAI);
+    if (!pick || AI_VALUE(Unit*, "current target") == pick)
+        return false;
+
+    return Attack(pick);
+}
+
+bool IccPutricideCastCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetPpCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
+bool IccPutricideHolderHealAction::Execute(Event /*event*/)
+{
+    Player* holder = GetPpHolderHeal(botAI);
+    return holder && CastRaidThroughputHeal(botAI, holder);
+}
+
+bool IccPutricideSoulstoneAction::Execute(Event /*event*/)
+{
+    Player* carrier = GetPpSoulstoneTarget(botAI);
+    std::vector<Item*> const items = AI_VALUE2(std::vector<Item*>, "inventory items", "soulstone");
+    if (!carrier || items.empty())
+        return false;
+
+    bot->SetSelection(carrier->GetGUID());
+    return UseItem(items.front(), ObjectGuid::Empty, nullptr, carrier);
 }
 
 bool IccPutricideStandAction::Execute(Event /*event*/)

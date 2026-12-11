@@ -19,10 +19,12 @@ namespace IccPutricide
 RaidBurstWindow IccPutricideBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& GetPpOpenerBosses(PlayerbotAI* botAI);
 uint8 IccPutricideResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IccPutricideShadowWantsMastery(PlayerbotAI* botAI);
 }
 
 using IccPutricide::GetPpOpenerBosses;
 using IccPutricide::IccPutricideBurstWindow;
 using IccPutricide::IccPutricideResistSchools;
+using IccPutricide::IccPutricideShadowWantsMastery;
 
 #endif

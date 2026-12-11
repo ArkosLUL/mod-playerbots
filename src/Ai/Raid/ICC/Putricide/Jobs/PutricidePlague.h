@@ -13,6 +13,8 @@
 
 namespace IccPutricide
 {
+void UpdateStoners(PpState& st, std::vector<Player*> const& members);
+Player* GetPpSoulstoneTarget(PlayerbotAI* botAI);
 void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& members);
 bool PassDue(Player* carrier, Creature* boss);
 Player* ReceiveFrom(PpState const& st, Player* bot, Creature* boss);

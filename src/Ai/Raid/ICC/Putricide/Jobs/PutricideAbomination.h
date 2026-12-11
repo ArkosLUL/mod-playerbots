@@ -37,7 +37,7 @@ struct PpAbomPlan
 };
 
 void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& members);
-void UpdateEating(PpState& st);
+void UpdateEating(PpState& st, Creature* boss);
 
 bool IsPpDriver(PlayerbotAI* botAI);
 bool IsPpDriving(PlayerbotAI* botAI);

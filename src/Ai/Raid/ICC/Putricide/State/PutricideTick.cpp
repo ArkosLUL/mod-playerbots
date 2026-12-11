@@ -21,6 +21,8 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PutricideAbomination.h"
+#include "PutricideCovers.h"
+#include "PutricideHeals.h"
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
@@ -188,12 +190,15 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
 
     std::vector<Player*> const members = MembersOnMap(bot);
     UpdateGate(st, IsHeroic(bot), now);
-    UpdateSpot(st, boss);
+    UpdateHolder(st, boss, now);
+    UpdateWaiter(st, members);
+    UpdateSpot(st, boss, now);
     AssignSlots(st, members, now);
     UpdateDriver(st, boss, members);
-    UpdateEating(st);
+    UpdateEating(st, boss);
+    UpdateStoners(st, members);
     UpdateReceivers(st, boss, members);
-    UpdateHolder(st, boss, now);
+    UpdateCovers(st, boss, members);
     UpdateRings(st, boss);
 }
 
@@ -207,13 +212,17 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
     {
         PpAbomPlan plan;
         GetPpAbomPlan(botAI, plan);
-        NoteDerived(bot, "pp.abom",
-                    plan.target ? std::string(PpAbomDutyName(plan.duty)) + " " + DescribeGuid(plan.target)
-                                : PpAbomDutyName(plan.duty));
+        bool const draw = plan.duty == PpAbomDuty::Eat && plan.target && st.reserve.count(plan.target->GetGUID());
+        char const* duty = draw ? "draw" : PpAbomDutyName(plan.duty);
+        NoteDerived(bot, "pp.abom", plan.target ? std::string(duty) + " " + DescribeGuid(plan.target) : duty);
     }
 
     Player* victim = StackDuty(st, bot) ? StackVictim(st, bot) : nullptr;
     NoteDerived(bot, "pp.stack", DescribeGuid(victim));
+    if (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_WARLOCK)
+        NoteDerived(bot, "pp.pet", DescribeGuid(GetPpPetShare(botAI)));
+    if (IcecrownHelpers::IsHealer(bot))
+        NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHolderHeal(botAI)));
 
     Position spot;
     char const* branch = IsCarrier(st, bot) ? "hold" : "none";

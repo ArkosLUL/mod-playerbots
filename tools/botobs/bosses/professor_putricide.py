@@ -31,16 +31,24 @@ What the generic views miss here:
 - **`pp.kite` is per bloated bot**, the branch of each leg: `away` (straight from the cloud), `wall`
   (clamped to the kite disk's edge), `cross` (through a hazard), `none`, `locked` (the walk was refused).
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
-  Ooze), `eat <puddle>`, `slash <unit>`, `exit` (a riding tank leaving to pick him up), `none`. A damage
-  dealer drives when no bot tank is free.
+  Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
+  `slash <unit>`, `exit` (a riding tank leaving to pick him up), `none`. A damage dealer drives when no bot
+  tank is free.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
   model leaves it after one application, in steps of 5; under 25 it is passed over. `pp.brake` holds the
-  bots past 90% of the holder's threat.
+  bots past 90% of the holder's threat, or of `pp.waiter`'s while he has no target: the tank that last held
+  him, waiting for him in phase 3.
 - **`pp.plague` is per bot**: a carrier's `hold`, `clear` (stepping off everyone), `pass` (walking onto its
-  receiver); `receive`, a receiver walking onto a carrier that can't walk (his holder, the rooted ooze
-  victim, a rider); `none`. `pp.receiver` is keyed on the carrier, its value the receiver.
+  receiver), `stoned` (soulstoned under `Playerbots.IccPutricideSoulstone`: keeping clear, never passing);
+  `receive`, a receiver walking onto a carrier that can't walk (his holder, the rooted ooze victim, a
+  rider); `none`. `pp.receiver` is keyed on the carrier, its value the receiver; `pp.stoner` is keyed on
+  the carrier, its value the warlock bot due to soulstone it.
+- **`pp.cover` is the paladin dealt a raid cover**, its value 1 Aura Mastery, 2 Divine Sacrifice: one
+  before each Ooze Eruption, then in phase 3 three Divine Sacrifices to one Aura Mastery from 3 Mutated
+  Plague stacks. `pp.healfirst` is per healer, the plague holder it heals first; `pp.pet` per hunter or
+  warlock, the chasing ooze its pet is sent on.
 - **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (melee off
   a cloud about to re-pick) or `carrier`; branch `move`, `tight` or `cross`; `hold`, `<hazard> none`,
   `<hazard> locked`, `pinned`.
@@ -68,8 +76,10 @@ What the generic views miss here:
   with none: healers past heal distance (38.5 yd) of the player he hits, read off his snapshot target, and
   the share of it held by `pp.stay`.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16 from
-  22.5 degrees in steps of 45, 18 the green side 16 yd east. Phases 1-2 start on 18 and go back to it once
-  clear; phase 3 starts on 13 (top left) and steps counterclockwise round the 16 yd ring.
+  22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5. Phase 1
+  opens on 20 until the first puddles land, then goes to 18, the green side, and back to it once clear,
+  stepping along the wall ring while it is fouled; phase 3 waits on 30, the wall opposite his table, then
+  steps counterclockwise round the 16 yd ring from 16.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
@@ -84,7 +94,9 @@ What the generic views miss here:
   bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
   Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
-  hunter fails only with no Feign Death in the 30 s before it.
+  hunter fails only with no Feign Death in the 30 s before it. Covers read the Divine Guardian aura and the
+  paladins' casts, Nitro Boosts its speed aura against the bot's last accepted walk, the phase 3 wait his
+  snapshot before his first phase 3 swing.
 """
 from __future__ import annotations
 
@@ -107,7 +119,7 @@ from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # no
 ENCOUNTER = "professor-putricide"
 TITLE = "Professor Putricide"
 HEROIC = (2, 3)
-HEROIC_ONLY = {"pp.receiver"}
+HEROIC_ONLY = {"pp.receiver", "pp.stoner"}
 ADHESIVE = (70447, 72836, 72837, 72838)
 GASEOUS_BLOAT = (70672, 72455, 72832, 72833)
 MUTATED_PLAGUE = (72451, 72463, 72671, 72672)
@@ -125,7 +137,7 @@ BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
 KITE_BRANCHES = ("away", "wall", "cross", "none", "locked")
 SWAP_KINDS = ("take", "share", "back", "pickup")
-PLAGUE_BRANCHES = ("hold", "clear", "pass")
+PLAGUE_BRANCHES = ("hold", "clear", "pass", "stoned")
 SHARE_FLOOR = 25
 GROUP_SLOTS = 19
 GROUP_STEP_DEG = 22.5
@@ -159,6 +171,14 @@ FEIGN_COOLDOWN_MS = 30000
 TAUNTS = (355, 6795, 56222, 62124)
 CLASS_PALADIN = 2
 CLASS_HUNTER = 3
+CLASS_WARLOCK = 9
+DIVINE_GUARDIAN = (70940,)
+DIVINE_SACRIFICE = (64205,)
+AURA_MASTERY = (31821,)
+SOULSTONE = (20707, 20762, 20763, 20764, 20765, 27239, 47883)
+NITRO = 54861
+NITRO_WALKS = ("kite", "stack")
+NITRO_SLACK_MS = 500
 ROOM_CENTRE = (4356.64, 3211.78)
 TABLE = (4356.19, 3262.90)
 GATE_HOLDS = ("1", "2")
@@ -173,8 +193,15 @@ GREEN_SIDE_YD = 8.0
 GREEN_SHARE_PCT = 50
 RING_FIRST = 10
 RING_SPOTS = 8
-ROUTE_FIRST = 13
+P3_WAIT_SPOT = 30
+WAIT_RING_BEFORE = 15
 ROUTE_STEPS = (1, 2, 3)
+WALL_YD = 24.0
+WALL_SHARE_PCT = 50
+P3_WAIT_YD = 60.0
+ERUPTION_COVER_PCT = 50
+P3_COVER_STACKS = 3
+PET_SHARE_PCT = 50
 ROUTE_SLACK_MS = 500
 SHARE_TAUNT_SLACK_MS = 500
 RECEIVER_SHARE_PCT = 80
@@ -1173,6 +1200,10 @@ def ring_step(before: int, after: int) -> int | None:
     return (after - before) % RING_SPOTS
 
 
+def route_step(before: int, after: int) -> int | None:
+    return ring_step(WAIT_RING_BEFORE if before == P3_WAIT_SPOT else before, after)
+
+
 def guide_route(trace: Trace) -> tuple[str, str]:
     third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
     if third is None:
@@ -1181,12 +1212,149 @@ def guide_route(trace: Trace) -> tuple[str, str]:
              if stop > third + ROUTE_SLACK_MS and value.isdigit()]
     if not spots:
         return "FAIL", "no spot after phase 3"
-    first = ring_step(ROUTE_FIRST, spots[0])
     moves = list(zip(spots, spots[1:]))
-    ccw = sum(1 for before, after in moves if (ring_step(before, after) or 0) in ROUTE_STEPS)
-    good = first is not None and (first == 0 or first in ROUTE_STEPS) and ccw == len(moves)
+    ccw = sum(1 for before, after in moves if (route_step(before, after) or 0) in ROUTE_STEPS)
+    good = (spots[0] == P3_WAIT_SPOT or route_step(P3_WAIT_SPOT, spots[0]) in ROUTE_STEPS) and ccw == len(moves)
     return ("pass" if good else "FAIL"), \
         f"started on spot {spots[0]}, {ccw} of {len(moves)} move(s) counterclockwise on the 16 yd ring"
+
+
+def guide_wall_puddle(trace: Trace) -> tuple[str, str]:
+    first = next(((rec["t"], [row for row in rec.get("u", []) if trace.entries.get(row[0]) == PUDDLE])
+                  for rec in trace.of("snap") if rec["t"] >= 0
+                  and any(trace.entries.get(row[0]) == PUDDLE for row in rec.get("u", []))), None)
+    if first is None:
+        return "n/a", "no puddle seen"
+    when, rows = first
+    yards = min(math.dist(row[1:3], ROOM_CENTRE) for row in rows)
+    draws = sum(1 for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")).startswith("draw "))
+    return ("pass" if yards >= WALL_YD else "FAIL"), \
+        f"first puddle(s) at {clock(when)}, {yards:.0f} yd off the middle; {draws} reserve draw(s)"
+
+
+def guide_wall_drag(trace: Trace) -> tuple[str, str]:
+    stop = p1_p2_end(trace)
+    near = total = 0
+    for rec in trace.of("snap"):
+        if not 0 <= rec["t"] < stop:
+            continue
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) == PUTRICIDE:
+                total += 1
+                near += math.dist(row[1:3], ROOM_CENTRE) >= WALL_YD
+    if not total:
+        return "n/a", "no snapshot of him in phases 1-2"
+    share = 100 * near // total
+    return ("pass" if share >= WALL_SHARE_PCT else "FAIL"), \
+        f"{share}% of phases 1-2 at least {WALL_YD:.0f} yd off the middle"
+
+
+def guide_p3_wait(trace: Trace) -> tuple[str, str]:
+    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
+    if third is None:
+        return "n/a", "no phase 3"
+    swing = next((rec["t"] for rec in trace.of("dmg") if rec["t"] >= third and rec.get("sp") == MELEE
+                  and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
+    if swing is None:
+        return "n/a", "no swing of his in phase 3"
+    boss = next((row for guid, row in rows_before(trace)(swing).items() if trace.entries.get(guid) == PUTRICIDE),
+                None)
+    if boss is None:
+        return "n/a", "no snapshot of him before his first phase 3 swing"
+    yards = math.dist(boss[1:3], TABLE)
+    return ("pass" if yards >= P3_WAIT_YD else "FAIL"), \
+        f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table"
+
+
+def guide_eruption_cover(trace: Trace) -> tuple[str, str]:
+    if not bot_class(trace, CLASS_PALADIN):
+        return "n/a", "no paladin bot"
+    eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION]
+    if not eruptions:
+        return "n/a", "no Ooze Eruption"
+    guards = aura_windows(trace, DIVINE_GUARDIAN)
+    covered = sum(1 for burst in eruptions if any(row["start"] <= burst["when"] <= row["stop"] for row in guards))
+    share = 100 * covered // len(eruptions)
+    return ("pass" if share >= ERUPTION_COVER_PCT else "FAIL"), \
+        f"{covered} of {len(eruptions)} eruption(s) under Divine Guardian"
+
+
+def guide_p3_covers(trace: Trace) -> tuple[str, str]:
+    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
+    if third is None:
+        return "n/a", "no phase 3"
+    if not bot_class(trace, CLASS_PALADIN):
+        return "n/a", "no paladin bot"
+    hot = next((rec["t"] for rec in trace.of("aura") if rec["t"] >= third and rec.get("sp") in MUTATED_PLAGUE
+                and not rec.get("r") and (rec.get("st") or 1) >= P3_COVER_STACKS), None)
+    if hot is None:
+        return "n/a", f"Mutated Plague never reached {P3_COVER_STACKS} stacks"
+    casts = [rec.get("sp") for rec in trace.of("cast")
+             if rec["t"] >= hot and rec.get("sp") in DIVINE_SACRIFICE + AURA_MASTERY]
+    sacrifices = sum(1 for spell in casts if spell in DIVINE_SACRIFICE)
+    return ("pass" if casts else "FAIL"), \
+        (f"from {P3_COVER_STACKS} stacks at {clock(hot)}: Divine Sacrifice {sacrifices}, "
+         f"Aura Mastery {len(casts) - sacrifices}")
+
+
+def guide_holder_heal(trace: Trace) -> tuple[str, str]:
+    holders = aura_windows(trace, MUTATED_PLAGUE)
+    if not holders:
+        return "n/a", "no Mutated Plague landed"
+    died = sum(1 for row in holders if row["died"])
+    healers = {rec["g"] for rec in notes(trace, "pp.healfirst") if str(rec.get("txt", "")) not in ("", "0")}
+    return ("pass" if not died else "FAIL"), \
+        f"{died} of {len(holders)} holding(s) ended in a death; {len(healers)} healer(s) put a holder first"
+
+
+def guide_pets(trace: Trace) -> tuple[str, str]:
+    if not bot_class(trace, CLASS_HUNTER) | bot_class(trace, CLASS_WARLOCK):
+        return "n/a", "no hunter or warlock bot"
+    eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION]
+    if not eruptions:
+        return "n/a", "no Ooze Eruption"
+    sent: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in notes(trace, "pp.pet"):
+        value = str(rec.get("txt", ""))
+        if value.isdigit() and value != "0":
+            sent[int(value)].append(rec["t"])
+    shared = sum(1 for burst in eruptions if any(when <= burst["when"] for when in sent.get(burst["source"], ())))
+    share = 100 * shared // len(eruptions)
+    return ("pass" if share >= PET_SHARE_PCT else "FAIL"), f"pets sent on {shared} of {len(eruptions)} erupting ooze(s)"
+
+
+def guide_nitro(trace: Trace) -> tuple[str, str]:
+    uses = [(rec["d"], rec["t"]) for rec in trace.of("aura")
+            if rec.get("sp") == NITRO and not rec.get("r") and rec.get("d") not in trace.humans]
+    if not uses:
+        return "n/a", "no Nitro Boosts used"
+    walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok"):
+            walks[rec["g"]].append((rec["t"], short_walk(rec.get("by"))))
+    kinds: collections.Counter = collections.Counter()
+    for guid, when in uses:
+        last = [walk for at, walk in walks.get(guid, ()) if at <= when + NITRO_SLACK_MS]
+        kinds[last[-1] if last and last[-1] in NITRO_WALKS else "other"] += 1
+    shown = ", ".join(f"{kind} {kinds[kind]}" for kind in (*NITRO_WALKS, "other") if kinds[kind])
+    return ("pass" if not kinds["other"] else "FAIL"), f"{len(uses)} use(s): {shown}"
+
+
+def guide_soulstone(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: no Unbound Plague"
+    if not notes(trace, "pp.stoner"):
+        return "n/a", "no warlock bot dealt a carrier's soulstone"
+    stones = aura_windows(trace, SOULSTONE)
+    branches = holder_spans(trace, "pp.plague", icc.pull_end(trace))
+    carriers = aura_windows(trace, UNBOUND_PLAGUE)
+    stoned = [row for row in carriers if any(stone["victim"] == row["victim"] and stone["start"] <= row["stop"]
+                                             and stone["stop"] >= row["start"] for stone in stones)]
+    passed = sum(1 for row in stoned if any(value == "pass" and row["start"] <= start <= row["stop"]
+                                            for value, start, _ in branches.get(row["victim"], [])))
+    died = sum(1 for row in stoned if row["died"])
+    return ("pass" if stoned and not passed else "FAIL"), \
+        f"{len(stoned)} of {len(carriers)} carrier(s) soulstoned, {passed} passed it on, {died} died"
 
 
 def bot_class(trace: Trace, cls: int) -> set[int]:
@@ -1266,13 +1434,24 @@ GUIDE = (
     ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 80% and 35%", guide_gate),
     ("abomination rides", f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3",
      guide_ride),
+    ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
     ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("tanked on the green side", f"{GREEN_SHARE_PCT}%+ of phases 1-2 east of the middle", guide_green_side),
-    ("phase 3 counterclockwise", "starts top left, every move counterclockwise", guide_route),
+    ("dragged along the walls", f"{WALL_SHARE_PCT}%+ of phases 1-2 {WALL_YD:.0f}+ yd off the middle",
+     guide_wall_drag),
+    ("phase 3 far from the table", f"his first phase 3 swing {P3_WAIT_YD:.0f}+ yd from his table", guide_p3_wait),
+    ("phase 3 counterclockwise", "starts opposite his table, every move counterclockwise", guide_route),
+    ("Divine Sacrifice on eruptions", f"{ERUPTION_COVER_PCT}%+ of eruptions under Divine Guardian",
+     guide_eruption_cover),
+    ("phase 3 covers in turn", f"a cover cast once his plague reaches {P3_COVER_STACKS} stacks", guide_p3_covers),
+    ("plague holders healed", "no Mutated Plague holding ends in a death", guide_holder_heal),
+    ("pets share the eruption", f"pets sent on {PET_SHARE_PCT}%+ of erupting oozes", guide_pets),
+    ("Nitro on kites and stacks", "every Nitro Boosts use on a kite or a stack walk", guide_nitro),
     ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
     ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
+    ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),
 )
 
 

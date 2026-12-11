@@ -14,6 +14,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "PutricideCommon.h"
+#include "RaidDefensive.h"
 #include "RaidObs.h"
 
 class Aura;
@@ -110,9 +111,20 @@ struct PpState
     bool arrived = false;
     RaidObs::ObsValue<bool> rings{"pp.rings"};
     bool routeStarted = false;
+    uint32 openingEndMs = 0;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
     ObjectGuid eating;
+    std::unordered_set<ObjectGuid> reserve;
+    ObjectGuid lastTank;
+    RaidObs::ObsValue<ObjectGuid> waiter{"pp.waiter"};
+    RaidObs::ObsGuidMap<RaidCover> cover{"pp.cover"};
+    ObjectGuid coverOoze;
+    ObjectGuid coverVictim;
+    ObjectGuid coveredOoze;
+    ObjectGuid coveredVictim;
+    uint8 p3Covers = 0;
+    RaidObs::ObsGuidMap<ObjectGuid> stoner{"pp.stoner"};
     RaidObs::ObsGuidMap<ObjectGuid> receiver{"pp.receiver"};
     RaidObs::ObsGuidSet brake{"pp.brake"};
     ObjectGuid holder;
