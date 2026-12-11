@@ -37,9 +37,9 @@ all answered in decisions 63-97, no lane launched yet; then the extra
 batch of every tactic a lane left out or kept different on its own judgment,
 rows in each lane's tactic table, since the user disagrees with some, in
 three parts of 10, the last ending with one line of server impossibilities):
-part 1 (Marrowgar, Deathwhisper, Saurfang, Festergut) answered in decisions
-98-104; parts 2 (Rotface, Putricide, council) and 3 (Blood-Queen, Valithria,
-Sindragosa, Lich King) open.
+parts 1 (Marrowgar, Deathwhisper, Saurfang, Festergut) and 2 (Rotface,
+Putricide, council) answered in decisions 98-114, part 3 (Blood-Queen,
+Valithria, Sindragosa, Lich King) open.
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -392,6 +392,51 @@ which rewrote them after those docs were written.
 104. **Festergut opening spots** (2026-12-11): the raid takes its spread spots
     before the pull where they lie outside his aggro range (checked first);
     the rest walk in at the pull. At 25H his 5:00 berserk decides the fight.
+105. **Rotface Big Ooze** (2026-12-11): first find why the Big Ooze reaches
+    the raid; the sheet's fixed kite arc only if our route is the cause. On
+    `f1cd37a61` its melee killed 92 at 25H (28 of 30 pulls) and 31 at 25N,
+    its first victims mostly melee, ranged and healers.
+106. **Rotface carrier freedom** (2026-12-11): Hand of Freedom on a slowed
+    Little Ooze carrier, since freeing it gets the carrier to the Big Ooze
+    sooner (read as Hand of Freedom: Hand of Protection removes no slow and
+    drops the carrier's threat, turning its ooze on the raid).
+107. **Lane skips kept, part 2** (2026-12-11): Putricide AoE taunts
+    (revisited once the soulstone setting of decision 75 shows; the lane's
+    "none in the roster" is wrong, every design has warriors), Blood-Queen's
+    clock-timed covers (her first Whirl's bolts land after the sheet's 2:10
+    Divine Sacrifice ends).
+108. **Putricide ooze target escape** (2026-12-11): the player the green ooze
+    chases uses Blink or Demonic Circle where a check shows it frees the
+    ooze's root, and Nitro Boosts to kite; the stack on that player follows.
+    On `f1cd37a61` Ooze Eruption killed 254 at 25H (28 of 30 pulls), 47 at
+    25N.
+109. **Putricide wall puddle** (2026-12-11): the raid stands so his first
+    slime puddle lands near a wall, and the abomination leaves that puddle to
+    grow as its energy reserve, as the video.
+110. **Putricide pets** (2026-12-11): hunter and warlock pets join the stack
+    on the ooze's target to share the eruption, once a check shows pets take
+    a share on our core.
+111. **Council opening spots** (2026-12-11): the raid takes its spots for the
+    first empowered Valanar phase before the pull, as decisions 70 and 104;
+    first find what the boss doc's "pre-pull stands would catch bots walking
+    through" means.
+112. **Council Keleseth tank heals** (2026-12-11): healers focus Keleseth's
+    tank early, before Dark Nuclei build up on it, a pick in the council's
+    strategy alone. On `f1cd37a61` 25H, Empowered Shadow Lance killed 182 in
+    20 of 30 pulls.
+113. **Council bomb landing** (2026-12-11): a priest's Divine Hymn after a
+    Kinetic Bomb lands, council only; Divine Sacrifice stays on the Empowered
+    Shock Vortex. Revisited later. On `f1cd37a61` 25H, landings killed 28 in
+    16 of 30 pulls.
+114. **Nitro Boosts budget** (2026-12-11): neither the video nor the sheet
+    names them, but real raids use them. Each lasts 5 s at +150% speed on a
+    3 min cooldown (55004, 54861), so a bot gets one to three a fight: find
+    each ICC fight's best uses, where the run decides a death, and keep
+    routine walks from spending them. On `f1cd37a61` bots spent a median
+    per pull of 18 at Blood-Queen (Pact walks past 12 yd), 20-23 at
+    Valithria, 26 at 25N Lich King, 6-7 at Deathwhisper, 5 at Putricide,
+    none at Marrowgar, Festergut, Rotface or the council; about three in
+    four pool members wear them.
 
 ## Facts
 
