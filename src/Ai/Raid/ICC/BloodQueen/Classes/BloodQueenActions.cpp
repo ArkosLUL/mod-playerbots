@@ -36,6 +36,7 @@ constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float BITE_REACH = 3.0f;
+constexpr float PACT_NITRO_FROM = 12.0f;
 constexpr float FEAR_WARD_REACH = 28.0f;
 
 bool RushAfter(Player* bot, bool walked, bool rush)
@@ -178,11 +179,10 @@ bool IccBqlPactAction::Execute(Event /*event*/)
 
     Position const leg = NextLeg(spot);
     float const reaim = leg.GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(leg) <= reaim)
-            return true;
-
-    return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    Position const* inFlight = WalkInFlight();
+    bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
+                        WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    return RushAfter(bot, walked, bot->GetExactDist2d(spot) > PACT_NITRO_FROM);
 }
 
 bool IccBqlCastWhirlDefensiveAction::Execute(Event /*event*/)

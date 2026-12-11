@@ -155,7 +155,8 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   its kind: each holder's cooldown matched against the Whirls ahead, 10 s after her predicted walk, then
   103 s apart at 25 and 123 s at 10 (`KeepsWhirlCover`); an Aura Mastery holder counts for Aura Mastery
   only. The class Aura Mastery and Divine Sacrifice nodes are blocked all fight.
-- **Nitro Boosts**, cast once the walk is issued: a frenzied bot's bite walk once its Frenzy would not
+- **Nitro Boosts**, cast once the walk is issued: a Pact member's walk from over 12 yd off its meeting
+  point, a frenzied bot's bite walk once its Frenzy would not
   outlast the run-speed walk by 2.5 s, the ward keeper's walk once the run to 28 yd plus 1 s would miss
   the fear, the mirror's walk back to its stand from over 15 yd off it and the main tank once Blood
   Mirror has first linked to it. Nowhere else.
@@ -318,8 +319,8 @@ main tank and its Divine Shield (on the ground and once her Whirl starts) blocke
   second Whirl anyway), the second (a second Divine Sacrifice takes the first Whirl) and one after the
   last Whirl, the Whirls covered as before. On `f1cd37a61` 0-2 of 10 Pacts per pull got one, the class
   nodes' after the last Whirl.
-- Nitro Boosts only on walks that decide a death (the ICC answers): on `f1cd37a61` bots spent 16-22 a
-  pull on Pact walks. At 25H a vampire chased a walking target 10 s into a mind control, keepers stood
+- Nitro Boosts on walks that decide a death (the ICC answers) and on Pact walks, since a fast stack
+  ends the Pact's damage (the user's call; 16-22 a pull on `f1cd37a61`). At 25H a vampire chased a walking target 10 s into a mind control, keepers stood
   30-47 yd off 1.7-2.6 s before the fear in 6 of the 8 unwarded second-fear carriers, and mirrors 33-42
   yd off at a landing handed Blood Mirror on, once with a death. None for a mirror at the main tank's
   side: on the opening walk to the tank spot boots would run it ahead, and Blood Mirror goes to whoever
@@ -449,7 +450,7 @@ bites went to a median #2 by damage done, and every redirect went on the main ta
 Whirl before Berserk still with Aura Mastery and Divine Sacrifice (on `f1cd37a61` 0-2 of 10 Pacts,
 FAIL 59 of 60), `--covers` the Whirls as before; `first vampire` PASS, the Misdirection on the
 `bql.firstvampire` player and her bite on it, ranked #1 (none on a damage dealer, bites on #1-#8);
-`nitro` PASS, no Pact or other use (16-22 Pact uses a pull); `--fear` fewer unwarded second-fear
+`nitro` PASS, no use outside a bite, keeper, mirror or Pact walk; `--fear` fewer unwarded second-fear
 carriers (8 of 50) and 25H shadows deaths (19); `--mirror` no re-link at a landing; `--pace` her health
 at Berserk lower (medians above), more 25H kills; 25N still 8 of 10 clean per design, kills no later
 (median 5:14). Still: `--mirrorheal` the `bql.mirrorhealer` healer's casts in the

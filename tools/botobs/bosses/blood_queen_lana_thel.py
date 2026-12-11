@@ -1674,8 +1674,9 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
     nitro = nitro_rows(trace)
     kinds = collections.Counter(kind for _, _, kind in nitro)
     split = ", ".join(f"{kind} {kinds[kind]}" for kind in NITRO_KINDS if kinds[kind])
-    rows.append(("nitro", "PASS" if not kinds["pact"] and not kinds["other"] else "FAIL",
-                 f"{len(nitro)} used" + (f": {split}" if split else ""), "none on a Pact or other walk"))
+    rows.append(("nitro", "PASS" if not kinds["other"] else "FAIL",
+                 f"{len(nitro)} used" + (f": {split}" if split else ""),
+                 "none outside a bite, keeper, mirror or Pact walk"))
     return rows
 
 

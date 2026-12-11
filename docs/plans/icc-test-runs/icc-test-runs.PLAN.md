@@ -435,7 +435,8 @@ which rewrote them after those docs were written.
     per pull of 18 at Blood-Queen (Pact walks past 12 yd), 20-23 at
     Valithria, 26 at 25N Lich King, 6-7 at Deathwhisper, 5 at Putricide,
     none at Marrowgar, Festergut, Rotface or the council; about three in
-    four pool members wear them.
+    four pool members wear them. Blood-Queen's Pact walks past 12 yd keep
+    them: a fast stack ends the Pact's damage.
 115. **Valithria dream speed** (2026-12-11): the dreaming paladin puts Aura
     Mastery on Crusader Aura for more flying speed, more clouds (decision
     82).

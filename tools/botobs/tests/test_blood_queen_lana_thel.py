@@ -873,7 +873,7 @@ class Guide(unittest.TestCase):
             "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
             "  (pass: 2 Pacts and the last Whirl before Berserk)\n"
             "    first vampire    n/a   no bot hunter or no bite  (pass: Misdirection on the player she bites)\n"
-            "    nitro            PASS  0 used  (pass: none on a Pact or other walk)\n"))
+            "    nitro            PASS  0 used  (pass: none outside a bite, keeper, mirror or Pact walk)\n"))
 
     def test_a_whirl_after_her_berserk_is_left_out(self):
         records = guided(lust_at=130000) + [{"t": 120000, "e": "cast", "s": QUEEN, "sp": 26662}]
@@ -930,6 +930,11 @@ class Guide(unittest.TestCase):
             (145000, AEGIS, "mirror")])
         rows = {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
         self.assertEqual(rows["nitro"], ("FAIL", "5 used: bite 1, keeper 1, mirror 1, pact 1, other 1"))
+
+    def test_a_pact_walk_boost_passes(self):
+        records = guided() + [{"t": 21000, "e": "cast", "s": SHIV, "sp": 54861, "tgt": SHIV}]
+        rows = {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
+        self.assertEqual(rows["nitro"], ("PASS", "1 used: pact 1"))
 
     def test_a_mirror_beside_the_main_tank_is_no_mirror_walk(self):
         records = guided() + [walking_tanks(2900, 2.0),

@@ -123,8 +123,8 @@ with 25 alive at 5:00, but icch21 (Crimson Hall trash at 0:53); her health at
   saved 25N A 7, B 9, C 4, 25H A 10, B 9, C 8; personals 25N A 5, B 6, C 2,
   25H A 9, B 5, C 1.
 - r10, decisions 81, 89, 114: Pact cover (`bql.pactcover`), first-vampire
-  Misdirection (`bql.firstvampire`), Nitro Boosts off the Pact walk and on
-  bite, keeper and mirror walks that decide a death; `--guide` `pact cover`,
+  Misdirection (`bql.firstvampire`), Nitro Boosts on Pact walks past 12 yd
+  (the user's call) and on bite, keeper and mirror walks that decide a death; `--guide` `pact cover`,
   `first vampire`, `nitro`. Verdict pending.
 
 **Tried and rejected:**
@@ -222,8 +222,9 @@ without a player):
   lowest-guid hunter bot and from 8 s latches the top damage dealer
   (`bql.firstvampire`); `GetBqlRedirectTank` gives that hunter the planned
   player until a vampire exists, nothing before 8 s, then the main tank.
-- Nitro: off the Pact walk; `RushAfter` (`Classes/BloodQueenActions.cpp`) on
-  the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
+- Nitro: `RushAfter` (`Classes/BloodQueenActions.cpp`) on the Pact walk past
+  12 yd (the lane took it off; the user put it back: a fast stack ends the
+  Pact's damage), the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
   2.5 s), the keeper walk (`IsBqlKeeperRush`: run to 28 yd plus 1 s misses the
   fear), the stand walk (`IsBqlMirrorRush`: the linked mirror over 15 yd off
   its stand and the main tank; review: off the stand alone, every mirror would
@@ -240,7 +241,7 @@ Baseline of the new lines: `pact cover` FAIL 59 of 60, `first vampire` FAIL
 **Next window should show:** `pact cover` PASS, about three Pacts covered at
 25 with the second Whirl still getting Aura Mastery and Divine Sacrifice;
 `first vampire` PASS, her bite on the `bql.firstvampire` player; `nitro` PASS,
-a handful of bite, keeper and mirror uses; fewer unwarded second-fear carriers
+Pact uses plus a handful of bite, keeper and mirror uses; fewer unwarded second-fear carriers
 and 25H shadows deaths at 3:54-3:58; no Blood Mirror re-link at a landing;
 her health at Berserk under 5.5-9.6%, more 25H kills; 25N still 8 of 10 clean
 per design.
