@@ -12,7 +12,9 @@
 namespace IccRotface
 {
 bool CarrierWalks(Player* bot, RfState const& st);
+Creature* CarrierTarget(Player* bot, RfState const& st, bool& big);
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);
+bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot);
 bool IsRfCarrierHeld(PlayerbotAI* botAI);
 }
 

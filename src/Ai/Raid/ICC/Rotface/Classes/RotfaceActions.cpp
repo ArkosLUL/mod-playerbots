@@ -49,6 +49,14 @@ void NoteDodge(Player* bot, char const* branch)
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "rf.dodge", branch);
 }
+
+bool RushAfter(Player* bot, bool rush)
+{
+    if (rush)
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return true;
+}
 }
 
 Position const* IccRotfaceWalkAction::WalkInFlight()
@@ -220,7 +228,7 @@ bool IccRotfaceKiteAction::Execute(Event /*event*/)
 {
     if (Position const* inFlight = WalkInFlight())
         if (IsRfKiteSpotSafe(botAI, *inFlight))
-            return true;
+            return RushAfter(bot, IsRfKiteRush(botAI));
 
     Position spot;
     int8 dir = 0;
@@ -238,7 +246,7 @@ bool IccRotfaceKiteAction::Execute(Event /*event*/)
         return false;
 
     CommitRfKiteLeg(botAI, dir, wade);
-    return true;
+    return RushAfter(bot, IsRfKiteRush(botAI));
 }
 
 bool IccRotfaceCureWalkAction::Execute(Event /*event*/)
@@ -268,9 +276,9 @@ bool IccRotfaceCarrierAction::Execute(Event /*event*/)
 
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= CARRIER_REAIM)
-            return true;
+            return RushAfter(bot, IsRfCarrierRush(botAI, spot));
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT) && RushAfter(bot, IsRfCarrierRush(botAI, spot));
 }
 
 bool IccRotfaceTargetAction::Execute(Event /*event*/)

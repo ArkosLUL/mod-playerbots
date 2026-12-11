@@ -531,3 +531,67 @@ lives, a `--tanks` `taker` line holding him within about 5 s of his leaving
 the tanks and no span past 10 s on others after it; no `taker` line while both
 tanks live; the r6 marks (at 25H under 10 births beside a live Big Ooze, under
 8 lethal); 25H at least A 7, B 6, C 9; 25N all clean.
+
+## Round guide (build `6e62e1cd2`)
+
+Read: `rotface.video.md` (video, sheet, "On our server"), the review's Rotface
+section, the sheet map, the older guides where the video is silent; `--guide`
+on `631_272`, `631_263` (25H) and `631_161`, `631_157` (25N); a scratch scan of
+kiter swings by `rf.bigooze` mode over the window.
+
+**Tactics changed** (every difficulty, 10 and 25):
+
+- Kite from the pickup: `TowMode` (`RotfaceKite.cpp`) returns `Run` for a
+  tank kiter unless it carries an ooze; `KiteMode::Tank`, `KITE_TANK_REACH`,
+  `RF_KITE_FROM_STACKS` and the `tank` note value are gone.
+- First infection: `FirstCarrierAway` (`RotfaceCures.cpp`) readies the cure
+  once no Little Ooze or mergeable Big Ooze lives, a bot carrier stands within
+  2.5 yd of the ooze spot (a human anywhere), no one else is infected and no
+  one but the kiter is within 10 yd.
+- Healers out: `AssignSlots` (`RotfaceStands.cpp`) drops the heroic gate on 3+
+  healers.
+- Heroism: `icc rotface lust` (`RotfaceRaidCooldowns.cpp`), 5 s after the
+  tick's first run, the lowest-guid ready shaman, with no lust in the raid;
+  generic Heroism and Bloodlust blocked.
+- Divine Sacrifice: `UpdateSacrifice` names the paladin nearest his spawn with
+  it ready and Divine Guardian talented, at 50%+, in the cast's last second;
+  15 s lockout after any Divine Sacrifice or Guardian aura; the action drops
+  the redirect (`FinishRaidCover`). Generic Divine Sacrifice blocked.
+- Infected defensive: `GetRfInfectedDefensive` (`RotfaceDefensives.cpp`), the
+  next `NextMagicDefensive` button covering up to 5 s, never Divine Protection
+  (Forbearance blocks the merge shields) or Cloak (it strips the disease).
+
+**Answers replaced:** 17 (healers outer on heroic only) by healers outer at 3+
+healers on every difficulty. The boss doc's hold under 3 stacks and "first
+cure not at all" rows are replaced too.
+
+**Dead code removed:** `IccInstanceState::rotfaceVileGasWaitUntil` and
+`rfExplosionSlotMemory` (`rf.explosionslot`, never written) in
+`Shared/ICCScripts.h`; the `Tank` kite mode and its constants. `icc rotface
+totem` never fired in the newest traces but answers the opt-in Cleansing
+Totem, so it stays.
+
+**Baseline `--guide`** (old build):
+
+| Line | 25H `631_272` | 25H `631_263` | 25N `631_161` | 25N `631_157` |
+|---|---|---|---|---|
+| lust | FAIL 12.8 s | FAIL 3.4 s | PASS 4.1 s | FAIL 3.8 s |
+| healers out | PASS 93% | PASS 94% | FAIL 29% | FAIL 13% |
+| first cure | FAIL 0/2 away | FAIL 0/3 (1 joined) | FAIL 0/1 (2 joined) | FAIL 0/1 (1 joined) |
+| kite | FAIL 3.6/ooze | FAIL 2.5 | FAIL 3.7 | FAIL 4.0 |
+| sacrifice | FAIL 0/3 | FAIL 0/4 | FAIL 0/2 | FAIL 0/2 |
+| infected defensive | FAIL 1/4 | FAIL 1/3 | FAIL 0/2 | FAIL 1/5 |
+
+Lines with no case print `n/a`: lust with no shaman in the raid, healers out
+under 3 healers. Left out: first infections joined by a second before their
+end, explosions with no holy or protection paladin off its 2 min cooldown or
+within 21 s of the last Divine Sacrifice, infections within a minute of the
+player's own defensive.
+
+**Next window's `--guide` should show:** lust PASS (4-8 s) in every pull with
+a shaman; healers out PASS at 25N and 25H; first cure 80%+ away; at most 2
+kiter swings per Big Ooze; Divine Sacrifice on 80%+ of explosions; infected
+defensive 70%+. Also the r7 marks: a `--tanks` `taker` line only when the main
+tank dies while the kiter lives; 25H at least A 7, B 6, C 9; 25N all clean.
+Watch births beside a live Big Ooze (the first carrier's Little Ooze now waits
+at the ooze spot) and kiter deaths after `pickup` rows.

@@ -5,7 +5,7 @@
     rotface.py <file> --births      each Big Ooze's birth, whom its opening swing hit, who was shielded
     rotface.py <file> --oozes       who the Big Oozes hit, the kiter, its duty and its freedom
     rotface.py <file> --grabs       Big Oozes off the kiter: their time by holder, who took them, the casts on them
-    rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure, shield and cure walk duty
+    rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure, shield, freedom and cure walk duty
     rotface.py <file> --dodges      each dodge by hazard and how it went
     rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
@@ -57,6 +57,8 @@ Rotface has no phase. What the generic views miss here:
   carrier stands 10 yd from all but the kiter (a bot at the ooze spot), or it runs low, and, with a Big
   Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
+  `rf.carrierfreedom` is keyed on a carrier slowed by a snare or root Hand of Freedom lifts (a flood's)
+  on its way to a merge, its value the bot freeing it, the carrier itself for its own button.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off a
   stray); branch `move`, `out` (heroic, an outer-slot bot kept out of his Vile Gas pick range), `in`
@@ -73,8 +75,10 @@ Rotface has no phase. What the generic views miss here:
   10 yd from all but the kiter; Big Ooze swings on the kiter past each opening; Divine Sacrifice on each
   explosion while a holy or protection paladin lives with it off cooldown, none in the 21 s before; an
   infected druid, death knight or enhancement shaman bot (not a tank or the kiter, no defensive in the
-  minute before) pressing one within 3 s. `rf.sacrifice` is the paladin due to cast it for the
-  explosion under way, `0` none.
+  minute before) pressing one within 3 s; each infection ending while a Big Ooze lives ending within
+  8 yd of one, so its Little Ooze merges; Hand of Freedom within 3 s on an infected bot a flood slows
+  6+ yd from a live Big Ooze with a paladin bot in 30 yd; Nitro Boosts only on an infected carrier or
+  the kiter. `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
 """
 from __future__ import annotations
 
@@ -158,6 +162,18 @@ INFECTED_DEFENSIVES = {22812, 22842, 61336, 48707, 48792, 55233, 30823}
 INFECTED_DEFENSIVE_MS = 3000
 DEFENSIVE_COOLDOWN_MS = 60000
 INFECTED_DEFENSIVE_PASS = 0.7
+MERGE_REACH_YD = 8.0
+MERGE_TOUCH_YD = 6.0
+MERGE_SAMPLE_MS = 2000
+MERGE_DEATH_MS = 300
+MERGE_PASS = 0.8
+NITRO = 54861
+NITRO_KINDS = ("carrier", "kiter", "other")
+FREEABLE_SLOWS = {69789, 71215, 71587, 71588}
+HAND_OF_FREEDOM = 1044
+FREEDOM_REACH_YD = 30.0
+FREEDOM_LATE_MS = 3000
+CARRIER_FREEDOM_PASS = 0.7
 
 
 def mine(trace: Trace) -> bool:
@@ -370,6 +386,10 @@ def shield_rows(trace: Trace) -> list[tuple[int, int, int]]:
     return assignment_rows(trace, "rf.shield")
 
 
+def carrier_freer_rows(trace: Trace) -> list[tuple[int, int, int]]:
+    return assignment_rows(trace, "rf.carrierfreedom")
+
+
 def show_carriers(trace: Trace) -> None:
     if refuse(trace, "CARRIERS"):
         return
@@ -395,6 +415,13 @@ def show_carriers(trace: Trace) -> None:
         print(f"\n  {len(shields)} shield duty(ies), player by protector")
         for when, member, protector in shields:
             print(f"    {clock(when):>9}  {trace.name(member):<14}  by {trace.name(protector)}")
+    freers = carrier_freer_rows(trace)
+    if not freers:
+        print("\n  rf.carrierfreedom never handed out")
+    else:
+        print(f"\n  {len(freers)} carrier freedom duty(ies), carrier by freer")
+        for when, carrier, freer in freers:
+            print(f"    {clock(when):>9}  {trace.name(carrier):<14}  by {trace.name(freer)}")
     walks = {guid: [span for span in spans if span[0] != "none"]
              for guid, spans in spans_by_bot(trace, "rf.curewalk").items()}
     if not any(walks.values()):
@@ -1080,6 +1107,111 @@ def guide_infected_defensive(trace: Trace) -> tuple[str, bool | None]:
     return f"a defensive on {covered} of {due} infection(s) that had one", covered / due >= INFECTED_DEFENSIVE_PASS
 
 
+def big_ooze_lives(trace: Trace) -> dict[int, tuple[int, int]]:
+    """Each Big Ooze's birth and the start of its explosion, the pull's end without one."""
+    oozes = big_oozes(trace)
+    born: dict[int, int] = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") == BIRTH_SPELL and rec.get("s") in oozes:
+            born.setdefault(rec["s"], rec["t"])
+    bursts: dict[int, int] = {}
+    for start, _, ooze in burst_casts(trace):
+        bursts.setdefault(ooze, start)
+    end = icc.pull_end(trace)
+    return {ooze: (start, bursts.get(ooze, end)) for ooze, start in born.items()}
+
+
+def live_oozes(lives: dict[int, tuple[int, int]], when: int) -> list[int]:
+    return [ooze for ooze, (born, burst) in lives.items() if born < when < burst]
+
+
+def merge_rows(trace: Trace) -> list[dict]:
+    lives = big_ooze_lives(trace)
+    deaths = combat_deaths(trace)
+    end = icc.pull_end(trace)
+    rows = []
+    for _, stop, guid in infection_spans(trace):
+        live = live_oozes(lives, stop)
+        if (not live or stop >= end
+                or any(death["g"] == guid and abs(death["t"] - stop) < MERGE_DEATH_MS for death in deaths)):
+            continue
+        here = at(trace, guid, stop, NEAREST, MERGE_SAMPLE_MS)
+        spots = [at(trace, ooze, stop, NEAREST, MERGE_SAMPLE_MS) for ooze in live]
+        gaps = [math.dist(here[:2], spot[:2]) for spot in spots if here and spot]
+        if gaps:
+            rows.append({"t": stop, "player": guid, "gap": min(gaps)})
+    return rows
+
+
+def guide_merge(trace: Trace) -> tuple[str, bool | None]:
+    rows = merge_rows(trace)
+    if not rows:
+        return "no infection ended while a Big Ooze lived", None
+    near = sum(row["gap"] <= MERGE_REACH_YD for row in rows)
+    return (f"{near} of {len(rows)} infection(s) ending while a Big Ooze lived ended within "
+            f"{MERGE_REACH_YD:.0f} yd of one"), near / len(rows) >= MERGE_PASS
+
+
+def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
+    roster = {member["g"] for member in trace.header.get("roster", [])}
+    kiter_at_time = kiter_lookup(trace)
+    spans = infection_spans(trace)
+    rows = []
+    for when, guid in sorted({(rec["t"], rec.get("s")) for rec in trace.of("cast")
+                              if rec.get("sp") == NITRO and rec.get("s") in roster and rec["t"] >= 0}):
+        if kiter_at_time(when) == guid:
+            kind = "kiter"
+        elif any(player == guid and start <= when <= stop for start, stop, player in spans):
+            kind = "carrier"
+        else:
+            kind = "other"
+        rows.append((when, guid, kind))
+    return rows
+
+
+def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
+    kinds = collections.Counter(kind for _, _, kind in nitro_rows(trace))
+    split = ", ".join(f"{kind} {kinds[kind]}" for kind in NITRO_KINDS if kinds[kind])
+    return f"{sum(kinds.values())} used" + (f": {split}" if split else ""), not kinds["other"]
+
+
+def carrier_freedom_rows(trace: Trace) -> list[dict]:
+    classes = roster_classes(trace)
+    paladins = {guid for guid, cls in classes.items() if cls == CLASS_PALADIN and guid not in trace.humans}
+    lives = big_ooze_lives(trace)
+    kiter_at_time = kiter_lookup(trace)
+    slows = sorted((rec["t"], rec["d"]) for rec in trace.of("aura")
+                   if rec.get("sp") in FREEABLE_SLOWS and not rec.get("r"))
+    hands = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == HAND_OF_FREEDOM and not rec.get("r")]
+    rows = []
+    for start, stop, guid in infection_spans(trace):
+        if guid in trace.humans:
+            continue
+        first = next((when for when, player in slows if player == guid and start <= when <= stop
+                      and kiter_at_time(when) != guid and live_oozes(lives, when)), None)
+        units = snapshot_at(trace, first) if first is not None else {}
+        here = units.get(guid)
+        oozes = [units[ooze] for ooze in live_oozes(lives, first or 0) if ooze in units]
+        if here is None or not oozes or min(math.dist(row[1:3], here[1:3]) for row in oozes) <= MERGE_TOUCH_YD:
+            continue
+        if not any(paladin != guid and paladin in units and units[paladin][5] > 0
+                   and math.dist(units[paladin][1:3], here[1:3]) <= FREEDOM_REACH_YD for paladin in paladins):
+            continue
+        hand = next((when for when, player in hands if player == guid and first <= when <= first + FREEDOM_LATE_MS),
+                    None)
+        rows.append({"t": first, "player": guid, "freed": hand})
+    return rows
+
+
+def guide_carrier_freedom(trace: Trace) -> tuple[str, bool | None]:
+    rows = carrier_freedom_rows(trace)
+    if not rows:
+        return (f"no carrier bot slowed by a flood {MERGE_TOUCH_YD:.0f}+ yd from a live Big Ooze with a paladin "
+                f"bot in {FREEDOM_REACH_YD:.0f} yd"), None
+    freed = sum(row["freed"] is not None for row in rows)
+    return f"Hand of Freedom on {freed} of {len(rows)} slowed carrier(s)", freed / len(rows) >= CARRIER_FREEDOM_PASS
+
+
 GUIDE = (
     ("lust", guide_lust,
      f"first Heroism or Bloodlust {LUST_PASS_S[0]:.0f}-{LUST_PASS_S[1]:.0f} s after the pull, with a shaman"),
@@ -1097,6 +1229,11 @@ GUIDE = (
     ("infected defensive", guide_infected_defensive,
      f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection, "
      f"those with one pressed in the {DEFENSIVE_COOLDOWN_MS // 1000} s before left out"),
+    ("merge", guide_merge, f"{MERGE_PASS * 100:.0f}%+, those ended by the carrier's death left out"),
+    ("carrier freedom", guide_carrier_freedom,
+     f"{CARRIER_FREEDOM_PASS * 100:.0f}%+ freed within {FREEDOM_LATE_MS // 1000} s of the first flood slow in an "
+     f"infection, the kiter's and humans' left out"),
+    ("nitro", guide_nitro, "none but on an infected carrier or the kiter"),
 )
 
 
@@ -1112,7 +1249,7 @@ SECTIONS = (
     ("births", "each Big Ooze's birth, whom its opening swing hit, who was shielded", show_births),
     ("oozes", "who the Big Oozes hit, the kiter, its duty and its freedom", show_oozes),
     ("grabs", "Big Oozes off the kiter: their time by holder, who took them, the casts on them", show_grabs),
-    ("carriers", "merge walks, cure duties, shield duties and cure walks", show_carriers),
+    ("carriers", "merge walks, cure, shield and carrier freedom duties, cure walks", show_carriers),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
     ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),

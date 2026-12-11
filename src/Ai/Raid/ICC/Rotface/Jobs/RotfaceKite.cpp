@@ -9,14 +9,18 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "ObjectAccessor.h"
 #include "PaladinHelper.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RotfaceCarriers.h"
 #include "SpellAuras.h"
 #include "Timer.h"
 
@@ -46,6 +50,7 @@ constexpr float DPS_PICKUP_STANDOFF = 20.0f;
 constexpr float DPS_PICKUP_REACH = 25.0f;
 constexpr float DPS_MERGE_GO = 9.0f;
 constexpr uint32 TAKE_AFTER_MS = 2000;
+constexpr float KITE_RUSH_MARGIN = 1.0f;
 
 Position KitePoint(int32 index)
 {
@@ -124,23 +129,97 @@ uint32 SelfFreedom(PlayerbotAI* kiterAI, Player* kiter, bool impaired, bool wadi
     return wading && kiterAI->CanCastSpell(SPELL_RF_ANTI_MAGIC_SHELL, kiter) ? SPELL_RF_ANTI_MAGIC_SHELL : 0;
 }
 
-Player* FreedomPaladin(Player* kiter, std::vector<Player*> const& members)
+bool CanFree(Player* member, Player* target)
+{
+    bool const paladinBot = member != target && member->getClass() == CLASS_PALADIN && IsDutyBot(member);
+    PlayerbotAI* memberAI = paladinBot ? GET_PLAYERBOT_AI(member) : nullptr;
+    return memberAI && !member->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+           member->GetExactDist(target) <= FREEDOM_RANGE && member->IsWithinLOSInMap(target) &&
+           !ai::paladin::HasAnyPaladinHandFromCaster(target, member) &&
+           memberAI->CanCastSpell(SPELL_RF_HAND_OF_FREEDOM, target);
+}
+
+Player* FreedomPaladin(Player* target, std::vector<Player*> const& members,
+                       std::unordered_set<ObjectGuid> const& busy = {})
 {
     Player* best = nullptr;
     for (Player* member : members)
-    {
-        bool const paladinBot = member != kiter && member->getClass() == CLASS_PALADIN && IsDutyBot(member);
-        PlayerbotAI* memberAI = paladinBot ? GET_PLAYERBOT_AI(member) : nullptr;
-        if (!memberAI || member->HasUnitState(UNIT_STATE_LOST_CONTROL) || member->GetExactDist(kiter) > FREEDOM_RANGE ||
-            !member->IsWithinLOSInMap(kiter) || ai::paladin::HasAnyPaladinHandFromCaster(kiter, member) ||
-            !memberAI->CanCastSpell(SPELL_RF_HAND_OF_FREEDOM, kiter))
-            continue;
-
-        if (!best || member->GetExactDist(kiter) < best->GetExactDist(kiter))
+        if (!busy.count(member->GetGUID()) && CanFree(member, target) &&
+            (!best || member->GetExactDist(target) < best->GetExactDist(target)))
             best = member;
-    }
 
     return best;
+}
+
+bool CarrierSlowed(Player* carrier, RfState const& st)
+{
+    if (!carrier->IsAlive() || IsKiterBot(carrier, st) || !CarrierWalks(carrier, st) ||
+        carrier->HasAura(SPELL_RF_HAND_OF_FREEDOM) || !carrier->HasAuraWithMechanic(FREEDOM_MECHANICS))
+        return false;
+
+    bool big = false;
+    Creature* target = CarrierTarget(carrier, st, big);
+    return target && target->GetExactDist2d(carrier) > RF_MERGE_TOUCH;
+}
+
+void UpdateCarrierFreedom(RfState& st, std::vector<Player*> const& members)
+{
+    std::unordered_set<ObjectGuid> busy{st.kiter.Get(), st.freer.Get()};
+    std::unordered_map<ObjectGuid, ObjectGuid> wanted;
+    for (Player* carrier : members)
+    {
+        PlayerbotAI* carrierAI = CarrierSlowed(carrier, st) ? GET_PLAYERBOT_AI(carrier) : nullptr;
+        if (!carrierAI)
+            continue;
+
+        if (SelfFreedom(carrierAI, carrier, true, false))
+        {
+            wanted[carrier->GetGUID()] = carrier->GetGUID();
+            continue;
+        }
+
+        auto const held = st.carrierFreer.find(carrier->GetGUID());
+        auto const kept = held == st.carrierFreer.end()
+                              ? members.end()
+                              : std::find_if(members.begin(), members.end(),
+                                             [&](Player* member) { return member->GetGUID() == held->second; });
+        Player* paladin = kept != members.end() && !busy.count((*kept)->GetGUID()) && CanFree(*kept, carrier)
+                              ? *kept
+                              : FreedomPaladin(carrier, members, busy);
+        if (!paladin)
+            continue;
+
+        wanted[carrier->GetGUID()] = paladin->GetGUID();
+        busy.insert(paladin->GetGUID());
+    }
+
+    std::vector<ObjectGuid> released;
+    for (auto const& duty : st.carrierFreer)
+        if (!wanted.count(duty.first))
+            released.push_back(duty.first);
+
+    for (ObjectGuid const& carrier : released)
+        st.carrierFreer.erase(carrier);
+
+    for (auto const& [carrier, freer] : wanted)
+        st.carrierFreer[carrier] = freer;
+}
+
+Player* CarrierToFree(PlayerbotAI* botAI, RfState const& st, uint32& spellId)
+{
+    Player* bot = botAI->GetBot();
+    for (auto const& [carrierGuid, freerGuid] : st.carrierFreer)
+    {
+        Player* carrier = freerGuid == bot->GetGUID() ? ObjectAccessor::FindPlayer(carrierGuid) : nullptr;
+        if (!carrier || !IccSameInstance(bot, carrier) || !CarrierSlowed(carrier, st))
+            continue;
+
+        spellId = carrier == bot ? SelfFreedom(botAI, bot, true, false) : SPELL_RF_HAND_OF_FREEDOM;
+        if (spellId && (carrier == bot || botAI->CanCastSpell(spellId, carrier)))
+            return carrier;
+    }
+
+    return nullptr;
 }
 
 bool PlanKiteLeg(Player* kiter, RfState const& st, Creature* ooze, bool wade, Position& spot, int8& dir)
@@ -328,6 +407,7 @@ void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members
     }
 
     st.freer = freer;
+    UpdateCarrierFreedom(st, members);
 }
 
 Unit* GetRfOozeToTaunt(PlayerbotAI* botAI)
@@ -406,6 +486,18 @@ bool IsRfKiteUrgent(PlayerbotAI* botAI)
     return ooze && (ooze->GetExactDist2d(bot) < RF_RADIATING_RADIUS || KiterWet(*st, bot));
 }
 
+bool IsRfKiteRush(PlayerbotAI* botAI)
+{
+    RfState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsKiterBot(bot, *st) || !botAI->CanMove())
+        return false;
+
+    Creature* ooze = nullptr;
+    return ModeOf(bot, *st, ooze) == KiteMode::Run && ooze->GetVictim() == bot &&
+           ooze->IsWithinMeleeRange(bot, KITE_RUSH_MARGIN);
+}
+
 bool IsRfKiter(PlayerbotAI* botAI)
 {
     RfState const* st = LiveState(botAI);
@@ -428,6 +520,9 @@ Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId)
 {
     RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
+    if (Player* carrier = st ? CarrierToFree(botAI, *st, spellId) : nullptr)
+        return carrier;
+
     ObjectGuid const freer = st ? st->freer.Get() : ObjectGuid::Empty;
     Player* kiter = !freer.IsEmpty() && freer == bot->GetGUID() ? KiterOf(bot, *st) : nullptr;
     if (!kiter)

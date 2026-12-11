@@ -15,11 +15,42 @@
 #include "PlayerbotAI.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
 
 namespace IccRotface
 {
 namespace
 {
+constexpr float CARRIER_STOP = RF_MERGE_TOUCH - 2.0f;
+constexpr float INTERCEPT_STEP = 1.0f;
+constexpr int32 CARRIER_RUSH_SLACK_MS = 2000;
+
+Position InterceptPoint(Player* bot, Creature* ooze)
+{
+    Unit* victim = ooze->GetVictim();
+    float const oozeSpeed = ooze->GetSpeed(ooze->IsWalking() ? MOVE_WALK : MOVE_RUN);
+    float const apart = victim ? ooze->GetExactDist2d(victim) : 0.0f;
+    float const run = victim ? apart - ooze->GetMeleeRange(victim) : 0.0f;
+    if (victim == bot || run <= 0.0f || oozeSpeed <= 0.0f)
+        return ooze->GetPosition();
+
+    float const ratio = bot->GetSpeed(MOVE_RUN) / oozeSpeed;
+    float const dx = (victim->GetPositionX() - ooze->GetPositionX()) / apart;
+    float const dy = (victim->GetPositionY() - ooze->GetPositionY()) / apart;
+    auto const along = [&](float yards)
+    { return Position(ooze->GetPositionX() + dx * yards, ooze->GetPositionY() + dy * yards, ooze->GetPositionZ()); };
+
+    for (int32 step = 0; step * INTERCEPT_STEP < run; ++step)
+    {
+        float const yards = step * INTERCEPT_STEP;
+        if (bot->GetExactDist2d(along(yards)) - CARRIER_STOP <= yards * ratio)
+            return along(yards);
+    }
+
+    return along(run);
+}
+
 bool StrayInWay(Player* bot, RfState const& st, Creature* boss, Position const& spot)
 {
     if (!Infected(bot, boss))
@@ -40,16 +71,10 @@ bool CarrierWalks(Player* bot, RfState const& st)
     return IsCarrierBot(bot, st) && (!IsKiterBot(bot, st) || !DutyOoze(bot, st));
 }
 
-bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
+Creature* CarrierTarget(Player* bot, RfState const& st, bool& big)
 {
-    Creature* boss = nullptr;
-    RfState const* st = LiveState(botAI, &boss);
-    Player* bot = botAI->GetBot();
-    if (!st || !bot->IsAlive() || !CarrierWalks(bot, *st))
-        return false;
-
-    std::vector<Creature*> const bigs = MergeableOozes(bot, *st);
-    ObjectGuid const kiter = st->kiter;
+    std::vector<Creature*> const bigs = MergeableOozes(bot, st);
+    ObjectGuid const kiter = st.kiter;
     Creature* target = nullptr;
     for (Creature* ooze : bigs)
         if (!kiter.IsEmpty() && ooze->GetVictim() && ooze->GetVictim()->GetGUID() == kiter)
@@ -58,20 +83,31 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
     if (!target)
         target = Nearest(bot->GetPosition(), bigs);
 
-    if (!target)
-    {
-        std::vector<Creature*> others;
-        for (Creature* ooze : Resolve(bot, st->littleOozes))
-            if (LittleOozeVictim(ooze) != bot)
-                others.push_back(ooze);
+    big = target != nullptr;
+    if (big)
+        return target;
 
-        target = Nearest(bot->GetPosition(), others);
-    }
+    std::vector<Creature*> others;
+    for (Creature* ooze : Resolve(bot, st.littleOozes))
+        if (LittleOozeVictim(ooze) != bot)
+            others.push_back(ooze);
 
-    if (target)
+    return Nearest(bot->GetPosition(), others);
+}
+
+bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* boss = nullptr;
+    RfState const* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive() || !CarrierWalks(bot, *st))
+        return false;
+
+    bool big = false;
+    if (Creature* target = CarrierTarget(bot, *st, big))
     {
-        spot = target->GetPosition();
-        return bot->GetExactDist2d(spot) > RF_MERGE_TOUCH - 2.0f && !StrayInWay(bot, *st, boss, spot);
+        spot = big ? InterceptPoint(bot, target) : target->GetPosition();
+        return target->GetExactDist2d(bot) > CARRIER_STOP && !StrayInWay(bot, *st, boss, spot);
     }
 
     spot = OozeSpot(*st);
@@ -79,6 +115,25 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
     bool const covered = std::any_of(hazards.begin(), hazards.end(), [&spot](Hazard const& hazard)
                                      { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TRIGGER; });
     return !covered && bot->GetExactDist2d(spot) > RF_STAND_UNPARK;
+}
+
+bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot)
+{
+    Creature* boss = nullptr;
+    RfState const* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    bool big = false;
+    if (!st || !CarrierWalks(bot, *st) || !CarrierTarget(bot, *st, big))
+        return false;
+
+    Aura const* infection = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_RF_MUTATED_INFECTION, boss));
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    if (!infection || infection->GetDuration() <= 0 || speed <= 0.0f)
+        return false;
+
+    float const walk = std::max(0.0f, bot->GetExactDist2d(spot) - CARRIER_STOP);
+    int32 const walkMs = static_cast<int32>(walk / speed * IN_MILLISECONDS);
+    return walkMs > infection->GetDuration() - CARRIER_RUSH_SLACK_MS;
 }
 
 bool IsRfCarrierHeld(PlayerbotAI* botAI)

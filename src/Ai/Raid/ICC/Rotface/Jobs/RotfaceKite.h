@@ -35,6 +35,7 @@ Unit* GetRfOozeToTaunt(PlayerbotAI* botAI);
 bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade);
 bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot);
 bool IsRfKiteUrgent(PlayerbotAI* botAI);
+bool IsRfKiteRush(PlayerbotAI* botAI);
 bool IsRfKiter(PlayerbotAI* botAI);
 bool IsRfKiteHeld(PlayerbotAI* botAI);
 Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId);
