@@ -495,6 +495,10 @@ which rewrote them after those docs were written.
     for a druid that knows Typhoon.
 126. **Stage B rows `icc-deathbringer-saurfang` and `icc-sindragosa`**
     (2026-12-11): built now, brief `g-dc-stage-b.PLAN.md`.
+127. **Polish focus: mechanics in every pull** (2026-12-12): a polish round
+    picks the mechanic bots skip or botch in the most pulls and judges a fix
+    by the pulls in which it is done (`g-polish.PLAN.md` steps 3-4); deaths
+    are evidence, stop rules unchanged.
 
 ## Facts
 
