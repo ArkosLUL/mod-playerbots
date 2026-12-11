@@ -325,8 +325,7 @@ void UpdateWaiter(PpState& st, std::vector<Player*> const& members)
     ObjectGuid waiter;
     if (st.phase == 3 && (st.passive || st.holder.IsEmpty()))
         for (Player* member : members)
-            if (member->GetGUID() == st.lastTank && member->IsAlive() && IsDutyBot(member) &&
-                !RiddenAbomination(member))
+            if (member->GetGUID() == st.lastTank && member->IsAlive() && !RiddenAbomination(member))
                 waiter = member->GetGUID();
 
     st.waiter = waiter;

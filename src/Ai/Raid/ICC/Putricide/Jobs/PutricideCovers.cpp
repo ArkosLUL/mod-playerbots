@@ -15,6 +15,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
 #include "SpellHistory.h"
 
 namespace IccPutricide
@@ -22,6 +23,7 @@ namespace IccPutricide
 namespace
 {
 constexpr float ERUPTION_COVER_SECONDS = 3.0f;
+constexpr int32 ERUPTION_SEARCH_MS = 1000;
 constexpr float GUARDIAN_REACH = 26.0f;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr uint8 P3_COVER_STACKS = 3;
@@ -59,6 +61,16 @@ bool CoverRunning(std::vector<Player*> const& members)
                            return member->HasAura(SPELL_PP_AURA_MASTERY) ||
                                   member->HasAura(SPELL_PP_DIVINE_GUARDIAN);
                        });
+}
+
+int32 GuardianLeftMs(std::vector<Player*> const& members)
+{
+    int32 left = 0;
+    for (Player* member : members)
+        if (Aura const* guardian = member->GetAura(SPELL_PP_DIVINE_GUARDIAN))
+            left = std::max(left, guardian->GetDuration());
+
+    return left;
 }
 
 Player* Dealt(PpState const& st, std::vector<Player*> const& members, RaidCover& cover)
@@ -106,6 +118,7 @@ Eruption NextEruption(PpState const& st, Creature* boss, std::vector<Player*> co
 {
     Eruption next;
     float soonest = 0.0f;
+    int32 const guardedMs = GuardianLeftMs(members);
     for (Add const& add : st.oozes)
     {
         Player* victim = add.victim.IsEmpty() ? nullptr : FindMember(members, add.victim);
@@ -116,6 +129,10 @@ Eruption NextEruption(PpState const& st, Creature* boss, std::vector<Player*> co
         float const speed = ooze->GetSpeed(ooze->IsWalking() ? MOVE_WALK : MOVE_RUN);
         float const eta = speed > 0.0f ? ooze->GetExactDist2d(victim) / speed : 0.0f;
         if (eta > ERUPTION_COVER_SECONDS || (next.victim && eta >= soonest))
+            continue;
+
+        bool const dealtFor = st.coveredOoze == add.guid && st.coveredVictim == victim->GetGUID();
+        if (dealtFor || guardedMs >= static_cast<int32>(eta * 1000.0f) + ERUPTION_SEARCH_MS)
             continue;
 
         next.ooze = add.guid;
@@ -147,21 +164,12 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
         holder = nullptr;
     }
 
-    bool const running = CoverRunning(members);
     Eruption const next = NextEruption(st, boss, members);
-    bool covered = next.victim && st.coveredOoze == next.ooze && st.coveredVictim == next.victim->GetGUID();
-    if (next.victim && !covered && running)
-    {
-        st.coveredOoze = next.ooze;
-        st.coveredVictim = next.victim->GetGUID();
-        covered = true;
-    }
-
-    Player* due = next.victim && !covered ? next.victim : nullptr;
+    Player* due = next.victim;
     RaidCover want = RaidCover::None;
     if (due)
         want = RaidCover::DivineSacrifice;
-    else if (st.phase == 3 && !running && HottestStack(st) >= P3_COVER_STACKS)
+    else if (st.phase == 3 && !CoverRunning(members) && HottestStack(st) >= P3_COVER_STACKS)
         want = st.p3Covers % P3_TURN < P3_TURN - 1 ? RaidCover::DivineSacrifice : RaidCover::AuraMastery;
 
     if (want == RaidCover::None)

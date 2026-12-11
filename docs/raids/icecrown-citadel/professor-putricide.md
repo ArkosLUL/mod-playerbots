@@ -55,8 +55,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   steps to the next clear 16 yd spot counterclockwise, else the widest.
 - **Holder**: the bot tank he hits stands past the spot on the line he comes in along, 1.5 yd inside his
   melee range, so he stops on the spot; on 30 the line runs from his table. Not while he is passive at his
-  table. In P3 while he is passive or hits nobody, the tank that last held him (`pp.waiter`) takes that
-  stand, out of the stack duty.
+  table. In P3 while he is passive or hits nobody, the tank that last held him, human or bot, waits
+  (`pp.waiter`): a bot one takes that stand, out of the stack duty.
 - **Group** (`pp.group`, `pp.slot`): healers and casters stand in one loose group on one side of the spot, a
   hex lattice 4.5 yd apart round an anchor 10 yd out, kept 6.5-16 yd from the spot: 19 slots, nearest the
   anchor first. Hunters and the overflow take a back row of 7 at 22 yd, 16 degrees apart, centred behind
@@ -143,7 +143,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   (`stoned`) until the plague ends or kills it, then resurrects. Without a stone the pass line runs.
 - **Covers** (`pp.cover`, `icc putricide cover` above the tank defensives): one paladin bot dealt at a
   time, until its spell goes on cooldown. Divine Sacrifice for an ooze due at its living victim within 3 s
-  (its distance over its own speed), unless Divine Guardian or Aura Mastery already runs: the nearest
+  (its distance over its own speed), unless a running Divine Guardian lasts 1 s past that (the eruption's
+  search; Aura Mastery doesn't count, the Nature and Shadow eruption meets the lower resistance): the nearest
   paladin within 26 yd of the victim with Divine Guardian and 50% health. In P3 from 3 Mutated Plague
   stacks with no cover running, three Divine Sacrifices then one Aura Mastery, from a paladin holding its
   own Shadow Resistance Aura, else the other kind. The class nodes `aura mastery` and `divine sacrifice`
@@ -254,8 +255,8 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   (none past 42 yd).
 - The gate's next experiment is the earliest the script allows (35 s, 40 at most), so a late one holds up
   to 5 s more; damage over time and pets keep hitting him through it.
-- The P3 wait needs a bot tank that held him; a human's or a Death Knight pickup's hold leaves him to walk
-  to whoever has threat.
+- The P3 wait needs a living tank that held him: after a damage dealer's pickup he walks to whoever has
+  threat.
 - Covers need a paladin bot with Divine Guardian (eruptions) or Aura Mastery and its own Shadow Resistance
   Aura; a design without one skips them. The eruption's 3 s lead assumes the ooze keeps its speed.
 - Healers keep healing a soulstoned carrier, which then may outlive the plague instead of dying.
