@@ -181,6 +181,33 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaDreamMasteryTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria dream mastery";
+
+    IccValithriaDreamMasteryTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaNovaTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria nova";
+
+    IccValithriaNovaTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaPetTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria pet";
+
+    IccValithriaPetTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccValithriaTankStandTrigger : public Trigger
 {
 public:

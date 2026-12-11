@@ -17,6 +17,7 @@ bool Kiting(VdState const& st, Player* bot);
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members);
 bool IsVdKiting(PlayerbotAI* botAI);
 bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg);
+bool IsVdNitroDue(PlayerbotAI* botAI);
 bool IsVdMovementOwned(PlayerbotAI* botAI);
 bool IsVdKiteHeld(PlayerbotAI* botAI);
 }

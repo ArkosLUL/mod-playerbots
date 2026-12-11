@@ -7,6 +7,7 @@
     valithria_dreamwalker.py <file> --tanks    each tank's death: its yards from her and the raid healer, the healing it took
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
+    valithria_dreamwalker.py <file> --vigor    each Dream State window: stacks in and out, clouds reaching the bot, flight rules
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
@@ -16,6 +17,7 @@
     valithria_dreamwalker.py <file> --lives    per add kind, its life, melee kills, the killers' age, targeting, adds ahead
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
+    valithria_dreamwalker.py <file> --nitro    each Nitro Boosts use: the kite and chasing zombie then, zombie kills
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
     valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
@@ -34,14 +36,23 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   `none` otherwise. A wave starts at the first healer to note it.
 - **Dream State is the `aura` stream**, spell 70766 for 20 s, so no probe repeats it. A bot inside is
   phased away from the adds, and from everyone outside. `vd.dream` is the flight rule per bot:
-  `refresh` (its nearest cloud), `gather` (onto the group's leader), `cloud` (the shared one), `human`
-  (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land` (still in the air after
-  it), `none`. `vd.cloud` is written by the bot that moves the shared cloud: `cloud` and the unit, or
-  `none`.
+  `refresh` (its nearest cloud), `gather` (onto the group's leader, older builds only), `cloud` (the
+  shared one), `human` (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land`
+  (still in the air after it), `none`. `vd.cloud` is written by the bot that moves the shared cloud:
+  `cloud` and the unit, or `none`. `--vigor` counts a stack gain inside a window (plus 1.5 s) as a
+  cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
+- **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28 yd out on its half's lead
+  suppresser's bearing, `post` there, `cast` its Frost Nova, `none`. A Frost Nova row has no target, so
+  `--guide` takes the suppressers within 11 yd of the caster in the nearest snapshot as reached.
+- **`vd.pet` is the hunter whose pet stands in her**: `park` and the pet, `none`. Paladins' Holy Lights
+  on the pet are `cast` rows aimed at it.
+- **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
+  nearest snapshot within 1 s.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
   `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses. The split is made
-  before the trace opens, so it first lands at its first change, every carried-over value with it;
-  `--mana` counts that first value from the pull's start.
+  before the trace opens; older builds wrote it at its first change only, every carried-over value
+  with it, so `--mana` counts that first value from the pull's start. `vd.healer` and `vd.side` are
+  restated within 0.5 s of the trace opening.
 - **No `heal` row reaches her**: the recorder logs heals between raid members only, so `--mana` counts
   the `cast` rows aimed at her, and its overheal leaves out Beacon of Light's free transfers.
 - **`vd.target` is the resolver's pick per tank and damage dealer**: `skull`, `owned` (a tank's own
@@ -79,7 +90,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **The push**: `vd.push` is `open` once she is at 80% with no bot healer in Dream State and a healer
   carrying Emerald Vigor, else `closed`, from the first shaman or priest to note each edge. Lust
   (2825/32182), Guardian Spirit 47788 and Beacon of Light 53563 are `cast` rows; `vd.beacon` is `her`
-  per paladin healer whose beacon belongs on her (raid duty, or any duty on heroic), else `none`.
+  per paladin healer whose beacon belongs on her (raid duty, any duty on heroic or while a pet is
+  parked), else `none`.
 - **`vd.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: the abomination's
   tank under 40%, 50% under Gut Spray. `vd.humancall` is a call to a human tank.
 - **Valithria has no cheat site.** Any `cheat` row here is another encounter's code running in her pull.
@@ -143,6 +155,7 @@ SIDE_STAND_YD = 18.0
 RAID_STAND = (HER_AT[0] + 5.0, HER_AT[1])
 HEAL_REACH = 40.0
 VIGOR = {70873, 71941}
+DREAM_GAIN_SLACK_MS = 1500
 DEATH_SLACK_MS = 2000
 PENANCE = {47540, 53005, 53006, 53007}
 DISTRACTING_SHOT = 20736
@@ -154,6 +167,17 @@ DREAM_AURA_BY_MS = 3000
 SUPPRESSER_SNARES = {31935, 32699, 32700, 48826, 48827, 45524, 5116, 49235, 49236}
 CLASS_PALADIN = 2
 CLASS_HUNTER = 3
+CLASS_MAGE = 8
+NITRO_USE = 55004
+NITRO_CHASE_MS = 1000
+NITRO_SAVE_MS = 20000
+NITRO_COOLDOWN_MS = 180000
+NITRO_CLOSE_YD = 13.0
+DREAM_FULL_MS = 19000
+AURA_MASTERY = 31821
+FROST_NOVA = {122, 865, 6131, 10230, 27088, 42917}
+NOVA_HIT_YD = 11.0
+HOLY_LIGHT = {635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292, 27135, 27136, 48781, 48782}
 
 
 def mine(trace: Trace) -> bool:
@@ -378,6 +402,62 @@ def show_dream(trace: Trace) -> None:
         print("\n  vd.cloud: " + ", ".join(f"{rule} {count}" for rule, count in sorted(picks.items())))
     else:
         print("\n  vd.cloud never written")
+
+
+def stack_history(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per player: `(t, stacks)` at each Emerald Vigor (Twisted Nightmares) change, 0 at a removal."""
+    history: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in sorted((rec for rec in trace.of("aura") if rec.get("sp") in VIGOR), key=lambda rec: rec["t"]):
+        history[rec["d"]].append((rec["t"], 0 if rec.get("r") else rec.get("st") or 1))
+    return history
+
+
+def dream_gains(trace: Trace) -> list[dict]:
+    """Per Dream State window: the stacks at entry and at its end, each gain inside it (`gains`, ms after
+    entry: a cloud's burst reaching the bot) and the ms spent in each `vd.dream` flight rule."""
+    history = stack_history(trace)
+    flights = holder_spans(trace, "vd.dream", icc.pull_end(trace))
+    rows = []
+    for window in dream_windows(trace):
+        marks = history.get(window["bot"], [])
+        before = [stacks for when, stacks in marks if when < window["start"]]
+        held = before[-1] if before else 0
+        entry = held
+        gains = []
+        for when, stacks in marks:
+            if window["start"] <= when <= window["stop"] + DREAM_GAIN_SLACK_MS:
+                gains += [when - window["start"]] * max(stacks - held, 0)
+                held = stacks
+        rules = collections.Counter()
+        for value, start, stop in flights.get(window["bot"], []):
+            overlap = min(stop, window["stop"]) - max(start, window["start"])
+            if overlap > 0:
+                rules[value] += overlap
+        rows.append({**window, "entry": entry, "exit": held, "gains": gains, "rules": rules})
+    return rows
+
+
+def show_vigor(trace: Trace) -> None:
+    if refuse(trace, "VIGOR"):
+        return
+    rows = dream_gains(trace)
+    if not rows:
+        print("  nobody entered Dream State")
+        return
+    gained = [len(row["gains"]) for row in rows if not row["died"]]
+    print(f"  {len(rows)} Dream State window(s); clouds reaching a dreamer per window: median "
+          f"{median(gained)}, {sum(gained)} in all\n")
+    print(f"    {'entered':>9}  {'bot':<14}  {'in':>3}  {'out':>3}  {'got':>3}  "
+          f"{'1st':>5}  {'gap':>5}  seconds per flight rule")
+    for row in rows:
+        gains = row["gains"]
+        first = f"{gains[0] / 1000:.1f}" if gains else "-"
+        gaps = [later - earlier for earlier, later in zip(gains, gains[1:])]
+        gap = f"{median(gaps) / 1000:.1f}" if gaps else "-"
+        rules = ", ".join(f"{rule} {row['rules'][rule] / 1000:.1f}" for rule in FLIGHTS if row["rules"][rule])
+        died = "  died" if row["died"] else ""
+        print(f"    {clock(row['start']):>9}  {trace.name(row['bot']):<14}  {row['entry']:>3}  {row['exit']:>3}  "
+              f"{len(gains):>3}  {first:>5}  {gap:>5}  {rules or '-'}{died}")
 
 
 def show_heal(trace: Trace) -> None:
@@ -891,6 +971,91 @@ def show_push(trace: Trace) -> None:
             print(f"    {trace.name(guid):<14}  {counted(counts, ('her', 'none'))}")
 
 
+def chased_by(trace: Trace) -> dict[int, list[tuple[int, float, float]]]:
+    """Per player a zombie targeted: `(t, yards, zombie speed)` per snapshot, the nearest such zombie's."""
+    zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
+    rows: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
+    seen: dict[int, tuple[int, float, float]] = {}
+    for when, units in live_snaps(trace):
+        nearest: dict[int, tuple[float, float]] = {}
+        for guid in zombies & units.keys():
+            row = units[guid]
+            before = seen.get(guid)
+            seen[guid] = (when, row[1], row[2])
+            speed = (math.hypot(row[1] - before[1], row[2] - before[2]) * 1000 / (when - before[0])
+                     if before and 0 < when - before[0] <= SAMPLE_GAP_MS else 0.0)
+            victim = units.get(row[7])
+            if not alive(row) or not victim:
+                continue
+            yards = math.hypot(row[1] - victim[1], row[2] - victim[2])
+            if row[7] not in nearest or yards < nearest[row[7]][0]:
+                nearest[row[7]] = (yards, speed)
+        for victim, (yards, speed) in nearest.items():
+            rows[victim].append((when, yards, speed))
+    return rows
+
+
+def nitro_uses(trace: Trace) -> list[dict]:
+    """Per Nitro Boosts use by a bot: `t`, `bot`, its `vd.kite` and `vd.dream` then, the chasing zombie's
+    `yards` and `speed` (the nearest snapshot within 1 s, else None) and the bot's death to a zombie's
+    melee within `NITRO_SAVE_MS` (`died`)."""
+    kites = holder_spans(trace, "vd.kite", icc.pull_end(trace))
+    chases_of = chased_by(trace)
+    zombie_deaths = {rec["g"]: rec["t"] for rec in combat_deaths(trace)
+                     if trace.entries.get(rec.get("killer")) == ZOMBIE}
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") != NITRO_USE or rec.get("tr") or rec.get("s") in trace.humans or rec.get("s") not in trace.roles:
+            continue
+        bot, when = rec["s"], rec["t"]
+        kite = next((value for value, start, stop in kites.get(bot, []) if start <= when < stop), "none")
+        chase = min((sample for sample in chases_of.get(bot, []) if abs(sample[0] - when) <= NITRO_CHASE_MS),
+                    key=lambda sample: abs(sample[0] - when), default=None)
+        died = zombie_deaths.get(bot)
+        rows.append({"t": when, "bot": bot, "kite": kite, "yards": chase[1] if chase else None,
+                     "speed": chase[2] if chase else None,
+                     "died": died is not None and when <= died <= when + NITRO_SAVE_MS})
+    return rows
+
+
+def zombie_kill_boots(trace: Trace) -> list[dict]:
+    """Per bot a zombie's melee killed: whether it had used Nitro Boosts in the 3 min before (`spent`),
+    and when last."""
+    uses = collections.defaultdict(list)
+    for row in nitro_uses(trace):
+        uses[row["bot"]].append(row["t"])
+    kills = []
+    for rec in combat_deaths(trace):
+        if trace.entries.get(rec.get("killer")) != ZOMBIE or rec["g"] in trace.humans:
+            continue
+        before = [when for when in uses.get(rec["g"], []) if when <= rec["t"]]
+        kills.append({"t": rec["t"], "bot": rec["g"], "last": before[-1] if before else None,
+                      "spent": bool(before) and rec["t"] - before[-1] < NITRO_COOLDOWN_MS})
+    return kills
+
+
+def show_nitro(trace: Trace) -> None:
+    if refuse(trace, "NITRO"):
+        return
+    rows = nitro_uses(trace)
+    kills = zombie_kill_boots(trace)
+    wearers = {row["bot"] for row in rows}
+    print(f"  {len(rows)} Nitro Boosts use(s) by {len(wearers)} bot(s); on a kite "
+          f"{sum(row['kite'] != 'none' for row in rows)}, with its zombie within {NITRO_CLOSE_YD:g} yd "
+          f"{sum(row['yards'] is not None and row['yards'] <= NITRO_CLOSE_YD for row in rows)}; "
+          f"zombie melee killed {sum(row['died'] for row in rows)} of them within {NITRO_SAVE_MS // 1000} s\n")
+    print(f"    {'when':>9}  {'bot':<14}  {'role':<6}  {'kite':<9}  {'yards':>5}  {'yd/s':>4}  died")
+    for row in rows:
+        yards = f"{row['yards']:.1f}" if row["yards"] is not None else "-"
+        speed = f"{row['speed']:.1f}" if row["speed"] is not None else "-"
+        print(f"    {clock(row['t']):>9}  {trace.name(row['bot']):<14}  {trace.role(row['bot']):<6}  "
+              f"{row['kite']:<9}  {yards:>5}  {speed:>4}  {'yes' if row['died'] else '-'}")
+    if kills:
+        print(f"\n  zombie melee killed {len(kills)} bot(s); boots spent in the 3 min before: "
+              f"{sum(kill['spent'] for kill in kills)}, of them by a boot wearer "
+              f"{sum(kill['bot'] in wearers for kill in kills)}")
+
+
 def show_defensives(trace: Trace) -> None:
     if refuse(trace, "DEFENSIVES"):
         return
@@ -1148,10 +1313,84 @@ def dream_auras(trace: Trace) -> dict:
     return {"windows": len(windows), "covered": share(covered, len(windows))}
 
 
-def suppressers_snared(trace: Trace) -> dict:
+def suppressers_snared(trace: Trace, novaed: set[int] = frozenset()) -> dict:
+    """Suppressers sampled, and the share a snare `cast` row aimed at or a Frost Nova reached (`novaed`)."""
     found = {guid for _, rows in live_snaps(trace) for guid in rows if trace.entries.get(guid) == SUPPRESSER}
     snared = {rec.get("tgt") for rec in trace.of("cast") if rec.get("sp") in SUPPRESSER_SNARES and not rec.get("tr")}
-    return {"seen": len(found), "snared": share(len(found & snared), len(found))}
+    return {"seen": len(found), "snared": share(len(found & (snared | novaed)), len(found))}
+
+
+def bot_casts(trace: Trace, spells) -> list[dict]:
+    """The untriggered `cast` rows of `spells` by bots."""
+    return [rec for rec in trace.of("cast") if rec.get("sp") in spells and not rec.get("tr")
+            and rec.get("s") in trace.roles and rec.get("s") not in trace.humans]
+
+
+def suppressers_novaed(trace: Trace) -> dict:
+    """Bot mages' Frost Nova casts and the suppressers within `NOVA_HIT_YD` of the caster in the snapshot
+    nearest each (within `SAMPLE_GAP_MS`): a Frost Nova row has no target. `novaed` is None without a bot
+    mage or a suppresser."""
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+    found = {guid for _, rows in snaps for guid in rows if trace.entries.get(guid) == SUPPRESSER}
+    casts = bot_casts(trace, FROST_NOVA)
+    hit: set[int] = set()
+    for rec in casts:
+        index = bisect.bisect_left(times, rec["t"])
+        near = [i for i in (index - 1, index) if 0 <= i < len(snaps) and abs(times[i] - rec["t"]) <= SAMPLE_GAP_MS]
+        if not near:
+            continue
+        rows = snaps[min(near, key=lambda i: abs(times[i] - rec["t"]))][1]
+        mage = rows.get(rec["s"])
+        if mage:
+            hit |= {guid for guid, row in rows.items() if trace.entries.get(guid) == SUPPRESSER and alive(row)
+                    and math.hypot(row[1] - mage[1], row[2] - mage[2]) <= NOVA_HIT_YD}
+    mages = any(member.get("c") == CLASS_MAGE and not member.get("h") for member in trace.header.get("roster", []))
+    return {"seen": len(found), "casts": len(casts), "hit": hit,
+            "novaed": share(len(found & hit), len(found)) if mages else None}
+
+
+def clouds_per_dream(trace: Trace) -> dict:
+    """The median clouds reaching a bot per Dream State window it lived through to at least 19 s."""
+    rows = [row for row in dream_gains(trace) if not row["died"] and row["bot"] not in trace.humans
+            and row["stop"] - row["start"] >= DREAM_FULL_MS]
+    return {"windows": len(rows), "median": median([len(row["gains"]) for row in rows])}
+
+
+def dream_masteries(trace: Trace) -> dict:
+    """Bot paladins' Dream State windows, their Aura Mastery casts and those cast inside Dream State."""
+    classes = roster_classes(trace)
+    windows = [window for window in dream_windows(trace)
+               if classes.get(window["bot"]) == CLASS_PALADIN and window["bot"] not in trace.humans]
+    casts = [rec for rec in bot_casts(trace, {AURA_MASTERY}) if classes.get(rec["s"]) == CLASS_PALADIN]
+    return {"windows": len(windows), "casts": len(casts),
+            "inside": sum(dreaming(windows, rec["s"], rec["t"]) for rec in casts)}
+
+
+def nitro_close(trace: Trace) -> dict:
+    """Bot Nitro Boosts uses and the share with the chasing zombie sampled within `NITRO_CLOSE_YD`."""
+    rows = nitro_uses(trace)
+    sampled = [row for row in rows if row["yards"] is not None]
+    return {"uses": len(rows), "close": share(sum(row["yards"] <= NITRO_CLOSE_YD for row in sampled), len(sampled))}
+
+
+def pet_heals(trace: Trace) -> dict:
+    """While a `vd.pet` hunter parks its pet: bot paladins' Holy Lights on her or the pet, and the share
+    on the pet."""
+    spans = []
+    pets: set[int] = set()
+    for holder in holder_spans(trace, "vd.pet", icc.pull_end(trace)).values():
+        for value, start, stop in holder:
+            kind, _, pet = value.partition(" ")
+            if kind == "park" and pet.isdigit():
+                pets.add(int(pet))
+                spans.append((start, stop))
+    her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
+    classes = roster_classes(trace)
+    lights = [rec for rec in bot_casts(trace, HOLY_LIGHT) if classes.get(rec["s"]) == CLASS_PALADIN
+              and rec.get("tgt") in pets | {her} and any(start <= rec["t"] < stop for start, stop in spans)]
+    return {"parked": bool(spans), "lights": len(lights),
+            "pet": share(sum(rec.get("tgt") in pets for rec in lights), len(lights))}
 
 
 def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
@@ -1196,6 +1435,10 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     stacks = vigor(trace)
     lines.append(("stacks kept", "n/a" if stacks["peak"] is None else "FAIL" if stacks["lapses"] else "PASS",
                   f"{len(stacks['lapses'])} lapse(s), peak {stacks['peak'] or 0}", "0 lapses"))
+    clouds = clouds_per_dream(trace)
+    lines.append(("stacks per dream", verdict(clouds["median"], lambda v: v >= 6),
+                  f"median {clouds['median']} cloud(s) over {clouds['windows']} full bot dream(s)"
+                  if clouds["median"] is not None else "no full bot dream", ">= 6"))
     takers = zombie_takers(trace)
     lines.append(("hunters on zombies",
                   verdict(takers["hunters"], lambda v: v >= 0.5 and not takers["taunts"]),
@@ -1208,9 +1451,27 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     auras = dream_auras(trace)
     lines.append(("dream aura", verdict(auras["covered"], lambda v: v >= 0.8),
                   f"{pct(auras['covered'])} of {auras['windows']} paladin dream windows", ">= 80%, up 3 s in"))
-    snares = suppressers_snared(trace)
+    mastery = dream_masteries(trace)
+    lines.append(("dream mastery",
+                  "n/a" if not mastery["windows"] else
+                  "PASS" if mastery["casts"] and mastery["inside"] == mastery["casts"] else "FAIL",
+                  f"{mastery['inside']} of {mastery['casts']} Aura Mastery cast(s) in Dream State, "
+                  f"{mastery['windows']} paladin dream window(s)", ">= 1, all in Dream State"))
+    novas = suppressers_novaed(trace)
+    snares = suppressers_snared(trace, novas["hit"])
     lines.append(("suppressers slowed", verdict(snares["snared"], lambda v: v >= 0.5),
-                  f"{pct(snares['snared'])} of {snares['seen']} snared at least once", ">= 50%"))
+                  f"{pct(snares['snared'])} of {snares['seen']} snared or novaed at least once", ">= 50%"))
+    lines.append(("suppressers novaed", verdict(novas["novaed"], lambda v: v >= 0.5),
+                  f"{pct(novas['novaed'])} of {novas['seen']} within {NOVA_HIT_YD:g} yd of {novas['casts']} "
+                  "bot Frost Nova(s)" if novas["novaed"] is not None else "no bot mage or no suppresser", ">= 50%"))
+    boots = nitro_close(trace)
+    lines.append(("nitro close", verdict(boots["close"], lambda v: v >= 0.75),
+                  f"{pct(boots['close'])} of {boots['uses']} bot use(s) with the zombie within {NITRO_CLOSE_YD:g} yd",
+                  ">= 75%"))
+    pet = pet_heals(trace)
+    lines.append(("pet beacon", verdict(pet["pet"], lambda v: v >= 0.75),
+                  f"{pct(pet['pet'])} of {pet['lights']} paladin Holy Light(s) on the parked pet"
+                  if pet["parked"] else "no pet parked", ">= 75% while parked"))
     return lines
 
 
@@ -1228,6 +1489,8 @@ SECTIONS = (
     ("tanks", "each tank's death: its yards from her and the raid healer, the healing it took", show_tanks),
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
+    ("vigor", "each Dream State window: stacks in and out, clouds reaching the bot, time per flight rule",
+     show_vigor),
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "resolver tiers per bot, damage dealers' time on each, abominations' tanks", show_adds),
@@ -1238,6 +1501,8 @@ SECTIONS = (
      "kills with an add ahead in the kill order near her", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
+    ("nitro", "each Nitro Boosts use: the kite and chasing zombie then, zombie deaths with boots spent",
+     show_nitro),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
     ("guide", "each guide tactic: its measured value, pass or fail", show_guide),

@@ -60,6 +60,8 @@ struct VdState
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
     std::unordered_map<ObjectGuid, ObjectGuid> freers;
+    std::unordered_map<ObjectGuid, ObjectGuid> novas;
+    ObjectGuid petHunter;
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
 
@@ -67,6 +69,7 @@ struct VdState
     ObjectGuid dreamCloud;
     uint32 cloudArrivedMs = 0;
     std::unordered_map<ObjectGuid, uint32> popped;
+    std::unordered_map<ObjectGuid, int32> vigorSeen;
 };
 
 VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);

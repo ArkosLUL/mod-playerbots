@@ -29,6 +29,8 @@ namespace
 constexpr float KITE_RANGE = 45.0f;
 constexpr float KITE_END_CLEAR = 12.0f;
 constexpr float KITE_CLOSING_SLACK = 0.1f;
+constexpr float NITRO_MARGIN = 3.0f;
+constexpr float NITRO_PACE = 0.9f;
 
 struct OwnedMemo
 {
@@ -173,6 +175,18 @@ bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
     leg = farthest;
     NoteDerived(bot, "vd.kite", "blocked");
     return true;
+}
+
+bool IsVdNitroDue(PlayerbotAI* botAI)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    Creature* zombie = st && Kiting(*st, bot) ? ChasingZombie(*st, bot) : nullptr;
+    if (!zombie || !NitroBoostsReady(bot))
+        return false;
+
+    float const reach = zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD + NITRO_MARGIN;
+    return bot->GetExactDist2d(zombie) <= reach && zombie->GetSpeed(MOVE_RUN) >= NITRO_PACE * bot->GetSpeed(MOVE_RUN);
 }
 
 namespace

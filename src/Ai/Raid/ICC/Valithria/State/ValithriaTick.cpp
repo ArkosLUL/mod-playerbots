@@ -173,6 +173,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
         std::vector<Player*> const members = MembersOnMap(bot);
         AssignSnares(st, bot, valithria, members);
         UpdateKites(st, valithria, members);
+        AssignNovas(st, bot, valithria, members);
         UpdateDream(st, bot, members, now);
         AssignKicks(st, bot, members);
         AssignFreedom(st, members);
@@ -187,6 +188,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
             AssignSides(st, members);
             AssignAbominations(st, bot, members);
             AssignPortals(st, bot, members);
+            AssignPet(st, members);
         }
     }
 
@@ -194,5 +196,9 @@ void TickVdEncounter(PlayerbotAI* botAI)
     NoteWave(st, bot);
 }
 
-void ResetVdEncounter(PlayerbotAI* botAI) { vdStates.Reset(botAI->GetBot()->GetInstanceId()); }
+void ResetVdEncounter(PlayerbotAI* botAI)
+{
+    ReleaseVdPets(botAI->GetBot());
+    vdStates.Reset(botAI->GetBot()->GetInstanceId());
+}
 }

@@ -81,6 +81,21 @@ bool IccValithriaAmplifyTrigger::IsActive() { return GetVdAmplifyTarget(botAI) !
 
 bool IccValithriaDreamAuraTrigger::IsActive() { return WantsVdDreamAura(botAI); }
 
+bool IccValithriaDreamMasteryTrigger::IsActive() { return WantsVdDreamMastery(botAI); }
+
+bool IccValithriaNovaTrigger::IsActive()
+{
+    Position spot;
+    VdNova const nova = GetVdNova(botAI, spot);
+    return nova == VdNova::Cast || nova == VdNova::Walk;
+}
+
+bool IccValithriaPetTrigger::IsActive()
+{
+    Position spot;
+    return GetVdPetToPark(botAI, spot) != nullptr;
+}
+
 bool IccValithriaTankStandTrigger::IsActive()
 {
     Position spot;
