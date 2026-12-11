@@ -37,10 +37,8 @@ all answered in decisions 63-97, no lane launched yet; then the extra
 batch of every tactic a lane left out or kept different on its own judgment,
 rows in each lane's tactic table, since the user disagrees with some, in
 three parts of 10, the last ending with one line of server impossibilities):
-all three parts answered in decisions 98-123. Open: decision 120 needs the
-raid on the far side at each takeoff, while today it stages on the stairs at
-x 4346 and she bombs from x 4525.6, so either the whole fight moves to the
-far side or 120 is dropped (recommended).
+all three parts answered in decisions 98-123; every guide question is
+settled, and the lane briefs take decisions 63-123 on the user's go.
 
 Phases 1-4 done. DC stage A is merged into `local/wrath-raid-tests`, start
 fixes in DC `330a81b`; the runner takes raids `iccn` and `icch`. The smoke
@@ -444,9 +442,9 @@ which rewrote them after those docs were written.
 116. **Valithria suppresser Frost Nova** (2026-12-11): each half's mage
     stands on its side's suppresser path and Frost Novas them as they pass.
     On `f1cd37a61` the suppresser slow check passed in 1 of 60 pulls.
-117. **Sindragosa phase 2 tombs** (2026-12-11): the sheet's six tombs on the
-    stairs, two columns of three 10 yd apart, replacing the video's pairs at
-    the stair foot; spots navprobed first.
+117. **Sindragosa phase 2 tombs** (2026-12-11): the sheet's six tombs, two
+    columns of three 10 yd apart, replacing the video's pairs at the stair
+    foot; placed on the far side (decision 120), spots navprobed first.
 118. **Sindragosa spare Aura Mastery** (2026-12-11): in phase 3 one more Aura
     Mastery fires when the raid's health drops below a line the lane sets.
 119. **Lane choices kept, part 3** (2026-12-11): no Lay on Hands on Valithria;
@@ -461,13 +459,17 @@ which rewrote them after those docs were written.
     bite macro, WeakAuras, weekly quests, keeping Darnavan alive (he spawns
     when the instance rolls the Deprogramming weekly as DC marks Marrowgar
     done: 8 of 30 pulls at 25N and at 25H on `f1cd37a61`, killing nobody).
-120. **Sindragosa far balcony** (2026-12-11): the raid takes the air phases
-    on the far-side balcony, so it keeps damage on her while she flies; the
-    sheet's tomb columns (decision 117) go there (the user to confirm).
-    Checked first: the floor spots by navprobe, and that she is in range and
-    sight from there. She beacons from (4476.0, 2484.4, 247.9) and bombs from
-    (4525.6, 2485.2, 245.1); her landing floor is at z 203.4
-    (`boss_sindragosa.cpp:163-165`).
+120. **Sindragosa on the far side** (2026-12-11): the whole fight moves to the
+    far-side balcony, so the raid keeps damage on her while she flies: the
+    tank holds her there in phases 1 and 3 with the raid beside her, and
+    drags her back north after each landing (she always lands at (4419.2,
+    2484.6, 203.4)). Every position is redone there and navprobed first: tank
+    spot, raid flank, Unchained Magic nodes, the Blistering Cold run, phase 3
+    tomb spots, and the air phase's tomb columns (decision 117), replacing the
+    stair stage at x 4346. Checked first too: that she is in range and sight
+    from the balcony while she beacons from (4476.0, 2484.4, 247.9) and bombs
+    from (4525.6, 2485.2, 245.1) (`boss_sindragosa.cpp:163-165`). The video
+    says that side has less room.
 121. **Saurfang Typhoon** (2026-12-11): the balance druid (designs A and B)
     knocks a chasing Blood Beast back with Typhoon, part of decision 69's
     kiting. Area damage on the beasts stays out (Resistant Skin).
