@@ -28,6 +28,7 @@ namespace
 constexpr uint32 BITE_SAFE_HEALTH = 15000;
 constexpr float BITE_REACH = 3.0f;
 constexpr int32 BITE_WALK_SLACK_MS = 1500;
+constexpr int32 BITE_RUSH_SLACK_MS = 2500;
 constexpr int32 BITE_HOLD_MARGIN_MS = 1000;
 constexpr int32 PAIR_WALK_MS = 2000;
 
@@ -257,5 +258,10 @@ Player* GetBqlBiteTarget(PlayerbotAI* botAI)
     auto const itr = st->bite.find(bot->GetGUID());
     Player* target = itr != st->bite.end() ? ObjectAccessor::GetPlayer(*bot, itr->second) : nullptr;
     return target && IccSameInstance(bot, target) && BiteCandidate(*st, target, queen->GetVictim()) ? target : nullptr;
+}
+
+bool IsBqlBiteRush(Player* biter, Player* target)
+{
+    return FrenzyLeftMs(biter) >= 0 && !ReachesInFrenzy(biter, biter->GetExactDist2d(target), BITE_RUSH_SLACK_MS);
 }
 }

@@ -38,9 +38,6 @@ constexpr uint32 DUTY_MS = 250;
 constexpr uint32 FIRST_BITE_MS = 20000;
 constexpr uint32 FIRST_AIR_MS_10 = 124000;
 constexpr uint32 FIRST_AIR_MS_25 = 127000;
-constexpr uint32 NEXT_AIR_MS_10 = 120000;
-constexpr uint32 NEXT_AIR_MS_25 = 100000;
-constexpr uint32 CENTER_WALK_MS = 3000;
 constexpr float CENTER_ARRIVED = 1.5f;
 
 void Scan(BqlState& st, Player* bot, uint32 now)
@@ -74,14 +71,14 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
         st.nextCenterMs = now + (Is25(bot) ? FIRST_AIR_MS_25 : FIRST_AIR_MS_10);
     }
 
-    uint32 const nextAir = Is25(bot) ? NEXT_AIR_MS_25 : NEXT_AIR_MS_10;
+    uint32 const nextAir = Is25(bot) ? BQL_NEXT_AIR_MS_25 : BQL_NEXT_AIR_MS_10;
     if (phase != IccBqlPhase::Ground && st.phase == IccBqlPhase::Ground)
         st.centerSinceMs = now;
 
     if (phase == IccBqlPhase::Center && st.phase != IccBqlPhase::Center)
     {
         st.centerArrived = false;
-        st.nextCenterMs = now + CENTER_WALK_MS + nextAir;
+        st.nextCenterMs = now + BQL_CENTER_WALK_MS + nextAir;
     }
 
     if (phase == IccBqlPhase::Center && !st.centerArrived &&
@@ -101,7 +98,7 @@ void UpdatePhase(BqlState& st, Creature* queen, Player* bot, uint32 now)
     else if (whirling)
     {
         if (!st.whirlSeen)
-            st.nextWhirlMs = now + nextAir + CENTER_WALK_MS;
+            st.nextWhirlMs = now + nextAir + BQL_CENTER_WALK_MS;
 
         st.whirlSeen = true;
         st.whirlLastMs = now;
@@ -130,7 +127,9 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     if (st.vampires || getMSTimeDiff(st.pullMs, now) >= FIRST_BITE_MS)
         st.vampireSeen = true;
 
+    PlanFirstVampire(st, members, queen, now);
     UpdatePactSpot(st, members, now);
+    AssignPactCover(st, bot, members, now);
     AssignSlots(st, bot, members, queen);
     uint8 const groups = AssignGroups(st, members);
     UpdateGroupSpots(st, queen, groups);

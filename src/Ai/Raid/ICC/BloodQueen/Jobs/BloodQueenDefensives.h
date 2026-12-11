@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCBLOODQUEENDEFENSIVES_H
 #define PLAYERBOTS_ICCBLOODQUEENDEFENSIVES_H
 
+#include <vector>
+
 #include "BloodQueenState.h"
 #include "RaidDefensive.h"
 
@@ -19,6 +21,8 @@ constexpr uint32 SPELL_BQL_SAVE_CLOAK_OF_SHADOWS = 31224;
 constexpr uint32 SPELL_BQL_SAVE_DIVINE_PROTECTION = 498;
 
 void CallHumanTank(BqlState& st, Player* sender, Creature* queen, uint32 now);
+void AssignPactCover(BqlState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
+RaidCover GetBqlPactCover(PlayerbotAI* botAI);
 bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetBqlWhirlCover(PlayerbotAI* botAI);
 RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI);

@@ -44,6 +44,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlTankStanceTrigger, IccBqlTankStanceAction>(ACTION_RAID + 13);
     e.Node<IccBqlMassDispelTrigger, IccBqlMassDispelAction>(ACTION_RAID + 12);
     e.Node<IccBqlWhirlDefensiveTrigger, IccBqlCastWhirlDefensiveAction>(ACTION_RAID + 11);
+    e.Node<IccBqlPactCoverTrigger, IccBqlCastPactCoverAction>(ACTION_RAID + 10.5f);
     e.Node<IccBqlWhirlCoverTrigger, IccBqlCastWhirlCoverAction>(ACTION_RAID + 10);
     e.Node<IccBqlTankDefensiveTrigger, IccBqlCastTankDefensiveAction>(ACTION_RAID + 9);
     e.Node<IccBqlAntiFearTrigger, IccBqlAntiFearAction>(ACTION_RAID + 8);
@@ -93,6 +94,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql tank defensive hold", Role::Tank, &IsBqlTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bql main tank bubble hold", Role::Any, &IsBqlMainTankBubbleHeld, 0, {"divine shield"});
     e.Block("icc bql whirl cover hold", Role::Any, &IsBqlClassCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc bql pact cover hold", Role::Any, &IsBqlLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc bql barkskin save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_BARKSKIN>, 0, {"barkskin"});
     e.Block("icc bql anti magic shell save", Role::Any, &IsBqlPersonalHeld<SPELL_BQL_SAVE_ANTI_MAGIC_SHELL>, 0,
             {"anti magic shell"});

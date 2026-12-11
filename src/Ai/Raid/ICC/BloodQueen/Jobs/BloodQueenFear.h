@@ -22,6 +22,7 @@ bool IsBqlWardKeeper(PlayerbotAI* botAI);
 bool IsBqlSelfWardDue(PlayerbotAI* botAI);
 uint32 GetBqlCarrierFearGuard(PlayerbotAI* botAI);
 Player* GetBqlKeeperWardTarget(PlayerbotAI* botAI);
+bool IsBqlKeeperRush(PlayerbotAI* botAI, float walkYards);
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI);
 bool IsBqlTremorPending(PlayerbotAI* botAI);
 bool IsBqlTremorDue(PlayerbotAI* botAI);

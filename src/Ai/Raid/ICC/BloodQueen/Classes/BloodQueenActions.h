@@ -98,6 +98,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBqlCastPactCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bql cast pact cover";
+
+    IccBqlCastPactCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBqlCastTankDefensiveAction : public Action
 {
 public:

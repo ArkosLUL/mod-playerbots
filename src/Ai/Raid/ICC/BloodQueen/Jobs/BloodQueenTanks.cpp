@@ -14,6 +14,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -29,6 +30,8 @@ namespace
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 OPENING_HOLD_MS = 5500;
 constexpr float TRICKS_RANGE = 20.0f;
+constexpr uint32 FIRST_VAMPIRE_PLAN_MS = 8000;
+constexpr uint32 SPELL_MISDIRECTION = 34477;
 
 bool OpeningHold(BqlState const& st, Player* bot)
 {
@@ -86,6 +89,75 @@ Player* PickMirror(BqlState const& st, std::vector<Player*> const& members)
 
     return best;
 }
+
+Player* FirstVampireHunter(std::vector<Player*> const& members)
+{
+    Player* pick = nullptr;
+    for (Player* member : members)
+        if (member->getClass() == CLASS_HUNTER && IsDutyBot(member) && member->IsAlive() &&
+            !IsMindControlled(member) && member->HasSpell(SPELL_MISDIRECTION) &&
+            (!pick || member->GetGUID() < pick->GetGUID()))
+            pick = member;
+
+    return pick;
+}
+
+bool FirstVampireFits(BqlState const& st, Player* member, Player* hunter, Unit* victim)
+{
+    return member != hunter && member != victim && member->IsAlive() && member->GetGUID() != st.mainTank &&
+           !IsTankPlayer(member) && RoleOf(st, member) == TankRole::None && !PlayerbotAI::IsHeal(member) &&
+           !IsVampire(member) && !IsMindControlled(member) && !IsCarrier(member);
+}
+
+uint64 DealtBy(BqlState const& st, Player* member)
+{
+    auto const itr = st.damage.find(member->GetGUID());
+    return itr != st.damage.end() ? itr->second : 0;
+}
+
+Player* PlannedFirstVampire(BqlState const& st, Player* bot)
+{
+    Player* planned = st.firstVampire.empty() ? nullptr : ObjectAccessor::GetPlayer(*bot, *st.firstVampire.begin());
+    return planned && planned->IsAlive() && IccSameInstance(bot, planned) ? planned : nullptr;
+}
+}
+
+void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now)
+{
+    Player* hunter = st.vampireSeen ? nullptr : FirstVampireHunter(members);
+    st.firstVampireHunter = hunter ? hunter->GetGUID() : ObjectGuid::Empty;
+
+    Player* pick = nullptr;
+    if (hunter && getMSTimeDiff(st.pullMs, now) >= FIRST_VAMPIRE_PLAN_MS)
+    {
+        for (Player* member : members)
+        {
+            if (!FirstVampireFits(st, member, hunter, queen->GetVictim()))
+                continue;
+
+            if (st.firstVampire.count(member->GetGUID()))
+            {
+                pick = member;
+                break;
+            }
+
+            uint64 const dealt = DealtBy(st, member);
+            uint64 const best = pick ? DealtBy(st, pick) : 0;
+            if (!pick || dealt > best || (dealt == best && member->GetGUID() < pick->GetGUID()))
+                pick = member;
+        }
+    }
+
+    std::vector<ObjectGuid> dropped;
+    for (ObjectGuid guid : st.firstVampire)
+        if (!pick || guid != pick->GetGUID())
+            dropped.push_back(guid);
+
+    for (ObjectGuid guid : dropped)
+        st.firstVampire.erase(guid);
+
+    if (pick)
+        st.firstVampire.insert(pick->GetGUID());
 }
 
 void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members)
@@ -183,6 +255,9 @@ Player* GetBqlRedirectTank(PlayerbotAI* botAI)
 {
     BqlState const* st = IsBqlRedirecter(botAI) ? LiveState(botAI) : nullptr;
     Player* bot = botAI->GetBot();
+    if (st && !st->vampireSeen && st->firstVampireHunter == bot->GetGUID())
+        return PlannedFirstVampire(*st, bot);
+
     Player* tank = st ? MainTank(*st, bot) : nullptr;
     if (!tank || tank == bot || (bot->getClass() == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, TRICKS_RANGE)))
         return nullptr;

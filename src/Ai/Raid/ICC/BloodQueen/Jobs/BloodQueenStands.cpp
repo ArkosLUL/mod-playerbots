@@ -45,6 +45,7 @@ static_assert(GROUP_SPACING < GROUP_RADIUS,
               "groups 60 degrees apart sit GROUP_RADIUS apart, and float rounding fails a test at exactly that");
 constexpr float ROOM_RADIUS = 36.0f;
 constexpr float MAIN_LEASH = 15.0f;
+constexpr float MIRROR_RUSH_FROM = 15.0f;
 
 constexpr float TREMOR_KEEP = 22.5f;
 constexpr float TREMOR_TAKE = 21.0f;
@@ -612,6 +613,16 @@ bool IsBqlHoldingTankStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
     return stand && (stand->kind == StandKind::Tank || stand->kind == StandKind::Mirror);
+}
+
+bool IsBqlMirrorRush(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    Stand const* stand = HeldStand(botAI);
+    Player* bot = botAI->GetBot();
+    Player* main = st ? MainTank(*st, bot) : nullptr;
+    return st && st->mirrorLinked && stand && stand->kind == StandKind::Mirror && main && main != bot &&
+           bot->GetExactDist2d(stand->spot) > MIRROR_RUSH_FROM && bot->GetExactDist2d(main) > MIRROR_RUSH_FROM;
 }
 
 bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot)
