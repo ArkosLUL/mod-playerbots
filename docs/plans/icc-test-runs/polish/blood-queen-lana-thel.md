@@ -226,7 +226,9 @@ without a player):
   the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
   2.5 s), the keeper walk (`IsBqlKeeperRush`: run to 28 yd plus 1 s misses the
   fear), the stand walk (`IsBqlMirrorRush`: the linked mirror over 15 yd off
-  its stand).
+  its stand and the main tank; review: off the stand alone, every mirror would
+  spend them at 2.5 s, 40 yd from the tank spot at its main tank's side, and
+  outrun him there).
 - Reader: `--guide` `pact cover`, `first vampire`, `nitro`, with tests; lust
   and saved buttons skip Whirls cast after Berserk. The guide round's 25H lust
   and saved-button FAILs were that Whirl (5:40): now lust 28 of 29, saved

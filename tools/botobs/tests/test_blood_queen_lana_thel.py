@@ -777,6 +777,11 @@ class Covers(unittest.TestCase):
 CLASSES = {BULWARK: 1, AEGIS: 6, MEND: 2, ARCANE: 8, SHIV: 4, ARKOS: 8}
 
 
+def walking_tanks(when: int, apart: float) -> dict:
+    return {"t": when, "e": "snap", "u": [[AEGIS, 4600.0, 2770.0, 400.1, 0.0, 100.0, 50.0, 0],
+                                          [BULWARK, 4600.0 + apart, 2770.0, 400.1, 0.0, 100.0, 50.0, 0]]}
+
+
 def guided(lust_at: int = 150000) -> list[dict]:
     records = pull() + whirl()
     for member in records[0]["roster"]:
@@ -919,11 +924,17 @@ class Guide(unittest.TestCase):
     def test_nitro_is_sorted_by_walk(self):
         records = guided() + [{"t": when, "e": "cast", "s": guid, "sp": 54861, "tgt": guid} for when, guid in
                               ((15500, SHIV), (21000, SHIV), (60000, MEND), (125000, ARCANE), (145000, AEGIS))]
+        records.append(walking_tanks(144900, 30.0))
         self.assertEqual(bql.nitro_rows(load(records)), [
             (15500, SHIV, "bite"), (21000, SHIV, "pact"), (60000, MEND, "other"), (125000, ARCANE, "keeper"),
             (145000, AEGIS, "mirror")])
         rows = {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
         self.assertEqual(rows["nitro"], ("FAIL", "5 used: bite 1, keeper 1, mirror 1, pact 1, other 1"))
+
+    def test_a_mirror_beside_the_main_tank_is_no_mirror_walk(self):
+        records = guided() + [walking_tanks(2900, 2.0),
+                              {"t": 3000, "e": "cast", "s": AEGIS, "sp": 54861, "tgt": AEGIS}]
+        self.assertEqual(bql.nitro_rows(load(records)), [(3000, AEGIS, "other")])
 
     def test_a_pull_without_whirl_or_lust_reads_not_applicable(self):
         rows = {row[0]: row[1] for row in bql.guide_rows(load(pull()))}

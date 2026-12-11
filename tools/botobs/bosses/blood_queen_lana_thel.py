@@ -111,7 +111,8 @@ What the generic views miss here:
   last Whirl before Berserk; `first vampire` compares the last Misdirection on a player who is no tank
   before her first bite (the 70867 row) with the player she bit and that player's damage rank;
   `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the
-  8 s before an Incite Terror, `mirror` the mirror tank, `pact` a Pact member, `other`.
+  8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from the main tank, `pact` a Pact
+  member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the top
@@ -244,6 +245,7 @@ FIRST_VAMPIRE = "bql.firstvampire"
 MISDIRECTION = 34477
 NITRO = 54861
 NITRO_KINDS = ("bite", "keeper", "mirror", "pact", "other")
+NITRO_MIRROR_FROM_YD = 15.0
 
 
 def mine(trace: Trace) -> bool:
@@ -1549,6 +1551,14 @@ def guide_first_vampire(trace: Trace) -> dict | None:
             "planned": planned[-1][1] if planned else None}
 
 
+def off_main_tank(at, roles: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> bool:
+    main = next((other for other, spans in roles.items() if role_at(spans, when) == "main"), None)
+    frame = at(when)
+    if main is None or guid not in frame or main not in frame:
+        return False
+    return math.dist(frame[guid], frame[main]) > NITRO_MIRROR_FROM_YD
+
+
 def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
     end = icc.pull_end(trace)
     roster = roster_guids(trace)
@@ -1557,6 +1567,7 @@ def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
     keepers = holder_spans(trace, "bql.wardkeeper", end)
     roles = holder_spans(trace, "bql.tank", end)
     fears = sorted({rec["t"] for rec in trace.of("aura") if rec.get("sp") == INCITE_TERROR and not rec.get("r")})
+    at = positions(trace)
     rows = []
     for when, guid in sorted({(rec["t"], rec.get("s")) for rec in trace.of("cast")
                               if rec.get("sp") == NITRO and rec.get("s") in roster and rec["t"] >= 0}):
@@ -1568,7 +1579,7 @@ def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
         elif (any(value == "1" and start <= when < stop for value, start, stop in keepers.get(guid, []))
               and any(when <= fear <= when + WARD_LEAD_MS for fear in fears)):
             kind = "keeper"
-        elif role_at(roles.get(guid, []), when) == "mirror":
+        elif role_at(roles.get(guid, []), when) == "mirror" and off_main_tank(at, roles, guid, when):
             kind = "mirror"
         elif held(pacts):
             kind = "pact"

@@ -619,8 +619,10 @@ bool IsBqlMirrorRush(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
     Stand const* stand = HeldStand(botAI);
-    return st && st->mirrorLinked && stand && stand->kind == StandKind::Mirror &&
-           botAI->GetBot()->GetExactDist2d(stand->spot) > MIRROR_RUSH_FROM;
+    Player* bot = botAI->GetBot();
+    Player* main = st ? MainTank(*st, bot) : nullptr;
+    return st && st->mirrorLinked && stand && stand->kind == StandKind::Mirror && main && main != bot &&
+           bot->GetExactDist2d(stand->spot) > MIRROR_RUSH_FROM && bot->GetExactDist2d(main) > MIRROR_RUSH_FROM;
 }
 
 bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot)

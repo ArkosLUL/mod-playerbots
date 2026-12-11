@@ -157,8 +157,8 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   only. The class Aura Mastery and Divine Sacrifice nodes are blocked all fight.
 - **Nitro Boosts**, cast once the walk is issued: a frenzied bot's bite walk once its Frenzy would not
   outlast the run-speed walk by 2.5 s, the ward keeper's walk once the run to 28 yd plus 1 s would miss
-  the fear, the mirror's walk back to its stand from over 15 yd once Blood Mirror has first linked to it.
-  Nowhere else.
+  the fear, the mirror's walk back to its stand from over 15 yd off it and the main tank once Blood
+  Mirror has first linked to it. Nowhere else.
 - **Detours** (`bql.detour`): a bite, Pact or stand walk whose straight line crosses a shadow's 4.5 yd
   goes through the nearest point within 16 yd clear of shadows by 5.75 yd whose two legs miss them, at
   most 8 yd longer (about the second a crossing costs in shadow ticks), kept while its legs stay clear;
@@ -321,7 +321,9 @@ main tank and its Divine Shield (on the ground and once her Whirl starts) blocke
 - Nitro Boosts only on walks that decide a death (the ICC answers): on `f1cd37a61` bots spent 16-22 a
   pull on Pact walks. At 25H a vampire chased a walking target 10 s into a mind control, keepers stood
   30-47 yd off 1.7-2.6 s before the fear in 6 of the 8 unwarded second-fear carriers, and mirrors 33-42
-  yd off at a landing handed Blood Mirror on, once with a death.
+  yd off at a landing handed Blood Mirror on, once with a death. None for a mirror at the main tank's
+  side: on the opening walk to the tank spot boots would run it ahead, and Blood Mirror goes to whoever
+  is nearest him.
 - Bites are timed so the next Frenzy misses the Whirl (video guide): on `6e62e1cd2` the second-wave
   pairs frenzied at 2:15-2:22, inside the first spread, and walked across it to bite. Holding keeps
   1 s on top of the 1.5 s walk slack and takes the pair's walk as 2 s.
@@ -530,5 +532,6 @@ cooldown, these two over Whirls cast before Berserk only; shadow ticks in the 10
 trail; Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before to their end, `bql.pactcover`
 deals and the covers at the last Whirl before Berserk; the last Misdirection on a player who is no tank
 before her first bite against the player she bit and its damage rank, `bql.firstvampire`; each Nitro
-Boosts 54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror`, `pact`, `other`).
+Boosts 54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror` over 15 yd from the
+main tank, `pact`, `other`).
 `--summary` is `--pace`, `--mirror` and `--whirl`.
