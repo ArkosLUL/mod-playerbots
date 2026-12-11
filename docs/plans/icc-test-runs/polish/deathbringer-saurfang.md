@@ -78,17 +78,12 @@ Hammer of Justice), 114 (Nitro Boosts only where the run decides a death),
    the first wave's beast targets.
 3. The DC row must start the intro through the NPC's gossip; an engage
    breaks the opening and Army timing.
-4. Decision 121 can't run on the pools: their `balance pve` druids take the
-   premade `Playerbots.PremadeSpecLink.11.0.80`, which spends no point in
-   Typhoon (Talent.dbc tab 283, 24th by row and column), so the Typhoon
-   duty never finds a caster. Its glyphs (`PremadeSpecGlyph.11.0`) also
-   carry Glyph of Typhoon (item 44922, spell 62135), which drops the
-   knockback (`spell_druid.cpp:1142-1146`) and leaves a 50% daze for 6 s;
-   the duty casts from any side for a glyphed druid. The choice: move a
-   point into Typhoon and swap that glyph in the shared premade (every
-   balance bot, every fight), or drop decision 121. Recommendation: the
-   talent and glyph swap, since a dazed or knocked beast is what lets a
-   kite outrun it.
+4. Answered (plan decision 125): the premade talents stay, so the pools'
+   `balance pve` druids, with no point in Typhoon (Talent.dbc tab 283, 24th
+   by row and column), never take the Typhoon duty; its `--guide` line reads
+   n/a. Their Glyph of Typhoon (item 44922, spell 62135) drops the knockback
+   (`spell_druid.cpp:1142-1146`) for a 50% daze for 6 s, so the duty casts
+   from any side for a glyphed druid.
 
 ## Round 1
 
@@ -128,7 +123,7 @@ stands per tank spot, north then south: 1 (-500.39, 2218.77),
 - `--opening`: every stand holder parked at the pull; each bot DK's Army
   lead 8-12 s by the reader; every bot warlock's circle down.
 - `--guide`: Frost Trap within 10 s before every wave, at most 25% of kites
-  hit, every Nitro Boosts inside a kite, 75% of Typhoon duties cast, a rogue
+  hit, every Nitro Boosts inside a kite, Typhoon n/a, a rogue
   on a beast of every wave; every older line still passes or reads n/a.
 - No bot killed by a beast while kiting from a slot; no beast pulled before
   its wave by ghouls; slot 11 healing and hit by Blood Novas like the others.

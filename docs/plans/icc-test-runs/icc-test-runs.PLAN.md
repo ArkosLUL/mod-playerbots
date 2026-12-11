@@ -485,6 +485,16 @@ which rewrote them after those docs were written.
     the edge, so his walk back to the center (passive, attackable,
     `boss_the_lich_king.cpp:783-790`) is free damage. At 70% the lane checks
     whether moving him past the throne-side spot gains more.
+124. **Sindragosa far side kept** (2026-12-11): although no floor spot
+    reaches her at the bomb station (4525.6, 2485.2, 245.1), only while she
+    rises, beacons and lands (about 5-8 s an air phase); judged in her first
+    window on `--guide` air damage against the ground deaths it costs.
+125. **Talents stay** (2026-12-11): the `balance pve` premade
+    (`PremadeSpecLink.11.0.80`, `PremadeSpecGlyph.11.0`) is not changed, so
+    decision 121's Typhoon duty finds no caster in the pools; it stays built
+    for a druid that knows Typhoon.
+126. **Stage B rows `icc-deathbringer-saurfang` and `icc-sindragosa`**
+    (2026-12-11): built now, brief `g-dc-stage-b.PLAN.md`.
 
 ## Facts
 

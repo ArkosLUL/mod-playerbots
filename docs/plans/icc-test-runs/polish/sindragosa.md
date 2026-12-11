@@ -81,9 +81,9 @@ split (85); Nitro budget (114); air tombs (117); spare Aura Mastery (118);
 damage-dealer carriers on the free node nearest the raid (119); far side
 (120).
 
-**Open questions:** whether the far side stays now that the far station is
-out of every bot's reach; recommended to keep it for the first window and
-judge it on `--guide` `air damage` against the ground deaths it costs.
+**Open questions:** none. The far side stays for the first window (plan
+decision 124), judged on `--guide` `air damage` against the ground deaths it
+costs.
 
 ## Round 1 (no window; change set fixed by the user)
 
