@@ -91,7 +91,7 @@ its creatures hang up to 20 yd above the floor.
 | Quake hold | own bearing, 38 | anyone past 40 yd |
 | phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives 16 yd north of that (4, 20), the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
-| edge | 0, 34 | him from 43% to 40% with no carrier: the phase two set |
+| edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
 | edge casters | carrier's bearing, 36 | warlock and hunter DPS bucketed on a carrier, until the push |
 | Defile spread | stack centre + 4 × the node's offset | 14 yd or more off the landing |
 | phase three | east (270, 32), west (90, 32) | the phase two set rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide |
@@ -216,15 +216,16 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Val'kyrs** (`lk.valkyr`): while one carries (heroic: above 50%), DPS bots are bucketed, melee on
   the lowest-guid carrier, ranged on the next, all on a lone one, dealt again only when the carriers
   change. The phase two set follows the first carrier (`lk.stack` `p2 drag`), and from 43% to 40%
-  with none goes to the edge (`p2 edge`). Warlock and hunter DPS shoot their carrier from 36 yd on
-  its bearing (`edge`). In phase two a warlock at its stack node with no circle within 8 yd of it
-  lays Demonic Circle: Summon; within 3 s of its wave's end, one more than 12 yd from its node
-  Teleports to a circle within 40 yd and 12 yd nearer the node, a hunter in combat Disengages toward
-  the node. From 41% in phase two buckets and the siphoner pick stop and DPS go to him (`push`),
-  stuns and slows go on. One stun in flight and one slow kept up per Val'kyr, the next caster at 0.5
-  s left, a 1 s grace for a cast in flight, one duty per bot, never the holder. Melee chase while
-  the line clears every puddle, ranged past 30 yd too; healers stay. A melee chaser with a puddle in
-  the line walks a waypoint beside the first one, latched until reached, reach held (`round`).
+  goes to the edge once no Val'kyr lives (heroic siphoners too), until one carries (`p2 edge`).
+  Warlock and hunter DPS shoot their carrier from 36 yd on its bearing (`edge`). In phase two a
+  warlock at its stack node with no circle within 8 yd of it lays Demonic Circle: Summon; within 3 s
+  of its wave's end, one more than 12 yd from its node Teleports to a circle within 40 yd and 12 yd
+  nearer the node, a hunter in combat Disengages toward the node. From 41% in phase two buckets and
+  the siphoner pick stop and DPS go to him (`push`), stuns and slows go on. One stun in flight and
+  one slow kept up per Val'kyr, the next caster at 0.5 s left, a 1 s grace for a cast in flight, one
+  duty per bot, never the holder. Melee chase while the line clears every puddle, ranged past 30 yd
+  too; healers stay. A melee chaser with a puddle in the line walks a waypoint beside the first one,
+  latched until reached, reach held (`round`).
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
   the free tank taunts each once taunts land, at its siphon spot, never-taunted first, then longest
   ago (`lk.siphon`), and ranged kill the lowest once their bucket has no carrier.
@@ -235,8 +236,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   left ready waits on its spot. The lowest-guid hunter with Frost Trap ready drops it once they
   wake. Once a woken spirit is within 12 yd of the stack, one paladin bot a wave with Divine
   Sacrifice ready and 50% health, not the soaker, Divine Guardian first, then guid, breaks its cast
-  for it (`lk.vile` `sacrifice`). Ranged DPS shoot woken spirits within 20 yd of the stack, skipping
-  a burst one, unselectable for its last 3 s.
+  for it and drops it once Divine Guardian is up (`lk.vile` `sacrifice`). Ranged DPS shoot woken
+  spirits within 20 yd of the stack, skipping a burst one, unselectable for its last 3 s.
 - **Harvest Soul**, normal (`lk.harvest`): inside, non-healers attack the warden and kick Soul Rip
   from the second scan that sees it (Kick, Pummel, Shield Bash, Mind Freeze, Counterspell, Wind
   Shear); priest and paladin healers dispel it off Terenas or themselves, and every healer heals
@@ -414,10 +415,10 @@ Source, then the choice:
 - VG ("ignore these, push the boss"), script (at 40% he walks to C wherever he stands and the living
   Val'kyr despawn): from 41% in phase two DPS leave the Val'kyrs for him, the stuns and slows still
   holding the carriers. Plan decision 123, script (passive and attackable on his walk to C at about
-  12 yd/s, `boss_the_lich_king.cpp:774-791`): from 43% with no carrier the set drags him 34 yd north
-  (holder at 37, stack at 29), so the walk back is damage (`walkback`, both winters). At 70% none:
-  from his phase one spot, about (179, 19.5), out to the intro stop at 38.6 yd adds about 1.6 s of
-  walk but costs about 2.6 s of melee chase and leaves the lattice's 30 yd reach.
+  12 yd/s, `boss_the_lich_king.cpp:774-791`): from 43% once the wave is dead the set drags him 34
+  yd north (holder at 37, stack at 29), so the walk back is damage (`walkback`, both winters). At
+  70% none: from his phase one spot, about (179, 19.5), out to the intro stop at 38.6 yd adds about
+  1.6 s of walk but costs about 2.6 s of melee chase and leaves the lattice's 30 yd reach.
 - WT, WH: phase three side swapped at each Vile Spirits cast; the soaker's immunity first, Ice Block
   last since it roots the mage, then the free tank whether or not it has a button. VG (phase three
   map: him at the edge): the side 32 yd out, so a puddle slide (anchor within 40 yd of C) keeps every

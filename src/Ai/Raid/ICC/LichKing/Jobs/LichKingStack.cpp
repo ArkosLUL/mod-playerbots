@@ -63,8 +63,13 @@ ValkyrInfo const* DragValkyr(LateState const& st)
 
 bool EdgeDue(LateState const& st, Creature* boss)
 {
-    return !boss->HealthAbovePct(EDGE_FROM_PCT) && boss->HealthAbovePct(EDGE_TO_PCT) &&
-           std::none_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
+    if (boss->HealthAbovePct(EDGE_FROM_PCT) || !boss->HealthAbovePct(EDGE_TO_PCT))
+        return false;
+
+    if (st.frameFor != FRAME_EDGE)
+        return st.valkyrs.empty();
+
+    return std::none_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
 }
 
 bool PointFouled(LateState const& st, Player* bot, Position const& p)

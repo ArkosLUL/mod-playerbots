@@ -231,6 +231,11 @@ no failure was picked from the ranking. Evidence per decision:
 - Reader: ten `--guide` lines with tests (`healer split`, `soulstones`,
   `ghouls`, `add tank`, `valkyr drag`, `edge casters`, `edge walk`, `defile
   spread`, `sacrifice`, `nitro`); `edge` joins the Val'kyr bucket rules.
+- Review: the edge walk waited only for no carrier, so it began in a new
+  wave's 2.5 s before its grab and beside heroic siphoners; it now starts
+  once no Val'kyr lives and holds until one carries. The Vile Spirits
+  sacrifice drops Divine Sacrifice once Divine Guardian is up, as every
+  other cover does.
 
 **Skipped by composition:** no warlock, no stones or Circle; no hunter, no
 Disengage; no paladin with Divine Sacrifice ready, no Vile sacrifice; under

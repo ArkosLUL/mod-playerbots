@@ -18,6 +18,7 @@
 #include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDefensive.h"
 
 using namespace IccLichKing;
 
@@ -121,6 +122,7 @@ bool IccLichKingVileSacrificeAction::Execute(Event /*event*/)
         return false;
 
     NoteLkSacrificed(botAI);
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
     return true;
 }
 
