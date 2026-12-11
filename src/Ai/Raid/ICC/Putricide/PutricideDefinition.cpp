@@ -84,6 +84,7 @@ void DefinePutricide(EncounterBuilder& e)
 {
     e.Node<IccPutricideDodgeTrigger, IccPutricideDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccPutricideFeignTrigger, IccPutricideFeignAction>(ACTION_EMERGENCY + 5);
+    e.Node<IccPutricideVictimBlinkTrigger, IccPutricideVictimBlinkAction>(ACTION_EMERGENCY + 4.8f);
     e.Node<IccPutricideHandTrigger, IccPutricideHandAction>(ACTION_RAID + 12);
     e.Node<IccPutricideSwapTrigger, IccPutricideSwapAction>(ACTION_RAID + 11);
     e.Node<IccPutricideCoverTrigger, IccPutricideCastCoverAction>(ACTION_RAID + 10.5f);

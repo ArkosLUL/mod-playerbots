@@ -34,6 +34,12 @@ bool IccPutricideSwapTrigger::IsActive()
 
 bool IccPutricideFeignTrigger::IsActive() { return GetPpFeignSpell(botAI) != 0; }
 
+bool IccPutricideVictimBlinkTrigger::IsActive()
+{
+    Position toward;
+    return GetPpVictimBlink(botAI, toward) != 0;
+}
+
 bool IccPutricideHandTrigger::IsActive() { return GetPpHandTarget(botAI) != nullptr; }
 
 bool IccPutricideTankDefensiveTrigger::IsActive() { return GetPpTankDefensive(botAI, "pp.defensive") != 0; }

@@ -38,6 +38,15 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricideVictimBlinkTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide victim blink";
+
+    IccPutricideVictimBlinkTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccPutricideHandTrigger : public Trigger
 {
 public:

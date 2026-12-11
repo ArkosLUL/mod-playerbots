@@ -20,6 +20,8 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpStacking(PlayerbotAI* botAI);
 Creature* GetPpPetShare(PlayerbotAI* botAI);
 uint32 GetPpFeignSpell(PlayerbotAI* botAI);
+bool StackGroupCentre(PpState const& st, Player* victim, Position& centre);
+uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward);
 }
 
 #endif

@@ -505,6 +505,15 @@ which rewrote them after those docs were written.
     her lair-trigger re-fly, never her first fly-in or Sindragosa's Fury; on
     heroic its setup evade spends one of the 50 attempts; the full `icc` run
     lists her on its roster.
+129. **Putricide soulstones tried once** (2026-12-12): decision 75 stays
+    built for heroic Unbound Plague; `Playerbots.IccPutricideSoulstone` goes
+    on for one 25H Putricide window (set in `Playerbot.env`, checked in the
+    container's env), then off until the user decides from that window.
+130. **Putricide victim blink** (2026-12-12): decision 108 as built: Blink
+    and Demonic Circle leave the root on, so a rooted mage bot blinks toward
+    its stack group when that group's centre is over 20 yd off, and a
+    warlock bot teleports to its circle when the circle is 10 yd or more
+    nearer that centre; neither onto a hazard.
 
 ## Facts
 

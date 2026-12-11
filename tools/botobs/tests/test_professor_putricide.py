@@ -712,6 +712,8 @@ class Guide(unittest.TestCase):
             "share taunt\n"
             "    Feign Death off an ooze       n/a   [no eruption on a hunter with Feign Death free] no hunter rooted "
             "by an ooze\n"
+            "    Blink toward the stack        n/a   [no rooted mage bot over 20 yd off its stack keeps Blink free] no "
+            "mage or warlock bot rooted by an ooze\n"
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
@@ -854,6 +856,25 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_feign(load(records)),
                          ("FAIL", "0 of 1 rooted hunter(s) feigned; 1 eruption(s) on a hunter, 1 with no Feign Death "
                                   "in the 30 s before"))
+
+    def test_rooted_mage_near_its_stack_stays(self):
+        self.assertEqual(pp.guide_blink(load(with_class(pull(), ARCANE, pp.CLASS_MAGE))),
+                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 0 mage(s) over 20 yd "
+                                  "from their stack, 0 with Blink free stayed"))
+
+    def test_rooted_mage_far_from_its_stack_blinks(self):
+        far = [rec for rec in pull() if rec.get("t") != 29900 or rec["e"] != "snap"] + [
+            snap(29900, (ARCANE, 4356.0, 3200.0), (MEND, 4356.0, 3230.0), (AEGIS, 4356.0, 3222.0))]
+        blink = {"t": 31000, "e": "cast", "s": ARCANE, "sp": 1953, "tgt": ARCANE}
+        self.assertEqual(pp.guide_blink(load(with_class(far, ARCANE, pp.CLASS_MAGE))),
+                         ("FAIL", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
+                                  "from their stack, 1 with Blink free stayed"))
+        self.assertEqual(pp.guide_blink(load(with_class(far + [blink], ARCANE, pp.CLASS_MAGE))),
+                         ("pass", "1 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
+                                  "from their stack, 0 with Blink free stayed"))
+        self.assertEqual(pp.guide_blink(load(with_class(far + [dict(blink, t=20000)], ARCANE, pp.CLASS_MAGE))),
+                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
+                                  "from their stack, 0 with Blink free stayed"))
 
     def test_receivers_skip_normal(self):
         self.assertEqual(pp.guide_receivers(load(pull(diff=1))), ("n/a", "normal mode: no Unbound Plague"))

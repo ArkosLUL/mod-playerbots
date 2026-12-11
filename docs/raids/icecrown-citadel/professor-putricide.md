@@ -1,8 +1,8 @@
 # Professor Putricide
 
 Boss id 6, slug `professor-putricide`, prefix `pp.`. Code: stem `Putricide` (`src/Ai/Raid/ICC/Putricide/`);
-nodes `icc putricide` dodge, feign, hand, swap, cover, soulstone, tank defensive, kite, plague, stack,
-abomination, brake, target, holder heal, stand; multiplier `icc putricide brake`; setting
+nodes `icc putricide` dodge, feign, victim blink, hand, swap, cover, soulstone, tank defensive, kite,
+plague, stack, abomination, brake, target, holder heal, stand; multiplier `icc putricide brake`; setting
 `Playerbots.IccPutricideSoulstone` (default 0). Raid conventions: [README.md](README.md). Core:
 `boss_professor_putricide.cpp`.
 
@@ -161,6 +161,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   cast. A stand walks back only once nothing covers it.
 - **Feign Death** (`icc putricide feign`, emergency): a hunter bot rooted by an ooze within 12 yd of it
   feigns death.
+- **Blink** (`icc putricide victim blink`, emergency): a mage bot rooted by an ooze blinks toward its
+  stackers' centre once that is over 20 yd off, a warlock bot to its Demonic Circle once that is 10+ yd
+  nearer it; never onto a hazard.
 - **Walks**: a stack, plague or kite walk takes over any walk the bot is still booked on at its own
   priority, the stand's walk back included; the stand waits out every other walk.
 - **Targets** (`pp.target`): the holder stays on him unless he is passive; others take a player's skull,
@@ -190,7 +193,7 @@ navprobe's sight.
 | Mutated Plague holders healed first, a Putricide pick | Video guide sheet; the shared heal pick stays | No priority (through `f1cd37a61`) |
 | Pets, but the imp, on the chasing ooze | Video guide: pets share the eruption; script: the split counts every unit hit; the imp only chases to Firebolt range, and a victim-less pet takes the owner's target on every hit (`Spell.cpp:4008`) | Pets on the owner's target (through `f1cd37a61`) |
 | Nitro Boosts only on a kite with its cloud within 15 yd and unslowed, and stack walks of 15 yd or more | One to three a fight (3 min); a fast stack or an escaped catch decides deaths | Every kite leg (through `f1cd37a61`, a median 5 a pull) |
-| No Blink or Demonic Circle for the ooze's victim | Both move a rooted caster but leave the root on (Mechanics), so it can't kite | Blink toward the group |
+| A rooted mage blinks toward its stackers, a warlock to a Demonic Circle nearer them | The user's choice: both move a rooted caster with the root on (Mechanics), so they only shorten the stack walk | Neither (through `90644b490`) |
 | Heroic Unbound Plague: pass line by default, soulstones by setting | Video guide, Wowhead, WT: let the carrier die soulstoned, for a raid that struggles; a soulstone spends a warlock's 15 min stone cooldown | Soulstones always; Mutated Plague soulstones, whose death heals him like an expiry |
 | Casters and healers in one loose group 6.5-16 yd from the spot, hunters and overflow behind it at 22 | The user's choice; on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%; goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Rings round the spot at 12 and 22 yd (through `6fb528b18`); guides: ranged spread at range, dodging every goo |
 | The group toward the room's middle in P1-P2, turned only when the spot moves or slots crowd out, bombs counted armed | Video guide sheet; the spot leaves a bomb at once, its blast arms at 8 s | Behind him, where melee stand (through `6e62e1cd2`); the bombs' current reach, which walks the group onto them and off again |
@@ -378,8 +381,9 @@ distance to his table at his first P3 swing, the P3 route from 30, eruptions und
 Divine Sacrifice and Aura Mastery casts from 3 stacks, Mutated Plague holdings ending in a death, erupting
 oozes a pet was sent on, each Nitro Boosts use by the walk it served, share taunts bare while the sharer
 was free of Forbearance and the Avenging Wrath marker and a living paladin bot had cast no hand in 5 min,
-eruptions on hunters with no Feign Death in the 30 s before, heroic receivers' roles, soulstoned carriers
-that still passed), `--cheats`.
+eruptions on hunters with no Feign Death in the 30 s before, rooted mage bots over 20 yd from their
+stackers' centre with no Blink in the 15 s before or during the root, heroic receivers' roles, soulstoned
+carriers that still passed), `--cheats`.
 
 Next pull (after `f1cd37a61`): `--guide` passing every line the pull reaches; against `f1cd37a61`: the
 first puddles 24+ yd off the middle, him 24+ yd off it most of P1-P2, his first P3 swing 60+ yd from his

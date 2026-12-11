@@ -198,6 +198,20 @@ bool IccPutricideFeignAction::Execute(Event /*event*/)
     return botAI->CastSpell(spellId, bot);
 }
 
+bool IccPutricideVictimBlinkAction::Execute(Event /*event*/)
+{
+    Position toward;
+    uint32 const spellId = GetPpVictimBlink(botAI, toward);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    bot->SetOrientation(bot->GetAngle(toward.GetPositionX(), toward.GetPositionY()));
+    return botAI->CastSpell(spellId, bot);
+}
+
 bool IccPutricideHandAction::Execute(Event /*event*/)
 {
     Player* sharer = GetPpHandTarget(botAI);

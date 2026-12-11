@@ -10,9 +10,13 @@
 #include <cmath>
 
 #include "Creature.h"
+#include "GameObject.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "Map.h"
 #include "PetAI.h"
 #include "Player.h"
+#include "PutricideDodge.h"
 #include "TemporarySummon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -26,6 +30,9 @@ constexpr float STACK_PARK = 1.5f;
 constexpr float PLAGUE_STACK = PP_CARRIER_CLEAR + 1.5f;
 constexpr float PLAGUE_STACK_PARK = 1.5f;
 constexpr float FEIGN_REACH = 12.0f;
+constexpr float BLINK_RANGE = 20.0f;
+constexpr float CIRCLE_GAIN = 10.0f;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 
 bool StackRole(PpState const& st, Player* bot)
 {
@@ -35,6 +42,41 @@ bool StackRole(PpState const& st, Player* bot)
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
 }
+
+uint32 ReadySpell(PlayerbotAI* botAI, Player* bot, char const* name)
+{
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+    return spellId && !bot->GetSpellHistory()->HasCooldown(spellId) && botAI->CanCastSpell(spellId, bot) ? spellId
+                                                                                                        : 0;
+}
+}
+
+bool StackGroupCentre(PpState const& st, Player* victim, Position& centre)
+{
+    Group* group = victim->GetGroup();
+    if (!group)
+        return false;
+
+    float x = 0.0f;
+    float y = 0.0f;
+    uint32 count = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == victim || member->GetMap() != victim->GetMap() || !StackDuty(st, member) ||
+            StackVictim(st, member) != victim)
+            continue;
+
+        x += member->GetPositionX();
+        y += member->GetPositionY();
+        ++count;
+    }
+
+    if (!count)
+        return false;
+
+    centre.Relocate(x / count, y / count, victim->GetPositionZ());
+    return true;
 }
 
 Player* StackVictim(PpState const& st, Player* bot)
@@ -189,5 +231,48 @@ uint32 GetPpFeignSpell(PlayerbotAI* botAI)
     }
 
     return 0;
+}
+
+uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive() || !IsDutyBot(bot) || RiddenAbomination(bot) ||
+        (bot->getClass() != CLASS_MAGE && bot->getClass() != CLASS_WARLOCK))
+        return 0;
+
+    bool const rooted = std::any_of(st->oozes.begin(), st->oozes.end(),
+                                    [bot](Add const& add) { return add.victim == bot->GetGUID(); });
+    Position centre;
+    if (!rooted || !StackGroupCentre(*st, bot, centre))
+        return 0;
+
+    float const away = bot->GetExactDist2d(centre);
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
+    if (bot->getClass() == CLASS_MAGE)
+    {
+        if (away <= BLINK_RANGE)
+            return 0;
+
+        float const angle = bot->GetAngle(centre.GetPositionX(), centre.GetPositionY());
+        Position const landing(bot->GetPositionX() + BLINK_RANGE * std::cos(angle),
+                               bot->GetPositionY() + BLINK_RANGE * std::sin(angle), bot->GetPositionZ());
+        uint32 const spellId = Covered(hazards, landing, 0.0f) ? 0 : ReadySpell(botAI, bot, "blink");
+        if (spellId)
+            toward = centre;
+
+        return spellId;
+    }
+
+    GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
+    if (!circle || circle->GetExactDist2d(centre) + CIRCLE_GAIN > away ||
+        Covered(hazards, circle->GetPosition(), 0.0f))
+        return 0;
+
+    uint32 const spellId = ReadySpell(botAI, bot, "demonic circle: teleport");
+    if (spellId)
+        toward = circle->GetPosition();
+
+    return spellId;
 }
 }

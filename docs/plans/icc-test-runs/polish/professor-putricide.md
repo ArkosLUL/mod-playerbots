@@ -120,8 +120,9 @@ Expunged Gas 256, Eruption 254 (28 of 30 pulls), Transformation 161, Bloat
   P1-P2 at every difficulty.
 - Raid covers in Putricide's own code, no shared cover change (74);
   soulstones beside the pass line behind a setting (75); Mutated Plague
-  holders healed first, the shared pick unchanged (76); a blink only where
-  it frees the root (108); the first puddles at a wall kept as the
+  holders healed first, the shared pick unchanged (76); the soulstone
+  setting on for one 25H window (129); the rooted victim blinks toward its
+  stack (108, 130); the first puddles at a wall kept as the
   abomination's reserve (109); pets on the stack once they share (110);
   Nitro Boosts budgeted to the runs that decide deaths (114); P3 far from
   the table, P1-P2 dragged along the walls (122). Decision 107's skips stay.
@@ -129,7 +130,7 @@ Expunged Gas 256, Eruption 254 (28 of 30 pulls), Transformation 161, Bloat
 
 ### Open questions
 
-Round 10's (a) and (b), below.
+None.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull; then the 10n and 10h
@@ -208,3 +209,12 @@ death heals him like an expiry. Built for Unbound Plague behind the setting
 root on, so they can't free it, only move the eruption. Recommended: blink
 the victim toward the stack group's side, so fewer stackers walk; else drop
 108.
+
+**Answers** (2026-12-12): both as recommended. (a) The setting goes on for
+one 25H window (decision 129). (b) Built on Custom after the merge
+(decision 130): `icc putricide victim blink` (emergency, under Feign Death)
+blinks a rooted mage bot 20 yd toward its stackers' centre when that is
+over 20 yd off and the landing is clear of hazards; a rooted warlock bot
+teleports to its Demonic Circle when the circle is 10 yd or more nearer
+that centre and clear. Reader: `--guide` line "Blink toward the stack",
+tested.

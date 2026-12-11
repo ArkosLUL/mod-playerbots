@@ -94,7 +94,9 @@ What the generic views miss here:
   bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
   Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
-  hunter fails only with no Feign Death in the 30 s before it. Covers read the Divine Guardian aura and the
+  hunter fails only with no Feign Death in the 30 s before it; a rooted mage bot fails only when its
+  stackers' centre stood over 20 yd off in the snapshot before the adhesive and it cast no Blink in the 15 s
+  before or during the root. Covers read the Divine Guardian aura and the
   paladins' casts, Nitro Boosts its speed aura against the bot's last accepted walk, the phase 3 wait his
   snapshot before his first phase 3 swing.
 """
@@ -171,7 +173,12 @@ FEIGN_COOLDOWN_MS = 30000
 TAUNTS = (355, 6795, 56222, 62124)
 CLASS_PALADIN = 2
 CLASS_HUNTER = 3
+CLASS_MAGE = 8
 CLASS_WARLOCK = 9
+BLINK = (1953,)
+CIRCLE_TELEPORT = (48020,)
+BLINK_COOLDOWN_MS = 15000
+BLINK_RANGE_YD = 20
 DIVINE_GUARDIAN = (70940,)
 DIVINE_SACRIFICE = (64205,)
 AURA_MASTERY = (31821,)
@@ -1416,6 +1423,34 @@ def guide_feign(trace: Trace) -> tuple[str, str]:
          f"{bare} with no Feign Death in the 30 s before")
 
 
+def guide_blink(trace: Trace) -> tuple[str, str]:
+    mages = bot_class(trace, CLASS_MAGE)
+    rooted = [row for row in aura_windows(trace, ADHESIVE)
+              if row["victim"] in mages | bot_class(trace, CLASS_WARLOCK)]
+    if not rooted:
+        return "n/a", "no mage or warlock bot rooted by an ooze"
+    casts = [(rec.get("s"), rec["t"], rec.get("sp")) for rec in trace.of("cast")
+             if rec.get("sp") in BLINK + CIRCLE_TELEPORT]
+    at = positions_before(trace)
+    moved = far = stayed = 0
+    for row in rooted:
+        victim, start, stop = row["victim"], row["start"], row["stop"]
+        moved += any(guid == victim and start <= when <= stop for guid, when, _ in casts)
+        seen = at(start)
+        group = [seen[guid] for guid in stackers(trace, victim, start, stop) if guid in seen]
+        if victim not in mages or victim not in seen or not group:
+            continue
+        centre = (statistics.fmean(x for x, _ in group), statistics.fmean(y for _, y in group))
+        if math.dist(seen[victim], centre) <= BLINK_RANGE_YD:
+            continue
+        far += 1
+        stayed += not any(guid == victim and spell in BLINK and start - BLINK_COOLDOWN_MS <= when <= stop
+                          for guid, when, spell in casts)
+    return ("pass" if not stayed else "FAIL"), \
+        (f"{moved} of {len(rooted)} rooted mage or warlock bot(s) blinked or teleported; {far} mage(s) "
+         f"over {BLINK_RANGE_YD} yd from their stack, {stayed} with Blink free stayed")
+
+
 def guide_receivers(trace: Trace) -> tuple[str, str]:
     if not heroic(trace):
         return "n/a", "normal mode: no Unbound Plague"
@@ -1450,6 +1485,8 @@ GUIDE = (
     ("Nitro on kites and stacks", "every Nitro Boosts use on a kite or a stack walk", guide_nitro),
     ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
     ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
+    ("Blink toward the stack", f"no rooted mage bot over {BLINK_RANGE_YD} yd off its stack keeps Blink free",
+     guide_blink),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
     ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),
 )

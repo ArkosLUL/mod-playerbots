@@ -62,6 +62,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccPutricideVictimBlinkAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide victim blink";
+
+    IccPutricideVictimBlinkAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccPutricideHandAction : public Action
 {
 public:
