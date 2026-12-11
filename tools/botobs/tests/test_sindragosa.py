@@ -43,8 +43,11 @@ ARKOS = 7706    # human melee
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 0), (AEGIS, "Aegis", "tank", 0), (MEND, "Mend", "heal", 0),
           (SHIV, "Shiv", "melee", 0), (ARCANE, "Arcane", "ranged", 0), (ARKOS, "Arkos", "melee", 1))
+GROVE = 7708
+
 CLASSES = {AEGIS: sg.CLASS_PALADIN, MEND: sg.CLASS_PRIEST}
 CLASS_WARRIOR = 1
+CLASS_DRUID = 11
 
 BOSS_KEYS = ("sg.phase", "sg.tank", "sg.breath", "sg.swap", "sg.cover", "sg.stand", "sg.cold", "sg.unchained",
              "sg.chilled", "sg.brake", "sg.beacon", "sg.splash", "sg.hide", "sg.bombs", "sg.tombhold", "sg.target",
@@ -277,6 +280,7 @@ def drakes_pull() -> list[dict]:
 
 
 LAND = (4419.19, 2484.57)
+HOLD = (4426.0, 2484.57)
 FACING = math.pi / 2
 
 
@@ -314,6 +318,16 @@ def guide_pull() -> list[dict]:
         note(240000, AEGIS, "sg.tank", "1"),
         *(snap(when, row(SINDRAGOSA, LAND, FACING), row(SHIV, ahead if when == 5000 else behind), row(ARKOS, ahead))
           for when in range(1000, 11000, 1000)),
+        her(12000, HOLD),
+        dmg(52000, SINDRAGOSA, 133, ARCANE),
+        her(98000, HOLD),
+        aura(120000, SHIV, 69762),
+        aura(125000, SHIV, 69766, 3),
+        aura(150000, SHIV, 69762, removed=1),
+        note(103000, SHIV, "sg.boost", "cold"),
+        cast(103100, SHIV, sg.NITRO_BOOSTS),
+        note(104000, SHIV, "sg.boost", "none"),
+        cast(130000, ARCANE, sg.NITRO_BOOSTS),
         cast(100000, SINDRAGOSA, 71049, 5000),
         her(100000),
         snap(105000, row(SINDRAGOSA, LAND, FACING), row(BULWARK, spot(90, 27))),
@@ -573,8 +587,10 @@ class Guide(unittest.TestCase):
             "  chilled reset   PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone into the "
             "last phase]\n"
             "  chilled last    FAIL  worst 6 (Shiv)  [no non-tank bot past 5 Chilled to the Bone in the last phase]\n"
-            "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a DPS bot carrying Unchained Magic in "
-            "the last phase]\n"
+            "  unchained hold  PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before the "
+            "last phase]\n"
+            "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a bot carrying Unchained Magic in the "
+            "last phase, healers too]\n"
             "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
             "Sacrifice, cast up to 3 s before; a set no bot had either ready for is not graded]\n"
@@ -595,7 +611,46 @@ class Guide(unittest.TestCase):
             "fewer]\n"
             "  breath buttons  PASS  1 of 1  [each last-phase Frost Breath on a tank at 5+ Mystic Buffet stacks meets a "
             "tank button or an external from 8 s before]\n"
-            "  last beacons    FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"))
+            "  last beacons    FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
+            "  far side        PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each landing]\n"
+            "  air damage      PASS  1 of 1 air phase(s), 10k  [bots damage her in each air phase while she rises, "
+            "beacons or lands in their reach]\n"
+            "  air tombs       FAIL  2 tomb(s) for 1 beacon(s)  [each air phase lands one Ice Tomb per Frost Beacon, none "
+            "on a player caught in another's blast]\n"
+            "  heal split      n/a   fewer than two healer bots  [three of five healer bots heal the tanks and two the "
+            "raid, the same share for fewer]\n"
+            "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
+            "beacon or bomb walk that would arrive late]\n"
+            "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
+
+    def test_a_pull_left_on_her_landing_spot_fails_the_far_side(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("e")) != (98000, "snap")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "far side")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 2"))
+
+    def test_two_healers_split_one_on_the_tanks_and_one_on_the_raid(self):
+        records = guide_pull()
+        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
+        records += [note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "2")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "heal split")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 on tanks, 1 on the raid of 2"))
+
+    def test_two_healers_both_on_the_tanks_fail_the_split(self):
+        records = guide_pull()
+        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
+        records += [note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "1")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "heal split")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "2 on tanks, 0 on the raid of 2"))
+
+    def test_a_spare_mastery_counts_when_its_paladin_casts_it(self):
+        records = guide_pull() + [note(240500, BULWARK, "sg.spare", "1"), cast(241000, AEGIS, sg.AURA_MASTERY)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare mastery")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 cast"))
+
+    def test_a_spare_mastery_left_uncast_fails(self):
+        records = guide_pull() + [note(240500, BULWARK, "sg.spare", "1")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare mastery")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 cast"))
 
     def test_a_pull_without_a_last_phase_grades_its_lines_na(self):
         records = [rec for rec in guide_pull() if rec.get("t", 0) < 200000 or rec.get("e") == "end"]

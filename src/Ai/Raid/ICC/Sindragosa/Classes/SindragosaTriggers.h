@@ -119,6 +119,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa heal split";
+
+    IccSindragosaHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaHoldTrigger : public Trigger
 {
 public:

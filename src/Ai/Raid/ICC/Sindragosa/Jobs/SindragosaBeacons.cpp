@@ -7,6 +7,7 @@
 #include "SindragosaBeacons.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <unordered_set>
 #include <vector>
@@ -71,45 +72,61 @@ void AssignBeacons(SgState& st, Player* bot, std::vector<Player*> const& members
     for (auto itr = st.beaconSpots.begin(); itr != st.beaconSpots.end();)
         itr = roster.count(itr->first) ? std::next(itr) : st.beaconSpots.erase(itr);
 
-    bool const air = st.phase == IccSindragosaPhaseId::Air;
-    uint8 const count = AirBeaconSpotCount(bot);
     bool used[BEACON_SPOT_A + 2] = {};
     for (auto const& entry : st.beacon)
         if (entry.second < BEACON_SPOT_A + 2)
             used[entry.second] = true;
 
+    std::vector<Player*> waiting;
     for (Player* member : beacons)
+        if (!st.beacon.count(member->GetGUID()))
+            waiting.push_back(member);
+
+    if (st.phase == IccSindragosaPhaseId::Air)
     {
-        if (st.beacon.count(member->GetGUID()))
-            continue;
-
-        uint8 spot = 0;
-        Position pos;
-        if (air)
+        uint8 const count = AirBeaconSpotCount(bot);
+        while (!waiting.empty())
         {
-            for (uint8 id = 1; id <= count && !spot; ++id)
-                if (!used[id])
-                    spot = id;
+            size_t bestMember = 0;
+            uint8 bestSpot = 0;
+            float bestDistance = 0.0f;
+            for (size_t i = 0; i < waiting.size(); ++i)
+                for (uint8 id = 1; id <= count; ++id)
+                {
+                    if (used[id])
+                        continue;
 
-            if (spot)
-                pos = AirBeaconSpot(bot, spot);
+                    float const distance = waiting[i]->GetExactDist2d(AirBeaconSpot(bot, id));
+                    if (!bestSpot || distance < bestDistance)
+                    {
+                        bestMember = i;
+                        bestSpot = id;
+                        bestDistance = distance;
+                    }
+                }
+
+            if (!bestSpot)
+                break;
+
+            used[bestSpot] = true;
+            st.beacon[waiting[bestMember]->GetGUID()] = bestSpot;
+            st.beaconSpots[waiting[bestMember]->GetGUID()] = AirBeaconSpot(bot, bestSpot);
+            waiting.erase(waiting.begin() + static_cast<std::ptrdiff_t>(bestMember));
         }
-        else
-        {
-            Position const a = PolarSpot(st.anchor, TOMB_SPOTS[0]);
-            Position const b = PolarSpot(st.anchor, TOMB_SPOTS[1]);
-            bool const freeA = !used[BEACON_SPOT_A] && TombSpotFree(st, a);
-            bool const freeB = !used[BEACON_SPOT_A + 1] && TombSpotFree(st, b);
-            spot = freeA || !freeB ? BEACON_SPOT_A : BEACON_SPOT_A + 1;
-            pos = spot == BEACON_SPOT_A ? a : b;
-        }
 
-        if (!spot)
-            continue;
+        return;
+    }
 
+    for (Player* member : waiting)
+    {
+        Position const& a = st.stands.tombs[0];
+        Position const& b = st.stands.tombs[1];
+        bool const freeA = !used[BEACON_SPOT_A] && TombSpotFree(st, a);
+        bool const freeB = !used[BEACON_SPOT_A + 1] && TombSpotFree(st, b);
+        uint8 const spot = freeA || !freeB ? BEACON_SPOT_A : BEACON_SPOT_A + 1;
         used[spot] = true;
         st.beacon[member->GetGUID()] = spot;
-        st.beaconSpots[member->GetGUID()] = pos;
+        st.beaconSpots[member->GetGUID()] = spot == BEACON_SPOT_A ? a : b;
     }
 }
 

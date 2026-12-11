@@ -11,6 +11,7 @@
 
 namespace IccSindragosa
 {
+void UpdateStands(SgState& st, Player* bot);
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now);
 
 bool GetSgColdWalk(PlayerbotAI* botAI, Position& spot);
@@ -22,6 +23,7 @@ bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot);
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsSgMovementOwned(PlayerbotAI* botAI);
 bool IsSgStandHalted(PlayerbotAI* botAI);
+bool IsSgNitroDue(PlayerbotAI* botAI);
 }
 
 #endif

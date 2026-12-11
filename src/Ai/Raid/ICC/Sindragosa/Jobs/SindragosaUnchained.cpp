@@ -33,13 +33,11 @@ constexpr float UNCHAINED_HER_KEEP = 28.0f;
 constexpr float UNCHAINED_CAST_REACH = 46.0f;
 constexpr float BREATH_REACH = 62.0f;
 constexpr float BREATH_KEEP_DEG = 22.0f;
-constexpr float TAIL_KEEP = 23.0f;
 constexpr float SIGHT_EYE = 2.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
 constexpr uint32 CHILLED_STOP_RESET = 1;
 constexpr float CHILLED_RESET_PCT = 38.0f;
-constexpr Polar TAIL_SMASH{270.0f, 20.0f};
 
 constexpr int UNCHAINED_GRID_I0 = -13;
 constexpr int UNCHAINED_GRID_J0 = -11;
@@ -76,16 +74,20 @@ bool UnchainedNode(uint16 index, Position& out)
 
 std::vector<Position> UnchainedRaidSpots(SgState const& st)
 {
-    std::vector<Position> spots = {PolarSpot(st.anchor, STAND_HOLDER), PolarSpot(st.anchor, COLD_HOLDER),
-                                   PolarSpot(st.anchor, STAND_MELEE), PolarSpot(st.anchor, STAND_RANGED)};
+    std::vector<Position> spots = {st.stands.tank, PolarSpot(st.anchor, COLD_HOLDER), st.stands.melee,
+                                   st.stands.ranged};
     for (Polar const& escape : COLD_ESCAPES)
         spots.push_back(PolarSpot(st.anchor, escape));
 
     if (st.phase == IccSindragosaPhaseId::Last)
-        for (Polar const& tomb : TOMB_SPOTS)
+        for (Position const& tomb : st.stands.tombs)
         {
-            spots.push_back(PolarSpot(st.anchor, tomb));
-            spots.push_back(PolarSpot(st.anchor, {tomb.deg, tomb.r + BUFFET_HIDE_BEHIND}));
+            float const dx = tomb.GetPositionX() - st.anchor.GetPositionX();
+            float const dy = tomb.GetPositionY() - st.anchor.GetPositionY();
+            float const scale = BUFFET_HIDE_BEHIND / std::max(std::hypot(dx, dy), 0.001f);
+            spots.push_back(tomb);
+            spots.emplace_back(tomb.GetPositionX() + dx * scale, tomb.GetPositionY() + dy * scale,
+                               tomb.GetPositionZ());
         }
 
     return spots;
@@ -123,8 +125,8 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
                            [&](Position const& other) { return other.GetExactDist2d(node) < UNCHAINED_CARRIER_APART; });
     };
 
-    Position const holder = PolarSpot(st.anchor, STAND_HOLDER);
-    Position const ranged = PolarSpot(st.anchor, STAND_RANGED);
+    Position const& holder = st.stands.tank;
+    Position const& ranged = st.stands.ranged;
     std::vector<std::tuple<uint8, float, uint16>> ranked;
     for (int row = 0; row < UNCHAINED_GRID_ROWS; ++row)
         for (int col = 0; col < UNCHAINED_GRID_COLS; ++col)
@@ -232,8 +234,8 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         crowded = std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
                               [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 
-    bool const lastDps = st.phase == IccSindragosaPhaseId::Last && !IsHealer(bot) && (carrier || instability);
-    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || lastDps);
+    bool const lastStop = st.phase == IccSindragosaPhaseId::Last && (carrier || instability);
+    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || lastStop);
 
     uint32 stopAt = CHILLED_STOP_STACKS;
     if (st.phase == IccSindragosaPhaseId::Last)

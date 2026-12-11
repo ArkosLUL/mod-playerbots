@@ -30,6 +30,7 @@ namespace
 {
 constexpr float TOMB_FLOOR_PCT_25 = 20.0f;
 constexpr float TOMB_FLOOR_PCT_10 = 40.0f;
+constexpr float AIR_REACH = 30.0f;
 
 float TombFloorPct(Map const* map) { return map && map->Is25ManRaid() ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10; }
 
@@ -151,6 +152,12 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
     return nullptr;
 }
 
+bool InAirReach(Player* bot, Creature* boss)
+{
+    return IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot) && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) &&
+           bot->GetDistance(boss) <= AIR_REACH && bot->IsValidAttackTarget(boss) && bot->IsWithinLOSInMap(boss);
+}
+
 Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
 {
     Player* bot = botAI->GetBot();
@@ -181,6 +188,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
     if (st.phase == IccSindragosaPhaseId::Air)
     {
         Unit* tomb = AirTombPick(botAI, st, bs, rule);
+        if (!tomb && !restrained && InAirReach(bot, boss))
+        {
+            NoteDerived(bot, "sg.target", "flying");
+            return boss;
+        }
+
         if (RaidObs::Active())
             NoteDerived(bot, "sg.target", tomb ? Tag(rule.c_str(), tomb) : std::string("air"));
 
