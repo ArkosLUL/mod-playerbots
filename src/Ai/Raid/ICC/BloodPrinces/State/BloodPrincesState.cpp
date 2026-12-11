@@ -34,6 +34,11 @@ BpcState const* LiveState(PlayerbotAI* botAI)
     return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
 }
 
+BpcState const* OpeningState(PlayerbotAI* botAI)
+{
+    return GetBpcIdleValanar(botAI) ? bpcStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+}
+
 uint8 OwnedBy(BpcState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());

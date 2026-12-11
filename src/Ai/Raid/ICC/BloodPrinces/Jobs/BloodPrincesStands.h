@@ -13,9 +13,12 @@
 
 namespace IccBloodPrinces
 {
-void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor);
+void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position const& anchor, uint8 phase);
 void UpdateScatter(BpcState& st, std::vector<Player*> const& members, Creature* valanar, uint32 now);
 void UpdateStand(BpcState& st, Player* bot);
+void UpdateOpeningStand(BpcState& st, PlayerbotAI* botAI);
+bool IsBpcOpeningStill(PlayerbotAI* botAI);
+char const* GetBpcNitroWalk(PlayerbotAI* botAI);
 bool IsBpcHoldingStand(PlayerbotAI* botAI);
 bool IsBpcHoldingTankStand(PlayerbotAI* botAI);
 bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot);

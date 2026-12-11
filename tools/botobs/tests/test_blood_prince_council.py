@@ -192,6 +192,9 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         {"t": 91300, "e": "cast", "s": AEGIS, "d": AEGIS, "sp": 871},
         note(92000, AEGIS, "bpc.defensive", "idle"),
         note(93000, BULWARK, "bpc.humancall", "871"),
+        note(91500, MEND, "bpc.kheal", "focus"),
+        note(93500, MEND, "bpc.kheal", "none"),
+        note(29900, AEGIS, "bpc.nitro", "thrown"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -445,15 +448,16 @@ def offspot_pull() -> list[dict]:
     records[0]["diff"] = 1
     records[0]["roster"] = [{**member, "r": "heal"} if member["g"] == MEND else member
                             for member in records[0]["roster"]]
+    x, y = bpc.VALANAR_SPOT[:2]
     return records + [
         note(50, BULWARK, "bpc.tank", "5"),
-        snap(500, placed(BULWARK, 4590, 2769), healer_at(MEND, 4590, 2770)),
-        snap(1000, placed(BULWARK, 4655, 2749), healer_at(MEND, 4631.62, 2749.0)),
-        snap(10000, placed(BULWARK, 4655, 2790)),
-        snap(11000, placed(BULWARK, 4655, 2780), healer_at(MEND, 4640, 2760)),
-        snap(12000, placed(BULWARK, 4655, 2765)),
-        snap(20000, placed(BULWARK, 4655, 2780)),
-        snap(21000, healer_at(BULWARK, 4655, 2780, 0)),
+        snap(500, placed(BULWARK, x - 65, y + 20), healer_at(MEND, x - 65, y + 21)),
+        snap(1000, placed(BULWARK, x, y), healer_at(MEND, x - 23.38, y)),
+        snap(10000, placed(BULWARK, x, y + 41)),
+        snap(11000, placed(BULWARK, x, y + 31), healer_at(MEND, x - 15, y + 11)),
+        snap(12000, placed(BULWARK, x, y + 16)),
+        snap(20000, placed(BULWARK, x, y + 31)),
+        snap(21000, healer_at(BULWARK, x, y + 31, 0)),
         {"t": 21000, "e": "death", "g": BULWARK, "killer": VALANAR, "blow": [VALANAR, 30000],
          "rewind": [[21000, VALANAR, 0, 30000]]},
     ]
@@ -924,6 +928,18 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
             "\n"
+            "    tank jobs        FAIL  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a DPS warrior 0%"
+            "  [each >= 80%]\n"
+            "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots within 8 yd of the spot"
+            "  [each >= 80% from 0:15.000]\n"
+            "    stacks           n/a   no healer or ranged sampled in a Keleseth or Taldaram phase  [each >= 50%]\n"
+            "    opening          n/a   no snapshot of the raid; deaths in the first 15 s 0"
+            "  [no death in the first 15 s]\n"
+            "    keleseth heals   n/a   no Empowered Shadow Lance on Keleseth's holder under 3 stacks"
+            "  [>= 80% of those lances]\n"
+            "    hymn on landing  n/a   no landing hit 3 or more, no Divine Hymn"
+            "  [one after a landing, none elsewhere]\n"
+            "    nitro boosts     n/a   no Nitro Boosts used  [every use on a throw or a bomb walk]\n"
             "    vortex spread    pass  1.0 knockbacks off a neighbour per cast (1 / 1)  [<= 2 per cast]\n"
             "    vortex dodge     pass  0.5 hits per vortex (1 / 2)  [<= 1 per vortex]\n"
             "    divine guardian  pass  1 of 1 (100%) landings under Divine Guardian  [>= 50% of landings]\n"
@@ -971,6 +987,116 @@ class Guide(unittest.TestCase):
     def test_guide_stays_out_of_the_summary(self):
         self.assertNotIn("guide", bpc.SUMMARY)
         self.assertIn("guide", [name for name, _, _ in bpc.SECTIONS])
+
+
+def bare_pull(*extra: dict, classes: dict | None = None) -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    if classes:
+        records[0]["roster"] = [{**member, "c": classes.get(member["g"], member["c"])}
+                                for member in records[0]["roster"]]
+    return sorted(records + list(extra), key=lambda rec: rec.get("t", -1))
+
+
+def at(guid: int, spot: tuple, off: float = 0.0, health: float = 100.0) -> list:
+    return [guid, spot[0] + off, spot[1], spot[2], 0.0, health, 0, 0]
+
+
+class GuideTankJobs(unittest.TestCase):
+    def test_taldaram_on_a_dps_warrior_passes(self):
+        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
+                                    prince(TALDARAM, SHIV))))
+        self.assertEqual(bpc.guide_tank_jobs(trace), (
+            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a DPS warrior 100%"))
+
+    def test_without_a_dps_warrior_taldaram_belongs_on_a_tank(self):
+        priests = {guid: "priest" for guid in (VOLLEY, ARCANE, SHIV, MEND)}
+        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
+                                    prince(TALDARAM, BULWARK)), classes=priests))
+        self.assertEqual(bpc.guide_tank_jobs(trace)[1].split(", ")[-1], "taldaram on a tank (no DPS warrior) 100%")
+        self.assertTrue(bpc.guide_tank_jobs(trace)[0])
+
+
+class GuideStairTop(unittest.TestCase):
+    def test_snapshots_after_the_settle_count_against_each_spot(self):
+        trace = load(bare_pull(
+            snap(5000, at(VALANAR, bpc.VALANAR_SPOT, 30.0), at(TALDARAM, bpc.TALDARAM_SPOT, 30.0)),
+            snap(20000, at(VALANAR, bpc.VALANAR_SPOT), at(TALDARAM, bpc.TALDARAM_SPOT, 2.0)),
+            snap(30000, at(VALANAR, bpc.VALANAR_SPOT), at(TALDARAM, bpc.TALDARAM_SPOT, 10.0))))
+        self.assertEqual(bpc.guide_stair_top(trace),
+                         (False, "valanar 100%, taldaram 50% of snapshots within 8 yd of the spot"))
+
+
+class GuideStacks(unittest.TestCase):
+    def test_living_healers_and_ranged_near_each_phase_stack(self):
+        stacks = dict(bpc.STACKS)
+        trace = load(bare_pull(
+            note(100, BULWARK, "bpc.phase", "keleseth"),
+            note(45000, BULWARK, "bpc.phase", "taldaram"),
+            snap(10000, at(ARCANE, stacks["keleseth"]), at(VOLLEY, stacks["keleseth"], 20.0)),
+            snap(50000, at(ARCANE, stacks["taldaram"]), at(VOLLEY, stacks["taldaram"], 3.0),
+                 at(SHIV, stacks["keleseth"])),
+            snap(60000, at(ARCANE, stacks["taldaram"]), at(VOLLEY, stacks["keleseth"], health=0.0))))
+        self.assertEqual(bpc.guide_stacks(trace), (
+            True, "keleseth 50%, taldaram 100% of healer and ranged snapshots within 10 yd of the stack"))
+
+
+class GuideOpening(unittest.TestCase):
+    def test_a_death_in_the_first_seconds_fails(self):
+        stack = (4640.0, 2769.0, 361.17)
+        trace = load(bare_pull(
+            snap(500, at(BULWARK, stack), at(AEGIS, stack), at(SHIV, stack), at(MEND, stack), at(VOLLEY, stack),
+                 at(ARCANE, stack, 15.0)),
+            {"t": 9000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 3000],
+             "rewind": [[9000, VALANAR, 0, 3000]]}))
+        self.assertEqual(bpc.guide_opening(trace),
+                         (False, "1 of 2 healers and ranged off the raid's stack at 0:00.500;"
+                                 " deaths in the first 15 s 1"))
+
+
+class GuideKelesethHeals(unittest.TestCase):
+    def test_lances_under_three_stacks_read_the_holders_last_health(self):
+        spot = (4660.0, 2780.0, 361.17)
+        trace = load(bare_pull(
+            note(50, AEGIS, "bpc.tank", "2"),
+            snap(10000, at(AEGIS, spot, health=95.0)),
+            hit(10500, KELESETH, AEGIS, 72811, 20000),
+            snap(20000, at(AEGIS, spot, health=70.0)),
+            hit(20500, KELESETH, AEGIS, 72811, 20000),
+            beam(25000, AEGIS, NUCLEUS_A), beam(25000, AEGIS, NUCLEUS_B), beam(25000, AEGIS, NUCLEUS_C),
+            snap(29000, at(AEGIS, spot, health=40.0)),
+            hit(30000, KELESETH, AEGIS, 72811, 20000),
+            hit(31000, KELESETH, SHIV, 72811, 20000)))
+        self.assertEqual(bpc.guide_keleseth_heals(trace),
+                         (False, "1 of 2 (50%) lances under 3 stacks found his holder at 90%+"))
+
+
+class GuideHymn(unittest.TestCase):
+    def landing(self, *hymns: int) -> Trace:
+        return load(bare_pull(blast(20000, BOMB_A, SHIV), blast(20100, BOMB_A, ARCANE), blast(20200, BOMB_A, MEND),
+                              blast(40000, BOMB_B, SHIV),
+                              *(cast(when, MEND, bpc.DIVINE_HYMN, 0) for when in hymns)))
+
+    def test_one_after_a_landing_passes(self):
+        self.assertEqual(bpc.guide_hymn(self.landing(22000)),
+                         (True, "1 of 1 (100%) landings hitting 3+ followed by one within 5 s; 0 elsewhere"))
+
+    def test_one_away_from_any_landing_fails(self):
+        self.assertEqual(bpc.guide_hymn(self.landing(22000, 41000))[0], False)
+        self.assertIn("; 1 elsewhere", bpc.guide_hymn(self.landing(22000, 41000))[1])
+
+
+class GuideNitro(unittest.TestCase):
+    def uses(self, *extra: dict) -> Trace:
+        return load(bare_pull(
+            note(29900, AEGIS, "bpc.nitro", "thrown"), aura(30000, AEGIS, AEGIS, bpc.NITRO_SPEED),
+            note(49950, VOLLEY, "bpc.nitro", "bomb"), aura(50000, VOLLEY, VOLLEY, bpc.NITRO_SPEED), *extra))
+
+    def test_each_use_reads_its_note(self):
+        self.assertEqual(bpc.guide_nitro(self.uses()), (True, "2 uses: thrown 1, bomb 1"))
+
+    def test_a_use_without_a_note_fails(self):
+        trace = self.uses(note(60000, SHIV, "bpc.nitro", "thrown"), aura(70000, SHIV, SHIV, bpc.NITRO_SPEED))
+        self.assertEqual(bpc.guide_nitro(trace), (False, "3 uses: thrown 1, bomb 1, other 1"))
 
 
 class EveryView(unittest.TestCase):

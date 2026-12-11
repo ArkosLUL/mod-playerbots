@@ -27,10 +27,11 @@ namespace IccBloodPrinces
 namespace
 {
 constexpr float BALL_STEP = 15.0f;
+constexpr float BALL_SEARCH = 22.0f;
 constexpr float FLARE_REACH = 8.0f;
 constexpr uint8 SOAKERS = 3;
 constexpr float SOAK_MAX_WALK = 20.0f;
-constexpr float BALL_CROWD_WALK = 20.0f;
+constexpr float BALL_CROWD_WALK = 28.0f;
 
 Player* ChasedPlayer(Unit* chased) { return chased ? chased->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr; }
 }
@@ -199,14 +200,14 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
         float const from = ball->GetExactDist2d(bot);
         Position const straight(bot->GetPositionX() + BALL_STEP * std::cos(angle),
                                 bot->GetPositionY() + BALL_STEP * std::sin(angle), bot->GetPositionZ());
-        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_STEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_SEARCH, 2.0f, static_cast<float>(M_PI) / 8.0f,
                                                   &straight, [ball, from](float x, float y)
                                                   { return ball->GetExactDist2d(x, y) > from; });
         away = isSpot(found);
     }
 
     if (!away)
-        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_STEP, nullptr);
+        found = FindNearestPositionClearOfHazards(bot, hazards, BALL_SEARCH, nullptr);
 
     if (isSpot(found))
     {

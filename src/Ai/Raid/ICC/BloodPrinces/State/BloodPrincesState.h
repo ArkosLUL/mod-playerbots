@@ -29,6 +29,7 @@ struct Stand
     StandKind kind = StandKind::None;
     Position spot;
     bool parked = false;
+    bool settled = false;
 };
 
 struct BpcState
@@ -37,6 +38,8 @@ struct BpcState
     bool scanned = false;
     std::vector<ObjectGuid> bombs;
     std::vector<Position> bombTargets;
+    std::unordered_set<ObjectGuid> landedBombs;
+    uint32 landedMs = 0;
     std::vector<ObjectGuid> nuclei;
     std::vector<ObjectGuid> balls;
     std::vector<Position> vortices;
@@ -60,6 +63,7 @@ struct BpcState
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
+    bool openingReady = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, std::vector<uint32>> petSplash;
@@ -67,6 +71,7 @@ struct BpcState
 
 bool InVortex(BpcState const& st, Position const& pos, float reach);
 BpcState const* LiveState(PlayerbotAI* botAI);
+BpcState const* OpeningState(PlayerbotAI* botAI);
 uint8 OwnedBy(BpcState const& st, Player* bot);
 void TickBpcEncounter(PlayerbotAI* botAI);
 void ResetBpcEncounter(PlayerbotAI* botAI);

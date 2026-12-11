@@ -42,7 +42,9 @@ constexpr uint8 BPC_PRINCE_PAIR = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 constexpr float VALANAR_RANGED_ZONE = 28.0f;
 constexpr float HEALER_ZONE_COST = 1500.0f;
 constexpr float HEALER_SHORT_COST = 1000.0f;
-constexpr float DAIS_X = 4662.0f;
+constexpr float MELEE_FIELD_BEHIND = 1.0f;
+constexpr float OPENING_MARGIN = 3.0f;
+constexpr float BPC_NITRO_THROWN = 20.0f;
 
 constexpr float SCATTER_REACH = 28.0f;
 constexpr uint32 SCATTER_LAG_MS = 250;
@@ -78,7 +80,7 @@ std::vector<Position> TankSpotsInUse(BpcState const& st)
 
 bool NodeUsable(BpcState const& st, uint8 id)
 {
-    if (id < 1 || id > BPC_NODE_COUNT)
+    if (id < 1 || id > BPC_NODE_COUNT || id == BPC_VALANAR_NODE)
         return false;
 
     if (id == BPC_TALDARAM_NODE && TaldaramOwnSpot(st))
@@ -91,7 +93,33 @@ bool ReachesSpot(uint8 id, Position const& spot, float reach) { return NodeSpot(
 
 bool InValanarZone(uint8 id) { return ReachesSpot(id, ICC_BPC_VALANAR_SPOT, VALANAR_RANGED_ZONE); }
 
-bool InMeleeField(uint8 id) { return NodeSpot(id).GetPositionX() > DAIS_X && InValanarZone(id); }
+bool InMeleeField(uint8 id)
+{
+    return NodeSpot(id).GetPositionX() > ICC_BPC_VALANAR_SPOT.GetPositionX() + MELEE_FIELD_BEHIND;
+}
+
+uint8 StackNode(BpcState const& st, uint8 phase)
+{
+    Position const* stack = phase == BPC_PRINCE_KELESETH   ? &ICC_BPC_KELESETH_STACK
+                            : phase == BPC_PRINCE_TALDARAM ? &ICC_BPC_TALDARAM_STACK
+                                                           : nullptr;
+    if (!stack)
+        return 0;
+
+    uint8 best = 0;
+    float bestDistance = 0.0f;
+    for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
+    {
+        float const distance = NodeSpot(node).GetExactDist2d(*stack);
+        if (NodeUsable(st, node) && !InMeleeField(node) && (!best || distance < bestDistance))
+        {
+            best = node;
+            bestDistance = distance;
+        }
+    }
+
+    return best;
+}
 
 void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&used)[BPC_NODE_COUNT + 1])
 {
@@ -192,18 +220,122 @@ bool PairTankReach(BpcState const& st, Player* bot, uint8 node, Position& spot)
     return !InVortex(st, spot, VORTEX_CLEAR);
 }
 
-Stand const* HeldStand(PlayerbotAI* botAI)
+BpcState const* StandState(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
+    return st ? st : OpeningState(botAI);
+}
+
+Stand const* HeldStand(PlayerbotAI* botAI)
+{
+    BpcState const* st = StandState(botAI);
     if (!st)
         return nullptr;
 
     auto const itr = st->stands.find(botAI->GetBot()->GetGUID());
     return itr != st->stands.end() && itr->second.kind != StandKind::None ? &itr->second : nullptr;
 }
+
+void HoldStand(Stand& stand, Player* bot, StandKind kind, Position const& spot)
+{
+    if (kind == StandKind::None)
+    {
+        stand.kind = StandKind::None;
+        return;
+    }
+
+    if (stand.spot.GetExactDist2d(spot) > 0.5f)
+        stand.settled = false;
+
+    if (stand.kind != kind || stand.spot.GetExactDist2d(spot) > 0.5f)
+    {
+        stand.kind = kind;
+        stand.spot = spot;
+        stand.parked = false;
+    }
+
+    float const distance = bot->GetExactDist2d(stand.spot);
+    stand.parked = stand.parked ? distance <= BPC_STAND_UNPARK : distance <= BPC_STAND_PARK;
+    stand.settled = stand.settled || stand.parked;
 }
 
-void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor)
+bool PathClear(Creature* prince, Position const& from, Position const& to, float clearance)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const lengthSq = dx * dx + dy * dy;
+    float const along =
+        lengthSq > 0.0f ? std::clamp(((prince->GetPositionX() - from.GetPositionX()) * dx +
+                                      (prince->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
+                                     0.0f, 1.0f)
+                        : 0.0f;
+    Position const nearest(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along, from.GetPositionZ());
+    return prince->GetExactDist2d(nearest) >= clearance;
+}
+
+bool OpeningClear(std::vector<Creature*> const& princes, Player* bot, Position const& from, Position const& to)
+{
+    return std::all_of(princes.begin(), princes.end(),
+                       [&](Creature* prince)
+                       {
+                           float const clearance =
+                               prince->GetAggroRange(bot) + prince->m_CombatDistance + OPENING_MARGIN;
+                           return prince->GetExactDist2d(to) >= clearance && PathClear(prince, from, to, clearance);
+                       });
+}
+
+bool LeaderInRoom(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Player* leader = botAI->GetGroupLeader();
+    return IccSameInstance(bot, leader) && leader->GetExactDist2d(ICC_BPC_ROOM_CENTER) <= BPC_ROOM_RANGE;
+}
+
+bool OpeningStand(BpcState const& st, PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (!st.openingReady || !bot->IsAlive() || !IsDutyBot(bot) || bot->IsInCombat() || !LeaderInRoom(botAI))
+        return false;
+
+    auto const held = st.slot.find(bot->GetGUID());
+    if (held == st.slot.end() || held->second < 1 || held->second > BPC_NODE_COUNT)
+        return false;
+
+    std::vector<Creature*> princes;
+    for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_KELESETH, BPC_PRINCE_TALDARAM})
+        if (Creature* prince = PrinceUnit(bot, bit))
+            if (prince->IsAlive())
+                princes.push_back(prince);
+
+    Position const& node = NodeSpot(held->second);
+    Position const from = bot->GetPosition();
+    if (!OpeningClear(princes, bot, node, node))
+        return false;
+
+    if (OpeningClear(princes, bot, from, node))
+    {
+        spot = node;
+        return true;
+    }
+
+    float left = from.GetExactDist2d(node);
+    bool routed = false;
+    for (uint8 via = 1; via <= BPC_NODE_COUNT; ++via)
+    {
+        float const rest = NodeSpot(via).GetExactDist2d(node);
+        if (rest < left && OpeningClear(princes, bot, from, NodeSpot(via)))
+        {
+            left = rest;
+            spot = NodeSpot(via);
+            routed = true;
+        }
+    }
+
+    return routed;
+}
+}
+
+void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position const& anchor, uint8 phase)
 {
     std::vector<Player*> healers;
     std::vector<Player*> ranged;
@@ -232,6 +364,19 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor
     for (auto itr = st.slot.begin(); itr != st.slot.end();)
         itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
 
+    if (!phase)
+        return;
+
+    if (uint8 const stack = StackNode(st, phase))
+    {
+        for (std::vector<Player*> const* group : {&healers, &ranged})
+            for (Player* member : *group)
+                if (!st.scatter.count(member->GetGUID()))
+                    st.slot[member->GetGUID()] = stack;
+
+        return;
+    }
+
     bool used[BPC_NODE_COUNT + 1] = {};
     auto const held = [&](Player* member) -> uint8
     {
@@ -248,7 +393,7 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor
 
     AssignHealers(st, healers, used);
 
-    bool const valanarSide = anchor && anchor->GetEntry() == NPC_BPC_VALANAR;
+    bool const valanarSide = phase == BPC_PRINCE_VALANAR;
     auto const rangedNode = [&](uint8 id) { return NodeUsable(st, id) && !(valanarSide && InMeleeField(id)); };
     for (Player* member : ranged)
     {
@@ -256,7 +401,7 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor
             continue;
 
         uint8 const id = held(member);
-        if (rangedNode(id) && !used[id] && anchor && NodeSpot(id).GetExactDist2d(anchor) <= RangedReach(member, true))
+        if (rangedNode(id) && !used[id] && NodeSpot(id).GetExactDist2d(anchor) <= RangedReach(member, true))
         {
             used[id] = true;
             continue;
@@ -266,8 +411,7 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Unit* anchor
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
         {
-            if (used[node] || !rangedNode(node) || !anchor ||
-                NodeSpot(node).GetExactDist2d(anchor) > RangedReach(member, false))
+            if (used[node] || !rangedNode(node) || NodeSpot(node).GetExactDist2d(anchor) > RangedReach(member, false))
                 continue;
 
             float const distance = member->GetExactDist2d(NodeSpot(node));
@@ -452,21 +596,41 @@ void UpdateStand(BpcState& st, Player* bot)
         }
     }
 
-    if (kind == StandKind::None)
-    {
-        stand.kind = StandKind::None;
-        return;
-    }
+    HoldStand(stand, bot, kind, spot);
+}
 
-    if (stand.kind != kind || stand.spot.GetExactDist2d(spot) > 0.5f)
-    {
-        stand.kind = kind;
-        stand.spot = spot;
-        stand.parked = false;
-    }
+void UpdateOpeningStand(BpcState& st, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Position spot;
+    bool const wanted = OpeningStand(st, botAI, spot);
+    HoldStand(st.stands[bot->GetGUID()], bot, wanted ? StandKind::Node : StandKind::None, spot);
+}
 
-    float const distance = bot->GetExactDist2d(stand.spot);
-    stand.parked = stand.parked ? distance <= BPC_STAND_UNPARK : distance <= BPC_STAND_PARK;
+bool IsBpcOpeningStill(PlayerbotAI* botAI)
+{
+    BpcState const* st = OpeningState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !st->openingReady || !IsDutyBot(bot) || bot->IsInCombat() || !LeaderInRoom(botAI))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return !PrinceBit(bot->GetVictim()) && !PrinceBit(target);
+}
+
+char const* GetBpcNitroWalk(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot))
+        return nullptr;
+
+    auto const itr = st->stands.find(bot->GetGUID());
+    if (itr != st->stands.end() && itr->second.kind == StandKind::Tank && itr->second.settled &&
+        !itr->second.parked && bot->GetExactDist2d(itr->second.spot) > BPC_NITRO_THROWN)
+        return "thrown";
+
+    return BombWalkFar(*st, bot) ? "bomb" : nullptr;
 }
 
 bool IsBpcHoldingStand(PlayerbotAI* botAI)
@@ -483,7 +647,7 @@ bool IsBpcHoldingTankStand(PlayerbotAI* botAI)
 
 bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState const* st = LiveState(botAI);
+    BpcState const* st = StandState(botAI);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
     if (!stand || stand->parked || InVortex(*st, stand->spot, VORTEX_TRIGGER) ||
         (stand->kind == StandKind::Tank && NucleusGrab(*st, botAI->GetBot())))

@@ -19,9 +19,15 @@
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
 #include "Creature.h"
+#include "GenericBuffUtils.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
+#include "PaladinBlessingAction.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
 #include "Timer.h"
 
@@ -54,6 +60,9 @@ void Scan(BpcState& st, Player* bot, uint32 now)
 
     collect(NPC_BPC_KINETIC_BOMB, st.bombs);
     collect(NPC_BPC_DARK_NUCLEUS, st.nuclei);
+    for (Creature* bomb : Resolve(bot, st.bombs))
+        if (bomb->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && st.landedBombs.insert(bomb->GetGUID()).second)
+            st.landedMs = now;
 
     std::vector<ObjectGuid> targets;
     collect(NPC_BPC_KINETIC_BOMB_TARGET, targets);
@@ -81,11 +90,11 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     st.dutiesRan = true;
     st.dutyMs = now;
     std::vector<Player*> const members = MembersOnMap(bot);
-    AssignTanks(st, members, IcecrownHelpers::IsHeroic(bot));
+    AssignTanks(st, members);
     UpdateScatter(st, members, valanar, now);
 
     Creature* empowered = EmpoweredPrince(bot);
-    AssignSlots(st, members, empowered ? empowered : valanar);
+    AssignSlots(st, members, empowered ? empowered->GetPosition() : valanar->GetPosition(), PrinceBit(empowered));
     AssignBombs(st, bot, members);
     AssignPetBombs(st, bot, members);
     AssignSoak(st, bot, members);
@@ -113,6 +122,49 @@ void NoteDuties(BpcState const& st, Player* bot)
     auto const hits = st.scatterHits.find(bot->GetGUID());
     NoteDerived(bot, "bpc.hits", hits != st.scatterHits.end() ? std::to_string(hits->second) : "none");
 }
+
+bool OpeningReady(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return bot->IsAlive();
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !IccSameInstance(bot, member))
+            continue;
+
+        if (!member->IsAlive() || ai::buff::IsWithinPostLoginBuffGrace(member))
+            return false;
+
+        PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
+            return false;
+    }
+
+    return true;
+}
+
+void TickBpcOpening(PlayerbotAI* botAI, Player* bot)
+{
+    if (!GetBpcIdleValanar(botAI))
+        return;
+
+    BpcState& st = bpcStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    if (!st.dutiesRan || getMSTimeDiff(st.dutyMs, now) >= DUTY_MS)
+    {
+        st.dutiesRan = true;
+        st.dutyMs = now;
+        std::vector<Player*> const members = MembersOnMap(bot);
+        AssignTanks(st, members);
+        AssignSlots(st, members, ICC_BPC_VALANAR_SPOT, BPC_PRINCE_VALANAR);
+        st.openingReady = st.openingReady || OpeningReady(bot);
+    }
+
+    UpdateOpeningStand(st, botAI);
+}
 }
 
 void TickBpcEncounter(PlayerbotAI* botAI)
@@ -123,7 +175,10 @@ void TickBpcEncounter(PlayerbotAI* botAI)
 
     Creature* boss = GetBpcValanar(botAI);
     if (!boss)
+    {
+        TickBpcOpening(botAI, bot);
         return;
+    }
 
     BpcState& st = bpcStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();

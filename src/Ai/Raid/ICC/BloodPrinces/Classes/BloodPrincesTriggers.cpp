@@ -16,6 +16,7 @@
 #include "BloodPrincesTargets.h"
 #include "BloodPrincesVortex.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSeams.h"
 #include "Playerbots.h"
 #include "Position.h"
@@ -102,3 +103,7 @@ bool IccBpcStandTrigger::IsActive()
     Position spot;
     return GetBpcStandWalk(botAI, spot);
 }
+
+bool IccBpcNitroTrigger::IsActive() { return GetBpcNitroWalk(botAI) && EncounterHelpers::NitroBoostsReady(bot); }
+
+bool IccBpcKelesethHealTrigger::IsActive() { return GetBpcKelesethHeal(botAI) != nullptr; }

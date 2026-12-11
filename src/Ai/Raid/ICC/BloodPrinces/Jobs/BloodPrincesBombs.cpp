@@ -34,6 +34,8 @@ constexpr float BOMB_TARGET_MATCH = 1.5f;
 constexpr float APPROACH_MARGIN = 2.0f;
 constexpr float APPROACH_FLOOR_SEARCH = 2.0f;
 constexpr uint8 BOMB_OUT_OF_REACH_TIERS = 4;
+constexpr float BOMB_NITRO_LEAD_S = 2.0f;
+constexpr float BOMB_NITRO_GAP = 10.0f;
 
 float BombGround(BpcState const& st, Creature* bomb)
 {
@@ -280,6 +282,17 @@ bool BombApproach(BpcState const& st, Player* bot, Position& spot)
     }
 
     return !InVortex(st, spot, VORTEX_CLEAR);
+}
+
+bool BombWalkFar(BpcState const& st, Player* bot)
+{
+    uint8 node = 0;
+    Creature* bomb = DutyBomb(st, bot, node);
+    if (!bomb || !PlayerbotAI::IsRanged(bot) || st.soak.count(bot->GetGUID()) || BallChasing(st, bot) ||
+        bomb->HasAura(SPELL_BPC_KINETIC_BOMB_KNOCKBACK) || !BombLow(st, bomb, BOMB_SHOOT_LEAD_S + BOMB_NITRO_LEAD_S))
+        return false;
+
+    return bot->GetExactDist2d(bomb) > WindowAcross(st, bot, bomb, bot->GetPosition(), 0.0f) + BOMB_NITRO_GAP;
 }
 
 bool NodeReachesBomb(BpcState const& st, Player* bot)
