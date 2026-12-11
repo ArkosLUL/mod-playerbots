@@ -61,9 +61,10 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 - **Freedom** (`rf.freedom`): a towing kiter with a snare or root and its ooze within 20 yd casts its own
   Hand of Freedom, Every Man for Himself or Escape Artist, else the nearest paladin bot within 30 yd and in
   sight casts Hand of Freedom on it. A Death Knight kiter in a ticking flood, not its warning, casts
-  Anti-Magic Shell. A carrier bot but the kiter (`rf.carrierfreedom`, carrier → freer) with a snare or
-  root, no Hand of Freedom on it and its merge target past 6 yd casts its own of those three, else gets
-  the nearest such paladin bot, never the kiter or its freer, one carrier per paladin, kept while it can.
+  Anti-Magic Shell. A carrier but the kiter, players included (`rf.carrierfreedom`, carrier → freer), with
+  a snare or root, no Hand of Freedom on it and its merge target past 6 yd casts its own of those three if
+  a bot, else gets the nearest such paladin bot, never the kiter or its freer, one carrier per paladin,
+  kept while it can.
 - **Ooze spot** (`rf.oozespot`): the kite ring point at the middle of the quadrant opposite the latest
   flood, so it moves on a quadrant with each flood and never floods while it is the spot; the south-west
   one before the first flood. At a handover the old flood's last tick can overlap the next warning, so
@@ -339,7 +340,7 @@ the raid, bot healers' share beyond his pick range, first infections no second j
 all but the kiter, Big Ooze swings on the kiter past the openings, explosions with Divine Sacrifice while
 a holy or protection paladin has it off cooldown, none in the 21 s before, infected druid, Death Knight
 and enhancement shaman bots with no defensive in the minute before pressing one within 3 s, infections
-ending while a Big Ooze lives ending within 8 yd of one, bot carriers but the kiter slowed by a flood 6+
+ending while a Big Ooze lives ending within 8 yd of one, carriers but the kiter slowed by a flood 6+
 yd from a live Big Ooze with a paladin bot in 30 yd freed within 3 s, Nitro Boosts spent by anyone but
 an infected carrier or the kiter).
 `--summary` is `--births`, `--kiterdeaths` and `--vilegas`.

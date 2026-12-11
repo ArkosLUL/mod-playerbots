@@ -151,10 +151,20 @@ Player* FreedomPaladin(Player* target, std::vector<Player*> const& members,
     return best;
 }
 
-bool CarrierSlowed(Player* carrier, RfState const& st)
+bool Carrying(Player* member, RfState const& st, Creature* boss)
 {
-    if (!carrier->IsAlive() || IsKiterBot(carrier, st) || !CarrierWalks(carrier, st) ||
-        carrier->HasAura(SPELL_RF_HAND_OF_FREEDOM) || !carrier->HasAuraWithMechanic(FREEDOM_MECHANICS))
+    if (Infected(member, boss))
+        return true;
+
+    std::vector<Creature*> const littles = Resolve(member, st.littleOozes);
+    return std::any_of(littles.begin(), littles.end(),
+                       [member](Creature* little) { return LittleOozeVictim(little) == member; });
+}
+
+bool CarrierSlowed(Player* carrier, RfState const& st, Creature* boss)
+{
+    if (!carrier->IsAlive() || IsKiterBot(carrier, st) || carrier->HasAura(SPELL_RF_HAND_OF_FREEDOM) ||
+        !carrier->HasAuraWithMechanic(FREEDOM_MECHANICS) || !Carrying(carrier, st, boss))
         return false;
 
     bool big = false;
@@ -162,17 +172,17 @@ bool CarrierSlowed(Player* carrier, RfState const& st)
     return target && target->GetExactDist2d(carrier) > RF_MERGE_TOUCH;
 }
 
-void UpdateCarrierFreedom(RfState& st, std::vector<Player*> const& members)
+void UpdateCarrierFreedom(RfState& st, Creature* boss, std::vector<Player*> const& members)
 {
     std::unordered_set<ObjectGuid> busy{st.kiter.Get(), st.freer.Get()};
     std::unordered_map<ObjectGuid, ObjectGuid> wanted;
     for (Player* carrier : members)
     {
-        PlayerbotAI* carrierAI = CarrierSlowed(carrier, st) ? GET_PLAYERBOT_AI(carrier) : nullptr;
-        if (!carrierAI)
+        if (!CarrierSlowed(carrier, st, boss))
             continue;
 
-        if (SelfFreedom(carrierAI, carrier, true, false))
+        PlayerbotAI* carrierAI = IsDutyBot(carrier) ? GET_PLAYERBOT_AI(carrier) : nullptr;
+        if (carrierAI && SelfFreedom(carrierAI, carrier, true, false))
         {
             wanted[carrier->GetGUID()] = carrier->GetGUID();
             continue;
@@ -205,13 +215,13 @@ void UpdateCarrierFreedom(RfState& st, std::vector<Player*> const& members)
         st.carrierFreer[carrier] = freer;
 }
 
-Player* CarrierToFree(PlayerbotAI* botAI, RfState const& st, uint32& spellId)
+Player* CarrierToFree(PlayerbotAI* botAI, RfState const& st, Creature* boss, uint32& spellId)
 {
     Player* bot = botAI->GetBot();
     for (auto const& [carrierGuid, freerGuid] : st.carrierFreer)
     {
         Player* carrier = freerGuid == bot->GetGUID() ? ObjectAccessor::FindPlayer(carrierGuid) : nullptr;
-        if (!carrier || !IccSameInstance(bot, carrier) || !CarrierSlowed(carrier, st))
+        if (!carrier || !IccSameInstance(bot, carrier) || !CarrierSlowed(carrier, st, boss))
             continue;
 
         spellId = carrier == bot ? SelfFreedom(botAI, bot, true, false) : SPELL_RF_HAND_OF_FREEDOM;
@@ -389,7 +399,7 @@ bool KiterWet(RfState const& st, Player* kiter)
     return WetAt(st, kiter->GetPosition(), RF_FLOOD_RADIUS + DODGE_TRIGGER);
 }
 
-void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members)
+void UpdateFreedom(RfState& st, Player* bot, Creature* boss, std::vector<Player*> const& members)
 {
     ObjectGuid freer;
     Player* kiter = KiterOf(bot, st);
@@ -407,7 +417,7 @@ void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members
     }
 
     st.freer = freer;
-    UpdateCarrierFreedom(st, members);
+    UpdateCarrierFreedom(st, boss, members);
 }
 
 Unit* GetRfOozeToTaunt(PlayerbotAI* botAI)
@@ -518,9 +528,10 @@ bool IsRfKiteHeld(PlayerbotAI* botAI)
 
 Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId)
 {
-    RfState const* st = LiveState(botAI);
+    Creature* boss = nullptr;
+    RfState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (Player* carrier = st ? CarrierToFree(botAI, *st, spellId) : nullptr)
+    if (Player* carrier = st ? CarrierToFree(botAI, *st, boss, spellId) : nullptr)
         return carrier;
 
     ObjectGuid const freer = st ? st->freer.Get() : ObjectGuid::Empty;

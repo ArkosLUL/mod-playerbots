@@ -57,8 +57,9 @@ Rotface has no phase. What the generic views miss here:
   carrier stands 10 yd from all but the kiter (a bot at the ooze spot), or it runs low, and, with a Big
   Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
-  `rf.carrierfreedom` is keyed on a carrier slowed by a snare or root Hand of Freedom lifts (a flood's)
-  on its way to a merge, its value the bot freeing it, the carrier itself for its own button.
+  `rf.carrierfreedom` is keyed on a carrier, players included, slowed by a snare or root Hand of Freedom
+  lifts (a flood's) on its way to a merge, its value the bot freeing it, a bot carrier itself for its
+  own button.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off a
   stray); branch `move`, `out` (heroic, an outer-slot bot kept out of his Vile Gas pick range), `in`
@@ -76,7 +77,7 @@ Rotface has no phase. What the generic views miss here:
   explosion while a holy or protection paladin lives with it off cooldown, none in the 21 s before; an
   infected druid, death knight or enhancement shaman bot (not a tank or the kiter, no defensive in the
   minute before) pressing one within 3 s; each infection ending while a Big Ooze lives ending within
-  8 yd of one, so its Little Ooze merges; Hand of Freedom within 3 s on an infected bot a flood slows
+  8 yd of one, so its Little Ooze merges; Hand of Freedom within 3 s on an infected player a flood slows
   6+ yd from a live Big Ooze with a paladin bot in 30 yd; Nitro Boosts only on an infected carrier or
   the kiter. `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
 """
@@ -1108,7 +1109,6 @@ def guide_infected_defensive(trace: Trace) -> tuple[str, bool | None]:
 
 
 def big_ooze_lives(trace: Trace) -> dict[int, tuple[int, int]]:
-    """Each Big Ooze's birth and the start of its explosion, the pull's end without one."""
     oozes = big_oozes(trace)
     born: dict[int, int] = {}
     for rec in trace.of("cast"):
@@ -1185,8 +1185,6 @@ def carrier_freedom_rows(trace: Trace) -> list[dict]:
     hands = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == HAND_OF_FREEDOM and not rec.get("r")]
     rows = []
     for start, stop, guid in infection_spans(trace):
-        if guid in trace.humans:
-            continue
         first = next((when for when, player in slows if player == guid and start <= when <= stop
                       and kiter_at_time(when) != guid and live_oozes(lives, when)), None)
         units = snapshot_at(trace, first) if first is not None else {}
@@ -1206,7 +1204,7 @@ def carrier_freedom_rows(trace: Trace) -> list[dict]:
 def guide_carrier_freedom(trace: Trace) -> tuple[str, bool | None]:
     rows = carrier_freedom_rows(trace)
     if not rows:
-        return (f"no carrier bot slowed by a flood {MERGE_TOUCH_YD:.0f}+ yd from a live Big Ooze with a paladin "
+        return (f"no carrier slowed by a flood {MERGE_TOUCH_YD:.0f}+ yd from a live Big Ooze with a paladin "
                 f"bot in {FREEDOM_REACH_YD:.0f} yd"), None
     freed = sum(row["freed"] is not None for row in rows)
     return f"Hand of Freedom on {freed} of {len(rows)} slowed carrier(s)", freed / len(rows) >= CARRIER_FREEDOM_PASS
@@ -1232,7 +1230,7 @@ GUIDE = (
     ("merge", guide_merge, f"{MERGE_PASS * 100:.0f}%+, those ended by the carrier's death left out"),
     ("carrier freedom", guide_carrier_freedom,
      f"{CARRIER_FREEDOM_PASS * 100:.0f}%+ freed within {FREEDOM_LATE_MS // 1000} s of the first flood slow in an "
-     f"infection, the kiter's and humans' left out"),
+     f"infection, the kiter's left out"),
     ("nitro", guide_nitro, "none but on an infected carrier or the kiter"),
 )
 

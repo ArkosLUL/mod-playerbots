@@ -698,6 +698,11 @@ class Guide(unittest.TestCase):
         alone = with_classes(pull(), {}) + records[len(pull()):]
         self.assertIsNone(rf.guide_carrier_freedom(load(alone))[1])
 
+    def test_carrier_freedom_counts_a_human_carrier(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARKOS, INFECTED), aura(12200, ARKOS, 71588),
+                                                     aura(14000, ARKOS, INFECTED, removed=True)]
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARKOS, "freed": None}])
+
     def test_section_states_each_rule_and_stays_out_of_the_summary(self):
         text = printed(rf.show_guide, load(pull()))
         self.assertTrue(text.startswith("GUIDE\n  lust                n/a   no shaman in the raid  (pass: "))

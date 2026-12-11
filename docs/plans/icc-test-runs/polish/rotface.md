@@ -198,14 +198,14 @@ and the aura at 23-30 yd). So the carrier side is fixed.
   kiter in `kite`/`wade` with its ooze in swing reach, melee range plus 1 yd
   (`IsRfKiteRush`). Both after the walk (`RushAfter`, `RotfaceActions.cpp`).
 - Hand of Freedom (106): `UpdateCarrierFreedom` (`RotfaceKite.cpp`) names, per
-  walking carrier with a snare or root, no Hand of Freedom and its target past
-  6 yd, itself (own Freedom, Every Man for Himself, Escape Artist) or the
-  nearest paladin bot in 30 yd and sight, not the kiter or its freer, one
-  carrier each, kept while valid (`rf.carrierfreedom`). Carrier slows on
-  `f1cd37a61` (infections): 25H gas slow 50, gas root 46, flood 11, Sticky 1;
-  25N flood 15, Sticky 3. Freedom's immunity strips only snare and root
-  mechanics (`Unit::RemoveAurasWithMechanic`), so it lifts the flood's alone;
-  generic party Freedom already reached 3 of 7 and 8 of 10.
+  carrier (players included) with a snare or root, no Hand of Freedom and its
+  target past 6 yd, a bot itself (own Freedom, Every Man for Himself, Escape
+  Artist) or the nearest paladin bot in 30 yd and sight, not the kiter or its
+  freer, one carrier each, kept while valid (`rf.carrierfreedom`). Carrier
+  slows on `f1cd37a61` (infections): 25H gas slow 50, gas root 46, flood 11,
+  Sticky 1; 25N flood 15, Sticky 3. Freedom's immunity strips only snare and
+  root mechanics (`Unit::RemoveAurasWithMechanic`), so it lifts the flood's
+  alone; generic party Freedom already reached 3 of 7 and 8 of 10.
 
 No new coordinates: every point is read off live units.
 
