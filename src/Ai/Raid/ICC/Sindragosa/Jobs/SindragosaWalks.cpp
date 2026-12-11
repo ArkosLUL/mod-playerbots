@@ -20,6 +20,8 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -43,6 +45,13 @@ constexpr float BOMB_TOMB_MIN = 3.0f;
 constexpr uint32 BUFFET_HIDE_STACKS = 3;
 constexpr uint32 FREE_TANK_HIDE_STACKS = 1;
 constexpr float ESCAPE_TOMB_KEEP = 8.0f;
+constexpr float DRAG_SLACK = 2.0f;
+constexpr float STAND_TURN_DEG = 10.0f;
+constexpr uint8 STAND_TURNS = 6;
+constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
+constexpr uint32 BOMB_LANDS_MS = 5500;
+constexpr float COLD_CLEAR = 26.0f;
+constexpr float NITRO_MARGIN_MS = 500.0f;
 
 enum class StandKind : uint8
 {
@@ -70,6 +79,18 @@ bool FloorSpot(Player* bot, Position const& wanted, Position& out)
 
     out = floor;
     return true;
+}
+
+Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
+{
+    for (uint8 turn = 0; turn <= STAND_TURNS; ++turn)
+    {
+        Position spot;
+        if (FloorSpot(bot, PolarSpot(anchor, {polar.deg - turn * STAND_TURN_DEG, polar.r}), spot))
+            return spot;
+    }
+
+    return PolarSpot(anchor, polar);
 }
 
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep)
@@ -131,6 +152,13 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (st.holder == bot->GetGUID())
     {
         bs.coldSpot = PolarSpot(her, COLD_HOLDER);
+        for (float turn : TOUT_TURNS)
+            if (Position spot; FloorSpot(bot, PolarSpot(her, {COLD_HOLDER.deg + turn, COLD_HOLDER.r}), spot))
+            {
+                bs.coldSpot = spot;
+                break;
+            }
+
         bs.coldNote = "tout";
         return;
     }
@@ -147,16 +175,17 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     std::pair<bool, float> bestKey;
     for (size_t i = 0; i < sizeof(COLD_ESCAPES) / sizeof(COLD_ESCAPES[0]); ++i)
     {
-        Position const spot = PolarSpot(her, COLD_ESCAPES[i]);
-        std::pair<bool, float> const key(EscapeFouled(st, hazards, spot), bot->GetExactDist2d(spot));
+        Position spot = PolarSpot(her, COLD_ESCAPES[i]);
+        bool const off = !FloorSpot(bot, spot, spot);
+        std::pair<bool, float> const key(off || EscapeFouled(st, hazards, spot), bot->GetExactDist2d(spot));
         if (!i || key < bestKey)
         {
             best = i;
             bestKey = key;
+            bs.coldSpot = spot;
         }
     }
 
-    bs.coldSpot = PolarSpot(her, COLD_ESCAPES[best]);
     bs.coldNote = "escape " + std::to_string(best + 1);
 }
 
@@ -334,11 +363,11 @@ Position StandSpot(SgState const& st, StandKind kind)
     switch (kind)
     {
         case StandKind::Tank:
-            return PolarSpot(st.anchor, STAND_HOLDER);
+            return st.stands.tank;
         case StandKind::Melee:
-            return PolarSpot(st.anchor, STAND_MELEE);
+            return st.stands.melee;
         case StandKind::Ranged:
-            return PolarSpot(st.anchor, STAND_RANGED);
+            return st.stands.ranged;
         case StandKind::Stage:
             return ICC_SG_STAGE;
         default:
@@ -379,6 +408,58 @@ void SetWalk(SgBotState& bs, Player* bot, WalkKind kind, Position const& spot)
     bs.walkParked = bs.walkParked ? distance <= UNPARK : distance <= PARK;
 }
 
+int32 MsLeft(SgState const& st, SgBotState const& bs, Player* bot, Creature* boss, uint32 now)
+{
+    switch (bs.walk)
+    {
+        case WalkKind::Cold:
+            if (Spell* cold = ColdCast(boss))
+                return cold->GetCastTimeRemaining();
+            break;
+        case WalkKind::Beacon:
+            if (Aura const* beacon = bot->GetAura(SPELL_SG_FROST_BEACON))
+                return beacon->GetDuration();
+            break;
+        case WalkKind::BombHide:
+            for (MarkerInfo const& marker : st.markers)
+                if (marker.guid == bs.hideMarker)
+                    return static_cast<int32>(marker.seenMs + BOMB_LANDS_MS - now);
+            break;
+        default:
+            break;
+    }
+
+    return -1;
+}
+
+WalkKind NitroDue(SgState const& st, SgBotState const& bs, Player* bot, Creature* boss, uint32 now)
+{
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    int32 const left = bs.walkParked ? -1 : MsLeft(st, bs, bot, boss, now);
+    if (left < 0 || speed <= 0.0f)
+        return WalkKind::None;
+
+    float const distance = bs.walk == WalkKind::Cold ? COLD_CLEAR - bot->GetExactDist2d(boss)
+                                                     : bot->GetExactDist2d(bs.walkSpot);
+    bool const late = distance > 0.0f && distance / speed * 1000.0f + NITRO_MARGIN_MS > static_cast<float>(left);
+    return late ? bs.walk : WalkKind::None;
+}
+
+char const* NitroName(WalkKind kind)
+{
+    switch (kind)
+    {
+        case WalkKind::Cold:
+            return "cold";
+        case WalkKind::Beacon:
+            return "beacon";
+        case WalkKind::BombHide:
+            return "bomb";
+        default:
+            return "none";
+    }
+}
+
 bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
 {
     SgState const* st = StateOf(botAI);
@@ -389,6 +470,24 @@ bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
     spot = bs->walkSpot;
     return true;
 }
+}
+
+void UpdateStands(SgState& st, Player* bot)
+{
+    SgStands& stands = st.stands;
+    if (stands.valid && stands.anchor.GetExactDist2d(st.anchor) < 0.1f)
+        return;
+
+    bool const drag = st.anchor.GetPositionX() < ICC_SG_HOLD.GetPositionX() - DRAG_SLACK;
+    stands.valid = true;
+    stands.anchor = st.anchor;
+    stands.tank = drag ? ICC_SG_DRAG : PolarSpot(st.anchor, STAND_HOLDER);
+    stands.melee = FloorStand(bot, st.anchor, STAND_MELEE);
+    stands.ranged = FloorStand(bot, st.anchor, STAND_RANGED);
+    for (size_t i = 0; i < sizeof(TOMB_SPOTS) / sizeof(TOMB_SPOTS[0]); ++i)
+        stands.tombs[i] = FloorStand(bot, st.anchor, TOMB_SPOTS[i]);
+
+    st.drag = drag;
 }
 
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
@@ -451,9 +550,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                          !IsTombed(bot);
     bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold;
     bs.halt = bs.walk == WalkKind::None && standYields;
+    bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
 
     NoteDerived(bot, "sg.stand", bs.walk == WalkKind::Stand ? StandName(stand) : bs.halt ? "wait" : "none");
     NoteDerived(bot, "sg.cold", bs.coldNote);
+    NoteDerived(bot, "sg.boost", NitroName(bs.nitro));
     if (!RaidObs::Active())
         return;
 
@@ -485,5 +586,12 @@ bool IsSgStandHalted(PlayerbotAI* botAI)
     SgState const* st = StateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->halt;
+}
+
+bool IsSgNitroDue(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->nitro != WalkKind::None && bs->nitro == bs->walk;
 }
 }

@@ -98,6 +98,24 @@ struct SgBotState
     bool unchainedHeld = false;
 
     bool chilled = false;
+    WalkKind nitro = WalkKind::None;
+};
+
+struct SgStands
+{
+    bool valid = false;
+    Position anchor;
+    Position tank;
+    Position melee;
+    Position ranged;
+    Position tombs[2];
+};
+
+enum class HealDuty : uint8
+{
+    None = 0,
+    Tanks = 1,
+    Raid = 2
 };
 
 struct SgState
@@ -114,7 +132,9 @@ struct SgState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
-    Position anchor = ICC_SG_LAND;
+    Position anchor = ICC_SG_HOLD;
+    SgStands stands;
+    RaidObs::ObsValue<bool> drag{"sg.drag"};
 
     ObjectGuid holder;
     RaidObs::ObsGuidMap<uint8> tank{"sg.tank"};
@@ -155,6 +175,11 @@ struct SgState
     uint32 raidCoverLandMs = 0;
     uint8 lastTombs = 0;
     uint8 lastColds = 0;
+    ObjectGuid spareBy;
+    uint32 spareMs = 0;
+    RaidObs::ObsValue<uint32> spare{"sg.spare"};
+
+    RaidObs::ObsGuidMap<uint8> healer{"sg.healer"};
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;

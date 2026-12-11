@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include "SindragosaHeals.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
 #include "SindragosaWalks.h"
@@ -75,6 +76,8 @@ bool IccSindragosaBeaconHealTrigger::IsActive()
     std::string spell;
     return GetSgBeaconHealTarget(botAI, spell) != nullptr;
 }
+
+bool IccSindragosaHealTrigger::IsActive() { return GetSgHealTarget(botAI) != nullptr; }
 
 bool IccSindragosaHoldTrigger::IsActive() { return GetSgHoldDue(botAI) != 0; }
 

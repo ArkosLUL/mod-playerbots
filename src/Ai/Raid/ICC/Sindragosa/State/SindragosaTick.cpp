@@ -15,6 +15,7 @@
 #include "Group.h"
 #include "ICCData.h"
 #include "SindragosaBeacons.h"
+#include "SindragosaHeals.h"
 #include "SindragosaStateWrite.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -171,7 +172,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
     st.tombhold = phase == IccSindragosaPhaseId::Air && !st.released;
 
     if (!boss->IsInCombat())
-        st.anchor = ICC_SG_LAND;
+        st.anchor = ICC_SG_HOLD;
     else if (phase != IccSindragosaPhaseId::Air && boss->GetExactDist2d(st.anchor) > ANCHOR_DRIFT)
         st.anchor = boss->GetPosition();
 }
@@ -211,6 +212,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const tanks = RankedTanks(members);
 
     UpdatePhase(st, boss, now);
+    UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);
     UpdateSwap(st, bot, tanks, boss, now);
     AssignBeacons(st, bot, members);
@@ -218,6 +220,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignFreedom(st, bot, members, boss, now);
     AssignCover(st, bot, members, boss, now);
     AssignRaidCover(st, members, boss, now);
+    AssignSpareMastery(st, members, boss, now);
+    AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
 
     st.coverTombs.clear();

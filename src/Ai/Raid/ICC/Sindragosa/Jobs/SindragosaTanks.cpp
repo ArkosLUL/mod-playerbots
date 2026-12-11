@@ -153,8 +153,7 @@ void UpdateBrake(SgState& st, Player* bot, Creature* boss)
     bool hold = false;
     Player* holder = PlayerOf(bot, st.holder);
     bool const swapping = st.swapper == bot->GetGUID() && st.swapTaunted && !st.swapMissed;
-    if (boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && !PlayerbotAI::IsHeal(bot) && holder &&
-        holder != bot && !swapping)
+    if (boss->IsInCombat() && !PlayerbotAI::IsHeal(bot) && holder && holder != bot && !swapping)
     {
         float const top = boss->GetThreatMgr().GetThreat(holder);
         float const own = boss->GetThreatMgr().GetThreat(bot);

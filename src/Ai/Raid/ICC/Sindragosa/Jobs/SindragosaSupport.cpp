@@ -43,6 +43,8 @@ constexpr int32 RAID_COVER_SAME_MS = 2000;
 constexpr uint8 LAST_TOMBS_COVERED = 1;
 constexpr uint8 LAST_TOMBS_HYMNED = 2;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr float SPARE_MASTERY_PCT = 55.0f;
+constexpr uint32 SPARE_MASTERY_MS = 3000;
 
 int32 MsUntil(uint32 at, uint32 now) { return static_cast<int32>(at - now); }
 
@@ -125,6 +127,20 @@ bool RaidCoverDealt(SgState const& st, bool hymn)
             return true;
 
     return false;
+}
+
+float RaidHealthPct(std::vector<Player*> const& members)
+{
+    float sum = 0.0f;
+    uint32 count = 0;
+    for (Player* member : members)
+        if (member->IsAlive() && !IsTombed(member))
+        {
+            sum += member->GetHealthPct();
+            ++count;
+        }
+
+    return count ? sum / static_cast<float>(count) : 100.0f;
 }
 
 bool Covered(Player* holder)
@@ -290,11 +306,43 @@ void AssignRaidCover(SgState& st, std::vector<Player*> const& members, Creature*
             st.raidCover.Set(best->GetGUID(), static_cast<uint8>(RaidCover::DivineHymn));
 }
 
+void AssignSpareMastery(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
+{
+    if (boss->IsInCombat())
+        st.spare = st.spare.Get();
+
+    if (st.spareBy)
+    {
+        auto const itr = st.raidCover.find(st.spareBy);
+        bool const dealt = itr != st.raidCover.end() && static_cast<RaidCover>(itr->second) == RaidCover::AuraMastery;
+        if (dealt && getMSTimeDiff(st.spareMs, now) <= SPARE_MASTERY_MS)
+            return;
+
+        if (dealt && !st.raidCoverOpen)
+            st.raidCover.erase(st.spareBy);
+
+        st.spareBy.Clear();
+    }
+
+    if (st.spare.Get() || !boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Last || st.raidCoverOpen ||
+        RaidHealthPct(members) >= SPARE_MASTERY_PCT)
+        return;
+
+    Player* paladin = PickRaidCover(members, RaidCover::AuraMastery);
+    if (!paladin)
+        return;
+
+    st.raidCover.Set(paladin->GetGUID(), static_cast<uint8>(RaidCover::AuraMastery));
+    st.spareBy = paladin->GetGUID();
+    st.spareMs = now;
+    st.spare = st.spare.Get() + 1;
+}
+
 RaidCover GetSgRaidCover(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || !st->raidCoverOpen || IsTombed(bot))
+    if (!st || (!st->raidCoverOpen && st->spareBy != bot->GetGUID()) || IsTombed(bot))
         return RaidCover::None;
 
     auto const itr = st->raidCover.find(bot->GetGUID());

@@ -32,8 +32,14 @@ What the generic views miss here:
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
   `1` Rimefang, `2` Spinestalker.
-- **`sg.beacon` is a beaconed bot's spot**: `1`-`6` at the stair foot in the air, `7` and `8` the
-  last phase's A and B, `0` once it ends. `sg.bombs` counts an air phase's Frost Bomb markers and
+- **`sg.beacon` is a beaconed bot's spot**: `1`-`6` in the two tomb columns north of her landing
+  spot in the air, `7` and `8` the last phase's A and B, `0` once it ends.
+- **The fight is held on the far side**: `sg.drag` is `1` while the holder's stand is the drag spot
+  north of her landing, `0` once she is at her hold spot. `sg.target` `flying` is her in the air
+  within a ranged bot's 30 yd.
+- **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
+  `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
+  last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb markers and
   `sg.tombhold` is `1` while its tombs are held at 20%. `sg.hide` is `bomb <tomb>` behind a tomb from
   a marker, `buffet <tomb>` from Mystic Buffet.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`wait` while its walk would
@@ -156,6 +162,14 @@ SWAP_STACKS = 5
 BUTTON_STACKS = 5
 BUTTON_LEAD_MS = 8000
 BEACON_NOTE_MS = 1500
+HOLD_X = 4426.0
+HOLD_SLACK = 3.0
+DRAG_WITHIN_MS = 15000
+UNCHAINED_HOLD_STACKS = 3
+HEAL_DUTIES = {"1": "tanks", "2": "raid"}
+NITRO_BOOSTS = 54861
+NITRO_LATE_MS = 500
+SPARE_CAST_MS = 3000
 
 
 def mine(trace: Trace) -> bool:
@@ -917,15 +931,31 @@ def guide_chilled_last(trace: Trace) -> GuideLine:
     return chilled_line("chilled last", peaks, CHILLED_LAST_PEAK, rule, trace)
 
 
+def guide_unchained_ground(trace: Trace) -> GuideLine:
+    rule = f"no bot carrier past {UNCHAINED_HOLD_STACKS} Instability before the last phase"
+    start = last_start(trace)
+    stop = start if start is not None else icc.pull_end(trace)
+    roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    carriers = {row["carrier"] for row in unchained_rows(trace) if row["start"] < stop and row["carrier"] in roster}
+    if not carriers:
+        return GuideLine("unchained hold", "no bot carried it before the last phase", NONE, rule)
+    peaks = {guid: count for guid, count in peak_stacks(trace, (INSTABILITY,), 0, stop).items() if guid in carriers}
+    if not peaks:
+        return GuideLine("unchained hold", f"no Instability over {len(carriers)} carrier(s)", PASS, rule)
+    worst = max(peaks, key=lambda guid: (peaks[guid], trace.name(guid)))
+    return GuideLine("unchained hold", f"worst {peaks[worst]} ({trace.name(worst)}) over {len(carriers)} carrier(s)",
+                     verdict(peaks[worst] <= UNCHAINED_HOLD_STACKS), rule)
+
+
 def guide_unchained_last(trace: Trace) -> GuideLine:
-    rule = "no Instability on a DPS bot carrying Unchained Magic in the last phase"
+    rule = "no Instability on a bot carrying Unchained Magic in the last phase, healers too"
     start = last_start(trace)
     if start is None:
         return GuideLine("unchained last", "no last phase", NONE, rule)
-    dps = bots(trace, ("melee", "ranged"))
-    carriers = {row["carrier"] for row in unchained_rows(trace) if row["stop"] >= start and row["carrier"] in dps}
+    roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    carriers = {row["carrier"] for row in unchained_rows(trace) if row["stop"] >= start and row["carrier"] in roster}
     if not carriers:
-        return GuideLine("unchained last", "no DPS bot carried it", NONE, rule)
+        return GuideLine("unchained last", "no bot carried it", NONE, rule)
     stacked = {rec["d"] for rec in trace.of("aura")
                if rec.get("sp") == INSTABILITY and not rec.get("r") and rec["t"] >= start and rec.get("d") in carriers}
     return GuideLine("unchained last", f"{len(stacked)} of {len(carriers)} carrier(s) stacked", verdict(not stacked),
@@ -1139,10 +1169,104 @@ def guide_last_beacons(trace: Trace) -> GuideLine:
     return GuideLine("last beacons", f"{sent} of {len(marks)}", verdict(sent == len(marks)), rule)
 
 
+def guide_far_side(trace: Trace) -> GuideLine:
+    rule = (f"she stands at x {HOLD_X - HOLD_SLACK:g} or more within {DRAG_WITHIN_MS // 1000} s of the pull and of "
+            f"each landing")
+    boss = boss_guid(trace)
+    steps = icc.phase_steps(trace)
+    starts = [start for index, (phase, start, _) in enumerate(steps)
+              if phase in ("ground", "last") and (index == 0 or steps[index - 1][0] == "air")]
+    if boss is None or not starts:
+        return GuideLine("far side", "no ground phase", NONE, rule)
+    pos = Positions(trace, {boss})
+    held = sum(1 for start in starts
+               if any(start <= her[0] <= start + DRAG_WITHIN_MS and her[1] >= HOLD_X - HOLD_SLACK
+                      for her in pos.rows[boss]))
+    return GuideLine("far side", f"{held} of {len(starts)}", verdict(held == len(starts)), rule)
+
+
+def guide_air_damage(trace: Trace) -> GuideLine:
+    rule = "bots damage her in each air phase while she rises, beacons or lands in their reach"
+    boss = boss_guid(trace)
+    windows = phase_windows(trace, "air")
+    if boss is None or not windows:
+        return GuideLine("air damage", "no air phase", NONE, rule)
+    roster = roster_guids(trace) - trace.humans
+    per = [sum(rec.get("a") or 0 for rec in trace.of("dmg")
+               if rec.get("d") == boss and rec.get("s") in roster and start <= rec["t"] < stop)
+           for start, stop in windows]
+    hit = sum(1 for total in per if total)
+    return GuideLine("air damage", f"{hit} of {len(windows)} air phase(s), {sum(per) / 1000:.0f}k",
+                     verdict(hit == len(windows)), rule)
+
+
+def guide_air_tombs(trace: Trace) -> GuideLine:
+    rule = "each air phase lands one Ice Tomb per Frost Beacon, none on a player caught in another's blast"
+    windows = phase_windows(trace, "air")
+    if not windows:
+        return GuideLine("air tombs", "no air phase", NONE, rule)
+    roster = roster_guids(trace)
+    applied = [(rec["t"], rec.get("sp")) for rec in trace.of("aura")
+               if rec.get("sp") in (FROST_BEACON, ICE_TOMB) and not rec.get("r") and rec.get("d") in roster]
+    beacons = sum(1 for when, spell in applied if spell == FROST_BEACON and inside(windows, when))
+    tombs = sum(1 for when, spell in applied if spell == ICE_TOMB and inside(windows, when))
+    if not beacons:
+        return GuideLine("air tombs", "no beacon", NONE, rule)
+    return GuideLine("air tombs", f"{tombs} tomb(s) for {beacons} beacon(s)", verdict(tombs <= beacons), rule)
+
+
+def heal_splits(trace: Trace) -> list[collections.Counter]:
+    """The sg.healer duties in force at each moment one of them changed."""
+    spans = spans_of(trace, "sg.healer")
+    moments = sorted({start for rows in spans.values() for _, start, _ in rows})
+    return [collections.Counter(HEAL_DUTIES[value] for rows in spans.values() for value, start, stop in rows
+                                if start <= when < stop and value in HEAL_DUTIES) for when in moments]
+
+
+def guide_heal_split(trace: Trace) -> GuideLine:
+    rule = "three of five healer bots heal the tanks and two the raid, the same share for fewer"
+    healers = len(bots(trace, ("heal",)))
+    if healers < 2:
+        return GuideLine("heal split", "fewer than two healer bots", NONE, rule)
+    raid = max(1, (healers * 2 + 2) // 5)
+    splits = heal_splits(trace)
+    if not splits:
+        return GuideLine("heal split", "no sg.healer duty", FAIL, rule)
+    full = max(splits, key=lambda split: (sum(split.values()), split["tanks"]))
+    value = f"{full['tanks']} on tanks, {full['raid']} on the raid of {healers}"
+    return GuideLine("heal split", value, verdict((full["tanks"], full["raid"]) == (healers - raid, raid)), rule)
+
+
+def guide_nitro(trace: Trace) -> GuideLine:
+    rule = "every Nitro Boosts a bot uses runs a Blistering Cold, beacon or bomb walk that would arrive late"
+    roster = roster_guids(trace) - trace.humans
+    uses = [(rec["t"], rec["s"]) for rec in trace.of("cast")
+            if rec.get("sp") == NITRO_BOOSTS and rec.get("s") in roster and rec["t"] >= 0]
+    if not uses:
+        return GuideLine("nitro", "none used", NONE, rule)
+    due = spans_of(trace, "sg.boost")
+    kinds = collections.Counter(
+        next((value for value, start, stop in due.get(guid, [])
+              if not off(value) and start <= when <= stop + NITRO_LATE_MS), "other") for when, guid in uses)
+    return GuideLine("nitro", f"{len(uses)} used: {counted(kinds)}", verdict(not kinds["other"]), rule)
+
+
+def guide_spare_mastery(trace: Trace) -> GuideLine:
+    rule = f"the last phase's spare Aura Mastery goes out within {SPARE_CAST_MS // 1000} s of its deal"
+    end = icc.pull_end(trace)
+    dealt = [start for value, start, _ in latch_spans(trace, "sg.spare", end) if value.isdigit() and value != "0"]
+    if not dealt:
+        return GuideLine("spare mastery", "not dealt", NONE, rule)
+    casts = [when for when, _, spell in cover_casts(trace) if spell == AURA_MASTERY]
+    cast = sum(1 for at in dealt if any(at <= when <= at + SPARE_CAST_MS for when in casts))
+    return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
+
+
 GUIDE = (guide_flank, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset,
-         guide_chilled_last, guide_unchained_last, guide_backlash, guide_air_covers, guide_last_covers,
-         guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation, guide_healer_hide,
-         guide_buffet_peak, guide_swap_stacks, guide_breath_buttons, guide_last_beacons)
+         guide_chilled_last, guide_unchained_ground, guide_unchained_last, guide_backlash, guide_air_covers,
+         guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
+         guide_healer_hide, guide_buffet_peak, guide_swap_stacks, guide_breath_buttons, guide_last_beacons,
+         guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

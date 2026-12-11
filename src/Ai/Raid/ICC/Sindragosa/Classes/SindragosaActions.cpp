@@ -12,7 +12,9 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
+#include "RaidCombatHelpers.h"
 #include "SindragosaCommon.h"
+#include "SindragosaHeals.h"
 #include "SindragosaState.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -27,7 +29,6 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
-constexpr float NITRO_FROM = 12.0f;
 }
 
 bool IccSindragosaBossWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority,
@@ -40,14 +41,23 @@ bool IccSindragosaBossWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&
         return false;
     }
 
+    auto const boost = [&]()
+    {
+        if (nitro && IsSgNitroDue(botAI) && EncounterHelpers::NitroBoostsReady(bot))
+            EncounterHelpers::UseNitroBoosts(bot);
+    };
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+        {
+            boost();
             return true;
+        }
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
     bool const walked = WalkTo(spot, priority, interrupt);
-    if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot))
-        EncounterHelpers::UseNitroBoosts(bot);
+    if (walked)
+        boost();
 
     return walked;
 }
@@ -112,7 +122,7 @@ bool IccSindragosaSplashAction::Execute(Event /*event*/)
 
 bool IccSindragosaBombHideAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetSgBombHideWalk, MovementPriority::MOVEMENT_FORCED, true, false);
+    return WalkFor(&GetSgBombHideWalk, MovementPriority::MOVEMENT_FORCED, true, true);
 }
 
 bool IccSindragosaBeaconAction::Execute(Event /*event*/)
@@ -188,6 +198,12 @@ bool IccSindragosaBeaconHealAction::Execute(Event /*event*/)
     std::string spell;
     Unit* target = GetSgBeaconHealTarget(botAI, spell);
     return target && botAI->CastSpell(spell, target);
+}
+
+bool IccSindragosaHealAction::Execute(Event /*event*/)
+{
+    Player* target = GetSgHealTarget(botAI);
+    return target && CastRaidThroughputHeal(botAI, target);
 }
 
 bool IccSindragosaHoldAction::Execute(Event /*event*/)

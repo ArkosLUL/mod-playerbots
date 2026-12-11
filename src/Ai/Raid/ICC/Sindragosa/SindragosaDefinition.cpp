@@ -94,6 +94,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaBeaconHealTrigger, IccSindragosaBeaconHealAction>(ACTION_RAID + 5);
     e.Node<IccSindragosaHoldTrigger, IccSindragosaHoldAction>(ACTION_RAID + 4);
     e.Node<IccSindragosaTargetTrigger, IccSindragosaTargetAction>(ACTION_RAID + 3);
+    e.Node<IccSindragosaHealTrigger, IccSindragosaHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
     e.BetweenPulls(&OnSgPlatform,
                    [](EncounterBuilder& s)
                    {

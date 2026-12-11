@@ -43,12 +43,14 @@ constexpr uint32 SPELL_SG_FROST_BOMB_VISUAL = 70022;
 constexpr uint32 SPELL_SG_HAND_OF_FREEDOM = 1044;
 
 inline Position const ICC_SG_LAND(4419.19f, 2484.57f, 203.385f);
+inline Position const ICC_SG_HOLD(4426.0f, 2484.57f, 203.38f);
+inline Position const ICC_SG_DRAG(4446.75f, 2484.57f, 203.38f);
 inline Position const ICC_SG_FAR_STATION(4525.6f, 2485.15f, 245.082f);
-inline Position const ICC_SG_STAGE(4346.0f, 2484.57f, 206.2f);
+inline Position const ICC_SG_STAGE(4453.0f, 2484.57f, 203.38f);
 inline Position const ICC_SG_BEACON_SPOTS_25[] = {
-    {4362.0f, 2471.57f, 203.38f}, {4362.0f, 2497.57f, 203.38f}, {4368.0f, 2471.57f, 203.38f},
-    {4368.0f, 2497.57f, 203.38f}, {4362.0f, 2484.57f, 203.38f}, {4368.0f, 2484.57f, 203.38f}};
-inline Position const ICC_SG_BEACON_SPOTS_10[] = {{4364.0f, 2478.07f, 203.38f}, {4364.0f, 2491.07f, 203.38f}};
+    {4426.0f, 2471.57f, 203.38f}, {4426.0f, 2497.57f, 203.38f}, {4439.0f, 2471.57f, 203.38f},
+    {4439.0f, 2497.57f, 203.38f}, {4426.0f, 2484.57f, 203.38f}, {4439.0f, 2484.57f, 203.38f}};
+inline Position const ICC_SG_BEACON_SPOTS_10[] = {{4432.5f, 2478.07f, 203.38f}, {4432.5f, 2491.07f, 203.38f}};
 
 enum class IccSindragosaPhaseId : uint8
 {
@@ -68,12 +70,12 @@ struct Polar
     float r;
 };
 
-constexpr Polar STAND_HOLDER{90.0f, 20.0f};
-constexpr Polar COLD_HOLDER{90.0f, 27.0f};
-constexpr Polar STAND_MELEE{193.0f, 17.0f};
-constexpr Polar STAND_RANGED{180.0f, 30.0f};
-constexpr Polar COLD_ESCAPES[] = {{150.0f, 30.0f}, {180.0f, 30.0f}, {210.0f, 30.0f}};
-constexpr Polar TOMB_SPOTS[] = {{140.0f, 31.0f}, {215.0f, 31.0f}};
+constexpr Polar STAND_HOLDER{0.0f, 20.0f};
+constexpr Polar COLD_HOLDER{0.0f, 27.0f};
+constexpr Polar STAND_MELEE{257.0f, 17.0f};
+constexpr Polar STAND_RANGED{270.0f, 30.0f};
+constexpr Polar COLD_ESCAPES[] = {{270.0f, 30.0f}, {250.0f, 30.0f}, {230.0f, 31.0f}};
+constexpr Polar TOMB_SPOTS[] = {{310.0f, 31.0f}, {235.0f, 31.0f}};
 
 struct TargetMemo
 {

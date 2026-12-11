@@ -18,6 +18,7 @@ namespace IccSindragosa
 void AssignFreedom(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
 void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
 void AssignRaidCover(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void AssignSpareMastery(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI);
 Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell);
