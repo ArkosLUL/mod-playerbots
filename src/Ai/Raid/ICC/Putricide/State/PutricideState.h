@@ -54,6 +54,12 @@ struct Add
     uint8 stacks = 0;
 };
 
+struct AddSeen
+{
+    uint32 sinceMs = 0;
+    uint32 maxHealth = 0;
+};
+
 struct Hazard
 {
     Position at;
@@ -88,6 +94,9 @@ struct PpState
     uint32 engageMs = 0;
     uint32 experimentMs = 0;
     uint32 gateSinceMs = 0;
+    uint32 bossMaxHealth = 0;
+    std::unordered_map<ObjectGuid, AddSeen> addSeen;
+    float addKillPerMs = 0.0f;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
     std::vector<Puddle> puddles;

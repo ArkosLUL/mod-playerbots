@@ -6,6 +6,7 @@
 
 #include "PutricideTargets.h"
 
+#include <algorithm>
 #include <tuple>
 #include <unordered_map>
 #include <vector>
@@ -31,9 +32,13 @@ constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float GATE_PHASE1_PCT = 82.0f;
 constexpr float GATE_PHASE2_PCT = 37.0f;
+constexpr float TRANSITION_PHASE1_PCT = 80.0f;
+constexpr float TRANSITION_PHASE2_PCT = 35.0f;
 constexpr uint32 GATE_CAP_MS = 45000;
 constexpr uint32 EXPERIMENT_LANDS_MS = 8500;
 constexpr int32 EXPERIMENT_LEAD_MS = 10000;
+constexpr float PUSH_SLACK_MS = 1000.0f;
+constexpr float PUSH_LEAD_CAP_MS = 30000.0f;
 constexpr uint32 EXPERIMENT_FIRST_MS = 30000;
 constexpr uint32 EXPERIMENT_EVERY_MS = 35000;
 constexpr uint32 TRANSITION_DELAY_MS = 24000;
@@ -71,6 +76,16 @@ uint32 NextExperimentMs(PpState const& st, bool heroic)
         due += TRANSITION_DELAY_MS + (heroic ? HEROIC_TRANSITION_DELAY_MS : 0);
 
     return due;
+}
+
+int32 PushLeadMs(PpState const& st)
+{
+    if (st.addKillPerMs <= 0.0f || !st.bossMaxHealth)
+        return EXPERIMENT_LEAD_MS;
+
+    float const crossing = st.phase == 1 ? TRANSITION_PHASE1_PCT : TRANSITION_PHASE2_PCT;
+    float const left = std::max(0.0f, st.healthPct - crossing) / 100.0f * static_cast<float>(st.bossMaxHealth);
+    return static_cast<int32>(std::min(left / st.addKillPerMs + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
 }
 
 Add const* AddOf(std::vector<Add> const& adds, ObjectGuid guid)
@@ -169,7 +184,7 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
         st.gate = PpGate::Push;
     else if (!st.oozes.empty() || !st.clouds.empty())
         st.gate = PpGate::HoldAdd;
-    else if (landing || untilDue < EXPERIMENT_LEAD_MS)
+    else if (landing || untilDue < PushLeadMs(st))
         st.gate = PpGate::HoldExperiment;
     else
         st.gate = PpGate::Push;
