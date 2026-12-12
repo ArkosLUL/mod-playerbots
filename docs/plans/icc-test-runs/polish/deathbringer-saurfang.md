@@ -150,8 +150,10 @@ icch16 (Ichqar, 34.4k).
 
 **Root causes.**
 
-- First swing: in all 20 failing pulls his swing (0:00.099-0:00.115) hit a
-  melee damage dealer parked on the stack 3.5 yd behind him. In icch8
+- First swing: in all 20 failing pulls his swing (0:00.089-0:00.158) hit a
+  melee damage dealer parked on the stack 3.5 yd behind him, after melee
+  hits on him from 27-66 ms; in all 20 a tank stood nearest (2.09 yd), so
+  he opened on it and the hits took him off it. In icch8
   Ichiax's Flurry and Trauma land on him at t=29 ms, its death row at
   t=110 (60712 from him). The opener zeroes a pick of a held unit only when
   it is already the current target (`RaidOpener.cpp:279-280`), so the boss

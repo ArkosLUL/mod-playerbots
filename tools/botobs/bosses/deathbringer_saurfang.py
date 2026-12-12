@@ -68,7 +68,7 @@ What the generic views miss here:
   Hand of Protection reads his highest Blood Power within 1 s of the duty, since a Mark resets it to 0
   right after a peak. The cover lines leave out the last 3 s, where a dealt cover has no time to go out,
   and want one in Frenzy only where Blood Power went over 50 there. The first swing is his first `dmg`
-  row with spell 0 from the pull on, a miss included. The melee hold line counts melee
+  row with spell 0 from the pull on: a miss, dodge or parry writes none. The melee hold line counts melee
   bots' own casts at a beast before its `dbs.held`, procs and stun or control duty casts left out: `dmg`
   rows log only damage players take, never a hit on a beast.
 - **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
@@ -784,13 +784,11 @@ def power_at(samples: list[tuple[int, int]], when: int) -> int | None:
 
 
 def peak_power_near(samples: list[tuple[int, int]], when: int) -> int | None:
-    """His highest Blood Power within the snapshot slack of `when`: a Mark resets it to 0 right after a peak."""
     near = [power for stamp, power in samples if abs(stamp - when) <= SNAP_SLACK_MS]
     return max(near) if near else power_at(samples, when)
 
 
 def first_swing(trace: Trace) -> tuple[int, int] | None:
-    """`(t, victim)` of his first melee swing from the pull on, a miss included, or None."""
     boss = guids_of_entry(trace, NPC_SAURFANG)
     return min(((rec["t"], rec.get("d")) for rec in trace.of("dmg")
                 if rec.get("s") in boss and rec.get("sp") == 0 and rec["t"] >= 0), default=None)
@@ -1064,8 +1062,6 @@ def guide_lust(trace: Trace) -> tuple[str, str]:
 
 
 def frenzy_cover_samples(trace: Trace) -> list[int]:
-    """Snapshots in Frenzy over Blood Power 50, where a cover is due, but the last 3 s: one dealt there has no
-    time to go out."""
     frenzy, end = frenzy_start(trace), pull_end(trace)
     if frenzy is None:
         return []

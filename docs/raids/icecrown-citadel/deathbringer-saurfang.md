@@ -82,7 +82,8 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   first wave, whose beasts turn from their openers to the ghouls within 0.2 s. A bot warlock parked
   on its slot with no Demonic Circle within 3 yd summons one, then and whenever it lapses (6 min;
   `dbs.circle`); one on the stack has none, since only slot holders kite. From the pull the opener
-  (`icc.opener`) holds a DPS bot's damage and its pick on him until a tank has held him 2 s.
+  (`icc.opener`) holds a DPS bot's damage and its pick on him until a tank has held him 2 s, 5 s at
+  most.
 - **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
   fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
   would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
