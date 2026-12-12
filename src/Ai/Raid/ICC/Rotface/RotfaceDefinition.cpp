@@ -51,6 +51,7 @@ void DefineRotface(EncounterBuilder& e)
 
     e.LiveMultiplier<IccRotfaceOozeSplashMultiplier>(Family::Spell);
     e.LiveMultiplier<IccRotfaceSelfCureMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccRotfaceRunicReserveMultiplier>(Family::Spell);
 
     e.OwnTargeting("icc rotface targeting", Role::Any, &IccResolverPicks<&GetRfTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
@@ -71,6 +72,7 @@ void DefineRotface(EncounterBuilder& e)
             {"taunt on snare target", "heroic throw on snare target", "shockwave on snare target"});
     e.Block("icc rotface pulls", Role::Any, &IsRfLive, 0, {"death grip", "army of the dead"});
     e.Block("icc rotface hand of protection reserve", Role::Any, &IsRfLive, 0, {"hand of protection on party"});
+    e.Block("icc rotface hand of freedom reserve", Role::Any, &IsRfLive, 0, {"hand of freedom on party"});
     e.Block("icc rotface lust hold", Role::Any, &IsRfLive, 0, {"heroism", "bloodlust"});
     e.Block("icc rotface sacrifice hold", Role::Any, &IsRfLive, 0, {"divine sacrifice"});
     e.Block("icc rotface cures", Role::Any, &IsRfLive, 0,

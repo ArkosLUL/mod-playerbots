@@ -50,7 +50,7 @@ using IcecrownHelpers::CanPayFor;
 
 char const* ReadyCure(Player* member, Player* carrier, bool inReach = true)
 {
-    static char const* const priest[] = {"abolish disease", "cure disease"};
+    static char const* const priest[] = {"cure disease", "abolish disease"};
     static char const* const paladin[] = {"cleanse", "purify"};
     static char const* const shaman[] = {"cleanse spirit", "cure toxins"};
 

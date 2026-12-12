@@ -27,6 +27,7 @@ constexpr float INTERCEPT_STEP = 1.0f;
 constexpr int32 CARRIER_RUSH_SLACK_MS = 2000;
 constexpr int32 SPOT_SHIFT_STEPS = 6;
 constexpr float SPOT_SHIFT_DEG = 10.0f;
+constexpr int32 FIRST_SPOT_STEPS = 18;
 constexpr float FIRST_SPOT_SPACE = RF_FIRST_CURE_CLEAR + 1.5f;
 
 bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& at)
@@ -55,8 +56,9 @@ Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
     Player* kiter = first ? nullptr : KiterOf(bot, st);
     Player const* judge = kiter ? kiter : bot;
     Position const oozeSpot = OozeSpot(st);
-    float const bearing = BearingDeg(oozeSpot);
-    for (int32 step = 0; step <= SPOT_SHIFT_STEPS; ++step)
+    float const bearing = BearingDeg(first ? bot->GetPosition() : oozeSpot);
+    int32 const steps = first ? FIRST_SPOT_STEPS : SPOT_SHIFT_STEPS;
+    for (int32 step = 0; step <= steps; ++step)
     {
         Position const sides[] = {RingPoint(RF_KITE_RADIUS, bearing + step * SPOT_SHIFT_DEG),
                                   RingPoint(RF_KITE_RADIUS, bearing - step * SPOT_SHIFT_DEG)};
@@ -70,7 +72,7 @@ Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
             return *pick;
     }
 
-    return oozeSpot;
+    return first ? RingPoint(RF_KITE_RADIUS, bearing) : oozeSpot;
 }
 
 Position InterceptPoint(Player* bot, Creature* ooze)
@@ -165,6 +167,9 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
         spot = big ? InterceptPoint(bot, target) : target->GetPosition();
         return target->GetExactDist2d(bot) > CARRIER_STOP && !StrayInWay(bot, *st, boss, spot);
     }
+
+    if (st->dispel.count(bot->GetGUID()))
+        return false;
 
     spot = CarrierSpot(botAI, *st, boss);
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);

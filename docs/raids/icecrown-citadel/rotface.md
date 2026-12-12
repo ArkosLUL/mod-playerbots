@@ -64,7 +64,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   ticking flood, not its warning, casts Anti-Magic Shell. A carrier but the kiter, players included
   (`rf.carrierfreedom`, carrier → freer), with a snare or root, no Hand of Freedom on it and its merge
   target past 6 yd casts its own of those three if a bot, else gets the nearest such paladin bot, never
-  the kiter or its freer, one carrier per paladin, kept while it can.
+  the kiter or its freer, one carrier per paladin, kept while it can. Generic party Hand of Freedom is
+  blocked.
 - **Ooze spot** (`rf.oozespot`): the kite ring point at the middle of the quadrant opposite the latest
   flood, so it moves on a quadrant with each flood and never floods while it is the spot; the south-west
   one before the first flood. At a handover the old flood's last tick can overlap the next warning, so
@@ -72,21 +73,24 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 - **Carriers** (`rf.carrier`): a bot with Mutated Infection or a Little Ooze on it walks to the Big Ooze
   (the kiter's first), else another Little Ooze, else the ooze spot, and stops within 4 yd. For the ooze
   spot it takes the kite ring point nearest it in 10-degree steps up to 60 either way (of a step's two,
-  the one nearer the kiter, so carriers bound there meet; the first carrier, or any with no kiter, the
-  one nearer itself) clear of the spray, and of every hazard by 2.5 yd, the first carrier's also 12.5 yd
-  from everyone but the kiter; none such, the spot itself. A Big Ooze walking at its victim is met, not
-  chased: the walk aims at the first point on the ooze's line to its victim, short of its melee range,
-  the carrier reaches within 4 yd no later than the ooze at their run speeds; none such, at that line's
-  end. An infected one whose run there takes longer than its infection has left less 2 s spends Nitro
-  Boosts after the walk. While a Big Ooze not bursting lives, an infected one but the kiter keeps 10 yd
-  off every stray (another's Little Ooze more than 8 yd from every such Big Ooze): its walk waits while
-  it would cross one, its dodge steps off one.
+  the one nearer the kiter, so carriers bound there meet; any with no kiter, the one nearer itself) clear
+  of the spray, and of every hazard by 2.5 yd; none such, the spot itself. The first carrier steps from
+  its own bearing instead (the side nearer itself), up to 180 either way, also 13.5 yd from everyone but
+  the kiter; none such, the point at its bearing. Bound for the spot, a carrier holds while its cure duty
+  stands. A Big Ooze walking
+  at its victim is met, not chased: the walk aims at the first point on the ooze's line to its victim,
+  short of its melee range, the carrier reaches within 4 yd no later than the ooze at their run speeds;
+  none such, at that line's end. An infected one whose run there takes longer than its infection has left
+  less 2 s spends Nitro Boosts after the walk. While a Big Ooze not bursting lives, an infected one but
+  the kiter keeps 10 yd off every stray (another's Little Ooze more than 8 yd from every such Big Ooze):
+  its walk waits while it would cross one, its dodge steps off one.
 - **Cure duty** (`rf.dispel`): an infected player within 6 yd of the Big Ooze, or of another Little Ooze,
   or of another infected player with neither up, or the first carrier (no ooze or other infection up)
-  with no one but the kiter within 11 yd, a bot one 30 yd or more from his spawn, or under 35%, and,
+  with no one but the kiter within 12 yd, a bot one 30 yd or more from his spawn, or under 35%, and,
   but for the kiter, 10 yd from every stray, gets the nearest bot priest, paladin or shaman with a disease
-  cure ready within 30 yd and in sight; one whose cure makes a new Big Ooze waits while its shield is due,
-  up to 2 s from first standing there, unless under 35%. With none, the nearest one with a cure ready
+  cure ready within 30 yd and in sight, a priest's Cure Disease before Abolish Disease; one whose cure
+  makes a new Big Ooze waits while its shield is due, up to 2 s from first standing there, unless under
+  35%. With none, the nearest one with a cure ready
   that holds neither him nor the kite and carries nothing walks to 25 yd of the carrier on its own side,
   swung 20 degrees at a time until clear of every hazard, its stand released (`rf.curewalk`). The class
   cure nodes, Stoneform and Cleansing Totem are blocked; a paladin's own Cleanse and Purify through `icc
@@ -102,7 +106,9 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   shield 2 s after the pair first stood there. Generic party Hand of Protection is blocked.
 - **Spread** (`rf.slot`): healers on the outer ring (21.5 yd, 13 slots) with three or more healers in the
   raid, else the inner (12 yd, 6), ranged on the outer, each on the other ring when theirs is full (only
-  until its own has a usable slot free), hunters outer only, the rest the stack 8 yd behind him. A
+  until its own has a usable slot free), hunters outer only, the rest the stack 8 yd behind him. Healers
+  are placed first: one with no free usable slot on its own ring takes one a ranged holds there, a
+  caster's before a hunter's, before the other ring. A
   healer's first slot on its own ring leaves the widest gap to the other healers, so with two or more one
   always reaches the kiter (inner slots 90 degrees off it are 38 yd away; three healers spread on the outer
   ring leave one within 32 yd, two up to 44, hence the three). A lone bot healer takes the inner slot
@@ -140,7 +146,9 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   any tank under 40%; class buttons held to 25%. A human tank gets the same as calls (`rf.humancall`).
 - **Infected defensive**: an infected bot but a tank or the kiter presses its next magic defensive
   covering the infection's time left up to 5 s (`NextMagicDefensive`), never Divine Protection or Cloak of
-  Shadows. In the rosters that is druids, Death Knights and enhancement shamans.
+  Shadows. In the rosters that is druids, Death Knights and enhancement shamans. A Death Knight bot but a
+  tank or the kiter keeps the runic power its cheaper ready Anti-Magic Shell or Icebound Fortitude costs:
+  no other runic power spell takes it below that (`icc rotface runic reserve`).
 - **Heroism**: 5 s after the pull, with no Heroism or Bloodlust up in the raid, the lowest-guid shaman bot
   with it ready and neither Sated nor Exhaustion casts it. Generic Heroism and Bloodlust are blocked.
 - **Divine Sacrifice** (`rf.sacrifice`, emergency, above the dodge): in a Big Ooze's explosion cast's
@@ -177,8 +185,9 @@ outside the north-west flood.
 | Healers' first slots spread round the inner ring; a lone one follows the kiter | Kiter in heal reach at any bearing; an inner slot within 30 degrees of a kite ring point is 26.3 yd from it | Nearest slot; fixed slot |
 | Taunt only off the kiter, never at the immune level | 0x80000 on the ooze | Taunt every ooze each cooldown |
 | No threat redirect onto the kiter | The pickup taunt recovers it; Misdirection's shots on him would hand the kiter his threat | Misdirection on each pickup |
-| Cure the first once no one but the kiter is within 11 yd, a bot 30 yd or more from his spawn, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 7 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s. A human picks his own spot. Held for the ooze spot itself (to `f094c7a60`), carriers kept 6-10 yd off it by marks or the spray lapsed | The first not cured (old, Wowhead); cure at once; cure only on the ooze spot |
-| A carrier bound for the ooze spot takes the nearest clear kite ring point within 60 degrees of it, the first carrier one 12.5 yd from all but the kiter | A hazard on the spot stopped the walk where it stood (a 25H carrier 42 yd off for 7 s on `f094c7a60`). Two carriers walked there at once in 34 of 60 pulls on `f094c7a60`, so each picking the side nearer itself could part them | The ooze spot only; the side nearer each carrier |
+| Cure the first once no one but the kiter is within 12 yd, a bot 30 yd or more from his spawn, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 7 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s. A human picks his own spot. Held for the ooze spot itself (to `f094c7a60`), carriers kept 6-10 yd off it by marks or the spray lapsed. At 11 yd, 4 cures on `f6aff54e5` landed with a walker 9.1-9.7 yd off | The first not cured (old, Wowhead); cure at once; cure only on the ooze spot |
+| A carrier bound for the ooze spot takes the nearest clear kite ring point within 60 degrees of it; the first carrier the one nearest its own bearing, 13.5 yd from all but the kiter; one bound there holds once its cure duty stands | A hazard on the spot stopped the walk where it stood (a 25H carrier 42 yd off for 7 s on `f094c7a60`). Two carriers walked there at once in 34 of 60 pulls on `f094c7a60`, so each picking the side nearer itself could part them. The first carrier's walk across the room crossed the 2:00 spray and the first explosion's marks, whose dodges sent it back and forth until it lapsed (8 of 15 missed first cures on `f6aff54e5`); walking on after its cure duty opened, it left curer reach | The ooze spot only; the side nearer each carrier; the first carrier near the ooze spot (to `f6aff54e5`) |
+| Priests cure with Cure Disease before Abolish Disease | Abolish's ticks over 12 s cure a re-infected player within 0.2-3 s wherever it stands, its Little Ooze spawning away from the Big Ooze (7 merge misses and a first carrier cured among others on `f6aff54e5`) | Abolish first (old) |
 | An infected carrier keeps 10 yd off a stray and gets no cure nearer | Two Little Oozes meeting away from a live Big Ooze make another, whose opening swing kills: 15-32 such births in 30 25H pulls on each build from `0f8518b8e` to `42a171ef9`, 9-24 of them lethal, most from a cure under 35% or a lapsed infection beside a stray | Cure and walk wherever |
 | Shield the two players whose oozes merge into a new Big Ooze: own Divine Shield, Ice Block or Deterrence, else a paladin bot's Hand of Protection | The user's call: its opening swing, 37-50k at 25H, was the top death at 25N and 25H | Take the swing |
 | The carrier's shield before its cure, the partner's with it | The cured carrier is the usual victim; the partner's shield turns its Little Ooze off it, so an early one can carry the ooze out of merge reach | Both, then the cure |
@@ -190,6 +199,8 @@ outside the north-west flood.
 | Divine Sacrifice in the cast's last 2.5 s, ranked above the dodge | It is on the 1.5 s global cooldown: in a 1 s window the named paladin, often a protection main tank mid-rotation, never cast it on 34 uncovered explosions (`f094c7a60`). An instant, it costs a dodging paladin one tick | The last second, below the dodge (old) |
 | Heroism 5 s after the pull | The sheet: once positions settle, about 5 s in | The generic lust on a boss target, 3.4-12.8 s in four `6e62e1cd2` pulls |
 | An infected bot's magic defensive, healers included, never Divine Protection or Cloak of Shadows | The video guide (to damage dealers): healing can't keep up through the infection. Divine Protection's Forbearance blocks the Divine Shield and Hand of Protection merge shields need; Cloak strips the disease, spawning its Little Ooze where it stands | Every class's button |
+| A damage dealer Death Knight but the kiter keeps the runic power for its ready Anti-Magic Shell or Icebound Fortitude | 17 of 18 infected defensives missed on `f6aff54e5` were Death Knights under the 20 it costs, pressed 3-7 s late. It costs a runic power spell held until the power clears the reserve | Spend it freely (old) |
+| Generic party Hand of Freedom blocked | It spent paladins' cooldowns on any slowed player: 688 of 764 25H casts on `f6aff54e5` (75 of 171 at 25N), so carriers' freers were on cooldown (3 of 10 freed at 25H) | Free anyone between duties (old) |
 | A freer is named with Hand of Freedom ready but for its global cooldown | Checked as castable now, a paladin mid-rotation was skipped or its duty flickered: a carrier freer named 3.8 s late (`f094c7a60`) | Castable now (old) |
 | Hand of Freedom on a carrier slowed on its way to a merge; never Hand of Protection | The user's call: freed, it reaches the Big Ooze sooner. Hand of Protection lifts no slow and suppresses its threat, turning its ooze onto the raid. Freedom's immunity lifts only snare and root mechanics: a flood's snare, never Vile Gas's slow or root or Sticky Ooze's slow (no mechanic), the carriers' common slows on `f1cd37a61` (25H: the gas's slow in 50 infections, its root in 46, a flood's in 11) | The kiter only (old); the video guide: either on any slowed or gassed player with an ooze |
 | A carrier meets a moving Big Ooze on its line to its victim | Kiting from the pickup runs the ooze round the ring, 81 degrees in an infection's 12 s (median, `f1cd37a61` 25H): aimed at its current spot, a carrier 36 yd off closed at 3 yd/s and lapsed 16 yd short; lapses while one lived rose from 57 (`6e62e1cd2`) to 131, their Little Oozes meeting in the raid as new Big Oozes | Its current spot (old); the sheet's fixed back-and-forth arc: floods wet 100-115 degrees of the kite ring and move on every 25 s, and turning back past the ooze in the 19.5 yd between the outer ring and the wall puts the kiter in its swing reach and its aura over the outer ring |
@@ -200,6 +211,7 @@ outside the north-west flood.
 | Heroic: melee and his tank dodge inside his pick range before anywhere else | An explosion's marks sent the melee pile 15-19 yd out for 6-12 s, where a cast picked it and hit 8-14 | The nearest clear spot |
 | A melee carrier dodges like ranged, not back to him | Its job is the Big Ooze on the kite ring: on `42a171ef9` 61 of 323 melee carrier dodges at 25H ran 15+ yd back to within 12 yd of him, ranged none (`--dodges`) | Melee keep within 9 yd of him, then inside his pick range |
 | A healer or ranged on the other ring goes home once its own ring has a usable free slot, every difficulty | A swapped slot stuck long after the flood moved on (25H ranged on inner slots a fifth of their time on `fbd076c73`), leaving fewer than 8 beyond his pick range; at 25N healers swapped in by the first flood stayed inside all fight (bot healers outside 59% of the time on `f094c7a60`) | Keep any held slot still usable (normal, to `f094c7a60`) |
+| Healers placed before ranged, taking a ranged's slot on their ring (a caster's first) before the other ring | Ranged kept the dry outer slots, so a healer a flood moved inside found none to go home to and swapped inner slots every few hundred ms (25N `healers out` failing 9 of 30 pulls on `f6aff54e5`); on heroic the ranged it displaces take overflow spots, still beyond Vile Gas's pick range | Ranged keep their slots (old) |
 | Heroic: an outer-ring healer or ranged with no outer slot takes an overflow spot just past his pick range, in the widest gap | The user's call: 14 share 13 outer slots and a flood or Big Ooze takes 5-9, so casts with fewer than 8 beyond picked the melee pile or the stack (22 deaths in 4 casts on `98994c87b`, about 21 in 5 on `6e1e78f04`); a gas there catches one neighbour, not 10 | An inner slot or the stack (old); a fixed third ring at 16.5 yd, never 9.5 yd from the outer slots |
 | The kiter kites a Big Ooze on it within 15 yd before walking to a loose one, and its dodges clear that ooze | The pickup walk and a dodge ignoring the towed ooze let it catch the kiter: a pull's first tank kiter death came from the ooze it was kiting in 5 of 6 such pulls on `6e1e78f04`, 3 of 3 on `98994c87b`, 7 of 10 on `0f8518b8e` | Pick up whatever the towed ooze does |
 | Main tank drags him back past 4.5 yd | His 10.8 yd reach keeps him where the pull left him | No drag |
@@ -270,34 +282,34 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
 and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04`, `42a171ef9`, `6e62e1cd2`,
-`f1cd37a61` and `f094c7a60` (A 10, B 10, C 10 on all six); 25H not yet (`6e62e1cd2`: A 7, B 6, C 9;
-`f1cd37a61`: A 4, B 2, C 9; `f094c7a60`: A 5, B 9, C 4).
+`f1cd37a61`, `f094c7a60` and `f6aff54e5` (A 10, B 10, C 10 on all seven); 25H on `f6aff54e5` (A 9, B 9,
+C 9), not before (`6e62e1cd2`: A 7, B 6, C 9; `f1cd37a61`: A 4, B 2, C 9; `f094c7a60`: A 5, B 9, C 4).
 
-**Baseline** `f094c7a60`, 30 pulls each. 25N: all kills, 24 deaths (A 5, B 11, C 8), 17 to Big Ooze
-melee (15 a new one's opening swing), 5 to his melee in the first 4 s, 2 to explosions. 25H: clean A 5,
-B 9, C 4, one wipe (C), 179 deaths (A 55, B 38, C 86); by cause Big Ooze melee 65 (45 a new one's opening
-swing), Vile Gas 49, his melee 34, explosion 15, Radiating Ooze 9, Mutated Infection 3, Slime Spray 2,
-flood 1, Sticky Ooze 1. Births 140 at 25H (lethal: cure 27, littles 9, lapse 6, low cure 3), 90 at 25N.
-`--guide`, pulls passing of 30 at 25H / 25N: lust 30 / 30; healers out 30 / 14 (bot healers outside 59%
-of the time at 25N); first cure 15 / 22 (72% / 88% of first infections); kite 30 / 30; sacrifice 18 / 17
-(82% / 67% of explosions); infected defensive 27 / 28 of 29; merge 18 / 28 (83% / 90%); carrier freedom
-2 / 5 of 6; nitro 30 / 30 (104 / 46 carrier uses, 1 kiter).
+**Baseline** `f6aff54e5`, 30 pulls each, all kills. 25N: 27 deaths (A 5, B 13, C 9), 23 to Big Ooze melee,
+3 to his melee in the first second, 1 to an explosion. 25H: 80 deaths (A 26, B 23, C 31); by cause Big
+Ooze melee 38, his melee 15 (10 pulls, median 0:02), Vile Gas 15, explosion 9, Radiating Ooze 2, Mutated
+Infection 1. Births 126 at 25H, 26 of their opening swings lethal (cure 15, lapse 6, littles 4, low cure
+1); 93 at 25N, 21 lethal (cure 17, lapse 4). `--guide`, pulls passing of 30 at 25H / 25N: lust, kite,
+sacrifice (every explosion) and nitro 30 / 30; healers out 30 / 21; first cure 23 / 23 (90% of first
+infections both); infected defensive 25 / 28 (89% / 94% of infected bots); merge 29 / 24 (90% / 92%);
+carrier freedom 2 of 9 / 2 of 3 (3 of 10 / 4 of 5 slowed carriers freed).
 
 **Open**, ranked:
 
 1. A new Big Ooze's opening swing, from cures beside the live Big Ooze and from births in the raid after
-   lapses (Known gaps); `--guide` `merge` and `--births` judge them.
+   lapses (Known gaps); `--guide` `merge` and `--births` judge them. Most merge misses on `f6aff54e5`
+   were infections running out short of the Big Ooze (49 of 75), not yet traced.
 2. Vile Gas at 25H, casts hitting two or more beside the overflow spots (Known gaps).
 3. His melee: in the first seconds on melee or a healer (DC engages from 27 yd), on confused tanks, and
    on the raid once both tanks are dead (`--tanks`).
-4. The kiter caught by the ooze it kites, and after a tank kiter's death the damage dealer kiters
+4. Explosions at 25H, 9 deaths in 6 pulls on `f6aff54e5`, not yet traced (`--dodges`).
+5. The kiter caught by the ooze it kites, and after a tank kiter's death the damage dealer kiters
    (`--kiterdeaths`).
-5. Frost and unholy Death Knight bots infected with no defensive in 3 pulls (`--guide` `infected
-   defensive`).
 
-**Next pulls should show:** `--guide` `sacrifice` 90%+ of explosions; `first cure` 90%+ of first
-infections; 25N `healers out` 25 of 30 or more; `carrier freedom` 70%+ where it has cases; `merge`, the
-other `--guide` lines and 25H clean (A 5, B 9, C 4) no worse; 25N all clean.
+**Next pulls should show:** `--guide` `first cure` 95%+ of first infections, none lapsing in the first
+explosion's marks and the spray at 2:00; 25N `healers out` 28 of 30 or more; `carrier freedom` 70%+ of
+slowed carriers freed; `infected defensive` with no Death Knight missing; `merge` 90%+ with no Abolish
+Disease tick among its misses; the other `--guide` lines and 25N and 25H clean no worse.
 
 ## What a trace answers
 
@@ -348,7 +360,8 @@ a death, Big Ooze swings on the kiter past the openings, explosions ending befor
 Sacrifice while a holy or protection paladin has it off cooldown and isn't confused by Vile Gas through
 the cast's last 2.5 s, none in the 21 s before, infected druid, Death Knight and enhancement shaman bots
 with no defensive in the minute before pressing one within 3 s, infections ending while a Big Ooze lives
-ending within 8 yd of one, carriers but the kiter slowed by a flood (1 s or more unless freed) 6+ yd
-from a live Big Ooze with a paladin bot in 30 yd freed within 3 s, Nitro Boosts spent by anyone but an
-infected carrier or the kiter).
+ending within 8 yd of one (but those the kill or a death ends: the kill removes every infection with time
+left 0-0.5 s before the trace's end record), carriers but the kiter slowed by a flood (1 s or more unless
+freed) 6+ yd from a live Big Ooze with a paladin bot in 30 yd freed within 3 s, Nitro Boosts spent by
+anyone but an infected carrier or the kiter).
 `--summary` is `--births`, `--kiterdeaths` and `--vilegas`.

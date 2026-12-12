@@ -7,6 +7,7 @@
 #include "RotfaceDefensives.h"
 
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 #include "Creature.h"
@@ -16,6 +17,8 @@
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -29,6 +32,24 @@ constexpr float GAS_OOZE_NEAR = 20.0f;
 constexpr int32 INFECTED_COVER_MS = 5000;
 constexpr uint32 SPELL_RF_DIVINE_PROTECTION = 498;
 constexpr uint32 SPELL_RF_CLOAK_OF_SHADOWS = 31224;
+constexpr uint32 INFECTED_RUNIC_DEFENSIVES[] = {48707, 48792};
+
+int32 RunicReserve(Player* bot)
+{
+    int32 reserve = 0;
+    for (uint32 spellId : INFECTED_RUNIC_DEFENSIVES)
+    {
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+        if (!info || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId))
+            continue;
+
+        int32 const cost = info->CalcPowerCost(bot, info->GetSchoolMask());
+        if (cost > 0 && (!reserve || cost < reserve))
+            reserve = cost;
+    }
+
+    return reserve;
+}
 
 bool GassedWithOozeNear(RfState const& st, Player* member, std::vector<Creature*> const& oozes)
 {
@@ -84,6 +105,27 @@ uint32 GetRfInfectedDefensive(PlayerbotAI* botAI)
     uint32 const needMs = static_cast<uint32>(std::clamp(infection->GetDuration(), 0, INFECTED_COVER_MS));
     uint32 const spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
     return spellId == SPELL_RF_DIVINE_PROTECTION || spellId == SPELL_RF_CLOAK_OF_SHADOWS ? 0 : spellId;
+}
+
+bool IsRfRunicPowerHeld(PlayerbotAI* botAI, uint32 spellId)
+{
+    Player* bot = botAI->GetBot();
+    if (!spellId || bot->getClass() != CLASS_DEATH_KNIGHT || !IsDutyBot(bot) || IsTankPlayer(bot) ||
+        std::find(std::begin(INFECTED_RUNIC_DEFENSIVES), std::end(INFECTED_RUNIC_DEFENSIVES), spellId) !=
+            std::end(INFECTED_RUNIC_DEFENSIVES))
+        return false;
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (!info || info->PowerType != POWER_RUNIC_POWER)
+        return false;
+
+    int32 const cost = info->CalcPowerCost(bot, info->GetSchoolMask());
+    int32 const reserve = cost > 0 ? RunicReserve(bot) : 0;
+    if (!reserve || static_cast<int32>(bot->GetPower(POWER_RUNIC_POWER)) - cost >= reserve)
+        return false;
+
+    RfState const* st = LiveState(botAI);
+    return st && !IsKiterBot(bot, *st);
 }
 
 bool IsRfTankDefensiveHeld(PlayerbotAI* botAI)
