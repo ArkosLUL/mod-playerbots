@@ -15,9 +15,11 @@
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
+#include "Pet.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "Timer.h"
 
 namespace IccDeathwhisper
@@ -393,4 +395,17 @@ TargetMemo const& Resolved(PlayerbotAI* botAI)
 Unit* LdwTarget(PlayerbotAI* botAI) { return Resolved(botAI).pick; }
 
 bool LdwHoldsFire(PlayerbotAI* botAI) { return std::string_view(Resolved(botAI).why) == "hold"; }
+
+bool LdwHeldFireLands(PlayerbotAI* botAI)
+{
+    TargetMemo const& memo = Resolved(botAI);
+    if (std::string_view(memo.why) != "hold")
+        return false;
+
+    Player* bot = botAI->GetBot();
+    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    Guardian* pet = bot->GetGuardianPet();
+    return bot->GetVictim() == memo.pick || (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == memo.pick) ||
+           (pet && pet->GetVictim() == memo.pick);
+}
 }

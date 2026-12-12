@@ -136,7 +136,8 @@ Every difficulty, while the barrier holds, besides the [corner stands](#add-pick
   move it, and Blink and Disengage wait. Past 2.5 yd off it walks back on a path clear of hazards
   (`ACTION_MOVE + 6`), yielding to the [healer stand](#healer-stand). Outside the push hold, a damage
   dealer owning a spot picks only adds in that reach and in sight of it, else her; on normal it then holds
-  fire on her (`ldw.target` `hold`).
+  fire on her (`ldw.target` `hold`): the brake zeroes its spells on her, and the target node, the pet's
+  only sender, stops its swing, Auto Shot or wand and pet there.
 - **Frost Trap** (`ldw.trap`): the lowest-guid bot hunter with Frost Trap, no Misdirection duty and no
   shade walks to (-626.0, 2211.4, 51.79), between the corners in front of her, and lays it whenever it is
   off cooldown.
