@@ -201,7 +201,18 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
     if (!st || st->phase != IccLichKingPhaseId::One)
         return;
 
-    LkBotState const* bs = BotOf(*st, botAI->GetBot());
+    Player* bot = botAI->GetBot();
+    if (IsLkTankPlayer(bot))
+    {
+        if (bot->GetGUID() == st->holder && st->freeTank)
+            for (AddInfo const& add : st->adds)
+                if (HolderMayFlip(bot, add))
+                    out.push_back(add.pos);
+
+        return;
+    }
+
+    LkBotState const* bs = BotOf(*st, bot);
     for (AddInfo const& add : st->adds)
         if (add.entry == NPC_LK_SHAMBLING_HORROR &&
             (!KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))

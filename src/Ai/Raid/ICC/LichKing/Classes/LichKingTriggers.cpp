@@ -86,7 +86,8 @@ bool IccLichKingBrakeTrigger::IsActive()
     if (!IsLkBraked(botAI) && !IsLkAddBraked(botAI))
         return false;
 
-    return IsLkBrakedOn(botAI, bot->GetVictim()) || IsLkBrakedOn(botAI, AI_VALUE(Unit*, "current target"));
+    return IsLkBrakedOn(botAI, bot->GetVictim()) || IsLkBrakedOn(botAI, AI_VALUE(Unit*, "current target")) ||
+           HasLkBrakedMinion(botAI);
 }
 
 bool IccLichKingStandTrigger::IsActive()

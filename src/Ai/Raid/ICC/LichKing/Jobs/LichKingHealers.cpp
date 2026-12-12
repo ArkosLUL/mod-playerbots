@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "AiFactory.h"
+#include "AiObjectContext.h"
 #include "ICCSharedHelpers.h"
 #include "Item.h"
 #include "LichKingTanks.h"
@@ -20,6 +21,7 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "SpellHistory.h"
+#include "Trigger.h"
 
 namespace IccLichKing
 {
@@ -28,6 +30,7 @@ namespace
 constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
 constexpr size_t STONED_HEALERS = 2;
 constexpr float SOULSTONE_RANGE = 30.0f;
+constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
 
 int8 TankHealRank(Player* member)
 {
@@ -138,6 +141,13 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         return nullptr;
 
     bool const tanks = role == LkHealerRole::Tanks;
+    if (!tanks)
+    {
+        Trigger* groupHeal = botAI->GetAiObjectContext()->GetTrigger(GROUP_HEAL_TRIGGER);
+        if (groupHeal && groupHeal->IsActive())
+            return nullptr;
+    }
+
     float const below = tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth;
     Player* lowest = nullptr;
     for (Player* member : LkMembersOnMap(bot))

@@ -465,6 +465,8 @@ class Tanks(unittest.TestCase):
             "  lk.tank per tank: its role, from when\n"
             "    Bastion  free 0:00.050, holder 3:20.000\n"
             "    Bulwark  holder 0:00.050, free 3:20.000\n"
+            "  phase one holder swaps to the free tank: 0\n"
+            "  Challenging Shout and Roar: 0 cast(s), 0 with him within 15.5 yd\n"
             "  lk.taunt per bot: taunts by rule, the units taunted\n"
             "    Bastion  add 1, reaper 1, spirit 1  on Drudge Ghoul, Raging Spirit, The Lich King\n"
             "    Bulwark  back 1, spirit 1  on The Lich King, Raging Spirit\n"
@@ -474,6 +476,18 @@ class Tanks(unittest.TestCase):
             "  lk.defensive, each window: the tank, how long, what it offered and cast\n"
             "    0:50.000  Bulwark     0:03.000  offered shield wall; cast Shield Wall +0.5s\n"
             "  calls to a human tank  Shield Wall 0:50.000\n"))
+
+    def test_a_phase_one_swap_counts(self):
+        records = pull() + [note(20000, BULWARK, "lk.tank", "2"), note(20000, BASTION, "lk.tank", "1"),
+                            note(21000, BULWARK, "lk.tank", "1"), note(21000, BASTION, "lk.tank", "2")]
+        self.assertIn("  phase one holder swaps to the free tank: 2\n", printed(lk.show_tanks, load(records)))
+
+    def test_an_area_taunt_counts_him_in_reach(self):
+        records = pull() + [unit_row(20000, LICH_KING, 500.0, -2124.0), unit_row(20000, BASTION, 492.0, -2124.0),
+                            unit_row(20000, BULWARK, 480.0, -2124.0), cast(20500, BASTION, 5209),
+                            cast(20600, BULWARK, 1161)]
+        self.assertIn("  Challenging Shout and Roar: 2 cast(s), 1 with him within 15.5 yd\n",
+                      printed(lk.show_tanks, load(records)))
 
     def test_a_stand_in_holds_the_ghouls(self):
         out = printed(lk.show_tanks, load(pull() + stand_in()))
@@ -1079,6 +1093,8 @@ class Guide(unittest.TestCase):
             "    soulstones    stones on 1 member(s), 0 off the tanks and healers  [tanks and healers only]  PASS\n"
             "    ghouls        1 of 1 Drudge Ghouls gone before the end  [half]  PASS\n"
             "    add tank      no Shockwave cast  [0]  -\n"
+            "    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]  PASS\n"
+            "    winter adds   0 Shambling(s) alive into the first winter  [0]  PASS\n"
             "    valkyr split  1 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  PASS\n"
             "    valkyr drops  1 died off the platform in phase two (Shiv)  [0]  FAIL\n"
             "    valkyr drag   him a median 6.0 yd from the nearest Val'kyr in phase two  [10 yd or less]  PASS\n"
@@ -1122,6 +1138,28 @@ class Guide(unittest.TestCase):
     def test_a_shockwave_death_past_the_victim_fails_the_add_tank(self):
         self.assertIn("    add tank      1 died of 2 Shockwave hits past the victim over 2 casts  [0]  FAIL\n",
                       printed(lk.show_guide, load(shockwave_pull())))
+
+    def test_a_shambling_turning_onto_the_holder_fails(self):
+        records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BASTION),
+                                  unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BULWARK)]
+        self.assertIn("    holder adds   1 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
+                      "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_shambling_turning_onto_the_free_tank_passes(self):
+        records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BULWARK),
+                                  unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BASTION)]
+        self.assertIn("    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
+                      "  PASS\n", printed(lk.show_guide, load(records)))
+
+    def test_a_shambling_alive_into_the_first_winter_fails(self):
+        records = guide_pull() + [unit_row(62000, SHAMBLING, 500.0, -2120.0, health=40.0)]
+        self.assertIn("    winter adds   1 Shambling(s) alive into the first winter  [0]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_dead_shambling_is_not_alive_into_the_winter(self):
+        records = guide_pull() + [unit_row(62000, SHAMBLING, 500.0, -2120.0, health=0.0)]
+        self.assertIn("    winter adds   0 Shambling(s) alive into the first winter  [0]  PASS\n",
+                      printed(lk.show_guide, load(records)))
 
     def test_him_away_from_the_valkyrs_fails_the_drag(self):
         far = (CENTRE[0] + 20.0, CENTRE[1])

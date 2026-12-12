@@ -122,7 +122,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   then a non-tank, then the nearest; none while one of the three is on the victim.
 - **Adds**: the free tank taunts each emerged add on someone else, the nearest Shambling first, then
   a Shambling in the last 1.5 s of its 5 s emerge (`emerge`), so the 3 s taunt aura still holds when
-  it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd),
+  it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd,
+  never with him within its reach plus 2 yd),
   leftovers through the winters too. In phase one it also spares ghouls its taunt from 55.5 s to 63 s
   after the last Shambling appeared, so the 8 s cooldown is up for the next one's emerge. Only a
   tank's or a duty's threat lands on an add (the holds in Rules). With no tank player but the
@@ -166,8 +167,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   priest, then guid; the first two (one with two or three healers, none alone) heal the tanks, the
   next, from five, is free, the rest heal the raid. Ahead of the healer engine a tank healer heals
   the lowest tank under the almost-full threshold, a raid healer the lowest other member under the
-  medium one, in heal range and sight, off vehicles and Frostmourne; the free one, and anyone with
-  nobody under, keeps the engine.
+  medium one, in heal range and sight, off vehicles and Frostmourne; the free one, anyone with nobody
+  under, and a raid healer while the engine's group heal trigger fires keep the engine.
 - **Soulstones**: warlock bots by guid stone the main tank (the holder, else the one the holder pick
   would choose), then the first two healers by that rank, from 30 yd in sight, whenever the target
   has none and the stone is off cooldown, between pulls too.
@@ -178,8 +179,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the Shambling it picks (with no pick, braked, the nearest) and not its victim, walks to the nearest
   of 16 spots 4 yd out on its back half (off the bearing to its victim), on the floor and clear of
   traps, until 3.5 yd out: reach melee parks a bot inside the boundary of a target that moves.
-- **Splash**: in phase one, non-tank area damage within 12 yd of a Shambling not yet held at its
-  tank, or one the bot is braked on, is held; ghouls are cleaved.
+- **Splash**: in phase one, area damage within 12 yd of a Shambling is held: a non-tank's near one
+  not yet held at its tank or one the bot is braked on; the holder's, while a free tank is named,
+  near one not on it that isn't held yet or whose victim leads the holder's threat by under 40k.
+  Ghouls are cleaved.
 - **Nitro Boosts**: only on a walk past 8 yd that is late without them: the plague walk under the
   plague's time left plus 0.5 s, the Quake hold over the cast's time left (any length with no cast),
   the Defile run over its 2 s cast, a winter slot or spirit spot where the time outside 45 yd after
@@ -201,7 +204,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`). A DPS bot is also braked on a
   spirit until it settles, a tank player its victim in its melee reach (then within 8 yd) for 3 s, a
   new victim restarting the count, while a bot tank can take it: in a winter either spirit tank, else
-  the free tank (`lk.spiritwait`).
+  the free tank (`lk.spiritwait`). A braked bot's pets and guardians leave a unit it is braked on, cast
+  dropped, for its pick, else follow it.
 - **Tank buttons** (`lk.defensive`, `lk.humancall`): the holder at 15 Plague Siphon stacks and each
   Soul Reaper, the free tank on an Enrage on it no hunter, stun or called stun answers, any tank
   under 40%; Anti-Magic Shell only on Soul Reaper (Plague Siphon is physical); class buttons held to
@@ -301,8 +305,15 @@ Source, then the choice:
 - The user, `--shamblings` on `6fb528b18` (the plague left both Shamblings alive into the first
   winter in every 25N pull, where they killed the free tank, then the tank cluster): DPS kill each
   Shambling a tank holds, him held at 72% while one lives, 2% over the winter's trigger for DoTs,
-  pets and the holder, which no brake stops. The add brake: a Shambling one-shots a non-tank, and
+  procs and the holder, which no brake stops. The add brake: a Shambling one-shots a non-tank, and
   DPS out-threat a fresh taunt within seconds.
+- `lk.line` on `f094c7a60` (25N: about 1,100 pet casts on him while it held, a Shambling alive into
+  the first winter in 16 of 29 pulls): the brake moves a braked bot's pets too. No hold before a due
+  Shambling: 11 pulls pushed him through 70% before the fourth one.
+- `--guide` `holder adds` and `--tanks` on `f094c7a60` (25N, AT 8.4 yd from him: 22 of 23
+  Challenging Shouts and Roars took him too, 18 role swaps right after one; 20 Shamblings turned
+  from the free tank onto the holder after its Thunder Clap, Swipe or Shockwave): no area taunt
+  with him in reach; the holder's area damage held near a Shambling it may pull.
 - Script (Shockwave fires at its victim from wherever the Shambling stands and takes anyone within 2
   yd of its centre), `--shockwave` on `d98c29b4a` (25N: DPS chasing it from its emerge stunned it in
   the raid with Charge, Intercept, Hammer of Justice and pet stuns, so 28 casts 6 yd or more off its
@@ -404,7 +415,10 @@ Source, then the choice:
 - VG's sheet (plan decision 96; a tank was the first death in 15 of 30 25H pulls on `f1cd37a61`):
   two healers on the tanks, one free, two on the raid, paladins and discipline priests on the tanks
   first; a pick in his strategy alone. Plan decision 97: the sheet's four warlock-to-target pairs
-  cut to the tank and two healers; dead bots already self-resurrect with a stone.
+  cut to the tank and two healers; dead bots already self-resurrect with a stone. `--infest` on
+  `f094c7a60` (four healers alive: 25.5% of members hit died per phase two Infest, 1.3% on
+  `f1cd37a61`, single-target split heals having replaced Chain Heal, Circle and Prayer of Healing):
+  raid healers leave group heals to the engine.
 - Plan decision 114 (5 s at +150% on a 3 min cooldown; a median 26 a pull at 25N on `f1cd37a61`,
   mostly winter stands, where users took 0.05 first-winter ticks against walkers' 2.54, 18.4k, with
   deaths alike): Nitro Boosts only where the run decides a hit.
@@ -455,14 +469,22 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M
   health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
   start (25H: hunters, mages, shamans); a mid-cast victim change turns Shockwave on the new victim.
-  Melee at the pile stand within the plague's 10 yd jump of the ghouls; pets aren't braked on a
-  Shambling; class stuns still land on one walking to its tank.
-- Raging Spirits: area damage isn't held near one, pets aren't braked on one, and the spirit brake
-  caps DPS at its tank's threat rate (a killed spirit lived a median 37 s on `4f95646ef` unbraked
-  and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at its victim, still
-  reaches others where a spirit tank walks through its spirit, which turns the cone on the raid: at
-  the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on `26d4d4ec6`: 17 casts hit
-  146), and on phase two's walk in from there (18 casts hit 170).
+  Melee at the pile stand within the plague's 10 yd jump of the ghouls; a pet leaves a Shambling
+  only for its owner's brake, never its own threat; class stuns still land on one walking to its
+  tank.
+- `lk.line` still leaks DoTs, procs, Death and Decay and Starfall (with pets, up to 2% on
+  `f094c7a60`), so a Shambling spawning with him under about 71% can follow him into the first
+  winter.
+- Tanks take Bear Form or Defensive Stance only at the pull: one hit killed a druid at AT at 0:01.5
+  on `f094c7a60`.
+- The Defile spread starts at the 2 s cast, too late: members stood a median 2.7-4.0 yd from their
+  nearest at every landing on `f094c7a60` (`--guide` `defile spread`).
+- Raging Spirits: area damage isn't held near one, a pet leaves one only for its owner's brake, and
+  the spirit brake caps DPS at its tank's threat rate (a killed spirit lived a median 37 s on
+  `4f95646ef` unbraked and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at
+  its victim, still reaches others where a spirit tank walks through its spirit, which turns the
+  cone on the raid: at the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on
+  `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there (18 casts hit 170).
 - Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
   more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt makes it the holder, so
   its spirits follow it to (0, 3) until the new free tank taunts them off.
@@ -523,24 +545,25 @@ reached the first winter, phase two once (A), 25H never left phase one. Shamblin
 melee 54 (41 on non-tank members) and Shockwave 44; then Raging Spirit melee and Soul Shriek in the
 first winter (34, 25N), Infest (23, 25H) and his melee (21).
 
-**Then** on `f89dd28f9`, 30 pulls each, all wipes: 25N reached phase two in 26 pulls and phase three
-in 5, dying to Raging Spirit melee (197), Soul Shriek (181), his melee (135), Infest (134) and
-Remorseless Winter (63); 25H died in phase one by 2:22 to Infest (354), ghouls (173), Shambling
-melee (161), his melee (158) and Shockwave (83).
-
-**Now** on `f1cd37a61` (VG tactics), 30 pulls each, all wipes: 25N reaches phase two in all 30 and
-40% in 14, median 9:57, and dies to Raging Spirit melee (259), Soul Shriek (203), his melee (146),
-Remorseless Winter (108, mostly the second winter) and Infest (95); 25H dies in phase one by 3:43 to
+**Then** on `f1cd37a61` (VG tactics), 30 pulls each, all wipes: 25N reached phase two in all 30 and
+40% in 14, median 9:57, dying to Raging Spirit melee (259), Soul Shriek (203), his melee (146),
+Remorseless Winter (108, mostly the second winter) and Infest (95); 25H died in phase one by 3:43 to
 his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest (144). `--guide`:
-enrage 28/30 and 12/30, reaper swap 16/18, reaper cover 15/18, infest cover 59/60, lust 23/30 at 25N
-(misses in phase three) and 30/30 at 25H, tanks 60/60, valkyr split 17/29, valkyr drops 25/30, push
-9/14, side 1/8. Before the VG layout and duties above: his median 19.5 yd from the nearest Val'kyr,
-5.5 yd from C at 40%, members a median 1.9 yd from their nearest at a Defile landing, no Circle or
-Disengage back, 18 Nitro Boosts off any rule at 25N and 17 at 25H; at 25H a median 4 of 12 ghouls
-dead, Shockwave killing 137 of 138 members hit past its victim.
+enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
+at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Open:** Raging Spirit melee and Soul Shriek at 25N, the second winter (Known gaps), Infest at both,
-his melee and the adds at 25H.
+**Now** on `f094c7a60` (VG layout and duties), 30 pulls each, all wipes: 25N reaches phase two in 28
+and 40% once, median 5:14, dying to Soul Shriek (209), his melee (171), Infest (169), Raging Spirit
+melee (157) and Shockwave (101); 25H dies in phase one by a median 2:24, him at 90%, to Shambling
+melee (241), his melee (213), Shockwave (199), Infest (177) and ghouls (143). AT beside him put the
+Shamblings in reach of area taunts and the holder's area damage, and the split heals cost Infest
+its group heals (Decisions). `--guide`: tanks, soulstones and nitro 60/60, infest cover 59/60,
+reaper swap 10/11, healer split 27/30 and 20/30, valkyr drag 14/20, enrage 17/30 and 11/30, add
+tank 15/30 and 5/30, holder adds 18/30 and 16/30, winter adds 13/29, edge casters 4/20, defile
+spread 0/14.
+
+**Open:** Shamblings on the holder and into the first winter, Infest at both, the Defile spread
+(Known gaps), Raging Spirit melee and Soul Shriek at 25N, the adds at 25H, the second winter.
 
 ## What a trace answers
 
@@ -589,7 +612,9 @@ heroic return), `lust` (phase one, and phase three once Sated ran out and its sp
 (no paladin holder beside another tank), `healer split` (`lk.healer`'s tank healers half their
 healing on `lk.tank` tanks, its raid healers half on everyone else), `soulstones` (none seen, by
 aura row or a death's auras, off the tanks and healers), `ghouls` (half gone 1 s before the end),
-`add tank` (no death within 1 s of a Shockwave hit past its victim), `valkyr split` (melee and
+`add tank` (no death within 1 s of a Shockwave hit past its victim), `holder adds` (no Shambling's
+victim going from the `lk.tank` free tank to the holder between two phase one snapshots), `winter
+adds` (no Shambling seen before the first winter alive 1 s into it), `valkyr split` (melee and
 ranged each on one Val'kyr, not the same one while a call names another, through every wave),
 `valkyr drops` (no death under Z 835 or past 60 yd in phase two), `valkyr drag` (him a median 10 yd
 or less from the nearest living Val'kyr in phase two), `edge casters` (a Demonic Circle: Teleport or
