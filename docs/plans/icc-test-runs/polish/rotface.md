@@ -200,12 +200,13 @@ and 10H checks; 25N met on `e01f91cf8`, `fbd076c73`, `0f8518b8e`,
    Each of rounds 9-11 met a new cause and held: first infections cured away
    25H 72%, 90%, 95%, 98%, 25N 88%, 90%, 98%, 99% (`f094c7a60` to
    `5d8570dba`). Two of the three misses left have a drafted fix (Round 12).
-   Recommendation: grant it.
+   Recommendation: grant it. Answered: plan decision 177.
 3. (r12) Should the kiter's freer walk to it? On heroic a wading kiter's slow
    stacks to near-root, and no paladin bot frees it from beyond 30 yd (icch21:
    34-57 yd; 23 kiter swings in 9 25H pulls under flood stacks).
    Recommendation: yes, on heroic the nearest non-tank paladin bot with Hand
-   of Freedom ready walks to 25 yd of it, casts, and goes back.
+   of Freedom ready walks to 25 yd of it, casts, and goes back. Answered:
+   plan decision 178, to build keyed on the kiter's slow, not on heroic.
 
 ## Round 12 (build `5d8570dba`)
 

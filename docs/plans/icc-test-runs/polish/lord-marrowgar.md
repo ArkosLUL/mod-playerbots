@@ -179,7 +179,8 @@ personal save cast in its window counts though not offered (decision 150); a
   main tank holds where it stands until the off-tank is beside it, then
   finishes the walk to the tank spot. Recommend yes, held only while he
   stands within 8 yd of his spot so back on spot still passes: the lone
-  swings left (item 1) are mostly that walk.
+  swings left (item 1) are mostly that walk. Answered: plan decision 176,
+  to build.
 - 25h engage: if the Dazed chase keeps costing pulls, the main tank waits for
   him inside the door and backs him to the tank spot facing him.
 

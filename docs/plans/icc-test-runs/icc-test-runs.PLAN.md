@@ -767,6 +767,30 @@ which rewrote them after those docs were written.
 170. **Deathwhisper hold-fire fallback** (2026-12-12): decision 148's
     fallback is dropped; platform ranged hit her on normal with no add in
     reach.
+171. **Sindragosa spare air tombs** (2026-12-13): once the 3rd Frost Bomb
+    blasts, bots break every held tomb no bot needs as a hide for the 4th,
+    keeping two or three.
+172. **Sindragosa tank opening** (2026-12-13): HoTs and shields on both tanks
+    during her fly-in and a tank cooldown on her first hits, at every
+    difficulty.
+173. **Lich King first Defile spread** (2026-12-13): a Val'kyr chaser already
+    in range of its Val'kyr prespreads too, to a spot keeping that range.
+174. **Lich King Soul Reaper externals** (2026-12-13): from phase two,
+    Pain Suppression and Guardian Spirit are held for the Soul Reaper
+    victim; Hand of Sacrifice stays free.
+175. **Saurfang kite start** (2026-12-13): a kite starts once the best
+    slot's lead drops under 0.75 s with the beast within 22 yd.
+176. **Marrowgar walk back** (2026-12-13): from 2 s before Bone Slice
+    resumes, the main tank holds where it stands until the off-tank is
+    beside it, then finishes the walk; only while he is within 8 yd of his
+    spot.
+177. **Rotface first cure keeps polishing** (2026-12-13): the stuck rule is
+    waived for `first cure` while each round's fix holds for its own cause;
+    the rounds stop once one fails (decision 51's form).
+178. **Rotface kiter freed** (2026-12-13): the nearest non-tank paladin bot
+    with Hand of Freedom ready walks to 25 yd of a kiter slowed near to a
+    root in a flood, casts, and goes back; keyed on the kiter's slow, not
+    the difficulty.
 
 ## Facts
 

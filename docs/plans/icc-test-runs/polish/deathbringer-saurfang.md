@@ -219,4 +219,4 @@ beast, so 35 of its 83 kites were caught, against 2 of 53 for the hunters on
 0.75 s with the beast within 22 yd: kites start ahead, but about twice as
 many run, mostly from slots 6 and 8, each a few seconds off the slot's
 casts. Else the corner slots' kill duty takes the nearest beast, or accept
-(no deaths, 1-3 hits a caught kite).
+(no deaths, 1-3 hits a caught kite). Answered: plan decision 175, to build.

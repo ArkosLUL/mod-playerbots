@@ -197,12 +197,14 @@ Every mechanic is polished until bots do it in every pull, not some.
    the carrier stops) and the edge casters, so they clump (ranged 0.4-1.1 yd
    apart: iccn20, 22, 14, 27); 13 of 25 `defile spread` fails, 1 Defile
    death at 25n. Recommended: a chaser already in range of its Val'kyr
-   prespreads too, to a spot keeping that range.
+   prespreads too, to a spot keeping that range. Answered: plan decision
+   173, to build.
 4. Externals for Soul Reaper: healers spend Pain Suppression, Guardian Spirit
    and Hand of Sacrifice 25-150 s before the first Soul Reaper (iccn19: 314,
    317, 319 s against 345 s; iccn10, 6, 8); 8 of 21 `reaper cover` fails.
    Recommended: from phase two hold Pain Suppression and Guardian Spirit for
-   the Soul Reaper victim; leave Hand of Sacrifice free.
+   the Soul Reaper victim; leave Hand of Sacrifice free. Answered: plan
+   decision 174, to build.
 
 **Watch next** (the window after r14), `--guide` per pull:
 

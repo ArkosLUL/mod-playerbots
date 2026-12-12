@@ -130,10 +130,12 @@ Done call: not done; baseline f6aff54e5, 5d8570dba 0 clean of 60.
    Breaking after the 4th bomb, at 83-93k a second, takes about 1.5 s per
    tomb even at its 130k floor, so the last prisoners pass 3 Asphyxiation
    ticks however well tombs are worn. Changes WH 20% (117). Recommend yes.
+   Answered: plan decision 171, to build.
 2. 25H tanks: HoTs and shields on both tanks during her fly-in, and a tank
    cooldown on her first hits; a 59k warrior takes two 38-39k hits in 1.6 s
    before any heal lands, and her melee kills 9.6 a pull from there. A new
-   opening duty. Recommend yes.
+   opening duty. Recommend yes. Answered: plan decision 172, to build at
+   every difficulty.
 
 ## Round 5 (build 5d8570dba, first window)
 
