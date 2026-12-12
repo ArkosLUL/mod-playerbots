@@ -34,8 +34,9 @@ What the generic views miss here:
   owner on its own prince), `recover` (its prince is on somebody else), `bomb`, `skull`, `brake` (the
   threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  Two tanks split 2 (the blood DK where there is one) and 1; a DPS warrior, fury first, holds 4, else
-  Valanar's tank holds 5. With one living tank a DPS bot holds 2 as Keleseth's stand-in. `--tanks`
+  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. On heroic a DPS
+  warrior, fury first, holds 4 and Valanar's tank 1. With one living tank it holds 5 and a DPS bot
+  holds 2 as Keleseth's stand-in. `--tanks`
   also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
   victim's role, `none` while nobody owns the prince.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
@@ -124,9 +125,11 @@ What the generic views miss here:
   passes on; Divine Guardian and Aura Mastery count when up on anyone as the vortex lands or the
   Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
-  ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot
-  (Taldaram's on a tank when the roster has no DPS warrior); `stair-top tanks` the princes against
-  their spots from 0:15; `stacks` the healers and ranged alive in each phase against its stack spot;
+  ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
+  tank (Taldaram on a DPS warrior on heroic when the roster has one); `stair-top tanks` Valanar and
+  Taldaram from 0:15 while on an owner, against the spot that owner holds (Valanar's when it holds
+  both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
+  Shock Vortex sits within 14.25 yd of it (the bots move off a live one), against their own median;
   `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
   deaths before 0:15; `keleseth heals` the holder's last snapshot health before each Empowered Shadow
   Lance under 3 stacks; `hymn on landing` Divine Hymn casts within 5 s after a Kinetic Bomb landing that
@@ -244,6 +247,8 @@ GUIDE_SPOT_YD = 8.0
 GUIDE_SPOT_SETTLE_MS = 15000
 GUIDE_STACK_YD = 10.0
 GUIDE_STACK_SHARE = 0.5
+SHOCK_VORTEX_NPC = 38422
+STACK_VORTEX_CLEAR = radius("VORTEX_RADIUS") + radius("BPC_STAND_PARK") + 1.5
 GUIDE_OPENING_MS = 15000
 GUIDE_OPENING_OFF_YD = 6.0
 GUIDE_KHEAL_PCT = 90.0
@@ -1599,57 +1604,84 @@ def prince_victims(trace: Trace) -> dict[int, list[int]]:
 
 
 def guide_tank_jobs(trace: Trace):
-    warriors = {member["g"] for member in trace.header.get("roster", [])
-                if class_name(member.get("c")) == "warrior" and trace.role(member["g"]) in ("melee", "ranged")}
+    warriors = set()
+    if trace.header.get("diff") in HEROIC_DIFFICULTIES:
+        warriors = {member["g"] for member in trace.header.get("roster", [])
+                    if class_name(member.get("c")) == "warrior" and trace.role(member["g"]) in ("melee", "ranged")}
     victims = prince_victims(trace)
     if not victims:
         return None, "no prince sampled with a victim"
 
-    def on_tank(guid: int) -> bool:
-        return trace.role(guid) == "tank"
-
-    jobs = ((VALANAR_BIT, "valanar", "a tank", on_tank), (KELESETH_BIT, "keleseth", "a tank", on_tank),
-            (TALDARAM_BIT, "taldaram", "a DPS warrior" if warriors else "a tank (no DPS warrior)",
-             warriors.__contains__ if warriors else on_tank))
     shares, parts = [], []
-    for bit, name, holder, fits in jobs:
+    for bit, name in PRINCES:
         seen = victims.get(bit, [])
         if seen:
+            warrior = bit == TALDARAM_BIT and bool(warriors)
+            fits = warriors.__contains__ if warrior else (lambda guid: trace.role(guid) == "tank")
             shares.append(sum(map(fits, seen)) / len(seen))
-            parts.append(f"{name} on {holder} {shares[-1] * 100:.0f}%")
+            parts.append(f"{name} on {'a DPS warrior' if warrior else 'a tank'} {shares[-1] * 100:.0f}%")
     return min(shares) >= GUIDE_HOLD_SHARE, ", ".join(parts)
 
 
+def owner_mask(spans: dict, guid: int, when: int) -> int:
+    return next((int(value) for value, start, stop in spans.get(guid, [])
+                 if start <= when < stop and value.isdigit()), 0)
+
+
 def guide_stair_top(trace: Trace):
+    spans = holder_spans(trace, "bpc.tank", icc.pull_end(trace))
     shares, parts = [], []
-    for name, entry, spot in (("valanar", VALANAR, VALANAR_SPOT), ("taldaram", TALDARAM, TALDARAM_SPOT)):
-        samples = [sample for rows in track(trace, guids_of_entry(trace, entry), ("t", "x", "y")).values()
-                   for sample in rows if sample[0] >= GUIDE_SPOT_SETTLE_MS]
-        if samples:
-            shares.append(sum(math.dist(sample[1:], spot[:2]) <= GUIDE_SPOT_YD for sample in samples) / len(samples))
-            parts.append(f"{name} {shares[-1] * 100:.0f}%")
+    for name, bit, entry in (("valanar", VALANAR_BIT, VALANAR), ("taldaram", TALDARAM_BIT, TALDARAM)):
+        held = near = 0
+        for rows in track(trace, guids_of_entry(trace, entry), ("t", "x", "y", "target")).values():
+            for when, x, y, victim in rows:
+                mask = owner_mask(spans, victim, when) if when >= GUIDE_SPOT_SETTLE_MS else 0
+                if mask & bit:
+                    held += 1
+                    spot = VALANAR_SPOT if mask & VALANAR_BIT else TALDARAM_SPOT
+                    near += math.dist((x, y), spot[:2]) <= GUIDE_SPOT_YD
+        if held:
+            shares.append(near / held)
+            parts.append(f"{name} {near * 100 / held:.0f}%")
     if not shares:
-        return None, f"no Valanar or Taldaram sampled after {clock(GUIDE_SPOT_SETTLE_MS)}"
+        return None, f"no Valanar or Taldaram on its owner after {clock(GUIDE_SPOT_SETTLE_MS)}"
     return (min(shares) >= GUIDE_HOLD_SHARE,
-            ", ".join(parts) + f" of snapshots within {GUIDE_SPOT_YD:.0f} yd of the spot")
+            ", ".join(parts) + f" of snapshots on their owner within {GUIDE_SPOT_YD:.0f} yd of its spot")
+
+
+def live_vortices(trace: Trace) -> list[tuple[int, int, float, float]]:
+    """`(first, last, x, y)` per Shock Vortex sampled; one stays where it landed until it despawns."""
+    rows = track(trace, guids_of_entry(trace, SHOCK_VORTEX_NPC), ("t", "x", "y")).values()
+    return [(samples[0][0], samples[-1][0], samples[0][1], samples[0][2]) for samples in rows if samples]
 
 
 def guide_stacks(trace: Trace):
     members = {guid for guid in roster_guids(trace) if trace.role(guid) in ("heal", "ranged")}
-    samples = track(trace, members, ("t", "x", "y", "hp"))
+    living: dict[int, list[tuple[float, float]]] = collections.defaultdict(list)
+    for rows in track(trace, members, ("t", "x", "y", "hp")).values():
+        for when, x, y, health in rows:
+            if health > 0:
+                living[when].append((x, y))
     steps = icc.phase_steps(trace)
+    vortices = live_vortices(trace)
     shares, parts = [], []
     for name, spot in STACKS:
         spans = [(start, stop) for value, start, stop in steps if value == name]
-        near = total = 0
-        for rows in samples.values():
-            for when, x, y, health in rows:
-                if health > 0 and within(spans, when):
-                    total += 1
-                    near += math.dist((x, y), spot[:2]) <= GUIDE_STACK_YD
+        near = total = moved = 0
+        for when, points in living.items():
+            if not within(spans, when):
+                continue
+            centre = spot[:2]
+            if any(first <= when <= last and math.dist((x, y), centre) < STACK_VORTEX_CLEAR
+                   for first, last, x, y in vortices):
+                centre = (median([x for x, _ in points]), median([y for _, y in points]))
+                moved += len(points)
+            total += len(points)
+            near += sum(math.dist(point, centre) <= GUIDE_STACK_YD for point in points)
         if total:
             shares.append(near / total)
-            parts.append(f"{name} {near * 100 / total:.0f}%")
+            parts.append(f"{name} {near * 100 / total:.0f}%" +
+                         (f" ({moved * 100 / total:.0f}% moved off it by a vortex)" if moved else ""))
     if not shares:
         return None, "no healer or ranged sampled in a Keleseth or Taldaram phase"
     return (min(shares) >= GUIDE_STACK_SHARE,

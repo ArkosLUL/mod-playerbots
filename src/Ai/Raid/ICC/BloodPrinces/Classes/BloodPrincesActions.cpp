@@ -139,6 +139,9 @@ bool IccBpcCastRaidCoverAction::Execute(Event /*event*/)
     if (bot->IsNonMeleeSpellCast(false))
         bot->InterruptNonMeleeSpells(false);
 
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
     if (!botAI->CastSpell(spellId, bot))
         return false;
 

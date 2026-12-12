@@ -15,6 +15,7 @@
 #include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "ICCData.h"
+#include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -221,6 +222,11 @@ bool HymnReady(Player* member)
     return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId);
 }
 
+bool HymnFree(BpcState const& st, Player* member)
+{
+    return HymnReady(member) && !BallChasing(st, member) && !st.soak.count(member->GetGUID());
+}
+
 bool HymnChanneling(Player* member)
 {
     uint32 const spellId = HymnSpell(member);
@@ -231,7 +237,7 @@ bool HymnChanneling(Player* member)
 bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!st.landedMs || getMSTimeDiff(st.landedMs, getMSTime()) > HYMN_AFTER_LANDING_MS || !HymnReady(bot))
+    if (!st.landedMs || getMSTimeDiff(st.landedMs, getMSTime()) > HYMN_AFTER_LANDING_MS || !HymnFree(st, bot))
         return false;
 
     std::vector<Player*> const members = MembersOnMap(bot);
@@ -254,13 +260,16 @@ bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
 
     for (Player* member : members)
     {
-        if (member == bot || !HymnReady(member))
+        if (member == bot || !HymnFree(st, member))
             continue;
 
         auto const theirs = hurt(member);
         if (theirs > mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
             return false;
     }
+
+    if (bot->isMoving())
+        return bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE;
 
     return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
 }

@@ -13,7 +13,7 @@
 
 namespace IccBloodPrinces
 {
-void AssignTanks(BpcState& st, std::vector<Player*> const& members);
+void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic);
 Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned);
 Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI);
 }

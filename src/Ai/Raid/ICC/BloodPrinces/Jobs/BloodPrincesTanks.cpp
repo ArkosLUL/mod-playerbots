@@ -98,7 +98,7 @@ Player* PickTaldaramWarrior(BpcState const& st, std::vector<Player*> const& memb
 }
 }
 
-void AssignTanks(BpcState& st, std::vector<Player*> const& members)
+void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
 {
     size_t const tankPlayers = std::count_if(members.begin(), members.end(), &IsTankPlayer);
     std::vector<std::pair<uint8, Player*>> ranked;
@@ -128,8 +128,8 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members)
     }
     else if (!ranked.empty())
     {
-        Player* warrior = PickTaldaramWarrior(st, members);
-        uint8 const valanar = warrior ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
+        Player* warrior = heroic ? PickTaldaramWarrior(st, members) : nullptr;
+        uint8 const pair = warrior ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
         if (warrior)
             masks[warrior->GetGUID()] = BPC_PRINCE_TALDARAM;
 
@@ -138,11 +138,11 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members)
             bool const dkMain = ranked[0].second->getClass() == CLASS_DEATH_KNIGHT &&
                                 ranked[1].second->getClass() != CLASS_DEATH_KNIGHT;
             masks[ranked[dkMain ? 0 : 1].second->GetGUID()] = BPC_PRINCE_KELESETH;
-            masks[ranked[dkMain ? 1 : 0].second->GetGUID()] = valanar;
+            masks[ranked[dkMain ? 1 : 0].second->GetGUID()] = pair;
         }
         else
         {
-            masks[ranked[0].second->GetGUID()] = valanar;
+            masks[ranked[0].second->GetGUID()] = pair;
             if (tankPlayers < 2)
                 if (Player* standIn = PickStandIn(st, members))
                     masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;

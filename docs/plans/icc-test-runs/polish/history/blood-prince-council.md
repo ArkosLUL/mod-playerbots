@@ -716,3 +716,85 @@ at 25H, `nucleus thefts` none by a tank; `shadow prison` deaths under 5-6 a
   (79, revisit later). Qd lapsed: 79 leaves Keleseth no stand-in.
 - Qe answered: 79's jobs at normal too (decision 80), backed out at 25N if
   a window puts it under its done rule.
+
+## Round 10 (build `f1cd37a61`)
+
+Read: window reports `w144-blood-prince-council-25n-job11.md` and
+`-25h-job12.md` (60 pulls), every trace in them through `--guide` and
+`--beams`, the pools' rosters (`dc_roster_iccn*`, `icch*`), snapshots of the
+princes' and the raid's positions on the stairs and stage, prince melee
+hits by victim role, and Nitro Boosts auras (54861).
+
+**Deaths by mechanic a pull** (25H, 30 pulls): Empowered Shadow Lance 6.1
+(20 pulls), Shadow Prison 5.8 (26), Taldaram melee 2.0, Valanar melee 1.6,
+Flames 1.5, Shadow Lance 1.4, Kinetic Bomb 0.9 (16). 25N: 0.9 a pull, Flames
+11 on one pull, Valanar melee 7, Taldaram melee 6, Empowered Shock Vortex 2.
+
+**Picked:** the user's change set, decisions 77-80 and 111-114, all built
+at every difficulty and size. Findings before building:
+
+- 111: the boss doc's "pre-pull stands would catch bots walking through"
+  came from the r9 rebuild plan without a trace behind it; it means a stand
+  opened before the engage would walk bots inside the princes' 23 yd aggro
+  (detection 20 plus three levels) and pull them. Built as Festergut's:
+  only nodes, and straight walks, 26 yd (aggro, combat distance, 3 yd) off
+  every idle prince. Of the 28 yd ranged nodes round the new Valanar spot
+  only 13, 20 and 42 clear, so most open where the raid stood.
+- 79/80: no 25 design brings a fury warrior (the pools carry arms and fury;
+  the 25 drop the fury) and no 10 design a DPS warrior. Built per decision
+  30: the arms warrior takes the job; none, Valanar's tank holds both.
+  Risk, the source of Q10: prince melee hit non-tanks for a median 37.7k
+  (Taldaram) and 44.6k (Valanar) at 25N against a DPS warrior's 35.3k
+  health (36.8k at 25H); at 25H a DPS warrior took 45.8k and 58.6k single
+  swings; on tanks the medians are 20.5k (25N) and 29-31k (25H).
+- 114: at 25H 45 of 137 landings found the duty bot out of reach as its
+  window opened (median walk 32 yd), tanks were thrown 202 times, Valanar's
+  tank was 125 spans over 20 yd off his spot, 127 s with no healer near,
+  dying in 18. No Nitro was spent in the council.
+
+**Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
+
+- Stacks (77): in Keleseth's and Taldaram's phases healers and ranged take
+  the node nearest their stack; ball victims search 22 yd, crowd node 28.
+- Stair-top tanks (78): Valanar's spot is node 9, Taldaram's node 5; the
+  melee field is the stage behind them (new nodes 43-47); the old Valanar
+  spot stays as node 42.
+- Tank jobs (79/80): `AssignTanks` as the State roster; a warrior taunts
+  only in Defensive Stance.
+- Opening (111): `TickBpcOpening` deals tanks and Valanar-phase slots
+  before the pull; stands open once the group is alive, past its buff grace
+  and blessed, on clear nodes only; `icc bpc opening still` holds the rest.
+- Keleseth heals (112): `icc bpc keleseth heal` (`bpc.kheal`).
+- Divine Hymn (113): the priest raid cover after a bomb goes unselectable.
+- Nitro (114): `icc bpc nitro` on a thrown owner walking back and a far
+  bomb walk (`bpc.nitro`).
+- Reader: seven `--guide` lines, `tank jobs`, `stair-top tanks`, `stacks`,
+  `opening`, `keleseth heals`, `hymn on landing`, `nitro boosts`, with
+  tests. Baselines on `f1cd37a61`: the first three fail everywhere;
+  `opening` 25N 30, 25H 10 6 10; `keleseth heals` 25H 2 3 3; `hymn on
+  landing` 25H 1 6 0; `nitro boosts` n/a.
+
+**New coordinates** (not navprobed here): Valanar's spot (4678.38,
+2762.50, 364.086) and Taldaram's (4678.38, 2749.00, 363.798), lattice nodes
+9 and 5; stacks (4666.69, 2782.75, 362.267) node 21 and (4655.00, 2762.50,
+361.189) node 13; node 42 (4655.00, 2749.00, 361.187), the old Valanar spot;
+stage nodes 43-46 (4690.07, 2742.25 / 2755.75 / 2769.25 / 2782.75,
+364.086) and 47 (4701.76, 2762.50, 364.086), from trace positions there.
+
+**Next window should show:** 25N still at 8 of 10 clean per design (else
+decision 80 backs out); `--guide` passing `tank jobs`, `stair-top tanks`,
+`stacks`, `opening` everywhere, `keleseth heals` on most 25H pulls, `hymn
+on landing` on most pulls with a landing, `nitro boosts` with every use
+`thrown` or `bomb`; 25H ESL deaths under 182 and Kinetic Bomb under 28;
+`--offspot` shorter spans; the arms warrior's deaths to Taldaram's melee
+(Q10).
+
+**Questions** (each keeps the current tactic until answered):
+
+- Q10: Taldaram on the arms warrior or back on Valanar's tank? His melee
+  out-hits a DPS warrior's health on non-tanks (above), so the warrior may
+  die in the first seconds he holds Taldaram, and Taldaram then walks into
+  the raid. Recommend: keep it for one window and back it out to Valanar's
+  tank at both sizes if the warrior dies to Taldaram's melee in most pulls;
+  the split's point, no double swing on one tank, comes back only with a
+  second real tank.
