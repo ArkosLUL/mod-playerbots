@@ -85,6 +85,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,
             {"beacon of light on main tank", "beacon of light on tank"});
     e.Block("icc valithria innervate hold", Role::Any, &IsVdLive, 0, {"innervate", "innervate on healer"});
+    e.Block("icc valithria frost nova hold", Role::Ranged, &IsVdFrostNovaSaved, 0, {"frost nova"});
     e.Block("icc valithria aura mastery hold", Role::Heal, &IsVdDreamMasteryHeld, 0, {"aura mastery"});
     e.Block("icc valithria raid healer reach hold", Role::Heal, &IsVdRaidHealer, Family::ReachHeal);
     e.Block("icc valithria dream aura hold", Role::Any, &IsVdDreamAuraHeld, 0,

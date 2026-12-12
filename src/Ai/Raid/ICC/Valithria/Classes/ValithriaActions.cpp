@@ -307,13 +307,19 @@ bool IccValithriaNovaAction::Execute(Event /*event*/)
             if (bot->IsNonMeleeSpellCast(false))
                 bot->InterruptNonMeleeSpells(false);
 
-            return botAI->CastSpell("frost nova", bot);
+            return botAI->CastSpell("frost nova", bot) || IsVdNovaOnGcd(botAI);
         case VdNova::Walk:
+        {
             if (Position const* inFlight = WalkInFlight())
                 if (inFlight->GetExactDist2d(spot) <= REAIM)
                     return true;
 
-            return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+            LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+            if (last.priority <= MovementPriority::MOVEMENT_COMBAT)
+                last.clear();
+
+            return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
+        }
         default:
             DropWalk();
             return false;

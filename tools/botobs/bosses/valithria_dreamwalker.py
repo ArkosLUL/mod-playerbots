@@ -18,6 +18,7 @@
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --nitro    each Nitro Boosts use: the kite and chasing zombie then, zombie kills
+    valithria_dreamwalker.py <file> --novas    each suppresser half-wave: its Frost Nova post and why none reached them
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
     valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
@@ -41,10 +42,13 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   (still in the air after it), `none`. `vd.cloud` is written by the bot that moves the shared cloud:
   `cloud` and the unit, or `none`. `--vigor` counts a stack gain inside a window (plus 1.5 s) as a
   cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
-- **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28 yd out on its half's lead
-  suppresser's bearing, `post` there, `cast` its Frost Nova, `none`. A Frost Nova row has no target, so
-  `--guide` takes the suppressers within 11 yd of the caster in the nearest snapshot as reached, and
-  scores only those first sampled while a bot mage of their half lived.
+- **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28-40 yd out on its half's lead
+  suppresser's bearing, `post` there, `cast` its Frost Nova, `blocked` (every spot in a hazard), `none`.
+  A Frost Nova row has no target, so `--guide` takes the suppressers within 11 yd of the caster in the
+  nearest snapshot as reached, and scores only those first sampled while a bot mage of their half
+  lived. `--novas` groups a half's suppressers first sampled within 4 s as a wave and names why none
+  was reached: the mage died, `spent before` (its own Frost Nova in the 25 s before, the cooldown),
+  `missed`, `blocked`, `late` (still walking), `never posted`.
 - **`vd.pet` is the hunter whose pet stands in her**: `park` and the pet, `none`. Paladins' Holy Lights
   on the pet are `cast` rows aimed at it.
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
@@ -87,7 +91,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
 - **`--guide` scores each guide tactic off snapshots, casts, auras and probes**, one line each with
-  its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it.
+  its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it. Suppressers on her
+  are averaged up to the first tank death, after which the adds cascade through the raid; a stack lapse
+  counts only on a bot then on portal duty, or with no split noted.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -187,6 +193,10 @@ DREAM_FULL_MS = 19000
 AURA_MASTERY = 31821
 FROST_NOVA = {122, 865, 6131, 10230, 27088, 42917}
 NOVA_HIT_YD = 11.0
+NOVA_WAVE_MS = 4000
+NOVA_LEAD_MS = 1000
+NOVA_WINDOW_MS = 15000
+NOVA_SPENT_MS = 25000
 HOLY_LIGHT = {635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292, 27135, 27136, 48781, 48782}
 
 
@@ -589,12 +599,20 @@ def show_mana(trace: Trace) -> None:
             for duty, (amount, over) in sorted(totals.items())))
 
 
-def suppressers(trace: Trace) -> dict:
+def first_tank_death(trace: Trace) -> int | None:
+    """When the pull's first tank died, else None."""
+    return min((when for guid, when in first_deaths(trace).items()
+                if trace.role(guid) == "tank" and 0 <= when <= icc.pull_end(trace)), default=None)
+
+
+def suppressers(trace: Trace, until: int | None = None) -> dict:
+    """Per minute, the mean suppressers alive and channelling on her; their lives; `channelling`, the mean
+    over the pull's snapshots, up to `until` when given."""
     found = {guid for guid, entry in trace.entries.items() if entry == SUPPRESSER}
     sums: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
     lives: dict[int, tuple[int, int]] = {}
     for rec in trace.of("snap"):
-        if rec["t"] < 0:
+        if rec["t"] < 0 or (until is not None and rec["t"] > until):
             continue
         alive = channelling = 0
         for row in rec.get("u", []):
@@ -1309,15 +1327,18 @@ def raid_healer_spec(trace: Trace) -> dict:
 
 def vigor(trace: Trace) -> dict:
     """Emerald Vigor (Twisted Nightmares on heroic) removals on bots inside the pull, those within
-    2 s of the bot's death aside, and the peak stack count."""
+    2 s of the bot's death or on a bot then holding a duty other than portals aside, and the peak stack
+    count."""
     end = icc.pull_end(trace)
     deaths = collections.defaultdict(list)
     for rec in combat_deaths(trace):
         deaths[rec["g"]].append(rec["t"])
+    duties = holder_spans(trace, "vd.healer", end)
     rows = [rec for rec in trace.of("aura")
             if rec.get("sp") in VIGOR and rec.get("d") in trace.roles and rec.get("d") not in trace.humans]
     lapses = [rec for rec in rows if rec.get("r") and 0 <= rec["t"] <= end and
-              not any(abs(rec["t"] - died) <= DEATH_SLACK_MS for died in deaths.get(rec["d"], []))]
+              not any(abs(rec["t"] - died) <= DEATH_SLACK_MS for died in deaths.get(rec["d"], [])) and
+              duty_at(duties.get(rec["d"], []), rec["t"]) in (None, "2")]
     return {"lapses": lapses, "peak": max((rec.get("st") or 1 for rec in rows), default=None)}
 
 
@@ -1448,6 +1469,99 @@ def suppressers_novaed(trace: Trace) -> dict:
             "novaed": share(len(met & hit), len(met))}
 
 
+def nova_waves(trace: Trace) -> list[dict]:
+    """Per suppresser half-wave (a half's suppressers first sampled within 4 s of its first) with a living
+    bot mage of that half: `first`, `side`, `count`, `novaed` (of them, reached by a bot Frost Nova), the
+    `mage` whose `vd.nova` named a walk, post or cast from 1 s before first sight to 15 s after (else the
+    half's lowest guid), the ms after first sight of its first `walk`, `post`, `cast` and `blocked` there
+    (None when never), `spent` (its own Frost Nova in the 25 s before) and `died` (inside the 15 s)."""
+    end = icc.pull_end(trace)
+    sides = bot_sides(trace)
+    dead = first_deaths(trace)
+    mages = sorted(guid for guid, klass in roster_classes(trace).items()
+                   if klass == CLASS_MAGE and guid not in trace.humans)
+    spans = holder_spans(trace, "vd.nova", end)
+    casts = collections.defaultdict(list)
+    for rec in bot_casts(trace, FROST_NOVA):
+        casts[rec["s"]].append(rec["t"])
+    hit = suppressers_novaed(trace)["hit"]
+    first: dict[int, tuple[int, int]] = {}
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if guid not in first and trace.entries.get(guid) == SUPPRESSER and alive(row):
+                first[guid] = (when, side_of_y(row[2]))
+    waves_seen: list[dict] = []
+    for guid, (when, side) in sorted(first.items(), key=lambda item: item[1]):
+        wave = next((wave for wave in waves_seen if wave["side"] == side and when - wave["first"] <= NOVA_WAVE_MS), None)
+        if wave:
+            wave["members"].append(guid)
+        else:
+            waves_seen.append({"first": when, "side": side, "members": [guid]})
+
+    rows = []
+    for wave in waves_seen:
+        start = wave["first"]
+        low, high = start - NOVA_LEAD_MS, start + NOVA_WINDOW_MS
+        living = [mage for mage in mages
+                  if side_at(sides.get(mage, []), start) == wave["side"] and dead.get(mage, math.inf) > start]
+        if not living:
+            continue
+
+        def marks(mage: int) -> dict[str, int]:
+            found: dict[str, int] = {}
+            for value, begin, stop in spans.get(mage, []):
+                if low <= begin <= high or (begin < low < stop and value in ("walk", "post")):
+                    found.setdefault(value, max(begin, low) - start)
+            return found
+
+        mage = next((mage for mage in living if {"walk", "post", "cast"} & marks(mage).keys()), living[0])
+        seen = marks(mage)
+        rows.append({"first": start, "side": wave["side"], "count": len(wave["members"]),
+                     "novaed": sum(guid in hit for guid in wave["members"]), "mage": mage,
+                     **{value: seen.get(value) for value in ("walk", "post", "cast", "blocked")},
+                     "spent": any(start - NOVA_SPENT_MS <= when < start for when in casts[mage]),
+                     "died": dead.get(mage, math.inf) <= high})
+    return rows
+
+
+def nova_miss(row: dict) -> str:
+    if row["novaed"]:
+        return "-"
+    if row["died"]:
+        return "mage died"
+    if row["spent"]:
+        return "spent before"
+    if row["cast"] is not None:
+        return "missed"
+    if row["blocked"] is not None:
+        return "blocked"
+    return "late" if row["walk"] is not None else "never posted"
+
+
+def show_novas(trace: Trace) -> None:
+    if refuse(trace, "NOVAS"):
+        return
+    rows = nova_waves(trace)
+    if not rows:
+        print("  no suppresser half-wave met a living bot mage of its half")
+        return
+    misses = collections.Counter(nova_miss(row) for row in rows if not row["novaed"])
+    print(f"  {len(rows)} suppresser half-wave(s) with a living bot mage of their half, "
+          f"{sum(1 for row in rows if row['novaed'])} with one novaed; misses: {counted(misses)}")
+    print("  per half-wave: suppressers and those a bot Frost Nova reached, the mage, its first vd.nova walk, "
+          "post, cast and blocked after first sight, and why none was reached\n")
+    print(f"    {'first':>9}  {'half':<4}  {'supp':>4}  {'novaed':>6}  {'mage':<14}  {'walk':>6}  {'post':>6}  "
+          f"{'cast':>6}  {'blocked':>7}  why")
+
+    def secs(value: int | None) -> str:
+        return f"{value / 1000:.1f}s" if value is not None else "-"
+
+    for row in rows:
+        print(f"    {clock(row['first']):>9}  {'west' if row['side'] == WEST else 'east':<4}  {row['count']:>4}  "
+              f"{row['novaed']:>6}  {trace.name(row['mage']):<14}  {secs(row['walk']):>6}  {secs(row['post']):>6}  "
+              f"{secs(row['cast']):>6}  {secs(row['blocked']):>7}  {nova_miss(row)}")
+
+
 def clouds_per_dream(trace: Trace) -> dict:
     """The median clouds reaching a bot per Dream State window it lived through to at least 19 s."""
     rows = [row for row in dream_gains(trace) if not row["died"] and row["bot"] not in trace.humans
@@ -1509,9 +1623,11 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     life = median(skeleton["lives"]) / 1000 if skeleton and skeleton["lives"] else None
     lines.append(("skeleton life", verdict(life, lambda v: v <= 20),
                   f"median {life:.1f}s" if life is not None else "no skeleton gone", "<= 20 s"))
-    channel = suppressers(trace)["channelling"]
+    tank_down = first_tank_death(trace)
+    channel = suppressers(trace, tank_down)["channelling"]
+    scope = f" up to the first tank death at {clock(tank_down)}" if tank_down is not None else ""
     lines.append(("suppressers on her", verdict(channel, lambda v: v <= 0.5),
-                  f"mean {channel:.2f} channelling" if channel is not None else "-", "<= 0.5"))
+                  f"mean {channel:.2f} channelling{scope}" if channel is not None else "-", "<= 0.5"))
     sides = halves(trace)
     held = any(sides[side] for side in sides)
     even = all(abs(sides[WEST][role] - sides[EAST][role]) <= 1 for role in ("tank", "melee", "ranged"))
@@ -1612,6 +1728,8 @@ SECTIONS = (
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("nitro", "each Nitro Boosts use: the kite and chasing zombie then, zombie deaths with boots spent",
      show_nitro),
+    ("novas", "each suppresser half-wave with a living bot mage of its half: its Frost Nova post and why none "
+     "reached them", show_novas),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
     ("guide", "each guide tactic: its measured value, pass or fail", show_guide),

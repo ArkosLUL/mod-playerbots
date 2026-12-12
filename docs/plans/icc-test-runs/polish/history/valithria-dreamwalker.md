@@ -828,3 +828,72 @@ and no `vd.kite` past a reachable open claimed portal, no open-portal walk `wait
 leg; 25N clean 7/7/9 or better.
 
 **Shared code:** none.
+
+## Round 12 (traces on `f6aff54e5`)
+
+**Read:** window reports `w147-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `guide_lines`, `--vigor`, `--suppressers`, `--nitro` and scripts on the reader's functions
+(`zombie_takers`, `chased_by`, `vigor`, `suppressers_snared`, `suppressers_novaed`, `nitro_uses`),
+the snapshot casting column of hunters during misses, `vd.kite`, `vd.void` and `vd.portalclaim`
+notes around each wave; round 11's traces on `f094c7a60` for the trend.
+
+**Deaths by mechanic** (25N/25H): zombie melee 33/335, abomination melee 13/217, worm melee 59/164,
+Twisted Nightmares 0/90, Gut Spray 5/55, Flesh Rot 5/26, Lay Waste 8/10, Acid Burst 1/13,
+Frostbolt Volley 0/13, archmage melee 5/8, skeleton melee 0/11.
+
+**Verdict on round 11, per composition:** hunters worked in A, B and C at both sizes: shots within
+1.5 s of the other hunter's on one zombie 137/75 → 0/0, 25H hunters under 5% mana 7.6% → 0.06%,
+fails 4/5/2 → 1/0/3 (25N) and 8/7/6 → 2/3/3 (25H), the rest the Volley channels below. Stacks kept
+worked at 25N (fails 5/7/5 → 0/1/1), partly at 25H (4/6/8 → 5/2/5): chased healers still flap.
+Nature resist: no dry hunter left. 25N clean 7/7/9 → 9/8/8.
+
+**Picks:** every mechanic missed with a root cause: suppressers on her (decision 144), stacks kept,
+hunters on zombies; the reader's nitro and pet beacon rules, where a fail was the reader's.
+
+**Root cause, stacks kept:** of 17 lapses, 8 fell outside a dream (chased healers missing the wave;
+icch1 Ichbab's previous dream cut by Divine Shield) and 8 inside one, 2-3 s after an entry 4.8-7.1
+s after the open (icch9 Ichjae +6.8 s). At 25H 28 healer-waves were chased, 9 missed, 5 of them
+flapping. icch10 Ichkad 4:58-5:02: `vd.kite` none/ring cw and `vd.void` step toggling every ~130
+ms, its walk passing 9.9-10.4 yd from a snared zombie against a reach of about 10.16 (2.5 yd pad,
+`ValithriaKite.cpp:59`, `EscapesToPortal` at `:61`), 3 yd/s net progress; the kite carried it 26 yd
+from its claim (4189.3, 2459.2) by the close at 5:05.958.
+
+**Root cause, hunters on zombies:** in the 12 failing pulls, samples missed with a ready hunter
+within 35 yd had it channelling Volley 534, Auto Shot 506, Steady Shot 166, idle 142.
+`ReadyDistract` (`ValithriaControl.cpp:205`) asked `CanCastSpell` (`:215`), which refuses during a
+channel (`PlayerbotAI.cpp:3534`) and, through `CheckCast` (`:3620`), on the global cooldown, so the
+200 ms election skipped the hunter. iccn21 1:37-1:44: both hunters channelled Volley while a zombie
+chased Icnvav 8 s.
+
+**Root cause, suppressers on her:** melee met their half's suppressers a median 13.1 s (25N) and
+13.8 s (25H) after first sight, 22 yd from her: the resolver's 50 yd (`ValithriaTargets.cpp:31`,
+`:109`) only reaches them on their last stretch, and melee often sit on the far half's abomination
+or walk out of a spray dodge (iccn1 Icnbah 2:15.3, 44 yd out). Met before channelling: 348 of 1006
+(25N), 280 of 851 (25H).
+
+**Not fixed:** suppressers slowed and novaed (6 of 60): snares go to zombies first by design, and
+comps without a prot paladin (icch8 B) carry no Avenger's Shield; re-judged after decision 144.
+Stacks per dream (4 at 25H): pull medians unchanged from `f094c7a60` under one reader, first
+clouds up to 7.5 s in (icch19), not root-caused.
+
+**Fix:**
+
+- Targets: a melee damage dealer's own-half suppressers count within 80 yd of her (`ResolveTarget`).
+- Distract: `ReadyDistract` checks cooldown, cost, control, range and sight itself; the election
+  prefers a hunter off the global cooldown; the action waits out the global cooldown and drops a
+  channel before casting (`IsVdDistractOnGcd`).
+- Portals: `UpdateKites` records the escaping healers (`VdState::escaping`), whose escape test uses
+  half the pad (1.25 yd); `AssignPortals` moves a chased claimant whose open portal fails it to the
+  nearest unclaimed open portal that passes (`ReachesPortal`).
+- Reader: `--suppressers` meets line and `suppresser_meets`; `picks` counts a melee bot's own-half
+  suppressers within 80 yd; nitro close at 14 yd, since the kite fires at about 13.2 and 24 of 218
+  25H uses sat at 13-14 in the nearest snapshot (4 fails at 13); pet beacon counts Holy Lights only
+  while the parked pet lives, since a dead hunter writes no note to end its span. Tests for each.
+
+**Next window should show:** suppressers on her 0.5 or less in most 25N pulls and lower at 25H,
+melee meeting them well before 13 s and beyond 22 yd, most met before channelling; hunters on
+zombies 85%+ in all pulls, no miss with a hunter channelling Volley in reach; stacks kept with 0
+lapses in most 25H pulls, no `vd.kite` flapping beside an open claimed portal, chased entry well
+under 3.0 s; 25N clean 8+ in each design.
+
+**Shared code:** none.
