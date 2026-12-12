@@ -99,7 +99,11 @@ pulls):
 9. 25h wipes and heavy pulls: icch13 A reset at 52% (item 2), icch29 B reset
    at 17% (both tanks dead to Bone Slice at 3:03 and 3:12, after a stalled
    round walk), icch16 A 13 dead and icch23 B 10, both after stalled round
-   walks.
+   walks. Both wipes had bots drop off the floor's west edge (z 42 to 34 and
+   lower, some to −117) at x −427 to −426, y 2212-2219: icch29's tanks at
+   3:01, walking on from the `tight` spot toward the 30° point (−427.85,
+   2218.87) once the patches expired, the off-tank dying down there (z 24);
+   10 of icch13's at 1:56, after both tanks died. Wants a navprobe there.
 10. 10H spikes outlive their victims (waived, decision 50).
 11. Not rechecked since `6e1e78f04`: members other than tanks channelling
     Ritual of Souls past the engage.
@@ -215,7 +219,8 @@ from 3 s before the storm to 2 s after it fell low. 13 FAILs → 8 (0/0/0,
 **Picked:** the 25h `round` walk standing still after a storm (State items
 2, 3 and 9; 6 pulls, 4 of them wipes or 10+ dead). 10 phases opened on a
 `round` stand, all 25h (25n none); in 7 (6 pulls) the main tank stood 5.8-9.5
-s before Bone Slice resumed, 78 s in all (25n worst 2.9 s). In icch2,
+s before Bone Slice resumed, 51 s; 78 s over every 25h phase (25n worst
+2.9 s). In icch2,
 icch16, icch29, icch23 and icch4 he was 13-27 yd off his spot as it resumed.
 Root cause (bug): a storm ending on the 180 anchor leaves the tanks dodged
 `tight` 8 yd west of him at (−426.0, 2211) (icch2, icch29, icch23, icch20),
@@ -243,8 +248,15 @@ aura and Deterrence (2-3 pulls each).
 
 **Shared code touched:** none.
 
+**Review:** icch29's tanks also dropped off the floor's west edge at 3:01
+(State item 9); the 60° and 90° steps head in from that edge, the 30° one
+still runs along it. A 60° or 90° step leads the off-tank 14-22 yd ahead of
+the main tank (30°: 7 yd), so a round walk still taking one as Bone Slice
+resumes can leave the main tank alone; and from 11.5 yd a 90° step dips to
+9.8 yd of him, so he may back off.
+
 **Next window should show:** `--recentre` `stood` with no 25h phase at 5 s
-or more (7 phases in 6 pulls, 78 s in all on `5d8570dba`) and 25n no worse
+or more (7 phases in 6 pulls, 51 s on `5d8570dba`) and 25n no worse
 than 2.9 s; back on spot under 10 and slice clear under 8 FAILs, no 25h wipe
 from a stalled round walk; lone swings in Bone Slice's first 4 s at most 20;
 personal saves at most 8; heroism, soaks, covers, wrath and Tricks as on

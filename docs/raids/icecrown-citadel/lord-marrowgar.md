@@ -306,13 +306,15 @@ pulls (icch13 A and icch29 B wipes, icch16 A 13 dead, icch23 B 10), Coldflame 10
 
 **Next pulls should show** every `--guide` line passing in every pull it applies to, `--slices` with
 no lone swing in Bone Slice's first 4 s at a main tank parked as it resumed, and `--recentre` with no
-25H `round` walk standing still 5 s (6 pulls on `5d8570dba`, 78 s in all; 25N worst 2.9 s). Failed on
+25H `round` walk standing still 5 s (7 phases in 6 pulls on `5d8570dba`; 25N worst 2.9 s). Failed on
 `5d8570dba`, of 60: back on spot 10 (5 a stalled 25H `round` walk), personal saves 8 (unoffered saves
 counted; mostly storms that offered none), slice clear 8 (25H), stack inside 3, frost aura 3, slice
 shared 2, Deterrence 2. In icch13 the first storm ended 29 yd off his spot,
 south-east, and he overshot the tank spot chasing the pull walk (26 yd off as Bone Slice resumed, a
-wipe). 10H, if run: `--brake` with no swing at a non-tank while every tank lives (39 on `42a171ef9`,
-8 killed).
+wipe). Both 25H wipes had bots drop off the floor's west edge (z 42 to 34 and lower) at x −427 to
+−426, y 2212-2219: icch29's tanks at 3:01, walking on from a `tight` dodge toward the 30° `round`
+point, and 10 of icch13's at 1:56; the floor there wants a navprobe. 10H, if run: `--brake` with no
+swing at a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
