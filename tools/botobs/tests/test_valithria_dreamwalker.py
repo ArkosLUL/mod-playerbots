@@ -839,6 +839,19 @@ class Guide(unittest.TestCase):
         found = vd.vigor(load(guide_pull()))
         self.assertEqual(([rec["d"] for rec in found["lapses"]], found["peak"]), ([MEND], 2))
 
+    def test_a_removal_on_raid_duty_is_no_lapse(self):
+        records = [dict(rec, t=200000) if rec.get("e") == "death" and rec.get("g") == LUMEN else rec
+                   for rec in guide_pull()]
+        self.assertEqual([rec["d"] for rec in vd.vigor(load(records))["lapses"]], [MEND])
+        records[-1:-1] = [note(125000, MEND, "vd.healer", "1")]
+        self.assertEqual(vd.vigor(load(records))["lapses"], [])
+
+    def test_suppressers_on_her_stop_at_the_first_tank_death(self):
+        records = guide_pull()
+        records[-1:-1] = [{"t": 10500, "e": "death", "g": BULWARK, "killer": SUPPRESSER1}]
+        lines = {tactic: measured for tactic, _, measured, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["suppressers on her"], "mean 0.50 channelling up to the first tank death at 0:10.500")
+
     def test_section(self):
         self.assertEqual(printed(vd.show_guide, load(guide_pull())), (
             "GUIDE\n"
@@ -961,6 +974,63 @@ class Guide(unittest.TestCase):
         lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
         self.assertEqual({tactic: lines[tactic] for tactic in ("kill order", "halves", "tank stand", "dream aura")},
                          {"kill order": "n/a", "halves": "n/a", "tank stand": "n/a", "dream aura": "FAIL"})
+
+
+SUPPRESSER3 = CREATURE | 915
+
+
+def nova_pull() -> list[dict]:
+    """Frost (west mage) walks, posts and novas the first west wave; its Frost Nova is spent 10 s before
+    the second, then its post is blocked. An east wave has no east mage."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap"]
+    return kept[:-1] + [
+        unit(SUPPRESSER1, 37863, "Suppresser"),
+        unit(SUPPRESSER2, 37863, "Suppresser"),
+        note(100, FROST, "vd.side", "1"),
+        snap(10000, row(SUPPRESSER1, 0, 70), row(SUPPRESSER2, 0, -70), row(FROST, 0, 20)),
+        note(10200, FROST, "vd.nova", "walk"),
+        note(13000, FROST, "vd.nova", "post"),
+        note(15000, FROST, "vd.nova", "cast"),
+        snap(15000, row(SUPPRESSER1, 0, 25), row(FROST, 0, 28)),
+        cast(15050, FROST, 42917, FROST),
+        note(16000, FROST, "vd.nova", "none"),
+        snap(20000, row(SUPPRESSER1, 0, 22, hp=0.0)),
+        cast(60000, FROST, 42917, FROST),
+        unit(SUPPRESSER3, 37863, "Suppresser"),
+        snap(70000, row(SUPPRESSER3, 0, 70)),
+        note(71000, FROST, "vd.nova", "blocked"),
+        snap(71500, row(SUPPRESSER3, 0, 60)),
+        kept[-1],
+    ]
+
+
+class Novas(unittest.TestCase):
+    def test_waves_name_the_post_and_the_miss(self):
+        rows = vd.nova_waves(load(nova_pull()))
+        self.assertEqual([(row["first"], row["side"], row["count"], row["novaed"], row["mage"], row["walk"],
+                           row["post"], row["cast"], row["blocked"], row["spent"], vd.nova_miss(row))
+                          for row in rows], [
+            (10000, vd.WEST, 1, 1, FROST, 200, 3000, 5000, None, False, "-"),
+            (70000, vd.WEST, 1, 0, FROST, None, None, None, 1000, True, "spent before"),
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_novas, load(nova_pull())), (
+            "NOVAS\n"
+            "  2 suppresser half-wave(s) with a living bot mage of their half, 1 with one novaed; misses: "
+            "spent before 1\n"
+            "  per half-wave: suppressers and those a bot Frost Nova reached, the mage, its first vd.nova walk, "
+            "post, cast and blocked after first sight, and why none was reached\n"
+            "\n"
+            "        first  half  supp  novaed  mage              walk    post    cast  blocked  why\n"
+            "     0:10.000  west     1       1  Frost             0.2s    3.0s    5.0s        -  -\n"
+            "     1:10.000  west     1       0  Frost                -       -       -     1.0s  spent before\n"))
+
+    def test_none_without_a_mage(self):
+        records = nova_pull()
+        records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != FROST])
+        self.assertEqual(printed(vd.show_novas, load(records)),
+                         "NOVAS\n  no suppresser half-wave met a living bot mage of its half\n")
 
 
 class Banner(unittest.TestCase):

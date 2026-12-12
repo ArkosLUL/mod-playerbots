@@ -31,6 +31,9 @@ enum class VdNova : uint8
 
 VdNova GetVdNova(PlayerbotAI* botAI, Position& spot);
 bool IsVdNovaHeld(PlayerbotAI* botAI);
+bool IsVdNovaDue(PlayerbotAI* botAI);
+bool IsVdFrostNovaSaved(PlayerbotAI* botAI);
+bool IsVdNovaOnGcd(PlayerbotAI* botAI);
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell);
 Unit* GetVdDistract(PlayerbotAI* botAI);
 bool IsVdDistractOnGcd(PlayerbotAI* botAI);

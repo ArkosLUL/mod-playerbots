@@ -70,6 +70,8 @@ constexpr Snare SNARES[] = {{"chains of ice", 20.0f, true},
 constexpr float SNARE_MAX_RANGE = 30.0f;
 
 constexpr float NOVA_RING = 28.0f;
+constexpr float NOVA_RING_MAX = 40.0f;
+constexpr float NOVA_RING_STEP = 3.0f;
 constexpr float NOVA_REACH = 9.0f;
 constexpr float NOVA_PACK = 20.0f;
 constexpr float NOVA_PARK = 2.0f;
@@ -271,6 +273,30 @@ bool NovaDue(VdState const& st, Player* mage, Creature* valithria, int8 side)
     }
 
     return any && (all || passing);
+}
+
+bool NovaSpot(VdState const& st, Player* mage, Creature* valithria, Creature* lead, Position& spot)
+{
+    float const angle = valithria->GetAngle(lead);
+    bool found = false;
+    for (float ring = NOVA_RING; ring <= NOVA_RING_MAX; ring += NOVA_RING_STEP)
+    {
+        Position const candidate(valithria->GetPositionX() + ring * std::cos(angle),
+                                 valithria->GetPositionY() + ring * std::sin(angle), valithria->GetPositionZ());
+        if (SpotInHazard(st, mage, candidate))
+            continue;
+
+        bool const parked = mage->GetExactDist2d(candidate) <= NOVA_PARK;
+        if (!found || parked)
+            spot = candidate;
+
+        if (parked)
+            return true;
+
+        found = true;
+    }
+
+    return found;
 }
 
 char const* NovaLabel(VdNova nova)
@@ -511,15 +537,14 @@ VdNova GetVdNova(PlayerbotAI* botAI, Position& spot)
         return VdNova::None;
     }
 
-    float const angle = valithria->GetAngle(lead);
-    spot.Relocate(valithria->GetPositionX() + NOVA_RING * std::cos(angle),
-                  valithria->GetPositionY() + NOVA_RING * std::sin(angle), valithria->GetPositionZ());
-
     VdNova nova = VdNova::Post;
     if (NovaDue(*st, bot, valithria, AddSideOf(*st, lead->GetGUID())))
         nova = VdNova::Cast;
-    else if (SpotInHazard(*st, bot, spot))
-        nova = VdNova::None;
+    else if (!NovaSpot(*st, bot, valithria, lead, spot))
+    {
+        NoteDerived(bot, "vd.nova", "blocked");
+        return VdNova::None;
+    }
     else if (bot->GetExactDist2d(spot) > NOVA_PARK)
         nova = VdNova::Walk;
 
@@ -531,6 +556,26 @@ bool IsVdNovaHeld(PlayerbotAI* botAI)
 {
     Position spot;
     return GetVdNova(botAI, spot) != VdNova::None;
+}
+
+bool IsVdNovaDue(PlayerbotAI* botAI)
+{
+    Position spot;
+    return GetVdNova(botAI, spot) == VdNova::Cast;
+}
+
+bool IsVdFrostNovaSaved(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_MAGE && IsDutyBot(bot) && IsVdLive(botAI);
+}
+
+bool IsVdNovaOnGcd(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost nova")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && !bot->GetSpellHistory()->HasCooldown(info) && bot->GetSpellHistory()->HasGlobalCooldown(info);
 }
 
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell)
