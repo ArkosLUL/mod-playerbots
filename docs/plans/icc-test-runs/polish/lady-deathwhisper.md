@@ -164,6 +164,13 @@ and `f094c7a60` (A 9, B 10, C 10); no change may cost 25N.
    platform front, the Frost Trap spot (-626.0, 2211.4) between the corners,
    so every tank stays in reach of the platform. Other answer: healers stay on
    the platform and leave a tank over 35 yd to the rest.
+2. 25N ranged with no add in reach of their platform spot hit her (Round 10's
+   `DpsPick`), where decision 29 keeps normal ranged on the adds. On
+   `f094c7a60` positions a ring spot had no add in reach at least 29% of the
+   phase 1 time an add was up, mostly while a wave walks in. Recommended: keep
+   it while 25N shows no earlier break or phase 1 tank deaths (decision 30;
+   the push hold stops damage on her near the break with adds up). Other
+   answer: at normal, hold fire until an add comes in reach.
 
 ## Round 10 (on `f094c7a60`)
 
@@ -220,7 +227,10 @@ open.
 - The walk returns past 2.5 yd, straight to the spot, still on a
   hazard-clear path.
 - `DpsPick`: a damage dealer on platform duty picks only adds within 30 yd of
-  its spot and in sight of it, outside the push hold.
+  its spot (a hunter 35, its shot range) and in sight of it, outside the push
+  hold, else her. Review fix: hunters had 30, so the line at x -650 had an add
+  in reach 34% of 25N add-up time on `f094c7a60` positions (35 yd: 67%, the
+  ring 71%).
 - Reader: the platform rule above, Spell Lock as a kick, `--platform`; 4
   tests. Shared code: none.
 

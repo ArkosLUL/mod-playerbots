@@ -29,6 +29,7 @@ constexpr uint32 LDW_PLATFORM_HUNTER_SLOTS = 4;
 constexpr float LDW_PLATFORM_HUNTER_GAP = 3.0f;
 constexpr float LDW_PLATFORM_LEAVE = 2.5f;
 constexpr float LDW_PLATFORM_REACH = 30.0f;
+constexpr float LDW_PLATFORM_SHOT_REACH = 35.0f;
 constexpr float LDW_PLATFORM_HEAL_REACH = 35.0f;
 constexpr float LDW_PLATFORM_EYE = 2.0f;
 
@@ -56,6 +57,11 @@ Position PlatformSpot(Player* bot)
     return Position(LDW_PLATFORM_STAND.GetPositionX() + LDW_PLATFORM_RING * std::cos(angle),
                     LDW_PLATFORM_STAND.GetPositionY() + LDW_PLATFORM_RING * std::sin(angle),
                     LDW_PLATFORM_STAND.GetPositionZ());
+}
+
+float PlatformReach(Player* bot)
+{
+    return bot->getClass() == CLASS_HUNTER ? LDW_PLATFORM_SHOT_REACH : LDW_PLATFORM_REACH;
 }
 
 bool PathClear(PlayerbotAI* botAI, Position const& spot)
@@ -95,7 +101,7 @@ bool OwnsPlatform(PlayerbotAI* botAI, Position& spot)
         return InReachOfTanks(bot, spot);
 
     Unit* target = CurrentTarget(botAI);
-    return !target || target->GetExactDist2d(spot) <= LDW_PLATFORM_REACH;
+    return !target || target->GetExactDist2d(spot) <= PlatformReach(bot);
 }
 }
 
@@ -104,7 +110,7 @@ bool LdwOnPlatformDuty(Player* bot) { return OnPlatformDuty(bot); }
 bool LdwPlatformReaches(Player* bot, Unit* unit)
 {
     Position const spot = PlatformSpot(bot);
-    return unit->GetExactDist2d(spot) <= LDW_PLATFORM_REACH &&
+    return unit->GetExactDist2d(spot) <= PlatformReach(bot) &&
            bot->GetMap()->isInLineOfSight(spot.GetPositionX(), spot.GetPositionY(),
                                           spot.GetPositionZ() + LDW_PLATFORM_EYE, unit->GetPositionX(),
                                           unit->GetPositionY(), unit->GetPositionZ() + LDW_PLATFORM_EYE,

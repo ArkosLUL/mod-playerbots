@@ -129,12 +129,12 @@ Every difficulty, while the barrier holds, besides the [corner stands](#add-pick
 - **Platform:** each ranged or healer bot owns a spot behind her: casters and healers on a 3.5 yd ring
   round (-641.5, 2211.4, 51.55), 30 degrees apart by guid; hunters on a line at x -650, 3 yd apart by
   guid (y 2206.9-2215.9), 15 yd or more from her. It owns it while the barrier holds and, for a damage
-  dealer, it has no target or one within 30 yd of the spot, for a healer, every tank is within 35 yd of
-  it; a shade, a Misdirection duty or the trap walk ends that. While it owns the spot (`platform hold`)
-  only this boss's movers, attacks, reach heal and battle res move it, and Blink and Disengage wait.
-  Past 2.5 yd off it walks back on a path clear of hazards (`ACTION_MOVE + 6`), yielding to the
-  [healer stand](#healer-stand). Outside the push hold, a damage dealer owning a spot picks only adds
-  within 30 yd and in sight of it.
+  dealer, it has no target or one in reach of the spot (30 yd, a hunter 35: its shot range), for a
+  healer, every tank is within 35 yd of it; a shade, a Misdirection duty or the trap walk ends that.
+  While it owns the spot (`platform hold`) only this boss's movers, attacks, reach heal and battle res
+  move it, and Blink and Disengage wait. Past 2.5 yd off it walks back on a path clear of hazards
+  (`ACTION_MOVE + 6`), yielding to the [healer stand](#healer-stand). Outside the push hold, a damage
+  dealer owning a spot picks only adds in that reach and in sight of it, else her.
 - **Frost Trap** (`ldw.trap`): the lowest-guid bot hunter with Frost Trap, no Misdirection duty and no
   shade walks to (-626.0, 2211.4, 51.79), between the corners in front of her, and lays it whenever it is
   off cooldown.

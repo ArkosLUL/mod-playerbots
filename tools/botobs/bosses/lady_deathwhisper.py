@@ -16,7 +16,7 @@
     lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
     lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
     lady_deathwhisper.py <file> --platform   phase 1: ranged and healers on her platform, what took them off
-    lady_deathwhisper.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule, the value
+    lady_deathwhisper.py <file> --guide      one line per video guide tactic: pass or FAIL against its rule, the value
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
