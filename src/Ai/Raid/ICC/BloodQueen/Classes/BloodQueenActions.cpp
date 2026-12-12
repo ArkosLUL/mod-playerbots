@@ -79,6 +79,8 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
     if (lowered)
         last.priority = static_cast<MovementPriority>(static_cast<uint8>(priority) - 1);
 
+    Position const bookedSpot = walkSpot;
+    uint32 const bookedMs = walkIssuedMs;
     walkSpot = spot;
     walking = true;
     walkIssuedMs = now;
@@ -88,6 +90,12 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
 
     if (lowered)
         last.priority = priority;
+
+    if (ours)
+    {
+        walkSpot = bookedSpot;
+        walkIssuedMs = bookedMs;
+    }
 
     return false;
 }

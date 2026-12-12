@@ -262,7 +262,9 @@ without a player; no shared code touched):
 - `IccBqlWalkAction::WalkTo` lowers its own in-flight booking one priority
   step for any request at that priority (forced as before; a stand walk's
   combat once the new spot is over 3 yd, `WALK_REAIM`, from the old), so a
-  stand that moved re-aims at once.
+  stand that moved re-aims at once. A refused re-aim keeps the booked spot and
+  issue time (review): before, one of 3 yd or less voided the lowering and the
+  stall clear until that booking ran out.
 - Reader: `--guide` walk back counts a tick under an Incite Terror the player
   was not already taking ticks 600 ms before apart (`feared`), passing on the
   walk's own; new `--vampires` (vampires, Essence and Frenzy seconds summed
