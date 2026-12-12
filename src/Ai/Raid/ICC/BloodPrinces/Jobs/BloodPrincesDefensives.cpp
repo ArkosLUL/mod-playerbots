@@ -262,7 +262,7 @@ bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
             return false;
     }
 
-    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
+    return bot->isMoving() || botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
 }
 }
 

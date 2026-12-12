@@ -47,6 +47,9 @@ constexpr float MELEE_FIELD_BEHIND = 1.0f;
 constexpr float OPENING_MARGIN = 3.0f;
 constexpr float BPC_NITRO_THROWN = 20.0f;
 constexpr uint32 BPC_NITRO_THROWN_MS = 5000;
+constexpr float TANK_VORTEX_EDGE = VORTEX_CLEAR + 0.5f;
+constexpr float TANK_EDGE_RISE = 2.5f;
+constexpr float TANK_EDGE_THROUGH = 1.0f;
 
 constexpr float SCATTER_REACH = 28.0f;
 constexpr uint32 SCATTER_LAG_MS = 250;
@@ -220,6 +223,51 @@ bool PairTankReach(BpcState const& st, Player* bot, uint8 node, Position& spot)
     float const z = bot->GetMapHeight(x, y, searchZ);
     spot.Relocate(x, y, z > INVALID_HEIGHT ? z : from.GetPositionZ());
     return !InVortex(st, spot, VORTEX_CLEAR);
+}
+
+bool TankStandClear(BpcState const& st, Player* bot, Stand const& held, Position const& spot, bool edge,
+                    Position& out)
+{
+    Position const* cover = nullptr;
+    for (Position const& vortex : st.vortices)
+        if (vortex.GetExactDist2d(spot) < VORTEX_CLEAR &&
+            (!cover || vortex.GetExactDist2d(spot) < cover->GetExactDist2d(spot)))
+            cover = &vortex;
+
+    if (!cover)
+    {
+        out = spot;
+        return true;
+    }
+
+    if (!edge)
+        return false;
+
+    if (held.kind == StandKind::Tank && !InVortex(st, held.spot, VORTEX_CLEAR) &&
+        held.spot.GetExactDist2d(cover) <= TANK_VORTEX_EDGE + TANK_EDGE_THROUGH)
+    {
+        out = held.spot;
+        return true;
+    }
+
+    for (Position const* through : {&spot, static_cast<Position const*>(bot)})
+    {
+        if (cover->GetExactDist2d(through) < TANK_EDGE_THROUGH)
+            continue;
+
+        float const angle = cover->GetAngle(through);
+        float const x = cover->GetPositionX() + TANK_VORTEX_EDGE * std::cos(angle);
+        float const y = cover->GetPositionY() + TANK_VORTEX_EDGE * std::sin(angle);
+        float const z = bot->GetMapHeight(x, y, spot.GetPositionZ() + TANK_EDGE_RISE);
+        if (z <= INVALID_HEIGHT || std::fabs(z - spot.GetPositionZ()) > TANK_EDGE_RISE)
+            continue;
+
+        out.Relocate(x, y, z);
+        if (!InVortex(st, out, VORTEX_CLEAR))
+            return true;
+    }
+
+    return false;
 }
 
 BpcState const* StandState(PlayerbotAI* botAI)
@@ -574,8 +622,12 @@ void UpdateStand(BpcState& st, Player* bot)
                : (owned & BPC_PRINCE_KELESETH) ? ICC_BPC_KELESETH_SPOT
                                                : ICC_BPC_TALDARAM_SPOT;
         bool const letGo = owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
-        if (holdingAll && !letGo && !InVortex(st, spot, VORTEX_CLEAR))
+        Position clear;
+        if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
+        {
             kind = StandKind::Tank;
+            spot = clear;
+        }
 
         if ((owned & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR &&
             bot->GetExactDist2d(ICC_BPC_VALANAR_SPOT) <= BPC_TANK_OFF_SPOT)

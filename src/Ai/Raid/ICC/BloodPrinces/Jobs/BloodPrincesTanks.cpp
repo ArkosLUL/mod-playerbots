@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "AiFactory.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Player.h"
@@ -65,37 +64,6 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 
     return best;
 }
-
-int8 TaldaramTier(Player* member)
-{
-    if (!IsDutyBot(member) || IsTankPlayer(member) || !IsRaidDpsBot(member) || member->getClass() != CLASS_WARRIOR)
-        return -1;
-
-    return AiFactory::GetPlayerSpecTab(member) == WARRIOR_TAB_FURY ? 0 : 1;
-}
-
-Player* PickTaldaramWarrior(BpcState const& st, std::vector<Player*> const& members)
-{
-    Player* best = nullptr;
-    int8 bestTier = 0;
-    for (Player* member : members)
-    {
-        int8 const tier = TaldaramTier(member);
-        if (tier < 0)
-            continue;
-
-        if (OwnedBy(st, member) == BPC_PRINCE_TALDARAM)
-            return member;
-
-        if (!best || tier < bestTier || (tier == bestTier && member->GetGUID() < best->GetGUID()))
-        {
-            best = member;
-            bestTier = tier;
-        }
-    }
-
-    return best;
-}
 }
 
 void AssignTanks(BpcState& st, std::vector<Player*> const& members)
@@ -128,21 +96,17 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members)
     }
     else if (!ranked.empty())
     {
-        Player* warrior = PickTaldaramWarrior(st, members);
-        uint8 const valanar = warrior ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        if (warrior)
-            masks[warrior->GetGUID()] = BPC_PRINCE_TALDARAM;
-
+        uint8 const pair = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
         if (ranked.size() == 2)
         {
             bool const dkMain = ranked[0].second->getClass() == CLASS_DEATH_KNIGHT &&
                                 ranked[1].second->getClass() != CLASS_DEATH_KNIGHT;
             masks[ranked[dkMain ? 0 : 1].second->GetGUID()] = BPC_PRINCE_KELESETH;
-            masks[ranked[dkMain ? 1 : 0].second->GetGUID()] = valanar;
+            masks[ranked[dkMain ? 1 : 0].second->GetGUID()] = pair;
         }
         else
         {
-            masks[ranked[0].second->GetGUID()] = valanar;
+            masks[ranked[0].second->GetGUID()] = pair;
             if (tankPlayers < 2)
                 if (Player* standIn = PickStandIn(st, members))
                     masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;

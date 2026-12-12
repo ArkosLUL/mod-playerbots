@@ -928,9 +928,9 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
             "\n"
-            "    tank jobs        FAIL  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a DPS warrior 0%"
+            "    tank jobs        pass  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a tank 100%"
             "  [each >= 80%]\n"
-            "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots within 8 yd of the spot"
+            "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots on their owner within 8 yd of its spot"
             "  [each >= 80% from 0:15.000]\n"
             "    stacks           n/a   no healer or ranged sampled in a Keleseth or Taldaram phase  [each >= 50%]\n"
             "    opening          n/a   no snapshot of the raid; deaths in the first 15 s 0"
@@ -989,11 +989,8 @@ class Guide(unittest.TestCase):
         self.assertIn("guide", [name for name, _, _ in bpc.SECTIONS])
 
 
-def bare_pull(*extra: dict, classes: dict | None = None) -> list[dict]:
+def bare_pull(*extra: dict) -> list[dict]:
     records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
-    if classes:
-        records[0]["roster"] = [{**member, "c": classes.get(member["g"], member["c"])}
-                                for member in records[0]["roster"]]
     return sorted(records + list(extra), key=lambda rec: rec.get("t", -1))
 
 
@@ -1002,31 +999,57 @@ def at(guid: int, spot: tuple, off: float = 0.0, health: float = 100.0) -> list:
 
 
 class GuideTankJobs(unittest.TestCase):
-    def test_taldaram_on_a_dps_warrior_passes(self):
+    def test_every_prince_on_a_tank_passes(self):
+        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
+                                    prince(TALDARAM, BULWARK))))
+        self.assertEqual(bpc.guide_tank_jobs(trace), (
+            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
+
+    def test_taldaram_on_a_dps_warrior_fails(self):
         trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
                                     prince(TALDARAM, SHIV))))
         self.assertEqual(bpc.guide_tank_jobs(trace), (
-            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a DPS warrior 100%"))
+            False, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 0%"))
 
-    def test_without_a_dps_warrior_taldaram_belongs_on_a_tank(self):
-        priests = {guid: "priest" for guid in (VOLLEY, ARCANE, SHIV, MEND)}
-        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
-                                    prince(TALDARAM, BULWARK)), classes=priests))
-        self.assertEqual(bpc.guide_tank_jobs(trace)[1].split(", ")[-1], "taldaram on a tank (no DPS warrior) 100%")
-        self.assertTrue(bpc.guide_tank_jobs(trace)[0])
+
+def held(guid: int, spot: tuple, victim: int, off: float = 0.0) -> list:
+    return [guid, spot[0] + off, spot[1], spot[2], 0.0, 100, 0, victim]
 
 
 class GuideStairTop(unittest.TestCase):
-    def test_snapshots_after_the_settle_count_against_each_spot(self):
+    def test_each_prince_on_its_owner_counts_against_the_spot_that_owner_holds(self):
         trace = load(bare_pull(
-            snap(5000, at(VALANAR, bpc.VALANAR_SPOT, 30.0), at(TALDARAM, bpc.TALDARAM_SPOT, 30.0)),
-            snap(20000, at(VALANAR, bpc.VALANAR_SPOT), at(TALDARAM, bpc.TALDARAM_SPOT, 2.0)),
-            snap(30000, at(VALANAR, bpc.VALANAR_SPOT), at(TALDARAM, bpc.TALDARAM_SPOT, 10.0))))
-        self.assertEqual(bpc.guide_stair_top(trace),
-                         (False, "valanar 100%, taldaram 50% of snapshots within 8 yd of the spot"))
+            note(100, BULWARK, "bpc.tank", "5"),
+            note(100, AEGIS, "bpc.tank", "2"),
+            snap(5000, held(VALANAR, bpc.VALANAR_SPOT, BULWARK, 30.0),
+                 held(TALDARAM, bpc.VALANAR_SPOT, BULWARK, 30.0)),
+            snap(20000, held(VALANAR, bpc.VALANAR_SPOT, BULWARK), held(TALDARAM, bpc.VALANAR_SPOT, BULWARK, 2.0)),
+            snap(30000, held(VALANAR, bpc.VALANAR_SPOT, SHIV, 30.0), held(TALDARAM, bpc.TALDARAM_SPOT, BULWARK)),
+            note(35000, BULWARK, "bpc.tank", "1"),
+            note(35000, AEGIS, "bpc.tank", "4"),
+            snap(40000, held(VALANAR, bpc.VALANAR_SPOT, BULWARK), held(TALDARAM, bpc.TALDARAM_SPOT, AEGIS))))
+        self.assertEqual(bpc.guide_stair_top(trace), (
+            False, "valanar 100%, taldaram 67% of snapshots on their owner within 8 yd of its spot"))
+
+    def test_never_on_an_owner_reads_na(self):
+        trace = load(bare_pull(snap(20000, held(VALANAR, bpc.VALANAR_SPOT, SHIV))))
+        self.assertIsNone(bpc.guide_stair_top(trace)[0])
 
 
 class GuideStacks(unittest.TestCase):
+    def test_a_vortex_on_the_stack_spot_measures_them_against_each_other(self):
+        vortex = CREATURE | 920
+        stacks = dict(bpc.STACKS)
+        trace = load(bare_pull(
+            {"t": 1, "e": "unit", "g": vortex, "en": bpc.SHOCK_VORTEX_NPC, "n": "Shock Vortex"},
+            note(100, BULWARK, "bpc.phase", "keleseth"),
+            snap(10000, at(vortex, stacks["keleseth"]), at(ARCANE, stacks["keleseth"], 15.0),
+                 at(VOLLEY, stacks["keleseth"], 15.0)),
+            snap(40000, at(ARCANE, stacks["keleseth"], 15.0), at(VOLLEY, stacks["keleseth"], 15.0))))
+        self.assertEqual(bpc.guide_stacks(trace), (
+            True, "keleseth 50% (50% moved off it by a vortex) of healer and ranged snapshots within 10 yd"
+                  " of the stack"))
+
     def test_living_healers_and_ranged_near_each_phase_stack(self):
         stacks = dict(bpc.STACKS)
         trace = load(bare_pull(
