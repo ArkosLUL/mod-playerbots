@@ -73,6 +73,8 @@ bool IccBpcBallTrigger::IsActive()
     return GetBpcBallWalk(botAI, spot);
 }
 
+bool IccBpcBallWaitTrigger::IsActive() { return GetBpcBallWaitStop(botAI) != nullptr; }
+
 bool IccBpcPrinceTauntTrigger::IsActive() { return GetBpcPrinceToTaunt(botAI) != nullptr; }
 
 bool IccBpcNucleusTrigger::IsActive()

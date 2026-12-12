@@ -78,10 +78,11 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
         return nucleus;
     }
 
+    char const* why = nullptr;
     if (uint8 const owned = OwnedBy(st, bot))
-        if (Creature* prince = OwnedPick(botAI, owned))
+        if (Creature* prince = OwnedPick(botAI, owned, why))
         {
-            NoteDerived(bot, "bpc.target", prince->GetVictim() == bot ? "owned" : "recover");
+            NoteDerived(bot, "bpc.target", why);
             return prince;
         }
 

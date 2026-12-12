@@ -14,6 +14,8 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "LastMovementValue.h"
+#include "MotionMaster.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -155,6 +157,48 @@ Creature* BallChasing(BpcState const& st, Player* bot)
             return ball;
 
     return nullptr;
+}
+
+bool IsBpcBallChased(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    return st && BallChasing(*st, botAI->GetBot());
+}
+
+namespace
+{
+Creature* BallToWaitFor(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || st->soak.count(bot->GetGUID()) || BallChasing(*st, bot))
+        return nullptr;
+
+    for (Creature* ball : Resolve(bot, st->balls))
+        if (ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME && !ball->IsInCombat() && !ball->GetVictim() &&
+            bot->GetExactDist2d(ball) >= BALL_CLEAR)
+            return ball;
+
+    return nullptr;
+}
+}
+
+bool IsBpcBallWaitHeld(PlayerbotAI* botAI) { return BallToWaitFor(botAI) != nullptr; }
+
+Creature* GetBpcBallWaitStop(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    bool const ownWalk =
+        bot->isMoving() && bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE;
+    Creature* ball = ownWalk ? BallToWaitFor(botAI) : nullptr;
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    if (!ball || !bot->GetMotionMaster()->GetDestination(x, y, z) || ball->GetExactDist2d(x, y) >= BALL_CLEAR)
+        return nullptr;
+
+    LastMovement const& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    return last.priority != MovementPriority::MOVEMENT_FORCED ? ball : nullptr;
 }
 
 bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)

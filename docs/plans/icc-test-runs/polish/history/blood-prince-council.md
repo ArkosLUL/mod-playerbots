@@ -798,3 +798,81 @@ on landing` on most pulls with a landing, `nitro boosts` with every use
   tank at both sizes if the warrior dies to Taldaram's melee in most pulls;
   the split's point, no double swing on one tank, comes back only with a
   second real tank.
+
+## Round 11 (build `f094c7a60`)
+
+Read: window reports `w145-blood-prince-council-25n-job11.md` and
+`-25h-job12.md` (60 pulls), every trace through `--guide`, `--tanks` and
+`--swings`; Taldaram's swings on his holder; Shock Vortex 38422 spawns
+against the stack and tank spots; Divine Hymn priests' movement round each
+landing; the Flames mass deaths.
+
+**Deaths** (25N/25H, 30 pulls each): Taldaram melee 167/306 (every pull),
+Shadow Prison -/236, Valanar melee 44/133, Empowered Shadow Lance -/99,
+Flames 60 (7 pulls)/73, Kinetic Bomb -/61.
+
+**Verdict on r10** (per composition): failed. 25N clean A 10→7, B 10→6,
+C 8→9; 25H kills A 4→0, B 4→0, C 5→0. `tank jobs` failed in all 60 pulls:
+the DPS warrior held Taldaram 1-13% of the time.
+
+**Picked:**
+
+1. Tank jobs and opening (30/30, 29/29). Taldaram one-shots the DPS
+   warrior: 45.8k at 1.7 s (25N, 12k overkill), 48.6k at 5.2 s (25H),
+   against 35-37k. A revived warrior is dealt him again. Loose, he one-shots
+   healers (54-74k): all four 25N wipes start with 2-3 healers dead by 0:14.
+   Fix: backed out to Valanar's tank at normal (decision 80). Heroic keeps
+   decision 79's warrior until the user answers Q11 (the review reverted a
+   heroic back-out resting on Q10's unanswered recommendation). Paired
+   swings that killed on `f094c7a60`: 4 of 145 at 25N, 10 of 76 at 25H.
+2. Stair-top tanks. A vortex on Valanar's spot left his tank no stand: on
+   iccn20 one 1.9 yd off it (51-82 s) matched 56-89 s off the spot, up to
+   37 yd; on iccn27 two such vortices matched 17 s and 7 s off-spot spans.
+   Fix: `TankStandClear` stands a Valanar or Taldaram owner 14.75 yd from
+   the covering vortex, toward the spot, else toward itself. The reader
+   also measured Taldaram against his own spot while Valanar's tank holds
+   him at Valanar's, and counted samples with the prince off its owner.
+3. Divine Hymn after landings (32 pulls). A landing knocks the stacked
+   priests, who walk back; `CanCastSpell` refuses a channel while moving.
+   At 74 of 142 priest-landings with Hymn ready the priest moved through
+   80% of the 4 s window; Hymn followed 27 of 104 landings. Fix: the trigger
+   counts a moving priest and the action stops it before the channel. Left
+   out (review): a priest still in a knockback's flight (a stop cuts the
+   spline mid-air) and a ball victim or soaker (stopped, it stays in the
+   ball's way, and its next ball walk cuts the channel, wasting the cooldown).
+4. Stacks (reader). A Shock Vortex lands on a random player, so on the
+   stack (15 of 25 there), and lives 30 s: the stack node sat under one for
+   28-66% of phases and the bots rightly took the next node. The check now
+   measures them against their median while a vortex covers the spot.
+
+Not root-caused this round: `vortex spread` (failed 7-14 knockbacks a cast
+already on `6e62e1cd2`), `kinetic bombs`, `aura mastery`, the Flames stack
+deaths (one loose Taldaram, one after a landing).
+
+**Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
+`BloodPrincesTanks.cpp` and `BloodPrincesTick.cpp` (warrior pick heroic
+only), `BloodPrincesStands.cpp` (`TankStandClear`),
+`BloodPrincesDefensives.cpp` and `BloodPrincesActions.cpp` (Hymn while
+moving). Reader: `tank jobs` each prince on a tank (Taldaram on a DPS
+warrior on heroic), `stair-top tanks` per owner, `stacks` vortex-aware, with
+tests. Corrected rules on `f094c7a60` (pass 25N/25H): `stair-top tanks`
+20/11, `stacks` 29/19, `tank jobs` 24/0.
+
+**Next window should show:** 25N back at 8 of 10 clean per design;
+Taldaram melee at 25N near `f1cd37a61`'s 6; `--guide` passing `tank jobs`
+and `opening` every 25N pull, `stair-top tanks` and `stacks` most, `hymn on
+landing` every pull with a landing; `--swings` killing pairs at 25N near 0.
+25H stays on the warrior until Q11.
+
+**Questions** (each keeps the current tactic until answered):
+
+- Q11: heroic still puts a DPS warrior on Taldaram (decision 79). It died
+  to his melee in all 30 25H pulls on `f094c7a60`, one swing (45.8-48.6k)
+  out-hitting its 35-37k, then Taldaram one-shot healers: 25H kills went
+  from 13 to 0. Back it out at heroic too, and who holds Taldaram then? (a)
+  Valanar's tank holds both, as normal now does; (b) decision 18's split
+  back, a tank each on Valanar and Taldaram and a DK DPS stand-in on
+  Keleseth (13 kills on `f1cd37a61`, but 182 Empowered Shadow Lance
+  deaths); (c) Keleseth's tank also takes Taldaram. Recommend (a) for one
+  window, judged by `--swings`: ask again with (b) if paired swings kill
+  the tank in over a quarter of 25H pulls (18 in 14 of 30 on `d98c29b4a`).

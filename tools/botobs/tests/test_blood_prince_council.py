@@ -163,6 +163,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(97000, MEND, "bpc.flame", "idle"),
         note(95000, SHIV, "bpc.soak", "1"),
         note(97000, SHIV, "bpc.soak", "0"),
+        note(94000, ARCANE, "bpc.wait", "stop 911"),
         # Mend dispels Glittering Sparks off Bulwark
         note(70000, BULWARK, "bpc.dispel", str(MEND)),
         note(70500, BULWARK, "bpc.dispel", "0"),
@@ -928,7 +929,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
             "\n"
-            "    tank jobs        FAIL  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a DPS warrior 0%"
+            "    tank jobs        pass  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a tank 100%"
             "  [each >= 80%]\n"
             "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots on their owner within 8 yd of its spot"
             "  [each >= 80% from 0:15.000]\n"
@@ -998,31 +999,67 @@ def at(guid: int, spot: tuple, off: float = 0.0, health: float = 100.0) -> list:
     return [guid, spot[0] + off, spot[1], spot[2], 0.0, health, 0, 0]
 
 
-def jobs_pull(diff: int, taldaram_victim: int, classes: dict | None = None) -> Trace:
+def jobs_pull(diff: int, taldaram_victim: int) -> Trace:
     records = bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
                              prince(TALDARAM, taldaram_victim)))
-    roster = [{**member, "c": (classes or {}).get(member["g"], member["c"])} for member in records[0]["roster"]]
-    records[0] = {**records[0], "diff": diff, "roster": roster}
+    records[0] = {**records[0], "diff": diff}
     return load(records)
 
 
 class GuideTankJobs(unittest.TestCase):
-    def test_normal_every_prince_on_a_tank_passes(self):
-        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(1, BULWARK)), (
-            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
+    def test_every_prince_on_a_tank_passes(self):
+        for diff in (1, 3):
+            self.assertEqual(bpc.guide_tank_jobs(jobs_pull(diff, BULWARK)), (
+                True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
 
-    def test_normal_taldaram_on_a_dps_warrior_fails(self):
-        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(1, SHIV)), (
-            False, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 0%"))
+    def test_taldaram_on_a_dps_warrior_fails_on_heroic_too(self):
+        for diff in (1, 3):
+            self.assertEqual(bpc.guide_tank_jobs(jobs_pull(diff, SHIV)), (
+                False, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 0%"))
 
-    def test_heroic_taldaram_on_a_dps_warrior_passes(self):
-        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(3, SHIV)), (
-            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a DPS warrior 100%"))
 
-    def test_heroic_without_a_dps_warrior_taldaram_belongs_on_a_tank(self):
-        priests = {guid: "priest" for guid in (VOLLEY, ARCANE, SHIV, MEND)}
-        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(3, BULWARK, priests)), (
-            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
+WALKED = CREATURE | 914
+IDLE = CREATURE | 915
+
+
+def inferno_pull() -> list[dict]:
+    return bare_pull(
+        {"t": 1, "e": "unit", "g": INFERNO, "en": 38451, "n": "Ball of Inferno Flame"},
+        {"t": 1, "e": "unit", "g": WALKED, "en": 38451, "n": "Ball of Inferno Flame"},
+        {"t": 1, "e": "unit", "g": IDLE, "en": 38451, "n": "Ball of Inferno Flame"},
+        cast(55000, VOLLEY, 34477, BULWARK),
+        aura(62000, VOLLEY, VOLLEY, 35079),
+        aura(66000, VOLLEY, VOLLEY, 35079, removed=True),
+        snap(60000, ball(INFERNO, 4678.0, 0), placed(BULWARK, 4680.0, 2750.0)),
+        snap(63000, ball(INFERNO, 4678.0, BULWARK), placed(BULWARK, 4680.0, 2750.0)),
+        {"t": 64000, "e": "death", "g": SHIV, "killer": INFERNO, "blow": [INFERNO, 30000]},
+        snap(80000, ball(WALKED, 4678.0, 0), placed(MEND, 4658.0, 2750.0)),
+        note(80500, ARCANE, "bpc.wait", f"stop {WALKED & 0xFFFFFFFF}"),
+        snap(83000, ball(WALKED, 4678.0, MEND), placed(MEND, 4670.0, 2750.0)),
+        {"t": 84000, "e": "death", "g": MEND, "killer": WALKED, "blow": [WALKED, 30000]},
+        {"t": 84000, "e": "death", "g": ARCANE, "killer": WALKED, "blow": [WALKED, 30000]},
+        snap(100000, ball(IDLE, 4678.0, 0)))
+
+
+class Infernos(unittest.TestCase):
+    def test_section_names_redirects_and_walk_ins(self):
+        self.assertEqual(printed(bpc.show_infernos, load(inferno_pull())), (
+            "INFERNOS\n"
+            "  per Ball of Inferno Flame: its first victim's yards to it at birth and at the chase, how it got"
+            " within 16.5 yd, victims, bots bpc.wait stopped, deaths\n"
+            "\n"
+            "         born      chase  victim                  birth  chase  how        victims  stopped  deaths\n"
+            "     1:00.000   1:03.000  Bulwark (tank)            2.0    2.0  redirect         1        0       1\n"
+            "     1:20.000   1:23.000  Mend (healer)            20.0    8.0  walked in        1        1       2\n"
+            "     1:40.000          -  never chased                -      -  -                0        0       0\n"
+            "\n"
+            "    3 balls: 1 on a redirect, 1 walked in, 0 switched victims, 3 deaths\n"))
+
+    def test_a_victim_already_in_reach_at_birth_is_no_walk_in(self):
+        records = [rec for rec in inferno_pull() if not (rec.get("e") == "snap" and rec["t"] == 80000)]
+        records.append(snap(80000, ball(WALKED, 4678.0, 0), placed(MEND, 4668.0, 2750.0)))
+        rows = bpc.inferno_rows(load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertEqual([row["how"] for row in rows], ["redirect", "-", "-"])
 
 
 def held(guid: int, spot: tuple, victim: int, off: float = 0.0) -> list:

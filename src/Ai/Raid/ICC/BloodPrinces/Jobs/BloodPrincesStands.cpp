@@ -726,7 +726,7 @@ bool IsBpcMovementOwned(PlayerbotAI* botAI)
         return false;
 
     return HeldStand(botAI) || st->soak.count(bot->GetGUID()) || BallChasing(*st, bot) ||
-           InVortexWithoutNode(*st, bot) || NucleusToWalkTo(*st, botAI);
+           InVortexWithoutNode(*st, bot) || NucleusToWalkTo(*st, botAI) || IsBpcBallWaitHeld(botAI);
 }
 
 bool IsBpcPrisonHeld(PlayerbotAI* botAI) { return IsHeroic(botAI->GetBot()) && IsBpcLive(botAI); }

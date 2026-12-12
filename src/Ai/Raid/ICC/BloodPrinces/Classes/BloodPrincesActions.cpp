@@ -236,6 +236,20 @@ bool IccBpcBallAction::Execute(Event /*event*/)
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
 }
 
+bool IccBpcBallWaitAction::Execute(Event /*event*/)
+{
+    Creature* ball = GetBpcBallWaitStop(botAI);
+    if (!ball)
+        return false;
+
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    if (RaidObs::Active())
+        NoteDerived(bot, "bpc.wait", "stop " + std::to_string(ball->GetGUID().GetCounter()));
+
+    return true;
+}
+
 bool IccBpcPrinceTauntAction::Execute(Event /*event*/)
 {
     Unit* prince = GetBpcPrinceToTaunt(botAI);

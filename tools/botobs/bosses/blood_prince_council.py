@@ -9,6 +9,7 @@
     blood_prince_council.py <file> --spread    per bot: the lattice nodes it held, its vortex dodges
     blood_prince_council.py <file> --bombs     per duty bot: the Kinetic Bombs it juggled, its shots
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
+    blood_prince_council.py <file> --infernos  per Inferno ball: its first victim's approach, redirects, deaths
     blood_prince_council.py <file> --nucleus   per owner: Keleseth's tank or stand-in collecting Dark Nuclei
     blood_prince_council.py <file> --lances    per Keleseth phase: empowered lances on his owner, its stacks
     blood_prince_council.py <file> --beams     per Keleseth phase: beams his owners lost; nuclei spawned, taken
@@ -31,12 +32,12 @@ What the generic views miss here:
   random, then the other, then Valanar again, moving at 45 s and every 46 s after; `none` while the
   Invocation flies to the next one. Per bot, so a step starts at the first bot to note it.
 - **`bpc.target` is the resolver branch**: `nucleus` (Keleseth's stand-in hitting one), `owned` (an
-  owner on its own prince), `recover` (its prince is on somebody else), `bomb`, `skull`, `brake` (the
-  threat brake holds it off the empowered prince), `empowered`, `none`.
+  owner on its own prince), `recover` (its prince is on somebody else), `lead` (an owner of two on the
+  idle one whose threat lead over anyone else fell under 1.5, kept until 2), `bomb`, `skull`, `brake`
+  (the threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. On heroic a DPS
-  warrior, fury first, holds 4 and Valanar's tank 1. With one living tank it holds 5 and a DPS bot
-  holds 2 as Keleseth's stand-in. `--tanks`
+  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. With one living
+  tank it holds 5 and a DPS bot holds 2 as Keleseth's stand-in. `--tanks`
   also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
   victim's role, `none` while nobody owns the prince.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
@@ -58,7 +59,13 @@ What the generic views miss here:
   away from its ball), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
   button, `safe` when the explosion leaves it above a quarter, `none` with nothing to cast, `idle`
-  otherwise.
+  otherwise. `bpc.wait` is `stop <ball>` when a bot 16.5 yd or more off a Ball of Inferno Flame that
+  is not chasing yet was stopped walking to within 16.5 yd of it; `<ball>` is the ball's guid counter.
+- **`--infernos` is what put an Inferno ball's Flames in the raid**: the core marks its victim at
+  birth among players more than 10 yd from Taldaram and chases 3 s later. `redirect` is a first
+  victim that a live Misdirection or Tricks of the Trade passed the ball's threat to (the core
+  honours a redirect on it), `walked in` one 16.5 yd or more off the ball at birth and under it as
+  the chase starts.
 - **`bpc.nucleus` is Keleseth's owner**: `cast N` (a damaging spell on one) or `hit N` (a stand-in
   attacking one) with N Shadow Resonance stacks, `walk` toward one out of reach, `cooldown` (no hit
   ready in reach), `full` at six, `none` with no loose nucleus. `--nucleus` counts the owner's `cast`
@@ -126,9 +133,8 @@ What the generic views miss here:
   Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
-  tank (Taldaram on a DPS warrior on heroic when the roster has one); `stair-top tanks` Valanar and
-  Taldaram from 0:15 while on an owner, against the spot that owner holds (Valanar's when it holds
-  both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
+  tank; `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
+  owner holds (Valanar's when it holds both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
   Shock Vortex sits within 14.25 yd of it (the bots move off a live one), against their own median;
   `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
   deaths before 0:15; `keleseth heals` the holder's last snapshot health before each Empowered Shadow
@@ -163,7 +169,7 @@ DOUBLE_SWING_MS = 300
 SWING_KILL_MS = 200
 SWING_SHOWN_SHARE = 0.8
 SWING_LINES = 6
-TARGET_BRANCHES = ("nucleus", "owned", "recover", "bomb", "skull", "brake", "empowered", "none")
+TARGET_BRANCHES = ("nucleus", "owned", "recover", "lead", "bomb", "skull", "brake", "empowered", "none")
 DEFENSIVE = "bpc.defensive"
 HUMAN_CALL = "bpc.humancall"
 # a button counts for a window from this long before it opens until this long after it closes
@@ -228,6 +234,10 @@ LUSTS = frozenset({32182, 2825})
 AURA_MASTERY = 31821
 DIVINE_GUARDIAN = 70940
 INFERNO_BALL, PLAIN_BALL = 38451, 38332
+REDIRECT_AURAS = frozenset({35079, 59628})
+REDIRECT_CASTS = frozenset({34477, 57934})
+BALL_CLEAR_YD = 16.5
+WAIT = "bpc.wait"
 PRISON = "bpc.prison"
 PRISON_REASONS = frozenset({"none", "channel", "covered"})
 GUIDE_KNOCKS_PER_CAST = 2.0
@@ -553,6 +563,75 @@ def show_balls(trace: Trace) -> None:
         soaked = soaks.get(guid, collections.Counter())["1"]
         print(f"    {trace.name(guid)}  {counted(victims.get(guid, collections.Counter()))}  soaks {soaked}"
               f"  flame {counted(flames.get(guid, collections.Counter()))}")
+
+
+def redirect_spans(trace: Trace) -> list[tuple[int, int, int]]:
+    targets: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") in REDIRECT_CASTS and rec.get("tgt"):
+            targets[rec["s"]].append((rec["t"], rec["tgt"]))
+    out = []
+    for caster, spans in aura_spans(trace, REDIRECT_AURAS).items():
+        for start, stop in spans:
+            target = next((tgt for when, tgt in reversed(targets.get(caster, [])) if when <= start), None)
+            if target:
+                out.append((start, stop, target))
+    return out
+
+
+def yards(value: float | None) -> str:
+    return "    -" if value is None else f"{value:5.1f}"
+
+
+def ball_gap(trace: Trace, victim: int, sample: tuple) -> float | None:
+    spot = at(trace, victim, sample[0])
+    return math.hypot(spot[0] - sample[1], spot[1] - sample[2]) if spot else None
+
+
+def inferno_rows(trace: Trace) -> list[dict]:
+    redirects = redirect_spans(trace)
+    deaths = collections.Counter(death.get("killer") for death in combat_deaths(trace))
+    stopped: collections.Counter = collections.Counter()
+    for rec in notes(trace, WAIT):
+        word, _, counter = rec.get("txt", "").partition(" ")
+        if word == "stop" and counter.isdigit():
+            stopped[int(counter)] += 1
+    rows = []
+    tracks = track(trace, guids_of_entry(trace, INFERNO_BALL), ("t", "x", "y", "target"))
+    for ball, samples in sorted(tracks.items(), key=lambda item: item[1][0][0]):
+        chase = next((sample for sample in samples if sample[3]), None)
+        row = {"born": samples[0][0], "chase": None, "victim": None, "birth": None, "gap": None, "how": "-",
+               "victims": len({sample[3] for sample in samples if sample[3]}),
+               "stopped": stopped[ball & 0xFFFFFFFF], "deaths": deaths[ball]}
+        if chase:
+            row.update(chase=chase[0], victim=chase[3], birth=ball_gap(trace, chase[3], samples[0]),
+                       gap=ball_gap(trace, chase[3], chase))
+            if any(start <= chase[0] <= stop and target == chase[3] for start, stop, target in redirects):
+                row["how"] = "redirect"
+            elif row["birth"] is not None and row["gap"] is not None and row["birth"] >= BALL_CLEAR_YD > row["gap"]:
+                row["how"] = "walked in"
+        rows.append(row)
+    return rows
+
+
+def show_infernos(trace: Trace) -> None:
+    if refuse(trace, "INFERNOS"):
+        return
+    rows = inferno_rows(trace)
+    if not rows:
+        print("  no Ball of Inferno Flame sampled")
+        return
+    print("  per Ball of Inferno Flame: its first victim's yards to it at birth and at the chase, how it got"
+          f" within {BALL_CLEAR_YD} yd, victims, bots {WAIT} stopped, deaths\n")
+    print(f"    {'born':>9}  {'chase':>9}  {'victim':<22}  birth  chase  {'how':<9}  victims  stopped  deaths")
+    for row in rows:
+        victim = f"{trace.name(row['victim'])} ({trace.role(row['victim'])})" if row["victim"] else "never chased"
+        chase = clock(row["chase"]) if row["chase"] is not None else "-"
+        print(f"    {clock(row['born']):>9}  {chase:>9}  {victim:<22}  {yards(row['birth'])}  {yards(row['gap'])}"
+              f"  {row['how']:<9}  {row['victims']:>7}  {row['stopped']:>7}  {row['deaths']:>6}")
+    how = collections.Counter(row["how"] for row in rows)
+    print(f"\n    {len(rows)} balls: {how['redirect']} on a redirect, {how['walked in']} walked in,"
+          f" {sum(row['victims'] > 1 for row in rows)} switched victims, {sum(row['deaths'] for row in rows)} deaths")
 
 
 def show_nucleus(trace: Trace) -> None:
@@ -1604,10 +1683,6 @@ def prince_victims(trace: Trace) -> dict[int, list[int]]:
 
 
 def guide_tank_jobs(trace: Trace):
-    warriors = set()
-    if trace.header.get("diff") in HEROIC_DIFFICULTIES:
-        warriors = {member["g"] for member in trace.header.get("roster", [])
-                    if class_name(member.get("c")) == "warrior" and trace.role(member["g"]) in ("melee", "ranged")}
     victims = prince_victims(trace)
     if not victims:
         return None, "no prince sampled with a victim"
@@ -1616,10 +1691,8 @@ def guide_tank_jobs(trace: Trace):
     for bit, name in PRINCES:
         seen = victims.get(bit, [])
         if seen:
-            warrior = bit == TALDARAM_BIT and bool(warriors)
-            fits = warriors.__contains__ if warrior else (lambda guid: trace.role(guid) == "tank")
-            shares.append(sum(map(fits, seen)) / len(seen))
-            parts.append(f"{name} on {'a DPS warrior' if warrior else 'a tank'} {shares[-1] * 100:.0f}%")
+            shares.append(sum(trace.role(guid) == "tank" for guid in seen) / len(seen))
+            parts.append(f"{name} on a tank {shares[-1] * 100:.0f}%")
     return min(shares) >= GUIDE_HOLD_SHARE, ", ".join(parts)
 
 
@@ -1802,6 +1875,8 @@ SECTIONS = (
     ("spread", "per bot: lattice nodes held and vortex dodges", show_spread),
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
+    ("infernos", "per Ball of Inferno Flame: its first victim's approach, redirects, bots stopped, deaths",
+     show_infernos),
     ("nucleus", "per owner: Dark Nucleus collection", show_nucleus),
     ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
     ("beams", "per Keleseth phase: beams his owners lost by cause; nuclei spawned in it and taken", show_beams),
