@@ -9,14 +9,17 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "SindragosaBeacons.h"
+#include "SindragosaTargets.h"
 #include "SindragosaUnchained.h"
 #include "Map.h"
+#include "PathGenerator.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
@@ -51,7 +54,9 @@ constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr uint32 BOMB_LANDS_MS = 5500;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
-constexpr float BOMB_HIDE_HEALTH_BAND = 5.0f;
+constexpr float BOMB_HIDE_KEEP = 0.75f;
+constexpr float HIDE_STEP_IN = 1.0f;
+constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float COLD_CLEAR = 26.0f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 
@@ -93,6 +98,41 @@ bool FloorSpot(Player* bot, Position const& wanted, Position& out)
 
     out = floor;
     return true;
+}
+
+bool TombFloorSpot(Player* bot, Position const& tomb, Position const& wanted, Position& out)
+{
+    float const x = wanted.GetPositionX();
+    float const y = wanted.GetPositionY();
+    float const level = bot->GetMapWaterOrGroundLevel(x, y, tomb.GetPositionZ());
+    Position spot(x, y, level > INVALID_HEIGHT ? level : tomb.GetPositionZ());
+
+    PathGenerator path(bot);
+    path.SetUseRaycast(true);
+    if (path.CalculatePath(tomb.GetPositionX(), tomb.GetPositionY(), tomb.GetPositionZ(), spot.GetPositionX(),
+                           spot.GetPositionY(), spot.GetPositionZ(), false) &&
+        !path.GetPath().empty() &&
+        !(path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
+    {
+        G3D::Vector3 const& end = path.GetPath().back();
+        float const ground = bot->GetMapWaterOrGroundLevel(end.x, end.y, end.z);
+        spot = Position(end.x, end.y, ground > INVALID_HEIGHT ? ground : end.z);
+    }
+
+    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE)
+        return false;
+
+    out = spot;
+    return true;
+}
+
+bool HideSpot(Player* bot, Position const& from, Position const& tomb, float behind, Position& out)
+{
+    for (uint8 step = 0; step <= HIDE_STEPS_IN; ++step)
+        if (TombFloorSpot(bot, tomb, Behind(from, tomb, behind - step * HIDE_STEP_IN), out))
+            return true;
+
+    return false;
 }
 
 Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
@@ -304,7 +344,7 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     {
         Position spot;
         if (tomb.pos.GetExactDist2d(marker->pos) < BOMB_TOMB_MIN ||
-            !FloorSpot(bot, Behind(marker->pos, tomb.pos, BOMB_HIDE_BEHIND), spot))
+            !HideSpot(bot, marker->pos, tomb.pos, BOMB_HIDE_BEHIND, spot))
             continue;
 
         float const distance = bot->GetExactDist2d(spot);
@@ -315,19 +355,39 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     if (hides.empty())
         return;
 
+    std::unordered_map<ObjectGuid, uint32> takers;
+    for (auto const& entry : st.bots)
+        if (entry.first != bot->GetGUID() && entry.second.hideMarker == marker->guid && entry.second.hideTomb)
+            ++takers[entry.second.hideTomb];
+
+    float const floorPct = TombFloorPct(bot->GetMap());
+    auto const share = [&](Hide const& hide)
+    {
+        auto const itr = takers.find(hide.tomb->guid);
+        float const taken = itr == takers.end() ? 0.0f : static_cast<float>(itr->second);
+        return (std::max(hide.tomb->healthPct - floorPct, 0.0f) + 1.0f) / (taken + 1.0f);
+    };
+
     bool const anyReached = std::any_of(hides.begin(), hides.end(), [](Hide const& hide) { return hide.reached; });
-    float most = 0.0f;
-    for (Hide const& hide : hides)
-        if (hide.reached || !anyReached)
-            most = std::max(most, hide.tomb->healthPct);
+    auto const rank = [&](Hide const& hide)
+    { return std::make_pair(anyReached ? -share(hide) : 0.0f, hide.distance); };
 
     Hide const* pick = nullptr;
+    Hide const* kept = nullptr;
     for (Hide const& hide : hides)
     {
-        bool const healthy = anyReached ? hide.reached && hide.tomb->healthPct >= most - BOMB_HIDE_HEALTH_BAND : true;
-        if (healthy && (!pick || hide.distance < pick->distance))
+        if (anyReached && !hide.reached)
+            continue;
+
+        if (!pick || rank(hide) < rank(*pick))
             pick = &hide;
+
+        if (anyReached && hide.tomb->guid == bs.coverTomb)
+            kept = &hide;
     }
+
+    if (kept && share(*kept) >= share(*pick) * BOMB_HIDE_KEEP)
+        pick = kept;
 
     bs.hideTomb = pick->tomb->guid;
     bs.coverTomb = pick->tomb->guid;
@@ -358,17 +418,16 @@ void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         return;
 
     bs.buffetTried = tomb->guid;
-    Position const wanted = Behind(boss->GetPosition(), tomb->pos, BUFFET_HIDE_BEHIND);
+    Position spot;
+    if (!HideSpot(bot, boss->GetPosition(), tomb->pos, BUFFET_HIDE_BEHIND, spot))
+        return;
+
     if (IsHealer(bot))
     {
         Player* holder = PlayerOf(bot, st.holder);
-        if (!holder || holder->GetExactDist2d(wanted) > HEAL_REACH)
+        if (!holder || holder->GetExactDist2d(spot) > HEAL_REACH)
             return;
     }
-
-    Position spot;
-    if (!FloorSpot(bot, wanted, spot))
-        return;
 
     bs.buffetTomb = tomb->guid;
     bs.buffetSpot = spot;

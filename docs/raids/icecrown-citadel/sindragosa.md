@@ -133,9 +133,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   to their grid node while they carry Unchained Magic or Instability, cutting a cast (one finished on
   the way stacks Instability), and hold while any living non-carrier is within 23 yd, and on the
   ground from 6.5 s before her earliest Icy Grip (33.5 s after the pull, 32 s after she touches
-  down) until the Cold's cast ends (`sg.gripstop`). A carrier's cast in progress as the last phase or
-  the grip stop holds it is cut (`RequestSpellInterrupt` from the duty pass: a bot mid-cast runs no
-  tick).
+  down) until the Cold's cast ends (`sg.gripstop`). A carrier's cast in progress as the last phase,
+  the grip stop or (heroic) a non-carrier within 23 yd holds it is cut (`RequestSpellInterrupt` from
+  the duty pass: a bot mid-cast runs no tick), so a cast begun before Unchained Magic landed stacks
+  no Instability for the walk out.
 - **Chilled to the Bone** (`sg.chilled`): a non-holder at 6 stacks drops her, auto attack and auto
   shot until the aura is gone; at 1 on the ground from 38%, so none is left at 35%, and at 4 in the
   last phase.
@@ -146,18 +147,22 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   passes within 12 yd of one (the columns sit between the ground stands and the stage) waits, its
   walk stopped (`sg.stand` `wait`). Healers put Renew, Power Word: Shield, Rejuvenation or Riptide on
   beaconed members. Once tombs exist, the live marker that goes off first sends every bot 3.5 yd
-  behind a tomb on its far side, among tombs 3 yd or more off the marker with a floor point: the
-  nearest of those within 5% of the most health whose hide it reaches at run speed 1 s before the
-  blast, else the nearest; latched per marker (`sg.hide` `bomb`); between bombs bots hold at their
-  last hide.
+  behind a tomb on its far side (a hide spot), among tombs 3 yd or more off the marker. Of the hides
+  it reaches at run speed 1 s before the blast it takes the most health above the floor per bot
+  already latched there plus one, the nearest on a tie, but keeps its last hide's tomb while that
+  scores 75% of the best; none reached, the nearest. Latched per marker (`sg.hide` `bomb`); between
+  bombs bots hold at their last hide.
   Tombs stay held (`sg.tombhold`) until `sg.bombs` counted four and none is live, or she left both
   stations with none live.
 - **Last phase**: a beacon walks to A, or to B while a tomb sits within 6 yd of A (`sg.beacon` 7, 8).
   At 3 Mystic Buffet stacks (the free tank and healers at 1, so the free tank meets the swap at 1 or
-  less) a non-holder hides 4 yd behind the newest tomb from her, auto attack off unless on a tomb, until
-  the aura drops (a healer stays) or the tomb dies, one try per tomb (`sg.hide` `buffet`). Healers hide
-  only where the holder stays within 38 yd (behind A, not B), the holder and swapper never, a heroic
-  carrier only without Instability.
+  less) a non-holder hides 4 yd behind the newest tomb from her (a hide spot), auto attack off unless
+  on a tomb, until the aura drops (a healer stays) or the tomb dies, one try per tomb (`sg.hide`
+  `buffet`). Healers hide only where the holder stays within 38 yd of the spot (behind A, not B), the
+  holder and swapper never, a heroic carrier only without Instability.
+- **Hide spots** step 1 yd toward the tomb, twice at most, while off the floor, checked by a navmesh
+  raycast from the tomb: one from the bot fails along the floor's edge, so ranged and healers at S
+  skipped hides behind A that melee took.
 - **Raid cover** (`sg.raidcover`): a hit dealt from 3 s before it lands: a tomb set (the earliest Frost
   Beacon running out) in the air or the last phase, else a last-phase Blistering Cold cast. Each air
   set, the last phase's first tomb and every last-phase Cold gets one paladin's Aura Mastery (the
@@ -255,8 +260,8 @@ Source, then the choice:
   healers then lowest. 20% of a 25-man tomb is 90k; a 10-man tomb has 113k, so it stops at 40% (45k)
   to leave room for damage in flight. Only Asphyxiation breaks one sooner, once no bot hides behind it
   from a live bomb: the tomb soaks 99% of its prisoner's frost damage, and its 16k hit alone leaves
-  casters under 40%. The user: bomb hides go to the healthiest tomb, so melee spread their wear over
-  every held tomb rather than one hide tomb.
+  casters under 40%. The user: bomb hides spread over every held tomb, so melee wear each to its floor
+  rather than one hide tomb.
 - WH (the outer circle, alternating sides, away from melee): last-phase tombs on two spots 31 yd off
   her, outside her 21.6 yd melee and Blistering Cold.
 - WH: Mystic Buffet hide at 3 stacks, healers only where the holder stays in sight; older last-phase
@@ -300,14 +305,15 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 
 ## Known gaps
 
-- Air tomb wear: with hides on the nearest tomb (to f6aff54e5) hiders hit only that one and ranged cast
-  little between hides, so the other air tombs reached the release at 57-100% and their prisoners took
-  up to 22 Asphyxiation ticks (`--air` tomb health and prisoners); some held tombs still break before
-  the 4th bomb.
-- Last-phase Mystic Buffet hides: with her drifted to x 4437, bots hid behind the first tomb only and
-  peaked at 5-15 stacks (f6aff54e5); A's hide off the floor is the likely cause, unprobed.
+- Air tomb wear: the whole raid on one tomb per bomb (to f12edcb70) wore about 14% of a 25-man tomb a
+  second, four tombs to 1-47% and the fifth not at all; five tombs need 400% to stand at 20% by the
+  release, so prisoners still take Asphyxiation ticks (`--air` tomb health and prisoners).
+- Last-phase Mystic Buffet hides: an A tomb near the balcony edge can leave even the 2 yd hide off the
+  floor, and a bot tries each tomb once; `--last` shows hides and peaks per bot.
 - Heroic: carriers stage with the raid in the air (no grid nodes there), so Instability left from the
-  ground can still splash Backlash there and at the landing.
+  ground can still splash Backlash there and at the landing. On the ground a carrier's straight walk
+  to a node across her (the third damage-dealer node, or one re-picked as her spot drifts) passes
+  the melee, and Instability from a cast at its old node expires there.
 - The opening: her landing puts the whole raid on her threat list at once, so her first victim can be
   a non-tank before the holder's threat builds.
 - The far-side spots are unprobed. A long last phase drifts her onto the narrowing balcony, where the
@@ -347,19 +353,25 @@ and bear tanks had no stance (`opening` fails 18 of 20 B pulls, 0 of 40 A and C)
 68-99%, a tank dead before the first air phase in 8 of 20 A and C pulls. Mostly Frost Aura after
 tanks or healers fell, Asphyxiation, her melee and Cleave.
 
+On f12edcb70 (30 pulls each): still no kill. 25N closest 21%, medians 25-32%, every composition
+in the last phase in most pulls; 22-28 of each pull's deaths come in the last phase, mostly Frost
+Aura on Mystic Buffet stacks, and 2-5 to Asphyxiation after each landing. 25H 73-97% (B median
+89%): a tank dies to her melee within 7 s of the pull in 6 pulls (5 of them B; two 41k hits in
+1.5 s), else mostly 0:40-0:50, after the first Cold. `opening` and `unchained grip` pass on every
+pull.
+
 **Open**, ranked:
 
-1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` fails 55 of 59 pulls.
-2. 25H Backlash: 76% of hits on non-carriers land within 9 s of Icy Grip (`unchained grip` fails all
-   29 graded pulls); the rest in the air (Known gaps).
-3. 25H melee flank (12 of 20 A and C pulls) and early tank deaths.
-4. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 13 of 18.
-5. Her Cold drift in the last phase: to x 4463-4473, near the tip, in 4 of 18 last phases.
+1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` fails 58 of 58 pulls.
+2. 25H Backlash in the air (Known gaps; 365 of 575 hits on f12edcb70), and on the ground from casts
+   in flight as Unchained Magic lands and walks across her (210).
+3. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 25 of 27.
+4. 25H tank deaths and the melee flank they break (23 of 30 pulls).
+5. Last-phase tombs left near full health (`tomb pace` 14 of 15); her Cold drift in the last phase.
 
-**Next pulls should show:** `--guide` `opening` on every pull; `melee flank`, `far side` and
-`air damage` on every B pull too; `unchained grip` and `unchained last` on every graded pull and
-`backlash` far fewer hits; `asphyxiation` at most 3 ticks per tomb, `--air` hides over several tombs
-per air phase and every held tomb near its floor at the release.
+**Next pulls should show:** `--air` bomb hides over four or five tombs per bomb and held tombs near
+their floor at the release, `asphyxiation` ticks down; `--last` ranged and healers hiding behind A
+tombs, `buffet peak` passing in most 25N pulls; 25H ground Backlash from in-flight casts gone.
 
 ## What a trace answers
 
@@ -410,7 +422,7 @@ when the pull never met the condition; bots only unless a line says player:
 | cold hits | no Cold hit |
 | chilled ground, reset, last | non-tank peak ≤ 8 before the last phase, ≤ 2 held into it, ≤ 5 in it |
 | unchained hold | no bot carrier past 3 Instability before the last phase |
-| unchained last | no Instability on a bot carrier, healers included, in the last phase |
+| unchained last | no Instability on a bot carrier, healers included, in the last phase, from 0.5 s after it or its Unchained Magic began (a cast in flight then can't be stopped) |
 | backlash | no Backlash on a player carrying nothing |
 | unchained grip | heroic: no bot holds Instability as an Icy Grip lands before the last phase |
 | air covers | every air tomb set (Ice Tomb 70157 landing) has Aura Mastery or Divine Sacrifice cast from 3 s before to 0.5 s after |

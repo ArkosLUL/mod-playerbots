@@ -53,6 +53,12 @@ constexpr uint32 UNCHAINED_GRID[] = {
 constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
 constexpr uint8 HOLDER_SIGHT_TRIES = 8;
 
+bool Crowded(SgState const& st, Player* bot)
+{
+    return std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
+                       [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
+}
+
 bool StaticSight(Player* bot, Position const& from, Position const& to)
 {
     return bot->GetMap()->isInLineOfSight(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ() + SIGHT_EYE,
@@ -230,7 +236,7 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
     for (Player* member : members)
     {
         if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) ||
-            !(last || (IsHeroic(member) && st.gripStop)))
+            !(last || (IsHeroic(member) && (st.gripStop || Crowded(st, member)))))
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -250,11 +256,7 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     else if (carrier && instability->GetStackAmount() >= UNCHAINED_HOLD_STACKS)
         bs.unchainedLatch = true;
 
-    bool crowded = false;
-    if (IsHeroic(bot) && (carrier || instability))
-        crowded = std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
-                              [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
-
+    bool const crowded = IsHeroic(bot) && (carrier || instability) && Crowded(st, bot);
     bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last || (IsHeroic(bot) && st.gripStop);
     bs.unchainedHeld = live && (bs.unchainedLatch || crowded || (stop && (carrier || instability)));
 

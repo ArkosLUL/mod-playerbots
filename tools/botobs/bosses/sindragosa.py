@@ -105,6 +105,7 @@ COLD_CAST_MS = 5000
 COLD_LAND_SLACK_MS = 1000
 # Instability runs 5 s past a carrier's last cast, and Backlash fires when it drops
 INSTABILITY_MS = 5000
+IN_FLIGHT_MS = 500
 MERGE_GAP_MS = 500
 LIST_LIMIT = 8
 TANK_ROLES = {"1": "holder", "2": "free", "0": "off"}
@@ -994,16 +995,20 @@ def guide_unchained_ground(trace: Trace) -> GuideLine:
 
 
 def guide_unchained_last(trace: Trace) -> GuideLine:
-    rule = "no Instability on a bot carrying Unchained Magic in the last phase, healers too"
+    rule = (f"no Instability on a bot carrying Unchained Magic in the last phase, healers too, from "
+            f"{IN_FLIGHT_MS / 1000:g} s after the phase or the Unchained Magic began")
     start = last_start(trace)
     if start is None:
         return GuideLine("unchained last", "no last phase", NONE, rule)
     roster = bots(trace, ("tank", "heal", "melee", "ranged"))
-    carriers = {row["carrier"] for row in unchained_rows(trace) if row["stop"] >= start and row["carrier"] in roster}
+    rows = [row for row in unchained_rows(trace) if row["stop"] >= start and row["carrier"] in roster]
+    carriers = {row["carrier"] for row in rows}
     if not carriers:
         return GuideLine("unchained last", "no bot carried it", NONE, rule)
+    held = [(row["carrier"], max(start, row["start"]) + IN_FLIGHT_MS, row["stop"] + MERGE_GAP_MS) for row in rows]
     stacked = {rec["d"] for rec in trace.of("aura")
-               if rec.get("sp") == INSTABILITY and not rec.get("r") and rec["t"] >= start and rec.get("d") in carriers}
+               if rec.get("sp") == INSTABILITY and not rec.get("r")
+               and any(guid == rec.get("d") and low < rec["t"] <= high for guid, low, high in held)}
     return GuideLine("unchained last", f"{len(stacked)} of {len(carriers)} carrier(s) stacked", verdict(not stacked),
                      rule)
 

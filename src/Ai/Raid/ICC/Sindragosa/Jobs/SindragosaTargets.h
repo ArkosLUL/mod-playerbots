@@ -13,11 +13,13 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 
+class Map;
 class PlayerbotAI;
 class Unit;
 
 namespace IccSindragosa
 {
+float TombFloorPct(Map const* map);
 Unit* GetSgTarget(PlayerbotAI* botAI);
 bool IsSgTargetHeld(PlayerbotAI* botAI);
 

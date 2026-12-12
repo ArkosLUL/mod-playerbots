@@ -81,3 +81,70 @@ before the last phase; no healer dead at 0:00; no Frost Breath or Cleave
 death on a non-tank; `--air` hide tombs at or above about 10% at the hold's
 end and no cover tomb gone before it; `air damage`, `air covers`, `heal split`
 passing.
+
+## Round 3 (build f6aff54e5, first full window)
+
+**Read:** `w147-sindragosa-25n-job7.md`, `w147-sindragosa-25h-job8.md`;
+`--guide`, `--air`, `--cold`, `--unchained`, `--tanks` on all 60 traces;
+openings of `631_222` (25N B), `631_172` (25H A); `--last` and `sg.hide` of
+`631_254` (25N A); Instability rows of `631_256` (25N C); scratch timing of
+Backlash against Icy Grip and of her x per pull; core
+`boss_sindragosa.cpp` timers; `PlayerbotAI.cpp:336-421` (a casting bot
+yields before its tick).
+
+**Deaths** (25N / 25H): Frost Aura 313/309, her melee 154/225, Asphyxiation
+155/89, Frost Breath 121 (ground breath 87, mostly B)/105, Cleave 89/85,
+Backlash 10/62, Chilled 34/39, Ice Tomb 19/16, Frost Bomb 17/17, Blistering Cold 10/4,
+Tail Smash 10/3. 25N B pulls lose healers and melee to her melee at
+0:00-0:08 and wipe by 1:27-2:03; A and C first die at 1:13-1:39 to
+Frost Bomb, Asphyxiation and Frost Aura as the first air phase ends.
+
+**Failures and causes**
+
+- B opening: `631_222` holder Icnfaa (warrior) `icc sindragosa taunt`
+  FAILED at 0:00.024, Defensive Stance first cast 9.368, her first tank
+  victim 13.2 s; her victims a pet, healer Icnfac (dead 3.0 s), melee. Every
+  B pull: stance at 2.5-9.6 s, bear form at 1.7-11.4 s: the stand walk
+  (`ACTION_RAID + 2`) outranks the class stance (`ACTION_HIGH + 9`), and
+  Taunt and Growl need them. Same fix as Festergut and Blood-Queen.
+- 25H Backlash: 1952 of 2554 non-carrier hits within -1..+9 s of a grip;
+  carriers keep casting into the grip (decision 141).
+- `unchained last` (`631_256`): Incinerate started 5:42.2 lands 5:43.5 (last
+  phase 5:43.07); Chain Heal 6:28.1 lands after Unchained Magic at 6:29.87;
+  Heroism by carrier Icndan at 5:43.073. The hold blocks new casts only, and
+  a casting bot runs no tick, so another bot's duty pass must cut it.
+- Air tombs (`631_263` `--air`): bombs 1-4 hide behind 1-2 tombs; held tombs
+  end at 0-97%, prisoners take 0-22 ticks.
+- Last phase (`631_254`): she at x 4437.4; one hide window (tomb 1161,
+  6:21.9-6:30.9), peaks 5-15 for the rest; A at 310°/31 off her lands its
+  hide near (4460, 2458), likely off the floor. Not fixed.
+
+**Fix**
+
+- `SindragosaTanks.cpp` `GetSgTankStance`, node `icc sindragosa tank stance`
+  at `ACTION_RAID + 12` in the between-pulls block, gated on
+  `IsSgPresent` (her fly-in on).
+- `SindragosaTick.cpp` `UpdateGrip`: grip due at pull + 33.5 s or touchdown +
+  32 s, `sg.gripstop` from 6.5 s before it until her Cold cast ends (review:
+  landing + 35 s left 3.6 s, under Instability's 5 s, before grips that
+  came 32.1 s after the bots saw her land on f6aff54e5);
+  `SindragosaUnchained.cpp` `UpdateHolds` holds heroic carriers through it
+  and reads the last phase from her live state; `CutStoppedCasts` requests
+  an interrupt of a carrier's preparing cast under either stop.
+- `SindragosaWalks.cpp` `UpdateBombHide`: among floor hides, the nearest
+  within 5% of the most health reachable 1 s before the blast, else the
+  nearest.
+- Reader `opening` and `unchained grip`, with tests.
+
+**Shared code:** none changed.
+
+**Next window should show:** `opening` PASS in every pull, B's 25N median
+near A's and C's; `melee flank`, `far side`, `air damage` passing on B;
+`unchained grip` 0 unstable and `backlash` hits cut by about three quarters
+at 25H; `unchained last` PASS; `--air` hides over 3 or more tombs per air
+phase, held tombs at 20-30% at the release, `asphyxiation` at most 3 ticks.
+
+**Verdict on r2:** the holder fix holds where a tank holds her (25N A and C
+`melee flank` and `far side` 40/40, no runaway before the last phase); the
+B and 25H flank failures come from the opening and tank deaths, not the
+chase.
