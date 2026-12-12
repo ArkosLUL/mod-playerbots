@@ -23,9 +23,10 @@ as she rises, beacons and lands. Ice Tombs 113k/453k/113k/453k; Asphyxiation
 (8% max health per s) starts 22.5 s after the tomb, about as the 4th bomb
 lands. Blistering Cold: Icy Grip (33.5 s after the pull, 35-40 s after her
 landing descent starts, so 32-37 s after she touches down) pulls everyone
-onto her, then a 5 s cast, 25 yd. What kills raids:
-a tank lost at the opening (her melee and Cleave on the raid), Frost Aura
-once tanks or healers fall, Asphyxiation in unworn air tombs, 25H Backlash.
+onto her, then a 5 s cast, 25 yd. What kills raids: a tank lost to her melee
+(25H: at the opening or after the first Cold), then Frost Aura, Frost Breath
+and Cleave on the raid; Asphyxiation in unworn air tombs; Frost Aura on
+Mystic Buffet stacks in the last phase; 25H Backlash.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -42,56 +43,66 @@ A 310°/31, B 235°/31. Air: stage (4453.0, 2484.57), tomb columns x 4426 and
 4439 at y 2471.57, 2484.57, 2497.57 (10-man (4432.5, 2478.07),
 (4432.5, 2491.07)).
 
-**Status on f6aff54e5** (30 pulls per difficulty, one per pool; 0 clean):
+**Status on f12edcb70** (30 pulls per difficulty, one per pool; 0 clean;
+25N in the last phase in 27 of 30):
 
-- A: 25N last phase in 9 of 10, closest 20%, median 30%; 25H 71-86%,
-  median 83%.
-- B: 25N median 98% (8 wipes at 97-99.5% by 2:03: no tank held her at the
-  opening); 25H 77-99%, median 91%.
-- C: 25N last phase in 9 of 10, closest 25%, median 32%; 25H 68-88%,
-  median 78%.
+- A: 25N 22-44%, median 32%; 25H 73-86%, median 82%.
+- B: 25N 25-35%, median 27% (98% on f6aff54e5); 25H 80-97%, median 89%,
+  two wipes by 0:42.
+- C: 25N 21-33%, median 24.5%; 25H 74-93%, median 80.5%.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls):
 
-1. `asphyxiation` 55/59: tombs other than the hide tomb reach the release
-   at 57-100%, prisoners take up to 22 ticks; some held tombs break before
-   the 4th bomb. r3 hides by tomb health (142).
-2. `melee flank` 30/60: 25N B 9/10 and 25H B 9/10 (no stance, r3 fix);
-   25H A 8/10, C 4/10, unrooted: a tank dies before the first air phase in
-   8 of 20 25H A and C pulls (holder at 38% 0.25 s into icch10).
-3. `opening` 18/60, all B: the warrior and bear tanks took Defensive
-   Stance or bear form 2-11 s after the pull. r3 stance.
-4. 25H `backlash` 29/30, `unchained grip` 29/29: 76% of non-carrier hits
-   within 9 s of Icy Grip, 14% in the air, 9% elsewhere. r3 grip stop (141);
-   the air share is question 1.
-5. `unchained last` 18/18: casts begun before the hold (or before Unchained
-   Magic landed) finish into it, and a carrier's Heroism slipped through the
-   250 ms phase lag. r3 cast cut.
-6. `buffet peak` 13/18: bots hide behind the first last-phase tomb only,
-   peaks 5-15; likely A's hide off the floor with her at x 4437. Next round.
-7. `cold hits` 12/59, `cold drift` 10, `cold step` 9 (B 6), `far side` 9
-   (all B), `air covers` 9/49, `tomb pace` 7/18, `last covers` 6/16,
-   `air damage` 5 (all B), `swap stacks` 3/18, `heroism` 2/18.
+1. `asphyxiation` 58/58: the r3 health band sent every hider to one tomb per
+   bomb, so the raid wore one tomb at a time (about 14% of a 25-man tomb a
+   second) and the last reached the release untouched. r4 spreads hides
+   (142).
+2. 25H `backlash` 27/30: 575 non-carrier hits (2554 on f6aff54e5), none in a
+   grip window; 365 in the air (question 1), 210 on the ground: 107 from a
+   cast in flight as Unchained Magic landed (r4 cut), the rest from walks
+   across her to the third damage-dealer node or a node re-picked as her
+   spot drifts (open: needs a walk round her).
+3. 25N `buffet peak` 25/27: ranged and healers at S never hid behind A
+   tombs; the floor check raycast from the bot fails along the floor's south
+   edge. r4 checks from the tomb.
+4. `melee flank` 24/60 (25H A 8, B 10, C 5; 25N A 1): 25H tanks die to her
+   melee, B's within 7 s in 5 of 10 (two 41k hits in 1.5 s), A's and C's
+   mostly at 0:40-0:50, after the first Cold; Chilled 0-2 at death. Cause
+   open: block and crush are in the combat logs, not the traces.
+5. 25N `tomb pace` 14/15: last-phase tombs live 25-35 s near full health;
+   2-5 deaths to Asphyxiation and Frost Aura after each. Not looked at.
+6. `cold hits` 12/58, `cold drift` 11/58, `far side` 8/60 (7 at 25H),
+   `swap stacks` 6/27, `air covers` 6/56, `last covers` 5/24, `cold step`
+   5/57, `unchained hold` 4/60, `healer hide` 3/17, `heroism` 2/27, `cover
+   deals` 2/56, `chilled last` 1/26.
 
 **Fixes in place**
 
-- r1 far side (120): verdict r3: `far side` 51/60, every fail a B pull no
-  tank held.
-- r1 air tombs (117): `air tombs` 59/59.
-- r1 Instability (83, 84): `unchained hold` 60/60; `unchained last` 0/18,
-  r3 cast cut.
-- r1 heal split (85): 60/60. r1 Nitro (114) 56/56, spare AM (118) 3/3.
+- r1 far side (120): verdict r4 52/60, fails 25H and one 25N A.
+- r1 air tombs (117): `air tombs` 58/58.
+- r1 Instability (83, 84): `unchained hold` 56/60.
+- r1 heal split (85) 60/60, Nitro (114) 50/50, spare AM (118) 11/11.
 - r2 holder (wait, T 18, latch while still, drag spot, fly-in stands round
-  L): verdict r3 holds wherever a tank holds her: 25N A and C `melee flank`
-  20/20, `far side` 40/40; her x stays ≤ 4449 before the last phase in 59/60
-  (runaway gone); last-phase drift to 4463-4473 in 4/18.
-- r2 pets off a floored held tomb: verdict r3 open (failure 1).
+  L): verdict r4 25N `melee flank` 29/30, B included.
+- r2 pets off a floored held tomb: open (failure 1).
 - r2 reader (`air damage`, `air covers`, `heal split`, `cold drift`,
-  `asphyxiation`): `air damage` 54/59, every fail a B pull.
-- r3 tank stance from her fly-in (`icc sindragosa tank stance`).
-- r3 heroic grip stop (141, `sg.gripstop`) and the stop's cast cut.
-- r3 bomb hides by tomb health (142).
+  `asphyxiation`): `air damage` 58/58.
+- r3 tank stance from her fly-in (`icc sindragosa tank stance`): verdict r4
+  `opening` 60/60, 25N B median 98% to 27%.
+- r3 heroic grip stop (141, `sg.gripstop`) and its cast cut: verdict r4
+  `unchained grip` 28/28, non-carrier Backlash hits down 77%.
+- r3 last-phase cast cut: verdict r4 holds; every `unchained last` fail left
+  was a cast landing 11-434 ms after the phase or Unchained Magic began.
+- r3 bomb hides by tomb health (142): verdict r4 failed (failure 1);
+  replaced in r4.
 - r3 reader: `opening`, `unchained grip`.
+- r4 bomb hide spread (142): most health above the floor per latched bot
+  plus one, last tomb kept at 75% of the best.
+- r4 hide spots raycast from the tomb, 1 yd in up to twice (bomb and buffet
+  hides); healer reach measured to the spot.
+- r4 heroic carrier cast cut while a non-carrier stands within 23 yd.
+- r4 reader `unchained last`: 0.5 s grace for a cast in flight (27/27 on
+  f12edcb70).
 
 **Ideas rejected**
 
@@ -104,6 +115,8 @@ A 310°/31, B 235°/31. Air: stage (4453.0, 2484.57), tomb columns x 4426 and
 - A `sg.tombhp` probe: snapshots already carry every tomb's health.
 - Holding non-tanks off her first swing: her first victim comes from the
   zone pull either way; the fix is a tank ready to taunt.
+- Bomb hides on the nearest tomb within 5% of the healthiest (r3): every bot
+  reads the same health, so all pile onto one tomb.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
@@ -112,81 +125,88 @@ split (85); Nitro budget (114); air tombs (117); spare Aura Mastery (118);
 damage-dealer carriers on the free node nearest the raid (119); far side
 (120, 124: kept, judged on air damage); every mechanic in every pull (131);
 heroic grip stop (141); bomb hides over every held tomb (142). Done call:
-not done; baseline f6aff54e5.
+not done; baseline f6aff54e5, f12edcb70 0 clean of 60.
 
 **Open questions**
 
 1. Heroic carriers in the air phase: they stage and hide with the raid (no
    grid nodes in the air), so Instability carried from the ground expires
-   among it (14% of 25H non-carrier Backlash on f6aff54e5). Choice: a carrier
-   with Instability at takeoff keeps its ground node until Instability drops,
-   then stages; or leave it. Recommended: keep the node, since Instability
-   lasts at most 5 s after its last cast and beacons land about 10 s after
-   takeoff.
+   among it (365 of 575 25H non-carrier Backlash hits on f12edcb70). Choice:
+   a carrier with Instability at takeoff keeps its ground node until
+   Instability drops, then stages; or leave it. Recommended: keep the node,
+   since Instability lasts at most 5 s after its last cast and beacons land
+   about 10 s after takeoff.
 
-## Round 3 (build f6aff54e5, first full window)
+## Round 4 (build f12edcb70, first window)
 
-**Read:** `w147-sindragosa-25n-job7.md`, `w147-sindragosa-25h-job8.md`;
-`--guide`, `--air`, `--cold`, `--unchained`, `--tanks` on all 60 traces;
-openings of `631_222` (25N B), `631_172` (25H A); `--last` and `sg.hide` of
-`631_254` (25N A); Instability rows of `631_256` (25N C); scratch timing of
-Backlash against Icy Grip and of her x per pull; core
-`boss_sindragosa.cpp` timers; `PlayerbotAI.cpp:336-421` (a casting bot
-yields before its tick).
+**Read:** `w148-sindragosa-25n-job7.md`, `w148-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition; `--air` and per-bomb
+`sg.hide` of `631_291` (25N A) and the other 25N air phases; `--last`,
+`sg.hide` and positions of `631_242`, `631_252` (25N A); cast, Unchained
+Magic and Instability rows of every 25N `unchained last` fail; 25H Backlash
+hits against casts, walks and nodes (`631_217`, `631_196`); 25H tank deaths
+(`postmortem --death`, `631_193`); `EncounterHelpers.cpp:733`
+`ValidateStaticFloorPoint`.
 
-**Deaths** (25N / 25H): Frost Aura 313/309, her melee 154/225, Asphyxiation
-155/89, Frost Breath 121 (ground breath 87, mostly B)/105, Cleave 89/85,
-Backlash 10/62, Chilled 34/39, Ice Tomb 19/16, Frost Bomb 17/17, Blistering Cold 10/4,
-Tail Smash 10/3. 25N B pulls lose healers and melee to her melee at
-0:00-0:08 and wipe by 1:27-2:03; A and C first die at 1:13-1:39 to
-Frost Bomb, Asphyxiation and Frost Aura as the first air phase ends.
+**Deaths** (25N / 25H): Frost Aura 392/247, Asphyxiation 196/74, her melee
+117/286, Frost Breath 81/127, Cleave 43/107, Chilled 55/32, Ice Tomb 38/13,
+Blistering Cold 19/4, Tail Smash 7/13, Backlash 2/18, Frost Bomb 0/3. 25N:
+22-28 of each pull's deaths in the last phase, mostly Frost Aura, and 2-5 to
+Asphyxiation after each landing. 25H: first death median 0:45, a tank.
 
 **Failures and causes**
 
-- B opening: `631_222` holder Icnfaa (warrior) `icc sindragosa taunt`
-  FAILED at 0:00.024, Defensive Stance first cast 9.368, her first tank
-  victim 13.2 s; her victims a pet, healer Icnfac (dead 3.0 s), melee. Every
-  B pull: stance at 2.5-9.6 s, bear form at 1.7-11.4 s: the stand walk
-  (`ACTION_RAID + 2`) outranks the class stance (`ACTION_HIGH + 9`), and
-  Taunt and Growl need them. Same fix as Festergut and Blood-Queen.
-- 25H Backlash: 1952 of 2554 non-carrier hits within -1..+9 s of a grip;
-  carriers keep casting into the grip (decision 141).
-- `unchained last` (`631_256`): Incinerate started 5:42.2 lands 5:43.5 (last
-  phase 5:43.07); Chain Heal 6:28.1 lands after Unchained Magic at 6:29.87;
-  Heroism by carrier Icndan at 5:43.073. The hold blocks new casts only, and
-  a casting bot runs no tick, so another bot's duty pass must cut it.
-- Air tombs (`631_263` `--air`): bombs 1-4 hide behind 1-2 tombs; held tombs
-  end at 0-97%, prisoners take 0-22 ticks.
-- Last phase (`631_254`): she at x 4437.4; one hide window (tomb 1161,
-  6:21.9-6:30.9), peaks 5-15 for the rest; A at 310°/31 off her lands its
-  hide near (4460, 2458), likely off the floor. Not fixed.
+- Air hides (`631_291`): bombs 1-4 sent every hider to one tomb each (804,
+  805, 806, 807); tomb 808 stood at 100% at the release and its prisoner
+  took 12 ticks. `UpdateBombHide` (`SindragosaWalks.cpp:327` at f12edcb70)
+  took the nearest hide within 5% of the most health: every bot read the
+  same health, and the healthiest tomb was the one nobody had hit yet.
+- Buffet hides (`631_242`): melee hid behind tomb 1183 at (4456.2, 2457.7);
+  ranged Icnzaq at S (4433.7, 2454.6) never did, healer Icnzae peaked at 12
+  without a hide. `FloorSpot` uses `ValidateStaticFloorPoint`, a navmesh
+  raycast from the bot (`EncounterHelpers.cpp:746`); from S on the floor's
+  south edge it stops short and the hide fails the 1.5 yd tolerance.
+  `631_252`: she drifted to (4439, 2471.6), tomb at (4455.3, 2454.1); no
+  bot hid at all, the 4 yd hide lying by the edge (unprobed).
+- 25H ground Backlash: 107 of 210 hits from a cast begun before Unchained
+  Magic landed. `631_217`: Ichxav's Shadow Bolt began 0:13.541, Unchained
+  Magic 0:13.777, the bolt landed 0:15.251 (Instability); its walk from S to
+  node 316 passed 13 yd from her, and Instability expired at 0:20.237 on 8
+  melee. `CutStoppedCasts` (`SindragosaUnchained.cpp:233`) cut only under
+  the last phase or grip stop. The rest: walks across her (S to the third
+  damage-dealer node, 441, passes 7 yd from her) and nodes re-picked as her
+  spot drifts (`631_196` Ichnak 505 to 340, Backlash on
+  her at 0:45.5). Not fixed.
+- `unchained last` 14/27 (25N): every fail a cast landing 11-434 ms after
+  the phase or Unchained Magic began; the duty pass runs every 250 ms and
+  reads the phase late, so nothing can cut it. Reader fix.
+- 25H tanks (`631_193`): the warrior took two 41.5k hits by 1.6 s. A's and
+  C's tanks die 0:40-0:50, after the first Cold, Chilled at 0-2. Nothing in
+  the traces points at a bot fault.
 
 **Fix**
 
-- `SindragosaTanks.cpp` `GetSgTankStance`, node `icc sindragosa tank stance`
-  at `ACTION_RAID + 12` in the between-pulls block, gated on
-  `IsSgPresent` (her fly-in on).
-- `SindragosaTick.cpp` `UpdateGrip`: grip due at pull + 33.5 s or touchdown +
-  32 s, `sg.gripstop` from 6.5 s before it until her Cold cast ends (review:
-  landing + 35 s left 3.6 s, under Instability's 5 s, before grips that
-  came 32.1 s after the bots saw her land on f6aff54e5);
-  `SindragosaUnchained.cpp` `UpdateHolds` holds heroic carriers through it
-  and reads the last phase from her live state; `CutStoppedCasts` requests
-  an interrupt of a carrier's preparing cast under either stop.
-- `SindragosaWalks.cpp` `UpdateBombHide`: among floor hides, the nearest
-  within 5% of the most health reachable 1 s before the blast, else the
-  nearest.
-- Reader `opening` and `unchained grip`, with tests.
+- `SindragosaWalks.cpp` `UpdateBombHide`: among reachable hides the best
+  (health above the floor + 1) / (bots latched there on this marker + 1),
+  nearest on a tie, last tomb kept while it scores 75% of the best;
+  `TombFloorPct` moved out of `SindragosaTargets.cpp`'s anonymous namespace.
+- `SindragosaWalks.cpp` `HideSpot` / `TombFloorSpot`: the floor raycast runs
+  from the tomb, stepping 1 yd in up to twice; `UpdateBuffetHide` uses it
+  and measures healer reach to the spot.
+- `SindragosaUnchained.cpp` `Crowded`: a heroic carrier's cast is cut while
+  a non-carrier stands within 23 yd.
+- Reader `unchained last`: 0.5 s grace after the phase or Unchained Magic
+  began, two tests.
 
 **Shared code:** none changed.
 
-**Next window should show:** `opening` PASS in every pull, B's 25N median
-near A's and C's; `melee flank`, `far side`, `air damage` passing on B;
-`unchained grip` 0 unstable and `backlash` hits cut by about three quarters
-at 25H; `unchained last` PASS; `--air` hides over 3 or more tombs per air
-phase, held tombs at 20-30% at the release, `asphyxiation` at most 3 ticks.
+**Next window should show:** `--air` hides over 4-5 tombs per bomb at 25,
+held tombs at 20-35% at the release, `asphyxiation` at most 3 ticks in most
+prisoners; `--last` ranged and healers hiding behind A tombs, `buffet peak`
+passing in most 25N pulls with `healer hide` no worse; 25H ground Backlash
+about halved; `unchained last` passing.
 
-**Verdict on r2:** the holder fix holds where a tank holds her (25N A and C
-`melee flank` and `far side` 40/40, no runaway before the last phase); the
-B and 25H flank failures come from the opening and tank deaths, not the
-chase.
+**Verdict on r3:** the stance fixed B (`opening` 60/60, 25N B median 98% to
+27%); the grip stop holds (`unchained grip` 28/28, Backlash hits down 77%);
+the last-phase cast cut holds up to casts already in flight; bomb hides by
+health failed, every bot on one tomb per bomb.

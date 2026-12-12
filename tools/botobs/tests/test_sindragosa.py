@@ -601,7 +601,7 @@ class Guide(unittest.TestCase):
             "  unchained hold  PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before the "
             "last phase]\n"
             "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a bot carrying Unchained Magic in the "
-            "last phase, healers too]\n"
+            "last phase, healers too, from 0.5 s after the phase or the Unchained Magic began]\n"
             "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  unchained grip  n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before the last "
             "phase]\n"
@@ -652,6 +652,21 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [cast(160000, SINDRAGOSA, sg.ICY_GRIP), aura(130000, SHIV, sg.INSTABILITY, removed=1)]
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained grip")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "0 unstable over 1 grip(s)"))
+
+    def test_a_cast_landing_as_unchained_magic_lands_passes_the_last_phase(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
+        records.append(aura(210300, ARCANE, sg.INSTABILITY, 1))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 carrier(s) stacked"))
+
+    def test_a_cast_landing_as_the_last_phase_begins_passes_and_a_later_one_fails(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
+        records += [aura(190000, ARCANE, sg.UNCHAINED_MAGIC), aura(200400, ARCANE, sg.INSTABILITY, 1)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 carrier(s) stacked"))
+        records.append(aura(200600, ARCANE, sg.INSTABILITY, 2))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 1 carrier(s) stacked"))
 
     def test_a_normal_pull_grades_no_grip(self):
         records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP)]

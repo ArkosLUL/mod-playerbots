@@ -32,9 +32,12 @@ namespace
 constexpr float TOMB_FLOOR_PCT_25 = 20.0f;
 constexpr float TOMB_FLOOR_PCT_10 = 40.0f;
 constexpr float AIR_REACH = 30.0f;
+}
 
 float TombFloorPct(Map const* map) { return map && map->Is25ManRaid() ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10; }
 
+namespace
+{
 bool AirBreakable(SgState const& st, TombInfo const& tomb)
 {
     return tomb.asphyxiating && !st.coverTombs.count(tomb.guid);
