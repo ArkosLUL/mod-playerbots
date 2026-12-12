@@ -5,6 +5,7 @@
  */
 
 #include "Value.h"
+#include "ObjectAccessor.h"
 #include "PerfMonitor.h"
 #include "Playerbots.h"
 #include "Timer.h"
@@ -121,11 +122,13 @@ std::string const ObjectGuidListCalculatedValue::Format()
 
 Unit* UnitCalculatedValue::Get()
 {
+    bool recalculated = false;
     if (checkInterval < 2)
     {
         PerfMonitorOperation* pmo = sPerfMonitor.start(
             PERF_MON_VALUE, this->getName(), this->context ? &this->context->performanceStack : nullptr);
         value = Calculate();
+        recalculated = true;
         if (pmo)
             pmo->finish();
     }
@@ -138,14 +141,47 @@ Unit* UnitCalculatedValue::Get()
             PerfMonitorOperation* pmo = sPerfMonitor.start(
                 PERF_MON_VALUE, this->getName(), this->context ? &this->context->performanceStack : nullptr);
             value = Calculate();
+            recalculated = true;
             if (pmo)
                 pmo->finish();
         }
     }
+
+    if (recalculated)
+        valueGuid = value ? value->GetGUID() : ObjectGuid::Empty;
+    else
+        value = Resolve();
+
     // Prevent crashing by InWorld check
     if (value && value->IsInWorld())
         return value;
     return nullptr;
+}
+
+Unit* UnitCalculatedValue::LazyGet()
+{
+    if (!lastCheckTime)
+        return Get();
+
+    value = Resolve();
+    return value && value->IsInWorld() ? value : nullptr;
+}
+
+void UnitCalculatedValue::Set(Unit* unit)
+{
+    value = unit;
+    valueGuid = unit ? unit->GetGUID() : ObjectGuid::Empty;
+}
+
+Unit* UnitCalculatedValue::Resolve() const
+{
+    if (!valueGuid)
+        return nullptr;
+
+    if (valueGuid.IsPlayer())
+        return ObjectAccessor::FindPlayer(valueGuid);
+
+    return ObjectAccessor::GetUnit(*bot, valueGuid);
 }
 
 Unit* UnitManualSetValue::Get()

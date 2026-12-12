@@ -306,6 +306,13 @@ public:
 
     std::string const Format() override;
     Unit* Get() override;
+    Unit* LazyGet() override;
+    void Set(Unit* unit) override;
+
+private:
+    Unit* Resolve() const;
+
+    ObjectGuid valueGuid;
 };
 
 class CDPairCalculatedValue : public CalculatedValue<CreatureData const*>

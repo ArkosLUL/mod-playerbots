@@ -611,6 +611,9 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
   tick. One instance-keyed creature cache collapses that to one. **Cache guids, not pointers**, so a
   despawn inside the window drops out instead of dangling; and make the fill radius **wide**, since
   the sweep is anchored on whichever bot refreshed it while its answer serves the whole raid.
+- **A `UnitCalculatedValue` with a `checkInterval` re-resolves its cached unit by guid on every
+  read**, so one gone inside the window reads null; a `Unit*` cached anywhere else dangles (a cached
+  Seed of Corruption target crashed the worldserver).
 - **A boss the instance script tracks needs no sweep.** `InstanceScript::GetCreature(type)` is a map
   find for every entry in the script's `creatureData`, written and erased as the creature enters and
   leaves the world. It equals `FindNearestCreature(entry, r, true)` only for an entry with **one**
