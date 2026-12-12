@@ -210,6 +210,7 @@ LUST = frozenset({"Heroism", "Bloodlust"})
 INOCULATED = (69291, 72101, 72102, 72103)
 INOCULATED_FULL = 3
 INOCULATED_PASS = 0.9
+INOCULATED_LAG_MS = 6000
 GASTRIC_EXPLOSION = (72227, 72228, 72229, 72230)
 STACK_POINTS_25 = ((4, SPORESPOT), (5, SPORESPOT2))
 STACK_POINTS_10 = ((1, SPORESPOT),)
@@ -1169,13 +1170,15 @@ def guide_stack_points(trace: Trace) -> tuple[str, str]:
     return verdict, f"{named}; off the point {off / 1000:.1f} s a window on the home anchor"
 
 
-def inoculated_rows(trace: Trace) -> list[tuple[int, int, int]]:
+def inoculated_rows(trace: Trace) -> list[tuple[int, int, int, int]]:
     roster = roster_guids(trace)
     records = sorted((rec["t"], rec["d"], 0 if rec.get("r") else int(rec.get("st") or 1))
                      for rec in trace.of("aura") if rec.get("sp") in INOCULATED)
+    bursts = [stop for _, stop in spore_windows(trace)]
     out = []
     end = icc.pull_end(trace)
     for when in (land for land in pungent_lands(trace) if land <= end):
+        due = INOCULATED_FULL - sum(1 for burst in bursts if when - INOCULATED_LAG_MS < burst <= when)
         stacks: dict[int, int] = {}
         for at, guid, count in records:
             if at >= when:
@@ -1183,7 +1186,7 @@ def inoculated_rows(trace: Trace) -> list[tuple[int, int, int]]:
             if count or at < when - PUNGENT_CAST_MS:
                 stacks[guid] = count
         living = [guid for guid, row in snap_at(trace, when).items() if guid in roster and row[HP] > 0]
-        out.append((when, len(living), sum(1 for guid in living if stacks.get(guid, 0) >= INOCULATED_FULL)))
+        out.append((when, len(living), sum(1 for guid in living if stacks.get(guid, 0) >= due), due))
     return out
 
 
@@ -1191,9 +1194,10 @@ def guide_inoculated(trace: Trace) -> tuple[str, str]:
     rows = inoculated_rows(trace)
     if not rows:
         return "n/a", "no Pungent Blight cast"
-    full = all(living and stacked >= INOCULATED_PASS * living for _, living, stacked in rows)
-    return ("pass" if full else "FAIL"), ", ".join(f"{clock(when)[:4]} {stacked}/{living}"
-                                                    for when, living, stacked in rows)
+    full = all(living and stacked >= INOCULATED_PASS * living for _, living, stacked, _ in rows)
+    return ("pass" if full else "FAIL"), ", ".join(
+        f"{clock(when)[:4]} {stacked}/{living}" + (f" at {due}" if due != INOCULATED_FULL else "")
+        for when, living, stacked, due in rows)
 
 
 def guide_swap(trace: Trace) -> tuple[str, str]:
@@ -1468,8 +1472,8 @@ GUIDE = (
     ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
     ("stack points planted", f"a healer on each, off it under {PLANTED_OFF_MS / 1000:.1f} s a window",
      guide_stack_points),
-    ("Inoculated at Pungent Blight", f"{100 * INOCULATED_PASS:.0f}% of the living at {INOCULATED_FULL}",
-     guide_inoculated),
+    ("Inoculated at Pungent Blight", f"{100 * INOCULATED_PASS:.0f}% of the living at {INOCULATED_FULL}, "
+     f"less a burst under {INOCULATED_LAG_MS // 1000} s before it", guide_inoculated),
     ("swap before 10 Gastric Bloat", f"peak {BLOAT_SWAP} or under, no explosion", guide_swap),
     ("tank buttons at 3 Inhaled", f"{100 * BUTTON_COVER_PASS:.0f}% of each stretch covered", guide_buttons),
     ("externals at 3 Inhaled", "one on the holder each stretch", guide_externals),
