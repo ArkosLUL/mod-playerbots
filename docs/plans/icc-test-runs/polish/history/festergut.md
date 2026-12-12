@@ -483,3 +483,77 @@ player of his threat list for a swing.
 the guide says? Recommended: no, keep it to a bot the hit would leave under
 25%: with three Inoculated and the cover the hit leaves most well above that,
 and an immunity costs damage in a 5 min race.
+
+## Round 6 (build `f1cd37a61`, plan decisions 72, 104, 114)
+
+**Read:** window reports `w144-festergut-25n-job5.md` and
+`w144-festergut-25h-job6.md` (30 pulls each); `--guide` on `631_151`-`156`,
+`631_201` (icch3 C), `631_207` (icch19 A); the opening seconds and roster
+headers of `631_201` against `631_263` (`f89dd28f9`); Hand of Sacrifice casts
+over 25H traces; aggro in `Creature::GetAggroRange` and `CanStartAttack`
+(`Creature.cpp:1948, 3346`) with his `creature_template` rows.
+
+**Deaths:** 25N none in 30. 25H: every wipe and every dirty kill at the
+berserk (median first death 5:01-5:03): A wipes icch4, 7, 13, 16, 19 (27-30
+each), kills icch1, 22, 28 with 21-27; B wipes icch2, 5, 8, 17, 20, 23, 26, 29
+(25-30), kill icch11 with 20; C wipes icch9, 27 (30-31). Gaseous Blight 473,
+his melee 37, Blighted Spores 11, Gastric Bloat 4. One earlier death: icch23's
+tank at 1:57.
+
+**Verdict on the guide round** by its mechanics, all compositions: tank deaths
+after bursts nearly stopped (1 tank before the berserk in 30 pulls, against 32
+of 47 pulls over three builds); stack points, covers, raid heal, lust and swap
+pass in the eight pulls read; externals land in the first stretch always, in
+the second in 3 of 6 (Pain Suppression and Guardian Spirit both 3 min, the
+stretches 2:16 apart); tank buttons 47-89%. The fall in clean pulls (A 8 to 2,
+B 6 to 1, C 10 to 8) is damage, not the round: headers show 4 healers, 10
+melee, 9 ranged on `631_263` and 5, 9, 9 on `631_201` (DC `f291be0`); by 1:00
+A dealt 14.2M against 15.0, B 14.1 against 14.5, C 13.9 against 15.0, the
+melee 11-13k a second less, the ranged flat. One build, so no regression call.
+
+**Failure picked:** the 25H berserk race, with the change set the user fixed.
+In `631_201` every bot stood at the drop at the engage; he walked 24 yd toward
+the tank, stopped at (4266.7, 3113.3) at 2.5 s and was back by 6.2 s; the
+ranged first hit him at 0.8-9.3 s and dealt 0.19-0.25M each in the first 10 s.
+
+**Fix:**
+
+- Opening spots (104): his aggro range plus 3 yd is 26 yd at level 80, so
+  slots 8-18 qualify. Straight from the drop the walks pass him at 28.5 (8-12),
+  27.6 (13, 14), 24.7 (15, 16) and 20.4-20.6 yd (17, 18), so 15-18 go by 13 or
+  14 (`OpeningStand`: the clear slot nearest the target, one at a time, read
+  off his position and `GetAggroRange` live). They wait until no bot paladin's
+  `PaladinBlessingPlanner::Plan()` has a cast, everyone lives and is past
+  login's buff grace: a greater blessing needs a class member within 40 yd and
+  15-18 lie 48-57 yd from the drop, where DC would wait 60 s. While the leader
+  is in the room, else the hold would strand bots (Saurfang's doc). Other duty
+  bots keep only follow until the pull: a 30 yd buff walked from the drop to
+  slot 17 stops 23.0 yd from him. Tick, stand node, stand hold and spell-mover
+  block now run between pulls within 60 yd of his spawn (`InFgRoom`).
+- Hand of Sacrifice (72): the external chain is Pain Suppression, Hand of
+  Sacrifice, Guardian Spirit, one at a time; the Hand from a non-tank paladin
+  at 70% or more, retribution first (every design has one), so its 2 min
+  cooldown fills the empty second stretch. The generic `hand of sacrifice on
+  party` is held all fight: `631_158` spent it at 3:35. Priest, druid and
+  shaman healers keep Renew, Rejuvenation or Riptide on the paladin while its
+  Hand is on him (`icc festergut sacrifice heal`, RAID + 8.5).
+- Nitro Boosts (114): none spent at Festergut on `f1cd37a61`. A bot other
+  than his holder boots on a fight stand walk past 15 yd: the walk-ins after
+  his opening walk-out and spore walks like slot 9 to 4 (20.6 yd), 17 to 4
+  (18.1), 8 to 5 (27.1), where healers heal nothing and damage dealers deal
+  nothing. Not on the drag or before the pull.
+
+**Reader:** `--guide` lines `opening spots`, `Sacrifice at 3 Inhaled` and
+`Nitro Boosts on long walks`, tested. Baseline on `631_151`-`156`: FAIL all
+(0 of 9-10 on their slot at the engage; no Hand of Sacrifice; none used).
+
+**Shared code:** none changed. Read only: `PaladinBlessingPlanner::Plan()`,
+`ai::buff::IsWithinPostLoginBuffGrace`, the `EncounterHelpers` Nitro helpers.
+No new coordinate; the new walks run from the drop to slots 8-14 and from 13
+and 14 to 15-18.
+
+**Next window should show:** 25H A and B killing before 5:00, damage by 1:00
+above `f1cd37a61`'s; `--guide` passing the opening spots, Sacrifice in both
+stretches, externals in both, Nitro used; DC's blessing wait no longer; no
+pre-pull pull (his first target a tank); the rest of `--guide` as before; 25N
+clean as before.

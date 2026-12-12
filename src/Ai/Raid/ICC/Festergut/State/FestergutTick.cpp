@@ -263,6 +263,29 @@ void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
     state.openingReady = true;
 }
 
+void UpdatePetHold(FgState& state, Player* bot, Creature* boss, uint32 now)
+{
+    if (!state.fightRan)
+    {
+        state.fightRan = true;
+        state.fightMs = now;
+    }
+
+    if (state.petsFree.Get())
+        return;
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    bool const tank = holder && IsTankPlayer(holder) && holder->IsInSameRaidWith(bot);
+    if (tank && !state.tankHeld)
+        state.tankSinceMs = now;
+
+    state.tankHeld = tank;
+    if ((tank && getMSTimeDiff(state.tankSinceMs, now) >= FG_PET_HOLD_DWELL_MS) ||
+        getMSTimeDiff(state.fightMs, now) >= FG_PET_HOLD_CAP_MS)
+        state.petsFree = 1;
+}
+
 void TickFgOpening(PlayerbotAI* botAI, Player* bot)
 {
     Creature* boss = GetFgIdleBoss(botAI);
@@ -294,6 +317,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
 
     FgState& state = fgStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
+    UpdatePetHold(state, bot, boss, now);
     UpdateBlight(state, boss);
     RefreshRoster(state, bot, boss, now);
 
@@ -309,6 +333,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
         UpdateDeal(state, boss, members);
         UpdateShifts(state, bot, boss, impacts);
         UpdateDrag(state, boss);
+        UpdateGasClouds(state, boss, members);
         UpdateExternal(state, boss, members);
     }
 

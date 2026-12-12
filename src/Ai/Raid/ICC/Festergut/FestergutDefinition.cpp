@@ -30,6 +30,8 @@ namespace
 void DefineFestergut(EncounterBuilder& e)
 {
     e.Node<IccFestergutGooTrigger, IccFestergutDodgeGooAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<IccFestergutTankStanceTrigger, IccFestergutTankStanceAction>(ACTION_RAID + 13);
+    e.Node<IccFestergutPetHoldTrigger, IccFestergutPetHoldAction>(ACTION_RAID + 12.5f);
     e.Node<IccFestergutTankExternalTrigger, IccFestergutTankExternalAction>(ACTION_RAID + 12);
     e.Node<IccFestergutBloatClearTrigger, IccFestergutBloatClearAction>(ACTION_RAID + 11);
     e.Node<IccFestergutPungentDefensiveTrigger, IccFestergutCastPungentDefensiveAction>(ACTION_RAID + 10);

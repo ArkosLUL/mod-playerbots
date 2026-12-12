@@ -13,6 +13,7 @@ class Unit;
 namespace IccFestergut
 {
 Unit* GetFgTarget(PlayerbotAI* botAI);
+bool IsFgPetHeld(PlayerbotAI* botAI);
 }
 
 #endif

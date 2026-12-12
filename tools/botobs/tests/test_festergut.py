@@ -616,12 +616,12 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
-            "    opening spots                 pass  [each slot 26 yd out held at the engage, his first target a tank] "
-            "1/1 on their slot at the engage, first on Bulwark (tank)\n"
+            "    opening spots                 pass  [each slot 26 yd out held at the engage, his melee on a tank "
+            "first] 1/1 on their slot at the engage, first on Bulwark (tank), a tank on him from 0:00.000\n"
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
             "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
             "slot 4 Mend (heal), slot 5 Hymn (heal); off the point 0.5 s a window on the home anchor\n"
-            "    Inoculated at Pungent Blight  pass  [90% of the living at 3] 0:40 6/6\n"
+            "    Inoculated at Pungent Blight  pass  [90% of the living at 3] 0:43 6/6\n"
             "    swap before 10 Gastric Bloat  pass  [peak 9 or under, no explosion] peak 9, 1 swap(s)\n"
             "    tank buttons at 3 Inhaled     FAIL  [75% of each stretch covered] 0:33 100%, 1:13 0%\n"
             "    externals at 3 Inhaled        FAIL  [one on the holder each stretch] "
@@ -637,7 +637,8 @@ class Guide(unittest.TestCase):
 
     def test_an_opening_bot_off_its_slot_fails(self):
         verdict, measured = fg.guide_opening(load(guide_pull(spots={ARCANE: slot_spot(13)})))
-        self.assertEqual((verdict, measured), ("FAIL", "0/1 on their slot at the engage, first on Bulwark (tank)"))
+        self.assertEqual((verdict, measured), ("FAIL", "0/1 on their slot at the engage, first on Bulwark (tank), "
+                                                       "a tank on him from 0:00.000"))
         self.assertEqual([(slot, round(yd)) for _, slot, yd in fg.opening_rows(load(guide_pull()))], [(11, 0)])
 
     def test_an_opening_bot_pulling_him_fails(self):
@@ -645,7 +646,29 @@ class Guide(unittest.TestCase):
         records = guide_pull()
         records.insert(3, guide_snap(-1000, ARCANE, spots))
         self.assertEqual(fg.guide_opening(load(records)),
-                         ("FAIL", "1/1 on their slot at the engage, first on Arcane (ranged)"))
+                         ("FAIL", "1/1 on their slot at the engage, first on Arcane (ranged), "
+                                  "a tank on him from 0:00.000"))
+
+    @staticmethod
+    def healer_first(*extra: dict) -> list[dict]:
+        spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        records = guide_pull()
+        first = next(index for index, rec in enumerate(records) if rec.get("e") == "snap")
+        records[first:first + 1] = [guide_snap(0, MEND, spots), *extra, guide_snap(800, BULWARK, spots)]
+        return records
+
+    def test_a_healer_he_turns_to_before_the_tank_passes_unhit(self):
+        records = self.healer_first(note(500, MEND, fg.PETSFREE, 0))
+        records.insert(-1, note(2500, MEND, fg.PETSFREE, 1))
+        self.assertEqual(fg.guide_opening(load(records)),
+                         ("pass", "1/1 on their slot at the engage, first on Mend (heal), a tank on him from "
+                                  "0:00.800, pets loose from 0:02.500"))
+
+    def test_his_melee_on_a_non_tank_before_a_tank_fails(self):
+        records = self.healer_first({"t": 600, "e": "dmg", "s": FESTERGUT, "d": MEND, "sp": 0, "a": 30000})
+        self.assertEqual(fg.guide_opening(load(records)),
+                         ("FAIL", "1/1 on their slot at the engage, first on Mend (heal), a tank on him from "
+                                  "0:00.800, his melee on Mend first"))
 
     def test_a_sacrifice_needs_hots_and_a_living_paladin(self):
         records = [rec for rec in guide_pull() if rec.get("sp") != 48068]
@@ -658,6 +681,16 @@ class Guide(unittest.TestCase):
         records[-1:-1] = [cast(50500, ARCANE, fg.NITRO), guide_snap(55500, AEGIS, spots)]
         self.assertEqual(fg.guide_nitro(load(records)),
                          ("pass", "1 use(s): 1 ranged; 0 by the tank he was on, shortest walk 14 yd"))
+
+    def test_nitro_takes_the_farthest_point_and_skips_a_cut_walk(self):
+        there = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(4)}
+        home = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        records = guide_pull()
+        records[-1:-1] = [cast(50500, ARCANE, fg.NITRO), guide_snap(52500, AEGIS, there),
+                          guide_snap(55000, AEGIS, home), cast(88000, HYMN, fg.NITRO)]
+        self.assertEqual(fg.guide_nitro(load(records)),
+                         ("pass", "2 use(s): 1 heal, 1 ranged; 0 by the tank he was on, shortest walk 14 yd, "
+                                  "1 cut short by the pull's end or a death"))
 
     def test_nitro_by_the_holder_fails(self):
         records = guide_pull()
@@ -689,10 +722,27 @@ class Guide(unittest.TestCase):
     def test_inoculated_counts_the_living_only(self):
         records = [aura(35000, HYMN, 72103, 2) if rec.get("sp") == 72103 and rec["d"] == HYMN else rec
                    for rec in guide_pull()]
-        self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:40 5/6"))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:43 5/6"))
         dead = [dict(rec, u=[row[:5] + [0.0] + row[6:] if row[0] == HYMN else row for row in rec["u"]])
                 if rec.get("e") == "snap" else rec for rec in records]
-        self.assertEqual(fg.inoculated_rows(load(dead)), [(40000, 5, 5)])
+        self.assertEqual(fg.inoculated_rows(load(dead)), [(43000, 5, 5)])
+
+    def test_inoculated_counts_a_stack_landing_inside_the_cast(self):
+        records = [aura(41000, HYMN, 72103, 3) if rec.get("sp") == 72103 and rec["d"] == HYMN else rec
+                   for rec in guide_pull()]
+        records.insert(-1, aura(43000, HYMN, 72103, 3, removed=1))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("pass", "0:43 6/6"))
+
+    def test_a_pungent_blight_the_kill_cut_off_is_not_counted(self):
+        records = guide_pull()
+        records.insert(-1, cast(88500, FESTERGUT, 73032))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("pass", "0:43 6/6"))
+
+    def test_a_stretch_without_a_hand_names_why_each_paladin_held_it(self):
+        records = [rec for rec in guide_pull() if rec.get("sp") != fg.SACRIFICE]
+        records[-1:-1] = [note(30500, SHIV, fg.HANDWHY, "idle"), note(33600, SHIV, fg.HANDWHY, "cooldown"),
+                          note(46500, SHIV, fg.HANDWHY, "idle")]
+        self.assertEqual(fg.guide_sacrifice(load(records)), ("FAIL", "0:33 none (Shiv cooldown); 1:13 none"))
 
     def test_aura_mastery_off_the_shadow_aura_fails(self):
         records = [note(100, MEND, fg.RESIST, "frost") if rec.get("k") == fg.RESIST else rec for rec in guide_pull()]

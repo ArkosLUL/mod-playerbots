@@ -8,9 +8,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "FestergutGoo.h"
 #include "ICCSharedHelpers.h"
 #include "MoveSpline.h"
@@ -18,6 +21,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellMgr.h"
 
 namespace IccFestergut
 {
@@ -53,6 +57,10 @@ constexpr uint8 STAND_SPORE_RING = 201;
 constexpr uint8 STAND_SPORE_SHIFT = 202;
 constexpr uint8 STAND_DRAG = 203;
 constexpr uint8 STAND_OPENING = 204;
+constexpr uint8 STAND_GAS = 205;
+
+constexpr float GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
+constexpr float GAS_SWEEP = 8.0f;
 
 bool HolderParked(FgState const& state, Player* holder)
 {
@@ -113,6 +121,15 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
         id = STAND_DRAG;
         spot = state.dragSpot;
         kind = "drag";
+        return true;
+    }
+
+    auto const gas = state.gasSteps.find(bot->GetGUID());
+    if (holder != bot && gas != state.gasSteps.end() && gas->second != Position())
+    {
+        id = STAND_GAS;
+        spot = gas->second;
+        kind = "gas";
         return true;
     }
 
@@ -206,6 +223,40 @@ bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Posi
     return routed;
 }
 
+void UpdateGasStep(FgState& state, Player* bot, Creature* boss)
+{
+    ObjectGuid const guid = bot->GetGUID();
+    std::vector<EncounterHelpers::HazardCircle> clouds;
+    if (bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && state.wave.empty() && boss->GetVictim() != bot &&
+        !state.gasClouds.count(guid))
+        for (auto const& cloud : state.gasClouds)
+            clouds.emplace_back(cloud.second, GAS_KEEPOUT);
+
+    auto const clear = [&clouds](Position const& spot)
+    {
+        return std::none_of(clouds.begin(), clouds.end(), [&spot](EncounterHelpers::HazardCircle const& cloud)
+                            { return cloud.first.GetExactDist2d(spot) < cloud.second; });
+    };
+
+    auto const step = state.gasSteps.find(guid);
+    bool const stepping = step != state.gasSteps.end();
+    if (clouds.empty() || (stepping && clear(step->second)) || (!stepping && clear(bot->GetPosition())))
+    {
+        if (clouds.empty() && stepping)
+            state.gasSteps.erase(step);
+        return;
+    }
+
+    Position const prefer = bot->GetPosition();
+    EncounterHelpers::HazardSweepCache sweep;
+    Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(
+        bot, clouds, GAS_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f, &prefer, {}, &sweep);
+    if (spot == Position())
+        state.gasSteps.erase(guid);
+    else
+        state.gasSteps[guid] = spot;
+}
+
 void HoldStand(Stand& stand, Player* bot, bool wanted, uint8 id, Position const& spot)
 {
     if (!wanted)
@@ -244,8 +295,25 @@ void UpdateDrag(FgState& state, Creature* boss)
     state.drag = dragging ? 1 : 0;
 }
 
+void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const& members)
+{
+    uint32 const gas = sSpellMgr->GetSpellIdForDifficulty(SPELL_FG_VILE_GAS, boss);
+    std::unordered_map<ObjectGuid, Position> clouds;
+    for (Player* member : members)
+    {
+        if (!member->IsAlive() || !member->HasAura(gas))
+            continue;
+
+        auto const seen = state.gasClouds.find(member->GetGUID());
+        clouds.emplace(member->GetGUID(), seen != state.gasClouds.end() ? seen->second : member->GetPosition());
+    }
+
+    state.gasClouds = std::move(clouds);
+}
+
 void UpdateStand(FgState& state, Player* bot, Creature* boss)
 {
+    UpdateGasStep(state, bot, boss);
     uint8 id = 0;
     Position spot;
     char const* kind = "none";

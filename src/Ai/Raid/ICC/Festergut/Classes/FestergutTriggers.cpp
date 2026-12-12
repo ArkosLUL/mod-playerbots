@@ -7,6 +7,7 @@
 #include "FestergutTriggers.h"
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "FestergutDefensives.h"
 #include "FestergutGoo.h"
 #include "FestergutStands.h"
@@ -42,6 +43,14 @@ bool IccFestergutSacrificeHealTrigger::IsActive()
 {
     std::string spell;
     return GetFgSacrificeHeal(botAI, spell) != nullptr;
+}
+
+bool IccFestergutTankStanceTrigger::IsActive() { return GetFgTankStance(botAI) != nullptr; }
+
+bool IccFestergutPetHoldTrigger::IsActive()
+{
+    return EncounterHelpers::HasControllableMinion(bot) &&
+           EncounterHelpers::IsMinionStanceWrongForHold(bot, IsFgPetHeld(botAI));
 }
 
 bool IccFestergutBloatSwapTrigger::IsActive() { return IsFgSwapTaunter(botAI); }

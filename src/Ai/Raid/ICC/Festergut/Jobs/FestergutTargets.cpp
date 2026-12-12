@@ -66,4 +66,10 @@ Unit* GetFgTarget(PlayerbotAI* botAI)
 
     return memo.pick;
 }
+
+bool IsFgPetHeld(PlayerbotAI* botAI)
+{
+    FgState const* state = LiveState(botAI);
+    return state && !state->petsFree.Get() && IsDutyBot(botAI->GetBot());
+}
 }
