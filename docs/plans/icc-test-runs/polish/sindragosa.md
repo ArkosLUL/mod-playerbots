@@ -165,7 +165,7 @@ Asphyxiation after each landing. 25H: first death median 0:45, a tank.
   ranged Icnzaq at S (4433.7, 2454.6) never did, healer Icnzae peaked at 12
   without a hide. `FloorSpot` uses `ValidateStaticFloorPoint`, a navmesh
   raycast from the bot (`EncounterHelpers.cpp:746`); from S on the floor's
-  south edge it stops short and the hide fails the 2 yd tolerance.
+  south edge it stops short and the hide fails the 1.5 yd tolerance.
   `631_252`: she drifted to (4439, 2471.6), tomb at (4455.3, 2454.1); no
   bot hid at all, the 4 yd hide lying by the edge (unprobed).
 - 25H ground Backlash: 107 of 210 hits from a cast begun before Unchained
