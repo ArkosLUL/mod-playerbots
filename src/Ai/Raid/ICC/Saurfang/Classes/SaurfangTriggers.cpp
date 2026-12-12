@@ -34,7 +34,11 @@ bool IccDbsRuneYieldTrigger::IsActive()
            (bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss);
 }
 
-bool IccDbsBeastTauntTrigger::IsActive() { return GetDbsBeastToTaunt(botAI) != nullptr; }
+bool IccDbsBeastTauntTrigger::IsActive()
+{
+    DbsBeastTaunt taunt;
+    return GetDbsBeastTaunt(botAI, taunt);
+}
 
 bool IccDbsBeastControlTrigger::IsActive()
 {

@@ -51,11 +51,13 @@ inline Position const ICC_DBS_SLOTS[] = {
     {-515.85f, 2211.33f, 539.29f}, {-511.07f, 2224.12f, 539.29f}, {-511.07f, 2198.54f, 539.29f},
     {-499.07f, 2230.64f, 539.29f}, {-499.07f, 2192.02f, 539.29f}, {-525.19f, 2221.26f, 539.29f},
     {-525.19f, 2201.40f, 539.29f}, {-511.60f, 2237.74f, 539.29f}, {-511.60f, 2184.92f, 539.29f},
-    {-478.85f, 2211.33f, 541.11f}, {-465.35f, 2211.33f, 541.11f},
+    {-478.85f, 2211.33f, 541.11f},
 };
 constexpr uint8 DBS_SLOT_COUNT = sizeof(ICC_DBS_SLOTS) / sizeof(ICC_DBS_SLOTS[0]);
 
-constexpr uint8 DBS_STAND_STACK = DBS_SLOT_COUNT + 1;
+// don't renumber, the botobs reader reads stand 12 as the stack and 13-15 as tank spots
+constexpr uint8 DBS_STAND_STACK = 12;
+static_assert(DBS_STAND_STACK > DBS_SLOT_COUNT, "the stack's id must not collide with a slot's");
 constexpr uint8 DBS_STAND_TANK = DBS_STAND_STACK + 1;
 constexpr uint8 DBS_TANK_SPOTS = sizeof(ICC_DBS_TANK_SPOTS) / sizeof(ICC_DBS_TANK_SPOTS[0]);
 

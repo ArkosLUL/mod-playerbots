@@ -7,6 +7,8 @@
 #include "ICCSharedHelpers.h"
 #include "SaurfangTanks.h"
 
+#include <vector>
+
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Player.h"
@@ -27,21 +29,23 @@ namespace
 {
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float TAUNT_RANGE = 30.0f;
-constexpr uint32 SCENT_FROM_MS = 9000;
-constexpr uint32 SCENT_UNTIL_MS = 21500;
 constexpr int32 TAUNT_SPARE_SLACK_MS = 500;
-
-using IcecrownHelpers::IsHeroic;
 
 bool HasRune(Unit* unit) { return unit->HasAura(SPELL_DBS_RUNE_OF_BLOOD); }
 
-bool Scented(Player* bot, DbsState const& state, uint32 now)
+char const* SecondTauntName(Player* bot)
 {
-    if (!state.waveSeen || !IsHeroic(bot))
-        return false;
-
-    uint32 const age = getMSTimeDiff(state.waveMs, now);
-    return age >= SCENT_FROM_MS && age <= SCENT_UNTIL_MS;
+    switch (bot->getClass())
+    {
+        case CLASS_PALADIN:
+            return "righteous defense";
+        case CLASS_DEATH_KNIGHT:
+            return "death grip";
+        case CLASS_WARRIOR:
+            return "mocking blow";
+        default:
+            return nullptr;
+    }
 }
 
 using IcecrownHelpers::TauntName;
@@ -192,34 +196,54 @@ bool IsDbsRuneYielding(PlayerbotAI* botAI)
     return yielding;
 }
 
-Unit* GetDbsBeastToTaunt(PlayerbotAI* botAI)
+bool GetDbsBeastTaunt(PlayerbotAI* botAI, DbsBeastTaunt& taunt)
 {
+    taunt = DbsBeastTaunt();
     Player* bot = botAI->GetBot();
     DbsState const* state = LiveState(botAI);
     Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
-    if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot) || boss->GetVictim() == bot || !TauntUsable(bot))
-        return nullptr;
+    if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot) || boss->GetVictim() == bot)
+        return false;
 
-    Creature* best = nullptr;
-    float bestGap = 0.0f;
+    std::vector<Creature*> loose;
     for (Creature* beast : LiveBeasts(bot, *state))
+        if (LooseVictim(beast) && !beast->HasUnitState(UNIT_STATE_STUNNED) &&
+            !beast->HasAuraType(SPELL_AURA_MOD_TAUNT))
+            loose.push_back(beast);
+    if (loose.empty())
+        return false;
+
+    bool const main = TauntUsable(bot) && TauntSpareForBeast(botAI, boss);
+    char const* secondName = main ? nullptr : SecondTauntName(bot);
+    uint32 const second = secondName ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", secondName)->Get() : 0;
+    if (!main && !second)
+        return false;
+
+    EncounterHelpers::SpellReach const reach =
+        second ? EncounterHelpers::GetSpellReach(bot, second) : EncounterHelpers::SpellReach();
+    bool const onVictim = second && bot->getClass() == CLASS_PALADIN;
+    float bestGap = 0.0f;
+    for (Creature* beast : loose)
     {
         Player* victim = LooseVictim(beast);
-        if (!victim || beast->HasUnitState(UNIT_STATE_STUNNED) || beast->HasAuraType(SPELL_AURA_MOD_TAUNT) ||
-            bot->GetExactDist2d(beast) > TAUNT_RANGE)
+        Unit* target = onVictim ? static_cast<Unit*>(victim) : beast;
+        bool const reached = main ? bot->GetExactDist2d(beast) <= TAUNT_RANGE
+                                  : (!onVictim || boss->GetVictim() != victim) &&
+                                        EncounterHelpers::IsInSpellReach(bot, target, reach) &&
+                                        botAI->CanCastSpell(second, target);
+        if (!reached)
             continue;
 
         float const gap = beast->GetExactDist2d(victim);
-        if (!best || gap < bestGap || (gap == bestGap && beast->GetGUID() < best->GetGUID()))
+        if (!taunt.beast || gap < bestGap || (gap == bestGap && beast->GetGUID() < taunt.beast->GetGUID()))
         {
-            best = beast;
+            taunt.beast = beast;
+            taunt.target = target;
+            taunt.second = second;
             bestGap = gap;
         }
     }
 
-    if (best && !Scented(bot, *state, getMSTime()) && !TauntSpareForBeast(botAI, boss))
-        return nullptr;
-
-    return best;
+    return taunt.beast != nullptr;
 }
 }

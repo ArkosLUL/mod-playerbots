@@ -100,6 +100,42 @@ Creature* LeashedMeleeBeast(DbsState const& state, std::vector<Creature*> const&
     return nullptr;
 }
 
+std::vector<Creature*> HeldBeasts(DbsState const& state, std::vector<Creature*> const& beasts)
+{
+    std::vector<Creature*> held;
+    for (Creature* beast : beasts)
+        if (state.heldBeasts.count(beast->GetGUID()))
+            held.push_back(beast);
+
+    return held;
+}
+
+bool HeldNow(Creature* beast)
+{
+    Unit* victim = beast->GetVictim();
+    Player* player = victim ? victim->ToPlayer() : nullptr;
+    return beast->HasUnitState(UNIT_STATE_STUNNED) || (player && IsTankPlayer(player));
+}
+
+Creature* StackBeast(DbsState const& state, Player* member, std::vector<Creature*> const& beasts)
+{
+    Creature* nearest = nullptr;
+    for (Creature* beast : beasts)
+    {
+        float const distance = member->GetExactDist2d(beast);
+        if (distance > RANGED_REACH)
+            continue;
+
+        if (state.meleeBeast.count(beast->GetGUID()))
+            return beast;
+
+        if (!nearest || distance < member->GetExactDist2d(nearest))
+            nearest = beast;
+    }
+
+    return nearest;
+}
+
 Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 {
     Player* bot = botAI->GetBot();
@@ -139,15 +175,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
             why = "stun";
             pick = stun;
         }
-        else if (Creature* mine = TakesMeleeBeast(state, bot) ? LeashedMeleeBeast(state, beasts) : nullptr)
-        {
-            why = "meleebeast";
-            pick = mine;
-        }
         else
         {
-            why = "reach";
-            pick = MeleeBeast(botAI, beasts);
+            std::vector<Creature*> const held = HeldBeasts(state, beasts);
+            Creature* mine = TakesMeleeBeast(state, bot) ? LeashedMeleeBeast(state, held) : nullptr;
+            why = mine ? "meleebeast" : "reach";
+            pick = mine ? mine : MeleeBeast(botAI, held);
         }
 
         if (!pick && !yielding)
@@ -165,12 +198,25 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 void UpdateMeleeBeast(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts,
                       uint32 now)
 {
+    auto const live = [&beasts](ObjectGuid guid)
+    { return std::any_of(beasts.begin(), beasts.end(), [guid](Creature* beast) { return beast->GetGUID() == guid; }); };
+
     std::vector<ObjectGuid> gone;
     for (ObjectGuid const& guid : state.meleeBeast)
-        if (std::none_of(beasts.begin(), beasts.end(), [guid](Creature* beast) { return beast->GetGUID() == guid; }))
+        if (!live(guid))
             gone.push_back(guid);
     for (ObjectGuid const& guid : gone)
         state.meleeBeast.erase(guid);
+
+    gone.clear();
+    for (ObjectGuid const& guid : state.heldBeasts)
+        if (!live(guid))
+            gone.push_back(guid);
+    for (ObjectGuid const& guid : gone)
+        state.heldBeasts.erase(guid);
+    for (Creature* beast : beasts)
+        if (HeldNow(beast))
+            state.heldBeasts.insert(beast->GetGUID());
 
     if (!state.wave || state.meleeWave == state.wave || beasts.size() < 2 ||
         getMSTimeDiff(state.waveStartMs, now) > MELEE_BEAST_PICK_MS ||
@@ -200,15 +246,21 @@ void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& all)
     if (Creature* melee = beasts.size() > 1 ? LeashedMeleeBeast(state, beasts) : nullptr)
         beasts.erase(std::find(beasts.begin(), beasts.end(), melee));
 
+    std::unordered_map<ObjectGuid, ObjectGuid> wanted;
     std::vector<Player*> ranged;
     for (ObjectGuid const& guid : state.rangedDps)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, guid);
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
+        if (!member || !member->IsAlive() || !IccSameInstance(bot, member))
+            continue;
+
+        auto const stand = state.slot.find(guid);
+        if (stand == state.slot.end() || stand->second != DBS_STAND_STACK)
             ranged.push_back(member);
+        else if (Creature* beast = StackBeast(state, member, all))
+            wanted[guid] = beast->GetGUID();
     }
 
-    std::unordered_map<ObjectGuid, ObjectGuid> wanted;
     if (!beasts.empty())
     {
         std::vector<size_t> const quota = IccBalancedGroupSizes(ranged.size(), beasts.size());

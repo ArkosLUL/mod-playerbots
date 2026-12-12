@@ -46,3 +46,69 @@ stands per tank spot, north then south: 1 (-500.39, 2218.77),
   its wave by ghouls; slot 11 healing and hit by Blood Novas like the others.
 
 **Previous fix verdict.** None: round 1.
+
+## Round 2 (build `f094c7a60`)
+
+**Read.** `w146-deathbringer-saurfang-25n-job1.md` (25N, 30 pulls) and
+`w146-deathbringer-saurfang-25h-job2.md` (25H, 30 pulls); all 60 traces
+through `--guide`, then scratch scripts per failing line (now `--sight`,
+`--beasthits` and the guide rules below); `--marks` on every pull with a
+death.
+
+**Deaths by pull.** 25N, slot 11's holder: iccn2 (3:26), iccn4 (1:56,
+marked), iccn8 (4:10), iccn14 (3:57), iccn17 (4:06), iccn20 (1:22, then the
+next holder marked at 3:12), iccn23 (1:41), iccn26 (1:54), iccn29 (3:56);
+iccn15 the slot 7 paladin, marked (3:19). 25H wipes, each the berserk after
+a marked death on slot 11: icch2 (B, 4:25, an unmarked one at 3:54 first),
+icch3 (C, 2:53), icch13 (A, 3:44), icch17 (B, 2:23), icch23 (B, 3:14),
+icch26 (B, 5:33, an unmarked one at 1:12 first). 25H kills with a death,
+slot 11 unmarked: icch5 (1:01), icch11 (2:32), icch14 (4:20).
+
+**Slot 11 is blind.** By slot, casts aimed at another unit a minute held:
+slot 11 0-0.4 in every pull, the others 16.8 or more; heals taken from
+others: slot 11 median 0.7 a minute, the others 28.6. The door (GO 201825,
+x -469.62) shuts when he reaches his spot, between slot 11 (x -465.35) and
+the raid. A new spot is a plan change and navprobe needs the server:
+question 5.
+
+**Lust never cast (60/60).** Heroism and Bloodlust read as area spells
+(`IsRaidAreaDamage`), so `icc dbs area damage` zeroed them on every non-tank
+shaman. Other ICC bosses lust fine, so the hold is Saurfang's own. Fix: a
+`CastBuffSpellAction` passes unless it summons or hits several targets, so
+Magma Totem, Blade Flurry and Sweeping Strikes stay held; Army stays held by
+its own block.
+
+**Reader rules that were wrong.**
+
+- Demonic Circle: slot warlocks had theirs 80 of 80; stack warlocks never
+  do, since only slot holders kite. The rule now judges slot warlocks only.
+- Control: casts land within 0.45 s of a duty (399 of 402 in 0.3 s); the
+  misses were duties released inside 0.5 s with their need (beast held, on a
+  tank, a ghoul or a pet). Only duties held 0.5 s or cast are judged: 52
+  FAILs to 1.
+- Rune swap: in 10 swaps he was already on the other tank with no taunt.
+  A swap now counts once his target is another tank within 2 s.
+
+**Beast hits, Nova shares, swaps.** Counted and traced to their stands
+(open failures 3, 4, 9); each needs a new assignment or position, so they
+are questions 6-8. Kites, slow beast kills, covers and the single misses
+are not root-caused yet.
+
+**Changes.** `SaurfangMultipliers.cpp` (lust). Reader: `--sight` and
+`--beasthits` sections, an `every slot in sight` guide line, the Circle,
+control and swap rules above, `--summary` as `--marks`; five tests. Shared
+code: none (read `RaidSplash`, `RaidCombatHelpers`).
+
+**Next window should show** (25N and 25H, every pool):
+
+- `lust in Frenzy` passing: Heroism or Bloodlust once he is in Frenzy with
+  no beast up, every pull.
+- `Demonic Circle down`, `stuns and slows on beasts` and `rune swap at
+  once` passing but for the Scent-window swaps; `every slot in sight` still
+  FAIL on slot 11 until question 5 is answered.
+- 25H faster kills than 5:08-5:48, and still every older line passing.
+
+**Previous fix verdict.** Round 1 worked where it could be judged: opening
+25 of 25 parked, Army leads 9.5-10.2 s, Frost Trap and the rogue on every
+wave of all 60, circles down on every slot warlock, Nitro only on kites.
+Kites caught in 10 pulls; Typhoon idle as decided.

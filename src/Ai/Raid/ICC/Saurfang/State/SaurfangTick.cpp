@@ -48,9 +48,10 @@ constexpr uint32 INTRO_CAP_MS = 120000;
 constexpr float FIRST_STEP_REACH = 0.5f;
 
 constexpr uint8 BAIT_SLOTS[] = {7, 6};
-constexpr uint8 HEALER_SLOTS[] = {1, 3, 2, 10, 11};
-constexpr uint8 RANGED_SLOTS[] = {7, 6, 5, 4, 9, 8, 1, 3, 2, 10, 11};
-constexpr uint8 FILL_SLOTS[] = {1, 3, 2, 4, 5, 7, 6, 9, 8, 10, 11};
+constexpr uint8 HEALER_SLOTS[] = {1, 3, 2, 10};
+constexpr uint8 HUNTER_SLOTS[] = {4, 5};
+constexpr uint8 RANGED_SLOTS[] = {7, 6, 5, 4, 9, 8, 1, 3, 2, 10};
+constexpr uint8 FILL_SLOTS[] = {1, 3, 2, 4, 5, 7, 6, 9, 8, 10};
 constexpr size_t NOVA_MIN_TARGETS_10 = 4;
 constexpr size_t NOVA_MIN_TARGETS_25 = 10;
 
@@ -181,7 +182,8 @@ void RefreshRoster(DbsState& state, Player* bot, uint32 now, bool opening)
             !take(HEALER_SLOTS, std::size(HEALER_SLOTS), member))
             spareHealers.push_back(member);
     for (Player* member : openRanged)
-        if (!take(RANGED_SLOTS, std::size(RANGED_SLOTS), member))
+        if (!(member->getClass() == CLASS_HUNTER && take(HUNTER_SLOTS, std::size(HUNTER_SLOTS), member)) &&
+            !take(RANGED_SLOTS, std::size(RANGED_SLOTS), member))
             wanted[member->GetGUID()] = DBS_STAND_STACK;
     for (Player* member : spareHealers)
         if (!take(RANGED_SLOTS, std::size(RANGED_SLOTS), member))

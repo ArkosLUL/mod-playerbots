@@ -29,6 +29,8 @@ constexpr float MARK_HEAL_BELOW = 75.0f;
 constexpr float TANK_EMERGENCY_BELOW = 35.0f;
 constexpr int32 BEACON_REFRESH_MS = 5000;
 constexpr size_t MARK_PLAN[] = {0, 1, 0};
+constexpr float MARK_HEAL_REACH = 40.0f;
+constexpr float MARK_BEACON_REACH = 60.0f;
 
 size_t MarkIndex(DbsState const& state, ObjectGuid guid)
 {
@@ -53,24 +55,34 @@ uint8 MarkHealerRank(Player* member)
     }
 }
 
-Player* PlannedHealer(DbsState const& state, Player* mark, std::vector<Player*> const& healers, float healDistance)
+bool Reaches(Player* healer, Player* mark, size_t carried)
+{
+    float const reach = healer->getClass() == CLASS_PALADIN && !carried ? MARK_BEACON_REACH : MARK_HEAL_REACH;
+    return healer->GetExactDist2d(mark) <= reach && healer->IsWithinLOSInMap(mark);
+}
+
+Player* PlannedHealer(DbsState const& state, Player* mark, std::vector<Player*> const& healers,
+                      std::unordered_map<ObjectGuid, size_t>& load)
 {
     size_t const index = MarkIndex(state, mark->GetGUID());
     Player* healer =
         index < std::size(MARK_PLAN) && MARK_PLAN[index] < healers.size() ? healers[MARK_PLAN[index]] : nullptr;
-    return healer && healer->GetExactDist2d(mark) <= healDistance ? healer : nullptr;
+    return healer && healer != mark && Reaches(healer, mark, load[healer->GetGUID()]) ? healer : nullptr;
 }
 
 Player* LeastLoadedHealer(Player* mark, std::vector<Player*> const& healers,
-                          std::unordered_map<ObjectGuid, size_t>& load, float healDistance)
+                          std::unordered_map<ObjectGuid, size_t>& load)
 {
     Player* best = nullptr;
     bool bestNear = false;
     size_t bestLoad = 0;
     for (Player* healer : healers)
     {
-        bool const inReach = healer->GetExactDist2d(mark) <= healDistance;
+        if (healer == mark)
+            continue;
+
         size_t const carried = load[healer->GetGUID()];
+        bool const inReach = Reaches(healer, mark, carried);
         if (!best || (inReach && !bestNear) || (inReach == bestNear && carried < bestLoad))
         {
             best = healer;
@@ -122,15 +134,14 @@ void UpdateMarks(DbsState& state, std::vector<Player*> const& members)
     for (ObjectGuid const& mark : released)
         state.markHealer.erase(mark);
 
-    float const healDistance = sPlayerbotAIConfig.HealDistance;
     for (Player* mark : marks)
     {
         if (state.markHealer.count(mark->GetGUID()))
             continue;
 
-        Player* best = PlannedHealer(state, mark, healers, healDistance);
+        Player* best = PlannedHealer(state, mark, healers, load);
         if (!best)
-            best = LeastLoadedHealer(mark, healers, load, healDistance);
+            best = LeastLoadedHealer(mark, healers, load);
 
         if (best)
         {
@@ -183,7 +194,7 @@ Player* GetDbsMarkWork(PlayerbotAI* botAI, bool& beacon)
     Player* low = nullptr;
     for (Player* mark : marks)
     {
-        if (mark->GetHealthPct() >= MARK_HEAL_BELOW || bot->GetExactDist2d(mark) > healDistance ||
+        if (mark->GetHealthPct() >= MARK_HEAL_BELOW || bot->GetExactDist2d(mark) > MARK_HEAL_REACH ||
             !bot->IsWithinLOSInMap(mark))
             continue;
 
