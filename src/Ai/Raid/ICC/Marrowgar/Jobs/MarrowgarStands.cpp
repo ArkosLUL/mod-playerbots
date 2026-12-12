@@ -7,6 +7,7 @@
 #include "MarrowgarStands.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -30,7 +31,9 @@ constexpr int32 RECENTRE_LEAD_MS = 5000;
 constexpr float ROUND_CLEAR = 12.0f;
 constexpr float ROUND_RADIUS = 13.5f;
 constexpr float ROUND_STEP = 30.0f * DEG;
+constexpr std::array<float, 3> ROUND_STEPS = {ROUND_STEP, 60.0f * DEG, 90.0f * DEG};
 constexpr float ROUND_SIDE = 45.0f * DEG;
+constexpr float ROUND_FLOOR_TOLERANCE = LM_STAND_PARK;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
 constexpr float TANK_WALK_STEP = 1.0f;
@@ -90,7 +93,7 @@ void StartPull(LmState& state, Player* bot, Position const& from)
     ++state.pulls;
 }
 
-void RoundHim(Player* bot, Creature* boss, StandKind& kind, Position& raw)
+void RoundHim(LmState const& state, Player* bot, Creature* boss, StandKind& kind, Position& raw)
 {
     Position const him = boss->GetPosition();
     Position const from = bot->GetPosition();
@@ -101,7 +104,32 @@ void RoundHim(Player* bot, Creature* boss, StandKind& kind, Position& raw)
         return;
 
     kind = StandKind::Round;
-    raw = Offset(him, mine + std::copysign(std::min(std::fabs(turn), ROUND_STEP), turn), ROUND_RADIUS);
+    Position fallback = Offset(him, mine + std::copysign(std::min(std::fabs(turn), ROUND_STEP), turn), ROUND_RADIUS);
+    bool onFloor = false;
+    for (float const step : ROUND_STEPS)
+    {
+        float const angle = std::min(std::fabs(turn), step);
+        float const radius = ROUND_RADIUS * std::cos(ROUND_STEP / 2.0f) / std::cos(std::max(angle, ROUND_STEP) / 2.0f);
+        Position const point = Offset(him, mine + std::copysign(angle, turn), radius);
+        Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
+        if (floor.GetExactDist2d(point) <= ROUND_FLOOR_TOLERANCE)
+        {
+            if (ClearOf(floor, state.circles, LM_DODGE_TRIGGER + LM_STAND_PARK))
+            {
+                raw = point;
+                return;
+            }
+
+            if (!onFloor)
+                fallback = point;
+            onFloor = true;
+        }
+
+        if (angle < step)
+            break;
+    }
+
+    raw = fallback;
 }
 
 void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, StandKind& kind, Position& raw)
@@ -130,7 +158,7 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
 
     kind = state.pulling ? StandKind::Pull : StandKind::Tank;
     raw = state.pulling ? state.pull : ICC_LM_TANK_SPOT;
-    RoundHim(bot, boss, kind, raw);
+    RoundHim(state, bot, boss, kind, raw);
 }
 
 Position OffTankBeside(LmState const& state, Player* mainTank, uint32 now)

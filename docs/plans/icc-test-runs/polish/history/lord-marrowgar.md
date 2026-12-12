@@ -637,3 +637,70 @@ after a main tank dodge (`--recentre` under 8 yd as Bone Slice resumes); no
 storm with both Divine Hymn and Tranquility (`--covers`); stack inside,
 Deterrence, heroism, soaks and wrath still PASS; kills no slower (25N
 3:01-3:15, 25H 3:55-4:33 on `f6aff54e5`).
+
+## Round 10 (build `2ecfc013c`, decision 135)
+
+**Read:** reports `w148b-lord-marrowgar-25n-job5.md` and `-25h-job6.md` (60
+valid, 30 each); `--guide`, `--slices`, `--brake`, `--recentre`, `--covers`
+and `--stance` on all 60; scratch reads of his victim and both tanks' tracks
+in the first 12 s, the main tank's `lm.stand`/`lm.walk` on the engage, the
+tanks' gap at each Bone Slice opening, every lone swing by its time since
+Bone Slice resumed, non-tanks hit beside a tank, stack inside and frost aura
+ticks, icch9's soaks, and melee Berserk uptime at 25n.
+
+**Deaths:** 25N Bone Slice 4 in 2 pulls (iccn15 two ranged at 0:29 and 1:32;
+iccn26 a healer at 3:08 and the main tank alone at 3:12). 25H Bone Slice 82 in
+7 (wipes icch2 B 32, icch13 A 33, icch20 B 31; icch19 A 5 at 3:08-3:11),
+Bone Storm 13 in 6, Impaled 8 in 3, Coldflame 7 in 5, his melee 1.
+
+**Berserking (decision 135):** at 25n every melee bot but the death knights
+carries Berserk (59620) again, 190 of 190: combat 55.0%, assassination
+48.3%, arms 47.0%, retribution 44.6%, enhancement 52.1% (Berserking, not
+Black Magic), feral 29.6% (33.2% on window 144's build); death knights'
+Unholy Strength 59.3% frost, 66.4% unholy. 25N kills 2:52-3:19, median 3:05
+(3:08 on `f6aff54e5`).
+
+**Previous fix (r9) verdict**, 25N A/B/C, 25H A/B/C: Tricks of the Trade on a
+non-tank 0 of 60 (13 engages of 39 before); swings at a non-tank with every
+tank alive 0; no damage dealer Consecration or Death and Decay before 10.0 s
+(six at 10.0-10.4 s); no melee death at 0:06-0:08 (4 pulls before); back on
+spot 0/0/1, 2/2/0, 5 of 60 (11 of 39), none an engage takeover or a chase
+after a dodge; no storm cast both Divine Hymn and Tranquility. Worked. 25H
+clean 9/8/10.
+
+**Picked:** lone Bone Slice as it resumes (both tanks share every swing).
+The reader's new resume offset counts 50 swings at a tank with the other tank
+past 5 yd in Bone Slice's first 4 s, in 31 of 60 pulls (5/7/3, 4/6/6); 12
+were the first swing at 10.0 s, 9 of them B (icch8 95k and icch20 83k killed
+the warrior; icch5, icch11, icch14 and icch23 took 58-69k). The off-tank's
+stand sat 2 yd beside the main tank's live position (`DesiredStand`,
+`MarrowgarStands.cpp`), relatched past 2 yd, so it chased a walking main
+tank: icch23's bear trailed 8-10 yd from 4.5 s to 10.0 s, every other `icc lm
+move to stand` a `wait`. The engage walk ends on the pull point; the B
+warrior parks there at 9.6-10.4 s, so the trail is still open as Bone Slice
+opens. After a 180 storm the main tank walks 35 yd east and round him back,
+the off-tank 5-14 yd behind (iccn28 1:25-1:29, iccn15 1:32-1:35).
+
+Fix (bug, Marrowgar only): before Bone Slice resumes in a normal phase, an
+off-tank stands beside the main tank's held stand (`tank`, `pull` or `round`
+spot) while the main tank walks to it and that spot is clear of Coldflame
+(`OffTankBeside`); else beside the main tank, as before. A human main tank
+holds no stand, so its off-tank follows it. Not after Bone Slice resumes: a
+`round` stand runs 7 yd ahead of the main tank. Reader: `--slices` prints
+each lone swing's seconds since Bone Slice resumed and counts those in its
+first 4 s, with tests.
+
+Not fixed (root causes in State items 2-10): icch13's stuck main tank needs
+a navprobe; icch2's main tank died to shared swings; inner bots crossing
+tanks that Coldflame held east of him; stack inside on standless walkers;
+frost aura range after storms; icch9's Impaled soak; personal saves offered
+and uncast, unread.
+
+**Shared code touched:** none.
+
+**Next window should show:** `--slices` "in Bone Slice's first 4 s" about
+35 (50 in 31 pulls on `2ecfc013c`, 15 with the main tank parked as it
+resumed); the 10 s swing shared in every pull whose main tank parks by then
+and no main tank dead at 0:10; fewer slice shared and slice clear FAILs;
+back on spot, heroism, soaks, wrath, Deterrence and Tricks still as on
+`2ecfc013c`; kills no slower (25N median 3:05, 25H 4:06).

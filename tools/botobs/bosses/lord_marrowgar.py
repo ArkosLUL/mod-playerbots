@@ -61,8 +61,10 @@ What the generic views miss here:
   10 yd of with Deterrence off cooldown and the hunter off a spike. Storm covers skip a storm with
   none that the pull ended in, or with every cover cast in the pull on cooldown, unless the pull cast
   none. Heroism reads the main tank from the samples either side of the cast, as it walks in.
-  A personal save counts once the bot casts what `icc.personal` offered it, and is wanted only from a
-  bot low off a spike: Impaled stuns, so nothing can be cast on one.
+  A personal save counts once the bot casts what `icc.personal` offered it, or casts one of its own on
+  itself (`unoffered`: a healthstone, Lay on Hands, Enraged Regeneration, ...) from 3 s before the storm
+  until 2 s after it fell low, and is wanted only from a bot low off a spike: Impaled stuns, so nothing
+  can be cast on one.
 - **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
@@ -71,7 +73,9 @@ What the generic views miss here:
   way back to `tank`. It is decided as a normal phase opens, from where he
   stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
   storm. It ends once he stands within 8 yd of his spot or the tank is on the pull point. A pull still
-  open when the swings resume walks the tanks through them.
+  open when the swings resume walks the tanks through them. `stood` adds up the time before Bone
+  Slice resumes that a tank on a `round` stand, not parked, moved under 0.3 yd between samples: a
+  walk round him that Coldflame or the floor's edge held in place.
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
   facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
@@ -139,10 +143,14 @@ BONE_SLICE = frozenset({69055, 70814})
 # keep equal to ICC_LM_BOSS_SPOT, the bots' stands are built round it
 BOSS_SPOT = (-401.37, 2211.14)
 PULL = "pull"
+ROUND = "round"
 WALK = "lm.walk"
 WALK_SHORT_OF = "short"
 WALK_HELD = "held"
+WALK_PARKED = "none"
 WALK_SHORT = (WALK_SHORT_OF, WALK_HELD)
+STILL_YARDS = 0.3
+STILL_GAP_MS = 1000
 SLICE_RADIUS = 5.0
 RESUME_SPAN_MS = 4000
 SWING_GAP_MS = 100
@@ -180,6 +188,13 @@ PERSONAL_SHARE = 0.75
 PERSONAL_LEAD_MS = 3000
 PERSONAL_LATE_MS = 1000
 PERSONAL_CAST_MS = 1000
+PERSONAL_SAVES = frozenset({"Last Stand", "Shield Wall", "Enraged Regeneration", "Divine Protection", "Divine Shield",
+                            "Lay on Hands", "Hand of Protection", "Barkskin", "Frenzied Regeneration",
+                            "Survival Instincts", "Vampiric Blood", "Icebound Fortitude", "Shamanistic Rage", "Evasion",
+                            "Cloak of Shadows", "Deterrence", "Pain Suppression", "Desperate Prayer", "Dispersion",
+                            "Ice Block"})
+HEALTHSTONE = "healthstone"
+PERSONAL_OWN_LATE_MS = 2000
 SLICE_SHARED = 0.9
 STACK_REACH = 8.0
 RECENTRE_LIMIT = 8.0
@@ -390,6 +405,7 @@ class Recentre(NamedTuple):
     swings_in_pull: int
     walks: list[dict[str, int]]
     deaths: int
+    stood: int
 
 
 def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) -> int:
@@ -400,9 +416,11 @@ def recentres(trace: Trace) -> list[Recentre]:
     boss = boss_of(trace)
     if boss is None:
         return []
-    samples = Samples(trace, {boss})
     end = pull_end(trace)
-    pulls = sorted((start, stop, guid) for guid, spans in holder_spans(trace, STAND, end).items()
+    stands = holder_spans(trace, STAND, end)
+    walkers = {guid for guid, spans in stands.items() if any(value == ROUND for value, _, _ in spans)}
+    samples = Samples(trace, {boss} | walkers)
+    pulls = sorted((start, stop, guid) for guid, spans in stands.items()
                    for value, start, stop in spans if value == PULL)
     walked = holder_spans(trace, WALK, end)
     hits = [when for when, _ in swings(trace, boss)]
@@ -411,6 +429,17 @@ def recentres(trace: Trace) -> list[Recentre]:
     def off(when: int) -> float | None:
         row = samples.at(boss, when) or next(iter(samples.rows.get(boss, [])), None)
         return dist2(row[1:3], BOSS_SPOT) if row else None
+
+    def stood(low: int, high: int) -> int:
+        total = 0
+        for guid in walkers:
+            rows = [row for row in samples.rows.get(guid, []) if low <= row[0] < high]
+            for here, there in zip(rows, rows[1:]):
+                if (there[0] - here[0] <= STILL_GAP_MS and dist2(here[1:3], there[1:3]) < STILL_YARDS
+                        and value_at(stands.get(guid, []), here[0]) == ROUND
+                        and value_at(walked.get(guid, []), here[0]) != WALK_PARKED):
+                    total += there[0] - here[0]
+        return total
 
     out = []
     for value, start, stop in phase_steps(trace):
@@ -423,7 +452,8 @@ def recentres(trace: Trace) -> list[Recentre]:
         resume = start + SLICE_DELAY_MS
         during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
         dead = sum(1 for when in died if start <= when < min(stop, start + PHASE_DEATH_SPAN_MS))
-        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks, dead))
+        out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks, dead,
+                            stood(start, min(stop, resume))))
     return out
 
 
@@ -441,17 +471,23 @@ def show_recentre(trace: Trace) -> None:
         return
     late = 0
     print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  {'dead':>4}  pulls")
-    for start, off_start, spans, off_slice, during, walks, dead in rows:
+    for start, off_start, spans, off_slice, during, walks, dead, still in rows:
         late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
         pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
                            + (f" held {walk[WALK_HELD] / 1000:.1f}s" if walk[WALK_HELD] else "")
                            for (low, high), walk in zip(spans, walks)) or "none"
+        if still:
+            pulled += f"; stood {still / 1000:.1f}s"
         at_slice = "-" if off_slice is None else yards(off_slice)
         print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {dead:>4}  {pulled}")
     total = sum(len(row.pulls) for row in rows)
     swung = sum(row.swings_in_pull for row in rows)
     print(f"  {total} pull(s), {late} still open when Bone Slice resumed; {swung} swing(s) landed during a pull")
     print(f"  {sum(row.deaths for row in rows)} death(s) in the first {PHASE_DEATH_SPAN_MS // 1000} s of a phase")
+    worst = max(rows, key=lambda row: row.stood)
+    if worst.stood:
+        print(f"  main tank stood still on a round walk before Bone Slice resumed: "
+              f"{sum(row.stood for row in rows) / 1000:.1f}s, worst {worst.stood / 1000:.1f}s from {clock(worst.start)}")
     if notes(trace, WALK):
         spent = {kind: sum(walk[kind] for row in rows for walk in row.walks) / 1000 for kind in WALK_SHORT}
         print(f"  Coldflame on the pull point: walked short {spent[WALK_SHORT_OF]:.1f}s, "
@@ -1060,12 +1096,23 @@ def guide_covers(trace: Trace) -> GuideLine:
 
 def used_pick(pick: str, cast: str) -> bool:
     pick, cast = pick.lower(), cast.lower()
-    return cast == pick or (pick == "healthstone" and pick in cast)
+    return cast == pick or (pick == HEALTHSTONE and pick in cast)
+
+
+def own_saves(trace: Trace) -> dict[int, list[int]]:
+    saves = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        guid, name = rec.get("s"), trace.spells.get(rec.get("sp"), "")
+        if rec.get("tr") or rec.get("tgt") not in (None, 0, guid):
+            continue
+        if name in PERSONAL_SAVES or HEALTHSTONE in name.lower():
+            saves[guid].append(rec["t"])
+    return saves
 
 
 def guide_personal(trace: Trace) -> GuideLine:
     rule = (f"{PERSONAL_SHARE:.0%} of non-tank bots under {LOW_PCT:g}% in a storm off a spike cast the personal "
-            f"save offered them")
+            f"save offered them or one of their own from the storm until {PERSONAL_OWN_LATE_MS / 1000:g} s after")
     spans = storms(trace)
     if not spans:
         return GuideLine("personal saves", "no Bone Storm", NONE, rule)
@@ -1080,7 +1127,8 @@ def guide_personal(trace: Trace) -> GuideLine:
     casts = collections.defaultdict(list)
     for rec in trace.of("cast"):
         casts[rec.get("s")].append((rec["t"], trace.spells.get(rec.get("sp"), "")))
-    low = offered = used = 0
+    saves = own_saves(trace)
+    low = offered = used = own = 0
     for start, stop in spans:
         for guid, samples in rows.items():
             when = next((t for t, hp in samples
@@ -1091,11 +1139,15 @@ def guide_personal(trace: Trace) -> GuideLine:
             mine = [(t, pick) for t, pick in picks.get(guid, ())
                     if start - PERSONAL_LEAD_MS <= t <= when + PERSONAL_LATE_MS]
             offered += bool(mine)
-            used += any(t <= at <= t + PERSONAL_CAST_MS and used_pick(pick, name)
-                        for t, pick in mine for at, name in casts.get(guid, ()))
+            took = any(t <= at <= t + PERSONAL_CAST_MS and used_pick(pick, name)
+                       for t, pick in mine for at, name in casts.get(guid, ()))
+            cast = took or any(start - PERSONAL_LEAD_MS <= at <= when + PERSONAL_OWN_LATE_MS
+                               for at in saves.get(guid, ()))
+            used += cast
+            own += cast and not took
     if not low:
         return GuideLine("personal saves", f"no bot under {LOW_PCT:g}% in a storm off a spike", NONE, rule)
-    return GuideLine("personal saves", f"{used} of {low} cast, {offered} offered",
+    return GuideLine("personal saves", f"{used} of {low} cast, {offered} offered, {own} unoffered",
                      verdict(used >= PERSONAL_SHARE * low), rule)
 
 
