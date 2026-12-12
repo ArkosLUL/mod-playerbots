@@ -538,10 +538,12 @@ def run_window(args, deps: Deps) -> int:
                 rebuild(args, deps, summary.notes)
                 summary.build_note = "rebuilt for this window"
             container = server.container_id(deps.run)
+            hour, source = server.reset_hour(deps.run)
+            say(deps, f"the server resets instances at {hour:02d}:00 UTC ({source})")
             job_done = (lambda job: reports.start(job, jobs)) if reports else None
             runner = window.Window(jobs, args.max_raids, deps, lambda: read_records(args),
                                    lambda: not container or server.container_id(deps.run) != container, SETTLE_S,
-                                   job_done=job_done, stop_file=stop_file)
+                                   job_done=job_done, stop_file=stop_file, reset_hour=hour)
             runner.run()
         except (Exception, KeyboardInterrupt) as exc:
             summary.stopped = stop_reason(exc, deps)

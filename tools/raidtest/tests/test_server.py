@@ -187,6 +187,24 @@ class DockerTest(TempDir):
         inspect = [command for command, _ in run.calls if "inspect" in command][0]
         self.assertIn("{{.State.StartedAt}}", inspect[-2])
 
+    def test_the_reset_hour_is_the_containers_env_var(self):
+        env = '["PATH=/usr/bin","AC_INSTANCE_RESET_TIME_HOUR=14","AC_RATE_INSTANCE_RESET_TIME=1"]\n'
+        run = FakeRun([(("inspect",), done(stdout=env))])
+        self.assertEqual(server.reset_hour(run), (14, "AC_INSTANCE_RESET_TIME_HOUR=14 in ac-worldserver"))
+        self.assertEqual(run.calls[0][0], ["docker", "inspect", "-f", "{{json .Config.Env}}", "ac-worldserver"])
+
+    def test_the_reset_hour_falls_back_to_the_servers_default(self):
+        unset = FakeRun([(("inspect",), done(stdout='["PATH=/usr/bin"]\n'))])
+        self.assertEqual(server.reset_hour(unset),
+                         (4, "worldserver.conf's default 4, as ac-worldserver has no AC_INSTANCE_RESET_TIME_HOUR"))
+        bad = FakeRun([(("inspect",), done(stdout='["AC_INSTANCE_RESET_TIME_HOUR=noon"]\n'))])
+        self.assertEqual(server.reset_hour(bad)[0], 4)
+        self.assertIn("'noon' is no hour", server.reset_hour(bad)[1])
+        failed = FakeRun([(("inspect",), done(1, stderr="Error: No such object: ac-worldserver\n"))])
+        self.assertEqual(server.reset_hour(failed),
+                         (4, "worldserver.conf's default 4, as docker inspect failed: "
+                             "Error: No such object: ac-worldserver"))
+
     def test_wait_ready_polls_until_the_line(self):
         logs = iter(["starting\n", "loading maps\n", "AzerothCore rev. (worldserver-daemon) ready...\n"])
         run = FakeRun([(("logs",), lambda c, k: done(stdout=next(logs)))])

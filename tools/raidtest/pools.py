@@ -8,7 +8,9 @@ time window keeps apart two runs that got the same instance id at different time
 A pull whose boss engaged before DC's start step never counts, whatever its trace says: DC drops the
 pre-pull refresh then, so the raid goes in on the last pull's mana, cooldowns and Exhaustion. Records
 from before DC's schema 18 don't say how a pull started, so those count as before. A pull cut off by
-`.dc test stop` never counts either: its trace ends in a reset that reads like a finished pull.
+`.dc test stop` never counts either: its trace ends in a reset that reads like a finished pull. Nor does a
+pull whose instance closed mid-pull, as at the server's instance reset: its trace ends `mapgone`, or DC
+disabled the run for "Left the dungeon" with the pull still open. A kill before the close counts.
 """
 from __future__ import annotations
 
@@ -81,14 +83,20 @@ class PullRow:
     dc_outcome: str
     trace: TraceFacts | None
     engaged_first: bool = False
+    left_dungeon: bool = False
 
     @property
     def aborted(self) -> bool:
         return self.dc_outcome == "aborted"
 
+    @property
+    def instance_closed(self) -> bool:
+        outcome = self.trace.outcome if self.trace else ""
+        return outcome != "kill" and (outcome == "mapgone" or self.left_dungeon)
+
     def valid(self, diff_id: int) -> bool:
         return (self.trace is not None and self.trace.valid(diff_id) and not self.engaged_first
-                and not self.aborted)
+                and not self.aborted and not self.instance_closed)
 
 
 def rows_for_run(phase: str, run: dc.Run, corpus: Corpus, built_after_ms: int | None = None) -> list[PullRow]:
@@ -102,9 +110,12 @@ def rows_for_run(phase: str, run: dc.Run, corpus: Corpus, built_after_ms: int | 
         # DC writes endMs 0 for a pull it never closed
         windows = [(pull.start_ms, pull.end_ms or run.ended_ms or pull.start_ms) for pull in run.pulls]
         matched = match_traces(windows, traces, SLACK_MS)
-        return [PullRow(phase, run.pool, run.run_id, index, window, pull.outcome, trace, pull.engaged_first)
+        return [PullRow(phase, run.pool, run.run_id, index, window, pull.outcome, trace, pull.engaged_first,
+                        run.left_dungeon_during(pull))
                 for index, (pull, window, trace) in enumerate(zip(run.pulls, windows, matched), 1)]
-    return [PullRow(phase, run.pool, run.run_id, index, None, "", trace) for index, trace in enumerate(traces, 1)]
+    return [PullRow(phase, run.pool, run.run_id, index, None, "", trace,
+                    left_dungeon=run.left_dungeon and index == len(traces))
+            for index, trace in enumerate(traces, 1)]
 
 
 def _newest_first(facts: list[TraceFacts]) -> list[TraceFacts]:

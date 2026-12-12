@@ -152,6 +152,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(verdict(PullRow("t", "toc1", "", 1, None, "", after, engaged_first=True), "25h", HEAD),
                          "no: the boss engaged before the start step, no refresh")
 
+    def test_a_pull_whose_instance_closed_is_named_unless_it_killed_first(self):
+        after = HEAD + datetime.timedelta(hours=1)
+        mapgone = facts("x", after, outcome="mapgone")
+        reset = facts("x", after, outcome="reset")
+        kill = facts("x", after, outcome="kill")
+        closed = "no: the instance closed mid-pull"
+        self.assertEqual(verdict(PullRow("t", "toc1", "", 1, None, "", mapgone), "25h", HEAD), closed)
+        self.assertEqual(verdict(PullRow("t", "toc1", "", 1, None, "disabled", reset, left_dungeon=True), "25h",
+                                 HEAD), closed)
+        self.assertEqual(verdict(PullRow("t", "toc1", "", 1, None, "disabled", kill, left_dungeon=True), "25h",
+                                 HEAD), "counts")
+        self.assertEqual(verdict(PullRow("t", "toc1", "", 1, None, "", reset), "25h", HEAD), "counts")
+
 
 def died(t_ms: int, mechanic: str, name: str = "Bot") -> DeathRow:
     return DeathRow(t_ms, name, "melee", mechanic)

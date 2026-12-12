@@ -144,6 +144,13 @@ class PairingTest(TraceDir):
         rows = rows_for_run("", run, self.corpus)
         self.assertEqual([(row.trace.path, row.engaged_first) for row in rows], [(first, False), (second, True)])
 
+    def test_a_record_without_a_pull_list_that_left_the_dungeon_marks_its_last_trace(self):
+        first, last = self.trace(31, 7, out="wipe"), self.trace(35, 7, out="reset")
+        run = dc.run_of(record("tr-1", "uld1", 7, 30, 40) | {
+            "result": "disabled", "failReason": "run disabled: Left the dungeon — dungeon clear disabled."})
+        rows = rows_for_run("", run, self.corpus)
+        self.assertEqual([(row.trace.path, row.left_dungeon) for row in rows], [(first, False), (last, True)])
+
     def test_setup_failure_has_no_rows(self):
         self.trace(31, 7)
         self.assertEqual(rows_for_run("", dc.run_of(record("tr-1", "uld1", 0, 30, 40)), self.corpus), [])
@@ -203,6 +210,26 @@ class LedgerTest(TraceDir):
         self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [finished])
         self.assertEqual([row.aborted for row in ledger.rows], [False, True])
         self.assertIn(stopped, [row.trace.path for row in ledger.rows if row.trace])
+
+    def test_a_pull_whose_instance_closed_counts_nowhere(self):
+        left = {"result": "disabled", "failReason": "run disabled: Left the dungeon — dungeon clear disabled."}
+        wiped, cut_reset = self.trace(31, 7, out="wipe"), self.trace(36, 7, out="reset")
+        mapgone = self.trace(41, 8, out="mapgone")
+        killed = self.trace(46, 9)
+        bailed = self.trace(51, 10, out="wipe")
+        base = self.trace(-100, 11, built=-400, out="mapgone")
+        records = [record("tr-1", "uld1", 7, 30, 38, [(31, 32, "wipe"), (36, 37, "disabled")]) | left,
+                   record("tr-2", "uld1", 8, 40, 43, [(41, 42, "wipe")]),
+                   record("tr-3", "uld1", 9, 45, 48, [(46, 47, "disabled")]) | left,
+                   record("tr-4", "uld1", 10, 50, 53, [(51, 52, "disabled")]) |
+                   {"result": "disabled", "failReason": "run disabled: the raid died"},
+                   record("tr-0", "uld1", 11, -101, -90, [(-100, -99, "wipe")])]
+        ledger = self.ledger(records)
+        self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [bailed, killed, wiped])
+        self.assertEqual(ledger.baseline("uld1", HEAD, 3), [])
+        closed = {row.trace.path: row.instance_closed for row in ledger.rows}
+        self.assertEqual(closed, {wiped: False, cut_reset: True, mapgone: True, killed: False, bailed: False,
+                                  base: True})
 
     def test_a_trace_opened_in_another_scenarios_pull_counts_only_without_a_scenario(self):
         stray = self.trace(31.9, 7, length_ms=800, out="reset")

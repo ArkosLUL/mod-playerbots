@@ -95,6 +95,8 @@ def verdict(row: PullRow, diff: str, head_time: datetime.datetime) -> str:
         return "no: the boss engaged before the start step, no refresh"
     if row.aborted:
         return "no: stopped by .dc test stop"
+    if row.instance_closed:
+        return "no: the instance closed mid-pull"
     if facts.warnings:
         return "no: " + ", ".join(kind for kind, _ in facts.warnings)
     if facts.built is None:

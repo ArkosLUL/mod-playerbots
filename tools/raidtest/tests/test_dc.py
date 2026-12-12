@@ -157,6 +157,17 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(run.pulls[0].start, "")
         self.assertFalse(run.pulls[0].engaged_first)
 
+    def test_only_the_pull_open_when_dc_left_the_dungeon_was_cut(self):
+        pulls = [{"n": 1, "startMs": 1000, "endMs": 4000, "outcome": "wipe", "start": "step"},
+                 {"n": 2, "startMs": 5000, "endMs": 9000, "outcome": "disabled", "start": "step"}]
+        left = "run disabled: Left the dungeon — dungeon clear disabled. — killed by Lord Marrowgar"
+        run = dc.run_of(record("tr-1", result="disabled", failReason=left, bossPulls=pulls))
+        self.assertTrue(run.left_dungeon)
+        self.assertEqual([run.left_dungeon_during(pull) for pull in run.pulls], [False, True])
+        other = dc.run_of(record("tr-2", result="disabled", failReason="run disabled: the raid died", bossPulls=pulls))
+        self.assertFalse(other.left_dungeon)
+        self.assertEqual([other.left_dungeon_during(pull) for pull in other.pulls], [False, False])
+
     def test_pool_fields(self):
         run = dc.run_of(record("tr-1", pool="uld2", mapId=603, instanceId=41, difficulty="25n", pullCap=2,
                                poolMembers=["Ashtank", "Brightmend"], bossPulls=[]))
