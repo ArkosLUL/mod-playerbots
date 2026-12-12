@@ -422,6 +422,8 @@ void UpdateSpot(PpState& st, Creature* boss, uint32 now)
         st.spotPos = SpotPos(next);
         st.tankStand = TankStandFor(st.spotPos, next == PP_SPOT_P3_WAIT ? ICC_PP_TABLE : boss->GetPosition(), boss);
     }
+    else if (next != PP_SPOT_P3_WAIT && !st.passive && boss->GetExactDist2d(st.spotPos) > RING_REHOLD)
+        st.tankStand = TankStandFor(st.spotPos, boss->GetPosition(), boss);
 
     st.spot = next;
 }

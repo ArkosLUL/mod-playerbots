@@ -15,8 +15,11 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 namespace IccPutricide
 {
@@ -25,6 +28,8 @@ namespace
 constexpr float ERUPTION_COVER_SECONDS = 3.0f;
 constexpr int32 ERUPTION_SEARCH_MS = 1000;
 constexpr float GUARDIAN_REACH = 26.0f;
+constexpr float INSTANT_ERUPTION_REACH = 15.0f;
+constexpr uint32 INSTANT_ERUPTION_SHARE = 3;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr uint8 P3_COVER_STACKS = 3;
 constexpr uint8 P3_TURN = 4;
@@ -111,8 +116,32 @@ Player* FindMember(std::vector<Player*> const& members, ObjectGuid guid)
 struct Eruption
 {
     ObjectGuid ooze;
-    Player* victim = nullptr;
+    ObjectGuid victim;
+    Unit* anchor = nullptr;
 };
+
+float AdhesiveCastLeft(Creature* ooze)
+{
+    Spell* cast = ooze->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!cast || cast->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, ooze))
+        return -1.0f;
+
+    return std::max(0, cast->GetCastTimeRemaining()) / 1000.0f;
+}
+
+bool RaidOn(Creature* ooze, std::vector<Player*> const& members)
+{
+    uint32 alive = 0;
+    uint32 close = 0;
+    for (Player* member : members)
+        if (member->IsAlive())
+        {
+            ++alive;
+            close += member->GetExactDist2d(ooze) <= INSTANT_ERUPTION_REACH;
+        }
+
+    return alive && close * INSTANT_ERUPTION_SHARE >= alive;
+}
 
 Eruption NextEruption(PpState const& st, Creature* boss, std::vector<Player*> const& members)
 {
@@ -121,22 +150,41 @@ Eruption NextEruption(PpState const& st, Creature* boss, std::vector<Player*> co
     int32 const guardedMs = GuardianLeftMs(members);
     for (Add const& add : st.oozes)
     {
-        Player* victim = add.victim.IsEmpty() ? nullptr : FindMember(members, add.victim);
-        Creature* ooze = victim && victim->IsAlive() ? boss->GetMap()->GetCreature(add.guid) : nullptr;
+        Creature* ooze = boss->GetMap()->GetCreature(add.guid);
         if (!ooze || !ooze->IsAlive())
             continue;
 
-        float const speed = ooze->GetSpeed(ooze->IsWalking() ? MOVE_WALK : MOVE_RUN);
-        float const eta = speed > 0.0f ? ooze->GetExactDist2d(victim) / speed : 0.0f;
-        if (eta > ERUPTION_COVER_SECONDS || (next.victim && eta >= soonest))
-            continue;
+        float eta = 0.0f;
+        Unit* anchor = nullptr;
+        if (add.victim.IsEmpty())
+        {
+            eta = AdhesiveCastLeft(ooze);
+            if (eta < 0.0f || !RaidOn(ooze, members))
+                continue;
 
-        bool const dealtFor = st.coveredOoze == add.guid && st.coveredVictim == victim->GetGUID();
-        if (dealtFor || guardedMs >= static_cast<int32>(eta * 1000.0f) + ERUPTION_SEARCH_MS)
+            anchor = ooze;
+        }
+        else
+        {
+            Player* victim = FindMember(members, add.victim);
+            if (!victim || !victim->IsAlive())
+                continue;
+
+            float const speed = ooze->GetSpeed(ooze->IsWalking() ? MOVE_WALK : MOVE_RUN);
+            eta = speed > 0.0f ? ooze->GetExactDist2d(victim) / speed : 0.0f;
+            if (st.coveredOoze == add.guid && st.coveredVictim == add.victim)
+                continue;
+
+            anchor = victim;
+        }
+
+        if (eta > ERUPTION_COVER_SECONDS || (next.anchor && eta >= soonest) ||
+            guardedMs >= static_cast<int32>(eta * 1000.0f) + ERUPTION_SEARCH_MS)
             continue;
 
         next.ooze = add.guid;
-        next.victim = victim;
+        next.victim = add.victim;
+        next.anchor = anchor;
         soonest = eta;
     }
 
@@ -152,7 +200,7 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
     uint32 const heldSpell = holderAI ? RaidCoverSpellId(holderAI, held) : 0;
     if (heldSpell && holder->GetSpellHistory()->HasCooldown(heldSpell))
     {
-        if (st.coverVictim.IsEmpty())
+        if (st.coverOoze.IsEmpty())
             ++st.p3Covers;
         else
         {
@@ -165,7 +213,7 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
     }
 
     Eruption const next = NextEruption(st, boss, members);
-    Player* due = next.victim;
+    Unit* due = next.anchor;
     RaidCover want = RaidCover::None;
     if (due)
         want = RaidCover::DivineSacrifice;
@@ -179,7 +227,7 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
     }
 
     ObjectGuid const forOoze = due ? next.ooze : ObjectGuid::Empty;
-    ObjectGuid const forVictim = due ? due->GetGUID() : ObjectGuid::Empty;
+    ObjectGuid const forVictim = due ? next.victim : ObjectGuid::Empty;
     auto const usable = [due](Player* member, RaidCover cover)
     { return Ready(member, cover) && (!due || member->GetExactDist2d(due) <= GUARDIAN_REACH); };
 

@@ -96,9 +96,12 @@ What the generic views miss here:
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
   hunter fails only with no Feign Death in the 30 s before it; a rooted mage bot fails only when its
   stackers' centre stood over 20 yd off in the snapshot before the adhesive and it cast no Blink in the 15 s
-  before or during the root. Covers read the Divine Guardian aura and the
-  paladins' casts, Nitro Boosts its speed aura against the bot's last accepted walk, the phase 3 wait his
-  snapshot before his first phase 3 swing.
+  before or during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
+  bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
+  driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
+  pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
+  `--chases` reads it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase
+  3 wait his snapshot before his first phase 3 swing.
 """
 from __future__ import annotations
 
@@ -184,8 +187,12 @@ DIVINE_SACRIFICE = (64205,)
 AURA_MASTERY = (31821,)
 SOULSTONE = (20707, 20762, 20763, 20764, 20765, 27239, 47883)
 NITRO = 54861
-NITRO_WALKS = ("kite", "stack")
+NITRO_WALKS = ("kite",)
 NITRO_SLACK_MS = 500
+KITE_SAFE_STACKS = 2
+SACRIFICE_COOLDOWN_MS = 120000
+GUARDIAN_REACH_YD = 26.0
+SACRIFICE_MIN_PCT = 50
 ROOM_CENTRE = (4356.64, 3211.78)
 TABLE = (4356.19, 3262.90)
 GATE_HOLDS = ("1", "2")
@@ -206,7 +213,6 @@ ROUTE_STEPS = (1, 2, 3)
 WALL_YD = 24.0
 WALL_SHARE_PCT = 50
 P3_WAIT_YD = 60.0
-ERUPTION_COVER_PCT = 50
 P3_COVER_STACKS = 3
 PET_SHARE_PCT = 50
 ROUTE_SLACK_MS = 500
@@ -1108,13 +1114,16 @@ def guide_ride(trace: Trace) -> tuple[str, str]:
     rides = ride_rows(trace)
     if not rides:
         return "FAIL", "never ridden"
-    start, stop = min(ride["start"] for ride in rides), p1_p2_end(trace)
+    start, third = min(ride["start"] for ride in rides), p1_p2_end(trace)
+    pickups = [rec["t"] for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")) == "exit" and rec["t"] > start]
+    stop = min([third, *pickups])
     ridden = sum(max(0, min(ride["stop"], stop) - max(ride["start"], start)) for ride in rides)
     share = 100 * ridden // max(stop - start, 1)
     spits = collections.Counter(trace.entries.get(target) for _, target, _ in spit_rows(trace))
     good = start <= FIRST_RIDE_MS and share >= RIDE_SHARE_PCT
+    until = "phase 3" if stop == third else f"the pickup exit at {clock(stop)}"
     return ("pass" if good else "FAIL"), \
-        (f"first ride at {clock(start)}, ridden {share}% of the {clock(stop - start)} from it to phase 3; "
+        (f"first ride at {clock(start)}, ridden {share}% of the {clock(stop - start)} from it to {until}; "
          f"spits on oozes {spits[VOLATILE_OOZE]}, clouds {spits[GAS_CLOUD]}")
 
 
@@ -1273,17 +1282,47 @@ def guide_p3_wait(trace: Trace) -> tuple[str, str]:
         f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table"
 
 
+def guardian_paladins(trace: Trace) -> set[int]:
+    givers = {rec.get("s") for rec in trace.of("aura") if rec.get("sp") in DIVINE_GUARDIAN and not rec.get("r")}
+    dealt = {rec["g"] for rec in notes(trace, "pp.cover") if str(rec.get("txt", "")) == "2"}
+    return bot_class(trace, CLASS_PALADIN) & (givers | dealt)
+
+
+def sacrifice_ready(trace: Trace, paladin: int, when: int, victim: int, seen: dict, casts: list, drivers: list) -> bool:
+    row = seen.get(paladin)
+    if not row or len(row) <= HEALTH or row[HEALTH] < SACRIFICE_MIN_PCT or victim not in seen:
+        return False
+    if any(value == str(paladin) and start <= when < stop for value, start, stop in drivers):
+        return False
+    if any(caster == paladin and when - SACRIFICE_COOLDOWN_MS < at <= when for at, caster in casts):
+        return False
+    return math.dist(row[1:3], seen[victim][1:3]) <= GUARDIAN_REACH_YD
+
+
 def guide_eruption_cover(trace: Trace) -> tuple[str, str]:
-    if not bot_class(trace, CLASS_PALADIN):
-        return "n/a", "no paladin bot"
     eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION]
     if not eruptions:
         return "n/a", "no Ooze Eruption"
+    paladins = guardian_paladins(trace)
+    if not paladins:
+        return "n/a", "no paladin bot with Divine Guardian seen"
     guards = aura_windows(trace, DIVINE_GUARDIAN)
-    covered = sum(1 for burst in eruptions if any(row["start"] <= burst["when"] <= row["stop"] for row in guards))
-    share = 100 * covered // len(eruptions)
-    return ("pass" if share >= ERUPTION_COVER_PCT else "FAIL"), \
-        f"{covered} of {len(eruptions)} eruption(s) under Divine Guardian"
+    casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") in DIVINE_SACRIFICE]
+    drivers = latch_spans(trace, "pp.driver", icc.pull_end(trace))
+    at = rows_before(trace)
+    covered = bare = 0
+    for burst in eruptions:
+        if any(row["start"] <= burst["when"] <= row["stop"] for row in guards):
+            covered += 1
+            continue
+        if burst["on"] is None:
+            continue
+        seen = at(burst["when"] - 1)
+        bare += any(sacrifice_ready(trace, paladin, burst["when"], burst["on"][0], seen, casts, drivers)
+                    for paladin in paladins)
+    return ("pass" if not bare else "FAIL"), \
+        (f"{covered} of {len(eruptions)} eruption(s) under Divine Guardian, {bare} bare with a Divine Sacrifice "
+         f"ready within {GUARDIAN_REACH_YD:.0f} yd")
 
 
 def guide_p3_covers(trace: Trace) -> tuple[str, str]:
@@ -1345,6 +1384,16 @@ def guide_nitro(trace: Trace) -> tuple[str, str]:
         kinds[last[-1] if last and last[-1] in NITRO_WALKS else "other"] += 1
     shown = ", ".join(f"{kind} {kinds[kind]}" for kind in (*NITRO_WALKS, "other") if kinds[kind])
     return ("pass" if not kinds["other"] else "FAIL"), f"{len(uses)} use(s): {shown}"
+
+
+def guide_kites(trace: Trace) -> tuple[str, str]:
+    chases = chase_rows(trace)
+    if not chases:
+        return "n/a", "no Gaseous Bloat landed"
+    caught = [chase for chase in chases if chase["end"] == "caught" and chase["stacks"] > KITE_SAFE_STACKS]
+    shown = "; ".join(f"{clock(chase['start'])} at {chase['stacks']}, {chase['killed']} died" for chase in caught)
+    return ("pass" if not caught else "FAIL"), \
+        f"{len(caught)} of {len(chases)} chase(s) caught above {KITE_SAFE_STACKS} stacks" + (f": {shown}" if shown else "")
 
 
 def guide_soulstone(trace: Trace) -> tuple[str, str]:
@@ -1467,8 +1516,9 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 80% and 35%", guide_gate),
-    ("abomination rides", f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3",
-     guide_ride),
+    ("abomination rides",
+     f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
+    ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
     ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
@@ -1477,12 +1527,13 @@ GUIDE = (
      guide_wall_drag),
     ("phase 3 far from the table", f"his first phase 3 swing {P3_WAIT_YD:.0f}+ yd from his table", guide_p3_wait),
     ("phase 3 counterclockwise", "starts opposite his table, every move counterclockwise", guide_route),
-    ("Divine Sacrifice on eruptions", f"{ERUPTION_COVER_PCT}%+ of eruptions under Divine Guardian",
+    ("Divine Sacrifice on eruptions",
+     f"no eruption bare while a Divine Guardian paladin bot within {GUARDIAN_REACH_YD:.0f} yd had it ready",
      guide_eruption_cover),
     ("phase 3 covers in turn", f"a cover cast once his plague reaches {P3_COVER_STACKS} stacks", guide_p3_covers),
     ("plague holders healed", "no Mutated Plague holding ends in a death", guide_holder_heal),
     ("pets share the eruption", f"pets sent on {PET_SHARE_PCT}%+ of erupting oozes", guide_pets),
-    ("Nitro on kites and stacks", "every Nitro Boosts use on a kite or a stack walk", guide_nitro),
+    ("Nitro on kites", "every Nitro Boosts use on a kite", guide_nitro),
     ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
     ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
     ("Blink toward the stack", f"no rooted mage bot over {BLINK_RANGE_YD} yd off its stack keeps Blink free",

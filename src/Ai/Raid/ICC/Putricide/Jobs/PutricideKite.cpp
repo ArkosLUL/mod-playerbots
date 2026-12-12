@@ -16,8 +16,6 @@
 #include "PlayerbotAI.h"
 #include "PutricideDodge.h"
 #include "PutricideState.h"
-#include "SpellAuras.h"
-#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -33,8 +31,6 @@ constexpr float KITE_CONTINUITY = 0.3f;
 constexpr int KITE_TURNS_DEG[] = {0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 120, -120};
 constexpr float KITE_KEEP_DOT = -0.2f;
 
-constexpr float KITE_NITRO_GAP = 15.0f;
-
 bool LegCrosses(std::vector<Hazard> const& hazards, Position const& from, Position const& to, float margin)
 {
     return std::any_of(hazards.begin(), hazards.end(),
@@ -44,29 +40,6 @@ bool LegCrosses(std::vector<Hazard> const& hazards, Position const& from, Positi
                                   SegmentCrossesCircle(from, to, {hazard.at, hazard.radius + margin});
                        });
 }
-
-void KiteHazards(PpState const& st, Creature* boss, std::vector<Hazard>& hazards)
-{
-    FloorHazards(st, getMSTime(), hazards);
-    if (boss)
-        hazards.push_back({boss->GetPosition(), MeleeRange(boss), "boss", false});
-}
-}
-
-bool PpKiteWantsNitro(PlayerbotAI* botAI)
-{
-    PpState const* st = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
-    if (!cloud || bot->GetExactDist2d(cloud) > KITE_NITRO_GAP)
-        return false;
-
-    Aura const* slow = cloud->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_REGURGITATED_OOZE, cloud));
-    for (Add const& add : st->clouds)
-        if (add.guid == cloud->GetGUID())
-            return !CloudSlowCovers(add, slow);
-
-    return true;
 }
 
 bool IsPpKiter(PlayerbotAI* botAI)
@@ -77,8 +50,7 @@ bool IsPpKiter(PlayerbotAI* botAI)
 
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
 {
-    Creature* boss = nullptr;
-    PpState const* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
     if (!cloud)
@@ -104,7 +76,7 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
         last = dir->second;
 
     std::vector<Hazard> hazards;
-    KiteHazards(*st, boss, hazards);
+    FloorHazards(*st, getMSTime(), hazards);
 
     float const cx = ICC_PP_CENTER.GetPositionX();
     float const cy = ICC_PP_CENTER.GetPositionY();
@@ -160,15 +132,14 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
 
 bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
 {
-    Creature* boss = nullptr;
-    PpState const* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
     if (!cloud)
         return false;
 
     std::vector<Hazard> hazards;
-    KiteHazards(*st, boss, hazards);
+    FloorHazards(*st, getMSTime(), hazards);
     if (Covered(hazards, spot, 0.0f))
         return false;
 

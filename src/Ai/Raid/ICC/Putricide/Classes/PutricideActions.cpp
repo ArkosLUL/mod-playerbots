@@ -51,7 +51,6 @@ constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
 constexpr float MISSILE_MIN_DIST = 5.0f;
 constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
-constexpr float STACK_NITRO_FROM = 15.0f;
 
 uint32 SpitRecoveryMs(Unit* abo, Unit* target, uint32 spitId)
 {
@@ -254,9 +253,7 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
-    if (PpKiteWantsNitro(botAI))
-        EncounterHelpers::UseNitroBoosts(bot);
-
+    EncounterHelpers::UseNitroBoosts(bot);
     if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
     {
         NoteDerived(bot, "pp.kite", "locked");
@@ -298,13 +295,7 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
             return true;
 
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
-        return false;
-
-    if (bot->GetExactDist2d(spot) >= STACK_NITRO_FROM)
-        EncounterHelpers::UseNitroBoosts(bot);
-
-    return true;
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
 }
 
 bool IccPutricideAbominationAction::Execute(Event /*event*/)

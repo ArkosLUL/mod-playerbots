@@ -767,3 +767,86 @@ and taunt DR makes a share cost two taunts. Recommended: keep tank holds of
 first: needs a Putricide heal pick like Blood-Queen's mirror tank (decision
 55), since decisions 45 and 58 keep the shared pick unchanged. Recommended:
 build it only if the window shows tank deaths in P3.
+
+## Round 10 (build `f1cd37a61`)
+
+**Read:** window reports `w144-professor-putricide-25n-job9.md` and
+`-25h-job10.md`, the window's `--guide` tally, `--summary` of 631_236
+(25N kill) and 631_339 (25H); decisions 74-76, 108-110, 114, 122.
+
+**Deaths by mechanic per pull:** 25N kills lose 0-4 (a P3 tank to his
+melee, a Transformation or Bloat death); wipes are an Expunged Gas catch at
+1:25-7:00 (pulls 1, 2, 4, 5, 6, 9, 10: 13-24 each), an eruption chain
+(pull 3: 23), a Mutated Plague spiral (pull 15: 19), or P3 tank deaths and
+the berserk at 9:15-10:40 (his melee 19-30 each in 12 pulls). 25H: a median
+pull loses about 8 each to Expunged Gas and the Eruption and 5 to
+Transformation, wiping at 2:20-4:28.
+
+**Picked:** the round's decisions, no other failure. Checks first:
+
+- 108: the adhesive's root has mechanic 0 (aura 26), so Blink's stun-and-
+  root immunity (aura 77, purge by mechanic, `SpellInfo.cpp:1940`) leaves
+  it; `Spell::CheckCast` tests a root only for charge, leap back and jumps
+  (:6460, :6863, :6876), and Demonic Circle 48020 moves in its aura handler
+  (`spell_warlock.cpp:929`). Both move the victim, rooted still: nothing
+  built (question b).
+- 110: the eruption is `SRC_AREA_ENEMY`, 10 yd, split over every unit hit
+  (`SpellEffects.cpp:345`); pets carry Avoidance 32233/65220 (-90%). Traces
+  imply 1-13 non-player sharers already (25H 631_339: 21 players hit, 32-34
+  units; 25N 631_236: 13 and 17). Built.
+
+**Fix** (one code path at 10/25, normal/heroic, with or without a human):
+
+- 74 `pp.cover`: Divine Sacrifice from a Divine Guardian paladin within 26
+  yd of the victim when the ooze is due within 3 s; P3 from 3 stacks, 3
+  Divine Sacrifices to 1 Aura Mastery (Shadow aura holder). The class nodes
+  blocked; the ICC resist aura's Shadow row wants Aura Mastery.
+- 75 `Playerbots.IccPutricideSoulstone` (default 0): a warlock bot within
+  28 yd soulstones a heroic Unbound Plague carrier, which then keeps clear
+  (`stoned`) and gets no receiver.
+- 76 `pp.healfirst`: healers heal the lowest Mutated Plague holder under
+  medium health first, at most 2 other heals in flight.
+- 109/122: opening spot 20 on a 31 yd wall ring (18-33) until the first
+  puddles land, those kept as the reserve (`draw` past 10 yd, 5 under 45
+  energy); P1-P2 spot 18 on the wall, moving along it; P3 waits on 30
+  opposite his table with the last tank (`pp.waiter`), the brake on its
+  threat, then the 16 yd ring from 16.
+- 110 `pp.pet`: hunter and warlock pets, not the imp, on the chasing ooze.
+- 114: Nitro only on a kite with its cloud within 15 yd unslowed, and on
+  stack walks of 15 yd or more (a median 5 a pull spent on every kite leg).
+- Shared, additive: the Putricide row in `ICCSeams.cpp`, the setting in
+  `PlayerbotAIConfig.h/.cpp` and `conf/playerbots.conf.dist`.
+- Reader: `--guide` lines for the wall puddles, wall drag, P3 wait, route
+  from 30, eruption covers, P3 covers, holder heals, pets, Nitro and
+  soulstones, each tested.
+
+**New coordinates** (navprobe before the merge): wall spots k = 18..33 at
+(4356.64 + 31 cos θ, 3211.78 + 31 sin θ, 389.40), θ = 22.5 (k - 18) deg:
+18 (4387.64, 3211.78) home, 20 (4378.56, 3233.70) opening, 30 (4356.64,
+3180.78) P3 wait; holder stands to about 41 yd off the centre, on 30 about
+(4356.6, 3171.5).
+
+**Next window should show:** the new `--guide` lines passing; 25H eruption
+deaths (254) and 25N P3 tank deaths down; no Mutated Plague holding ending
+in a death; Transformation watched with the reserve eaten last; Nitro
+uses only on kites and stacks.
+
+**Verdict on round guide:** see Fixes.
+
+**Questions.** (a) Decision 75 names Mutated Plague, but every guide's
+soulstone way is for heroic Unbound Plague, and a Mutated Plague holder's
+death heals him like an expiry. Built for Unbound Plague behind the setting
+(default off). Recommended: keep it so, and turn the setting on for one
+25H window. (b) Blink and Demonic Circle move the rooted victim with the
+root on, so they can't free it, only move the eruption. Recommended: blink
+the victim toward the stack group's side, so fewer stackers walk; else drop
+108.
+
+**Answers** (2026-12-12): both as recommended. (a) The setting goes on for
+one 25H window (decision 129). (b) Built on Custom after the merge
+(decision 130): `icc putricide victim blink` (emergency, under Feign Death)
+blinks a rooted mage bot 20 yd toward its stackers' centre when that is
+over 20 yd off and the landing is clear of hazards; a rooted warlock bot
+teleports to its Demonic Circle when the circle is 10 yd or more nearer
+that centre and clear. Reader: `--guide` line "Blink toward the stack",
+tested.
