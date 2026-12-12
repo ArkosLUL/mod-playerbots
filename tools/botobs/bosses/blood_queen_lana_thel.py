@@ -104,15 +104,17 @@ What the generic views miss here:
   one, `bql.bite` picks on an immune player, the first Bloodlust or Heroism against each Whirl's let-go,
   the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
-  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more with the next
-  Whirl closer than their shortest cooldown, and Swarming Shadows ticks on a bot in the 10 s after its
-  own trail. Lust and saved buttons count only Whirls cast before her Berserk. `pact cover` counts
-  Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and those cast at the
-  last Whirl before Berserk; `first vampire` compares the last Misdirection on a player who is no tank
-  before her first bite (the 70867 row) with the player she bit and that player's damage rank;
-  `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the
-  8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from the main tank, `pact` a Pact
-  member, `other`.
+  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lower
+  of the snapshots either side of the cast, which hold the hits that pushed the button) with the next
+  Whirl closer than their shortest cooldown (a player's own casts closer together than it show a talent
+  or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
+  its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before her
+  Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
+  its end, and those cast at the last Whirl before Berserk; `first vampire` compares the last
+  Misdirection on a player who is no tank before her first bite (the 70867 row) with the player she bit
+  and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
+  `keeper` the ward keeper in the 8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from
+  the main tank, `pact` a Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the top
@@ -425,6 +427,12 @@ def sampled_at(samples: tuple[list[int], list[dict[int, float]]], when: int) -> 
     times, rows = samples
     index = bisect.bisect_right(times, when) - 1
     return rows[index] if index >= 0 else {}
+
+
+def lowest_around(samples: tuple[list[int], list[dict[int, float]]], guid: int, when: int) -> float | None:
+    times, rows = samples
+    after = bisect.bisect_right(times, when)
+    return min((row[guid] for row in rows[max(after - 1, 0):after + 1] if guid in row), default=None)
 
 
 def damage_rank(trace: Trace, dealt: dict[int, float], vampires: dict[int, list[tuple[int, int]]],
@@ -1379,7 +1387,8 @@ def bot_bites(trace: Trace) -> list[dict]:
 
 
 def guide_bite_timing(trace: Trace) -> tuple[int, int]:
-    spreads = air_spreads(trace)
+    berserk = berserk_at(trace)
+    spreads = [(start, stop) for start, stop in air_spreads(trace) if berserk is None or start < berserk]
     landed = [row["stop"] for row in bot_bites(trace) if row["outcome"] == "bit"]
     return sum(any(start <= when <= stop for start, stop in spreads) for when in landed), len(landed)
 
@@ -1460,6 +1469,14 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
     planned = [row["start"] for row in whirls_before_berserk(trace)]
     health = column_samples(trace, HP_COLUMN)
     trails = aura_windows(trace, SWARMING_SHADOWS)
+    casts: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") in SAVED_COOLDOWN_MS:
+            casts[(rec.get("s"), rec["sp"])].append(rec["t"])
+    cooldown = {}
+    for key, times in casts.items():
+        times.sort()
+        cooldown[key] = min([SAVED_COOLDOWN_MS[key[1]]] + [b - a for a, b in zip(times, times[1:])])
     out = []
     for rec in trace.of("cast"):
         spell, guid, when = rec.get("sp"), rec.get("s"), rec["t"]
@@ -1470,9 +1487,9 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
         if any(player == guid and start - GUARD_LEAD_MS <= when <= stop for player, start, stop in trails):
             continue
         upcoming = [start for start in planned if start > when]
-        if not upcoming or upcoming[0] - when >= SAVED_COOLDOWN_MS[spell] - SAVED_SLACK_MS:
+        if not upcoming or upcoming[0] - when >= cooldown[(guid, spell)] - SAVED_SLACK_MS:
             continue
-        hp = sampled_at(health, when).get(guid)
+        hp = lowest_around(health, guid, when)
         if hp is not None and hp < LAST_RESORT_PCT:
             continue
         out.append((when, guid, spell))
@@ -1593,7 +1610,7 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
     rows = []
     inside, landed = guide_bite_timing(trace)
     rows.append(("bite timing", "n/a" if not landed else "PASS" if inside == 0 else "FAIL",
-                 f"{inside} of {landed} bot bite(s) landed in an air spread", "0"))
+                 f"{inside} of {landed} bot bite(s) landed in an air spread before Berserk", "0"))
 
     holds = guide_bite_holds(trace)
     if holds is None:

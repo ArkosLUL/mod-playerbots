@@ -116,10 +116,11 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
 - **Redirects** (`icc bql redirect`): bot hunters and rogues cast Misdirection or Tricks of the Trade on
   the roster's main tank, human or bot, on cooldown all fight, a rogue only within 20 yd. The generic
   redirect nodes are blocked, and the brake never holds the cast. Until a vampire exists, the
-  lowest-guid hunter bot knowing Misdirection casts nothing before 8 s, then its Misdirection on the
-  planned first vampire (`bql.firstvampire`): the player with the most damage done on her, latched while
-  it fits, never that hunter, her victim, a tank, a `bql.tank` role, a healer, a vampire, a mind control
-  or a shadows carrier. No 10-man design has a hunter, so there nobody does it.
+  lowest-guid hunter bot knowing Misdirection casts nothing before 8 s, the ICC opener redirect
+  blocked too, then its Misdirection on the planned first vampire (`bql.firstvampire`): the player
+  with the most damage done on her, latched while it fits, never that hunter, her victim, a tank, a
+  `bql.tank` role, a healer, a vampire, a mind control or a shadows carrier. No 10-man design has a
+  hunter, so there nobody does it.
 - **Bites** (`bql.bite`): each frenzied bot is handed the damage dealer with the most damage done on
   her this pull (pets and charms counted, `IccBqlDamageScript`), nearest on a tie, then the nearest tank
   she isn't on or damage-dealer mirror, then the nearest healer, who gains nothing from it, never her
@@ -134,7 +135,8 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   from her walk) it holds if it can wait the spread out (`1`). On the ground (`2`) it holds if a bite
   now would start the pair's next Frenzy, an Essence later (75 s, 25-man 60 s), between 2 s before the
   next spread before Berserk and the spread's end less the Frenzy plus 4.5 s, too early for the pair to
-  wait it out, and its latest bite would start it after that.
+  wait it out, and its latest bite would start it after that. Once let go with a target, no ground hold
+  returns in that Frenzy: one returning mid-walk let a 25H Frenzy run out.
 - **Mind control** (`bql.cc`, `bql.kill`): each Uncontrollable Frenzy victim gets the nearest bot that
   can land a CC now (Polymorph, Cyclone, Hex, Repentance or Hammer of Justice, Blind, Death Coil, Scatter
   Shot: known, off cooldown, in its form, short of DR immunity, not immune, in range); it recasts
@@ -188,8 +190,10 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   landing 850 ms after its tick, plus Shroud's ticks, heroic Presence counted; a bot due to bite skips
   it), class cover nodes held while a Whirl before Berserk is ahead. Where the shared pick presses
   nothing (only for a bot the hit leaves under 25%), every bot that is no tank by role or `bql.tank`,
-  mind controlled or channelling presses its own from 1 s before a bolt lands: a paladin no vampire
-  Divine Shield, else the weakest class row that outlasts the Whirl (`NextMagicDefensive`). Its
+  mind controlled or channelling presses its own from 1 s before the first bolt lands: a paladin no
+  vampire Divine Shield, else the weakest class row that outlasts the Whirl (`NextMagicDefensive`). Such
+  a paladin holds Avenging Wrath, which locks Divine Shield and Divine Protection for 30 s, while the
+  next Whirl before Berserk is under 30 s off and one of them would be ready by it. Its
   Barkskin, Anti-Magic Shell, Icebound Fortitude, Cloak of Shadows and Divine Protection class nodes
   are held at 25% health or more while a Whirl before Berserk is ahead and the button would not be back
   10 s after her next walk starts (at once from the Whirl cast). A dealt cover not back by the next
@@ -231,11 +235,12 @@ Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenz
 its bite moves and attacks only for it, a shadows carrier only on its lane; Pact members and stand
 holders keep attacks and resurrect reach only, stand holders the keeper's walk too (every healer node
 covers the tank spot and her), the main tank and mirror on their stands, any role, attacks only; held
-at the opening, attacks and shadow dodges only, Charge and Blink blocked; spell movers, avoid aoe (it
-flees a shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic redirects,
-Death Grip (it shares her taunt DR and drags her off the tank spot), tank caster form, the class
-Innervates (self or any healer), the mirror healer's class Beacon of Light, the class Fear Ward on the
-main tank and its Divine Shield (on the ground and once her Whirl starts) blocked.
+at the opening, attacks and shadow dodges only, Charge and Blink blocked; Charge while she is off the
+ground (a bite target's Feral Charge took it up to her, out of its biter's reach), spell movers,
+avoid aoe (it flees a shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic
+redirects, Death Grip (it shares her taunt DR and drags her off the tank spot), tank caster form,
+the class Innervates (self or any healer), the mirror healer's class Beacon of Light, the class Fear
+Ward on the main tank and its Divine Shield (on the ground and once her Whirl starts) blocked.
 
 ## Decisions
 
@@ -272,7 +277,8 @@ main tank and its Divine Shield (on the ground and once her Whirl starts) blocke
   dealer her first vampire (the ICC answers), as Essence doubles most what it deals: on `f1cd37a61`
   every Misdirection went on the main tank at 0:00, and she bit the #1-#8 by damage done at 15 s, mostly
   #2-#3. It waits for 8 s, when damage done has begun to rank, and its 4 s redirect still ends before
-  the bite.
+  the bite. The ICC opener redirect waits too: on `f094c7a60` it spent that Misdirection on the main
+  tank at 0:00.2 in all 60 pulls.
 - The mind-controlled vampire is controlled while any bot can, so area damage near it is held; a
   player's skull on it still wins. Warlocks use Death Coil: the vampire is immune to fear. One nobody
   can control is killed, after Wowhead, by the damage dealers that are no vampire: its health makes the
@@ -332,7 +338,9 @@ main tank and its Divine Shield (on the ground and once her Whirl starts) blocke
   Divine Shield (video guide): on `6e62e1cd2` 1-6 of 8-9 such 25-man bots had one up at the first
   Whirl, the rest only under the 25% floor, and druids spent Barkskin on cooldown, 5-8 casts a pull too
   close to a Whirl to be back. Forbearance (2 min) leaves a 25-man paladin Divine Shield or Divine
-  Protection for one of the two Whirls 103 s apart.
+  Protection for one of the two Whirls 103 s apart. Avenging Wrath waits for that Whirl: on `f094c7a60`
+  it comes back about 2:06, and 73 of 77 retribution paladins without a button at a Whirl had cast it
+  in the 31 s before.
 - Lust waits for the last Whirl before Berserk (the video's sheet, about 4:30): at 25 the peak came
   after it anyway (4:27-4:40 on `6e62e1cd2`), at 10 the peak of 8 can fall on the second Whirl.
 - The sheet's spread rings, Pact marker 10 yd north of the centre, class bite order and clock-timed
@@ -378,6 +386,11 @@ not cheats.
 - On 25-man the ground nodes run short with more than 20 casters and healers; the rest hold no stand.
 - A pair whose bite target stands over 2 s away can still bite inside a spread after a ground hold
   (`--guide` bite timing).
+- A biter mid-cast when its hold lets go (a hunter's Steady Shot) walks late while its target walks
+  back to its stand: one 25H mind control on `f094c7a60` (`--guide` bite hold).
+- A carrier whose trail ends under the first Incite Terror (2:09) stands feared in it, dodging nothing
+  (`bql.dodge` `blocked`): 3-10 ticks in 4 of the 5 `--guide` walk back FAILs on `f094c7a60`, which
+  also took 3-11 at trails ending 2:57-2:59 and 4:40.
 - The first vampire is planned on 8 s of damage done, before every caster's opening has landed.
 - A paladin holding Aura Mastery counts for no Divine Sacrifice at the Whirls, so its Divine Sacrifice
   goes at a Pact even where a Whirl that finds its Aura Mastery cooling would have taken it.
@@ -430,30 +443,34 @@ she struck the raid fell under the main tank's Divine Shield (22 in 9 25H pulls 
 at 5:00, her health then a median A 19.8%, B 22.5%, C 24.5% (21-23% before), at Berserk 5.5%, 8.2%,
 9.6%; no 10-man jobs. There the 25H mirror lived to Berserk (median deaths 5:30-5:34, from 3:27-5:25),
 bites went to a median #2 by damage done, and every redirect went on the main tank near the 30 s cap.
+On `f094c7a60`, which took an upstream merge: 25N clean A 8, B 6, C 7, every miss at Berserk (wipes
+at 5:57-5:58 with her at 0.6-5.2%, kills past 5:30 with 2-27 deaths), median pull 5:30 (5:24 before);
+25H 1 kill of 30 (A, 5:30, clean), the rest wipes at Berserk, her health at 5:00 a median A 25.3%, B
+23.2%, C 24.7%, at Berserk 11.1%, 9.4%, 11.2%. There Pact cover covered 2-4 of 10 Pacts with the last
+Whirl's covers kept, Nitro Boosts went only on their walks, and the ICC opener redirect still spent the
+first-vampire Misdirection at 0:00.2.
 
-**Open**, ranked (deaths on `f1cd37a61`, 25N / 25H; 10H on `6e62e1cd2`):
+**Open**, ranked (deaths on `f094c7a60`, 25N / 25H; 10H on `6e62e1cd2`):
 
-1. Damage: the 25H raid lives to Berserk and wipes there, her 5.5-9.6% short (medians above), so
-   Shroud of Sorrow (54 / 795, 10H 130) kills only after it. `--pace` judges it; the first-vampire
-   Misdirection since.
-2. Blood Mirror (6 / 33, 10H 57) and her melee (25H 23, 10H 41): at Berserk now; a 25N B mirror died
-   at 0:06 once.
-3. Swarming Shadows (2 / 19, 10H 32): at 25H mostly 3:54-3:58, feared players running into trails on
-   the lanes after the second fear, 8 of 50 second-fear carriers unwarded; at 10H the first fear
-   catches a carrier with no guard, and the lone priest keeps no ward. Keeper Nitro Boosts since.
-4. Twilight Bloodbolt: 25H Splash 20 (12 pulls, median 2:34), regular 2 / 8.
+1. Damage: the raid lives to Berserk and wipes there, 25H her 9.4-11.2% short (medians above), so
+   Shroud of Sorrow (215 / 781, 10H 130) kills only after it; 25N misses its rule there too. `--pace`
+   judges it; the merge's slower kills are studied apart, the first-vampire Misdirection fixed since.
+2. Blood Mirror (11 / 33, 10H 57) and her melee (14 / 16, 10H 41): at Berserk.
+3. Swarming Shadows (3 / 10, 10H 32): 25H median 4:39; at 10H the first fear catches a carrier with no
+   guard, and the lone priest keeps no ward.
+4. Twilight Bloodbolt: 25H Splash 25 (11 pulls, median 2:34), regular 2 / 13.
 5. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
-   `6e1e78f04`, 1 on `f1cd37a61`): an enhancement shaman's Feral Spirit summoned on the floor below the
-   dais edge, a feared hunter pet off the bowl.
+   `6e1e78f04`, 1 on `f1cd37a61`, none on `f094c7a60`): an enhancement shaman's Feral Spirit summoned
+   on the floor below the dais edge, a feared hunter pet off the bowl.
 
-**Next pulls should show:** `--guide` `pact cover` PASS, at 25 about three Pacts covered and the last
-Whirl before Berserk still with Aura Mastery and Divine Sacrifice (on `f1cd37a61` 0-2 of 10 Pacts,
-FAIL 59 of 60), `--covers` the Whirls as before; `first vampire` PASS, the Misdirection on the
-`bql.firstvampire` player and her bite on it, ranked #1 (none on a damage dealer, bites on #1-#8);
-`nitro` PASS, no use outside a bite, keeper, mirror or Pact walk; `--fear` fewer unwarded second-fear
-carriers (8 of 50) and 25H shadows deaths (19); `--mirror` no re-link at a landing; `--pace` her health
-at Berserk lower (medians above), more 25H kills; 25N still 8 of 10 clean per design, kills no later
-(median 5:14). Still: `--mirrorheal` the `bql.mirrorhealer` healer's casts in the
+**Next pulls should show:** `--guide` `first vampire` PASS, the Misdirection at about 8 s on the
+`bql.firstvampire` player and her bite on it (0 of 60 on `f094c7a60`); `whirl personals` PASS, a
+paladin's Divine Shield up at the first Whirl and its Avenging Wrath after it (25N A 7, B 4, C 4; 25H
+A 7, B 3, C 3 of 10); `bite hold` no mind control, no Feral Charge onto her aloft (25H A 7 of 10);
+`--pace` her health at Berserk lower (medians above), more 25H kills; 25N back to 8 of 10 clean per
+design once the merge's slower kills are answered. Still: `pact cover` and `nitro` PASS; `--fear`
+fewer unwarded second-fear carriers (8 of 50 on `f1cd37a61`); `--mirror` no re-link at a landing;
+`--mirrorheal` the `bql.mirrorhealer` healer's casts in the
 mirror's last 10 s mostly on it, a paladin's beacon mostly on the main tank; `--collisions` fewer
 colliding heals (a 25H pull 26%, 87 of 337, with 135 `bql.healskip` handoffs); `--redirects` every
 cast on the main tank near the 30 s cap but the first vampire's; `--covers` no raid cooldown outside a
@@ -467,9 +484,8 @@ mirror); `--targets` `brake` on the mirror until 15 s and rarely after; `--pact`
 `spot 1`, Pacts under 6 s; `--shadows` every trail on a lane, no `--spread` node lost to a shadow;
 `--spread` every caster and healer on a ground node; `--fear` freeing most of each Incite Terror early,
 a guarded carrier `not feared`; `--cc` a kill only once CC runs out. The other `--guide` lines PASS
-(their PASS counts of 30 per raid on `f1cd37a61`, Whirls after Berserk left out): bite timing (25N 28, 25H 25 of 29), bite hold, bites on immune players, lust (25N 30, 25H
-28 of 29), whirl personals (25N A 5, B 6, C 2; 25H A 9, B 5, C 1), saved buttons (25N A 7, B 9, C 4;
-25H A 10, B 9, C 8), walk back.
+(on `f094c7a60` bite timing, saved buttons and lust all 60, bites on immune players 59 of 59, walk
+back 25N 26, 25H 29 of 30).
 
 ## What a trace answers
 
@@ -528,11 +544,13 @@ or Blood Mirror), `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and h
 those cast outside a Whirl), `--cheats`, `--guide` (per video guide tactic `PASS`, `FAIL` or `n/a` against
 the threshold it prints: bot bites landing in an air spread, `bql.bitehold` holds and a mind control
 after one, picks on an immune player, the first lust against each Whirl's let-go, the eligible bots
-with a personal button up at each Whirl, saved buttons spent with a Whirl closer than their shortest
-cooldown, these two over Whirls cast before Berserk only; shadow ticks in the 10 s after a bot's own
-trail; Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before to their end, `bql.pactcover`
-deals and the covers at the last Whirl before Berserk; the last Misdirection on a player who is no tank
-before her first bite against the player she bit and its damage rank, `bql.firstvampire`; each Nitro
-Boosts 54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror` over 15 yd from the
-main tank, `pact`, `other`).
+with a personal button up at each Whirl, saved buttons spent at 25% health or more (the lower
+snapshot either side of the cast) with a Whirl closer than their shortest cooldown (a player's own
+shorter cast gap counts: a feral druid's 48 s Barkskin), bite timing, lust and saved buttons over
+spreads and Whirls before Berserk only; shadow ticks in the 10 s after a bot's own trail; Pacts
+with Aura Mastery or Divine Sacrifice cast from 6 s before to their end, `bql.pactcover` deals and
+the covers at the last Whirl before Berserk; the last Misdirection on a player who is no tank before
+her first bite against the player she bit and its damage rank, `bql.firstvampire`; each Nitro Boosts
+54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror` over 15 yd from the main
+tank, `pact`, `other`).
 `--summary` is `--pace`, `--mirror` and `--whirl`.

@@ -7,6 +7,7 @@
 #include "BloodQueenBites.h"
 
 #include <algorithm>
+#include <iterator>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -145,9 +146,16 @@ void UpdateBiteHold(BqlState& st, Player* bot, Player* biter, Creature* queen, u
 {
     auto const itr = st.bite.find(biter->GetGUID());
     Player* target = itr != st.bite.end() ? ObjectAccessor::GetPlayer(*bot, itr->second) : nullptr;
-    BiteHold const hold = target ? HoldFor(st, biter, target, queen, now) : BiteHold::None;
+    BiteHold hold = target ? HoldFor(st, biter, target, queen, now) : BiteHold::None;
+    if (hold == BiteHold::Chain && st.biteChainOff.count(biter->GetGUID()))
+        hold = BiteHold::None;
+
     if (hold == BiteHold::None)
+    {
         st.biteHold.erase(biter->GetGUID());
+        if (target)
+            st.biteChainOff.insert(biter->GetGUID());
+    }
     else
         st.biteHold[biter->GetGUID()] = static_cast<uint8>(hold);
 }
@@ -239,6 +247,9 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
 
     for (ObjectGuid const& guid : released)
         st.biteHold.erase(guid);
+
+    for (auto itr = st.biteChainOff.begin(); itr != st.biteChainOff.end();)
+        itr = biterByGuid.count(*itr) ? std::next(itr) : st.biteChainOff.erase(itr);
 
     uint32 const now = getMSTime();
     for (Player* biter : biters)

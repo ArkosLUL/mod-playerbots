@@ -96,6 +96,12 @@ IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss)
 
 bool IsBqlLive(PlayerbotAI* botAI) { return GetBqlQueen(botAI) != nullptr; }
 
+bool IsBqlQueenOffGround(PlayerbotAI* botAI)
+{
+    Creature* queen = GetBqlQueen(botAI);
+    return queen && PhaseOf(queen) != IccBqlPhase::Ground;
+}
+
 Creature* GetBqlQueen(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

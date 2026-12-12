@@ -22,6 +22,7 @@ char const* GetBqlTankStance(PlayerbotAI* botAI);
 bool IsBqlOpeningHold(PlayerbotAI* botAI);
 bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI);
 bool IsBqlRedirecter(PlayerbotAI* botAI);
+bool IsBqlFirstVampireHunter(PlayerbotAI* botAI);
 Player* GetBqlRedirectTank(PlayerbotAI* botAI);
 bool IsBqlRedirectDue(PlayerbotAI* botAI);
 }

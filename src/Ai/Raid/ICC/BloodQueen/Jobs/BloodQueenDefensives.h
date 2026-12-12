@@ -27,6 +27,7 @@ bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetBqlWhirlCover(PlayerbotAI* botAI);
 RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI);
 bool IsBqlClassCoverHeld(PlayerbotAI* botAI);
+bool IsBqlWrathHeld(PlayerbotAI* botAI);
 bool IsBqlPersonalSaved(PlayerbotAI* botAI, uint32 spellId);
 template <uint32 SpellId>
 bool IsBqlPersonalHeld(PlayerbotAI* botAI)
