@@ -52,8 +52,9 @@ What the generic views miss here:
   add whose Vampiric Might a bot is to purge or steal. `--kicks` counts the bolts up to the first tank
   death: on a tank, landed (a bolt hit from that adherent within the cast and 1.5 s after), kicked (a class
   interrupt cast on it inside the cast), under a duty, and kicked by the duty's holder. Its wasted kicks are
-  class interrupts on her or an add casting nothing they stop (her Shadow Bolt has no interrupt flag; a
-  fanatic has no kickable cast), up to the same cut: each one is a kick on cooldown when a bolt comes.
+  class interrupts on her outside a Frostbolt or on an add outside a Deathchill Bolt or Blast (her Shadow
+  Bolt has no interrupt flag, a fanatic no kickable cast, and Curse of Torpor is decursed), up to the same
+  cut: each one is a kick on cooldown when a bolt comes.
 - **`ldw.defensive` is the ladder's answer when a tank asked for a button**: the cast name, `covered`
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
@@ -997,8 +998,6 @@ def show_cc(trace: Trace) -> None:
 
 
 def wasted_kicks(trace: Trace) -> dict[str, collections.Counter]:
-    """Class interrupts cast up to the first tank death on her or an add casting nothing they stop: her outside a
-    Frostbolt, an adherent outside its Deathchill Bolt or Blast, any fanatic. Per target kind, counted by spell."""
     bosses = boss_guids(trace)
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
     tank_death = first_tank_death(trace)
@@ -1035,7 +1034,7 @@ def show_kicks(trace: Trace) -> None:
     tank_death = first_tank_death(trace)
     until = f"the first tank death at {clock(tank_death)}" if tank_death else f"the end at {clock(report['cut'])}"
     wasted = wasted_kicks(trace)
-    print(f"WASTED KICKS (on nothing they stop, until {until})")
+    print(f"WASTED KICKS (outside a Frostbolt or Deathchill cast, until {until})")
     for kind, label in (("her", "on her"), ("adds", "on adds")):
         spells = ", ".join(f"{spell} {count}" for spell, count in sorted(wasted[kind].items()))
         print(f"  {label}: {sum(wasted[kind].values())}" + (f" ({spells})" if spells else ""))

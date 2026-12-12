@@ -220,10 +220,11 @@ Bolt 27, her melee 25, Frostbolt Volley 22, Death and Decay 16.
   fire on her Shadow Bolt, which can't be kicked: up to the first tank death
   615 on her in 25H phase 1 (Wind Shear 385, Spell Lock 138, Shield Bash 46,
   Mind Freeze 45), 1930 at 25N; 259 of 265 kicked Shadow Bolts landed (first
-  10 25N pulls); 260 (25N 221) more on adds casting nothing. Of 144 unkicked
-  25H bolts, 85 had a kicker in reach whose kick was cooling down from her, as
-  had 17 of 29 Blasts; all 28 landed Blasts had no duty, nobody free with a
-  ready kick in reach.
+  10 25N pulls); 260 (25N 221) more on adds: 108 (56) in a Curse of Torpor,
+  118 (121) in Dark Transformation or Empowerment, 35 (39) in nothing. Of 144
+  unkicked 25H bolts, 85 had a kicker in reach whose kick was cooling down
+  from her, as had 17 of 29 Blasts; all 28 landed Blasts had no duty, nobody
+  free with a ready kick in reach.
 - Reanimated adds 25H 30: 0-4 of a pull's 2-9 died within 20 s, adherents a
   median 15-53 s. Decision 152 built.
 - Generic Polymorph: 1430 casts on adds before the first tank death at 25H, no
@@ -246,7 +247,8 @@ cooldowns 5 (all B) and center 5, not reached.
   `DeathwhisperKite.cpp:33`).
 - `IccLadyDeathwhisperKickHoldMultiplier` (`DeathwhisperMultipliers.cpp:74`,
   `LdwKickWasted` in `DeathwhisperInterrupts.cpp:184`): a class interrupt on
-  her or an add casting nothing kickable, or a spell one on a shrouded
+  her outside a Frostbolt or an add outside a Deathchill Bolt or Blast (Curse
+  of Torpor too, decursed per decision 98), or a spell one on a shrouded
   adherent, scores 0.
 - Block `lady deathwhisper add polymorph` (`DeathwhisperDefinition.cpp:115`).
 - Decision 152, heroic: `IdleSpotRisen` (`DeathwhisperTargets.cpp:327`), a
@@ -258,11 +260,12 @@ cooldowns 5 (all B) and center 5, not reached.
 
 **Next window should show** (baseline `5d8570dba`): wasted kicks near 0 (25H
 615 on her and 260 on adds, 25N 1930 and 221), Deathchill Blast and Bolt FAILs
-down (25H 17 and 12, 25N 3); Deformed kills before the first tank death near
-0 (25H 14 in 9 pulls, 25N 13 in 7) and the kite FAIL down (25H 20, 25N 7), the
-Deformed still dying (casters on it); `risen` picks at 25H and reanimated adds
-FAIL below 30; no generic Polymorph on an add (1430); 25N still clean 10/10/10
-with the break near 2:50.
+down (25H 17 and 12, 25N 3), Curse of Torpor landing more (whole pulls 25H
+519, 25N 37) with decurse keeping up; Deformed kills before the first tank
+death near 0 (25H 14 in 9 pulls, 25N 13 in 7) and the kite FAIL down (25H 20,
+25N 7), the Deformed still dying (casters on it); `risen` picks at 25H and
+reanimated adds FAIL below 30; no generic Polymorph on an add (1430); 25N
+still clean 10/10/10 with the break near 2:50.
 
 **Previous fix verdict (Round 12)**, FAIL A/B/C:
 
