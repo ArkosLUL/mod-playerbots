@@ -937,6 +937,16 @@ class Setup(unittest.TestCase):
         self.assertIn("charges while kiting: 1 (charge 1)", out)
         self.assertIn("0:31.000  Bulwark  kite 10.0 s  1 swing(s)  1 charge(s)", out)
 
+    def test_kite_span_ends_at_its_tanks_death(self):
+        extra = [{"t": 35000, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 0, "a": 60000, "ok": 1},
+                 {"t": 35004, "e": "death", "g": BULWARK, "killer": FANATIC}]
+        trace = load(setup_pull() + extra)
+        out = printed(ldw.show_kite, trace)
+        self.assertIn("1 Deformed, ldw.kite held 4 s over 1 span(s)", out)
+        self.assertIn("0:31.000  Bulwark  kite 4.0 s  1 swing(s)  dead", out)
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(trace)}
+        self.assertEqual(rows["Deformed Fanatic kited"], ("FAIL", "2 killed by 1 Deformed, ldw.kite held 4 s"))
+
 
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):

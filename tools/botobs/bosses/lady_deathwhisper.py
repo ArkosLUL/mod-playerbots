@@ -81,6 +81,7 @@ What the generic views miss here:
 - **`--kite` counts a Deformed Fanatic's melee from its Dark Transformation cast**, split by whether the
   victim held `ldw.kite` `1` then, and the charges (Charge, Intercept, Feral Charge) a tank used while
   holding it; an `act` row repeats once per 10 s at most, so two of one tank's charges inside 10 s count once.
+  A dead tank writes no `ldw.kite` `0`, so its span ends at its death, in `--guide` too.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -1155,10 +1156,21 @@ def show_shades(trace: Trace) -> None:
         print(f"  ... {len(blasts) - BLASTS_SHOWN} more")
 
 
+def kite_spans(trace: Trace) -> list[tuple[int, int, int]]:
+    deaths = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec.get("g")].append(rec["t"])
+    spans = []
+    for guid, rows in holder_spans(trace, KITE, pull_end(trace)).items():
+        for value, start, stop in rows:
+            if value == "1":
+                spans.append((start, min([stop] + [when for when in deaths[guid] if start <= when < stop]), guid))
+    return sorted(spans)
+
+
 def kite_watch(trace: Trace) -> dict:
     born = {rec.get("s"): rec["t"] for rec in trace.of("cast") if rec.get("sp") == DARK_TRANSFORMATION}
-    spans = sorted((start, stop, guid) for guid, rows in holder_spans(trace, KITE, pull_end(trace)).items()
-                   for value, start, stop in rows if value == "1")
+    spans = kite_spans(trace)
 
     def kiting(guid, when: int) -> bool:
         return any(holder == guid and start <= when < stop for start, stop, holder in spans)
@@ -1712,8 +1724,7 @@ def guide_deformed(trace: Trace) -> tuple[str, str]:
         return "n/a", "no Deformed Fanatic"
     kills = sum(1 for rec in trace.of("dmg")
                 if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0)
-    kited = sum(stop - start for spans in holder_spans(trace, KITE, pull_end(trace)).values()
-                for value, start, stop in spans if value == "1")
+    kited = sum(stop - start for start, stop, _ in kite_spans(trace))
     return verdict(kills == 0), f"{kills} killed by {len(born)} Deformed, {KITE} held {kited / 1000:.0f} s"
 
 

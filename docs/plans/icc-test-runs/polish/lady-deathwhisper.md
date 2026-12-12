@@ -73,7 +73,8 @@ rule missed (B), 6 pulls meeting her berserk under the R11 hold; pull median
    R12 (built in R9): a third pick still failing makes it stuck.
 4. Deathchill Blast kicked: 25H 17 (7/6/4), 25N 1.
 5. Deathchill Bolts kicked: 25H 14 (2/6/6), 25N 4 (0/2/2).
-6. No dominated player dies: 25N 10 (0/5/5), 25H 3 (2/0/1). R12 picked it.
+6. No dominated player dies: 25N 10 (0/5/5), 25H 3 (2/0/1). R12 blocked the
+   generic pick; splash and pets killed most victims, still open.
 7. 25N berserk: 6 pulls (iccn24, 14, 29, 8, 18 wipes, iccn5 a 32-death kill),
    breaking at 8:10-9:50; the hold's, reverted in R12.
 8. 25N: two tanks share her 5 (2/1/2), push 5 (2/1/2; 25H 1), takeover
@@ -234,7 +235,10 @@ action (62) above the trap (61.5).
 - Dominated deaths, 25N 10, 25H 3. The generic `attack enemy player` (55)
   fired in 28 of 30 25N pulls (193 act rows) and all 30 25H (289): iccn14's
   Icnoai killed the dominated Icnoak with 28.8k. It was the only generic
-  picker on a victim.
+  picker on a victim. Review: a damage dealer had picked the victim with it
+  before 6 of the 17 25N dominated deaths; splash (Consecration, Blade Flurry,
+  Death and Decay, Starfall, Seed of Corruption) and pets killed the other 11,
+  and all 3 at 25H (Consecration, Hurricane, Mind Sear, Volley, Seed), open.
 
 Not picked: reanimated adds (question 1), 25H Deathchill Blast 17 and Bolt
 kicks 14, 25H Frost Trap 3.
@@ -249,17 +253,18 @@ kicks 14, 25H Frost Trap 3.
   `LdwKitesDeformed`).
 - Block `lady deathwhisper dominated players`: `attack enemy player`, every
   role, while the fight is live.
-- Reader: `--kite` (each `ldw.kite` span, the Deformed's melee on a kiting
-  tank, another tank or others, charges while kiting), 1 test; `hold` marked
+- Reader: `--kite` (each `ldw.kite` span up to its tank's death, the
+  Deformed's melee on a kiting tank, another tank or others, charges while
+  kiting), 2 tests; `hold` marked
   `f12edcb70` only. Shared code: none.
 
 **Next window should show** (baseline `f12edcb70`): 25N breaking near 2:59
 again, no berserk pull (6) and the done rule met; no `ldw.target` `hold`; the
 Frost Trap passing at 25N (FAIL 29); the Deformed kite lower (25H 26, 25N 12),
 `--kite` with no charges while kiting (25H 20, 25N 13) and fewer kiting tanks
-dead (25H 24, 25N 1); dominated deaths lower (25N 10, 25H 3) with no
-`attack enemy player` act rows; R11's gains holding (walks kept 73 and 68,
-shades FAIL 2, corners and platform 0).
+dead (25H 24, 25N 1); 25N dominated deaths lower (10; 25H's 3 were splash)
+with no `attack enemy player` act rows; R11's gains holding (walks kept 73
+and 68, shades FAIL 2, corners and platform 0).
 
 **Previous fix verdict (Round 11)**, pass/FAIL A, B, C:
 
