@@ -13,6 +13,8 @@
 
 namespace IccValithria
 {
+Creature* ChasingZombie(VdState const& st, Player* bot);
+bool ReachesPortal(VdState const& st, Player* bot, Creature* zombie, Creature* portal);
 bool Kiting(VdState const& st, Player* bot);
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members);
 bool IsVdKiting(PlayerbotAI* botAI);

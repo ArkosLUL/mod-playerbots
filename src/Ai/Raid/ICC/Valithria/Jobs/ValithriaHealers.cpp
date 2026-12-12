@@ -208,6 +208,42 @@ void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members
         st.claimSpot.erase(guid);
     }
 
+    auto const taken = [&st](Creature* portal)
+    {
+        for (auto const& [guid, spot] : st.claimSpot)
+            if (portal->GetExactDist2d(spot) <= PORTAL_AT)
+                return true;
+
+        return false;
+    };
+
+    std::vector<Player*> chased;
+    for (Player* member : members)
+        if (st.claimSpot.count(member->GetGUID()) && !Dreaming(member) && ChasingZombie(st, member))
+            chased.push_back(member);
+    std::sort(chased.begin(), chased.end(), IccGuidLess());
+
+    std::vector<Creature*> const open = Resolve(bot, st.portals);
+    for (Player* healer : chased)
+    {
+        Creature* zombie = ChasingZombie(st, healer);
+        Creature* claimed = ClaimedOpenPortal(st, healer);
+        if (!claimed || ReachesPortal(st, healer, zombie, claimed))
+            continue;
+
+        Creature* best = nullptr;
+        for (Creature* portal : open)
+            if (!taken(portal) && ReachesPortal(st, healer, zombie, portal) &&
+                (!best || healer->GetExactDist2d(portal) < healer->GetExactDist2d(best)))
+                best = portal;
+
+        if (best)
+        {
+            st.portalClaim[healer->GetGUID()] = best->GetGUID();
+            st.claimSpot[healer->GetGUID()] = best->GetPosition();
+        }
+    }
+
     std::vector<Player*> healers;
     for (Player* member : members)
     {
@@ -221,23 +257,14 @@ void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members
     std::sort(healers.begin(), healers.end(), IccGuidLess());
 
     std::vector<Creature*> spots = Resolve(bot, st.preEffects);
-    for (Creature* portal : Resolve(bot, st.portals))
-        spots.push_back(portal);
+    spots.insert(spots.end(), open.begin(), open.end());
 
     for (Player* healer : healers)
     {
         Creature* best = nullptr;
         for (Creature* portal : spots)
-        {
-            bool taken = false;
-            for (auto const& [guid, spot] : st.claimSpot)
-                taken = taken || portal->GetExactDist2d(spot) <= PORTAL_AT;
-            if (taken)
-                continue;
-
-            if (!best || healer->GetExactDist2d(portal) < healer->GetExactDist2d(best))
+            if (!taken(portal) && (!best || healer->GetExactDist2d(portal) < healer->GetExactDist2d(best)))
                 best = portal;
-        }
 
         if (!best)
             break;

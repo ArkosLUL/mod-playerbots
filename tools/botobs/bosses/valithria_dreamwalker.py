@@ -13,7 +13,7 @@
     valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
-    valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her
+    valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her; their meets
     valithria_dreamwalker.py <file> --lives    per add kind, its life, melee kills, the killers' age, targeting, adds ahead
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
@@ -81,7 +81,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   sampling slack).
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
-  takes a suppresser's last sample as its death. `--lives` reads every add kind the same way, and
+  takes a suppresser's last sample as its death; it is met at the first sample a melee bot of its half
+  (where it was first sampled) targets it. `--lives` reads every add kind the same way, and
   takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
   where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
@@ -150,6 +151,7 @@ GUT_SPRAY = {70633, 71283, 72025, 72026}
 SPRAY_CORE_YD = 2.5
 HER_AT = (4203.65, 2483.89)
 ADD_REACH = 50.0
+MELEE_SUPPRESSER_REACH = 80.0
 TANK_LOOKBACK_MS = 5000
 TANK_HEAL_MS = 15000
 SUMMARY = ("health", "chase", "tanks")
@@ -180,7 +182,7 @@ NITRO_USE = 55004
 NITRO_CHASE_MS = 1000
 NITRO_SAVE_MS = 20000
 NITRO_COOLDOWN_MS = 180000
-NITRO_CLOSE_YD = 13.0
+NITRO_CLOSE_YD = 14.0
 DREAM_FULL_MS = 19000
 AURA_MASTERY = 31821
 FROST_NOVA = {122, 865, 6131, 10230, 27088, 42917}
@@ -612,6 +614,27 @@ def suppressers(trace: Trace) -> dict:
             "channelling": sum(minute[2] for minute in sums.values()) / total if total else None}
 
 
+def suppresser_meets(trace: Trace) -> list[dict]:
+    """Per suppresser sampled alive, by its first live sample (`first`, its half `side` from there): `met`
+    and `yards`, the first sample a melee bot of its half targeted it and its yards from her then, and
+    `channel` and `hp`, its first sample channelling Suppression and its health then; None when never."""
+    melee = {guid for guid, role in trace.roles.items() if role == "melee"} - trace.humans
+    sides = bot_sides(trace)
+    found: dict[int, dict] = {}
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if trace.entries.get(guid) != SUPPRESSER or not alive(row):
+                continue
+            entry = found.setdefault(guid, {"first": when, "side": side_of_y(row[2]), "met": None, "yards": None,
+                                            "channel": None, "hp": None})
+            if entry["met"] is None and any(bot in rows and alive(rows[bot]) and rows[bot][7] == guid and
+                                            side_at(sides.get(bot, []), when) == entry["side"] for bot in melee):
+                entry["met"], entry["yards"] = when, her_dist(row)
+            if entry["channel"] is None and len(row) > 10 and row[10] == SUPPRESSION:
+                entry["channel"], entry["hp"] = when, row[5]
+    return sorted(found.values(), key=lambda entry: entry["first"])
+
+
 def show_suppressers(trace: Trace) -> None:
     if refuse(trace, "SUPPRESSERS"):
         return
@@ -623,7 +646,18 @@ def show_suppressers(trace: Trace) -> None:
     gone = [last - first for first, last in rows["lives"] if end - last > SAMPLE_GAP_MS]
     lived = f", a median {clock(sorted(gone)[len(gone) // 2])} from first sample to last" if gone else ""
     print(f"  {len(rows['lives'])} suppresser(s), {len(gone)} gone before the end{lived}; per minute, the mean "
-          f"alive and channelling Suppression on her\n")
+          f"alive and channelling Suppression on her")
+    meets = suppresser_meets(trace)
+    met = [entry for entry in meets if entry["met"] is not None]
+    channelled = [entry for entry in meets if entry["channel"] is not None]
+    line = f"  met by a melee bot of their half: {len(met)} of {len(meets)}"
+    if met:
+        line += (f", a median {median([(entry['met'] - entry['first']) / 1000 for entry in met]):.1f}s after their "
+                 f"first sample, {median([entry['yards'] for entry in met]):.0f} yd from her")
+    line += f"; {len(channelled)} channelled on her"
+    if channelled:
+        line += f", at a median {median([entry['hp'] for entry in channelled]):.0f}% health"
+    print(line + "\n")
     print("    minute  alive  channelling")
     for minute, alive, channelling in rows["minutes"]:
         print(f"    {minute:>6}  {alive:5.1f}  {channelling:11.1f}")
@@ -1170,7 +1204,8 @@ def verdict(value: float | None, passes) -> str:
 
 def picks(trace: Trace) -> dict:
     """Damage dealers' add samples: `order` (on the first kind left in the kill order, of all), and
-    `side` (on their own half, of those where an add of the same rank stood on it)."""
+    `side` (on their own half, of those where an add of the same rank stood on it). An add counts within
+    50 yd of her, a suppresser of a melee bot's own half within 80."""
     dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
     sides = bot_sides(trace)
     add_half = add_sides(trace)
@@ -1178,18 +1213,22 @@ def picks(trace: Trace) -> dict:
     order = [0, 0]
     own = [0, 0]
     for when, rows in live_snaps(trace):
-        adds = {guid: ADD_KINDS[trace.entries[guid]] for guid, row in rows.items()
-                if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= ADD_REACH}
+        near = {guid: (ADD_KINDS[trace.entries[guid]], her_dist(row)) for guid, row in rows.items()
+                if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= MELEE_SUPPRESSER_REACH}
         for guid in dps & rows.keys():
             row = rows[guid]
-            if not alive(row) or row[7] not in adds or dreaming(windows, guid, when):
+            if not alive(row) or dreaming(windows, guid, when):
                 continue
             melee = trace.role(guid) == "melee"
+            mine = side_at(sides.get(guid, []), when)
+            adds = {add: kind for add, (kind, yards) in near.items()
+                    if yards <= ADD_REACH or (melee and mine and kind == "suppresser" and add_half.get(add) == mine)}
+            if row[7] not in adds:
+                continue
             ranks = [KILL_RANK[kind] for kind in adds.values() if not (melee and kind == "zombie")]
             rank = KILL_RANK[adds[row[7]]]
             order[0] += rank == min(ranks, default=rank)
             order[1] += 1
-            mine = side_at(sides.get(guid, []), when)
             if mine and any(KILL_RANK[kind] == rank and add_half.get(add) == mine for add, kind in adds.items()):
                 own[0] += add_half.get(row[7]) == mine
                 own[1] += 1
@@ -1434,8 +1473,9 @@ def nitro_close(trace: Trace) -> dict:
 
 
 def pet_heals(trace: Trace) -> dict:
-    """While a `vd.pet` hunter parks its pet: bot paladins' Holy Lights on her or the pet, and the share
-    on the pet."""
+    """While a `vd.pet` hunter parks its pet and the last snapshot before holds that pet alive: bot
+    paladins' Holy Lights on her or the pet, and the share on the pet. A dead hunter writes no note, so
+    its span outlives the pet."""
     spans = []
     pets: set[int] = set()
     for holder in holder_spans(trace, "vd.pet", icc.pull_end(trace)).values():
@@ -1444,10 +1484,18 @@ def pet_heals(trace: Trace) -> dict:
             if kind == "park" and pet.isdigit():
                 pets.add(int(pet))
                 spans.append((start, stop))
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+
+    def pet_alive(when: int) -> bool:
+        index = bisect.bisect_right(times, when) - 1
+        return index >= 0 and any(pet in snaps[index][1] and alive(snaps[index][1][pet]) for pet in pets)
+
     her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
     classes = roster_classes(trace)
     lights = [rec for rec in bot_casts(trace, HOLY_LIGHT) if classes.get(rec["s"]) == CLASS_PALADIN
-              and rec.get("tgt") in pets | {her} and any(start <= rec["t"] < stop for start, stop in spans)]
+              and rec.get("tgt") in pets | {her} and any(start <= rec["t"] < stop for start, stop in spans)
+              and pet_alive(rec["t"])]
     return {"parked": bool(spans), "lights": len(lights),
             "pet": share(sum(rec.get("tgt") in pets for rec in lights), len(lights))}
 
@@ -1558,7 +1606,8 @@ SECTIONS = (
     ("adds", "resolver tiers per bot, damage dealers' time on each, abominations' tanks", show_adds),
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
-    ("suppressers", "per minute, suppressers alive and channelling on her; their median life", show_suppressers),
+    ("suppressers", "per minute, suppressers alive and channelling on her; their median life, when their half's "
+     "melee met them and their health once channelling", show_suppressers),
     ("lives", "per add kind, its life, its melee kills, the killers' age, how long bots targeted them and the "
      "kills with an add ahead in the kill order near her", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),

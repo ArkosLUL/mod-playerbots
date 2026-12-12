@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCVALITHRIASTATE_H
 
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "ObjectGuid.h"
@@ -58,6 +59,7 @@ struct VdState
     std::unordered_map<ObjectGuid, uint32> snaredMs;
     std::unordered_map<ObjectGuid, uint32> snareFailMs;
     std::unordered_map<ObjectGuid, int8> kiteDir;
+    std::unordered_set<ObjectGuid> escaping;
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
     std::unordered_map<ObjectGuid, ObjectGuid> freers;
