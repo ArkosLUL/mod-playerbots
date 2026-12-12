@@ -717,6 +717,11 @@ class Guide(unittest.TestCase):
         rows = fg.stack_point_rows(load(guide_pull() + [note(20500, MEND, fg.SPORESPOT, 2)]))
         self.assertEqual([(row["slot"], row["off"]) for row in rows], [(4, 0), (5, 0)])
 
+    def test_a_vile_gas_step_off_the_point_does_not_count(self):
+        rows = fg.stack_point_rows(load(guide_pull() + [note(21000, MEND, fg.STAND, "gas"),
+                                                        note(22000, MEND, fg.STAND, "far")]))
+        self.assertEqual([(row["slot"], row["off"]) for row in rows], [(4, 0), (5, 0)])
+
     def test_a_healer_ringing_its_stack_point_fails(self):
         verdict, measured = fg.guide_stack_points(load(guide_pull(spots={MEND: ringed(slot_spot(4))})))
         self.assertEqual(verdict, "FAIL")
@@ -742,6 +747,13 @@ class Guide(unittest.TestCase):
                    for rec in guide_pull()]
         records.insert(-1, aura(43000, HYMN, 72103, 3, removed=1))
         self.assertEqual(fg.guide_inoculated(load(records)), ("pass", "0:43 6/6"))
+
+    def test_inoculated_taken_by_the_blight_just_before_its_landing_still_counts(self):
+        records = guide_pull()
+        records.insert(-1, aura(42990, HYMN, 72103, 3, removed=1))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("pass", "0:43 6/6"))
+        records.insert(-1, aura(39000, ARCANE, 72103, 3, removed=1))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:43 5/6"))
 
     def test_a_pungent_blight_the_kill_cut_off_is_not_counted(self):
         records = guide_pull()

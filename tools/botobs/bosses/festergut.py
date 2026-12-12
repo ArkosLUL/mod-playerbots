@@ -33,7 +33,8 @@ What the generic views miss here:
   8 on 25-man).
 - **`fg.stand` is the stand a bot holds right now**: `slot`, `leg`, `tank`, `close`, `far` or `far2` for a
   spore stack, `drag` for the holder walking him back, `gas` for a step 12 yd clear of a Vile Gas victim's
-  spot, `none` while it holds nothing (the legs release once he stands 3.5 yd off his spot).
+  spot (inside a spore wave only while the gas ends 3 s before the spores burst), `none` while it holds
+  nothing (the legs release once he stands 3.5 yd off his spot).
 - **`fg.carrier` is the group a Gas Spore carrier was sent to**, 1 the tanks and melee, 2 the ranged and
   healers (on 25-man the south half, slot 1 with it), 3 the north half on 25-man (slot 8 with it), dealt
   once a wave and again after a swap inside it.
@@ -79,12 +80,14 @@ What the generic views miss here:
 - **`fg.external` is the external a bot is due to put on the tank he is on**: `pain suppression`,
   `hand of sacrifice` or `guardian spirit`, in that order, one bot at a time while he has 3 Inhaled Blight
   and that tank carries none of them; priest healers and paladins that aren't tanks note it, a paladin
-  only from 70% health, a retribution one before a holy one; `none` otherwise.
+  only from 70% health, a retribution one before a holy one; `none` otherwise. A spell its other talent
+  spec holds counts as missing.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. The stack points are
   the far anchors' home slots, 4 and 5 on 25-man and 1 on 10-man, where the healers who stand still to cast
   sit. A healer counts as off its point past `FG_SPORE_RING` less `FG_STAND_PARK` from the slot's spot in
   `ICC_FG_SLOTS`, where none parked on the spore ring can stand; that time counts only inside spore windows
-  while the anchor is home, so a goo flip doesn't fail it. The externals line
+  while the anchor is home and the healer holds no `gas` stand, so a goo flip or a Vile Gas step doesn't
+  fail it. The externals line
   adds what `fg.external` called in each stretch, once a trace carries the key. The covers and the
   raid heal are read off cast records from the Pungent Blight cast on, an Aura Mastery passing only from a
   paladin whose `icc.aura` read `shadow`.
@@ -96,7 +99,9 @@ What the generic views miss here:
   he was on before the engage pulled him. A pet he turns to before a tank always fails: the trace records
   no hits on pets.
 - **`fg.petsfree` goes `1` once a tank has held him 2 s, or 5 s into the pull**: bot pets stay passive
-  until then, so they can't take him off the tank at the pull.
+  until then, so they can't take him off the tank at the pull. Their buff autocasts (Furious Howl, Rabid,
+  Fire Shield) stay off with it, since a buff's threat turns him to the pet: `fg.petbuffs` notes `held` as
+  the owner turns them off and `free` as it turns them back on.
 - **The Sacrifice line takes each stretch's first Hand of Sacrifice on the tank he was on** and counts the
   other healers' Renew, Rejuvenation or Riptide on its paladin until the Hand's removal record, 12 s
   without one. A stretch without one names each paladin's `fg.handwhy`: why its Hand wasn't ready
@@ -106,7 +111,8 @@ What the generic views miss here:
   farthest yards its bot got from where it boosted within 5 s, `FG_NITRO_FROM` less `FG_STAND_UNPARK`
   at least; a use whose 5 s the pull's end or the bot's death cuts short doesn't count to the length.
 - **The Inoculated line counts stacks as Pungent Blight lands**, its cast record plus its 3 s: a spore
-  wave bursting inside the cast still counts, and a cast the kill cut off never landed.
+  wave bursting inside the cast still counts, and a cast the kill cut off never landed. The blight's own
+  removal of Inoculated can be recorded a few ms before that, so a removal inside the cast doesn't count.
 """
 from __future__ import annotations
 
@@ -1119,24 +1125,32 @@ def guide_lust(trace: Trace) -> tuple[str, str]:
     return ("pass" if when <= GUIDE_LUST_MS else "FAIL"), f"{name} {clock(when)}"
 
 
+def overlap(spans: list[tuple[int, int]], others: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    return [(max(low, start), min(high, stop)) for low, high in spans for start, stop in others
+            if max(low, start) < min(high, stop)]
+
+
 def stack_point_rows(trace: Trace) -> list[dict]:
     """Per stack point: its `slot`, the `guid` holding that slot longest, the ms it stood `off` the slot's spot
-    inside spore windows while the anchor was home, and how many `windows` the anchor was home in."""
+    inside spore windows while the anchor was home, its `gas` steps left out, and how many `windows` the
+    anchor was home in."""
     end = icc.pull_end(trace)
     seats = holder_spans(trace, SLOT, end)
     windows = spore_windows(trace)
     spots = slot_spots()
     points = STACK_POINTS_25 if trace.header.get("diff") in TWENTY_FIVE else STACK_POINTS_10
+    stands = holder_spans(trace, STAND, end)
     rows = []
     for slot, key in points:
         held = {guid: sum(stop - start for value, start, stop in spans if value == str(slot))
                 for guid, spans in seats.items()}
         guid = max((guid for guid in held if held[guid]), key=lambda guid: held[guid], default=None)
         home = [(start, stop) for value, start, stop in latch_spans(trace, key, end) if value == "1"]
-        spans = [(max(low, start), min(high, stop)) for low, high in windows for start, stop in home
-                 if max(low, start) < min(high, stop)]
+        spans = overlap(windows, home)
+        gas = overlap(spans, [(start, stop) for value, start, stop in stands.get(guid, []) if value == "gas"])
         rows.append({"slot": slot, "guid": guid,
-                     "off": off_point_ms(trace, guid, spots[slot - 1], spans) if guid else 0,
+                     "off": off_point_ms(trace, guid, spots[slot - 1], spans)
+                     - off_point_ms(trace, guid, spots[slot - 1], gas) if guid else 0,
                      "windows": sum(1 for low, high in windows if any(start < high and stop > low
                                                                     for start, stop in home))})
     return rows
@@ -1166,7 +1180,8 @@ def inoculated_rows(trace: Trace) -> list[tuple[int, int, int]]:
         for at, guid, count in records:
             if at >= when:
                 break
-            stacks[guid] = count
+            if count or at < when - PUNGENT_CAST_MS:
+                stacks[guid] = count
         living = [guid for guid, row in snap_at(trace, when).items() if guid in roster and row[HP] > 0]
         out.append((when, len(living), sum(1 for guid in living if stacks.get(guid, 0) >= INOCULATED_FULL)))
     return out
