@@ -189,6 +189,7 @@ public:
 };
 
 void AddSC_IccBloodQueenBotScripts();
+void AddSC_IccFestergutBotScripts();
 
 void AddSC_IcecrownBotScripts()
 {
@@ -216,4 +217,5 @@ void AddSC_IcecrownBotScripts()
     new IccBossStateResetScript();
     new IccBloodPrinceTrashScript();
     AddSC_IccBloodQueenBotScripts();
+    AddSC_IccFestergutBotScripts();
 }

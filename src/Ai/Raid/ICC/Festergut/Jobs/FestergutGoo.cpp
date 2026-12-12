@@ -6,6 +6,7 @@
 
 #include "FestergutGoo.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -32,6 +33,23 @@ void Flip(RaidObs::ObsValue<uint8>& value, Position const* spots, float clear, s
     if (!ClearOf(spots[pick - 1], impacts, clear))
         pick = ClearOf(spots[2 - pick], impacts, clear) ? static_cast<uint8>(3 - pick) : current;
     value = pick;
+}
+
+std::vector<Position> SpreadFrom(FgState const& state, Player* bot)
+{
+    std::vector<Position> others;
+    for (Player* member : MembersOnMap(bot))
+    {
+        if (member == bot || !member->IsAlive())
+            continue;
+
+        others.push_back(member->GetPosition());
+        auto const stand = state.stands.find(member->GetGUID());
+        if (stand != state.stands.end() && stand->second.held)
+            others.push_back(stand->second.spot);
+    }
+
+    return others;
 }
 }
 
@@ -90,9 +108,8 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
 
     std::vector<EncounterHelpers::HazardCircle> spread = hazards;
     if (!IsCloseRole(bot) && state->wave.empty())
-        for (Player* member : MembersOnMap(bot))
-            if (member != bot)
-                spread.emplace_back(member->GetPosition(), SPREAD_KEEPOUT);
+        for (Position const& other : SpreadFrom(*state, bot))
+            spread.emplace_back(other, SPREAD_KEEPOUT);
 
     Position const prefer = stand ? stand->spot : bot->GetPosition();
     float const angleStep = static_cast<float>(M_PI) / 8.0f;
@@ -110,5 +127,21 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
     bool const found = spot != Position();
     NoteDerived(bot, "fg.goo", found ? branch : "none");
     return found;
+}
+
+bool GetFgGooWait(PlayerbotAI* botAI, Position& spot)
+{
+    FgState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || IsCloseRole(bot) || !state->wave.empty() || bot->isMoving())
+        return false;
+
+    std::vector<Position> const others = SpreadFrom(*state, bot);
+    Position const here = bot->GetPosition();
+    if (std::none_of(others.begin(), others.end(),
+                     [&here](Position const& other) { return other.GetExactDist2d(here) < FG_VILE_GAS_RADIUS; }))
+        return false;
+
+    return GetFgGooDodge(botAI, spot);
 }
 }

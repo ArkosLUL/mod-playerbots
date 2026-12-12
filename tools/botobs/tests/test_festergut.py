@@ -621,7 +621,8 @@ class Guide(unittest.TestCase):
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
             "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
             "slot 4 Mend (heal), slot 5 Hymn (heal); off the point 0.5 s a window on the home anchor\n"
-            "    Inoculated at Pungent Blight  pass  [90% of the living at 3] 0:43 6/6\n"
+            "    Inoculated at Pungent Blight  pass  [90% of the living at 3, less a burst under 6 s before it] "
+            "0:43 6/6\n"
             "    swap before 10 Gastric Bloat  pass  [peak 9 or under, no explosion] peak 9, 1 swap(s)\n"
             "    tank buttons at 3 Inhaled     FAIL  [75% of each stretch covered] 0:33 100%, 1:13 0%\n"
             "    externals at 3 Inhaled        FAIL  [one on the holder each stretch] "
@@ -740,7 +741,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:43 5/6"))
         dead = [dict(rec, u=[row[:5] + [0.0] + row[6:] if row[0] == HYMN else row for row in rec["u"]])
                 if rec.get("e") == "snap" else rec for rec in records]
-        self.assertEqual(fg.inoculated_rows(load(dead)), [(43000, 5, 5)])
+        self.assertEqual(fg.inoculated_rows(load(dead)), [(43000, 5, 5, 3)])
+
+    def test_a_burst_too_close_to_the_landing_is_not_due(self):
+        records = [aura(35000, HYMN, 72103, 2) if rec.get("sp") == 72103 and rec["d"] == HYMN else rec
+                   for rec in guide_pull()]
+        late = [note(38000, SHIV, "fg.phase", "normal") if rec.get("k") == "fg.phase" and rec["t"] == 32000 else rec
+                for rec in records]
+        self.assertEqual(fg.guide_inoculated(load(late)), ("pass", "0:43 6/6 at 2"))
+        self.assertEqual(fg.guide_inoculated(load(records)), ("FAIL", "0:43 5/6"))
 
     def test_inoculated_counts_a_stack_landing_inside_the_cast(self):
         records = [aura(41000, HYMN, 72103, 3) if rec.get("sp") == 72103 and rec["d"] == HYMN else rec

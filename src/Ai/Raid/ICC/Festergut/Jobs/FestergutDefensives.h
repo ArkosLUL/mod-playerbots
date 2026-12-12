@@ -25,6 +25,7 @@ Unit* GetFgTankExternal(PlayerbotAI* botAI, std::string& spell);
 Unit* GetFgSacrificeHeal(PlayerbotAI* botAI, std::string& spell);
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own);
 RaidCover GetFgPungentCover(PlayerbotAI* botAI);
+bool IsFgPungentCoverPending(PlayerbotAI* botAI);
 }
 
 #endif

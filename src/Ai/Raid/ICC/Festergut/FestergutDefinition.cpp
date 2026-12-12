@@ -62,8 +62,10 @@ void DefineFestergut(EncounterBuilder& e)
                                       "reach party member to resurrect"});
                        s.Block("icc festergut spell movers", Role::Any, &IsFgHoldingStand,
                                Family::Charge | Family::Blink | Family::Disengage);
+                       s.Block("icc festergut stack spree", Role::Any, &IsFgInSporeStack, 0, {"killing spree"});
                        s.OwnMovement("icc festergut opening still", Role::Any, &IsFgOpeningStill, Family::Follow,
                                      {IccFestergutStandAction::Name});
+                       s.Block("icc festergut ritual hold", Role::Any, &IsFgOpeningReady, 0, {"ritual of souls"});
                    });
     e.Block("icc festergut sacrifice hold", Role::Any, &IsFgFight, 0, {"hand of sacrifice on party"});
     e.Block("icc festergut taunts", Role::Tank, &IsFgFight, Family::Taunt);
@@ -73,6 +75,7 @@ void DefineFestergut(EncounterBuilder& e)
     e.Block("icc festergut tank defensive hold", Role::Tank, &IsFgTankDefensiveHeld, 0,
             HeldTankDefensiveNames());
     e.Block("icc festergut pungent cover hold", Role::Any, &IsFgFight, 0, RaidCoverClassNodes());
+    e.Block("icc festergut pungent cover gcd", Role::Any, &IsFgPungentCoverPending, Family::Spell);
 
     e.BetweenPulls(&InFgRoom, [](EncounterBuilder& s) { s.Tick(&TickFgEncounter); });
     e.OnFightEnd(&ResetFgEncounter);

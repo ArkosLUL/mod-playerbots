@@ -73,6 +73,7 @@ constexpr uint32 RAID_PERSONAL_LEAD_MS = 1000;
 // The raid cooldown this bot casts now, None otherwise, from a deal latched for the hit and cast inside its
 // window. Null with no hit coming drops the deal. Writes the scope's coverKey.
 RaidCover GetRaidCover(PlayerbotAI* botAI, RaidDefensiveScope const& scope, RaidPredictedHit const* hit);
+RaidCover RaidCoverDealt(PlayerbotAI* botAI, RaidDefensiveScope const& scope);
 // The bot's own rank of it, 0 when it doesn't know it
 uint32 RaidCoverSpellId(PlayerbotAI* botAI, RaidCover cover);
 bool IsRaidCoverChannel(RaidCover cover);

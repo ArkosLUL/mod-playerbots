@@ -23,6 +23,7 @@
 #include "Playerbots.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccFestergut
 {
@@ -63,6 +64,8 @@ constexpr uint8 STAND_GAS = 205;
 constexpr float GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
 constexpr float GAS_SWEEP = 8.0f;
 constexpr int32 GAS_REJOIN_MS = 3000;
+constexpr uint32 GAS_PENDING_MS = 2500;
+constexpr int32 GAS_PENDING_LEFT_MS = 6000;
 
 bool HolderParked(FgState const& state, Player* holder)
 {
@@ -128,7 +131,8 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
         return true;
     }
 
-    if (holder != bot && SporeStand(state, bot, id, spot, kind))
+    bool const gassed = state.gasClouds.count(bot->GetGUID()) && !state.carrier.count(bot->GetGUID());
+    if (holder != bot && !gassed && SporeStand(state, bot, id, spot, kind))
         return true;
 
     auto const held = state.slot.find(bot->GetGUID());
@@ -313,6 +317,13 @@ void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const&
         clouds.emplace(member->GetGUID(), seen != state.gasClouds.end() ? seen->second : member->GetPosition());
     }
 
+    if (!state.gasPending.IsEmpty() && !clouds.count(state.gasPending) &&
+        getMSTimeDiff(state.gasPendingMs, getMSTime()) <= GAS_PENDING_MS)
+    {
+        clouds.emplace(state.gasPending, state.gasPendingAt);
+        gasLeft = std::max(gasLeft, GAS_PENDING_LEFT_MS);
+    }
+
     state.gasClouds = std::move(clouds);
     state.gasStepsOpen = sporeLeft < 0 || gasLeft + GAS_REJOIN_MS <= sporeLeft;
 }
@@ -350,6 +361,13 @@ Stand const* HeldStand(PlayerbotAI* botAI)
 
 bool IsFgHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
 
+bool IsFgInSporeStack(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand &&
+           (stand->id == STAND_SPORE_CENTRE || stand->id == STAND_SPORE_RING || stand->id == STAND_SPORE_SHIFT);
+}
+
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Stand const* stand = HeldStand(botAI);
@@ -358,10 +376,16 @@ bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)
 
     std::vector<Position> impacts;
     if (GetFgGoo(botAI, impacts) && !ClearOf(stand->spot, impacts, FG_GOO_CLEARANCE))
-        return false;
+        return GetFgGooWait(botAI, spot);
 
     spot = stand->spot;
     return true;
+}
+
+bool IsFgOpeningReady(PlayerbotAI* botAI)
+{
+    FgState const* state = OpeningState(botAI);
+    return state && state->openingReady;
 }
 
 bool IsFgOpeningStill(PlayerbotAI* botAI)
