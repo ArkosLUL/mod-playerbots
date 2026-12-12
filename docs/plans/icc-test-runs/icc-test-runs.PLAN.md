@@ -11,8 +11,24 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 **Window 149, build `5d8570dba`** (2026-12-12): round 13 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r13, Deathwhisper r12, Rotface
 r11, Marrowgar r10, Festergut r9, Saurfang and Sindragosa r4), all 11 bosses
-at both difficulties; running, reports in the session scratchpad
-`window149/`. Round 14 builds decisions 149-157.
+at both difficulties; reports in the session scratchpad `window149/`, no
+crash. Festergut's pulls mostly void: DC saw him engaged before its start
+step (25n 26 of 30, 25h 16 of 30; none on `2ecfc013c`). Round 14 builds
+decisions 149-157. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 28 (8, 8, 10) |
+| Deathwhisper | 30 (10, 10, 10) | 0, barrier mostly up |
+| Festergut | 56 of 56 pulls, 4 valid | 23 of 47 pulls, 14 valid (0, 7, 1) |
+| Rotface | 30 (10, 10, 10) | 30 (9, 8, 10) |
+| Putricide | 0, closest 11%, median 60-61% | 0, 78-79% |
+| Council | 29 (10, 9, 10) | 4 (0, 1, 0) |
+| Blood-Queen | 25 (5, 8, 8), Shroud 219 deaths | 1 (0, 0, 0), Shroud 770 |
+| Valithria | 30 (10, 9, 10) | 0, peak median 65-70%, best 80% |
+| Lich King | 0, closest 45%, median 68% | 0, 84-86% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 24%, median 31-38% | 0, 70-78% |
 
 **Window 148, build `f12edcb70`** (2026-12-12): round 12 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r12, Deathwhisper r11, Rotface
