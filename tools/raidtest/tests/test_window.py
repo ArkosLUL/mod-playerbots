@@ -36,7 +36,7 @@ BETWEEN = HEAD - datetime.timedelta(hours=6)
 AFTER = HEAD + datetime.timedelta(hours=1)
 MORNING = datetime.datetime(2026, 11, 21, 6, 0, tzinfo=UTC)
 RESET = datetime.datetime(2026, 11, 21, 14, 0, tzinfo=UTC)
-T0 =int(HEAD.timestamp() * 1000) + 3_600_000
+T0 = int(HEAD.timestamp() * 1000) + 3_600_000
 HEADS = {"HEAD": ("abc1234", HEAD), "old1234": ("old1234", OLD), "2026-11-20T12:00": ("given", OLD)}
 # scenario: (boss, map)
 SCENARIOS = {"uld-xt002": ("xt-002", 603), "uld-ignis": ("ignis", 603), "totc-beasts": ("northrend-beasts", 649)}

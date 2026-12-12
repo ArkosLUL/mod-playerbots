@@ -14,10 +14,11 @@ RETRIES retries failed too the job skips the pool, which then rests BACKOFF_S be
 Another job may take the pool between the run leaving status and being read, as with any pool. The job
 fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the
 going ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's
-head fails every job whose head it predates. No run starts that could still be pulling when the server
-resets instances, daily at the container's Instance.ResetTimeHour UTC: a run asking for n pulls waits from
-n times RESET_PULL_S before that hour until RESET_AFTER_S after it, its pool meanwhile going to a later job
-whose run fits. SOAP going away or a crash raises Stop, and every run still going is stopped first.
+head fails every job whose head it predates. No run starts that could still be pulling when raid instances
+reset, at the container's Instance.ResetTimeHour UTC on a day the window doesn't know, so it holds daily: a
+run asking for n pulls waits from n times RESET_PULL_S before that hour until RESET_AFTER_S after it, its
+pool meanwhile going to a later job whose run fits. SOAP going away or a crash raises Stop, and every run
+still going is stopped first.
 
 The jobs file is a JSON list of objects:
 
