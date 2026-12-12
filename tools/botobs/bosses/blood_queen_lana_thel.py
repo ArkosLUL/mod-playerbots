@@ -104,17 +104,17 @@ What the generic views miss here:
   one, `bql.bite` picks on an immune player, the first Bloodlust or Heroism against each Whirl's let-go,
   the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
-  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lowest
-  snapshot from the one before the cast to 1 s after it, which holds the hits that pushed the button)
-  with the next Whirl closer than their shortest cooldown (a player's own casts closer together than it
-  show a talent or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the
-  10 s after its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before
-  her Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one
-  to its end, and those cast at the last Whirl before Berserk; `first vampire` compares the last
+  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lower
+  of the snapshots either side of the cast, which hold the hits that pushed the button) with the next
+  Whirl closer than their shortest cooldown (a player's own casts closer together than it show a talent
+  or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
+  its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before her
+  Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
+  its end, and those cast at the last Whirl before Berserk; `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row) with the player she bit
-  and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the
-  8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from the main tank, `pact` a Pact
-  member, `other`.
+  and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
+  `keeper` the ward keeper in the 8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from
+  the main tank, `pact` a Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the top
@@ -235,7 +235,6 @@ SAVED_COOLDOWN_MS = {22812: 60000, 48707: 45000, 48792: 120000, 31224: 60000, 49
 SAVED_SLACK_MS = 2000
 SAVED_NAMES = 4
 LAST_RESORT_PCT = 25.0
-HIT_SAMPLE_MS = 1000
 SHADOW_TICKS = (71268, 72635, 72636, 72637)
 WALK_BACK_MS = 10000
 WALK_BACK_PASS = 1.0
@@ -432,9 +431,8 @@ def sampled_at(samples: tuple[list[int], list[dict[int, float]]], when: int) -> 
 
 def lowest_around(samples: tuple[list[int], list[dict[int, float]]], guid: int, when: int) -> float | None:
     times, rows = samples
-    first = max(bisect.bisect_right(times, when) - 1, 0)
-    last = bisect.bisect_right(times, when + HIT_SAMPLE_MS)
-    return min((row[guid] for row in rows[first:last] if guid in row), default=None)
+    after = bisect.bisect_right(times, when)
+    return min((row[guid] for row in rows[max(after - 1, 0):after + 1] if guid in row), default=None)
 
 
 def damage_rank(trace: Trace, dealt: dict[int, float], vampires: dict[int, list[tuple[int, int]]],

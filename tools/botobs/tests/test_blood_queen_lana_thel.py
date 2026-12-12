@@ -858,6 +858,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_saved(load(barkskins(88000))), [(88000, ARCANE, 22812), (100000, SHIV, 31224)])
         self.assertEqual(bql.guide_saved(load(barkskins(40000, 88000))), [(100000, SHIV, 31224)])
 
+    def test_a_saved_button_reads_health_from_the_snapshots_either_side_of_it(self):
+        def shiv(*rows: tuple[int, float]) -> list[dict]:
+            return guided() + [{"t": when, "e": "snap", "u": [[SHIV, 4600.0, 2770.0, 400.1, 0.0, hp, 0, 0]]}
+                               for when, hp in rows]
+
+        self.assertEqual(bql.guide_saved(load(shiv((99800, 40), (100200, 20)))), [])
+        self.assertEqual(bql.guide_saved(load(shiv((99800, 40), (100200, 40), (100800, 20)))),
+                         [(100000, SHIV, 31224)])
+
     def test_a_bite_in_a_spread_after_her_berserk_is_left_out(self):
         records = guided() + [{"t": 125000, "e": "cast", "s": QUEEN, "sp": 26662}]
         self.assertEqual(bql.guide_bite_timing(load(records)), (0, 2))

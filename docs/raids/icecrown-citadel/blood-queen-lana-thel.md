@@ -544,13 +544,13 @@ or Blood Mirror), `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and h
 those cast outside a Whirl), `--cheats`, `--guide` (per video guide tactic `PASS`, `FAIL` or `n/a` against
 the threshold it prints: bot bites landing in an air spread, `bql.bitehold` holds and a mind control
 after one, picks on an immune player, the first lust against each Whirl's let-go, the eligible bots
-with a personal button up at each Whirl, saved buttons spent at 25% health or more (the lowest up to
-1 s after) with a Whirl closer than their shortest cooldown (a player's own shorter cast gap counts:
-a feral druid's 48 s Barkskin), bite timing, lust and saved buttons over spreads and Whirls before
-Berserk only; shadow ticks in the 10 s after a bot's own
-trail; Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before to their end, `bql.pactcover`
-deals and the covers at the last Whirl before Berserk; the last Misdirection on a player who is no tank
-before her first bite against the player she bit and its damage rank, `bql.firstvampire`; each Nitro
-Boosts 54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror` over 15 yd from the
-main tank, `pact`, `other`).
+with a personal button up at each Whirl, saved buttons spent at 25% health or more (the lower
+snapshot either side of the cast) with a Whirl closer than their shortest cooldown (a player's own
+shorter cast gap counts: a feral druid's 48 s Barkskin), bite timing, lust and saved buttons over
+spreads and Whirls before Berserk only; shadow ticks in the 10 s after a bot's own trail; Pacts
+with Aura Mastery or Divine Sacrifice cast from 6 s before to their end, `bql.pactcover` deals and
+the covers at the last Whirl before Berserk; the last Misdirection on a player who is no tank before
+her first bite against the player she bit and its damage rank, `bql.firstvampire`; each Nitro Boosts
+54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror, `mirror` over 15 yd from the main
+tank, `pact`, `other`).
 `--summary` is `--pace`, `--mirror` and `--whirl`.

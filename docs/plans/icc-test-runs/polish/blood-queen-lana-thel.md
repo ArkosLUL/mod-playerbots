@@ -241,9 +241,9 @@ without a player; no shared code touched):
 - `UpdateBiteHold` latches the ground (chain) hold off once a biter with a
   target may bite, until its Frenzy ends (`BqlState::biteChainOff`).
 - Reader: saved buttons take a player's shortest own cast gap as its
-  cooldown and its lowest health from the snapshot before to 1 s after the
-  cast; bite timing counts spreads before Berserk only. Tests added; now 60
-  of 60 each.
+  cooldown and its lower health of the snapshots either side of the cast
+  (review: 1 s after also took hits after the press; same 60 of 60); bite
+  timing counts spreads before Berserk only. Tests added; now 60 of 60 each.
 
 **Next window should show:** `first vampire` PASS in every design at 25, the
 hunter's Misdirection at about 8 s on the `bql.firstvampire` player and her
