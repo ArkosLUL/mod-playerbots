@@ -8,6 +8,28 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 147, build `f6aff54e5`** (2026-12-12): round 11 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r11, Deathwhisper r10, Rotface
+r9, Marrowgar r8, Festergut r7, Saurfang and Sindragosa r2), before the
+enchant fix (decision 135); reports in the session scratchpad `window147/`.
+44 pulls started 13:53-14:00 UTC ended `mapgone` (the raid instance reset
+at 14:00 UTC, probably) yet counted; kills below leave them out. Kills
+(clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 27 of 28 | 10 of 11 |
+| Deathwhisper | 29 of 29 (8, 10, 10) | 0 |
+| Festergut | 19 of 19 | 18 of 28 (1, 6, 7) |
+| Rotface | 30 (10, 10, 10) | 30 (9, 9, 9) |
+| Putricide | 0, closest 34%, median 49-60% | 0, 79-83% |
+| Council | 26 (7, 9, 7) | 0, closest 22% |
+| Blood-Queen | 17 of 21 | 0, closest 3.4% (Shroud 807 deaths) |
+| Valithria | 28 (9, 8, 8) | 0 |
+| Lich King | 0, closest 46%, median 68% | 0, 86-92% |
+| Saurfang | 30 (10, 10, 10) | 23 (6, 7, 10) |
+| Sindragosa | 0, closest 20%, median 30% | 0, 68-91% |
+
 **Window 145, build `f094c7a60`** (2026-12-12): the merged lanes (Festergut
 r6, Rotface r8, Deathwhisper r9, Blood-Queen, Council, Putricide, Valithria,
 Lich King r10, Saurfang and Sindragosa r1) plus an upstream merge; reports and `guide-sum.md` in the

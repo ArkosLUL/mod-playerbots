@@ -1,0 +1,14 @@
+# Runner lane: pulls cut by an instance close count as valid
+
+In window 147 (reports `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/window147/w147/*.md`), 44 pulls ended with trace outcome `mapgone` (`RaidObsLifecycle.cpp` `OnMapDestroyed`) and DC verdict `disabled` ("run disabled: Left the dungeon — dungeon clear disabled."), yet `tools/raidtest` marked each one `counts`: Festergut 25n 11, Lord Marrowgar 25h 19, Blood-Queen 25n 9 and five more. Every such run started between 13:53 and 14:00 UTC, so the cause is probably the server's raid instance reset at `Instance.ResetTimeHour` 14 (the container sets `AC_INSTANCE_RESET_TIME_HOUR=14`; the server clock is UTC); whether it fires daily or only on the weekly raid reset is unverified, so treat the hour as daily.
+
+You work in the worktree and branch the workflow prompt names, branched from Custom. Change `tools/raidtest`:
+
+1. A pull whose instance closed mid-pull (trace outcome `mapgone`, or a DC verdict `disabled` with "Left the dungeon") counts nowhere: the report's verdict (`report.py` `verdict`), the pool counts (`pools.py`, where an engaged-first pull already counts nowhere) and the window's re-pull of a pool whose pull did not count (`window.py`) all treat it alike, with a verdict naming the cause. A pull that killed the boss before the close still counts.
+2. A window starts no run that could still be in its pull at the reset hour: hold new runs from a margin before the hour (the longest pull a job allows) until a minute after it, and resume. Read the hour from the same source the server does (the container's `AC_INSTANCE_RESET_TIME_HOUR`, through the runner's existing Docker access), with a fallback when it is unset.
+
+Add tests beside the existing ones in `tools/raidtest/tests/` (`test_pools.py` `test_a_pull_whose_boss_engaged_first_counts_nowhere` and `test_window.py` `test_a_pull_whose_boss_engaged_first_is_pulled_again` show the shape) and run `python -m unittest discover -s tools/raidtest/tests` from the module root. Then close the cycle: `pb-check` over the changed paths, the durable rule into `docs/systems/raid-test-runs.md`, commit. Delete no plan. Write commit messages in the scratchpad `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/` as `commit-msg-runner-mapgone-<n>.txt` and commit with `git commit -F`.
+
+Boundaries: no Docker, SOAP or server yourself (code that uses the runner's Docker access is fine); never run the runner's `cycle` or `window`; no merge, push, amend, rebase or branch.
+
+Return status `done` or `blocked`, your commit hashes, a summary of at most 1500 characters, and as report each validity path you changed with `file:line`, the reset-hour hold's rule, and the tests added.
