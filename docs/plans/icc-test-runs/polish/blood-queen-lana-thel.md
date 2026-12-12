@@ -177,21 +177,15 @@ design, then the 10N (passed on `42a171ef9`) and 10H checks (clean kills).
 
 **Open questions:**
 
-1. First vampire by threat (r12): she bites her top threat, the plan picks
-   the top damage done at 8 s, and in 13 of 111 pulls on `f6aff54e5`,
-   `2ecfc013c` and `f12edcb70` she bit another, always a melee (rogues,
-   warriors, a retribution paladin, a cat). Options: (a) plan the eligible
-   damage dealer with the most threat on her at 8 s instead (no damage cost;
-   the first vampire is then a top, not the top, damage dealer); (b) brake
-   every other eligible damage dealer at 95% of the planned player's threat
-   until the bite (certain; up to 7 s of their damage); (c) both.
-   Recommended: (a), adding (b) only if a window still misses.
-2. Bite target waits (r12): a bite target walks on to its stand while its
-   biter chases it (iccn26 on `f6aff54e5`: a 6.8 s chase, the Frenzy ending
-   3.7 yd short, a mind control). Option: a player handed to a frenzied bot,
-   not held, over 3 yd off, pauses its stand walk until bitten or handed on;
-   dodges, the Pact and shadows still win. Recommended: yes, at every
-   difficulty.
+1. Answered (plan decision 155, to build): the plan picks the eligible
+   damage dealer with the most threat on her at 8 s; a brake holding the
+   others at 95% of its threat until the bite only if a window still misses
+   (13 of 111 pulls on `f6aff54e5`, `2ecfc013c` and `f12edcb70` she bit
+   another, always a melee).
+2. Answered (plan decision 156, to build): at every difficulty, a player
+   handed to a frenzied bot, not held, over 3 yd off, pauses its stand walk
+   until bitten or handed on; dodges, the Pact and shadows still win (iccn26
+   on `f6aff54e5`: a 6.8 s chase, the Frenzy ending 3.7 yd short).
 3. Ground bite hold (r13): the guide's ground hold (`bql.bitehold` `2`)
    keeps the 1:15 pair from biting until its next Frenzy misses the first
    air spread. It costs about 2% of her health by Berserk (above), and 7 of
