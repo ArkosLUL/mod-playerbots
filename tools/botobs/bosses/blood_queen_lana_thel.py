@@ -8,7 +8,7 @@
     blood_queen_lana_thel.py <file> --tanks       per tank: its role, from when
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, a damage
-                                                  dealer's rank by damage done, how it ended
+                                                  dealer's rank by damage done, the target's pause, how it ended
     blood_queen_lana_thel.py <file> --vampires    vampires, Essence and Frenzy seconds each minute; each Frenzy
                                                   wave's bite delays and bql.bitehold holds
     blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
@@ -23,7 +23,8 @@
                                                   each Tremor Totem's pulse and the party it freed,
                                                   the shadows carrier: feared, its fear guard or ward, a death
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
-    blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked
+    blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked, lane walks
+                                                  laying trail past her
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
@@ -62,7 +63,9 @@ What the generic views miss here:
   enough to wait the next spread out; `0` once it may bite. `--vampires` sums Essence (rows 2082, 2087:
   +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
   delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
-  first.
+  first. **`bql.bitewait`** is `1` while a bot handed to a frenzied bot that is not held pauses its
+  stand walk, from over 3 yd off until bitten or handed on, so the biter catches it; `--bites` sums the
+  pause per window.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
@@ -87,7 +90,9 @@ What the generic views miss here:
 - **`bql.pact` is a Pact member's spot**: `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either
   side of it, `human` once the bots walk to a human member who didn't come, `none` outside a Pact.
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
-  inner falling; `0` once its trail ends.
+  inner falling; `0` once its trail ends. `--shadows` flags each lane walk (a move by `icc bql swarming
+  shadows`) of 20 yd or more from the carrier's last snapshot position whose stretch walked once its own
+  trail 71265 lands (at 7 yd/s from the walk's start) passes within 5 yd of her, through her melee.
 - **`bql.slot`** is a ground node 1-30 (healers, ranged), **`bql.airslot`** a node 1-45 from her walk to
   the centre until 3 s after Bloodbolt Whirl 71772 ends, as its last bolts land up to 2.5 s after it,
   **`bql.group`** a melee group 1-5; `0` given up. `--whirl` splits each Whirl's Bloodbolt Splash
@@ -125,8 +130,8 @@ What the generic views miss here:
   the main tank, `pact` a Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
-  **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the top
-  damage dealer from 8 s, `0` once a vampire is seen.
+  **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the
+  eligible damage dealer with the most threat on her from 8 s, `0` once a vampire is seen.
 """
 from __future__ import annotations
 
@@ -260,6 +265,13 @@ MISDIRECTION = 34477
 NITRO = 54861
 NITRO_KINDS = ("bite", "keeper", "mirror", "pact", "other")
 NITRO_MIRROR_FROM_YD = 15.0
+BITE_WAIT = "bql.bitewait"
+SHADOW_TRAIL = 71265
+SHADOWS_WALK = "icc bql swarming shadows"
+PAST_HER_YD = 5.0
+PAST_HER_LEG_YD = 20.0
+WARNING_MS = 2500
+RUN_YD_PER_MS = 0.007
 
 
 def mine(trace: Trace) -> bool:
@@ -472,11 +484,19 @@ def applied(trace: Trace, guid: int, spells, start: int, stop: int) -> bool:
                for rec in trace.of("aura"))
 
 
+def paused_ms(waits: dict[int, list[tuple[str, int, int]]], picks: list[str], start: int, stop: int) -> int:
+    return sum(max(0, min(high, stop) - max(low, start))
+               for pick in {int(value) for value in picks if value.isdigit()}
+               for held, low, high in waits.get(pick, ()) if held == "1")
+
+
 def bite_rows(trace: Trace) -> list[dict]:
     """Per Frenzied Bloodthirst: `biter`, `start`, `stop`, the `picks` bql.bite handed it inside with
-    each one's `ranks` (`damage_rank` then), and `outcome`: bit, frenzy, died, or open."""
+    each one's `ranks` (`damage_rank` then), `paused` ms its picks held their stand walk for it, and
+    `outcome`: bit, frenzy, died, or open."""
     dead = first_deaths(trace)
     dealt = column_samples(trace, DEALT_COLUMN)
+    waits = holder_spans(trace, BITE_WAIT, icc.pull_end(trace))
     vampires: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     for guid, start, stop in aura_windows(trace, VAMPIRE_AURAS):
         vampires[guid].append((start, stop))
@@ -493,8 +513,9 @@ def bite_rows(trace: Trace) -> list[dict]:
             outcome = "died"
         else:
             outcome = "open"
-        rows.append({"biter": biter, "start": start, "stop": stop, "outcome": outcome,
-                     "picks": [value for value, _ in timed], "ranks": ranks})
+        picks = [value for value, _ in timed]
+        rows.append({"biter": biter, "start": start, "stop": stop, "outcome": outcome, "picks": picks,
+                     "ranks": ranks, "paused": paused_ms(waits, picks, start, stop)})
     return rows
 
 
@@ -515,12 +536,13 @@ def show_bites(trace: Trace) -> None:
         print("  no Frenzied Bloodthirst landed")
         return
     print(f"  {len(rows)} frenzy window(s): the biter, each player it was handed (a damage dealer with its rank by"
-          " damage done among those a bite could take), how it ended\n")
+          " damage done among those a bite could take), how long they paused a stand walk for it, how it ended\n")
     for row in rows:
         picks = " -> ".join(picked(trace, pick, rank) for pick, rank in zip(row["picks"], row["ranks"])) or "-"
         human = " human" if row["biter"] in trace.humans else ""
+        paused = f"  paused {row['paused'] / 1000:.1f} s" if row["paused"] else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  "
-              f"{trace.name(row['biter'])}{human}  {picks}  {row['outcome']}")
+              f"{trace.name(row['biter'])}{human}  {picks}{paused}  {row['outcome']}")
 
 
 def vampire_marks(trace: Trace) -> list[tuple[int, int, float, float]]:
@@ -1043,6 +1065,44 @@ def show_pact(trace: Trace) -> None:
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {trace.name(member)}{human}  {spots or '-'}")
 
 
+def passing(point: tuple[float, float], start: tuple[float, float], goal: tuple[float, float]) -> float:
+    dx, dy = goal[0] - start[0], goal[1] - start[1]
+    length = dx * dx + dy * dy
+    along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / length if length else 0.0
+    along = max(0.0, min(1.0, along))
+    return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
+
+
+def lane_legs(trace: Trace) -> list[dict]:
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    trails = aura_windows(trace, (SHADOW_TRAIL,))
+    at = positions(trace)
+    rows = []
+    for rec in trace.of("move"):
+        if rec.get("by") != SHADOWS_WALK or not rec.get("ok"):
+            continue
+        frame = at(rec["t"])
+        carrier = rec.get("g")
+        if carrier not in frame or queen not in frame:
+            continue
+        start, goal = frame[carrier], (rec["x"], rec["y"])
+        length = math.dist(start, goal)
+        laid = next((low for player, low, high in trails
+                     if player == carrier and low - WARNING_MS <= rec["t"] <= high), None)
+        dry = max(0.0, (laid - rec["t"]) * RUN_YD_PER_MS) if laid is not None else length
+        passed = None
+        if dry < length:
+            share = dry / length
+            wet = (start[0] + share * (goal[0] - start[0]), start[1] + share * (goal[1] - start[1]))
+            passed = passing(frame[queen], wet, goal)
+        rows.append({"carrier": carrier, "t": rec["t"], "length": length, "passed": passed})
+    return rows
+
+
+def past_her(leg: dict) -> bool:
+    return leg["passed"] is not None and leg["length"] >= PAST_HER_LEG_YD and leg["passed"] <= PAST_HER_YD
+
+
 def show_shadows(trace: Trace) -> None:
     if refuse(trace, "SHADOWS"):
         return
@@ -1051,12 +1111,18 @@ def show_shadows(trace: Trace) -> None:
         print("  no Swarming Shadows landed")
         return
     dead = first_deaths(trace)
-    print(f"  {len(windows)} Swarming Shadows: the carrier and the lanes bql.curve noted inside\n")
+    crossings = [leg for leg in lane_legs(trace) if past_her(leg)]
+    print(f"  {len(windows)} Swarming Shadows: the carrier, the lanes bql.curve noted inside, lane walks of"
+          f" {PAST_HER_LEG_YD:.0f} yd or more laying trail within {PAST_HER_YD:.0f} yd of her\n")
     for carrier, start, stop in windows:
         lanes = " -> ".join(LANES.get(code, code) for code in values_inside(trace, "bql.curve", carrier, start, stop))
         died = "  died" if start <= dead.get(carrier, -1) <= stop else ""
         human = " human" if carrier in trace.humans else ""
-        print(f"    {clock(start):>9}  {clock(stop - start):>9}  {trace.name(carrier)}{human}  {lanes or '-'}{died}")
+        past = "".join(f"  past her {clock(leg['t'])} {leg['length']:.0f} yd at {leg['passed']:.1f}"
+                       for leg in crossings if leg["carrier"] == carrier and start <= leg["t"] <= stop)
+        print(f"    {clock(start):>9}  {clock(stop - start):>9}  {trace.name(carrier)}{human}  {lanes or '-'}"
+              f"{past}{died}")
+    print(f"\n  {len(crossings)} lane walk(s) past her")
 
 
 def held_values(spans: list[tuple[str, int, int]]) -> tuple[list[str], int]:
@@ -1817,7 +1883,8 @@ SECTIONS = (
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
-    ("shadows", "each Swarming Shadows carrier: the lanes it walked", show_shadows),
+    ("shadows", "each Swarming Shadows carrier: the lanes it walked, lane walks laying trail past her",
+     show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),
     ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
     ("splash", "each regular Twilight Bloodbolt volley: the players each bolt's splash hit", show_splash),

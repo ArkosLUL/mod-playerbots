@@ -45,6 +45,7 @@ struct Stand
     StandKind kind = StandKind::None;
     Position spot;
     bool parked = false;
+    bool waits = false;
 };
 
 struct LanePlan

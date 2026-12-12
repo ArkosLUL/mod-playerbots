@@ -180,6 +180,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(50, MEND, "bql.coversave", "0"),
         note(50, MEND, "bql.healskip", "0"),
         note(50, MEND, "bql.mirrorhealer", "1"),
+        note(50, ARCANE, "bql.bitewait", "0"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -321,14 +322,21 @@ class Bites(unittest.TestCase):
         records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000)), aura(14000, ARKOS, 71473)]
         self.assertEqual(bql.bite_rows(load(records))[0]["ranks"], [None, (1, 1)])
 
+    def test_a_pick_pausing_its_stand_walk_is_summed_inside_the_window_only(self):
+        records = pull() + [note(16000, ARCANE, "bql.bitewait", "1"), note(17200, ARCANE, "bql.bitewait", "0"),
+                            note(50000, ARCANE, "bql.bitewait", "1"), note(51000, ARCANE, "bql.bitewait", "0"),
+                            note(80000, ARKOS, "bql.bitewait", "1"), note(82000, ARKOS, "bql.bitewait", "0")]
+        self.assertEqual([row["paused"] for row in bql.bite_rows(load(records))], [1200, 0])
+
     def test_section(self):
-        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000))]
+        records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000)),
+                            note(16000, ARCANE, "bql.bitewait", "1"), note(17200, ARCANE, "bql.bitewait", "0")]
         self.assertEqual(printed(bql.show_bites, load(records)), (
             "BITES\n"
             "  2 frenzy window(s): the biter, each player it was handed (a damage dealer with its rank by damage"
-            " done among those a bite could take), how it ended\n"
+            " done among those a bite could take), how long they paused a stand walk for it, how it ended\n"
             "\n"
-            "     0:15.000   0:03.000  Shiv  Mend (heal) -> Arcane (ranged, #2 of 2)  bit\n"
+            "     0:15.000   0:03.000  Shiv  Mend (heal) -> Arcane (ranged, #2 of 2)  paused 1.2 s  bit\n"
             "     1:15.000   0:15.000  Mend  Aegis (tank)  frenzy\n"))
 
 
@@ -598,13 +606,41 @@ class Pact(unittest.TestCase):
             "     0:20.000   0:04.000  Arkos human  -\n"))
 
 
+def lane_walk(when: int, x: float, y: float, ok: int = 1, by: str = bql.SHADOWS_WALK) -> dict:
+    return {"t": when, "e": "move", "g": ARCANE, "k": "point", "x": x, "y": y, "z": 400.1, "tgt": 0, "ok": ok,
+            "r": "", "by": by, "pr": "forced"}
+
+
+def lane_walks() -> list[dict]:
+    return [
+        {"t": 28500, "e": "snap", "u": [[QUEEN, 4601.0, 2774.0, 400.1], [ARCANE, 4600.0, 2770.0, 400.1]]},
+        lane_walk(29000, 4640.0, 2770.0),
+        lane_walk(31000, 4640.0, 2770.0),
+        {"t": 33000, "e": "snap", "u": [[QUEEN, 4622.0, 2770.0, 400.1], [ARCANE, 4600.0, 2770.0, 400.1]]},
+        lane_walk(33500, 4640.0, 2772.0),
+        lane_walk(34000, 4605.0, 2770.0),
+        lane_walk(34500, 4640.0, 2771.0, ok=0),
+        lane_walk(35000, 4640.0, 2771.0, by="icc bql stand"),
+    ]
+
+
 class Shadows(unittest.TestCase):
+    def test_lane_legs_read_her_distance_from_where_the_trail_lands(self):
+        legs = bql.lane_legs(load(pull() + lane_walks()))
+        self.assertEqual([(leg["t"], round(leg["length"], 1), leg["passed"] and round(leg["passed"], 1))
+                          for leg in legs], [(29000, 40.0, None), (31000, 40.0, 7.2), (33500, 40.0, 1.1),
+                                             (34000, 5.0, 17.0)])
+        self.assertEqual([leg["t"] for leg in legs if bql.past_her(leg)], [33500])
+
     def test_warning_and_trail_read_as_one_window(self):
-        self.assertEqual(printed(bql.show_shadows, load(pull())), (
+        self.assertEqual(printed(bql.show_shadows, load(pull() + lane_walks())), (
             "SHADOWS\n"
-            "  1 Swarming Shadows: the carrier and the lanes bql.curve noted inside\n"
+            "  1 Swarming Shadows: the carrier, the lanes bql.curve noted inside, lane walks of 20 yd or more"
+            " laying trail within 5 yd of her\n"
             "\n"
-            "     0:30.000   0:08.000  Arcane  outer rising -> inner rising\n"))
+            "     0:30.000   0:08.000  Arcane  outer rising -> inner rising  past her 0:33.500 40 yd at 1.1\n"
+            "\n"
+            "  1 lane walk(s) past her\n"))
 
 
 class Spread(unittest.TestCase):

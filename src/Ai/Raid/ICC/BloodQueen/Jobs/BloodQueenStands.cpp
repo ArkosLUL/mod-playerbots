@@ -13,6 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "BloodQueenBites.h"
 #include "BloodQueenFear.h"
 #include "BloodQueenMindControl.h"
 #include "Creature.h"
@@ -585,6 +586,10 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
     if (kind != StandKind::None && InShadow(st, spot, SHADOW_CLEAR))
         kind = StandKind::None;
 
+    stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot, stand.waits);
+    if (IsDutyBot(bot))
+        NoteDerived(bot, "bql.bitewait", stand.waits ? "1" : "0");
+
     if (kind == StandKind::None)
     {
         stand.kind = StandKind::None;
@@ -628,11 +633,17 @@ bool IsBqlMirrorRush(PlayerbotAI* botAI)
 bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Stand const* stand = HeldStand(botAI);
-    if (!stand || stand->parked)
+    if (!stand || stand->parked || stand->waits)
         return false;
 
     spot = stand->spot;
     return true;
+}
+
+bool IsBqlStandPaused(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && stand->waits;
 }
 
 bool IsBqlMovementOwned(PlayerbotAI* botAI)

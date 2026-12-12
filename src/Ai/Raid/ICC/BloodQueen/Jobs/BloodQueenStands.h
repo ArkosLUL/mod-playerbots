@@ -23,6 +23,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen);
 bool IsBqlHoldingStand(PlayerbotAI* botAI);
 bool IsBqlHoldingTankStand(PlayerbotAI* botAI);
 bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot);
+bool IsBqlStandPaused(PlayerbotAI* botAI);
 bool IsBqlMirrorRush(PlayerbotAI* botAI);
 bool IsBqlMovementOwned(PlayerbotAI* botAI);
 }

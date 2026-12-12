@@ -406,8 +406,15 @@ bool IccBqlStandAction::Execute(Event /*event*/)
     Position spot;
     if (!GetBqlStandWalk(botAI, spot))
     {
+        bool const stopped = IsBqlStandPaused(botAI) && WalkInFlight();
+        if (stopped)
+        {
+            bot->StopMoving();
+            AI_VALUE(LastMovement&, "last movement").clear();
+        }
+
         DropWalk();
-        return false;
+        return stopped;
     }
 
     Position const leg = NextLeg(spot);
