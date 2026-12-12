@@ -422,10 +422,27 @@ class Stance(unittest.TestCase):
         self.assertEqual(out.getvalue(), "TANK STANCE\n  no warrior or druid tank\n")
 
 
+def tricks(when: int, target: int, rogue: int, removed: bool = False) -> dict:
+    row = {"t": when, "e": "aura", "d": target, "s": rogue, "sp": lm.TRICKS_BUFF, "dur": 6000, "p": 0}
+    if removed:
+        row["r"] = 1
+    return row
+
+
 def brake_pull() -> list[dict]:
     records = pull()[:-1]
     return records + [
         {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        tricks(1400, SHIV, 9001),
+        tricks(1410, SHIV, 9001, removed=True),
+        tricks(1420, SHIV, 9001),
+        tricks(1500, SHIV, 9002),
+        tricks(7420, SHIV, 9001, removed=True),
+        tricks(7500, SHIV, 9002, removed=True),
+        tricks(31000, WALL, 9001),
+        tricks(37000, WALL, 9001, removed=True),
+        tricks(62000, SHIV, 9001),
+        tricks(68000, SHIV, 9001, removed=True),
         note(14000, SHIV, lm.BRAKE, "1"),
         note(16500, SHIV, lm.BRAKE, "0"),
         note(30000, SHIV, lm.BRAKE, "1"),
@@ -451,6 +468,7 @@ class Brake(unittest.TestCase):
         self.assertEqual(out.getvalue(), (
             "THREAT BRAKE\n"
             "  held  Shiv 2x 3.5s, Arrow 1x 0.5s\n"
+            "  Tricks of the Trade on a non-tank: 2  0:01.400 Shiv, 1:02.000 Shiv\n"
             "  swings at a non-tank with every tank alive: 1\n"
             "    0:18.050  Shiv (melee) 2 hit(s), 1 killed\n"))
 
@@ -461,6 +479,7 @@ class Brake(unittest.TestCase):
         self.assertEqual(out.getvalue(), (
             "THREAT BRAKE\n"
             "  no damage dealer held\n"
+            "  Tricks of the Trade on a non-tank: 0\n"
             "  swings at a non-tank with every tank alive: 0\n"))
 
 

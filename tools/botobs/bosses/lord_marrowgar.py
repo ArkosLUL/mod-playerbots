@@ -17,8 +17,8 @@
                                         and the deaths in its first 25 s
     lord_marrowgar.py <file> --stance   each warrior or druid tank's Defensive Stance or bear form gained
                                         in the pull, and his plain swings on it before then
-    lord_marrowgar.py <file> --brake    each damage dealer the threat brake held off him, and his swings
-                                        at a non-tank with every tank alive
+    lord_marrowgar.py <file> --brake    each damage dealer the threat brake held off him, Tricks of the Trade
+                                        on a non-tank, and his swings at a non-tank with every tank alive
     lord_marrowgar.py <file> --guide    one line per video guide tactic: what the pull measured, PASS or
                                         FAIL, and the rule
     lord_marrowgar.py <file> --cheats   this encounter's cheat uses
@@ -132,6 +132,8 @@ FORM_CLASSES = frozenset({1, 11})
 BOSS_ENTRY = 36612
 SPIKE_ENTRIES = frozenset({36619, 38711, 38712})
 IMPALED = 69065
+TRICKS_BUFF = 57933
+TRICKS_REFRESH_MS = 1000
 BONE_SLICE = frozenset({69055, 70814})
 # keep equal to ICC_LM_BOSS_SPOT, the bots' stands are built round it
 BOSS_SPOT = (-401.37, 2211.14)
@@ -765,6 +767,20 @@ def brake_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
     return out
 
 
+def tricks_off_tank(trace: Trace) -> list[tuple[int, int]]:
+    """`(when, guid)` per Tricks of the Trade buff landing on a roster member that is not a tank, a refresh
+    within `TRICKS_REFRESH_MS` of the last one ending counted once."""
+    out = []
+    ended: dict[int, int] = {}
+    for guid, start, stop in aura_spans(trace, frozenset({TRICKS_BUFF})):
+        if trace.role(guid) == "tank":
+            continue
+        if guid not in ended or start - ended[guid] > TRICKS_REFRESH_MS:
+            out.append((start, guid))
+        ended[guid] = max(stop, ended.get(guid, stop))
+    return out
+
+
 def show_brake(trace: Trace) -> None:
     print("THREAT BRAKE")
     if not mine(trace):
@@ -776,6 +792,10 @@ def show_brake(trace: Trace) -> None:
                                      for guid, spans in rows))
     else:
         print("  no damage dealer held")
+    tricks = tricks_off_tank(trace)
+    print(f"  Tricks of the Trade on a non-tank: {len(tricks)}" +
+          ("  " + ", ".join(f"{clock(when)} {trace.name(guid)}" for when, guid in tricks[:AWAY_LIMIT])
+           if tricks else ""))
     loose = slice_report(trace)["loose"]
     print(f"  swings at a non-tank with every tank alive: {len(loose)}")
     for when, victim, hits, kills in loose[:AWAY_LIMIT]:
@@ -1146,8 +1166,8 @@ SECTIONS = (
                  "ended before Bone Slice resumed, and the deaths in its first 25 s", show_recentre),
     ("stance", "each warrior or druid tank's Defensive Stance or bear form gained in the pull, and his plain "
                "swings on it before then", show_stance),
-    ("brake", "each damage dealer the threat brake held off him, and his swings at a non-tank with every tank "
-              "alive", show_brake),
+    ("brake", "each damage dealer the threat brake held off him, Tricks of the Trade on a non-tank, and his "
+              "swings at a non-tank with every tank alive", show_brake),
     ("guide", "one line per video guide tactic: what the pull measured, PASS or FAIL, and the rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

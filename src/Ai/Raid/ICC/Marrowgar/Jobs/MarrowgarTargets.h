@@ -19,6 +19,7 @@ void UpdateBrake(LmState& state, Player* bot, Creature* boss);
 bool IsLmBraked(PlayerbotAI* botAI);
 bool IsLmOpening(PlayerbotAI* botAI);
 bool IsLmOffTankTauntHeld(PlayerbotAI* botAI);
+bool IsLmTricksOffTank(PlayerbotAI* botAI);
 char const* GetLmBrakeCleaveBuff(PlayerbotAI* botAI);
 Unit* GetLmTarget(PlayerbotAI* botAI);
 }

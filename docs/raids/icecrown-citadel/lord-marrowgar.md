@@ -112,17 +112,24 @@ instance a bot's saved rti of cross or star goes back to skull for the icon-led 
 once, so a player's later order sticks.
 
 Damage dealer bots run the [threat brake](../README.md#defensive-windows-and-threat-brakes) (`lm.brake`)
-against his victim while it is a living tank, else the top living tank. Against the top tank it let
-damage dealers past B's walking warrior main tank, which its bear off-tank led (iccn8 7,619 to 5,121
-at 4.0 s on `f6aff54e5`): the core gives him a newcomer in melee range at 110% of his victim's threat.
-It also holds area spells cast from or aimed within his 20.25 yd reach, and drops Blade Flurry and
-Sweeping Strikes, which carry its hits on a spike onto him. Until Bone Slice opens in the first
-`normal` phase it holds persistent ground area spells there too (`SPELL_EFFECT_PERSISTENT_AREA_AURA`:
-Consecration, Death and Decay), whose ticks run on once the brake catches their caster: he took the
-damage dealer who laid one at 2.5-3.6 s at 4.3-7.0 s in 13 of 39 25-man pulls on `f6aff54e5`, 11 of
-the 13 B ones. Killing Spree is held while he is live (`icc lm killing spree hold`): it lands the
-rogue 6.5 yd behind him, on a line's first patch, which drew 107 of 110 Coldflame ticks on inner bots
-at 25 on `f094c7a60`.
+against his victim while it is a living tank, else the top living tank: the core gives him a newcomer
+in melee range at 110% of his victim's threat, and in B the bear off-tank out-damages the walking
+warrior main tank (iccn8 7,619 to 5,121 dealt by 4.0 s on `f6aff54e5`). It also holds area spells
+cast from or aimed within his 20.25 yd reach, and drops Blade Flurry and Sweeping Strikes, which carry
+its hits on a spike onto him. Until Bone Slice opens in the first `normal` phase it holds persistent
+ground area spells there too (`SPELL_EFFECT_PERSISTENT_AREA_AURA`: Consecration, Death and Decay),
+whose ticks run on past it. Killing Spree is held while he is live (`icc lm killing spree hold`): it
+lands the rogue 6.5 yd behind him, on a line's first patch, which drew 107 of 110 Coldflame ticks on
+inner bots at 25 on `f094c7a60`.
+
+A rogue bot's generic Tricks of the Trade is held while its pick is not a tank (`icc lm tricks hold`):
+with the walking main tank out of its 20 yd range it picks the top melee, and the 6 s redirect hands
+the rogue's threat to that melee, unseen by the brake. On `f6aff54e5` he took a damage dealer at
+4.3-7.0 s in 13 of 39 25-man pulls (11 of the 13 B), each the one whose Tricks buff landed at 1.3-1.7
+s; none in the 16 pulls with no Tricks on a melee, though damage dealers laid Consecration or Death
+and Decay at 2.2-3.3 s in each. The two B Tricks targets that laid neither by 5 s were not taken
+(iccn14, icch2), so the ground spell hold stays.
+
 A braked bot still takes spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot
 first: he took the rogue at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed
 healers inside him, opening 4 of the 10H wipes.
@@ -283,8 +290,8 @@ Deaths there: 25N Bone Slice 31 in 4 pulls (iccn17 B wiped), his melee 6 in 3; 2
 (icch8 B wiped), Impaled 3, his melee 2, Bone Storm 2, Coldflame 1. Heroism, baits, spikes, healer
 spikes, hunter soaks, Deterrence and storm wrath passed `--guide` in all 39.
 
-**Next pulls should show** every `--guide` line passing in every pull it applies to, and no damage
-dealer as his victim in the first 15 s. Failed on `f6aff54e5`, of 39: back on spot 11 (8 engages where
+**Next pulls should show** every `--guide` line passing in every pull it applies to, no damage
+dealer as his victim in the first 15 s, and no Tricks of the Trade on a non-tank (`--brake`). Failed on `f6aff54e5`, of 39: back on spot 11 (8 engages where
 he took a damage dealer, [Targeting](#targeting); 2 chases after a pull, [Coldflame](#coldflame);
 icch2's main tank starting its walk late), slice clear 7 (4 of those engages, 3 an off-tank 5-7 yd off
 after a storm), personal saves 4 (the two wipes; icch20 and icch23 offered none to some bots that fell
@@ -325,7 +332,8 @@ non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 - `--stance`: each warrior or druid tank's Defensive Stance or bear form gained in the pull, from its
   `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are gains,
   so one held from before the trace shows none.
-- `--brake`: each damage dealer's `lm.brake` spans, and his swings at a non-tank with every tank alive.
+- `--brake`: each damage dealer's `lm.brake` spans, each Tricks of the Trade buff landing on a non-tank
+  (a refresh within 1 s counted once), and his swings at a non-tank with every tank alive.
 - `--guide`: one line per video guide tactic, the measured value, PASS, FAIL or `n/a`, and the rule;
   kept out of `--summary`. Heroism takes the main tank's sample nearer its spot either side of the
   cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off

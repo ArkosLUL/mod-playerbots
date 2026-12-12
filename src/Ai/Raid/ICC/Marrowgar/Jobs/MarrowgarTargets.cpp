@@ -156,6 +156,17 @@ bool IsLmOffTankTauntHeld(PlayerbotAI* botAI)
     return mainTank && mainTank != bot;
 }
 
+bool IsLmTricksOffTank(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_ROGUE || !IcecrownHelpers::IsDutyBot(bot) || !IsLmLive(botAI))
+        return false;
+
+    Unit* pick = botAI->GetAiObjectContext()->GetValue<Unit*>("tricks of the trade target")->Get();
+    Player* player = pick ? pick->ToPlayer() : nullptr;
+    return !player || !IcecrownHelpers::IsTankPlayer(player);
+}
+
 char const* GetLmBrakeCleaveBuff(PlayerbotAI* botAI)
 {
     static char const* const buffs[] = {"blade flurry", "sweeping strikes"};

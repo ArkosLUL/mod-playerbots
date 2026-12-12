@@ -54,6 +54,7 @@ void DefineMarrowgar(EncounterBuilder& e)
                   {IccLmMoveToStandAction::Name, IccLmDodgeColdflameAction::Name, "reach party member to resurrect"});
     e.Block("icc lm spell movers", Role::Any, &IccLmHoldsStand, Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc lm killing spree hold", Role::Any, &IsLmLive, 0, {"killing spree"});
+    e.Block("icc lm tricks hold", Role::Any, &IsLmTricksOffTank, 0, {"tricks of the trade"});
     e.Block("icc lm off-tank taunts", Role::Tank, &IsLmOffTankTauntHeld, Family::Taunt);
     e.Block("icc lm avoid aoe", Role::Any, &IsLmLive, Family::AvoidAoe);
 

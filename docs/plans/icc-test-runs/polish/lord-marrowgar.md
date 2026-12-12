@@ -28,11 +28,13 @@ polish for the mechanics: not polished, `--guide` fails on `f6aff54e5`.
   health. Two tanks split it.
 - Engage: the main tank walks through him and 40 yd on to its stand under his
   plain swings for 9 s, dealing no threat but its taunt. A Daze (1604) from
-  behind can let him follow it onto the tank spot. In B a warrior main tank
-  trails its bear off-tank's threat, and damage dealers' Consecration and
-  Death and Decay laid at 2.5-3.6 s keep ticking threat past the brake: he
-  took that damage dealer at 4.3-7.0 s in 11 of 13 B pulls on `f6aff54e5`.
-  Paladin main tanks (A, C) lay their own Consecration at 1.6-2.6 s.
+  behind can let him follow it onto the tank spot. With the main tank out
+  of 20 yd, a rogue's generic Tricks of the Trade (cast ~0.5 s) goes to the
+  top melee and redirects 6 s of its threat there: he took that Tricks
+  target at 4.3-7.0 s in 13 of 39 25-man pulls on `f6aff54e5` (11 of 13 B),
+  never a damage dealer in the 16 pulls with no Tricks on one. Its own
+  Consecration or Death and Decay at 2.5-3.6 s adds to it. Paladin main
+  tanks (A, C) lay their own Consecration at 1.6-2.6 s.
 - Threat: a newcomer in melee range takes him at 110% of his victim's threat,
   out of it at 130% (`ThreatManager::ReselectVictim`).
 - Chase: he stands while his victim is within 22.25 yd, walks after it past
@@ -72,7 +74,8 @@ Last full 25-man window: `f094c7a60`, 25n 10/8/10, 25h 10/9/10. 10h on
 of r9):
 
 1. Back on spot, 11: 8 engages where he took a damage dealer (iccn4, 8, 17,
-   29; icch8, 20, 23, 29), r9 brakes against his victim and holds ground
+   29; icch8, 20, 23, 29), each a rogue's Tricks of the Trade target, r9
+   holds Tricks off a non-tank, brakes against his victim and holds ground
    spells; 2 chases after a pull off a main tank dodge (iccn21, iccn24), r9
    leashes it; icch2's main tank starting its walk late (12.2 yd), open.
 2. Slice clear, 7: 4 of item 1's engages; iccn23 3:08 and icch21 1:31 with
@@ -118,7 +121,9 @@ of r9):
   covers nothing could cast or the kill cut, and personal saves for a bot low
   only on a spike. Worked on `f6aff54e5`: stack inside 31/60 → 2/39,
   post-pull walk-back misses 9 → 0, personal saves 12/60 → 4/39.
-- r9: brake against his victim while it is a living tank; damage dealers
+- r9: a rogue's generic Tricks of the Trade held while its pick is not a
+  tank (review: the engage takeovers' common cause); brake against his
+  victim while it is a living tank; damage dealers
   hold persistent ground area spells near him until Bone Slice opens in the
   first normal phase; his victim's dodge on a tank stand stays within 21.25
   yd of him while he stands; one 8-minute cover a storm (decision 145);
@@ -186,7 +191,7 @@ a pull, worked; personal saves 4 (0/1/0, 0/3/0), worked in part; Deterrence
    6.7 s; icch8 Ichiam Death and Decay 3.1 s, brake 4.3 s, victim 4.7 s.
    The brake stops casts, not the ground aura's ticks. And it measured the
    top tank: in B the bear off-tank led the walking warrior (iccn8 at 4.0 s,
-   7,619 to 5,121), so 90% of the bear passed 110% of the main tank, his
+   7,619 to 5,121 damage dealt, read as threat), so 90% of the bear passed 110% of the main tank, his
    victim (`ReselectVictim`, melee range). Ground spells from 5 s on never
    took him (iccn14 5.1 and 8.4 s, icch2 8.0 s). Fix: `UpdateBrake` measures
    his victim while it is a living tank (`MarrowgarTargets.cpp`);
@@ -194,6 +199,16 @@ a pull, worked; personal saves 4 (0/1/0, 0/3/0), worked in part; Deterrence
    with `SPELL_EFFECT_PERSISTENT_AREA_AURA` (Consecration 48819, Death and
    Decay 49938) cast from or aimed within 20.25 yd of him until Bone Slice
    opens in the first normal phase (`MarrowgarMultipliers.cpp`).
+   Review: the damage dealer taken was in all 13 the target of a rogue's
+   generic Tricks of the Trade (cast ~0.5 s, buff 1.3-1.7 s, 6 s redirect),
+   picked because the walking main tank was past its 20 yd (iccn8: both
+   rogues on Icniaw at 0.52 s); the 16 pulls with no Tricks on a melee had
+   ground spells at 2.2-3.3 s and no takeover. The redirected threat is
+   invisible to the brake. Fix: `icc lm tricks hold` blocks the generic
+   "tricks of the trade" while its pick is not a tank (`IsLmTricksOffTank`,
+   `MarrowgarTargets.cpp`); `--brake` lists Tricks on a non-tank (iccn8:
+   4, the later three braked 6.9-13.0 s in the pull). The ground hold stays: B's two
+   Tricks targets with none by 5 s were not taken (iccn14, icch2).
 2. Post-pull chase (back on spot 2, 25N C: iccn24 1:21, iccn21 2:55). The
    pull ended with him standing 19.9-20.6 yd from the main tank at the pull
    point (-383.37, 2211.29); a Coldflame dodge to (-380.54, 2214.12) took it
@@ -218,7 +233,7 @@ storm, two covers for five windows.
 `docs/raids/README.md` still reads "against the top tank".
 
 **Next window should show:** no damage dealer as his victim in the first
-15 s, no Consecration or Death and Decay from one before 10 s; back on spot,
+15 s, no Tricks of the Trade on a non-tank (`--brake`), no Consecration or Death and Decay from one before 10 s; back on spot,
 slice clear and slice shared PASS in B; no 0:06-0:08 melee deaths; no chase
 after a main tank dodge (`--recentre` under 8 yd as Bone Slice resumes); no
 storm with both Divine Hymn and Tranquility (`--covers`); stack inside,
