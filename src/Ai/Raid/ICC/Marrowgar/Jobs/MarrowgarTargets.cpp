@@ -108,13 +108,18 @@ void UpdateBrake(LmState& state, Player* bot, Creature* boss)
     if (IcecrownHelpers::IsDutyBot(bot) && IsRaidDpsBot(bot))
     {
         ThreatManager& threat = boss->GetThreatMgr();
+        Unit* victim = boss->GetVictim();
+        Player* held = victim ? victim->ToPlayer() : nullptr;
         float top = 0.0f;
-        ForEachMember(bot,
-                      [&](Player* member)
-                      {
-                          if (member != bot && member->IsAlive() && IcecrownHelpers::IsTankPlayer(member))
-                              top = std::max(top, threat.GetThreat(member));
-                      });
+        if (held && held != bot && held->IsAlive() && IcecrownHelpers::IsTankPlayer(held))
+            top = threat.GetThreat(held);
+        else
+            ForEachMember(bot,
+                          [&](Player* member)
+                          {
+                              if (member != bot && member->IsAlive() && IcecrownHelpers::IsTankPlayer(member))
+                                  top = std::max(top, threat.GetThreat(member));
+                          });
 
         float const own = threat.GetThreat(bot);
         float const share = state.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
@@ -131,6 +136,13 @@ bool IsLmBraked(PlayerbotAI* botAI)
 {
     LmState const* state = LiveState(botAI);
     return state && state->brake.count(botAI->GetBot()->GetGUID());
+}
+
+bool IsLmOpening(PlayerbotAI* botAI)
+{
+    LmState const* state = LiveState(botAI);
+    return state && (state->sliceWindow == 0 ||
+                     (state->sliceWindow == 1 && state->sliceArmed && UntilMs(state->sliceOpenMs, getMSTime()) > 0));
 }
 
 bool IsLmOffTankTauntHeld(PlayerbotAI* botAI)

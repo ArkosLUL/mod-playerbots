@@ -72,6 +72,9 @@ constexpr float LM_STAND_PARK = 1.0f;
 constexpr float LM_STAND_UNPARK = 2.5f;
 static_assert(LM_STAND_PARK < LM_STAND_UNPARK, "a walk has to end inside its own trigger");
 
+constexpr float LM_CHASE_LEASH = 22.25f;
+constexpr float LM_CHASE_HOLD = LM_CHASE_LEASH - LM_STAND_PARK;
+
 constexpr float LM_DODGE_TRIGGER = LM_COLDFLAME_REACH + 0.5f;
 constexpr float LM_DODGE_CLEARANCE = LM_COLDFLAME_REACH + LM_STAND_PARK + 1.5f;
 constexpr float LM_DODGE_TIGHT_CLEARANCE = LM_DODGE_TRIGGER + 0.5f;

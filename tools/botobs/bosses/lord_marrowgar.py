@@ -877,10 +877,11 @@ def guide_baits(trace: Trace) -> GuideLine:
 
 
 def guide_frost(trace: Trace) -> GuideLine:
-    rule = f"{FROST_SHARE:.0%} of Coldflame ticks land on a member under a Frost Resistance Aura"
-    ticks = coldflame_ticks(trace)
+    rule = f"{FROST_SHARE:.0%} of Coldflame ticks off a spike land on a member under a Frost Resistance Aura"
+    spiked = impaled(trace)
+    ticks = [rec for rec in coldflame_ticks(trace) if not holds(spiked, rec["d"], rec["t"])]
     if not ticks:
-        return GuideLine("frost aura", "no Coldflame tick", NONE, rule)
+        return GuideLine("frost aura", "no Coldflame tick off a spike", NONE, rule)
     spans = aura_spans(trace, FROST_AURAS)
     under = sum(1 for rec in ticks if holds(spans, rec["d"], rec["t"]))
     total = sum(rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0) for rec in ticks)

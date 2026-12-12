@@ -559,7 +559,7 @@ class Guide(unittest.TestCase):
             "slice clear": "0 non-tank hit(s), 0 killed",
             "stack inside": "1 tick(s) on 1 bot(s)",
             "baits at range": "2",
-            "frost aura": "3 of 4 ticks under it, 7% resisted",
+            "frost aura": "2 of 3 ticks under it, 9% resisted",
             "spikes": "median 3.2s over 2",
             "healer spikes": "healers 2.5s, others 4.0s",
             "hunter soaks": "1: 1 of 1 with 1 alive; 2: 1 of 1 with 1 alive",
@@ -638,6 +638,13 @@ class Guide(unittest.TestCase):
         records.insert(-1, impale(141000, SHIV, SPIKE + 5, removed=True))
         line = lm.guide_personal(load(records))
         self.assertEqual((line.value, line.verdict), ("1 of 1 cast, 1 offered", lm.PASS))
+
+    def test_a_tick_on_a_spike_needs_no_frost_aura(self):
+        records = guide_pull()
+        records.insert(-1, impale(32500, ARROW, SPIKE + 6))
+        records.insert(-1, impale(34000, ARROW, SPIKE + 6, removed=True))
+        line = lm.guide_frost(load(records))
+        self.assertEqual((line.value, line.verdict), ("2 of 2 ticks under it, 14% resisted", lm.PASS))
 
     def test_storm_wrath_fails_a_storm_the_paladin_had_it_ready_for(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 31884)]

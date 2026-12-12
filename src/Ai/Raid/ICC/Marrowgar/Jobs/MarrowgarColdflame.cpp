@@ -136,7 +136,7 @@ bool IsLmInColdflame(PlayerbotAI* botAI)
 }
 
 char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, Position const* preferNear,
-                            Position& spot)
+                            Position const* leash, Position& spot)
 {
     Position const from = bot->GetPosition();
     std::vector<HazardCircle> others;
@@ -153,7 +153,7 @@ char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, P
             hazards.emplace_back(circle, clearance);
         auto const accept = [&](float x, float y)
         {
-            if (x >= LM_GATE_X_LIMIT)
+            if (x >= LM_GATE_X_LIMIT || (leash && leash->GetExactDist2d(x, y) > LM_CHASE_HOLD))
                 return false;
 
             Position const to(x, y, from.GetPositionZ());

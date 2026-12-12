@@ -112,10 +112,17 @@ instance a bot's saved rti of cross or star goes back to skull for the icon-led 
 once, so a player's later order sticks.
 
 Damage dealer bots run the [threat brake](../README.md#defensive-windows-and-threat-brakes) (`lm.brake`)
-against the top living tank. It also holds area spells cast from or aimed within his 20.25 yd reach,
-and drops Blade Flurry and Sweeping Strikes, which carry its hits on a spike onto him. Killing Spree
-is held while he is live (`icc lm killing spree hold`): it lands the rogue 6.5 yd behind him, on a
-line's first patch, which drew 107 of 110 Coldflame ticks on inner bots at 25 on `f094c7a60`.
+against his victim while it is a living tank, else the top living tank. Against the top tank it let
+damage dealers past B's walking warrior main tank, which its bear off-tank led (iccn8 7,619 to 5,121
+at 4.0 s on `f6aff54e5`): the core gives him a newcomer in melee range at 110% of his victim's threat.
+It also holds area spells cast from or aimed within his 20.25 yd reach, and drops Blade Flurry and
+Sweeping Strikes, which carry its hits on a spike onto him. Until Bone Slice opens in the first
+`normal` phase it holds persistent ground area spells there too (`SPELL_EFFECT_PERSISTENT_AREA_AURA`:
+Consecration, Death and Decay), whose ticks run on once the brake catches their caster: he took the
+damage dealer who laid one at 2.5-3.6 s at 4.3-7.0 s in 13 of 39 25-man pulls on `f6aff54e5`, 11 of
+the 13 B ones. Killing Spree is held while he is live (`icc lm killing spree hold`): it lands the
+rogue 6.5 yd behind him, on a line's first patch, which drew 107 of 110 Coldflame ticks on inner bots
+at 25 on `f094c7a60`.
 A braked bot still takes spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot
 first: he took the rogue at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed
 healers inside him, opening 4 of the 10H wipes.
@@ -128,7 +135,11 @@ s), and while he charges in a storm the two nearest patches of each line of the 
 end. The dodge fires within 5 yd of one, at `ACTION_EMERGENCY + 6` with `MOVEMENT_FORCED`, interrupts a
 pinning cast and walks to the nearest spot 7 yd clear (5.5 if none), near its stand, below x −340,
 on a walk that crosses no other patch within 5 yd (`cross` in `lm.dodge`: taken only when no such walk
-exists, over standing in a line). A walk stood still 500 ms after `MoveTo` took it is cleared, so
+exists, over standing in a line). His victim on a tank stand, while he stands, takes a spot within
+21.25 yd of him first (`LM_CHASE_HOLD`, his [chase](#mechanics) leash less 1 yd): one past it after a
+pull had him chase the main tank 22 yd off his spot as Bone Slice resumed (iccn21, iccn24 on
+`f6aff54e5`).
+A walk stood still 500 ms after `MoveTo` took it is cleared, so
 the next skips the 5 s duplicate-move refusal; counting refused retries as issued kept a teleported
 rogue `locked` on a patch for 5 s. A raid stand never walks into or across one; a tank stand crosses
 them ([Layout](#layout)). The anchor a charge aims at leaves before he lands.
@@ -156,12 +167,13 @@ victim on every swing.
   storm from its second tick into 6 s windows of three ticks (25: five, 10: three) and deals each, 1.5 s
   before it, to one holder in this order: Divine Sacrifice (a paladin with Divine Guardian at 50%+
   health), Divine Hymn, Tranquility, Aura Mastery (a paladin holding its own Frost Resistance Aura, for
-  the Coldflame crossing the storm). Each is dealt once a storm, healers first for the channels, never
-  a channel to an anchor. With fewer ready than windows left, the early windows go bare, since the
-  raid's health falls as the storm runs. The holder casts within 4 s of its window's start (`icc lm
-  storm cover`); the class cover nodes are held while he is out of `normal`. Anti-Magic Zone is never
-  dealt: it absorbs spells only. Cooldowns: Divine Sacrifice and Aura Mastery 2 min, Divine Hymn and
-  Tranquility 8 min, storms 90-95 s apart.
+  the Coldflame crossing the storm). Each is dealt once a storm, and only one of Divine Hymn and
+  Tranquility (user's call), so the next storm keeps one. Healers go
+  first for the channels, never a channel to an anchor. With fewer ready than windows left, the early
+  windows go bare, since the raid's health falls as the storm runs. The holder casts within 4 s of its
+  window's start (`icc lm storm cover`); the class cover nodes are held while he is out of `normal`.
+  Anti-Magic Zone is never dealt: it absorbs spells only. Cooldowns: Divine Sacrifice and Aura Mastery
+  2 min, Divine Hymn and Tranquility 8 min, storms 90-95 s apart.
 - **Avenging Wrath**: a healer paladin bot casts it once the storm aura lands (`icc lm storm wrath`),
   so its 20 s cover the windows the rotation leaves bare. The class strategy never cast it in a storm
   on its own.
@@ -265,16 +277,20 @@ four builds before).
 7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
    pulls, up to 15 s), on every boss DC engages that way.
 
-25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10). Deaths: 25N Bone Slice 23 in 5
-pulls, his melee 3; 25H Bone Slice 44 in 8, Coldflame 7, Bone Storm 6, his melee 5, Impaled 4.
-Heroism, baits, spikes, healer spikes, hunter soaks and storm wrath passed `--guide` in all 60 pulls.
+25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10). On `f6aff54e5` an instance reset cut
+2 25N and 19 25H pulls; of the rest, 25N 10, 7, 10 clean of 10, 8, 10 and 25H 3, 4, 3 of 3, 5, 3.
+Deaths there: 25N Bone Slice 31 in 4 pulls (iccn17 B wiped), his melee 6 in 3; 25H Bone Slice 31 in 5
+(icch8 B wiped), Impaled 3, his melee 2, Bone Storm 2, Coldflame 1. Heroism, baits, spikes, healer
+spikes, hunter soaks, Deterrence and storm wrath passed `--guide` in all 39.
 
-**Next pulls should show** every `--guide` line passing in every pull it applies to. Failed on
-`f094c7a60`, of 60: stack inside 31 (rogues after Killing Spree), back on spot 22 (B's engage, walks
-back through him after a pull), personal saves 12 (none offered), slice clear 9, frost aura 4 (ranged
-past the holder's 40 yd aura), slice shared 2 (tank deaths), storm covers 1 (icch19's second storm
-bare 4.9 s between its two covers). Deterrence, the other cover misses and 7 personal saves were a
-cooldown, a spike or the kill, which `--guide` now skips. 10H, if run: `--brake` with no swing at a
+**Next pulls should show** every `--guide` line passing in every pull it applies to, and no damage
+dealer as his victim in the first 15 s. Failed on `f6aff54e5`, of 39: back on spot 11 (8 engages where
+he took a damage dealer, [Targeting](#targeting); 2 chases after a pull, [Coldflame](#coldflame);
+icch2's main tank starting its walk late), slice clear 7 (4 of those engages, 3 an off-tank 5-7 yd off
+after a storm), personal saves 4 (the two wipes; icch20 and icch23 offered none to some bots that fell
+low), slice shared 3 (the two wipes, iccn8's engage), storm covers 3 (the two wipes; icch9's second
+storm had two covers ready for five windows), frost aura 2 (a ranged bot 44+ yd from the holder),
+stack inside 2 (ticks on lines laid before a pull ended). 10H, if run: `--brake` with no swing at a
 non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
@@ -315,4 +331,5 @@ non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
   cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off
   a spike; storm covers skip a storm with none that the pull ended in, or with every cover cast in the
   pull on cooldown (Divine Sacrifice, Aura Mastery 2 min, Divine Hymn, Tranquility 8 min), unless the
-  pull cast none; a personal save counts once cast, and is wanted only from a bot low off a spike.
+  pull cast none; a personal save counts once cast, and is wanted only from a bot low off a spike; the
+  frost aura counts only ticks off a spike, as an Impaled bait can't reach the holder.

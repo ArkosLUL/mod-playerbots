@@ -17,7 +17,7 @@ void ScanColdflame(LmState& state, Creature* boss, uint32 now);
 void GetLmColdflame(PlayerbotAI* botAI, std::vector<Position>& circles);
 bool IsLmInColdflame(PlayerbotAI* botAI);
 char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, Position const* preferNear,
-                            Position& spot);
+                            Position const* leash, Position& spot);
 }
 
 #endif
