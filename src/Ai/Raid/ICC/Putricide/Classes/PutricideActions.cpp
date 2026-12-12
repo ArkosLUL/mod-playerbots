@@ -150,7 +150,7 @@ bool IccPutricideDodgeAction::Execute(Event /*event*/)
         bot->InterruptNonMeleeSpells(true);
 
     float const travel = bot->GetExactDist2d(spot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED))
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true))
     {
         if (RaidObs::Active())
             NoteDerived(bot, "pp.dodge", std::string(kind) + " locked");
@@ -253,13 +253,13 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
-    EncounterHelpers::UseNitroBoosts(bot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true))
     {
         NoteDerived(bot, "pp.kite", "locked");
         return false;
     }
 
+    EncounterHelpers::UseNitroBoosts(bot);
     CommitPpKiteLeg(botAI, spot);
     NoteDerived(bot, "pp.kite", branch);
     return true;

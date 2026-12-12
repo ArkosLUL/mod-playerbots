@@ -24,6 +24,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "RaidResistAura.h"
+#include "Spell.h"
 
 namespace IccPutricide
 {
@@ -65,6 +66,17 @@ bool IsTauntDps(Player* member)
 {
     return IsRaidDpsBot(member) &&
            (member->getClass() == CLASS_DEATH_KNIGHT || member->getClass() == CLASS_PALADIN);
+}
+
+bool WakeFromCast(Player* member, int32 dueMs)
+{
+    PlayerbotAI* memberAI = IsDutyBot(member) ? GET_PLAYERBOT_AI(member) : nullptr;
+    Spell* cast = memberAI ? member->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    if (!cast || cast->getState() != SPELL_STATE_PREPARING || cast->GetCastTimeRemaining() <= dueMs)
+        return false;
+
+    memberAI->RequestSpellInterrupt();
+    return true;
 }
 
 uint8 IccPutricidePhase(Player* bot, Unit* boss)

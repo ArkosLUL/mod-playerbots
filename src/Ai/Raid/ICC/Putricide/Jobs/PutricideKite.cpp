@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <iterator>
 #include <vector>
 
 #include "Creature.h"
@@ -30,6 +32,17 @@ constexpr float KITE_HAZARD_MARGIN = 1.5f;
 constexpr float KITE_CONTINUITY = 0.3f;
 constexpr int KITE_TURNS_DEG[] = {0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 120, -120};
 constexpr float KITE_KEEP_DOT = -0.2f;
+
+struct LegPass
+{
+    bool forward;
+    bool overPuddles;
+    bool strict;
+    char const* branch;
+};
+
+constexpr LegPass KITE_PASSES[] = {
+    {true, false, true, nullptr}, {true, true, true, "puddle"}, {false, false, true, "back"}, {false, false, false, "cross"}};
 
 bool LegCrosses(std::vector<Hazard> const& hazards, Position const& from, Position const& to, float margin)
 {
@@ -77,11 +90,15 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
 
     std::vector<Hazard> hazards;
     FloorHazards(*st, getMSTime(), hazards);
+    std::vector<Hazard> hard;
+    std::copy_if(hazards.begin(), hazards.end(), std::back_inserter(hard),
+                 [](Hazard const& hazard) { return std::strcmp(hazard.kind, "puddle") != 0; });
 
     float const cx = ICC_PP_CENTER.GetPositionX();
     float const cy = ICC_PP_CENTER.GetPositionY();
-    for (bool const strict : {true, false})
+    for (LegPass const& pass : KITE_PASSES)
     {
+        std::vector<Hazard> const& crossed = pass.overPuddles ? hard : hazards;
         bool found = false;
         float bestScore = 0.0f;
         for (int const turn : KITE_TURNS_DEG)
@@ -105,20 +122,24 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
             if (travel < KITE_MIN_TRAVEL)
                 continue;
 
-            if (strict &&
-                (Covered(hazards, to, KITE_HAZARD_MARGIN) || LegCrosses(hazards, here, to, KITE_HAZARD_MARGIN)))
+            if (pass.strict &&
+                (Covered(hazards, to, KITE_HAZARD_MARGIN) || LegCrosses(crossed, here, to, KITE_HAZARD_MARGIN)))
                 continue;
 
             float const lx = (px - here.GetPositionX()) / travel;
             float const ly = (py - here.GetPositionY()) / travel;
+            float const away = lx * ax + ly * ay;
             float const continuity = lx * last.GetPositionX() + ly * last.GetPositionY();
-            float const score = lx * ax + ly * ay + KITE_CONTINUITY * continuity;
+            if (pass.forward && (continuity < 0.0f || away <= KITE_KEEP_DOT))
+                continue;
+
+            float const score = away + KITE_CONTINUITY * continuity;
             if (!found || score > bestScore)
             {
                 found = true;
                 bestScore = score;
                 spot = to;
-                branch = strict ? (clamped ? "wall" : "away") : "cross";
+                branch = pass.branch ? pass.branch : (clamped ? "wall" : "away");
             }
         }
 
