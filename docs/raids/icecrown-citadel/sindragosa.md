@@ -148,13 +148,13 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   non-beacon within 12 yd of a beaconed player or its spot moves to 13.5 yd (`sg.splash`): to its
   next destination when that and the straight walk there are clear, else a hazard sweep retried
   after 1 s. A stand whose straight walk passes within 12 yd of one (the columns sit between the
-  ground stands and the stage) waits, its walk stopped (`sg.stand` `wait`). Healers put Renew, Power Word: Shield, Rejuvenation or Riptide on
-  beaconed members. Once tombs exist, the live marker that goes off first sends every bot 3.5 yd
-  behind a tomb on its far side (a hide spot), among tombs 3 yd or more off the marker. Of the hides
-  it reaches at run speed 1 s before the blast it takes the most health above the floor per bot
-  already latched there plus one, the nearest on a tie, but keeps its last hide's tomb while that
-  scores 75% of the best; none reached, the nearest. Latched per marker (`sg.hide` `bomb`); between
-  bombs bots hold at their last hide.
+  ground stands and the stage) waits, its walk stopped (`sg.stand` `wait`). Healers put Renew, Power
+  Word: Shield, Rejuvenation or Riptide on beaconed members. Once tombs exist, the live marker that
+  goes off first sends every bot 3.5 yd behind a tomb on its far side (a hide spot), among tombs
+  3 yd or more off the marker. Of the hides it reaches at run speed 1 s before the blast it takes
+  the most health above the floor per bot already latched there plus one, the nearest on a tie, but
+  keeps its last hide's tomb while that scores 75% of the best; none reached, the nearest. Latched
+  per marker (`sg.hide` `bomb`); between bombs bots hold at their last hide.
   Tombs stay held (`sg.tombhold`) until `sg.bombs` counted four and none is live, or she left both
   stations with none live.
 - **Last phase**: a beacon walks to A, or to B while a tomb sits within 6 yd of A (`sg.beacon` 7, 8).
@@ -249,7 +249,7 @@ Source, then the choice:
 - Video (carriers stop casting), the user: Icy Grip pulls heroic carriers into the raid, so they stop
   6.5 s before it (Instability's 5 s plus slack) until the Cold ends; normal Backlash hits only the
   carrier. The user: a carrier with Instability at takeoff keeps its ground node until it drops,
-  rather than splash the stage; carriers hold through air phases so it does drop.
+  rather than splash the stage. Heroic carriers hold through air phases so it drops.
 - Sheet (five healers, carriers cast up to 3 stacks and spread) over the video (seven healers, every
   carrier stops casting): the 3-stack hold before the last phase; the user: there every carrier stops,
   healers too. Damage-dealer carriers take the free node nearest the raid.

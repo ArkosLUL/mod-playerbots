@@ -539,8 +539,6 @@ def backlash_splash(trace: Trace, rows: list[dict]) -> collections.Counter:
 
 
 def backlash_sources(trace: Trace, rows: list[dict]) -> collections.Counter:
-    """Splash hits by where the carrier whose Instability dropped as each landed stood: `air`, `re-picked`
-    (its sg.unchained node changed within the REPICK_MS before), `node`, `no node`, or `unknown` (no drop)."""
     air = phase_windows(trace, "air")
     drops = sorted((rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and rec.get("r"))
     rules = spans_of(trace, "sg.unchained")
