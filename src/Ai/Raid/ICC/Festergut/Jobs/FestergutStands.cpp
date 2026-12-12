@@ -18,6 +18,7 @@
 #include "ICCSharedHelpers.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
+#include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -61,7 +62,6 @@ constexpr uint8 STAND_DRAG = 203;
 constexpr uint8 STAND_OPENING = 204;
 constexpr uint8 STAND_GAS = 205;
 
-constexpr float GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
 constexpr float GAS_SWEEP = 8.0f;
 constexpr int32 GAS_REJOIN_MS = 3000;
 constexpr uint32 GAS_PENDING_MS = 2500;
@@ -170,6 +170,22 @@ float OpeningClearance(Creature* boss, Player* bot)
     return boss->GetAggroRange(bot) + boss->m_CombatDistance + FG_OPENING_MARGIN;
 }
 
+float OpeningPathClearance(Creature* boss, Player* bot)
+{
+    float clearance = OpeningClearance(boss, bot);
+    for (Unit* minion : bot->m_Controlled)
+    {
+        if (!minion || !minion->IsAlive() || !minion->IsCreature() || minion->IsTotem() ||
+            minion->GetCreatureType() == CREATURE_TYPE_NON_COMBAT_PET)
+            continue;
+
+        clearance = std::max(clearance, boss->GetAggroRange(minion) + boss->m_CombatDistance +
+                                            minion->GetCombatReach() + PET_FOLLOW_DIST + FG_OPENING_PET_MARGIN);
+    }
+
+    return clearance;
+}
+
 bool PathClear(Creature* boss, Position const& from, Position const& to, float clearance)
 {
     float const dx = to.GetPositionX() - from.GetPositionX();
@@ -194,12 +210,12 @@ bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Posi
     if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
         return false;
 
-    float const clearance = OpeningClearance(boss, bot);
     Position const& slot = ICC_FG_SLOTS[held->second - 1];
     Position const from = bot->GetPosition();
-    if (boss->GetExactDist2d(slot) < clearance)
+    if (boss->GetExactDist2d(slot) < OpeningClearance(boss, bot))
         return false;
 
+    float const clearance = OpeningPathClearance(boss, bot);
     if (PathClear(boss, from, slot, clearance))
     {
         spot = slot;
@@ -229,7 +245,7 @@ void UpdateGasStep(FgState& state, Player* bot, Creature* boss)
     if (bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && state.gasStepsOpen && boss->GetVictim() != bot &&
         !state.gasClouds.count(guid))
         for (auto const& cloud : state.gasClouds)
-            clouds.emplace_back(cloud.second, GAS_KEEPOUT);
+            clouds.emplace_back(cloud.second, FG_GAS_KEEPOUT);
 
     auto const clear = [&clouds](Position const& spot)
     {

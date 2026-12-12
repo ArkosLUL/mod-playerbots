@@ -102,9 +102,15 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
         return true;
     }
 
-    std::vector<EncounterHelpers::HazardCircle> hazards;
+    std::vector<EncounterHelpers::HazardCircle> goo;
     for (Position const& impact : impacts)
-        hazards.emplace_back(impact, FG_GOO_CLEARANCE);
+        goo.emplace_back(impact, FG_GOO_CLEARANCE);
+
+    std::vector<EncounterHelpers::HazardCircle> hazards = goo;
+    if (state->gasStepsOpen)
+        for (auto const& cloud : state->gasClouds)
+            if (cloud.first != bot->GetGUID())
+                hazards.emplace_back(cloud.second, FG_GAS_KEEPOUT);
 
     std::vector<EncounterHelpers::HazardCircle> spread = hazards;
     if (!IsCloseRole(bot) && state->wave.empty())
@@ -121,6 +127,13 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
     {
         branch = "tight";
         spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP_RADIUS, 2.0f, angleStep,
+                                                                   &prefer, {}, &sweep);
+    }
+
+    if (spot == Position() && hazards.size() > goo.size())
+    {
+        branch = "goo";
+        spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, goo, DODGE_SWEEP_RADIUS, 2.0f, angleStep,
                                                                    &prefer, {}, &sweep);
     }
 

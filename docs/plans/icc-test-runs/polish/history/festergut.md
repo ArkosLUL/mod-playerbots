@@ -724,3 +724,85 @@ opening with no pet first, `fg.petbuffs` `held` then `free`; Vile Gas spread
 only on two-player landings, `gas` stands inside waves, Inoculated not worse;
 stack points passing; 25H damage by 1:00 up on `f6aff54e5` with the enchant
 fix.
+
+## Round 9 (build `2ecfc013c`, the enchant fix in)
+
+**Read:** `w148b-festergut-25n-job3.md` and `w148b-festergut-25h-job4.md`, 60
+valid pulls; `--guide` on all 60 with the r8 and r9 readers; `--defensives` on
+icch13; scratch scans of `icc festergut stand` move refusals, ritual channels
+and their helpers, the cover holders' actions, each multi-hit Vile Gas's
+victims and stands at cast and hit.
+
+**Deaths:** 25N iccn19 a healer to his melee at 0:01. 25H: wipes icch1, 4, 13,
+14, 19, 20, 29 at the berserk 0.3-1.4% short; Gaseous Blight 263 in 13 pulls
+at 5:01-5:03, his melee 18, Gastric Bloat 8, Blighted Spores 7.
+
+**r8 verdict:** worked in A, B and C (see Fixes in place); Vile Gas spread 14
+to 9, its stack cases now at the seventh wave; Inoculated 4 to 7, covers 4 to
+6, by causes below.
+
+**Failures:**
+
+1. Opening (11 of 12): the slot-13 warlock channelled Ritual of Souls from
+   about -28 s to +8.5 s off its slot. `join ritual of souls` and `use
+   soulwell` are movement actions, held by `icc festergut opening still` and
+   `stand hold` once `openingReady` flips, so no helper clicked, and `WalkTo`
+   refuses while casting. Passing pulls: two helpers clicked at -29.7 and
+   -29.4 s, before the opening. Casts at -16, -11 and -7 s came inside it.
+2. Vile Gas (9): icch11 4:48.8 on Ichlao (slot 14), stand at the hit `far2`, 6
+   hit; icch22 4:51.5 5, icch30 4:46.6 6, icch28 4:44.6 4, icch19 4:49.6 5,
+   icch25 4:51.5 3: the victim on its slot at the cast, in its stack 3.5 s
+   later (69248 and the pulses go round where it stands at the landing). icch3
+   0:43, icch14 4:16, icch25 0:44: the slot-5 healer 3.3-6.5 yd from a
+   slot-12 or slot-7 victim, waiting where a goo dodge left it
+   (`GetFgStandWalk` false while its stand is under goo). icch27 4:14.8, 10
+   on the leg: the quota short while far players walked back (3).
+3. Inoculated (7): icch27 wave 4, the close carrier rogue Killing Spree'd 8.9
+   yd off at 2:38.9 and its walk back was refused `dup` (`IsDuplicateMove`, 5
+   s) to the 2:42.74 burst; 6 close members missed it. `WalkTo` stamped
+   `walkIssuedMs` on refused moves, so its 500 ms stall clear never fired.
+   Icidaq walked to the wrong anchor after a burst: a one-tick re-deal as the
+   spores expired one by one (`UpdateDeal`), then the right walk refused
+   `wait` (`IsWaitingForLastMove`, same priority inside the first walk's
+   delay) about 4.5 s; every engage's holder drag is refused about 4.5 s too.
+4. Covers (6): iccn18 Icnsaa Hammer of the Righteous 2:12.777, the cover
+   FAILED 2:12.965 on the global cooldown, landing 2:14.41, next tick 2:14.44;
+   icch19 Ichtaa the same at 4:29.3-4:31.0; all 6 a spell within 0.25 s before
+   the 1.5 s window. Aura Mastery is off the cooldown, cast in all.
+5. Tank buttons (2): icch13's death knight cast Icebound Fortitude at 3:25 on
+   its health, leaving Vampiric Blood for the 3:53 stretch.
+
+**Fix:**
+
+- `UpdateOpeningReady` waits up to 10 s (`FG_RITUAL_WAIT_MS`) while a group
+  warlock's portal stands; `icc festergut ritual hold` blocks `ritual of souls`
+  once the opening is ready (`IsFgOpeningReady`); `WalkTo` breaks a Ritual of
+  Souls channel pinning it.
+- `icc festergut pungent cover gcd` blocks `Family::Spell` for a bot holding
+  an uncast global cooldown cover (`IsFgPungentCoverPending`, shared
+  `RaidCoverDealt`).
+- `WalkTo` stamps only issued moves, and clears the last movement on a stall
+  or a new spot mid-walk.
+- `UpdateDeal` keeps the deal while carriers only drop out under the same
+  holder at the burst, the rest within 1 s of theirs (`OnlyCarriersLeft`,
+  `SporesRunningOut`); a death before it deals again.
+- `icc festergut stack spree` holds `killing spree` on a spore stand
+  (`IsFgInSporeStack`).
+- `FestergutScripts.cpp` hooks the Vile Gas cast (`NoteFgVileGasCast`);
+  `UpdateGasClouds` adds its victim at its cast spot for 2.5 s; `DesiredStand`
+  gives a gassed bot that carries no spore its slot, not a spore stand.
+- `GetFgGooWait`: a ranged bot whose stand is under goo, standing within 8 yd
+  of a member or held stand, walks to the spread dodge spot, which now keeps
+  8.5 yd from held stands too (`SpreadFrom`).
+
+**Reader:** Inoculated's three due drop by one per burst under 6 s before the
+landing (iccn9 read 0 of 25, now 24 of 25 at 2); tested.
+
+**Shared code:** `RaidDefensive` (`RaidCoverDealt`, a read), `ICCScripts.cpp`
+(registers `AddSC_IccFestergutBotScripts`). Read only: `MovementAction` gates,
+`RitualOfSouls*`, core `boss_festergut.cpp` and `spell_paladin.cpp`.
+
+**Next window should show:** opening spots in every pull, no ritual channel
+past the engage; Divine Sacrifice at every Pungent Blight; Vile Gas on one
+player but on a carrier or between tanks; Inoculated at both Pungent Blights;
+few `icc festergut stand` refusals of 1 s or more; 25H A and B at 8 clean.
