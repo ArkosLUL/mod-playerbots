@@ -9,7 +9,9 @@
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, a damage
                                                   dealer's rank by damage done, how it ended
-    blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
+    blood_queen_lana_thel.py <file> --vampires    vampires, Essence and Frenzy seconds each minute; each Frenzy
+                                                  wave's bite delays and bql.bitehold holds
+    blood_queen_lana_thel.py <file> --mana       per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --heal        per 30 s: damage the players took against healing and absorbs
     blood_queen_lana_thel.py <file> --collisions  direct heals started on a player another healer's was still being
                                                   cast on: overhealing, targets; bql.healskip handoffs
@@ -57,7 +59,10 @@ What the generic views miss here:
   folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
   the biter: `#1 of 12` is the top one. **`bql.bitehold`** is `1` while a frenzied bot holds its bite
   until the air spread ends, `2` while it holds it on the ground so the pair's next Frenzy starts late
-  enough to wait the next spread out; `0` once it may bite.
+  enough to wait the next spread out; `0` once it may bite. `--vampires` sums Essence (rows 2082, 2087:
+  +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
+  delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
+  first.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
@@ -109,8 +114,9 @@ What the generic views miss here:
   heal rows in the 1 s up to it, which hold the hits that pushed the button) with the next Whirl
   closer than their shortest cooldown (a player's own casts closer together than it show a talent
   or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
-  its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before her
-  Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
+  its own trail; one under her fear counts apart unless the bot also took one in the 0.6 s before the
+  fear landed (a shadow ticks every 0.5 s), as the fear's flee is the core's, not the bot's walk.
+  Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
   its end, and those cast at the last Whirl before Berserk; `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row) with the player she bit
   and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
@@ -224,6 +230,8 @@ IMMUNITIES = {642: "Divine Shield", 1022: "Hand of Protection", 5599: "Hand of P
               10278: "Hand of Protection", 45438: "Ice Block"}
 LOOSE_NAMES = 4
 BITE_HOLD = "bql.bitehold"
+VAMPIRE_WAVE_MS = 15000
+VAMPIRE_HOLDS = {"1": "air", "2": "ground"}
 IMMUNE_GRACE_MS = 500
 LUSTS = {2825: "Bloodlust", 32182: "Heroism"}
 PERSONALS = {48707: "Anti-Magic Shell", 48792: "Icebound Fortitude", 22812: "Barkskin", 31224: "Cloak of Shadows",
@@ -238,6 +246,7 @@ SAVED_NAMES = 4
 LAST_RESORT_PCT = 25.0
 LAST_RESORT_LOOKBACK_MS = 1000
 SHADOW_TICKS = (71268, 72635, 72636, 72637)
+FEAR_STOOD_MS = 600
 WALK_BACK_MS = 10000
 WALK_BACK_PASS = 1.0
 HUNTER = 3
@@ -511,6 +520,69 @@ def show_bites(trace: Trace) -> None:
         human = " human" if row["biter"] in trace.humans else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  "
               f"{trace.name(row['biter'])}{human}  {picks}  {row['outcome']}")
+
+
+def vampire_marks(trace: Trace) -> list[tuple[int, int, float, float]]:
+    """`(mark, vampires, essence s, frenzy s)` at each PACE_MARKS minute the pull reached: the players
+    holding Essence or Frenzied Bloodthirst then, and the seconds of each summed over the roster so far."""
+    end = icc.pull_end(trace)
+    essence = aura_windows(trace, ESSENCE_OF_THE_BLOOD_QUEEN + QUEEN_ESSENCE)
+    frenzy = aura_windows(trace, FRENZIED_BLOODTHIRST)
+    either = aura_windows(trace, VAMPIRE_AURAS)
+
+    def held(windows: list[tuple[int, int, int]], mark: int) -> float:
+        return sum(max(0, min(stop, mark) - start) for _, start, stop in windows) / 1000
+
+    return [(mark, len({player for player, start, stop in either if start <= mark < stop}),
+             held(essence, mark), held(frenzy, mark)) for mark in PACE_MARKS if mark <= end]
+
+
+def vampire_waves(trace: Trace) -> list[dict]:
+    """Per Frenzy wave (Frenzied Bloodthirst windows starting within VAMPIRE_WAVE_MS of its first): `start`,
+    the `frenzied` count, the `bit` delays from Frenzy to bite, how many did `not` bite, and the ms its
+    biters spent under each `bql.bitehold` hold (`1` air, `2` ground)."""
+    holds = holder_spans(trace, BITE_HOLD, icc.pull_end(trace))
+    waves: list[dict] = []
+    for row in bite_rows(trace):
+        if not waves or row["start"] - waves[-1]["start"] > VAMPIRE_WAVE_MS:
+            waves.append({"start": row["start"], "frenzied": 0, "bit": [], "not": 0, "held": collections.Counter()})
+        wave = waves[-1]
+        wave["frenzied"] += 1
+        if row["outcome"] == "bit":
+            wave["bit"].append(row["stop"] - row["start"])
+        else:
+            wave["not"] += 1
+        for value, start, stop in holds.get(row["biter"], []):
+            if value != "0":
+                wave["held"][value] += max(0, min(stop, row["stop"]) - max(start, row["start"]))
+    return waves
+
+
+def show_vampires(trace: Trace) -> None:
+    if refuse(trace, "VAMPIRES"):
+        return
+    marks = vampire_marks(trace)
+    waves = vampire_waves(trace)
+    if not waves and not any(vampires for _, vampires, _, _ in marks):
+        print("  no vampire")
+        return
+    print("  vampires at each minute, the Essence (+100% damage) and Frenzy seconds summed over the roster so"
+          " far; each Frenzy wave: the bite delays and bql.bitehold holds\n")
+    for mark, vampires, essence, frenzy in marks:
+        print(f"    {clock(mark)[:4]:>5}  {vampires:2} vampire(s)  essence {essence:6.1f} s  frenzy {frenzy:5.1f} s")
+    for wave in waves:
+        parts = []
+        delays = sorted(wave["bit"])
+        if delays:
+            spread = f"-{delays[-1] / 1000:.1f}" if len(delays) > 1 else ""
+            parts.append(f"bit after {delays[0] / 1000:.1f}{spread} s")
+        if wave["not"]:
+            parts.append(f"{wave['not']} did not bite")
+        held = ", ".join(f"{VAMPIRE_HOLDS.get(value, value)} {ms / 1000:.1f} s"
+                         for value, ms in sorted(wave["held"].items()) if ms)
+        if held:
+            parts.append(f"held {held}")
+        print(f"    wave {clock(wave['start'])}  {wave['frenzied']} frenzied: {'; '.join(parts)}")
 
 
 def role_at(spans: list[tuple[str, int, int]], when: int) -> str:
@@ -1517,19 +1589,26 @@ def guide_walk_back(trace: Trace) -> dict:
     roster = {guid for guid in roster_guids(trace) if guid not in trace.humans}
     trails = [(player, start, stop) for player, start, stop in aura_windows(trace, SWARMING_SHADOWS)
               if player in roster]
-    after = others = 0
-    for rec in trace.of("dmg"):
-        if rec.get("sp") not in SHADOW_TICKS or rec.get("d") not in roster:
-            continue
+    fears = [(player, start, stop) for player, start, stop in aura_windows(trace, (INCITE_TERROR,))
+             if player in roster]
+    ticks = [rec for rec in trace.of("dmg") if rec.get("sp") in SHADOW_TICKS and rec.get("d") in roster]
+    after = feared = others = 0
+    for rec in ticks:
         own = [(start, stop) for player, start, stop in trails if player == rec["d"]]
         if any(start <= rec["t"] <= stop for start, stop in own):
             continue
-        if any(stop < rec["t"] <= stop + WALK_BACK_MS for _, stop in own):
-            after += 1
-        else:
+        if not any(stop < rec["t"] <= stop + WALK_BACK_MS for _, stop in own):
             others += 1
+            continue
+        fear = next((start for player, start, stop in fears if player == rec["d"] and start <= rec["t"] <= stop),
+                    None)
+        if fear is not None and not any(other["d"] == rec["d"] and fear - FEAR_STOOD_MS <= other["t"] < fear
+                                        for other in ticks):
+            feared += 1
+        else:
+            after += 1
     via = sum(str(rec.get("txt")) == "via" for rec in notes(trace, "bql.detour"))
-    return {"after": after, "trails": len(trails), "others": others, "via": via}
+    return {"after": after, "feared": feared, "trails": len(trails), "others": others, "via": via}
 
 
 def bot_class(trace: Trace, klass: int) -> list[int]:
@@ -1676,7 +1755,8 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
     rate = back["after"] / back["trails"] if back["trails"] else 0.0
     rows.append(("walk back", "n/a" if not back["trails"] else "PASS" if rate <= WALK_BACK_PASS else "FAIL",
                  f"{back['after']} shadow tick(s) over {back['trails']} trail(s) in the {WALK_BACK_MS // 1000} s"
-                 f" after; {back['others']} on others; {back['via']} walk(s) round shadows",
+                 f" after, {back['feared']} more under her fear; {back['others']} on others;"
+                 f" {back['via']} walk(s) round shadows",
                  f"{WALK_BACK_PASS:.0f} per trail"))
 
     cover = guide_pact_cover(trace)
@@ -1729,6 +1809,8 @@ SECTIONS = (
     ("tanks", "per tank: its role, from when", show_tanks),
     ("mirror", "each Blood Mirror link: who carried it, its role, the mirrored damage, a death", show_mirror),
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
+    ("vampires", "vampires, Essence and Frenzy seconds each minute; each Frenzy wave's bite delays and holds",
+     show_vampires),
     ("mana", "per healer: mana at each minute, when it ran dry; every Innervate", show_mana),
     ("heal", "per 30 s: damage the players took against healing, absorbs and overhealing", show_heal),
     ("collisions", "direct heals started on a player another healer's was still being cast on; bql.healskip",
