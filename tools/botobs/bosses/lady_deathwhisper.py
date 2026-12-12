@@ -36,8 +36,9 @@ What the generic views miss here:
   tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
   last hit was her melee swing inside the span.
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
-  the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `pickup` her for
-  the tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
+  the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
+  fire held (normal, a platform bot with no add in reach), `pickup` her for the tank going to take her,
+  `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -57,7 +58,9 @@ What the generic views miss here:
   adds (`--shades` the first 4 blasts). A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
   her y. A wave lists each live tank's distance to the nearer door stand (in front of a side's middle door)
-  when it spawned: in phase 1 an idle tank waits there (`ldw.door`). An entrance add lists its tank
+  when it spawned. A stand walk kept past the stand's end is a tank still walking to its `ldw.door` stand
+  1 s or more after the stand went `none` (it lost or left its add), which holds its walk to a loose add;
+  `released` counts the `ldw.release` notes that stopped one. An entrance add lists its tank
   (`ldw.entrance`) with the other live adds on each tank in the snapshot that first shows it, her tank
   left out from the break (the tank holding the fewest should own it, the nearer on a tie), the hunter on
   its Misdirection duty (`ldw.md`), the first Misdirection cast after it spawned and its first tank hold;
@@ -68,11 +71,12 @@ What the generic views miss here:
   their cap with DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where
   the cascade begins. That tank's last 10 s list the damage in its death record's rewind by add kind and
   spell and the healing that landed (amount less overheal); `held until` is each tank's average live
-  fanatics and adherents on it up to then, with its first `ldw.door` side.
+  fanatics and adherents on it up to then, with its first `ldw.door` stand.
 - **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
-  A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim began a cast-time spell after
-  the shade appeared and was still in it under 1.5 s before the blast; the hold vetoes are the
-  `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting.
+  A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim was in a cast-time spell once
+  the shade appeared, begun before or after, and still in it under 1.5 s before the blast; the hold vetoes
+  are the `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting, the cast breaks
+  the `ldw.castbreak` notes of a cast broken for the shade's victim.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -93,7 +97,8 @@ What the generic views miss here:
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
   `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
   Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
-  The corner line reads each phase 1 `ldw.door` side's tank, the Nitro line matches each speed aura to an
+  The corner line reads each phase 1 `ldw.door` stand's tank (`low`, `high`, the spare's `front` at the
+  Frost Trap spot), the Nitro line matches each speed aura to an
   `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
   tank after the break, and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any time.
 """
@@ -127,6 +132,11 @@ BRAKE = "ldw.brake"
 ADD_CAP = "ldw.addcap"
 HUMAN_CALL = "ldw.humancall"
 DOOR = "ldw.door"
+DOOR_WALK = "icc lady deathwhisper door"
+RELEASE = "ldw.release"
+STALE_WALK_MS = 1000
+STALE_WALK_OFF = 3.0
+STALE_WALK_ARRIVED = 2.5
 ENTRANCE_TANK = "ldw.entrance"
 MISDIRECT = "ldw.md"
 PICKUP = "ldw.pickup"
@@ -160,6 +170,7 @@ DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
 SHADE = 38222
 BLAST = {71544, 72010, 72011, 72012}
 SHADE_HOLD = "icc lady deathwhisper shade cast hold"
+CAST_BREAK = "ldw.castbreak"
 PINNED_MS = 1500
 CLEAVE = "ldw.cleave"
 SHADOW_CLEAVE = {70670, 72006, 72493, 72494}
@@ -205,7 +216,7 @@ AURA_MASTERY = "Aura Mastery"
 VOLLEY = {72905, 72906, 72907, 72908}
 MASTERY_LEAD_MS = 3000
 MASTERY_LATE_MS = 1000
-CORNER_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8)}
+CORNER_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8), "front": (-626.0, 2211.4)}
 CORNER_PASS_YARDS = 6.0
 PLATFORM_FRONT_X = -625.0
 PLATFORM_SIDES_Y = (2198.0, 2225.0)
@@ -490,10 +501,47 @@ def entrance_owners(rows: list[tuple]) -> tuple[int, int, dict[int, int]]:
     return fewest, ties, dict(owned)
 
 
+def stale_stand_walks(trace: Trace) -> tuple[list[int], int]:
+    """`([ms] per stand walk kept STALE_WALK_MS or more past its stand's end, ldw.release notes)`.
+
+    A tank's `ldw.door` turning `none` while its last walk was the stand walk and it stood over
+    `STALE_WALK_OFF` yd from that walk's end keeps walking until it gets within `STALE_WALK_ARRIVED` yd of
+    it, its next walk, or the stand's return, whichever comes first.
+    """
+    end = pull_end(trace)
+    walks: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
+        if rec.get("ok"):
+            walks[rec["g"]].append(rec)
+    places: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for guid, row in snap_rows(rec).items():
+            if trace.role(guid) == "tank":
+                places[guid].append((rec["t"], row[1], row[2]))
+    kept = []
+    for guid, spans in holder_spans(trace, DOOR, end).items():
+        for value, start, stop in spans:
+            before = [rec for rec in walks[guid] if rec["t"] <= start]
+            if value != "none" or not before or before[-1].get("by") != DOOR_WALK:
+                continue
+            spot = (before[-1]["x"], before[-1]["y"])
+            after = next((rec["t"] for rec in walks[guid] if rec["t"] > start), end)
+            limit = min(stop, after)
+            here = next(((x, y) for when, x, y in places[guid] if when >= start), None)
+            if here is None or math.dist(here, spot) <= STALE_WALK_OFF:
+                continue
+            arrived = next((when for when, x, y in places[guid]
+                            if start <= when <= limit and math.dist((x, y), spot) <= STALE_WALK_ARRIVED), limit)
+            if arrived - start >= STALE_WALK_MS:
+                kept.append(arrived - start)
+    released = sum(1 for rec in trace.of("note") if rec.get("k") == RELEASE)
+    return kept, released
+
+
 def door_sides(trace: Trace) -> dict[int, str]:
     sides: dict[int, str] = {}
     for rec in trace.of("note"):
-        if rec.get("k") == DOOR and rec.get("txt") in ("low", "high"):
+        if rec.get("k") == DOOR and rec.get("txt") in CORNER_STANDS:
             sides.setdefault(rec.get("g"), rec["txt"])
     return sides
 
@@ -600,8 +648,9 @@ def shade_blasts(trace: Trace) -> dict:
     """Vengeful Shades, their blasts and what pinned the victim, from the shade rows' victim column.
 
     `shades`: how many were seen; `blasts`: `(t, victim, hits, deaths, pinning cast or None)`, where the
-    pinning cast is `(start, spell)` for a cast-time spell the victim began after the shade appeared and was
-    still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the pull.
+    pinning cast is `(start, spell)` for a cast-time spell the victim was in once the shade appeared (begun
+    before or after) and still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the
+    pull; `breaks`: `ldw.castbreak` notes, a cast the tick broke for a shade's victim.
     """
     shades = guids_of_entry(trace, SHADE)
     born: dict[int, int] = {}
@@ -625,11 +674,13 @@ def shade_blasts(trace: Trace) -> dict:
         victim = seen[-1] if seen else 0
         start = born.get(shade, when)
         pinning = [(rec["t"], rec["sp"]) for rec in casts
-                   if rec.get("s") == victim and start <= rec["t"] <= when and rec["t"] + rec["ct"] >= when - PINNED_MS]
+                   if rec.get("s") == victim and rec["t"] <= when and rec["t"] + rec["ct"] >= start
+                   and rec["t"] + rec["ct"] >= when - PINNED_MS]
         blasts.append((when, victim, len(rows), sum(1 for rec in rows if rec.get("ok", 0) > 0),
                        pinning[-1] if pinning else None))
     holds = sum(1 for rec in trace.of("veto") if rec.get("m") == SHADE_HOLD)
-    return {"shades": len(shades), "blasts": blasts, "holds": holds}
+    breaks = sum(1 for rec in trace.of("note") if rec.get("k") == CAST_BREAK)
+    return {"shades": len(shades), "blasts": blasts, "holds": holds, "breaks": breaks}
 
 
 def cleave_hits(trace: Trace) -> dict:
@@ -1039,6 +1090,9 @@ def show_adds(trace: Trace) -> None:
               + (f"; tanks {standing}" if standing else ""))
     if len(report["waves"]) > WAVES_SHOWN:
         print(f"  ... {len(report['waves']) - WAVES_SHOWN} more wave(s)")
+    kept, released = stale_stand_walks(trace)
+    print(f"  stand walks kept past the stand's end: {len(kept)} of {STALE_WALK_MS / 1000:.0f} s or more"
+          + (f", median {statistics.median(kept) / 1000:.1f} s" if kept else "") + f"; {released} released")
     entrance = entrance_misdirects(trace, report)
     if entrance:
         fewest, ties, owned = entrance_owners(entrance)
@@ -1087,7 +1141,7 @@ def show_shades(trace: Trace) -> None:
     pinned = sum(1 for blast in blasts if blast[4])
     print(f"  {report['shades']} shade(s), {len(blasts)} blast(s): {sum(blast[2] for blast in blasts)} hit(s),"
           f" {sum(blast[3] for blast in blasts)} death(s); victim mid-cast in {pinned};"
-          f" {report['holds']} shade-cast hold veto(es)")
+          f" {report['holds']} shade-cast hold veto(es), {report['breaks']} cast break(s)")
     for when, victim, hits, dead, pinning in blasts[:BLASTS_SHOWN]:
         cast = f"mid-cast {trace.spell(pinning[1])} from {clock(pinning[0])}" if pinning else "free"
         print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
@@ -1725,7 +1779,8 @@ GUIDE = (
     ("Frost Resistance Aura", f"up {FROST_AURA_PASS:.0%} of phase 2", guide_frost_aura),
     ("Aura Mastery on volleys",
      f"each cast {MASTERY_LEAD_MS // 1000} s before to {MASTERY_LATE_MS // 1000} s after one", guide_mastery),
-    ("tanks at platform corners", f"phase 1: side tanks median within {CORNER_PASS_YARDS:.0f} yd", guide_corners),
+    ("tanks at platform corners",
+     f"phase 1: side tanks and the spare's front stand median within {CORNER_PASS_YARDS:.0f} yd", guide_corners),
     ("raid on her platform",
      f"phase 1 from {PLATFORM_FROM_MS // 1000} s: {PLATFORM_PASS:.0%} of ranged and healers between the pillars,"
      " behind them", guide_platform),

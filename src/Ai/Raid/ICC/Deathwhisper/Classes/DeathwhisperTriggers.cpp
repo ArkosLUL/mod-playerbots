@@ -39,7 +39,7 @@ bool IccLadyDeathwhisperHealerTrigger::IsActive()
 bool IccLadyDeathwhisperDoorTrigger::IsActive()
 {
     Position spot;
-    return LdwDoorWalk(botAI, spot);
+    return LdwDoorWalk(botAI, spot) || LdwDoorWalkStale(botAI);
 }
 
 bool IccLadyDeathwhisperCenterTrigger::IsActive()

@@ -15,6 +15,7 @@
 #include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTargets.h"
+#include "LastMovementValue.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "RaidRedirectThreat.h"
@@ -28,6 +29,7 @@ namespace
 {
 constexpr uint32 LDW_MD_UPDATE_MS = 200;
 constexpr uint32 LDW_MD_DUTY_TIMEOUT_MS = 5000;
+constexpr float LDW_STAND_BOOKED = 0.1f;
 
 using IcecrownHelpers::PlayerOf;
 
@@ -241,7 +243,8 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     size_t side = 0;
     bool waiting = false;
     bool const corner = job == LdwTankJob::Low || job == LdwTankJob::High;
-    if (corner)
+    bool const front = job == LdwTankJob::Spare;
+    if (corner || front)
     {
         side = job == LdwTankJob::High ? 1 : 0;
         waiting = true;
@@ -257,14 +260,36 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     if (waiting)
     {
         Unit* pick = LdwTarget(botAI);
-        standing = !pick || pick == boss || (corner && pick->GetVictim() == bot);
+        standing = !pick || pick == boss || ((corner || front) && pick->GetVictim() == bot);
     }
 
     if (standing)
-        spot = corner ? LDW_CORNER_STANDS[side] : LDW_DOOR_STANDS[side];
+        spot = front ? LDW_FROST_TRAP_SPOT : (corner ? LDW_CORNER_STANDS[side] : LDW_DOOR_STANDS[side]);
 
-    RaidObs::NoteDerived(bot, "ldw.door", standing ? (side ? "high" : "low") : "none");
+    RaidObs::NoteDerived(bot, "ldw.door", standing ? (front ? "front" : (side ? "high" : "low")) : "none");
     return standing;
+}
+
+bool LdwDoorWalkStale(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot->isMoving() || !IsTankPlayer(bot) || !LdwBoss(botAI))
+        return false;
+
+    LastMovement const& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (!last.msTime || last.lastMoveToMapId != bot->GetMapId())
+        return false;
+
+    Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    auto bookedAt = [&booked](Position const& stand) { return booked.GetExactDist2d(stand) <= LDW_STAND_BOOKED; };
+    bool const standWalk = bookedAt(LDW_FROST_TRAP_SPOT) || std::any_of(std::begin(LDW_CORNER_STANDS),
+                                                                        std::end(LDW_CORNER_STANDS), bookedAt) ||
+                           std::any_of(std::begin(LDW_DOOR_STANDS), std::end(LDW_DOOR_STANDS), bookedAt);
+    if (!standWalk || LdwKitesDeformed(botAI))
+        return false;
+
+    Position spot;
+    return !LdwDoorStand(botAI, spot);
 }
 
 bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot)

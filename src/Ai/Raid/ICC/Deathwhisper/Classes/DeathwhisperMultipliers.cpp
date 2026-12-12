@@ -11,6 +11,7 @@
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
+#include "DeathwhisperTargets.h"
 #include "GenericSpellActions.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -49,7 +50,7 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
     if (aimed && LdwCappedOnAdd(bot, aimed, true) && IsRaidDpsBot(bot))
         return 0.0f;
 
-    bool const braked = LdwThreatBraked(botAI) || LdwPushHeld(botAI);
+    bool const braked = LdwThreatBraked(botAI) || LdwPushHeld(botAI) || LdwHoldsFire(botAI);
     bool const area = IsRaidAreaDamage(botAI, action, _splash);
     if (!braked && !area)
         return 1.0f;

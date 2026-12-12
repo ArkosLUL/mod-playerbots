@@ -26,6 +26,7 @@ Player* LdwRedirectTank(PlayerbotAI* botAI);
 
 bool LdwDoorStand(PlayerbotAI* botAI, Position& spot);
 bool LdwDoorWalk(PlayerbotAI* botAI, Position& spot);
+bool LdwDoorWalkStale(PlayerbotAI* botAI);
 bool LdwHoldsDoor(PlayerbotAI* botAI);
 bool LdwDragsToCenter(PlayerbotAI* botAI);
 bool LdwCenterWalk(PlayerbotAI* botAI, Position& spot);

@@ -128,11 +128,19 @@ bool IccLadyDeathwhisperHealerAction::Execute(Event /*event*/)
 
 bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)
 {
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
     Position spot;
     if (!LdwDoorWalk(botAI, spot))
-        return false;
+    {
+        if (!LdwDoorWalkStale(botAI))
+            return false;
 
-    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+        last.clear();
+        bot->StopMoving();
+        RaidObs::Note(bot, "ldw.release", "stand");
+        return true;
+    }
+
     if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_DOOR_ARRIVED)
         return true;
 
