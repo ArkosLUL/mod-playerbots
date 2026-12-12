@@ -105,9 +105,9 @@ What the generic views miss here:
   the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
   knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lowest
-  of the snapshots either side of the cast and the player's own damage and heal rows in the 1 s up to
-  it, which hold the hits that pushed the button) with the next
-  Whirl closer than their shortest cooldown (a player's own casts closer together than it show a talent
+  of the snapshots either side of the cast and the player's health after each of its own damage and
+  heal rows in the 1 s up to it, which hold the hits that pushed the button) with the next Whirl
+  closer than their shortest cooldown (a player's own casts closer together than it show a talent
   or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
   its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before her
   Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
@@ -435,6 +435,13 @@ def lowest_around(samples: tuple[list[int], list[dict[int, float]]], guid: int, 
     times, rows = samples
     after = bisect.bisect_right(times, when)
     return min((row[guid] for row in rows[max(after - 1, 0):after + 1] if guid in row), default=None)
+
+
+def health_after(trace: Trace, row: dict) -> float:
+    if row["e"] != "dmg":
+        return row["hp"]
+    pool = trace.maxhp_at(row.get("d"), row["t"])
+    return max(row["hp"] - 100.0 * row.get("a", 0) / pool, 0.0) if pool else row["hp"]
 
 
 def damage_rank(trace: Trace, dealt: dict[int, float], vampires: dict[int, list[tuple[int, int]]],
@@ -1470,11 +1477,10 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
     whirls = [row["start"] for row in whirl_rows(trace)]
     planned = [row["start"] for row in whirls_before_berserk(trace)]
     health = column_samples(trace, HP_COLUMN)
-    struck: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
-    for kind in ("dmg", "heal"):
-        for rec in trace.of(kind):
-            if rec.get("hp") is not None:
-                struck[rec.get("d")].append((rec["t"], rec["hp"]))
+    struck: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("dmg", "heal"):
+        if rec.get("hp") is not None:
+            struck[rec.get("d")].append(rec)
     trails = aura_windows(trace, SWARMING_SHADOWS)
     casts: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
     for rec in trace.of("cast"):
@@ -1496,7 +1502,8 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
         upcoming = [start for start in planned if start > when]
         if not upcoming or upcoming[0] - when >= cooldown[(guid, spell)] - SAVED_SLACK_MS:
             continue
-        lows = [pct for stamp, pct in struck.get(guid, ()) if when - LAST_RESORT_LOOKBACK_MS <= stamp <= when]
+        lows = [health_after(trace, row) for row in struck.get(guid, ())
+                if when - LAST_RESORT_LOOKBACK_MS <= row["t"] <= when]
         sampled = lowest_around(health, guid, when)
         if sampled is not None:
             lows.append(sampled)
