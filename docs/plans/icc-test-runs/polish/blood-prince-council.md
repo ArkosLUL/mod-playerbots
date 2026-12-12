@@ -141,9 +141,9 @@ it applies to (a wrong check is fixed in the reader).
 Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 10H checks.
 
-**Open questions:** Q9 (round 9), the heroic stand-in's walks, now only
-with one living tank; round 12's, keeping the Inferno keep-out that holds
-far bots' walks up to 3 s; Q13-Q15 (round 13). None built.
+**Open questions:** Q13-Q15 (round 13), not built. Answered: Q9, the
+heroic stand-in with one living tank stays put (plan decision 154, to
+build); the Inferno keep-out stays (plan decision 153).
 
 ## Round 13 (build `f12edcb70`)
 
