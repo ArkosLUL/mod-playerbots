@@ -173,8 +173,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 - **Wake**: a preparing cast runs no triggers ([pitfalls](../../engine/pitfalls.md)), so the shared
   tick interrupts the cast of a kiter, of a rooted victim with Feign Death or Blink due, and of a
   paladin dealt a cover whose cast ends later than 0.5 s before the eruption.
-- **Walks**: a stack, plague or kite walk takes over any walk the bot is still booked on at its own
-  priority, the stand's walk back included; the stand waits out every other walk.
+- **Walks**: a dodge, stack, plague or kite walk takes over any walk the bot is still booked on at its
+  own priority, the stand's walk back included; for a dodge that is only the forced kite leg left as a
+  bloat ends, so the old kiter clears the re-picking cloud at once. The stand waits out every other walk.
 - **Targets** (`pp.target`): the holder stays on him unless he is passive; others take a player's skull,
   their 25H Variable's add, the ooze, the cloud (not melee while it re-picks), him. A ranged bot takes an add
   only within 30 yd (a hunter 35), its spell range from a slot.
@@ -417,9 +418,9 @@ Nitro Boosts use on a kite, chases caught above 2 stacks back to `f1cd37a61`'s o
 legs, none right after a re-pick within 15 yd of a raid member, kites starting within 0.3 s of the bloat
 even mid-cast, Expunged Gas under 5 a 25N pull and 25N clean kills back near 8; bare eruptions with Divine
 Sacrifice ready in well under 33 of 60 pulls, an ooze's first eruption dealt during its adhesive cast;
-Feign Death missed only on an instant eruption; the first puddles 24+ yd off the middle in all but a few pulls. Kept from `f1cd37a61`'s list: his first P3
-swing 60+ yd from his table and the route from 30, a P3 cover from 3 stacks, no Mutated Plague holding
-ending in a death, pets on most erupting oozes; `--reach` stackers hit at 70% or more; `--healers` healers
-past heal distance of the player he hits under 5% (25N) and 3% (25H); 25N no sharer dying, no holder above
-3 stacks before the fifth application; 25H every Unbound Plague carrier passing before tick 12, nobody
-dying with it.
+no Feign Death missed mid-cast; the first puddles 24+ yd off the middle in all but a few pulls. Kept from
+`f1cd37a61`'s list: his first P3 swing 60+ yd from his table and the route from 30, a P3 cover from 3
+stacks, no Mutated Plague holding ending in a death, pets on most erupting oozes; `--reach` stackers hit
+at 70% or more; `--healers` healers past heal distance of the player he hits under 5% (25N) and 3% (25H);
+25N no sharer dying, no holder above 3 stacks before the fifth application; 25H every Unbound Plague
+carrier passing before tick 12, nobody dying with it.

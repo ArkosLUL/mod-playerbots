@@ -150,7 +150,7 @@ bool IccPutricideDodgeAction::Execute(Event /*event*/)
         bot->InterruptNonMeleeSpells(true);
 
     float const travel = bot->GetExactDist2d(spot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED))
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true))
     {
         if (RaidObs::Active())
             NoteDerived(bot, "pp.dodge", std::string(kind) + " locked");

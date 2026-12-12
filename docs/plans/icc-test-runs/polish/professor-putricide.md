@@ -93,7 +93,9 @@ Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
    misses 2, the latch keeping an older puddle after a newer pair lands.
 5. **Nitro on kites** 17: a kite walk refused behind the kiter's own dodge;
    round 12.
-6. **Feign Death** 10 of 39, **Blink** 4 of 52: rooted mid-cast; round 12.
+6. **Feign Death** 10 of 39: 3 mid-cast (round 12), 1 mid-Volley, 1 a
+   65 ms root. **Blink** 4 of 52: not mid-cast, Blink never due by the
+   bot's rule (round 12 review).
 7. **Table side** 9, **first puddles at a wall** 9 (25H C 5), **green side**
    5, **ride** 1.
 8. Deaths besides the kites: Eruption 367, Transformation 295, his melee
@@ -113,7 +115,7 @@ Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
 | guide | The video guide (decision 62) | 25N 8 clean kills on `f1cd37a61`; table side, green side, Hand, receivers pass; the gate fails most pulls |
 | 10 | Covers, holder heals, soulstones, wall opening and reserve, wall spots, P3 wait, pets, Nitro budget, victim blink | regressed 25N 8 clean to 0 via the Nitro budget and the boss as a kite hazard (backed out in 11); wall drag and pets hold |
 | 11 | Back out round 10's kite changes; every dodger clears a re-picking cloud; Divine Sacrifice dealt on the adhesive cast; the holder's stand re-aimed until he reaches the spot | partly: 25N Expunged Gas 18.4 to 11.3 a pull, catches above 2 stacks 53/199 to 42/280, 25H 33/139 to 22/158; Nitro failing 60 to 17 pulls; 1 catch from a start within 15 yd; first puddles 25 to 9; the cover on the cast dead (28 to 33) |
-| 12 | Divine Sacrifice off the adhesive's channel slot, the dealt paladin woken; kiters, feigners and blinkers woken out of a preparing cast; kite legs keep on through a puddle before turning back; the kite walks forced, Nitro after the walk; reader: puddle twins up to 5 s | pending |
+| 12 | Divine Sacrifice off the adhesive's channel slot, the dealt paladin woken; kiters, feigners and blinkers woken out of a preparing cast; kite legs keep on through a puddle before turning back; the kite walks forced, Nitro after the walk, a dodge takes over a leftover kite leg; reader: puddle twins up to 5 s | pending |
 
 ### Rejected
 
@@ -208,7 +210,9 @@ C (5); Nitro mostly; the cast cover never fired.
      combat-priority walk was refused behind the bot's own forced dodge of a
      re-picking cloud (631_10 1:28.983; 631_31 1:44.616, 2:46.640). Fix
      (`PutricideActions.cpp`): the kite walks forced and presses Nitro once
-     the walk is accepted.
+     the walk is accepted. Review: that forced leg outlives the bloat by up
+     to 1.4 s and held off the old kiter's own dodge of the re-picking cloud;
+     the dodge now takes it over.
 2. Divine Sacrifice, 33 pulls. `AdhesiveCastLeft` read the ooze's generic
    slot, but the adhesive is a channel (AttributesEx 4) and prepares in the
    channel slot: no deal in 162 adhesive casts, so first eruptions at
@@ -222,7 +226,14 @@ C (5); Nitro mostly; the cast cover never fired.
    (8.75 s) from 0:50.883, root 0:51.334, eruption 0:52.380; 631_5 a melee
    hunter erupted on at once. Fix: `WakeDuties` wakes a rooted hunter with
    Feign Death due, and a rooted mage or warlock with Blink or Demonic
-   Circle due (Blink 4 of 52).
+   Circle due (Blink 4 of 52). Review: only 631_18, 631_38 and 631_43 missed
+   it mid-cast. 631_31 2:49.444 was mid-Volley, a channel: `CanCastSpell`
+   refuses any spell during one, so neither the trigger nor the wake fires;
+   631_10 7:51.497 was a 65 ms root. The Blink misses are no cast either:
+   631_16 0:59.379, 631_49 0:48.517 and 631_55 0:50.731 cast on while
+   rooted, so Blink was never due by the bot's rule; `--guide` takes the
+   stackers' centre at the root, the bot after they start walking in.
+   Settle which is right before fixing either.
 4. Smallest puddle, 19: mostly the reader, a twin landing past
    `PUDDLE_TWIN_MS` (1 s); now 5 s, tested. Real misses 631_42 3:12.9 and
    631_44 2:39.7 (after a new driver's drink): the eat latch keeps an older
@@ -238,7 +249,8 @@ s; table side 9, first puddles 9, green side 5, ride 1.
 under 33, first eruptions dealt during the adhesive cast; "Nitro on kites"
 passing every pull; `pp.kite` `puddle` legs and few `back`, catches above 2
 stacks toward `f1cd37a61`'s 6% (25N 15%, 25H 14% now), kites starting
-within 0.3 s even mid-cast; Feign Death failing only on instant eruptions;
+within 0.3 s even mid-cast; no Feign Death missed mid-cast (channels,
+instant roots and Blink stay open);
 "smallest puddle first" only on real misses. The enchant fix (decision 135)
 lands in the same window, so damage and timings shift too.
 
