@@ -1067,3 +1067,86 @@ Avenging Wrath hold partial: a paladin's Divine Shield at the first Whirl in
 46 of 51 pulls. Charge aloft and the chain-hold latch work: no Charge, no
 flip; the one bite-hold mind control (25N B) was a chase. Reader saved
 buttons and bite timing work, one more reader miss fixed above.
+
+## Round 13 (builds `2ecfc013c` 25N, `f12edcb70` 25H)
+
+Read: window reports `w148b-blood-queen-lana-thel.md` (25N) and
+`w148-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--pace`, `--bites`, `--mirror`; per pull damage dealt by 5:00 and base
+damage rates per design slot over 25N `041dcf02a`, `f1cd37a61`, `f094c7a60`,
+`f6aff54e5`, `2ecfc013c`; bite delays after each Frenzy; first-Whirl splash
+hits on bite pairs; move rows around each trail end and fear; the iccn6 and
+iccn19 mirrors' opening rows; iccn10's pets.
+
+**Deaths by mechanic.** 25N (30 pulls): Shroud 352 (15 pulls, median 5:32),
+Blood Mirror 17, her melee 16, Twilight Bloodbolt 8, Bloodbolt Splash 3,
+iccn10's Crimson Hall trash about 23, a few singles. 25H (30): Shroud 827
+(every pull, median 5:31), Blood Mirror 30, her melee 18, Twilight Bloodbolt
+19, Swarming Shadows 13 (11 pulls, 3:54-3:56), Bloodbolt Splash 13, Delirious
+Slash 4, Vampiric Bite 2, Pact 1.
+
+**Picked:** 25N at Berserk (the prompt's ask), `--guide` walk back 1 (iccn7
+A), first vampire 5, the opening mirror link lost (iccn6 C, iccn19 A).
+
+**Root causes:**
+
+- 25N at Berserk: State, "Why 25N meets Berserk". The ground hold's share is
+  a plan change (question 3); the healer count is decision 61's, the core
+  fixes decision 136's.
+- Walk back, iccn7 A: the 2:01 carrier Icnhau's trail ended at 2:09.545, its
+  dodge went out at 2:09.716, Incite Terror landed at 2:09.855 with it about
+  28 yd off her, and the random flee took it back into its shadows for 8
+  ticks. The keeper wards no carrier with under 0.5 s of trail left
+  (decision 34, its margin rejected without), a hunter has no guard. Across
+  both windows the 2:01 trail ends 0.1-1.9 s before the fear in nearly every
+  pull. Reader: a tick under her fear is the flee's, not the walk's.
+- First vampire, 5 pulls (iccn16 A, icch7 A, icch12 C, icch17 B, icch27 C):
+  the Misdirection landed on the planned player, she bit a melee with more
+  threat. Question 1, not built.
+- Opening mirror, iccn6 C: the bear's stand walk at 0:02.075 was booked
+  toward the main tank's spot then (4590.33, 2769.11); the main headed for
+  the tank spot, the stand moved there, and the movement gate refused that
+  walk at 0:02.231 (`hpr` combat, `hms` 2034) and 0:03.233 (1032); it went at
+  0:04.365, the link moved to a melee at 0:04.907, and Icngat died to it at
+  0:06.177. `WalkTo` lowered only a forced booking of its own. Bug.
+- Opening mirror, iccn19 A: the DK stood at the drop point until 0:02.103
+  (braked), then walked 55 yd to the tank spot 15-19 yd behind the main, the
+  released melee nearer; no refusal. A plan matter (where the mirror waits),
+  one pull a build; not asked yet.
+- Trash, iccn10 A: pets (Feral Spirit, hunter pets, a Treant) pathed out of
+  the bowl to z 361-385 from 14 s and pulled Crimson Hall at 0:28. Logistics,
+  1 of 30.
+- Swarming Shadows 25H at 3:54-3:56: feared players at air nodes (r 25 or
+  less) flee outward into the lane band (r 30-35) the 3:50 carrier walks; in
+  icch14 the warded carrier died walking its lane at 18% after a lane
+  reversal. Not picked: needs a lane or node plan, no option tested yet.
+
+**Fix** (Blood-Queen files only; same code at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `IccBqlWalkAction::WalkTo` lowers its own in-flight booking one priority
+  step for any request at that priority (forced as before; a stand walk's
+  combat once the new spot is over 3 yd, `WALK_REAIM`, from the old), so a
+  stand that moved re-aims at once. A refused re-aim keeps the booked spot and
+  issue time (review): before, one of 3 yd or less voided the lowering and the
+  stall clear until that booking ran out.
+- Reader: `--guide` walk back counts a tick under an Incite Terror the player
+  was not already taking ticks 600 ms before apart (`feared`), passing on the
+  walk's own; new `--vampires` (vampires, Essence and Frenzy seconds summed
+  each minute; per Frenzy wave the bite delays, players not biting and
+  `bql.bitehold` hold seconds); tests added. Walk back now PASSes 60 of 60
+  here (24 with ticks under her fear); on `f6aff54e5` it still FAILs 3 of the
+  4 booking pulls r12 fixed.
+
+**Next window should show:** `--mirror` the mirror keeping the first link
+past 10 s in every pull with no stand refusal `hms` after its first walk;
+`walk back` PASS; `first vampire` misses only on threat; `--vampires` the
+1:15 wave biting after 6-9 s while question 3 waits; `--pace` 25N kills
+before 5:30; the other `--guide` lines PASS.
+
+**Previous verdict** (r12, per composition): the first-vampire latch works in
+A, B and C (no hunter with a cooling Misdirection planned; 25N A 9 of 10, B
+10, C 10; 25H A 9, B 9, C 8, every miss on threat). Lane bookings cleared:
+works in every design, no forced refusal after a trail end; the one walk back
+miss (iccn7 A) was her fear, now read apart. Saved buttons 60 of 60, lust 59
+of 59 (iccn10 n/a): work. Bite hold 60 of 60, no chase this window.

@@ -10,11 +10,15 @@
 #include <cmath>
 #include <vector>
 
+#include "Creature.h"
 #include "EncounterHelpers.h"
 #include "LastMovementValue.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 using namespace EncounterHelpers;
 
@@ -26,8 +30,9 @@ constexpr float LANE_CLEAR = SHADOW_RADIUS + 1.5f;
 constexpr float LANE_STEP = 5.0f;
 constexpr float LANE_REACHED = 3.0f;
 constexpr float LANE_INNER_PENALTY = 6.0f;
+constexpr float LANE_HER_RING = 8.0f;
+constexpr float LANE_HER_PENALTY = 40.0f;
 constexpr float LANE_BOOKED = 0.5f;
-constexpr float LANE_RUN_WANTED = 45.0f;
 constexpr float DODGE_SWEEP = 15.0f;
 constexpr float MELEE_KEEP = 3.0f;
 constexpr float MIRROR_KEEP = 5.0f;
@@ -74,38 +79,78 @@ bool LanePointClear(BqlState const& st, Position const& point, ObjectGuid ignore
     return true;
 }
 
-bool PlanLane(BqlState const& st, Player* bot, LanePlan& plan)
+float AuraLeftMs(Player* bot, uint32 spellId)
 {
+    Aura const* aura = bot->GetAura(spellId);
+    return aura ? static_cast<float>(std::max(aura->GetDuration(), 0)) : 0.0f;
+}
+
+void TrailYards(Player* bot, float& dry, float& trail)
+{
+    float const speed = bot->GetSpeed(MOVE_RUN) / IN_MILLISECONDS;
+    float const warningMs = AuraLeftMs(bot, SPELL_BQL_SHADOWS_WARNING);
+    float trailMs = AuraLeftMs(bot, SPELL_BQL_SHADOWS_TRAIL);
+    if (bot->HasAura(SPELL_BQL_SHADOWS_WARNING) && !bot->HasAura(SPELL_BQL_SHADOWS_TRAIL))
+        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_BQL_SHADOWS_TRAIL))
+            trailMs = static_cast<float>(std::max(info->GetMaxDuration(), 0));
+
+    dry = warningMs * speed;
+    trail = trailMs * speed;
+}
+
+bool TrailCrossesHer(Player* bot, Position const& point, Position const& her, float walk, float dry)
+{
+    if (walk <= dry)
+        return false;
+
+    float const share = dry / walk;
+    Position const wet(bot->GetPositionX() + share * (point.GetPositionX() - bot->GetPositionX()),
+                       bot->GetPositionY() + share * (point.GetPositionY() - bot->GetPositionY()),
+                       bot->GetPositionZ());
+    return SegmentCrossesCircle(wet, point, HazardCircle(her, LANE_HER_RING));
+}
+
+bool PlanLane(BqlState const& st, Player* bot, Creature* queen, LanePlan& plan)
+{
+    float dry = 0.0f;
+    float trail = 0.0f;
+    TrailYards(bot, dry, trail);
+    Position const her = queen->GetPosition();
+
     bool found = false;
     float bestScore = 0.0f;
     for (uint8 lane = 0; lane < 2; ++lane)
     {
         int16 count = 0;
         Position const* points = LanePoints(lane, count);
-        int16 entry = -1;
+        std::vector<bool> clear(static_cast<size_t>(count));
         for (int16 i = 0; i < count; ++i)
-            if (LanePointClear(st, points[i]) &&
-                (entry < 0 || bot->GetExactDist2d(points[i]) < bot->GetExactDist2d(points[entry])))
-                entry = i;
+            clear[i] = LanePointClear(st, points[i]);
 
-        if (entry < 0)
-            continue;
-
-        for (int8 dir : {int8(1), int8(-1)})
+        for (int16 entry = 0; entry < count; ++entry)
         {
-            float run = 0.0f;
-            for (int16 k = entry + dir; k >= 0 && k < count && LanePointClear(st, points[k]); k += dir)
-                run += LANE_STEP;
+            if (!clear[entry])
+                continue;
 
-            float const score = bot->GetExactDist2d(points[entry]) + (lane ? LANE_INNER_PENALTY : 0.0f) +
-                                2.0f * std::max(0.0f, LANE_RUN_WANTED - run);
-            if (!found || score < bestScore)
+            float const walk = bot->GetExactDist2d(points[entry]);
+            float const wanted = std::max(0.0f, trail - std::max(0.0f, walk - dry));
+            float const cost = walk + (lane ? LANE_INNER_PENALTY : 0.0f) +
+                               (TrailCrossesHer(bot, points[entry], her, walk, dry) ? LANE_HER_PENALTY : 0.0f);
+            for (int8 dir : {int8(1), int8(-1)})
             {
-                found = true;
-                bestScore = score;
-                plan.lane = lane;
-                plan.dir = dir;
-                plan.next = entry;
+                float run = 0.0f;
+                for (int16 k = entry + dir; k >= 0 && k < count && clear[k]; k += dir)
+                    run += LANE_STEP;
+
+                float const score = cost + 2.0f * std::max(0.0f, wanted - run);
+                if (!found || score < bestScore)
+                {
+                    found = true;
+                    bestScore = score;
+                    plan.lane = lane;
+                    plan.dir = dir;
+                    plan.next = entry;
+                }
             }
         }
     }
@@ -114,7 +159,7 @@ bool PlanLane(BqlState const& st, Player* bot, LanePlan& plan)
 }
 }
 
-void UpdateLane(BqlState& st, PlayerbotAI* botAI)
+void UpdateLane(BqlState& st, PlayerbotAI* botAI, Creature* queen)
 {
     Player* bot = botAI->GetBot();
     ObjectGuid const guid = bot->GetGUID();
@@ -150,7 +195,7 @@ void UpdateLane(BqlState& st, PlayerbotAI* botAI)
     if (replan)
     {
         LanePlan plan;
-        if (!PlanLane(st, bot, plan))
+        if (!PlanLane(st, bot, queen, plan))
         {
             st.lanes.erase(guid);
             if (st.curve.count(guid))

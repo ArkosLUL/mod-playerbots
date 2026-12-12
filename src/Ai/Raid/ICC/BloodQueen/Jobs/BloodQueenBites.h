@@ -14,6 +14,7 @@
 namespace IccBloodQueen
 {
 void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members, Creature* queen);
+bool IsBiteTargetWaiting(BqlState const& st, Player* target);
 bool IsBqlBiting(PlayerbotAI* botAI);
 Player* GetBqlBiteTarget(PlayerbotAI* botAI);
 bool IsBqlBiteRush(Player* biter, Player* target);

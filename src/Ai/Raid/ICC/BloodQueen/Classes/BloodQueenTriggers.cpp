@@ -95,5 +95,5 @@ bool IccBqlBrakeTrigger::IsActive()
 bool IccBqlStandTrigger::IsActive()
 {
     Position spot;
-    return GetBqlStandWalk(botAI, spot);
+    return GetBqlStandWalk(botAI, spot) || (IsBqlStandPaused(botAI) && bot->isMoving());
 }

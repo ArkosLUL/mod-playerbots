@@ -135,12 +135,6 @@ bool FirstVampireFits(BqlState const& st, Player* member, Player* hunter, Unit* 
            !IsVampire(member) && !IsMindControlled(member) && !IsCarrier(member);
 }
 
-uint64 DealtBy(BqlState const& st, Player* member)
-{
-    auto const itr = st.damage.find(member->GetGUID());
-    return itr != st.damage.end() ? itr->second : 0;
-}
-
 Player* PlannedFirstVampire(BqlState const& st, Player* bot)
 {
     Player* planned = st.firstVampire.empty() ? nullptr : ObjectAccessor::GetPlayer(*bot, *st.firstVampire.begin());
@@ -154,6 +148,7 @@ void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creatur
     st.firstVampireHunter = hunter ? hunter->GetGUID() : ObjectGuid::Empty;
 
     Player* pick = nullptr;
+    float pickThreat = 0.0f;
     if (hunter && getMSTimeDiff(st.pullMs, now) >= FIRST_VAMPIRE_PLAN_MS)
     {
         for (Player* member : members)
@@ -167,10 +162,12 @@ void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creatur
                 break;
             }
 
-            uint64 const dealt = DealtBy(st, member);
-            uint64 const best = pick ? DealtBy(st, pick) : 0;
-            if (!pick || dealt > best || (dealt == best && member->GetGUID() < pick->GetGUID()))
+            float const threat = queen->GetThreatMgr().GetThreat(member);
+            if (!pick || threat > pickThreat || (threat == pickThreat && member->GetGUID() < pick->GetGUID()))
+            {
                 pick = member;
+                pickThreat = threat;
+            }
         }
     }
 
