@@ -705,6 +705,41 @@ which rewrote them after those docs were written.
     first in all 30 25H pulls (median 3:23, first tank 5:37), 89 of 120 to
     Twisted Nightmares at a median 26 stacks, taking 52k against 27k healing
     in their last 10 s.
+158. **Valithria ranged on suppressers** (2026-12-12): ranged take their
+    half's suppressers from 80 yd of her too (extending decision 144), built
+    only while the traces still show suppressers channelling on her.
+159. **Lich King spirits after a role flip** (2026-12-12): the new holder
+    keeps its Raging Spirits at the leftover spot until the free tank taunts
+    them off, then walks to (0, 3); measure the taunt lag first.
+160. **Blood-Queen ground bite hold** (2026-12-12): dropped at every
+    difficulty, the air hold kept; judged by bite-pair splash in the window.
+161. **Council 25H tank split** (2026-12-12): back to decision 18's split
+    (a tank each on Valanar and Taldaram, a DK damage dealer standing in on
+    Keleseth), unless the traces show paired swings no longer killing
+    Valanar's tank in more than a quarter of 25H pulls.
+162. **Council Empowered Shock Vortex runners** (2026-12-12): more stage
+    nodes within reach west of Valanar, so no melee runner shares a ranged
+    node; every new node navprobed by the orchestrator before the merge.
+163. **Council prince owners at 6 Prison stacks** (2026-12-12): an owner
+    rests at 6 Shadow Prison stacks outside Keleseth's phase, nucleus walks
+    included.
+164. **Rotface carriers wade a flood** (2026-12-12): a carrier above 50%
+    health whose infection would otherwise lapse may wade into a flood to
+    merge with a Big Ooze trailing through it, freed by Hand of Freedom.
+165. **Putricide kites keep polishing** (2026-12-12): the stuck rule is
+    waived for the kites; rounds keep polishing them.
+166. **Saurfang Tricks of the Trade** (2026-12-12): the stun rogue casts it
+    on the free tank at each wave, keeping decision 103's stun.
+167. **Saurfang back spawns** (2026-12-12): the stack and the melee on him
+    stay within reach of the back spawns; revisited once 166 and 168 have
+    pulled.
+168. **Saurfang held front beast** (2026-12-12): once the melee beast dies,
+    melee and stack ranged take a held beast within 9 yd of his spot.
+169. **Saurfang Frost Trap timing** (2026-12-12): each trap goes down right
+    after the last Blood Nova before the wave.
+170. **Deathwhisper hold-fire fallback** (2026-12-12): decision 148's
+    fallback is dropped; platform ranged hit her on normal with no add in
+    reach.
 
 ## Facts
 
