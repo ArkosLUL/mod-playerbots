@@ -258,8 +258,8 @@ with a case to 0 of 4, infected defensive 1 to 0, merge 1 to 0.
   yd clear of hazards and 12 yd from all but the kiter, else searched again
   from it; `CarrierSpot` returns it.
 - `FindRfDodgeSpot`: each attempt first with circles of 12 yd plus its margin
-  round other bots' latched points (`FirstSpotsToClear`: owner alive and
-  infected; not for the kiter), then without.
+  round another first carrier's latched point, a human's position
+  (`FirstSpotsToClear`; not for the kiter), then without.
 
 **Next window should show:** `--guide` `first cure` 97%+ of first infections
 at both sizes, no first carrier dodging back and forth across a mark

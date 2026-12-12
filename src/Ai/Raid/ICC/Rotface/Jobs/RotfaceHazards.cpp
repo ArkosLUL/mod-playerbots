@@ -104,11 +104,13 @@ std::vector<Position> FirstSpotsToClear(Player* bot, RfState const& st, Creature
     if (IsKiterBot(bot, st))
         return spots;
 
-    for (auto const& [owner, at] : st.firstSpots)
-        if (owner != bot->GetGUID())
-            if (Player* carrier = ObjectAccessor::FindPlayer(owner))
-                if (carrier->IsAlive() && IccSameInstance(bot, carrier) && Infected(carrier, boss))
-                    spots.push_back(at);
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (Player* carrier : members)
+        if (carrier != bot && IsFirstCarrier(st, carrier, boss, members))
+        {
+            auto const latched = st.firstSpots.find(carrier->GetGUID());
+            spots.push_back(latched != st.firstSpots.end() ? latched->second : carrier->GetPosition());
+        }
 
     return spots;
 }

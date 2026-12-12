@@ -83,7 +83,8 @@ Rotface has no phase. What the generic views miss here:
   record, so those count as ended by it; a carrier confused through the last 2.5 s is left out); Hand of
   Freedom within 3 s on an infected player a flood slows (a second or more of slow and infection unless
   freed) 6+ yd from a live Big Ooze with a paladin bot in 30 yd whose own Hand is off its 25 s cooldown;
-  Nitro Boosts only on an infected carrier or the kiter. `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
+  Nitro Boosts only on an infected carrier or the kiter. `rf.sacrifice` is the paladin due to cast it for
+  the explosion under way, `0` none.
 """
 from __future__ import annotations
 
