@@ -42,6 +42,8 @@ constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
 constexpr float ROUTE_STEP_DEG = 15.0f;
 constexpr float GAS_PICK_SLACK = 0.5f;
 constexpr size_t HEALERS_OUT_MIN = 3;
+constexpr float RANGED_HELD_COST = 1000.0f;
+constexpr float HUNTER_HELD_COST = 2000.0f;
 
 using IcecrownHelpers::IsHealer;
 using IcecrownHelpers::IsHeroic;
@@ -215,9 +217,15 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
         itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
 
     bool used[RF_SLOT_COUNT + 2] = {};
-    std::vector<Player*> unplaced;
-    std::vector<Player*> otherRing;
     std::vector<uint8> healerSlots;
+    std::unordered_map<uint8, float> rangedHeld;
+    for (Player* member : ranged)
+    {
+        auto const held = st.slot.find(member->GetGUID());
+        if (held != st.slot.end())
+            rangedHeld[held->second] = member->getClass() == CLASS_HUNTER ? HUNTER_HELD_COST : RANGED_HELD_COST;
+    }
+
     bool const heroic = IsHeroic(bot);
     size_t const raidHealers = static_cast<size_t>(std::count_if(members.begin(), members.end(), &IsHealer));
     bool const healersOut = raidHealers >= HEALERS_OUT_MIN;
@@ -229,40 +237,6 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
         if (PlayerbotAI::IsHeal(member) && ownRing(member, id))
             healerSlots.push_back(id);
     };
-    auto const keep = [&](Player* member)
-    {
-        auto const held = st.slot.find(member->GetGUID());
-        uint8 const id = held != st.slot.end() ? held->second : 0;
-        bool const hunterInner = member->getClass() == CLASS_HUNTER && id >= 1 && id <= RF_INNER_SLOTS;
-        bool const strayed = member == lone && SlotSpot(id).GetExactDist2d(kiter) > LONE_HEALER_REACH;
-        if (id >= 1 && id <= RF_SLOT_COUNT && !used[id] && !hunterInner && !strayed && SlotUsable(st, bot, id))
-        {
-            if (member != lone && !ownRing(member, id))
-                otherRing.push_back(member);
-            else
-                take(member, id);
-        }
-        else
-            unplaced.push_back(member);
-    };
-    for (Player* member : healers)
-        keep(member);
-    for (Player* member : ranged)
-        keep(member);
-
-    for (Player* member : otherRing)
-    {
-        uint8 const id = st.slot[member->GetGUID()];
-        bool moves = used[id] || ownRing(member, RF_INNER_SLOTS + 1);
-        for (uint8 other = 1; other <= RF_SLOT_COUNT && !moves; ++other)
-            moves = !used[other] && ownRing(member, other) && SlotUsable(st, bot, other);
-
-        if (moves)
-            unplaced.push_back(member);
-        else
-            take(member, id);
-    }
-
     std::unordered_map<ObjectGuid, Position> overflow;
     auto const takenSpots = [&](ObjectGuid const& placing)
     {
@@ -292,52 +266,93 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
         return true;
     };
 
-    for (Player* member : unplaced)
+    auto const settle = [&](std::vector<Player*> const& group)
     {
-        bool const healer = PlayerbotAI::IsHeal(member);
-        bool const hunter = member->getClass() == CLASS_HUNTER;
-        bool const spread = healer && st.slot.find(member->GetGUID()) == st.slot.end();
-        bool const outerRing = ownRing(member, RF_INNER_SLOTS + 1);
-        uint8 best = 0;
-        float bestScore = 0.0f;
-        for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
+        std::vector<Player*> unplaced;
+        std::vector<Player*> otherRing;
+        for (Player* member : group)
         {
-            if (used[id] || (hunter && !IsOuterSlot(id)) || !SlotUsable(st, bot, id))
+            auto const held = st.slot.find(member->GetGUID());
+            uint8 const id = held != st.slot.end() ? held->second : 0;
+            bool const hunterInner = member->getClass() == CLASS_HUNTER && id >= 1 && id <= RF_INNER_SLOTS;
+            bool const strayed = member == lone && SlotSpot(id).GetExactDist2d(kiter) > LONE_HEALER_REACH;
+            if (id >= 1 && id <= RF_SLOT_COUNT && !used[id] && !hunterInner && !strayed && SlotUsable(st, bot, id))
+            {
+                if (member != lone && !ownRing(member, id))
+                    otherRing.push_back(member);
+                else
+                    take(member, id);
+            }
+            else
+                unplaced.push_back(member);
+        }
+
+        for (Player* member : otherRing)
+        {
+            uint8 const id = st.slot[member->GetGUID()];
+            bool moves = used[id] || ownRing(member, RF_INNER_SLOTS + 1);
+            for (uint8 other = 1; other <= RF_SLOT_COUNT && !moves; ++other)
+                moves = !used[other] && ownRing(member, other) && SlotUsable(st, bot, other);
+
+            if (moves)
+                unplaced.push_back(member);
+            else
+                take(member, id);
+        }
+
+        for (Player* member : unplaced)
+        {
+            bool const healer = PlayerbotAI::IsHeal(member);
+            bool const hunter = member->getClass() == CLASS_HUNTER;
+            bool const spread = healer && st.slot.find(member->GetGUID()) == st.slot.end();
+            bool const outerRing = ownRing(member, RF_INNER_SLOTS + 1);
+            uint8 best = 0;
+            float bestScore = 0.0f;
+            for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
+            {
+                if (used[id] || (hunter && !IsOuterSlot(id)) || !SlotUsable(st, bot, id))
+                    continue;
+
+                bool const wanted = ownRing(member, id);
+                Player const* from = member == lone ? kiter : member;
+                float score = from->GetExactDist2d(SlotSpot(id)) + (wanted ? 0.0f : 100000.0f);
+                auto const bumps = healer ? rangedHeld.find(id) : rangedHeld.end();
+                if (bumps != rangedHeld.end())
+                    score += bumps->second;
+
+                if (spread && wanted)
+                {
+                    float gap = 180.0f;
+                    for (uint8 other : healerSlots)
+                        gap = std::min(gap, SlotGapDeg(id, other));
+
+                    score -= 100.0f * std::round(gap);
+                }
+
+                if (!best || score < bestScore)
+                {
+                    best = id;
+                    bestScore = score;
+                }
+            }
+
+            if (heroic && boss && outerRing && member != lone && (!best || !IsOuterSlot(best)) && spill(member))
                 continue;
 
-            bool const wanted = ownRing(member, id);
-            Player const* from = member == lone ? kiter : member;
-            float score = from->GetExactDist2d(SlotSpot(id)) + (wanted ? 0.0f : 100000.0f);
-            if (spread && wanted)
+            if (best)
             {
-                float gap = 180.0f;
-                for (uint8 other : healerSlots)
-                    gap = std::min(gap, SlotGapDeg(id, other));
-
-                score -= 100.0f * std::round(gap);
+                take(member, best);
+                st.slot[member->GetGUID()] = best;
             }
-
-            if (!best || score < bestScore)
-            {
-                best = id;
-                bestScore = score;
-            }
+            else if (hunter)
+                st.slot.erase(member->GetGUID());
+            else
+                st.slot[member->GetGUID()] = STAND_STACK;
         }
+    };
 
-        if (heroic && boss && outerRing && member != lone && (!best || !IsOuterSlot(best)) && spill(member))
-            continue;
-
-        if (best)
-        {
-            take(member, best);
-            st.slot[member->GetGUID()] = best;
-        }
-        else if (hunter)
-            st.slot.erase(member->GetGUID());
-        else
-            st.slot[member->GetGUID()] = STAND_STACK;
-    }
-
+    settle(healers);
+    settle(ranged);
     st.overflow = std::move(overflow);
 }
 

@@ -15,6 +15,7 @@ namespace IccRotface
 void CallHumanTank(RfState& st, Player* sender, Creature* boss, uint32 now);
 uint32 GetRfTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 uint32 GetRfInfectedDefensive(PlayerbotAI* botAI);
+bool IsRfRunicPowerHeld(PlayerbotAI* botAI, uint32 spellId);
 bool IsRfTankDefensiveHeld(PlayerbotAI* botAI);
 }
 

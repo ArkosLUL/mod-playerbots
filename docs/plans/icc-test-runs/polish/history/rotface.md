@@ -667,3 +667,79 @@ away from a live Big Ooze back toward 54 and fewer than 37 lethal births in
 the raid at 25H; `nitro` PASS with uses on carriers and kiters, kiter deaths
 under 19; `carrier freedom` 70%+ where it has cases; 25H at least A 7, B 6,
 C 9; 25N all clean; the guide round's lines no worse.
+
+## Round 9 (build `f094c7a60`)
+
+Read: `w145-rotface-25n-job15.md`, `w145-rotface-25h-job16.md`; the 30 25H
+and 30 25N traces through `--guide` (before and after the reader fixes),
+`--births`, `--kiterdeaths`, `--spread`, `--carriers` and scratch scans:
+uncovered explosions against the named paladin's casts, first infections'
+carrier positions and cure duties, healers' slots over time, carrier slows
+against freer names, infected DKs' casts.
+
+Deaths by mechanic: 25H Big Ooze melee 65 (45 opening swings), Vile Gas 49,
+his melee 34, explosion 15, Radiating Ooze 9, Mutated Infection 3, Slime
+Spray 2, flood 1, Sticky 1; A 55, B 38, C 86. C fell 9 to 4 clean with no
+single cause: the icch9 wipe (32), the rest 6-10 deaths spread over gas, Big
+Ooze melee, his melee and explosions. 25N: Big Ooze melee 17 (15 opening
+swings), his melee 5 (0:00-0:04), explosion 2.
+
+**Verdict on r8**: holds, partial (State, fixes in place).
+
+**Reader fixes** (`--guide`), each from pulls read by hand: `sacrifice`
+counted an explosion still casting at the kill (icch18 5:11) and a paladin
+confused by Vile Gas through the window (icch22, icch8); `first cure` counted
+infections cut by the kill (icch1, icch2, iccn20) or the carrier's death
+(icch9 7:40), and one landing as another ended, cured together (iccn5 3:28,
+iccn14); `carrier freedom` counted slows gone within 0.25 s (icch20, iccn21).
+Pulls passing, old to new reader: 25N first cure 17 to 22, sacrifice 14 to
+17; 25H first cure 14 to 15, sacrifice 16 to 18; carrier freedom pulls with a
+case 11 to 6 at each.
+
+**Failures and causes:**
+
+1. Divine Sacrifice, 67% (25N) and 82% (25H) of explosions. 34 uncovered ones
+   had a named paladin that never cast: it is on the global cooldown and the
+   window was the cast's last 1 s; the named one is mostly the protection main
+   tank or a holy paladin mid-rotation (iccn12 Icnmaa: Holy Shield 3:16.848,
+   named 3:17.287, the cast ended 3:17.993). The node also ranked below the
+   dodge.
+2. Healers out at 25N, 16 pulls failing, bot healers outside 59% of the time:
+   the go-home rule was heroic only, so a healer swapped inward by the first
+   flood stayed there all fight (iccn27 Icodac inside from 0:08, Icodba from
+   0:31; `--spread` healers on inner slots 489.5 s).
+3. First cure, 88% (25N) and 72% (25H) of first infections.
+   `GetRfCarrierWalk` gave no walk while a hazard covered the ooze spot, so
+   the carrier stood where it was (icch3 Ichdax 42 yd off 1:59-2:06; iccn17,
+   iccn26). A carrier dodging the spray waited 9 yd off the spot while the
+   cure wanted 2.5 yd (iccn16 Icnqae 0:21-0:26). In infections landing with
+   the first explosion's cast the carrier stood on the spot, but outer-slot
+   ranged and healers who dodged marks outward held 6-10 yd from it until the
+   marks landed, inside the 10 yd the cure wants clear (review: iccn11 Icnlap
+   with Icnlaq 6.8 and Icnlau 9.5 yd off 2:04-2:11, iccn15 Icnpat with Icnpba
+   5.9, iccn27 Icodac with Icodak 9.5), so the infection lapsed.
+4. Carrier freedom, 2 of 6 (25H) slows freed: `CanFree` (`RotfaceKite.cpp`)
+   asked `CanCastSpell`, which fails on the global cooldown, so no paladin was
+   named or the duty flickered (icch16 named 3.8 s late).
+5. Infected defensive (3 pulls) and merge: open failures 6 and 1.
+
+**Fixes** (every difficulty, 10 and 25; no shared code):
+
+- `SACRIFICE_LEAD_MS` 1000 to 2500 (`RotfaceRaidCooldowns.cpp`); the sacrifice
+  node at ACTION_EMERGENCY + 7, above the dodge (`RotfaceDefinition.cpp`).
+- `CanFree` reads Hand of Freedom's own cooldown, silence and cost
+  (`HandOfFreedomReady`), not the global cooldown; the cast still waits for
+  it. It serves the kiter's and the carriers' freers.
+- `AssignSlots` (`RotfaceStands.cpp`): the go-home rule on every difficulty.
+- `GetRfCarrierWalk` (`RotfaceCarriers.cpp`) walks to `CarrierSpot`: the kite
+  ring point nearest the ooze spot in 10-degree steps up to 60 clear of the
+  spray and hazards, the first carrier's 12.5 yd from all but the kiter; of a
+  step's two sides the one nearer the kiter, so two carriers meet (review),
+  the first carrier's the one nearer itself. `FirstCarrierAway`
+  (`RotfaceCures.cpp`) cures a bot first carrier 30 yd or more from his spawn
+  with no one but the kiter within 11 yd (`IsFirstCarrier` shared by both).
+
+**Next window should show:** `--guide` `sacrifice` 90%+ of explosions;
+`first cure` 90%+ of first infections; 25N `healers out` 25 of 30 or more;
+`carrier freedom` 70%+ where it has cases; `merge`, the other lines and 25H
+clean (A 5, B 9, C 4) no worse; 25N all clean.

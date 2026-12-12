@@ -89,7 +89,7 @@ constexpr float RF_STRAY_CLEAR = RF_RADIATING_RADIUS;
 static_assert(RF_STRAY_CLEAR > RF_MERGE_RADIUS, "a cure clear of a stray Little Ooze spawns out of its merge reach");
 
 constexpr float RF_MERGE_TOUCH = 6.0f;
-constexpr float RF_FIRST_CURE_CLEAR = RF_STRAY_CLEAR + 1.0f;
+constexpr float RF_FIRST_CURE_CLEAR = RF_STRAY_CLEAR + 2.0f;
 constexpr float RF_FIRST_CURE_OUT = RF_KITE_RADIUS - 6.0f;
 constexpr float RF_DISPEL_RANGE = 30.0f;
 constexpr float RF_DISPEL_EMERGENCY_PCT = 35.0f;

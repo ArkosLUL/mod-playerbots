@@ -607,6 +607,13 @@ class Guide(unittest.TestCase):
         late.append(aura(59000, MEND, INFECTED, removed=True))
         self.assertIn(MEND, [row["player"] for row in rf.first_cure_rows(load(late))])
 
+    def test_an_infection_the_kill_removes_before_the_end_record_is_left_out(self):
+        records = first_pull() + [clear_snap(57000), aura(58000, MEND, INFECTED),
+                                  aura(59700, MEND, INFECTED, removed=True)]
+        self.assertNotIn(MEND, [row["player"] for row in rf.first_cure_rows(load(records))])
+        expired = records[:-1] + [{**aura(59700, MEND, INFECTED, removed=True), "dur": 0}]
+        self.assertIn(MEND, [row["player"] for row in rf.first_cure_rows(load(expired))])
+
     def test_a_cure_beside_others_is_near(self):
         rows = rf.first_cure_rows(load(first_pull(strike_cured=True)))
         self.assertEqual(rows[1]["how"], "near")
@@ -698,6 +705,12 @@ class Guide(unittest.TestCase):
         self.assertEqual(rf.guide_merge(load(records)), (
             "1 of 2 infection(s) ending while a Big Ooze lived ended within 8 yd of one", False))
         self.assertIsNone(rf.guide_merge(load(pull()))[1])
+        late = [rec for rec in records if not (rec.get("e") == "death" and rec["g"] == ARCANE)]
+        late = [{**rec, "t": 59800} if rec.get("d") == ARCANE and rec.get("sp") == INFECTED and rec.get("r") else rec
+                for rec in late] + [snap(59500, AEGIS, AEGIS)]
+        self.assertEqual([row["player"] for row in rf.merge_rows(load(late))], [AEGIS])
+        expired = [{**rec, "dur": 0} if rec.get("t") == 59800 else rec for rec in late]
+        self.assertEqual([row["player"] for row in rf.merge_rows(load(expired))], [AEGIS, ARCANE])
 
     def test_nitro_sorts_casts_by_walk(self):
         boots = {"e": "cast", "sp": 54861}

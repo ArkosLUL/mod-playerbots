@@ -11,6 +11,7 @@
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "RotfaceCommon.h"
+#include "RotfaceDefensives.h"
 #include "RotfaceTargets.h"
 
 using namespace IccRotface;
@@ -29,4 +30,23 @@ float IccRotfaceSelfCureMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return IsRfLive(botAI) ? 0.0f : 1.0f;
+}
+
+float IccRotfaceRunicReserveMultiplier::GetValue(Action* action)
+{
+    if (!action || bot->getClass() != CLASS_DEATH_KNIGHT)
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.cast = dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!facts.cast)
+        return 1.0f;
+
+    return IsRfRunicPowerHeld(botAI, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
 }
