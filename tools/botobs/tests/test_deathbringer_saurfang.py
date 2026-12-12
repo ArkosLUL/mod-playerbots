@@ -6,8 +6,8 @@ A synthetic 10N pull pins the phase steps, the stands, the pick totals, a swappe
 an unswapped one, a shared Blood Nova, the kill and control duties, a healed and an unhealed Mark, the tank
 windows with a call to a human tank and a marked bot's button, a Hand of Protection duty and the cheat
 filter. The same pull with classes, snapshots of him and one beast wave, and the guide's duties on top
-pins every `--guide` line and the opening, kite, sight and beast-hit sections, and the shared v14 fixture shows every
-section reads empty on a trace that is not his.
+pins every `--guide` line and the opening, kite, sight, beast-hit and taunt sections, and the shared v14
+fixture shows every section reads empty on a trace that is not his.
 """
 from __future__ import annotations
 
@@ -297,6 +297,8 @@ class GuidePull(unittest.TestCase):
             "    Shadowfury each wave       pass  [one within 5 s of every wave] 1/1 waves\n"
             "    a back beast to the melee  pass  [one picked each wave, melee on it] "
             "1/1 waves, 1 melee bot(s) on it for 0:02.000 in all\n"
+            "    melee wait for held beasts n/a   [under one melee hit a wave on a beast not yet stunned or on a "
+            "tank] dbs.held never written\n"
             "    nobody hit by a beast      FAIL  [under one hit on a non-tank a wave] "
             "1 on non-tanks, 1 on tanks, 1 wave(s)\n"
             "    beasts die at once         FAIL  [90% within 10 s] 1/2 dead in time, slowest 0:11\n"
@@ -412,6 +414,78 @@ class GuidePull(unittest.TestCase):
             note(90100, SHIV, dbs.MARKHEAL, MEND),
         ]
         self.assertEqual(dbs.guide_mark_plan(load(records)), ("pass", "1 Mend, 2 Aegis, 3 Mend; beacon on 1"))
+
+    def test_a_mark_on_the_top_healer_goes_to_another(self):
+        records = guide_pull() + [
+            note(80100, ARROW, dbs.MARKHEAL, AEGIS),
+            aura(90000, MEND, dbs.SPELL_MARK_OF_THE_FALLEN_CHAMPION),
+            note(90100, MEND, dbs.MARKHEAL, AEGIS),
+        ]
+        self.assertEqual(dbs.guide_mark_plan(load(records)),
+                         ("pass", "1 Mend, 2 Aegis, 3 Aegis (own); beacon on 1"))
+        records[-1] = note(90100, MEND, dbs.MARKHEAL, MEND)
+        self.assertEqual(dbs.guide_mark_plan(load(records)),
+                         ("FAIL", "1 Mend, 2 Aegis, 3 Mend (own); beacon on 1"))
+
+    def test_melee_wait_for_a_held_beast_but_the_stun_rogue(self):
+        def judged(held: int) -> tuple[str, str]:
+            records = guide_pull()
+            return dbs.guide_melee_hold(load(records[:-1] + [
+                note(held, BEAST_B, dbs.HELD, 1),
+                {"t": 31200, "e": "dmg", "s": SHIV, "d": BEAST_B, "sp": 0, "a": 2000},
+                {"t": 31300, "e": "dmg", "s": SHIV, "d": BEAST_A, "sp": 0, "a": 2000},
+                records[-1]]))
+
+        self.assertEqual(judged(32000), ("FAIL", "1 melee hit(s) on a beast before it was held, 1 wave(s)"))
+        self.assertEqual(judged(31000), ("pass", "0 melee hit(s) on a beast before it was held, 1 wave(s)"))
+
+    def test_a_wave_in_the_last_5_s_is_not_judged(self):
+        late = (1 << 32) | 9004
+        records = guide_pull()
+        trace = load(records[:-1] + [
+            {"t": 117000, "e": "unit", "g": late, "en": 38508, "n": "Blood Beast D", "b": 0},
+            snap(117000, 65, {late: 100}),
+            snap(119000, 65, {late: 90}),
+            records[-1]])
+        self.assertEqual(len(dbs.waves(trace)), 2)
+        self.assertEqual(dbs.guide_shadowfury(trace), ("pass", "1/1 waves"))
+        self.assertEqual(dbs.guide_stun(trace), ("pass", "1/1 waves, 1 Kidney Shot(s)"))
+
+    def test_bait_skips_waves_after_the_paladin_died(self):
+        late = (1 << 32) | 9004
+        records = [note(100, MEND, dbs.SLOT, 7) if rec.get("k") == dbs.SLOT and rec.get("g") == MEND else rec
+                   for rec in guide_pull()]
+        records = records[:-1] + [
+            {"t": 60000, "e": "death", "g": MEND, "killer": 1 << 32},
+            note(60000, MEND, dbs.RIGHTEOUS_FURY, 0),
+            {"t": 70000, "e": "unit", "g": late, "en": 38508, "n": "Blood Beast D", "b": 0},
+            snap(70000, 40, {late: 100}),
+            snap(71000, 40, {late: 90}),
+            records[-1]]
+        self.assertEqual(dbs.guide_bait(load(records)), ("pass", "Mend slot 7 fury on at 1/1 waves"))
+
+    def test_taunts_list_casts_and_scented_beasts(self):
+        records = guide_pull()
+        aimed = snap(40200, 30, {BEAST_B: 4})
+        aimed["u"][1][7] = ARROW
+        taken = snap(40600, 30, {BEAST_B: 4})
+        taken["u"][1][7] = AEGIS
+        records = records[:-1] + [
+            {"e": "spell", "sp": 355, "n": "Taunt"},
+            {"e": "spell", "sp": 31789, "n": "Righteous Defense"},
+            {"t": 33500, "e": "cast", "s": BULWARK, "sp": 355, "tgt": BEAST_A},
+            {"t": 33500, "e": "cast", "s": BULWARK, "sp": 355, "tgt": BEAST_A, "tr": 1},
+            {"t": 40500, "e": "cast", "s": AEGIS, "sp": 31789, "tgt": ARROW},
+            aimed,
+            taken,
+            records[-1]]
+        self.assertIn("  Scent of Blood: heroic only\n", printed(dbs.show_taunts, load(records)))
+        records[0] = dict(records[0], diff=3)
+        self.assertEqual(printed(dbs.show_taunts, load(records)), (
+            "BEAST TAUNTS\n"
+            "  tank taunts at beasts: Aegis Righteous Defense 1; Bulwark Taunt 1\n"
+            "  Scent of Blood: 1 beast(s) loose on a player, 1 taken by a tank, 0 never\n"
+            "    0:40.000  Blood Beast B  taken 0:40.600\n"))
 
     def test_a_beast_up_holds_the_lust(self):
         records = guide_pull() + [snap(100400, 55, {BEAST_A: 80}), snap(100600, 55, {BEAST_A: 70})]

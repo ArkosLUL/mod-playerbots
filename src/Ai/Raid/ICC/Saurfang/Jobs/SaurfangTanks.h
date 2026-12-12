@@ -18,11 +18,18 @@ namespace IccSaurfang
 {
 struct DbsState;
 
+struct DbsBeastTaunt
+{
+    Unit* beast = nullptr;
+    Unit* target = nullptr;
+    char const* second = nullptr;
+};
+
 bool RuneYields(Player* bot, Creature* boss);
 void CallHumanTank(DbsState& state, Player* sender, Creature* boss, uint32 now);
 bool IsDbsSwapTaunter(PlayerbotAI* botAI);
 bool IsDbsRuneYielding(PlayerbotAI* botAI);
-Unit* GetDbsBeastToTaunt(PlayerbotAI* botAI);
+bool GetDbsBeastTaunt(PlayerbotAI* botAI, DbsBeastTaunt& taunt);
 }
 
 #endif

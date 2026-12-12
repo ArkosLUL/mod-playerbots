@@ -67,6 +67,7 @@ struct DbsState
 
     RaidObs::ObsGuidSet meleeBeast{"dbs.meleebeast"};
     uint32 meleeWave = 0;
+    RaidObs::ObsGuidSet heldBeasts{"dbs.held"};
     RaidObs::ObsGuidMap<ObjectGuid> shadowfury{"dbs.shadowfury"};
     uint32 shadowfuryWave = 0;
     RaidObs::ObsGuidMap<ObjectGuid> stun{"dbs.stun"};

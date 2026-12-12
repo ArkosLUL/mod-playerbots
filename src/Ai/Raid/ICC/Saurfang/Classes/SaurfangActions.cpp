@@ -68,11 +68,16 @@ bool IccDbsRuneYieldAction::Execute(Event /*event*/)
 
 bool IccDbsBeastTauntAction::Execute(Event /*event*/)
 {
-    Unit* beast = GetDbsBeastToTaunt(botAI);
-    if (!beast || !IccCastClassTaunt(bot, botAI, beast))
+    DbsBeastTaunt taunt;
+    if (!GetDbsBeastTaunt(botAI, taunt))
         return false;
 
-    AttackDirect(beast);
+    bool const cast = taunt.second ? botAI->CastSpell(taunt.second, taunt.target)
+                                   : IccCastClassTaunt(bot, botAI, taunt.beast);
+    if (!cast)
+        return false;
+
+    AttackDirect(taunt.beast);
     return true;
 }
 

@@ -16,14 +16,16 @@
     deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits and the tools spent
     deathbringer_saurfang.py <file> --sight     per spread slot, casts its holders aimed at others and heals they took
     deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when
+    deathbringer_saurfang.py <file> --taunts    tank taunts at beasts, and beasts loose in a Scent of Blood window
     deathbringer_saurfang.py <file> --cheats    this encounter's cheat uses
     deathbringer_saurfang.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule
 
 What the generic views miss here:
 
-- **`dbs.slot` counts from 1.** 1-11 are the spread slots (9 and under west of him, 10 and 11 on the
-  east causeway), 12 the stack behind him, 13-15 the tank spots; `0` is a release, never a slot. A melee
-  bot on a slot is a fill: too few ranged and healers were out to give Blood Nova victims.
+- **`dbs.slot` counts from 1.** 1-10 are the spread slots (9 and under west of him, 10 on the east
+  causeway; older builds also wrote 11, behind his door), 12 the stack behind him, 13-15
+  the tank spots; `0` is a release, never a slot. A melee bot on a slot is a fill: too few ranged and
+  healers were out to give Blood Nova victims.
 - **`dbs.defensive` is the tank ladder's pick**, a cast name, `covered` once one runs, `none` with
   nothing ready, `idle` outside a window. A window is the holder or a Mark carrier from Blood Power 70
   (40 with a Mark) once per cycle, the same all through Frenzy, or any tank under 40%. Frenzy is
@@ -38,7 +40,8 @@ What the generic views miss here:
 - **`dbs.markheal` is keyed on the marked player**, its value the healer, so one healer can carry two.
 - **Beasts and his Blood Power come from snapshots.** A wave is the beasts first seen within 5 s of each
   other, a beast's death its last snapshot alive, his Blood Power his snapshot power column.
-- **`dbs.meleebeast` is keyed on the beast**, `1` while it is the melee's back beast; `dbs.shadowfury`
+- **`dbs.meleebeast` is keyed on the beast**, `1` while it is the melee's back beast, and so is `dbs.held`,
+  `1` from the first time it is stunned or on a tank, when melee may hit it; `dbs.shadowfury`
   holds the warlock's stun center (him or a beast), `dbs.cover` the raid cooldown a holder is due, as
   RaidCover's number (1 Aura Mastery, 2 Divine Sacrifice, 4 Divine Hymn). `dbs.rf` is `1` while a healer
   paladin has Righteous Fury up.
@@ -56,8 +59,14 @@ What the generic views miss here:
   beast is held, on a tank or off every player, and casts land within 0.45 s. A rune is swapped at once
   when the elected tank taunts within 2 s or his snapshot target is already another tank by then. The
   circle line judges warlocks on a slot at the pull: the stack never kites. The bait reads Righteous Fury
-  at each wave's first snapshot, a bot paladin's only; a beast still up at the end counts once it has
-  been up 10 s; a cover keeps the raid covered for its own run (6 s, Divine Hymn 8 s) from its cast.
+  at each wave's first snapshot while the paladin lives, a bot paladin's only; a beast still up at the end
+  counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s, Divine Hymn 8 s)
+  from its cast. The Shadowfury, melee beast and rogue stun lines leave out a wave that came under 5 s
+  before the end, since its beasts die with him. The Mark plan leaves out a Mark on the plan's own
+  healer (the top one for marks 1 and 3), which goes to another healer.
+- **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
+  whose snapshot target is a non-tank player is loose, and taken once a later snapshot there shows a
+  tank. Righteous Defense counts as cast at the beast's victim.
 - **`--summary` is the Marks**: a marked death heals him 5% (20% heroic), what wipes a heroic pull at
   berserk.
 """
@@ -101,6 +110,7 @@ TRAP = "dbs.trap"
 KITE = "dbs.kite"
 TYPHOON = "dbs.typhoon"
 STUN = "dbs.stun"
+HELD = "dbs.held"
 PERSONAL = "icc.personal"
 SWAP_ACTION = "icc dbs rune swap"
 SPELL_RUNE_OF_BLOOD = 72410
@@ -165,6 +175,13 @@ TYPHOON_NAME = frozenset({"Typhoon"})
 KIDNEY_SHOT = frozenset({"Kidney Shot"})
 KITE_CASTS = {"Blink": "Blink", "Demonic Circle: Teleport": "Circle"}
 KITE_TOOLS = ("Blink", "Circle", "Nitro")
+LATE_WAVE_MS = 5000
+HEROIC = frozenset({2, 3})
+SCENT_FROM_MS = 10000
+SCENT_MS = 10000
+TANK_TAUNTS = frozenset({"Hand of Reckoning", "Dark Command", "Growl", "Taunt", "Righteous Defense", "Death Grip",
+                         "Mocking Blow"})
+ALLY_TAUNT = "Righteous Defense"
 
 
 def pull_end(trace: Trace) -> int:
@@ -616,6 +633,63 @@ def show_beast_hits(trace: Trace) -> None:
         print(f"  {where:<10} {rule:<11} {early:>5} {late:>5}")
 
 
+def beast_taunt_casts(trace: Trace) -> list[tuple[int, int, str]]:
+    """`(t, tank, spell)` per taunt a tank cast at a beast, Righteous Defense at a player."""
+    beasts = guids_of_entry(trace, NPC_BLOOD_BEAST)
+    roster = roster_guids(trace)
+    out = []
+    for rec in trace.of("cast"):
+        name = trace.spells.get(rec.get("sp"), "")
+        if name not in TANK_TAUNTS or rec.get("tr") or trace.roles.get(rec.get("s")) != "tank":
+            continue
+        target = rec.get("tgt")
+        if target in beasts or (name == ALLY_TAUNT and target in roster):
+            out.append((rec["t"], rec["s"], name))
+    return sorted(out)
+
+
+def scent_beasts(trace: Trace) -> list[tuple[int, int, int | None]]:
+    """`(window start, beast, t a tank took it or None)` per beast loose on a non-tank player inside a Scent of
+    Blood window, heroic only."""
+    if trace.header.get("diff") not in HEROIC:
+        return []
+    roster = roster_guids(trace)
+    targets = track(trace, guids_of_entry(trace, NPC_BLOOD_BEAST), ("t", "target"))
+    out = []
+    for start, _ in waves(trace):
+        low, high = start + SCENT_FROM_MS, start + SCENT_FROM_MS + SCENT_MS
+        for beast, samples in sorted(targets.items()):
+            inside = sorted((when, target) for when, target in samples if low <= when <= high)
+            loose = next((index for index, (_, target) in enumerate(inside)
+                          if target in roster and trace.roles.get(target) != "tank"), None)
+            if loose is None:
+                continue
+            taken = next((when for when, target in inside[loose:] if trace.roles.get(target) == "tank"), None)
+            out.append((low, beast, taken))
+    return out
+
+
+def show_taunts(trace: Trace) -> None:
+    print("BEAST TAUNTS")
+    if not mine(trace):
+        return
+    casts = collections.Counter((guid, name) for _, guid, name in beast_taunt_casts(trace))
+    tanks = sorted({guid for guid, _ in casts}, key=trace.name)
+    by_tank = "; ".join(f"{trace.name(guid)} " + ", ".join(f"{name} {count}" for (who, name), count in
+                                                          sorted(casts.items()) if who == guid) for guid in tanks)
+    print(f"  tank taunts at beasts: {by_tank or 'none'}")
+    if trace.header.get("diff") not in HEROIC:
+        print("  Scent of Blood: heroic only")
+        return
+    rows = scent_beasts(trace)
+    taken = sum(1 for row in rows if row[2] is not None)
+    print(f"  Scent of Blood: {len(rows)} beast(s) loose on a player, {taken} taken by a tank, "
+          f"{len(rows) - taken} never")
+    for start, beast, when in rows:
+        fate = f"taken {clock(when)}" if when is not None else "never taken"
+        print(f"    {clock(start)}  {trace.name(beast)}  {fate}")
+
+
 def show_opening(trace: Trace) -> None:
     print("OPENING")
     if not mine(trace):
@@ -674,6 +748,12 @@ def waves(trace: Trace) -> list[tuple[int, list[int]]]:
         else:
             out.append((first, [guid]))
     return out
+
+
+def judged_waves(trace: Trace) -> list[tuple[int, list[int]]]:
+    """Waves that came at least 5 s before the end: a younger one's beasts die with him."""
+    end = pull_end(trace)
+    return [row for row in waves(trace) if end - row[0] >= LATE_WAVE_MS]
 
 
 def blood_power(trace: Trace) -> list[tuple[int, int]]:
@@ -780,12 +860,13 @@ def guide_bait(trace: Trace) -> tuple[str, str]:
         return "n/a", "no bot healer paladin"
     held = stands(trace)
     fury = holder_spans(trace, RIGHTEOUS_FURY, pull_end(trace))
-    starts = [start for start, _ in waves(trace)]
+    dead_at = first_deaths(trace)
     parts = []
     good = True
     for guid in paladins:
         stand = held.get(guid, [0])[0]
         reads = fury.get(guid, [])
+        starts = [start for start, _ in waves(trace) if dead_at.get(guid) is None or start < dead_at[guid]]
         if not reads:
             on, state = False, "fury unread"
         elif starts:
@@ -804,7 +885,7 @@ def guide_shadowfury(trace: Trace) -> tuple[str, str]:
     casts = [when for when, _, _ in casts_named(trace, SHADOWFURY_NAME)]
     if not casts and not notes(trace, SHADOWFURY):
         return "n/a", "no Shadowfury duty or cast"
-    rows = waves(trace)
+    rows = judged_waves(trace)
     if not rows:
         return "n/a", "no beast wave"
     caught = sum(1 for start, _ in rows if any(start - SNAP_SLACK_MS <= when <= start + SHADOWFURY_MS
@@ -813,7 +894,7 @@ def guide_shadowfury(trace: Trace) -> tuple[str, str]:
 
 
 def guide_melee_beast(trace: Trace) -> tuple[str, str]:
-    split = [beasts for _, beasts in waves(trace) if len(beasts) > 1]
+    split = [beasts for _, beasts in judged_waves(trace) if len(beasts) > 1]
     if not split:
         return "n/a", "no wave of two or more beasts"
     picked = {guid for guid, spans in holder_spans(trace, MELEE_BEAST, pull_end(trace)).items()
@@ -822,6 +903,26 @@ def guide_melee_beast(trace: Trace) -> tuple[str, str]:
     bots, held = target_time(trace).get("meleebeast", (0, 0))
     verdict = "pass" if taken == len(split) and bots else "FAIL"
     return verdict, f"{taken}/{len(split)} waves, {bots} melee bot(s) on it for {clock(held)} in all"
+
+
+def guide_melee_hold(trace: Trace) -> tuple[str, str]:
+    if not notes(trace, HELD):
+        return "n/a", f"{HELD} never written"
+    end = pull_end(trace)
+    held = {}
+    for beast, spans in holder_spans(trace, HELD, end).items():
+        first = next((start for value, start, _ in spans if value == "1"), None)
+        if first is not None:
+            held[beast] = first
+    rows = waves(trace)
+    melee = {guid for guid in bot_guids(trace) if trace.roles.get(guid) == "melee"}
+    beasts = set(beast_life(trace))
+    stun = holder_spans(trace, STUN, end)
+    early = sum(1 for rec in trace.of("dmg")
+                if rec.get("s") in melee and rec.get("d") in beasts and rec["t"] < held.get(rec["d"], end + 1)
+                and held_at(stun, rec["s"], rec["t"]) != str(rec["d"]))
+    verdict = "pass" if early < max(len(rows), 1) else "FAIL"
+    return verdict, f"{early} melee hit(s) on a beast before it was held, {len(rows)} wave(s)"
 
 
 def guide_beast_hits(trace: Trace) -> tuple[str, str]:
@@ -885,18 +986,31 @@ def guide_mark_plan(trace: Trace) -> tuple[str, str]:
     if not rows:
         return "n/a", "no Mark landed"
     healers = first_holders(trace, MARKHEAL)
-    plan = [healers.get(victim) for _, victim, _, _ in rows[:len(MARK_PLAN)]]
-    good = all(healer is not None for healer in plan)
+    victims = [victim for _, victim, _, _ in rows[:len(MARK_PLAN)]]
+    plan = [healers.get(victim) for victim in victims]
+    bots = bot_guids(trace)
+    paladins = sorted(guid for guid, cls in roster_class(trace).items()
+                      if cls == CLASS_PALADIN and trace.roles.get(guid) == "heal" and guid in bots)
+    top = paladins[0] if paladins else plan[0]
+    own = [victim == top and MARK_PLAN[index] == MARK_PLAN[0] for index, victim in enumerate(victims)]
+    good = all(healer is not None and healer != victim for healer, victim in zip(plan, victims))
     for index, healer in enumerate(plan):
-        same = plan[0] == healer
-        good = good and (same if MARK_PLAN[index] == MARK_PLAN[0] else not same)
-    first, healer = rows[0][1], plan[0]
-    beaconed = any(rec.get("d") == first and rec.get("s") == healer
-                   for rec in trace.of("aura") if rec.get("sp") == SPELL_BEACON_OF_LIGHT and not rec.get("r"))
-    paladin = roster_class(trace).get(healer) == CLASS_PALADIN
+        if not own[index]:
+            same = healer == top
+            good = good and (same if MARK_PLAN[index] == MARK_PLAN[0] else not same)
+    first = next((index for index, healer in enumerate(plan) if healer == top and not own[index]), None)
+    beaconed = first is not None and any(
+        rec.get("d") == victims[first] and rec.get("s") == top
+        for rec in trace.of("aura") if rec.get("sp") == SPELL_BEACON_OF_LIGHT and not rec.get("r"))
+    paladin = roster_class(trace).get(top) == CLASS_PALADIN
     good = good and (beaconed or not paladin)
-    beacon = "beacon on 1" if beaconed else ("no beacon on 1" if paladin else "no paladin on 1")
-    carried = ", ".join(f"{index + 1} {trace.name(guid) if guid else 'nobody'}" for index, guid in enumerate(plan))
+    if first is None:
+        beacon = f"{trace.name(top) if top else 'nobody'} carries none"
+    else:
+        beacon = (f"beacon on {first + 1}" if beaconed
+                  else f"no beacon on {first + 1}" if paladin else f"no paladin on {first + 1}")
+    carried = ", ".join(f"{index + 1} {trace.name(guid) if guid else 'nobody'}{' (own)' if own[index] else ''}"
+                        for index, guid in enumerate(plan))
     return ("pass" if good else "FAIL"), f"{carried}; {beacon}"
 
 
@@ -1021,7 +1135,7 @@ def guide_stun(trace: Trace) -> tuple[str, str]:
     duties = holder_spans(trace, STUN, pull_end(trace))
     if not duties:
         return "n/a", f"{STUN} never written"
-    rows = waves(trace)
+    rows = judged_waves(trace)
     if not rows:
         return "n/a", "no beast wave"
     stunned = {int(value) for spans in duties.values() for value, _, _ in spans if value.isdigit() and value != "0"}
@@ -1038,6 +1152,8 @@ GUIDE = (
     ("paladin bait at the back", "each bot healer paladin on slot 6 or 7, fury on at every wave", guide_bait),
     ("Shadowfury each wave", f"one within {SHADOWFURY_MS // 1000} s of every wave", guide_shadowfury),
     ("a back beast to the melee", "one picked each wave, melee on it", guide_melee_beast),
+    ("melee wait for held beasts", "under one melee hit a wave on a beast not yet stunned or on a tank",
+     guide_melee_hold),
     ("nobody hit by a beast", "under one hit on a non-tank a wave", guide_beast_hits),
     ("beasts die at once", f"{100 * BEAST_DEATH_PASS:.0f}% within {BEAST_LIFE_MS // 1000} s", guide_beast_deaths),
     ("stuns and slows on beasts",
@@ -1088,6 +1204,7 @@ SECTIONS = (
     ("kites", "each kite of a chasing beast, its hits and the tools spent", show_kites),
     ("sight", "per spread slot, casts its holders aimed at others and heals they took, a minute held", show_sight),
     ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, and spawn or later", show_beast_hits),
+    ("taunts", "tank taunts at beasts, and beasts loose in a Scent of Blood window", show_taunts),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
 )
