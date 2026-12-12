@@ -120,21 +120,13 @@ Hammer of Justice), 114 (Nitro Boosts only where the run decides a death),
 4. Answered (plan decision 125): the `balance pve` premade spends no point
    in Typhoon, so its duty reads n/a; its Glyph of Typhoon (44922) trades
    the knockback for a daze, so a glyphed druid casts from any side.
-5. Slot 11 is blind and its deaths decide 25H. Recommendation: drop it;
-   its holder joins the stack. Ten slots still meet Blood Nova's 25-man
-   minimum of 10 targets 12 yd out, at the cost of a Nova on the farthest
-   stack bot while a trap hunter is off its slot (a few seconds a wave).
-   The alternative is a new spot in sight, which needs navprobe.
-6. Beasts hit non-tanks every pull. Recommendation: stack ranged take the
-   melee beast instead of a far beast, and melee hit theirs only once it is
-   stunned or on a tank.
-7. Trap walks share Blood Novas. Recommendation: put the hunters on slots
-   4 and 5, 12-16 yd from their side's stands with no slot between, then
-   navprobe stands 12.75 yd clear of slots 2 and 3 if shares remain.
-8. On heroic the Scent-window beast taunt costs one late swap a pull.
-   Recommendation: keep it (a loose Scent beast deals +300%; the late swap
-   leeches about 10k, 0.35% of him) and have the reader excuse a swap whose
-   taunt went to a Scent beast.
+5. Answered (plan decision 138): drop slot 11; its holder joins the stack.
+6. Answered (plan decision 139): stack ranged take the melee beast; melee
+   hit theirs only once it is stunned or on a tank.
+7. Answered (plan decision 140): hunters on slots 4 and 5; navprobe stands
+   12.75 yd clear of slots 2 and 3 only if shares remain.
+8. Answered (plan decision 147): the main taunt stays ready for the swap in
+   Scent windows too; a loose beast it can't take gets a second taunt spell.
 
 ## Round 2 (build `f094c7a60`)
 

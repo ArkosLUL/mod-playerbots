@@ -156,14 +156,8 @@ and `f094c7a60` (A 9, B 10, C 10); no change may cost 25N.
 
 **Open questions.**
 
-1. The `spare` tank's phase 1 stand at 25. It owns no side and holds the adds
-   it takes where it took them: at 25H over 35 yd from the platform 30% of
-   phase 1, and the healer stand (decision 41) walks the healers after it,
-   off the platform decision 64 puts them on (25H healers on it 42%, ranged
-   85%). Recommended: in phase 1 the spare tank brings any add it holds to the
-   platform front, the Frost Trap spot (-626.0, 2211.4) between the corners,
-   so every tank stays in reach of the platform. Other answer: healers stay on
-   the platform and leave a tank over 35 yd to the rest.
+1. Answered (plan decision 143): in phase 1 the spare tank brings any add it
+   holds to the platform front, the Frost Trap spot (-626.0, 2211.4).
 2. 25N ranged with no add in reach of their platform spot hit her (Round 10's
    `DpsPick`), where decision 29 keeps normal ranged on the adds. On
    `f094c7a60` positions a ring spot had no add in reach at least 29% of the

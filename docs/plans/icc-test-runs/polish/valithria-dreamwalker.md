@@ -87,9 +87,8 @@ dream clouds' Vigor stacks the main lever (82); Nitro Boosts kept for where a ru
 window shows normal loses by it (30); every mechanic polished until bots do it every pull (131),
 round 10's results read before a fourth zombie pick (round 10's question, answered yes).
 
-**Open questions:** meet suppressers on their walk in: let the melee of each half take a suppresser
-from 80 yd of her instead of 50, so a pack dies before it channels; recommended yes (ranged stay on
-the 50 yd reach for zombies and archmages).
+**Open questions:** none. Answered (plan decision 144): the melee of each half take a suppresser
+from 80 yd of her instead of 50; ranged stay on the 50 yd reach for zombies and archmages.
 
 **Watch:** hunters on zombies (85%+ of the samples a hunter could take; 25N 73-98%, 25H 17-98% on
 `f094c7a60`) and 25H hunters' dry share (7.6% of their samples under 5% mana); a stuck zombie line

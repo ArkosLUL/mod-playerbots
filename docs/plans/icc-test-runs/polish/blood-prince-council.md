@@ -133,8 +133,8 @@ Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 10H checks.
 
 **Open questions:** Q9 (round 9), the heroic stand-in's walks, now only
-with one living tank. Q11 (round 11), whether heroic drops the DPS warrior
-on Taldaram too, and who holds him then.
+with one living tank. Q11 answered (plan decision 137): heroic drops the DPS
+warrior; Valanar's tank holds Taldaram too, for one window.
 
 ## Round 11 (build `f094c7a60`)
 

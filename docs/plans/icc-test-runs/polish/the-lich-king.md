@@ -152,10 +152,10 @@ every pull, not some.
 1. The second winter (108 Remorseless Winter deaths at 25n on
    `f1cd37a61`): reached once on `f094c7a60`. Recommended: defer until phase
    two holds again.
-2. Defile spread (decision 86): starting at the 2 s cast, no pull spreads in
-   time. Recommended: walk to the spread spots 3 s before each Defile is due
-   (the core casts it 38 s into the phase, then 32.5 s after the last, later
-   when another cast pushes it), back to the stack after its landing.
+2. Answered (plan decision 146): walk to the spread spots 3 s before each
+   Defile is due (the core casts it 38 s into the phase, then 32.5 s after
+   the last, later when another cast pushes it), back to the stack after its
+   landing.
 3. AT beside him (decision 92): if r11 leaves `holder adds` failing, move AT
    out of the holder's area reach, 14 yd or more from his spot, on the same
    bearing. Recommended: wait one window.

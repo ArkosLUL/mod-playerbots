@@ -133,10 +133,8 @@ inside him, soaks stay a triangle (decision 63); every mechanic in every pull
   Mastery never dealt.
 - 25h engage: if the Dazed chase keeps costing pulls, the main tank waits for
   him inside the door and backs him to the tank spot facing him.
-- Cover budget (r8): with one each of Divine Sacrifice, Divine Hymn and
-  Tranquility (B), storm 1 spends all three and storm 2 has none ready
-  (iccn11, iccn23). Deal at most one 8-minute cover (Hymn, Tranquility) a
-  storm while another storm comes before it returns? Recommended: yes.
+- Answered (plan decision 145): at most one 8-minute cover (Hymn,
+  Tranquility) a storm while another storm comes before it returns.
 
 ## Round 8 (build `f094c7a60`, decision 131)
 

@@ -116,15 +116,12 @@ Done call: not done; baseline f094c7a60.
 
 **Open questions**
 
-1. 25H Backlash: should carriers stop casting from about 6.5 s before the
-   earliest Icy Grip (33.5 s after the pull, 35 s after each landing) until
-   the Cold ends, heroic only? Recommend yes: the grip drops them into the
-   raid with up to 3 Instability, and the burst follows within 3 s.
-2. Air tomb wear: should bomb hides spread over the held tombs (each bot
-   behind the held tomb with the most health that covers it, not the nearest),
-   so melee wear every tomb toward its floor before the release? Recommend
-   yes, keeping the 20% floor: the non-hide tombs now hold 57-100% at the
-   release, about 1M damage the raid can't deal before Asphyxiation kills.
+1. Answered (plan decision 141): 25H carriers stop casting from about 6.5 s
+   before the earliest Icy Grip (33.5 s after the pull, 35 s after each
+   landing) until the Cold ends.
+2. Answered (plan decision 142): bomb hides spread over the held tombs (each
+   bot behind the held tomb with the most health that covers it), keeping
+   the 20% floor.
 
 ## Round 2 (build f094c7a60, first window)
 

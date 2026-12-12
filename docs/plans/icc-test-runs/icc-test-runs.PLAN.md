@@ -598,6 +598,13 @@ which rewrote them after those docs were written.
     Hymn, Tranquility) is dealt per Bone Storm, so the next storm keeps one.
 146. **Lich King Defile** (2026-12-12): bots spread 3 s before Defile is
     due.
+147. **Saurfang beast taunts keep the swap** (2026-12-12): the free tank's
+    main taunt stays ready for the rune swap, Scent of Blood windows
+    included: it goes to a loose beast only when it is back before the next
+    rune or another tank covers the swap. A loose beast it can't take that way
+    gets a second taunt spell with its own cooldown (Righteous Defense, Death
+    Grip, Mocking Blow: whatever the pool tanks know). The lane reports which
+    pool tanks have one and how often a scented beast went untaunted.
 
 ## Facts
 
