@@ -208,7 +208,7 @@ Player* LowDreamer(VdState const& st, Player* bot, std::vector<Player*> const& m
 
         auto const duty = st.healer.find(member->GetGUID());
         bool const dreamer = dreaming || (duty != st.healer.end() && duty->second == HEALER_PORTAL) ||
-                             member->HasAura(SPELL_VD_TWISTED_NIGHTMARES);
+                             member->HasAura(SPELL_VD_TWISTED_NIGHTMARES) || st.dreamLeftMs.count(member->GetGUID());
         if (!dreamer || (leftOnly && !LeftDreamLately(st, member, now)))
             continue;
 

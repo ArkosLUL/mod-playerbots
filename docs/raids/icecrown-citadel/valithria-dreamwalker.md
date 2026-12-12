@@ -68,18 +68,18 @@ settles at 364.873. Two exceptions:
   flap between walk and kite at the edge. A chased healer whose open portal fails that test claims
   the nearest unclaimed open one that passes. Its reach is held, since a far heal target would walk
   it off its portal.
-- **Dreamer heals** (`vd.lowheal`): a dreamer (anyone in Dream State, a portal healer or a Twisted
-  Nightmares carrier) runs low under 50% health or under 4 s of its Twisted Nightmares (the tick's
-  amount a second, 200 a stack). A bot healer heals the lowest low dreamer within 40 yd and in
-  sight, itself included, before her, skipping one another player's heal is casting on: a portal
-  healer always; the raid healer ahead of its tank and raid triage while the dreamer left Dream
-  State within 10 s, else once the raid holds. In Dream State, where dreamers see only each other,
-  this node runs above the flight: instants while flying, else it stops the flight (off the global
-  cooldown, at most once per 2 s) for a cast that ends before the descent, and holds the flight
-  while its heal on a low dreamer casts. By class: druid Rejuvenation, Swiftmend, Nourish, Regrowth,
-  Healing Touch; priest Renew, Penance, Flash Heal, Greater Heal; shaman Riptide, Lesser Healing
-  Wave, Healing Wave; paladin Holy Shock, Holy Light, Flash of Light; a heal over time renewed with
-  2 s left.
+- **Dreamer heals** (`vd.lowheal`): a dreamer (anyone in Dream State or back from it this pull, a
+  portal healer or a Twisted Nightmares carrier) runs low under 50% health or under 4 s of its
+  Twisted Nightmares (the tick's amount a second, 200 a stack). A bot healer heals the lowest low
+  dreamer within 40 yd and in sight, itself included, before her, skipping one another player's
+  heal is casting on: a portal healer always; the raid healer ahead of its tank and raid triage
+  while the dreamer left Dream State within 10 s, else once the raid holds. In Dream State, where
+  dreamers see only each other, this node runs above the flight: instants while flying, else it
+  stops the flight (off the global cooldown, at most once per 2 s) for a cast that ends before the
+  descent, and holds the flight while its heal on a low dreamer casts. By class: druid
+  Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch; priest Renew, Penance, Flash Heal,
+  Greater Heal; shaman Riptide, Lesser Healing Wave, Healing Wave; paladin Holy Shock, Holy Light,
+  Flash of Light; a heal over time renewed with 2 s left.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; after a low dreamer, and unless, within 40 yd, someone is under 40% (portal healers)
   or a tank under 85% or anyone else under 65% (raid healers); inside 36 yd and in sight, else walk

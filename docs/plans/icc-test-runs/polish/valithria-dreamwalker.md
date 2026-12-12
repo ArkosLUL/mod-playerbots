@@ -166,10 +166,11 @@ other portal healers 31%, raid healer 16%).
 
 **Fix:**
 
-- `GetVdHealTarget` returns a low dreamer before her: anyone in Dream State, on portal duty or
-  carrying Twisted Nightmares, under 50% or under 4 s of its DoT, within 40 yd and in sight, not
-  already under another member's heal. Portal healers always; the raid healer while the dreamer left
-  Dream State within 10 s, else once the raid holds. Probe `vd.lowheal`.
+- `GetVdHealTarget` returns a low dreamer before her: anyone in Dream State or back from it this
+  pull (a human portal taker too), on portal duty or carrying Twisted Nightmares, under 50% or under
+  4 s of its DoT, within 40 yd and in sight, not already under another member's heal. Portal
+  healers always; the raid healer while the dreamer left Dream State within 10 s, else once the
+  raid holds. Probe `vd.lowheal`.
 - `icc valithria dream heal` (ACTION_RAID + 9.2) above the flight: in Dream State a bot healer casts
   instants while flying, stops the flight for a cast ending before the descent (off the global
   cooldown, at most once per 2 s), and holds the flight while its heal casts.

@@ -245,6 +245,6 @@ bool WantsVdDreamMastery(PlayerbotAI* botAI)
         return false;
 
     Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
-    return dream && dream->GetDuration() > VD_DESCENT_MS + MASTERY_LEAD_MS &&botAI->CanCastSpell("aura mastery", bot);
+    return dream && dream->GetDuration() > VD_DESCENT_MS + MASTERY_LEAD_MS && botAI->CanCastSpell("aura mastery", bot);
 }
 }
