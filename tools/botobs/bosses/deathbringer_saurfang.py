@@ -14,6 +14,8 @@
     deathbringer_saurfang.py <file> --protect   each Hand of Protection duty and whether the hand went out
     deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army of the Dead leads, Demonic Circles
     deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits and the tools spent
+    deathbringer_saurfang.py <file> --sight     per spread slot, casts its holders aimed at others and heals they took
+    deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when
     deathbringer_saurfang.py <file> --cheats    this encounter's cheat uses
     deathbringer_saurfang.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule
 
@@ -50,9 +52,14 @@ What the generic views miss here:
   54861 aura.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
   passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
-  target; the bait reads Righteous Fury at each wave's first snapshot, a bot paladin's only; a beast still
-  up at the end counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s,
-  Divine Hymn 8 s) from its cast.
+  target; one released inside 0.5 s with no cast is left out, since the tick drops a duty only once its
+  beast is held, on a tank or off every player, and casts land within 0.45 s. A rune is swapped at once
+  when the elected tank taunts within 2 s or his snapshot target is already another tank by then. The
+  circle line judges warlocks on a slot at the pull: the stack never kites. The bait reads Righteous Fury
+  at each wave's first snapshot, a bot paladin's only; a beast still up at the end counts once it has
+  been up 10 s; a cover keeps the raid covered for its own run (6 s, Divine Hymn 8 s) from its cast.
+- **`--summary` is the Marks**: a marked death heals him 5% (20% heroic), what wipes a heroic pull at
+  berserk.
 """
 from __future__ import annotations
 
@@ -143,6 +150,10 @@ NOVA_SHARED_PASS = 0.10
 SWAP_PASS = 0.90
 BEAST_DEATH_PASS = 0.90
 DUTY_CAST_PASS = 0.75
+CONTROL_JUDGED_MS = 500
+SPAWN_HIT_MS = 2500
+SIGHT_HELD_MS = 20000
+SIGHT_CASTS_A_MINUTE = 5
 COVER_UPTIME_PASS = 0.50
 CLASS_HUNTER = 3
 ARMY_LEAD_S = (8.0, 12.0)
@@ -517,6 +528,94 @@ def duty_casts(trace: Trace, key: str, spells: frozenset) -> list[tuple[int, int
     return sorted(out)
 
 
+def held_at(spans: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> str | None:
+    return next((value for value, start, stop in spans.get(guid, []) if start <= when < stop), None)
+
+
+def times_by(records, key: str) -> dict[int, list[int]]:
+    out: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in records:
+        out[rec.get(key)].append(rec["t"])
+    for times in out.values():
+        times.sort()
+    return out
+
+
+def slot_sight(trace: Trace) -> list[tuple[int, int, int, int, list[int]]]:
+    """`(slot, casts its holders aimed at others, heals they took from others, ms held, holders)` per spread
+    slot, triggered casts left out."""
+    aimed = times_by((rec for rec in trace.of("cast")
+                      if rec.get("tgt") and rec.get("tgt") != rec.get("s") and not rec.get("tr")), "s")
+    healed = times_by((rec for rec in trace.of("heal") if rec.get("s") != rec.get("d")), "d")
+    rows: dict[int, list] = {}
+    for guid, spans in holder_spans(trace, SLOT, pull_end(trace)).items():
+        for value, start, stop in spans:
+            if not value.isdigit() or not 0 < int(value) < STACK:
+                continue
+            row = rows.setdefault(int(value), [0, 0, 0, []])
+            for index, times in ((0, aimed.get(guid, [])), (1, healed.get(guid, []))):
+                row[index] += bisect.bisect_left(times, stop) - bisect.bisect_left(times, start)
+            row[2] += stop - start
+            if guid not in row[3]:
+                row[3].append(guid)
+    return [(slot, *row) for slot, row in sorted(rows.items())]
+
+
+def stand_kind(stand: str | None) -> str:
+    if stand is None or not stand.isdigit() or stand == "0":
+        return "no stand"
+    if int(stand) == STACK:
+        return "stack"
+    return "tank spot" if int(stand) > STACK else "slot"
+
+
+def beast_hits(trace: Trace) -> dict[tuple[str, str], list[int]]:
+    """Per (where a non-tank victim stood, its `dbs.target` rule): `[hits at the spawn, later]`."""
+    start_of = {guid: start for start, beasts in waves(trace) for guid in beasts}
+    end = pull_end(trace)
+    slots, rules = holder_spans(trace, SLOT, end), holder_spans(trace, TARGET, end)
+    roster = roster_guids(trace)
+    out: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
+    for rec in trace.of("dmg"):
+        beast, victim = rec.get("s"), rec.get("d")
+        if beast not in start_of or victim not in roster or trace.roles.get(victim) == "tank":
+            continue
+        when = rec["t"]
+        key = (stand_kind(held_at(slots, victim, when)), held_at(rules, victim, when) or "-")
+        out[key][0 if when - start_of[beast] < SPAWN_HIT_MS else 1] += 1
+    return dict(out)
+
+
+def show_sight(trace: Trace) -> None:
+    print("SLOT SIGHT")
+    if not mine(trace):
+        return
+    rows = slot_sight(trace)
+    if not rows:
+        print(f"  {SLOT} never wrote a slot")
+        return
+    print("  a minute held: casts the holders aimed at others, heals they took from others; a blind slot casts 0")
+    for slot, aimed, healed, held, holders in rows:
+        rate = 60000 / held if held else 0.0
+        print(f"  slot {slot:<2}  {aimed * rate:5.1f} cast  {healed * rate:5.1f} healed  {names(trace, holders)}")
+
+
+def show_beast_hits(trace: Trace) -> None:
+    print("BEAST HITS ON NON-TANKS")
+    if not mine(trace):
+        return
+    rows = beast_hits(trace)
+    if not rows:
+        print("  none")
+        return
+    spawn, later = sum(row[0] for row in rows.values()), sum(row[1] for row in rows.values())
+    print(f"  {spawn + later} in {len(waves(trace))} wave(s): {spawn} under {SPAWN_HIT_MS / 1000:.1f} s into "
+          f"the wave, still at the spawn, {later} later")
+    print(f"  {'stood':<10} {'rule':<11} {'spawn':>5} {'later':>5}")
+    for (where, rule), (early, late) in sorted(rows.items(), key=lambda row: (-sum(row[1]), row[0])):
+        print(f"  {where:<10} {rule:<11} {early:>5} {late:>5}")
+
+
 def show_opening(trace: Trace) -> None:
     print("OPENING")
     if not mine(trace):
@@ -643,11 +742,33 @@ def guide_spread(trace: Trace) -> tuple[str, str]:
     return ("pass" if share(shared, len(rows)) < NOVA_SHARED_PASS else "FAIL"), f"{shared}/{len(rows)} shared"
 
 
+def boss_targets(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, his target)` per snapshot of him, in time order."""
+    rows = track(trace, guids_of_entry(trace, NPC_SAURFANG), ("t", "target"))
+    return sorted(sample for samples in rows.values() for sample in samples)
+
+
+def guide_sight(trace: Trace) -> tuple[str, str]:
+    rows = [row for row in slot_sight(trace) if row[3] >= SIGHT_HELD_MS]
+    if not rows:
+        return "n/a", f"no slot held {SIGHT_HELD_MS // 1000} s"
+    blind = [f"slot {slot}" for slot, aimed, _, held, _ in rows if aimed * 60000 / held < SIGHT_CASTS_A_MINUTE]
+    measured = f"{len(rows) - len(blind)}/{len(rows)} slots" + (f", blind: {', '.join(blind)}" if blind else "")
+    return ("pass" if not blind else "FAIL"), measured
+
+
 def guide_rune_swap(trace: Trace) -> tuple[str, str]:
     rows = swaps(trace)
     if not rows:
         return "n/a", "no Rune of Blood landed"
-    fast = sum(1 for when, _, _, taunt, _ in rows if taunt is not None and taunt - when <= SWAP_MS)
+    targets = boss_targets(trace)
+
+    def taken(when: int, tank: int) -> bool:
+        return any(when <= at <= when + SWAP_MS and target != tank and trace.roles.get(target) == "tank"
+                   for at, target in targets)
+
+    fast = sum(1 for when, tank, _, taunt, _ in rows
+               if (taunt is not None and taunt - when <= SWAP_MS) or taken(when, tank))
     return ("pass" if share(fast, len(rows)) >= SWAP_PASS else "FAIL"), f"{fast}/{len(rows)} runes"
 
 
@@ -735,8 +856,13 @@ def guide_control(trace: Trace) -> tuple[str, str]:
     duties = control_duties(trace)
     if not duties:
         return "n/a", f"{CONTROL} never written"
-    cast = sum(1 for row in duties if row[4] is not None)
-    return ("pass" if share(cast, len(duties)) >= DUTY_CAST_PASS else "FAIL"), f"{cast}/{len(duties)} cast"
+    judged = [row for row in duties if row[4] is not None or row[1] - row[0] >= CONTROL_JUDGED_MS]
+    dropped = f", {len(duties) - len(judged)} released sooner" if len(judged) < len(duties) else ""
+    if not judged:
+        return "n/a", f"0 held {CONTROL_JUDGED_MS / 1000:.1f} s{dropped}"
+    cast = sum(1 for row in judged if row[4] is not None)
+    verdict = "pass" if share(cast, len(judged)) >= DUTY_CAST_PASS else "FAIL"
+    return verdict, f"{cast}/{len(judged)} cast{dropped}"
 
 
 def guide_protect(trace: Trace) -> tuple[str, str]:
@@ -840,8 +966,13 @@ def guide_circle(trace: Trace) -> tuple[str, str]:
     circles = last_notes(trace, CIRCLE)
     if not circles:
         return "n/a", f"{CIRCLE} never written"
-    down = sum(1 for value in circles.values() if value == "1")
-    return ("pass" if down == len(circles) else "FAIL"), f"{down}/{len(circles)} down"
+    held = stands(trace)
+    slotted = {guid: value for guid, value in circles.items() if 0 < held.get(guid, [0])[0] < STACK}
+    if not slotted:
+        return "n/a", f"no bot warlock on a slot, {len(circles)} elsewhere"
+    down = sum(1 for value in slotted.values() if value == "1")
+    elsewhere = f", {len(circles) - len(slotted)} off a slot" if len(slotted) < len(circles) else ""
+    return ("pass" if down == len(slotted) else "FAIL"), f"{down}/{len(slotted)} down{elsewhere}"
 
 
 def guide_frost_trap(trace: Trace) -> tuple[str, str]:
@@ -901,13 +1032,16 @@ def guide_stun(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("Blood Nova spread", f"under {100 * NOVA_SHARED_PASS:.0f}% of novas shared", guide_spread),
-    ("rune swap at once", f"{100 * SWAP_PASS:.0f}% taunted within {SWAP_MS // 1000} s", guide_rune_swap),
+    ("every slot in sight", f"{SIGHT_CASTS_A_MINUTE} casts a minute at others from each slot held "
+     f"{SIGHT_HELD_MS // 1000} s", guide_sight),
+    ("rune swap at once", f"{100 * SWAP_PASS:.0f}% off the rune tank within {SWAP_MS // 1000} s", guide_rune_swap),
     ("paladin bait at the back", "each bot healer paladin on slot 6 or 7, fury on at every wave", guide_bait),
     ("Shadowfury each wave", f"one within {SHADOWFURY_MS // 1000} s of every wave", guide_shadowfury),
     ("a back beast to the melee", "one picked each wave, melee on it", guide_melee_beast),
     ("nobody hit by a beast", "under one hit on a non-tank a wave", guide_beast_hits),
     ("beasts die at once", f"{100 * BEAST_DEATH_PASS:.0f}% within {BEAST_LIFE_MS // 1000} s", guide_beast_deaths),
-    ("stuns and slows on beasts", f"{100 * DUTY_CAST_PASS:.0f}% of {CONTROL} duties cast", guide_control),
+    ("stuns and slows on beasts",
+     f"{100 * DUTY_CAST_PASS:.0f}% of {CONTROL} duties held {CONTROL_JUDGED_MS / 1000:.1f} s cast", guide_control),
     ("Hand of Protection", f"{100 * DUTY_CAST_PASS:.0f}% cast, all at {PEAK_POWER}+ or Frenzy, on cloth",
      guide_protect),
     ("Mark healing plan", "1 and 3 share a healer, 2 another; beacon on 1", guide_mark_plan),
@@ -917,7 +1051,7 @@ GUIDE = (
     ("opening spots", "every stand holder parked at the pull", guide_opening),
     ("Army before the pull", f"every bot death knight {ARMY_LEAD_S[0]:.0f}-{ARMY_LEAD_S[1]:.0f} s before",
      guide_army),
-    ("Demonic Circle down", "every bot warlock's circle down at the pull", guide_circle),
+    ("Demonic Circle down", "every bot warlock on a slot has its circle down at the pull", guide_circle),
     ("Frost Trap each wave", f"a bot hunter's within {TRAP_LEAD_MS // 1000} s before every wave", guide_frost_trap),
     ("kite a chasing beast", f"at most {100 * KITE_HIT_PASS:.0f}% of kites hit", guide_kites),
     ("Nitro only on kites", "every Nitro Boosts inside a kite", guide_nitro),
@@ -952,13 +1086,17 @@ SECTIONS = (
     ("protect", "each Hand of Protection duty and whether the hand went out", show_protect),
     ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles", show_opening),
     ("kites", "each kite of a chasing beast, its hits and the tools spent", show_kites),
+    ("sight", "per spread slot, casts its holders aimed at others and heals they took, a minute held", show_sight),
+    ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, and spawn or later", show_beast_hits),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
 )
 
+SUMMARY = ("marks",)
+
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

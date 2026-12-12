@@ -19,6 +19,10 @@ float IccDbsAreaDamageMultiplier::GetValue(Action* action)
     if (dynamic_cast<CastHealingSpellAction*>(action) || !IsRaidAreaDamage(botAI, action, _splash))
         return 1.0f;
 
+    RaidSplashCache::Facts const& facts = _splash.Of(action);
+    if (dynamic_cast<CastBuffSpellAction*>(action) && !facts.summon && !facts.multiTarget)
+        return 1.0f;
+
     return PlayerbotAI::IsTank(bot) || PlayerbotAI::IsTank(bot, true) ? 1.0f : 0.0f;
 }
 
