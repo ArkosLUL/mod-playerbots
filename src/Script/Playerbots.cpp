@@ -685,7 +685,6 @@ void AddPlayerbotsSelfBotAfkScripts();
 void AddSC_Aq40BotScripts();
 void AddSC_BlackTempleBotScripts();
 void AddSC_HyjalBotScripts();
-void AddSC_SunwellPlateauBotScripts();
 void AddSC_UlduarBotScripts();
 void AddSC_IcecrownBotScripts();
 void AddSC_MagtheridonBotScripts();
@@ -717,7 +716,6 @@ void AddPlayerbotsScripts()
     AddSC_Aq40BotScripts();
     AddSC_BlackTempleBotScripts();
     AddSC_HyjalBotScripts();
-    AddSC_SunwellPlateauBotScripts();
     AddSC_UlduarBotScripts();
     AddSC_IcecrownBotScripts();
     AddSC_MagtheridonBotScripts();
