@@ -72,10 +72,6 @@ bool TradeStatusAction::Execute(Event event)
         (status == TRADE_STATUS_BACK_TO_TRADE &&
          trader->GetTradeData() && trader->GetTradeData()->IsAccepted()))
     {
-        WorldPacket p;
-        uint32 status = 0;
-        p << status;
-
         uint32 discount = sRandomPlayerbotMgr.GetTradeDiscount(bot, trader);
         if (CheckTrade())
         {
@@ -91,7 +87,7 @@ bool TradeStatusAction::Execute(Event event)
                     takenItemIds[item->GetTemplate()->ItemId] += item->GetCount();
             }
 
-            bot->GetSession()->HandleAcceptTradeOpcode(p);
+            AcceptTrade(bot);
             if (bot->GetTradeData())
             {
                 sRandomPlayerbotMgr.SetTradeDiscount(bot, trader, discount);
@@ -137,11 +133,15 @@ bool TradeStatusAction::Execute(Event event)
 void TradeStatusAction::BeginTrade()
 {
     Player* trader = bot->GetTrader();
-    if (!trader || (GET_PLAYERBOT_AI(trader) && !IsSelfBot(trader)))
+    if (!trader)
         return;
 
+    // bot traders need the window open too, the core drops their item and accept calls until it is
     WorldPacket p;
     bot->GetSession()->HandleBeginTradeOpcode(p);
+
+    if (GET_PLAYERBOT_AI(trader) && !IsSelfBot(trader))
+        return;
 
     ListItemsVisitor visitor;
     IterateItems(&visitor);
@@ -159,6 +159,17 @@ void TradeStatusAction::BeginTrade()
             botAI->TellMaster(out);
         }
     }
+}
+
+void TradeStatusAction::AcceptTrade(Player* bot)
+{
+    Player* trader = bot ? bot->GetTrader() : nullptr;
+    if (!trader || !trader->GetTradeData() || !bot->GetSession())
+        return;
+
+    WorldPacket packet(CMSG_ACCEPT_TRADE, 4);
+    packet << trader->GetTradeData()->GetServerStateIndex();
+    bot->GetSession()->HandleAcceptTradeOpcode(packet);
 }
 
 void TradeStatusAction::CancelTrade()

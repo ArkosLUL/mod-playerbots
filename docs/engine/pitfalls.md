@@ -161,6 +161,20 @@ untriggered. Bladestorm and Killing Spree carry `SPELL_AURA_ALLOW_ONLY_ABILITY`,
 client's cancel rules (`YoggSaronCancelAbilityLock`); a warrior went insane at Yogg-Saron's exit
 portal this way.
 
+## The core drops a handler call a client would never send
+
+- **`HandleGameObjectUseOpcode` ignores a locked GO** unless the bot holds its key item, and any GO
+  while `GO_FLAG_IN_USE` (`GameObject::CanBeUsedDirectlyBy`): a client casts the lock's opening spell
+  there instead. Razorscale's harpoon guns (lock 1635, a skill case whose Opening 6247 is instant)
+  stopped firing. An instant opening spell ends in `GameObject::Use` (`Spell::SendLoot` on a goober),
+  so call that; cast one with a cast time (Thorim's lever). Unlocked GOs (OS portals, soulwells,
+  summoning portals) still take the packet.
+- **`HandleAcceptTradeOpcode` needs the window open and the partner's offer version**: the uint32 it
+  reads must equal `trader->GetTradeData()->GetServerStateIndex()` (1 at open, raised by each item,
+  gold or spell change), or it un-accepts; `TradeStatusAction::AcceptTrade` sends it. Only the
+  non-initiator's `HandleBeginTradeOpcode` opens the window, and until then the initiator's item, gold
+  and accept calls are dropped, so a bot opens it for bot traders too.
+
 ## Movement that silently no-ops
 
 - **`MoveTo` does not validate the destination against the navmesh.** With `exact_waypoint = false,

@@ -315,7 +315,8 @@ Reusable patterns this established:
 - **Move-to-GO then click**: `MoveTo` if not at interact distance, else
   `WorldPacket(CMSG_GAMEOBJ_USE) << go->GetGUID()` → `HandleGameObjectUseOpcode`
   (inline in each `RitualOfSoulsActions.cpp` action: a shared base class breaks SonarCloud's
-  depth-5 limit; `EnterTwilightPortalAction` in `OSActions.cpp` does the same).
+  depth-5 limit; `EnterTwilightPortalAction` in `OSActions.cpp` does the same). A
+  [locked GO](../engine/pitfalls.md#the-core-drops-a-handler-call-a-client-would-never-send) ignores it.
 - **Cross-bot reservation** to stop a stampede: static map + mutex + expiry cleanup, keyed on the GO
   GUID for helper slots and on the group GUID so only one warlock casts, the shape of
   `soulstoneReservations` (`WarlockActions.cpp`).

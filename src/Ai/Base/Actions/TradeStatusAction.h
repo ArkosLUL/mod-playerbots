@@ -18,6 +18,7 @@ public:
     TradeStatusAction(PlayerbotAI* botAI) : QueryItemUsageAction(botAI, "accept trade") {}
 
     bool Execute(Event event) override;
+    static void AcceptTrade(Player* bot);
 
 private:
     void BeginTrade();
