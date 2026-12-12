@@ -770,8 +770,8 @@ def setup_pull() -> list[dict]:
         note(100, AEGIS, ldw.DOOR, "high"),
         note(100, ARKOS, ldw.SPOT, "1"),
         note(100, BRAMBLE, ldw.ROTA, "1"),
-        phase_one(1000),
-        phase_one(2000),
+        phase_one(16000),
+        phase_one(17000),
         cast(3000, ADHERENT, 70594, BULWARK, 2000),
         cast(3500, ARKOS, 1766, ADHERENT),
         cast(5000, BRAMBLE, ldw.FROST_TRAP),
@@ -811,6 +811,32 @@ class Setup(unittest.TestCase):
     def test_platform_counts_ranged_and_healers_before_the_break(self):
         self.assertEqual(self.rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
 
+    def test_platform_skips_the_walk_in(self):
+        walk_in = snap(1000, [(MEND, -560.0, 2211.0, 100.0, 0), (BRAMBLE, -560.0, 2211.0, 100.0, 0)])
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [walk_in]))}
+        self.assertEqual(rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
+
+    def test_platform_is_the_floor_between_the_pillars_behind_them(self):
+        hunters_back = snap(18000, [(MEND, -650.0, 2206.9, 100.0, 0), (BRAMBLE, -641.0, 2214.0, 100.0, 0)])
+        rows = {name: (result, measured)
+                for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [hunters_back]))}
+        self.assertEqual(rows["raid on her platform"], ("FAIL", "67% of ranged and healer snapshots"))
+
+    def test_platform_charges_a_bot_off_it_to_its_last_mover(self):
+        def move(when: int, guid: int, mover: str) -> dict:
+            return {"t": when, "e": "move", "g": guid, "by": mover, "ok": 1, "x": 0.0, "y": 0.0, "tgt": 0}
+
+        spare_away = snap(18000, [(BULWARK, -626.0, 2195.0, 100.0, 0), (AEGIS, -590.0, 2250.0, 100.0, 0),
+                                  (MEND, -610.0, 2240.0, 100.0, 0), (BRAMBLE, -600.0, 2211.0, 100.0, 0)])
+        extra = [note(100, AEGIS, ldw.ROLE, "spare"), move(15500, BRAMBLE, "reach spell"),
+                 move(17500, MEND, "icc lady deathwhisper healer"), spare_away]
+        out = printed(ldw.show_platform, load(setup_pull() + extra))
+        self.assertIn("3 snapshots: on her platform heal 66%, ranged 0%", out)
+        self.assertIn("off, ranged, last moved by reach spell: 75% of off snapshots", out)
+        self.assertIn("off, heal, last moved by icc lady deathwhisper healer: 25% of off snapshots", out)
+        self.assertIn("healers off it with a tank over 35 yd from it: 1 snapshot(s)", out)
+        self.assertIn("tank over 35 yd from it, ldw.role spare: 33% of snapshots", out)
+
     def test_frost_trap_uptime_caps_each_cast_at_thirty_seconds(self):
         self.assertEqual(self.rows["Frost Trap between corners"], ("pass", "2 cast(s), down 75% of phase 1"))
 
@@ -832,6 +858,11 @@ class Setup(unittest.TestCase):
 
     def test_bolt_kicks_credit_the_spot_holder(self):
         self.assertEqual(self.rows["Deathchill Bolts kicked"], ("FAIL", "1/2 kicked, 1 by a spot interrupter"))
+
+    def test_a_felhunter_spell_lock_kicks_a_bolt(self):
+        lock = {"t": 8500, "e": "cast", "s": BRAMBLE, "sp": 19647, "tgt": ADHERENT, "ct": 0}
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [lock]))}
+        self.assertEqual(rows["Deathchill Bolts kicked"], ("pass", "2/2 kicked, 1 by a spot interrupter"))
 
     def test_frostbolt_kicks_credit_the_rotation(self):
         self.assertEqual(self.rows["Frostbolt rotation"], ("pass", "1/1 kicked, 1 by the ldw.rota rotation"))

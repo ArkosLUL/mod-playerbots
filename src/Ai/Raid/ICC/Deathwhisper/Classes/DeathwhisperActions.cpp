@@ -280,9 +280,8 @@ bool IccLadyDeathwhisperPlatformAction::Execute(Event /*event*/)
     if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
         return true;
 
-    Position const floor = EncounterHelpers::ValidateFloorPoint(bot, spot);
-    return MoveTo(bot->GetMapId(), floor.GetPositionX(), floor.GetPositionY(), floor.GetPositionZ(), false, false,
-                  false, false, MovementPriority::MOVEMENT_COMBAT);
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool IccLadyDeathwhisperFrostTrapAction::Execute(Event /*event*/)

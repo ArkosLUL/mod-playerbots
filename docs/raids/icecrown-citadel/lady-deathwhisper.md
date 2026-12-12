@@ -126,17 +126,22 @@ it is within 12 yd of the bot or its target.
 
 Every difficulty, while the barrier holds, besides the [corner stands](#add-pickup):
 
-- **Platform:** a ranged or healer bot over 8 yd from its spot walks there: on a 3.5 yd ring round
-  (-638.0, 2211.4, 51.55), behind her between the torch posts, 30 degrees apart by guid. A damage dealer
-  goes only while its target is within 30 yd of the spot, a healer only while every tank is within 35 yd
-  of it. A shade, a Misdirection duty or the trap walk comes first, and the walk (`ACTION_MOVE + 6`)
-  yields to the [healer stand](#healer-stand).
+- **Platform:** each ranged or healer bot owns a spot behind her: casters and healers on a 3.5 yd ring
+  round (-641.5, 2211.4, 51.55), 30 degrees apart by guid; hunters on a line at x -650, 3 yd apart by
+  guid (y 2206.9-2215.9), 15 yd or more from her. It owns it while the barrier holds and, for a damage
+  dealer, it has no target or one in reach of the spot (30 yd, a hunter 35: its shot range), for a
+  healer, every tank is within 35 yd of it; a shade, a Misdirection duty or the trap walk ends that.
+  While it owns the spot (`platform hold`) only this boss's movers, attacks, reach heal and battle res
+  move it, and Blink and Disengage wait. Past 2.5 yd off it walks back on a path clear of hazards
+  (`ACTION_MOVE + 6`), yielding to the [healer stand](#healer-stand). Outside the push hold, a damage
+  dealer owning a spot picks only adds in that reach and in sight of it, else her.
 - **Frost Trap** (`ldw.trap`): the lowest-guid bot hunter with Frost Trap, no Misdirection duty and no
   shade walks to (-626.0, 2211.4, 51.79), between the corners in front of her, and lays it whenever it is
   off cooldown.
 
-The corner, platform and trap spots come from positions bots walked on `f1cd37a61` (platform floor z
-51.0-51.9), not from navprobe.
+The corner and trap spots come from positions bots walked on `f1cd37a61` (platform floor z 51.0-51.9),
+the platform ring and hunter line from those on `f094c7a60` (z 51.5 from x -652 to -634, y 2198-2225),
+not from navprobe.
 
 ### Deformed kite
 
@@ -247,6 +252,7 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 |---|---|---|
 | No tank stand behind the torches | Warcraft Tavern stands the tanks at the torches to break casters' sight, which a bot can't plan | navprobed stands at the posts (see [Line of sight](#line-of-sight)) |
 | Phase 1: side tanks hold their adds at the platform corners, ranged and healers on her platform, a Frost Trap between the corners | Decision 64, the video guide and its sheet: the raid between the pillars, each tank bringing its side's adds up the steps | wait 24 yd in front of each side's middle door (until `f1cd37a61`); wait on her |
+| Platform spots held against the generic movers, hunters 15 yd behind her, the walk straight to the spot | Her combat reach is 6 (model 30893): Auto Shot fails inside 13.8 yd of her (`Spell::CheckRange` adds her melee range to its 5 yd minimum), and `enemy too close for spell` flees a caster targeting her inside 9.5 yd. On `f094c7a60`, with an 8 yd return band and generic movers free, ranged and healers spent 36-68% of phase 1 within 10 yd of the old ring, moved off by reach spell and flee; the walk's floor check (`ValidateFloorPoint`, from the bot) clipped it at a torch post, stranding bots there for 5% of 25N phase 1 | free generic movers; one ring for every class |
 | Three bot tanks at 25: in phase 2 two share her, the second in order holds the adds; the third, idle in phase 1, picks her up | The video guide and its sheet (decision 61): a tank per side, a third takes her in phase 2, two trade her lead | two tanks |
 | 25H phase 2: the add tank waits at the door of the next wave | The video guide: the add tank intercepts each wave, switching sides | no phase 2 door stand, the tank she isn't on takes the adds |
 | A hunter Misdirects the entrance add onto the bot tank with the fewest adds on it, the nearer on a tie | The user: it walks in behind the raid, inside its path, and was a far tank's. The nearer tank alone was the high door's in 88 of 134 25H spawns on `b377e9b0b`, the side already taking two adherents a wave, whose tank died first in 18 of 21 phase 1 tank deaths | the y-side tank's pickup; the nearer tank |
@@ -352,7 +358,11 @@ the main tank, cutting her intro. Zone buff off. Three tanks and five healers at
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
 C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10), `6e1e78f04` (A 10, B 10, C 10),
-`42a171ef9`, `b377e9b0b`, `6e62e1cd2` and `f1cd37a61` (30 of 30 each).
+`42a171ef9`, `b377e9b0b`, `6e62e1cd2` and `f1cd37a61` (30 of 30 each), `f094c7a60` (A 9, B 10, C 10).
+A size is polished only once every `--guide` line also passes in every pull it applies to; 25N on
+`f094c7a60` failed the platform in 12 of 30, a dominated player's death in 12, Vampiric Might, shades,
+takeover cooldowns and Deathchill Bolt kicks in 7 each, the push, her center and the tank share in 5-6,
+Frostbolt kicks, lust and the Deformed kite in 3, Deathchill Blast in 2.
 
 **Barrier.** Until mod-dungeon-scale's local commit `1092464`, its creature reset (`ResetCreatureIfNeeded`)
 kept mana as `GetPower / GetMaxPower`, an integer division that zeroed any mana not full, so her next hit
@@ -369,24 +379,31 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H first tank death: on `6e62e1cd2` at 0:19-9:17 (median about 3:32; 3:22 on `b377e9b0b`, 1:18 on
+1. 25H on `f094c7a60` (corners, kite, spot interrupters): 30 wipes at 2:17-5:54, the barrier never broke
+   (4-80% mana left, median 58%; 13-20 of 30 broke on the three builds before), fanatic melee 530 deaths,
+   17.7 a pull against 10.3-12.2. The `spare` tank holds the adds it takes where it took them, over 35 yd
+   from the platform 30% of phase 1 (`--platform`), and the [healer stand](#healer-stand) walks the
+   healers after it: 25H healers spent 42% of phase 1 on the platform. A Deformed Fanatic killed someone
+   in 21 of the 24 pulls with one, mostly with no bot tank on it (`ldw.kite` held 0 s in 6); reanimated
+   adds lived a median 11-48 s.
+2. 25H first tank death: on `6e62e1cd2` at 0:19-9:17 (median about 3:32; 3:22 on `b377e9b0b`, 1:18 on
    `42a171ef9`), 21 of 30 in phase 1, the high door's tank in 15 of those (18 on `b377e9b0b`); fanatic
    melee led the dying tank's last 10 s in 17 of the 21, and of the 17 seen under 35% (the defensive
    valve) the median lived 3.6 s more. The [bolt kicks](#bolt-kicks) took the bolts
    off it: before it 1191 of 1727 kicked and 507 landed, against 166 and 1468 of 1731 on `b377e9b0b`.
-2. The high door's tank holds more up to then: on `6e62e1cd2` 2.05 adherents and 0.80 fanatics on
+3. The high door's tank holds more up to then: on `6e62e1cd2` 2.05 adherents and 0.80 fanatics on
    average against the low's 1.17 and 0.78 (`--adds` `held until`; 2.64, 0.76, 1.35, 0.89 on
    `b377e9b0b`). The high door spawns two adherents a wave, and the nearer-tank rule gave the high tank
    115 of 174 entrance adds, 52 of them while it held more adds than the low; the fewest-adds rule
    answers it (`--adds` `entrance adds`).
-3. 25H phase 2, reached in 13 of 30 on `6e62e1cd2`: her melee 64 deaths, Frostbolt Volley 50; on
+4. 25H phase 2, reached in 13 of 30 on `6e62e1cd2`: her melee 64 deaths, Frostbolt Volley 50; on
    `b377e9b0b` the pickup tank stood 16-65 yd off her at the break.
-4. 25H on `6e62e1cd2`: fanatic melee 323 deaths, adherent melee 137, Shadow Cleave 85 (353, 109, 96 on
+5. 25H on `6e62e1cd2`: fanatic melee 323 deaths, adherent melee 137, Shadow Cleave 85 (353, 109, 96 on
    `b377e9b0b`), most after the first tank death. On `f1cd37a61`, 30 wipes with 29-34 deaths (median
    7:13): Cult Fanatic melee 310 (in all 30), her melee 149, adherent melee 98, Shadow Cleave 97, Frostbolt
    Volley 59, Necrotic Strike 38, Vengeful Blast 38, Death and Decay 26, Deathchill Bolt 20, Deathchill
    Blast 13.
-5. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
+6. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
 
@@ -445,8 +462,11 @@ shade appeared, and the `icc lady deathwhisper shade cast hold` vetoes), `--clea
 up to the first tank death on anyone but the cleaver's victim, with that bot's `ldw.cleave` then, and the
 stand counts), `--healers` (up to the first tank death, the time tanks held adds, her too from the break,
 the share of it with no healer within 40 yd and the healers within 40 yd on average; that tank's healers
-over its last 10 s; the `ldw.heal` counts), `--guide` (not in `--summary`: one line per video guide
-tactic, pass or FAIL against the rule it prints, read off positions, casts and auras, so an older trace
-reads too; only the Dominate Mind hold needs `ldw.dmdue`; the tank share counts her on the `ldw.role`
-`adds` tank, on a trace without it the third tank; the corner line reads `ldw.door`, the Nitro line
-`ldw.nitro`, the kick lines credit `ldw.spot` and `ldw.rota` holders), `--cheats`.
+over its last 10 s; the `ldw.heal` counts), `--platform` (phase 1 from 15 s: the share of ranged and
+healer snapshots on the platform, x -625 or less, y 2198-2225, those off it by the `by` of their last
+`move`, and each `ldw.role` tank's share over 35 yd from the ring), `--guide` (not in `--summary`: one
+line per video guide tactic, pass or FAIL against the rule it prints, read off positions, casts and
+auras, so an older trace reads too; only the Dominate Mind hold needs `ldw.dmdue`; the tank share counts
+her on the `ldw.role` `adds` tank, on a trace without it the third tank; the corner line reads
+`ldw.door`, the Nitro line `ldw.nitro`, the platform line the `--platform` share; the kick lines credit
+`ldw.spot` and `ldw.rota` holders and count a felhunter's Spell Lock), `--cheats`.

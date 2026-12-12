@@ -11,6 +11,7 @@
 
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
 #include "RaidCombatHelpers.h"
@@ -128,6 +129,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
     bool const onBarrier = !melee && IsHeroic(bot) && barrier && !state.push.Get();
     bool const fanaticsFirst = melee && barrier;
+    bool const fromPlatform = barrier && !state.push.Get() && LdwOnPlatformDuty(bot);
 
     Unit* best = nullptr;
     int bestTier = 0;
@@ -139,7 +141,8 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
             continue;
 
         int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
-        if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)))
+        if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
+            (fromPlatform && !LdwPlatformReaches(bot, add)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))

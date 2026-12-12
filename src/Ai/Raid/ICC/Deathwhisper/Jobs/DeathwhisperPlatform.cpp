@@ -14,6 +14,8 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
+#include "Map.h"
+#include "ModelIgnoreFlags.h"
 #include "RaidObs.h"
 #include "SpellHistory.h"
 
@@ -23,9 +25,13 @@ namespace
 {
 constexpr float LDW_PLATFORM_RING = 3.5f;
 constexpr uint32 LDW_PLATFORM_SLOTS = 12;
-constexpr float LDW_PLATFORM_LEAVE = 8.0f;
+constexpr uint32 LDW_PLATFORM_HUNTER_SLOTS = 4;
+constexpr float LDW_PLATFORM_HUNTER_GAP = 3.0f;
+constexpr float LDW_PLATFORM_LEAVE = 2.5f;
 constexpr float LDW_PLATFORM_REACH = 30.0f;
+constexpr float LDW_PLATFORM_SHOT_REACH = 35.0f;
 constexpr float LDW_PLATFORM_HEAL_REACH = 35.0f;
+constexpr float LDW_PLATFORM_EYE = 2.0f;
 
 using IcecrownHelpers::IsHealer;
 
@@ -37,11 +43,25 @@ bool OnPlatformDuty(Player* bot)
 
 Position PlatformSpot(Player* bot)
 {
-    float const angle = static_cast<float>(bot->GetGUID().GetCounter() % LDW_PLATFORM_SLOTS) * 2.0f *
-                        static_cast<float>(M_PI) / LDW_PLATFORM_SLOTS;
+    uint32 const counter = bot->GetGUID().GetCounter();
+    if (bot->getClass() == CLASS_HUNTER)
+    {
+        float const slot = static_cast<float>(counter % LDW_PLATFORM_HUNTER_SLOTS) -
+                           static_cast<float>(LDW_PLATFORM_HUNTER_SLOTS - 1) / 2.0f;
+        return Position(LDW_PLATFORM_HUNTER_X, LDW_PLATFORM_STAND.GetPositionY() + slot * LDW_PLATFORM_HUNTER_GAP,
+                        LDW_PLATFORM_STAND.GetPositionZ());
+    }
+
+    float const angle =
+        static_cast<float>(counter % LDW_PLATFORM_SLOTS) * 2.0f * static_cast<float>(M_PI) / LDW_PLATFORM_SLOTS;
     return Position(LDW_PLATFORM_STAND.GetPositionX() + LDW_PLATFORM_RING * std::cos(angle),
                     LDW_PLATFORM_STAND.GetPositionY() + LDW_PLATFORM_RING * std::sin(angle),
                     LDW_PLATFORM_STAND.GetPositionZ());
+}
+
+float PlatformReach(Player* bot)
+{
+    return bot->getClass() == CLASS_HUNTER ? LDW_PLATFORM_SHOT_REACH : LDW_PLATFORM_REACH;
 }
 
 bool PathClear(PlayerbotAI* botAI, Position const& spot)
@@ -63,9 +83,8 @@ bool InReachOfTanks(Player* bot, Position const& spot)
                                    member->GetExactDist2d(spot) > LDW_PLATFORM_HEAL_REACH;
                         });
 }
-}
 
-bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot)
+bool OwnsPlatform(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();
     Creature* boss = LdwBoss(botAI);
@@ -78,21 +97,36 @@ bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot)
         return false;
 
     spot = PlatformSpot(bot);
-    if (bot->GetExactDist2d(spot) <= LDW_PLATFORM_LEAVE)
-        return false;
-
     if (IsHealer(bot))
-    {
-        if (!InReachOfTanks(bot, spot))
-            return false;
-    }
-    else if (Unit* target = CurrentTarget(botAI))
-    {
-        if (target->GetExactDist2d(spot) > LDW_PLATFORM_REACH)
-            return false;
-    }
+        return InReachOfTanks(bot, spot);
 
-    return PathClear(botAI, spot);
+    Unit* target = CurrentTarget(botAI);
+    return !target || target->GetExactDist2d(spot) <= PlatformReach(bot);
+}
+}
+
+bool LdwOnPlatformDuty(Player* bot) { return OnPlatformDuty(bot); }
+
+bool LdwPlatformReaches(Player* bot, Unit* unit)
+{
+    Position const spot = PlatformSpot(bot);
+    return unit->GetExactDist2d(spot) <= PlatformReach(bot) &&
+           bot->GetMap()->isInLineOfSight(spot.GetPositionX(), spot.GetPositionY(),
+                                          spot.GetPositionZ() + LDW_PLATFORM_EYE, unit->GetPositionX(),
+                                          unit->GetPositionY(), unit->GetPositionZ() + LDW_PLATFORM_EYE,
+                                          bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP, VMAP::ModelIgnoreFlags::Nothing);
+}
+
+bool LdwHoldsPlatform(PlayerbotAI* botAI)
+{
+    Position spot;
+    return OwnsPlatform(botAI, spot);
+}
+
+bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot)
+{
+    return OwnsPlatform(botAI, spot) && botAI->GetBot()->GetExactDist2d(spot) > LDW_PLATFORM_LEAVE &&
+           PathClear(botAI, spot);
 }
 
 Player* LdwFrostTrapHunter(PlayerbotAI* botAI)

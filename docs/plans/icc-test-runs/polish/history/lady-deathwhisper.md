@@ -704,3 +704,82 @@ break; Vampiric Might 80% purged; no Blast landing; 80% of reanimated adds
 dead in 20 s; 80% of Dominate Minds inside `ldw.dmdue`; no dominated death;
 Frost Resistance Aura 90% of phase 2; each Aura Mastery on a volley. 25N
 stays clean.
+
+## Round 9 (on `f1cd37a61`)
+
+**Read.** `w144-lady-deathwhisper-25n-job3.md`,
+`w144-lady-deathwhisper-25h-job4.md`; `--guide`, `--barrier`, `--adds` and
+`--shades` over all 60 traces; scratch scripts for first tank deaths, shade
+legs and Nitro uses, Deformed lives; spell 71494's DBC row.
+
+**Deaths.** 25N: 30 kills, 0-3 deaths (median 0): fanatic melee 7, the rest
+player spells. 25H: 30 wipes, 29-34 deaths: fanatic melee 310, her melee 149,
+adherent melee 98, Shadow Cleave 97, Volley 59, Necrotic Strike 38, Vengeful
+Blast 38, Death and Decay 26, Deathchill Bolt 20, Shadow Bolt 14, Deathchill
+Blast 13, Frostbolt 8.
+
+**Picked.** The change set is decisions 64-67, 99, 100 and 114, as the window
+assigned; evidence behind each:
+
+- 64: the side tanks stood at the door stands (`DeathwhisperTanks.cpp:231` on
+  `f1cd37a61`), a median 32 yd off the corners in 631_92; ranged and healers
+  8% on her platform.
+- 65: 25H 55 Deformed lived a median 12 s on a tank and killed 21 tanks and
+  22 melee.
+- 66, the check: Vengeful Blast is cast by 71494, a proc aura (aura 42,
+  ProcTypeMask 4: done melee auto attack), so a shade blasts only on reaching
+  the victim it swings at. Escape: the dodge took the nearest clear spot
+  (`DeathwhisperHazards.cpp:225`), legs ending 16 yd off (`LDW_SHADE_CLEAR`);
+  in 631_117 `reach melee` walked the victim back, then a wall at y 2272
+  cornered it past the shade. 25H 43 of 854 shades blasted, killing 38.
+- 114: Nitro went on every shade dodge (`DeathwhisperActions.cpp:61`): 25H 266
+  (blasted 2.4% against 6.4% without), 25N 214 where one blast hits one
+  player; none on a pickup (5 of 20 25H pickups over 10 s).
+- 67: tank damage cooldowns fired only on a real player's pull order.
+- 99: Aura Mastery on a volley 42 of 92 25H casts; no Divine Sacrifice duty.
+- 100: one free kick pool by guid (`DeathwhisperInterrupts.cpp:143`):
+  Deathchill Blast landed 187 of 432 25H casts, bolts 64% kicked.
+
+**Fix.** Every difficulty and size; Nitro shade gating heroic or lethal.
+
+- Corners (`ldw.door`): a side tank with no add pick, her or its own add
+  walks to (-626.0, 2194.0, 51.26) low or (-626.0, 2228.8, 51.0) high.
+  Platform: ranged and healers on a 3.5 yd ring at (-638.0, 2211.4, 51.55)
+  behind her, only while their target and tanks stay in reach. The
+  lowest-guid hunter off Misdirection duty and unchased lays Frost Trap at
+  (-626.0, 2211.4, 51.79) (`ldw.trap`).
+  Derived from walked floor z 51.0-51.9, not navprobed.
+- Deformed kite (`ldw.kite`, `DeathwhisperKite.cpp`): its tank keeps 8 yd
+  past its reach, near its corner, generic movers held.
+- Shade escape: 15 yd trigger, 24 yd clear, legs 28/20/13 yd on 13 bearings
+  scored away from the shade and inside the room, held while chased; Nitro on
+  a leg of 10 yd or more only on heroic or a lethal blast (`ldw.nitro`).
+- Pickup tank over 20 yd from her uses Nitro; the takeover tank fires Avenging
+  Wrath, Berserk, Dancing Rune Weapon, Berserking or Blood Fury within 10 s
+  of taking her, which other tanks hold (`ldw.takeover`).
+- Aura Mastery by the lowest-guid ready paladin on each volley; Divine
+  Sacrifice when a shade nears its victim and the blast would hit 3 or more
+  (heroic) or kill it (`ldw.sacrifice`); both held for these duties.
+- Interrupters: one per adherent spawn spot, physical kicks first
+  (`ldw.spot`); a melee one targets its spot's adherent. Frostbolt: 3 slots
+  each with a backup (`ldw.rota`), the nth to slot ((n-1) mod 3)+1.
+- Reader: 10 `--guide` lines with a fixture and 10 tests. Shared code: none.
+- Review: the escape clears every shade on the victim (on `f1cd37a61` 208 of 852 25H shades shared
+  their victim with another); Divine Sacrifice skips a rooted shade (593 of 852 spawned within 10 yd
+  of their victim); a spot interrupter in the Frostbolt rotation still kicks its own spot in phase 2.
+
+**Next window should show** (baseline on `f1cd37a61`, 25H then 25N FAIL
+counts): corners median within 6 yd (FAIL 30, 30); platform 70% (FAIL 30,
+30); trap down 60% of phase 1 (FAIL 30, 30); Deformed kill nobody (FAIL 14,
+2); shades at most 2% blasted (FAIL 12, 12); Nitro only on shades and pickups
+(FAIL 19, 30: no note before); takeover cooldowns timed (FAIL 15, 30); Divine
+Sacrifice on blasts (FAIL 25, 17); bolts 80% kicked (FAIL 25, 12); Frostbolt
+90% (FAIL 9, 8). 25H fanatic melee under 10.3 a pull and no rise with melee
+spot interrupters off the fanatics; 25N stays clean.
+
+**Previous fix verdict (guide round).** Mostly works, kept; per tactic in
+State's Fixes in place. Pickup 25H A 6/1, B 3/2, C 6/2 pass/FAIL, 25N 30
+pass. Fails at heroic in every composition: the push (A 0/7, B 0/5, C 0/8)
+and Deathchill Blast (A 0/10, B 0/9, C 0/10); Aura Mastery on volleys A 0/7,
+B 1/2, C 2/5. Pulls ran longer (25H median 4:10 to 7:13, break 13 to 20 of
+30); one build, no call on the outcome.
