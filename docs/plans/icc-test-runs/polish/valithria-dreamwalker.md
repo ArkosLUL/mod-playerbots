@@ -116,9 +116,9 @@ portal healer first as it leaves the dream, dreamers heal each other before her 
 and stacks still never drop (157); round 10's results read before a fourth zombie pick (answered
 yes).
 
-**Open questions:** Q1, ranged on their half's suppressers from 80 yd of her too (extending
-decision 144); recommended yes: round 13's Frost Nova fix took 25H novaed to 28 of 30, yet
-suppressers on her still fail 18 of 30 there, and melee alone moved their kills only 1.2 s.
+**Open questions:** none. Q1, ranged on their half's suppressers from 80 yd of her too, answered
+by plan decision 158, to build while suppressers still channel on her (25H 18 of 30 on
+`5d8570dba`).
 
 **Watch:** dreamers alive at 25H (3 of 30 on `5d8570dba`) and Twisted Nightmares deaths (101, 62
 inside the dream); her 25H peak (70/65/65%) and healing share while dreamers heal each other; 25N
