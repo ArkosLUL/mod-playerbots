@@ -332,6 +332,28 @@ class Bites(unittest.TestCase):
             "     1:15.000   0:15.000  Mend  Aegis (tank)  frenzy\n"))
 
 
+class Vampires(unittest.TestCase):
+    def test_marks_count_vampires_and_sum_essence_and_frenzy_seconds(self):
+        self.assertEqual(bql.vampire_marks(load(pull())), [(60000, 1, 42.0, 3.0), (120000, 1, 102.0, 18.0)])
+
+    def test_waves_read_bite_delays_misses_and_holds(self):
+        records = pull() + [aura(20000, ARCANE, 71474), aura(22500, ARCANE, 71474, 1), aura(22500, ARCANE, 71525)]
+        waves = bql.vampire_waves(load(records))
+        self.assertEqual([(wave["start"], wave["frenzied"], wave["bit"], wave["not"], dict(wave["held"]))
+                          for wave in waves], [(15000, 2, [3000, 2500], 0, {"2": 800}), (75000, 1, [], 1, {})])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_vampires, load(pull())), (
+            "VAMPIRES\n"
+            "  vampires at each minute, the Essence (+100% damage) and Frenzy seconds summed over the roster so far;"
+            " each Frenzy wave: the bite delays and bql.bitehold holds\n"
+            "\n"
+            "     1:00   1 vampire(s)  essence   42.0 s  frenzy   3.0 s\n"
+            "     2:00   1 vampire(s)  essence  102.0 s  frenzy  18.0 s\n"
+            "    wave 0:15.000  1 frenzied: bit after 3.0 s; held ground 0.8 s\n"
+            "    wave 1:15.000  1 frenzied: 1 did not bite\n"))
+
+
 SALVE = 7607
 
 
@@ -891,7 +913,21 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_bite_timing(load(records)), (0, 2))
 
     def test_walk_back_ticks_follow_the_trail(self):
-        self.assertEqual(bql.guide_walk_back(load(guided())), {"after": 1, "trails": 1, "others": 1, "via": 1})
+        self.assertEqual(bql.guide_walk_back(load(guided())),
+                         {"after": 1, "feared": 0, "trails": 1, "others": 1, "via": 1})
+
+    def feared_after_trail(self, *ticks: int) -> dict:
+        records = guided() + [aura(40000, ARCANE, 73070), aura(44000, ARCANE, 73070, 1)]
+        records += [{"t": when, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 72635, "a": 3000} for when in ticks]
+        return bql.guide_walk_back(load(records))
+
+    def test_walk_back_leaves_ticks_under_her_fear_apart_once_the_bot_had_stepped_clear(self):
+        back = self.feared_after_trail(41000, 41500)
+        self.assertEqual((back["after"], back["feared"]), (1, 2))
+
+    def test_walk_back_counts_ticks_under_her_fear_on_a_bot_still_standing_in_shadows(self):
+        back = self.feared_after_trail(39700, 41000, 41500)
+        self.assertEqual((back["after"], back["feared"]), (4, 0))
 
     def test_section(self):
         self.assertEqual(printed(bql.show_guide, load(guided())), (
@@ -907,8 +943,8 @@ class Guide(unittest.TestCase):
             "  (pass: 75% at the first Whirl)\n"
             "    saved buttons    FAIL  1 spent with a Whirl closer than their cooldown: Shiv Cloak of Shadows"
             " 1:40.000  (pass: 0)\n"
-            "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after; 1 on others;"
-            " 1 walk(s) round shadows  (pass: 1 per trail)\n"
+            "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after, 0 more under her fear;"
+            " 1 on others; 1 walk(s) round shadows  (pass: 1 per trail)\n"
             "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
             "  (pass: 2 Pacts and the last Whirl before Berserk)\n"
             "    first vampire    n/a   no bot hunter or no bite  (pass: Misdirection on the player she bites)\n"

@@ -35,6 +35,7 @@ namespace
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float PLAYER_REAIM = 1.5f;
+constexpr float WALK_REAIM = 3.0f;
 constexpr float BITE_REACH = 3.0f;
 constexpr float PACT_NITRO_FROM = 20.0f;
 constexpr float FEAR_WARD_REACH = 28.0f;
@@ -73,10 +74,13 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
     if (ours && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS)
         last.clear();
 
-    bool const lowered = ours && bot->isMoving() && last.priority == MovementPriority::MOVEMENT_FORCED;
+    bool const lowered = ours && bot->isMoving() && last.priority == priority &&
+                         (priority == MovementPriority::MOVEMENT_FORCED || walkSpot.GetExactDist2d(spot) > WALK_REAIM);
     if (lowered)
-        last.priority = MovementPriority::MOVEMENT_COMBAT;
+        last.priority = static_cast<MovementPriority>(static_cast<uint8>(priority) - 1);
 
+    Position const bookedSpot = walkSpot;
+    uint32 const bookedMs = walkIssuedMs;
     walkSpot = spot;
     walking = true;
     walkIssuedMs = now;
@@ -85,7 +89,13 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
         return true;
 
     if (lowered)
-        last.priority = MovementPriority::MOVEMENT_FORCED;
+        last.priority = priority;
+
+    if (ours)
+    {
+        walkSpot = bookedSpot;
+        walkIssuedMs = bookedMs;
+    }
 
     return false;
 }
