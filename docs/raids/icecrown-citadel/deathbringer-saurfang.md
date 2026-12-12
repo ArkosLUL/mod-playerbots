@@ -156,8 +156,8 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
 - A damage dealer's area damage is held, since he stands alone and Resistant Skin leaves it only pulling
   the beasts (tanks keep theirs for threat), and so is the class Army of the Dead in the room, whose
   ghouls taunt the beasts, which then feed him Blood Power. Buff actions are exempt (Heroism and
-  Bloodlust read as area spells, so the hold vetoed every lust), except Blade Flurry and Magma Totem,
-  buffs that hit the beasts. The opener holds damage until a tank has him 2 s.
+  Bloodlust read as area spells, so the hold vetoed every lust), except Magma Totem, Blade Flurry and
+  Sweeping Strikes, which hit the beasts. The opener holds damage until a tank has him 2 s.
 
 Slots, navprobe-clean (`--nav 0x09`; settled z 539.28-539.29 west, 541.11 east and on the tank
 spots, stack 540.64), paths from the stack normal. `los` from every slot, the stack and each tank spot

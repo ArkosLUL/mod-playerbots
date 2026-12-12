@@ -88,8 +88,9 @@ reader):
 - R1 rogue on a beast each wave, Kidney Shot second in the control duty
   (decision 103, `dbs.stun`): works, every wave in all 60; Kidney Shot
   twice, behind Hammer of Justice as meant.
-- R2 buff actions pass the area hold but Blade Flurry and Magma Totem
-  (`IccDbsAreaDamageMultiplier`), so lust casts in Frenzy: not yet pulled.
+- R2 buff actions pass the area hold but Magma Totem, Blade Flurry and
+  Sweeping Strikes (`IccDbsAreaDamageMultiplier`), so lust casts in Frenzy:
+  not yet pulled.
 
 **Rejected.**
 
@@ -163,15 +164,17 @@ question 5.
 (`IsRaidAreaDamage`), so `icc dbs area damage` zeroed them on every non-tank
 shaman. Other ICC bosses lust fine, so the hold is Saurfang's own. Fix: a
 `CastBuffSpellAction` passes unless it summons or hits several targets, so
-Magma Totem and Blade Flurry stay held; Army stays held by its own block.
+Magma Totem, Blade Flurry and Sweeping Strikes stay held; Army stays held by
+its own block.
 
 **Reader rules that were wrong.**
 
 - Demonic Circle: slot warlocks had theirs 80 of 80; stack warlocks never
   do, since only slot holders kite. The rule now judges slot warlocks only.
-- Control: casts land within 300 ms of a duty (387 of 402); the misses were
-  duties released inside 0.5 s with their need (beast held, on a tank, a
-  ghoul or a pet). Only duties held 0.5 s or cast are judged: 52 FAILs to 1.
+- Control: casts land within 0.45 s of a duty (399 of 402 in 0.3 s); the
+  misses were duties released inside 0.5 s with their need (beast held, on a
+  tank, a ghoul or a pet). Only duties held 0.5 s or cast are judged: 52
+  FAILs to 1.
 - Rune swap: in 10 swaps he was already on the other tank with no taunt.
   A swap now counts once his target is another tank within 2 s.
 

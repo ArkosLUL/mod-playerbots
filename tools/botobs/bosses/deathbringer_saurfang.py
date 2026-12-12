@@ -53,7 +53,7 @@ What the generic views miss here:
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
   passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
   target; one released inside 0.5 s with no cast is left out, since the tick drops a duty only once its
-  beast is held, on a tank or off every player, and casts land within 0.4 s. A rune is swapped at once
+  beast is held, on a tank or off every player, and casts land within 0.45 s. A rune is swapped at once
   when the elected tank taunts within 2 s or his snapshot target is already another tank by then. The
   circle line judges warlocks on a slot at the pull: the stack never kites. The bait reads Righteous Fury
   at each wave's first snapshot, a bot paladin's only; a beast still up at the end counts once it has
