@@ -687,7 +687,10 @@ class Guide(unittest.TestCase):
             "\n"
             "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 80% and "
             "35%] 80% clean, 35% clean; pp.gate not written\n"
-            "    abomination rides             FAIL  [first ride by 30 s, then 90%+ to phase 3] never ridden\n"
+            "    abomination rides             FAIL  [first ride by 30 s, then 90%+ to phase 3 or a pickup exit] never "
+            "ridden\n"
+            "    gas cloud kited               FAIL  [no cloud catches its kiter above 2 stacks] 1 of 2 chase(s) "
+            "caught above 2 stacks: 2:30.000 at 8, 1 died\n"
             "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
             "    smallest puddle first         FAIL  [each eat on the newest puddle alive] 0 of 1 eat(s) on the "
             "newest, smallest puddle\n"
@@ -701,13 +704,13 @@ class Guide(unittest.TestCase):
             "in phase 3\n"
             "    phase 3 counterclockwise      FAIL  [starts opposite his table, every move counterclockwise] started "
             "on spot 4, 0 of 0 move(s) counterclockwise on the 16 yd ring\n"
-            "    Divine Sacrifice on eruptions n/a   [50%+ of eruptions under Divine Guardian] no paladin bot\n"
+            "    Divine Sacrifice on eruptions n/a   [no eruption bare while a Divine Guardian paladin bot within 26 yd "
+            "had it ready] no paladin bot with Divine Guardian seen\n"
             "    phase 3 covers in turn        n/a   [a cover cast once his plague reaches 3 stacks] no paladin bot\n"
             "    plague holders healed         pass  [no Mutated Plague holding ends in a death] 0 of 3 holding(s) "
             "ended in a death; 0 healer(s) put a holder first\n"
             "    pets share the eruption       n/a   [pets sent on 50%+ of erupting oozes] no hunter or warlock bot\n"
-            "    Nitro on kites and stacks     n/a   [every Nitro Boosts use on a kite or a stack walk] no Nitro "
-            "Boosts used\n"
+            "    Nitro on kites                n/a   [every Nitro Boosts use on a kite] no Nitro Boosts used\n"
             "    Hand of Protection on shares  n/a   [no share taunt bare while a paladin bot's hand was free] no "
             "share taunt\n"
             "    Feign Death off an ooze       n/a   [no eruption on a hunter with Feign Death free] no hunter rooted "
@@ -729,8 +732,12 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900)])),
                          ("FAIL", "80% experiment up, 35% clean; pp.gate not written"))
 
-    def test_ride_counts_to_phase_three(self):
+    def test_ride_counts_to_phase_three_or_the_pickup_exit(self):
         self.assertEqual(pp.guide_ride(load(guided())),
+                         ("pass", "first ride at 0:02.000, ridden 100% of the 1:18.000 from it to the pickup exit at "
+                                  "1:20.000; spits on oozes 0, clouds 2"))
+        records = [rec for rec in guided() if not (rec.get("k") == "pp.abom" and rec.get("txt") == "exit")]
+        self.assertEqual(pp.guide_ride(load(records)),
                          ("pass", "first ride at 0:02.000, ridden 99% of the 3:18.000 from it to phase 3; spits on "
                                   "oozes 0, clouds 2"))
 
@@ -738,8 +745,8 @@ class Guide(unittest.TestCase):
         records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
                             riding(40000), riding(199000)]
         self.assertEqual(pp.guide_ride(load(records)),
-                         ("FAIL", "first ride at 0:40.000, ridden 99% of the 2:40.000 from it to phase 3; spits on "
-                                  "oozes 0, clouds 2"))
+                         ("FAIL", "first ride at 0:40.000, ridden 100% of the 0:40.000 from it to the pickup exit at "
+                                  "1:20.000; spits on oozes 0, clouds 2"))
 
     def test_eat_on_the_older_puddle_fails(self):
         self.assertEqual(pp.guide_eat_order(load(guided())),
@@ -789,13 +796,27 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_p3_wait(load(near)),
                          ("FAIL", "first phase 3 swing 6.0 s after 35%, 23 yd from his table"))
 
-    def test_eruption_under_divine_guardian(self):
+    def test_eruption_bare_while_divine_sacrifice_was_ready(self):
         records = with_class(pull(), MEND, pp.CLASS_PALADIN)
+        self.assertEqual(pp.guide_eruption_cover(load(records)), ("n/a", "no paladin bot with Divine Guardian seen"))
+        records.append(note(31000, MEND, "pp.cover", "2"))
         self.assertEqual(pp.guide_eruption_cover(load(records)),
-                         ("FAIL", "0 of 1 eruption(s) under Divine Guardian"))
-        records += [aura(34000, MEND, 70940, MEND), aura(40000, MEND, 70940, MEND, removed=1)]
-        self.assertEqual(pp.guide_eruption_cover(load(records)),
-                         ("pass", "1 of 1 eruption(s) under Divine Guardian"))
+                         ("FAIL", "0 of 1 eruption(s) under Divine Guardian, 1 bare with a Divine Sacrifice ready "
+                                  "within 26 yd"))
+        guarded = records + [aura(34000, MEND, 70940, MEND), aura(40000, MEND, 70940, MEND, removed=1)]
+        self.assertEqual(pp.guide_eruption_cover(load(guarded)),
+                         ("pass", "1 of 1 eruption(s) under Divine Guardian, 0 bare with a Divine Sacrifice ready "
+                                  "within 26 yd"))
+
+    def test_eruption_not_bare_when_divine_sacrifice_was_out_of_reach(self):
+        records = with_class(pull(), MEND, pp.CLASS_PALADIN) + [note(31000, MEND, "pp.cover", "2")]
+        cooling = records + [{"t": 10000, "e": "cast", "s": MEND, "sp": 64205, "tgt": MEND}]
+        away = records + [snap(35000, (ARCANE, 4356.0, 3200.0), (MEND, 4356.0, 3240.0))]
+        driving = records + [note(33000, 0, "pp.driver", str(MEND))]
+        for case in (cooling, away, driving):
+            self.assertEqual(pp.guide_eruption_cover(load(case)),
+                             ("pass", "0 of 1 eruption(s) under Divine Guardian, 0 bare with a Divine Sacrifice "
+                                      "ready within 26 yd"))
 
     def test_phase_three_cover_from_three_stacks(self):
         records = with_class(pull(), MEND, pp.CLASS_PALADIN) + [aura(225000, BULWARK, 72463, PUTRICIDE, stacks=3)]
@@ -816,12 +837,17 @@ class Guide(unittest.TestCase):
         records.append(note(33000, ARCANE, "pp.pet", str(OOZE)))
         self.assertEqual(pp.guide_pets(load(records)), ("pass", "pets sent on 1 of 1 erupting ooze(s)"))
 
-    def test_nitro_only_on_kites_and_stacks(self):
+    def test_nitro_only_on_kites(self):
         kite = [walk(70050, SHIV, "icc putricide kite"), aura(70100, SHIV, pp.NITRO, SHIV)]
-        self.assertEqual(pp.guide_nitro(load(pull() + kite + [aura(30160, MEND, pp.NITRO, MEND)])),
-                         ("FAIL", "2 use(s): kite 1, other 1"))
+        self.assertEqual(pp.guide_nitro(load(pull() + kite)), ("pass", "1 use(s): kite 1"))
         self.assertEqual(pp.guide_nitro(load(pull() + kite + [aura(31000, MEND, pp.NITRO, MEND)])),
-                         ("pass", "2 use(s): kite 1, stack 1"))
+                         ("FAIL", "2 use(s): kite 1, other 1"))
+
+    def test_kite_caught_above_two_stacks_fails(self):
+        self.assertEqual(pp.guide_kites(load(pull())),
+                         ("FAIL", "1 of 2 chase(s) caught above 2 stacks: 2:30.000 at 8, 1 died"))
+        records = [rec for rec in pull() if rec.get("sp") != 70701 and rec.get("e") != "death"]
+        self.assertEqual(pp.guide_kites(load(records)), ("pass", "0 of 2 chase(s) caught above 2 stacks"))
 
     def test_soulstoned_carrier_never_passes(self):
         stoned = [note(40050, ARCANE, "pp.stoner", str(ARKOS)), aura(40050, ARCANE, 47883, ARKOS)]

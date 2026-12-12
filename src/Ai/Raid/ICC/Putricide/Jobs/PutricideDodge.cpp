@@ -87,11 +87,10 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState const& st)
     std::vector<Hazard>& hazards = memo.hazards[bot->GetGUID()];
     FloorHazards(st, now, hazards);
 
-    if (IsMeleeDps(bot))
-        for (Add const& cloud : st.clouds)
-            if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID())
-                if (Creature* unit = bot->GetMap()->GetCreature(cloud.guid))
-                    hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", false});
+    for (Add const& cloud : st.clouds)
+        if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID())
+            if (Creature* unit = bot->GetMap()->GetCreature(cloud.guid))
+                hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", cloud.victim.IsEmpty()});
 
     for (ObjectGuid const& guid : st.carriers)
     {
