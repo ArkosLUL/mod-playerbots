@@ -743,3 +743,83 @@ case 11 to 6 at each.
 `first cure` 90%+ of first infections; 25N `healers out` 25 of 30 or more;
 `carrier freedom` 70%+ where it has cases; `merge`, the other lines and 25H
 clean (A 5, B 9, C 4) no worse; 25N all clean.
+
+## Round 10 (build `f6aff54e5`)
+
+Read: `w147-rotface-25n-job15.md`, `w147-rotface-25h-job16.md`; the 30 25H
+and 30 25N traces through `--guide` (before and after the reader fix),
+`--births`, `--carriers` and scratch scans: first infections' paths, ring
+points and dodges, slot histories, Hand of Freedom casts by target, infected
+DKs' runic power, merge misses by how the infection ended.
+
+Deaths by mechanic: 25H Big Ooze melee 38 (24 pulls), his melee 15 (10 pulls,
+median 0:02), Vile Gas 15, explosion 9, Radiating Ooze 2, Mutated Infection
+1; A 26, B 23, C 31; not clean icch16 (A) 6, icch20 (B) 7, icch30 (C) 6. 25N:
+Big Ooze melee 23 (13 pulls), his melee 3 (0:01), explosion 1.
+
+**Verdict on r9**: sacrifice holds; carrier freedom not held at 25H; healers
+out and first cure partial (State, fixes in place).
+
+**Reader fix** (`--guide`): the kill removes every infection with time left
+15-215 ms before the end record, which `first cure` counted as lapses and
+`merge` as misses. Left out now (`kill_cut`, those with time left within
+0.5 s of the end); icch8's real 12 s lapse (none left, 412 ms before) still
+counts. Pulls passing, old to new reader: first cure 25N 17 to 23, 25H 20 to
+23; merge 25H 27 to 29.
+
+**Failures and causes:**
+
+1. First cure, 90% at both sizes, 15 misses in 14 pulls: 8 lapses (6 at
+   1:59-2:00, icch8 at 5:16), 1 Abolish tick (icch26 Icicai 4:17.779), 6 cured
+   among others (4 with a walker 9.1-9.7 yd off, 2 low-health cures at about 1
+   yd). `CarrierSpot` searched round the ooze spot, so the first carrier
+   walked across the room into the spray cone and the first explosion's
+   marks, whose dodges pushed it back: iccn17 Icnral, target (4478.5, 3122.1)
+   east of a carrier west, spray dodges 2:00.4-2:05.9 took it from 31 back to
+   12 yd; iccn14 Icnoaf, target at bearing 135 from 35-50, spray then mark
+   dodges. Every lapse was under marks; trip length alone did not predict it.
+   With its cure duty open the carrier walked on out of reach (iccn17 duty
+   2:02.904, gone by 2:03.9). The fallback, the ooze spot itself, had no
+   spacing (iccn30 Icogaf 9.5 yd from hunter Icogak; icch11 Ichlar with Ichlas
+   5.9 yd).
+2. 25N healers out, 9 pulls failing (A 3, B 6): `AssignSlots` let ranged keep
+   the dry outer slots, so a healer a flood sent inside found none of its own
+   ring free and swapped inner slots every 200 ms (iccn22: healers on inner
+   slots 833 s; Icnwab's slot history). 25H passes through the overflow.
+3. Carrier freedom, 25H 3 of 10 slowed carriers freed (7 of 9 pulls failing),
+   25N 4 of 5: the generic `hand of freedom on party` cast 688 of 764 25H
+   Hands of Freedom and 75 of 171 25N on other slowed players (862 generic
+   acts against 124 `icc rotface freedom`); in 5 25H cases no freer was named,
+   every paladin on cooldown.
+4. Infected defensive, 25H 85 of 96, 25N 103 of 110: 17 of 18 misses were
+   non-tank DKs under the 20 runic power Anti-Magic Shell and Icebound
+   Fortitude cost (Icnfai 3.08%, Icnvai 5.46%, Ichgai 10.77%), pressing 3-7 s
+   later once it built.
+5. Merge, 92% (25N) and 90% (25H): misses expired 22 and 27, Abolish tick 6
+   and 1, cure 1 and 18. Priests always cast Abolish Disease (552, 438 casts;
+   Cure Disease 528 never); its ticks (10872) cure a re-infected player 0.2-3
+   s in wherever it stands (iccn5 Icnfar, iccn16 Icnqal, iccn14 Icnoar). The
+   expiries were not traced.
+
+**Fixes** (every difficulty, 10 and 25; no shared code, the multiplier uses
+`RaidActionCache` and `RaidSpellIdRef` unchanged):
+
+- `CarrierSpot` (`RotfaceCarriers.cpp`): the first carrier searches from its
+  own bearing in 10-degree steps up to 180 either way, 13.5 yd from all but
+  the kiter, else the ring point at its bearing; `GetRfCarrierWalk` holds a
+  spot-bound carrier while its cure duty stands. `RF_FIRST_CURE_CLEAR` 11 to
+  12 yd (`RotfaceCommon.h`).
+- `ReadyCure` (`RotfaceCures.cpp`): Cure Disease before Abolish Disease.
+- `AssignSlots` (`RotfaceStands.cpp`): healers settled before ranged; a slot a
+  ranged holds costs a healer 1000 (a hunter's 2000), the other ring 100000.
+- `RotfaceDefinition.cpp`: `hand of freedom on party` blocked while live.
+- `IccRotfaceRunicReserveMultiplier` (`RotfaceMultipliers.cpp`) over
+  `IsRfRunicPowerHeld` (`RotfaceDefensives.cpp`): a DK bot but a tank or the
+  kiter casts no runic power spell, but those two, below the cheaper ready
+  one's cost.
+
+**Next window should show:** `--guide` `first cure` 95%+ of first
+infections, none lapsing at 1:59-2:00; 25N `healers out` 28 of 30 or more;
+`carrier freedom` 70%+ of slowed carriers freed; `infected defensive` with no
+DK missing; `merge` 90%+ with no Abolish tick among its misses; the other
+lines and clean (25N 10/10/10, 25H 9/9/9) no worse.

@@ -20,6 +20,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RotfaceCarriers.h"
 #include "RotfaceKite.h"
 #include "RotfaceStands.h"
 #include "Timer.h"
@@ -74,6 +75,45 @@ std::vector<Creature*> Chasers(Player* bot, RfState const& st)
 
     return TowedOozes(bot, st);
 }
+
+bool CarrierWalksOut(PlayerbotAI* botAI, Hazard const& mark)
+{
+    Player* bot = botAI->GetBot();
+    Position to;
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    if (speed <= 0.0f || !GetRfCarrierWalk(botAI, to))
+        return false;
+
+    float const length = bot->GetExactDist2d(to);
+    if (length <= 0.0f)
+        return false;
+
+    float const ux = (to.GetPositionX() - bot->GetPositionX()) / length;
+    float const uy = (to.GetPositionY() - bot->GetPositionY()) / length;
+    float const cx = bot->GetPositionX() - mark.at.GetPositionX();
+    float const cy = bot->GetPositionY() - mark.at.GetPositionY();
+    float const reach = mark.radius + DODGE_TRIGGER;
+    float const along = ux * cx + uy * cy;
+    float const exit = -along + std::sqrt(std::max(0.0f, along * along - (cx * cx + cy * cy - reach * reach)));
+    return exit <= length && exit / speed * IN_MILLISECONDS < mark.leftMs - static_cast<int32>(URGENT_MARK_MS);
+}
+
+std::vector<Position> FirstSpotsToClear(Player* bot, RfState const& st, Creature* boss)
+{
+    std::vector<Position> spots;
+    if (IsKiterBot(bot, st))
+        return spots;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (Player* carrier : members)
+        if (carrier != bot && IsFirstCarrier(st, carrier, boss, members))
+        {
+            auto const latched = st.firstSpots.find(carrier->GetGUID());
+            spots.push_back(latched != st.firstSpots.end() ? latched->second : carrier->GetPosition());
+        }
+
+    return spots;
+}
 }
 
 bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float margin)
@@ -117,7 +157,7 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
     {
         int32 const left = static_cast<int32>(mark.landsMs - now);
         if (left > 0)
-            hazards.push_back({mark.at, RF_MARK_RADIUS, KIND_MARK, left < static_cast<int32>(URGENT_MARK_MS)});
+            hazards.push_back({mark.at, RF_MARK_RADIUS, KIND_MARK, left < static_cast<int32>(URGENT_MARK_MS), left});
     }
 
     for (Position const& puddle : st.sticky)
@@ -171,8 +211,10 @@ char const* GetRfHazardKind(PlayerbotAI* botAI)
     if (!ClearOfSpray(*st, boss, bot->GetPositionX(), bot->GetPositionY(), DODGE_TRIGGER))
         return "spray";
 
-    for (Hazard const& hazard : HazardsFor(botAI, *st))
-        if (hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER)
+    std::vector<Hazard> const hazards = HazardsFor(botAI, *st);
+    for (Hazard const& hazard : hazards)
+        if (hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER &&
+            !(hazard.kind == KIND_MARK && !hazard.urgent && CarrierWalksOut(botAI, hazard)))
             return hazard.kind;
 
     return nullptr;
@@ -238,16 +280,21 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         preferNear = &anchor;
     }
 
+    std::vector<Position> const firstSpots = FirstSpotsToClear(bot, *st, boss);
     HazardSweepCache sweep;
     HazardSweepCache fineSweep;
-    auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk, bool keepGas, bool keepGasIn)
+    auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk, bool keepGas, bool keepGasIn,
+                              bool keepFirst)
     {
         std::vector<HazardCircle> circles;
-        circles.reserve(hazards.size() + chasers.size() + 1);
+        circles.reserve(hazards.size() + chasers.size() + firstSpots.size() + 1);
         for (Hazard const& hazard : hazards)
             circles.emplace_back(hazard.at, hazard.radius + margin);
         for (Creature* ooze : chasers)
             circles.emplace_back(ooze->GetPosition(), KITE_OOZE_CLEAR + margin);
+        if (keepFirst)
+            for (Position const& at : firstSpots)
+                circles.emplace_back(at, RF_FIRST_CURE_CLEAR + margin);
 
         if (circles.empty())
             circles.emplace_back(from, 1.0f);
@@ -304,11 +351,18 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         if ((attempt.keepMelee && !melee) || (attempt.keepGas && !gasOut) || (attempt.keepGasIn && !gasIn))
             continue;
 
-        spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas, attempt.keepGasIn);
-        if (spot != Position())
+        for (bool const keepFirst : {true, false})
         {
-            branch = attempt.branch;
-            return true;
+            if (keepFirst && firstSpots.empty())
+                continue;
+
+            spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas, attempt.keepGasIn,
+                            keepFirst);
+            if (spot != Position())
+            {
+                branch = attempt.branch;
+                return true;
+            }
         }
     }
 

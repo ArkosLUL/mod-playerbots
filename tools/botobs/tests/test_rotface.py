@@ -695,6 +695,14 @@ class Guide(unittest.TestCase):
         self.assertEqual(rf.guide_infected_defensive(load(records)),
                          ("a defensive on 1 of 2 infection(s) that had one", False))
 
+    def test_infected_defensive_skips_a_carrier_confused_through_the_press_window(self):
+        records = with_classes(first_pull(), {ARCANE: 11}) + [aura(1500, ARCANE, rf.GAS_CONFUSE)]
+        partly = records + [aura(3000, ARCANE, rf.GAS_CONFUSE, removed=True)]
+        self.assertEqual(rf.guide_infected_defensive(load(partly)),
+                         ("a defensive on 0 of 1 infection(s) that had one", False))
+        through = records + [aura(6000, ARCANE, rf.GAS_CONFUSE, removed=True)]
+        self.assertIsNone(rf.guide_infected_defensive(load(through))[1])
+
     def test_merge_counts_infections_ending_beside_a_live_big_ooze(self):
         records = pull() + [aura(10000, ARCANE, INFECTED), aura(12500, ARCANE, INFECTED, removed=True),
                             aura(10000, AEGIS, INFECTED), aura(12500, AEGIS, INFECTED, removed=True),
@@ -711,6 +719,13 @@ class Guide(unittest.TestCase):
         self.assertEqual([row["player"] for row in rf.merge_rows(load(late))], [AEGIS])
         expired = [{**rec, "dur": 0} if rec.get("t") == 59800 else rec for rec in late]
         self.assertEqual([row["player"] for row in rf.merge_rows(load(expired))], [AEGIS, ARCANE])
+
+    def test_merge_skips_a_carrier_confused_through_the_last_seconds(self):
+        records = pull() + [aura(10000, ARCANE, INFECTED), aura(12500, ARCANE, INFECTED, removed=True)]
+        late = records + [aura(10500, ARCANE, rf.GAS_CONFUSE), aura(13000, ARCANE, rf.GAS_CONFUSE, removed=True)]
+        self.assertEqual([row["player"] for row in rf.merge_rows(load(late))], [ARCANE])
+        through = records + [aura(9500, ARCANE, rf.GAS_CONFUSE), aura(13000, ARCANE, rf.GAS_CONFUSE, removed=True)]
+        self.assertEqual(rf.merge_rows(load(through)), [])
 
     def test_nitro_sorts_casts_by_walk(self):
         boots = {"e": "cast", "sp": 54861}
@@ -741,6 +756,19 @@ class Guide(unittest.TestCase):
         self.assertEqual(rf.carrier_freedom_rows(load(records)), [])
         records.append(aura(12400, ARCANE, 1044))
         self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARCANE, "freed": 12400}])
+
+    def test_carrier_freedom_skips_a_slow_the_infection_outlasts_by_under_a_second(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARCANE, INFECTED), aura(12200, ARCANE, 71588),
+                                                     aura(12500, ARCANE, INFECTED, removed=True)]
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [])
+
+    def test_carrier_freedom_skips_a_carrier_whose_paladins_wait_on_their_hand(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARCANE, INFECTED), aura(12200, ARCANE, 71588),
+                                                     aura(14000, ARCANE, INFECTED, removed=True)]
+        spent = records + [{"t": 1000, "e": "cast", "s": MEND, "sp": rf.HAND_OF_FREEDOM}]
+        self.assertEqual(rf.carrier_freedom_rows(load(spent)), [])
+        after = records + [{"t": 13000, "e": "cast", "s": MEND, "sp": rf.HAND_OF_FREEDOM}]
+        self.assertEqual(rf.carrier_freedom_rows(load(after)), [{"t": 12200, "player": ARCANE, "freed": None}])
 
     def test_carrier_freedom_counts_a_human_carrier(self):
         records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARKOS, INFECTED), aura(12200, ARKOS, 71588),

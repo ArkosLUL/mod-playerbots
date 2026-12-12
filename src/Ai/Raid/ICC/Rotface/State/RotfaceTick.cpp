@@ -264,6 +264,7 @@ void TickRfEncounter(PlayerbotAI* botAI)
     Scan(st, bot, boss, now);
     RefreshDuties(st, bot, boss, now);
     CallHumanTank(st, bot, boss, now);
+    UpdateFirstSpot(st, botAI, boss);
     NoteDuties(st, bot);
     UpdateStand(st, bot, boss);
 }

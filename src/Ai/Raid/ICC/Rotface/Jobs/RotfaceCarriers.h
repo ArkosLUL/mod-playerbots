@@ -16,6 +16,7 @@ namespace IccRotface
 bool IsFirstCarrier(RfState const& st, Player* carrier, Creature* boss, std::vector<Player*> const& members);
 bool CarrierWalks(Player* bot, RfState const& st);
 Creature* CarrierTarget(Player* bot, RfState const& st, bool& big);
+void UpdateFirstSpot(RfState& st, PlayerbotAI* botAI, Creature* boss);
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);
 bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot);
 bool IsRfCarrierHeld(PlayerbotAI* botAI);
