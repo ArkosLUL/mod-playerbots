@@ -976,3 +976,94 @@ works in A, B and C at 25N and 25H (PASS 60; covered 25N A 3, B 2-3, C 3-4,
 25H A 2-4, B 2, C 3-4); Nitro Boosts work in every design (PASS 60, medians
 14-17 a pull); the first-vampire Misdirection failed in every design (0 of 60,
 spent by the ICC opener at the pull), fixed above.
+
+## Round 12 (build `f6aff54e5`)
+
+Read: window reports `w147-blood-queen-lana-thel-25n-job17.md` and
+`-25h-job18.md`; the 51 valid traces (9 25N `mapgone` pulls left out)
+through `--guide`, `--redirects`, `--bites`, `--fear`; per pull the
+first-vampire hunter's casts, the damage done and redirect windows at
+8-15 s; move refusals (`"r":"wait"`, `"hpr":"forced"`) after each trail end;
+`dmg`/`heal` health around saved-button casts; the icch8 shaman's acts and
+vetoes; the iccn26 biter's chase.
+
+**Deaths by mechanic.** 25N (21 pulls): Shroud 221 (at Berserk), Blood
+Mirror 12, her melee 6, Swarming Shadows 5, Delirious Slash 2, Twilight
+Bloodbolt 1, Waterbolt 1 (iccn26, 3:17). 25H (30): Shroud 807 (every pull,
+median 5:32), Blood Mirror 36, her melee 24, Swarming Shadows 17 (12 pulls,
+median 3:55), Bloodbolt Splash 17 (9, median 2:34), Twilight Bloodbolt 12,
+Vampiric Bite 2, Pact 1, Delirious Slash 1. No trash pull.
+
+**Picked** (every `--guide` line missed, ranked by pulls): first vampire 9,
+walk back 4, saved buttons 2 (one the reader's), lust 1, bite hold 1.
+
+**Root causes:**
+
+- First vampire, icch15 C: the lowest-guid hunter's Misdirection was cast
+  about 6 s before the pull (its `icc bql redirect` casts at 0:23.9, 0:55.7,
+  1:27.4 keep the 30 s cooldown), so it had none at 8-15 s; the other hunter
+  spent its own on the main tank at 0:00.2. `FirstVampireHunter` went by
+  guid only. Bug.
+- First vampire, the other 8 (iccn1, 15, 25; icch1, 6, 13, 18, 25): the
+  Misdirection landed on the planned player, but the bite went to her top
+  threat: a rogue 3 times (each #1 by damage), a warrior 3, a retribution
+  paladin (#6), a cat. In 7 of 8 the planned player's own opener redirect had
+  handed its first 4-6 s to the main tank (a second hunter's Misdirection
+  1.9-6.2 s, a rogue's Tricks 3.6-10.1 s); pets count in damage done; in 5
+  of 8 the bitten player passed the planned on damage after 8 s. No damage
+  dealer was braked before 15 s. Plan change: question 1.
+- Walk back (icch11 B, icch27 C, icch9 C, iccn28 A): at a trail's end the
+  last forced lane walk keeps its booking for its time, so the dodge
+  (forced) and stand walk (combat) are refused (icch11 Ichlar: trail end
+  2:08.562, dodge refused `hms` 1742 at 2:08.715; icch27 `hms` 4457, icch9
+  1164, iccn28 3196 and 4020) and the bot walks on into older shadows; the
+  first fear at 2:09.7-2:10.3 then holds the ended carrier there 8-11
+  ticks. iccn28's trails ended at 2:58.4 and 4:40.2, no fear. Bug.
+- Saved buttons, icch7 A: a cat druid frenzied at 3:26.393 cast Barkskin at
+  3:26.490; `IsBqlPersonalSaved` used `OnWhirlPersonalDuty`, which leaves out
+  a bot due to bite. Bug. icch1 A: a frost DK's Icebound Fortitude at
+  1:52.153 was a last resort (heal rows at 1:52.129 show 23.3% after a bolt
+  and its splash), between snapshots. Reader.
+- Lust, icch8 B: the elemental shaman died at 2:25.467 and Reincarnated at
+  2:25.708, out of combat; `RaidBurstWindowMultiplier` passes an
+  out-of-combat bot, so Heroism went at 2:32.835 before the second Whirl;
+  its Bloodlust try 9 ms later, in combat after the cast, was vetoed. Bug in
+  shared code, held at her fight.
+- Bite hold, iccn26 B: a hunter frenzied at 2:23.195, held to the air
+  spread's end (2:26.125), then chased a target walking back to its stand
+  (moved 7.5 yd at 2:29.4 by a slot reshuffle), was handed on at 2:31.854 to
+  another player walking to its stand, and its Frenzy ended at 2:33.198 3.7
+  yd short. Plan change: question 2.
+
+**Fix** (Blood-Queen files only; same code at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `FirstVampireHunter` latches from the pull the duty hunter whose
+  Misdirection is back soonest after 8 s (`MisdirectionLateMs`), lowest guid
+  on a tie.
+- `UpdateLane` (now on the bot AI) clears `last movement` once the bot's
+  trail is over or it frenzies, when it books a forced walk to a lane point
+  (`BookedOnLanePoint`), so the next dodge or stand walk goes out.
+- `OnWhirlSaveDuty`: the save and Wrath holds count frenzied bots; Whirl
+  personals still skip them.
+- `icc bql lust hold` blocks `heroism` and `bloodlust` while
+  `IccBloodQueenBurstWindow` holds lust (`IsBqlLustHeld`).
+- Reader: saved buttons also take the lowest `hp` of the player's own `dmg`
+  and `heal` rows in the 1 s up to the cast; test added; saved buttons now
+  fail only icch7.
+
+**Next window should show** (with the enchant fix): `first vampire` PASS in
+42 of 51 or more, no hunter with a cooling Misdirection planned; `walk back`
+PASS 51, no `hpr` `forced` refusal after a trail end; `saved buttons` and
+`lust` PASS 51; `bite hold` still open to a chase (question 2); whirl
+personals, pact cover, nitro, bite timing, immune PASS; her health at
+Berserk under 3.4-9.2%, 25H kills; 25N 8 of 10 clean per design.
+
+**Previous verdict** (r11, per composition, on `f6aff54e5`): first-vampire
+opener hold works in every design: 25N A 5 of 7, B 9 of 9, C 4 of 5; 25H A
+7, B 10, C 7 of 10 (0 of 60 before), the misses one cooling Misdirection
+and 8 on threat. Whirl personals work in A, B, C at 25N and 25H (51 of 51).
+Avenging Wrath hold partial: a paladin's Divine Shield at the first Whirl in
+46 of 51 pulls. Charge aloft and the chain-hold latch work: no Charge, no
+flip; the one bite-hold mind control (25N B) was a chase. Reader saved
+buttons and bite timing work, one more reader miss fixed above.
