@@ -15,7 +15,8 @@
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
     lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
-    lady_deathwhisper.py <file> --guide      one line per video guide tactic: pass or FAIL against its rule, the value
+    lady_deathwhisper.py <file> --platform   phase 1: ranged and healers on her platform, what took them off
+    lady_deathwhisper.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule, the value
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -82,6 +83,9 @@ What the generic views miss here:
   38 yd of every live tank, `walk` to a spot nearer them, `blocked` with no clear spot in reach of more tanks
   than where it stands, `yield` while a cleave stand, a Dominate Mind duty or a shade has it. `--adds` names
   the first tank to die with the healers in reach over its last 10 s.
+- **`--platform` reads her platform as the floor behind the pillars** (x -625 or less, y 2198-2225), from
+  15 s so the walk in from the stairs is left out; a bot off it is charged to the `by` of its last `move`
+  record, and a tank counts out of reach over 35 yd from the ring's centre, named by its `ldw.role`.
 - **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
@@ -171,7 +175,7 @@ BLASTS_SHOWN = 4
 KICK = "ldw.kick"
 DEATHCHILL_BOLT = {70594, 72005, 72488, 72489}
 KICK_SPELLS = {1766: "Kick", 6552: "Pummel", 72: "Shield Bash", 47528: "Mind Freeze", 2139: "Counterspell",
-               57994: "Wind Shear"}
+               57994: "Wind Shear", 19244: "Spell Lock", 19647: "Spell Lock"}
 BOLT_FLIGHT_MS = 1500
 PUSH = "ldw.push"
 DOMINATE_DUE = "ldw.dmdue"
@@ -203,9 +207,13 @@ MASTERY_LEAD_MS = 3000
 MASTERY_LATE_MS = 1000
 CORNER_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8)}
 CORNER_PASS_YARDS = 6.0
-PLATFORM_STAND = (-638.0, 2211.4)
-PLATFORM_YARDS = 10.0
+PLATFORM_FRONT_X = -625.0
+PLATFORM_SIDES_Y = (2198.0, 2225.0)
+PLATFORM_FROM_MS = 15000
 PLATFORM_PASS = 0.7
+PLATFORM_STAND = (-641.5, 2211.4)
+PLATFORM_HEAL_REACH = 35.0
+PLATFORM_MOVERS_SHOWN = 5
 FROST_TRAP = 13809
 TRAP_MS = 30000
 TRAP_PASS = 0.6
@@ -1151,6 +1159,27 @@ def show_healers(trace: Trace) -> None:
     print(f"  {HEAL}: {stands or 'never left in'}")
 
 
+def show_platform(trace: Trace) -> None:
+    print("PLATFORM")
+    if not mine(trace):
+        return
+    report = platform_stay(trace)
+    if not report["snaps"]:
+        print(f"  no phase 1 snapshot from {PLATFORM_FROM_MS // 1000} s")
+        return
+    shares = ", ".join(f"{role} {report['on'][role] * 100 // total}%"
+                       for role, total in sorted(report["total"].items()))
+    print(f"  phase 1 from {PLATFORM_FROM_MS // 1000} s, {report['snaps']} snapshots: on her platform {shares}")
+    off = sum(report["off_by"].values())
+    for (role, mover), count in report["off_by"].most_common(PLATFORM_MOVERS_SHOWN):
+        print(f"    off, {role}, last moved by {mover}: {count * 100 // off}% of off snapshots")
+    if report["heal_far"]:
+        print(f"  healers off it with a tank over {PLATFORM_HEAL_REACH:.0f} yd from it: {report['heal_far']} snapshot(s)")
+    for holder, count in report["far"].most_common():
+        print(f"  tank over {PLATFORM_HEAL_REACH:.0f} yd from it, {ROLE} {holder}:"
+              f" {count * 100 // report['snaps']}% of snapshots")
+
+
 def break_ms(trace: Trace) -> int | None:
     return next((start for value, start, _ in phase_steps(trace) if value == "2"), None)
 
@@ -1512,16 +1541,48 @@ def guide_corners(trace: Trace) -> tuple[str, str]:
     return verdict(middle <= CORNER_PASS_YARDS), f"median {middle:.0f} yd over {len(yards)} snapshots"
 
 
-def guide_platform(trace: Trace) -> tuple[str, str]:
+def on_platform(row: list) -> bool:
+    return row[1] <= PLATFORM_FRONT_X and PLATFORM_SIDES_Y[0] <= row[2] <= PLATFORM_SIDES_Y[1]
+
+
+def platform_stay(trace: Trace) -> dict:
     stop = phase_one_end(trace)
-    inside = total = 0
+    moves = collections.defaultdict(list)
+    for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
+        if rec.get("ok"):
+            moves[rec["g"]].append((rec["t"], rec.get("by") or "unnamed"))
+    starts = {guid: [when for when, _ in walks] for guid, walks in moves.items()}
+    roles = holder_spans(trace, ROLE, pull_end(trace))
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    report = {"snaps": 0, "on": collections.Counter(), "total": collections.Counter(),
+              "off_by": collections.Counter(), "far": collections.Counter(), "heal_far": 0}
     for rec in trace.of("snap"):
-        if not 0 <= rec["t"] < stop:
+        if not PLATFORM_FROM_MS <= rec["t"] < stop:
             continue
-        for guid, row in snap_rows(rec).items():
-            if trace.role(guid) in ("ranged", "heal") and row[5] > 0:
-                total += 1
-                inside += math.hypot(row[1] - PLATFORM_STAND[0], row[2] - PLATFORM_STAND[1]) <= PLATFORM_YARDS
+        rows = snap_rows(rec)
+        report["snaps"] += 1
+        far = [guid for guid in tanks if guid in rows and rows[guid][5] > 0 and math.hypot(
+            rows[guid][1] - PLATFORM_STAND[0], rows[guid][2] - PLATFORM_STAND[1]) > PLATFORM_HEAL_REACH]
+        for guid in far:
+            report["far"][role_at(roles.get(guid, []), rec["t"]) or trace.name(guid)] += 1
+        for guid, row in rows.items():
+            role = trace.role(guid)
+            if role not in ("ranged", "heal") or row[5] <= 0:
+                continue
+            report["total"][role] += 1
+            if on_platform(row):
+                report["on"][role] += 1
+                continue
+            last = bisect.bisect_right(starts.get(guid, []), rec["t"]) - 1
+            report["off_by"][(role, moves[guid][last][1] if last >= 0 else "no move")] += 1
+            report["heal_far"] += role == "heal" and bool(far)
+    return report
+
+
+def guide_platform(trace: Trace) -> tuple[str, str]:
+    report = platform_stay(trace)
+    inside = sum(report["on"].values())
+    total = sum(report["total"].values())
     if not total:
         return "n/a", "no phase 1"
     share = inside / total
@@ -1666,7 +1727,8 @@ GUIDE = (
      f"each cast {MASTERY_LEAD_MS // 1000} s before to {MASTERY_LATE_MS // 1000} s after one", guide_mastery),
     ("tanks at platform corners", f"phase 1: side tanks median within {CORNER_PASS_YARDS:.0f} yd", guide_corners),
     ("raid on her platform",
-     f"phase 1: {PLATFORM_PASS:.0%} of ranged and healers within {PLATFORM_YARDS:.0f} yd", guide_platform),
+     f"phase 1 from {PLATFORM_FROM_MS // 1000} s: {PLATFORM_PASS:.0%} of ranged and healers between the pillars,"
+     " behind them", guide_platform),
     ("Frost Trap between corners", f"phase 1: down {TRAP_PASS:.0%} of it", guide_frost_trap),
     ("Deformed Fanatic kited", "kills nobody", guide_deformed),
     ("shades outrun", f"blasts from at most {SHADE_PASS:.0%} of shades", guide_shades),
@@ -1708,6 +1770,8 @@ SECTIONS = (
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("cleave", "Shadow Cleave hits on bystanders, and their ldw.cleave stand then", show_cleave),
     ("healers", "healers within 40 yd of each tank holding adds or her, and the ldw.heal walks", show_healers),
+    ("platform", "phase 1: ranged and healers on her platform, the mover that took them off, tanks out of reach",
+     show_platform),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

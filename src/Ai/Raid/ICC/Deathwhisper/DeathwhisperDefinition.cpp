@@ -14,6 +14,7 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperKite.h"
 #include "DeathwhisperMultipliers.h"
+#include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
 #include "DeathwhisperTargets.h"
@@ -97,6 +98,14 @@ void DefineDeathwhisper(EncounterBuilder& e)
                   {IccLadyDeathwhisperCleaveAction::Name, IccLadyDeathwhisperDodgeAction::Name,
                    IccDarkReckoningAction::Name, IccLadyDeathwhisperDominateMindAction::Name,
                    "reach party member to resurrect"});
+    e.OwnMovement("lady deathwhisper platform hold", Role::Ranged | Role::Heal, &LdwHoldsPlatform,
+                  Family::Attack | Family::ReachHeal,
+                  {IccLadyDeathwhisperPlatformAction::Name, IccLadyDeathwhisperDodgeAction::Name,
+                   IccLadyDeathwhisperCleaveAction::Name, IccLadyDeathwhisperHealerAction::Name,
+                   IccLadyDeathwhisperFrostTrapAction::Name, IccLadyDeathwhisperDominateMindAction::Name,
+                   IccDarkReckoningAction::Name, "reach party member to resurrect"});
+    e.Block("lady deathwhisper platform escapes", Role::Ranged | Role::Heal, &LdwHoldsPlatform,
+            Family::Blink | Family::Disengage);
     e.Block("lady deathwhisper hazard band", Role::Any, &LdwNearHazard,
             Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);

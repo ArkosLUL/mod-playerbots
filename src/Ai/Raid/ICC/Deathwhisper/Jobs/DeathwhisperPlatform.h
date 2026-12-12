@@ -9,10 +9,14 @@
 
 class Player;
 class PlayerbotAI;
+class Unit;
 struct Position;
 
 namespace IccDeathwhisper
 {
+bool LdwOnPlatformDuty(Player* bot);
+bool LdwPlatformReaches(Player* bot, Unit* unit);
+bool LdwHoldsPlatform(PlayerbotAI* botAI);
 bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot);
 Player* LdwFrostTrapHunter(PlayerbotAI* botAI);
 bool LdwFrostTrapDue(PlayerbotAI* botAI);

@@ -59,7 +59,8 @@ constexpr float LDW_ROOM_RADIUS = 70.0f;
 
 inline Position const LDW_DOOR_STANDS[2] = {{-598.0f, 2179.0f, 50.12f}, {-598.0f, 2243.26f, 49.905f}};
 inline Position const LDW_CORNER_STANDS[2] = {{-626.0f, 2194.0f, 51.26f}, {-626.0f, 2228.8f, 51.0f}};
-inline Position const LDW_PLATFORM_STAND(-638.0f, 2211.4f, 51.55f);
+inline Position const LDW_PLATFORM_STAND(-641.5f, 2211.4f, 51.55f);
+constexpr float LDW_PLATFORM_HUNTER_X = -650.0f;
 inline Position const LDW_FROST_TRAP_SPOT(-626.0f, 2211.4f, 51.79f);
 inline Position const LDW_ENTRANCE_SPAWN(-524.248f, 2211.92f, 62.9096f);
 inline Position const LDW_ADHERENT_SPOTS[4] = {{-598.9028f, 2155.005f, 51.0153f},
