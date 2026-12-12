@@ -42,6 +42,7 @@ ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
 FROST = 7408
 PET = CREATURE | 911
+PET2 = CREATURE | 912
 ZOMBIE2 = CREATURE | 912
 ABOMINATION2 = CREATURE | 913
 
@@ -933,6 +934,12 @@ class Guide(unittest.TestCase):
 
     def test_holy_lights_after_the_parked_pet_died_are_left_out(self):
         self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))), {"parked": True, "lights": 1, "pet": 0.0})
+
+    def test_another_pet_alive_keeps_no_light_on_a_dead_parked_pet(self):
+        records = [dict(rec, u=rec["u"] + [row(PET2, 3, 0)]) if rec.get("e") == "snap" and rec["t"] in (10000, 11000)
+                   else rec for rec in self.pet_pull(0.0)]
+        records[-1:-1] = [unit(PET2, 6, "Wolf"), note(20000, SHIV, "vd.pet", f"park {PET2}")]
+        self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 1, "pet": 0.0})
 
     def test_a_melee_bot_meets_its_half_suppressers_from_80_yd(self):
         kept = [rec for rec in pull() if rec.get("e") != "snap"]

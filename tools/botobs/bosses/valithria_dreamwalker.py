@@ -1474,28 +1474,26 @@ def nitro_close(trace: Trace) -> dict:
 
 def pet_heals(trace: Trace) -> dict:
     """While a `vd.pet` hunter parks its pet and the last snapshot before holds that pet alive: bot
-    paladins' Holy Lights on her or the pet, and the share on the pet. A dead hunter writes no note, so
-    its span outlives the pet."""
+    paladins' Holy Lights on her or the pet, and the share on the pet."""
     spans = []
-    pets: set[int] = set()
     for holder in holder_spans(trace, "vd.pet", icc.pull_end(trace)).values():
         for value, start, stop in holder:
             kind, _, pet = value.partition(" ")
             if kind == "park" and pet.isdigit():
-                pets.add(int(pet))
-                spans.append((start, stop))
+                spans.append((start, stop, int(pet)))
+    pets = {pet for _, _, pet in spans}
     snaps = live_snaps(trace)
     times = [when for when, _ in snaps]
 
-    def pet_alive(when: int) -> bool:
+    def parked(when: int) -> bool:
         index = bisect.bisect_right(times, when) - 1
-        return index >= 0 and any(pet in snaps[index][1] and alive(snaps[index][1][pet]) for pet in pets)
+        rows = snaps[index][1] if index >= 0 else {}
+        return any(start <= when < stop and pet in rows and alive(rows[pet]) for start, stop, pet in spans)
 
     her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
     classes = roster_classes(trace)
     lights = [rec for rec in bot_casts(trace, HOLY_LIGHT) if classes.get(rec["s"]) == CLASS_PALADIN
-              and rec.get("tgt") in pets | {her} and any(start <= rec["t"] < stop for start, stop in spans)
-              and pet_alive(rec["t"])]
+              and rec.get("tgt") in pets | {her} and parked(rec["t"])]
     return {"parked": bool(spans), "lights": len(lights),
             "pet": share(sum(rec.get("tgt") in pets for rec in lights), len(lights))}
 
