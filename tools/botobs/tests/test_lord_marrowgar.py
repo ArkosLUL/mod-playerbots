@@ -544,7 +544,7 @@ class Guide(unittest.TestCase):
             "  healer spikes   PASS ",
             "  hunter soaks    PASS ",
             "  deterrence      FAIL ",
-            "  storm covers    FAIL ",
+            "  storm covers    PASS ",
             "  storm wrath     PASS ",
             "  personal saves  FAIL ",
             "  back on spot    PASS "])
@@ -564,7 +564,7 @@ class Guide(unittest.TestCase):
             "healer spikes": "healers 2.5s, others 4.0s",
             "hunter soaks": "1: 1 of 1 with 1 alive; 2: 1 of 1 with 1 alive",
             "deterrence": "1 of 2 soak storms, 1 tick(s) under it",
-            "storm covers": "1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none",
+            "storm covers": "1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none, nothing ready",
             "storm wrath": "1 of 1",
             "personal saves": "1 of 2 cast, 1 offered",
             "back on spot": "worst 3.0 yd over 2"})
@@ -591,10 +591,53 @@ class Guide(unittest.TestCase):
         line = lm.guide_deterrence(load(records))
         self.assertEqual((line.value, line.verdict), ("1 of 1 soak storms, 1 tick(s) under it", lm.PASS))
 
+    def test_deterrence_skips_a_storm_it_was_still_on_cooldown_for(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec.get("sp") == lm.DETERRENCE)]
+        records += [{"t": 47000, "e": "aura", "d": ARROW, "s": ARROW, "sp": lm.DETERRENCE, "dur": 5000, "p": 0},
+                    {"t": 52000, "e": "aura", "d": ARROW, "s": ARROW, "sp": lm.DETERRENCE, "r": 1}]
+        line = lm.guide_deterrence(load(records))
+        self.assertEqual((line.value, line.verdict), ("1 of 1 soak storms, 1 tick(s) under it", lm.PASS))
+
+    def test_deterrence_skips_a_storm_the_hunter_spent_on_a_spike(self):
+        records = guide_pull()
+        records.insert(-1, impale(135500, ARROW, SPIKE + 2))
+        records.insert(-1, impale(137000, ARROW, SPIKE + 2, removed=True))
+        line = lm.guide_deterrence(load(records))
+        self.assertEqual((line.value, line.verdict), ("1 of 1 soak storms, 1 tick(s) under it", lm.PASS))
+
+    def test_storm_covers_fail_a_bare_storm_a_cover_was_ready_for(self):
+        records = guide_pull()
+        records.insert(-1, {"e": "spell", "sp": 31821, "n": "Aura Mastery"})
+        records.insert(-1, {"t": 10000, "e": "cast", "s": LIGHT, "sp": 31821})
+        line = lm.guide_covers(load(records))
+        self.assertEqual((line.value, line.verdict), ("1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none", lm.FAIL))
+
+    def test_storm_covers_fail_a_pull_that_cast_none(self):
+        records = [rec for rec in guide_pull()
+                   if not (rec.get("e") == "cast" and rec.get("sp") in (64205, 64843))]
+        line = lm.guide_covers(load(records))
+        self.assertEqual((line.value, line.verdict), ("1: none; 2: none", lm.FAIL))
+
+    def test_storm_covers_skip_a_bare_storm_the_pull_ended_in(self):
+        records = guide_pull()
+        records.insert(-1, {"e": "spell", "sp": 31821, "n": "Aura Mastery"})
+        records.insert(-1, {"t": 10000, "e": "cast", "s": LIGHT, "sp": 31821})
+        records[-1]["t"] = 145000
+        line = lm.guide_covers(load(records))
+        self.assertEqual((line.value, line.verdict),
+                         ("1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none, the pull ended in it", lm.PASS))
+
     def test_a_personal_save_offered_but_never_cast_does_not_count(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48173)]
         line = lm.guide_personal(load(records))
         self.assertEqual((line.value, line.verdict), ("0 of 2 cast, 1 offered", lm.FAIL))
+
+    def test_a_bot_low_only_on_a_spike_needs_no_personal_save(self):
+        records = guide_pull()
+        records.insert(-1, impale(139500, SHIV, SPIKE + 5))
+        records.insert(-1, impale(141000, SHIV, SPIKE + 5, removed=True))
+        line = lm.guide_personal(load(records))
+        self.assertEqual((line.value, line.verdict), ("1 of 1 cast, 1 offered", lm.PASS))
 
     def test_storm_wrath_fails_a_storm_the_paladin_had_it_ready_for(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 31884)]

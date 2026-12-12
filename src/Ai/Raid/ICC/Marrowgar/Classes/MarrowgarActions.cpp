@@ -97,9 +97,12 @@ bool IccLmWalkAction::WalkTo(Position const& spot, MovementPriority priority)
 
     walkSpot = spot;
     walking = true;
+    if (!MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                false, priority))
+        return false;
+
     walkIssuedMs = now;
-    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
-                  false, priority);
+    return true;
 }
 
 bool IccLmWalkAction::BookedOnWalkSpot()

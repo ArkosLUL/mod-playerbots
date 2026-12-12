@@ -424,3 +424,67 @@ Every warrior main tank had it within 0.04 s at 25h (`71b843665`) and within
 died out of it at 25h (icch20's died in it to the first Bone Slice at 0:10;
 before, 5 of 40 died at 0:06 out of it); 25h B 6 → 8
 clean, A 10, C 9: the 25-man done rule is met.
+
+## Round guide (video guide, baseline `f89dd28f9`)
+
+**Read:** `_guides/text/lord-marrowgar.video.md` with the sheet's phase 1 and
+Bone Storm maps, its review section and the boss's "Outside the guides"
+lines; the older guides where it is silent. Baseline traces on `f89dd28f9`:
+25H `631_162_…743`, `631_163_…752`; 25N `631_247_…187`, `631_255_…222`; 10H
+`631_75_…290`, `631_87_…300`; node coverage on 255, 162 and 87.
+
+**Tactics already as the guide says:** him tanked mid-room, unmoved, pulled
+back after storms; both tanks sharing Bone Slice (our 5 yd split, not a
+frontal cone); melee and casters under him; 6-8 baits at range, hunters
+first; spikes killed at once, a healer's first; the storm stack with anchors
+stepping off the cross; taunt back after the storm.
+
+**Tactics changed** (all difficulties, one code path; Marrowgar files, its
+reader and tests, plus the Marrowgar row of `ICCSeams.cpp`):
+
+1. Storm cover rotation (`DealLmStormCover`, tick): each 6 s window of three
+   ticks from the second tick (25: five, 10: three) dealt 1.5 s ahead to one
+   holder, Divine Sacrifice, Divine Hymn, Tranquility, Aura Mastery (only on
+   a paladin holding Frost Resistance Aura), each once a storm, the late
+   windows first when fewer are ready. Replaces the shared threshold deal,
+   which dealt nothing in any baseline storm.
+2. Personal saves in a storm window for non-tank bots
+   (`GetRaidPersonalDefensive`, `icc lm storm defensive`, `icc.personal`).
+3. Hunters soak: the bait slot order puts the first two baits (hunters) on
+   the ring slots nearest the 60 and 300 anchors (baseline 0 of 2).
+4. Anchor hunters cast Deterrence as he comes within 10 yd and face him
+   (`icc lm anchor deterrence`).
+5. Frost Resistance Aura while a non-tank bot paladin lives (ICC hook
+   `resistSchools`; baseline 0 ticks under it, 0-30% resisted).
+6. Heroism from 5 s with the main tank within 3 yd of its spot, else 15 s
+   (hook `burstWindow`; baseline 3.4-6.2 s, main tank 10-31 yd off).
+7. Review: a healer paladin bot casts Avenging Wrath as the storm aura
+   lands (`icc lm storm wrath`), the guide's healer cooldown the rotation
+   lacked (no healer paladin cast it in the six baseline pulls).
+
+**Answers replaced:** none. No decision set storm covers, soaks, Deterrence,
+Heroism, healer cooldowns or a resistance aura; 28, 49, 50 and 61 stand.
+
+**Dead code removed:** Marrowgar's `GetRaidCover` call (its Anti-Magic Zone
+filter with it) and the lead-in-only cover hold (`RaidHitLeadIn`), both
+replaced by the rotation; `lm.cover` replaces its `icc.cover` deals (the
+reader reads both). Coverage: `icc lm storm cover` never fired (that deal),
+`icc lm tank stance` never (warrior tanks already in stance: a real
+mechanic, kept), `icc lm brake` none in 162 (fires elsewhere, kept).
+
+**Baseline `--guide`** (162, 163 / 247, 255 / 75, 87): heroism FAIL in all
+six; slice shared and slice clear PASS; stack inside FAIL 163 (2 ticks), 75
+(8), 87 (4); baits PASS; frost aura FAIL all (0 ticks under it); spikes PASS
+but 87 (10.1 s); healer spikes PASS; hunter soaks FAIL all (0 of 2); storm
+covers FAIL all (none); deterrence n/a (no hunter soak); storm wrath FAIL
+162, 247 (0 of 2), 87 (0 of 3), n/a without a healer paladin; personal
+saves n/a at 25, FAIL 0 of 2 cast at 10H; back on spot FAIL 247 (8.7 yd),
+255 (8.2).
+
+**Next window's `--guide` should show:** heroism PASS; frost aura PASS with
+resisted up about 10 points; hunter soaks PASS (2 of 2 at 25, 1 at 10);
+deterrence PASS, at most one tick landing under it; storm covers cast in
+every storm with no gap over 2 s from the first cast; storm wrath PASS
+where a healer paladin plays; personal saves PASS
+where anyone drops under 25%; the rest no worse, and no new deaths in storms
+or on the anchors.

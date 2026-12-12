@@ -58,6 +58,26 @@ bool HoldsAnchor(Player* player)
     return state && AnchorOf(*state, player->GetGUID()) != 0;
 }
 
+float StormReach(Player* bot, Creature* boss)
+{
+    float const ax = boss->GetPositionX();
+    float const ay = boss->GetPositionY();
+    float dx = 0.0f;
+    float dy = 0.0f;
+    if (!boss->movespline->Finalized())
+    {
+        G3D::Vector3 const end = boss->movespline->FinalDestination();
+        dx = end.x - ax;
+        dy = end.y - ay;
+    }
+
+    float const px = bot->GetPositionX() - ax;
+    float const py = bot->GetPositionY() - ay;
+    float const lengthSq = dx * dx + dy * dy;
+    float const t = lengthSq > 0.0f ? std::clamp((px * dx + py * dy) / lengthSq, 0.0f, 1.0f) : 0.0f;
+    return std::hypot(px - t * dx, py - t * dy);
+}
+
 bool IsTankDuty(LmState const& state, ObjectGuid guid)
 {
     uint8 const duty = DutyOf(state, guid);
@@ -214,7 +234,7 @@ bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 
     SpellEffectInfo const& effect = tick->Effects[EFFECT_0];
     int32 const perTick = std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0);
-    float const divisor = std::max(std::sqrt(std::max(LM_STORM_RAID_DISTANCE - 9.0f, 0.0f)), 1.0f);
+    float const divisor = std::max(std::sqrt(std::max(StormReach(botAI->GetBot(), boss) - 9.0f, 0.0f)), 1.0f);
 
     hit = RaidPredictedHit();
     hit.startMs = start;
