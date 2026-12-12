@@ -90,7 +90,7 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     st.dutiesRan = true;
     st.dutyMs = now;
     std::vector<Player*> const members = MembersOnMap(bot);
-    AssignTanks(st, members);
+    AssignTanks(st, members, IcecrownHelpers::IsHeroic(bot));
     UpdateScatter(st, members, valanar, now);
 
     Creature* empowered = EmpoweredPrince(bot);
@@ -158,7 +158,7 @@ void TickBpcOpening(PlayerbotAI* botAI, Player* bot)
         st.dutiesRan = true;
         st.dutyMs = now;
         std::vector<Player*> const members = MembersOnMap(bot);
-        AssignTanks(st, members);
+        AssignTanks(st, members, IcecrownHelpers::IsHeroic(bot));
         AssignSlots(st, members, ICC_BPC_VALANAR_SPOT, BPC_PRINCE_VALANAR);
         st.openingReady = st.openingReady || OpeningReady(bot);
     }

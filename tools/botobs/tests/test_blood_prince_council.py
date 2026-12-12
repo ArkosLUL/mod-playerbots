@@ -928,7 +928,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
             "\n"
-            "    tank jobs        pass  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a tank 100%"
+            "    tank jobs        FAIL  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a DPS warrior 0%"
             "  [each >= 80%]\n"
             "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots on their owner within 8 yd of its spot"
             "  [each >= 80% from 0:15.000]\n"
@@ -998,18 +998,31 @@ def at(guid: int, spot: tuple, off: float = 0.0, health: float = 100.0) -> list:
     return [guid, spot[0] + off, spot[1], spot[2], 0.0, health, 0, 0]
 
 
+def jobs_pull(diff: int, taldaram_victim: int, classes: dict | None = None) -> Trace:
+    records = bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
+                             prince(TALDARAM, taldaram_victim)))
+    roster = [{**member, "c": (classes or {}).get(member["g"], member["c"])} for member in records[0]["roster"]]
+    records[0] = {**records[0], "diff": diff, "roster": roster}
+    return load(records)
+
+
 class GuideTankJobs(unittest.TestCase):
-    def test_every_prince_on_a_tank_passes(self):
-        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
-                                    prince(TALDARAM, BULWARK))))
-        self.assertEqual(bpc.guide_tank_jobs(trace), (
+    def test_normal_every_prince_on_a_tank_passes(self):
+        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(1, BULWARK)), (
             True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
 
-    def test_taldaram_on_a_dps_warrior_fails(self):
-        trace = load(bare_pull(snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS),
-                                    prince(TALDARAM, SHIV))))
-        self.assertEqual(bpc.guide_tank_jobs(trace), (
+    def test_normal_taldaram_on_a_dps_warrior_fails(self):
+        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(1, SHIV)), (
             False, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 0%"))
+
+    def test_heroic_taldaram_on_a_dps_warrior_passes(self):
+        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(3, SHIV)), (
+            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a DPS warrior 100%"))
+
+    def test_heroic_without_a_dps_warrior_taldaram_belongs_on_a_tank(self):
+        priests = {guid: "priest" for guid in (VOLLEY, ARCANE, SHIV, MEND)}
+        self.assertEqual(bpc.guide_tank_jobs(jobs_pull(3, BULWARK, priests)), (
+            True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
 
 
 def held(guid: int, spot: tuple, victim: int, off: float = 0.0) -> list:

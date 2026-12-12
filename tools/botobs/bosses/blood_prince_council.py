@@ -34,8 +34,9 @@ What the generic views miss here:
   owner on its own prince), `recover` (its prince is on somebody else), `bomb`, `skull`, `brake` (the
   threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. With one living
-  tank it holds 5 and a DPS bot holds 2 as Keleseth's stand-in. `--tanks`
+  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. On heroic a DPS
+  warrior, fury first, holds 4 and Valanar's tank 1. With one living tank it holds 5 and a DPS bot
+  holds 2 as Keleseth's stand-in. `--tanks`
   also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
   victim's role, `none` while nobody owns the prince.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
@@ -125,10 +126,10 @@ What the generic views miss here:
   Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
-  tank; `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
-  owner holds (Valanar's when it holds both); `stacks` the healers and ranged alive in each phase
-  against its stack spot, or while a Shock Vortex sits within 14.25 yd of it (the bots move off a
-  live one), against their own median;
+  tank (Taldaram on a DPS warrior on heroic when the roster has one); `stair-top tanks` Valanar and
+  Taldaram from 0:15 while on an owner, against the spot that owner holds (Valanar's when it holds
+  both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
+  Shock Vortex sits within 14.25 yd of it (the bots move off a live one), against their own median;
   `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
   deaths before 0:15; `keleseth heals` the holder's last snapshot health before each Empowered Shadow
   Lance under 3 stacks; `hymn on landing` Divine Hymn casts within 5 s after a Kinetic Bomb landing that
@@ -1603,6 +1604,10 @@ def prince_victims(trace: Trace) -> dict[int, list[int]]:
 
 
 def guide_tank_jobs(trace: Trace):
+    warriors = set()
+    if trace.header.get("diff") in HEROIC_DIFFICULTIES:
+        warriors = {member["g"] for member in trace.header.get("roster", [])
+                    if class_name(member.get("c")) == "warrior" and trace.role(member["g"]) in ("melee", "ranged")}
     victims = prince_victims(trace)
     if not victims:
         return None, "no prince sampled with a victim"
@@ -1611,8 +1616,10 @@ def guide_tank_jobs(trace: Trace):
     for bit, name in PRINCES:
         seen = victims.get(bit, [])
         if seen:
-            shares.append(sum(trace.role(guid) == "tank" for guid in seen) / len(seen))
-            parts.append(f"{name} on a tank {shares[-1] * 100:.0f}%")
+            warrior = bit == TALDARAM_BIT and bool(warriors)
+            fits = warriors.__contains__ if warrior else (lambda guid: trace.role(guid) == "tank")
+            shares.append(sum(map(fits, seen)) / len(seen))
+            parts.append(f"{name} on {'a DPS warrior' if warrior else 'a tank'} {shares[-1] * 100:.0f}%")
     return min(shares) >= GUIDE_HOLD_SHARE, ", ".join(parts)
 
 
