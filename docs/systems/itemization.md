@@ -45,8 +45,9 @@ fork replaced and is deliberately not ported: it would block the sim's epic gems
   so `CollectSpellStats` scores nothing for a spell with `TargetCreatureType` set, enchant or item
   proc alike: Giant Slayer, dead outside giants, otherwise takes every melee weapon. Berserking
   (`SpecialSpellFilter`, 59620) is fixed at 200 AP, its 400 AP at the ~50% uptime raid traces show,
-  bounded both ways: below 189 Deathfrost (melee plus spell proc) takes its slots; above ~229
-  (ICC-gear sim weights) unholy death knights drop Fallen Crusader (fixed 75 Strength) for it.
+  bounded both ways: below 189 Deathfrost (melee plus spell proc) takes its slots; above ~204 on
+  sim weights, blood death knights not tanking drop Fallen Crusader (fixed 75 Strength) for it
+  (unholy at ~229).
 - The enchant tie-break in `ApplyEnchantAndGemsNew` is `score > bestScore` (strict), so a
   zero-scoring candidate cannot win a slot by iteration order.
 
