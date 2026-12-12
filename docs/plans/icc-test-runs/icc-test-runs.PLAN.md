@@ -8,9 +8,9 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
-**Window 145, build `f094c7a60`** (2026-12-12): the merged lanes (Rotface r8,
-Deathwhisper r9, Council, Putricide, Valithria, Lich King r10, Saurfang and
-Sindragosa r1) plus an upstream merge; reports and `guide-sum.md` in the
+**Window 145, build `f094c7a60`** (2026-12-12): the merged lanes (Festergut
+r6, Rotface r8, Deathwhisper r9, Blood-Queen, Council, Putricide, Valithria,
+Lich King r10, Saurfang and Sindragosa r1) plus an upstream merge; reports and `guide-sum.md` in the
 session scratchpad `window145/`. Kills (clean per design A, B, C):
 
 | Boss | 25n | 25h |
@@ -29,9 +29,10 @@ session scratchpad `window145/`. Kills (clean per design A, B, C):
 
 Regressions: Putricide 25n Expunged Gas 4.7 to 18.4 deaths a pull since the
 round 10 wall tanking; Council Taldaram's holder holds him 13% of the time
-(Taldaram melee 10.2 a 25h pull). Berserk bosses slipped after the upstream
-merge (Blood-Queen 25n Shroud of Sorrow 1.8 to 7.2 a pull, Festergut 25h 15
-to 9 kills; kill times 1-2% longer). Soulstones (decision 129) were dealt in
+(Taldaram melee 10.2 a 25h pull). Berserk bosses slipped (Blood-Queen 25n
+Shroud of Sorrow 1.8 to 7.2 a pull, Festergut 25h 15 to 9 kills); kills ran
+1-2% longer, Marrowgar's too, the one boss with no round of its own between
+the builds. Soulstones (decision 129) were dealt in
 15 of 30 25h pulls, 13 of 77 carriers, 10 died stoned, 2 passed it on;
 Unbound Plague killed 31 of ~960; the setting is off again. The victim
 blink fired 11 times over 107 rooted mages and warlocks, 5 far mages stayed.
@@ -542,6 +543,24 @@ which rewrote them after those docs were written.
     its stack group when that group's centre is over 20 yd off, and a
     warlock bot teleports to its circle when the circle is 10 yd or more
     nearer that centre; neither onto a hazard.
+131. **Every mechanic in every pull** (2026-12-12): every mechanic the bots
+    skip or botch in any pull is polished until they do it in every pull it
+    applies to, on bosses that pass the done rule too; a round fixes as many
+    as it can root-cause independently, worst first. A boss is polished only
+    when the done rule holds and every `--guide` check passes in every pull
+    it applies to (a check shown wrong is fixed in its reader). Replaces
+    decision 127's "the user picks which passed bosses get rounds".
+132. **Putricide soulstones stay off** (2026-12-12): the setting keeps its
+    default while heroic Putricide wipes before Unbound Plague matters
+    (window 145: 31 of ~960 deaths).
+133. **Upstream merge slowdown research** (2026-12-12): one research lane
+    compares each class's damage between builds `f1cd37a61` and `f094c7a60`
+    to find what in the upstream merge slowed kills 1-2% (brief
+    `g-merge-dps.PLAN.md`).
+134. **Round 11 lanes** (2026-12-12): Putricide and Council first (window
+    145 regressions), then Lich King, Valithria, Deathwhisper, Festergut,
+    Blood-Queen, Rotface, Sindragosa and Marrowgar (decision 131); Saurfang
+    gets a full 30-pull window before a lane.
 
 ## Facts
 
