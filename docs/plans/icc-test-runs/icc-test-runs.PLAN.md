@@ -14,7 +14,8 @@ r13, Rotface r12, Marrowgar r11 plus its floor-edge fix, Festergut r10,
 Saurfang and Sindragosa r5), all 11 bosses at both difficulties; reports in
 the session scratchpad `window150/`. Putricide and Rotface stuck, docs only.
 Round 15 builds decisions 158-170. The user said not to start a window
-after 150 (2026-12-12): no window 151 until they say so.
+or a round 15 lane after 150 (2026-12-12): after its report, nothing more
+until they say so.
 
 **Window 149, build `5d8570dba`** (2026-12-12): round 13 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r13, Deathwhisper r12, Rotface
