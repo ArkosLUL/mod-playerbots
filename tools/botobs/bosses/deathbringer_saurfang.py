@@ -63,7 +63,9 @@ What the generic views miss here:
   counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s, Divine Hymn 8 s)
   from its cast. The Shadowfury, melee beast and rogue stun lines leave out a wave that came under 5 s
   before the end, since its beasts die with him. The Mark plan leaves out a Mark on the plan's own
-  healer (the top one for marks 1 and 3), which goes to another healer.
+  healer (the top one for marks 1 and 3), which goes to another healer. The melee hold line counts melee
+  bots' own casts at a beast before its `dbs.held`, procs and stun or control duty casts left out: `dmg`
+  rows log only damage players take, never a hit on a beast.
 - **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
   whose snapshot target is a non-tank player is loose, and taken once a later snapshot there shows a
   tank. Righteous Defense counts as cast at the beast's victim.
@@ -917,12 +919,13 @@ def guide_melee_hold(trace: Trace) -> tuple[str, str]:
     rows = waves(trace)
     melee = {guid for guid in bot_guids(trace) if trace.roles.get(guid) == "melee"}
     beasts = set(beast_life(trace))
-    stun = holder_spans(trace, STUN, end)
-    early = sum(1 for rec in trace.of("dmg")
-                if rec.get("s") in melee and rec.get("d") in beasts and rec["t"] < held.get(rec["d"], end + 1)
-                and held_at(stun, rec["s"], rec["t"]) != str(rec["d"]))
+    duties = (holder_spans(trace, STUN, end), holder_spans(trace, CONTROL, end))
+    early = sum(1 for rec in trace.of("cast")
+                if not rec.get("tr") and rec.get("s") in melee and rec.get("tgt") in beasts
+                and rec["t"] < held.get(rec["tgt"], end + 1)
+                and all(held_at(spans, rec["s"], rec["t"]) != str(rec["tgt"]) for spans in duties))
     verdict = "pass" if early < max(len(rows), 1) else "FAIL"
-    return verdict, f"{early} melee hit(s) on a beast before it was held, {len(rows)} wave(s)"
+    return verdict, f"{early} melee cast(s) at a beast before it was held, {len(rows)} wave(s)"
 
 
 def guide_beast_hits(trace: Trace) -> tuple[str, str]:
@@ -1152,7 +1155,7 @@ GUIDE = (
     ("paladin bait at the back", "each bot healer paladin on slot 6 or 7, fury on at every wave", guide_bait),
     ("Shadowfury each wave", f"one within {SHADOWFURY_MS // 1000} s of every wave", guide_shadowfury),
     ("a back beast to the melee", "one picked each wave, melee on it", guide_melee_beast),
-    ("melee wait for held beasts", "under one melee hit a wave on a beast not yet stunned or on a tank",
+    ("melee wait for held beasts", "under one melee cast a wave at a beast not yet stunned or on a tank",
      guide_melee_hold),
     ("nobody hit by a beast", "under one hit on a non-tank a wave", guide_beast_hits),
     ("beasts die at once", f"{100 * BEAST_DEATH_PASS:.0f}% within {BEAST_LIFE_MS // 1000} s", guide_beast_deaths),

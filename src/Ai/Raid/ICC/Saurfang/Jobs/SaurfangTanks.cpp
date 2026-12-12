@@ -214,10 +214,13 @@ bool GetDbsBeastTaunt(PlayerbotAI* botAI, DbsBeastTaunt& taunt)
         return false;
 
     bool const main = TauntUsable(bot) && TauntSpareForBeast(botAI, boss);
-    char const* second = main ? nullptr : SecondTauntName(bot);
+    char const* secondName = main ? nullptr : SecondTauntName(bot);
+    uint32 const second = secondName ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", secondName)->Get() : 0;
     if (!main && !second)
         return false;
 
+    EncounterHelpers::SpellReach const reach =
+        second ? EncounterHelpers::GetSpellReach(bot, second) : EncounterHelpers::SpellReach();
     bool const onVictim = second && bot->getClass() == CLASS_PALADIN;
     float bestGap = 0.0f;
     for (Creature* beast : loose)
@@ -225,7 +228,9 @@ bool GetDbsBeastTaunt(PlayerbotAI* botAI, DbsBeastTaunt& taunt)
         Player* victim = LooseVictim(beast);
         Unit* target = onVictim ? static_cast<Unit*>(victim) : beast;
         bool const reached = main ? bot->GetExactDist2d(beast) <= TAUNT_RANGE
-                                  : (!onVictim || boss->GetVictim() != victim) && botAI->CanCastSpell(second, target);
+                                  : (!onVictim || boss->GetVictim() != victim) &&
+                                        EncounterHelpers::IsInSpellReach(bot, target, reach) &&
+                                        botAI->CanCastSpell(second, target);
         if (!reached)
             continue;
 

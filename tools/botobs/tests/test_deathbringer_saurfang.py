@@ -297,7 +297,7 @@ class GuidePull(unittest.TestCase):
             "    Shadowfury each wave       pass  [one within 5 s of every wave] 1/1 waves\n"
             "    a back beast to the melee  pass  [one picked each wave, melee on it] "
             "1/1 waves, 1 melee bot(s) on it for 0:02.000 in all\n"
-            "    melee wait for held beasts n/a   [under one melee hit a wave on a beast not yet stunned or on a "
+            "    melee wait for held beasts n/a   [under one melee cast a wave at a beast not yet stunned or on a "
             "tank] dbs.held never written\n"
             "    nobody hit by a beast      FAIL  [under one hit on a non-tank a wave] "
             "1 on non-tanks, 1 on tanks, 1 wave(s)\n"
@@ -428,16 +428,20 @@ class GuidePull(unittest.TestCase):
                          ("FAIL", "1 Mend, 2 Aegis, 3 Mend (own); beacon on 1"))
 
     def test_melee_wait_for_a_held_beast_but_the_stun_rogue(self):
-        def judged(held: int) -> tuple[str, str]:
+        def judged(held: int, *extra: dict) -> tuple[str, str]:
             records = guide_pull()
             return dbs.guide_melee_hold(load(records[:-1] + [
                 note(held, BEAST_B, dbs.HELD, 1),
-                {"t": 31200, "e": "dmg", "s": SHIV, "d": BEAST_B, "sp": 0, "a": 2000},
-                {"t": 31300, "e": "dmg", "s": SHIV, "d": BEAST_A, "sp": 0, "a": 2000},
+                {"t": 31200, "e": "cast", "s": SHIV, "sp": 1752, "tgt": BEAST_B},
+                {"t": 31250, "e": "cast", "s": SHIV, "sp": 8680, "tgt": BEAST_B, "tr": 1},
+                {"t": 31300, "e": "cast", "s": SHIV, "sp": 1752, "tgt": BEAST_A},
+                *extra,
                 records[-1]]))
 
-        self.assertEqual(judged(32000), ("FAIL", "1 melee hit(s) on a beast before it was held, 1 wave(s)"))
-        self.assertEqual(judged(31000), ("pass", "0 melee hit(s) on a beast before it was held, 1 wave(s)"))
+        self.assertEqual(judged(32000), ("FAIL", "1 melee cast(s) at a beast before it was held, 1 wave(s)"))
+        self.assertEqual(judged(31000), ("pass", "0 melee cast(s) at a beast before it was held, 1 wave(s)"))
+        self.assertEqual(judged(32000, note(31100, SHIV, dbs.CONTROL, BEAST_B)),
+                         ("pass", "0 melee cast(s) at a beast before it was held, 1 wave(s)"))
 
     def test_a_wave_in_the_last_5_s_is_not_judged(self):
         late = (1 << 32) | 9004

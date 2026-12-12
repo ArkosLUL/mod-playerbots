@@ -175,9 +175,11 @@ icch6 the bait paladin on its own Mark (5:04); icch7 a melee at 0:00.
 the nearest within 32 yd, melee only on held beasts), `SaurfangTanks.h/.cpp`,
 `SaurfangActions.cpp`, `SaurfangTriggers.cpp` (`GetDbsBeastTaunt`: swap
 reserve always, else Righteous Defense on the victim, Death Grip or Mocking
-Blow, reach by `CanCastSpell`), `SaurfangMarks.cpp` (reach 40 / Beacon 60
-with sight, never its own Mark, direct heals within 40). Reader: the rules
-above, a `melee wait for held beasts` guide line, `--taunts`; five tests.
+Blow, reach by `IsInSpellReach`, since `CanCastSpell` passes an
+out-of-range target), `SaurfangMarks.cpp` (reach 40 / Beacon 60 with sight,
+never its own Mark, direct heals within 40). Reader: the rules above, a
+`melee wait for held beasts` guide line read off melee casts (`dmg` rows log
+only damage players take), `--taunts`; five tests.
 Shared code: none.
 
 **Next window should show** (25N and 25H, every pool):

@@ -22,7 +22,7 @@ struct DbsBeastTaunt
 {
     Unit* beast = nullptr;
     Unit* target = nullptr;
-    char const* second = nullptr;
+    uint32 second = 0;
 };
 
 bool RuneYields(Player* bot, Creature* boss);
