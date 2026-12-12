@@ -150,8 +150,8 @@ design, then the 10N (passed on `42a171ef9`) and 10H checks.
 **Open questions:**
 
 1. and 2. Answered as plan decisions 155 and 156, built r14.
-3. Ground bite hold (r13, queued to the user, unanswered): the guide's
-   ground hold (`bql.bitehold` `2`) keeps the 1:15 pair from biting until
+3. Ground bite hold (r13; answered: plan decision 160, (b), to build): the
+   guide's ground hold (`bql.bitehold` `2`) keeps the 1:15 pair from biting until
    its next Frenzy misses the first air spread, about 2% of her health by
    Berserk; every 25N wipe on `5d8570dba` missed by 2.1-3.3%. It bought: at
    the first Whirl, splash hits on bite pairs fell from 53 (25N) and 77
