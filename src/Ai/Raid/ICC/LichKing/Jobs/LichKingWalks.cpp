@@ -263,13 +263,22 @@ bool WalkOf(PlayerbotAI* botAI, std::initializer_list<LateWalkKind> kinds, Posit
 }
 }
 
-void UpdateQuake(LkState& st, Creature* boss)
+void UpdateQuake(LkState& st, Creature* boss, uint32 now)
 {
     bool const passive = boss->HasReactState(REACT_PASSIVE);
     if (!IsWinter(st.phase) || !passive)
+    {
         st.quake = false;
-    else if (boss->FindCurrentSpellBySpellId(SPELL_QUAKE))
-        st.quake = true;
+        return;
+    }
+
+    Spell* cast = boss->FindCurrentSpellBySpellId(SPELL_QUAKE);
+    if (!cast || st.quake)
+        return;
+
+    st.quake = true;
+    st.quakeMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - cast->GetCastTimeRemaining()));
+    st.quakeSecond = st.phase == IccLichKingPhaseId::Winter2;
 }
 
 void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now)

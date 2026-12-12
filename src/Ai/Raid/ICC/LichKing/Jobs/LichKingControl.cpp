@@ -91,14 +91,16 @@ bool StunLands(Unit* target, SpellInfo const* info)
            target->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) < DIMINISHING_LEVEL_IMMUNE;
 }
 
-uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell const& entry, bool stun, bool now)
+uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell const& entry, bool stun, bool now,
+                    bool instant)
 {
     if (entry.cls && entry.cls != member->getClass())
         return 0;
 
     uint32 const spellId = SpellIdOf(ai, entry.name);
     SpellInfo const* info = KnownReady(member, spellId);
-    if (!info || (stun && !StunLands(target, info)) || (!stun && target->IsImmunedToSpell(info)) ||
+    if (!info || (instant && info->Speed > 0.0f) || (stun && !StunLands(target, info)) ||
+        (!stun && target->IsImmunedToSpell(info)) ||
         (info->NeedsComboPoints() && !member->GetComboPoints(target)) ||
         !InReach(member, target, info, entry.frontal) || !member->IsWithinLOSInMap(target) ||
         (now && !ai->CanCastSpell(spellId, target)))
@@ -130,17 +132,17 @@ uint32 ReadyGnaw(Player* member, Unit* target)
     return SPELL_GNAW;
 }
 
-uint32 ReadyStun(Player* member, Unit* target, bool now, bool intimidation)
+uint32 ReadyStun(Player* member, Unit* target, bool now, bool chain)
 {
     PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
     if (!ai || !member->IsAlive() || !target->IsAlive())
         return 0;
 
     for (ControlSpell const& entry : STUN_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, true, now))
+        if (uint32 const spellId = ReadyControl(ai, member, target, entry, true, now, !chain))
             return spellId;
 
-    if (intimidation && member->getClass() == CLASS_HUNTER)
+    if (chain && member->getClass() == CLASS_HUNTER)
         return ReadyIntimidation(ai, member, target, now);
 
     if (member->getClass() == CLASS_DEATH_KNIGHT)
@@ -392,7 +394,7 @@ uint32 LkReadySlow(Player* member, Unit* target)
         return 0;
 
     for (ControlSpell const& entry : SLOW_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, false, true))
+        if (uint32 const spellId = ReadyControl(ai, member, target, entry, false, true, false))
             return spellId;
 
     return 0;
@@ -447,7 +449,8 @@ Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!add || StunRemainingMs(add) >= STUN_NEXT_MS)
         return nullptr;
 
-    spellId = LkReadyStun(bot, add);
+    uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
+    spellId = ReadyStun(bot, add, true, !add->FindCurrentSpellBySpellId(enrage));
     return spellId ? add : nullptr;
 }
 }

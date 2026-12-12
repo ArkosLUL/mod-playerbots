@@ -199,6 +199,8 @@ struct LkState
     bool tenNormal = false;
     bool ringStandable = true;
     bool quake = false;
+    uint32 quakeMs = 0;
+    bool quakeSecond = false;
 
     ObjectGuid holder;
     ObjectGuid freeTank;
@@ -303,6 +305,7 @@ struct LateBot
     bool defileSpread = false;
     Position defileSpot;
     uint32 defileBlockedMs = 0;
+    Position preSpreadSpot;
 
     ObjectGuid puddle;
     bool puddleValid = false;
@@ -377,6 +380,11 @@ struct LateState
     bool defileActive = false;
     bool defileRunValid = false;
     Position defileRunSpot;
+    uint32 quakeMs = 0;
+    uint32 defileDueMs = 0;
+    uint32 valkyrDueMs = 0;
+    bool defileOnReturn = false;
+    bool preSpread = false;
 
     std::vector<ObjectGuid> carriers;
     bool push = false;

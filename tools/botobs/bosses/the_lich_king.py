@@ -47,7 +47,8 @@ What the generic views miss here:
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
-  each bot did about it, `spread` a bot leaving the stack for it. `lk.vile` `sacrifice` is the paladin
+  each bot did about it, `spread` a bot leaving the stack for it, `prespread` the same walk in the 3 s
+  before a cast is due. `lk.vile` `sacrifice` is the paladin
   picked for Divine Sacrifice.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank.
@@ -87,9 +88,9 @@ What the generic views miss here:
   one's shield window before each Infest, and the shields priests cast on members inside it.
   `--summary` prints it.
 - **`--guide` measures each video guide tactic off casts, auras and snapshots**, never off the probes
-  that order it: each Enrage cut short in its 1 s cast (the Shambling's snapshot cast ends before 850 ms,
-  it still alive), else Tranquilized or stunned while it lasts, gone, or open; each Soul Reaper on a
-  member followed within 3 s by his target on another `lk.tank` tank, and an external (Pain
+  that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
+  its cast time is up, it still alive), else Tranquilized or stunned while it lasts, gone, or open;
+  each Soul Reaper on a member followed within 3 s by his target on another `lk.tank` tank, and an external (Pain
   Suppression, Hand of Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
@@ -182,6 +183,7 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 DEFILE_CAST_MS = 2000
 # the duty tick that notes a run can trail the cast's end
 DEFILE_TAIL_MS = 1000
+PRESPREAD_LOOK_MS = 6000
 
 DRUDGE_GHOUL = 37695
 SHAMBLING_HORROR = 37698
@@ -232,7 +234,6 @@ LK_CENTRE = (503.63, -2124.66)
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 ENRAGE_CAST_MS = 1000
-ENRAGE_STOPPED_MS = 850
 ENRAGE_MS = 5000
 ENRAGE_TEN_NORMAL_MS = 6000
 ENRAGE_GONE_MS = 1500
@@ -1347,7 +1348,8 @@ def show_valkyrs(trace: Trace) -> None:
 
 def defile_rows(trace: Trace) -> list[dict]:
     """Per lk.defile cast: `t`, `target`, `steps`, the target's lk.defilerun rules until the cast lands,
-    and `cleared`, the other bots that noted `clear` then."""
+    `cleared`, the other bots that noted `clear` then, and `prespread`, how many noted `prespread` in
+    the PRESPREAD_LOOK_MS before it."""
     rows = []
     for rec in sorted(notes(trace, "lk.defile"), key=lambda rec: rec["t"]):
         start = rec["t"]
@@ -1355,8 +1357,10 @@ def defile_rows(trace: Trace) -> list[dict]:
         runs = notes_inside(trace, "lk.defilerun", start, start + DEFILE_CAST_MS + DEFILE_TAIL_MS)
         cleared = [guid for guid, values in runs.items()
                    if guid != target and any(rule_of(value) == "clear" for value in values)]
+        before = notes_inside(trace, "lk.defilerun", start - PRESPREAD_LOOK_MS, start)
+        prespread = sum(1 for values in before.values() if any(rule_of(value) == "prespread" for value in values))
         rows.append({"t": start, "target": target, "steps": [rule_of(value) for value in runs.get(target, [])],
-                     "cleared": sorted(cleared, key=trace.name)})
+                     "cleared": sorted(cleared, key=trace.name), "prespread": prespread})
     return rows
 
 
@@ -1365,11 +1369,12 @@ def show_defile(trace: Trace) -> None:
         return
     rows = defile_rows(trace)
     if rows:
-        print(f"  {len(rows)} Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it")
+        print(f"  {len(rows)} Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it, "
+              "the bots that spread before it")
         for row in rows:
             cleared = ", ".join(icc.who(trace, guid) for guid in row["cleared"]) or "nobody"
             print(f"    {clock(row['t']):>9}  {icc.who(trace, row['target'])}  "
-                  f"{' -> '.join(row['steps']) or 'no run'}  cleared {cleared}")
+                  f"{' -> '.join(row['steps']) or 'no run'}  cleared {cleared}  prespread {row['prespread']}")
     else:
         print("  lk.defile never noted a cast")
     puddles = collections.Counter({guid: rules["puddle"] for guid, (rules, _) in duties(trace, "lk.defilerun").items()
@@ -1500,7 +1505,7 @@ def enrage_rows(trace: Trace) -> list[dict]:
         unit, start = rec.get("s"), rec["t"]
         end = start + (rec.get("ct") or ENRAGE_CAST_MS)
         stop = next((when for when, spell in casting.get(unit, []) if when > start and spell != rec["sp"]), None)
-        stopped = stop is not None and stop - start < ENRAGE_STOPPED_MS and seen.get(unit, 0) > stop
+        stopped = stop is not None and stop < end and seen.get(unit, 0) > stop
         shot = next((when for when, target in shots
                      if target == unit and start <= when <= end + lasting + ENRAGE_SHOT_SLACK_MS), None)
         stunned = any(target == unit and end <= when <= end + lasting for when, target in stuns)

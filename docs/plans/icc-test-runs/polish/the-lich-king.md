@@ -18,7 +18,7 @@ Older rounds: `history/the-lich-king.md`.
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
-**Fight model** (builds `71cd04ca2` to `f094c7a60`):
+**Fight model** (builds `71cd04ca2` to `f6aff54e5`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (160°, 24)
   8.4 yd from him. Ghouls spawn beside him (155-205°, 20-24 yd) at 10 s then
@@ -30,59 +30,70 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   before it enters the first winter with no Shambling (11 of 30 at 25n on
   `f094c7a60`).
 - Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. At 25h
-  the raid never leaves phase one (median wipe 2:24, him at 90%).
+  the raid never leaves phase one (median wipe 2:28, him at 90%).
 - A Shambling's swing on a non-tank is 30-78k and kills in under half a
   second. Its Shockwave (every 20-25 s, 1.25 s cast) goes at its victim from
   wherever it stands and hits the cone plus anyone within 2 yd of its centre;
   a victim change mid-cast turns the cone. A stun cancels its 1 s Enrage
-  cast. At AT a Shambling stands within reach of the holder's Thunder Clap,
-  Swipe and Shockwave and of a Challenging Shout aimed at it, which also takes
-  him (10 yd plus his 5.5 yd reach).
+  cast; a completed cast first shows gone in the snapshots at 1,014 ms or
+  later. Holy Wrath travels 20 yd/s, so it lands late in the cast. At AT a
+  Shambling stands within reach of the holder's Thunder Clap, Swipe and
+  Shockwave and of a Challenging Shout aimed at it, which also takes him (10
+  yd plus his 5.5 yd reach); r11 holds both.
 - Misdirection and Tricks of the Trade go only onto the holder while the
   caster's pick is him (r8).
 - Infest lands at about 0:07, 0:30, 0:52, 1:15 and 1:38 in phase one, at 25h
   for 14.0k a member, half a non-tank's 26-34k, its ticks then kill cloth in
   about 5 s. Group heals clear it: with four healers alive 1.3% of members
   hit died per phase two Infest at 25n on `f1cd37a61`, 25.5% once r10's split
-  heals replaced them.
+  heals replaced them. r11 brought group heals in 25n phase two back from
+  10.0 to 16.7 a minute, with no fewer Infest deaths.
 - `lk.line` leaks: pets, Death and Decay, Starfall and procs took him up to 2%
-  (0.05% a second) while it held on `f094c7a60`.
+  (0.05% a second) while it held on `f094c7a60`; r11 cut non-member casts on
+  him under it at 25n from 1,169 to 531.
 - At 25n each winter a Raging Spirit (2.66M) spawns every 20 s; DPS wait until
   it has stood 3 s at a tank (r6); a killed one lives a median 36-40 s. Soul
   Shriek turns on the raid wherever a spirit tank walks through its spirit.
+- Defile: 38 s after each Quake (38.5-38.7 behind Infest's cast), then every
+  32.5 s; a Val'kyr wave (20 s after the first Quake, then every 45 s,
+  drifting about 0.05 s a cycle) within 5 s of it moves one of them 5 s past
+  the other (boss script's Defile and Val'kyr events). Heroic Harvest Souls
+  cancels it; the return recasts it at once.
 - The second winter: the ring is down until its cast, so the winter stands
   hold at 42 yd, inside Remorseless Winter's 45 yd (108 deaths at 25n on
   `f1cd37a61`). Nitro Boosts can't fix it.
 - Tanks enter Bear Form or Defensive Stance only at the pull (20 of 30 25h
   pulls at 0:00-0:04); a druid at AT died to one hit at 0:01.5 (iccn8).
 
-**Compositions on `f094c7a60`** (10 pulls each, all wipes, 0 clean):
+**Compositions on `f6aff54e5`** (10 pulls each, all wipes, 0 clean):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase two 10, best 63% | phase one only, best 88% |
-| B | phase two 8, best 64% | phase one only, best 89% |
-| C | phase two 10, winter2 1, best 39% | phase one only, best 87% |
+| A | phase two 10, best 51% | phase one only, best 86% |
+| B | phase two 9, best 46% | phase one only, best 87% |
+| C | phase two 10, best 57% | phase one only, best 87% |
 
-25n deaths: Soul Shriek 209, his melee 171, Infest 169, Raging Spirit melee
-157, Shockwave 101, Shambling melee 52; median pull 5:14 (9:57 on
-`f1cd37a61`). 25h: Shambling melee 241, his melee 213, Shockwave 199, Infest
-177, ghoul melee 143.
+25n deaths: Soul Shriek 240, Infest 212, his melee 199, Raging Spirit melee
+134, Shockwave 56, Shambling melee 36, Ice Burst 30; median wipe 5:25 (5:14
+on `f094c7a60`), phase two held a median 50 s (38.9; 274.5 on `f1cd37a61`).
+25h: Shambling melee 305, his melee 178, Infest 174, Shockwave 164, ghoul
+melee 151.
 
-**Open failures**, ranked by pulls missed on `f094c7a60` (r11 targets
-1-4):
+**Open failures**, ranked by pulls missed on `f6aff54e5` (r12 targets 2
+and 6):
 
-1. Shamblings on the holder: `holder adds` fails 12 of 30 at 25n (3 on
-   `f1cd37a61`) and 14 at 25h; `add tank` 15 of 30 and 25 of 30.
-2. `defile spread` 14 of 14: the spread starts at the 2 s cast, members
-   still 2.7-4.0 yd apart at the landing (question 2).
-3. `winter adds` 16 of 29 at 25n (0 on `f1cd37a61`).
-4. Infest in phase two at 25n and phase one at 25h (above).
-5. `enrage` open: 13 of 30 at 25n, 19 at 25h; 8 at 25n open in a winter or
-   phase two, where the stun duties don't run.
-6. `edge casters` 16 of 20; `ghouls` 20 of 30 at 25h; `healer split` 3 and
-   10 of 30 (not root-caused).
-7. Tank form at the pull (fight model).
+1. `add tank` 7 of 30 at 25n, 24 at 25h (Shockwave 164, Shambling melee 305
+   at 25h); not root-caused.
+2. `enrage` open: 8 of 30 at 25n, 20 at 25h (Round 12).
+3. `edge casters` 23 of 27; not root-caused.
+4. `ghouls` 21 of 30 at 25h.
+5. `valkyr split` 12 of 23.
+6. `defile spread` 11 of 19: the spread starts at the 2 s cast (decision
+   146).
+7. `healer split` 3 and 8 of 30; Infest deaths at both (fight model).
+8. `winter adds` 9 of 29; `valkyr drops` 8 of 29, `valkyr drag` 8 of 27;
+   `holder adds` 3 and 5 of 30; `reaper cover` 7 of 14.
+9. Tank form at the pull (fight model).
 
 **Fixes in place:**
 
@@ -94,7 +105,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   Works at 25n and for 25h's first Shambling.
 - r3 (decision 11): DPS kill each held Shambling; a per-Shambling threat
   brake; every non-holder off him at 72% while a Shambling lives. Works at
-  25n until r10; at 25h kills stay rare.
+  25n; at 25h kills stay rare.
 - r4: a Shambling is killable only once held at its tank; melee step out of
   its 2 yd boundary. Works.
 - r5: winter healers first in the tank cluster; DPS brake on held Raging
@@ -108,9 +119,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 - guide (decision 62): Enrage stuns and Tranquilize, reaper swap and
   external, a raid cooldown per Infest, a non-paladin holder, the Val'kyr
   split and 41% push, phase three 32 yd out, lust again in phase three. On
-  `f094c7a60`: infest cover 59/60, tanks 60/60, reaper swap 10/11, reaper
-  cover 8/12, valkyr split 9/18, valkyr drops 22/28; enrage fell from 28/30
-  to 17/30 at 25n with r10's Shambling flips.
+  `f6aff54e5`: infest cover 59/60, tanks and lust 60/60, reaper swap 9/11,
+  reaper cover 7/14, valkyr split 11/23, valkyr drops 21/29.
 - r10 (decisions 86, 87, 88, 91, 92, 95, 96, 97, 114, 123), verdict on
   `f094c7a60` (A/B/C; before, `f1cd37a61` re-read): soulstones 60/60,
   nitro 60/60, works; valkyr drag 5/7, 5/6, 4/7 (3/30), works; edge casters
@@ -118,10 +128,20 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
   5/10, 7/10, 8/10, partial and costs Infest deaths (r11); ghouls 25h 4/10,
   3/10, 3/10 (8/30), no change; add tank 25n 6/10, 2/10, 7/10 (30/30), 25h
   3/10, 0/10, 2/10 (11/30), regressed (r11); defile spread 0/7, 0/3, 0/4
-  (6/24), fails. Edge walk, push and sacrifice too rarely reached to judge.
+  (6/24), fails (r12).
 - r11: AoE taunts never with him in reach; the holder's area damage held near
   a Shambling it may pull; braked bots' pets moved off; raid healers yield to
-  group heals; see Round 11. Verdict pending.
+  group heals. Verdict on `f6aff54e5` (A/B/C; before, `f094c7a60`): area
+  taunts with him within 15.5 yd 0 at both (22, 13), phase one holder swaps
+  20 at 25n (55) and 12 at 25h (37); holder adds 25n 10/10, 8/10, 9/10
+  (18/30), 25h 10/10, 8/10, 7/10 (16/30), works, so AT stays beside him
+  (question 3 closed); add tank 25n 8/10, 6/10, 9/10 (15/30), works, 25h
+  1/10, 2/10, 3/10 (5/30), no change; winter adds 8/10, 5/9, 7/10 (13/29),
+  partial; healer split 27/30 and 22/30 (27, 20) with group heals back,
+  works, but Infest deaths 212 and 174 (169, 177), no change.
+- r12: Defile pre-spread (decision 146); only instant stuns on an Enrage
+  cast, the duties rerun on its first sighting; see Round 12. Verdict
+  pending.
 
 **Ideas tried and rejected:**
 
@@ -142,99 +162,84 @@ the add tank holds it, him above 70% while one lives (11), phase two's
 leftover spirits held 12+ yd north of the spare tank's spot (33), Infest
 shields in phase one (47), five healers at 25 (61), the video guides folded
 in (62), every difficulty and size unless heroic only (30); r10's set: 86,
-87, 88, 91, 92, 95, 96, 97, 114, 123; kept as they are: 90 (no Anesthetic
-Poison), 93 (no Infernal), 94 (Vile Spirits extras wait), 119 (loose centre
-stack, 13 spots 6 yd apart). Every mechanic is polished until bots do it in
-every pull, not some.
+87, 88, 91, 92, 95, 96, 97, 114, 123; the Defile pre-spread 3 s before it is
+due (146); kept as they are: 90 (no Anesthetic Poison), 93 (no Infernal), 94
+(Vile Spirits extras wait), 119 (loose centre stack, 13 spots 6 yd apart).
+Every mechanic is polished until bots do it in every pull, not some.
 
 **Open questions** (recommendation after each):
 
 1. The second winter (108 Remorseless Winter deaths at 25n on
-   `f1cd37a61`): reached once on `f094c7a60`. Recommended: defer until phase
-   two holds again.
-2. Answered (plan decision 146): walk to the spread spots 3 s before each
-   Defile is due (the core casts it 38 s into the phase, then 32.5 s after
-   the last, later when another cast pushes it), back to the stack after its
-   landing.
-3. AT beside him (decision 92): if r11 leaves `holder adds` failing, move AT
-   out of the holder's area reach, 14 yd or more from his spot, on the same
-   bearing. Recommended: wait one window.
+   `f1cd37a61`): reached in no pull on `f6aff54e5`. Recommended: defer until
+   phase two holds again.
 
-**Watch next** (the window after r11), `--guide` per pull:
+**Watch next** (the window after r12), `--guide` per pull:
 
-- `holder adds` 0 at 25n and 25h; `--tanks` no Challenging Shout or Roar
-  with him within 15.5 yd (22 of 23 at 25n, 13 of 14 at 25h), phase one
-  holder swaps to the free tank near 0 (55 at 25n, 37 at 25h); `add tank`
-  back to 30/30 at 25n.
-- `winter adds` 0 at 25n; `--shamblings` no pet casts on him under `lk.line`
-  (about 1,100 on `f094c7a60`).
-- `--infest`: deaths per phase two Infest hit back near `f1cd37a61` (1-5%
-  with three or four healers); Chain Heal, Circle and Prayer of Healing back
-  in the healers' mix; `healer split` must not drop.
-- `enrage` back to 28/30 at 25n; phase two held as long as on `f1cd37a61`
-  (median 274.5 s against 38.9 s).
-- Cost: the holder's threat on him (more brake trips), Thunder Clap's slow on
-  him less often, Infest deaths at 25h phase one.
+- `--defile`: `prespread` on most bots before every cast, none on the tanks,
+  edge casters, chasers, soaker or trapper; `defile spread` up from 8/19
+  toward every landing, with no more Defile hits.
+- `enrage` up from 22/30 at 25n and 10/30 at 25h, with no Holy Wrath called
+  on an Enrage cast and `lk.stun` noted sooner after the cast start (0.2-0.5
+  s on `f6aff54e5`).
+- Cost: damage lost to the 3 s walk (phase two length, him at 40%), Infest
+  deaths in phase two (group heals reach fewer while spread), stun cooldowns
+  spent on casts (heroic Frenzy chains).
 
-## Round 11 (build `f094c7a60`)
+## Round 12 (build `f6aff54e5`)
 
-**Read:** `w145-the-lich-king-25n-job5.md` and `w145-the-lich-king-25h-job6.md`
-(30 pulls each, all wipes), `--guide` on all 60 traces and on the 60 of
-`f1cd37a61`, `--phases`, `--shamblings` and scratch reads: Shambling victims
-by tank role, AoE taunts against his distance, role swaps, `lk.line` spans
-with his health, casts on him under the line, deaths per Infest hit by
-healers alive.
+**Read:** `w147-the-lich-king-25n-job5.md` and `w147-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces, `--tanks`, `--adds`,
+`--shamblings`, `--infest`, `--defile` and 25n `--phases`, and scratch reads:
+Enrage casts against the Shambling snapshots and stun casts (stop time,
+stunners, call to cast), Defile and Val'kyr cast times from the Quake, group
+heals a minute by phase and casts on him under `lk.line`, both against
+`f094c7a60`.
 
-**Deaths by mechanic:** 25n Soul Shriek 209, his melee 171, Infest 169,
-spirit melee 157, Shockwave 101, Shambling melee 52; by phase against
-`f1cd37a61`: phase one 7 → 95 (Shockwave 52), the first winter 98 → 243,
-phase two 586, held a median 38.9 s (274.5). 25h Shambling melee 241, his
-melee 213, Shockwave 199, Infest 177, ghoul melee 143, all in phase one.
+**Deaths by mechanic:** 25n Soul Shriek 240, Infest 212, his melee 199,
+spirit melee 134, Shockwave 56, Shambling melee 36, Ice Burst 30; phase two
+held a median 50 s. 25h Shambling melee 305, his melee 178, Infest 174,
+Shockwave 164, ghoul melee 151, all in phase one.
 
 **Failures and causes:**
 
-- Shamblings on the holder: their time on the holder at 25n went from 10.8 s
-  to 155.4 s over 30 pulls; phase one role swaps with both tanks alive 1 →
-  53 (25h 45 → 51). Of 23 Challenging Shouts and Roars at 25n, 22 had him
-  within 15.5 yd and 18 role swaps came right after one (iccn2 0:50.650: the
-  free tank's shout took him, `lk.tank` flipped, the old holder taunted the
-  add back). `AoeTauntSpell` (`Jobs/LichKingTanks.cpp`) checked only the
-  spell. 20 Shamblings turned from the free tank onto the holder, most after a
-  holder Thunder Clap, Swipe (Bear) or Shockwave, the add 9.4-10.7 yd off at
-  AT: the splash multiplier let every tank through
-  (`Classes/LichKingMultipliers.cpp:81`).
-- Shamblings into the first winter: under `lk.line` non-holders still hit him
-  (25n: about 1,100 pet casts, Shadow Bite 318, Frostbolt 253; Death and
-  Decay 111, Starfall 50): `IccLichKingBrakeStopAction` stopped the bot, never
-  its pets. Lines lasted 1-83 s from 70.3-72% down to 70%.
-- Infest: deaths per hit with four healers alive, 25n phase two 1.3% → 25.5%,
-  three 3.5% → 18.8%; 25h phase one four 21.3% → 29.0%. The split heal node
-  (`LichKingDefinition.cpp:77`, ACTION_RAID + 1.5) casts single-target heals
-  ahead of the engine's Chain Heal, Circle and Prayer of Healing, and under
-  five healers nobody keeps the engine.
-- Enrage open (25n 3 → 14 in phase one) follows the flips above.
+- Enrage: the reader called a cast stopped only when the Shambling showed no
+  cast by 850 ms, but a completed cast first shows none at 1,014 ms or later,
+  and a stun landing 0.8-1.0 s in still cut 6 of 14 casts (0.5-0.8 s: 42 of
+  50). Read as "no cast before its cast time ends", `enrage` passes 22/30 at
+  25n (A 7, B 7, C 8) and 10/30 at 25h (2, 4, 4), not 17 and 6. Of the 41
+  phase one Enrages still open: about 11 had only Holy Wrath called (20
+  yd/s travel; a lone one cast at 264-398 ms mostly missed, with another
+  stunner it held only under 450 ms); about 12 had no stun call, mostly 25h
+  Shamblings loose on non-tanks with no stunner in reach; the rest were
+  called 0.2-0.5 s in (200 ms scan, then the 250 ms duty pass) and landed at
+  0.70-0.97 s or missed, or a paladin tank's Hand of Reckoning (RAID + 13)
+  went before its stun (RAID + 8). Call to cast: Hammer of Justice a median
+  117 ms (tail 640), Kidney Shot 50 ms.
+- Defile spread fails 11 of 19: spreading at the 2 s cast is too late
+  (decision 146). On 25n traces Defile came at Quake + 38.5-38.7 s, then
+  every 32.5 s, pushed to the wave + 5 s whenever a Val'kyr wave (Quake + 20
+  s, then 45 s) fell within 5 s (205.2-205.4, 340.4, 475.6 s).
+- 25h adds (`add tank` 6/30, `ghouls` 9/30) and `edge casters` 4/27: not
+  root-caused this round.
 
 **Fix** (every difficulty and size):
 
-- No Challenging Shout or Roar while him within its 10 yd reach plus 2 yd,
-  at the election and the cast (`Jobs/LichKingTanks.cpp`).
-- In phase one, with a free tank assigned, the holder's area damage within 12
-  yd of a Shambling not on it is held while that one is not yet held at its
-  tank or its victim leads the holder's threat by under 40k
-  (`HolderMayFlip`, `Jobs/LichKingPlague.cpp` `GetLkSplashAdds`); the free
-  tank stays unheld.
-- The brake also fires on a braked bot's pet or guardian whose victim it is
-  braked on: the minion's cast stops, it goes to the bot's pick, else all
-  are called back (`Classes/LichKingTriggers.cpp`, `LichKingActions.cpp`).
-- Raid healers skip the split while the engine's `group heal setting` fires
-  (`Jobs/LichKingHealers.cpp`).
-- Reader: `--guide` `holder adds` and `winter adds`, `--tanks` phase one
-  holder swaps and area taunts near him, with tests. On
-  `f094c7a60` `holder adds` passes 18/30 at 25n and 16/30 at 25h, `winter
-  adds` 13/29 at 25n (27/30, 22/30 and 30/30 on `f1cd37a61`).
+- Defile pre-spread: `UpdateQuake` records the Quake's cast start
+  (`Jobs/LichKingWalks.cpp`); `UpdateDefileDue` and `DetectDefileCast`
+  (`Jobs/LichKingDefile.cpp`) keep the next Defile and Val'kyr wave as the
+  script schedules them, and from 3 s before the due cast until it starts (at
+  most 2.5 s past due) the bots that spread walk to their spread spots
+  (`lk.defilerun` `prespread`); the cast re-picks spots with the landing
+  check as before.
+- Enrage: only instant stuns on the cast, at assignment and cast, so no Holy
+  Wrath or Intimidation; both stay for unanswered Enrages and Frenzy
+  (`Jobs/LichKingControl.cpp`). The scan that first sees a new Enrage cast
+  reruns the duties at once (`State/LichKingTick.cpp`).
+- Reader: `enrage` reads stopped as no cast before its cast time ends;
+  `--defile` counts the `prespread` bots before each cast; tests.
 
 Shared code: none.
 
-**Verdict on the previous fix:** r10 in Fixes in place.
+**Verdict on the previous fix:** r11 in Fixes in place.
 
 **Next window should show:** see Watch next.

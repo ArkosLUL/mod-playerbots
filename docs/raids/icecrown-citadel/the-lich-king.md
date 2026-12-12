@@ -130,7 +130,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   holder, phase one's stand-in (`lk.tank` 3), a DK, then a paladin damage dealer, kept while able,
   holds the ghouls alone at AT: its class taunt on each loose one, its pick a loose ghoul, else its
   own healthiest; it never walks the plague and its cure is `addtank`. Enrage (`lk.stun`,
-  `lk.enrage`): during its 1 s cast two stunners with a stun ready, not the holder, whose global
+  `lk.enrage`): the duties rerun on the scan that first sees the cast; during its 1 s cast two
+  stunners with an instant stun ready (no Holy Wrath or Intimidation), not the holder, whose global
   cooldown ends before the cast does, drop what they cast and stun it, non-healers, then
   non-casters, then the shortest global cooldown first. The nearest hunter takes each Shambling
   casting or holding an Enrage whatever its global cooldown, kept while able, and drops its cast for
@@ -215,8 +216,13 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   on its side of the stack, else 16, 12 or 8 yd straight out. Every other bot but the tanks, edge
   casters, chasers and the wave's soaker and trapper walks to its spread spot on the floor, clear of
   puddles on the way (`spread`); the rest, and those with no spread spot, within 13 yd of the target
-  or its spot step 13 yd off both. Anyone within 10 × scale + 2 yd of a puddle steps out; spots keep
-  10 × scale + 3, walks 10 × scale + 1.5.
+  or its spot step 13 yd off both. The same bots walk to their spread spots from 3 s before each
+  due cast until it starts, or 2.5 s past due (`prespread`). Due: 38 s after the phase's Quake, then
+  32.5 s after the last cast, at once on a heroic return from Frostmourne; a Val'kyr wave due 0-3.5
+  s after it, or due under 5 s (10-man: 4 s) before it, moves it to 5 s (4 s) after the wave. Waves:
+  20 s after the first Quake, then every 45 s, one due within 5 s after a cast moved to 5 s after
+  it. Anyone within 10 × scale + 2 yd of a puddle steps out; spots keep 10 × scale + 3, walks 10 ×
+  scale + 1.5.
 - **Val'kyrs** (`lk.valkyr`): while one carries (heroic: above 50%), DPS bots are bucketed, melee on
   the lowest-guid carrier, ranged on the next, all on a lone one, dealt again only when the carriers
   change. The phase two set follows the first carrier (`lk.stack` `p2 drag`), and from 43% to 40%
@@ -365,7 +371,10 @@ Source, then the choice:
   and two 25H pulls: 3 of 14 Enrages ran unanswered, none cut short; hunters were picked only with
   Tranquilizing Shot castable at that moment, global cooldown included): stuns on every Enrage cast
   at every difficulty, hunters picked whatever their global cooldown. Anesthetic Poison needs weapon
-  poisons bots don't manage.
+  poisons bots don't manage. DBC (Holy Wrath travels at 20 yd/s), `--guide` on `f6aff54e5` (41
+  phase one Enrages ran open in 60 pulls: about 11 with only Holy Wrath called, the rest mostly
+  called 0.2-0.5 s into the cast or with no stunner in reach): only instant stuns on the cast, and
+  the duties rerun on the scan that sees it rather than waiting out their 250 ms.
 - Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every
   bot keeps 11 yd off traps, not only the main tank.
 - WT, WH, `spell_cone`: two winter clusters, Pain and Suffering's half-width plus 8° apart, growing
@@ -402,9 +411,12 @@ Source, then the choice:
   Plague Siphon ramps; VG: again in phase three once every Raging Spirit is dead, for a bot no
   longer Sated. Shadow and frost resistance: most damage is shadow, the winters frost.
 - WT diagram, WH, IC: phase two stacked tight south of him at C, the holder north. WT, WH, script
-  (the puddle lands at cast end): the target runs during the cast, no pre-spread; "12 yd off
-  puddles" is past the edge, the side the half-plane through the stack centre. WT, VG (plan decision
-  86): the rest spread at the cast, their node offsets × 4 (the lattice's 2 yd become 8).
+  (the puddle lands at cast end): the target runs during the cast; "12 yd off puddles" is past the
+  edge, the side the half-plane through the stack centre. WT, VG (plan decision 86): the rest spread,
+  their node offsets × 4 (the lattice's 2 yd become 8). Plan decision 146, script (Defile 38 s after
+  the Quake, then every 32.5 s, moved round Val'kyr summons and his casts), `--guide` `defile spread`
+  on `f094c7a60` (members 2.7-4.0 yd from their nearest at every landing with the spread started at
+  the 2 s cast): the spread starts 3 s before each due cast, back to the stack after its landing.
 - VG (plan decision 87): the set drags him toward the first carrier to cleave it, turned so his
   frontal (at the holder) and the leftover spirit's cone (16 yd out on the carrier's side, else 90°
   off) point away from the stack; out to 32 yd, so the stack behind him stays on the 44 yd floor.
@@ -477,8 +489,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   winter.
 - Tanks take Bear Form or Defensive Stance only at the pull: one hit killed a druid at AT at 0:01.5
   on `f094c7a60`.
-- The Defile spread starts at the 2 s cast, too late: members stood a median 2.7-4.0 yd from their
-  nearest at every landing on `f094c7a60` (`--guide` `defile spread`).
+- The Defile pre-spread runs on a timer model: a cast his other casts hold back more than 2.5 s
+  past due finds the raid back at the stack (`--defile` `prespread` per cast).
 - Raging Spirits: area damage isn't held near one, a pet leaves one only for its owner's brake, and
   the spirit brake caps DPS at its tank's threat rate (a killed spirit lived a median 37 s on
   `4f95646ef` unbraked and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at
@@ -524,10 +536,10 @@ members shielded at each phase one hit;
 `--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the Quake
 hold; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit past the victim;
 `--valkyrs` chained stuns, no drop, `round` only beside a puddle; `--defile` runs with no puddle
-hits; `--vile` one soaker, no burst on the stack; `--frostmourne` the warden killed. 25H:
-the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns, siphon taunts, bomb dodges
-with no death inside and no `winter2` after the return. With one tank player, `--tanks` names a
-stand-in.
+hits, `prespread` before each cast; `--vile` one soaker, no burst on the stack; `--frostmourne`
+the warden killed. 25H: the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns,
+siphon taunts, bomb dodges with no death inside and no `winter2` after the return. With one tank
+player, `--tanks` names a stand-in.
 
 ## Test runs
 
@@ -552,18 +564,19 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `f094c7a60` (VG layout and duties), 30 pulls each, all wipes: 25N reaches phase two in 28
-and 40% once, median 5:14, dying to Soul Shriek (209), his melee (171), Infest (169), Raging Spirit
-melee (157) and Shockwave (101); 25H dies in phase one by a median 2:24, him at 90%, to Shambling
-melee (241), his melee (213), Shockwave (199), Infest (177) and ghouls (143). AT beside him put the
-Shamblings in reach of area taunts and the holder's area damage, and the split heals cost Infest
-its group heals (Decisions). `--guide`: tanks, soulstones and nitro 60/60, infest cover 59/60,
-reaper swap 10/11, healer split 27/30 and 20/30, valkyr drag 14/20, enrage 17/30 and 11/30, add
-tank 15/30 and 5/30, holder adds 18/30 and 16/30, winter adds 13/29, edge casters 4/20, defile
-spread 0/14.
+**Now** on `f6aff54e5` (VG layout and duties, no area taunt near him), 30 pulls each, all wipes:
+25N reaches phase two in 29, best 46%, median wipe 5:25, phase two held a median 50 s, dying to Soul
+Shriek (240), Infest (212), his melee (199), Raging Spirit melee (134) and Shockwave (56); 25H dies
+in phase one by a median 2:28, him at 90%, to Shambling melee (305), his melee (178), Infest (174),
+Shockwave (164) and ghouls (151). `--guide` (25N and 25H): tanks, soulstones and lust 60/60, nitro
+29/29, infest cover 59/60, holder adds 27/30 and 25/30, healer split 27/30 and 22/30, add tank
+23/30 and 6/30, enrage 22/30 and 10/30, ghouls 30/30 and 9/30, winter adds 20/29, valkyr drops
+21/29, valkyr drag 19/27, valkyr split 11/23, reaper swap 9/11, reaper cover 7/14, defile spread
+8/19, edge casters 4/27.
 
-**Open:** Shamblings on the holder and into the first winter, Infest at both, the Defile spread
-(Known gaps), Raging Spirit melee and Soul Shriek at 25N, the adds at 25H, the second winter.
+**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage), Infest at both, Soul Shriek
+and Raging Spirit melee at 25N, edge casters and the Val'kyr split, the Defile spread, the second
+winter.
 
 ## What a trace answers
 
@@ -588,7 +601,7 @@ spread 0/14.
 | `lk.trap` | per bot, heroic | `dodge`, `reach`, `hold` with the trap, `none` |
 | `lk.boundary` | per melee DPS bot | `step` with the Shambling, `none` |
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
-| `lk.defilerun` | per bot | `run`, `clear`, `spread`, `puddle <defile>`, `none` |
+| `lk.defilerun` | per bot | `run`, `clear`, `spread`, `prespread` (before a due cast), `puddle <defile>`, `none` |
 | `lk.valkyr` | per bot | `dps`, `round`, `edge`, `stun`, `slow` with the Val'kyr, `none` |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |

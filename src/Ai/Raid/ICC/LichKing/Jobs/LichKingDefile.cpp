@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ICCScripts.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
@@ -36,6 +37,34 @@ constexpr float DEFILE_CLEAR_SWEEP = 20.0f;
 constexpr float PUDDLE_SWEEP = 25.0f;
 constexpr float SIDE_UNDEFINED = 2.0f;
 constexpr float SPREAD_SCALE = 4.0f;
+constexpr uint32 DEFILE_FIRST_MS = 38000;
+constexpr uint32 DEFILE_EVERY_MS = 32500;
+constexpr uint32 VALKYR_FIRST_MS = 20000;
+constexpr uint32 VALKYR_EVERY_MS = 45000;
+constexpr int32 VALKYR_PUSHED_MS = 5000;
+constexpr int32 VALKYR_TOO_CLOSE_MS = 3500;
+constexpr int32 DEFILE_AFTER_VALKYR_25_MS = 5000;
+constexpr int32 DEFILE_AFTER_VALKYR_10_MS = 4000;
+constexpr int32 PRESPREAD_LEAD_MS = 3000;
+constexpr int32 PRESPREAD_HOLD_MS = 2500;
+
+int32 Ahead(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
+
+uint32 Later(uint32 when, int32 ms) { return when + static_cast<uint32>(ms); }
+
+int32 DefileAfterValkyr(Player* bot)
+{
+    return bot->GetMap()->Is25ManRaid() ? DEFILE_AFTER_VALKYR_25_MS : DEFILE_AFTER_VALKYR_10_MS;
+}
+
+uint32 DefileDue(LateState const& st, int32 afterValkyr)
+{
+    if (!st.defileDueMs || !st.valkyrDueMs)
+        return st.defileDueMs;
+
+    int32 const gap = Ahead(st.defileDueMs, st.valkyrDueMs);
+    return gap >= 0 && gap < VALKYR_TOO_CLOSE_MS ? Later(st.valkyrDueMs, afterValkyr) : st.defileDueMs;
+}
 
 bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& out)
 {
@@ -112,7 +141,7 @@ bool FindClearSpot(LateState const& st, Player* bot, Player* target, Position co
     return Sweep(from, circles, DEFILE_CLEAR_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
 }
 
-bool SpreadSpot(LateState const& st, Player* bot, Player* target, Position const& node, Position& out)
+bool SpreadSpot(LateState const& st, Player* bot, Position const* landing, Position const& node, Position& out)
 {
     if (!st.stackValid)
         return false;
@@ -122,9 +151,8 @@ bool SpreadSpot(LateState const& st, Player* bot, Player* target, Position const
     out = Position(st.stackCentre.GetPositionX() + dx * SPREAD_SCALE,
                    st.stackCentre.GetPositionY() + dy * SPREAD_SCALE, FloorZ());
     Position const from = bot->GetPosition();
-    Position const landing = st.defileRunValid ? st.defileRunSpot : target->GetPosition();
-    return out.GetExactDist2d(landing) >= DEFILE_CLEAR + PARK && PlatformAccepts(bot, out) && !PuddleFouls(st, out) &&
-           SegmentClear(st.puddles, from, out, &from);
+    return (!landing || out.GetExactDist2d(*landing) >= DEFILE_CLEAR + PARK) && PlatformAccepts(bot, out) &&
+           !PuddleFouls(st, out) && SegmentClear(st.puddles, from, out, &from);
 }
 
 bool Spreads(LateState const& st, LateBot const& bs, Player* bot)
@@ -250,9 +278,54 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
         Player* target = PlayerOf(bot, cast.targetGuid);
         if (target && IsLkDutyBot(target) && OnPlatform(target))
             st.defileRunValid = FindRunSpot(st, bot, target, st.defileRunSpot);
+
+        st.defileDueMs = cast.castTime + DEFILE_EVERY_MS;
+        if (st.valkyrDueMs)
+        {
+            int32 const gap = Ahead(cast.castTime, st.valkyrDueMs);
+            if (gap > 0 && gap < VALKYR_PUSHED_MS)
+                st.valkyrDueMs = Later(cast.castTime, VALKYR_PUSHED_MS);
+        }
     }
 
     st.defileActive = st.defileTarget && getMSTimeDiff(st.defileCastMs, now) <= window;
+}
+
+void UpdateDefileDue(LateState& st, Player* bot, IccLichKingPhaseId phase, uint32 now)
+{
+    if (phase == IccLichKingPhaseId::Frostmourne)
+    {
+        st.defileDueMs = 0;
+        st.defileOnReturn = true;
+        st.preSpread = false;
+        return;
+    }
+
+    if (st.defileOnReturn && phase == IccLichKingPhaseId::Three)
+    {
+        st.defileOnReturn = false;
+        st.defileDueMs = now;
+    }
+
+    if (LkState const* lk = LkStateOf(bot); lk && lk->quakeMs && lk->quakeMs != st.quakeMs)
+    {
+        st.quakeMs = lk->quakeMs;
+        st.defileDueMs = lk->quakeMs + DEFILE_FIRST_MS;
+        st.valkyrDueMs = lk->quakeSecond ? 0 : lk->quakeMs + VALKYR_FIRST_MS;
+    }
+
+    int32 const afterValkyr = DefileAfterValkyr(bot);
+    while (st.valkyrDueMs && Ahead(st.valkyrDueMs, now) >= 0)
+    {
+        if (st.defileDueMs && Ahead(st.valkyrDueMs, st.defileDueMs) < afterValkyr)
+            st.defileDueMs = Later(st.valkyrDueMs, afterValkyr);
+
+        st.valkyrDueMs += VALKYR_EVERY_MS;
+    }
+
+    uint32 const due = DefileDue(st, afterValkyr);
+    st.preSpread =
+        due && !st.defileActive && Ahead(now, due) <= PRESPREAD_LEAD_MS && Ahead(due, now) <= PRESPREAD_HOLD_MS;
 }
 
 bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer, uint32 now, LateWalkKind& kind,
@@ -280,8 +353,9 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
                 return true;
             }
 
+            Position const landing = st.defileRunValid ? st.defileRunSpot : target->GetPosition();
             if (bs.defileFor != st.defileCastMs && prefer && Spreads(st, bs, bot) &&
-                SpreadSpot(st, bot, target, *prefer, bs.defileSpot))
+                SpreadSpot(st, bot, &landing, *prefer, bs.defileSpot))
             {
                 bs.defileFor = st.defileCastMs;
                 bs.defileValid = true;
@@ -312,6 +386,13 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
                 }
             }
         }
+    }
+    else if (st.preSpread && prefer && Spreads(st, bs, bot) && SpreadSpot(st, bot, nullptr, *prefer, bs.preSpreadSpot))
+    {
+        kind = LateWalkKind::DefileSpread;
+        spot = bs.preSpreadSpot;
+        note = "prespread";
+        return true;
     }
 
     if (bs.puddleValid)

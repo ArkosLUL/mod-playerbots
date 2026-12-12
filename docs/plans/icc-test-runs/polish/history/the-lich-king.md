@@ -907,3 +907,80 @@ Shared code: none.
 **Verdict on the previous fix:** see the guide row in Fixes in place.
 
 **Next window should show:** see Watch next.
+
+## Round 11 (build `f094c7a60`)
+
+**Read:** `w145-the-lich-king-25n-job5.md` and `w145-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces and on the 60 of
+`f1cd37a61`, `--phases`, `--shamblings` and scratch reads: Shambling victims
+by tank role, AoE taunts against his distance, role swaps, `lk.line` spans
+with his health, casts on him under the line, deaths per Infest hit by
+healers alive.
+
+**Deaths by mechanic:** 25n Soul Shriek 209, his melee 171, Infest 169,
+spirit melee 157, Shockwave 101, Shambling melee 52; by phase against
+`f1cd37a61`: phase one 7 → 95 (Shockwave 52), the first winter 98 → 243,
+phase two 586, held a median 38.9 s (274.5). 25h Shambling melee 241, his
+melee 213, Shockwave 199, Infest 177, ghoul melee 143, all in phase one.
+
+**Failures and causes:**
+
+- Shamblings on the holder: their time on the holder at 25n went from 10.8 s
+  to 155.4 s over 30 pulls; phase one role swaps with both tanks alive 1 →
+  53 (25h 45 → 51). Of 23 Challenging Shouts and Roars at 25n, 22 had him
+  within 15.5 yd and 18 role swaps came right after one (iccn2 0:50.650: the
+  free tank's shout took him, `lk.tank` flipped, the old holder taunted the
+  add back). `AoeTauntSpell` (`Jobs/LichKingTanks.cpp`) checked only the
+  spell. 20 Shamblings turned from the free tank onto the holder, most after a
+  holder Thunder Clap, Swipe (Bear) or Shockwave, the add 9.4-10.7 yd off at
+  AT: the splash multiplier let every tank through
+  (`Classes/LichKingMultipliers.cpp:81`).
+- Shamblings into the first winter: under `lk.line` non-holders still hit him
+  (25n: about 1,100 pet casts, Shadow Bite 318, Frostbolt 253; Death and
+  Decay 111, Starfall 50): `IccLichKingBrakeStopAction` stopped the bot, never
+  its pets. Lines lasted 1-83 s from 70.3-72% down to 70%.
+- Infest: deaths per hit with four healers alive, 25n phase two 1.3% → 25.5%,
+  three 3.5% → 18.8%; 25h phase one four 21.3% → 29.0%. The split heal node
+  (`LichKingDefinition.cpp:77`, ACTION_RAID + 1.5) casts single-target heals
+  ahead of the engine's Chain Heal, Circle and Prayer of Healing, and under
+  five healers nobody keeps the engine.
+- Enrage open (25n 3 → 14 in phase one) follows the flips above.
+
+**Fix** (every difficulty and size):
+
+- No Challenging Shout or Roar while him within its 10 yd reach plus 2 yd,
+  at the election and the cast (`Jobs/LichKingTanks.cpp`).
+- In phase one, with a free tank assigned, the holder's area damage within 12
+  yd of a Shambling not on it is held while that one is not yet held at its
+  tank or its victim leads the holder's threat by under 40k
+  (`HolderMayFlip`, `Jobs/LichKingPlague.cpp` `GetLkSplashAdds`); the free
+  tank stays unheld.
+- The brake also fires on a braked bot's pet or guardian whose victim it is
+  braked on: the minion's cast stops, it goes to the bot's pick, else all
+  are called back (`Classes/LichKingTriggers.cpp`, `LichKingActions.cpp`).
+- Raid healers skip the split while the engine's `group heal setting` fires
+  (`Jobs/LichKingHealers.cpp`).
+- Reader: `--guide` `holder adds` and `winter adds`, `--tanks` phase one
+  holder swaps and area taunts near him, with tests. On
+  `f094c7a60` `holder adds` passes 18/30 at 25n and 16/30 at 25h, `winter
+  adds` 13/29 at 25n (27/30, 22/30 and 30/30 on `f1cd37a61`).
+
+Shared code: none.
+
+**Verdict on the previous fix:** r10 in Fixes in place.
+
+**Next window should show** (`--guide` per pull):
+
+- `holder adds` 0 at 25n and 25h; `--tanks` no Challenging Shout or Roar
+  with him within 15.5 yd (22 of 23 at 25n, 13 of 14 at 25h), phase one
+  holder swaps to the free tank near 0 (55 at 25n, 37 at 25h); `add tank`
+  back to 30/30 at 25n.
+- `winter adds` 0 at 25n; `--shamblings` no pet casts on him under `lk.line`
+  (about 1,100 on `f094c7a60`).
+- `--infest`: deaths per phase two Infest hit back near `f1cd37a61` (1-5%
+  with three or four healers); Chain Heal, Circle and Prayer of Healing back
+  in the healers' mix; `healer split` must not drop.
+- `enrage` back to 28/30 at 25n; phase two held as long as on `f1cd37a61`
+  (median 274.5 s against 38.9 s).
+- Cost: the holder's threat on him (more brake trips), Thunder Clap's slow on
+  him less often, Infest deaths at 25h phase one.

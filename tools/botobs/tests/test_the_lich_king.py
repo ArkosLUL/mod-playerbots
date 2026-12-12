@@ -278,7 +278,9 @@ def phase_two() -> list[dict]:
         note(150100, MEND, "lk.external", str(counter(BULWARK))),
         note(160000, ARCANE, "lk.target", tag("boss", LICH_KING)),
         note(160000, SHIV, "lk.target", tag("boss", LICH_KING)),
-        # Defile on Arcane: it runs, Mend and Shiv clear off it, the human stands in the puddle.
+        # Defile on Arcane: Mend spread before it, Arcane runs, Mend and Shiv clear off it, the human
+        # stands in the puddle.
+        note(167000, MEND, "lk.defilerun", "prespread"),
         note(170000, ARCANE, "lk.defile", "72762"),
         note(170100, ARCANE, "lk.defilerun", "run"),
         note(170200, MEND, "lk.defilerun", "clear"),
@@ -909,9 +911,10 @@ class Defile(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_defile, load(pull())), (
             "DEFILE\n"
-            "  2 Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it\n"
-            "     2:50.000  Arcane  run  cleared Mend, Shiv\n"
-            "     6:15.000  Shiv  run  cleared nobody\n"
+            "  2 Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it, the bots that "
+            "spread before it\n"
+            "     2:50.000  Arcane  run  cleared Mend, Shiv  prespread 1\n"
+            "     6:15.000  Shiv  run  cleared nobody  prespread 0\n"
             "  puddle step-outs: Arcane 1, Mend 1\n"
             "  Defile hits: Arkos human 2, Mend 1\n"))
 
@@ -1071,6 +1074,19 @@ def guide_pull(diff: int = 3) -> list[dict]:
         unit_row(450000, LICH_KING, *east, health=30.0),
         cast(440500, BASTION, 64205),
     ]
+
+
+class EnrageRows(unittest.TestCase):
+    def outcome(self, quiet: int) -> str:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 30300)]
+        rows = lk.enrage_rows(load(records + [unit_row(quiet, SHAMBLING, 500.0, -2120.0)]))
+        return next(row["outcome"] for row in rows if row["t"] == 30000)
+
+    def test_a_cast_gone_late_in_its_cast_time_reads_stopped(self):
+        self.assertEqual(self.outcome(30950), "stopped")
+
+    def test_a_cast_gone_only_after_its_cast_time_does_not(self):
+        self.assertNotEqual(self.outcome(31020), "stopped")
 
 
 class Guide(unittest.TestCase):
