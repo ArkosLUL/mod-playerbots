@@ -92,19 +92,23 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
         return nullptr;
 
     bool const tanks = static_cast<HealDuty>(duty->second) == HealDuty::Tanks;
-    float const below =
-        static_cast<float>(tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth);
+    float const almostFull = static_cast<float>(sPlayerbotAIConfig.AlmostFullHealth);
+    float const below = tanks ? almostFull : static_cast<float>(sPlayerbotAIConfig.MediumHealth);
     Player* best = nullptr;
+    std::pair<bool, float> bestKey;
     for (Player* member : MembersOnMap(bot))
     {
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
+        bool const beacon = !tanks && IsBeaconed(member);
         float const health = member->GetHealthPct();
-        if (tank != tanks || !member->IsAlive() || IsTombed(member) || health >= below ||
-            (best && health >= best->GetHealthPct()) ||
-            bot->GetExactDist(member) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(member))
+        std::pair<bool, float> const key(!beacon, health);
+        if (tank != tanks || !member->IsAlive() || IsTombed(member) || health >= (beacon ? almostFull : below) ||
+            (best && key >= bestKey) || bot->GetExactDist(member) > sPlayerbotAIConfig.HealDistance ||
+            !bot->IsWithinLOSInMap(member))
             continue;
 
         best = member;
+        bestKey = key;
     }
 
     return best;

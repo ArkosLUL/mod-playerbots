@@ -148,3 +148,77 @@ phase, held tombs at 20-30% at the release, `asphyxiation` at most 3 ticks.
 `melee flank` and `far side` 40/40, no runaway before the last phase); the
 B and 25H flank failures come from the opening and tank deaths, not the
 chase.
+
+## Round 4 (build f12edcb70, first window)
+
+**Read:** `w148-sindragosa-25n-job7.md`, `w148-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition; `--air` and per-bomb
+`sg.hide` of `631_291` (25N A) and the other 25N air phases; `--last`,
+`sg.hide` and positions of `631_242`, `631_252` (25N A); cast, Unchained
+Magic and Instability rows of every 25N `unchained last` fail; 25H Backlash
+hits against casts, walks and nodes (`631_217`, `631_196`); 25H tank deaths
+(`postmortem --death`, `631_193`); `EncounterHelpers.cpp:733`
+`ValidateStaticFloorPoint`.
+
+**Deaths** (25N / 25H): Frost Aura 392/247, Asphyxiation 196/74, her melee
+117/286, Frost Breath 81/127, Cleave 43/107, Chilled 55/32, Ice Tomb 38/13,
+Blistering Cold 19/4, Tail Smash 7/13, Backlash 2/18, Frost Bomb 0/3. 25N:
+22-28 of each pull's deaths in the last phase, mostly Frost Aura, and 2-5 to
+Asphyxiation after each landing. 25H: first death median 0:45, a tank.
+
+**Failures and causes**
+
+- Air hides (`631_291`): bombs 1-4 sent every hider to one tomb each (804,
+  805, 806, 807); tomb 808 stood at 100% at the release and its prisoner
+  took 12 ticks. `UpdateBombHide` (`SindragosaWalks.cpp:327` at f12edcb70)
+  took the nearest hide within 5% of the most health: every bot read the
+  same health, and the healthiest tomb was the one nobody had hit yet.
+- Buffet hides (`631_242`): melee hid behind tomb 1183 at (4456.2, 2457.7);
+  ranged Icnzaq at S (4433.7, 2454.6) never did, healer Icnzae peaked at 12
+  without a hide. `FloorSpot` uses `ValidateStaticFloorPoint`, a navmesh
+  raycast from the bot (`EncounterHelpers.cpp:746`); from S on the floor's
+  south edge it stops short and the hide fails the 1.5 yd tolerance.
+  `631_252`: she drifted to (4439, 2471.6), tomb at (4455.3, 2454.1); no
+  bot hid at all, the 4 yd hide lying by the edge (unprobed).
+- 25H ground Backlash: 107 of 210 hits from a cast begun before Unchained
+  Magic landed. `631_217`: Ichxav's Shadow Bolt began 0:13.541, Unchained
+  Magic 0:13.777, the bolt landed 0:15.251 (Instability); its walk from S to
+  node 316 passed 13 yd from her, and Instability expired at 0:20.237 on 8
+  melee. `CutStoppedCasts` (`SindragosaUnchained.cpp:233`) cut only under
+  the last phase or grip stop. The rest: walks across her (S to the third
+  damage-dealer node, 441, passes 7 yd from her) and nodes re-picked as her
+  spot drifts (`631_196` Ichnak 505 to 340, Backlash on
+  her at 0:45.5). Not fixed.
+- `unchained last` 14/27 (25N): every fail a cast landing 11-434 ms after
+  the phase or Unchained Magic began; the duty pass runs every 250 ms and
+  reads the phase late, so nothing can cut it. Reader fix.
+- 25H tanks (`631_193`): the warrior took two 41.5k hits by 1.6 s. A's and
+  C's tanks die 0:40-0:50, after the first Cold, Chilled at 0-2. Nothing in
+  the traces points at a bot fault.
+
+**Fix**
+
+- `SindragosaWalks.cpp` `UpdateBombHide`: among reachable hides the best
+  (health above the floor + 1) / (bots latched there on this marker + 1),
+  nearest on a tie, last tomb kept while it scores 75% of the best;
+  `TombFloorPct` moved out of `SindragosaTargets.cpp`'s anonymous namespace.
+- `SindragosaWalks.cpp` `HideSpot` / `TombFloorSpot`: the floor raycast runs
+  from the tomb, stepping 1 yd in up to twice; `UpdateBuffetHide` uses it
+  and measures healer reach to the spot.
+- `SindragosaUnchained.cpp` `Crowded`: a heroic carrier's cast is cut while
+  a non-carrier stands within 23 yd.
+- Reader `unchained last`: 0.5 s grace after the phase or Unchained Magic
+  began, two tests.
+
+**Shared code:** none changed.
+
+**Next window should show:** `--air` hides over 4-5 tombs per bomb at 25,
+held tombs at 20-35% at the release, `asphyxiation` at most 3 ticks in most
+prisoners; `--last` ranged and healers hiding behind A tombs, `buffet peak`
+passing in most 25N pulls with `healer hide` no worse; 25H ground Backlash
+about halved; `unchained last` passing.
+
+**Verdict on r3:** the stance fixed B (`opening` 60/60, 25N B median 98% to
+27%); the grip stop holds (`unchained grip` 28/28, Backlash hits down 77%);
+the last-phase cast cut holds up to casts already in flight; bomb hides by
+health failed, every bot on one tomb per bomb.
