@@ -35,8 +35,8 @@ What the generic views miss here:
 - **`sg.beacon` is a beaconed bot's spot**: `1`-`6` in the two tomb columns north of her landing
   spot in the air, `7` and `8` the last phase's A and B, `0` once it ends.
 - **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
-  spot, `0` once she is past that. The holder takes the drag spot north of her landing only while she cannot
-  chase it, and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
+  spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
+  and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
   the air within a ranged bot's 30 yd.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the

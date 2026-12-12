@@ -371,7 +371,7 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
     }
 
     if (st.holder == bot->GetGUID())
-        return st.drag && !CanChase(st, boss) ? StandKind::Drag : StandKind::Tank;
+        return st.drag ? StandKind::Drag : StandKind::Tank;
 
     bool const swapWalk = st.swapper == bot->GetGUID() && !st.swapMissed && st.lastBreathMs &&
                           getMSTimeDiff(st.lastBreathMs, now) >= SWAP_WALK_MS;
@@ -556,7 +556,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const standYields = stand != StandKind::None && !hazards.empty() &&
                              (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
                               !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
-    bool const waits = stand == StandKind::Tank && WaitsForHer(st, bot, boss);
+    bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
     if (bs.cold)
         SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);

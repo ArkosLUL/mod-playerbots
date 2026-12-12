@@ -33,9 +33,10 @@ re-latched while she moved, T kept moving ahead and the holder walked her
 off the balcony tip (floor ends near x 4476 on her line).
 
 **Layout (decision 120)**, unprobed: hold spot H (4426.0, 2484.57), her
-facing north. Drag spot (4446.75) is H plus her chase stop: the holder stands
-there only while she can't chase (fly-in, her casts), and every tank takes it
-in the air after the release, so she lands and chases a still tank to H.
+facing north. Drag spot (4446.75) is H plus her chase stop: the holder's stand
+while she lies over 2 yd south of H, still while she chases it, and every
+tank's in the air after the release, so she lands and chases a still tank to H.
+At the pull the holder is still south of her (x 4407-4413 as she lands).
 Stands polar from her latched spot (latched only while she stands still, 2 yd
 drift; round L through the fly-in): T 0°/18, M 257°/17, S 270°/30, Tout
 0°/27, escapes 270°/30, 250°/30, 230°/31, A 310°/31, B 235°/31. Air: stage
@@ -86,7 +87,7 @@ every pool rule unjudged):
   pulls that used it; spare never dealt (no last phase).
 - r2 holder: waits while she chase-moves at it or beyond her melee range
   (`sg.stand` `hold`); T at 18 yd; her spot latches only while she stands
-  still, 2 yd; drag spot only while she can't chase, and for every tank after
+  still, 2 yd; drag spot while she lies south of H, and for every tank after
   the release; fly-in stands round L.
 - r2 pets: the tomb hold calls a pet off a held tomb at its floor.
 - r2 reader: `air damage` from her snapshot health, `air covers` excuses dead
@@ -164,6 +165,13 @@ the drag spot after the release), `SindragosaTick.cpp` (latch while still,
 2 yd; L while out of combat), `SindragosaCommon.h` (T 18 yd),
 `SindragosaTargets.cpp` and `SindragosaActions.cpp` (pet off a floored held
 tomb). Reader and tests as in Fixes in place.
+
+**Review:** the holder reaches only x 4407-4413 by her landing (all six
+pulls), so a drag spot kept to while she can't chase first moved her at her
+first Frost Breath (8.1-10.6 s, 1.5 s), too short a walk from T to the drag
+spot: `far side` would fail at the pull. The holder now takes the drag spot
+whenever `sg.drag` is `1` and holds still while she chases it: she drags in
+steps, each ending within 0.4 s of it standing still inside 20.75 yd.
 
 **Shared code:** none changed.
 

@@ -44,14 +44,16 @@ and tick also run between pulls, the drakes' fight included. A wipe or a kill re
 The fight is held on the far side, her facing north onto the balcony (x 4434-4474, 55 yd wide at x
 4444-4454, 10 yd at its tip; bots stood on it to x 4476 on her line): hold spot H (4426.0, 2484.57).
 While her latched spot lies over 2 yd south of H (after each landing and at the pull, `sg.drag` `1`),
-the holder stands on the drag spot (4446.75, 2484.57), H plus her 20.75 yd chase stop, whenever she
-can't chase it: through her fly-in and her casts. Every tank takes it in the air once the tombs are
-let go, so she lands and chases a still tank to H.
+the holder's stand is the drag spot (4446.75, 2484.57), H plus her 20.75 yd chase stop. As she lands
+the holder is still south of her (x 4407-4413), so at the pull she chases it walking past her. Every
+tank takes the drag spot in the air once the tombs are let go, so she lands and chases a still tank
+to H.
 
-Her chase (core `ChaseMovementGenerator`) stops 20.75 yd off a still victim, but runs onto one that
-moves while she chase-moves, or that stands 20.75-21.6 yd off (her melee range) when she re-paths, as
-after every cast. So the holder stands still while she chase-moves at it or stands beyond her melee
-range (`sg.stand` `hold`), and T sits 18 yd out: her chase stop less the 2 yd latch drift.
+Her chase (core `ChaseMovementGenerator`) stops 20.75 yd off a still victim (checked every 0.4 s),
+but runs onto one that moves while she chase-moves, or that stands 20.75-21.6 yd off (her melee
+range) when she re-paths, as after every cast. So the holder, on T or the drag spot, stands still
+while she chase-moves at it or stands beyond her melee range (`sg.stand` `hold`), and T sits 18 yd
+out: her chase stop less the 2 yd latch drift.
 
 Ground stands are polar from her latched spot, re-latched once she stands still 2 yd off it (θ from
 +x, north, toward +y, west; r in yd), round L through her fly-in and nowhere while she idles at L
