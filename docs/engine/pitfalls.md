@@ -814,9 +814,11 @@ Related traps:
   `IsRealPlayer(master)`; the old **member** `IsRealPlayer()` ≡ the free `IsSelfBot(player)`. So
   `IsRealPlayer` used to mean "is a selfbot" and now means "is a plain player with no bot AI" — same
   name, inverted truth value, no compile error.
-- **The four raid registration sites are pure include/name lists** (`RaidStrategyContext.h`,
-  `BuildSharedActionContexts.cpp`, `BuildSharedTriggerContexts.cpp`, `GetInstanceStrategies()`), so a
-  merge that drops either side **silently unregisters raid strategies** and nothing fails to compile.
+- **The raid registration sites are pure include/name lists** (`RaidStrategyContext.h`,
+  `BuildSharedActionContexts.cpp`, `BuildSharedTriggerContexts.cpp`, `GetInstanceStrategies()`, the
+  `AddSC_*` calls in `AddPlayerbotsScripts()`), so a merge that drops either side **silently
+  unregisters raid code** and nothing fails to compile. A kept call whose definition the other side
+  renamed fails only at the worldserver link, past pb-check (Sunwell's `AddSC_SunwellPlateauBotScripts`).
 - **`rerere` must not be trusted** on a merge that spans a refactor — it will replay a resolution
   written against code that has since moved.
 - **Fork-only `ai_playerbot_texts` rows take ids from 30001 up** (`id` is a signed smallint). Upstream
