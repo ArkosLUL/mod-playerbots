@@ -8,6 +8,29 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 148, build `f12edcb70`** (2026-12-12): round 12 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r12, Deathwhisper r11, Rotface
+r10, Marrowgar r9, Festergut r8, Saurfang and Sindragosa r3), the enchant fix
+and the runner's instance-reset fix; reports in the session scratchpad
+`window148/`. The worldserver crashed at 16:34 UTC (a freed unit read through
+a cached `UnitCalculatedValue`, fixed in `2ecfc013c`); Rotface, Blood-Queen
+and Festergut 25n, Festergut 25h and Marrowgar reran on `2ecfc013c`
+(`window148b/`). Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 27 (9, 8, 10) |
+| Deathwhisper | 25 (10, 6, 8) | 0 |
+| Festergut | 30 (10, 10, 10) | 23 (5, 5, 9) |
+| Rotface | 30 (10, 10, 10) | 30 (9, 7, 9) |
+| Putricide | 0, closest 12%, median 52-64% | 0, 76-84% |
+| Council | 29 (8, 10, 10) | 0, closest 14% |
+| Blood-Queen | 19 (2, 7, 6), Shroud 352 deaths | 0, closest 0.1% (Shroud 827) |
+| Valithria | 27 (8, 8, 10) | 0 |
+| Lich King | 0, closest 41%, median 68-69% | 0, 86-91% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 21%, median 25-32% | 0, 73-90% |
+
 **Window 147, build `f6aff54e5`** (2026-12-12): round 11 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r11, Deathwhisper r10, Rotface
 r9, Marrowgar r8, Festergut r7, Saurfang and Sindragosa r2), before the
