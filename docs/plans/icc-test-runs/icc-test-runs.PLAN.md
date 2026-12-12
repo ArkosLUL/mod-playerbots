@@ -8,6 +8,34 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 145, build `f094c7a60`** (2026-12-12): the merged lanes (Rotface r8,
+Deathwhisper r9, Council, Putricide, Valithria, Lich King r10, Saurfang and
+Sindragosa r1) plus an upstream merge; reports and `guide-sum.md` in the
+session scratchpad `window145/`. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 8, 10) | 29 (10, 9, 10) |
+| Deathwhisper | 30 (9, 10, 10) | 0 |
+| Festergut | 32 of 32 (10, 10, 9; one C pool no valid pull) | 9 (1, 1, 5) |
+| Rotface | 30 (10, 10, 10) | 29 (5, 9, 4) |
+| Putricide | 0, closest 9.7% (8 before) | 0, wipes at 78-82% |
+| Council | 26 (7, 6, 9) | 0 (13 before), wipes at 2:02 |
+| Blood-Queen | 26 (8, 6, 7) | 1 |
+| Valithria | 27 (7, 7, 9) | 0 |
+| Lich King | 0, median 68%, closest 39% | 0, median 90% |
+| Saurfang (smoke, 3 a size) | 3 | 1 |
+| Sindragosa (smoke, 3 a size) | 0, 69-82% | 0, 85-97% |
+
+Regressions: Putricide 25n Expunged Gas 4.7 to 18.4 deaths a pull since the
+round 10 wall tanking; Council Taldaram's holder holds him 13% of the time
+(Taldaram melee 10.2 a 25h pull). Berserk bosses slipped after the upstream
+merge (Blood-Queen 25n Shroud of Sorrow 1.8 to 7.2 a pull, Festergut 25h 15
+to 9 kills; kill times 1-2% longer). Soulstones (decision 129) were dealt in
+15 of 30 25h pulls, 13 of 77 carriers, 10 died stoned, 2 passed it on;
+Unbound Plague killed 31 of ~960; the setting is off again. The victim
+blink fired 11 times over 107 rooted mages and warlocks, 5 far mages stayed.
+
 **Guide build `f1cd37a61`** (decision 62): the eleven video guide lanes are
 merged and polishing waits for the user. Its window pulled each stage A boss
 30 times at 25n and 25h on the decision 61 comps; clean pulls per design A, B,
