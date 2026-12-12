@@ -11,7 +11,7 @@
                                                   dealer's rank by damage done, how it ended
     blood_queen_lana_thel.py <file> --vampires    vampires, Essence and Frenzy seconds each minute; each Frenzy
                                                   wave's bite delays and bql.bitehold holds
-    blood_queen_lana_thel.py <file> --mana       per healer: mana at each minute, when it ran dry; every Innervate
+    blood_queen_lana_thel.py <file> --mana        per healer: mana at each minute, when it ran dry; every Innervate
     blood_queen_lana_thel.py <file> --heal        per 30 s: damage the players took against healing and absorbs
     blood_queen_lana_thel.py <file> --collisions  direct heals started on a player another healer's was still being
                                                   cast on: overhealing, targets; bql.healskip handoffs
@@ -116,8 +116,9 @@ What the generic views miss here:
   or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
   its own trail; one under her fear counts apart unless the bot also took one in the 0.6 s before the
   fear landed (a shadow ticks every 0.5 s), as the fear's flee is the core's, not the bot's walk.
-  Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to
-  its end, and those cast at the last Whirl before Berserk; `first vampire` compares the last
+  Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
+  cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and
+  those cast at the last Whirl before Berserk; `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row) with the player she bit
   and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
   `keeper` the ward keeper in the 8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from
@@ -523,8 +524,6 @@ def show_bites(trace: Trace) -> None:
 
 
 def vampire_marks(trace: Trace) -> list[tuple[int, int, float, float]]:
-    """`(mark, vampires, essence s, frenzy s)` at each PACE_MARKS minute the pull reached: the players
-    holding Essence or Frenzied Bloodthirst then, and the seconds of each summed over the roster so far."""
     end = icc.pull_end(trace)
     essence = aura_windows(trace, ESSENCE_OF_THE_BLOOD_QUEEN + QUEEN_ESSENCE)
     frenzy = aura_windows(trace, FRENZIED_BLOODTHIRST)
@@ -538,9 +537,6 @@ def vampire_marks(trace: Trace) -> list[tuple[int, int, float, float]]:
 
 
 def vampire_waves(trace: Trace) -> list[dict]:
-    """Per Frenzy wave (Frenzied Bloodthirst windows starting within VAMPIRE_WAVE_MS of its first): `start`,
-    the `frenzied` count, the `bit` delays from Frenzy to bite, how many did `not` bite, and the ms its
-    biters spent under each `bql.bitehold` hold (`1` air, `2` ground)."""
     holds = holder_spans(trace, BITE_HOLD, icc.pull_end(trace))
     waves: list[dict] = []
     for row in bite_rows(trace):
