@@ -163,8 +163,9 @@ every pull, not some.
 **Watch next** (the window after r11), `--guide` per pull:
 
 - `holder adds` 0 at 25n and 25h; `--tanks` no Challenging Shout or Roar
-  with him within 12 yd, phase one role swaps with both tanks alive near 0
-  (53 at 25n); `add tank` back to 30/30 at 25n.
+  with him within 15.5 yd (22 of 23 at 25n, 13 of 14 at 25h), phase one
+  holder swaps to the free tank near 0 (55 at 25n, 37 at 25h); `add tank`
+  back to 30/30 at 25n.
 - `winter adds` 0 at 25n; `--shamblings` no pet casts on him under `lk.line`
   (about 1,100 on `f094c7a60`).
 - `--infest`: deaths per phase two Infest hit back near `f1cd37a61` (1-5%
@@ -227,7 +228,8 @@ melee 213, Shockwave 199, Infest 177, ghoul melee 143, all in phase one.
   are called back (`Classes/LichKingTriggers.cpp`, `LichKingActions.cpp`).
 - Raid healers skip the split while the engine's `group heal setting` fires
   (`Jobs/LichKingHealers.cpp`).
-- Reader: `--guide` `holder adds` and `winter adds` with tests. On
+- Reader: `--guide` `holder adds` and `winter adds`, `--tanks` phase one
+  holder swaps and area taunts near him, with tests. On
   `f094c7a60` `holder adds` passes 18/30 at 25n and 16/30 at 25h, `winter
   adds` 13/29 at 25n (27/30, 22/30 and 30/30 on `f1cd37a61`).
 

@@ -3,7 +3,7 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles, taunts by rule, the brake, tank buttons, human calls
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
@@ -274,6 +274,8 @@ EDGE_BACK_MS = 3000
 EDGE_WALK_PCT = 40
 EDGE_WALK_YD = 25.0
 NITRO_BOOSTS = (55004,)
+AREA_TAUNTS = (1161, 5209)
+AREA_TAUNT_YD = 15.5
 
 
 def mine(trace: Trace) -> bool:
@@ -563,6 +565,25 @@ def show_phases(trace: Trace) -> None:
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {value}")
 
 
+def holder_swaps(trace: Trace) -> int:
+    steps = icc.phase_steps(trace)
+    return sum(1 for spans in spans_of(trace, "lk.tank").values()
+               for (was, _, _), (now, start, _) in zip(spans, spans[1:])
+               if was == "1" and now == "2" and phase_at(steps, start) == "one")
+
+
+def area_taunts(trace: Trace) -> tuple[int, int]:
+    roster = roster_guids(trace)
+    him = [guid for guid, entry in trace.entries.items() if entry == THE_LICH_KING]
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in AREA_TAUNTS and rec.get("s") in roster]
+    near = 0
+    for rec in casts:
+        here = at(trace, rec["s"], rec["t"])
+        there = next((spot for guid in him for spot in [at(trace, guid, rec["t"])] if spot), None)
+        near += bool(here and there and dist2(here, there) <= AREA_TAUNT_YD)
+    return len(casts), near
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -574,6 +595,9 @@ def show_tanks(trace: Trace) -> None:
             print(f"    {icc.who(trace, guid)}  {held}")
     else:
         print("  lk.tank never written")
+    casts, near = area_taunts(trace)
+    print(f"  phase one holder swaps to the free tank: {holder_swaps(trace)}")
+    print(f"  Challenging Shout and Roar: {casts} cast(s), {near} with him within {AREA_TAUNT_YD:.1f} yd")
     show_duty(trace, "lk.taunt", "taunts by rule, the units taunted")
     show_brakes(trace, "lk.brake")
     show_buttons(trace, "lk.defensive", "lk.humancall")
@@ -1790,8 +1814,6 @@ def guide_add_tank(trace: Trace) -> tuple[str, bool | None]:
 
 
 def holder_turns(trace: Trace) -> list[tuple[int, int]]:
-    """`(t, unit)` per phase one snapshot where a Shambling's victim went from the free tank to the holder,
-    each tank's `lk.tank` role read at its own snapshot."""
     steps = icc.phase_steps(trace)
     tanks = spans_of(trace, "lk.tank")
 
@@ -1986,7 +2008,8 @@ def show_guide(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
-    ("tanks", "tank roles, taunts by rule, the brake, tank buttons, human calls", show_tanks),
+    ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls",
+     show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),

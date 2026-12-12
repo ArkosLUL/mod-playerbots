@@ -465,6 +465,8 @@ class Tanks(unittest.TestCase):
             "  lk.tank per tank: its role, from when\n"
             "    Bastion  free 0:00.050, holder 3:20.000\n"
             "    Bulwark  holder 0:00.050, free 3:20.000\n"
+            "  phase one holder swaps to the free tank: 0\n"
+            "  Challenging Shout and Roar: 0 cast(s), 0 with him within 15.5 yd\n"
             "  lk.taunt per bot: taunts by rule, the units taunted\n"
             "    Bastion  add 1, reaper 1, spirit 1  on Drudge Ghoul, Raging Spirit, The Lich King\n"
             "    Bulwark  back 1, spirit 1  on The Lich King, Raging Spirit\n"
@@ -474,6 +476,18 @@ class Tanks(unittest.TestCase):
             "  lk.defensive, each window: the tank, how long, what it offered and cast\n"
             "    0:50.000  Bulwark     0:03.000  offered shield wall; cast Shield Wall +0.5s\n"
             "  calls to a human tank  Shield Wall 0:50.000\n"))
+
+    def test_a_phase_one_swap_counts(self):
+        records = pull() + [note(20000, BULWARK, "lk.tank", "2"), note(20000, BASTION, "lk.tank", "1"),
+                            note(21000, BULWARK, "lk.tank", "1"), note(21000, BASTION, "lk.tank", "2")]
+        self.assertIn("  phase one holder swaps to the free tank: 2\n", printed(lk.show_tanks, load(records)))
+
+    def test_an_area_taunt_counts_him_in_reach(self):
+        records = pull() + [unit_row(20000, LICH_KING, 500.0, -2124.0), unit_row(20000, BASTION, 492.0, -2124.0),
+                            unit_row(20000, BULWARK, 480.0, -2124.0), cast(20500, BASTION, 5209),
+                            cast(20600, BULWARK, 1161)]
+        self.assertIn("  Challenging Shout and Roar: 2 cast(s), 1 with him within 15.5 yd\n",
+                      printed(lk.show_tanks, load(records)))
 
     def test_a_stand_in_holds_the_ghouls(self):
         out = printed(lk.show_tanks, load(pull() + stand_in()))

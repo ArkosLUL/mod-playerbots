@@ -469,8 +469,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M
   health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
   start (25H: hunters, mages, shamans); a mid-cast victim change turns Shockwave on the new victim.
-  Melee at the pile stand within the plague's 10 yd jump of the ghouls; pets aren't braked on a
-  Shambling; class stuns still land on one walking to its tank.
+  Melee at the pile stand within the plague's 10 yd jump of the ghouls; a pet leaves a Shambling
+  only for its owner's brake, never its own threat; class stuns still land on one walking to its
+  tank.
 - `lk.line` still leaks DoTs, procs, Death and Decay and Starfall (with pets, up to 2% on
   `f094c7a60`), so a Shambling spawning with him under about 71% can follow him into the first
   winter.
@@ -478,12 +479,12 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   on `f094c7a60`.
 - The Defile spread starts at the 2 s cast, too late: members stood a median 2.7-4.0 yd from their
   nearest at every landing on `f094c7a60` (`--guide` `defile spread`).
-- Raging Spirits: area damage isn't held near one, pets aren't braked on one, and the spirit brake
-  caps DPS at its tank's threat rate (a killed spirit lived a median 37 s on `4f95646ef` unbraked
-  and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at its victim, still
-  reaches others where a spirit tank walks through its spirit, which turns the cone on the raid: at
-  the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on `26d4d4ec6`: 17 casts hit
-  146), and on phase two's walk in from there (18 casts hit 170).
+- Raging Spirits: area damage isn't held near one, a pet leaves one only for its owner's brake, and
+  the spirit brake caps DPS at its tank's threat rate (a killed spirit lived a median 37 s on
+  `4f95646ef` unbraked and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at
+  its victim, still reaches others where a spirit tank walks through its spirit, which turns the
+  cone on the raid: at the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on
+  `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there (18 casts hit 170).
 - Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
   more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt makes it the holder, so
   its spirits follow it to (0, 3) until the new free tank taunts them off.
