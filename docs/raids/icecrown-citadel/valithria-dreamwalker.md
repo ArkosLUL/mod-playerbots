@@ -42,10 +42,10 @@ settles at 364.873. Two exceptions:
 
 - Spray dodge spots follow the abominations, 24-45 yd from her, so the map's collision check
   (`CheckCollisionAndGetValidCoords`) settles each.
-- Frost Nova posts reach 40 yd out on a suppresser's bearing (toward the doors at x 4166/4241, y
-  2411.5/2557.5), the suppressers' own walk-in line: 25H traces on `f12edcb70` sample them there at
-  z 364.54-364.86 from 24 to 42 yd, within 8° of a door bearing. navprobe has not checked past 30
-  yd.
+- Frost Nova posts reach 40 yd out on a suppresser's bearing, its walk-in line from the doors (x
+  4166/4241, y 2411.5/2557.5; 63°, 117°, 243° and 297° from her). navprobe settles every heading at
+  28-31 yd; past 31 yd only headings within 8° of ±y (82-98°, 262-278°) leave the floor, 27° or more
+  off any door bearing, and the door bearings settle at 364.54-364.88.
 
 ## Duties
 
