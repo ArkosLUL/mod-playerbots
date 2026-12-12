@@ -171,8 +171,16 @@ bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
     Position stand;
     Position const* preferNear = GetLmStandSpot(botAI, stand) ? &stand : nullptr;
 
+    Creature* boss = GetLmBoss(botAI);
+    Position leash;
+    bool const leashed = boss && boss->GetVictim() == bot && !boss->isMoving() && IccLmHoldsTankStand(botAI);
+    if (leashed)
+        leash = boss->GetPosition();
+
     Position spot;
-    char const* branch = FindLmDodgeSpot(bot, circles, preferNear, spot);
+    char const* branch = leashed ? FindLmDodgeSpot(bot, circles, preferNear, &leash, spot) : nullptr;
+    if (!branch)
+        branch = FindLmDodgeSpot(bot, circles, preferNear, nullptr, spot);
     if (!branch)
     {
         NoteDodge(bot, "none");

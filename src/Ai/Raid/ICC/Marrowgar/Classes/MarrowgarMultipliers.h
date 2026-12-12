@@ -17,6 +17,8 @@ public:
     float GetValue(Action* action) override;
 
 private:
+    bool LeavesGroundArea(Action* action);
+
     RaidSplashCache _splash;
 };
 

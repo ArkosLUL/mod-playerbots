@@ -41,16 +41,27 @@ struct StormCover
     RaidCover cover;
     uint8 playerClass;
     bool channel;
+    bool eightMinute;
 };
 
 constexpr StormCover STORM_COVERS[] = {
-    {RaidCover::DivineSacrifice, CLASS_PALADIN, false},
-    {RaidCover::DivineHymn, CLASS_PRIEST, true},
-    {RaidCover::Tranquility, CLASS_DRUID, true},
-    {RaidCover::AuraMastery, CLASS_PALADIN, false},
+    {RaidCover::DivineSacrifice, CLASS_PALADIN, false, false},
+    {RaidCover::DivineHymn, CLASS_PRIEST, true, true},
+    {RaidCover::Tranquility, CLASS_DRUID, true, true},
+    {RaidCover::AuraMastery, CLASS_PALADIN, false, false},
 };
 
 uint8 CoverBit(RaidCover cover) { return static_cast<uint8>(1u << static_cast<uint8>(cover)); }
+
+uint8 EightMinuteBits()
+{
+    uint8 bits = 0;
+    for (StormCover const& kind : STORM_COVERS)
+        if (kind.eightMinute)
+            bits |= CoverBit(kind.cover);
+
+    return bits;
+}
 
 bool HoldsAnchor(Player* player)
 {
@@ -143,10 +154,11 @@ void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
                           members.push_back(member);
                   });
 
+    bool eightMinuteTaken = (state.coverSpent & EightMinuteBits()) != 0;
     std::vector<std::pair<RaidCover, Player*>> ready;
     for (StormCover const& kind : STORM_COVERS)
     {
-        if (state.coverSpent & CoverBit(kind.cover))
+        if ((state.coverSpent & CoverBit(kind.cover)) || (kind.eightMinute && eightMinuteTaken))
             continue;
 
         Player* best = nullptr;
@@ -156,8 +168,11 @@ void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
             if (CoverReady(state, member, kind) && (!best || rank(member) < rank(best)))
                 best = member;
 
-        if (best)
-            ready.emplace_back(kind.cover, best);
+        if (!best)
+            continue;
+
+        ready.emplace_back(kind.cover, best);
+        eightMinuteTaken = eightMinuteTaken || kind.eightMinute;
     }
 
     if (ready.empty() || ready.size() < windowsLeft)

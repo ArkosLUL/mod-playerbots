@@ -488,3 +488,72 @@ every storm with no gap over 2 s from the first cast; storm wrath PASS
 where a healer paladin plays; personal saves PASS
 where anyone drops under 25%; the rest no worse, and no new deaths in storms
 or on the anchors.
+
+## Round 8 (build `f094c7a60`, decision 131)
+
+**Read:** reports `w145-lord-marrowgar-25n-job21.md` and `-25h-job22.md`
+(30/30 valid each), `--guide` on all 60 traces, `--covers` on icch19; scratch
+reads of inner Coldflame ticks with `lm.dodge` and Killing Spree casts, tank
+taunt casts with his snapshot target, the engage victim timeline in B, the
+main tank's closest pass after a pull, bots under 25% in storms, and
+Deterrence per anchor with cooldown and Impaled.
+
+**Deaths:** 25N Bone Slice 23 in 5 pulls (iccn23 8 and iccn8 7 dead, both B),
+his melee 3 at 0:06; 25H Bone Slice 44 in 8 (icch8 B wiped, 32 dead after
+the main tank died at 0:11), Coldflame 7, Bone Storm 6, his melee 5 at 0:07,
+Impaled 4.
+
+**Previous fix (guide) verdict**, per composition at 25N/25H: heroism, hunter
+soaks and storm wrath PASS in all 60 (were FAIL); frost aura PASS 56, FAIL
+at 81-89% in icch24 (C), icch19, icch7 (A), icch26 (B); Deterrence cast in
+most soak storms but FAIL 19 (4 / 15); covers cast every storm but FAIL 16
+(3 / 13); personal saves FAIL 19 at 25H, 0 offered. Worked but for
+Deterrence, covers and personal saves, below.
+
+**Picked, worst first:**
+
+1. Stack inside (31; 7 / 24). Root cause: Killing Spree's teleport (57840,
+   TARGET_DEST_TARGET_BACK) puts the rogue 6.5 yd behind him, inside a line's
+   first patch (10.1 yd out, 4.5 yd reach). Then the dodge's `MoveTo` came
+   back as a duplicate for 5 s: `WalkTo` stamped `walkIssuedMs` on every
+   refused retry, so the 500 ms stall clear never ran (Icifag issued 99333,
+   refused 99662-104137, moved 104448). 86 of the 107 ticks were `locked`.
+   Fix: `icc lm killing spree hold` while live (the brake multiplier's
+   Killing Spree clause dropped); `WalkTo` stamps only an issued move
+   (`MarrowgarActions.cpp`).
+2. Back on spot (22; 14 / 8). (a) Engage: an off-tank taunt at 0.6-2.4 s in
+   every pull, 74 of 109 off-tank taunts with him on the main tank; in B the
+   warrior's one Taunt was spent and he walked east after the bear (iccn2, 8,
+   11, 17, 20, 23, 26; icch5, 8, 17, 20, 26, 29). Fix: `icc lm off-tank
+   taunts` (`Family::Taunt`, off-tank duty, main tank alive and not it).
+   (b) The walk back from the pull point passed within 3 yd of him in 57 of
+   76 phases and he backed off west: iccn25 3.4 → 11.6 yd off, ending at
+   x −413.0 as the 11.5 yd back-off predicts; 9 of 14 post-pull misses.
+   Fix: `RoundHim` (`MarrowgarStands.cpp`), the pull walk included.
+3. Personal saves (19 at 25H). 62 of 68 lows were Impaled or had him within
+   13 yd; the fixed 28 yd tick predicted about a quarter of the near damage.
+   Fix: `GetLmStormHit` per bot, distance to his path. Review: 31 of the 68
+   lows were on a spike, and Impaled is a stun (`SPELL_AURA_MOD_STUN`;
+   `CanCastSpell` refuses under `UNIT_STATE_LOST_CONTROL`), so they can cast
+   no save: the hit's Impaled term (it could only offer a healthstone that
+   fails) is dropped, and `--guide` counts a bot low only off a spike.
+   Regraded on `f094c7a60`: personal saves FAIL 12, all 25H.
+4. Deterrence (19) and covers (16): reader rules. Deterrence: a hunter he
+   reached late in storm N is reached early in N+1 inside the 90 s cooldown
+   (459, 476, 496, 495), and the six left after that were all Impaled hunters.
+   Covers: all 13 at 25H were the third storm cut by the kill with nothing
+   cast (late-first deal starts at +18.5 s); iccn11 and iccn23 had nothing
+   ready; iccn8 cut by the kill. Regraded on `f094c7a60`: Deterrence 0 FAIL,
+   covers 1 (icch19).
+
+Not fixed: slice clear (follows item 2), frost aura range, icch19's skipped
+window, the 0:06 melee deaths (expected to drop with the taunt hold).
+
+**Shared code touched:** none.
+
+**Next window should show:** stack inside PASS in all but spike-pinned
+pulls, no `locked` after a Killing Spree (none cast while live); back on
+spot under 8 yd in at least 55 of 60, `round` spans on every walk back; no
+off-tank taunt while the main tank lives; personal saves offered and cast by
+75% of the bots low off a spike; Deterrence and covers PASS; fewer B deaths at 0:06; pulls
+still open as Bone Slice resumes no more than on `f094c7a60` (`--recentre`).
