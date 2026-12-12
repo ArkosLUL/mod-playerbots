@@ -1288,7 +1288,7 @@ def guardian_paladins(trace: Trace) -> set[int]:
     return bot_class(trace, CLASS_PALADIN) & (givers | dealt)
 
 
-def sacrifice_ready(trace: Trace, paladin: int, when: int, victim: int, seen: dict, casts: list, drivers: list) -> bool:
+def sacrifice_ready(paladin: int, when: int, victim: int, seen: dict, casts: list, drivers: list) -> bool:
     row = seen.get(paladin)
     if not row or len(row) <= HEALTH or row[HEALTH] < SACRIFICE_MIN_PCT or victim not in seen:
         return False
@@ -1318,7 +1318,7 @@ def guide_eruption_cover(trace: Trace) -> tuple[str, str]:
         if burst["on"] is None:
             continue
         seen = at(burst["when"] - 1)
-        bare += any(sacrifice_ready(trace, paladin, burst["when"], burst["on"][0], seen, casts, drivers)
+        bare += any(sacrifice_ready(paladin, burst["when"], burst["on"][0], seen, casts, drivers)
                     for paladin in paladins)
     return ("pass" if not bare else "FAIL"), \
         (f"{covered} of {len(eruptions)} eruption(s) under Divine Guardian, {bare} bare with a Divine Sacrifice "
