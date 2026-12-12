@@ -78,8 +78,9 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   knight, parked or standless, casts Army of the Dead 10 to 4.5 s before the pull, timed from the NPC
   reaching its first step (`dbs.army`); the channel calls a ghoul every 0.5 s for 4 s, each for 40 s,
   so the last expires 34 s (cast at 10 s) to 39.5 s (at 4.5 s) after the pull, 4-9.5 s into the
-  first wave. A bot warlock parked on its slot with no Demonic Circle within 3 yd summons one, then
-  and whenever it lapses (6 min; `dbs.circle`).
+  first wave, whose beasts turn from their openers to the ghouls within 0.2 s. A bot warlock parked
+  on its slot with no Demonic Circle within 3 yd summons one, then and whenever it lapses (6 min;
+  `dbs.circle`); one on the stack has none, since only slot holders kite.
 - **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
   fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
   would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
@@ -154,8 +155,9 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   blocks the three class nodes all fight.
 - A damage dealer's area damage is held, since he stands alone and Resistant Skin leaves it only pulling
   the beasts (tanks keep theirs for threat), and so is the class Army of the Dead in the room, whose
-  ghouls taunt the beasts, which then feed him Blood Power. The opener holds damage until a tank has
-  him 2 s.
+  ghouls taunt the beasts, which then feed him Blood Power. Buff actions are exempt (Heroism and
+  Bloodlust read as area spells, so the hold vetoed every lust), except Blade Flurry and Magma Totem,
+  buffs that hit the beasts. The opener holds damage until a tank has him 2 s.
 
 Slots, navprobe-clean (`--nav 0x09`; settled z 539.28-539.29 west, 541.11 east and on the tank
 spots, stack 540.64), paths from the stack normal. `los` from every slot, the stack and each tank spot
@@ -227,6 +229,8 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
   kills its paladin, who needs a soulstone to come back, and each takes the Mark carrier out of the
   fight; the hand and Beacon lines carry the Marks.
 - Aura Mastery comes only from a paladin already running Devotion Aura; nothing switches auras for it.
+  With it rare, Divine Sacrifice 2-6 and Divine Hymn 2 a pull cover under half of a long Frenzy above
+  Blood Power 50.
 - Healer paladin jobs (bait, Beacon) skip design C at 10, which has none. No pool druid knows Typhoon:
   the `balance pve` premade (`Playerbots.PremadeSpecLink.11.0.80`) spends no point in it, and its
   glyphs (`PremadeSpecGlyph.11.0`) carry Glyph of Typhoon (44922). The 10-man comps (the first six DPS) carry no hunter, rogue, mage or balance
@@ -240,26 +244,40 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
   holder gets one call at Frenzy, then low-health calls. A call is held back while a button of the
   human's is running, and a taunt call and a button call share one 6 s repeat window.
 - Overflow ranged and healers in the stack sit beside the beasts' back spawn points: no room on the
-  floor or the causeway holds them 13.5 yd from the rest. `--control` and `--marks` show whether stack
-  bots die to first strikes.
+  floor or the causeway holds them 13.5 yd from the rest. Slot holders are almost never hit; the hits
+  on non-tanks (`--beasthits`) are melee beside a back spawn while the beast is still rooted there
+  (about a third: the melee beast's attackers, the stun rogue, a random opener) and stack ranged whose
+  kill duty draws a far beast onto the stack (about 40%). None killed, but each feeds him 3 Blood Power.
 - A kite only delays a beast at 8 yd/s, and Scent slows the raid 80%; a kiter on another's slot shares
   its Blood Novas until it walks back. `--kites` shows which kites were caught.
-- Slot 11 lies 4.3 yd east of his door, shut all fight; with `CheckGameObjectLoS` on (the default) a
-  closed door blocks sight, and navprobe doesn't see doors.
+- Slot 11 lies 4.3 yd east of his door, shut all fight: the closed door blocks sight
+  (`CheckGameObjectLoS`), and navprobe doesn't see doors. Its holder casts at nobody and takes almost
+  no heals (`--sight`), so a Mark or Boiling Blood on it kills it; the causeway west of the door has no
+  room for a slot 13.5 yd from slot 10.
+- The north trap hunter walks from slot 6 past slots 1 and 2, and every north trap stand lies within
+  12 yd of slot 2 or 4, so most shared Blood Novas catch a trap walk.
+- A bait paladin on slot 7 is 38.8-39.2 yd from slots 4 and 8 and 47-61 yd from 10 and 11, past heal
+  reach (38.5), so a Mark there goes to another healer and the 1-2-1 plan breaks.
+- On heroic, the beast taunt in a Scent window can leave the free tank's taunt on cooldown when the next
+  rune lands: a swap 3-6 s late about once a pull, about 10k leech.
 - Melee fill counts bots only. Humans hold no duty. Sight is static geometry only.
 
 ## Test runs
 
-Scenario `icc-deathbringer-saurfang`, not built yet: preDone 0, 1, 2, the event NPC un-hidden, each
+Scenario `icc-deathbringer-saurfang` (DC stage B): preDone 0, 1, 2, the event NPC un-hidden, each
 pull started from its gossip with the raid in the room. Never an engage: he can't be attacked before
 the intro ends, and the opening keys on the intro.
 
 **Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
-then the 10N and 10H checks. Not yet. Baseline: none, no pull yet.
+then the 10N and 10H checks. 25N passes on `f094c7a60` (30 of 30 clean); 25H doesn't (A 9, B 6, C 9 of
+10).
 
-**Open**: whether slot 11 sees the tanks past the door; whether Army ghouls, alive up to 34-39.5 s past
-the pull, draw the first wave's beasts; whether the `balance pve` premade takes Typhoon and drops its
-glyph, without which decision 121 never runs.
+**Baseline** (`f094c7a60`): 25N kills in 4:02-4:58, median 0 deaths; 25H kills in 5:08-5:48 against
+the 6:00 berserk, so one marked death (+20%) wipes it: all six wipes followed one on slot 11. Every
+other death is slot 11's holder too, but one.
+
+**Open**: slot 11's sight; beast hits on melee and the stack; trap walks sharing Blood Novas; cover
+uptime in Frenzy; the Scent-window swap; Marks out of the planned healer's reach.
 
 ## What a trace answers
 
@@ -294,9 +312,13 @@ Rune of Blood, the swap taunt after it and the rune tank's yield), `--novas` (pl
 `--kills`, `--control`, `--marks` (each Mark, its healer and whether it died), `--defensives` (tank
 windows with the buttons cast, calls to a human tank, the marked bots' picks), `--protect` (each hand
 duty and its cast), `--opening` (stands parked at the pull, Army leads, circles), `--kites` (each kite,
-its beast hits, Blink, Circle and Nitro spent), `--cheats`, `--guide` (one line per guide tactic, pass
-or FAIL against the rule it prints). His Blood Power is his snapshot power column; a beast wave is the
-beasts first seen within 5 s of each other.
+its beast hits, Blink, Circle and Nitro spent), `--sight` (per slot, casts its holders aimed at others
+and heals they took from others, a minute held: a blind slot casts 0), `--beasthits` (non-tank beast
+hits by stand, rule, and spawn or later), `--cheats`, `--guide` (one line per guide tactic, pass or
+FAIL against the rule it prints); `--summary` is `--marks`, since a marked death decides a heroic pull.
+His Blood Power is his snapshot power column; a beast wave is the beasts first seen within 5 s of each
+other. A control duty released inside 0.5 s without a cast went with its need and isn't judged; a swap
+counts once his target is another tank within 2 s, taunt or not.
 
 Next pull: every `--guide` line passes or reads n/a for a class the roster lacks, every Mark carrier
 alive with a healer, a tank button in every `--defensives` window.

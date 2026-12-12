@@ -6,7 +6,7 @@ A synthetic 10N pull pins the phase steps, the stands, the pick totals, a swappe
 an unswapped one, a shared Blood Nova, the kill and control duties, a healed and an unhealed Mark, the tank
 windows with a call to a human tank and a marked bot's button, a Hand of Protection duty and the cheat
 filter. The same pull with classes, snapshots of him and one beast wave, and the guide's duties on top
-pins every `--guide` line and the opening and kite sections, and the shared v14 fixture shows every
+pins every `--guide` line and the opening, kite, sight and beast-hit sections, and the shared v14 fixture shows every
 section reads empty on a trace that is not his.
 """
 from __future__ import annotations
@@ -289,7 +289,9 @@ class GuidePull(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n\n"
             "    Blood Nova spread          FAIL  [under 10% of novas shared] 1/2 shared\n"
-            "    rune swap at once          FAIL  [90% taunted within 2 s] 1/2 runes\n"
+            "    every slot in sight        FAIL  [5 casts a minute at others from each slot held 20 s] "
+            "0/3 slots, blind: slot 1, slot 6, slot 7\n"
+            "    rune swap at once          FAIL  [90% off the rune tank within 2 s] 1/2 runes\n"
             "    paladin bait at the back   FAIL  [each bot healer paladin on slot 6 or 7, fury on at every wave] "
             "Mend slot 1 fury on at 1/1 waves\n"
             "    Shadowfury each wave       pass  [one within 5 s of every wave] 1/1 waves\n"
@@ -298,7 +300,7 @@ class GuidePull(unittest.TestCase):
             "    nobody hit by a beast      FAIL  [under one hit on a non-tank a wave] "
             "1 on non-tanks, 1 on tanks, 1 wave(s)\n"
             "    beasts die at once         FAIL  [90% within 10 s] 1/2 dead in time, slowest 0:11\n"
-            "    stuns and slows on beasts  pass  [75% of dbs.cc duties cast] 1/1 cast\n"
+            "    stuns and slows on beasts  pass  [75% of dbs.cc duties held 0.5 s cast] 1/1 cast\n"
             "    Hand of Protection         pass  [75% cast, all at 70+ or Frenzy, on cloth] "
             "1/1 cast, 1 timed, 1 on cloth\n"
             "    Mark healing plan          FAIL  [1 and 3 share a healer, 2 another; beacon on 1] "
@@ -310,7 +312,8 @@ class GuidePull(unittest.TestCase):
             "    covers over 50 in Frenzy   FAIL  [50% of those snapshots] 33% of 3 snapshot(s)\n"
             "    opening spots              FAIL  [every stand holder parked at the pull] 5/6 parked, walking: Fel\n"
             "    Army before the pull       pass  [every bot death knight 8-12 s before] Aegis 9.6 s\n"
-            "    Demonic Circle down        pass  [every bot warlock's circle down at the pull] 1/1 down\n"
+            "    Demonic Circle down        pass  [every bot warlock on a slot has its circle down at the pull] "
+            "1/1 down\n"
             "    Frost Trap each wave       pass  [a bot hunter's within 10 s before every wave] 1/1 waves\n"
             "    kite a chasing beast       pass  [at most 25% of kites hit] 0/1 hit; Blink 0, Circle 1, Nitro 1\n"
             "    Nitro only on kites        pass  [every Nitro Boosts inside a kite] 1/1 on kites\n"
@@ -414,6 +417,53 @@ class GuidePull(unittest.TestCase):
         records = guide_pull() + [snap(100400, 55, {BEAST_A: 80}), snap(100600, 55, {BEAST_A: 70})]
         verdict, measured = dbs.guide_lust(load(records))
         self.assertEqual((verdict, measured[-13:]), ("FAIL", "1 beast(s) up"))
+
+    def test_a_swap_without_a_taunt_counts_once_he_is_on_another_tank(self):
+        records = guide_pull()
+        taken = snap(42500, 40, {})
+        taken["u"][0][7] = BULWARK
+        records = records[:-1] + [taken, records[-1]]
+        self.assertEqual(dbs.guide_rune_swap(load(records)), ("pass", "2/2 runes"))
+
+    def test_a_duty_released_at_once_is_not_judged(self):
+        records = guide_pull()
+        records = records[:-1] + [note(32000, ARROW, dbs.CONTROL, BEAST_A), note(32200, ARROW, dbs.CONTROL, 0),
+                                  records[-1]]
+        self.assertEqual(dbs.guide_control(load(records)), ("pass", "1/1 cast, 1 released sooner"))
+        records = records[:-1] + [note(33000, ARROW, dbs.CONTROL, BEAST_A), note(34000, ARROW, dbs.CONTROL, 0),
+                                  records[-1]]
+        self.assertEqual(dbs.guide_control(load(records)), ("FAIL", "1/2 cast, 1 released sooner"))
+
+    def test_circle_judges_warlocks_on_a_slot_only(self):
+        records = guide_pull() + [note(10, SHIV, dbs.CIRCLE, 0)]
+        self.assertEqual(dbs.guide_circle(load(records)), ("pass", "1/1 down, 1 off a slot"))
+        stacked = [note(100, FEL, dbs.SLOT, 12) if rec.get("k") == dbs.SLOT and rec.get("g") == FEL else rec
+                   for rec in guide_pull()]
+        self.assertEqual(dbs.guide_circle(load(stacked)), ("n/a", "no bot warlock on a slot, 1 elsewhere"))
+
+    def test_sight_counts_aimed_casts_and_heals_from_others(self):
+        records = guide_pull()
+        casts = [{"t": when, "e": "cast", "s": ARROW, "sp": 13809, "tgt": BOSS} for when in range(1000, 119000, 6000)]
+        heals = [{"t": 40000, "e": "heal", "s": MEND, "d": FEL, "sp": 1, "a": 100},
+                 {"t": 45000, "e": "heal", "s": FEL, "d": FEL, "sp": 1, "a": 100},
+                 {"t": 65000, "e": "heal", "s": MEND, "d": FEL, "sp": 1, "a": 100}]
+        trace = load(records[:-1] + casts + heals + [records[-1]])
+        self.assertEqual(dbs.slot_sight(trace), [(1, 1, 0, 119900, [MEND]), (6, 0, 1, 59900, [FEL]),
+                                                 (7, 20, 0, 119900, [ARROW])])
+        self.assertEqual(dbs.guide_sight(trace), ("FAIL", "1/3 slots, blind: slot 1, slot 6"))
+        self.assertIn("  slot 7    10.0 cast    0.0 healed  Arrow\n", printed(dbs.show_sight, trace))
+
+    def test_beast_hits_split_by_stand_rule_and_spawn(self):
+        records = guide_pull()
+        records = records[:-1] + [{"t": 31200, "e": "dmg", "s": BEAST_B, "d": SHIV, "sp": 0, "a": 2000}, records[-1]]
+        trace = load(records)
+        self.assertEqual(dbs.beast_hits(trace), {("no stand", "meleebeast"): [1, 0], ("slot", "kill"): [0, 1]})
+        self.assertEqual(printed(dbs.show_beast_hits, trace), (
+            "BEAST HITS ON NON-TANKS\n"
+            "  2 in 1 wave(s): 1 under 2.5 s into the wave, still at the spawn, 1 later\n"
+            "  stood      rule        spawn later\n"
+            "  no stand   meleebeast      1     0\n"
+            "  slot       kill            0     1\n"))
 
     def test_a_pull_without_the_new_duties_reads_na_or_fail(self):
         rows = {name: (verdict, measured) for name, _, verdict, measured in dbs.guide_rows(load(pull()))}
