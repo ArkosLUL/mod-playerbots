@@ -18,6 +18,7 @@ struct LdwState;
 
 std::vector<LdwHazard> LdwHazardsFor(PlayerbotAI* botAI);
 std::optional<uint32> LdwShadeLeadMs(Player* member, LdwState const& state);
+void LdwBreakShadeCasts(Player* bot, LdwState& state);
 LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI);
 bool LdwNearHazard(PlayerbotAI* botAI);
 std::vector<LdwHazard> LdwDarkReckoningHazards(PlayerbotAI* botAI);

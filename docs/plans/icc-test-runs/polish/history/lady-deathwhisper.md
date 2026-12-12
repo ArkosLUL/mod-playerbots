@@ -783,3 +783,81 @@ pass. Fails at heroic in every composition: the push (A 0/7, B 0/5, C 0/8)
 and Deathchill Blast (A 0/10, B 0/9, C 0/10); Aura Mastery on volleys A 0/7,
 B 1/2, C 2/5. Pulls ran longer (25H median 4:10 to 7:13, break 13 to 20 of
 30); one build, no call on the outcome.
+
+## Round 10 (on `f094c7a60`)
+
+**Read.** `w145-lady-deathwhisper-25n-job13.md`,
+`w145-lady-deathwhisper-25h-job14.md`; `--guide` over all 60 traces under the
+old and new platform rule; scratch scripts (now `--platform`) for ranged and
+healer positions, the `move` behind each bot off the platform, clipped walks,
+platform floor heights, tanks out of reach, bolt outcomes; her model's combat
+reach, `Spell::CheckRange`.
+
+**Deaths.** 25N: 30 kills, 0-6 deaths: fanatic melee 19 (14 pulls),
+Consecration 5, her melee 3, the rest player spells. 25H: 30 wipes in phase 1,
+29-34 deaths: fanatic melee 530, Shadow Cleave 127, adherent melee 115,
+Necrotic Strike 60, Shadow Bolt 27, Death and Decay 14, Deathchill Blast 13,
+Deathchill Bolt 10.
+
+**Picked.** The platform: failed in all 60 pulls, every ranged and healer.
+
+- Ring in her reach: centre (-638.0, 2211.4) (`DeathwhisperCommon.h:62` on
+  `f094c7a60`), 3.3 yd behind her (-634.7, 2211.4), radius 3.5. With her
+  combat reach 6, `enemy too close for spell` flees a caster on her inside
+  9.5 yd (2 + 6 + 1.5), and `Spell::CheckRange` adds her melee range to Auto
+  Shot's 5 yd minimum: hunters on the ring couldn't shoot her.
+- Generic movers free: the walk ran only past 8 yd
+  (`DeathwhisperPlatform.cpp:26`), and reach spell took 25N ranged off for
+  10.6% of their phase 1 snapshots (25H 3.6%), flee 0.7-1.9%.
+- Torch-post clips: the walk aimed at `EncounterHelpers::ValidateFloorPoint`
+  (`DeathwhisperActions.cpp:283`), a raycast from the bot that stops at the
+  posts: 4185 of 11215 25N platform walks clipped; the platform walk was the
+  last move of 25N ranged off it 11.6% of their snapshots (25H 3.9%).
+- Healers: the walk gives way while a tank is over 35 yd off; 25H `spare`
+  30% of phase 1, `low` 22%, `high` 16% (25N 8-13%). The healer stand took
+  25H healers off 19% of their snapshots, the cleave stand 14%; 63-73% of
+  healer snapshots off it had a tank out of reach. Plan question 1.
+- Reader: it counted from the pull start (the walk from the stairs takes about
+  14 s) within 10 yd of the ring, not the floor between the pillars (z 51.5
+  for x -652 to -634, y 2198-2225). From 15 s on x -625 or less: FAIL 25H 14,
+  25N 12.
+
+Bolts at 25N: 30 of 349 read `stopped, unknown`, a felhunter's Spell Lock
+(19244, 19647) not counted as a kick. Counted: 25N bolts FAIL 12 to 7,
+Frostbolt rotation 12 to 3. 25H: 134 of 739 landed with no holder in reach,
+open.
+
+**Fix.** Every difficulty and size; Deathwhisper files only.
+
+- Ring centre to (-641.5, 2211.4, 51.55); hunters on a line at x -650, 3 yd
+  apart by guid (y 2206.9-2215.9), 15 yd from her.
+- `platform hold`: while a bot owns its spot (barrier up, platform duty, no
+  shade, trap or Misdirection duty; a damage dealer with no target or one
+  within 30 yd of the spot, a healer with every tank within 35 yd), only this
+  boss's movers, attacks, reach heal and battle res move it; Blink and
+  Disengage wait.
+- The walk returns past 2.5 yd, straight to the spot, still on a
+  hazard-clear path.
+- `DpsPick`: a damage dealer on platform duty picks only adds within 30 yd of
+  its spot (a hunter 35, its shot range) and in sight of it, outside the push
+  hold, else her. Review fix: hunters had 30, so the line at x -650 had an add
+  in reach 34% of 25N add-up time on `f094c7a60` positions (35 yd: 67%, the
+  ring 71%).
+- Reader: the platform rule above, Spell Lock as a kick, `--platform`; 4
+  tests. Shared code: none.
+
+**Next window should show** (baseline `f094c7a60`, 25H then 25N): the
+platform line passing in every 25N pull and for 25H ranged (FAIL 14, 12;
+`--platform` ranged 85%, 71%, healers 42%, 76%); nobody off it by `reach
+spell`, `flee` or the platform walk (25N ranged 10.6%, 0.7%, 11.6% of
+snapshots); adds dying no slower (25N kill median 5:27); 25N clean. 25H
+healers stay tied to the far tanks until question 1 is answered.
+
+**Previous fix verdict (Round 9)**, pass/FAIL A, B, C: corners work (25H 9/1,
+9/1, 10/0; 25N 30/0); Frost Trap works (60/0); the platform failed (0/10 in
+all six), rebuilt; the Deformed kite fails at 25H (1/8, 1/5, 1/8; 25N 5/2,
+3/1, 6/0); shades 25N 7/3, 7/3, 9/1; Nitro 25N 27/0; takeover 25N 6/3, 8/2,
+8/2; Aura Mastery 25N 30/0, Divine Sacrifice 2/0; bolts 25N 10/0, 7/3, 6/4
+with Spell Lock (25H 4/6, 6/4, 1/9). 25H fell: median 7:13 to 3:08, the
+break 20 of 30 to 0, fanatic melee 10.3 to 17.7 a pull; one build, no
+regression call.

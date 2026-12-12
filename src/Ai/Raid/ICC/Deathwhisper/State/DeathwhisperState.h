@@ -85,6 +85,7 @@ struct LdwState
     std::unordered_map<ObjectGuid, uint32> healerSearchMs;
 
     uint32 scanMs = 0;
+    uint32 castBreakMs = 0;
     std::vector<ObjectGuid> adds;
     std::vector<ObjectGuid> shades;
     std::vector<Position> deathAndDecay;

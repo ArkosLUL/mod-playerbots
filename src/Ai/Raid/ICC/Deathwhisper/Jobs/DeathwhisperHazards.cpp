@@ -26,6 +26,7 @@ constexpr float LDW_ESCAPE_OPEN = 35.0f;
 constexpr float LDW_ESCAPE_WALL_COST = 0.5f;
 constexpr int LDW_ESCAPE_STEPS = 6;
 constexpr float LDW_ESCAPE_LEGS[] = {28.0f, 20.0f, 13.0f};
+constexpr uint32 LDW_CAST_BREAK_MS = 100;
 
 EncounterHelpers::HazardCircle ShadePath(Position const& from, Position const& shade)
 {
@@ -197,6 +198,28 @@ std::optional<uint32> LdwShadeLeadMs(Player* member, LdwState const& state)
     }
 
     return lead;
+}
+
+void LdwBreakShadeCasts(Player* bot, LdwState& state)
+{
+    uint32 const now = getMSTime();
+    if (state.castBreakMs && getMSTimeDiff(state.castBreakMs, now) < LDW_CAST_BREAK_MS)
+        return;
+    state.castBreakMs = now;
+
+    for (ObjectGuid const& guid : state.shades)
+    {
+        Creature* shade = ObjectAccessor::GetCreature(*bot, guid);
+        Unit* victim = shade && shade->IsAlive() ? shade->GetVictim() : nullptr;
+        Player* member = victim ? victim->ToPlayer() : nullptr;
+        PlayerbotAI* memberAI = member ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (memberAI && !IsDominated(member) && member->GetExactDist2d(shade) < LDW_SHADE_TRIGGER &&
+            member->IsMovementPreventedByCasting())
+        {
+            memberAI->RequestSpellInterrupt();
+            RaidObs::Note(member, "ldw.castbreak", "shade");
+        }
+    }
 }
 
 LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI)

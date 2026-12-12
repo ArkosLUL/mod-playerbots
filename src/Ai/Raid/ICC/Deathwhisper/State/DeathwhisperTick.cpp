@@ -14,6 +14,7 @@
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
+#include "DeathwhisperHazards.h"
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
 #include "DeathwhisperPurge.h"
@@ -222,6 +223,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwState& state = sLdwState.For(bot->GetInstanceId());
     LdwUpdateCcDuties(botAI, state);
     Scan(state, bot, boss);
+    LdwBreakShadeCasts(bot, state);
     LdwUpdatePickup(bot, boss, state);
     LdwUpdateCleaveStand(botAI, state);
     LdwUpdateHealerStand(botAI, state);

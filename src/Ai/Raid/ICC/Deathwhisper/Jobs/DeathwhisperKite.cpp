@@ -13,6 +13,7 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "RaidObs.h"
+#include "SpellMgr.h"
 
 namespace IccDeathwhisper
 {
@@ -21,6 +22,12 @@ namespace
 constexpr float LDW_KITE_MARGIN = 2.0f;
 constexpr float LDW_KITE_HOP = 8.0f;
 constexpr float LDW_KITE_SWEEP = 20.0f;
+
+bool Deforming(Creature* add)
+{
+    return add->GetEntry() == NPC_LDW_CULT_FANATIC &&
+           add->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_DARK_TRANSFORMATION, add));
+}
 }
 
 Creature* LdwDeformedOn(PlayerbotAI* botAI)
@@ -37,7 +44,8 @@ Creature* LdwDeformedOn(PlayerbotAI* botAI)
     for (ObjectGuid const& guid : state->adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
-        if (add && add->IsAlive() && add->GetEntry() == NPC_LDW_DEFORMED_FANATIC && add->GetVictim() == bot)
+        if (add && add->IsAlive() && add->GetVictim() == bot &&
+            (add->GetEntry() == NPC_LDW_DEFORMED_FANATIC || Deforming(add)))
             return add;
     }
 
@@ -85,6 +93,8 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     LdwTankJob const job = LdwJobOf(bot, boss, BotTanks(bot));
     if (job == LdwTankJob::Low || job == LdwTankJob::High)
         prefer = LDW_CORNER_STANDS[job == LdwTankJob::High ? 1 : 0];
+    else if (job == LdwTankJob::Spare)
+        prefer = LDW_FROST_TRAP_SPOT;
 
     return EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_KITE_SWEEP, 2.0f,
                                                                static_cast<float>(M_PI) / 8.0f, &prefer, accept);

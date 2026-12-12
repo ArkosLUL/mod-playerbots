@@ -11,9 +11,10 @@ a fourth the phase 2 spans with her off a tank, their pickup tank and her melee 
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
-the adds on every tank when it spawned; a ninth, 25H with a third tank, every `--guide` line; a tenth the
-setup, kite, shade, Nitro, takeover, Divine Sacrifice and kick rotation lines; the shared v14 fixture shows
-every section reads empty on a trace that is not hers.
+the adds on every tank when it spawned; a ninth the stand walks kept past the stand's end and the
+`ldw.release` notes; a tenth, 25H with a third tank, every `--guide` line; an eleventh the setup, kite,
+shade, Nitro, takeover, Divine Sacrifice and kick rotation lines; the shared v14 fixture shows every section
+reads empty on a trace that is not hers.
 """
 from __future__ import annotations
 
@@ -245,7 +246,6 @@ def shade_pull() -> list[dict]:
         for guid in (SHADE_ONE, SHADE_TWO, SHADE_IDLE)]
     records += [
         snap(60000, [(SHADE_ONE, -600.0, 2200.0, 100.0, BRAMBLE), (SHADE_IDLE, -610.0, 2200.0, 100.0, MEND)]),
-        # A cast begun before the shade showed up pins nothing; the one begun after does.
         {"t": 59000, "e": "cast", "s": BRAMBLE, "sp": 47838, "tgt": BOSS, "ct": 2000},
         {"t": 62000, "e": "cast", "s": BRAMBLE, "sp": 47809, "tgt": BOSS, "ct": 2500},
         {"t": 62500, "e": "veto", "g": MEND, "m": ldw.SHADE_HOLD, "a": "greater heal"},
@@ -267,12 +267,25 @@ class Shades(unittest.TestCase):
 
     def test_a_blast_names_the_shades_victim_and_the_cast_that_pinned_it(self):
         self.assertEqual(ldw.shade_blasts(self.trace),
-                         {"shades": 3, "holds": 1,
+                         {"shades": 3, "holds": 1, "breaks": 0,
                           "blasts": [(64000, BRAMBLE, 2, 1, (62000, 47809)), (66100, AEGIS, 1, 0, None)]})
+
+    def test_a_cast_begun_before_the_shade_still_pins_its_victim(self):
+        records = [rec for rec in shade_pull() if not (rec.get("e") == "cast" and rec.get("s") == BRAMBLE)]
+        records[-1:-1] = [{"t": 59000, "e": "cast", "s": BRAMBLE, "sp": 47838, "tgt": BOSS, "ct": 4000},
+                          note(60100, BRAMBLE, ldw.CAST_BREAK, "shade")]
+        report = ldw.shade_blasts(load(records))
+        self.assertEqual(report["blasts"][0], (64000, BRAMBLE, 2, 1, (59000, 47838)))
+        self.assertEqual(report["breaks"], 1)
+
+    def test_a_cast_over_before_the_blast_window_pins_nothing(self):
+        records = [rec for rec in shade_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 47809)]
+        self.assertIsNone(ldw.shade_blasts(load(records))["blasts"][0][4])
 
     def test_shades_section_totals_and_lists_each_blast(self):
         text = printed(ldw.show_shades, self.trace)
-        self.assertIn("3 shade(s), 2 blast(s): 3 hit(s), 1 death(s); victim mid-cast in 1; 1 shade-cast hold", text)
+        self.assertIn("3 shade(s), 2 blast(s): 3 hit(s), 1 death(s); victim mid-cast in 1; 1 shade-cast hold"
+                      " veto(es), 0 cast break(s)", text)
         self.assertIn("Bramble (ranged)  2 hit, 1 dead  mid-cast spell 47809 from 1:02.000", text)
         self.assertIn("Aegis (tank)  1 hit, 0 dead  free", text)
 
@@ -603,6 +616,43 @@ class EntranceOwner(unittest.TestCase):
         self.assertIn("entrance adherent 1:00.000: its tank Aegis holding 2 (Bulwark 0);", text)
 
 
+def stale_pull() -> list[dict]:
+    def move(when: int, guid: int, mover: str, x: float, y: float) -> dict:
+        return {"t": when, "e": "move", "g": guid, "by": mover, "ok": 1, "x": x, "y": y, "tgt": 0}
+
+    high, low = ldw.CORNER_STANDS["high"], ldw.CORNER_STANDS["low"]
+    return pull()[:-1] + [
+        note(10000, BULWARK, ldw.DOOR, "high"),
+        move(10000, BULWARK, ldw.DOOR_WALK, *high),
+        note(10000, AEGIS, ldw.DOOR, "low"),
+        move(10000, AEGIS, ldw.DOOR_WALK, *low),
+        note(12000, BULWARK, ldw.DOOR, "none"),
+        note(12000, AEGIS, ldw.DOOR, "none"),
+        snap(12000, [(BULWARK, -600.0, 2210.0, 100.0, 0), (AEGIS, -626.0, 2195.0, 100.0, 0)]),
+        snap(13000, [(BULWARK, -615.0, 2220.0, 100.0, 0)]),
+        snap(14500, [(BULWARK, -626.0, 2228.0, 100.0, 0)]),
+        note(20000, BULWARK, ldw.DOOR, "high"),
+        move(20000, BULWARK, ldw.DOOR_WALK, *high),
+        note(21000, BULWARK, ldw.DOOR, "none"),
+        note(21000, BULWARK, ldw.RELEASE, "stand"),
+        move(21100, BULWARK, "reach melee", -600.0, 2211.0),
+        {"t": 120000, "e": "end", "out": "kill"},
+    ]
+
+
+class StaleWalk(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(stale_pull())
+
+    def test_a_walk_kept_after_its_stand_ends_counts_until_it_arrives(self):
+        self.assertEqual(ldw.stale_stand_walks(self.trace), ([2500], 1))
+
+    def test_adds_section_prints_the_kept_walks_and_releases(self):
+        self.assertIn("stand walks kept past the stand's end: 1 of 1 s or more, median 2.5 s; 1 released",
+                      printed(ldw.show_adds, self.trace))
+
+
 WARDEN = 6206
 RISER = 8010
 MIGHTY = 8011
@@ -807,6 +857,11 @@ class Setup(unittest.TestCase):
 
     def test_corners_read_each_side_tank_in_phase_one(self):
         self.assertEqual(self.rows["tanks at platform corners"], ("pass", "median 2 yd over 4 snapshots"))
+
+    def test_corners_count_the_spare_at_its_front_stand(self):
+        front = note(200, AEGIS, ldw.DOOR, "front")
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [front]))}
+        self.assertEqual(rows["tanks at platform corners"], ("FAIL", "median 11 yd over 4 snapshots"))
 
     def test_platform_counts_ranged_and_healers_before_the_break(self):
         self.assertEqual(self.rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
