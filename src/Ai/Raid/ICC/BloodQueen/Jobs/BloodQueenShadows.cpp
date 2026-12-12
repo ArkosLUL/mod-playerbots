@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "EncounterHelpers.h"
+#include "LastMovementValue.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -25,6 +26,7 @@ constexpr float LANE_CLEAR = SHADOW_RADIUS + 1.5f;
 constexpr float LANE_STEP = 5.0f;
 constexpr float LANE_REACHED = 3.0f;
 constexpr float LANE_INNER_PENALTY = 6.0f;
+constexpr float LANE_BOOKED = 0.5f;
 constexpr float LANE_RUN_WANTED = 45.0f;
 constexpr float DODGE_SWEEP = 15.0f;
 constexpr float MELEE_KEEP = 3.0f;
@@ -46,6 +48,21 @@ Position const* LanePoints(uint8 lane, int16& count)
 
     count = static_cast<int16>(sizeof(ICC_BQL_LANE_INNER) / sizeof(ICC_BQL_LANE_INNER[0]));
     return ICC_BQL_LANE_INNER;
+}
+
+bool BookedOnLanePoint(LastMovement const& last)
+{
+    for (uint8 lane = 0; lane < 2; ++lane)
+    {
+        int16 count = 0;
+        Position const* points = LanePoints(lane, count);
+        for (int16 i = 0; i < count; ++i)
+            if (std::fabs(last.lastMoveToX - points[i].GetPositionX()) <= LANE_BOOKED &&
+                std::fabs(last.lastMoveToY - points[i].GetPositionY()) <= LANE_BOOKED)
+                return true;
+    }
+
+    return false;
 }
 
 bool LanePointClear(BqlState const& st, Position const& point, ObjectGuid ignore = ObjectGuid::Empty)
@@ -97,9 +114,17 @@ bool PlanLane(BqlState const& st, Player* bot, LanePlan& plan)
 }
 }
 
-void UpdateLane(BqlState& st, Player* bot)
+void UpdateLane(BqlState& st, PlayerbotAI* botAI)
 {
+    Player* bot = botAI->GetBot();
     ObjectGuid const guid = bot->GetGUID();
+    if (!IsShadowWalker(bot) && st.lanes.count(guid))
+    {
+        LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+        if (last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED && BookedOnLanePoint(last))
+            last.clear();
+    }
+
     if (!IsCarrier(bot))
     {
         st.lanes.erase(guid);

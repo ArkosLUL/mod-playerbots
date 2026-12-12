@@ -161,7 +161,7 @@ void TickBqlEncounter(PlayerbotAI* botAI)
     NoteOpeningHold(st, bot);
     UpdateBrake(st, bot, queen);
     UpdateMassDispel(st, botAI);
-    UpdateLane(st, bot);
+    UpdateLane(st, botAI);
     UpdateStand(st, bot, queen);
     NotePact(st, bot);
 }

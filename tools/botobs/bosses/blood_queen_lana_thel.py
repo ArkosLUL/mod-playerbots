@@ -104,8 +104,9 @@ What the generic views miss here:
   one, `bql.bite` picks on an immune player, the first Bloodlust or Heroism against each Whirl's let-go,
   the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
-  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lower
-  of the snapshots either side of the cast, which hold the hits that pushed the button) with the next
+  knight or druid, not frenzied), saved buttons spent off a Whirl at 25% health or more (the lowest
+  of the snapshots either side of the cast and the player's own damage and heal rows in the 1 s up to
+  it, which hold the hits that pushed the button) with the next
   Whirl closer than their shortest cooldown (a player's own casts closer together than it show a talent
   or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
   its own trail. Bite timing, lust and saved buttons count only air spreads and Whirls before her
@@ -235,6 +236,7 @@ SAVED_COOLDOWN_MS = {22812: 60000, 48707: 45000, 48792: 120000, 31224: 60000, 49
 SAVED_SLACK_MS = 2000
 SAVED_NAMES = 4
 LAST_RESORT_PCT = 25.0
+LAST_RESORT_LOOKBACK_MS = 1000
 SHADOW_TICKS = (71268, 72635, 72636, 72637)
 WALK_BACK_MS = 10000
 WALK_BACK_PASS = 1.0
@@ -1468,6 +1470,11 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
     whirls = [row["start"] for row in whirl_rows(trace)]
     planned = [row["start"] for row in whirls_before_berserk(trace)]
     health = column_samples(trace, HP_COLUMN)
+    struck: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
+    for kind in ("dmg", "heal"):
+        for rec in trace.of(kind):
+            if rec.get("hp") is not None:
+                struck[rec.get("d")].append((rec["t"], rec["hp"]))
     trails = aura_windows(trace, SWARMING_SHADOWS)
     casts: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
     for rec in trace.of("cast"):
@@ -1489,8 +1496,11 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
         upcoming = [start for start in planned if start > when]
         if not upcoming or upcoming[0] - when >= cooldown[(guid, spell)] - SAVED_SLACK_MS:
             continue
-        hp = lowest_around(health, guid, when)
-        if hp is not None and hp < LAST_RESORT_PCT:
+        lows = [pct for stamp, pct in struck.get(guid, ()) if when - LAST_RESORT_LOOKBACK_MS <= stamp <= when]
+        sampled = lowest_around(health, guid, when)
+        if sampled is not None:
+            lows.append(sampled)
+        if lows and min(lows) < LAST_RESORT_PCT:
             continue
         out.append((when, guid, spell))
     return sorted(out)

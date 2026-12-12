@@ -126,6 +126,7 @@ IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss);
 
 bool IsBqlLive(PlayerbotAI* botAI);
 bool IsBqlQueenOffGround(PlayerbotAI* botAI);
+bool IsBqlLustHeld(PlayerbotAI* botAI);
 Creature* GetBqlQueen(PlayerbotAI* botAI);
 
 using IcecrownHelpers::IsTankPlayer;
