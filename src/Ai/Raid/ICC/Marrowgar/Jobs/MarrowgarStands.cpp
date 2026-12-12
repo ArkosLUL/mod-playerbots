@@ -133,6 +133,17 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
     RoundHim(bot, boss, kind, raw);
 }
 
+Position OffTankBeside(LmState const& state, Player* mainTank, uint32 now)
+{
+    auto const walk = state.stands.find(mainTank->GetGUID());
+    if (!state.sliceArmed || UntilMs(state.sliceOpenMs, now) <= 0 || walk == state.stands.end() ||
+        !walk->second.held || walk->second.parked || !IsTankStand(walk->second.kind) ||
+        !ClearOf(walk->second.spot, state.circles, LM_DODGE_TRIGGER + LM_STAND_PARK))
+        return mainTank->GetPosition();
+
+    return walk->second.spot;
+}
+
 bool StandBoss(LmState const& state, ObjectGuid guid, StandKind kind, Creature* boss, uint32 now, Position& from)
 {
     if (BossSettled(state, now))
@@ -196,11 +207,12 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
             if (!mainTank || mainTank == bot || index < 0)
                 return false;
 
-            float const across = mainTank->GetAngle(boss) + static_cast<float>(M_PI) / 2.0f;
+            Position const beside = OffTankBeside(state, mainTank, now);
+            float const across = beside.GetAngle(boss) + static_cast<float>(M_PI) / 2.0f;
             float const side = index % 2 ? -1.0f : 1.0f;
             float const distance = index < 2 ? LM_TANK_STACK_OFFSET : 1.75f * LM_TANK_STACK_OFFSET;
             kind = StandKind::OffTank;
-            raw = Offset(mainTank->GetPosition(), across, side * distance);
+            raw = Offset(beside, across, side * distance);
             return true;
         }
         case IccLmDuty::Inner:

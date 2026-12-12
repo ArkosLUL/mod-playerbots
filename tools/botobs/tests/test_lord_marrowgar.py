@@ -119,6 +119,8 @@ def slice_pull() -> list[dict]:
              (SHIV, -2.0, 0.0, 100.0, BOSS), (ARROW, -30.0, 0.0, 100.0, BOSS)),
         slice_hit(10050, WALL, 30000, 5000),
         slice_hit(10051, BULWARK, 30000),
+        snap(10900, (BOSS, 0.0, 0.0, 100.0, WALL), (WALL, 14.0, 0.0, 100.0, BOSS), (BULWARK, 14.0, 8.0, 100.0, BOSS)),
+        slice_hit(11000, WALL, 50000),
         snap(20000, (BOSS, 0.0, 0.0, 100.0, WALL), (WALL, 14.0, 0.0, 100.0, BOSS),
              (BULWARK, 8.0, 10.0, 100.0, SPIKE)),
         slice_hit(20020, WALL, 70000),
@@ -287,7 +289,14 @@ class Slices(unittest.TestCase):
 
     def test_swings_group_the_rows_of_one_swing(self):
         self.assertEqual([(when, len(rows)) for when, rows in lm.swings(self.trace, BOSS)],
-                         [(10050, 2), (20020, 1), (20600, 2), (21300, 1), (22050, 2), (23000, 2)])
+                         [(10050, 2), (11000, 1), (20020, 1), (20600, 2), (21300, 1), (22050, 2), (23000, 2)])
+
+    def test_away_swings_carry_the_time_since_bone_slice_resumed(self):
+        self.assertEqual([row[7] for row in lm.slice_report(self.trace)["away"]], [900, 9920, 11200, 12900])
+
+    def test_a_swing_just_before_the_window_counts_toward_it(self):
+        self.assertEqual(lm.since_resumed([10100, 75000], 9950), -150)
+        self.assertIsNone(lm.since_resumed([10100, 75000], 8000))
 
     def test_slices_section(self):
         out = io.StringIO()
@@ -295,11 +304,12 @@ class Slices(unittest.TestCase):
             lm.show_slices(self.trace)
         self.assertEqual(out.getvalue(), (
             "BONE SLICE\n"
-            "  5 swings at a tank: the other tank within 5 yd 2, farther 2 (on a spike 2, holding no stand 0), "
-            "dead 1\n"
-            "    0:20.020  Wall took 70k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
-            "    0:21.300  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
-            "    0:23.000  Bulwark took 40k; no other tank alive\n"
+            "  6 swings at a tank: the other tank within 5 yd 2, farther 3 (in Bone Slice's first 4 s 1, on a spike 2, "
+            "holding no stand 0), dead 1\n"
+            "    0:11.000 +0.9s  Wall took 50k; Bulwark 8.0 yd off, on him, stand offtank\n"
+            "    0:20.020 +9.9s  Wall took 70k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
+            "    0:21.300 +11.2s  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
+            "    0:23.000 +12.9s  Bulwark took 40k; no other tank alive\n"
             "  non-tanks hit beside a tank 1, killed 1\n"
             "  swings at a non-tank 1 (0 with every tank alive): 2 hits, 1 killed\n"
             "  first tank death  Wall 0:21.300 after 70k 20k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
