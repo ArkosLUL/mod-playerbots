@@ -15,21 +15,30 @@ Three changes explain the melee loss:
    one ability. Before, every ability used it for its full 15 s. This only affects combat rogues in
    the 25n pools. Upstream intended this change.
 
-Raid damage on Marrowgar 25n fell 1.4%, which matches the 1.2% longer kills. That was enough to tip
-Festergut 25h (15 → 9 kills of 30) and Blood-Queen 25n (29 → 26).
+The median damage dealer on Marrowgar 25n lost 1.4% of its damage per second, which matches the
+1.2% longer kills. That was enough to tip Festergut 25h (15 → 9 kills of 30) and Blood-Queen 25n
+(29 → 26).
+
+Part of the Marrowgar 25n loss comes from none of the three: in window 145 most melee specs lost
+9-12% of their damage in the first 30 s of that fight, while retribution paladins healed and melee
+bots stood
+without a target. The cause is not traced (see "Marrowgar 25n opening" below). It also means the
+data shows no loss from cause 1 for retribution paladins.
 
 ## Method
 
 - One pull per pool per boss per window, the same 26 characters per pool in both windows (pools
-  `Icn*` 25n and `Ich*` 25h; item level identical per character in the DC records). Each character
-  is compared with itself: change = B DPS / A DPS − 1, then the median per spec.
+  `iccn1`-`iccn30` and `icch1`-`icch30`, character names `Icn*`/`Ico*` on 25n and `Ich*`/`Ici*` on
+  25h; each pull takes 25 of them; item level identical per character in the DC records). Each
+  character is compared with itself: change = B DPS / A DPS − 1, then the median per spec.
 - DPS = growth of the snapshot `dealt` field (damage to non-raid units, pets included) divided by
   the seconds the bot was alive. `dmg` rows cannot be used: they record damage the roster *takes*.
 - Kills only. p = Wilcoxon signed-rank on the per-character changes; CI95 = bootstrap of the median.
 - The window 145 binary also carries a core upstream merge. The core checkout's reflog shows
   `d1a1b5463` from 7 Dec 22:26 until `2dedb3fe8` ("Merge upstream/test-staging", 209 commits) on
   12 Dec 01:11 (+0200). The window 144 binary was built 9 Dec 15:21 UTC and the window 145 binary
-  12 Dec 09:16 UTC. That the server was built from this checkout is not checked (it needs Docker).
+  12 Dec 09:16 UTC (trace header `bin`, the binary's file time). That the server was built from this
+  checkout is not checked (it needs Docker).
 
 ## DPS per class and spec
 
@@ -114,8 +123,12 @@ Berserk at 5.2 s, then two removals at 25.0 s and 34.8 s.
 - `MaintenanceAction` calls `ApplyEnchantAndGemsNew()` (`src/Ai/Base/Actions/TrainerAction.cpp:220`,
   `:280`).
 - That function scores every weapon enchant with `CalculateEnchant` and keeps the highest
-  (`src/Bot/Factory/PlayerbotFactory.cpp:6019-6060`). Only frost death knights skip the scoring: they
-  always get the fixed runeforge (`:147-163`).
+  (`src/Bot/Factory/PlayerbotFactory.cpp:6019-6060`). Two kinds of bot skip the scoring
+  (`:6009-6011`): frost death knights, who always get the fixed runeforge (`:147-163`), and bots that
+  resolve to the sim BiS dataset, who get the dataset's enchant. The current `Playerbots.log` loads a
+  dataset of 21 roster characters and no spec subjects (`21 roster raiders, 0 specs`). Not checked:
+  whether any pool character is one of the 21. It changes nothing here, since the dataset path does
+  not read the scores that #2870 changed.
 
 A combat-spell enchant is scored as `CollectSpellStats(spell, 0.25f)` (`src/Mgr/Item/StatsCollector.cpp:557`).
 It uses the default cooldown of −1 ms (`StatsCollector.h:78`), which the collector treats as a 5 s cycle.
@@ -136,20 +149,26 @@ Berserking itself is a fixed 120 AP in both builds (`f1cd37a61:…StatsCollector
 | Deathfrost (3273) | 46579, 150 frost | 7.5 AP | 105 AP |
 
 After the change Giant Slayer outscores Berserking for every bot scored as melee. Unholy death
-knights still keep Fallen Crusader, whose fixed 75 strength wins for them. Tendon Rip only hits
-giants (`TargetCreatureType` 16), so in ICC the enchant does nothing. That fits the missing proc
-rows. Black Magic's score for a melee bot was not computed. The traces only show that every melee
-bot lost it while casters kept it.
+knights still keep Fallen Crusader: their Unholy Strength uptime is unchanged. That its fixed 75
+strength (`SpecialEnchantFilter`, `:851-854`) outscores 196 AP for them is inferred from that, not
+computed. Tendon Rip only hits giants (`TargetCreatureType` 16), so in ICC the enchant does
+nothing. That fits the missing proc rows. Black Magic's score for a melee bot was not computed. The
+traces only show that every melee bot lost it while casters kept it.
 
 **Not checked:** the actual enchant on the bots' weapons. It needs one read of the characters
 database (`item_instance.enchantments` for a rogue's main hand should hold 3251).
 
-**Size.** Retribution paladins changed nothing else. Their rotation is the same (Crusader Strike
-7.42 → 7.26/min, Divine Storm 4.66 → 4.66/min, moving 12.6% → 12.3% of the time), and they lost
-1.9% (3.5% of boss damage). So a single two-handed Berserking is worth about 2-3.5% for them. Arms,
-also on one two-hander, lost 3.6%. Assassination lost Berserking on both weapons and lost 5.9%. Its
-rotation is unchanged too: Mutilate 11.1 → 10.7/min, Envenom 6.2 → 6.1/min, Hunger for Blood uptime
-96% → 97%, poison procs within 2%.
+**Size.** This data gives no clean number for one Berserking. Rogues and arms show the loss best:
+
+- Assassination lost Berserking on both weapons and kept its rotation (Mutilate 11.1 → 10.7/min,
+  Envenom 6.2 → 6.1/min, Hunger for Blood uptime 96% → 97%, poison procs within 2%). After the first
+  30 s of the pull it lost 2.9% (Marrowgar 25n, p 0.004) and 3.3% (25h, p 0.002).
+- Arms lost 4.2% after the first 30 s on Marrowgar 25n (p 0.006), but nothing beyond noise on 25h
+  (−2.0%, p 0.68).
+- Retribution paladins lost Berserking on both difficulties, yet show no loss beyond noise: Marrowgar
+  25h +1.0% (p 0.22), Marrowgar 25n after the first 30 s −0.2% (p 0.54), Festergut −0.7%, Rotface
+  −1.7%. Their −1.9% on Marrowgar 25n sits in the first 30 s (see "Marrowgar 25n opening").
+- Feral druids lost Berserking too and show no loss (Marrowgar 25n −1.1%, p 0.63).
 
 **Recommended fix** (in `src/Mgr/Item/StatsCollector.cpp`):
 
@@ -159,7 +178,8 @@ rotation is unchanged too: Mutilate 11.1 → 10.7/min, Envenom 6.2 → 6.1/min, 
 2. Raise Berserking's fixed value (`:724-726`). It is 120 AP now. Its real worth is 400 AP times the
    45-57% uptime seen in window 144, so about 180-230 AP. Without this step, Icebreaker (140 AP) takes
    the slot after step 1. Icebreaker does about 10 DPS per weapon (3 PPM × ~200 fire, from
-   `spell_enchant_proc_data`), far below a 400 AP buff.
+   `spell_enchant_proc_data` in the core's base SQL; the live table was not read), far below a
+   400 AP buff.
 3. Check after a test window: on Marrowgar 25n, Berserk uptime should be back at about 45-58% for
    rogues, arms, ret and feral, and Black Magic or Berserking back on enhancement.
 
@@ -169,14 +189,15 @@ every flat damage proc. I did not measure this.
 
 ## Cause 2: off-hand penalty on non-physical weapon spells (core #28719 `12297cf05`, intended)
 
-Frost death knights changed nothing visible:
+Outside the Marrowgar 25n opening (see below), frost death knights changed nothing visible:
 
 - Their rotation is the same: Frost Strike 9.76 → 9.92/min, its off-hand hit 66962 9.71 → 9.89/min,
   Obliterate 6.51 → 6.66/min, Killing Machine uptime 18.0% → 18.7%.
 - Their enchant is the same (fixed runeforge, Unholy Strength unchanged), and they move as much as
   before (14.35% → 14.31%).
 
-Even so, they lost 3.2% (Marrowgar 25n), 4.4% (Festergut) and 3.7% (Rotface). Unholy death knights
+Even so, they lost 3.2% (Marrowgar 25n; 2.7% after the first 30 s), 4.4% (Festergut) and 3.7%
+(Rotface); on Marrowgar 25h −1.5% is within noise. Unholy death knights
 use a two-hander, so they have no off-hand hit, and they show no such loss (−1.1%, −0.8%, +2.3%).
 
 The core change is in `Spell::EffectWeaponDmg`. Before, at `d1a1b5463:src/server/game/Spells/SpellEffects.cpp:3818`,
@@ -185,10 +206,11 @@ skipped the off-hand modifiers. Now (`2dedb3fe8`, `:3788-3833`) its damage is mu
 0.5 × the off-hand damage auras. Two spells the bots use are affected:
 
 - the Frost Strike off-hand hit (66962, frost);
-- Lava Lash (60103, fire, off-hand only; enhancement casts it 4.98 → 4.71/min).
+- Lava Lash (60103, fire, off-hand only; enhancement casts it 4.98 → 4.71/min on Marrowgar 25n).
 
-Enhancement also lost its weapon proc (cause 1), which shows as fewer Flametongue Attack procs
-(47.0 → 42.0/min).
+On 25n, enhancement also lost Black Magic's haste (cause 1), which shows as fewer Flametongue
+Attack procs (47.0 → 42.0/min). On 25h, where the lost proc was Berserking, Flametongue procs rose
+(46.3 → 53.2/min) and Lava Lash too (4.69 → 5.94/min), yet damage still fell 2.5%.
 
 Upstream calls this a correctness fix, and I did not check it against 3.3.5 beyond the PR. It trades
 away damage that the old code gave too freely. It is not a bot bug, so no fix is recommended.
@@ -207,8 +229,9 @@ and no percent cost, so they never used up the charge. Every ability got the dis
 - Sinister Strike fell from 20.6 to 18.1 casts/min (−12%).
 - Slice and Dice uptime fell from 99.2% to 93.6%, and Instant Poison procs from 71.3 to 65.4/min.
 
-Combat rogues in the 25h pools have no T9 bonus. They lost only their weapon proc, and their DPS
-did not change significantly (+1.6%, p 0.68). This is an intended fix with no bot change.
+Combat rogues in the 25h pools have no T9 bonus (the buff shows on a 25h rogue in only 1-2 of 30
+pulls per window). They lost only their weapon proc, and their DPS did not change significantly
+(+1.6%, p 0.68). This is an intended fix with no bot change.
 
 ## Gain: hunters took Swordguard Embroidery (#2869 `6c16df309`, intended)
 
@@ -222,20 +245,62 @@ coverage factor is applied:
 
 This explains part of the hunters' +6.9% to +7.9% (beast mastery 25n, all hunters on 25h).
 
+## Marrowgar 25n opening: melee lost damage in the first 30 s (found in review, cause not traced)
+
+On Marrowgar 25n, melee bots lost far more damage in the first 30 s of the pull than in the rest of
+it. Per character, median change:
+
+| Spec | First 30 s | Rest of the pull |
+|---|---|---|
+| Rogue assassination | −12.3% (p<0.001) | −2.9% (p 0.004) |
+| Rogue combat | −11.6% (p 0.12) | −3.2% (p 0.001) |
+| DK frost | −10.4% (p<0.001) | −2.7% (p 0.060) |
+| Paladin retribution | −8.8% (p 0.017) | −0.2% (p 0.54) |
+| Warrior arms | −6.4% (p 0.24) | −4.2% (p 0.006) |
+
+Two things changed in those 30 s in window 145:
+
+- Retribution paladins healed: 38 Flash of Light and 9 Holy Light on party members across 50 ret
+  bots, against 1 heal in window 144.
+- After the ICC opener released them (median 2.2 s in window 144, 2.6 s in window 145), melee bots
+  spent more of the first 30 s with no target: arms 1.8 → 5.7 s per bot, ret 1.3 → 4.3 s, combat
+  1.2 → 2.7 s, frost DK 1.5 → 2.4 s. Before these gaps the bot's last action was often a heal (ret),
+  `icc lm move to stand`, `drop target`, or an action that runs only out of combat (`add all loot`,
+  `clean quest log`).
+
+Neither shows on Marrowgar 25h (ret: first 30 s +0.5%, 6 party heals in the first 30 s against 7 in
+window 144) or Rotface 25n (no party heals by ret). The cause is not traced. `flash of light on
+party` reads `party member to heal`, which #3106 (`bbd03857a`) rewrote, but why only Marrowgar 25n
+changed is unknown.
+
+So the Marrowgar 25n totals in the first table include this opening loss. The "rest of the pull"
+column is the better measure of causes 1-3 there.
+
 ## Things checked that are not causes
 
 - **Movement:** the share of time melee bots spend moving changed by 0.4 points or less (assassination
   11.7 → 12.0%, combat 13.7 → 13.3%, arms 15.3 → 15.1%, ret 12.6 → 12.3%, enhancement 13.8 → 13.6%).
+- **Time with no cast:** the time per minute spent in gaps of more than 3 s between two casts
+  changed by under 1 s for every melee spec that lost damage (assassination 21.6 → 22.2 s, combat
+  17.4 → 16.8 s, arms 17.3 → 18.2 s, frost DK 16.2 → 15.9 s, enhancement 9.3 → 9.4 s, ret
+  10.7 → 10.4 s; Marrowgar 25n).
 - **Target swaps:** within ±0.5/min for every melee spec.
 - **Raid support:** one Heroism per pull in both windows (Heroism uptime on melee 21.4% → 20.3%).
   Casts that put debuffs on the boss are unchanged within a few percent: Devastate 2.46 → 2.36/min,
   Curse of the Elements 2.40 → 2.34/min, Faerie Fire, and the Blood Frenzy and Trauma procs.
+  Party auras on melee bots did move (mean uptime, Marrowgar 25n): Retribution Aura 17.2% → 3.7%,
+  Devotion Aura 1.2% → 15.8%, Commanding Shout 16.6% → 4.4%. None of those adds melee damage.
+  Heroic Presence (+1% hit from a Draenei in the party) fell 21.5% → 16.5%, a small loss for the
+  few bots that lost it. Why the party auras moved is not checked.
 - **Healing by damage dealers:** retribution paladins now cast `flash of light on party` 0.39/min
-  (0.01 before). That is about 1% of their global cooldown time. I did not trace why. #3106
-  (`bbd03857a`) rewrote `party member to heal`, which that action reads, but this link is unchecked.
+  on Marrowgar 25n (0.01 before). These heals sit in the first 30 s of the pull and are part of
+  the opening loss above, so this is not ruled out as a cause there.
 - **Shared ICC code:** the Marrowgar strategy and `RaidWide` are untouched in the range.
-  `ICC/Shared/ICCSeams.cpp` only gained a Putricide hook (3 lines). The same melee loss on
-  Marrowgar rules out the ICC polish rounds.
+  `ICC/Shared/ICCSeams.cpp` only gained a Putricide hook (3 lines). `src/Util/EncounterHelpers.cpp`,
+  which the Marrowgar jobs use, changed only in #3111 (`aaeb006af`, Sunwell): new helpers, renames,
+  a same-map check in `FindClassRoleChoice` and `IsMechanicTrackerBot`, and `IsTauntAction`
+  dropping its tank-only check (no ICC code calls it). The same melee loss on Marrowgar rules out the
+  ICC polish rounds.
 - **Other upstream changes:**
   - Core #28772 (`eb1136c11`) splits how attack power modifiers are stored and keeps their values.
     No module uses its hook.
@@ -247,15 +312,18 @@ This explains part of the hunters' +6.9% to +7.9% (beast mastery 25n, all hunter
 
 1. **Should the weapon enchant scoring be fixed now, so melee bots get Berserking back?** Since our
    upstream merge, every melee bot except death knights wears a weapon enchant that does nothing in
-   ICC. This costs them 2-6% of their damage, and it is the part of the slower kills we can undo.
+   ICC. It explains most of the rogues' loss (4-7% on Marrowgar, Festergut and Rotface wherever they
+   lost Berserking) and part of the arms loss. Retribution paladins and feral druids lost the
+   enchant too but show no loss beyond noise. It is the part of the slower kills we can undo.
    The fix is the two-step change under cause 1: no value for procs that only hit one creature type,
    and a higher fixed value for Berserking. I recommend yes, in a short lane before the next test
    window. #2870 is upstream code, so the same fix could also go upstream afterwards.
 
 2. **Should the two core fixes count as the new normal?** The off-hand penalty on Frost Strike and
-   Lava Lash and the single-use rogue T9 discount lower frost death knight, enhancement and combat
-   rogue damage by about 2-5%. Upstream made these changes on purpose, to match the original game.
-   Undoing them would mean patching the core against upstream. I recommend accepting them and
+   Lava Lash and the single-use rogue T9 discount cost frost death knights about 3-4% of their
+   damage, and part of the enhancement and 25n combat rogue losses (those also lost their weapon
+   proc). Upstream made these changes on purpose, to match the original game. Undoing them would
+   mean patching the core against upstream. I recommend accepting them and
    judging the berserk-timer bosses (Festergut 25h, Blood-Queen 25n) against the new damage level.
 
 3. **Should someone confirm the enchant on the bots' weapons before the fix?** That the bots now wear
@@ -263,3 +331,10 @@ This explains part of the hunters' +6.9% to +7.9% (beast mastery 25n, all hunter
    database, because this lane may not use Docker. One query of `item_instance.enchantments` for a
    rogue's main-hand weapon would confirm it. I recommend running that query at the start of the fix
    lane, because it costs a minute and the fix assumes this answer.
+
+4. **Should a lane trace the Marrowgar 25n opening now?** In window 145, retribution paladins healed
+   in the first 30 s of Marrowgar 25n, and melee bots stood without a target for a few seconds more.
+   Assassination, frost death knights and ret lost 9-12% of their damage in those 30 s. It shows on
+   no other boss checked (Marrowgar 25h, Rotface 25n) and in one window only, so it may not come
+   back. I recommend no lane now: check the next window's Marrowgar 25n for party heals by ret
+   paladins in the first 30 s, and trace it only if they are still there.
