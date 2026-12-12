@@ -125,7 +125,7 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     }
 
     auto const gas = state.gasSteps.find(bot->GetGUID());
-    if (holder != bot && gas != state.gasSteps.end() && gas->second != Position())
+    if (holder != bot && gas != state.gasSteps.end())
     {
         id = STAND_GAS;
         spot = gas->second;
