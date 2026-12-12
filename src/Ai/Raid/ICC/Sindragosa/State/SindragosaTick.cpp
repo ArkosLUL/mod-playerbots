@@ -38,7 +38,7 @@ constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
 constexpr float STATIONS_RADIUS = 50.0f;
 constexpr size_t BOMBS_PER_AIR_PHASE = 4;
-constexpr float ANCHOR_DRIFT = 3.0f;
+constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
 constexpr float PRISONER_LOW_PCT = 40.0f;
 
@@ -172,8 +172,9 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
     st.tombhold = phase == IccSindragosaPhaseId::Air && !st.released;
 
     if (!boss->IsInCombat())
-        st.anchor = ICC_SG_HOLD;
-    else if (phase != IccSindragosaPhaseId::Air && boss->GetExactDist2d(st.anchor) > ANCHOR_DRIFT)
+        st.anchor = ICC_SG_LAND;
+    else if (phase != IccSindragosaPhaseId::Air && !boss->isMoving() &&
+             boss->GetExactDist2d(st.anchor) > ANCHOR_DRIFT)
         st.anchor = boss->GetPosition();
 }
 

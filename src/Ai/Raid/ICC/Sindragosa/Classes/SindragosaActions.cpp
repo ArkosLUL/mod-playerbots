@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
+#include "Pet.h"
 #include "RaidCombatHelpers.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
@@ -244,6 +245,14 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
     if (stops(target))
     {
         context->GetValue<Unit*>("current target")->Set(nullptr);
+        acted = true;
+    }
+
+    Guardian* pet = bot->GetGuardianPet();
+    Unit* petVictim = pet ? pet->GetVictim() : nullptr;
+    if ((due & SG_HOLD_TOMB) && IsSgAtTombFloor(petVictim) && IsSgHeldTomb(botAI, petVictim))
+    {
+        EncounterHelpers::StopPet(botAI);
         acted = true;
     }
 

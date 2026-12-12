@@ -15,6 +15,7 @@
 #include "SindragosaState.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
+#include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -300,8 +301,9 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI)
     if (bs->unchainedHeld && bot->IsNonMeleeSpellCast(false, false, true))
         due |= SG_HOLD_CAST;
 
+    Guardian* pet = bot->GetGuardianPet();
     auto const atFloor = [&](Unit* unit) { return unit && IsSgAtTombFloor(unit) && IsSgHeldTomb(botAI, unit); };
-    if (atFloor(victim) || atFloor(target) || atFloor(shot))
+    if (atFloor(victim) || atFloor(target) || atFloor(shot) || (pet && atFloor(pet->GetVictim())))
         due |= SG_HOLD_TOMB;
 
     return due;

@@ -57,10 +57,22 @@ enum class StandKind : uint8
 {
     None,
     Tank,
+    Drag,
     Melee,
     Ranged,
     Stage
 };
+
+bool CanChase(SgState const& st, Creature* boss)
+{
+    return boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && !boss->IsMovementPreventedByCasting();
+}
+
+bool WaitsForHer(SgState const& st, Player* bot, Creature* boss)
+{
+    return st.holder == bot->GetGUID() && CanChase(st, boss) && boss->GetVictim() == bot &&
+           (boss->isMoving() || bot->GetExactDist2d(boss) > boss->GetMeleeRange(bot));
+}
 
 Position Behind(Position const& from, Position const& cover, float behind)
 {
@@ -347,14 +359,23 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
 
     if (live && st.phase == IccSindragosaPhaseId::Air)
     {
+        if (IsBeaconed(bot))
+            return StandKind::None;
+
+        if (st.released && IsTankPlayer(bot))
+            return StandKind::Drag;
+
         auto const itr = st.bots.find(bot->GetGUID());
         bool const hid = itr != st.bots.end() && itr->second.hidThisAir;
-        return IsBeaconed(bot) || hid ? StandKind::None : StandKind::Stage;
+        return hid ? StandKind::None : StandKind::Stage;
     }
+
+    if (st.holder == bot->GetGUID())
+        return st.drag ? StandKind::Drag : StandKind::Tank;
 
     bool const swapWalk = st.swapper == bot->GetGUID() && !st.swapMissed && st.lastBreathMs &&
                           getMSTimeDiff(st.lastBreathMs, now) >= SWAP_WALK_MS;
-    if (st.holder == bot->GetGUID() || swapWalk)
+    if (swapWalk)
         return StandKind::Tank;
 
     if (IsTankPlayer(bot))
@@ -369,6 +390,8 @@ Position StandSpot(SgState const& st, StandKind kind)
     {
         case StandKind::Tank:
             return st.stands.tank;
+        case StandKind::Drag:
+            return ICC_SG_DRAG;
         case StandKind::Melee:
             return st.stands.melee;
         case StandKind::Ranged:
@@ -386,6 +409,8 @@ char const* StandName(StandKind kind)
     {
         case StandKind::Tank:
             return "T";
+        case StandKind::Drag:
+            return "drag";
         case StandKind::Melee:
             return "M";
         case StandKind::Ranged:
@@ -486,7 +511,7 @@ void UpdateStands(SgState& st, Player* bot)
     bool const drag = st.anchor.GetPositionX() < ICC_SG_HOLD.GetPositionX() - DRAG_SLACK;
     stands.valid = true;
     stands.anchor = st.anchor;
-    stands.tank = drag ? ICC_SG_DRAG : PolarSpot(st.anchor, STAND_HOLDER);
+    stands.tank = PolarSpot(st.anchor, STAND_HOLDER);
     stands.melee = FloorStand(bot, st.anchor, STAND_MELEE);
     stands.ranged = FloorStand(bot, st.anchor, STAND_RANGED);
     for (size_t i = 0; i < sizeof(TOMB_SPOTS) / sizeof(TOMB_SPOTS[0]); ++i)
@@ -531,6 +556,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const standYields = stand != StandKind::None && !hazards.empty() &&
                              (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
                               !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+    bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
     if (bs.cold)
         SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);
@@ -546,18 +572,23 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         SetWalk(bs, bot, WalkKind::BuffetHide, bs.buffetSpot);
     else if (unchainedWalk)
         SetWalk(bs, bot, WalkKind::Unchained, bs.unchainedSpot);
-    else if (stand != StandKind::None && !standYields)
+    else if (stand != StandKind::None && !standYields && !waits)
         SetWalk(bs, bot, WalkKind::Stand, standSpot);
     else
         SetWalk(bs, bot, WalkKind::None, Position());
 
     bool const airHold = live && st.phase == IccSindragosaPhaseId::Air && !st.released && bs.hidThisAir &&
                          !IsTombed(bot);
-    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold;
-    bs.halt = bs.walk == WalkKind::None && standYields;
+    bool const holds = bs.walk == WalkKind::None && waits;
+    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds;
+    bs.halt = bs.walk == WalkKind::None && (standYields || holds);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
 
-    NoteDerived(bot, "sg.stand", bs.walk == WalkKind::Stand ? StandName(stand) : bs.halt ? "wait" : "none");
+    char const* const standNote = bs.walk == WalkKind::Stand ? StandName(stand)
+                                  : holds                    ? "hold"
+                                  : bs.halt                  ? "wait"
+                                                             : "none";
+    NoteDerived(bot, "sg.stand", standNote);
     NoteDerived(bot, "sg.cold", bs.coldNote);
     NoteDerived(bot, "sg.boost", NitroName(bs.nitro));
     if (!RaidObs::Active())
