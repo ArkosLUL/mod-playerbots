@@ -57,48 +57,58 @@ zone buff is off. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   dealers' time goes to him or the brake.
 - Mutated Transformation hits all but the driver every 2 s while the
   abomination lives (25N 2.9k, 25H 4.4k). The abomination moves at 16 yd/s;
-  a spit costs 45 energy, 12 eats. On 25H the main tank dies at 1:00-1:10
-  and the driver gets off to pick him up, so no ride covers the next cloud.
+  a spit costs 45 energy, 12 eats. When a tank dies (first a median 5:20 on
+  25N, 2:14 on 25H on `5d8570dba`) the ride ends: the riding tank gets off
+  to pick him up, or was the one who died. A new abomination starts at 0
+  energy, so the next cloud runs unslowed.
 - Healers: never under 20% mana alive, casting 93-100% of their time, mostly
   group heals; moving about half the time under 80% raid health.
 - Mutated Plague: removal heals him per stack whether by expiry or death.
 
-### Status on the newest build (`f12edcb70`)
+### Status on the newest build (`5d8570dba`)
 
 Clean kills of 10, closest boss health; five healers, the video guide's
 tactics, melee wearing Berserking (decision 135).
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 0/10, closest 23% | 0/10, closest 78% |
-| B | 0/10, closest 12% | 0/10, closest 78% |
-| C | 0/10, closest 32% | 0/10, closest 76% |
+| A | 0/10, closest 12% | 0/10, closest 79% |
+| B | 0/10, closest 50% | 0/10, closest 79% |
+| C | 0/10, closest 11% | 0/10, closest 78% |
 
-25N median 6:36 (6:18 on `f6aff54e5`), P3 reached in 6 pulls; 25H 2:35
-(2:42), every wipe in P1. Deaths, 25N: Expunged Gas 433 (25 of 30 pulls,
-14.4 a pull; 338 on `f6aff54e5`, 142 on `f1cd37a61`), his melee 191, Bloat
-77, Eruption 72, Transformation 57, Malleable Goo 37, Mutated Slime 26. 25H:
-Expunged Gas 261, Eruption 216, Transformation 143, Bloat 118, his melee 90,
-Slime Puddle 61, Unbound Plague 22.
+25N median 6:13 (6:36 on `f12edcb70`), boss health median 60-61%, P3
+reached in 4 pulls; 25H 2:45 (2:35), wipes at 78-87%, 7 pulls past 80%.
+Deaths, 25N: his melee 179, Eruption 153, Bloat 149, Expunged Gas 138 (13
+of 30 pulls, 4.6 a pull; 14.4 on `f12edcb70`), Transformation 132, Mutated
+Slime 93, Malleable Goo 59. 25H: Eruption 265, Transformation 191, his melee
+144, Bloat 125, Slime Puddle 78, Expunged Gas 77 (7 pulls; 261), Unbound
+Plague 27.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `f12edcb70`, 25N + 25H:
+Pulls missed by `--guide` on `5d8570dba`, 25N + 25H:
 
-1. **Gas cloud kited** 47 of 60 (25N A9 B7 C9, 25H A8 B7 C7): 25N 52 of
-   282 chases caught above 2 stacks, 25H 24 of 195. Rim box; round 13.
-   Unspat chases: no abomination 53 (17 caught), under 45 energy 37 (11).
-2. **No add at a transition** 31 of 40 (25N A8 B6 C8, 25H A3 B4 C2): every
-   hold ran to the 45 s cap; round 13.
-3. **First puddles at a wall** 11, **table side** 10 (25H A4 B2 C2, 25N B1
-   C1), **green side** 9.
-4. **P3 counterclockwise** 6 of 6 (25N 2/2/2): from spot 30, few moves
-   counterclockwise.
-5. **Feign Death** 5 of 38 (25N C3, 25H B1 C1), **Blink** 5 of 55,
-   **plague holders healed** 5 of 6 (25N), **ride** 3 (first ride at
-   0:32-0:46), **smallest puddle** 2 (25N C).
-6. Deaths besides the kites: Eruption 288, his melee 281, Transformation
-   200, Bloat 195; 25H's main tank at 1:00-1:10.
+1. **No add at a transition** 23 of 36 (25N A7 B5 C6 of 29, 25H A2 B1 C2
+   of 7): 34 holds ran to the 45 s cap, the add cycle leaving no window;
+   the 2 that pushed early passed. Round 13.
+2. **Gas cloud kited** 22 of 60 (25N A5 B6 C4, 25H A1 B4 C2): 25N 16 of
+   333 chases caught above 2 stacks, 25H 7 of 200. 17 of the 23 catches
+   came after the ride ended, 15 at a tank death; 1 a rim box with the
+   abomination up (631_29, 23 dead). **Stuck** (rounds 11-13).
+3. **First puddles at a wall** 17 (25N A3 B4 C2, 25H A3 B3 C2), **table
+   side** 10 (25H A1 B3 C4, 25N A1 B1), **green side** 9 (25N A3 B1 C4, 25H
+   C1).
+4. **Divine Sacrifice** 7 (25N A2 B1 C2, 25H C2; 0 on `f12edcb70`).
+5. **Feign Death** 5 of 42, **P3 counterclockwise** 4 of 4 (from spot 30,
+   few moves counterclockwise), **smallest puddle** 3, **Blink** 3 of 56,
+   **plague holders healed** 2 of 4, **ride** 2, **P3 far from the table**
+   1 of 4.
+6. Deaths besides the kites: Eruption 418, his melee 323, Transformation
+   323, Bloat 274 (kiters escaping the cloud die before the chase ends in
+   187 of 333 25N chases and 162 of 200 25H, 149 and 125 of them to their
+   own ticks). Tank deaths end the ride behind most catches. His opening
+   swing kills the feral druid at 2.6-2.9 s in 7 pulls (6 25H), not
+   root-caused.
 
 ### Fixes
 
@@ -115,7 +125,8 @@ Pulls missed by `--guide` on `f12edcb70`, 25N + 25H:
 | 10 | Covers, holder heals, soulstones, wall opening and reserve, wall spots, P3 wait, pets, Nitro budget, victim blink | regressed 25N 8 clean to 0 via the Nitro budget and the boss as a kite hazard (backed out in 11); wall drag and pets hold |
 | 11 | Back out round 10's kite changes; every dodger clears a re-picking cloud; Divine Sacrifice dealt on the adhesive cast; the holder's stand re-aimed until he reaches the spot | partly: Expunged Gas 18.4 to 11.3 a 25N pull; re-pick catches 1; first puddles 25 to 9 |
 | 12 | Divine Sacrifice off the adhesive's channel slot; kiters, feigners and blinkers woken out of a preparing cast; kite legs through a puddle to a clear end before turning back; kite walks forced, Nitro after the walk; reader: puddle twins up to 5 s | Divine Sacrifice 33 to 0 pulls, Nitro 17 to 0, smallest puddle 19 to 2, Feign Death 10 to 5: hold; kite legs failed (48 to 47 pulls, 25N catches 42/280 to 52/282) |
-| 13 | Kite legs wade through puddles and bomb gas before turning back; the gate's lead from the last add's kill rate; reader: kite legs turned back per chase | pending |
+| 13 | Kite legs wade through puddles and bomb gas before turning back; the gate's lead from the last add's kill rate; reader: kite legs turned back per chase | kite legs hold: turned back 5+ 25N 54 to 2, 25H 27 to 0, kite pulls 47 to 22; gate partly: 31 of 40 to 23 of 36, 2 early pushes |
+| 14 | None: stuck | - |
 
 ### Rejected
 
@@ -155,84 +166,94 @@ Pulls missed by `--guide` on `f12edcb70`, 25N + 25H:
   Nitro Boosts on the runs that decide deaths (114), the kites; P3 far from
   the table, P1-P2 dragged along the walls (122). Decision 107's skips stay.
 - Every mechanic polished until done in every pull it applies to, worst
-  first (127, 131); Expunged Gas exempt from the stuck rule (decision 54, as
-  round 9 read it).
+  first (127, 131).
+- No stuck waiver: decision 54 set the heroic transition ride, which rounds
+  9-13 misread as exempting Expunged Gas from the stuck rule.
 - No done call.
 
 ### Open questions
 
-None.
+- A waiver of the stuck rule for the kites, as decision 51 gave Council
+  (while each round's fix holds for its own cause), queued to the user by
+  the orchestrator. Recommended: grant it. Round 12's kite legs failed (48
+  to 47 pulls), which under decision 51's form would have ended the rounds,
+  but round 13's wade replaced them and held (47 to 22); rounds 11 and 13
+  held for their own cause, and the catches left start at tank deaths,
+  which no round has touched.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull, and every `--guide`
 check passing in every pull it applies to; then the 10n and 10h checks.
 
-## Round 13 (build `f12edcb70`)
+## Round 14 (build `5d8570dba`)
 
-**Read:** window reports `w148-professor-putricide-25n-job1.md` and
-`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls of `f12edcb70`
-and `--chases` over the 60 of `f6aff54e5`; move, snapshot (`hz`) and note
-rows round each catch; add lifetimes and `pp.gate` holds; a pure-pursuit
-kite simulation with reserve puddles (scratch).
+**Read:** window reports `w149-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls; for each catch
+above 2 stacks the rides, drivers and tank deaths round it; Slime Puddle
+and Bloat deaths by whether the victim held a bloat; kite legs by branch
+(scratch).
 
-**Deaths by mechanic:** see Status. 25N Expunged Gas in 25 of 30 pulls,
-first at a median 4:29, a catch at 6-9 stacks killing 15-23; 25H first
-deaths at a median 1:00 (Eruption), 1:13 (Slime Puddle), wipes at 76-88%.
+**Deaths by mechanic:** see Status. 25N: Expunged Gas in 13 of 30 pulls
+(25 before), the worst catches 631_10 5:27 and 631_29 2:56 (23 dead each),
+631_1 2:38 (20); his melee, Eruption, Bloat and Transformation spread over
+every pull; 22 of 93 Mutated Slime deaths were kiters. 25H: first deaths to
+Eruption, Transformation and Unbound Plague at 0:38-1:30, wipes at 1:40-4:01;
+15 of 78 Slime Puddle deaths were kiters. His opening swing killed a melee
+in 8 pulls: the feral druid at 2.6-2.9 s from full health (25H 50-59k,
+631_31, 631_35, 631_42, 631_48, 631_50, 631_59; 25N 631_16, 45k) with
+`feral charge - cat` vetoed by `icc opener hold`, and 631_41's warrior at
+6.4 s (86k). Not root-caused.
 
-**Stop rules:** 0 of 10 clean everywhere. Kites picked for the third round
-running (11, 12, 13), under decision 54's waiver, for a cause round 12 left.
+**Stop rules:** 0 of 10 clean everywhere. The kites were picked in rounds
+11, 12 and 13 and still fail 22 pulls: **stuck**, so no change this round.
+State's waiver came from decision 54, the heroic transition ride, not a
+stuck waiver; a waiver in decision 51's form is queued to the user.
 
-**Verdict on round 12** (see Fixes): 25N A/B/C closest 36/34/36% to
-23/12/32%; 25H 79% to 78/78/76%. Divine Sacrifice and Nitro on kites pass
-every pull at both difficulties; Feign Death halved; the kite ordering
-failed: 25N kite pulls A9 B10 C9 to A9 B7 C9, 25H A7 B7 C6 to A8 B7 C7,
-Expunged Gas 338 to 433.
+**Verdict on round 13:**
 
-**Picked, worst first:**
+- Kite legs (wade): hold for their cause. Chases turned back 5+ times 25N
+  54 to 2, 25H 27 to 0; legs `wade` 174 and 80, `back` 69 and 36. Catches
+  above 2 stacks 25N 52 of 282 to 16 of 333, 25H 24 of 195 to 7 of 200;
+  kite pulls 25N A9 B7 C9 to A5 B6 C4, 25H A8 B7 C7 to A1 B4 C2; Expunged
+  Gas 433 to 138 and 261 to 77. Costs watched: Bloat deaths 25N 77 to 149
+  (kiters now escape the cloud but die before the chase ends, 187 of 333
+  chases), Mutated Slime 26 to 93 (22 kiters), 25H Slime Puddle 61 to 78
+  (15 kiters).
+- Gate lead: partly. No add at a transition 31 of 40 to 23 of 36 (25N A8
+  B6 C8 to A7 B5 C6, 25H A3 B4 C2 to A2 B1 C2). 2 holds pushed before the
+  cap (iccn21 19.9 s, iccn27 17.3 s), both clean, as the replay's 6 of 46
+  foresaw; the other 34 met the 45 s cap.
+- Nitro on kites passes every pull; Divine Sacrifice 0 to 7 (one build:
+  watched).
 
-1. Kites, 47 pulls. All 76 catches ended past 34 yd off the centre, 48 of
-   them after 5+ legs turning back (33 of 401 uncaught chases; 31 of 64 on
-   `f6aff54e5`). 631_3 1:20.160 Icngai: east rim, y 3216-3233 ping-pong
-   between the reserve puddle at (4385.6, 3238.5) and a pair at (4386,
-   3210), caught at 6, 15 died. 631_4 2:53.103 Icncax: held 6 s at
-   (4369-4371, 3245) by the reserve puddle, caught at 6. 631_19 4:19.094
-   Icnyag: bombs at (4346.7, 3182.6) and (4349.3, 3178.7) on the south rim,
-   caught at 9 after 2.8 s, 23 died. 631_56 1:20.065 Icifab: reserve puddle
-   east, caught at 8, 23 died. Cause: `GetPpKiteLeg`'s `puddle` pass needs a
-   clear end within 10 yd, and bomb gas counted as hard; a grown puddle or a
-   pair spans more, so the planner fell to `back`, which flips each 3 yd
-   replan and pins the kiter. The simulation, slowed cloud: the old rule
-   catches 74 of 400 boxed chases (105 flip-heavy), a leg ending in a puddle
-   0, with about 0.45 s in puddles. Fix (`PutricideKite.cpp`): puddles and
-   bomb gas are soft, and a third forward pass `wade` takes a leg ending in
-   them before `back`. Unslowed chases (no abomination 53, under 45 energy
-   37) catch in about 5 s whatever the leg: not this fix. Reader:
-   `--chases` counts kite legs heading back per chase and lists those with
-   5+, tested.
-2. The gate, 31 of 40. Every hold ran to the 45 s cap: adds die 1-8 s
-   before the next cast, inside the fixed 10 s lead, so the gate went from
-   an add to the next experiment until the cap pushed with an add up. The
-   push needs 4-15 s (median 13.5) at the raid's add kill rate, so a 10 s
-   lead also pushed too late when he was far from 80%. Fix:
-   `TrackAddKills` (`PutricideTick.cpp`) takes the last add living 5 s+ as
-   its max health over its life; `PushLeadMs` (`PutricideTargets.cpp`)
-   leads by the time that rate needs to bring him to 80% or 35%, plus 1 s,
-   30 s at most, 10 s before any add died. Replayed on these traces, 6 of 46
-   holds push before the cap, each by estimate reaching 80% before the next add
-   (631_2, 631_4, 631_7, 631_11, 631_14, 631_19); the rest still meet the
-   cap, the add cycle leaving no window.
+**Tried on the kites:** round 11 kept every dodger 15 yd off a re-picking
+cloud (re-pick catches to 1, held) and backed out round 10's Nitro budget
+and boss hazard; round 12 woke kiters from casts and pressed Nitro once the
+forced walk was accepted (17 pulls to 0), both held, but its forward legs
+through a puddle to a clear end failed (48 to 47 pulls); round 13 waded
+into puddles and bomb gas before turning back (held, 47 to 22).
 
-**Not picked:** first puddles 11, table side 10, green side 9, the P3
-route 6, Feign Death 5, Blink 5, plague holders 5, ride 3, smallest puddle
-2; 25H's main tank dying at 1:00-1:10. Next round reads them worst first.
+**What remains:** 23 catches, 216 dead. 17 came after the ride ended (153
+dead): 15 at a tank death, its rider exiting to pick him up or dying, 2
+with the driver lost. 631_1: main tank dead 2:25.203, exit 2:25.401, bloat
+2:38.462 caught 4.9 s later at 8 stacks, 20 dead. 631_10: main tank dead
+5:26.892, the bloat on the dismounted tank 4.2 yd from the cloud, caught at
+10 stacks 2.0 s later, 23 dead. 25H 631_34, 631_44, 631_52, 631_58 the
+same at 1:22-1:59. A new abomination starts at 0 energy (631_23 4:32,
+631_8 6:55). The rest: 631_29 2:56.900, a bear tank bloated at the west
+rim (x 4322) 19.3 yd off the cloud, `wall` legs of 2-4 yd, caught at 10
+stacks after 2.0 s, 23 dead (the rim box); 631_20 5:28 spat at +2.7 s from
+36 energy, turned back 6, 15 dead; 631_6 in P3; 631_41 under 45 energy;
+631_12 and 631_18 killed nobody. First tank death 25N median 5:20
+(2:25-10:00), 25H 2:14 (1:22-3:36). With the waiver, the next kite round
+starts at those tank deaths.
 
-**Shared code:** none.
+**Not picked (stuck):** the gate 23, first puddles 17, table side 10,
+green side 9, Divine Sacrifice 7, Feign Death 5, P3 route 4, smallest
+puddle 3, Blink 3, plague holders 2, ride 2, P3 far from the table 1.
 
-**Next window should show:** `pp.kite` `wade` legs where `back` ones were,
-`--chases` chases turned back 5+ times well under 54 (25N) and 27 (25H),
-catches above 2 stacks under 52 of 282 and 24 of 195, Expunged Gas well
-under 433 on 25N, Slime Puddle deaths not rising; holds pushing before the
-45 s cap in some pulls and "no add at a transition" under 31 of 40;
-Divine Sacrifice and Nitro still passing every pull.
+**Shared code:** none; docs only.
 
-**Questions:** none.
+**Next window should show:** nothing new; the code is `5d8570dba`'s.
+
+**Questions:** the queued kite waiver (Open questions).

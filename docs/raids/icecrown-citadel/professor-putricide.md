@@ -331,26 +331,31 @@ once the kite walk is accepted, kite legs through puddles to a clear end, casts 
 Berserking) killed nothing: 25N closest 12-32% per design, median 6:36, Expunged Gas 433 (14.4 a pull),
 his melee 191, Bloat 77, Eruption 72; 25H closest 76-78%, median 2:35, Expunged Gas 261, Eruption 216,
 Transformation 143, Bloat 118, Slime Puddle 61. Divine Sacrifice and Nitro Boosts pass every pull.
+`5d8570dba` (kite legs wading into puddles and bomb gas before turning back, the gate's lead from the last
+add's kill rate) killed nothing: 25N closest 11-50% per design, median 6:13, his melee 179, Eruption 153,
+Bloat 149, Expunged Gas 138 (4.6 a pull); 25H closest 78-79%, median 2:45, Eruption 265, Transformation
+191, his melee 144, Bloat 125, Slime Puddle 78, Expunged Gas 77. Kiters now escape the cloud but die before
+the chase ends (187 of 333 25N chases, 162 of 200 25H), 149 and 125 of them to their own ticks.
 
-**Open**, ranked by pulls missed on `f12edcb70`:
+**Open**, ranked by pulls missed on `5d8570dba`:
 
-1. Kites: 47 of 60 pulls had a chase caught above 2 stacks (25N 52 of 282 chases, 25H 24 of 195; 11 of
-   178 and 31 of 199 on `f1cd37a61`), every catch at the disk's edge, 48 of 76 after turning back 5+
-   times between puddles or bombs. Of the unspat chases 53 had no abomination (on 25H the main tank dies
-   at 1:00-1:10 and the driver gets off to pick him up), 37 one under 45 energy. A catch at 6 stacks
-   kills about 7 on 25N, at 7 about 13.
-2. The gate: an add is up at 80% or 35% in 31 of the 40 pulls reaching one (48 of 60 on `f1cd37a61`).
-3. The first puddles short of the wall 11, table side 10 (25H 8), green side 9, the P3 route in all 6
-   pulls reaching P3 (from 30, few moves counterclockwise).
-4. Feign Death 5 of 38, Blink 5 of 55, Mutated Plague holdings ending in a death 5 of 6, the first ride
-   late (0:32-0:46) 3, smallest puddle 2.
-5. His melee (25N 191 on `f12edcb70`, 363 on `f1cd37a61`): half the 25N wipes are the berserk, P3 tank
-   deaths end the rest.
-6. Mutated Transformation (25H 143-161) and Gaseous Bloat (25H 118): 25H kiters die to their own ticks.
-7. 25N hazards (Malleable Goo 37, Mutated Slime 26-42, Choking Gas); 25H Slime Puddle 61, Unbound Plague
-   (22-31).
+1. The gate: an add is up at 80% or 35% in 23 of the 36 pulls reaching one (31 of 40 on `f12edcb70`, 48
+   of 60 on `f1cd37a61`); 34 holds ran to the 45 s cap, the add cycle leaving no window.
+2. Kites: 22 of 60 pulls had a chase caught above 2 stacks (25N 16 of 333 chases, 25H 7 of 200; 47 pulls
+   on `f12edcb70`). 17 of the 23 catches came after the ride ended, 15 at a tank death (first a median
+   5:20 on 25N, 2:14 on 25H): its rider exits to pick him up or dies, and a new abomination starts at 0
+   energy. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
+3. The first puddles short of the wall 17, table side 10 (25H 8), green side 9, Divine Sacrifice bare 7
+   (0 on `f12edcb70`), the P3 route in all 4 pulls reaching P3 (from 30, few moves counterclockwise).
+4. Feign Death 5 of 42, Blink 3 of 56, smallest puddle 3, Mutated Plague holdings ending in a death 2 of
+   4, the first ride late 2.
+5. His melee (25N 179, 25H 144; 25N 363 on `f1cd37a61`), tank deaths ending the ride (item 2); his opening
+   swing kills the feral druid at 2.6-2.9 s in 7 of 60 pulls.
+6. Mutated Transformation (25H 191) and Gaseous Bloat (25N 149, 25H 125).
+7. 25N hazards (Malleable Goo 59, Mutated Slime 93, Choking Gas 10); 25H Slime Puddle 78, Unbound Plague
+   27.
 8. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
-   adhesive lands (`6e62e1cd2`); 25H Eruption 205-254 a window.
+   adhesive lands (`6e62e1cd2`); 25H Eruption 205-265 a window.
 
 ## What a trace answers
 

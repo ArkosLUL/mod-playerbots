@@ -1003,3 +1003,73 @@ instant roots and Blink stay open);
 lands in the same window, so damage and timings shift too.
 
 **Questions:** none.
+
+## Round 13 (build `f12edcb70`)
+
+**Read:** window reports `w148-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls of `f12edcb70`
+and `--chases` over the 60 of `f6aff54e5`; move, snapshot (`hz`) and note
+rows round each catch; add lifetimes and `pp.gate` holds; a pure-pursuit
+kite simulation with reserve puddles (scratch).
+
+**Deaths by mechanic:** see Status. 25N Expunged Gas in 25 of 30 pulls,
+first at a median 4:29, a catch at 6-9 stacks killing 15-23; 25H first
+deaths at a median 1:00 (Eruption), 1:13 (Slime Puddle), wipes at 76-88%.
+
+**Stop rules:** 0 of 10 clean everywhere. Kites picked for the third round
+running (11, 12, 13), under decision 54's waiver, for a cause round 12 left.
+
+**Verdict on round 12** (see Fixes): 25N A/B/C closest 36/34/36% to
+23/12/32%; 25H 79% to 78/78/76%. Divine Sacrifice and Nitro on kites pass
+every pull at both difficulties; Feign Death halved; the kite ordering
+failed: 25N kite pulls A9 B10 C9 to A9 B7 C9, 25H A7 B7 C6 to A8 B7 C7,
+Expunged Gas 338 to 433.
+
+**Picked, worst first:**
+
+1. Kites, 47 pulls. All 76 catches ended past 34 yd off the centre, 48 of
+   them after 5+ legs turning back (33 of 401 uncaught chases; 31 of 64 on
+   `f6aff54e5`). 631_3 1:20.160 Icngai: east rim, y 3216-3233 ping-pong
+   between the reserve puddle at (4385.6, 3238.5) and a pair at (4386,
+   3210), caught at 6, 15 died. 631_4 2:53.103 Icncax: held 6 s at
+   (4369-4371, 3245) by the reserve puddle, caught at 6. 631_19 4:19.094
+   Icnyag: bombs at (4346.7, 3182.6) and (4349.3, 3178.7) on the south rim,
+   caught at 9 after 2.8 s, 23 died. 631_56 1:20.065 Icifab: reserve puddle
+   east, caught at 8, 23 died. Cause: `GetPpKiteLeg`'s `puddle` pass needs a
+   clear end within 10 yd, and bomb gas counted as hard; a grown puddle or a
+   pair spans more, so the planner fell to `back`, which flips each 3 yd
+   replan and pins the kiter. The simulation, slowed cloud: the old rule
+   catches 74 of 400 boxed chases (105 flip-heavy), a leg ending in a puddle
+   0, with about 0.45 s in puddles. Fix (`PutricideKite.cpp`): puddles and
+   bomb gas are soft, and a third forward pass `wade` takes a leg ending in
+   them before `back`. Unslowed chases (no abomination 53, under 45 energy
+   37) catch in about 5 s whatever the leg: not this fix. Reader:
+   `--chases` counts kite legs heading back per chase and lists those with
+   5+, tested.
+2. The gate, 31 of 40. Every hold ran to the 45 s cap: adds die 1-8 s
+   before the next cast, inside the fixed 10 s lead, so the gate went from
+   an add to the next experiment until the cap pushed with an add up. The
+   push needs 4-15 s (median 13.5) at the raid's add kill rate, so a 10 s
+   lead also pushed too late when he was far from 80%. Fix:
+   `TrackAddKills` (`PutricideTick.cpp`) takes the last add living 5 s+ as
+   its max health over its life; `PushLeadMs` (`PutricideTargets.cpp`)
+   leads by the time that rate needs to bring him to 80% or 35%, plus 1 s,
+   30 s at most, 10 s before any add died. Replayed on these traces, 6 of 46
+   holds push before the cap, each by estimate reaching 80% before the next add
+   (631_2, 631_4, 631_7, 631_11, 631_14, 631_19); the rest still meet the
+   cap, the add cycle leaving no window.
+
+**Not picked:** first puddles 11, table side 10, green side 9, the P3
+route 6, Feign Death 5, Blink 5, plague holders 5, ride 3, smallest puddle
+2; 25H's main tank dying at 1:00-1:10. Next round reads them worst first.
+
+**Shared code:** none.
+
+**Next window should show:** `pp.kite` `wade` legs where `back` ones were,
+`--chases` chases turned back 5+ times well under 54 (25N) and 27 (25H),
+catches above 2 stacks under 52 of 282 and 24 of 195, Expunged Gas well
+under 433 on 25N, Slime Puddle deaths not rising; holds pushing before the
+45 s cap in some pulls and "no add at a transition" under 31 of 40;
+Divine Sacrifice and Nitro still passing every pull.
+
+**Questions:** none.
