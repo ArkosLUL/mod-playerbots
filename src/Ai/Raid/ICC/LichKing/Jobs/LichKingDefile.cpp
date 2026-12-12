@@ -63,7 +63,7 @@ uint32 DefileDue(LateState const& st, int32 afterValkyr)
         return st.defileDueMs;
 
     int32 const gap = Ahead(st.defileDueMs, st.valkyrDueMs);
-    return gap >= 0 && gap < VALKYR_TOO_CLOSE_MS ? Later(st.valkyrDueMs, afterValkyr) : st.defileDueMs;
+    return gap > -afterValkyr && gap < VALKYR_TOO_CLOSE_MS ? Later(st.valkyrDueMs, afterValkyr) : st.defileDueMs;
 }
 
 bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& out)
