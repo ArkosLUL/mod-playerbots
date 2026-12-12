@@ -250,7 +250,9 @@ cause below.
   steps also inside a spore wave while the longest gas ends 3 s
   (`GAS_REJOIN_MS`) before the first Gas Spore does.
 - `SpareCarrier` (`FestergutSpores.cpp`) ranks a carrier seated on its own
-  group's anchor last; `SeatedOn` moved to `FestergutState`.
+  group's anchor last, and so does the pick across groups (review: with a
+  human carrier beside it, the planted healer was a group's only spare);
+  `SeatedOn` moved to `FestergutState`.
 
 **Reader:** Inoculated skips removals inside the cast (fails 6 to 4); stack
 points leave out `gas` stand time; docs for `fg.petbuffs`. Tested.

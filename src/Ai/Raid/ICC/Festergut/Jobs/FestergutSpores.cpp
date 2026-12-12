@@ -36,18 +36,25 @@ void ClearDeal(FgState& state)
         stack = SporeStack();
 }
 
+using SpareRanking = std::tuple<bool, float, ObjectGuid>;
+
+SpareRanking SpareRank(FgState const& state, Player* member, Position const& to, uint8 from)
+{
+    return std::make_tuple(SeatedOn(state, member, SporeAnchor(state, from)), member->GetExactDist2d(to),
+                           member->GetGUID());
+}
+
 Player* SpareCarrier(FgState const& state, std::vector<Player*> const& carriers, Unit* holder, Position const& to,
                      uint8 from)
 {
     Player* pick = nullptr;
-    std::tuple<bool, float, ObjectGuid> pickRank;
+    SpareRanking pickRank;
     for (Player* member : carriers)
     {
         if (!IsDutyBot(member) || member == holder || (from == GROUP_CLOSE && IsTankPlayer(member)))
             continue;
 
-        auto const rank = std::make_tuple(SeatedOn(state, member, SporeAnchor(state, from)),
-                                          member->GetExactDist2d(to), member->GetGUID());
+        SpareRanking const rank = SpareRank(state, member, to, from);
         if (!pick || rank < pickRank)
         {
             pick = member;
@@ -181,21 +188,21 @@ void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& memb
         Position const& to = SporeAnchor(state, empty + 1);
         Player* pick = nullptr;
         uint8 from = 0;
-        float pickDistance = 0.0f;
+        SpareRanking pickRank;
         for (uint8 source = 0; source < groups; ++source)
         {
-            Player* spare = dealt[source].size() >= 2
-                                ? SpareCarrier(state, dealt[source], holder, to, static_cast<uint8>(source + 1))
-                                : nullptr;
+            uint8 const group = static_cast<uint8>(source + 1);
+            Player* spare =
+                dealt[source].size() >= 2 ? SpareCarrier(state, dealt[source], holder, to, group) : nullptr;
             if (!spare)
                 continue;
 
-            float const distance = spare->GetExactDist2d(to);
-            if (!pick || distance < pickDistance || (distance == pickDistance && spare->GetGUID() < pick->GetGUID()))
+            SpareRanking const rank = SpareRank(state, spare, to, group);
+            if (!pick || rank < pickRank)
             {
                 pick = spare;
                 from = source;
-                pickDistance = distance;
+                pickRank = rank;
             }
         }
 
