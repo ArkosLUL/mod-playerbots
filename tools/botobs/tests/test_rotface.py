@@ -544,7 +544,7 @@ def cure(when: int, carrier: int) -> dict:
 
 def first_pull(strike_cured: bool = False) -> list[dict]:
     records = pull() + [clear_snap(5000), aura(2000, ARCANE, INFECTED), cure(6000, ARCANE),
-                        aura(6100, ARCANE, INFECTED, removed=True), aura(7000, STRIKE, INFECTED),
+                        aura(6100, ARCANE, INFECTED, removed=True), aura(7700, STRIKE, INFECTED),
                         aura(9500, STRIKE, INFECTED, removed=True), aura(12000, ARKOS, INFECTED),
                         aura(13000, ARKOS, INFECTED, removed=True)]
     return records + [cure(9400, STRIKE)] if strike_cured else records
@@ -591,7 +591,21 @@ class Guide(unittest.TestCase):
     def test_first_infections_skip_one_landing_with_oozes_up(self):
         rows = rf.first_cure_rows(load(first_pull()))
         self.assertEqual([(row["t"], row["player"], row["how"], row["after"]) for row in rows],
-                         [(2000, ARCANE, "away", 4000), (7000, STRIKE, "lapsed", None)])
+                         [(2000, ARCANE, "away", 4000), (7700, STRIKE, "lapsed", None)])
+
+    def test_a_first_infection_landing_as_another_ends_joins_it(self):
+        records = [rec for rec in first_pull() if not (rec.get("d") == STRIKE and rec["t"] == 7700)]
+        records.append(aura(7000, STRIKE, INFECTED))
+        rows = rf.first_cure_rows(load(records))
+        self.assertEqual([(row["player"], row["how"]) for row in rows], [(ARCANE, "away"), (STRIKE, "joined")])
+
+    def test_first_infections_ended_by_the_kill_or_a_death_are_left_out(self):
+        records = first_pull() + [death(9500, STRIKE, ROTFACE, 0, 30000)]
+        self.assertEqual([row["player"] for row in rf.first_cure_rows(load(records))], [ARCANE])
+        late = first_pull() + [clear_snap(57000), aura(58000, MEND, INFECTED)]
+        self.assertNotIn(MEND, [row["player"] for row in rf.first_cure_rows(load(late))])
+        late.append(aura(59000, MEND, INFECTED, removed=True))
+        self.assertIn(MEND, [row["player"] for row in rf.first_cure_rows(load(late))])
 
     def test_a_cure_beside_others_is_near(self):
         rows = rf.first_cure_rows(load(first_pull(strike_cured=True)))
@@ -634,6 +648,15 @@ class Guide(unittest.TestCase):
         records.append({"t": 15500, "e": "cast", "s": BULWARK, "sp": 64205})
         self.assertEqual(rf.guide_sacrifice(load(records)), ("Divine Sacrifice on 1 of 1 explosion(s)", True))
         self.assertIsNone(rf.guide_sacrifice(load(with_classes(burst_pull(), {})))[1])
+
+    def test_sacrifice_skips_an_explosion_past_the_kill_or_a_paladin_gassed_through_its_window(self):
+        records = with_classes(burst_pull(), {BULWARK: 2})
+        late = [{**rec, "t": 57000} if rec.get("sp") == 69839 else rec for rec in records]
+        self.assertIsNone(rf.guide_sacrifice(load(late))[1])
+        gassed = records + [aura(13000, BULWARK, 69248), aura(16500, BULWARK, 69248, removed=True)]
+        self.assertIsNone(rf.guide_sacrifice(load(gassed))[1])
+        freed = records + [aura(13000, BULWARK, 69248), aura(14000, BULWARK, 69248, removed=True)]
+        self.assertEqual(rf.guide_sacrifice(load(freed)), ("Divine Sacrifice on 0 of 1 explosion(s)", False))
 
     def test_sacrifice_skips_an_explosion_no_paladin_has_it_ready_for(self):
         second = {"t": 50000, "e": "cast", "s": OOZE_B, "sp": 69839, "tgt": 0, "ct": 4000}
@@ -697,6 +720,14 @@ class Guide(unittest.TestCase):
                          ("Hand of Freedom on 1 of 1 slowed carrier(s)", True))
         alone = with_classes(pull(), {}) + records[len(pull()):]
         self.assertIsNone(rf.guide_carrier_freedom(load(alone))[1])
+
+    def test_carrier_freedom_skips_a_slow_gone_within_a_second_unless_a_hand_took_it(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARCANE, INFECTED), aura(12200, ARCANE, 71588),
+                                                     aura(12500, ARCANE, 71588, removed=True),
+                                                     aura(14000, ARCANE, INFECTED, removed=True)]
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [])
+        records.append(aura(12400, ARCANE, 1044))
+        self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARCANE, "freed": 12400}])
 
     def test_carrier_freedom_counts_a_human_carrier(self):
         records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARKOS, INFECTED), aura(12200, ARKOS, 71588),

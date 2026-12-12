@@ -237,7 +237,7 @@ void AssignSlots(RfState& st, Player* bot, Creature* boss, std::vector<Player*> 
         bool const strayed = member == lone && SlotSpot(id).GetExactDist2d(kiter) > LONE_HEALER_REACH;
         if (id >= 1 && id <= RF_SLOT_COUNT && !used[id] && !hunterInner && !strayed && SlotUsable(st, bot, id))
         {
-            if (heroic && member != lone && !ownRing(member, id))
+            if (member != lone && !ownRing(member, id))
                 otherRing.push_back(member);
             else
                 take(member, id);
