@@ -10,8 +10,9 @@
     lord_marrowgar.py <file> --dodges   the Coldflame dodge branches each bot took
     lord_marrowgar.py <file> --defensives  the tank buttons spent as Bone Slice resumes, calls to a human tank
     lord_marrowgar.py <file> --covers   the raid cooldowns dealt and cast in each Bone Storm
-    lord_marrowgar.py <file> --slices   Bone Slice at a tank with the other tank out of its reach, at a
-                                        non-tank, and the first tank death
+    lord_marrowgar.py <file> --slices   Bone Slice at a tank with the other tank out of its reach and the
+                                        seconds since Bone Slice resumed, at a non-tank, and the first
+                                        tank death
     lord_marrowgar.py <file> --recentre  each normal phase: how far off his spot he started, the main
                                         tank's pulls back, whether they ended before Bone Slice resumed,
                                         and the deaths in its first 25 s
@@ -143,6 +144,7 @@ WALK_SHORT_OF = "short"
 WALK_HELD = "held"
 WALK_SHORT = (WALK_SHORT_OF, WALK_HELD)
 SLICE_RADIUS = 5.0
+RESUME_SPAN_MS = 4000
 SWING_GAP_MS = 100
 AWAY_LIMIT = 8
 DEATH_LEAD_MS = 4000
@@ -319,6 +321,11 @@ def kilo(amount: int) -> str:
     return f"{round(amount / 1000)}k"
 
 
+def since_resumed(opens: list[int], when: int) -> int | None:
+    index = bisect.bisect_right(opens, when + WINDOW_LEAD_MS)
+    return when - opens[index - 1] if index else None
+
+
 def slice_report(trace: Trace) -> dict:
     boss = boss_of(trace)
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
@@ -327,6 +334,7 @@ def slice_report(trace: Trace) -> dict:
     if boss is None:
         return report
 
+    opens = slice_windows(trace)
     samples = Samples(trace, tanks | {boss})
     stands = holder_spans(trace, STAND, pull_end(trace))
     tank_dead: dict[int, int] = {}
@@ -345,12 +353,13 @@ def slice_report(trace: Trace) -> dict:
                 report["near"] += 1
                 continue
             taken = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in rows if rec.get("d") == victim)
+            since = since_resumed(opens, when)
             if partner:
                 guid, gap, row = partner
                 report["away"].append((when, victim, taken, guid, gap, aim(trace, row[3]),
-                                       value_at(stands.get(guid, []), when)))
+                                       value_at(stands.get(guid, []), when), since))
             else:
-                report["away"].append((when, victim, taken, None, None, "", ""))
+                report["away"].append((when, victim, taken, None, None, "", "", since))
         elif victim in roster:
             kills = sum(1 for rec in rows if rec.get("ok", 0) > 0)
             report["nontank"][0] += 1
@@ -682,12 +691,14 @@ def show_slices(trace: Trace) -> None:
     alone = sum(1 for row in away if row[3] is None)
     on_spike = sum(1 for row in away if row[5] == "on a spike")
     standless = sum(1 for row in away if row[3] is not None and row[6] == "none")
+    resumed = sum(1 for row in away if row[3] is not None and row[7] is not None and row[7] < RESUME_SPAN_MS)
     print(f"  {report['near'] + len(away)} swings at a tank: the other tank within {SLICE_RADIUS:g} yd "
-          f"{report['near']}, farther {len(away) - alone} (on a spike {on_spike}, holding no stand {standless}), "
-          f"dead {alone}")
-    for when, victim, taken, guid, gap, aimed, stand in away[:AWAY_LIMIT]:
+          f"{report['near']}, farther {len(away) - alone} (in Bone Slice's first {RESUME_SPAN_MS // 1000} s "
+          f"{resumed}, on a spike {on_spike}, holding no stand {standless}), dead {alone}")
+    for when, victim, taken, guid, gap, aimed, stand, since in away[:AWAY_LIMIT]:
         partner = partner_text(trace, guid, gap, aimed, stand)
-        print(f"    {clock(when)}  {trace.name(victim)} took {kilo(taken)}; {partner}")
+        after = "" if since is None else f" {since / 1000:+.1f}s"
+        print(f"    {clock(when)}{after}  {trace.name(victim)} took {kilo(taken)}; {partner}")
     if len(away) > AWAY_LIMIT:
         print(f"    ... {len(away) - AWAY_LIMIT} more")
     splashed, splash_kills = report["splash"]
@@ -1160,8 +1171,8 @@ SECTIONS = (
     ("dodges", "the Coldflame dodge branches each bot took", show_dodges),
     ("defensives", "the tank buttons spent as Bone Slice resumes, calls to a human tank", show_defensives),
     ("covers", "the raid cooldowns dealt and cast in each Bone Storm", show_covers),
-    ("slices", "Bone Slice at a tank with the other tank out of its reach, at a non-tank, and the first tank "
-               "death", show_slices),
+    ("slices", "Bone Slice at a tank with the other tank out of its reach and the seconds since Bone Slice "
+               "resumed, at a non-tank, and the first tank death", show_slices),
     ("recentre", "each normal phase: how far off his spot he started, the main tank's pulls back, whether they "
                  "ended before Bone Slice resumed, and the deaths in its first 25 s", show_recentre),
     ("stance", "each warrior or druid tank's Defensive Stance or bear form gained in the pull, and his plain "
