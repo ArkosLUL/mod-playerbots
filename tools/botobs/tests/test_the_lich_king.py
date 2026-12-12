@@ -589,6 +589,18 @@ class Shamblings(unittest.TestCase):
         self.assertIn("  lk.line, him held at 72% while a Shambling lives: never\n", out)
         self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", out)
 
+    def test_a_line_wait_prints_apart_from_the_hold(self):
+        records = [rec for rec in shambling_pull() if rec.get("k") != "lk.line"] + [
+            note(100, BULWARK, "lk.line", "0"),
+            note(50000, BULWARK, "lk.line", "1"),
+            note(53000, BULWARK, "lk.line", "2"),
+            note(57000, BULWARK, "lk.line", "0"),
+        ]
+        out = printed(lk.show_shamblings, load(records))
+        self.assertIn("  lk.line, him held at 72% while a Shambling lives: 0:50.000 for 0:03.000\n", out)
+        self.assertIn("  lk.line 2, him held for the next Shambling, too slow to push 70% first: 0:53.000 for"
+                      " 0:04.000\n", out)
+
     def test_a_pull_with_no_snapshot_says_so(self):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
 
@@ -1188,6 +1200,18 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
         self.assertIn("    edge casters  0 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]"
                       "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_wave_the_wipe_cut_off_is_not_judged(self):
+        records = guide_pull() + [unit_row(498500, VALKYR_B, CENTRE[0] + 6.0, CENTRE[1])]
+        self.assertIn("    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back"
+                      " (1 cut off by the wipe or with no warlock or hunter left)  [every wave]  PASS\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_wave_with_its_casters_dead_is_not_judged(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
+        records.append(unit_row(150000, ARCANE, *spot(90, 30), health=0.0))
+        self.assertIn("    edge casters  no Val'kyr wave to judge (1 cut off by the wipe or with no warlock or hunter"
+                      " left)  [every wave]  -\n", printed(lk.show_guide, load(records)))
 
     def test_no_warlock_or_hunter_reads_a_dash(self):
         records = guide_pull()

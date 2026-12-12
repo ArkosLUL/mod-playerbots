@@ -66,6 +66,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingTankStanceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king tank stance";
+
+    IccLichKingTankStanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingTauntAction : public RaidDirectAttackAction
 {
 public:

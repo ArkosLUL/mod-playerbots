@@ -56,6 +56,12 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingVileSacrificeTrigger, IccLichKingVileSacrificeAction>(ACTION_EMERGENCY + 2.5f);
     e.Node<IccLichKingFrostmourneTrigger, IccLichKingFrostmourneAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
     e.Node<IccLichKingTotemTrigger, IccLichKingTotemAction>(ACTION_RAID + 15);
+    e.BetweenPulls(&OnFrozenThrone,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccLichKingTankStanceTrigger, IccLichKingTankStanceAction>(ACTION_RAID + 14.5f);
+                       s.Block("icc lich king tank form", Role::Tank, &IsLkTankFormDue, 0, {"caster form"});
+                   });
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
     e.Node<IccLichKingTauntTrigger, IccLichKingTauntAction>(ACTION_RAID + 13);
     e.Node<IccLichKingReaperExternalTrigger, IccLichKingReaperExternalAction>(ACTION_RAID + 12.5f);
@@ -112,7 +118,6 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
-    e.Block("icc lich king tank form", Role::Tank, &IsLkLive, 0, {"caster form"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s) { s.Tick(&TickLichKing); });
