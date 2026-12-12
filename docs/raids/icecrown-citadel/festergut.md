@@ -54,7 +54,9 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
   called to taunt when no bot can. A bot warrior tank out of Defensive Stance, or druid tank out of bear
   form, takes it at once in the fight (`icc festergut tank stance`), above the stand walk.
 - **Pets**: a bot's pets stay passive from the engage until a tank has held him 2 s, at most 5 s
-  (`fg.petsfree`), then the target pick sends them at him.
+  (`fg.petsfree`), then the target pick sends them at him. Their buff autocasts (Furious Howl, Rabid,
+  Fire Shield) stay off as long (`fg.petbuffs`): a passive pet still casts them in combat, and their
+  threat, before a tank has any, turns him to the pet.
 - **Damage dealers**: hold damage on him until a tank has held him 2 s (the ICC opener, `icc.opener`).
   Then the same brake as a tank's (`fg.brake`), past 100% of the holder's threat in his melee range or
   120% out of it, until 10 points under. Any braked bot drops to the non-combat engine with no target, so
@@ -83,10 +85,11 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
 - **Tank externals** (`fg.external`): at 3 Inhaled Blight, while the tank he is on carries none of them,
   one bot casts Pain Suppression, else Hand of Sacrifice, else Guardian Spirit on it; the next goes as it
   ends. Priest healers cast the priest ones; Hand of Sacrifice comes from a paladin that isn't a tank, at
-  70% health or more, retribution before holy; then the nearest. The generic `hand of sacrifice on party`
-  is held all fight. While a Hand of Sacrifice is on him, every other bot healer keeps its own HoT on that
-  paladin: Renew, Rejuvenation or Riptide (`icc festergut sacrifice heal`). Each bot paladin notes what
-  holds its Hand back (`fg.handwhy`).
+  70% health or more, retribution before holy; then the nearest. A spell only in a bot's inactive talent
+  spec doesn't count: `spell id` still resolves it, the cast fails. The generic `hand of sacrifice on
+  party` is held all fight. While a Hand of Sacrifice is on him, every other bot healer keeps its own HoT
+  on that paladin: Renew, Rejuvenation or Riptide (`icc festergut sacrifice heal`). Each bot paladin
+  notes what holds its Hand back (`fg.handwhy`).
 - **Melee**: both stand on one leg, 7 yd out south-east or north-east, behind him whichever tank he faces;
   `fg.leg` flips to the other once goo lands within 8.25 yd of the one in use and the other is clear. The
   legs release once he stands 3.5 yd off his spawn, until the drag brings him back.
@@ -98,9 +101,11 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
   11-18, then 9, 10, 8, then 4-7, so 3 (10) or 8 (25) stand past Vile Gas's range at three Inhaled
   Blight, where the 18 yd ring, at 25 the healers', falls inside it. While fewer than 3 (10) or 8 (25) stand out, bots on slots plus players
   in ranged or healer specs, melee fill the free ones, nearest the legs first. Reach and spell movers are held on a stand, heal reach is not.
-- **Vile Gas step**: outside a spore wave, a bot other than a tank within 12 yd of where a Vile Gas
-  victim stood as it landed (8 yd, its 2.8 yd wander and a yard) steps to the nearest spot within 8 yd
-  clear of every such spot, until no gas is left (stand `gas`).
+- **Vile Gas step**: a bot other than a tank within 12 yd of where a Vile Gas victim stood as it landed
+  (8 yd, its 2.8 yd wander and a yard) steps to the nearest spot within 8 yd clear of every such spot,
+  until no gas is left (stand `gas`). Inside a spore wave only while the gas ends 3 s before the first
+  Gas Spore runs out, so the step can rejoin its stack: a cast just before a wave otherwise draws the
+  stack onto its victim.
 - **Opening spots** (between pulls, within 60 yd of his spawn, `InFgRoom`): once every member on the map
   lives, none is in login's 5 s buff grace and no bot paladin has a blessing left to cast, and while the
   group leader is in the room, a bot whose slot lies his aggro range plus 3 yd (`FG_OPENING_MARGIN`) or
@@ -117,7 +122,8 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
   (`fg.sporespot2`). Each anchor flips like the legs once goo lands within 10.75 yd, and between waves
   goes back to its first spot (1 at 10, 4 and 5 at 25) whenever that is clear. Close first, then
   each far group, a group with no spore takes the one nearest its anchor off a group with two (never a
-  tank off the close group, never the holder); a group still without one stacks with the other far half,
+  tank off the close group, never the holder, the bot whose slot is its group's anchor last); a group
+  still without one stacks with the other far half,
   else the close group, and the close group with the first far group carried. A bot carrier, or the bot
   whose slot the anchor is, stands on its anchor, everyone else on a 2.5 yd ring round it; a group
   carried only by the holder rings round him, one carried only by players round the first of them. A swap
@@ -214,8 +220,10 @@ None ever.
 - Opening spots wait on every bot paladin's blessing plan: one that can't finish it, or a dead member
   nobody raises, keeps the raid on the leader to walk in at the pull. DC's engage from 42 yd still draws
   him 24 yd off his spawn, releasing the slots until the drag brings him back.
-- The pet hold's 5 s cap frees pets even with no tank on him.
-- Vile Gas landing on two players within 8 yd, or on a spore stack, still hits each of them.
+- The pet hold's 5 s cap frees pets even with no tank on him. Its buff hold beats the pet's first
+  autocast only by bot update order (8-47 ms against 21-143 ms on `f6aff54e5`).
+- Vile Gas landing on two players within 8 yd (a goo `spread` dodge's spot ignores slots), or between
+  two tanks, still hits each of them.
 - Humans hold no duty.
 
 ## Test runs
@@ -227,10 +235,10 @@ toward the door and the holder drags him back. Two tanks and five healers at 25,
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks,
 all on one build. 25N met on `e01f91cf8`, `fbd076c73`, `0f8518b8e`, `98994c87b`, `f89dd28f9`,
-`f1cd37a61` and `f094c7a60`; 25H on `98994c87b` (clean A 10, B 8, C 8); 10N on `42a171ef9` and
-`f89dd28f9`; 10H on `f89dd28f9` (clean A 10, B 9, C 10). Not yet on one build: `f89dd28f9` ran 25H B 6,
-`f1cd37a61` A 2 and B 1, `f094c7a60` A 1, B 1 and C 5, and `42a171ef9`, with `98994c87b`'s Festergut
-code, 10H A 7.
+`f1cd37a61` and `f094c7a60` (`f6aff54e5` clean in all 19 pulls the instance reset left); 25H on
+`98994c87b` (clean A 10, B 8, C 8); 10N on `42a171ef9` and `f89dd28f9`; 10H on `f89dd28f9` (clean A 10,
+B 9, C 10). Not yet on one build: `f89dd28f9` ran 25H B 6, `f1cd37a61` A 2 and B 1, `f094c7a60` A 1, B 1
+and C 5, `f6aff54e5` A 1, B 6 and C 7, and `42a171ef9`, with `98994c87b`'s Festergut code, 10H A 7.
 
 **Baseline** `f1cd37a61`, 30 pulls at 25H: clean A 2, B 1, C 8, kills A 5, B 2, C 8. His health is
 67.98M at 25H (52.57M at 25N), so a kill by the 5:00 berserk takes about 227k damage a second. Every
@@ -249,6 +257,10 @@ C 7, every wipe at the berserk 0.5-9.1% short; deaths Gaseous Blight 578, his me
 14, Gastric Bloat 14. At 25N clean 10, 10, 9 at a median 4:19; his melee killed 7 in 6 pulls, about 4 s
 in, while the warrior and druid tanks stood out of stance.
 
+`f6aff54e5`, melee still on Giant Slayer (no use in ICC; replaced in `802b91e8b`), 28 pulls at 25H the
+instance reset left: clean A 1 of 8, B 6, C 7 of 10, kills A 3, B 7, C 8; deaths Gaseous Blight 414, his
+melee 25, Blighted Spores 14, Gastric Bloat 6. At 25N 19 kills, no death, a median 4:18.
+
 **10H baseline** `f89dd28f9`, 30 pulls: clean A 10, B 9, C 10 (A 7, B 8, C 8 on `42a171ef9`). His
 health is 17.77M, about 59k a second for the berserk. Deaths: his melee 13, no Gaseous Blight (38 and 32
 on `42a171ef9`). Each bot healer walked 16 s a pull without healing, both at once 6 s (26 and 11). The
@@ -256,25 +268,25 @@ tank taking him at the swap (about 2:30) holds the whole second cycle.
 
 **Open**, ranked:
 
-1. 25H A and B at the berserk: short of his health by 0.1-9.1% since the fifth healer.
-2. Hand of Sacrifice: on `f094c7a60` cast in 36 of 62 pulls, in none of the rest, the same paladins,
-   health, range and mana either way; `fg.handwhy` names what held it. Tank buttons and externals at 3
-   Inhaled Blight failed in 23 and 20 pulls, not traced; both priest externals have 3 min cooldowns, the
-   stretches lie 2:16 apart.
-3. Opening spots not all reached in 7 of 62 pulls on `f094c7a60` (none in one, the raid at the drop at the
-   engage): the hold likely never opened before DC's engage.
-4. 25H: short of three Inoculated at a Pungent Blight in 7 pulls; a tank dead in the 8 s after a spore
-   burst (see Known gaps); the holy paladin and discipline priest healing the holder first there (plan
-   decision 58) is not built yet.
+1. 25H A at the berserk (B and C too before the enchant fix): short of his health by 0.1-9.1% since the
+   fifth healer.
+2. Pungent Blight's Divine Sacrifice dealt but not cast in 4 of 47 pulls on `f6aff54e5` (iccn9's tank
+   paladin's cast failed, iccn17's holy paladin never fired): shared `RaidDefensive`, not traced.
+3. 25H short of three Inoculated at a Pungent Blight in 4 pulls (20-24 of 25), a group missing one
+   burst (icch11's north half the first): not traced. A tank dead in the 8 s after a spore burst (see
+   Known gaps); the holy paladin and discipline priest healing the holder first there (plan decision 58)
+   is not built yet.
+4. Opening spots: none of 9 reached in icch21 on `f6aff54e5`, not traced.
 5. 10H tanks dead at 3 Inhaled Blight (4:10-4:13 on `f89dd28f9`, both kills), and one wipe after a
    healer died to his melee at 0:01.
 
 **Next pulls should show:** 25N, 25H, 10N and 10H at 8 or more clean per roster design on one build;
-25H A and B killing him before 5:00. `--race` with the raid's damage by 1:00 up on `f094c7a60`.
-`--guide` passing in every pull the opening spots (his melee first on a tank, pets loose by about 3 s),
-lust, Vile Gas spread but for a landing on two or a stack, and Nitro Boosts; Hand of Sacrifice in both
-stretches with a HoT on its paladin, any stretch without one naming each paladin's blocker; stack points,
-covers, raid heal and swap passing as before. DC's blessing wait no longer than before. Standing checks:
+25H A and B killing him before 5:00. `--race` with the raid's damage by 1:00 up on `f6aff54e5`.
+`--guide` passing in every pull Hand of Sacrifice, tank buttons and externals at 3 Inhaled Blight (a
+Hand in both stretches, no Guardian Spirit before it); the opening spots, no pet on him before a tank,
+`fg.petbuffs` `held` then `free`; Vile Gas spread but for a landing on two, with `gas` stands inside
+spore waves; stack points; lust, Nitro Boosts, covers, raid heal and swap as before. DC's blessing wait
+no longer than before. Standing checks:
 `--bursts` with each burst's holder at its lowest and its share of the bot healing; at 25H few drags from 0:30 (`--drags`), 8 past at every
 25-man Vile Gas and none inside (`--vilegas`); at 10H both healers walking at once near 6 s a pull
 (`--healers`), no tank death at 2 Inhaled Blight; no non-tank hit before a tank died, no damage dealer
@@ -291,6 +303,7 @@ Inoculated at its burst.
 | `fg.slot` | per bot | 1-18 a slot, 19 the legs, 20-21 a tank spot; `0` released. Dealt before the pull, re-noted as the trace opens |
 | `fg.stand` | per bot | The stand held now: `slot`, `leg`, `tank`, `close`, `far`, `far2`, `drag`, `gas`, `none`; never an opening spot, held before the trace opens |
 | `fg.petsfree` | raid-wide | `1` once pets may attack him |
+| `fg.petbuffs` | per pet owner | `held` as its pet's buff autocasts go off, `free` as they come back |
 | `fg.handwhy` | per non-holder paladin | What holds its Hand of Sacrifice: `idle` outside a stretch, `ready`, `dead`, `tank`, `los`, `health`, `spell`, `range`, `cooldown`, `mana` |
 | `fg.carrier` | carrier → group | 1 close, 2 far (25: south half), 3 north half (25); `0` once the wave ends |
 | `fg.leg`, `fg.sporespot`, `fg.sporespot2` | raid-wide | The melee leg, group 2's spore anchor, group 3's (25 only) |
@@ -325,9 +338,9 @@ turned to within 3 s, another tank, anyone else; read off cast records), `--guid
 or plan tactic, pass or FAIL against the rule it states: the opening spots, each bot whose first slot
 lies 26 yd or more from his spawn within 2.5 yd of it at the engage, a tank holding him with no non-tank
 hit nor pet targeted before it (hits on pets go untraced), with when pets went loose; lust, the planted
-stack points, Inoculated (stacks
-landing before Pungent Blight does count; a cast the pull's end cuts off doesn't), the swap, tank buttons
-and externals at 3 Inhaled Blight with what `fg.external` called; each stretch's first Hand of Sacrifice
+stack points (a `gas` step left out), Inoculated (stacks landing before Pungent Blight does count, its
+own removal recorded inside the cast doesn't; a cast the pull's end cuts off doesn't), the swap, tank
+buttons and externals at 3 Inhaled Blight with what `fg.external` called; each stretch's first Hand of Sacrifice
 with the other healers' HoTs on its paladin and the paladin alive, a stretch without one naming each
 paladin's last `fg.handwhy`; Pungent Blight's covers and raid heal, Vile Gas spread; Nitro Boosts used,
 each reaching 12.5 yd or more from where it fired within 5 s, a walk cut by the pull's end or a death

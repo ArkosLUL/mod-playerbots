@@ -171,7 +171,9 @@ bool IccFestergutTankStanceAction::Execute(Event /*event*/)
 
 bool IccFestergutPetHoldAction::Execute(Event /*event*/)
 {
-    return EncounterHelpers::SetMinionStancesForHold(bot, IsFgPetHeld(botAI), heldStances);
+    bool const held = IsFgPetHeld(botAI);
+    bool const stances = EncounterHelpers::SetMinionStancesForHold(bot, held, heldStances);
+    return HoldFgPetBuffs(bot, held, heldBuffs) || stances;
 }
 
 bool IccFestergutBloatSwapAction::Execute(Event /*event*/)

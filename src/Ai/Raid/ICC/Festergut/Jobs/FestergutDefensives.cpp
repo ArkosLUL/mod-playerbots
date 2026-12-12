@@ -110,7 +110,7 @@ char const* ExternalBlocker(PlayerbotAI* casterAI, Player* caster, Player* holde
 
     uint32 const spellId = casterAI->GetAiObjectContext()->GetValue<uint32>("spell id", external.name)->Get();
     info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
+    if (!info || !caster->HasSpell(info->Id))
         return "spell";
 
     if (!caster->IsWithinCombatRange(holder, caster->GetSpellMaxRangeForTarget(holder, info)))

@@ -49,8 +49,9 @@ bool IccFestergutTankStanceTrigger::IsActive() { return GetFgTankStance(botAI) !
 
 bool IccFestergutPetHoldTrigger::IsActive()
 {
+    bool const held = IsFgPetHeld(botAI);
     return EncounterHelpers::HasControllableMinion(bot) &&
-           EncounterHelpers::IsMinionStanceWrongForHold(bot, IsFgPetHeld(botAI));
+           (EncounterHelpers::IsMinionStanceWrongForHold(bot, held) || (held && IsFgPetBuffing(bot)));
 }
 
 bool IccFestergutBloatSwapTrigger::IsActive() { return IsFgSwapTaunter(botAI); }

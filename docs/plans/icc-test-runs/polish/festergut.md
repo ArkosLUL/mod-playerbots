@@ -27,18 +27,20 @@ in about 1.2 s. He aggroes a level 80 within 23 yd: slots 1-7 (18 yd) lie
 inside, 8-18 (28.5 yd) outside.
 
 At the engage DC's tank has no threat: his zone-wide combat puts everyone on
-his list at 0, so the first threat source takes him (a pet's hit at 0.07 s, a
-healer's proc at 0.2 s). A warrior or druid tank enters in battle stance or
-caster form, where it can't taunt.
+his list at 0, so the first threat source takes him: a pet's hit, a healer's
+proc at 0.2 s, a druid tank's bear form at 0.02 s, or a passive pet's buff
+autocast (Furious Howl, Rabid: PetAI casts positive spells in combat whatever
+its stance, 21-143 ms in). A paladin tank 42 yd off has no threat until a
+hunter's Misdirection carries some, 0.45-1.75 s in.
 
 Each window ends in a burst: everyone stacked with a carrier, the holder in
 the close stack included, takes Blighted Spores for 6 s (about 24k at 25H),
-while the far stacks walk back to their slots, healing nothing. The 8 s after
-a burst are 17% of a 25H pull; the bot healers land about 37k a second there
-against 27k elsewhere. Vile Gas waits only 20 s from the spore cast
-(`boss_festergut.cpp:222`), so it can come 8 s after the burst. Its victim is
-disoriented 6 s, wandering up to 2.8 yd, and pulses 8 yd round itself every
-2 s.
+then Inoculated, while the far stacks walk back to their slots, healing
+nothing. The 8 s after a burst are 17% of a 25H pull; the bot healers land
+about 37k a second there against 27k elsewhere. Vile Gas waits only 20 s from
+the spore cast (`boss_festergut.cpp:222`), so it can come 8 s after the burst
+or 0.3 s before the next wave. Its victim is disoriented 6 s, wandering up to
+2.8 yd, and pulses 8 yd round itself every 2 s; each player hit pulses too.
 
 At 10 his health is 12.24M (10N, kills at 3:05-3:38) and 17.77M (10H, about
 59k raid damage a second; kills at 4:13-5:04). The swap at 9 Gastric Bloat
@@ -54,46 +56,50 @@ holder is past both reaches plus 0.5 (10 yd, 14.8 at 3 stacks); he runs 11
 yd/s to a tank's 7, so he gains 0.57 yd for each yard the holder walks past
 that, and stops only at a 400 ms recheck that finds the holder still.
 
+Dual spec: `spell id` resolves a spell of a bot's inactive spec, while
+`CanCastSpell` (`Player::HasSpell`) refuses it, so a ready check on `spell
+id` alone passes a spell the bot can't cast.
+
 What kills 25H raids: the berserk. With a fifth healer for a damage dealer at
-25 (DC `f291be0`, decision 61) A and B fall 0.1-9.1% of his health short at
-5:00. 10H on `f89dd28f9` loses little: tanks at 3 stacks at 4:10-4:13 in two
-kills, one wipe after an opening hit on a healer.
+25 (DC `f291be0`, decision 61) A falls 0.1-9.1% of his health short at 5:00;
+up to `f6aff54e5` the melee wore Giant Slayer, which does nothing in ICC
+(replaced in `802b91e8b`). 10H on `f89dd28f9` loses little: tanks at 3 stacks
+at 4:10-4:13 in two kills, one wipe after an opening hit on a healer.
 
-**Status** (30 pulls each):
+**Status** (30 pulls each unless said):
 
-- 25N on `f094c7a60`: clean A 10, B 10, C 9, median 4:19 (10, 10, 10 on
-  `f1cd37a61` and every build since `0f8518b8e`).
-- 25H on `f094c7a60`, which also took an upstream merge: clean A 1, B 1, C 5;
-  kills A 1, B 1, C 7 (clean 2, 1, 8 and kills 5, 2, 8 on `f1cd37a61`; clean
-  8, 6, 10 on `f89dd28f9`; 10, 8, 8 on `98994c87b`).
+- 25N on `f6aff54e5`: 19 pulls the instance reset left (A 6, B 7, C 6), all
+  clean, no death, median 4:18 (A 10, B 10, C 9 on `f094c7a60`).
+- 25H on `f6aff54e5`, 28 pulls: clean A 1 of 8, B 6, C 7 of 10; kills A 3,
+  B 7, C 8 (clean 1, 1, 5 on `f094c7a60`; 2, 1, 8 on `f1cd37a61`; 8, 6, 10 on
+  `f89dd28f9`; 10, 8, 8 on `98994c87b`).
 - 10N on `f89dd28f9`: clean A 10, B 10, C 10, no death (as on `42a171ef9`).
 - 10H on `f89dd28f9`: clean A 10, B 9, C 10 (A 7, B 8, C 8 on `42a171ef9`).
 
 Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 10H failed on `42a171ef9`, whose Festergut code is the same.
 
-**Open failures.** `--guide` mechanics by pulls missed on `f094c7a60` (25N 32
-traces, 25H 30; r6 reader, then the r7 reader on the same traces):
+**Open failures.** `--guide` mechanics by pulls missed on `f6aff54e5` (25N 19
+traces, 25H 28; r8 reader):
 
-1. Opening spots 61 (59 by the r7 rule, a pet on him before a tank in 57):
-   pets and stance-less tanks, fixed r7;
-   slots not all reached in 7 (icch19 none), untraced.
-2. Hand of Sacrifice 27: all or nothing per pool; r7 probe `fg.handwhy`.
-3. Tank buttons at 3 Inhaled Blight 23, untraced.
-4. Externals at 3 Inhaled Blight 20, untraced; the priests' two are 3 min
-   cooldowns against stretches 2:16 apart.
-5. Vile Gas spread 20: the victim's wander, fixed r7 (15 of 23 shared casts);
-   a landing on two within 8 yd (3) or on a spore stack (5) remains.
-6. Lust 19: the stance gap, fixed r7.
-7. Nitro Boosts 15 (1 by the r7 reader): reader artifacts.
-8. Inoculated 11: 25H 7 real (17-22 of 25 short), unread; the rest reader.
-9. Stack points 9, covers 7, raid heal 4: untraced.
+1. Hand of Sacrifice 21, tank buttons 18, externals 9 (always inside the
+   Hand misses): the external pick was spec-blind, fixed r8.
+2. Vile Gas spread 14: a cast landing just before a spore wave 12 of 18
+   shared casts, fixed r8; a landing on two within 8 yd 3 (goo `spread`
+   leftovers off their slots), tank on tank 1.
+3. Opening spots 9: a Wolf's buff autocast in all 8 A misses, fixed r8;
+   icch21 reached none of its 9 slots, untraced.
+4. Stack points 6: the spare carrier moved the planted healer, fixed r8.
+5. Inoculated 4 (6 by the r7 reader): a group missing one burst, untraced.
+6. Covers 4: Divine Sacrifice dealt, not cast; shared `RaidDefensive`,
+   untraced.
+7. Nitro 1, swap 1 (icch1 Gastric Explosion). Lust and raid heal pass.
 
-Then deaths: 25H A and B at the berserk (Gaseous Blight 578, his melee 49,
-Blighted Spores 14, Gastric Bloat 14); 25H tanks within 8 s of a spore burst
-(decision 58, not built); 10H tanks at 3 Inhaled Blight; a paladin holder
-keeping Divine Protection for 3 can fall under 25%, where its class nodes
-cast Lay on Hands or Divine Shield and the bubble hands him on.
+Then deaths: 25H at the berserk (Gaseous Blight 414, his melee 25, Blighted
+Spores 14, Gastric Bloat 6, Pungent Blight 1); 25H tanks within 8 s of a spore
+burst (decision 58, not built); 10H tanks at 3 Inhaled Blight; a paladin
+holder keeping Divine Protection for 3 can fall under 25%, where its class
+nodes cast Lay on Hands or Divine Shield and the bubble hands him on.
 
 **Fixes in place**
 
@@ -116,11 +122,15 @@ cast Lay on Hands or Divine Shield and the bubble hands him on.
   Pungent Blight's cover on the raw hit with a shadow Aura Mastery paladin.
   Stack points, covers and raid heal pass in most pulls.
 - r6 (decisions 72, 104, 114): opening spots, Hand of Sacrifice with HoTs on
-  its paladin, Nitro Boosts past 15 yd. Spots held in 55 of 62 pulls but put
-  pets in range; Hand in 36 of 62; Nitro in every pull (20-35 uses).
+  its paladin, Nitro Boosts past 15 yd. Spots held in 55 of 62 pulls; Nitro in
+  every pull (20-35 uses).
 - r7: pets passive until a tank held him 2 s (cap 5 s); a bot tank's stance or
   bear form above the stand walk; Vile Gas neighbours step 12 yd clear of the
-  victim's spot; the Hand probe. Untested.
+  victim's spot; the Hand probe. Worked on `f6aff54e5`: lust 47 of 47, no 25N
+  death, B's openings clean, no neighbour hit by the victim's wander.
+- r8: external pick spec-aware; pet buff autocasts held with the pets; Vile
+  Gas step inside a wave when it can rejoin; the planted healer last as a spare
+  carrier. Untested.
 
 **Ideas rejected**
 
@@ -154,6 +164,9 @@ cast Lay on Hands or Divine Shield and the bubble hands him on.
 - Nitro Boosts on the holder's drag (r6): the drag's aim assumes a 7 yd/s tank.
 - The Vile Gas victim stepping away (r7): it is disoriented and can't walk.
   Slots 14.5 yd apart: a new layout and probe for a 6 s problem.
+- Holding pet buffs before the engage (r8): the hold node runs in the fight
+  only, and a restore outside it has nothing to fire it; the fight hold came
+  first in 47 of 47 pulls.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): two tanks (7),
 five healers at 25 (61), the loop runs without asking (12); 25N and 25H first,
@@ -169,84 +182,87 @@ pull, not in some or half (r7, 25N's misses fixed too, 131). No done call yet.
 
 **Open questions:** none.
 
-## Round 7 (build `f094c7a60`, plan decision 131)
+## Round 8 (build `f6aff54e5`, before the enchant fix)
 
-**Read:** `w145-festergut-25n-job19.md` (29 of 30 valid) and
-`w145-festergut-25h-job20.md` (30); `--guide` on all 62 traces with the r6 and
-r7 readers; scratch scans of first targets, tank paths, paladin rosters, Hand
-gaps and every shared Vile Gas cast's auras and hits; DBC 69240, 71218,
-69248, 71288, 73174, 355, 6795, 6940; `ConfusedMovementGenerator.cpp:28-41`,
-`boss_festergut.cpp:224-236`, `BurstCooldowns.cpp:91-122`.
+**Read:** `w147-festergut-25n-job19.md` and `w147-festergut-25h-job20.md`,
+leaving out the pulls the 14:00 instance reset cut (DC "Left the dungeon": 11
+at 25N, 2 at 25H), 47 left; `--guide` on all 47 with the r7 and r8 readers;
+scratch scans of cover records, the externals cast per stretch, holder auras,
+pet casts and hold acts at the engage, Vile Gas casts against spore waves,
+stack-point carriers, Inoculated records; `PetAI.cpp:248-326`,
+`Spell.cpp:5849-5894` (`HandleThreatSpells`), `SpellIdValue.cpp`,
+`PlayerbotAI::CanCastSpell`.
 
-**Deaths:** 25N: his melee 7 in 6 pulls, about 0:04 (iccn14 Icnoad at 4.7 s).
-25H: 20 wipes, all at the berserk 0.5-9.1% short; Gaseous Blight 578, his
-melee 49, Blighted Spores 14, Gastric Bloat 14, Pungent Blight 2, goo 2.
+**Deaths:** 25N none. 25H: 10 wipes, all at the berserk; Gaseous Blight 414,
+his melee 25, Blighted Spores 14, Gastric Bloat 6, Pungent Blight 1 (icch27);
+one tank before it (icch5, 1:50).
 
-**Verdict on r6** by composition: 25N A 10, B 10, C 9 clean (10 each before),
-the early melee deaths new. 25H clean A 1, B 1, C 5, kills 1, 1, 7 (2, 1, 8 and
-5, 2, 8 on `f1cd37a61`), on a build with an upstream merge another lane
-studies: no regression call. Opening spots held, but their pets took him
-first; Hand of Sacrifice in 36 of 62 pulls, none in the rest; Nitro used in
-every pull, its fails the reader's.
+**Verdict on r7** by composition: 25N A, B, C all clean (19 pulls), no early
+melee death (7 in 6 pulls before). 25H clean A 1, B 6, C 7, kills 3, 7, 8,
+against 1, 1, 5 and 1, 1, 7 on `f094c7a60`: up, no regression. Lust passed
+47 of 47 (19 misses); Nitro 1 (15). Opening: B clean, C but icch21's slots,
+A failed 8 of 14, each a Wolf first. No Vile Gas neighbour hit by the wander.
+The Hand probe read `ready` through stretches with no Hand: that led to the
+cause below.
 
-**Failures picked**, all by pulls missed:
+**Failures picked**, by pulls missed:
 
-1. Opening spots (61). In about 50 pulls a pet held him first: owners on the
-   spots pick him on their first tick (8-13 ms), `CommandPetAttack` sends the
-   pet and it hits at about 0.07 s, while DC's tank has 0 threat. In 11 a
-   healer's proc threat at 0.2 s turned him, the tank taunting him off by
-   1.2 s with no hit landed: the reader's rule, not a miss.
-2. Lust (19) and B's early melee deaths. In warrior-and-druid pulls the
-   tanks enter in battle stance and caster form, the stand walk (RAID + 1)
-   claims every pass for its 7 s walk, Taunt 355 needs Defensive Stance and
-   Growl 6795 bear form, so `TauntUsable` (ICCSharedHelpers.cpp:354) fails
-   and he stays on pets, melee and healers until about 7.5 s (iccn14 Icnoan
-   hit 31.7k at 2.6 s). The lust waits for a tank held 3 s, so Heroism lands
-   at 10.6-12.9 s in all 19.
-3. Vile Gas spread (20). 69248 disorients the victim at half speed (aura 5,
-   33); `ConfusedMovementGenerator` wanders it within a 4 yd box. Its
-   71288/73174 pulse (8 yd, every 2 s) hit a neighbour 9.2-10.7 yd from its
-   landing spot on the third pulse in 15 of 23 shared casts, at 7.2-7.7 yd by
-   then (iccn14 1:27: the victim 2.8 yd off its spot, Icnoaf at 7.7). 3 more
-   landed on two within 8 yd (icch14 4:15, icch7 4:20, icch17 2:09), 5 on a
-   spore stack.
-4. Nitro (15) and Inoculated (11), the reader's: the end of a 5 s walk counted
-   a walk back or one cut by the pull's end or a death; Inoculated missed
-   stacks landing during the 3 s cast and counted a Pungent Blight the kill
-   cut off.
-5. Hand of Sacrifice (27): all or nothing per pool, with the same paladins,
-   health, range and mana either way and the last Hand 500-2200 s back. Not
-   root-caused.
+1. Hand of Sacrifice (21), tank buttons (18), externals (9), all the same
+   pulls. A holy priest holds Pain Suppression in its inactive spec: `spell
+   id` resolves it, so `ExternalBlocker` passed and `UpdateExternal` ranked
+   it first (index 0) for good. Its own trigger's `CanCastSpell` refused
+   Pain Suppression and cast Guardian Spirit, or nothing once that was on
+   cooldown, and no paladin was ever picked: their `icc festergut tank
+   external` trigger checked about 1100 times, fired 0. Failing pulls open on
+   Guardian Spirit (9 of 21, 0 of 26 passing), passing ones on Pain
+   Suppression then Hands.
+2. Vile Gas spread (14). 12 of 18 shared casts landed 0.3 s before a spore
+   wave (about 2:31, 4:16, 4:45-4:50); the gas step is off inside a wave, so
+   the stack formed on or round the victim, often the planted healer (icch3:
+   gas 2:32.9, wave 2:33.18 to 2:45.16). 3 landed on two within 8 yd, goo
+   `spread` leftovers 2.6 yd and more off their slots (icch5 0:42, icch16
+   0:44, icch1 3:35) and icch4 4:16 6.5 yd off with no goo; 1 between the
+   tanks (iccn13 4:17).
+3. Opening spots (9). In A the hunter's Wolf turns him at 0.23-0.35 s: its
+   Rabid, Furious Howl, Call of the Wild or Dash land 21-143 ms in, and a
+   positive spell's threat goes to every enemy fighting its target
+   (`HandleThreatSpells`). B and C pass on a druid tank's bear form at 24 ms.
+   icch21 (C) reached none of 9 slots, untraced.
+4. Stack points (6): `SpareCarrier` gave the planted healer, seated on its
+   group's anchor, to an empty group for the whole wave (icch3, 4, 8, 11, 15,
+   17); goo dodges add 1-1.6 s.
+5. Inoculated (6): 2 the reader's: Pungent Blight's removal is recorded 10 ms
+   before cast + 3 s (icch16 and icch20 read 0 of 25). The other 4 miss one
+   burst for a group (icch11's north half the first wave), untraced.
+6. Covers (4): Divine Sacrifice dealt (`icc.cover` 2) but not cast. iccn9's
+   tank paladin ran `icc festergut cast pungent cover` 1.4 s before the
+   landing, verdict FAILED; iccn17's holy paladin never fired, casting Holy
+   Light. Shared `RaidDefensive`, left open.
 
 **Fix:**
 
-- Pet hold (`FestergutTick.cpp` `UpdatePetHold`, `fg.petsfree`; node `icc
-  festergut pet hold`, RAID + 12.5, on `EncounterHelpers`'
-  `SetMinionStancesForHold`): passive from the engage until a tank holds him
-  2 s, at most 5 s; the target pick then sends them.
-- Tank stance (`GetFgTankStance`, node RAID + 13, like BQL's): Defensive
-  Stance, else bear form, at once in the fight.
-- Vile Gas step (`FestergutStands.cpp` `UpdateGasClouds`, `UpdateGasStep`,
-  stand `gas`): each victim's spot as its gas lands; a non-tank bot within 12
-  yd (8, the wander, a yard) steps to the nearest spot within 8 yd clear of all,
-  until the gas ends.
-- Hand probe: `fg.handwhy` per non-holder paladin (`ExternalBlocker`, split
-  from `ReadyExternal`).
+- `ExternalBlocker` (`FestergutDefensives.cpp`) returns `spell` unless the
+  caster `HasSpell` it, so the pick ranks only castable externals.
+- Pet buff hold (`HoldFgPetBuffs`, `IsFgPetBuffing` in `FestergutTargets.cpp`;
+  the pet hold node): while held, the pet's positive autocasts go off, and
+  come back as the stance does (`fg.petbuffs`).
+- Gas step in a wave (`UpdateGasClouds`, `UpdateGasStep`; `gasStepsOpen`):
+  steps also inside a spore wave while the longest gas ends 3 s
+  (`GAS_REJOIN_MS`) before the first Gas Spore does.
+- `SpareCarrier` (`FestergutSpores.cpp`) ranks a carrier seated on its own
+  group's anchor last, and so does the pick across groups (review: with a
+  human carrier beside it, the planted healer was a group's only spare);
+  `SeatedOn` moved to `FestergutState`.
 
-**Reader:** opening passes on a tank holding him with no non-tank hit and no
-pet his target before it (hits on pets go untraced), with when pets went loose;
-Nitro takes the farthest point within 5 s and skips cut walks; Inoculated
-counts stacks landing before the cast does and skips a cut cast; a stretch
-without a Hand names each paladin's blocker. On the same traces the opening
-misses 59 of 62 (a healer's momentary turn now passes), Nitro 1. Tested.
+**Reader:** Inoculated skips removals inside the cast (fails 6 to 4); stack
+points leave out `gas` stand time; docs for `fg.petbuffs`. Tested.
 
-**Shared code:** none changed. Read only: `EncounterHelpers` pet-hold and
-hazard-sweep helpers, `ICCSharedHelpers` `TauntUsable`, `BurstCooldowns.cpp`.
-The gas step walks at most 8 yd from a slot inside the probed 2-44 yd rings.
+**Shared code:** none changed. Read only: `EncounterHelpers` pet hold,
+`RaidDefensive` covers, `SpellIdValue`, core `PetAI` and `Spell`.
 
-**Next window should show:** `--guide` opening passing in every pull with its
-slots reached, pets loose by about 3 s; no 25N death in the first 10 s; lust
-passing; Vile Gas spread failing only on a two-player landing or a stack, with
-`gas` stands in `--stands`; Nitro and 25N Inoculated passing; every stretch
-without a Hand naming its blockers; 25H damage by 1:00 at least
-`f094c7a60`'s.
+**Next window should show:** `--guide` Hand of Sacrifice, tank buttons and
+externals passing in every pull, Pain Suppression or a Hand first; A's
+opening with no pet first, `fg.petbuffs` `held` then `free`; Vile Gas spread
+only on two-player landings, `gas` stands inside waves, Inoculated not worse;
+stack points passing; 25H damage by 1:00 up on `f6aff54e5` with the enchant
+fix.

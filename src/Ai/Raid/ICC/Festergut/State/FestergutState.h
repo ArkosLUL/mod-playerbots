@@ -82,6 +82,7 @@ struct FgState
 
     std::unordered_map<ObjectGuid, Position> gasClouds;
     std::unordered_map<ObjectGuid, Position> gasSteps;
+    bool gasStepsOpen = true;
 
     std::unordered_map<ObjectGuid, Stand> stands;
 };
@@ -92,6 +93,7 @@ Position const* FarAnchors(FgState const& state, uint8 group);
 Position const& SporeAnchor(FgState const& state, uint8 group);
 uint8 SporeGroupOf(FgState const& state, Player* member);
 uint8 StackGroup(FgState const& state, uint8 group);
+bool SeatedOn(FgState const& state, Player* member, Position const& anchor);
 void NoteFgTankDefensive(PlayerbotAI* botAI);
 void TickFgEncounter(PlayerbotAI* botAI);
 void ResetFgEncounter(PlayerbotAI* botAI);
