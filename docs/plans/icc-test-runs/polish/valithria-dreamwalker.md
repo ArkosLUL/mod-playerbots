@@ -46,8 +46,10 @@ checks still fail at both sizes.
 1. Suppressers on her 5/22 (mean channelling to the first tank death; over the whole pull 6/29):
    all three of a half-wave still channel at about 9.5 s; melee kill them 1.2 s sooner than on
    `f6aff54e5`, too slowly at 25H.
-2. Suppressers novaed 1/9: of 232 heroic half-waves with a living bot mage, 61 unreached: still
-   walking 20, Frost Nova spent by the class rotation 19, mage dead 10.
+2. Suppressers novaed 1/9: of 232 heroic half-waves with a living bot mage, 61 unreached
+   (`--novas`): spent before 23 (the class rotation), late 22 (20 of them the walk to the post
+   crossing an abomination's spray cone, looping dodge and walk), mage died 12, missed 2, never
+   posted 2.
 3. Suppressers slowed 1/7.
 4. Stacks kept 0/4: 2 Divine Shields cutting a dream, 1 thin previous dream, 1 chased late entry.
 5. Stacks per dream 0/1. Everything else passes 30/30 at both sizes; nitro close tested at 25N only
@@ -81,8 +83,9 @@ melee 11, Frostbolt Volley 11, Column of Frost 4, Mana Void 2. Bot mages died 8/
   suppresser kills 1.2-1.3 s sooner; hunter fails 4/8 → 0/0; stacks kept 2/12 → 0/5); 25N clean
   9/8/8 → 8/8/10.
 - Round 13, Frost Nova: posts 28-40 yd past hazards, the walk clears a stale move and drops its
-  cast, the cast waits out the global cooldown, the class Frost Nova held for bot mages; reader
-  `--novas`, suppressers on her to the first tank death, lapses on raid duty aside: unread.
+  cast, the cast waits out the global cooldown with Evocation held, the class Frost Nova held for
+  bot mages; reader `--novas`, suppressers on her to the first tank death, lapses on raid duty
+  aside: unread.
 
 **Ideas tried and rejected:**
 
@@ -114,11 +117,12 @@ decision 144); recommended yes if round 13's Frost Nova fix leaves 25H suppresse
 since melee alone moved their kills only 1.2 s and ranged already spend 52-64% of their time on
 them once in reach.
 
-**Watch:** suppressers novaed at 25H (`--novas` misses `late` and `spent before` should all but
-vanish); bot mage deaths to worms (4/20 on `f12edcb70`) now that the class Frost Nova is held;
-suppressers on her (picked rounds 12 and 13: a third pick makes it stuck); stacks kept at 25H
-(Divine Shield in a dream, thin dreams); 25H stacks per dream, trailing dreamers collecting 4-5
-clouds against 7; 25N clean 8/8/10 must hold (decision 30); her 25H peak (65/65/70%).
+**Watch:** suppressers novaed at 25H (`--novas` misses `spent before` should all but vanish; `late`
+should stay, as round 13 left the spray-cone walk loop, the next Frost Nova pick); bot mage deaths
+to worms (4/20 on `f12edcb70`) now that the class Frost Nova is held; suppressers on her (picked
+rounds 12 and 13: a third pick makes it stuck); stacks kept at 25H (Divine Shield in a dream, thin
+dreams); 25H stacks per dream, trailing dreamers collecting 4-5 clouds against 7; 25N clean 8/8/10
+must hold (decision 30); her 25H peak (65/65/70%).
 
 ## Round 13 (traces on `f12edcb70`)
 
@@ -150,10 +154,21 @@ of 272). Misses (25H): the mage still walking at +7 s 20, Frost Nova spent by th
 on worms: icch14 both mages at 65.3 s, the wave at 70 s), mage dead 10. Walks broke on an
 abomination's spray cone covering the 28 yd spot (17 gaps, median 3.7 s, then `none` let Flamestrike
 casts in), and a lower-priority move gated the walk (`move` wait 1.4 per missed wave against 0.5
-per reached): icch14 Ichoah 4:04 walked 40 yd past her through a cone. Posted mages also cast:
-icch14 Ichoat's Focus Magic at 4:11.798 started the global cooldown, `cast` at 4:11.827 failed and
-Evocation took the tick. The floor on the door bearings is sampled at 24-44 yd (z 364.6-364.9) by
-suppressers walking in, so posts out to 40 yd stand on it.
+per reached): icch14 Ichoah 4:04 walked 40 yd past her through a cone. The floor on the door
+bearings is sampled at 24-44 yd (z 364.6-364.9) by suppressers walking in, so posts out to 40 yd
+stand on it.
+
+**Review correction:** `--novas` on the 30 heroic traces gives 61 misses: spent before 23, late 22,
+mage died 12, missed 2, never posted 2. The `late` walks are mostly not gated by a lower-priority
+move: of 82 refused nova walk moves in late or missed waves, 70 waited on the mage's own forced
+`icc valithria dodge`, 2 on a kite, 10 on a combat move. In 20 of the 24 late or missed waves the
+mage was dodging spray: the straight walk to a clear post crosses the cone, the dodge steps back
+out, and the loop runs until the wave passes (icch12 Ichmah 3:09-3:17, seven spray dodges,
+each nova walk refused about 330 ms on the dodge). The ring search and the combat-move clear leave
+that loop. In the `missed` example 54648 is a triggered proc (`tr` 1), not a global cooldown:
+Evocation (relevance 90 against the nova's 66.3) took the due tick at 4:11.828, the nova cut its
+channel at 4:11.991 and failed on Evocation's global cooldown; the review holds Evocation while the
+nova is due.
 
 **Root cause, reader:** past the first tank death the adds cascade and every suppresser channels
 (25H 0.87 whole pull against 0.56 before); a raid-duty healer's lapse (icch23 Ichyaf, raid healer
@@ -169,13 +184,15 @@ median 4-5 clouds against 7 (68 of 516 dreams), a lead not yet root-caused.
 - Post: `NovaSpot` steps out from 28 to 40 yd in 3 yd steps past hazards, preferring a spot it
   stands on; `vd.nova blocked` when none is clear.
 - Walk: clears a stale move of combat priority or lower and interrupts the cast.
-- Cast: holds the tick while only the global cooldown blocks Frost Nova (`IsVdNovaOnGcd`).
+- Cast: holds the tick while only the global cooldown blocks Frost Nova (`IsVdNovaOnGcd`); review:
+  `icc valithria nova evocation hold` keeps Evocation off the due tick (`IsVdNovaDue`).
 - `icc valithria frost nova hold` blocks the class `frost nova` for bot mages while she is live.
 - Reader: `--novas` per half-wave with its miss reason; suppressers on her averaged to the first
   tank death; a Vigor lapse counts only on portal duty or with no split noted. Tests for each.
 
-**Next window should show:** `--novas` misses `late` and `spent before` near zero, 25H half-waves
-reached well over 171 of 232, `missed` with Evocation or another cast gone; suppressers novaed
+**Next window should show:** `--novas` misses `spent before` near zero, `late` lower only by its
+combat-move and covered-spot cases (the spray-cone walk loop stays), 25H half-waves reached over
+171 of 232, `missed` with Evocation gone; suppressers novaed
 passing in most 25H pulls; suppressers on her lower at 25H; bot mage deaths to worms no higher
 than 4/20; 25N clean 8+ in each design.
 

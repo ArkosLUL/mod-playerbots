@@ -600,14 +600,11 @@ def show_mana(trace: Trace) -> None:
 
 
 def first_tank_death(trace: Trace) -> int | None:
-    """When the pull's first tank died, else None."""
     return min((when for guid, when in first_deaths(trace).items()
                 if trace.role(guid) == "tank" and 0 <= when <= icc.pull_end(trace)), default=None)
 
 
 def suppressers(trace: Trace, until: int | None = None) -> dict:
-    """Per minute, the mean suppressers alive and channelling on her; their lives; `channelling`, the mean
-    over the pull's snapshots, up to `until` when given."""
     found = {guid for guid, entry in trace.entries.items() if entry == SUPPRESSER}
     sums: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
     lives: dict[int, tuple[int, int]] = {}
@@ -1470,11 +1467,6 @@ def suppressers_novaed(trace: Trace) -> dict:
 
 
 def nova_waves(trace: Trace) -> list[dict]:
-    """Per suppresser half-wave (a half's suppressers first sampled within 4 s of its first) with a living
-    bot mage of that half: `first`, `side`, `count`, `novaed` (of them, reached by a bot Frost Nova), the
-    `mage` whose `vd.nova` named a walk, post or cast from 1 s before first sight to 15 s after (else the
-    half's lowest guid), the ms after first sight of its first `walk`, `post`, `cast` and `blocked` there
-    (None when never), `spent` (its own Frost Nova in the 25 s before) and `died` (inside the 15 s)."""
     end = icc.pull_end(trace)
     sides = bot_sides(trace)
     dead = first_deaths(trace)

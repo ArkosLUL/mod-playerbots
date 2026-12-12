@@ -558,6 +558,12 @@ bool IsVdNovaHeld(PlayerbotAI* botAI)
     return GetVdNova(botAI, spot) != VdNova::None;
 }
 
+bool IsVdNovaDue(PlayerbotAI* botAI)
+{
+    Position spot;
+    return GetVdNova(botAI, spot) == VdNova::Cast;
+}
+
 bool IsVdFrostNovaSaved(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

@@ -37,11 +37,15 @@ headings, each in sight of her; 427 sight lines from the 25 yd ring to every clo
 every pair of clouds are clear. Every derived stand stays in that disc: dodge spots, the kite ring at
 25 yd (24 points), the heal walk to 25 yd, the landing point (the bot's bearing from her, at most 25
 yd out, 1 yd above her), the tank stands 18 yd from her along y (west +y, east -y), the raid
-healer's 5 yd from her toward the entrance (+x), the parked pet's 2 yd that way, and the Frost Nova
-posts 28 yd out on a suppresser's bearing (toward the doors at x 4166/4241, y 2411.5/2557.5). Her
-spawn settles at 364.873. Spray dodge spots are
-the exception: they follow the abominations, 24-45 yd from her, so the map's collision check
-(`CheckCollisionAndGetValidCoords`) settles each.
+healer's 5 yd from her toward the entrance (+x) and the parked pet's 2 yd that way. Her spawn
+settles at 364.873. Two exceptions:
+
+- Spray dodge spots follow the abominations, 24-45 yd from her, so the map's collision check
+  (`CheckCollisionAndGetValidCoords`) settles each.
+- Frost Nova posts reach 40 yd out on a suppresser's bearing (toward the doors at x 4166/4241, y
+  2411.5/2557.5), the suppressers' own walk-in line: 25H traces on `f12edcb70` sample them there at
+  z 364.54-364.86 from 24 to 42 yd, within 8° of a door bearing. navprobe has not checked past 30
+  yd.
 
 ## Duties
 
@@ -155,8 +159,10 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   there (`walk`), dropping its cast and any stale move of combat priority or lower, and holds
   (`post`), any other movement but kite, dodge and void blocked. It drops its cast and novas
   (`cast`), waiting out the global cooldown, once its half's walking suppressers within 20 yd are
-  all inside 9 yd, or one inside 9 yd is nearer her than it. A half without a bot mage has no post;
-  a bot mage never casts its class Frost Nova during the fight, so the cooldown is there for them.
+  all inside 9 yd, or one inside 9 yd is nearer her than it. Evocation is held then: it outranks the
+  nova, so it would take the due tick, start the global cooldown and lose its channel to the nova. A
+  half without a bot mage has no post; a bot mage never casts its class Frost Nova during the fight,
+  so the cooldown is there for them.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
@@ -256,6 +262,8 @@ Removed:
 - A melee bot whose target stands deep in an abomination's cone finds no clear spot in reach and
   stays (`vd.dodge blocked`).
 - Two suppresser packs on one half get one Frost Nova post; damage breaks its root.
+- A Frost Nova walk runs straight: across an abomination's spray cone it loops dodge, walk, dodge
+  until the wave passes, the post never reached (`late` in `--novas`).
 - Guide tactics left out: Lay on Hands on her (a flat heal of the paladin's own health; plan
   decision 119), stuns on zombies (immune), healers flexing from hybrids (no respec), the 15 s
   portal re-entry wait (none on this core), the sheet's two tank healers, flex healer and second
@@ -287,7 +295,8 @@ passing; stacks per dream 30/29; stacks kept 30/26; suppressers slowed 29/23; su
 **Open** (a pull on `f12edcb70`, 25N/25H): zombie melee 1.2/9.6, abomination melee 0.9/8.2, worm
 melee 1.8/6.2, Gut Spray 0.2/1.8, heroic Twisted Nightmares 3.0; suppressers reaching her, the
 half's damage dealers on them but too slow at 25H; Frost Nova missing a quarter of heroic
-half-waves; heroic Vigor stacks lost to Divine Shield or thin dreams.
+half-waves, late ones mostly to the spray-cone walk loop; heroic Vigor stacks lost to Divine Shield
+or thin dreams.
 
 ## What a trace answers
 
