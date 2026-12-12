@@ -222,7 +222,12 @@ Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
 
     uint32 const tauntId = IcecrownHelpers::TauntSpellId(bot);
     Creature* empowered = EmpoweredPrince(bot);
+    bool waiting = false;
     for (bool idle : {true, false})
+    {
+        if (!idle && waiting)
+            return nullptr;
+
         for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
         {
             Creature* prince = (owned & bit) ? LivePrince(bot, bit) : nullptr;
@@ -233,10 +238,11 @@ Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
             if (EncounterHelpers::IsInSpellReach(bot, prince, tauntId) && bot->IsWithinLOSInMap(prince))
                 return prince;
 
-            if (idle && empowered && empowered->GetVictim() == prince->GetVictim() &&
-                !prince->movespline->Finalized() && bot->GetExactDist(prince) <= TAUNT_RANGE + TAUNT_WAIT)
-                return nullptr;
+            waiting = waiting || (idle && empowered && empowered->GetVictim() == prince->GetVictim() &&
+                                  !prince->movespline->Finalized() &&
+                                  bot->GetExactDist(prince) <= TAUNT_RANGE + TAUNT_WAIT);
         }
+    }
 
     return nullptr;
 }

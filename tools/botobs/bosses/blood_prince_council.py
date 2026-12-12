@@ -1428,9 +1428,6 @@ def standin_rows(trace: Trace) -> list[dict]:
 
 
 def opening_rows(trace: Trace) -> tuple[list[tuple[int, str]], dict[str, int], collections.Counter, int]:
-    """Within the first GUIDE_OPENING_MS: `(t, line)` per prince victim change, taunt cast and death; each
-    prince's ms on a victim outside the tank role, each snapshot weighed until the next; taunts by kind;
-    deaths."""
     bits = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
     names = dict(PRINCES)
     rows: list[tuple[int, str]] = []
