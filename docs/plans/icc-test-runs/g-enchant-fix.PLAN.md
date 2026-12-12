@@ -1,0 +1,16 @@
+# Fix lane: melee bots pick Giant Slayer over Berserking
+
+Since upstream #2870 (`df858fb7d`, in Custom through the merge `111b14abc`), `StatsCollector::CollectSpellStats` (`src/Mgr/Item/StatsCollector.cpp`, the `SPELL_EFFECT_SCHOOL_DAMAGE` branch, `transfer_multiplier = 14`) values a flat damage proc 14 times higher than before. Maintenance re-enchants every test pool bot before each pull through `PlayerbotFactory::ApplyEnchantAndGemsNew`, which keeps the best-scoring weapon enchant, so Giant Slayer (enchant 3251, proc Tendon Rip 44622, giants only) now beats Berserking (3789, the fixed value at `case 59620` in `StatsCollector.cpp`). The characters database confirms it: every ICC pool rogue wears 3251 on both weapons, and so do the two-handed warriors and most paladin, enhancement shaman and feral druid weapons; warriors with two one-handers kept 3789. Evidence and the recommended fix: `docs/plans/icc-test-runs/merge-dps-findings.md`, "Cause 1". Plan decision 135 in `icc-test-runs.PLAN.md` orders this fix. `docs/systems/itemization.md` documents the scorer and enchant flow.
+
+You work in the worktree and branch the workflow prompt names, branched from Custom. Fix the scoring so that every melee spec (warrior, paladin, rogue, death knight, enhancement shaman, feral druid, tank specs included) picks a weapon enchant that does something in a raid:
+
+1. A proc whose triggered spell is limited to a creature type (`TargetCreatureType` set) scores nothing wherever `CollectSpellStats` scores it, enchant or item proc alike, so Giant Slayer and Demonslaying drop out.
+2. Berserking's fixed value reflects its 400 attack power at its real uptime (45-58% in the traces, per the findings), so it beats Icebreaker for the specs that wore Berserking before #2870.
+
+Keep upstream's ×14 factor; if after these two steps another flat damage proc still wins a slot where a buff enchant is clearly better, report it as a question instead of retuning the factor. The change stays generic (no raid or spec special case beyond what the scorer already does), since it may go upstream later. Read real spell values from `G:/DevStuff/GitHub/azerothcore-wotlk-pb/modules/mod-spell-tweaks/data/dbc-reference/spell.reference.csv` (its `README.md` maps the columns; `EffectBasePoints` is stored as value − 1) or the raw `A:/WOW/dbc/Changed/*.dbc`, never the world database. Add a native test under `tools/nativetest/` if the scorer can be exercised there without the server (see `sim_weights_test.cpp`); otherwise say why not.
+
+Then close the cycle: `pb-check` over the changed paths, the durable rule into `docs/systems/itemization.md`, commit. Delete no plan. Write commit messages in the scratchpad `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/` as `commit-msg-enchant-fix-<n>.txt` and commit with `git commit -F`.
+
+Boundaries: no Docker, SOAP or server; never run the runner's `cycle` or `window`; no merge, push, amend, rebase or branch.
+
+Return status `done` or `blocked`, your commit hashes, a summary of at most 1500 characters, and as report a table per melee spec and weapon slot (main hand, off hand, two-hand): the top three weapon enchants with their scores before and after your change, and the enchant each picks after it, computed from the code and DBC values.

@@ -561,6 +561,43 @@ which rewrote them after those docs were written.
     145 regressions), then Lich King, Valithria, Deathwhisper, Festergut,
     Blood-Queen, Rotface, Sindragosa and Marrowgar (decision 131); Saurfang
     gets a full 30-pull window before a lane.
+135. **Weapon enchant scoring fix** (2026-12-12): since upstream #2870
+    (`df858fb7d`, `StatsCollector.cpp` flat damage procs ×14) the scorer
+    puts Giant Slayer (giants only) over Berserking, and maintenance
+    re-enchants every pool bot before each pull. One lane (brief
+    `g-enchant-fix.PLAN.md`) gives no value to a proc limited to a creature
+    type and raises Berserking's fixed value to its worth, before window
+    148. Evidence: `merge-dps-findings.md`.
+136. **Core fixes are the new normal** (2026-12-12): the off-hand penalty on
+    Frost Strike's off-hand hit and Lava Lash (core #28719) and the
+    single-use rogue T9 discount (core #28409) stay; berserk-bound bosses are
+    judged at that damage.
+137. **Council Taldaram on heroic** (2026-12-12): Valanar's tank holds
+    Taldaram on heroic too, for one window, replacing decision 79's fury
+    warrior (it died in 60 of 60 window 145 pulls); if paired swings kill
+    that tank in over a quarter of heroic pulls, the split comes back as a
+    question.
+138. **Saurfang slot 11 dropped** (2026-12-12): the door shut between it and
+    the raid blinds it; its holder joins the stack; ten slots still meet
+    Blood Nova's 25-man minimum.
+139. **Saurfang beasts** (2026-12-12): stack ranged take the melee beast
+    instead of a far one; melee hit theirs only once it is stunned or on a
+    tank.
+140. **Saurfang trap hunters** (2026-12-12): hunters hold slots 4 and 5 so
+    trap walks stop sharing Blood Novas; stands 12.75 yd clear of slots 2
+    and 3 (navprobe) only if shares remain.
+141. **Sindragosa heroic Unchained Magic** (2026-12-12): its carriers stop
+    casting about 6.5 s before each Icy Grip until Blistering Cold ends.
+142. **Sindragosa bomb hides** (2026-12-12): Frost Bomb hides spread over
+    every held ice tomb so melee wear each to 20% before the release.
+143. **Deathwhisper spare tank** (2026-12-12): a phase 1 stand that brings
+    its adds to the Frost Trap spot.
+144. **Valithria suppressers** (2026-12-12): melee meet them from 80 yd, not
+    50, so packs die before they channel.
+145. **Marrowgar covers** (2026-12-12): at most one 8-minute cover (Divine
+    Hymn, Tranquility) is dealt per Bone Storm, so the next storm keeps one.
+146. **Lich King Defile** (2026-12-12): bots spread 3 s before Defile is
+    due.
 
 ## Facts
 
