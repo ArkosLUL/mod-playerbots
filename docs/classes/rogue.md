@@ -31,13 +31,14 @@ the spec strategies carry only their rotation, stealth openers and Combat's Vani
 - **Refresh windows, not expiry.** Every maintained aura (Slice and Dice, Rupture, Hunger for Blood)
   is refreshed before it drops via `beforeDuration = 2000`; 0 guaranteed downtime each cycle. **This is
   the opposite of the correct priest setting** — see [priest.md](priest.md).
-- **Poisons per spec.** Assassination: Deadly main hand (falls back to Instant below level 30),
-  Instant off hand. Combat and Subtlety: Instant main hand, Deadly off hand. Deadly procs on a flat
+- **Poisons by weapon speed** (upstream's `use best main/off hand poison`): Deadly on the faster
+  weapon, main hand on a tie, Instant on the other; either takes the other poison when the bot has
+  none (before level 30, Instant on both). With the weapon speeds below, Assassination runs Deadly
+  main hand, Combat and Subtlety Deadly off hand. Deadly procs on a flat
   per-hit chance (30%, up to 50% with Improved Poisons), Instant at 8.53 PPM. Core
   `spell_rog_deadly_poison` casts the **other** weapon's poison for every Deadly proc on a 5-stack
   target, skipped when that poison is Deadly too, so Deadly on both hands wastes every proc past 5.
   Triggers only fire on a weapon with no temp enchant: a bot keeps its old poison until it expires.
-  Branching is by `GetPlayerSpecTab` in both generic strategies' `InitTriggers`; keep them in step.
 - **Weapon speed** (`ApplyPreferredSpecWeapons`, daggers only for Assassination/Subtlety) follows the
   poisons: Assassination fast main hand (strong), slow off hand (weak); Subtlety slow main, fast off
   (weak); Combat slow main (weak), fast off hand for Combat Potency (strong).

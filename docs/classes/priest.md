@@ -87,11 +87,11 @@ Weakened Soul** → Binding Heal when the priest is also hurt → Prayer of Heal
   as its `/*A*/` alternative, shared with Holy through `GenericPriestStrategyActionNodeFactory`, so a
   Disc bot whose Flash Heal is unavailable can fall through to Greater Heal. Emptying it would strip
   Holy's fallback too; in practice whatever blocks Flash Heal (mana, range) blocks Greater Heal as well.
-- **The party shields substitute their target**: `CastPowerWordShieldOnPartyAction::GetTarget` skips a
-  target with Weakened Soul or a shield and takes `FindShieldTarget` instead. The shielded raider stays
-  the one `party member to heal` returns ([why](../engine/action-selection.md#healing)), so with a guard
-  instead all four PW:S bands went out at once, roughly one shield per 15 s. One action name, so the
-  retarget repaired every band.
+- **The party shields target `party member to shield`** (upstream's), ranked like `party member to
+  heal` but skipping anyone with Weakened Soul or a shield. The shielded raider stays the one `party
+  member to heal` returns ([why](../engine/action-selection.md#healing)), so with only a guard all four
+  PW:S bands went out at once, roughly one shield per 15 s. One action name, so the target serves every
+  band.
 - **The Weakened Soul veto on the *self* shield is correct and stays — do not re-audit.** A self-cast
   has no alternative target to substitute.
 - **Main-tank shield** @24.5: below the low-band party shield (26), above `renew on main tank` (24), so

@@ -375,22 +375,24 @@ What lands on a raid add is not what PvP experience predicts.
   Forbearance, Avenging Wrath's marker (61987) bars it and Divine Protection for 30 s.
 - **Hunter pet Growl is `SPELL_EFFECT_THREAT` only, not a taunt.** Against a script that seeds player
   threat (Faction Champions' 10M × modifier) it does nothing but burn 15 focus. A multiplier can't
-  veto pet autocast: turn it off with `Pet::ToggleAutocast`; the non-combat `toggle pet spell` turns
-  it back on.
-- **A bot's pet and guardian taunts stay off while its group has a main tank other than the bot**,
-  and come back on without one; a real player's stay as set. The tank is
-  `PlayerbotAI::GetMainTankGuid` (flagged, else the first living tank), not the `main tank` value,
-  which drops one past 2 × `SpellDistance` (57 yd) or out of sight, so a guardian summoned there would
-  taunt all its life. A taunt is any autocastable spell with `SPELL_AURA_MOD_TAUNT`,
-  `SPELL_EFFECT_ATTACK_ME` or `SPELL_EFFECT_THREAT` (Growl, Torment, Suffering, Twin Howl).
+  veto pet autocast: turn it off with `Pet::ToggleAutocast`; `toggle pet spell` turns back on
+  whatever its own rule allows.
+- **A bot's pet and guardian taunts stay off while it is grouped on a dungeon or raid map, or its
+  group has a main tank other than the bot**, and come back on otherwise; a real player's stay as
+  set. The tank is `PlayerbotAI::GetMainTankGuid` (flagged, else the first living tank), not the
+  `main tank` value, which drops one past 2 × `SpellDistance` (57 yd) or out of sight, so a guardian
+  summoned there would taunt all its life. A taunt is any autocastable spell with
+  `SPELL_AURA_MOD_TAUNT`, `SPELL_EFFECT_ATTACK_ME` or a positive `SPELL_EFFECT_THREAT` (Growl,
+  Torment, Suffering, Twin Howl). `disabledPetSpells` (Spirit Wolf Leap among them) stay off
+  everywhere.
 
   Core `c3e629753` (#28480, `CharmInfo::InitCharmCreateSpells`) enables every autocastable spell of a
   controllable guardian (summon properties category or type PET), not only those needing a unit
   target, and a Spirit Wolf howls p50 79 ms after Feral Spirit ([Thorim](../raids/ulduar/thorim.md#pets)).
-  The `toggle pet spell` action is too late: `has pet` fires only for a real `Pet`, every 5 s, out of
-  combat for hunters, shamans and warlocks. So `PlayerbotsAllCreatureScript::OnCreatureAddWorld` runs
-  `ToggleGuardianTaunts` on each bot guardian as it spawns, before its first autocast; the action also
-  covers its bot's guardians. Each toggle is a `raid.guardiantaunt` note (`Twin Howl off`).
+  `toggle pet spell` (on `new pet`, every pet class) covers guardians too, but only on the bot's next
+  update, never shown to beat that howl. So `PlayerbotsAllCreatureScript::OnCreatureAddWorld` runs
+  `ApplyGuardianAutocast` on each bot guardian as it spawns, before its first autocast. Each guardian
+  toggle is a `raid.guardiantaunt` note (`Twin Howl off`).
 
   Of the bot guardians only the Spirit Wolf autocasts one: Twin Howl 58857 and, by its 1-threat
   effect, Spirit Wolf Leap 58867. Water Elemental, Shadowfiend, Treants, Infernal and Doomguard

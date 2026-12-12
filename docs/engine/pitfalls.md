@@ -842,7 +842,7 @@ None of these fail to compile when reverted, so a merge that takes upstream's si
   re-parent **every rogue stands still whenever Sprint is on cooldown**, in every raid. Upstream bug,
   never reported. See [../classes/rogue.md](../classes/rogue.md).
 - **`tricks of the trade` is registered at `ACTION_HIGH + 6.5f` (26.5)**, not upstream's 26.0, to break
-  an exact tie with `use instant poison on main hand` — equal relevance resolves in unspecified order.
+  an exact tie with `use best main hand poison` — equal relevance resolves in unspecified order.
   The ladder it sits in: tricks 26.5 / MH poison 26.0 / OH poison 25.5 / slice and dice 25.0 /
   rupture 24.0.
 - **`fear ward on main tank` is registered at `ACTION_HIGH + 0.7f` (20.7)**, not upstream's 23.0, which
