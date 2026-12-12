@@ -861,3 +861,77 @@ all six), rebuilt; the Deformed kite fails at 25H (1/8, 1/5, 1/8; 25N 5/2,
 with Spell Lock (25H 4/6, 6/4, 1/9). 25H fell: median 7:13 to 3:08, the
 break 20 of 30 to 0, fanatic melee 10.3 to 17.7 a pull; one build, no
 regression call.
+
+## Round 11 (on `f6aff54e5`)
+
+**Read.** `w147-lady-deathwhisper-25n-job13.md`,
+`w147-lady-deathwhisper-25h-job14.md`: 29 25N traces (iccn22 `631_614`, cut by
+the instance reset, left out) and 30 25H; `--guide` over all 59; scratch
+scripts for tank deaths against Dark Transformation casts, reanimated add
+lives and attackers, loose Deformed kills, tank walks past `ldw.door` turning
+`none`, shade victims' casts at spawn; the core's fanatic script.
+
+**Deaths.** 25N: 29 kills, median 1 death: fanatic melee 25 (14 pulls),
+Starfall 2, Blade Flurry 2, Frostbolt Volley 2, Necrotic Strike 2, the rest 1
+each. 25H: 30 wipes, 29 in phase 1, 30-34 deaths: fanatic melee 561, Shadow
+Cleave 155, adherent melee 89, Necrotic Strike 48, Shadow Bolt 26, Deathchill
+Bolt 12, Deathchill Blast 9, Death and Decay 7.
+
+**Picked.**
+
+- Deformed kite (26 FAIL, second after the reanimated adds' 30, which became
+  question 1). `LdwDeformedOn` keyed on entry 38135
+  (`DeathwhisperKite.cpp:40`), set only once the 2.5 s cast ends: 7 of 30 25H
+  first tank deaths came 2.4-2.9 s after a Dark Transformation cast on that
+  tank began (icch30, 19, 10, 25, 5, 16, 28; icch18 at 7 s), 25N iccn18 at
+  2.6 s. Deformed kills: 26 before the first tank death, about 90 after.
+- Stale stand walks, behind the loose Deformed. A tank's stand walk
+  (`DeathwhisperActions.cpp:129`) kept running after `ldw.door` turned `none`,
+  the reach move to its new pick waiting on it at the same priority: icch29's
+  high tank lost its fanatic at 0:24.3 and walked to the corner until 0:29.8.
+  Walks kept 1 s or more past the stand: 25H 165 in 30 pulls (median 2.4 s),
+  25N 132 in 29 (2.1 s). Loose Deformed killed 2-4 melee each in icch29, 19,
+  26, 23.
+- Shades, 25N 10 FAIL. In 10 of 14 blasts the victim was mid-cast when its
+  shade spawned 0-6 yd away; the shade-cast hold stops only new casts, and
+  the dodge fired 0.6-1.5 s before the blast.
+- Decision 143: the spare held its adds where it took them
+  (`DeathwhisperTanks.cpp:243`), at 25H 0.1-0.8 fanatics on average.
+- Decision 148: 25N breaks at a median 2:59 (2:39-3:42) against 3:53
+  (3:04-5:00) on `f094c7a60`, ranged on her about 67% of their phase 1 picks
+  against 44%; phase 1 tank deaths 3 on both builds, now at 0:30-2:20. The
+  earlier break meets the fallback condition.
+
+**Fix.** Deathwhisper files only, every difficulty and size unless noted.
+
+- Kite: a Cult Fanatic casting Dark Transformation (70900 by difficulty) on
+  the tank counts as the Deformed; the kite spot prefers the spare's front.
+- Stand walk release: a moving bot tank whose last move is booked on a stand
+  (within 0.1 yd), not kiting, with its stand ended, stops and clears the walk
+  (`ldw.release`), from the door trigger.
+- Shade cast break: the tick, every 100 ms, calls `RequestSpellInterrupt` on a
+  bot victim within 15 yd of its live shade while a cast pins it
+  (`ldw.castbreak`).
+- Spare front stand: the `spare` holds the Frost Trap spot (-626.0, 2211.4)
+  by the corner rule, `ldw.door` `front`.
+- Normal platform hold: a platform damage dealer with no add in reach keeps
+  her as its pick (`ldw.target` `hold`) and the brake zeroes damage on her;
+  heroic unchanged.
+- Reader: stand walks kept past the stand with releases in `--adds`, cast
+  breaks and casts begun before the shade in `--shades`, `front` in the
+  corners line; 5 tests. Shared code: none.
+
+**Next window should show** (baseline `f6aff54e5`, 25H then 25N): stand walks
+kept 1 s or more near 0 (165, 132) with `released` counts; no tank death 2-3 s
+after a Dark Transformation cast on it (7 25H, 1 25N) and the Deformed kite
+line lower (FAIL 20, 6); 25N blasts with the victim mid-cast near 0 (10 of 14)
+and shades outrun lower (FAIL 10); the corners line holding with the spare
+(25H FAIL 3) and the 25H platform line no worse (FAIL 7); the Frost Trap line
+still passing, and `--cleave` showing no hits on the trap hunter at the
+spare's stand; 25N breaking later than 2:59 with kills still clean and no
+more than 3 phase 1 tank deaths.
+
+**Previous fix verdict (Round 10, platform)**, pass/FAIL A, B, C: 25N works,
+9/0, 10/0, 10/0 (FAIL 12 to 0); 25H partial, 8/2, 8/2, 7/3 (FAIL 14 to 7).
+Side effect at 25N: ranged on her more, the break 54 s earlier, answered by
+decision 148's hold.

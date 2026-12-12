@@ -104,11 +104,13 @@ void DefineDeathwhisper(EncounterBuilder& e)
                    IccLadyDeathwhisperCleaveAction::Name, IccLadyDeathwhisperHealerAction::Name,
                    IccLadyDeathwhisperFrostTrapAction::Name, IccLadyDeathwhisperDominateMindAction::Name,
                    IccDarkReckoningAction::Name, "reach party member to resurrect"});
+    e.Block("lady deathwhisper kite charges", Role::Tank, &LdwKitesDeformed, Family::Charge);
     e.Block("lady deathwhisper platform escapes", Role::Ranged | Role::Heal, &LdwHoldsPlatform,
             Family::Blink | Family::Disengage);
     e.Block("lady deathwhisper hazard band", Role::Any, &LdwNearHazard,
             Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);
+    e.Block("lady deathwhisper dominated players", Role::Any, &LdwFightLive, 0, {"attack enemy player"});
     e.Block("lady deathwhisper taunts", Role::Tank, &LdwFightLive, Family::Taunt);
     e.Block("lady deathwhisper tank defensives", Role::Tank, &LdwFightLive, 0, HeldTankDefensiveNames());
     e.Block("lady deathwhisper tank cooldowns", Role::Tank, &LdwHoldsTankCooldowns, 0, LdwTankDamageCooldowns());

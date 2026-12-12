@@ -7,7 +7,6 @@
 #include "DeathwhisperTargets.h"
 
 #include <algorithm>
-#include <string_view>
 #include <vector>
 
 #include "DeathwhisperBrake.h"
@@ -15,11 +14,9 @@
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
-#include "Pet.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
-#include "Spell.h"
 #include "Timer.h"
 
 namespace IccDeathwhisper
@@ -181,7 +178,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 
     if (Usable(bot, boss))
     {
-        why = fromPlatform && !IsHeroic(bot) ? "hold" : "boss";
+        why = "boss";
         return boss;
     }
 
@@ -331,10 +328,9 @@ struct TargetMemo
     ObjectGuid bot;
     uint32 ms = 0;
     Unit* pick = nullptr;
-    char const* why = "none";
 };
 
-Unit* ResolveTarget(PlayerbotAI* botAI, char const*& why)
+Unit* ResolveTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Creature* boss = LdwBoss(botAI);
@@ -349,19 +345,18 @@ Unit* ResolveTarget(PlayerbotAI* botAI, char const*& why)
     Unit* const entrance = tank ? nullptr : LdwMisdirectDuty(botAI, mdTank);
     if (entrance && Usable(bot, entrance))
     {
-        why = "entrance";
-        RaidObs::NoteDerived(bot, "ldw.target", why);
+        RaidObs::NoteDerived(bot, "ldw.target", "entrance");
         return entrance;
     }
 
     Creature* spot = !tank && PlayerbotAI::IsMelee(bot) ? LdwSpotAdherent(botAI) : nullptr;
     if (spot && Usable(bot, spot))
     {
-        why = "spot";
-        RaidObs::NoteDerived(bot, "ldw.target", why);
+        RaidObs::NoteDerived(bot, "ldw.target", "spot");
         return spot;
     }
 
+    char const* why = "none";
     Unit* pick = GetRaidHumanSkull(botAI, &IsLdwFightUnit);
     if (pick)
         why = "skull";
@@ -374,8 +369,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, char const*& why)
     RaidObs::NoteDerived(bot, "ldw.target", why);
     return pick;
 }
+}
 
-TargetMemo const& Resolved(PlayerbotAI* botAI)
+Unit* LdwTarget(PlayerbotAI* botAI)
 {
     thread_local TargetMemo memo;
     Player* bot = botAI->GetBot();
@@ -384,28 +380,9 @@ TargetMemo const& Resolved(PlayerbotAI* botAI)
     {
         memo.bot = bot->GetGUID();
         memo.ms = now;
-        memo.why = "none";
-        memo.pick = ResolveTarget(botAI, memo.why);
+        memo.pick = ResolveTarget(botAI);
     }
 
-    return memo;
-}
-}
-
-Unit* LdwTarget(PlayerbotAI* botAI) { return Resolved(botAI).pick; }
-
-bool LdwHoldsFire(PlayerbotAI* botAI) { return std::string_view(Resolved(botAI).why) == "hold"; }
-
-bool LdwHeldFireLands(PlayerbotAI* botAI)
-{
-    TargetMemo const& memo = Resolved(botAI);
-    if (std::string_view(memo.why) != "hold")
-        return false;
-
-    Player* bot = botAI->GetBot();
-    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    Guardian* pet = bot->GetGuardianPet();
-    return bot->GetVictim() == memo.pick || (autoRepeat && autoRepeat->m_targets.GetUnitTarget() == memo.pick) ||
-           (pet && pet->GetVictim() == memo.pick);
+    return memo.pick;
 }
 }

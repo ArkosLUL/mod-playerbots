@@ -13,7 +13,8 @@ the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's las
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
 the adds on every tank when it spawned; a ninth the stand walks kept past the stand's end and the
 `ldw.release` notes; a tenth, 25H with a third tank, every `--guide` line; an eleventh the setup, kite,
-shade, Nitro, takeover, Divine Sacrifice and kick rotation lines; the shared v14 fixture shows every section
+shade, Nitro, takeover, Divine Sacrifice and kick rotation lines, and the `--kite` swings and charges back
+in; the shared v14 fixture shows every section
 reads empty on a trace that is not hers.
 """
 from __future__ import annotations
@@ -921,6 +922,20 @@ class Setup(unittest.TestCase):
 
     def test_frostbolt_kicks_credit_the_rotation(self):
         self.assertEqual(self.rows["Frostbolt rotation"], ("pass", "1/1 kicked, 1 by the ldw.rota rotation"))
+
+    def test_kite_splits_deformed_swings_and_counts_charges_back_in(self):
+        extra = [{"t": 33000, "e": "act", "g": BULWARK, "a": "charge", "vd": "OK"},
+                 {"t": 29000, "e": "act", "g": BULWARK, "a": "charge", "vd": "OK"},
+                 {"t": 34000, "e": "act", "g": AEGIS, "a": "intercept", "vd": "OK"},
+                 {"t": 36000, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 0, "a": 20000},
+                 {"t": 37000, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 70670, "a": 9000},
+                 {"t": 42000, "e": "dmg", "s": FANATIC, "d": AEGIS, "sp": 0, "a": 40000, "ok": 1},
+                 {"t": 29000, "e": "dmg", "s": FANATIC, "d": MEND, "sp": 0, "a": 5000}]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("1 Deformed, ldw.kite held 10 s over 1 span(s)", out)
+        self.assertIn("its melee: 1 on a kiting tank (0 dead), 1 on another tank (1 dead), 1 on others (1 dead)", out)
+        self.assertIn("charges while kiting: 1 (charge 1)", out)
+        self.assertIn("0:31.000  Bulwark  kite 10.0 s  1 swing(s)  1 charge(s)", out)
 
 
 class EveryView(unittest.TestCase):

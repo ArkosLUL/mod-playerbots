@@ -95,11 +95,3 @@ bool IccLadyDeathwhisperRedirectTrigger::IsActive()
     uint8 const cls = bot->getClass();
     return (cls == CLASS_HUNTER || cls == CLASS_ROGUE) && LdwRedirectTank(botAI);
 }
-
-bool IccLadyDeathwhisperTargetTrigger::IsActive()
-{
-    if (!LdwHoldsFire(botAI))
-        return IccDirectTargetTrigger::IsActive();
-
-    return AI_VALUE(Unit*, "current target") != LdwTarget(botAI) || LdwHeldFireLands(botAI);
-}
