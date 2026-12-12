@@ -806,3 +806,87 @@ per trail on the walk back. At 10, B and C lack a non-tank druid and C a
 non-tank paladin, so their buttons stay unpressed.
 
 Previous verdict: r9 untested (r8, r9 and this round share the next window).
+
+## Round 10 (build `f1cd37a61`)
+
+Read: window reports `w144-blood-queen-lana-thel-25n-job13.md` and
+`-25h-job14.md`; all 60 traces through `--guide`, `--pace`, `--bites`,
+`--redirects`, `--mirror`, `--covers`, `--fear`; the 54861 casts, keeper
+distances at the warning, and first-bite damage ranks read off the traces.
+
+**Deaths by mechanic** (30 pulls each). 25N: Shroud 54 (3 pulls: the iccn1
+kill after Berserk, two wipes), Blood Mirror 6 (5 pulls), Delirious Slash 2,
+Swarming Shadows 2, Twilight Bloodbolt 2. 25H: Shroud 795 (every pull, median
+5:31, Berserk), Blood Mirror 33 (25 pulls, median 5:31), her melee 23,
+Bloodbolt Splash 20 (12 pulls, median 2:34), Swarming Shadows 19 (13 pulls,
+mostly 3:54-3:58), Twilight Bloodbolt 8; icch21 wiped to Crimson Hall trash.
+
+**Picked:** the user fixed the change set: decisions 81, 89 and Blood-Queen's
+part of 114, no other failure.
+
+**Root causes:**
+
+- 81: `--guide` `pact cover` saw 0-2 of 10 Pacts per pull get Aura Mastery or
+  Divine Sacrifice, the class nodes' after the last Whirl (4:17-4:38), which
+  `IsBqlClassCoverHeld` frees once no Whirl is ahead.
+- 89: both hunters cast Misdirection on the main tank at 0:00.1-0:00.3
+  (`--redirects`), so nothing steered her 15 s bite (top threat,
+  `VampiricBiteTargetSelector`): she bit the #1-#8 by damage done, mostly
+  #2-#3. Only the mirror is braked by 15 s, so damage dealers sit well under
+  90% of the tank's threat.
+- 114: every 54861 cast was a Pact walk past 12 yd (`IccBqlPactAction`),
+  16-22 a pull. Walks that decided a death at 25H: `631_417` a vampire chased
+  a walker 34 yd for 10 s, mind controlled at 4:43, dead to Death and Decay at
+  5:16; `631_457` frenzied in the first spread, handed twice; 8 of 50
+  second-fear carriers unwarded, the keeper 30-47 yd off at the warning with
+  1.7-2.6 s to the fear in 6 (`631_405`, `369`, `395`, `360`, `333`, `365`;
+  `369` a shadows death); mirrors 33-42 yd off at a landing in `631_344`,
+  `384`, `362` (one re-link) and `356` (three, a death).
+
+**Fix** (Blood-Queen files only; same code at 10/25, normal/heroic, with or
+without a player):
+
+- Pact cover: `AssignPactCover` (`Jobs/BloodQueenDefensives.cpp`) deals per
+  Pact one paladin bot's Aura Mastery, else Divine Sacrifice, lowest guid,
+  only where `KeepsWhirlCover` (holders' cooldowns matched greedily against
+  the Whirls before Berserk, `BQL_NEXT_AIR_MS_*` plus `BQL_CENTER_WALK_MS`
+  apart, now in `BloodQueenCommon.h`) keeps the kind's Whirl count; none while
+  a cover runs or off the ground. Node `icc bql pact cover` (RAID+10.5) casts
+  it; class Aura Mastery and Divine Sacrifice blocked all fight.
+  `AnotherReady` counts a holder back by the next Whirl, so a Pact cover
+  makes no Whirl holder save. At 25 that should cover the first Pact (Aura
+  Mastery, saved for the second Whirl anyway), the second (Divine Sacrifice)
+  and one after the last Whirl; Whirls as before (first Divine Sacrifice,
+  second both).
+- First vampire: `PlanFirstVampire` (`Jobs/BloodQueenTanks.cpp`) names the
+  lowest-guid hunter bot and from 8 s latches the top damage dealer
+  (`bql.firstvampire`); `GetBqlRedirectTank` gives that hunter the planned
+  player until a vampire exists, nothing before 8 s, then the main tank.
+- Nitro: `RushAfter` (`Classes/BloodQueenActions.cpp`) on the Pact walk past
+  20 yd (the lane took it off; the user put it back: a fast stack ends the
+  Pact's damage), the bite walk (`IsBqlBiteRush`: the Frenzy no longer outlasts the run by
+  2.5 s), the keeper walk (`IsBqlKeeperRush`: run to 28 yd plus 1 s misses the
+  fear), the stand walk (`IsBqlMirrorRush`: the linked mirror over 15 yd off
+  its stand and the main tank; review: off the stand alone, every mirror would
+  spend them at 2.5 s, 40 yd from the tank spot at its main tank's side, and
+  outrun him there).
+- Reader: `--guide` `pact cover`, `first vampire`, `nitro`, with tests; lust
+  and saved buttons skip Whirls cast after Berserk. The guide round's 25H lust
+  and saved-button FAILs were that Whirl (5:40): now lust 28 of 29, saved
+  A 10, B 9, C 8.
+
+Baseline of the new lines: `pact cover` FAIL 59 of 60, `first vampire` FAIL
+60 of 60 (no Misdirection on a damage dealer), `nitro` FAIL 60 of 60.
+
+**Next window should show:** `pact cover` PASS, about three Pacts covered at
+25 with the second Whirl still getting Aura Mastery and Divine Sacrifice;
+`first vampire` PASS, her bite on the `bql.firstvampire` player; `nitro` PASS,
+Pact uses plus a handful of bite, keeper and mirror uses; fewer unwarded second-fear carriers
+and 25H shadows deaths at 3:54-3:58; no Blood Mirror re-link at a landing;
+her health at Berserk under 5.5-9.6%, more 25H kills; 25N still 8 of 10 clean
+per design.
+
+**Previous verdict** (per composition, on `f1cd37a61`): r8 bites and
+redirects work in every design, heal spread partial; r9 mirror healer works
+(25H mirror medians A 5:32, B 5:30, C 5:34); guide round works but the Whirl
+personals (25H C 1 of 10).

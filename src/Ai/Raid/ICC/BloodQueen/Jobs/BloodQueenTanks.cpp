@@ -251,6 +251,12 @@ bool IsBqlRedirecter(PlayerbotAI* botAI)
     return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsDutyBot(bot) && IsBqlLive(botAI);
 }
 
+bool IsBqlFirstVampireHunter(PlayerbotAI* botAI)
+{
+    BqlState const* st = IsBqlRedirecter(botAI) ? LiveState(botAI) : nullptr;
+    return st && !st->vampireSeen && st->firstVampireHunter == botAI->GetBot()->GetGUID();
+}
+
 Player* GetBqlRedirectTank(PlayerbotAI* botAI)
 {
     BqlState const* st = IsBqlRedirecter(botAI) ? LiveState(botAI) : nullptr;

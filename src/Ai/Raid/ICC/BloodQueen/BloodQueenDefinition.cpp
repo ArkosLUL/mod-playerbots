@@ -85,7 +85,10 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql taunts", Role::Tank, &IsBqlLive, Family::Taunt);
     e.Block("icc bql generic redirects", Role::Any, &IsBqlRedirecter, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
+    e.Block("icc bql first vampire redirect hold", Role::Any, &IsBqlFirstVampireHunter, 0, {"icc opener redirect"});
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
+    e.Block("icc bql off ground leaps", Role::Any, &IsBqlQueenOffGround, Family::Charge);
+    e.Block("icc bql wrath hold", Role::Any, &IsBqlWrathHeld, 0, {"avenging wrath"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});
     e.Block("icc bql innervate hold", Role::Any, &IsBqlLive, 0, {"innervate", "innervate on healer"});
     e.Block("icc bql mirror beacon hold", Role::Any, &IsBqlMirrorHealer, 0,

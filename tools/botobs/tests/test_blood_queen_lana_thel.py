@@ -798,11 +798,11 @@ def guided(lust_at: int = 150000) -> list[dict]:
         {"t": lust_at, "e": "cast", "s": ARCANE, "sp": 32182, "tgt": ARCANE},
         aura(134500, MEND, 642),
         aura(146500, MEND, 642, 1),
-        {"t": 60000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 40000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
         {"t": 100000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
-        {"t": 110000, "e": "snap", "u": [[SHIV, 4600.0, 2770.0, 400.1, 0.0, 20, 0, 0]]},
-        {"t": 110500, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
-        {"t": 136000, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV},
+        {"t": 110000, "e": "snap", "u": [[MEND, 4600.0, 2770.0, 400.1, 0.0, 20, 0, 0]]},
+        {"t": 110500, "e": "cast", "s": MEND, "sp": 498, "tgt": MEND},
+        {"t": 136000, "e": "cast", "s": MEND, "sp": 498, "tgt": MEND},
         {"t": 120000, "e": "cast", "s": AEGIS, "sp": 22812, "tgt": AEGIS},
         {"t": 35000, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 71268, "a": 3000},
         {"t": 39000, "e": "dmg", "s": QUEEN, "d": ARCANE, "sp": 71268, "a": 3000},
@@ -851,6 +851,17 @@ class Guide(unittest.TestCase):
     def test_saved_buttons_skip_whirls_low_health_and_tanks(self):
         self.assertEqual(bql.guide_saved(load(guided())), [(100000, SHIV, 31224)])
 
+    def test_a_players_own_shorter_cast_gap_is_its_cooldown(self):
+        def barkskins(*times: int) -> list[dict]:
+            return guided() + [{"t": when, "e": "cast", "s": ARCANE, "sp": 22812, "tgt": ARCANE} for when in times]
+
+        self.assertEqual(bql.guide_saved(load(barkskins(88000))), [(88000, ARCANE, 22812), (100000, SHIV, 31224)])
+        self.assertEqual(bql.guide_saved(load(barkskins(40000, 88000))), [(100000, SHIV, 31224)])
+
+    def test_a_bite_in_a_spread_after_her_berserk_is_left_out(self):
+        records = guided() + [{"t": 125000, "e": "cast", "s": QUEEN, "sp": 26662}]
+        self.assertEqual(bql.guide_bite_timing(load(records)), (0, 2))
+
     def test_walk_back_ticks_follow_the_trail(self):
         self.assertEqual(bql.guide_walk_back(load(guided())), {"after": 1, "trails": 1, "others": 1, "via": 1})
 
@@ -859,7 +870,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each video guide tactic the strategy plays: its verdict, what this pull measured, the threshold\n"
             "\n"
-            "    bite timing      FAIL  1 of 2 bot bite(s) landed in an air spread  (pass: 0)\n"
+            "    bite timing      FAIL  1 of 2 bot bite(s) landed in an air spread before Berserk  (pass: 0)\n"
             "    bite hold        FAIL  held 1 in the air, 1 on the ground; 1 ended in a mind control"
             "  (pass: 0 held frenzies end in a mind control)\n"
             "    bite on immune   FAIL  1 of 4 pick(s) on a player under an immunity  (pass: 0)\n"

@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCBLOODQUEENSTATE_H
 
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "BloodQueenCommon.h"
@@ -74,6 +75,7 @@ struct BqlState
     RaidObs::ObsGuidMap<uint8> group{"bql.group"};
     RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
     RaidObs::ObsGuidMap<uint8> biteHold{"bql.bitehold"};
+    std::unordered_set<ObjectGuid> biteChainOff;
     std::unordered_map<ObjectGuid, uint64> damage;
     RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
     std::unordered_map<ObjectGuid, uint32> looseSince;

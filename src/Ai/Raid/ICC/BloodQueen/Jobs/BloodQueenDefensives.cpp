@@ -37,6 +37,8 @@ constexpr float WHIRL_TICKS = 3.0f;
 constexpr float PRESENCE_PER_STACK = 0.05f;
 
 constexpr uint32 SPELL_DIVINE_SHIELD = 642;
+constexpr uint32 SPELL_FORBEARANCE = 25771;
+constexpr uint32 SPELL_AVENGING_WRATH_MARKER = 61987;
 constexpr uint32 SPELL_BQL_AURA_MASTERY = 31821;
 constexpr uint32 SPELL_BQL_DIVINE_GUARDIAN = 70940;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
@@ -78,6 +80,26 @@ uint32 CooldownLeftMs(Player* member, uint32 spellId)
 {
     SpellHistory* history = member->GetSpellHistory();
     return history->HasCooldown(spellId) ? std::max<uint32>(history->GetRemainingCooldown(spellId), 1) : 0;
+}
+
+bool BubbleReadyBy(Player* bot, uint32 withinMs)
+{
+    Aura const* forbearance = bot->GetAura(SPELL_FORBEARANCE);
+    if (forbearance && (forbearance->GetDuration() < 0 || static_cast<uint32>(forbearance->GetDuration()) > withinMs))
+        return false;
+
+    for (uint32 const spellId : {SPELL_DIVINE_SHIELD, SPELL_BQL_SAVE_DIVINE_PROTECTION})
+        if (bot->HasSpell(spellId) && CooldownLeftMs(bot, spellId) <= withinMs)
+            return true;
+
+    return false;
+}
+
+bool WhirlTicked(Creature* queen)
+{
+    Aura* whirl = queen ? queen->GetAura(SPELL_BQL_BLOODBOLT_WHIRL) : nullptr;
+    AuraEffect* effect = whirl ? whirl->GetEffect(EFFECT_0) : nullptr;
+    return effect && effect->GetTickNumber() > 0;
 }
 
 bool AnotherReady(BqlState const& st, Player* bot, RaidCover cover, uint32 now)
@@ -359,7 +381,7 @@ RaidPersonalPick GetBqlWhirlPersonal(PlayerbotAI* botAI)
         return pick;
 
     int32 const toFirst = static_cast<int32>(hit.startMs - getMSTime());
-    if (toFirst > static_cast<int32>(RAID_PERSONAL_LEAD_MS))
+    if (toFirst > static_cast<int32>(RAID_PERSONAL_LEAD_MS) && !WhirlTicked(GetBqlQueen(botAI)))
         return pick;
 
     uint32 const needMs = static_cast<uint32>(std::max(toFirst, 0)) + hit.durationMs;
@@ -375,6 +397,19 @@ bool IsBqlClassCoverHeld(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
     return st ? IsWhirlAhead(*st) : IsBqlLive(botAI);
+}
+
+bool IsBqlWrathHeld(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || bot->getClass() != CLASS_PALADIN || !OnWhirlPersonalDuty(*st, bot) || !IsWhirlAhead(*st))
+        return false;
+
+    SpellInfo const* marker = sSpellMgr->GetSpellInfo(SPELL_AVENGING_WRATH_MARKER);
+    uint32 const now = getMSTime();
+    int32 const toWhirl = std::max(static_cast<int32>(NextWhirlNeedMs(*st, now) - now), 0);
+    return marker && toWhirl < marker->GetMaxDuration() && BubbleReadyBy(bot, static_cast<uint32>(toWhirl));
 }
 
 bool IsBqlPersonalSaved(PlayerbotAI* botAI, uint32 spellId)

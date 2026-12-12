@@ -125,6 +125,7 @@ constexpr float SHADOW_CLEAR = SHADOW_RADIUS + BQL_STAND_PARK + 1.0f;
 IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss);
 
 bool IsBqlLive(PlayerbotAI* botAI);
+bool IsBqlQueenOffGround(PlayerbotAI* botAI);
 Creature* GetBqlQueen(PlayerbotAI* botAI);
 
 using IcecrownHelpers::IsTankPlayer;
