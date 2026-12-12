@@ -42,6 +42,7 @@ ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
 FROST = 7408
 PET = CREATURE | 911
+PET2 = CREATURE | 912
 ZOMBIE2 = CREATURE | 912
 ABOMINATION2 = CREATURE | 913
 
@@ -372,7 +373,7 @@ class Nitro(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(vd.show_nitro, load(nitro_pull())), (
             "NITRO\n"
-            "  2 Nitro Boosts use(s) by 2 bot(s); on a kite 1, with its zombie within 13 yd 1; "
+            "  2 Nitro Boosts use(s) by 2 bot(s); on a kite 1, with its zombie within 14 yd 1; "
             "zombie melee killed 1 of them within 20 s\n"
             "\n"
             "         when  bot             role    kite       yards  yd/s  died\n"
@@ -623,11 +624,25 @@ class Suppressers(unittest.TestCase):
         self.assertEqual(rows["minutes"], [(0, 1.0, 0.5), (1, 1.5, 1.0)])
         self.assertEqual(rows["lives"], [(10000, 70000), (70000, 80000)])
 
+    def test_a_melee_bot_of_its_half_meets_it(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [
+            unit(SUPPRESSER1, 37863, "Suppresser"),
+            snap(10000, row(SUPPRESSER1, 0, 80)),
+            snap(12000, row(SUPPRESSER1, 0, 70), row(ARCANE, 0, 50, target=SUPPRESSER1)),
+            snap(13000, row(SUPPRESSER1, 0, 62), row(SHIV, 0, 60, target=SUPPRESSER1)),
+            snap(18000, row(SUPPRESSER1, 0, 21, hp=40.0, casting=70588), row(SHIV, 0, 20, target=SUPPRESSER1)),
+            kept[-1],
+        ]
+        self.assertEqual(vd.suppresser_meets(load(records)), [
+            {"first": 10000, "side": vd.WEST, "met": 13000, "yards": 62.0, "channel": 18000, "hp": 40.0}])
+
     def test_section(self):
         self.assertEqual(printed(vd.show_suppressers, load(suppresser_pull())), (
             "SUPPRESSERS\n"
             "  2 suppresser(s), 2 gone before the end, a median 1:00.000 from first sample to last; per minute, "
             "the mean alive and channelling Suppression on her\n"
+            "  met by a melee bot of their half: 0 of 2; 2 channelled on her, at a median 100% health\n"
             "\n"
             "    minute  alive  channelling\n"
             "         0    1.0          0.5\n"
@@ -852,7 +867,7 @@ class Guide(unittest.TestCase):
             "    suppressers slowed    PASS  100% of 2 snared or novaed at least once  [>= 50%]\n"
             "    suppressers novaed    PASS  100% of 1 met by a living bot mage of their half within 11 yd of 1 bot "
             "Frost Nova(s)  [>= 50%]\n"
-            "    nitro close           n/a   - of 0 bot use(s) with the zombie within 13 yd  [>= 75%]\n"
+            "    nitro close           n/a   - of 0 bot use(s) with the zombie within 14 yd  [>= 75%]\n"
             "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
 
     def test_a_frost_nova_reaches_the_suppressers_near_its_caster(self):
@@ -906,12 +921,40 @@ class Guide(unittest.TestCase):
         self.assertEqual(vd.dream_masteries(load(records)), {"windows": 1, "casts": 1, "inside": 0})
         self.assertEqual(lines["dream mastery"], "FAIL")
 
-    def test_pet_heals_count_holy_lights_while_parked(self):
-        records = guide_pull()
+    def pet_pull(self, pet_hp: float) -> list[dict]:
+        records = [dict(rec, u=rec["u"] + [row(PET, 2, 0, hp=100.0 if rec["t"] == 10000 else pet_hp)])
+                   if rec.get("e") == "snap" and rec["t"] in (10000, 11000) else rec for rec in guide_pull()]
         records[-1:-1] = [unit(PET, 6, "Worm"), note(1500, ARCANE, "vd.pet", f"park {PET}"),
                           note(13000, ARCANE, "vd.pet", "none"), cast(11500, MEND, 48782, PET),
                           cast(11800, MEND, 48782, PET), cast(14000, MEND, 48782, PET)]
-        self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 4, "pet": 0.5})
+        return records
+
+    def test_pet_heals_count_holy_lights_while_parked(self):
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(100.0))), {"parked": True, "lights": 4, "pet": 0.5})
+
+    def test_holy_lights_after_the_parked_pet_died_are_left_out(self):
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))), {"parked": True, "lights": 1, "pet": 0.0})
+
+    def test_another_pet_alive_keeps_no_light_on_a_dead_parked_pet(self):
+        records = [dict(rec, u=rec["u"] + [row(PET2, 3, 0)]) if rec.get("e") == "snap" and rec["t"] in (10000, 11000)
+                   else rec for rec in self.pet_pull(0.0)]
+        records[-1:-1] = [unit(PET2, 6, "Wolf"), note(20000, SHIV, "vd.pet", f"park {PET2}")]
+        self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 1, "pet": 0.0})
+
+    def test_a_melee_bot_meets_its_half_suppressers_from_80_yd(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [
+            unit(SUPPRESSER1, 37863, "Suppresser"),
+            unit(SUPPRESSER2, 37863, "Suppresser"),
+            snap(10000, row(SUPPRESSER1, 0, 70), row(SUPPRESSER2, 0, -70), row(ABOMINATION, 0, 20, target=BULWARK),
+                 row(SHIV, 0, 68, target=SUPPRESSER1), row(ARCANE, 0, -60, target=SUPPRESSER2)),
+            snap(11000, row(SUPPRESSER1, 0, 65), row(SUPPRESSER2, 0, -65), row(ABOMINATION, 0, 20, target=BULWARK),
+                 row(SHIV, 0, 22, target=ABOMINATION), row(ARCANE, 0, -60, target=SUPPRESSER2)),
+            snap(12000, row(SUPPRESSER2, 0, -60), row(ABOMINATION, 0, 20, target=BULWARK),
+                 row(SHIV, 0, -58, target=SUPPRESSER2)),
+            kept[-1],
+        ]
+        self.assertEqual(vd.picks(load(records)), {"order": 0.5, "order_n": 2, "side": 1.0, "side_n": 2})
 
     def test_an_untested_pull_reads_na(self):
         records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]

@@ -29,6 +29,7 @@ namespace IccValithria
 namespace
 {
 constexpr float ADD_RANGE = 50.0f;
+constexpr float MELEE_SUPPRESSER_RANGE = 80.0f;
 constexpr float SPLASH_GUARD = 10.0f;
 
 struct TargetMemo
@@ -103,10 +104,17 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     }
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
+    int8 const side = SideOf(st, bot->GetGUID());
+    auto const reach = [&](Creature* add)
+    {
+        bool const meets = melee && !tank && side && add->GetEntry() == NPC_SUPPRESSER &&
+                           AddSideOf(st, add->GetGUID()) == side;
+        return meets ? MELEE_SUPPRESSER_RANGE : ADD_RANGE;
+    };
     auto const usable = [&](Creature* add)
     {
         uint32 const entry = add->GetEntry();
-        if (valithria->GetExactDist2d(add) > ADD_RANGE || !bot->IsValidAttackTarget(add))
+        if (valithria->GetExactDist2d(add) > reach(add) || !bot->IsValidAttackTarget(add))
             return false;
         if (entry == NPC_BLISTERING_ZOMBIE)
             return !melee && add->GetHealth() > 1;
@@ -115,7 +123,6 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         return true;
     };
 
-    int8 const side = SideOf(st, bot->GetGUID());
     auto const group = [&](Creature* add)
     {
         int8 const addSide = AddSideOf(st, add->GetGUID());

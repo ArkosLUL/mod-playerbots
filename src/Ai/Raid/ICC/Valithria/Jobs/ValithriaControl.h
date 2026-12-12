@@ -33,6 +33,7 @@ VdNova GetVdNova(PlayerbotAI* botAI, Position& spot);
 bool IsVdNovaHeld(PlayerbotAI* botAI);
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell);
 Unit* GetVdDistract(PlayerbotAI* botAI);
+bool IsVdDistractOnGcd(PlayerbotAI* botAI);
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell);
 Unit* GetVdFreedom(PlayerbotAI* botAI, char const*& spell);
 }

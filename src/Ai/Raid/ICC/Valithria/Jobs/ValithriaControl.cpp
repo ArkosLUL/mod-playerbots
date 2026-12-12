@@ -202,17 +202,27 @@ bool Slowed(Player* kiter)
     return kiter->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_FROSTBOLT_VOLLEY, kiter));
 }
 
-bool ReadyDistract(Player* member, Creature* zombie)
+SpellInfo const* DistractInfo(Player* member)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    if (!memberAI)
-        return false;
+    uint32 const spellId =
+        memberAI ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "distracting shot")->Get() : 0;
+    return spellId && member->HasSpell(spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+}
 
-    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "distracting shot")->Get();
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && CanPayFor(member, info) &&
+bool ReadyDistract(Player* member, Creature* zombie)
+{
+    SpellInfo const* info = DistractInfo(member);
+    return info && !member->HasUnitState(UNIT_STATE_LOST_CONTROL) && !member->GetSpellHistory()->HasCooldown(info) &&
+           CanPayFor(member, info) &&
            member->IsWithinCombatRange(zombie, member->GetSpellMaxRangeForTarget(zombie, info)) &&
-           member->IsWithinLOSInMap(zombie) && memberAI->CanCastSpell(spellId, zombie);
+           member->IsWithinLOSInMap(zombie);
+}
+
+bool DistractOnGcd(Player* member)
+{
+    SpellInfo const* info = DistractInfo(member);
+    return !info || member->GetSpellHistory()->HasGlobalCooldown(info);
 }
 
 int32 TauntLeft(Creature* zombie)
@@ -442,8 +452,8 @@ void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& membe
                 st.distract.count(member->GetGUID()) || chased(member) || !ReadyDistract(member, zombie))
                 continue;
 
-            if (!best || std::make_tuple(member->GetExactDist(zombie), member->GetGUID()) <
-                             std::make_tuple(best->GetExactDist(zombie), best->GetGUID()))
+            if (!best || std::make_tuple(DistractOnGcd(member), member->GetExactDist(zombie), member->GetGUID()) <
+                             std::make_tuple(DistractOnGcd(best), best->GetExactDist(zombie), best->GetGUID()))
                 best = member;
         }
 
@@ -567,6 +577,8 @@ Unit* GetVdDistract(PlayerbotAI* botAI)
     NoteDerived(bot, "vd.distract", taking ? "zombie" : "none");
     return taking ? zombie : nullptr;
 }
+
+bool IsVdDistractOnGcd(PlayerbotAI* botAI) { return DistractOnGcd(botAI->GetBot()); }
 
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell)
 {

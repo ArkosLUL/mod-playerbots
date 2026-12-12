@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
@@ -32,6 +33,7 @@ constexpr float KITE_END_CLEAR = 12.0f;
 constexpr float KITE_CLOSING_SLACK = 0.1f;
 constexpr float NITRO_MARGIN = 3.0f;
 constexpr float NITRO_PACE = 0.9f;
+constexpr float ESCAPE_HOLD_PAD = CLEAR_PAD / 2.0f;
 
 struct OwnedMemo
 {
@@ -46,36 +48,15 @@ struct OwnedMemos
     std::unordered_map<ObjectGuid, OwnedMemo> bots;
 };
 
-Creature* ChasingZombie(VdState const& st, Player* bot)
+float ZombieReach(Creature* zombie, Player* bot, float pad = CLEAR_PAD)
 {
-    for (Creature* zombie : Resolve(bot, st.zombies))
-        if (zombie->GetVictim() == bot && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            bot->GetExactDist2d(zombie) <= KITE_RANGE)
-            return zombie;
-
-    return nullptr;
+    return zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + pad;
 }
-
-float ZombieReach(Creature* zombie, Player* bot) { return zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD; }
 
 bool EscapesToPortal(VdState const& st, Player* bot, Creature* zombie)
 {
     Creature* portal = ClaimedOpenPortal(st, bot);
-    if (!portal)
-        return false;
-
-    if (portal->IsWithinDistInMap(bot, INTERACTION_DISTANCE))
-        return true;
-
-    float const run = std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
-    float const closing = std::max(zombie->GetSpeed(MOVE_RUN) - run, 0.0f) * bot->GetExactDist2d(portal) / run;
-    float const gap = bot->GetExactDist2d(zombie);
-    float const reach = ZombieReach(zombie, bot);
-    if (gap - closing <= reach)
-        return false;
-
-    HazardCircle const chaser(zombie->GetPosition(), reach);
-    return !SegmentCrossesCircle(bot->GetPosition(), portal->GetPosition(), chaser);
+    return portal && ReachesPortal(st, bot, zombie, portal);
 }
 
 Position RingPoint(Creature* valithria, int32 index)
@@ -100,6 +81,32 @@ int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
 }
 }
 
+Creature* ChasingZombie(VdState const& st, Player* bot)
+{
+    for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->GetVictim() == bot && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+            bot->GetExactDist2d(zombie) <= KITE_RANGE)
+            return zombie;
+
+    return nullptr;
+}
+
+bool ReachesPortal(VdState const& st, Player* bot, Creature* zombie, Creature* portal)
+{
+    if (portal->IsWithinDistInMap(bot, INTERACTION_DISTANCE))
+        return true;
+
+    float const run = std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
+    float const closing = std::max(zombie->GetSpeed(MOVE_RUN) - run, 0.0f) * bot->GetExactDist2d(portal) / run;
+    float const gap = bot->GetExactDist2d(zombie);
+    float const reach = ZombieReach(zombie, bot, st.escaping.count(bot->GetGUID()) ? ESCAPE_HOLD_PAD : CLEAR_PAD);
+    if (gap - closing <= reach)
+        return false;
+
+    HazardCircle const chaser(zombie->GetPosition(), reach);
+    return !SegmentCrossesCircle(bot->GetPosition(), portal->GetPosition(), chaser);
+}
+
 bool Kiting(VdState const& st, Player* bot)
 {
     if (Dreaming(bot) || OwnedAbomination(st, bot))
@@ -112,17 +119,25 @@ bool Kiting(VdState const& st, Player* bot)
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members)
 {
     std::unordered_map<ObjectGuid, int8> kept;
+    std::unordered_set<ObjectGuid> escaping;
     for (Player* member : members)
     {
-        Creature* zombie = Kiting(st, member) ? ChasingZombie(st, member) : nullptr;
+        Creature* zombie = Dreaming(member) || OwnedAbomination(st, member) ? nullptr : ChasingZombie(st, member);
         if (!zombie)
             continue;
+
+        if (EscapesToPortal(st, member, zombie))
+        {
+            escaping.insert(member->GetGUID());
+            continue;
+        }
 
         auto const itr = st.kiteDir.find(member->GetGUID());
         kept[member->GetGUID()] = itr != st.kiteDir.end() ? itr->second : KiteDirection(valithria, member, zombie);
     }
 
     st.kiteDir.swap(kept);
+    st.escaping.swap(escaping);
 }
 
 bool IsVdKiting(PlayerbotAI* botAI)

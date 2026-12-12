@@ -59,8 +59,10 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   dropped cast or the rest of a kite or dodge leg. It clicks the real portal within 5 yd, out of form
   and cast first: the click casts Dream State, which a cast in progress refuses. A claim ends in Dream
   State or when nothing stands on the spot. A chased healer claims too, and kites until its portal
-  stands open within 5 yd or the straight walk to it stays outside the zombie's running reach, the
-  zombie's speed edge over that walk counted. Its reach is held, since a far heal target would walk
+  stands open within 5 yd or the straight walk to it stays outside the zombie's running reach plus
+  2.5 yd, the zombie's speed edge over that walk counted; once walking, plus 1.25 yd, so it doesn't
+  flap between walk and kite at the edge. A chased healer whose open portal fails that test claims
+  the nearest unclaimed open one that passes. Its reach is held, since a far heal target would walk
   it off its portal.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; unless, within 40 yd, someone is under 40% (portal healers) or a tank under 85% or
@@ -112,19 +114,22 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   two north doors, one each side.
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the kill
   order (skeletons, suppressers, archmages, zombies, then abominations and worms as one rank), own
-  half first, then nearest her within 50 yd; the current pick kept while it shares the best pick's
-  rank and half. Zombies are ranged only, and none at 1 health (bursting, past damage); damage
-  dealers take an abomination only once a tank holds it.
+  half first, then nearest her; adds within 50 yd of her, a melee damage dealer's own-half
+  suppressers within 80; the current pick kept while it shares the best pick's rank and half.
+  Zombies are ranged only, and none at 1 health (bursting, past damage); damage dealers take an
+  abomination only once a tank holds it.
 - **Tanks** (`vd.tank`): each abomination to a free bot tank of its half, else the nearest free one.
   A tank taunts its own back, else a worm off a healer; generic taunts, which would pull a zombie,
   are blocked. Holding its abomination, or with no pick, a bot tank walks to its half's stand once 6
   yd off it, unless dreaming, kiting or the stand sits in a column, burst or void (`vd.stand`).
 - **Distract** (`vd.distract`): per zombie neither bursting nor shot at in the last 1.5 s (the
   shot's flight), chasing a non-hunter untaunted or with its taunt under 1.5 s from fading, the
-  nearest bot hunter not chased itself or dreaming, with Distracting Shot ready, in range and sight,
-  casts it, one zombie each, so the zombie turns onto a ranged kiter. The taunt lasts 6 s against an
-  8 s cooldown, and threat then sends the zombie back to the top damage dealer, so the other hunter
-  chains it.
+  nearest bot hunter off the global cooldown, else the nearest on it, not chased itself or dreaming,
+  in control, with Distracting Shot off cooldown, paid for, in range and sight, casts it, one zombie
+  each, so the zombie turns onto a ranged kiter; it waits out the global cooldown and drops a
+  channel (Volley) to cast. `CanCastSpell` refuses during both, which kept channelling hunters out
+  of the election. The taunt lasts 6 s against an 8 s cooldown, and threat then sends the zombie
+  back to the top damage dealer, so the other hunter chains it.
 - **Kite**: a bot a zombie chases within 45 yd, unless it is a tank with an abomination assigned,
   on it yet or not. Once the zombie is within its running reach plus 5.5 yd (about 13) and runs at
   90% of the kiter's speed or more, it drops its cast and uses Nitro Boosts. It walks forced along
@@ -198,6 +203,10 @@ it flees 5 yd at most, against the dodges.
 - **Suppressers slowed** (the video guide): Avenger's Shield, Chains of Ice, Concussive Shot and
   Frost Shock on their walk in, and a mage per half posted in their path for Frost Nova (decision
   116), its root not covered by their immunities; on `f1cd37a61` snares reached 19%/10% of them.
+- **Suppressers met on their walk in** (plan decision 144): a half's melee take their own half's
+  suppressers within 80 yd of her, the doors about 82 yd out, rather than 50; ranged keep 50, for
+  the zombies and archmages. At 50, on `f6aff54e5`, they met them a median 13-14 s after first
+  sight, 22 yd from her, and 92% channelled, at a median 82%/89% health (25N/25H).
 - **Nitro Boosts saved** (decision 114) for a zombie closing in: spent on every kite leg (20-23 a
   pull, mostly with the zombie 20-45 yd off), they were on cooldown for about 70% of zombie kills on
   `f1cd37a61`.
@@ -261,19 +270,20 @@ and two at 10.
 No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a0320f695`; 25N killed
 twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on `42a171ef9`, all
 clean, never on `6e62e1cd2`. With the video guide's tactics 25N killed 22 of 30 on `f1cd37a61`, 6
-of 10 clean in each design, and 27 of 30 on `f094c7a60`, clean 7/7/9 in A/B/C, a median 6:32 and 3
-deaths. 25H still wipes every pull: on `f094c7a60` a median 6:17 and 32 deaths, her peak a median
-65/60/65% per design.
+of 10 clean in each design, 27 of 30 on `f094c7a60` and 28 of 30 on `f6aff54e5`, clean 9/8/8 in
+A/B/C, a median 6:19 and 3 deaths: 25N passes the 8-of-10 rule. 25H still wipes every pull: on
+`f6aff54e5` a median 6:12 and 32 deaths, her peak a median 65/65/60% per design, at best 75%.
 
-**`--guide` over the 60 pulls on `f094c7a60`** (passes of 30, 25N/25H): kill order, skeleton life,
-halves, own half, tank stand, abomination half, raid healer stand and disc, Amplify Magic, dream
-aura, dream mastery and pet beacon 30/30; stacks per dream 30/29 (a median 9/7 clouds a full bot
-dream); raid healer reach 29/30; suppressers novaed 29/26, slowed 29/26; nitro close 6 of 7
-tested/29; hunters on zombies 19/9; stacks kept 13/12; suppressers on her 13/0.
+**`--guide` over the 60 pulls on `f6aff54e5`** (passes of 30, 25N/25H): kill order, skeleton life,
+halves, own half, tank stand, abomination half, raid healer stand, reach and disc, Amplify Magic,
+dream aura, dream mastery and pet beacon 30/30; nitro close 6 tested/30; stacks per dream 30/26;
+suppressers slowed and novaed 29/25; hunters on zombies 26/22; stacks kept 28/18; suppressers on her
+10/0.
 
-**Open** (a pull on `f094c7a60`, 25N/25H): zombie melee 1.4/11.7, abomination melee 0.8/8.8, worm
-melee 2.6/3.5, Gut Spray 0.4/1.8, heroic Twisted Nightmares 2.9; suppressers reaching her while a
-half kills them one at a time from 50 yd.
+**Open** (a pull on `f6aff54e5`, 25N/25H): zombie melee 1.1/11.2, abomination melee 0.4/7.2, worm
+melee 2.0/5.5, Gut Spray 0.2/1.8, heroic Twisted Nightmares 3.0; suppressers reaching her; chased
+portal healers entering late or missing a wave at 25H; hunters channelling Volley while a zombie
+chased a healer.
 
 ## What a trace answers
 
@@ -333,7 +343,8 @@ and `--summary` adds the first three sections:
   bystanders, and how many of those stood within 2.5 yd of it; deaths to it by role; spray dodges;
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
-  suppresser's last sample stands in;
+  suppresser's last sample stands in; how many a melee bot of their half targeted, a median how long
+  after their first sample and how far from her, and how many channelled on her, at what health;
 - `--lives`: per add kind, the median life of those gone before the end, read the same way; per
   player its melee killed, the killer's age, the share of its samples a bot targeted it, and whether
   an add ahead of it in the kill order stood within 50 yd of her (`ahead`);
@@ -346,17 +357,21 @@ and `--summary` adds the first three sections:
 - `--cheats`: uses in the pull, none of them hers;
 - `--guide`: one line per guide tactic, its measured value and `PASS`, `FAIL` or `n/a` (untested)
   against the threshold in brackets: damage dealers' add samples on the first kind left in the kill
-  order (75%+) and, with that rank on their half, on their own half (80%+); skeleton median life
+  order (75%+) and, with that rank on their half, on their own half (80%+), the adds within the
+  resolver's reach (50 yd of her, 80 for a melee bot's own-half suppressers); skeleton median life
   (20 s or less); suppressers channelling on her, mean (0.5 or less); halves (tanks, melee and
   ranged each within 1); bot tanks' median yards from their stand while an abomination's target (8
-  or less) and abominations first held by their half's tank (75%+); the raid healer's median yards
-  from its stand (6 or less) and bot tank samples within 40 yd of it (90%+); every raid-duty healer
-  a Penance caster; Emerald Vigor or Twisted Nightmares removals on bots, those within 2 s of a
-  death aside (0), with the peak stacks; the median clouds per bot dream lived to 19 s (6+); zombie
-  chase samples on a hunter (50%+, no bot tank taunt at a zombie), with Distracting Shots and
+  or less) and abominations first held by their half's tank, of those first held while it lived and
+  held no other (75%+); the raid healer's median yards from its stand (6 or less) and bot tank
+  samples within 40 yd of it (90%+); every raid-duty healer a Penance caster; Emerald Vigor or
+  Twisted Nightmares removals on bots, those within 2 s of a death aside (0), with the peak stacks;
+  the median clouds per bot dream lived to 19 s (6+); zombie chase samples on a hunter, of those on
+  one or with a bot hunter alive, out of Dream State, unchased and with Distracting Shot off
+  cooldown within 35 yd for 1 s (85%+, no bot tank taunt at a zombie), with Distracting Shots and
   `vd.distract` elections; Amplify Magic on her (by 1:00); paladin bots' Dream State windows with
   Crusader Aura up 3 s in (80%+); bot paladins' Aura Mastery casts, all in Dream State (1+);
-  suppressers snared or novaed at least once (50%+); suppressers within 11 yd of a bot mage's Frost
-  Nova in the nearest snapshot (50%+, n/a without a bot mage); bot Nitro Boosts uses with the zombie
-  within 13 yd (75%+); bot paladins' Holy Lights on the `vd.pet` pet among those on her or it while
-  parked (75%+).
+  suppressers snared or novaed at least once (50%+); suppressers first sampled while a bot mage of
+  their half lived, within 11 yd of a bot mage's Frost Nova in the nearest snapshot (50%+, n/a
+  without such a suppresser); bot Nitro Boosts uses with the zombie within 14 yd (75%+); bot
+  paladins' Holy Lights on the `vd.pet` pet among those on her or it while parked and the pet lived
+  (75%+).
