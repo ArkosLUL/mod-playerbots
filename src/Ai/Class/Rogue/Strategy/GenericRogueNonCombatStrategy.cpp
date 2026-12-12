@@ -5,41 +5,10 @@
  */
 
 #include "GenericRogueNonCombatStrategy.h"
-#include "AiFactory.h"
 #include "Playerbots.h"
-
-class GenericRogueNonCombatStrategyActionNodeFactory : public NamedObjectFactory<ActionNode>
-{
-public:
-    GenericRogueNonCombatStrategyActionNodeFactory()
-    {
-        creators["use deadly poison on off hand"] = &use_deadly_poison_on_off_hand;
-        creators["use deadly poison on main hand"] = &use_deadly_poison_on_main_hand;
-    }
-
-private:
-    static ActionNode* use_deadly_poison_on_off_hand([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode(
-            "use deadly poison on off hand",
-            /*P*/ {},
-            /*A*/ { NextAction("use instant poison on off hand") },
-            /*C*/ {}
-        );
-    }
-
-    static ActionNode* use_deadly_poison_on_main_hand([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode("use deadly poison on main hand",
-                              /*P*/ {},
-                              /*A*/ { NextAction("use instant poison on main hand") },
-                              /*C*/ {});
-    }
-};
 
 GenericRogueNonCombatStrategy::GenericRogueNonCombatStrategy(PlayerbotAI* botAI) : NonCombatStrategy(botAI)
 {
-    actionNodeFactories.Add(new GenericRogueNonCombatStrategyActionNodeFactory());
 }
 
 void GenericRogueNonCombatStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
@@ -50,27 +19,14 @@ void GenericRogueNonCombatStrategy::InitTriggers(std::vector<TriggerNode*>& trig
                                        { NextAction("sprint", ACTION_EMERGENCY + 1) }));
     triggers.push_back(new TriggerNode("enemy flagcarrier near",
                                        { NextAction("sprint", ACTION_EMERGENCY + 2) }));
-    // Assassination: Deadly main hand, Instant off hand. Keep in step with GenericRogueStrategy.
-    if (AiFactory::GetPlayerSpecTab(botAI->GetBot()) == ROGUE_TAB_ASSASSINATION)
-    {
-        triggers.push_back(
-            new TriggerNode("main hand weapon no enchant",
-                            { NextAction("use deadly poison on main hand", ACTION_HIGH) }));
 
-        triggers.push_back(
-            new TriggerNode("off hand weapon no enchant",
-                            { NextAction("use instant poison on off hand", ACTION_HIGH - 1) }));
-    }
-    else
-    {
-        triggers.push_back(
-            new TriggerNode("main hand weapon no enchant",
-                            { NextAction("use instant poison on main hand", ACTION_HIGH) }));
+    triggers.push_back(
+        new TriggerNode("main hand weapon no enchant",
+                        { NextAction("use best main hand poison", ACTION_HIGH) }));
 
-        triggers.push_back(
-            new TriggerNode("off hand weapon no enchant",
-                            { NextAction("use deadly poison on off hand", ACTION_HIGH - 1) }));
-    }
+    triggers.push_back(
+        new TriggerNode("off hand weapon no enchant",
+                        { NextAction("use best off hand poison", ACTION_HIGH - 1) }));
 
     triggers.push_back(new TriggerNode("often", { NextAction("unstealth", 30.0f) }));
 }

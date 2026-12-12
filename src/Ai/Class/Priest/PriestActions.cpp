@@ -64,20 +64,6 @@ bool CastPowerWordShieldAction::isUseful()
     return CastBuffSpellAction::isUseful() && !botAI->HasAura("weakened soul", GetTarget());
 }
 
-Unit* CastPowerWordShieldOnPartyAction::GetTarget()
-{
-    Unit* target = HealPartyMemberAction::GetTarget();
-    if (target && !botAI->HasAnyAuraOf(target, "weakened soul", "power word: shield", nullptr))
-        return target;
-
-    return FindShieldTarget(botAI, bot);
-}
-
-bool CastPowerWordShieldOnPartyAction::isUseful()
-{
-    return HealPartyMemberAction::isUseful() && !botAI->HasAura("weakened soul", GetTarget());
-}
-
 bool CastPowerWordShieldOnMainTankAction::isUseful()
 {
     return BuffOnMainTankAction::isUseful() && !botAI->HasAura("weakened soul", GetTarget());

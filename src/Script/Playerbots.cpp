@@ -146,6 +146,7 @@ public:
         PLAYERHOOK_CAN_PLAYER_USE_CHANNEL_CHAT,
         PLAYERHOOK_ON_GIVE_EXP,
         PLAYERHOOK_ON_BEFORE_TELEPORT,
+        PLAYERHOOK_ON_MAP_CHANGED,
         PLAYERHOOK_CAN_LEARN_TALENT,
         PLAYERHOOK_ON_PLAYER_LEARN_TALENTS,
         PLAYERHOOK_ON_TALENTS_RESET,
@@ -277,6 +278,21 @@ public:
         */
 
         return true;
+    }
+
+    // Bots update map strategies in HandleTeleportAck, which selfbots never reach.
+    void OnPlayerMapChanged(Player* player) override
+    {
+        if (!IsSelfBot(player))
+            return;
+
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
+
+        if (sPlayerbotAIConfig.ApplyInstanceStrategies)
+            botAI->ApplyInstanceStrategies(player->GetMapId(), true);
+
+        if (sPlayerbotAIConfig.RestrictHealerDPS)
+            botAI->EvaluateHealerDpsStrategy();
     }
 
     void OnPlayerAfterUpdate(Player* player, uint32 diff) override
@@ -524,7 +540,7 @@ public:
 
         Unit* owner = creature->GetOwner();
         if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(owner ? owner->ToPlayer() : nullptr))
-            TogglePetSpellAutoCastAction::ToggleGuardianTaunts(botAI, creature);
+            TogglePetSpellAutoCastAction::ApplyGuardianAutocast(botAI, creature);
     }
 };
 
@@ -677,6 +693,7 @@ void AddSC_RaidInstanceStateScripts();
 void AddSC_RubySanctumBotScripts();
 void AddSC_SerpentshrineCavernBotScripts();
 void AddSC_TempestKeepBotScripts();
+void AddSC_SunwellBotScripts();
 void AddSC_randombot_level_mgr();
 void AddSC_playerbots_raid_obs();
 
@@ -708,6 +725,7 @@ void AddPlayerbotsScripts()
     AddSC_RubySanctumBotScripts();
     AddSC_SerpentshrineCavernBotScripts();
     AddSC_TempestKeepBotScripts();
+    AddSC_SunwellBotScripts();
     AddSC_randombot_level_mgr();
     AddSC_playerbots_raid_obs();
 }

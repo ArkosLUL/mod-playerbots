@@ -5,7 +5,6 @@
  */
 
 #include "GenericRogueStrategy.h"
-#include "AiFactory.h"
 #include "Playerbots.h"
 
 class GenericRogueStrategyActionNodeFactory : public NamedObjectFactory<ActionNode>
@@ -13,30 +12,10 @@ class GenericRogueStrategyActionNodeFactory : public NamedObjectFactory<ActionNo
 public:
     GenericRogueStrategyActionNodeFactory()
     {
-        creators["use deadly poison on off hand"] = &use_deadly_poison_on_off_hand;
-        creators["use deadly poison on main hand"] = &use_deadly_poison_on_main_hand;
         creators["kick"] = &kick;
     }
 
 private:
-    static ActionNode* use_deadly_poison_on_off_hand([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode(
-            "use deadly poison on off hand",
-            /*P*/ {},
-            /*A*/ { NextAction("use instant poison on off hand") },
-            /*C*/ {}
-        );
-    }
-    static ActionNode* use_deadly_poison_on_main_hand([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode(
-            "use deadly poison on main hand",
-            /*P*/ {},
-            /*A*/ { NextAction("use instant poison on main hand") },
-            /*C*/ {}
-        );
-    }
     static ActionNode* kick([[maybe_unused]] PlayerbotAI* botAI)
     {
         return new ActionNode(
@@ -57,46 +36,22 @@ void GenericRogueStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
     MeleeCombatStrategy::InitTriggers(triggers);
 
-    // Assassination runs Deadly on the main hand. At 5 stacks each extra Deadly proc casts the off-hand
-    // poison instead, so Instant goes there.
-    if (AiFactory::GetPlayerSpecTab(botAI->GetBot()) == ROGUE_TAB_ASSASSINATION)
-    {
-        triggers.push_back(
-            new TriggerNode(
-                "main hand weapon no enchant",
-                {
-                    NextAction("use deadly poison on main hand", ACTION_HIGH + 6)
-                }
-            )
-        );
-        triggers.push_back(
-            new TriggerNode(
-                "off hand weapon no enchant",
-                {
-                    NextAction("use instant poison on off hand", ACTION_HIGH + 5.5f)
-                }
-            )
-        );
-    }
-    else
-    {
-        triggers.push_back(
-            new TriggerNode(
-                "main hand weapon no enchant",
-                {
-                    NextAction("use instant poison on main hand", ACTION_HIGH + 6)
-                }
-            )
-        );
-        triggers.push_back(
-            new TriggerNode(
-                "off hand weapon no enchant",
-                {
-                    NextAction("use deadly poison on off hand", ACTION_HIGH + 5.5f)
-                }
-            )
-        );
-    }
+    triggers.push_back(
+        new TriggerNode(
+            "main hand weapon no enchant",
+            {
+                NextAction("use best main hand poison", ACTION_HIGH + 6)
+            }
+        )
+    );
+    triggers.push_back(
+        new TriggerNode(
+            "off hand weapon no enchant",
+            {
+                NextAction("use best off hand poison", ACTION_HIGH + 5.5f)
+            }
+        )
+    );
 
     triggers.push_back(
         new TriggerNode(

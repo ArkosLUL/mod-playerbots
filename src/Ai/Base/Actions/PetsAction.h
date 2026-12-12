@@ -30,7 +30,7 @@ public:
     TogglePetSpellAutoCastAction(PlayerbotAI* botAI) : Action(botAI, "toggle pet spell") {}
     virtual bool Execute(Event event) override;
 
-    static bool ToggleGuardianTaunts(PlayerbotAI* botAI, Unit* guardian);
+    static bool ApplyGuardianAutocast(PlayerbotAI* botAI, Unit* guardian);
 };
 
 class PetAttackAction : public Action

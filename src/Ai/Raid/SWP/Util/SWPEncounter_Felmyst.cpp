@@ -5,295 +5,66 @@
  */
 
 #include "SWPEncounter_Felmyst.h"
-#include "Playerbots.h"
 #include "EncounterHelpers.h"
+#include "Playerbots.h"
+#include "SWPInstanceState.h"
+#include "SWPShared.h"
 #include <algorithm>
 #include <cmath>
-#include <list>
-#include <vector>
+#include <initializer_list>
+#include <optional>
 
 using namespace EncounterHelpers;
 
 namespace SwpHelpers
 {
 
-// Note: Felmyst's CombatReach is 10.0f
-
-std::array<Position, 3> const FELMYST_TANK_POSITIONS =
-{{
-    { 1460.145f, 598.290f, 21.869f },
-    { 1480.587f, 636.805f, 21.713f },
-    { 1479.524f, 584.069f, 23.231f },
-}};
-
-std::array<Position, 3> const FELMYST_FOG_LEFT_LANES =
-{{
-    { 1494.745f, 704.000f, 50.085f, 4.747f },
-    { 1469.923f, 703.239f, 50.086f, 4.747f },
-    { 1446.515f, 701.518f, 50.085f, 4.747f },
-}};
-
-std::array<Position, 3> const FELMYST_FOG_RIGHT_LANES =
-{{
-    { 1492.820f, 515.668f, 50.083f, 1.449f },
-    { 1466.732f, 515.595f, 50.572f, 1.449f },
-    { 1441.640f, 520.520f, 50.083f, 1.449f },
-}};
-
-std::array<std::array<Position, 3>, 3> const FELMYST_FOG_SAFE_SPOTS =
-{{
-    {{ // Top lane safe spots
-        { 1466.877f, 562.297f, 22.231f },
-        { 1466.718f, 602.838f, 22.834f },
-        { 1466.896f, 641.309f, 20.496f },
-    }},
-    {{ // Middle lane safe spots
-        { 1500.352f, 570.684f, 24.830f },
-        { 1500.372f, 602.543f, 26.305f },
-        { 1500.275f, 639.854f, 24.744f },
-    }},
-    {{ // Bottom lane safe spots
-        { 1484.481f, 568.884f, 23.328f },
-        { 1484.491f, 602.682f, 24.015f },
-        { 1484.395f, 635.028f, 22.242f },
-    }}
-}};
-
-Position const FELMYST_FOG_LEFT_SIDE =  { 1469.064f, 729.585f, 59.824f, 4.677f };
-Position const FELMYST_FOG_RIGHT_SIDE = { 1458.556f, 502.200f, 59.900f, 1.606f };
-
-Position const FELMYST_LEFT_LANDING_POSITION =   { 1476.770f, 665.094f, 20.642f };
-Position const FELMYST_RIGHT_LANDING_POSITION =  { 1469.930f, 557.009f, 22.632f };
-Position const FELMYST_CENTER_GROUND_REFERENCE = { 1473.350f, 611.052f, 21.637f };
-
-struct FelmystDemonicVaporAnchor
-{
-    Position position;
-    FelmystFogLane lane;
-    uint8 sideMask;
-};
-
-constexpr uint8 FELMYST_DEMONIC_VAPOR_LEFT_SIDE = 0x1;
-constexpr uint8 FELMYST_DEMONIC_VAPOR_RIGHT_SIDE = 0x2;
-
-// Use the fog-lane X bands projected onto each grounded side landing.
-std::array<FelmystDemonicVaporAnchor, 6> const FELMYST_DEMONIC_VAPOR_KITE_ANCHORS =
-{{
-    {
-        { 1492.820f, FELMYST_RIGHT_LANDING_POSITION.GetPositionY(),
-          FELMYST_RIGHT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Top, FELMYST_DEMONIC_VAPOR_RIGHT_SIDE,
-    },
-    {
-        { 1494.745f, FELMYST_LEFT_LANDING_POSITION.GetPositionY(),
-          FELMYST_LEFT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Top, FELMYST_DEMONIC_VAPOR_LEFT_SIDE,
-    },
-    {
-        { 1466.732f, FELMYST_RIGHT_LANDING_POSITION.GetPositionY(),
-          FELMYST_RIGHT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Middle, FELMYST_DEMONIC_VAPOR_RIGHT_SIDE,
-    },
-    {
-        { 1469.923f, FELMYST_LEFT_LANDING_POSITION.GetPositionY(),
-          FELMYST_LEFT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Middle, FELMYST_DEMONIC_VAPOR_LEFT_SIDE,
-    },
-    {
-        { 1441.640f, FELMYST_RIGHT_LANDING_POSITION.GetPositionY(),
-          FELMYST_RIGHT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Bottom, FELMYST_DEMONIC_VAPOR_RIGHT_SIDE,
-    },
-    {
-        { 1446.515f, FELMYST_LEFT_LANDING_POSITION.GetPositionY(),
-          FELMYST_LEFT_LANDING_POSITION.GetPositionZ() },
-        FelmystFogLane::Bottom, FELMYST_DEMONIC_VAPOR_LEFT_SIDE,
-    }
-}};
-
-std::array<Position, 3> const FELMYST_DEMONIC_VAPOR_LANE_REFERENCES =
-{{
-    { 1493.783f, 609.834f, 50.084f },
-    { 1468.328f, 609.417f, 50.329f },
-    { 1444.078f, 611.019f, 50.084f },
-}};
-
-std::unordered_map<uint32, FelmystEncounterState> felmystEncounterStates;
-
 namespace
 {
 
-void ResetFelmystDemonicVaporFlightState(uint32 instanceId)
+GuidVector const& GetDemonicVapors(Player* player)
 {
-    auto const stateItr = felmystEncounterStates.find(instanceId);
-    if (stateItr == felmystEncounterStates.end())
-        return;
-
-    stateItr->second.demonicVaporRegionIndices.clear();
-    stateItr->second.demonicVaporUsedRegionMask = 0;
-    stateItr->second.demonicVaporFirstRegionIndex = 0;
+    return GetInstanceObjectList(
+        SwpState(player->GetInstanceId()).felmystDemonicVapors, DEMONIC_VAPOR_CACHE_INTERVAL_MS,
+        player, FindFelmystDemonicVaporGuids);
 }
 
-void ResetFelmystDemonicVaporFlightStateIfGrounded(Player* bot)
+Creature* GetLivingCreature(Player* player, ObjectGuid const& guid)
 {
-    constexpr float searchRadius = 250.0f;
-    Creature* felmyst = bot->FindNearestCreature(
-        static_cast<uint32>(SwpNpcs::NPC_FELMYST), searchRadius, true);
-
-    if (!felmyst || !felmyst->IsFlying())
-        ResetFelmystDemonicVaporFlightState(bot->GetInstanceId());
+    Creature* creature = ObjectAccessor::GetCreature(*player, guid);
+    return creature && creature->IsAlive() ? creature : nullptr;
 }
 
-bool TryGetFelmystGroundStackCenter(
-    Player* bot, Unit* felmyst, FelmystGroundStack stack, float& positionX, float& positionY)
+bool IsNearDemonicVaporHazard(
+    float positionX, float positionY, std::vector<Creature*> const& hazards, float clearance)
 {
-    if (!felmyst)
-        return false;
-
-    switch (stack)
+    for (Creature* hazard : hazards)
     {
-        case FelmystGroundStack::Melee:
-        {
-            float const behindAngle = Position::NormalizeOrientation(
-                GetFelmystFrontAngle(bot, felmyst) + M_PI);
-            positionX = felmyst->GetPositionX() +
-                FELMYST_MELEE_DISTANCE * std::cos(behindAngle);
-            positionY = felmyst->GetPositionY() +
-                FELMYST_MELEE_DISTANCE * std::sin(behindAngle);
+        if (hazard->GetExactDist2d(positionX, positionY) < clearance)
             return true;
-        }
-
-        case FelmystGroundStack::Left:
-        case FelmystGroundStack::Right:
-        {
-            float const frontAngle = GetFelmystFrontAngle(bot, felmyst);
-            float const sideAngle = frontAngle +
-                (stack == FelmystGroundStack::Left ? M_PI_2 : -M_PI_2);
-            positionX = felmyst->GetPositionX() +
-                std::cos(sideAngle) * FELMYST_RANGED_SIDE_DISTANCE;
-            positionY = felmyst->GetPositionY() +
-                std::sin(sideAngle) * FELMYST_RANGED_SIDE_DISTANCE;
-            return true;
-        }
-
-        default:
-            return false;
     }
+
+    return false;
 }
 
-FelmystFogLocation GetFelmystFogLocationFromLanePointIndex(uint8 laneIndex, bool useLeftPoint)
+Position GetGroundStackCenter(Player* bot, Unit& felmyst, FelmystGroundStack stack)
 {
-    switch (laneIndex)
+    float angle = GetFelmystFrontAngle(bot, felmyst);
+    float distance = FELMYST_SIDE_STACK_DISTANCE;
+    if (stack == FelmystGroundStack::Back)
     {
-        case 0:
-            return useLeftPoint ? FelmystFogLocation::LeftTop : FelmystFogLocation::RightTop;
-        case 1:
-            return useLeftPoint ? FelmystFogLocation::LeftMiddle : FelmystFogLocation::RightMiddle;
-        case 2:
-            return useLeftPoint ? FelmystFogLocation::LeftBottom : FelmystFogLocation::RightBottom;
-        default:
-            return FelmystFogLocation::None;
+        angle += M_PI;
+        distance = FELMYST_BACK_STACK_DISTANCE;
     }
+    else
+        angle += stack == FelmystGroundStack::Left ? M_PI_2 : -M_PI_2;
+
+    return Position(
+        felmyst.GetPositionX() + distance * std::cos(angle),
+        felmyst.GetPositionY() + distance * std::sin(angle), felmyst.GetPositionZ());
 }
 
-FelmystFogLane GetFelmystFogLaneFromLocation(FelmystFogLocation location)
-{
-    switch (location)
-    {
-        case FelmystFogLocation::LeftTop:
-        case FelmystFogLocation::RightTop:
-            return FelmystFogLane::Top;
-        case FelmystFogLocation::LeftMiddle:
-        case FelmystFogLocation::RightMiddle:
-            return FelmystFogLane::Middle;
-        case FelmystFogLocation::LeftBottom:
-        case FelmystFogLocation::RightBottom:
-            return FelmystFogLane::Bottom;
-        default:
-            return FelmystFogLane::None;
-    }
-}
-
-bool IsFelmystFogSideLocation(FelmystFogLocation location)
-{
-    return location == FelmystFogLocation::LeftSide || location == FelmystFogLocation::RightSide;
-}
-
-bool IsNearFelmystFogSafeSpot(Player* bot, FelmystFogLane dangerLane, float& closestDistance)
-{
-    closestDistance = std::numeric_limits<float>::max();
-    if (dangerLane == FelmystFogLane::None)
-        return false;
-
-    uint8 const laneIndex = static_cast<uint8>(dangerLane);
-    if (laneIndex >= FELMYST_FOG_SAFE_SPOTS.size())
-        return false;
-
-    for (Position const& safeSpot : FELMYST_FOG_SAFE_SPOTS[laneIndex])
-    {
-        float const distance = bot->GetExactDist2d(
-            safeSpot.GetPositionX(), safeSpot.GetPositionY());
-
-        if (distance < closestDistance)
-            closestDistance = distance;
-    }
-
-    return closestDistance <= FELMYST_FOG_SAFE_SPOT_ARRIVAL_DISTANCE;
-}
-
-FelmystFogLocation GetFelmystFogLocationFromPosition(
-    float positionX, float positionY, float matchDistance)
-{
-    float bestDistance = matchDistance;
-    FelmystFogLocation bestLocation = FelmystFogLocation::None;
-
-    float const leftSideDistance = std::hypot(
-        positionX - FELMYST_FOG_LEFT_SIDE.GetPositionX(),
-        positionY - FELMYST_FOG_LEFT_SIDE.GetPositionY());
-
-    if (leftSideDistance <= bestDistance)
-    {
-        bestDistance = leftSideDistance;
-        bestLocation = FelmystFogLocation::LeftSide;
-    }
-
-    float const rightSideDistance = std::hypot(
-        positionX - FELMYST_FOG_RIGHT_SIDE.GetPositionX(),
-        positionY - FELMYST_FOG_RIGHT_SIDE.GetPositionY());
-
-    if (rightSideDistance <= bestDistance)
-    {
-        bestDistance = rightSideDistance;
-        bestLocation = FelmystFogLocation::RightSide;
-    }
-
-    for (uint8 laneIndex = 0; laneIndex < FELMYST_FOG_LEFT_LANES.size(); ++laneIndex)
-    {
-        float const leftDistance = std::hypot(
-            positionX - FELMYST_FOG_LEFT_LANES[laneIndex].GetPositionX(),
-            positionY - FELMYST_FOG_LEFT_LANES[laneIndex].GetPositionY());
-
-        if (leftDistance <= bestDistance)
-        {
-            bestDistance = leftDistance;
-            bestLocation = GetFelmystFogLocationFromLanePointIndex(laneIndex, true);
-        }
-
-        float const rightDistance = std::hypot(
-            positionX - FELMYST_FOG_RIGHT_LANES[laneIndex].GetPositionX(),
-            positionY - FELMYST_FOG_RIGHT_LANES[laneIndex].GetPositionY());
-
-        if (rightDistance <= bestDistance)
-        {
-            bestDistance = rightDistance;
-            bestLocation = GetFelmystFogLocationFromLanePointIndex(laneIndex, false);
-        }
-    }
-
-    return bestLocation;
-}
-
-bool TryGetFelmystMovementDestination(Unit* felmyst, Position& destination)
+bool TryGetFlightDestination(Unit* felmyst, Position& destination)
 {
     if (!felmyst)
         return false;
@@ -309,369 +80,327 @@ bool TryGetFelmystMovementDestination(Unit* felmyst, Position& destination)
     return true;
 }
 
-FelmystFogLocation GetFelmystCurrentFogLocation(Unit* felmyst)
+void ClearFelmystAirPhaseState(FelmystEncounterState& state)
 {
-    if (!felmyst)
-        return FelmystFogLocation::None;
-
-    return GetFelmystFogLocationFromPosition(
-        felmyst->GetPositionX(), felmyst->GetPositionY(),
-        FELMYST_FOG_CURRENT_POINT_MATCH_DISTANCE);
+    state.takeoffMs.reset();
+    state.airPhaseEnd = FelmystAirEnd::None;
+    state.demonicVaporCount = 0;
+    state.firstDemonicVaporTargetGuid = ObjectGuid::Empty;
+    state.laneReadThisPhase = false;
+    state.fogOfCorruption = FogOfCorruptionState{};
+    state.fogBreath = FogBreathState{};
 }
 
-FelmystFogLocation GetFelmystDestinationFogLocation(Unit* felmyst)
+FogLocation GetFogLocationFromLanePointIndex(uint8 laneIndex, bool useLeftPoint)
 {
-    Position destination;
-    if (!TryGetFelmystMovementDestination(felmyst, destination))
-        return FelmystFogLocation::None;
-
-    return GetFelmystFogLocationFromPosition(
-        destination.GetPositionX(), destination.GetPositionY(),
-        FELMYST_FOG_DESTINATION_MATCH_DISTANCE);
-}
-
-bool IsNearFelmystLandingPosition(Position const& destination)
-{
-    constexpr float matchDistance = 3.0f;
-    bool const nearRight = destination.GetExactDist2d(
-        FELMYST_RIGHT_LANDING_POSITION.GetPositionX(),
-        FELMYST_RIGHT_LANDING_POSITION.GetPositionY()) <= matchDistance;
-    bool const nearLeft = destination.GetExactDist2d(
-        FELMYST_LEFT_LANDING_POSITION.GetPositionX(),
-        FELMYST_LEFT_LANDING_POSITION.GetPositionY()) <= matchDistance;
-
-    return nearRight || nearLeft;
-}
-
-FelmystFogLane GetNearestFelmystDemonicVaporLane(Player* bot)
-{
-    FelmystFogLane bestLane = FelmystFogLane::Middle;
-    float bestDistance = std::numeric_limits<float>::max();
-
-    for (uint8 laneIndex = 0; laneIndex < FELMYST_DEMONIC_VAPOR_LANE_REFERENCES.size(); ++laneIndex)
+    switch (laneIndex)
     {
-        Position const& reference = FELMYST_DEMONIC_VAPOR_LANE_REFERENCES[laneIndex];
-        float const distance = bot->GetExactDist2d(
-            reference.GetPositionX(), reference.GetPositionY());
-        if (distance < bestDistance)
+        case 0:
+            return useLeftPoint ? FogLocation::LeftTop : FogLocation::RightTop;
+        case 1:
+            return useLeftPoint ? FogLocation::LeftMiddle : FogLocation::RightMiddle;
+        case 2:
+            return useLeftPoint ? FogLocation::LeftBottom : FogLocation::RightBottom;
+        default:
+            return FogLocation::None;
+    }
+}
+
+FogLocation GetFogLocationFromPosition(Position const& position)
+{
+    float bestDistance = FELMYST_LOCATION_MATCH_DISTANCE;
+    FogLocation bestLocation = FogLocation::None;
+
+    auto const consider = [&](Position const& point, FogLocation location)
+    {
+        float const distance = point.GetExactDist2d(position);
+        if (distance <= bestDistance)
         {
             bestDistance = distance;
-            bestLane = static_cast<FelmystFogLane>(laneIndex);
-        }
-    }
-
-    return bestLane;
-}
-
-uint8 GetFelmystDemonicVaporAllowedSides(Player* bot)
-{
-    float const centerDistance = bot->GetExactDist2d(
-        FELMYST_CENTER_GROUND_REFERENCE.GetPositionX(),
-        FELMYST_CENTER_GROUND_REFERENCE.GetPositionY());
-    float const rightDistance = bot->GetExactDist2d(
-        FELMYST_RIGHT_LANDING_POSITION.GetPositionX(),
-        FELMYST_RIGHT_LANDING_POSITION.GetPositionY());
-    float const leftDistance = bot->GetExactDist2d(
-        FELMYST_LEFT_LANDING_POSITION.GetPositionX(),
-        FELMYST_LEFT_LANDING_POSITION.GetPositionY());
-
-    if (centerDistance <= rightDistance && centerDistance <= leftDistance)
-        return FELMYST_DEMONIC_VAPOR_LEFT_SIDE | FELMYST_DEMONIC_VAPOR_RIGHT_SIDE;
-
-    return rightDistance <= leftDistance ?
-        FELMYST_DEMONIC_VAPOR_LEFT_SIDE : FELMYST_DEMONIC_VAPOR_RIGHT_SIDE;
-}
-
-uint8 GetFelmystDemonicVaporAnchorMask(uint8 anchorIndex)
-{
-    if (anchorIndex >= FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size())
-        return 0;
-
-    return static_cast<uint8>(1u << anchorIndex);
-}
-
-uint8 FlipFelmystVaporSide(uint8 sideMask)
-{
-    return sideMask == FELMYST_DEMONIC_VAPOR_LEFT_SIDE
-        ? FELMYST_DEMONIC_VAPOR_RIGHT_SIDE : FELMYST_DEMONIC_VAPOR_LEFT_SIDE;
-}
-
-uint8 SelectPreferredFelmystDemonicVaporSide(Player* bot, FelmystFogLane lane, uint8 allowedSides)
-{
-    if (allowedSides == FELMYST_DEMONIC_VAPOR_LEFT_SIDE ||
-        allowedSides == FELMYST_DEMONIC_VAPOR_RIGHT_SIDE)
-    {
-        return allowedSides;
-    }
-
-    float bestLeftDistance = std::numeric_limits<float>::max();
-    float bestRightDistance = std::numeric_limits<float>::max();
-
-    for (uint8 anchorIndex = 0;
-         anchorIndex < FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size();
-         ++anchorIndex)
-    {
-        FelmystDemonicVaporAnchor const& anchor =
-            FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex];
-        if (anchor.lane != lane)
-            continue;
-
-        Position const& anchorPos = FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex].position;
-        float const distance = bot->GetExactDist2d(
-            anchorPos.GetPositionX(), anchorPos.GetPositionY());
-
-        if (anchor.sideMask == FELMYST_DEMONIC_VAPOR_LEFT_SIDE)
-            bestLeftDistance = distance;
-        else if (anchor.sideMask == FELMYST_DEMONIC_VAPOR_RIGHT_SIDE)
-            bestRightDistance = distance;
-    }
-
-    return bestLeftDistance <= bestRightDistance ?
-        FELMYST_DEMONIC_VAPOR_LEFT_SIDE : FELMYST_DEMONIC_VAPOR_RIGHT_SIDE;
-}
-
-std::array<FelmystFogLane, 3> GetFelmystDemonicVaporLanePriority(FelmystFogLane lane)
-{
-    switch (lane)
-    {
-        case FelmystFogLane::Top:
-            return {{ FelmystFogLane::Top, FelmystFogLane::Middle, FelmystFogLane::Bottom }};
-        case FelmystFogLane::Bottom:
-            return {{ FelmystFogLane::Bottom, FelmystFogLane::Middle, FelmystFogLane::Top }};
-        default:
-            return {{ FelmystFogLane::Middle, FelmystFogLane::Top, FelmystFogLane::Bottom }};
-    }
-}
-
-void PushUniqueFelmystDemonicVaporAnchor(std::vector<uint8>& anchorIndices, uint8 anchorIndex)
-{
-    if (std::find(anchorIndices.begin(), anchorIndices.end(), anchorIndex) == anchorIndices.end())
-        anchorIndices.push_back(anchorIndex);
-}
-
-void AppendFelmystDemonicVaporAnchorsForSide(
-    std::vector<uint8>& anchorIndices, FelmystFogLane preferredLane, uint8 sideMask)
-{
-    auto const lanePriority = GetFelmystDemonicVaporLanePriority(preferredLane);
-    for (FelmystFogLane lane : lanePriority)
-    {
-        for (uint8 anchorIndex = 0; anchorIndex < FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size();
-             ++anchorIndex)
-        {
-            FelmystDemonicVaporAnchor const& anchor =
-                FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex];
-            if (anchor.sideMask == sideMask && anchor.lane == lane)
-                PushUniqueFelmystDemonicVaporAnchor(anchorIndices, anchorIndex);
-        }
-    }
-}
-
-std::vector<Unit*> GetFelmystDemonicVaporHazards(Player* bot)
-{
-    std::vector<Unit*> hazards;
-    constexpr float searchRadius = 75.0f;
-
-    auto const addHazards = [&](uint32 entry)
-    {
-        std::list<Creature*> creatures;
-        bot->GetCreatureListWithEntryInGrid(creatures, entry, searchRadius);
-        for (Creature* creature : creatures)
-        {
-            if (!creature || !creature->IsAlive())
-                continue;
-
-            if (entry == static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR) &&
-                creature->GetSummonerGUID() == bot->GetGUID())
-            {
-                continue;
-            }
-
-            hazards.push_back(creature);
+            bestLocation = location;
         }
     };
 
-    addHazards(static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR));
-    addHazards(static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR_TRAIL));
-    return hazards;
-}
-
-float GetFelmystMinDistanceToOtherPlayers(Player* bot, float x, float y)
-{
-    float minDistance = std::numeric_limits<float>::max();
-    Map::PlayerList const& players = bot->GetMap()->GetPlayers();
-    for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+    consider(FOG_LEFT_SIDE, FogLocation::LeftSide);
+    consider(FOG_RIGHT_SIDE, FogLocation::RightSide);
+    for (uint8 laneIndex = 0; laneIndex < FOG_LEFT_LANES.size(); ++laneIndex)
     {
-        Player* member = it->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != SWP_MAP_ID)
-            continue;
-
-        float const distance = std::hypot(x - member->GetPositionX(), y - member->GetPositionY());
-        if (distance < minDistance)
-            minDistance = distance;
+        consider(FOG_LEFT_LANES[laneIndex], GetFogLocationFromLanePointIndex(laneIndex, true));
+        consider(FOG_RIGHT_LANES[laneIndex], GetFogLocationFromLanePointIndex(laneIndex, false));
     }
 
-    return minDistance;
+    return bestLocation;
 }
 
-float GetFelmystMinDistanceToHazards(float x, float y, std::vector<Unit*> const& hazards)
+FogLane GetFogLaneFromLocation(FogLocation location)
 {
-    float minDistance = std::numeric_limits<float>::max();
-    for (Unit* hazard : hazards)
+    switch (location)
     {
-        if (!hazard)
-            continue;
+        case FogLocation::LeftTop:
+        case FogLocation::RightTop:
+            return FogLane::Top;
+        case FogLocation::LeftMiddle:
+        case FogLocation::RightMiddle:
+            return FogLane::Middle;
+        case FogLocation::LeftBottom:
+        case FogLocation::RightBottom:
+            return FogLane::Bottom;
+        default:
+            return FogLane::None;
+    }
+}
 
-        float const distance = std::hypot(x - hazard->GetPositionX(), y - hazard->GetPositionY());
-        if (distance < minDistance)
-            minDistance = distance;
+FogLocation GetDestinationFogLocation(Unit* felmyst)
+{
+    Position destination;
+    if (!TryGetFlightDestination(felmyst, destination))
+        return FogLocation::None;
+
+    return GetFogLocationFromPosition(destination);
+}
+
+bool IsBreathingFog(Unit* felmyst)
+{
+    return felmyst->HasAura(Id(SwpSpells::SPELL_FELMYST_SPEED_BURST));
+}
+
+bool IsFogSideLocation(FogLocation location)
+{
+    return location == FogLocation::LeftSide || location == FogLocation::RightSide;
+}
+
+// A breath is counted once Felmyst, at the far end of her lane, turns for that end's side point.
+void AdvanceFelmystFogBreathTracker(Unit* felmyst, FogBreathState& tracker)
+{
+    if (IsFelmystLanding(felmyst))
+    {
+        tracker = FogBreathState{};
+        return;
     }
 
-    return minDistance;
-}
+    FogLocation const currentLocation = GetFogLocationFromPosition(*felmyst);
+    FogLane const currentLane = GetFogLaneFromLocation(currentLocation);
 
-bool IsFelmystDemonicVaporPathSafe(
-    Player* bot, Position const& start, Position const& target,
-    std::vector<Unit*> const& hazards)
-{
-    constexpr float pathStepSize = 2.0f;
-    constexpr float playerPathClearance = 7.0f;
-    constexpr float hazardPathClearance = 10.0f;
-    float const totalDistance = start.GetExactDist2d(target.GetPositionX(), target.GetPositionY());
-    if (totalDistance <= 0.0f)
-        return true;
+    FogLocation const destinationLocation = GetDestinationFogLocation(felmyst);
+    FogLane const destinationLane = GetFogLaneFromLocation(destinationLocation);
 
-    Map::PlayerList const& players = bot->GetMap()->GetPlayers();
-    for (float checkDistance = 0.0f; checkDistance <= totalDistance; checkDistance += pathStepSize)
+    FogLocation const previousDestinationLocation = tracker.lastDestinationLocation;
+    FogLane const previousDestinationLane = GetFogLaneFromLocation(previousDestinationLocation);
+
+    if (IsBreathingFog(felmyst))
+        tracker.armedBreathLane = destinationLane != FogLane::None ? destinationLane : currentLane;
+
+    if (destinationLocation != FogLocation::None &&
+        destinationLocation != previousDestinationLocation)
     {
-        float const t = checkDistance / totalDistance;
-        float const checkX = start.GetPositionX() +
-            (target.GetPositionX() - start.GetPositionX()) * t;
-        float const checkY = start.GetPositionY() +
-            (target.GetPositionY() - start.GetPositionY()) * t;
-
-        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+        if (tracker.armedBreathLane != FogLane::None &&
+            previousDestinationLane == tracker.armedBreathLane &&
+            IsFogSideLocation(destinationLocation))
         {
-            Player* member = it->GetSource();
-            if (!member || member == bot || !member->IsAlive() || member->GetMapId() != SWP_MAP_ID)
-                continue;
+            ++tracker.completedBreathCount;
+            tracker.lastCompletedLane = tracker.armedBreathLane;
+            tracker.armedBreathLane = FogLane::None;
 
-            if (std::hypot(checkX - member->GetPositionX(), checkY - member->GetPositionY()) <
-                playerPathClearance)
-            {
-                return false;
-            }
+            if (tracker.completedBreathCount >= FOG_BREATHS_PER_AIR_PHASE)
+                tracker.thirdBreathCompletedMs = getMSTime();
         }
 
-        for (Unit* hazard : hazards)
-        {
-            if (!hazard)
-                continue;
+        tracker.lastDestinationLocation = destinationLocation;
+    }
+}
 
-            if (std::hypot(checkX - hazard->GetPositionX(), checkY - hazard->GetPositionY()) <
-                hazardPathClearance)
-            {
-                return false;
-            }
-        }
+void AdvanceFelmystFogTracker(Unit* felmyst, FelmystEncounterState& state)
+{
+    uint32 const now = getMSTime();
+
+    FogOfCorruptionState& tracker = state.fogOfCorruption;
+
+    FogLocation const currentLocation = GetFogLocationFromPosition(*felmyst);
+    FogLocation const destinationLocation = GetDestinationFogLocation(felmyst);
+    FogLane const currentLane = GetFogLaneFromLocation(currentLocation);
+    FogLane const destinationLane = GetFogLaneFromLocation(destinationLocation);
+
+    auto const readLane = [&](FogLane lane)
+    {
+        tracker.lane = lane;
+        tracker.phase = FogPhase::Windup;
+        tracker.phaseStartMs = now;
+        tracker.phaseGraceMs = FOG_WINDUP_GRACE_MS;
+        state.laneReadThisPhase = true;
+    };
+
+    if (currentLane != FogLane::None)
+    {
+        readLane(currentLane);
+        return;
     }
 
+    if (IsBreathingFog(felmyst))
+    {
+        if (tracker.lane == FogLane::None)
+            return;
+
+        tracker.phase = FogPhase::Breath;
+        tracker.phaseStartMs = now;
+        tracker.phaseGraceMs = FOG_RECOVERY_GRACE_MS;
+        return;
+    }
+
+    // Felmyst's flight destination gives the lane as soon as she leaves the side point, since she
+    // is flying to the start of the lane she will breathe down.
+    if (destinationLane != FogLane::None &&
+        felmyst->GetExactDist2d(FOG_LEFT_SIDE) >= FELMYST_LANE_READ_DISTANCE &&
+        felmyst->GetExactDist2d(FOG_RIGHT_SIDE) >= FELMYST_LANE_READ_DISTANCE)
+    {
+        readLane(destinationLane);
+        return;
+    }
+
+    bool const atSide =
+        IsFogSideLocation(currentLocation) || IsFogSideLocation(destinationLocation);
+    if (tracker.phase != FogPhase::None && tracker.lane != FogLane::None &&
+        getMSTimeDiff(tracker.phaseStartMs, now) < tracker.phaseGraceMs)
+    {
+        if (tracker.phase != FogPhase::Windup || atSide)
+            tracker.phase = FogPhase::Recovery;
+
+        return;
+    }
+
+    tracker = FogOfCorruptionState{};
+}
+
+bool IsNearFelmystCrate(float positionX, float positionY)
+{
+    return DEAD_SCAR_CRATE_POSITION.GetExactDist2d(positionX, positionY) < FELMYST_CRATE_CLEARANCE;
+}
+
+// The direction straight across a lane's threshold line toward its safe side, as a 1 yd step.
+bool TryGetFogSafeDirection(FogLane lane, float& directionX, float& directionY)
+{
+    if (lane == FogLane::None)
+        return false;
+
+    FogSafeThreshold const& threshold = FOG_SAFE_THRESHOLDS[static_cast<uint8>(lane)];
+    float const alongX = threshold.b.GetPositionX() - threshold.a.GetPositionX();
+    float const alongY = threshold.b.GetPositionY() - threshold.a.GetPositionY();
+    float const length = std::hypot(alongX, alongY);
+    directionX = (threshold.safeSideIsNorth ? -alongY : alongY) / length;
+    directionY = (threshold.safeSideIsNorth ? alongX : -alongX) / length;
     return true;
 }
 
-bool TryGetFelmystDemonicVaporAnchorDestination(
-    Player* bot, uint8 anchorIndex, std::vector<Unit*> const& hazards,
-    bool requireSafePath, bool requireSafeEndpoint, Position& destination)
+// Negative on the danger side. The line runs on past both its ends, so a position beyond an end
+// is still measured.
+float GetDistancePastFogThreshold(float positionX, float positionY, FogLane lane)
 {
-    if (anchorIndex >= FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size())
-        return false;
+    float directionX = 0.0f;
+    float directionY = 0.0f;
+    if (!TryGetFogSafeDirection(lane, directionX, directionY))
+        return std::numeric_limits<float>::lowest();
 
-    constexpr float minPlayerEndpointClearance = 8.0f;
-    constexpr float minHazardEndpointClearance = 12.0f;
-
-    float destinationX = FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex].position.GetPositionX();
-    float destinationY = FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex].position.GetPositionY();
-    float destinationZ = FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[anchorIndex].position.GetPositionZ();
-
-    if (!bot->GetMap()->CheckCollisionAndGetValidCoords(
-            bot, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
-            destinationX, destinationY, destinationZ, true))
-    {
-        return false;
-    }
-
-    float const minPlayerDistance =
-        GetFelmystMinDistanceToOtherPlayers(bot, destinationX, destinationY);
-    float const minHazardDistance =
-        GetFelmystMinDistanceToHazards(destinationX, destinationY, hazards);
-
-    if (requireSafeEndpoint &&
-        (minPlayerDistance < minPlayerEndpointClearance ||
-         minHazardDistance < minHazardEndpointClearance))
-    {
-        return false;
-    }
-
-    Position const candidate(destinationX, destinationY, destinationZ, bot->GetOrientation());
-    Position const origin(
-        bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->GetOrientation());
-    if (requireSafePath && !IsFelmystDemonicVaporPathSafe(bot, origin, candidate, hazards))
-        return false;
-
-    destination = candidate;
-    return true;
+    Position const& a = FOG_SAFE_THRESHOLDS[static_cast<uint8>(lane)].a;
+    return (positionX - a.GetPositionX()) * directionX +
+        (positionY - a.GetPositionY()) * directionY;
 }
 
-bool TryGetFelmystDemonicVaporStepDestination(
-    Player* bot, Position const& anchorDestination, Position& destination)
+FelmystEncounterState const* GetFelmystAirborneState(Unit* felmyst)
 {
-    constexpr float stepDistance = 10.0f;
-    float const distanceToAnchor = bot->GetExactDist2d(
-        anchorDestination.GetPositionX(), anchorDestination.GetPositionY());
-    if (distanceToAnchor <= stepDistance)
-    {
-        destination = anchorDestination;
-        return true;
-    }
+    if (!felmyst || !felmyst->IsFlying())
+        return nullptr;
 
-    float const directionX =
-        (anchorDestination.GetPositionX() - bot->GetPositionX()) / distanceToAnchor;
-    float const directionY =
-        (anchorDestination.GetPositionY() - bot->GetPositionY()) / distanceToAnchor;
+    return FindFelmystState(felmyst->GetInstanceId());
+}
 
-    float destinationX = bot->GetPositionX() + directionX * stepDistance;
-    float destinationY = bot->GetPositionY() + directionY * stepDistance;
-    float destinationZ = bot->GetMapWaterOrGroundLevel(
-        destinationX, destinationY, anchorDestination.GetPositionZ());
-
-    if (destinationZ <= INVALID_HEIGHT)
-        destinationZ = bot->GetPositionZ();
-
-    if (!bot->GetMap()->CheckCollisionAndGetValidCoords(
-            bot, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
-            destinationX, destinationY, destinationZ, true))
-    {
-        return false;
-    }
-
-    if (bot->GetExactDist2d(destinationX, destinationY) <= 0.01f)
-        return false;
-
-    destination = Position(destinationX, destinationY, destinationZ, bot->GetOrientation());
-
-    return true;
+bool IsPostThirdBreathWindowOpen(FogBreathState const& tracker)
+{
+    return tracker.completedBreathCount >= FOG_BREATHS_PER_AIR_PHASE &&
+        tracker.lastCompletedLane != FogLane::None &&
+        getMSTimeDiff(tracker.thirdBreathCompletedMs, getMSTime()) < FOG_THIRD_BREATH_WINDOW_MS;
 }
 
 } // end anonymous namespace
 
-Position const& GetFelmystMainTankGroundPosition(Player* bot)
+GuidVector FindFelmystDemonicVaporGuids(Player* player)
+{
+    return FindCreatureGuidsAround(
+        player, DEAD_SCAR_CENTER, DEMONIC_VAPOR_SEARCH_RADIUS,
+        { Id(SwpNpcs::NPC_DEMONIC_VAPOR), Id(SwpNpcs::NPC_DEMONIC_VAPOR_TRAIL) });
+}
+
+std::vector<Creature*> GetDemonicVaporHazards(Player* player)
+{
+    GuidVector const& guids = GetDemonicVapors(player);
+
+    std::vector<Creature*> hazards;
+    hazards.reserve(guids.size());
+
+    for (ObjectGuid const& guid : guids)
+    {
+        if (guid.GetEntry() == Id(SwpNpcs::NPC_DEMONIC_VAPOR))
+        {
+            Creature* beam = GetLivingCreature(player, guid);
+            if (beam && beam->GetSummonerGUID() != player->GetGUID())
+                hazards.push_back(beam);
+        }
+        else if (guid.GetEntry() == Id(SwpNpcs::NPC_DEMONIC_VAPOR_TRAIL))
+        {
+            if (Creature* trail = GetLivingCreature(player, guid))
+                hazards.push_back(trail);
+        }
+    }
+
+    return hazards;
+}
+
+// The beam chasing the player. The beam is only a visual, so bots find its target instead, the
+// invisible Demonic Vapor trigger NPC that the player summoned. It starts moving only after the
+// beam shows, so bots know no more than players do.
+Creature* GetFelmystOwnDemonicVapor(Player* player)
+{
+    for (ObjectGuid const& guid : GetDemonicVapors(player))
+    {
+        if (guid.GetEntry() != Id(SwpNpcs::NPC_DEMONIC_VAPOR))
+            continue;
+
+        Creature* beam = GetLivingCreature(player, guid);
+        if (beam && beam->GetSummonerGUID() == player->GetGUID())
+            return beam;
+    }
+
+    return nullptr;
+}
+
+bool IsNearFelmystDemonicVaporHazard(Player* player)
+{
+    return IsNearDemonicVaporHazard(
+        player->GetPositionX(), player->GetPositionY(), GetDemonicVaporHazards(player),
+        DEMONIC_VAPOR_CLEARANCE);
+}
+
+// Counts each Demonic Vapor trigger NPC as it is summoned, so the chased bot knows whether its beam
+// is the first or second of the phase. The first beam's target is kept too.
+void RecordFelmystDemonicVaporSummon(Player* target)
+{
+    if (!target)
+        return;
+
+    FelmystEncounterState& state = FelmystState(target->GetInstanceId());
+    ++state.demonicVaporCount;
+    if (state.demonicVaporCount == 1)
+        state.firstDemonicVaporTargetGuid = target->GetGUID();
+}
+
+// The tank position nearest Felmyst rather than nearest the tank, so whichever tank has aggro holds
+// her at the same position instead of moving her to another.
+Position const& GetFelmystActiveTankGroundPosition(Unit& felmyst)
 {
     Position const* bestPosition = &FELMYST_TANK_POSITIONS[0];
     float bestDistance = std::numeric_limits<float>::max();
 
     for (Position const& position : FELMYST_TANK_POSITIONS)
     {
-        float const distance = bot->GetExactDist2d(
-            position.GetPositionX(), position.GetPositionY());
+        float const distance = felmyst.GetExactDist2d(position);
         if (distance < bestDistance)
         {
             bestDistance = distance;
@@ -682,45 +411,30 @@ Position const& GetFelmystMainTankGroundPosition(Player* bot)
     return *bestPosition;
 }
 
-bool TryGetFelmystGroundStackPosition(
-    Player* bot, Unit* felmyst, FelmystGroundStack stack, Position& position)
+Position GetFelmystGroundStackPosition(Player* bot, Unit& felmyst, FelmystGroundStack stack)
 {
-    float destinationX = 0.0f;
-    float destinationY = 0.0f;
-
-    if (!TryGetFelmystGroundStackCenter(bot, felmyst, stack, destinationX, destinationY))
-        return false;
-
+    Position const center = GetGroundStackCenter(bot, felmyst, stack);
     float destinationZ = bot->GetMapWaterOrGroundLevel(
-        destinationX, destinationY, bot->GetPositionZ());
+        center.GetPositionX(), center.GetPositionY(), bot->GetPositionZ());
 
     if (destinationZ <= INVALID_HEIGHT)
         destinationZ = bot->GetPositionZ();
 
-    bot->GetMap()->CheckCollisionAndGetValidCoords(
-        bot, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
-        destinationX, destinationY, destinationZ, false);
-
-    position = Position{ destinationX, destinationY, destinationZ };
-    return true;
+    return Position(center.GetPositionX(), center.GetPositionY(), destinationZ);
 }
 
-FelmystGroundStack GetClosestFelmystGroundStack(Player* bot, Unit* felmyst, Unit* unit)
+FelmystGroundStack GetClosestFelmystGroundStack(Player* bot, Unit* felmyst, Player* reference)
 {
-    if (!unit || !felmyst)
+    if (!felmyst || !reference)
         return FelmystGroundStack::None;
 
     FelmystGroundStack bestStack = FelmystGroundStack::None;
     float bestDistance = std::numeric_limits<float>::max();
     for (FelmystGroundStack stack : {
-             FelmystGroundStack::Melee, FelmystGroundStack::Left, FelmystGroundStack::Right })
+             FelmystGroundStack::Back, FelmystGroundStack::Left, FelmystGroundStack::Right })
     {
-        float stackX = 0.0f;
-        float stackY = 0.0f;
-        if (!TryGetFelmystGroundStackCenter(bot, felmyst, stack, stackX, stackY))
-            continue;
-
-        float const stackDistance = unit->GetExactDist2d(stackX, stackY);
+        float const stackDistance =
+            reference->GetExactDist2d(GetGroundStackCenter(bot, *felmyst, stack));
         if (stackDistance < bestDistance)
         {
             bestDistance = stackDistance;
@@ -731,567 +445,607 @@ FelmystGroundStack GetClosestFelmystGroundStack(Player* bot, Unit* felmyst, Unit
     return bestStack;
 }
 
-float GetFelmystFrontAngle(Player* bot, Unit* felmyst)
+float GetFelmystFrontAngle(Player* bot, Unit& felmyst)
 {
-    Position const& defaultTankPosition = GetFelmystMainTankGroundPosition(bot);
-    float frontX = defaultTankPosition.GetPositionX();
-    float frontY = defaultTankPosition.GetPositionY();
-
+    Position const* front = &GetFelmystActiveTankGroundPosition(felmyst);
     Player* mainTank = GetGroupMainTank(bot);
-    if (mainTank && mainTank->IsAlive() && mainTank->GetMapId() == felmyst->GetMapId())
-    {
-        frontX = mainTank->GetPositionX();
-        frontY = mainTank->GetPositionY();
-    }
-    else if (Unit* victim = felmyst->GetVictim())
-    {
-        frontX = victim->GetPositionX();
-        frontY = victim->GetPositionY();
-    }
+    if (mainTank && mainTank->IsAlive() && felmyst.IsInMap(mainTank))
+        front = mainTank;
+    else if (Unit* victim = felmyst.GetVictim())
+        front = victim;
 
-    return std::atan2(frontY - felmyst->GetPositionY(), frontX - felmyst->GetPositionX());
-}
-
-void EnsureFelmystRangedAssignments(Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return;
-
-    auto& assignments = felmystEncounterStates[bot->GetInstanceId()].rangedAssignments;
-    std::vector<Player*> healers;
-    std::vector<Player*> rangedDamage;
-
-    assignments.clear();
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !PlayerbotAI::IsRanged(member))
-            continue;
-
-        if (PlayerbotAI::IsHeal(member))
-            healers.push_back(member);
-        else
-            rangedDamage.push_back(member);
-    }
-
-    auto const sortByGuid = [](std::vector<Player*>& members)
-    {
-        std::sort(members.begin(), members.end(),
-            [](Player* left, Player* right) { return left->GetGUID() < right->GetGUID(); });
-    };
-
-    sortByGuid(healers);
-    sortByGuid(rangedDamage);
-
-    for (uint32 index = 0; index < healers.size(); ++index)
-    {
-        const FelmystGroundStack stack = static_cast<FelmystGroundStack>(index % 3);
-        assignments[healers[index]->GetGUID()] = static_cast<uint8>(stack);
-    }
-
-    for (uint32 index = 0; index < rangedDamage.size(); ++index)
-    {
-        const FelmystGroundStack stack =
-            index % 2 == 0 ? FelmystGroundStack::Left : FelmystGroundStack::Right;
-        assignments[rangedDamage[index]->GetGUID()] = static_cast<uint8>(stack);
-    }
+    return felmyst.GetAbsoluteAngle(front);
 }
 
 bool TryGetFelmystRangedPosition(Player* bot, Unit* felmyst, Position& position)
 {
-    if (!felmyst)
+    if (!felmyst || bot->GetMapId() != SWP_MAP_ID || !PlayerbotAI::IsRanged(bot))
         return false;
 
-    EnsureFelmystRangedAssignments(bot);
-
-    auto const instanceItr = felmystEncounterStates.find(bot->GetInstanceId());
-    if (instanceItr == felmystEncounterStates.end())
+    Group* group = bot->GetGroup();
+    if (!group)
         return false;
 
-    auto const assignmentItr = instanceItr->second.rangedAssignments.find(bot->GetGUID());
-    if (assignmentItr == instanceItr->second.rangedAssignments.end())
-        return false;
+    bool const botIsHealer = PlayerbotAI::IsHeal(bot);
+    ObjectGuid const botGuid = bot->GetGUID();
+    uint32 stackIndex = 0;
 
-    return TryGetFelmystGroundStackPosition(
-        bot, felmyst, static_cast<FelmystGroundStack>(assignmentItr->second), position);
-}
-
-Creature* GetFelmystDemonicVaporSummonedByBot(Player* bot)
-{
-    constexpr float searchRadius = 50.0f;
-    std::list<Creature*> vapors;
-    bot->GetCreatureListWithEntryInGrid(
-        vapors, static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR), searchRadius);
-
-    for (Creature* creature : vapors)
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
-        if (creature && creature->IsAlive() &&
-            creature->GetSummonerGUID() == bot->GetGUID())
+        Player* member = ref->GetSource();
+        if (!member || !bot->IsInMap(member) || !GET_PLAYERBOT_AI(member) ||
+            !PlayerbotAI::IsRanged(member))
         {
-            return creature;
+            continue;
         }
+
+        if (PlayerbotAI::IsHeal(member) == botIsHealer && member->GetGUID() < botGuid)
+            ++stackIndex;
     }
 
-    return nullptr;
+    // Healers spread across all three stacks for healing coverage (the back stack can reach all
+    // three with heals). Ranged DPS alternates between the sides only, leaving the back for melee.
+    FelmystGroundStack const stack = botIsHealer ?
+        static_cast<FelmystGroundStack>(stackIndex % 3) :
+        (stackIndex % 2 == 0 ? FelmystGroundStack::Left : FelmystGroundStack::Right);
+
+    position = GetFelmystGroundStackPosition(bot, *felmyst, stack);
+    return true;
 }
 
-bool IsFelmystDemonicVaporHeadNearBot(Player* bot)
+bool ShouldPositionInFelmystGroundStack(Player* bot, Unit* felmyst)
 {
-    constexpr float kiteDistanceThreshold = 15.0f;
-    Creature* vapor = GetFelmystDemonicVaporSummonedByBot(bot);
-    return vapor && bot->GetDistance2d(vapor) <= kiteDistanceThreshold;
-}
-
-bool TryGetFelmystLandingDestination(Unit* felmyst, Position& destination)
-{
-    if (!TryGetFelmystMovementDestination(felmyst, destination))
+    // Felmyst casts at most one Encapsulate per ground phase. After it, bots do not return to their
+    // stacks as it is no longer necessary.
+    if (!felmyst || felmyst->IsFlying() || DidEncapsulateOccurThisGroundPhase(bot))
         return false;
 
-    return IsNearFelmystLandingPosition(destination);
+    // Felmyst's victim needs to stay put so she does not move, and the main tank has no stack
+    // position because it should either be the victim or trying to get aggro.
+    if (felmyst->GetVictim() == bot ||
+        (PlayerbotAI::IsTank(bot) && PlayerbotAI::IsMainTank(bot)))
+    {
+        return false;
+    }
+
+    // On initial landing, let a tank get aggro before assuming positions.
+    if (felmyst->GetHealthPct() > BOSS_ENGAGED_HEALTH_PCT)
+    {
+        Unit* victim = felmyst->GetVictim();
+        Player* victimPlayer = victim ? victim->ToPlayer() : nullptr;
+        if (!victimPlayer || !PlayerbotAI::IsTank(victimPlayer))
+            return false;
+    }
+
+    return !GetFelmystEncapsulateTarget(bot);
 }
 
-bool TryGetFelmystPostThirdPassWindow(Unit* felmyst, FelmystFogLane& lane)
+bool IsFelmystLanding(Unit* felmyst)
 {
-    lane = FelmystFogLane::None;
+    Position destination;
+    if (!TryGetFlightDestination(felmyst, destination))
+        return false;
 
+    float const rightDistance = destination.GetExactDist2d(FELMYST_RIGHT_LANDING_POSITION);
+    float const leftDistance = destination.GetExactDist2d(FELMYST_LEFT_LANDING_POSITION);
+    return rightDistance <= FELMYST_LOCATION_MATCH_DISTANCE ||
+        leftDistance <= FELMYST_LOCATION_MATCH_DISTANCE;
+}
+
+void AdvanceFelmystEncounterState(Unit* felmyst)
+{
+    if (!felmyst)
+        return;
+
+    FelmystEncounterState& state = FelmystState(felmyst->GetInstanceId());
+    bool const flying = felmyst->IsFlying();
+
+    // The pull, where Felmyst is seen flying before ever being seen on the ground, isn't a takeoff.
+    if (state.lastSeenFlightState == FelmystFlightState::Flying && !flying)
+    {
+        state.touchdownMs = getMSTime();
+        ClearFelmystAirPhaseState(state);
+    }
+    else if (state.lastSeenFlightState == FelmystFlightState::Grounded && flying)
+    {
+        state.airPhaseEnd = GetNearestFelmystAirEnd(felmyst);
+        state.touchdownMs.reset();
+        state.takeoffMs = getMSTime();
+        state.encapsulateOccurredThisGroundPhase = false;
+    }
+
+    state.lastSeenFlightState = flying ? FelmystFlightState::Flying : FelmystFlightState::Grounded;
+
+    if (!flying)
+        return;
+
+    AdvanceFelmystFogBreathTracker(felmyst, state.fogBreath);
+    AdvanceFelmystFogTracker(felmyst, state);
+}
+
+FelmystAirEnd GetNearestFelmystAirEnd(Unit* felmyst)
+{
+    if (!felmyst)
+        return FelmystAirEnd::None;
+
+    return felmyst->GetExactDist2d(FELMYST_WEST_GROUP_POSITIONS[0]) <
+        felmyst->GetExactDist2d(FELMYST_EAST_GROUP_POSITIONS[0]) ?
+        FelmystAirEnd::West : FelmystAirEnd::East;
+}
+
+Position const& GetFelmystGroupPosition(FelmystAirEnd end, uint8 demonicVaporCount)
+{
+    auto const& positions = end == FelmystAirEnd::West ?
+        FELMYST_WEST_GROUP_POSITIONS : FELMYST_EAST_GROUP_POSITIONS;
+
+    return positions[std::min<size_t>(demonicVaporCount, positions.size() - 1)];
+}
+
+std::vector<Position> const& GetFelmystDemonicVaporRoute(FelmystAirEnd end, uint8 demonicVaporCount)
+{
+    bool const second = demonicVaporCount == 2;
+    if (end == FelmystAirEnd::West)
+        return second ? FELMYST_WEST_SECOND_VAPOR_ROUTE : FELMYST_WEST_FIRST_VAPOR_ROUTE;
+
+    return second ? FELMYST_EAST_SECOND_VAPOR_ROUTE : FELMYST_EAST_FIRST_VAPOR_ROUTE;
+}
+
+// Where the raid gathers: in the air phase, G0, G1, or G2 at the end chosen at takeoff; on the
+// ground, for the early move, G0 at the end nearer Felmyst.
+bool TryGetFelmystAirGroupPosition(Unit* felmyst, Position& position)
+{
     if (!felmyst)
         return false;
 
-    uint32 const instanceId = felmyst->GetInstanceId();
     if (!felmyst->IsFlying())
     {
-        felmystEncounterStates[instanceId].fogPass = FelmystFogPassState{};
-        return false;
-    }
-
-    Position landingDestination;
-    if (TryGetFelmystLandingDestination(felmyst, landingDestination))
-    {
-        felmystEncounterStates[instanceId].fogPass = FelmystFogPassState{};
-        return false;
-    }
-
-    FelmystFogPassState& tracker = felmystEncounterStates[instanceId].fogPass;
-    uint32 const now = getMSTime();
-    constexpr uint32 thirdPassWindowMs = 10000;
-
-    const FelmystFogLocation currentLocation = GetFelmystCurrentFogLocation(felmyst);
-    const FelmystFogLane currentLane = GetFelmystFogLaneFromLocation(currentLocation);
-    const FelmystFogLocation destinationLocation = GetFelmystDestinationFogLocation(felmyst);
-    const FelmystFogLane destinationLane = GetFelmystFogLaneFromLocation(destinationLocation);
-    const FelmystFogLocation previousDestinationLocation = tracker.lastDestinationLocation;
-    const FelmystFogLane previousDestinationLane = GetFelmystFogLaneFromLocation(
-        previousDestinationLocation);
-
-    bool const isSweeping = felmyst->HasAura(
-        static_cast<uint32>(SwpSpells::SPELL_FELMYST_SPEED_BURST));
-
-    if (isSweeping)
-    {
-        const FelmystFogLane sweepLane =
-            destinationLane != FelmystFogLane::None ? destinationLane : currentLane;
-        if (sweepLane != FelmystFogLane::None)
-            tracker.armedSweepLane = sweepLane;
-    }
-
-    if (destinationLocation != FelmystFogLocation::None &&
-        destinationLocation != previousDestinationLocation)
-    {
-        if (tracker.armedSweepLane != FelmystFogLane::None &&
-            previousDestinationLane == tracker.armedSweepLane &&
-            IsFelmystFogSideLocation(destinationLocation))
-        {
-            ++tracker.completedPassCount;
-            tracker.lastCompletedLane = tracker.armedSweepLane;
-            tracker.armedSweepLane = FelmystFogLane::None;
-            if (tracker.completedPassCount >= 3)
-                tracker.thirdPassWindowExpireMs = now + thirdPassWindowMs;
-        }
-
-        tracker.lastDestinationLocation = destinationLocation;
-    }
-
-    if (tracker.completedPassCount >= 3 && tracker.thirdPassWindowExpireMs > now &&
-        tracker.lastCompletedLane != FelmystFogLane::None)
-    {
-        lane = tracker.lastCompletedLane;
+        position = GetFelmystGroupPosition(GetNearestFelmystAirEnd(felmyst), 0);
         return true;
     }
 
+    FelmystEncounterState const* state = FindFelmystState(felmyst->GetInstanceId());
+    if (!state || state->airPhaseEnd == FelmystAirEnd::None)
+        return false;
+
+    position = GetFelmystGroupPosition(state->airPhaseEnd, state->demonicVaporCount);
+    return true;
+}
+
+// From takeoff until Felmyst first heads for a lane's start, for every bot not chased by a beam.
+bool IsFelmystAirGroupMoveActive(Player* player, Unit* felmyst)
+{
+    if (!felmyst)
+        return false;
+
+    FelmystEncounterState const* state = FindFelmystState(felmyst->GetInstanceId());
+    return state && state->airPhaseEnd != FelmystAirEnd::None && !state->laneReadThisPhase &&
+        !GetFelmystOwnDemonicVapor(player);
+}
+
+bool IsFelmystEarlyMoveDue(Player* player, Unit* felmyst)
+{
+    if (!felmyst || felmyst->IsFlying())
+        return false;
+
+    FelmystEncounterState const* state = FindFelmystState(felmyst->GetInstanceId());
+    if (!state || !state->touchdownMs)
+        return false;
+
+    Position const& groupPosition = GetFelmystGroupPosition(GetNearestFelmystAirEnd(felmyst), 0);
+    float const excessDistance =
+        player->GetExactDist2d(groupPosition) - FELMYST_EARLY_MOVE_FREE_DISTANCE;
+
+    if (excessDistance <= 0.0f)
+        return false;
+
+    uint32 const leadMs =
+        static_cast<uint32>(excessDistance / FELMYST_EARLY_MOVE_SPEED * IN_MILLISECONDS);
+
+    return GetMSTimeDiffToNow(*state->touchdownMs) + leadMs >= FELMYST_GROUND_PHASE_DURATION_MS;
+}
+
+// A step toward the destination, or else 30°, 60°, or 90° to either side of it. A step that would
+// end near the crate is never taken; one that would end near a trail or beam, or inside
+// refusedLane, is refused. CrossingOnly: no step was allowed, but the direct one is walkable and
+// only refused, so a caller may take it anyway. Blocked: not even that.
+FelmystAirStep TryGetFelmystAirStep(
+    Player* bot, Position const& destination, std::vector<Creature*> const& hazards,
+    float hazardClearance, FogLane refusedLane, float& stepX, float& stepY)
+{
+    float const botX = bot->GetPositionX();
+    float const botY = bot->GetPositionY();
+    float const stepDistance = std::min(PATH_STEP_DISTANCE, bot->GetExactDist2d(destination));
+    float const directAngle = bot->GetAbsoluteAngle(&destination);
+
+    auto const isRefused = [&](float x, float y)
+    {
+        if (refusedLane != FogLane::None && !IsFelmystClearOfFogLane(x, y, refusedLane))
+            return true;
+
+        return IsNearDemonicVaporHazard(x, y, hazards, hazardClearance);
+    };
+
+    auto const canStep = [&](float x, float y)
+    {
+        float stepZ = 0.0f;
+        return CanTakeStepTowards(bot, x, y, stepDistance, stepX, stepY, stepZ) &&
+            !IsNearFelmystCrate(stepX, stepY);
+    };
+
+    constexpr float headingStep = static_cast<float>(M_PI) / 6.0f;
+    constexpr std::array headingOffsets = { 0, 1, -1, 2, -2, 3, -3 };
+    bool directStepRefused = false;
+
+    for (int const offset : headingOffsets)
+    {
+        float const angle = directAngle + offset * headingStep;
+        float const x = botX + std::cos(angle) * stepDistance;
+        float const y = botY + std::sin(angle) * stepDistance;
+
+        if (IsNearFelmystCrate(x, y))
+            continue;
+
+        if (isRefused(x, y))
+        {
+            directStepRefused |= offset == 0;
+            continue;
+        }
+
+        if (canStep(x, y) && !isRefused(stepX, stepY))
+            return FelmystAirStep::Step;
+    }
+
+    if (directStepRefused &&
+        canStep(botX + std::cos(directAngle) * stepDistance,
+            botY + std::sin(directAngle) * stepDistance))
+    {
+        return FelmystAirStep::CrossingOnly;
+    }
+
+    return FelmystAirStep::Blocked;
+}
+
+// The nearest point clear of every trail, other player's beam, and the crate, in eight directions
+// out to FELMYST_VAPOR_AVOIDANCE_SEARCH_RADIUS, that the bot can reach in a straight line.
+bool TryGetFelmystVaporAvoidancePosition(
+    Player* bot, std::vector<Creature*> const& hazards, Position& destination)
+{
+    constexpr uint8 directionCount = 8;
+    constexpr float directionStep = 2.0f * static_cast<float>(M_PI) / directionCount;
+    constexpr float ringStep = 1.0f;
+    constexpr uint8 ringCount =
+        static_cast<uint8>(FELMYST_VAPOR_AVOIDANCE_SEARCH_RADIUS / ringStep);
+
+    auto const isClear = [&hazards](float x, float y)
+    {
+        return !IsNearFelmystCrate(x, y) &&
+            !IsNearDemonicVaporHazard(x, y, hazards, DEMONIC_VAPOR_CLEARANCE);
+    };
+
+    float const botX = bot->GetPositionX();
+    float const botY = bot->GetPositionY();
+
+    for (uint8 ring = 1; ring <= ringCount; ++ring)
+    {
+        float const distance = ring * ringStep;
+        for (uint8 direction = 0; direction < directionCount; ++direction)
+        {
+            float const angle = direction * directionStep;
+            float const x = botX + std::cos(angle) * distance;
+            float const y = botY + std::sin(angle) * distance;
+            if (!isClear(x, y))
+                continue;
+
+            float stepX = 0.0f;
+            float stepY = 0.0f;
+            float stepZ = 0.0f;
+            if (!CanTakeStepTowards(bot, x, y, distance, stepX, stepY, stepZ) ||
+                !isClear(stepX, stepY))
+            {
+                continue;
+            }
+
+            destination = Position(stepX, stepY, bot->GetPositionZ());
+            return true;
+        }
+    }
+
     return false;
+}
+
+bool IsFelmystClearOfFogLane(float positionX, float positionY, FogLane lane)
+{
+    return GetDistancePastFogThreshold(positionX, positionY, lane) >= FOG_CLEAR_PAST_THRESHOLD;
+}
+
+// The nearest point FOG_STOP_PAST_THRESHOLD past the lane's threshold line.
+Position GetFelmystFogStopPosition(Player* bot, FogLane lane)
+{
+    float directionX = 0.0f;
+    float directionY = 0.0f;
+    if (!TryGetFogSafeDirection(lane, directionX, directionY))
+        return bot->GetPosition();
+
+    float const shortfall = FOG_STOP_PAST_THRESHOLD -
+        GetDistancePastFogThreshold(bot->GetPositionX(), bot->GetPositionY(), lane);
+
+    return Position(
+        bot->GetPositionX() + directionX * shortfall, bot->GetPositionY() + directionY * shortfall,
+        bot->GetPositionZ());
+}
+
+FogLane GetFelmystPostThirdBreathLane(Unit* felmyst)
+{
+    FelmystEncounterState const* state = GetFelmystAirborneState(felmyst);
+    return state && IsPostThirdBreathWindowOpen(state->fogBreath) ?
+        state->fogBreath.lastCompletedLane : FogLane::None;
+}
+
+// The lane of the coming or current breath, if the player is not yet clear of it; otherwise None.
+FogLane GetFelmystFogLaneToClear(Player* player, Unit* felmyst)
+{
+    FelmystEncounterState const* state = GetFelmystAirborneState(felmyst);
+    if (!state)
+        return FogLane::None;
+
+    FogOfCorruptionState const& fog = state->fogOfCorruption;
+    if (fog.phase == FogPhase::None || fog.phase == FogPhase::Recovery ||
+        fog.lane == FogLane::None ||
+        getMSTimeDiff(fog.phaseStartMs, getMSTime()) >= fog.phaseGraceMs ||
+        IsFelmystClearOfFogLane(player->GetPositionX(), player->GetPositionY(), fog.lane))
+    {
+        return FogLane::None;
+    }
+
+    return fog.lane;
+}
+
+bool IsFelmystFogMovementSuppressed(Unit* felmyst)
+{
+    FelmystEncounterState const* state = GetFelmystAirborneState(felmyst);
+    if (!state)
+        return false;
+
+    return state->fogOfCorruption.phase != FogPhase::None ||
+        IsPostThirdBreathWindowOpen(state->fogBreath);
 }
 
 bool IsFelmystAirPhaseTargetSuppressed(Unit* felmyst)
 {
+    FelmystEncounterState const* state = GetFelmystAirborneState(felmyst);
+    return state && state->takeoffMs && !IsFelmystLanding(felmyst);
+}
+
+// From takeoff until she leaves for the side point.
+bool IsFelmystOverTakeoffPoint(Unit* felmyst)
+{
     if (!felmyst || !felmyst->IsFlying())
         return false;
 
-    // The HP threshold is to preserve melee targeting during the initial airborne pull
-    if (felmyst->GetHealthPct() > 90.0f)
-        return false;
-
-    Position destination;
-    if (!TryGetFelmystMovementDestination(felmyst, destination))
-        return true;
-
-    return !IsNearFelmystLandingPosition(destination);
+    FelmystEncounterState const* state = FindFelmystState(felmyst->GetInstanceId());
+    return state && state->takeoffMs &&
+        GetMSTimeDiffToNow(*state->takeoffMs) < FELMYST_TAKEOFF_HOVER_END_MS;
 }
 
-void ClearFelmystDemonicVaporKiteState(Player* bot)
+// In the air phase, Felmyst can't drop below 1 HP, so damage beyond that is wasted until she lands.
+bool IsFelmystTakeoffFocusActive(Unit* felmyst)
 {
-    uint32 const instanceId = bot->GetInstanceId();
-    ObjectGuid const guid = bot->GetGUID();
-
-    auto const stateItr = felmystEncounterStates.find(instanceId);
-    if (stateItr != felmystEncounterStates.end())
-        stateItr->second.demonicVaporRegionIndices.erase(guid);
-
-    ResetFelmystDemonicVaporFlightStateIfGrounded(bot);
+    return felmyst && felmyst->GetHealth() > 1 && IsFelmystOverTakeoffPoint(felmyst);
 }
 
-bool TryGetFelmystDemonicVaporKiteDestination(Player* bot, Position& destination)
+bool IsFelmystDpsCooldownWindowOpen(Player* bot, Unit* felmyst)
 {
-    uint32 const instanceId = bot->GetInstanceId();
-    ObjectGuid const guid = bot->GetGUID();
-
-    ResetFelmystDemonicVaporFlightStateIfGrounded(bot);
-
-    if (!IsFelmystDemonicVaporHeadNearBot(bot))
-    {
-        ClearFelmystDemonicVaporKiteState(bot);
+    if (!felmyst || felmyst->IsFlying())
         return false;
-    }
 
-    auto& regionIndices = felmystEncounterStates[instanceId].demonicVaporRegionIndices;
-    uint8& usedRegionMask = felmystEncounterStates[instanceId].demonicVaporUsedRegionMask;
-    auto const regionItr = regionIndices.find(guid);
-    std::vector<uint8> preferredAnchors;
+    FelmystEncounterState const* state = FindFelmystState(felmyst->GetInstanceId());
+    if (!state || !state->touchdownMs)
+        return false;
 
-    if (regionItr != regionIndices.end() &&
-        regionItr->second < FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size())
+    uint32 const sinceTouchdownMs = GetMSTimeDiffToNow(*state->touchdownMs);
+    if (sinceTouchdownMs < FELMYST_DPS_COOLDOWN_START_MS)
+        return false;
+
+    return !PlayerbotAI::IsMelee(bot) || sinceTouchdownMs < FELMYST_MELEE_DPS_COOLDOWN_END_MS;
+}
+
+bool TryGetFelmystLandingApproachDestination(
+    Player* bot, FogLane lastCompletedLane, Unit* felmyst, Position& destination)
+{
+    float directionX = 0.0f;
+    float directionY = 0.0f;
+    if (!felmyst || !TryGetFogSafeDirection(lastCompletedLane, directionX, directionY))
+        return false;
+
+    FogSafeThreshold const& threshold = FOG_SAFE_THRESHOLDS[static_cast<uint8>(lastCompletedLane)];
+    float const length = threshold.a.GetExactDist2d(threshold.b);
+    float const alongX = (threshold.b.GetPositionX() - threshold.a.GetPositionX()) / length;
+    float const alongY = (threshold.b.GetPositionY() - threshold.a.GetPositionY()) / length;
+    Position const projection = ClosestPointOnSegment(*felmyst, threshold.a, threshold.b);
+    float const projectionAlong = threshold.a.GetExactDist2d(projection);
+    std::vector<Creature*> const hazards = GetDemonicVaporHazards(bot);
+
+    constexpr float maxClearance = 30.0f;
+    constexpr float clearanceStep = 3.0f;
+    constexpr float maxLateralOffset = 20.0f;
+    constexpr float lateralStep = 5.0f;
+    constexpr uint32 clearanceStepCount =
+        static_cast<uint32>((maxClearance - FOG_STOP_PAST_THRESHOLD) / clearanceStep);
+    constexpr uint32 lateralStepCount =
+        static_cast<uint32>(2.0f * maxLateralOffset / lateralStep);
+
+    float bestDistance = std::numeric_limits<float>::max();
+    float bestX = 0.0f;
+    float bestY = 0.0f;
+
+    for (uint32 clearanceIndex = 0; clearanceIndex <= clearanceStepCount; ++clearanceIndex)
     {
-        PushUniqueFelmystDemonicVaporAnchor(preferredAnchors, regionItr->second);
-        AppendFelmystDemonicVaporAnchorsForSide(
-            preferredAnchors,
-            FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[regionItr->second].lane,
-            FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[regionItr->second].sideMask);
-    }
-    else
-    {
-        const FelmystFogLane preferredLane = GetNearestFelmystDemonicVaporLane(bot);
-        uint8 const allowedSides = GetFelmystDemonicVaporAllowedSides(bot);
-        uint8 preferredSide = SelectPreferredFelmystDemonicVaporSide(
-            bot, preferredLane, allowedSides);
+        float const clearance =
+            FOG_STOP_PAST_THRESHOLD + static_cast<float>(clearanceIndex) * clearanceStep;
 
-        auto const firstRegionStateItr = felmystEncounterStates.find(instanceId);
-        if (allowedSides == (FELMYST_DEMONIC_VAPOR_LEFT_SIDE | FELMYST_DEMONIC_VAPOR_RIGHT_SIDE) &&
-            firstRegionStateItr != felmystEncounterStates.end() &&
-            firstRegionStateItr->second.demonicVaporFirstRegionIndex <
-            FELMYST_DEMONIC_VAPOR_KITE_ANCHORS.size())
+        for (uint32 lateralIndex = 0; lateralIndex <= lateralStepCount; ++lateralIndex)
         {
-            uint8 const firstAnchorIndex =
-                firstRegionStateItr->second.demonicVaporFirstRegionIndex;
-            preferredSide = FlipFelmystVaporSide(
-                FELMYST_DEMONIC_VAPOR_KITE_ANCHORS[firstAnchorIndex].sideMask);
-        }
+            float const lateral =
+                -maxLateralOffset + static_cast<float>(lateralIndex) * lateralStep;
 
-        AppendFelmystDemonicVaporAnchorsForSide(preferredAnchors, preferredLane, preferredSide);
+            float const along = projectionAlong + lateral;
+            if (along < 0.0f || along > length)
+                continue;
 
-        uint8 const alternateSide = FlipFelmystVaporSide(preferredSide);
-        if (allowedSides & alternateSide)
-            AppendFelmystDemonicVaporAnchorsForSide(preferredAnchors, preferredLane, alternateSide);
-    }
-
-    std::vector<Unit*> const hazards = GetFelmystDemonicVaporHazards(bot);
-    auto const tryAnchors = [&](bool requireSafePath, bool requireSafeEndpoint)
-    {
-        for (uint8 anchorIndex : preferredAnchors)
-        {
-            if (regionItr == regionIndices.end() &&
-                (usedRegionMask & GetFelmystDemonicVaporAnchorMask(anchorIndex)) != 0)
+            float const x = projection.GetPositionX() + directionX * clearance + alongX * lateral;
+            float const y = projection.GetPositionY() + directionY * clearance + alongY * lateral;
+            float const distance = felmyst->GetExactDist2d(x, y);
+            if (distance >= bestDistance ||
+                IsNearDemonicVaporHazard(x, y, hazards, FOG_DESTINATION_VAPOR_CLEARANCE))
             {
                 continue;
             }
 
-            Position anchorDestination;
-            if (!TryGetFelmystDemonicVaporAnchorDestination(
-                    bot, anchorIndex, hazards, requireSafePath,
-                    requireSafeEndpoint, anchorDestination))
-            {
-                continue;
-            }
-
-            if (!TryGetFelmystDemonicVaporStepDestination(bot, anchorDestination, destination))
-                continue;
-
-            regionIndices[guid] = anchorIndex;
-            usedRegionMask |= GetFelmystDemonicVaporAnchorMask(anchorIndex);
-            felmystEncounterStates[instanceId].demonicVaporFirstRegionIndex = anchorIndex;
-            return true;
+            bestDistance = distance;
+            bestX = x;
+            bestY = y;
         }
+    }
 
+    if (bestDistance == std::numeric_limits<float>::max())
         return false;
-    };
 
-    return tryAnchors(true, true) || tryAnchors(false, true) || tryAnchors(false, false);
+    float z = bot->GetMapWaterOrGroundLevel(bestX, bestY, bot->GetPositionZ());
+    if (z <= INVALID_HEIGHT)
+        z = bot->GetPositionZ();
+
+    destination = Position(bestX, bestY, z);
+    return true;
 }
 
-bool TryGetFelmystFogOfCorruptionStageState(Unit* felmyst, FelmystFogOfCorruptionState& state)
+bool IsFelmystLandingHoldWindowActive(Player* bot)
 {
-    state = FelmystFogOfCorruptionState();
-    uint32 const now = getMSTime();
-    constexpr uint32 fogRecoveryGraceMs = 2500;
+    FelmystEncounterState const* state = FindFelmystState(bot->GetInstanceId());
+    return state && state->landingDpsWaitStartMs;
+}
 
+bool IsFelmystLandingDpsHoldActive(Player* bot)
+{
+    return IsFelmystLandingHoldWindowActive(bot) &&
+        (!PlayerbotAI::IsTank(bot) || !PlayerbotAI::IsMainTank(bot));
+}
+
+// Pets are held while Felmyst flies, so they don't run through vapor trails, and through the
+// landing hold window. Held pets don't fight the Unyielding Dead either.
+bool IsFelmystPetHoldActive(Player* bot)
+{
+    Unit* felmyst = GetSwpBoss(bot, SwpBosses::DATA_FELMYST);
     if (!felmyst)
         return false;
 
-    uint32 const instanceId = felmyst->GetInstanceId();
+    if (IsFelmystLandingHoldWindowActive(bot))
+        return true;
+
     if (!felmyst->IsFlying())
-    {
-        ResetFelmystDemonicVaporFlightState(instanceId);
-        felmystEncounterStates[instanceId].fogPass = FelmystFogPassState{};
-        felmystEncounterStates[instanceId].fogOfCorruption = FelmystFogOfCorruptionState{};
         return false;
-    }
 
-    FelmystFogLane ignoredPostThirdPassLane = FelmystFogLane::None;
-    TryGetFelmystPostThirdPassWindow(felmyst, ignoredPostThirdPassLane);
+    // Imps and water elementals reach Felmyst without moving, so they keep attacking her over the
+    // takeoff point.
+    Pet* pet = bot->GetPet();
+    bool const isRangedPet = pet &&
+        (pet->GetEntry() == Id(SwpNpcs::NPC_IMP) ||
+         pet->GetEntry() == Id(SwpNpcs::NPC_WATER_ELEMENTAL) ||
+         pet->GetEntry() == Id(SwpNpcs::NPC_WATER_ELEMENTAL_PERM));
 
-    FelmystFogOfCorruptionState& tracker = felmystEncounterStates[instanceId].fogOfCorruption;
-    bool const hasTracker = tracker.phase != FelmystFogPhase::None;
-
-    const FelmystFogLocation currentLocation = GetFelmystCurrentFogLocation(felmyst);
-    const FelmystFogLocation destinationLocation = GetFelmystDestinationFogLocation(felmyst);
-    const FelmystFogLane currentLane = GetFelmystFogLaneFromLocation(currentLocation);
-
-    bool const isSweeping = felmyst->HasAura(
-        static_cast<uint32>(SwpSpells::SPELL_FELMYST_SPEED_BURST));
-
-    if (currentLane != FelmystFogLane::None)
-    {
-        constexpr uint32 fogWindupGraceMs = 7000;
-        tracker.lane = currentLane;
-        tracker.phase = FelmystFogPhase::Windup;
-        tracker.expireMs = now + fogWindupGraceMs;
-        state = tracker;
-        return true;
-    }
-
-    if (isSweeping)
-    {
-        if (tracker.lane == FelmystFogLane::None)
-            return false;
-
-        tracker.phase = FelmystFogPhase::Sweep;
-        tracker.expireMs = now + fogRecoveryGraceMs;
-        state = tracker;
-        return true;
-    }
-
-    if (hasTracker && tracker.expireMs > now && tracker.lane != FelmystFogLane::None &&
-        tracker.phase == FelmystFogPhase::Windup &&
-        !IsFelmystFogSideLocation(currentLocation) &&
-        !IsFelmystFogSideLocation(destinationLocation))
-    {
-        state = tracker;
-        return true;
-    }
-
-    if (hasTracker && tracker.expireMs > now && tracker.lane != FelmystFogLane::None &&
-        (tracker.phase == FelmystFogPhase::Sweep ||
-         tracker.phase == FelmystFogPhase::Recovery ||
-         IsFelmystFogSideLocation(currentLocation) ||
-         IsFelmystFogSideLocation(destinationLocation)))
-    {
-        tracker.phase = FelmystFogPhase::Recovery;
-        state = tracker;
-        return true;
-    }
-
-    felmystEncounterStates[instanceId].fogOfCorruption = FelmystFogOfCorruptionState{};
-    return false;
+    return !isRangedPet || !IsFelmystTakeoffFocusActive(felmyst);
 }
 
-bool TryGetActiveFelmystFogOfCorruptionState(
-    Player* bot, Unit* felmyst, FelmystFogOfCorruptionState& state)
-{
-    if (!TryGetFelmystFogOfCorruptionStageState(felmyst, state))
-        return false;
-
-    if (state.phase == FelmystFogPhase::Recovery)
-        return false;
-
-    float safeSpotDistance = std::numeric_limits<float>::max();
-    if (IsNearFelmystFogSafeSpot(bot, state.lane, safeSpotDistance))
-        return false;
-
-    return state.lane != FelmystFogLane::None;
-}
-
-bool TryGetFelmystFogSafeDestinations(
-    Player* bot, FelmystFogLane dangerLane, std::array<Position, 3>& destinations,
-    uint8& destinationCount)
-{
-    destinationCount = 0;
-    if (dangerLane == FelmystFogLane::None)
-        return false;
-
-    uint8 const laneIndex = static_cast<uint8>(dangerLane);
-    if (laneIndex >= FELMYST_FOG_SAFE_SPOTS.size())
-        return false;
-
-    auto const& safeSpots = FELMYST_FOG_SAFE_SPOTS[laneIndex];
-    std::array<uint8, 3> candidateOrder = { 0, 1, 2 };
-    std::list<Creature*> vaporHazards;
-    auto const addVaporHazards = [&](uint32 entry)
-    {
-        constexpr float searchRadius = 150.0f;
-        std::list<Creature*> creatures;
-        bot->GetCreatureListWithEntryInGrid(creatures, entry, searchRadius);
-        for (Creature* creature : creatures)
-        {
-            if (creature && creature->IsAlive())
-                vaporHazards.push_back(creature);
-        }
-    };
-
-    addVaporHazards(static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR));
-    addVaporHazards(static_cast<uint32>(SwpNpcs::NPC_DEMONIC_VAPOR_TRAIL));
-
-    auto const isSafeSpotBlockedByVapor = [&](Position const& safeSpot)
-    {
-        constexpr float safeDistanceFromVapor = 10.0f;
-        for (Creature* hazard : vaporHazards)
-        {
-            if (!hazard)
-                continue;
-
-            if (hazard->GetExactDist2d(
-                    safeSpot.GetPositionX(), safeSpot.GetPositionY()) < safeDistanceFromVapor)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    };
-
-    std::sort(candidateOrder.begin(), candidateOrder.end(),
-        [&](uint8 leftIndex, uint8 rightIndex)
-        {
-            Position const& left = safeSpots[leftIndex];
-            Position const& right = safeSpots[rightIndex];
-            return bot->GetExactDist2d(left.GetPositionX(), left.GetPositionY()) <
-                   bot->GetExactDist2d(right.GetPositionX(), right.GetPositionY());
-        });
-
-    for (uint8 candidateIndex : candidateOrder)
-    {
-        Position const& safeSpot = safeSpots[candidateIndex];
-        if (isSafeSpotBlockedByVapor(safeSpot))
-            continue;
-
-        float destinationX = safeSpot.GetPositionX();
-        float destinationY = safeSpot.GetPositionY();
-        float destinationZ = safeSpot.GetPositionZ();
-        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(
-                bot, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
-                destinationX, destinationY, destinationZ, false))
-        {
-            continue;
-        }
-
-        destinations[destinationCount++] = Position{ destinationX, destinationY, destinationZ };
-    }
-
-    return destinationCount > 0;
-}
-
-void RecordFelmystIncomingEncapsulateTarget(Player* target, uint32 durationMs)
+void RecordFelmystIncomingEncapsulateTarget(Player* target)
 {
     if (!target)
         return;
 
     uint32 const now = getMSTime();
-    FelmystIncomingEncapsulateState& state =
-        felmystEncounterStates[target->GetInstanceId()].incomingEncapsulate;
+    IncomingEncapsulateState& state = FelmystState(target->GetInstanceId()).incomingEncapsulate;
 
     if (state.targetGuid != target->GetGUID())
-        state.delayMs = now + FELMYST_INCOMING_ENCAPSULATE_DELAY_MS;
+        state.targetRecordedMs = now;
 
     state.targetGuid = target->GetGUID();
-    state.expireMs = now + durationMs;
+    state.refreshedMs = now;
     state.auraObserved = false;
 }
 
-Player* GetFelmystEncapsulateTarget(Player* bot)
+Player* GetFelmystEncapsulateTarget(Player* player)
 {
-    Group* group = bot->GetGroup();
+    Group* group = player->GetGroup();
     if (!group)
         return nullptr;
 
     uint32 const now = getMSTime();
-    auto const incomingItr = felmystEncounterStates.find(bot->GetInstanceId());
-    if (incomingItr != felmystEncounterStates.end())
+    if (FelmystEncounterState* felmystState = FindFelmystState(player->GetInstanceId()))
     {
-        auto& incomingState = incomingItr->second.incomingEncapsulate;
-        Player* incomingTarget = nullptr;
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (!member || member->GetGUID() != incomingState.targetGuid)
-                continue;
+        auto& incomingState = felmystState->incomingEncapsulate;
+        Player* incomingTarget = ObjectAccessor::GetPlayer(*player, incomingState.targetGuid);
+        if (incomingTarget && !player->IsInSameRaidWith(incomingTarget))
+            incomingTarget = nullptr;
 
-            incomingTarget = member;
-            break;
-        }
-
-        if (incomingTarget &&
-            incomingTarget->HasAura(static_cast<uint32>(SwpSpells::SPELL_ENCAPSULATE)))
+        if (incomingTarget && incomingTarget->HasAura(Id(SwpSpells::SPELL_ENCAPSULATE)))
         {
             incomingState.auraObserved = true;
-            felmystEncounterStates[bot->GetInstanceId()].encapsulateOccurredThisGroundPhase = true;
+            felmystState->encapsulateOccurredThisGroundPhase = true;
             return incomingTarget;
         }
 
-        if (!incomingTarget || incomingState.auraObserved || incomingState.expireMs <= now)
-            incomingItr->second.incomingEncapsulate = FelmystIncomingEncapsulateState{};
+        if (!incomingTarget || incomingState.auraObserved ||
+            getMSTimeDiff(incomingState.refreshedMs, now) >= INCOMING_ENCAPSULATE_EXPIRY_MS)
+        {
+            felmystState->incomingEncapsulate = IncomingEncapsulateState{};
+        }
         else
-            return incomingState.delayMs <= now ? incomingTarget : nullptr;
+        {
+            return getMSTimeDiff(incomingState.targetRecordedMs, now) >= ENCAPSULATE_DELAY_MS ?
+                incomingTarget : nullptr;
+        }
     }
 
     Player* closestTarget = nullptr;
-    float closestDistance = 0.0f;
+    float closestDistance = std::numeric_limits<float>::max();
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() ||
-            !member->HasAura(static_cast<uint32>(SwpSpells::SPELL_ENCAPSULATE)))
+        if (!member || !member->IsAlive() || !player->IsInMap(member) ||
+            !member->HasAura(Id(SwpSpells::SPELL_ENCAPSULATE)))
         {
             continue;
         }
 
-        felmystEncounterStates[bot->GetInstanceId()].encapsulateOccurredThisGroundPhase = true;
-
-        float distance = bot->GetDistance2d(member);
-        if (!closestTarget || distance < closestDistance)
+        float const distance = player->GetExactDist(member);
+        if (distance < closestDistance)
         {
             closestTarget = member;
             closestDistance = distance;
         }
     }
 
+    if (closestTarget)
+        FelmystState(player->GetInstanceId()).encapsulateOccurredThisGroundPhase = true;
+
     return closestTarget;
 }
 
-bool DidFelmystEncapsulateOccurThisGroundPhase(Player* bot)
+bool ShouldMoveAwayFromFelmystEncapsulateTarget(
+    Player* player, Unit* felmyst, Player* encapsulateTarget)
 {
-    auto const stateItr = felmystEncounterStates.find(bot->GetInstanceId());
-    return stateItr != felmystEncounterStates.end() &&
-        stateItr->second.encapsulateOccurredThisGroundPhase;
+    if (!felmyst || !encapsulateTarget || encapsulateTarget == player ||
+        felmyst->GetVictim() == player)
+    {
+        return false;
+    }
+
+    return player->GetExactDist2d(encapsulateTarget) < ENCAPSULATE_CLEARANCE;
+}
+
+bool DidEncapsulateOccurThisGroundPhase(Player* bot)
+{
+    FelmystEncounterState const* state = FindFelmystState(bot->GetInstanceId());
+    return state && state->encapsulateOccurredThisGroundPhase;
 }
 
 Player* GetFelmystGasNovaDispelTarget(Player* bot)
@@ -1301,16 +1055,19 @@ Player* GetFelmystGasNovaDispelTarget(Player* bot)
         return nullptr;
 
     Player* closestTarget = nullptr;
-    float closestDistance = 0.0f;
+    float closestDistance = std::numeric_limits<float>::max();
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->HasAura(static_cast<uint32>(SwpSpells::SPELL_GAS_NOVA)))
+        if (!member || !member->IsAlive() || !bot->IsInMap(member) ||
+            !member->HasAura(Id(SwpSpells::SPELL_GAS_NOVA)))
+        {
             continue;
+        }
 
-        float distance = bot->GetDistance(member);
-        if (!closestTarget || distance < closestDistance)
+        float const distance = bot->GetExactDist(member);
+        if (distance < closestDistance)
         {
             closestTarget = member;
             closestDistance = distance;
@@ -1320,31 +1077,45 @@ Player* GetFelmystGasNovaDispelTarget(Player* bot)
     return closestTarget;
 }
 
-Player* GetFelmystCharmedTarget(Player* bot, Unit* felmyst)
+// CanCastSpell() ignores mana and fails for any spell with a cast bar while the bot is moving, so
+// it would stop the move toward a Mass Dispel (1.5s cast) partway.
+bool IsFelmystMassDispelReady(Player* bot)
 {
-    if (!felmyst)
-        return nullptr;
+    uint32 const spellId = Id(SwpSpells::SPELL_MASS_DISPEL);
+    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+    if (!spellInfo || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId))
+        return false;
 
+    return static_cast<int32>(bot->GetPower(POWER_MANA)) >=
+        spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask());
+}
+
+Player* GetFelmystCharmedTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
     if (!group)
         return nullptr;
 
+    bool const isMelee = PlayerbotAI::IsMelee(bot);
+    bool const isRanged = PlayerbotAI::IsRanged(bot);
+    float const standardSpellRange = isRanged ? GetStandardSpellRange(botAI) : 0.0f;
     Player* lowestHpTarget = nullptr;
     uint32 lowestHp = std::numeric_limits<uint32>::max();
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != SWP_MAP_ID)
+        if (!member || member == bot || !member->IsAlive() || !bot->IsInMap(member))
             continue;
 
-        if (!member->HasAura(static_cast<uint32>(SwpSpells::SPELL_FOG_OF_CORRUPTION_CHARM)))
+        if (!member->HasAura(Id(SwpSpells::SPELL_FOG_OF_CORRUPTION_CHARM)))
             continue;
 
-        if (PlayerbotAI::IsMelee(bot) && !felmyst->IsFlying() && !bot->IsWithinMeleeRange(member))
+        if (isMelee && !bot->IsWithinMeleeRange(member))
             continue;
 
-        if (!PlayerbotAI::IsMelee(bot) && bot->GetDistance2d(member) > 30.0f)
+        if (isRanged && !IsWithinStandardSpellRange(bot, member, standardSpellRange))
             continue;
 
         if (member->GetHealth() < lowestHp)
@@ -1355,6 +1126,23 @@ Player* GetFelmystCharmedTarget(Player* bot, Unit* felmyst)
     }
 
     return lowestHpTarget;
+}
+
+// Shared encounter state
+
+FelmystEncounterState& FelmystState(uint32 instanceId)
+{
+    std::optional<FelmystEncounterState>& state = SwpState(instanceId).felmyst;
+    if (!state)
+        state.emplace();
+
+    return *state;
+}
+
+FelmystEncounterState* FindFelmystState(uint32 instanceId)
+{
+    SwpInstanceState* state = FindSwpState(instanceId);
+    return state && state->felmyst ? &*state->felmyst : nullptr;
 }
 
 }

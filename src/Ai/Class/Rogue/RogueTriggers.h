@@ -25,11 +25,20 @@ public:
     bool IsActive() override;
 };
 
+constexpr int32 HFB_REFRESH_EARLY_MS = 5 * IN_MILLISECONDS;
+
 class HungerForBloodTrigger : public BuffTrigger
 {
 public:
     HungerForBloodTrigger(PlayerbotAI* botAI) : BuffTrigger(botAI, "hunger for blood", 1, false, false, 2000) {}
 
+    bool IsActive() override;
+};
+
+class RuptureForHungerTrigger : public Trigger
+{
+public:
+    RuptureForHungerTrigger(PlayerbotAI* botAI) : Trigger(botAI, "rupture for hunger", 1) {}
     bool IsActive() override;
 };
 

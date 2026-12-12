@@ -85,21 +85,6 @@ HEAL_ACTION(CastRenewAction, "renew");
 HEAL_PARTY_ACTION(CastLesserHealOnPartyAction, "lesser heal", 50.0f, HealingManaEfficiency::MEDIUM);
 HEAL_PARTY_ACTION(CastHealOnPartyAction, "heal", 50.0f, HealingManaEfficiency::MEDIUM);
 HEAL_PARTY_ACTION(CastGreaterHealOnPartyAction, "greater heal", 25.0f, HealingManaEfficiency::MEDIUM);
-
-class CastPowerWordShieldOnPartyAction : public HealPartyMemberAction
-{
-public:
-    CastPowerWordShieldOnPartyAction(PlayerbotAI* botAI)
-        : HealPartyMemberAction(botAI, "power word: shield", 15.0f, HealingManaEfficiency::VERY_HIGH)
-    {
-    }
-
-    bool isUseful() override;
-    // "party member to heal" hands back one unit and a shield does not raise their health %, so
-    // without a fallback the whole spec stops shielding for the 15 s that target is locked out.
-    Unit* GetTarget() override;
-};
-
 HEAL_PARTY_ACTION(CastFlashHealOnPartyAction, "flash heal", 15.0f, HealingManaEfficiency::HIGH);
 HEAL_PARTY_ACTION(CastRenewOnPartyAction, "renew", 15.0f, HealingManaEfficiency::VERY_HIGH);
 
@@ -269,6 +254,18 @@ public:
 
     // Healers often have no current target, so fall back to whatever the group is grinding.
     Unit* GetTarget() override;
+};
+
+class CastPowerWordShieldOnPartyAction : public HealPartyMemberAction
+{
+public:
+    CastPowerWordShieldOnPartyAction(PlayerbotAI* botAI)
+        : HealPartyMemberAction(
+            botAI, "power word: shield", 15.0f, HealingManaEfficiency::VERY_HIGH)
+    {
+    }
+
+    std::string const GetTargetName() override { return "party member to shield"; }
 };
 
 class CastPowerWordShieldOnNotFullAction : public HealPartyMemberAction

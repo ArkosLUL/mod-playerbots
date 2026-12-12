@@ -4,24 +4,30 @@
  * or (at your option) any later version.
  */
 
+#include "EncounterHelpers.h"
+#include "InstanceScript.h"
 #include "ObjectAccessor.h"
 #include "Playerbots.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
-#include "SWPData.h"
-#include "SWPEncounter_Brut.h"
 #include "SWPEncounter_Felmyst.h"
 #include "SWPEncounter_Kalec.h"
 #include "SWPEncounter_KJ.h"
 #include "SWPEncounter_Muru.h"
 #include "SWPEncounter_Twins.h"
-#include <unordered_set>
+#include "SWPShared.h"
+#include "SWPTriggers.h"
+#include <list>
 #include <vector>
 
 using namespace SwpHelpers;
+using namespace EncounterHelpers;
 
-static PlayerbotAI* FindFirstSunwellCombatBotInGroup(Player* referencePlayer)
+namespace
+{
+
+PlayerbotAI* FindFirstSunwellCombatBotInGroup(Player* referencePlayer)
 {
     if (!referencePlayer)
         return nullptr;
@@ -39,7 +45,7 @@ static PlayerbotAI* FindFirstSunwellCombatBotInGroup(Player* referencePlayer)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || member == referencePlayer || member->GetMapId() != SWP_MAP_ID)
+        if (!member || member == referencePlayer || !referencePlayer->IsInMap(member))
             continue;
 
         if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
@@ -52,44 +58,22 @@ static PlayerbotAI* FindFirstSunwellCombatBotInGroup(Player* referencePlayer)
     return nullptr;
 }
 
-static PlayerbotAI* FindFirstSunwellSurfaceCombatBotInGroup(Player* referencePlayer)
+bool IsCastingOrChanneling(Player* player)
 {
-    if (!referencePlayer)
-        return nullptr;
-
-    if (!IsInSpectralRealm(referencePlayer))
-    {
-        if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(referencePlayer);
-            botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-        {
-            return botAI;
-        }
-    }
-
-    Group* group = referencePlayer->GetGroup();
-    if (!group)
-        return nullptr;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == referencePlayer || member->GetMapId() != SWP_MAP_ID ||
-            IsInSpectralRealm(member))
-        {
-            continue;
-        }
-
-        if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
-            botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-        {
-            return botAI;
-        }
-    }
-
-    return nullptr;
+    return player && (player->GetCurrentSpell(CURRENT_GENERIC_SPELL) ||
+        player->GetCurrentSpell(CURRENT_CHANNELED_SPELL));
 }
 
-static Player* GetFirstPlayerSpellTarget(Spell* spell, Unit* caster)
+PlayerbotAI* GetCastingSunwellBotAI(Player* player)
+{
+    if (!player || !player->IsAlive() || !IsCastingOrChanneling(player))
+        return nullptr;
+
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
+    return botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT) ? botAI : nullptr;
+}
+
+Player* GetFirstPlayerSpellTarget(Spell* spell, Unit* caster)
 {
     if (!spell || !caster)
         return nullptr;
@@ -98,9 +82,6 @@ static Player* GetFirstPlayerSpellTarget(Spell* spell, Unit* caster)
         return unitTarget->ToPlayer();
 
     std::list<TargetInfo> const& targets = *spell->GetUniqueTargetInfo();
-    if (targets.empty())
-        return nullptr;
-
     for (TargetInfo const& targetInfo : targets)
     {
         if (Player* target = ObjectAccessor::GetPlayer(*caster, targetInfo.targetGUID))
@@ -110,49 +91,44 @@ static Player* GetFirstPlayerSpellTarget(Spell* spell, Unit* caster)
     return nullptr;
 }
 
-static void RequestInterruptForBotsNeedingFelmystFogMovement(
-    Unit* contextUnit, Player* groupReference)
+// Mirrors the triggers for fog lanes, the air group position (with the early move), and vapor
+// trail avoidance.
+bool IsFelmystMoveDueForBot(Player* player, PlayerbotAI* botAI, Creature* felmyst)
 {
-    if (!contextUnit)
+    if (GetFelmystFogLaneToClear(player, felmyst) != FogLane::None)
+        return true;
+
+    if (IsFelmystAirGroupMoveActive(player, felmyst) || HasFelmystEarlyMoveStarted(botAI) ||
+        IsFelmystEarlyMoveDue(player, felmyst))
+    {
+        Position groupPosition;
+        if (TryGetFelmystAirGroupPosition(felmyst, groupPosition) &&
+            player->GetExactDist2d(groupPosition) > FELMYST_GROUP_ARRIVAL_DISTANCE)
+        {
+            return true;
+        }
+    }
+
+    return felmyst->IsFlying() && !GetFelmystOwnDemonicVapor(player) &&
+        IsNearFelmystDemonicVaporHazard(player);
+}
+
+void RequestInterruptForBotsNeedingFelmystMovement(Creature* felmyst)
+{
+    if (!felmyst || !FindFelmystState(felmyst->GetInstanceId()))
         return;
 
-    Group* group = nullptr;
-    if (groupReference)
-        group = groupReference->GetGroup();
-
-    Map::PlayerList const& players = contextUnit->GetMap()->GetPlayers();
-
+    Map::PlayerList const& players = felmyst->GetMap()->GetPlayers();
     for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
     {
         Player* player = it->GetSource();
-        if (!player || !player->IsAlive() || (group && player->GetGroup() != group))
-            continue;
-
-        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-        if (!botAI || !botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-            continue;
-
-        Unit* felmyst = PAI_VALUE2(Unit*, "find target", "felmyst");
-        if (!felmyst || !felmyst->IsFlying())
-            continue;
-
-        FelmystFogOfCorruptionState fogState;
-        if (!TryGetActiveFelmystFogOfCorruptionState(player, felmyst, fogState))
-            continue;
-
-        std::array<Position, 3> destinations;
-        uint8 destinationCount = 0;
-        if (!TryGetFelmystFogSafeDestinations(
-                player, fogState.lane, destinations, destinationCount))
-        {
-            continue;
-        }
-
-        botAI->RequestSpellInterrupt();
+        PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+        if (botAI && IsFelmystMoveDueForBot(player, botAI, felmyst))
+            botAI->RequestSpellInterrupt();
     }
 }
 
-static void RequestInterruptForBotsWithDelayedFelmystEncapsulate(Creature* felmyst)
+void RequestInterruptForBotsWithFelmystEncapsulate(Creature* felmyst)
 {
     if (!felmyst || felmyst->IsFlying())
         return;
@@ -161,128 +137,137 @@ static void RequestInterruptForBotsWithDelayedFelmystEncapsulate(Creature* felmy
     for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
     {
         Player* player = it->GetSource();
-        if (!player || !player->IsAlive())
+        PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+        if (!botAI)
             continue;
-
-        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-        if (!botAI || !botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-            continue;
-
-        if (!player->GetCurrentSpell(CURRENT_GENERIC_SPELL) &&
-            !player->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
-        {
-            continue;
-        }
 
         Player* encapsulateTarget = GetFelmystEncapsulateTarget(player);
-        if (!encapsulateTarget)
-            continue;
-
-        if (player != encapsulateTarget &&
-            player->GetExactDist2d(encapsulateTarget) > FELMYST_ENCAPSULATE_SAFE_DISTANCE)
-        {
-            continue;
-        }
-
-        botAI->RequestSpellInterrupt();
+        if (ShouldMoveAwayFromFelmystEncapsulateTarget(player, felmyst, encapsulateTarget))
+            botAI->RequestSpellInterrupt();
     }
 }
 
-static void RequestInterruptForBotsWithDelayedEredarTwinsConflagration(Creature* alythess)
+// The Conflagration target moves away from the raid, and a bot that pulls aggro on Alythess steps
+// aside from its stack.
+void RequestInterruptForEredarTwinsAlythessTargets(Creature* alythess)
 {
     if (!alythess)
         return;
 
-    Map::PlayerList const& players = alythess->GetMap()->GetPlayers();
+    ObjectGuid const conflagrationTargetGuid =
+        GetEredarTwinsConflagrationTargetGuid(alythess, nullptr);
+    if (!conflagrationTargetGuid.IsEmpty())
+    {
+        Player* conflagrationTarget = ObjectAccessor::GetPlayer(*alythess, conflagrationTargetGuid);
+        if (PlayerbotAI* botAI = GetCastingSunwellBotAI(conflagrationTarget))
+            botAI->RequestSpellInterrupt();
+    }
+
+    Unit* victim = alythess->GetVictim();
+    Player* player = victim ? victim->ToPlayer() : nullptr;
+    PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+    if (!botAI || !IsHoldingAlythessAggro(player, alythess))
+        return;
+
+    Position const aside = GetEredarTwinsStepAsidePosition(
+        alythess, player->GetPositionZ() > EREDAR_TWINS_BALCONY_Z);
+    if (player->GetExactDist2d(aside) > EREDAR_TWINS_ARRIVAL_DISTANCE)
+        botAI->RequestSpellInterrupt();
+}
+
+// A new void zone is about to summon a fiend, so bots within the fiend's clearance stop casting.
+void RequestInterruptForBotsNearNewMuruVoidZone(Creature* voidZone)
+{
+    if (!voidZone || !voidZone->HasAura(Id(SwpSpells::SPELL_VOID_ZONE_VISUAL)))
+        return;
+
+    Map::PlayerList const& players = voidZone->GetMap()->GetPlayers();
     for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
     {
         Player* player = it->GetSource();
-        if (!player || !player->IsAlive())
-            continue;
-
-        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-        if (!botAI || !botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-            continue;
-
-        if (!player->GetCurrentSpell(CURRENT_GENERIC_SPELL) &&
-            !player->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
-        {
-            continue;
-        }
-
-        if (GetEredarTwinsConflagrationTarget(player) != player)
-            continue;
-
-        botAI->RequestSpellInterrupt();
+        PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+        if (botAI && player->GetExactDist(voidZone) < DARK_FIEND_CLEARANCE)
+            botAI->RequestSpellInterrupt();
     }
 }
 
-static void TrackIncomingEredarTwinsConflagration(Creature* alythess)
+// In phase 2, where bots keep clear of Dark Fiends, a fiend's victim stops casting to move away.
+void RequestInterruptForMuruDarkFiendVictim(Creature* darkFiend)
 {
-    if (!alythess)
+    if (!darkFiend)
         return;
 
-    Spell* currentSpell = alythess->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!currentSpell || !currentSpell->m_spellInfo ||
-        currentSpell->m_spellInfo->Id != static_cast<uint32>(SwpSpells::SPELL_CONFLAGRATION))
-    {
-        return;
-    }
-
-    Unit* unitTarget = currentSpell->m_targets.GetUnitTarget();
-    if (!unitTarget)
+    Unit* victim = darkFiend->GetVictim();
+    Player* player = victim ? victim->ToPlayer() : nullptr;
+    PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+    if (!botAI || player->GetExactDist(darkFiend) >= DARK_FIEND_CLEARANCE)
         return;
 
-    Player* target = unitTarget->ToPlayer();
-    if (!target || !FindFirstSunwellCombatBotInGroup(target))
+    InstanceScript* instance = darkFiend->GetInstanceScript();
+    Creature* muru = instance ? instance->GetCreature(Id(SwpBosses::DATA_MURU)) : nullptr;
+    if (IsMuruPhaseActive(muru))
         return;
 
-    RecordEredarTwinsIncomingConflagrationTarget(target);
+    botAI->RequestSpellInterrupt();
 }
 
-class KalecgosSpellListenerScript : public AllSpellScript
+// Records a new Armageddon as a hazard. Pending casts are left to finish, as there's time to finish
+// a cast and still get out. Channels are interrupted by the actions.
+void RecordKiljaedenArmageddonTarget(Creature* armageddonTarget)
+{
+    uint32 const instanceId = armageddonTarget->GetInstanceId();
+    KiljaedenEncounterState const* state = FindKiljaedenState(instanceId);
+    if (state && state->trackedArmageddonTargets.contains(armageddonTarget->GetGUID()))
+        return;
+
+    bool hasSunwellBot = false;
+    Map::PlayerList const& players = armageddonTarget->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+    {
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(it->GetSource());
+        if (botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
+        {
+            hasSunwellBot = true;
+            break;
+        }
+    }
+
+    if (!hasSunwellBot)
+        return;
+
+    KiljaedenState(instanceId).trackedArmageddonTargets.insert(armageddonTarget->GetGUID());
+    AddKiljaedenArmageddon(instanceId, armageddonTarget->GetPosition());
+}
+
+} // end anonymous namespace
+
+class KalecgosRiftSpellListenerScript : public AllSpellScript
 {
 public:
-    KalecgosSpellListenerScript() : AllSpellScript("KalecgosSpellListenerScript") {}
+    KalecgosRiftSpellListenerScript() : AllSpellScript("KalecgosRiftSpellListenerScript") {}
 
     void OnSpellCast(
         Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
     {
-        switch (spellInfo->Id)
+        uint32 const spellId = spellInfo->Id;
+        if (spellId != Id(SwpSpells::SPELL_SPECTRAL_BLAST_PORTAL) &&
+            spellId != Id(SwpSpells::SPELL_TELEPORT_SPECTRAL))
         {
-            case static_cast<uint32>(SwpSpells::SPELL_SPECTRAL_BLAST_PORTAL):
-            case static_cast<uint32>(SwpSpells::SPELL_TELEPORT_SPECTRAL):
-            case static_cast<uint32>(SwpSpells::SPELL_TELEPORT_NORMAL_REALM):
-                break;
-
-            default:
-                return;
+            return;
         }
 
-        Player* player = caster->ToPlayer();
+        Player* player = caster ? caster->ToPlayer() : nullptr;
         if (!player)
             return;
 
-        switch (spellInfo->Id)
-        {
-            case static_cast<uint32>(SwpSpells::SPELL_SPECTRAL_BLAST_PORTAL):
-                if (PlayerbotAI* botAI = FindFirstSunwellSurfaceCombatBotInGroup(player))
-                    RecordKalecgosSpectralBlastTarget(player, botAI);
-                break;
+        PlayerbotAI* botAI = FindFirstSunwellCombatBotInGroup(player);
+        if (!botAI)
+            return;
 
-            case static_cast<uint32>(SwpSpells::SPELL_TELEPORT_SPECTRAL):
-                if (FindFirstSunwellCombatBotInGroup(player))
-                    RecordKalecgosSpectralRealmEnter(player);
-                break;
-
-            case static_cast<uint32>(SwpSpells::SPELL_TELEPORT_NORMAL_REALM):
-                if (FindFirstSunwellCombatBotInGroup(player))
-                    UpdateKalecgosRealmState(player, false, getMSTime());
-                break;
-
-            default:
-                break;
-        }
+        if (spellId == Id(SwpSpells::SPELL_SPECTRAL_BLAST_PORTAL))
+            RecordSpectralBlastTarget(player, botAI);
+        else
+            RecordSpectralRealmEnter(player);
     }
 };
 
@@ -293,146 +278,110 @@ public:
 
     void OnSpellPrepare(Spell* spell, Unit* caster, SpellInfo const* spellInfo) override
     {
-        if (spellInfo->Id != static_cast<uint32>(SwpSpells::SPELL_ENCAPSULATE))
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_ENCAPSULATE))
             return;
 
-        if (Player* target = GetFirstPlayerSpellTarget(spell, caster))
-        {
-            if (!FindFirstSunwellCombatBotInGroup(target))
-                return;
-
+        Player* target = GetFirstPlayerSpellTarget(spell, caster);
+        if (FindFirstSunwellCombatBotInGroup(target))
             RecordFelmystIncomingEncapsulateTarget(target);
-        }
     }
 
     void OnSpellCast(
         Spell* spell, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
     {
-        if (spellInfo->Id == static_cast<uint32>(SwpSpells::SPELL_FOG_OF_CORRUPTION) ||
-            spellInfo->Id == static_cast<uint32>(SwpSpells::SPELL_FELMYST_STRAFE_TOP) ||
-            spellInfo->Id == static_cast<uint32>(SwpSpells::SPELL_FELMYST_STRAFE_MIDDLE) ||
-            spellInfo->Id == static_cast<uint32>(SwpSpells::SPELL_FELMYST_STRAFE_BOTTOM))
-        {
-            Player* targetPlayer = GetFirstPlayerSpellTarget(spell, caster);
-            Player* groupReference = targetPlayer;
-            if (Player* casterPlayer = caster->ToPlayer())
-                groupReference = casterPlayer;
-
-            if (groupReference)
-            {
-                if (!FindFirstSunwellCombatBotInGroup(groupReference))
-                    return;
-            }
-            else
-            {
-                bool hasSunwellStrategy = false;
-                Map::PlayerList const& players = caster->GetMap()->GetPlayers();
-                for (Map::PlayerList::const_iterator it = players.begin();
-                     it != players.end(); ++it)
-                {
-                    Player* player = it->GetSource();
-                    if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-                        botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-                    {
-                        hasSunwellStrategy = true;
-                        break;
-                    }
-                }
-
-                if (!hasSunwellStrategy)
-                    return;
-            }
-
-            RequestInterruptForBotsNeedingFelmystFogMovement(caster, groupReference);
-
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_SUMMON_DEMONIC_VAPOR))
             return;
-        }
 
         Player* target = GetFirstPlayerSpellTarget(spell, caster);
-        if (!target)
-            return;
+        if (FindFirstSunwellCombatBotInGroup(target))
+            RecordFelmystDemonicVaporSummon(target);
 
-        switch (spellInfo->Id)
-        {
-            case static_cast<uint32>(SwpSpells::SPELL_ENCAPSULATE):
-                if (!FindFirstSunwellCombatBotInGroup(target))
-                    return;
-
-                RecordFelmystIncomingEncapsulateTarget(target);
-                break;
-
-            case static_cast<uint32>(SwpSpells::SPELL_SUMMON_DEMONIC_VAPOR):
-                if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(target);
-                    botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-                {
-                    botAI->RequestSpellInterrupt();
-                }
-                break;
-
-            default:
-                break;
-        }
+        if (PlayerbotAI* botAI = GetCastingSunwellBotAI(target))
+            botAI->RequestSpellInterrupt();
     }
 };
 
-class EredarTwinsSpellListenerScript : public AllSpellScript
+// Records a completed Conflagration cast, so its target stays clear of the group until the missile
+// lands.
+class EredarTwinsConflagrationSpellListenerScript : public AllSpellScript
 {
 public:
-    EredarTwinsSpellListenerScript() : AllSpellScript("EredarTwinsSpellListenerScript") {}
+    EredarTwinsConflagrationSpellListenerScript()
+        : AllSpellScript("EredarTwinsConflagrationSpellListenerScript") {}
 
     void OnSpellCast(
         Spell* spell, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
     {
-        if (!caster || caster->GetEntry() != static_cast<uint32>(SwpNpcs::NPC_GRAND_WARLOCK_ALYTHESS) ||
-            spellInfo->Id != static_cast<uint32>(SwpSpells::SPELL_CONFLAGRATION))
-        {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_CONFLAGRATION))
             return;
-        }
 
         Player* target = GetFirstPlayerSpellTarget(spell, caster);
-        if (!target || !FindFirstSunwellCombatBotInGroup(target))
-            return;
-
-        RecordEredarTwinsIncomingConflagrationTarget(target);
+        if (FindFirstSunwellCombatBotInGroup(target))
+            RecordEredarTwinsConflagrationImpact(target);
     }
 };
 
-class KiljaedenSpellListenerScript : public AllSpellScript
+class MuruSpellFurySpellListenerScript : public AllSpellScript
 {
 public:
-    KiljaedenSpellListenerScript() : AllSpellScript("KiljaedenSpellListenerScript") {}
+    MuruSpellFurySpellListenerScript() : AllSpellScript("MuruSpellFurySpellListenerScript") {}
 
     void OnSpellCast(
         Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
     {
-        if (spellInfo->Id == static_cast<uint32>(SwpSpells::SPELL_DARKNESS_OF_A_THOUSAND_SOULS))
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_SPELL_FURY))
+            return;
+
+        uint32 const spellsteal = Id(SwpSpells::SPELL_SPELLSTEAL);
+        Map::PlayerList const& players = caster->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
         {
-            Map::PlayerList const& players = caster->GetMap()->GetPlayers();
-            for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+            Player* player = it->GetSource();
+            PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+            if (!botAI || player->getClass() != CLASS_MAGE ||
+                !IsInSpellReach(player, caster, spellsteal))
             {
-                Player* player = it->GetSource();
-                if (!player || !player->IsAlive() || HasKiljaedenDragonAura(player))
-                    continue;
-
-                PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-                if (!botAI || !botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-                    continue;
-
-                if (PAI_VALUE2(Unit*, "find target", "kil'jaeden") != caster)
-                    continue;
-
-                botAI->RequestSpellInterrupt();
+                continue;
             }
 
-            return;
+            if (player->HasAura(Id(SwpSpells::SPELL_SPELL_FURY)) ||
+                player->GetSpellHistory()->HasCooldown(spellsteal) || !player->HasSpell(spellsteal))
+            {
+                continue;
+            }
+
+            botAI->RequestSpellInterrupt();
         }
     }
 };
 
-class SunwellDelayedInterruptScript : public AllCreatureScript
+class KiljaedenDarknessSpellListenerScript : public AllSpellScript
 {
 public:
-    SunwellDelayedInterruptScript() : AllCreatureScript("SunwellDelayedInterruptScript") {}
+    KiljaedenDarknessSpellListenerScript()
+        : AllSpellScript("KiljaedenDarknessSpellListenerScript") {}
+
+    void OnSpellCast(
+        Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_DARKNESS_OF_A_THOUSAND_SOULS))
+            return;
+
+        Map::PlayerList const& players = caster->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+        {
+            Player* player = it->GetSource();
+            PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+            if (botAI && !HasKiljaedenDragonAura(player))
+                botAI->RequestSpellInterrupt();
+        }
+    }
+};
+
+class SunwellCreatureUpdateScript : public AllCreatureScript
+{
+public:
+    SunwellCreatureUpdateScript() : AllCreatureScript("SunwellCreatureUpdateScript") {}
 
     void OnAllCreatureUpdate(Creature* creature, uint32 /*diff*/) override
     {
@@ -441,89 +390,60 @@ public:
 
         switch (creature->GetEntry())
         {
-            case static_cast<uint32>(SwpNpcs::NPC_FELMYST):
-                RequestInterruptForBotsNeedingFelmystFogMovement(creature, nullptr);
-                RequestInterruptForBotsWithDelayedFelmystEncapsulate(creature);
+            case Id(SwpNpcs::NPC_FELMYST):
+            {
+                if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_FELMYST)))
+                {
+                    RequestInterruptForBotsNeedingFelmystMovement(creature);
+                    RequestInterruptForBotsWithFelmystEncapsulate(creature);
+                }
                 break;
-
-            case static_cast<uint32>(SwpNpcs::NPC_GRAND_WARLOCK_ALYTHESS):
-                TrackIncomingEredarTwinsConflagration(creature);
-                RequestInterruptForBotsWithDelayedEredarTwinsConflagration(creature);
+            }
+            case Id(SwpNpcs::NPC_GRAND_WARLOCK_ALYTHESS):
+            {
+                if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_EREDAR_TWINS)))
+                    RequestInterruptForEredarTwinsAlythessTargets(creature);
                 break;
-
+            }
+            case Id(SwpNpcs::NPC_DARKNESS):
+            {
+                if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_MURU)))
+                    RequestInterruptForBotsNearNewMuruVoidZone(creature);
+                break;
+            }
+            case Id(SwpNpcs::NPC_DARK_FIEND):
+            {
+                if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_MURU)))
+                    RequestInterruptForMuruDarkFiendVictim(creature);
+                break;
+            }
+            case Id(SwpNpcs::NPC_ARMAGEDDON_TARGET):
+            {
+                if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_KILJAEDEN)))
+                    RecordKiljaedenArmageddonTarget(creature);
+                break;
+            }
             default:
                 break;
         }
     }
-};
-
-class KiljaedenArmageddonTargetTrackerScript : public AllCreatureScript
-{
-public:
-    KiljaedenArmageddonTargetTrackerScript()
-        : AllCreatureScript("KiljaedenArmageddonTargetTrackerScript") {}
-
-    void OnAllCreatureUpdate(Creature* creature, uint32 /*diff*/) override
-    {
-        if (!creature ||
-            creature->GetEntry() != static_cast<uint32>(SwpNpcs::NPC_ARMAGEDDON_TARGET))
-        {
-            return;
-        }
-
-        bool hasSunwellStrategy = false;
-        std::vector<PlayerbotAI*> botsToInterrupt;
-        Map::PlayerList const& players = creature->GetMap()->GetPlayers();
-        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
-        {
-            Player* player = it->GetSource();
-            if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
-                botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
-            {
-                hasSunwellStrategy = true;
-
-                if (!player->IsAlive() || HasKiljaedenDragonAura(player))
-                    continue;
-
-                if (creature->GetExactDist2d(player) > KILJAEDEN_ARMAGEDDON_SAFE_DISTANCE)
-                    continue;
-
-                botsToInterrupt.push_back(botAI);
-            }
-        }
-
-        if (!hasSunwellStrategy ||
-            !kiljaedenTrackedArmageddonTargets.insert(creature->GetGUID()).second)
-        {
-            return;
-        }
-
-        AddKiljaedenArmageddon(
-            creature->GetInstanceId(), creature->GetPosition(),
-            KILJAEDEN_ARMAGEDDON_HAZARD_DURATION_MS, KILJAEDEN_ARMAGEDDON_SAFE_DISTANCE);
-
-        for (PlayerbotAI* botAI : botsToInterrupt)
-            botAI->RequestSpellInterrupt();
-    }
 
     void OnCreatureRemoveWorld(Creature* creature) override
     {
-        if (!creature ||
-            creature->GetEntry() != static_cast<uint32>(SwpNpcs::NPC_ARMAGEDDON_TARGET))
-        {
+        if (!creature || creature->GetEntry() != Id(SwpNpcs::NPC_ARMAGEDDON_TARGET))
             return;
-        }
 
-        kiljaedenTrackedArmageddonTargets.erase(creature->GetGUID());
+        if (KiljaedenEncounterState* state = FindKiljaedenState(creature->GetInstanceId()))
+            state->trackedArmageddonTargets.erase(creature->GetGUID());
     }
 };
 
-void AddSC_SunwellPlateauBotScripts()
+void AddSC_SunwellBotScripts()
 {
-    new KalecgosSpellListenerScript();
+    new KalecgosRiftSpellListenerScript();
     new FelmystSpellListenerScript();
-    new EredarTwinsSpellListenerScript();
-    new KiljaedenSpellListenerScript();
-    new SunwellDelayedInterruptScript();
-    new KiljaedenArmageddonTargetTrackerScript();
+    new EredarTwinsConflagrationSpellListenerScript();
+    new MuruSpellFurySpellListenerScript();
+    new KiljaedenDarknessSpellListenerScript();
+    new SunwellCreatureUpdateScript();
 }

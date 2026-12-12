@@ -17,6 +17,8 @@ namespace
 constexpr uint32 SPELL_STEALTH = 1784;
 constexpr uint32 SPELL_SPRINT_RANK_1 = 2983;
 constexpr uint32 SPELL_ADRENALINE_RUSH = 13750;
+constexpr uint32 SPELL_HUNGER_FOR_BLOOD = 51662;
+constexpr uint32 SPELL_HUNGER_FOR_BLOOD_AURA = 63848;
 
 // regen past the energy cap is lost, and a 2 s Killing Spree or Adrenaline Rush's doubled regen hits it fast
 constexpr uint8 BOOST_MAX_ENERGY = 50;
@@ -256,4 +258,24 @@ bool OffHandWeaponNoEnchantTrigger::IsActive()
     if (!itemForSpell || itemForSpell->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT))
         return false;
     return true;
+}
+
+bool RuptureForHungerTrigger::IsActive()
+{
+    if (!bot->HasSpell(SPELL_HUNGER_FOR_BLOOD))
+        return false;
+
+    Aura* hfb = bot->GetAura(SPELL_HUNGER_FOR_BLOOD_AURA, bot->GetGUID());
+    if (hfb && hfb->GetDuration() > HFB_REFRESH_EARLY_MS)
+        return false;
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (!target || !target->IsAlive())
+        return false;
+
+    if (target->HasAuraState(AURA_STATE_BLEEDING))
+        return false;
+
+    uint32 cp = bot->GetComboPoints();
+    return cp >= 1 && cp <= 3;
 }
