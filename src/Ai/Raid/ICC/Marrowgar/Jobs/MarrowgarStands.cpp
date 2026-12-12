@@ -27,6 +27,10 @@ constexpr float RECENTRE_DONE = 5.0f;
 constexpr float RECENTRE_PULL = 18.0f;
 constexpr uint32 RECENTRE_MAX_PULLS = 3;
 constexpr int32 RECENTRE_LEAD_MS = 5000;
+constexpr float ROUND_CLEAR = 12.0f;
+constexpr float ROUND_RADIUS = 13.5f;
+constexpr float ROUND_STEP = 30.0f * DEG;
+constexpr float ROUND_SIDE = 45.0f * DEG;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
 constexpr float TANK_WALK_STEP = 1.0f;
@@ -41,6 +45,8 @@ char const* StandName(StandKind kind)
             return "tank";
         case StandKind::Pull:
             return "pull";
+        case StandKind::Round:
+            return "round";
         case StandKind::OffTank:
             return "offtank";
         case StandKind::Inner:
@@ -58,7 +64,7 @@ bool IsStormStand(StandKind kind) { return kind == StandKind::Anchor || kind == 
 
 bool IsTankStand(StandKind kind)
 {
-    return kind == StandKind::Tank || kind == StandKind::Pull || kind == StandKind::OffTank;
+    return kind == StandKind::Tank || kind == StandKind::Pull || kind == StandKind::Round || kind == StandKind::OffTank;
 }
 
 Position const& AnchorSpot(uint8 slot)
@@ -82,6 +88,20 @@ void StartPull(LmState& state, Player* bot, Position const& from)
     state.pull = EncounterHelpers::ValidateFloorPoint(bot, Offset(ICC_LM_BOSS_SPOT, away, RECENTRE_PULL));
     state.pulling = true;
     ++state.pulls;
+}
+
+void RoundHim(Player* bot, Creature* boss, StandKind& kind, Position& raw)
+{
+    Position const him = boss->GetPosition();
+    Position const from = bot->GetPosition();
+    float const mine = him.GetAngle(&from);
+    float const turn = Position::NormalizeOrientation(him.GetAngle(&raw) - mine + static_cast<float>(M_PI)) -
+                       static_cast<float>(M_PI);
+    if (std::fabs(turn) <= ROUND_SIDE || !EncounterHelpers::SegmentCrossesCircle(from, raw, {him, ROUND_CLEAR}))
+        return;
+
+    kind = StandKind::Round;
+    raw = Offset(him, mine + std::copysign(std::min(std::fabs(turn), ROUND_STEP), turn), ROUND_RADIUS);
 }
 
 void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, StandKind& kind, Position& raw)
@@ -110,6 +130,7 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
 
     kind = state.pulling ? StandKind::Pull : StandKind::Tank;
     raw = state.pulling ? state.pull : ICC_LM_TANK_SPOT;
+    RoundHim(bot, boss, kind, raw);
 }
 
 bool StandBoss(LmState const& state, ObjectGuid guid, StandKind kind, Creature* boss, uint32 now, Position& from)

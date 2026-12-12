@@ -53,6 +53,8 @@ void DefineMarrowgar(EncounterBuilder& e)
     e.OwnMovement("icc lm storm hold", Role::Any, &IccLmHoldsStormStand, Family::Attack | Family::ReachHeal,
                   {IccLmMoveToStandAction::Name, IccLmDodgeColdflameAction::Name, "reach party member to resurrect"});
     e.Block("icc lm spell movers", Role::Any, &IccLmHoldsStand, Family::Charge | Family::Blink | Family::Disengage);
+    e.Block("icc lm killing spree hold", Role::Any, &IsLmLive, 0, {"killing spree"});
+    e.Block("icc lm off-tank taunts", Role::Tank, &IsLmOffTankTauntHeld, Family::Taunt);
     e.Block("icc lm avoid aoe", Role::Any, &IsLmLive, Family::AvoidAoe);
 
     e.Block("icc lm tank defensive hold", Role::Tank, &IsLmTankDefensiveHeld, 0, HeldTankDefensiveNames());

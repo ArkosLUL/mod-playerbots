@@ -133,6 +133,17 @@ bool IsLmBraked(PlayerbotAI* botAI)
     return state && state->brake.count(botAI->GetBot()->GetGUID());
 }
 
+bool IsLmOffTankTauntHeld(PlayerbotAI* botAI)
+{
+    LmState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || static_cast<IccLmDuty>(DutyOf(*state, bot->GetGUID())) != IccLmDuty::OffTank)
+        return false;
+
+    Player* mainTank = GetMainTank(bot);
+    return mainTank && mainTank != bot;
+}
+
 char const* GetLmBrakeCleaveBuff(PlayerbotAI* botAI)
 {
     static char const* const buffs[] = {"blade flurry", "sweeping strikes"};

@@ -40,7 +40,12 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   5 s before Bone Slice resumes to the next storm, since a pull walking through the swings leaves the
   off-tank behind. A pull ends once he stands within 8 yd of the spot or the tank is on the pull
   point: holding out for 5 yd kept 25H pulls open past Bone Slice while a heroic patch held the tank
-  short. Taken off it, it holds no stand and the class "lose aggro" taunt brings him back.
+  short. From over 45° round him, a walk to either that would pass within 12 yd of his centre first
+  goes round him in 30° steps on a 13.5 yd circle (`round`): walking back through him from a pull
+  point made him back off ([Chase](#mechanics)) to up to 11.6 yd off his spot as Bone Slice resumed.
+  Taken off it, it holds no stand and its class "lose aggro" taunt brings him back. Off-tanks' taunts
+  are held while the main tank lives (`icc lm off-tank taunts`): one at 0.6-2.4 s in every engage,
+  mostly with him already on the main tank, handed him back and forth, and in B he walked after it.
 - **Off-tanks** 2 yd beside the main tank across his bearing, following it while it walks too; all tanks
   stack, the 10-man spare included. Alone, a tank takes the whole Bone Slice: 60-94k at 25H, over its
   54-61k health. Released while the main tank walked, the off-tank was still up to 40 yd off as Bone
@@ -69,8 +74,9 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   a healer's 38.5 yd from the stack. Nobody chases him: the storm hold blocks reach melee and spell.
 
 Stands round him use his settled position (still 500 ms) and hold while he stays within 3 yd of where
-they latched; otherwise reach follows him. Tank stands (`tank`, `pull`, `offtank`) keep attacks only
-(`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a pull. They
+they latched; otherwise reach follows him. Tank stands (`tank`, `pull`, `round`, `offtank`) keep
+attacks only (`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a
+pull. They
 also walk through Coldflame: with a patch within 6 yd of the stand, a tank walks to the clear point
 nearest it on the stand's half facing the tank, at least 2.5 yd nearer the stand, and its dodge holds
 while it walks to a clear spot. Waiting out a heroic patch (8 s) instead held the 25H pull walks
@@ -106,8 +112,10 @@ instance a bot's saved rti of cross or star goes back to skull for the icon-led 
 once, so a player's later order sticks.
 
 Damage dealer bots run the [threat brake](../README.md#defensive-windows-and-threat-brakes) (`lm.brake`)
-against the top living tank. It also holds area spells and Killing Spree cast from or aimed within his
-20.25 yd reach, and drops Blade Flurry and Sweeping Strikes, which carry its hits on a spike onto him.
+against the top living tank. It also holds area spells cast from or aimed within his 20.25 yd reach,
+and drops Blade Flurry and Sweeping Strikes, which carry its hits on a spike onto him. Killing Spree
+is held while he is live (`icc lm killing spree hold`): it lands the rogue 6.5 yd behind him, on a
+line's first patch, which drew 107 of 110 Coldflame ticks on inner bots at 25 on `f094c7a60`.
 A braked bot still takes spikes. At 10 a combat rogue outran the main tank, which walks 9 s to its spot
 first: he took the rogue at 0:14-0:23 in 15 of 60 pulls on `42a171ef9`, and his swings at it killed
 healers inside him, opening 4 of the 10H wipes.
@@ -120,7 +128,9 @@ s), and while he charges in a storm the two nearest patches of each line of the 
 end. The dodge fires within 5 yd of one, at `ACTION_EMERGENCY + 6` with `MOVEMENT_FORCED`, interrupts a
 pinning cast and walks to the nearest spot 7 yd clear (5.5 if none), near its stand, below x −340,
 on a walk that crosses no other patch within 5 yd (`cross` in `lm.dodge`: taken only when no such walk
-exists, over standing in a line). A raid stand never walks into or across one; a tank stand crosses
+exists, over standing in a line). A walk stood still 500 ms after `MoveTo` took it is cleared, so
+the next skips the 5 s duplicate-move refusal; counting refused retries as issued kept a teleported
+rogue `locked` on a patch for 5 s. A raid stand never walks into or across one; a tank stand crosses
 them ([Layout](#layout)). The anchor a charge aims at leaves before he lands.
 `avoid aoe` is blocked while live.
 
@@ -155,14 +165,17 @@ victim on every swing.
 - **Avenging Wrath**: a healer paladin bot casts it once the storm aura lands (`icc lm storm wrath`),
   so its 20 s cover the windows the rotation leaves bare. The class strategy never cast it in a storm
   on its own.
-- **Personal saves**: `GetLmStormHit` gets each window as a hit, the tick at 28 yd (the raid's mean
-  distance as he ping-pongs between anchors), timed from the aura's remaining time (the core shortens
-  the aura to the storm's 20 or 30 s just after it lands, so a longer reading means none has passed).
-  A non-tank bot whose window would leave it under 25% spends the shared personal pick
-  (`GetRaidPersonalDefensive`, `icc lm storm defensive`).
-- **Deterrence**: a hunter on an anchor casts it once he stands or his charge ends within 10 yd of it
-  (`icc lm anchor deterrence`), then faces him while it runs: Bone Storm's hits are parried only from
-  the front. The hunter holds its anchor.
+- **Personal saves**: `GetLmStormHit` gets each window as a hit, timed from the aura's remaining time
+  (the core shortens the aura to the storm's 20 or 30 s just after it lands, so a longer reading means
+  none has passed): the tick at the bot's distance from his path (him to his spline's end), plus
+  Impaled's 10% of max health a second over the window while on a spike. A non-tank bot whose window
+  would leave it under 25% spends the shared personal pick (`GetRaidPersonalDefensive`, `icc lm storm
+  defensive`). The raid's mean 28 yd offered nobody one at 25H on `f094c7a60`: 62 of 68 bots under 25%
+  in a storm were Impaled or had him within 13 yd.
+- **Deterrence**: a hunter on an anchor, off a spike, casts it once he stands or his charge ends within
+  10 yd of it (`icc lm anchor deterrence`), then faces him while it runs: Bone Storm's hits are parried
+  only from the front. The hunter holds its anchor. Its 90 s cooldown against storms 90-95 s apart
+  leaves a hunter he reached late in one storm without it when he comes early in the next.
 
 ## Heroism and aura
 
@@ -186,8 +199,9 @@ None.
   shoots it in the storm: that player lives on the healers until it ends.
 - The first Bone Storm tick lands as the aura does (69076 has `SPELL_ATTR5_EXTRA_INITIAL_PERIOD`),
   ahead of every cover window, which starts at the second tick.
-- The personal save's 28 yd damage is a mean, not each member's own distance; `--guide`'s personal
-  line and the deaths in a storm say whether it fires too late.
+- The personal save counts a whole window of Impaled, though most spikes die sooner, and only his
+  current charge, not the next: `--guide`'s personal line and the deaths in a storm say whether it
+  fires too early or too late.
 - Each cover kind goes out once a storm, so the sheet's second Divine Sacrifice or Aura Mastery from
   another paladin never does. Aura Mastery needs the Frost Resistance Aura holder to know it, and the
   shared aura election (which may also pick a tank paladin) isn't steered toward one that does: that
@@ -252,13 +266,17 @@ four builds before).
 7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
    pulls, up to 15 s), on every boss DC engages that way.
 
-**Next pulls should show** the video guide's tactics in `--guide`, which failed or never happened on
-`f89dd28f9`: Heroism after the main tank parks (cast at 3.4-6.2 s, 10-31 yd off), most
-Coldflame ticks under Frost Resistance Aura (none, 0-30% resisted), hunters on 60 and 300 (0 of 2)
-with Deterrence, a raid cooldown running from the first cast to the storm's end (none cast), a healer
-paladin's Avenging Wrath in each storm it is ready for (0 of 2-3), and personal saves cast by the
-low; 25N, 25H and 10N still passing, 10H `--brake` with no swing at a
-non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
+25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10). Deaths: 25N Bone Slice 23 in 5
+pulls, his melee 3; 25H Bone Slice 44 in 8, Coldflame 7, Bone Storm 6, his melee 5, Impaled 4.
+Heroism, baits, spikes, healer spikes, hunter soaks and storm wrath passed `--guide` in all 60 pulls.
+
+**Next pulls should show** every `--guide` line passing in every pull it applies to. Failed on
+`f094c7a60`, of 60: stack inside 31 (rogues after Killing Spree), back on spot 22 (B's engage, walks
+back through him after a pull), personal saves 19 (none offered), slice clear 9, frost aura 4 (ranged
+past the holder's 40 yd aura), slice shared 2 (tank deaths), storm covers 1 (icch19's second storm
+bare 4.9 s between its two covers). Deterrence and the other cover misses were a cooldown, a spike or
+the kill, which `--guide` now skips. 10H, if run: `--brake` with no swing at a non-tank while every
+tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
@@ -267,7 +285,7 @@ non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 | `lm.phase` | per bot | `normal`, `stormcast`, `bonestorm` |
 | `lm.duty` | roster | 1 main tank, 2 off-tank, 3 inside, 4 bait, 0 lost |
 | `lm.anchor` | roster | 1 at 180 (every tank), 2 at 60, 3 at 300 |
-| `lm.stand` | per bot | `tank`, `pull`, `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
+| `lm.stand` | per bot | `tank`, `pull`, `round` (the main tank walking round him), `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
 | `lm.spike` | per bot | `skull`, `healer`, `melee`, `far`, `spread`, `boss`, `brake` (nothing: the brake holds it off him) |
 | `lm.brake` | per damage dealer bot | `1` held off him by the threat brake, `0` free |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
@@ -295,4 +313,7 @@ non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 - `--brake`: each damage dealer's `lm.brake` spans, and his swings at a non-tank with every tank alive.
 - `--guide`: one line per video guide tactic, the measured value, PASS, FAIL or `n/a`, and the rule;
   kept out of `--summary`. Heroism takes the main tank's sample nearer its spot either side of the
-  cast; Deterrence counts only a soak he came within 10 yd of; a personal save counts once cast.
+  cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off
+  a spike; storm covers skip a storm with none that the pull ended in, or with every cover cast in the
+  pull on cooldown (Divine Sacrifice, Aura Mastery 2 min, Divine Hymn, Tranquility 8 min), unless the
+  pull cast none; a personal save counts once cast.

@@ -22,6 +22,7 @@ enum class StandKind : uint8
 {
     Tank,
     Pull,
+    Round,
     OffTank,
     Inner,
     Bait,
