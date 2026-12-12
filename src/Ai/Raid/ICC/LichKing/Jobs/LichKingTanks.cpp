@@ -55,6 +55,7 @@ constexpr uint32 SHAMBLING_LATE_MS = 3000;
 constexpr uint32 SHAMBLING_WAIT_SLACK_MS = 5000;
 constexpr float PHASE_TWO_PCT = 70.0f;
 constexpr uint32 PUSH_SAMPLE_MIN_MS = 3000;
+constexpr uint32 PUSH_SWITCH_MS = 2500;
 constexpr uint8 LINE_HELD = 1;
 constexpr uint8 LINE_WAIT = 2;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
@@ -91,14 +92,14 @@ void TrackPush(LkState& st, bool pushing, float pct, uint32 now)
     st.pushPct = pct;
 }
 
-bool PushInTime(LkState const& st, float pct, uint32 now)
+bool PushInTime(LkState const& st, float pct, uint32 now, uint32 switchMs)
 {
     if (!st.shamblingMs || st.pushSpentMs < PUSH_SAMPLE_MIN_MS || st.pushDropPct <= 0.0f)
         return true;
 
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
     float const left = since < SHAMBLING_PERIOD_MS ? float(SHAMBLING_PERIOD_MS - since) : 0.0f;
-    float const need = (pct - PHASE_TWO_PCT) * float(st.pushSpentMs) / st.pushDropPct;
+    float const need = (pct - PHASE_TWO_PCT) * float(st.pushSpentMs) / st.pushDropPct + float(switchMs);
     return need <= left;
 }
 
@@ -454,7 +455,7 @@ void UpdateLine(LkState& st, Creature* boss, uint32 now)
     else if (under && !st.lineDecided)
     {
         st.lineDecided = true;
-        st.lineWait = !PushInTime(st, pct, now);
+        st.lineWait = !PushInTime(st, pct, now, st.line.Get() == LINE_HELD ? PUSH_SWITCH_MS : 0);
     }
 
     bool const wait = st.lineDecided && st.lineWait &&

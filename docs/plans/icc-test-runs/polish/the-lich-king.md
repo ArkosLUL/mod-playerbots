@@ -253,11 +253,15 @@ release and Shambling spawn, Val'kyr waves against deaths and the pull's end.
   (`IsLkTankFormDue`).
 - Line wait (`UpdateLine`): the push rate is measured while no Shambling lives
   and the line is off; once none lives and he is at 72% or under, decided
-  once, the line holds (`lk.line` 2) when (pct - 70) / rate outlasts the time
-  to the next spawn (60 s after the last), until 5 s past due; under 3 s
-  measured, it pushes. On this window it would hold iccn14, 28, 19, 15, 24,
-  13 and 17 and keep iccn10, 22 and 29's pushes; iccn3 is a borderline
-  wrong hold.
+  once, the line holds (`lk.line` 2) when (pct - 70) / rate, plus 2.5 s if
+  decided at a kill under the line, outlasts the time to the next spawn (60 s
+  after the last), until 5 s past due; under 3 s measured, it pushes. On this
+  window it would hold iccn14, 28, 19, 15, 24, 13 and 17 (and leak case
+  iccn4) and keep iccn10, 22 and 29's pushes; iccn3 is a borderline wrong
+  hold. Review: without the 2.5 s, iccn13, 24 and 4 push and miss (rate
+  0.24, 0.225 and 0.21% a second since the pull, 0.18 or less after the kill);
+  replayed on six builds' 25n pulls it cuts wrong pushes from 7 to 1 with no
+  new wrong wait.
 - Reader: `edge casters` judges only waves ending 3 s before the pull's end
   with a warlock or hunter alive; `--shamblings` prints `lk.line` 2 waits;
   tests.

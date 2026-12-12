@@ -589,6 +589,18 @@ class Shamblings(unittest.TestCase):
         self.assertIn("  lk.line, him held at 72% while a Shambling lives: never\n", out)
         self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", out)
 
+    def test_a_line_wait_prints_apart_from_the_hold(self):
+        records = [rec for rec in shambling_pull() if rec.get("k") != "lk.line"] + [
+            note(100, BULWARK, "lk.line", "0"),
+            note(50000, BULWARK, "lk.line", "1"),
+            note(53000, BULWARK, "lk.line", "2"),
+            note(57000, BULWARK, "lk.line", "0"),
+        ]
+        out = printed(lk.show_shamblings, load(records))
+        self.assertIn("  lk.line, him held at 72% while a Shambling lives: 0:50.000 for 0:03.000\n", out)
+        self.assertIn("  lk.line 2, him held for the next Shambling, too slow to push 70% first: 0:53.000 for"
+                      " 0:04.000\n", out)
+
     def test_a_pull_with_no_snapshot_says_so(self):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
 

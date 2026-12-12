@@ -203,9 +203,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   attack and shot stop. In phase one, while a Shambling lives and he is at 72% or under, every
   non-holder is braked on him (`lk.line`). With none alive there, decided once per gap, it holds too
   (`lk.line` 2) when his push rate, measured while none lives and the line is off, can't take him to
-  70% before the next spawns 60 s after the last, until 5 s past due; under 3 s measured, the raid
-  pushes. A DPS bot at 90% of its tank's threat on a held Shambling
-  until 80% is braked on that Shambling the same way, area damage left to Splash (`lk.addbrake`), and
+  70% before the next spawns 60 s after the last, 2.5 s more if decided at a kill under the line
+  (the DPS switch), until 5 s past due; under 3 s measured, the raid pushes. A DPS bot at 90% of
+  its tank's threat on a held Shambling until 80% is braked on that Shambling the same way, area
+  damage left to Splash (`lk.addbrake`), and
   in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`). A DPS bot is also braked on a
   spirit until it settles, a tank player its victim in its melee reach (then within 8 yd) for 3 s, a
   new victim restarting the count, while a bot tank can take it: in a winter either spirit tank, else
@@ -322,7 +323,8 @@ Source, then the choice:
   before a due Shambling: 11 pulls pushed him through 70% before the fourth one. `--guide` `winter
   adds` on `f12edcb70` (25N: in 7 of 10 failures the line released at 70.9-73.5%, too close to the
   fourth spawn at 0.15-0.2% a second; 15 pulls pushed through first): the line waits only for a
-  push its measured rate can't finish.
+  push its measured rate can't finish, 2.5 s more after a kill under the line, where the DPS switch
+  lags that rate (replayed on six builds' 25N pulls: wrong pushes 7 to 1, no new wrong wait).
 - `--guide` `add tank` on `f12edcb70` (an emerge with the free tank past Taunt's 30 yd went
   untaunted to a non-tank, 12 of 61 at 25H, 11 of 108 at 25N; a Shambling lands 1-30 yd in front
   of him, up to 57 yd from AT at 25H once traps move him): the free tank walks to 27 yd of the
