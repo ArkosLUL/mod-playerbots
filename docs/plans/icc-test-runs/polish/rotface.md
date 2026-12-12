@@ -70,9 +70,9 @@ sacrifice and nitro pass every pull at both sizes.
 **Open failures, ranked** (25H deaths over 30 pulls on `5d8570dba`, then
 `f12edcb70`):
 
-1. Big Ooze melee 37 in 21 pulls (36); 25N 26 in 20 (15). Merge misses 25H 50
-   of 453 infections ending while a Big Ooze lived, 25N 23 of 354; most at a
-   flood's edge with the ooze trailing through it (question 1).
+1. Big Ooze melee 37 in 21 pulls (36); 25N 26 in 20 (15). Merge misses 25H 52
+   of 468 infections ending while a Big Ooze lived, 25N 23 of 354; most at a
+   flood's edge with the ooze trailing through it (decision 164).
 2. His melee 15 in 8 pulls, first death median 1:41 (13, 0:17); 25N 4 at 0:01
    (DC engages from 27 yd).
 3. Explosion 7 in 6 pulls (9); 25N 5 in 3.
@@ -141,7 +141,7 @@ sacrifice and nitro pass every pull at both sizes.
 - r11: a walking carrier ignores a mark more than 2.5 s from landing that its
   straight walk leaves before then; the first carrier's ring point latched;
   others' dodges keep 12 yd off it while they can. Holds on `5d8570dba`: no
-  mark back-and-forth among the misses left, first cure 25H 82 of 84, 25N 82
+  mark back-and-forth among the misses left, first cure 25H 85 of 87, 25N 82
   of 83.
 
 **Tried and rejected:**
@@ -182,21 +182,19 @@ hands the oozes to a DK or paladin damage dealer; 73, the two rings stay; 105,
 the fixed kite arc only if our route is the cause; 106, Hand of Freedom (not
 Protection) on a slowed carrier; 114, Nitro Boosts only where the run decides
 a death; 131, every mechanic in every pull, so a missed one is fixed even
-where the done rule is met. No stuck waiver. Done call: 8 of 10 clean per
-roster design at 25N and at 25H, then the 10N and 10H checks; 25N met on
-`e01f91cf8`, `fbd076c73`, `0f8518b8e`, `98994c87b`, `6e1e78f04`,
-`42a171ef9`, `6e62e1cd2`, `f1cd37a61`, `f094c7a60`, `f6aff54e5`,
-`2ecfc013c` and `5d8570dba`; 25H met on `f6aff54e5` (A 9, B 9, C 9) and
-`5d8570dba` (A 9, B 8, C 10), not on `f12edcb70` (A 9, B 7, C 9).
+where the done rule is met; 164 (question 1, to build), a carrier above 50%
+health whose infection would otherwise lapse may wade a flood to merge with a
+Big Ooze trailing through it, freed by Hand of Freedom. No stuck waiver.
+Done call: 8 of 10 clean per roster design at 25N and at 25H, then the 10N
+and 10H checks; 25N met on `e01f91cf8`, `fbd076c73`, `0f8518b8e`,
+`98994c87b`, `6e1e78f04`, `42a171ef9`, `6e62e1cd2`, `f1cd37a61`,
+`f094c7a60`, `f6aff54e5`, `2ecfc013c` and `5d8570dba`; 25H met on
+`f6aff54e5` (A 9, B 9, C 9) and `5d8570dba` (A 9, B 8, C 10), not on
+`f12edcb70` (A 9, B 7, C 9).
 
 **Open questions:**
 
-1. (r11, queued) May a carrier wade into a flood to merge with a Big Ooze
-   trailing through it? Today a flood is a hazard to every carrier, so most
-   merge misses lapse at its edge, their Little Oozes out in the raid.
-   Recommendation: yes, for a carrier above 50% health whose infection would
-   otherwise lapse, freed by the r8 Hand of Freedom (a flood's slow is a
-   snare); a flood ticks 4.4-6.3k a second.
+1. (r11) A carrier wading a flood to merge: answered, plan decision 164.
 2. (r12) Waive the stuck rule for `first cure` while each round's fix holds
    for its own cause, the rounds stopping once one fails (decision 51's form)?
    Each of rounds 9-11 met a new cause and held: first infections cured away
@@ -229,7 +227,7 @@ pulls. `first cure` was picked in rounds 9, 10 and 11 and still fails 3 pulls:
 through pb-check and reverted.
 
 **Verdict on r11** (first cure, pulls failing A/B/C): 25N 1/1/0 to 1/0/0, 25H
-1/1/2 to 0/0/2; first infections cured away 25H 99/104 to 82/84, 25N 79/81 to
+1/1/2 to 0/0/2; first infections cured away 25H 99/104 to 85/87, 25N 79/81 to
 82/83; no mark back-and-forth among the misses left. Holds; 25H B clean 7 to 8.
 
 **Failures and causes:**
