@@ -25,6 +25,7 @@ STARTED = "Test run started"
 PENDING_MARKERS = ("retry in a few seconds", "is logging in", "still being written to the database")
 BUSY_MARKERS = ("is logged in", "is already in another live test run")
 RUN_ID = re.compile(r"\btr-\d{8}-\d{6}(?:-\d+)?\b")
+LEFT_DUNGEON = "Left the dungeon"
 
 # Where a run record lists its boss pulls, and what each entry calls its fields. `pulls` comes last
 # because older records use it for the trash governor's log, whose entries carry none of these.
@@ -130,6 +131,13 @@ class Run:
     pull_cap: int = 0
     members: list[str] = field(default_factory=list)
     raw: dict = field(repr=False, default_factory=dict)
+
+    @property
+    def left_dungeon(self) -> bool:
+        return self.result == "disabled" and LEFT_DUNGEON in self.fail_reason
+
+    def left_dungeon_during(self, pull: Pull) -> bool:
+        return self.left_dungeon and pull.outcome == self.result
 
 
 def read_log(path: str | pathlib.Path) -> str:

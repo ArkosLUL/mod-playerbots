@@ -5,6 +5,7 @@ and docker.
 from __future__ import annotations
 
 import datetime
+import json
 import os
 import pathlib
 import socket
@@ -19,6 +20,8 @@ COMPOSE_FILES = (
     ".agents/plans/worldserver-build/compose.build.yml",
 )
 READY_LINE = "worldserver-daemon) ready"
+RESET_HOUR_VAR = "AC_INSTANCE_RESET_TIME_HOUR"
+RESET_HOUR_DEFAULT = 4
 LOCK_DIR = pathlib.Path("G:/DevStuff/GitHub/.wave-loop/locks/server")
 OWNER_FILE = "owner"
 
@@ -150,6 +153,24 @@ def container_id(run: Run = subprocess.run) -> str:
     result = run(["docker", "inspect", "-f", "{{.Id}} {{.State.StartedAt}}", CONTAINER],
                  capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def reset_hour(run: Run = subprocess.run) -> tuple[int, str]:
+    result = run(["docker", "inspect", "-f", "{{json .Config.Env}}", CONTAINER], capture_output=True, text=True)
+    fallback = f"worldserver.conf's default {RESET_HOUR_DEFAULT}"
+    if result.returncode != 0:
+        return RESET_HOUR_DEFAULT, f"{fallback}, as docker inspect failed: {(result.stderr or '').strip()}"
+    try:
+        env = json.loads(result.stdout or "null")
+    except ValueError:
+        env = None
+    values = [entry.split("=", 1)[1].strip() for entry in env or []
+              if isinstance(entry, str) and entry.startswith(RESET_HOUR_VAR + "=")]
+    if not values:
+        return RESET_HOUR_DEFAULT, f"{fallback}, as {CONTAINER} has no {RESET_HOUR_VAR}"
+    if values[-1].isdigit() and int(values[-1]) < 24:
+        return int(values[-1]), f"{RESET_HOUR_VAR}={values[-1]} in {CONTAINER}"
+    return RESET_HOUR_DEFAULT, f"{fallback}, as {CONTAINER}'s {RESET_HOUR_VAR}={values[-1]!r} is no hour"
 
 
 def restart(core: pathlib.Path, run: Run = subprocess.run, now: Callable[[], float] = time.time) \

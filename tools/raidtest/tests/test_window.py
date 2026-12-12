@@ -34,6 +34,8 @@ HEAD = datetime.datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 OLD = HEAD - datetime.timedelta(days=1)
 BETWEEN = HEAD - datetime.timedelta(hours=6)
 AFTER = HEAD + datetime.timedelta(hours=1)
+MORNING = datetime.datetime(2026, 11, 21, 6, 0, tzinfo=UTC)
+RESET = datetime.datetime(2026, 11, 21, 14, 0, tzinfo=UTC)
 T0 = int(HEAD.timestamp() * 1000) + 3_600_000
 HEADS = {"HEAD": ("abc1234", HEAD), "old1234": ("old1234", OLD), "2026-11-20T12:00": ("given", OLD)}
 # scenario: (boss, map)
@@ -78,8 +80,8 @@ class FakeCorpus:
 class FakeServer:
     """SOAP and DC's run log. A run stays in `.dc test status` for `length[(scenario, pool)]` or
     `length[scenario]` status calls (default one), then writes its record and one trace per pull. Starting a
-    pool that is already running is recorded in `overlap`. `setup_fail`, `bad` and `engaged` count down per
-    (scenario, pool)."""
+    pool that is already running is recorded in `overlap`. `setup_fail`, `bad`, `engaged` and `closed` (the
+    instance closes during the run's last pull) count down per (scenario, pool)."""
 
     def __init__(self, corpora: dict[str, FakeCorpus]):
         self.corpora = corpora
@@ -90,6 +92,7 @@ class FakeServer:
         self.length: dict[str | tuple[str, str], int] = {}
         self.bad: dict[tuple[str, str], int] = {}
         self.engaged: dict[tuple[str, str], int] = {}
+        self.closed: dict[tuple[str, str], int] = {}
         self.refuse: dict[tuple[str, str], str] = {}
         self.setup_fail: dict[tuple[str, str], int] = {}
         self.lose: set[tuple[str, str]] = set()
@@ -148,25 +151,32 @@ class FakeServer:
         if failing:
             self.setup_fail[key] -= 1
         count = 0 if stopped or failing else run["pulls"]
+        closing = count > 0 and self.closed.get(key, 0) > 0
+        if closing:
+            self.closed[key] -= 1
         entries = []
         for index in range(count):
             begin = run["start"] + 60_000 + index * 100_000
             valid = self.bad.get(key, 0) <= 0
             self.bad[key] = self.bad.get(key, 0) - 1
+            cut = closing and index == count - 1
             self.corpora[boss].traces.append(TraceFacts(
                 path=pathlib.Path(f"{map_id}_{self.instance}_{boss}_{begin}.ndjson"), encounter=boss,
                 built=self.built, diff=DIFF_IDS[run["diff"]], warnings=[] if valid else [("raid-dead", "dead")],
-                hardmode=True, start_ms=begin, end_ms=begin + 60_000, outcome="wipe", closed=True, map_id=map_id,
-                instance=self.instance, snap_gaps=list(self.gaps)))
+                hardmode=True, start_ms=begin, end_ms=begin + 60_000, outcome="mapgone" if cut else "wipe",
+                closed=True, map_id=map_id, instance=self.instance, snap_gaps=list(self.gaps)))
             kind = "engaged" if self.engaged.get(key, 0) > 0 else "step"
             self.engaged[key] = self.engaged.get(key, 0) - 1
-            entries.append({"n": index + 1, "startMs": begin, "endMs": begin + 60_000, "outcome": "wipe",
-                            "start": kind})
+            entries.append({"n": index + 1, "startMs": begin, "endMs": begin + 60_000,
+                            "outcome": "disabled" if cut else "wipe", "start": kind})
         result = "stopped" if stopped else ("setup_failed:login" if failing else "success")
+        reason = "bots never logged in" if failing else ""
+        if closing:
+            result, reason = "disabled", "run disabled: Left the dungeon — dungeon clear disabled."
         self.records.append({
             "runId": run_id, "pool": run["pool"], "scenario": run["scenario"], "mapId": map_id,
             "instanceId": 0 if failing else self.instance, "difficulty": run["diff"],
-            "result": result, "failReason": "bots never logged in" if failing else "",
+            "result": result, "failReason": reason,
             "startedAtMs": run["start"], "endedAtMs": run["start"] + 60_000 + count * 100_000,
             "bossPulls": entries})
 
@@ -210,6 +220,8 @@ class WindowTest(unittest.TestCase):
             mock.patch.object(server, "restart", return_value=(0, "2026-11-21T13:00:00Z", True)),
             mock.patch.object(server, "wait_ready", return_value=True),
             mock.patch.object(server, "container_id", return_value="c1 2026-11-21T13:00:00Z"),
+            mock.patch.object(server, "reset_hour",
+                              return_value=(14, "AC_INSTANCE_RESET_TIME_HOUR=14 in ac-worldserver")),
         ]
         for patch in patches:
             patch.start()
@@ -218,6 +230,7 @@ class WindowTest(unittest.TestCase):
         self.server = FakeServer(self.corpora)
         self.clock = FakeClock()
         self.sleep = self.clock.sleep
+        self.wall = MORNING.timestamp()
         self.spawned: list[tuple[list[str], int]] = []
 
     def spawn(self, command, **kwargs):
@@ -238,7 +251,7 @@ class WindowTest(unittest.TestCase):
             self.at.append((command, self.clock.now))
             return self.server.call(command)
 
-        deps = raidtest.Deps(call=call, clock=self.clock,
+        deps = raidtest.Deps(call=call, clock=self.clock, now=lambda: self.wall + self.clock.now,
                              sleep=lambda seconds: self.sleep(seconds), out=self.out, log=self.log,
                              spawn=self.spawn)
         with mock.patch.object(raidtest, "Corpus", side_effect=lambda boss: self.corpora[boss]), \
@@ -330,6 +343,51 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.state(1).counted["uld1"], [rows[1].trace])
         self.assertEqual(report.verdict(rows[0], "25n", HEAD), "no: the boss engaged before the start step, no refresh")
         self.assertIn("| uld1 1/2 |", self.header_row(1))
+
+    def test_a_pull_whose_instance_closed_is_pulled_again(self):
+        self.server.closed = {(XT, "uld1"): 1}
+        self.assertEqual(self.window([job(XT, pools=["uld1"])]), 0)
+        self.assertEqual(self.started(), [(XT, "uld1"), (XT, "uld1")])
+        rows = self.state(1).rows
+        self.assertEqual([(row.trace.outcome, row.left_dungeon, row.instance_closed) for row in rows],
+                         [("mapgone", True, True), ("wipe", False, False)])
+        self.assertEqual(self.state(1).counted["uld1"], [rows[1].trace])
+        self.assertEqual(report.verdict(rows[0], "25n", HEAD), "no: the instance closed mid-pull")
+        self.assertIn("| uld1 1/2 |", self.header_row(1))
+
+    def at_wall(self, scenario: str, pool: str) -> list[datetime.datetime]:
+        return [datetime.datetime.fromtimestamp(self.wall + when, UTC) for when in self.start_times(scenario, pool)]
+
+    def test_no_run_starts_that_could_still_be_pulling_at_the_instance_reset(self):
+        self.wall = (RESET - datetime.timedelta(minutes=10)).timestamp()
+        self.assertEqual(self.window([job(XT)]), 0)
+        server.reset_hour.assert_called_once()
+        first = min(when for pool in ("uld1", "uld2", "uld3") for when in self.at_wall(XT, pool))
+        self.assertGreaterEqual(first, RESET + datetime.timedelta(seconds=window.RESET_AFTER_S))
+        self.assertLess(first, RESET + datetime.timedelta(seconds=window.RESET_AFTER_S + window.POLL_S + 1))
+        log = self.log.getvalue()
+        self.assertIn("the server resets instances at 14:00 UTC (AC_INSTANCE_RESET_TIME_HOUR=14 in ac-worldserver)",
+                      log)
+        self.assertEqual(log.count("instance reset at 14:00 UTC starts until 14:01 UTC"), 1)
+        self.assertIn("Runs that could still be pulling at the instance reset at 14:00 UTC waited, the first from "
+                      "13:50, until 14:01 UTC.", self.out.getvalue())
+        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 1, "uld3": 1})
+
+    def test_a_run_that_ends_before_the_reset_starts_while_one_asking_more_pulls_waits(self):
+        self.wall = (RESET - datetime.timedelta(minutes=30)).timestamp()
+        self.assertEqual(self.window([job(XT, pools=["uld1"]), job(IGNIS, pools=["uld2"], pulls=2)]), 0)
+        self.assertEqual(self.at_wall(XT, "uld1"), [RESET - datetime.timedelta(minutes=30)])
+        (ignis,) = self.at_wall(IGNIS, "uld2")
+        self.assertGreaterEqual(ignis, RESET + datetime.timedelta(seconds=window.RESET_AFTER_S))
+        self.assertIn("job 2 (ignis 25n): no run that could still be pulling at the instance reset at 14:00 UTC "
+                      "starts until 14:01 UTC", self.log.getvalue())
+
+    def test_a_pool_whose_job_waits_for_the_reset_goes_to_a_later_job(self):
+        self.wall = (RESET - datetime.timedelta(minutes=30)).timestamp()
+        self.assertEqual(self.window([job(IGNIS, pools=["uld1"], pulls=2), job(XT, pools=["uld1"])]), 0)
+        self.assertEqual(self.started(), [(XT, "uld1"), (IGNIS, "uld1")])
+        self.assertGreaterEqual(self.at_wall(IGNIS, "uld1")[0],
+                                RESET + datetime.timedelta(seconds=window.RESET_AFTER_S))
 
     def test_a_pool_runs_one_run_at_a_time(self):
         self.server.length = {XT: 4}
@@ -907,6 +965,31 @@ class JobsTest(unittest.TestCase):
             path.write_text("[{", encoding="utf-8")
             with self.assertRaises(ValueError):
                 window.load_jobs(path, "HEAD")
+
+
+class ResetHoldTest(unittest.TestCase):
+    def hold(self, when: datetime.datetime, hour: int = 14, pulls: int = 1) -> datetime.datetime | None:
+        reset = window.reset_hold(when.timestamp(), hour, pulls)
+        return None if reset is None else datetime.datetime.fromtimestamp(reset, UTC)
+
+    def test_from_the_longest_pulls_before_the_hour_until_a_minute_after(self):
+        second = datetime.timedelta(seconds=1)
+        margin = datetime.timedelta(seconds=window.RESET_PULL_S)
+        self.assertIsNone(self.hold(RESET - margin))
+        self.assertEqual(self.hold(RESET - margin + second), RESET)
+        self.assertEqual(self.hold(RESET + datetime.timedelta(seconds=59)), RESET)
+        self.assertIsNone(self.hold(RESET + datetime.timedelta(seconds=60)))
+        self.assertIsNone(self.hold(MORNING))
+
+    def test_each_pull_a_run_asks_for_adds_the_margin_again(self):
+        thirty = RESET - datetime.timedelta(minutes=30)
+        self.assertIsNone(self.hold(thirty, pulls=1))
+        self.assertEqual(self.hold(thirty, pulls=2), RESET)
+
+    def test_an_hour_past_midnight(self):
+        midnight = datetime.datetime(2026, 11, 22, 0, 0, tzinfo=UTC)
+        self.assertEqual(self.hold(midnight - datetime.timedelta(minutes=5), hour=0), midnight)
+        self.assertEqual(self.hold(midnight + datetime.timedelta(seconds=30), hour=0), midnight)
 
 
 class LoadTest(unittest.TestCase):

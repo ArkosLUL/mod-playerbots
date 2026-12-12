@@ -14,8 +14,11 @@ RETRIES retries failed too the job skips the pool, which then rests BACKOFF_S be
 Another job may take the pool between the run leaving status and being read, as with any pool. The job
 fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the
 going ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's
-head fails every job whose head it predates. SOAP going away or a crash raises Stop, and every run still
-going is stopped first.
+head fails every job whose head it predates. No run starts that could still be pulling when raid instances
+reset, at the container's Instance.ResetTimeHour UTC on a day the window doesn't know, so it holds daily: a
+run asking for n pulls waits from n times RESET_PULL_S before that hour until RESET_AFTER_S after it, its
+pool meanwhile going to a later job whose run fits. SOAP going away or a crash raises Stop, and every run
+still going is stopped first.
 
 The jobs file is a JSON list of objects:
 
@@ -57,6 +60,21 @@ STOP_WAIT_S = 300.0
 RETRIES = 2
 BACKOFF_S = 60.0
 FIRST_POOLS = 3
+DAY_S = 86_400
+RESET_PULL_S = 22 * 60
+RESET_AFTER_S = 60
+
+
+def reset_hold(now: float, hour: int, pulls: int) -> int | None:
+    after = now - RESET_AFTER_S
+    reset = int(after // DAY_S * DAY_S) + hour * 3600
+    if reset <= after:
+        reset += DAY_S
+    return reset if now > reset - pulls * RESET_PULL_S else None
+
+
+def utc(seconds: float) -> str:
+    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime("%H:%M")
 
 
 @dataclass
@@ -201,7 +219,8 @@ class Window:
 
     def __init__(self, jobs: list[Job], max_raids: int, deps, read_records: Callable[[], list[dict]],
                  crashed: Callable[[], bool], settle_s: float, poll_s: float = POLL_S,
-                 job_done: Callable[[Job], None] | None = None, stop_file: pathlib.Path | None = None):
+                 job_done: Callable[[Job], None] | None = None, stop_file: pathlib.Path | None = None,
+                 reset_hour: int | None = None):
         self.jobs = jobs
         self.max_raids = max_raids
         self.deps = deps
@@ -212,6 +231,8 @@ class Window:
         self.job_done = job_done
         self.stop_file = stop_file
         self.stop_seen: str | None = None
+        self.reset_hour = reset_hour
+        self.resets_waited: set[int] = set()
         self.flights: dict[str, Flight] = {}
         self.resting: dict[str, float] = {}
         self.most_in_flight = 0
@@ -258,6 +279,22 @@ class Window:
             self.notes.append(f"The window started no new runs once `{self.stop_file}` appeared.")
         return self.stop_seen is not None
 
+    def waits_for_reset(self, job: Job, count: int) -> bool:
+        if self.reset_hour is None:
+            return False
+        now = self.deps.now()
+        reset = reset_hold(now, self.reset_hour, count)
+        if reset is None:
+            return False
+        if reset not in self.resets_waited:
+            self.resets_waited.add(reset)
+            until = utc(reset + RESET_AFTER_S)
+            self.say(f"{job.name}: no run that could still be pulling at the instance reset at {utc(reset)} UTC "
+                     f"starts until {until} UTC")
+            self.notes.append(f"Runs that could still be pulling at the instance reset at {utc(reset)} UTC waited, "
+                              f"the first from {utc(now)}, until {until} UTC.")
+        return True
+
     def runs_of(self, job: Job) -> int:
         return sum(1 for flight in self.flights.values() if flight.job is job)
 
@@ -301,7 +338,7 @@ class Window:
                 if pool in taken or (id(job), pool) in unread:
                     continue
                 count = job.wants(pool, held)
-                if count:
+                if count and not self.waits_for_reset(job, count):
                     taken.add(pool)
                     held.add(pool)
                     starts.append((job, pool, count))

@@ -234,11 +234,14 @@ scheduling.
 
 - **Valid pull:** the trace has no warning (`batch.py --strict`), its binary
   was built after the job's head, its difficulty is the one under test, no DC
-  veto fell inside the fight, no freeze over `FREEZE_MS` (2 s), and DC's
-  record shows the pre-pull refresh ran ("boss engaged before the start
-  step" voids it). The outcome is the trace's end record unless the boss
-  reader's `pull_outcome(trace)` overrides it (Freya's kill chest outlives a
-  reset end record). A job counts only its own scenario's runs.
+  veto fell inside the fight, no freeze over `FREEZE_MS` (2 s), DC's record
+  shows the pre-pull refresh ran ("boss engaged before the start step" voids
+  it), and the instance stayed open: a trace ending `mapgone`, or DC
+  disabling the run for "Left the dungeon" with the pull open (DC closes
+  that pull with the verdict, `disabled`), voids all but a kill. The outcome
+  is the trace's end record unless the boss reader's `pull_outcome(trace)`
+  overrides it (Freya's kill chest outlives a reset end record). A job
+  counts only its own scenario's runs.
 - **Boss health:** the lowest health in the fight of the boss-flagged units
   named after the encounter (several: their mean), unless the boss reader's
   `pull_progress(trace)` reads it: Valithria's peak, Deathwhisper's mana while
@@ -250,6 +253,15 @@ scheduling.
   need both raised. A pool failing before a pull backs off 60 s, then 120 s,
   then is skipped (`RETRIES` 2): read the `skipped pools` column before
   calling a job done.
+- **Instance reset:** raid instances close at `Instance.ResetTimeHour` UTC
+  (the container's `AC_INSTANCE_RESET_TIME_HOUR`, else worldserver.conf's
+  4), which the window reads. Each raid map resets weekly (ICC 25 runs
+  across the hour closed on a Saturday, not a Monday), on a day the window
+  doesn't read, so it holds every day: a run asking for n pulls
+  starts no later than n × `RESET_PULL_S` (22 min) before the hour and none
+  until a minute after, its pool going to a later job whose run fits. 22 min
+  tops DC's longest run start to pull end (1309 s, Yogg-Saron; ICC 1046 s);
+  a run's later pull took at most 792 s more.
 - **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
   job ends: pulls with pool, design and boss health, the done rule per
   design, a design's closest and median pull when it has no kill, deaths by
