@@ -150,12 +150,15 @@ question.
   (`MarkVdDistractCast`, `distractedMs`).
 - Portals: kiting healers claim too (`AssignPortals`); `Kiting` ends once the claimed portal stands
   open within 5 yd, or the straight walk to it stays outside the zombie's running reach with its
-  speed edge counted (`EscapesToPortal`, `ClaimedOpenPortal`).
+  speed edge counted (`EscapesToPortal`, `ClaimedOpenPortal`). Review: the walk to an open portal
+  clears the forced hold of the kite leg still in flight (`IccValithriaPortalAction`); on
+  `f094c7a60` 100 such walks waited a mean 2.2 s behind one.
 - Nature: `IccValithriaResistSchools` wants nature only while a living hunter is off Viper at 30%+.
 - Reader and tests: the three rules above.
 
 **Next window should show:** hunters on zombies 85%+ in most pulls at both sizes, 25H hunters dry
 well under 7.6%, no second shot within 1.5 s on one zombie; stacks kept with 0 lapses in most pulls
-and no `vd.kite` past a reachable open claimed portal; 25N clean 7/7/9 or better.
+and no `vd.kite` past a reachable open claimed portal, no open-portal walk `wait` behind a kite
+leg; 25N clean 7/7/9 or better.
 
 **Shared code:** none.

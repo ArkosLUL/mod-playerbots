@@ -237,6 +237,9 @@ bool IccValithriaPortalAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
+    if (portal)
+        AI_VALUE(LastMovement&, "last movement").clear();
+
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, portal != nullptr);
 }
 

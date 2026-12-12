@@ -56,11 +56,12 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   floor staying within 40 yd of it.
 - **Portal healers**: each claims the nearest unclaimed pre-effect, walks to it and parks within 1 yd
   (back past 2.5); a Mana Void on the spot waits for the portal to open, an open portal is worth a
-  dropped cast. It clicks the real portal within 5 yd, out of form and cast first: the click casts
-  Dream State, which a cast in progress refuses. A claim ends in Dream State or when nothing stands on
-  the spot. A chased healer claims too, and kites until its portal stands open within 5 yd or a
-  straight walk away that stays outside the zombie's running reach, its speed edge over the walk
-  counted. Its reach is held, since a far heal target would walk it off its portal.
+  dropped cast or the rest of a kite or dodge leg. It clicks the real portal within 5 yd, out of form
+  and cast first: the click casts Dream State, which a cast in progress refuses. A claim ends in Dream
+  State or when nothing stands on the spot. A chased healer claims too, and kites until its portal
+  stands open within 5 yd or the straight walk to it stays outside the zombie's running reach, the
+  zombie's speed edge over that walk counted. Its reach is held, since a far heal target would walk
+  it off its portal.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; unless, within 40 yd, someone is under 40% (portal healers) or a tank under 85% or
   anyone else under 65% (raid healers); inside 36 yd and in sight, else walk to 25 yd from her. By
