@@ -20,6 +20,7 @@ bool SegmentClear(std::vector<PuddleInfo> const& puddles, Position const& from, 
                   Position const* inside = nullptr);
 bool PlanStep(LateState const& st, Player* bot, Position const& dest, Position& out);
 void DetectDefileCast(LateState& st, Player* bot, uint32 now);
+void UpdateDefileDue(LateState& st, Player* bot, IccLichKingPhaseId phase, uint32 now);
 bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer, uint32 now, LateWalkKind& kind,
                 Position& spot, std::string& note);
 }

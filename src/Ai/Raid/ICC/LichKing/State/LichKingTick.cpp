@@ -76,6 +76,11 @@ void Scan(LkState& st, Creature* boss, uint32 now)
 
     st.scanned = true;
     st.scanMs = now;
+    std::unordered_set<ObjectGuid> wasEnraging;
+    for (AddInfo const& add : st.adds)
+        if (add.enraging)
+            wasEnraging.insert(add.guid);
+
     st.adds.clear();
     st.spirits.clear();
     st.spheres.clear();
@@ -126,6 +131,8 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             {
                 info.enraging = true;
                 info.enrageLeftMs = cast->GetCastTimeRemaining();
+                if (!wasEnraging.count(info.guid))
+                    st.dutiesRan = false;
             }
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
             st.adds.push_back(info);
@@ -223,7 +230,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
         st.winters |= WINTER_FIRST | WINTER_SECOND;
     st.ringStandable = RingStandable(bot);
 
-    UpdateQuake(st, boss);
+    UpdateQuake(st, boss, now);
     UpdateInfest(st, boss, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
@@ -592,6 +599,7 @@ void TickLkLate(PlayerbotAI* botAI)
         DetectDefileCast(st, bot, now);
     }
 
+    UpdateDefileDue(st, bot, phase, now);
     DetectVileCast(st, boss, phase, now);
     if (!inFm)
         RefreshPlatformDuties(st, botAI, boss, phase, now);

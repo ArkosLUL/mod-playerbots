@@ -11,7 +11,7 @@
 
 namespace IccLichKing
 {
-void UpdateQuake(LkState& st, Creature* boss);
+void UpdateQuake(LkState& st, Creature* boss, uint32 now);
 void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now);
 void Leave(LateState& st, Player* bot);
 void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase,
