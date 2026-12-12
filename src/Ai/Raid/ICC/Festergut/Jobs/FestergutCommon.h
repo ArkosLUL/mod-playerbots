@@ -67,6 +67,7 @@ constexpr uint8 FG_STAND_LEG = FG_SLOT_COUNT + 1;
 constexpr uint8 FG_STAND_TANK = FG_STAND_LEG + 1;
 
 constexpr float FG_VILE_GAS_RADIUS = 8.0f;
+constexpr float FG_GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
 constexpr float FG_STAND_PARK = 0.75f;
 constexpr float FG_STAND_UNPARK = 2.5f;
 constexpr float FG_SLOT_SPACING = 10.37f;
@@ -118,6 +119,7 @@ constexpr uint8 FG_SPORE_GROUPS = GROUP_FAR2;
 constexpr float FG_TRICKS_RANGE = 20.0f;
 
 constexpr float FG_OPENING_MARGIN = 3.0f;
+constexpr float FG_OPENING_PET_MARGIN = 1.0f;
 constexpr float FG_NITRO_FROM = 15.0f;
 constexpr float FG_SACRIFICE_HEALTH_PCT = 70.0f;
 constexpr uint32 FG_PET_HOLD_DWELL_MS = 2000;

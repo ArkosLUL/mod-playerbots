@@ -616,8 +616,9 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
-            "    opening spots                 pass  [each slot 26 yd out held at the engage, his melee on a tank "
-            "first] 1/1 on their slot at the engage, first on Bulwark (tank), a tank on him from 0:00.000\n"
+            "    opening spots                 pass  [each slot 26 yd out held at the engage, no non-tank or pet "
+            "within 23 yd before it, his melee on a tank first] 1/1 on their slot at the engage, first on Bulwark "
+            "(tank), a tank on him from 0:00.000\n"
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
             "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
             "slot 4 Mend (heal), slot 5 Hymn (heal); off the point 0.5 s a window on the home anchor\n"
@@ -648,7 +649,29 @@ class Guide(unittest.TestCase):
         records.insert(3, guide_snap(-1000, ARCANE, spots))
         self.assertEqual(fg.guide_opening(load(records)),
                          ("FAIL", "1/1 on their slot at the engage, first on Arcane (ranged), "
-                                  "a tank on him from 0:00.000"))
+                                  "a tank on him from 0:00.000, nearest before it Mend 18.0 yd"))
+
+    @staticmethod
+    def trailing_pet(yd: float) -> list[dict]:
+        def row(guid: int, x: float, y: float) -> list:
+            return [guid, x, y, 0.0, 0.0, 100.0, 0.0, 0, 1, 0, 0, 0]
+
+        records = guide_pull()
+        records[3:3] = [{"t": 1, "e": "unit", "g": IMP, "en": 416, "n": "Blaz", "own": ARCANE},
+                        {"t": -1000, "e": "snap", "hz": [],
+                         "u": [row(ARCANE, *slot_spot(11)), row(BULWARK, fg.BOSS_SPOT[0], fg.BOSS_SPOT[1] - 20.0),
+                               row(IMP, fg.BOSS_SPOT[0], fg.BOSS_SPOT[1] - yd)]}]
+        return records
+
+    def test_a_pet_trailing_inside_his_aggro_range_before_the_engage_fails(self):
+        self.assertEqual(fg.guide_opening(load(self.trailing_pet(22.6))),
+                         ("FAIL", "1/1 on their slot at the engage, first on Bulwark (tank), "
+                                  "a tank on him from 0:00.000, nearest before it Blaz (Arcane) 22.6 yd"))
+
+    def test_a_pet_trailing_outside_his_aggro_range_passes(self):
+        self.assertEqual(fg.guide_opening(load(self.trailing_pet(24.0))),
+                         ("pass", "1/1 on their slot at the engage, first on Bulwark (tank), "
+                                  "a tank on him from 0:00.000, nearest before it Blaz (Arcane) 24.0 yd"))
 
     @staticmethod
     def healer_first(*extra: dict) -> list[dict]:

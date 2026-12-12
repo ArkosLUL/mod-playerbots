@@ -24,14 +24,18 @@ quarter of the fight). DC engages him from 42 yd, so he walks toward the door
 and the holder drags him back. At 25H his swing (42k on plate DPS) kills a
 damage dealer outright, and at 3 Inhaled Blight takes a tank from 70% to dead
 in about 1.2 s. He aggroes a level 80 within 23 yd: slots 1-7 (18 yd) lie
-inside, 8-18 (28.5 yd) outside.
+inside, 8-18 (28.5 yd) outside. A pet is level 80 too and follows its reach
+plus 2 yd off its owner's left (3.5 yd parked, up to 4.2 walking).
 
-At the engage DC's tank has no threat: his zone-wide combat puts everyone on
-his list at 0, so the first threat source takes him: a pet's hit, a healer's
-proc at 0.2 s, a druid tank's bear form at 0.02 s, or a passive pet's buff
-autocast (Furious Howl, Rabid: PetAI casts positive spells in combat whatever
-its stance, 21-143 ms in). A paladin tank 42 yd off has no threat until a
-hunter's Misdirection carries some, 0.45-1.75 s in.
+DC's start step doesn't wait on the opening: anything that engages him before
+it voids the pull ("engaged before the start step"), and a start before the
+opening walk begins leaves the raid at the drop. At the engage DC's tank has
+no threat: his zone-wide combat puts everyone on his list at 0, so the first
+threat source takes him: a pet's hit, a healer's proc at 0.2 s, a druid tank's
+bear form at 0.02 s, or a passive pet's buff autocast (Furious Howl, Rabid:
+PetAI casts positive spells in combat whatever its stance, 21-143 ms in). A
+paladin tank 42 yd off has no threat until a hunter's Misdirection carries
+some, 0.45-1.75 s in.
 
 Each window ends in a burst: everyone stacked with a carrier, the holder in
 the close stack included, takes Blighted Spores for 6 s (about 24k at 25H),
@@ -63,48 +67,51 @@ id` alone passes a spell the bot can't cast.
 What kills 25H raids: the berserk. With a fifth healer for a damage dealer at
 25 (DC `f291be0`, decision 61) A and B fall 0.3-1.4% of his health short at
 5:00 on `2ecfc013c`; up to `f6aff54e5` the melee wore Giant Slayer, which does
-nothing in ICC (replaced in `802b91e8b`). A warlock channelling Ritual of Souls
-into the fight (about 26 of 60 pulls on `2ecfc013c`, to about 8.5 s) costs
-damage too. 10H on `f89dd28f9` loses little: tanks at 3 stacks at 4:10-4:13 in
-two kills, one wipe after an opening hit on a healer.
+nothing in ICC (replaced in `802b91e8b`). 10H on `f89dd28f9` loses little:
+tanks at 3 stacks at 4:10-4:13 in two kills, one wipe after an opening hit on
+a healer.
 
 **Status** (30 pulls each unless said):
 
-- 25N on `2ecfc013c`: clean A 10, B 10, C 10, 30 kills, one death (a healer to
-  his melee at 0:01).
-- 25H on `2ecfc013c`: clean A 5, B 5, C 9; kills A 6, B 7, C 10 (clean 1, 6, 7
-  of 28 on `f6aff54e5`; 1, 1, 5 on `f094c7a60`; 2, 1, 8 on `f1cd37a61`; 8, 6,
-  10 on `f89dd28f9`; 10, 8, 8 on `98994c87b`).
+- 25N on `5d8570dba`: 4 of 30 pools valid (the rest engaged first), clean A 1
+  of 1, B 3 of 3; 56 kills of 56, no death. On `2ecfc013c` clean A 10, B 10,
+  C 10.
+- 25H on `5d8570dba`: 14 of 30 pools valid, clean A 0 of 3, B 7 of 10, C 1 of
+  1; kills 23 of 47. On `2ecfc013c` clean A 5, B 5, C 9; older builds in the
+  boss doc's Test runs.
 - 10N on `f89dd28f9`: clean A 10, B 10, C 10, no death (as on `42a171ef9`).
 - 10H on `f89dd28f9`: clean A 10, B 9, C 10 (A 7, B 8, C 8 on `42a171ef9`).
 
 Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 10H failed on `42a171ef9`, whose Festergut code is the same.
 
-**Open failures.** `--guide` mechanics by pulls missed on `2ecfc013c` (60
-pulls, r9 reader):
+**Open failures.** `--guide` mechanics by pulls missed on `5d8570dba` (103
+pulls, voided ones included):
 
-1. Opening spots 12 (25N 2, 25H 10): 11 a warlock channelling Ritual of Souls
-   off its slot, fixed r9; icch24 walked out 3.6 s before the engage, icch30's
-   first swing took a healer: untraced.
-2. Vile Gas spread 9 (25H): 6 a cast 0.3-1.8 s before the seventh wave whose
-   victim walked into its stack, 3 a slot-5 healer waiting off its goo-fouled
-   slot 3.3-6.5 yd from the victim: fixed r9.
-3. Inoculated 7 (25H, the second Pungent Blight, 15-24 of 25): stand walks
-   refused up to 4.5 s after a redirect or a Killing Spree, a one-tick re-deal
-   at the burst: fixed r9.
-4. Covers 6: Divine Sacrifice lost to the global cooldown, fixed r9.
-5. Tank buttons 2 (icch13, icch28: 59%, 70%): a death knight holder spent
-   Icebound Fortitude on its health at 3:25; by design, a Known gap.
+1. Opening spots 92: 85 engaged before DC's start step by a trailing pet,
+   fixed r10; 7 valid pulls where DC started before the opening walk began
+   (blessings or a ritual held it), open.
+2. Inoculated 8 (25H A 4, B 1, C 3): whole far sub-stacks of 3-6 missing one
+   burst; in icch25's 3:14 wave goo flipped the far anchor 1.5 s before the
+   burst, moving the stack 14 yd. Open.
+3. Vile Gas spread 8 (25H A 2, B 1, C 5): 3 a leg melee's goo dodge 7.2 yd
+   from a slot-7 victim, fixed r10; 2 a seventh-wave cast on a coming carrier
+   (Known gap); a healer walking back from a burst past a victim; landings
+   hitting 12.6 yd out (beyond the 12 yd step); a melee carrier walking.
+4. Tank buttons 5 (25N iccn24 72%; 25H A icch1 72%, icch10 48%, icch13 69%,
+   icch22 55%): not traced yet.
+5. Nitro 3 (25H B icch8, icch20, icch26): the stand changed within 0.3 s of
+   the boost, so the boosted walk ended at 4-12 yd.
 
-Lust, stack points, swap, externals, Hand of Sacrifice, raid heal and Nitro
+Covers, lust, stack points, swap, externals, Hand of Sacrifice and raid heal
 pass in every pull.
 
-Then deaths: 25H at the berserk (Gaseous Blight 263 in 13 pulls, his melee 18,
-Gastric Bloat 8, Blighted Spores 7); 25H tanks within 8 s of a spore burst
-(decision 58, not built); 10H tanks at 3 Inhaled Blight; a paladin holder
-keeping Divine Protection for 3 can fall under 25%, where its class nodes cast
-Lay on Hands or Divine Shield and the bubble hands him on.
+Then deaths: 25H at the berserk (Gaseous Blight 690 in 27 of 47 pulls at a
+median 5:03, his melee 56, Gastric Bloat 12, Blighted Spores 8); 25H tanks
+before it (icch8 3:35, icch1 2:50 and 2:56, icch16 2:50) and within 8 s of a
+spore burst (decision 58, not built); 10H tanks at 3 Inhaled Blight; a paladin
+holder keeping Divine Protection for 3 can fall under 25%, where its class
+nodes cast Lay on Hands or Divine Shield and the bubble hands him on.
 
 **Fixes in place**
 
@@ -140,7 +147,11 @@ Lay on Hands or Divine Shield and the bubble hands him on.
   a global cooldown cover's holder casts nothing else; walks redirect at once
   and re-issue a stall; the deal kept through the burst; Killing Spree held
   on a stack; Vile Gas caught at its cast, its victim keeping its slot; a goo
-  wait spreads off members and held stands. Untested.
+  wait spreads off members and held stands. On `5d8570dba` covers 6 to 0 in
+  A, B and C; the redirect let trailing pets engage him (r10).
+- r10: opening walks keep each pet's clearance (its aggro range, reach, 2 yd
+  follow, 1 yd); goo dodges keep 12 yd off other Vile Gas victims, waived when
+  nothing clears. Untested.
 
 **Ideas rejected**
 
@@ -181,6 +192,10 @@ Lay on Hands or Divine Shield and the bubble hands him on.
   finish one within 0.6 s when the opening lets them walk.
 - Leading the shared cover window by a global cooldown (r9): it moves every
   raid's covers; the hold is Festergut's.
+- Undoing r9's immediate redirect for opening walks (r10): the tangent is what
+  any re-aim converges to; a pet-blind margin fails again on the next pet.
+- One wider margin for every bot (r10): a pet's offset depends on its reach,
+  and past 28 yd no ring chord passes.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): two tanks (7),
 five healers at 25 (61), the loop runs without asking (12); 25N and 25H first,
@@ -196,84 +211,84 @@ pull, not in some or half (r7, 25N's misses fixed too, 131). No done call yet.
 
 **Open questions:** none.
 
-## Round 9 (build `2ecfc013c`, the enchant fix in)
+## Round 10 (build `5d8570dba`, round 9's fixes)
 
-**Read:** `w148b-festergut-25n-job3.md` and `w148b-festergut-25h-job4.md`, 60
-valid pulls; `--guide` on all 60 with the r8 and r9 readers; `--defensives` on
-icch13; scratch scans of `icc festergut stand` move refusals, ritual channels
-and their helpers, the cover holders' actions, each multi-hit Vile Gas's
-victims and stands at cast and hit.
+**Read:** `w149-festergut-25n-job19.md` and `w149-festergut-25h-job20.md`;
+103 traces (56 25N, 47 25H, voided pulls included): `--guide` on all with
+the r9 reader; scratch scans of the pre-roll snapshots (the nearest player or
+pet to his spawn, moving or not), the opening walks' paths, DC's run start to
+engage, each multi-hit Vile Gas's victims and goo dodges, the Inoculated
+misses' stacks and anchor flips, Nitro walks; `w148b` (`2ecfc013c`) pre-rolls
+for comparison.
 
-**Deaths:** 25N iccn19 a healer to his melee at 0:01. 25H: wipes icch1, 4, 13,
-14, 19, 20, 29 at the berserk 0.3-1.4% short; Gaseous Blight 263 in 13 pulls
-at 5:01-5:03, his melee 18, Gastric Bloat 8, Blighted Spores 7.
+**Deaths:** 25N none. 25H: Gaseous Blight 70140 603 in 27 of 47 pulls
+(median 5:03), 70137 87 in 4, his melee 56 in 25, Gastric Bloat 12 in 12,
+Blighted Spores 8 in 3; tanks before the berserk icch8 3:35, icch1 2:50 and
+2:56, icch16 2:50.
 
-**r8 verdict:** worked in A, B and C (see Fixes in place); Vile Gas spread 14
-to 9, its stack cases now at the seventh wave; Inoculated 4 to 7, covers 4 to
-6, by causes below.
+**r9 verdict:** covers worked in A, B and C (6 to 0). The redirect broke the
+opening (below). Inoculated 7 of 30 to 8 of 47 and Vile Gas 9 of 30 to 8 of
+47, by new causes; the seventh-wave stack case fell from 6 to 2, the slot-5
+goo wait case to 0. Ritual hold not judged: the regression hid the opening.
 
 **Failures:**
 
-1. Opening (11 of 12): the slot-13 warlock channelled Ritual of Souls from
-   about -28 s to +8.5 s off its slot. `join ritual of souls` and `use
-   soulwell` are movement actions, held by `icc festergut opening still` and
-   `stand hold` once `openingReady` flips, so no helper clicked, and `WalkTo`
-   refuses while casting. Passing pulls: two helpers clicked at -29.7 and
-   -29.4 s, before the opening. Casts at -16, -11 and -7 s came inside it.
-2. Vile Gas (9): icch11 4:48.8 on Ichlao (slot 14), stand at the hit `far2`, 6
-   hit; icch22 4:51.5 5, icch30 4:46.6 6, icch28 4:44.6 4, icch19 4:49.6 5,
-   icch25 4:51.5 3: the victim on its slot at the cast, in its stack 3.5 s
-   later (69248 and the pulses go round where it stands at the landing). icch3
-   0:43, icch14 4:16, icch25 0:44: the slot-5 healer 3.3-6.5 yd from a
-   slot-12 or slot-7 victim, waiting where a goo dodge left it
-   (`GetFgStandWalk` false while its stand is under goo). icch27 4:14.8, 10
-   on the leg: the quota short while far players walked back (3).
-3. Inoculated (7): icch27 wave 4, the close carrier rogue Killing Spree'd 8.9
-   yd off at 2:38.9 and its walk back was refused `dup` (`IsDuplicateMove`, 5
-   s) to the 2:42.74 burst; 6 close members missed it. `WalkTo` stamped
-   `walkIssuedMs` on refused moves, so its 500 ms stall clear never fired.
-   Icidaq walked to the wrong anchor after a burst: a one-tick re-deal as the
-   spores expired one by one (`UpdateDeal`), then the right walk refused
-   `wait` (`IsWaitingForLastMove`, same priority inside the first walk's
-   delay) about 4.5 s; every engage's holder drag is refused about 4.5 s too.
-4. Covers (6): iccn18 Icnsaa Hammer of the Righteous 2:12.777, the cover
-   FAILED 2:12.965 on the global cooldown, landing 2:14.41, next tick 2:14.44;
-   icch19 Ichtaa the same at 4:29.3-4:31.0; all 6 a spell within 0.25 s before
-   the 1.5 s window. Aura Mastery is off the cooldown, cast in all.
-5. Tank buttons (2): icch13's death knight cast Icebound Fortitude at 3:25 on
-   its health, leaving Vampiric Blood for the 3:53 stretch.
+1. Engaged before DC's start step (85 of 103; 2 of 62 on `2ecfc013c`): in
+   every one the raid was mid opening walk (begun about 4.6
+   s before the engage, 10-28 s after DC's run start) and a hunter's Worm or a
+   mage's Water Elemental, trailing on its owner's inner side, stood at
+   22.6-23.3 yd in the last pre-roll snapshot (22.3-22.7 in the first in the
+   pull) while its owner walked a tangent at 26.0-26.4 yd (drop, toward slot
+   12, re-aimed at slot 16 as soon as `PathClear` passed at 26, then 18).
+   Valid pulls had the walk done (pets parked at 25.0-25.7) or not begun. r9's
+   `WalkTo` takes a new spot at once, so the walk re-aims every tick and
+   converges on his 26 yd edge; before it the late re-aim passed via ring
+   slots (chords 26.6 yd or more) and pets stayed at 23.0-23.3. Core: the boss
+   aggroes a pet at `GetAggroRange(pet)` (23 at level 80), 3D, no radii; a
+   following pet sits `GetCombatReach() + PET_FOLLOW_DIST` off its owner at
+   `PET_FOLLOW_ANGLE` (left), all parked pets measured 3.50 yd.
+2. Opening not begun by DC's start (7 valid): the opening waits on paladin
+   blessings and rituals; DC started right after (iccn23 held 1 s, icch19 30
+   s). DC-side timing, left open.
+3. Vile Gas (8): icch20 1:26, icch25 1:28, icch21 2:49, 8-10 hit: the victim
+   a healer on slot 7 (4285.62, 3140.54); a melee on leg 2 (15.2 yd off) took
+   a goo dodge `spread` to (4278.53, 3137.97), 7.2 yd from it, and the pulse
+   spread. `GetFgGooDodge` never looked at gas: a close role's `spread` is the
+   goo alone. icch9 4:50 and icch21 4:47 (6 hit): the seventh-wave cast on a
+   coming carrier. icch30 2:56 a healer walking back from a burst past a
+   victim; icch15 4:14 and icch30 landings co-hitting at 12.6 yd; icch10 a
+   melee carrier walking; icch9 a ranged at 9.9 yd.
+4. Inoculated (8): sub-stacks of 3-6 missing one burst. icch25 3:14 wave: goo
+   at 3:25.0 flipped the far anchor 1 to 2, 1.5 s before the 3:26.5 burst,
+   moving the far stack about 14 yd off its carrier. Not fixed: a flip near
+   the burst should shift locally; needs its own round.
+5. Nitro (3): boost, then the stand changed within 0.2-0.3 s (goo out, leg,
+   close at the wave; a carrier deal flicker; far to slot), so the boosted walk
+   ended at 4-12 yd. Minor, left.
+6. Tank buttons (5): not traced this round.
 
 **Fix:**
 
-- `UpdateOpeningReady` waits up to 10 s (`FG_RITUAL_WAIT_MS`) while a group
-  warlock's portal stands; `icc festergut ritual hold` blocks `ritual of souls`
-  once the opening is ready (`IsFgOpeningReady`); `WalkTo` breaks a Ritual of
-  Souls channel pinning it.
-- `icc festergut pungent cover gcd` blocks `Family::Spell` for a bot holding
-  an uncast global cooldown cover (`IsFgPungentCoverPending`, shared
-  `RaidCoverDealt`).
-- `WalkTo` stamps only issued moves, and clears the last movement on a stall
-  or a new spot mid-walk.
-- `UpdateDeal` keeps the deal while carriers only drop out under the same
-  holder at the burst, the rest within 1 s of theirs (`OnlyCarriersLeft`,
-  `SporesRunningOut`); a death before it deals again.
-- `icc festergut stack spree` holds `killing spree` on a spore stand
-  (`IsFgInSporeStack`).
-- `FestergutScripts.cpp` hooks the Vile Gas cast (`NoteFgVileGasCast`);
-  `UpdateGasClouds` adds its victim at its cast spot for 2.5 s; `DesiredStand`
-  gives a gassed bot that carries no spore its slot, not a spore stand.
-- `GetFgGooWait`: a ranged bot whose stand is under goo, standing within 8 yd
-  of a member or held stand, walks to the spread dodge spot, which now keeps
-  8.5 yd from held stands too (`SpreadFrom`).
+- `OpeningStand` checks paths with `OpeningPathClearance`: the bot's own 26
+  yd, or per living non-totem combat minion in `m_Controlled` its aggro range
+  plus `m_CombatDistance`, its combat reach, `PET_FOLLOW_DIST` and
+  `FG_OPENING_PET_MARGIN` (1 yd), 27.5 for a 1.5 yd pet; the slot itself still
+  on the bot's 26. A simulation of the re-aiming walk from the drop over
+  w149's slots reaches every slot at 27.5 (closest 27.55); past 28 yd the
+  walk stops at the first ring slot.
+- `GetFgGooDodge` adds every other victim's gas spot at `FG_GAS_KEEPOUT` (12,
+  moved to `FestergutCommon.h`) to the goo; `spread`, then `tight`, then the
+  goo alone (`fg.goo` `goo`).
 
-**Reader:** Inoculated's three due drop by one per burst under 6 s before the
-landing (iccn9 read 0 of 25, now 24 of 25 at 2); tested.
+**Reader:** `--guide` opening spots names the non-tank bot or pet nearest his
+spawn before the engage and fails one inside 23 yd (`preroll_nearest`);
+`fg.goo` documents `goo`. Tested.
 
-**Shared code:** `RaidDefensive` (`RaidCoverDealt`, a read), `ICCScripts.cpp`
-(registers `AddSC_IccFestergutBotScripts`). Read only: `MovementAction` gates,
-`RitualOfSouls*`, core `boss_festergut.cpp` and `spell_paladin.cpp`.
+**Shared code:** none changed. Read only: `m_Controlled`, core
+`Creature::CanStartAttack` and `GetAggroRange`,
+`FollowMovementGenerator`, `PetDefines.h`.
 
-**Next window should show:** opening spots in every pull, no ritual channel
-past the engage; Divine Sacrifice at every Pungent Blight; Vile Gas on one
-player but on a carrier or between tanks; Inoculated at both Pungent Blights;
-few `icc festergut stand` refusals of 1 s or more; 25H A and B at 8 clean.
+**Next window should show:** no pull engaged before DC's start step; the
+opening line's nearest before the engage 23.5 yd or more wherever the walk ran
+and every slot held where it ran to the end; `fg.goo` `goo` rare and no Vile
+Gas shared through a goo dodge; covers still 0 misses; 25H A and B at 8 clean.

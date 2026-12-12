@@ -54,7 +54,8 @@ What the generic views miss here:
 - **`fg.bloatclear` goes `1` on a paladin holder at 9 Gastric Bloat with nobody to take him**; its
   Divine Shield cast is the bubble, cancelled as it lands.
 - **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone,
-  `tight` to the nearest clear one, `none` when nothing cleared; `out` between dodges.
+  `tight` to the nearest clear one, `goo` to one clear of the goo alone when the Vile Gas keepout (12 yd off
+  another victim's spot) left none, `none` when nothing cleared; `out` between dodges.
 - **The swap is one elected taunt at 9 Gastric Bloat** (row 2198: 72219/72551/72552/72553). `fg.swap` goes
   `1` for the elected tank; the taunt is its `icc festergut bloat swap` act row. `fg.brake` holds a tank
   not holding him past 90% of the holder's threat, until under 80%, and a damage dealer past 100% in his
@@ -94,7 +95,8 @@ What the generic views miss here:
 - **Opening spots are taken before the pull**, so `fg.stand` never shows them: the trace re-notes each
   `fg.slot` as it opens, and `--guide` checks every bot whose first slot lies 23 yd (his aggro range for a
   level 80) plus `FG_OPENING_MARGIN` from his spot against its position at the engage, within
-  `FG_STAND_UNPARK`. It also wants his melee on a tank first: a non-tank he turns to before a tank takes
+  `FG_STAND_UNPARK`. It fails a non-tank bot or pet within 23 yd of his spot in a snapshot before the engage,
+  and names the nearest. It also wants his melee on a tank first: a non-tank he turns to before a tank takes
   him (threat off a healer's proc does that for a moment) passes unless his melee lands on it, but one
   he was on before the engage pulled him. A pet he turns to before a tank always fails: the trace records
   no hits on pets.
@@ -1335,6 +1337,22 @@ def opening_rows(trace: Trace) -> list[tuple[int, int, float | None]]:
     return sorted(out, key=lambda row: (row[1], row[0]))
 
 
+def preroll_nearest(trace: Trace) -> tuple[int, float] | None:
+    """`(guid, yd)` of the roster bot or pet nearest his spawn in a snapshot before the engage, tanks and
+    their pets aside; None without a pre-roll snapshot."""
+    best = None
+    for snap in frames(trace):
+        if snap["t"] >= 0:
+            break
+        for row in snap.get("u", []):
+            if len(row) < 3 or trace.role(trace.owners.get(row[0], row[0])) in ("?", "tank"):
+                continue
+            yd = dist2(row[1:3], BOSS_SPOT)
+            if best is None or yd < best[1]:
+                best = (row[0], yd)
+    return best
+
+
 def guide_opening(trace: Trace) -> tuple[str, str]:
     if not slot_spots():
         return "n/a", f"no ICC_FG_SLOTS in {FG_COMMON.name}"
@@ -1357,9 +1375,12 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     pet = f", on pet {', '.join(trace.name(guid) for guid in pets)} before it" if pets else ""
     freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
     loose = f", pets loose from {clock(freed)}" if freed is not None else ""
+    near = preroll_nearest(trace)
+    close = f", nearest before it {trace.name(near[0])} {near[1]:.1f} yd" if near else ""
     clean = taken is not None and not early and not pets and (pulled is None or trace.role(pulled) == "tank")
-    verdict = "pass" if on == len(rows) and clean else "FAIL"
-    return verdict, f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
+    verdict = "pass" if on == len(rows) and clean and (not near or near[1] >= AGGRO_YD) else "FAIL"
+    return verdict, (f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
+                     f"{close}")
 
 
 def hand_blockers(trace: Trace, start: int, stop: int) -> str:
@@ -1467,8 +1488,8 @@ def guide_nitro(trace: Trace) -> tuple[str, str]:
 
 
 GUIDE = (
-    ("opening spots", f"each slot {OPENING_YD:.0f} yd out held at the engage, his melee on a tank first",
-     guide_opening),
+    ("opening spots", f"each slot {OPENING_YD:.0f} yd out held at the engage, no non-tank or pet within "
+                      f"{AGGRO_YD:.0f} yd before it, his melee on a tank first", guide_opening),
     ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
     ("stack points planted", f"a healer on each, off it under {PLANTED_OFF_MS / 1000:.1f} s a window",
      guide_stack_points),
