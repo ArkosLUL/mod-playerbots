@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERINTERRUPTS_H
 #define PLAYERBOTS_ICCDEATHWHISPERINTERRUPTS_H
 
+#include <string>
+
 class Creature;
 class Player;
 class PlayerbotAI;
@@ -23,6 +25,9 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state);
 Creature* LdwBoltKickDuty(PlayerbotAI* botAI);
 int LdwAdherentSpot(Unit* add);
 Creature* LdwSpotAdherent(PlayerbotAI* botAI);
+bool LdwCastingKickable(Unit* unit);
+bool LdwIsClassInterrupt(std::string const& name);
+bool LdwKickWasted(PlayerbotAI* botAI, Unit* target, std::string const& interrupt);
 }
 
 #endif

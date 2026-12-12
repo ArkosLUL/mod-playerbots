@@ -14,6 +14,7 @@ class PlayerbotAI;
 
 namespace IccDeathwhisper
 {
+bool LdwIsDeformed(Creature* add);
 Creature* LdwDeformedOn(PlayerbotAI* botAI);
 bool LdwKitesDeformed(PlayerbotAI* botAI);
 bool LdwKiteDue(PlayerbotAI* botAI);

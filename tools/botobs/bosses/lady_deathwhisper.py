@@ -39,7 +39,9 @@ What the generic views miss here:
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
   the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
   fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
-  tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
+  tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark, `spot` a melee
+  spot interrupter's adherent and `risen` the Reanimated Adherent it took instead (heroic, its own adherent
+  casting nothing). Melee skip a Deformed Fanatic, or one casting Dark Transformation, while a tank holds it.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -49,7 +51,9 @@ What the generic views miss here:
   Bolt (an Empowered Adherent's Deathchill Blast) a bot is to kick, `0` once the cast ends; `ldw.purge` the
   add whose Vampiric Might a bot is to purge or steal. `--kicks` counts the bolts up to the first tank
   death: on a tank, landed (a bolt hit from that adherent within the cast and 1.5 s after), kicked (a class
-  interrupt cast on it inside the cast), under a duty, and kicked by the duty's holder.
+  interrupt cast on it inside the cast), under a duty, and kicked by the duty's holder. Its wasted kicks are
+  class interrupts on her or an add casting nothing they stop (her Shadow Bolt has no interrupt flag; a
+  fanatic has no kickable cast), up to the same cut: each one is a kick on cooldown when a bolt comes.
 - **`ldw.defensive` is the ladder's answer when a tank asked for a button**: the cast name, `covered`
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
@@ -81,7 +85,8 @@ What the generic views miss here:
 - **`--kite` counts a Deformed Fanatic's melee from its Dark Transformation cast**, split by whether the
   victim held `ldw.kite` `1` then, and the charges (Charge, Intercept, Feral Charge) a tank used while
   holding it; an `act` row repeats once per 10 s at most, so two of one tank's charges inside 10 s count once.
-  A dead tank writes no `ldw.kite` `0`, so its span ends at its death, in `--guide` too.
+  A dead tank writes no `ldw.kite` `0`, so its span ends at its death, in `--guide` too. Its kills (any
+  killing hit, spells too, as `--guide` counts them) split at the first tank death, where the cascade begins.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -102,6 +107,7 @@ What the generic views miss here:
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
   `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
   Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
+  A Vampiric Might owes a purge only if its add lived past the 3 s window: the buff dies with the add.
   The corner line reads each phase 1 `ldw.door` stand's tank (`low`, `high`, the spare's `front` at the
   Frost Trap spot), the Nitro line matches each speed aura to an
   `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
@@ -990,6 +996,29 @@ def show_cc(trace: Trace) -> None:
         print(f"  {clock(when)}  {trace.name(victim)}{human}  duty {duty}  {landed}  free {free} ms")
 
 
+def wasted_kicks(trace: Trace) -> dict[str, collections.Counter]:
+    """Class interrupts cast up to the first tank death on her or an add casting nothing they stop: her outside a
+    Frostbolt, an adherent outside its Deathchill Bolt or Blast, any fanatic. Per target kind, counted by spell."""
+    bosses = boss_guids(trace)
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    tank_death = first_tank_death(trace)
+    cut = tank_death if tank_death is not None else pull_end(trace)
+    kickable = FROSTBOLT | DEATHCHILL_BOLT | DEATHCHILL_BLAST
+    windows: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") in kickable and (rec.get("s") in bosses or rec.get("s") in adds):
+            windows[rec["s"]].append((rec["t"], rec["t"] + int(rec.get("ct", 2000))))
+    wasted = {"her": collections.Counter(), "adds": collections.Counter()}
+    for rec in trace.of("cast"):
+        target = rec.get("tgt")
+        if (rec.get("sp") not in KICK_SPELLS or not 0 <= rec["t"] <= cut
+                or (target not in bosses and target not in adds)):
+            continue
+        if not any(start <= rec["t"] <= stop for start, stop in windows.get(target, [])):
+            wasted["her" if target in bosses else "adds"][KICK_SPELLS[rec["sp"]]] += 1
+    return wasted
+
+
 def show_kicks(trace: Trace) -> None:
     print("FROSTBOLT")
     if not mine(trace):
@@ -1002,10 +1031,15 @@ def show_kicks(trace: Trace) -> None:
         print(f"  {len(rows)} cast(s), {unlatched} with nobody latched as interrupter")
         for when, kickers in rows:
             print(f"  {clock(when)}  {names(trace, kickers)}")
-    print("DEATHCHILL BOLT")
     report = bolt_kicks(trace)
     tank_death = first_tank_death(trace)
     until = f"the first tank death at {clock(tank_death)}" if tank_death else f"the end at {clock(report['cut'])}"
+    wasted = wasted_kicks(trace)
+    print(f"WASTED KICKS (on nothing they stop, until {until})")
+    for kind, label in (("her", "on her"), ("adds", "on adds")):
+        spells = ", ".join(f"{spell} {count}" for spell, count in sorted(wasted[kind].items()))
+        print(f"  {label}: {sum(wasted[kind].values())}" + (f" ({spells})" if spells else ""))
+    print("DEATHCHILL BOLT")
     bolts = report["bolts"]
     if not bolts:
         print(f"  no adherent began one before {until}")
@@ -1180,7 +1214,9 @@ def kite_watch(trace: Trace) -> dict:
     swings = [(rec["t"], rec.get("d"), kiting(rec.get("d"), rec["t"]), rec.get("ok", 0) > 0)
               for rec in trace.of("dmg")
               if rec.get("s") in born and rec["t"] >= born[rec["s"]] and not rec.get("sp")]
-    return {"born": born, "spans": spans, "charges": charges, "swings": swings}
+    kills = [(rec["t"], rec.get("d")) for rec in trace.of("dmg")
+             if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
+    return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills}
 
 
 def show_kite(trace: Trace) -> None:
@@ -1200,6 +1236,12 @@ def show_kite(trace: Trace) -> None:
         groups[group][1] += dead
     print("  its melee: " + (", ".join(f"{count} on {group} ({dead} dead)" for group, (count, dead)
                                        in sorted(groups.items())) or "no swing landed"))
+    tank_death = first_tank_death(trace)
+    early = [victim for when, victim in report["kills"] if tank_death is None or when <= tank_death]
+    roles = collections.Counter(trace.role(victim) for victim in early)
+    print(f"  its kills: {len(early)} before the first tank death"
+          + (" (" + ", ".join(f"{role} {count}" for role, count in sorted(roles.items())) + ")" if roles else "")
+          + f", {len(report['kills']) - len(early)} after")
     kinds = collections.Counter(action for _, _, action in report["charges"])
     print(f"  charges while kiting: {len(report['charges'])}"
           + (" (" + ", ".join(f"{action} {count}" for action, count in sorted(kinds.items())) + ")" if kinds else ""))
@@ -1493,17 +1535,27 @@ def guide_purge(trace: Trace) -> tuple[str, str]:
     if not mights:
         return "n/a", "no Vampiric Might"
     answers = [rec for rec in casts_named(trace, PURGES) if rec.get("tgt") in adds]
+    last_seen: dict[int, int] = {}
+    for rec in trace.of("snap"):
+        for guid, row in snap_rows(rec).items():
+            if guid in adds and row[5] > 0:
+                last_seen[guid] = rec["t"]
     used: dict[str, int] = collections.Counter()
-    answered = 0
+    answered = owed = 0
     for when, add in mights:
         answer = next((rec for rec in answers if rec.get("tgt") == add and when <= rec["t"] <= when + PURGE_MS),
                       None)
         if answer:
             answered += 1
             used[trace.spells.get(answer["sp"], "?")] += 1
-    share = answered / len(mights)
+        if answer or last_seen.get(add, 0) >= when + PURGE_MS:
+            owed += 1
+    if not owed:
+        return "n/a", f"{len(mights)} cast, every add dead within {PURGE_MS // 1000} s"
     spells = ", ".join(f"{name} {count}" for name, count in sorted(used.items()))
-    return verdict(share >= PURGE_PASS), f"{answered}/{len(mights)}" + (f" ({spells})" if spells else "")
+    gone = len(mights) - owed
+    return (verdict(answered / owed >= PURGE_PASS), f"{answered}/{owed}" + (f" ({spells})" if spells else "")
+            + (f", {gone} on an add dead within {PURGE_MS // 1000} s" if gone else ""))
 
 
 def guide_blast(trace: Trace) -> tuple[str, str]:

@@ -751,6 +751,14 @@ class Guide(unittest.TestCase):
     def test_purge_answers_within_three_seconds(self):
         self.assertEqual(self.rows["Vampiric Might purged"], ("FAIL", "1/2 (Purge 1)"))
 
+    def test_purge_owes_nothing_for_an_add_dead_inside_the_window(self):
+        dying = [{"t": 0, "e": "unit", "g": 8014, "en": 37890, "n": "Cult Fanatic"},
+                 {"t": 60000, "e": "cast", "s": 8014, "sp": ldw.VAMPIRIC_MIGHT, "tgt": 0, "ct": 0},
+                 snap(60500, [(8014, -600.0, 2160.0, 20.0, AEGIS)]),
+                 snap(61500, [(8014, -600.0, 2160.0, 0.0, AEGIS)])]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(guide_pull() + dying))}
+        self.assertEqual(rows["Vampiric Might purged"], ("FAIL", "1/2 (Purge 1), 1 on an add dead within 3 s"))
+
     def test_blast_splits_landed_from_kicked(self):
         self.assertEqual(self.rows["Deathchill Blast kicked"], ("FAIL", "1/2 landed, 1 kicked"))
 
@@ -946,6 +954,23 @@ class Setup(unittest.TestCase):
         self.assertIn("0:31.000  Bulwark  kite 4.0 s  1 swing(s)  dead", out)
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(trace)}
         self.assertEqual(rows["Deformed Fanatic kited"], ("FAIL", "2 killed by 1 Deformed, ldw.kite held 4 s"))
+
+    def test_kite_splits_its_kills_at_the_first_tank_death(self):
+        extra = [{"t": 33000, "e": "death", "g": AEGIS, "killer": FANATIC},
+                 {"t": 38000, "e": "dmg", "s": FANATIC, "d": MEND, "sp": 70670, "a": 30000, "ok": 1}]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("its kills: 0 before the first tank death, 2 after", out)
+        out = printed(ldw.show_kite, load(setup_pull()))
+        self.assertIn("its kills: 1 before the first tank death (melee 1), 0 after", out)
+
+    def test_kicks_count_interrupts_on_nothing_they_stop(self):
+        extra = [{"t": 20000, "e": "cast", "s": MEND, "sp": 57994, "tgt": BOSS, "ct": 0},
+                 {"t": 25000, "e": "cast", "s": ARKOS, "sp": 1766, "tgt": FANATIC, "ct": 0},
+                 {"t": 12000, "e": "cast", "s": ARKOS, "sp": 1766, "tgt": ADHERENT, "ct": 0}]
+        out = printed(ldw.show_kicks, load(setup_pull() + extra))
+        self.assertIn("  on her: 1 (Wind Shear 1)", out)
+        self.assertIn("  on adds: 2 (Kick 2)", out)
+        self.assertIn("  on her: 0\n", printed(ldw.show_kicks, load(setup_pull())))
 
 
 class EveryView(unittest.TestCase):
