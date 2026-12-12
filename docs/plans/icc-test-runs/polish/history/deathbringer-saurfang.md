@@ -183,3 +183,82 @@ Shared code: none.
 
 **Previous fix verdict.** Round 2's lust works: `lust in Frenzy` passes
 10 of 10 in every composition at 25N and 25H.
+
+## Round 4 (build `f12edcb70`)
+
+**Read.** `w148-deathbringer-saurfang-25n-job11.md` and
+`w148-deathbringer-saurfang-25h-job12.md` (30 pulls each); all 60 traces
+through `--guide` (old and new reader), `--beasthits`, `--taunts`,
+`--kites`, `--novas`, `--kills`, `--marks`; scratch scripts for his first
+swing, beast life, spawn and drawn beast hits, hits by class, Starfall
+hits, Nova shares, kite timing, Blood Power at hands and covers.
+
+**Deaths by mechanic.** 25N none. 25H: his melee at 0:00, 3, each a melee
+damage dealer on a kill: icch8 (Ichiax, 60.7k), icch10 (Ichkax, 49.2k),
+icch16 (Ichqar, 34.4k).
+
+**Root causes.**
+
+- First swing: in all 20 failing pulls his swing (0:00.089-0:00.158) hit a
+  melee damage dealer parked on the stack 3.5 yd behind him, after melee
+  hits on him from 27-66 ms; in all 20 a tank stood nearest (2.09 yd), so
+  he opened on it and the hits took him off it. In icch8
+  Ichiax's Flurry and Trauma land on him at t=29 ms, its death row at
+  t=110 (60712 from him). The opener zeroes a pick of a held unit only when
+  it is already the current target (`RaidOpener.cpp:279-280`), so the boss
+  pick (about t=16 ms) passed and the swing landed before
+  `RaidOpenerStopSwingAction` could stop it.
+- Starfall: a self aura, so the area test (`IsRaidAreaDamage`) passes it;
+  1828 Starfall hits on beasts in 40 pulls, and Starfall was the first
+  touch in 25 of 69 drawn-beast hits on druids.
+- Reader false FAILs: Mark plan in iccn7, iccn11 (the top healer marked
+  itself and carries none) and icch4 (Mark 3 on slot 10, 47 yd from the
+  bait on slot 7); Hand of Protection in iccn12, icch8 (the Mark reset
+  Blood Power to 0 within 1 s of a hand cast at 100); raid covers in
+  iccn12 (Blood Power crossed 50 at 3:43.198, kill at 3:43.333).
+- Not fixed (plan changes, questions below): the stun rogue's 327 of 793
+  beast hits; 93 heal-threat spawn hits on melee on him; held front beasts
+  without melee; Novas during trap walks; kites caught (not root-caused).
+
+**Changes.** `SaurfangActions.h/.cpp` (`IccDbsTargetAction::Execute`
+returns false while the opener holds its pick), `SaurfangDefinition.cpp`
+(`icc dbs starfall hold`, as `icc bpc starfall hold`). Reader: a
+`first swing on a tank` guide line and `--opening`'s first swing; Mark plan
+exempts the top healer's own Mark and a Mark out of its reach (40 yd,
+Beacon 60 for a paladin carrying no earlier Mark); Hand of Protection reads
+peak Blood Power within the snapshot slack; covers leave out the last 3 s
+and need a Frenzy cast only when Blood Power passed 50 in Frenzy before
+that. Five tests. Shared code: none.
+
+**Next window should show** (25N and 25H, every pool):
+
+- `first swing on a tank` passing in all 60, no death at 0:00.
+- No Starfall hit on a beast; fewer druid beast hits than 69 drawn.
+- `opening spots` still passing; kill times no slower than 3:36-4:02
+  (25N) and 4:39-5:07 (25H); clean 30 of 30 at both sizes.
+- Mark plan, Hand of Protection and raid covers passing in all 60.
+
+**Previous fix verdict** (round 3, per pool 25N A/B/C, 25H A/B/C): slot
+11 drop works, clean 10/10/10 at both sizes. Melee wait works, 60 of 60;
+beast hits 89/111/85, 137/184/187, about half of round 3. Mark plan works,
+60 of 60. Rune swap works, 60 of 60 (Righteous Defense 206, Death Grip 73,
+Mocking Blow 40). Hunters on 4 and 5 don't fix Nova spread: 4/3/4, 2/2/3.
+
+**Questions** (plan changes; recommended answer first):
+
+1. The stun rogue is 41% of beast hits on non-tanks: its own hits make it
+   its beast's target until the Kidney Shot lands and after it ends.
+   Recommend Tricks of the Trade on the free tank at each wave (30 s
+   cooldown, a wave every 40 s), keeping decision 103's stun. Else: the
+   rogue only on a held beast, Kidney Shot backup only; or accept.
+2. The stack and the melee on him sit within reach of the back spawns;
+   only about 4.2 yd straight behind him is out of it. Recommend accept,
+   and revisit once 1 and 3 have pulled.
+3. Once the melee beast dies, melee and stack ranged take a held beast
+   within 9 yd of his spot (the front beast on the off-tank). Recommend
+   yes: it is where 118 of 284 slow beasts sat.
+4. Trap walks bring both hunters inside 15 yd, leaving fewer than ten out,
+   so a Nova lands on the trapper or the stack (7 of 8 stack Novas).
+   Recommend laying each Frost Trap right after the last Blood Nova before
+   the wave (an untriggered trap lasts 30 s, a Nova comes every 20-25 s).
+   Else one trap a wave, sides alternating.

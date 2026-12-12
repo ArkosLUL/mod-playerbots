@@ -99,6 +99,14 @@ bool KitesBeasts(DbsState const& state, Player* member)
 
 bool Pinned(Unit* beast) { return beast->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_ROOT); }
 
+void SetKite(DbsState& state, Player* kiter, uint8 id)
+{
+    state.kite.Set(kiter->GetGUID(), id);
+    PlayerbotAI* kiterAI = GET_PLAYERBOT_AI(kiter);
+    if (kiterAI && kiter->IsMovementPreventedByCasting())
+        kiterAI->RequestSpellInterrupt();
+}
+
 bool TyphoonAims(Player* caster, Unit* beast)
 {
     Unit* victim = beast->GetVictim();
@@ -182,7 +190,7 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
             uint8 const id = gap <= KITE_START && !Pinned(beast) ? PickKiteSpot(victim, beast, 0, margin) : 0;
             if (id)
             {
-                state.kite.Set(guid, id);
+                SetKite(state, victim, id);
                 state.kiteBeast[guid] = beast->GetGUID();
             }
             continue;
@@ -201,7 +209,7 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
         float nextMargin = 0.0f;
         uint8 const next = PickKiteSpot(victim, beast, current, nextMargin);
         if (next && (arrived || nextMargin > margin + KITE_REPICK_GAIN_S))
-            state.kite.Set(guid, next);
+            SetKite(state, victim, next);
     }
 }
 

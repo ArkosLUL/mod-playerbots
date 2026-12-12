@@ -129,11 +129,12 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   beast on it that is within 12 yd, neither rooted nor stunned: to the slot it reaches furthest ahead
   of the beast (8 yd/s against its 7), at least 6 yd off, its path 6 yd clear of his spot. It repicks
   on arrival with the beast within 12 yd, or when the beast would arrive first and another slot gains
-  0.5 s; released when the beast dies, leaves it or is 25 yd off. A kiter drops its cast to run and
-  spends Nitro Boosts when the beast is within 8 yd and its walk is 10 yd or more, the fight's only
-  Nitro use. With the beast within 6 yd a mage Blinks toward a slot 20 yd or more off (the leap lands
-  on the path; a ready Blink counts its 20 yd in the pick), a warlock teleports to a Demonic Circle
-  within 40 yd and 12 yd clear of the beast.
+  0.5 s; released when the beast dies, leaves it or is 25 yd off. The tick breaks the kiter's cast
+  with each slot it sets, since a bot mid-cast runs no action. A kiter spends Nitro Boosts when the
+  beast is within 8 yd and its walk is 10 yd or more, the fight's only Nitro use. With the beast
+  within 6 yd a mage Blinks toward a slot 20 yd or more off (the leap lands on the path; a ready
+  Blink counts its 20 yd in the pick), a warlock teleports to a Demonic Circle within 40 yd and
+  12 yd clear of the beast.
 - **Typhoon** (`dbs.typhoon`, druid → beast): a beast chasing a kiter gets the nearest bot druid with
   Typhoon ready, within 25 yd and sight, where the knockback pushes it away from its victim; the druid
   turns to it. Released on the cast, after 4 s or when the kite ends. Glyph of Typhoon (62135) drops
@@ -262,11 +263,15 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 - The stun rogue's hits make it its beast's target, so the beast hits it until the Kidney Shot lands
   and again once it ends.
 - Once the melee beast dies, a beast a tank holds in front of him gets only the ranged reaching it:
-  the melee on him stand out of its reach, the stack ranged take the beast nearest them.
+  the melee on him stand out of its reach, the stack ranged take the beast nearest them. Melee that
+  do reach a held beast (feral druids, rogues, enhancement shamans) draw it onto themselves.
 - Each Frost Trap walk brings its hunter inside 15 yd of him, so with ten slots fewer than ten players
   stand out, and a Blood Nova can land on the trapper or the stack and hit everyone round him.
 - A kite only delays a beast at 8 yd/s, and Scent slows the raid 80%; a kiter on another's slot shares
   its Blood Novas until it walks back. `--kites` shows which kites were caught.
+- From the corner slot 8, and often 6, every slot lies past a beast coming from his side once it is
+  within 12 yd, so the kite starts behind it and is often caught; the hunters' kites from 4 and 5
+  start ahead.
 - One trap stand of each pair lies 11.1-11.9 yd from slot 2 or 3, inside a Blood Nova's 12 yd, so a
   Nova on the trapping hunter there can hit that slot's holder too.
 - A bait paladin on slot 7 reaches slot 10 (47 yd) by Beacon only, so a Mark there while it carries
@@ -283,16 +288,17 @@ pull started from its gossip with the raid in the room. Never an engage: he can'
 the intro ends, and the opening keys on the intro.
 
 **Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
-then the 10N and 10H checks. 25N passes on `f6aff54e5` and `f12edcb70`, 25H on `f12edcb70` (30 of 30
-clean each); polished also needs every `--guide` line passing in every pull.
+then the 10N and 10H checks. 25N passes on `f6aff54e5`, `f12edcb70` and `5d8570dba`, 25H on
+`f12edcb70` and `5d8570dba` (30 of 30 clean each); polished also needs every `--guide` line passing
+in every pull.
 
-**Baseline** (`f12edcb70`): 25N kills 3:36-4:02 after the pull, no deaths; 25H kills 4:39-5:07
-against the 6:00 berserk, where one marked death (+20%) wipes it. Its only deaths: his first swing,
-on a melee damage dealer, at the pull.
+**Baseline** (`5d8570dba`): 25N kills 3:38-4:00 after the pull, no deaths; 25H kills 4:43-5:11
+against the 6:00 berserk, where one marked death (+20%) wipes it. Its only death: a tank holding him
+in Frenzy with no button ready.
 
-**Open**: his first swing on a damage dealer; beast hits on non-tanks (the stun rogue, melee and
-stack at the back spawns); beasts held in front of him dying slowly; Blood Novas on the stack during
-trap walks; kites caught; cover uptime in Frenzy.
+**Open**: beast hits on non-tanks (the stun rogue, melee and stack at the back spawns, melee on a
+held beast); beasts held in front of him dying slowly; Blood Novas on trap walks and melee off the
+stack; kites caught (from the corner slots); cover uptime in Frenzy.
 
 ## What a trace answers
 
@@ -328,9 +334,10 @@ Rune of Blood, the swap taunt after it and the rune tank's yield), `--novas` (pl
 `--kills`, `--control`, `--marks` (each Mark, its healer and whether it died), `--defensives` (tank
 windows with the buttons cast, calls to a human tank, the marked bots' picks), `--protect` (each hand
 duty and its cast), `--opening` (stands parked at the pull, Army leads, circles, his first swing's
-victim), `--kites` (each kite, its beast hits, Blink, Circle and Nitro spent), `--sight` (per slot,
-casts its holders aimed at others and heals they took from others, a minute held: a blind slot casts
-0), `--beasthits` (non-tank beast hits by stand, rule, and spawn or later), `--taunts` (each tank's
+victim), `--kites` (each kite, its beast hits, Blink, Circle and Nitro spent, and its start: the
+kiter's stand, a beast on it, a cast in progress, its first move), `--sight` (per slot, casts its
+holders aimed at others and heals they took from others, a minute held: a blind slot casts 0),
+`--beasthits` (non-tank beast hits by stand, rule, and spawn or later), `--taunts` (each tank's
 taunts at beasts, Righteous Defense included, and each heroic Scent window's beasts loose on a
 player: taken by a tank or never), `--cheats`, `--guide` (one line per guide tactic, pass or FAIL
 against the rule it prints); `--summary` is `--marks`, since a marked death decides a heroic pull.
