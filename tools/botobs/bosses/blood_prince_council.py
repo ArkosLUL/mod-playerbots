@@ -734,8 +734,6 @@ def owner_walk_rows(trace: Trace) -> list[dict]:
 
 
 def prison_rows(trace: Trace) -> list[dict]:
-    """Per member Shadow Prison hit: `damage`, `ticks`, `peak` stacks, `deaths` to it, `rest` (ms in
-    `bpc.rest` rest) and `causes` (damage by what moved it), most damage first."""
     roster = roster_guids(trace)
     moves: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     knocks: dict[int, list[int]] = collections.defaultdict(list)
@@ -764,7 +762,7 @@ def prison_rows(trace: Trace) -> list[dict]:
         when, guid = rec.get("t", 0), rec["d"]
         amount = rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0)
         knock = bisect.bisect_right(knocks[guid], when) - 1
-        walk = bisect.bisect_right(moves[guid], (when, "￿")) - 1
+        walk = bisect.bisect_right(moves[guid], when, key=lambda move: move[0]) - 1
         if knock >= 0 and when - knocks[guid][knock] <= PRISON_KNOCK_MS:
             cause = "knockback"
         elif walk >= 0 and when - moves[guid][walk][0] <= PRISON_MOVE_MS:
@@ -775,12 +773,19 @@ def prison_rows(trace: Trace) -> list[dict]:
         row["damage"] += amount
         row["ticks"] += 1
         row["causes"][cause] += amount
+    died: dict[int, list[int]] = collections.defaultdict(list)
     for death in combat_deaths(trace):
+        died[death.get("g")].append(death.get("t", 0))
         if last_spell(death) == SHADOW_PRISON and death.get("g") in roster:
             row_of(death["g"])["deaths"] += 1
     for guid, spans in holder_spans(trace, REST, icc.pull_end(trace)).items():
         if guid in roster:
-            rest = sum(stop - start for value, start, stop in spans if value == "rest")
+            deaths = sorted(died[guid])
+            rest = 0
+            for value, start, stop in spans:
+                if value == "rest":
+                    after = bisect.bisect_right(deaths, start)
+                    rest += (min(stop, deaths[after]) if after < len(deaths) else stop) - start
             if rest:
                 row_of(guid)["rest"] = rest
     return sorted(rows.values(), key=lambda row: (-row["damage"], trace.name(row["guid"])))

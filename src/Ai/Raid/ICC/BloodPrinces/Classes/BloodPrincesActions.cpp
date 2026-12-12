@@ -91,7 +91,7 @@ bool IccBpcDodgeAction::Execute(Event /*event*/)
     if (!FindBpcDodgeSpot(botAI, dodge, spot))
         return false;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true);
+    return WalkTo(spot, MovementPriority::MOVEMENT_FORCED, dodge == BpcDodge::Inside);
 }
 
 bool IccBpcCastTankDefensiveAction::Execute(Event /*event*/)

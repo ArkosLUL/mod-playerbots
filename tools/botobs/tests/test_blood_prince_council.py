@@ -466,7 +466,7 @@ class Prison(unittest.TestCase):
         rows = bpc.prison_rows(load(prison_pull()))
         self.assertEqual([(row["guid"], row["damage"], row["ticks"], row["peak"], row["deaths"], row["rest"],
                            dict(row["causes"])) for row in rows],
-                         [(ARCANE, 10000, 3, 7, 1, 10000, {"icc bpc stand": 4000, "knockback": 5000, "no move": 1000}),
+                         [(ARCANE, 10000, 3, 7, 1, 9000, {"icc bpc stand": 4000, "knockback": 5000, "no move": 1000}),
                           (MEND, 2000, 1, 3, 0, 0, {"icc bpc stand": 2000})])
 
     def test_section(self):
@@ -476,7 +476,7 @@ class Prison(unittest.TestCase):
             "  the damage by what moved it: knockback within 2.5 s of a vortex or bomb hit, else the last\n"
             "  walk within 4 s, else no move\n"
             "\n"
-            "    Arcane (ranged)  10.0k in 3  peak 7  deaths 1  rest 10.0 s  knockback 50%, icc bpc stand 40%,"
+            "    Arcane (ranged)  10.0k in 3  peak 7  deaths 1  rest 9.0 s  knockback 50%, icc bpc stand 40%,"
             " no move 10%\n"
             "    Mend (healer)  2.0k in 1  peak 3  deaths 0  rest 0.0 s  icc bpc stand 100%\n"
             "\n"

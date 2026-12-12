@@ -67,8 +67,9 @@ under decision 18's split). 25N clean over the builds, oldest first: A 7,
    `keleseth heals` 4/13, `prince holds` 0/14. Taldaram melee 0.8/7.4,
    Valanar melee 0.4/4.5.
 6. `stair-top tanks` 6/10, `nucleus stacks` 6/10, `opening` 6/8 (taunt
-   order r13), `nucleus thefts` 5/11, `stacks` 0/4, `inferno soak` 1/3,
-   `sparks` 0/1; Flames 0.5/3.0, Empowered Shadow Lance 0.2/2.7.
+   order r13 for 3 of the 25N 6, thin `lead` for the rest), `nucleus
+   thefts` 5/11, `stacks` 0/4, `inferno soak` 1/3, `sparks` 0/1; Flames
+   0.5/3.0, Empowered Shadow Lance 0.2/2.7.
 
 **Fixes in place** (each held unless said):
 
@@ -105,8 +106,8 @@ under decision 18's split). 25N clean over the builds, oldest first: A 7,
   Heroic Taldaram on Valanar's tank (decision 137): `tank jobs` 25H 30 to
   16 failing, but paired swings killed him in 14 of 30 (Q13).
 - r13: heroic Shadow Prison rest for non-owners (`bpc.rest`); melee dodge
-  into melee range, reach held near a vortex, `rejoin`; idle princes
-  taunted first. Pending.
+  into melee range, reach held near a vortex, `rejoin` (never cuts a
+  cast); idle princes taunted first. Pending.
 
 **Tried and rejected:**
 
@@ -208,7 +209,11 @@ order); prince melee is the roster question (Q13). Not stuck.
    cooldown. `GetBpcPrinceToTaunt` took the first prince off the owner in
    V, T, K order, Valanar, whom the resolver's `recover` damage brings back
    anyway. Fix: princes without the Invocation first
-   (`BloodPrincesTanks.cpp`).
+   (`BloodPrincesTanks.cpp`). Review: this covers iccn2, iccn17 and
+   iccn23, where Taldaram was off the owner too when it taunted Valanar.
+   In iccn13, iccn25 and iccn28 Taldaram was on the owner then (iccn25
+   1.13 s) and turned on a healer 2-3 s later with the taunt on cooldown:
+   the thin `lead` of r12, still open.
 
 Not root-caused: `kinetic bombs` (164 landings, mixed: 64 with the duty
 bot out of reach as the window opened, in-reach late or missing casts),
@@ -226,9 +231,10 @@ bot out of reach as the window opened, in-reach late or missing casts),
 **Next window should show:** `--prison` `rest` time on non-owners, their
 Prison mostly knockbacks and duty walks, and 25H Prison deaths far under
 272; `--guide` `vortex dodge` passing most pulls and `--spread` `rejoin`
-dodges with no melee hit right after a dodge; `opening` failing at most 2
-25N pulls; 25N at the done rule; 25H prince damage not lower (melee held
-off a vortex).
+dodges with no melee hit right after a dodge; `opening` failing at most 3
+25N pulls, none with Taldaram on a healer as the owner's taunt goes out;
+25N at the done rule; 25H prince damage not lower (melee held off a
+vortex).
 
 **Questions:**
 
