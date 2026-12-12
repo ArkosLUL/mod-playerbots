@@ -90,8 +90,8 @@ What the generic views miss here:
   `--summary` prints it.
 - **`--guide` measures each video guide tactic off casts, auras and snapshots**, never off the probes
   that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
-  its cast time is up, or a stun cast on it inside the cast, it still alive), else Tranquilized or
-  stunned while it lasts, gone, or open;
+  its cast time is up, or a stun cast on it inside the cast after its last snapshot still casting, it
+  still alive), else Tranquilized or stunned while it lasts, gone, or open;
   each Soul Reaper on a member followed within 3 s by his target on another `lk.tank` tank, and an external (Pain
   Suppression, Hand of Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
@@ -201,7 +201,6 @@ SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
 CONE_BOUNDARY = 2.0
 DEATH_AFTER_HIT_MS = 1000
-TURN_DEATH_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
@@ -1494,10 +1493,9 @@ def median(values: list) -> float:
 
 def enrage_rows(trace: Trace) -> list[dict]:
     """Per Shambling Enrage cast: `t`, `unit`, `outcome` (`stopped` when its cast ended early, or a stun
-    landed inside it, with the Shambling alive past it; `tranquilized`, `stunned` while enraged, `gone`
-    before it could land, else `open`), `lag` from the cast to the first Tranquilizing Shot, and `stun`,
-    a stun cast on it during the cast. A stun late in the cast often lands after the last snapshot inside
-    it, so the stun's own cast record counts."""
+    was cast on it inside the cast after its last snapshot still casting, with the Shambling alive past
+    it; `tranquilized`, `stunned` while enraged, `gone` before it could land, else `open`), `lag` from
+    the cast to the first Tranquilizing Shot, and `stun`, a stun cast on it during the cast."""
     casting: dict[int, list[tuple[int, int]]] = {}
     for when, row in samples_of(trace, SHAMBLING_HORROR):
         casting.setdefault(row[0], []).append((when, row[SNAP_CASTING] if len(row) > SNAP_CASTING else 0))
@@ -1516,8 +1514,11 @@ def enrage_rows(trace: Trace) -> list[dict]:
         end = start + (rec.get("ct") or ENRAGE_CAST_MS)
         stop = next((when for when, spell in casting.get(unit, []) if when > start and spell != rec["sp"]), None)
         stun_in = any(target == unit and start <= when < end for when, target in stuns)
+        running = max((when for when, spell in casting.get(unit, []) if start <= when < end and spell == rec["sp"]),
+                      default=start - 1)
+        landed = any(target == unit and running < when < end for when, target in stuns)
         stopped = ((stop is not None and stop < end and seen.get(unit, 0) > stop)
-                   or (stun_in and seen.get(unit, 0) > end))
+                   or (landed and seen.get(unit, 0) > end))
         shot = next((when for when, target in shots
                      if target == unit and start <= when <= end + lasting + ENRAGE_SHOT_SLACK_MS), None)
         stunned = any(target == unit and end <= when <= end + lasting for when, target in stuns)
@@ -1831,8 +1832,6 @@ def guide_add_tank(trace: Trace) -> tuple[str, bool | None]:
 
 
 def holder_turns(trace: Trace) -> list[tuple[int, int]]:
-    """Each phase one Shambling turn from the free tank onto the holder, `(when, unit)`; a turn because
-    the free tank died is its death, not a threat turn, and is left out."""
     steps = icc.phase_steps(trace)
     tanks = spans_of(trace, "lk.tank")
     deaths: dict[int, list[int]] = {}
@@ -1848,7 +1847,7 @@ def holder_turns(trace: Trace) -> list[tuple[int, int]]:
         for (before, was), (when, now) in zip(seq, seq[1:]):
             if (phase_at(steps, when) == "one" and was and now and was != now
                     and role(was, before) == "2" and role(now, when) == "1"
-                    and not any(before <= died <= when + TURN_DEATH_MS for died in deaths.get(was, []))):
+                    and not any(before <= died <= when for died in deaths.get(was, []))):
                 turns.append((when, unit))
     return turns
 

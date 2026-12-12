@@ -263,10 +263,12 @@ holder 25, healer 13.
   `SweepAround` keeps to spots within 27 yd of it, else takes any clear spot
   and sweeps again after 1 s; a re-latched spot past 27 yd of it sweeps
   again. Covers the six AT cases and icch22.
-- Reader: `enrage` reads a stun cast inside the Enrage cast as stopped once
-  the Shambling is seen past the cast; `holder adds` skips a turn the free
-  tank dies within 1 s of; tests. Fails re-judged: enrage 27 to 17, holder
-  adds 14 to 8.
+- Reader: `enrage` reads a stun cast inside the Enrage cast, after its last
+  snapshot still casting, as stopped once the Shambling is seen past the
+  cast (a stun with a later snapshot still casting missed: iccn5 4:28 and
+  one in icch15 were Tranquilized); `holder adds` skips a turn the free tank died just
+  before (9 such turns, each 13-223 ms after the death); tests. Fails
+  re-judged: enrage 27 to 17, holder adds 14 to 8.
 
 Shared code: none.
 

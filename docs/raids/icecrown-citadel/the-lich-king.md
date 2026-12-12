@@ -641,7 +641,8 @@ Change-only per bot; units are guid counters.
 `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
 `--guide` judges each VG tactic off casts, auras and snapshots, not the probes ordering it, one line
 each with its threshold: `enrage` (each Enrage cut short in its cast or hit by a stun cast inside
-it, the Shambling alive past it, else Tranquilized or stunned while it lasts; none open), `reaper
+it after its last snapshot still casting, the Shambling alive past it, else Tranquilized or stunned
+while it lasts; none open), `reaper
 swap` (his target on the other tank within 3 s of every Soul Reaper), `reaper cover` (an external
 on the victim from 1 s before the hit, two thirds), `infest cover` (a raid cooldown within 1.5 s of
 half the phase one and two landings), `return cover` (every heroic return), `lust` (phase one, and
@@ -650,7 +651,7 @@ tank), `healer split` (`lk.healer`'s tank healers half their healing on `lk.tank
 healers half on everyone else), `soulstones` (none seen, by aura row or a death's auras, off the
 tanks and healers), `ghouls` (half gone 1 s before the end), `add tank` (no death within 1 s of a
 Shockwave hit past its victim), `holder adds` (no Shambling's victim going from the `lk.tank` free
-tank to the holder between two phase one snapshots, unless the free tank died within 1 s after),
+tank to the holder between two phase one snapshots, unless the free tank died between them),
 `winter adds` (no Shambling seen before the first winter alive 1 s into it), `valkyr split` (melee
 and ranged each on one Val'kyr, not the same one while a call names another, through every wave),
 `valkyr drops` (no death under Z 835 or past 60 yd in phase two), `valkyr drag` (him a median 10 yd
