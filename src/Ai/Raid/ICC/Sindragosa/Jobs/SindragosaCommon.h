@@ -70,7 +70,8 @@ struct Polar
     float r;
 };
 
-constexpr Polar STAND_HOLDER{0.0f, 20.0f};
+// keep r under her 20.75 yd chase stop minus the anchor drift, a holder walking past it pulls her onto itself
+constexpr Polar STAND_HOLDER{0.0f, 18.0f};
 constexpr Polar COLD_HOLDER{0.0f, 27.0f};
 constexpr Polar STAND_MELEE{257.0f, 17.0f};
 constexpr Polar STAND_RANGED{270.0f, 30.0f};

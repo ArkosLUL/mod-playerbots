@@ -8,7 +8,7 @@
     sindragosa.py <file> --cold       each Blistering Cold: who ran where, whom it hit
     sindragosa.py <file> --unchained  each Unchained Magic carrier: its rules, peak Instability
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
-    sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold
+    sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners
     sindragosa.py <file> --last       the last phase: beacon spots, Mystic Buffet hides and peaks
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
@@ -34,16 +34,18 @@ What the generic views miss here:
   `1` Rimefang, `2` Spinestalker.
 - **`sg.beacon` is a beaconed bot's spot**: `1`-`6` in the two tomb columns north of her landing
   spot in the air, `7` and `8` the last phase's A and B, `0` once it ends.
-- **The fight is held on the far side**: `sg.drag` is `1` while the holder's stand is the drag spot
-  north of her landing, `0` once she is at her hold spot. `sg.target` `flying` is her in the air
-  within a ranged bot's 30 yd.
+- **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
+  spot, `0` once she is past that. The holder takes the drag spot north of her landing only while she cannot
+  chase it, and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
+  the air within a ranged bot's 30 yd.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb markers and
   `sg.tombhold` is `1` while its tombs are held at 20%. `sg.hide` is `bomb <tomb>` behind a tomb from
   a marker, `buffet <tomb>` from Mystic Buffet.
-- **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`wait` while its walk would
-  cut through a beacon's splash), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
+- **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
+  `drag`; `wait` while its walk would cut through a beacon's splash, `hold` while the holder stands
+  still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
   grid), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the drakes'
   `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
   with its rule, and this reader counts rules.
@@ -74,7 +76,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.paths import SRC_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, death_records, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "sindragosa"
 TITLE = "Sindragosa"
@@ -147,8 +149,9 @@ MELEE_NEAR = 25.0
 FRONT_SHARE = 0.10
 COLD_REACH = 25.0
 COLD_STEP_MAX = 30.0
-COLD_DRIFT = 3.0
+COLD_DRIFT = 8.0
 COLD_SETTLE_MS = 3000
+ASPHYXIATION_TICKS = 3
 CHILLED_GROUND_PEAK = 8
 CHILLED_RESET_PEAK = 2
 CHILLED_LAST_PEAK = 5
@@ -551,10 +554,32 @@ def show_chilled(trace: Trace) -> None:
         print(f"    {icc.who(trace, guid)}  stops {sum(stops.get(guid, {}).values())}  peak {peaks.get(guid, 0)}")
 
 
+def tomb_stays(trace: Trace) -> list[tuple[int, int, int, int]]:
+    """`(prisoner, tombed, freed, ticks)` per Ice Tomb on a player, `ticks` its Asphyxiation hits."""
+    roster = roster_guids(trace)
+    ticks = [(rec["d"], rec["t"]) for rec in trace.of("dmg") if rec.get("sp") == ASPHYXIATION]
+    return [(guid, start, stop, sum(1 for who, when in ticks if who == guid and start <= when <= stop + MERGE_GAP_MS))
+            for guid, start, stop in aura_windows(trace, (ICE_TOMB,)) if guid in roster]
+
+
+def tomb_health(trace: Trace, start: int, stop: int) -> list[tuple[int, float]]:
+    """Per Ice Tomb sampled inside the window: its last snapshot health there, in the order first sampled."""
+    tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    last: dict[int, float] = {}
+    for rec in trace.of("snap"):
+        if start <= rec["t"] <= stop:
+            for row in rec.get("u", []):
+                if row[0] in tombs and len(row) > 5:
+                    last[row[0]] = row[5]
+    return list(last.items())
+
+
 def air_rows(trace: Trace) -> list[dict]:
     """Per air phase: `start`, `stop`, `beacons` as (bot, spot), `dodges` per bot, `bombs` as (count,
-    from, hides, tombs), hides counted until the next bomb, and `held`, the sg.tombhold spans over it."""
+    from, hides, tombs), hides counted until the next bomb, `held`, the sg.tombhold spans over it,
+    `prisoners` as tomb_stays rows tombed in it, and `tombs` as (tomb, health) where the hold ended."""
     end = icc.pull_end(trace)
+    stays = tomb_stays(trace)
     beacons = spans_of(trace, "sg.beacon")
     splashes = spans_of(trace, "sg.splash")
     hides = [(start, value.partition(" ")[2]) for spans in spans_of(trace, "sg.hide").values()
@@ -578,7 +603,10 @@ def air_rows(trace: Trace) -> list[dict]:
             tombs = [tomb for when, tomb in hides if at <= when < until]
             bombs.append((count, at, len(tombs), len(set(tombs))))
         held = [(low, high) for low, high in holds if low < stop and high > start]
-        rows.append({"start": start, "stop": stop, "beacons": spots, "dodges": dodges, "bombs": bombs, "held": held})
+        prisoners = [stay for stay in stays if start <= stay[1] < stop]
+        tombs = tomb_health(trace, start, max((high for _, high in held), default=stop))
+        rows.append({"start": start, "stop": stop, "beacons": spots, "dodges": dodges, "bombs": bombs, "held": held,
+                     "prisoners": prisoners, "tombs": tombs})
     return rows
 
 
@@ -589,7 +617,8 @@ def show_air(trace: Trace) -> None:
     if not rows:
         print(f"  no air phase in {PHASE}")
         return
-    print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold")
+    print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
+          f"tomb health when the hold ends, prisoners")
     for row in rows:
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
@@ -600,6 +629,10 @@ def show_air(trace: Trace) -> None:
             print(f"    bomb {count}  {clock(at)}  hides {picks}, tombs {tombs}")
         held = ", ".join(f"{clock(low)} for {clock(high - low)}" for low, high in row["held"])
         print(f"    tombs held  {held or 'never'}")
+        health = ", ".join(f"{guid & 0xFFFFFFFF} {value:.0f}%" for guid, value in row["tombs"])
+        print(f"    tomb health  {health or 'no tomb sampled'}")
+        for guid, tombed, freed, ticks in row["prisoners"]:
+            print(f"    prisoner {icc.who(trace, guid)}  {clock(tombed)} to {clock(freed)}  Asphyxiation {ticks}")
 
 
 def last_start(trace: Trace) -> int | None:
@@ -788,11 +821,20 @@ def covers_near(casts: list[tuple[int, int, int]], land: int) -> list[int]:
                               if land - COVER_LEAD_MS <= when <= land + COVER_LATE_MS))
 
 
+def dead_at(trace: Trace, guid: int, when: int) -> bool:
+    """Whether the player's last death before `when` has no living snapshot of it after."""
+    died = max((rec["t"] for rec in death_records(trace) if rec.get("g") == guid and rec["t"] <= when), default=None)
+    if died is None:
+        return False
+    return not any(row[0] == guid and len(row) > 5 and row[5] > 0 for rec in trace.of("snap")
+                   if died < rec["t"] <= when for row in rec.get("u", []))
+
+
 def none_ready(trace: Trace, casts: list[tuple[int, int, int]], group: tuple[int, ...], land: int) -> bool:
     opens = land - COVER_LEAD_MS
     busy = {player for player, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, ICE_TOMB)) if start <= opens < stop}
     for member in trace.header.get("roster", []):
-        if member.get("h") or member.get("g") in busy:
+        if member.get("h") or member.get("g") in busy or dead_at(trace, member.get("g"), opens):
             continue
         for spell in group:
             if member.get("c") != COVER_CLASS[spell] or member.get("r") not in COVER_ROLES[spell]:
@@ -861,7 +903,7 @@ def guide_cold_step(trace: Trace) -> GuideLine:
 
 def guide_cold_drift(trace: Trace) -> GuideLine:
     rule = (f"she moves at most {COLD_DRIFT:g} yd from a Blistering Cold's cast to {COLD_SETTLE_MS // 1000} s after "
-            f"it lands")
+            f"it lands, her chase to the holder's 27 yd step out")
     boss = boss_guid(trace)
     rows = cold_rows(trace)
     if boss is None or not rows:
@@ -973,7 +1015,7 @@ def guide_backlash(trace: Trace) -> GuideLine:
 
 def guide_air_covers(trace: Trace) -> GuideLine:
     rule = (f"each air phase's tombs land under Aura Mastery or Divine Sacrifice, cast up to "
-            f"{COVER_LEAD_MS // 1000} s before; a set no bot had either ready for is not graded")
+            f"{COVER_LEAD_MS // 1000} s before; a set no living bot had either ready for is not graded")
     lands = tomb_landings(trace)
     sets = [land for land in (next((land for land in lands if start <= land < stop), None)
                               for start, stop in phase_windows(trace, "air")) if land is not None]
@@ -1084,13 +1126,17 @@ def guide_tomb_pace(trace: Trace) -> GuideLine:
 
 
 def guide_asphyxiation(trace: Trace) -> GuideLine:
-    rule = "no Asphyxiation tick on a player"
-    if not tomb_landings(trace):
+    rule = (f"no player takes more than {ASPHYXIATION_TICKS} Asphyxiation ticks in one tomb, the first coming about as "
+            f"the air phase's last bomb lands")
+    stays = tomb_stays(trace)
+    if not stays:
         return GuideLine("asphyxiation", "no tomb", NONE, rule)
-    roster = roster_guids(trace)
-    ticks = [rec["t"] for rec in trace.of("dmg") if rec.get("sp") == ASPHYXIATION and rec.get("d") in roster]
-    air = sum(1 for when in ticks if inside(phase_windows(trace, "air"), when))
-    return GuideLine("asphyxiation", f"air {air}, ground {len(ticks) - air}", verdict(not ticks), rule)
+    windows = phase_windows(trace, "air")
+    air = sum(ticks for _, tombed, _, ticks in stays if inside(windows, tombed))
+    total = sum(ticks for *_, ticks in stays)
+    worst = max(ticks for *_, ticks in stays)
+    return GuideLine("asphyxiation", f"worst {worst} over {len(stays)} tomb(s), air {air}, ground {total - air}",
+                     verdict(worst <= ASPHYXIATION_TICKS), rule)
 
 
 def guide_healer_hide(trace: Trace) -> GuideLine:
@@ -1186,17 +1232,21 @@ def guide_far_side(trace: Trace) -> GuideLine:
 
 
 def guide_air_damage(trace: Trace) -> GuideLine:
-    rule = "bots damage her in each air phase while she rises, beacons or lands in their reach"
+    rule = ("her snapshot health drops in each air phase: bots damage her while she rises, beacons or lands in "
+            "their reach")
     boss = boss_guid(trace)
     windows = phase_windows(trace, "air")
     if boss is None or not windows:
         return GuideLine("air damage", "no air phase", NONE, rule)
-    roster = roster_guids(trace) - trace.humans
-    per = [sum(rec.get("a") or 0 for rec in trace.of("dmg")
-               if rec.get("d") == boss and rec.get("s") in roster and start <= rec["t"] < stop)
-           for start, stop in windows]
-    hit = sum(1 for total in per if total)
-    return GuideLine("air damage", f"{hit} of {len(windows)} air phase(s), {sum(per) / 1000:.0f}k",
+    pos = Positions(trace, {boss})
+    drops = []
+    for start, stop in windows:
+        before = pos.at(boss, start)
+        during = [her[4] for her in pos.rows[boss] if start <= her[0] < stop]
+        base = before[4] if before and before[0] <= start else during[0] if during else 0
+        drops.append(max(0.0, base - min(during, default=base)))
+    hit = sum(1 for drop in drops if drop > 0)
+    return GuideLine("air damage", f"{hit} of {len(windows)} air phase(s): " + ", ".join(f"{d:.2f}%" for d in drops),
                      verdict(hit == len(windows)), rule)
 
 
@@ -1223,17 +1273,21 @@ def heal_splits(trace: Trace) -> list[collections.Counter]:
 
 
 def guide_heal_split(trace: Trace) -> GuideLine:
-    rule = "three of five healer bots heal the tanks and two the raid, the same share for fewer"
+    rule = ("three of five healer bots heal the tanks and two the raid, the same share for fewer, counting the most "
+            "healers dealt a duty at once")
     healers = len(bots(trace, ("heal",)))
     if healers < 2:
         return GuideLine("heal split", "fewer than two healer bots", NONE, rule)
-    raid = max(1, (healers * 2 + 2) // 5)
     splits = heal_splits(trace)
     if not splits:
         return GuideLine("heal split", "no sg.healer duty", FAIL, rule)
     full = max(splits, key=lambda split: (sum(split.values()), split["tanks"]))
-    value = f"{full['tanks']} on tanks, {full['raid']} on the raid of {healers}"
-    return GuideLine("heal split", value, verdict((full["tanks"], full["raid"]) == (healers - raid, raid)), rule)
+    dealt = sum(full.values())
+    raid = max(1, (dealt * 2 + 2) // 5)
+    value = f"{full['tanks']} on tanks, {full['raid']} on the raid of {dealt}"
+    if dealt != healers:
+        value += f" ({healers} in the roster)"
+    return GuideLine("heal split", value, verdict((full["tanks"], full["raid"]) == (dealt - raid, raid)), rule)
 
 
 def guide_nitro(trace: Trace) -> GuideLine:
@@ -1289,7 +1343,7 @@ SECTIONS = (
     ("cold", "each Blistering Cold: who ran where, whom it hit", show_cold),
     ("unchained", "each Unchained Magic carrier: its rules, peak Instability", show_unchained),
     ("chilled", "per player: Chilled to the Bone stops and peak stacks", show_chilled),
-    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold", show_air),
+    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("drakes", "Rimefang and Spinestalker: tanks, flights, brake, dodges, stands, targets, buttons", show_drakes),

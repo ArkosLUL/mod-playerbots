@@ -42,20 +42,27 @@ and tick also run between pulls, the drakes' fight included. A wipe or a kill re
 ## Layout
 
 The fight is held on the far side, her facing north onto the balcony (x 4434-4474, 55 yd wide at x
-4444-4454, 10 yd at its tip): hold spot H (4426.0, 2484.57). While her latched spot lies over 2 yd
-south of H (after each landing and at the pull) the holder's stand is the drag spot (4446.75,
-2484.57), H plus her 20.75 yd chase stop (`sg.drag` `1`).
+4444-4454, 10 yd at its tip; bots stood on it to x 4476 on her line): hold spot H (4426.0, 2484.57).
+While her latched spot lies over 2 yd south of H (after each landing and at the pull, `sg.drag` `1`),
+the holder stands on the drag spot (4446.75, 2484.57), H plus her 20.75 yd chase stop, whenever she
+can't chase it: through her fly-in and her casts. Every tank takes it in the air once the tombs are
+let go, so she lands and chases a still tank to H.
 
-Ground stands are polar from her live spot, re-latched once she drifts 3 yd (θ from +x, north, toward
-+y, west; r in yd), round H through her fly-in and nowhere while she idles at L after a wipe. A stand
-parks within 1 yd and walks back past 2.5. Floor checks (`ValidateStaticFloorPoint`, 1.5 yd): M, S, A
+Her chase (core `ChaseMovementGenerator`) stops 20.75 yd off a still victim, but runs onto one that
+moves while she chase-moves, or that stands 20.75-21.6 yd off (her melee range) when she re-paths, as
+after every cast. So the holder stands still while she chase-moves at it or stands beyond her melee
+range (`sg.stand` `hold`), and T sits 18 yd out: her chase stop less the 2 yd latch drift.
+
+Ground stands are polar from her latched spot, re-latched once she stands still 2 yd off it (θ from
++x, north, toward +y, west; r in yd), round L through her fly-in and nowhere while she idles at L
+after a wipe. A stand parks within 1 yd and walks back past 2.5. Floor checks (`ValidateStaticFloorPoint`, 1.5 yd): M, S, A
 and B once per latch, turned 10° toward her tail while off the floor, up to 60° and never within 23 yd
 of the Tail Smash point; Tout at 0, +15, −15, +30, −30°; escapes off the floor rank last; hides where
 used.
 
 | Stand | θ, r | Who |
 |---|---|---|
-| T | 0, 20 | the holder; the swapper from 12 s after a last-phase breath |
+| T | 0, 18 | the holder; the swapper from 12 s after a last-phase breath |
 | M | 257, 17 | melee and the free tank: 103° off her facing, 23.2 yd off the Tail Smash point |
 | S | 270, 30 | ranged and healers |
 | Tout | 0, 27 | the holder's Blistering Cold run |
@@ -182,7 +189,8 @@ prisoner tank, healer, other, lowest first; one the bot can't attack yields the 
 Held tombs (air tombs before release, the last phase's newest) stop at a floor of 20%, 40% on 10-man:
 a live multiplier zeroes all damage on one at the floor, mostly periodic casts (more damage from ticks
 than the hit, at base values) at any health, and `SpellSplashes`/`SummonSplashes` area damage within
-12 yd; the hold node stops auto attack on one at the floor, and a hiding bot's off a tomb.
+12 yd; the hold node stops auto attack and calls the pet off one at the floor, and stops a hiding bot's
+off a tomb.
 
 Rules: `OwnTargeting`; while the resolver holds a tank or DPS bot, a `Block` of the pickers, follow,
 random moves and the pet picker; spells blocked while unchained-held; `OwnMovement` over every Mover
@@ -200,9 +208,11 @@ Source, then the choice:
   wider (its edge 30 yd east of her line, 25 west). The video (melee off her front, which parries and
   hastes her): M 103° off her facing, as far round as 23 yd off the Tail Smash point and her 21.6 yd
   reach allow.
-- Video (the tank steps just past 25 yd and straight back, so she stays): Tout 27 yd out.
-- Each landing resets her to L: the holder drags her 6.8 yd north to H. She drifts about 7 yd toward
-  the holder per Blistering Cold, onto the narrowing balcony, and the stands follow, floor-checked.
+- Video (the tank steps just past 25 yd and straight back, so she stays): Tout 27 yd out. The core
+  chases the moment her cast ends, so the holder waits there for her instead.
+- Each landing resets her to L: the holder drags her 6.8 yd north to H. She drifts about 6 yd toward
+  the holder per Blistering Cold (Tout less her chase stop), onto the narrowing balcony, and the stands
+  follow, floor-checked.
 - WT and WH (a Buffet-free tank before each breath): the swap 16 s after each breath, her next coming
   20-25 s after it. WH (the tank comes fresh from behind a tomb): the free tank hides from 1 stack.
 - One bot tank: no damage dealer stands in for the swap. Her swing is about 29-40k raw on 10N and 56-77k
@@ -256,7 +266,9 @@ Source, then the choice:
   Mastery. Two healers at 10 split one and one.
 - A Blistering Cold run that paths round a tomb or into a beacon's splash costs more than a longer one:
   escapes skip those while another is clear.
-- Opening stands, round H, only through her fly-in: after a wipe she idles at L, out of combat.
+- Opening stands round L, only through her fly-in: round H the walks to S passed within her 21.6 yd
+  reach of L as she landed, and her first swing killed a healer. After a wipe she idles at L, out of
+  combat.
 - Humans hold no duty, and the smoke flares came only from the cheat: dropped.
 
 ## Cheats
@@ -275,7 +287,11 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 
 ## Known gaps
 
-- No 631 trace: every threshold is a model until a pull.
+- Air tomb wear: hiders hit only their hide's tomb and ranged cast little between hides, so the other
+  air tombs reach the release at 57-100% and their prisoners take 4-16 Asphyxiation ticks (`--air`
+  tomb health and prisoners).
+- The opening: her landing puts the whole raid on her threat list at once, so her first victim can be
+  a non-tank before the holder's threat builds.
 - The far-side spots are unprobed. A long last phase drifts her onto the narrowing balcony, where the
   floor checks bend S, A, the escapes and Tout toward her tail; with none on the floor the raw spot
   stands.
@@ -300,27 +316,28 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 
 ## Test runs
 
-Scenario `icc-sindragosa` ([raid test runs](../../systems/raid-test-runs.md)), not built yet: a DC
-step kills the whelps, handlers and both drakes on the fresh instance, she flies in and lands at L,
-and the start waits for her to be attackable; HARD_RESET re-summons her at L 20 s after a wipe. Two
-tanks and five healers at 25, two and two at 10.
+Scenario `icc-sindragosa` ([raid test runs](../../systems/raid-test-runs.md)): a DC step kills the
+whelps, handlers and both drakes on the fresh instance; the raid waits on the balcony outside lair
+trigger 5604, then is set 35 yd south of L inside it, which flies her in, and her landing a few
+seconds later pulls. HARD_RESET re-summons her at L 20 s after a wipe. Two tanks and five healers at
+25, two and two at 10.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-No pull yet, so no baseline.
+Baseline f094c7a60 (designs A-C, three pulls each): no kill, wipes at 69-82% on 25N and 85-97% on
+25H, mostly Frost Aura and melee after the holder or healers fell.
 
 **Open**, ranked:
 
-1. The far-side spots, drag spot, stage and tomb columns need a navprobe before the first window
-   (Layout).
-2. Whether the drag holds her at H and how far each Cold drifts her onto the balcony.
+1. Her runaway chase onto a moving holder (Layout): melee in her front, breath and Cleave deaths,
+   her and the holder off the balcony tip.
+2. Air tomb wear and the Asphyxiation it costs (Known gaps).
+3. 25H Backlash bursts right after Icy Grip pulls Instability carriers into the raid.
+4. Her Cold drift over a long last phase toward the tip, unmeasured.
 
-**Next pulls should show:** `--guide` `far side` on every stretch, `air damage` every air phase,
-`air tombs` one tomb per beacon, `heal split` 3 and 2 at 25, `nitro` no `other`, `unchained hold`
-and `unchained last` passing at 25H; `--tanks` one holder per ground phase with `sg.brake` on the
-free tank and a swap per last-phase breath with few `missed`; `--cold` every bot running (`tout`,
-`escape N`) and nobody hit; `--air` beacons on spots, every bomb with hides, no Frost Bomb death,
-tombs held to the 4th bomb; `--last` A and B alternating, hides at 3 stacks, healers' at 1; 25H
-`--unchained` every carrier on a `spot`, no Backlash on non-carriers.
+**Next pulls should show:** `--guide` `melee flank`, `cold step`, `cold drift` and `far side` on every
+pull, `air damage` every air phase, `air covers` and `heal split` on every graded pull; `--tanks` one
+holder per ground phase; `--cold` nobody hit; `--air` hide tombs held at the floor to the release;
+no death to Frost Breath or Cleave on a non-tank.
 
 ## What a trace answers
 
@@ -334,7 +351,7 @@ tombs held to the 4th bomb; `--last` A and B alternating, hides at 3 stacks, hea
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6, `7` A, `8` B, `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `wait` (a beacon's splash on its walk), `none` |
+| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash on its walk), `hold` (the holder waits for her chase), `none` |
 | `sg.cold` | per bot | `tout`, `unchained N`, `escape N`, `none` |
 | `sg.unchained` | per bot | `carrier` or `spot N` (grid node), either with ` hold`; `none` |
 | `sg.chilled` | per bot | `stop`, `none` |
@@ -344,7 +361,7 @@ tombs held to the 4th bomb; `--last` A and B alternating, hides at 3 stacks, hea
 | `sg.defensive`, `sg.humancall` | per tank | the button, `idle`; the call to a human tank |
 | `sg.raidcover` | traced map, cover bot | `1` Aura Mastery, `2` Divine Sacrifice, `4` Divine Hymn dealt for the next hit, `0` as it lands |
 | `sg.spare` | traced value | spare Aura Mastery deals, `0` until one |
-| `sg.drag` | traced value | `1` while the holder's stand is the drag spot |
+| `sg.drag` | traced value | `1` while her latched spot lies over 2 yd south of H |
 | `sg.boost` | per bot | `cold`, `beacon`, `bomb` while that walk would arrive late, `none` |
 | `sg.healer` | traced map, healer bot | `1` tanks, `2` raid |
 
@@ -353,7 +370,8 @@ Change-only per bot. Blistering Cold has no hazard circle: her 5 s `cast` row ti
 `tools/botobs/bosses/sindragosa.py`: `--phases`, `--tanks` (with swaps and covers), `--stands`,
 `--cold` (per cast, the runs and whom it hit), `--unchained` (per window, the rules, peak
 Instability, Backlash on non-carriers),
-`--chilled`, `--air` (per air phase, beacon spots, dodges, hides per bomb, tomb hold), `--last`,
+`--chilled`, `--air` (per air phase, beacon spots, dodges, hides per bomb, tomb hold, each tomb's
+snapshot health as the hold ends, each prisoner's stay and Asphyxiation ticks), `--last`,
 `--targets`, `--drakes`, `--cheats`, `--guide`. A `sindragosa` trace is a drakes pull (`sg.drake.*`)
 or a boss pull (`sg.phase`); the banner names only the silent keys of its kind, never `sg.gauntlet.*`
 or the unused `IccInstanceState` keys `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
@@ -364,7 +382,7 @@ when the pull never met the condition; bots only unless a line says player:
 | Line | PASS when |
 |---|---|
 | melee flank | ≤ 10% of melee samples within 25 yd of her on the ground sit in her front 180° |
-| cold step, cold drift | the holder 25-30 yd from her as each Cold lands; she moves ≤ 3 yd from its cast to 3 s after |
+| cold step, cold drift | the holder 25-30 yd from her as each Cold lands; she moves ≤ 8 yd from its cast to 3 s after (her chase to Tout is 6.25) |
 | cold hits | no Cold hit |
 | chilled ground, reset, last | non-tank peak ≤ 8 before the last phase, ≤ 2 held into it, ≤ 5 in it |
 | unchained hold | no bot carrier past 3 Instability before the last phase |
@@ -376,21 +394,21 @@ when the pull never met the condition; bots only unless a line says player:
 | heroism | the first lust within 15 s of the last phase |
 | cooldowns saved | no untriggered DPS burst cooldown cast (`burstCooldownNames` but lust and Shadowfiend) before the last phase |
 | tomb pace | each last-phase tomb ≤ floor + 10% when the next lands, read from its snapshots; one already gone is counted, not failed |
-| asphyxiation | no Asphyxiation tick on a player |
+| asphyxiation | ≤ 3 Asphyxiation ticks per player per tomb; the first comes about as the 4th bomb lands |
 | healer hide | each healer buffet hide starts at ≤ 2 stacks |
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4; the holder hands over at ≤ 5 |
 | breath buttons | each last-phase breath on a tank at 5+ stacks meets a tank button or external cast from 8 s before |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 or 8 |
 | far side | she stands at x ≥ 4423 within 15 s of the pull and of each landing |
-| air damage | bot damage on her in every air phase |
+| air damage | her snapshot health drops in every air phase (`dmg` rows carry only damage to players) |
 | air tombs | air-phase Ice Tombs no more than Frost Beacons |
-| heal split | the fullest `sg.healer` split is the two-in-five raid share of the healer bots, n/a under two |
+| heal split | the fullest `sg.healer` split is the two-in-five raid share of the healers in it, n/a under two healer bots |
 | nitro | every Nitro Boosts 54861 a bot casts falls in its `sg.boost` window, up to 0.5 s after |
 | spare mastery | each `sg.spare` deal meets an Aura Mastery cast within 3 s |
 
 Air and last covers grade a cover only where a bot could have cast it: a healing (AM, DS) or tanking (DS)
-paladin bot, or a healing priest bot (Hymn), untombed, without Unchained Magic, and off cooldown by
-its own casts this pull (AM and DS 2 min, Hymn 8 min); nothing graded reads `n/a`.
+paladin bot, or a healing priest bot (Hymn), alive, untombed, without Unchained Magic, and off
+cooldown by its own casts this pull (AM and DS 2 min, Hymn 8 min); nothing graded reads `n/a`.
 
 ## Sindragosa gauntlet
 

@@ -132,7 +132,7 @@ struct SgState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
-    Position anchor = ICC_SG_HOLD;
+    Position anchor = ICC_SG_LAND;
     SgStands stands;
     RaidObs::ObsValue<bool> drag{"sg.drag"};
 

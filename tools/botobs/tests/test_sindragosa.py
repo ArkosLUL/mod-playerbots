@@ -212,6 +212,12 @@ def boss_pull() -> list[dict]:
         note(69500, MEND, "sg.hide", f"bomb {counter(TOMB2)}"),
         note(74000, MEND, "sg.hide", "none"),
         note(88000, BULWARK, "sg.tombhold", "0"),
+        aura(57000, SHIV, sg.ICE_TOMB),
+        snap(80000, [TOMB1, 4426.0, 2471.57, 203.4, 0.0, 20.4]),
+        snap(85000, [TOMB2, 4426.0, 2497.57, 203.4, 0.0, 63.2]),
+        dmg(88500, SHIV, sg.ASPHYXIATION),
+        dmg(89500, SHIV, sg.ASPHYXIATION),
+        aura(90000, SHIV, sg.ICE_TOMB, removed=1),
         note(54000, MEND, "sg.raidcover", "1"),
         note(57000, MEND, "sg.raidcover", "0"),
         # The last phase: beacons on A then B, Shiv hides from Mystic Buffet once.
@@ -288,7 +294,7 @@ def spot(deg: float, yards: float) -> tuple[float, float]:
     return LAND[0] + yards * math.cos(math.radians(deg)), LAND[1] + yards * math.sin(math.radians(deg))
 
 
-def row(guid: int, where: tuple[float, float], facing: float = 0.0, hp: int = 100) -> list:
+def row(guid: int, where: tuple[float, float], facing: float = 0.0, hp: float = 100) -> list:
     return [guid, where[0], where[1], 203.4, facing, hp, 100, 0, 0, 0, 0, 0, 0, 100]
 
 
@@ -319,7 +325,7 @@ def guide_pull() -> list[dict]:
         *(snap(when, row(SINDRAGOSA, LAND, FACING), row(SHIV, ahead if when == 5000 else behind), row(ARKOS, ahead))
           for when in range(1000, 11000, 1000)),
         her(12000, HOLD),
-        dmg(52000, SINDRAGOSA, 133, ARCANE),
+        snap(60000, row(SINDRAGOSA, LAND, FACING, hp=99.5)),
         her(98000, HOLD),
         aura(120000, SHIV, 69762),
         aura(125000, SHIV, 69766, 3),
@@ -502,14 +508,17 @@ class Air(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_air, load(boss_pull())), (
             "AIR\n"
-            "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold\n"
+            "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
+            "when the hold ends, prisoners\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
             "    beacon dodges  Mend 1\n"
             "    bomb 1  1:03.000  hides 2, tombs 1\n"
             "    bomb 2  1:09.000  hides 1, tombs 1\n"
-            "    tombs held  1:03.000 for 0:25.000\n"))
+            "    tombs held  1:03.000 for 0:25.000\n"
+            "    tomb health  951 20%, 952 63%\n"
+            "    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2\n"))
 
 
 class Last(unittest.TestCase):
@@ -580,8 +589,8 @@ class Guide(unittest.TestCase):
             "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
             "ground in her front half]\n"
             "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
-            "  cold drift      PASS  worst 1.0 yd over 2  [she moves at most 3 yd from a Blistering Cold's cast to 3 s "
-            "after it lands]\n"
+            "  cold drift      PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast to 3 s "
+            "after it lands, her chase to the holder's 27 yd step out]\n"
             "  cold hits       FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
             "  chilled ground  PASS  worst 7 (Shiv)  [no non-tank bot past 8 Chilled to the Bone before the last phase]\n"
             "  chilled reset   PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone into the "
@@ -593,7 +602,7 @@ class Guide(unittest.TestCase):
             "last phase, healers too]\n"
             "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
-            "Sacrifice, cast up to 3 s before; a set no bot had either ready for is not graded]\n"
+            "Sacrifice, cast up to 3 s before; a set no living bot had either ready for is not graded]\n"
             "  last covers     PASS  tomb 1 DS+Hymn, tomb 2 - (no Hymn ready), cold 1 AM  [last phase: tomb 1 under AM "
             "or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS; a cover no bot had ready is not "
             "graded]\n"
@@ -603,7 +612,8 @@ class Guide(unittest.TestCase):
             "  cooldowns saved FAIL  1 cast(s): Icy Veins 1  [no DPS bot casts a burst cooldown before the last phase]\n"
             "  tomb pace       PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when the next "
             "one lands]\n"
-            "  asphyxiation    FAIL  air 1, ground 0  [no Asphyxiation tick on a player]\n"
+            "  asphyxiation    PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 Asphyxiation "
+            "ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
             "  healer hide     PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 stacks or "
             "fewer]\n"
             "  buffet peak     PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
@@ -613,12 +623,12 @@ class Guide(unittest.TestCase):
             "tank button or an external from 8 s before]\n"
             "  last beacons    FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
             "  far side        PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each landing]\n"
-            "  air damage      PASS  1 of 1 air phase(s), 10k  [bots damage her in each air phase while she rises, "
-            "beacons or lands in their reach]\n"
+            "  air damage      PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: bots "
+            "damage her while she rises, beacons or lands in their reach]\n"
             "  air tombs       FAIL  2 tomb(s) for 1 beacon(s)  [each air phase lands one Ice Tomb per Frost Beacon, none "
             "on a player caught in another's blast]\n"
             "  heal split      n/a   fewer than two healer bots  [three of five healer bots heal the tanks and two the "
-            "raid, the same share for fewer]\n"
+            "raid, the same share for fewer, counting the most healers dealt a duty at once]\n"
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
@@ -685,6 +695,36 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tomb set(s)"))
+
+    def test_an_air_set_whose_paladin_is_dead_is_not_graded(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
+        records.append({"t": 40000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA})
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "0 of 0 tomb set(s), 1 with none ready"))
+
+    def test_an_air_set_whose_paladin_was_raised_is_graded(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("sp")) != (55500, sg.AURA_MASTERY)]
+        records += [{"t": 40000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}, snap(45000, row(AEGIS, HOLD))]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air covers")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tomb set(s)"))
+
+    def test_a_split_is_graded_on_the_healers_dealt_a_duty(self):
+        records = guide_pull()
+        records[0]["roster"] += [{"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0},
+                                 {"g": 7709, "n": "Fallen", "r": "heal", "c": CLASS_DRUID, "h": 0}]
+        records += [note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "2")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "heal split")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 on tanks, 1 on the raid of 2 (3 in the roster)"))
+
+    def test_a_prisoner_past_three_asphyxiation_ticks_fails(self):
+        records = guide_pull() + [dmg(when, ARCANE, sg.ASPHYXIATION) for when in (81000, 82000, 83000)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "asphyxiation")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "worst 4 over 3 tomb(s), air 4, ground 0"))
+
+    def test_an_air_phase_her_health_never_drops_in_fails_the_air_damage(self):
+        records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("e")) != (60000, "snap")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "air damage")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 air phase(s): 0.00%"))
 
 
 class Banner(unittest.TestCase):
