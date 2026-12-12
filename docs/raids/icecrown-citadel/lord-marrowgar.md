@@ -43,11 +43,12 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   short. From over 45° round him, a walk to either that would pass within 12 yd of his centre first
   goes round him (`round`): walking back through him from a pull point made him back off
   ([Chase](#mechanics)) to up to 11.6 yd off his spot as Bone Slice resumed. Each step takes the first
-  of 30°, 60° and 90° (13.5, 15.1 and 18.4 yd from him) whose point is on the floor (within 1 yd of
-  `ValidateFloorPoint`) and 6 yd clear of Coldflame, else the first on the floor, else 30°. 30° steps
-  alone held the 25H main tank still 5.8-9.5 s in 7 of the 10 phases opening on one on `5d8570dba`:
-  after a storm ending on the 180 anchor with the tanks dodged west of him, the 30° point fell past the
-  floor's edge and under the cross's 8 s heroic patches, so the walk clamped to the tank's own spot.
+  of 30°, 60° and 90° (13.5, 15.1 and 18.4 yd from him) whose point is on the floor
+  (`ValidateFloorPoint` within 1 yd of it and 3 yd of its height) and 6 yd clear of Coldflame, else the
+  first on the floor, else the tank holds where it stands. 30° steps alone held the 25H main tank
+  still 5.8-9.5 s in 7 of the 10 phases opening on one on `5d8570dba`: after a storm ending on the 180
+  anchor with the tanks dodged west of him, the 30° point fell past the floor's edge and under the
+  cross's 8 s heroic patches, so the walk clamped to the tank's own spot.
   Taken off it, it holds no stand and its class "lose aggro" taunt brings him back. Off-tanks' taunts
   are held while the main tank lives (`icc lm off-tank taunts`): one at 0.6-2.4 s in every engage,
   mostly with him already on the main tank, handed him back and forth, and in B he walked after it.
@@ -96,8 +97,11 @@ no stand, an anchor excepted, nor does anyone while he evades home after a wipe.
 
 Navprobed `--nav 0x09` (settled Z 41.4-42.4): every named spot, the stack ring, the bait ring and inner
 slots for him up to 6 yd off his spot, 10 yd round each anchor, and the pull points from each anchor.
-The floor ends near x −427, inside his boundary. Derived spots also run `ValidateFloorPoint` when they
-latch.
+The floor ends near x −427.5, inside his boundary: rings round the tank spot (8-18 yd, 72 headings)
+settle on it out to 12 yd, while from 13 yd at 160-200° (wider farther out) the ground settles at
+z −138 to −151 under a navmesh poly reaching up to 4 yd past the edge. Derived spots also run
+`ValidateFloorPoint` when they latch; past the edge it keeps x and y, so only the height shows a point
+off the floor.
 
 **Line of sight**, navprobe `los` with him on his spot and 3, 6 and 8 yd off it in 16 directions: clear
 for tank spot to him, every inner slot (1 to 20 bots) to him and the tank spot, every bait slot to him,
@@ -313,7 +317,7 @@ shared 2, Deterrence 2. In icch13 the first storm ended 29 yd off his spot,
 south-east, and he overshot the tank spot chasing the pull walk (26 yd off as Bone Slice resumed, a
 wipe). Both 25H wipes had bots drop off the floor's west edge (z 42 to 34 and lower) at x −427 to
 −426, y 2212-2219: icch29's tanks at 3:01, walking on from a `tight` dodge toward the 30° `round`
-point, and 10 of icch13's at 1:56; the floor there wants a navprobe. 10H, if run: `--brake` with no
+point, and 10 of icch13's at 1:56. 10H, if run: `--brake` with no
 swing at a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers

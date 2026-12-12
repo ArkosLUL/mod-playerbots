@@ -104,7 +104,7 @@ void RoundHim(LmState const& state, Player* bot, Creature* boss, StandKind& kind
         return;
 
     kind = StandKind::Round;
-    Position fallback = Offset(him, mine + std::copysign(std::min(std::fabs(turn), ROUND_STEP), turn), ROUND_RADIUS);
+    Position fallback = from;
     bool onFloor = false;
     for (float const step : ROUND_STEPS)
     {
@@ -112,7 +112,8 @@ void RoundHim(LmState const& state, Player* bot, Creature* boss, StandKind& kind
         float const radius = ROUND_RADIUS * std::cos(ROUND_STEP / 2.0f) / std::cos(std::max(angle, ROUND_STEP) / 2.0f);
         Position const point = Offset(him, mine + std::copysign(angle, turn), radius);
         Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
-        if (floor.GetExactDist2d(point) <= ROUND_FLOOR_TOLERANCE)
+        if (floor.GetExactDist2d(point) <= ROUND_FLOOR_TOLERANCE &&
+            std::fabs(floor.GetPositionZ() - point.GetPositionZ()) <= STAND_FLOOR_TOLERANCE)
         {
             if (ClearOf(floor, state.circles, LM_DODGE_TRIGGER + LM_STAND_PARK))
             {
