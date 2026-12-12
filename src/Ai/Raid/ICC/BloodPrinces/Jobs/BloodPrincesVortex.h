@@ -11,9 +11,17 @@
 
 namespace IccBloodPrinces
 {
+enum class BpcDodge : uint8
+{
+    None,
+    Inside,
+    Rejoin
+};
+
 bool InVortexWithoutNode(BpcState const& st, Player* bot);
-bool IsBpcInVortex(PlayerbotAI* botAI);
-bool FindBpcDodgeSpot(PlayerbotAI* botAI, Position& spot);
+BpcDodge GetBpcDodge(PlayerbotAI* botAI);
+bool FindBpcDodgeSpot(PlayerbotAI* botAI, BpcDodge dodge, Position& spot);
+bool IsBpcMeleeNearVortex(PlayerbotAI* botAI);
 }
 
 #endif

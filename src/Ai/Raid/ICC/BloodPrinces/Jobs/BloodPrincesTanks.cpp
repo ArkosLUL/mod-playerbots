@@ -206,18 +206,20 @@ Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
         (bot->getClass() == CLASS_WARRIOR && bot->GetShapeshiftForm() != FORM_DEFENSIVESTANCE))
         return nullptr;
 
-    for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
-    {
-        Creature* prince = (owned & bit) ? LivePrince(bot, bit) : nullptr;
-        if (!prince || !prince->GetVictim() || prince->GetVictim() == bot)
-            continue;
+    Creature* empowered = EmpoweredPrince(bot);
+    for (bool idle : {true, false})
+        for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
+        {
+            Creature* prince = (owned & bit) ? LivePrince(bot, bit) : nullptr;
+            if (!prince || (prince != empowered) != idle || !prince->GetVictim() || prince->GetVictim() == bot)
+                continue;
 
-        if (prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3)
-            continue;
+            if (prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3)
+                continue;
 
-        if (bot->GetExactDist(prince) <= TAUNT_RANGE && bot->IsWithinLOSInMap(prince))
-            return prince;
-    }
+            if (bot->GetExactDist(prince) <= TAUNT_RANGE && bot->IsWithinLOSInMap(prince))
+                return prince;
+        }
 
     return nullptr;
 }

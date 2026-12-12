@@ -876,3 +876,77 @@ landing` every pull with a landing; `--swings` killing pairs at 25N near 0.
   deaths); (c) Keleseth's tank also takes Taldaram. Recommend (a) for one
   window, judged by `--swings`: ask again with (b) if paired swings kill
   the tank in over a quarter of 25H pulls (18 in 14 of 30 on `d98c29b4a`).
+
+## Round 12 (build `f6aff54e5`)
+
+Read: window reports `w147-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls), every trace through `--guide`, `--tanks` and
+`--swings`; the casts and heals before Taldaram left his owner in the
+opening; every Inferno ball's birth, chase, mark, its distance then and the
+redirect auras live on the mark; the walks of ball victims mid-chase.
+
+**Deaths** (25N/25H, 30 pulls each): Flames 108 (7 pulls)/95, Taldaram
+melee 31 (10)/288 (30), Shadow Prison -/243, Valanar melee 15/131,
+Empowered Shadow Lance 2/96, Kinetic Bomb 2/53, Shadow Lance -/17, Shock
+Vortex 1/14, Glittering Sparks -/11.
+
+**Verdict on r11** (per composition): held for its mechanic at 25N. `tank
+jobs` 0 to 30 of 30, Taldaram melee 167 to 31; clean A 7 to 7, B 6 to 9, C
+9 to 7, kills A 10 to 8, B 7 to 9, C 9 to 9: Flames, not the roster, made
+every unclean pull. 25H unchanged (the warrior kept): `tank jobs` 0/30, no
+kill.
+
+**Stuck check:** prince melee was picked in r10, r11 and r12, each a user
+roster decision (79, 80, 137); this round builds 137, so not stuck.
+
+**Picked:**
+
+1. Tank jobs at 25H (30/30): decision 137, the warrior pick removed.
+2. Opening at 25N (8/30). Taldaram left Valanar's tank for a healer
+   0.7-3.5 s in, the owner having cast nothing on him in any failing pull
+   (3 casts on iccn3 and iccn6, where he stayed). In design A the owner's
+   Hand of Reckoning went on Valanar at about 1 s, so it was on cooldown
+   when Taldaram left at about 3 s; on
+   iccn13 the owner dealt 6.2k, all to Valanar, against healers' 13.7k and
+   6.9k of healing. `OwnedPick` sent an owner to an idle prince only once he
+   was off it. Fix: an owner of two takes the idle one whose threat lead
+   over anyone else is under 1.5, until 2 (`lead`), before the empowered
+   one (`BloodPrincesTanks.cpp` `OwnedPick`, `ThreatLead`).
+3. Flames (every unclean 25N pull). `--infernos`, new, on all 60 pulls:
+   97 25N Inferno balls, 9 deadly. (a) 4 turned at once to a tank in the
+   melee, the target of a Misdirection or Tricks of the Trade live on the
+   mark (iccn19: MD 75.5 s, 35079 until 79.93, chase 79.8, 9 dead; 25H 2
+   more, 25 dead): the core honours a redirect on the ball's 1000 threat.
+   Fix: `icc bpc ball redirects` blocks them all fight (the opener's ends by 0:13 in every pull;
+   the first ball comes at 0:20). (b) 15 balls (10/5) went off on a mark that walked
+   in during the 3 s wait, 97 deaths (75 at 25N): iccn25 Keleseth's tank on
+   a nucleus walk 20.1 to 2.7 yd, 22 dead; iccn5 and iccn12 melee reach, 22
+   and 9; iccn22 a ranged stand walk, 20. Fix: `icc bpc ball keep out`
+   holds bots 16.5 yd or more off a waiting Inferno ball to vortex dodges,
+   and `icc bpc ball wait` stops their walk already ending inside
+   (`BloodPrincesFlames.cpp`, `bpc.wait`). (c) 559 of 1011 victim chases had
+   another walk between ball steps (reach spell, reach melee, stand),
+   iccn27's victim alternating its ball walk and reach melee each tick. Fix:
+   `icc bpc ball victim hold`. Left open: 77 of 156 Inferno and 130 of 344
+   plain balls switched victims, mostly to healers by healing threat
+   (iccn27, 13 dead in the stack); no lever short of moving the stack.
+
+Not root-caused this round: `vortex spread`, `kinetic bombs`, `vortex
+dodge`, `aura mastery`, `lance externals`, `keleseth heals`, `shadow
+prison`, nucleus thefts and stacks.
+
+**Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
+`BloodPrincesTanks.cpp`/`.h` and `BloodPrincesTick.cpp` (warrior pick gone,
+`lead`), `BloodPrincesTargets.cpp` (`bpc.target` from the pick),
+`BloodPrincesFlames.cpp`/`.h`, `BloodPrincesTriggers.cpp`/`.h`,
+`BloodPrincesActions.cpp`/`.h` (`icc bpc ball wait`),
+`BloodPrincesDefinition.cpp` (victim hold, keep-out, redirect block).
+Reader: `--infernos` (out of `--summary`, already up to 3.3 KB), `lead`,
+`tank jobs` on a tank at heroic too, with tests.
+
+**Next window should show:** `--infernos` no `redirect` or `walked in`
+ball and `bpc.wait` stops on balls that had a walker; 25N back at 8 of 10
+clean per design; `--guide` `opening` every 25N pull, `tank jobs` every
+pull at both; `--targets` `lead` spans on Valanar's tank; `--swings`
+killing pairs in under a quarter of 25H pulls (else the split question,
+decision 137); `inferno away` up with victims moving only for their ball.

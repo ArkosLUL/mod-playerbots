@@ -19,6 +19,7 @@
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
     blood_prince_council.py <file> --standins  per non-tank holding Keleseth: class, hold, lances and stacks, death
+    blood_prince_council.py <file> --prison    per member on heroic: Shadow Prison damage by what moved it, rest
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
     blood_prince_council.py <file> --brake     per bot: threat brake holds on the empowered prince
     blood_prince_council.py <file> --dispels   per dispeller: Glittering Sparks carriers it was dealt
@@ -48,8 +49,13 @@ What the generic views miss here:
   (21 and 13, the nearest free one while a vortex covers it); before the pull the healers and ranged
   whose node clears every prince's aggro range already walk there. Everyone else holds one only
   through Empowered Shock Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
-  cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee`, `clear`, `blocked`
-  (no clear spot within 20 yd).
+  cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee` (to a spot in melee
+  range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
+  range of a prince within 12.5 yd plus melee range of a vortex walking to a clear spot in range.
+- **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more, no prince
+  owned and no duty walk due (Empowered Shock Vortex, ball, soak, bomb, nucleus, a vortex over it).
+  `--prison` splits each member's Prison damage by what moved it: `knockback` within 2.5 s of a vortex
+  or bomb hit, else the last walk's `by` within 4 s, else `no move`.
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
   bomb falls low with nobody's hit on it, `walk` while its node is out of reach of the bomb as that
   window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
@@ -240,6 +246,12 @@ BALL_CLEAR_YD = 16.5
 WAIT = "bpc.wait"
 PRISON = "bpc.prison"
 PRISON_REASONS = frozenset({"none", "channel", "covered"})
+REST = "bpc.rest"
+PRISON_KNOCKS = SHOCK_VORTEX_HITS | VORTEX_KNOCKS | BOMB_EXPLOSIONS
+PRISON_KNOCK_MS = 2500
+PRISON_MOVE_MS = 4000
+PRISON_LINES = 12
+PRISON_CAUSES_SHOWN = 3
 GUIDE_KNOCKS_PER_CAST = 2.0
 GUIDE_HITS_PER_VORTEX = 1.0
 GUIDE_COVER_SHARE = 0.5
@@ -719,6 +731,100 @@ def owner_walk_rows(trace: Trace) -> list[dict]:
     for row in rows.values():
         del row["last"]
     return sorted(rows.values(), key=lambda row: trace.name(row["guid"]))
+
+
+def prison_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    moves: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    knocks: dict[int, list[int]] = collections.defaultdict(list)
+    hits = []
+    rows: dict[int, dict] = {}
+
+    def row_of(guid: int) -> dict:
+        return rows.setdefault(guid, {"guid": guid, "damage": 0, "ticks": 0, "peak": 0, "deaths": 0, "rest": 0,
+                                      "causes": collections.Counter()})
+
+    for rec in trace.records:
+        kind = rec.get("e")
+        if kind == "move" and rec.get("g") in roster:
+            moves[rec["g"]].append((rec.get("t", 0), rec.get("by") or rec.get("k") or "?"))
+        elif kind == "dmg" and rec.get("d") in roster:
+            if rec.get("sp") in PRISON_KNOCKS:
+                knocks[rec["d"]].append(rec.get("t", 0))
+            elif rec.get("sp") == SHADOW_PRISON:
+                hits.append(rec)
+        elif kind == "aura" and rec.get("sp") == SHADOW_PRISON and rec.get("d") in roster:
+            row = row_of(rec["d"])
+            row["peak"] = max(row["peak"], rec.get("st", 0))
+    for times in (*moves.values(), *knocks.values()):
+        times.sort()
+    for rec in hits:
+        when, guid = rec.get("t", 0), rec["d"]
+        amount = rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0)
+        knock = bisect.bisect_right(knocks[guid], when) - 1
+        walk = bisect.bisect_right(moves[guid], when, key=lambda move: move[0]) - 1
+        if knock >= 0 and when - knocks[guid][knock] <= PRISON_KNOCK_MS:
+            cause = "knockback"
+        elif walk >= 0 and when - moves[guid][walk][0] <= PRISON_MOVE_MS:
+            cause = moves[guid][walk][1]
+        else:
+            cause = "no move"
+        row = row_of(guid)
+        row["damage"] += amount
+        row["ticks"] += 1
+        row["causes"][cause] += amount
+    died: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        died[death.get("g")].append(death.get("t", 0))
+        if last_spell(death) == SHADOW_PRISON and death.get("g") in roster:
+            row_of(death["g"])["deaths"] += 1
+    for guid, spans in holder_spans(trace, REST, icc.pull_end(trace)).items():
+        if guid in roster:
+            deaths = sorted(died[guid])
+            rest = 0
+            for value, start, stop in spans:
+                if value == "rest":
+                    after = bisect.bisect_right(deaths, start)
+                    rest += (min(stop, deaths[after]) if after < len(deaths) else stop) - start
+            if rest:
+                row_of(guid)["rest"] = rest
+    return sorted(rows.values(), key=lambda row: (-row["damage"], trace.name(row["guid"])))
+
+
+def percent(part: float, whole: float) -> str:
+    return f"{part * 100 / whole:.0f}%" if whole else "-"
+
+
+def show_prison(trace: Trace) -> None:
+    if refuse(trace, "PRISON"):
+        return
+    if trace.header.get("diff") not in HEROIC_DIFFICULTIES:
+        print("  normal, no Shadow Prison")
+        return
+    rows = prison_rows(trace)
+    if not rows:
+        print("  no Shadow Prison hit or stack on a member")
+        return
+    print(f"  per member: Shadow Prison damage and ticks, peak stacks, deaths to it, time in {REST} rest, and"
+          f"\n  the damage by what moved it: knockback within {PRISON_KNOCK_MS / 1000:.1f} s of a vortex or bomb"
+          f" hit, else the last\n  walk within {PRISON_MOVE_MS / 1000:.0f} s, else no move\n")
+    for row in rows[:PRISON_LINES]:
+        causes = ", ".join(f"{cause} {percent(amount, row['damage'])}"
+                           for cause, amount in row["causes"].most_common(PRISON_CAUSES_SHOWN))
+        print(f"    {trace.name(row['guid'])} ({trace.role(row['guid'])})  {kilo(row['damage'])} in {row['ticks']}"
+              f"  peak {row['peak']}  deaths {row['deaths']}  rest {row['rest'] / 1000:.1f} s"
+              f"{'  ' + causes if causes else ''}")
+    if len(rows) > PRISON_LINES:
+        print(f"    ... {len(rows) - PRISON_LINES} more")
+    roles: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for row in rows:
+        roles[trace.role(row["guid"])].update(row["causes"])
+    print()
+    for role, causes in sorted(roles.items()):
+        total = sum(causes.values())
+        if total:
+            print(f"    {role:<6} {kilo(total)}  " + ", ".join(
+                f"{cause} {percent(amount, total)}" for cause, amount in causes.most_common(PRISON_CAUSES_SHOWN)))
 
 
 def lance_rows(trace: Trace) -> list[dict]:
@@ -1886,6 +1992,7 @@ SECTIONS = (
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
     ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, death", show_standins),
+    ("prison", "per member on heroic: Shadow Prison damage by what moved it, peak stacks, rest", show_prison),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
