@@ -1611,8 +1611,8 @@ SECTIONS = (
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
     ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast, cancelled or not", show_abom),
-    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
-     show_chases),
+    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite "
+               "legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
                    "and deaths", show_transition),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),
