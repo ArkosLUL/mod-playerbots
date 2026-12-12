@@ -124,6 +124,8 @@ RaidBurstWindow IccBloodQueenBurstWindow(PlayerbotAI* botAI)
     return window;
 }
 
+bool IsBqlLustHeld(PlayerbotAI* botAI) { return IsBqlLive(botAI) && !IccBloodQueenBurstWindow(botAI).allowLust; }
+
 std::vector<uint32> const& GetBqlOpenerBosses(PlayerbotAI* /*botAI*/)
 {
     static std::vector<uint32> const bosses = {NPC_BQL_BLOOD_QUEEN};

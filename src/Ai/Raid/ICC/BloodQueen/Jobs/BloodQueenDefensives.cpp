@@ -62,11 +62,13 @@ bool ShieldReady(Player* bot)
     return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) || info->HasAttribute(SPELL_ATTR5_ALLOW_WHILE_STUNNED);
 }
 
-bool OnWhirlPersonalDuty(BqlState const& st, Player* bot)
+bool OnWhirlSaveDuty(BqlState const& st, Player* bot)
 {
     return bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && RoleOf(st, bot) == TankRole::None &&
-           !IsBiteDue(bot) && !IsMindControlled(bot);
+           !IsMindControlled(bot);
 }
+
+bool OnWhirlPersonalDuty(BqlState const& st, Player* bot) { return OnWhirlSaveDuty(st, bot) && !IsBiteDue(bot); }
 
 uint32 NextWhirlNeedMs(BqlState const& st, uint32 now)
 {
@@ -403,7 +405,7 @@ bool IsBqlWrathHeld(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || bot->getClass() != CLASS_PALADIN || !OnWhirlPersonalDuty(*st, bot) || !IsWhirlAhead(*st))
+    if (!st || bot->getClass() != CLASS_PALADIN || !OnWhirlSaveDuty(*st, bot) || !IsWhirlAhead(*st))
         return false;
 
     SpellInfo const* marker = sSpellMgr->GetSpellInfo(SPELL_AVENGING_WRATH_MARKER);
@@ -416,7 +418,7 @@ bool IsBqlPersonalSaved(PlayerbotAI* botAI, uint32 spellId)
 {
     BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || !OnWhirlPersonalDuty(*st, bot) || !IsWhirlAhead(*st) || bot->GetHealthPct() < BQL_LAST_RESORT_PCT)
+    if (!st || !OnWhirlSaveDuty(*st, bot) || !IsWhirlAhead(*st) || bot->GetHealthPct() < BQL_LAST_RESORT_PCT)
         return false;
 
     uint32 const now = getMSTime();

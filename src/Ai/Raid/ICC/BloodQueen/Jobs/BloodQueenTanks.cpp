@@ -19,6 +19,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "SpellHistory.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -90,14 +91,39 @@ Player* PickMirror(BqlState const& st, std::vector<Player*> const& members)
     return best;
 }
 
-Player* FirstVampireHunter(std::vector<Player*> const& members)
+bool FirstVampireHunterFits(Player* member)
 {
+    return member->getClass() == CLASS_HUNTER && IsDutyBot(member) && member->IsAlive() && !IsMindControlled(member) &&
+           member->HasSpell(SPELL_MISDIRECTION);
+}
+
+uint32 MisdirectionLateMs(Player* hunter, uint32 sincePullMs)
+{
+    uint32 const left = hunter->GetSpellHistory()->GetRemainingCooldown(SPELL_MISDIRECTION);
+    uint32 const untilPlan = sincePullMs < FIRST_VAMPIRE_PLAN_MS ? FIRST_VAMPIRE_PLAN_MS - sincePullMs : 0;
+    return left > untilPlan ? left - untilPlan : 0;
+}
+
+Player* FirstVampireHunter(BqlState const& st, std::vector<Player*> const& members, uint32 now)
+{
+    uint32 const sincePull = getMSTimeDiff(st.pullMs, now);
     Player* pick = nullptr;
+    uint32 pickLate = 0;
     for (Player* member : members)
-        if (member->getClass() == CLASS_HUNTER && IsDutyBot(member) && member->IsAlive() &&
-            !IsMindControlled(member) && member->HasSpell(SPELL_MISDIRECTION) &&
-            (!pick || member->GetGUID() < pick->GetGUID()))
+    {
+        if (!FirstVampireHunterFits(member))
+            continue;
+
+        if (member->GetGUID() == st.firstVampireHunter)
+            return member;
+
+        uint32 const late = MisdirectionLateMs(member, sincePull);
+        if (!pick || late < pickLate || (late == pickLate && member->GetGUID() < pick->GetGUID()))
+        {
             pick = member;
+            pickLate = late;
+        }
+    }
 
     return pick;
 }
@@ -124,7 +150,7 @@ Player* PlannedFirstVampire(BqlState const& st, Player* bot)
 
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now)
 {
-    Player* hunter = st.vampireSeen ? nullptr : FirstVampireHunter(members);
+    Player* hunter = st.vampireSeen ? nullptr : FirstVampireHunter(st, members, now);
     st.firstVampireHunter = hunter ? hunter->GetGUID() : ObjectGuid::Empty;
 
     Player* pick = nullptr;

@@ -867,6 +867,25 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_saved(load(shiv((99800, 40), (100200, 40), (100800, 20)))),
                          [(100000, SHIV, 31224)])
 
+    def test_a_saved_button_reads_health_from_the_players_own_hits_and_heals_just_before_it(self):
+        def shiv(*rows: tuple[str, int, float]) -> list[dict]:
+            return guided() + [{"t": when, "e": kind, "s": QUEEN, "d": SHIV, "sp": 71483, "a": 9000, "hp": hp}
+                               for kind, when, hp in rows]
+
+        self.assertEqual(bql.guide_saved(load(shiv(("dmg", 99900, 60), ("heal", 99950, 22)))), [])
+        self.assertEqual(bql.guide_saved(load(shiv(("dmg", 99950, 24)))), [])
+        self.assertEqual(bql.guide_saved(load(shiv(("heal", 98900, 22), ("dmg", 100100, 20)))),
+                         [(100000, SHIV, 31224)])
+
+    def test_a_saved_button_counts_the_last_hit_before_it_off_the_players_health_pool(self):
+        hit = {"t": 99950, "e": "dmg", "s": QUEEN, "d": SHIV, "sp": 71483, "a": 9000, "hp": 40}
+        pool = {"t": 50, "e": "mhp", "g": SHIV, "mhp": 30000}
+
+        self.assertEqual(bql.guide_saved(load(guided() + [hit, pool])), [])
+        self.assertEqual(bql.guide_saved(load(guided() + [hit, dict(pool, mhp=90000)])),
+                         [(100000, SHIV, 31224)])
+        self.assertEqual(bql.guide_saved(load(guided() + [hit])), [(100000, SHIV, 31224)])
+
     def test_a_bite_in_a_spread_after_her_berserk_is_left_out(self):
         records = guided() + [{"t": 125000, "e": "cast", "s": QUEEN, "sp": 26662}]
         self.assertEqual(bql.guide_bite_timing(load(records)), (0, 2))

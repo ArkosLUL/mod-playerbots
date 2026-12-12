@@ -890,3 +890,89 @@ per design.
 redirects work in every design, heal spread partial; r9 mirror healer works
 (25H mirror medians A 5:32, B 5:30, C 5:34); guide round works but the Whirl
 personals (25H C 1 of 10).
+
+## Round 11 (build `f094c7a60`)
+
+Read: window reports `w145-blood-queen-lana-thel-25n-job17.md` and
+`-25h-job18.md`; all 60 traces through `--guide` (before and after the reader
+fix), `--pace`, `--bites`, `--redirects`; casts of the personal buttons and
+Avenging Wrath against each Whirl's ticks, Misdirection casts with their
+acting node, snapshot health around saved-button casts, bite-hold spans and
+biter positions in the three mind-controlled pulls, shadow ticks after each
+carrier's trail.
+
+**Deaths by mechanic** (30 pulls each). 25N: Shroud 215 (9 pulls, median
+5:32, Berserk), her melee 14 (8), Blood Mirror 11 (9), Swarming Shadows 3,
+Twilight Bloodbolt 2, Vampiric Bite 2; all but the bolts at 5:30 or later.
+25H: Shroud 781 (29 pulls, median 5:31), Blood Mirror 33 (21), Bloodbolt
+Splash 25 (11, median 2:34), her melee 16 (14), Twilight Bloodbolt 13,
+Swarming Shadows 10 (median 4:39), Delirious Slash 8. No trash pull.
+
+**Picked** (every `--guide` line missed in a pull, ranked by pulls missed):
+first vampire 60, whirl personals 32, saved buttons 14 and bite timing 7
+(reader), walk back 5 (left open), bite hold 3.
+
+**Root causes:**
+
+- First vampire: the shared ICC opener (`icc opener redirect`,
+  `GetBqlOpenerBosses` names her) casts the planned hunter's Misdirection on
+  the main tank at 0:00.17-0:00.3 (e.g. `631_365`), so with the 30 s
+  cooldown nothing is left at 8 s. `IsBqlRedirecter` blocked only the generic
+  nodes.
+- Whirl personals, press window: `GetBqlWhirlPersonal` gates on
+  `toFirst <= 1000`, but `GetBqlWhirlHit` sets the hit at the aura's
+  periodic timer plus 850 ms, so the gate opens only in the 150 ms before
+  each tick; presses cluster at 1850-2100 ms of each 2 s tick, and a bot whose
+  update misses that slice presses nothing. Holy paladins' Divine Shield
+  failed on the GCD after Divine Sacrifice and had no second slice.
+- Whirl personals, retribution paladins: 73 of 77 misses had cast Avenging
+  Wrath in the 31 s before the Whirl (it comes back about 2:06); its 61988
+  marker forbids Divine Shield and Divine Protection 30 s.
+- Saved buttons (reader): 12 of 14 were feral Barkskin at 3:07-3:12, a 48 s
+  cooldown back before the 3:59 Whirl; the rest were last-resort presses the
+  hits took under 25% (29% to about 9%, 44% to 21.9%, 25% to 11.5%) read off
+  the snapshot before the cast.
+- Bite timing (reader): all 11 air-spread bites landed after Berserk (5:30+).
+- Bite hold, 25H A: `631_362` the target, a cat druid, Feral Charged onto her
+  while she levitated (z 412), out of reach; `631_385` the ground hold flipped
+  2, 0, 2 mid-walk at 1:15 and the Frenzy ran out; `631_383` a hunter biter
+  mid Steady Shot at release while its target walked back to its stand.
+- Walk back: in 4 of the 5 pulls a carrier's trail ended at 2:09 under the
+  first Incite Terror, the feared bot standing in it (`bql.dodge` `blocked`,
+  3-10 ticks); 3-11 more at trails ending 2:57-2:59 and 4:40, not traced.
+
+**Fix** (Blood-Queen files only; same code at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `icc bql first vampire redirect hold` blocks `icc opener redirect` for the
+  first-vampire hunter until a vampire is seen (`IsBqlFirstVampireHunter`).
+- `GetBqlWhirlPersonal` presses once the Whirl aura has ticked
+  (`WhirlTicked`), the 1 s lead kept for the first bolt.
+- `icc bql wrath hold` blocks `avenging wrath` for a paladin on Whirl
+  personal duty while the next Whirl before Berserk is under the 61987
+  marker's 30 s and Divine Shield or Divine Protection would be ready by it
+  (`IsBqlWrathHeld`, `BubbleReadyBy`: Forbearance gone and cooldown back).
+- `icc bql off ground leaps` blocks `Family::Charge` while she is off the
+  ground (`IsBqlQueenOffGround`).
+- `UpdateBiteHold` latches the ground (chain) hold off once a biter with a
+  target may bite, until its Frenzy ends (`BqlState::biteChainOff`).
+- Reader: saved buttons take a player's shortest own cast gap as its
+  cooldown and its lower health of the snapshots either side of the cast
+  (review: 1 s after also took hits after the press; same 60 of 60); bite
+  timing counts spreads before Berserk only. Tests added; now 60 of 60 each.
+
+**Next window should show:** `first vampire` PASS in every design at 25, the
+hunter's Misdirection at about 8 s on the `bql.firstvampire` player and her
+15 s bite on it; `whirl personals` PASS (75% at the first Whirl) in every
+design, presses spread over the channel, paladins' Divine Shield up and
+Avenging Wrath cast after the first Whirl; `bite hold` no mind control, no
+Feral Charge while she is aloft, no 2-0-2 flip; saved buttons, bite timing,
+pact cover, nitro, lust PASS 60; her health at Berserk lower than on
+`f094c7a60`, more 25H kills; 25N back to 8 of 10 clean only once the merge's
+slowdown is answered.
+
+**Previous verdict** (r10, per composition, on `f094c7a60`): Pact cover
+works in A, B and C at 25N and 25H (PASS 60; covered 25N A 3, B 2-3, C 3-4,
+25H A 2-4, B 2, C 3-4); Nitro Boosts work in every design (PASS 60, medians
+14-17 a pull); the first-vampire Misdirection failed in every design (0 of 60,
+spent by the ICC opener at the pull), fixed above.

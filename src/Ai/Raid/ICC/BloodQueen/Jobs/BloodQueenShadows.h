@@ -11,7 +11,7 @@
 
 namespace IccBloodQueen
 {
-void UpdateLane(BqlState& st, Player* bot);
+void UpdateLane(BqlState& st, PlayerbotAI* botAI);
 bool IsBqlShadowCarrier(PlayerbotAI* botAI);
 bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot);
 bool IsBqlInShadow(PlayerbotAI* botAI);
