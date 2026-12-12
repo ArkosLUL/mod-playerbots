@@ -200,7 +200,6 @@ public:
 
     IccLadyDeathwhisperTargetTrigger(PlayerbotAI* botAI)
         : IccDirectTargetTrigger(botAI, Name, &IccDeathwhisper::LdwTarget) {}
-    bool IsActive() override;
 };
 
 #endif

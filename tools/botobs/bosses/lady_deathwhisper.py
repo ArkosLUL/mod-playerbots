@@ -13,6 +13,7 @@
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
     lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
+    lady_deathwhisper.py <file> --kite       each ldw.kite span, the Deformed's melee on its tank, charges while kiting
     lady_deathwhisper.py <file> --cleave     Shadow Cleave hits on bystanders, and their ldw.cleave stand then
     lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
     lady_deathwhisper.py <file> --platform   phase 1: ranged and healers on her platform, what took them off
@@ -37,8 +38,8 @@ What the generic views miss here:
   last hit was her melee swing inside the span.
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
   the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
-  fire held (normal, a platform bot with no add in reach), `pickup` her for the tank going to take her,
-  `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
+  fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
+  tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark.
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -77,6 +78,10 @@ What the generic views miss here:
   the shade appeared, begun before or after, and still in it under 1.5 s before the blast; the hold vetoes
   are the `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting, the cast breaks
   the `ldw.castbreak` notes of a cast broken for the shade's victim.
+- **`--kite` counts a Deformed Fanatic's melee from its Dark Transformation cast**, split by whether the
+  victim held `ldw.kite` `1` then, and the charges (Charge, Intercept, Feral Charge) a tank used while
+  holding it; an `act` row repeats once per 10 s at most, so two of one tank's charges inside 10 s count once.
+  A dead tank writes no `ldw.kite` `0`, so its span ends at its death, in `--guide` too.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -230,6 +235,8 @@ TRAP_MS = 30000
 TRAP_PASS = 0.6
 DARK_TRANSFORMATION = 70900
 KITE = "ldw.kite"
+CHARGE_ACTIONS = {"charge", "intercept", "feral charge - bear", "feral charge - cat"}
+KITES_SHOWN = 6
 SHADE_PASS = 0.02
 NITRO_SPEED = 54861
 NITRO = "ldw.nitro"
@@ -1149,6 +1156,62 @@ def show_shades(trace: Trace) -> None:
         print(f"  ... {len(blasts) - BLASTS_SHOWN} more")
 
 
+def kite_spans(trace: Trace) -> list[tuple[int, int, int]]:
+    deaths = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec.get("g")].append(rec["t"])
+    spans = []
+    for guid, rows in holder_spans(trace, KITE, pull_end(trace)).items():
+        for value, start, stop in rows:
+            if value == "1":
+                spans.append((start, min([stop] + [when for when in deaths[guid] if start <= when < stop]), guid))
+    return sorted(spans)
+
+
+def kite_watch(trace: Trace) -> dict:
+    born = {rec.get("s"): rec["t"] for rec in trace.of("cast") if rec.get("sp") == DARK_TRANSFORMATION}
+    spans = kite_spans(trace)
+
+    def kiting(guid, when: int) -> bool:
+        return any(holder == guid and start <= when < stop for start, stop, holder in spans)
+
+    charges = [(rec["t"], rec.get("g"), rec["a"]) for rec in trace.of("act")
+               if rec.get("a") in CHARGE_ACTIONS and rec.get("vd") == "OK" and kiting(rec.get("g"), rec["t"])]
+    swings = [(rec["t"], rec.get("d"), kiting(rec.get("d"), rec["t"]), rec.get("ok", 0) > 0)
+              for rec in trace.of("dmg")
+              if rec.get("s") in born and rec["t"] >= born[rec["s"]] and not rec.get("sp")]
+    return {"born": born, "spans": spans, "charges": charges, "swings": swings}
+
+
+def show_kite(trace: Trace) -> None:
+    print("KITE")
+    if not mine(trace):
+        return
+    report = kite_watch(trace)
+    if not report["born"]:
+        print("  no Deformed Fanatic")
+        return
+    held = sum(stop - start for start, stop, _ in report["spans"])
+    print(f"  {len(report['born'])} Deformed, {KITE} held {held / 1000:.0f} s over {len(report['spans'])} span(s)")
+    groups = collections.defaultdict(lambda: [0, 0])
+    for _, victim, kiting, dead in report["swings"]:
+        group = "a kiting tank" if kiting else "another tank" if trace.role(victim) == "tank" else "others"
+        groups[group][0] += 1
+        groups[group][1] += dead
+    print("  its melee: " + (", ".join(f"{count} on {group} ({dead} dead)" for group, (count, dead)
+                                       in sorted(groups.items())) or "no swing landed"))
+    kinds = collections.Counter(action for _, _, action in report["charges"])
+    print(f"  charges while kiting: {len(report['charges'])}"
+          + (" (" + ", ".join(f"{action} {count}" for action, count in sorted(kinds.items())) + ")" if kinds else ""))
+    for start, stop, tank in report["spans"][:KITES_SHOWN]:
+        hits = [dead for when, victim, _, dead in report["swings"] if victim == tank and start <= when < stop]
+        charged = sum(1 for when, guid, _ in report["charges"] if guid == tank and start <= when < stop)
+        print(f"  {clock(start)}  {trace.name(tank)}  kite {(stop - start) / 1000:.1f} s  {len(hits)} swing(s)"
+              f"{'  dead' if any(hits) else ''}{f'  {charged} charge(s)' if charged else ''}")
+    if len(report["spans"]) > KITES_SHOWN:
+        print(f"  ... {len(report['spans']) - KITES_SHOWN} more")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -1661,8 +1724,7 @@ def guide_deformed(trace: Trace) -> tuple[str, str]:
         return "n/a", "no Deformed Fanatic"
     kills = sum(1 for rec in trace.of("dmg")
                 if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0)
-    kited = sum(stop - start for spans in holder_spans(trace, KITE, pull_end(trace)).values()
-                for value, start, stop in spans if value == "1")
+    kited = sum(stop - start for start, stop, _ in kite_spans(trace))
     return verdict(kills == 0), f"{kills} killed by {len(born)} Deformed, {KITE} held {kited / 1000:.0f} s"
 
 
@@ -1823,6 +1885,7 @@ SECTIONS = (
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
     ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
+    ("kite", "each ldw.kite span, the Deformed Fanatic's melee on its tank, and charges while kiting", show_kite),
     ("cleave", "Shadow Cleave hits on bystanders, and their ldw.cleave stand then", show_cleave),
     ("healers", "healers within 40 yd of each tank holding adds or her, and the ldw.heal walks", show_healers),
     ("platform", "phase 1: ranged and healers on her platform, the mover that took them off, tanks out of reach",

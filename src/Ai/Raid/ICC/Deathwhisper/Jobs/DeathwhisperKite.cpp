@@ -19,8 +19,8 @@ namespace IccDeathwhisper
 {
 namespace
 {
-constexpr float LDW_KITE_MARGIN = 2.0f;
-constexpr float LDW_KITE_HOP = 8.0f;
+constexpr float LDW_KITE_MARGIN = 6.0f;
+constexpr float LDW_KITE_HOP = 12.0f;
 constexpr float LDW_KITE_SWEEP = 20.0f;
 
 bool Deforming(Creature* add)
