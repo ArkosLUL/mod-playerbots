@@ -38,6 +38,15 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaDreamHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria dream heal";
+
+    IccValithriaDreamHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccValithriaPortalTrigger : public Trigger
 {
 public:

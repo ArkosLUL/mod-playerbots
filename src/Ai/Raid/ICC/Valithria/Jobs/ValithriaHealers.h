@@ -12,17 +12,27 @@
 #include "ValithriaState.h"
 
 class Pet;
+class Unit;
 
 namespace IccValithria
 {
+enum class VdDreamHeal
+{
+    None,
+    Hold,
+    Heal
+};
+
 Creature* ClaimedOpenPortal(VdState const& st, Player* bot);
 void AssignHealers(VdState& st, std::vector<Player*> const& members);
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(VdState& st, Player* bot);
 void NoteWave(VdState const& st, Player* bot);
+void NoteDreamExits(VdState& st, std::vector<Player*> const& members, uint32 now);
 bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal);
 bool IsVdHoldingPortal(PlayerbotAI* botAI);
-Creature* GetVdHealTarget(PlayerbotAI* botAI);
+Unit* GetVdHealTarget(PlayerbotAI* botAI);
+VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target);
 bool IsVdRaidHealer(PlayerbotAI* botAI);
 bool GetVdRaidStand(PlayerbotAI* botAI, Position& spot);
 Player* GetVdInnervateTarget(PlayerbotAI* botAI);

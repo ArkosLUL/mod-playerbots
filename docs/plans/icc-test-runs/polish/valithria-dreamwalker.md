@@ -2,14 +2,15 @@
 
 Trace slug `valithria-dreamwalker`, raids `iccn` (25n) and `icch` (25h); scenario, comps and done
 rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dreamwalker.py`
-(`--summary` = `--health`, `--chase`, `--tanks`, the last each tank's death against the raid
-healer; healers in `--mana`, suppressers and their half's melee meets in `--suppressers`,
-abomination kills against their tanks in `--abominations`, add lives and their killers' age,
-targeting and adds ahead in `--lives`, Gut Spray bystanders in `--spray`, damage dealers' live time
-per pick in `--adds`, Vigor gains per bot dream in `--vigor`, Nitro Boosts uses and zombie kills
-against spent boots in `--nitro`, each half-wave's Frost Nova post and miss in `--novas`, each guide
-tactic scored in `--guide`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and
-decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
+(`--summary` = `--health`, `--chase`, `--tanks`, `--nightmares`, the last two each tank's death
+against the raid healer and each Twisted Nightmares death against its healing; healers in `--mana`,
+suppressers and their half's melee meets in `--suppressers`, abomination kills against their tanks
+in `--abominations`, add lives and their killers' age, targeting and adds ahead in `--lives`, Gut
+Spray bystanders in `--spray`, damage dealers' live time per pick in `--adds`, Vigor gains per bot
+dream in `--vigor`, Nitro Boosts uses and zombie kills against spent boots in `--nitro`, each
+half-wave's Frost Nova post and miss in `--novas`, each guide tactic scored in `--guide`), tests
+`tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
+`docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
 
 ## State
@@ -25,40 +26,37 @@ each of two doors about 82 yd out, reach their spot 21 yd from her in about 10 s
 hold. Zombies follow threat and one-shot a caster in reach; heroic ones run 8 yd/s (normal 5)
 against a player's 7, so there the kite holds only while a snare or Nitro Boosts does. Distracting
 Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead abomination leaves 8 worms at 25,
-each biting a random player. On heroic, portal healers carry Twisted Nightmares stacks between
-waves, and inside a dream the DoT matches all the healing they get. Once a tank dies, the loose
-abominations, worms and zombies cascade through the raid.
+each biting a random player. On heroic, portal healers carry Twisted Nightmares, 200 nature a stack
+a second, between waves: at 25 stacks it outdoes the healing they get, and in a dream only fellow
+dreamers can heal them. Once a tank dies, the loose abominations, worms and zombies cascade through
+the raid.
 
-**Compositions on `f12edcb70`** (10 pulls each):
+**Compositions on `5d8570dba`** (10 pulls each):
 
 | | 25N | 25H |
 |---|---|---|
-| A | 8 clean, 9 kills | no kill, peak median 65%, best 80% |
-| B | 8 clean, 8 kills | no kill, peak median 65%, best 75% |
-| C | 10 clean, 10 kills | no kill, peak median 70%, best 75% |
+| A | 10 clean, 10 kills | no kill, peak median 70%, best 80% |
+| B | 9 clean, 10 kills | no kill, peak median 65%, best 75% |
+| C | 10 clean, 10 kills | no kill, peak median 65%, best 75% |
 
-25N: a median 6:20 and 1.5 deaths, passing the 8-of-10 rule; clean A 6→7→9→8, B 6→7→8→8, C
-6→9→8→10 over rounds 10-13's windows. 25H: a median 7:00 and 31.5 deaths. Not polished: `--guide`
+25N: a median 6:19 and 2 deaths, passing the 8-of-10 rule; clean A 6→7→9→8→10, B 6→7→8→8→9, C
+6→9→8→10→10 over rounds 10-14's windows. 25H: a median 6:14 and 32 deaths. Not polished: `--guide`
 checks still fail at both sizes.
 
-**Mechanics missed, by pulls of 30 on `f12edcb70` (25N/25H), `--guide` at this round's rules:**
+**Mechanics missed, by pulls of 30 on `5d8570dba` (25N/25H), `--guide` at this round's rules:**
 
-1. Suppressers on her 5/22 (mean channelling to the first tank death; over the whole pull 6/29):
-   all three of a half-wave still channel at about 9.5 s; melee kill them 1.2 s sooner than on
-   `f6aff54e5`, too slowly at 25H.
-2. Suppressers novaed 1/9: of 232 heroic half-waves with a living bot mage, 61 unreached
-   (`--novas`): spent before 23 (the class rotation), late 22 (20 of them the walk to the post
-   crossing an abomination's spray cone, looping dodge and walk), mage died 12, missed 2, never
-   posted 2.
-3. Suppressers slowed 1/7.
-4. Stacks kept 0/4: 2 Divine Shields cutting a dream, 1 thin previous dream, 1 chased late entry.
-5. Stacks per dream 0/1. Everything else passes 30/30 at both sizes; nitro close tested at 25N only
-   (4, all passing).
+1. Dreamers alive (heroic only) 27 of 30 (A 10, B 8, C 9): a bot dies to Twisted Nightmares before
+   the first tank death; 97 of the 101 such deaths are portal healers.
+2. Suppressers on her 4/18 (25N A 1, B 2, C 1; 25H A 8, B 5, C 5).
+3. Stacks kept 0/3: icch8, icch9, icch26, one lapse each at peaks of 24-30, not root-caused.
+4. Suppressers novaed 0/2 (icch24, icch9 at 38-40%); suppressers slowed 0/2 (icch9, icch26).
+5. Nitro close 25H 1 (icch1, 1 of 2 uses close); 25N tested 2, both passing. Everything else passes
+   30/30 at both sizes.
 
-**Deaths across the 60 (25N/25H):** zombie melee 322 (35/287, 25H 9.6 a pull), abomination melee 273
-(28/245, 8.2), worm melee 240 (54/186, the top 25N killer at 1.8), Twisted Nightmares 91 (25H), Gut
-Spray 60 (7/53), Flesh Rot 19 (3/16), Acid Burst 15, archmage melee 13, Lay Waste 12, skeleton
-melee 11, Frostbolt Volley 11, Column of Frost 4, Mana Void 2. Bot mages died 8/66, to worms 4/20.
+**Deaths across the 60 (25N/25H):** zombie melee 288 (9/279, 25H 9.3 a pull), abomination melee 270
+(4/266, 8.9), worm melee 210 (43/167, the top 25N killer at 1.4), Twisted Nightmares 101 (25H, 3.4),
+Gut Spray 58 (2/56), Frostbolt Volley 20, Flesh Rot 18 (5/13), Acid Burst 15 (2/13), archmage melee
+14, skeleton melee 11, Lay Waste 5, Column of Frost 3. Bot mages died 3/63, to worms 0/14.
 
 **Fixes in place:**
 
@@ -84,8 +82,11 @@ melee 11, Frostbolt Volley 11, Column of Frost 4, Mana Void 2. Bot mages died 8/
   9/8/8 → 8/8/10.
 - Round 13, Frost Nova: posts 28-40 yd past hazards, the walk clears a stale move and drops its
   cast, the cast waits out the global cooldown with Evocation held, the class Frost Nova held for
-  bot mages; reader `--novas`, suppressers on her to the first tank death, lapses on raid duty
-  aside: unread.
+  bot mages: worked on `5d8570dba` (25H novaed 21 → 28 of 30, half-waves reached 171/232 →
+  222/255, `spent before` 23 → 0, mage deaths to worms 4/20 → 0/14); suppressers on her still fail
+  at 25H (8 → 12 of 30 passing).
+- Round 14, dreamer heals (decision 157): bot healers heal a low dreamer before her, in Dream State
+  above the flight; reader `--nightmares`, guide `dreamers alive`: unread.
 
 **Ideas tried and rejected:**
 
@@ -109,91 +110,76 @@ dream clouds' Vigor stacks the main lever (82); Nitro Boosts kept for where a ru
 (114); the dreaming paladin's Aura Mastery (115); each half's mage Frost Novas its suppressers
 (116); no Lay on Hands on her (119); a change runs everywhere unless its mechanic is heroic-only or
 a window shows normal loses by it (30); every mechanic polished until bots do it every pull (131);
-the melee of each half take a suppresser from 80 yd of her, ranged stay on 50 (144); round 10's
-results read before a fourth zombie pick (answered yes).
+the melee of each half take a suppresser from 80 yd of her, ranged stay on 50 (144); heroic portal
+healers survive Twisted Nightmares with their stacks: the raid healer and any free healer heal a
+portal healer first as it leaves the dream, dreamers heal each other before her when one runs low,
+and stacks still never drop (157); round 10's results read before a fourth zombie pick (answered
+yes).
 
 **Open questions:** Q1, ranged on their half's suppressers from 80 yd of her too (extending
-decision 144); recommended yes if round 13's Frost Nova fix leaves 25H suppressers on her failing,
-since melee alone moved their kills only 1.2 s and ranged already spend 52-64% of their time on
-them once in reach.
+decision 144); recommended yes: round 13's Frost Nova fix took 25H novaed to 28 of 30, yet
+suppressers on her still fail 18 of 30 there, and melee alone moved their kills only 1.2 s.
 
-**Watch:** suppressers novaed at 25H (`--novas` misses `spent before` should all but vanish; `late`
-should stay, as round 13 left the spray-cone walk loop, the next Frost Nova pick); bot mage deaths
-to worms (4/20 on `f12edcb70`) now that the class Frost Nova is held; suppressers on her (picked
-rounds 12 and 13: a third pick makes it stuck); stacks kept at 25H (Divine Shield in a dream, thin
-dreams); 25H stacks per dream, trailing dreamers collecting 4-5 clouds against 7; 25N clean 8/8/10
-must hold (decision 30); her 25H peak (65/65/70%).
+**Watch:** dreamers alive at 25H (3 of 30 on `5d8570dba`) and Twisted Nightmares deaths (101, 62
+inside the dream); her 25H peak (70/65/65%) and healing share while dreamers heal each other; 25N
+clean 10/9/10 must hold (decision 30), the dreamer heals running there on the under-50% case;
+suppressers on her (picked rounds 12 and 13: a third pick without Q1's answer makes it stuck);
+stacks kept at 25H (3 lapses); Frost Nova `late` 19 of 255 heroic half-waves (the spray-cone walk
+loop, the next Frost Nova pick); bot mage deaths to worms (0/14).
 
-## Round 13 (traces on `f12edcb70`)
+## Round 14 (traces on `5d8570dba`)
 
-**Read:** window reports `w148-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
-through `guide_lines`, `--suppressers`, `--vigor`, and scripts on the reader's functions
-(`suppresser_meets`, `suppressers_novaed`, `holder_spans`, `dream_gains`) over `vd.nova`,
-`vd.target`, `vd.healer`, `move` waits, `cast` rows and the snapshot casting column; round 12's
-traces on `f6aff54e5` for the trend.
+**Read:** window reports `w149-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `guide_lines` and `--novas`; the 30 heroic traces by scripts over each Twisted Nightmares
+death (`dmg`, `act` and `cast` rows, snapshots, `vd.healer`, Dream State spans): its stacks, in or
+out of the dream, and its last 10 s of damage, healing by source and acts.
 
-**Deaths by mechanic** (25N/25H): zombie melee 35/287, abomination melee 28/245, worm melee 54/186,
-Twisted Nightmares 0/91, Gut Spray 7/53, Flesh Rot 3/16, Acid Burst 0/15, Lay Waste 0/12, skeleton
-melee 0/11, Frostbolt Volley 0/11, archmage melee 6/7, Column of Frost 0/4, Mana Void 2/0.
+**Deaths by mechanic** (25N/25H): zombie melee 9/279, abomination melee 4/266, worm melee 43/167,
+Twisted Nightmares 0/101, Gut Spray 2/56, Frostbolt Volley 0/20, archmage melee 0/14, Flesh Rot
+5/13, Acid Burst 2/13, skeleton melee 0/11, Lay Waste 0/5, Column of Frost 1/2.
 
-**Verdict on round 12, per composition:** targets worked in A, B and C: melee first target a
-half-wave 0.3-0.4 s after first sight, 78 yd out; suppresser kills 25N 12.5/14.9/16.8 →
-11.2/13.7/15.5 s, 25H 12.7/15.9/18.0 → 11.5/14.6/16.9 s; channelling mean 25N 0.53 → 0.41 (A 0.39,
-B 0.45, C 0.40), 25H 0.95 → 0.87 (A 0.88, B 0.82, C 0.87), to the first tank death 0.70 → 0.56.
-While their suppressers channel, a half's melee spend 65-70% on them, 12-15% on skeletons (kill
-order), 7-9% retargeting: throughput, not targeting. Hunters worked in all three at both sizes
-(fails 1/0/3 and 2/3/3 → 0). Stacks kept worked at 25N (0/1/1 → 0) and at 25H (5/2/5 → 0/2/3).
+**Verdict on round 13, per composition:** Frost Nova worked: 25H suppressers novaed A 10, B 10, C 8
+of 10 (21 → 28 of 30), half-waves reached 171/232 → 222/255; misses `spent before` 23 → 0, `late`
+22 → 19 (the spray-cone loop, left alone), mage died 12 → 9, missed 2 → 3, never posted 2 → 1,
+blocked 1. 25N 30 of 30, 271 of 284 half-waves reached. Suppressers on her 25N 25 → 26 (A 9, B 8,
+C 9), 25H 8 → 12 (A 2, B 5, C 5): still failing. Bot mage deaths to worms 4/20 → 0/14. 25N clean
+8/8/10 → 10/9/10.
 
-**Picks:** suppressers novaed and on her, through the Frost Nova misses; the reader's suppressers on
-her and stacks kept scopes.
+**Pick:** Twisted Nightmares deaths, under plan decision 157. Not suppressers on her: picked rounds
+12 and 13, Q1 still open.
 
-**Root cause, Frost Nova:** novaed suppressers channel later (25H median 10.0 s against 9.2) and
-shorter (4.2 s against 6.0). Of 232 heroic half-waves with a living mage 171 were reached (25N 247
-of 272). Misses (25H): the mage still walking at +7 s 20, Frost Nova spent by the class rotation
-19 (`GenericMageStrategy.cpp:150`, "enemy is close", fired with `vd.nova none` 42/46 times, mostly
-on worms: icch14 both mages at 65.3 s, the wave at 70 s), mage dead 10. Walks broke on an
-abomination's spray cone covering the 28 yd spot (17 gaps, median 3.7 s, then `none` let Flamestrike
-casts in), and a lower-priority move gated the walk (`move` wait 1.4 per missed wave against 0.5
-per reached): icch14 Ichoah 4:04 walked 40 yd past her through a cone. The floor on the door
-bearings is sampled at 24-44 yd (z 364.6-364.9) by suppressers walking in, so posts out to 40 yd
-stand on it.
+**Root cause:** 97 of the 101 heroic Twisted Nightmares deaths were portal healers, at a median 25
+stacks; a portal healer died first in 28 of 30 pulls, the first a median 3:19 into the pull against
+the first tank's 5:23. In their last 10 s they took 48.75k from it against 24.4k healing (self 51%,
+other portal healers 31%, raid healer 16%).
 
-**Review correction:** `--novas` on the 30 heroic traces gives 61 misses: spent before 23, late 22,
-mage died 12, missed 2, never posted 2. The `late` walks are mostly not gated by a lower-priority
-move: of 82 refused nova walk moves in late or missed waves, 70 waited on the mage's own forced
-`icc valithria dodge`, 2 on a kite, 10 on a combat move. In 20 of the 24 late or missed waves the
-mage was dodging spray: the straight walk to a clear post crosses the cone, the dodge steps back
-out, and the loop runs until the wave passes (icch12 Ichmah 3:09-3:17, seven spray dodges,
-each nova walk refused about 330 ms on the dodge). The ring search and the combat-move clear leave
-that loop. In the `missed` example 54648 is a triggered proc (`tr` 1), not a global cooldown:
-Evocation (relevance 90 against the nova's 66.3) took the due tick at 4:11.828, the nova cut its
-channel at 4:11.991 and failed on Evocation's global cooldown; the review holds Evocation while the
-nova is due.
-
-**Root cause, reader:** past the first tank death the adds cascade and every suppresser channels
-(25H 0.87 whole pull against 0.56 before); a raid-duty healer's lapse (icch23 Ichyaf, raid healer
-from 3:49.99) is no portal miss.
-
-**Not fixed:** stacks kept's Divine Shields (icch26 Icicac 2:45.2, icch15 Ichpba: a life-saving
-bubble against a cut dream); expiry after thin dreams (icch30 Icigad, icch9 Ichjae); a chased late
-entry (icch15 Ichpad +2.1 s). Stacks per dream: trailing dreamers (mean gap over 6 yd) collect a
-median 4-5 clouds against 7 (68 of 516 dreams), a lead not yet root-caused.
+- In the dream (62 deaths, a median 6.8 s after entry): `icc valithria dream` (ACTION_RAID + 9,
+  `ValithriaDefinition.cpp`) outranks `icc valithria heal` (+3) and every generic heal, and its
+  flight returns true each tick while flying (`ValithriaActions.cpp`, `FlyTo`), so no heal below it
+  runs while a bot flies; the flight is these deaths' top act in their last 10 s (145). icch23
+  Ichyac, 32 stacks: healthy at 4:09 after a 41k Holy Shock, then only flight acts until it died at
+  the dream's end, 4:21.9.
+- Outside (35 deaths, a median 7.9 s after leaving): the heal-her gate yields only to someone under
+  40% (`ValithriaHealers.cpp`, `HurtInReach`), while 25 stacks take 5k a second. Other portal
+  healers cast on her 146 times against 14 on the dying one, the raid healer 43 of 245. icch16
+  Ichqab, a portal paladin at 41% under 25 stacks, healed the pet and her.
 
 **Fix:**
 
-- Post: `NovaSpot` steps out from 28 to 40 yd in 3 yd steps past hazards, preferring a spot it
-  stands on; `vd.nova blocked` when none is clear.
-- Walk: clears a stale move of combat priority or lower and interrupts the cast.
-- Cast: holds the tick while only the global cooldown blocks Frost Nova (`IsVdNovaOnGcd`); review:
-  `icc valithria nova evocation hold` keeps Evocation off the due tick (`IsVdNovaDue`).
-- `icc valithria frost nova hold` blocks the class `frost nova` for bot mages while she is live.
-- Reader: `--novas` per half-wave with its miss reason; suppressers on her averaged to the first
-  tank death; a Vigor lapse counts only on portal duty or with no split noted. Tests for each.
+- `GetVdHealTarget` returns a low dreamer before her: anyone in Dream State, on portal duty or
+  carrying Twisted Nightmares, under 50% or under 4 s of its DoT, within 40 yd and in sight, not
+  already under another member's heal. Portal healers always; the raid healer while the dreamer left
+  Dream State within 10 s, else once the raid holds. Probe `vd.lowheal`.
+- `icc valithria dream heal` (ACTION_RAID + 9.2) above the flight: in Dream State a bot healer casts
+  instants while flying, stops the flight for a cast ending before the descent (off the global
+  cooldown, at most once per 2 s), and holds the flight while its heal casts.
+- Per-class dreamer heal lists (`CastHeals`), heals over time renewed with 2 s left.
+- Reader: `--nightmares`, in `--summary`; guide `dreamers alive` (no bot Twisted Nightmares death
+  before the first tank death, `n/a` with none carried). Tests for both.
 
-**Next window should show:** `--novas` misses `spent before` near zero, `late` lower only by its
-combat-move and covered-spot cases (the spray-cone walk loop stays), 25H half-waves reached over
-171 of 232, `missed` with Evocation gone; suppressers novaed
-passing in most 25H pulls; suppressers on her lower at 25H; bot mage deaths to worms no higher
-than 4/20; 25N clean 8+ in each design.
+**Next window should show:** dreamers alive passing in more than 3 of 30 25H pulls; Twisted
+Nightmares deaths well under 101, in-dream ones under 62; `vd.lowheal dream` notes in heroic dreams
+with a low dreamer; the first portal healer death later than 3:19; her 25H peak no lower than
+70/65/65%; 25N clean 8+ in each design.
 
 **Shared code:** none.

@@ -897,3 +897,77 @@ lapses in most 25H pulls, no `vd.kite` flapping beside an open claimed portal, c
 under 3.0 s; 25N clean 8+ in each design.
 
 **Shared code:** none.
+
+## Round 13 (traces on `f12edcb70`)
+
+**Read:** window reports `w148-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `guide_lines`, `--suppressers`, `--vigor`, and scripts on the reader's functions
+(`suppresser_meets`, `suppressers_novaed`, `holder_spans`, `dream_gains`) over `vd.nova`,
+`vd.target`, `vd.healer`, `move` waits, `cast` rows and the snapshot casting column; round 12's
+traces on `f6aff54e5` for the trend.
+
+**Deaths by mechanic** (25N/25H): zombie melee 35/287, abomination melee 28/245, worm melee 54/186,
+Twisted Nightmares 0/91, Gut Spray 7/53, Flesh Rot 3/16, Acid Burst 0/15, Lay Waste 0/12, skeleton
+melee 0/11, Frostbolt Volley 0/11, archmage melee 6/7, Column of Frost 0/4, Mana Void 2/0.
+
+**Verdict on round 12, per composition:** targets worked in A, B and C: melee first target a
+half-wave 0.3-0.4 s after first sight, 78 yd out; suppresser kills 25N 12.5/14.9/16.8 →
+11.2/13.7/15.5 s, 25H 12.7/15.9/18.0 → 11.5/14.6/16.9 s; channelling mean 25N 0.53 → 0.41 (A 0.39,
+B 0.45, C 0.40), 25H 0.95 → 0.87 (A 0.88, B 0.82, C 0.87), to the first tank death 0.70 → 0.56.
+While their suppressers channel, a half's melee spend 65-70% on them, 12-15% on skeletons (kill
+order), 7-9% retargeting: throughput, not targeting. Hunters worked in all three at both sizes
+(fails 1/0/3 and 2/3/3 → 0). Stacks kept worked at 25N (0/1/1 → 0) and at 25H (5/2/5 → 0/2/3).
+
+**Picks:** suppressers novaed and on her, through the Frost Nova misses; the reader's suppressers on
+her and stacks kept scopes.
+
+**Root cause, Frost Nova:** novaed suppressers channel later (25H median 10.0 s against 9.2) and
+shorter (4.2 s against 6.0). Of 232 heroic half-waves with a living mage 171 were reached (25N 247
+of 272). Misses (25H): the mage still walking at +7 s 20, Frost Nova spent by the class rotation
+19 (`GenericMageStrategy.cpp:150`, "enemy is close", fired with `vd.nova none` 42/46 times, mostly
+on worms: icch14 both mages at 65.3 s, the wave at 70 s), mage dead 10. Walks broke on an
+abomination's spray cone covering the 28 yd spot (17 gaps, median 3.7 s, then `none` let Flamestrike
+casts in), and a lower-priority move gated the walk (`move` wait 1.4 per missed wave against 0.5
+per reached): icch14 Ichoah 4:04 walked 40 yd past her through a cone. The floor on the door
+bearings is sampled at 24-44 yd (z 364.6-364.9) by suppressers walking in, so posts out to 40 yd
+stand on it.
+
+**Review correction:** `--novas` on the 30 heroic traces gives 61 misses: spent before 23, late 22,
+mage died 12, missed 2, never posted 2. The `late` walks are mostly not gated by a lower-priority
+move: of 82 refused nova walk moves in late or missed waves, 70 waited on the mage's own forced
+`icc valithria dodge`, 2 on a kite, 10 on a combat move. In 20 of the 24 late or missed waves the
+mage was dodging spray: the straight walk to a clear post crosses the cone, the dodge steps back
+out, and the loop runs until the wave passes (icch12 Ichmah 3:09-3:17, seven spray dodges,
+each nova walk refused about 330 ms on the dodge). The ring search and the combat-move clear leave
+that loop. In the `missed` example 54648 is a triggered proc (`tr` 1), not a global cooldown:
+Evocation (relevance 90 against the nova's 66.3) took the due tick at 4:11.828, the nova cut its
+channel at 4:11.991 and failed on Evocation's global cooldown; the review holds Evocation while the
+nova is due.
+
+**Root cause, reader:** past the first tank death the adds cascade and every suppresser channels
+(25H 0.87 whole pull against 0.56 before); a raid-duty healer's lapse (icch23 Ichyaf, raid healer
+from 3:49.99) is no portal miss.
+
+**Not fixed:** stacks kept's Divine Shields (icch26 Icicac 2:45.2, icch15 Ichpba: a life-saving
+bubble against a cut dream); expiry after thin dreams (icch30 Icigad, icch9 Ichjae); a chased late
+entry (icch15 Ichpad +2.1 s). Stacks per dream: trailing dreamers (mean gap over 6 yd) collect a
+median 4-5 clouds against 7 (68 of 516 dreams), a lead not yet root-caused.
+
+**Fix:**
+
+- Post: `NovaSpot` steps out from 28 to 40 yd in 3 yd steps past hazards, preferring a spot it
+  stands on; `vd.nova blocked` when none is clear.
+- Walk: clears a stale move of combat priority or lower and interrupts the cast.
+- Cast: holds the tick while only the global cooldown blocks Frost Nova (`IsVdNovaOnGcd`); review:
+  `icc valithria nova evocation hold` keeps Evocation off the due tick (`IsVdNovaDue`).
+- `icc valithria frost nova hold` blocks the class `frost nova` for bot mages while she is live.
+- Reader: `--novas` per half-wave with its miss reason; suppressers on her averaged to the first
+  tank death; a Vigor lapse counts only on portal duty or with no split noted. Tests for each.
+
+**Next window should show:** `--novas` misses `spent before` near zero, `late` lower only by its
+combat-move and covered-spot cases (the spray-cone walk loop stays), 25H half-waves reached over
+171 of 232, `missed` with Evocation gone; suppressers novaed
+passing in most 25H pulls; suppressers on her lower at 25H; bot mage deaths to worms no higher
+than 4/20; 25N clean 8+ in each design.
+
+**Shared code:** none.
