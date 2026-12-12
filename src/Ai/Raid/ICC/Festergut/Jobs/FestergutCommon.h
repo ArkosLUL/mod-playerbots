@@ -28,6 +28,7 @@ constexpr uint32 SPELL_FG_GASTRIC_BLOAT = 72219;
 constexpr uint32 SPELL_FG_INHALED_BLIGHT = 69166;
 constexpr uint32 SPELL_FG_PUNGENT_BLIGHT = 69195;
 constexpr uint32 SPELL_FG_INOCULATED = 69291;
+constexpr uint32 SPELL_FG_VILE_GAS = 69240;
 constexpr uint32 SPELL_FG_DIVINE_SHIELD = 642;
 
 inline Position const ICC_FG_BOSS_SPOT(4267.92f, 3137.26f, 360.385f);
@@ -119,6 +120,8 @@ constexpr float FG_TRICKS_RANGE = 20.0f;
 constexpr float FG_OPENING_MARGIN = 3.0f;
 constexpr float FG_NITRO_FROM = 15.0f;
 constexpr float FG_SACRIFICE_HEALTH_PCT = 70.0f;
+constexpr uint32 FG_PET_HOLD_DWELL_MS = 2000;
+constexpr uint32 FG_PET_HOLD_CAP_MS = 5000;
 
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;

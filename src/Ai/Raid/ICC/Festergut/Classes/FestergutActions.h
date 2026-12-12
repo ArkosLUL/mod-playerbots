@@ -8,8 +8,10 @@
 #define PLAYERBOTS_ICCACTIONS_FESTERGUT_H
 
 #include <string>
+#include <vector>
 
 #include "Action.h"
+#include "EncounterHelpers.h"
 #include "ICCRaidWideActions.h"
 #include "FestergutTanks.h"
 #include "FestergutTargets.h"
@@ -88,6 +90,27 @@ public:
 
     IccFestergutSacrificeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccFestergutTankStanceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc festergut tank stance";
+
+    IccFestergutTankStanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccFestergutPetHoldAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc festergut pet hold";
+
+    IccFestergutPetHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    std::vector<EncounterHelpers::SavedMinionStance> heldStances;
 };
 
 class IccFestergutBloatSwapAction : public RaidDirectAttackAction

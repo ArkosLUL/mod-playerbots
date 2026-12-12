@@ -7,11 +7,14 @@
 #ifndef PLAYERBOTS_ICCFESTERGUTSTANDS_H
 #define PLAYERBOTS_ICCFESTERGUTSTANDS_H
 
+#include <vector>
+
 #include "FestergutState.h"
 
 namespace IccFestergut
 {
 void UpdateDrag(FgState& state, Creature* boss);
+void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const& members);
 void UpdateStand(FgState& state, Player* bot, Creature* boss);
 void UpdateOpeningStand(FgState& state, PlayerbotAI* botAI, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);

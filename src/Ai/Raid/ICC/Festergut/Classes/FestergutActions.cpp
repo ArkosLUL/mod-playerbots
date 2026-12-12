@@ -163,6 +163,17 @@ bool IccFestergutSacrificeHealAction::Execute(Event /*event*/)
     return paladin && botAI->CastSpell(spell, paladin);
 }
 
+bool IccFestergutTankStanceAction::Execute(Event /*event*/)
+{
+    char const* stance = GetFgTankStance(botAI);
+    return stance && botAI->CastSpell(stance, bot);
+}
+
+bool IccFestergutPetHoldAction::Execute(Event /*event*/)
+{
+    return EncounterHelpers::SetMinionStancesForHold(bot, IsFgPetHeld(botAI), heldStances);
+}
+
 bool IccFestergutBloatSwapAction::Execute(Event /*event*/)
 {
     Creature* boss = GetFgBoss(botAI);

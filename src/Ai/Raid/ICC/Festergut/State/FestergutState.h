@@ -74,6 +74,15 @@ struct FgState
     bool openingRan = false;
     bool openingReady = false;
 
+    uint32 fightMs = 0;
+    bool fightRan = false;
+    uint32 tankSinceMs = 0;
+    bool tankHeld = false;
+    RaidObs::ObsValue<uint8> petsFree{"fg.petsfree", 0};
+
+    std::unordered_map<ObjectGuid, Position> gasClouds;
+    std::unordered_map<ObjectGuid, Position> gasSteps;
+
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 

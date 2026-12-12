@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <iterator>
+#include <string>
 #include <tuple>
+#include <vector>
 
 #include "Creature.h"
 #include "Festergut.h"
@@ -99,6 +101,27 @@ Player* ExternalHolder(Creature* boss)
     return holder;
 }
 
+char const* ExternalBlocker(PlayerbotAI* casterAI, Player* caster, Player* holder, TankExternal const& external,
+                            SpellInfo const*& info)
+{
+    info = nullptr;
+    if (external.cls == CLASS_PALADIN && caster->GetHealthPct() < FG_SACRIFICE_HEALTH_PCT)
+        return "health";
+
+    uint32 const spellId = casterAI->GetAiObjectContext()->GetValue<uint32>("spell id", external.name)->Get();
+    info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return "spell";
+
+    if (!caster->IsWithinCombatRange(holder, caster->GetSpellMaxRangeForTarget(holder, info)))
+        return "range";
+
+    if (caster->GetSpellHistory()->HasCooldown(info->Id))
+        return "cooldown";
+
+    return CanPayFor(caster, info) ? nullptr : "mana";
+}
+
 size_t ReadyExternal(Player* caster, Player* holder, bool castNow)
 {
     PlayerbotAI* casterAI = GET_PLAYERBOT_AI(caster);
@@ -108,12 +131,8 @@ size_t ReadyExternal(Player* caster, Player* holder, bool castNow)
     for (size_t i = 0; i < NO_EXTERNAL; ++i)
     {
         TankExternal const& external = TANK_EXTERNALS[i];
-        if (external.cls != caster->getClass() ||
-            (external.cls == CLASS_PALADIN && caster->GetHealthPct() < FG_SACRIFICE_HEALTH_PCT))
-            continue;
-
-        SpellInfo const* info = InReach(casterAI, caster, holder, external.name);
-        if (!info || caster->GetSpellHistory()->HasCooldown(info->Id) || !CanPayFor(caster, info))
+        SpellInfo const* info = nullptr;
+        if (external.cls != caster->getClass() || ExternalBlocker(casterAI, caster, holder, external, info))
             continue;
 
         if (!castNow || casterAI->CanCastSpell(info->Id, holder))
@@ -121,6 +140,34 @@ size_t ReadyExternal(Player* caster, Player* holder, bool castNow)
     }
 
     return NO_EXTERNAL;
+}
+
+std::string HandBlocker(Player* paladin, Player* holder)
+{
+    PlayerbotAI* paladinAI = GET_PLAYERBOT_AI(paladin);
+    if (!paladinAI || !paladin->IsAlive())
+        return "dead";
+
+    if (IsTankPlayer(paladin))
+        return "tank";
+
+    if (!paladin->IsWithinLOSInMap(holder))
+        return "los";
+
+    TankExternal const* hand = std::find_if(std::begin(TANK_EXTERNALS), std::end(TANK_EXTERNALS),
+                                            [](TankExternal const& external) { return external.cls == CLASS_PALADIN; });
+    SpellInfo const* info = nullptr;
+    if (char const* blocked = ExternalBlocker(paladinAI, paladin, holder, *hand, info))
+        return blocked;
+
+    return info->Id == SPELL_FG_HAND_OF_SACRIFICE ? "ready" : "ready " + std::to_string(info->Id);
+}
+
+void NoteHandBlockers(Player* holder, std::vector<Player*> const& members)
+{
+    for (Player* member : members)
+        if (member->getClass() == CLASS_PALADIN && IsDutyBot(member) && member != holder)
+            NoteDerived(member, "fg.handwhy", holder ? HandBlocker(member, holder) : std::string("idle"));
 }
 }
 
@@ -143,6 +190,7 @@ void UpdateExternal(FgState& state, Creature* boss, std::vector<Player*> const& 
 {
     state.externalBy = ObjectGuid::Empty;
     Player* holder = ExternalHolder(boss);
+    NoteHandBlockers(holder, members);
     if (!holder)
         return;
 

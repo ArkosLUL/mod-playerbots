@@ -65,6 +65,24 @@ public:
     bool IsActive() override;
 };
 
+class IccFestergutTankStanceTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc festergut tank stance";
+
+    IccFestergutTankStanceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccFestergutPetHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc festergut pet hold";
+
+    IccFestergutPetHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccFestergutBloatSwapTrigger : public Trigger
 {
 public:
