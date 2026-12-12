@@ -950,3 +950,109 @@ clean per design; `--guide` `opening` every 25N pull, `tank jobs` every
 pull at both; `--targets` `lead` spans on Valanar's tank; `--swings`
 killing pairs in under a quarter of 25H pulls (else the split question,
 decision 137); `inferno away` up with victims moving only for their ball.
+
+## Round 13 (build `f12edcb70`)
+
+Read: window reports `w148-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls), every trace through `--guide`, `--infernos`,
+`--swings`, `--spread`, `--nucleus`, `--landings` and the new `--prison`;
+the postmortem of every 25H pull; each Shadow Prison tick against the walk
+or knockback before it; each Shock Vortex hit against its victim's mover;
+slot changes by cause; the opening casts of iccn2 and iccn25.
+
+**Deaths** (25N/25H, 30 pulls each): Shadow Prison -/272 (29 pulls),
+Taldaram melee 24 (11)/223, Valanar melee 11/135, Flames 14 (4)/89,
+Empowered Shadow Lance 7/82, Kinetic Bomb 7/57, Shadow Lance -/26, Shock
+Vortex 2/18, Glittering Sparks 1/13, Empowered Flare -/9.
+
+**Verdict on r12** (by mechanic): redirect block held (0 redirect balls,
+6 before); keep-out and wait held (walked-in balls 15 to 1, iccn28 the one:
+its mark's melee reach 16.7 to 4.3 yd, 9 dead; 25N Flames 108 to 14);
+victim hold no change (`inferno away` 18/29, 13/23 failing); `lead`
+partial (`opening` 25N 8 to 6, A 3, B 3, C 0); decision 137 moved `tank
+jobs` 25H 30 to 16 failing (A 6, B 6, C 4) but paired swings killed
+Valanar's tank in 14 of 30 25H pulls (icch1-6, 16, 20, 21, 23-26, 28),
+over the quarter: Q13. 25N clean A 8, B 10, C 10.
+
+**Stuck check:** Prison and vortex dodge were not picked in r11-r12;
+opening picked r12 and r13 for different causes (threat lead, then taunt
+order); prince melee is the roster question (Q13). Not stuck.
+
+**Picked:**
+
+1. Shadow Prison (25H 29/30, 272 deaths, first at a median 1:41). 224
+   deaths took half or more of their damage from it; mover at death:
+   ranged stand walk 78, healer stand walk 54, melee reach 47. Prison by
+   what moved the member: ranged 61% stand walks, healers 56%, melee 53%
+   reach melee; stand walks were slot changes outside a phase change
+   36.5% (returns to the stack node as a vortex ends, opening churn),
+   phase relocations 31%, returns after a bomb 9%. Non-owners took 40-45%
+   of it from walks at 6 stacks or more that no duty forced: `icc bpc
+   prison hold` passes reach and every encounter mover at any stack. Fix:
+   `icc bpc prison rest` (`IsBpcPrisonResting`, `BloodPrincesStands.cpp`):
+   a heroic duty bot owning no prince, at 6 stacks, with no Empowered
+   Shock Vortex cast, ball, soak, bomb or nucleus walk due and outside
+   12.5 yd of every vortex, moves only by the dodge (spell movers held
+   too); `bpc.rest`. Owners left out (Q9, Q15).
+2. Vortex dodge (24/22). First hits: 25N ranged and healers standing 346,
+   melee after a dodge 136, stand walks 78, melee reach 29; 25H melee after
+   a dodge 132, standing 127. After about 90% of melee hits the dodge was
+   followed by reach melee (25N also set behind) back in: the dodge took
+   spots to the target's reach plus 4 yd (5.75 yd from a prince's centre,
+   `MELEE_KEEP`, `BloodPrincesVortex.cpp`) while reach melee fires past
+   both reaches plus 0.75 (4 yd). Fix: the melee dodge keeps to melee reach
+   less 0.5 yd; `icc bpc melee vortex hold` blocks reach, set behind, rear
+   flank, formation moves and charge for a non-tank melee bot owning no
+   prince whose prince stands within 12.5 yd plus melee reach of a vortex;
+   the dodge node walks such a bot out of range straight to the nearest
+   clear spot in range whose path keeps 12.5 yd off every vortex
+   (`rejoin`). Standing ranged hits (a bomb landing knocking the stack in,
+   iccn1 94.6 s) left open.
+3. Opening at 25N (6/30). iccn2: all three on a healer at 0.46 s, the
+   warrior owner's Heroic Throw, Charge and Taunt on Valanar (0.6-0.9 s),
+   Taldaram on healers until a taunt at 6.24 s; iccn25: Hand of Reckoning
+   on Valanar at about 1 s, Taldaram to a healer at 3.02 s, the taunt on
+   cooldown. `GetBpcPrinceToTaunt` took the first prince off the owner in
+   V, T, K order, Valanar, whom the resolver's `recover` damage brings back
+   anyway. Fix: princes without the Invocation first
+   (`BloodPrincesTanks.cpp`). Review: this covers iccn2, iccn17 and
+   iccn23, where Taldaram was off the owner too when it taunted Valanar.
+   In iccn13, iccn25 and iccn28 Taldaram was on the owner then (iccn25
+   1.13 s) and turned on a healer 2-3 s later with the taunt on cooldown:
+   the thin `lead` of r12, still open.
+
+Not root-caused: `kinetic bombs` (164 landings, mixed: 64 with the duty
+bot out of reach as the window opened, in-reach late or missing casts),
+`lance externals`, `aura mastery`, `inferno away`, `hymn on landing`,
+`keleseth heals`, nucleus stacks and thefts. `vortex spread` is capacity
+(Q14).
+
+**Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
+`BloodPrincesStands.cpp`/`.h` (rest), `BloodPrincesVortex.cpp`/`.h`
+(dodge reach, hold, `rejoin`), `BloodPrincesTriggers.cpp`,
+`BloodPrincesActions.cpp`, `BloodPrincesTanks.cpp` (taunt order),
+`BloodPrincesDefinition.cpp` (two rows). Reader: `--prison` (out of
+`--summary`), `bpc.dodge` `rejoin`, `bpc.rest`, with tests.
+
+**Next window should show:** `--prison` `rest` time on non-owners, their
+Prison mostly knockbacks and duty walks, and 25H Prison deaths far under
+272; `--guide` `vortex dodge` passing most pulls and `--spread` `rejoin`
+dodges with no melee hit right after a dodge; `opening` failing at most 3
+25N pulls, none with Taldaram on a healer as the owner's taunt goes out;
+25N at the done rule; 25H prince damage not lower (melee held off a
+vortex).
+
+**Questions:**
+
+- Q13: paired swings killed Valanar's tank in 14 of 30 25H pulls,
+  decision 137's trigger. Back to decision 18's split (a tank each on
+  Valanar and Taldaram, a DK DPS stand-in on Keleseth; 13 kills on
+  `f1cd37a61`, 0 since)? Recommend the split at 25H.
+- Q14: at 25 only stage nodes 44-46 are free within 28 yd of the melee
+  west of Valanar, so 5 of 8 melee runners share ranged nodes in an
+  Empowered Shock Vortex. (a) Runners without a free node run past his
+  30 yd, (b) more stage nodes once navprobed, (c) ranged farther out in his
+  phase. Recommend (a).
+- Q15: should a prince's owner rest too? Keleseth's took 33.2M of Prison
+  over 30 25H pulls, 73% from walks at 6 stacks or more. Recommend resting
+  at 6 stacks outside his phase, nucleus walks included, decided with Q9.

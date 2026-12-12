@@ -14,10 +14,12 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "MoveSpline.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "SpellHistory.h"
 #include "ThreatManager.h"
 
 using namespace EncounterHelpers;
@@ -28,6 +30,18 @@ namespace
 {
 constexpr float LEAD_FLOOR = 1.5f;
 constexpr float LEAD_KEEP = 2.0f;
+constexpr float TAUNT_WAIT = 5.0f;
+
+bool TauntDiminished(Creature* prince) { return prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3; }
+
+bool OnlyOwnPrincesOn(uint8 owned, Unit* member)
+{
+    for (Unit* attacker : member->getAttackers())
+        if (!(owned & PrinceBit(attacker)))
+            return false;
+
+    return true;
+}
 
 float ThreatLead(Creature* prince, Player* bot)
 {
@@ -206,19 +220,53 @@ Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
         (bot->getClass() == CLASS_WARRIOR && bot->GetShapeshiftForm() != FORM_DEFENSIVESTANCE))
         return nullptr;
 
+    uint32 const tauntId = IcecrownHelpers::TauntSpellId(bot);
     Creature* empowered = EmpoweredPrince(bot);
     for (bool idle : {true, false})
         for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
         {
             Creature* prince = (owned & bit) ? LivePrince(bot, bit) : nullptr;
-            if (!prince || (prince != empowered) != idle || !prince->GetVictim() || prince->GetVictim() == bot)
+            if (!prince || (prince != empowered) != idle || !prince->GetVictim() || prince->GetVictim() == bot ||
+                TauntDiminished(prince))
                 continue;
 
-            if (prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3)
-                continue;
-
-            if (bot->GetExactDist(prince) <= TAUNT_RANGE && bot->IsWithinLOSInMap(prince))
+            if (EncounterHelpers::IsInSpellReach(bot, prince, tauntId) && bot->IsWithinLOSInMap(prince))
                 return prince;
+
+            if (idle && empowered && empowered->GetVictim() == prince->GetVictim() &&
+                !prince->movespline->Finalized() && bot->GetExactDist(prince) <= TAUNT_RANGE + TAUNT_WAIT)
+                return nullptr;
+        }
+
+    return nullptr;
+}
+
+Player* GetBpcDefenseTarget(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    uint8 const owned = st ? OwnedBy(*st, bot) : 0;
+    if (!owned || bot->getClass() != CLASS_PALADIN || ClassTauntReady(botAI))
+        return nullptr;
+
+    if (!bot->HasSpell(SPELL_BPC_RIGHTEOUS_DEFENSE) || bot->GetSpellHistory()->HasCooldown(SPELL_BPC_RIGHTEOUS_DEFENSE))
+        return nullptr;
+
+    Creature* empowered = EmpoweredPrince(bot);
+    for (bool idle : {true, false})
+        for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
+        {
+            Creature* prince = (owned & bit) ? LivePrince(bot, bit) : nullptr;
+            Player* member = prince && (prince != empowered) == idle && prince->GetVictim()
+                                 ? prince->GetVictim()->ToPlayer()
+                                 : nullptr;
+            if (!member || member == bot || !member->IsAlive() || TauntDiminished(prince) ||
+                !OnlyOwnPrincesOn(owned, member) ||
+                !EncounterHelpers::IsInSpellReach(bot, member, SPELL_BPC_RIGHTEOUS_DEFENSE) ||
+                !bot->IsWithinLOSInMap(member))
+                continue;
+
+            return member;
         }
 
     return nullptr;

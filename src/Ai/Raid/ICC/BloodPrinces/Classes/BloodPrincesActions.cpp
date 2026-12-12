@@ -253,12 +253,17 @@ bool IccBpcBallWaitAction::Execute(Event /*event*/)
 
 bool IccBpcPrinceTauntAction::Execute(Event /*event*/)
 {
-    Unit* prince = GetBpcPrinceToTaunt(botAI);
-    if (!prince || !IccCastClassTaunt(bot, botAI, prince))
-        return false;
+    if (Unit* prince = GetBpcPrinceToTaunt(botAI))
+    {
+        if (!IccCastClassTaunt(bot, botAI, prince))
+            return false;
 
-    AttackDirect(prince);
-    return true;
+        AttackDirect(prince);
+        return true;
+    }
+
+    Player* member = GetBpcDefenseTarget(botAI);
+    return member && botAI->CastSpell(SPELL_BPC_RIGHTEOUS_DEFENSE, member);
 }
 
 bool IccBpcNucleusAction::Execute(Event /*event*/)

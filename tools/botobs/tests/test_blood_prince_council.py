@@ -869,6 +869,38 @@ class StandIns(unittest.TestCase):
         self.assertIn("nobody outside the tank role held Keleseth", printed(bpc.show_standins, load(pull())))
 
 
+def opening_pull() -> list[dict]:
+    return bare_pull(
+        {"t": 1, "e": "spell", "sp": 355, "n": "Taunt"},
+        {"t": 1, "e": "spell", "sp": bpc.RIGHTEOUS_DEFENSE, "n": "Righteous Defense"},
+        snap(500, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS), prince(TALDARAM, MEND)),
+        cast(900, BULWARK, 355, TALDARAM),
+        snap(1500, prince(VALANAR, BULWARK), prince(KELESETH, AEGIS), prince(TALDARAM, BULWARK)),
+        cast(2000, AEGIS, bpc.RIGHTEOUS_DEFENSE, MEND),
+        {"t": 9000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 3000],
+         "rewind": [[9000, VALANAR, 0, 3000]]},
+        cast(16000, BULWARK, 355, VALANAR),
+        snap(16000, prince(VALANAR, SHIV), prince(KELESETH, AEGIS), prince(TALDARAM, BULWARK)))
+
+
+class Opening(unittest.TestCase):
+    def test_rows_weigh_each_snapshot_and_stop_at_the_window(self):
+        rows, off, taunts, deaths = bpc.opening_rows(load(opening_pull()))
+        self.assertEqual(rows, [(500, "valanar on Bulwark (tank)"), (500, "keleseth on Aegis (tank)"),
+                                (500, "taldaram on Mend (healer)"), (900, "Bulwark casts Taunt 355 on Prince Taldaram"),
+                                (1500, "taldaram on Bulwark (tank)"),
+                                (2000, "Aegis casts Righteous Defense 31789 on Mend"), (9000, "Arcane (ranged) died")])
+        self.assertEqual(off, {"valanar": 0, "keleseth": 0, "taldaram": 1000})
+        self.assertEqual((taunts["taunts"], taunts["Righteous Defense"], deaths), (1, 1, 1))
+
+    def test_section_totals(self):
+        self.assertIn("  off a tank: valanar 0.0 s, keleseth 0.0 s, taldaram 1.0 s; taunts 1, Righteous Defense 1;"
+                      " deaths 1\n", printed(bpc.show_opening, load(opening_pull())))
+
+    def test_no_snapshot(self):
+        self.assertIn("no prince victim, taunt or death in the first 15 s", printed(bpc.show_opening, load(bare_pull())))
+
+
 class Defensives(unittest.TestCase):
     def test_window_cast_and_call(self):
         self.assertEqual(printed(bpc.show_defensives, load(pull())), (

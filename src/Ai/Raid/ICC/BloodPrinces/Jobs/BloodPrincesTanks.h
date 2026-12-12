@@ -16,6 +16,7 @@ namespace IccBloodPrinces
 void AssignTanks(BpcState& st, std::vector<Player*> const& members);
 Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned, char const*& why);
 Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI);
+Player* GetBpcDefenseTarget(PlayerbotAI* botAI);
 }
 
 #endif

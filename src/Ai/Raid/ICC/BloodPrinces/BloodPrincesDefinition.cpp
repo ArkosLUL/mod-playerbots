@@ -84,6 +84,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.OwnMovement("icc bpc prison rest", Role::Any, &IsBpcPrisonResting, Family::Attack, {IccBpcDodgeAction::Name});
     e.Block("icc bpc melee vortex hold", Role::NonTank, &IsBpcMeleeNearVortex,
             Family::Reach | Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Charge);
+    e.Block("icc bpc stand-in stay", Role::NonTank, &IsBpcStandInStaying, Family::Reach | Family::Charge);
     e.Block("icc bpc spell movers", Role::Any, &IsBpcMovementOwned, Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc bpc avoid aoe", Role::Any, &IsBpcLive, Family::AvoidAoe);
     e.Block("icc bpc taunts", Role::Tank, &IsBpcLive, Family::Taunt);

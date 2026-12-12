@@ -18,6 +18,7 @@
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
+    blood_prince_council.py <file> --opening   the first 15 s: each prince's victim, its owners' taunts, deaths
     blood_prince_council.py <file> --standins  per non-tank holding Keleseth: class, hold, lances and stacks, death
     blood_prince_council.py <file> --prison    per member on heroic: Shadow Prison damage by what moved it, rest
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
@@ -228,6 +229,9 @@ OWNER_MELEE_YD = 5.0
 FLICK_LANCE_TAIL_MS = 1000
 FLICK_LINES = 8
 STANDIN_STACKS_LISTED = 4
+RIGHTEOUS_DEFENSE = 31789
+OPENING_TAUNTS = frozenset({355, 62124, 56222, 6795, RIGHTEOUS_DEFENSE})
+OPENING_LINES = 30
 IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
 EMPOWERED_VORTEX = frozenset({72039, 73037, 73038, 73039})
 VORTEX_KNOCKS = frozenset({72038, 72815, 72816, 72817})
@@ -1423,6 +1427,58 @@ def standin_rows(trace: Trace) -> list[dict]:
     return sorted(rows.values(), key=lambda row: (row["start"], trace.name(row["guid"])))
 
 
+def opening_rows(trace: Trace) -> tuple[list[tuple[int, str]], dict[str, int], collections.Counter, int]:
+    """Within the first GUIDE_OPENING_MS: `(t, line)` per prince victim change, taunt cast and death; each
+    prince's ms on a victim outside the tank role, each snapshot weighed until the next; taunts by kind;
+    deaths."""
+    bits = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
+    names = dict(PRINCES)
+    rows: list[tuple[int, str]] = []
+    off = {name: 0 for _, name in PRINCES}
+    last: dict[int, int] = {}
+    shots = [shot for shot in frames(trace) if 0 <= shot["t"] <= GUIDE_OPENING_MS]
+    for index, shot in enumerate(shots):
+        until = shots[index + 1]["t"] if index + 1 < len(shots) else GUIDE_OPENING_MS
+        for row in shot.get("u", []):
+            bit = bits.get(row[0])
+            if bit is None or len(row) <= 7 or not row[7]:
+                continue
+            victim = row[7]
+            if trace.role(victim) != "tank":
+                off[names[bit]] += until - shot["t"]
+            if last.get(bit) != victim:
+                last[bit] = victim
+                rows.append((shot["t"], f"{names[bit]} on {trace.name(victim)} ({trace.role(victim)})"))
+    taunts = collections.Counter()
+    for rec in trace.of("cast"):
+        if 0 <= rec["t"] <= GUIDE_OPENING_MS and rec.get("sp") in OPENING_TAUNTS:
+            taunts["Righteous Defense" if rec["sp"] == RIGHTEOUS_DEFENSE else "taunts"] += 1
+            rows.append((rec["t"], f"{trace.name(rec['s'])} casts {trace.spell(rec['sp'])} on"
+                                   f" {trace.name(rec.get('tgt', 0))}"))
+    deaths = [death for death in combat_deaths(trace) if death["t"] <= GUIDE_OPENING_MS]
+    for death in deaths:
+        rows.append((death["t"], f"{trace.name(death['g'])} ({trace.role(death['g'])}) died"))
+    return sorted(rows, key=lambda row: row[0]), off, taunts, len(deaths)
+
+
+def show_opening(trace: Trace) -> None:
+    if refuse(trace, "OPENING"):
+        return
+    rows, off, taunts, deaths = opening_rows(trace)
+    if not rows:
+        print(f"  no prince victim, taunt or death in the first {GUIDE_OPENING_MS // 1000} s")
+        return
+    print(f"  the first {GUIDE_OPENING_MS // 1000} s: each prince's victim as it changes, its owners' taunts"
+          f" (Righteous Defense\n  included) and deaths\n")
+    for when, line in rows[:OPENING_LINES]:
+        print(f"    {clock(when)}  {line}")
+    if len(rows) > OPENING_LINES:
+        print(f"    and {len(rows) - OPENING_LINES} more")
+    away = ", ".join(f"{name} {ms / 1000:.1f} s" for name, ms in off.items())
+    print(f"  off a tank: {away}; taunts {taunts['taunts']}, Righteous Defense {taunts['Righteous Defense']};"
+          f" deaths {deaths}")
+
+
 def show_standins(trace: Trace) -> None:
     if refuse(trace, "STANDINS"):
         return
@@ -1991,6 +2047,7 @@ SECTIONS = (
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
+    ("opening", "the first 15 s: each prince's victim, its owners' taunts, deaths", show_opening),
     ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, death", show_standins),
     ("prison", "per member on heroic: Shadow Prison damage by what moved it, peak stacks, rest", show_prison),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
