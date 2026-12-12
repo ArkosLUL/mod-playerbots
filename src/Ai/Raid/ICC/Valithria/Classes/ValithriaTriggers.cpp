@@ -30,6 +30,12 @@ bool IccValithriaDreamTrigger::IsActive()
     return flight != VdFlight::None && flight != VdFlight::Hover;
 }
 
+bool IccValithriaDreamHealTrigger::IsActive()
+{
+    Player* target = nullptr;
+    return GetVdDreamHeal(botAI, target) != VdDreamHeal::None;
+}
+
 bool IccValithriaPortalTrigger::IsActive()
 {
     Position spot;

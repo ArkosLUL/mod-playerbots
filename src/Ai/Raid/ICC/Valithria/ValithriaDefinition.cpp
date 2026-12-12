@@ -46,6 +46,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaDreamAuraTrigger, IccValithriaDreamAuraAction>(ACTION_RAID + 9.5f);
     e.Node<IccValithriaDreamMasteryTrigger, IccValithriaDreamMasteryAction>(ACTION_RAID + 9.4f);
     e.Node<IccValithriaPetTrigger, IccValithriaPetAction>(ACTION_RAID + 9.3f);
+    e.Node<IccValithriaDreamHealTrigger, IccValithriaDreamHealAction>(ACTION_RAID + 9.2f);
     e.BetweenPulls(&VdLandingPending,
                    [](EncounterBuilder& s)
                    {

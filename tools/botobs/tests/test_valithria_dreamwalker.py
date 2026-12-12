@@ -161,6 +161,7 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(33000, MEND, "vd.dodge", "column"),
         note(34000, MEND, "vd.dodge", "none"),
         note(1000, MEND, "vd.void", "none"),
+        note(1000, MEND, "vd.lowheal", "none"),
         note(35000, MEND, "vd.void", "step"),
         note(36000, MEND, "vd.void", "none"),
         # Shiv kicks a Volley; one lands, and Mend dispels the slow off Arcane's kite.
@@ -871,6 +872,7 @@ class Guide(unittest.TestCase):
             "    raid healer disc      PASS  Lumen  [casts Penance]\n"
             "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
             "    stacks per dream      FAIL  median 1 cloud(s) over 1 full bot dream(s)  [>= 6]\n"
+            "    dreamers alive        n/a   no Twisted Nightmares  [0 up to the first tank death]\n"
             "    hunters on zombies    FAIL  100% of 1 samples a bot hunter could take (50% of 2 chase samples), "
             "1 Distracting Shot(s), 1 election(s), 1 tank taunt(s)  [>= 85%, 0 taunts]\n"
             "    amplify magic         PASS  on her at 0:45.000  [by 1:00]\n"
@@ -1031,6 +1033,63 @@ class Novas(unittest.TestCase):
         records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != FROST])
         self.assertEqual(printed(vd.show_novas, load(records)),
                          "NOVAS\n  no suppresser half-wave met a living bot mage of its half\n")
+
+
+def nightmare(when: int, victim: int, amount: int) -> dict:
+    return {"t": when, "e": "dmg", "s": CLOUD1, "d": victim, "sp": vd.TWISTED_NIGHTMARES, "a": amount, "ok": 0,
+            "ab": 0}
+
+
+def nightmare_pull() -> list[dict]:
+    """Mend dies to Twisted Nightmares 8.5 s into its dream with 20 stacks, healed by itself and Arkos;
+    Lumen, on portals from 1:30, dies to it 3.5 s after leaving its own with 25."""
+    kept = [rec for rec in pull() if not (rec.get("e") == "death" and rec.get("g") == LUMEN)]
+    return kept[:-1] + [
+        {"t": 61000, "e": "aura", "d": MEND, "s": CLOUD1, "sp": vd.TWISTED_NIGHTMARES, "st": 20},
+        vigor(61000, MEND, 20),
+        heal(64000, MEND, MEND, 48071, 9000, 1000),
+        heal(65000, ARKOS, MEND, 48071, 5000, 0),
+        *(nightmare(when, MEND, 4000) for when in range(66000, 70001, 1000)),
+        {"t": 70000, "e": "death", "g": MEND, "killer": CLOUD1},
+        vigor(108000, LUMEN, 25),
+        dream(127500, LUMEN, 1),
+        heal(129000, LUMEN, LUMEN, 48071, 6000, 0),
+        *(nightmare(when, LUMEN, 6000) for when in range(129000, 131001, 1000)),
+        {"t": 131000, "e": "death", "g": LUMEN, "killer": CLOUD1},
+        kept[-1],
+    ]
+
+
+class Nightmares(unittest.TestCase):
+    def test_deaths_read_dream_state_stacks_and_healing_by_source(self):
+        rows = vd.nightmare_deaths(load(nightmare_pull()))
+        self.assertEqual([(row["when"], row["bot"], row["duty"], row["inside"], row["since"], row["stacks"],
+                           row["took"], dict(row["healed"])) for row in rows], [
+            (70000, MEND, "portal", True, 8500, 20, 20000, {"self": 8000, "other": 5000}),
+            (131000, LUMEN, "portal", False, 3500, 25, 18000, {"self": 6000}),
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_nightmares, load(nightmare_pull())), (
+            "NIGHTMARES\n"
+            "  2 death(s) to Twisted Nightmares, 1 in Dream State; in their last 10 s a median 20.0k from it "
+            "against 13.0k effective healing\n"
+            "\n"
+            "         when  bot             duty      dream           stacks   took    self  portal    raid   other\n"
+            "     1:10.000  Mend            portal    in 8.5s             20  20.0k    8.0k       0       0    5.0k\n"
+            "     2:11.000  Lumen           portal    out 3.5s            25  18.0k    6.0k       0       0       0\n"))
+
+    def test_none_on_normal(self):
+        self.assertEqual(printed(vd.show_nightmares, load(pull())), "NIGHTMARES\n  no death to Twisted Nightmares\n")
+
+    def test_the_guide_counts_bot_deaths_up_to_the_first_tank_death(self):
+        records = nightmare_pull()
+        lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["dreamers alive"], ("FAIL", "2 bot death(s) to Twisted Nightmares (2 in the pull)"))
+        records[-1:-1] = [{"t": 100000, "e": "death", "g": BULWARK, "killer": ZOMBIE}]
+        lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["dreamers alive"], (
+            "FAIL", "1 bot death(s) to Twisted Nightmares up to the first tank death at 1:40.000 (2 in the pull)"))
 
 
 class Banner(unittest.TestCase):

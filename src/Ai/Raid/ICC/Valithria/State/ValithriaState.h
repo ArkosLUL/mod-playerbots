@@ -73,6 +73,8 @@ struct VdState
     uint32 cloudArrivedMs = 0;
     std::unordered_map<ObjectGuid, uint32> popped;
     std::unordered_map<ObjectGuid, int32> vigorSeen;
+    std::unordered_set<ObjectGuid> inDream;
+    std::unordered_map<ObjectGuid, uint32> dreamLeftMs;
 };
 
 VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);

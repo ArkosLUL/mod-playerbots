@@ -24,7 +24,6 @@ namespace IccValithria
 {
 namespace
 {
-constexpr int32 DESCENT_MS = 3500;
 constexpr int32 REFRESH_FLOOR_MS = 6000;
 constexpr float CLOUD_ARRIVE = 3.0f;
 constexpr float CLOUD_BURST_RANGE = 15.0f;
@@ -168,7 +167,7 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         return VdFlight::None;
     }
 
-    if (dream->GetDuration() <= DESCENT_MS)
+    if (dream->GetDuration() <= VD_DESCENT_MS)
     {
         float const angle = valithria->GetAngle(bot);
         float const radius = std::min(valithria->GetExactDist2d(bot), VD_KITE_RADIUS);
@@ -246,6 +245,6 @@ bool WantsVdDreamMastery(PlayerbotAI* botAI)
         return false;
 
     Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
-    return dream && dream->GetDuration() > DESCENT_MS + MASTERY_LEAD_MS && botAI->CanCastSpell("aura mastery", bot);
+    return dream && dream->GetDuration() > VD_DESCENT_MS + MASTERY_LEAD_MS && botAI->CanCastSpell("aura mastery", bot);
 }
 }

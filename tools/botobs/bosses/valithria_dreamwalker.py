@@ -5,6 +5,7 @@
     valithria_dreamwalker.py <file> --health   her health: start, when she first reached each tenth, peak, last
     valithria_dreamwalker.py <file> --chase    each zombie: time at a player's run speed, snares, kills
     valithria_dreamwalker.py <file> --tanks    each tank's death: its yards from her and the raid healer, the healing it took
+    valithria_dreamwalker.py <file> --nightmares  each Twisted Nightmares death: in or out of Dream State, stacks, healing by source
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --vigor    each Dream State window: stacks in and out, clouds reaching the bot, flight rules
@@ -53,6 +54,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   on the pet are `cast` rows aimed at it.
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
   nearest snapshot within 1 s.
+- **Twisted Nightmares 71940 is heroic's DoT**, 200 nature a stack a second, its stacks those of 71941, so
+  `--nightmares` takes a death as its when the last damaging hit before it was 71940. `vd.lowheal` is a bot
+  healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `hold` while its
+  own heal on a low dreamer is casting in Dream State, `none`.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
   `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses. The split is made
   before the trace opens; older builds wrote it at its first change only, every carried-over value
@@ -92,8 +97,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
 - **`--guide` scores each guide tactic off snapshots, casts, auras and probes**, one line each with
   its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it. Suppressers on her
-  are averaged up to the first tank death, after which the adds cascade through the raid; a stack lapse
-  counts only on a bot then on portal duty, or with no split noted.
+  are averaged up to the first tank death, after which the adds cascade through the raid, and bot deaths
+  to Twisted Nightmares are counted up to it; a stack lapse counts only on a bot then on portal duty, or
+  with no split noted.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -160,7 +166,7 @@ ADD_REACH = 50.0
 MELEE_SUPPRESSER_REACH = 80.0
 TANK_LOOKBACK_MS = 5000
 TANK_HEAL_MS = 15000
-SUMMARY = ("health", "chase", "tanks")
+SUMMARY = ("health", "chase", "tanks", "nightmares")
 WEST = 1
 EAST = -1
 TRACED_SIDES = {"1": WEST, "2": EAST}
@@ -198,6 +204,9 @@ NOVA_LEAD_MS = 1000
 NOVA_WINDOW_MS = 15000
 NOVA_SPENT_MS = 25000
 HOLY_LIGHT = {635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292, 27135, 27136, 48781, 48782}
+TWISTED_NIGHTMARES = 71940
+NIGHTMARE_WINDOW_MS = 10000
+DEATH_LEAD_MS = 50
 
 
 def mine(trace: Trace) -> bool:
@@ -924,6 +933,68 @@ def show_tanks(trace: Trace) -> None:
         print(f"    {clock(row['when']):>9}  {trace.name(row['tank']):<14}  {yards(row['her']):>3}  {healer:<14}  "
               f"{apart:>9}  {mana:>4}  {thousands(row['healed']['raid']):>6}  {thousands(row['healed']['portal']):>6}  "
               f"{thousands(row['healed']['other']):>6}")
+
+
+def nightmare_deaths(trace: Trace) -> list[dict]:
+    """Each death whose last damaging hit was Twisted Nightmares: the player's duty, whether it died in Dream
+    State and how long after entering or leaving it, its stacks, the Twisted Nightmares damage it took in its
+    last 10 s and the effective healing it got then by source (`self`, the healer's duty, `other`)."""
+    end = icc.pull_end(trace)
+    hits: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("a") or rec.get("ok"):
+            hits[rec.get("d")].append(rec)
+    duties = holder_spans(trace, "vd.healer", end)
+    windows = dream_windows(trace)
+    history = stack_history(trace)
+    rows = []
+    for death in combat_deaths(trace):
+        bot, when = death["g"], death["t"]
+        before = [rec for rec in hits.get(bot, []) if rec["t"] <= when]
+        if when > end or not before or before[-1].get("sp") != TWISTED_NIGHTMARES:
+            continue
+        entered = [window for window in windows if window["bot"] == bot and window["start"] <= when]
+        last = entered[-1] if entered else None
+        inside = bool(last) and when <= last["stop"]
+        since = when - (last["start"] if inside else last["stop"]) if last else None
+        stacks = next((held for at, held in reversed(history.get(bot, [])) if at <= when - DEATH_LEAD_MS), 0)
+        took = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in before
+                   if rec.get("sp") == TWISTED_NIGHTMARES and rec["t"] >= when - NIGHTMARE_WINDOW_MS)
+        healed = collections.Counter()
+        for rec in trace.of("heal"):
+            if rec.get("d") == bot and when - NIGHTMARE_WINDOW_MS <= rec["t"] <= when:
+                source = rec.get("s")
+                duty = HEALER_DUTIES.get(duty_at(duties.get(source, []), rec["t"]))
+                key = "self" if source == bot else duty if duty in ("raid", "portal") else "other"
+                healed[key] += rec.get("a", 0) - rec.get("oh", 0)
+        rows.append({"when": when, "bot": bot, "duty": HEALER_DUTIES.get(duty_at(duties.get(bot, []), when)),
+                     "inside": inside, "since": since, "stacks": stacks, "took": took, "healed": healed})
+    return rows
+
+
+def show_nightmares(trace: Trace) -> None:
+    if refuse(trace, "NIGHTMARES"):
+        return
+    rows = nightmare_deaths(trace)
+    if not rows:
+        print("  no death to Twisted Nightmares")
+        return
+    took = median([row["took"] for row in rows])
+    healed = median([sum(row["healed"].values()) for row in rows])
+    print(f"  {len(rows)} death(s) to Twisted Nightmares, {sum(row['inside'] for row in rows)} in Dream State; in "
+          f"their last {NIGHTMARE_WINDOW_MS // 1000} s a median {took / 1000:.1f}k from it against "
+          f"{healed / 1000:.1f}k effective healing\n")
+    print(f"    {'when':>9}  {'bot':<14}  {'duty':<8}  {'dream':<14}  stacks   took    self  portal    raid   other")
+
+    def thousands(value: int) -> str:
+        return f"{value / 1000:.1f}k" if value else "0"
+
+    for row in rows:
+        where = ("-" if row["since"] is None else
+                 f"{'in' if row['inside'] else 'out'} {row['since'] / 1000:.1f}s")
+        cells = "  ".join(f"{thousands(row['healed'][key]):>6}" for key in ("self", "portal", "raid", "other"))
+        print(f"    {clock(row['when']):>9}  {trace.name(row['bot']):<14}  {row['duty'] or '-':<8}  {where:<14}  "
+              f"{row['stacks']:>6}  {thousands(row['took']):>5}  {cells}")
 
 
 def spray_hits(trace: Trace) -> dict:
@@ -1653,6 +1724,13 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     lines.append(("stacks per dream", verdict(clouds["median"], lambda v: v >= 6),
                   f"median {clouds['median']} cloud(s) over {clouds['windows']} full bot dream(s)"
                   if clouds["median"] is not None else "no full bot dream", ">= 6"))
+    carried = any(rec.get("sp") == TWISTED_NIGHTMARES and rec.get("d") not in trace.humans
+                  for rec in trace.of("aura"))
+    fallen = [row for row in nightmare_deaths(trace) if row["bot"] not in trace.humans]
+    early = [row for row in fallen if tank_down is None or row["when"] < tank_down]
+    lines.append(("dreamers alive", "n/a" if not carried else "FAIL" if early else "PASS",
+                  f"{len(early)} bot death(s) to Twisted Nightmares{scope} ({len(fallen)} in the pull)"
+                  if carried else "no Twisted Nightmares", "0 up to the first tank death"))
     takers = zombie_takers(trace)
     lines.append(("hunters on zombies",
                   verdict(takers["hunters"], lambda v: v >= 0.85 and not takers["taunts"]),
@@ -1703,6 +1781,8 @@ SECTIONS = (
     ("health", "her health: start, when she first reached each tenth, peak, last", show_health),
     ("chase", "each zombie: time at a player's run speed, snares, kills", show_chase),
     ("tanks", "each tank's death: its yards from her and the raid healer, the healing it took", show_tanks),
+    ("nightmares", "each Twisted Nightmares death: in or out of Dream State, stacks, the damage against the "
+     "healing it got by source", show_nightmares),
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("vigor", "each Dream State window: stacks in and out, clouds reaching the bot, time per flight rule",

@@ -175,6 +175,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
         UpdateKites(st, valithria, members);
         AssignNovas(st, bot, valithria, members);
         UpdateDream(st, bot, members, now);
+        NoteDreamExits(st, members, now);
         AssignKicks(st, bot, members);
         AssignFreedom(st, members);
         AssignDistracts(st, bot, members);

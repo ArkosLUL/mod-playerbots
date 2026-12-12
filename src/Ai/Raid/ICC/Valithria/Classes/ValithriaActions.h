@@ -263,4 +263,16 @@ private:
     bool CastHeal(Creature* valithria);
 };
 
+class IccValithriaDreamHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria dream heal";
+
+    IccValithriaDreamHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    uint32 stoppedMs = 0;
+};
+
 #endif

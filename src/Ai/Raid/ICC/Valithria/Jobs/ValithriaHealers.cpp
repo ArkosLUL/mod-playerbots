@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <string>
 #include <tuple>
+#include <unordered_set>
 #include <vector>
 
 #include "AiFactory.h"
@@ -25,10 +26,13 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 #include "ValithriaHazards.h"
 #include "ValithriaKite.h"
 
@@ -41,6 +45,10 @@ constexpr float HEAL_CHECK_RANGE = 40.0f;
 constexpr float RAID_LOW_PCT = 40.0f;
 constexpr float RAID_TANK_TOPPED_PCT = 85.0f;
 constexpr float RAID_HURT_PCT = 65.0f;
+
+constexpr float DREAMER_LOW_PCT = 50.0f;
+constexpr float DREAMER_LOW_SECONDS = 4.0f;
+constexpr uint32 LEFT_DREAM_MS = 10000;
 
 constexpr uint8 HEALER_RAID = 1;
 constexpr uint8 HEALER_PORTAL = 2;
@@ -152,6 +160,72 @@ bool HurtInReach(Player* bot, std::vector<Player*> const& members, bool raid)
     }
 
     return false;
+}
+
+float NightmareDps(Player* player)
+{
+    AuraEffect const* dot = player->GetAuraEffect(SPELL_VD_TWISTED_NIGHTMARES, EFFECT_0);
+    return dot && dot->GetAmplitude() > 0
+               ? static_cast<float>(dot->GetAmount()) * IN_MILLISECONDS / static_cast<float>(dot->GetAmplitude())
+               : 0.0f;
+}
+
+float LowMargin(Player* player)
+{
+    float const line = std::max(static_cast<float>(player->GetMaxHealth()) * DREAMER_LOW_PCT / 100.0f,
+                                NightmareDps(player) * DREAMER_LOW_SECONDS);
+    return line > 0.0f ? static_cast<float>(player->GetHealth()) / line : 1.0f;
+}
+
+bool LeftDreamLately(VdState const& st, Player* player, uint32 now)
+{
+    auto const left = st.dreamLeftMs.find(player->GetGUID());
+    return left != st.dreamLeftMs.end() && getMSTimeDiff(left->second, now) <= LEFT_DREAM_MS;
+}
+
+Unit* HealUnderway(Player* caster)
+{
+    for (CurrentSpellTypes type : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
+    {
+        Spell* spell = caster->GetCurrentSpell(type);
+        if (spell && spell->GetSpellInfo()->IsPositive())
+            if (Unit* target = spell->m_targets.GetUnitTarget())
+                return target;
+    }
+
+    return nullptr;
+}
+
+Player* LowDreamer(VdState const& st, Player* bot, std::vector<Player*> const& members, uint32 now, bool leftOnly)
+{
+    bool const dreaming = Dreaming(bot);
+    Player* lowest = nullptr;
+    float lowestMargin = 1.0f;
+    for (Player* member : members)
+    {
+        if (Dreaming(member) != dreaming || bot->GetExactDist(member) > HEAL_CHECK_RANGE)
+            continue;
+
+        auto const duty = st.healer.find(member->GetGUID());
+        bool const dreamer = dreaming || (duty != st.healer.end() && duty->second == HEALER_PORTAL) ||
+                             member->HasAura(SPELL_VD_TWISTED_NIGHTMARES) || st.dreamLeftMs.count(member->GetGUID());
+        if (!dreamer || (leftOnly && !LeftDreamLately(st, member, now)))
+            continue;
+
+        float const margin = LowMargin(member);
+        if (margin >= lowestMargin || (member != bot && !bot->IsWithinLOSInMap(member)))
+            continue;
+
+        bool const healed = std::any_of(members.begin(), members.end(),
+                                        [&](Player* other) { return other != bot && HealUnderway(other) == member; });
+        if (healed)
+            continue;
+
+        lowest = member;
+        lowestMargin = margin;
+    }
+
+    return lowest;
 }
 }
 
@@ -303,6 +377,20 @@ void NoteWave(VdState const& st, Player* bot)
     NoteDerived(bot, "vd.wave", !st.portals.empty() ? "open" : !st.preEffects.empty() ? "pre" : "none");
 }
 
+void NoteDreamExits(VdState& st, std::vector<Player*> const& members, uint32 now)
+{
+    std::unordered_set<ObjectGuid> dreaming;
+    for (Player* member : members)
+    {
+        if (Dreaming(member))
+            dreaming.insert(member->GetGUID());
+        else if (st.inDream.count(member->GetGUID()))
+            st.dreamLeftMs[member->GetGUID()] = now;
+    }
+
+    st.inDream.swap(dreaming);
+}
+
 bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal)
 {
     VdState const* st = LiveState(botAI);
@@ -335,15 +423,59 @@ bool IsVdHoldingPortal(PlayerbotAI* botAI)
     return st && st->claimSpot.count(bot->GetGUID()) && !Dreaming(bot);
 }
 
-Creature* GetVdHealTarget(PlayerbotAI* botAI)
+Unit* GetVdHealTarget(PlayerbotAI* botAI)
 {
     Creature* valithria = nullptr;
     VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
-    if (!OnDuty(st, bot))
+    if (!st || !IsDutyBot(bot) || !IsHealer(bot) || Dreaming(bot))
         return nullptr;
 
-    return HurtInReach(bot, MembersOnMap(bot), RaidDuty(*st, bot)) ? nullptr : valithria;
+    if (Kiting(*st, bot))
+    {
+        NoteDerived(bot, "vd.lowheal", "none");
+        return nullptr;
+    }
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    uint32 const now = getMSTime();
+    bool const raid = RaidDuty(*st, bot);
+    Player* low = LowDreamer(*st, bot, members, now, raid);
+    if (!low && raid && !HurtInReach(bot, members, true))
+        low = LowDreamer(*st, bot, members, now, false);
+
+    NoteDerived(bot, "vd.lowheal", low ? "out " + RaidObs::DescribeAssignment(low->GetGUID()) : std::string("none"));
+    if (low)
+        return low;
+
+    return HurtInReach(bot, members, raid) ? nullptr : valithria;
+}
+
+VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target)
+{
+    target = nullptr;
+    Player* bot = botAI->GetBot();
+    Aura* dream = IsDutyBot(bot) && IsHealer(bot) ? bot->GetAura(SPELL_DREAM_STATE) : nullptr;
+    VdState const* st = dream ? LiveState(botAI) : nullptr;
+    if (!st)
+        return VdDreamHeal::None;
+
+    VdDreamHeal heal = VdDreamHeal::None;
+    if (dream->GetDuration() > VD_DESCENT_MS)
+    {
+        Unit* underway = HealUnderway(bot);
+        Player* healed = underway ? underway->ToPlayer() : nullptr;
+        if (healed && Dreaming(healed) && LowMargin(healed) < 1.0f)
+            heal = VdDreamHeal::Hold;
+        else if ((target = LowDreamer(*st, bot, MembersOnMap(bot), getMSTime(), false)))
+            heal = VdDreamHeal::Heal;
+    }
+
+    NoteDerived(bot, "vd.lowheal",
+                heal == VdDreamHeal::Hold   ? std::string("hold")
+                : heal == VdDreamHeal::Heal ? "dream " + RaidObs::DescribeAssignment(target->GetGUID())
+                                            : std::string("none"));
+    return heal;
 }
 
 bool IsVdRaidHealer(PlayerbotAI* botAI)

@@ -42,6 +42,9 @@ constexpr uint32 SPELL_VD_COLUMN_OF_FROST = 70702;
 constexpr uint32 SPELL_VD_FROSTBOLT_VOLLEY = 70759;
 constexpr uint32 SPELL_VD_GUT_SPRAY = 70633;
 constexpr uint32 SPELL_VD_CRUSADER_AURA = 32223;
+constexpr uint32 SPELL_VD_TWISTED_NIGHTMARES = 71940;
+
+constexpr int32 VD_DESCENT_MS = 3500;
 
 constexpr float VD_PUSH_PCT = 80.0f;
 constexpr float VD_TANK_DEFENSIVE_PCT = 40.0f;

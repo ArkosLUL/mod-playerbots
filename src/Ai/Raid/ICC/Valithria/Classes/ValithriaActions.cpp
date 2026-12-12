@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
+#include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
@@ -20,6 +22,9 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include "ValithriaControl.h"
 #include "ValithriaDream.h"
@@ -54,6 +59,86 @@ constexpr Heal DRUID_HEALS[] = {{"lifebloom", 3},   {"rejuvenation", 1}, {"regro
 constexpr Heal PRIEST_HEALS[] = {{"renew", 1}, {"penance", 0}, {"greater heal", 0}, {"flash heal", 0}};
 constexpr Heal SHAMAN_HEALS[] = {{"riptide", 1}, {"healing wave", 0}, {"lesser healing wave", 0}};
 constexpr Heal PALADIN_HEALS[] = {{"holy shock", 0}, {"holy light", 0, true}, {"flash of light", 0}};
+
+constexpr Heal DRUID_DREAMER_HEALS[] = {
+    {"rejuvenation", 1}, {"swiftmend", 0}, {"nourish", 0}, {"regrowth", 1}, {"healing touch", 0}};
+constexpr Heal PRIEST_DREAMER_HEALS[] = {{"renew", 1}, {"penance", 0}, {"flash heal", 0}, {"greater heal", 0}};
+constexpr Heal SHAMAN_DREAMER_HEALS[] = {{"riptide", 1}, {"lesser healing wave", 0}, {"healing wave", 0}};
+constexpr Heal PALADIN_DREAMER_HEALS[] = {{"holy shock", 0}, {"holy light", 0}, {"flash of light", 0}};
+
+constexpr uint32 STOP_RETRY_MS = 2000;
+
+bool HealsFor(uint8 klass, bool dreamer, Heal const*& begin, Heal const*& end)
+{
+    switch (klass)
+    {
+        case CLASS_DRUID:
+            begin = dreamer ? std::begin(DRUID_DREAMER_HEALS) : std::begin(DRUID_HEALS);
+            end = dreamer ? std::end(DRUID_DREAMER_HEALS) : std::end(DRUID_HEALS);
+            return true;
+        case CLASS_PRIEST:
+            begin = dreamer ? std::begin(PRIEST_DREAMER_HEALS) : std::begin(PRIEST_HEALS);
+            end = dreamer ? std::end(PRIEST_DREAMER_HEALS) : std::end(PRIEST_HEALS);
+            return true;
+        case CLASS_SHAMAN:
+            begin = dreamer ? std::begin(SHAMAN_DREAMER_HEALS) : std::begin(SHAMAN_HEALS);
+            end = dreamer ? std::end(SHAMAN_DREAMER_HEALS) : std::end(SHAMAN_HEALS);
+            return true;
+        case CLASS_PALADIN:
+            begin = dreamer ? std::begin(PALADIN_DREAMER_HEALS) : std::begin(PALADIN_HEALS);
+            end = dreamer ? std::end(PALADIN_DREAMER_HEALS) : std::end(PALADIN_HEALS);
+            return true;
+        default:
+            return false;
+    }
+}
+
+int32 CastMs(PlayerbotAI* botAI, char const* spell)
+{
+    uint32 const id = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+    SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
+    if (!info)
+        return 0;
+
+    return info->IsChanneled() ? info->GetDuration() : static_cast<int32>(info->CalcCastTime(botAI->GetBot()));
+}
+
+bool DreamerHealOnGcd(PlayerbotAI* botAI)
+{
+    Heal const* begin = nullptr;
+    Heal const* end = nullptr;
+    if (!HealsFor(botAI->GetBot()->getClass(), true, begin, end))
+        return false;
+
+    uint32 const id = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", (end - 1)->spell)->Get();
+    SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
+    return info && botAI->GetBot()->GetSpellHistory()->HasGlobalCooldown(info);
+}
+
+bool CastHeals(PlayerbotAI* botAI, Unit* target, bool dreamer, Creature* pet, int32 castWithinMs)
+{
+    Heal const* begin = nullptr;
+    Heal const* end = nullptr;
+    if (!HealsFor(botAI->GetBot()->getClass(), dreamer, begin, end))
+        return false;
+
+    for (Heal const* heal = begin; heal != end; ++heal)
+    {
+        if (heal->keep)
+            if (Aura* hot = botAI->GetAura(heal->spell, target, true))
+                if (hot->GetStackAmount() >= heal->keep && hot->GetDuration() > HOT_REFRESH_MS)
+                    continue;
+
+        if (CastMs(botAI, heal->spell) > castWithinMs)
+            continue;
+
+        Unit* on = heal->viaPet && pet ? pet : target;
+        if (botAI->CanCastSpell(heal->spell, on) && botAI->CastSpell(heal->spell, on))
+            return true;
+    }
+
+    return false;
+}
 }
 
 Position const* IccVdWalkAction::WalkInFlight()
@@ -439,10 +524,14 @@ std::vector<NextAction> IccValithriaInnervateAction::getPrerequisites()
 
 bool IccValithriaHealAction::Execute(Event /*event*/)
 {
-    Creature* valithria = GetVdHealTarget(botAI);
-    if (!valithria)
+    Unit* target = GetVdHealTarget(botAI);
+    if (!target)
         return false;
 
+    if (Player* dreamer = target->ToPlayer())
+        return CastHeals(botAI, dreamer, true, nullptr, std::numeric_limits<int32>::max());
+
+    Creature* valithria = target->ToCreature();
     if (!bot->IsWithinDistInMap(valithria, HEAL_RANGE) || !bot->IsWithinLOSInMap(valithria))
     {
         float const angle = valithria->GetAngle(bot);
@@ -456,42 +545,38 @@ bool IccValithriaHealAction::Execute(Event /*event*/)
 
 bool IccValithriaHealAction::CastHeal(Creature* valithria)
 {
-    Heal const* begin = nullptr;
-    Heal const* end = nullptr;
-    switch (bot->getClass())
+    Creature* pet = bot->getClass() == CLASS_PALADIN ? GetVdParkedPet(botAI) : nullptr;
+    return CastHeals(botAI, valithria, false, pet, std::numeric_limits<int32>::max());
+}
+
+bool IccValithriaDreamHealAction::Execute(Event /*event*/)
+{
+    Player* target = nullptr;
+    switch (GetVdDreamHeal(botAI, target))
     {
-        case CLASS_DRUID:
-            begin = std::begin(DRUID_HEALS);
-            end = std::end(DRUID_HEALS);
-            break;
-        case CLASS_PRIEST:
-            begin = std::begin(PRIEST_HEALS);
-            end = std::end(PRIEST_HEALS);
-            break;
-        case CLASS_SHAMAN:
-            begin = std::begin(SHAMAN_HEALS);
-            end = std::end(SHAMAN_HEALS);
-            break;
-        case CLASS_PALADIN:
-            begin = std::begin(PALADIN_HEALS);
-            end = std::end(PALADIN_HEALS);
-            break;
+        case VdDreamHeal::Hold:
+            return true;
+        case VdDreamHeal::Heal:
+        {
+            Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
+            int32 const castWithinMs = dream ? dream->GetDuration() - VD_DESCENT_MS : 0;
+            if (CastHeals(botAI, target, true, nullptr, castWithinMs))
+            {
+                stoppedMs = 0;
+                return true;
+            }
+
+            uint32 const now = getMSTime();
+            if (!bot->isMoving() || DreamerHealOnGcd(botAI) ||
+                (stoppedMs && getMSTimeDiff(stoppedMs, now) < STOP_RETRY_MS))
+                return false;
+
+            stoppedMs = now;
+            bot->GetMotionMaster()->Clear(false);
+            bot->StopMoving();
+            return true;
+        }
         default:
             return false;
     }
-
-    Creature* pet = bot->getClass() == CLASS_PALADIN ? GetVdParkedPet(botAI) : nullptr;
-    for (Heal const* heal = begin; heal != end; ++heal)
-    {
-        if (heal->keep)
-            if (Aura* hot = botAI->GetAura(heal->spell, valithria, true))
-                if (hot->GetStackAmount() >= heal->keep && hot->GetDuration() > HOT_REFRESH_MS)
-                    continue;
-
-        Creature* target = heal->viaPet && pet ? pet : valithria;
-        if (botAI->CanCastSpell(heal->spell, target))
-            return botAI->CastSpell(heal->spell, target);
-    }
-
-    return false;
 }
