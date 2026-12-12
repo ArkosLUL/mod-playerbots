@@ -188,7 +188,9 @@ bool IsBpcBallWaitHeld(PlayerbotAI* botAI) { return BallToWaitFor(botAI) != null
 Creature* GetBpcBallWaitStop(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Creature* ball = bot->isMoving() ? BallToWaitFor(botAI) : nullptr;
+    bool const ownWalk =
+        bot->isMoving() && bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE;
+    Creature* ball = ownWalk ? BallToWaitFor(botAI) : nullptr;
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;

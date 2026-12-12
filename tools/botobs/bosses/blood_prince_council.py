@@ -566,7 +566,6 @@ def show_balls(trace: Trace) -> None:
 
 
 def redirect_spans(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(from, to, target)` while a Misdirection or Tricks of the Trade passes its caster's threat on."""
     targets: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     for rec in trace.of("cast"):
         if rec.get("sp") in REDIRECT_CASTS and rec.get("tgt"):
