@@ -78,7 +78,9 @@ pulls):
    past 5 yd in Bone Slice's first 4 s, in 31 pulls (5/7/3, 4/6/6); 12 the
    first swing at 10 s (B 9 of 20). The off-tank trailed the walking main
    tank. It killed the main tank in icch8, icch20 (0:10) and iccn26 (3:12).
-   r10 fix.
+   r10 fix reaches the 15 with the main tank parked as Bone Slice resumed (9
+   at 10 s), not the 32 (19 pulls) after a storm with it still walking 4-41
+   yd: the off-tank falls back to its live position as Bone Slice resumes.
 2. Personal saves, 9 (0/0/0, 3/4/2): 5 offered none (open question); icch2,
    icch8, icch20 and icch23 offered saves that went uncast, unread.
 3. Slice clear, 8 (0/1/1, 2/2/2): the three 25h wipes; inner bots walking
@@ -231,8 +233,9 @@ and uncast, unread.
 
 **Shared code touched:** none.
 
-**Next window should show:** `--slices` "in Bone Slice's first 4 s" near 0
-(50 in 31 pulls on `2ecfc013c`); the 10 s swing shared in every B pull and no
-main tank dead at 0:10; fewer slice shared and slice clear FAILs; back on
-spot, heroism, soaks, wrath, Deterrence and Tricks still as on `2ecfc013c`;
-kills no slower (25N median 3:05, 25H 4:06).
+**Next window should show:** `--slices` "in Bone Slice's first 4 s" about
+35 (50 in 31 pulls on `2ecfc013c`, 15 with the main tank parked as it
+resumed); the 10 s swing shared in every pull whose main tank parks by then
+and no main tank dead at 0:10; fewer slice shared and slice clear FAILs;
+back on spot, heroism, soaks, wrath, Deterrence and Tricks still as on
+`2ecfc013c`; kills no slower (25N median 3:05, 25H 4:06).

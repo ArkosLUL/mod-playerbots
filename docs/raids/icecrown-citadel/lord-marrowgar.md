@@ -277,8 +277,9 @@ four builds before).
 3. The off-tank trails the walking main tank as Bone Slice resumes, on the engage and round Coldflame
    after a storm from 180: icch23 and icch29 lost the main tank with the bear 8-15 yd off, both wipes;
    icch3 held a pull open 15 s, 5 splashed. On `2ecfc013c`, 50 lone swings in Bone Slice's first 4 s
-   in 31 of 60 pulls, 12 of them at 10 s (B 9): the off-tank leading to the main tank's stand
-   ([Layout](#layout)) answers it.
+   in 31 of 60 pulls, 12 of them at 10 s (B 9). The off-tank leading to the main tank's stand
+   ([Layout](#layout)) answers the 15 with the main tank parked as it resumed (9 at 10 s), not the 32
+   (19 pulls) after a storm with the main tank still 4-41 yd from where it parked.
 4. Both tanks stacked still die to the shared swings when healing falls behind (icch11 2:01, icch15
    0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`).
 5. The damage dealers outran the off-tank's threat: once the main tank died its taunt held him 3 s,
@@ -297,14 +298,14 @@ Deaths on `2ecfc013c`: 25N Bone Slice 4 in 2 pulls; 25H Bone Slice 82 in 7 (wipe
 icch20 B), Bone Storm 13 in 6, Impaled 8, Coldflame 7, his melee 1.
 
 **Next pulls should show** every `--guide` line passing in every pull it applies to and `--slices`
-with no lone swing in Bone Slice's first 4 s. Failed on `2ecfc013c`, of 60: personal saves 9 (5
-offered none), slice clear 8 (the 25H wipes; bots walking past tanks that Coldflame held east of him
-after a 180 storm), stack inside 7 (bots holding no stand 2-6 s into a post-storm phase), frost aura 5
-(bots 43-55 yd from the holder at an engage or just after a storm), back on spot 5, slice shared 4,
-Deterrence 3, storm covers 1, heroism 1. In icch13 a storm ended 11 yd south of the 180 anchor and
-the main tank stood under him for 5 s, its `round` and `pull` stands flipping and every walk waiting:
-the round points south of him want a navprobe. 10H, if run: `--brake` with no swing at a non-tank
-while every tank lives (39 on `42a171ef9`, 8 killed).
+with no lone swing in Bone Slice's first 4 s at a main tank parked as it resumed. Failed on
+`2ecfc013c`, of 60: personal saves 9 (5 offered none), slice clear 8 (the 25H wipes; bots walking past
+tanks that Coldflame held east of him after a 180 storm), stack inside 7 (bots holding no stand 2-6 s
+into a post-storm phase), frost aura 5 (bots 43-55 yd from the holder at an engage or just after a
+storm), back on spot 5, slice shared 4, Deterrence 3, storm covers 1, heroism 1. In icch13 a storm
+ended 11 yd south of the 180 anchor and the main tank stood under him for 5 s, its `round` and `pull`
+stands flipping and every walk waiting: the round points south of him want a navprobe. 10H, if run:
+`--brake` with no swing at a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
