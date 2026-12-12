@@ -82,6 +82,7 @@ struct RfState
     uint32 coverMs = 0;
     bool coverSeen = false;
     std::unordered_set<ObjectGuid> carriers;
+    std::unordered_map<ObjectGuid, Position> firstSpots;
     bool dragging = false;
     int8 kiteDir = 1;
     bool kiteWading = false;

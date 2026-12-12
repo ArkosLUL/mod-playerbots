@@ -20,6 +20,7 @@ struct Hazard
     float radius = 0.0f;
     char const* kind = "";
     bool urgent = false;
+    int32 leftMs = 0;
 };
 
 bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float margin);

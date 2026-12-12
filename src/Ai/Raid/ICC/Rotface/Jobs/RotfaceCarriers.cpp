@@ -30,47 +30,66 @@ constexpr float SPOT_SHIFT_DEG = 10.0f;
 constexpr int32 FIRST_SPOT_STEPS = 18;
 constexpr float FIRST_SPOT_SPACE = RF_FIRST_CURE_CLEAR + 1.5f;
 
-bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& at)
+bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& at, float margin)
 {
     std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
     return ClearOfSpray(st, boss, at.GetPositionX(), at.GetPositionY(), SPRAY_MARGIN) &&
-           std::none_of(hazards.begin(), hazards.end(), [&at](Hazard const& hazard)
-                        { return hazard.at.GetExactDist2d(at) < hazard.radius + DODGE_MARGIN; });
+           std::none_of(hazards.begin(), hazards.end(), [&](Hazard const& hazard)
+                        { return hazard.at.GetExactDist2d(at) < hazard.radius + margin; });
 }
 
-bool SpotSpaced(Player* bot, RfState const& st, std::vector<Player*> const& members, Position const& at)
+bool SpotSpaced(Player* bot, RfState const& st, std::vector<Player*> const& members, Position const& at, float space)
 {
     ObjectGuid const kiter = st.kiter;
     return std::none_of(members.begin(), members.end(), [&](Player* other)
                         {
                             return other != bot && other->IsAlive() && other->GetGUID() != kiter &&
-                                   other->GetExactDist2d(at) < FIRST_SPOT_SPACE;
+                                   other->GetExactDist2d(at) < space;
                         });
 }
 
-Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
+bool FindRingSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, float bearing, int32 steps,
+                  Player const* judge, std::vector<Player*> const* spacedFrom, Position& spot)
 {
     Player* bot = botAI->GetBot();
-    std::vector<Player*> const members = MembersOnMap(bot);
-    bool const first = IsFirstCarrier(st, bot, boss, members);
-    Player* kiter = first ? nullptr : KiterOf(bot, st);
-    Player const* judge = kiter ? kiter : bot;
-    Position const oozeSpot = OozeSpot(st);
-    float const bearing = BearingDeg(first ? bot->GetPosition() : oozeSpot);
-    int32 const steps = first ? FIRST_SPOT_STEPS : SPOT_SHIFT_STEPS;
     for (int32 step = 0; step <= steps; ++step)
     {
         Position const sides[] = {RingPoint(RF_KITE_RADIUS, bearing + step * SPOT_SHIFT_DEG),
                                   RingPoint(RF_KITE_RADIUS, bearing - step * SPOT_SHIFT_DEG)};
         Position const* pick = nullptr;
         for (Position const& at : sides)
-            if (SpotClear(botAI, st, boss, at) && (!first || SpotSpaced(bot, st, members, at)) &&
+            if (SpotClear(botAI, st, boss, at, DODGE_MARGIN) &&
+                (!spacedFrom || SpotSpaced(bot, st, *spacedFrom, at, FIRST_SPOT_SPACE)) &&
                 (!pick || judge->GetExactDist2d(at) < judge->GetExactDist2d(*pick)))
                 pick = &at;
 
         if (pick)
-            return *pick;
+        {
+            spot = *pick;
+            return true;
+        }
     }
+
+    return false;
+}
+
+Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    auto const latched = st.firstSpots.find(bot->GetGUID());
+    if (latched != st.firstSpots.end())
+        return latched->second;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    bool const first = IsFirstCarrier(st, bot, boss, members);
+    Player* kiter = first ? nullptr : KiterOf(bot, st);
+    Player const* judge = kiter ? kiter : bot;
+    Position const oozeSpot = OozeSpot(st);
+    float const bearing = BearingDeg(first ? bot->GetPosition() : oozeSpot);
+    Position spot;
+    if (FindRingSpot(botAI, st, boss, bearing, first ? FIRST_SPOT_STEPS : SPOT_SHIFT_STEPS, judge,
+                     first ? &members : nullptr, spot))
+        return spot;
 
     return first ? RingPoint(RF_KITE_RADIUS, bearing) : oozeSpot;
 }
@@ -151,6 +170,35 @@ Creature* CarrierTarget(Player* bot, RfState const& st, bool& big)
             others.push_back(ooze);
 
     return Nearest(bot->GetPosition(), others);
+}
+
+void UpdateFirstSpot(RfState& st, PlayerbotAI* botAI, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    ObjectGuid const guid = bot->GetGUID();
+    bool big = false;
+    std::vector<Player*> members;
+    if (bot->IsAlive() && CarrierWalks(bot, st) && !CarrierTarget(bot, st, big))
+        members = MembersOnMap(bot);
+
+    if (members.empty() || !IsFirstCarrier(st, bot, boss, members))
+    {
+        st.firstSpots.erase(guid);
+        return;
+    }
+
+    auto const held = st.firstSpots.find(guid);
+    bool const kept = held != st.firstSpots.end();
+    if (kept && SpotClear(botAI, st, boss, held->second, DODGE_TRIGGER) &&
+        SpotSpaced(bot, st, members, held->second, RF_FIRST_CURE_CLEAR))
+        return;
+
+    Position spot;
+    if (FindRingSpot(botAI, st, boss, BearingDeg(kept ? held->second : bot->GetPosition()), FIRST_SPOT_STEPS, bot,
+                     &members, spot))
+        st.firstSpots[guid] = spot;
+    else if (!kept)
+        st.firstSpots[guid] = RingPoint(RF_KITE_RADIUS, BearingDeg(bot->GetPosition()));
 }
 
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
