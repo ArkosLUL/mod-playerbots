@@ -155,6 +155,12 @@ bool HurtInReach(Player* bot, std::vector<Player*> const& members, bool raid)
 }
 }
 
+Creature* ClaimedOpenPortal(VdState const& st, Player* bot)
+{
+    auto const claim = st.claimSpot.find(bot->GetGUID());
+    return claim != st.claimSpot.end() ? RealPortalAt(st, bot, claim->second) : nullptr;
+}
+
 void AssignHealers(VdState& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> healers;
@@ -207,7 +213,7 @@ void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members
     {
         auto const duty = st.healer.find(member->GetGUID());
         if (duty == st.healer.end() || duty->second != HEALER_PORTAL || st.portalClaim.count(member->GetGUID()) ||
-            Dreaming(member) || Kiting(st, member))
+            Dreaming(member))
             continue;
 
         healers.push_back(member);

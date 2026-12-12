@@ -45,6 +45,9 @@ constexpr uint32 SNARE_FLIGHT_MS = 1000;
 constexpr uint32 SNARE_RETRY_MS = 1500;
 constexpr float SNARE_SPEED_SHARE = 0.9f;
 
+constexpr uint32 DISTRACT_FLIGHT_MS = 1500;
+constexpr int32 DISTRACT_CHAIN_MS = 1500;
+
 constexpr char const* KICKS[] = {"kick", "pummel", "shield bash", "mind freeze", "counterspell", "wind shear"};
 
 struct Freedom
@@ -210,6 +213,15 @@ bool ReadyDistract(Player* member, Creature* zombie)
     return info && CanPayFor(member, info) &&
            member->IsWithinCombatRange(zombie, member->GetSpellMaxRangeForTarget(zombie, info)) &&
            member->IsWithinLOSInMap(zombie) && memberAI->CanCastSpell(spellId, zombie);
+}
+
+int32 TauntLeft(Creature* zombie)
+{
+    int32 left = 0;
+    for (AuraEffect const* taunt : zombie->GetAuraEffectsByType(SPELL_AURA_MOD_TAUNT))
+        left = std::max(left, taunt->GetBase()->GetDuration());
+
+    return left;
 }
 
 bool NovaReady(Player* member)
@@ -398,6 +410,8 @@ void AssignFreedom(VdState& st, std::vector<Player*> const& members)
 void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members)
 {
     st.distract.clear();
+    uint32 const now = getMSTime();
+    ForgetOlder(st.distractedMs, now, DISTRACT_FLIGHT_MS);
     std::vector<Creature*> const zombies = Resolve(bot, st.zombies);
     auto const chased = [&zombies](Player* member)
     {
@@ -409,8 +423,12 @@ void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& membe
     for (Creature* zombie : zombies)
     {
         Player* victim = zombie->GetVictim() ? zombie->GetVictim()->ToPlayer() : nullptr;
-        if (victim && victim->getClass() != CLASS_HUNTER && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            !ZombieDying(zombie) && !zombie->HasAuraType(SPELL_AURA_MOD_TAUNT))
+        if (!victim || zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || ZombieDying(zombie) ||
+            Within(st.distractedMs, zombie->GetGUID(), now, DISTRACT_FLIGHT_MS))
+            continue;
+
+        bool const taunted = zombie->HasAuraType(SPELL_AURA_MOD_TAUNT);
+        if (taunted ? TauntLeft(zombie) <= DISTRACT_CHAIN_MS : victim->getClass() != CLASS_HUNTER)
             loose.push_back(zombie);
     }
     std::sort(loose.begin(), loose.end(), IccGuidLess());

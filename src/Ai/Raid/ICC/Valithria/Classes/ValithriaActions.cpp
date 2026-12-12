@@ -265,7 +265,11 @@ bool IccValithriaSnareAction::Execute(Event /*event*/)
 bool IccValithriaDistractAction::Execute(Event /*event*/)
 {
     Unit* zombie = GetVdDistract(botAI);
-    return zombie && botAI->CastSpell("distracting shot", zombie);
+    if (!zombie || !botAI->CastSpell("distracting shot", zombie))
+        return false;
+
+    MarkVdDistractCast(bot, zombie->GetGUID());
+    return true;
 }
 
 bool IccValithriaAmplifyAction::Execute(Event /*event*/)

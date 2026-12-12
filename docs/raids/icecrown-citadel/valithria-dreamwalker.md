@@ -58,8 +58,9 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   (back past 2.5); a Mana Void on the spot waits for the portal to open, an open portal is worth a
   dropped cast. It clicks the real portal within 5 yd, out of form and cast first: the click casts
   Dream State, which a cast in progress refuses. A claim ends in Dream State or when nothing stands on
-  the spot; a kited healer claims none, and one holding a claim kites. Its reach is held, since a far
-  heal target would walk it off its portal.
+  the spot. A chased healer claims too, and kites until its portal stands open within 5 yd or a
+  straight walk away that stays outside the zombie's running reach, its speed edge over the walk
+  counted. Its reach is held, since a far heal target would walk it off its portal.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; unless, within 40 yd, someone is under 40% (portal healers) or a tank under 85% or
   anyone else under 65% (raid healers); inside 36 yd and in sight, else walk to 25 yd from her. By
@@ -117,9 +118,12 @@ the exception: they follow the abominations, 24-45 yd from her, so the map's col
   A tank taunts its own back, else a worm off a healer; generic taunts, which would pull a zombie,
   are blocked. Holding its abomination, or with no pick, a bot tank walks to its half's stand once 6
   yd off it, unless dreaming, kiting or the stand sits in a column, burst or void (`vd.stand`).
-- **Distract** (`vd.distract`): per zombie chasing a non-hunter, neither bursting nor taunted, the
+- **Distract** (`vd.distract`): per zombie neither bursting nor shot at in the last 1.5 s (the
+  shot's flight), chasing a non-hunter untaunted or with its taunt under 1.5 s from fading, the
   nearest bot hunter not chased itself or dreaming, with Distracting Shot ready, in range and sight,
-  casts it, one zombie each, so the zombie turns onto a ranged kiter.
+  casts it, one zombie each, so the zombie turns onto a ranged kiter. The taunt lasts 6 s against an
+  8 s cooldown, and threat then sends the zombie back to the top damage dealer, so the other hunter
+  chains it.
 - **Kite**: a bot a zombie chases within 45 yd, unless it is a tank with an abomination assigned,
   on it yet or not. Once the zombie is within its running reach plus 5.5 yd (about 13) and runs at
   90% of the kiter's speed or more, it drops its cast and uses Nitro Boosts. It walks forced along
@@ -217,7 +221,9 @@ it flees 5 yd at most, against the dodges.
 - **Volley is kicked** (both guides), and a kiter it still slows is freed, rather than the kite reversing.
 - **No opening positions**: the archmages channel on her and pull on approach, so any stand near her
   starts the fight.
-- **Resist hook**: fire, frost and nature.
+- **Resist hook**: fire and frost; nature only while a living hunter is off Viper with 30%+ mana,
+  since the shared pick otherwise pins the last hunter in Aspect of the Wild without Viper, and a
+  dry hunter casts no Distracting Shot.
 
 ## Cheats
 
@@ -253,19 +259,20 @@ and two at 10.
 **Done** under the loop's 8-of-10 rule per roster design at 25N and 25H, then the 10N and 10H checks.
 No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a0320f695`; 25N killed
 twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on `42a171ef9`, all
-clean, never on `6e62e1cd2`. With the video guide's tactics on `f1cd37a61` 25N killed 22 of 30,
-6 of 10 clean in each design, a median 7:11 and 3.5 deaths; 25H still wiped every pull, a median
-6:30, her peak a median 65-67.5% per design.
+clean, never on `6e62e1cd2`. With the video guide's tactics 25N killed 22 of 30 on `f1cd37a61`, 6
+of 10 clean in each design, and 27 of 30 on `f094c7a60`, clean 7/7/9 in A/B/C, a median 6:32 and 3
+deaths. 25H still wipes every pull: on `f094c7a60` a median 6:17 and 32 deaths, her peak a median
+65/60/65% per design.
 
-**`--guide` on `f1cd37a61`** (a 25N kill, a 25H wipe): kill order 97%, skeleton life 10-11 s, raid
-healer on its stand, Amplify Magic and Crusader Aura passing; suppressers channelling 0.59/0.94,
-stack lapses 3/1 (peaks 45/24), hunters chased 40%/32%, suppressers slowed 19%/10%; halves and
-stands untraced (`vd.side` predated the trace). Over all 60 pulls: a median 5 clouds a full bot
-dream at 25N, 4 at 25H; no Frost Nova on a suppresser; 11-22% of Nitro Boosts uses per design with
-the zombie within 13 yd.
+**`--guide` over the 60 pulls on `f094c7a60`** (passes of 30, 25N/25H): kill order, skeleton life,
+halves, own half, tank stand, abomination half, raid healer stand and disc, Amplify Magic, dream
+aura, dream mastery and pet beacon 30/30; stacks per dream 30/29 (a median 9/7 clouds a full bot
+dream); raid healer reach 29/30; suppressers novaed 29/26, slowed 29/26; nitro close 6 of 7
+tested/29; hunters on zombies 19/9; stacks kept 13/12; suppressers on her 13/0.
 
-**Open** (a pull on `f1cd37a61`, 25N/25H): zombie melee 2.3/11.9 (7.3 at 25H on `6e62e1cd2`),
-abomination melee 2.6/9.1, worm melee 3.1/4.7, Gut Spray 0.6/2.2, heroic Twisted Nightmares 1.9.
+**Open** (a pull on `f094c7a60`, 25N/25H): zombie melee 1.4/11.7, abomination melee 0.8/8.8, worm
+melee 2.6/3.5, Gut Spray 0.4/1.8, heroic Twisted Nightmares 2.9; suppressers reaching her while a
+half kills them one at a time from 50 yd.
 
 ## What a trace answers
 
