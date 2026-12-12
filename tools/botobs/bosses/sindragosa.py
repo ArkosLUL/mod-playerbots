@@ -42,7 +42,8 @@ What the generic views miss here:
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb markers and
   `sg.tombhold` is `1` while its tombs are held at 20%. `sg.hide` is `bomb <tomb>` behind a tomb from
-  a marker, `buffet <tomb>` from Mystic Buffet.
+  a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
+  her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
   `drag`; `wait` while its walk would cut through a beacon's splash, `hold` while the holder stands
   still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
@@ -92,6 +93,7 @@ EVER = (-(1 << 62), 1 << 62)
 
 FROST_BREATH = (69649, 71056, 71057, 71058, 73061, 73062, 73063, 73064)
 BLISTERING_COLD = (70123, 71047, 71048, 71049)
+ICY_GRIP = 70117
 UNCHAINED_MAGIC = 69762
 INSTABILITY = 69766
 BACKLASH = (69770, 71044, 71045, 71046)
@@ -145,6 +147,8 @@ EXTERNALS = (33206, 47788, 6940)
 BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Combat" / "BurstCooldowns.cpp"
 NOT_BURSTS = frozenset({"bloodlust", "heroism", "shadowfiend"})
 RAID_25 = (1, 3)
+HEROIC = (2, 3)
+OPENING_TANK_MS = 3000
 MELEE_NEAR = 25.0
 FRONT_SHARE = 0.10
 COLD_REACH = 25.0
@@ -1013,6 +1017,37 @@ def guide_backlash(trace: Trace) -> GuideLine:
     return GuideLine("backlash", f"{total} hit(s)", verdict(not total), rule)
 
 
+def guide_opening(trace: Trace) -> GuideLine:
+    rule = f"a tank is her victim within {OPENING_TANK_MS // 1000} s of the pull"
+    boss = boss_guid(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        row = next((row for row in rec.get("u", []) if row[0] == boss and len(row) > 7), None)
+        if row and row[7] in tanks:
+            return GuideLine("opening", f"{trace.name(row[7])} at {clock(rec['t'])}",
+                             verdict(rec["t"] <= OPENING_TANK_MS), rule)
+    return GuideLine("opening", "no tank ever held her", FAIL if boss else NONE, rule)
+
+
+def guide_unchained_grip(trace: Trace) -> GuideLine:
+    rule = "heroic: no bot holds Instability as an Icy Grip lands before the last phase"
+    if trace.header.get("diff") not in HEROIC:
+        return GuideLine("unchained grip", "not heroic", NONE, rule)
+    start = last_start(trace)
+    stop = start if start is not None else EVER[1]
+    boss = boss_guid(trace)
+    grips = [rec["t"] for rec in casts_of(trace, (ICY_GRIP,)) if rec.get("s") == boss and rec["t"] < stop]
+    if not grips:
+        return GuideLine("unchained grip", "no Icy Grip", NONE, rule)
+    roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    unstable = [window for window in aura_windows(trace, (INSTABILITY,)) if window[0] in roster]
+    caught = [sum(1 for _, low, high in unstable if low <= grip <= high) for grip in grips]
+    return GuideLine("unchained grip", f"{joined([str(count) for count in caught], ', ')} unstable over "
+                     f"{len(grips)} grip(s)", verdict(not any(caught)), rule)
+
+
 def guide_air_covers(trace: Trace) -> GuideLine:
     rule = (f"each air phase's tombs land under Aura Mastery or Divine Sacrifice, cast up to "
             f"{COVER_LEAD_MS // 1000} s before; a set no living bot had either ready for is not graded")
@@ -1315,11 +1350,12 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_flank, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset,
-         guide_chilled_last, guide_unchained_ground, guide_unchained_last, guide_backlash, guide_air_covers,
-         guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
-         guide_healer_hide, guide_buffet_peak, guide_swap_stacks, guide_breath_buttons, guide_last_beacons,
-         guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split, guide_nitro, guide_spare_mastery)
+GUIDE = (guide_opening, guide_flank, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_chilled_ground,
+         guide_chilled_reset, guide_chilled_last, guide_unchained_ground, guide_unchained_last, guide_backlash,
+         guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns,
+         guide_tomb_pace, guide_asphyxiation, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
+         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
+         guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

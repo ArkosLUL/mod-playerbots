@@ -18,7 +18,9 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 
 namespace IccSindragosa
@@ -219,6 +221,25 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
                 st.unchained[member->GetGUID()] = static_cast<uint16>(node);
 }
 
+void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss)
+{
+    if (!boss->IsInCombat())
+        return;
+
+    bool const last = PhaseOf(boss) == IccSindragosaPhaseId::Last;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) ||
+            !(last || (IsHeroic(member) && st.gripStop)))
+            continue;
+
+        Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        PlayerbotAI* ai = GET_PLAYERBOT_AI(member);
+        if (ai && spell && spell->getState() == SPELL_STATE_PREPARING)
+            ai->RequestSpellInterrupt();
+    }
+}
+
 void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
     bool const live = boss->IsInCombat();
@@ -234,8 +255,8 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         crowded = std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
                               [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 
-    bool const lastStop = st.phase == IccSindragosaPhaseId::Last && (carrier || instability);
-    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || lastStop);
+    bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last || (IsHeroic(bot) && st.gripStop);
+    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || (stop && (carrier || instability)));
 
     uint32 stopAt = CHILLED_STOP_STACKS;
     if (st.phase == IccSindragosaPhaseId::Last)

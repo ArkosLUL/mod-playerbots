@@ -49,6 +49,8 @@ bool IccSindragosaTauntTrigger::IsActive()
     return GetSgTauntTarget(botAI, swap) != nullptr;
 }
 
+bool IccSindragosaTankStanceTrigger::IsActive() { return GetSgTankStance(botAI) != nullptr; }
+
 bool IccSindragosaBuffetHideTrigger::IsActive()
 {
     Position spot;

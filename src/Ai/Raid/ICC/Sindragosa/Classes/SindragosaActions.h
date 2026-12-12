@@ -89,6 +89,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaTankStanceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa tank stance";
+
+    IccSindragosaTankStanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaBuffetHideAction : public IccSindragosaBossWalkAction
 {
 public:

@@ -151,6 +151,12 @@ bool IccSindragosaTauntAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccSindragosaTankStanceAction::Execute(Event /*event*/)
+{
+    char const* stance = GetSgTankStance(botAI);
+    return stance && botAI->CastSpell(stance, bot);
+}
+
 bool IccSindragosaBuffetHideAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetSgBuffetHideWalk, MovementPriority::MOVEMENT_COMBAT, false, false);

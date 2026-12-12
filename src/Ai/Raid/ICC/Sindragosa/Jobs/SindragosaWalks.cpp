@@ -50,6 +50,8 @@ constexpr float STAND_TURN_DEG = 10.0f;
 constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr uint32 BOMB_LANDS_MS = 5500;
+constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
+constexpr float BOMB_HIDE_HEALTH_BAND = 5.0f;
 constexpr float COLD_CLEAR = 26.0f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 
@@ -270,7 +272,7 @@ MarkerInfo const* OldestMarker(SgState const& st)
     return oldest;
 }
 
-void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
 {
     MarkerInfo const* marker = OldestMarker(st);
     if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Air || !marker || st.tombs.empty() ||
@@ -287,26 +289,50 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bs.hideMarker = marker->guid;
     bs.hideTomb.Clear();
 
-    std::vector<std::pair<float, TombInfo const*>> candidates;
+    struct Hide
+    {
+        TombInfo const* tomb;
+        Position spot;
+        float distance;
+        bool reached;
+    };
+
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    float const left = static_cast<float>(static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now));
+    std::vector<Hide> hides;
     for (TombInfo const& tomb : st.tombs)
-        if (tomb.pos.GetExactDist2d(marker->pos) >= BOMB_TOMB_MIN)
-            candidates.emplace_back(bot->GetExactDist2d(Behind(marker->pos, tomb.pos, BOMB_HIDE_BEHIND)), &tomb);
-
-    std::sort(candidates.begin(), candidates.end(),
-              [](auto const& a, auto const& b) { return a.first < b.first; });
-
-    for (auto const& candidate : candidates)
     {
         Position spot;
-        if (!FloorSpot(bot, Behind(marker->pos, candidate.second->pos, BOMB_HIDE_BEHIND), spot))
+        if (tomb.pos.GetExactDist2d(marker->pos) < BOMB_TOMB_MIN ||
+            !FloorSpot(bot, Behind(marker->pos, tomb.pos, BOMB_HIDE_BEHIND), spot))
             continue;
 
-        bs.hideTomb = candidate.second->guid;
-        bs.coverTomb = candidate.second->guid;
-        bs.hideSpot = spot;
-        bs.hidThisAir = true;
-        return;
+        float const distance = bot->GetExactDist2d(spot);
+        bool const reached = speed > 0.0f && distance / speed * 1000.0f + BOMB_HIDE_MARGIN_MS <= left;
+        hides.push_back({&tomb, spot, distance, reached});
     }
+
+    if (hides.empty())
+        return;
+
+    bool const anyReached = std::any_of(hides.begin(), hides.end(), [](Hide const& hide) { return hide.reached; });
+    float most = 0.0f;
+    for (Hide const& hide : hides)
+        if (hide.reached || !anyReached)
+            most = std::max(most, hide.tomb->healthPct);
+
+    Hide const* pick = nullptr;
+    for (Hide const& hide : hides)
+    {
+        bool const healthy = anyReached ? hide.reached && hide.tomb->healthPct >= most - BOMB_HIDE_HEALTH_BAND : true;
+        if (healthy && (!pick || hide.distance < pick->distance))
+            pick = &hide;
+    }
+
+    bs.hideTomb = pick->tomb->guid;
+    bs.coverTomb = pick->tomb->guid;
+    bs.hideSpot = pick->spot;
+    bs.hidThisAir = true;
 }
 
 void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
@@ -530,7 +556,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
 
     UpdateUnchainedSpot(st, bs, bot);
     UpdateCold(st, bs, bot, boss);
-    UpdateBombHide(st, bs, bot, boss);
+    UpdateBombHide(st, bs, bot, boss, now);
     UpdateBuffetHide(st, bs, bot, boss);
 
     StandKind const stand = StandFor(st, bot, boss, now);

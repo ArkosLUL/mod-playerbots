@@ -98,6 +98,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.BetweenPulls(&OnSgPlatform,
                    [](EncounterBuilder& s)
                    {
+                       s.Node<IccSindragosaTankStanceTrigger, IccSindragosaTankStanceAction>(ACTION_RAID + 12);
                        s.Node<IccSindragosaStandTrigger, IccSindragosaStandAction>(ACTION_RAID + 2,
                                                                                    EncounterRow::Mover);
                    });
