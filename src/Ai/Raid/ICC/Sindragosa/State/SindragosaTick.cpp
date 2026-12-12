@@ -42,7 +42,7 @@ constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
 constexpr float PRISONER_LOW_PCT = 40.0f;
 constexpr uint32 GRIP_AFTER_PULL_MS = 33500;
-constexpr uint32 GRIP_AFTER_LANDING_MS = 35000;
+constexpr uint32 GRIP_AFTER_LANDING_MS = 32000;
 constexpr uint32 GRIP_STOP_LEAD_MS = 6500;
 
 uint8 PrisonerTier(Player* prisoner)

@@ -21,8 +21,9 @@ hangs at the far station for all four bombs (blast 5.5 s after each marker,
 sight-blocked by tombs), and lands at L 5.5 s after the 4th. Air damage only
 as she rises, beacons and lands. Ice Tombs 113k/453k/113k/453k; Asphyxiation
 (8% max health per s) starts 22.5 s after the tomb, about as the 4th bomb
-lands. Blistering Cold: Icy Grip (33.5 s after the pull, 35-40 s after each
-landing) pulls everyone onto her, then a 5 s cast, 25 yd. What kills raids:
+lands. Blistering Cold: Icy Grip (33.5 s after the pull, 35-40 s after her
+landing descent starts, so 32-37 s after she touches down) pulls everyone
+onto her, then a 5 s cast, 25 yd. What kills raids:
 a tank lost at the opening (her melee and Cleave on the raid), Frost Aura
 once tanks or healers fall, Asphyxiation in unworn air tombs, 25H Backlash.
 
@@ -165,8 +166,10 @@ Frost Bomb, Asphyxiation and Frost Aura as the first air phase ends.
 - `SindragosaTanks.cpp` `GetSgTankStance`, node `icc sindragosa tank stance`
   at `ACTION_RAID + 12` in the between-pulls block, gated on
   `IsSgPresent` (her fly-in on).
-- `SindragosaTick.cpp` `UpdateGrip`: grip due at pull + 33.5 s or landing +
-  35 s, `sg.gripstop` from 6.5 s before it until her Cold cast ends;
+- `SindragosaTick.cpp` `UpdateGrip`: grip due at pull + 33.5 s or touchdown +
+  32 s, `sg.gripstop` from 6.5 s before it until her Cold cast ends (review:
+  landing + 35 s left 3.6 s, under Instability's 5 s, before grips that
+  came 32.1 s after the bots saw her land on f6aff54e5);
   `SindragosaUnchained.cpp` `UpdateHolds` holds heroic carriers through it
   and reads the last phase from her live state; `CutStoppedCasts` requests
   an interrupt of a carrier's preparing cast under either stop.
