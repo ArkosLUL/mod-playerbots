@@ -8,6 +8,12 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 149, build `5d8570dba`** (2026-12-12): round 13 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r13, Deathwhisper r12, Rotface
+r11, Marrowgar r10, Festergut r9, Saurfang and Sindragosa r4), all 11 bosses
+at both difficulties; running, reports in the session scratchpad
+`window149/`. Round 14 builds decisions 149-157.
+
 **Window 148, build `f12edcb70`** (2026-12-12): round 12 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r12, Deathwhisper r11, Rotface
 r10, Marrowgar r9, Festergut r8, Saurfang and Sindragosa r3), the enchant fix
@@ -675,6 +681,14 @@ which rewrote them after those docs were written.
     player handed to a frenzied bot, not held and over 3 yd off pauses its
     stand walk until bitten or handed on; dodges, the Pact and shadows still
     win.
+157. **Valithria portal healers under Twisted Nightmares** (2026-12-12): the
+    next Valithria round keeps them alive with their stacks rather than
+    gathering more: the raid healer and any free healer heal a portal healer
+    first as it leaves the dream, dreamers heal each other before her when
+    one runs low; stacks still never drop. On `f12edcb70` a portal healer died
+    first in all 30 25H pulls (median 3:23, first tank 5:37), 89 of 120 to
+    Twisted Nightmares at a median 26 stacks, taking 52k against 27k healing
+    in their last 10 s.
 
 ## Facts
 
