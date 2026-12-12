@@ -151,8 +151,8 @@ its last grab left it, walking only for nuclei and back into healer reach
 Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 10H checks.
 
-**Open questions:** Q13-Q15 (asked round 13, restated in round 14), not
-built.
+**Open questions:** none. Answered, to build: Q13 (plan decision 161),
+Q14 as (b) more stage nodes, navprobed before the merge (162), Q15 (163).
 
 ## Round 14 (build `5d8570dba`)
 

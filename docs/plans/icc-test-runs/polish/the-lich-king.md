@@ -190,8 +190,8 @@ Every mechanic is polished until bots do it in every pull, not some.
    death): the new holder walks its spirits to (0, 3) beside the stack until
    the new free tank taunts them off (iccn30 on `f12edcb70`). Recommended:
    the new holder stays at the leftover spot until its spirits are taunted
-   off, then walks to (0, 3); measure the taunt lag first. Queued to the
-   user; not built.
+   off, then walks to (0, 3); measure the taunt lag first. Answered: plan
+   decision 159, to build.
 3. The first Defile's spread: it lands while the first Val'kyr wave still
    carries, and the prespread skips every bot on a Val'kyr chase (held until
    the carrier stops) and the edge casters, so they clump (ranged 0.4-1.1 yd

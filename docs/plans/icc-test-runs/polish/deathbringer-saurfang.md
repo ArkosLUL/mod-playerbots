@@ -130,12 +130,11 @@ ready for the swap in Scent windows too, a second taunt for the rest).
 `5d8570dba`; 25H passes the done rule on `f12edcb70` and `5d8570dba` (30 of
 30 clean). Neither polished.
 
-**Open questions** (recommendations in round 4 for 1-4, round 5 for 5): 1
-the stun rogue draws its beast (Tricks of the Trade on the free tank), 2 the
-stack and melee at the back spawns, 3 melee and stack on the held front
-beast, 4 trap walks under the Blood Nova count, 5 kites from the corner
-slots start behind the beast. Earlier rounds' questions are all answered
-(history; decisions 125, 138, 139, 140, 147).
+**Open questions** (recommendation in round 5): 5 kites from the corner
+slots start behind the beast. Answered, to build: 1 Tricks of the Trade on
+the free tank (plan decision 166), 2 the back spawns accepted (167), 3 the
+held front beast (168), 4 traps after the last Nova (169). Earlier rounds'
+questions are all answered (history; decisions 125, 138, 139, 140, 147).
 
 ## Round 5 (build `5d8570dba`)
 

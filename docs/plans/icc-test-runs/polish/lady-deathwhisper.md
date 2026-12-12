@@ -188,7 +188,7 @@ on `f12edcb70` (A 10, B 6, C 8); no change may cost 25N.
    pulls reached her 10 minute berserk, Frostbolt Volley killed 111, and
    composition B had only 6 clean pulls of 10. Hitting her again on
    `5d8570dba`, all 30 pulls were clean kills. Round 12 already went back to
-   hitting her.
+   hitting her. Answered: plan decision 170, the fallback is dropped.
 
 ## Round 13 (on `5d8570dba`)
 

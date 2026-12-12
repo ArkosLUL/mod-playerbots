@@ -174,8 +174,8 @@ Pulls missed by `--guide` on `5d8570dba`, 25N + 25H:
 ### Open questions
 
 - A waiver of the stuck rule for the kites, as decision 51 gave Council
-  (while each round's fix holds for its own cause), queued to the user by
-  the orchestrator. Recommended: grant it. Round 12's kite legs failed (48
+  (while each round's fix holds for its own cause). Answered: plan
+  decision 165 waives it for the kites, rounds keep polishing them. Round 12's kite legs failed (48
   to 47 pulls), which under decision 51's form would have ended the rounds,
   but round 13's wade replaced them and held (47 to 22); rounds 11 and 13
   held for their own cause, and the catches left start at tank deaths,
