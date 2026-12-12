@@ -36,13 +36,22 @@ constexpr float KITE_KEEP_DOT = -0.2f;
 struct LegPass
 {
     bool forward;
-    bool overPuddles;
+    bool overSoft;
+    bool endInSoft;
     bool strict;
     char const* branch;
 };
 
-constexpr LegPass KITE_PASSES[] = {
-    {true, false, true, nullptr}, {true, true, true, "puddle"}, {false, false, true, "back"}, {false, false, false, "cross"}};
+constexpr LegPass KITE_PASSES[] = {{true, false, false, true, nullptr},
+                                   {true, true, false, true, "puddle"},
+                                   {true, true, true, true, "wade"},
+                                   {false, false, false, true, "back"},
+                                   {false, false, false, false, "cross"}};
+
+bool IsSoftHazard(Hazard const& hazard)
+{
+    return std::strcmp(hazard.kind, "puddle") == 0 || std::strcmp(hazard.kind, "gas") == 0;
+}
 
 bool LegCrosses(std::vector<Hazard> const& hazards, Position const& from, Position const& to, float margin)
 {
@@ -92,13 +101,14 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
     FloorHazards(*st, getMSTime(), hazards);
     std::vector<Hazard> hard;
     std::copy_if(hazards.begin(), hazards.end(), std::back_inserter(hard),
-                 [](Hazard const& hazard) { return std::strcmp(hazard.kind, "puddle") != 0; });
+                 [](Hazard const& hazard) { return !IsSoftHazard(hazard); });
 
     float const cx = ICC_PP_CENTER.GetPositionX();
     float const cy = ICC_PP_CENTER.GetPositionY();
     for (LegPass const& pass : KITE_PASSES)
     {
-        std::vector<Hazard> const& crossed = pass.overPuddles ? hard : hazards;
+        std::vector<Hazard> const& crossed = pass.overSoft ? hard : hazards;
+        std::vector<Hazard> const& landed = pass.endInSoft ? hard : hazards;
         bool found = false;
         float bestScore = 0.0f;
         for (int const turn : KITE_TURNS_DEG)
@@ -123,7 +133,7 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
                 continue;
 
             if (pass.strict &&
-                (Covered(hazards, to, KITE_HAZARD_MARGIN) || LegCrosses(crossed, here, to, KITE_HAZARD_MARGIN)))
+                (Covered(landed, to, KITE_HAZARD_MARGIN) || LegCrosses(crossed, here, to, KITE_HAZARD_MARGIN)))
                 continue;
 
             float const lx = (px - here.GetPositionX()) / travel;

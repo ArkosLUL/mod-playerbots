@@ -51,9 +51,32 @@ constexpr float GOO_SPEED = 6.0f;
 constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
+constexpr uint32 ADD_KILL_MIN_MS = 5000;
 
 using IcecrownHelpers::IsHeroic;
 using IcecrownHelpers::DescribeGuid;
+
+void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
+{
+    for (Creature* add : adds)
+        st.addSeen.emplace(add->GetGUID(), AddSeen{now, add->GetMaxHealth()});
+
+    for (auto seen = st.addSeen.begin(); seen != st.addSeen.end();)
+    {
+        ObjectGuid const guid = seen->first;
+        if (std::any_of(adds.begin(), adds.end(), [guid](Creature* add) { return add->GetGUID() == guid; }))
+        {
+            ++seen;
+            continue;
+        }
+
+        uint32 const lived = getMSTimeDiff(seen->second.sinceMs, now);
+        if (lived >= ADD_KILL_MIN_MS)
+            st.addKillPerMs = static_cast<float>(seen->second.maxHealth) / static_cast<float>(lived);
+
+        seen = st.addSeen.erase(seen);
+    }
+}
 
 void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 {
@@ -65,6 +88,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.phase = PhaseOf(boss);
     st.passive = boss->GetReactState() == REACT_PASSIVE;
     st.healthPct = boss->GetHealthPct();
+    st.bossMaxHealth = boss->GetMaxHealth();
     if (!st.engageMs)
         st.engageMs = now;
     if (st.phase == 2 && !st.phase2Ms)
@@ -118,13 +142,19 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
             st.sick.insert(guid);
     }
 
-    for (Creature* ooze : IccGetCreaturesByEntries(boss, {NPC_PP_VOLATILE_OOZE}, SCAN_RANGE))
+    std::vector<Creature*> const oozes = IccGetCreaturesByEntries(boss, {NPC_PP_VOLATILE_OOZE}, SCAN_RANGE);
+    std::vector<Creature*> const clouds = IccGetCreaturesByEntries(boss, {NPC_PP_GAS_CLOUD}, SCAN_RANGE);
+    std::vector<Creature*> adds(oozes);
+    adds.insert(adds.end(), clouds.begin(), clouds.end());
+    TrackAddKills(st, adds, now);
+
+    for (Creature* ooze : oozes)
     {
         auto const hit = victims.find(ooze->GetGUID());
         st.oozes.push_back({ooze->GetGUID(), hit != victims.end() ? hit->second.first : ObjectGuid::Empty, 0});
     }
 
-    for (Creature* cloud : IccGetCreaturesByEntries(boss, {NPC_PP_GAS_CLOUD}, SCAN_RANGE))
+    for (Creature* cloud : clouds)
     {
         auto const hit = victims.find(cloud->GetGUID());
         Add add{cloud->GetGUID(), ObjectGuid::Empty, 0};

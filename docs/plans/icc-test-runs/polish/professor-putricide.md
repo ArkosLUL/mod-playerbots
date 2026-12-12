@@ -30,76 +30,75 @@ zone buff is off. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   165.75k, 25H 243.75k) is split over every unit within 10 yd of the ooze,
   pets included (a pet takes a tenth of its share). A stacker's distance as
   the adhesive lands decides whether it shares (`--reach`, `3a80eba9f`):
-  within 10 yd 96-99% hit, past 25 yd 16-20%. The adhesive's target is
-  picked at the end of its 3 s cast, a channel that prepares in the ooze's
-  channel slot; with the raid on the ooze's spawn its first eruption comes
-  about 0.4 s after that. Blink and Demonic Circle move a rooted victim but
-  leave the root on.
+  within 10 yd 96-99% hit, past 25 yd 16-20%. The adhesive is a 3 s channel
+  whose target is picked at its end; with the raid on the ooze's spawn its
+  first eruption comes about 0.4 s after that. Blink and Demonic Circle move
+  a rooted victim but leave the root on.
 - Divine Sacrifice (64205) has a 2 min cooldown: a paladin covers at most one
   eruption in 2 min, so no rule can ask for half the eruptions covered.
 - Cloud: 8.05 yd/s against the kiter's 7, reaching it at 9.4 yd; unslowed
-  catches come at 7-10 s. Nitro Boosts (5 s, +150%) or Regurgitated Ooze
-  (20 s, -50%) save a chase: on `f1cd37a61` 25N kites with Nitro were caught
-  3 of 147, without 8 of 31. Caught at s stacks, Expunged Gas hits the raid
-  for the per-stack amount (25N 1.5k) times s(s+1)/2: at 6 stacks about 7 die
-  on 25N, at 7 about 13. On 25H the bloat's own ticks (1.9k a stack) kill
-  most kiters. After a catch or a bloat run out the cloud re-picks a random
-  player within about 4 s.
+  catches come in 5-10 s whatever the route. Nitro Boosts (5 s, +150%) or
+  Regurgitated Ooze (20 s, -50%) save a chase. Caught at s stacks, Expunged
+  Gas hits the raid for the per-stack amount (25N 1.5k) times s(s+1)/2: at 6
+  stacks about 7 die on 25N, at 7 about 13. On 25H the bloat's own ticks
+  (1.9k a stack) kill most kiters. After a catch or a bloat run out the cloud
+  re-picks a random player within about 4 s.
+- Rim box: a puddle's radius is 2.5 x scale + 1 yd, its scale growing 20%
+  every 1.5 s; the abomination's reserve puddles at a wall and bomb gas (3 yd)
+  box a kiter at the 36 yd rim, where a 10 yd leg can't reach clear floor.
+  Slime Puddle costs 5.4-7.2k a second and does not slow.
 - A bot preparing a cast runs no triggers until the cast ends: a kiter,
   rooted hunter or dealt paladin mid-cast reacts only once woken.
-- Gate timing: an add spawns about 7.6 s after the experiment cast and lived
-  20-35 s on `f6aff54e5`; with experiments 36-38 s apart the next one's 10 s
-  hold starts before the add dies, so holds run to the 45 s cap. The push
-  from 82% to 80% takes about 8 s.
+- Gate timing: an add spawns about 7.6 s after the experiment cast; adds
+  (25N 2.11M, boss 54.4M) lived a median 24 s (ooze) and 28 s (cloud) on
+  `f12edcb70`, dying 1-8 s before the next cast, at a raid rate of 74-142k a
+  second. The push from 82% to 80% takes a median 13.5 s; he loses about
+  1.3% during a 45 s hold; while a cloud lives about 40% of the damage
+  dealers' time goes to him or the brake.
 - Mutated Transformation hits all but the driver every 2 s while the
   abomination lives (25N 2.9k, 25H 4.4k). The abomination moves at 16 yd/s;
-  a spit costs 45 energy, 12 eats.
+  a spit costs 45 energy, 12 eats. On 25H the main tank dies at 1:00-1:10
+  and the driver gets off to pick him up, so no ride covers the next cloud.
 - Healers: never under 20% mana alive, casting 93-100% of their time, mostly
   group heals; moving about half the time under 80% raid health.
 - Mutated Plague: removal heals him per stack whether by expiry or death.
 
-### Status on the newest build (`f6aff54e5`)
+### Status on the newest build (`f12edcb70`)
 
 Clean kills of 10, closest boss health; five healers, the video guide's
-tactics. Melee wore Giant Slayer there, which does nothing in ICC (decision
-135).
+tactics, melee wearing Berserking (decision 135).
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 0/10, closest 36% | 0/10, closest 79% |
-| B | 0/10, closest 34% | 0/10, closest 79% |
-| C | 0/10, closest 36% | 0/10, closest 79% |
+| A | 0/10, closest 23% | 0/10, closest 78% |
+| B | 0/10, closest 12% | 0/10, closest 78% |
+| C | 0/10, closest 32% | 0/10, closest 76% |
 
-25N median 6:18 (4:41 on `f094c7a60`, 9:31 on `f1cd37a61`), 25H 2:42
-(2:37); P3 reached in 1 pull. Deaths, 25N: Expunged Gas 338 (26 of 30
-pulls, 11.3 a pull; 553 on `f094c7a60`, 142 on `f1cd37a61`),
-Transformation 144, his melee 142, Eruption 139, Bloat 83, Mutated Slime
-37, Choking Gas Explosion 29. 25H: Eruption 228, Expunged Gas 226,
-Transformation 151, his melee 136, Bloat 89, Slime Puddle 52, Unbound
-Plague 26.
+25N median 6:36 (6:18 on `f6aff54e5`), P3 reached in 6 pulls; 25H 2:35
+(2:42), every wipe in P1. Deaths, 25N: Expunged Gas 433 (25 of 30 pulls,
+14.4 a pull; 338 on `f6aff54e5`, 142 on `f1cd37a61`), his melee 191, Bloat
+77, Eruption 72, Transformation 57, Malleable Goo 37, Mutated Slime 26. 25H:
+Expunged Gas 261, Eruption 216, Transformation 143, Bloat 118, his melee 90,
+Slime Puddle 61, Unbound Plague 22.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
+Pulls missed by `--guide` on `f12edcb70`, 25N + 25H:
 
-1. **Gas cloud kited** 48 of 60 (25N A9 B10 C9, 25H A7 B7 C6): 25N 42 of
-   280 chases caught above 2 stacks, 25H 22 of 158 (`f1cd37a61` 11 of 178,
-   31 of 199). Round 12: kiters bounce at the wall, start late mid-cast.
-2. **Divine Sacrifice on eruptions** 33 (25N 6/6/7, 25H 6/6/2): round 11's
-   deal on the adhesive cast never fired; round 12.
-3. **The gate**: 31 of 37 pulls reaching a transition. Holds hit the 45 s
-   cap (Fight model); next: why adds live 20+ s.
-4. **Smallest puddle** 19: mostly the reader's twin window (round 12); real
-   misses 2, the latch keeping an older puddle after a newer pair lands.
-5. **Nitro on kites** 17: a kite walk refused behind the kiter's own dodge;
-   round 12.
-6. **Feign Death** 10 of 39: 3 mid-cast (round 12), 1 mid-Volley, 1 a
-   65 ms root. **Blink** 4 of 52: not mid-cast, Blink never due by the
-   bot's rule (round 12 review).
-7. **Table side** 9, **first puddles at a wall** 9 (25H C 5), **green side**
-   5, **ride** 1.
-8. Deaths besides the kites: Eruption 367, Transformation 295, his melee
-   278, Bloat 172.
+1. **Gas cloud kited** 47 of 60 (25N A9 B7 C9, 25H A8 B7 C7): 25N 52 of
+   282 chases caught above 2 stacks, 25H 24 of 195. Rim box; round 13.
+   Unspat chases: no abomination 53 (17 caught), under 45 energy 37 (11).
+2. **No add at a transition** 31 of 40 (25N A8 B6 C8, 25H A3 B4 C2): every
+   hold ran to the 45 s cap; round 13.
+3. **First puddles at a wall** 11, **table side** 10 (25H A4 B2 C2, 25N B1
+   C1), **green side** 9.
+4. **P3 counterclockwise** 6 of 6 (25N 2/2/2): from spot 30, few moves
+   counterclockwise.
+5. **Feign Death** 5 of 38 (25N C3, 25H B1 C1), **Blink** 5 of 55,
+   **plague holders healed** 5 of 6 (25N), **ride** 3 (first ride at
+   0:32-0:46), **smallest puddle** 2 (25N C).
+6. Deaths besides the kites: Eruption 288, his melee 281, Transformation
+   200, Bloat 195; 25H's main tank at 1:00-1:10.
 
 ### Fixes
 
@@ -114,8 +113,9 @@ Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
 | 8 | A staying healer keeps heal reach of the player he hits | holds on its measure |
 | guide | The video guide (decision 62) | 25N 8 clean kills on `f1cd37a61`; table side, green side, Hand, receivers pass; the gate fails most pulls |
 | 10 | Covers, holder heals, soulstones, wall opening and reserve, wall spots, P3 wait, pets, Nitro budget, victim blink | regressed 25N 8 clean to 0 via the Nitro budget and the boss as a kite hazard (backed out in 11); wall drag and pets hold |
-| 11 | Back out round 10's kite changes; every dodger clears a re-picking cloud; Divine Sacrifice dealt on the adhesive cast; the holder's stand re-aimed until he reaches the spot | partly: 25N Expunged Gas 18.4 to 11.3 a pull, catches above 2 stacks 53/199 to 42/280, 25H 33/139 to 22/158; Nitro failing 60 to 17 pulls; 1 catch from a start within 15 yd; first puddles 25 to 9; the cover on the cast dead (28 to 33) |
-| 12 | Divine Sacrifice off the adhesive's channel slot, the dealt paladin woken; kiters, feigners and blinkers woken out of a preparing cast; kite legs keep on through a puddle before turning back; the kite walks forced, Nitro after the walk, a dodge takes over a leftover kite leg; reader: puddle twins up to 5 s | pending |
+| 11 | Back out round 10's kite changes; every dodger clears a re-picking cloud; Divine Sacrifice dealt on the adhesive cast; the holder's stand re-aimed until he reaches the spot | partly: Expunged Gas 18.4 to 11.3 a 25N pull; re-pick catches 1; first puddles 25 to 9 |
+| 12 | Divine Sacrifice off the adhesive's channel slot; kiters, feigners and blinkers woken out of a preparing cast; kite legs through a puddle to a clear end before turning back; kite walks forced, Nitro after the walk; reader: puddle twins up to 5 s | Divine Sacrifice 33 to 0 pulls, Nitro 17 to 0, smallest puddle 19 to 2, Feign Death 10 to 5: hold; kite legs failed (48 to 47 pulls, 25N catches 42/280 to 52/282) |
+| 13 | Kite legs wade through puddles and bomb gas before turning back; the gate's lead from the last add's kill rate; reader: kite legs turned back per chase | pending |
 
 ### Rejected
 
@@ -123,7 +123,8 @@ Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
   (set -362); Hand of Freedom on the kiter (nothing slows it).
 - Rings round the spot at 12 and 22 yd (replaced in round 2).
 - Stacking during the adhesive's 3 s cast: no victim until it ends.
-- A smarter kite leg: caught as fast in the sim (round 4).
+- A smarter kite leg against an unslowed cloud: caught as fast in the sim
+  (rounds 4, 13).
 - Releasing a far staying healer to its slot (round 8).
 - Fury warriors and ferals as sharers: taunts need Defensive Stance or Bear
   Form (round guide).
@@ -133,6 +134,7 @@ Pulls missed by `--guide` on `f6aff54e5`, 25N + 25H:
   use at 15 yd comes too late to open the gap.
 - The boss as a kite hazard (round 10): kiters at the wall turned back into
   the cloud (24 25N chases with him within 12 yd, 14 caught).
+- Spitting past 45 yd (round 13): 3 unspat chases out of range, 1 caught.
 
 ### The user's answers in force
 
@@ -165,93 +167,72 @@ Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull, and every `--guide`
 check passing in every pull it applies to; then the 10n and 10h checks.
 
-## Round 12 (build `f6aff54e5`)
+## Round 13 (build `f12edcb70`)
 
-**Read:** window reports `w147-professor-putricide-25n-job1.md` and
-`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls of `f6aff54e5`,
-`--chases` over the 60 of `f1cd37a61`; snapshot, move, cast and note rows
-round each catch, bare eruption and Feign Death miss.
+**Read:** window reports `w148-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls of `f12edcb70`
+and `--chases` over the 60 of `f6aff54e5`; move, snapshot (`hz`) and note
+rows round each catch; add lifetimes and `pp.gate` holds; a pure-pursuit
+kite simulation with reserve puddles (scratch).
 
-**Deaths by mechanic:** see Status. 25N: Expunged Gas in 26 of 30 pulls,
-a catch at 7 stacks killing 13-17; 25H wipes in P1 at 79-83%.
+**Deaths by mechanic:** see Status. 25N Expunged Gas in 25 of 30 pulls,
+first at a median 4:29, a catch at 6-9 stacks killing 15-23; 25H first
+deaths at a median 1:00 (Eruption), 1:13 (Slime Puddle), wipes at 76-88%.
 
-**Stop rules:** 0 of 10 clean everywhere. Kites are picked again under the
-waiver round 9 recorded, for causes no earlier round touched.
+**Stop rules:** 0 of 10 clean everywhere. Kites picked for the third round
+running (11, 12, 13), under decision 54's waiver, for a cause round 12 left.
 
-**Verdict on round 11** (see Fixes): 25N A/B/C closest 9.7/60/43% to
-36/34/36%, median 4:41 to 6:18, 0 clean; 25H 0, closest 78-79% to 79%.
-Re-pick dodge holds (1 catch from within 15 yd); first puddles hold but 25H
-C (5); Nitro mostly; the cast cover never fired.
+**Verdict on round 12** (see Fixes): 25N A/B/C closest 36/34/36% to
+23/12/32%; 25H 79% to 78/78/76%. Divine Sacrifice and Nitro on kites pass
+every pull at both difficulties; Feign Death halved; the kite ordering
+failed: 25N kite pulls A9 B10 C9 to A9 B7 C9, 25H A7 B7 C6 to A8 B7 C7,
+Expunged Gas 338 to 433.
 
 **Picked, worst first:**
 
-1. Kites, 48 pulls.
-   - Rim bounce. Kiters started a median 25 yd off the centre (12 on
-     `f1cd37a61`) with a median 38 yd gap (28), yet nearly every catch ends
-     36 yd off, at the disk's edge; chases turning back on themselves 140,
-     19 caught (124, 1 caught on `f1cd37a61`). 631_17 6:48.601: bouncing
-     along the east wall between y 3201 and 3228, between reserve puddles
-     at (4372.8, 3233.3) and (4388.7, 3184.3), caught at 7, 17 died. 631_10
-     8:00.054: pinned by armed bombs at (4388.1, 3215.0), legs alternating
-     (4392.55, 3214.35) and (4391.95, 3204.77), caught at 7, 13 died. Cause:
-     `GetPpKiteLeg`'s strict pass takes any clear leg, so a puddle ahead
-     turns the kiter back into the cloud's path. Fix (`PutricideKite.cpp`):
-     forward clear legs (within 90 degrees of the last, away cosine above
-     -0.2), then forward through puddles to a clear end (`puddle`), then
-     any clear (`back`), then cross; the last direction dropped once the bot
-     is no cloud's victim (`Scan`, `PutricideTick.cpp`).
-   - Mid-cast start. 13 of 64 caught kiters were preparing a cast as the
-     bloat landed; kites started a median 0.6-0.9 s late against 0.22 s.
-     631_24 6:03.469 Starfire, 2.04 s, moved 0 yd, 6 died; 631_2 5:36.899
-     Arcane Blast, 1.39 s. Fix: `WakeDuties` (`PutricideTick.cpp`)
-     interrupts a cloud victim's preparing cast (`WakeFromCast`,
-     `PutricideCommon.cpp`).
-   - Nitro on a refused walk, 17 pulls: the kite pressed Nitro, then its
-     combat-priority walk was refused behind the bot's own forced dodge of a
-     re-picking cloud (631_10 1:28.983; 631_31 1:44.616, 2:46.640). Fix
-     (`PutricideActions.cpp`): the kite walks forced and presses Nitro once
-     the walk is accepted. Review: that forced leg outlives the bloat by up
-     to 1.4 s and held off the old kiter's own dodge of the re-picking cloud;
-     the dodge now takes it over.
-2. Divine Sacrifice, 33 pulls. `AdhesiveCastLeft` read the ooze's generic
-   slot, but the adhesive is a channel (AttributesEx 4) and prepares in the
-   channel slot: no deal in 162 adhesive casts, so first eruptions at
-   0:41-0:47 went bare (631_1: cast 0:39.020, eruption 0:42.093, 25 of 25
-   within 15 yd). About 14 victim-path deals came 0.85 s before the eruption
-   with the paladin mid-cast. Fix (`PutricideCovers.cpp`): read the channel
-   slot while preparing; a dealt paladin whose preparing cast ends later
-   than 0.5 s before the eruption is woken.
-3. Feign Death, 10 of 39: rooted hunters preparing a cast. 631_18 Steady
-   Shot from 3:42.724 (root 3:42.368, eruption 3:44.325); 631_38 Revive Pet
-   (8.75 s) from 0:50.883, root 0:51.334, eruption 0:52.380; 631_5 a melee
-   hunter erupted on at once. Fix: `WakeDuties` wakes a rooted hunter with
-   Feign Death due, and a rooted mage or warlock with Blink or Demonic
-   Circle due (Blink 4 of 52). Review: only 631_18, 631_38 and 631_43 missed
-   it mid-cast. 631_31 2:49.444 was mid-Volley, a channel: `CanCastSpell`
-   refuses any spell during one, so neither the trigger nor the wake fires;
-   631_10 7:51.497 was a 65 ms root. The Blink misses are no cast either:
-   631_16 0:59.379, 631_49 0:48.517 and 631_55 0:50.731 cast on while
-   rooted, so Blink was never due by the bot's rule; `--guide` takes the
-   stackers' centre at the root, the bot after they start walking in.
-   Settle which is right before fixing either.
-4. Smallest puddle, 19: mostly the reader, a twin landing past
-   `PUDDLE_TWIN_MS` (1 s); now 5 s, tested. Real misses 631_42 3:12.9 and
-   631_44 2:39.7 (after a new driver's drink): the eat latch keeps an older
-   puddle once a newer pair lands. Left open.
+1. Kites, 47 pulls. All 76 catches ended past 34 yd off the centre, 48 of
+   them after 5+ legs turning back (33 of 401 uncaught chases; 31 of 64 on
+   `f6aff54e5`). 631_3 1:20.160 Icngai: east rim, y 3216-3233 ping-pong
+   between the reserve puddle at (4385.6, 3238.5) and a pair at (4386,
+   3210), caught at 6, 15 died. 631_4 2:53.103 Icncax: held 6 s at
+   (4369-4371, 3245) by the reserve puddle, caught at 6. 631_19 4:19.094
+   Icnyag: bombs at (4346.7, 3182.6) and (4349.3, 3178.7) on the south rim,
+   caught at 9 after 2.8 s, 23 died. 631_56 1:20.065 Icifab: reserve puddle
+   east, caught at 8, 23 died. Cause: `GetPpKiteLeg`'s `puddle` pass needs a
+   clear end within 10 yd, and bomb gas counted as hard; a grown puddle or a
+   pair spans more, so the planner fell to `back`, which flips each 3 yd
+   replan and pins the kiter. The simulation, slowed cloud: the old rule
+   catches 74 of 400 boxed chases (105 flip-heavy), a leg ending in a puddle
+   0, with about 0.45 s in puddles. Fix (`PutricideKite.cpp`): puddles and
+   bomb gas are soft, and a third forward pass `wade` takes a leg ending in
+   them before `back`. Unslowed chases (no abomination 53, under 45 energy
+   37) catch in about 5 s whatever the leg: not this fix. Reader:
+   `--chases` counts kite legs heading back per chase and lists those with
+   5+, tested.
+2. The gate, 31 of 40. Every hold ran to the 45 s cap: adds die 1-8 s
+   before the next cast, inside the fixed 10 s lead, so the gate went from
+   an add to the next experiment until the cap pushed with an add up. The
+   push needs 4-15 s (median 13.5) at the raid's add kill rate, so a 10 s
+   lead also pushed too late when he was far from 80%. Fix:
+   `TrackAddKills` (`PutricideTick.cpp`) takes the last add living 5 s+ as
+   its max health over its life; `PushLeadMs` (`PutricideTargets.cpp`)
+   leads by the time that rate needs to bring him to 80% or 35%, plus 1 s,
+   30 s at most, 10 s before any add died. Replayed on these traces, 6 of 46
+   holds push before the cap, each by estimate reaching 80% before the next add
+   (631_2, 631_4, 631_7, 631_11, 631_14, 631_19); the rest still meet the
+   cap, the add cycle leaving no window.
 
-**Not picked:** the gate, 31 of 37 (Fight model; 631_17: hold 1:13.7, push
-1:58.85, 80% at 2:06.8 with an ooze up), next round reads why adds live 20+
-s; table side 9, first puddles 9, green side 5, ride 1.
+**Not picked:** first puddles 11, table side 10, green side 9, the P3
+route 6, Feign Death 5, Blink 5, plague holders 5, ride 3, smallest puddle
+2; 25H's main tank dying at 1:00-1:10. Next round reads them worst first.
 
 **Shared code:** none.
 
-**Next window should show:** "Divine Sacrifice on eruptions" failing well
-under 33, first eruptions dealt during the adhesive cast; "Nitro on kites"
-passing every pull; `pp.kite` `puddle` legs and few `back`, catches above 2
-stacks toward `f1cd37a61`'s 6% (25N 15%, 25H 14% now), kites starting
-within 0.3 s even mid-cast; no Feign Death missed mid-cast (channels,
-instant roots and Blink stay open);
-"smallest puddle first" only on real misses. The enchant fix (decision 135)
-lands in the same window, so damage and timings shift too.
+**Next window should show:** `pp.kite` `wade` legs where `back` ones were,
+`--chases` chases turned back 5+ times well under 54 (25N) and 27 (25H),
+catches above 2 stacks under 52 of 282 and 24 of 195, Expunged Gas well
+under 433 on 25N, Slime Puddle deaths not rising; holds pushing before the
+45 s cap in some pulls and "no add at a transition" under 31 of 40;
+Divine Sacrifice and Nitro still passing every pull.
 
 **Questions:** none.

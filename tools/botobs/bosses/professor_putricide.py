@@ -7,7 +7,7 @@
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, duties, rides, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
-    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end
+    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite legs turned back
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
@@ -29,8 +29,10 @@ What the generic views miss here:
   the ooze and never note one. **`pp.stay` is per bot, the ooze whose victim it last stood on or was**,
   held where it stands until that ooze dies; `0` is a release.
 - **`pp.kite` is per bloated bot**, the branch of each leg: `away` (straight from the cloud), `wall`
-  (clamped to the kite disk's edge), `puddle` (on through a puddle), `back` (turning back, every leg on
-  clear), `cross` (through a hazard), `none`, `locked` (the walk was refused).
+  (clamped to the kite disk's edge), `puddle` (on through a puddle or a bomb's gas to clear ground), `wade`
+  (ending in one), `back` (turning back, every leg on clear), `cross` (through a hazard), `none`, `locked`
+  (the walk was refused). `--chases` counts a chase's accepted kite walks heading against the one before:
+  a kiter boxed at the wall between hazards turns back at tick rate and stands still.
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
   Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
   `slash <unit>`, `exit` (a riding tank leaving to pick him up), `none`. A damage dealer drives when no bot
@@ -141,7 +143,9 @@ TICK_MS = 2000
 BURST_MS = 300
 BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
-KITE_BRANCHES = ("away", "wall", "puddle", "back", "cross", "none", "locked")
+KITE_BRANCHES = ("away", "wall", "puddle", "wade", "back", "cross", "none", "locked")
+KITE_WALK = "icc putricide kite"
+TURNED_MANY = 5
 SWAP_KINDS = ("take", "share", "back", "pickup")
 PLAGUE_BRANCHES = ("hold", "clear", "pass", "stoned")
 SHARE_FLOOR = 25
@@ -507,16 +511,38 @@ def ride_rows(trace: Trace) -> list[dict]:
     return rides
 
 
+def kite_turns(walks: list[dict], rows, kiter: int, start: int, stop: int) -> int:
+    turns = 0
+    last = None
+    for rec in walks:
+        if rec["g"] != kiter or not start <= rec["t"] <= stop:
+            continue
+        here = rows(rec["t"]).get(kiter)
+        if here is None:
+            continue
+        dx, dy = rec["x"] - here[1], rec["y"] - here[2]
+        length = math.hypot(dx, dy)
+        if length < 0.1:
+            continue
+        heading = (dx / length, dy / length)
+        if last is not None and heading[0] * last[0] + heading[1] * last[1] < 0:
+            turns += 1
+        last = heading
+    return turns
+
+
 def chase_rows(trace: Trace) -> list[dict]:
     rows = rows_before(trace)
     spits = spit_rows(trace)
     catches = [burst for burst in burst_rows(trace) if burst["spell"] in EXPUNGED_GAS]
+    walks = [rec for rec in trace.of("move") if rec.get("by") == KITE_WALK and rec.get("ok")]
     chases = []
     for window in aura_windows(trace, GASEOUS_BLOAT):
         kiter, cloud, start, stop = window["victim"], window["source"], window["start"], window["stop"]
         seen = rows(start)
         held = bloat_at(trace, cloud, stop - 1)
         chase = {"start": start, "kiter": kiter, "secs": (stop - start) / 1000, "stacks": held[1] if held else 0,
+                 "turns": kite_turns(walks, rows, kiter, start, stop),
                  "gap": math.dist(seen[kiter][1:3], seen[cloud][1:3]) if kiter in seen and cloud in seen else None,
                  "spit": next((when - start for when, target, _ in spits
                                if target == cloud and start - SLOW_MS < when <= stop), None),
@@ -567,12 +593,17 @@ def show_chases(trace: Trace) -> None:
         gap = f"{chase['gap']:.1f} yd" if chase["gap"] is not None else "-"
         spit = f"spit {chase['spit'] / 1000:+.1f} s" if chase["spit"] is not None else "unslowed"
         energy = f"{chase['energy']:.0f}" if chase["energy"] is not None else "-"
-        print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  {chase_end(chase)}")
+        turned = f", turned back {chase['turns']}" if chase["turns"] else ""
+        print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  "
+              f"{chase_end(chase)}{turned}")
     slowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is not None]
     unslowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is None]
     reaches = [chase["reach"] for chase in chases if chase["reach"] is not None]
     reach = f"; gap at the catch median {statistics.median(reaches):.1f} yd" if reaches else ""
     print(f"\n  caught: {sum(unslowed)} of {len(unslowed)} unslowed, {sum(slowed)} of {len(slowed)} slowed{reach}")
+    boxed = [chase["end"] == "caught" for chase in chases if chase["turns"] >= TURNED_MANY]
+    if boxed:
+        print(f"  turned back {TURNED_MANY}+ times: {len(boxed)}, caught {sum(boxed)}")
 
 
 def health_cross(trace: Trace, pct: float) -> int | None:
@@ -1580,8 +1611,8 @@ SECTIONS = (
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
     ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast, cancelled or not", show_abom),
-    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end",
-     show_chases),
+    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite "
+               "legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
                    "and deaths", show_transition),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),

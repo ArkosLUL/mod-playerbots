@@ -273,6 +273,16 @@ class Chases(unittest.TestCase):
                          [(SHIV, "ran out", 10, -10000, None, 0), (ARKOS, "caught", 8, None, 48.0, 1)])
         self.assertEqual((rows[0]["gap"], rows[1]["gap"], rows[1]["reach"]), (None, 24.0, 9.5))
 
+    def test_kite_walks_heading_back_count_as_turns(self):
+        legs = [(150100, 4360.0, 1), (150300, 4350.0, 1), (150500, 4351.0, 0), (150700, 4362.0, 1),
+                (150900, 4366.0, 1)]
+        records = chased() + [{"t": when, "e": "move", "g": ARKOS, "k": "point", "x": x, "y": 3230.0, "z": 389.4,
+                               "tgt": 0, "ok": ok, "r": "" if ok else "wait", "by": "icc putricide kite",
+                               "pr": "forced"} for when, x, ok in legs]
+        rows = pp.chase_rows(load(with_energy(records, 149000, 48.0)))
+        self.assertEqual([row["turns"] for row in rows], [0, 2])
+        self.assertIn("1 died, turned back 2\n", printed(pp.show_chases, load(records)))
+
     def test_a_bloat_dropped_early_is_not_a_catch(self):
         records = [rec for rec in chased() if not (rec.get("e") == "dmg" and rec.get("sp") == 70701)]
         records = [rec for rec in records if rec.get("e") != "death"]

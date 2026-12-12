@@ -75,10 +75,10 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 - **Kite** (`pp.kite`): the bloated bot runs 10 yd legs, each planned 3 yd before the last ends so it
   never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
   clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg.
-  With no clear leg within 90 degrees of its last and 101 of straight away, it keeps on through a puddle
-  to a clear end (`puddle`), else turns back (`back`); it crosses gas, blasts and goo only with no leg
-  clear of them. It walks forced, taking over its own dodge, cuts a cast to move, and uses Nitro Boosts
-  once the walk is accepted.
+  With no clear leg within 90 degrees of its last and 101 of straight away, it keeps on through puddles
+  and bomb gas to a clear end (`puddle`), else to an end in them (`wade`), else turns back (`back`); it
+  crosses blasts and goo only with no leg clear of them. It walks forced, taking over its own dodge, cuts
+  a cast to move, and uses Nitro Boosts once the walk is accepted.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point, ignoring every
   hazard, as soon as the adhesive lands; 6 yd off it on the
@@ -132,8 +132,10 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   random moves are blocked; a bear stays a bear.
 - **Gate** (`pp.gate`): from his 82% in P1 and 37% in P2, not passive: `1` while an ooze or cloud lives,
   `2` while an Unstable Experiment cast (read off his current spell) is under 8.5 s old or the next is due
-  within 10 s, else `3`, push; `3` too 45 s after it opened. The next is due 30 s after his engage, else 35
-  s after the last cast, plus 24 s (49 on heroic) when a transition came after it.
+  within the push's lead, else `3`, push; `3` too 45 s after it opened. The lead is the time the raid
+  needs to bring him to 80% or 35% at the rate it killed the last add living 5 s or more (its health over
+  its life), plus 1 s, 30 s at most; 10 s until such an add dies. The next is due 30 s after his engage,
+  else 35 s after the last cast, plus 24 s (49 on heroic) when a transition came after it.
 - **Unbound Plague** (`pp.plague`, `pp.receiver`): a bot carrier keeps everyone 4.5 yd off, stepping clear
   when crowded. From its 6th tick a receiver is elected (a bot without Plague Sickness, bounce protection,
   the plague, a vehicle or an add on it, not his victim; healers and ranged, then melee, tanks; nearest);
@@ -211,10 +213,10 @@ navprobe's sight.
 | Heroic Unbound Plague: pass line by default, soulstones by setting | Video guide, Wowhead, WT: let the carrier die soulstoned, for a raid that struggles; a soulstone spends a warlock's 15 min stone cooldown | Soulstones always; Mutated Plague soulstones, whose death heals him like an expiry |
 | Casters and healers in one loose group 6.5-16 yd from the spot, hunters and overflow behind it at 22 | The user's choice; on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%; goo never picks within 16.3/17.5 yd of him; hunters can't shoot him from there; slots 4.5 yd apart for Unbound Plague's 3 yd jump | Rings round the spot at 12 and 22 yd (through `6fb528b18`); guides: ranged spread at range, dodging every goo |
 | The group toward the room's middle in P1-P2, turned only when the spot moves or slots crowd out, bombs counted armed | Video guide sheet; the spot leaves a bomb at once, its blast arms at 8 s | Behind him, where melee stand (through `6e62e1cd2`); the bombs' current reach, which walks the group onto them and off again |
-| Damage dealers hold off him from 82% and 37% while an add lives or an experiment lands or is due within 10 s, 45 s at most | Video guide: stop at about 82%, handle the add, never reach 80% with an ooze spawning; on `6e62e1cd2` each of the 3 newest pulls reaching 80% did so with a cloud up | Push through (through `6e62e1cd2`) |
+| Damage dealers hold off him from 82% and 37% while an add lives or an experiment lands or is due within the push's lead, 45 s at most | Video guide: stop at about 82%, handle the add, never reach 80% with an ooze spawning; on `6e62e1cd2` each of the 3 newest pulls reaching 80% did so with a cloud up. Adds (25N 2.1M) live a median 24-28 s, dying 1-8 s before the next cast, so on `f12edcb70` every hold ran to the 45 s cap; the push from 82% takes a median 13.5 s at the add kill rate, and he loses about 1.3% while held | Push through (through `6e62e1cd2`); a fixed 10 s lead (through `f12edcb70`) |
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
 | Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
-| A kite leg keeps on through a puddle before turning back | A puddle costs the kiter 5.4-6.8k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124) | Any clear leg first (through `f6aff54e5`) |
+| A kite leg keeps on through puddles and bomb gas, ending in them if it must, before turning back | A puddle costs the kiter 5.4-7.2k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124). On `f12edcb70`, crossing to a clear end only, every catch came at the rim, 48 of 76 after 5+ legs turning back (33 of 401 uncaught): a 10 yd leg can't clear a grown puddle, so a kiter boxed between puddles or bombs stood still; a simulation with the slow on catches 74 of 400 boxed chases, 0 wading | Any clear leg first (through `f6aff54e5`); through to a clear end only (through `f12edcb70`) |
 | Kiters, rooted victims and dealt paladins woken out of a preparing cast | On `f6aff54e5` 13 of 64 caught kiters were mid-cast as the bloat landed, kites starting a median 0.6-0.9 s late against 0.22 s; rooted hunters mid Steady Shot or Revive Pet missed Feign Death | Each finishes its cast first (through `f6aff54e5`) |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Stackers 1.5 yd off the victim toward his table | Video guide: the eruption then throws everyone the same way, toward the ranged; on `6e62e1cd2` stackers stood a median 74-114 degrees off that side | Within 3.5 yd on the stacker's own side (through `6e62e1cd2`) |
@@ -324,27 +326,31 @@ eruption deaths came at a median 42-57% (25N) and 44-52% (25H) health (28-34% an
 every pull, the first puddles at a wall 35 of 60 (2 on `f1cd37a61`). `f6aff54e5` (those kite changes
 backed out, every dodger clear of a re-picking cloud, covers dealt on the adhesive cast) killed nothing
 either, melee wearing Giant Slayer: 25N closest 34-36% per design, Expunged Gas 338 (11.3 a pull), 25H
-closest 79%, Eruption 228.
+closest 79%, Eruption 228. `f12edcb70` (Divine Sacrifice read off the adhesive's channel, Nitro Boosts
+once the kite walk is accepted, kite legs through puddles to a clear end, casts woken; melee wearing
+Berserking) killed nothing: 25N closest 12-32% per design, median 6:36, Expunged Gas 433 (14.4 a pull),
+his melee 191, Bloat 77, Eruption 72; 25H closest 76-78%, median 2:35, Expunged Gas 261, Eruption 216,
+Transformation 143, Bloat 118, Slime Puddle 61. Divine Sacrifice and Nitro Boosts pass every pull.
 
-**Open**, ranked by pulls missed on `f6aff54e5`:
+**Open**, ranked by pulls missed on `f12edcb70`:
 
-1. Kites: 48 of 60 pulls had a chase caught above 2 stacks (25N 42 of 280 chases, 25H 22 of 158; 11 of
-   178 and 31 of 199 on `f1cd37a61`), most ending at the disk's edge. On `f1cd37a61` 26 of 25H's 31 had
-   no spit on the cloud, the abomination at 0-41 energy, all at 2:34-3:36 in the heroic transition's
-   experiments. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
-2. Eruptions bare while a paladin bot within 26 yd had Divine Sacrifice ready: 33 of 60 pulls, the
-   adhesive-cast deal never firing. 25H Eruption deaths 205-254 a window.
-3. The gate: an add is up at 80% or 35% in 31 of the 37 pulls reaching one (48 of 60 on `f1cd37a61`).
-   Adds live 20-35 s from 7.6 s after the experiment cast, so the next experiment's 10 s hold starts
-   before the add dies and holds run to the 45 s cap; the push from 82% takes about 8 s.
-4. Smallest puddle 19 pulls, 2 of them real: the eat latch keeps an older puddle after a newer pair
-   lands. Nitro Boosts off a kite 17, Feign Death 10 of 39, table side 9, the first puddles short of the
-   wall 9, green side 5, Blink 4 of 52.
-5. His melee (25N 363 on `f1cd37a61`): half the 25N wipes are the berserk, P3 tank deaths end the rest.
-6. Mutated Transformation (25H 143-161) and Gaseous Bloat: 25H kiters die to their own ticks.
-7. 25N hazards (Mutated Slime 37-42, Malleable Goo, Choking Gas); 25H Unbound Plague (25-31).
+1. Kites: 47 of 60 pulls had a chase caught above 2 stacks (25N 52 of 282 chases, 25H 24 of 195; 11 of
+   178 and 31 of 199 on `f1cd37a61`), every catch at the disk's edge, 48 of 76 after turning back 5+
+   times between puddles or bombs. Of the unspat chases 53 had no abomination (on 25H the main tank dies
+   at 1:00-1:10 and the driver gets off to pick him up), 37 one under 45 energy. A catch at 6 stacks
+   kills about 7 on 25N, at 7 about 13.
+2. The gate: an add is up at 80% or 35% in 31 of the 40 pulls reaching one (48 of 60 on `f1cd37a61`).
+3. The first puddles short of the wall 11, table side 10 (25H 8), green side 9, the P3 route in all 6
+   pulls reaching P3 (from 30, few moves counterclockwise).
+4. Feign Death 5 of 38, Blink 5 of 55, Mutated Plague holdings ending in a death 5 of 6, the first ride
+   late (0:32-0:46) 3, smallest puddle 2.
+5. His melee (25N 191 on `f12edcb70`, 363 on `f1cd37a61`): half the 25N wipes are the berserk, P3 tank
+   deaths end the rest.
+6. Mutated Transformation (25H 143-161) and Gaseous Bloat (25H 118): 25H kiters die to their own ticks.
+7. 25N hazards (Malleable Goo 37, Mutated Slime 26-42, Choking Gas); 25H Slime Puddle 61, Unbound Plague
+   (22-31).
 8. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
-   adhesive lands (`6e62e1cd2`).
+   adhesive lands (`6e62e1cd2`); 25H Eruption 205-254 a window.
 
 ## What a trace answers
 
@@ -359,7 +365,7 @@ closest 79%, Eruption 228.
 | `pp.slot` | per bot | 1-19 the group, nearest its anchor first; 20-26 the back row; `0` released |
 | `pp.stack` | per bot | The rooted victim it stands on, `none` |
 | `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies; `0` released |
-| `pp.kite` | kiter | Leg branch `away`, `wall`, `puddle`, `back`, `cross`; `none`, `locked` |
+| `pp.kite` | kiter | Leg branch `away`, `wall`, `puddle`, `wade`, `back`, `cross`; `none`, `locked` |
 | `pp.driver` | raid | The driver's guid, `0` none |
 | `pp.abom` | driver | `drink`, `spit <unit>`, `eat <puddle>`, `draw <puddle>` (the reserve), `slash <unit>`, `exit`, `none` |
 | `pp.swap` | per tank, sharer, guard | `take`, `share`, `back`, `pickup`, `none` |
@@ -390,7 +396,7 @@ the share staying),
 duty switches with exits, each ride's span, peak and last energy and end, an
 exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
 marked), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the abomination's energy,
-caught, kiter dead, ran out or dropped; the gap at the catch), `--transition` (his 85%, 80% and
+caught, kiter dead, ran out or dropped; the gap at the catch; kite legs turning back), `--transition` (his 85%, 80% and
 resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
 ooze spits before 80%, the chases and deaths of the transition's first 50 s), `--plague` (Mutated Plague
 peaks, swap elections, each sharer's model range, braked bots, heroic carriers and their branches,
@@ -413,12 +419,12 @@ eruptions on hunters with no Feign Death in the 30 s before, rooted mage bots ov
 stackers' centre with no Blink in the 15 s before or during the root, heroic receivers' roles, soulstoned
 carriers that still passed), `--cheats`.
 
-Next pull (after `f6aff54e5`): `--guide` passing every line the pull reaches; against `f6aff54e5`: every
-Nitro Boosts use on a kite, chases caught above 2 stacks back to `f1cd37a61`'s or fewer with few `back`
-legs, none right after a re-pick within 15 yd of a raid member, kites starting within 0.3 s of the bloat
-even mid-cast, Expunged Gas under 5 a 25N pull and 25N clean kills back near 8; bare eruptions with Divine
-Sacrifice ready in well under 33 of 60 pulls, an ooze's first eruption dealt during its adhesive cast;
-no Feign Death missed mid-cast; the first puddles 24+ yd off the middle in all but a few pulls. Kept from
+Next pull (after `f12edcb70`): `--guide` passing every line the pull reaches; against `f12edcb70`:
+`wade` legs where `back` ones were, `--chases` chases turning back 5+ times well under 81 and catches
+above 2 stacks back to `f1cd37a61`'s or fewer, Expunged Gas under 5 a 25N pull and 25N clean kills back
+near 8; holds at 82% and 37% ending in a push before the 45 s cap and fewer adds up at 80% or 35%; every
+Nitro Boosts use on a kite, no eruption bare with Divine Sacrifice ready, no catch right after a re-pick
+within 15 yd of a raid member; the first puddles 24+ yd off the middle in all but a few pulls. Kept from
 `f1cd37a61`'s list: his first P3 swing 60+ yd from his table and the route from 30, a P3 cover from 3
 stacks, no Mutated Plague holding ending in a death, pets on most erupting oozes; `--reach` stackers hit
 at 70% or more; `--healers` healers past heal distance of the player he hits under 5% (25N) and 3% (25H);

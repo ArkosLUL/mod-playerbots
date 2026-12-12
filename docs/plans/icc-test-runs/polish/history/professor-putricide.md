@@ -912,3 +912,94 @@ to 0 with the median 3:23 to 2:37; the kite changes regressed every
 composition and are backed out; wall drag and pets hold.
 
 **Questions:** none.
+
+## Round 12 (build `f6aff54e5`)
+
+**Read:** window reports `w147-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls of `f6aff54e5`,
+`--chases` over the 60 of `f1cd37a61`; snapshot, move, cast and note rows
+round each catch, bare eruption and Feign Death miss.
+
+**Deaths by mechanic:** see Status. 25N: Expunged Gas in 26 of 30 pulls,
+a catch at 7 stacks killing 13-17; 25H wipes in P1 at 79-83%.
+
+**Stop rules:** 0 of 10 clean everywhere. Kites are picked again under the
+waiver round 9 recorded, for causes no earlier round touched.
+
+**Verdict on round 11** (see Fixes): 25N A/B/C closest 9.7/60/43% to
+36/34/36%, median 4:41 to 6:18, 0 clean; 25H 0, closest 78-79% to 79%.
+Re-pick dodge holds (1 catch from within 15 yd); first puddles hold but 25H
+C (5); Nitro mostly; the cast cover never fired.
+
+**Picked, worst first:**
+
+1. Kites, 48 pulls.
+   - Rim bounce. Kiters started a median 25 yd off the centre (12 on
+     `f1cd37a61`) with a median 38 yd gap (28), yet nearly every catch ends
+     36 yd off, at the disk's edge; chases turning back on themselves 140,
+     19 caught (124, 1 caught on `f1cd37a61`). 631_17 6:48.601: bouncing
+     along the east wall between y 3201 and 3228, between reserve puddles
+     at (4372.8, 3233.3) and (4388.7, 3184.3), caught at 7, 17 died. 631_10
+     8:00.054: pinned by armed bombs at (4388.1, 3215.0), legs alternating
+     (4392.55, 3214.35) and (4391.95, 3204.77), caught at 7, 13 died. Cause:
+     `GetPpKiteLeg`'s strict pass takes any clear leg, so a puddle ahead
+     turns the kiter back into the cloud's path. Fix (`PutricideKite.cpp`):
+     forward clear legs (within 90 degrees of the last, away cosine above
+     -0.2), then forward through puddles to a clear end (`puddle`), then
+     any clear (`back`), then cross; the last direction dropped once the bot
+     is no cloud's victim (`Scan`, `PutricideTick.cpp`).
+   - Mid-cast start. 13 of 64 caught kiters were preparing a cast as the
+     bloat landed; kites started a median 0.6-0.9 s late against 0.22 s.
+     631_24 6:03.469 Starfire, 2.04 s, moved 0 yd, 6 died; 631_2 5:36.899
+     Arcane Blast, 1.39 s. Fix: `WakeDuties` (`PutricideTick.cpp`)
+     interrupts a cloud victim's preparing cast (`WakeFromCast`,
+     `PutricideCommon.cpp`).
+   - Nitro on a refused walk, 17 pulls: the kite pressed Nitro, then its
+     combat-priority walk was refused behind the bot's own forced dodge of a
+     re-picking cloud (631_10 1:28.983; 631_31 1:44.616, 2:46.640). Fix
+     (`PutricideActions.cpp`): the kite walks forced and presses Nitro once
+     the walk is accepted. Review: that forced leg outlives the bloat by up
+     to 1.4 s and held off the old kiter's own dodge of the re-picking cloud;
+     the dodge now takes it over.
+2. Divine Sacrifice, 33 pulls. `AdhesiveCastLeft` read the ooze's generic
+   slot, but the adhesive is a channel (AttributesEx 4) and prepares in the
+   channel slot: no deal in 162 adhesive casts, so first eruptions at
+   0:41-0:47 went bare (631_1: cast 0:39.020, eruption 0:42.093, 25 of 25
+   within 15 yd). About 14 victim-path deals came 0.85 s before the eruption
+   with the paladin mid-cast. Fix (`PutricideCovers.cpp`): read the channel
+   slot while preparing; a dealt paladin whose preparing cast ends later
+   than 0.5 s before the eruption is woken.
+3. Feign Death, 10 of 39: rooted hunters preparing a cast. 631_18 Steady
+   Shot from 3:42.724 (root 3:42.368, eruption 3:44.325); 631_38 Revive Pet
+   (8.75 s) from 0:50.883, root 0:51.334, eruption 0:52.380; 631_5 a melee
+   hunter erupted on at once. Fix: `WakeDuties` wakes a rooted hunter with
+   Feign Death due, and a rooted mage or warlock with Blink or Demonic
+   Circle due (Blink 4 of 52). Review: only 631_18, 631_38 and 631_43 missed
+   it mid-cast. 631_31 2:49.444 was mid-Volley, a channel: `CanCastSpell`
+   refuses any spell during one, so neither the trigger nor the wake fires;
+   631_10 7:51.497 was a 65 ms root. The Blink misses are no cast either:
+   631_16 0:59.379, 631_49 0:48.517 and 631_55 0:50.731 cast on while
+   rooted, so Blink was never due by the bot's rule; `--guide` takes the
+   stackers' centre at the root, the bot after they start walking in.
+   Settle which is right before fixing either.
+4. Smallest puddle, 19: mostly the reader, a twin landing past
+   `PUDDLE_TWIN_MS` (1 s); now 5 s, tested. Real misses 631_42 3:12.9 and
+   631_44 2:39.7 (after a new driver's drink): the eat latch keeps an older
+   puddle once a newer pair lands. Left open.
+
+**Not picked:** the gate, 31 of 37 (Fight model; 631_17: hold 1:13.7, push
+1:58.85, 80% at 2:06.8 with an ooze up), next round reads why adds live 20+
+s; table side 9, first puddles 9, green side 5, ride 1.
+
+**Shared code:** none.
+
+**Next window should show:** "Divine Sacrifice on eruptions" failing well
+under 33, first eruptions dealt during the adhesive cast; "Nitro on kites"
+passing every pull; `pp.kite` `puddle` legs and few `back`, catches above 2
+stacks toward `f1cd37a61`'s 6% (25N 15%, 25H 14% now), kites starting
+within 0.3 s even mid-cast; no Feign Death missed mid-cast (channels,
+instant roots and Blink stay open);
+"smallest puddle first" only on real misses. The enchant fix (decision 135)
+lands in the same window, so damage and timings shift too.
+
+**Questions:** none.
