@@ -7,6 +7,7 @@
 #include "PutricideState.h"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -136,6 +137,9 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.clouds.push_back(add);
     }
 
+    for (auto dir = st.kiteDir.begin(); dir != st.kiteDir.end();)
+        dir = IsVictimOf(st.clouds, dir->first) ? std::next(dir) : st.kiteDir.erase(dir);
+
     for (Creature* puddle : IccGetCreaturesByEntries(boss, {NPC_PP_PUDDLE}, SCAN_RANGE))
         st.puddles.push_back(
             {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale()});
@@ -178,6 +182,22 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.abomination = abo->GetGUID();
 }
 
+void WakeDuties(PpState const& st, std::vector<Player*> const& members)
+{
+    for (Player* member : members)
+    {
+        ObjectGuid const guid = member->GetGUID();
+        bool const kiter = IsVictimOf(st.clouds, guid);
+        if (!IsDutyBot(member) || (!kiter && !IsVictimOf(st.oozes, guid)))
+            continue;
+
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        Position toward;
+        if (memberAI && (kiter || GetPpFeignSpell(memberAI) || GetPpVictimBlink(memberAI, toward)))
+            WakeFromCast(member, 0);
+    }
+}
+
 void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
 {
     if (st.dutiesRan && getMSTimeDiff(st.dutyMs, now) < DUTY_REFRESH_MS)
@@ -200,6 +220,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateReceivers(st, boss, members);
     UpdateCovers(st, boss, members);
     UpdateRings(st, boss);
+    WakeDuties(st, members);
 }
 
 void NoteDuties(PpState const& st, PlayerbotAI* botAI)

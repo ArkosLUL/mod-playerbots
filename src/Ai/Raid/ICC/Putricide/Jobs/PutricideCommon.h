@@ -99,6 +99,7 @@ float MeleeRange(Creature* boss);
 Creature* PutricideUnit(Player* bot);
 Creature* RiddenAbomination(Player* bot);
 bool IsTauntDps(Player* member);
+bool WakeFromCast(Player* member, int32 dueMs);
 
 uint8 IccPutricidePhase(Player* bot, Unit* boss);
 

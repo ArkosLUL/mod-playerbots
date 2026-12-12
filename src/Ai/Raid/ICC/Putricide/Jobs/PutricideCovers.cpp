@@ -31,6 +31,7 @@ constexpr float GUARDIAN_REACH = 26.0f;
 constexpr float INSTANT_ERUPTION_REACH = 15.0f;
 constexpr uint32 INSTANT_ERUPTION_SHARE = 3;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr int32 COVER_CAST_SLACK_MS = 500;
 constexpr uint8 P3_COVER_STACKS = 3;
 constexpr uint8 P3_TURN = 4;
 
@@ -118,12 +119,14 @@ struct Eruption
     ObjectGuid ooze;
     ObjectGuid victim;
     Unit* anchor = nullptr;
+    float eta = 0.0f;
 };
 
 float AdhesiveCastLeft(Creature* ooze)
 {
-    Spell* cast = ooze->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!cast || cast->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, ooze))
+    Spell* cast = ooze->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    if (!cast || cast->getState() != SPELL_STATE_PREPARING ||
+        cast->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, ooze))
         return -1.0f;
 
     return std::max(0, cast->GetCastTimeRemaining()) / 1000.0f;
@@ -185,10 +188,17 @@ Eruption NextEruption(PpState const& st, Creature* boss, std::vector<Player*> co
         next.ooze = add.guid;
         next.victim = add.victim;
         next.anchor = anchor;
+        next.eta = eta;
         soonest = eta;
     }
 
     return next;
+}
+
+void WakeDealt(Player* member, Eruption const& next)
+{
+    if (next.anchor)
+        WakeFromCast(member, static_cast<int32>(next.eta * 1000.0f) - COVER_CAST_SLACK_MS);
 }
 }
 
@@ -236,7 +246,10 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
     for (RaidCover kind : kinds)
     {
         if (holder && held == kind && st.coverOoze == forOoze && st.coverVictim == forVictim && usable(holder, kind))
+        {
+            WakeDealt(holder, next);
             return;
+        }
 
         Player* pick = nullptr;
         for (Player* member : members)
@@ -255,6 +268,7 @@ void UpdateCovers(PpState& st, Creature* boss, std::vector<Player*> const& membe
             st.cover.Set(pick->GetGUID(), kind);
             st.coverOoze = forOoze;
             st.coverVictim = forVictim;
+            WakeDealt(pick, next);
             return;
         }
     }

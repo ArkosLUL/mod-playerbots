@@ -253,13 +253,13 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
-    EncounterHelpers::UseNitroBoosts(bot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true))
+    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true))
     {
         NoteDerived(bot, "pp.kite", "locked");
         return false;
     }
 
+    EncounterHelpers::UseNitroBoosts(bot);
     CommitPpKiteLeg(botAI, spot);
     NoteDerived(bot, "pp.kite", branch);
     return true;

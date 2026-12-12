@@ -74,8 +74,11 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   let go while anyone but a bot tank holds him more than 15 yd off the spot, and hold again within 10.
 - **Kite** (`pp.kite`): the bloated bot runs 10 yd legs, each planned 3 yd before the last ends so it
   never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
-  clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg. It
-  cuts a cast to move and uses Nitro Boosts.
+  clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg.
+  With no clear leg within 90 degrees of its last and 101 of straight away, it keeps on through a puddle
+  to a clear end (`puddle`), else turns back (`back`); it crosses gas, blasts and goo only with no leg
+  clear of them. It walks forced, taking over its own dodge, cuts a cast to move, and uses Nitro Boosts
+  once the walk is accepted.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point, ignoring every
   hazard, as soon as the adhesive lands; 6 yd off it on the
@@ -143,8 +146,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   (`stoned`) until the plague ends or kills it, then resurrects. Without a stone the pass line runs.
 - **Covers** (`pp.cover`, `icc putricide cover` above the tank defensives): one paladin bot dealt at a
   time, until its spell goes on cooldown. Divine Sacrifice for an ooze due at its living victim within 3 s
-  (its distance over its own speed), or casting its adhesive with a third of the living raid within 15 yd
-  of it (due as the cast ends, as its first eruption follows the landing by about 0.4 s), unless a running
+  (its distance over its own speed), or casting its adhesive (a channel, in the ooze's channel slot) with
+  a third of the living raid within 15 yd of it (due as the cast ends, as its first eruption follows the
+  landing by about 0.4 s), unless a running
   Divine Guardian lasts 1 s past that (the eruption's search; Aura Mastery doesn't count, the Nature and
   Shadow eruption meets the lower resistance): the nearest paladin within 26 yd of the victim, else the
   casting ooze, with Divine Guardian and 50% health. In P3 from 3 Mutated Plague
@@ -166,6 +170,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 - **Blink** (`icc putricide victim blink`, emergency): a mage bot rooted by an ooze blinks toward its
   stackers' centre once that is over 20 yd off, a warlock bot to its Demonic Circle once that is 10+ yd
   nearer it; never onto a hazard.
+- **Wake**: a preparing cast runs no triggers ([pitfalls](../../engine/pitfalls.md)), so the shared
+  tick interrupts the cast of a kiter, of a rooted victim with Feign Death or Blink due, and of a
+  paladin dealt a cover whose cast ends later than 0.5 s before the eruption.
 - **Walks**: a stack, plague or kite walk takes over any walk the bot is still booked on at its own
   priority, the stand's walk back included; the stand waits out every other walk.
 - **Targets** (`pp.target`): the holder stays on him unless he is passive; others take a player's skull,
@@ -192,10 +199,10 @@ navprobe's sight.
 | P1-P2 on wall spot 18, 31 yd east, back once clear; moved only when a puddle or bomb fouls it, along the wall | Video guide sheet: tanked at the green tank on the right; Wowhead: under the green tank, dragged along the walls so puddles grow into them; script: puddles land on random players, bombs within 6 yd of him | The centre (through `6e62e1cd2`); 16 yd east, moving over the room (through `f1cd37a61`) |
 | P3 waits on wall spot 30, opposite his table, the last tank there, then counterclockwise round the 16 yd ring from 16, the group outward | Wowhead: the P3 tank stands far from the table, his walk delays the stack his melee applies; video guide sheet: counterclockwise along the edge; the group moving with him leaves P3's puddles behind | Start on 13, top left (through `f1cd37a61`: 19 of 24 25N P3 routes failed); the nearest clear spot (through `6e62e1cd2`) |
 | Divine Sacrifice before each eruption, P3 Divine Sacrifice and Aura Mastery 3:1 from 3 stacks, in Putricide's code alone | Video guide and sheet; the shared raid cover counts every member as hit, an eruption hits only its stack | The holy paladin's generic low-group trigger, both at once (through `f1cd37a61`) |
-| An eruption's cover dealt on the adhesive cast when a third of the raid stands on the ooze | With the raid on the ooze's spawn its first eruption follows the landing by about 0.4 s: on `f094c7a60` 28 of 58 25N eruptions bare with a ready paladin were never dealt | Dealt once the victim is known (through `f094c7a60`) |
+| An eruption's cover dealt on the adhesive cast when a third of the raid stands on the ooze | With the raid on the ooze's spawn its first eruption follows the landing by about 0.4 s: on `f094c7a60` 28 of 58 25N eruptions bare with a ready paladin were never dealt; read off the generic slot, `f6aff54e5` dealt none of 162 adhesive casts | Dealt once the victim is known (through `f094c7a60`) |
 | Mutated Plague holders healed first, a Putricide pick | Video guide sheet; the shared heal pick stays | No priority (through `f1cd37a61`) |
 | Pets, but the imp, on the chasing ooze | Video guide: pets share the eruption; script: the split counts every unit hit; the imp only chases to Firebolt range, and a victim-less pet takes the owner's target on every hit (`Spell.cpp:4008`) | Pets on the owner's target (through `f1cd37a61`) |
-| Nitro Boosts on every kite, on no other walk | One to three a fight (3 min), and a kite decides the raid's deaths: on `f1cd37a61` 3 of 147 25N kites with them were caught above 2 stacks, 8 of 31 without | Only with the cloud within 15 yd, plus stack walks of 15 yd or more (`f094c7a60`: 85 of 199 25N kiters on cooldown, 53 chases caught) |
+| Nitro Boosts on every kite, once its walk is accepted, on no other walk | One to three a fight (3 min), and a kite decides the raid's deaths: on `f1cd37a61` 3 of 147 25N kites with them were caught above 2 stacks, 8 of 31 without; on `f6aff54e5` 17 pulls burnt one on a kite walk refused behind the kiter's own dodge | Only with the cloud within 15 yd, plus stack walks of 15 yd or more (`f094c7a60`: 85 of 199 25N kiters on cooldown, 53 chases caught) |
 | Kite legs ignore him | Turning off his melee range at the wall turned kiters back into the cloud: on `f094c7a60` 24 25N chases with him within 12 yd, 14 caught | His melee range as a kite hazard (`f094c7a60`) |
 | Every dodger keeps 15 yd off a re-picking cloud | The re-pick takes a random player, and a near one is caught within seconds: on `f094c7a60` 27 25N re-picks and 6 spawns took a player within 15 yd of the cloud, 631_155 killing 22 | Melee only (through `f094c7a60`) |
 | The holder's stand re-aimed from him until he is within 10 yd of the spot | Set once on the line from his table, it stopped him 14 yd short of spot 20 as he came up from the south behind the main tank (`f094c7a60`) | Set once per spot change |
@@ -206,6 +213,8 @@ navprobe's sight.
 | Damage dealers hold off him from 82% and 37% while an add lives or an experiment lands or is due within 10 s, 45 s at most | Video guide: stop at about 82%, handle the add, never reach 80% with an ooze spawning; on `6e62e1cd2` each of the 3 newest pulls reaching 80% did so with a cloud up | Push through (through `6e62e1cd2`) |
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
 | Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
+| A kite leg keeps on through a puddle before turning back | A puddle costs the kiter 5.4-6.8k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124) | Any clear leg first (through `f6aff54e5`) |
+| Kiters, rooted victims and dealt paladins woken out of a preparing cast | On `f6aff54e5` 13 of 64 caught kiters were mid-cast as the bloat landed, kites starting a median 0.6-0.9 s late against 0.22 s; rooted hunters mid Steady Shot or Revive Pet missed Feign Death | Each finishes its cast first (through `f6aff54e5`) |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Stackers 1.5 yd off the victim toward his table | Video guide: the eruption then throws everyone the same way, toward the ranged; on `6e62e1cd2` stackers stood a median 74-114 degrees off that side | Within 3.5 yd on the stacker's own side (through `6e62e1cd2`) |
 | A rooted hunter feigns death with the ooze within 12 yd | Video guide; the ooze AI re-picks off a feigning victim (`npc_putricide_oozeAI::UpdateAI`), 30 s cooldown against its 35-40 s | Stay rooted |
@@ -311,23 +320,29 @@ much a second as standing. On `b377e9b0b`, up to the first death, the raid hit t
 eruption deaths came at a median 42-57% (25N) and 44-52% (25H) health (28-34% and 39-43% on `a0320f695`).
 `f094c7a60` (covers, wall tanking, a Nitro budget and him as a kite hazard) killed nothing: 25N Expunged Gas
 553 (18.4 a pull), 25H never past 80%; its kite changes are backed out. Its wall drag and pets pass nearly
-every pull, the first puddles at a wall 35 of 60 (2 on `f1cd37a61`).
+every pull, the first puddles at a wall 35 of 60 (2 on `f1cd37a61`). `f6aff54e5` (those kite changes
+backed out, every dodger clear of a re-picking cloud, covers dealt on the adhesive cast) killed nothing
+either, melee wearing Giant Slayer: 25N closest 34-36% per design, Expunged Gas 338 (11.3 a pull), 25H
+closest 79%, Eruption 228.
 
-**Open**, ranked by pulls missed:
+**Open**, ranked by pulls missed on `f6aff54e5`:
 
-1. Kites: on `f1cd37a61` 10 25N and 20 25H pulls had a chase caught above 2 stacks (11 of 178 and 31 of
-   199 chases). 26 of 25H's 31 had no spit on the cloud, the abomination at 0-41 energy, all at 2:34-3:36
-   in the heroic transition's experiments. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
-2. Eruptions bare while a paladin bot within 26 yd had Divine Sacrifice ready: 28 of 60 pulls
-   (`f094c7a60`). 25H Eruption deaths 205-254 a window.
-3. The gate: an add is up at 80% or 35% in 23 of the 30 `f094c7a60` pulls reaching one (48 of 60 on
-   `f1cd37a61`).
-4. The first puddles short of the wall: 25 of 60 (`f094c7a60`).
-5. Green side 12, stack side 11, smallest puddle 9, Feign Death 6 of 28, Blink 5 of 53 pulls (`f094c7a60`).
-6. His melee (25N 363 on `f1cd37a61`): half the 25N wipes are the berserk, P3 tank deaths end the rest.
-7. Mutated Transformation (25H 143-161) and Gaseous Bloat: 25H kiters die to their own ticks.
-8. 25N hazards (Mutated Slime 37-42, Malleable Goo, Choking Gas); 25H Unbound Plague (25-31).
-9. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
+1. Kites: 48 of 60 pulls had a chase caught above 2 stacks (25N 42 of 280 chases, 25H 22 of 158; 11 of
+   178 and 31 of 199 on `f1cd37a61`), most ending at the disk's edge. On `f1cd37a61` 26 of 25H's 31 had
+   no spit on the cloud, the abomination at 0-41 energy, all at 2:34-3:36 in the heroic transition's
+   experiments. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
+2. Eruptions bare while a paladin bot within 26 yd had Divine Sacrifice ready: 33 of 60 pulls, the
+   adhesive-cast deal never firing. 25H Eruption deaths 205-254 a window.
+3. The gate: an add is up at 80% or 35% in 31 of the 37 pulls reaching one (48 of 60 on `f1cd37a61`).
+   Adds live 20-35 s from 7.6 s after the experiment cast, so the next experiment's 10 s hold starts
+   before the add dies and holds run to the 45 s cap; the push from 82% takes about 8 s.
+4. Smallest puddle 19 pulls, 2 of them real: the eat latch keeps an older puddle after a newer pair
+   lands. Nitro Boosts off a kite 17, Feign Death 10 of 39, table side 9, the first puddles short of the
+   wall 9, green side 5, Blink 4 of 52.
+5. His melee (25N 363 on `f1cd37a61`): half the 25N wipes are the berserk, P3 tank deaths end the rest.
+6. Mutated Transformation (25H 143-161) and Gaseous Bloat: 25H kiters die to their own ticks.
+7. 25N hazards (Mutated Slime 37-42, Malleable Goo, Choking Gas); 25H Unbound Plague (25-31).
+8. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
    adhesive lands (`6e62e1cd2`).
 
 ## What a trace answers
@@ -343,7 +358,7 @@ every pull, the first puddles at a wall 35 of 60 (2 on `f1cd37a61`).
 | `pp.slot` | per bot | 1-19 the group, nearest its anchor first; 20-26 the back row; `0` released |
 | `pp.stack` | per bot | The rooted victim it stands on, `none` |
 | `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies; `0` released |
-| `pp.kite` | kiter | Leg branch `away`, `wall`, `cross`; `none`, `locked` |
+| `pp.kite` | kiter | Leg branch `away`, `wall`, `puddle`, `back`, `cross`; `none`, `locked` |
 | `pp.driver` | raid | The driver's guid, `0` none |
 | `pp.abom` | driver | `drink`, `spit <unit>`, `eat <puddle>`, `draw <puddle>` (the reserve), `slash <unit>`, `exit`, `none` |
 | `pp.swap` | per tank, sharer, guard | `take`, `share`, `back`, `pickup`, `none` |
@@ -384,8 +399,8 @@ distance to the victim as the adhesive landed, and how many the eruption hit), `
 bearing, slots' hold, slots), `--guide` (one line per video guide tactic, pass or FAIL against its rule:
 adds or his own (untriggered) experiment cast at 80% and 35% with `pp.gate`'s hold time, the first ride by
 30 s and its share up to P3 or the first pickup exit with spits by add, chases caught above 2 stacks with
-their deaths, the first puddles' distance to the middle with reserve
-draws, eats on the newest puddle, stackers' bearing off the table side before each eruption, his share of
+their deaths, the first puddles' distance to the middle with reserve draws, eats on the newest puddle
+or its pair's twin up to 5 s older, stackers' bearing off the table side before each eruption, his share of
 P1-P2 8+ yd east and the ranged's distance to the middle, his share of P1-P2 24+ yd off the middle, his
 distance to his table at his first P3 swing, the P3 route from 30, eruptions under Divine Guardian and
 those bare while a Divine Guardian paladin bot within 26 yd of the victim, at 50% health or more and not
@@ -397,11 +412,12 @@ eruptions on hunters with no Feign Death in the 30 s before, rooted mage bots ov
 stackers' centre with no Blink in the 15 s before or during the root, heroic receivers' roles, soulstoned
 carriers that still passed), `--cheats`.
 
-Next pull (after `f094c7a60`): `--guide` passing every line the pull reaches; against `f094c7a60`: every
-Nitro Boosts use on a kite, chases caught above 2 stacks back to `f1cd37a61`'s or fewer, none right after
-a re-pick within 15 yd of a raid member, Expunged Gas under 5 a 25N pull and 25N clean kills back near 8;
-bare eruptions with Divine Sacrifice ready in well under 28 of 60 pulls, an ooze's first eruption covered;
-the first puddles 24+ yd off the middle in all but a few pulls. Kept from `f1cd37a61`'s list: his first P3
+Next pull (after `f6aff54e5`): `--guide` passing every line the pull reaches; against `f6aff54e5`: every
+Nitro Boosts use on a kite, chases caught above 2 stacks back to `f1cd37a61`'s or fewer with few `back`
+legs, none right after a re-pick within 15 yd of a raid member, kites starting within 0.3 s of the bloat
+even mid-cast, Expunged Gas under 5 a 25N pull and 25N clean kills back near 8; bare eruptions with Divine
+Sacrifice ready in well under 33 of 60 pulls, an ooze's first eruption dealt during its adhesive cast;
+Feign Death missed only on an instant eruption; the first puddles 24+ yd off the middle in all but a few pulls. Kept from `f1cd37a61`'s list: his first P3
 swing 60+ yd from his table and the route from 30, a P3 cover from 3 stacks, no Mutated Plague holding
 ending in a death, pets on most erupting oozes; `--reach` stackers hit at 70% or more; `--healers` healers
 past heal distance of the player he hits under 5% (25N) and 3% (25H); 25N no sharer dying, no holder above

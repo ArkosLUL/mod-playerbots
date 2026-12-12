@@ -107,6 +107,8 @@ def pull(boss: str = "professor-putricide", diff: int = 3) -> list[dict]:
         note(70100, SHIV, "pp.kite", "away"),
         note(72000, SHIV, "pp.kite", "wall"),
         note(73000, SHIV, "pp.kite", "away"),
+        note(74000, SHIV, "pp.kite", "puddle"),
+        note(75000, SHIV, "pp.kite", "back"),
         aura(90000, SHIV, 72455, CLOUD, removed=1),
         aura(150000, ARKOS, 72455, CLOUD, stacks=10),
         aura(152000, ARKOS, 72455, CLOUD, stacks=9),
@@ -224,7 +226,7 @@ class Adds(unittest.TestCase):
             "     0:30.000   0:06.000  Arcane  stack 2\n"
             "\n"
             "  2 Gaseous Bloat(s); legs counts the pp.kite branch switches inside each\n"
-            "     1:10.000   0:20.000  Shiv  away 2, wall 1\n"
+            "     1:10.000   0:20.000  Shiv  away 2, wall 1, puddle 1, back 1\n"
             "     2:30.000   0:05.000  Arkos human  died  -\n"))
 
 
@@ -750,10 +752,15 @@ class Guide(unittest.TestCase):
 
     def test_eat_on_the_older_puddle_fails(self):
         self.assertEqual(pp.guide_eat_order(load(guided())),
+                         ("pass", "1 of 1 eat(s) on the newest, smallest puddle"))
+        records = [rec for rec in guided() if rec.get("txt") != f"eat {PUDDLE}"] + [
+            {"t": 1, "e": "unit", "g": CREATURE | 805, "en": 37690, "n": "Growing Ooze Puddle"},
+            riding(12000, (PUDDLE, 4340.0, 3200.0), (CREATURE | 804, 4370.0, 3200.0),
+                   (CREATURE | 805, 4380.0, 3220.0)),
+        ]
+        self.assertEqual(pp.guide_eat_order(load(records + [note(13000, AEGIS, "pp.abom", f"eat {PUDDLE}")])),
                          ("FAIL", "0 of 1 eat(s) on the newest, smallest puddle"))
-        records = [rec for rec in guided() if rec.get("txt") != f"eat {PUDDLE}"]
-        records.append(note(6000, AEGIS, "pp.abom", f"eat {CREATURE | 804}"))
-        self.assertEqual(pp.guide_eat_order(load(records)),
+        self.assertEqual(pp.guide_eat_order(load(records + [note(13000, AEGIS, "pp.abom", f"eat {CREATURE | 805}")])),
                          ("pass", "1 of 1 eat(s) on the newest, smallest puddle"))
 
     def test_stack_side_reads_the_bearing_to_the_table(self):

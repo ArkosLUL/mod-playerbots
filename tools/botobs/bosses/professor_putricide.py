@@ -29,7 +29,8 @@ What the generic views miss here:
   the ooze and never note one. **`pp.stay` is per bot, the ooze whose victim it last stood on or was**,
   held where it stands until that ooze dies; `0` is a release.
 - **`pp.kite` is per bloated bot**, the branch of each leg: `away` (straight from the cloud), `wall`
-  (clamped to the kite disk's edge), `cross` (through a hazard), `none`, `locked` (the walk was refused).
+  (clamped to the kite disk's edge), `puddle` (on through a puddle), `back` (turning back, every leg on
+  clear), `cross` (through a hazard), `none`, `locked` (the walk was refused).
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
   Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
   `slash <unit>`, `exit` (a riding tank leaving to pick him up), `none`. A damage dealer drives when no bot
@@ -90,7 +91,7 @@ What the generic views miss here:
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; eat order by each puddle's first snapshot, the
-  newest being the smallest; the stack side off stacker positions before each eruption against the
+  newest being the smallest and a pair's twin up to 5 s older counting as newest; the stack side off stacker positions before each eruption against the
   bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
   Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
@@ -140,7 +141,7 @@ TICK_MS = 2000
 BURST_MS = 300
 BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
-KITE_BRANCHES = ("away", "wall", "cross", "none", "locked")
+KITE_BRANCHES = ("away", "wall", "puddle", "back", "cross", "none", "locked")
 SWAP_KINDS = ("take", "share", "back", "pickup")
 PLAGUE_BRANCHES = ("hold", "clear", "pass", "stoned")
 SHARE_FLOOR = 25
@@ -199,7 +200,7 @@ GATE_HOLDS = ("1", "2")
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
-PUDDLE_TWIN_MS = 1000
+PUDDLE_TWIN_MS = 5000
 STACK_MIN_YD = 0.5
 STACK_ANGLE_DEG = 45
 ERUPTION_YD = 10.0

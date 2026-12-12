@@ -850,3 +850,65 @@ over 20 yd off and the landing is clear of hazards; a rooted warlock bot
 teleports to its Demonic Circle when the circle is 10 yd or more nearer
 that centre and clear. Reader: `--guide` line "Blink toward the stack",
 tested.
+
+## Round 11 (build `f094c7a60`)
+
+**Read:** window reports `w145-professor-putricide-25n-job9.md` and
+`-25h-job10.md`; `--chases` and `--guide` over all 60 pulls of `f094c7a60`
+and the 60 of `f1cd37a61`; round 10's commits `a28c30dc4`, `7493c0655`.
+
+**Deaths by mechanic per pull:** 25N: Expunged Gas in 27 of 30 pulls, 18.4
+a pull, mostly one catch at 7+ stacks killing 20-23 (631_155, 631_171,
+631_240); then his melee 4.5 and Transformation 2.1. 25H: every pull wipes
+in P1 (closest 78%): Expunged Gas 11.3, eruptions 6.8, Transformation 4.8.
+
+**Picked, worst first:**
+
+1. Kites (the regression). Nitro landed on 147 of 178 25N chases on
+   `f1cd37a61` (3 caught) but 28 of 199 on `f094c7a60`; bare chases were
+   caught 46 of 171. The stack-walk Nitro put 85 of 199 kiters on cooldown
+   at the bloat (11 before); `PpKiteWantsNitro` (round 10,
+   `PutricideKite.cpp`) fired only with the cloud within 15 yd. With him as a
+   kite hazard, kiters at the wall reversed into the cloud: chases with a
+   reversal 6 to 70 (37 caught), e.g. 631_171 1:21, caught at 8 stacks, 23
+   died. Fix: `PutricideKite.cpp/.h` back to `a28c30dc4^`; the kite action
+   uses Nitro on every kite, the stack walk none.
+2. Re-picks near the raid: 27 re-picks and 6 spawns within 15 yd of a 25N
+   cloud, e.g. 631_155 1:37 (22 died), 631_240 3:03 (spawn 8.5 yd, 23
+   died). Only melee kept clear of a re-picking cloud (`HazardsFor`,
+   `PutricideDodge.cpp`). Fix: every dodger keeps 15 yd, urgent while the
+   cloud has no victim.
+3. Divine Sacrifice: of 248 25N eruptions 75 were covered and 58 bare with a
+   ready caster: not dealt 28 (mostly an ooze's first eruption at 0:41-0:46,
+   the adhesive landing 0.4 s before it; `NextEruption` saw only oozes with
+   a victim), out of reach 18, caster dead 16, dealt not cast 4. Fix
+   (`PutricideCovers.cpp`): deal on the adhesive cast when a third of the
+   living raid is within 15 yd of the ooze, reach measured to the ooze.
+4. First puddles: in failing pulls he stopped at (4379.3, 3219.7), 24 yd off
+   the middle, 14 yd short of spot 20: the holder's stand was set once on
+   the table-to-spot line, but he comes up from the south behind the main
+   tank. Fix (`PutricideStands.cpp` `UpdateSpot`): the stand is re-aimed
+   from his position until he is within 10 yd of the spot.
+5. Reader: rides counted to P3 failed 25H pulls whose driver died and the
+   pickup exit ended the ride by design: now counted to the first pickup
+   exit. Divine Sacrifice line: no eruption bare while a Divine Guardian
+   paladin bot within 26 yd, at 50%+ health, not driving, had it off
+   cooldown (the 50% share can't be met). New line "gas cloud kited": no
+   catch above 2 stacks. Nitro line: kites only. Tested.
+
+Not picked: the gate, green and stack side, smallest puddle, Feign Death,
+Blink; the 25H transition kites with an empty abomination.
+
+**Next window should show:** "Nitro on kites" passing every pull; "gas cloud
+kited" failing at most the 10 25N and 20 25H pulls of `f1cd37a61`, 25N
+catches above 2 stacks at 6% of chases or fewer; Expunged Gas back under
+5 a 25N pull and 25N clean kills back near 8; no catch right after a re-pick
+within 15 yd;
+"Divine Sacrifice on eruptions" failing well under 28 of 60, first
+eruptions covered; "first puddles at a wall" failing under 10 of 60.
+
+**Verdict on round 10:** see Fixes: 25N A/B/C 2/2/4 to 0/0/0 clean, 25H 0
+to 0 with the median 3:23 to 2:37; the kite changes regressed every
+composition and are backed out; wall drag and pets hold.
+
+**Questions:** none.
