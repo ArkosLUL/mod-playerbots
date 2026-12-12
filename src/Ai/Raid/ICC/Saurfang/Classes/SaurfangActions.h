@@ -119,6 +119,7 @@ public:
     static constexpr char const* Name = "icc dbs target";
 
     IccDbsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSaurfang::GetDbsTarget) {}
+    bool Execute(Event event) override;
 };
 
 class IccDbsKiteEscapeAction : public Action

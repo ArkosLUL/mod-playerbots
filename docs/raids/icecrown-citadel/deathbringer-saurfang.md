@@ -81,7 +81,8 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   so the last expires 34 s (cast at 10 s) to 39.5 s (at 4.5 s) after the pull, 4-9.5 s into the
   first wave, whose beasts turn from their openers to the ghouls within 0.2 s. A bot warlock parked
   on its slot with no Demonic Circle within 3 yd summons one, then and whenever it lapses (6 min;
-  `dbs.circle`); one on the stack has none, since only slot holders kite.
+  `dbs.circle`); one on the stack has none, since only slot holders kite. From the pull the opener
+  (`icc.opener`) holds a DPS bot's damage and its pick on him until a tank has held him 2 s.
 - **Paladin bait** (`dbs.rf`): every bot healer paladin keeps Righteous Fury up from the pull until the
   fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
   would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
@@ -162,7 +163,7 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   the beasts (tanks keep theirs for threat), and so is the class Army of the Dead in the room, whose
   ghouls taunt the beasts, which then feed him Blood Power. Buff actions are exempt (Heroism and
   Bloodlust read as area spells, so the hold vetoed every lust), except Magma Totem, Blade Flurry and
-  Sweeping Strikes, which hit the beasts. The opener holds damage until a tank has him 2 s.
+  Sweeping Strikes, which hit the beasts. Starfall, which that test misses, is blocked outright.
 
 Slots, navprobe-clean (`--nav 0x09`; settled z 539.28-539.29 west, 541.11 east and on the tank
 spots, stack 540.64), paths from the stack normal. `los` from every slot, the stack and each tank spot
@@ -196,6 +197,7 @@ sight: his door, shut all fight, blocks sight (`CheckGameObjectLoS`), so no slot
 | Heal reach held on slots | slot 1 reaches every slot and tank spot; a walk breaks the spread | heal reach kept, as `docs/engine/pitfalls.md` advises |
 | Stands from the intro's start | decision 70; nothing pulls him early, and the hold ends with the intro, so it never strands bots | none before the pull (a hold stranded bots when the leader left) |
 | Army 10-4.5 s before the pull | decision 102, timed off the intro's fixed timers | video, sheet: 14 s |
+| DPS bots pick nothing on him while the opener holds them | parked in his reach, a pick's first swing lands before the opener can stop it and draws his first swing off the tank | the shared first pick, which lets melee walk in |
 | Frost Trap 9-2 s before each wave, none before the pull | decision 68; an untriggered trap lasts 30 s, the first wave comes 30 s after the engage | the first one before the pull |
 | Kiters run from slot to slot | decision 69; slots are navprobed and in reach | open-floor points |
 | Nitro Boosts on kites only | decision 114: the run decides a death only there | any walk |
@@ -252,9 +254,16 @@ the root CC (`IccTryClassCC`'s Frost Nova and Entangling Roots) are gone.
 - A rune holder with no free tank, and a tank on a scented beast, get only the low-health rule. A human
   holder gets one call at Frenzy, then low-health calls. A call is held back while a button of the
   human's is running, and a taunt call and a button call share one 6 s repeat window.
-- Overflow ranged and healers in the stack sit beside the beasts' back spawn points: no room on the
-  floor or the causeway holds them 13.5 yd from the rest, so a beast opening on one of them hits it
-  before a stun or a tank holds it (`--beasthits`). Each hit feeds him 3 Blood Power.
+- The stack and the melee on him sit within reach of the beasts' back spawn points (no room on the
+  floor or the causeway holds the overflow 13.5 yd from the rest), so a beast opening on one of them,
+  or drawn by its heal threat (a death knight's Blood Presence, a paladin's self-heals), hits it before
+  a stun or a tank holds it (`--beasthits`). Each hit feeds him 3 Blood Power.
+- The stun rogue's hits make it its beast's target, so the beast hits it until the Kidney Shot lands
+  and again once it ends.
+- Once the melee beast dies, a beast a tank holds in front of him gets only the ranged reaching it:
+  the melee on him stand out of its reach, the stack ranged take the beast nearest them.
+- Each Frost Trap walk brings its hunter inside 15 yd of him, so with ten slots fewer than ten players
+  stand out, and a Blood Nova can land on the trapper or the stack and hit everyone round him.
 - A kite only delays a beast at 8 yd/s, and Scent slows the raid 80%; a kiter on another's slot shares
   its Blood Novas until it walks back. `--kites` shows which kites were caught.
 - One trap stand of each pair lies 11.1-11.9 yd from slot 2 or 3, inside a Blood Nova's 12 yd, so a
@@ -273,15 +282,16 @@ pull started from its gossip with the raid in the room. Never an engage: he can'
 the intro ends, and the opening keys on the intro.
 
 **Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
-then the 10N and 10H checks. 25N passes on `f6aff54e5` (30 of 30 clean); 25H doesn't (A 6, B 7, C 10
-of 10).
+then the 10N and 10H checks. 25N passes on `f6aff54e5` and `f12edcb70`, 25H on `f12edcb70` (30 of 30
+clean each); polished also needs every `--guide` line passing in every pull.
 
-**Baseline** (`f6aff54e5`): 25N kills in 3:47-4:44, median 0 deaths; 25H kills in 5:00-5:50 against
-the 6:00 berserk, so one marked death (+20%) wipes it: all seven wipes followed one, six on slot 11 and
-one the bait paladin carrying its own Mark. Slot 11's holders took most other deaths too.
+**Baseline** (`f12edcb70`): 25N kills 3:36-4:02 after the pull, no deaths; 25H kills 4:39-5:07
+against the 6:00 berserk, where one marked death (+20%) wipes it. Its only deaths: his first swing,
+on a melee damage dealer, at the pull.
 
-**Open**: beast hits on the stack and the melee; loose beasts in Scent windows; Blood Novas shared by
-trap walks and kites; cover uptime in Frenzy.
+**Open**: his first swing on a damage dealer; beast hits on non-tanks (the stun rogue, melee and
+stack at the back spawns); beasts held in front of him dying slowly; Blood Novas on the stack during
+trap walks; kites caught; cover uptime in Frenzy.
 
 ## What a trace answers
 
@@ -316,13 +326,13 @@ trap walks and kites; cover uptime in Frenzy.
 Rune of Blood, the swap taunt after it and the rune tank's yield), `--novas` (players each Blood Nova hit),
 `--kills`, `--control`, `--marks` (each Mark, its healer and whether it died), `--defensives` (tank
 windows with the buttons cast, calls to a human tank, the marked bots' picks), `--protect` (each hand
-duty and its cast), `--opening` (stands parked at the pull, Army leads, circles), `--kites` (each kite,
-its beast hits, Blink, Circle and Nitro spent), `--sight` (per slot, casts its holders aimed at others
-and heals they took from others, a minute held: a blind slot casts 0), `--beasthits` (non-tank beast
-hits by stand, rule, and spawn or later), `--taunts` (each tank's taunts at beasts, Righteous Defense
-included, and each heroic Scent window's beasts loose on a player: taken by a tank or never),
-`--cheats`, `--guide` (one line per guide tactic, pass or FAIL against the rule it prints); `--summary`
-is `--marks`, since a marked death decides a heroic pull.
+duty and its cast), `--opening` (stands parked at the pull, Army leads, circles, his first swing's
+victim), `--kites` (each kite, its beast hits, Blink, Circle and Nitro spent), `--sight` (per slot,
+casts its holders aimed at others and heals they took from others, a minute held: a blind slot casts
+0), `--beasthits` (non-tank beast hits by stand, rule, and spawn or later), `--taunts` (each tank's
+taunts at beasts, Righteous Defense included, and each heroic Scent window's beasts loose on a
+player: taken by a tank or never), `--cheats`, `--guide` (one line per guide tactic, pass or FAIL
+against the rule it prints); `--summary` is `--marks`, since a marked death decides a heroic pull.
 His Blood Power is his snapshot power column; a beast wave is the beasts first seen within 5 s of each
 other. A control duty released inside 0.5 s without a cast went with its need and isn't judged; a swap
 counts once his target is another tank within 2 s, taunt or not.

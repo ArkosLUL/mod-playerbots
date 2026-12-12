@@ -12,7 +12,7 @@
     deathbringer_saurfang.py <file> --marks     each Mark of the Fallen Champion, its healer and fate
     deathbringer_saurfang.py <file> --defensives  tank buttons, calls to a human tank, the marked bots' own buttons
     deathbringer_saurfang.py <file> --protect   each Hand of Protection duty and whether the hand went out
-    deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army of the Dead leads, Demonic Circles
+    deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army leads, Demonic Circles, his first swing
     deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits and the tools spent
     deathbringer_saurfang.py <file> --sight     per spread slot, casts its holders aimed at others and heals they took
     deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when
@@ -62,8 +62,13 @@ What the generic views miss here:
   at each wave's first snapshot while the paladin lives, a bot paladin's only; a beast still up at the end
   counts once it has been up 10 s; a cover keeps the raid covered for its own run (6 s, Divine Hymn 8 s)
   from its cast. The Shadowfury, melee beast and rogue stun lines leave out a wave that came under 5 s
-  before the end, since its beasts die with him. The Mark plan leaves out a Mark on the plan's own
-  healer (the top one for marks 1 and 3), which goes to another healer. The melee hold line counts melee
+  before the end, since its beasts die with him. The Mark plan leaves out a Mark marks 1 and 3 give the
+  top healer when it is that healer's own or lies out of its reach at the Mark (40 yd, 60 for a paladin
+  carrying no earlier Mark), since the bots pass it on; with none left the top healer owes no beacon.
+  Hand of Protection reads his highest Blood Power within 1 s of the duty, since a Mark resets it to 0
+  right after a peak. The cover lines leave out the last 3 s, where a dealt cover has no time to go out,
+  and want one in Frenzy only where Blood Power went over 50 there. The first swing is his first `dmg`
+  row with spell 0 from the pull on, a miss included. The melee hold line counts melee
   bots' own casts at a beast before its `dbs.held`, procs and stun or control duty casts left out: `dmg`
   rows log only damage players take, never a hit on a beast.
 - **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
@@ -84,7 +89,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
-from raidobs.geometry import guids_of_entry, track  # noqa: E402
+from raidobs.geometry import at, dist2, guids_of_entry, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
 from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, first_deaths, notes, roster_guids  # noqa: E402
 
@@ -150,7 +155,10 @@ LUST = frozenset({"Heroism", "Bloodlust"})
 # keyed by RaidCover's numbers in RaidDefensive.h, keep in step with that enum
 COVER_NAMES = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn"}
 COVER_RUN_MS = {"Aura Mastery": 6000, "Divine Sacrifice": 6000, "Divine Hymn": 8000}
+COVER_PASS_MS = 3000
 MARK_PLAN = (0, 1, 0)
+HEAL_REACH = 40.0
+BEACON_REACH = 60.0
 PEAK_POWER = 70
 FRENZY_COVER_POWER = 50
 WAVE_SPLIT_MS = 5000
@@ -697,7 +705,8 @@ def show_opening(trace: Trace) -> None:
     if not mine(trace):
         return
     held, leads, circles = last_notes(trace, OPENING), last_notes(trace, ARMY), last_notes(trace, CIRCLE)
-    if not (held or leads or circles):
+    swing = first_swing(trace)
+    if not (held or leads or circles or swing):
         print(f"  {OPENING} never written")
         return
     for value in ("parked", "walking", "none"):
@@ -709,6 +718,12 @@ def show_opening(trace: Trace) -> None:
               f"{'not cast' if lead == 'none' else lead + ' s before the pull'}")
     for guid, down in sorted(circles.items(), key=lambda item: trace.name(item[0])):
         print(f"  Demonic Circle    {trace.name(guid)}  {'down' if down == '1' else 'missing'}")
+    if swing:
+        print(f"  his first swing   {swing_victim(trace, swing[1])}  {clock(swing[0])}")
+
+
+def swing_victim(trace: Trace, victim: int) -> str:
+    return f"{trace.name(victim)} ({trace.roles.get(victim) or 'no player'})"
 
 
 def show_kites(trace: Trace) -> None:
@@ -766,6 +781,19 @@ def blood_power(trace: Trace) -> list[tuple[int, int]]:
 def power_at(samples: list[tuple[int, int]], when: int) -> int | None:
     index = bisect.bisect_right(samples, (when + SNAP_SLACK_MS, 1 << 30))
     return samples[index - 1][1] if index else None
+
+
+def peak_power_near(samples: list[tuple[int, int]], when: int) -> int | None:
+    """His highest Blood Power within the snapshot slack of `when`: a Mark resets it to 0 right after a peak."""
+    near = [power for stamp, power in samples if abs(stamp - when) <= SNAP_SLACK_MS]
+    return max(near) if near else power_at(samples, when)
+
+
+def first_swing(trace: Trace) -> tuple[int, int] | None:
+    """`(t, victim)` of his first melee swing from the pull on, a miss included, or None."""
+    boss = guids_of_entry(trace, NPC_SAURFANG)
+    return min(((rec["t"], rec.get("d")) for rec in trace.of("dmg")
+                if rec.get("s") in boss and rec.get("sp") == 0 and rec["t"] >= 0), default=None)
 
 
 def first_holders(trace: Trace, key: str) -> dict[int, int]:
@@ -978,7 +1006,7 @@ def guide_protect(trace: Trace) -> tuple[str, str]:
     classes = roster_class(trace)
     cast = sum(1 for row in duties if row[4] is not None)
     timed = sum(1 for start, *_ in duties
-                if (frenzy is not None and start >= frenzy) or (power_at(power, start) or 0) >= PEAK_POWER)
+                if (frenzy is not None and start >= frenzy) or (peak_power_near(power, start) or 0) >= PEAK_POWER)
     cloth = sum(1 for row in duties if classes.get(row[3]) in CLOTH)
     good = share(cast, len(duties)) >= DUTY_CAST_PASS and timed == cloth == len(duties)
     return ("pass" if good else "FAIL"), f"{cast}/{len(duties)} cast, {timed} timed, {cloth} on cloth"
@@ -995,24 +1023,30 @@ def guide_mark_plan(trace: Trace) -> tuple[str, str]:
     paladins = sorted(guid for guid, cls in roster_class(trace).items()
                       if cls == CLASS_PALADIN and trace.roles.get(guid) == "heal" and guid in bots)
     top = paladins[0] if paladins else plan[0]
-    own = [victim == top and MARK_PLAN[index] == MARK_PLAN[0] for index, victim in enumerate(victims)]
+    paladin = roster_class(trace).get(top) == CLASS_PALADIN
+    exempt: list[str] = []
+    for index, (when, victim, _, _) in enumerate(rows[:len(MARK_PLAN)]):
+        reach = BEACON_REACH if paladin and top not in plan[:index] else HEAL_REACH
+        spots = at(trace, top, when), at(trace, victim, when)
+        far = top is not None and None not in spots and dist2(*spots) > reach
+        exempt.append("" if MARK_PLAN[index] != MARK_PLAN[0] else
+                      " (own)" if victim == top else " (out of reach)" if far else "")
     good = all(healer is not None and healer != victim for healer, victim in zip(plan, victims))
     for index, healer in enumerate(plan):
-        if not own[index]:
+        if not exempt[index]:
             same = healer == top
             good = good and (same if MARK_PLAN[index] == MARK_PLAN[0] else not same)
-    first = next((index for index, healer in enumerate(plan) if healer == top and not own[index]), None)
+    first = next((index for index, healer in enumerate(plan) if healer == top and not exempt[index]), None)
     beaconed = first is not None and any(
         rec.get("d") == victims[first] and rec.get("s") == top
         for rec in trace.of("aura") if rec.get("sp") == SPELL_BEACON_OF_LIGHT and not rec.get("r"))
-    paladin = roster_class(trace).get(top) == CLASS_PALADIN
-    good = good and (beaconed or not paladin)
+    good = good and (beaconed or not paladin or first is None)
     if first is None:
         beacon = f"{trace.name(top) if top else 'nobody'} carries none"
     else:
         beacon = (f"beacon on {first + 1}" if beaconed
                   else f"no beacon on {first + 1}" if paladin else f"no paladin on {first + 1}")
-    carried = ", ".join(f"{index + 1} {trace.name(guid) if guid else 'nobody'}{' (own)' if own[index] else ''}"
+    carried = ", ".join(f"{index + 1} {trace.name(guid) if guid else 'nobody'}{exempt[index]}"
                         for index, guid in enumerate(plan))
     return ("pass" if good else "FAIL"), f"{carried}; {beacon}"
 
@@ -1029,25 +1063,37 @@ def guide_lust(trace: Trace) -> tuple[str, str]:
     return ("pass" if good else "FAIL"), f"{name} {clock(when)}, Frenzy {entered}, {up} beast(s) up"
 
 
+def frenzy_cover_samples(trace: Trace) -> list[int]:
+    """Snapshots in Frenzy over Blood Power 50, where a cover is due, but the last 3 s: one dealt there has no
+    time to go out."""
+    frenzy, end = frenzy_start(trace), pull_end(trace)
+    if frenzy is None:
+        return []
+    return [when for when, power in blood_power(trace)
+            if frenzy <= when <= end - COVER_PASS_MS and power > FRENZY_COVER_POWER]
+
+
 def guide_covers(trace: Trace) -> tuple[str, str]:
-    duties = cover_duties(trace)
+    end = pull_end(trace)
+    duties = [row for row in cover_duties(trace) if end - row[0] >= COVER_PASS_MS]
     frenzy = frenzy_start(trace)
+    due = bool(frenzy_cover_samples(trace))
     if not duties:
-        return ("n/a" if frenzy is None else "FAIL"), f"{COVER} never written"
+        return ("FAIL" if due else "n/a"), f"{COVER} never written"
     cast = [row for row in duties if row[4] is not None]
     late = sum(1 for row in cast if frenzy is not None and row[4] >= frenzy)
     kinds = ", ".join(f"{name} {count}" for name, count in collections.Counter(row[3] for row in cast).items())
-    good = share(len(cast), len(duties)) >= DUTY_CAST_PASS and (frenzy is None or late)
+    good = share(len(cast), len(duties)) >= DUTY_CAST_PASS and (late or not due)
     return ("pass" if good else "FAIL"), f"{len(cast)}/{len(duties)} cast ({kinds or 'none'}), {late} in Frenzy"
 
 
 def guide_cover_uptime(trace: Trace) -> tuple[str, str]:
-    frenzy = frenzy_start(trace)
-    if frenzy is None:
+    if frenzy_start(trace) is None:
         return "n/a", "never in Frenzy"
-    samples = [when for when, power in blood_power(trace) if when >= frenzy and power > FRENZY_COVER_POWER]
+    samples = frenzy_cover_samples(trace)
     if not samples:
-        return "n/a", f"Blood Power never over {FRENZY_COVER_POWER} in Frenzy"
+        return "n/a", (f"Blood Power never over {FRENZY_COVER_POWER} in Frenzy before the last "
+                       f"{COVER_PASS_MS // 1000} s")
     runs = [(when, when + COVER_RUN_MS[name]) for when, _, name in casts_named(trace, frozenset(COVER_RUN_MS))]
     covered = sum(1 for when in samples if any(start <= when < stop for start, stop in runs))
     part = share(covered, len(samples))
@@ -1061,6 +1107,14 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     walking = [guid for guid, stand in held.items() if stand != "parked"]
     measured = f"{len(held) - len(walking)}/{len(held)} parked"
     return ("pass" if not walking else "FAIL"), measured + (f", walking: {names(trace, walking)}" if walking else "")
+
+
+def guide_first_swing(trace: Trace) -> tuple[str, str]:
+    swing = first_swing(trace)
+    if swing is None:
+        return "n/a", "no swing of his logged"
+    when, victim = swing
+    return ("pass" if trace.roles.get(victim) == "tank" else "FAIL"), f"{swing_victim(trace, victim)} {clock(when)}"
 
 
 def army_lead_ok(lead: str) -> bool:
@@ -1168,6 +1222,7 @@ GUIDE = (
     ("raid covers", f"{100 * DUTY_CAST_PASS:.0f}% of {COVER} duties cast, one in Frenzy", guide_covers),
     ("covers over 50 in Frenzy", f"{100 * COVER_UPTIME_PASS:.0f}% of those snapshots", guide_cover_uptime),
     ("opening spots", "every stand holder parked at the pull", guide_opening),
+    ("first swing on a tank", "his first melee swing lands on a tank", guide_first_swing),
     ("Army before the pull", f"every bot death knight {ARMY_LEAD_S[0]:.0f}-{ARMY_LEAD_S[1]:.0f} s before",
      guide_army),
     ("Demonic Circle down", "every bot warlock on a slot has its circle down at the pull", guide_circle),
@@ -1203,7 +1258,7 @@ SECTIONS = (
     ("marks", "each Mark of the Fallen Champion, its healer and fate", show_marks),
     ("defensives", "tank buttons, calls to a human tank, the marked bots' own buttons", show_defensives),
     ("protect", "each Hand of Protection duty and whether the hand went out", show_protect),
-    ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles", show_opening),
+    ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles, his first swing", show_opening),
     ("kites", "each kite of a chasing beast, its hits and the tools spent", show_kites),
     ("sight", "per spread slot, casts its holders aimed at others and heals they took, a minute held", show_sight),
     ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, and spawn or later", show_beast_hits),

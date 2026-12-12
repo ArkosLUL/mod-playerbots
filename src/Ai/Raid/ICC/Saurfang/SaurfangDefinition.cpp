@@ -73,6 +73,7 @@ void DefineSaurfang(EncounterBuilder& e)
                    });
     e.Block("icc dbs taunts", Role::Tank, &IsDbsLive, Family::Taunt);
     e.Block("icc dbs trap hold", Role::Any, &IsDbsLive, 0, {"freezing trap"});
+    e.Block("icc dbs starfall hold", Role::Any, &IsDbsLive, 0, {"starfall"});
     e.Block("icc dbs tank form", Role::Tank, &IsDbsLive, 0, {"caster form"});
     e.Block("icc dbs hand of protection reserve", Role::Any, &IsDbsLive, 0, {"hand of protection on party"});
     e.Block("icc dbs cover hold", Role::Any, &IsDbsLive, 0, {"divine sacrifice", "aura mastery", "divine hymn"});

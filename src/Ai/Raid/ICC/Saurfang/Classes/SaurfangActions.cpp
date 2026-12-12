@@ -81,6 +81,15 @@ bool IccDbsBeastTauntAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccDbsTargetAction::Execute(Event event)
+{
+    Unit* pick = GetDbsTarget(botAI);
+    if (pick && IsRaidOpenerHeld(botAI, ICC_OPENER, pick))
+        return false;
+
+    return IccDirectAttackAction::Execute(event);
+}
+
 bool IccDbsBeastControlAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
