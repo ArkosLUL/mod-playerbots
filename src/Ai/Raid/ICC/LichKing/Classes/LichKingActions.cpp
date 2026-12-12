@@ -232,6 +232,24 @@ bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
         stopped = true;
     }
 
+    Unit* pick = AI_VALUE(Unit*, "current target");
+    bool recall = false;
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        if (!IsLkMinionBraked(botAI, controlled))
+            continue;
+
+        Creature* minion = controlled->ToCreature();
+        minion->CastStop();
+        if (!pick || !EncounterHelpers::CommandPetAttack(minion, pick))
+            recall = true;
+
+        stopped = true;
+    }
+
+    if (recall)
+        EncounterHelpers::CallBackPets(bot);
+
     return stopped;
 }
 

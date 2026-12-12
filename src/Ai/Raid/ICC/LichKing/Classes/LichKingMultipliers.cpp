@@ -78,7 +78,7 @@ bool IccLichKingSplashMultiplier::Splashes(Action* action)
 
 float IccLichKingSplashMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || IsLkTankPlayer(bot) || !Splashes(action))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !Splashes(action))
         return 1.0f;
 
     uint32 const now = getMSTime();

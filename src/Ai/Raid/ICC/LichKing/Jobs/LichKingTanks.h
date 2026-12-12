@@ -30,6 +30,7 @@ void UpdateLine(LkState& st, Creature* boss);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);
 bool KillableShambling(AddInfo const& add);
+bool HolderMayFlip(Player* holder, AddInfo const& add);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);
 
 LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player);
@@ -42,6 +43,8 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkBraked(PlayerbotAI* botAI);
 bool IsLkAddBraked(PlayerbotAI* botAI);
 bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit);
+bool IsLkMinionBraked(PlayerbotAI* botAI, Unit* unit);
+bool HasLkBrakedMinion(PlayerbotAI* botAI);
 }
 
 #endif

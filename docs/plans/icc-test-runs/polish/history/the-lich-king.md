@@ -811,3 +811,99 @@ no bucket past 41%; `side` 28 yd or more (was 18.7). r9 (`--infest`):
 well above 0.6-3.2. Cost: healer throughput while Divine Hymn or Tranquility
 channel; the Shambling melee and Shockwave deaths with stunners leaving casts;
 Val'kyr drops at 25n after the 41% push.
+
+## Round 10 (build `f1cd37a61`)
+
+**Read:** `w144-the-lich-king-25n-job17.md` and
+`w144-the-lich-king-25h-job18.md` (head `f1cd37a61`, 30 pulls each), `--guide` on all 60 traces, the new
+guide lines (below) run back over them, and scratch reads of the traces:
+Nitro Boosts by walk and phase, Remorseless Winter ticks per walker, the
+Shambling spawn spots against candidate add tank spots, and his walk at 70%.
+
+**Deaths by mechanic:** 25n Raging Spirit melee 259, Soul Shriek 203, his
+melee 146, Remorseless Winter 108, Infest 95; 25h his melee 256, Shambling
+melee 206, ghoul melee 182, Shockwave 161, Infest 144.
+
+**Failure:** the user fixed the change set to the guide decisions above, so
+no failure was picked from the ranking. Evidence per decision:
+
+- 91 ghouls: ghoul melee killed 182 at 25h, in all 30 pulls; the splash hold
+  kept area damage off them (a median 4 of 12 dead by the wipe).
+- 92 add tank: Shockwave killed 161 at 25h, 137 of 138 members hit past the
+  victim; AT at (90°, 22) sat a median 22.9 yd (90th percentile 37.1) from
+  the spawns, its cone pointing across the floor.
+- 96 healers: a tank was the first death in 15 of 30 25h pulls; healing had
+  no split.
+- 114 Nitro: a median 26 boosts a pull at 25n, mostly winter stands where
+  they changed nothing (deaths 3 among users, 1 among walkers); 18 uses at
+  25n and 17 at 25h fit no hazard at all.
+- 86, 87, 88, 123 phase two: members stood a median 1.9 yd apart at Defile
+  landings, him 19.5 yd from the nearest Val'kyr, 5.5 yd from C at 40%; no
+  Circle or Disengage ever cast.
+- 95, 97: no Divine Sacrifice on Vile Spirits (phase three reached in 8
+  pulls), stones only from the default warlock strategies.
+
+**Fix** (every difficulty and size; the heroic siphon untouched):
+
+- 91: splash holds only Shamblings not yet at their tank or ones the bot is
+  braked on; ghouls are cleaved (`Jobs/LichKingPlague.cpp`).
+- 92: AT moved to (160°, 24); a free tank holding a Shambling within 8 yd of
+  it stands 2.5 yd past it from C (`addtank face`), so the cone points out.
+  The old pile point stays as the lattice's cut, keeping 13 nodes
+  (`Jobs/LichKingStands.cpp`, `LichKingCommon.h`).
+- 96: `lk.healer` assigns two tank healers (paladin, discipline priest,
+  druid, shaman, holy priest first), one free from five, the rest raid; a
+  split heal node at ACTION_RAID + 1.5 heals the lowest tank under the
+  almost-full threshold or the lowest other member under medium
+  (`Jobs/LichKingHealers.cpp`).
+- 97: warlocks by guid stone the main tank and the first two healers, from
+  30 yd, between pulls too; their own `soulstone` held on the Frozen Throne.
+- 95: one paladin bot a wave with Divine Sacrifice ready and 50% health,
+  Divine Guardian first, casts it once a woken Vile Spirit is within 12 yd of
+  the stack (`Jobs/LichKingVile.cpp`, `lk.vile` `sacrifice`).
+- 86: at each Defile cast the other bots, not tanks, edge casters, chasers,
+  soaker or trapper, walk to their node offset × 4 from the stack centre, 14
+  yd off the landing (`Jobs/LichKingDefile.cpp`, `spread`).
+- 87: while a Val'kyr carries, the phase two set turns to the first carrier
+  and drags him up to 32 yd toward it (`p2 drag`); the leftover spirit spot
+  turns 90° either way when fouled (`Jobs/LichKingStack.cpp`).
+- 88: warlock and hunter DPS on a carrier stand 36 yd out on its bearing
+  (`edge`); a warlock lays Demonic Circle: Summon at its node; within 3 s of
+  the wave's end one 12 yd off Teleports, a hunter Disengages
+  (`Jobs/LichKingValkyrs.cpp`, edge cast node).
+- 123: from 43% to 40% with no carrier he goes 34 yd north (`p2 edge`); DPS in
+  reach hit him on both walks back to C (`walkback`,
+  `Jobs/LichKingTargets.cpp`). The 70% check in the core
+  (`boss_the_lich_king.cpp:774-791`: passive, MovePoint to C, attackable, 2.5
+  s cast on arrival, he runs at about 12 yd/s): dragging him from (179°,
+  19.5) to the intro stop at 38.6 yd adds about 1.6 s of walk but costs about
+  2.6 s of melee chase and leaves the lattice's reach, so no 70% drag.
+- 114: Nitro only on a walk past 8 yd that is late without it: plague under
+  its time left plus 0.5 s, Quake over its cast's time left, Defile over its
+  2 s cast, winter stands where the time outside 45 yd after the landing
+  costs 75% of health (`Jobs/LichKingWalks.cpp`, `Classes/LichKingActions.cpp`).
+- Reader: ten `--guide` lines with tests (`healer split`, `soulstones`,
+  `ghouls`, `add tank`, `valkyr drag`, `edge casters`, `edge walk`, `defile
+  spread`, `sacrifice`, `nitro`); `edge` joins the Val'kyr bucket rules.
+- Review: the edge walk waited only for no carrier, so it began in a new
+  wave's 2.5 s before its grab and beside heroic siphoners; it now starts
+  once no Val'kyr lives and holds until one carries. The Vile Spirits
+  sacrifice drops Divine Sacrifice once Divine Guardian is up, as every
+  other cover does.
+
+**Skipped by composition:** no warlock, no stones or Circle; no hunter, no
+Disengage; no paladin with Divine Sacrifice ready, no Vile sacrifice; under
+four healers one tank healer, under five no free one.
+
+**New coordinates** (z 840.857, gameobject floor, navprobe can't read it):
+AT (481.08, -2116.45), the free tank, with the Shamblings it holds about 2.5
+yd inward near (483.43, -2117.31); edge anchor (537.63, -2124.66), him, with
+the holder at r 37 and the stack at r 29 on that bearing; the drag anchor up to 32 yd from C
+on the first carrier's bearing; edge casters 36 yd from C on their carrier's
+bearing; Defile spread spots up to 16 yd from the stack centre.
+
+Shared code: none.
+
+**Verdict on the previous fix:** see the guide row in Fixes in place.
+
+**Next window should show:** see Watch next.

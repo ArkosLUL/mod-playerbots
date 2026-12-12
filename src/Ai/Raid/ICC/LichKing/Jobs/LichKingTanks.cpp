@@ -36,8 +36,10 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
 constexpr int32 SHAMBLING_LINE_PCT = 72;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
+constexpr float AOE_TAUNT_SLACK = 2.0f;
 constexpr size_t AOE_TAUNT_MIN = 2;
 constexpr uint32 SPELL_CHALLENGING_SHOUT = 1161;
 constexpr uint32 SPELL_CHALLENGING_ROAR = 5209;
@@ -72,12 +74,18 @@ bool ShamblingDue(LkState const& st, uint32 now)
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
 }
 
-uint32 AoeTauntSpell(Player* tank)
+uint32 AoeTauntSpell(Player* tank, Creature* boss)
 {
     uint32 const spellId = tank->getClass() == CLASS_WARRIOR ? SPELL_CHALLENGING_SHOUT
                            : tank->getClass() == CLASS_DRUID ? SPELL_CHALLENGING_ROAR
                                                              : 0;
-    return spellId && KnownReady(tank, spellId) ? spellId : 0;
+    if (!spellId || !KnownReady(tank, spellId))
+        return 0;
+
+    return boss->IsWithinDist3d(tank->GetPositionX(), tank->GetPositionY(), tank->GetPositionZ(),
+                                AOE_TAUNT_RADIUS + AOE_TAUNT_SLACK)
+               ? 0
+               : spellId;
 }
 
 void AssignStandIn(LkState& st, std::vector<Player*> const& members)
@@ -332,7 +340,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         if (!shambling && rising)
             elect(freeTank, "emerge", rising->guid, false);
         else if (AddInfo const* pick = shambling ? shambling : saveTaunt ? nullptr : nearest)
-            elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
+            elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank, boss));
     }
 }
 
@@ -384,6 +392,22 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
 bool KillableShambling(AddInfo const& add)
 {
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
+}
+
+bool HolderMayFlip(Player* holder, AddInfo const& add)
+{
+    if (add.entry != NPC_LK_SHAMBLING_HORROR || add.victim == holder->GetGUID())
+        return false;
+
+    if (!KillableShambling(add))
+        return true;
+
+    Creature* unit = CreatureOf(holder, add.guid);
+    Unit* victim = unit ? unit->GetVictim() : nullptr;
+    if (!victim)
+        return true;
+
+    return unit->GetThreatMgr().GetThreat(victim) - unit->GetThreatMgr().GetThreat(holder) < HOLDER_SPLASH_LEAD;
 }
 
 void UpdateLine(LkState& st, Creature* boss)
@@ -586,7 +610,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
         return nullptr;
 
     if (itr->second.aoe && bot->GetExactDist2d(unit) <= AOE_TAUNT_RADIUS)
-        if (uint32 const spellId = AoeTauntSpell(bot))
+        if (uint32 const spellId = AoeTauntSpell(bot, boss))
         {
             aoeSpell = spellId;
             return unit;
@@ -645,5 +669,18 @@ bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
 
     LkBotState const* bs = BotOf(*st, bot);
     return bs && bs->brakedAdds.count(unit->GetGUID());
+}
+
+bool IsLkMinionBraked(PlayerbotAI* botAI, Unit* unit)
+{
+    Creature* minion = unit ? unit->ToCreature() : nullptr;
+    return minion && minion->IsAlive() && minion->GetCharmInfo() && IsLkBrakedOn(botAI, minion->GetVictim());
+}
+
+bool HasLkBrakedMinion(PlayerbotAI* botAI)
+{
+    Unit::ControlSet const& controlled = botAI->GetBot()->m_Controlled;
+    return std::any_of(controlled.begin(), controlled.end(),
+                       [botAI](Unit* unit) { return IsLkMinionBraked(botAI, unit); });
 }
 }

@@ -1789,6 +1789,45 @@ def guide_add_tank(trace: Trace) -> tuple[str, bool | None]:
     return f"{died} died of {hits} Shockwave hits past the victim over {len(rows)} casts", died == 0
 
 
+def holder_turns(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, unit)` per phase one snapshot where a Shambling's victim went from the free tank to the holder,
+    each tank's `lk.tank` role read at its own snapshot."""
+    steps = icc.phase_steps(trace)
+    tanks = spans_of(trace, "lk.tank")
+
+    def role(guid: int, when: int) -> str | None:
+        return next((value for value, start, stop in tanks.get(guid, []) if start <= when < stop), None)
+
+    turns = []
+    for unit, seq in shambling_victims(trace).items():
+        seq = sorted(seq)
+        for (before, was), (when, now) in zip(seq, seq[1:]):
+            if (phase_at(steps, when) == "one" and was and now and was != now
+                    and role(was, before) == "2" and role(now, when) == "1"):
+                turns.append((when, unit))
+    return turns
+
+
+def guide_holder_adds(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    if not any(phase_at(steps, when) == "one" for when, _ in samples_of(trace, SHAMBLING_HORROR)):
+        return "no Shambling in phase one", None
+    turns = holder_turns(trace)
+    return f"{len(turns)} Shambling turn(s) from the free tank onto the holder in phase one", not turns
+
+
+def guide_winter_adds(trace: Trace) -> tuple[str, bool | None]:
+    first = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
+    if first is None:
+        return "first winter not reached", None
+    rows = samples_of(trace, SHAMBLING_HORROR)
+    before = {row[0] for when, row in rows if when < first}
+    after = {row[0] for when, row in rows
+             if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
+    alive = before & after
+    return f"{len(alive)} Shambling(s) alive into the first winter", not alive
+
+
 def valkyr_sightings(trace: Trace) -> dict[int, list]:
     """Per snapshot stamp, the rows of the living Val'kyrs in it."""
     out: dict[int, list] = {}
@@ -1920,6 +1959,8 @@ GUIDE = (
     ("soulstones", "tanks and healers only", guide_soulstones),
     ("ghouls", "half", guide_ghouls),
     ("add tank", "0", guide_add_tank),
+    ("holder adds", "0", guide_holder_adds),
+    ("winter adds", "0", guide_winter_adds),
     ("valkyr split", "every wave", guide_valkyr_split),
     ("valkyr drops", "0", guide_valkyr_drops),
     ("valkyr drag", f"{DRAG_YD:.0f} yd or less", guide_drag),

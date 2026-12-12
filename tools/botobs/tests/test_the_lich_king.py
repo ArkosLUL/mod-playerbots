@@ -1079,6 +1079,8 @@ class Guide(unittest.TestCase):
             "    soulstones    stones on 1 member(s), 0 off the tanks and healers  [tanks and healers only]  PASS\n"
             "    ghouls        1 of 1 Drudge Ghouls gone before the end  [half]  PASS\n"
             "    add tank      no Shockwave cast  [0]  -\n"
+            "    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]  PASS\n"
+            "    winter adds   0 Shambling(s) alive into the first winter  [0]  PASS\n"
             "    valkyr split  1 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  PASS\n"
             "    valkyr drops  1 died off the platform in phase two (Shiv)  [0]  FAIL\n"
             "    valkyr drag   him a median 6.0 yd from the nearest Val'kyr in phase two  [10 yd or less]  PASS\n"
@@ -1122,6 +1124,28 @@ class Guide(unittest.TestCase):
     def test_a_shockwave_death_past_the_victim_fails_the_add_tank(self):
         self.assertIn("    add tank      1 died of 2 Shockwave hits past the victim over 2 casts  [0]  FAIL\n",
                       printed(lk.show_guide, load(shockwave_pull())))
+
+    def test_a_shambling_turning_onto_the_holder_fails(self):
+        records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BASTION),
+                                  unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BULWARK)]
+        self.assertIn("    holder adds   1 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
+                      "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_shambling_turning_onto_the_free_tank_passes(self):
+        records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BULWARK),
+                                  unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BASTION)]
+        self.assertIn("    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
+                      "  PASS\n", printed(lk.show_guide, load(records)))
+
+    def test_a_shambling_alive_into_the_first_winter_fails(self):
+        records = guide_pull() + [unit_row(62000, SHAMBLING, 500.0, -2120.0, health=40.0)]
+        self.assertIn("    winter adds   1 Shambling(s) alive into the first winter  [0]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_dead_shambling_is_not_alive_into_the_winter(self):
+        records = guide_pull() + [unit_row(62000, SHAMBLING, 500.0, -2120.0, health=0.0)]
+        self.assertIn("    winter adds   0 Shambling(s) alive into the first winter  [0]  PASS\n",
+                      printed(lk.show_guide, load(records)))
 
     def test_him_away_from_the_valkyrs_fails_the_drag(self):
         far = (CENTRE[0] + 20.0, CENTRE[1])
