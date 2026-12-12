@@ -26,7 +26,7 @@
 
 using namespace IccBloodPrinces;
 
-bool IccBpcDodgeTrigger::IsActive() { return IsBpcInVortex(botAI); }
+bool IccBpcDodgeTrigger::IsActive() { return GetBpcDodge(botAI) != BpcDodge::None; }
 
 bool IccBpcTankDefensiveTrigger::IsActive() { return GetBpcTankDefensive(botAI, "bpc.defensive") != 0; }
 

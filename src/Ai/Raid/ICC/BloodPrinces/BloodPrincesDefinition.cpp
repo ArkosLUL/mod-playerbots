@@ -15,6 +15,7 @@
 #include "BloodPrincesState.h"
 #include "BloodPrincesTargets.h"
 #include "BloodPrincesTriggers.h"
+#include "BloodPrincesVortex.h"
 #include "ICCEncounterGate.h"
 #include "ICCSeams.h"
 #include "RaidTankDefensive.h"
@@ -80,6 +81,9 @@ void DefineBloodPrinces(EncounterBuilder& e)
                   Family::Attack | Family::Reach | Family::ReachHeal,
                   {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name, IccBpcSoakAction::Name,
                    IccBpcNucleusAction::Name});
+    e.OwnMovement("icc bpc prison rest", Role::Any, &IsBpcPrisonResting, Family::Attack, {IccBpcDodgeAction::Name});
+    e.Block("icc bpc melee vortex hold", Role::NonTank, &IsBpcMeleeNearVortex,
+            Family::Reach | Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Charge);
     e.Block("icc bpc spell movers", Role::Any, &IsBpcMovementOwned, Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc bpc avoid aoe", Role::Any, &IsBpcLive, Family::AvoidAoe);
     e.Block("icc bpc taunts", Role::Tank, &IsBpcLive, Family::Taunt);

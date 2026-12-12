@@ -55,6 +55,8 @@ constexpr float SCATTER_REACH = 28.0f;
 constexpr uint32 SCATTER_LAG_MS = 250;
 constexpr uint32 SCATTER_TAIL_MS = 500;
 
+constexpr uint32 BPC_PRISON_REST_STACKS = 6;
+
 constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
 constexpr float VORTEX_SHARED = VORTEX_RADIUS + BPC_STAND_PARK;
 
@@ -726,8 +728,27 @@ bool IsBpcMovementOwned(PlayerbotAI* botAI)
         return false;
 
     return HeldStand(botAI) || st->soak.count(bot->GetGUID()) || BallChasing(*st, bot) ||
-           InVortexWithoutNode(*st, bot) || NucleusToWalkTo(*st, botAI) || IsBpcBallWaitHeld(botAI);
+           InVortexWithoutNode(*st, bot) || NucleusToWalkTo(*st, botAI) || IsBpcBallWaitHeld(botAI) ||
+           IsBpcPrisonResting(botAI);
 }
 
 bool IsBpcPrisonHeld(PlayerbotAI* botAI) { return IsHeroic(botAI->GetBot()) && IsBpcLive(botAI); }
+
+bool IsBpcPrisonResting(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    Creature* valanar = st && IsHeroic(bot) && IsDutyBot(bot) ? LivePrince(bot, BPC_PRINCE_VALANAR) : nullptr;
+    if (!valanar)
+        return false;
+
+    uint32 const prisonId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_PRISON, valanar);
+    Position approach;
+    bool const rest = bot->GetAuraCount(prisonId) >= BPC_PRISON_REST_STACKS && !OwnedBy(*st, bot) &&
+                      !st->scatterUntilMs && !InVortex(*st, bot->GetPosition(), VORTEX_TRIGGER) &&
+                      !OnSideDuty(*st, bot) && !BombWalkFar(*st, bot) && !BombApproach(*st, bot, approach) &&
+                      !NucleusToWalkTo(*st, botAI);
+    NoteDerived(bot, "bpc.rest", rest ? "rest" : "none");
+    return rest;
+}
 }

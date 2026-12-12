@@ -196,6 +196,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(91500, MEND, "bpc.kheal", "focus"),
         note(93500, MEND, "bpc.kheal", "none"),
         note(29900, AEGIS, "bpc.nitro", "thrown"),
+        note(60000, MEND, "bpc.rest", "none"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -438,6 +439,54 @@ class Nucleus(unittest.TestCase):
                                  "prison": 4000, "held": 119950}])
         self.assertIn("    Aegis  nucleus 3  stand 1  flips 2  moving 2.0 s of 120.0 s  prison peak 4.0k\n",
                       printed(bpc.show_nucleus, load(walking_owner())))
+
+
+def prison_pull() -> list[dict]:
+    def move(when: int, guid: int, by: str) -> dict:
+        return {"t": when, "e": "move", "g": guid, "k": "point", "by": by}
+
+    def prison(when: int, guid: int, amount: int) -> dict:
+        return {"t": when, "e": "dmg", "s": VALANAR, "d": guid, "sp": 72999, "a": amount}
+
+    return pull() + [
+        {"t": 30000, "e": "aura", "d": ARCANE, "s": VALANAR, "sp": 72999, "st": 7},
+        {"t": 32000, "e": "aura", "d": MEND, "s": VALANAR, "sp": 72999, "st": 3},
+        move(30000, ARCANE, "icc bpc stand"), prison(31000, ARCANE, 4000),
+        {"t": 40000, "e": "dmg", "s": VALANAR, "d": ARCANE, "sp": 72812, "a": 6000},
+        prison(41000, ARCANE, 5000), prison(50000, ARCANE, 1000),
+        move(32000, MEND, "icc bpc stand"), prison(33000, MEND, 2000),
+        note(42000, ARCANE, "bpc.rest", "rest"), note(52000, ARCANE, "bpc.rest", "none"),
+        {"t": 51000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 1000],
+         "rewind": [[50000, VALANAR, 72999, 1000]]},
+    ]
+
+
+class Prison(unittest.TestCase):
+    def test_rows_split_damage_by_what_moved_the_member(self):
+        rows = bpc.prison_rows(load(prison_pull()))
+        self.assertEqual([(row["guid"], row["damage"], row["ticks"], row["peak"], row["deaths"], row["rest"],
+                           dict(row["causes"])) for row in rows],
+                         [(ARCANE, 10000, 3, 7, 1, 10000, {"icc bpc stand": 4000, "knockback": 5000, "no move": 1000}),
+                          (MEND, 2000, 1, 3, 0, 0, {"icc bpc stand": 2000})])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_prison, load(prison_pull())), (
+            "PRISON\n"
+            "  per member: Shadow Prison damage and ticks, peak stacks, deaths to it, time in bpc.rest rest, and\n"
+            "  the damage by what moved it: knockback within 2.5 s of a vortex or bomb hit, else the last\n"
+            "  walk within 4 s, else no move\n"
+            "\n"
+            "    Arcane (ranged)  10.0k in 3  peak 7  deaths 1  rest 10.0 s  knockback 50%, icc bpc stand 40%,"
+            " no move 10%\n"
+            "    Mend (healer)  2.0k in 1  peak 3  deaths 0  rest 0.0 s  icc bpc stand 100%\n"
+            "\n"
+            "    healer 2.0k  icc bpc stand 100%\n"
+            "    ranged 10.0k  knockback 50%, icc bpc stand 40%, no move 10%\n"))
+
+    def test_normal_has_no_prison(self):
+        records = prison_pull()
+        records[0]["diff"] = 1
+        self.assertIn("normal, no Shadow Prison", printed(bpc.show_prison, load(records)))
 
 
 def healer_at(guid: int, x: float, y: float, hp: float = 100) -> list:

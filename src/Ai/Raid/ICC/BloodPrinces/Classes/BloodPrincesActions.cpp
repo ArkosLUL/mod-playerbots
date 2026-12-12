@@ -77,7 +77,8 @@ bool IccBpcWalkAction::BookedOnWalkSpot()
 
 bool IccBpcDodgeAction::Execute(Event /*event*/)
 {
-    if (!IsBpcInVortex(botAI))
+    BpcDodge const dodge = GetBpcDodge(botAI);
+    if (dodge == BpcDodge::None)
     {
         DropWalk();
         return false;
@@ -87,7 +88,7 @@ bool IccBpcDodgeAction::Execute(Event /*event*/)
         return true;
 
     Position spot;
-    if (!FindBpcDodgeSpot(botAI, spot))
+    if (!FindBpcDodgeSpot(botAI, dodge, spot))
         return false;
 
     return WalkTo(spot, MovementPriority::MOVEMENT_FORCED, true);

@@ -25,6 +25,7 @@ bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsBpcScattering(PlayerbotAI* botAI);
 bool IsBpcMovementOwned(PlayerbotAI* botAI);
 bool IsBpcPrisonHeld(PlayerbotAI* botAI);
+bool IsBpcPrisonResting(PlayerbotAI* botAI);
 }
 
 #endif
