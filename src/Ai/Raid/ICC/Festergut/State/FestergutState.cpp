@@ -79,6 +79,13 @@ uint8 StackGroup(FgState const& state, uint8 group)
     return 0;
 }
 
+bool SeatedOn(FgState const& state, Player* member, Position const& anchor)
+{
+    auto const held = state.slot.find(member->GetGUID());
+    return held != state.slot.end() && held->second >= 1 && held->second <= FG_SLOT_COUNT &&
+           ICC_FG_SLOTS[held->second - 1].GetExactDist2d(anchor) < FG_STAND_PARK;
+}
+
 void NoteFgTankDefensive(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

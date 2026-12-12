@@ -7,6 +7,11 @@
 #ifndef PLAYERBOTS_ICCFESTERGUTTARGETS_H
 #define PLAYERBOTS_ICCFESTERGUTTARGETS_H
 
+#include <vector>
+
+#include "Define.h"
+
+class Player;
 class PlayerbotAI;
 class Unit;
 
@@ -14,6 +19,8 @@ namespace IccFestergut
 {
 Unit* GetFgTarget(PlayerbotAI* botAI);
 bool IsFgPetHeld(PlayerbotAI* botAI);
+bool IsFgPetBuffing(Player* bot);
+bool HoldFgPetBuffs(Player* bot, bool held, std::vector<uint32>& heldBuffs);
 }
 
 #endif

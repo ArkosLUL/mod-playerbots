@@ -21,6 +21,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
 #include "SpellMgr.h"
 
 namespace IccFestergut
@@ -61,18 +62,12 @@ constexpr uint8 STAND_GAS = 205;
 
 constexpr float GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
 constexpr float GAS_SWEEP = 8.0f;
+constexpr int32 GAS_REJOIN_MS = 3000;
 
 bool HolderParked(FgState const& state, Player* holder)
 {
     auto const itr = state.stands.find(holder->GetGUID());
     return itr != state.stands.end() && itr->second.held && itr->second.id == STAND_DRAG && itr->second.parked;
-}
-
-bool SeatedOn(FgState const& state, Player* bot, Position const& anchor)
-{
-    auto const held = state.slot.find(bot->GetGUID());
-    return held != state.slot.end() && held->second >= 1 && held->second <= FG_SLOT_COUNT &&
-           ICC_FG_SLOTS[held->second - 1].GetExactDist2d(anchor) < FG_STAND_PARK;
 }
 
 bool SporeStand(FgState const& state, Player* bot, uint8& id, Position& spot, char const*& kind)
@@ -227,7 +222,7 @@ void UpdateGasStep(FgState& state, Player* bot, Creature* boss)
 {
     ObjectGuid const guid = bot->GetGUID();
     std::vector<EncounterHelpers::HazardCircle> clouds;
-    if (bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && state.wave.empty() && boss->GetVictim() != bot &&
+    if (bot->IsAlive() && IsDutyBot(bot) && !IsTankPlayer(bot) && state.gasStepsOpen && boss->GetVictim() != bot &&
         !state.gasClouds.count(guid))
         for (auto const& cloud : state.gasClouds)
             clouds.emplace_back(cloud.second, GAS_KEEPOUT);
@@ -299,16 +294,27 @@ void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const&
 {
     uint32 const gas = sSpellMgr->GetSpellIdForDifficulty(SPELL_FG_VILE_GAS, boss);
     std::unordered_map<ObjectGuid, Position> clouds;
+    int32 gasLeft = 0;
+    int32 sporeLeft = -1;
     for (Player* member : members)
     {
-        if (!member->IsAlive() || !member->HasAura(gas))
+        if (!member->IsAlive())
             continue;
 
+        if (Aura const* spore = member->GetAura(SPELL_GAS_SPORE))
+            sporeLeft = sporeLeft < 0 ? spore->GetDuration() : std::min(sporeLeft, spore->GetDuration());
+
+        Aura const* cloud = member->GetAura(gas);
+        if (!cloud)
+            continue;
+
+        gasLeft = std::max(gasLeft, cloud->GetDuration());
         auto const seen = state.gasClouds.find(member->GetGUID());
         clouds.emplace(member->GetGUID(), seen != state.gasClouds.end() ? seen->second : member->GetPosition());
     }
 
     state.gasClouds = std::move(clouds);
+    state.gasStepsOpen = sporeLeft < 0 || gasLeft + GAS_REJOIN_MS <= sporeLeft;
 }
 
 void UpdateStand(FgState& state, Player* bot, Creature* boss)

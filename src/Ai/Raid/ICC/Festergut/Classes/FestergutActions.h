@@ -111,6 +111,7 @@ public:
 
 private:
     std::vector<EncounterHelpers::SavedMinionStance> heldStances;
+    std::vector<uint32> heldBuffs;
 };
 
 class IccFestergutBloatSwapAction : public RaidDirectAttackAction

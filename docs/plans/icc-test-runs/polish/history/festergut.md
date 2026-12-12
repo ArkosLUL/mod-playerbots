@@ -557,3 +557,85 @@ above `f1cd37a61`'s; `--guide` passing the opening spots, Sacrifice in both
 stretches, externals in both, Nitro used; DC's blessing wait no longer; no
 pre-pull pull (his first target a tank); the rest of `--guide` as before; 25N
 clean as before.
+
+## Round 7 (build `f094c7a60`, plan decision 131)
+
+**Read:** `w145-festergut-25n-job19.md` (29 of 30 valid) and
+`w145-festergut-25h-job20.md` (30); `--guide` on all 62 traces with the r6 and
+r7 readers; scratch scans of first targets, tank paths, paladin rosters, Hand
+gaps and every shared Vile Gas cast's auras and hits; DBC 69240, 71218,
+69248, 71288, 73174, 355, 6795, 6940; `ConfusedMovementGenerator.cpp:28-41`,
+`boss_festergut.cpp:224-236`, `BurstCooldowns.cpp:91-122`.
+
+**Deaths:** 25N: his melee 7 in 6 pulls, about 0:04 (iccn14 Icnoad at 4.7 s).
+25H: 20 wipes, all at the berserk 0.5-9.1% short; Gaseous Blight 578, his
+melee 49, Blighted Spores 14, Gastric Bloat 14, Pungent Blight 2, goo 2.
+
+**Verdict on r6** by composition: 25N A 10, B 10, C 9 clean (10 each before),
+the early melee deaths new. 25H clean A 1, B 1, C 5, kills 1, 1, 7 (2, 1, 8 and
+5, 2, 8 on `f1cd37a61`), on a build with an upstream merge another lane
+studies: no regression call. Opening spots held, but their pets took him
+first; Hand of Sacrifice in 36 of 62 pulls, none in the rest; Nitro used in
+every pull, its fails the reader's.
+
+**Failures picked**, all by pulls missed:
+
+1. Opening spots (61). In about 50 pulls a pet held him first: owners on the
+   spots pick him on their first tick (8-13 ms), `CommandPetAttack` sends the
+   pet and it hits at about 0.07 s, while DC's tank has 0 threat. In 11 a
+   healer's proc threat at 0.2 s turned him, the tank taunting him off by
+   1.2 s with no hit landed: the reader's rule, not a miss.
+2. Lust (19) and B's early melee deaths. In warrior-and-druid pulls the
+   tanks enter in battle stance and caster form, the stand walk (RAID + 1)
+   claims every pass for its 7 s walk, Taunt 355 needs Defensive Stance and
+   Growl 6795 bear form, so `TauntUsable` (ICCSharedHelpers.cpp:354) fails
+   and he stays on pets, melee and healers until about 7.5 s (iccn14 Icnoan
+   hit 31.7k at 2.6 s). The lust waits for a tank held 3 s, so Heroism lands
+   at 10.6-12.9 s in all 19.
+3. Vile Gas spread (20). 69248 disorients the victim at half speed (aura 5,
+   33); `ConfusedMovementGenerator` wanders it within a 4 yd box. Its
+   71288/73174 pulse (8 yd, every 2 s) hit a neighbour 9.2-10.7 yd from its
+   landing spot on the third pulse in 15 of 23 shared casts, at 7.2-7.7 yd by
+   then (iccn14 1:27: the victim 2.8 yd off its spot, Icnoaf at 7.7). 3 more
+   landed on two within 8 yd (icch14 4:15, icch7 4:20, icch17 2:09), 5 on a
+   spore stack.
+4. Nitro (15) and Inoculated (11), the reader's: the end of a 5 s walk counted
+   a walk back or one cut by the pull's end or a death; Inoculated missed
+   stacks landing during the 3 s cast and counted a Pungent Blight the kill
+   cut off.
+5. Hand of Sacrifice (27): all or nothing per pool, with the same paladins,
+   health, range and mana either way and the last Hand 500-2200 s back. Not
+   root-caused.
+
+**Fix:**
+
+- Pet hold (`FestergutTick.cpp` `UpdatePetHold`, `fg.petsfree`; node `icc
+  festergut pet hold`, RAID + 12.5, on `EncounterHelpers`'
+  `SetMinionStancesForHold`): passive from the engage until a tank holds him
+  2 s, at most 5 s; the target pick then sends them.
+- Tank stance (`GetFgTankStance`, node RAID + 13, like BQL's): Defensive
+  Stance, else bear form, at once in the fight.
+- Vile Gas step (`FestergutStands.cpp` `UpdateGasClouds`, `UpdateGasStep`,
+  stand `gas`): each victim's spot as its gas lands; a non-tank bot within 12
+  yd (8, the wander, a yard) steps to the nearest spot within 8 yd clear of all,
+  until the gas ends.
+- Hand probe: `fg.handwhy` per non-holder paladin (`ExternalBlocker`, split
+  from `ReadyExternal`).
+
+**Reader:** opening passes on a tank holding him with no non-tank hit and no
+pet his target before it (hits on pets go untraced), with when pets went loose;
+Nitro takes the farthest point within 5 s and skips cut walks; Inoculated
+counts stacks landing before the cast does and skips a cut cast; a stretch
+without a Hand names each paladin's blocker. On the same traces the opening
+misses 59 of 62 (a healer's momentary turn now passes), Nitro 1. Tested.
+
+**Shared code:** none changed. Read only: `EncounterHelpers` pet-hold and
+hazard-sweep helpers, `ICCSharedHelpers` `TauntUsable`, `BurstCooldowns.cpp`.
+The gas step walks at most 8 yd from a slot inside the probed 2-44 yd rings.
+
+**Next window should show:** `--guide` opening passing in every pull with its
+slots reached, pets loose by about 3 s; no 25N death in the first 10 s; lust
+passing; Vile Gas spread failing only on a two-player landing or a stack, with
+`gas` stands in `--stands`; Nitro and 25N Inoculated passing; every stretch
+without a Hand naming its blockers; 25H damage by 1:00 at least
+`f094c7a60`'s.
