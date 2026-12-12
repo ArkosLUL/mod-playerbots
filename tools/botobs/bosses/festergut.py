@@ -93,7 +93,8 @@ What the generic views miss here:
   level 80) plus `FG_OPENING_MARGIN` from his spot against its position at the engage, within
   `FG_STAND_UNPARK`. It also wants his melee on a tank first: a non-tank he turns to before a tank takes
   him (threat off a healer's proc does that for a moment) passes unless his melee lands on it, but one
-  he was on before the engage pulled him.
+  he was on before the engage pulled him. A pet he turns to before a tank always fails: the trace records
+  no hits on pets.
 - **`fg.petsfree` goes `1` once a tank has held him 2 s, or 5 s into the pull**: bot pets stay passive
   until then, so they can't take him off the tank at the pull.
 - **The Sacrifice line takes each stretch's first Hand of Sacrifice on the tank he was on** and counts the
@@ -863,7 +864,6 @@ def pungent_casts(trace: Trace) -> list[int]:
 
 
 def pungent_lands(trace: Trace) -> list[int]:
-    """When each Pungent Blight lands: its cast record plus the cast time it carries."""
     return sorted({rec["t"] + int(rec.get("ct") or PUNGENT_CAST_MS) for rec in trace.of("cast")
                    if rec.get("sp") in PUNGENT_BLIGHT})
 
@@ -1330,18 +1330,20 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     taken = next((start for victim, start, _ in runs if victim and trace.role(victim) == "tank"), None)
     early = sorted({rec["d"] for rec in trace.of("dmg") if rec.get("s") in bosses and not rec.get("sp")
                     and trace.role(rec.get("d")) != "tank" and (taken is None or rec["t"] < taken)})
+    pets = sorted({victim for victim, start, _ in runs
+                   if victim and trace.role(victim) == "?" and (taken is None or start < taken)})
     named = f"{trace.name(first)} ({trace.role(first)})" if first else "nobody"
     held = f"a tank on him from {clock(taken)}" if taken is not None else "no tank on him"
     hit = f", his melee on {', '.join(trace.name(guid) for guid in early)} first" if early else ""
+    pet = f", on pet {', '.join(trace.name(guid) for guid in pets)} before it" if pets else ""
     freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
     loose = f", pets loose from {clock(freed)}" if freed is not None else ""
-    clean = taken is not None and not early and (pulled is None or trace.role(pulled) == "tank")
+    clean = taken is not None and not early and not pets and (pulled is None or trace.role(pulled) == "tank")
     verdict = "pass" if on == len(rows) and clean else "FAIL"
-    return verdict, f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{loose}"
+    return verdict, f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
 
 
 def hand_blockers(trace: Trace, start: int, stop: int) -> str:
-    """Each paladin's last `fg.handwhy` other than `idle` noted from start to stop, by name."""
     seen: dict[int, str] = {}
     for rec in notes(trace, HANDWHY):
         if start <= rec["t"] <= stop and rec.get("txt") != "idle":

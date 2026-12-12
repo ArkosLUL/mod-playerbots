@@ -75,7 +75,8 @@ Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
 **Open failures.** `--guide` mechanics by pulls missed on `f094c7a60` (25N 32
 traces, 25H 30; r6 reader, then the r7 reader on the same traces):
 
-1. Opening spots 61 (19 by the r7 rule): pets and stance-less tanks, fixed r7;
+1. Opening spots 61 (59 by the r7 rule, a pet on him before a tank in 57):
+   pets and stance-less tanks, fixed r7;
    slots not all reached in 7 (icch19 none), untraced.
 2. Hand of Sacrifice 27: all or nothing per pool; r7 probe `fg.handwhy`.
 3. Tank buttons at 3 Inhaled Blight 23, untraced.
@@ -232,11 +233,12 @@ every pull, its fails the reader's.
 - Hand probe: `fg.handwhy` per non-holder paladin (`ExternalBlocker`, split
   from `ReadyExternal`).
 
-**Reader:** opening passes on a tank holding him and his melee on no non-tank
-before it, with when pets went loose; Nitro takes the farthest point within
-5 s and skips cut walks; Inoculated counts stacks landing before the cast does
-and skips a cut cast; a stretch without a Hand names each paladin's blocker.
-On the same traces the opening drops from 61 to 19 misses, Nitro to 1. Tested.
+**Reader:** opening passes on a tank holding him with no non-tank hit and no
+pet his target before it (hits on pets go untraced), with when pets went loose;
+Nitro takes the farthest point within 5 s and skips cut walks; Inoculated
+counts stacks landing before the cast does and skips a cut cast; a stretch
+without a Hand names each paladin's blocker. On the same traces the opening
+misses 59 of 62 (a healer's momentary turn now passes), Nitro 1. Tested.
 
 **Shared code:** none changed. Read only: `EncounterHelpers` pet-hold and
 hazard-sweep helpers, `ICCSharedHelpers` `TauntUsable`, `BurstCooldowns.cpp`.

@@ -670,6 +670,16 @@ class Guide(unittest.TestCase):
                          ("FAIL", "1/1 on their slot at the engage, first on Mend (heal), a tank on him from "
                                   "0:00.800, his melee on Mend first"))
 
+    def test_a_pet_he_turns_to_before_a_tank_fails_unhit(self):
+        spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        records = guide_pull()
+        first = next(index for index, rec in enumerate(records) if rec.get("e") == "snap")
+        records[first:first + 1] = [{"t": 1, "e": "unit", "g": IMP, "en": 416, "n": "Blaz", "own": ARCANE},
+                                    guide_snap(0, IMP, spots), guide_snap(800, BULWARK, spots)]
+        self.assertEqual(fg.guide_opening(load(records)),
+                         ("FAIL", "1/1 on their slot at the engage, first on Blaz (Arcane) (?), a tank on him "
+                                  "from 0:00.800, on pet Blaz (Arcane) before it"))
+
     def test_a_sacrifice_needs_hots_and_a_living_paladin(self):
         records = [rec for rec in guide_pull() if rec.get("sp") != 48068]
         records.insert(-1, {"t": 39000, "e": "death", "g": SHIV, "killer": FESTERGUT})

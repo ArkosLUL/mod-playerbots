@@ -323,8 +323,9 @@ stood past it, its target in or out, the players hit; with `--race` and `--burst
 `--redirects` (each hunter's and rogue's casts against its cooldown, by target: the holder, the tank he
 turned to within 3 s, another tank, anyone else; read off cast records), `--guide` (one line per guide
 or plan tactic, pass or FAIL against the rule it states: the opening spots, each bot whose first slot
-lies 26 yd or more from his spawn within 2.5 yd of it at the engage, a tank holding him and his melee on
-no non-tank before it, with when pets went loose; lust, the planted stack points, Inoculated (stacks
+lies 26 yd or more from his spawn within 2.5 yd of it at the engage, a tank holding him with no non-tank
+hit nor pet targeted before it (hits on pets go untraced), with when pets went loose; lust, the planted
+stack points, Inoculated (stacks
 landing before Pungent Blight does count; a cast the pull's end cuts off doesn't), the swap, tank buttons
 and externals at 3 Inhaled Blight with what `fg.external` called; each stretch's first Hand of Sacrifice
 with the other healers' HoTs on its paladin and the paladin alive, a stretch without one naming each
