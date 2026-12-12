@@ -8,14 +8,32 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
-**Window 150, build `852104884`** (2026-12-12, running): round 14
-(Putricide, Council, Lich King, Valithria, Blood-Queen r14, Deathwhisper
-r13, Rotface r12, Marrowgar r11 plus its floor-edge fix, Festergut r10,
-Saurfang and Sindragosa r5), all 11 bosses at both difficulties; reports in
-the session scratchpad `window150/`. Putricide and Rotface stuck, docs only.
-Round 15 builds decisions 158-170. The user said not to start a window
-or a round 15 lane after 150 (2026-12-12): after its report, nothing more
-until they say so.
+**Window 150, build `852104884`** (2026-12-12): round 14 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r14, Deathwhisper r13, Rotface
+r12, Marrowgar r11 plus its floor-edge fix, Festergut r10, Saurfang and
+Sindragosa r5), all 11 bosses at both difficulties; reports in the session
+scratchpad `window150/`, no crash, 660 of 660 pulls valid. Putricide and
+Rotface were stuck, docs only. Round 15 builds decisions 158-170. The user
+said not to start a window or a round 15 lane after 150 (2026-12-12):
+nothing more until they say so. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 29 (10, 9, 10), no fall deaths |
+| Deathwhisper | 30 (10, 10, 10) | 0 |
+| Festergut | 30 (10, 10, 10) | 21 (3, 7, 9), Gaseous Blight 270 |
+| Rotface | 30 (10, 10, 9) | 29 (8, 7, 9) |
+| Putricide | 0, closest 7.5% | 0, 79% |
+| Council | 30 (10, 10, 10) | 4 (0, 0, 0) |
+| Blood-Queen | 28 (8, 10, 9), Shroud 67 deaths | 1 (0, 0, 0), closest 1.5%, Shroud 815 |
+| Valithria | 26 (10, 8, 8) | 0, peak median 75%, best 80% |
+| Lich King | 0, closest 42% | 0, 84% |
+| Saurfang | 30 (10, 10, 10) | 29 (10, 10, 9) |
+| Sindragosa | 0, closest 23% | 0, 71% |
+
+Valithria 25H: portal-healer Twisted Nightmares deaths 18 (89 of 120 on
+`f12edcb70`); add melee now kills them (Blistering Zombie 52, Gluttonous
+Abomination 30), first at a median 4:08 (3:19 on `5d8570dba`).
 
 **Window 149, build `5d8570dba`** (2026-12-12): round 13 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r13, Deathwhisper r12, Rotface
