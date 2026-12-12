@@ -403,7 +403,7 @@ void StatsCollector::CollectSpellStats(uint32 spellId, float multiplier, Millise
 {
     SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
 
-    if (!spellInfo)
+    if (!spellInfo || spellInfo->TargetCreatureType)
         return;
 
     if (SpecialSpellFilter(spellId))
@@ -723,7 +723,7 @@ bool StatsCollector::SpecialSpellFilter(uint32 spellId)
             return true;
         case 59620:  // Berserking weapon enchant
             if (type_ & CollectorType::MELEE)
-                stats[STATS_TYPE_ATTACK_POWER] += 120;
+                stats[STATS_TYPE_ATTACK_POWER] += 200;
             return true;
         case 67702:  // Death's Verdict (normal): +450 STR or AGI (67708/67703)
             CollectScriptedProcBuff(67702, UsesStrengthProcBuff(cls_) ? 67708 : 67703);
