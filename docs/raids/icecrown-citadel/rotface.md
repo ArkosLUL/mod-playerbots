@@ -62,10 +62,9 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   Hand of Freedom, Every Man for Himself or Escape Artist, else the nearest paladin bot within 30 yd and in
   sight with Hand of Freedom ready (its global cooldown aside) casts it on it. A Death Knight kiter in a
   ticking flood, not its warning, casts Anti-Magic Shell. A carrier but the kiter, players included
-  (`rf.carrierfreedom`, carrier → freer), with
-  a snare or root, no Hand of Freedom on it and its merge target past 6 yd casts its own of those three if
-  a bot, else gets the nearest such paladin bot, never the kiter or its freer, one carrier per paladin,
-  kept while it can.
+  (`rf.carrierfreedom`, carrier → freer), with a snare or root, no Hand of Freedom on it and its merge
+  target past 6 yd casts its own of those three if a bot, else gets the nearest such paladin bot, never
+  the kiter or its freer, one carrier per paladin, kept while it can.
 - **Ooze spot** (`rf.oozespot`): the kite ring point at the middle of the quadrant opposite the latest
   flood, so it moves on a quadrant with each flood and never floods while it is the spot; the south-west
   one before the first flood. At a handover the old flood's last tick can overlap the next warning, so
@@ -73,15 +72,15 @@ open and live from his combat: every node, rule, multiplier and the tick start a
 - **Carriers** (`rf.carrier`): a bot with Mutated Infection or a Little Ooze on it walks to the Big Ooze
   (the kiter's first), else another Little Ooze, else the ooze spot, and stops within 4 yd. For the ooze
   spot it takes the kite ring point nearest it in 10-degree steps up to 60 either way (of a step's two,
-  the one nearer the carrier) clear of the spray, and of every hazard by 2.5 yd, the first carrier's
-  also 12.5 yd from everyone but the kiter; none such, the spot itself. A Big Ooze
-  walking at its victim is met, not chased: the walk aims at the first point on the ooze's line to its
-  victim, short of its melee range, the carrier reaches within 4 yd no later than the ooze at their run
-  speeds; none such, at that line's end. An infected one whose run there takes longer than its infection
-  has left less 2 s spends Nitro Boosts after the walk. While a Big
-  Ooze not bursting lives, an infected one but the kiter keeps 10 yd off every stray (another's Little
-  Ooze more than 8 yd from every such Big Ooze): its walk waits while it would cross one, its dodge
-  steps off one.
+  the one nearer the kiter, so carriers bound there meet; the first carrier, or any with no kiter, the
+  one nearer itself) clear of the spray, and of every hazard by 2.5 yd, the first carrier's also 12.5 yd
+  from everyone but the kiter; none such, the spot itself. A Big Ooze walking at its victim is met, not
+  chased: the walk aims at the first point on the ooze's line to its victim, short of its melee range,
+  the carrier reaches within 4 yd no later than the ooze at their run speeds; none such, at that line's
+  end. An infected one whose run there takes longer than its infection has left less 2 s spends Nitro
+  Boosts after the walk. While a Big Ooze not bursting lives, an infected one but the kiter keeps 10 yd
+  off every stray (another's Little Ooze more than 8 yd from every such Big Ooze): its walk waits while
+  it would cross one, its dodge steps off one.
 - **Cure duty** (`rf.dispel`): an infected player within 6 yd of the Big Ooze, or of another Little Ooze,
   or of another infected player with neither up, or the first carrier (no ooze or other infection up)
   with no one but the kiter within 11 yd, a bot one 30 yd or more from his spawn, or under 35%, and,
@@ -179,7 +178,7 @@ outside the north-west flood.
 | Taunt only off the kiter, never at the immune level | 0x80000 on the ooze | Taunt every ooze each cooldown |
 | No threat redirect onto the kiter | The pickup taunt recovers it; Misdirection's shots on him would hand the kiter his threat | Misdirection on each pickup |
 | Cure the first once no one but the kiter is within 11 yd, a bot 30 yd or more from his spawn, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 7 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s. A human picks his own spot. Held for the ooze spot itself (to `f094c7a60`), carriers kept 6-10 yd off it by marks or the spray lapsed | The first not cured (old, Wowhead); cure at once; cure only on the ooze spot |
-| A carrier bound for the ooze spot takes the nearest clear kite ring point within 60 degrees of it, the first carrier one 12.5 yd from all but the kiter | A hazard on the spot stopped the walk where it stood (a 25H carrier 42 yd off for 7 s on `f094c7a60`) | The ooze spot only |
+| A carrier bound for the ooze spot takes the nearest clear kite ring point within 60 degrees of it, the first carrier one 12.5 yd from all but the kiter | A hazard on the spot stopped the walk where it stood (a 25H carrier 42 yd off for 7 s on `f094c7a60`). Two carriers walked there at once in 34 of 60 pulls on `f094c7a60`, so each picking the side nearer itself could part them | The ooze spot only; the side nearer each carrier |
 | An infected carrier keeps 10 yd off a stray and gets no cure nearer | Two Little Oozes meeting away from a live Big Ooze make another, whose opening swing kills: 15-32 such births in 30 25H pulls on each build from `0f8518b8e` to `42a171ef9`, 9-24 of them lethal, most from a cure under 35% or a lapsed infection beside a stray | Cure and walk wherever |
 | Shield the two players whose oozes merge into a new Big Ooze: own Divine Shield, Ice Block or Deterrence, else a paladin bot's Hand of Protection | The user's call: its opening swing, 37-50k at 25H, was the top death at 25N and 25H | Take the swing |
 | The carrier's shield before its cure, the partner's with it | The cured carrier is the usual victim; the partner's shield turns its Little Ooze off it, so an early one can carry the ooze out of merge reach | Both, then the cure |

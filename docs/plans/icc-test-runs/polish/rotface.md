@@ -212,9 +212,13 @@ case 11 to 6 at each.
 3. First cure, 88% (25N) and 72% (25H) of first infections.
    `GetRfCarrierWalk` gave no walk while a hazard covered the ooze spot, so
    the carrier stood where it was (icch3 Ichdax 42 yd off 1:59-2:06; iccn17,
-   iccn26). Carriers dodging marks or the spray waited 6-10 yd off the spot
-   (iccn11 Icnlaq 6.8, iccn15 Icnpba 5.9, iccn27 Icodak 9.5; iccn16 9 yd off
-   the spray) while the cure wanted 2.5 yd, so the infection lapsed.
+   iccn26). A carrier dodging the spray waited 9 yd off the spot while the
+   cure wanted 2.5 yd (iccn16 Icnqae 0:21-0:26). In infections landing with
+   the first explosion's cast the carrier stood on the spot, but outer-slot
+   ranged and healers who dodged marks outward held 6-10 yd from it until the
+   marks landed, inside the 10 yd the cure wants clear (review: iccn11 Icnlap
+   with Icnlaq 6.8 and Icnlau 9.5 yd off 2:04-2:11, iccn15 Icnpat with Icnpba
+   5.9, iccn27 Icodac with Icodak 9.5), so the infection lapsed.
 4. Carrier freedom, 2 of 6 (25H) slows freed: `CanFree` (`RotfaceKite.cpp`)
    asked `CanCastSpell`, which fails on the global cooldown, so no paladin was
    named or the duty flickered (icch16 named 3.8 s late).
@@ -230,10 +234,11 @@ case 11 to 6 at each.
 - `AssignSlots` (`RotfaceStands.cpp`): the go-home rule on every difficulty.
 - `GetRfCarrierWalk` (`RotfaceCarriers.cpp`) walks to `CarrierSpot`: the kite
   ring point nearest the ooze spot in 10-degree steps up to 60 clear of the
-  spray and hazards, the first carrier's 12.5 yd from all but the kiter.
-  `FirstCarrierAway` (`RotfaceCures.cpp`) cures a bot first carrier 30 yd or
-  more from his spawn with no one but the kiter within 11 yd (`IsFirstCarrier`
-  shared by both).
+  spray and hazards, the first carrier's 12.5 yd from all but the kiter; of a
+  step's two sides the one nearer the kiter, so two carriers meet (review),
+  the first carrier's the one nearer itself. `FirstCarrierAway`
+  (`RotfaceCures.cpp`) cures a bot first carrier 30 yd or more from his spawn
+  with no one but the kiter within 11 yd (`IsFirstCarrier` shared by both).
 
 **Next window should show:** `--guide` `sacrifice` 90%+ of explosions;
 `first cure` 90%+ of first infections; 25N `healers out` 25 of 30 or more;

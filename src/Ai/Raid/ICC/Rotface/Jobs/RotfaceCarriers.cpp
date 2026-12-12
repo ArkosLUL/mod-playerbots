@@ -52,6 +52,8 @@ Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
     Player* bot = botAI->GetBot();
     std::vector<Player*> const members = MembersOnMap(bot);
     bool const first = IsFirstCarrier(st, bot, boss, members);
+    Player* kiter = first ? nullptr : KiterOf(bot, st);
+    Player const* judge = kiter ? kiter : bot;
     Position const oozeSpot = OozeSpot(st);
     float const bearing = BearingDeg(oozeSpot);
     for (int32 step = 0; step <= SPOT_SHIFT_STEPS; ++step)
@@ -61,7 +63,7 @@ Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
         Position const* pick = nullptr;
         for (Position const& at : sides)
             if (SpotClear(botAI, st, boss, at) && (!first || SpotSpaced(bot, st, members, at)) &&
-                (!pick || bot->GetExactDist2d(at) < bot->GetExactDist2d(*pick)))
+                (!pick || judge->GetExactDist2d(at) < judge->GetExactDist2d(*pick)))
                 pick = &at;
 
         if (pick)
