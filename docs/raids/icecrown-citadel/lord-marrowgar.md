@@ -41,8 +41,13 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   off-tank behind. A pull ends once he stands within 8 yd of the spot or the tank is on the pull
   point: holding out for 5 yd kept 25H pulls open past Bone Slice while a heroic patch held the tank
   short. From over 45° round him, a walk to either that would pass within 12 yd of his centre first
-  goes round him in 30° steps on a 13.5 yd circle (`round`): walking back through him from a pull
-  point made him back off ([Chase](#mechanics)) to up to 11.6 yd off his spot as Bone Slice resumed.
+  goes round him (`round`): walking back through him from a pull point made him back off
+  ([Chase](#mechanics)) to up to 11.6 yd off his spot as Bone Slice resumed. Each step takes the first
+  of 30°, 60° and 90° (13.5, 15.1 and 18.4 yd from him) whose point is on the floor (within 1 yd of
+  `ValidateFloorPoint`) and 6 yd clear of Coldflame, else the first on the floor, else 30°. 30° steps
+  alone held the 25H main tank still 5.8-9.5 s in 7 of the 10 phases opening on one on `5d8570dba`:
+  after a storm ending on the 180 anchor with the tanks dodged west of him, the 30° point fell past the
+  floor's edge and under the cross's 8 s heroic patches, so the walk clamped to the tank's own spot.
   Taken off it, it holds no stand and its class "lose aggro" taunt brings him back. Off-tanks' taunts
   are held while the main tank lives (`icc lm off-tank taunts`): one at 0.6-2.4 s in every engage,
   mostly with him already on the main tank, handed him back and forth, and in B he walked after it.
@@ -227,7 +232,8 @@ None.
 - Each cover kind goes out once a storm, so the sheet's second Divine Sacrifice or Aura Mastery from
   another paladin never does. Aura Mastery needs the Frost Resistance Aura holder to know it, and the
   shared aura election (which may also pick a tank paladin) isn't steered toward one that does: that
-  needs a `frostWantsMastery` ICC hook.
+  needs a `frostWantsMastery` ICC hook, built only if `--covers` shows Aura Mastery never dealt (user's
+  call). On `5d8570dba` it was dealt and cast in 30 of 60 25N storms and 41 of 86 25H.
 
 ## Targets for the next pull
 
@@ -276,10 +282,10 @@ four builds before).
    inner group stood round him within 5 yd of the main tank, and Bone Slice killed 11, a wipe.
 3. The off-tank trails the walking main tank as Bone Slice resumes, on the engage and round Coldflame
    after a storm from 180: icch23 and icch29 lost the main tank with the bear 8-15 yd off, both wipes;
-   icch3 held a pull open 15 s, 5 splashed. On `2ecfc013c`, 50 lone swings in Bone Slice's first 4 s
-   in 31 of 60 pulls, 12 of them at 10 s (B 9). The off-tank leading to the main tank's stand
-   ([Layout](#layout)) answers the 15 with the main tank parked as it resumed (9 at 10 s), not the 32
-   (19 pulls) after a storm with the main tank still 4-41 yd from where it parked.
+   icch3 held a pull open 15 s, 5 splashed. Lone swings in Bone Slice's first 4 s: 50 in 31 of 60
+   pulls on `2ecfc013c`, 12 at 10 s (B 9); 20 in 18, 1 at 10 s, on `5d8570dba` with the off-tank
+   leading to the main tank's stand ([Layout](#layout)). Most left come after a storm, the main tank
+   still walking round him back to the tank spot (iccn8's main tank died alone at 3:02).
 4. Both tanks stacked still die to the shared swings when healing falls behind (icch11 2:01, icch15
    0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`).
 5. The damage dealers outran the off-tank's threat: once the main tank died its taunt held him 3 s,
@@ -291,21 +297,22 @@ four builds before).
 7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
    pulls, up to 15 s), on every boss DC engages that way.
 
-25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10) and on `2ecfc013c` (10, 10, 10 and 9,
-8, 10), there with no Tricks of the Trade on a non-tank, no damage dealer taken with every tank alive
-and no death at 0:06-0:08 in 60 pulls (13 takeovers and 4 such pulls of 39 on `f6aff54e5`).
-Deaths on `2ecfc013c`: 25N Bone Slice 4 in 2 pulls; 25H Bone Slice 82 in 7 (wipes icch2 B, icch13 A,
-icch20 B), Bone Storm 13 in 6, Impaled 8, Coldflame 7, his melee 1.
+25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10), on `2ecfc013c` (10, 10, 10 and 9,
+8, 10) and on `5d8570dba` (10, 10, 10 and 8, 8, 10), there with no Tricks of the Trade on a non-tank,
+no damage dealer taken with every tank alive and no death at 0:06-0:08 in 60 pulls (13 takeovers and
+4 such pulls of 39 on `f6aff54e5`). Deaths on `5d8570dba`: 25N Bone Slice 1; 25H Bone Slice 44 in 11
+pulls (icch13 A and icch29 B wipes, icch16 A 13 dead, icch23 B 10), Coldflame 10 in 6, Impaled 7 in
+3, Bone Storm 6 in 4.
 
-**Next pulls should show** every `--guide` line passing in every pull it applies to and `--slices`
-with no lone swing in Bone Slice's first 4 s at a main tank parked as it resumed. Failed on
-`2ecfc013c`, of 60: personal saves 9 (5 offered none), slice clear 8 (the 25H wipes; bots walking past
-tanks that Coldflame held east of him after a 180 storm), stack inside 7 (bots holding no stand 2-6 s
-into a post-storm phase), frost aura 5 (bots 43-55 yd from the holder at an engage or just after a
-storm), back on spot 5, slice shared 4, Deterrence 3, storm covers 1, heroism 1. In icch13 a storm
-ended 11 yd south of the 180 anchor and the main tank stood under him for 5 s, its `round` and `pull`
-stands flipping and every walk waiting: the round points south of him want a navprobe. 10H, if run:
-`--brake` with no swing at a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
+**Next pulls should show** every `--guide` line passing in every pull it applies to, `--slices` with
+no lone swing in Bone Slice's first 4 s at a main tank parked as it resumed, and `--recentre` with no
+25H `round` walk standing still 5 s (6 pulls on `5d8570dba`, 78 s in all; 25N worst 2.9 s). Failed on
+`5d8570dba`, of 60: back on spot 10 (5 a stalled 25H `round` walk), personal saves 8 (unoffered saves
+counted; mostly storms that offered none), slice clear 8 (25H), stack inside 3, frost aura 3, slice
+shared 2, Deterrence 2. In icch13 the first storm ended 29 yd off his spot,
+south-east, and he overshot the tank spot chasing the pull walk (26 yd off as Bone Slice resumed, a
+wipe). 10H, if run: `--brake` with no swing at a non-tank while every tank lives (39 on `42a171ef9`,
+8 killed).
 
 ## What a trace answers
 
@@ -335,8 +342,8 @@ stands flipping and every walk waiting: the round points south of him want a nav
   the seconds since Bone Slice resumed (counting those in its first 4 s), at non-tanks, those with
   every tank alive apart, and the first tank death.
 - `--recentre`: per `normal` phase, his distance off his spot at its start and as Bone Slice resumes,
-  the main tank's `pull` spans, swings during one, its `held` and `short` time in them, deaths in the
-  phase's first 25 s.
+  the main tank's `pull` spans, swings during one, its `held` and `short` time in them, its still time
+  on a `round` walk before Bone Slice resumes (`stood`), deaths in the phase's first 25 s.
 - `--stance`: each warrior or druid tank's Defensive Stance or bear form gained in the pull, from its
   `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are gains,
   so one held from before the trace shows none.
@@ -347,5 +354,7 @@ stands flipping and every walk waiting: the round points south of him want a nav
   cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off
   a spike; storm covers skip a storm with none that the pull ended in, or with every cover cast in the
   pull on cooldown (Divine Sacrifice, Aura Mastery 2 min, Divine Hymn, Tranquility 8 min), unless the
-  pull cast none; a personal save counts once cast, and is wanted only from a bot low off a spike; the
-  frost aura counts only ticks off a spike, as an Impaled bait can't reach the holder.
+  pull cast none; a personal save counts the offered pick cast, or any save of the bot's own on itself
+  (`unoffered`: a class save or healthstone) from 3 s before the storm to 2 s after it fell low (user's
+  call), and is wanted only from a bot low off a spike; the frost aura counts only ticks off a spike,
+  as an Impaled bait can't reach the holder.

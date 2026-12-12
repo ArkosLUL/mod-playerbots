@@ -355,6 +355,32 @@ class Recentre(unittest.TestCase):
                                    "+0.2s to +6.0s held 2.0s, +9.0s to +11.0s held 0.5s")
         self.assertEqual(lines[-1], "  Coldflame on the pull point: walked short 0.8s, held 2.5s")
 
+    def test_a_round_walk_standing_still_before_bone_slice_resumes_counts_until_it_parks(self):
+        records = recentre_pull()[:-1] + [
+            note(65150, WALL, lm.WALK, "short"),
+            snap(65300, (WALL, 10.0, 0.0, 100.0, BOSS)),
+            snap(65600, (WALL, 10.0, 0.0, 100.0, BOSS)),
+            note(71500, WALL, lm.STAND, "round"),
+            snap(71600, (WALL, 10.0, 0.0, 100.0, BOSS)),
+            snap(71900, (WALL, 10.1, 0.0, 100.0, BOSS)),
+            snap(72300, (WALL, 10.1, 0.1, 100.0, BOSS)),
+            snap(72700, (WALL, 13.0, 0.0, 100.0, BOSS)),
+            note(72700, WALL, lm.WALK, "none"),
+            snap(73100, (WALL, 13.0, 0.0, 100.0, BOSS)),
+            note(73500, WALL, lm.STAND, "tank"),
+            {"t": 160000, "e": "end", "out": "kill"},
+        ]
+        rows = lm.recentres(load(records))
+        self.assertEqual([row.stood for row in rows], [0, 700, 0])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_recentre(load(records))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2     1  "
+                                   "+0.2s to +6.0s, +9.0s to +11.0s; stood 0.7s")
+        self.assertEqual(lines[-2], "  main tank stood still on a round walk before Bone Slice resumed: "
+                                    "0.7s, worst 0.7s from 1:05.000")
+
     def test_no_boss_reads_empty(self):
         self.assertEqual(lm.recentres(load(pull())), [])
 
@@ -595,7 +621,7 @@ class Guide(unittest.TestCase):
             "deterrence": "1 of 2 soak storms, 1 tick(s) under it",
             "storm covers": "1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none, nothing ready",
             "storm wrath": "1 of 1",
-            "personal saves": "1 of 2 cast, 1 offered",
+            "personal saves": "1 of 2 cast, 1 offered, 0 unoffered",
             "back on spot": "worst 3.0 yd over 2"})
 
     def test_a_pull_that_never_met_a_tactic_reads_not_applicable(self):
@@ -659,14 +685,32 @@ class Guide(unittest.TestCase):
     def test_a_personal_save_offered_but_never_cast_does_not_count(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48173)]
         line = lm.guide_personal(load(records))
-        self.assertEqual((line.value, line.verdict), ("0 of 2 cast, 1 offered", lm.FAIL))
+        self.assertEqual((line.value, line.verdict), ("0 of 2 cast, 1 offered, 0 unoffered", lm.FAIL))
 
     def test_a_bot_low_only_on_a_spike_needs_no_personal_save(self):
         records = guide_pull()
         records.insert(-1, impale(139500, SHIV, SPIKE + 5))
         records.insert(-1, impale(141000, SHIV, SPIKE + 5, removed=True))
         line = lm.guide_personal(load(records))
-        self.assertEqual((line.value, line.verdict), ("1 of 1 cast, 1 offered", lm.PASS))
+        self.assertEqual((line.value, line.verdict), ("1 of 1 cast, 1 offered, 0 unoffered", lm.PASS))
+
+    def test_an_unoffered_save_of_its_own_counts(self):
+        records = guide_pull()
+        records.insert(-1, {"e": "spell", "sp": 47875, "n": "Master Healthstone"})
+        records.insert(-1, {"t": 141500, "e": "cast", "s": SHIV, "sp": 47875, "tgt": 0})
+        line = lm.guide_personal(load(records))
+        self.assertEqual((line.value, line.verdict), ("2 of 2 cast, 1 offered, 1 unoffered", lm.PASS))
+
+    def test_a_save_on_another_triggered_or_late_does_not_count(self):
+        records = guide_pull()
+        records.insert(-1, {"e": "spell", "sp": 48788, "n": "Lay on Hands"})
+        records.insert(-1, {"e": "spell", "sp": 20236, "n": "Lay on Hands"})
+        records.insert(-1, {"e": "spell", "sp": 47875, "n": "Master Healthstone"})
+        records.insert(-1, {"t": 140500, "e": "cast", "s": SHIV, "sp": 48788, "tgt": MEND})
+        records.insert(-1, {"t": 140500, "e": "cast", "s": SHIV, "sp": 20236, "tgt": SHIV, "tr": 1})
+        records.insert(-1, {"t": 142500, "e": "cast", "s": SHIV, "sp": 47875, "tgt": 0})
+        line = lm.guide_personal(load(records))
+        self.assertEqual((line.value, line.verdict), ("1 of 2 cast, 1 offered, 0 unoffered", lm.FAIL))
 
     def test_a_tick_on_a_spike_needs_no_frost_aura(self):
         records = guide_pull()
