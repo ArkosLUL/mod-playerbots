@@ -13,7 +13,7 @@
     deathbringer_saurfang.py <file> --defensives  tank buttons, calls to a human tank, the marked bots' own buttons
     deathbringer_saurfang.py <file> --protect   each Hand of Protection duty and whether the hand went out
     deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army leads, Demonic Circles, his first swing
-    deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits and the tools spent
+    deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits, the tools spent and its start
     deathbringer_saurfang.py <file> --sight     per spread slot, casts its holders aimed at others and heals they took
     deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when
     deathbringer_saurfang.py <file> --taunts    tank taunts at beasts, and beasts loose in a Scent of Blood window
@@ -50,7 +50,8 @@ What the generic views miss here:
   Army of the Dead lead in seconds or `none`, `dbs.circle` a bot warlock's `1` with a Demonic Circle
   down.
 - **`dbs.kite` holds the slot a kiter runs to**, a new one at each repick, `0` at the release; a kite is
-  one run up to its release. `dbs.trap` is a hunter's Frost Trap side (1 north, 2 south), `dbs.typhoon`
+  one run up to its release; `--kites` reads its start off the kiter's first snapshot inside it: its stand,
+  a beast on it, the spell it was casting and when it first moved. `dbs.trap` is a hunter's Frost Trap side (1 north, 2 south), `dbs.typhoon`
   a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast. Nitro Boosts reads as its
   54861 aura.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
@@ -541,6 +542,41 @@ def kite_rows(trace: Trace) -> list[tuple[int, int, int, int, list[str]]]:
     return rows
 
 
+def kite_starts(trace: Trace) -> list[tuple[str | None, float | None, int, int | None, bool]]:
+    """Per kite, in `kite_rows` order: `(the kiter's stand at the start, yd to a beast on it there, the spell it
+    was casting there or 0, ms until it first moved or None, whether a snapshot showed the kiter)`."""
+    runs = kites(trace)
+    beasts = guids_of_entry(trace, NPC_BLOOD_BEAST)
+    cols = ("t", "x", "y", "target", "moving", "casting")
+    samples = track(trace, {kiter for _, _, kiter in runs} | beasts, cols)
+    on_at: dict[int, list[tuple]] = collections.defaultdict(list)
+    for guid in beasts:
+        for row in samples.get(guid, []):
+            on_at[row[0]].append(row)
+    slots = holder_spans(trace, SLOT, pull_end(trace))
+    out = []
+    for start, stop, kiter in runs:
+        mine_rows = [row for row in samples.get(kiter, []) if start <= row[0] <= stop]
+        first = mine_rows[0] if mine_rows else None
+        chaser = next((row for row in on_at.get(first[0], []) if row[3] == kiter), None) if first else None
+        gap = dist2(first[1:3], chaser[1:3]) if chaser else None
+        moved = next((row[0] - start for row in mine_rows if row[4]), None)
+        out.append((held_at(slots, kiter, start), gap, first[5] if first else 0, moved, first is not None))
+    return out
+
+
+def kite_start_text(trace: Trace, stand: str | None, gap: float | None, cast: int, moved: int | None,
+                    seen: bool) -> str:
+    parts = [stand_name(int(stand)) if stand and stand.isdigit() and stand != "0" else "no stand"]
+    if gap is not None:
+        parts.append(f"beast {gap:.1f} yd")
+    if cast:
+        parts.append(f"casting {trace.spells.get(cast, f'spell {cast}')}")
+    if seen:
+        parts.append("never moved" if moved is None else f"moved {moved / 1000:.1f} s")
+    return ", ".join(parts)
+
+
 def duty_casts(trace: Trace, key: str, spells: frozenset) -> list[tuple[int, int, int, int, int | None]]:
     """`(start, stop, holder, target, t of its cast or None)` per duty, a cast of `spells` on any target."""
     casts = casts_named(trace, spells)
@@ -734,9 +770,9 @@ def show_kites(trace: Trace) -> None:
     if not rows:
         print(f"  {KITE} never written")
         return
-    for start, stop, kiter, hit, used in rows:
+    for (start, stop, kiter, hit, used), begun in zip(rows, kite_starts(trace)):
         print(f"  {clock(start)}  {trace.name(kiter):<10} {clock(stop - start):>9}  {hit} hit(s)  "
-              f"{', '.join(used) or 'no tool'}")
+              f"{', '.join(used) or 'no tool'}  from {kite_start_text(trace, *begun)}")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -1255,7 +1291,7 @@ SECTIONS = (
     ("defensives", "tank buttons, calls to a human tank, the marked bots' own buttons", show_defensives),
     ("protect", "each Hand of Protection duty and whether the hand went out", show_protect),
     ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles, his first swing", show_opening),
-    ("kites", "each kite of a chasing beast, its hits and the tools spent", show_kites),
+    ("kites", "each kite of a chasing beast, its hits, the tools spent and its start", show_kites),
     ("sight", "per spread slot, casts its holders aimed at others and heals they took, a minute held", show_sight),
     ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, and spawn or later", show_beast_hits),
     ("taunts", "tank taunts at beasts, and beasts loose in a Scent of Blood window", show_taunts),

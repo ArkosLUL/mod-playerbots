@@ -334,7 +334,22 @@ class GuidePull(unittest.TestCase):
     def test_kites_merge_repicks_and_list_their_tools(self):
         self.assertEqual(dbs.kites(self.trace), [(31000, 35000, FEL)])
         self.assertEqual(printed(dbs.show_kites, self.trace),
-                         "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle\n")
+                         "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle  from slot 6\n")
+
+    def test_a_kite_start_reads_the_beast_the_cast_and_the_first_move(self):
+        def fel_row(moving: int, casting: int) -> list:
+            return [FEL, -525.19, 2221.26, 539.29, 0.0, 100, 100, 0, moving, 0, casting, 0, 0, 100]
+
+        beast = [BEAST_A, -514.19, 2221.26, 539.29, 0.0, 100, 0, FEL, 1, 5, 0, 0, 3, 0]
+        records = guide_pull()
+        records = records[:-1] + [
+            {"e": "spell", "sp": 47809, "n": "Shadow Bolt"},
+            {"t": 31200, "e": "snap", "u": [fel_row(0, 47809), beast]},
+            {"t": 31700, "e": "snap", "u": [fel_row(1, 0), beast]},
+            records[-1]]
+        self.assertEqual(printed(dbs.show_kites, load(records)),
+                         "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle  "
+                         "from slot 6, beast 11.0 yd, casting Shadow Bolt, moved 0.7 s\n")
 
     def test_a_hit_kite_fails(self):
         records = guide_pull()
