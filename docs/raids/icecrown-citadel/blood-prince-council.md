@@ -81,10 +81,13 @@ state as missing 1 s after the last scan.
   14.25 yd of a Shock Vortex stands 14.75 yd from the nearest such vortex instead, on its line to the
   spot, else to the tank, on floor within 2.5 yd of the spot's height and clear of every vortex, and
   keeps that stand while it stays clear and within 15.75 yd of the vortex; with no such point it holds
-  no stand. A prince of its own on someone else is taunted, those without the Invocation first (its
-  resolver's damage brings the empowered one back), only below DR level 3, by a warrior only in
-  Defensive Stance (`icc bpc prince taunt`). A fourth
-  tank fights the empowered prince under the brake.
+  no stand. A prince of its own on someone else is taunted once in sight and in the taunt's reach
+  (combat reaches counted), those without the Invocation first (its resolver's damage brings the
+  empowered one back); while one of those still walks within 5 yd past that reach, onto the
+  empowered one's victim, the taunt waits for it. Only below DR level 3, by a warrior only in
+  Defensive Stance. A paladin with its taunt on cooldown casts Righteous Defense on the member its
+  prince is on, if only its own princes attack that member (`icc bpc prince taunt`). A fourth tank
+  fights the empowered prince under the brake.
 - **Opening**: while Valanar stands idle and the group leader is within 80 yd of the room, once every
   member lives, is past its post-login buff grace and no paladin bot has a blessing left to cast,
   each healer and ranged bot takes its node for Valanar's phase if that node and the straight walk
@@ -99,7 +102,9 @@ state as missing 1 s after the last scan.
   a Judgement, Icy Touch, Exorcism. Any other stand-in takes the nucleus as its pick,
   its pet held off it. With a 30 yd hit ready (else its stand walks it straight back) or none, it
   walks to 28 yd of one farther off, in his phase too. A stand-in walks only for a nucleus out of
-  its reach, and with one in reach skips its spot walk until the hit lands.
+  its reach, and with one in reach skips its spot walk until the hit lands. On heroic it walks to
+  his spot only with no healer within 36 yd (38 once it stays), reach and charge held (`icc bpc
+  stand-in stay`).
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -262,9 +267,13 @@ while a bot holds either.
   on him is threat alone, and with the owner on Valanar only, healing threat (split over all three)
   took Taldaram to a healer within 4 s in 8 of 30 25N pulls on `f6aff54e5` (`opening`). Its taunt
   goes to such a prince first: on `f12edcb70` (25N) the owner's opening taunt went to Valanar in 6
-  pulls, 3 with Taldaram already on healers, where he stayed up to 10 s. In the other 3 he was
-  still on the owner and turned on a healer 2-3 s later with the taunt on cooldown, which the order
-  leaves open.
+  pulls, 3 with Taldaram already on healers, where he stayed up to 10 s. It reads the taunt's reach,
+  not 30 yd from the centre, and waits for one still walking in: on `5d8570dba`, in 4 pulls, the
+  warrior's taunt at 0.9 s went to Valanar with Taldaram 30.3-33 yd off, 5 yd behind him, then on
+  healers until the next at 6-7 s. Righteous Defense covers the taunt's cooldown: there, in 9 design
+  A pulls, the paladin owner's Hand of Reckoning went to Valanar on the enhancement shaman or a
+  felguard at about 1 s, and Taldaram took a healer 1.8-3.8 s in, until 6.2-8.3 s. It taunts every
+  attacker of that member, so it waits while anything not the owner's attacks it.
 - Heroic bots without a prince rest at 6 Shadow Prison stacks: on `f12edcb70` (25H) it killed 272
   in 29 of 30 pulls, first at a median 1:41, and 40-45% of a non-owner's Prison damage came from
   walks at 6 stacks or more that no duty forced: stand walks to a new node (a phase, a vortex
@@ -289,6 +298,9 @@ while a bot holds either.
   of a nucleus already in its 30 yd reach, then back to its spot before the hit landed; the first
   stand-in switched walks up to 63 times before Keleseth's first phase, moving 11-33 s of 46, Shadow
   Prison ticks up to 15k.
+- On heroic the stand-in stays where his last grab left it and lets him come, walking only for
+  nuclei and back into healer reach (the user's call): every walk stacks Shadow Prison, which killed
+  9 of 26 first DK stand-ins on `6e62e1cd2`.
 - Keleseth's owner walks for nuclei in his phase too: a nucleus lives 75 s and spawns 35-60 yd off
   him, so an owner that only holds through his 46 s phase loses one every 10-15 s. On `6e62e1cd2`
   (25H), with no walk in his phase, 70 of the 123 beams that left a living owner there aged out
@@ -370,6 +382,8 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 - A thrown tank walks back under his prince on HoTs alone on heroic, and at normal unless he holds
   both Valanar and Taldaram: no healer walks to him.
 - Valanar's tank holding both takes their paired swings (`--swings`).
+- Only a paladin owner has a second taunt: a warrior's Mocking Blow and a bear's Challenging Roar go
+  unused, so with the taunt on cooldown a prince stays where it turned (`--opening`).
 - An Inferno ball can still explode in the healer and ranged stack: a ball follows threat, so
   healing threat switches it, mostly to a healer (77 of 156 Inferno and 130 of 344 plain balls on
   `f6aff54e5`, one killing 13 at 25N), worst when a Kinetic Bomb landing has just knocked the stack
@@ -424,32 +438,37 @@ engages an attackable prince on the main tank, which pulls all three. Two tanks 
 the main tank Valanar and Taldaram.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
-25N met it on `4f95646ef`, `ba0a7ffd7`, `f1cd37a61` and `f12edcb70` (clean A 8, B 10, C 10), not on
-`6e62e1cd2`, `f094c7a60` or `f6aff54e5`; 25H not yet: on `f1cd37a61` clean A 3, B 2, C 4, kills 4,
-4, 5, under the old jobs (a stand-in on Keleseth), no kill since (`f094c7a60` and `f6aff54e5` a DPS
-warrior on Taldaram, `f12edcb70` Valanar's tank on both, closest 14%). Deaths on `f12edcb70` at 25N:
-Taldaram melee 24 (11 pulls), Flames 14 (4), Valanar melee 11; at 25H: Shadow Prison 272 (29),
-Taldaram melee 223, Valanar melee 135, Flames 89, Empowered Shadow Lance 82, Kinetic Bomb 57.
+25N met it on `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`, `f12edcb70` and `5d8570dba` (clean A 10, B 9,
+C 10), not on `6e62e1cd2`, `f094c7a60` or `f6aff54e5`; 25H not yet: on `f1cd37a61` clean A 3, B 2,
+C 4, kills 4, 4, 5, under the old jobs (a stand-in on Keleseth); none on `f094c7a60` and
+`f6aff54e5` (a DPS warrior on Taldaram) or `f12edcb70` (Valanar's tank on both); on `5d8570dba`
+kills 1, 2, 1, clean B 1. Deaths on `5d8570dba` at 25N: Taldaram melee 16 (6 pulls), Valanar melee
+13 (1), Empowered Shadow Lance 8, Flames 7 (3); at 25H: Taldaram melee 294 (28), Valanar melee 237
+(29), Shadow Prison 96 (29; 272 on `f12edcb70`), Empowered Shadow Lance 90, Flames 50, Kinetic Bomb
+34.
 
 **Open**, ranked:
 
-1. Shadow Prison at 25H (Decisions), `--prison`.
-2. Prince melee at 25H: the pair's swings on Valanar's tank (`--swings`, Decisions).
+1. Prince melee at 25H: the pair's swings on Valanar's tank (`--swings`, Decisions).
+2. Shadow Prison at 25H, now mostly on owners (`--prison`, Known gaps).
 3. Empowered Shadow Lance at 25H: Keleseth's owner's stacks fall through his phase as nuclei age out
    (`--beams`), its walks stack Shadow Prison (`--nucleus`, Known gaps), and healers rarely had it
    topped (`--guide` `keleseth heals`).
 4. Landing bombs kill and throw the tanks off their spots (`--landings`, `--offspot`); `--guide`
-   `kinetic bombs` failed 59 of 60 pulls on `f12edcb70`.
+   `kinetic bombs` failed 57 of 60 pulls on `5d8570dba`.
 5. Empowered Shock Vortex scatter (Known gaps).
-6. Shock Vortex hits: `--guide` `vortex dodge` failed 46 of 60 pulls on `f12edcb70`: melee walking
-   back in (Decisions), the stack knocked in by bomb landings.
+6. Shock Vortex hits: `--guide` `vortex dodge` failed 46 of 60 pulls on `5d8570dba`, though 25N
+   hits a vortex fell from 4.1 to 2.5; the stack knocked in by bomb landings.
 7. Flames: an Inferno ball switched to a healer in the stack (Known gaps), `--infernos`.
+8. A prince on a healer in the first seconds (`--opening`, Decisions).
 
-**Next pulls should show:** 25N holding the done rule; `--prison` `rest` time on non-owners and
-their Prison damage mostly knockbacks and duty walks; `--spread` `rejoin` dodges and `--guide`
-`vortex dodge` passing most pulls; `--infernos` no `redirect` or `walked in` ball; `--guide` passing
-`tank jobs` at 25H too, `opening` at 25N (24 of 30 on `f12edcb70`), `stair-top tanks`, `stacks`,
-`keleseth heals` on most 25H pulls, `hymn on landing` (18 of 29 and 18 of 30 on `f12edcb70`) and
+**Next pulls should show:** 25N holding the done rule; `--opening` Taldaram off a tank about 1 s
+at most and Righteous Defense casts in designs A and C; `--standins` heroic stand-ins walking only
+for nuclei, with less Shadow Prison on them (`--prison`); `--prison` `rest` time on non-owners;
+`--spread` `rejoin` dodges and `--guide` `vortex dodge` passing most pulls; `--infernos` no
+`redirect` or `walked in` ball; `--guide` passing `tank jobs` at 25H too, `opening` (25 and 21 of 30
+on `5d8570dba`), `stair-top tanks`, `stacks`, `keleseth heals` on most 25H pulls, `hymn on landing`
+(failing 19 and 8 of 30 on `5d8570dba`) and
 `nitro boosts` (each use `thrown` or `bomb`), with `divine guardian` held; `--swings` no killing
 pair at 25N and killing pairs in under a quarter of 25H pulls; `--targets` `lead` spans on
 Valanar's tank; `--tanks`
@@ -510,7 +529,9 @@ Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance 
 walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
 his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
 (Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
-distance, lances on that member; the owner's time within 5 yd of him), `--standins` (each non-tank
+distance, lances on that member; the owner's time within 5 yd of him), `--opening` (the first 15 s:
+each prince's victim as it changes, taunts and Righteous Defense, deaths; each prince's time off a
+tank), `--standins` (each non-tank
 holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, Hand of
 Protection, Divine Shield or Ice Block on it, death while holding him), `--prison` (heroic, per
 member: Shadow Prison damage by what moved it, knockback, the last walk or none, peak stacks,

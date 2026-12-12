@@ -26,6 +26,7 @@ bool IsBpcScattering(PlayerbotAI* botAI);
 bool IsBpcMovementOwned(PlayerbotAI* botAI);
 bool IsBpcPrisonHeld(PlayerbotAI* botAI);
 bool IsBpcPrisonResting(PlayerbotAI* botAI);
+bool IsBpcStandInStaying(PlayerbotAI* botAI);
 }
 
 #endif

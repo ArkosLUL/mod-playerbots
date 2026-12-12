@@ -75,7 +75,7 @@ bool IccBpcBallTrigger::IsActive()
 
 bool IccBpcBallWaitTrigger::IsActive() { return GetBpcBallWaitStop(botAI) != nullptr; }
 
-bool IccBpcPrinceTauntTrigger::IsActive() { return GetBpcPrinceToTaunt(botAI) != nullptr; }
+bool IccBpcPrinceTauntTrigger::IsActive() { return GetBpcPrinceToTaunt(botAI) || GetBpcDefenseTarget(botAI); }
 
 bool IccBpcNucleusTrigger::IsActive()
 {

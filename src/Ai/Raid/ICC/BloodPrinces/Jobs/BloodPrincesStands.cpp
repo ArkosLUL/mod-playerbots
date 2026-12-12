@@ -227,6 +227,20 @@ bool PairTankReach(BpcState const& st, Player* bot, uint8 node, Position& spot)
     return !InVortex(st, spot, VORTEX_CLEAR);
 }
 
+bool HealerWithin(Player* bot, float range)
+{
+    for (Player* member : MembersOnMap(bot))
+        if (member != bot && member->IsAlive() && PlayerbotAI::IsHeal(member) && bot->GetExactDist(member) <= range)
+            return true;
+
+    return false;
+}
+
+bool StandInStays(BpcState const& st, Player* bot)
+{
+    return IsHeroic(bot) && !IsTankPlayer(bot) && OwnedBy(st, bot) == BPC_PRINCE_KELESETH;
+}
+
 bool TankStandClear(BpcState const& st, Player* bot, Stand const& held, Position const& spot, bool edge,
                     Position& out)
 {
@@ -623,7 +637,10 @@ void UpdateStand(BpcState& st, Player* bot)
         spot = (owned & BPC_PRINCE_VALANAR)    ? ICC_BPC_VALANAR_SPOT
                : (owned & BPC_PRINCE_KELESETH) ? ICC_BPC_KELESETH_SPOT
                                                : ICC_BPC_TALDARAM_SPOT;
-        bool const letGo = owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
+        bool const letGo =
+            StandInStays(st, bot)
+                ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
+                : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
         Position clear;
         if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
         {
@@ -733,6 +750,12 @@ bool IsBpcMovementOwned(PlayerbotAI* botAI)
 }
 
 bool IsBpcPrisonHeld(PlayerbotAI* botAI) { return IsHeroic(botAI->GetBot()) && IsBpcLive(botAI); }
+
+bool IsBpcStandInStaying(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    return st && StandInStays(*st, botAI->GetBot());
+}
 
 bool IsBpcPrisonResting(PlayerbotAI* botAI)
 {
