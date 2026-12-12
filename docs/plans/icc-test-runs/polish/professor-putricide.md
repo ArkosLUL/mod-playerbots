@@ -93,9 +93,8 @@ Pulls missed by `--guide` on `5d8570dba`, 25N + 25H:
    the 2 that pushed early passed. Round 13.
 2. **Gas cloud kited** 22 of 60 (25N A5 B6 C4, 25H A1 B4 C2): 25N 16 of
    333 chases caught above 2 stacks, 25H 7 of 200. 17 of the 23 catches
-   came with no abomination after the ride ended, 15 at a tank death; 1 a
-   rim box with the abomination up (631_29, 23 dead). **Stuck** (rounds
-   11-13).
+   came after the ride ended, 15 at a tank death; 1 a rim box with the
+   abomination up (631_29, 23 dead). **Stuck** (rounds 11-13).
 3. **First puddles at a wall** 17 (25N A3 B4 C2, 25H A3 B3 C2), **table
    side** 10 (25H A1 B3 C4, 25N A1 B1), **green side** 9 (25N A3 B1 C4, 25H
    C1).
@@ -105,10 +104,11 @@ Pulls missed by `--guide` on `5d8570dba`, 25N + 25H:
    **plague holders healed** 2 of 4, **ride** 2, **P3 far from the table**
    1 of 4.
 6. Deaths besides the kites: Eruption 418, his melee 323, Transformation
-   323, Bloat 274 (kiters outliving the cloud die to their own ticks: 187 of
-   333 25N chases, 162 of 200 25H). Tank deaths end the ride behind most
-   catches. His opening swing kills the feral druid at 2.6-2.9 s in 7 pulls
-   (6 25H), not root-caused.
+   323, Bloat 274 (kiters escaping the cloud die before the chase ends in
+   187 of 333 25N chases and 162 of 200 25H, 149 and 125 of them to their
+   own ticks). Tank deaths end the ride behind most catches. His opening
+   swing kills the feral druid at 2.6-2.9 s in 7 pulls (6 25H), not
+   root-caused.
 
 ### Fixes
 
@@ -175,8 +175,11 @@ Pulls missed by `--guide` on `5d8570dba`, 25N + 25H:
 
 - A waiver of the stuck rule for the kites, as decision 51 gave Council
   (while each round's fix holds for its own cause), queued to the user by
-  the orchestrator. Recommended: grant it; rounds 11-13 each held for their
-  own cause, and the catches left start at tank deaths.
+  the orchestrator. Recommended: grant it. Round 12's kite legs failed (48
+  to 47 pulls), which under decision 51's form would have ended the rounds,
+  but round 13's wade replaced them and held (47 to 22); rounds 11 and 13
+  held for their own cause, and the catches left start at tank deaths,
+  which no round has touched.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull, and every `--guide`
@@ -213,7 +216,7 @@ stuck waiver; a waiver in decision 51's form is queued to the user.
   above 2 stacks 25N 52 of 282 to 16 of 333, 25H 24 of 195 to 7 of 200;
   kite pulls 25N A9 B7 C9 to A5 B6 C4, 25H A8 B7 C7 to A1 B4 C2; Expunged
   Gas 433 to 138 and 261 to 77. Costs watched: Bloat deaths 25N 77 to 149
-  (kiters now outlive the chase and die to their own ticks, 187 of 333
+  (kiters now escape the cloud but die before the chase ends, 187 of 333
   chases), Mutated Slime 26 to 93 (22 kiters), 25H Slime Puddle 61 to 78
   (15 kiters).
 - Gate lead: partly. No add at a transition 31 of 40 to 23 of 36 (25N A8
@@ -223,17 +226,17 @@ stuck waiver; a waiver in decision 51's form is queued to the user.
 - Nitro on kites passes every pull; Divine Sacrifice 0 to 7 (one build:
   watched).
 
-**Tried on the kites,** each holding for its own cause: round 11 kept every
-dodger 15 yd off a re-picking cloud (re-pick catches to 1) and backed out
-round 10's Nitro budget and boss hazard; round 12 woke kiters from casts,
-pressed Nitro once the forced walk was accepted (17 pulls to 0) and took
-forward legs through a puddle to a clear end; round 13 waded into puddles
-and bomb gas before turning back.
+**Tried on the kites:** round 11 kept every dodger 15 yd off a re-picking
+cloud (re-pick catches to 1, held) and backed out round 10's Nitro budget
+and boss hazard; round 12 woke kiters from casts and pressed Nitro once the
+forced walk was accepted (17 pulls to 0), both held, but its forward legs
+through a puddle to a clear end failed (48 to 47 pulls); round 13 waded
+into puddles and bomb gas before turning back (held, 47 to 22).
 
-**What remains:** 23 catches, 216 dead. 17 came with no abomination after
-the ride ended (153 dead): 15 at a tank death, its rider exiting to pick
-him up or dying, 2 with the driver lost. 631_1: main tank dead 2:25.203,
-exit 2:25.401, catch 2:38.462 at 8 stacks, 20 dead. 631_10: main tank dead
+**What remains:** 23 catches, 216 dead. 17 came after the ride ended (153
+dead): 15 at a tank death, its rider exiting to pick him up or dying, 2
+with the driver lost. 631_1: main tank dead 2:25.203, exit 2:25.401, bloat
+2:38.462 caught 4.9 s later at 8 stacks, 20 dead. 631_10: main tank dead
 5:26.892, the bloat on the dismounted tank 4.2 yd from the cloud, caught at
 10 stacks 2.0 s later, 23 dead. 25H 631_34, 631_44, 631_52, 631_58 the
 same at 1:22-1:59. A new abomination starts at 0 energy (631_23 4:32,

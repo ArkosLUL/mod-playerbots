@@ -334,17 +334,17 @@ Transformation 143, Bloat 118, Slime Puddle 61. Divine Sacrifice and Nitro Boost
 `5d8570dba` (kite legs wading into puddles and bomb gas before turning back, the gate's lead from the last
 add's kill rate) killed nothing: 25N closest 11-50% per design, median 6:13, his melee 179, Eruption 153,
 Bloat 149, Expunged Gas 138 (4.6 a pull); 25H closest 78-79%, median 2:45, Eruption 265, Transformation
-191, his melee 144, Bloat 125, Slime Puddle 78, Expunged Gas 77. Kiters now outlive the chase and die to
-their own ticks (187 of 333 25N chases, 162 of 200 25H).
+191, his melee 144, Bloat 125, Slime Puddle 78, Expunged Gas 77. Kiters now escape the cloud but die before
+the chase ends (187 of 333 25N chases, 162 of 200 25H), 149 and 125 of them to their own ticks.
 
 **Open**, ranked by pulls missed on `5d8570dba`:
 
 1. The gate: an add is up at 80% or 35% in 23 of the 36 pulls reaching one (31 of 40 on `f12edcb70`, 48
    of 60 on `f1cd37a61`); 34 holds ran to the 45 s cap, the add cycle leaving no window.
 2. Kites: 22 of 60 pulls had a chase caught above 2 stacks (25N 16 of 333 chases, 25H 7 of 200; 47 pulls
-   on `f12edcb70`). 17 of the 23 catches came with no abomination after the ride ended, 15 at a tank
-   death (first a median 5:20 on 25N, 2:14 on 25H): its rider exits to pick him up or dies, and a new
-   abomination starts at 0 energy. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
+   on `f12edcb70`). 17 of the 23 catches came after the ride ended, 15 at a tank death (first a median
+   5:20 on 25N, 2:14 on 25H): its rider exits to pick him up or dies, and a new abomination starts at 0
+   energy. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
 3. The first puddles short of the wall 17, table side 10 (25H 8), green side 9, Divine Sacrifice bare 7
    (0 on `f12edcb70`), the P3 route in all 4 pulls reaching P3 (from 30, few moves counterclockwise).
 4. Feign Death 5 of 42, Blink 3 of 56, smallest puddle 3, Mutated Plague holdings ending in a death 2 of
