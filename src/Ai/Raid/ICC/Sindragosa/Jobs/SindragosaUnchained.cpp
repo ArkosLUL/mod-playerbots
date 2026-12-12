@@ -120,7 +120,8 @@ bool UnchainedNodeClear(Position const& anchor, std::vector<Position> const& rai
                         [&](Position const& spot) { return spot.GetExactDist2d(node) < UNCHAINED_RAID_KEEP; });
 }
 
-int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> const& raid, bool healer)
+int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> const& raid, bool healer,
+                      Position const* unstableAt)
 {
     std::vector<Position> taken;
     for (auto const& entry : st.unchained)
@@ -145,6 +146,13 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
                 continue;
 
             float const toRanged = node.GetExactDist2d(ranged);
+            if (unstableAt)
+            {
+                if (healer || node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH)
+                    ranked.emplace_back(0, node.GetExactDist2d(*unstableAt), index);
+                continue;
+            }
+
             if (!healer)
             {
                 if (node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH)
@@ -157,6 +165,9 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
         }
 
     std::sort(ranked.begin(), ranked.end());
+    if (unstableAt)
+        return ranked.empty() ? -1 : std::get<2>(ranked.front());
+
     uint8 tries = 0;
     for (auto& entry : ranked)
     {
@@ -183,48 +194,71 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         if (!CarriesUnchained(member))
             st.nonCarriers.push_back(member->GetPosition());
 
-    if (!IsHeroic(bot) || st.phase == IccSindragosaPhaseId::Air)
+    if (!IsHeroic(bot))
     {
         st.unchained.clear();
+        st.unchainedNear.clear();
         return;
     }
 
     std::vector<Player*> healers;
     std::vector<Player*> others;
+    std::unordered_set<ObjectGuid> roster;
+    std::unordered_set<ObjectGuid> unstable;
     for (Player* member : members)
     {
         if (!IsDutyBot(member) || !CarriesUnchained(member) || IsTombed(member))
             continue;
 
+        roster.insert(member->GetGUID());
+        if (member->HasAura(SPELL_SG_INSTABILITY))
+            unstable.insert(member->GetGUID());
+
         (IsHealer(member) ? healers : others).push_back(member);
     }
 
-    std::sort(healers.begin(), healers.end(), IccGuidLess());
-    std::sort(others.begin(), others.end(), IccGuidLess());
-    std::unordered_set<ObjectGuid> roster;
-    for (Player* member : healers)
-        roster.insert(member->GetGUID());
-    for (Player* member : others)
-        roster.insert(member->GetGUID());
-
+    bool const air = st.phase == IccSindragosaPhaseId::Air;
     std::vector<Position> const raid = UnchainedRaidSpots(st);
     for (auto itr = st.unchained.begin(); itr != st.unchained.end();)
     {
+        ObjectGuid const guid = itr->first;
+        bool const steady = unstable.count(guid) || !st.unchainedNear.count(guid);
         Position node;
-        bool const keep = roster.count(itr->first) && UnchainedNode(itr->second, node) &&
-                          UnchainedNodeClear(st.anchor, raid, node);
+        bool const keep = air ? unstable.count(guid) != 0
+                              : roster.count(guid) && steady && UnchainedNode(itr->second, node) &&
+                                    UnchainedNodeClear(st.anchor, raid, node);
+        if (!keep)
+            st.unchainedNear.erase(guid);
+
         itr = keep ? std::next(itr) : st.unchained.erase(itr);
     }
 
+    if (air)
+        return;
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(others.begin(), others.end(), IccGuidLess());
+    auto const assign = [&](Player* member, bool healer)
+    {
+        if (st.unchained.count(member->GetGUID()))
+            return;
+
+        Position const here = member->GetPosition();
+        bool const shaky = unstable.count(member->GetGUID()) != 0;
+        int const node = PickUnchainedNode(st, bot, raid, healer, shaky ? &here : nullptr);
+        if (node < 0)
+            return;
+
+        st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+        if (shaky)
+            st.unchainedNear.insert(member->GetGUID());
+    };
+
     for (Player* member : others)
-        if (!st.unchained.count(member->GetGUID()))
-            if (int const node = PickUnchainedNode(st, bot, raid, false); node >= 0)
-                st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+        assign(member, false);
 
     for (Player* member : healers)
-        if (!st.unchained.count(member->GetGUID()))
-            if (int const node = PickUnchainedNode(st, bot, raid, true); node >= 0)
-                st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+        assign(member, true);
 }
 
 void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss)
@@ -233,10 +267,11 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
         return;
 
     bool const last = PhaseOf(boss) == IccSindragosaPhaseId::Last;
+    bool const air = st.phase == IccSindragosaPhaseId::Air;
     for (Player* member : members)
     {
         if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) ||
-            !(last || (IsHeroic(member) && (st.gripStop || Crowded(st, member)))))
+            !(last || (IsHeroic(member) && (st.gripStop || air || Crowded(st, member)))))
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -257,7 +292,8 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         bs.unchainedLatch = true;
 
     bool const crowded = IsHeroic(bot) && (carrier || instability) && Crowded(st, bot);
-    bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last || (IsHeroic(bot) && st.gripStop);
+    bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last ||
+                      (IsHeroic(bot) && (st.gripStop || st.phase == IccSindragosaPhaseId::Air));
     bs.unchainedHeld = live && (bs.unchainedLatch || crowded || (stop && (carrier || instability)));
 
     uint32 stopAt = CHILLED_STOP_STACKS;

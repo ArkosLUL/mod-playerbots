@@ -31,6 +31,7 @@ namespace
 {
 constexpr float TOMB_FLOOR_PCT_25 = 20.0f;
 constexpr float TOMB_FLOOR_PCT_10 = 40.0f;
+constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
 constexpr float AIR_REACH = 30.0f;
 }
 
@@ -331,8 +332,9 @@ void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
     if (!st)
         return;
 
+    float const wornPct = TombFloorPct(botAI->GetBot()->GetMap()) + TOMB_WEAR_MARGIN_PCT;
     for (TombInfo const& tomb : st->tombs)
         if (TombHeld(*st, tomb))
-            out.push_back({tomb.guid, tomb.pos});
+            out.push_back({tomb.guid, tomb.pos, tomb.healthPct <= wornPct});
 }
 }

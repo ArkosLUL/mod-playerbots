@@ -488,7 +488,19 @@ class Unchained(unittest.TestCase):
             "\n"
             "     0:12.000   0:30.000  Mend  spot 1 hold -> spot 1  peak 4\n"
             "     0:12.000   0:30.000  Arcane  spot 4  peak 2\n"
-            "  Backlash hits on non-carriers: Shiv 1\n"))
+            "  Backlash hits on non-carriers: Shiv 1\n"
+            "  by where the carrier stood: at its node 1\n"))
+
+    def test_sources_split_air_re_picked_and_unmatched_hits(self):
+        records = boss_pull() + [
+            note(17000, MEND, "sg.unchained", "spot 7"),
+            aura(18000, MEND, 69766, removed=1),
+            dmg(18000, SHIV, 71046),
+            dmg(19000, SHIV, 71046),
+            dmg(60000, SHIV, 71046),
+        ]
+        sources = sg.backlash_sources(load(records), sg.unchained_rows(load(records)))
+        self.assertEqual(sources, {"re-picked": 2, "unknown": 1, "air": 1})
 
 
 class Chilled(unittest.TestCase):

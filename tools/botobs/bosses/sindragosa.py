@@ -6,7 +6,7 @@
     sindragosa.py <file> --tanks      tank roles, the breath count, swaps, externals, the brake, tank buttons
     sindragosa.py <file> --stands     per bot: the ground stands it held
     sindragosa.py <file> --cold       each Blistering Cold: who ran where, whom it hit
-    sindragosa.py <file> --unchained  each Unchained Magic carrier: its rules, peak Instability
+    sindragosa.py <file> --unchained  each Unchained Magic carrier: its rules, peak Instability, splash sources
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
     sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners
     sindragosa.py <file> --last       the last phase: beacon spots, Mystic Buffet hides and peaks
@@ -105,6 +105,10 @@ COLD_CAST_MS = 5000
 COLD_LAND_SLACK_MS = 1000
 # Instability runs 5 s past a carrier's last cast, and Backlash fires when it drops
 INSTABILITY_MS = 5000
+DROP_SLACK_MS = 50
+REPICK_MS = 6000
+SOURCE_NAMES = {"air": "in the air", "re-picked": "walking to a re-picked node", "node": "at its node",
+                "no node": "without a node", "unknown": "unmatched"}
 IN_FLIGHT_MS = 500
 MERGE_GAP_MS = 500
 LIST_LIMIT = 8
@@ -519,16 +523,46 @@ def unchained_rows(trace: Trace) -> list[dict]:
     return rows
 
 
-def backlash_splash(trace: Trace, rows: list[dict]) -> collections.Counter:
+def splash_hits(trace: Trace, rows: list[dict]) -> list[dict]:
     """Backlash hits on players outside every window of their own, so another carrier's splash."""
     carrying: dict[int, list[tuple[int, int]]] = {}
     for row in rows:
         carrying.setdefault(row["carrier"], []).append((row["start"], row["stop"] + INSTABILITY_MS))
     roster = roster_guids(trace)
-    return collections.Counter(
-        rec["d"] for rec in trace.of("dmg")
-        if rec.get("sp") in BACKLASH and rec.get("d") in roster
-        and not any(low <= rec["t"] <= high for low, high in carrying.get(rec["d"], [])))
+    return [rec for rec in trace.of("dmg")
+            if rec.get("sp") in BACKLASH and rec.get("d") in roster
+            and not any(low <= rec["t"] <= high for low, high in carrying.get(rec["d"], []))]
+
+
+def backlash_splash(trace: Trace, rows: list[dict]) -> collections.Counter:
+    return collections.Counter(rec["d"] for rec in splash_hits(trace, rows))
+
+
+def backlash_sources(trace: Trace, rows: list[dict]) -> collections.Counter:
+    """Splash hits by where the carrier whose Instability dropped as each landed stood: `air`, `re-picked`
+    (its sg.unchained node changed within the REPICK_MS before), `node`, `no node`, or `unknown` (no drop)."""
+    air = phase_windows(trace, "air")
+    drops = sorted((rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and rec.get("r"))
+    rules = spans_of(trace, "sg.unchained")
+    out: collections.Counter = collections.Counter()
+    for rec in splash_hits(trace, rows):
+        when = rec["t"]
+        if inside(air, when):
+            out["air"] += 1
+            continue
+        near = [(abs(at - when), guid) for at, guid in drops if abs(at - when) <= DROP_SLACK_MS]
+        if not near:
+            out["unknown"] += 1
+            continue
+        prior = [(value, start) for value, start, _ in rules.get(min(near)[1], []) if start <= when]
+        if not prior or not prior[-1][0].startswith("spot "):
+            out["no node"] += 1
+            continue
+        since = [value for value, start in prior if start > when - REPICK_MS]
+        before = [value for value, start in prior if start <= when - REPICK_MS][-1:]
+        nodes = {value.split()[1] for value in before + since if value.startswith("spot ")}
+        out["re-picked" if len(nodes) > 1 else "node"] += 1
+    return out
 
 
 def show_unchained(trace: Trace) -> None:
@@ -543,6 +577,10 @@ def show_unchained(trace: Trace) -> None:
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  "
               f"{icc.who(trace, row['carrier'])}  {' -> '.join(row['rules']) or '-'}  peak {row['peak']}")
     print(f"  Backlash hits on non-carriers: {icc.ranked(trace, backlash_splash(trace, rows)) or 'none'}")
+    sources = backlash_sources(trace, rows)
+    if sources:
+        print("  by where the carrier stood: " + ", ".join(f"{SOURCE_NAMES[key]} {sources[key]}"
+                                                         for key in SOURCE_NAMES if sources[key]))
 
 
 def show_chilled(trace: Trace) -> None:
@@ -1382,7 +1420,7 @@ SECTIONS = (
     ("tanks", "tank roles, the breath count, swaps, externals, the brake, tank buttons", show_tanks),
     ("stands", "per bot: the ground stands it held", show_stands),
     ("cold", "each Blistering Cold: who ran where, whom it hit", show_cold),
-    ("unchained", "each Unchained Magic carrier: its rules, peak Instability", show_unchained),
+    ("unchained", "each Unchained Magic carrier: its rules, peak Instability, splash sources", show_unchained),
     ("chilled", "per player: Chilled to the Bone stops and peak stacks", show_chilled),
     ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),

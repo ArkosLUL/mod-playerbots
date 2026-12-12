@@ -168,6 +168,7 @@ struct SgState
     std::vector<Position> nonCarriers;
 
     std::unordered_map<ObjectGuid, uint16> unchained;
+    std::unordered_set<ObjectGuid> unchainedNear;
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;

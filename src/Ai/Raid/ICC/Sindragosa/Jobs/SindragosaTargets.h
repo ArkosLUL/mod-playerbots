@@ -38,6 +38,7 @@ struct SgHeldTomb
 {
     ObjectGuid guid;
     Position pos;
+    bool worn = false;
 };
 
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out);

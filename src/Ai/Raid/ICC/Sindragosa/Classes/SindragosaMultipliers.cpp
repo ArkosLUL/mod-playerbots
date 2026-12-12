@@ -122,15 +122,15 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
 
     if (target && target->GetEntry() == NPC_SG_ICE_TOMB)
         for (SgHeldTomb const& tomb : _held)
-            if (tomb.guid == target->GetGUID() && (IsSgAtTombFloor(target) || (kind & KIND_DOT)))
+            if (tomb.guid == target->GetGUID() && (IsSgAtTombFloor(target) || ((kind & KIND_DOT) && tomb.worn)))
                 return 0.0f;
 
     if (!(kind & KIND_SPLASH))
         return 1.0f;
 
     for (SgHeldTomb const& tomb : _held)
-        if (bot->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE ||
-            (target && target->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE))
+        if (tomb.worn && (bot->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE ||
+                          (target && target->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE)))
             return 0.0f;
 
     return 1.0f;
