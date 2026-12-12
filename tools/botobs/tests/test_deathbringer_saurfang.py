@@ -313,6 +313,7 @@ class GuidePull(unittest.TestCase):
             "1/1 cast (Divine Sacrifice 1), 1 in Frenzy\n"
             "    covers over 50 in Frenzy   FAIL  [50% of those snapshots] 33% of 3 snapshot(s)\n"
             "    opening spots              FAIL  [every stand holder parked at the pull] 5/6 parked, walking: Fel\n"
+            "    first swing on a tank      n/a   [his first melee swing lands on a tank] no swing of his logged\n"
             "    Army before the pull       pass  [every bot death knight 8-12 s before] Aegis 9.6 s\n"
             "    Demonic Circle down        pass  [every bot warlock on a slot has its circle down at the pull] "
             "1/1 down\n"
@@ -426,6 +427,53 @@ class GuidePull(unittest.TestCase):
         records[-1] = note(90100, MEND, dbs.MARKHEAL, MEND)
         self.assertEqual(dbs.guide_mark_plan(load(records)),
                          ("FAIL", "1 Mend, 2 Aegis, 3 Mend (own); beacon on 1"))
+
+    def test_a_mark_out_of_the_top_healers_reach_goes_to_another(self):
+        def third_mark(shiv_x: float) -> tuple[str, str]:
+            spots = {"t": 89900, "e": "snap", "u": [[MEND, -525.19, 2201.40, 539.3, 0.0, 100, 100],
+                                                    [SHIV, shiv_x, 2211.33, 541.1, 0.0, 100, 100]]}
+            return dbs.guide_mark_plan(load(guide_pull() + [
+                note(80100, ARROW, dbs.MARKHEAL, AEGIS),
+                spots,
+                aura(90000, SHIV, dbs.SPELL_MARK_OF_THE_FALLEN_CHAMPION),
+                note(90100, SHIV, dbs.MARKHEAL, AEGIS),
+            ]))
+
+        self.assertEqual(third_mark(-478.85), ("pass", "1 Mend, 2 Aegis, 3 Aegis (out of reach); beacon on 1"))
+        self.assertEqual(third_mark(-500.0), ("FAIL", "1 Mend, 2 Aegis, 3 Aegis; beacon on 1"))
+
+    def test_a_top_healer_marked_first_owes_no_beacon(self):
+        records = []
+        for rec in guide_pull():
+            if rec.get("e") == "aura" and rec.get("sp") == dbs.SPELL_MARK_OF_THE_FALLEN_CHAMPION and rec["d"] == FEL:
+                rec = aura(50000, MEND, dbs.SPELL_MARK_OF_THE_FALLEN_CHAMPION)
+            elif rec.get("k") == dbs.MARKHEAL:
+                rec = note(50100, MEND, dbs.MARKHEAL, AEGIS)
+            records.append(rec)
+        records.append(note(80100, ARROW, dbs.MARKHEAL, AEGIS))
+        self.assertEqual(dbs.guide_mark_plan(load(records)), ("pass", "1 Aegis (own), 2 Aegis; Mend carries none"))
+
+    def test_a_hand_at_the_peak_counts_though_a_mark_resets_him_after(self):
+        self.assertEqual(dbs.guide_protect(load(guide_pull() + [snap(50800, 0, {})])),
+                         ("pass", "1/1 cast, 1 timed, 1 on cloth"))
+
+    def test_covers_leave_out_the_last_3_s(self):
+        records = guide_pull()
+        trace = load(records[:-1] + [note(118500, AEGIS, dbs.COVER, 1), note(119000, AEGIS, dbs.COVER, 0),
+                                     snap(118000, 80, {}), records[-1]])
+        self.assertEqual(dbs.guide_covers(trace), ("pass", "1/1 cast (Divine Sacrifice 1), 1 in Frenzy"))
+        self.assertEqual(dbs.guide_cover_uptime(trace), ("FAIL", "33% of 3 snapshot(s)"))
+
+    def test_his_first_swing_names_its_victim(self):
+        records = guide_pull()
+        tank = load(records[:-1] + [{"t": 1100, "e": "dmg", "s": BOSS, "d": BULWARK, "sp": 0, "a": 0},
+                                    records[-1]])
+        self.assertEqual(dbs.guide_first_swing(tank), ("pass", "Bulwark (tank) 0:01.100"))
+        melee = load(records[:-1] + [{"t": 1100, "e": "dmg", "s": BOSS, "d": BULWARK, "sp": 0, "a": 0},
+                                     {"t": 110, "e": "dmg", "s": BOSS, "d": SHIV, "sp": 0, "a": 20000},
+                                     records[-1]])
+        self.assertEqual(dbs.guide_first_swing(melee), ("FAIL", "Shiv (melee) 0:00.110"))
+        self.assertIn("  his first swing   Shiv (melee)  0:00.110\n", printed(dbs.show_opening, melee))
 
     def test_melee_wait_for_a_held_beast_but_the_stun_rogue(self):
         def judged(held: int, *extra: dict) -> tuple[str, str]:
@@ -549,7 +597,7 @@ class GuidePull(unittest.TestCase):
         self.assertEqual(rows["a back beast to the melee"], ("n/a", "no wave of two or more beasts"))
         self.assertEqual(rows["paladin bait at the back"], ("n/a", "no bot healer paladin"))
         self.assertEqual(rows["lust in Frenzy"], ("FAIL", "none cast"))
-        self.assertEqual(rows["raid covers"], ("FAIL", "dbs.cover never written"))
+        self.assertEqual(rows["raid covers"], ("n/a", "dbs.cover never written"))
         self.assertEqual(rows["stuns and slows on beasts"], ("FAIL", "0/1 cast"))
         self.assertEqual(rows["opening spots"], ("n/a", "dbs.opening never written"))
         self.assertEqual(rows["Army before the pull"], ("n/a", "dbs.army never written"))
