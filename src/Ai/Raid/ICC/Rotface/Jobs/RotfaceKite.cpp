@@ -14,6 +14,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "PaladinHelper.h"
 #include "Player.h"
@@ -22,6 +23,9 @@
 #include "RaidCombatHelpers.h"
 #include "RotfaceCarriers.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -129,14 +133,20 @@ uint32 SelfFreedom(PlayerbotAI* kiterAI, Player* kiter, bool impaired, bool wadi
     return wading && kiterAI->CanCastSpell(SPELL_RF_ANTI_MAGIC_SHELL, kiter) ? SPELL_RF_ANTI_MAGIC_SHELL : 0;
 }
 
+bool HandOfFreedomReady(Player* paladin)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_RF_HAND_OF_FREEDOM);
+    return info && paladin->HasSpell(SPELL_RF_HAND_OF_FREEDOM) &&
+           !paladin->GetSpellHistory()->HasCooldown(SPELL_RF_HAND_OF_FREEDOM) &&
+           !paladin->HasUnitFlag(UNIT_FLAG_SILENCED) && IcecrownHelpers::CanPayFor(paladin, info);
+}
+
 bool CanFree(Player* member, Player* target)
 {
     bool const paladinBot = member != target && member->getClass() == CLASS_PALADIN && IsDutyBot(member);
-    PlayerbotAI* memberAI = paladinBot ? GET_PLAYERBOT_AI(member) : nullptr;
-    return memberAI && !member->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+    return paladinBot && GET_PLAYERBOT_AI(member) && !member->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
            member->GetExactDist(target) <= FREEDOM_RANGE && member->IsWithinLOSInMap(target) &&
-           !ai::paladin::HasAnyPaladinHandFromCaster(target, member) &&
-           memberAI->CanCastSpell(SPELL_RF_HAND_OF_FREEDOM, target);
+           !ai::paladin::HasAnyPaladinHandFromCaster(target, member) && HandOfFreedomReady(member);
 }
 
 Player* FreedomPaladin(Player* target, std::vector<Player*> const& members,

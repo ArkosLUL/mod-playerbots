@@ -7,10 +7,13 @@
 #ifndef PLAYERBOTS_ICCROTFACECARRIERS_H
 #define PLAYERBOTS_ICCROTFACECARRIERS_H
 
+#include <vector>
+
 #include "RotfaceState.h"
 
 namespace IccRotface
 {
+bool IsFirstCarrier(RfState const& st, Player* carrier, Creature* boss, std::vector<Player*> const& members);
 bool CarrierWalks(Player* bot, RfState const& st);
 Creature* CarrierTarget(Player* bot, RfState const& st, bool& big);
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);

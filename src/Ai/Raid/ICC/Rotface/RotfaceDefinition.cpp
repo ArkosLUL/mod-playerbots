@@ -33,8 +33,8 @@ namespace
 {
 void DefineRotface(EncounterBuilder& e)
 {
+    e.Node<IccRotfaceSacrificeTrigger, IccRotfaceSacrificeAction>(ACTION_EMERGENCY + 7);
     e.Node<IccRotfaceDodgeTrigger, IccRotfaceDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
-    e.Node<IccRotfaceSacrificeTrigger, IccRotfaceSacrificeAction>(ACTION_RAID + 15);
     e.Node<IccRotfaceLustTrigger, IccRotfaceLustAction>(ACTION_RAID + 14);
     e.Node<IccRotfaceShieldTrigger, IccRotfaceShieldAction>(ACTION_RAID + 13);
     e.Node<IccRotfaceFreedomTrigger, IccRotfaceFreedomAction>(ACTION_RAID + 12);

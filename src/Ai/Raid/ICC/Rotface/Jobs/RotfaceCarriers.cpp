@@ -25,6 +25,53 @@ namespace
 constexpr float CARRIER_STOP = RF_MERGE_TOUCH - 2.0f;
 constexpr float INTERCEPT_STEP = 1.0f;
 constexpr int32 CARRIER_RUSH_SLACK_MS = 2000;
+constexpr int32 SPOT_SHIFT_STEPS = 6;
+constexpr float SPOT_SHIFT_DEG = 10.0f;
+constexpr float FIRST_SPOT_SPACE = RF_FIRST_CURE_CLEAR + 1.5f;
+
+bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& at)
+{
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
+    return ClearOfSpray(st, boss, at.GetPositionX(), at.GetPositionY(), SPRAY_MARGIN) &&
+           std::none_of(hazards.begin(), hazards.end(), [&at](Hazard const& hazard)
+                        { return hazard.at.GetExactDist2d(at) < hazard.radius + DODGE_MARGIN; });
+}
+
+bool SpotSpaced(Player* bot, RfState const& st, std::vector<Player*> const& members, Position const& at)
+{
+    ObjectGuid const kiter = st.kiter;
+    return std::none_of(members.begin(), members.end(), [&](Player* other)
+                        {
+                            return other != bot && other->IsAlive() && other->GetGUID() != kiter &&
+                                   other->GetExactDist2d(at) < FIRST_SPOT_SPACE;
+                        });
+}
+
+Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    std::vector<Player*> const members = MembersOnMap(bot);
+    bool const first = IsFirstCarrier(st, bot, boss, members);
+    Player* kiter = first ? nullptr : KiterOf(bot, st);
+    Player const* judge = kiter ? kiter : bot;
+    Position const oozeSpot = OozeSpot(st);
+    float const bearing = BearingDeg(oozeSpot);
+    for (int32 step = 0; step <= SPOT_SHIFT_STEPS; ++step)
+    {
+        Position const sides[] = {RingPoint(RF_KITE_RADIUS, bearing + step * SPOT_SHIFT_DEG),
+                                  RingPoint(RF_KITE_RADIUS, bearing - step * SPOT_SHIFT_DEG)};
+        Position const* pick = nullptr;
+        for (Position const& at : sides)
+            if (SpotClear(botAI, st, boss, at) && (!first || SpotSpaced(bot, st, members, at)) &&
+                (!pick || judge->GetExactDist2d(at) < judge->GetExactDist2d(*pick)))
+                pick = &at;
+
+        if (pick)
+            return *pick;
+    }
+
+    return oozeSpot;
+}
 
 Position InterceptPoint(Player* bot, Creature* ooze)
 {
@@ -64,6 +111,15 @@ bool StrayInWay(Player* bot, RfState const& st, Creature* boss, Position const& 
                                                                          {ooze->GetPosition(), RF_STRAY_CLEAR});
                        });
 }
+}
+
+bool IsFirstCarrier(RfState const& st, Player* carrier, Creature* boss, std::vector<Player*> const& members)
+{
+    if (!Infected(carrier, boss) || !st.littleOozes.empty() || !MergeableOozes(carrier, st).empty())
+        return false;
+
+    return std::none_of(members.begin(), members.end(), [&](Player* other)
+                        { return other != carrier && other->IsAlive() && Infected(other, boss); });
 }
 
 bool CarrierWalks(Player* bot, RfState const& st)
@@ -110,7 +166,7 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
         return target->GetExactDist2d(bot) > CARRIER_STOP && !StrayInWay(bot, *st, boss, spot);
     }
 
-    spot = OozeSpot(*st);
+    spot = CarrierSpot(botAI, *st, boss);
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
     bool const covered = std::any_of(hazards.begin(), hazards.end(), [&spot](Hazard const& hazard)
                                      { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TRIGGER; });

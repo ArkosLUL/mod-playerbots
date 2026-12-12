@@ -72,14 +72,16 @@ Rotface has no phase. What the generic views miss here:
   `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
 - **`--guide` measures the video guide's tactics**, each against the rule it prints, `n/a` when it
   had no case: the first Heroism 4-8 s in, with a shaman in the raid; bot healers beyond his pick range
-  with 3+ healers; a first infection (no ooze or other infection up, none joining before it ends) cured
-  10 yd from all but the kiter; Big Ooze swings on the kiter past each opening; Divine Sacrifice on each
-  explosion while a holy or protection paladin lives with it off cooldown, none in the 21 s before; an
-  infected druid, death knight or enhancement shaman bot (not a tank or the kiter, no defensive in the
-  minute before) pressing one within 3 s; each infection ending while a Big Ooze lives ending within
-  8 yd of one, so its Little Ooze merges; Hand of Freedom within 3 s on an infected player a flood slows
-  6+ yd from a live Big Ooze with a paladin bot in 30 yd; Nitro Boosts only on an infected carrier or
-  the kiter. `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
+  with 3+ healers; a first infection (no ooze or other infection up, none ended in the 1.5 s before,
+  none joining before it ends, not ended by the kill or a death) cured 10 yd from all but the kiter; Big
+  Ooze swings on the kiter past each opening; Divine Sacrifice on each explosion ending before the kill
+  while a holy or protection paladin lives with it off cooldown and free of Vile Gas's confusion for
+  part of the cast's last 2.5 s, none in the 21 s before; an infected druid, death knight or enhancement
+  shaman bot (not a tank or the kiter, no defensive in the minute before) pressing one within 3 s; each
+  infection ending while a Big Ooze lives ending within 8 yd of one, so its Little Ooze merges; Hand of
+  Freedom within 3 s on an infected player a flood slows (a second or more unless freed) 6+ yd from a
+  live Big Ooze with a paladin bot in 30 yd; Nitro Boosts only on an infected carrier or the kiter. `rf.sacrifice` is
+  the paladin due to cast it for the explosion under way, `0` none.
 """
 from __future__ import annotations
 
@@ -152,9 +154,11 @@ LUST_PASS_S = (4.0, 8.0)
 HEALERS_OUT_PASS = 0.6
 FIRST_AWAY_YD = 10.0
 FIRST_CURE_PASS = 0.8
+FIRST_JOIN_MS = 1500
 KITER_SWINGS_PASS = 2.0
 SACRIFICE = 64205
 SACRIFICE_LATE_MS = 2000
+SACRIFICE_LEAD_MS = 2500
 SACRIFICE_COOLDOWN_MS = 120000
 SACRIFICE_TURN_MS = 21000
 SACRIFICE_PASS = 0.8
@@ -174,6 +178,7 @@ FREEABLE_SLOWS = {69789, 71215, 71587, 71588}
 HAND_OF_FREEDOM = 1044
 FREEDOM_REACH_YD = 30.0
 FREEDOM_LATE_MS = 3000
+FREEDOM_SLOW_MIN_MS = 1000
 CARRIER_FREEDOM_PASS = 0.7
 
 
@@ -1010,16 +1015,22 @@ def first_cure_rows(trace: Trace) -> list[dict]:
         bursts.setdefault(ooze, start)
     cures = [rec for rec in trace.of("cast") if rec.get("sp") in CURES and rec.get("tgt")]
     kiter_at_time = kiter_lookup(trace)
+    deaths = combat_deaths(trace)
+    end_of_pull = icc.pull_end(trace)
     rows = []
     for start, stop, guid in spans:
         if any(other != guid and begin < start < end for begin, end, other in spans):
             continue
         if ooze_live(trace, snapshot_at(trace, start), bursts, start):
             continue
+        if stop >= end_of_pull or any(death["g"] == guid and abs(death["t"] - stop) < MERGE_DEATH_MS
+                                      for death in deaths):
+            continue
         cure = next((rec for rec in cures if rec["tgt"] == guid
                      and stop - CURE_LOOKBACK_MS <= rec["t"] <= stop + CURE_SLACK_MS), None)
         ended = cure["t"] if cure else stop
-        joined = any(other != guid and start < begin < ended for begin, _, other in spans)
+        joined = any(other != guid and (start < begin < ended or start - FIRST_JOIN_MS <= end <= start)
+                     for begin, end, other in spans)
         how, nearest = first_cure_how(trace, guid, cure, joined, kiter_at_time(ended))
         rows.append({"t": start, "player": guid, "how": how, "after": (cure["t"] - start) if cure else None,
                      "nearest": nearest})
@@ -1071,11 +1082,16 @@ def guide_sacrifice(trace: Trace) -> tuple[str, bool | None]:
     paladins = {guid for guid, cls in classes.items()
                 if cls == CLASS_PALADIN and trace.role(guid) in ("heal", "tank")}
     sacrifices = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") == SACRIFICE]
+    confused = aura_spans(trace, GAS_CONFUSE)
+    pull_end = icc.pull_end(trace)
     due = covered = 0
     for start, end, _ in burst_casts(trace):
+        if end > pull_end:
+            continue
         units = snapshot_at(trace, start)
         ready = [guid for guid in paladins if guid in units and units[guid][5] > 0 and not any(
-            who == guid and start - SACRIFICE_COOLDOWN_MS < when < start for who, when in sacrifices)]
+            who == guid and start - SACRIFICE_COOLDOWN_MS < when < start for who, when in sacrifices) and not any(
+            begin <= end - SACRIFICE_LEAD_MS and end <= stop for begin, stop in confused.get(guid, []))]
         if not ready or any(start - SACRIFICE_TURN_MS < when < start for _, when in sacrifices):
             continue
         due += 1
@@ -1183,10 +1199,20 @@ def carrier_freedom_rows(trace: Trace) -> list[dict]:
     slows = sorted((rec["t"], rec["d"]) for rec in trace.of("aura")
                    if rec.get("sp") in FREEABLE_SLOWS and not rec.get("r"))
     hands = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == HAND_OF_FREEDOM and not rec.get("r")]
+    slowed = {}
+    for spell in FREEABLE_SLOWS:
+        for guid, spans in aura_spans(trace, spell).items():
+            slowed.setdefault(guid, []).extend(spans)
+
+    def lasting(guid: int, when: int) -> bool:
+        gone = max((stop for start, stop in slowed.get(guid, []) if start <= when <= stop), default=when)
+        return gone - when >= FREEDOM_SLOW_MIN_MS or any(
+            player == guid and when <= freed <= gone for freed, player in hands)
+
     rows = []
     for start, stop, guid in infection_spans(trace):
         first = next((when for when, player in slows if player == guid and start <= when <= stop
-                      and kiter_at_time(when) != guid and live_oozes(lives, when)), None)
+                      and kiter_at_time(when) != guid and live_oozes(lives, when) and lasting(guid, when)), None)
         units = snapshot_at(trace, first) if first is not None else {}
         here = units.get(guid)
         oozes = [units[ooze] for ooze in live_oozes(lives, first or 0) if ooze in units]
@@ -1218,11 +1244,13 @@ GUIDE = (
      f"{HEALERS_OUT_MIN}+ healers"),
     ("first cure", guide_first_cure,
      f"{FIRST_CURE_PASS * 100:.0f}%+ cured {FIRST_AWAY_YD:.0f} yd from everyone but the kiter, those joined by "
-     f"a second infection before their end left out"),
+     f"a second infection before their end or landing {FIRST_JOIN_MS / 1000:.1f} s or less after another's end "
+     f"left out, as are those ended by the kill or the carrier's death"),
     ("kite", guide_kite, f"at most {KITER_SWINGS_PASS:.0f} per Big Ooze"),
-    ("sacrifice", guide_sacrifice, f"{SACRIFICE_PASS * 100:.0f}%+ of explosions while a holy or protection "
-     f"paladin lives with none of its own in the {SACRIFICE_COOLDOWN_MS // 1000} s before and none at all in "
-     f"the {SACRIFICE_TURN_MS // 1000} s before, cast from the explosion's start to "
+    ("sacrifice", guide_sacrifice, f"{SACRIFICE_PASS * 100:.0f}%+ of explosions ending before the kill while a "
+     f"holy or protection paladin lives, not confused by Vile Gas through the cast's last "
+     f"{SACRIFICE_LEAD_MS / 1000:.1f} s, with none of its own in the {SACRIFICE_COOLDOWN_MS // 1000} s before "
+     f"and none at all in the {SACRIFICE_TURN_MS // 1000} s before, cast from the explosion's start to "
      f"{SACRIFICE_LATE_MS // 1000} s past its end"),
     ("infected defensive", guide_infected_defensive,
      f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection, "
@@ -1230,7 +1258,7 @@ GUIDE = (
     ("merge", guide_merge, f"{MERGE_PASS * 100:.0f}%+, those ended by the carrier's death left out"),
     ("carrier freedom", guide_carrier_freedom,
      f"{CARRIER_FREEDOM_PASS * 100:.0f}%+ freed within {FREEDOM_LATE_MS // 1000} s of the first flood slow in an "
-     f"infection, the kiter's left out"),
+     f"infection still on {FREEDOM_SLOW_MIN_MS / 1000:.0f} s later or freed before, the kiter's left out"),
     ("nitro", guide_nitro, "none but on an infected carrier or the kiter"),
 )
 

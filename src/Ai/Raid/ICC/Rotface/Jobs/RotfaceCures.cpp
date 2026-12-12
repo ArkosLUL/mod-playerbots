@@ -19,6 +19,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RotfaceCarriers.h"
 #include "RotfaceHazards.h"
 #include "RotfaceKite.h"
 #include "RotfaceShields.h"
@@ -105,17 +106,16 @@ bool DpsKiterTowing(Player* member, RfState const& st)
 
 bool FirstCarrierAway(RfState const& st, Player* carrier, Creature* boss, std::vector<Player*> const& members)
 {
-    if (!st.littleOozes.empty() || !MergeableOozes(carrier, st).empty() ||
-        (IsDutyBot(carrier) && carrier->GetExactDist2d(OozeSpot(st)) > RF_STAND_UNPARK))
+    if (!IsFirstCarrier(st, carrier, boss, members) ||
+        (IsDutyBot(carrier) && carrier->GetExactDist2d(ICC_RF_CENTER) < RF_FIRST_CURE_OUT))
         return false;
 
     ObjectGuid const kiter = st.kiter;
     return std::none_of(members.begin(), members.end(),
                         [&](Player* other)
                         {
-                            return other != carrier && other->IsAlive() &&
-                                   (Infected(other, boss) || (other->GetGUID() != kiter &&
-                                                              other->GetExactDist2d(carrier) < RF_STRAY_CLEAR));
+                            return other != carrier && other->IsAlive() && other->GetGUID() != kiter &&
+                                   other->GetExactDist2d(carrier) < RF_FIRST_CURE_CLEAR;
                         });
 }
 
