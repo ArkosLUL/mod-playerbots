@@ -1089,16 +1089,26 @@ def guide_pull(diff: int = 3) -> list[dict]:
 
 
 class EnrageRows(unittest.TestCase):
-    def outcome(self, quiet: int) -> str:
-        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 30300)]
-        rows = lk.enrage_rows(load(records + [unit_row(quiet, SHAMBLING, 500.0, -2120.0)]))
-        return next(row["outcome"] for row in rows if row["t"] == 30000)
+    def row(self, quiet: int, stun: int | None = None) -> dict:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 30300)
+                   and not (rec.get("e") == "cast" and rec["t"] == 30100)]
+        records.append(unit_row(quiet, SHAMBLING, 500.0, -2120.0))
+        if stun is not None:
+            records.append(cast(stun, SHIV, 853, SHAMBLING))
+        return next(row for row in lk.enrage_rows(load(records)) if row["t"] == 30000)
 
     def test_a_cast_gone_late_in_its_cast_time_reads_stopped(self):
-        self.assertEqual(self.outcome(30950), "stopped")
+        self.assertEqual(self.row(30950)["outcome"], "stopped")
 
     def test_a_cast_gone_only_after_its_cast_time_does_not(self):
-        self.assertNotEqual(self.outcome(31020), "stopped")
+        self.assertNotEqual(self.row(31020)["outcome"], "stopped")
+
+    def test_a_stun_late_in_the_cast_reads_stopped(self):
+        row = self.row(31020, stun=30950)
+        self.assertEqual((row["outcome"], row["stun"]), ("stopped", True))
+
+    def test_a_stun_after_the_cast_does_not(self):
+        self.assertNotEqual(self.row(31020, stun=31050)["outcome"], "stopped")
 
 
 class Guide(unittest.TestCase):
@@ -1172,6 +1182,13 @@ class Guide(unittest.TestCase):
                                   unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BULWARK)]
         self.assertIn("    holder adds   1 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
                       "  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_a_shambling_turning_onto_the_holder_as_the_free_tank_dies_passes(self):
+        records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BASTION),
+                                  {"t": 31800, "e": "death", "g": BASTION, "killer": SHAMBLING},
+                                  unit_row(32000, SHAMBLING, 500.0, -2120.0, victim=BULWARK)]
+        self.assertIn("    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]"
+                      "  PASS\n", printed(lk.show_guide, load(records)))
 
     def test_a_shambling_turning_onto_the_free_tank_passes(self):
         records = guide_pull() + [unit_row(31000, SHAMBLING, 500.0, -2120.0, victim=BULWARK),

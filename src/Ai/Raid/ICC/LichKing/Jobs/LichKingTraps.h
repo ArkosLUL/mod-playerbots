@@ -15,7 +15,8 @@ constexpr float TRAP_CLEAR = 11.0f;
 
 float NearestTrap(LkState const& st, Position const& pos);
 bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const& to);
-bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out);
+bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out,
+                 Position const* anchor = nullptr, float within = 0.0f);
 void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
 void UpdateTrapReach(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, uint32 now);
 }
