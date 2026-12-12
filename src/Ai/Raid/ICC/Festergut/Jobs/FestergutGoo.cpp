@@ -107,9 +107,10 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
         goo.emplace_back(impact, FG_GOO_CLEARANCE);
 
     std::vector<EncounterHelpers::HazardCircle> hazards = goo;
-    for (auto const& cloud : state->gasClouds)
-        if (cloud.first != bot->GetGUID())
-            hazards.emplace_back(cloud.second, FG_GAS_KEEPOUT);
+    if (state->gasStepsOpen)
+        for (auto const& cloud : state->gasClouds)
+            if (cloud.first != bot->GetGUID())
+                hazards.emplace_back(cloud.second, FG_GAS_KEEPOUT);
 
     std::vector<EncounterHelpers::HazardCircle> spread = hazards;
     if (!IsCloseRole(bot) && state->wave.empty())

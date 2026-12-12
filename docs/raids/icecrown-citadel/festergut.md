@@ -145,8 +145,9 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
   back to its stack and dodges one by one.
 - **Malleable Goo**: a bot other than the holder within 6.5 yd of a live impact interrupts its cast and
   walks, forced, to its own stand if that is 7.5 yd clear, else to the nearest clear spot 12 yd off every
-  other Vile Gas victim's spot (`FG_GAS_KEEPOUT`, waived when none clears), a ranged one 8.5 yd from
-  every member and every held stand (so one Vile Gas still takes one player) outside a spore window. A
+  other Vile Gas victim's spot (`FG_GAS_KEEPOUT`; inside a spore wave only under the Vile Gas step's
+  rule, waived when none clears), a ranged one 8.5 yd from every member and every held stand (so one
+  Vile Gas still takes one player) outside a spore window. A
   stand under goo waits until the impact ages out; a ranged bot waiting within 8 yd of a member or a
   held stand walks to that spread spot.
 - **Pungent Blight**: during the cast the raid cover is dealt on the raw hit, Aura Mastery to the
@@ -195,7 +196,7 @@ stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't
 | Lust on the pull: no burst window hook, so the generic lust goes once a tank has held him 3 s | the video guide; a 5 min DPS race | Lust at 3 Inhaled Blight |
 | Pets passive until a tank has held him 2 s, freed at 5 s regardless | on `f094c7a60` the opening spots put pet owners inside his range, their first pick sent the pets at him and they hit at about 0.07 s, before DC's tank had threat: a pet held him first in about 50 of 62 pulls; the cap keeps a raid with no tank on him from losing its pets | Opening spots dropped |
 | A bot tank takes its stance or bear form above the stand walk | the stand walk claims every engine pass to the tank spot (about 7 s), and Taunt needs Defensive Stance, Growl bear form: on `f094c7a60` warrior-and-druid pulls left him on pets, melee and healers until about 7.5 s, killing melee, and the lust, waiting for a tank held 3 s, went at 10.6-12.9 s | |
-| A goo dodge keeps 12 yd off other Vile Gas victims' spots, waived when nothing clears | on `5d8570dba` 3 of 8 shared casts at 25H were a leg melee's goo dodge 7.2 yd from a slot-7 victim | Gas ignored |
+| A goo dodge keeps 12 yd off other Vile Gas victims' spots, inside a spore wave only under the Vile Gas step's rule, waived when nothing clears | on `5d8570dba` 3 of 8 shared casts at 25H were a leg melee's goo dodge 7.2 yd from a slot-7 victim, all between waves; inside one the keepout would take a dodger off a gassed carrier's burst | Gas ignored |
 | Vile Gas neighbours step clear, the victim stays | the victim is disoriented and can't walk; on `f094c7a60` a neighbour 9.2-10.7 yd off took the third pulse in 15 of 23 shared casts, the victim having wandered 2.8 yd toward it | Slots 14.5 yd apart |
 | Drag past 3.5 yd toward his chase stop beyond his spawn, short by his overshoot, its spot fixed, done once he stops within 2.5 or, not mid-cast, by the parked holder, never in a spore wave | core chase ([pitfalls](../../engine/pitfalls.md)): he starts once the holder passes both reaches plus 0.5, then heads for its near point, at 11 yd/s to its 7, until a 400 ms recheck finds it still. So he gains 0.57 yd for each yard it walks past that range, and a holder parked at the full chase stop pulled him 0.43 d + 2 yd past his spawn by least squares, 0.57 d + 1.9 at the median (60 pulls of `0f8518b8e`: 12 of 117 drags from 0:30 ended within 2.5 yd), the next drag back as far, up to 19 a pull; a fixed 9 yd leaves him short from one Inhaled Blight and unmoved from two; his cast only pauses the chase; a holder leaving the close stack costs the tanks Inoculated | Legs derived from where he stands; done at 2.5 while he walks; the full chase stop |
 | A tank's last ready button kept for 3 Inhaled Blight, spent there under 70% | both guides: the major cooldown at 3; the 40% rule at 1 and the window at 2 left 25H holders nothing at 3, where his swings take a tank from 70% to dead in about 1.2 s | Spend in every window |
@@ -372,10 +373,9 @@ or plan tactic, pass or FAIL against the rule it states: the opening spots, each
 lies 26 yd or more from his spawn within 2.5 yd of it at the engage, a tank holding him with no non-tank
 hit nor pet targeted before it (hits on pets go untraced), with when pets went loose, and no non-tank
 bot or pet within 23 yd of his spawn in a snapshot before the engage, the nearest named; lust, the
-planted
-stack points (a `gas` step left out), Inoculated (stacks landing before Pungent Blight does count, its
-own removal recorded inside the cast doesn't; a cast the pull's end cuts off doesn't; a burst under 6 s
-before the landing lowers the three due by one, shown as `at 2`), the swap, tank
+planted stack points (a `gas` step left out), Inoculated (stacks landing before Pungent Blight does
+count, its own removal recorded inside the cast doesn't; a cast the pull's end cuts off doesn't; a
+burst under 6 s before the landing lowers the three due by one, shown as `at 2`), the swap, tank
 buttons and externals at 3 Inhaled Blight with what `fg.external` called; each stretch's first Hand of Sacrifice
 with the other healers' HoTs on its paladin and the paladin alive, a stretch without one naming each
 paladin's last `fg.handwhy`; Pungent Blight's covers and raid heal, Vile Gas spread; Nitro Boosts used,

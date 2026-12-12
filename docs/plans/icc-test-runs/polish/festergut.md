@@ -150,8 +150,8 @@ nodes cast Lay on Hands or Divine Shield and the bubble hands him on.
   wait spreads off members and held stands. On `5d8570dba` covers 6 to 0 in
   A, B and C; the redirect let trailing pets engage him (r10).
 - r10: opening walks keep each pet's clearance (its aggro range, reach, 2 yd
-  follow, 1 yd); goo dodges keep 12 yd off other Vile Gas victims, waived when
-  nothing clears. Untested.
+  follow, 1 yd); goo dodges keep 12 yd off other Vile Gas victims (in a wave
+  only while gas steps are open), waived when nothing clears. Untested.
 
 **Ideas rejected**
 
@@ -278,7 +278,10 @@ goo wait case to 0. Ritual hold not judged: the regression hid the opening.
   walk stops at the first ring slot.
 - `GetFgGooDodge` adds every other victim's gas spot at `FG_GAS_KEEPOUT` (12,
   moved to `FestergutCommon.h`) to the goo; `spread`, then `tight`, then the
-  goo alone (`fg.goo` `goo`).
+  goo alone (`fg.goo` `goo`). Review: only while `gasStepsOpen`, so inside a
+  wave a dodger isn't sent off a gassed carrier's burst the gas step keeps it
+  on; all three 25H pulls on `5d8570dba` whose goo dodges ran bots into a gas
+  (icch20's 1:30 among them) dodged between waves.
 
 **Reader:** `--guide` opening spots names the non-tank bot or pet nearest his
 spawn before the engage and fails one inside 23 yd (`preroll_nearest`);

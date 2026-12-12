@@ -1338,8 +1338,6 @@ def opening_rows(trace: Trace) -> list[tuple[int, int, float | None]]:
 
 
 def preroll_nearest(trace: Trace) -> tuple[int, float] | None:
-    """`(guid, yd)` of the roster bot or pet nearest his spawn in a snapshot before the engage, tanks and
-    their pets aside; None without a pre-roll snapshot."""
     best = None
     for snap in frames(trace):
         if snap["t"] >= 0:
