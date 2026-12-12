@@ -566,7 +566,7 @@ a guarded carrier `not feared`; `--cc` a kill only once CC runs out. The other `
 | `bql.hold` | per bot | `1` held at the opening, `0` free |
 | `bql.bite` | per biter | the player handed, `0` once its Frenzy ends |
 | `bql.bitehold` | per biter | `1` holds its bite over an air spread, `2` on the ground for the pair's next Frenzy, `0` may bite |
-| `bql.bitewait` | per bot | `1` pauses its stand walk for a biter that holds no bite and stands over 3 yd off, `0` otherwise |
+| `bql.bitewait` | per bot | `1` pauses its stand walk for a biter holding no bite, from over 3 yd off until bitten or handed on, `0` otherwise |
 | `bql.cc` | per CC bot | the mind-controlled vampire, `0` released |
 | `bql.kill` | per vampire | `1` marked for the kill, `0` dead or released |
 | `bql.massdispel` | per priest | the feared player its Mass Dispel centres on, `0` none |

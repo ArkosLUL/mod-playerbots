@@ -586,7 +586,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
     if (kind != StandKind::None && InShadow(st, spot, SHADOW_CLEAR))
         kind = StandKind::None;
 
-    stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot);
+    stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot, stand.waits);
     if (IsDutyBot(bot))
         NoteDerived(bot, "bql.bitewait", stand.waits ? "1" : "0");
 

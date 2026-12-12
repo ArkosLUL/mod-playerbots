@@ -256,7 +256,7 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
         UpdateBiteHold(st, bot, biter, queen, now);
 }
 
-bool IsBiteTargetWaiting(BqlState const& st, Player* target)
+bool IsBiteTargetWaiting(BqlState const& st, Player* target, bool waiting)
 {
     for (auto const& [biterGuid, held] : st.bite)
     {
@@ -265,7 +265,7 @@ bool IsBiteTargetWaiting(BqlState const& st, Player* target)
 
         Player* biter = ObjectAccessor::GetPlayer(*target, biterGuid);
         if (biter && IccSameInstance(target, biter) && biter->IsAlive() && IsFrenzied(biter) &&
-            target->GetExactDist2d(biter) > BITE_REACH)
+            (waiting || target->GetExactDist2d(biter) > BITE_REACH))
             return true;
     }
 

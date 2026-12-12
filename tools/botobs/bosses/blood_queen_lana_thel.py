@@ -63,8 +63,9 @@ What the generic views miss here:
   enough to wait the next spread out; `0` once it may bite. `--vampires` sums Essence (rows 2082, 2087:
   +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
   delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
-  first. **`bql.bitewait`** is `1` while a bot handed to a frenzied bot that is not held and stands over
-  3 yd off pauses its stand walk, so the biter catches it; `--bites` sums the pause per window.
+  first. **`bql.bitewait`** is `1` while a bot handed to a frenzied bot that is not held pauses its
+  stand walk, from over 3 yd off until bitten or handed on, so the biter catches it; `--bites` sums the
+  pause per window.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
