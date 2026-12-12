@@ -984,3 +984,62 @@ Shared code: none.
   (median 274.5 s against 38.9 s).
 - Cost: the holder's threat on him (more brake trips), Thunder Clap's slow on
   him less often, Infest deaths at 25h phase one.
+
+## Round 12 (build `f6aff54e5`)
+
+**Read:** `w147-the-lich-king-25n-job5.md` and `w147-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces, `--tanks`, `--adds`,
+`--shamblings`, `--infest`, `--defile` and 25n `--phases`, and scratch reads:
+Enrage casts against the Shambling snapshots and stun casts (stop time,
+stunners, call to cast), Defile and Val'kyr cast times from the Quake, group
+heals a minute by phase and casts on him under `lk.line`, both against
+`f094c7a60`.
+
+**Deaths by mechanic:** 25n Soul Shriek 240, Infest 212, his melee 199,
+spirit melee 134, Shockwave 56, Shambling melee 36, Ice Burst 30; phase two
+held a median 50 s. 25h Shambling melee 305, his melee 178, Infest 174,
+Shockwave 164, ghoul melee 151, all in phase one.
+
+**Failures and causes:**
+
+- Enrage: the reader called a cast stopped only when the Shambling showed no
+  cast by 850 ms, but a completed cast first shows none at 1,014 ms or later,
+  and a stun landing 0.8-1.0 s in still cut 6 of 14 casts (0.5-0.8 s: 42 of
+  50). Read as "no cast before its cast time ends", `enrage` passes 22/30 at
+  25n (A 7, B 7, C 8) and 10/30 at 25h (2, 4, 4), not 17 and 6. Of the 41
+  phase one Enrages still open: about 11 had only Holy Wrath called (20
+  yd/s travel; a lone one cast at 264-398 ms mostly missed, with another
+  stunner it held only under 450 ms); about 12 had no stun call, mostly 25h
+  Shamblings loose on non-tanks with no stunner in reach; the rest were
+  called 0.2-0.5 s in (200 ms scan, then the 250 ms duty pass) and landed at
+  0.70-0.97 s or missed, or a paladin tank's Hand of Reckoning (RAID + 13)
+  went before its stun (RAID + 8). Call to cast: Hammer of Justice a median
+  117 ms (tail 640), Kidney Shot 50 ms.
+- Defile spread fails 11 of 19: spreading at the 2 s cast is too late
+  (decision 146). On 25n traces Defile came at Quake + 38.5-38.7 s, then
+  every 32.5 s, pushed to the wave + 5 s whenever a Val'kyr wave (Quake + 20
+  s, then 45 s) fell within 5 s (205.2-205.4, 340.4, 475.6 s).
+- 25h adds (`add tank` 6/30, `ghouls` 9/30) and `edge casters` 4/27: not
+  root-caused this round.
+
+**Fix** (every difficulty and size):
+
+- Defile pre-spread: `UpdateQuake` records the Quake's cast start
+  (`Jobs/LichKingWalks.cpp`); `UpdateDefileDue` and `DetectDefileCast`
+  (`Jobs/LichKingDefile.cpp`) keep the next Defile and Val'kyr wave as the
+  script schedules them, and from 3 s before the due cast until it starts (at
+  most 2.5 s past due) the bots that spread walk to their spread spots
+  (`lk.defilerun` `prespread`); the cast re-picks spots with the landing
+  check as before.
+- Enrage: only instant stuns on the cast, at assignment and cast, so no Holy
+  Wrath or Intimidation; both stay for unanswered Enrages and Frenzy
+  (`Jobs/LichKingControl.cpp`). The scan that first sees a new Enrage cast
+  reruns the duties at once (`State/LichKingTick.cpp`).
+- Reader: `enrage` reads stopped as no cast before its cast time ends;
+  `--defile` counts the `prespread` bots before each cast; tests.
+
+Shared code: none.
+
+**Verdict on the previous fix:** r11 in Fixes in place.
+
+**Next window should show:** see Watch next.

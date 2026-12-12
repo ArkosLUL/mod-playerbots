@@ -1189,6 +1189,18 @@ class Guide(unittest.TestCase):
         self.assertIn("    edge casters  0 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]"
                       "  FAIL\n", printed(lk.show_guide, load(records)))
 
+    def test_a_wave_the_wipe_cut_off_is_not_judged(self):
+        records = guide_pull() + [unit_row(498500, VALKYR_B, CENTRE[0] + 6.0, CENTRE[1])]
+        self.assertIn("    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back"
+                      " (1 cut off by the wipe or with no warlock or hunter left)  [every wave]  PASS\n",
+                      printed(lk.show_guide, load(records)))
+
+    def test_a_wave_with_its_casters_dead_is_not_judged(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
+        records.append(unit_row(150000, ARCANE, *spot(90, 30), health=0.0))
+        self.assertIn("    edge casters  no Val'kyr wave to judge (1 cut off by the wipe or with no warlock or hunter"
+                      " left)  [every wave]  -\n", printed(lk.show_guide, load(records)))
+
     def test_no_warlock_or_hunter_reads_a_dash(self):
         records = guide_pull()
         records[0] = {**records[0], "roster": [{**member, "c": 1} for member in records[0]["roster"]]}

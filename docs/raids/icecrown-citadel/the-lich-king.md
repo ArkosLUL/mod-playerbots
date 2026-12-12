@@ -82,7 +82,7 @@ its creatures hang up to 20 yd above the floor.
 |---|---|---|
 | L1 | 180, 12 | the holder, he faces it; (180, 14) during the intro, in taunt range of his stop |
 | A | 90, 17 | nobody: the lattice keeps off it |
-| AT | 160, 24 | the free tank, beside him; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out |
+| AT | 160, 24 | the free tank, beside him; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`) |
 | R1 lattice | 0, 8 | ranged and healers: 13 nodes 6 yd apart within 12 yd of R1, at least 12 from A, at most 28 from L1, by guid, shared least-used first |
 | winter tank cluster | from 0 east, r 51 and 57 | 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
 | winter ranged cluster | from 20.5 (10N) or 60 west | the rest |
@@ -116,7 +116,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   bot tank by guid. Elected taunts (`lk.taunt`), reaper before back before spirit before add, his
   taunt DR read first: the holder takes him back off a non-tank; every Soul Reaper on the holder
   sends the free tank to taunt at once, and the roles flip. Generic taunts are blocked. A spirit on
-  a human tank stays there.
+  a human tank stays there. From the intro, bot tanks take Defensive Stance, else Dire Bear or Bear
+  Form, above the class stance node, which the raid rows outrank.
 - **Soul Reaper externals** (`lk.external`): one bot per Soul Reaper, kept while able, casts Pain
   Suppression, else Hand of Sacrifice, else Guardian Spirit on the victim; the best spell first,
   then a non-tank, then the nearest; none while one of the three is on the victim.
@@ -200,7 +201,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Brake** (`lk.brake`): in phases one to three, non-holders at 90% of the holder's threat until
   80%: nothing of theirs lands on him, nor area damage within 15 yd, the swap taunt excepted, and auto
   attack and shot stop. In phase one, while a Shambling lives and he is at 72% or under, every
-  non-holder is braked on him (`lk.line`). A DPS bot at 90% of its tank's threat on a held Shambling
+  non-holder is braked on him (`lk.line`). With none alive there, decided once per gap, it holds too
+  (`lk.line` 2) when his push rate, measured while none lives and the line is off, can't take him to
+  70% before the next spawns 60 s after the last, until 5 s past due; under 3 s measured, the raid
+  pushes. A DPS bot at 90% of its tank's threat on a held Shambling
   until 80% is braked on that Shambling the same way, area damage left to Splash (`lk.addbrake`), and
   in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`). A DPS bot is also braked on a
   spirit until it settles, a tank player its victim in its melee reach (then within 8 yd) for 3 s, a
@@ -292,9 +296,9 @@ bots' `soulstone` on the Frozen Throne, between pulls too (`soulstone hold`); `O
 every Mover row, Attack kept under an `LkState` walk or stand, Attack and Reach under a `LateState`
 one (a Harvest Soul victim walks to the Spirit Warden, far stack nodes step into melee), Attack
 alone in heroic Frostmourne and on a walk round a puddle; spell movers blocked; `AvoidAoe` (it flees
-a few yards at most, against the forced runs), tanks' taunts and caster form blocked while live; the
-tank defensive hold. Multipliers: brake, splash, cure hold, redirect hold (Misdirection and Tricks
-of the Trade only onto the holder, while the caster's pick is him).
+a few yards at most, against the forced runs), tanks' taunts blocked while live, their caster form
+from the intro; the tank defensive hold. Multipliers: brake, splash, cure hold, redirect hold
+(Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him).
 
 ## Decisions
 
@@ -314,8 +318,19 @@ Source, then the choice:
   procs and the holder, which no brake stops. The add brake: a Shambling one-shots a non-tank, and
   DPS out-threat a fresh taunt within seconds.
 - `lk.line` on `f094c7a60` (25N: about 1,100 pet casts on him while it held, a Shambling alive into
-  the first winter in 16 of 29 pulls): the brake moves a braked bot's pets too. No hold before a due
-  Shambling: 11 pulls pushed him through 70% before the fourth one.
+  the first winter in 16 of 29 pulls): the brake moves a braked bot's pets too. No blanket hold
+  before a due Shambling: 11 pulls pushed him through 70% before the fourth one. `--guide` `winter
+  adds` on `f12edcb70` (25N: in 7 of 10 failures the line released at 70.9-73.5%, too close to the
+  fourth spawn at 0.15-0.2% a second; 15 pulls pushed through first): the line waits only for a
+  push its measured rate can't finish.
+- `--guide` `add tank` on `f12edcb70` (an emerge with the free tank past Taunt's 30 yd went
+  untaunted to a non-tank, 12 of 61 at 25H, 11 of 108 at 25N; a Shambling lands 1-30 yd in front
+  of him, up to 57 yd from AT at 25H once traps move him): the free tank walks to 27 yd of the
+  Shambling it must taunt, capped at 12 yd while holding another, whose cone it would drag at the
+  raid.
+- Deaths on `f12edcb70` (25H: a warrior tank without Defensive Stance at the pull in 7 of 10 pulls,
+  dead in 6, his hits 53-72k against 58.7k health, 41-45k with it; a druid out of Bear Form took
+  103k; the class stance node ranks under the raid rows): tanks take their form from the intro.
 - `--guide` `holder adds` and `--tanks` on `f094c7a60` (25N, AT 8.4 yd from him: 22 of 23
   Challenging Shouts and Roars took him too, 18 role swaps right after one; 20 Shamblings turned
   from the free tank onto the holder after its Thunder Clap, Swipe or Shockwave): no area taunt
@@ -476,7 +491,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   and the ice shards at 41 yd are gameobjects with no vmap under them, so navprobe's `los` reads
   every ray clear.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
-  on `3a80eba9f`.
+  on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
+  another untaunted (3 of 12 such at 25H on `f12edcb70`).
+- Stuns run short at 25H with two Shamblings up: 74 of 170 Enrage casts drew no stun call on
+  `f12edcb70`, and a loose one's Enrage on a non-tank mostly goes open.
 - The add brake caps each DPS bot at the tank's threat rate: on `4f95646ef` a Shambling died 8-55 s
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M
   health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
@@ -485,10 +503,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   only for its owner's brake, never its own threat; class stuns still land on one walking to its
   tank.
 - `lk.line` still leaks DoTs, procs, Death and Decay and Starfall (with pets, up to 2% on
-  `f094c7a60`), so a Shambling spawning with him under about 71% can follow him into the first
-  winter.
-- Tanks take Bear Form or Defensive Stance only at the pull: one hit killed a druid at AT at 0:01.5
-  on `f094c7a60`.
+  `f094c7a60`; 71.5-71.8% to 70% in about 42 s on `f12edcb70`), so a long hold can still take him
+  into the first winter with a Shambling alive. The line wait's rate is one average since the pull.
 - The Defile pre-spread runs on a timer model: a cast his other casts hold back more than 2.5 s
   past due finds the raid back at the stack (`--defile` `prespread` per cast).
 - Raging Spirits: area damage isn't held near one, a pet leaves one only for its owner's brake, and
@@ -498,8 +514,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   cone on the raid: at the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on
   `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there (18 casts hit 170).
 - Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
-  more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt makes it the holder, so
-  its spirits follow it to (0, 3) until the new free tank taunts them off.
+  more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt or the holder's death
+  makes it the holder, so its spirits follow it to (0, 3) beside the stack until the new free tank
+  taunts them off.
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
@@ -530,7 +547,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 `--plague` every carrier `delivered` or `isolate` and few `emergency` cures; `--adds` every Enrage
 stunned in its cast or Tranquilized;
 `--shamblings` each Shambling's first victim the free tank, DPS on each held one, none alive into
-the first winter, `lk.line` only while one lives; `--shockwave` no one hit but its victim;
+the first winter, `lk.line` 1 only while one lives; `--shockwave` no one hit but its victim;
 `--redirects` windows only on the holder; `--infest` each Infest cleared before its ticks ramp, most
 members shielded at each phase one hit;
 `--winters` a third of the ranged as sphere guards, spheres killed before Ice Burst and the Quake
@@ -564,19 +581,18 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `f6aff54e5` (VG layout and duties, no area taunt near him), 30 pulls each, all wipes:
-25N reaches phase two in 29, best 46%, median wipe 5:25, phase two held a median 50 s, dying to Soul
-Shriek (240), Infest (212), his melee (199), Raging Spirit melee (134) and Shockwave (56); 25H dies
-in phase one by a median 2:28, him at 90%, to Shambling melee (305), his melee (178), Infest (174),
-Shockwave (164) and ghouls (151). `--guide` (25N and 25H): tanks, soulstones and lust 60/60, nitro
-29/29, infest cover 59/60, holder adds 27/30 and 25/30, healer split 27/30 and 22/30, add tank
-23/30 and 6/30, enrage 22/30 and 10/30, ghouls 30/30 and 9/30, winter adds 20/29, valkyr drops
-21/29, valkyr drag 19/27, valkyr split 11/23, reaper swap 9/11, reaper cover 7/14, defile spread
-8/19, edge casters 4/27.
+**Now** on `f12edcb70` (VG layout and duties, the Defile pre-spread), 30 pulls each, all wipes:
+25N reaches phase two in 29, best 41%, median wipe 5:13, phase two held a median 49 s, dying to Soul
+Shriek (236), his melee (193), Raging Spirit melee (169), Infest (168) and Shockwave (73); 25H dies
+in phase one by a median 2:32, him at 86-91%, to Shambling melee (273), his melee (208), Infest
+(207), Shockwave (153) and ghouls (138). `--guide` (25N and 25H): tanks, soulstones, lust, infest
+cover and nitro pass wherever they apply; enrage 24/30 and 11/30, add tank 18/30 and 5/30, ghouls
+30/30 and 16/30, holder adds 24/30 and 25/30, healer split 28/30 and 24/30, winter adds 20/30,
+valkyr drops 24/29, valkyr split 15/23, defile spread 13/18, valkyr drag 13/25, reaper cover 10/13,
+reaper swap 8/10, edge casters 7/25 (before it skipped waves the wipe cut off).
 
 **Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage), Infest at both, Soul Shriek
-and Raging Spirit melee at 25N, edge casters and the Val'kyr split, the Defile spread, the second
-winter.
+and Raging Spirit melee at 25N, the Val'kyr drag and split, the second winter.
 
 ## What a trace answers
 
@@ -586,13 +602,13 @@ winter.
 | `lk.tank` | traced map, tank | `1` holder, `2` free, `3` stand-in, `0` off |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
-| `lk.line` | traced value | `1` him held at 72% while a Shambling lives, `0` |
+| `lk.line` | traced value | `1` him held at 72% while a Shambling lives, `2` held for the next one (Brake), `0` |
 | `lk.infest` | traced value | `1` phase one's shield window before an Infest, `0` |
 | `lk.stun` | traced map, bot | the Shambling its stun goes on: an Enrage cast, an unanswered Enrage, heroic Frenzy |
 | `lk.cover` | traced map, bot | the raid cooldown it casts on the next hit, `1`-`5` as in Duties |
 | `lk.external` | traced map, bot | the Soul Reaper victim its external goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
-| `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `ranged <n>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
+| `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `addtank reach` (to taunt range), `ranged <n>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
 | `lk.stack` | per bot | `p2 holder`, `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him) |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `spirit`, `add`, `emerge` with the unit, `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, `none` |
@@ -631,8 +647,9 @@ adds` (no Shambling seen before the first winter alive 1 s into it), `valkyr spl
 ranged each on one Val'kyr, not the same one while a call names another, through every wave),
 `valkyr drops` (no death under Z 835 or past 60 yd in phase two), `valkyr drag` (him a median 10 yd
 or less from the nearest living Val'kyr in phase two), `edge casters` (a Demonic Circle: Teleport or
-Disengage by 3 s past every wave, waves being first sightings 20 s apart), `push` (no DPS bucket 0.5
-s past 41%), `edge walk` (him 25 yd or more off C at his first snapshot at 40%), `defile spread` (5
+Disengage by 3 s past every wave, waves being first sightings 20 s apart, judged only when ending
+3 s before the pull's end with a warlock or hunter alive), `push` (no DPS bucket 0.5 s past 41%),
+`edge walk` (him 25 yd or more off C at his first snapshot at 40%), `defile spread` (5
 yd or more from the median living member to its nearest on the platform, the median over Defile
 landings), `sacrifice` (a Divine Sacrifice in a phase three Vile Spirits wave), `side` (him a median
 28 yd or more off C in phase three) and `nitro` (no Nitro Boosts outside a winter, a Necrotic Plague
@@ -640,9 +657,10 @@ or a Defile on the user). Besides the probes it counts plague ticks, Enrage and 
 Tranquilizing Shot, trap, Defile and bomb hits, and Spirit Burst hits by source; `--shamblings`
 reads each Shambling's victim off the snapshots (time on tanks, other members and anything else),
 the DPS bots `lk.target` sent to it and its last snapshot (`gone` before the pull's end), prints
-`lk.line` and `lk.addbrake`, and counts non-tank casts aimed at Shamblings and ghouls; `--shockwave`
-places each cast's victim and every other member hit off the snapshots (inside the 2 yd boundary or
-in the cone, dead within 1 s) and counts `lk.boundary` steps; `--redirects` reads Misdirection's
+`lk.line` (its waits apart) and `lk.addbrake`, and counts non-tank casts aimed at Shamblings and
+ghouls; `--shockwave` places each cast's victim and every other member hit off the snapshots
+(inside the 2 yd boundary or in the cone, dead within 1 s) and counts `lk.boundary` steps;
+`--redirects` reads Misdirection's
 proc (its recipient the hunter's last Misdirection target) and the Tricks of the Trade buff as
 windows, counts them by recipient (`holder` off `lk.tank`), and lists each turn of him, a Shambling
 or a Raging Spirit onto a window's recipient from 0.5 s before it opens to 1.5 s after it closes;

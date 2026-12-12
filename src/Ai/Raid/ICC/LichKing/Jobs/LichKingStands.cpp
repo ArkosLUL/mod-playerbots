@@ -37,6 +37,8 @@ constexpr Polar LATTICE_CUT{90.0f, 17.0f};
 constexpr Polar RANGED_ROUND{0.0f, 8.0f};
 constexpr float FACE_REACH = 8.0f;
 constexpr float FACE_GAP = 2.5f;
+constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
+constexpr float REACH_WALK_HELD = 12.0f;
 constexpr float LATTICE_SPACING = 6.0f;
 constexpr float LATTICE_REACH = 12.0f;
 constexpr float LATTICE_PILE_MIN = 12.0f;
@@ -107,6 +109,46 @@ bool AddTankStand(LkState const& st, Player* bot, Position& out)
     return true;
 }
 
+AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& from)
+{
+    auto const duty = st.taunts.find(bot->GetGUID());
+    if (duty != st.taunts.end())
+    {
+        for (AddInfo const& add : st.adds)
+            if (add.guid == duty->second.unit)
+                return add.entry == NPC_LK_SHAMBLING_HORROR ? &add : nullptr;
+
+        return nullptr;
+    }
+
+    AddInfo const* rising = nullptr;
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged &&
+            (!rising || from.GetExactDist2d(add.pos) < from.GetExactDist2d(rising->pos)))
+            rising = &add;
+
+    return rising;
+}
+
+bool AddTankReach(LkState const& st, Player* bot, Position& out)
+{
+    AddInfo const* add = ReachShambling(st, bot, out);
+    float const gap = add ? out.GetExactDist2d(add->pos) : 0.0f;
+    if (gap <= TAUNT_REACH)
+        return false;
+
+    bool holding = false;
+    for (AddInfo const& other : st.adds)
+        holding = holding || (other.entry == NPC_LK_SHAMBLING_HORROR && other.victim == bot->GetGUID());
+
+    if (holding && gap - TAUNT_REACH > REACH_WALK_HELD)
+        return false;
+
+    Position const spot = Toward(add->pos, out, TAUNT_REACH);
+    out = Position(spot.GetPositionX(), spot.GetPositionY(), FLOOR_Z);
+    return true;
+}
+
 bool StandsOnLattice(Player* member)
 {
     return IsLkDutyBot(member) && !IsLkTankPlayer(member) &&
@@ -132,6 +174,8 @@ void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, P
             kind = StandKind::AddTank;
             wanted = PolarSpot(ADD_TANK_SPOT);
             note = live && AddTankStand(st, bot, wanted) ? "addtank face" : "addtank";
+            if (live && bot->GetGUID() == st.freeTank && AddTankReach(st, bot, wanted))
+                note = "addtank reach";
         }
         else if (StandsOnLattice(bot))
         {

@@ -33,6 +33,8 @@ bool IccLichKingShadowTrapTrigger::IsActive()
 
 bool IccLichKingTankDefensiveTrigger::IsActive() { return GetLkTankDefensive(botAI, "lk.defensive") != 0; }
 
+bool IccLichKingTankStanceTrigger::IsActive() { return GetLkTankStance(botAI) != nullptr; }
+
 bool IccLichKingTauntTrigger::IsActive()
 {
     uint32 aoeSpell = 0;

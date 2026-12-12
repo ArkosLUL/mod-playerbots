@@ -211,6 +211,12 @@ struct LkState
     RaidObs::ObsGuidSet spiritBrake{"lk.spiritbrake"};
     RaidObs::ObsGuidSet spiritWait{"lk.spiritwait"};
     RaidObs::ObsValue<uint8> line{"lk.line"};
+    bool lineDecided = false;
+    bool lineWait = false;
+    uint32 pushMs = 0;
+    float pushPct = 0.0f;
+    uint32 pushSpentMs = 0;
+    float pushDropPct = 0.0f;
     std::unordered_map<ObjectGuid, TauntDuty> taunts;
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;

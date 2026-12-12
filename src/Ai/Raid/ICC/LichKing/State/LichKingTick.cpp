@@ -235,7 +235,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     AssignHealers(st, members);
-    UpdateLine(st, boss);
+    UpdateLine(st, boss, now);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);

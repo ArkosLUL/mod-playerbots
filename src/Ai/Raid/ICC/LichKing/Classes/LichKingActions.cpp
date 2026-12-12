@@ -123,6 +123,12 @@ bool IccLichKingCastTankDefensiveAction::Execute(Event /*event*/)
     return spellId && botAI->CastSpell(spellId, bot);
 }
 
+bool IccLichKingTankStanceAction::Execute(Event /*event*/)
+{
+    char const* stance = GetLkTankStance(botAI);
+    return stance && botAI->CastSpell(stance, bot);
+}
+
 bool IccLichKingTauntAction::Execute(Event /*event*/)
 {
     uint32 aoeSpell = 0;

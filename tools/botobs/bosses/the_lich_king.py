@@ -55,7 +55,8 @@ What the generic views miss here:
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
   another member and on anything else (a pet, Army of the Dead ghouls), the DPS bots `lk.target` sent
   to it, its last snapshot (`gone` before the pull's end: killed or out of reach), `lk.line` (DPS held
-  off him at 72% while a Shambling lives), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
+  off him at 72% while a Shambling lives, `2` while none lives but the measured push can't take him to
+  70% before the next one spawns), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
 - **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
@@ -104,7 +105,8 @@ What the generic views miss here:
   seen (an aura row or a death's auras) off the tanks and healers; Drudge Ghouls gone 1 s before the
   end; deaths within 1 s of a Shockwave hit past its victim; his median distance in phase two to the
   nearest living Val'kyr; Val'kyr waves (first sightings 20 s apart) with a Demonic Circle: Teleport
-  or Disengage by 3 s past their last snapshot; his distance from C at his first snapshot at 40%;
+  or Disengage by 3 s past their last snapshot, judged only for waves ending 3 s before the pull's end
+  with a warlock or hunter alive; his distance from C at his first snapshot at 40%;
   at each Defile landing the median living member's distance to its nearest neighbour on the
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
@@ -192,6 +194,7 @@ SNAP_MANA = 6
 SNAP_HEALTH = 5
 ADD_CAST_LIMIT = 4
 SHAMBLING_GONE_MS = 1000
+LINE_WAIT = "2"
 SHOCKWAVE = (72149, 73794, 73795, 73796)
 SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
@@ -695,10 +698,13 @@ def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -
 
 
 def show_line(trace: Trace) -> None:
-    held = [(start, stop) for value, start, stop in latch_spans(trace, "lk.line", icc.pull_end(trace))
-            if not off(value)]
-    told = ", ".join(f"{clock(start)} for {clock(stop - start)}" for start, stop in held)
-    print(f"  lk.line, him held at 72% while a Shambling lives: {told or 'never'}")
+    spans = [(value, start, stop) for value, start, stop in latch_spans(trace, "lk.line", icc.pull_end(trace))
+             if not off(value)]
+    held = ", ".join(f"{clock(start)} for {clock(stop - start)}" for value, start, stop in spans if value != LINE_WAIT)
+    print(f"  lk.line, him held at 72% while a Shambling lives: {held or 'never'}")
+    waits = ", ".join(f"{clock(start)} for {clock(stop - start)}" for value, start, stop in spans if value == LINE_WAIT)
+    if waits:
+        print(f"  lk.line {LINE_WAIT}, him held for the next Shambling, too slow to push 70% first: {waits}")
     show_holds(trace, "lk.addbrake", "braked on a Shambling")
 
 
@@ -1877,7 +1883,8 @@ def guide_drag(trace: Trace) -> tuple[str, bool | None]:
 
 def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
     roster = roster_guids(trace)
-    if not any(class_of(trace, guid) in ("warlock", "hunter") for guid in roster):
+    casters = {guid for guid in roster if class_of(trace, guid) in ("warlock", "hunter")}
+    if not casters:
         return "no warlock or hunter", None
     born: dict[int, int] = {}
     seen: dict[int, int] = {}
@@ -1891,9 +1898,18 @@ def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
         waves[-1][1] = max(waves[-1][1], seen[unit])
     if not waves:
         return "no Val'kyr seen", None
+    end = icc.pull_end(trace)
+    alive = alive_check(trace, casters)
+    judged = [(start, stop) for start, stop in waves
+              if stop + EDGE_BACK_MS <= end and any(alive(guid, stop) for guid in casters)]
+    skipped = len(waves) - len(judged)
+    tail = f" ({skipped} cut off by the wipe or with no warlock or hunter left)" if skipped else ""
+    if not judged:
+        return f"no Val'kyr wave to judge{tail}", None
     backs = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in EDGE_RETURNS and rec.get("s") in roster]
-    covered = sum(any(start <= when <= stop + EDGE_BACK_MS for when in backs) for start, stop in waves)
-    return f"{covered} of {len(waves)} Val'kyr waves with a Circle Teleport or Disengage back", covered == len(waves)
+    covered = sum(any(start <= when <= stop + EDGE_BACK_MS for when in backs) for start, stop in judged)
+    return (f"{covered} of {len(judged)} Val'kyr waves with a Circle Teleport or Disengage back{tail}",
+            covered == len(judged))
 
 
 def guide_edge_walk(trace: Trace) -> tuple[str, bool | None]:

@@ -52,6 +52,11 @@ constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
 constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
+constexpr uint32 SHAMBLING_WAIT_SLACK_MS = 5000;
+constexpr float PHASE_TWO_PCT = 70.0f;
+constexpr uint32 PUSH_SAMPLE_MIN_MS = 3000;
+constexpr uint8 LINE_HELD = 1;
+constexpr uint8 LINE_WAIT = 2;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
@@ -72,6 +77,29 @@ bool ShamblingDue(LkState const& st, uint32 now)
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
     return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
+}
+
+void TrackPush(LkState& st, bool pushing, float pct, uint32 now)
+{
+    if (pushing && st.pushMs)
+    {
+        st.pushSpentMs += getMSTimeDiff(st.pushMs, now);
+        st.pushDropPct += std::max(0.0f, st.pushPct - pct);
+    }
+
+    st.pushMs = pushing ? now : 0;
+    st.pushPct = pct;
+}
+
+bool PushInTime(LkState const& st, float pct, uint32 now)
+{
+    if (!st.shamblingMs || st.pushSpentMs < PUSH_SAMPLE_MIN_MS || st.pushDropPct <= 0.0f)
+        return true;
+
+    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
+    float const left = since < SHAMBLING_PERIOD_MS ? float(SHAMBLING_PERIOD_MS - since) : 0.0f;
+    float const need = (pct - PHASE_TWO_PCT) * float(st.pushSpentMs) / st.pushDropPct;
+    return need <= left;
 }
 
 uint32 AoeTauntSpell(Player* tank, Creature* boss)
@@ -410,15 +438,28 @@ bool HolderMayFlip(Player* holder, AddInfo const& add)
     return unit->GetThreatMgr().GetThreat(victim) - unit->GetThreatMgr().GetThreat(holder) < HOLDER_SPLASH_LEAD;
 }
 
-void UpdateLine(LkState& st, Creature* boss)
+void UpdateLine(LkState& st, Creature* boss, uint32 now)
 {
     bool shambling = false;
     for (AddInfo const& add : st.adds)
         shambling = shambling || add.entry == NPC_LK_SHAMBLING_HORROR;
 
-    bool const hold = st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && shambling &&
-                      !boss->HealthAbovePct(SHAMBLING_LINE_PCT);
-    st.line = static_cast<uint8>(hold);
+    bool const fighting = st.phase == IccLichKingPhaseId::One && boss->IsInCombat();
+    bool const under = !boss->HealthAbovePct(SHAMBLING_LINE_PCT);
+    float const pct = boss->GetHealthPct();
+    TrackPush(st, fighting && !shambling && !st.line.Get(), pct, now);
+
+    if (!fighting || shambling)
+        st.lineDecided = false;
+    else if (under && !st.lineDecided)
+    {
+        st.lineDecided = true;
+        st.lineWait = !PushInTime(st, pct, now);
+    }
+
+    bool const wait = st.lineDecided && st.lineWait &&
+                      getMSTimeDiff(st.shamblingMs, now) < SHAMBLING_PERIOD_MS + SHAMBLING_WAIT_SLACK_MS;
+    st.line = static_cast<uint8>(!fighting || !under ? 0 : shambling ? LINE_HELD : wait ? LINE_WAIT : 0);
 }
 
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
@@ -590,6 +631,33 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     }
 
     return NextTankDefensive(botAI, bot, noteKind, !reaper);
+}
+
+bool IsLkTankFormDue(PlayerbotAI* botAI)
+{
+    Creature* boss = GetLkBoss(botAI);
+    return boss && (IsLive(boss) || IsIntro(boss));
+}
+
+char const* GetLkTankStance(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot) || !IsLkTankFormDue(botAI))
+        return nullptr;
+
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (bot->getClass() == CLASS_WARRIOR)
+        return form != FORM_DEFENSIVESTANCE && botAI->CanCastSpell("defensive stance", bot) ? "defensive stance"
+                                                                                             : nullptr;
+
+    if (bot->getClass() != CLASS_DRUID || form == FORM_BEAR || form == FORM_DIREBEAR)
+        return nullptr;
+
+    for (char const* spell : {"dire bear form", "bear form"})
+        if (botAI->CanCastSpell(spell, bot))
+            return spell;
+
+    return nullptr;
 }
 
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
