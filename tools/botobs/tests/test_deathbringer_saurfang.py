@@ -351,6 +351,17 @@ class GuidePull(unittest.TestCase):
                          "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle  "
                          "from slot 6, beast 11.0 yd, casting Shadow Bolt, moved 0.7 s\n")
 
+    def test_an_auto_shot_is_no_cast_at_a_kite_start(self):
+        row = [FEL, -525.19, 2221.26, 539.29, 0.0, 100, 100, 0, 0, 0, 75, 0, 0, 100]
+        records = guide_pull()
+        records = records[:-1] + [
+            {"e": "spell", "sp": 75, "n": "Auto Shot"},
+            {"t": 31200, "e": "snap", "u": [row]},
+            records[-1]]
+        self.assertEqual(printed(dbs.show_kites, load(records)),
+                         "KITES\n  0:31.000  Fel         0:04.000  0 hit(s)  Nitro, Circle  "
+                         "from slot 6, never moved\n")
+
     def test_a_hit_kite_fails(self):
         records = guide_pull()
         records = records[:-1] + [{"t": 34500, "e": "dmg", "s": BEAST_B, "d": FEL, "sp": 0, "a": 4000}, records[-1]]

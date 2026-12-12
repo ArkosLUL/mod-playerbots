@@ -50,10 +50,11 @@ What the generic views miss here:
   Army of the Dead lead in seconds or `none`, `dbs.circle` a bot warlock's `1` with a Demonic Circle
   down.
 - **`dbs.kite` holds the slot a kiter runs to**, a new one at each repick, `0` at the release; a kite is
-  one run up to its release; `--kites` reads its start off the kiter's first snapshot inside it: its stand,
-  a beast on it, the spell it was casting and when it first moved. `dbs.trap` is a hunter's Frost Trap side (1 north, 2 south), `dbs.typhoon`
-  a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast. Nitro Boosts reads as its
-  54861 aura.
+  one run up to its release; `--kites` reads its start off the kiter's first snapshot inside it: its
+  stand, a beast on it, the spell it was casting (an Auto Shot or wand shot is no cast, since it never
+  holds the kiter still) and when it first moved. `dbs.trap` is a hunter's Frost Trap side (1 north,
+  2 south), `dbs.typhoon` a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast. Nitro
+  Boosts reads as its 54861 aura.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
   passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
   target; one released inside 0.5 s with no cast is left out, since the tick drops a duty only once its
@@ -186,6 +187,7 @@ TYPHOON_NAME = frozenset({"Typhoon"})
 KIDNEY_SHOT = frozenset({"Kidney Shot"})
 KITE_CASTS = {"Blink": "Blink", "Demonic Circle: Teleport": "Circle"}
 KITE_TOOLS = ("Blink", "Circle", "Nitro")
+AUTO_SHOTS = frozenset({"Auto Shot", "Shoot", "Throw"})
 LATE_WAVE_MS = 5000
 HEROIC = frozenset({2, 3})
 SCENT_FROM_MS = 10000
@@ -561,7 +563,8 @@ def kite_starts(trace: Trace) -> list[tuple[str | None, float | None, int, int |
         chaser = next((row for row in on_at.get(first[0], []) if row[3] == kiter), None) if first else None
         gap = dist2(first[1:3], chaser[1:3]) if chaser else None
         moved = next((row[0] - start for row in mine_rows if row[4]), None)
-        out.append((held_at(slots, kiter, start), gap, first[5] if first else 0, moved, first is not None))
+        cast = first[5] if first and trace.spells.get(first[5]) not in AUTO_SHOTS else 0
+        out.append((held_at(slots, kiter, start), gap, cast, moved, first is not None))
     return out
 
 
