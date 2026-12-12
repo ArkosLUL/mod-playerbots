@@ -654,6 +654,27 @@ which rewrote them after those docs were written.
     platform ranged bot with no add in reach hits her on normal too; if a
     window shows 25N breaking earlier or losing tanks in phase 1, they hold
     fire until an add comes in reach instead.
+149. **Sindragosa Unchained Magic at takeoff** (2026-12-12): a heroic carrier
+    keeps its ground node when she takes off, until Instability drops.
+150. **Marrowgar unoffered saves** (2026-12-12): a personal save a bot casts in
+    its window without being dealt one counts as passing.
+151. **Marrowgar Aura Mastery** (2026-12-12): a hook that deals it, added only
+    if `--covers` shows it never dealt.
+152. **Deathwhisper Reanimated Adherent** (2026-12-12): on heroic a melee spot
+    interrupter leaves its idle spot adherent to take a Reanimated Adherent.
+153. **Council Inferno ball keep-out** (2026-12-12): kept; while a ball waits,
+    bots 16.5 yd or more from it hold every walk toward it (reach, heal and
+    bomb walks) up to 3 s. The lane watches healing.
+154. **Council heroic stand-in with one tank left** (2026-12-12): Keleseth's
+    stand-in stays where its last grab left it and lets him come, walking
+    only for nuclei and back into healer reach.
+155. **Blood-Queen first vampire** (2026-12-12): the plan picks the eligible
+    damage dealer with the most threat on her at 8 s; a brake holding the
+    others at 95% of its threat until the bite only if a window still misses.
+156. **Blood-Queen bite target waits** (2026-12-12): at every difficulty, a
+    player handed to a frenzied bot, not held and over 3 yd off pauses its
+    stand walk until bitten or handed on; dodges, the Pact and shadows still
+    win.
 
 ## Facts
 

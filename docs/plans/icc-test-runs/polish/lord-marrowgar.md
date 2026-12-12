@@ -161,15 +161,14 @@ inside him, soaks stay a triangle (decision 63); every mechanic in every pull
 
 **Open questions** (waiting on the user; not built):
 
-- Aura Mastery on the Frost Resistance Aura holder, as the sheet plans it,
-  needs a `frostWantsMastery` hook in the shared ICC seam (`ICCSeams.cpp`,
-  `RaidResistAura` already takes one), so the election prefers a paladin
-  that knows Aura Mastery. Recommended: add it if `--covers` shows Aura
-  Mastery never dealt.
-- Personal saves: `--guide` counts only the pick `lm.personal` offered, so a
-  bot's own Enraged Regeneration, Lay on Hands or healthstone in a storm
-  counts as missed (icch20). Recommended: count any personal save the bot
-  casts in its window, as the guide asks for the save, not who chose it.
+- Answered (plan decision 151): Aura Mastery on the Frost Resistance Aura
+  holder, as the sheet plans it, through a `frostWantsMastery` hook in the
+  shared ICC seam (`ICCSeams.cpp`, `RaidResistAura` already takes one) so the
+  election prefers a paladin that knows it, added only if `--covers` shows
+  Aura Mastery never dealt.
+- Answered (plan decision 150): `--guide` counts any personal save the bot
+  casts in its window (its own Enraged Regeneration, Lay on Hands or
+  healthstone in a storm), not only the pick `lm.personal` offered.
 - 25h engage: if the Dazed chase keeps costing pulls, the main tank waits for
   him inside the door and backs him to the tank spot facing him.
 

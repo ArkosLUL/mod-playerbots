@@ -178,12 +178,10 @@ on `f12edcb70` (A 10, B 6, C 8); no change may cost 25N.
 
 **Open questions.**
 
-1. Reanimated adds at 25H (FAIL in 29 of 30): a melee spot interrupter stays
-   on its spot's adherent (decision 100), 21-39% of melee phase 1 picks, while
-   a Reanimated Adherent, immune to magic, gets about 3.6 attackers against
-   twice the 25N health. Recommendation: a melee spot interrupter takes a
-   Reanimated Adherent over its spot's adherent while that adherent casts
-   nothing, the kick duty still pulling it back for a bolt.
+1. Answered (plan decision 152): a melee spot interrupter takes a Reanimated
+   Adherent over its spot's adherent while that adherent casts nothing, the
+   kick duty still pulling it back for a bolt (25H reanimated adds FAIL in 29
+   of 30, about 3.6 attackers on one at twice the 25N health).
 2. Should 25N ranged on her platform keep hitting her when no add is in their
    reach? Recommendation: yes, and drop the second half of decision 148 (hold
    fire if 25N breaks her barrier earlier). Round 11 made them hold fire: on

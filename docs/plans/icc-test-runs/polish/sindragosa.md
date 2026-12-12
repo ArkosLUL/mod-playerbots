@@ -129,13 +129,10 @@ not done; baseline f6aff54e5, f12edcb70 0 clean of 60.
 
 **Open questions**
 
-1. Heroic carriers in the air phase: they stage and hide with the raid (no
-   grid nodes in the air), so Instability carried from the ground expires
-   among it (365 of 575 25H non-carrier Backlash hits on f12edcb70). Choice:
-   a carrier with Instability at takeoff keeps its ground node until
-   Instability drops, then stages; or leave it. Recommended: keep the node,
-   since Instability lasts at most 5 s after its last cast and beacons land
-   about 10 s after takeoff.
+1. Answered (plan decision 149): a heroic carrier with Instability at
+   takeoff keeps its ground node until Instability drops, then stages (365 of
+   575 25H non-carrier Backlash hits on f12edcb70 came from Instability
+   carried into the air phase).
 
 ## Round 4 (build f12edcb70, first window)
 
