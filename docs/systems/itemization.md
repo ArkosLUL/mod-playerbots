@@ -41,6 +41,12 @@ fork replaced and is deliberately not ported: it would block the sim's epic gems
   (`StatsCollector::HandleApplyAura`), which is why embroidery and fur lining compete on real value.
   `USE_SPELL` scores only because bots actually press those buttons — see
   [consumables-and-burst.md](consumables-and-burst.md#engineering-tinkers).
+- **Weapon procs.** Flat proc damage scores 14 AP per point of damage per second (upstream #2870),
+  so `CollectSpellStats` scores nothing for a spell with `TargetCreatureType` set, enchant or item
+  proc alike: Giant Slayer, dead outside giants, otherwise takes every melee weapon. Berserking
+  (`SpecialSpellFilter`, 59620) is fixed at 200 AP, its 400 AP at the ~50% uptime raid traces show,
+  bounded both ways: below 189 Deathfrost (melee plus spell proc) takes its slots; above ~229
+  (ICC-gear sim weights) unholy death knights drop Fallen Crusader (fixed 75 Strength) for it.
 - The enchant tie-break in `ApplyEnchantAndGemsNew` is `score > bestScore` (strict), so a
   zero-scoring candidate cannot win a slot by iteration order.
 
