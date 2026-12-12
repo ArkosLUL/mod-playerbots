@@ -73,6 +73,8 @@ struct FgState
     uint32 openingMs = 0;
     bool openingRan = false;
     bool openingReady = false;
+    uint32 ritualMs = 0;
+    bool ritualRan = false;
 
     uint32 fightMs = 0;
     bool fightRan = false;
@@ -83,6 +85,9 @@ struct FgState
     std::unordered_map<ObjectGuid, Position> gasClouds;
     std::unordered_map<ObjectGuid, Position> gasSteps;
     bool gasStepsOpen = true;
+    ObjectGuid gasPending;
+    Position gasPendingAt;
+    uint32 gasPendingMs = 0;
 
     std::unordered_map<ObjectGuid, Stand> stands;
 };
@@ -95,6 +100,7 @@ uint8 SporeGroupOf(FgState const& state, Player* member);
 uint8 StackGroup(FgState const& state, uint8 group);
 bool SeatedOn(FgState const& state, Player* member, Position const& anchor);
 void NoteFgTankDefensive(PlayerbotAI* botAI);
+void NoteFgVileGasCast(uint32 instanceId, Unit* target);
 void TickFgEncounter(PlayerbotAI* botAI);
 void ResetFgEncounter(PlayerbotAI* botAI);
 }

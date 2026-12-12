@@ -29,6 +29,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
+#include "RitualOfSoulsValues.h"
 #include "Timer.h"
 
 namespace IccFestergut
@@ -37,6 +38,7 @@ namespace
 {
 constexpr uint32 ROSTER_REFRESH_MS = 1000;
 constexpr uint32 DEAL_REFRESH_MS = 200;
+constexpr uint32 FG_RITUAL_WAIT_MS = 10000;
 constexpr size_t VILE_GAS_MIN_TARGETS_10 = 3;
 constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
 
@@ -233,6 +235,12 @@ bool IccFestergutSporeCycle(Player* bot)
     return spores;
 }
 
+bool RitualPortalUp(Player* member)
+{
+    return member->getClass() == CLASS_WARLOCK &&
+           (member->GetGameObject(SPELL_RITUAL_OF_SOULS_R2) || member->GetGameObject(SPELL_RITUAL_OF_SOULS_R1));
+}
+
 void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
 {
     if (state.openingReady || (state.openingRan && getMSTimeDiff(state.openingMs, now) < ROSTER_REFRESH_MS))
@@ -257,6 +265,18 @@ void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
 
         PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
         if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
+            return;
+    }
+
+    if (std::any_of(members.begin(), members.end(), RitualPortalUp))
+    {
+        if (!state.ritualRan)
+        {
+            state.ritualRan = true;
+            state.ritualMs = now;
+        }
+
+        if (getMSTimeDiff(state.ritualMs, now) < FG_RITUAL_WAIT_MS)
             return;
     }
 
@@ -347,4 +367,15 @@ void TickFgEncounter(PlayerbotAI* botAI)
 }
 
 void ResetFgEncounter(PlayerbotAI* botAI) { fgStates.Reset(botAI->GetBot()->GetInstanceId()); }
+
+void NoteFgVileGasCast(uint32 instanceId, Unit* target)
+{
+    FgState* state = fgStates.Find(instanceId);
+    if (!state)
+        return;
+
+    state->gasPending = target->GetGUID();
+    state->gasPendingAt = target->GetPosition();
+    state->gasPendingMs = getMSTime();
+}
 }

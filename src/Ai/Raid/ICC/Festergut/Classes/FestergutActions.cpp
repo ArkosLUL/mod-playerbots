@@ -22,7 +22,9 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
+#include "RitualOfSoulsValues.h"
 #include "Spell.h"
+#include "SpellInfo.h"
 #include "Timer.h"
 
 using namespace IccFestergut;
@@ -31,6 +33,13 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
+
+bool ChannelsRitual(Player* bot)
+{
+    Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    uint32 const spellId = channel ? channel->GetSpellInfo()->Id : 0;
+    return spellId == SPELL_RITUAL_OF_SOULS_R1 || spellId == SPELL_RITUAL_OF_SOULS_R2;
+}
 }
 
 Position const* IccFestergutWalkAction::WalkInFlight()
@@ -44,17 +53,28 @@ Position const* IccFestergutWalkAction::WalkInFlight()
 bool IccFestergutWalkAction::WalkTo(Position const& spot, MovementPriority priority)
 {
     if (bot->IsMovementPreventedByCasting())
-        return false;
+    {
+        if (!ChannelsRitual(bot))
+            return false;
+
+        bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+    }
 
     uint32 const now = getMSTime();
-    if (walking && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS && BookedOnWalkSpot())
+    bool const ours = walking && BookedOnWalkSpot();
+    bool const stalled = ours && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS;
+    bool const redirected = ours && bot->isMoving() && walkSpot.GetExactDist2d(spot) > WALK_SPOT_TOLERANCE;
+    if (stalled || redirected)
         AI_VALUE(LastMovement&, "last movement").clear();
 
     walkSpot = spot;
     walking = true;
+    if (!MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                false, priority))
+        return false;
+
     walkIssuedMs = now;
-    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
-                  false, priority);
+    return true;
 }
 
 bool IccFestergutWalkAction::BookedOnWalkSpot()

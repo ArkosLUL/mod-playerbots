@@ -639,3 +639,88 @@ passing; Vile Gas spread failing only on a two-player landing or a stack, with
 `gas` stands in `--stands`; Nitro and 25N Inoculated passing; every stretch
 without a Hand naming its blockers; 25H damage by 1:00 at least
 `f094c7a60`'s.
+
+## Round 8 (build `f6aff54e5`, before the enchant fix)
+
+**Read:** `w147-festergut-25n-job19.md` and `w147-festergut-25h-job20.md`,
+leaving out the pulls the 14:00 instance reset cut (DC "Left the dungeon": 11
+at 25N, 2 at 25H), 47 left; `--guide` on all 47 with the r7 and r8 readers;
+scratch scans of cover records, the externals cast per stretch, holder auras,
+pet casts and hold acts at the engage, Vile Gas casts against spore waves,
+stack-point carriers, Inoculated records; `PetAI.cpp:248-326`,
+`Spell.cpp:5849-5894` (`HandleThreatSpells`), `SpellIdValue.cpp`,
+`PlayerbotAI::CanCastSpell`.
+
+**Deaths:** 25N none. 25H: 10 wipes, all at the berserk; Gaseous Blight 414,
+his melee 25, Blighted Spores 14, Gastric Bloat 6, Pungent Blight 1 (icch27);
+one tank before it (icch5, 1:50).
+
+**Verdict on r7** by composition: 25N A, B, C all clean (19 pulls), no early
+melee death (7 in 6 pulls before). 25H clean A 1, B 6, C 7, kills 3, 7, 8,
+against 1, 1, 5 and 1, 1, 7 on `f094c7a60`: up, no regression. Lust passed
+47 of 47 (19 misses); Nitro 1 (15). Opening: B clean, C but icch21's slots,
+A failed 8 of 14, each a Wolf first. No Vile Gas neighbour hit by the wander.
+The Hand probe read `ready` through stretches with no Hand: that led to the
+cause below.
+
+**Failures picked**, by pulls missed:
+
+1. Hand of Sacrifice (21), tank buttons (18), externals (9), all the same
+   pulls. A holy priest holds Pain Suppression in its inactive spec: `spell
+   id` resolves it, so `ExternalBlocker` passed and `UpdateExternal` ranked
+   it first (index 0) for good. Its own trigger's `CanCastSpell` refused
+   Pain Suppression and cast Guardian Spirit, or nothing once that was on
+   cooldown, and no paladin was ever picked: their `icc festergut tank
+   external` trigger checked about 1100 times, fired 0. Failing pulls open on
+   Guardian Spirit (9 of 21, 0 of 26 passing), passing ones on Pain
+   Suppression then Hands.
+2. Vile Gas spread (14). 12 of 18 shared casts landed 0.3 s before a spore
+   wave (about 2:31, 4:16, 4:45-4:50); the gas step is off inside a wave, so
+   the stack formed on or round the victim, often the planted healer (icch3:
+   gas 2:32.9, wave 2:33.18 to 2:45.16). 3 landed on two within 8 yd, goo
+   `spread` leftovers 2.6 yd and more off their slots (icch5 0:42, icch16
+   0:44, icch1 3:35) and icch4 4:16 6.5 yd off with no goo; 1 between the
+   tanks (iccn13 4:17).
+3. Opening spots (9). In A the hunter's Wolf turns him at 0.23-0.35 s: its
+   Rabid, Furious Howl, Call of the Wild or Dash land 21-143 ms in, and a
+   positive spell's threat goes to every enemy fighting its target
+   (`HandleThreatSpells`). B and C pass on a druid tank's bear form at 24 ms.
+   icch21 (C) reached none of 9 slots, untraced.
+4. Stack points (6): `SpareCarrier` gave the planted healer, seated on its
+   group's anchor, to an empty group for the whole wave (icch3, 4, 8, 11, 15,
+   17); goo dodges add 1-1.6 s.
+5. Inoculated (6): 2 the reader's: Pungent Blight's removal is recorded 10 ms
+   before cast + 3 s (icch16 and icch20 read 0 of 25). The other 4 miss one
+   burst for a group (icch11's north half the first wave), untraced.
+6. Covers (4): Divine Sacrifice dealt (`icc.cover` 2) but not cast. iccn9's
+   tank paladin ran `icc festergut cast pungent cover` 1.4 s before the
+   landing, verdict FAILED; iccn17's holy paladin never fired, casting Holy
+   Light. Shared `RaidDefensive`, left open.
+
+**Fix:**
+
+- `ExternalBlocker` (`FestergutDefensives.cpp`) returns `spell` unless the
+  caster `HasSpell` it, so the pick ranks only castable externals.
+- Pet buff hold (`HoldFgPetBuffs`, `IsFgPetBuffing` in `FestergutTargets.cpp`;
+  the pet hold node): while held, the pet's positive autocasts go off, and
+  come back as the stance does (`fg.petbuffs`).
+- Gas step in a wave (`UpdateGasClouds`, `UpdateGasStep`; `gasStepsOpen`):
+  steps also inside a spore wave while the longest gas ends 3 s
+  (`GAS_REJOIN_MS`) before the first Gas Spore does.
+- `SpareCarrier` (`FestergutSpores.cpp`) ranks a carrier seated on its own
+  group's anchor last, and so does the pick across groups (review: with a
+  human carrier beside it, the planted healer was a group's only spare);
+  `SeatedOn` moved to `FestergutState`.
+
+**Reader:** Inoculated skips removals inside the cast (fails 6 to 4); stack
+points leave out `gas` stand time; docs for `fg.petbuffs`. Tested.
+
+**Shared code:** none changed. Read only: `EncounterHelpers` pet hold,
+`RaidDefensive` covers, `SpellIdValue`, core `PetAI` and `Spell`.
+
+**Next window should show:** `--guide` Hand of Sacrifice, tank buttons and
+externals passing in every pull, Pain Suppression or a Hand first; A's
+opening with no pet first, `fg.petbuffs` `held` then `free`; Vile Gas spread
+only on two-player landings, `gas` stands inside waves, Inoculated not worse;
+stack points passing; 25H damage by 1:00 up on `f6aff54e5` with the enchant
+fix.

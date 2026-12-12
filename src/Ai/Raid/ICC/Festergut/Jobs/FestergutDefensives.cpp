@@ -317,6 +317,17 @@ RaidCover GetFgPungentCover(PlayerbotAI* botAI)
     return GetRaidCover(botAI, ICC_DEFENSIVE_SCOPE, GetFgPungentHit(botAI, hit, false) ? &hit : nullptr);
 }
 
+bool IsFgPungentCoverPending(PlayerbotAI* botAI)
+{
+    RaidPredictedHit hit;
+    if (!IsFgFight(botAI) || !GetFgPungentHit(botAI, hit, false))
+        return false;
+
+    uint32 const spellId = RaidCoverSpellId(botAI, RaidCoverDealt(botAI, ICC_DEFENSIVE_SCOPE));
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && info->StartRecoveryCategory && !botAI->GetBot()->GetSpellHistory()->HasCooldown(spellId);
+}
+
 uint8 IccFestergutResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/) { return RAID_RESIST_SHADOW; }
 
 bool IccFestergutShadowWantsMastery(PlayerbotAI* /*botAI*/) { return true; }

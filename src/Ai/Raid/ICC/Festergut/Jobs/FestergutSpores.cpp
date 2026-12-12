@@ -36,6 +36,15 @@ void ClearDeal(FgState& state)
         stack = SporeStack();
 }
 
+bool OnlyCarriersLeft(std::vector<ObjectGuid> const& before, std::vector<ObjectGuid> const& now)
+{
+    if (before.empty() || now.size() >= before.size() || now.back() != before.back())
+        return false;
+
+    return std::all_of(now.begin(), now.end() - 1, [&before](ObjectGuid const& guid)
+                       { return std::find(before.begin(), before.end() - 1, guid) != before.end() - 1; });
+}
+
 using SpareRanking = std::tuple<bool, float, ObjectGuid>;
 
 SpareRanking SpareRank(FgState const& state, Player* member, Position const& to, uint8 from)
@@ -171,6 +180,16 @@ void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& memb
     wave.push_back(holder ? holder->GetGUID() : ObjectGuid::Empty);
     if (wave == state.wave)
         return;
+
+    if (OnlyCarriersLeft(state.wave, wave))
+    {
+        for (auto gone = state.wave.begin(); gone + 1 != state.wave.end(); ++gone)
+            if (std::find(wave.begin(), wave.end() - 1, *gone) == wave.end() - 1)
+                state.carrier.erase(*gone);
+
+        state.wave = wave;
+        return;
+    }
 
     ClearDeal(state);
     state.wave = wave;

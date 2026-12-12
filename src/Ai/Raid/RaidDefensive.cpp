@@ -479,6 +479,13 @@ RaidCover GetRaidCover(PlayerbotAI* botAI, RaidDefensiveScope const& scope, Raid
     return spellId && !bot->GetSpellHistory()->HasCooldown(spellId) ? cover : RaidCover::None;
 }
 
+RaidCover RaidCoverDealt(PlayerbotAI* botAI, RaidDefensiveScope const& scope)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    DefensiveState const* state = StateFor(bot, scope);
+    return state && state->active && state->dealt ? HeldBy(*state, bot) : RaidCover::None;
+}
+
 uint32 RaidCoverSpellId(PlayerbotAI* botAI, RaidCover cover)
 {
     CoverSpec const* spec = SpecOf(cover);
