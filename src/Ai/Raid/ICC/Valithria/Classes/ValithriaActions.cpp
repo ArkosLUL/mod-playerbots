@@ -237,6 +237,9 @@ bool IccValithriaPortalAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
+    if (portal)
+        AI_VALUE(LastMovement&, "last movement").clear();
+
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, portal != nullptr);
 }
 
@@ -265,7 +268,11 @@ bool IccValithriaSnareAction::Execute(Event /*event*/)
 bool IccValithriaDistractAction::Execute(Event /*event*/)
 {
     Unit* zombie = GetVdDistract(botAI);
-    return zombie && botAI->CastSpell("distracting shot", zombie);
+    if (!zombie || !botAI->CastSpell("distracting shot", zombie))
+        return false;
+
+    MarkVdDistractCast(bot, zombie->GetGUID());
+    return true;
 }
 
 bool IccValithriaAmplifyAction::Execute(Event /*event*/)

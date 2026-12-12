@@ -679,3 +679,85 @@ Nightmares (63).
 
 **Shared code:** none in `src`; `docs/raids/icecrown-citadel/README.md` lists the new nodes, `vd.side`
 and the hunters' zombie job.
+
+## Round 10 (traces on `f1cd37a61`)
+
+**Read:** window reports `w144-valithria-dreamwalker-25n-job15.md` and `-25h-job16.md`; 25N kill
+`631_355_…1796831771` (iccn11 B) and 25H wipe `631_418_…1796832187` (icch2 B) through `--summary`,
+`--guide`, `--dream`, `--vigor` and `--nitro`; all 60 traces through scripts on the reader's
+functions (`dream_gains`, `clouds_per_dream`, `vigor`, `zombie_takers`, `suppressers`,
+`nitro_uses`, `zombie_kill_boots`, the Aura Mastery and Frost Nova casts, `guide_lines`).
+
+**Deaths by mechanic** (25N/25H): zombie melee 70/356, abomination melee 78/272, worm melee 92/141,
+Gut Spray 17/65, Twisted Nightmares 0/56, Lay Waste 18/7, Volley 14/10, Flesh Rot 12/13, Acid Burst
+8/6, archmage melee 8/6. 25N A 6/8/10, B 6/7/10, C 6/7/10 (clean/kills/pulls); 25H 0/0/10 each.
+
+**Verdict on the guide round, per composition:** worked at 25N in A, B and C alike (0 → 6 clean);
+failed at 25H in all three (no kill, 31-33 deaths in A, 30-32 B, 31-32 C). Its tactics' scores are
+under State.
+
+**Pick:** the user's set, decisions 82, 115, 116 and 114, the stacks first.
+
+**Root cause, stacks** (`ValithriaDream.cpp` at `aa92b4a82`): a full bot dream collected a median 5
+clouds at 25N (A 5.5, B 5, C 5) and 4 at 25H, paladins 6/5, the rest 5/4 (`dream_gains`, 911/625
+full dreams). Three causes:
+
+1. Each burst waited out a fixed 1.3 s at the cloud (`CLOUD_POP_MS`, :31, :85) before the group
+   moved on: the shared cloud switched a median 0.93 s after the Vigor gain (p25 0.61, p75 1.09;
+   883 gains over ten 25H pulls), about 4 s of a 16 s flight.
+2. A dreamer flew alone to its nearest cloud until its Vigor outlasted the dream by 19 s
+   (`Refreshed`, :45-49, :153), so each dreamer's first burst was its own, and heroic's 9 clouds,
+   back only after 25 s, went to those solo pops.
+3. Refreshed dreamers then gathered on the moving leader (`GATHER_RANGE` 6, :170-175): non-paladins
+   gathered a mean 3.0-3.1 s a dream, paladins 1.1-1.2 s, since Crusader Aura's +20% reaches only
+   the paladin's party (2.4 times against 2).
+
+**Root cause, Nitro:** the kite used Nitro Boosts on every leg (`ValithriaActions.cpp:128` at
+`aa92b4a82`): 20-23 a pull per design, 11-22% with the zombie within 13 yd; zombie kills found the
+victim's boots spent in the 3 min before 53 of 78 times at 25N and 251 of 361 at 25H (25H kills by
+class: shaman 90, hunter 68, warlock 42).
+
+**Other evidence:** the generic node cast Aura Mastery 25N 11/8/6 times per design over 10 pulls,
+4/3/0 in Dream State, 25H 13/15/15, 7/9/12 inside. Suppressers slowed 19-33% per design, never
+novaed. `vd.side` and `vd.healer` were set before the trace opened and never restated, so halves
+and stands read n/a in all 60 pulls and the raid healer checks in 17 of 30 at 25N.
+
+**Fix:**
+
+- Dream (82): every bot dreamer but one under 6 s of Vigor flies straight to the cloud nearest the
+  group's lowest guid; a cloud counts as burst once a dreamer's Vigor duration rises with it nearest
+  within 15 yd (`NoteBursts`), the 1.3 s wait only a fallback; no gather (`UpdateDream`,
+  `GetVdFlight`).
+- Aura Mastery (115): a paladin bot dreamer with its own Crusader Aura and over 5.5 s of Dream
+  State casts it (`icc valithria dream mastery`); the generic one is held for paladin bot healers.
+- Frost Nova (116): per half, its lowest-guid free bot mage walks to 28 yd from her on the lead
+  suppresser's bearing and novas once the walking ones within 20 yd are inside 9 yd or one inside 9
+  is nearer her (`AssignNovas`, `GetVdNova`, `icc valithria nova`, other movement held).
+- Nitro (114): only with the chasing zombie within the kiter's running reach plus 5.5 yd and at
+  90%+ of its speed (`IsVdNitroDue`).
+- Pet (82): while a holy paladin, bot or player, lives, the lowest-guid bot hunter's pet, Tenacity
+  first, parks passive on stay 2 yd from her; paladins Holy Light it while their beacon sits on her,
+  kept there while a pet hunter is named; the fight's end returns parked pets to follow.
+- Review: a mage holds its post until Frost Nova's own cooldown runs (`NovaReady` read the global
+  cooldown, so each cast dropped the post and two mages on a half traded it).
+- Traces: `vd.side` and `vd.healer` restated per trace generation.
+- Reader: `--vigor`, `--nitro`; `--guide` lines stacks per dream (6+), dream mastery, suppressers
+  novaed (50%+, counted as slowed), nitro close (75%+), pet beacon (75%+); tests.
+- Decision 30: everything runs at every size and difficulty; at 10 no design has a hunter (no
+  pet), only A a mage (one post), C no paladin healer (no dream aura or Aura Mastery); the boss doc
+  said every design had a hunter at 10, corrected.
+
+**Next window should show:** clouds a full bot dream above 5/4 (`--guide` stacks per dream, 6+),
+peak stacks above 44.5/24 and her 25H peak above 65-67.5%; dream mastery passing wherever a paladin
+dreams; suppressers novaed 50%+ and channelling under 0.73/0.96 mean; nitro close 75%+ on far fewer
+uses, under 70% of zombie kills on spent boots; pet beacon 75%+ (A and C park a Tenacity worm, B a
+wolf); halves and stands traced; 25N still 6+ clean per design.
+
+**Navprobe** (none run here; z is her floor): the parked pet at (4205.65, 2483.89, 364.87), 2 yd
+from her toward the entrance. Frost Nova posts, 28 yd from her on the door bearings (the post
+follows the lead suppresser, so these are the door-line points), a mage on each: NE (4216.58,
+2459.06, 364.87), NW (4216.37, 2508.83, 364.87), and at 25 SE (4190.77, 2459.03, 364.87), SW
+(4190.90, 2508.82, 364.87). The walk refuses a spot in a column, burst or void, not one off the
+floor.
+
+**Shared code:** none.

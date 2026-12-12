@@ -9,6 +9,7 @@
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
+#include "HunterTriggers.h"
 #include "ICCEncounterGate.h"
 #include "ICCSharedHelpers.h"
 #include "InstanceScript.h"
@@ -88,8 +89,31 @@ bool VdGateOpen(PlayerbotAI* botAI, uint32 encounterId)
     return instance && instance->GetBossState(ICC_BOSS_VALITHRIA_DREAMWALKER) == DONE;
 }
 
-uint8 IccValithriaResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/)
+namespace
 {
-    return RAID_RESIST_FIRE | RAID_RESIST_FROST | RAID_RESIST_NATURE;
+bool NatureHunterFree(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsAlive() && member->getClass() == CLASS_HUNTER &&
+            member->GetMapId() == bot->GetMapId() && !botAI->HasAura("aspect of the viper", member) &&
+            member->GetPowerPct(POWER_MANA) >= HUNTER_VIPER_ENTER_MANA_PCT)
+            return true;
+    }
+
+    return false;
+}
+}
+
+uint8 IccValithriaResistSchools(PlayerbotAI* botAI, uint8 /*previous*/)
+{
+    uint8 const schools = RAID_RESIST_FIRE | RAID_RESIST_FROST;
+    return NatureHunterFree(botAI) ? schools | RAID_RESIST_NATURE : schools;
 }
 }

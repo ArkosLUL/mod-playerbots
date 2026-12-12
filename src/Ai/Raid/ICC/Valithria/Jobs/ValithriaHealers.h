@@ -15,6 +15,7 @@ class Pet;
 
 namespace IccValithria
 {
+Creature* ClaimedOpenPortal(VdState const& st, Player* bot);
 void AssignHealers(VdState& st, std::vector<Player*> const& members);
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(VdState& st, Player* bot);

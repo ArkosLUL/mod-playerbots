@@ -42,6 +42,8 @@ ARCANE = 7405   # ranged
 ARKOS = 7406    # human healer
 FROST = 7408
 PET = CREATURE | 911
+ZOMBIE2 = CREATURE | 912
+ABOMINATION2 = CREATURE | 913
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 2, 0), (MEND, "Mend", "heal", 2, 0), (LUMEN, "Lumen", "heal", 5, 0),
           (SHIV, "Shiv", "melee", 4, 0), (ARCANE, "Arcane", "ranged", 3, 0), (ARKOS, "Arkos", "heal", 5, 1),
@@ -772,6 +774,7 @@ def guide_pull() -> list[dict]:
         unit(SUPPRESSER1, 37863, "Suppresser"),
         unit(SUPPRESSER2, 37863, "Suppresser"),
         note(100, TOWER, "vd.side", "2"),
+        note(100, FROST, "vd.side", "1"),
         snap(5000, row(SKELETON, 0, 10)),
         snap(10000, row(SKELETON, 0, 10), row(SUPPRESSER1, 0, -10, casting=70588),
              row(SHIV, 0, 8, target=SKELETON), row(ARCANE, 0, -20, target=SUPPRESSER1)),
@@ -801,12 +804,12 @@ def guide_pull() -> list[dict]:
 
 class Guide(unittest.TestCase):
     def test_picks_score_the_kill_order_and_the_own_half(self):
-        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.8, "order_n": 5, "side": 0.75, "side_n": 4})
+        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.8, "order_n": 5, "side": 0.8, "side_n": 5})
 
     def test_halves_count_each_role_by_its_last_side(self):
         sides = vd.halves(load(guide_pull()))
         self.assertEqual((dict(sides[vd.WEST]), dict(sides[vd.EAST])),
-                         ({"tank": 1, "melee": 1}, {"tank": 1, "ranged": 1}))
+                         ({"tank": 1, "melee": 1, "ranged": 1}, {"tank": 1, "ranged": 1}))
 
     def test_one_bot_tank_still_reads_even(self):
         records = [rec for rec in guide_pull() if not (rec.get("k") == "vd.side" and rec.get("g") == TOWER)]
@@ -829,30 +832,68 @@ class Guide(unittest.TestCase):
             "    kill order            PASS  80% of 5 damage dealer add samples on the first kind left  [>= 75%]\n"
             "    skeleton life         PASS  median 5.0s  [<= 20 s]\n"
             "    suppressers on her    PASS  mean 0.33 channelling  [<= 0.5]\n"
-            "    halves                PASS  west tank 1, melee 1; east tank 1, ranged 1  "
+            "    halves                PASS  west tank 1, melee 1, ranged 1; east tank 1, ranged 1  "
             "[tanks, melee and ranged each within 1]\n"
-            "    own half              FAIL  75% of 4 samples with that rank on the bot's half  [>= 80%]\n"
+            "    own half              PASS  80% of 5 samples with that rank on the bot's half  [>= 80%]\n"
             "    tank stand            PASS  median 3.0 yd over 1 held samples  [<= 8 yd]\n"
-            "    abomination half      PASS  100% of 1 first held by their half's tank  [>= 75%]\n"
+            "    abomination half      PASS  100% of 1 first held by their half's tank, of those it was free for  "
+            "[>= 75%]\n"
             "    raid healer stand     PASS  median 2.0 yd over 1 samples  [<= 6 yd]\n"
             "    raid healer reach     PASS  100% of tank samples within 40 yd  [>= 90%]\n"
             "    raid healer disc      PASS  Lumen  [casts Penance]\n"
             "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
             "    stacks per dream      FAIL  median 1 cloud(s) over 1 full bot dream(s)  [>= 6]\n"
-            "    hunters on zombies    FAIL  50% of 2 chase samples, 1 Distracting Shot(s), 1 election(s), "
-            "1 tank taunt(s)  [>= 50%, 0 taunts]\n"
+            "    hunters on zombies    FAIL  100% of 1 samples a bot hunter could take (50% of 2 chase samples), "
+            "1 Distracting Shot(s), 1 election(s), 1 tank taunt(s)  [>= 85%, 0 taunts]\n"
             "    amplify magic         PASS  on her at 0:45.000  [by 1:00]\n"
             "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%, up 3 s in]\n"
             "    dream mastery         PASS  1 of 1 Aura Mastery cast(s) in Dream State, 1 paladin dream window(s)  "
             "[>= 1, all in Dream State]\n"
             "    suppressers slowed    PASS  100% of 2 snared or novaed at least once  [>= 50%]\n"
-            "    suppressers novaed    PASS  50% of 2 within 11 yd of 1 bot Frost Nova(s)  [>= 50%]\n"
+            "    suppressers novaed    PASS  100% of 1 met by a living bot mage of their half within 11 yd of 1 bot "
+            "Frost Nova(s)  [>= 50%]\n"
             "    nitro close           n/a   - of 0 bot use(s) with the zombie within 13 yd  [>= 75%]\n"
             "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
 
     def test_a_frost_nova_reaches_the_suppressers_near_its_caster(self):
         found = vd.suppressers_novaed(load(guide_pull()))
-        self.assertEqual((found["seen"], found["casts"], found["hit"], found["novaed"]), (2, 1, {SUPPRESSER2}, 0.5))
+        self.assertEqual((found["seen"], found["casts"], found["hit"], found["met"], found["novaed"]),
+                         (2, 1, {SUPPRESSER2}, 1, 1.0))
+
+    def test_only_suppressers_of_a_living_mage_half_count(self):
+        east = [dict(rec, txt="2") if rec.get("k") == "vd.side" and rec.get("g") == FROST else rec
+                for rec in guide_pull()]
+        self.assertEqual(vd.suppressers_novaed(load(east))["novaed"], 0.0)
+        dead = guide_pull()
+        dead[-1:-1] = [{"t": 10500, "e": "death", "g": FROST, "killer": SUPPRESSER1}]
+        self.assertIsNone(vd.suppressers_novaed(load(dead))["novaed"])
+
+    def test_an_abomination_whose_half_had_no_free_tank_is_left_out(self):
+        records = guide_pull()
+        records[-1:-1] = [note(4000, TOWER, "vd.tank", str(ABOMINATION))]
+        stands = vd.tank_stands(load(records))
+        self.assertEqual((stands["own"], stands["held"]), (0.0, 1))
+        records[-1:-1] = [note(3000, BULWARK, "vd.tank", str(ABOMINATION2))]
+        stands = vd.tank_stands(load(records))
+        self.assertEqual((stands["own"], stands["held"]), (None, 0))
+
+    def test_zombie_samples_count_once_a_ready_free_hunter_stood_near_for_a_second(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [
+            unit(ZOMBIE2, 37934, "Blistering Zombie"),
+            snap(50000, row(ZOMBIE, 0, 0, target=SHIV), row(SHIV, 0, 2), row(ARCANE, 0, 30)),
+            snap(50500, row(ZOMBIE, 0, 0, target=SHIV), row(SHIV, 0, 2), row(ARCANE, 0, 30)),
+            snap(51000, row(ZOMBIE, 0, 0, target=SHIV), row(SHIV, 0, 2), row(ARCANE, 0, 30)),
+            cast(51200, ARCANE, vd.DISTRACTING_SHOT, ZOMBIE),
+            snap(52000, row(ZOMBIE, 0, 0, target=ARCANE), row(SHIV, 0, 2), row(ARCANE, 0, 30)),
+            snap(58000, row(ZOMBIE, 0, 0, target=SHIV), row(SHIV, 0, 2), row(ARCANE, 0, 30)),
+            snap(60000, row(ZOMBIE, 0, 0, target=SHIV), row(ZOMBIE2, 0, 25, target=ARCANE), row(SHIV, 0, 2),
+                 row(ARCANE, 0, 30)),
+            kept[-1],
+        ]
+        found = vd.zombie_takers(load(records))
+        self.assertEqual((found["hunters"], found["samples"], found["all"], found["chased"]),
+                         (2 / 3, 3, 2 / 7, 7))
 
     def test_no_bot_mage_reads_na(self):
         records = guide_pull()

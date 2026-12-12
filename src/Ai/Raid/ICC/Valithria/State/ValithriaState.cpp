@@ -50,4 +50,10 @@ void MarkVdSnareCast(Player* bot, ObjectGuid const& unit, bool cast)
     else
         st->snareFailMs[bot->GetGUID()] = now;
 }
+
+void MarkVdDistractCast(Player* bot, ObjectGuid const& zombie)
+{
+    if (VdState* st = bot->GetInstanceId() ? vdStates.Find(bot->GetInstanceId()) : nullptr)
+        st->distractedMs[zombie] = getMSTime();
+}
 }

@@ -43,7 +43,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
 - **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28 yd out on its half's lead
   suppresser's bearing, `post` there, `cast` its Frost Nova, `none`. A Frost Nova row has no target, so
-  `--guide` takes the suppressers within 11 yd of the caster in the nearest snapshot as reached.
+  `--guide` takes the suppressers within 11 yd of the caster in the nearest snapshot as reached, and
+  scores only those first sampled while a bot mage of their half lived.
 - **`vd.pet` is the hunter whose pet stands in her**: `park` and the pet, `none`. Paladins' Holy Lights
   on the pet are `cast` rows aimed at it.
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
@@ -62,8 +63,12 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
 - **`vd.side` is each bot tank's and damage dealer's half of the room**: `1` west (+y of her), `2`
   east. An add's half is where it was first sampled. `vd.stand` is a bot tank's walk to its half's
-  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`. `vd.distract` is
-  `zombie` while a bot hunter is elected to Distracting Shot a zombie off someone else, else `none`.
+  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`. `--guide`
+  scores an abomination's half only when a bot tank of that half was alive and free as it was first
+  held. `vd.distract` is `zombie` while a bot hunter is elected to Distracting Shot a zombie off
+  someone else, else `none`. No cooldown reaches a trace, so `--guide` takes a hunter's Distracting
+  Shot as ready 8 s after its last cast, and scores a zombie sample off a hunter only once a ready,
+  unchased bot hunter has stood within 35 yd of it for 1 s.
 - **She is never sampled, so `--tanks` measures from her spawn**, (4203.65, 2483.89). Per tank's death it
   names the raid-duty healer alive then (`vd.healer` `1`, its first value standing from the pull's
   start, no death since the duty began, so a revived one counts), else `none`: dead, or the last
@@ -159,6 +164,9 @@ DREAM_GAIN_SLACK_MS = 1500
 DEATH_SLACK_MS = 2000
 PENANCE = {47540, 53005, 53006, 53007}
 DISTRACTING_SHOT = 20736
+DISTRACT_RANGE = 35.0
+DISTRACT_COOLDOWN_MS = 8000
+TAKE_REACT_MS = 1000
 TAUNTS = {355, 6795, 49576, 56222, 62124}
 AMPLIFY_MAGIC = {1008, 8455, 10169, 10170, 27130, 33946, 43017}
 AMPLIFY_BY_MS = 60000
@@ -1199,7 +1207,8 @@ def halves(trace: Trace) -> dict[int, collections.Counter]:
 
 def tank_stands(trace: Trace) -> dict:
     """Bot tanks' yards from their half's stand while an abomination's target, and the abominations
-    first held by a tank of their own half."""
+    first held by a tank of their own half, of those first held while a bot tank of their half was alive
+    and held no other."""
     sides = bot_sides(trace)
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"} - trace.humans
     yards = []
@@ -1210,14 +1219,23 @@ def tank_stands(trace: Trace) -> dict:
             if side and alive(rows[guid]):
                 yards.append(her_dist(rows[guid], side_stand(side)))
     add_half = add_sides(trace)
+    held = held_spans(trace)
+    dead = first_deaths(trace)
     first: dict[int, tuple[int, int]] = {}
-    for tank, spans in held_spans(trace).items():
+    for tank, spans in held.items():
         for abomination, start, _ in spans:
             if abomination not in first or start < first[abomination][0]:
                 first[abomination] = (start, tank)
+
+    def free(abomination: int, when: int) -> bool:
+        return any(side_at(sides.get(tank, []), when) == add_half[abomination] and dead.get(tank, math.inf) > when
+                   and not any(other != abomination and start <= when < stop
+                               for other, start, stop in held.get(tank, []))
+                   for tank in tanks)
+
     matched = [add_half[abomination] == side_at(sides.get(tank, []), start)
                for abomination, (start, tank) in first.items()
-               if abomination in add_half and side_at(sides.get(tank, []), start)]
+               if abomination in add_half and side_at(sides.get(tank, []), start) and free(abomination, start)]
     return {"yards": median(yards), "samples": len(yards), "own": share(sum(matched), len(matched)),
             "held": len(matched)}
 
@@ -1265,22 +1283,52 @@ def vigor(trace: Trace) -> dict:
 
 
 def zombie_takers(trace: Trace) -> dict:
-    """Zombie samples chasing a player, the share chasing a hunter, the Distracting Shots cast and the
-    bot tanks' taunts at a zombie."""
+    """Zombie samples chasing a player (`chased`) and the share on a hunter (`all`); of them, those a bot
+    hunter could take (`samples`) and the share on a hunter (`hunters`); the Distracting Shots cast and
+    the bot tanks' taunts at a zombie. A sample counts as takeable when it is on a hunter, or a bot hunter
+    has stood alive, out of Dream State, within 35 yd of it, chased by no other zombie and with Distracting
+    Shot off cooldown for `TAKE_REACT_MS`."""
     classes = roster_classes(trace)
+    hunters = {guid for guid, klass in classes.items() if klass == CLASS_HUNTER} - trace.humans
+    windows = dream_windows(trace)
+    shot_at: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in bot_casts(trace, {DISTRACTING_SHOT}):
+        shot_at[rec["s"]].append(rec["t"])
+
+    def ready(hunter: int, when: int) -> bool:
+        index = bisect.bisect_right(shot_at[hunter], when)
+        return not index or when - shot_at[hunter][index - 1] >= DISTRACT_COOLDOWN_MS
+
     chased = [0, 0]
-    for _, rows in live_snaps(trace):
+    takeable = [0, 0]
+    open_since: dict[int, int] = {}
+    for when, rows in live_snaps(trace):
+        victims = collections.Counter(row[7] for guid, row in rows.items()
+                                      if trace.entries.get(guid) == ZOMBIE and alive(row))
+        still_open = {}
         for guid, row in rows.items():
-            if trace.entries.get(guid) == ZOMBIE and alive(row) and row[7] in classes:
-                chased[0] += classes[row[7]] == CLASS_HUNTER
-                chased[1] += 1
+            if trace.entries.get(guid) != ZOMBIE or not alive(row) or row[7] not in classes:
+                continue
+            on_hunter = classes[row[7]] == CLASS_HUNTER
+            chased[0] += on_hunter
+            chased[1] += 1
+            if on_hunter:
+                takeable[0] += 1
+                takeable[1] += 1
+                continue
+            if any(hunter in rows and alive(rows[hunter]) and not victims[hunter] and ready(hunter, when)
+                   and math.hypot(row[1] - rows[hunter][1], row[2] - rows[hunter][2]) <= DISTRACT_RANGE
+                   and not dreaming(windows, hunter, when) for hunter in hunters):
+                still_open[guid] = open_since.get(guid, when)
+                takeable[1] += when - still_open[guid] >= TAKE_REACT_MS
+        open_since = still_open
     zombies = {guid for guid, entry in trace.entries.items() if entry == ZOMBIE}
     shots = sum(rec.get("sp") == DISTRACTING_SHOT and not rec.get("tr") for rec in trace.of("cast"))
     taunts = sum(rec.get("sp") in TAUNTS and rec.get("tgt") in zombies and trace.role(rec.get("s")) == "tank"
                  and rec.get("s") not in trace.humans for rec in trace.of("cast"))
     elected = sum(counts["zombie"] for counts in value_counts(trace, "vd.distract").values())
-    return {"hunters": share(*chased), "samples": chased[1], "shots": shots, "taunts": taunts,
-            "elected": elected}
+    return {"hunters": share(*takeable), "samples": takeable[1], "all": share(*chased), "chased": chased[1],
+            "shots": shots, "taunts": taunts, "elected": elected}
 
 
 def amplified(trace: Trace) -> int | None:
@@ -1328,11 +1376,23 @@ def bot_casts(trace: Trace, spells) -> list[dict]:
 
 def suppressers_novaed(trace: Trace) -> dict:
     """Bot mages' Frost Nova casts and the suppressers within `NOVA_HIT_YD` of the caster in the snapshot
-    nearest each (within `SAMPLE_GAP_MS`): a Frost Nova row has no target. `novaed` is None without a bot
-    mage or a suppresser."""
+    nearest each (within `SAMPLE_GAP_MS`): a Frost Nova row has no target. `met` counts the suppressers
+    first sampled alive while a bot mage holding their half was alive, `novaed` the share of them hit:
+    None without a bot mage or such a suppresser."""
     snaps = live_snaps(trace)
     times = [when for when, _ in snaps]
     found = {guid for _, rows in snaps for guid in rows if trace.entries.get(guid) == SUPPRESSER}
+    first: dict[int, tuple[int, int]] = {}
+    for when, rows in snaps:
+        for guid, row in rows.items():
+            if guid not in first and trace.entries.get(guid) == SUPPRESSER and alive(row):
+                first[guid] = (when, side_of_y(row[2]))
+    classes = roster_classes(trace)
+    sides = bot_sides(trace)
+    dead = first_deaths(trace)
+    mages = {guid for guid, klass in classes.items() if klass == CLASS_MAGE} - trace.humans
+    met = {guid for guid, (when, side) in first.items()
+           if any(side_at(sides.get(mage, []), when) == side and dead.get(mage, math.inf) > when for mage in mages)}
     casts = bot_casts(trace, FROST_NOVA)
     hit: set[int] = set()
     for rec in casts:
@@ -1345,9 +1405,8 @@ def suppressers_novaed(trace: Trace) -> dict:
         if mage:
             hit |= {guid for guid, row in rows.items() if trace.entries.get(guid) == SUPPRESSER and alive(row)
                     and math.hypot(row[1] - mage[1], row[2] - mage[2]) <= NOVA_HIT_YD}
-    mages = any(member.get("c") == CLASS_MAGE and not member.get("h") for member in trace.header.get("roster", []))
-    return {"seen": len(found), "casts": len(casts), "hit": hit,
-            "novaed": share(len(found & hit), len(found)) if mages else None}
+    return {"seen": len(found), "casts": len(casts), "hit": hit, "met": len(met),
+            "novaed": share(len(met & hit), len(met))}
 
 
 def clouds_per_dream(trace: Trace) -> dict:
@@ -1421,7 +1480,8 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   f"median {stands['yards']:.1f} yd over {stands['samples']} held samples"
                   if stands["yards"] is not None else "no abomination on a bot tank with a half", "<= 8 yd"))
     lines.append(("abomination half", verdict(stands["own"], lambda v: v >= 0.75),
-                  f"{pct(stands['own'])} of {stands['held']} first held by their half's tank", ">= 75%"))
+                  f"{pct(stands['own'])} of {stands['held']} first held by their half's tank, of those it was "
+                  "free for", ">= 75%"))
     raid = raid_stand(trace)
     lines.append(("raid healer stand", verdict(raid["yards"], lambda v: v <= 6),
                   f"median {raid['yards']:.1f} yd over {raid['samples']} samples"
@@ -1441,10 +1501,11 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   if clouds["median"] is not None else "no full bot dream", ">= 6"))
     takers = zombie_takers(trace)
     lines.append(("hunters on zombies",
-                  verdict(takers["hunters"], lambda v: v >= 0.5 and not takers["taunts"]),
-                  f"{pct(takers['hunters'])} of {takers['samples']} chase samples, {takers['shots']} Distracting "
+                  verdict(takers["hunters"], lambda v: v >= 0.85 and not takers["taunts"]),
+                  f"{pct(takers['hunters'])} of {takers['samples']} samples a bot hunter could take "
+                  f"({pct(takers['all'])} of {takers['chased']} chase samples), {takers['shots']} Distracting "
                   f"Shot(s), {takers['elected']} election(s), {takers['taunts']} tank taunt(s)",
-                  ">= 50%, 0 taunts"))
+                  ">= 85%, 0 taunts"))
     landed = amplified(trace)
     lines.append(("amplify magic", "PASS" if landed is not None and landed <= AMPLIFY_BY_MS else "FAIL",
                   f"on her at {clock(landed)}" if landed is not None else "never cast on her", "by 1:00"))
@@ -1462,8 +1523,9 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     lines.append(("suppressers slowed", verdict(snares["snared"], lambda v: v >= 0.5),
                   f"{pct(snares['snared'])} of {snares['seen']} snared or novaed at least once", ">= 50%"))
     lines.append(("suppressers novaed", verdict(novas["novaed"], lambda v: v >= 0.5),
-                  f"{pct(novas['novaed'])} of {novas['seen']} within {NOVA_HIT_YD:g} yd of {novas['casts']} "
-                  "bot Frost Nova(s)" if novas["novaed"] is not None else "no bot mage or no suppresser", ">= 50%"))
+                  f"{pct(novas['novaed'])} of {novas['met']} met by a living bot mage of their half within "
+                  f"{NOVA_HIT_YD:g} yd of {novas['casts']} bot Frost Nova(s)" if novas["novaed"] is not None
+                  else "no suppresser met by a living bot mage of its half", ">= 50%"))
     boots = nitro_close(trace)
     lines.append(("nitro close", verdict(boots["close"], lambda v: v >= 0.75),
                   f"{pct(boots['close'])} of {boots['uses']} bot use(s) with the zombie within {NITRO_CLOSE_YD:g} yd",

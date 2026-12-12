@@ -18,6 +18,7 @@
 #include "PlayerbotAI.h"
 #include "Timer.h"
 #include "ValithriaHazards.h"
+#include "ValithriaHealers.h"
 #include "ValithriaTanks.h"
 
 using namespace EncounterHelpers;
@@ -55,6 +56,28 @@ Creature* ChasingZombie(VdState const& st, Player* bot)
     return nullptr;
 }
 
+float ZombieReach(Creature* zombie, Player* bot) { return zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD; }
+
+bool EscapesToPortal(VdState const& st, Player* bot, Creature* zombie)
+{
+    Creature* portal = ClaimedOpenPortal(st, bot);
+    if (!portal)
+        return false;
+
+    if (portal->IsWithinDistInMap(bot, INTERACTION_DISTANCE))
+        return true;
+
+    float const run = std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
+    float const closing = std::max(zombie->GetSpeed(MOVE_RUN) - run, 0.0f) * bot->GetExactDist2d(portal) / run;
+    float const gap = bot->GetExactDist2d(zombie);
+    float const reach = ZombieReach(zombie, bot);
+    if (gap - closing <= reach)
+        return false;
+
+    HazardCircle const chaser(zombie->GetPosition(), reach);
+    return !SegmentCrossesCircle(bot->GetPosition(), portal->GetPosition(), chaser);
+}
+
 Position RingPoint(Creature* valithria, int32 index)
 {
     int32 const wrapped = ((index % VD_KITE_POINTS) + VD_KITE_POINTS) % VD_KITE_POINTS;
@@ -79,7 +102,11 @@ int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
 
 bool Kiting(VdState const& st, Player* bot)
 {
-    return !Dreaming(bot) && ChasingZombie(st, bot) && !OwnedAbomination(st, bot);
+    if (Dreaming(bot) || OwnedAbomination(st, bot))
+        return false;
+
+    Creature* zombie = ChasingZombie(st, bot);
+    return zombie && !EscapesToPortal(st, bot, zombie);
 }
 
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members)
@@ -128,7 +155,7 @@ bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
 
     uint32 const now = getMSTime();
     Position const from = bot->GetPosition();
-    float const reach = zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD;
+    float const reach = ZombieReach(zombie, bot);
     float const gap = std::max(bot->GetExactDist2d(zombie) - KITE_CLOSING_SLACK, 0.0f);
     HazardCircle const chaser(zombie->GetPosition(), std::min(reach, gap));
     std::vector<HazardCircle> bursts;
@@ -185,7 +212,7 @@ bool IsVdNitroDue(PlayerbotAI* botAI)
     if (!zombie || !NitroBoostsReady(bot))
         return false;
 
-    float const reach = zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD + NITRO_MARGIN;
+    float const reach = ZombieReach(zombie, bot) + NITRO_MARGIN;
     return bot->GetExactDist2d(zombie) <= reach && zombie->GetSpeed(MOVE_RUN) >= NITRO_PACE * bot->GetSpeed(MOVE_RUN);
 }
 
