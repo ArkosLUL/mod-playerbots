@@ -605,6 +605,10 @@ which rewrote them after those docs were written.
     gets a second taunt spell with its own cooldown (Righteous Defense, Death
     Grip, Mocking Blow: whatever the pool tanks know). The lane reports which
     pool tanks have one and how often a scented beast went untaunted.
+148. **Deathwhisper normal ranged with no add in reach** (2026-12-12): a
+    platform ranged bot with no add in reach hits her on normal too; if a
+    window shows 25N breaking earlier or losing tanks in phase 1, they hold
+    fire until an add comes in reach instead.
 
 ## Facts
 

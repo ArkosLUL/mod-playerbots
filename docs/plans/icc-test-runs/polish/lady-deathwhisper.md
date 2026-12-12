@@ -158,13 +158,10 @@ and `f094c7a60` (A 9, B 10, C 10); no change may cost 25N.
 
 1. Answered (plan decision 143): in phase 1 the spare tank brings any add it
    holds to the platform front, the Frost Trap spot (-626.0, 2211.4).
-2. 25N ranged with no add in reach of their platform spot hit her (Round 10's
-   `DpsPick`), where decision 29 keeps normal ranged on the adds. On
-   `f094c7a60` positions a ring spot had no add in reach at least 29% of the
-   phase 1 time an add was up, mostly while a wave walks in. Recommended: keep
-   it while 25N shows no earlier break or phase 1 tank deaths (decision 30;
-   the push hold stops damage on her near the break with adds up). Other
-   answer: at normal, hold fire until an add comes in reach.
+2. Answered (plan decision 148): 25N ranged with no add in reach of their
+   platform spot keep hitting her (round 10's `DpsPick`); at normal they hold
+   fire until an add comes in reach only if a window shows 25N breaking
+   earlier or losing tanks in phase 1.
 
 ## Round 10 (on `f094c7a60`)
 
