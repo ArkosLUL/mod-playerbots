@@ -364,7 +364,8 @@ bool IsFgHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; 
 bool IsFgInSporeStack(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
-    return stand && (stand->id == STAND_SPORE_CENTRE || stand->id == STAND_SPORE_RING || stand->id == STAND_SPORE_SHIFT);
+    return stand &&
+           (stand->id == STAND_SPORE_CENTRE || stand->id == STAND_SPORE_RING || stand->id == STAND_SPORE_SHIFT);
 }
 
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)

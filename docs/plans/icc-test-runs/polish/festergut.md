@@ -138,7 +138,7 @@ Lay on Hands or Divine Shield and the bubble hands him on.
   tank buttons 18 to 2, externals 9 to 0, stack points 6 to 0, no pet first.
 - r9: opening waits on a Ritual of Souls portal, then holds and breaks rituals;
   a global cooldown cover's holder casts nothing else; walks redirect at once
-  and re-issue a stall; the deal kept as carriers drop out; Killing Spree held
+  and re-issue a stall; the deal kept through the burst; Killing Spree held
   on a stack; Vile Gas caught at its cast, its victim keeping its slot; a goo
   wait spreads off members and held stands. Untested.
 
@@ -255,7 +255,8 @@ to 9, its stack cases now at the seventh wave; Inoculated 4 to 7, covers 4 to
 - `WalkTo` stamps only issued moves, and clears the last movement on a stall
   or a new spot mid-walk.
 - `UpdateDeal` keeps the deal while carriers only drop out under the same
-  holder (`OnlyCarriersLeft`).
+  holder at the burst, the rest within 1 s of theirs (`OnlyCarriersLeft`,
+  `SporesRunningOut`); a death before it deals again.
 - `icc festergut stack spree` holds `killing spree` on a spore stand
   (`IsFgInSporeStack`).
 - `FestergutScripts.cpp` hooks the Vile Gas cast (`NoteFgVileGasCast`);

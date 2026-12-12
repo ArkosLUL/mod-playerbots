@@ -132,8 +132,8 @@ He aggroes a level 80 player within 23 yd, centre to centre in 3D (`Creature::Ca
   else the close group, and the close group with the first far group carried. A bot carrier, or the bot
   whose slot the anchor is, stands on its anchor, everyone else on a 2.5 yd ring round it; a group
   carried only by the holder rings round him, one carried only by players round the first of them. A swap
-  inside the wave deals again; carriers only dropping out (the burst, a death) keep the deal. The holder
-  never moves. Killing Spree is held on a spore stand.
+  or a lost carrier (a death) inside the wave deals again; carriers dropping out at the burst (the rest
+  within 1 s of theirs) keep the deal. The holder never moves. Killing Spree is held on a spore stand.
 - **Stack shift**: goo within 10 yd of the close stack, or of a far stack the flips can't move (both anchors
   fouled, or ringing a player), sends the whole group onto one spot 7.5 yd clear of every impact
   (`fg.closeshift`, `fg.farshift`, `fg.farshift2`): the nearest to its stack within 6.75 yd of its fixed

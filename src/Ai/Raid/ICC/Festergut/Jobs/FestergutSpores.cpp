@@ -16,6 +16,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
 
 namespace IccFestergut
 {
@@ -23,6 +24,7 @@ namespace
 {
 constexpr float SHIFT_STEP = 0.75f;
 constexpr float SHIFT_SEARCH = 12.0f;
+constexpr int32 SPORE_BURST_SPREAD_MS = 1000;
 
 void ClearDeal(FgState& state)
 {
@@ -43,6 +45,16 @@ bool OnlyCarriersLeft(std::vector<ObjectGuid> const& before, std::vector<ObjectG
 
     return std::all_of(now.begin(), now.end() - 1, [&before](ObjectGuid const& guid)
                        { return std::find(before.begin(), before.end() - 1, guid) != before.end() - 1; });
+}
+
+bool SporesRunningOut(std::vector<Player*> const& carriers)
+{
+    return std::all_of(carriers.begin(), carriers.end(),
+                       [](Player* carrier)
+                       {
+                           Aura const* spore = carrier->GetAura(SPELL_GAS_SPORE);
+                           return spore && spore->GetDuration() <= SPORE_BURST_SPREAD_MS;
+                       });
 }
 
 using SpareRanking = std::tuple<bool, float, ObjectGuid>;
@@ -181,7 +193,7 @@ void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& memb
     if (wave == state.wave)
         return;
 
-    if (OnlyCarriersLeft(state.wave, wave))
+    if (OnlyCarriersLeft(state.wave, wave) && SporesRunningOut(carriers))
     {
         for (auto gone = state.wave.begin(); gone + 1 != state.wave.end(); ++gone)
             if (std::find(wave.begin(), wave.end() - 1, *gone) == wave.end() - 1)
