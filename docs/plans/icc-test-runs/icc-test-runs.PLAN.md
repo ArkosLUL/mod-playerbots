@@ -8,6 +8,13 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 150, build `852104884`** (2026-12-12, running): round 14
+(Putricide, Council, Lich King, Valithria, Blood-Queen r14, Deathwhisper
+r13, Rotface r12, Marrowgar r11 plus its floor-edge fix, Festergut r10,
+Saurfang and Sindragosa r5), all 11 bosses at both difficulties; reports in
+the session scratchpad `window150/`. Putricide and Rotface stuck, docs only.
+Round 15 builds decisions 158-170.
+
 **Window 149, build `5d8570dba`** (2026-12-12): round 13 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r13, Deathwhisper r12, Rotface
 r11, Marrowgar r10, Festergut r9, Saurfang and Sindragosa r4), all 11 bosses
