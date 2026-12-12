@@ -82,7 +82,7 @@ its creatures hang up to 20 yd above the floor.
 |---|---|---|
 | L1 | 180, 12 | the holder, he faces it; (180, 14) during the intro, in taunt range of his stop |
 | A | 90, 17 | nobody: the lattice keeps off it |
-| AT | 160, 24 | the free tank, beside him; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`) |
+| AT | 160, 24 | the free tank, beside him; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second |
 | R1 lattice | 0, 8 | ranged and healers: 13 nodes 6 yd apart within 12 yd of R1, at least 12 from A, at most 28 from L1, by guid, shared least-used first |
 | winter tank cluster | from 0 east, r 51 and 57 | 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
 | winter ranged cluster | from 20.5 (10N) or 60 west | the rest |
@@ -494,9 +494,12 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   every ray clear.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
-  another untaunted (3 of 12 such at 25H on `f12edcb70`).
+  another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
+  free tank died (8 of 71 at 25H on `5d8570dba`).
 - Stuns run short at 25H with two Shamblings up: 74 of 170 Enrage casts drew no stun call on
-  `f12edcb70`, and a loose one's Enrage on a non-tank mostly goes open.
+  `f12edcb70`, and a loose one's Enrage on a non-tank mostly goes open. On `5d8570dba` most open
+  ones came after both hunters died, the rest with the hunter past Tranquilizing Shot's range or
+  inside its 5 yd minimum.
 - The add brake caps each DPS bot at the tank's threat rate: on `4f95646ef` a Shambling died 8-55 s
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M
   health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
@@ -583,18 +586,20 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `f12edcb70` (VG layout and duties, the Defile pre-spread), 30 pulls each, all wipes:
-25N reaches phase two in 29, best 41%, median wipe 5:13, phase two held a median 49 s, dying to Soul
-Shriek (236), his melee (193), Raging Spirit melee (169), Infest (168) and Shockwave (73); 25H dies
-in phase one by a median 2:32, him at 86-91%, to Shambling melee (273), his melee (208), Infest
-(207), Shockwave (153) and ghouls (138). `--guide` (25N and 25H): tanks, soulstones, lust, infest
-cover and nitro pass wherever they apply; enrage 24/30 and 11/30, add tank 18/30 and 5/30, ghouls
-30/30 and 16/30, holder adds 24/30 and 25/30, healer split 28/30 and 24/30, winter adds 20/30,
-valkyr drops 24/29, valkyr split 15/23, defile spread 13/18, valkyr drag 13/25, reaper cover 10/13,
-reaper swap 8/10, edge casters 7/25 (before it skipped waves the wipe cut off).
+**Now** on `5d8570dba` (VG layout and duties, the Defile pre-spread, the free tank's reach, tank
+forms from the intro, the line wait), 30 pulls each, all wipes: 25N reaches phase two in 30, best
+45%, median wipe 6:01, dying to his melee (260), Soul Shriek (219), Infest (213), Raging Spirit
+melee (150) and Shockwave (24); 25H dies in phase one by a median 2:35, him at 84-91%, to Shambling
+melee (256), his melee (222), Shockwave (198), Infest (177) and ghouls (124). `--guide` (25N and
+25H, read with the current reader): tanks, soulstones, lust, infest cover and nitro pass wherever
+they apply; enrage 29/30 and 14/30, add tank 24/30 and 3/30, ghouls 30/30 and 15/30, holder adds
+28/30 and 24/30, healer split 28/30 and 24/30, winter adds 28/30, valkyr drops 19/30, valkyr split
+16/25, defile spread 12/25, valkyr drag 18/28, reaper cover 13/21, reaper swap 13/16, edge casters
+12/16.
 
-**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage), Infest at both, Soul Shriek
-and Raging Spirit melee at 25N, the Val'kyr drag and split, the second winter.
+**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage), his melee and Infest at
+both, Soul Shriek and Raging Spirit melee at 25N, the first Defile's spread, externals for Soul
+Reaper, the Val'kyr drag and split, the second winter.
 
 ## What a trace answers
 
@@ -635,18 +640,20 @@ Change-only per bot; units are guid counters.
 `--winters`, `--valkyrs`, `--defile`, `--vile`, `--frostmourne`, `--targets`, `--cheats`, `--guide`;
 `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
 `--guide` judges each VG tactic off casts, auras and snapshots, not the probes ordering it, one line
-each with its threshold: `enrage` (each Enrage cut short in its cast, else Tranquilized or stunned
-while it lasts; none open), `reaper swap` (his target on the other tank within 3 s of every Soul
-Reaper), `reaper cover` (an external on the victim from 1 s before the hit, two thirds), `infest
-cover` (a raid cooldown within 1.5 s of half the phase one and two landings), `return cover` (every
-heroic return), `lust` (phase one, and phase three once Sated ran out and its spirits died), `tanks`
-(no paladin holder beside another tank), `healer split` (`lk.healer`'s tank healers half their
-healing on `lk.tank` tanks, its raid healers half on everyone else), `soulstones` (none seen, by
-aura row or a death's auras, off the tanks and healers), `ghouls` (half gone 1 s before the end),
-`add tank` (no death within 1 s of a Shockwave hit past its victim), `holder adds` (no Shambling's
-victim going from the `lk.tank` free tank to the holder between two phase one snapshots), `winter
-adds` (no Shambling seen before the first winter alive 1 s into it), `valkyr split` (melee and
-ranged each on one Val'kyr, not the same one while a call names another, through every wave),
+each with its threshold: `enrage` (each Enrage cut short in its cast or hit by a stun cast inside
+it after its last snapshot still casting, the Shambling alive past it, else Tranquilized or stunned
+while it lasts; none open), `reaper
+swap` (his target on the other tank within 3 s of every Soul Reaper), `reaper cover` (an external
+on the victim from 1 s before the hit, two thirds), `infest cover` (a raid cooldown within 1.5 s of
+half the phase one and two landings), `return cover` (every heroic return), `lust` (phase one, and
+phase three once Sated ran out and its spirits died), `tanks` (no paladin holder beside another
+tank), `healer split` (`lk.healer`'s tank healers half their healing on `lk.tank` tanks, its raid
+healers half on everyone else), `soulstones` (none seen, by aura row or a death's auras, off the
+tanks and healers), `ghouls` (half gone 1 s before the end), `add tank` (no death within 1 s of a
+Shockwave hit past its victim), `holder adds` (no Shambling's victim going from the `lk.tank` free
+tank to the holder between two phase one snapshots, unless the free tank died between them),
+`winter adds` (no Shambling seen before the first winter alive 1 s into it), `valkyr split` (melee
+and ranged each on one Val'kyr, not the same one while a call names another, through every wave),
 `valkyr drops` (no death under Z 835 or past 60 yd in phase two), `valkyr drag` (him a median 10 yd
 or less from the nearest living Val'kyr in phase two), `edge casters` (a Demonic Circle: Teleport or
 Disengage by 3 s past every wave, waves being first sightings 20 s apart, judged only when ending

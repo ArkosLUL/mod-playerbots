@@ -1043,3 +1043,78 @@ Shared code: none.
 **Verdict on the previous fix:** r11 in Fixes in place.
 
 **Next window should show:** see Watch next.
+
+## Round 13 (build `f12edcb70`)
+
+**Read:** `w148-the-lich-king-25n-job5.md` and `w148-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces, `--tanks`, `--adds`,
+`--shamblings`, `--shockwave`, `--shriek`, `--defile` and `--phases`, and
+scratch reads: each emerge against the free tank's distance to its spawn,
+spawn bearing and range from him over 183 Shamblings, tank forms and hits on
+tanks at the pull, Enrage casts against stun calls, his health at each line
+release and Shambling spawn, Val'kyr waves against deaths and the pull's end.
+
+**Deaths by mechanic:** see State, Compositions.
+
+**Failures and causes:**
+
+- `add tank`: the free tank stands at AT and never closes past Taunt's 30 yd.
+  Emerges with it more than 30 yd off: 12 of 61 at 25h, 11 of 108 at 25n;
+  each had its emerge taunt elected but never cast (`GetLkTauntTarget` needs
+  30 yd and the movement owner vetoes reach), and went first to a non-tank.
+  Killing Shockwaves at 25h by victim: holder 41, free tank 27, ranged 20,
+  melee 16, healer 9, stand-in 4 (icch1: the holder died at 1:22.5, the free
+  tank took over at L1 with its Shambling, and the cone killed 6). At 25n
+  they come mostly in winter1 (3:37-4:50) off a Shambling alive into it, at
+  the spirit and tank cluster spots (45 deaths, the free tank its victim).
+- Tank forms: in B at 25h (warrior and druid tanks) the warrior lacked
+  Defensive Stance at the pull in 7 of 10 and died in 6 (icch2, 29, 8, 14,
+  23, 11); the druid out of Bear Form took a 103k hit (icch11), iccn23's
+  druid 72.9k at 3.3 s. The class stance trigger (HIGH + 9) ranks under the
+  raid rows, and nothing takes the form in the intro.
+- `winter adds`: in 7 of 10 failures (iccn14, 24, 13, 28, 19, 17, 15) the
+  line released at 70.9-73.5% when the third Shambling died, too close to
+  the fourth spawn at 0.15-0.2% a second, so it spawned with him at 70.x%.
+  In 3 (iccn25, 26, 4) leaks over a long hold took him from 71.5-71.8% to
+  70% in about 42 s (a Water Elemental's Frostbolt, the holder DK, Deep
+  Wounds, Starfall).
+- `edge casters`: mostly the reader, judging waves the wipe cut off (iccn14,
+  3, 30, 1, 13, 19 and the last of iccn25, 8, 28, 11, 9) and waves whose edge
+  casters all died first (iccn20, 29).
+- Soul Shriek at 25n, not fixed: phase two 112 casts, 62 past the victim, 326
+  hits, 134 deaths; winter1 184 casts, 54 past, 251 hits, 105 deaths. iccn30:
+  the holder died, the roles flipped, and both spirits followed the new
+  holder to (0, 3) beside the stack (question 2).
+
+**Fix** (every difficulty and size):
+
+- Free tank reach (`Jobs/LichKingStands.cpp`): its elected taunt's Shambling,
+  else the nearest emerging one, more than 27 yd from its stand sends it to
+  27 yd of that Shambling (`lk.stand` `addtank reach`), unless it holds one
+  and the walk would pass 12 yd, dragging that one's cone toward the raid.
+  Covers 9 of 12 misses at 25h and all 11 at 25n.
+- Tank forms: a node at RAID + 14.5 (`IccLichKingTankStanceTrigger` and
+  action, `GetLkTankStance` in `Jobs/LichKingTanks.cpp`) puts a bot tank in
+  Defensive Stance, else Dire Bear or Bear Form, from the intro on; it and
+  the caster form block run between pulls on the Frozen Throne
+  (`IsLkTankFormDue`).
+- Line wait (`UpdateLine`): the push rate is measured while no Shambling lives
+  and the line is off; once none lives and he is at 72% or under, decided
+  once, the line holds (`lk.line` 2) when (pct - 70) / rate, plus 2.5 s if
+  decided at a kill under the line, outlasts the time to the next spawn (60 s
+  after the last), until 5 s past due; under 3 s measured, it pushes. On this
+  window it would hold iccn14, 28, 19, 15, 24, 13 and 17 (and leak case
+  iccn4) and keep iccn10, 22 and 29's pushes; iccn3 is a borderline wrong
+  hold. Review: without the 2.5 s, iccn13, 24 and 4 push and miss (rate
+  0.24, 0.225 and 0.21% a second since the pull, 0.18 or less after the kill);
+  replayed on six builds' 25n pulls it cuts wrong pushes from 7 to 1 with no
+  new wrong wait.
+- Reader: `edge casters` judges only waves ending 3 s before the pull's end
+  with a warlock or hunter alive; `--shamblings` prints `lk.line` 2 waits;
+  tests.
+
+Shared code: none.
+
+**Verdict on the previous fix:** r12 in Fixes in place.
+
+**Next window should show:** see Watch next.

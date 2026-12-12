@@ -71,7 +71,8 @@ bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const
     return true;
 }
 
-bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out)
+bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out, Position const* anchor,
+                 float within)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
@@ -84,7 +85,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
             float const angle = static_cast<float>(k) * 2.0f * static_cast<float>(M_PI) / RELATCH_SWEEP_ANGLES;
             Position const spot(center.GetPositionX() + r * std::cos(angle),
                                 center.GetPositionY() + r * std::sin(angle), center.GetPositionZ());
-            if (NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
+            if ((anchor && spot.GetExactDist2d(*anchor) > within) || NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
                 !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
                 !SegmentClearOfTraps(st, from, spot))
                 continue;
