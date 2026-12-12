@@ -143,6 +143,11 @@ struct SgState
     bool breathCasting = false;
     uint32 lastBreathMs = 0;
 
+    uint32 gripDueMs = 0;
+    bool coldCasting = false;
+    bool coldDone = false;
+    RaidObs::ObsValue<bool> gripStop{"sg.gripstop"};
+
     ObjectGuid swapper;
     uint32 swapBreath = 0;
     bool swapTaunted = false;

@@ -237,6 +237,27 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
     return nullptr;
 }
 
+char const* GetSgTankStance(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsDutyBot(bot) || !IsTankPlayer(bot) || !bot->IsAlive() || IsTombed(bot) || !IsSgPresent(botAI))
+        return nullptr;
+
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (bot->getClass() == CLASS_WARRIOR)
+        return form != FORM_DEFENSIVESTANCE && botAI->CanCastSpell("defensive stance", bot) ? "defensive stance"
+                                                                                             : nullptr;
+
+    if (bot->getClass() != CLASS_DRUID || form == FORM_BEAR || form == FORM_DIREBEAR)
+        return nullptr;
+
+    for (char const* spell : {"dire bear form", "bear form"})
+        if (botAI->CanCastSpell(spell, bot))
+            return spell;
+
+    return nullptr;
+}
+
 uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
     Creature* boss = nullptr;

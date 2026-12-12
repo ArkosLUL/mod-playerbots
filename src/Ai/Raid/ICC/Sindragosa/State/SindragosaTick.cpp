@@ -41,6 +41,9 @@ constexpr size_t BOMBS_PER_AIR_PHASE = 4;
 constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
 constexpr float PRISONER_LOW_PCT = 40.0f;
+constexpr uint32 GRIP_AFTER_PULL_MS = 33500;
+constexpr uint32 GRIP_AFTER_LANDING_MS = 35000;
+constexpr uint32 GRIP_STOP_LEAD_MS = 6500;
 
 uint8 PrisonerTier(Player* prisoner)
 {
@@ -155,6 +158,12 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         }
     }
 
+    if (phase != IccSindragosaPhaseId::Air && st.phase == IccSindragosaPhaseId::Air)
+    {
+        st.gripDueMs = now + GRIP_AFTER_LANDING_MS;
+        st.coldDone = false;
+    }
+
     st.phase = phase;
     if (phase == IccSindragosaPhaseId::Air)
     {
@@ -190,6 +199,20 @@ void UpdateBreath(SgState& st, Creature* boss, uint32 now)
     st.breathCasting = casting;
 }
 
+void UpdateGrip(SgState& st, Creature* boss, uint32 now)
+{
+    if (!st.gripDueMs && st.pullMs)
+        st.gripDueMs = st.pullMs + GRIP_AFTER_PULL_MS;
+
+    bool const cold = boss->IsInCombat() && ColdCast(boss);
+    if (st.coldCasting && !cold)
+        st.coldDone = true;
+
+    st.coldCasting = cold;
+    st.gripStop = st.phase == IccSindragosaPhaseId::Ground && st.gripDueMs && !st.coldDone &&
+                  static_cast<int32>(st.gripDueMs - now) <= static_cast<int32>(GRIP_STOP_LEAD_MS);
+}
+
 void UpdateNewestTomb(SgState& st)
 {
     st.newestTomb.Clear();
@@ -213,11 +236,13 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const tanks = RankedTanks(members);
 
     UpdatePhase(st, boss, now);
+    UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);
     UpdateSwap(st, bot, tanks, boss, now);
     AssignBeacons(st, bot, members);
     AssignUnchained(st, bot, members);
+    CutStoppedCasts(st, members, boss);
     AssignFreedom(st, bot, members, boss, now);
     AssignCover(st, bot, members, boss, now);
     AssignRaidCover(st, members, boss, now);

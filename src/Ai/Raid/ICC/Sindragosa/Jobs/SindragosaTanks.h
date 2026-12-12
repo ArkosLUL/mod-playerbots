@@ -22,6 +22,7 @@ void NoteSwap(SgState const& st, Player* bot);
 void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now);
 
 Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap);
+char const* GetSgTankStance(PlayerbotAI* botAI);
 
 uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI);

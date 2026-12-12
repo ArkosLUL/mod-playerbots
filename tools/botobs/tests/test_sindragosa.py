@@ -294,8 +294,8 @@ def spot(deg: float, yards: float) -> tuple[float, float]:
     return LAND[0] + yards * math.cos(math.radians(deg)), LAND[1] + yards * math.sin(math.radians(deg))
 
 
-def row(guid: int, where: tuple[float, float], facing: float = 0.0, hp: float = 100) -> list:
-    return [guid, where[0], where[1], 203.4, facing, hp, 100, 0, 0, 0, 0, 0, 0, 100]
+def row(guid: int, where: tuple[float, float], facing: float = 0.0, hp: float = 100, victim: int = 0) -> list:
+    return [guid, where[0], where[1], 203.4, facing, hp, 100, victim, 0, 0, 0, 0, 0, 100]
 
 
 def snap(when: int, *rows: list) -> dict:
@@ -322,7 +322,8 @@ def guide_pull() -> list[dict]:
         note(50, AEGIS, "sg.tank", "2"),
         note(240000, BULWARK, "sg.tank", "2"),
         note(240000, AEGIS, "sg.tank", "1"),
-        *(snap(when, row(SINDRAGOSA, LAND, FACING), row(SHIV, ahead if when == 5000 else behind), row(ARKOS, ahead))
+        *(snap(when, row(SINDRAGOSA, LAND, FACING, victim=BULWARK if when >= 2000 else SHIV),
+               row(SHIV, ahead if when == 5000 else behind), row(ARKOS, ahead))
           for when in range(1000, 11000, 1000)),
         her(12000, HOLD),
         snap(60000, row(SINDRAGOSA, LAND, FACING, hp=99.5)),
@@ -586,6 +587,7 @@ class Guide(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_guide, load(guide_pull())), (
             "GUIDE\n"
+            "  opening         PASS  Bulwark at 0:02.000  [a tank is her victim within 3 s of the pull]\n"
             "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
             "ground in her front half]\n"
             "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
@@ -601,6 +603,8 @@ class Guide(unittest.TestCase):
             "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a bot carrying Unchained Magic in the "
             "last phase, healers too]\n"
             "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
+            "  unchained grip  n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before the last "
+            "phase]\n"
             "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
             "Sacrifice, cast up to 3 s before; a set no living bot had either ready for is not graded]\n"
             "  last covers     PASS  tomb 1 DS+Hymn, tomb 2 - (no Hymn ready), cold 1 AM  [last phase: tomb 1 under AM "
@@ -632,6 +636,28 @@ class Guide(unittest.TestCase):
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
+
+    def test_a_tank_taking_her_late_fails_the_opening(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and 2000 <= rec["t"] <= 4000)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "Bulwark at 0:05.000"))
+
+    def test_a_grip_landing_on_an_unstable_bot_fails(self):
+        records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP), cast(160000, SINDRAGOSA, sg.ICY_GRIP),
+                                  aura(130000, SHIV, sg.INSTABILITY, removed=1)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained grip")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1, 0 unstable over 2 grip(s)"))
+
+    def test_a_grip_after_the_instability_ran_out_passes(self):
+        records = guide_pull() + [cast(160000, SINDRAGOSA, sg.ICY_GRIP), aura(130000, SHIV, sg.INSTABILITY, removed=1)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained grip")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 unstable over 1 grip(s)"))
+
+    def test_a_normal_pull_grades_no_grip(self):
+        records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP)]
+        records[0]["diff"] = 1
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained grip")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "not heroic"))
 
     def test_a_pull_left_on_her_landing_spot_fails_the_far_side(self):
         records = [rec for rec in guide_pull() if (rec.get("t"), rec.get("e")) != (98000, "snap")]
