@@ -823,3 +823,77 @@ infections, none lapsing at 1:59-2:00; 25N `healers out` 28 of 30 or more;
 `carrier freedom` 70%+ of slowed carriers freed; `infected defensive` with no
 DK missing; `merge` 90%+ with no Abolish tick among its misses; the other
 lines and clean (25N 10/10/10, 25H 9/9/9) no worse.
+
+## Round 11 (builds `f12edcb70` 25H, `2ecfc013c` 25N)
+
+Read: `w148-rotface-25h-job16.md`, `w148b-rotface.md`; the 60 traces
+through `--guide` (before and after the reader fix) and scratch scans: first
+infections' paths, ring points and dodges, Hand of Freedom casts and
+cooldowns, Vile Gas confusion over infections, merge misses by time and end,
+kiter swings against Sticky Ooze.
+
+Deaths by mechanic: 25H Big Ooze melee 36 (21 pulls), Vile Gas 19 (73174 11,
+73020 8), his melee 13 (10 pulls, median 0:17), explosion 9, Radiating Ooze 5,
+Mutated Infection 2, Slime Spray 1; A 29, B 27, C 29; not clean icch13 (A) 6,
+icch8 (B) 7, icch17 (B) 6, icch26 (B) 6, icch27 (C) 8. 25N: Big Ooze melee 15
+(13 pulls), explosion 4 (3 pulls), his melee 4 (0:01); A 12, B 8, C 3.
+
+**Verdict on r10**: Cure Disease first, healers before ranged, the party Hand
+of Freedom block and the DK runic reserve hold; the first carrier's ring point
+holds in part (State, fixes in place).
+
+**Reader fix** (`--guide`): three rules counted what no bot could do.
+`carrier freedom`: icch12 (C) Ichmae slowed 2:03.095, cured at the merge 0.25
+s later; icch16 (A) Ichqav slowed 1:38.066, both paladins in 30 yd (Ichqan,
+Ichqaa) had cast Hand of Freedom at 1:19.708 and 1:33.822. Now the slow must
+last 1 s within the infection, and a paladin in 30 yd must have no Hand of its
+own in the 25 s before. `infected defensive`: icch28 (A) Icieaw infected
+5:16.166-5:17.849, confused 5:15.123-5:17.865; now left out when confused
+through the 3 s. `merge`: icch21 (C) 12 of 16, Ichwaf confused from 1:53.5
+to its end at 1:59.3; now left out when confused through the last 2.5 s (the
+sacrifice rule's lead). Pulls failing, old to new: 25H carrier freedom 2 of 6
+with a case to 0 of 4, infected defensive 1 to 0, merge 1 to 0.
+
+**Failures and causes:**
+
+1. First cure, 7 misses in 6 pulls (25H 99 of 104, 25N 79 of 81), every one
+   under explosion marks (calm first infections 60 of 60 cured away):
+   - mark ping-pong (4): `CarrierSpot`'s walk crossed a mark more than 2.5 s
+     from landing; the dodge stepped it 4 yd back out and the walk returned:
+     icch12 Ichmai 5:17.7-5:22.2 at 11-16.6 yd from his spawn, icch23 Ichyan
+     2:05-2:08 at 13-17, icch25 Icibas 2:00-2:03.5 at 24-27, icch25 Icibad
+     3:20-3:26 at 25.7-29.2, then cured among others under 35%;
+   - the point picked again each tick from the bearing it walked on (3):
+     icch25 Icibas (2:03.7) and icch23 Ichyan (2:08) walked through the
+     centre, iccn26 Icobax (2:04.3) a long chord north;
+   - others' mark dodges parked by the point (2): iccn1 Icnbat at 36 yd, warlock
+     Icnbak and shaman Icnbad 8.6 and 9.9 yd off for 2:04-2:11.8; iccn26
+     curer Icobae `mark move 10` to 7.9 yd off for 2:04.8-2:10, the duty from
+     2:03.388 dropped;
+   - icch27 Icidae pinned 5:16.3-5:18.4 at 26%, cured among others under 35%:
+     nothing to fix.
+2. Kite, icch17 (State, open failure 6): no fix this round, the share under
+   Sticky Ooze small and the standing kiter not traced.
+3. Merge at 1:38-1:40: a plan change (question 1). iccn3 Icndaj: the ooze in
+   the quadrant-3 flood at 26-28 yd, the carrier at its edge at 11-14 yd,
+   lapse 1:39.1. Flood dodges in the last 4 s: 14 of 22 25N misses, 37 of 335
+   hits.
+
+**Fixes** (every difficulty, 10 and 25; no shared code):
+
+- `GetRfHazardKind` (`RotfaceHazards.cpp`): a mark more than 2.5 s from
+  landing fires no dodge for a carrier whose straight carrier walk leaves its
+  circle (radius + 0.5) before then at its run speed (`CarrierWalksOut`,
+  `Hazard::leftMs`).
+- `UpdateFirstSpot` (`RotfaceCarriers.cpp`, from `TickRfEncounter`): the
+  first carrier's ring point latched in `RfState::firstSpots`, kept while 0.5
+  yd clear of hazards and 12 yd from all but the kiter, else searched again
+  from it; `CarrierSpot` returns it.
+- `FindRfDodgeSpot`: each attempt first with circles of 12 yd plus its margin
+  round another first carrier's latched point, a human's position
+  (`FirstSpotsToClear`; not for the kiter), then without.
+
+**Next window should show:** `--guide` `first cure` 97%+ of first infections
+at both sizes, no first carrier dodging back and forth across a mark
+(`rf.dodge` `mark` rows); 25H B 8 clean or more; the other `--guide` lines
+passing every pull, and 25N clean, no worse.

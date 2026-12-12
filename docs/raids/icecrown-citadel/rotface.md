@@ -20,7 +20,7 @@ centre.
 | Unstable Ooze Explosion 69839 | At 5 stacks, 4 s cast. At its end a stalker 38107 marks where every player and pet stands, and a missile flies there from the ooze at 5 yd/s: 9.8-10.3k (10N), 11.7-12.3k (25N, 10H), 14.6-15.4k (25H) within 6 yd. The ooze turns invisible 2 s later and lingers so for a minute; the bots' scan skips it | Plant through the cast, move off your spot when it explodes; Divine Sacrifice on it, paladins in turn | Everyone, kiter and carriers included, keeps 12.5 yd off it through the cast; then a dodge clear of every mark until it lands. Divine Sacrifice in the cast's last 2.5 s (`rf.sacrifice`) |
 | Sticky Ooze 37006 | A 30 s puddle: 2.9-3.1k (10), 3.9-4.1k (25) a second within 6 yd, -50% speed with no mechanic, so no freedom clears it | Avoid | Dodge; slots and kite legs keep clear |
 | Slime Spray 69508 | From 20 s, every 20 s, at a random non-tank: a stalker 37986 at the target, 1.5 s cast, 5 s channel. He casts on himself and faces the stalker, so it is the cone's axis. Each second 69507/71213/73189/73190 hits a 25° cone (10N, `spell_cone`) or 24° (others) at any range, and anyone within 2 yd of him | Step left or right of him | Dodge out of the cone |
-| Ooze Flood | From 8 s, every 25 s, one quadrant: random first, then counter-clockwise. Its two ground stalkers 37013 carry 69783/69797/69799/69802 for 5 s, then 69788 for 20 s, each casting 69789/71215/71587/71588 every second within 25 yd: 4.4-4.6k (10N), 5.4-5.6k (25N, 10H), 6.3-6.7k (25H), a snare of -25% (normal) or -10% a stack to 10 (heroic). Never within 13.9 yd of his spawn | Step left or right of it or into melee; the kiter crosses it, freed by Hand of Freedom or Anti-Magic Shell (Wowhead). Warcraft Tavern's "no slow on normal" is wrong: 69789 and 71215 slow | Slots there swap at the warning; dodge; kite legs stay dry and wade only with no dry leg left; the freedom duties (`rf.freedom`, `rf.carrierfreedom`); `rf.flood` |
+| Ooze Flood | From 8 s, every 25 s, one quadrant: random first, then counter-clockwise. Its two ground stalkers 37013 carry 69783/69797/69799/69802 for 5 s, then 69788 for 20 s, each casting 69789/71215/71587/71588 every second within 25 yd: 4.4-4.6k (10N), 5.4-5.6k (25N, 10H), 6.3-6.7k (25H), a snare of -25% (normal) or -10% a stack to 10 (heroic). Never within 13.9 yd of his spawn. A high stalker channels each warning onto its nearest ground stalker, and the ticks name the high one; the north-west one at 152 degrees warns but never floods (90 floods on `5d8570dba`) | Step left or right of it or into melee; the kiter crosses it, freed by Hand of Freedom or Anti-Magic Shell (Wowhead). Warcraft Tavern's "no slow on normal" is wrong: 69789 and 71215 slow | Slots there swap at the warning; dodge; kite legs stay dry and wade only with no dry leg left; the freedom duties (`rf.freedom`, `rf.carrierfreedom`); `rf.flood` |
 | Vile Gas, heroic | Putricide casts 69240 (73019/73020) from 15-20 s, every 15-20 s, triggered, at a random player more than 14.5 yd from him (5 yd past both combat reaches) when 3 (10) or 8 (25) stand there, else anyone. 8 yd round the victim at cast; 6 s: damage, -50% speed and confusion (69248), and every carrier hits allies in 8 yd every 2 s. A confused tank loses his hold (`ThreatReference::ShouldBeSuppressed`), so he swings at the next on threat, 46-51k at 25H | Ranged spread so it doesn't chain; healers keep out of a carrier's splash | Spread slots; on heroic healers and ranged return to their own ring once it has room, an outer-ring one with no outer slot takes an overflow spot past his pick range, outer-slot and overflow holders keep out of that range, melee and his tank dodge inside it; others step out of 8 yd round a carrier; a gassed kiter with its ooze within 20 yd spends a defensive |
 
 Sticky Ooze's and the flood's slows are shadow-nature, so Anti-Magic Shell keeps both off. He has 8 yd
@@ -275,6 +275,12 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
 - On heroic at 25, 14 healers and ranged share 13 outer slots; a flood and a Big Ooze near the ring
   leave 6-9 usable. Overflow spots take the rest, but a flood or Big Ooze covering that side too sends
   them inside his pick range, where a cast with fewer than 8 beyond it can land on the melee pile.
+- A flood can tick from a ground stalker the scan saw warned but never flooding, so slots, dodges and
+  kite legs treat it as dry: in 4 of 30 25H pulls on `5d8570dba` a ranged held an outer slot 18.5-24 yd
+  from it, and icch21's kiter waded in under 10 stacks. Cause unknown; traces carry no stalker auras.
+- The first carrier's ring point needs 13.5 yd from the raid as well as clear hazards; with none, the
+  fallback at its own bearing can sit in a flood, and its walk waits (iccn1 on `5d8570dba`, 6.3 s). A
+  point latched across the spray cone trades its walk with the spray dodge (icch18).
 
 ## Test runs
 
@@ -286,33 +292,34 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
 and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04`, `42a171ef9`, `6e62e1cd2`,
-`f1cd37a61`, `f094c7a60`, `f6aff54e5` and `2ecfc013c` (A 10, B 10, C 10 on all eight); 25H on
-`f6aff54e5` (A 9, B 9, C 9), not before (`6e62e1cd2`: A 7, B 6, C 9; `f1cd37a61`: A 4, B 2, C 9;
-`f094c7a60`: A 5, B 9, C 4) nor on `f12edcb70` (A 9, B 7, C 9).
+`f1cd37a61`, `f094c7a60`, `f6aff54e5`, `2ecfc013c` and `5d8570dba` (A 10, B 10, C 10 on all nine); 25H
+on `f6aff54e5` (A 9, B 9, C 9) and `5d8570dba` (A 9, B 8, C 10), not before (`6e62e1cd2`: A 7, B 6, C 9;
+`f1cd37a61`: A 4, B 2, C 9; `f094c7a60`: A 5, B 9, C 4) nor on `f12edcb70` (A 9, B 7, C 9).
 
-**Baseline** 30 pulls each, all kills. 25N `2ecfc013c`: 23 deaths (A 12, B 8, C 3), 15 to Big Ooze melee
-(13 pulls), 4 to explosions, 4 to his melee in the first second. 25H `f12edcb70`: 85 deaths (A 29, B 27,
-C 29); by cause Big Ooze melee 36 (21 pulls), his melee 13 (10 pulls, median 0:17), Vile Gas 19,
-explosion 9, Radiating Ooze 5, Mutated Infection 2, Slime Spray 1. `--guide`, pulls passing of 30 at 25H
-/ 25N: lust, healers out, sacrifice, infected defensive, merge and nitro 30 / 30; kite 29 / 30; first cure
-26 / 28 (95% / 98% of first infections); carrier freedom 4 of 4 / 2 of 2 with a case.
+**Baseline** `5d8570dba`, 30 pulls each, all kills. 25N: 35 deaths (A 15, B 12, C 8), 26 to Big Ooze
+melee (20 pulls), 5 to explosions, 4 to his melee in the first second. 25H: 70 deaths (A 23, B 30, C 17);
+by cause Big Ooze melee 37 (21 pulls), his melee 15 (8 pulls, median 1:41), explosion 7, Vile Gas 6, Weak
+Radiating Ooze 2, Radiating Ooze, Mutated Infection and Ooze Flood 1 each. `--guide`, pulls passing of
+30 at 25H / 25N: lust, healers out, sacrifice and nitro 30 / 30; infected defensive and kite 29 / 30;
+first cure 28 / 29 (98% / 99% of first infections); merge 27 / 29; carrier freedom failing 0 / 1.
 
 **Open**, ranked:
 
 1. A new Big Ooze's opening swing, from cures beside the live Big Ooze and from births in the raid after
-   lapses (Known gaps); `--guide` `merge` and `--births` judge them. Merge misses: 25H 39 of 466
-   infections ending while a Big Ooze lived (22 lapses), 25N 22 of 357 (21); 8 and 10 of them at
-   1:38-1:40, the ooze trailing through the flooded quadrant while flood dodges hold carriers at its edge.
-2. Vile Gas at 25H, casts hitting two or more beside the overflow spots (Known gaps).
-3. His melee: in the first seconds on melee or a healer (DC engages from 27 yd), on confused tanks, and
+   lapses (Known gaps); `--guide` `merge` and `--births` judge them. Merge misses: 25H 50 of 453
+   infections ending while a Big Ooze lived, 25N 23 of 354; most at a flood's edge, the ooze trailing
+   through the flooded quadrant while flood dodges hold carriers back.
+2. His melee: in the first seconds on melee or a healer (DC engages from 27 yd), on confused tanks, and
    on the raid once both tanks are dead (`--tanks`).
-4. Explosions, 9 deaths at 25H and 4 at 25N on `f12edcb70` and `2ecfc013c`, not yet traced (`--dodges`).
-5. The kiter caught by the ooze it kites (Sticky Ooze's slow behind a few swings, Known gaps), and
-   after a tank kiter's death the damage dealer kiters (`--kiterdeaths`).
+3. Explosions, 7 deaths at 25H and 5 at 25N on `5d8570dba`, not yet traced (`--dodges`).
+4. Vile Gas at 25H, casts hitting two or more beside the overflow spots (Known gaps).
+5. The kiter caught by the ooze it kites: Sticky Ooze's slow, a heroic flood's stacks while it wades, a
+   flood the scan never saw (Known gaps), and after a tank kiter's death the damage dealer kiters
+   (`--kiterdeaths`).
+6. First cures lost to the ring point (Known gaps).
 
-**Next pulls should show:** `--guide` `first cure` 97%+ of first infections at both sizes, no first
-carrier dodging back and forth across a mark (`rf.dodge` `mark` rows); the other `--guide` lines and
-25N and 25H clean no worse.
+**Next pulls should show:** none queued: `5d8570dba` stands while the polish loop is stuck on
+`first cure`.
 
 ## What a trace answers
 
