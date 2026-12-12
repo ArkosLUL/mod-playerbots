@@ -75,6 +75,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.LiveMultiplier<IccLadyDeathwhisperMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLadyDeathwhisperShadeCastMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccLadyDeathwhisperKickHoldMultiplier>(Family::Spell);
 
     e.Exclusive("lady deathwhisper dodge", Role::Any, &LdwDodging, 0, {IccLadyDeathwhisperDodgeAction::Name});
     e.BetweenPulls(&InLdwRoom,
@@ -111,6 +112,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
             Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);
     e.Block("lady deathwhisper dominated players", Role::Any, &LdwFightLive, 0, {"attack enemy player"});
+    e.Block("lady deathwhisper add polymorph", Role::Any, &LdwFightLive, 0, {"polymorph"});
     e.Block("lady deathwhisper taunts", Role::Tank, &LdwFightLive, Family::Taunt);
     e.Block("lady deathwhisper tank defensives", Role::Tank, &LdwFightLive, 0, HeldTankDefensiveNames());
     e.Block("lady deathwhisper tank cooldowns", Role::Tank, &LdwHoldsTankCooldowns, 0, LdwTankDamageCooldowns());

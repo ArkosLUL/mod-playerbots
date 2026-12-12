@@ -10,6 +10,7 @@
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
+#include "DeathwhisperInterrupts.h"
 #include "DeathwhisperState.h"
 #include "GenericSpellActions.h"
 #include "PlayerbotAI.h"
@@ -68,6 +69,20 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return LdwCappedAddNear(botAI, target) ? 0.0f : 1.0f;
+}
+
+float IccLadyDeathwhisperKickHoldMultiplier::GetValue(Action* action)
+{
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
+    if (!cast)
+        return 1.0f;
+
+    std::string const spell = cast->getSpell();
+    if (!LdwIsClassInterrupt(spell))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    return target && LdwKickWasted(botAI, target, spell) ? 0.0f : 1.0f;
 }
 
 float IccLadyDeathwhisperShadeCastMultiplier::GetValue(Action* action)

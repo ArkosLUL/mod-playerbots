@@ -30,6 +30,8 @@ bool Deforming(Creature* add)
 }
 }
 
+bool LdwIsDeformed(Creature* add) { return add->GetEntry() == NPC_LDW_DEFORMED_FANATIC || Deforming(add); }
+
 Creature* LdwDeformedOn(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -44,8 +46,7 @@ Creature* LdwDeformedOn(PlayerbotAI* botAI)
     for (ObjectGuid const& guid : state->adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
-        if (add && add->IsAlive() && add->GetVictim() == bot &&
-            (add->GetEntry() == NPC_LDW_DEFORMED_FANATIC || Deforming(add)))
+        if (add && add->IsAlive() && add->GetVictim() == bot && LdwIsDeformed(add))
             return add;
     }
 

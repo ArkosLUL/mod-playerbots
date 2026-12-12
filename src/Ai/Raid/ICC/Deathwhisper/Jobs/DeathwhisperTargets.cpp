@@ -11,6 +11,7 @@
 
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperKite.h"
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
@@ -142,7 +143,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 
         int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
         if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
-            (fromPlatform && !LdwPlatformReaches(bot, add)))
+            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add) && HeldByTank(add)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
@@ -323,6 +324,30 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
     return nullptr;
 }
 
+Creature* IdleSpotRisen(Player* bot, LdwState const& state, Creature* spot, Unit* current)
+{
+    if (!IsHeroic(bot) || spot->GetEntry() == NPC_LDW_REANIMATED_ADHERENT || LdwCastingKickable(spot))
+        return nullptr;
+
+    Creature* pick = nullptr;
+    for (ObjectGuid const& guid : state.adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!add || add->GetEntry() != NPC_LDW_REANIMATED_ADHERENT || !Usable(bot, add))
+            continue;
+
+        bool better = !pick || add == current;
+        if (pick && pick != current && add != current)
+            better = add->GetHealthPct() < pick->GetHealthPct() ||
+                     (add->GetHealthPct() == pick->GetHealthPct() && add->GetGUID() < pick->GetGUID());
+
+        if (better)
+            pick = add;
+    }
+
+    return pick;
+}
+
 struct TargetMemo
 {
     ObjectGuid bot;
@@ -352,8 +377,10 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     Creature* spot = !tank && PlayerbotAI::IsMelee(bot) ? LdwSpotAdherent(botAI) : nullptr;
     if (spot && Usable(bot, spot))
     {
-        RaidObs::NoteDerived(bot, "ldw.target", "spot");
-        return spot;
+        LdwState const* state = LiveState(botAI);
+        Creature* risen = state ? IdleSpotRisen(bot, *state, spot, CurrentTarget(botAI)) : nullptr;
+        RaidObs::NoteDerived(bot, "ldw.target", risen ? "risen" : "spot");
+        return risen ? risen : spot;
     }
 
     char const* why = "none";

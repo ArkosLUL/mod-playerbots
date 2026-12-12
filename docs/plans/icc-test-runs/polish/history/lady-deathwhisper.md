@@ -935,3 +935,86 @@ more than 3 phase 1 tank deaths.
 9/0, 10/0, 10/0 (FAIL 12 to 0); 25H partial, 8/2, 8/2, 7/3 (FAIL 14 to 7).
 Side effect at 25N: ranged on her more, the break 54 s earlier, answered by
 decision 148's hold.
+
+## Round 12 (on `f12edcb70`)
+
+**Read.** `w148-lady-deathwhisper-25n-job13.md`,
+`w148-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--barrier`
+and `--kite` over all 60, `w147`'s for comparison; scratch scripts for phase 1
+picks by role, the Frost Trap hunter's due waits by its target state, Deformed
+kite timelines and tank deaths, act rows while kiting, the killers of
+dominated players; the core's berserk timer and Dark Transformation.
+
+**Deaths.** 25N: 25 kills; Frostbolt Volley 111 (6 pulls), her melee 52 (7),
+Cult Fanatic melee 30 (16), Death and Decay 11, Consecration 3. 25H: 30 wipes,
+fanatic melee 503, Shadow Cleave 139, adherent melee 86, Necrotic Strike 61,
+Shadow Bolt 34, Deathchill Bolt 18.
+
+**Why 25N fell: the hold.** The break moved from a median 2:59 (2:39-3:42, 29
+pulls, `f6aff54e5`) to 7:05 (5:21-9:50, 30); her drain from 0.32 to 0.095% a
+second with an add up, 0.805 to 0.37 with none. Ranged read `hold` in 58-70%
+of their phase 1 picks; melee were on her about 48% on both builds. The 6
+unclean pulls broke at 8:10-9:50 and met the 10:00 berserk; phase 2 lasted
+1:30-2:10 as before, so the kite change took no part. Not a one-build noise
+call: the hold's own picks and drain account for it. The Frost Trap FAIL is
+the hold too: casts every 55-60 s (5-41 s on `f6aff54e5`); the trap hunter's
+due wait was a median 12.1 s while `hold` (384 waits) against 3.5-4.5 s on an
+add or her, its tick alternating `drop target` (99) and the hold's target
+action (62) above the trap (61.5).
+
+**Picked.**
+
+- The hold: the 6 unclean B/C pulls, Frost Trap 29. Reverted.
+- Deformed kite, 25H 26, 25N 12. The trigger at reach plus 2 (about 7 yd):
+  kite moves began 5.9-7.1 yd from the add, which still hit at up to 8.2 yd
+  while both moved (icch2 Ichcab 2:00.0-2:06.1, a 39k Necrotic Strike then a
+  48k killing swing; icch14 1:03.1, the tank stood while the add closed from
+  14 to 6.9 yd and the killing hit came 34 ms after the move). Tanks charged
+  while `ldw.kite` read 1: 25H 20 times in 16 pulls, 25N 13 in 10 (icch3
+  0:29.18, a bear's Feral Charge into the transforming fanatic, dead at
+  0:29.65). Deformed melee killed 24 25H tanks while they kited, 10 tanks not
+  kiting, 55 others.
+- Dominated deaths, 25N 10, 25H 3. The generic `attack enemy player` (55)
+  fired in 28 of 30 25N pulls (193 act rows) and all 30 25H (289): iccn14's
+  Icnoai killed the dominated Icnoak with 28.8k. It was the only generic
+  picker on a victim. Review: a damage dealer had picked the victim with it
+  before 6 of the 17 25N dominated deaths; splash (Consecration, Blade Flurry,
+  Death and Decay, Starfall, Seed of Corruption) and pets killed the other 11,
+  and all 3 at 25H (Consecration, Hurricane, Mind Sear, Volley, Seed), open.
+
+Not picked: reanimated adds (question 1), 25H Deathchill Blast 17 and Bolt
+kicks 14, 25H Frost Trap 3.
+
+**Fix.** Deathwhisper files only, every difficulty and size.
+
+- Hold reverted: `DeathwhisperTargets.cpp/.h`, `DeathwhisperMultipliers.cpp`,
+  `DeathwhisperActions.cpp/.h`, `DeathwhisperTriggers.cpp/.h` back to hitting
+  her; R11's other changes kept.
+- Kite: `LDW_KITE_MARGIN` 2 to 6, `LDW_KITE_HOP` 8 to 12; block
+  `lady deathwhisper kite charges` (`Family::Charge`, tanks, while
+  `LdwKitesDeformed`).
+- Block `lady deathwhisper dominated players`: `attack enemy player`, every
+  role, while the fight is live.
+- Reader: `--kite` (each `ldw.kite` span up to its tank's death, the
+  Deformed's melee on a kiting tank, another tank or others, charges while
+  kiting), 2 tests; `hold` marked
+  `f12edcb70` only. Shared code: none.
+
+**Next window should show** (baseline `f12edcb70`): 25N breaking near 2:59
+again, no berserk pull (6) and the done rule met; no `ldw.target` `hold`; the
+Frost Trap passing at 25N (FAIL 29); the Deformed kite lower (25H 26, 25N 12),
+`--kite` with no charges while kiting (25H 20, 25N 13) and fewer kiting tanks
+dead (25H 24, 25N 1); 25N dominated deaths lower (10; 25H's 3 were splash)
+with no `attack enemy player` act rows; R11's gains holding (walks kept 73
+and 68, shades FAIL 2, corners and platform 0).
+
+**Previous fix verdict (Round 11)**, pass/FAIL A, B, C:
+
+- Kite from the cast: fails; 25H 0/9, 2/8, 1/9 (FAIL 20 to 26), 25N 5/3, 6/4,
+  4/5 (6 to 12).
+- Stand walk release: works; walks kept 1 s or more 25N 132 to 73, 25H 165 to
+  68; 458 and 388 released.
+- Shade cast break: works at 25N; blasts 14 to 2, victims mid-cast 10 to 0,
+  shades FAIL 10 to 2 (10/0, 8/2, 10/0); 159 breaks, 318 hold vetoes.
+- Spare front stand: works; 25H corners FAIL 3 to 0, platform 7 to 0.
+- 25N hold fire: costs 25N (above), reverted.

@@ -147,6 +147,54 @@ bool KickHeldFor(LdwState const& state, ObjectGuid add)
     return std::any_of(state.kickDuty.begin(), state.kickDuty.end(),
                        [add](auto const& duty) { return duty.second == add; });
 }
+
+bool IsLdwCaster(uint32 entry)
+{
+    switch (entry)
+    {
+        case NPC_LADY_DEATHWHISPER:
+        case NPC_LDW_CULT_FANATIC:
+        case NPC_LDW_DEFORMED_FANATIC:
+        case NPC_LDW_REANIMATED_FANATIC:
+        case NPC_LDW_CULT_ADHERENT:
+        case NPC_LDW_EMPOWERED_ADHERENT:
+        case NPC_LDW_REANIMATED_ADHERENT:
+            return true;
+        default:
+            return false;
+    }
+}
+}
+
+bool LdwCastingKickable(Unit* unit)
+{
+    Creature* creature = unit ? unit->ToCreature() : nullptr;
+    if (!creature)
+        return false;
+
+    return creature->GetEntry() == NPC_LADY_DEATHWHISPER ? CastingFrostbolt(creature) : CastingKickableBolt(creature);
+}
+
+bool LdwIsClassInterrupt(std::string const& name)
+{
+    return name == "spell lock" || std::any_of(std::begin(LDW_INTERRUPTS), std::end(LDW_INTERRUPTS),
+                                               [&name](char const* kick) { return name == kick; });
+}
+
+bool LdwKickWasted(PlayerbotAI* botAI, Unit* target, std::string const& interrupt)
+{
+    Creature* unit = target ? target->ToCreature() : nullptr;
+    if (!unit || !IsLdwCaster(unit->GetEntry()))
+        return false;
+
+    if (!LdwCastingKickable(unit))
+        return true;
+
+    if (!PhysicalKickOnly(unit))
+        return false;
+
+    SpellInfo const* info = InterruptInfo(botAI, interrupt.c_str());
+    return !info || !(info->SchoolMask & SPELL_SCHOOL_MASK_NORMAL);
 }
 
 char const* LdwReadyInterrupt(Player* bot, Unit* target)

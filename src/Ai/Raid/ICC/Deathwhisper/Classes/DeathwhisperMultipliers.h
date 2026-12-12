@@ -34,6 +34,15 @@ private:
     RaidSplashCache _splash;
 };
 
+class IccLadyDeathwhisperKickHoldMultiplier : public Multiplier
+{
+public:
+    IccLadyDeathwhisperKickHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc lady deathwhisper kick hold")
+    {
+    }
+    float GetValue(Action* action) override;
+};
+
 class IccLadyDeathwhisperShadeCastMultiplier : public Multiplier
 {
 public:
