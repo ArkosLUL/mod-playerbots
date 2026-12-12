@@ -60,7 +60,8 @@ What the generic views miss here:
   10 yd of with Deterrence off cooldown and the hunter off a spike. Storm covers skip a storm with
   none that the pull ended in, or with every cover cast in the pull on cooldown, unless the pull cast
   none. Heroism reads the main tank from the samples either side of the cast, as it walks in.
-  A personal save counts once the bot casts what `icc.personal` offered it.
+  A personal save counts once the bot casts what `icc.personal` offered it, and is wanted only from a
+  bot low off a spike: Impaled stuns, so nothing can be cast on one.
 - **A Bone Slice swing is the `dmg` rows he lands in one go, its victim his snapshot target.** The
   split counts every target in 5 yd of the victim, dodged ones too, so a tank with nobody that close
   takes the whole swing. A fully avoided swing leaves no row and is not counted. The other tank counts
@@ -1031,14 +1032,15 @@ def used_pick(pick: str, cast: str) -> bool:
 
 
 def guide_personal(trace: Trace) -> GuideLine:
-    rule = (f"{PERSONAL_SHARE:.0%} of non-tank bots under {LOW_PCT:g}% in a storm cast the personal save offered "
-            f"them")
+    rule = (f"{PERSONAL_SHARE:.0%} of non-tank bots under {LOW_PCT:g}% in a storm off a spike cast the personal "
+            f"save offered them")
     spans = storms(trace)
     if not spans:
         return GuideLine("personal saves", "no Bone Storm", NONE, rule)
     held = duties(trace)
     tanks = held.get(DUTIES["1"], set()) | held.get(DUTIES["2"], set())
     rows = track(trace, roster_guids(trace) - tanks - trace.humans, cols=("t", "hp"))
+    spiked = impaled(trace)
     picks = collections.defaultdict(list)
     for rec in notes(trace, PERSONAL):
         if str(rec.get("txt", "")) not in PERSONAL_IDLE:
@@ -1049,7 +1051,8 @@ def guide_personal(trace: Trace) -> GuideLine:
     low = offered = used = 0
     for start, stop in spans:
         for guid, samples in rows.items():
-            when = next((t for t, hp in samples if start <= t < stop and 0 < hp < LOW_PCT), None)
+            when = next((t for t, hp in samples
+                         if start <= t < stop and 0 < hp < LOW_PCT and not holds(spiked, guid, t)), None)
             if when is None:
                 continue
             low += 1
@@ -1059,7 +1062,7 @@ def guide_personal(trace: Trace) -> GuideLine:
             used += any(t <= at <= t + PERSONAL_CAST_MS and used_pick(pick, name)
                         for t, pick in mine for at, name in casts.get(guid, ()))
     if not low:
-        return GuideLine("personal saves", f"no bot under {LOW_PCT:g}% in a storm", NONE, rule)
+        return GuideLine("personal saves", f"no bot under {LOW_PCT:g}% in a storm off a spike", NONE, rule)
     return GuideLine("personal saves", f"{used} of {low} cast, {offered} offered",
                      verdict(used >= PERSONAL_SHARE * low), rule)
 

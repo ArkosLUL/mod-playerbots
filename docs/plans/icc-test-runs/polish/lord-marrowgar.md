@@ -67,7 +67,8 @@ of r8):
    10-33 yd off at 10 s) and the walk back through him after a pull (9 of 14
    post-pull misses); r8 holds off-tank taunts and walks round him.
    icch28 (16.9 yd) and icch20 (15.3) overshot while the pull walk passed him.
-3. Personal saves, 19: none offered (fixed 28 yd model); r8 per-bot hit.
+3. Personal saves, 19 (12 counting only bots low off a spike): none offered
+   (fixed 28 yd model); r8 per-bot hit.
 4. Slice clear, 9: mostly item 2's drag, plus spikes and tank deaths.
 5. Frost aura, 4 (81-89%): ranged dodging or on anchors 43-51 yd from the
    aura holder, past its 40 yd.
@@ -102,8 +103,9 @@ of r8):
   never offered (r8).
 - r8: Killing Spree held; dodge walk stall cleared; off-tank taunts held
   while the main tank lives; the main tank walks round him (`round`);
-  per-bot storm hit with Impaled; reader skips Deterrence on cooldown or on a
-  spike and covers nothing could cast or the kill cut. Verdict next window.
+  per-bot storm hit; reader skips Deterrence on cooldown or on a spike,
+  covers nothing could cast or the kill cut, and personal saves for a bot low
+  only on a spike (Impaled stuns). Verdict next window.
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
 ICC boss). Inner bots crossing Coldflame into him after a storm (r4 draft):
@@ -179,7 +181,12 @@ Deterrence, covers and personal saves, below.
    Fix: `RoundHim` (`MarrowgarStands.cpp`), the pull walk included.
 3. Personal saves (19 at 25H). 62 of 68 lows were Impaled or had him within
    13 yd; the fixed 28 yd tick predicted about a quarter of the near damage.
-   Fix: `GetLmStormHit` per bot, distance to his path, plus Impaled.
+   Fix: `GetLmStormHit` per bot, distance to his path. Review: 31 of the 68
+   lows were on a spike, and Impaled is a stun (`SPELL_AURA_MOD_STUN`;
+   `CanCastSpell` refuses under `UNIT_STATE_LOST_CONTROL`), so they can cast
+   no save: the hit's Impaled term (it could only offer a healthstone that
+   fails) is dropped, and `--guide` counts a bot low only off a spike.
+   Regraded on `f094c7a60`: personal saves FAIL 12, all 25H.
 4. Deterrence (19) and covers (16): reader rules. Deterrence: a hunter he
    reached late in storm N is reached early in N+1 inside the 90 s cooldown
    (459, 476, 496, 495), and the six left after that were all Impaled hunters.
@@ -197,5 +204,5 @@ window, the 0:06 melee deaths (expected to drop with the taunt hold).
 pulls, no `locked` after a Killing Spree (none cast while live); back on
 spot under 8 yd in at least 55 of 60, `round` spans on every walk back; no
 off-tank taunt while the main tank lives; personal saves offered and cast by
-75% of the low; Deterrence and covers PASS; fewer B deaths at 0:06; pulls
+75% of the bots low off a spike; Deterrence and covers PASS; fewer B deaths at 0:06; pulls
 still open as Bone Slice resumes no more than on `f094c7a60` (`--recentre`).

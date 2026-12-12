@@ -60,7 +60,6 @@ constexpr uint32 LM_STORM_TICK_MS = 2000;
 constexpr uint32 LM_STORM_WINDOW_TICKS = 3;
 constexpr uint32 LM_STORM_WINDOW_MS = LM_STORM_TICK_MS * LM_STORM_WINDOW_TICKS;
 constexpr float LM_STORM_FULL_TICK = 10.0f;
-constexpr float LM_IMPALED_PCT_PER_SECOND = 10.0f;
 constexpr uint32 SPELL_LM_DETERRENCE = 19263;
 
 constexpr uint32 LM_LUST_EARLIEST_MS = 5000;

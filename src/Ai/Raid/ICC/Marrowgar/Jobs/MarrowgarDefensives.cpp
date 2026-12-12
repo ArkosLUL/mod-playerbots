@@ -232,19 +232,14 @@ bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
     if (!ticks)
         return false;
 
-    Player* bot = botAI->GetBot();
     SpellEffectInfo const& effect = tick->Effects[EFFECT_0];
     int32 const perTick = std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0);
-    float const divisor = std::max(std::sqrt(std::max(StormReach(bot, boss) - 9.0f, 0.0f)), 1.0f);
-    float damage = static_cast<float>(perTick * static_cast<int32>(ticks)) / divisor;
-    if (bot->HasAura(SPELL_LM_IMPALED))
-        damage += bot->GetMaxHealth() * LM_IMPALED_PCT_PER_SECOND / 100.0f *
-                  static_cast<float>(ticks * LM_STORM_TICK_MS / IN_MILLISECONDS);
+    float const divisor = std::max(std::sqrt(std::max(StormReach(botAI->GetBot(), boss) - 9.0f, 0.0f)), 1.0f);
 
     hit = RaidPredictedHit();
     hit.startMs = start;
     hit.durationMs = (ticks - 1) * LM_STORM_TICK_MS;
-    hit.damage = static_cast<uint32>(damage);
+    hit.damage = static_cast<uint32>(static_cast<float>(perTick * static_cast<int32>(ticks)) / divisor);
     hit.school = SPELL_SCHOOL_MASK_NORMAL;
     hit.noChannel = &HoldsAnchor;
     return true;

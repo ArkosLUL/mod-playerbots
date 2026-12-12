@@ -632,6 +632,13 @@ class Guide(unittest.TestCase):
         line = lm.guide_personal(load(records))
         self.assertEqual((line.value, line.verdict), ("0 of 2 cast, 1 offered", lm.FAIL))
 
+    def test_a_bot_low_only_on_a_spike_needs_no_personal_save(self):
+        records = guide_pull()
+        records.insert(-1, impale(139500, SHIV, SPIKE + 5))
+        records.insert(-1, impale(141000, SHIV, SPIKE + 5, removed=True))
+        line = lm.guide_personal(load(records))
+        self.assertEqual((line.value, line.verdict), ("1 of 1 cast, 1 offered", lm.PASS))
+
     def test_storm_wrath_fails_a_storm_the_paladin_had_it_ready_for(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 31884)]
         line = lm.guide_wrath(load(records))

@@ -167,11 +167,11 @@ victim on every swing.
   on its own.
 - **Personal saves**: `GetLmStormHit` gets each window as a hit, timed from the aura's remaining time
   (the core shortens the aura to the storm's 20 or 30 s just after it lands, so a longer reading means
-  none has passed): the tick at the bot's distance from his path (him to his spline's end), plus
-  Impaled's 10% of max health a second over the window while on a spike. A non-tank bot whose window
-  would leave it under 25% spends the shared personal pick (`GetRaidPersonalDefensive`, `icc lm storm
-  defensive`). The raid's mean 28 yd offered nobody one at 25H on `f094c7a60`: 62 of 68 bots under 25%
-  in a storm were Impaled or had him within 13 yd.
+  none has passed): the tick at the bot's distance from his path (him to his spline's end). A non-tank
+  bot whose window would leave it under 25% spends the shared personal pick (`GetRaidPersonalDefensive`,
+  `icc lm storm defensive`). The raid's mean 28 yd offered nobody one at 25H on `f094c7a60`: 62 of 68
+  bots under 25% in a storm were Impaled or had him within 13 yd. Impaled's ticks stay out of the hit:
+  it stuns (`SPELL_AURA_MOD_STUN`), and a stunned bot casts nothing (31 of those 68).
 - **Deterrence**: a hunter on an anchor, off a spike, casts it once he stands or his charge ends within
   10 yd of it (`icc lm anchor deterrence`), then faces him while it runs: Bone Storm's hits are parried
   only from the front. The hunter holds its anchor. Its 90 s cooldown against storms 90-95 s apart
@@ -199,9 +199,8 @@ None.
   shoots it in the storm: that player lives on the healers until it ends.
 - The first Bone Storm tick lands as the aura does (69076 has `SPELL_ATTR5_EXTRA_INITIAL_PERIOD`),
   ahead of every cover window, which starts at the second tick.
-- The personal save counts a whole window of Impaled, though most spikes die sooner, and only his
-  current charge, not the next: `--guide`'s personal line and the deaths in a storm say whether it
-  fires too early or too late.
+- The personal save counts only his current charge, not the next: `--guide`'s personal line and the
+  deaths in a storm say whether it fires too early or too late.
 - Each cover kind goes out once a storm, so the sheet's second Divine Sacrifice or Aura Mastery from
   another paladin never does. Aura Mastery needs the Frost Resistance Aura holder to know it, and the
   shared aura election (which may also pick a tank paladin) isn't steered toward one that does: that
@@ -272,11 +271,11 @@ Heroism, baits, spikes, healer spikes, hunter soaks and storm wrath passed `--gu
 
 **Next pulls should show** every `--guide` line passing in every pull it applies to. Failed on
 `f094c7a60`, of 60: stack inside 31 (rogues after Killing Spree), back on spot 22 (B's engage, walks
-back through him after a pull), personal saves 19 (none offered), slice clear 9, frost aura 4 (ranged
+back through him after a pull), personal saves 12 (none offered), slice clear 9, frost aura 4 (ranged
 past the holder's 40 yd aura), slice shared 2 (tank deaths), storm covers 1 (icch19's second storm
-bare 4.9 s between its two covers). Deterrence and the other cover misses were a cooldown, a spike or
-the kill, which `--guide` now skips. 10H, if run: `--brake` with no swing at a non-tank while every
-tank lives (39 on `42a171ef9`, 8 killed).
+bare 4.9 s between its two covers). Deterrence, the other cover misses and 7 personal saves were a
+cooldown, a spike or the kill, which `--guide` now skips. 10H, if run: `--brake` with no swing at a
+non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
@@ -316,4 +315,4 @@ tank lives (39 on `42a171ef9`, 8 killed).
   cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off
   a spike; storm covers skip a storm with none that the pull ended in, or with every cover cast in the
   pull on cooldown (Divine Sacrifice, Aura Mastery 2 min, Divine Hymn, Tranquility 8 min), unless the
-  pull cast none; a personal save counts once cast.
+  pull cast none; a personal save counts once cast, and is wanted only from a bot low off a spike.
