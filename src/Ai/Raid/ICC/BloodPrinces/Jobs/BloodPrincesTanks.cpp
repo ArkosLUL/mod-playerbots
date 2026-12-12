@@ -7,17 +7,18 @@
 #include "BloodPrincesTanks.h"
 
 #include <algorithm>
+#include <limits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include "AiFactory.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "ThreatManager.h"
 
 using namespace EncounterHelpers;
 
@@ -25,6 +26,20 @@ namespace IccBloodPrinces
 {
 namespace
 {
+constexpr float LEAD_FLOOR = 1.5f;
+constexpr float LEAD_KEEP = 2.0f;
+
+float ThreatLead(Creature* prince, Player* bot)
+{
+    ThreatManager& threat = prince->GetThreatMgr();
+    float rival = 0.0f;
+    for (ThreatReference const* ref : threat.GetUnsortedThreatList())
+        if (ref->GetVictim() && ref->GetVictim() != bot && ref->IsAvailable())
+            rival = std::max(rival, ref->GetThreat());
+
+    return rival > 0.0f ? threat.GetThreat(bot) / rival : std::numeric_limits<float>::max();
+}
+
 int8 StandInTier(Player* member)
 {
     if (!IsDutyBot(member) || IsTankPlayer(member) || !IsRaidDpsBot(member))
@@ -65,40 +80,9 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 
     return best;
 }
-
-int8 TaldaramTier(Player* member)
-{
-    if (!IsDutyBot(member) || IsTankPlayer(member) || !IsRaidDpsBot(member) || member->getClass() != CLASS_WARRIOR)
-        return -1;
-
-    return AiFactory::GetPlayerSpecTab(member) == WARRIOR_TAB_FURY ? 0 : 1;
 }
 
-Player* PickTaldaramWarrior(BpcState const& st, std::vector<Player*> const& members)
-{
-    Player* best = nullptr;
-    int8 bestTier = 0;
-    for (Player* member : members)
-    {
-        int8 const tier = TaldaramTier(member);
-        if (tier < 0)
-            continue;
-
-        if (OwnedBy(st, member) == BPC_PRINCE_TALDARAM)
-            return member;
-
-        if (!best || tier < bestTier || (tier == bestTier && member->GetGUID() < best->GetGUID()))
-        {
-            best = member;
-            bestTier = tier;
-        }
-    }
-
-    return best;
-}
-}
-
-void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
+void AssignTanks(BpcState& st, std::vector<Player*> const& members)
 {
     size_t const tankPlayers = std::count_if(members.begin(), members.end(), &IsTankPlayer);
     std::vector<std::pair<uint8, Player*>> ranked;
@@ -128,11 +112,7 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
     }
     else if (!ranked.empty())
     {
-        Player* warrior = heroic ? PickTaldaramWarrior(st, members) : nullptr;
-        uint8 const pair = warrior ? BPC_PRINCE_VALANAR : BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        if (warrior)
-            masks[warrior->GetGUID()] = BPC_PRINCE_TALDARAM;
-
+        uint8 const pair = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
         if (ranked.size() == 2)
         {
             bool const dkMain = ranked[0].second->getClass() == CLASS_DEATH_KNIGHT &&
@@ -161,8 +141,9 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool heroic)
         st.tank[guid] = mask;
 }
 
-Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned)
+Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned, char const*& why)
 {
+    why = "owned";
     Player* bot = botAI->GetBot();
     std::vector<Creature*> mine;
     for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
@@ -175,13 +156,40 @@ Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned)
 
     for (Creature* prince : mine)
         if (prince->GetVictim() != bot)
+        {
+            why = "recover";
             return prince;
+        }
 
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* empowered = EmpoweredPrince(bot);
+    if (mine.size() > 1)
+    {
+        Creature* thinnest = nullptr;
+        float thinnestLead = 0.0f;
+        for (Creature* prince : mine)
+        {
+            if (prince == empowered)
+                continue;
+
+            float const lead = ThreatLead(prince, bot);
+            if (!thinnest || lead < thinnestLead)
+            {
+                thinnest = prince;
+                thinnestLead = lead;
+            }
+        }
+
+        if (thinnest && (thinnestLead < LEAD_FLOOR || (thinnest == current && thinnestLead < LEAD_KEEP)))
+        {
+            why = "lead";
+            return thinnest;
+        }
+    }
+
     if (std::find(mine.begin(), mine.end(), empowered) != mine.end())
         return empowered;
 
-    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     for (Creature* prince : mine)
         if (prince == current)
             return prince;

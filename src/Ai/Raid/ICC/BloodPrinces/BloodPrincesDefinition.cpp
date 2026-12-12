@@ -38,6 +38,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Node<IccBpcLanceDefensiveTrigger, IccBpcCastLanceDefensiveAction>(ACTION_RAID + 12);
     e.Node<IccBpcDispelTrigger, IccBpcDispelAction>(ACTION_RAID + 11);
     e.Node<IccBpcTankDefensiveTrigger, IccBpcCastTankDefensiveAction>(ACTION_RAID + 10);
+    e.Node<IccBpcBallWaitTrigger, IccBpcBallWaitAction>(ACTION_RAID + 9.5f);
     e.Node<IccBpcBallTrigger, IccBpcBallAction>(ACTION_RAID + 9, EncounterRow::Mover);
     e.Node<IccBpcPrinceTauntTrigger, IccBpcPrinceTauntAction>(ACTION_RAID + 8);
     e.Node<IccBpcNucleusTrigger, IccBpcNucleusAction>(ACTION_RAID + 7, EncounterRow::Mover);
@@ -72,6 +73,9 @@ void DefineBloodPrinces(EncounterBuilder& e)
                    IccBpcNucleusAction::Name});
     e.OwnMovement("icc bpc soak hold", Role::Any, &IsBpcSoakHeld, Family::Attack,
                   {IccBpcSoakAction::Name, IccBpcDodgeAction::Name});
+    e.OwnMovement("icc bpc ball victim hold", Role::Any, &IsBpcBallChased, Family::Attack,
+                  {IccBpcBallAction::Name, IccBpcDodgeAction::Name});
+    e.OwnMovement("icc bpc ball keep out", Role::Any, &IsBpcBallWaitHeld, Family::Attack, {IccBpcDodgeAction::Name});
     e.OwnMovement("icc bpc prison hold", Role::Any, &IsBpcPrisonHeld,
                   Family::Attack | Family::Reach | Family::ReachHeal,
                   {IccBpcStandAction::Name, IccBpcDodgeAction::Name, IccBpcBallAction::Name, IccBpcSoakAction::Name,
@@ -85,6 +89,8 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc second target hold", Role::NonTank, &IsBpcLive, Family::DebuffOnAttacker, {"blade flurry"});
     e.Block("icc bpc stand-in threat", Role::Any, &IsBpcStandIn, 0,
             {"soulshatter", "fade", "feign death", "invisibility", "misdirection on main tank"});
+    e.Block("icc bpc ball redirects", Role::Any, &IsBpcLive, 0,
+            {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc bpc owner protection hold", Role::Any, &IsBpcProtectOnOwner, 0, {"hand of protection on party"});
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);
     e.Block("icc bpc tank defensive hold", Role::Tank, &IsBpcTankDefensiveHeld, 0, HeldTankDefensiveNames());

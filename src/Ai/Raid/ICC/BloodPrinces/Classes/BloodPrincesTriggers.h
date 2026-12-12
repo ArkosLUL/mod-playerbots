@@ -36,6 +36,15 @@ public:
     bool IsActive() override;
 };
 
+class IccBpcBallWaitTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc ball wait";
+
+    IccBpcBallWaitTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBpcPrinceTauntTrigger : public Trigger
 {
 public:

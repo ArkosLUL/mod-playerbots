@@ -59,6 +59,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccBpcBallWaitAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc ball wait";
+
+    IccBpcBallWaitAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccBpcPrinceTauntAction : public RaidDirectAttackAction
 {
 public:
