@@ -85,7 +85,11 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
     bool const ours = walking && BookedOnWalkSpot();
     bool const redirect = ours && walkSpot.GetExactDist2d(spot) > WALK_SPOT_TOLERANCE;
-    if (ours && (redirect || (!bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS)))
+    Position booked;
+    bool const taken = !ours && GetSgWalkBooked(botAI, booked) &&
+                       std::fabs(last.lastMoveToX - booked.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+                       std::fabs(last.lastMoveToY - booked.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    if (taken || (ours && (redirect || (!bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS))))
         last.clear();
 
     bool const lowered = ours && bot->isMoving() && last.priority == MovementPriority::MOVEMENT_FORCED;
@@ -97,7 +101,10 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
     walkIssuedMs = now;
     if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
                false, priority))
+    {
+        SetSgWalkBooked(botAI, spot);
         return true;
+    }
 
     if (lowered)
         last.priority = MovementPriority::MOVEMENT_FORCED;

@@ -87,6 +87,10 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     if (!st || !CanHeal(*st, bot))
         return nullptr;
 
+    if (SgBotState const* bs = BotOf(*st, bot); bs && bs->tankHeal)
+        if (Player* tank = PlayerOf(bot, bs->tankHeal); tank && tank->IsAlive() && !IsTombed(tank))
+            return tank;
+
     auto const duty = st->healer.find(bot->GetGUID());
     if (duty == st->healer.end())
         return nullptr;

@@ -225,7 +225,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     for (auto itr = st.unchained.begin(); itr != st.unchained.end();)
     {
         ObjectGuid const guid = itr->first;
-        bool const steady = unstable.count(guid) || !st.unchainedNear.count(guid);
+        bool const steady = (unstable.count(guid) != 0) == (st.unchainedNear.count(guid) != 0);
         Position node;
         bool const keep = air ? unstable.count(guid) != 0
                               : roster.count(guid) && steady && UnchainedNode(itr->second, node) &&
@@ -273,8 +273,10 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
     bool const air = st.phase == IccSindragosaPhaseId::Air;
     for (Player* member : members)
     {
+        SgBotState const* bs = BotOf(st, member);
+        bool const waits = bs && bs->unchainedWait;
         if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) ||
-            !(last || (IsHeroic(member) && (st.gripStop || air || Crowded(st, member)))))
+            !(last || (IsHeroic(member) && (st.gripStop || air || waits || Crowded(st, member)))))
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -297,7 +299,8 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bool const crowded = IsHeroic(bot) && (carrier || instability) && Crowded(st, bot);
     bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last ||
                       (IsHeroic(bot) && (st.gripStop || st.phase == IccSindragosaPhaseId::Air));
-    bs.unchainedHeld = live && (bs.unchainedLatch || crowded || (stop && (carrier || instability)));
+    bs.unchainedHeld =
+        live && (bs.unchainedLatch || crowded || bs.unchainedWait || (stop && (carrier || instability)));
 
     uint32 stopAt = CHILLED_STOP_STACKS;
     if (st.phase == IccSindragosaPhaseId::Last)
