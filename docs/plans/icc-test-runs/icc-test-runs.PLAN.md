@@ -8,6 +8,31 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 152, build `ab30657c7`** (2026-12-13): round 16 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r16, Deathwhisper r15, Rotface
+r14, Marrowgar r13, Festergut r12, Saurfang and Sindragosa r7), all 11 bosses
+at both difficulties; reports in the session scratchpad `window152/`, no
+crash, 660 of 660 pulls valid. Valithria was stuck on `suppressers on her`
+(trace reader only); the Lich King was stuck on `add tank` and built only
+decision 190. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 30 (10, 10, 10), Bone Slice 9 |
+| Deathwhisper | 30 (10, 9, 10) | 0, closest 28% |
+| Festergut | 30 (10, 10, 10) | 22 (3, 7, 8), Gaseous Blight 300 |
+| Rotface | 30 (10, 10, 10) | 30 (8, 9, 10) |
+| Putricide | 0, closest 27%, Expunged Gas 259 in 22 pulls (62 in 7), Gaseous Bloat 97 (168) | 0, 79% |
+| Council | 30 (10, 10, 9) | 3 (2, 0, 0), Empowered Shadow Lance 217 |
+| Blood-Queen | 29 (10, 10, 9), Shroud 27 deaths | 0, closest 0.7%, Shroud 815 |
+| Valithria | 30 (9, 10, 9) | 0, peak median 70%, best 80% |
+| Lich King | 0, closest 39% | 0, 85% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 23% | 0, 75% |
+
+Valithria 25H: portal-healer Twisted Nightmares deaths 51 (38 on
+`347e9b710`), first portal-healer death at a median 4:58 (3:43).
+
 **Window 151, build `347e9b710`** (2026-12-13): round 15 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r15, Deathwhisper r14, Rotface
 r13, Marrowgar r12, Festergut r11, Saurfang and Sindragosa r6), all 11 bosses
