@@ -252,14 +252,16 @@ the icch8 wipe, 7 were beside a main tank on `wait`. icch7 A 3:01-3:06: the
 post-storm pull from 180 left the main tank on its pull point by the storm
 stack, healers by heroic spikes around it (Ichhao Impaled 0.8 yd off); it
 waited for the bear, `held` by Coldflame 4.2-4.5 yd off from 3:02 to 3:04.5,
-so the wait never ended, and swings at +0.1, +2.6 and +3.9 s killed 6
-healers and ranged. icch26's main tank waited on a `held` bear 3:02.3-3:03.2
-too. Root cause (`WaitsForOffTank`, `MarrowgarStands.cpp`): the wait ends on
+so the wait never ended; swings at +0.1 s (as it began), +2.6 s (in it)
+and +3.9 s (on the stop-and-go walk after) killed 3, 2 and 1 healers and
+ranged. icch26's main tank waited on a `held` bear 3:02.3-3:03.2 too.
+Root cause (`WaitsForOffTank`, `MarrowgarStands.cpp`): the wait ends on
 distance or the off-tank parked, never on an off-tank that cannot come.
 **Fix:** the main tank walks on while the nearest off-tank's walk to its
 stand is `held`, by the search its own walk runs (`FindTankWalk`, split out
-of `TankWalk`). icch26's hit at 3:04.4 and icch22's at 1:33.3 came with the
-bear `short`, still coming: not changed.
+of `TankWalk`); review: a real-player off-tank, which holds no stand, by
+the same search toward the main tank. icch26's hit at 3:04.4 and icch22's
+at 1:33.3 came with the bear `short`, still coming: not changed.
 
 **Reader:** `--recentre` ends each tank's `lm.walk` span at its death and
 adds `off`, his time over 8 yd off his spot from Bone Slice resuming to the
@@ -274,8 +276,8 @@ in icch9.
 
 **Next window should show:** `--recentre` with no engage phase `off` over a
 few seconds and any engage pull after +10 s ending with him within 8 yd; no
-main tank `wait` while the off-tank is `held`, so no icch7-type deaths and
-non-tank hits beside a waiting main tank under 7; lone swings in Bone Slice's
-first 4 s with him on his spot no worse than 9; back on spot no worse than 9;
+main tank `wait` while the off-tank is `held`, and non-tank hits beside a
+waiting main tank under 7; lone swings in Bone Slice's first 4 s with him
+on his spot no worse than 9; back on spot no worse than 9;
 heroism, soaks, covers and wrath as on `347e9b710`; kills no slower (25N
 median 3:05, 25H 4:04).

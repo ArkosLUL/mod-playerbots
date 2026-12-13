@@ -125,25 +125,25 @@ char const* TankWalkName(TankWalkKind kind)
     }
 }
 
-TankWalkKind FindTankWalk(Player* bot, Stand const& stand, std::vector<Position> const& circles, Position& spot)
+TankWalkKind FindTankWalk(Player* bot, Position const& target, std::vector<Position> const& circles, Position& spot)
 {
     float const clearance = LM_DODGE_TRIGGER + LM_STAND_PARK;
-    if (ClearOf(stand.spot, circles, clearance))
+    if (ClearOf(target, circles, clearance))
     {
-        spot = stand.spot;
+        spot = target;
         return TankWalkKind::Full;
     }
 
     Position const from = bot->GetPosition();
-    float const back = stand.spot.GetAngle(&from);
-    float const reach = stand.spot.GetExactDist2d(from) - LM_STAND_UNPARK;
+    float const back = target.GetAngle(&from);
+    float const reach = target.GetExactDist2d(from) - LM_STAND_UNPARK;
     for (float radius = TANK_WALK_STEP; radius <= reach; radius += TANK_WALK_STEP)
     {
         for (int32 turn = 0; turn <= 2 * TANK_WALK_TURNS; ++turn)
         {
             float const side = turn % 2 ? 1.0f : -1.0f;
             float const angle = back + side * static_cast<float>((turn + 1) / 2) * TANK_WALK_TURN;
-            Position const point = Offset(stand.spot, angle, radius);
+            Position const point = Offset(target, angle, radius);
             if (!ClearOf(point, circles, clearance))
                 continue;
 
@@ -192,12 +192,14 @@ bool WaitsForOffTank(LmState const& state, Player* bot, Creature* boss, uint32 n
         return false;
 
     auto const beside = state.stands.find(offTank->GetGUID());
-    if (beside == state.stands.end() || !beside->second.held || beside->second.kind != StandKind::OffTank)
-        return true;
+    bool const standing =
+        beside != state.stands.end() && beside->second.held && beside->second.kind == StandKind::OffTank;
+    if (standing && beside->second.parked)
+        return false;
 
     Position walk;
-    return !beside->second.parked &&
-           FindTankWalk(offTank, beside->second, state.circles, walk) != TankWalkKind::Held;
+    return FindTankWalk(offTank, standing ? beside->second.spot : bot->GetPosition(), state.circles, walk) !=
+           TankWalkKind::Held;
 }
 
 void StartPull(LmState& state, Player* bot, Position const& from)
@@ -395,7 +397,7 @@ void NoteWalk(Player* bot, char const* value)
 
 bool TankWalk(Player* bot, Stand const& stand, std::vector<Position> const& circles, Position& spot)
 {
-    TankWalkKind const kind = FindTankWalk(bot, stand, circles, spot);
+    TankWalkKind const kind = FindTankWalk(bot, stand.spot, circles, spot);
     NoteWalk(bot, TankWalkName(kind));
     return kind != TankWalkKind::Held;
 }

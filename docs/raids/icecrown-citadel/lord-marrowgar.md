@@ -64,12 +64,13 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
 - **Walking back together** (user's call): from 2 s before Bone Slice resumes, with him within 8 yd of
   his spot, the off-tanks stand beside the main tank itself, and a main tank walking to its stand
   stops (`lm.walk` `wait`) while the nearest living off-tank off a spike is over 4 yd off, until it is
-  within 3 yd, parked on its stand, or `held` (Coldflame leaves it no nearer point). Leading to the
-  stand alone left 39 lone swings in Bone Slice's first 4 s in 26 of 60 pulls on `852104884`, 36 with
-  him within 8 yd of his spot: the main tank walking back round him after a storm, the off-tank 5-15 yd
-  behind, or just parked ahead of it; the wait took those 36 to 9 on `347e9b710`. Waiting on a `held`
-  off-tank never ends: icch7's main tank stood 3 s on its pull point by the storm stack's spikes as
-  Bone Slice resumed, where his swings killed 6 healers and ranged.
+  within 3 yd, parked on its stand, or `held`: Coldflame leaves it no clear point nearer its stand (a
+  real player's, nearer the main tank). Leading to the stand alone left 39 lone swings in Bone Slice's
+  first 4 s in 26 of 60 pulls on `852104884`, 36 with him within 8 yd of his spot: the main tank
+  walking back round him after a storm, the off-tank 5-15 yd behind, or just parked ahead of it; the
+  wait took those 36 to 9 on `347e9b710`. Waiting on a `held` off-tank never ended: icch7's main tank
+  stood 18 yd from him among the healers at the storm stack's spikes from Bone Slice resuming, and his
+  swings killed 3 at +0.1 s (as the wait began), 2 at +2.6 s and 1 at +3.9 s.
 - **Inside**: melee, healers and ranged that don't bait, 2 yd from his settled centre on a 160° arc
   round his back (the bearing from the tank spot to him), out of his parry arc and far from Bone
   Slice. A line starts 10.1 yd out with 4.5 yd reach, so nothing reaches 5.6 yd from him (Wowhead puts
@@ -333,9 +334,9 @@ and 9, 8, 10): 25N Bone Slice 1; 25H Bone Slice 63, 55 in the icch20 and icch8 B
 8), Bone Storm 8, Impaled 5, Coldflame 3.
 
 **Next pulls should show** every `--guide` line passing in every pull it applies to; `--recentre`
-with no `off` time in the engage's phase; no main tank `wait` while the off-tank is `held` (5 of the 12
-non-tank hits outside the wipes on `347e9b710`, all icch7's). Failed
-there, of 60: back on spot 9 (item 8; icch20 and icch26 engages), personal saves 8 (storms that
+with no engage phase `off` over a few seconds; no main tank `wait` while the off-tank is `held` (5
+of the 12 non-tank hits outside the wipes on `347e9b710`, all icch7's). Failed there, of 60: back
+on spot 9 (item 8; icch20 and icch26 engages), personal saves 8 (storms that
 offered none), stack inside 8 (bots walking in to him after a storm, or flung by a charge, 1-4 ticks
 each), slice clear 6, slice shared 2 (the wipes), Deterrence 1. 10H, if run: `--brake` with no swing at
 a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).

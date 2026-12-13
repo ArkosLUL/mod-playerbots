@@ -427,7 +427,6 @@ def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) 
 
 
 def cut_at_deaths(trace: Trace, spans_of: dict[int, list[tuple[str, int, int]]]) -> dict[int, list]:
-    """A holder's last value runs on past its death, as a dead bot notes nothing: end each span there."""
     died = collections.defaultdict(list)
     for death in combat_deaths(trace):
         died[death["g"]].append(death["t"])
