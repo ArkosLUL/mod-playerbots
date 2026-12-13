@@ -22,6 +22,7 @@
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --nitro    each Nitro Boosts use: the kite and chasing zombie then, zombie kills
     valithria_dreamwalker.py <file> --novas    each suppresser half-wave: its Frost Nova post and why none reached them
+    valithria_dreamwalker.py <file> --traps    bot Frost Traps, trap walks, kite slows; each half-wave and its slicked suppressers
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
     valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
@@ -42,7 +43,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   phased away from the adds, and from everyone outside. `vd.dream` is the flight rule per bot:
   `refresh` (its nearest cloud), `gather` (onto the group's leader, older builds only), `cloud` (the
   shared one), `human` (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land`
-  (still in the air after it), `none`; a heroic bot at 25 stacks or more flies `clear` (low under the
+  (still in the air after it), `none`; a heroic bot at the stack cap (`STACK_CAP`, 30; 25 up to build
+  72e8bfe59) or more flies `clear` (low under the
   shared cloud's bearing), `approach` (12 yd off the cloud it will take, from 10 s left) and `carry`
   (into it, from 7 s left, or `join` from 8.5 s while another dreamer is within 8 yd of it) instead,
   plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
@@ -55,6 +57,11 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   lived. `--novas` groups a half's suppressers first sampled within 4 s as a wave and names why none
   was reached: the mage died, `spent before` (its own Frost Nova in the 25 s before, the cooldown),
   `missed`, `blocked`, `late` (still walking), `never posted`.
+- **`vd.trap` is a bot hunter's Frost Trap duty** on a suppresser pack walking in: `walk` to 28 yd (25
+  past a hazard) out on the pack lead's bearing, `cast`, `blocked`, `none`. Frost Trap 13809 is a
+  `cast` row; its slick 13810 is a hazard row, so `--traps` and `--guide` take a suppresser sampled
+  alive inside one as slicked. `vd.kiteslow` is a kiter's own slow on its zombie: `disengage`, the
+  snare spell, `frost trap`, `none`.
 - **`vd.pet` is the hunter whose pet stands in her**: `park` and the pet, `none`. Paladins' Holy Lights
   on the pet are `cast` rows aimed at it.
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
@@ -119,8 +126,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it. Suppressers on her
   are averaged up to the first tank death, after which the adds cascade through the raid, and bot deaths
   to Twisted Nightmares are counted up to it; a stack lapse counts only on a bot then on portal duty, or
-  with no split noted. `stacks per dream` leaves out heroic dreams entered at 25 stacks or more, which
-  `stack cap` scores on their own.
+  with no split noted. `stacks per dream` counts on heroic only the dreams left under `STACK_CAP`
+  stacks; `stack cap` scores those entered at it on their own. `kill order` ranks zombies before
+  archmages for heroic ranged.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -161,6 +169,7 @@ FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "clear", "approach", 
            "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
 KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
+HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 2, "archmage": 3}
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -226,6 +235,9 @@ NOVA_WAVE_MS = 4000
 NOVA_LEAD_MS = 1000
 NOVA_WINDOW_MS = 15000
 NOVA_SPENT_MS = 25000
+FROST_TRAP = {13809}
+FROST_TRAP_SLICK = 13810
+SLICK_YD = 10.0
 HOLY_LIGHT = {635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292, 27135, 27136, 48781, 48782}
 TWISTED_NIGHTMARES = 71940
 NIGHTMARE_WINDOW_MS = 10000
@@ -237,7 +249,7 @@ CAUSE_KITE_MS = 3000
 NIGHTMARE_CAUSES = ("hit", "dream", "exit", "kite", "out")
 STACK_BANDS = ((0, "0"), (1, "1-19"), (20, "20-29"), (30, "30-39"), (40, "40+"))
 STACK_STEP_MS = 250
-STACK_CAP = 25
+STACK_CAP = 30
 CAPPED_CLOUDS = 2
 PORTAL_DUTY = "2"
 
@@ -1530,8 +1542,10 @@ def verdict(value: float | None, passes) -> str:
 def picks(trace: Trace) -> dict:
     """Damage dealers' add samples: `order` (on the first kind left in the kill order, of all), and
     `side` (on their own half, of those where an add of the same rank stood on it). An add counts within
-    50 yd of her, a suppresser of the bot's own half within 80."""
+    50 yd of her, a suppresser of the bot's own half within 80. On heroic, ranged rank zombies before
+    archmages (`HEROIC_RANGED_RANK`)."""
     dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
+    heroic = icc.difficulty(trace).endswith("H")
     sides = bot_sides(trace)
     add_half = add_sides(trace)
     windows = dream_windows(trace)
@@ -1550,11 +1564,12 @@ def picks(trace: Trace) -> dict:
                     if yards <= ADD_REACH or (mine and kind == "suppresser" and add_half.get(add) == mine)}
             if row[7] not in adds:
                 continue
-            ranks = [KILL_RANK[kind] for kind in adds.values() if not (melee and kind == "zombie")]
-            rank = KILL_RANK[adds[row[7]]]
+            ranking = HEROIC_RANGED_RANK if heroic and not melee else KILL_RANK
+            ranks = [ranking[kind] for kind in adds.values() if not (melee and kind == "zombie")]
+            rank = ranking[adds[row[7]]]
             order[0] += rank == min(ranks, default=rank)
             order[1] += 1
-            if mine and any(KILL_RANK[kind] == rank and add_half.get(add) == mine for add, kind in adds.items()):
+            if mine and any(ranking[kind] == rank and add_half.get(add) == mine for add, kind in adds.items()):
                 own[0] += add_half.get(row[7]) == mine
                 own[1] += 1
     return {"order": share(*order), "order_n": order[1], "side": share(*own), "side_n": own[1]}
@@ -1906,14 +1921,106 @@ def show_novas(trace: Trace) -> None:
               f"{secs(row['cast']):>6}  {secs(row['blocked']):>7}  {nova_miss(row)}")
 
 
+def slicked_suppressers(trace: Trace) -> set[int]:
+    """Suppressers sampled alive inside a Frost Trap slick (`FROST_TRAP_SLICK`) standing in the same
+    snapshot, by its reported radius, else `SLICK_YD`."""
+    end = icc.pull_end(trace)
+    hit: set[int] = set()
+    for rec in trace.of("snap"):
+        slicks = [(hz[1], hz[2], hz[4] if len(hz) > 4 and hz[4] else SLICK_YD)
+                  for hz in rec.get("hz", []) if len(hz) >= 3 and hz[0] == FROST_TRAP_SLICK]
+        if not slicks or not 0 <= rec["t"] <= end:
+            continue
+        hit |= {row[0] for row in rec.get("u", []) if len(row) > 7 and trace.entries.get(row[0]) == SUPPRESSER
+                and alive(row) and any(math.hypot(row[1] - x, row[2] - y) <= radius for x, y, radius in slicks)}
+    return hit
+
+
+def trap_waves(trace: Trace) -> list[dict]:
+    """Per suppresser half-wave (as `--novas` groups them) first sampled while a bot hunter lived: its
+    suppressers slicked, and the first `vd.trap` `walk` and `cast` of any bot hunter after first sight
+    (from 1 s before up to 15 s after), with that hunter."""
+    end = icc.pull_end(trace)
+    dead = first_deaths(trace)
+    hunters = sorted(guid for guid, klass in roster_classes(trace).items()
+                     if klass == CLASS_HUNTER and guid not in trace.humans)
+    spans = holder_spans(trace, "vd.trap", end)
+    hit = slicked_suppressers(trace)
+    rows = []
+    for wave in suppresser_waves(trace):
+        start = wave["first"]
+        low, high = start - NOVA_LEAD_MS, start + NOVA_WINDOW_MS
+        if not any(dead.get(hunter, math.inf) > start for hunter in hunters):
+            continue
+        marks: dict[str, tuple[int, int]] = {}
+        for hunter in hunters:
+            for value, begin, _ in spans.get(hunter, []):
+                if low <= begin <= high and (value not in marks or begin < marks[value][1]):
+                    marks[value] = (hunter, begin)
+        hunter = next((marks[value][0] for value in ("walk", "cast") if value in marks), None)
+        rows.append({"first": start, "side": wave["side"], "count": len(wave["members"]),
+                     "slicked": sum(guid in hit for guid in wave["members"]), "hunter": hunter,
+                     **{value: marks[value][1] - start if value in marks else None for value in ("walk", "cast")}})
+    return rows
+
+
+def frost_traps(trace: Trace) -> dict:
+    """Bot hunters' Frost Trap casts (`casts`) and the median yards from her of the caster in the nearest
+    snapshot within `SAMPLE_GAP_MS` (`yards`); the half-waves of `trap_waves` (`waves`) and the share
+    with a suppresser slicked (`slicked`), None without one."""
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+    yards = []
+    casts = bot_casts(trace, FROST_TRAP)
+    for rec in casts:
+        index = bisect.bisect_left(times, rec["t"])
+        near = [i for i in (index - 1, index) if 0 <= i < len(snaps) and abs(times[i] - rec["t"]) <= SAMPLE_GAP_MS]
+        hunter = snaps[min(near, key=lambda i: abs(times[i] - rec["t"]))][1].get(rec["s"]) if near else None
+        if hunter:
+            yards.append(her_dist(hunter))
+    rows = trap_waves(trace)
+    return {"casts": len(casts), "yards": median(yards), "waves": len(rows),
+            "slicked": share(sum(1 for row in rows if row["slicked"]), len(rows))}
+
+
+def show_traps(trace: Trace) -> None:
+    if refuse(trace, "TRAPS"):
+        return
+    traps = frost_traps(trace)
+    yards = f", median {traps['yards']:.1f} yd from her" if traps["yards"] is not None else ""
+    print(f"  {traps['casts']} bot Frost Trap cast(s){yards}")
+    for key in ("vd.trap", "vd.kiteslow"):
+        total = sum(value_counts(trace, key).values(), collections.Counter())
+        total.pop("none", None)
+        print(f"  {key}: {counted(total)}")
+    rows = trap_waves(trace)
+    if not rows:
+        print("  no suppresser half-wave met a living bot hunter")
+        return
+    print(f"  {len(rows)} suppresser half-wave(s) with a living bot hunter, "
+          f"{sum(1 for row in rows if row['slicked'])} with one slicked")
+    print("  per half-wave: suppressers and those sampled in a Frost Trap slick, the first vd.trap walk and cast "
+          "after first sight and its hunter\n")
+    print(f"    {'first':>9}  {'half':<4}  {'supp':>4}  {'slicked':>7}  {'walk':>6}  {'cast':>6}  hunter")
+
+    def secs(value: int | None) -> str:
+        return f"{value / 1000:.1f}s" if value is not None else "-"
+
+    for row in rows:
+        hunter = trace.name(row["hunter"]) if row["hunter"] is not None else "-"
+        print(f"    {clock(row['first']):>9}  {'west' if row['side'] == WEST else 'east':<4}  {row['count']:>4}  "
+              f"{row['slicked']:>7}  {secs(row['walk']):>6}  {secs(row['cast']):>6}  {hunter}")
+
+
 def clouds_per_dream(trace: Trace) -> dict:
-    """The median clouds reaching a bot per Dream State window it lived through to at least 19 s, and apart
-    (`capped`, `capped_median`) those of heroic windows entered at `STACK_CAP` stacks or more."""
+    """The median clouds reaching a bot per Dream State window it lived through to at least 19 s, on heroic
+    only those it left under `STACK_CAP` stacks, a dream reaching the cap stopping its gathering by design;
+    and apart (`capped`, `capped_median`) those of heroic windows entered at `STACK_CAP` stacks or more."""
     heroic = icc.difficulty(trace).endswith("H")
     rows = [row for row in dream_gains(trace) if not row["died"] and row["bot"] not in trace.humans
             and row["stop"] - row["start"] >= DREAM_FULL_MS]
     capped = [row for row in rows if heroic and row["entry"] >= STACK_CAP]
-    free = [row for row in rows if not (heroic and row["entry"] >= STACK_CAP)]
+    free = [row for row in rows if not heroic or row["exit"] < STACK_CAP]
     return {"windows": len(free), "median": median([len(row["gains"]) for row in free]),
             "capped": len(capped), "capped_median": median([len(row["gains"]) for row in capped])}
 
@@ -2041,13 +2148,18 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   f"{mastery['inside']} of {mastery['casts']} Aura Mastery cast(s) in Dream State, "
                   f"{mastery['windows']} paladin dream window(s)", ">= 1, all in Dream State"))
     novas = suppressers_novaed(trace)
-    snares = suppressers_snared(trace, novas["hit"])
+    snares = suppressers_snared(trace, novas["hit"] | slicked_suppressers(trace))
     lines.append(("suppressers slowed", verdict(snares["snared"], lambda v: v >= 0.5),
-                  f"{pct(snares['snared'])} of {snares['seen']} snared or novaed at least once", ">= 50%"))
+                  f"{pct(snares['snared'])} of {snares['seen']} snared, novaed or slicked at least once", ">= 50%"))
     lines.append(("suppressers novaed", verdict(novas["novaed"], lambda v: v >= 0.5),
                   f"{pct(novas['novaed'])} of {novas['met']} met by a living bot mage of their half within "
                   f"{NOVA_HIT_YD:g} yd of {novas['casts']} bot Frost Nova(s)" if novas["novaed"] is not None
                   else "no suppresser met by a living bot mage of its half", ">= 50%"))
+    traps = frost_traps(trace)
+    lines.append(("frost trap", verdict(traps["slicked"], lambda v: v >= 0.5),
+                  f"{pct(traps['slicked'])} of {traps['waves']} suppresser half-wave(s) with a living bot hunter "
+                  f"slicked, {traps['casts']} bot Frost Trap(s)" if traps["slicked"] is not None
+                  else "no suppresser half-wave met a living bot hunter", ">= 50%"))
     boots = nitro_close(trace)
     lines.append(("nitro close", verdict(boots["close"], lambda v: v >= 0.75),
                   f"{pct(boots['close'])} of {boots['uses']} bot use(s) with the zombie within {NITRO_CLOSE_YD:g} yd",
@@ -2096,6 +2208,8 @@ SECTIONS = (
      show_nitro),
     ("novas", "each suppresser half-wave with a living bot mage of its half: its Frost Nova post and why none "
      "reached them", show_novas),
+    ("traps", "bot Frost Traps, trap walks and kite slows; each suppresser half-wave with a living bot hunter "
+     "and its suppressers slicked", show_traps),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
     ("guide", "each guide tactic: its measured value, pass or fail", show_guide),

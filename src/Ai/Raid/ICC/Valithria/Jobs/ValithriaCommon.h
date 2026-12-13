@@ -47,7 +47,7 @@ constexpr uint32 SPELL_VD_TWISTED_NIGHTMARES = 71940;
 
 constexpr int32 VD_DESCENT_MS = 3500;
 constexpr int32 VD_VIGOR_CARRY_MS = 33000;
-constexpr uint8 VD_STACK_CAP = 25;
+constexpr uint8 VD_STACK_CAP = 30;
 
 constexpr float VD_PUSH_PCT = 80.0f;
 constexpr float VD_TANK_DEFENSIVE_PCT = 40.0f;

@@ -35,6 +35,7 @@ void DefineValithria(EncounterBuilder& e)
 {
     e.Node<IccValithriaDodgeTrigger, IccValithriaDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccValithriaFreedomTrigger, IccValithriaFreedomAction>(ACTION_EMERGENCY + 5.5f);
+    e.Node<IccValithriaKiteSlowTrigger, IccValithriaKiteSlowAction>(ACTION_EMERGENCY + 5.2f);
     e.Node<IccValithriaKiteTrigger, IccValithriaKiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccValithriaInterruptTrigger, IccValithriaInterruptAction>(ACTION_RAID + 15);
     e.Node<IccValithriaDistractTrigger, IccValithriaDistractAction>(ACTION_RAID + 14);
@@ -57,6 +58,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaTankStandTrigger, IccValithriaTankStandAction>(ACTION_RAID + 6.5f, EncounterRow::Mover);
     e.Node<IccValithriaRaidStandTrigger, IccValithriaRaidStandAction>(ACTION_RAID + 6.4f, EncounterRow::Mover);
     e.Node<IccValithriaNovaTrigger, IccValithriaNovaAction>(ACTION_RAID + 6.3f, EncounterRow::Mover);
+    e.Node<IccValithriaTrapTrigger, IccValithriaTrapAction>(ACTION_RAID + 6.2f, EncounterRow::Mover);
     e.Node<IccValithriaSnareTrigger, IccValithriaSnareAction>(ACTION_RAID + 6);
     e.Node<IccValithriaVoidTrigger, IccValithriaVoidAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<IccValithriaRangedStandTrigger, IccValithriaRangedStandAction>(ACTION_RAID + 4.5f, EncounterRow::Mover);
@@ -66,6 +68,7 @@ void DefineValithria(EncounterBuilder& e)
 
     e.LiveMultiplier<IccValithriaSplashMultiplier>(Family::Spell);
     e.LiveMultiplier<IccValithriaDreamTotemMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccValithriaWormDotMultiplier>(Family::Spell);
 
     e.OwnTargeting("icc valithria targeting", Role::Any, &IccResolverPicks<&GetVdTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
@@ -74,6 +77,9 @@ void DefineValithria(EncounterBuilder& e)
                 {IccValithriaKiteAction::Name, IccValithriaDodgeAction::Name});
     e.Exclusive("icc valithria nova hold", Role::Ranged, &IsVdNovaHeld, 0,
                 {IccValithriaNovaAction::Name, IccValithriaKiteAction::Name, IccValithriaDodgeAction::Name,
+                 IccValithriaVoidAction::Name});
+    e.Exclusive("icc valithria trap hold", Role::Ranged, &IsVdTrapHeld, 0,
+                {IccValithriaTrapAction::Name, IccValithriaKiteAction::Name, IccValithriaDodgeAction::Name,
                  IccValithriaVoidAction::Name});
     e.OwnMovement("icc valithria portal hold", Role::Heal, &IsVdHoldingPortal, Family::Attack,
                   {IccValithriaPortalAction::Name, IccValithriaKiteAction::Name, IccValithriaDodgeAction::Name,
@@ -88,6 +94,7 @@ void DefineValithria(EncounterBuilder& e)
             {"beacon of light on main tank", "beacon of light on tank"});
     e.Block("icc valithria innervate hold", Role::Any, &IsVdLive, 0, {"innervate", "innervate on healer"});
     e.Block("icc valithria frost nova hold", Role::Ranged, &IsVdFrostNovaSaved, 0, {"frost nova"});
+    e.Block("icc valithria freezing trap hold", Role::Ranged, &IsVdLive, 0, {"freezing trap"});
     e.Block("icc valithria nova evocation hold", Role::Ranged, &IsVdNovaDue, 0, {"evocation"});
     e.Block("icc valithria aura mastery hold", Role::Heal, &IsVdDreamMasteryHeld, 0, {"aura mastery"});
     e.Block("icc valithria raid healer reach hold", Role::Heal, &IsVdRaidHealer, Family::ReachHeal);

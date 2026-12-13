@@ -54,7 +54,7 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-int8 TierOf(uint32 entry)
+int8 TierOf(uint32 entry, bool zombiesFirst = false)
 {
     switch (entry)
     {
@@ -63,9 +63,9 @@ int8 TierOf(uint32 entry)
         case NPC_SUPPRESSER:
             return 1;
         case NPC_RISEN_ARCHMAGE:
-            return 2;
+            return zombiesFirst ? 3 : 2;
         case NPC_BLISTERING_ZOMBIE:
-            return 3;
+            return zombiesFirst ? 2 : 3;
         case NPC_GLUTTONOUS_ABOMINATION:
         case NPC_ROT_WORM:
             return 4;
@@ -160,6 +160,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     }
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
+    bool const zombiesFirst = !melee && IcecrownHelpers::IsHeroic(bot);
     int8 const side = SideOf(st, bot->GetGUID());
     auto const reach = [&](Creature* add)
     {
@@ -182,7 +183,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     auto const group = [&](Creature* add)
     {
         int8 const addSide = AddSideOf(st, add->GetGUID());
-        return std::make_pair(TierOf(add->GetEntry()), side && addSide && addSide != side);
+        return std::make_pair(TierOf(add->GetEntry(), zombiesFirst), side && addSide && addSide != side);
     };
     auto const rank = [&](Creature* add) { return std::make_tuple(group(add), valithria->GetExactDist2d(add)); };
 

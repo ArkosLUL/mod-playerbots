@@ -10,10 +10,13 @@
 #include <cmath>
 #include <iterator>
 #include <string>
+#include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
+#include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
@@ -85,10 +88,22 @@ Creature* NearestCloud(std::vector<Creature*> const& clouds, Unit* unit)
     return nearest;
 }
 
-Creature* NearestUnburst(VdState const& st, std::vector<Creature*> const& clouds, Unit* unit, bool avoidShared)
+bool CarriesFor(VdState const& st, ObjectGuid const& cloud, ObjectGuid const& other)
+{
+    for (auto const& [dreamer, held] : st.carryCloud)
+        if (held == cloud && dreamer != other)
+            return true;
+
+    return false;
+}
+
+Creature* NearestUnburst(VdState const& st, std::vector<Creature*> const& clouds, Player* bot, bool avoidShared)
 {
     Creature* nearest = nullptr;
     Creature* shared = nullptr;
+    Creature* reserved = nullptr;
+    auto const nearer = [bot](Creature* cloud, Creature* than)
+    { return !than || bot->GetExactDist(cloud) < bot->GetExactDist(than); };
     for (Creature* cloud : clouds)
     {
         if (st.popped.count(cloud->GetGUID()))
@@ -96,11 +111,67 @@ Creature* NearestUnburst(VdState const& st, std::vector<Creature*> const& clouds
 
         if (avoidShared && cloud->GetGUID() == st.dreamCloud)
             shared = cloud;
-        else if (!nearest || unit->GetExactDist(cloud) < unit->GetExactDist(nearest))
+        else if (CarriesFor(st, cloud->GetGUID(), bot->GetGUID()))
+            reserved = nearer(cloud, reserved) ? cloud : reserved;
+        else if (nearer(cloud, nearest))
             nearest = cloud;
     }
 
-    return nearest ? nearest : shared;
+    return nearest ? nearest : shared ? shared : reserved;
+}
+
+Creature* OwnCarryCloud(VdState const& st, std::vector<Creature*> const& clouds, Player* bot)
+{
+    auto const held = st.carryCloud.find(bot->GetGUID());
+    if (held == st.carryCloud.end() || st.popped.count(held->second))
+        return nullptr;
+
+    for (Creature* cloud : clouds)
+        if (cloud->GetGUID() == held->second)
+            return cloud;
+
+    return nullptr;
+}
+
+bool NeedsCarry(Player* dreamer)
+{
+    Aura const* dream = dreamer->GetAura(SPELL_DREAM_STATE);
+    return dream && dream->GetDuration() > VD_DESCENT_MS && StacksCapped(dreamer) && !CapCarried(dreamer, dream);
+}
+
+void ReserveCarries(VdState& st, std::vector<Player*> dreamers, std::vector<Creature*> const& clouds)
+{
+    dreamers.erase(std::remove_if(dreamers.begin(), dreamers.end(), [](Player* dreamer) { return !NeedsCarry(dreamer); }),
+                   dreamers.end());
+    std::sort(dreamers.begin(), dreamers.end(), IccGuidLess());
+
+    std::unordered_map<ObjectGuid, ObjectGuid> kept;
+    std::unordered_set<ObjectGuid> taken;
+    for (Player* dreamer : dreamers)
+        if (Creature* held = OwnCarryCloud(st, clouds, dreamer))
+            if (taken.insert(held->GetGUID()).second)
+                kept[dreamer->GetGUID()] = held->GetGUID();
+
+    for (Player* dreamer : dreamers)
+    {
+        if (kept.count(dreamer->GetGUID()))
+            continue;
+
+        auto const key = [&](Creature* cloud)
+        { return std::make_tuple(cloud->GetGUID() == st.dreamCloud, dreamer->GetExactDist(cloud)); };
+        Creature* best = nullptr;
+        for (Creature* cloud : clouds)
+            if (!st.popped.count(cloud->GetGUID()) && !taken.count(cloud->GetGUID()) && (!best || key(cloud) < key(best)))
+                best = cloud;
+
+        if (best)
+        {
+            kept[dreamer->GetGUID()] = best->GetGUID();
+            taken.insert(best->GetGUID());
+        }
+    }
+
+    st.carryCloud.swap(kept);
 }
 
 Creature* SharedCloud(VdState const& st, std::vector<Creature*> const& clouds)
@@ -117,7 +188,9 @@ VdFlight CappedFlight(Player* bot, Creature* valithria, VdState const* st, std::
 {
     bool const refresh = NeedsRefresh(bot);
     int32 const left = dream->GetDuration();
-    Creature* cloud = st ? NearestUnburst(*st, clouds, bot, !refresh) : nullptr;
+    Creature* cloud = st && !refresh ? OwnCarryCloud(*st, clouds, bot) : nullptr;
+    if (!cloud && st)
+        cloud = NearestUnburst(*st, clouds, bot, !refresh);
     if (cloud && (refresh || (left <= APPROACH_MS && !CapCarried(bot, dream))))
     {
         bool const join = !refresh && left > CARRY_MS && left <= JOIN_MS && BurstComing(bot, cloud);
@@ -183,9 +256,12 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
 
     std::vector<Creature*> clouds = Resolve(bot, st.clouds);
     NoteBursts(st, dreamers, clouds, now);
+    ReserveCarries(st, dreamers, clouds);
+    auto const free = [&st](Creature* cloud)
+    { return !st.popped.count(cloud->GetGUID()) && !CarriesFor(st, cloud->GetGUID(), ObjectGuid::Empty); };
     Creature* target = nullptr;
     for (Creature* cloud : clouds)
-        if (cloud->GetGUID() == st.dreamCloud && !st.popped.count(cloud->GetGUID()))
+        if (cloud->GetGUID() == st.dreamCloud && free(cloud))
             target = cloud;
 
     Player* leader = LowestGuid(group);
@@ -217,8 +293,7 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
     {
         st.cloudArrivedMs = 0;
         for (Creature* cloud : clouds)
-            if (!st.popped.count(cloud->GetGUID()) &&
-                (!target || leader->GetExactDist(cloud) < leader->GetExactDist(target)))
+            if (free(cloud) && (!target || leader->GetExactDist(cloud) < leader->GetExactDist(target)))
                 target = cloud;
     }
 

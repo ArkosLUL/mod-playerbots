@@ -43,7 +43,6 @@ namespace
 {
 constexpr float PORTAL_AT = 2.0f;
 constexpr float HEAL_CHECK_RANGE = 40.0f;
-constexpr float RAID_LOW_PCT = 40.0f;
 constexpr float RAID_TANK_TOPPED_PCT = 85.0f;
 constexpr float RAID_HURT_PCT = 65.0f;
 
@@ -150,14 +149,14 @@ bool RaidDuty(VdState const& st, Player* bot)
     return duty != st.healer.end() && duty->second == HEALER_RAID;
 }
 
-bool HurtInReach(Player* bot, std::vector<Player*> const& members, bool raid)
+bool HurtInReach(Player* bot, std::vector<Player*> const& members)
 {
     for (Player* member : members)
     {
         if (Dreaming(member) || bot->GetExactDist(member) > HEAL_CHECK_RANGE)
             continue;
 
-        float const least = !raid ? RAID_LOW_PCT : IsTankPlayer(member) ? RAID_TANK_TOPPED_PCT : RAID_HURT_PCT;
+        float const least = IsTankPlayer(member) ? RAID_TANK_TOPPED_PCT : RAID_HURT_PCT;
         if (member->GetHealthPct() < least)
             return true;
     }
@@ -459,14 +458,14 @@ Unit* GetVdHealTarget(PlayerbotAI* botAI)
     uint32 const now = getMSTime();
     bool const raid = RaidDuty(*st, bot);
     Player* low = LowDreamer(*st, bot, members, now, raid);
-    if (!low && raid && !HurtInReach(bot, members, true))
+    if (!low && raid && !HurtInReach(bot, members))
         low = LowDreamer(*st, bot, members, now, false);
 
     NoteDerived(bot, "vd.lowheal", low ? "out " + RaidObs::DescribeAssignment(low->GetGUID()) : std::string("none"));
     if (low)
         return low;
 
-    return HurtInReach(bot, members, raid) ? nullptr : valithria;
+    return raid && HurtInReach(bot, members) ? nullptr : valithria;
 }
 
 VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target, int32& castWithinMs)
