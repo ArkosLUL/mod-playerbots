@@ -98,8 +98,8 @@ What the generic views miss here:
   tick with no kite spot. The kite's hops onto her platform (the `--platform` floor, where the raid stands)
   are its OK `move` rows ending there, and a kiting tank's cast-time casts pin it in place. From the
   snapshots: spans of 1 s or more with it on a tank not holding `ldw.kite` `1` (no kite at all; her tank
-  after the break never kites, and until the kite trigger wrote `ldw.kite` the note lagged the cast by
-  about 2 s, so older traces count nearly every cast), and each
+  after the break never kites, and before `4ca8fd8c3` the note lagged the cast by about 2 s, so older
+  traces count nearly every cast), and each
   time a tank came within 9 yd of it while it was on another unit (its swing lands up to about 8 yd off,
   so a taunt or a turn there is a hit). Each kill lists its victim, kiting or not, and the yards between
   them in the snapshot before.
