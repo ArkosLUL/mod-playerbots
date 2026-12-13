@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -22,6 +23,7 @@ namespace
 {
 constexpr float TRAP_TRIGGER = 10.5f;
 constexpr float TRAP_SEGMENT = 3.5f;
+constexpr float TRAP_GUARD = 20.0f;
 constexpr float TRAP_SWEEP = 25.0f;
 constexpr float RELATCH_SWEEP_STEP = 1.5f;
 constexpr float RELATCH_SWEEP_MAX = 18.0f;
@@ -61,14 +63,23 @@ bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const
 {
     for (TrapInfo const& trap : st.traps)
     {
-        if (trap.pos.GetExactDist2d(from) < TRAP_SEGMENT)
+        float const away = trap.pos.GetExactDist2d(from);
+        if (away < TRAP_SEGMENT)
             continue;
 
-        if (SegmentCrossesCircle(from, to, HazardCircle(trap.pos, TRAP_SEGMENT)))
+        float const radius = away >= TRAP_TRIGGER ? TRAP_TRIGGER : TRAP_SEGMENT;
+        if (SegmentCrossesCircle(from, to, HazardCircle(trap.pos, radius)))
             return false;
     }
 
     return true;
+}
+
+bool IsLkTrapNear(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccLichKingPhaseId::One && !st->traps.empty() &&
+           NearestTrap(*st, botAI->GetBot()->GetPosition()) < TRAP_GUARD;
 }
 
 bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out, Position const* anchor,

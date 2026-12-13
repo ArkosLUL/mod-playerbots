@@ -42,6 +42,7 @@ bool IsLkTankFormDue(PlayerbotAI* botAI);
 char const* GetLkTankStance(PlayerbotAI* botAI);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
+bool IsLkExternalHeld(PlayerbotAI* botAI);
 bool IsLkBraked(PlayerbotAI* botAI);
 bool IsLkAddBraked(PlayerbotAI* botAI);
 bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit);

@@ -19,6 +19,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
                  Position const* anchor = nullptr, float within = 0.0f);
 void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
 void UpdateTrapReach(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, uint32 now);
+bool IsLkTrapNear(PlayerbotAI* botAI);
 }
 
 #endif

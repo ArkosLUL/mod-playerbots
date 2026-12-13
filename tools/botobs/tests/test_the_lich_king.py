@@ -477,7 +477,18 @@ class Tanks(unittest.TestCase):
             "    Shiv  1, 0:02.000\n"
             "  lk.defensive, each window: the tank, how long, what it offered and cast\n"
             "    0:50.000  Bulwark     0:03.000  offered shield wall; cast Shield Wall +0.5s\n"
-            "  calls to a human tank  Shield Wall 0:50.000\n"))
+            "  calls to a human tank  Shield Wall 0:50.000\n"
+            "  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died\n"
+            "    3:20.000  Bastion  none\n"))
+
+    def test_a_spirit_on_the_new_holder_reads_its_lag(self):
+        records = pull() + [frame(200500, ((RAGING, spot(0, 20), BASTION, 80.0),)),
+                            frame(203000, ((RAGING, spot(0, 20), BULWARK, 70.0),))]
+        self.assertIn("    3:20.000  Bastion  3.0 s\n", printed(lk.show_tanks, load(records)))
+
+    def test_a_spirit_left_on_the_new_holder_reads_never(self):
+        records = pull() + [frame(200500, ((RAGING, spot(0, 20), BASTION, 80.0),))]
+        self.assertIn("    3:20.000  Bastion  never\n", printed(lk.show_tanks, load(records)))
 
     def test_a_phase_one_swap_counts(self):
         records = pull() + [note(20000, BULWARK, "lk.tank", "2"), note(20000, BASTION, "lk.tank", "1"),
@@ -777,6 +788,11 @@ def frame(when: int, rows: tuple) -> dict:
                   for guid, (x, y), victim, health in rows]}
 
 
+def walk(when: int, guid: int, by: str) -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": 0.0, "y": 0.0, "z": 840.86, "ok": 1, "r": "",
+            "by": by, "pr": 0}
+
+
 def blow(when: int, guid: int, source: int) -> dict:
     return {"t": when, "e": "death", "g": guid, "killer": source, "rewind": [[when, source, 0, 30000]]}
 
@@ -876,7 +892,17 @@ class Traps(unittest.TestCase):
             "    Arcane  dodge 2  on Shadow Trap\n"
             "    Mend  dodge 1  on Shadow Trap\n"
             "    Shiv  hold 1, reach 1  on Shadow Trap\n"
+            "  fresh dodges by the last walk in the 1.5 s before: none 1\n"
             "  Shadow Trap hits: Arkos human 1\n"))
+
+    def test_the_walk_back_into_a_trap_names_the_fresh_dodge(self):
+        records = pull() + [walk(40500, ARCANE, "set behind"), walk(41200, ARCANE, "icc lich king stand"),
+                            walk(41400, ARCANE, "icc lich king shadow trap")]
+        self.assertEqual(lk.trap_returns(load(records)), {"icc lich king stand": 1})
+
+    def test_a_walk_before_the_look_back_is_not_the_return(self):
+        records = pull() + [walk(39000, ARCANE, "set behind")]
+        self.assertEqual(lk.trap_returns(load(records)), {"none": 1})
 
     def test_normal_has_none(self):
         self.assertEqual(printed(lk.show_traps, load(pull(diff=1))), "TRAPS\n  Shadow Traps are heroic only\n")
@@ -929,6 +955,15 @@ class Defile(unittest.TestCase):
             "     6:15.000  Shiv  run  cleared nobody  prespread 0\n"
             "  puddle step-outs: Arcane 1, Mend 1\n"
             "  Defile hits: Arkos human 2, Mend 1\n"))
+
+    def test_landing_crowds_by_duty(self):
+        self.assertIn("  members under 5 yd of another at a Defile landing, by duty: tank 2 of 2, clear 0 of 1,"
+                      " run 0 of 1\n", printed(lk.show_defile, load(guide_pull())))
+
+    def test_a_member_beside_another_is_crowded(self):
+        west = spot(90, 30)
+        crowded, seen = lk.defile_crowds(load(guide_pull() + [unit_row(171500, SHIV, west[0] + 3.0, west[1])]))
+        self.assertEqual((crowded["clear"], crowded["run"], seen["clear"]), (1, 1, 1))
 
 
 class Vile(unittest.TestCase):

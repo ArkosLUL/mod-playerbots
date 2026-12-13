@@ -32,7 +32,7 @@ Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
 | Necrotic Plague 70337/73912/73913/73914, jump 70338/73785/73786/73787 | phase one, 30-31 s then 30-31 s (5 s retry); a random player but his victim. Disease, 15 s, 50k/100k/75k/150k shadow every 5 s. Dispel, expiry or death jumps it to the nearest unit within 10 yd, adds included, not him; expiry or death adds a stack, a dispel's stack is lost. Each jump gives him Plague Siphon 74074, +2% physical damage | the carrier runs to the add pile and is dispelled there before the first tick; in a winter the carrier stands 10 yd off everyone, then is dispelled | carrier walks to the pile's raid side; an elected curer dispels once its nearest unit is an add, or with under 1 s to the tick or under 35% health; class cures held off carriers, a Cleansing Totem replaced; with no add alive, and after phase one, it isolates first |
 | Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim wherever it stands, 90° on 10N, plus anyone within 2 yd of its centre. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste. Stun and grip land; a stun cancels a cast; snare, root and interrupt don't | off-tank faces Shockwave away; VG: beside him at the throne side, faced off the raid; stun the Enrage cast; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy; the plague kills it, DPS ignore it | the free tank taunts it during its emerge and holds it at AT, faced outward; two stuns on each Enrage cast, hunters Tranquilize one that lands; stuns chained on one no hunter answers, the add tank's button while no stun holds or is called on it; DPS kill it once it stands at its tank, melee 3 yd or more off its centre, him held at 72% while one lives; heroic Frenzy: stun rotation, melee finish it |
 | Drudge Ghoul 37695 (70358) | phase one, 0.5 s cast, 10 s then 30 s; three over 3 s by him, passive 5 s, negligible damage | off-tank; WT, WH: keep them alive as plague fodder; VG: cleave them | add tank picks them up, else a DK or paladin damage dealer stands in; cleaved |
-| Shadow Trap, heroic, 73539 → 39137 | phase one, 15.5 s then 15.5 s; 0.5 s cast at a random player within 100 yd in sight. Arms after 5 s (73530); then any unit within 3 yd, a pet or totem too, fires 73529 at everyone within 10 yd: 23.6-26.4k and a 30/40 knockback off the platform. Lives 60 s; the first winter's opening hit despawns them | run out, never step on one; drag him off one | anyone within 10.5 yd of a trap walks, forced, interrupting, 12 yd off every trap, a bot with no stand to the spot nearest him; a stand within 11 yd of one re-latches, so the holder drags him off; walks keep 3.5 yd off; melee reach round a trap |
+| Shadow Trap, heroic, 73539 → 39137 | phase one, 15.5 s then 15.5 s; 0.5 s cast at a random player within 100 yd in sight. Arms after 5 s (73530); then any unit within 3 yd, a pet or totem too, fires 73529 at everyone within 10 yd: 23.6-26.4k and a 30/40 knockback off the platform. Lives 60 s; the first winter's opening hit despawns them | run out, never step on one; drag him off one | anyone within 10.5 yd of a trap walks, forced, interrupting, 12 yd off every trap, a bot with no stand to the spot nearest him; a stand within 11 yd of one re-latches, so the holder drags him off; walks starting outside 10.5 yd of a trap stay outside it, others keep 3.5 yd off; in phase one no set-behind or rear-flank step within 20 yd of one; melee reach round a trap |
 | Remorseless Winter 68981/74270/74271/74272, second 72259/74273/74274/74275 | at 70% and 40%, on the first hit at or under while he isn't casting: passive, walks to C, 2.5 s cast, 60 s aura; 68983/73791/73792/73793 deal 7.1-7.9k/9.4-10.6k/9.4-10.6k/14.1-15.9k frost per s within 45 yd | everyone on the ice past 45 yd | two clusters on the ring past 49 yd; ring stands only while the platform isn't `DAMAGED`; DPS in reach hit him on his walk to C |
 | Pain and Suffering 72133/73788/73789/73790 | 0.5 s cast from 3.5 s into each winter, every 1.75-2.25 s (heroic 1.25-1.75 s), at a random target: a 100 yd cone from him, 25° on 10N; 2.8-3.2k/4.7-5.3k/4.7-5.3k/7.5-8.5k shadow, then 0.5k/0.8k/0.8k/1.2k per s for 3 s | spread; WH: ranged and healers apart from tanks and melee | the clusters sit the cone's half-width plus 8° apart |
 | Ice Sphere 36633 (69104) | 8 s into each winter, then every 7.5 s; spawns within 10 yd of him and follows a random player at about 3 yd/s. Ice Pulse 69099/73776/73777/73778 every 3 s: 2.8-3.2k/4.7-5.3k/4.7-5.3k/7.5-8.5k frost within 5 yd of its target. A player within 4 yd sets off Ice Burst 69108/73773/73774/73775: 10 yd, 20/35 knockback. Immune to stun, snare and taunt; drops a target beyond 75 yd of C or outside Z 830-855 | ranged kill them at once, hunters first | ranged DPS kill the sphere within 30 yd closest to its target first; 25N/10H/25H: sphere guards in the tank cluster; winter slots 6 yd apart |
@@ -89,11 +89,11 @@ its creatures hang up to 20 yd above the floor.
 | spirit spots | -7, 62; 7, 62 | the holder bot, then the free tank, spirit inward; melee DPS 3 yd inward of a held spirit or leftover |
 | damaged ring | slot's bearing, 42 | every winter stand while the ring is down |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
-| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives 16 yd north of that (4, 20), the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
+| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives 16 yd north of that (4, 20), the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
-| edge casters | carrier's bearing, 36 | warlock and hunter DPS bucketed on a carrier, until the push |
-| Defile spread | stack centre + 4 × the node's offset | 14 yd or more off the landing |
+| edge casters | carrier's bearing, 36, bucket mates 10° apart | warlock and hunter DPS bucketed on a carrier, until the push |
+| Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots | one each, dealt once per spread (prespread through landing), melee nearest him then the rest, by guid; 14 yd or more off the landing; a bot with a carrier in its bucket takes its spot pulled into that carrier's reach (ranged 27 yd, melee its reach less 1) |
 | phase three | east (270, 32), west (90, 32) | the phase two set rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide |
 | soak spot | 10 yd from the stack toward the old side | the Vile Spirit soaker; Frost Trap at the midpoint |
 
@@ -120,7 +120,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Form, above the class stance node, which the raid rows outrank.
 - **Soul Reaper externals** (`lk.external`): one bot per Soul Reaper, kept while able, casts Pain
   Suppression, else Hand of Sacrifice, else Guardian Spirit on the victim; the best spell first,
-  then a non-tank, then the nearest; none while one of the three is on the victim.
+  then a non-tank, then the nearest; none while one of the three is on the victim. From phase two
+  (winter, Frostmourne and phase three too) Pain Suppression and Guardian Spirit are held for it;
+  Hand of Sacrifice stays free.
 - **Adds**: the free tank taunts each emerged add on someone else, the nearest Shambling first, then
   a Shambling in the last 1.5 s of its 5 s emerge (`emerge`), so the 3 s taunt aura still holds when
   it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd,
@@ -176,7 +178,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   has none and the stone is off cooldown, between pulls too.
 - **Shadow Traps**, heroic (`lk.trap`): see the table. A melee DPS bot whose straight approach to its
   pick passes within 10.5 yd of a trap walks to the clear spot in its melee reach nearest it
-  (`reach`), else holds (`hold`).
+  (`reach`), else holds (`hold`). Stands, sweeps, plague and boundary walks that start outside a
+  trap's 10.5 yd stay outside it, and in phase one nobody within 20 yd of a trap takes the
+  generic set-behind or rear-flank step, so no walk leads a bot back into a dodge.
 - **Shockwave boundary** (`lk.boundary`): in phase one a melee DPS bot with no stand, within 3 yd of
   the Shambling it picks (with no pick, braked, the nearest) and not its victim, walks to the nearest
   of 16 spots 4 yd out on its back half (off the bearing to its victim), on the floor and clear of
@@ -219,10 +223,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Defile** (`lk.defilerun`), from the listener's cast start: the target runs, forced,
   interrupting, to a spot 14 yd off every other member, 12 yd past live puddles, within 40 yd of C,
   on its side of the stack, else 16, 12 or 8 yd straight out. Every other bot but the tanks, edge
-  casters, chasers and the wave's soaker and trapper walks to its spread spot on the floor, clear of
-  puddles on the way (`spread`); the rest, and those with no spread spot, within 13 yd of the target
-  or its spot step 13 yd off both. The same bots walk to their spread spots from 3 s before each
-  due cast until it starts, or 2.5 s past due (`prespread`). Due: 38 s after the phase's Quake, then
+  casters, the wave's soaker and trapper, and a chaser out of its carrier's reach walks to its
+  spread spot on the floor, clear of puddles on the way (`spread`); the rest, and those with no
+  spread spot, within 13 yd of the target or its spot step 13 yd off both. The same bots walk to
+  their spread spots from 3 s before each due cast until it starts, or 2.5 s past due
+  (`prespread`). Due: 38 s after the phase's Quake, then
   32.5 s after the last cast, at once on a heroic return from Frostmourne; a Val'kyr wave due 0-3.5
   s after it, or due under 5 s (10-man: 4 s) before it, moves it to 5 s (4 s) after the wave. Waves:
   20 s after the first Quake, then every 45 s, one due within 5 s after a cast moved to 5 s after
@@ -232,9 +237,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the lowest-guid carrier, ranged on the next, all on a lone one, dealt again only when the carriers
   change. The phase two set follows the first carrier (`lk.stack` `p2 drag`), and from 43% to 40%
   goes to the edge once no Val'kyr lives (heroic siphoners too), until one carries (`p2 edge`).
-  Warlock and hunter DPS shoot their carrier from 36 yd on its bearing (`edge`). In phase two a
-  warlock at its stack node with no circle within 8 yd of it lays Demonic Circle: Summon; within 3 s
-  of its wave's end, one more than 12 yd from its node Teleports to a circle within 40 yd and 12 yd
+  Warlock and hunter DPS shoot their carrier from 36 yd on its bearing, 10° apart (`edge`). In
+  phase two a warlock at its stack node with no circle within 8 yd of it lays Demonic Circle:
+  Summon; within 3 s of its wave's end, one more than 12 yd from its node Teleports to a circle within 40 yd and 12 yd
   nearer the node, a hunter in combat Disengages toward the node. From 41% in phase two buckets and
   the siphoner pick stop and DPS go to him (`push`), stuns and slows go on. One stun in flight and
   one slow kept up per Val'kyr, the next caster at 0.5 s left, a 1 s grace for a cast in flight, one
@@ -393,7 +398,10 @@ Source, then the choice:
   called 0.2-0.5 s into the cast or with no stunner in reach): only instant stuns on the cast, and
   the duties rerun on the scan that sees it rather than waiting out their 250 ms.
 - Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every
-  bot keeps 11 yd off traps, not only the main tank.
+  bot keeps 11 yd off traps, not only the main tank. `--traps` on `852104884` (25H: 5,647 fresh
+  dodges, healers up to 33 a pull, most right after a stand walk, 1,890, or a set-behind step,
+  1,781, crossed the 10.5 yd the walks then kept only 3.5 yd off): walks stay out of the trigger
+  ring and set-behind waits near a trap.
 - WT, WH, `spell_cone`: two winter clusters, Pain and Suffering's half-width plus 8° apart, growing
   away from each other (two centred clusters of 6 yd slots don't fit the margin); healers split but on
   10N. No pre-move at 71.5% or 41.5%, which keeps phase two's stack for the Val'kyrs.
@@ -416,7 +424,9 @@ Source, then the choice:
   hits his current target, so a swap moves the next one): the free tank taunts on every Soul Reaper,
   and one external goes on each victim. Replaces plan decision 48's wait. The sheet's Hand of
   Salvation and Divine Protection pairs are the tank's own button or threat, so they are skipped;
-  its Aura Mastery and Divine Sacrifice go to Infest.
+  its Aura Mastery and Divine Sacrifice go to Infest. Plan decision 174 (healers spent Pain
+  Suppression and Guardian Spirit 25-150 s before the first Soul Reaper, 8 of 21 `reaper cover`
+  fails on `5d8570dba`): from phase two both wait for its victim; Hand of Sacrifice stays free.
 - VG (a blood DK on him, a protection paladin on the adds, whose stuns and Holy Wrath suit the
   pile): a paladin holds him only when no other tank is free. Designs A and C put the paladin on the
   adds; B has none, so the main tank holds him.
@@ -429,16 +439,23 @@ Source, then the choice:
   longer Sated. Shadow and frost resistance: most damage is shadow, the winters frost.
 - WT diagram, WH, IC: phase two stacked tight south of him at C, the holder north. WT, WH, script
   (the puddle lands at cast end): the target runs during the cast; "12 yd off puddles" is past the
-  edge, the side the half-plane through the stack centre. WT, VG (plan decision 86): the rest spread,
-  their node offsets × 4 (the lattice's 2 yd become 8). Plan decision 146, script (Defile 38 s after
-  the Quake, then every 32.5 s, moved round Val'kyr summons and his casts), `--guide` `defile spread`
-  on `f094c7a60` (members 2.7-4.0 yd from their nearest at every landing with the spread started at
-  the 2 s cast): the spread starts 3 s before each due cast, back to the stack after its landing.
+  edge, the side the half-plane through the stack centre. WT, VG (plan decision 86): the rest spread
+  8 yd apart. Plan decision 146, script (Defile 38 s after the Quake, then every 32.5 s, moved round
+  Val'kyr summons and his casts), `--guide` `defile spread` on `f094c7a60` (members 2.7-4.0 yd from
+  their nearest at every landing with the spread started at the 2 s cast): the spread starts 3 s
+  before each due cast, back to the stack after its landing.
+  `--defile` on `852104884` (12 of 24 25N fails; spread spots were stack nodes × 4, so 23 bots on
+  19 nodes shared spots, 345 of 646 arrived walkers still within 5 yd of another, 73 on a shared
+  spot, and 446 of 1,180 spread targets jumped past 8 yd when the drag frame turned mid-spread):
+  one spot each, dealt once per spread. Plan decision 173 (the first Defile lands while the first
+  wave carries; chasers skipped the prespread): a bot whose bucket's carrier is in reach spreads
+  too, its spot pulled into that reach.
 - VG (plan decision 87): the set drags him toward the first carrier to cleave it, turned so his
   frontal (at the holder) and the leftover spirit's cone (16 yd out on the carrier's side, else 90°
   off) point away from the stack; out to 32 yd, so the stack behind him stays on the 44 yd floor.
 - VG (plan decision 88): warlocks and hunters at 36 yd, the floor's edge while the ring is down,
-  back up with Demonic Circle: Teleport or Disengage.
+  back up with Demonic Circle: Teleport or Disengage; 10° apart, since one shared spot put 58 of 72
+  at a landing within 5 yd of another (`852104884`).
 - VG (plan decision 95): Divine Sacrifice once a Vile Spirit reaches the stack, Divine Guardian
   first since it covers the whole raid.
 - VG's sheet (plan decision 96; a tank was the first death in 15 of 30 25H pulls on `f1cd37a61`):
@@ -520,8 +537,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there (18 casts hit 170).
 - Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
   more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt or the holder's death
-  makes it the holder, so its spirits follow it to (0, 3) beside the stack until the new free tank
-  taunts them off.
+  makes it the holder, which then keeps its spirits, and him, at (4, 20) until the new free tank
+  taunts them off (plan decision 159; on `852104884` 25N 30 spirits sat on a new holder over 75
+  flips, off after a median 1.7 s, 90th percentile 17.1 s, 3 never), so melee lose reach meanwhile
+  (`--tanks`).
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
@@ -586,20 +605,19 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `5d8570dba` (VG layout and duties, the Defile pre-spread, the free tank's reach, tank
-forms from the intro, the line wait), 30 pulls each, all wipes: 25N reaches phase two in 30, best
-45%, median wipe 6:01, dying to his melee (260), Soul Shriek (219), Infest (213), Raging Spirit
-melee (150) and Shockwave (24); 25H dies in phase one by a median 2:35, him at 84-91%, to Shambling
-melee (256), his melee (222), Shockwave (198), Infest (177) and ghouls (124). `--guide` (25N and
-25H, read with the current reader): tanks, soulstones, lust, infest cover and nitro pass wherever
-they apply; enrage 29/30 and 14/30, add tank 24/30 and 3/30, ghouls 30/30 and 15/30, holder adds
-28/30 and 24/30, healer split 28/30 and 24/30, winter adds 28/30, valkyr drops 19/30, valkyr split
-16/25, defile spread 12/25, valkyr drag 18/28, reaper cover 13/21, reaper swap 13/16, edge casters
-12/16.
+**Now** on `852104884` (VG layout and duties, the Defile pre-spread, the free tank's reach and trap
+re-latch, tank forms from the intro, the line wait), 30 pulls each, all wipes: 25N reaches phase
+two in 30, best 42%, median wipe 5:53, dying to Infest (251), his melee (250), Soul Shriek (173),
+Raging Spirit melee (167) and Shockwave (24); 25H dies in phase one by a median 2:44, him at
+84-91%, to Shambling melee (255), his melee (212), Shockwave (196), Infest (177) and ghouls (126).
+`--guide` (25N and 25H): tanks, soulstones, lust, infest cover and nitro pass wherever they apply;
+enrage 29/30 and 15/30, add tank 26/30 and 2/30, ghouls 30/30 and 12/30, holder adds 27/30 and
+26/30, healer split 28/30 and 23/30, winter adds 26/30, valkyr drops 21/30, valkyr split 15/28,
+defile spread 12/24, valkyr drag 15/30, reaper cover 14/16, reaper swap 13/15, edge casters 11/12.
 
-**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage), his melee and Infest at
-both, Soul Shriek and Raging Spirit melee at 25N, the first Defile's spread, externals for Soul
-Reaper, the Val'kyr drag and split, the second winter.
+**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage) and its trap dodges, his
+melee and Infest at both, Soul Shriek and Raging Spirit melee at 25N, the Defile spread, the
+Val'kyr drag, split and drops, the second winter.
 
 ## What a trace answers
 
@@ -616,7 +634,7 @@ Reaper, the Val'kyr drag and split, the second winter.
 | `lk.external` | traced map, bot | the Soul Reaper victim its external goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `addtank reach` (to taunt range), `ranged <n>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
-| `lk.stack` | per bot | `p2 holder`, `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him) |
+| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit is on it), `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him) |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `spirit`, `add`, `emerge` with the unit, `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, `none` |
 | `lk.cure` | per priest, paladin, shaman | `delivered`, `addtank`, `isolated`, `emergency` with the carrier, `totem`, `none` |
@@ -639,6 +657,9 @@ Change-only per bot; units are guid counters.
 `--shamblings`, `--shockwave`, `--redirects`, `--spirits`, `--shriek`, `--infest`, `--traps`,
 `--winters`, `--valkyrs`, `--defile`, `--vile`, `--frostmourne`, `--targets`, `--cheats`, `--guide`;
 `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
+`--tanks` ends with each phase two holder change and how long its spirits stayed on the new holder;
+`--traps` names the walk each bot took in the 1.5 s before a fresh dodge; `--defile` counts the
+members within 5 yd of another at each landing by their duty 1.5 s before.
 `--guide` judges each VG tactic off casts, auras and snapshots, not the probes ordering it, one line
 each with its threshold: `enrage` (each Enrage cut short in its cast or hit by a stun cast inside
 it after its last snapshot still casting, the Shambling alive past it, else Tranquilized or stunned

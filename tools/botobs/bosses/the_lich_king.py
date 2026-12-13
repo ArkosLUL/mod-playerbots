@@ -3,7 +3,7 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, spirits on a new phase two holder
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
@@ -11,12 +11,12 @@
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows
-    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges and hits
+    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
-    the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs and hits
+    the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs, crowds by duty, hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
@@ -32,7 +32,9 @@ What the generic views miss here:
   `lk.harvest` on it, and never names `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound` or
   `lk.sharedslot`, which no code writes.
 - **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer standing in for the
-  ghouls with no other tank player, `0` off. `lk.brake` is `1` while braked, past 90% of the holder's
+  ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
+  Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
+  leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%. `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
@@ -42,14 +44,17 @@ What the generic views miss here:
 - **Winter picks come from `lk.target`** by the picked unit's entry, Ice Sphere or Raging Spirit,
   whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
-  `hold` waits with none. `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the
-  bucket, and `edge` a warlock or hunter shooting its bucket's Val'kyr from 36 yd out.
+  `hold` waits with none. `--traps` names, per fresh dodge (one after a value other than a dodge), the
+  bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
+  `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
+  or hunter shooting its bucket's Val'kyr from 36 yd out.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
   each bot did about it, `spread` a bot leaving the stack for it, `prespread` the same walk in the 3 s
-  before a cast is due. `lk.vile` `sacrifice` is the paladin
-  picked for Divine Sacrifice.
+  before a cast is due. `--defile` counts the members on the platform at each landing by their duty
+  1.5 s before (`tank`, the `lk.defilerun` rule, `valkyr`, else `stack`) and those within 5 yd of
+  another. `lk.vile` `sacrifice` is the paladin picked for Divine Sacrifice.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank.
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
@@ -187,6 +192,10 @@ DEFILE_CAST_MS = 2000
 # the duty tick that notes a run can trail the cast's end
 DEFILE_TAIL_MS = 1000
 PRESPREAD_LOOK_MS = 6000
+DUTY_LOOK_MS = 1500
+TRAP_RETURN_MS = 1500
+TRAP_DODGE_WALK = "icc lich king shadow trap"
+FLIP_LOOK_MS = 1000
 
 DRUDGE_GHOUL = 37695
 SHAMBLING_HORROR = 37698
@@ -606,6 +615,12 @@ def show_tanks(trace: Trace) -> None:
     show_duty(trace, "lk.taunt", "taunts by rule, the units taunted")
     show_brakes(trace, "lk.brake")
     show_buttons(trace, "lk.defensive", "lk.humancall")
+    flips = holder_flips(trace)
+    if flips:
+        print("  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died")
+    for row in flips:
+        lags = ", ".join("never" if lag is None else f"{lag / 1000:.1f} s" for lag in row["lags"]) or "none"
+        print(f"    {clock(row['t'])}  {icc.who(trace, row['holder'])}  {lags}")
 
 
 def side_steps(trace: Trace) -> list[tuple[str, int]]:
@@ -1041,7 +1056,32 @@ def show_traps(trace: Trace) -> None:
         print("  Shadow Traps are heroic only")
         return
     show_duty(trace, "lk.trap", "dodges, reach walks and holds, the traps")
+    returns = trap_returns(trace)
+    print(f"  fresh dodges by the last walk in the {TRAP_RETURN_MS / 1000:.1f} s before: "
+          + (", ".join(f"{by} {count}" for by, count in returns.most_common()) or "none"))
     print(f"  Shadow Trap hits: {icc.ranked(trace, hits(trace, SHADOW_TRAP)) or 'none'}")
+
+
+def trap_returns(trace: Trace) -> collections.Counter:
+    """Per lk.trap `dodge` that follows a value other than a dodge: the `by` of the bot's last accepted move in the
+    TRAP_RETURN_MS before it, the dodge walk itself left out, `none` with no such move. A walk that keeps
+    leading bots back into a trap's reach shows here."""
+    moves: dict[int, list[tuple[int, str]]] = {}
+    for rec in trace.of("move"):
+        if rec.get("ok") and TRAP_DODGE_WALK not in str(rec.get("by", "")):
+            moves.setdefault(rec.get("g"), []).append((rec["t"], str(rec.get("by", "?"))))
+    out: collections.Counter = collections.Counter()
+    last: dict[int, str] = {}
+    for rec in sorted(notes(trace, "lk.trap"), key=lambda rec: rec["t"]):
+        guid = rec.get("g")
+        value = str(rec.get("txt", ""))
+        before = last.get(guid)
+        last[guid] = value
+        if rule_of(value) != "dodge" or before is None or rule_of(before) == "dodge":
+            continue
+        walks = [(when, by) for when, by in moves.get(guid, []) if rec["t"] - TRAP_RETURN_MS <= when < rec["t"]]
+        out[max(walks)[1] if walks else "none"] += 1
+    return out
 
 
 def winter_rows(trace: Trace) -> list[dict]:
@@ -1248,6 +1288,29 @@ def show_spirits(trace: Trace) -> None:
     show_holds(trace, "lk.spiritwait", "waited for a spirit to settle")
 
 
+def holder_flips(trace: Trace) -> list[dict]:
+    """Per phase two change of the lk.tank holder (`1`): `t`, the new `holder`, and `lags`, per Raging Spirit
+    whose first snapshot within FLIP_LOOK_MS of the flip has it on the new holder, the ms until a snapshot shows
+    it on someone else or dead, None when none does."""
+    steps = icc.phase_steps(trace)
+    holds = sorted((start, guid) for guid, spans in spans_of(trace, "lk.tank").items()
+                   for value, start, _ in spans if value == "1")
+    samples = spirit_samples(trace)
+    rows = []
+    for (_, before), (when, holder) in zip(holds, holds[1:]):
+        if holder == before or phase_at(steps, when) != "two":
+            continue
+        lags = []
+        for rows_of in samples.values():
+            first = next((row for row in rows_of if when <= row[0] <= when + FLIP_LOOK_MS), None)
+            if not first or first[1] != holder or first[2] <= 0:
+                continue
+            lags.append(next((stamp - when for stamp, victim, health in rows_of
+                              if stamp > when and (victim != holder or health <= 0)), None))
+        rows.append({"t": when, "holder": holder, "lags": lags})
+    return rows
+
+
 def shriek_rows(trace: Trace) -> list[dict]:
     samples = spirit_samples(trace)
     steps = icc.phase_steps(trace)
@@ -1387,7 +1450,41 @@ def show_defile(trace: Trace) -> None:
     puddles = collections.Counter({guid: rules["puddle"] for guid, (rules, _) in duties(trace, "lk.defilerun").items()
                                    if rules["puddle"]})
     print(f"  puddle step-outs: {icc.ranked(trace, puddles) or 'none'}")
+    crowded, seen = defile_crowds(trace)
+    if seen:
+        print(f"  members under {DEFILE_SPREAD_YD:.0f} yd of another at a Defile landing, by duty: "
+              + ", ".join(f"{duty} {crowded[duty]} of {seen[duty]}" for duty, _ in seen.most_common()))
     print(f"  Defile hits: {icc.ranked(trace, hits(trace, DEFILE)) or 'none'}")
+
+
+def defile_crowds(trace: Trace) -> tuple[collections.Counter, collections.Counter]:
+    """Per member alive on the platform at each Defile landing, its duty DUTY_LOOK_MS before: `tank` holding an
+    lk.tank role, else its lk.defilerun rule, else `valkyr` on an lk.valkyr duty, else `stack`. `seen` counts
+    every such member, `crowded` those with another member under DEFILE_SPREAD_YD."""
+    lands = [rec["t"] + (rec.get("ct") or DEFILE_CAST_MS) for rec in trace.of("cast") if rec.get("sp") in DEFILE_CAST]
+    roster = roster_guids(trace)
+    alive = alive_check(trace, roster)
+    keys = {key: spans_of(trace, key) for key in ("lk.tank", "lk.defilerun", "lk.valkyr")}
+
+    def held(key: str, guid: int, when: int) -> str | None:
+        return next((value for value, start, stop in keys[key].get(guid, [])
+                     if start <= when < stop and not off(value)), None)
+
+    crowded: collections.Counter = collections.Counter()
+    seen: collections.Counter = collections.Counter()
+    for land in lands:
+        spots = {guid: spot for guid in roster if alive(guid, land) for spot in [at(trace, guid, land)]
+                 if spot and spot[2] >= FLOOR_Z and dist2(spot, LK_CENTRE) <= DROP_REACH_YD}
+        if len(spots) < 2:
+            continue
+        when = land - DUTY_LOOK_MS
+        for guid, spot in spots.items():
+            run = held("lk.defilerun", guid, when)
+            duty = ("tank" if held("lk.tank", guid, when) else rule_of(run) if run
+                    else "valkyr" if held("lk.valkyr", guid, when) else "stack")
+            seen[duty] += 1
+            crowded[duty] += min(dist2(spot, other) for mate, other in spots.items() if mate != guid) < DEFILE_SPREAD_YD
+    return crowded, seen
 
 
 def side_flips(trace: Trace) -> int:
@@ -2040,7 +2137,8 @@ def show_guide(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
-    ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls",
+    ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls,"
+     " spirits on a new phase two holder",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
@@ -2053,14 +2151,14 @@ SECTIONS = (
      show_redirects),
     ("infest", "each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows",
      show_infest),
-    ("traps", "heroic Shadow Traps: dodges and hits", show_traps),
+    ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
      show_spirits),
     ("shriek", "Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots",
      show_shriek),
     ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
-    ("defile", "each Defile: its target and the runs, puddle step-outs and hits", show_defile),
+    ("defile", "each Defile: its target and the runs, puddle step-outs, crowds by duty, hits", show_defile),
     ("vile", "Vile Spirits: soakers, Frost Traps, side flips, bursts taken", show_vile),
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),

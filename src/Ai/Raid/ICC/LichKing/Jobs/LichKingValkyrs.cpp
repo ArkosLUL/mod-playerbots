@@ -42,6 +42,7 @@ constexpr float EDGE_CASTER_R = 36.0f;
 constexpr float EDGE_BEARING_MIN = 4.0f;
 constexpr float EDGE_RELATCH = 4.0f;
 constexpr float EDGE_SLIDE_MAX = 8.0f;
+constexpr float EDGE_SPACING_DEG = 10.0f;
 constexpr uint32 EDGE_BACK_MS = 3000;
 constexpr float BACK_MIN = 12.0f;
 constexpr float CIRCLE_AT_HOME = 3.0f;
@@ -120,6 +121,29 @@ void Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, s
         busy.insert(member->GetGUID());
         return;
     }
+}
+
+bool EdgeCaster(Player* member)
+{
+    uint8 const cls = member->getClass();
+    return IsRaidDpsBot(member) && (cls == CLASS_WARLOCK || cls == CLASS_HUNTER);
+}
+
+float EdgeTurn(LateState const& st, Player* bot, ObjectGuid const& valkyr)
+{
+    std::vector<ObjectGuid> mates;
+    for (auto const& [member, carrier] : st.bucket)
+        if (carrier == valkyr)
+            if (Player* mate = PlayerOf(bot, member); mate && EdgeCaster(mate))
+                mates.push_back(member);
+
+    std::sort(mates.begin(), mates.end());
+    auto const mine = std::find(mates.begin(), mates.end(), bot->GetGUID());
+    if (mates.size() < 2 || mine == mates.end())
+        return 0.0f;
+
+    float const rank = static_cast<float>(mine - mates.begin());
+    return (rank - static_cast<float>(mates.size() - 1) / 2.0f) * EDGE_SPACING_DEG;
 }
 }
 
@@ -258,8 +282,7 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     uint8 const cls = bot->getClass();
     Creature* valkyr = nullptr;
     auto const bucket = st.bucket.find(bot->GetGUID());
-    if (phase == IccLichKingPhaseId::Two && !st.push && IsRaidDpsBot(bot) &&
-        (cls == CLASS_WARLOCK || cls == CLASS_HUNTER) && bucket != st.bucket.end())
+    if (phase == IccLichKingPhaseId::Two && !st.push && EdgeCaster(bot) && bucket != st.bucket.end())
         valkyr = CarrierOf(st, bot, bucket->second);
 
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
@@ -268,7 +291,7 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     if (valkyr && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
     {
         float const deg = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
-        Position const wanted = PointAt(centre, deg, EDGE_CASTER_R);
+        Position const wanted = PointAt(centre, deg + EdgeTurn(st, bot, bucket->second), EDGE_CASTER_R);
         bool const moved = !bs.edgeValid || bs.edgeSpot.GetExactDist2d(wanted) > EDGE_RELATCH;
         bs.edge = true;
         if (moved)

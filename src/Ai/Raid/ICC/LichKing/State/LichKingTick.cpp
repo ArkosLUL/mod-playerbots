@@ -602,7 +602,10 @@ void TickLkLate(PlayerbotAI* botAI)
     UpdateDefileDue(st, bot, phase, now);
     DetectVileCast(st, boss, phase, now);
     if (!inFm)
+    {
         RefreshPlatformDuties(st, botAI, boss, phase, now);
+        UpdateSpread(st, bot, phase);
+    }
 
     if (!IsLkDutyBot(bot))
         return;
