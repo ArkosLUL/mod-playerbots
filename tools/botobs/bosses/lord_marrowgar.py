@@ -79,8 +79,14 @@ What the generic views miss here:
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
   facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
-  waits on one, `none` parked. A tank walks through Coldflame on the way; `--recentre` adds up the
-  main tank's `short` and `held` time inside its pulls.
+  waits on one, `wait` while the main tank stands still for the off-tank, `none` parked. A tank walks
+  through Coldflame on the way; `--recentre` adds up the main tank's `short` and `held` time inside its
+  pulls, and its `wait` time per phase.
+- **The main tank waits for the off-tank** from 2 s before Bone Slice resumes, while he stands within 8 yd
+  of his spot: it stops once the off-tank is over 4 yd off and walks on once it is within 3 yd or parked
+  on its stand. `--slices`
+  names a lone swing's victim's walk and counts the lone swings in Bone Slice's first 4 s that found him
+  within 8 yd of his spot, where that wait applies.
 """
 from __future__ import annotations
 
@@ -148,6 +154,7 @@ WALK = "lm.walk"
 WALK_SHORT_OF = "short"
 WALK_HELD = "held"
 WALK_PARKED = "none"
+WALK_WAIT = "wait"
 WALK_SHORT = (WALK_SHORT_OF, WALK_HELD)
 STILL_YARDS = 0.3
 STILL_GAP_MS = 1000
@@ -352,6 +359,7 @@ def slice_report(trace: Trace) -> dict:
     opens = slice_windows(trace)
     samples = Samples(trace, tanks | {boss})
     stands = holder_spans(trace, STAND, pull_end(trace))
+    walks = holder_spans(trace, WALK, pull_end(trace))
     tank_dead: dict[int, int] = {}
     for death in combat_deaths(trace):
         if death.get("g") in tanks:
@@ -369,12 +377,14 @@ def slice_report(trace: Trace) -> dict:
                 continue
             taken = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in rows if rec.get("d") == victim)
             since = since_resumed(opens, when)
+            walk = value_at(walks[victim], when) if victim in walks else None
+            on_spot = dist2(boss_row[1:3], BOSS_SPOT) <= RECENTRE_LIMIT
             if partner:
                 guid, gap, row = partner
                 report["away"].append((when, victim, taken, guid, gap, aim(trace, row[3]),
-                                       value_at(stands.get(guid, []), when), since))
+                                       value_at(stands.get(guid, []), when), since, walk, on_spot))
             else:
-                report["away"].append((when, victim, taken, None, None, "", "", since))
+                report["away"].append((when, victim, taken, None, None, "", "", since, walk, on_spot))
         elif victim in roster:
             kills = sum(1 for rec in rows if rec.get("ok", 0) > 0)
             report["nontank"][0] += 1
@@ -406,6 +416,7 @@ class Recentre(NamedTuple):
     walks: list[dict[str, int]]
     deaths: int
     stood: int
+    waited: int
 
 
 def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) -> int:
@@ -437,7 +448,7 @@ def recentres(trace: Trace) -> list[Recentre]:
             for here, there in zip(rows, rows[1:]):
                 if (there[0] - here[0] <= STILL_GAP_MS and dist2(here[1:3], there[1:3]) < STILL_YARDS
                         and value_at(stands.get(guid, []), here[0]) == ROUND
-                        and value_at(walked.get(guid, []), here[0]) != WALK_PARKED):
+                        and value_at(walked.get(guid, []), here[0]) not in (WALK_PARKED, WALK_WAIT)):
                     total += there[0] - here[0]
         return total
 
@@ -452,8 +463,9 @@ def recentres(trace: Trace) -> list[Recentre]:
         resume = start + SLICE_DELAY_MS
         during = sum(1 for when in hits if any(low <= when < high for low, high in spans))
         dead = sum(1 for when in died if start <= when < min(stop, start + PHASE_DEATH_SPAN_MS))
+        waited = sum(overlap(spans_of, WALK_WAIT, start, stop) for spans_of in walked.values())
         out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks, dead,
-                            stood(start, min(stop, resume))))
+                            stood(start, min(stop, resume)), waited))
     return out
 
 
@@ -471,13 +483,15 @@ def show_recentre(trace: Trace) -> None:
         return
     late = 0
     print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  {'dead':>4}  pulls")
-    for start, off_start, spans, off_slice, during, walks, dead, still in rows:
+    for start, off_start, spans, off_slice, during, walks, dead, still, waited in rows:
         late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
         pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
                            + (f" held {walk[WALK_HELD] / 1000:.1f}s" if walk[WALK_HELD] else "")
                            for (low, high), walk in zip(spans, walks)) or "none"
         if still:
             pulled += f"; stood {still / 1000:.1f}s"
+        if waited:
+            pulled += f"; waited {waited / 1000:.1f}s"
         at_slice = "-" if off_slice is None else yards(off_slice)
         print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {dead:>4}  {pulled}")
     total = sum(len(row.pulls) for row in rows)
@@ -488,6 +502,10 @@ def show_recentre(trace: Trace) -> None:
     if worst.stood:
         print(f"  main tank stood still on a round walk before Bone Slice resumed: "
               f"{sum(row.stood for row in rows) / 1000:.1f}s, worst {worst.stood / 1000:.1f}s from {clock(worst.start)}")
+    longest = max(rows, key=lambda row: row.waited)
+    if longest.waited:
+        print(f"  main tank waited for the off-tank: {sum(row.waited for row in rows) / 1000:.1f}s, "
+              f"worst {longest.waited / 1000:.1f}s from {clock(longest.start)}")
     if notes(trace, WALK):
         spent = {kind: sum(walk[kind] for row in rows for walk in row.walks) / 1000 for kind in WALK_SHORT}
         print(f"  Coldflame on the pull point: walked short {spent[WALK_SHORT_OF]:.1f}s, "
@@ -727,14 +745,17 @@ def show_slices(trace: Trace) -> None:
     alone = sum(1 for row in away if row[3] is None)
     on_spike = sum(1 for row in away if row[5] == "on a spike")
     standless = sum(1 for row in away if row[3] is not None and row[6] == "none")
-    resumed = sum(1 for row in away if row[3] is not None and row[7] is not None and row[7] < RESUME_SPAN_MS)
+    resumed = [row for row in away if row[3] is not None and row[7] is not None and row[7] < RESUME_SPAN_MS]
+    on_spot = sum(1 for row in resumed if row[9])
     print(f"  {report['near'] + len(away)} swings at a tank: the other tank within {SLICE_RADIUS:g} yd "
           f"{report['near']}, farther {len(away) - alone} (in Bone Slice's first {RESUME_SPAN_MS // 1000} s "
-          f"{resumed}, on a spike {on_spike}, holding no stand {standless}), dead {alone}")
-    for when, victim, taken, guid, gap, aimed, stand, since in away[:AWAY_LIMIT]:
+          f"{len(resumed)}, {on_spot} with him within {RECENTRE_LIMIT:g} yd of his spot; on a spike {on_spike}, "
+          f"holding no stand {standless}), dead {alone}")
+    for when, victim, taken, guid, gap, aimed, stand, since, walk, _ in away[:AWAY_LIMIT]:
         partner = partner_text(trace, guid, gap, aimed, stand)
         after = "" if since is None else f" {since / 1000:+.1f}s"
-        print(f"    {clock(when)}{after}  {trace.name(victim)} took {kilo(taken)}; {partner}")
+        walked = "" if walk is None else f", walk {walk}"
+        print(f"    {clock(when)}{after}  {trace.name(victim)} took {kilo(taken)}{walked}; {partner}")
     if len(away) > AWAY_LIMIT:
         print(f"    ... {len(away) - AWAY_LIMIT} more")
     splashed, splash_kills = report["splash"]

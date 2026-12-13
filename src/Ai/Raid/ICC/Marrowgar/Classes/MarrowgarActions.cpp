@@ -121,6 +121,18 @@ bool IccLmMoveToStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (IccLmTankWaits(botAI))
+    {
+        LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+        if (last.priority == MovementPriority::MOVEMENT_FORCED)
+            return false;
+
+        DropWalk();
+        bot->StopMoving();
+        last.clear();
+        return true;
+    }
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;

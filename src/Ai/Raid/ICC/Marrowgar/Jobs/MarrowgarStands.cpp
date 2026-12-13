@@ -36,6 +36,11 @@ constexpr float ROUND_SIDE = 45.0f * DEG;
 constexpr float ROUND_FLOOR_TOLERANCE = LM_STAND_PARK;
 constexpr float STAND_RELATCH = 2.0f;
 constexpr float STAND_FLOOR_TOLERANCE = 3.0f;
+constexpr int32 TOGETHER_LEAD_MS = 2000;
+constexpr float TANKS_APART = 4.0f;
+constexpr float TANKS_BESIDE = 3.0f;
+static_assert(LM_TANK_STACK_OFFSET + LM_STAND_PARK <= TANKS_BESIDE && TANKS_BESIDE < TANKS_APART,
+              "an off-tank parked beside the main tank ends its wait");
 constexpr float TANK_WALK_STEP = 1.0f;
 constexpr int32 TANK_WALK_TURNS = 4;
 constexpr float TANK_WALK_TURN = static_cast<float>(M_PI) / 2.0f / TANK_WALK_TURNS;
@@ -83,7 +88,55 @@ Position const& AnchorSpot(uint8 slot)
     }
 }
 
+bool IsMainTankStand(StandKind kind)
+{
+    return kind == StandKind::Tank || kind == StandKind::Pull || kind == StandKind::Round;
+}
+
 bool PullFits(LmState const& state, uint32 now) { return UntilMs(state.sliceOpenMs, now) >= RECENTRE_LEAD_MS; }
+
+bool WalkBackTogether(LmState const& state, Creature* boss, uint32 now)
+{
+    return state.sliceArmed && UntilMs(state.sliceOpenMs, now) <= TOGETHER_LEAD_MS &&
+           boss->GetExactDist2d(ICC_LM_BOSS_SPOT) <= RECENTRE_START;
+}
+
+Player* NearestOffTank(LmState const& state, Player* mainTank)
+{
+    Player* nearest = nullptr;
+    ForEachMember(mainTank,
+                  [&](Player* member)
+                  {
+                      if (member == mainTank || !member->IsAlive() || member->HasAura(SPELL_LM_IMPALED))
+                          return;
+
+                      bool const offTank = GET_PLAYERBOT_AI(member)
+                                               ? DutyOf(state, member->GetGUID()) ==
+                                                     static_cast<uint8>(IccLmDuty::OffTank)
+                                               : PlayerbotAI::IsTank(member);
+                      if (offTank &&
+                          (!nearest || mainTank->GetExactDist2d(member) < mainTank->GetExactDist2d(nearest)))
+                          nearest = member;
+                  });
+    return nearest;
+}
+
+bool WaitsForOffTank(LmState const& state, Player* bot, Creature* boss, uint32 now, Stand const& stand)
+{
+    if (stand.parked || !WalkBackTogether(state, boss, now))
+        return false;
+
+    Player* offTank = NearestOffTank(state, bot);
+    if (!offTank)
+        return false;
+
+    auto const beside = state.stands.find(offTank->GetGUID());
+    if (beside != state.stands.end() && beside->second.held && beside->second.kind == StandKind::OffTank &&
+        beside->second.parked)
+        return false;
+
+    return bot->GetExactDist2d(offTank) > (stand.waiting ? TANKS_BESIDE : TANKS_APART);
+}
 
 void StartPull(LmState& state, Player* bot, Position const& from)
 {
@@ -162,10 +215,11 @@ void MainTankSpot(LmState& state, Player* bot, Creature* boss, uint32 now, Stand
     RoundHim(state, bot, boss, kind, raw);
 }
 
-Position OffTankBeside(LmState const& state, Player* mainTank, uint32 now)
+Position OffTankBeside(LmState const& state, Player* mainTank, Creature* boss, uint32 now)
 {
     auto const walk = state.stands.find(mainTank->GetGUID());
-    if (!state.sliceArmed || UntilMs(state.sliceOpenMs, now) <= 0 || walk == state.stands.end() ||
+    if (!state.sliceArmed || UntilMs(state.sliceOpenMs, now) <= 0 || WalkBackTogether(state, boss, now) ||
+        walk == state.stands.end() ||
         !walk->second.held || walk->second.parked || !IsTankStand(walk->second.kind) ||
         !ClearOf(walk->second.spot, state.circles, LM_DODGE_TRIGGER + LM_STAND_PARK))
         return mainTank->GetPosition();
@@ -236,7 +290,7 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
             if (!mainTank || mainTank == bot || index < 0)
                 return false;
 
-            Position const beside = OffTankBeside(state, mainTank, now);
+            Position const beside = OffTankBeside(state, mainTank, boss, now);
             float const across = beside.GetAngle(boss) + static_cast<float>(M_PI) / 2.0f;
             float const side = index % 2 ? -1.0f : 1.0f;
             float const distance = index < 2 ? LM_TANK_STACK_OFFSET : 1.75f * LM_TANK_STACK_OFFSET;
@@ -330,6 +384,7 @@ Stand const* HeldStand(PlayerbotAI* botAI)
 void ReleaseStand(Player* bot, Stand& stand)
 {
     stand.held = false;
+    stand.waiting = false;
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "lm.stand", "none");
 }
@@ -361,6 +416,7 @@ void UpdateStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase 
 
     float const distance = bot->GetExactDist2d(stand.spot);
     stand.parked = stand.parked ? distance <= LM_STAND_UNPARK : distance <= LM_STAND_PARK;
+    stand.waiting = IsMainTankStand(kind) && WaitsForOffTank(state, bot, boss, now, stand);
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "lm.stand", StandName(kind));
@@ -372,6 +428,12 @@ bool IccLmHoldsTankStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
     return stand && IsTankStand(stand->kind);
+}
+
+bool IccLmTankWaits(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && stand->waiting;
 }
 
 bool IccLmHoldsRaidStand(PlayerbotAI* botAI)
@@ -409,6 +471,13 @@ bool GetLmStandWalk(PlayerbotAI* botAI, Position& spot)
         if (tank)
             NoteWalk(bot, "none");
         return false;
+    }
+
+    if (tank && stand->waiting)
+    {
+        NoteWalk(bot, "wait");
+        spot = bot->GetPosition();
+        return bot->isMoving();
     }
 
     std::vector<Position> circles;

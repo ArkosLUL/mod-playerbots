@@ -704,3 +704,82 @@ resumed); the 10 s swing shared in every pull whose main tank parks by then
 and no main tank dead at 0:10; fewer slice shared and slice clear FAILs;
 back on spot, heroism, soaks, wrath, Deterrence and Tricks still as on
 `2ecfc013c`; kills no slower (25N median 3:05, 25H 4:06).
+
+## Round 11 (build `5d8570dba`, decisions 150, 151)
+
+**Read:** reports `w149-lord-marrowgar-25n-job21.md` and `-25h-job22.md` (60
+valid, 30 each); `--guide`, `--slices`, `--recentre`, `--covers` and
+`--brake` on all 60; scratch reads of the main tank's `lm.stand`, `lm.walk`
+and `move` rows in every phase opening on a `round` stand (here and on
+`2ecfc013c`), where each storm ended and where the tanks dodged, and every
+bot under 25% in a storm with its casts from the storm's start.
+
+**Deaths:** 25N Bone Slice 1 (iccn8 B, its main tank alone at 3:02). 25H
+Bone Slice 44 in 11 pulls (icch29 B 9, icch23 B 10, icch13 A 7, icch16 A 5,
+icch2 B 4), Coldflame 10 in 6 (icch16 5), Impaled 7 in 3 (icch13 5), Bone
+Storm 6 in 4 (icch16 3). Wipes: icch13 A at 52%, icch29 B at 17%.
+
+**Stop rules:** not polished (25h `--guide` FAILs, 8/8/10 clean). Not stuck.
+This is the third pick of a Coldflame-held recentre (r3, r4): if `stood`
+still shows it next window, call stuck.
+
+**Previous fix (r10) verdict**, 25N A/B/C, 25H A/B/C: pulls with a lone swing
+in Bone Slice's first 4 s 5/7/3, 4/6/6 → 4/3/1, 3/3/4 (swings 50 → 20); the
+10 s swing lone 12 → 1 (icch26 B, warrior dead at 0:11, off-tank 11.7 yd
+off); slice shared 0/0/1, 1/2/0 → 0/0/0, 2/0/0; slice clear 8 → 8. Worked
+in part. Back on spot 5 → 10 is not r10's: 10 phases opened on a `round`
+stand on `2ecfc013c` too, 5 standing 5-14 s (icch2 and icch13 wiped there).
+
+**Decision 151:** `--covers` shows Aura Mastery dealt and cast in 30 of 60
+25n storms and 41 of 86 25h; no hook.
+
+**Decision 150:** `--guide` personal saves now count the bot's own saves
+(`own_saves`: an untriggered cast on itself of a class save or healthstone)
+from 3 s before the storm to 2 s after it fell low. 13 FAILs → 8 (0/0/0,
+3/4/1); the rest mostly storms that offered nothing (State item 4).
+
+**Picked:** the 25h `round` walk standing still after a storm (State items
+2, 3 and 9; 6 pulls, 4 of them wipes or 10+ dead). 10 phases opened on a
+`round` stand, all 25h (25n none); in 7 (6 pulls) the main tank stood 5.8-9.5
+s before Bone Slice resumed, 51 s; 78 s over every 25h phase (25n worst
+2.9 s). In icch2,
+icch16, icch29, icch23 and icch4 he was 13-27 yd off his spot as it resumed.
+Root cause (bug): a storm ending on the 180 anchor leaves the tanks dodged
+`tight` 8 yd west of him at (−426.0, 2211) (icch2, icch29, icch23, icch20),
+the east side under an earlier cross at (−406.2, 2211). `RoundHim`'s only
+point, 30° round at 13.5 yd, falls at x ≈ −429.7: past the floor's edge
+(x −427) and 3.5 yd from the cross's 135° and 225° rays, whose 8 s heroic
+patches cover it. `TankWalk`'s short point clamps to the tank itself: its
+`move` rows read `there` again and again at (−427.0, 2211.3) in icch23 and
+(−426.9, 2212.0) in icch29 until the patches expire. icch4 1:20 stalls the
+same way with him at (−418, 2232.6) after a dodge north.
+
+**Fix** (Marrowgar only, `RoundHim` in `MarrowgarStands.cpp`): each step
+tries 30°, 60° and 90° (13.5, 15.1 and 18.4 yd, inside his 21.25 yd chase
+hold) and takes the first whose point is within 1 yd of
+`ValidateFloorPoint` and 6 yd clear of Coldflame; else the first on the
+floor; else the old 30° point. Runs at every size and difficulty: a normal
+3 s patch or an on-floor point simply keeps the 30° step. Reader:
+`--recentre` adds `stood`, a main tank on a `round` stand, walk not `none`,
+moving under 0.3 yd between samples up to 1 s apart, until Bone Slice
+resumes; `--guide` personal saves count unoffered own saves. Tests for both.
+
+Not fixed: icch13's overshoot (one pull); item 1's walk back (question);
+the personal save prediction near his charges (item 4); stack inside, frost
+aura and Deterrence (2-3 pulls each).
+
+**Shared code touched:** none.
+
+**Review:** icch29's tanks also dropped off the floor's west edge at 3:01
+(State item 9); the 60° and 90° steps head in from that edge, the 30° one
+still runs along it. A 60° or 90° step leads the off-tank 14-22 yd ahead of
+the main tank (30°: 7 yd), so a round walk still taking one as Bone Slice
+resumes can leave the main tank alone; and from 11.5 yd a 90° step dips to
+9.8 yd of him, so he may back off.
+
+**Next window should show:** `--recentre` `stood` with no 25h phase at 5 s
+or more (7 phases in 6 pulls, 51 s on `5d8570dba`) and 25n no worse
+than 2.9 s; back on spot under 10 and slice clear under 8 FAILs, no 25h wipe
+from a stalled round walk; lone swings in Bone Slice's first 4 s at most 20;
+personal saves at most 8; heroism, soaks, covers, wrath and Tricks as on
+`5d8570dba`; kills no slower (25N median 3:06, 25H 4:16).

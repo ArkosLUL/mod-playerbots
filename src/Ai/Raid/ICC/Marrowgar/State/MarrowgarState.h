@@ -38,6 +38,7 @@ struct Stand
     Position boss;
     bool held = false;
     bool parked = false;
+    bool waiting = false;
 };
 
 struct Head
