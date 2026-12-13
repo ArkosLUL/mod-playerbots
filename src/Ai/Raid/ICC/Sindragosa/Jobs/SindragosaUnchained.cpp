@@ -28,7 +28,6 @@ namespace IccSindragosa
 namespace
 {
 constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
-constexpr float BACKLASH_KEEP = 23.0f;
 constexpr float UNCHAINED_RAID_KEEP = 24.0f;
 constexpr float UNCHAINED_CARRIER_APART = 25.0f;
 constexpr float UNCHAINED_HER_KEEP = 28.0f;
@@ -190,6 +189,7 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
 void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members)
 {
     st.nonCarriers.clear();
+    st.unstable.clear();
     for (Player* member : members)
         if (!CarriesUnchained(member))
             st.nonCarriers.push_back(member->GetPosition());
@@ -200,6 +200,10 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         st.unchainedNear.clear();
         return;
     }
+
+    for (Player* member : members)
+        if (member->IsAlive() && !IsTombed(member) && member->HasAura(SPELL_SG_INSTABILITY))
+            st.unstable.push_back(member->GetGUID());
 
     std::vector<Player*> healers;
     std::vector<Player*> others;
@@ -336,6 +340,17 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
         value += " hold";
 
     NoteDerived(bot, "sg.unchained", value);
+}
+
+std::vector<Position> BacklashHazards(SgState const& st, Player* bot)
+{
+    std::vector<Position> hazards;
+    for (ObjectGuid const& guid : st.unstable)
+        if (guid != bot->GetGUID())
+            if (Player* member = PlayerOf(bot, guid))
+                hazards.push_back(member->GetPosition());
+
+    return hazards;
 }
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI)

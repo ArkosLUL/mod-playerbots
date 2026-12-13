@@ -62,6 +62,7 @@ enum class IccSindragosaPhaseId : uint8
 constexpr float GATE_RANGE = 120.0f;
 constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
+constexpr float BACKLASH_KEEP = 23.0f;
 constexpr uint32 SWAP_WALK_MS = 12000;
 
 struct Polar

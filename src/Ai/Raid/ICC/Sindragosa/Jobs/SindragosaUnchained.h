@@ -18,6 +18,7 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
 void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss);
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot);
 void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot);
+std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);
 }

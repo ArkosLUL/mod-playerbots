@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "ICCSeams.h"
 #include "SindragosaState.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -177,6 +178,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
     if (IsTombed(bot) || (bs && bs->unchainedHeld))
     {
         NoteDerived(bot, "sg.target", IsTombed(bot) ? "tombed" : "held");
+        return nullptr;
+    }
+
+    if (IsRaidOpenerHeld(botAI, ICC_OPENER, boss))
+    {
+        NoteDerived(bot, "sg.target", "opener");
         return nullptr;
     }
 
