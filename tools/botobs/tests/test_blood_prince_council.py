@@ -143,6 +143,8 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(19500, SHIV, "bpc.hits", "none"),
         note(30000, SHIV, "bpc.dodge", "melee"),
         note(31000, SHIV, "bpc.dodge", "none"),
+        note(45200, ARCANE, "bpc.detour", "around"),
+        note(45250, ARCANE, "bpc.detour", "none"),
         # Volley juggles the first bomb, then the second; Arcane takes the first once Volley moves on.
         note(20000, VOLLEY, "bpc.bomb", str(BOMB_A)),
         note(22000, VOLLEY, "bpc.bomb", str(BOMB_B)),
@@ -355,15 +357,17 @@ class Spread(unittest.TestCase):
         self.assertEqual((rows[SHIV]["nodes"], rows[SHIV]["moves"], rows[SHIV]["released"]), (1, 0, 1))
         self.assertEqual(dict(rows[SHIV]["dodges"]), {"melee": 1})
         self.assertEqual(dict(rows[SHIV]["hits"]), {"1": 1})
+        self.assertEqual(dict(rows[ARCANE]["detours"]), {"around": 1})
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_spread, load(pull())), (
             "SPREAD\n"
-            "  per bot: nodes held, node-to-node moves, releases, vortex dodges, scatter windows as hits:count\n"
+            "  per bot: nodes held, node-to-node moves, releases, vortex dodges, walks around a vortex,"
+            " scatter windows as hits:count\n"
             "\n"
-            "    Arcane  nodes 2  moves 1  released 0  dodges -  hits -\n"
-            "    Mend  nodes 1  moves 0  released 0  dodges -  hits -\n"
-            "    Shiv  nodes 1  moves 0  released 1  dodges melee 1  hits 1:1\n"))
+            "    Arcane  nodes 2  moves 1  released 0  dodges -  detours around 1  hits -\n"
+            "    Mend  nodes 1  moves 0  released 0  dodges -  detours -  hits -\n"
+            "    Shiv  nodes 1  moves 0  released 1  dodges melee 1  detours -  hits 1:1\n"))
 
 
 def scatter_pull() -> list[dict]:
@@ -1050,7 +1054,7 @@ def guide_pull(diff: int = 3) -> list[dict]:
         aura(93000, MEND, MEND, 31821),
         guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4630, 2750)),
         hit(94500, INFERNO, MEND, 72791, 12000),
-        hit(94500, INFERNO, SHIV, 72791, 13000),
+        hit(94500, INFERNO, SHIV, 72791, 16000),
         aura(99000, MEND, MEND, 31821, removed=True),
         guide_frame(110000, keleseth=SHIV),
     ]
@@ -1086,9 +1090,9 @@ class Guide(unittest.TestCase):
             "    sparks dispels   pass  median 0.8 s on a member (3 carriers)  [median <= 2 s]\n"
             "    inferno away     pass  1 of 1 (100%) victims that moved went away from the ball"
             "  [>= 75% of movers]\n"
-            "    aura mastery     pass  1 of 1 phases with an explosion; 1 of 1 (100%) explosions"
-            "  [every phase with an explosion]\n"
-            "    inferno soak     pass  13.0k per member hit against a plain ball's 10.0k (1.3x)"
+            "    aura mastery     pass  1 of 1 phases with a stacked explosion; 1 of 1 (100%) of those"
+            "  [every phase with a stacked explosion]\n"
+            "    inferno soak     pass  16.0k per member hit against a plain ball's 10.0k (1.6x)"
             "  [<= 2x a plain ball]\n"
             "    heroism          pass  first at 0:46.500 with keleseth empowered  [keleseth empowered]\n"
             "    shadow prison    FAIL  deaths 1, peak 4 stacks, bpc.prison buttons 1  [no death to it]\n"))
@@ -1107,15 +1111,32 @@ class Guide(unittest.TestCase):
         records.append(guide_frame(94000, ball(INFERNO, 4610.0, MEND), placed(MEND, 4612, 2750)))
         self.assertIn("inferno away     FAIL  0 of 1 (0%)", printed(bpc.show_guide, load(records)))
 
+    def test_a_victim_walking_back_once_the_ball_left_it_still_went_away(self):
+        records = sorted(guide_pull() + [
+            guide_frame(95000, ball(INFERNO, 4615.0, SHIV), placed(MEND, 4630, 2750)),
+            guide_frame(97000, ball(INFERNO, 4620.0, SHIV), placed(MEND, 4605, 2750)),
+        ], key=lambda rec: rec.get("t", -1))
+        self.assertIn("inferno away     pass  1 of 1 (100%)", printed(bpc.show_guide, load(records)))
+
     def test_a_ball_landing_after_the_swap_counts_toward_its_own_phase(self):
         late = CREATURE | 913
         records = sorted(guide_pull() + [
             {"t": 1, "e": "unit", "g": late, "en": 38451, "n": "Ball of Inferno Flame"},
             guide_frame(95000, ball(late, 4600.0, MEND)),
             note(105000, BULWARK, "bpc.phase", "valanar"),
-            hit(106000, late, MEND, 72791, 12000),
+            hit(106000, late, MEND, 72791, 20000),
         ], key=lambda rec: rec.get("t", -1))
-        self.assertIn("aura mastery     pass  1 of 1 phases with an explosion; 1 of 2 (50%) explosions",
+        self.assertIn("aura mastery     pass  1 of 1 phases with a stacked explosion; 1 of 2 (50%) of those",
+                      printed(bpc.show_guide, load(records)))
+
+    def test_a_ball_soaked_to_its_plain_flames_needs_no_aura_mastery(self):
+        records = [rec for rec in guide_pull() if not (rec.get("s") == INFERNO and rec.get("d") == SHIV)]
+        self.assertIn("aura mastery     n/a   no Inferno ball went off with stacks (1 soaked to none)",
+                      printed(bpc.show_guide, load(records)))
+
+    def test_a_stacked_ball_without_aura_mastery_fails(self):
+        records = [rec for rec in guide_pull() if rec.get("sp") != 31821]
+        self.assertIn("aura mastery     FAIL  0 of 1 phases with a stacked explosion",
                       printed(bpc.show_guide, load(records)))
 
     def test_guide_stays_out_of_the_summary(self):

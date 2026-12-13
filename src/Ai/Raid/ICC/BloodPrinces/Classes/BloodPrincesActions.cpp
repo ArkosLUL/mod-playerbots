@@ -316,6 +316,10 @@ bool IccBpcStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    Position waypoint;
+    if (FindBpcVortexDetour(botAI, spot, waypoint))
+        spot = waypoint;
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;

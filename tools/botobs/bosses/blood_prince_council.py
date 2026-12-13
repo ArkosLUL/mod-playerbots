@@ -59,6 +59,10 @@ What the generic views miss here:
   cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee` (to a spot in melee
   range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
   range of a prince within 12.5 yd plus melee range of a vortex walking to a clear spot in range.
+  `bpc.detour` is a stand walk whose straight line cuts deeper into a Shock Vortex's 14.25 yd than
+  either end: `around` (via a point 15.75 or 19.25 yd off that vortex), `hop` (no such point clears
+  both legs, so to the one opening the line to the stand most, past every other vortex), `blocked` (no
+  point clear, on the floor and in sight, so it walks straight), `none`. `--spread` counts both per bot.
   `--scatter` reads each Empowered Shock Vortex landing 0.3 s early: the bots with `bpc.hits` written,
   those sharing their `bpc.slot` with another member, and the stage nodes (43 on) runners took.
 - **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more and no
@@ -151,8 +155,10 @@ What the generic views miss here:
   the value, the threshold in brackets. It reads damage, auras, casts and snapshots, so it measures a
   build that predates a tactic too. Neighbour knockbacks are the Empowered Shock Vortex hits a player
   passes on; Divine Guardian and Aura Mastery count when up on anyone as the vortex lands or the
-  Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
-  last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
+  Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in, and Aura Mastery
+  only for a ball that went off with stacks (its largest raw Flames hit over the plain base plus half a
+  stack; a soaked one hits for the base); `inferno away` reads the victim's step from the ball's first
+  sample to the one where it chases somebody else, else its last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
   tank, Keleseth also on his stand-in (the guide's warlock, a 25H job); `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
   owner holds (Valanar's when it holds both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
@@ -254,6 +260,8 @@ STAGE_FIRST_NODE = 43
 SHOCK_VORTEX = 72037
 SHOCK_VORTEX_HITS = frozenset({71944, 72812, 72813, 72814})
 FLAMES = frozenset({71393, 72789, 72790, 72791})
+FLAMES_BASE = {0: 7500, 1: 10000, 2: 10000, 3: 12000}
+INFERNO_STACK = {0: 3520, 1: 3200, 2: 5280, 3: 4800}
 SPARKS = frozenset({71807, 72796, 72797, 72798})
 EXTERNAL_AURAS = frozenset({33206, 47788, 6940})
 LUSTS = frozenset({32182, 2825})
@@ -497,9 +505,10 @@ def show_swings(trace: Trace) -> None:
 
 
 def spread_rows(trace: Trace) -> list[dict]:
-    """Per bot: `nodes` (distinct nodes held), `moves` (node to another node), `released` (back to 0)
-    and `dodges` (bpc.dodge spans other than none, by value)."""
+    """Per bot: `nodes` (distinct nodes held), `moves` (node to another node), `released` (back to 0),
+    `dodges` (bpc.dodge spans other than none, by value) and `detours` (bpc.detour, the same)."""
     dodges = value_counts(trace, "bpc.dodge")
+    detours = value_counts(trace, "bpc.detour")
     rows = {}
     for guid, spans in holder_spans(trace, "bpc.slot", icc.pull_end(trace)).items():
         nodes = {value for value, _, _ in spans if value != "0"}
@@ -514,11 +523,12 @@ def spread_rows(trace: Trace) -> list[dict]:
             last = value
         rows[guid] = {"guid": guid, "nodes": len(nodes), "moves": moves, "released": released}
     hits = value_counts(trace, "bpc.hits")
-    for guid in set(dodges) | set(hits):
+    for guid in set(dodges) | set(hits) | set(detours):
         rows.setdefault(guid, {"guid": guid, "nodes": 0, "moves": 0, "released": 0})
     for guid, row in rows.items():
         counts = dodges.get(guid, collections.Counter())
         row["dodges"] = collections.Counter({key: n for key, n in counts.items() if key != "none"})
+        row["detours"] = collections.Counter({key: n for key, n in detours.get(guid, {}).items() if key != "none"})
         row["hits"] = collections.Counter({key: n for key, n in hits.get(guid, {}).items() if key != "none"})
     return sorted(rows.values(), key=lambda row: trace.name(row["guid"]))
 
@@ -530,11 +540,13 @@ def show_spread(trace: Trace) -> None:
     if not rows:
         print("  bpc.slot and bpc.dodge never written")
         return
-    print("  per bot: nodes held, node-to-node moves, releases, vortex dodges, scatter windows as hits:count\n")
+    print("  per bot: nodes held, node-to-node moves, releases, vortex dodges, walks around a vortex,"
+          " scatter windows as hits:count\n")
     for row in rows:
         hits = ", ".join(f"{key}:{row['hits'][key]}" for key in sorted(row["hits"])) or "-"
         print(f"    {trace.name(row['guid'])}  nodes {row['nodes']}  moves {row['moves']}"
-              f"  released {row['released']}  dodges {counted(row['dodges'])}  hits {hits}")
+              f"  released {row['released']}  dodges {counted(row['dodges'])}"
+              f"  detours {counted(row['detours'])}  hits {hits}")
 
 
 def span_value(spans: dict, guid: int, when: int) -> str | None:
@@ -1864,7 +1876,8 @@ def guide_inferno_away(trace: Trace):
         start = next((sample for sample in samples if sample[3]), None)
         if start is None:
             continue
-        before, after = at(trace, start[3], start[0]), at(trace, start[3], samples[-1][0])
+        stop = next((sample for sample in samples if sample[3] and sample[3] != start[3]), samples[-1])
+        before, after = at(trace, start[3], start[0]), at(trace, start[3], stop[0])
         if not before or not after:
             continue
         step = (after[0] - before[0], after[1] - before[1])
@@ -1880,17 +1893,34 @@ def guide_inferno_away(trace: Trace):
     return away >= GUIDE_AWAY_SHARE * moved, f"{share(away, moved)} victims that moved went away from the ball"
 
 
+def stacked_explosions(trace: Trace) -> dict[int, int]:
+    """Per Ball of Inferno Flame that went off with stacks: the ms of its Flames. A ball soaked down to
+    none hits for the plain Flames base, so its largest raw hit stays under base plus half a stack."""
+    diff = trace.header.get("diff")
+    line = FLAMES_BASE.get(diff, 0) + INFERNO_STACK.get(diff, 0) / 2
+    explosions = inferno_explosions(trace)
+    roster = roster_guids(trace)
+    largest: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in FLAMES and rec.get("s") in explosions and rec.get("d") in roster:
+            largest[rec["s"]] = max(largest[rec["s"]], rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0))
+    return {ball: when for ball, when in explosions.items() if largest[ball] > line}
+
+
 def guide_aura_mastery(trace: Trace):
     explosions = inferno_explosions(trace)
     if not explosions:
         return None, "no Ball of Inferno Flame went off"
+    stacked = stacked_explosions(trace)
+    if not stacked:
+        return None, f"no Inferno ball went off with stacks ({len(explosions)} soaked to none)"
     mastery = aura_spans(trace, frozenset({AURA_MASTERY}))
-    phase = {ball: phase_at(trace, first_seen(trace, [ball]) or when)[1] for ball, when in explosions.items()}
+    phase = {ball: phase_at(trace, first_seen(trace, [ball]) or when)[1] for ball, when in stacked.items()}
     phases = set(phase.values())
-    covered = {phase[ball] for ball, when in explosions.items() if anyone_under(mastery, when)}
-    hits = sum(anyone_under(mastery, when) for when in explosions.values())
+    covered = {phase[ball] for ball, when in stacked.items() if anyone_under(mastery, when)}
+    hits = sum(anyone_under(mastery, when) for when in stacked.values())
     return (len(covered) == len(phases),
-            f"{len(covered)} of {len(phases)} phases with an explosion; {share(hits, len(explosions))} explosions")
+            f"{len(covered)} of {len(phases)} phases with a stacked explosion; {share(hits, len(stacked))} of those")
 
 
 def guide_inferno_soak(trace: Trace):
@@ -2109,7 +2139,7 @@ GUIDE = (
     ("lance externals", f">= {GUIDE_COVER_SHARE:.0%} of those lances", guide_externals),
     ("sparks dispels", f"median <= {GUIDE_SPARKS_S:.0f} s", guide_sparks),
     ("inferno away", f">= {GUIDE_AWAY_SHARE:.0%} of movers", guide_inferno_away),
-    ("aura mastery", "every phase with an explosion", guide_aura_mastery),
+    ("aura mastery", "every phase with a stacked explosion", guide_aura_mastery),
     ("inferno soak", f"<= {GUIDE_SOAK_RATIO:.0f}x a plain ball", guide_inferno_soak),
     ("heroism", "keleseth empowered", guide_heroism),
     ("shadow prison", "no death to it", guide_prison),
