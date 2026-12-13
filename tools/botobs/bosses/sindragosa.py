@@ -37,7 +37,8 @@ What the generic views miss here:
 - **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
   spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
   and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
-  the air within a ranged bot's 30 yd.
+  the air within a ranged bot's 30 yd, `opener` a DPS bot kept off her while the ICC opener
+  holds it.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -46,7 +47,8 @@ What the generic views miss here:
   broken. `sg.hide` is `bomb <tomb>` behind a tomb from a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
-  `drag`; `wait` while its walk would cut through a beacon's splash, `hold` while the holder stands
+  `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
+  the Backlash of a bot holding Instability, `hold` while the holder stands
   still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
   grid), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the drakes'
   `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
@@ -108,7 +110,8 @@ COLD_LAND_SLACK_MS = 1000
 INSTABILITY_MS = 5000
 DROP_SLACK_MS = 50
 REPICK_MS = 6000
-SOURCE_NAMES = {"air": "in the air", "re-picked": "walking to a re-picked node", "node": "at its node",
+SOURCE_NAMES = {"stage walk": "in the air, on a bot walking to the stage", "air": "in the air",
+                "re-picked": "walking to a re-picked node", "node": "at its node",
                 "no node": "without a node", "unknown": "unmatched"}
 IN_FLIGHT_MS = 500
 MERGE_GAP_MS = 500
@@ -549,11 +552,13 @@ def backlash_sources(trace: Trace, rows: list[dict]) -> collections.Counter:
     air = phase_windows(trace, "air")
     drops = sorted((rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and rec.get("r"))
     rules = spans_of(trace, "sg.unchained")
+    stands = spans_of(trace, "sg.stand")
     out: collections.Counter = collections.Counter()
     for rec in splash_hits(trace, rows):
         when = rec["t"]
         if inside(air, when):
-            out["air"] += 1
+            walking = any(value == "stage" and start <= when < stop for value, start, stop in stands.get(rec["d"], []))
+            out["stage walk" if walking else "air"] += 1
             continue
         near = [(abs(at - when), guid) for at, guid in drops if abs(at - when) <= DROP_SLACK_MS]
         if not near:
@@ -1120,6 +1125,19 @@ def guide_opening(trace: Trace) -> GuideLine:
     return GuideLine("opening", "no tank ever held her", FAIL if boss else NONE, rule)
 
 
+def guide_first_swing(trace: Trace) -> GuideLine:
+    rule = "her first melee swing on a player after the pull lands on a tank"
+    boss = boss_guid(trace)
+    roster = roster_guids(trace)
+    first = min((rec for rec in trace.of("dmg")
+                 if boss and rec.get("s") == boss and not rec.get("sp") and rec.get("d") in roster and rec["t"] >= 0),
+                key=lambda rec: rec["t"], default=None)
+    if first is None:
+        return GuideLine("first swing", "no swing", NONE, rule)
+    return GuideLine("first swing", f"{trace.name(first['d'])} at {clock(first['t'])}",
+                     verdict(trace.roles.get(first["d"]) == "tank"), rule)
+
+
 def guide_fly_in(trace: Trace) -> GuideLine:
     rule = (f"each tank carries a HoT or shield from her fly-in into the pull: a tick or absorb of "
             f"{', '.join(sorted(FLY_IN_SPELLS))} in its first {FLY_IN_TICK_MS / 1000:g} s, none cast on it since")
@@ -1495,9 +1513,9 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_fly_in, guide_opening_button, guide_flank, guide_cold_step, guide_cold_drift,
-         guide_cold_hits, guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_unchained_ground,
-         guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers,
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_opening_button, guide_flank, guide_cold_step,
+         guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset, guide_chilled_last,
+         guide_unchained_ground, guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers,
          guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation, guide_spare_tombs,
          guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,

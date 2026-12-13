@@ -300,3 +300,79 @@ Asphyxiation deaths 6.5 to 8.5 a pull. Hide spots from the tomb hold:
 with at most 17 left at a node (107 from casts in flight), but `backlash`
 still fails 10/10 in A, B and C on air and re-pick hits. The `unchained
 last` grace holds (0/20).
+
+## Round 6 (build 852104884, first window)
+
+**Read:** `w150-sindragosa-25n-job7.md`, `w150-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition, and the new lines as a
+baseline; `--unchained` on the 30 25H traces; air tomb snapshot health at the
+3rd blast and the release, prisoners' release delay and ticks over the 25N
+air phases; last-phase beacons dead before their tomb; 25H tank deaths in the
+first 15 s (`postmortem --death`, `631_178`) and the 25N C opening wipe
+(`631_263`).
+
+**Deaths** (25N / 25H): Frost Aura 355/295, her melee 180/230, Asphyxiation
+169/87, Cleave 95/80, Frost Breath 85/137, Ice Tomb 29/27, Chilled 28/50,
+Tail Smash 4/14; 25N Blistering Cold 12; 25H Backlash 11, Frost Bomb 5. A
+pull: 25N Frost Aura 11.8, her melee 6.0, Asphyxiation 5.6 (8.5); 25H Frost
+Aura 9.8, her melee 7.7 (9.6), Frost Breath 4.6.
+
+**Stuck, nothing picked:** `asphyxiation` (r3, r4, r5) still fails 56 of 59
+and `backlash` (r3, r4, r5) 17 of 30 25H, so both are stuck and no failure is
+picked, as in Putricide's and Rotface's stuck rounds. The round builds only
+the user's decisions 171 and 172 and the reader lines that judge them.
+
+**Failures and causes** (not picked)
+
+- Air tombs: 25N tombs stand at median 60% at the 3rd blast and 37% at the
+  release (46% on 5d8570dba), 25H 58% (62%); prisoners are freed 9.1 s (25N)
+  and 7.2 s (25H) after the release, median 10 and 8 ticks, unchanged. The
+  4th marker is live 0.5 s after the 3rd blast, so the 4th bomb's hides are
+  known then, about 6 s before the release.
+- 25H Backlash, 98 non-carrier hits: 54 at a node (17 on 5d8570dba), 38 in
+  the air (A 22, B 0, C 16), 6 from a re-picked node.
+- 25H opening: in 6 pulls a tank died at 0:01-0:15 to two of her swings,
+  33.6k and 25.4k, before any heal landed (`631_178`: a 59k warrior, its own
+  Shield Wall held by the tank defensive hold at 40.57%); the other early tank
+  deaths come at 0:40-0:47, after the first Cold.
+- `631_263` (25N C) wiped at 98%: her first swings went to melee and healers,
+  and no tank held her until 0:34.7, though the holder's taunt went out at
+  0:00.05.
+- Last-phase beacons: 37 of 91 died before their tomb landed (A 15/35, B
+  11/21, C 11/35).
+
+**Fix** (decisions 171, 172)
+
+- `SindragosaWalks.cpp` `UpdateKeptTombs` (`RefreshDuties`): once three of an
+  air phase's markers have blasted and one is live, keeps
+  (`SgState::keptTombs`, `sg.tombkeep`) the air tombs with a hide from it,
+  prisoners out of danger first, then others, healers, tanks, then the
+  healthiest; half the air tombs, at least two. `UpdateBombHide` re-picks a
+  hide among the kept. `SindragosaTargets.cpp` `AirBreakable`: an unkept air
+  tomb is no longer held, and ranged break it in sight unless a bot hides
+  behind it from the live bomb.
+- `SindragosaSupport.cpp` `GetSgFlyInShieldTarget`, a pre-pull node: through
+  her fly-in, healer bots put Power Word: Shield, Renew, Rejuvenation,
+  Lifebloom or Riptide on each tank in reach and sight, the holder first; a
+  paladin's Sacred Shield on the first only.
+- `SindragosaTanks.cpp`: the first 10 s of the pull on the ground are a tank
+  button window for the holder and her victim, physical buttons only; a human
+  tank is called the same.
+- Reader: `--air` kept tombs, hides and spares; `--guide` `fly-in hots`,
+  `opening button`, `spare tombs`; tests.
+
+**Shared code:** none changed.
+
+**Next window should show:** `spare tombs` passing, most spares broken by
+the release, prisoners freed sooner with fewer ticks, 25N Asphyxiation deaths
+under 5.6 a pull; `fly-in hots` and `opening button` passing; fewer 25H tank
+deaths in the first 15 s and `melee flank` under 26 of 30.
+
+**Verdict on r5:** the heroic air hold cut 25H air Backlash 308 to 38 (B 0)
+and the nearest re-pick cut re-pick hits 160 to 6, both on aim, but `backlash`
+still fails 17 of 30 (A 6, B 5, C 6) on node and A and C air hits. The wear
+line lowered held tombs at the release (25N 46% to 37%, 25H 62% to 58%) and
+25N Asphyxiation deaths fell 8.5 to 5.6 a pull, but ticks per prisoner held
+at 10 and 8 and `asphyxiation` still fails in A, B and C. The beacon-first
+heal failed: beacons dead before their tomb 44% to 41%, `buffet peak` 11/20
+to 17/27. `tomb pace` now passes 5 of 17.

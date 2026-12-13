@@ -707,9 +707,13 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
 
     auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
     bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();
-    bool const standYields = stand != StandKind::None && !hazards.empty() &&
-                             (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
-                              !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+    std::vector<Position> const unstable =
+        live && stand == StandKind::Stage ? BacklashHazards(st, bot) : std::vector<Position>();
+    bool const beaconYields = !hazards.empty() &&
+                              (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
+                               !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+    bool const standYields = stand != StandKind::None &&
+                             (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standSpot, BACKLASH_KEEP));
     bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
     if (bs.cold)

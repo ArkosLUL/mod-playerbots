@@ -520,6 +520,12 @@ class Unchained(unittest.TestCase):
         sources = sg.backlash_sources(load(records), sg.unchained_rows(load(records)))
         self.assertEqual(sources, {"re-picked": 2, "unknown": 1, "air": 1})
 
+    def test_an_air_hit_on_a_bot_walking_to_the_stage_is_split_out(self):
+        records = boss_pull() + [note(51000, ARCANE, "sg.stand", "stage"), note(55000, ARCANE, "sg.stand", "none"),
+                                 dmg(52000, ARCANE, 71046), dmg(56000, ARCANE, 71046)]
+        sources = sg.backlash_sources(load(records), sg.unchained_rows(load(records)))
+        self.assertEqual(sources, {"stage walk": 1, "air": 1, "node": 1})
+
 
 class Chilled(unittest.TestCase):
     def test_section(self):
@@ -630,6 +636,7 @@ class Guide(unittest.TestCase):
         self.assertEqual(printed(sg.show_guide, load(guide_pull())), (
             "GUIDE\n"
             "  opening         PASS  Bulwark at 0:02.000  [a tank is her victim within 3 s of the pull]\n"
+            "  first swing     n/a   no swing  [her first melee swing on a player after the pull lands on a tank]\n"
             "  fly-in hots     FAIL  0 of 2 tank(s)  [each tank carries a HoT or shield from her fly-in into the pull: "
             "a tick or absorb of Lifebloom, Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield in its first "
             "3.5 s, none cast on it since]\n"
@@ -712,6 +719,16 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [dmg(1500, BULWARK, 0), cast(4000, BULWARK, 871)]
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening button")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tank(s)"))
+
+    def test_her_first_swing_on_a_tank_passes(self):
+        records = guide_pull() + [dmg(-500, SHIV, 0), dmg(1500, BULWARK, 0), dmg(2500, SHIV, 0)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "first swing")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "Bulwark at 0:01.500"))
+
+    def test_her_first_swing_on_a_melee_bot_fails(self):
+        records = guide_pull() + [dmg(2500, BULWARK, 0), dmg(130, SHIV, 0)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "first swing")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "Shiv at 0:00.130"))
 
     def test_a_spare_tomb_nobody_fired_on_fails(self):
         line = next(line for line in sg.guide_lines(load(kept_pull())) if line.tactic == "spare tombs")
