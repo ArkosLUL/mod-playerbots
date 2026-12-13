@@ -131,7 +131,8 @@ treant pulled at 0:15. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of
   main tank; short at a landing (iccn19). Reader `--firstbite`. Works.
 - r20, decision 224: first-vampire brake at 85%, release 80%. Pending.
 - r20: `icc bql opening burst hold`, Killing Spree too. Pending.
-- r20: victim ring the mirror's distance plus 1 yd. Pending.
+- r20: victim ring the mirror's distance plus 1 yd. Pending; finds no via
+  for iccn19's walks (review replay).
 - r20: nodes dealt for a shadow-clear walk; a stand walk a shadow blocks
   stops, tanks excepted. Pending.
 - r20 reader: `--loops`; `--firstbite` bursts.
@@ -270,7 +271,8 @@ without a player; no shared code touched):
 - `AssignSlots`, `AssignAirSlots` (`WalkOpen`): a node whose straight walk
   crosses no shadow's 4.5 yd goes before a nearer one (air: after the
   Tremor reach); a held node whose walk a shadow cuts is traded for such a
-  free node, frozen or not, else kept.
+  node no other bot holds as ground or air node (review: a replay put half
+  the trades on a held node), frozen or not, else kept.
 - Reader: `--loops` (runs of 5 or more stand and dodge turns, each within
   0.7 s, with `bql.detour`; bot-seconds by value); `--firstbite` lists
   Bladestorm and Killing Spree; docstring brake 85/80; tests.
@@ -280,8 +282,10 @@ pulls, 25N mean 74 s, 25H 50 s here); `--firstbite` no Bladestorm or
 Killing Spree before the bite; `--targets` more `brake` from 8 s with her
 25N health at 15 s and 60 s within noise of A 98.5% and 85.7%; `--guide`
 first vampire PASS but a planned ranged's walk (57 of 60 here); `--landings`
-no link off the mirror tank (2 in iccn19); her 25N 5:00 health lower; 25N 8
-of 10 clean per design, 25H 8 kills of 10.
+no link off the mirror tank (2 in iccn19; review replay of iccn19's walks: the
+ring left no via within 8 yd extra until 6 yd from the main tank, so they still
+walk straight, and a clean landing proves nothing); her 25N 5:00 health
+lower; 25N 8 of 10 clean per design, 25H 8 kills of 10.
 
 **Previous verdict** (r19, per composition): the hunter's hold from its
 35079's end: held to the bite in A, B, C wherever the transfer ended first;

@@ -1330,9 +1330,6 @@ def show_spread(trace: Trace) -> None:
 
 
 def loop_rows(trace: Trace) -> list[dict]:
-    """Each run of a bot's stand and dodge walks taking turns, each within LOOP_GAP_MS of the last, with
-    LOOP_TURNS turns or more: the bot, its first and last walk, the turns, and its bql.detour value at the
-    first."""
     detours = holder_spans(trace, "bql.detour", icc.pull_end(trace))
     walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in trace.of("move"):

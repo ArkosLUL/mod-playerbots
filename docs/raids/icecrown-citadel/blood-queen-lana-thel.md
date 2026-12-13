@@ -218,7 +218,7 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   (hunters 40, held to 37.5 and 42), a 30 yd spell reaching 38.7 yd (hunters 43.7) past her 7.2
   combat reach. While she walks or flies held nodes stay put. A node whose straight walk crosses no
   shadow's 4.5 yd goes before a nearer one (air nodes after the Tremor reach), and a held node whose
-  walk a shadow cuts is traded for a clear one if one is free, while she walks or flies too. From
+  walk a shadow cuts is traded for a clear one nobody holds, if any, while she walks or flies too. From
   her walk to the centre until 3 s after the Whirl ends, when its last bolts have landed, every bot but
   the main tank without a ground node takes the nearest free node: let go at the channel's end
   (`0f8518b8e`), melee walking in took nine in ten of each Whirl's splashes; Tremor Totem bends these

@@ -124,11 +124,13 @@ Position const* TremorSpotOf(BqlState const& st, Player* member)
     return node ? &NodeSpot(node) : nullptr;
 }
 
-bool OthersTremorNode(BqlState const& st, uint8 node, Player* member)
+bool OthersHold(RaidObs::ObsGuidMap<uint8> const& map, uint8 node, Player* member)
 {
-    return std::any_of(st.tremor.begin(), st.tremor.end(), [&](auto const& entry)
+    return std::any_of(map.begin(), map.end(), [&](auto const& entry)
                        { return entry.second == node && entry.first != member->GetGUID(); });
 }
+
+bool OthersTremorNode(BqlState const& st, uint8 node, Player* member) { return OthersHold(st.tremor, node, member); }
 
 uint8 PickTremorNode(BqlState const& st, Player* shaman, std::vector<Position> const& spots, bool const* used, uint8 own)
 {
@@ -392,6 +394,9 @@ void AssignSlots(BqlState& st, Player* bot, std::vector<Player*> const& members,
             if (used[node] || !GroundNodeUsable(st, node) || !takes(NodeSpot(node)) || OthersTremorNode(st, node, member))
                 continue;
 
+            if (holdable && (OthersHold(st.slot, node, member) || OthersHold(st.airslot, node, member)))
+                continue;
+
             bool const open = WalkOpen(st, member, node);
             float const distance = member->GetExactDist2d(NodeSpot(node));
             if (!best || (open != bestOpen ? open : distance < bestDistance))
@@ -595,7 +600,7 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BQL_NODE_COUNT; ++node)
         {
-            if (used[node] || !NodeClear(st, node))
+            if (used[node] || !NodeClear(st, node) || (holdable && OthersHold(st.airslot, node, member)))
                 continue;
 
             bool const covered = inReach(node, TREMOR_TAKE);
