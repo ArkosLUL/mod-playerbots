@@ -38,6 +38,11 @@ constexpr float AIR_REACH = 30.0f;
 
 float TombFloorPct(Map const* map) { return map && map->Is25ManRaid() ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10; }
 
+bool TakesRearTomb(SgState const& st, Player* bot)
+{
+    return !st.rearTombs.empty() && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot);
+}
+
 namespace
 {
 bool AirBreakable(SgState const& st, TombInfo const& tomb)
@@ -115,6 +120,26 @@ Unit* GroundTombPick(SgState const& st, Player* bot, bool hiding, std::string& r
     }
 
     return unit && (!hiding || bot->IsWithinLOSInMap(unit)) ? unit : nullptr;
+}
+
+Unit* RearTombPick(SgState const& st, Player* bot)
+{
+    if (!TakesRearTomb(st, bot))
+        return nullptr;
+
+    std::vector<TombInfo const*> ranked;
+    for (TombInfo const& tomb : st.tombs)
+        if (st.rearTombs.count(tomb.guid))
+            ranked.push_back(&tomb);
+
+    auto const key = [bot](TombInfo const* tomb)
+    { return std::make_tuple(tomb->danger ? 0 : 1, tomb->tier, bot->GetExactDist2d(tomb->pos)); };
+    std::sort(ranked.begin(), ranked.end(), [&](TombInfo const* a, TombInfo const* b) { return key(a) < key(b); });
+    for (TombInfo const* tomb : ranked)
+        if (Unit* unit = TombUnit(bot, *tomb))
+            return unit;
+
+    return nullptr;
 }
 
 Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, std::string& rule)
@@ -221,6 +246,15 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
         {
             if (RaidObs::Active())
                 NoteDerived(bot, "sg.target", Tag(rule.c_str(), unit));
+
+            return unit;
+        }
+
+    if (!hiding)
+        if (Unit* unit = RearTombPick(st, bot))
+        {
+            if (RaidObs::Active())
+                NoteDerived(bot, "sg.target", Tag("rear", unit));
 
             return unit;
         }

@@ -376,3 +376,81 @@ line lowered held tombs at the release (25N 46% to 37%, 25H 62% to 58%) and
 at 10 and 8 and `asphyxiation` still fails in A, B and C. The beacon-first
 heal failed: beacons dead before their tomb 44% to 41%, `buffet peak` 11/20
 to 17/27. `tomb pace` now passes 5 of 17.
+
+## Round 7 (build 347e9b710, first window)
+
+**Read:** `w151-sindragosa-25n-job7.md`, `w151-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition; 25H Backlash by the
+carrier's spot and the victim's `sg.stand`; air tomb damage a second from
+landing to the 3rd blast, the release, touchdown and the last prisoner out;
+prisoners still tombed at touchdown and Asphyxiation deaths by time from it
+(25N); spare tombs' health at the latch and the release; her first swings
+and the events before them (25H); `opening button` fails.
+
+**Deaths** (25N / 25H): Frost Aura 390/273, her melee 131/239, Frost Breath
+89/170, Cleave 75/103, Asphyxiation 140/79, Chilled 43/33, Ice Tomb 36/14;
+25N Blistering Cold 26, 25H Backlash 12. A pull: 25N Frost Aura 13.0,
+Asphyxiation 4.7 (5.6), her melee 4.4 (6.0); 25H Frost Aura 9.1, her melee
+8.0 (7.7), Frost Breath 5.7.
+
+**Picked:** 25H Backlash on stage walkers (the stuck rule waived, decision
+187) and the 25H opening's first swing (part of `melee flank`). Asphyxiation
+(waived in decision 188's form): its cause is a plan change, question 1.
+
+**Causes**
+
+- Stage walk Backlash: at takeoff carriers still unstable keep their ground
+  node (149), mostly node 531 (4459.2, 2459.6) and 505/506; everyone else
+  walks from S or M to the stage, a straight line passing 18.7-19.7 yd off
+  that node with her drifted north, inside Backlash's 20 yd, as the
+  Instability drops 1.2-4.6 s into the air phase. All 70 victims noted
+  `sg.stand` `stage`; in 60 the carrier stood 24 yd or more off the stage
+  itself, so only the walk crossed the splash. The stand wait covered beacons
+  only.
+- Opening first swing: in 5 25H pulls (`631_179` icch12 C, icch10 A, icch23
+  B, icch2 B, icch4 A) a melee warrior at M, 17 yd from L and inside her
+  reach, took `sg.target` `boss` at 0:00.03 with `icc.opener` `hold`. The
+  shared opener's hold multiplier lets the first pick through so melee run
+  in, so its auto attack landed (Trauma and Deep Wounds procs at
+  0:00.07-0:00.13) before the holder's taunt, and her first swing at
+  0:00.10-0:00.13 (60-75k) killed it. 25N: 30 of 30 first swings on a tank.
+  The rejected idea "her first victim comes from the zone pull either way"
+  was wrong here; dropped.
+- Asphyxiation, not picked: tomb damage a second 92k landing to the 3rd
+  blast, 109k to the release, 91k to touchdown, 50k after it, when 72% of
+  melee and 91% of tank damage moves to her. 25N: 3.3 of 5 prisoners still
+  tombed at touchdown, 42% of ticks after it, 116 of 140 deaths after it
+  (median 5 s). Even at 100k a second, five 652,626 tombs outlast 3 ticks.
+- Spare tombs: fired on (25N 244 of 282) but at the latch a median 48%
+  (kept 62%) and 33.5% at the release 5.6 s later; dead by it 25N 14 of 282,
+  25H 2 of 110.
+
+**Fix**
+
+- `SindragosaTargets.cpp` `ResolveTarget`: a DPS bot gets no target
+  (`sg.target` `opener`) while `IsRaidOpenerHeld(ICC_OPENER, her)`; the
+  target hold `Block` keeps the other pickers off her until a tank has held
+  her 2 s (5 s cap).
+- `SindragosaUnchained.cpp` `AssignUnchained`: heroic, `SgState::unstable`
+  lists living untombed members holding Instability; `BacklashHazards` gives
+  their positions but the bot's own. `SindragosaWalks.cpp` `UpdateWalks`: a
+  stage walk also waits (`sg.stand` `wait`) while its straight walk passes
+  within `BACKLASH_KEEP` (23 yd, moved to `SindragosaCommon.h`) of one.
+- Reader: `--guide` `first swing`; `--unchained` splits air hits on bots
+  walking to the stage (`stage walk`); tests.
+
+**Shared code:** none changed (`ICC_OPENER` and `IsRaidOpenerHeld` used as
+they are).
+
+**Next window should show:** 25H `first swing` 30 of 30, no melee dead at
+0:00; `--unchained` `stage walk` near 0 and 25H non-carrier hits well under
+129, with no more Frost Bomb deaths from a later stage arrival.
+
+**Verdict on r6:** 171 kept 2-3 tombs per air phase and the spares were
+fired on, but almost none died by the release (25N 14 of 282, 25H 2 of 110),
+so its aim failed; 25N Asphyxiation deaths still fell 169 to 140, ticks per
+prisoner 10 to 9, prisoners freed 8.9 s after the release (9.1). 172:
+`fly-in hots` 60/60, `opening button` 52/60, 25H tank deaths in the first
+15 s 6 to 3 (the 3 at 3.2-3.7 s walking to the drag spot, three 33-45k
+swings with only HoTs landing). 25H Backlash rose 98 to 129, air hits 38 to
+70, all on stage walkers.
