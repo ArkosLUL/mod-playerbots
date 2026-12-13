@@ -21,7 +21,8 @@
                                                   Beacon of Light, its healer's reach in the opening; bql.mirrorhealer
     blood_queen_lana_thel.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks, by target
     blood_queen_lana_thel.py <file> --firstbite   her first bite: the plan, the Misdirection's 35079 transfer and
-                                                  the hunter's brake from its end, Bladestorm before it, the bitten
+                                                  the hunter's brake from its end, Bladestorm and Killing
+                                                  Spree before it, the bitten
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
                                                   each Tremor Totem's pulse and the party it freed,
@@ -30,6 +31,8 @@
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked, its walk's
                                                   delay after the warning, lane walks laying trail past her
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
+    blood_queen_lana_thel.py <file> --loops       each run of a bot's stand and dodge walks taking turns, its
+                                                  bql.detour value; bot-seconds by that value
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
     blood_queen_lana_thel.py <file> --defensives  tank buttons and calls to a human tank
@@ -50,7 +53,7 @@ What the generic views miss here:
   brake), `bite` (frenzied: the bite is all it does) or `kill` (a mind-controlled vampire no bot can
   control). `bql.brake` is `1` while braked: past 90% of her holder's threat until under 80%, every
   tank but the main one, a damage-dealer mirror too, until the first vampire, and until then any other
-  damage dealer past 95% of the planned first vampire's threat (`bql.firstvampire`) until under 90%, and
+  damage dealer past 85% of the planned first vampire's threat (`bql.firstvampire`) until under 80%, and
   the Misdirecting hunter from the end of its 35079 transfer onto that player; `--firstbite` lines them up.
 - **`bql.tank` is a role per tank**: `1` main (holds her on the tank spot), `2` mirror (stands on the
   main tank, so Blood Mirror takes it; a damage dealer when the raid has one tank), `3` spare (fights in
@@ -116,8 +119,13 @@ What the generic views miss here:
   it, and the melee splash before her first walk to the centre.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
-  is a bite, Pact or stand walk round shadows and the 3 yd round her victim (Blood Mirror takes the
-  player nearest it): `via` a point clear of them, `blocked` straight through, `none`.
+  is a bite, Pact or stand walk round shadows and a ring round her victim (Blood Mirror takes the
+  player nearest it) as wide as the mirror tank's distance plus 1 yd, 3 yd at least, inside both ends
+  of the walk: `via` a point clear of them, `blocked` none found, `none`. A blocked bite or Pact walk
+  goes straight; a blocked stand walk across a shadow, a tank's excepted, stops where it is. A bot
+  is dealt a ground or air node its straight walk reaches past every shadow before a nearer one it
+  can't. `--loops` finds a stand walk and a dodge taking turns, 5 turns or more each within 0.7 s of
+  the last.
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
   damage-dealer mirror under 40%, and the last minute before Berserk for her holder and the mirror.
   `bql.humancall` is a call to a human tank.
@@ -290,7 +298,7 @@ FIRST_VAMPIRE = "bql.firstvampire"
 MISDIRECTION = 34477
 MISDIRECTION_PROC = 35079
 BRAKE = "bql.brake"
-BLADESTORM = 46924
+BURSTS = {46924: "Bladestorm", 51690: "Killing Spree"}
 NITRO = 54861
 NITRO_KINDS = ("bite", "keeper", "mirror", "pact", "other")
 NITRO_MIRROR_FROM_YD = 15.0
@@ -302,6 +310,10 @@ PAST_HER_LEG_YD = 20.0
 WARNING_MS = 2500
 RUN_YD_PER_MS = 0.007
 WALK_LATE_MS = 500
+STAND_WALK = "icc bql stand"
+DODGE_WALK = "icc bql dodge"
+LOOP_GAP_MS = 700
+LOOP_TURNS = 5
 GROUP_SPOT = "bql.groupspot"
 TANK_STAND = "bql.tankstand"
 TANK_SPOT = (4630.71, 2769.42)
@@ -1317,6 +1329,49 @@ def show_spread(trace: Trace) -> None:
         print(f"    {trace.name(row['guid'])}  {'  '.join(parts)}")
 
 
+def loop_rows(trace: Trace) -> list[dict]:
+    detours = holder_spans(trace, "bql.detour", icc.pull_end(trace))
+    walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("by") in (STAND_WALK, DODGE_WALK) and rec.get("ok"):
+            walks[rec.get("g")].append((rec["t"], rec["by"]))
+    rows = []
+    for guid, seq in walks.items():
+        seq.sort()
+        first = 0
+        while first < len(seq):
+            last = first
+            while (last + 1 < len(seq) and seq[last + 1][0] - seq[last][0] < LOOP_GAP_MS
+                   and seq[last + 1][1] != seq[last][1]):
+                last += 1
+            if last - first >= LOOP_TURNS:
+                start = seq[first][0]
+                detour = held_at(detours.get(guid, []), start)
+                rows.append({"guid": guid, "start": start, "stop": seq[last][0], "turns": last - first,
+                             "detour": detour if detour != "0" else "-"})
+            first = last + 1
+    return sorted(rows, key=lambda row: (row["start"], trace.name(row["guid"])))
+
+
+def show_loops(trace: Trace) -> None:
+    if refuse(trace, "LOOPS"):
+        return
+    rows = loop_rows(trace)
+    print(f"  stand and dodge walks taking turns, {LOOP_TURNS} turns or more each within {LOOP_GAP_MS} ms of the"
+          " last: the bot, the turns, bql.detour at the first\n")
+    if not rows:
+        print("    none")
+        return
+    for row in rows:
+        print(f"    {clock(row['start']):>9}  {(row['stop'] - row['start']) / 1000:5.1f}s  {trace.name(row['guid'])}"
+              f"  {row['turns']} turns  detour {row['detour']}")
+    seconds = collections.Counter()
+    for row in rows:
+        seconds[row["detour"]] += row["stop"] - row["start"]
+    print(f"\n  {len(rows)} loop(s), {sum(seconds.values()) / 1000:.1f} bot-seconds: "
+          + ", ".join(f"{value} {ms / 1000:.1f}s" for value, ms in sorted(seconds.items())))
+
+
 def killing_spell(death: dict) -> int:
     rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
     return rewind[-1][2] if rewind else 0
@@ -1952,9 +2007,9 @@ def first_bite_rows(trace: Trace) -> dict | None:
                       holder_spans(trace, BRAKE, icc.pull_end(trace)).get(hunter, [])
                       if value == "1" and start < when and stop > transfer[1]]
         redirect = {"hunter": hunter, "cast": cast, "target": target, "transfer": transfer, "braked": braked}
-    storms = sorted((rec["t"], rec["s"]) for rec in trace.of("cast") if rec.get("sp") == BLADESTORM
+    bursts = sorted((rec["t"], rec["s"], BURSTS[rec["sp"]]) for rec in trace.of("cast") if rec.get("sp") in BURSTS
                     and rec["t"] < when)
-    return {"t": when, "vampire": first["vampire"], "plans": plans, "redirect": redirect, "storms": storms}
+    return {"t": when, "vampire": first["vampire"], "plans": plans, "redirect": redirect, "bursts": bursts}
 
 
 def show_first_bite(trace: Trace) -> None:
@@ -1965,8 +2020,8 @@ def show_first_bite(trace: Trace) -> None:
         print("  no bite")
         return
     print("  the planned first vampire (bql.firstvampire), the Misdirection on a damage dealer and its 35079"
-          " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm before it, the player"
-          " she bit\n")
+          " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm and Killing Spree"
+          " before it, the player she bit\n")
     plans = ", ".join(f"{trace.name(guid)} {clock(start)}" for start, guid in row["plans"])
     print(f"    planned     {plans or 'none'}")
     redirect = row["redirect"]
@@ -1981,8 +2036,8 @@ def show_first_bite(trace: Trace) -> None:
                               for start, stop in redirect["braked"])
             line += f", braked {spans}" if spans else ", not braked before the bite"
         print(f"    redirect    {line}")
-    storms = ", ".join(f"{trace.name(guid)} {clock(when)}" for when, guid in row["storms"])
-    print(f"    bladestorm  {storms or 'none'}")
+    bursts = ", ".join(f"{trace.name(guid)} {name} {clock(when)}" for when, guid, name in row["bursts"])
+    print(f"    bursts      {bursts or 'none'}")
     planned = row["plans"][-1][1] if row["plans"] else None
     verdict = "the planned player" if row["vampire"] == planned else "not the planned player"
     print(f"    bitten      {trace.name(row['vampire'])} ({trace.role(row['vampire'])}) {clock(row['t'])}, {verdict}")
@@ -2152,13 +2207,14 @@ SECTIONS = (
      " its healer's reach in the opening; bql.mirrorhealer", show_mirror_heal),
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("firstbite", "her first bite: the plan, the Misdirection's transfer and the hunter's brake after it, Bladestorm"
-     " before it, the player she bit", show_first_bite),
+     " and Killing Spree before it, the player she bit", show_first_bite),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
     ("shadows", "each Swarming Shadows carrier: the lanes it walked, lane walks laying trail past her",
      show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),
+    ("loops", "each run of a bot's stand and dodge walks taking turns, its bql.detour value", show_loops),
     ("whirl", "each Bloodbolt Whirl: when the air nodes let go, splashes and deaths before and after", show_whirl),
     ("splash", "each regular Twilight Bloodbolt volley: the players each bolt's splash hit", show_splash),
     ("defensives", "tank buttons and calls to a human tank", show_defensives),

@@ -705,6 +705,44 @@ class Spread(unittest.TestCase):
             "    Shiv  air 29  group 1  dodges -  detours via 1\n"))
 
 
+def stand_walk(when: int, guid: int, by: str, ok: int = 1) -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": 4600.0, "y": 2770.0, "z": 400.1, "tgt": 0,
+            "ok": ok, "r": "", "by": by, "pr": "combat"}
+
+
+class Loops(unittest.TestCase):
+    def looping(self) -> list[dict]:
+        turns = [stand_walk(40000 + 300 * i, ARCANE, bql.DODGE_WALK if i % 2 else bql.STAND_WALK)
+                 for i in range(6)]
+        return pull() + turns + [
+            note(39900, ARCANE, "bql.detour", "blocked"),
+            stand_walk(41600, ARCANE, bql.DODGE_WALK, ok=0),
+            stand_walk(45000, ARCANE, bql.STAND_WALK),
+            stand_walk(50000, MEND, bql.STAND_WALK),
+            stand_walk(50300, MEND, bql.DODGE_WALK),
+            stand_walk(50600, MEND, bql.STAND_WALK),
+        ]
+
+    def test_rows_keep_runs_of_five_turns_and_the_detour_at_the_first(self):
+        self.assertEqual(bql.loop_rows(load(self.looping())),
+                         [{"guid": ARCANE, "start": 40000, "stop": 41500, "turns": 5, "detour": "blocked"}])
+
+    def test_a_gap_or_a_repeat_ends_a_run(self):
+        records = self.looping() + [stand_walk(40400, ARCANE, bql.DODGE_WALK)]
+        self.assertEqual(bql.loop_rows(load(records)), [])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_loops, load(self.looping())), (
+            "LOOPS\n"
+            "  stand and dodge walks taking turns, 5 turns or more each within 700 ms of the last: the bot, the"
+            " turns, bql.detour at the first\n"
+            "\n"
+            "     0:40.000    1.5s  Arcane  5 turns  detour blocked\n"
+            "\n"
+            "  1 loop(s), 1.5 bot-seconds: blocked 1.5s\n"))
+        self.assertTrue(printed(bql.show_loops, load(pull())).endswith("\n    none\n"))
+
+
 def whirl() -> list[dict]:
     return [
         {"t": 1, "e": "spell", "sp": 71481, "n": "Bloodbolt Splash"},
@@ -1182,6 +1220,7 @@ class FirstBite(unittest.TestCase):
             {"t": 9100, "e": "aura", "d": ARCANE, "s": ARCANE, "sp": 35079, "r": 0},
             {"t": 13100, "e": "aura", "d": ARCANE, "s": ARCANE, "sp": 35079, "r": 1},
             {"t": 12000, "e": "cast", "s": AEGIS, "sp": 46924},
+            {"t": 12500, "e": "cast", "s": SHIV, "sp": 51690},
             {"t": 16000, "e": "cast", "s": SHIV, "sp": 46924},
             aura(14500, SHIV, 71473),
         ] + [note(when, ARCANE, "bql.brake", value) for when, value in braked]
@@ -1189,9 +1228,10 @@ class FirstBite(unittest.TestCase):
                                 for member in records[0]["roster"]]
         return records
 
-    def test_rows_read_the_transfer_the_hunters_brake_after_it_and_bladestorm_before_the_bite(self):
+    def test_rows_read_the_transfer_the_hunters_brake_after_it_and_bursts_before_the_bite(self):
         row = bql.first_bite_rows(load(self.opening([(8500, "1"), (9050, "0"), (13150, "1"), (14700, "0")])))
-        self.assertEqual(row, {"t": 14500, "vampire": SHIV, "plans": [(8000, SHIV)], "storms": [(12000, AEGIS)],
+        self.assertEqual(row, {"t": 14500, "vampire": SHIV, "plans": [(8000, SHIV)],
+                               "bursts": [(12000, AEGIS, "Bladestorm"), (12500, SHIV, "Killing Spree")],
                                "redirect": {"hunter": ARCANE, "cast": 9000, "target": SHIV,
                                             "transfer": (9100, 13100), "braked": [(13150, 14500)]}})
 
@@ -1199,12 +1239,12 @@ class FirstBite(unittest.TestCase):
         self.assertEqual(printed(bql.show_first_bite, load(self.opening([]))), (
             "FIRST BITE\n"
             "  the planned first vampire (bql.firstvampire), the Misdirection on a damage dealer and its 35079"
-            " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm before it, the player"
-            " she bit\n"
+            " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm and Killing Spree"
+            " before it, the player she bit\n"
             "\n"
             "    planned     Shiv 0:08.000\n"
             "    redirect    Arcane 0:09.000 on Shiv, transfer 0:09.100 to 0:13.100, not braked before the bite\n"
-            "    bladestorm  Aegis 0:12.000\n"
+            "    bursts      Aegis Bladestorm 0:12.000, Shiv Killing Spree 0:12.500\n"
             "    bitten      Shiv (melee) 0:14.500, the planned player\n"))
         self.assertIn("braked 0:13.150 to the bite",
                       printed(bql.show_first_bite, load(self.opening([(13150, "1")]))))

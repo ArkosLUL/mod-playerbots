@@ -100,9 +100,9 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
     return false;
 }
 
-Position IccBqlWalkAction::NextLeg(Position const& goal)
+Position IccBqlWalkAction::NextLeg(Position const& goal, bool* blocked)
 {
-    Position const next = GetBqlWalkVia(botAI, goal, detouring ? &detour : nullptr);
+    Position const next = GetBqlWalkVia(botAI, goal, detouring ? &detour : nullptr, blocked);
     detouring = next.GetExactDist2d(goal) > WALK_SPOT_TOLERANCE;
     if (detouring)
         detour = next;
@@ -405,9 +405,13 @@ bool IccBqlBrakeStopAction::Execute(Event /*event*/)
 bool IccBqlStandAction::Execute(Event /*event*/)
 {
     Position spot;
-    if (!GetBqlStandWalk(botAI, spot))
+    bool blocked = false;
+    bool const walk = GetBqlStandWalk(botAI, spot);
+    Position const leg = walk ? NextLeg(spot, &blocked) : spot;
+    bool const hold = blocked && IsBqlHoldingStand(botAI);
+    if (!walk || hold)
     {
-        bool const stopped = IsBqlStandPaused(botAI) && WalkInFlight();
+        bool const stopped = (hold || IsBqlStandPaused(botAI)) && WalkInFlight();
         if (stopped)
         {
             bot->StopMoving();
@@ -418,7 +422,6 @@ bool IccBqlStandAction::Execute(Event /*event*/)
         return stopped;
     }
 
-    Position const leg = NextLeg(spot);
     Position const* inFlight = WalkInFlight();
     bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= WALK_SPOT_TOLERANCE) ||
                         WalkTo(leg, MovementPriority::MOVEMENT_COMBAT);

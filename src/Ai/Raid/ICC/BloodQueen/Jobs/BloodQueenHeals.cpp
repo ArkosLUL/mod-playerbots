@@ -125,21 +125,6 @@ int8 MirrorHealerRank(Player* member)
     }
 }
 
-Player* MirrorTank(BqlState const& st, Player* bot)
-{
-    for (auto const& [guid, role] : st.tank)
-    {
-        if (static_cast<TankRole>(role) != TankRole::Mirror)
-            continue;
-
-        Player* mirror = ObjectAccessor::GetPlayer(*bot, guid);
-        if (mirror && mirror->IsAlive() && IccSameInstance(bot, mirror))
-            return mirror;
-    }
-
-    return nullptr;
-}
-
 bool InHealReach(Player* bot, Player* member)
 {
     return bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member);

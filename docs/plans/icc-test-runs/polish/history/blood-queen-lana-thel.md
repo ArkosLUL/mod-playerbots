@@ -1578,3 +1578,93 @@ deaths), `shift` 1 (icch21 C after Berserk), `fouled` 0; no main tank leap
 at a landing; one link off the mirror within 15 s (icch16 A, a bite walk):
 holds. Her 5:00 health 25N A 13.4% (11.4), B 12.7 (11.9), C 11.0 (10.8);
 25H A 19.1 (20.6), B 19.6 (19.9), C 20.6 (18.6): within noise.
+
+## Round 19 (build `72e8bfe59`)
+
+Read: window reports `w154-blood-queen-lana-thel-25n-job17.md` and
+`w154-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--splash`, `--landings`, `--mirror`, `--mirrorheal`, `--loose`,
+`--shadows`, `--fear`, `--whirl`, `--bites`, `--redirects`, `--pace`; the
+first-vampire Misdirection, 35079 and brakes, damage dealt and casts from 7
+to 15.3 s in the 5 misses and the 35079 window in all 60; Bladestorm casts
+before the bite in all 60; positions round the icch6 link and the iccn7
+mirror healer; the iccn29 carrier's trail end; the icch3 second Whirl.
+
+**Deaths by mechanic.** 25N: Shroud 55 (iccn4 and iccn16 at Berserk, iccn3
+one at 3:27), Swarming Shadows 4 (iccn16 two, iccn24, iccn29; 3:23-3:56),
+killed by her 2, Blood Mirror 1 and her melee 1 (iccn4 at Berserk). 25H:
+Swarming Shadows 3 (icch8 two, icch25; 3:55-4:27), Blood Mirror 1 and her
+melee 1 (icch11 at 0:17), Shroud 1 (icch9 at 2:12).
+
+**Picked:** `--guide` first vampire 5 (waived, decision 198) and the Blood
+Mirror link taken by a stand walk (icch6). Not fixed: walk back 1 (iccn29),
+the second-Whirl splash (4 25H pulls, no death).
+
+**Root causes:**
+
+- iccn1, iccn25, icch1 (A): the Misdirecting hunter (Icnbaj, Icnzaj,
+  Ichbaj) was the one bitten. Its 35079 ran 8.97-12.96, 8.89-12.88,
+  8.82-12.82 s; from its end it was held only at 95% of the planned
+  player's threat (`UpdateBrake`, `BloodQueenTargets.cpp`). iccn1: never
+  braked again; its dealt went 78k at 13.0 s to 141k at 15.03 s, 29k of it
+  in the last 0.4 s (two trinket procs, Explosive Shot, Auto Shot), bitten
+  at 15.05. iccn25 and icch1: braked at 14.49 and 14.58 s, still bitten.
+  Every other A pull whose transfer ended before 13.2 s passed (icch7,
+  icch10, icch16, icch19, icch22, icch25, iccn4, iccn16, iccn22).
+- icch11 B: planned arms warrior Ichlax cast Bladestorm at 10.38 s; the
+  Misdirecting hunter's 35079 (9.55-13.54) landed on it. Both were
+  holder-braked at 11.42-11.47 s, but Bladestorm and shots under way kept
+  hitting: she struck Ichlax at 12.24 s for 0.3 s and from 14.24 s, the plan
+  hopped to the other hunter Ichlau at 14.43 (Ichlax now her victim), she
+  bit Ichlau, the melee Ichlam took Blood Mirror at 15.30 and died at 0:17
+  with Ichlax. 39 of 60 pulls had a Bladestorm before the bite, at
+  10.4-15.1 s.
+- icch9 C: the other hunter Ichjau (BM, Misdirecting the main tank) was
+  braked at 14.16 s against shadow priest Ichjap, the plan, with an Auto
+  Shot cast at 14.02 and Serpent Sting ticking; bitten at 15.09. Plan
+  question 1.
+- icch6 C: melee Ichgam walked its stand from (4633.0, 2763.1) to its group
+  spot (4629.9, 2775.9), the line passing 1.0 yd from the main tank at
+  (4630.7, 2769.4) against the mirror bear's 1.5 yd: Blood Mirror linked it
+  12.51-15.10 s, 27.5k mirrored, down to 51%. `GetBqlWalkVia`
+  (`BloodQueenShadows.cpp`) detoured round shadows only.
+- iccn29 B, walk back: the 2:00 carrier Icofae's trail ended at 2:09.24 at
+  (4595.8, 2802.4); its dodge walked at 2:09.34, a tick at 2:09.52 and the
+  fear at 2:09.55 held it there, 11 ticks to 2:13.95. A carrier stopped in
+  its own last shadow cannot clear 4 yd in 0.3 s.
+- Mirror healer residual (15 of 60, 0.6-3.4 s): iccn7 Icnhab stopped its
+  walk for urgent heals on the mirror at 5.9 and 7.1 s (Holy Light landed at
+  8.6 s), 37-45 yd off. Intended (decision 55).
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `FirstVampireTransferDone` (`BloodQueenTanks.cpp`), state
+  `firstVampireTransferBy`: once the first-vampire hunter has carried 35079
+  and neither 34477 nor 35079 is up, `UpdateBrake` holds it outright until a
+  vampire exists.
+- `BloodQueenDefinition.cpp`: block `icc bql opening bladestorm hold`
+  (`IsBqlFirstBiteAhead`) on `bladestorm` until a vampire exists.
+- `GetBqlWalkVia`: for a bot that is neither her victim nor the mirror, her
+  victim (a player) is a 3 yd circle the walk's legs and via point keep
+  clear of, unless the bot or its goal stands within it.
+- Reader: `--firstbite`, each plan, the Misdirection's transfer, the
+  hunter's brake from its end to the bite, Bladestorm before it, the bitten
+  player; tests added.
+
+**Next window should show:** `--firstbite` the Misdirecting hunter braked
+from its transfer's end to the bite and no Bladestorm before it in every
+pull; `--guide` first vampire PASS but for shots in flight (55 of 60 here);
+`--splash` her ramp stop 59 of 60 or better; `--mirror` no link off the
+mirror while she holds the main tank; her 25N 5:00 health no higher; 25N 8
+of 10 clean per design, 25H 8 kills of 10.
+
+**Previous verdict** (r18, per composition): healer nodes: the mirror healer
+in reach all its first 20 s in A 14, B 14, C 18 of 20 (0 of 60 before), the
+rest 0.6-3.4 s; no mirror death before 0:20 but icch11's stand-in: works.
+Kept vampire spot: every planned player bitten (A 17, B 19, C 19) stood on
+it: works. Misdirecting hunter's brake: 35079 before the bite in A, B, C 20
+of 20: works for its cause; its free shots after the transfer cost A 3
+pulls (fixed r19). Bite aim: no link onto a biter at any landing: works.
+Reader: nitro and saved buttons PASS 60 of 60. Her 25N 5:00 health A 13.1%,
+B 11.7, C 11.4 (13.4, 12.7, 11.0): within noise.

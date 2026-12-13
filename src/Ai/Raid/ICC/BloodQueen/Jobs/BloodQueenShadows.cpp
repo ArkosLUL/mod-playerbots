@@ -41,6 +41,8 @@ constexpr float DETOUR_SWEEP = 16.0f;
 constexpr float DETOUR_MAX_EXTRA = 8.0f;
 constexpr float DETOUR_REACHED = 2.0f;
 constexpr float LINK_KEEP = 3.0f;
+constexpr float LINK_MARGIN = 1.0f;
+constexpr float LINK_EDGE = 0.5f;
 
 bool IsShadowWalker(Player* member) { return IsCarrier(member) && !IsFrenzied(member); }
 
@@ -312,8 +314,11 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
     return true;
 }
 
-Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held)
+Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held, bool* blocked)
 {
+    if (blocked)
+        *blocked = false;
+
     Creature* queen = nullptr;
     BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
@@ -330,12 +335,19 @@ Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const*
             crossings.emplace_back(shadow, SHADOW_TRIGGER);
     }
 
+    size_t const shadowCrossings = crossings.size();
     Unit* victim = queen->GetVictim();
-    if (victim && victim != bot && victim->IsPlayer() && RoleOf(*st, bot) != TankRole::Mirror &&
-        victim->GetExactDist2d(from) >= LINK_KEEP && victim->GetExactDist2d(goal) >= LINK_KEEP)
+    if (victim && victim != bot && victim->IsPlayer() && RoleOf(*st, bot) != TankRole::Mirror)
     {
-        spots.emplace_back(victim->GetPosition(), LINK_KEEP);
-        crossings.emplace_back(victim->GetPosition(), LINK_KEEP);
+        Player* mirror = MirrorTank(*st, bot);
+        float const room = std::min(victim->GetExactDist2d(from), victim->GetExactDist2d(goal)) - LINK_EDGE;
+        float const wanted = mirror && mirror != victim ? victim->GetExactDist2d(mirror) + LINK_MARGIN : LINK_KEEP;
+        float const keep = std::min(std::max(wanted, LINK_KEEP), room);
+        if (keep >= LINK_KEEP)
+        {
+            spots.emplace_back(victim->GetPosition(), keep);
+            crossings.emplace_back(victim->GetPosition(), keep);
+        }
     }
 
     auto const clear = [&crossings](Position const& a, Position const& b)
@@ -366,6 +378,9 @@ Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const*
     if (via.GetPositionX() == 0.0f && via.GetPositionY() == 0.0f)
     {
         NoteDerived(bot, "bql.detour", "blocked");
+        for (size_t i = 0; blocked && !*blocked && i < shadowCrossings; ++i)
+            *blocked = SegmentCrossesCircle(from, goal, crossings[i]);
+
         return goal;
     }
 

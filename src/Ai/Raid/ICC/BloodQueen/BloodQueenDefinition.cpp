@@ -89,7 +89,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql first vampire threat hold", Role::Any, &IsBqlPlannedFirstVampire, 0,
             {"mirror image", "army of the dead", "feign death", "fade", "invisibility", "vanish", "feint",
              "soulshatter", "cower"});
-    e.Block("icc bql opening bladestorm hold", Role::Any, &IsBqlFirstBiteAhead, 0, {"bladestorm"});
+    e.Block("icc bql opening burst hold", Role::Any, &IsBqlFirstBiteAhead, 0, {"bladestorm", "killing spree"});
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql off ground leaps", Role::Any, &IsBqlQueenOffGround, Family::Charge);
     e.Block("icc bql wrath hold", Role::Any, &IsBqlWrathHeld, 0, {"avenging wrath"});

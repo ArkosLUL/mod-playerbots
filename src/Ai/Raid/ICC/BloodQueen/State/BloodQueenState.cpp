@@ -66,6 +66,21 @@ Player* MainTank(BqlState const& st, Player* bot)
     return main && main->IsAlive() && IccSameInstance(bot, main) ? main : nullptr;
 }
 
+Player* MirrorTank(BqlState const& st, Player* bot)
+{
+    for (auto const& [guid, role] : st.tank)
+    {
+        if (static_cast<TankRole>(role) != TankRole::Mirror)
+            continue;
+
+        Player* mirror = ObjectAccessor::GetPlayer(*bot, guid);
+        if (mirror && mirror->IsAlive() && IccSameInstance(bot, mirror))
+            return mirror;
+    }
+
+    return nullptr;
+}
+
 void AddBqlDamage(uint32 instanceId, ObjectGuid player, uint32 damage)
 {
     if (BqlState* st = bqlStates.Find(instanceId))
