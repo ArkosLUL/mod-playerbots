@@ -940,6 +940,13 @@ class Setup(unittest.TestCase):
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + extra))}
         self.assertEqual(rows["tank cooldowns on takeover"], ("FAIL", "2/3 within 10 s of taking her"))
 
+    def test_takeover_window_ends_ten_seconds_after_the_snapshot_showing_the_turn(self):
+        extra = [snap(61750, [(BOSS, -598.0, 2211.0, 100.0, MEND)]),
+                 {"t": 71900, "e": "cast", "s": AEGIS, "sp": 31884, "tgt": 0, "ct": 0},
+                 {"t": 72100, "e": "cast", "s": AEGIS, "sp": 31884, "tgt": 0, "ct": 0}]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + extra))}
+        self.assertEqual(rows["tank cooldowns on takeover"], ("FAIL", "2/4 within 10 s of taking her"))
+
     def test_sacrifice_needs_a_shade_near_its_victim(self):
         self.assertEqual(self.rows["Divine Sacrifice on blasts"],
                          ("pass", "1/1 with a shade within 12 yd of its victim"))

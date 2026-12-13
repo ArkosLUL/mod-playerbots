@@ -1250,7 +1250,6 @@ def kite_watch(trace: Trace) -> dict:
 
 
 def kited_swing_spots(trace: Trace, swings: list[tuple[int, int]]) -> list[tuple[bool, float]]:
-    """`(standing, yards from the room's middle)` of the kiting tank at each swing, off its last row before it."""
     victims = {victim for _, victim in swings}
     rows: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
     for rec in trace.of("snap"):
@@ -1898,7 +1897,7 @@ def guide_takeover(trace: Trace) -> tuple[str, str]:
         return "n/a", "none cast"
     broke = break_ms(trace)
     bosses = boss_guids(trace)
-    took: list[tuple[int, int]] = []
+    took: list[tuple[int, int, int]] = []
     last = seen = None
     for rec in trace.of("snap"):
         her = her_row(snap_rows(rec), bosses)
@@ -1906,11 +1905,11 @@ def guide_takeover(trace: Trace) -> tuple[str, str]:
             continue
         if rec["t"] >= broke:
             if her[7] != last and her[7] in tanks:
-                took.append((max(broke, rec["t"] if seen is None else seen), her[7]))
+                took.append((max(broke, rec["t"] if seen is None else seen), rec["t"], her[7]))
             last = her[7]
         seen = rec["t"]
-    timed = sum(1 for rec in casts if any(guid == rec.get("s") and 0 <= rec["t"] - when <= TAKEOVER_MS
-                                          for when, guid in took))
+    timed = sum(1 for rec in casts if any(guid == rec.get("s") and start <= rec["t"] <= shown + TAKEOVER_MS
+                                          for start, shown, guid in took))
     return verdict(timed == len(casts)), f"{timed}/{len(casts)} within {TAKEOVER_MS // 1000} s of taking her"
 
 
