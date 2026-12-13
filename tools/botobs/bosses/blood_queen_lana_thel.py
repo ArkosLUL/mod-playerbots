@@ -7,6 +7,8 @@
     blood_queen_lana_thel.py <file> --targets     per bot: the resolver branches it was handed, its brake
     blood_queen_lana_thel.py <file> --tanks       per tank: its role, from when
     blood_queen_lana_thel.py <file> --mirror      each Blood Mirror link: who carried it, its role, the damage, a death
+    blood_queen_lana_thel.py <file> --landings    each landing: her and the main tank off the tank spot 6 s later,
+                                                  its bql.tankstand and leaps, links off the mirror tank in 15 s
     blood_queen_lana_thel.py <file> --bites       each Frenzied Bloodthirst: who the biter was handed, a damage
                                                   dealer's rank by damage done, the target's pause, how it ended
     blood_queen_lana_thel.py <file> --vampires    vampires, Essence and Frenzy seconds each minute; each Frenzy
@@ -49,7 +51,9 @@ What the generic views miss here:
   damage dealer past 95% of the planned first vampire's threat (`bql.firstvampire`) until under 90%.
 - **`bql.tank` is a role per tank**: `1` main (holds her on the tank spot), `2` mirror (stands on the
   main tank, so Blood Mirror takes it; a damage dealer when the raid has one tank), `3` spare (fights in
-  a melee group); `0` off the roster.
+  a melee group); `0` off the roster. **`bql.tankstand`** is the main tank's stand: `spot` the tank
+  spot, `shift` a spot 2-6 yd beside it when a shadow fouls it, `fouled` none clear, `none` fetching
+  her; `--landings` reads it at each landing with Charge, Intercept and Feral Charge.
 - **Blood Mirror 70838 is on the player linked to her victim**, who takes each hit the victim took again
   as 70821; `--mirror` lists each carrier with its `bql.tank` role and the mirrored damage. **`bql.hold`**
   is `1` while a bot that is no main or mirror tank is held where it stands at the pull, until the mirror
@@ -141,7 +145,8 @@ What the generic views miss here:
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the planned first vampire, the eligible damage dealer with the most
   threat on her from 8 s, whom a hunter Misdirects onto and who stands 7.5 yd (a hunter 17) behind her
-  until her first bite; `0` once a vampire is seen.
+  toward the room centre, at least 12.5 yd off the tank spot, until her first bite; `0` once a vampire
+  is seen.
 """
 from __future__ import annotations
 
@@ -287,6 +292,12 @@ WARNING_MS = 2500
 RUN_YD_PER_MS = 0.007
 WALK_LATE_MS = 500
 GROUP_SPOT = "bql.groupspot"
+TANK_STAND = "bql.tankstand"
+TANK_SPOT = (4630.71, 2769.42)
+LANDING_SETTLE_MS = 6000
+LANDING_LINK_MS = 15000
+LEAP_LEAD_MS = 2000
+LEAPS = frozenset({"Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat"})
 RAMP_SPOT = (4621.51, 2769.42)
 ROOM_CENTER = (4595.71, 2769.42)
 LATCH_STILL_MS = 1000
@@ -670,6 +681,62 @@ def show_mirror(trace: Trace) -> None:
     released = hold_release(trace)
     if released is not None:
         print(f"  opening hold released {clock(released)}")
+
+
+def landing_rows(trace: Trace) -> list[dict]:
+    """Each landing (`bql.phase` air to ground): her and the main tank's distance off the tank spot
+    `LANDING_SETTLE_MS` after it, the main tank's `bql.tankstand` from `LEAP_LEAD_MS` before it until
+    then, its leaps then, and each Blood Mirror carrier other than the mirror tank linked in
+    `LANDING_LINK_MS`."""
+    steps = icc.phase_steps(trace)
+    landings = [start for (value, start, _), (before, _, _) in zip(steps[1:], steps)
+                if value == "ground" and before == "air"]
+    if not landings:
+        return []
+    end = icc.pull_end(trace)
+    roles = holder_spans(trace, "bql.tank", end)
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    links = aura_windows(trace, (BLOOD_MIRROR_LINK,))
+    at = positions(trace)
+    rows = []
+    for land in landings:
+        main = next((guid for guid, spans in roles.items() if role_at(spans, land) == "main"), None)
+        settled = at(land + LANDING_SETTLE_MS)
+        rows.append({
+            "t": land, "main": main,
+            "her": math.dist(settled[queen], TANK_SPOT) if queen in settled else None,
+            "tank": math.dist(settled[main], TANK_SPOT) if main in settled else None,
+            "stand": values_inside(trace, TANK_STAND, main, land - LEAP_LEAD_MS, land + LANDING_SETTLE_MS, ()),
+            "leaps": [(rec["t"], trace.spells.get(rec["sp"], "?")) for rec in trace.of("cast")
+                      if rec.get("s") == main and not rec.get("tr") and trace.spells.get(rec.get("sp")) in LEAPS
+                      and land - LEAP_LEAD_MS <= rec["t"] <= land + LANDING_SETTLE_MS],
+            "links": [(player, start) for player, start, _ in links if land <= start <= land + LANDING_LINK_MS
+                      and role_at(roles.get(player, []), start) != "mirror"],
+        })
+    return rows
+
+
+def show_landings(trace: Trace) -> None:
+    if refuse(trace, "LANDINGS"):
+        return
+    rows = landing_rows(trace)
+    if not rows:
+        print("  she never landed")
+        return
+    print(f"  {len(rows)} landing(s): her and the main tank's distance off the tank spot"
+          f" {LANDING_SETTLE_MS // 1000} s later, its bql.tankstand, its leaps, Blood Mirror carriers other than"
+          f" the mirror tank in {LANDING_LINK_MS // 1000} s\n")
+
+    def yards(value: float | None) -> str:
+        return f"{value:.1f}" if value is not None else "-"
+
+    for row in rows:
+        stand = ", ".join(row["stand"]) or "-"
+        leaps = ", ".join(f"{name} {clock(when)}" for when, name in row["leaps"]) or "none"
+        links = ", ".join(f"{trace.name(player)} ({trace.role(player)}) {clock(when)}"
+                          for player, when in row["links"]) or "none"
+        print(f"    {clock(row['t']):>9}  her {yards(row['her'])} yd, {trace.name(row['main'])} {yards(row['tank'])}"
+              f" yd, stand {stand}; leaps {leaps}; links {links}")
 
 
 def mana_rows(trace: Trace) -> list[dict]:
@@ -1978,6 +2045,8 @@ SECTIONS = (
     ("targets", "per bot: resolver branches and threat brake", show_targets),
     ("tanks", "per tank: its role, from when", show_tanks),
     ("mirror", "each Blood Mirror link: who carried it, its role, the mirrored damage, a death", show_mirror),
+    ("landings", "each landing: her and the main tank off the tank spot, its bql.tankstand and leaps, the links"
+     " off the mirror tank", show_landings),
     ("bites", "each Frenzied Bloodthirst: the player handed and how it ended", show_bites),
     ("vampires", "vampires, Essence and Frenzy seconds each minute; each Frenzy wave's bite delays and holds",
      show_vampires),

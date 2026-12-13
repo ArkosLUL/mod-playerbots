@@ -1303,3 +1303,81 @@ walks past her 2 (icch23 B, icch30 C) from 30 in 24 pulls, 25H Bloodbolt
 Splash deaths 37 to 21 and later (median 2:34 to 5:12). Melee bolts still
 splash 0.9-1.6 others (25H A 1.39, B 0.88, C 1.50; 25N A 1.27, B 1.40, C
 1.59): the dais latch, not the lanes.
+
+## Round 16 (build `347e9b710`)
+
+Read: window reports `w151-blood-queen-lana-thel-25n-job17.md` and
+`w151-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--splash`, `--shadows`, `--vampires`, `--whirl`, `--pace`; her place before
+and after the first bite against the bitten player's; the casts of the
+planned first vampire and the braked players from 8 s to the bite; the
+Vampiric Bite spell rows; carriers late on their warning.
+
+**Deaths by mechanic.** 25N: Shroud 94 (the 4 wipes at Berserk), Blood
+Mirror 6, her melee 6, Bloodbolt Splash 4, Thunderstorm 2, Twilight
+Bloodbolt 2, Swarming Shadows 1, Flame Shock 1. 25H: Shroud 745, Blood
+Mirror 57 (27 pulls), her melee 42 (20), Bloodbolt Splash 21 (12, median
+4:17, earliest 1:15), Twilight Bloodbolt 19 + 3 at the Whirls, Swarming
+Shadows 14 (13, median 3:56), Delirious Slash 11 (8, median 5:21; one
+mirror at 0:11 in icch14), Vampiric Bite 8 (6, median 5:29).
+
+**Picked:** decision 189 (the user's answer), `--guide` first vampire 3,
+`--guide` bite timing 54 (reader).
+
+**Root causes:**
+
+- Her latch: before the bite she stood at x 4621.6-4625.7 in 56 pulls, at
+  4633.7 (east of the tank spot) in 4. The bite charges her (effect 96) to
+  the bitten player; out of the main tank's reach she walks back to 9.2 yd
+  short of it. The 7 pulls ending on the ramp spot (0.1 yd) all bit a player
+  about 7.5 yd straight behind her; at 5.7 yd she never moved (icch19, 4.0
+  yd off). Before her first walk a
+  melee bolt splashed 0.81 others on the ramp latch (73 bolts, none 4+),
+  1.70 on a side (650, 65 hitting 4+).
+- icch20 B: planned frost mage Ichvat cast Mirror Image at 0:10.687 (aura
+  103, -90M threat); the rogue Ichvag led and was bitten. icch24 C: planned
+  DK Ichzai channeled Army of the Dead at 0:12.275; the braked hunter Ichzak
+  overtook on running DoTs and traps. icch14 B: the mirror died at 0:11 and
+  the planned melee became the damage-dealer mirror for 0.3 s, so the plan
+  hopped after the Misdirection landed (Known gap).
+- Bite timing: decision 160 lets the 1:15 pair bite at once, so its next
+  Frenzy (10 s at 25) lands at 2:15-2:25, inside the first spread with too
+  little to wait it out; the reader counted those as early (53 pulls 2).
+- A hunter on group 1's 7.5 yd spot is inside its shots' minimum range
+  (5 + melee reach, about 15 yd centre to centre).
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `BloodQueenStands.cpp`: `UpdateGroupSpots` puts `vampireSpot` 7.5 yd
+  behind her latch on `back` (17 yd for a hunter) while it passes the group
+  spots' floor test (`SpotOffHer`); `UpdateStand` sends the planned first
+  vampire there until a vampire exists.
+- `BloodQueenTanks.cpp`: `PlanFirstVampire` plans from 8 s at every size,
+  not only with a hunter; `IsBqlPlannedFirstVampire`.
+- `BloodQueenDefinition.cpp`: `icc bql first vampire threat hold` blocks
+  Mirror Image, Army of the Dead, Feign Death, Fade, Invisibility, Vanish,
+  Feint, Soulshatter and Cower on the planned player.
+- Reader: `--guide` bite timing counts a bite early only with Frenzy to wait
+  the spread out (its end past the spread's by the run to the first pick
+  and 2.5 s), the rest apart; first vampire reads the plan with no bot
+  hunter; `--splash` prints her first bite (the bitten player's distance and
+  angle off her line to the centre, her distance from the ramp spot where
+  she stops, the melee splash before her first walk); tests added.
+
+**Next window should show:** `--splash` her first bite on a player about
+7.5 yd (a hunter 17) behind her within a few degrees of her line to the
+centre and her stopping on the ramp spot in nearly every pull (7 of 60),
+the melee splash before her first walk near 0.8 (1.70 on a side), fewer
+`shared` `bql.groupspot` bolts (162 of 1688), fewer 25H Bloodbolt Splash
+deaths; `--guide` first vampire PASS in every pull, no threat drop from the
+planned player before the bite; bite timing PASS; 25N 8 of 10 clean per
+design.
+
+**Previous verdict** (r15, per composition): decision 160, her 5:00 health
+25N A 14.4 to 12.6%, B 13.6 to 11.3%, C 13.8 to 10.1%; 25H A 21.7 to 20.5%,
+B 21.5 to 21.2%, C 22.0 to 18.6%; first-Whirl bite-pair splash hits 25N 60
+to 98, 25H 80 to 103. Decision 155's brake: A 20 of 20 (from 17), B 18
+(icch14, icch20), C 19 (icch24). `BreakCarrierCasts`: late carriers 47 of
+551 (135 of 557), at 1 s or more 9 (97). Saved buttons PASS 60 of 60 (iccn8
+B fixed).
