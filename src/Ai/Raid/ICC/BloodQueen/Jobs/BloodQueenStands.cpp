@@ -19,6 +19,7 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "ShamanTriggers.h"
@@ -45,6 +46,7 @@ constexpr float GROUP_SPACING = BQL_NODE_SPACING - 0.01f;
 static_assert(GROUP_SPACING < GROUP_RADIUS,
               "groups 60 degrees apart sit GROUP_RADIUS apart, and float rounding fails a test at exactly that");
 constexpr float ROOM_RADIUS = 36.0f;
+constexpr float HUNTER_BEHIND = 17.0f;
 constexpr float MAIN_LEASH = 15.0f;
 constexpr float MIRROR_RUSH_FROM = 15.0f;
 
@@ -151,6 +153,16 @@ float DefaultGroupOffset(uint8 index, uint8 count)
     return index % 2 ? side : -side;
 }
 
+bool SpotOffHer(BqlState const& st, Creature* queen, float angle, float radius, Position& spot)
+{
+    float const x = st.herLatch.GetPositionX() + radius * std::cos(angle);
+    float const y = st.herLatch.GetPositionY() + radius * std::sin(angle);
+    float const z = queen->GetMapHeight(x, y, st.herLatch.GetPositionZ() + 2.0f);
+    spot.Relocate(x, y, z);
+    return z > INVALID_HEIGHT && std::fabs(z - st.herLatch.GetPositionZ()) < 2.5f &&
+           spot.GetExactDist2d(ICC_BQL_ROOM_CENTER) <= ROOM_RADIUS && !InShadow(st, spot, SHADOW_CLEAR);
+}
+
 Position const* GroupSpotFor(BqlState const& st, uint8 group, Player* bot)
 {
     if (st.groupValid[group - 1])
@@ -214,6 +226,7 @@ void UpdateHer(BqlState& st, Creature* queen, uint32 now)
 void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
 {
     std::fill(std::begin(st.groupValid), std::end(st.groupValid), false);
+    st.vampireSpotValid = false;
     Unit* victim = queen->GetVictim();
     if (st.phase != IccBqlPhase::Ground || !st.herLatched || !victim ||
         st.herLatch.GetExactDist2d(queen->GetPosition()) > GROUP_DRIFT)
@@ -221,6 +234,12 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
 
     float const back = std::atan2(st.herLatch.GetPositionY() - victim->GetPositionY(),
                                   st.herLatch.GetPositionX() - victim->GetPositionX());
+    Player* planned = st.vampireSeen || st.firstVampire.empty()
+                          ? nullptr
+                          : ObjectAccessor::GetPlayer(*queen, *st.firstVampire.begin());
+    st.vampireSpotValid =
+        planned && SpotOffHer(st, queen, back, planned->getClass() == CLASS_HUNTER ? HUNTER_BEHIND : GROUP_RADIUS,
+                              st.vampireSpot);
     float const turn = static_cast<float>(M_PI) / 6.0f;
     for (uint8 g = 0; g < count && g < GROUP_MAX; ++g)
     {
@@ -234,12 +253,8 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
 
         for (float offset : offsets)
         {
-            float const x = st.herLatch.GetPositionX() + GROUP_RADIUS * std::cos(back + offset);
-            float const y = st.herLatch.GetPositionY() + GROUP_RADIUS * std::sin(back + offset);
-            float const z = queen->GetMapHeight(x, y, st.herLatch.GetPositionZ() + 2.0f);
-            Position const spot(x, y, z);
-            bool clear = z > INVALID_HEIGHT && std::fabs(z - st.herLatch.GetPositionZ()) < 2.5f &&
-                         spot.GetExactDist2d(ICC_BQL_ROOM_CENTER) <= ROOM_RADIUS && !InShadow(st, spot, SHADOW_CLEAR);
+            Position spot;
+            bool clear = SpotOffHer(st, queen, back + offset, GROUP_RADIUS, spot);
             for (uint8 other = 0; clear && other < g; ++other)
                 clear = !st.groupValid[other] || st.groupSpots[other].GetExactDist2d(spot) >= GROUP_SPACING;
 
@@ -571,6 +586,11 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
                            : main->GetPosition();
                 respot = 1.5f;
             }
+        }
+        else if (st.vampireSpotValid && st.firstVampire.count(bot->GetGUID()))
+        {
+            kind = StandKind::Group;
+            spot = st.vampireSpot;
         }
         else if (ground)
         {

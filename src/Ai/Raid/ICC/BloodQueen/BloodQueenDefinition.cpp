@@ -86,6 +86,9 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql generic redirects", Role::Any, &IsBqlRedirecter, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc bql first vampire redirect hold", Role::Any, &IsBqlFirstVampireHunter, 0, {"icc opener redirect"});
+    e.Block("icc bql first vampire threat hold", Role::Any, &IsBqlPlannedFirstVampire, 0,
+            {"mirror image", "army of the dead", "feign death", "fade", "invisibility", "vanish", "feint",
+             "soulshatter", "cower"});
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql off ground leaps", Role::Any, &IsBqlQueenOffGround, Family::Charge);
     e.Block("icc bql wrath hold", Role::Any, &IsBqlWrathHeld, 0, {"avenging wrath"});

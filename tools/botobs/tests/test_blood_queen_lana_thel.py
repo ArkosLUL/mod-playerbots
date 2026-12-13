@@ -739,6 +739,16 @@ class Splash(unittest.TestCase):
     def test_a_whirl_splash_is_no_regular_volley(self):
         self.assertEqual(bql.splash_rows(load(pull() + whirl())), [])
 
+    def test_her_first_bite_reads_the_bitten_players_place_and_her_latch(self):
+        records = pull() + splashes() + [place(14400, (QUEEN, 4625.7, 2769.42), (ARCANE, 4625.7, 2761.92)),
+                                         aura(14500, ARCANE, 71473), place(17500, (QUEEN, 4626.0, 2765.42))]
+        latch = bql.first_latch(load(records))
+        self.assertEqual((latch["vampire"], round(latch["apart"], 1), round(latch["angle"]), round(latch["ramp"], 1)),
+                         (ARCANE, 7.5, 90, 6.0))
+        self.assertIn("  her first bite 0:14.500: Arcane stood 7.5 yd off her, 90 degrees off her line to the room"
+                      " centre; she stood 6.0 yd off the ramp spot 3 s later, melee splash 2.0 over 2 bolt(s)"
+                      " before her first walk\n", printed(bql.show_splash, load(records)))
+
     def test_section(self):
         self.assertEqual(printed(bql.show_splash, load(pull() + splashes())), (
             "SPLASH\n"
@@ -890,7 +900,17 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.air_spreads(load(pull())), [(127000, 147000)])
 
     def test_bites_in_a_spread_count_bot_bites_only(self):
-        self.assertEqual(bql.guide_bite_timing(load(guided())), (1, 2))
+        self.assertEqual(bql.guide_bite_timing(load(guided())), (0, 1, 2))
+
+    def test_a_bite_in_a_spread_with_frenzy_to_wait_it_out_is_early(self):
+        def frenzy(lasts: int, *snaps: dict) -> list[dict]:
+            records = [rec for rec in guided() if not (rec.get("sp") == 71474 and rec["t"] == 128000)]
+            return records + [dict(aura(128000, ARCANE, 71474), dur=lasts), *snaps]
+
+        self.assertEqual(bql.guide_bite_timing(load(frenzy(15000))), (1, 0, 2))
+        self.assertEqual(bql.guide_bite_timing(load(frenzy(14000))), (0, 1, 2))
+        far = place(127900, (ARCANE, 4600.0, 2770.0), (SHIV, 4614.0, 2770.0))
+        self.assertEqual(bql.guide_bite_timing(load(frenzy(15000, far))), (0, 1, 2))
 
     def test_a_held_frenzy_that_went_under_is_counted(self):
         self.assertEqual(bql.guide_bite_holds(load(guided())), {"air": 1, "chain": 1, "controlled": 1})
@@ -967,7 +987,7 @@ class Guide(unittest.TestCase):
 
     def test_a_bite_in_a_spread_after_her_berserk_is_left_out(self):
         records = guided() + [{"t": 125000, "e": "cast", "s": QUEEN, "sp": 26662}]
-        self.assertEqual(bql.guide_bite_timing(load(records)), (0, 2))
+        self.assertEqual(bql.guide_bite_timing(load(records)), (0, 0, 2))
 
     def test_walk_back_ticks_follow_the_trail(self):
         self.assertEqual(bql.guide_walk_back(load(guided())),
@@ -991,7 +1011,8 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each video guide tactic the strategy plays: its verdict, what this pull measured, the threshold\n"
             "\n"
-            "    bite timing      FAIL  1 of 2 bot bite(s) landed in an air spread before Berserk  (pass: 0)\n"
+            "    bite timing      PASS  0 of 2 bot bite(s) landed in an air spread before Berserk with Frenzy to wait"
+            " it out; 1 more with too little  (pass: 0)\n"
             "    bite hold        FAIL  held 1 in the air, 1 on the ground; 1 ended in a mind control"
             "  (pass: 0 held frenzies end in a mind control)\n"
             "    bite on immune   FAIL  1 of 4 pick(s) on a player under an immunity  (pass: 0)\n"
@@ -1004,7 +1025,8 @@ class Guide(unittest.TestCase):
             " 1 on others; 1 walk(s) round shadows  (pass: 1 per trail)\n"
             "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
             "  (pass: 2 Pacts and the last Whirl before Berserk)\n"
-            "    first vampire    n/a   no bot hunter or no bite  (pass: Misdirection on the player she bites)\n"
+            "    first vampire    n/a   no bite, or no bot hunter and no plan  (pass: Misdirection, with no bot hunter"
+            " the plan, on the player she bites)\n"
             "    nitro            PASS  0 used  (pass: none outside a bite, keeper, mirror or Pact walk)\n"))
 
     def test_a_whirl_after_her_berserk_is_left_out(self):
@@ -1044,7 +1066,8 @@ class Guide(unittest.TestCase):
 
     def test_first_vampire_reads_the_misdirection_against_her_bite(self):
         self.assertEqual(bql.guide_first_vampire(load(self.first_vampire(SHIV))),
-                         {"t": 14500, "vampire": SHIV, "rank": (1, 3), "redirect": (9000, SHIV), "planned": SHIV})
+                         {"t": 14500, "vampire": SHIV, "rank": (1, 3), "redirect": (9000, SHIV), "planned": SHIV,
+                          "hunter": True})
         rows = {row[0]: row[1:3] for row in bql.guide_rows(load(self.first_vampire(SHIV)))}
         self.assertEqual(rows["first vampire"], (
             "PASS", "Misdirection on Shiv 0:09.000 (planned Shiv); she bit Shiv (melee, #1 of 3) 0:14.500"))
@@ -1052,6 +1075,18 @@ class Guide(unittest.TestCase):
     def test_first_vampire_on_another_player_fails(self):
         rows = {row[0]: row[1] for row in bql.guide_rows(load(self.first_vampire(ARKOS)))}
         self.assertEqual(rows["first vampire"], "FAIL")
+
+    def test_first_vampire_without_a_bot_hunter_reads_the_plan(self):
+        def bitten(vampire: int, plan: bool = True) -> dict:
+            records = guided() + [dealt(14000, (SHIV, 90000), (ARCANE, 50000), (ARKOS, 70000)),
+                                  aura(14500, vampire, 71473)]
+            records = [rec for rec in records if plan or rec.get("k") != "bql.firstvampire"]
+            return {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
+
+        self.assertEqual(bitten(SHIV)["first vampire"],
+                         ("PASS", "no bot hunter (planned Shiv); she bit Shiv (melee, #1 of 3) 0:14.500"))
+        self.assertEqual(bitten(ARKOS)["first vampire"][0], "FAIL")
+        self.assertEqual(bitten(SHIV, plan=False)["first vampire"][0], "n/a")
 
     def test_nitro_is_sorted_by_walk(self):
         records = guided() + [{"t": when, "e": "cast", "s": guid, "sp": 54861, "tgt": guid} for when, guid in

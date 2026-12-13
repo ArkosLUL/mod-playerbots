@@ -103,7 +103,9 @@ What the generic views miss here:
   volley whose target stood nearest, a splash never hitting its own target, and counts the hits on
   the main tank or mirror (`bql.tank`). **`bql.groupspot`** is where a melee duty bot stands: `own`
   its group's spot, `shared` the nearest group's when its own found none, `none` off a group spot;
-  `--splash` splits the melee bolts by it.
+  `--splash` splits the melee bolts by it, and reads her first bite: how far off her and off her line
+  to the room centre the bitten player stood, her distance from the ramp spot 3 s later, and the melee
+  splash before her first walk to the centre.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite, Pact or stand walk round shadows: `via` a point clear of them, `blocked` straight through,
@@ -114,7 +116,9 @@ What the generic views miss here:
 - **`bql.coversave` is `1` while a bot holds a raid cooldown dealt for a Whirl** (`icc.cover`, 1-5 in
   `RaidCover` order) because it would not be back for a later Whirl before Berserk; `0` otherwise.
 - **`--guide` reads the video guide's tactics off auras, casts and probes**: bot bites landing in an air
-  spread (her walk until the Whirl's air nodes let go), `bql.bitehold` holds and a mind control after
+  spread (her walk until the Whirl's air nodes let go) with Frenzy left to wait it out (its end past
+  the spread's by the run to the first pick at 7 yd/s and 2.5 s; with less the bite is forced, as no
+  ground hold keeps a pair's next Frenzy out of it), `bql.bitehold` holds and a mind control after
   one, `bql.bite` picks on an immune player, the first Bloodlust or Heroism against each Whirl's let-go,
   the personal buttons (Anti-Magic Shell, Icebound Fortitude, Barkskin, Cloak of Shadows, Divine
   Protection, Divine Shield) up at each Whirl on its eligible bots (no tank, a paladin, rogue, death
@@ -129,14 +133,15 @@ What the generic views miss here:
   Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
   cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and
   those cast at the last Whirl before Berserk; `first vampire` compares the last
-  Misdirection on a player who is no tank before her first bite (the 70867 row) with the player she bit
-  and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
+  Misdirection on a player who is no tank before her first bite (the 70867 row), or with no bot hunter
+  the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
   `keeper` the ward keeper in the 8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from
   the main tank, `pact` a Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
-  **`bql.firstvampire`** is `1` on the player a hunter Misdirects onto before her first bite, the
-  eligible damage dealer with the most threat on her from 8 s, `0` once a vampire is seen.
+  **`bql.firstvampire`** is `1` on the planned first vampire, the eligible damage dealer with the most
+  threat on her from 8 s, whom a hunter Misdirects onto and who stands 7.5 yd behind her until her
+  first bite; `0` once a vampire is seen.
 """
 from __future__ import annotations
 
@@ -242,6 +247,8 @@ IMMUNITIES = {642: "Divine Shield", 1022: "Hand of Protection", 5599: "Hand of P
               10278: "Hand of Protection", 45438: "Ice Block"}
 LOOSE_NAMES = 4
 BITE_HOLD = "bql.bitehold"
+FRENZY_MS = {70877: 15000, 71474: 10000}
+AIR_HOLD_SPARE_MS = 2500
 VAMPIRE_WAVE_MS = 15000
 VAMPIRE_HOLDS = {"1": "air", "2": "ground"}
 IMMUNE_GRACE_MS = 500
@@ -280,6 +287,9 @@ WARNING_MS = 2500
 RUN_YD_PER_MS = 0.007
 WALK_LATE_MS = 500
 GROUP_SPOT = "bql.groupspot"
+RAMP_SPOT = (4621.51, 2769.42)
+ROOM_CENTER = (4595.71, 2769.42)
+LATCH_AFTER_MS = 3000
 
 
 def mine(trace: Trace) -> bool:
@@ -1321,6 +1331,25 @@ def splash_rows(trace: Trace) -> list[dict]:
     return volleys
 
 
+def first_latch(trace: Trace) -> dict | None:
+    """Her first bite: the bitten player's distance from her and its angle off her line to the room centre
+    just before it, and her distance from the ramp spot 3 s after it."""
+    bitten = min(((start, player) for player, start, _ in aura_windows(trace, QUEEN_ESSENCE)), default=None)
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    if bitten is None or queen is None:
+        return None
+    when, vampire = bitten
+    at = positions(trace)
+    before, after = at(when - SPLASH_MATCH_MS), at(when + LATCH_AFTER_MS)
+    if queen not in before or vampire not in before or queen not in after:
+        return None
+    her, them = before[queen], before[vampire]
+    off = math.atan2(them[1] - her[1], them[0] - her[0]) - math.atan2(ROOM_CENTER[1] - her[1], ROOM_CENTER[0] - her[0])
+    return {"t": when, "vampire": vampire, "apart": math.dist(her, them),
+            "angle": abs(math.degrees(math.atan2(math.sin(off), math.cos(off)))),
+            "ramp": math.dist(after[queen], RAMP_SPOT)}
+
+
 def splash_deaths(trace: Trace) -> collections.Counter:
     whirls = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == BLOODBOLT_WHIRL]
     died: collections.Counter = collections.Counter()
@@ -1360,6 +1389,14 @@ def show_splash(trace: Trace) -> None:
         print("  on melee by bql.groupspot: " + ", ".join(
             f"{spot} {mean([row for row in melee if row[0]['spot'] == spot])}"
             f" over {sum(row[0]['spot'] == spot for row in melee)}" for spot in ("own", "shared")))
+    walk = min((start for value, start, _ in icc.phase_steps(trace) if value != "ground"), default=None)
+    early = [row for row in melee if walk is None or row[0]["t"] < walk]
+    latch = first_latch(trace)
+    if latch:
+        print(f"  her first bite {clock(latch['t'])}: {trace.name(latch['vampire'])} stood {latch['apart']:.1f} yd"
+              f" off her, {latch['angle']:.0f} degrees off her line to the room centre; she stood"
+              f" {latch['ramp']:.1f} yd off the ramp spot 3 s later, melee splash {mean(early)} over"
+              f" {len(early)} bolt(s) before her first walk")
     print(f"  the main tank or mirror took {sum(bolt['tanks'] for bolt, _ in rows)} of"
           f" {sum(bolt['hits'] for bolt, _ in rows)} splash hit(s)")
     died = splash_deaths(trace)
@@ -1558,11 +1595,31 @@ def bot_bites(trace: Trace) -> list[dict]:
     return [row for row in bite_rows(trace) if row["biter"] not in trace.humans]
 
 
-def guide_bite_timing(trace: Trace) -> tuple[int, int]:
+def guide_bite_timing(trace: Trace) -> tuple[int, int, int]:
+    """`(early, forced, landed)` over bot bites: `early` landed in an air spread before Berserk with Frenzy
+    left to wait it out (its end past the spread's by the run to its first pick and 2.5 s, as bql.bitehold
+    holds), `forced` landed there as the Frenzy would run out first, `landed` every bot bite."""
     berserk = berserk_at(trace)
     spreads = [(start, stop) for start, stop in air_spreads(trace) if berserk is None or start < berserk]
-    landed = [row["stop"] for row in bot_bites(trace) if row["outcome"] == "bit"]
-    return sum(any(start <= when <= stop for start, stop in spreads) for when in landed), len(landed)
+    ends = {(rec["d"], rec["t"]): rec["t"] + (rec.get("dur") or FRENZY_MS[rec["sp"]]) for rec in trace.of("aura")
+            if rec.get("sp") in FRENZY_MS and not rec.get("r")}
+    at = positions(trace)
+    landed = [row for row in bot_bites(trace) if row["outcome"] == "bit"]
+    early = forced = 0
+    for row in landed:
+        spread = next((stop for start, stop in spreads if start <= row["stop"] <= stop), None)
+        if spread is None:
+            continue
+        frame = at(row["start"])
+        pick = next((int(value) for value in row["picks"] if value.isdigit() and value != "0"), None)
+        walk = (math.dist(frame[row["biter"]], frame[pick]) / RUN_YD_PER_MS
+                if row["biter"] in frame and pick in frame else 0.0)
+        end = ends.get((row["biter"], row["start"]), row["start"] + min(FRENZY_MS.values()))
+        if end > spread + walk + AIR_HOLD_SPARE_MS:
+            early += 1
+        else:
+            forced += 1
+    return early, forced, len(landed)
 
 
 def guide_bite_holds(trace: Trace) -> dict | None:
@@ -1741,7 +1798,7 @@ def guide_pact_cover(trace: Trace) -> dict | None:
 
 def guide_first_vampire(trace: Trace) -> dict | None:
     bitten = min(((start, player) for player, start, _ in aura_windows(trace, QUEEN_ESSENCE)), default=None)
-    if not bot_class(trace, HUNTER) or bitten is None:
+    if bitten is None:
         return None
     when, vampire = bitten
     roster = roster_guids(trace)
@@ -1753,7 +1810,7 @@ def guide_first_vampire(trace: Trace) -> dict | None:
     rank = damage_rank(trace, sampled_at(column_samples(trace, DEALT_COLUMN), when), {}, first_deaths(trace), 0,
                        vampire, when)
     return {"t": when, "vampire": vampire, "rank": rank, "redirect": redirected[-1] if redirected else None,
-            "planned": planned[-1][1] if planned else None}
+            "planned": planned[-1][1] if planned else None, "hunter": bool(bot_class(trace, HUNTER))}
 
 
 def off_main_tank(at, roles: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> bool:
@@ -1796,9 +1853,10 @@ def nitro_rows(trace: Trace) -> list[tuple[int, int, str]]:
 
 def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
     rows = []
-    inside, landed = guide_bite_timing(trace)
-    rows.append(("bite timing", "n/a" if not landed else "PASS" if inside == 0 else "FAIL",
-                 f"{inside} of {landed} bot bite(s) landed in an air spread before Berserk", "0"))
+    early, forced, landed = guide_bite_timing(trace)
+    rows.append(("bite timing", "n/a" if not landed else "PASS" if early == 0 else "FAIL",
+                 f"{early} of {landed} bot bite(s) landed in an air spread before Berserk with Frenzy to wait it"
+                 f" out; {forced} more with too little", "0"))
 
     holds = guide_bite_holds(trace)
     if holds is None:
@@ -1866,16 +1924,22 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
                      + f", {cover['dealt']} dealt; {whirl}", threshold))
 
     first = guide_first_vampire(trace)
-    if first is None:
-        rows.append(("first vampire", "n/a", "no bot hunter or no bite", "Misdirection on the player she bites"))
+    bitten_pass = "Misdirection, with no bot hunter the plan, on the player she bites"
+    if first is None or not (first["hunter"] or first["planned"]):
+        rows.append(("first vampire", "n/a", "no bite, or no bot hunter and no plan", bitten_pass))
     else:
         redirect = first["redirect"]
-        aimed = (f"Misdirection on {trace.name(redirect[1])} {clock(redirect[0])}" if redirect
-                 else "no Misdirection on a damage dealer")
+        if not first["hunter"]:
+            aimed, passed = "no bot hunter", first["planned"] == first["vampire"]
+        elif redirect:
+            aimed = f"Misdirection on {trace.name(redirect[1])} {clock(redirect[0])}"
+            passed = redirect[1] == first["vampire"]
+        else:
+            aimed, passed = "no Misdirection on a damage dealer", False
         plan = f" (planned {trace.name(first['planned'])})" if first["planned"] else ""
-        rows.append(("first vampire", "PASS" if redirect and redirect[1] == first["vampire"] else "FAIL",
+        rows.append(("first vampire", "PASS" if passed else "FAIL",
                      f"{aimed}{plan}; she bit {picked(trace, str(first['vampire']), first['rank'])}"
-                     f" {clock(first['t'])}", "Misdirection on the player she bites"))
+                     f" {clock(first['t'])}", bitten_pass))
 
     nitro = nitro_rows(trace)
     kinds = collections.Counter(kind for _, _, kind in nitro)
