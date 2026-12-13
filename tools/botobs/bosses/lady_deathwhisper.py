@@ -92,7 +92,10 @@ What the generic views miss here:
   killing hit, spells too, as `--guide` counts them) split at the first tank death, where the cascade begins.
   Its turns onto a non-tank come from its rows' victim column (a row with no victim keeps the state before
   it), each ending once a tank is its victim; melee should never pick it (`ldw.target` `deformed`), and
-  non-tanks walk out of its reach (`ldw.dodge` `deformed`).
+  non-tanks walk out of its reach (`ldw.dodge` `deformed`). Its swings on a kiting tank are split by that
+  tank's last row before each (standing, and 45 yd or more from the room's middle, where the walls and door
+  passages corner a kite), beside the `icc lady deathwhisper kite` FAILED rows (one per 10 s at most), each a
+  tick with no kite spot.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -117,7 +120,10 @@ What the generic views miss here:
   The corner line reads each phase 1 `ldw.door` stand's tank (`low`, `high`, the spare's `front` at the
   Frost Trap spot), the Nitro line matches each speed aura to an
   `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
-  tank after the break, and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any time.
+  tank after the break, timed from the snapshot before the one showing it (the turn falls between them, and
+  the tank's own tick sees it first), and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any
+  time. The center line reads her tank's row while she is on one, else hers: she stands her melee reach
+  (up to about 9 yd) off a tank holding the middle.
 """
 from __future__ import annotations
 
@@ -248,6 +254,8 @@ TRAP_MS = 30000
 TRAP_PASS = 0.6
 DARK_TRANSFORMATION = 70900
 KITE = "ldw.kite"
+KITE_ACTION = "icc lady deathwhisper kite"
+KITE_OPEN_YARDS = 45.0
 CHARGE_ACTIONS = {"charge", "intercept", "feral charge - bear", "feral charge - cat"}
 KITES_SHOWN = 6
 SHADE_PASS = 0.02
@@ -1234,8 +1242,29 @@ def kite_watch(trace: Trace) -> dict:
               if rec.get("s") in born and rec["t"] >= born[rec["s"]] and not rec.get("sp")]
     kills = [(rec["t"], rec.get("d")) for rec in trace.of("dmg")
              if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
+    stalls = [(rec["t"], rec.get("g")) for rec in trace.of("act")
+              if rec.get("a") == KITE_ACTION and rec.get("vd") == "FAILED"]
     return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills,
-            "turns": deformed_turns(trace, born)}
+            "turns": deformed_turns(trace, born), "stalls": stalls,
+            "kited_swings": kited_swing_spots(trace, [(when, victim) for when, victim, kiting, _ in swings if kiting])}
+
+
+def kited_swing_spots(trace: Trace, swings: list[tuple[int, int]]) -> list[tuple[bool, float]]:
+    victims = {victim for _, victim in swings}
+    rows: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in victims and len(row) > 8:
+                rows[row[0]].append((rec["t"], row))
+    out = []
+    for when, victim in swings:
+        track = rows.get(victim, [])
+        index = bisect.bisect_right([stamp for stamp, _ in track], when) - 1
+        if index < 0:
+            continue
+        row = track[index][1]
+        out.append((not row[8], math.hypot(row[1] - ROOM_CENTER[0], row[2] - ROOM_CENTER[1])))
+    return out
 
 
 def deformed_turns(trace: Trace, born: dict[int, int]) -> list[tuple[int, int | None, int, int | None]]:
@@ -1273,6 +1302,10 @@ def show_kite(trace: Trace) -> None:
         groups[group][1] += dead
     print("  its melee: " + (", ".join(f"{count} on {group} ({dead} dead)" for group, (count, dead)
                                        in sorted(groups.items())) or "no swing landed"))
+    spots = report["kited_swings"]
+    print(f"  on a kiting tank: {sum(1 for standing, _ in spots if standing)} of {len(spots)} swing(s) while it stood,"
+          f" {sum(1 for _, yards in spots if yards >= KITE_OPEN_YARDS)} {KITE_OPEN_YARDS:.0f} yd or more from the"
+          f" room's middle; kite spot not found {len(report['stalls'])} time(s)")
     tank_death = first_tank_death(trace)
     early = [victim for when, victim in report["kills"] if tank_death is None or when <= tank_death]
     roles = collections.Counter(trace.role(victim) for victim in early)
@@ -1496,9 +1529,12 @@ def guide_center(trace: Trace) -> tuple[str, str]:
     for rec in trace.of("snap"):
         if rec["t"] < broke + CENTER_SETTLE_MS:
             continue
-        her = her_row(snap_rows(rec), bosses)
+        rows = snap_rows(rec)
+        her = her_row(rows, bosses)
         if her and her[5] > 0:
-            yards.append(math.hypot(her[1] - ROOM_CENTER[0], her[2] - ROOM_CENTER[1]))
+            tank = rows.get(her[7]) if trace.role(her[7]) == "tank" else None
+            anchor = tank or her
+            yards.append(math.hypot(anchor[1] - ROOM_CENTER[0], anchor[2] - ROOM_CENTER[1]))
     if not yards:
         return "n/a", f"phase 2 under {CENTER_SETTLE_MS // 1000} s"
     middle = statistics.median(yards)
@@ -1861,17 +1897,19 @@ def guide_takeover(trace: Trace) -> tuple[str, str]:
         return "n/a", "none cast"
     broke = break_ms(trace)
     bosses = boss_guids(trace)
-    took: list[tuple[int, int]] = []
-    last = None
+    took: list[tuple[int, int, int]] = []
+    last = seen = None
     for rec in trace.of("snap"):
         her = her_row(snap_rows(rec), bosses)
-        if broke is None or rec["t"] < broke or not her:
+        if broke is None or not her:
             continue
-        if her[7] != last and her[7] in tanks:
-            took.append((rec["t"], her[7]))
-        last = her[7]
-    timed = sum(1 for rec in casts if any(guid == rec.get("s") and 0 <= rec["t"] - when <= TAKEOVER_MS
-                                          for when, guid in took))
+        if rec["t"] >= broke:
+            if her[7] != last and her[7] in tanks:
+                took.append((max(broke, rec["t"] if seen is None else seen), rec["t"], her[7]))
+            last = her[7]
+        seen = rec["t"]
+    timed = sum(1 for rec in casts if any(guid == rec.get("s") and start <= rec["t"] <= shown + TAKEOVER_MS
+                                          for start, shown, guid in took))
     return verdict(timed == len(casts)), f"{timed}/{len(casts)} within {TAKEOVER_MS // 1000} s of taking her"
 
 
@@ -1926,8 +1964,8 @@ GUIDE = (
     ("phase 2 pickup", f"her on a tank within {GUIDE_PICKUP_MS // 1000} s of the break", guide_pickup),
     ("two tanks share her",
      f"3 tanks: the {ROLE} add tank (none read: the third) under {THIRD_TANK_SHARE:.0%} of phase 2", guide_two_tanks),
-    ("tanked at the center", f"median within {CENTER_PASS_YARDS:.0f} yd after {CENTER_SETTLE_MS // 1000} s",
-     guide_center),
+    ("tanked at the center",
+     f"her tank (else her) median within {CENTER_PASS_YARDS:.0f} yd after {CENTER_SETTLE_MS // 1000} s", guide_center),
     ("add tank at the next door", f"25H: a free tank median {DOOR_PASS_YARDS:.0f} yd from the wave's stand",
      guide_add_door),
     ("wave cleared before the push", "no live add at the break", guide_push),

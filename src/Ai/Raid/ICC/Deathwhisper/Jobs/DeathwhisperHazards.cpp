@@ -125,6 +125,9 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
         hazards.push_back({pool, LDW_DND_REACH, LDW_DND_REACH + LDW_DODGE_MARGIN, LdwHazardKind::DeathAndDecay});
 
     bool const tank = IsTankPlayer(bot);
+    if (Creature* kited = tank ? LdwDeformedOn(botAI) : nullptr)
+        hazards.push_back({kited->GetPosition(), 0.0f, LdwDeformedTrigger(kited, bot), LdwHazardKind::Deformed});
+
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
@@ -187,6 +190,58 @@ std::vector<LdwHazard> BuildDarkReckoningHazards(PlayerbotAI* botAI)
     }
 
     return hazards;
+}
+
+Position EscapeLeg(Player* bot, Position const& chaser, std::vector<EncounterHelpers::HazardCircle> const& paths,
+                   std::vector<LdwHazard> const& hazards, float clear)
+{
+    Position const from = bot->GetPosition();
+    float const away = std::atan2(from.GetPositionY() - chaser.GetPositionY(), from.GetPositionX() - chaser.GetPositionX());
+
+    Position best;
+    float bestScore = 0.0f;
+    for (float leg : LDW_ESCAPE_LEGS)
+    {
+        for (int step = -LDW_ESCAPE_STEPS; step <= LDW_ESCAPE_STEPS; ++step)
+        {
+            float const angle = away + step * static_cast<float>(M_PI) / (2.0f * LDW_ESCAPE_STEPS);
+            Position const to = EncounterHelpers::ValidateFloorPoint(
+                bot, Position(from.GetPositionX() + leg * std::cos(angle), from.GetPositionY() + leg * std::sin(angle),
+                              from.GetPositionZ()));
+            if (from.GetExactDist2d(to) < LDW_ESCAPE_MIN_LEG || to.GetExactDist2d(ICC_LDW_HOME) > LDW_ROOM_RADIUS ||
+                std::any_of(paths.begin(), paths.end(), [&from, &to](EncounterHelpers::HazardCircle const& path)
+                            { return EncounterHelpers::SegmentCrossesCircle(from, to, path); }))
+                continue;
+
+            bool const blocked = std::any_of(hazards.begin(), hazards.end(),
+                                             [&from, &to](LdwHazard const& hazard)
+                                             {
+                                                 return hazard.kind != LdwHazardKind::Shade &&
+                                                        (to.GetExactDist2d(hazard.pos) < hazard.clear ||
+                                                         EncounterHelpers::SegmentCrossesCircle(
+                                                             from, to, {hazard.pos, hazard.trigger}));
+                                             });
+            if (blocked)
+                continue;
+
+            float nearest = to.GetExactDist2d(chaser);
+            for (EncounterHelpers::HazardCircle const& path : paths)
+                nearest = std::min(nearest, to.GetExactDist2d(path.first));
+
+            float const score = nearest - LDW_ESCAPE_WALL_COST *
+                                              std::max(0.0f, to.GetExactDist2d(LDW_ROOM_CENTER) - LDW_ESCAPE_OPEN);
+            if (LdwIsEmpty(best) || score > bestScore)
+            {
+                best = to;
+                bestScore = score;
+            }
+        }
+
+        if (!LdwIsEmpty(best) && bestScore >= clear)
+            break;
+    }
+
+    return best;
 }
 }
 
@@ -298,55 +353,17 @@ bool LdwShadeEscapeHolds(Player* bot, Unit* shade, std::vector<LdwHazard> const&
 
 Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards)
 {
-    Position const from = bot->GetPosition();
-    Position const chaser = shade->GetPosition();
-    std::vector<EncounterHelpers::HazardCircle> const paths = ShadePaths(from, shade, hazards);
-    float const away = std::atan2(from.GetPositionY() - chaser.GetPositionY(), from.GetPositionX() - chaser.GetPositionX());
+    return EscapeLeg(bot, shade->GetPosition(), ShadePaths(bot->GetPosition(), shade, hazards), hazards,
+                     LDW_SHADE_CLEAR);
+}
 
-    Position best;
-    float bestScore = 0.0f;
-    for (float leg : LDW_ESCAPE_LEGS)
-    {
-        for (int step = -LDW_ESCAPE_STEPS; step <= LDW_ESCAPE_STEPS; ++step)
-        {
-            float const angle = away + step * static_cast<float>(M_PI) / (2.0f * LDW_ESCAPE_STEPS);
-            Position const to = EncounterHelpers::ValidateFloorPoint(
-                bot, Position(from.GetPositionX() + leg * std::cos(angle), from.GetPositionY() + leg * std::sin(angle),
-                              from.GetPositionZ()));
-            if (from.GetExactDist2d(to) < LDW_ESCAPE_MIN_LEG || to.GetExactDist2d(ICC_LDW_HOME) > LDW_ROOM_RADIUS ||
-                std::any_of(paths.begin(), paths.end(), [&from, &to](EncounterHelpers::HazardCircle const& path)
-                            { return EncounterHelpers::SegmentCrossesCircle(from, to, path); }))
-                continue;
-
-            bool const blocked = std::any_of(hazards.begin(), hazards.end(),
-                                             [&from, &to](LdwHazard const& hazard)
-                                             {
-                                                 return hazard.kind != LdwHazardKind::Shade &&
-                                                        (to.GetExactDist2d(hazard.pos) < hazard.clear ||
-                                                         EncounterHelpers::SegmentCrossesCircle(
-                                                             from, to, {hazard.pos, hazard.trigger}));
-                                             });
-            if (blocked)
-                continue;
-
-            float nearest = to.GetExactDist2d(chaser);
-            for (EncounterHelpers::HazardCircle const& path : paths)
-                nearest = std::min(nearest, to.GetExactDist2d(path.first));
-
-            float const score = nearest - LDW_ESCAPE_WALL_COST *
-                                              std::max(0.0f, to.GetExactDist2d(LDW_ROOM_CENTER) - LDW_ESCAPE_OPEN);
-            if (LdwIsEmpty(best) || score > bestScore)
-            {
-                best = to;
-                bestScore = score;
-            }
-        }
-
-        if (!LdwIsEmpty(best) && bestScore >= LDW_SHADE_CLEAR)
-            break;
-    }
-
-    return best;
+Position FindLdwChaserEscape(Player* bot, Unit* chaser, float contact, float clear,
+                             std::vector<LdwHazard> const& hazards)
+{
+    Position const at = chaser->GetPosition();
+    std::vector<EncounterHelpers::HazardCircle> const paths{
+        {at, std::min(contact, std::max(0.0f, at.GetExactDist2d(bot->GetPosition()) - 0.5f))}};
+    return EscapeLeg(bot, at, paths, hazards, clear);
 }
 
 bool LdwShadeNitroDue(Player* bot)

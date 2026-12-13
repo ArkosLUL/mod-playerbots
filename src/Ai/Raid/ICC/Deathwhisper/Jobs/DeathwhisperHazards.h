@@ -26,6 +26,8 @@ bool LdwDarkReckoningDodging(PlayerbotAI* botAI);
 Position FindLdwDodgeSpot(Player* bot, Unit* target, std::vector<LdwHazard> const& hazards, LdwHazardKind kind);
 Creature* LdwShadeChasing(PlayerbotAI* botAI);
 Position FindLdwShadeEscape(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards);
+Position FindLdwChaserEscape(Player* bot, Unit* chaser, float contact, float clear,
+                             std::vector<LdwHazard> const& hazards);
 bool LdwShadeEscapeHolds(Player* bot, Unit* shade, std::vector<LdwHazard> const& hazards, Position const& end);
 bool LdwShadeNitroDue(Player* bot);
 }

@@ -1186,3 +1186,75 @@ splash; 25N takeover cooldowns 7 (0/6/1), tank share 5, center 3; 25H phase 2
 
 **Next window:** none from this round; `852104884` stands until question 2 is
 answered.
+
+## Round 15 (on `347e9b710`)
+
+**Read.** `w151-lady-deathwhisper-25n-job13.md`,
+`w151-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--kite` and
+`--shades` over all 60; scratch scripts for each Deformed's cast (bots within
+12 yd, their picks and targets, its victims after the cast, the first tank
+death), each 25N shade blast (the victim's casts and `ldw.dodge` notes before
+it), taunts on a Deformed.
+
+**Deaths.** 25N: 30 kills at 4:04-5:50, median 1 death: fanatic melee 13 (10
+pulls), Explosive Trap 3, her melee 3, Consecration 2, the rest 1 each. 25H: 30
+wipes, figures in State.
+
+**Stop rules.** 25N meets the done rule (10/10/10), `--guide` fails in 24 of
+30. The Deformed kite runs under decision 179's waiver; nothing else was picked
+three rounds running.
+
+**Verdict on R13** (its second window, FAIL A/B/C): melee leave a held
+Deformed, no gain: 25H 20 (7/5/8) then 20 (5/7/8), 25N 2 then 5 (1/3/1).
+Class interrupt hold, holding: Blast 25H 21 then 20 (9/6/5), Bolts 4 then 7
+(1/3/3), 25N 2 then 2. `risen` picks: reanimated 29 then 27 (10/10/7). Vampiric
+Might rule: 25N 2, 25H 2.
+
+**Picked: the Deformed** (decision 179). 25H: 67 Deformed, 72 turns onto a
+non-tank, 48 back on a tank after a median 2.4 s, 36 of them right after that
+tank's taunt (41 taunts took one off a non-tank, in 18 pulls), 224 melee
+`deformed` picks; 81 kills, 14 before the first tank death in 9 pulls. Of those,
+melee 9: 7 standing in its reach on another add (4 to one Shadow Cleave at
+0.7-0.9 yd, icch21), 2 targeting it; tanks 5, 4 while kiting. 25N: 24
+Deformed, 13 turns, 8 back after a median 0.9 s, 86 melee picks, 5 kills
+(melee 4, 3 off it; a tank 1). Example: icch25 (A) cast 3:44.2 on its tank
+with melee 5.0-9.4 yd off; its tank dead at 3:46.6, it took the melee Icibar,
+Icibai and Icibat in turn, Icibar picking `deformed` 2.7 yd off it. Causes:
+`DpsPick` skipped it only while a tank held it (`DeathwhisperTargets.cpp:146`);
+nothing moved a non-tank out of its reach; `TankPick` left a loose one to its
+barrier side's tank alone.
+
+**Picked: 25N shades.** 8 blasts in 398 shades (1 death); 13 Blink or
+Disengage while chased (25H 3). 3 blasts right after a Disengage (iccn25 Icnzau
+4:10.8, iccn19 Icntau 4:38.8, iccn2 Icncaj 3:55.3), 1 after a Blink (iccn13
+Icnnag 2:58.3): each fired as `ldw.dodge` turned none just past 15 yd and leapt
+back toward the shade, since both aim off the current target.
+
+**Fixes.**
+
+1. `DpsPick` skips a Deformed or transforming fanatic for every melee
+   (`DeathwhisperTargets.cpp:146`).
+2. Every non-tank bot gets a `Deformed` hazard (`DeathwhisperHazards.cpp`
+   `BuildHazards`): its melee reach plus 6 yd, plus 12 for its victim
+   (`LdwDeformedTrigger`), dodged from the cast's start with its own cast
+   interrupted; the victim's cast is broken by any bot's tick
+   (`LdwBreakShadeCasts`, `ldw.castbreak deformed`).
+3. `TankPick` takes a Deformed on a non-tank ahead of every loose add, from
+   any side: the nearest tank within 30 yd, taunt ready, that takes adds (one
+   kiting none first); other tanks leave it (`DeathwhisperTargets.cpp:304`).
+4. The hazard band also blocks Blink and Disengage
+   (`DeathwhisperDefinition.cpp:112`).
+5. Reader: `--kite` counts turns onto non-tanks, melee picks, walks out and
+   cast breaks; `--shades` counts Blink or Disengage while chased.
+
+**Next window should show:** melee `deformed` picks 0 (25H 224, 25N 86);
+`ldw.dodge deformed` walks; a turned Deformed back on a tank in more than 48 of
+72 and under 2.4 s; Deformed kills before the first tank death near 0 (25H 14,
+25N 5); kite FAIL under 25H 20, 25N 5; 25N shades FAIL under 7 with 0 Blink or
+Disengage while chased; 25N still 10/10/10 with the break near 2:52; melee
+damage on adds beside a Deformed (held within its reach plus 8.5 yd) not
+slowing the kill order.
+
+**Not picked**, not root-caused this round: reanimated 25H 27; Blast 25H 20;
+dominated 25N 9, 25H 5 (splash); 25N takeover cooldowns 7, center 5, tank
+share 4, push 4; 25H push 9.
