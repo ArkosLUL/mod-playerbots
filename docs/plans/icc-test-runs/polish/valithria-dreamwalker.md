@@ -195,8 +195,9 @@ heroic half-waves.
 
 - `GetVdDreamHeal`: `fly` (instants only, flight kept) until the healer's Vigor outlasts Dream State
   by 33 s (`VigorCarries`, `VIGOR_CARRY_MS`), then `dream` as before, `hold` only once carrying; in
-  the last 3.5 s `descent`, any heal ending before Dream State does, never stopping the descent
-  (`CastSpell` refuses a cast while moving).
+  the last 3.5 s `descent`: instants until the landing point, then any heal ending before Dream
+  State does (review: 199 of 772 heroic descents on `852104884` began standing still at a median
+  23 yd up, where a cast would hold the bot aloft past Dream State into a fall).
 - `ResolveTarget`: own-half suppressers within 80 yd for every damage dealer (decision 158).
 - Reader: `--lapses`; `--suppressers` meets and `picks` count ranged; `vd.lowheal` `fly` and
   `descent` documented. Tests for each.

@@ -78,11 +78,11 @@ settles at 364.873. Two exceptions:
   outlasts Dream State by 33 s (the walk to its next portal plus that dream's first cloud), it heals
   with instants only and keeps flying (`fly`); then it also stops the flight (off the global
   cooldown, at most once per 2 s) for a cast that ends before the descent, and holds the flight
-  while that heal casts. In the descent it heals with anything ending before Dream State does,
-  never stopping the descent: `CastSpell` refuses a cast while moving (`descent`). By class: druid
-  Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch; priest Renew, Penance, Flash Heal,
-  Greater Heal; shaman Riptide, Lesser Healing Wave, Healing Wave; paladin Holy Shock, Holy Light,
-  Flash of Light; a heal over time renewed with 2 s left.
+  while that heal casts. In the descent (`descent`) it heals with instants until it reaches the
+  landing point, then with anything ending before Dream State does: a cast aloft holds it up past
+  the end, so it falls. By class: druid Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch;
+  priest Renew, Penance, Flash Heal, Greater Heal; shaman Riptide, Lesser Healing Wave, Healing
+  Wave; paladin Holy Shock, Holy Light, Flash of Light; a heal over time renewed with 2 s left.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; after a low dreamer, and unless, within 40 yd, someone is under 40% (portal healers)
   or a tank under 85% or anyone else under 65% (raid healers); inside 36 yd and in sight, else walk
