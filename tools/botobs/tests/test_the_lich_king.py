@@ -629,26 +629,29 @@ class Shamblings(unittest.TestCase):
         self.assertIn("shamblings", lk.SUMMARY)
 
 
-def placed(when: int, rows: tuple) -> dict:
+def placed(when: int, rows: tuple, facing: float = 0.0) -> dict:
     return {"t": when, "e": "snap",
-            "u": [[guid, x, -2120.0, 840.86, 0.0, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0] for guid, x, victim in rows]}
+            "u": [[guid, x, -2120.0, 840.86, facing, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0]
+                  for guid, x, victim in rows]}
 
 
 def shockwave_pull() -> list[dict]:
     return phase_one_only() + [
         {"t": 1, "e": "spell", "sp": 73794, "n": "Shockwave"},
         placed(29000, ((SHAMBLING, 500.0, BASTION), (BASTION, 503.0, 0), (SHIV, 501.0, SHAMBLING),
-                       (ARCANE, 490.0, LICH_KING))),
+                       (MEND, 495.0, 0), (ARCANE, 490.0, LICH_KING))),
         {"t": 30000, "e": "cast", "s": SHAMBLING, "sp": 73794, "tgt": 0, "ct": 1250},
         dmg(31250, BASTION, 73794, SHAMBLING),
         dmg(31250, SHIV, 73794, SHAMBLING),
+        dmg(31250, MEND, 73794, SHAMBLING),
         dmg(31250, ARCANE, 73794, SHAMBLING),
         {"t": 31500, "e": "death", "g": SHIV, "killer": SHAMBLING},
+        placed(50000, ((SHAMBLING, 500.0, BASTION),), facing=2.2),
         {"t": 52000, "e": "cast", "s": SHAMBLING, "sp": 73794, "tgt": 0, "ct": 1250},
         dmg(53250, BASTION, 73794, SHAMBLING),
         note(25000, SHIV, "lk.boundary", tag("step", SHAMBLING)),
         note(26000, SHIV, "lk.boundary", "none"),
-        note(40000, SHIV, "lk.boundary", tag("step", SHAMBLING)),
+        note(40000, SHIV, "lk.boundary", tag("cone", SHAMBLING)),
         note(41000, SHIV, "lk.boundary", "none"),
     ]
 
@@ -659,14 +662,30 @@ class Shockwave(unittest.TestCase):
             "SHOCKWAVE\n"
             "  each Shockwave past its victim: the victim and its distance, others hit inside the 2 yd boundary and"
             " in the cone, deaths\n"
-            "    0:30.000  Shambling Horror 972 on Bastion (tank) 3.0 yd off; 1 inside, 1 in the cone, 1 died\n"
+            "    0:30.000  Shambling Horror 972 on Bastion (tank) 3.0 yd off; 1 inside, 2 in the cone, 1 died\n"
             "    1 more hit only its victim\n"
-            "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 2 time(s)\n"))
+            "  hits past the victim by its victim's lk.tank duty: free 2 cast(s), 3 hit (1 inside, 1 in it within"
+            " 8 yd, 1 past)\n"
+            "  the free tank's casts by the cone's turn off the line out from C in degrees: up to 45 1, 45-90 0,"
+            " past 90 1\n"
+            "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"))
+
+    def test_casts_split_by_the_victims_duty_at_the_landing(self):
+        out = printed(lk.show_shockwave, load(shockwave_pull() + [note(51000, BASTION, "lk.tank", "1")]))
+        self.assertIn("  hits past the victim by its victim's lk.tank duty: free 1 cast(s), 3 hit (1 inside, 1 in it"
+                      " within 8 yd, 1 past); holder 1 cast(s), 0 hit\n", out)
+        self.assertIn("in degrees: up to 45 0, 45-90 0, past 90 1\n", out)
+
+    def test_a_victim_off_tank_duty_keeps_its_cast(self):
+        out = printed(lk.show_shockwave, load(shockwave_pull() + [note(51000, BASTION, "lk.tank", "0")]))
+        self.assertIn("by its victim's lk.tank duty: free 1 cast(s), 3 hit (1 inside, 1 in it within 8 yd, 1 past);"
+                      " off 1 cast(s), 0 hit\n", out)
 
     def test_a_pull_with_no_shockwave_says_so(self):
         out = printed(lk.show_shockwave, load(phase_one_only()))
         self.assertIn("  no Shockwave cast\n", out)
-        self.assertIn("  lk.boundary: no melee DPS stepped out of a Shambling's boundary\n", out)
+        self.assertNotIn("hits past the victim by", out)
+        self.assertIn("  lk.boundary: no melee DPS stepped out of a Shambling's boundary or cone\n", out)
 
     def test_summary_prints_it(self):
         self.assertIn("shockwave", lk.SUMMARY)
@@ -1225,7 +1244,7 @@ class Guide(unittest.TestCase):
                       printed(lk.show_guide, load(records)))
 
     def test_a_shockwave_death_past_the_victim_fails_the_add_tank(self):
-        self.assertIn("    add tank      1 died of 2 Shockwave hits past the victim over 2 casts  [0]  FAIL\n",
+        self.assertIn("    add tank      1 died of 3 Shockwave hits past the victim over 2 casts  [0]  FAIL\n",
                       printed(lk.show_guide, load(shockwave_pull())))
 
     def test_a_shambling_turning_onto_the_holder_fails(self):

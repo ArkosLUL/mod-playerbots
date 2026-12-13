@@ -1255,3 +1255,79 @@ Shared code: none.
 **Verdict on the previous fix:** r14 in Fixes in place.
 
 **Next window should show:** see Watch next.
+
+## Round 16 (build `347e9b710`)
+
+**Read:** `w151-the-lich-king-25n-job5.md` and `w151-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces; 25h `--traps`,
+`--shamblings`, `--adds`, `--shockwave`, `--tanks`; 25n `--tanks`, `--shriek`,
+`--defile`, `--spirits`; scratch reads: every Shockwave hit past its victim
+by victim, cone side, the hit member's role, distance and trap dodge in the
+10 s before; tracks before icch27 0:38.8, icch29 0:59.3, icch19 0:38.0;
+phase two Shriek hits by the victim's duty and the members hit; bot
+externals by phase before the first Soul Reaper; open Enrages against living
+hunters.
+
+**Deaths by mechanic:** see State.
+
+**Stop rules:** not polished (no kill). `add tank` was picked in r13, r14 and
+r15 and fails 28 of 30 at 25h: **stuck**, no polish change (question 2).
+`enrage` meets the rule too. Plan decision 190, the user's own order, is
+built.
+
+**Verdict on r15** (25h pass A/B/C; before, `852104884`): add tank 0/0/2
+(0/2/0); ghouls 3/1/4 (12 in all); healer split 6/8/8 (23); trap fresh
+dodges A 617, B 562, C 704 (5,647 in all). 25n: defile spread fails 1/1/2 of
+20 (12 of 24); reaper cover fails 4/0/1 of 15 (2 of 16); edge casters fails
+2/2/1 of 15 (1 of 12). Details in Fixes in place.
+
+**Failures and causes:**
+
+- `add tank` (stuck): 188 Shockwave hits past the victim at 25h, 182 died.
+  Melee within 6 yd of a Shambling the free tank held with its cone pointing
+  out from C 67 (18 after a trap dodge in the 10 s before), pointing in 7; on
+  the holder 13; far casts on non-tanks, Shamblings loose after tank deaths,
+  about 45. icch29: melee stood on the C side (147-149°, 18) of the Shambling
+  at (152°, 21) from 0:24 to 0:45; trap 781 at 0:49 moved the free tank and
+  them; after the dodge they stood at (150-152°, 29-31), outward of the free
+  tank at (150°, 29), 3.4-4.0 yd off the Shambling in its cone for 9 s, 8
+  died at 0:59.3. icch19 0:38.0: the free tank dodged trap 782 to (174°, 28),
+  melee came back from his side via trap reach, 3.8 yd at +29°, 6 died.
+  icch2 0:37.9 and icch8 0:40.5: melee 4.2-4.7 yd at +2 to +44° with no
+  dodge, 6 and 5 died. icch27 0:38.8: the free tank's dodge took it to
+  (142°, 13), inward of its Shambling at (143°, 16); the cone at C killed 8
+  melee at 4.7 yd and 4 ranged and healers at 11.8-16.4 yd. Cause:
+  `UpdateBoundary` (`Jobs/LichKingWalks.cpp:127`) moves a melee DPS bot only
+  within `BOUNDARY_ENTER` 3 yd; one 3-6 yd in front is in melee reach and
+  never moves; nothing keeps the free tank's dodge or re-latch spot outward
+  of its Shambling.
+  **Drafted, not built:** `UpdateBoundary` also steps a melee DPS bot within
+  its melee reach of a held Shambling whose bearing from it lies within 60°
+  of its victim's (the 90° cone plus 15°) to the same back-half ring spot;
+  the free tank's trap sweep (`SweepAround`, `Jobs/LichKingTraps.cpp`) and
+  dodge prefer spots farther from C than its Shambling.
+- Soul Shriek 25n (no guide line, not fixed): phase two 112 casts, 72 past
+  the victim, 403 hits, 193 died (winter1 188, 53, 246, 90). At the opening
+  the free tank walks the leftover spirit in from the Quake hold to (4°, 20)
+  with it behind, so its cone at the tank sweeps the raid walking in beside
+  it: 36 casts, 210 hits, 78 died (iccn25 5:09.6: the holder, a healer, 8
+  melee and 2 ranged at -20° to +1°, 20-24 yd; iccn6 4:16.2: 16 hit, 13
+  died). A spirit on the holder at (0, 3): 12 casts, 100 hits, 67 died.
+- Externals before the first Soul Reaper (25n, 20 pulls): Guardian Spirit
+  one 11, winter1 9, two 0; Pain Suppression 2, 5, 0; Hand of Sacrifice 4,
+  8, 9.
+- `enrage` 25h: 29 open, 15 with both hunters dead, 14 with one or two
+  alive, mostly 1:28-2:50 in falling pulls (icch13 0:51 and icch19 1:13
+  early).
+- Not re-read: `ghouls`, the Val'kyr checks, `healer split`, `holder adds`,
+  `winter adds`, `edge casters`, the 4 `defile spread` misses.
+
+**Fix:** decision 190 (`Jobs/LichKingTanks.cpp` `IsLkExternalHeld`): the
+external hold runs from the first winter, not phase two.
+
+- Reader: `--tanks` counts the externals cast before the first Soul Reaper
+  cast by phase (the scratch read above, r15's too); test.
+
+Shared code: none.
+
+**Next window should show:** see Watch next.

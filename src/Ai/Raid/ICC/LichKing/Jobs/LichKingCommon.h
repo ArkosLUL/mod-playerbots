@@ -114,6 +114,8 @@ struct Polar
 };
 
 constexpr Polar ADD_TANK_SPOT{160.0f, 24.0f};
+constexpr float OUTWARD_PICK_DEG = 45.0f;
+constexpr float OUTWARD_KEEP_DEG = 70.0f;
 
 struct FloorContext
 {
@@ -148,6 +150,7 @@ std::string Tag(char const* rule, Unit const* unit);
 Position PolarSpot(Polar const& polar);
 Position AtRadius(Position const& pos, float r);
 Position Toward(Position const& from, Position const& to, float distance);
+bool FacesOutward(Position const& add, Position const& tank, float arcDeg);
 using IcecrownHelpers::IsHeroic;
 bool InRoom(Player* bot);
 Creature* BossUnit(Player* bot);

@@ -160,11 +160,12 @@ bool StandsOnLattice(Player* member)
 }
 
 void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, Position& wanted, std::string& note,
-              AddInfo const*& reach)
+              AddInfo const*& reach, AddInfo const*& faced)
 {
     kind = StandKind::None;
     note = "none";
     reach = nullptr;
+    faced = nullptr;
     bool const live = boss->IsInCombat();
     IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
     if (phase == IccLichKingPhaseId::One)
@@ -182,6 +183,8 @@ void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, P
             note = live && AddTankStand(st, bot, wanted) ? "addtank face" : "addtank";
             if (live && bot->GetGUID() == st.freeTank && AddTankReach(st, bot, wanted, reach))
                 note = "addtank reach";
+
+            faced = live ? TankedShambling(st, bot) : nullptr;
         }
         else if (StandsOnLattice(bot))
         {
@@ -362,8 +365,9 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     Position wanted;
     std::string note = "none";
     AddInfo const* reach = nullptr;
+    AddInfo const* faced = nullptr;
     if (boss->IsInCombat() || IsIntro(boss))
-        StandFor(st, bot, boss, kind, wanted, note, reach);
+        StandFor(st, bot, boss, kind, wanted, note, reach, faced);
 
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > RELATCH))
     {
@@ -414,20 +418,23 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     }
 
     Position const* anchor = reach ? &reach->pos : nullptr;
+    Position const* add = faced ? &faced->pos : nullptr;
     if (!bs.standHeld && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot) &&
-        (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= TAUNT_REACH))
+        (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= TAUNT_REACH) &&
+        (!add || FacesOutward(*add, bs.standSpot, OUTWARD_KEEP_DEG)))
         return;
 
     if (bs.standBlockedMs && getMSTimeDiff(bs.standBlockedMs, now) < SWEEP_RETRY_MS)
         return;
 
     Position clear;
-    bool const reaches = anchor && SweepAround(st, bot, bs.standWanted, clear, anchor, TAUNT_REACH);
-    if (reaches || SweepAround(st, bot, bs.standWanted, clear))
+    bool const reaches = anchor && SweepAround(st, bot, bs.standWanted, clear, anchor, TAUNT_REACH, add);
+    if (reaches || SweepAround(st, bot, bs.standWanted, clear, nullptr, 0.0f, add))
     {
         bs.standSpot = clear;
         bs.standHeld = false;
-        bs.standBlockedMs = anchor && !reaches ? now : 0;
+        bool const outward = !add || FacesOutward(*add, clear, OUTWARD_PICK_DEG);
+        bs.standBlockedMs = (anchor && !reaches) || !outward ? now : 0;
         return;
     }
 

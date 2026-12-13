@@ -8,7 +8,7 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
-    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps
+    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn; boundary and cone steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
@@ -67,8 +67,11 @@ What the generic views miss here:
 - **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
   how far apart the two stood (a Shambling pinned away from its tank fires across the raid), every other
   member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
-  cone, and how many died within 1 s; then `lk.boundary`, the melee DPS that stepped out of a
-  Shambling's boundary. `--summary` prints it.
+  cone, and how many died within 1 s; then those hits summed by the victim's `lk.tank` duty, the cone
+  ones split at 8 yd from the Shambling (melee reach and a little more); then the free tank's casts by
+  how far the Shambling's snapshot facing at the landing turned off the line out from C through it
+  (up to 45°, 45-90°, past 90°); then `lk.boundary`, the melee DPS that stepped out of a Shambling's
+  boundary (`step`) or its cone (`cone`). `--summary` prints it.
 - **`--redirects` reads the proc auras**, no probe: a Misdirection window opens with the hunter's proc and
   goes to the target of its last Misdirection cast, a Tricks of the Trade window opens with the buff on its
   recipient. Windows count by recipient, `holder` for the tank `lk.tank` held at `1`. A turn is him, a
@@ -209,6 +212,9 @@ SHOCKWAVE = (72149, 73794, 73795, 73796)
 SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
 CONE_BOUNDARY = 2.0
+NEAR_CONE_YD = 8.0
+OUTWARD_MIN_YD = 1.0
+CONE_TURNS = (45, 90)
 DEATH_AFTER_HIT_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
@@ -826,6 +832,21 @@ def show_shamblings(trace: Trace) -> None:
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
 
+def facing_at(facings: list[tuple], when: int) -> tuple | None:
+    index = bisect.bisect_right([sample[0] for sample in facings], when)
+    return facings[index - 1] if index else None
+
+
+def cone_turn(sample: tuple | None) -> float | None:
+    if not sample or len(sample) < 4 or sample[3] is None:
+        return None
+    _, x, y, facing = sample
+    if math.hypot(x - LK_CENTRE[0], y - LK_CENTRE[1]) < OUTWARD_MIN_YD:
+        return None
+    out = math.atan2(y - LK_CENTRE[1], x - LK_CENTRE[0])
+    return abs(math.degrees((facing - out + math.pi) % (2 * math.pi) - math.pi))
+
+
 def shockwave_rows(trace: Trace) -> list[dict]:
     victims = shambling_victims(trace)
     hits_of: dict[int, list[dict]] = {}
@@ -835,22 +856,28 @@ def shockwave_rows(trace: Trace) -> list[dict]:
     deaths: dict[int, list[int]] = {}
     for rec in trace.of("death"):
         deaths.setdefault(rec.get("g"), []).append(rec["t"])
+    tanks = spans_of(trace, "lk.tank")
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in SHOCKWAVE]
+    facings = track(trace, {rec["s"] for rec in casts}, cols=("t", "x", "y", "o"))
 
     rows = []
-    for rec in trace.of("cast"):
-        if rec.get("sp") not in SHOCKWAVE:
-            continue
+    for rec in casts:
         unit = rec["s"]
         land = rec["t"] + (rec.get("ct") or SHOCKWAVE_CAST_MS)
         victim = next((guid for when, guid in reversed(victims.get(unit, [])) if when <= land), 0)
         here, there = at(trace, unit, land), at(trace, victim, land) if victim else None
+        duty = next((value for value, start, stop in tanks.get(victim, []) if start <= land < stop), None)
         row = {"cast": rec["t"], "unit": unit, "victim": victim,
-               "apart": dist2(here, there) if here and there else None, "inside": 0, "cone": 0, "died": 0}
+               "apart": dist2(here, there) if here and there else None, "inside": 0, "cone": 0, "near": 0,
+               "died": 0, "duty": TANK_ROLES.get(duty, "non-tank") if victim in roster_guids(trace) else "other",
+               "turn": cone_turn(facing_at(facings.get(unit, []), land))}
         for hit in hits_of.get(unit, []):
             if not rec["t"] <= hit["t"] <= land + SHOCKWAVE_HIT_MS or hit.get("d") == victim:
                 continue
             spot = at(trace, hit["d"], hit["t"])
-            row["inside" if here and spot and dist2(here, spot) < CONE_BOUNDARY else "cone"] += 1
+            apart = dist2(here, spot) if here and spot else None
+            row["inside" if apart is not None and apart < CONE_BOUNDARY else "cone"] += 1
+            row["near"] += apart is not None and CONE_BOUNDARY <= apart < NEAR_CONE_YD
             row["died"] += any(0 <= died - hit["t"] <= DEATH_AFTER_HIT_MS for died in deaths.get(hit["d"], []))
         rows.append(row)
     return rows
@@ -875,11 +902,39 @@ def show_shockwave(trace: Trace) -> None:
     clean = sum(1 for row in rows if not row["inside"] + row["cone"])
     if clean:
         print(f"    {clean} more hit only its victim")
-    steps = {bot: sum(1 for value, _, _ in spans if rule_of(value) == "step")
-             for bot, spans in spans_of(trace, "lk.boundary").items()}
-    steps = {bot: count for bot, count in steps.items() if count}
-    print(f"  lk.boundary: {len(steps)} melee DPS stepped out of a Shambling's boundary {sum(steps.values())} time(s)"
-          if steps else "  lk.boundary: no melee DPS stepped out of a Shambling's boundary")
+    show_shockwave_duties(rows)
+    boundary = spans_of(trace, "lk.boundary")
+    counts = {rule: {bot: sum(1 for value, _, _ in spans if rule_of(value) == rule) for bot, spans in boundary.items()}
+              for rule in ("step", "cone")}
+    steppers = {bot for rule in counts.values() for bot, count in rule.items() if count}
+    if steppers:
+        print(f"  lk.boundary: {len(steppers)} melee DPS stepped out of a Shambling's boundary"
+              f" {sum(counts['step'].values())} time(s), out of its cone {sum(counts['cone'].values())} time(s)")
+    else:
+        print("  lk.boundary: no melee DPS stepped out of a Shambling's boundary or cone")
+
+
+def show_shockwave_duties(rows: list[dict]) -> None:
+    if not rows:
+        return
+    parts = []
+    for duty in ("free", "holder", "stand-in", "off", "non-tank", "other"):
+        casts = [row for row in rows if row["duty"] == duty]
+        if not casts:
+            continue
+        inside = sum(row["inside"] for row in casts)
+        near = sum(row["near"] for row in casts)
+        far = sum(row["cone"] for row in casts) - near
+        hit = inside + near + far
+        parts.append(f"{duty} {len(casts)} cast(s), {hit} hit" +
+                     (f" ({inside} inside, {near} in it within {NEAR_CONE_YD:.0f} yd, {far} past)" if hit else ""))
+    print("  hits past the victim by its victim's lk.tank duty: " + "; ".join(parts))
+    turns = [row["turn"] for row in rows if row["duty"] == "free" and row["turn"] is not None]
+    if turns:
+        low, high = CONE_TURNS
+        print(f"  the free tank's casts by the cone's turn off the line out from C in degrees: up to {low}"
+              f" {sum(1 for turn in turns if turn <= low)}, {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
+              f" past {high} {sum(1 for turn in turns if turn > high)}")
 
 
 def redirect_rows(trace: Trace) -> list[dict]:

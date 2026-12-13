@@ -158,6 +158,7 @@ struct LkBotState
     uint32 reachBlockedMs = 0;
 
     bool boundary = false;
+    bool boundaryCone = false;
     ObjectGuid boundaryAdd;
     Position boundarySpot;
 
