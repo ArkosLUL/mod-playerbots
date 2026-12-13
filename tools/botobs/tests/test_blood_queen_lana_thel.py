@@ -182,6 +182,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(50, MEND, "bql.mirrorhealer", "1"),
         note(50, ARCANE, "bql.bitewait", "0"),
         note(50, MEND, "bql.groupspot", "none"),
+        note(50, BULWARK, "bql.tankstand", "spot"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -255,6 +256,39 @@ class Mirror(unittest.TestCase):
             "     0:02.400   0:02.500  Shiv (melee, -)  12.0k\n"
             "     0:04.900   2:35.100  Aegis (tank, mirror)  40.5k\n"
             "  opening hold released 0:05.000\n"))
+
+
+def landing() -> list[dict]:
+    return [
+        {"t": 1, "e": "spell", "sp": 11578, "n": "Charge"},
+        note(146000, BULWARK, "bql.tankstand", "fouled"),
+        {"t": 147500, "e": "cast", "s": BULWARK, "sp": 11578, "tgt": QUEEN},
+        note(148000, BULWARK, "bql.tankstand", "shift"),
+        aura(149000, SHIV, 70838),
+        place(153000, (QUEEN, 4621.51, 2769.42), (BULWARK, 4630.71, 2769.42)),
+    ]
+
+
+class Landings(unittest.TestCase):
+    def test_rows_read_the_main_tank_its_leaps_and_the_links_off_the_mirror(self):
+        rows = bql.landing_rows(load(pull() + landing()))
+        self.assertEqual([(row["t"], row["main"], round(row["her"], 1), round(row["tank"], 1), row["stand"],
+                           row["leaps"], row["links"]) for row in rows],
+                         [(147000, BULWARK, 9.2, 0.0, ["fouled", "shift"], [(147500, "Charge")],
+                           [(SHIV, 149000)])])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_landings, load(pull() + landing())), (
+            "LANDINGS\n"
+            "  1 landing(s): her and the main tank's distance off the tank spot 6 s later, its bql.tankstand, its"
+            " leaps, Blood Mirror carriers other than the mirror tank in 15 s\n"
+            "\n"
+            "     2:27.000  her 9.2 yd, Bulwark 0.0 yd, stand fouled, shift; leaps Charge 2:27.500;"
+            " links Shiv (melee) 2:29.000\n"))
+
+    def test_a_pull_she_never_left_reads_so(self):
+        records = [rec for rec in pull() if rec.get("k") != "bql.phase"]
+        self.assertEqual(printed(bql.show_landings, load(records)), "LANDINGS\n  she never landed\n")
 
 
 class Mana(unittest.TestCase):

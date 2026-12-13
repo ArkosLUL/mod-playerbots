@@ -47,8 +47,12 @@ static_assert(GROUP_SPACING < GROUP_RADIUS,
               "groups 60 degrees apart sit GROUP_RADIUS apart, and float rounding fails a test at exactly that");
 constexpr float ROOM_RADIUS = 36.0f;
 constexpr float HUNTER_BEHIND = 17.0f;
+constexpr float VAMPIRE_TANK_CLEAR = 12.5f;
 constexpr float MAIN_LEASH = 15.0f;
 constexpr float MIRROR_RUSH_FROM = 15.0f;
+constexpr float TANK_SHADOW_REACH = SHADOW_TRIGGER + BQL_STAND_PARK;
+constexpr float TANK_SHIFTS[] = {2.0f, -2.0f, 4.0f, -4.0f, 6.0f, -6.0f};
+constexpr float TANK_SHIFT_RISE = 0.5f;
 
 constexpr float TREMOR_KEEP = 22.5f;
 constexpr float TREMOR_TAKE = 21.0f;
@@ -163,6 +167,46 @@ bool SpotOffHer(BqlState const& st, Creature* queen, float angle, float radius, 
            spot.GetExactDist2d(ICC_BQL_ROOM_CENTER) <= ROOM_RADIUS && !InShadow(st, spot, SHADOW_CLEAR);
 }
 
+float VampireBehind(Position const& latch, float angle, float behind)
+{
+    float const dx = latch.GetPositionX() - ICC_BQL_TANK_SPOT.GetPositionX();
+    float const dy = latch.GetPositionY() - ICC_BQL_TANK_SPOT.GetPositionY();
+    float const along = dx * std::cos(angle) + dy * std::sin(angle);
+    float const room = along * along - (dx * dx + dy * dy) + VAMPIRE_TANK_CLEAR * VAMPIRE_TANK_CLEAR;
+    return std::max(behind, -along + std::sqrt(std::max(0.0f, room)));
+}
+
+bool TankSpotClear(BqlState const& st, Position const& spot)
+{
+    Position const mirror(spot.GetPositionX(), spot.GetPositionY() + BQL_MIRROR_OFFSET, spot.GetPositionZ());
+    return !InShadow(st, spot, TANK_SHADOW_REACH) && !InShadow(st, mirror, TANK_SHADOW_REACH);
+}
+
+bool TankStandSpot(BqlState const& st, Creature* queen, Position& spot, bool& shifted)
+{
+    shifted = false;
+    spot = ICC_BQL_TANK_SPOT;
+    if (TankSpotClear(st, spot))
+        return true;
+
+    float const ground = ICC_BQL_TANK_SPOT.GetPositionZ();
+    for (float shift : TANK_SHIFTS)
+    {
+        float const x = ICC_BQL_TANK_SPOT.GetPositionX();
+        float const y = ICC_BQL_TANK_SPOT.GetPositionY() + shift;
+        float const z = queen->GetMapHeight(x, y, ground + 2.0f);
+        Position const candidate(x, y, z);
+        if (z > INVALID_HEIGHT && std::fabs(z - ground) < TANK_SHIFT_RISE && TankSpotClear(st, candidate))
+        {
+            spot = candidate;
+            shifted = true;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 Position const* GroupSpotFor(BqlState const& st, uint8 group, Player* bot)
 {
     if (st.groupValid[group - 1])
@@ -188,10 +232,10 @@ Position TankAnchor(BqlState const& st, Player* bot)
     return main ? main->GetPosition() : ICC_BQL_TANK_SPOT;
 }
 
-bool StandHeadedForTankSpot(BqlState const& st, ObjectGuid guid)
+Stand const* TankStandOf(BqlState const& st, ObjectGuid guid)
 {
     auto const itr = st.stands.find(guid);
-    return itr != st.stands.end() && itr->second.kind == StandKind::Tank;
+    return itr != st.stands.end() && itr->second.kind == StandKind::Tank ? &itr->second : nullptr;
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
@@ -237,9 +281,14 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
     Player* planned = st.vampireSeen || st.firstVampire.empty()
                           ? nullptr
                           : ObjectAccessor::GetPlayer(*queen, *st.firstVampire.begin());
-    st.vampireSpotValid =
-        planned && SpotOffHer(st, queen, back, planned->getClass() == CLASS_HUNTER ? HUNTER_BEHIND : GROUP_RADIUS,
-                              st.vampireSpot);
+    if (planned)
+    {
+        float const centre = std::atan2(ICC_BQL_ROOM_CENTER.GetPositionY() - st.herLatch.GetPositionY(),
+                                        ICC_BQL_ROOM_CENTER.GetPositionX() - st.herLatch.GetPositionX());
+        float const behind = planned->getClass() == CLASS_HUNTER ? HUNTER_BEHIND : GROUP_RADIUS;
+        st.vampireSpotValid =
+            SpotOffHer(st, queen, centre, VampireBehind(st.herLatch, centre, behind), st.vampireSpot);
+    }
     float const turn = static_cast<float>(M_PI) / 6.0f;
     for (uint8 g = 0; g < count && g < GROUP_MAX; ++g)
     {
@@ -546,9 +595,11 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
     Position spot;
     float respot = 0.5f;
     char const* groupSpot = "none";
+    char const* tankSpot = "none";
+    bool shadowChecked = false;
+    TankRole const role = RoleOf(st, bot);
     if (!OnSideDuty(bot) && !KillTarget(st, bot))
     {
-        TankRole const role = RoleOf(st, bot);
         uint8 const ground = Held(st.slot, bot);
         uint8 const air = Held(st.airslot, bot);
         uint8 const group = Held(st.group, bot);
@@ -556,11 +607,17 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
         Unit* victim = queen->GetVictim();
         if (role == TankRole::Main)
         {
+            bool shifted = false;
             if (st.phase != IccBqlPhase::Ground || !victim || victim == bot ||
                 queen->GetExactDist2d(ICC_BQL_TANK_SPOT) <= MAIN_LEASH)
             {
-                kind = StandKind::Tank;
-                spot = ICC_BQL_TANK_SPOT;
+                tankSpot = "fouled";
+                if (TankStandSpot(st, queen, spot, shifted))
+                {
+                    kind = StandKind::Tank;
+                    shadowChecked = true;
+                    tankSpot = shifted ? "shift" : "spot";
+                }
             }
         }
         else if (tremor)
@@ -579,11 +636,11 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
             if (main && main != bot)
             {
                 kind = StandKind::Mirror;
-                spot = StandHeadedForTankSpot(st, main->GetGUID())
-                           ? Position(ICC_BQL_TANK_SPOT.GetPositionX(),
-                                      ICC_BQL_TANK_SPOT.GetPositionY() + BQL_MIRROR_OFFSET,
-                                      ICC_BQL_TANK_SPOT.GetPositionZ())
-                           : main->GetPosition();
+                Stand const* held = TankStandOf(st, main->GetGUID());
+                shadowChecked = held != nullptr;
+                spot = held ? Position(held->spot.GetPositionX(), held->spot.GetPositionY() + BQL_MIRROR_OFFSET,
+                                       held->spot.GetPositionZ())
+                            : main->GetPosition();
                 respot = 1.5f;
             }
         }
@@ -605,7 +662,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
         }
     }
 
-    if (kind != StandKind::None && InShadow(st, spot, SHADOW_CLEAR))
+    if (kind != StandKind::None && !shadowChecked && InShadow(st, spot, SHADOW_CLEAR))
         kind = StandKind::None;
 
     stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot, stand.waits);
@@ -614,6 +671,8 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
         NoteDerived(bot, "bql.bitewait", stand.waits ? "1" : "0");
         if (Held(st.group, bot))
             NoteDerived(bot, "bql.groupspot", kind == StandKind::Group ? groupSpot : "none");
+        if (role == TankRole::Main)
+            NoteDerived(bot, "bql.tankstand", tankSpot);
     }
 
     if (kind == StandKind::None)

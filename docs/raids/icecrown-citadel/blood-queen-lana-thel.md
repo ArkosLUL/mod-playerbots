@@ -20,7 +20,7 @@ on players: centre to centre.
 | Presence of the Darkfallen, heroic | Each bite stacks 70995 on her: +5% shadow damage done a vampire | Raid cooldowns late | Counted in the Whirl's predicted hit |
 | Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes each hit the victim took again in its school, only its own immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank, everyone else held at the pull until it carries the link; with one tank player in the raid, a damage dealer is the mirror |
 | Delirious Slash 71623 (row 2091) | 10-12 s, then every 20-24 s: 50% weapon damage (heroic 75%) plus a 15 s bleed on the linked player within 10 yd plus both reaches, else her victim | Off-tank in stamina gear | Tank buttons under 40% |
-| Vampiric Bite 71726, hers | Once, at 15 s, on the highest-threat player who is no vampire and not her victim, the linked off-tank included: Essence of the Blood Queen 70867 (row 2082). It charges her to that player (effect 96); out of her victim's reach there, she walks back to stop 9.2 yd short of it | Bitten third on threat | Tanks but the main one, and a damage-dealer mirror, don't attack her until the first vampire exists; the planned first vampire stands behind her, Misdirected onto (`bql.firstvampire`) |
+| Vampiric Bite 71726, hers | Once, at 15 s, on the highest-threat player who is no vampire and not her victim, the linked off-tank included: Essence of the Blood Queen 70867 (row 2082). It charges her to that player (effect 96); out of her victim's reach there, she walks back to stop 9.2 yd short of it | Bitten third on threat | Tanks but the main one, and a damage-dealer mirror, don't attack her until the first vampire exists; the planned first vampire stands behind her toward the centre, Misdirected onto (`bql.firstvampire`) |
 | Essence of the Blood Queen 70867, 70879 after a bite (rows 2082, 2087) | 75 s (25-man 60 s): +100% damage, heals 10% of damage done; 70871 sets threat ×0. It ends in Frenzied Bloodthirst 70877 (row 2083: 71474 on 25-man), 15 s (25-man 10 s), with pacify and silence | Bite another player inside the window, never a healer: by damage done and distance, the first vampire as late as it can so the next Frenzy misses the Whirl | Each frenzied bot is handed a target (`bql.bite`) and bites by id, held so the pair's next Frenzy misses the air spread (`bql.bitehold`) |
 | Vampiric Bite 70946, the vampire's (row 2084) | Melee range, not a vampire, physical: renews the biter's Essence, gives the target one; a target immune to it gets none and the biter stays frenzied. An override spell, never in the spellbook | As above | Cast by id: a name resolves to nothing; never at a player immune to physical damage |
 | Uncontrollable Frenzy 70923 | A Frenzy that runs out: a permanent charm with +100% damage; 70924 (25-man 73015, linked) adds immunity to fear and grips, +300% health (25-man +900%) and +1000% healing taken; she kills them all if she evades | Mind controlled until killed (Wowhead) | One CC bot per victim (`bql.cc`), area damage held round it; one no bot can control for 2 s is killed (`bql.kill`) |
@@ -77,13 +77,18 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   spares. With a human main tank in the group, the first bot tank is the mirror. With one tank player in
   the raid, human or bot, the mirror is the sturdiest damage dealer: plate melee (DK, warrior, paladin),
   then other melee, then ranged, most health, latched so the link doesn't hop as buffs move health; it
-  skips groups, nodes, CC and kills. The main tank holds the tank spot all fight, air phase included,
-  leaving it only to fetch her while she is on someone else more than 15 yd off it (its taunt reaches
-  30 yd, her landing spot is 35 yd away); the mirror stands on it (1.5 yd beside the spot once a bot main
-  tank holds that stand, parked or still walking, else on the main tank) and takes an air node over the
-  Whirl (Spread); spares join the melee groups. The main tank taunts her back below DR level 3 when she
-  is on somebody else on the ground. A tank out of Defensive Stance or (Dire) Bear Form takes it: a
-  braked tank has no target, so its class strategy never shifts.
+  skips groups, nodes, CC and kills. The main tank holds the tank spot all fight, air phase included
+  (`bql.tankstand`), leaving it only to fetch her while she is on someone else more than 15 yd off it
+  (its taunt reaches 30 yd, her landing spot is 35 yd away). While a shadow lies within 5.25 yd (its
+  4.5 trigger plus the park) of the spot or of the mirror's spot 1.5 yd beside it, it takes the first
+  of 2, -2, 4, -4, 6, -6 yd along y with both clear on floor within 0.5 yd of the spot's height, else
+  no stand: on `ab30657c7` a trail 5.7 yd off the spot dropped its stand, it charged her at the centre
+  on landing and the link went to damage dealers (2 of 120 landings). The mirror stands on it (1.5 yd
+  beside the main tank's held spot once a bot main tank holds that stand, parked or still walking,
+  else on the main tank) and takes an air node over the Whirl (Spread); spares join the melee groups.
+  The main tank taunts her back below DR level 3 when she is on somebody else on the ground. A tank
+  out of Defensive Stance or (Dire) Bear Form takes it: a braked tank has no target, so its class
+  strategy never shifts.
 - **Opening** (`bql.hold`): Blood Mirror first links at 2.5 s to whoever stands nearest the main tank,
   so every bot but the main and mirror tanks holds where it stands until the mirror carries 70838 or
   5.5 s pass.
@@ -124,9 +129,10 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
 - **First vampire** (`bql.firstvampire`): from 8 s until a vampire exists, at every size, the player
   with the most threat on her (lowest guid on a tie), latched while it fits, never the Misdirecting
   hunter, her victim, a tank, a `bql.tank` role, a healer, a vampire, a mind control or a shadows
-  carrier. A bot so planned stands 7.5 yd behind her latch, away from her victim (a hunter 17 yd,
-  past its shots' 15 yd minimum), while that point passes the group spots' floor test, and holds Mirror
-  Image, Army of the Dead, Feign Death, Fade, Invisibility, Vanish, Feint, Soulshatter and Cower.
+  carrier. A bot so planned stands 7.5 yd from her latch toward the room centre (a hunter 17 yd, past
+  its shots' 15 yd minimum), farther if needed to stay 12.5 yd off the tank spot, while that point
+  passes the group spots' floor test, and holds Mirror Image, Army of the Dead, Feign Death, Fade,
+  Invisibility, Vanish, Feint, Soulshatter and Cower.
 - **Bites** (`bql.bite`): each frenzied bot is handed the damage dealer with the most damage done on
   her this pull (pets and charms counted, `IccBqlDamageScript`), nearest on a tie, then the nearest tank
   she isn't on or damage-dealer mirror, then the nearest healer, who gains nothing from it, never her
@@ -310,7 +316,12 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   ramp spot, where the group spots fit. Bitten elsewhere, she stays on a dais side, where groups fail
   her height or the room and share spots: before her first walk a melee bolt splashed 0.81 others
   with her on the ramp spot (7 pulls, 73 bolts), 1.70 on a side (53 pulls, 650 bolts, 65 hitting 4
-  or more; `347e9b710`). Bitten 5.7-6.2 yd behind her, she never moved.
+  or more; `347e9b710`). Bitten 5.7-6.2 yd behind her, she never moved. On `ab30657c7` she stopped
+  on the ramp spot in 58 of 60 pulls (bites 4.0-8.7 yd behind her, a hunter's at 17), the melee
+  splash before her first walk 0.92 (25N) and 1.07 (25H). The spot runs toward the centre, not off
+  her victim: latched 3 yd east of the tank spot, that line left the room and the plan fell to a
+  group spot beside her. 12.5 yd off the tank spot keeps her usual latches' spot at 7.5 yd and puts
+  the east one's past the ramp spot.
 - The mind-controlled vampire is controlled while any bot can, so area damage near it is held; a
   player's skull on it still wins. Warlocks use Death Coil: the vampire is immune to fear. One nobody
   can control is killed, after Wowhead, by the damage dealers that are no vampire: its health makes the
@@ -450,9 +461,12 @@ not cheats.
   pass it there (one 25N pull a build).
 - The first-vampire brake starts with the plan at 8 s: a player already far past the planned one may
   still lead at her bite at 15 s.
-- The first-vampire stand needs her between the main tank and the centre: latched east of the tank
-  spot (4 of 60 pulls on `347e9b710`), the point behind her is off the dais, and she stays on a dais
-  side. A human planned first vampire holds no stand.
+- A human planned first vampire holds no stand.
+- The brakes hold casts, not threat already under way: on `ab30657c7` a braked destruction
+  warlock's DoTs carried it past the planned player, and a hunter's Misdirection running onto a
+  braked planned death knight lifted it past the main tank, so she turned on it and killed it.
+- A carrier whose lane re-plans as she walks to the centre can turn back over its own fresh trail,
+  and the fear then holds it there (one pull on `ab30657c7`).
 - A plan hops when its player turns ineligible after the Misdirection landed: a 25H mirror dead at
   0:11 made the planned melee the damage-dealer mirror for 0.3 s (icch14 on `347e9b710`).
 - A carrier still inside 8 yd of her once its trail lands pays the 40 yd on every entry, so nothing
@@ -542,6 +556,12 @@ to 2. On `347e9b710`, no ground bite hold: 25N clean A 8, B 8, C 10, 26 kills of
 Berserk with her at 0.8-2.7%; 25H 0 kills of 30, her lowest best A 1.3%, B 1.9%, C 1.5%, medians
 8.9%, 7.1%, 4.5%. There every `--guide` line passed in every pull but `first vampire` (57 of 60),
 carriers 0.5 s or more late fell to 47 of 551, 1 s or more to 9, 7 of them frenzied, biting first.
+On `ab30657c7`, the first vampire planned behind her: 25N clean A 10, B 10, C 9, 29 kills of 30, the
+wipe at Berserk with her at 0.2%; 25H 0 kills of 30, her lowest best A 0.7%, B 1.9%, C 0.9%, medians
+7.8%, 6.2%, 5.5%, her health at 5:00 as before. There she stopped on the ramp spot in 58 of 60 pulls,
+`shared` group spot bolts fell to 48 of 1668, 25H Bloodbolt Splash deaths to 17 in 10 pulls (21 in
+12), carriers 0.5 s or more late to 35 of 542, and every `--guide` line passed in every pull but
+`first vampire` (58 of 60) and `walk back` (59).
 
 The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`, 5:30 on
 `f094c7a60`, 5:32 on `2ecfc013c`, her health at 5:00 9.9% to 16.6% (17-20% in the 25N wipes on
@@ -549,32 +569,33 @@ The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`
 (`98d455c39`) about 2% (Decisions), the upstream core fixes (`f094c7a60`) 1-2%; the enchant fix gave
 B and C about 1% back, none to A.
 
-**Open**, ranked (deaths on `347e9b710`, 25N / 25H; 10H on `6e62e1cd2`):
+**Open**, ranked (deaths on `ab30657c7`, 25N / 25H; 10H on `6e62e1cd2`):
 
-1. Damage: the raid lives to Berserk and wipes there, 25N 0.8-2.7% short, 25H 1.3% at best, so
-   Shroud of Sorrow (94 / 745, 10H 130) kills only after it. `--pace` and `--vampires` judge it.
-2. Blood Mirror (6 / 57 in 27 pulls, 10H 57) and her melee (6 / 42, 10H 41): at Berserk.
-3. Bloodbolt Splash (25N 4, 25H 21 in 12 pulls, median 4:17, the earliest 1:15) and Twilight
-   Bloodbolt (25N 2, 25H 19, 3 more at the Whirls): melee sharing group spots at her dais-side latch
-   (53 of 60 pulls; the first-vampire stand since), and trails within 13.5 yd of her (Known gaps).
-4. Swarming Shadows (25N 1, 25H 14 in 13 pulls, median 3:56, 10H 32) and Shroud deaths at the second
+1. Damage: the raid lives to Berserk and wipes there, 25N 0.2% short, 25H 0.7% at best, so
+   Shroud of Sorrow (27 / 815, 10H 130) kills only after it. `--pace` and `--vampires` judge it.
+2. Blood Mirror (0 / 33 in 26 pulls, 10H 57) and her melee (1 / 14, 10H 41): at Berserk; the mirror
+   lost at a landing to a fouled tank spot in 2 of 60 pulls (the tank stand's shift since).
+3. Bloodbolt Splash (25N 0, 25H 17 in 10 pulls) and Twilight Bloodbolt (25N 1, 25H 10, 7 more at
+   the Whirls in 3 pulls): her latch off the ramp spot (2 of 60) and trails within 13.5 yd of her
+   (Known gaps).
+4. Swarming Shadows (25N 1, 25H 17 in 11 pulls, median 3:54, 10H 32) and Shroud deaths at the second
    fear: feared players fleeing from air nodes into the second-fear carrier's lane; at 10H the first
    fear catches a carrier with no guard, and the lone priest keeps no ward.
-5. The first vampire: she bit another player than the planned one in 3 of 60 pulls; threat drops
-   held since.
+5. The first vampire: she bit another player than the planned one in 2 of 60 pulls, on threat
+   already under way (Known gaps).
 6. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`, 1 on `f1cd37a61`, 1 25N on `2ecfc013c`): an enhancement shaman's Feral Spirit
    summoned on the floor below the dais edge, a feared hunter pet off the bowl, pets pathing out of
    the bowl from 14 s.
 
-**Next pulls should show:** `--splash` her first bite on a player about 7.5 yd behind her (17 for a
-hunter) within a few degrees of her line to the centre, her stopping on the ramp spot in nearly every
-pull (7 of 60 on `347e9b710`), the melee splash before her first walk near 0.8 (1.70 on a side
-latch), fewer `shared` `bql.groupspot` bolts (162 of 1688), fewer 25H Bloodbolt Splash deaths;
-`--guide` `first vampire` PASS in every pull, at 10-man on the plan (57 of 60), no Mirror Image or
+**Next pulls should show:** `--splash` her stopping on the ramp spot in every pull, a latch east of
+the tank spot included (58 of 60 on `ab30657c7`), the melee splash before her first walk near 1.0,
+few `shared` `bql.groupspot` bolts (48 of 1668); `--landings` no main tank leap and no link off the
+mirror tank at a landing, `bql.tankstand` never `fouled`;
+`--guide` `first vampire` PASS in every pull, at 10-man on the plan (58 of 60), no Mirror Image or
 Army of the Dead from the planned player before the bite; `--targets` `brake` on a damage dealer
-before 15 s only briefly; `--shadows` carriers late only while frenzied (47 of 551), no lane walk
-past her; `bite timing`, `bite hold`, `walk back`,
+before 15 s only briefly; `--shadows` carriers late only while frenzied (35 of 542), no lane walk
+past her (2); `bite timing`, `bite hold`, `walk back`,
 `saved buttons` and `lust` PASS; `--mirror` the mirror keeping the first link past 10 s;
 `whirl personals` PASS, every paladin's Divine Shield up at the first Whirl (none in 5 of 51 pulls on
 `f6aff54e5`);
@@ -624,7 +645,8 @@ a guarded carrier `not feared`; `--cc` a kill only once CC runs out. The other `
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 | `bql.coversave` | per bot | `1` holds its dealt raid cooldown (`icc.cover`) for a later Whirl, `0` otherwise |
 | `bql.pactcover` | per paladin bot | `1` Aura Mastery, `2` Divine Sacrifice to cast for the Pact (`RaidCover` order), `0` cast, a cover running or the Pact over |
-| `bql.firstvampire` | per player | `1` the planned first vampire, the most threat on her, standing behind her, Misdirected onto, `0` once a vampire exists |
+| `bql.firstvampire` | per player | `1` the planned first vampire, the most threat on her, standing toward the centre from her, Misdirected onto, `0` once a vampire exists |
+| `bql.tankstand` | per main tank bot | `spot` the tank spot, `shift` 2-6 yd along y off a shadow, `fouled` no clear spot, `none` fetching her or on side duty |
 | `bql.healskip` | per bot healer | the member it heals instead of its shared pick under another's heal, `0` none |
 | `bql.mirrorhealer` | per bot healer | `1` heals the mirror first, `0` released |
 
@@ -658,7 +680,9 @@ over the second before, each bolt's target with its group and the players its sp
 melee, on melee by `bql.groupspot` `own` and `shared`, and on the rest, the hits on the main tank or
 mirror, deaths to a bolt or splash outside the
 Whirls; her first bite: the bitten player's distance and angle off her line to the room centre, her
-distance from the ramp spot where she stops, the melee splash before her first walk), `--defensives`,
+distance from the ramp spot where she stops, the melee splash before her first walk), `--landings`
+(per landing: her and the main tank's distance off the tank spot 6 s on, its `bql.tankstand` and
+leaps from 2 s before, Blood Mirror links off the mirror tank within 15 s), `--defensives`,
 `--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank`
 main tank then, alive, dead or under Divine Shield, Hand of Protection or Ice Block, deaths to her melee
 or Blood Mirror), `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one;
