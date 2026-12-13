@@ -191,8 +191,8 @@ is polished until bots do it in every pull, not some.
 - 25h `--tanks`: Beacon time on the holder well above the free tank (4,437 s
   and 2,419 s); externals on the holder well above 12; holder buttons from
   70%; the first tank death later than 2:59, holder deaths below 75.
-- `--infest`: members warded at the hits (0 of 16,306); 25n Infest deaths
-  below 251.
+- `--infest`: members warded at each landing, hit or not (0 of 16,306
+  hits); 25n Infest deaths below 251.
 - No worse: 25h `enrage` 18, Shambling melee 318, his median lowest 80%;
   `healer split` 2 and 6, `add tank` 6 at 25n.
 

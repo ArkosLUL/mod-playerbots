@@ -100,8 +100,9 @@ What the generic views miss here:
   there). `--summary` prints it.
 - **`--infest` reads the aura rows**: per cast that killed or was still held at the end, the
   members it landed on, those carrying Power Word: Shield at the hit (a shield the hit used up is
-  gone a few ms before the Infest aura, so an absorb on the hit's stamp counts too), those carrying
-  Anti-Magic Shell or Shadow Ward (`warded`), how long each held
+  gone a few ms before the Infest aura, so an absorb on the hit's stamp counts too), the members
+  carrying Anti-Magic Shell or Shadow Ward at the landing (`warded`; Anti-Magic Shell keeps the aura
+  off, so its carriers are not among those hit), how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
   living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest`, phase
   one's shield window before each Infest, and the shields priests cast on members inside it.
@@ -1196,11 +1197,16 @@ def infest_rows(trace: Trace) -> list[dict]:
     absorbed: dict[int, int] = {}
     pending = iter(rows)
     waiting = next(pending, None)
+    landings = iter(rows)
+    landing = next(landings, None)
     infested: dict[int, tuple[int, dict]] = {}
     for rec in trace.records:
         while waiting and rec.get("t", 0) > waiting["cast"]:
             waiting["mana"] = sorted(mana.values())
             waiting = next(pending, None)
+        while landing and rec.get("t", 0) > landing["land"]:
+            landing["warded"] = len(wards)
+            landing = next(landings, None)
         event = rec.get("e")
         if event == "snap":
             for unit in rec.get("u", []):
@@ -1231,7 +1237,6 @@ def infest_rows(trace: Trace) -> list[dict]:
                     owner["hit"] += 1
                     if guid in shields or rec["t"] - absorbed.get(guid, -SHIELD_HIT_MS - 1) <= SHIELD_HIT_MS:
                         owner["shielded"] += 1
-                    owner["warded"] += guid in wards
             elif guid in infested:
                 start, owner = infested.pop(guid)
                 if any(abs(died - rec["t"]) <= STRIP_AT_DEATH_MS for died in deaths.get(guid, [])):
@@ -1243,6 +1248,9 @@ def infest_rows(trace: Trace) -> list[dict]:
     while waiting:
         waiting["mana"] = sorted(mana.values())
         waiting = next(pending, None)
+    while landing:
+        landing["warded"] = len(wards)
+        landing = next(landings, None)
     for _, owner in infested.values():
         owner["held"] += 1
     return rows
@@ -1255,8 +1263,9 @@ def show_infest(trace: Trace) -> None:
     if not rows:
         print("  no Infest cast")
         return
-    print("  each Infest that killed or was held at the end: when it landed, members hit, shielded and warded at"
-          " the hit, cleared past 90% (median and longest hold), died with it on, healer mana at the cast")
+    print("  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
+          " members warded at the landing, cleared past 90% (median and longest hold), died with it on, healer mana"
+          " at the cast")
 
     def hold(cleared: list[int]) -> str:
         cleared = sorted(cleared)

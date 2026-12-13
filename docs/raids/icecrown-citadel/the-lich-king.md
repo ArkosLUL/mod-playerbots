@@ -196,11 +196,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   a fouled bot stays so until 3.5 yd and 70°. It walks round its pick (with no pick, braked, the
   nearest Shambling), unless that is a Shambling with no victim or on the bot: to the nearest of 16
   spots round the pick, on the floor and clear of traps, preferring spots no Shambling fouls and
-  taking a fouled one only when its own Shambling pick fouls it. Rings in turn, the first with a spot
-  winning: 4 yd from a Shambling (its melee reach less 2 yd from him), then its melee reach less 0.5
-  yd, each 90° or more off the bearing to its victim, then both at 75°, then 8 yd at 90° and 75°.
-  Reach melee parks a bot inside the
-  boundary of a target that moves, and in front of one whenever the trap guard drops set-behind.
+  taking a fouled one only when its own Shambling pick fouls it. Rings in turn, the first with a
+  clean spot winning, else the nearest fouled one of all: 4 yd from a Shambling (its melee reach
+  less 2 yd from him), then its melee reach less 0.5 yd, each 90° or more off the bearing to its
+  victim, then both at 75°, then 8 yd at 90° and 75°. Reach melee parks a bot inside the boundary
+  of a target that moves, and in front of one whenever the trap guard drops set-behind.
 - **Splash**: in phase one, area damage within 12 yd of a Shambling is held: a non-tank's near one
   not yet held at its tank or one the bot is braked on; the holder's, while a free tank is named,
   near one not on it that isn't held yet or whose victim leads the holder's threat by under 40k.
@@ -766,10 +766,10 @@ places each Soul Shriek off the snapshots, per phase the casts that hit past the
 the members hit and those dead within 1 s, and in phase two the median spot of the spirit and its
 victim; `--infest` reads each cast's aura rows: members hit, those with Power Word: Shield at the
 hit (or a shield absorb on its stamp, since the hit's own removal comes first), those with
-Anti-Magic Shell or Shadow Ward, how long each held
-it before a heal past 90% cleared it, deaths with it on, and the living healers' mana at the cast,
-folding the casts everyone cleared into one line, then the `lk.infest` windows and the shields cast
-on members inside them. The banner names silent keys only for the phases the pull reached, spares
-`lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and `lk.harvest` on it, and never names the
-unused `IccInstanceState` keys `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound`,
-`lk.sharedslot`.
+Anti-Magic Shell or Shadow Ward at the landing, hit or not (Anti-Magic Shell keeps the aura off),
+how long each held it before a heal past 90% cleared it, deaths with it on, and the living healers'
+mana at the cast, folding the casts everyone cleared into one line, then the `lk.infest` windows
+and the shields cast on members inside them. The banner names silent keys only for the phases the
+pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and `lk.harvest` on it,
+and never names the unused `IccInstanceState` keys `lk.winterinbound`, `lk.mtinbound`,
+`lk.rangedinbound`, `lk.sharedslot`.

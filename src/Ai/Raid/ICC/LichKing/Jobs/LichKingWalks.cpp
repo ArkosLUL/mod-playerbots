@@ -209,10 +209,10 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
                                               {ring, BOUNDARY_SIDE_DEG},         {outer, BOUNDARY_SIDE_DEG},
                                               {BOUNDARY_OUT, BOUNDARY_BACK_DEG}, {BOUNDARY_OUT, BOUNDARY_SIDE_DEG}};
     bool found = false;
+    bool clean = false;
+    float best = 0.0f;
     for (auto const& [radius, offDeg] : passes)
     {
-        bool clean = false;
-        float best = 0.0f;
         float const arc = offDeg * pi / 180.0f;
         for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
         {
@@ -241,7 +241,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
             }
         }
 
-        if (found)
+        if (clean)
             break;
     }
 

@@ -842,8 +842,9 @@ class Infest(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_infest, load(infest_pull())), (
             "INFEST\n"
-            "  each Infest that killed or was held at the end: when it landed, members hit, shielded and warded at"
-            " the hit, cleared past 90% (median and longest hold), died with it on, healer mana at the cast\n"
+            "  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
+            " members warded at the landing, cleared past 90% (median and longest hold), died with it on, healer"
+            " mana at the cast\n"
             "    0:07.000  4 hit, 2 shielded, 0 warded, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the"
             " end; healer mana 80-80%\n"
             "    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded, 0 warded; healer mana 60-60%\n"
@@ -854,11 +855,13 @@ class Infest(unittest.TestCase):
         records = [rec for rec in infest_pull() if not (rec.get("t") == 7055 and rec.get("e") == "abs")]
         self.assertIn("    0:07.000  4 hit, 1 shielded,", printed(lk.show_infest, load(records)))
 
-    def test_a_ward_up_at_the_hit_counts(self):
-        records = infest_pull() + [aura(6000, BULWARK, 48707), aura(6500, ARCANE, 47891),
-                                   aura(6900, ARCANE, 47891, removed=1), aura(28000, BULWARK, 47891)]
+    def test_a_ward_up_at_the_landing_counts_hit_or_not(self):
+        records = infest_pull() + [aura(6000, BULWARK, 48707), aura(6000, BASTION, 48707),
+                                   aura(11000, BULWARK, 48707, removed=1), aura(11000, BASTION, 48707, removed=1),
+                                   aura(6500, ARCANE, 47891), aura(6900, ARCANE, 47891, removed=1),
+                                   aura(28000, BULWARK, 47891)]
         out = printed(lk.show_infest, load(records))
-        self.assertIn("    0:07.000  4 hit, 2 shielded, 1 warded,", out)
+        self.assertIn("    0:07.000  4 hit, 2 shielded, 2 warded,", out)
         self.assertIn("    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded, 1 warded;", out)
 
     def test_a_pull_without_the_window_says_so(self):
