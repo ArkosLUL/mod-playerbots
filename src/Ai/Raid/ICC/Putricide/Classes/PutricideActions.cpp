@@ -45,6 +45,7 @@ namespace
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float KITE_REPLAN = 3.0f;
+constexpr float KITE_HOLD_YD = 0.5f;
 constexpr float FOLLOW_REAIM = 1.0f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
@@ -250,6 +251,13 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (spot.GetExactDist2d(bot) < KITE_HOLD_YD)
+    {
+        DropWalk();
+        NoteDerived(bot, "pp.kite", branch);
+        return false;
+    }
+
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
@@ -349,7 +357,12 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
             return false;
 
         if (abo->GetPower(POWER_ENERGY) < before)
-            abo->GetSpellHistory()->AddCooldown(spitId, 0, Milliseconds(SpitRecoveryMs(abo, plan.target, spitId)));
+        {
+            uint32 const recoveryMs = SpitRecoveryMs(abo, plan.target, spitId);
+            abo->GetSpellHistory()->AddCooldown(spitId, 0, Milliseconds(recoveryMs));
+            if (plan.target->GetEntry() == NPC_PP_GAS_CLOUD)
+                CommitPpSpit(botAI, plan.target->GetGUID(), getMSTime() + recoveryMs);
+        }
 
         return true;
     }

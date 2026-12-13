@@ -1297,3 +1297,74 @@ normal, the heroic gate unchanged; Feign Death 0 and Blink 3 or fewer;
 kites, catches and Expunged Gas no worse than above.
 
 **Questions:** none.
+
+## Round 17 (build `ab30657c7`, round 16's code)
+
+**Read:** window reports `w152-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` over all 60 pulls; per chase on `347e9b710` and
+`ab30657c7` the end, the slow, the abomination, the gap at the landing, the
+kiter's bloat damage, heals and `pp.healfirst`, immunities; the
+abomination's Slime Puddle damage by duty and source puddle (scratch).
+
+**Deaths by mechanic:** see Status. 25N wipes mostly end in one Expunged
+Gas burst of 9-23 deaths (median first death 5:06), 25H in eruptions.
+
+**Stop rules:** 0 of 10 clean everywhere. Kites waived (decision 165); no
+other failure picked three rounds.
+
+**Verdict on round 16:** see Fixes. Heal first named kiters in 255 of 274
+slowed 25N chases and 32 of 48 unslowed; kiter deaths in slowed chases 197
+to 129 (25N), Bloat deaths 168 to 97 (25N) and 109 to 73 (25H). The
+driver's `leave` and slash spots hold; drawing the reserve does not.
+
+**Picked, worst first:**
+
+1. The Expunged Gas regression (kite check 33 of 60 pulls, was 18). 25N
+   catches 10 to 24 (25H 10 to 10): early ones (under 4 s) 3 to 6, late
+   ones 7 to 18, 15 of those from gaps of 30+ yd. Unslowed chases were
+   caught 6 of 38 on `347e9b710`, 16 of 48 on `ab30657c7`. 21 of 24 caught
+   kiters had a healer putting them first; 13 had taken bloat damage past
+   their health. Example: 631_22 (iccn22) Icnwag 2:34.977, abomination at
+   27 energy, no spit; ticks of 10.2k, 10.5k, 8.1k, 6.9k (35.7k on 26.4k
+   health) healed through by Riptide, Holy Shock, Greater Heal, Holy
+   Light; caught 2:43.168 at 6 stacks, 16 died; unhealed it dies at the
+   third tick, 2:40.969. Cause: decision 180 as built,
+   `HealFirstCandidates` taking every cloud's victim. Not the Hand of
+   Protection block (1 of 64 chases with its hand on the kiter caught on
+   `347e9b710`, at 4 stacks), not the driver's spots (spit share 96-97% of
+   chases with the abomination on both builds), not Blink (mages rooted by an
+   ooze only). Fix (`PutricideHeals.cpp:35`, `:82`): a kiter is a candidate only
+   while its cloud carries Regurgitated Ooze.
+2. Ice Block on a kiter: 631_20 (iccn20) Icnuat 3:28.685, slowed, Nitro,
+   at 24% casts the class `ice block` (`GenericMageStrategy.cpp:146`,
+   critical health) at 3:34.764, the kite walk refused (`blocked`) from
+   then, caught 3:38.505 at 6 stacks, 11 died, the mage unhurt. 5 of 22
+   chases with an Ice Block on both builds were caught. Fix: `icc putricide
+   kiter ice block` blocks it while `IsPpKiter`
+   (`PutricideDefinition.cpp:123`).
+3. The 10-man reviewer note: `HEALS_ENOUGH` 2 lets both 10-man healers
+   take one kiter for a 20 s slowed chase. Fix (`PutricideHeals.cpp:41`,
+   `:109`): on a kiter, fewer than half the living healers but the kiter
+   (rounded down, at most 2): 25-man 2 as before, 10-man 1, none when the
+   kiter is one of two healers or one healer is left. Holders keep 2.
+
+Fixes 1 and 3 narrow decision 180: Open questions.
+
+**Not fixed:** the abomination drawing its reserve inside the twin (fight
+model; a spot past the 36 yd disk wants navprobe); slowed-chase kiter
+deaths (121 of 274 25N); the 6 early 25N catches; the heroic gate 10 of
+10; green side, wall puddles, table side, ride, P3 route, opening swing.
+
+**Shared code:** none. Reader: `--chases` marks `healed first` and `ice
+block` per chase; `kiters healed` counts deaths with a spit on the cloud
+in the 20 s before, the rest apart; tested.
+
+**Next window should show:** `--chases` no `healed first` on an unslowed
+chase (25N 32 of 48) and no `ice block`; 25N catches above 2 stacks back
+toward 10 (24) and Expunged Gas well under 259; kiter deaths under a
+slowed cloud no worse than 121 of 274 (25N) and 84 of 127 (25H); Bloat
+deaths up a little from 97 (25N), the unslowed kiters dying again.
+
+**Questions:** decision 180 as narrowed (State).
+
+Answered: decision 180 as narrowed, plan decision 199 (yes).

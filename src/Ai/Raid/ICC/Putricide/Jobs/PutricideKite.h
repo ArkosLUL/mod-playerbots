@@ -7,15 +7,20 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDEKITE_H
 #define PLAYERBOTS_ICCPUTRICIDEKITE_H
 
+#include "Define.h"
 #include "Position.h"
 
 class PlayerbotAI;
+class Player;
 
 namespace IccPutricide
 {
+struct PpState;
+
 bool IsPpKiter(PlayerbotAI* botAI);
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch);
 bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot);
+int32 PpKiterCastSlackMs(PpState const& st, Player* kiter);
 }
 
 #endif

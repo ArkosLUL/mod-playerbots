@@ -24,6 +24,7 @@
 #include "PutricideAbomination.h"
 #include "PutricideCovers.h"
 #include "PutricideHeals.h"
+#include "PutricideKite.h"
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
@@ -170,6 +171,14 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     for (auto dir = st.kiteDir.begin(); dir != st.kiteDir.end();)
         dir = IsVictimOf(st.clouds, dir->first) ? std::next(dir) : st.kiteDir.erase(dir);
 
+    for (auto spit = st.spitLandsMs.begin(); spit != st.spitLandsMs.end();)
+    {
+        ObjectGuid const cloud = spit->first;
+        bool const live =
+            std::any_of(st.clouds.begin(), st.clouds.end(), [cloud](Add const& add) { return add.guid == cloud; });
+        spit = live && static_cast<int32>(spit->second - now) > 0 ? std::next(spit) : st.spitLandsMs.erase(spit);
+    }
+
     for (Creature* puddle : IccGetCreaturesByEntries(boss, {NPC_PP_PUDDLE}, SCAN_RANGE))
         st.puddles.push_back(
             {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale()});
@@ -224,7 +233,7 @@ void WakeDuties(PpState const& st, std::vector<Player*> const& members)
         PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         Position toward;
         if (memberAI && (kiter || GetPpFeignSpell(memberAI) || GetPpVictimBlink(memberAI, toward)))
-            WakeFromCast(member, 0);
+            WakeFromCast(member, kiter ? PpKiterCastSlackMs(st, member) : 0);
     }
 }
 

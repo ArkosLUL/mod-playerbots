@@ -149,10 +149,12 @@ struct PpState
     std::unordered_map<ObjectGuid, Stand> stands;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
     std::unordered_map<ObjectGuid, Position> kiteDir;
+    std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };
 
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
 void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
+void CommitPpSpit(PlayerbotAI* botAI, ObjectGuid cloud, uint32 landsMs);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);
 bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);

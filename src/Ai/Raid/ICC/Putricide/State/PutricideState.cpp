@@ -60,6 +60,12 @@ void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
         st->kiteDir[bot->GetGUID()] = Position(dx / length, dy / length, 0.0f);
 }
 
+void CommitPpSpit(PlayerbotAI* botAI, ObjectGuid cloud, uint32 landsMs)
+{
+    if (PpState* st = LiveFind(botAI))
+        st->spitLandsMs[cloud] = landsMs;
+}
+
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds)
 {
     std::vector<Creature*> out;
