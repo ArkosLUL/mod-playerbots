@@ -1,0 +1,163 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "DeathwhisperStuns.h"
+
+#include <algorithm>
+#include <vector>
+
+#include "DeathwhisperCommon.h"
+#include "DeathwhisperHazards.h"
+#include "DeathwhisperKite.h"
+#include "DeathwhisperState.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+namespace IccDeathwhisper
+{
+namespace
+{
+constexpr uint32 LDW_STUN_UPDATE_MS = 200;
+constexpr uint32 LDW_STUN_TIMEOUT_MS = 2000;
+
+using IcecrownHelpers::PlayerOf;
+
+struct LdwStunSpell
+{
+    uint8 cls;
+    char const* name;
+};
+
+constexpr LdwStunSpell LDW_STUN_SPELLS[] = {
+    {CLASS_PALADIN, "hammer of justice"}, {CLASS_WARRIOR, "concussion blow"}, {CLASS_ROGUE, "kidney shot"},
+    {CLASS_DRUID, "bash"},                {CLASS_DRUID, "maim"},
+};
+
+bool Stunnable(Creature* add)
+{
+    return add && add->IsAlive() && add->GetEntry() == NPC_LDW_CULT_FANATIC && HeldByTank(add) &&
+           !add->HasUnitState(UNIT_STATE_STUNNED);
+}
+
+char const* ReadyStun(Player* member, Creature* add)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || member->HasUnitState(UNIT_STATE_CASTING))
+        return nullptr;
+
+    for (LdwStunSpell const& spell : LDW_STUN_SPELLS)
+    {
+        if (spell.cls != member->getClass())
+            continue;
+
+        uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!info || !CanPayFor(member, info) || info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK ||
+            add->IsImmunedToSpell(info) ||
+            add->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) >= DIMINISHING_LEVEL_IMMUNE)
+            continue;
+
+        float const range = member->GetSpellMaxRangeForTarget(add, info);
+        if (member->IsWithinCombatRange(add, range) && member->IsWithinLOSInMap(add) &&
+            memberAI->CanCastSpell(spellId, add))
+            return spell.name;
+    }
+
+    return nullptr;
+}
+
+bool DutyOn(LdwState const& state, ObjectGuid add)
+{
+    return std::any_of(state.stunDuty.begin(), state.stunDuty.end(),
+                       [add](auto const& duty) { return duty.second == add; });
+}
+
+bool Busy(Player* member, LdwState const& state)
+{
+    ObjectGuid const guid = member->GetGUID();
+    return state.stunDuty.count(guid) || state.kickDuty.count(guid) || state.ccDuty.count(guid) ||
+           state.purgeDuty.count(guid) || state.mdDuty.count(guid) || state.mdSide.count(guid) ||
+           state.salvationDuty.count(guid);
+}
+}
+
+void LdwUpdateStuns(PlayerbotAI* botAI, LdwState& state)
+{
+    uint32 const now = getMSTime();
+    if (state.stunUpdatedMs && getMSTimeDiff(state.stunUpdatedMs, now) < LDW_STUN_UPDATE_MS)
+        return;
+    state.stunUpdatedMs = now;
+
+    Player* bot = botAI->GetBot();
+    std::vector<ObjectGuid> done;
+    std::vector<ObjectGuid> timedOut;
+    for (auto const& [holderGuid, addGuid] : state.stunDuty)
+    {
+        Player* holder = PlayerOf(bot, holderGuid);
+        auto const since = state.stunSince.find(holderGuid);
+        bool const stale = since == state.stunSince.end() || getMSTimeDiff(since->second, now) > LDW_STUN_TIMEOUT_MS;
+        if (!holder || !holder->IsAlive() || IsDominated(holder) ||
+            !Stunnable(ObjectAccessor::GetCreature(*bot, addGuid)) || stale ||
+            LdwShadeLeadMs(holder, state).has_value())
+            done.push_back(holderGuid);
+        if (stale)
+            timedOut.push_back(holderGuid);
+    }
+
+    for (ObjectGuid const& holder : done)
+    {
+        state.stunDuty.erase(holder);
+        state.stunSince.erase(holder);
+    }
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (ObjectGuid const& guid : state.adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!Stunnable(add) || DutyOn(state, guid))
+            continue;
+
+        Player* best = nullptr;
+        for (Player* member : members)
+        {
+            PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+            if (!memberAI || !IsDutyBot(member) || IsDominated(member) || !PlayerbotAI::IsMelee(member) ||
+                Busy(member, state) || std::find(timedOut.begin(), timedOut.end(), member->GetGUID()) != timedOut.end() ||
+                LdwShadeLeadMs(member, state).has_value() || LdwDeformedOn(memberAI) || !ReadyStun(member, add))
+                continue;
+
+            if (!best || member->GetExactDist2d(add) < best->GetExactDist2d(add))
+                best = member;
+        }
+
+        if (best)
+        {
+            state.stunDuty[best->GetGUID()] = guid;
+            state.stunSince[best->GetGUID()] = now;
+        }
+    }
+}
+
+Creature* LdwStunDuty(PlayerbotAI* botAI, char const*& spell)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    if (!state)
+        return nullptr;
+
+    auto const duty = state->stunDuty.find(bot->GetGUID());
+    if (duty == state->stunDuty.end())
+        return nullptr;
+
+    Creature* add = ObjectAccessor::GetCreature(*bot, duty->second);
+    if (!Stunnable(add))
+        return nullptr;
+
+    spell = ReadyStun(bot, add);
+    return spell ? add : nullptr;
+}
+}

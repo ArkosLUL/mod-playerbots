@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "ObjectGuid.h"
+
 class Creature;
 class Player;
 class PlayerbotAI;
@@ -38,6 +40,9 @@ char const* LdwTakeoverCooldown(PlayerbotAI* botAI);
 std::vector<std::string> const& LdwTankDamageCooldowns();
 
 void LdwUpdatePickup(Player* bot, Creature* boss, LdwState& state);
+Player* LdwPickupCandidate(Player* bot, Creature* boss, LdwState const& state);
+void LdwUpdateFanaticShare(Player* bot, Creature* boss, LdwState& state);
+ObjectGuid LdwFanaticOwner(LdwState const& state, ObjectGuid add);
 void LdwUpdateMisdirect(PlayerbotAI* botAI, Creature* boss, LdwState& state);
 Unit* LdwMisdirectDuty(PlayerbotAI* botAI, Player*& tank);
 }

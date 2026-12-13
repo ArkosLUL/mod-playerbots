@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERHEALERS_H
 #define PLAYERBOTS_ICCDEATHWHISPERHEALERS_H
 
+class Player;
 class PlayerbotAI;
 struct Position;
 
@@ -16,6 +17,7 @@ struct LdwState;
 
 void LdwUpdateHealerStand(PlayerbotAI* botAI, LdwState& state);
 bool LdwHealerWalk(PlayerbotAI* botAI, Position& spot);
+Player* LdwHealFirst(PlayerbotAI* botAI);
 }
 
 #endif

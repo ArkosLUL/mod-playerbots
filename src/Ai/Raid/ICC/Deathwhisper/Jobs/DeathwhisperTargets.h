@@ -13,6 +13,7 @@ class Unit;
 namespace IccDeathwhisper
 {
 Unit* LdwTarget(PlayerbotAI* botAI);
+bool LdwSwingCapped(PlayerbotAI* botAI);
 }
 
 #endif

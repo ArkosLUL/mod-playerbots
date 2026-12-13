@@ -9,12 +9,15 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <unordered_map>
 #include <vector>
 
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellInfo.h"
 #include "Timer.h"
 
 namespace IccDeathwhisper
@@ -33,6 +36,7 @@ constexpr size_t HEAL_FLOOR_TRIES = 6;
 constexpr float HEAL_SNAP = 0.75f;
 constexpr float HEAL_RISE = 3.0f;
 constexpr uint32 HEAL_RETRY_MS = 500;
+constexpr uint8 LDW_HEAL_FIRST_ENOUGH = 2;
 static_assert(HEAL_TAKE < HEAL_LOOSE && HEAL_LOOSE < HEAL_KEEP, "a stand has to clear the reach that sends a healer");
 
 using IcecrownHelpers::PlayerOf;
@@ -268,5 +272,47 @@ bool LdwHealerWalk(PlayerbotAI* botAI, Position& spot)
 
     spot = held->second.spot;
     return true;
+}
+
+Player* LdwHealFirst(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LdwBoss(botAI) ? LiveState(botAI) : nullptr;
+    if (!state || !bot->IsAlive() || !IsDutyBot(bot) || !IcecrownHelpers::IsHealer(bot) || IsDominated(bot) ||
+        state->ccDuty.count(bot->GetGUID()) || LdwShadeLeadMs(bot, *state).has_value())
+        return nullptr;
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    std::unordered_map<Player*, size_t> fanatics;
+    for (ObjectGuid const& guid : state->adds)
+        if (Player* tank = LdwFanaticTank(ObjectAccessor::GetCreature(*bot, guid)))
+            ++fanatics[tank];
+
+    Player* best = nullptr;
+    size_t bestCount = 0;
+    for (auto const& [tank, count] : fanatics)
+    {
+        if (count < bestCount || (count == bestCount && best && tank->GetHealthPct() >= best->GetHealthPct()))
+            continue;
+
+        best = tank;
+        bestCount = count;
+    }
+
+    if (!best || IsDominated(best) || best->GetHealthPct() >= sPlayerbotAIConfig.AlmostFullHealth ||
+        bot->GetExactDist2d(best) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(best))
+        return nullptr;
+
+    uint8 incoming = 0;
+    for (Player* member : members)
+    {
+        Spell const* spell = member != bot ? member->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+        SpellInfo const* info = spell ? spell->GetSpellInfo() : nullptr;
+        if (info && spell->getState() == SPELL_STATE_PREPARING &&
+            spell->m_targets.GetUnitTargetGUID() == best->GetGUID() && info->HasEffect(SPELL_EFFECT_HEAL))
+            ++incoming;
+    }
+
+    return incoming < LDW_HEAL_FIRST_ENOUGH ? best : nullptr;
 }
 }

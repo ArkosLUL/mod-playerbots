@@ -53,14 +53,18 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperVolleyCoverTrigger, IccLadyDeathwhisperVolleyCoverAction>(ACTION_RAID + 8.5f);
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccLadyDeathwhisperBoltKickTrigger, IccLadyDeathwhisperBoltKickAction>(ACTION_RAID + 7.5f);
+    e.Node<IccLadyDeathwhisperCapSwapTrigger, IccLadyDeathwhisperCapSwapAction>(ACTION_RAID + 7.2f);
     e.Node<IccLadyDeathwhisperCleaveTrigger, IccLadyDeathwhisperCleaveAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperKiteTrigger, IccLadyDeathwhisperKiteAction>(ACTION_RAID + 6.8f, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperFrostboltTrigger, IccLadyDeathwhisperFrostboltAction>(ACTION_RAID + 6);
     e.Node<IccLadyDeathwhisperDominateMindTrigger, IccLadyDeathwhisperDominateMindAction>(ACTION_RAID + 5);
     e.Node<IccLadyDeathwhisperPurgeTrigger, IccLadyDeathwhisperPurgeAction>(ACTION_RAID + 4.5f);
+    e.Node<IccLadyDeathwhisperSalvationTrigger, IccLadyDeathwhisperSalvationAction>(ACTION_RAID + 4.4f);
     e.Node<IccLadyDeathwhisperTauntTrigger, IccLadyDeathwhisperTauntAction>(ACTION_RAID + 4);
+    e.Node<IccLadyDeathwhisperStunTrigger, IccLadyDeathwhisperStunAction>(ACTION_RAID + 3.9f);
     e.Node<IccLadyDeathwhisperPickupNitroTrigger, IccLadyDeathwhisperPickupNitroAction>(ACTION_RAID + 3.6f);
     e.Node<IccLadyDeathwhisperTakeoverTrigger, IccLadyDeathwhisperTakeoverAction>(ACTION_RAID + 3.5f);
+    e.Node<IccLadyDeathwhisperHealFirstTrigger, IccLadyDeathwhisperHealFirstAction>(ACTION_RAID + 3.2f);
     e.Node<IccLadyDeathwhisperRedirectTrigger, IccLadyDeathwhisperRedirectAction>(ACTION_RAID + 3);
     e.Node<IccLadyDeathwhisperTargetTrigger, IccLadyDeathwhisperTargetAction>(ACTION_RAID + 2);
     e.Node<IccLadyDeathwhisperFrostTrapTrigger, IccLadyDeathwhisperFrostTrapAction>(ACTION_RAID + 1.5f,

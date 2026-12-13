@@ -202,4 +202,40 @@ public:
         : IccDirectTargetTrigger(botAI, Name, &IccDeathwhisper::LdwTarget) {}
 };
 
+class IccLadyDeathwhisperCapSwapTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper cap swap";
+
+    IccLadyDeathwhisperCapSwapTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperStunTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper stun";
+
+    IccLadyDeathwhisperStunTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperSalvationTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper salvation";
+
+    IccLadyDeathwhisperSalvationTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperHealFirstTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper heal first";
+
+    IccLadyDeathwhisperHealFirstTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

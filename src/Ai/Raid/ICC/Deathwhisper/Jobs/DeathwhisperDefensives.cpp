@@ -34,10 +34,11 @@ struct Incoming
 {
     bool deformed = false;
     bool frostbolt = false;
+    bool fanatic = false;
     bool low = false;
     uint32 hitMs = 0;
 
-    bool Any() const { return deformed || frostbolt || low; }
+    bool Any() const { return deformed || frostbolt || fanatic || low; }
     bool Physical() const { return deformed && !frostbolt && !low; }
 };
 
@@ -57,16 +58,17 @@ Incoming IncomingFor(Player* tank, Creature* boss, LdwState const& state)
         return incoming;
 
     incoming.low = tank->GetHealthPct() < LDW_LOW_HEALTH_PCT;
+    bool const hurt = tank->GetHealthPct() < LDW_FANATIC_HEALTH_PCT;
 
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*tank, guid);
-        if (add && add->IsAlive() && add->GetEntry() == NPC_LDW_DEFORMED_FANATIC && add->GetVictim() == tank &&
-            tank->IsWithinMeleeRange(add))
-        {
+        if (LdwFanaticTank(add) != tank)
+            continue;
+
+        incoming.fanatic = incoming.fanatic || hurt;
+        if (add->GetEntry() == NPC_LDW_DEFORMED_FANATIC && tank->IsWithinMeleeRange(add))
             incoming.deformed = true;
-            break;
-        }
     }
 
     Spell* cast = boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT, boss));
@@ -141,6 +143,8 @@ void CallHumanTanks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
             why = "Frostbolt incoming";
         else if (incoming.deformed)
             why = "a Deformed Fanatic is on you";
+        else if (incoming.fanatic)
+            why = "you hold a fanatic under 60%";
 
         CallHumanTankDefensive(bot, member, spellId, incoming.hitMs, why, "ldw.humancall");
     }
