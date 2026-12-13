@@ -276,6 +276,7 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
     Unit* endangered = nullptr;
     float endangeredShare = 0.0f;
     float currentShare = 0.0f;
+    bool const tauntReady = EncounterHelpers::ClassTauntReady(botAI);
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
@@ -301,7 +302,11 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         if (LdwTankKeeps(add, boss, tanks))
             continue;
 
-        Player* const taunter = LdwDeformedOnNonTank(add) ? DeformedTaunter(boss, state, add, tanks) : nullptr;
+        bool const deformedLoose = LdwDeformedOnNonTank(add);
+        if (deformedLoose && !tauntReady)
+            continue;
+
+        Player* const taunter = deformedLoose ? DeformedTaunter(boss, state, add, tanks) : nullptr;
         if (taunter && taunter != bot)
             continue;
 
@@ -319,7 +324,7 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
             grab = add;
     }
 
-    if (grab && EncounterHelpers::ClassTauntReady(botAI))
+    if (grab && tauntReady)
     {
         why = "loose";
         return grab;

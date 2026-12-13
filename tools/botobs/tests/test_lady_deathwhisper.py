@@ -1014,6 +1014,29 @@ class Setup(unittest.TestCase):
         self.assertIn("non-tanks: melee picked it 1 time(s), walked out of its reach 1 time(s) by 1 bot(s),"
                       " 1 cast(s) broken", out)
 
+    def test_kite_reads_platform_hops_casts_and_tanks_left_in_its_reach(self):
+        def hop(when: int, x: float, y: float) -> dict:
+            return {"t": when, "e": "move", "g": BULWARK, "by": ldw.KITE_ACTION, "ok": 1, "x": x, "y": y, "tgt": 0}
+
+        extra = [hop(32000, -630.0, 2210.0), hop(34000, -610.0, 2210.0),
+                 {"t": 33000, "e": "cast", "s": BULWARK, "sp": 48782, "tgt": BULWARK, "ct": 2500},
+                 {"t": 33500, "e": "cast", "s": BULWARK, "sp": 48952, "tgt": 0, "ct": 0},
+                 snap(42000, [(FANATIC, -610.0, 2200.0, 100.0, AEGIS), (AEGIS, -612.0, 2200.0, 100.0, 0),
+                              (BULWARK, -630.0, 2200.0, 100.0, 0)]),
+                 snap(43500, [(FANATIC, -610.0, 2200.0, 100.0, MEND), (AEGIS, -612.0, 2200.0, 100.0, 0),
+                              (BULWARK, -616.0, 2200.0, 100.0, 0)]),
+                 snap(44000, [(FANATIC, -610.0, 2200.0, 100.0, MEND), (AEGIS, -640.0, 2200.0, 100.0, 0),
+                              (BULWARK, -616.0, 2200.0, 100.0, 0)])]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("kite hops onto her platform: 1 of 2; cast-time casts while kiting: 1", out)
+        self.assertIn("on a tank not holding ldw.kite: 1 time(s) for 1 s or more;"
+                      " a tank within 9 yd of it on another: 2 time(s)", out)
+
+    def test_kite_lists_each_kill_with_its_victim_and_yards(self):
+        extra = [snap(34000, [(FANATIC, -620.0, 2200.0, 100.0, ARKOS), (ARKOS, -624.0, 2203.0, 100.0, 0)])]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("kill 0:35.000  Arkos (melee, not kiting)  melee  5.0 yd", out)
+
     def test_kite_splits_its_kills_at_the_first_tank_death(self):
         extra = [{"t": 33000, "e": "death", "g": AEGIS, "killer": FANATIC},
                  {"t": 38000, "e": "dmg", "s": FANATIC, "d": MEND, "sp": 70670, "a": 30000, "ok": 1}]

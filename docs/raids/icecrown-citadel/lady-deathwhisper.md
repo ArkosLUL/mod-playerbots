@@ -91,8 +91,8 @@ it is within 12 yd of the bot or its target.
   (Cult, Deformed, Reanimated), then the nearest;
   else a held Cult or Deformed Fanatic whose top threat outside the tanks reached 95% of its own
   (`threat`), the current one kept unless another's ratio is 0.1 higher; else the nearest loose add,
-  fanatics first; else a held add, the current one first; else her, none under the push hold. An add on a
-  `boss` tank counts as loose.
+  fanatics first, a Deformed one on a non-tank only with the taunt ready; else a held add, the current
+  one first; else her, none under the push hold. An add on a `boss` tank counts as loose.
 - **Pickup tank** (`ldw.pickup`), phase 2 while she is on no tank (the threat reset at the break, a lost
   tank): the third bot tank, which spent phase 1 on her; with two, the one with the fewest adds on it,
   the nearer to her on a tie. Kept until she is on a tank or it dies or is dominated. Its adds walk with
@@ -151,22 +151,25 @@ not from navprobe.
 
 ### Deformed kite
 
-`ldw.kite`, every difficulty: a bot tank a Deformed Fanatic, or a Cult Fanatic casting Dark
-Transformation, is on, she not on it, never walks to the add, and its charges (Charge, Intercept, Feral
-Charge) are blocked. Once the add is within its melee reach plus 6 yd, the tank hops to the nearest spot
-within 20 yd clear of that reach plus 12 yd and of her hazards, within 45 yd of the room's middle, on a
-path not crossing the reach, nearest its phase 1 stand; with none, it runs a [shade escape](#shade-escape)
-leg away from the add, ending that reach plus 12 yd clear. That clearance is a hazard of its own to the
-tank: its dodges end outside it, and the hazard band holds its generic movers inside it. Casters kill it
-by the kill order, melee never take it. The stand walk waits while it kites (`ACTION_RAID + 6.8`).
+`ldw.kite`, every difficulty, written by the kite trigger: a bot tank a Deformed Fanatic, or a Cult
+Fanatic casting Dark Transformation, is on, she not on it after the barrier (under it she never swings),
+never walks to the add, and its charges (Charge, Intercept, Feral Charge) are blocked. Once the add is
+within its melee reach plus 6 yd, the tank hops to the nearest spot within 20 yd clear of that reach plus
+12 yd and of her hazards, within 45 yd of the room's middle and off her platform (x -625 or less, y
+2198-2225), on a path not crossing the reach, nearest its phase 1 stand; with none, it runs a
+[shade escape](#shade-escape) leg away from the add, ending that reach plus 12 yd clear. That clearance
+is a hazard of its own to the tank: its dodges end outside it, and the hazard band holds its generic
+movers inside it. Kiting, it starts no cast-time spell outlasting the add's walk to that reach plus 6 yd
+at its live speed (`icc lady deathwhisper kite cast hold`). Casters kill it by the kill order, melee never
+take it. The stand walk waits while it kites (`ACTION_RAID + 6.8`).
 
-From the cast it is a [dodge](#mechanics) hazard (`ldw.dodge` `deformed`) to every non-tank bot: within its
-melee reach plus 6 yd, its victim within reach plus 12, the bot walks 2.5 yd past that, the tick breaking
-the victim's cast there (`ldw.castbreak` `deformed`). On a non-tank, it belongs to the nearest bot tank
-within 30 yd with its class taunt ready that takes adds (not her tank, the pickup or a `boss` tank), one
-kiting no Deformed first; that tank taunts it from any side, ahead of every other loose add, and the
-other tanks leave it. With no such tank the [tank pick](#add-pickup)'s side rule holds, the add first of
-its loose ones.
+From the cast it is a [dodge](#mechanics) hazard (`ldw.dodge` `deformed`) to every bot but its kiting
+tank, and after the barrier her tank and the pickup: within its melee reach plus 6 yd, its victim within
+reach plus 12, the bot walks 2.5 yd past that, the tick breaking a non-tank victim's cast there
+(`ldw.castbreak` `deformed`). On a non-tank, it belongs to the nearest bot tank within 30 yd with its class
+taunt ready that takes adds (not her tank, the pickup or a `boss` tank), one kiting no Deformed first;
+that tank taunts it from any side, ahead of every other loose add, and the other tanks leave it. With no
+such tank the [tank pick](#add-pickup)'s side rule holds, the add first of its loose ones.
 
 ### Shade escape
 
@@ -301,12 +304,13 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 | Dark Reckoning walks to a hazard-clear spot, not a fixed one | The old spot at the entrance was 106 yd from both priests, against 56 yd in 8 s | the fixed spot |
 | Follow-up CC is an instant spell, handed out in the Cyclone's last second | CC chain rule in [raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds): `CanCastSpell` refuses a Cycloned target | a Cyclone recast, 1.5-2 s free |
 | A form-blocked druid or shaman drops the form to cast | The guides: Cyclone from every druid spec; `CheckShapeshift` | leave them out of the duty |
-| Deformed Fanatic is kited by its tank while casters kill it | Decision 65 and the video guide. Face-tanked on a defensive on `f1cd37a61` 25H, 55 lived a median 12 s, mostly on a tank, and killed 21 tanks and 22 melee | face-tank on a defensive; taunt ping-pong between the tanks; hunter Distracting Shot |
-| Melee never take a Deformed Fanatic, non-tanks walk out of its reach from the cast, and a tank taunts it off a non-tank | Decisions 65 and 179. A kiting tank builds no threat, so melee on it pass its 110%: on `5d8570dba`, before the first tank death, Deformed Fanatics killed 14 in 9 25H pulls (10 melee) and 13 in 7 25N ones (all melee). Left only while a tank held it, once on a melee no tank held it and every melee took it: on `852104884` 8 of the 9 melee it killed at 25H before the first tank death; the ninth, on another add, stood in its reach | melee on it by the kill order (until `5d8570dba`); melee leave it only while a tank holds it (until `347e9b710`) |
+| Deformed Fanatic is kited by its tank while casters kill it, her phase 1 tank too | Decision 65 and the video guide. Face-tanked on a defensive on `f1cd37a61` 25H, 55 lived a median 12 s, mostly on a tank, and killed 21 tanks and 22 melee. She never swings under her barrier, yet on `eb505e4c1` her phase 1 tank face-tanked one in 4 25H and 4 25N pulls, for up to 147 s, and died to one | face-tank on a defensive; taunt ping-pong between the tanks; hunter Distracting Shot; her tank never kites (until `eb505e4c1`) |
+| Melee never take a Deformed Fanatic, every bot but its kiting tank (and after the barrier her tank and the pickup) walks out of its reach from the cast, and a tank with its taunt ready taunts it off a non-tank | Decisions 65 and 179. A kiting tank builds no threat, so melee on it pass its 110%: on `5d8570dba`, before the first tank death, Deformed Fanatics killed 14 in 9 25H pulls (10 melee) and 13 in 7 25N ones (all melee). Left only while a tank held it, once on a melee no tank held it and every melee took it: on `852104884` 8 of the 9 melee it killed at 25H before the first tank death; the ninth, on another add, stood in its reach. Tanks stood or walked into its reach while it was on another unit, as a loose add while their taunt cooled, then taunted it at 4-8 yd: on `eb505e4c1` 8 of its 14 25H kills, in 7 pulls | melee on it by the kill order (until `5d8570dba`); melee leave it only while a tank holds it (until `347e9b710`); tanks exempt from its reach (until `eb505e4c1`) |
 | Blink and Disengage held inside the hazard band and while a shade chases | Both leap off the bot's target, not the hazard: on `347e9b710` 25N, 3 of 8 blasts came right after the victim, just past 15 yd of its shade, Disengaged back toward it, a fourth after a Blink | free |
 | The kite starts at Dark Transformation's cast | It can't be kicked, and the add swings as the Deformed the moment it ends: on `f6aff54e5` 7 of 30 25H first tank deaths came 2.4-2.9 s after the cast began (an eighth 7 s after), a 25N one 2.6 s after | from the Deformed's entry (until `f6aff54e5`) |
 | The kite hops from the add's reach plus 6 yd to 12 yd clear of it, the tank's charges blocked | At plus 2 and 8 (`f12edcb70`) hops began 5.9-7.1 yd from the add, whose swings landed up to 8.2 yd off while both moved, and kiting tanks charged 20 times in 16 25H pulls (13 in 10 25N), a bear into the transforming add: its melee killed 24 25H tanks while they kited | reach plus 2, hop 8 (until `f12edcb70`) |
-| Kite hops stay within 45 yd of the room's middle, else take an escape leg; the kiting tank's dodges end clear of the add | On `ab30657c7` 25H hops drifted into the back corners and door passages, 55-68 yd from the middle, where no spot was clear (35 failed hops): 13 of 18 swings on a kiting tank landed while it stood, 15 of them 45 yd or more out, and 5 of the 7 first tank deaths the Deformed dealt came there. A Death and Decay dodge walked another kiting tank back into its reach | hops anywhere in the room, standing when none is clear (until `ab30657c7`) |
+| Kite hops stay within 45 yd of the room's middle and off her platform, else take an escape leg; the kiting tank's dodges end clear of the add | On `ab30657c7` 25H hops drifted into the back corners and door passages, 55-68 yd from the middle, where no spot was clear (35 failed hops): 13 of 18 swings on a kiting tank landed while it stood, 15 of them 45 yd or more out, and 5 of the 7 first tank deaths the Deformed dealt came there. A Death and Decay dodge walked another kiting tank back into its reach. On `eb505e4c1` 100 of 471 25H hops (25 of 71 25N) ended on the platform among the ranged, where one Shadow Cleave of a dragged Deformed killed 3 | hops anywhere in the room, standing when none is clear (until `ab30657c7`); platform spots (until `eb505e4c1`) |
+| A kiting tank starts no cast-time spell outlasting the Deformed's run to its kite trigger | On `eb505e4c1` 25H five kiting tanks began Holy Light, Flash of Light or Regrowth, and a 2.5 s Holy Light kept one standing as its Deformed killed it | free casts (until `eb505e4c1`) |
 | The generic `attack enemy player` is blocked all fight | It picks a Dominate Mind victim: on `f12edcb70` it fired in 28 of 30 25N pulls and every 25H one, and a damage dealer had taken the victim with it before 6 of the 17 25N dominated deaths (splash and pets killed the other 11 and all 3 at 25H) | the picker on |
 | The generic `polymorph` is blocked all fight | On `5d8570dba` 25H, up to the first tank death, it cast 1430 times on adds and landed none | the generic on |
 | A stand walk stops once its stand ends | Reach melee shares the walk's `MOVEMENT_COMBAT` and waits out its delay (`IsWaitingForLastMove`): on `f6aff54e5` tanks walked on 1 s or more past the stand's end 165 times in 30 25H pulls (median 2.4 s) and 132 in 29 25N, one high tank 5.5 s with its fanatic loose | the walk runs out |
@@ -378,7 +382,7 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   holds the aura, so its Aura Mastery never goes.
 - A kited Deformed Fanatic turns from its tank, whose threat stops growing, onto a caster past the 90%
   cap on it or a melee that hit the fanatic before the cast, staying there until a tank's taunt: on
-  `ab30657c7` 25H it was on a non-tank 88 times, back on a tank in 64.
+  `eb505e4c1` 25H it was on a non-tank 78 times, back on a tank in 59 (88 and 64 on `ab30657c7`).
 - Melee can't close on an add beside a Deformed Fanatic, its kiting tank's others included: the hazard
   band holds their reach within its reach plus 8.5 yd.
 - A melee spot interrupter leaves the fanatics to its adherent; a ranged one kicks only an adherent that
@@ -405,10 +409,10 @@ are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `
 C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10), `6e1e78f04` (A 10, B 10, C 10),
 `42a171ef9`, `b377e9b0b`, `6e62e1cd2` and `f1cd37a61` (30 of 30 each), `f094c7a60` (A 9, B 10, C 10),
 `f6aff54e5` (A 8 of 9, B 10, C 10), `5d8570dba`, `852104884` and `347e9b710` (A 10, B 10, C 10 each),
-`ab30657c7` (A 10, B 9, C 10); `f12edcb70` missed it (A 10, B 6, C 8), its normal hold fire meeting her
-berserk. A size is polished only once every `--guide` line also passes in every pull it applies to; 25N
-on `ab30657c7` failed in 13 of 30 (19 before the reader's center and takeover rules allowed her reach and
-the snapshot gap): a dominated player's death in 4, Deathchill Bolt kicks in 3, eight lines in 1 each.
+`ab30657c7` (A 10, B 9, C 10), `eb505e4c1` (A 10, B 10, C 10); `f12edcb70` missed it (A 10, B 6, C 8), its
+normal hold fire meeting her berserk. A size is polished only once every `--guide` line also passes in
+every pull it applies to; 25N on `eb505e4c1` failed in 19 of 30 (13 on `ab30657c7`): a dominated player's
+death in 9, Vampiric Might in 6, Deathchill Bolt kicks in 4, six lines in 1-3 each.
 The Deformed kite met the polish loop's stuck rule on `852104884`, picked in three rounds and still
 failing; plan decision 179 waives it while each round's fix holds for its own cause.
 
@@ -429,20 +433,22 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H on `ab30657c7`: 30 wipes at 2:41-10:24, 23 with the barrier up (9 broke on `347e9b710`, at
-   4:28-5:25; 13-20 of 30 on the three builds before `f094c7a60`), closest A 28%, B 77%, C 35%; fanatic
-   melee 421 deaths (14.0 a pull; 14.4 on `347e9b710`, 15.8 on `852104884`, 10.3-12.2 before
-   `f094c7a60`), Shadow Cleave 121, adherent melee 119, Necrotic Strike 62, her melee 49; `--guide` failed
-   reanimated adds in 30, Deathchill Blast in 20, Deathchill Bolt kicks in 17 (7 on `347e9b710`, 4 on
-   `852104884`), the Deformed kite in 16, a dominated player's death and the push in 7 each. Of 42
+1. 25H on `eb505e4c1`: 30 wipes at 2:32-10:23, 23 with the barrier up as on `ab30657c7` (9 broke on
+   `347e9b710`, at 4:28-5:25; 13-20 of 30 on the three builds before `f094c7a60`), closest A 93%, B 98%,
+   C 24%; fanatic melee 441 deaths (14.7 a pull; 14.0 on `ab30657c7`, 14.4 on `347e9b710`, 15.8 on
+   `852104884`, 10.3-12.2 before `f094c7a60`), Shadow Cleave 128, adherent melee 113, Necrotic Strike 60,
+   her melee 44; `--guide` failed reanimated adds in 27, Deathchill Blast in 22, Deathchill Bolt kicks in
+   11 (17 on `ab30657c7`, 7 on `347e9b710`, 4 on `852104884`), the Deformed kite in 10 (16), the push in 7,
+   a dominated player's death in 6. On `ab30657c7`, of 42
    Blasts landing before the first tank death 41 had no kick duty, as had 200 of 220 unkicked bolts: no
    free bot had a ready kick in reach. On
    `f6aff54e5` reanimated adds outlived the damage put on their doubled health: with no tank dead yet 16
    of 41 adherents and 12 of 39 fanatics died within 20 s (median 20.5 and 21.5 s; 25N all, median about
    10 s), about 3.6 attackers on an adherent and 4.2 casters on a fanatic, while up to 4 melee spot
    interrupters stay on their spots' adherents; on `ab30657c7` both kinds lived a median 21 s. Deformed
-   Fanatics killed 7 before the first tank death on `ab30657c7`, in 7 pulls, all kiting tanks (14 in 9 on
-   `347e9b710`, 9 of them melee; 26 on `f6aff54e5`), and 31 after it (67 on `347e9b710`).
+   Fanatics killed 4 before the first tank death on `eb505e4c1`, in 2 pulls (7 in 7 on `ab30657c7`, all
+   kiting tanks; 14 in 9 on `347e9b710`, 9 of them melee; 26 on `f6aff54e5`), and 10 after it (31; 67 on
+   `347e9b710`).
 2. 25H first tank death: on `6e62e1cd2` at 0:19-9:17 (median about 3:32; 3:22 on `b377e9b0b`, 1:18 on
    `42a171ef9`), 21 of 30 in phase 1, the high door's tank in 15 of those (18 on `b377e9b0b`); fanatic
    melee led the dying tank's last 10 s in 17 of the 21, and of the 17 seen under 35% (the defensive
@@ -474,7 +480,7 @@ was on another target in 364.
 | `ldw.role` | per bot tank | Its [role](#add-pickup): `low`, `high`, `spare`, `boss`, `adds`, `any` |
 | `ldw.door` | per tank | `low` or `high` while it holds that side's corner (phase 1) or door stand (25H phase 2), `front` the spare's phase 1 stand, `none` |
 | `ldw.release` | note | A tank's stand walk stopped once its stand ended |
-| `ldw.kite` | per tank | `1` while a Deformed Fanatic is on it and it [kites](#deformed-kite) |
+| `ldw.kite` | per tank | `1` while a Deformed Fanatic is on it and it [kites](#deformed-kite); before `4ca8fd8c3` written about 2 s after the cast |
 | `ldw.trap` | per hunter | `1` while it owes the [Frost Trap](#phase-1-setup) |
 | `ldw.takeover` | per tank | `1` in its 10 s [takeover](#takeover-cooldowns) window |
 | `ldw.spot` | bot → slot | Its [spot interrupter](#bolt-kicks) slot, 1-4 in the spot order |
@@ -523,8 +529,11 @@ the blast, the `icc lady deathwhisper shade cast hold` vetoes, the `ldw.castbrea
 Blink or Disengage cast by a bot a live shade was on), `--kite` (each `ldw.kite` span, up to its tank's
 death; a Deformed Fanatic's melee from its cast on a kiting tank, another tank or others, deaths too;
 those on a kiting tank while it stood and 45 yd or more from the room's middle, and the kite's FAILED
-rows, each a hop with no spot; its kills before and after the first tank death; the charges a kiting
-tank used; its stretches on a non-tank by its rows' victim column, and how many ended on a tank, after a
+rows, each a hop with no spot; hops ending on her platform and cast-time casts a kiting tank began; its
+kills before and after the first tank death, each with its victim, kiting or not, the blow and the yards
+between them; spans of 1 s or more on a tank not holding `ldw.kite` (her tank after the break left out),
+and each time a tank came within 9 yd of it while it was on another unit; the charges a kiting tank used;
+its stretches on a non-tank by its rows' victim column, and how many ended on a tank, after a
 median; melee `ldw.target` `deformed` picks, `ldw.dodge` `deformed` walks and `ldw.castbreak`
 `deformed` breaks), `--cleave`
 (Shadow Cleave hits up to the first tank death on anyone but the cleaver's victim, with that bot's

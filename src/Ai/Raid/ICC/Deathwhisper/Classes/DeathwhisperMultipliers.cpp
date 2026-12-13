@@ -11,6 +11,7 @@
 #include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperInterrupts.h"
+#include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "GenericSpellActions.h"
 #include "PlayerbotAI.h"
@@ -23,6 +24,17 @@ using namespace IccDeathwhisper;
 namespace
 {
 constexpr float LDW_SPLASH_HOLD_RANGE = 15.0f;
+
+bool OutlastsLead(PlayerbotAI* botAI, CastSpellAction* cast, uint32 leadMs)
+{
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", cast->getSpell())->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || info->IsChanneled() || info->IsAutoRepeatRangedSpell())
+        return false;
+
+    uint32 const castMs = info->CalcCastTime(botAI->GetBot());
+    return castMs && castMs >= leadMs;
+}
 }
 
 float IccLadyDeathwhisperMultiplier::GetValue(Action* action)
@@ -99,14 +111,21 @@ float IccLadyDeathwhisperShadeCastMultiplier::GetValue(Action* action)
         _leadMs = state ? LdwShadeLeadMs(bot, *state) : std::nullopt;
     }
 
-    if (!_leadMs)
+    return _leadMs && OutlastsLead(botAI, cast, *_leadMs) ? 0.0f : 1.0f;
+}
+
+float IccLadyDeathwhisperKiteCastMultiplier::GetValue(Action* action)
+{
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
+    if (!cast)
         return 1.0f;
 
-    uint32 const spellId = AI_VALUE2(uint32, "spell id", cast->getSpell());
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || info->IsChanneled() || info->IsAutoRepeatRangedSpell())
-        return 1.0f;
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _leadMs = LdwKiteLeadMs(botAI);
+    }
 
-    uint32 const castMs = info->CalcCastTime(bot);
-    return castMs && castMs >= *_leadMs ? 0.0f : 1.0f;
+    return _leadMs && OutlastsLead(botAI, cast, *_leadMs) ? 0.0f : 1.0f;
 }

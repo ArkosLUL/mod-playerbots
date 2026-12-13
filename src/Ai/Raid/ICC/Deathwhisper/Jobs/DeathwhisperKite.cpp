@@ -23,11 +23,19 @@ constexpr float LDW_KITE_MARGIN = 6.0f;
 constexpr float LDW_KITE_HOP = 12.0f;
 constexpr float LDW_KITE_SWEEP = 20.0f;
 constexpr float LDW_KITE_OPEN = 45.0f;
+constexpr float LDW_PLATFORM_EDGE_X = -625.0f;
+constexpr float LDW_PLATFORM_SOUTH_Y = 2198.0f;
+constexpr float LDW_PLATFORM_NORTH_Y = 2225.0f;
 
 bool Deforming(Creature* add)
 {
     return add->GetEntry() == NPC_LDW_CULT_FANATIC &&
            add->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_DARK_TRANSFORMATION, add));
+}
+
+bool OnPlatform(float x, float y)
+{
+    return x <= LDW_PLATFORM_EDGE_X && y >= LDW_PLATFORM_SOUTH_Y && y <= LDW_PLATFORM_NORTH_Y;
 }
 }
 
@@ -52,7 +60,7 @@ Creature* LdwDeformedOn(PlayerbotAI* botAI)
 
     Creature* boss = LdwBoss(botAI);
     LdwState const* state = boss ? LiveState(botAI) : nullptr;
-    if (!state || boss->GetVictim() == bot)
+    if (!state || (boss->GetVictim() == bot && !boss->HasAura(SPELL_LDW_MANA_BARRIER)))
         return nullptr;
 
     for (ObjectGuid const& guid : state->adds)
@@ -74,9 +82,25 @@ bool LdwKitesDeformed(PlayerbotAI* botAI)
 
 bool LdwKiteDue(PlayerbotAI* botAI)
 {
-    Creature* add = LdwDeformedOn(botAI);
     Player* bot = botAI->GetBot();
+    if (!IsTankPlayer(bot))
+        return false;
+
+    Creature* add = LdwDeformedOn(botAI);
+    RaidObs::NoteDerived(bot, "ldw.kite", add ? "1" : "0");
     return add && bot->GetExactDist2d(add) <= add->GetMeleeRange(bot) + LDW_KITE_MARGIN;
+}
+
+std::optional<uint32> LdwKiteLeadMs(PlayerbotAI* botAI)
+{
+    Creature* add = LdwDeformedOn(botAI);
+    if (!add)
+        return std::nullopt;
+
+    Player* bot = botAI->GetBot();
+    float const gap = std::max(0.0f, bot->GetExactDist2d(add) - add->GetMeleeRange(bot) - LDW_KITE_MARGIN);
+    float const speed = add->GetSpeed(MOVE_RUN);
+    return speed > 0.0f ? static_cast<uint32>(gap / speed * IN_MILLISECONDS) : 0;
 }
 
 Position FindLdwKiteSpot(PlayerbotAI* botAI)
@@ -100,7 +124,7 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     {
         Position const to(x, y, from.GetPositionZ());
         return to.GetExactDist2d(ICC_LDW_HOME) <= LDW_ROOM_RADIUS &&
-               to.GetExactDist2d(LDW_ROOM_CENTER) <= LDW_KITE_OPEN &&
+               to.GetExactDist2d(LDW_ROOM_CENTER) <= LDW_KITE_OPEN && !OnPlatform(x, y) &&
                !EncounterHelpers::SegmentCrossesCircle(from, to, contact);
     };
 

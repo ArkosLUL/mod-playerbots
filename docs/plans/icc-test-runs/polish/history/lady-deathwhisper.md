@@ -1258,3 +1258,64 @@ slowing the kill order.
 **Not picked**, not root-caused this round: reanimated 25H 27; Blast 25H 20;
 dominated 25N 9, 25H 5 (splash); 25N takeover cooldowns 7, center 5, tank
 share 4, push 4; 25H push 9.
+
+## Round 16 (on `ab30657c7`)
+
+**Read.** `w152-lady-deathwhisper-25n-job13.md`,
+`w152-lady-deathwhisper-25h-job14.md`: 30 traces each; `--summary`, `--guide`,
+`--kite` and `--shades` over all 60; scratch scripts for each Deformed kill
+(victim, kiting or not, its range, the first tank death), kite act rows FAILED
+and where their tank stood, swings on kiting tanks, unkicked Blasts and Bolts
+(duty, a free bot with a ready kick in reach), reanimated add lifetimes, and
+the takeover and center rule timings.
+
+**Deaths.** 25N: 30 kills at 4:07-5:45, median 0 deaths: Consecration 10 (5
+pulls, 6 in iccn5), fanatic melee 6, Starfall 2, the rest 1 each. 25H: 30
+wipes, figures in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 9, C 10), `--guide` fails in
+13 of 30. The Deformed kite runs under decision 179's waiver and R15 held for
+its own cause; nothing else was picked three rounds running.
+
+**Verdict on R15** (its first window): decision 179 holds for its cause and
+the Blink and Disengage hold works; figures under Fixes in place.
+
+**Picked: the Deformed kite hop.** 25H: 35 kite act rows FAILED (25N 3); 18
+Deformed swings on kiting tanks, 13 while the tank stood, 15 of them 45 yd or
+more from the room's middle; 5 of the 7 kills before the first tank death came
+there (icch24, icch22, icch10, icch27, icch16). Example: icch10 (A) Ichkam at
+(-652.3, 2251.4) in a back corner, its Deformed 4.3 yd off, 5 hits from 0:37
+to 0:47 while standing, dead at 0:47.5. icch25 (A) Icibaa: a Death and Decay
+dodge, which keeps the target, walked it back into its Deformed's reach (3.3
+yd). Two more were hit while moving (icch5 10.5 yd, icch3 a bear at 7.7 yd).
+Causes: `FindLdwKiteSpot` took any hop inside the room radius, so hops walked
+the tank into corners and door passages 55-68 yd from the middle where the
+ring search finds nothing clear; the action then FAILED and the tank stood. A
+kiting tank had no hazard for its own Deformed, so its dodges ignored it.
+
+**Picked: two reader rules.** 25N takeover cooldowns: 7 of 8 FAILs were casts
+2-102 ms before the snapshot that first showed the take. 25N center: all 5
+FAILs had her at melee reach 4.6-8.4 yd off the middle with her tank on it.
+
+**Fixes.**
+
+1. `FindLdwKiteSpot` (`DeathwhisperKite.cpp`) takes hops only within 45 yd of
+   the room's middle (`LDW_KITE_OPEN`); with none, `FindLdwChaserEscape`
+   (`DeathwhisperHazards.cpp`) runs the shade escape's leg search away from the
+   Deformed, so the tank always moves.
+2. `BuildHazards` gives the kiting tank a `Deformed` hazard that never
+   triggers, cleared at reach plus 12: its dodges end clear of the add and the
+   hazard band holds its generic movers.
+3. Reader: `--kite` counts swings on a kiting tank while it stood, those 45 yd
+   or more out, and kite spots not found; `--guide` times a takeover from the
+   snapshot before the take and reads her tank's position for center.
+
+**Next window should show:** kite FAILED rows near 0 (25H 35, 25N 3); swings
+on a standing kiting tank near 0 (13 of 18) and none 45 yd or more out (15);
+Deformed kills before the first tank death near 0 (25H 7); kite FAIL under 25H
+16; 25N done rule still met with the break near 2:51; 25N takeover and center
+passing.
+
+**Not picked**, not root-caused this round: reanimated 25H 30 (median 21 s,
+per-dealer damage not traced); Blast 25H 20 and Bolts 25H 17 (no free bot with
+a ready kick in reach); dominated 25N 4, 25H 7 (splash); 25H push 7.
