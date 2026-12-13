@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
@@ -87,6 +88,8 @@ char const* KindName(LdwHazardKind kind)
             return "blast";
         case LdwHazardKind::DarkReckoning:
             return "reckoning";
+        case LdwHazardKind::Deformed:
+            return "deformed";
         default:
             return "none";
     }
@@ -102,8 +105,10 @@ int Danger(LdwHazardKind kind)
             return 1;
         case LdwHazardKind::Martyrdom:
             return 2;
-        default:
+        case LdwHazardKind::Deformed:
             return 3;
+        default:
+            return 4;
     }
 }
 
@@ -119,12 +124,22 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
     for (Position const& pool : state.deathAndDecay)
         hazards.push_back({pool, LDW_DND_REACH, LDW_DND_REACH + LDW_DODGE_MARGIN, LdwHazardKind::DeathAndDecay});
 
+    bool const tank = IsTankPlayer(bot);
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
-        if (add && add->IsAlive() && CastingMartyrdom(add))
+        if (!add || !add->IsAlive())
+            continue;
+
+        if (CastingMartyrdom(add))
             hazards.push_back({add->GetPosition(), LDW_MARTYRDOM_REACH, LDW_MARTYRDOM_REACH + LDW_DODGE_MARGIN,
                                LdwHazardKind::Martyrdom});
+
+        if (!tank && LdwIsDeformed(add))
+        {
+            float const trigger = LdwDeformedTrigger(add, bot);
+            hazards.push_back({add->GetPosition(), trigger, trigger + LDW_DODGE_MARGIN, LdwHazardKind::Deformed});
+        }
     }
 
     bool const heroic = IsHeroic(bot);
@@ -218,6 +233,22 @@ void LdwBreakShadeCasts(Player* bot, LdwState& state)
         {
             memberAI->RequestSpellInterrupt();
             RaidObs::Note(member, "ldw.castbreak", "shade");
+        }
+    }
+
+    for (ObjectGuid const& guid : state.adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!add || !add->IsAlive() || !LdwDeformedOnNonTank(add))
+            continue;
+
+        Player* member = add->GetVictim()->ToPlayer();
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (memberAI && !IsDominated(member) && member->GetExactDist2d(add) < LdwDeformedTrigger(add, member) &&
+            member->IsMovementPreventedByCasting())
+        {
+            memberAI->RequestSpellInterrupt();
+            RaidObs::Note(member, "ldw.castbreak", "deformed");
         }
     }
 }

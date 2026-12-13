@@ -1106,3 +1106,83 @@ still clean 10/10/10 with the break near 2:50.
   (9/4/7), 25N 12 (3/4/5) to 7 (3/3/1), the rest the Deformed killing melee.
 - `attack enemy player` blocked: works as a block, every act row vetoed;
   dominated deaths 25N 10 (0/5/5) to 8 (2/2/4), 25H 3 to 5 (2/2/1), all splash.
+
+## Round 14 (on `852104884`)
+
+**Read.** `w150-lady-deathwhisper-25n-job13.md`,
+`w150-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--kite`,
+`--kicks` and `--barrier` over all 60; scratch scripts for each Deformed kill
+before the first tank death (the killed bot's pick, target and distance, the
+Deformed's victims from its cast, kite spans), one melee's ticks to its death,
+Deathchill Blasts split at the first tank death with kick holders, Curse of
+Torpor auras, Polymorph casts on adds, `risen` picks, first tank deaths.
+
+**Deaths.** 25N: 30 kills at 4:07-5:20, median 1 death: fanatic melee 12 (9
+pulls), Consecration 5, Windfury 2, the rest 1 each. 25H: 30 wipes at
+2:47-9:08 (median 32 deaths), 24 with the barrier up: fanatic melee 474,
+Shadow Cleave 137, adherent melee 105, Necrotic Strike 64, her melee 32, Shadow
+Bolt 28, Deathchill Bolt 21, Frostbolt Volley 12.
+
+**Stop rules.** 25N meets the done rule (10/10/10), `--guide` fails in 18 of
+30 pulls. The Deformed kite was picked in rounds 11, 12 and 13 and still fails
+25H 20, 25N 2: **stuck**, no change (question 2).
+
+**Verdict on R13** (FAIL A/B/C):
+
+- Melee leave a Deformed a tank holds: works at 25N, kite FAIL 7 (3/3/1) to 2
+  (1/0/1), Deformed kills before the first tank death 13 in 7 pulls to 4 in 2;
+  no gain at 25H, 20 (9/4/7) to 20 (7/5/8), 14 in 9 pulls to 13 in 9 (melee 9
+  in 5 pulls, tanks 2, casters 2), 78 after the first tank death to 47.
+- Class interrupt hold: works; wasted kicks 25H 615 on her and 260 on adds to
+  0 and 22, 25N 1930 and 221 to 0 and 4; Bolts 25H 12 (3/2/7) to 4 (2/0/2),
+  25N 3 to 2 (0/0/2); Blast 25H 17 (7/4/6) to 21 (7/6/8), no gain: 13 of the
+  21 fail only after the first tank death. Curse of Torpor landed 25H 519 to
+  623, 25N 37 to 46, decursed in a median 0.5 and 0.7 s.
+- Polymorph block: works, 1430 casts on adds to 0.
+- Decision 152 `risen`: 213 picks in 26 25H pulls; reanimated FAIL 30 to 29
+  (10/10/9), 0-4 of a pull's 1-9 dead within 20 s, adherents a median 11-39 s
+  (15-53).
+- Vampiric Might reader rule: 25N 2 (1/0/1), 25H 1.
+
+**Deformed kills before the first tank death**, by cause:
+
+- Turned from its kiting tank onto a melee in reach: icch9 (C) `631_354`, cast
+  0:28.9 on Ichjaa, kited from 0:29.1; at 0:29.96 on Ichjaw, a melee 4.1 yd
+  off still targeting it, capped (`ldw.addcap` 1, 0:27.4-0:29.2) and landing
+  no hit from 0:26; one Necrotic Strike killed it from full at 0:31.45, then
+  Ichjaj at 0:31.54. The same in icch11 (B) Ichlai, then Ichlan, and iccn7 (A)
+  Icnhan, which it was on at the cast's start.
+- Loose at its cast: icch10 (A) `631_352` cast 1:43.3 on the melee Ichkal;
+  killed Ichkat 1:45.5, took its tank Ichkaa 1:45.9 (kited from 1:47.3), then
+  turned onto Ichkal, dead 1:49.2. iccn3 (C) `631_427` cast 1:12.6 on the
+  melees Icndas and Icndaj, never kited; killed Icndas, and Icndaj twice
+  (rezzed). icch24 (C) cast 0:55.7 25 yd from its tank, kited 0:57.2-1:03.2,
+  then killed Ichzaw and Ichzao.
+- Once it is on a melee, no tank holds it, so `DpsPick`
+  (`DeathwhisperTargets.cpp:146`) gives every melee the Deformed at melee
+  barrier tier 1: 8 of the 9 melee it killed at 25H, and 3 of the 4 at 25N,
+  were targeting it; Ichkal and Icnhan, on another add, still stood in its
+  reach, so R13's leave needs the drafted walk out.
+- Casters pulling it off the kiting tank: icch14 (B) Ichoaq, icch25 (A)
+  Icibas, both picking `deformed` while Ichoaa and Icibaz kited (the known gap:
+  casters pass the 90% cap).
+- Tanks: icch3 (C) Ichdaa, on it from the cast with no `ldw.kite` span, its
+  pick another `loose` add; icch15 (C) Ichpaa after 26 s of kiting. icch1 (A)
+  Ichbah died 9.8 yd off while it stayed on Ichbaa.
+
+**Drafted, not built** (for the waiver): melee never pick a Deformed or a
+transforming fanatic (drop `HeldByTank` at `DeathwhisperTargets.cpp:146`); a
+non-tank within its reach plus 6 yd walks out from the cast's start; `TankPick`
+takes a Deformed on a non-tank as `loose` from any side, ahead of other loose
+adds (the barrier's side filter, `DeathwhisperTargets.cpp:271`, leaves it to
+its side's tank alone).
+
+**Other failures**, not picked (stuck): reanimated adds 25H 29; Blast 25H 21
+(above, no kick holder on the 9 early ones); dominated deaths 25N 12, 25H 7,
+splash; 25N takeover cooldowns 7 (0/6/1), tank share 5, center 3; 25H phase 2
+(6 pulls): the push in all 6 with 7-14 adds up.
+
+**Fixes:** none (stuck).
+
+**Next window:** none from this round; `852104884` stands until question 2 is
+answered.

@@ -268,8 +268,17 @@ class Shades(unittest.TestCase):
 
     def test_a_blast_names_the_shades_victim_and_the_cast_that_pinned_it(self):
         self.assertEqual(ldw.shade_blasts(self.trace),
-                         {"shades": 3, "holds": 1, "breaks": 0,
+                         {"shades": 3, "holds": 1, "breaks": 0, "escapes": 0,
                           "blasts": [(64000, BRAMBLE, 2, 1, (62000, 47809)), (66100, AEGIS, 1, 0, None)]})
+
+    def test_a_blink_or_disengage_counts_only_while_a_shade_is_on_the_caster(self):
+        records = shade_pull()
+        records[-1:-1] = [{"t": 63500, "e": "cast", "s": BRAMBLE, "sp": 1953, "tgt": 0},
+                          {"t": 63500, "e": "cast", "s": MEND, "sp": 781, "tgt": 0},
+                          {"t": 67000, "e": "cast", "s": AEGIS, "sp": 781, "tgt": 0},
+                          note(63600, BRAMBLE, ldw.CAST_BREAK, "deformed")]
+        report = ldw.shade_blasts(load(records))
+        self.assertEqual((report["escapes"], report["breaks"]), (1, 0))
 
     def test_a_cast_begun_before_the_shade_still_pins_its_victim(self):
         records = [rec for rec in shade_pull() if not (rec.get("e") == "cast" and rec.get("s") == BRAMBLE)]
@@ -954,6 +963,24 @@ class Setup(unittest.TestCase):
         self.assertIn("0:31.000  Bulwark  kite 4.0 s  1 swing(s)  dead", out)
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(trace)}
         self.assertEqual(rows["Deformed Fanatic kited"], ("FAIL", "2 killed by 1 Deformed, ldw.kite held 4 s"))
+
+    def test_kite_reads_its_turns_onto_non_tanks_and_their_walks_out(self):
+        extra = [snap(29000, [(FANATIC, -620.0, 2200.0, 100.0, ARKOS)]),
+                 snap(32000, [(FANATIC, -620.0, 2200.0, 100.0, ARKOS)]),
+                 snap(33000, [(FANATIC, -620.0, 2200.0, 100.0, 0)]),
+                 snap(34000, [(FANATIC, -620.0, 2200.0, 100.0, BULWARK)]),
+                 snap(36000, [(FANATIC, -620.0, 2200.0, 100.0, BRAMBLE)]),
+                 note(32100, ARKOS, ldw.TARGET, "deformed"),
+                 note(32100, BRAMBLE, ldw.TARGET, "deformed"),
+                 note(33000, MEND, ldw.DODGE, "deformed"),
+                 note(34000, MEND, ldw.DODGE, "none"),
+                 note(36500, BRAMBLE, ldw.CAST_BREAK, "deformed")]
+        trace = load(setup_pull() + extra)
+        self.assertEqual(ldw.kite_watch(trace)["turns"], [(32000, 34000, ARKOS, BULWARK), (36000, None, BRAMBLE, None)])
+        out = printed(ldw.show_kite, trace)
+        self.assertIn("on a non-tank: 2 time(s), back on a tank in 1 after a median 2.0 s", out)
+        self.assertIn("non-tanks: melee picked it 1 time(s), walked out of its reach 1 time(s) by 1 bot(s),"
+                      " 1 cast(s) broken", out)
 
     def test_kite_splits_its_kills_at_the_first_tank_death(self):
         extra = [{"t": 33000, "e": "death", "g": AEGIS, "killer": FANATIC},

@@ -66,7 +66,8 @@ bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, Ld
     if (LdwIsEmpty(spot))
         return false;
 
-    if ((kind == LdwHazardKind::Shade || kind == LdwHazardKind::Blast) && bot->IsMovementPreventedByCasting())
+    if ((kind == LdwHazardKind::Shade || kind == LdwHazardKind::Blast || kind == LdwHazardKind::Deformed) &&
+        bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
     if (shade && LdwShadeNitroDue(bot) && bot->GetExactDist2d(spot) >= LDW_NITRO_LEG &&

@@ -32,6 +32,17 @@ bool Deforming(Creature* add)
 
 bool LdwIsDeformed(Creature* add) { return add->GetEntry() == NPC_LDW_DEFORMED_FANATIC || Deforming(add); }
 
+bool LdwDeformedOnNonTank(Creature* add)
+{
+    Unit* victim = add->GetVictim();
+    return LdwIsDeformed(add) && victim && victim->IsPlayer() && !IsTankPlayer(victim->ToPlayer());
+}
+
+float LdwDeformedTrigger(Creature* add, Player* member)
+{
+    return add->GetMeleeRange(member) + (add->GetVictim() == member ? LDW_KITE_HOP : LDW_KITE_MARGIN);
+}
+
 Creature* LdwDeformedOn(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

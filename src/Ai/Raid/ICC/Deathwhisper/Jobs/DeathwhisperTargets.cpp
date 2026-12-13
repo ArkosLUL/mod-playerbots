@@ -143,7 +143,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
 
         int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
         if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
-            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add) && HeldByTank(add)))
+            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
@@ -199,15 +199,48 @@ bool IsFanatic(Unit* add)
     }
 }
 
-bool LooseBefore(Player* bot, Unit* add, Unit* best)
+bool LooseBefore(Player* bot, Creature* add, Creature* best)
 {
     if (!best)
         return true;
+
+    if (LdwDeformedOnNonTank(add) != LdwDeformedOnNonTank(best))
+        return LdwDeformedOnNonTank(add);
 
     if (IsFanatic(add) != IsFanatic(best))
         return IsFanatic(add);
 
     return bot->GetExactDist2d(add) < bot->GetExactDist2d(best);
+}
+
+bool TakesAdds(Player* tank, Creature* boss, LdwState const& state, std::vector<Player*> const& tanks)
+{
+    if (!boss->HasAura(SPELL_LDW_MANA_BARRIER) && (boss->GetVictim() == tank || state.pickup.Get() == tank->GetGUID()))
+        return false;
+
+    return LdwJobOf(tank, boss, tanks) != LdwTankJob::Boss;
+}
+
+Player* DeformedTaunter(Creature* boss, LdwState const& state, Creature* add, std::vector<Player*> const& tanks)
+{
+    Player* pick = nullptr;
+    bool pickKites = false;
+    for (Player* tank : tanks)
+    {
+        PlayerbotAI* tankAI = GET_PLAYERBOT_AI(tank);
+        if (!tankAI || tank->GetExactDist2d(add) > LDW_TAUNT_RANGE || !TakesAdds(tank, boss, state, tanks) ||
+            !EncounterHelpers::ClassTauntReady(tankAI))
+            continue;
+
+        bool const kites = LdwDeformedOn(tankAI) != nullptr;
+        if (!pick || (kites != pickKites ? !kites : tank->GetExactDist2d(add) < pick->GetExactDist2d(add)))
+        {
+            pick = tank;
+            pickKites = kites;
+        }
+    }
+
+    return pick;
 }
 
 Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* current, char const*& why)
@@ -237,8 +270,8 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         return boss;
     }
 
-    Unit* loose = nullptr;
-    Unit* grab = nullptr;
+    Creature* loose = nullptr;
+    Creature* grab = nullptr;
     Unit* held = nullptr;
     Unit* endangered = nullptr;
     float endangeredShare = 0.0f;
@@ -268,7 +301,11 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         if (LdwTankKeeps(add, boss, tanks))
             continue;
 
-        if (barrier)
+        Player* const taunter = LdwDeformedOnNonTank(add) ? DeformedTaunter(boss, state, add, tanks) : nullptr;
+        if (taunter && taunter != bot)
+            continue;
+
+        if (barrier && !taunter)
         {
             auto const owner = state.entranceTank.find(add->GetGUID());
             size_t const side = add->GetPositionY() < boss->GetPositionY() ? 0 : 1;

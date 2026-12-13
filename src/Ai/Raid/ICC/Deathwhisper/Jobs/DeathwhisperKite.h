@@ -10,11 +10,14 @@
 #include "Position.h"
 
 class Creature;
+class Player;
 class PlayerbotAI;
 
 namespace IccDeathwhisper
 {
 bool LdwIsDeformed(Creature* add);
+bool LdwDeformedOnNonTank(Creature* add);
+float LdwDeformedTrigger(Creature* add, Player* member);
 Creature* LdwDeformedOn(PlayerbotAI* botAI);
 bool LdwKitesDeformed(PlayerbotAI* botAI);
 bool LdwKiteDue(PlayerbotAI* botAI);
