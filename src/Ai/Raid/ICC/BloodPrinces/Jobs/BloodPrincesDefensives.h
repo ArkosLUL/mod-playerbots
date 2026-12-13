@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCBLOODPRINCESDEFENSIVES_H
 #define PLAYERBOTS_ICCBLOODPRINCESDEFENSIVES_H
 
+#include <vector>
+
 #include "BloodPrincesState.h"
 #include "RaidDefensive.h"
 
@@ -18,6 +20,7 @@ bool IsBpcProtectOnOwner(PlayerbotAI* botAI);
 bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 Player* GetBpcLanceExternal(PlayerbotAI* botAI, char const*& spell);
 RaidCover GetBpcRaidCover(PlayerbotAI* botAI);
+void AssignHymn(BpcState& st, std::vector<Player*> const& members);
 Player* GetBpcKelesethHeal(PlayerbotAI* botAI);
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI);

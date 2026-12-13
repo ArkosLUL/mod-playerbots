@@ -1498,3 +1498,81 @@ under 315 (25N) and 177 (25H), `vortex dodge` passing well over 4 and 5 of
 reader. 25N at the done rule.
 
 Shared code: none.
+
+## Round 19 (build `72e8bfe59`)
+
+Read: window reports `w154-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`; scratch scans
+(now the reader's `--vhits` and `--infernos` soak columns) of each Shock
+Vortex hit's way in, of each Inferno ball's soakers, Flare hits and stacks
+left, of dealt soakers' reach to the path, of `blocked` detour spans, and of
+Divine Hymn casts after landings.
+
+**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.03/2.57, Flames
+-/1.23, Shadow Prison -/0.63, Empowered Shock Vortex -/0.43, Taldaram melee
+0.1/0.33, Valanar melee 0.07/0.1, Glittering Sparks -/0.1. 25N: 30 kills,
+all clean. 25H: wipes icch10 (A, one Inferno killing 12 at 2:11, then the
+raid) and icch27 (C, Empowered Shadow Lances from 0:51); kills over 5 deaths icch19, 25
+(A), icch11, 23 (B), icch9, 12, 18, 24 (C); icch18 lost 15 to one Inferno,
+icch12 8 to three.
+
+**Verdict on r18 (stand walk detours):** held. `vortex dodge` passing per
+composition, 25N A 9, B 4, C 7 of 10, 25H A 9, B 6, C 8 (4 and 5 of 30 on
+`eb505e4c1`); Shock Vortex hits on members 637 to 199 (25N), 508 to 234
+(25H); no hit left on an `around` or `hop` walk. 25N held the done rule.
+
+**Stuck check:** `vortex dodge` picked r18 and r19; Empowered Shadow Lance
+waived (51); nothing picked three rounds running.
+
+**Picked: `vortex dodge`'s rest.** `--vhits` (25N/25H): a stand walk in 51/64,
+46/36 on a `blocked` detour (5/28 on `none`); melee reach walking in 59/38,
+80 of the 97 with the prince over 17.5 yd off the vortex, so the line, not
+the end, crossed it (Taldaram 39, Keleseth 36, Valanar 16); knocked in by
+a bomb 37/50, an empowered vortex 15/25, a vortex 6/24; nucleus walks in
+10/9; dodges 10/9. `blocked` spans: 225, median 0.66 s, 193 with two
+vortices up, 142 with the bot clear of every vortex, 5 scattering. Causes:
+`FindBpcVortexDetour` (`Jobs/BloodPrincesVortex.cpp:276`) walks straight on
+`blocked` (305); nucleus walks never asked it; `NearVortex` (58) held melee
+only for a prince near a vortex, so reach took the straight line past one.
+
+Change: `FindBpcVortexDetour` returns `Straight`, `Via` or `Wait`; with no
+detour, a bot 12.5 yd clear of every vortex outside a scatter stops
+(`IccBpcWalkAction::HoldForVortex`, `bpc.detour` `wait`), else walks
+straight (`blocked`). `IccBpcNucleusAction` detours and waits too.
+`NearVortex` also holds a melee bot whose line to its prince cuts deeper
+into a vortex; `RejoinSpot` takes the nearest clear spot in range straight,
+else via the detour (`PlanDetour`, shared with the stand walk).
+
+**Picked: Flames (25H).** `--infernos`: 134 explosions, 106 switched
+victim; of 117 balls with 3 of 3 soakers hit, one left stacks (icch10:
+Taldaram dragged within 16.9 yd of the stacked victim, 5 Flares, 20 left, 12
+dead); of 16 with fewer, 7 did, 24 deaths (icch18 4:26: 1 of 3, 7 Flares,
+18 left, 15 dead, two soakers about 22 yd off the path with no soak point in
+reach; icch12: 0, 2 and 1 of 3, 14, 10 and 13 left). Cause: `AssignSoak`
+(`Jobs/BloodPrincesFlames.cpp:118`) ranked bots by distance to the line
+(142) whether or not any soak point was in reach, and dealt once per ball
+(129), never on its victim switch.
+
+Change: `AssignSoak` deals only bots `PlaceOnPath` finds on the path or able
+to reach a point in time, by walk, melee first, and deals again when the
+ball's victim changes (`BpcState::soakVictim`). Stack distance (27 yd off
+Taldaram's spot, about 10 yd of soak path) not asked: 116 of 117 fully
+soaked balls left no stacks.
+
+Every mode: Shock Vortex and Inferno balls are in all four. Reader:
+`--vhits` (new section), `--infernos` soakers hit, Flares, stacks left;
+tests.
+
+Not root-caused: `vortex spread` (capacity), `kinetic bombs`, `inferno
+away`, the lance and nucleus checks, `hymn on landing` (the hymn's
+conditions met, no cast), `stair-top tanks`, `shadow prison`, the 28 25H
+stand walks in on `none`.
+
+**Next window should show:** `--vhits` no stand walk in on `blocked`
+(46/36), `bpc.detour` `wait` rows, melee walking in far under 59/38,
+nucleus walks in under 10/9; `vortex dodge` passing over 20 and 23 of 30;
+`--infernos` 3 of 3 soakers hit on nearly every ball, under 8 left with
+stacks, 25H Flames deaths under 37; no rise in Shadow Prison or prince
+melee deaths. 25N at the done rule.
+
+Shared code: none.

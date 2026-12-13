@@ -49,6 +49,7 @@ constexpr uint32 HYMN_AFTER_LANDING_MS = 4000;
 constexpr float HYMN_HURT_PCT = 80.0f;
 constexpr std::ptrdiff_t HYMN_MIN_HURT = 3;
 constexpr float HYMN_REACH = 40.0f;
+constexpr char const* HYMN_DUE = "due";
 constexpr uint32 KELESETH_HEAL_STACKS = 3;
 constexpr RaidDefensiveScope BPC_PRISON_SCOPE{ICC_MAP_ID, "icc.cover", "bpc.prison"};
 
@@ -219,7 +220,9 @@ uint32 HymnSpell(Player* member)
 bool HymnReady(Player* member)
 {
     uint32 const spellId = HymnSpell(member);
-    return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+           CanPayFor(member, info);
 }
 
 bool HymnFree(BpcState const& st, Player* member)
@@ -229,49 +232,91 @@ bool HymnFree(BpcState const& st, Player* member)
 
 bool HymnChanneling(Player* member)
 {
-    uint32 const spellId = HymnSpell(member);
-    Spell const* channel = spellId ? member->GetCurrentSpell(CURRENT_CHANNELED_SPELL) : nullptr;
-    return channel && channel->GetSpellInfo()->Id == spellId;
+    Spell const* channel = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    return channel && channel->GetSpellInfo()->Id == SPELL_BPC_DIVINE_HYMN;
+}
+
+bool HymnWindow(BpcState const& st)
+{
+    return st.landedMs && getMSTimeDiff(st.landedMs, getMSTime()) <= HYMN_AFTER_LANDING_MS;
+}
+
+std::ptrdiff_t HurtInHymnReach(Player* priest, std::vector<Player*> const& members)
+{
+    return std::count_if(members.begin(), members.end(), [priest](Player* member)
+                         { return member->GetHealthPct() < HYMN_HURT_PCT && member->GetExactDist(priest) <= HYMN_REACH; });
+}
+
+void ReleaseHymn(BpcState& st)
+{
+    std::vector<ObjectGuid> const dealt(st.hymn.begin(), st.hymn.end());
+    for (ObjectGuid const& guid : dealt)
+        st.hymn.erase(guid);
+}
+
+Player* DealtHymn(BpcState const& st, std::vector<Player*> const& members)
+{
+    for (Player* member : members)
+        if (st.hymn.count(member->GetGUID()) && HymnFree(st, member))
+            return member;
+
+    return nullptr;
+}
+
+Player* PickHymn(BpcState const& st, std::vector<Player*> const& members)
+{
+    Player* best = nullptr;
+    std::ptrdiff_t most = HYMN_MIN_HURT;
+    for (Player* member : members)
+    {
+        if (!HymnFree(st, member))
+            continue;
+
+        std::ptrdiff_t const hurt = HurtInHymnReach(member, members);
+        if (hurt > most || (hurt == most && (!best || member->GetGUID() < best->GetGUID())))
+        {
+            best = member;
+            most = hurt;
+        }
+    }
+
+    return best;
+}
+
+void BreakHealForHymn(Player* priest)
+{
+    SpellInfo const* hymn = sSpellMgr->GetSpellInfo(HymnSpell(priest));
+    Spell const* cast = priest->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!hymn || !cast || cast->getState() != SPELL_STATE_PREPARING ||
+        priest->GetSpellHistory()->HasGlobalCooldown(hymn))
+        return;
+
+    if (PlayerbotAI* priestAI = GET_PLAYERBOT_AI(priest))
+        priestAI->RequestSpellInterrupt();
+}
+
+char const* HymnCoverCheck(BpcState const& st, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!HymnWindow(st) || !st.hymn.count(bot->GetGUID()) || !HymnFree(st, bot))
+        return "none";
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    if (std::any_of(members.begin(), members.end(), &HymnChanneling))
+        return "channel";
+
+    if (bot->isMoving())
+        return bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE ? HYMN_DUE
+                                                                                                       : "knocked";
+
+    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot) ? HYMN_DUE : "cast";
 }
 
 bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
 {
-    Player* bot = botAI->GetBot();
-    if (!st.landedMs || getMSTimeDiff(st.landedMs, getMSTime()) > HYMN_AFTER_LANDING_MS || !HymnFree(st, bot))
-        return false;
-
-    std::vector<Player*> const members = MembersOnMap(bot);
-    if (std::any_of(members.begin(), members.end(), &HymnChanneling))
-        return false;
-
-    auto const hurt = [&](Player* priest)
-    {
-        return std::count_if(members.begin(), members.end(),
-                             [&](Player* member)
-                             {
-                                 return member->GetHealthPct() < HYMN_HURT_PCT &&
-                                        member->GetExactDist(priest) <= HYMN_REACH;
-                             });
-    };
-
-    auto const mine = hurt(bot);
-    if (mine < HYMN_MIN_HURT)
-        return false;
-
-    for (Player* member : members)
-    {
-        if (member == bot || !HymnFree(st, member))
-            continue;
-
-        auto const theirs = hurt(member);
-        if (theirs > mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
-            return false;
-    }
-
-    if (bot->isMoving())
-        return bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE;
-
-    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
+    char const* check = HymnCoverCheck(st, botAI);
+    NoteDerived(botAI->GetBot(), "bpc.hymncast", check);
+    return check == HYMN_DUE;
 }
 }
 
@@ -396,6 +441,31 @@ RaidCover GetBpcRaidCover(PlayerbotAI* botAI)
         return RaidCover::AuraMastery;
 
     return VortexCoverDue(botAI) ? RaidCover::DivineSacrifice : RaidCover::None;
+}
+
+void AssignHymn(BpcState& st, std::vector<Player*> const& members)
+{
+    if (!HymnWindow(st))
+    {
+        ReleaseHymn(st);
+        return;
+    }
+
+    if (std::any_of(members.begin(), members.end(), &HymnChanneling))
+        return;
+
+    Player* priest = DealtHymn(st, members);
+    if (!priest)
+    {
+        ReleaseHymn(st);
+        priest = PickHymn(st, members);
+        if (!priest)
+            return;
+
+        st.hymn.insert(priest->GetGUID());
+    }
+
+    BreakHealForHymn(priest);
 }
 
 Player* GetBpcKelesethHeal(PlayerbotAI* botAI)

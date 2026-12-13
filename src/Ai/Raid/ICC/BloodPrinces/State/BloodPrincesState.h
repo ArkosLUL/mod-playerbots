@@ -57,6 +57,7 @@ struct BpcState
     RaidObs::ObsGuidSet soak{"bpc.soak"};
     ObjectGuid soakBall;
     ObjectGuid soakVictim;
+    RaidObs::ObsGuidSet hymn{"bpc.hymn"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"bpc.dispel"};
     RaidObs::ObsGuidSet brake{"bpc.brake"};
     std::unordered_set<ObjectGuid> scatter;

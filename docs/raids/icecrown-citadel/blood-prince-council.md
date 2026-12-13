@@ -165,7 +165,9 @@ state as missing 1 s after the last scan.
   any other walks to the first point within 20 yd it reaches before the ball, 16.5 yd short of the
   victim; dealt again when the ball changes victim. Soakers keep soaking through an Empowered
   Shock Vortex cast: an unsoaked 25H Inferno is 132k on the victim, a shared vortex 8k. Ball, soak and
-  nucleus walks re-aim once their point moves 2 yd.
+  nucleus walks re-aim once their point moves 2 yd. A ball or soak walk clears the movement lock,
+  which refuses it otherwise, over any other walk in flight and over its own when turning over 45°
+  ([pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)).
 - **Defensives**: Keleseth's tank spends `NextTankDefensive` through his empowered phase while he hits
   it; any tank under 40% spends a physical button; class buttons are held to 25%. A human tank is
   called for both (`bpc.humancall`). A stand-in asks `GetRaidPersonalDefensive` on each lance at it,
@@ -188,12 +190,14 @@ state as missing 1 s after the last scan.
   under 3 Shadow Resonance and sits under the almost-full mark, in heal range and sight, unless
   somebody else in its range is lower and under the medium mark.
 - **Raid covers** (`icc bpc raid cover`; the class Aura Mastery, Divine Sacrifice and Divine Hymn
-  are blocked all fight): within 4 s of a bomb landing, with nobody channeling Divine Hymn, the
-  priest healer bot with it ready, chased by no ball and soaking none, whose 40 yd holds the most
-  members under 80%, at least 3, guid breaking ties, casts it, stopping a walk for the channel
-  (never a knockback still in flight). The paladin bot holding Fire Resistance Aura (the resist
-  election hands fire to one with Aura Mastery) casts Aura Mastery once a stacked Inferno ball is
-  1.5 s off a victim within 40 yd of it. In the last 2.5 s of an Empowered Shock Vortex cast, with
+  are blocked all fight): within 4 s of a bomb landing, with nobody (a player too) channeling Divine
+  Hymn, the duty tick deals it (`bpc.hymn`) to the priest healer bot with it ready and its mana,
+  chased by no ball and soaking none, whose 40 yd holds the most members under 80%, at least 3, guid
+  breaking ties, kept while it stays so. That priest breaks a cast once Hymn is off its global
+  cooldown and casts it, stopping a walk for the channel (never a knockback still in flight). The
+  paladin bot holding Fire Resistance Aura (the resist election hands fire to one with Aura Mastery)
+  casts Aura Mastery once a stacked Inferno ball is 1.5 s off a victim within 40 yd of it. In the
+  last 2.5 s of an Empowered Shock Vortex cast, with
   Divine Guardian on nobody, the paladin bot with Divine Guardian, Divine Sacrifice ready and 50%
   health whose Divine Guardian (30 yd) reaches the most members within the vortex's 30 yd of
   Valanar, guid breaking ties, casts Divine Sacrifice, removed again once Divine Guardian is up.
@@ -381,6 +385,12 @@ while a bot holds either.
   80% of the 4 s window at 74 of 142 priest-landings with Hymn ready; Hymn followed 27 of 104 landings.
   Not mid-knockback: a bot's knockback is a spline, and a stop cuts it in the air. Not a ball victim
   or soaker either: stopped, it stays in the ball's way, and its next ball walk cuts the channel.
+  Dealt, and breaking a cast: a priest mid-cast sees no trigger until the cast ends (the AI sleeps
+  through it), and each priest deferring to a free one with more hurt in reach left nobody casting;
+  on `490b0daf0` a Hymn followed 20 of 94 25N and 21 of 129 25H landings hitting 3 or more. That
+  cause covers few of those misses: of 113 landings with a priest's Hymn ready and 3 hurt in reach,
+  the priest due by the old pick (stacked priests tie, so the lower guid) was mid-cast in 5;
+  `bpc.hymncast` names what holds the dealt one.
 - Nitro Boosts (5 s at +150% speed, 3 min cooldown) go only where a walk decides a death (the user's
   call): on `f1cd37a61` (25H) 45 of 137 landings found the duty bot out of reach as the window opened
   (median walk 32 yd), landings threw tanks 202 times, and Valanar's tank spent 125 spans over 20 yd
@@ -497,20 +507,25 @@ DPS stands in on Keleseth.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
 25N met it on `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`, `f12edcb70`, `5d8570dba`, `852104884` (clean
-A 10, B 10, C 10), `347e9b710` (9, 9, 10), `ab30657c7` (10, 10, 9), `eb505e4c1` (9, 10, 8) and
-`72e8bfe59` (10, 10, 10), not on `6e62e1cd2`, `f094c7a60` or `f6aff54e5`; 25H not yet: on
+A 10, B 10, C 10), `347e9b710` (9, 9, 10), `ab30657c7` (10, 10, 9), `eb505e4c1` (9, 10, 8),
+`72e8bfe59` (10, 10, 10) and `490b0daf0` (9, 8, 9), not on `6e62e1cd2`, `f094c7a60` or `f6aff54e5`;
+25H not yet: on
 `f1cd37a61` clean A 3, B 2, C 4, kills 4, 4, 5, under the split (a stand-in on Keleseth); none on
 `f094c7a60` and `f6aff54e5` (a DPS warrior on Taldaram) or `f12edcb70` (Valanar's tank on both); on
 `5d8570dba` kills 1, 2, 1, clean B 1; on `852104884` kills 1, 0, 3, none clean (Valanar's tank on
 both); on `347e9b710` (split again) kills 1, 2, 1, clean B 1, C 1; on `ab30657c7` kills 2, 0, 1,
 clean A 2; on `eb505e4c1` kills 3, 4, 0, clean B 3; on `72e8bfe59`, the first with the zone buff,
-so not like-for-like, kills 9, 10, 9, clean A 7, B 8, C 5.
+so not like-for-like, kills 9, 10, 9, clean A 7, B 8, C 5; on `490b0daf0` kills 7, 9, 8, clean 7, 6,
+7.
 Deaths on `eb505e4c1` at 25N: Flames 28, Taldaram melee 21, Valanar melee 18, Empowered Shadow Lance
 12; at 25H: Empowered Shadow Lance 222 (217 on `ab30657c7`, 270 on `347e9b710`, 98 on `852104884`),
 Taldaram melee 148 (153; 287 on `852104884`), Shadow Prison 117 (109; 272 on `f12edcb70`), Valanar
 melee 111 (139), Flames 56, Kinetic Bomb 45, Shadow Lance 26. On `72e8bfe59` 25N lost 6; 25H
 Empowered Shadow Lance 77 (16 pulls), Flames 37 (4), Shadow Prison 19 (9), Empowered Shock Vortex 12
-(7), Taldaram melee 10 (2).
+(7), Taldaram melee 10 (2). On `490b0daf0` 25N Flames 27 (3 pulls), Taldaram melee 20 (7),
+Empowered Shadow Lance 10 (4), Valanar melee 7 (3); 25H Empowered Shadow Lance 105 (12), Flames 35
+(8), Shadow Prison 33 (12), Taldaram melee 20 (6), Shadow Lance 19 (7), Valanar melee 14 (6),
+Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4).
 
 **Open**, ranked:
 
@@ -518,29 +533,35 @@ Empowered Shadow Lance 77 (16 pulls), Flames 37 (4), Shadow Prison 19 (9), Empow
    `--standins`, Known gaps); its stacks fall as nuclei age out (`--beams`), and healers rarely had
    it topped (`--guide` `keleseth heals`). On `eb505e4c1` the first stand-in died to it in 21 of 30
    pulls, a bomb landing throwing it out of its nuclei's 15 yd first in 9; each replacement starts at
-   0 stacks. On `72e8bfe59` 77 deaths in 16 of 30 pulls.
-2. Flames at 25H: an Inferno ball switched to a healer in the stack (Known gaps), `--infernos`. On
-   `72e8bfe59` 37 deaths in 4 pulls: 24 from the 16 of 134 balls fewer than 3 soakers hit (dealt
-   bots that could not reach the path), 12 from one fully soaked ball on a victim in the stack.
-   `--guide` `inferno away` failed 14 and 19 of 30 (tanks, melee victims, side steps), `aura
-   mastery` 1 and 4.
-3. Shadow Prison at 25H (`--prison`, Known gaps): 19 deaths in 9 pulls on `72e8bfe59`.
-4. Empowered Shock Vortex scatter (Known gaps): `vortex spread` failed all 60 pulls on `72e8bfe59`,
-   12 25H deaths.
+   0 stacks. On `490b0daf0` 105 deaths in 12 of 30 pulls; in one wipe Keleseth sat on healers from
+   0:06, the stand-in parked 44-59 yd off him, out of taunt range (Decisions: it walks only for
+   nuclei and back into healer reach).
+2. Flames (`--infernos`): an Inferno ball switched to a healer in the stack (Known gaps). On
+   `490b0daf0` 27 25N deaths in 3 pulls, 35 25H in 8: balls whose path no soaker could reach, a
+   victim walking through its ball before the chase (the keep-out reads only a walk's end), soak
+   walks refused behind a walk in flight (`--refused`; 62 turned at 25H, 21 on `72e8bfe59`).
+   `--guide` `inferno away` failed 9 and 13 of 30 (tanks, melee victims, side steps), `aura
+   mastery` 1 and 7.
+3. Shadow Prison at 25H (`--prison`, Known gaps): 33 deaths in 12 pulls on `490b0daf0`.
+4. Empowered Shock Vortex scatter (Known gaps): `vortex spread` failed all 60 pulls on `490b0daf0`,
+   13 25H deaths.
 5. Prince melee at 25H (`--swings`): pairs killed 4 of 30 on `ab30657c7` after a tank fell.
 6. Landing bombs kill and throw the tanks off their spots (`--landings`, `--offspot`); `--guide`
-   `kinetic bombs` failed 54 of 60 pulls on `eb505e4c1` and 57 on `72e8bfe59`: 61 of 151 25H
+   `kinetic bombs` failed 54 of 60 pulls on `eb505e4c1` and all 60 on `490b0daf0`: 61 of 151 25H
    landings on `eb505e4c1` had their duty bot out of reach as the window opened, most dealt the bomb
    at its spawn with the window 2-4 s away.
-7. Shock Vortex hits: `--guide` `vortex dodge` failed 51 of 60 pulls on `eb505e4c1`, 17 on
-   `72e8bfe59` (199 hits at 25N, 234 at 25H): `--vhits` stand walks in on a `blocked` detour, melee
-   walking to a prince past a vortex, bomb and vortex knockbacks (Decisions).
+7. Shock Vortex hits: `--guide` `vortex dodge` failed 51 of 60 pulls on `eb505e4c1`, 12 on
+   `490b0daf0` (193 hits at 25N, 146 at 25H): `--vhits` bomb and vortex knockbacks (114 and 69,
+   Decisions), stand walks in on a `none` detour (35 and 46).
 8. At 25H Keleseth turns on healers for about 4 s between the stand-in's taunts in the first
    seconds (`--opening`), no deaths on `ab30657c7`.
 
-**Next pulls should show:** 25N holding the done rule; `--vhits` no stand walk in on a `blocked`
-detour (82 on `72e8bfe59`), `bpc.detour` `wait` instead, and melee walking in far under its 97;
-`--guide` `vortex dodge` passing more than its 20 (25N) and 23 (25H) of 30;
+**Next pulls should show:** 25N holding the done rule; `--hymns` a priest dealt on nearly every
+landing and a Hymn after most (20 of 94 and 21 of 129 on `490b0daf0`), `--guide` `hymn on landing`
+failing far under 17 and 16 of 30; `--refused` next to no ball or soak walk refused while turning
+(154 and 226 ball, 3 and 62 soak on `490b0daf0`), 25H Flames deaths under 35;
+`--vhits` no stand walk in on a `blocked` detour, melee walking in under 12;
+`--guide` `vortex dodge` passing more than its 21 (25N) and 27 (25H) of 30;
 `--standins` `walked in` on the 25H DK
 stand-in for most of its holds in his phase, `--flicks` it within 5 yd of him for 23% of his phase
 or more (the median on `eb505e4c1`) and fewer than 137 flicks, 25H Empowered Shadow Lance deaths
@@ -548,12 +569,11 @@ under 77; `--opening` no healer dead in the first 15 s, Taldaram off a tank abou
 `--prison` `rest` time on non-owners and on owners outside Keleseth's phase, 25H Prison deaths under
 19;
 `--spread` `rejoin` dodges; `--infernos` no
-`redirect` or `walked in` ball, 3 of 3 soakers hit on nearly every ball and few left with stacks,
-25H Flames deaths under 37; `--guide` passing `tank jobs` at 25H too (9 of 30 failed on
+`redirect` or `walked in` ball, 3 of 3 soakers hit on nearly every ball and few left with stacks;
+`--guide` passing `tank jobs` at 25H too (9 of 30 failed on
 `eb505e4c1`, each on Keleseth), `opening`, `stair-top tanks`, `stacks`, `keleseth heals` on most
-25H pulls, `hymn on landing` (failing 12 and 7 of 30 on `eb505e4c1`, 13 and 15 on `72e8bfe59`) and
-`nitro boosts` (each use `thrown` or `bomb`), with `divine guardian` held; `--swings` no killing
-pair at 25N, and at 25H none while both tanks live; `--targets` `lead` spans on
+25H pulls and `nitro boosts` (each use `thrown` or `bomb`), with `divine guardian` held; `--swings`
+no killing pair at 25N, and at 25H none while both tanks live; `--targets` `lead` spans on
 Valanar's tank; `--tanks`
 each prince on its owner most of the pull (`4f95646ef`: 25H Valanar and Taldaram 90%, Keleseth
 45%), and with a stand-in, Keleseth on it from the first seconds; `--nucleus` a stand-in's flips
@@ -594,6 +614,8 @@ pulls of `eb505e4c1` that had one to judge.
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.wait` | per bot | `stop <ball>` (walk toward a waiting Inferno ball stopped), the ball's guid counter |
 | `bpc.prison` | per bot | heroic button on a Shadow Prison move: a cast or item, `covered`, `channel`, `none` |
+| `bpc.hymn` | per priest | `1` dealt Divine Hymn for a landing, `0` released |
+| `bpc.hymncast` | per priest | its raid cover check: `due`; holding the dealt one, `channel` (another's Hymn), `knocked`, `cast` (its cast check); `none` not dealt |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.petsplash` | per pet owner | `held` (splash autocasts off near a nucleus), `free`, `none` (nothing to hold) |
 | `bpc.brake` | per bot | `1` held, `0` freed |
@@ -619,7 +641,10 @@ thief, nuclei taken off the owner by the snapshots' victim column and its casts 
 before; pet splash holds; nucleus lives by holder), `--climb` (bomb peaks over
 the floor, casts landing above the shot window by caster, members and pets over 20 yd up, Light's
 Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance as its window opened,
-walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
+walk, first cast, members hit, tanks thrown over 20 yd), `--hymns` (per landing hitting 3 or more:
+the priest dealt Divine Hymn and the first Hymn after it), `--refused` (ball and soak walks the
+movement lock refused, the same way as the walk in flight or turned over 45°, by that walk),
+`--offspot` (Valanar's owner over 20 yd off
 his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
 (Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
 distance, lances on that member; the owner's time within 5 yd of him, over the pull and in his

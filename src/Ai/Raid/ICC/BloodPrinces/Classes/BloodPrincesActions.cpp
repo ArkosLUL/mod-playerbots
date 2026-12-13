@@ -6,6 +6,7 @@
 
 #include "BloodPrincesActions.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "BloodPrincesBombs.h"
@@ -37,6 +38,7 @@ namespace
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float REAIM = 2.0f;
+constexpr float CLAIM_TURN = static_cast<float>(M_PI) / 4.0f;
 }
 
 Position const* IccBpcWalkAction::WalkInFlight()
@@ -80,6 +82,18 @@ bool IccBpcWalkAction::HoldForVortex()
     AI_VALUE(LastMovement&, "last movement").clear();
     DropWalk();
     return true;
+}
+
+void IccBpcWalkAction::ClaimWalk(Position const& spot)
+{
+    if (Position const* inFlight = WalkInFlight())
+    {
+        float const turn = Position::NormalizeOrientation(bot->GetAngle(&spot) - bot->GetAngle(inFlight));
+        if (std::min(turn, 2.0f * static_cast<float>(M_PI) - turn) <= CLAIM_TURN)
+            return;
+    }
+
+    AI_VALUE(LastMovement&, "last movement").clear();
 }
 
 bool IccBpcWalkAction::BookedOnWalkSpot()
@@ -248,6 +262,7 @@ bool IccBpcBallAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= REAIM)
             return true;
 
+    ClaimWalk(spot);
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
 }
 
@@ -326,6 +341,7 @@ bool IccBpcSoakAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= REAIM)
             return true;
 
+    ClaimWalk(spot);
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 

@@ -18,6 +18,8 @@
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
+    blood_prince_council.py <file> --hymns     per landing hitting 3+: the priest dealt Divine Hymn, its checks, the hymn
+    blood_prince_council.py <file> --refused   ball and soak walks refused while another walk ran, by turn
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
     blood_prince_council.py <file> --opening   the first 15 s: each prince's victim, owners' taunts and walk holds, deaths
@@ -129,6 +131,12 @@ What the generic views miss here:
   distance is read as its last `shoot` window opened, against 30 yd (hunters 35); a tank it hit that
   is more than 20 yd from its spot within 2.5 s was thrown, which no walk covers in that time. `dais`
   is east of x 4662, 3 yd above the floor.
+- **`bpc.hymn` is `1` on the priest dealt Divine Hymn for a landing**: dealt from the bomb going
+  unselectable, about 1 s after it went off, for 4 s, so `--hymns` takes the first deal within 6 s of
+  the blast. `bpc.hymncast` is each priest's last raid cover check: `due`, or what held the dealt one
+  (`channel` another's Hymn, `knocked`, `cast` its cast check), `none` when not dealt. `--refused` reads the movement gate's refusals (`ok` 0, `r` `wait`) of ball and soak
+  walks against the bot's last walk the gate let through: `turned` is a walk aimed more than 45
+  degrees off that one, which the walk in flight then carried the other way.
 - **`--offspot` is Valanar's owner thrown or dragged off his spot**: each run of snapshots with him more than
   20 yd off it, counted only once he has stood within 20 yd, so the walk in at the pull is left out. The
   nearest living healer's distance against 38 yd says whether anyone could heal him; normal walks the
@@ -326,6 +334,12 @@ GUIDE_HYMN_HIT = 3
 NITRO = "bpc.nitro"
 NITRO_SPEED = 54861
 NITRO_NOTE_MS = 1000
+HYMN = "bpc.hymn"
+HYMN_CAST = "bpc.hymncast"
+HYMN_DEAL_MS = 6000
+HYMN_WINDOW_MS = 4000
+REFUSED_WALKS = ("icc bpc ball", "icc bpc soak")
+REFUSED_TURN_DEG = 45
 
 
 def mine(trace: Trace) -> bool:
@@ -1436,6 +1450,100 @@ def show_landings(trace: Trace) -> None:
           f" tanks thrown {sum(len(row['thrown']) for row in rows)}")
 
 
+def hymn_rows(trace: Trace) -> list[dict]:
+    """Per landing hitting GUIDE_HYMN_HIT or more: `when`, `hit`, the priest `dealt` its Divine Hymn
+    and `dealt_at`, its `checks` (HYMN_CAST values other than `none` within HYMN_WINDOW_MS of the deal,
+    in order), and the first hymn's `caster` and `cast_at` within GUIDE_HYMN_MS."""
+    roster = roster_guids(trace)
+    end = icc.pull_end(trace)
+    deals = sorted((start, guid) for guid, spans in holder_spans(trace, HYMN, end).items()
+                   for value, start, _ in spans if value == "1")
+    checks = holder_spans(trace, HYMN_CAST, end)
+    hymns = sorted((rec["t"], rec["s"]) for rec in trace.of("cast")
+                   if rec.get("sp") == DIVINE_HYMN and rec.get("s") in roster)
+    rows = []
+    for when, victims in explosion_hits(trace):
+        if len(victims & roster) < GUIDE_HYMN_HIT:
+            continue
+        dealt = next(((start, guid) for start, guid in deals if when <= start <= when + HYMN_DEAL_MS), None)
+        cast_ = next(((start, guid) for start, guid in hymns if 0 <= start - when <= GUIDE_HYMN_MS), None)
+        seen: list[str] = []
+        for value, start, stop in checks.get(dealt[1], []) if dealt else []:
+            if value != "none" and value not in seen and start <= dealt[0] + HYMN_WINDOW_MS and stop >= dealt[0]:
+                seen.append(value)
+        rows.append({"when": when, "hit": len(victims & roster),
+                     "dealt": dealt[1] if dealt else None, "dealt_at": dealt[0] if dealt else None,
+                     "checks": seen,
+                     "caster": cast_[1] if cast_ else None, "cast_at": cast_[0] if cast_ else None})
+    return rows
+
+
+def show_hymns(trace: Trace) -> None:
+    if refuse(trace, "HYMNS"):
+        return
+    rows = hymn_rows(trace)
+    if not rows:
+        print(f"  no Kinetic Bomb landing hit {GUIDE_HYMN_HIT} or more")
+        return
+    print(f"  per Kinetic Bomb landing hitting {GUIDE_HYMN_HIT} or more: the priest dealt Divine Hymn"
+          f" ({HYMN}) and its\n  cover checks ({HYMN_CAST}), the first Divine Hymn within"
+          f" {GUIDE_HYMN_MS // 1000} s and its caster, both after the landing\n")
+
+    def after(guid: int | None, stamp: int | None, when: int) -> str:
+        return "none" if guid is None else f"{trace.name(guid)} +{(stamp - when) / 1000:.1f} s"
+
+    for row in rows:
+        checked = f" ({'/'.join(row['checks'])})" if row["checks"] else ""
+        print(f"    {clock(row['when'])}  hit {row['hit']:>2}  dealt {after(row['dealt'], row['dealt_at'], row['when'])}"
+              f"{checked}  hymn {after(row['caster'], row['cast_at'], row['when'])}")
+    print(f"  {len(rows)} landings: dealt {sum(row['dealt'] is not None for row in rows)},"
+          f" a hymn after {sum(row['caster'] is not None for row in rows)}")
+
+
+def refused_rows(trace: Trace) -> list[dict]:
+    """Per ball or soak walk the movement gate refused while an earlier walk still ran: `by`, `turned`
+    (over REFUSED_TURN_DEG from that walk, read from the bot's spot) and `under` (that walk's action)."""
+    roster = roster_guids(trace)
+    last: dict[int, tuple[float, float, str]] = {}
+    rows = []
+    for rec in trace.of("move"):
+        guid = rec.get("g")
+        if guid not in roster:
+            continue
+        if rec.get("ok", 1):
+            last[guid] = (rec.get("x", 0.0), rec.get("y", 0.0), rec.get("by") or rec.get("k") or "?")
+            continue
+        if rec.get("by") not in REFUSED_WALKS or rec.get("r") != "wait" or guid not in last:
+            continue
+        spot = at(trace, guid, rec["t"])
+        if not spot:
+            continue
+        x, y, under = last[guid]
+        was = math.atan2(y - spot[1], x - spot[0])
+        now = math.atan2(rec.get("y", 0.0) - spot[1], rec.get("x", 0.0) - spot[0])
+        turn = abs((now - was + math.pi) % (2 * math.pi) - math.pi)
+        rows.append({"by": rec["by"], "turned": turn > math.radians(REFUSED_TURN_DEG), "under": under})
+    return rows
+
+
+def show_refused(trace: Trace) -> None:
+    if refuse(trace, "REFUSED"):
+        return
+    rows = refused_rows(trace)
+    if not rows:
+        print("  no ball or soak walk refused while another walk ran")
+        return
+    print("  ball and soak walks the movement gate refused (`wait`: an earlier walk still ran), the same way"
+          f" as\n  that walk or turned over {REFUSED_TURN_DEG} degrees, by the walk it was on\n")
+    for by in REFUSED_WALKS:
+        mine = [row for row in rows if row["by"] == by]
+        if not mine:
+            continue
+        turned = collections.Counter(row["under"] for row in mine if row["turned"])
+        print(f"    {by:<13} same way {sum(not row['turned'] for row in mine)},"
+              f" turned {sum(turned.values())}" + (f": {counted(turned)}" if turned else ""))
+
+
 def offspot_rows(trace: Trace) -> list[dict]:
     owners = owned_intervals(trace, VALANAR_BIT)
     healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
@@ -2291,6 +2399,8 @@ SECTIONS = (
     ("thefts", "per thief: Dark Nuclei taken off Keleseth's owner, and nucleus lives", show_thefts),
     ("climb", "Kinetic Bomb peaks, casts above the shot window, units off the floor, teleports", show_climb),
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
+    ("hymns", "per Kinetic Bomb landing hitting 3+: the priest dealt Divine Hymn, the hymn after it", show_hymns),
+    ("refused", "ball and soak walks the movement gate refused while another walk ran, by turn", show_refused),
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
     ("opening", "the first 15 s: each prince's victim, its owners' taunts and walk holds, deaths", show_opening),
