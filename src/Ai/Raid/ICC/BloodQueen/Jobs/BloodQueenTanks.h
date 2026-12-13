@@ -24,6 +24,7 @@ bool IsBqlOpeningHold(PlayerbotAI* botAI);
 bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI);
 bool IsBqlRedirecter(PlayerbotAI* botAI);
 bool IsBqlFirstVampireHunter(PlayerbotAI* botAI);
+bool IsBqlPlannedFirstVampire(PlayerbotAI* botAI);
 Player* GetBqlRedirectTank(PlayerbotAI* botAI);
 bool IsBqlRedirectDue(PlayerbotAI* botAI);
 }

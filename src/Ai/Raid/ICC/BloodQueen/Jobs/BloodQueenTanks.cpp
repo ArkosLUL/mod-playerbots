@@ -149,7 +149,7 @@ void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creatur
 
     Player* pick = nullptr;
     float pickThreat = 0.0f;
-    if (hunter && getMSTimeDiff(st.pullMs, now) >= FIRST_VAMPIRE_PLAN_MS)
+    if (!st.vampireSeen && getMSTimeDiff(st.pullMs, now) >= FIRST_VAMPIRE_PLAN_MS)
     {
         for (Player* member : members)
         {
@@ -272,6 +272,12 @@ bool IsBqlRedirecter(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsDutyBot(bot) && IsBqlLive(botAI);
+}
+
+bool IsBqlPlannedFirstVampire(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && !st->vampireSeen && st->firstVampire.count(botAI->GetBot()->GetGUID());
 }
 
 bool IsBqlFirstVampireHunter(PlayerbotAI* botAI)

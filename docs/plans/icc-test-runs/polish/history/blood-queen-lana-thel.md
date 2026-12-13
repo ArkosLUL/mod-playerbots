@@ -1221,3 +1221,85 @@ re-aimed 0.2 s later; the first link held past 10 s in 58 of 60 pulls
 (icch26 B: the bear died at 0:11 to 93k mirrored in 8.6 s while its holy
 paladin mirror healer cast 4 of 12 heals on it; iccn18 C: the link moved to
 a melee at 0:15.185 for 2.5 s). Walk back PASS 60 of 60.
+
+## Round 15 (build `852104884`)
+
+Read: window reports `w150-blood-queen-lana-thel-25n-job17.md` and
+`w150-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--splash`, `--shadows`, `--bites`, `--vampires`, `--whirl`, `--mirror`;
+reconstructed group spots per melee bolt; her position before and after the
+first bite; each carrier's warning against its first lane walk and its
+casts; icch24's carrier, iccn8's Cloak, iccn20's walk back.
+
+**Deaths by mechanic.** 25N: Shroud 67 (iccn1, iccn16 wipes at Berserk;
+iccn15 12 deaths), Blood Mirror 4, her melee 2, Swarming Shadows 2 (iccn27
+healer 3:56). 25H: Shroud 815, Blood Mirror 35 (27 pulls, at Berserk),
+Bloodbolt Splash 21 (10 pulls, median 5:12; early in icch16 0:16, icch25
+0:19, icch30 1:36), Twilight Bloodbolt 17 + 4 at the Whirls, her melee 15,
+Swarming Shadows 4, Delirious Slash 1, Vampiric Bite 1.
+
+**Picked:** decision 160 and decision 155's brake (the prompt), melee
+splash (51 pulls), late carriers, `--guide` first vampire 3 and saved
+buttons 1.
+
+**Root causes:**
+
+- Melee splash: 653 of 1785 melee bolts fell with groups short of a spot,
+  splashing 2.03 others against 0.97 with every group placed. Before her
+  15 s bite she stands about 5.0 yd from the tank spot on the dais; the bite
+  walks her to the bitten player, and only a player directly behind her
+  (x -7.5) ends her on the ramp spot (7 pulls, mostly B). In 53 pulls she
+  latched on a dais side, groups rejected off her height or the room
+  joining the nearest (`GroupSpotFor`). Plan change: question 4.
+- Lane trails near her: 85 lane walks of 20 yd or more trailed within 13.5
+  yd of her (2 under 5, 20 at 5-8, 63 at 8-13.5), inside a group spot's 7.5
+  plus 5.75 clear; half the culprits under 8 yd were already charged and
+  still chosen. Not changed: no replay of new weights this round.
+- Late carriers: a cast in progress held 127 of 557 carriers 0.5 s or more
+  into their warning (97 a second or more), so the trail began on their
+  stand. icch24 Ichzaq, casting Fireball, walked 48 yd at 2:03.3 with the
+  trail on, 7.25 yd behind her, fouling her group arc until about 3:28. Bug.
+- First vampire: iccn1 and iccn7, she bit the Misdirecting hunter itself
+  (never planned, top threat); icch22, the melee Ichxax overtook the plan.
+  Decision 155's brake.
+- Saved buttons, iccn8 B: carrier Icniar's Cloak of Shadows at 3:49.826
+  removed its own warning 71264 at 3:49.825, so the cast fell 1 ms after
+  the carrier's window in `guide_saved`. Reader bug.
+- Walk back, iccn20 B: Icnuax took 10 ticks 5:17-5:19.9 after its 5:02
+  trail, its stand walk's detour blocked in a dense field, dodging back and
+  forth before walking the Pact through it. Known gap (one-waypoint detour),
+  not fixed.
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `BloodQueenBites.cpp`: `HoldFor` holds only in an air spread; the ground
+  hold (`BiteHold::Chain`, `biteChainOff`) is gone (decision 160).
+- `UpdateBrake` (`BloodQueenTargets.cpp`): until a vampire exists, a non-tank
+  damage dealer that is not the planned first vampire is braked at 95% of
+  that player's threat until under 90% (`vampireBrake`), beside the holder
+  brake (`holderBrake`); `bql.brake` is either. `PlannedFirstVampire` moved
+  to `BloodQueenTanks.h`.
+- `BreakCarrierCasts` (`BloodQueenShadows.cpp`), each duty refresh: a duty
+  carrier (warning or trail, not frenzied) whose cast stops its movement
+  gets `RequestSpellInterrupt`.
+- Probe `bql.groupspot` (`UpdateStand`): `own`, `shared`, `none` per group
+  holder.
+- Reader: `guide_saved` excuses a carrier's guard up to 250 ms after its
+  window; `--shadows` gives each carrier's delay to its first lane walk and
+  counts those 0.5 s or later; `--splash` splits melee bolts by
+  `bql.groupspot`; tests added.
+
+**Next window should show:** `--guide` first vampire PASS in every pull,
+saved buttons PASS; `--whirl` bite-pair splash at the first Whirl near 20
+(25N) and 17 (25H), `--vampires` the 1:15 pair biting soon after its
+Frenzy; `--shadows` no carrier 0.5 s late (135 of 557 here); `--splash` the
+`own` / `shared` split for question 4; 25N 8 of 10 clean per design.
+
+**Previous verdict** (r14, per composition): decision 155 first vampire A 17
+of 20 (iccn1, iccn7, icch22), B and C 20 of 20; decision 156 bite hold PASS
+in all 60 (A, B, C 20 each), `--bites` showing the target's pause; lane
+walks past her 2 (icch23 B, icch30 C) from 30 in 24 pulls, 25H Bloodbolt
+Splash deaths 37 to 21 and later (median 2:34 to 5:12). Melee bolts still
+splash 0.9-1.6 others (25H A 1.39, B 0.88, C 1.50; 25N A 1.27, B 1.40, C
+1.59): the dais latch, not the lanes.
