@@ -8,6 +8,34 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Loop stopped after window 156** (2026-12-14, the user's call): no lanes or
+windows run until the user restarts it. Open lane questions wait in the
+polish logs of Putricide, Council, Blood-Queen and the Lich King.
+
+**Window 156, build `50b75b0cb`** (2026-12-14): round 19 (Putricide, Lich
+King, Valithria r19, Sindragosa r10, Deathwhisper r19, Council and Blood-Queen
+r20; Festergut, Rotface, Marrowgar and Saurfang unchanged per decisions 191
+and 216), all 11 bosses at both difficulties, 25H with decision 205's zone
+buff. Reports in the session scratchpad `window156/`, no crash, 660 of 660
+pulls valid. Kills (clean per design A, B, C; the last window that ran the
+boss in brackets):
+
+| Boss | 25n | 25h (zone buff) |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Deathwhisper | 30 (10, 10, 10) | 28 (8, 7, 7) (25) |
+| Festergut | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Rotface | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Putricide | 0, closest 18% (0.5%), medians 51-63% (22-47%), Expunged Gas 151 (49) | 0, closest 12% (20%) |
+| Council | 29 (9, 10, 10) | 30 (5, 10, 10) (24), Empowered Shadow Lance 48 (105) |
+| Blood-Queen | 29 (9, 10, 10), Shroud 21 deaths (128) | 30 (10, 10, 10) |
+| Valithria | 30 (10, 10, 10) | 30 (9, 7, 8) (24) |
+| Lich King | 0, closest 39% | 0, closest 71% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 18% | 0, closest 27% |
+
+Putricide 25N fell back on round 19 at every design (closest and medians).
+
 **Window 155, build `490b0daf0`** (2026-12-13): a short window for the three
 bosses whose lanes merged while the rest waited on the user's answers:
 Council and Blood-Queen r19, Deathwhisper r18 (decisions 212-214 and 57
