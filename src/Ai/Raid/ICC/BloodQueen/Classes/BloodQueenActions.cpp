@@ -149,8 +149,9 @@ bool IccBqlBiteAction::Execute(Event /*event*/)
 
     if (bot->GetExactDist2d(target) > BITE_REACH)
     {
-        Position const leg = NextLeg(target->GetPosition());
-        float const reaim = leg.GetExactDist2d(target) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
+        Position const aim = GetBqlBiteAim(botAI, target);
+        Position const leg = NextLeg(aim);
+        float const reaim = leg.GetExactDist2d(aim) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
         Position const* inFlight = WalkInFlight();
         bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
                             WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);

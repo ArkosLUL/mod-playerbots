@@ -1381,3 +1381,94 @@ to 98, 25H 80 to 103. Decision 155's brake: A 20 of 20 (from 17), B 18
 (icch14, icch20), C 19 (icch24). `BreakCarrierCasts`: late carriers 47 of
 551 (135 of 557), at 1 s or more 9 (97). Saved buttons PASS 60 of 60 (iccn8
 B fixed).
+
+## Round 17 (build `ab30657c7`)
+
+Read: window reports `w152-blood-queen-lana-thel-25n-job17.md` and
+`w152-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--splash`, `--loose`, `--shadows`, `--bites`, `--mirror`, `--fear`,
+`--whirl`, `--pace`; her latch, the bitten player and the vampire spot at
+each first bite; the main tank, its leaps and the live shadows at all 120
+landings (and the 120 of `347e9b710`); threat and casts from 8 s to the bite
+in the two first-vampire misses; the walk-back carrier's lane legs; player
+heights at the tank stand's shift points over both windows.
+
+**Deaths by mechanic.** 25N: Shroud 27 (iccn27 C, Berserk at 0.2%),
+Delirious Slash 1, Twilight Bloodbolt 1, her melee 1, Swarming Shadows 1.
+25H: Shroud 815, Blood Mirror 33 (26 pulls), Swarming Shadows 17 (11, median
+3:54), Bloodbolt Splash 17 (10), her melee 14 (10), Twilight Bloodbolt 10
+(7) + 7 at the Whirls (3; icch14 B lost 8 at 3:59), Vampiric Bite 7 (5),
+Delirious Slash 4, Pact 1.
+
+**Picked:** her first bite off the ramp spot (icch24 C; iccn16 A is the
+first-vampire miss), the mirror lost at a landing (iccn14 B, icch20 B),
+`--guide` first vampire 2 and walk back 1 (stuck: no change, questions 1-2).
+
+**Root causes:**
+
+- icch24 C: Ichzaa held the tank spot and she stood on it at 0:07.75, then
+  stepped 3 yd east to x 4633.68 at 0:11.4. `back` (victim to latch) then
+  pointed east, off the room (`ROOM_RADIUS`), so `vampireSpotValid` fell and
+  the planned Ichzao took a group spot south of her. Bitten 60 degrees off
+  her line, she ended 10.5 yd off the ramp spot; the melee splash before her
+  walk was 4.0.
+- iccn14 B, icch20 B (warrior main tanks): the 3:50 carrier walked from the
+  dais node (4627.46, 2784.16) to the lane end (4620.54, 2744.04), passing
+  the tank spot at 5.70 yd and leaving shadows 5.71-5.73 yd off it, inside
+  `SHADOW_CLEAR` 5.75, so `UpdateStand` dropped the main tank's stand. It
+  reach-meleed and dodged, then Charged her at the centre on landing
+  (4:11.38, 4:11.53). Tanked there, she linked damage dealers: icch20 Ichvao
+  died to Blood Mirror, Ichvax to Delirious Slash, Ichvar linked; iccn14
+  Icnoaw linked. These are the only 2 of 120 landings with a shadow inside
+  5.75 yd (iccn28's 6.55 held; none on `347e9b710`). The dais node
+  (4627.46, 2758.18) to the north lane end (4622.90, 2792.24) passes 4.71 yd
+  off it.
+- First vampire, iccn16 A: the planned DK Icnqal re-walked as her latch
+  moved; the destruction warlock Icnqas, braked at 0:14.088 after a 25.7k
+  Chaos Bolt at 0:13.7, climbed on its DoTs and was bitten at 18.9 yd, 26
+  degrees off her line, 3.2 yd off the ramp spot (r16's icch24 cause, the
+  hunter's DoTs). icch2 B: hunter Ichcaj's Misdirection at 0:08.70 ran onto
+  the planned DK Ichcai (35079 0:08.93-0:12.94, Piercing Shots 0:12.935);
+  holder-braked at 0:11.97, it still passed the main tank, she turned to it
+  at 0:13.065 and one 53.8k hit killed it; Ichcag, planned next, was bitten
+  on the ramp. `IccBqlBrakeStopAction` holds casts, not threat under way.
+- Walk back, iccn12 C: carrier Icnmat's last lane leg reversed at 2:07.81,
+  as her centre walk began, back over its own trail; the trail ended at
+  2:08.62, it took 3 ticks dodging, then the 2:09.73 fear held it: 10 ticks.
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `BloodQueenStands.cpp` `UpdateGroupSpots`: `vampireSpot` on her line to
+  the room centre at `VampireBehind`: 7.5 yd (a hunter 17), or farther to
+  stay `VAMPIRE_TANK_CLEAR` 12.5 yd off the tank spot. Latches at x
+  4621.6-4625.7 keep 7.5 yd; a 4633.7 latch's spot lies 15.5 yd west, out of
+  the main tank's reach, so she walks back onto the ramp spot.
+- `UpdateStand`: the main tank stands on `TankStandSpot`, the tank spot
+  unless a shadow lies within `TANK_SHADOW_REACH` 5.25 yd (trigger 4.5 plus
+  park) of it or of the mirror's spot 1.5 yd up y; then the first of y +2,
+  -2, +4, -4, +6, -6 with both clear on floor within 0.5 yd of 401.75, else
+  no stand. The mirror stands 1.5 yd beside the main tank's held spot
+  (`TankStandOf`); neither takes the generic 5.75 drop. Players stood still
+  on all six points at z 401.75 in both windows (no navprobe: no Docker in
+  a lane). Probe `bql.tankstand`: `spot`, `shift`, `fouled`, `none`.
+- Reader `--landings` (`landing_rows`): per landing her and the main tank's
+  distance off the tank spot 6 s on, its `bql.tankstand` and leaps, Blood
+  Mirror carriers off the mirror tank within 15 s; tests added, the banner
+  fixture notes `bql.tankstand`.
+
+**Next window should show:** `--splash` her on the ramp spot in every pull
+but a first-vampire miss, an east latch included; `--landings` no main tank
+leap and no link off the mirror tank, `bql.tankstand` never `fouled`,
+`shift` only with a trail near the spot; no Blood Mirror or Delirious Slash
+death on a damage dealer after a landing; 25N 8 of 10 clean per design.
+
+**Previous verdict** (r16, decision 189, per composition): her ramp stop A
+19 of 20 (iccn16, the first-vampire miss), B 20, C 19 (icch24), from 7 of
+60; bites 4.0-8.7 yd behind her and a hunter's at 17 (iccn27) ended there.
+Melee splash before her first walk 25N 0.92, 25H 1.07 (1.70 on a side);
+`shared` group spot bolts 48 of 1668 (162 of 1688); 25H Bloodbolt Splash
+deaths 17 in 10 pulls (21 in 12). `--guide` first vampire A 19, B 19, C 20
+(3 misses before), no Mirror Image or Army of the Dead miss; bite timing
+PASS 60 of 60. Her 5:00 health 25N A 11.4% (12.6), B 11.9 (11.3), C 10.8
+(10.1); 25H A 20.6 (20.5), B 19.9 (21.2), C 18.6 (18.6): unchanged.

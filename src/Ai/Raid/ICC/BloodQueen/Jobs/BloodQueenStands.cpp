@@ -229,16 +229,20 @@ float RangedReach(Player* member, bool keep)
     return keep ? (hunter ? HUNTER_KEEP : RANGED_KEEP) : (hunter ? HUNTER_TAKE : RANGED_TAKE);
 }
 
-Position TankAnchor(BqlState const& st, Player* bot)
-{
-    Player* main = MainTank(st, bot);
-    return main ? main->GetPosition() : ICC_BQL_TANK_SPOT;
-}
-
 Stand const* TankStandOf(BqlState const& st, ObjectGuid guid)
 {
     auto const itr = st.stands.find(guid);
     return itr != st.stands.end() && itr->second.kind == StandKind::Tank ? &itr->second : nullptr;
+}
+
+Position TankAnchor(BqlState const& st, Player* bot)
+{
+    Player* main = MainTank(st, bot);
+    if (!main)
+        return ICC_BQL_TANK_SPOT;
+
+    Stand const* held = TankStandOf(st, main->GetGUID());
+    return held ? held->spot : main->GetPosition();
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)
@@ -273,7 +277,12 @@ void UpdateHer(BqlState& st, Creature* queen, uint32 now)
 void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
 {
     std::fill(std::begin(st.groupValid), std::end(st.groupValid), false);
-    st.vampireSpotValid = false;
+    Player* planned = st.vampireSeen || st.firstVampire.empty()
+                          ? nullptr
+                          : ObjectAccessor::GetPlayer(*queen, *st.firstVampire.begin());
+    if (!planned || planned->GetGUID() != st.vampireSpotFor || st.phase != IccBqlPhase::Ground || !st.herLatched)
+        st.vampireSpotValid = false;
+
     Unit* victim = queen->GetVictim();
     if (st.phase != IccBqlPhase::Ground || !st.herLatched || !victim ||
         st.herLatch.GetExactDist2d(queen->GetPosition()) > GROUP_DRIFT)
@@ -281,9 +290,6 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
 
     float const back = std::atan2(st.herLatch.GetPositionY() - victim->GetPositionY(),
                                   st.herLatch.GetPositionX() - victim->GetPositionX());
-    Player* planned = st.vampireSeen || st.firstVampire.empty()
-                          ? nullptr
-                          : ObjectAccessor::GetPlayer(*queen, *st.firstVampire.begin());
     if (planned)
     {
         float const centre = std::atan2(ICC_BQL_ROOM_CENTER.GetPositionY() - st.herLatch.GetPositionY(),
@@ -291,6 +297,7 @@ void UpdateGroupSpots(BqlState& st, Creature* queen, uint8 count)
         float const behind = planned->getClass() == CLASS_HUNTER ? HUNTER_BEHIND : GROUP_RADIUS;
         st.vampireSpotValid =
             SpotOffHer(st, queen, centre, VampireBehind(st.herLatch, centre, behind), st.vampireSpot);
+        st.vampireSpotFor = planned->GetGUID();
     }
     float const turn = static_cast<float>(M_PI) / 6.0f;
     for (uint8 g = 0; g < count && g < GROUP_MAX; ++g)
