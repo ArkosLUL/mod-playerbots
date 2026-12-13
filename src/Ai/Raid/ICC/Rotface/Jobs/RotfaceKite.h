@@ -39,6 +39,9 @@ bool IsRfKiteRush(PlayerbotAI* botAI);
 bool IsRfKiter(PlayerbotAI* botAI);
 bool IsRfKiteHeld(PlayerbotAI* botAI);
 Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId);
+bool IsKiterFreeWalker(Player* bot, RfState const& st);
+bool GetRfFreerWalk(PlayerbotAI* botAI, Position& spot);
+bool IsRfFreerWalkHeld(PlayerbotAI* botAI);
 }
 
 #endif

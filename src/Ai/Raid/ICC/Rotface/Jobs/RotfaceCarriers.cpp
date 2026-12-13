@@ -29,6 +29,9 @@ constexpr int32 SPOT_SHIFT_STEPS = 6;
 constexpr float SPOT_SHIFT_DEG = 10.0f;
 constexpr int32 FIRST_SPOT_STEPS = 18;
 constexpr float FIRST_SPOT_SPACE = RF_FIRST_CURE_CLEAR + 1.5f;
+constexpr float SPRAY_WALK_STEP = 1.5f;
+constexpr float SPRAY_WALK_MARGIN = 0.5f;
+constexpr float WADE_HEALTH_PCT = 50.0f;
 
 bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position const& at, float margin)
 {
@@ -36,6 +39,33 @@ bool SpotClear(PlayerbotAI* botAI, RfState const& st, Creature* boss, Position c
     return ClearOfSpray(st, boss, at.GetPositionX(), at.GetPositionY(), SPRAY_MARGIN) &&
            std::none_of(hazards.begin(), hazards.end(), [&](Hazard const& hazard)
                         { return hazard.at.GetExactDist2d(at) < hazard.radius + margin; });
+}
+
+bool WalkClearOfSpray(RfState const& st, Creature* boss, Position const& from, Position const& to)
+{
+    if (!st.spray)
+        return true;
+
+    float const length = from.GetExactDist2d(to);
+    for (float along = SPRAY_WALK_STEP; along < length; along += SPRAY_WALK_STEP)
+    {
+        float const part = along / length;
+        if (!ClearOfSpray(st, boss, from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * part,
+                          from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * part, SPRAY_WALK_MARGIN))
+            return false;
+    }
+
+    return true;
+}
+
+float FirstSpotReach(Player* bot, Creature* boss)
+{
+    Aura const* infection = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_RF_MUTATED_INFECTION, boss));
+    if (!infection || infection->GetDuration() <= 0)
+        return RF_ROOM_RADIUS * 2.0f;
+
+    int32 const walkMs = std::max(0, infection->GetDuration() - CARRIER_RUSH_SLACK_MS);
+    return bot->GetSpeed(MOVE_RUN) * walkMs / IN_MILLISECONDS;
 }
 
 bool SpotSpaced(Player* bot, RfState const& st, std::vector<Player*> const& members, Position const& at, float space)
@@ -48,8 +78,14 @@ bool SpotSpaced(Player* bot, RfState const& st, std::vector<Player*> const& memb
                         });
 }
 
+struct WalkLimit
+{
+    Position from;
+    float reach = 0.0f;
+};
+
 bool FindRingSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, float bearing, int32 steps,
-                  Player const* judge, std::vector<Player*> const* spacedFrom, Position& spot)
+                  Player const* judge, std::vector<Player*> const* spacedFrom, WalkLimit const* walk, Position& spot)
 {
     Player* bot = botAI->GetBot();
     for (int32 step = 0; step <= steps; ++step)
@@ -58,7 +94,9 @@ bool FindRingSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, float b
                                   RingPoint(RF_KITE_RADIUS, bearing - step * SPOT_SHIFT_DEG)};
         Position const* pick = nullptr;
         for (Position const& at : sides)
-            if (SpotClear(botAI, st, boss, at, DODGE_MARGIN) &&
+            if ((!walk || (walk->from.GetExactDist2d(at) <= walk->reach &&
+                           WalkClearOfSpray(st, boss, walk->from, at))) &&
+                SpotClear(botAI, st, boss, at, DODGE_MARGIN) &&
                 (!spacedFrom || SpotSpaced(bot, st, *spacedFrom, at, FIRST_SPOT_SPACE)) &&
                 (!pick || judge->GetExactDist2d(at) < judge->GetExactDist2d(*pick)))
                 pick = &at;
@@ -73,6 +111,15 @@ bool FindRingSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, float b
     return false;
 }
 
+bool FindFirstSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, float bearing,
+                   std::vector<Player*> const& members, bool unspaced, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    WalkLimit const walk{bot->GetPosition(), FirstSpotReach(bot, boss)};
+    return FindRingSpot(botAI, st, boss, bearing, FIRST_SPOT_STEPS, bot, &members, &walk, spot) ||
+           (unspaced && FindRingSpot(botAI, st, boss, bearing, FIRST_SPOT_STEPS, bot, nullptr, &walk, spot));
+}
+
 Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
 {
     Player* bot = botAI->GetBot();
@@ -81,17 +128,20 @@ Position CarrierSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss)
         return latched->second;
 
     std::vector<Player*> const members = MembersOnMap(bot);
-    bool const first = IsFirstCarrier(st, bot, boss, members);
-    Player* kiter = first ? nullptr : KiterOf(bot, st);
-    Player const* judge = kiter ? kiter : bot;
-    Position const oozeSpot = OozeSpot(st);
-    float const bearing = BearingDeg(first ? bot->GetPosition() : oozeSpot);
     Position spot;
-    if (FindRingSpot(botAI, st, boss, bearing, first ? FIRST_SPOT_STEPS : SPOT_SHIFT_STEPS, judge,
-                     first ? &members : nullptr, spot))
-        return spot;
+    if (IsFirstCarrier(st, bot, boss, members))
+    {
+        float const bearing = BearingDeg(bot->GetPosition());
+        return FindFirstSpot(botAI, st, boss, bearing, members, true, spot) ? spot
+                                                                            : RingPoint(RF_KITE_RADIUS, bearing);
+    }
 
-    return first ? RingPoint(RF_KITE_RADIUS, bearing) : oozeSpot;
+    Player* kiter = KiterOf(bot, st);
+    Position const oozeSpot = OozeSpot(st);
+    return FindRingSpot(botAI, st, boss, BearingDeg(oozeSpot), SPOT_SHIFT_STEPS, kiter ? kiter : bot, nullptr,
+                        nullptr, spot)
+               ? spot
+               : oozeSpot;
 }
 
 Position InterceptPoint(Player* bot, Creature* ooze)
@@ -189,16 +239,42 @@ void UpdateFirstSpot(RfState& st, PlayerbotAI* botAI, Creature* boss)
 
     auto const held = st.firstSpots.find(guid);
     bool const kept = held != st.firstSpots.end();
-    if (kept && SpotClear(botAI, st, boss, held->second, DODGE_TRIGGER) &&
-        SpotSpaced(bot, st, members, held->second, RF_FIRST_CURE_CLEAR))
+    bool const clear = kept && SpotClear(botAI, st, boss, held->second, DODGE_TRIGGER) &&
+                       WalkClearOfSpray(st, boss, bot->GetPosition(), held->second);
+    if (clear && SpotSpaced(bot, st, members, held->second, RF_FIRST_CURE_CLEAR))
         return;
 
     Position spot;
-    if (FindRingSpot(botAI, st, boss, BearingDeg(kept ? held->second : bot->GetPosition()), FIRST_SPOT_STEPS, bot,
-                     &members, spot))
+    float const bearing = BearingDeg(kept ? held->second : bot->GetPosition());
+    if (FindFirstSpot(botAI, st, boss, bearing, members, !clear, spot))
         st.firstSpots[guid] = spot;
     else if (!kept)
-        st.firstSpots[guid] = RingPoint(RF_KITE_RADIUS, BearingDeg(bot->GetPosition()));
+        st.firstSpots[guid] = RingPoint(RF_KITE_RADIUS, bearing);
+}
+
+bool CarrierWades(Player* bot, RfState const& st, Creature* boss)
+{
+    if (!IsCarrierBot(bot, st) || IsKiterBot(bot, st) || bot->GetHealthPct() <= WADE_HEALTH_PCT)
+        return false;
+
+    Aura const* infection = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_RF_MUTATED_INFECTION, boss));
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    bool big = false;
+    Creature* ooze = infection && speed > 0.0f ? CarrierTarget(bot, st, big) : nullptr;
+    if (!ooze || !big)
+        return false;
+
+    int32 floodLeftMs = 0;
+    for (Wet const& wet : st.wet)
+        if (wet.at.GetExactDist2d(ooze) < RF_FLOOD_RADIUS + DODGE_TRIGGER)
+            floodLeftMs = std::max(floodLeftMs, wet.floodLeftMs);
+
+    if (floodLeftMs <= 0)
+        return false;
+
+    float const walk = std::max(0.0f, bot->GetExactDist2d(InterceptPoint(bot, ooze)) - CARRIER_STOP);
+    int32 const walkMs = static_cast<int32>(walk / speed * IN_MILLISECONDS);
+    return infection->GetDuration() < floodLeftMs + walkMs + CARRIER_RUSH_SLACK_MS;
 }
 
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
@@ -223,7 +299,8 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
     bool const covered = std::any_of(hazards.begin(), hazards.end(), [&spot](Hazard const& hazard)
                                      { return hazard.at.GetExactDist2d(spot) < hazard.radius + DODGE_TRIGGER; });
-    return !covered && bot->GetExactDist2d(spot) > RF_STAND_UNPARK;
+    return !covered && bot->GetExactDist2d(spot) > RF_STAND_UNPARK &&
+           WalkClearOfSpray(*st, boss, bot->GetPosition(), spot);
 }
 
 bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot)

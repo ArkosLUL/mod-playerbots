@@ -45,6 +45,7 @@ void DefineRotface(EncounterBuilder& e)
     e.Node<IccRotfaceOozeTauntTrigger, IccRotfaceOozeTauntAction>(ACTION_RAID + 8);
     e.Node<IccRotfaceKiteTrigger, IccRotfaceKiteAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccRotfaceCarrierTrigger, IccRotfaceCarrierAction>(ACTION_RAID + 6, EncounterRow::Mover);
+    e.Node<IccRotfaceFreerWalkTrigger, IccRotfaceFreerWalkAction>(ACTION_RAID + 5.5f, EncounterRow::Mover);
     e.Node<IccRotfaceCureWalkTrigger, IccRotfaceCureWalkAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<IccRotfaceTargetTrigger, IccRotfaceTargetAction>(ACTION_RAID + 4);
     e.Node<IccRotfaceStandTrigger, IccRotfaceStandAction>(ACTION_RAID + 3, EncounterRow::Mover);
@@ -63,6 +64,8 @@ void DefineRotface(EncounterBuilder& e)
                   {IccRotfaceCarrierAction::Name, IccRotfaceDodgeAction::Name});
     e.OwnMovement("icc rotface cure walk hold", Role::Any, &IsRfCureWalkHeld, Family::Attack,
                   {IccRotfaceCureWalkAction::Name, IccRotfaceDodgeAction::Name});
+    e.OwnMovement("icc rotface freer walk hold", Role::Any, &IsRfFreerWalkHeld, Family::Attack,
+                  {IccRotfaceFreerWalkAction::Name, IccRotfaceDodgeAction::Name});
     e.OwnMovement("icc rotface hazard hold", Role::Any, &IsRfHazardHeld, Family::Attack);
     e.Block("icc rotface spell movers", Role::Any, &IsRfMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);

@@ -73,6 +73,12 @@ bool IccRotfaceCureWalkTrigger::IsActive()
     return GetRfCureWalk(botAI, spot);
 }
 
+bool IccRotfaceFreerWalkTrigger::IsActive()
+{
+    Position spot;
+    return GetRfFreerWalk(botAI, spot);
+}
+
 bool IccRotfaceStandTrigger::IsActive()
 {
     Position spot;

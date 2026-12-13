@@ -28,6 +28,7 @@ struct Wet
     Position at;
     bool flooding = false;
     int32 warningLeftMs = 0;
+    int32 floodLeftMs = 0;
 };
 
 struct Stand

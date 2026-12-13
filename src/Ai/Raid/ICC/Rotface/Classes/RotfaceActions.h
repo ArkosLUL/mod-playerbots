@@ -151,6 +151,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccRotfaceFreerWalkAction : public IccRotfaceWalkAction
+{
+public:
+    static constexpr char const* Name = "icc rotface freer walk";
+
+    IccRotfaceFreerWalkAction(PlayerbotAI* botAI) : IccRotfaceWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccRotfaceTargetAction : public IccDirectAttackAction
 {
 public:

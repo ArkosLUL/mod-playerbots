@@ -27,6 +27,7 @@ bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float mar
 std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st);
 char const* GetRfHazardKind(PlayerbotAI* botAI);
 bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch);
+bool FindReachSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, Player* target, float reach, Position& spot);
 bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot);
 bool IsRfHazardHeld(PlayerbotAI* botAI);
 }

@@ -265,6 +265,22 @@ bool IccRotfaceCureWalkAction::Execute(Event /*event*/)
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
+bool IccRotfaceFreerWalkAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetRfFreerWalk(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= CARRIER_REAIM)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+}
+
 bool IccRotfaceCarrierAction::Execute(Event /*event*/)
 {
     Position spot;
