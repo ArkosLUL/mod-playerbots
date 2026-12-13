@@ -960,6 +960,50 @@ which rewrote them after those docs were written.
     together.
 204. **Festergut opening and Vile Gas keep polishing** (2026-12-13): the stuck
     rule is waived for `opening` and `vile gas` in decision 177's form.
+205. **Heroic pulls with the full zone buff** (2026-12-13): 25H test pulls run
+    with the 30% zone buff (Strength of Wrynn 30%, what live raids reach after
+    six weekly Lich King kills), applied by the test runner to every member and
+    pet, since the buff level is server-wide; live settings stay untouched.
+    Normal pulls keep decision 1. Why: at 1.3 boss health (`DungeonScale.env`),
+    about ilvl 265 and no buff, Putricide and the Lich King are out of reach
+    even when played cleanly (heroic blocker analysis, window 153).
+206. **Lich King heroic phase one unchanged for now** (2026-12-13): decisions
+    11 and 91 stay; leaving the adds to the plague is revisited once heroic
+    runs with decision 205's buff.
+207. **Valithria heroic zombies before archmages** (2026-12-13): on heroic
+    (zombies outrun players only there, decision 30) ranged kill zombies
+    before archmages; melee keep the archmages and their interrupts. Narrows
+    decision 62's order for ranged.
+208. **Valithria heroic stack cap 30-35** (2026-12-13): raised from 25 once a
+    window shows fewer zombie and worm deaths; amends decisions 194 and 202
+    then.
+209. **Sindragosa holder survives the first Cold** (2026-12-13): healers'
+    Blistering Cold escape stays in heal range of the holder (about 27-32 yd
+    from it, navprobed, out of her breath); tank healers load HoTs and shields
+    on the holder before the grip; Pain Suppression, Guardian Spirit and Hand
+    of Sacrifice cover the holder through the Cold and the first landing; the
+    holder saves its own defensive for the Cold, replacing decision 172's
+    cooldown on her first hits.
+210. **Sindragosa 25H with seven healers** (2026-12-13): replaces decision 61's
+    five for her at 25 heroic; every heroic source ran 7-8 since three healers
+    carry Unchained Magic at once.
+211. **Sindragosa heroic carriers heal to 5 stacks** (2026-12-13): healer
+    carriers hold at 5 Instability stacks instead of decision 83's 3, once
+    decision 209's result is measured.
+212. **Deathwhisper adds stacked in front of her** (2026-12-13): at both
+    difficulties the side tanks hold their adds between the two torch posts
+    in front of her (the Frost Trap spot, navprobed), so cleaves and area
+    damage hit adds and her together; replaces decision 64's corners. The
+    fanatic threat cap is retuned so it doesn't silence that area damage.
+213. **Deathwhisper fanatic stuns** (2026-12-13): melee and tanks rotate
+    single-target stuns on each Cult Fanatic a tank holds.
+214. **Deathwhisper Misdirection and Salvation** (2026-12-13): during the
+    barrier hunters Misdirect onto the side tanks whenever it is ready, one
+    hunter still keeping it for the entrance add (decisions 14 and 56);
+    paladins put Hand of Salvation on damage dealers held by the threat cap.
+215. **Putricide healers off the ooze stack** (2026-12-13): two healers stay at
+    their spots and heal from there instead of stacking on the ooze's target;
+    narrows decision 38.
 
 ## Facts
 
