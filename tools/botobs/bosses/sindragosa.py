@@ -1515,9 +1515,9 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
 
 GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_opening_button, guide_flank, guide_cold_step,
          guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset, guide_chilled_last,
-         guide_unchained_ground, guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers,
-         guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation, guide_spare_tombs,
-         guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
+         guide_unchained_ground, guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers,
+         guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
+         guide_spare_tombs, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
          guide_nitro, guide_spare_mastery)
 
