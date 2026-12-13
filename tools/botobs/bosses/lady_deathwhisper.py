@@ -95,7 +95,14 @@ What the generic views miss here:
   non-tanks walk out of its reach (`ldw.dodge` `deformed`). Its swings on a kiting tank are split by that
   tank's last row before each (standing, and 45 yd or more from the room's middle, where the walls and door
   passages corner a kite), beside the `icc lady deathwhisper kite` FAILED rows (one per 10 s at most), each a
-  tick with no kite spot.
+  tick with no kite spot. The kite's hops onto her platform (the `--platform` floor, where the raid stands)
+  are its OK `move` rows ending there, and a kiting tank's cast-time casts pin it in place. From the
+  snapshots: spans of 1 s or more with it on a tank not holding `ldw.kite` `1` (no kite at all; her tank
+  after the break never kites, and until the kite trigger wrote `ldw.kite` the note lagged the cast by
+  about 2 s, so older traces count nearly every cast), and each
+  time a tank came within 9 yd of it while it was on another unit (its swing lands up to about 8 yd off,
+  so a taunt or a turn there is a hit). Each kill lists its victim, kiting or not, and the yards between
+  them in the snapshot before.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -256,6 +263,8 @@ DARK_TRANSFORMATION = 70900
 KITE = "ldw.kite"
 KITE_ACTION = "icc lady deathwhisper kite"
 KITE_OPEN_YARDS = 45.0
+KITE_NEAR_YARDS = 9.0
+UNKITED_MS = 1000
 CHARGE_ACTIONS = {"charge", "intercept", "feral charge - bear", "feral charge - cat"}
 KITES_SHOWN = 6
 SHADE_PASS = 0.02
@@ -1244,9 +1253,83 @@ def kite_watch(trace: Trace) -> dict:
              if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
     stalls = [(rec["t"], rec.get("g")) for rec in trace.of("act")
               if rec.get("a") == KITE_ACTION and rec.get("vd") == "FAILED"]
+    hops = [rec for rec in trace.of("move") if rec.get("by") == KITE_ACTION and rec.get("ok")]
+    casts = [rec for rec in trace.of("cast")
+             if rec.get("ct", 0) > 0 and not rec.get("tr") and kiting(rec.get("s"), rec["t"])]
+    near, unkited = kite_exposure(trace, born, kiting)
     return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills,
             "turns": deformed_turns(trace, born), "stalls": stalls,
-            "kited_swings": kited_swing_spots(trace, [(when, victim) for when, victim, kiting, _ in swings if kiting])}
+            "kited_swings": kited_swing_spots(trace, [(when, victim) for when, victim, kiting, _ in swings if kiting]),
+            "hops": len(hops), "platform_hops": sum(1 for rec in hops if on_platform_at(rec.get("x", 0.0),
+                                                                                        rec.get("y", 0.0))),
+            "kite_casts": len(casts), "near": near, "unkited": unkited,
+            "kill_rows": deformed_kill_rows(trace, born, kiting)}
+
+
+def kite_exposure(trace: Trace, born: dict[int, int], kiting) -> tuple[int, int]:
+    """`(times a tank came within KITE_NEAR_YARDS of a Deformed on another unit, spans of UNKITED_MS or more with
+    a Deformed on a tank not holding ldw.kite, her tank after the break left out)`, from the snapshots after
+    each Dark Transformation cast."""
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    bosses = boss_guids(trace)
+    broke = break_ms(trace)
+    her = None
+    near_open: set[tuple[int, int]] = set()
+    near = 0
+    unkited_open: dict[int, int] = {}
+    unkited = 0
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        rows = snap_rows(rec)
+        boss = her_row(rows, bosses)
+        her = boss[7] if boss and boss[7] else her
+        holds_her = her if broke is not None and when >= broke else None
+        for add, birth in born.items():
+            row = rows.get(add)
+            if row is None or when < birth:
+                continue
+            victim = row[7] if row[5] > 0 else 0
+            for tank in tanks:
+                other = rows.get(tank)
+                close = (row[5] > 0 and other is not None and other[5] > 0 and victim != tank
+                         and math.hypot(row[1] - other[1], row[2] - other[2]) <= KITE_NEAR_YARDS)
+                if close and (tank, add) not in near_open:
+                    near_open.add((tank, add))
+                    near += 1
+                elif not close:
+                    near_open.discard((tank, add))
+            if victim in tanks and victim != holds_her and not kiting(victim, when):
+                unkited_open.setdefault(add, when)
+            elif add in unkited_open and when - unkited_open.pop(add) >= UNKITED_MS:
+                unkited += 1
+    end = pull_end(trace)
+    unkited += sum(1 for start in unkited_open.values() if end - start >= UNKITED_MS)
+    return near, unkited
+
+
+def deformed_kill_rows(trace: Trace, born: dict[int, int], kiting) -> list[tuple[int, int, str, bool, float | None]]:
+    """`(t, victim, spell or melee, victim held ldw.kite, yards from the Deformed in the snapshot before)`."""
+    kills = [rec for rec in trace.of("dmg")
+             if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
+    tracks: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
+    wanted = {rec.get("s") for rec in kills} | {rec.get("d") for rec in kills}
+    for rec in trace.of("snap"):
+        for guid, row in snap_rows(rec).items():
+            if guid in wanted:
+                tracks[guid].append((rec["t"], row))
+
+    def last(guid: int, when: int) -> list | None:
+        track = tracks.get(guid, [])
+        index = bisect.bisect_right([stamp for stamp, _ in track], when) - 1
+        return track[index][1] if index >= 0 else None
+
+    out = []
+    for rec in kills:
+        add, victim = last(rec.get("s"), rec["t"]), last(rec.get("d"), rec["t"])
+        yards = math.hypot(add[1] - victim[1], add[2] - victim[2]) if add and victim else None
+        spell = trace.spell(rec["sp"]) if rec.get("sp") else "melee"
+        out.append((rec["t"], rec.get("d"), spell, kiting(rec.get("d"), rec["t"]), yards))
+    return out
 
 
 def kited_swing_spots(trace: Trace, swings: list[tuple[int, int]]) -> list[tuple[bool, float]]:
@@ -1306,6 +1389,10 @@ def show_kite(trace: Trace) -> None:
     print(f"  on a kiting tank: {sum(1 for standing, _ in spots if standing)} of {len(spots)} swing(s) while it stood,"
           f" {sum(1 for _, yards in spots if yards >= KITE_OPEN_YARDS)} {KITE_OPEN_YARDS:.0f} yd or more from the"
           f" room's middle; kite spot not found {len(report['stalls'])} time(s)")
+    print(f"  kite hops onto her platform: {report['platform_hops']} of {report['hops']};"
+          f" cast-time casts while kiting: {report['kite_casts']}")
+    print(f"  on a tank not holding {KITE}: {report['unkited']} time(s) for {UNKITED_MS // 1000} s or more;"
+          f" a tank within {KITE_NEAR_YARDS:.0f} yd of it on another: {report['near']} time(s)")
     tank_death = first_tank_death(trace)
     early = [victim for when, victim in report["kills"] if tank_death is None or when <= tank_death]
     roles = collections.Counter(trace.role(victim) for victim in early)
@@ -1332,6 +1419,12 @@ def show_kite(trace: Trace) -> None:
               f"{'  dead' if any(hits) else ''}{f'  {charged} charge(s)' if charged else ''}")
     if len(report["spans"]) > KITES_SHOWN:
         print(f"  ... {len(report['spans']) - KITES_SHOWN} more")
+    for when, victim, spell, kited, yards in report["kill_rows"][:KITES_SHOWN]:
+        off = f"  {yards:.1f} yd" if yards is not None else ""
+        print(f"  kill {clock(when)}  {trace.name(victim)} ({trace.role(victim)},"
+              f" {'kiting' if kited else 'not kiting'})  {spell}{off}")
+    if len(report["kill_rows"]) > KITES_SHOWN:
+        print(f"  ... {len(report['kill_rows']) - KITES_SHOWN} more kill(s)")
 
 
 def show_cheats(trace: Trace) -> None:
@@ -1793,8 +1886,12 @@ def guide_corners(trace: Trace) -> tuple[str, str]:
     return verdict(middle <= CORNER_PASS_YARDS), f"median {middle:.0f} yd over {len(yards)} snapshots"
 
 
+def on_platform_at(x: float, y: float) -> bool:
+    return x <= PLATFORM_FRONT_X and PLATFORM_SIDES_Y[0] <= y <= PLATFORM_SIDES_Y[1]
+
+
 def on_platform(row: list) -> bool:
-    return row[1] <= PLATFORM_FRONT_X and PLATFORM_SIDES_Y[0] <= row[2] <= PLATFORM_SIDES_Y[1]
+    return on_platform_at(row[1], row[2])
 
 
 def platform_stay(trace: Trace) -> dict:

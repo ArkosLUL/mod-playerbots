@@ -57,4 +57,18 @@ private:
     std::optional<uint32> _leadMs;
 };
 
+class IccLadyDeathwhisperKiteCastMultiplier : public Multiplier
+{
+public:
+    IccLadyDeathwhisperKiteCastMultiplier(PlayerbotAI* botAI)
+        : Multiplier(botAI, "icc lady deathwhisper kite cast hold")
+    {
+    }
+    float GetValue(Action* action) override;
+
+private:
+    uint32 _checkedMs = 0;
+    std::optional<uint32> _leadMs;
+};
+
 #endif

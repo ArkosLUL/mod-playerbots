@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERKITE_H
 #define PLAYERBOTS_ICCDEATHWHISPERKITE_H
 
+#include <optional>
+
+#include "Define.h"
 #include "Position.h"
 
 class Creature;
@@ -21,6 +24,7 @@ float LdwDeformedTrigger(Creature* add, Player* member);
 Creature* LdwDeformedOn(PlayerbotAI* botAI);
 bool LdwKitesDeformed(PlayerbotAI* botAI);
 bool LdwKiteDue(PlayerbotAI* botAI);
+std::optional<uint32> LdwKiteLeadMs(PlayerbotAI* botAI);
 Position FindLdwKiteSpot(PlayerbotAI* botAI);
 }
 

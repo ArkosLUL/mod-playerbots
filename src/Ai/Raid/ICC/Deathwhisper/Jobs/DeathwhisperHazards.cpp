@@ -125,8 +125,13 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
         hazards.push_back({pool, LDW_DND_REACH, LDW_DND_REACH + LDW_DODGE_MARGIN, LdwHazardKind::DeathAndDecay});
 
     bool const tank = IsTankPlayer(bot);
-    if (Creature* kited = tank ? LdwDeformedOn(botAI) : nullptr)
+    Creature* const kited = tank ? LdwDeformedOn(botAI) : nullptr;
+    if (kited)
         hazards.push_back({kited->GetPosition(), 0.0f, LdwDeformedTrigger(kited, bot), LdwHazardKind::Deformed});
+
+    Creature* boss = LdwBoss(botAI);
+    bool const onHer = tank && boss && !boss->HasAura(SPELL_LDW_MANA_BARRIER) &&
+                       (boss->GetVictim() == bot || state.pickup.Get() == bot->GetGUID());
 
     for (ObjectGuid const& guid : state.adds)
     {
@@ -138,7 +143,7 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
             hazards.push_back({add->GetPosition(), LDW_MARTYRDOM_REACH, LDW_MARTYRDOM_REACH + LDW_DODGE_MARGIN,
                                LdwHazardKind::Martyrdom});
 
-        if (!tank && LdwIsDeformed(add))
+        if (!onHer && add != kited && LdwIsDeformed(add))
         {
             float const trigger = LdwDeformedTrigger(add, bot);
             hazards.push_back({add->GetPosition(), trigger, trigger + LDW_DODGE_MARGIN, LdwHazardKind::Deformed});
