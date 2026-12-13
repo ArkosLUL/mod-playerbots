@@ -77,10 +77,11 @@ Deformed fix (stuck rule waived) and holds Blink and Disengage near a shade.
 1. Reanimated adds die fast: 25H 27 (10/10/7), 25N 0. Decision 152 `risen`
    picks gained nothing over two windows.
 2. Deformed Fanatic kited: 25H 20 (5/7/8), 25N 5 (1/3/1). At 25H it turned
-   onto a non-tank 72 times, back on a tank in 48 after a median 2.4 s, melee
-   picked it 224 times, no taunt landed on one; 14 kills before the first tank
-   death in 9 pulls (melee 9, 7 of them hitting another add in its reach;
-   tanks 5). R15 builds decision 179.
+   onto a non-tank 72 times, back on a tank in 48 after a median 2.4 s (36
+   right after that tank's taunt; 41 taunts took one off a non-tank, in 18
+   pulls), melee picked it 224 times; 14 kills before the first tank death in
+   9 pulls (melee 9, 7 of them hitting another add in its reach; tanks 5). R15
+   builds decision 179.
 3. Deathchill Blast kicked: 25H 20 (9/6/5).
 4. No dominated player dies: 25N 9 (2/4/3), 25H 5 (2/1/2). Splash from many
    sources, a boss doc known gap.
@@ -226,17 +227,18 @@ Class interrupt hold, holding: Blast 25H 21 then 20 (9/6/5), Bolts 4 then 7
 Might rule: 25N 2, 25H 2.
 
 **Picked: the Deformed** (decision 179). 25H: 67 Deformed, 72 turns onto a
-non-tank, 48 back on a tank after a median 2.4 s, 224 melee `deformed` picks,
-no taunt on one; 81 kills, 14 before the first tank death in 9 pulls. Of those,
+non-tank, 48 back on a tank after a median 2.4 s, 36 of them right after that
+tank's taunt (41 taunts took one off a non-tank, in 18 pulls), 224 melee
+`deformed` picks; 81 kills, 14 before the first tank death in 9 pulls. Of those,
 melee 9: 7 standing in its reach on another add (4 to one Shadow Cleave at
 0.7-0.9 yd, icch21), 2 targeting it; tanks 5, 4 while kiting. 25N: 24
 Deformed, 13 turns, 8 back after a median 0.9 s, 86 melee picks, 5 kills
 (melee 4, 3 off it; a tank 1). Example: icch25 (A) cast 3:44.2 on its tank
-with melee 5.0-9.4 yd off; from 3:46.9 it took the melee Icibar, Icibai and
-Icibat in turn, Icibar picking `deformed` 2.7 yd off it. Causes: `DpsPick`
-skipped it only while a tank held it (`DeathwhisperTargets.cpp:146`); nothing
-moved a non-tank out of its reach; `TankPick` left a loose one to its barrier
-side's tank alone.
+with melee 5.0-9.4 yd off; its tank dead at 3:46.6, it took the melee Icibar,
+Icibai and Icibat in turn, Icibar picking `deformed` 2.7 yd off it. Causes:
+`DpsPick` skipped it only while a tank held it (`DeathwhisperTargets.cpp:146`);
+nothing moved a non-tank out of its reach; `TankPick` left a loose one to its
+barrier side's tank alone.
 
 **Picked: 25N shades.** 8 blasts in 398 shades (1 death); 13 Blink or
 Disengage while chased (25H 3). 3 blasts right after a Disengage (iccn25 Icnzau

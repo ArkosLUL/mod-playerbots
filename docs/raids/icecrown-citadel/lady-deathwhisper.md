@@ -374,8 +374,8 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 - Aura Mastery turns follow the Frost Resistance Aura election: a second Aura Mastery paladin never
   holds the aura, so its Aura Mastery never goes.
 - A kited Deformed Fanatic turns from its tank, whose threat stops growing, onto a caster past the 90%
-  cap on it, staying there until a tank's taunt: on `347e9b710` 25H it was on a non-tank 72 times, back
-  on a tank in 48 after a median 2.4 s.
+  cap on it or a melee that hit the fanatic before the cast, staying there until a tank's taunt: on
+  `347e9b710` 25H it was on a non-tank 72 times, back on a tank in 48 after a median 2.4 s.
 - Melee can't close on an add beside a Deformed Fanatic, its kiting tank's others included: the hazard
   band holds their reach within its reach plus 8.5 yd.
 - A melee spot interrupter leaves the fanatics to its adherent; a ranged one kicks only an adherent that

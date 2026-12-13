@@ -671,8 +671,7 @@ def shade_blasts(trace: Trace) -> dict:
     pinning cast is `(start, spell)` for a cast-time spell the victim was in once the shade appeared (begun
     before or after) and still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the
     pull; `breaks`: `ldw.castbreak` `shade` notes, a cast the tick broke for a shade's victim; `escapes`:
-    Blink or Disengage cast by a bot while a live shade was on it, both aimed off the caster's target, not
-    the shade.
+    Blink or Disengage cast by a bot while a live shade was on it.
     """
     shades = guids_of_entry(trace, SHADE)
     born: dict[int, int] = {}
@@ -1240,11 +1239,6 @@ def kite_watch(trace: Trace) -> dict:
 
 
 def deformed_turns(trace: Trace, born: dict[int, int]) -> list[tuple[int, int | None, int, int | None]]:
-    """Each stretch a Deformed Fanatic, from its cast, spent on a non-tank: `(start, stop, victim, tank)`.
-
-    Read off its rows' victim column; a row with no victim keeps the state before it. `tank` is the tank
-    it was on next, `stop` and `tank` None when it died or the pull ended first.
-    """
     open_at: dict[int, tuple[int, int]] = {}
     turns = []
     for rec in trace.of("snap"):
