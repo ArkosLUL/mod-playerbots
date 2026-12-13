@@ -1332,3 +1332,76 @@ the done rule.
   damage to multiply, or (c) leave it. Recommend (a): its full damage is
   threat no braked bot passes, for one walk of about 10 yd. Answered: plan
   decision 195, (a).
+
+## Round 17 (build `ab30657c7`)
+
+Read: window reports `w152-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`, `--opening`,
+`--scatter`, `--standins`, `--flicks`, `--swings`; scratch scans of the
+stand-in in Keleseth's phases (hold share, distance to him, walks by
+action) and of ranged nodes' distance off Valanar at each Empowered Shock
+Vortex landing.
+
+**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.13/7.2, Taldaram
+melee 0.17/5.1, Valanar melee 0.07/4.6, Shadow Prison -/3.6, Kinetic Bomb
+-/2.7, Flames -/2.2, Shadow Lance 0.03/1.3, Shock Vortex -/0.6, Empowered
+Shock Vortex 0.03/0.47, Glittering Sparks -/0.43. 25N: no wipe, iccn6 (C)
+a kill with 7 (Keleseth's tank to Empowered Shadow Lance at 3:43). 25H: 27
+wipes at 29-33 deaths; kills icch4 4, icch7 5 (A), icch27 7 (C); icch11 (B)
+wiped at 7%.
+
+**Verdict on r16:**
+
+- `bpc.lead` held: `opening` failed 0 of 30 at 25N and 25H (3 and 10 on
+  `347e9b710`); 25H Taldaram off a tank 0-1.2 s in the first 15 s (3.1-5.3
+  s in 10 pulls), no death in the first 15 s. Keleseth still leaves the 25H
+  stand-in for a healer about 4 s between its taunts there, no deaths.
+- 185 built as meant: no ranged runner on a node under 20 yd off Valanar;
+  ranged on held nodes at the landings 20-28 yd off him 649 of 766 (25N),
+  614 of 837 (25H; 46 under 18 yd with Valanar dragged off his spot since
+  the deal); ranged on stage nodes 325 and 274 times. Melee runners sharing
+  336 of 711 to 391 of 733 (25N), 290 of 584 to 240 of 549 (25H): partial;
+  `vortex spread` 30/30 both.
+
+**Stuck check:** `vortex spread` was picked in r15 (162) and r16 (185),
+both plan decisions, not this round. Empowered Shadow Lance: waived (51).
+
+**Picked: decision 195.** On `ab30657c7` (54 Keleseth phases at 25H)
+Keleseth sat on a stand-in 76% of his phase, a median 13.2 yd off it, within
+5 yd 10% of that (per pull a median 6%; the 25N tank 53%); 153 flicks, 134
+onto braked bots; `tank jobs` and `prince holds` failed 17 and 19 of 30,
+each on Keleseth. The stand-in's walks in his phase: nucleus 451, dodge 92,
+stand 87. Cause: `icc bpc stand-in stay` holds its reach and charge, so it
+casts Icy Touch and Death Coil from where his chase stops; his
+`AttackStartCaster(who, 10.0f)` chase has no minimum range, so he never
+backs off a victim that closes in.
+
+Change (`Jobs/BloodPrincesStands.cpp` `KelesethWalkIn`,
+`State/BloodPrincesState.h`): while Keleseth is empowered and on a heroic
+melee stand-in (DK, paladin) that has not stood in his melee reach since he
+turned on it, its stand is the point at its melee range less 1.5 yd off him
+on its side, at the floor's height there, held while a Shock Vortex covers
+it; reaching melee range ends the walk for that hold (`bpc.walkin` `walk`,
+`wait`, `in`, `none`), and a new hold or phase starts it again. The walk
+back into healer reach keeps precedence, and the walk-in counts as staying
+for its 36/38 yd hysteresis. A ranged stand-in keeps staying: its damage is
+full from range. Nucleus walks outrank the stand (priority 7 against 4), so
+a cut walk-in resumes; once in, a nucleus walk leaves it 13 yd off until the
+next hold (once per hold, as decided). Heroic only: 154's stay is, and the
+normal stand-in already fights in melee. Reader: `--flicks` adds the
+owner's melee share in his phase, `--standins` `walked in N of M`, tests.
+
+Not root-caused: `kinetic bombs`, `inferno away`, `aura mastery`, `vortex
+dodge`, `lance externals`, `keleseth heals`, `hymn on landing`, nucleus
+thefts and stacks, `stair-top tanks`, `stacks`, `shadow prison`, 25H
+Keleseth on healers in the opening.
+
+**Next window should show:** `--standins` `walked in` for most walks the
+25H DK stand-in starts; `--flicks` it within 5 yd of him well over 6% of
+his phase per pull, under 153 flicks; 25H Empowered Shadow Lance deaths
+under 217, `tank jobs` and `prince holds` failing under 17 and 19; no rise
+in stand-in Prison deaths (`--prison`). If nucleus walks keep it off him
+most of his phase, the next question is a walk-in after each grab. 25N at
+the done rule (its path unchanged).
+
+Shared code: none.

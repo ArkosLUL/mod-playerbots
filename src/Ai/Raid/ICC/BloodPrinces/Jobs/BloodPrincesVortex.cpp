@@ -14,6 +14,8 @@
 #include "BloodPrincesStands.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Map.h"
+#include "ModelIgnoreFlags.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -30,6 +32,11 @@ constexpr float MELEE_MARGIN = 0.5f;
 constexpr float REJOIN_INSIDE = 0.5f;
 constexpr float REJOIN_RISE = 2.5f;
 constexpr uint8 REJOIN_ANGLES = 16;
+constexpr float DETOUR_RINGS[] = {VORTEX_CLEAR + 1.5f, VORTEX_CLEAR + 5.0f};
+constexpr uint8 DETOUR_ANGLES = 16;
+constexpr float DETOUR_SLACK = 0.25f;
+constexpr float DETOUR_RISE = 2.5f;
+constexpr float DETOUR_EYE = 2.0f;
 
 float MeleeReach(Player* bot, Unit* target)
 {
@@ -51,26 +58,53 @@ bool NearVortex(BpcState const& st, Player* bot, Unit* target)
     return InVortex(st, target->GetPosition(), VORTEX_TRIGGER + MeleeReach(bot, target));
 }
 
-bool PathClear(BpcState const& st, Position const& from, Position const& to)
+float SegmentGap(Position const& point, Position const& from, Position const& to)
 {
     float const dx = to.GetPositionX() - from.GetPositionX();
     float const dy = to.GetPositionY() - from.GetPositionY();
     float const lengthSq = dx * dx + dy * dy;
-    for (Position const& vortex : st.vortices)
-    {
-        float along = 0.0f;
-        if (lengthSq > 0.0f)
-            along = std::clamp(((vortex.GetPositionX() - from.GetPositionX()) * dx +
-                                (vortex.GetPositionY() - from.GetPositionY()) * dy) /
-                                   lengthSq,
-                               0.0f, 1.0f);
+    float along = 0.0f;
+    if (lengthSq > 0.0f)
+        along = std::clamp(((point.GetPositionX() - from.GetPositionX()) * dx +
+                            (point.GetPositionY() - from.GetPositionY()) * dy) /
+                               lengthSq,
+                           0.0f, 1.0f);
 
-        if (vortex.GetExactDist2d(from.GetPositionX() + along * dx, from.GetPositionY() + along * dy) <
-            VORTEX_TRIGGER)
-            return false;
-    }
+    return point.GetExactDist2d(from.GetPositionX() + along * dx, from.GetPositionY() + along * dy);
+}
 
-    return true;
+bool PathClear(BpcState const& st, Position const& from, Position const& to)
+{
+    return std::none_of(st.vortices.begin(), st.vortices.end(),
+                        [&](Position const& vortex) { return SegmentGap(vortex, from, to) < VORTEX_TRIGGER; });
+}
+
+bool LegDeepens(Position const& vortex, Position const& from, Position const& to)
+{
+    float const keep = std::min({VORTEX_CLEAR, vortex.GetExactDist2d(from), vortex.GetExactDist2d(to)});
+    return SegmentGap(vortex, from, to) < keep - DETOUR_SLACK;
+}
+
+bool LegClear(BpcState const& st, Position const& from, Position const& to)
+{
+    return std::none_of(st.vortices.begin(), st.vortices.end(),
+                        [&](Position const& vortex) { return LegDeepens(vortex, from, to); });
+}
+
+bool DetourFloor(Player* bot, Position const& from, Position const& dest, Position& waypoint)
+{
+    float const low = std::min(from.GetPositionZ(), dest.GetPositionZ()) - DETOUR_RISE;
+    float const high = std::max(from.GetPositionZ(), dest.GetPositionZ()) + DETOUR_RISE;
+    float const z = bot->GetMapHeight(waypoint.GetPositionX(), waypoint.GetPositionY(), high);
+    if (z <= INVALID_HEIGHT || z < low || z > high)
+        return false;
+
+    waypoint.Relocate(waypoint.GetPositionX(), waypoint.GetPositionY(), z);
+    return bot->IsWithinLOS(waypoint.GetPositionX(), waypoint.GetPositionY(), z) &&
+           bot->GetMap()->isInLineOfSight(waypoint.GetPositionX(), waypoint.GetPositionY(), z + DETOUR_EYE,
+                                          dest.GetPositionX(), dest.GetPositionY(),
+                                          dest.GetPositionZ() + DETOUR_EYE, bot->GetPhaseMask(),
+                                          LINEOFSIGHT_ALL_CHECKS, VMAP::ModelIgnoreFlags::Nothing);
 }
 
 Unit* RejoinTarget(BpcState const& st, PlayerbotAI* botAI)
@@ -196,5 +230,55 @@ bool IsBpcMeleeNearVortex(PlayerbotAI* botAI)
     BpcState const* st = LiveState(botAI);
     Unit* target = st ? MeleeTarget(*st, botAI) : nullptr;
     return target && NearVortex(*st, botAI->GetBot(), target);
+}
+
+bool FindBpcVortexDetour(PlayerbotAI* botAI, Position const& dest, Position& waypoint)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return false;
+
+    Position const from = bot->GetPosition();
+    Position const* block = nullptr;
+    for (Position const& vortex : st->vortices)
+        if (LegDeepens(vortex, from, dest) &&
+            (!block || from.GetExactDist2d(vortex) < from.GetExactDist2d(*block)))
+            block = &vortex;
+
+    if (!block)
+    {
+        NoteDerived(bot, "bpc.detour", "none");
+        return false;
+    }
+
+    for (float const ring : DETOUR_RINGS)
+    {
+        std::vector<std::pair<float, Position>> candidates;
+        for (uint8 i = 0; i < DETOUR_ANGLES; ++i)
+        {
+            float const angle = 2.0f * static_cast<float>(M_PI) * i / DETOUR_ANGLES;
+            Position const candidate(block->GetPositionX() + ring * std::cos(angle),
+                                     block->GetPositionY() + ring * std::sin(angle), dest.GetPositionZ());
+            if (!InVortex(*st, candidate, VORTEX_CLEAR) && LegClear(*st, from, candidate) &&
+                LegClear(*st, candidate, dest))
+                candidates.emplace_back(from.GetExactDist2d(candidate) + candidate.GetExactDist2d(dest), candidate);
+        }
+
+        std::sort(candidates.begin(), candidates.end(),
+                  [](auto const& a, auto const& b) { return a.first < b.first; });
+        for (auto& [cost, candidate] : candidates)
+        {
+            if (!DetourFloor(bot, from, dest, candidate))
+                continue;
+
+            waypoint = candidate;
+            NoteDerived(bot, "bpc.detour", "around");
+            return true;
+        }
+    }
+
+    NoteDerived(bot, "bpc.detour", "blocked");
+    return false;
 }
 }
