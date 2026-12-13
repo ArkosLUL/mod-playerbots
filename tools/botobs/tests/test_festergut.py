@@ -8,7 +8,8 @@ swap election with its taunt, a paladin's bubble at 9, the brake, a drag, the ta
 Blight cover, a stretch at 3 Inhaled Blight, his walk from 0:30, the redirects by target, and the cheat
 filter; three more pin each drag's start, end and overshoot against his spot, Vile Gas's range growing
 with his stacks, a healer walking without a heal cast through a spore window, and the 8 s after its burst
-with a tank death inside and one past them; the shared v14 fixture shows every section reads empty on a
+with a tank death inside and one past them; another pins the bot healers' casts inside his reach before
+the pets go loose; the shared v14 fixture shows every section reads empty on a
 trace that is not Festergut rather than raising.
 """
 from __future__ import annotations
@@ -324,6 +325,30 @@ def guide_pull(diff: int = 3, spots: dict | None = None) -> list[dict]:
     ]
 
 
+def opening_pull() -> list[dict]:
+    """Bulwark takes him at once and the pets go loose at 0:02.5. Mend stands on slot 4, 18 yd out; Hymn,
+    12 yd from him, casts Renew at 0:01.2, he turns to it at 0:01.25 and his melee lands at 0:01.3; Hymn
+    casts again at 0:02.8, past the opening."""
+    head = pull()[:3]
+    head[0]["roster"].append({"g": HYMN, "n": "Hymn", "r": "heal", "c": 5, "h": 0})
+
+    def frame(when: int, target: int) -> dict:
+        rows = [at_spot(FESTERGUT, 0.0, target=target), at_spot(BULWARK, -5.0),
+                [MEND, *slot_spot(4), 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0], at_spot(HYMN, 12.0)]
+        return {"t": when, "e": "snap", "hz": [], "u": rows}
+
+    return head + [
+        {"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
+        frame(0, BULWARK), frame(1250, HYMN), frame(1400, BULWARK), frame(3000, BULWARK),
+        note(50, MEND, fg.SLOT, 4), note(50, HYMN, fg.SLOT, 5),
+        targeted(1200, HYMN, 48068, BULWARK), targeted(1300, MEND, 48068, BULWARK),
+        {"t": 1300, "e": "dmg", "s": FESTERGUT, "d": HYMN, "sp": 0, "a": 30000},
+        note(2500, BULWARK, fg.PETSFREE, 1),
+        targeted(2800, HYMN, 48068, BULWARK),
+        {"t": 5000, "e": "end", "out": "kill"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -433,6 +458,78 @@ class Goo(unittest.TestCase):
         out = printed(fg.show_goo, load(pull()))
         self.assertIn("  2 impact(s); the bots dodge 6.5 yd round each, to a spot 7.5 yd out\n", out)
         self.assertIn("  melee leg 1 -> 2\n", out)
+
+    def test_each_impact_lands_flying_from_the_balcony_against_its_burst(self):
+        x, y, z = fg.GOO_SOURCE
+        records = pull()
+        records.insert(-1, {"t": 21000, "e": "haz", "sp": 72296, "shape": "circle", "x": x - 60.0, "y": y, "z": z,
+                            "ttl": 8000, "rad": 12.0})
+        trace = load(records)
+        landed = fg.goo_landings(trace)
+        self.assertEqual([(thrown, burst) for thrown, _, burst in landed], [(21000, 32000), (24000, 32000), (40000, None)])
+        self.assertEqual(landed[0][1], 26000)
+        self.assertIn("    thrown 0:21.000, lands 0:26.000, -6.0 s on its window's burst\n", printed(fg.show_goo, trace))
+
+
+class Pins(unittest.TestCase):
+    @staticmethod
+    def records(*extra: dict) -> list[dict]:
+        def walk(when: int, guid: int) -> dict:
+            return {"t": when, "e": "move", "g": guid, "k": "point", "x": 0.0, "y": 0.0, "z": 0.0, "by": fg.STAND_MOVE}
+
+        records = pull()
+        records[-1:-1] = [{"t": 1, "e": "spell", "sp": 47855, "n": "Drain Soul"}, cast(19000, ARCANE, 47855),
+                          {"t": 21500, "e": "act", "g": ARCANE, "a": "destroy soul shard", "rel": 60.0, "vd": "OK"},
+                          walk(20500, SHIV), walk(23000, ARCANE), walk(26500, MEND), *extra]
+        return records
+
+    def test_a_late_walk_names_the_spell_before_it_and_a_flip_restarts_the_clock(self):
+        self.assertEqual(fg.pin_rows(load(self.records())),
+                         [{"set": 20100, "guid": ARCANE, "stand": "close", "late": 2900, "last": "Drain Soul"}])
+
+    def test_a_flip_restated_by_another_bot_keeps_the_clock(self):
+        rows = fg.pin_rows(load(self.records(note(21000, AEGIS, fg.LEG, 1), note(21000, AEGIS, fg.SPORESPOT, 1))))
+        self.assertEqual([(row["set"], row["late"]) for row in rows], [(20100, 2900)])
+
+    def test_its_own_goo_dodge_restarts_the_clock(self):
+        rows = fg.pin_rows(load(self.records(note(21000, ARCANE, fg.GOO, "spread"))))
+        self.assertEqual([(row["set"], row["late"]) for row in rows], [(21000, 2000)])
+
+    def test_a_bot_knocked_off_its_parked_stand_walks_back_on_time(self):
+        def parked(when: int) -> dict:
+            return {"t": when, "e": "snap", "hz": [], "u": [[MEND, 10.0, 10.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]}
+
+        back = {"t": 36000, "e": "move", "g": MEND, "k": "point", "x": 11.0, "y": 10.0, "z": 0.0, "by": fg.STAND_MOVE}
+        self.assertEqual([row["guid"] for row in fg.pin_rows(load(self.records(back)))], [ARCANE, MEND])
+        self.assertEqual([row["guid"] for row in fg.pin_rows(load(self.records(parked(35000), back)))], [ARCANE])
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_pins, load(self.records())), (
+            "PINS\n"
+            "  1 stand walk(s) began 1.5 s or more after the stand was set (a flip, a shift or the bot's own goo "
+            "dodge restarts the clock), with the bot's last spell cast before it\n"
+            "\n"
+            "          set  bot             stand   late  after\n"
+            "     0:20.100  Arcane          close   2.9s  Drain Soul\n"))
+
+
+class Opening(unittest.TestCase):
+    def test_casts_inside_his_reach_and_his_melee_until_the_pets_go_loose(self):
+        end, rows = fg.opening_heal_rows(load(opening_pull()))
+        self.assertEqual(end, 2500)
+        self.assertEqual([(row["guid"], row["slot"], round(row["nearest"]), row["casts"], row["hits"]) for row in rows],
+                         [(MEND, 4, 18, [], 0), (HYMN, 5, 12, [(1200, 48068)], 1)])
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_opening, load(opening_pull())), (
+            "OPENING\n"
+            "  the bot healers from the engage to 0:02.500, the later of a tank on him and the pets going loose;\n"
+            "  within 16.5 yd of him a healer holds its spells, since a heal's threat there turns him to it\n"
+            "\n"
+            "    healer          slot  nearest  hits  casts within 16.5 yd\n"
+            "    Mend               4   18.0 yd     0  -\n"
+            "    Hymn               5   12.0 yd     1  Renew 0:01.200\n"
+            "  he turned to Hymn 0:01.250\n"))
 
 
 class Targets(unittest.TestCase):
@@ -768,7 +865,17 @@ class Guide(unittest.TestCase):
                           guide_snap(55000, AEGIS, home), cast(88000, HYMN, fg.NITRO)]
         self.assertEqual(fg.guide_nitro(load(records)),
                          ("pass", "2 use(s): 1 heal, 1 ranged; 0 by the tank he was on, shortest walk 14 yd, "
-                                  "1 cut short by the pull's end or a death"))
+                                  "1 cut short by the pull's end, a death or a goo dodge"))
+
+    def test_nitro_turned_by_its_own_goo_dodge_skips_its_length(self):
+        spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        records = guide_pull()
+        records[-1:-1] = [cast(50500, ARCANE, fg.NITRO), guide_snap(52500, AEGIS, spots, stepped=ARCANE)]
+        self.assertEqual(fg.guide_nitro(load(records))[0], "FAIL")
+        records.insert(-1, note(51000, ARCANE, fg.GOO, "stand"))
+        self.assertEqual(fg.guide_nitro(load(records)),
+                         ("pass", "1 use(s): 1 ranged; 0 by the tank he was on, shortest walk 0 yd, "
+                                  "1 cut short by the pull's end, a death or a goo dodge"))
 
     def test_nitro_by_the_holder_fails(self):
         records = guide_pull()

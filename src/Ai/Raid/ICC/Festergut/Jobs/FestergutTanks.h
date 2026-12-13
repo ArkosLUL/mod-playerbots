@@ -18,6 +18,7 @@ bool IsFgRedirecter(PlayerbotAI* botAI);
 Player* GetFgRedirectTank(PlayerbotAI* botAI);
 bool IsFgRedirectDue(PlayerbotAI* botAI);
 bool IsFgBraked(PlayerbotAI* botAI);
+bool IsFgHealHeld(PlayerbotAI* botAI);
 bool IsFgBloatClear(PlayerbotAI* botAI);
 char const* GetFgTankStance(PlayerbotAI* botAI);
 }

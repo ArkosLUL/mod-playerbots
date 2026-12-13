@@ -232,6 +232,14 @@ bool IsFgBraked(PlayerbotAI* botAI)
     return state->brake.count(bot->GetGUID()) || (!state->petsFree.Get() && IsDutyBot(bot) && IsHealer(bot));
 }
 
+bool IsFgHealHeld(PlayerbotAI* botAI)
+{
+    FgState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    Creature* boss = state && !state->petsFree.Get() && IsDutyBot(bot) && IsHealer(bot) ? GetFgBoss(botAI) : nullptr;
+    return boss && InFgReach(boss, bot, bot->GetPosition());
+}
+
 bool IsFgBloatClear(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

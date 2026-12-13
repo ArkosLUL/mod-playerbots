@@ -23,8 +23,13 @@ constexpr float BRAKE_AREA_REACH = 14.0f;
 
 float IccFestergutBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
-        !IsFgBraked(botAI))
+    if (!action || dynamic_cast<RaidRedirectThreatAction*>(action) || !IsFgBraked(botAI))
+        return 1.0f;
+
+    if (dynamic_cast<CastSpellAction*>(action) && IsFgHealHeld(botAI))
+        return 0.0f;
+
+    if (dynamic_cast<CastHealingSpellAction*>(action))
         return 1.0f;
 
     Creature* boss = GetFgBoss(botAI);

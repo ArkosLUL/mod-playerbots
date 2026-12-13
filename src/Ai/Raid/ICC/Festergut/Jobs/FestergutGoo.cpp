@@ -17,6 +17,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Timer.h"
 
 namespace IccFestergut
 {
@@ -53,6 +54,28 @@ std::vector<Position> SpreadFrom(FgState const& state, Player* bot)
 }
 }
 
+std::vector<Position> LiveGoo(uint32 instanceId, int32 burstLeftMs)
+{
+    std::vector<Position> impacts;
+    if (IcecrownHelpers::ActiveGooPositions(instanceId, FG_GOO_HAZARD_MS).empty())
+        return impacts;
+
+    uint32 const now = getMSTime();
+    for (IcecrownHelpers::MalleableGooImpact const& impact : IcecrownHelpers::IccState(instanceId).malleableGoo)
+    {
+        int32 const age = static_cast<int32>(getMSTimeDiff(impact.castTime, now));
+        if (age > static_cast<int32>(FG_GOO_HAZARD_MS))
+            continue;
+
+        int32 const flight =
+            static_cast<int32>(impact.position.GetExactDist(ICC_FG_GOO_SOURCE) / FG_GOO_SPEED * IN_MILLISECONDS);
+        if (burstLeftMs < 0 || flight - age <= burstLeftMs + FG_GOO_BURST_LEAD_MS)
+            impacts.push_back(impact.position);
+    }
+
+    return impacts;
+}
+
 void UpdateFlips(FgState& state, std::vector<Position> const& impacts, int32 sporeLeftMs)
 {
     Flip(state.leg, ICC_FG_LEGS, FG_GOO_CLEARANCE + FG_STAND_PARK, impacts, false);
@@ -70,11 +93,12 @@ void UpdateFlips(FgState& state, std::vector<Position> const& impacts, int32 spo
 bool GetFgGoo(PlayerbotAI* botAI, std::vector<Position>& impacts)
 {
     impacts.clear();
-    Player* bot = botAI->GetBot();
-    if (!IsFgFight(botAI))
+    FgState const* state = LiveState(botAI);
+    if (!state)
         return false;
 
-    impacts = IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
+    int32 const burstLeft = state->burstDue ? static_cast<int32>(state->burstMs - getMSTime()) : -1;
+    impacts = LiveGoo(botAI->GetBot()->GetInstanceId(), burstLeft);
     return !impacts.empty();
 }
 
@@ -115,10 +139,11 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
             if (cloud.first != bot->GetGUID())
                 hazards.emplace_back(cloud.second, FG_GAS_KEEPOUT);
 
+    bool const gassed = state->gasClouds.count(bot->GetGUID()) != 0;
     std::vector<EncounterHelpers::HazardCircle> spread = hazards;
-    if (!IsCloseRole(bot) && state->wave.empty())
+    if (gassed || (!IsCloseRole(bot) && state->wave.empty()))
         for (Position const& other : SpreadFrom(*state, bot))
-            spread.emplace_back(other, SPREAD_KEEPOUT);
+            spread.emplace_back(other, gassed ? FG_GAS_KEEPOUT : SPREAD_KEEPOUT);
 
     Position const prefer = stand ? stand->spot : bot->GetPosition();
     float const angleStep = static_cast<float>(M_PI) / 8.0f;

@@ -49,6 +49,8 @@ struct FgState
     bool dealRan = false;
     bool split = false;
     std::vector<ObjectGuid> wave;
+    uint32 burstMs = 0;
+    bool burstDue = false;
     RaidObs::ObsGuidMap<uint8> carrier{"fg.carrier"};
     SporeStack stacks[FG_SPORE_GROUPS];
     RaidObs::ObsValue<uint8> leg{"fg.leg", 1};

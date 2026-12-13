@@ -891,3 +891,85 @@ spawn before the engage and fails one inside 23 yd (`preroll_nearest`);
 opening line's nearest before the engage 23.5 yd or more wherever the walk ran
 and every slot held where it ran to the end; `fg.goo` `goo` rare and no Vile
 Gas shared through a goo dodge; covers still 0 misses; 25H A and B at 8 clean.
+
+## Round 11 (build `852104884`, round 10's fixes)
+
+**Read:** `w150-festergut-25n-job19.md` and `w150-festergut-25h-job20.md`;
+60 traces, all valid: `--guide` on all (r10 and r11 reader), `--flips` on
+all, `--race` and `--tanks` where deaths fell; scratch scans of his melee
+hits before the pets went loose with each victim's actions before them, the
+pre-roll nearest units, every far anchor flip and shift against its burst's
+Blighted Spores (30 25H pulls), Nitro walks, Vile Gas aura and damage lag
+after the cast record (304 casts).
+
+**Deaths:** 25N: iccn7 Icnhac (priest) at 1.323 s, iccn19 Icntad (shaman)
+1.333 s, iccn22 Icnwad (shaman) 1.340 s, all A, to his melee. 25H: Gaseous
+Blight 70140 224 in 11 pulls, 70137 46 in 2, his melee 18 in 9, Blighted
+Spores 9, Gastric Bloat 8, Pungent Blight 3 (icch1 2:11, icch10 4:28, icch16
+4:29: each a player a late flip left out of a burst), Malleable Goo 1. Not
+clean: A icch1, 4, 13, 16, 19, 22 wiped at the berserk 0.3-1.7% short, icch25
+killed with 23 dead; B icch20, 23 wiped, icch29 killed with 25; C icch24.
+
+**r10 verdict:** worked. Engaged before DC's start step 0 of 60 (85 of 103),
+nearest non-tank unit before the engage 23.7-25.0 yd, every opening slot
+held. Goo dodges: `spread` 1102, `stand` 1868, `tight` 14, `goo` 0; no Vile
+Gas shared through a dodge. Covers' 2 misses (iccn25 A, iccn26 B) are a
+second Pungent Blight cast at 4:24-4:25 that the kill at 4:25.7-4:26.8 cut
+off: a reader rule, fixed. 25H A 3, B 7 clean: not yet 8.
+
+**Failures:**
+
+1. Healers hit in the opening (3 deaths, 12 more pulls with a healer his
+   first victim at 0.17-0.34 s). Slot 1-7 healers wait at the drop and walk
+   at the engage along his path to the main tank. At about 1.25 s he is 10
+   yd off his spawn, `DesiredStand` (`FestergutStands.cpp`) drops the slot
+   stands, nothing owns the healers' attack family, and generic `dps assist`
+   fires (1295-1302 ms); the healer swings in his reach (an Improved Leader
+   of the Pack heal at 1304-1316 ms shows the crit), he turns and kills it
+   20-30 ms later, under the 300 ms snapshot. The early first victims each
+   followed that healer's `dps assist` at 75-266 ms. `RaidOpener.cpp` holds
+   only `IsRaidDpsBot`, `UpdateBrake` (`FestergutTanks.cpp:131`) skips
+   healers, `ResolveTarget` returns nothing for them.
+2. Inoculated (7 25H pulls): 5 follow a far anchor flip late in the wave
+   (icch28 4:11 1.3 s before the burst, 5 of 9 missed; icch1 1:17 2.8 s;
+   icch12 2:45 2.2 s; icch10 4:07 1.0 s; icch16 2:43 2.5 s and 4:10 2.0 s).
+   `UpdateFlips` (`FestergutGoo.cpp:56`) flips any time in the wave; the
+   stack walks 14.4 yd and its members arrive after the burst. Over 30 pulls:
+   flips 1-3 s before the burst 18, 11 with a miss (5/9, 5/8, 3/7, 2/16,
+   2/8, 2/7); from 3.4 s on no miss of more than one. 2 follow a close shift
+   (icch3 2:01 1.0 s before, 3 melee 7.3-7.9 yd off the tank carrier; icch7
+   4:11 0.65 s, 2 melee 11.6-11.9 yd off): left open.
+3. Nitro (3): icch6 3:24.9 a late flip then the burst (12.3 yd); icch1
+   4:50.3 a gas step 0.76 s after the boost (12.4); icch7 0:26.5 a deal
+   flicker sending the bot back 183 ms later (3.2 yd). Left open.
+4. Vile Gas (1): icch12 2:53.4 on a slot-14 ranged; a slot-5 healer walking
+   back from a goo-wait spread spot passed 1.2 yd from it at the cast, the
+   gas step began 0.74 s after, the aura landed on both at +1.57 s. Left
+   open (Known gaps).
+
+**Fix:**
+
+- `IsFgBraked` (`FestergutTanks.cpp`) is also true for a duty bot healer
+  until `fg.petsfree`: the brake block holds its `dps assist` and pickers,
+  the multiplier zeroes all but heals on him, the brake stop ends a swing.
+  Healers stay out of `fg.brake`, so `--race` brake time is unchanged.
+- `UpdateFlips` takes the soonest Gas Spore's time left (`SporeLeftMs`, now
+  shared with `UpdateGasClouds`) and leaves both far anchors alone inside a
+  wave under `FG_FLIP_CUTOFF_MS` (4000); `UpdateShifts` then moves the stack
+  at most 7.5 yd off one impact. The leg flip is unchanged.
+
+**Reader:** `--guide` opening counts non-tank melee hits until the pets go
+loose (or a tank took him, if later): it now fails iccn7, iccn19, iccn22.
+Covers and raid heal skip a Pungent Blight cast that lands after the pull's
+end: iccn25 and iccn26 pass. New `--flips`: each far flip and shift inside a
+window against its burst, the stack's living bots and those its Blighted
+Spores missed. Tested.
+
+**Shared code:** none changed. Read only: `RaidOpener.cpp`, `ICCSeams.cpp`,
+core `ThreatManager` (victim switch 110%/130%) and `Unit::EngageWithTarget`.
+
+**Next window should show:** no healer hit by his melee before the pets go
+loose (`--guide` opening passing in every pull); `--flips` with no far flip
+under 4 s before its burst and far shifts there keeping their stacks whole;
+Inoculated failing only on a late close shift; covers and raid heal passing
+everywhere; 25H A and B at 8 clean.
