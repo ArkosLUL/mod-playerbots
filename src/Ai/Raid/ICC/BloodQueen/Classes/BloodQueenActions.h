@@ -32,7 +32,7 @@ protected:
         walking = false;
         detouring = false;
     }
-    Position NextLeg(Position const& goal);
+    Position NextLeg(Position const& goal, bool* blocked = nullptr);
 
 private:
     bool BookedOnWalkSpot();

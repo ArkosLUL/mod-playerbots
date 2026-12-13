@@ -25,8 +25,8 @@ namespace
 {
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
-constexpr float FIRST_VAMPIRE_CAP = 0.95f;
-constexpr float FIRST_VAMPIRE_RELEASE = 0.9f;
+constexpr float FIRST_VAMPIRE_CAP = 0.85f;
+constexpr float FIRST_VAMPIRE_RELEASE = 0.8f;
 
 struct TargetMemo
 {

@@ -117,12 +117,12 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   frenzied bot, nor for a braked one but a vampire. Non-holders other than healers and vampires are
   braked past 90% of her holder's threat until under 80%, the main tank's while she has none (her walk
   to the centre until she lands on her top threat); tanks but the main one, and a damage-dealer mirror,
-  are braked until a vampire exists or 20 s in, the others until then also past 95% of the planned
-  first vampire's threat (`bql.firstvampire`) until under 90%, but the Misdirecting hunter while its
+  are braked until a vampire exists or 20 s in, the others until then also past 85% of the planned
+  first vampire's threat (`bql.firstvampire`) until under 80%, but the Misdirecting hunter while its
   Misdirection is up (34477 or 35079), its threat landing on that player, instead while that player is
   past 90% of the holder's threat until under 80%, and from its 35079's end outright. A braked bot's
-  attacks on her and its area damage within 17 yd of her are held. No bot casts Bladestorm until a
-  vampire exists, as no brake stops its 6 s of hits.
+  attacks on her and its area damage within 17 yd of her are held. No bot casts Bladestorm or Killing
+  Spree until a vampire exists, as no brake stops their hits under way (6 s and 2 s).
 - **Redirects** (`icc bql redirect`): bot hunters and rogues cast Misdirection or Tricks of the Trade on
   the roster's main tank, human or bot, on cooldown all fight, a rogue only within 20 yd. The generic
   redirect nodes are blocked, and the brake never holds the cast. Until a vampire exists, one hunter
@@ -180,12 +180,19 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
   the fear, the mirror's walk back to its stand from over 15 yd off it and the main tank once Blood
   Mirror has first linked to it. Nowhere else.
 - **Detours** (`bql.detour`): a bite, Pact or stand walk whose straight line crosses a shadow's 4.5 yd,
-  or 3 yd of her victim (a player; not for the mirror), goes through the nearest point within 16 yd
-  clear of shadows by 5.75 yd and of her victim by 3 yd whose two legs miss them, at most 8 yd longer
-  (about the second a crossing costs in shadow ticks), kept while its legs stay clear; with none it
-  walks straight. A shadow or victim the bot or its goal stands within doesn't count. Blood Mirror
-  takes the player nearest her victim: a melee's stand walk across the main tank took it off the
-  mirror for 2.6 s (icch6 on `72e8bfe59`). A walk to a player
+  or the ring round her victim (a player; not for the mirror), goes through the nearest point within
+  16 yd clear of shadows by 5.75 yd and of the ring whose two legs miss them, at most 8 yd longer
+  (about the second a crossing costs in shadow ticks), kept while its legs stay clear. A shadow the
+  bot or its goal stands within doesn't count. Blood Mirror takes the player nearest her victim, so
+  the ring is the mirror tank's distance from her victim plus 1 yd, at least 3 yd, kept 0.5 yd inside
+  the walk's nearer end, none with that end within 3.5 yd: a melee's stand walk across the main tank
+  took the link off the mirror 2.6 s (icch6 on `72e8bfe59`), and at a landing a caster's node walk
+  passing 3.3 yd from the main tank, with the returning mirror 7-19 yd off, took it twice, one death
+  (iccn19 on `490b0daf0`). With no such point a bite or Pact walk goes straight, and so does a stand
+  walk the ring alone blocks; any other stand walk but a tank's stops where it is. Walking on, it
+  stepped into the trail, the dodge stepped it out, and the two took turns until the node changed or
+  the trail ended: in 51 of 60 pulls on `490b0daf0`, a mean 74 bot-seconds a 25N pull and 50 a 25H,
+  81% of them with the walk blocked (`--loops`), each turn cutting a cast. A walk to a player
   re-aims once the player moves 1.5 yd, a stand walk once its stand moves 3 yd, lowering its own
   booking past the movement gate: on `2ecfc013c` the mirror walked on 2 s to the main tank's old spot
   and lost Blood Mirror to a melee.
@@ -209,7 +216,9 @@ spot, over a ramp, and drops to the council room below at 38.5 yd.
 - **Spread** (`bql.slot`, `bql.airslot`, `bql.group`): healers keep a ground node in 36 yd (held to
   38) of the main tank's held stand (else the main tank) and her; ranged one in 35.5 yd of her
   (hunters 40, held to 37.5 and 42), a 30 yd spell reaching 38.7 yd (hunters 43.7) past her 7.2
-  combat reach. While she walks or flies held nodes stay put. From
+  combat reach. While she walks or flies held nodes stay put. A node whose straight walk crosses no
+  shadow's 4.5 yd goes before a nearer one (air nodes after the Tremor reach), and a held node whose
+  walk a shadow cuts is traded for a clear one if one is free, while she walks or flies too. From
   her walk to the centre until 3 s after the Whirl ends, when its last bolts have landed, every bot but
   the main tank without a ground node takes the nearest free node: let go at the channel's end
   (`0f8518b8e`), melee walking in took nine in ten of each Whirl's splashes; Tremor Totem bends these
@@ -317,7 +326,8 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   111 pulls on `f6aff54e5`, `2ecfc013c` and `f12edcb70`, and 5 of 60 on `5d8570dba`, all design A.
   Planned on threat, she still bit another player in 3 of 60 on `852104884`, all A: twice the
   Misdirecting hunter itself, never planned, once a melee overtaking; so the others are braked at 95%
-  of its threat until the bite (plan decision 155). Braked, she still bit another in 3 of 60 on
+  of its threat until the bite (plan decision 155), at 85% since a shot in flight passed that (plan
+  decision 224, Known gaps). Braked, she still bit another in 3 of 60 on
   `347e9b710`: a planned mage's Mirror Image (aura 103, -90M threat) and a planned death knight's
   Army of the Dead channel let a braked hunter's running damage pass, hence the planned player's held
   threat drops. Braked on its own threat against the planned player's, the Misdirecting hunter spent
@@ -327,7 +337,9 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   at 95% from its transfer's end, about 2 s before the bite, it outran the planned player in 3 of 20 A
   pulls on `72e8bfe59` (29k in one 0.4 s burst), hence its hold from then. A planned arms warrior's
   Bladestorm at 10.4 s, with that transfer landing on it, took her off the main tank at 14.2 s; it
-  died to her melee, the melee linked to it to Blood Mirror (icch11 on `72e8bfe59`). The ICC
+  died to her melee, the melee linked to it to Blood Mirror (icch11 on `72e8bfe59`). A combat rogue's
+  Killing Spree from 12.6 s ran past its brake to 14.6 s, 59k to 166k dealt, and she bit it (icch14
+  on `490b0daf0`). The ICC
   opener redirect waits too: on `f094c7a60` it spent that Misdirection on the main tank at 0:00.2 in
   all 60 pulls. The hunter is picked by its cooldown: on `f6aff54e5` the lowest-guid one's
   Misdirection, cast before the pull, cooled until 0:24, so none landed before the bite.
@@ -469,7 +481,9 @@ not cheats.
 - Pact members walking in hurt bots within 10 yd of their path: a 7.5 yd spread has no 10 yd corridor,
   and the guides' walk to a picked spot pays the same.
 - Three live trails can fill both lanes; the carrier then takes the best partial run (`--shadows`).
-- A walk with no clear point inside 16 yd and 8 yd extra crosses straight (`bql.detour` `blocked`).
+- With no clear point inside 16 yd and 8 yd extra (`bql.detour` `blocked`), a bite or Pact walk
+  crosses straight, and a melee's or Tremor shaman's stand walk across a shadow waits where it stands
+  until the trail ends: only nodes are re-dealt for a clear walk.
 - A melee group spot only follows her once she has stood still 0.5 s; while she walks, generic reach
   follows her, so a bolt on a melee then splashes 4.4-5.5 others (`6e1e78f04`; `--splash` `moving`).
 - On 25-man the ground nodes run short with more than 20 casters and healers; the rest hold no stand.
@@ -490,7 +504,7 @@ not cheats.
 - The brakes hold casts, not threat already under way: on `ab30657c7` a braked destruction
   warlock's DoTs carried it past the planned player, on `eb505e4c1` a death knight sharing the
   planned one's spot, on `72e8bfe59` a hunter braked 0.9 s before the bite with a shot in flight
-  (icch9): 5% of the planned player's threat is less than one shot or DoT tick.
+  (icch9), then 5% under the planned player's threat, less than one shot or DoT tick.
 - A carrier whose lane re-plans as she walks to the centre can turn back over its own fresh trail,
   and the fear then holds it there (one pull on `ab30657c7`).
 - A plan hops when its player turns ineligible after the Misdirection landed: a 25H mirror dead at
@@ -523,8 +537,9 @@ tank, so Aura Mastery and a non-tank's Divine Shield do too, and no design has a
 vampire gets no Misdirection.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N, 8 kills of 10 per design at 25H (deaths
-not counted, the ICC answers), then the 10N and 10H checks. Not yet: 25N and 25H met on `72e8bfe59`,
-10N on `42a171ef9`, 10H open, and two `--guide` lines still miss pulls. Baseline (`e01f91cf8`, 10 pulls
+not counted, the ICC answers), then the 10N and 10H checks. Not yet: 25N met on `72e8bfe59` (A 7 of
+10 on `490b0daf0`), 25H on `72e8bfe59` and `490b0daf0`, 10N on `42a171ef9`, 10H open, and `--guide`
+`first vampire` still misses pulls (waived, plan decision 198). Baseline (`e01f91cf8`, 10 pulls
 per design): 25N clean A 10, B 6, C 9 (B three wipes and a 24-death kill); 25H none clean, every pull
 a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84, Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
 Mirror 235, Twilight Bloodbolt 125, her melee 80, Splash 70, Delirious Slash 59, Swarming Shadows 54.
@@ -604,7 +619,16 @@ her health at 5:00 as before; 25H 30 clean kills of 30, 4:41-5:08. There the mir
 reach of the mirror all its first 20 s in 45 of 60 pulls (the rest 0.6-3.4 s, stopped to heal it),
 every planned player bitten stood on its spot, she stopped on the ramp spot in 55 of 60 (the misses
 the 5 first-vampire ones), the first-vampire 35079 ran before the bite in all 60, and every
-`--guide` line passed in every pull but `first vampire` (55 of 60) and `walk back` (59).
+`--guide` line passed in every pull but `first vampire` (55 of 60) and `walk back` (59). On
+`490b0daf0`, the Misdirecting hunter held from its transfer's end, Bladestorm held to the bite and
+the 3 yd victim ring: 25N clean A 7, B 9, C 9, 26 kills of 30 (wipes at Berserk with her at
+0.4-1.2%, B's at 11% after a splash and a shadows death; an A kill with 24 deaths), her health at
+15 s, 60 s and 5:00 as before; 25H 29 kills of 30, all clean, the wipe a Force of Nature treant
+summoned below the dais edge pulling Crimson Hall trash at 0:15 (icch14 B). There no Bladestorm
+fell before the bite, the hunter was held from its transfer's end to the bite wherever the transfer
+ended first, and every `--guide` line passed in every pull but `first vampire` (57 of 60: two
+planned mages walking 40 yd from the drop to their spot, dealing nothing on the way, and the Killing
+Spree).
 
 The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`, 5:30 on
 `f094c7a60`, 5:32 on `2ecfc013c`, her health at 5:00 9.9% to 16.6% (17-20% in the 25N wipes on
@@ -612,36 +636,42 @@ The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`
 (`98d455c39`) about 2% (Decisions), the upstream core fixes (`f094c7a60`) 1-2%; the enchant fix gave
 B and C about 1% back, none to A.
 
-**Open**, ranked (deaths on `72e8bfe59`, 25N / 25H; 10H on `6e62e1cd2`):
+**Open**, ranked (deaths on `490b0daf0`, 25N / 25H; 10H on `6e62e1cd2`):
 
-1. Damage: 25N wipes at Berserk 0.5-1.6% short (2 A pulls), so Shroud of Sorrow (55 / 1, 10H 130)
-   kills only after it; 25H kills since the zone buff. `--pace` and `--vampires` judge it.
-2. The first vampire: she bit another player than the planned one in 5 of 60 pulls, three the
-   Misdirecting hunter after its transfer and one after a planned warrior's Bladestorm (both held
-   since), one a hunter's shot in flight (Known gaps); her latch then misses the ramp spot.
-3. Swarming Shadows (25N 4 in 3 pulls, 25H 3 in 2, median 3:55; 10H 32): feared players fleeing
-   from air nodes into the second-fear carrier's lane; at 10H the first fear catches a carrier with
-   no guard, and the lone priest keeps no ward.
-4. Blood Mirror and her melee (1 / 1 each): 25N at Berserk, 25H after the Bladestorm; a stand walk
-   across the main tank took the link 2.6 s (the detour since). 10H 57 and 41.
-5. Bloodbolt Splash at the second Whirl: 19-34 hits in 4 25H pulls, melee crowded where shadows foul
-   the south-west air nodes; no death.
-6. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
-   `6e1e78f04`, 1 on `f1cd37a61`, 1 25N on `2ecfc013c`): an enhancement shaman's Feral Spirit
-   summoned on the floor below the dais edge, a feared hunter pet off the bowl, pets pathing out of
-   the bowl from 14 s.
+1. Damage: 25N wipes at Berserk 0.4-1.2% short (3 pulls, 2 A), so Shroud of Sorrow (128 / 3, 10H
+   130) kills only after it; 25H kills since the zone buff. Stand and dodge walks taking turns cut
+   casts (Detours; stopped since). `--pace` and `--vampires` judge it.
+2. The first vampire: she bit another player than the planned one in 3 of 60 pulls, two after a
+   planned mage's 40 yd walk to its spot (the Misdirecting hunter, a healer), one a Killing Spree
+   under way (held since); earlier ones a hunter's shot in flight (Known gaps). Her latch then
+   misses the ramp spot.
+3. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
+   `6e1e78f04`, 1 on `f1cd37a61`, 1 25N on `2ecfc013c`, the 25H wipe on `490b0daf0`): an enhancement
+   shaman's Feral Spirit or a Force of Nature treant summoned on the floor below the dais edge (the
+   treant, summoned at her, fell once in 3 casts with her east of x 4628, 3 yd east of the tank spot
+   then, never in 156 with her west of it), a feared hunter pet off the bowl, pets pathing out of the
+   bowl from 14 s.
+4. Blood Mirror (6 / 3) and her melee (5 / 2): at Berserk or in the trash wipe but iccn19's two
+   landing links (the scaled ring since). 10H 57 and 41.
+5. Swarming Shadows (4 / 2; 10H 32): feared players fleeing from air nodes into the second-fear
+   carrier's lane; at 10H the first fear catches a carrier with no guard, and the lone priest keeps
+   no ward.
+6. Bloodbolt Splash at the first Whirl (1 / 2): bite pairs biting in the first air spread (Bite
+   timing), one beside a bot taking turns between its stand walk and a dodge.
 
-**Next pulls should show:** `--firstbite` the Misdirecting hunter braked from its transfer's end to
-the bite and no Bladestorm before it; `--mirror` no link off the mirror tank while she holds the main
+**Next pulls should show:** `--loops` few runs and none `blocked` (51 of 60 pulls on `490b0daf0`);
+`--firstbite` no Bladestorm or Killing Spree before the bite, the Misdirecting hunter braked from its
+transfer's end to the bite; `--targets` `brake` on damage dealers from 8 s more often at 85%, her 25N
+health at 15 s and 60 s no higher; `--mirror` no link off the mirror tank while she holds the main
 tank; `--mirrorheal` the `bql.mirrorhealer` holder in reach of the mirror all its first 20 s (45 of
 60 on `72e8bfe59`); `--splash` her stopping on the ramp spot in every pull (55 of 60), the melee
 splash before her first walk near 1.0, few `shared` `bql.groupspot` bolts (48 of 1668 on
-`ab30657c7`); `--landings` no main tank leap and no link off the mirror tank at a landing,
-`bql.tankstand` never `fouled`;
-`--guide` `first vampire` PASS in every pull, at 10-man on the plan (55 of 60), the first-vampire
+`ab30657c7`); `--landings` no main tank leap and no link off the mirror tank at a landing (2 in
+iccn19 on `490b0daf0`), `bql.tankstand` never `fouled`;
+`--guide` `first vampire` PASS in every pull, at 10-man on the plan (57 of 60), the first-vampire
 Misdirection's 35079 before the bite, no Mirror Image or
-Army of the Dead from the planned player before the bite; `--targets` `brake` on a damage dealer
-before 15 s only briefly; `--shadows` carriers late only while frenzied (49 of 551), no lane walk
+Army of the Dead from the planned player before the bite; `--shadows` carriers late only while
+frenzied (49 of 551), no lane walk
 past her (3); `bite timing`, `bite hold`, `walk back`, `nitro`,
 `saved buttons` and `lust` PASS; `--mirror` the mirror keeping the first link past 10 s;
 `whirl personals` PASS, every paladin's Divine Shield up at the first Whirl (none in 5 of 51 pulls on
@@ -716,14 +746,17 @@ within 38.5 yd of it, and that holder's largest gap), `--redirects`
 (each hunter's and rogue's Misdirection and Tricks against the 30 s cooldown: on the main tank, mirror,
 another tank or someone else), `--firstbite` (each `bql.firstvampire` plan, the Misdirection on a
 damage dealer before her first bite, its 35079 transfer and that hunter's `bql.brake` from its end to
-the bite, Bladestorm casts before it, the player she bit), `--cc` (with the kill mark), `--fear` (per
+the bite, Bladestorm and Killing Spree casts before it, the player she bit), `--cc` (with the kill
+mark), `--fear` (per
 Incite Terror: feared, freed early, each priest's centres and casts; each shaman's last Tremor drop,
 its first pulse at or after the fear, its `bql.tremorparty` members feared and freed by that pulse; a
 shadows carrier mid-trail: feared or not, the fear guard it cast, a Fear Ward from another player, a
 death within 12 s; the ward keeper and each Fear Ward it cast), `--pact`, `--shadows` (per carrier its
 lanes, its first lane walk's delay after the warning, late from 0.5 s, and each lane walk of 20 yd or
 more whose stretch after its trail lands, at 7 yd/s, passes within 5 yd of her), `--spread` (with
-detours), `--whirl` (per Bloodbolt
+detours), `--loops` (each run of a bot's stand and dodge walks taking turns, 5 turns or more each
+within 0.7 s of the last, with its `bql.detour` value at the first; bot-seconds by value),
+`--whirl` (per Bloodbolt
 Whirl: when the air nodes let go and the last bolt landed, splashes before and after that, players hit
 twice, deaths to a bolt or splash), `--splash` (per regular Twilight Bloodbolt volley: whether she moved
 over the second before, each bolt's target with its group and the players its splash hit; the mean on

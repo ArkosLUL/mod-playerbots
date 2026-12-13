@@ -17,6 +17,7 @@
 #include "BloodQueenFear.h"
 #include "BloodQueenMindControl.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -76,6 +77,19 @@ bool NearGroupSpot(BqlState const& st, Position const& spot)
 bool GroundNodeUsable(BqlState const& st, uint8 id)
 {
     return id <= BQL_GROUND_NODES && NodeClear(st, id) && !NearGroupSpot(st, NodeSpot(id));
+}
+
+bool WalkOpen(BqlState const& st, Player* member, uint8 id)
+{
+    Position const from = member->GetPosition();
+    Position const& to = NodeSpot(id);
+    return std::none_of(st.shadows.begin(), st.shadows.end(),
+                        [&](Position const& shadow)
+                        {
+                            return shadow.GetExactDist2d(from) >= SHADOW_TRIGGER &&
+                                   shadow.GetExactDist2d(to) >= SHADOW_TRIGGER &&
+                                   EncounterHelpers::SegmentCrossesCircle(from, to, {shadow, SHADOW_TRIGGER});
+                        });
 }
 
 uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, ObjectGuid guid)
@@ -363,26 +377,33 @@ void AssignSlots(BqlState& st, Player* bot, std::vector<Player*> const& members,
     auto const place = [&](Player* member, auto&& keeps, auto&& takes)
     {
         uint8 const id = Held(st.slot, member);
-        if (GroundNodeUsable(st, id) && !used[id] && (frozen || keeps(NodeSpot(id))))
+        bool const holdable = GroundNodeUsable(st, id) && !used[id] && (frozen || keeps(NodeSpot(id)));
+        if (holdable && WalkOpen(st, member, id))
         {
             used[id] = true;
             return;
         }
 
         uint8 best = 0;
+        bool bestOpen = false;
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BQL_GROUND_NODES; ++node)
         {
             if (used[node] || !GroundNodeUsable(st, node) || !takes(NodeSpot(node)) || OthersTremorNode(st, node, member))
                 continue;
 
+            bool const open = WalkOpen(st, member, node);
             float const distance = member->GetExactDist2d(NodeSpot(node));
-            if (!best || distance < bestDistance)
+            if (!best || (open != bestOpen ? open : distance < bestDistance))
             {
                 best = node;
+                bestOpen = open;
                 bestDistance = distance;
             }
         }
+
+        if (holdable && !bestOpen)
+            best = id;
 
         if (best)
         {
@@ -561,7 +582,8 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
         { return !reach || NodeSpot(node).GetExactDist2d(*reach) <= range; };
 
         uint8 const id = Held(st.airslot, member);
-        if (NodeClear(st, id) && !used[id] && inReach(id, TREMOR_KEEP))
+        bool const holdable = NodeClear(st, id) && !used[id] && inReach(id, TREMOR_KEEP);
+        if (holdable && WalkOpen(st, member, id))
         {
             used[id] = true;
             continue;
@@ -569,6 +591,7 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
 
         uint8 best = 0;
         bool bestCovered = false;
+        bool bestOpen = false;
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BQL_NODE_COUNT; ++node)
         {
@@ -579,14 +602,19 @@ void AssignAirSlots(BqlState& st, std::vector<Player*> const& members)
             if (ground && !covered)
                 continue;
 
+            bool const open = WalkOpen(st, member, node);
             float const distance = member->GetExactDist2d(NodeSpot(node));
-            if (!best || (covered != bestCovered ? covered : distance < bestDistance))
+            if (!best || (covered != bestCovered ? covered : (open != bestOpen ? open : distance < bestDistance)))
             {
                 best = node;
                 bestCovered = covered;
+                bestOpen = open;
                 bestDistance = distance;
             }
         }
+
+        if (holdable && !(bestOpen && bestCovered))
+            best = id;
 
         if (best)
         {

@@ -137,6 +137,7 @@ bool IsBiteHeld(Player* member);
 TankRole RoleOf(BqlState const& st, Player* bot);
 BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
 Player* MainTank(BqlState const& st, Player* bot);
+Player* MirrorTank(BqlState const& st, Player* bot);
 void AddBqlDamage(uint32 instanceId, ObjectGuid player, uint32 damage);
 void TickBqlEncounter(PlayerbotAI* botAI);
 void ResetBqlEncounter(PlayerbotAI* botAI);

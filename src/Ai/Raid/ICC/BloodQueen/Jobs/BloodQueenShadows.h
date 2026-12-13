@@ -19,7 +19,7 @@ bool IsBqlShadowCarrier(PlayerbotAI* botAI);
 bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot);
 bool IsBqlInShadow(PlayerbotAI* botAI);
 bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot);
-Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held);
+Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held, bool* blocked = nullptr);
 }
 
 #endif
