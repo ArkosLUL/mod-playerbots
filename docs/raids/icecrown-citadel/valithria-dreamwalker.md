@@ -74,12 +74,15 @@ settles at 364.873. Two exceptions:
   dreamer within 40 yd and in sight, itself included, before her, skipping one another player's
   heal is casting on: a portal healer always; the raid healer ahead of its tank and raid triage
   while the dreamer left Dream State within 10 s, else once the raid holds. In Dream State, where
-  dreamers see only each other, this node runs above the flight: instants while flying, else it
-  stops the flight (off the global cooldown, at most once per 2 s) for a cast that ends before the
-  descent, and holds the flight while its heal on a low dreamer casts. By class: druid
-  Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch; priest Renew, Penance, Flash Heal,
-  Greater Heal; shaman Riptide, Lesser Healing Wave, Healing Wave; paladin Holy Shock, Holy Light,
-  Flash of Light; a heal over time renewed with 2 s left.
+  dreamers see only each other, this node runs above the flight. Until the healer's Emerald Vigor
+  outlasts Dream State by 33 s (the walk to its next portal plus that dream's first cloud), it heals
+  with instants only and keeps flying (`fly`); then it also stops the flight (off the global
+  cooldown, at most once per 2 s) for a cast that ends before the descent, and holds the flight
+  while that heal casts. In the descent (`descent`) it heals with instants until it reaches the
+  landing point, then with anything ending before Dream State does: a cast aloft holds it up past
+  the end, so it falls. By class: druid Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch;
+  priest Renew, Penance, Flash Heal, Greater Heal; shaman Riptide, Lesser Healing Wave, Healing
+  Wave; paladin Holy Shock, Holy Light, Flash of Light; a heal over time renewed with 2 s left.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; after a low dreamer, and unless, within 40 yd, someone is under 40% (portal healers)
   or a tank under 85% or anyone else under 65% (raid healers); inside 36 yd and in sight, else walk
@@ -130,8 +133,8 @@ settles at 364.873. Two exceptions:
   two north doors, one each side.
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the kill
   order (skeletons, suppressers, archmages, zombies, then abominations and worms as one rank), own
-  half first, then nearest her; adds within 50 yd of her, a melee damage dealer's own-half
-  suppressers within 80; the current pick kept while it shares the best pick's rank and half.
+  half first, then nearest her; adds within 50 yd of her, a damage dealer's own-half suppressers
+  within 80; the current pick kept while it shares the best pick's rank and half.
   Zombies are ranged only, and none at 1 health (bursting, past damage); damage dealers take an
   abomination only once a tank holds it.
 - **Tanks** (`vd.tank`): each abomination to a free bot tank of its half, else the nearest free one.
@@ -220,7 +223,10 @@ it flees 5 yd at most, against the dodges.
   and the dream flight, so gathering slows at high stacks. On `f12edcb70` a portal healer died first
   in all 30 25H pulls, 89 of 120 to Twisted Nightmares at a median 26 stacks (39 inside the dream),
   taking 52k from it against 27k healing in their last 10 s; in the dream the flight outranked every
-  heal.
+  heal. Stopping the flight for a cast waits for a cloud late enough to carry the stacks to the next
+  dream: stopping from the start (`852104884`) cut the dream's last cloud, and 25H stack lapses
+  rose from 3 to 23 of 30 pulls, 41 of 53 after a dream with 5 s or more of such heals, while casts
+  gave 14% of the healing inside the dream (HoTs and instants the rest).
 - **Amplify Magic and Crusader Aura** (the sheet): a mage keeps Amplify Magic on her; a paladin
   dreamer runs Crusader Aura, with Aura Mastery whenever ready (plan decision 115).
 - **Designs at 10** (two tanks, the first two healers, the first six damage dealers): none has a
@@ -230,10 +236,11 @@ it flees 5 yd at most, against the dodges.
 - **Suppressers slowed** (the video guide): Avenger's Shield, Chains of Ice, Concussive Shot and
   Frost Shock on their walk in, and a mage per half posted in their path for Frost Nova (decision
   116), its root not covered by their immunities; on `f1cd37a61` snares reached 19%/10% of them.
-- **Suppressers met on their walk in** (plan decision 144): a half's melee take their own half's
-  suppressers within 80 yd of her, the doors about 82 yd out, rather than 50; ranged keep 50, for
-  the zombies and archmages. At 50, on `f6aff54e5`, they met them a median 13-14 s after first
-  sight, 22 yd from her, and 92% channelled, at a median 82%/89% health (25N/25H).
+- **Suppressers met on their walk in** (plan decisions 144, 158): a half's damage dealers take their
+  own half's suppressers within 80 yd of her, the doors about 82 yd out, rather than 50. At 50, on
+  `f6aff54e5`, melee met them a median 13-14 s after first sight, 22 yd from her, and 92%
+  channelled, at a median 82%/89% health (25N/25H). Melee alone at 80 left them channelling on her
+  in 20 of 30 25H pulls on `852104884`, so ranged join them there.
 - **Nitro Boosts saved** (decision 114) for a zombie closing in: spent on every kite leg (20-23 a
   pull, mostly with the zombie 20-45 yd off), they were on cooldown for about 70% of zombie kills on
   `f1cd37a61`.
@@ -300,21 +307,22 @@ No baseline: every pull wiped on `6fb528b18`, `3a80eba9f`, `d98c29b4a` and `a032
 twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on `42a171ef9`, all
 clean, never on `6e62e1cd2`. With the video guide's tactics 25N killed 22 of 30 on `f1cd37a61`, 6
 of 10 clean in each design, 27 of 30 on `f094c7a60`, 28 of 30 on `f6aff54e5`, 27 of 30 on
-`f12edcb70` and 30 of 30 on `5d8570dba`, clean 10/9/10 in A/B/C, a median 6:19 and 2 deaths: 25N
-passes the 8-of-10 rule. 25H still wipes every pull: on `5d8570dba` a median 6:14 and 32 deaths, her
-peak a median 70/65/65% per design, at best 80%.
+`f12edcb70`, 30 of 30 on `5d8570dba` (clean 10/9/10 in A/B/C) and 26 of 30 on `852104884`, clean
+10/8/8, a median 6:21 and 2 deaths: 25N passes the 8-of-10 rule. 25H still wipes every pull: on
+`852104884` a median 6:41 and 32 deaths, her peak a median 75/70/70% per design, at best 80%.
 
-**`--guide` over the 60 pulls on `5d8570dba`** (passes of 30, 25N/25H): kill order, skeleton life,
-halves, own half, tank stand, abomination half, raid healer stand, reach and disc, stacks per dream,
-Amplify Magic, dream aura, dream mastery, pet beacon and hunters on zombies 30/30; nitro close 2 of
-2 tested/29; stacks kept 30/27; suppressers slowed 30/28; suppressers novaed 30/28; suppressers on
-her 26/12; dreamers alive (heroic only) 3 of 30.
+**`--guide` over the 60 pulls on `852104884`** (passes of 30, 25N/25H): kill order, halves, own
+half, tank stand, abomination half, raid healer stand and disc, Amplify Magic, dream aura, dream
+mastery and pet beacon 30/30; skeleton life 29/30; raid healer reach 29/30; hunters on zombies
+30/29; nitro close 6 of 6 tested/30; stacks per dream 30/15; stacks kept 29/7; suppressers slowed
+30/28; suppressers novaed 29/27; suppressers on her 25/10; dreamers alive (heroic only) 22 of 30.
 
-**Open** (a pull on `5d8570dba`, 25N/25H): zombie melee 0.3/9.3, abomination melee 0.1/8.9, worm
-melee 1.4/5.6, Gut Spray 0.1/1.9, heroic Twisted Nightmares 3.4; a portal healer dies first in 28 of
-30 25H pulls (median 3:19, the first tank 5:23), 97 to Twisted Nightmares, 62 inside the dream;
-suppressers reaching her at 25H; Frost Nova late on 19 of 255 heroic half-waves (the spray-cone walk
-loop); heroic stacks lost to Divine Shield or thin dreams.
+**Open** (a pull on `852104884`, 25N/25H): zombie melee 1.0/11.7, abomination melee 1.6/9.0, worm
+melee 1.6/5.0, Gut Spray 0.6/2.1, heroic Twisted Nightmares 0.7; at 25H the first portal-healer
+death a median 4:08, and of 56 before the first tank death, zombie melee 29, Twisted Nightmares 10,
+abomination melee 7, Gut Spray 6; suppressers reaching her at 25H; heroic stack lapses; Frost Nova
+late on 21 of 289 heroic half-waves (the spray-cone walk loop); a paladin dreamer back at low
+health re-beacons her before healing itself.
 
 ## What a trace answers
 
@@ -324,7 +332,7 @@ loop); heroic stacks lost to Divine Shield or thin dreams.
 | `vd.wave` | per bot healer | `pre` while pre-effects show their visual, `open` while a real portal stands, `none` |
 | `vd.healer` | traced map, healer → duty | `1` raid, `2` portal, `0` released |
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
-| `vd.lowheal` | per bot healer | `dream` or `out` and the low dreamer it heals first, `hold` while its heal on one casts in Dream State, `none` |
+| `vd.lowheal` | per bot healer | `dream` or `out` and the low dreamer it heals first; `fly` with instants only while its stacks need a later cloud, `descent` in the last 3.5 s; `hold` while its heal on one casts in Dream State; `none` |
 | `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `hover`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
 | `vd.cloud` | the bot that moves the shared cloud | `cloud` and the unit, `none` |
 | `vd.target` | per tank and damage dealer | `skull`, `owned`, the add kind, `none` |
@@ -364,6 +372,9 @@ and `--summary` adds the first four sections:
 - `--dream`: each Dream State window, `vd.dream` per bot and the `vd.cloud` counts;
 - `--vigor`: per Dream State window its bot's stacks in and out, the clouds reaching it (a stack
   gain inside the window or 1.5 s after), the first and the median gap, the time per flight rule;
+- `--lapses`: per stack lapse the guide counts, the stacks lost, in or out of Dream State and how
+  long after entering or leaving it, and of the dream before it, its last cloud after entry and its
+  time on `vd.lowheal` `dream` or `hold` (flight-stopping heals) and `fly`;
 - `--heal`: `vd.healer` per healer;
 - `--mana`: per healer its duty, its casts and their share on her (`cast` rows aimed at her, since
   no `heal` row reaches her), when and how long it sat under 5% mana, and the Innervates it took;
@@ -378,8 +389,9 @@ and `--summary` adds the first four sections:
   bystanders, and how many of those stood within 2.5 yd of it; deaths to it by role; spray dodges;
 - `--suppressers`: per minute, the mean suppressers alive and channelling Suppression on her, and how
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
-  suppresser's last sample stands in; how many a melee bot of their half targeted, a median how long
-  after their first sample and how far from her, and how many channelled on her, at what health;
+  suppresser's last sample stands in; how many a damage dealer of their half targeted, a median how
+  long after their first sample and how far from her, and how many channelled on her, at what
+  health;
 - `--lives`: per add kind, the median life of those gone before the end, read the same way; per
   player its melee killed, the killer's age, the share of its samples a bot targeted it, and whether
   an add ahead of it in the kill order stood within 50 yd of her (`ahead`);
@@ -398,7 +410,7 @@ and `--summary` adds the first four sections:
 - `--guide`: one line per guide tactic, its measured value and `PASS`, `FAIL` or `n/a` (untested)
   against the threshold in brackets: damage dealers' add samples on the first kind left in the kill
   order (75%+) and, with that rank on their half, on their own half (80%+), the adds within the
-  resolver's reach (50 yd of her, 80 for a melee bot's own-half suppressers); skeleton median life
+  resolver's reach (50 yd of her, 80 for the bot's own-half suppressers); skeleton median life
   (20 s or less); suppressers channelling on her, mean up to the first tank death, after which the
   adds cascade through the raid (0.5 or less); halves (tanks, melee and ranged each within 1); bot
   tanks' median yards from their stand while an abomination's target (8 or less) and abominations
