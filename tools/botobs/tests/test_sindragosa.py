@@ -530,6 +530,16 @@ class Stands(unittest.TestCase):
             "    unchained after stand  2, 0:01.400, 1\n"
             "    stand after unchained  1, 0:00.300, 0\n"))
 
+    def test_a_gate_hold_ends_at_the_next_move_of_any_walk(self):
+        stand, unchained = "icc sindragosa stand", "icc sindragosa unchained"
+        trace = load(boss_pull() + [
+            self.move(60000, MEND, stand, 1),
+            self.move(60100, MEND, unchained, 0),
+            self.move(60900, MEND, "icc sindragosa frost beacon", 1),
+            self.move(90000, MEND, unchained, 1),
+        ])
+        self.assertEqual(sg.gated_walks(trace), {(unchained, stand): [1, 800, 0]})
+
 
 class Cold(unittest.TestCase):
     def test_section(self):

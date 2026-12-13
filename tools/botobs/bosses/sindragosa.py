@@ -497,30 +497,23 @@ def show_tanks(trace: Trace) -> None:
 
 
 def gated_walks(trace: Trace) -> dict[tuple[str, str], list[int]]:
-    """Per (walk, the walk of hers whose move was in flight): how often the move gate refused it, the
-    time from its first refusal to its next move, and how many of those waits ran a second or more."""
     out: dict[tuple[str, str], list[int]] = {}
     last: dict[int, str] = {}
-    first: dict[tuple[int, str], tuple[int, str]] = {}
+    first: dict[int, dict[str, tuple[int, str]]] = {}
     for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
         guid, by = rec.get("g"), rec.get("by", "")
-        if not by.startswith(WALK_PREFIX):
-            if rec.get("ok"):
-                last[guid] = by
-            continue
         prior = last.get(guid, "")
-        if not rec.get("ok") and rec.get("r") == "wait":
-            if prior.startswith(WALK_PREFIX) and prior != by:
+        if not rec.get("ok"):
+            if (rec.get("r") == "wait" and by.startswith(WALK_PREFIX) and prior.startswith(WALK_PREFIX)
+                    and prior != by):
                 out.setdefault((by, prior), [0, 0, 0])[0] += 1
-                first.setdefault((guid, by), (rec["t"], prior))
+                first.setdefault(guid, {}).setdefault(by, (rec["t"], prior))
             continue
-        if rec.get("ok"):
-            if (guid, by) in first:
-                start, held_by = first.pop((guid, by))
-                row = out[(by, held_by)]
-                row[1] += rec["t"] - start
-                row[2] += rec["t"] - start >= GATE_LONG_MS
-            last[guid] = by
+        for held, (start, held_by) in first.pop(guid, {}).items():
+            row = out[(held, held_by)]
+            row[1] += rec["t"] - start
+            row[2] += rec["t"] - start >= GATE_LONG_MS
+        last[guid] = by
     return out
 
 
@@ -1585,7 +1578,6 @@ def span_value(spans: dict[int, list[tuple[str, int, int]]], guid: int, when: in
 
 
 def tank_drops(pos: Positions, tanks: set[int], windows: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """`(when, tank)` each time a tank's snapshot health falls under TANK_HEAL_PCT while she is live."""
     drops = []
     for guid in tanks:
         above = True

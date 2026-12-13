@@ -187,10 +187,11 @@ her melee 7.5, Cleave 4.6.
 - Move gate: `631_190` Ichwba's unchained walk to node 189 was refused
   (`ok 0`, `r wait`) for 4.3 s behind its own stand move, so it kept
   walking to S and splashed 6 stage walkers at 0:51.672. r8 cleared the gate
-  only when a walk's own spot moved. Window totals (refusals, time held,
-  holds of 1 s or more): 25H unchained after stand 209, 233 s, 56; stand
-  after unchained 208, 260 s, 69; 25N buffet hide after splash 247, 340 s,
-  40; stand after splash 231, 210 s; buffet hide after stand 149, 129 s.
+  only when a walk's own spot moved. Window totals (`--stands` gate lines:
+  refusals, time held, holds of 1 s or more): 25H unchained after stand
+  209, 199 s, 60; stand after unchained 208, 186 s, 70; 25N stand after
+  splash 231, 202 s, 47; buffet hide after splash 247, 189 s, 51; buffet
+  hide after stand 149, 119 s, 36.
 - Healer carriers out of reach (question 3): damage-dealer carriers take
   nodes 466, 441, 491, 505, 506, 516, 531 first.
 - Asphyxiation: no new bug; the limit is tomb wear (item 1).
@@ -198,8 +199,9 @@ her melee 7.5, Cleave 4.6.
 **Fix**
 
 - `SindragosaWalks.cpp` `FallingTank`, `UpdateWalks`: a healer bot on its
-  stand walk, not unchained-held or beaconed, with a live, untombed tank
-  under 50% within 38 yd and sight, stops (`SgBotState::tankHeal`, halted,
+  stand walk (not parked at its stand, which keeps its heal side), not
+  unchained-held or beaconed, with a live, untombed tank under 50% within
+  38 yd and sight, stops (`SgBotState::tankHeal`, halted,
   `sg.stand` `heal`); `SindragosaHeals.cpp` `GetSgHealTarget` returns that
   tank first.
 - `SindragosaUnchained.cpp` `AssignUnchained`: a carrier whose Instability

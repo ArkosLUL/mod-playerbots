@@ -768,10 +768,12 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     }
     else if (stand != StandKind::None && !standYields && !waits)
     {
-        if (live)
+        SetWalk(bs, bot, WalkKind::Stand, standSpot);
+        if (live && !bs.walkParked)
             bs.tankHeal = FallingTank(st, bs, bot);
 
-        SetWalk(bs, bot, bs.tankHeal ? WalkKind::None : WalkKind::Stand, standSpot);
+        if (bs.tankHeal)
+            SetWalk(bs, bot, WalkKind::None, Position());
     }
     else
         SetWalk(bs, bot, WalkKind::None, Position());

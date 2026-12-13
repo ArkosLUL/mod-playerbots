@@ -198,9 +198,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   the lowest of its side in reach and sight, tanks under `AlmostFullHealth`, the rest under
   `MediumHealth`, but a beaconed non-tank first and under `AlmostFullHealth`, so it lives through its
   Ice Tomb hit; with its throughput heals, above the generic medium heals and below the critical.
-  A healer bot neither unchained-held nor beaconed stops its stand walk while a tank in 38 yd and
-  sight is under 50% (`sg.stand` `heal`) and heals the lowest such tank, whatever its side; every
-  other walk still goes first.
+  A healer bot walking to its stand, neither unchained-held nor beaconed, stops while a tank in 38
+  yd and sight is under 50% (`sg.stand` `heal`) and heals the lowest such tank, whatever its side;
+  one already at its stand keeps its side, and every other walk still goes first.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 5 Buffet stacks
@@ -458,8 +458,8 @@ them at once from a carrier the move gate kept 4.3 s on its stand walk instead o
 3. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 19 of 28.
 4. 25H Backlash: 26 non-carrier hits in 13 of 30 pulls, 9 on the holder from carriers walking to
    their node with Instability, 5 of them picked before it landed. Her walks held by the move gate
-   behind another of hers: 25H unchained after stand and the reverse about 4 min a window each, 25N
-   buffet hide after splash 5.7 min.
+   behind another of hers: 25H unchained after stand and the reverse about 3 min a window each, 25N
+   stand and buffet hide after splash about 3 min each.
 5. Last-phase tombs left high (`tomb pace` 18 of 21), her Cold drift (16 of 60), Cold hits (8 of
    60).
 
