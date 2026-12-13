@@ -46,6 +46,10 @@ constexpr float BOUNDARY_ENTER = 3.0f;
 constexpr float BOUNDARY_LEAVE = 3.5f;
 constexpr float BOUNDARY_RING = 4.0f;
 constexpr int BOUNDARY_BEARINGS = 16;
+constexpr float CONE_ENTER_DEG = 60.0f;
+constexpr float CONE_LEAVE_DEG = 70.0f;
+constexpr float CONE_SLACK = 2.0f;
+constexpr float RING_INSET = 2.0f;
 constexpr float WINTER_RADIUS = 45.0f;
 constexpr uint32 WINTER_CAST_MS = 2500;
 constexpr float WINTER_TICK[] = {7900.0f, 10600.0f, 10600.0f, 15900.0f};
@@ -107,13 +111,58 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
     bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
 }
 
-Unit* BoundaryShambling(LkState const& st, Player* bot, Unit* pick)
+enum class Foul : uint8
 {
-    if (pick)
-        return pick->GetEntry() == NPC_LK_SHAMBLING_HORROR ? pick : nullptr;
+    None,
+    Cone,
+    Inside
+};
 
+Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg)
+{
+    Unit* victim = shambling->GetVictim();
+    if (!victim || victim == bot)
+        return Foul::None;
+
+    float const distance = shambling->GetExactDist2d(spot);
+    if (distance < inside)
+        return Foul::Inside;
+
+    if (distance >= bot->GetMeleeRange(shambling) + CONE_SLACK)
+        return Foul::None;
+
+    float const arc = coneDeg * static_cast<float>(M_PI) / 180.0f;
+    float const off =
+        Position::NormalizeOrientation(shambling->GetAbsoluteAngle(spot) - shambling->GetAbsoluteAngle(victim));
+    return off < arc || off > 2.0f * static_cast<float>(M_PI) - arc ? Foul::Cone : Foul::None;
+}
+
+Foul ShamblingFoul(LkState const& st, Player* bot, Position const& spot, float inside, float coneDeg,
+                   Unit** by = nullptr)
+{
+    Foul worst = Foul::None;
+    for (AddInfo const& add : st.adds)
+        if (Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr)
+        {
+            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg);
+            if (foul <= worst)
+                continue;
+
+            worst = foul;
+            if (by)
+                *by = unit;
+        }
+
+    return worst;
+}
+
+Unit* BoundaryCenter(LkState const& st, Player* bot, Unit* pick)
+{
     if (st.phase != IccLichKingPhaseId::One || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot))
         return nullptr;
+
+    if (pick)
+        return pick;
 
     Unit* nearest = nullptr;
     for (AddInfo const& add : st.adds)
@@ -126,47 +175,63 @@ Unit* BoundaryShambling(LkState const& st, Player* bot, Unit* pick)
 
 void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
 {
-    Unit* shambling = bs.stand == StandKind::None ? BoundaryShambling(st, bot, pick) : nullptr;
-    Unit* victim = shambling ? shambling->GetVictim() : nullptr;
-    if (!victim || victim == bot ||
-        bot->GetExactDist2d(shambling) >= (bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER))
+    Unit* center = bs.stand == StandKind::None ? BoundaryCenter(st, bot, pick) : nullptr;
+    Unit* victim = center ? center->GetVictim() : nullptr;
+    bool const shambling = center && center->GetEntry() == NPC_LK_SHAMBLING_HORROR;
+    float const inside = bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER;
+    float const cone = bs.boundary ? CONE_LEAVE_DEG : CONE_ENTER_DEG;
+    Position const from = bot->GetPosition();
+    Unit* fouler = nullptr;
+    Foul const foul = center && (!shambling || (victim && victim != bot))
+                          ? ShamblingFoul(st, bot, from, inside, cone, &fouler)
+                          : Foul::None;
+    if (foul == Foul::None)
     {
         bs.boundary = false;
+        bs.boundaryCone = false;
         bs.boundaryAdd.Clear();
         return;
     }
 
+    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone) != Foul::None;
+    float const ring = shambling ? BOUNDARY_RING : std::max(bot->GetMeleeRange(center) - RING_INSET, BOUNDARY_RING);
     FloorContext const ctx = FloorContextOf(bot);
-    Position const from = bot->GetPosition();
-    Position const at = shambling->GetPosition();
-    float const facing = at.GetAbsoluteAngle(victim);
+    Position const at = center->GetPosition();
+    float const facing = victim ? at.GetAbsoluteAngle(victim) : 0.0f;
     float const pi = static_cast<float>(M_PI);
     bool found = false;
+    bool clean = false;
     float best = 0.0f;
     for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
     {
         float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
         float const off = Position::NormalizeOrientation(angle - facing);
-        if (off < pi / 2.0f || off > 1.5f * pi)
+        if (victim && (off < pi / 2.0f || off > 1.5f * pi))
             continue;
 
-        Position const spot(at.GetPositionX() + BOUNDARY_RING * std::cos(angle),
-                            at.GetPositionY() + BOUNDARY_RING * std::sin(angle), FLOOR_Z);
+        Position const spot(at.GetPositionX() + ring * std::cos(angle), at.GetPositionY() + ring * std::sin(angle),
+                            FLOOR_Z);
         if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
             (!st.traps.empty() && (NearestTrap(st, spot) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, spot))))
             continue;
 
+        bool const spotClean = ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) == Foul::None;
+        if (!spotClean && !ownFoul)
+            continue;
+
         float const distance = from.GetExactDist2d(spot);
-        if (!found || distance < best)
+        if (!found || (spotClean && !clean) || (spotClean == clean && distance < best))
         {
             found = true;
+            clean = spotClean;
             best = distance;
             bs.boundarySpot = spot;
         }
     }
 
     bs.boundary = found;
-    bs.boundaryAdd = found ? shambling->GetGUID() : ObjectGuid::Empty;
+    bs.boundaryCone = found && foul == Foul::Cone;
+    bs.boundaryAdd = found && fouler ? fouler->GetGUID() : ObjectGuid::Empty;
 }
 
 void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)

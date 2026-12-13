@@ -267,7 +267,8 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
 
     NoteDerived(bot, "lk.plague", PlagueNote(bs));
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
-        NoteDerived(bot, "lk.boundary", bs.boundary ? Tag("step", bs.boundaryAdd) : std::string("none"));
+        NoteDerived(bot, "lk.boundary",
+                    bs.boundary ? Tag(bs.boundaryCone ? "cone" : "step", bs.boundaryAdd) : std::string("none"));
 
     uint8 const cls = bot->getClass();
     if (IsLkTankPlayer(bot) || cls == CLASS_DEATH_KNIGHT || cls == CLASS_PALADIN)
