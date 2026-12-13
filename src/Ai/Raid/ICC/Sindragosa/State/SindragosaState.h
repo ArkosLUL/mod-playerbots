@@ -149,7 +149,10 @@ struct SgState
     uint32 gripDueMs = 0;
     bool coldCasting = false;
     bool coldDone = false;
+    uint32 coldEndMs = 0;
     RaidObs::ObsValue<bool> gripStop{"sg.gripstop"};
+    uint32 landMs = 0;
+    uint8 landings = 0;
 
     ObjectGuid swapper;
     uint32 swapBreath = 0;
@@ -205,6 +208,8 @@ SgState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
+bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
+bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot);
 bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot);

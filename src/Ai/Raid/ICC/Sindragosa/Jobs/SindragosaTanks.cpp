@@ -37,12 +37,10 @@ constexpr uint32 DEFENSIVE_BUFFET_STACKS = 5;
 constexpr float HOLDER_LOW_PCT = 50.0f;
 constexpr float TANK_LOW_PCT = 40.0f;
 constexpr float TANK_LAST_RESORT_PCT = 25.0f;
-constexpr uint32 OPENING_MS = 10000;
 
-bool FacesOpening(SgState const& st, Player* tank, Creature* boss, uint32 now)
+bool FacesCold(SgState const& st, Player* tank, Creature* boss, uint32 now)
 {
-    return st.pullMs && getMSTimeDiff(st.pullMs, now) < OPENING_MS && st.phase == IccSindragosaPhaseId::Ground &&
-           (st.holder == tank->GetGUID() || boss->GetVictim() == tank);
+    return st.holder == tank->GetGUID() && ColdLanding(st, boss, now);
 }
 }
 
@@ -207,14 +205,14 @@ void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now)
                             ((st.phase == IccSindragosaPhaseId::Last &&
                               BuffetStacks(member, boss) >= DEFENSIVE_BUFFET_STACKS) ||
                              member->GetHealthPct() < HOLDER_LOW_PCT);
-        bool const opening = !low && !window && FacesOpening(st, member, boss, now);
-        if (!low && !window && !opening)
+        bool const cold = !low && !window && FacesCold(st, member, boss, now);
+        if (!low && !window && !cold)
             continue;
 
-        char const* const reason = low       ? "you are low"
-                                   : opening ? "her first swings are coming"
-                                             : "Frost Breath is coming";
-        if (uint32 const spellId = ReadyTankDefensiveSpell(member, opening, 0, 0))
+        char const* const reason = low    ? "you are low"
+                                   : cold ? "her swings resume after Blistering Cold"
+                                          : "Frost Breath is coming";
+        if (uint32 const spellId = ReadyTankDefensiveSpell(member, cold, 0, 0))
             CallHumanTankDefensive(sender, member, spellId, 0, reason, "sg.humancall");
     }
 }
@@ -241,7 +239,7 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
     }
 
     Player* held = victim->ToPlayer();
-    if (st->holder == bot->GetGUID() && !(held && IsTankPlayer(held)))
+    if (st->holder == bot->GetGUID() && !(held && IsTankPlayer(held) && !IsTombed(held)))
         return boss;
 
     return nullptr;
@@ -281,8 +279,8 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
                         ((st->phase == IccSindragosaPhaseId::Last &&
                           BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
                          bot->GetHealthPct() < HOLDER_LOW_PCT);
-    bool const opening = !low && !window && FacesOpening(*st, bot, boss, getMSTime());
-    if (!low && !window && !opening)
+    bool const cold = !low && !window && FacesCold(*st, bot, boss, getMSTime());
+    if (!low && !window && !cold)
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");
@@ -290,7 +288,7 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
     }
 
-    return NextTankDefensive(botAI, bot, noteKind, opening);
+    return NextTankDefensive(botAI, bot, noteKind, cold);
 }
 
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI)

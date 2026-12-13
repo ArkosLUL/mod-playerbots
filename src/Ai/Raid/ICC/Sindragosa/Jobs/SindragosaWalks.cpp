@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "SindragosaBeacons.h"
@@ -64,6 +65,10 @@ constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float COLD_CLEAR = 26.0f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 constexpr float TANK_HEAL_PCT = 50.0f;
+constexpr float COLD_HEAL_OUT = 34.0f;
+constexpr float COLD_HEAL_NEAR = 25.0f;
+constexpr float COLD_HEAL_FAR = 32.0f;
+constexpr float COLD_BREATH_KEEP_DEG = 45.0f;
 
 enum class StandKind : uint8
 {
@@ -157,24 +162,6 @@ Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
     return PolarSpot(anchor, polar);
 }
 
-bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep)
-{
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const length2 = dx * dx + dy * dy;
-    for (Position const& hazard : hazards)
-    {
-        float const hx = hazard.GetPositionX() - from.GetPositionX();
-        float const hy = hazard.GetPositionY() - from.GetPositionY();
-        float const along = length2 > 0.0f ? std::clamp((hx * dx + hy * dy) / length2, 0.0f, 1.0f) : 0.0f;
-        float const closest = std::hypot(hx - along * dx, hy - along * dy);
-        if (closest < std::min(keep, std::hypot(hx, hy) - 0.1f))
-            return false;
-    }
-
-    return true;
-}
-
 bool IsHolderOrSwapper(SgState const& st, Player* bot)
 {
     return st.holder == bot->GetGUID() || (st.swapper == bot->GetGUID() && !st.swapMissed);
@@ -209,10 +196,10 @@ ObjectGuid FallingTank(SgState const& st, SgBotState const& bs, Player* bot)
     return lowest ? lowest->GetGUID() : ObjectGuid::Empty;
 }
 
-bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node)
+bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node, bool waited)
 {
     return IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY) &&
-           NearestHazard(st.nonCarriers, bot->GetPosition()) > BACKLASH_KEEP &&
+           (waited || NearestHazard(st.nonCarriers, bot->GetPosition()) > BACKLASH_KEEP) &&
            !SegmentClear(st.nonCarriers, bot->GetPosition(), node, BACKLASH_KEEP);
 }
 
@@ -221,6 +208,46 @@ bool EscapeFouled(SgState const& st, std::vector<Position> const& hazards, Posit
     return NearestHazard(hazards, spot) < SPLASH_TRIGGER ||
            std::any_of(st.tombs.begin(), st.tombs.end(),
                        [&](TombInfo const& tomb) { return tomb.pos.GetExactDist2d(spot) < ESCAPE_TOMB_KEEP; });
+}
+
+bool HealsHolderInCold(SgState const& st, Player* bot)
+{
+    return st.holder != bot->GetGUID() &&
+           (IsHealer(bot) || bot->GetAuraOfRankedSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1, bot->GetGUID()));
+}
+
+Position HolderColdSpot(SgState const& st, Position const& her)
+{
+    auto const itr = st.bots.find(st.holder);
+    return itr != st.bots.end() && itr->second.cold ? itr->second.coldSpot : PolarSpot(her, COLD_HOLDER);
+}
+
+bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::vector<Position> const& hazards,
+                      Position& out)
+{
+    Position const holder = HolderColdSpot(st, her);
+    std::vector<Position> const backlash = IsHeroic(bot) ? BacklashHazards(st, bot) : std::vector<Position>();
+    bool found = false;
+    float best = 0.0f;
+    for (Position const& node : ProbedNodesWithin(her, COLD_HEAL_OUT))
+    {
+        float const dx = node.GetPositionX() - her.GetPositionX();
+        float const dy = node.GetPositionY() - her.GetPositionY();
+        float const deg = std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI);
+        float const toHolder = node.GetExactDist2d(holder);
+        float const distance = bot->GetExactDist2d(node);
+        if (node.GetExactDist2d(her) <= COLD_RANGE || toHolder < COLD_HEAL_NEAR || toHolder > COLD_HEAL_FAR ||
+            std::fabs(std::remainder(deg - STAND_HOLDER.deg, 360.0f)) < COLD_BREATH_KEEP_DEG ||
+            EscapeFouled(st, hazards, node) || NearestHazard(backlash, node) < BACKLASH_KEEP ||
+            (found && distance >= best))
+            continue;
+
+        out = node;
+        best = distance;
+        found = true;
+    }
+
+    return found;
 }
 
 void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
@@ -234,12 +261,14 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         return;
     }
 
-    bs.coldHold = !bs.cold && bot->GetExactDist2d(boss) > COLD_RANGE;
+    Position const her = boss->GetPosition();
+    bool const healsHolder = HealsHolderInCold(st, bot);
+    bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
+    bs.coldHold = !bs.cold && bot->GetExactDist2d(boss) > COLD_RANGE && nearHolder;
     if (bs.cold || bs.coldHold)
         return;
 
     bs.cold = true;
-    Position const her = boss->GetPosition();
     if (st.holder == bot->GetGUID())
     {
         bs.coldSpot = PolarSpot(her, COLD_HOLDER);
@@ -262,6 +291,12 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     std::vector<Position> const hazards = BeaconHazards(st, bot);
+    if (healsHolder && HolderSideEscape(st, bot, her, hazards, bs.coldSpot))
+    {
+        bs.coldNote = "heal range";
+        return;
+    }
+
     size_t best = 0;
     std::pair<bool, float> bestKey;
     for (size_t i = 0; i < sizeof(COLD_ESCAPES) / sizeof(COLD_ESCAPES[0]); ++i)
@@ -747,6 +782,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                              (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standSpot, BACKLASH_KEEP));
     bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
+    bool const waited = bs.unchainedWait;
     bs.unchainedWait = false;
     bs.tankHeal.Clear();
     if (bs.cold)
@@ -763,7 +799,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         SetWalk(bs, bot, WalkKind::BuffetHide, bs.buffetSpot);
     else if (unchainedWalk)
     {
-        bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot);
+        bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot, waited);
         SetWalk(bs, bot, bs.unchainedWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
     }
     else if (stand != StandKind::None && !standYields && !waits)

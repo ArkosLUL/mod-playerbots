@@ -27,7 +27,8 @@ What the generic views miss here:
   `0` off. The roles flip at each last-phase swap, and `sg.swap` is the free tank's steps through it,
   `missed` when she stayed on the holder a second past its taunt. `sg.breath` counts her breaths, the
   swap's clock. `sg.cover` is the external a healer owes a holder no swap relieves before a last-phase
-  breath, at 5 Mystic Buffet stacks or more.
+  breath, at 5 Mystic Buffet stacks or more, and the one it owes from 1.5 s before each ground
+  Blistering Cold lands to 4 s after, and for 8 s from her first landing.
 - **`sg.brake` is `1` while braked**, past 90% of the holder's threat until under 80%;
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
@@ -50,14 +51,17 @@ What the generic views miss here:
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
   the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
   the holder stands still for her to chase it, `heal` while a healer stops its walk for a tank under
-  50% in its 38 yd), `sg.cold`, `sg.unchained` (`spot N`, N a node of the
+  50% in its 38 yd), `sg.cold` (`tout` the holder's step out, `escape N` one of the three far
+  escapes, `heal range` a healer's or frost aura paladin's grid node in reach of the holder, `unchained N`
+  a carrier's own node), `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
   near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
   drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
   with its rule, and this reader counts rules.
   `sg.target` and `sg.drake.target` lead with the resolver's rule, `none` counted as a rule; a tomb
   pick carries the tomb's guid counter, a drake pick the drake's name.
-- **`sg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window
+- **`sg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: a last-phase
+  breath, the tank low, or the holder from 1.5 s before a ground Blistering Cold lands to 4 s after
   (`sg.drake.defensive` on the drakes). `sg.humancall` and `sg.drake.humancall` are calls to a human
   tank.
 - **Blistering Cold has no hazard circle**: her cast row times it and its `dmg` rows say whom it hit.
@@ -162,8 +166,10 @@ HEROIC = (2, 3)
 OPENING_TANK_MS = 3000
 FLY_IN_SPELLS = frozenset({"Renew", "Rejuvenation", "Riptide", "Lifebloom", "Power Word: Shield", "Sacred Shield"})
 FLY_IN_TICK_MS = 3500
-OPENING_HITS_MS = 10000
-OPENING_BUTTON_LATE_MS = 1500
+COLD_LEAD_MS = 1500
+COLD_AFTER_MS = 4000
+FIRST_LANDING_MS = 8000
+FROST_RESISTANCE_AURA = "Frost Resistance Aura"
 BOMB_MARKERS = 4
 SNAP_SLACK_MS = 500
 MELEE_NEAR = 25.0
@@ -1028,8 +1034,7 @@ def guide_cold_step(trace: Trace) -> GuideLine:
     pos = Positions(trace, set(tanks) | {boss})
     gaps = []
     for row in rows:
-        holder = next((guid for guid, spans in tanks.items()
-                       if any(value == "1" and start <= row["land"] < stop for value, start, stop in spans)), None)
+        holder = holder_at(tanks, row["land"])
         me = pos.at(holder, row["land"]) if holder is not None else None
         her = pos.at(boss, row["land"])
         if me and her:
@@ -1201,21 +1206,134 @@ def guide_fly_in(trace: Trace) -> GuideLine:
                      rule)
 
 
-def guide_opening_button(trace: Trace) -> GuideLine:
-    rule = (f"each bot tank she hits in the first {OPENING_HITS_MS // 1000} s casts a tank button from the pull to "
-            f"{OPENING_BUTTON_LATE_MS / 1000:g} s after her first hit on it")
-    boss = boss_guid(trace)
-    tanks = bots(trace, ("tank",))
-    first: dict[int, int] = {}
-    for rec in trace.of("dmg"):
-        if rec.get("s") == boss and not rec.get("sp") and rec.get("d") in tanks and 0 <= rec["t"] <= OPENING_HITS_MS:
-            first.setdefault(rec["d"], rec["t"])
-    if boss is None or not first:
-        return GuideLine("opening button", f"no tank hit in the first {OPENING_HITS_MS // 1000} s", NONE, rule)
+def holder_at(tanks: dict[int, list[tuple[str, int, int]]], when: int) -> int | None:
+    return next((guid for guid, spans in tanks.items()
+                 if any(value == "1" and start <= when < stop for value, start, stop in spans)), None)
+
+
+def held_at(windows: list[tuple[int, int, int]], guid, when: int) -> bool:
+    return any(who == guid and start <= when < stop for who, start, stop in windows)
+
+
+def spell_ids(trace: Trace, names) -> set[int]:
+    return {spell for spell, name in trace.spells.items() if name in names}
+
+
+def ground_colds(trace: Trace) -> list[int]:
+    ground = phase_windows(trace, "ground")
+    return [row["land"] for row in cold_rows(trace) if inside(ground, row["land"])]
+
+
+def first_landing(trace: Trace) -> int | None:
+    steps = icc.phase_steps(trace)
+    return next((start for (before, _, _), (phase, start, _) in zip(steps, steps[1:])
+                 if before == "air" and phase == "ground"), None)
+
+
+def guide_cold_button(trace: Trace) -> GuideLine:
+    rule = (f"the bot holder casts a tank button from {COLD_LEAD_MS / 1000:g} s before each ground Blistering Cold "
+            f"lands to {COLD_AFTER_MS / 1000:g} s after; cooldowns not excused")
+    tanks = spans_of(trace, "sg.tank")
+    lands = [(land, holder_at(tanks, land)) for land in ground_colds(trace)]
+    lands = [(land, holder) for land, holder in lands if holder is not None and holder not in trace.humans]
+    if not lands:
+        return GuideLine("cold button", "no ground Blistering Cold on a bot holder", NONE, rule)
     casts = casts_named(trace, TANK_BUTTONS)
-    met = sum(1 for guid, at in first.items()
-              if any(who == guid and 0 <= when <= at + OPENING_BUTTON_LATE_MS for when, who, _ in casts))
-    return GuideLine("opening button", f"{met} of {len(first)} tank(s)", verdict(met == len(first)), rule)
+    met = sum(1 for land, holder in lands
+              if any(who == holder and land - COLD_LEAD_MS - SNAP_SLACK_MS <= when <= land + COLD_AFTER_MS
+                     for when, who, _ in casts))
+    return GuideLine("cold button", f"{met} of {len(lands)}", verdict(met == len(lands)), rule)
+
+
+def guide_cold_healers(trace: Trace) -> GuideLine:
+    rule = (f"every living healer bot carrying no Unchained Magic stands within {TANK_HEAL_REACH:g} yd of the holder "
+            f"as each Blistering Cold lands")
+    tanks = spans_of(trace, "sg.tank")
+    healers = bots(trace, ("heal",))
+    rows = cold_rows(trace)
+    if not rows or not healers:
+        return GuideLine("cold healers", "no Blistering Cold or no healer bot", NONE, rule)
+    pos = Positions(trace, healers | set(tanks))
+    busy = aura_windows(trace, (UNCHAINED_MAGIC, ICE_TOMB))
+    near = graded = 0
+    for row in rows:
+        holder = holder_at(tanks, row["land"])
+        me = pos.at(holder, row["land"]) if holder is not None else None
+        if not me:
+            continue
+        for guid in healers:
+            spot = pos.at(guid, row["land"])
+            if not spot or spot[4] <= 0 or held_at(busy, guid, row["land"]):
+                continue
+            graded += 1
+            near += apart(spot, me) <= TANK_HEAL_REACH
+    if not graded:
+        return GuideLine("cold healers", "no healer sample at a landing", NONE, rule)
+    return GuideLine("cold healers", f"{near} of {graded} over {len(rows)} cast(s)", verdict(near == graded), rule)
+
+
+def guide_cold_aura(trace: Trace) -> GuideLine:
+    rule = "the holder carries a Frost Resistance Aura as each Blistering Cold lands, once a bot raised one"
+    windows = aura_windows(trace, spell_ids(trace, (FROST_RESISTANCE_AURA,)))
+    if not windows:
+        return GuideLine("cold aura", "no Frost Resistance Aura", NONE, rule)
+    tanks = spans_of(trace, "sg.tank")
+    lands = [(row["land"], holder_at(tanks, row["land"])) for row in cold_rows(trace)]
+    lands = [(land, holder) for land, holder in lands if holder is not None]
+    if not lands:
+        return GuideLine("cold aura", "no Blistering Cold on a holder", NONE, rule)
+    held = sum(1 for land, holder in lands if held_at(windows, holder, land))
+    return GuideLine("cold aura", f"{held} of {len(lands)}", verdict(held == len(lands)), rule)
+
+
+def guide_cold_cover(trace: Trace) -> GuideLine:
+    rule = (f"Pain Suppression, Guardian Spirit or Hand of Sacrifice goes on the holder from {COLD_LEAD_MS / 1000:g} s "
+            f"before each ground Blistering Cold lands to {COLD_AFTER_MS / 1000:g} s after, and within "
+            f"{FIRST_LANDING_MS // 1000} s of her first landing; cooldowns not excused")
+    windows = [(land, land - COLD_LEAD_MS - SNAP_SLACK_MS, land + COLD_AFTER_MS) for land in ground_colds(trace)]
+    landing = first_landing(trace)
+    if landing is not None:
+        windows.append((landing, landing, landing + FIRST_LANDING_MS))
+    tanks = spans_of(trace, "sg.tank")
+    windows = [(holder_at(tanks, at), low, high) for at, low, high in sorted(windows)]
+    windows = [window for window in windows if window[0] is not None]
+    if not windows:
+        return GuideLine("cold cover", "no ground Blistering Cold and no landing", NONE, rule)
+    casts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in EXTERNALS]
+    met = sum(1 for holder, low, high in windows if any(target == holder and low <= when <= high
+                                                        for when, target in casts))
+    return GuideLine("cold cover", f"{met} of {len(windows)} window(s)", verdict(met == len(windows)), rule)
+
+
+def guide_grip_hots(trace: Trace) -> GuideLine:
+    rule = (f"the holder carries a HoT or shield ({', '.join(sorted(FLY_IN_SPELLS))}) as each Icy Grip before the last "
+            f"phase lands")
+    boss = boss_guid(trace)
+    start = last_start(trace)
+    stop = start if start is not None else EVER[1]
+    tanks = spans_of(trace, "sg.tank")
+    grips = [(rec["t"], holder_at(tanks, rec["t"])) for rec in casts_of(trace, (ICY_GRIP,))
+             if rec.get("s") == boss and rec["t"] < stop]
+    grips = [(grip, holder) for grip, holder in grips if holder is not None]
+    if not grips:
+        return GuideLine("grip hots", "no Icy Grip on a holder", NONE, rule)
+    windows = aura_windows(trace, spell_ids(trace, FLY_IN_SPELLS))
+    loaded = sum(1 for grip, holder in grips if held_at(windows, holder, grip))
+    return GuideLine("grip hots", f"{loaded} of {len(grips)} grip(s)", verdict(loaded == len(grips)), rule)
+
+
+def guide_tomb_victim(trace: Trace) -> GuideLine:
+    rule = "her melee lands on no tombed player while an untombed tank bot lives"
+    boss = boss_guid(trace)
+    tombs = aura_windows(trace, (ICE_TOMB,))
+    if boss is None or not tombs:
+        return GuideLine("tomb victim", "no tomb", NONE, rule)
+    tanks = bots(trace, ("tank",))
+    swings = [rec["t"] for rec in trace.of("dmg")
+              if rec.get("s") == boss and not rec.get("sp") and held_at(tombs, rec.get("d"), rec["t"])]
+    wrong = sum(1 for when in swings
+                if any(not held_at(tombs, guid, when) and not dead_at(trace, guid, when) for guid in tanks))
+    return GuideLine("tomb victim", f"{wrong} swing(s)", verdict(not wrong), rule)
 
 
 def guide_unchained_grip(trace: Trace) -> GuideLine:
@@ -1589,9 +1707,10 @@ def tank_drops(pos: Positions, tanks: set[int], windows: list[tuple[int, int]]) 
 
 
 def guide_tank_heal(trace: Trace) -> GuideLine:
-    rule = (f"a healer bot walking to its stand within {TANK_HEAL_REACH:g} yd of a tank as it drops under "
-            f"{TANK_HEAL_PCT:g}% stops to heal it (sg.stand heal) within {TANK_HEAL_STOP_MS / 1000:g} s, or the tank "
-            f"is back over {TANK_HEAL_PCT:g}% first; unchained-held and beaconed healers not graded")
+    rule = (f"a healer bot walking to its stand within {TANK_HEAL_REACH:g} yd of an untombed tank as it drops under "
+            f"{TANK_HEAL_PCT:g}% stops to heal it (sg.stand heal, or under {WALK_MIN_YD:g} yd moved) within "
+            f"{TANK_HEAL_STOP_MS / 1000:g} s, or the tank is back over {TANK_HEAL_PCT:g}% first; unchained-held and "
+            f"beaconed healers not graded")
     tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
     healers = bots(trace, ("heal",))
     if not tanks or not healers:
@@ -1600,7 +1719,9 @@ def guide_tank_heal(trace: Trace) -> GuideLine:
     stands = spans_of(trace, "sg.stand")
     unchained = spans_of(trace, "sg.unchained")
     beacons = spans_of(trace, "sg.beacon")
-    drops = tank_drops(pos, tanks, phase_windows(trace, "ground", "air", "last"))
+    tombs = aura_windows(trace, (ICE_TOMB,))
+    drops = [(when, tank) for when, tank in tank_drops(pos, tanks, phase_windows(trace, "ground", "air", "last"))
+             if not held_at(tombs, tank, when)]
     graded = stopped = 0
     for when, tank in drops:
         me = pos.at(tank, when)
@@ -1613,8 +1734,10 @@ def guide_tank_heal(trace: Trace) -> GuideLine:
                     or not off(span_value(beacons, guid, when))):
                 continue
             graded += 1
-            stopped += back or any(value == "heal" and when <= start <= when + TANK_HEAL_STOP_MS
-                                   for value, start, _ in stands.get(guid, []))
+            after = pos.at(guid, when + TANK_HEAL_STOP_MS)
+            still = after[0] > row[0] and apart(after, row) < WALK_MIN_YD
+            stopped += back or still or any(value == "heal" and when <= start <= when + TANK_HEAL_STOP_MS
+                                            for value, start, _ in stands.get(guid, []))
     if not graded:
         return GuideLine("tank heal", f"no walking healer bot in reach over {len(drops)} drop(s)", NONE, rule)
     return GuideLine("tank heal", f"{stopped} of {graded} walking healer(s) over {len(drops)} drop(s)",
@@ -1646,13 +1769,14 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_opening_button, guide_flank, guide_cold_step,
-         guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset, guide_chilled_last,
-         guide_unchained_ground, guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers,
-         guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
-         guide_spare_tombs, guide_rear_tombs, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
-         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
-         guide_tank_heal, guide_nitro, guide_spare_mastery)
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_cold_step, guide_cold_drift,
+         guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura, guide_cold_cover, guide_grip_hots,
+         guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_unchained_ground, guide_unchained_last,
+         guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
+         guide_cooldowns, guide_tomb_pace, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
+         guide_healer_hide, guide_buffet_peak, guide_swap_stacks, guide_breath_buttons, guide_last_beacons,
+         guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split, guide_tank_heal, guide_nitro,
+         guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

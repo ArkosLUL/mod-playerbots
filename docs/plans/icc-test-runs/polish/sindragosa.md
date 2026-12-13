@@ -27,11 +27,11 @@ her holder on the drag spot and stops at x 4426-4431 within about 1 s; the
 x 4426 tomb column and the H tomb then lie in her back half, the x 4439
 column 45-59° off her facing, its middle tomb on her breath line. Blistering
 Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
-everyone onto her, then a 5 s cast, 25 yd. What kills raids: a tank lost to
-her melee (25H at the opening or after the first Cold), then Frost Aura,
-Frost Breath and Cleave on the raid; Asphyxiation in air tombs still standing
-after touchdown; Frost Aura on Mystic Buffet stacks in the last phase; 25H
-Backlash.
+everyone onto her, then a 5 s cast, 25 yd. What kills raids: the holder at
+the first landing (1:25-1:50) or a Cold, then Frost Aura, Frost Breath and
+Cleave on the raid; Asphyxiation in air tombs still standing after
+touchdown; Frost Aura on Mystic Buffet stacks in the last phase; 25H
+Backlash. 25H runs under the 30% zone buff (decision 205) from 72e8bfe59.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -44,65 +44,65 @@ facing north; drag spot (4446.75) while she lies over 2 yd south of H and for
 every tank after the air release. Stands polar from her latched spot (latched
 while she stands still, 2 yd drift; round L through the fly-in): T 0°/18,
 M 257°/17, S 270°/30, Tout 0°/27, escapes 270°/30, 250°/30, 230°/31,
-A 310°/31, B 235°/31. Air: stage (4453.0, 2484.57), tomb columns x 4426 and
-4439 at y 2471.57, 2484.57, 2497.57 (10-man (4432.5, 2478.07),
-(4432.5, 2491.07)).
+A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
+(29.5-34 yd off her, 25-32 off Tout, 45° off her breath line: nodes 456 and
+466 at H, 431 and 441 at L, none 18 yd north of H). Air: stage (4453.0,
+2484.57), tomb columns x 4426 and 4439 at y 2471.57, 2484.57, 2497.57
+(10-man (4432.5, 2478.07), (4432.5, 2491.07)).
 
-**Status on eb505e4c1** (30 pulls per difficulty, one per pool; 0 clean),
-closest and median:
+**Status on 72e8bfe59** (30 pulls per difficulty, one per pool; 0 clean;
+25H not like-for-like with earlier builds), closest and median:
 
-- A: 25N 23%, 26%; 25H 73%, 82%.
-- B: 25N 26%, 29%; 25H 81%, 86%.
-- C: 25N 19%, 28%; 25H 77%, 81%.
+- A: 25N 25%, 32%; 25H 24%, 40%.
+- B: 25N 24%, 27%; 25H 26%, 59%.
+- C: 25N 21%, 31%; 25H 30%, 45%.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls):
 
-1. `asphyxiation` 59/60: at touchdown 25N 3.6 prisoners still tombed a
-   landing (25H 3.4); 25N 5.5 Asphyxiation deaths a pull (25H 2.9). Held
-   tombs end the hold at a median 39% (25N), spares at about 51%: raid damage
-   on tombs (about 90k/s), not the break order, is the limit.
-2. `spare tombs` 41/60 (25N A9 B8 C8, 25H A7 B5 C4).
-3. `melee flank` 28/60 (25H A8 B10 C9, 25N A1): after a holder dies. New
-   `tank heal` fails 25H 29/30, 25N 23/27: healers walk to S while the
-   holder drops (r9); 25H healer carriers sit a median 62 yd off the holder
-   (question 3).
-4. 25N `buffet peak` 19/28, `tomb pace` 18/21.
-5. `cold drift` 16/60; `backlash` 13/30 (25H A4 B5 C4): 26 non-carrier hits,
-   8 at a node, 7 walking to a re-picked node, 6 in the air, 6 on stage
-   walkers; 9 on the holder (r9).
-6. `last covers` 10/25, `cold hits` 8/60, `cold step`, 25N `healer hide`
-   5/26, `swap stacks` and `chilled last` 5/28, `cover deals` and `opening
-   button` 4, `air covers`, `far side` and `heroism` 3, `rear tombs` 2/51
-   (25H), `air damage`, `spare mastery`, `first swing`, `chilled ground` 1.
-   Not looked at: the Cold lines, `tomb pace`, `last covers`.
+1. `asphyxiation` 60/60, `spare tombs` 50/60 (25N A9 B10 C8, 25H A6 B7
+   C10): raid damage on tombs (about 90k/s), not the break order, is the
+   limit.
+2. The holder at the Cold and the first landing (r10 lines, baseline on
+   72e8bfe59): `cold healers` 60/60 (38 of 562 healers in 38 yd), `cold
+   aura` 60/60 (62 of 246 Colds), `cold cover` 60/60 (4 of 281 windows),
+   `cold button` 59/60, `grip hots` 28/60, `tomb victim` 15/60 (29 swings).
+   25H holders died at 1:25-1:50 in 8 pulls (healer carriers 51-74 yd
+   off, a tombed holder still her victim, two 39-40k swings unbuttoned).
+3. 25N `buffet peak` 22/33, `tomb pace` 13/15, `last covers` 15/28.
+4. `backlash` 14/30 (25H A5 B5 C4): 81 non-carrier hits, about 70 from
+   re-picked walks (r10); 25H Frost Bomb 39 deaths, 32 on healer carriers.
+5. `tank heal` 22/56 on the r10 reader (279/300 25H, 171/187 25N healers);
+   `cold hits` 12/60, `melee flank` 10/60 (25H 8), `air covers` 9, `cold
+   drift` 9, `healer hide`, `heroism` and `swap stacks` 6, `cover deals` and
+   `far side` 5, `cold step` 4, `rear tombs` 3, `chilled last` 2, `first
+   swing` 1.
 
-**Fixes in place** (verdicts on eb505e4c1)
+**Fixes in place** (verdicts on 72e8bfe59)
 
-- r1 far side (120) 57/60; air tombs (117), heal split (85), Nitro (114),
-  spare AM (118) pass; Instability hold (83, 84) `unchained hold` passes.
-- r2 holder (wait, T 18, latch while still, drag spot): 25N `melee flank`
-  29/30; pets off a floored held tomb hold; reader lines: `air damage`
-  passes.
+- r1 far side (120); air tombs (117), heal split (85), Nitro (114), spare AM
+  (118) pass; Instability hold (83, 84) `unchained hold` passes.
+- r2 holder (wait, T 18, latch while still, drag spot); pets off a floored
+  held tomb hold; reader lines: `air damage` passes.
 - r3 tank stance from her fly-in: `opening` passes; heroic grip stop (141)
   and its cast cut: `unchained grip` passes; last-phase cast cut with the r4
   reader grace: `unchained last` passes.
 - r4 bomb hide spread (142) spreads; hide spots raycast from the tomb; heroic
   crowded cast cut holds.
 - r5 heroic carriers keep their node into the air while unstable (149);
-  held-tomb wear line (floor plus 25 points); heal split beacon-first fails
-  its aim.
-- r6 spare air tombs from the 3rd blast (171): 2-3 kept, spares fired on;
-  fly-in HoTs and shields (172) pass; opening tank buttons (172) 56/60.
+  held-tomb wear line (floor plus 25 points).
+- r6 spare air tombs from the 3rd blast (171); fly-in HoTs and shields (172)
+  pass.
 - r7 DPS bots get no target through the ICC opener: `first swing` 59/60;
-  heroic stage walk waits clear of Instability. Pass.
-- r8 melee DPS break air tombs in her back half after touchdown (196):
-  `rear tombs` 49/51, 25N prisoners past 12 ticks 31% to 24%. A carrier
-  holding Instability takes the nearest node and waits while its walk would
-  splash: 25H non-carrier hits 102 to 26. On aim.
-- r9 healers stop their stand walk for a tank under 50% in reach (197); a
-  carrier whose Instability lands after its pick re-picks; a waiting
-  carrier holds its casts; a walk taking over from another of hers goes out
-  at once. Not yet judged.
+  heroic stage walk waits clear of Instability.
+- r8 melee DPS break air tombs in her back half after touchdown (196): `rear
+  tombs` fails 3 of 60.
+- r9 healers stop their stand walk for a falling tank (197): on aim, about
+  92% stop; a carrier unstable after its pick re-picks and a waiting one holds
+  casts: re-picks then splashed (r10 fix); walks take over at once: the gate
+  lines are empty.
+- r10 decisions 219 and 209, the re-pick and wait fix, the tombed-holder
+  taunt; the opening tank button (172) gave way to the Cold button. Not yet
+  judged.
 
 **Ideas rejected**
 
@@ -117,113 +117,112 @@ closest and median:
   reads the same health, so all pile onto one tomb.
 - Back to one hide tomb per bomb: against 142, and on f12edcb70 it left the
   last tomb untouched; the raid needs more damage on tombs, not less spread.
+- A Frost Resistance Totem by the holder (r10): party-only, and no shaman bot
+  dropped one in 60 pulls; the aura paladin's Cold run moves instead.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
 Instability hold (83); healer carriers stop in the last phase (84); healer
 split (85); Nitro budget (114); air tombs (117); spare Aura Mastery (118);
-damage-dealer carriers on the free node nearest the raid (119); far side
-(120, 124: kept, judged on air damage); every mechanic in every pull (131);
-heroic grip stop (141); bomb hides over every held tomb (142); a heroic
-carrier keeps its ground node into the air until Instability drops (149);
-two or three held tombs kept for the 4th bomb, the rest broken (171); HoTs
-and shields on both tanks through her fly-in and a tank button on her first
-hits (172); the stuck rule waived for `backlash` until it passes (187) and
+damage-dealer carriers on the free node nearest the raid (119, narrowed by
+219: healer carriers pick first); far side (120, 124: kept, judged on air
+damage); every mechanic in every pull (131); heroic grip stop (141); bomb
+hides over every held tomb (142); a heroic carrier keeps its ground node into
+the air until Instability drops (149); two or three held tombs kept for the
+4th bomb, the rest broken (171); HoTs and shields on both tanks through her
+fly-in (172); the stuck rule waived for `backlash` until it passes (187) and
 for `asphyxiation` while each round's fix holds for its own cause (188);
-melee DPS keep breaking air tombs after she lands until every prisoner is
-out, skipping her front half, the tanks on her (196); a healer in heal reach
-of a tank under 50% stops its stand walk and heals until the tank is back
-over 50%, Cold runs, splash dodges and hides first (197, built r9).
-Done call: not done; baseline f6aff54e5, eb505e4c1 0 clean of 60.
+melee DPS keep breaking air tombs after she lands (196); a healer in heal
+reach of a tank under 50% stops its stand walk (197); the holder survives the
+first Cold: heal-range Cold runs, HoTs before the grip, externals through the
+Cold and the first landing, its button saved for the Cold (209, built r10);
+five healers at 25H for now (220, over 210); healer carriers heal to 5 stacks
+once 209 is measured (211, waiting). Done call: not done; baseline
+f6aff54e5, 72e8bfe59 0 clean of 60.
 
-**Open questions**
+**Open questions:** none.
 
-3. On 25H, healer bots that carry Unchained Magic stand too far from the
-   tank to heal it. Damage-dealer carriers choose their grid node first and
-   take the free nodes nearest the raid (decision 119), 25-32 yd from T. The
-   healer carriers choose after them and get nodes 55-87 yd away. Over the
-   window a healer carrier stood a median 62 yd from the holder, and more
-   than 40 yd (out of heal reach) in 77% of samples. Should healer carriers
-   choose their nodes before damage-dealer carriers, so they get the nodes
-   nearest the tanks? The cost: damage dealers then stand farther out and
-   may lose some damage on her for the Unchained window. Recommend yes: on
-   25H a dead holder loses the pull, and 25H `melee flank` fails 27 of 30
-   after a holder dies.
+## Round 10 (build 72e8bfe59, first window)
 
-Answered: question 2 plan decision 197 (yes), built r9; question 3 plan
-decision 219 (yes); decision 210's seven healers deferred by decision 220.
+**Read:** `w154-sindragosa-25n-job7.md`, `w154-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition; `--unchained --stands
+--cold` per pull; every tank death in the first 60 s and every holder death
+at 1:25-1:50 with the healers' distance and casts; each 25H Backlash with its
+carrier's pick and walk; her melee on tombed players; Frost Resistance Aura
+windows on the holder against each Cold; the grid picks simulated with
+healers first; the probed nodes in heal range of Tout (all scratch). The new
+r10 reader lines run over all 60 for their baseline.
 
-## Round 9 (build eb505e4c1, first window)
+**Deaths** (25N / 25H): Frost Aura 342/300, Asphyxiation 179/178, her melee
+161/190; 25H Frost Breath 93, Cleave 70, Frost Bomb 39 (17 on eb505e4c1),
+Backlash 9. A pull: 25N Frost Aura 11.4, Asphyxiation 6.0, her melee 5.4;
+25H Frost Aura 10.0, her melee 6.3, Asphyxiation 5.9.
 
-**Read:** `w153-sindragosa-25n-job7.md`, `w153-sindragosa-25h-job8.md`;
-`--guide --air --unchained --tanks --stands` on all 60 traces, tallied per
-composition; per landing the prisoners and their ticks against ab30657c7;
-each 25H Backlash with its carrier's pick, Instability aura and moves; the
-25H openings: the holder's hits, the healers' distance and actions; every
-`move` refused by the gate behind another of her walks (scratch); healer
-carriers' distance to the holder.
-
-**Deaths** (25N / 25H): Frost Aura 374/305, her melee 158/224, Asphyxiation
-165/86, Cleave 81/137, Frost Breath 78/101, Chilled 52/38, Ice Tomb 34/11;
-25H Frost Bomb 17, Backlash 13; 25N Tail Smash 8, Blistering Cold 6. A pull:
-25N Frost Aura 12.5, Asphyxiation 5.5, her melee 5.3; 25H Frost Aura 10.2,
-her melee 7.5, Cleave 4.6.
-
-**Picked:** decision 197 (the 25H opening); 25H Backlash on the holder
-(decision 187); her walks held by the move gate.
+**Picked:** decisions 219 and 209 (the holder); 25H Backlash from re-picked
+walks (187); her melee on a tombed holder (a bug); the user's polish: a
+frost aura by the holder, the tank deaths at 0:03-0:25.
 
 **Causes**
 
-- 25H opening: `631_176` Ichyaa took 29k, 35k and 33k at 0:00.1, 1.6 and
-  3.4 and died at 0:03.388; under 50% from 0:01.7 while all five healers,
-  24-25 yd off, ran `icc sindragosa stand` until 3.2 s. The new `tank heal`
-  line fails 29 of 30 25H pulls.
-- Backlash on the holder, 9 hits. In 5 pulls Instability landed 57-274 ms
-  after the carrier's role pick (`631_218` Icibab 57 ms, node 466;
-  `631_196` 116 ms, 441; `631_209` 274 ms, 395, 3 hits; `631_199` 211 ms,
-  491; `631_176` 235 ms, 466): `AssignUnchained` re-picked only on a fouled
-  node, so it kept its role node 25-32 yd from T and walked past the holder
-  unstable. In `631_205` a waiting carrier (`spot 516 wait`) cast to 3
-  stacks: the wait held its walk, not its casts.
-- Move gate: `631_190` Ichwba's unchained walk to node 189 was refused
-  (`ok 0`, `r wait`) for 4.3 s behind its own stand move, so it kept
-  walking to S and splashed 6 stage walkers at 0:51.672. r8 cleared the gate
-  only when a walk's own spot moved. Window totals (`--stands` gate lines:
-  refusals, time held, holds of 1 s or more): 25H unchained after stand
-  209, 199 s, 60; stand after unchained 208, 186 s, 70; 25N stand after
-  splash 231, 202 s, 47; buffet hide after splash 247, 189 s, 51; buffet
-  hide after stand 149, 119 s, 36.
-- Healer carriers out of reach (question 3): damage-dealer carriers take
-  nodes 466, 441, 491, 505, 506, 516, 531 first.
-- Asphyxiation: no new bug; the limit is tomb wear (item 1).
+- 0:03-0:25: no tank died there in any of the 60 pulls (one at 0:49,
+  `icch14`); on 25H the zone buff confounds it.
+- Holder deaths at the first landing: a tombed holder still her victim, hit
+  in its tomb (`iccn29`, `iccn17`, `iccn4` 1:31-1:33, `icch27`, `icch10`),
+  since `GetSgTauntTarget` never taunted off a tank victim, tombed or not
+  (`tomb victim` 15/60, at later landings too); two or three healer carriers
+  sent to nodes 51-74 yd off (`icch12`, `icch26`, `icch11`, `icch23`,
+  `icch29` 1:41-1:50); two unbuttoned 39-40k swings 1.24 s apart (`icch8`).
+- At each Cold healers ran to the escapes 40+ yd off Tout (38 of 562 in
+  reach), and the aura paladin (retribution, Aura Mastery) to escape 2, 43-46
+  yd off, so the holder lost Frost Resistance Aura for about 2 s each Cold
+  (62 of 246 held).
+- Backlash, about 70 of 81 hits: a carrier that cast at its node, or whose
+  node her drift fouled, took the nearest clear node at any distance (154 at
+  76 yd, `icch11`; 375 at 37 yd, `icch13`), its walk across S; the wait ended
+  as the returning raid came within 23 yd, so it walked through them (splashes
+  of 16, 18, 9, 9, 6, 5, 4).
+- Frost Bomb: 32 of 39 deaths healer carriers kept on a far node into the air,
+  their bomb hide 40+ yd off 5.5 s before the blast; nearer healer nodes
+  (219) shorten it.
+- `tank heal` misses: 49 healers had just parked at S and 39 drops were on a
+  tombed tank (the code skips those); the reader now counts both as the code
+  does, leaving about 8% real misses.
 
 **Fix**
 
-- `SindragosaWalks.cpp` `FallingTank`, `UpdateWalks`: a healer bot on its
-  stand walk (not parked at its stand, which keeps its heal side), not
-  unchained-held or beaconed, with a live, untombed tank under 50% within
-  38 yd and sight, stops (`SgBotState::tankHeal`, halted,
-  `sg.stand` `heal`); `SindragosaHeals.cpp` `GetSgHealTarget` returns that
-  tank first.
-- `SindragosaUnchained.cpp` `AssignUnchained`: a carrier whose Instability
-  differs from its pick's re-picks (the nearest node once unstable);
-  `UpdateHolds`, `CutStoppedCasts`: a waiting carrier holds and cuts casts.
-- `SindragosaActions.cpp` `WalkTo`: a walk whose last move another of her
-  walks booked (`SgBotState::booked`, `SetSgWalkBooked`/`GetSgWalkBooked`
-  in `SindragosaState.cpp`) clears it and goes out at once.
-- Reader: `--guide` `tank heal`, `--stands` gate lines; tests.
+- `SindragosaUnchained.cpp` `AssignUnchained`: healer carriers pick first
+  (219). `PickUnchainedNode`: an unstable carrier ranks nodes whose straight
+  walk stays 23 yd off the raid's spots and every non-carrier first.
+  `ProbedNodesWithin` exposes the grid. `SegmentClear` moved to
+  `SindragosaCommon`.
+- `SindragosaWalks.cpp` `UnchainedWalkSplashes`: once waiting, a carrier
+  keeps waiting when someone walks within 23 yd. `UpdateCold`,
+  `HolderSideEscape`: healers and a paladin under its own Frost Resistance
+  Aura run to the heal-range escape (fallback the escapes, `sg.cold` `heal
+  range`); one already out of the Cold but over 32 yd off Tout runs too.
+- `SindragosaSupport.cpp` `GetSgFlyInShieldTarget`: on the ground during
+  `sg.gripstop` tank-side healers load the holder. `AssignCover`: externals
+  from 1.5 s before each ground Cold lands to 4 s after and 8 s from the first
+  landing (`ColdLanding`, `FirstLanding` in `SindragosaState.cpp`;
+  `coldEndMs`, `landMs`, `landings` set in `SindragosaTick.cpp`).
+- `SindragosaTanks.cpp`: the holder's button window moves from her first 10 s
+  to the Cold (`FacesCold`); `GetSgTauntTarget` taunts off a tombed tank.
+- Reader: `cold button` replaces `opening button`; new `cold healers`, `cold
+  aura`, `cold cover`, `grip hots`, `tomb victim`; `tank heal` skips tombed
+  tanks and counts a healer that stood still; tests.
 
-**Shared code:** none (`IccSindragosaBossWalkAction` is hers).
+**Shared code:** none.
 
-**Next window should show:** `tank heal` passing in most pulls and no 25H
-holder dead in the first 5 s; no Backlash on the holder from a carrier's
-node walk, `backlash` under 13/30; the `--stands` gate lines near empty;
-`far side`, `cold step` and `healer hide` no worse from walks taking over at
-once (watch for a bot flicking between two walks).
+**Next window should show:** `cold healers`, `cold aura`, `cold cover` and
+`cold button` passing most Colds; `tomb victim` near 0; no 25H holder dead at
+1:25-1:50; healer carriers within 38 yd of T; 25H Backlash on non-carriers
+under 26 and fewer Frost Bomb deaths on healer carriers; `cold hits` no worse
+(the heal-range nodes sit 29.5 yd or more off her).
 
-**Verdict on r8:** on aim. 196: `rear tombs` 49/51; 25N prisoners past 12
-ticks 31% to 24%, median out after landing 5.0 to 4.8 s, latest 21.2 to
-14.9 s; still tombed at a landing 25N 3.61 to 3.57, 25H 2.82 to 3.39,
-because the tombs outlast the damage. Carrier rules: 25H non-carrier hits
-102 to 26 (re-picked walks 58 to 7), `backlash` 17 to 13 of 30. Walks
-turning at once: `far side` 5 to 3 fails, `cold step` 5 to 5.
+**Verdict on r9:** 197 on aim: walking healers stop for about 92% of falling
+tanks (`tank heal` 279/300 25H, 171/187 25N on the r10 reader), and no tank
+died in the first 25 s (25H confounded by the zone buff). The re-pick of a
+carrier unstable after its pick worked as built, but re-picks by nearest node
+then carried 70 Backlash hits (fixed r10; not a trend call, one build). Walk
+takeover: no move-gate holds left in 60 pulls; `far side` 3 to 5, `cold step`
+5 to 4, `healer hide` 5 to 6, no worse beyond noise.

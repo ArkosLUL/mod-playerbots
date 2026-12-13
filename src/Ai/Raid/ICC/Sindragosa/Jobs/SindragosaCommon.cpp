@@ -6,6 +6,8 @@
 
 #include "SindragosaCommon.h"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -44,6 +46,24 @@ Position PolarSpot(Position const& anchor, Polar const& polar)
     float const angle = polar.deg * static_cast<float>(M_PI) / 180.0f;
     return Position(anchor.GetPositionX() + polar.r * std::cos(angle),
                     anchor.GetPositionY() + polar.r * std::sin(angle), anchor.GetPositionZ());
+}
+
+bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const length2 = dx * dx + dy * dy;
+    for (Position const& hazard : hazards)
+    {
+        float const hx = hazard.GetPositionX() - from.GetPositionX();
+        float const hy = hazard.GetPositionY() - from.GetPositionY();
+        float const along = length2 > 0.0f ? std::clamp((hx * dx + hy * dy) / length2, 0.0f, 1.0f) : 0.0f;
+        float const closest = std::hypot(hx - along * dx, hy - along * dy);
+        if (closest < std::min(keep, std::hypot(hx, hy) - 0.1f))
+            return false;
+    }
+
+    return true;
 }
 
 Creature* BossUnit(Player* bot)

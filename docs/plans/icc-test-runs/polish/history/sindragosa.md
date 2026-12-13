@@ -532,3 +532,78 @@ side` and `cold step` no worse from walks turning at once.
 30/30, no melee dead at 0:00 (25N 28/30, two healers took her first swing at
 0:00.1). The stage walk wait: Backlash on stage walkers 70 to 6, 25H
 non-carrier hits 129 to 102, `backlash` 21 to 17 of 30.
+
+## Round 9 (build eb505e4c1, first window)
+
+**Read:** `w153-sindragosa-25n-job7.md`, `w153-sindragosa-25h-job8.md`;
+`--guide --air --unchained --tanks --stands` on all 60 traces, tallied per
+composition; per landing the prisoners and their ticks against ab30657c7;
+each 25H Backlash with its carrier's pick, Instability aura and moves; the
+25H openings: the holder's hits, the healers' distance and actions; every
+`move` refused by the gate behind another of her walks (scratch); healer
+carriers' distance to the holder.
+
+**Deaths** (25N / 25H): Frost Aura 374/305, her melee 158/224, Asphyxiation
+165/86, Cleave 81/137, Frost Breath 78/101, Chilled 52/38, Ice Tomb 34/11;
+25H Frost Bomb 17, Backlash 13; 25N Tail Smash 8, Blistering Cold 6. A pull:
+25N Frost Aura 12.5, Asphyxiation 5.5, her melee 5.3; 25H Frost Aura 10.2,
+her melee 7.5, Cleave 4.6.
+
+**Picked:** decision 197 (the 25H opening); 25H Backlash on the holder
+(decision 187); her walks held by the move gate.
+
+**Causes**
+
+- 25H opening: `631_176` Ichyaa took 29k, 35k and 33k at 0:00.1, 1.6 and
+  3.4 and died at 0:03.388; under 50% from 0:01.7 while all five healers,
+  24-25 yd off, ran `icc sindragosa stand` until 3.2 s. The new `tank heal`
+  line fails 29 of 30 25H pulls.
+- Backlash on the holder, 9 hits. In 5 pulls Instability landed 57-274 ms
+  after the carrier's role pick (`631_218` Icibab 57 ms, node 466;
+  `631_196` 116 ms, 441; `631_209` 274 ms, 395, 3 hits; `631_199` 211 ms,
+  491; `631_176` 235 ms, 466): `AssignUnchained` re-picked only on a fouled
+  node, so it kept its role node 25-32 yd from T and walked past the holder
+  unstable. In `631_205` a waiting carrier (`spot 516 wait`) cast to 3
+  stacks: the wait held its walk, not its casts.
+- Move gate: `631_190` Ichwba's unchained walk to node 189 was refused
+  (`ok 0`, `r wait`) for 4.3 s behind its own stand move, so it kept
+  walking to S and splashed 6 stage walkers at 0:51.672. r8 cleared the gate
+  only when a walk's own spot moved. Window totals (`--stands` gate lines:
+  refusals, time held, holds of 1 s or more): 25H unchained after stand
+  209, 199 s, 60; stand after unchained 208, 186 s, 70; 25N stand after
+  splash 231, 202 s, 47; buffet hide after splash 247, 189 s, 51; buffet
+  hide after stand 149, 119 s, 36.
+- Healer carriers out of reach (question 3): damage-dealer carriers take
+  nodes 466, 441, 491, 505, 506, 516, 531 first.
+- Asphyxiation: no new bug; the limit is tomb wear (item 1).
+
+**Fix**
+
+- `SindragosaWalks.cpp` `FallingTank`, `UpdateWalks`: a healer bot on its
+  stand walk (not parked at its stand, which keeps its heal side), not
+  unchained-held or beaconed, with a live, untombed tank under 50% within
+  38 yd and sight, stops (`SgBotState::tankHeal`, halted,
+  `sg.stand` `heal`); `SindragosaHeals.cpp` `GetSgHealTarget` returns that
+  tank first.
+- `SindragosaUnchained.cpp` `AssignUnchained`: a carrier whose Instability
+  differs from its pick's re-picks (the nearest node once unstable);
+  `UpdateHolds`, `CutStoppedCasts`: a waiting carrier holds and cuts casts.
+- `SindragosaActions.cpp` `WalkTo`: a walk whose last move another of her
+  walks booked (`SgBotState::booked`, `SetSgWalkBooked`/`GetSgWalkBooked`
+  in `SindragosaState.cpp`) clears it and goes out at once.
+- Reader: `--guide` `tank heal`, `--stands` gate lines; tests.
+
+**Shared code:** none (`IccSindragosaBossWalkAction` is hers).
+
+**Next window should show:** `tank heal` passing in most pulls and no 25H
+holder dead in the first 5 s; no Backlash on the holder from a carrier's
+node walk, `backlash` under 13/30; the `--stands` gate lines near empty;
+`far side`, `cold step` and `healer hide` no worse from walks taking over at
+once (watch for a bot flicking between two walks).
+
+**Verdict on r8:** on aim. 196: `rear tombs` 49/51; 25N prisoners past 12
+ticks 31% to 24%, median out after landing 5.0 to 4.8 s, latest 21.2 to
+14.9 s; still tombed at a landing 25N 3.61 to 3.57, 25H 2.82 to 3.39,
+because the tombs outlast the damage. Carrier rules: 25H non-carrier hits
+102 to 26 (re-picked walks 58 to 7), `backlash` 17 to 13 of 30. Walks
+turning at once: `far side` 5 to 3 fails, `cold step` 5 to 5.

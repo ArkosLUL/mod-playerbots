@@ -164,6 +164,8 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
     {
         st.gripDueMs = now + GRIP_AFTER_LANDING_MS;
         st.coldDone = false;
+        st.landMs = now;
+        ++st.landings;
     }
 
     st.phase = phase;
@@ -208,7 +210,10 @@ void UpdateGrip(SgState& st, Creature* boss, uint32 now)
 
     bool const cold = boss->IsInCombat() && ColdCast(boss);
     if (st.coldCasting && !cold)
+    {
         st.coldDone = true;
+        st.coldEndMs = now;
+    }
 
     st.coldCasting = cold;
     st.gripStop = st.phase == IccSindragosaPhaseId::Ground && st.gripDueMs && !st.coldDone &&
