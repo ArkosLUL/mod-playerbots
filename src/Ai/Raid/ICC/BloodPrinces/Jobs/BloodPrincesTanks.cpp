@@ -14,6 +14,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Map.h"
 #include "MoveSpline.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -96,7 +97,9 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 }
 }
 
-void AssignTanks(BpcState& st, std::vector<Player*> const& members)
+bool SplitsPrincePair(Player* bot) { return IcecrownHelpers::IsHeroic(bot) && bot->GetMap()->Is25ManRaid(); }
+
+void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool split)
 {
     size_t const tankPlayers = std::count_if(members.begin(), members.end(), &IsTankPlayer);
     std::vector<std::pair<uint8, Player*>> ranked;
@@ -127,7 +130,17 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members)
     else if (!ranked.empty())
     {
         uint8 const pair = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
-        if (ranked.size() == 2)
+        if (split && tankPlayers >= 2)
+        {
+            masks[ranked[0].second->GetGUID()] = BPC_PRINCE_VALANAR;
+            if (ranked.size() == 2)
+                masks[ranked[1].second->GetGUID()] = BPC_PRINCE_TALDARAM;
+
+            if (tankPlayers < 3)
+                if (Player* standIn = PickStandIn(st, members))
+                    masks[standIn->GetGUID()] = BPC_PRINCE_KELESETH;
+        }
+        else if (ranked.size() == 2)
         {
             bool const dkMain = ranked[0].second->getClass() == CLASS_DEATH_KNIGHT &&
                                 ranked[1].second->getClass() != CLASS_DEATH_KNIGHT;

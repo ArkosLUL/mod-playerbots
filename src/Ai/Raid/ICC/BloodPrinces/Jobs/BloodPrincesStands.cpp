@@ -43,7 +43,6 @@ constexpr uint8 BPC_PRINCE_PAIR = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 constexpr float VALANAR_RANGED_ZONE = 28.0f;
 constexpr float HEALER_ZONE_COST = 1500.0f;
 constexpr float HEALER_SHORT_COST = 1000.0f;
-constexpr float MELEE_FIELD_BEHIND = 1.0f;
 constexpr float OPENING_MARGIN = 3.0f;
 constexpr float BPC_NITRO_THROWN = 20.0f;
 constexpr uint32 BPC_NITRO_THROWN_MS = 5000;
@@ -100,10 +99,7 @@ bool ReachesSpot(uint8 id, Position const& spot, float reach) { return NodeSpot(
 
 bool InValanarZone(uint8 id) { return ReachesSpot(id, ICC_BPC_VALANAR_SPOT, VALANAR_RANGED_ZONE); }
 
-bool InMeleeField(uint8 id)
-{
-    return NodeSpot(id).GetPositionX() > ICC_BPC_VALANAR_SPOT.GetPositionX() + MELEE_FIELD_BEHIND;
-}
+bool InMeleeField(uint8 id) { return id >= BPC_STAGE_FIRST_NODE; }
 
 uint8 StackNode(BpcState const& st, uint8 phase)
 {
@@ -239,6 +235,24 @@ bool HealerWithin(Player* bot, float range)
 bool StandInStays(BpcState const& st, Player* bot)
 {
     return IsHeroic(bot) && !IsTankPlayer(bot) && OwnedBy(st, bot) == BPC_PRINCE_KELESETH;
+}
+
+bool OwnerMayRest(BpcState const& st, Player* bot)
+{
+    uint8 const owned = OwnedBy(st, bot);
+    if (!owned)
+        return true;
+
+    if (PrinceBit(EmpoweredPrince(bot)) == BPC_PRINCE_KELESETH || !HealerWithin(bot, HEAL_KEEP))
+        return false;
+
+    for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_KELESETH, BPC_PRINCE_TALDARAM})
+        if (owned & bit)
+            if (Creature* prince = LivePrince(bot, bit))
+                if (prince->GetVictim() != bot)
+                    return false;
+
+    return true;
 }
 
 bool TankStandClear(BpcState const& st, Player* bot, Stand const& held, Position const& spot, bool edge,
@@ -701,7 +715,7 @@ char const* GetBpcNitroWalk(PlayerbotAI* botAI)
     auto const itr = st->stands.find(bot->GetGUID());
     if (itr != st->stands.end() && itr->second.kind == StandKind::Tank && itr->second.settled &&
         !itr->second.parked && bot->GetExactDist2d(itr->second.spot) > BPC_NITRO_THROWN && st->landedMs &&
-        getMSTimeDiff(st->landedMs, getMSTime()) <= BPC_NITRO_THROWN_MS)
+        getMSTimeDiff(st->landedMs, getMSTime()) <= BPC_NITRO_THROWN_MS && !IsBpcPrisonResting(botAI))
         return "thrown";
 
     return BombWalkFar(*st, bot) ? "bomb" : nullptr;
@@ -767,10 +781,9 @@ bool IsBpcPrisonResting(PlayerbotAI* botAI)
 
     uint32 const prisonId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_PRISON, valanar);
     Position approach;
-    bool const rest = bot->GetAuraCount(prisonId) >= BPC_PRISON_REST_STACKS && !OwnedBy(*st, bot) &&
+    bool const rest = bot->GetAuraCount(prisonId) >= BPC_PRISON_REST_STACKS && OwnerMayRest(*st, bot) &&
                       !st->scatterUntilMs && !InVortex(*st, bot->GetPosition(), VORTEX_TRIGGER) &&
-                      !OnSideDuty(*st, bot) && !BombWalkFar(*st, bot) && !BombApproach(*st, bot, approach) &&
-                      !NucleusToWalkTo(*st, botAI);
+                      !OnSideDuty(*st, bot) && !BombWalkFar(*st, bot) && !BombApproach(*st, bot, approach);
     NoteDerived(bot, "bpc.rest", rest ? "rest" : "none");
     return rest;
 }

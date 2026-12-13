@@ -7,6 +7,7 @@
     blood_prince_council.py <file> --tanks     per tank: the princes it owned; each prince's time on its owner
     blood_prince_council.py <file> --swings    Valanar's and Taldaram's melee landing together, against the pool
     blood_prince_council.py <file> --spread    per bot: the lattice nodes it held, its vortex dodges
+    blood_prince_council.py <file> --scatter   per Empowered Shock Vortex: runners by role, shared, stage nodes
     blood_prince_council.py <file> --bombs     per duty bot: the Kinetic Bombs it juggled, its shots
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
     blood_prince_council.py <file> --infernos  per Inferno ball: its first victim's approach, redirects, deaths
@@ -38,14 +39,14 @@ What the generic views miss here:
   idle one whose threat lead over anyone else fell under 1.5, kept until 2), `bomb`, `skull`, `brake`
   (the threat brake holds it off the empowered prince), `empowered`, `none`.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
-  Two tanks split 2 (the blood DK where there is one) and 5; three hold 1, 2 and 4. With one living
-  tank it holds 5 and a DPS bot holds 2 as Keleseth's stand-in. `--tanks`
+  Two tanks split 2 (the blood DK where there is one) and 5, at 25H 1 and 4 with a DPS bot holding 2 as
+  Keleseth's stand-in; three hold 1, 2 and 4. With one living tank it holds 5 and a DPS bot holds 2. `--tanks`
   also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
   victim's role, `none` while nobody owns the prince.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
   on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
   died within 0.2 s of the second.
-- **`bpc.slot` is a lattice node per bot**, 1-47, `0` when it gave it up. Healers keep theirs, the
+- **`bpc.slot` is a lattice node per bot**, 1-49, `0` when it gave it up. Healers keep theirs, the
   ranged follow Valanar's side, and in Keleseth's and Taldaram's phases both share one stack node
   (21 and 13, the nearest free one while a vortex covers it); before the pull the healers and ranged
   whose node clears every prince's aggro range already walk there. Everyone else holds one only
@@ -53,8 +54,11 @@ What the generic views miss here:
   cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee` (to a spot in melee
   range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
   range of a prince within 12.5 yd plus melee range of a vortex walking to a clear spot in range.
-- **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more, no prince
-  owned and no duty walk due (Empowered Shock Vortex, ball, soak, bomb, nucleus, a vortex over it).
+  `--scatter` reads each Empowered Shock Vortex landing 0.3 s early: the bots with `bpc.hits` written,
+  those sharing their `bpc.slot` with another member, and the stage nodes (43 on, melee only) taken.
+- **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more and no
+  duty walk due (Empowered Shock Vortex, ball, soak, bomb, a vortex over it); a prince's owner only
+  outside Keleseth's phase, with all its princes on it and a healer within 38 yd, its nucleus walks held too.
   `--prison` splits each member's Prison damage by what moved it: `knockback` within 2.5 s of a vortex
   or bomb hit, else the last walk's `by` within 4 s, else `no move`.
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
@@ -140,7 +144,7 @@ What the generic views miss here:
   Inferno ball goes off, a ball in the phase it appeared in, not the one it lands in; `inferno away` reads the victim's step from the ball's first sample to its
   last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
-  tank; `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
+  tank, Keleseth also on his stand-in (the guide's warlock, a 25H job); `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
   owner holds (Valanar's when it holds both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
   Shock Vortex sits within 14.25 yd of it (the bots move off a live one), against their own median;
   `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
@@ -235,6 +239,8 @@ OPENING_LINES = 30
 IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
 EMPOWERED_VORTEX = frozenset({72039, 73037, 73038, 73039})
 VORTEX_KNOCKS = frozenset({72038, 72815, 72816, 72817})
+SCATTER_PROBE_MS = 300
+STAGE_FIRST_NODE = 43
 SHOCK_VORTEX = 72037
 SHOCK_VORTEX_HITS = frozenset({71944, 72812, 72813, 72814})
 FLAMES = frozenset({71393, 72789, 72790, 72791})
@@ -517,6 +523,60 @@ def show_spread(trace: Trace) -> None:
         hits = ", ".join(f"{key}:{row['hits'][key]}" for key in sorted(row["hits"])) or "-"
         print(f"    {trace.name(row['guid'])}  nodes {row['nodes']}  moves {row['moves']}"
               f"  released {row['released']}  dodges {counted(row['dodges'])}  hits {hits}")
+
+
+def span_value(spans: dict, guid: int, when: int) -> str | None:
+    return next((value for value, start, stop in spans.get(guid, []) if start <= when < stop), None)
+
+
+def scatter_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    landings = clusters([rec["t"] for rec in trace.of("dmg") if rec.get("sp") in EMPOWERED_VORTEX
+                         and rec.get("d") in roster])
+    end = icc.pull_end(trace)
+    slots, hits = holder_spans(trace, "bpc.slot", end), holder_spans(trace, "bpc.hits", end)
+    rows = []
+    for land in landings:
+        probe = land - SCATTER_PROBE_MS
+        held = collections.defaultdict(list)
+        for guid in roster:
+            node = span_value(slots, guid, probe)
+            if node and node != "0":
+                held[node].append(guid)
+        runners, shared, stage = collections.Counter(), collections.Counter(), []
+        for guid in roster:
+            if span_value(hits, guid, probe) in (None, "none"):
+                continue
+            role = trace.role(guid)
+            runners[role] += 1
+            node = span_value(slots, guid, probe)
+            if node and len(held.get(node, [])) > 1:
+                shared[role] += 1
+            if node and node.isdigit() and int(node) >= STAGE_FIRST_NODE:
+                stage.append(int(node))
+        rows.append({"t": land, "runners": runners, "shared": shared, "stage": sorted(stage)})
+    return rows
+
+
+def show_scatter(trace: Trace) -> None:
+    if refuse(trace, "SCATTER"):
+        return
+    rows = scatter_rows(trace)
+    if not rows:
+        print("  no Empowered Shock Vortex landed")
+        return
+    print("  per Empowered Shock Vortex landing: bots running for a node (bpc.hits written) by role, those whose\n"
+          f"  node another member also held {SCATTER_PROBE_MS} ms before it landed, stage nodes"
+          f" ({STAGE_FIRST_NODE} on) taken\n")
+    runners, shared = collections.Counter(), collections.Counter()
+    for row in rows:
+        runners.update(row["runners"])
+        shared.update(row["shared"])
+        stage = ", ".join(str(node) for node in row["stage"]) or "-"
+        print(f"    {clock(row['t'])}  runners {counted(row['runners'])}  shared {counted(row['shared'])}"
+              f"  stage {stage}")
+    total = ", ".join(f"{role} {runners[role]} ({shared[role]} shared)" for role in sorted(runners)) or "none"
+    print(f"  {len(rows)} landings: runners {total}")
 
 
 def distinct_held(trace: Trace, key: str) -> dict[int, tuple[int, int]]:
@@ -1831,27 +1891,31 @@ def guide_prison(trace: Trace):
     return deaths == 0, f"deaths {deaths}, peak {peak} stacks, {PRISON} buttons {buttons}"
 
 
-def prince_victims(trace: Trace) -> dict[int, list[int]]:
+def job_holds(trace: Trace) -> dict[int, list[bool]]:
     bits = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
-    out: dict[int, list[int]] = collections.defaultdict(list)
+    standins = owned_intervals(trace, KELESETH_BIT)
+    out: dict[int, list[bool]] = collections.defaultdict(list)
     for shot in frames(trace):
         for row in shot.get("u", []):
             if row[0] in bits and len(row) > 7 and row[7]:
-                out[bits[row[0]]].append(row[7])
+                bit, victim = bits[row[0]], row[7]
+                out[bit].append(trace.role(victim) == "tank" or
+                                (bit == KELESETH_BIT and within(standins.get(victim, []), shot["t"])))
     return out
 
 
 def guide_tank_jobs(trace: Trace):
-    victims = prince_victims(trace)
-    if not victims:
+    holds = job_holds(trace)
+    if not holds:
         return None, "no prince sampled with a victim"
 
     shares, parts = [], []
     for bit, name in PRINCES:
-        seen = victims.get(bit, [])
+        seen = holds.get(bit, [])
         if seen:
-            shares.append(sum(trace.role(guid) == "tank" for guid in seen) / len(seen))
-            parts.append(f"{name} on a tank {shares[-1] * 100:.0f}%")
+            shares.append(sum(seen) / len(seen))
+            holder = "a tank or his stand-in" if bit == KELESETH_BIT else "a tank"
+            parts.append(f"{name} on {holder} {shares[-1] * 100:.0f}%")
     return min(shares) >= GUIDE_HOLD_SHARE, ", ".join(parts)
 
 
@@ -2032,6 +2096,8 @@ SECTIONS = (
     ("swings", "Valanar's and Taldaram's melee landing together on one member, against its health pool",
      show_swings),
     ("spread", "per bot: lattice nodes held and vortex dodges", show_spread),
+    ("scatter", "per Empowered Shock Vortex landing: runners by role, shared nodes, stage nodes taken",
+     show_scatter),
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
     ("infernos", "per Ball of Inferno Flame: its first victim's approach, redirects, bots stopped, deaths",

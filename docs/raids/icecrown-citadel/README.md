@@ -330,8 +330,8 @@ free tank never taunts zombies. Rotface's kiter taunts a Big Ooze through one pa
 immune level. Putricide's swap is one elected taunt, generic taunts blocked, held for two Mutated
 Plague applications, or to 3 stacks after one while taunt DR is under level 3; with no tank alive a
 Death Knight or paladin damage dealer picks him up. The council's tanks own their princes by roster
-and taunt one back only below DR level 3, generic taunts blocked; with one tank in the raid a
-damage dealer stands in for Keleseth (a Death Knight or paladin by its class taunt, others by
+and taunt one back only below DR level 3, generic taunts blocked; at 25H, or with one tank in the raid,
+a damage dealer stands in for Keleseth (a Death Knight or paladin by its class taunt, others by
 direct hits on nuclei), its threat dumps (Soulshatter, Fade,
 Feign Death, Invisibility, Misdirection on the main tank) blocked by `icc bpc stand-in threat`. So
 does the Blood-Queen's main
