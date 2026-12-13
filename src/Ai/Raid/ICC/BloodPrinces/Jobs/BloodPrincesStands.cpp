@@ -63,8 +63,8 @@ using IcecrownHelpers::IsHeroic;
 
 bool TaldaramOwnSpot(BpcState const& st)
 {
-    return std::any_of(st.tank.begin(), st.tank.end(),
-                       [](auto const& entry) { return entry.second == BPC_PRINCE_TALDARAM; });
+    return std::any_of(st.tank.begin(), st.tank.end(), [](auto const& entry)
+                       { return entry.second == BPC_PRINCE_TALDARAM || entry.second == BPC_PRINCE_VALANAR; });
 }
 
 std::vector<Position> TankSpotsInUse(BpcState const& st)

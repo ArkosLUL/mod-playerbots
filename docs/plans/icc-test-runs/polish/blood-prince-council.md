@@ -189,7 +189,9 @@ picked; 4 of its 5 are Valanar's tank dying under both princes, the 3 at
    holds Valanar, the second Taldaram, `PickStandIn` Keleseth unless a third
    tank lives; a lone bot beside a human holds Valanar, the human Taldaram.
    One living tank falls back to both plus the stand-in. 10H keeps one tank
-   on both (the decision names 25H).
+   on both (the decision names 25H). Review: a bot holding Valanar alone
+   also keeps node 5 free and in healer reach (`TaldaramOwnSpot`), so a
+   human on Taldaram gets the spot a bot would.
 2. Decision 162. Holes at least 13.5 yd from every node within 32 yd of
    the melee stand (4675.5, 2762): only (4678.38, 2735.50) and (4701.76,
    2776.00) are lattice points within 28 yd of Valanar's spot; (4701.76,
@@ -208,7 +210,9 @@ picked; 4 of its 5 are Valanar's tank dying under both princes, the 3 at
    rests outside Keleseth's phase while every prince it owns is on it and a
    healer stands within 38 yd (else 10 s still costs the prince or the
    owner); the rest no longer exempts nucleus walks, which only Keleseth's
-   owner has; a resting owner spends no `thrown` Nitro Boosts.
+   owner has; a resting owner spends no `thrown` Nitro Boosts. Review: the
+   rest passes `icc bpc nucleus` with its walk held (`GetBpcNucleusWalk`),
+   so a resting spell grabber still casts at a nucleus in reach.
 4. Reader: `tank jobs` counts Keleseth on his stand-in (the guide's warlock;
    under 161 it would fail every 25H pull by design); `--scatter` (per
    landing: runners by role, sharing, stage nodes), with tests. Baseline:
