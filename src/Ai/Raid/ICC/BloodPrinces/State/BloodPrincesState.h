@@ -30,6 +30,8 @@ struct Stand
     Position spot;
     bool parked = false;
     bool settled = false;
+    uint8 arrived = 0;
+    uint32 holdingMs = 0;
 };
 
 struct BpcState

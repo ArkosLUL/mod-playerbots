@@ -1145,3 +1145,94 @@ healer; 25N at the done rule; 25H Prison deaths at most 96.
   Recommend (a).
 - Q15: should a prince's owner rest at 6 Shadow Prison stacks too?
   Recommend resting outside his phase, nucleus walks included.
+
+## Round 15 (build `852104884`)
+
+Read: window reports `w150-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`, `--swings`,
+`--standins`, the new `--scatter`; `--opening` on the 5 failing pulls;
+scratch scans of 25H Prison damage and deaths by owner, lattice holes near
+the melee stand and bot ground samples at each.
+
+**Deaths a pull** (25N/25H): Taldaram melee 0.17/9.6, Valanar melee
+0.27/8.7, Shadow Prison -/3.6, Empowered Shadow Lance 0.03/3.3, Shadow Lance
+-/1.0, Flames -/0.8, Kinetic Bomb -/0.7, Empowered Shock Vortex 0.03/0.5,
+Shock Vortex -/0.4. 25H: 26 wipes at 29-33 deaths, kills with 8-13.
+
+**Verdict on r14:** `opening` partial: 25N 5 to 2 (B iccn23 a paired
+swing at 0:04; C iccn27 Righteous Defense at 1.3 s, Taldaram on healers
+4.5-8.2 s), 25H 9 to 3 (B icch26, icch29 paired swings at 0:03; C icch12
+the tank under both princes at 0:04.5); design A clean at both. Decision
+154 held: 6 stand-in Prison deaths. 25N clean A 10, B 10, C 10.
+
+**Stuck check:** `opening` picked r12-r14 and still failing: stuck, not
+picked; 4 of its 5 are Valanar's tank dying under both princes, the 3 at
+25H now split by 161.
+
+**Built** (the user's answers):
+
+1. Decision 161. `--swings`: pairs killed Valanar's tank in 14 of 30 25H
+   pulls (A 5, B 5, C 4; icch26 0:03.558 39.2k + 38.7k against 60.7k),
+   over the quarter. `AssignTanks` (`Jobs/BloodPrincesTanks.cpp`) takes
+   `SplitsPrincePair` (heroic and 25-man): with two living tanks the first
+   holds Valanar, the second Taldaram, `PickStandIn` Keleseth unless a third
+   tank lives; a lone bot beside a human holds Valanar, the human Taldaram.
+   One living tank falls back to both plus the stand-in. 10H keeps one tank
+   on both (the decision names 25H). Review: a bot holding Valanar alone
+   also keeps node 5 free and in healer reach (`TaldaramOwnSpot`), so a
+   human on Taldaram gets the spot a bot would.
+2. Decision 162. Holes at least 13.5 yd from every node within 32 yd of
+   the melee stand (4675.5, 2762): only (4678.38, 2735.50) and (4701.76,
+   2776.00) are lattice points within 28 yd of Valanar's spot; (4701.76,
+   2749.00) has no ground sample within 1.5 yd (dais edge), the rest lie
+   35.7 yd off. Ground: (4678.67, 2735.52, 362.43) held 2 s on iccn27
+   `631_91`, (4678.48, 2735.51, 362.40) on `631_111`; (4702.01, 2776.08,
+   364.09) held 1.8 s on icch2 `631_62`, (4701.77, 2776.39, 364.09) on
+   `631_86`. In reach at cast start: 48 for 283 of 698 25N and 80 of 607
+   25H melee runners, 49 for 205 and 76. Nodes 48 (4678.38, 2735.50,
+   362.40) and 49 (4701.76, 2776.00, 364.086) appended to `ICC_BPC_NODES`
+   (`Jobs/BloodPrincesCommon.h`); the stage is now every node from
+   `BPC_STAGE_FIRST_NODE` 43 (`InMeleeField`, `Jobs/BloodPrincesStands.cpp`),
+   so 48 is melee only though not behind his spot.
+3. Decision 163. Owners took 20.1M (30%) of 25H Prison damage and 30 of 107
+   Prison deaths. `OwnerMayRest` (`Jobs/BloodPrincesStands.cpp`): an owner
+   rests outside Keleseth's phase while every prince it owns is on it and a
+   healer stands within 38 yd (else 10 s still costs the prince or the
+   owner); the rest no longer exempts nucleus walks, which only Keleseth's
+   owner has; a resting owner spends no `thrown` Nitro Boosts. Review: the
+   rest passes `icc bpc nucleus` with its walk held (`GetBpcNucleusWalk`),
+   so a resting spell grabber still casts at a nucleus in reach.
+4. Reader: `tank jobs` counts Keleseth on his stand-in (the guide's warlock;
+   under 161 it would fail every 25H pull by design); `--scatter` (per
+   landing: runners by role, sharing, stage nodes), with tests. Baseline:
+   melee runners sharing 367 of 698 (25N), 338 of 607 (25H).
+
+Not root-caused: `kinetic bombs`, `vortex dodge`, `aura mastery`, `inferno
+away`, `lance externals`, `hymn on landing`, `keleseth heals`, nucleus
+thefts and stacks, 25H `stacks` (8).
+
+**Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
+`Jobs/BloodPrincesTanks.cpp`/`.h`, `State/BloodPrincesTick.cpp`,
+`Jobs/BloodPrincesCommon.h`, `Jobs/BloodPrincesStands.cpp`. Reader and
+tests as above.
+
+**Next window should show:** 25H `--tanks` Valanar on the main tank,
+Taldaram on the second, Keleseth on a DK stand-in from the opening;
+`--swings` no killing pair while both tanks live; `tank jobs` and `prince
+holds` passing most 25H pulls; more 25H kills than 4. `--scatter` 48 and 49
+taken, fewer runners sharing; `vortex spread` still failing (Q16).
+`--prison` `rest` on owners outside Keleseth's phase, owner Prison deaths
+under 30, 25H Prison deaths under 107. 25N at the done rule.
+
+**Question:**
+
+- Q16: nodes 48-49 are all the lattice fits within reach, so many melee
+  runners will still share a node in an Empowered Shock Vortex (53-56% on
+  `852104884`); decision 162's aim, none sharing, is out of reach this way.
+  The nodes 13.5 yd round Valanar's spot (5, 8, 14, 15; 5 is Taldaram's
+  spot at 25H) are ranged nodes and the ones runners share most. (a)
+  Runners without a free node run past his 30 yd (only normal's 4.5 s cast
+  leaves time), (c) ranged leave those to the melee in his phase, taking
+  nodes 20-28 yd off him, or (d) accept the sharing. Recommend (c): 8
+  melee then fit on them plus stage nodes 43-49. Answered: plan decision
+  185, (c).

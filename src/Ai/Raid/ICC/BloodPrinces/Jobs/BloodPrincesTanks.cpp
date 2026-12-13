@@ -31,6 +31,7 @@ namespace
 {
 constexpr float LEAD_FLOOR = 1.5f;
 constexpr float LEAD_KEEP = 2.0f;
+constexpr float LEAD_EMPOWERED = 1.1f;
 constexpr float TAUNT_WAIT = 5.0f;
 
 bool TauntDiminished(Creature* prince) { return prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3; }
@@ -98,6 +99,18 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 }
 
 bool SplitsPrincePair(Player* bot) { return IcecrownHelpers::IsHeroic(bot) && bot->GetMap()->Is25ManRaid(); }
+
+bool LeadsOwnPrinces(Player* bot, uint8 owned)
+{
+    Creature* empowered = EmpoweredPrince(bot);
+    for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_TALDARAM, BPC_PRINCE_KELESETH})
+        if (owned & bit)
+            if (Creature* prince = LivePrince(bot, bit))
+                if (ThreatLead(prince, bot) < (prince == empowered ? LEAD_EMPOWERED : LEAD_FLOOR))
+                    return false;
+
+    return true;
+}
 
 void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool split)
 {

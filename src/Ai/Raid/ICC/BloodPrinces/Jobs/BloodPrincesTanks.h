@@ -14,6 +14,7 @@
 namespace IccBloodPrinces
 {
 bool SplitsPrincePair(Player* bot);
+bool LeadsOwnPrinces(Player* bot, uint8 owned);
 void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool split);
 Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned, char const*& why);
 Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI);

@@ -21,59 +21,64 @@ and the sheet's tactics), tests in
 empowered prince takes damage; damage on the others becomes threat, so a DoT
 or cleave on one turns him on its caster, and an owner that never hits an
 idle prince holds him on taunts alone against healing threat split over all
-three. Roster at normal (decisions 79, 80): the second tank (A: blood DK, B
-and C: bear druid) on Keleseth at the stair foot, the main tank on Valanar
-and Taldaram on top of the stairs. At 25H (decision 161, r15) the main tank
-on Valanar, the second on Taldaram at node 5, a stand-in on Keleseth. The
-stand-in (also with one living tank): DK DPS, paladin DPS, warlock, other
-ranged. Taldaram's swings reach 45-49k, a non-tank's whole health. Keleseth
-casts from 10 yd, so he stops about 13 yd off his victim. His Empowered
-Shadow Lance (95-100k raw, 65% kept per Shadow Resonance stack, every 2.4 s)
-one-shots any non-owner it turns on, and the owner at 2 stacks or under 75%
-health at 3. A nucleus spawns every 10-15 s, 35-60 yd from him, lives 75 s
-and takes whoever last hit it directly, a cleave or Swipe off Keleseth
-included. An immunity to melee drops Keleseth and the nuclei off their
-victim. Heroic Shadow Prison ticks only on a moving player and grows each
-moving second, gone after 10 s still. A Shock Vortex lands on a random
-player, so often on the stack or a tank spot, and knocks back within 12 yd
-for 30 s. A Kinetic Bomb landing throws the tanks within 50 yd 34-36 yd,
-out of healer reach, and knocks the stack; every damaging hit lifts a bomb,
-and a pet or bot following one up reaches the Blood-Queen (z 402), whose
-engage teleports the raid out. A Ball of Flame spawns over Taldaram as the
-cast starts, marks a player outside 10 yd of him and chases 3 s later by
-1000 threat on the mark, which a live Misdirection or Tricks of the Trade
-passes on; after that it follows threat, so healing threat switches it, and
-it can pass to a totem or pet. Flames hits 15 yd round the victim, so a
-stacked victim must walk, and a mark that walks toward the ball before the
-chase brings it into the raid.
+three. A taunt lends a prince for 3 s; then threat decides (110% of the
+victim's to take him in melee range, 130% at range). Roster at normal
+(decisions 79, 80): the second tank (A: blood DK, B and C: bear druid) on
+Keleseth at the stair foot, the main tank on Valanar and Taldaram on top of
+the stairs. At 25H (decision 161, r15) the main tank on Valanar, the second
+on Taldaram at node 5, a stand-in on Keleseth. The stand-in (also with one
+living tank): DK DPS, paladin DPS, warlock, other ranged. Taldaram's swings
+reach 45-49k, a non-tank's whole health. Keleseth casts from 10 yd, so he
+stops about 13 yd off his victim. His Empowered Shadow Lance (95-100k raw,
+65% kept per Shadow Resonance stack, every 2.4 s) one-shots any non-owner it
+turns on, and the owner at 2 stacks or under 75% health at 3. A nucleus
+spawns every 10-15 s, 35-60 yd from him, lives 75 s and takes whoever last
+hit it directly, a cleave or Swipe off Keleseth included. An immunity to
+melee drops Keleseth and the nuclei off their victim. Heroic Shadow Prison
+ticks only on a moving player and grows each moving second, gone after 10 s
+still. A Shock Vortex lands on a random player, so often on the stack or a
+tank spot, and knocks back within 12 yd for 30 s. A Kinetic Bomb landing
+throws the tanks within 50 yd 34-36 yd, out of healer reach, and knocks the
+stack; every damaging hit lifts a bomb, and a pet or bot following one up
+reaches the Blood-Queen (z 402), whose engage teleports the raid out. A Ball
+of Flame spawns over Taldaram as the cast starts, marks a player outside
+10 yd of him and chases 3 s later by 1000 threat on the mark, which a live
+Misdirection or Tricks of the Trade passes on; after that it follows threat,
+so healing threat switches it, and it can pass to a totem or pet. Flames
+hits 15 yd round the victim, so a stacked victim must walk, and a mark that
+walks toward the ball before the chase brings it into the raid.
 
-**Compositions on `852104884`** (10 pulls per design; Valanar's tank holds
-Taldaram at both difficulties): 25N kills 30, clean A 10, B 10, C 10, under
-the done rule (also met on `5d8570dba`, `f12edcb70`, `4f95646ef`,
-`ba0a7ffd7`, `f1cd37a61`). 25H kills A 1, B 0, C 3, none clean (kills 1, 2,
-1 on `5d8570dba`; A 4, B 4, C 5 on `f1cd37a61` under decision 18's split,
-built again in r15). 25N clean over the builds, oldest first: A 7, 8, 9, 7,
-10, 7, 7, 8, 10, 10; B 6, 9, 7, 9, 10, 6, 9, 10, 9, 10; C 6, 10, 8, 10, 8,
-9, 7, 10, 10, 10.
+**Compositions on `347e9b710`** (10 pulls per design; 25H split, decision
+161): 25N kills A 10, B 9, C 10, clean A 9, B 9, C 10, under the done rule
+(also met on `852104884`, `5d8570dba`, `f12edcb70`, `4f95646ef`,
+`ba0a7ffd7`, `f1cd37a61`). 25H kills A 1, B 2, C 1, clean B 1, C 1 (1, 0, 3
+on `852104884` with one tank on Valanar and Taldaram; 4, 4, 5 on
+`f1cd37a61` under decision 18's split). 25N clean over the builds, oldest
+first: A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9; B 6, 9, 7, 9, 10, 6, 9, 10, 9,
+10, 9; C 6, 10, 8, 10, 8, 9, 7, 10, 10, 10, 10.
 
 **Open failures, ranked by pulls missed** (decision 131; `--guide` FAIL of
-30, 25N/25H, on `852104884`; deaths a pull 25N/25H):
+30, 25N/25H, on `347e9b710`; deaths a pull 25N/25H):
 
-1. `vortex spread` 30/30: capacity. Nodes 48-49 (r15, decision 162) are
-   all the lattice allows; about half the melee runners share (Q16).
-2. `kinetic bombs` 29/30; Kinetic Bomb deaths -/0.7.
-3. `vortex dodge` 25/23; Shock Vortex -/0.4, Empowered Shock Vortex
-   0.03/0.5.
-4. `shadow prison` -/27; deaths -/3.6, owners 30 of 107 (decision 163,
-   r15).
-5. Prince melee at 25H: `tank jobs` 0/25, `prince holds` 0/20; pairs killed
-   Valanar's tank in 14 of 30 25H pulls (decision 161, r15). Taldaram melee
-   0.2/9.6, Valanar melee 0.3/8.7.
-6. `aura mastery` 22/21, `inferno away` 20/17, `lance externals` 12/22,
-   `hymn on landing` 17/13, `keleseth heals` 2/16; Empowered Shadow Lance
-   0.03/3.3, Shadow Lance -/1.0, Flames -/0.8.
-7. `stair-top tanks` 3/10, `stacks` 0/8, `nucleus thefts` 4/8, `nucleus
-   stacks` 5/5, `opening` 2/3 (stuck after r12-r14), `inferno soak` 0/2.
+1. `vortex spread` 30/30: capacity. Melee runners sharing 336 of 711 (25N),
+   290 of 584 (25H); decision 185 built r16, one node short even so.
+2. `kinetic bombs` 26/30; Kinetic Bomb 0.07/1.8.
+3. `aura mastery` 25/24.
+4. `vortex dodge` 24/22; Shock Vortex -/0.5, Empowered Shock Vortex
+   0.1/0.7.
+5. `inferno away` 17/23, `inferno soak` 0/2; Flames 0.47/1.8.
+6. `lance externals` 10/30, `keleseth heals` 2/19, `nucleus thefts` 6/19,
+   `nucleus stacks` 6/16; Empowered Shadow Lance 0.07/9.0 (25H 270, 98 on
+   `852104884`), Shadow Lance 0.03/1.3: the 25H stand-in holds Keleseth on
+   Dark Command alone (Q17).
+7. `shadow prison` -/27; deaths -/4.6, owners 26 of 138.
+8. `hymn on landing` 9/8, `stair-top tanks` 3/12.
+9. Prince melee at 25H: `tank jobs` and `prince holds` 0/14 (A 4, B 7,
+   C 3), each Keleseth's stand-in at 41-80%; pairs killed a tank in 7 of 30
+   25H pulls, each after the other tank fell. Taldaram melee 0.53/5.0,
+   Valanar melee 0.53/3.2.
+10. `opening` 3/10 (25H B 2, C 8: the owner's walk off its taunt, r16),
+    `stacks` 1/4.
 
 **Fixes in place** (each held unless said):
 
@@ -94,8 +99,8 @@ built again in r15). 25N clean over the builds, oldest first: A 7, 8, 9, 7,
 - guide: lance externals, Aura Mastery at Inferno balls, Divine Sacrifice
   at Empowered Shock Vortex, other tanks' area hits held near nuclei, the
   Inferno victim's straight step away, a heroic button on lethal Shadow
-  Prison moves. `divine guardian` held (60 of 60 on `852104884`); the rest
-  still fail in a third to most pulls (list above).
+  Prison moves. `divine guardian` held (60 of 60 on `852104884` and
+  `347e9b710`); the rest still fail in a third to most pulls (list above).
 - r10: stacks, stair-top tanks, opening spots, Keleseth heal focus, Divine
   Hymn after landings, Nitro Boosts.
 - r11: Taldaram on Valanar's tank at normal: held (`tank jobs` 30/30 25N).
@@ -105,13 +110,18 @@ built again in r15). 25N clean over the builds, oldest first: A 7, 8, 9, 7,
   keep-out and wait: held (25N Flames deaths 108 to 14). A ball victim
   moves only for its ball: `inferno away` unchanged. `lead`: partial.
 - r13: heroic Shadow Prison rest for non-owners: held (25H Prison deaths
-  272 to 96, 107 on `852104884`). Melee dodge into melee range, `rejoin`:
+  272 to 96; 138 on `347e9b710`). Melee dodge into melee range, `rejoin`:
   partial. Idle princes taunted first: not enough.
-- r14: taunts by the spell's reach and waiting, Righteous Defense: partial
-  (`opening` 5 to 2, 9 to 3; design A 0 at both). Heroic stand-in stays
-  (decision 154): held (Prison deaths on stand-ins 6, target under 8).
-- r15: decisions 161 (25H split), 162 (stage nodes 48-49), 163 (owners
-  rest), reader `tank jobs` counting Keleseth's stand-in. Pending.
+- r14: taunts by the spell's reach and waiting, Righteous Defense: partial.
+  Heroic stand-in stays (decision 154): held for Prison, but it lands no
+  threat on Keleseth (Q17).
+- r15: 161 (25H split): held for its cause (`tank jobs` 25H fails 25 to 14,
+  Valanar and Taldaram melee deaths 548 to 246), Empowered Shadow Lance
+  deaths 98 to 270. 162 (stage nodes 48-49): taken, sharing barely down.
+  163 (owners rest): owner Prison deaths 30 to 26. Reader `tank jobs`
+  counts Keleseth's stand-in.
+- r16: owners build threat before their first spot walk (`bpc.lead`);
+  decision 185 (ranged 20-28 yd off Valanar in his phase). Pending.
 
 **Tried and rejected:**
 
@@ -120,131 +130,135 @@ built again in r15). 25N clean over the builds, oldest first: A 7, 8, 9, 7,
 - Holding Keleseth's tank's area damage (r2 review): a held nucleus loses
   about 2.5% health a second whoever holds it against 1% untouched, and no
   Swipe landed on one on `6fb528b18`, so it only cost the tank threat.
+- A warlock as the first 25H stand-in (r5-r7): 26-31k health, it died
+  holding Keleseth on all 30 pulls on `4f95646ef` and `ba0a7ffd7`; decision
+  32 put the DK first.
 - A DPS warrior on Taldaram (r10, decision 79): one swing of his out-hits
   its health; it died in all 60 pulls on `f094c7a60`. Backed out at normal
   (80, r11) and heroic (137, r12).
 - One tank on Valanar and Taldaram at 25H (137, r12-r14): paired swings
   killed it in 14 of 30 pulls on `f12edcb70` and on `852104884`.
 - `opening` (r12 `lead`, r13 order, r14 reach and Righteous Defense):
-  stuck, 5 of 60 left on `852104884`: Valanar's tank dead under both
-  princes at 0:03-0:04 in 4 (the 3 at 25H now split), a taunt-cooldown
-  gap in 1 (iccn27).
+  stuck on its old causes, Valanar's tank dead under both princes at
+  0:03-0:04 and a taunt-cooldown gap; split away at 25H by 161.
 
 **User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
-buff off; 7, two tanks for every boss but Deathwhisper; 61, five healers at
-25, two tanks and two healers at 10; 23, on normal, while the tank holding
-Valanar and Taldaram is over 20 yd off his spot, the healers at his spot walk
-to within 36 yd of him; 30, a change runs at every difficulty unless its
-mechanic is heroic-only or normal loses by it; 32, the stand-in order; 51,
-the stuck rule waived for 25H Keleseth's Empowered Shadow Lance while each
-round's fix holds for its own cause; 77, healers and ranged stack in
-Keleseth's and Taldaram's phases; 78, Valanar and Taldaram tanked on top of
-the stairs; 79, a tank on Keleseth (the blood DK where a design has one),
-the other on Valanar; 80, Taldaram on Valanar's tank at normal; 111,
-opening spots before the pull; 112, healers focus Keleseth's tank early;
-113, a priest's Divine Hymn after a bomb landing; 114, Nitro Boosts only
-where the run decides a death; 131, every mechanic in every pull: polished
-only when the done rule holds and every `--guide` check passes in every pull
-it applies to (a wrong check is fixed in the reader); 153, the Inferno
-keep-out stays; 154, the heroic stand-in stays where its last grab left it,
-walking only for nuclei and back into healer reach; 161, 25H split (a tank
-each on Valanar and Taldaram, a DK DPS stand-in on Keleseth); 162, more
-stage nodes within reach, navprobed before the merge; 163, an owner rests at
-6 Prison stacks outside Keleseth's phase, nucleus walks included (all three
-built r15).
+buff off; 7, two tanks for every boss but Deathwhisper (no lane proposes a
+third); 61, five healers at 25, two tanks and two healers at 10; 23, on
+normal, while the tank holding Valanar and Taldaram is over 20 yd off his
+spot, the healers at his spot walk to within 36 yd of him; 30, a change runs
+at every difficulty unless its mechanic is heroic-only or normal loses by
+it; 32, the stand-in order; 51, the stuck rule waived for 25H Keleseth's
+Empowered Shadow Lance while each round's fix holds for its own cause; 77,
+healers and ranged stack in Keleseth's and Taldaram's phases; 78, Valanar
+and Taldaram tanked on top of the stairs; 79, a tank on Keleseth (the blood
+DK where a design has one), the other on Valanar; 80, Taldaram on Valanar's
+tank at normal; 111, opening spots before the pull; 112, healers focus
+Keleseth's tank early; 113, a priest's Divine Hymn after a bomb landing;
+114, Nitro Boosts only where the run decides a death; 131, every mechanic in
+every pull: polished only when the done rule holds and every `--guide` check
+passes in every pull it applies to (a wrong check is fixed in the reader);
+153, the Inferno keep-out stays; 154, the heroic stand-in stays where its
+last grab left it, walking only for nuclei and back into healer reach; 161,
+25H split (a tank each on Valanar and Taldaram, a DK DPS stand-in on
+Keleseth); 162, more stage nodes within reach, navprobed before the merge;
+163, an owner rests at 6 Prison stacks outside Keleseth's phase, nucleus
+walks included (all three built r15); 185, while Valanar is empowered,
+ranged leave nodes 5, 8, 14 and 15 to melee runners and take nodes 20-28 yd
+off him (built r16); 186, 10H keeps one tank on Valanar and Taldaram.
 Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 10H checks.
 
-**Open questions:** none; Q16 (round 15) answered by plan decision 185,
-the 10H tanks by 186.
+**Open questions:**
 
-## Round 15 (build `852104884`)
+- Q17: at 25H Keleseth's DK stand-in stays where its last grab left it
+  (154) while he casts from 13 yd, so it lands one or two Icy Touches a
+  phase (median about 50k dealt) and holds him on Dark Command alone; each
+  time a taunt's 3 s ends, braked DoTs and pets pass it (193 flicks on
+  `347e9b710`). Empowered Shadow Lance killed 270 there: 71 stand-ins, 80
+  others while a stand-in lived, 103 others within 15 s of one dying; the
+  first DK stand-in died to it in about 19 of 30 pulls, to Prison in 6.
+  (a) In his phase the stand-in walks into his melee reach once per hold
+  and fights him there (154 kept outside his phase), (b) it fights from
+  its spot in Frost Presence (threat +45%, damage taken -10%), little
+  damage to multiply, or (c) leave it. Recommend (a): its full damage is
+  threat no braked bot passes, for one walk of about 10 yd.
 
-Read: window reports `w150-blood-prince-council-25n-job3.md` and
-`-25h-job4.md` (60 pulls); every trace through `--guide`, `--swings`,
-`--standins`, the new `--scatter`; `--opening` on the 5 failing pulls;
-scratch scans of 25H Prison damage and deaths by owner, lattice holes near
-the melee stand and bot ground samples at each.
+## Round 16 (build `347e9b710`)
 
-**Deaths a pull** (25N/25H): Taldaram melee 0.17/9.6, Valanar melee
-0.27/8.7, Shadow Prison -/3.6, Empowered Shadow Lance 0.03/3.3, Shadow Lance
--/1.0, Flames -/0.8, Kinetic Bomb -/0.7, Empowered Shock Vortex 0.03/0.5,
-Shock Vortex -/0.4. 25H: 26 wipes at 29-33 deaths, kills with 8-13.
+Read: window reports `w151-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`, `--standins`,
+`--scatter`; `--opening` and `--flicks` on the 25H pulls and on iccn12,
+iccn16; scratch scans of the first 15 s (prince victims, owner hits and
+walks), Empowered Shadow Lance deaths against stand-in lives, stand-in
+damage dealt, flicks by class, Prison deaths by role, node distances from
+Valanar's spot.
 
-**Verdict on r14:** `opening` partial: 25N 5 to 2 (B iccn23 a paired
-swing at 0:04; C iccn27 Righteous Defense at 1.3 s, Taldaram on healers
-4.5-8.2 s), 25H 9 to 3 (B icch26, icch29 paired swings at 0:03; C icch12
-the tank under both princes at 0:04.5); design A clean at both. Decision
-154 held: 6 stand-in Prison deaths. 25N clean A 10, B 10, C 10.
+**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.07/9.0, Taldaram
+melee 0.53/5.0, Shadow Prison -/4.6, Valanar melee 0.53/3.2, Flames
+0.47/1.8, Kinetic Bomb 0.07/1.8, Shadow Lance 0.03/1.3, Empowered Shock
+Vortex 0.1/0.7, Shock Vortex -/0.5. 25N: one wipe (iccn23, B). 25H: 26
+wipes at 29-34 deaths; kills icch2 and icch6 clean, icch25 10, icch26 13.
 
-**Stuck check:** `opening` picked r12-r14 and still failing: stuck, not
-picked; 4 of its 5 are Valanar's tank dying under both princes, the 3 at
-25H now split by 161.
+**Verdict on r15** (25H, A/B/C):
 
-**Built** (the user's answers):
+- 161 held for its cause: `tank jobs` and `prince holds` failed 4/7/3
+  (25 and 20 of 30 on `852104884`), each Keleseth's stand-in at 41-80%;
+  pairs killed a tank in 7 of 30 (14), each after the other fell;
+  Taldaram melee deaths 287 to 149, Valanar's 261 to 97. Kills 1/2/1 (4
+  again). Empowered Shadow Lance deaths 98 to 270: Q17.
+- 162 partial: node 48 taken by 39 (25N) and 20 (25H) runners, 49 by 30
+  and 15; melee runners sharing 367 of 698 to 336 of 711 (25N), 338 of 607
+  to 290 of 584 (25H); `vortex spread` 30/30 both.
+- 163 partial: owner Prison deaths 30 to 26; 25H Prison deaths 107 to 138
+  (healers 50, ranged 45, melee 17, owners 26), pulls longer (median 3:40
+  to 4:29).
 
-1. Decision 161. `--swings`: pairs killed Valanar's tank in 14 of 30 25H
-   pulls (A 5, B 5, C 4; icch26 0:03.558 39.2k + 38.7k against 60.7k),
-   over the quarter. `AssignTanks` (`Jobs/BloodPrincesTanks.cpp`) takes
-   `SplitsPrincePair` (heroic and 25-man): with two living tanks the first
-   holds Valanar, the second Taldaram, `PickStandIn` Keleseth unless a third
-   tank lives; a lone bot beside a human holds Valanar, the human Taldaram.
-   One living tank falls back to both plus the stand-in. 10H keeps one tank
-   on both (the decision names 25H). Review: a bot holding Valanar alone
-   also keeps node 5 free and in healer reach (`TaldaramOwnSpot`), so a
-   human on Taldaram gets the spot a bot would.
-2. Decision 162. Holes at least 13.5 yd from every node within 32 yd of
-   the melee stand (4675.5, 2762): only (4678.38, 2735.50) and (4701.76,
-   2776.00) are lattice points within 28 yd of Valanar's spot; (4701.76,
-   2749.00) has no ground sample within 1.5 yd (dais edge), the rest lie
-   35.7 yd off. Ground: (4678.67, 2735.52, 362.43) held 2 s on iccn27
-   `631_91`, (4678.48, 2735.51, 362.40) on `631_111`; (4702.01, 2776.08,
-   364.09) held 1.8 s on icch2 `631_62`, (4701.77, 2776.39, 364.09) on
-   `631_86`. In reach at cast start: 48 for 283 of 698 25N and 80 of 607
-   25H melee runners, 49 for 205 and 76. Nodes 48 (4678.38, 2735.50,
-   362.40) and 49 (4701.76, 2776.00, 364.086) appended to `ICC_BPC_NODES`
-   (`Jobs/BloodPrincesCommon.h`); the stage is now every node from
-   `BPC_STAGE_FIRST_NODE` 43 (`InMeleeField`, `Jobs/BloodPrincesStands.cpp`),
-   so 48 is melee only though not behind his spot.
-3. Decision 163. Owners took 20.1M (30%) of 25H Prison damage and 30 of 107
-   Prison deaths. `OwnerMayRest` (`Jobs/BloodPrincesStands.cpp`): an owner
-   rests outside Keleseth's phase while every prince it owns is on it and a
-   healer stands within 38 yd (else 10 s still costs the prince or the
-   owner); the rest no longer exempts nucleus walks, which only Keleseth's
-   owner has; a resting owner spends no `thrown` Nitro Boosts. Review: the
-   rest passes `icc bpc nucleus` with its walk held (`GetBpcNucleusWalk`),
-   so a resting spell grabber still casts at a nucleus in reach.
-4. Reader: `tank jobs` counts Keleseth on his stand-in (the guide's warlock;
-   under 161 it would fail every 25H pull by design); `--scatter` (per
-   landing: runners by role, sharing, stage nodes), with tests. Baseline:
-   melee runners sharing 367 of 698 (25N), 338 of 607 (25H).
+**Stuck check:** `opening` was stuck after r12-r14 on Valanar's tank dying
+under both princes. At 25H it now fails 10 of 30 (3 on `852104884`) from a
+cause 161 brought: the second tank taunts Taldaram and walks to node 5.
+Fixed as part of 161, not a fourth try at the old causes. Empowered Shadow
+Lance: stuck rule waived (51); its cause is plan-level (Q17).
 
-Not root-caused: `kinetic bombs`, `vortex dodge`, `aura mastery`, `inferno
-away`, `lance externals`, `hymn on landing`, `keleseth heals`, nucleus
-thefts and stacks, 25H `stacks` (8).
+**Picked:**
+
+1. The owner's first walk. 25H Taldaram turned on healers at 4.0-5.0 s for
+   3.1-5.3 s in 10 pulls (B 3, C 7), a healer dead in 9: the bear Growled
+   him at about 1.3 s, walked for node 5 landing one Maul, and the lend
+   ran out with healing threat ahead; design A's DK Icy Touched on the way
+   (2.3 s at most). 25N iccn12 (Taldaram after Righteous Defense) and
+   iccn16 (Keleseth) the same. Cause: `UpdateStand` walks an owner to its
+   spot as soon as every prince it owns is on it, a taunt's lend included.
+   Fix: `LeadsOwnPrinces` (`Jobs/BloodPrincesTanks.cpp`, `ThreatLead` 1.5
+   on an idle prince, 1.1 on the empowered one, as a melee bot needs 110% to
+   take him); until an owner first parks on its spot with its current set, it
+   walks only on that lead or 6 s after it got them all, and fights where
+   it stands short of that (`Stand::arrived`, `holdingMs`, probe
+   `bpc.lead`). Every difficulty (decision 30).
+2. Decision 185. `AssignSlots`: in Valanar's phase a ranged bot takes the
+   nearest node 20-28 yd (hunters 32) off him and keeps one down to 18;
+   stage nodes cost 1000, so a ranged bot takes one only with no other
+   free. `UpdateScatter`: a ranged runner takes no node under 20 yd off
+   him. Capacity: the band holds 4, 13, 21 (23.4 yd) and 20, 22, 42 (27 yd)
+   off the stage against 10 ranged (A, B) or 9 (C), so 3-4 take stage
+   nodes 43, 46, 47 (23.4 yd) or 48, 49 (27 yd); 5, 8, 14, 15, 44 and 45
+   are then the runners'. Node 47 lies about 54 yd from healer node 3.
+
+Not root-caused: `kinetic bombs`, `aura mastery`, `vortex dodge`, `inferno
+away`, `lance externals`, `hymn on landing`, nucleus thefts and stacks,
+`stair-top tanks`, 25H `stacks`.
 
 **Changed** (`src/Ai/Raid/ICC/BloodPrinces/`, nothing shared):
-`Jobs/BloodPrincesTanks.cpp`/`.h`, `State/BloodPrincesTick.cpp`,
-`Jobs/BloodPrincesCommon.h`, `Jobs/BloodPrincesStands.cpp`. Reader and
-tests as above.
+`Jobs/BloodPrincesTanks.cpp`/`.h`, `Jobs/BloodPrincesStands.cpp`,
+`State/BloodPrincesState.h`. Reader: `--opening` lists `bpc.lead` changes,
+with a test. No new fixed coordinates.
 
-**Next window should show:** 25H `--tanks` Valanar on the main tank,
-Taldaram on the second, Keleseth on a DK stand-in from the opening;
-`--swings` no killing pair while both tanks live; `tank jobs` and `prince
-holds` passing most 25H pulls; more 25H kills than 4. `--scatter` 48 and 49
-taken, fewer runners sharing; `vortex spread` still failing (Q16).
-`--prison` `rest` on owners outside Keleseth's phase, owner Prison deaths
-under 30, 25H Prison deaths under 107. 25N at the done rule.
+**Next window should show:** `--opening` `bpc.lead` `wait` on owners from
+their taunt, then `go` within 6 s; 25H Taldaram off a tank about 1 s at
+most and `opening` failing well under 10; no healer dead to a prince in the
+first 15 s. `--scatter` no ranged runner under 20 yd off Valanar, fewer
+melee runners sharing than 336 of 711 and 290 of 584; ranged on stage
+nodes only as overflow, no ranged deaths out of healer reach there. 25N at
+the done rule.
 
-**Question:**
-
-- Q16: nodes 48-49 are all the lattice fits within reach, so many melee
-  runners will still share a node in an Empowered Shock Vortex (53-56% on
-  `852104884`); decision 162's aim, none sharing, is out of reach this way.
-  The nodes 13.5 yd round Valanar's spot (5, 8, 14, 15; 5 is Taldaram's
-  spot at 25H) are ranged nodes and the ones runners share most. (a)
-  Runners without a free node run past his 30 yd (only normal's 4.5 s cast
-  leaves time), (c) ranged leave those to the melee in his phase, taking
-  nodes 20-28 yd off him, or (d) accept the sharing. Recommend (c): 8
-  melee then fit on them plus stage nodes 43-49. Answered: plan decision
-  185, (c).
+**Question:** Q17 (State).
