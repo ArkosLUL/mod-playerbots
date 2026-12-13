@@ -105,7 +105,8 @@ melee 2/20, Lay Waste 6/17, Frostbolt Volley 7/12, skeleton melee 0/7, Acid Burs
   Twisted Nightmares deaths 50 → 30) at a cost in stacks kept (28 → 19 of 30); the sight walk held
   for its cause (refused picks switch in 2.1-2.4 s, was 3.1-3.6), suppressers on her still failing
   (25H 16).
-- Round 18, ranged door stand (decision 201 option b), capped join: untested.
+- Round 18, ranged door stand (decision 201 option b), capped join, no cast started in `approach`:
+  untested.
 
 **Ideas tried and rejected:**
 
@@ -201,7 +202,13 @@ icch28), a failed refresh (icch22), the group out of clouds (icch27, icch15). Fi
 `CappedFlight` (`ValithriaDream.cpp`) flies into its approach cloud from 8.5 s left once another
 dreamer is within 8 yd of it (`join`), and `CapCarried` counts the Vigor 1.5 s short, so a joined
 cloud carries and `VdDreamStillMs` lets the healer cast after it. Uncapped lapses not picked: five
-causes, a pull each.
+causes, a pull each. Review: join covers icch13 only (Ichnab within 8 yd at 7.7 s left, Ichnba's
+carry at 7 s, burst at about 7.3 s); in icch25 and icch30 the capped bot, hovering at its standoff,
+started a generic Holy Light (1.4 s, at 8.2 s left) and Chain Heal (1.65 s, at 7.4 s), and a bot
+mid-cast runs no triggers, so the burst passed before join or carry could fire. Fix:
+`IccValithriaDreamAction` returns true through `approach`, so nothing below the dreamer heals
+starts a cast there. The door stand's sight check now reads from the spot (`SeesFrom`), not the
+bot.
 
 **Twisted Nightmares** (30 deaths): hit 15, out 5, dream 4, exit 4, kite 3, a median 29 stacks. Not
 picked: down 40% and spread.

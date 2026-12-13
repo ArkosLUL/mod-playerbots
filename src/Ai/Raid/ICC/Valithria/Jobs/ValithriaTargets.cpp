@@ -108,6 +108,14 @@ bool SuppresserOnHalf(VdState const& st, Player* bot, int8 side)
                        [&](Creature* suppresser) { return AddSideOf(st, suppresser->GetGUID()) == side; });
 }
 
+bool SeesFrom(Player* bot, Position const& spot, Unit* unit)
+{
+    return bot->GetMap()->isInLineOfSight(spot.GetPositionX(), spot.GetPositionY(),
+                                          spot.GetPositionZ() + bot->GetCollisionHeight(), unit->GetPositionX(),
+                                          unit->GetPositionY(), unit->GetPositionZ() + unit->GetCollisionHeight(),
+                                          bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS, VMAP::ModelIgnoreFlags::Nothing);
+}
+
 Position DoorStand(VdState const& st, Player* bot, Creature* valithria, int8 side)
 {
     std::vector<ObjectGuid> waiting;
@@ -248,7 +256,7 @@ bool GetVdRangedStand(PlayerbotAI* botAI, Position& spot)
         {
             Unit* pick = GetVdTarget(botAI);
             walk = !pick || (spot.GetExactDist2d(pick) <= botAI->GetRange("spell") - DOOR_STAND_REACH_PAD &&
-                             bot->IsWithinLOSInMap(pick));
+                             SeesFrom(bot, spot, pick));
         }
     }
 

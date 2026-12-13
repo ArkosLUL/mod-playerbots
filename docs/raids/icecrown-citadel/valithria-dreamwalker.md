@@ -124,14 +124,14 @@ settles at 364.873. Two exceptions:
   in Dream State leads instead. A heroic bot dreamer at 25 stacks or more is capped: out of the
   group and the player's lead, it refreshes as above; while its Vigor won't carry (counted 1.5 s
   short, so a joined cloud carries), from 10 s left it waits 12 yd off its nearest unburst cloud,
-  the shared one last (`approach`), and from 7 s left flies into it (`carry`), from 8.5 s once
-  another dreamer is within 8 yd of it (`join`); otherwise it holds 15 yd from her on the shared
-  cloud's bearing (else its own), 5 yd up, under and inside the ring the clouds spawn on (`clear`).
-  A flight re-aims once its point moves 2 yd. The clouds are read from the combat trigger, which
-  shares the Dream State phase; she doesn't. Descent in the last 3.5 s; once out, a bot still
-  flagged drops through `MoveFall` and `HandleFall`, since no client sends the landing that applies
-  fall damage. `PlayerbotAI::CastSpell` exempts Dream State 70766 from its in-flight refusal, as it
-  does Gravity Lapse, so heroic dreamers heal each other.
+  the shared one last, starting no cast below the dreamer heals (`approach`), and from 7 s left
+  flies into it (`carry`), from 8.5 s once another dreamer is within 8 yd of it (`join`); otherwise
+  it holds 15 yd from her on the shared cloud's bearing (else its own), 5 yd up, under and inside
+  the ring the clouds spawn on (`clear`). A flight re-aims once its point moves 2 yd. The clouds are
+  read from the combat trigger, which shares the Dream State phase; she doesn't. Descent in the last
+  3.5 s; once out, a bot still flagged drops through `MoveFall` and `HandleFall`, since no client
+  sends the landing that applies fall damage. `PlayerbotAI::CastSpell` exempts Dream State 70766
+  from its in-flight refusal, as it does Gravity Lapse, so heroic dreamers heal each other.
 - **Crusader Aura in the dream**: a paladin bot in Dream State without it casts it, and its other
   auras, the ICC resistance-aura raise included, are held until it leaves. Its +20% (aura 210, not
   stacking, party-wide) is the base `Unit::UpdateSpeed` applies Dream State's +100% to, so its
@@ -156,8 +156,9 @@ settles at 364.873. Two exceptions:
 - **Ranged door stand** (`vd.stand` `door`): while no suppresser of its half lives, a ranged bot
   damage dealer but a hunter, not dreaming or kiting, waits on her bearing to a door of its half: by
   guid among its half's such bots, alternating the north and south door at 25 (north only at 10), 30
-  yd out plus 2.5 yd a pair, at most 35. It walks there once 5 yd off, unless the spot sits in a
-  column, burst or void or would put its pick out of spell reach less 3 yd or out of sight.
+  yd out plus 2.5 yd per such bot ahead of it at its door, at most 35. It walks there once 5 yd
+  off, unless the spot sits in a column, burst or void or would put its pick out of spell reach
+  less 3 yd or out of the spot's sight.
 - **Distract** (`vd.distract`): per zombie neither bursting nor shot at in the last 1.5 s (the
   shot's flight), chasing a non-hunter untaunted or with its taunt under 1.5 s from fading, the
   nearest bot hunter off the global cooldown, else the nearest on it, not chased itself or dreaming,
@@ -243,7 +244,9 @@ it flees 5 yd at most, against the dodges.
   a median 6 clouds. On `eb505e4c1` the cap held them to 2,902 s at 30+ and none at 40+, Twisted
   Nightmares deaths 50 → 30, but stacks lapsed in 11 pulls (2 before): in three a capped bot waited
   12 yd off, outside Vigor's 10 yd, while another dreamer burst its cloud, and found no other in
-  time. Hence the join.
+  time. Hence the join. In two it had started a generic 1.4-1.7 s heal there at 7.4-8.2 s left; a
+  bot mid-cast runs no triggers, so neither join nor carry could fire. Hence no cast starts in
+  `approach`.
 - **Dreamers kept alive** (plan decision 157): heroic portal healers survive Twisted Nightmares with
   their stacks by healing each other, and from 25 stacks by the cap; the dreamer heals outrank her
   and the dream flight, so gathering slows at high stacks. On `f12edcb70` a portal healer died first

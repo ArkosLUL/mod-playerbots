@@ -233,6 +233,9 @@ bool IccValithriaDreamAction::Execute(Event /*event*/)
         case VdFlight::Hover:
             flying = false;
             return false;
+        case VdFlight::Approach:
+            FlyTo(dest);
+            return true;
         default:
             return FlyTo(dest);
     }
