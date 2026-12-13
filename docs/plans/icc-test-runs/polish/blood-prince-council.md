@@ -171,6 +171,8 @@ Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 
 **Open questions:**
 
+Answered: Q17 plan decision 195 (option a).
+
 - Q17: at 25H Keleseth's DK stand-in stays where its last grab left it
   (154) while he casts from 13 yd, so it lands one or two Icy Touches a
   phase (median about 50k dealt) and holds him on Dark Command alone; each

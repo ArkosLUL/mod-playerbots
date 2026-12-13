@@ -883,6 +883,28 @@ which rewrote them after those docs were written.
     `ab30657c7`; they get no more rounds and decision 131 no longer applies
     to them. Their open questions close unbuilt. Windows keep their jobs as
     regression checks.
+192. **Lich King add tank and enrage keep polishing** (2026-12-13): the stuck
+    rule is waived for `add tank` and `enrage` in decision 177's form. Next
+    for `add tank`: melee leave the Shockwave cone of a held Shambling
+    Horror, and the free tank's dodge keeps to the outer side.
+193. **Valithria suppressers keep polishing** (2026-12-13): the stuck rule is
+    waived for `suppressers on her` in decision 177's form.
+194. **Valithria heroic stack limit** (2026-12-13): on heroic only (Twisted
+    Nightmares, decision 30), a portal healer at 25 or more stacks keeps
+    clear of group bursts and takes one cloud a dream, 13 s or more in, so
+    its stacks carry, never drop, and grow about one a wave; plus the drafted
+    heal fixes (a low dreamer under 2 s of damage over time or 25% health
+    takes a cast heal even before Vigor carries; a kiting portal healer casts
+    instants on itself). Judged by `--stacks`. Narrows decision 157's "rather
+    than gathering more" above 25 stacks: at 30 or more stacks portal healers
+    died about 3 times as often (9 at 40 or more) and mostly healed each
+    other.
+195. **Council heroic stand-in fights Keleseth** (2026-12-13): in his phase
+    Keleseth's stand-in walks into his melee reach once per hold and fights
+    him there; decision 154 still holds outside his phase.
+196. **Sindragosa tombs after landing** (2026-12-13): once she lands, melee
+    DPS keep breaking the released air tombs until every prisoner is out,
+    skipping tombs in her front half, the tanks on her.
 
 ## Facts
 

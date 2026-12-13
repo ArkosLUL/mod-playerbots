@@ -189,6 +189,9 @@ some. No stuck waiver.
 
 **Open questions** (recommendation after each):
 
+Answered: question 2 and the `enrage` stuck rule, plan decision 192 (both
+keep polishing).
+
 1. The second winter (108 Remorseless Winter deaths at 25n on
    `f1cd37a61`): reached in 1 of 60 pulls on `347e9b710`. Recommended:
    defer until phase two holds again.

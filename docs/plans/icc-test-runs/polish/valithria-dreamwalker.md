@@ -209,6 +209,9 @@ below, which judge question 2 and the drafted fixes.
 
 **Questions:**
 
+Answered: question 1 plan decision 193 (yes), question 2 plan decision 194 (option b plus the heal
+fixes).
+
 1. Waive the stuck rule for `suppressers on her`, in decision 177's form? Rounds 12 (melee from 80
    yd), 13 (Frost Nova) and 15 (ranged from 80 yd) each held for their own cause (25H passes 8 on
    `f12edcb70`, then 12, 10 and 16 on `347e9b710`), yet it fails in 14 of 30 25H pulls. While

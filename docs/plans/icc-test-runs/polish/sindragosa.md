@@ -130,6 +130,8 @@ Done call: not done; baseline f6aff54e5, 347e9b710 0 clean of 60.
 
 **Open questions**
 
+Answered: question 1 plan decision 196 (yes).
+
 1. Once she lands, melee DPS bots switch from the air tombs to her, and tomb
    damage drops from about 91k a second to 50k while 25N prisoners are still
    tombed in 3.3 of 5 tombs; 116 of 140 25N Asphyxiation deaths come after
