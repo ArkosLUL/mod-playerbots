@@ -1197,7 +1197,14 @@ def inferno_pull() -> list[dict]:
         aura(62000, VOLLEY, VOLLEY, 35079),
         aura(66000, VOLLEY, VOLLEY, 35079, removed=True),
         snap(60000, ball(INFERNO, 4678.0, 0), placed(BULWARK, 4680.0, 2750.0)),
+        note(60500, SHIV, "bpc.soak", "1"),
+        note(60500, ARCANE, "bpc.soak", "1"),
+        hit(62000, INFERNO, SHIV, 72787),
+        hit(62200, INFERNO, SHIV, 72787),
         snap(63000, ball(INFERNO, 4678.0, BULWARK), placed(BULWARK, 4680.0, 2750.0)),
+        hit(63500, INFERNO, BULWARK, 72791, 12000 + 2 * 4800),
+        hit(63500, INFERNO, SHIV, 72791, 12000 + 2 * 4800),
+        hit(63800, INFERNO, SHIV, 72787),
         {"t": 64000, "e": "death", "g": SHIV, "killer": INFERNO, "blow": [INFERNO, 30000]},
         snap(80000, ball(WALKED, 4678.0, 0), placed(MEND, 4658.0, 2750.0)),
         note(80500, ARCANE, "bpc.wait", f"stop {WALKED & 0xFFFFFFFF}"),
@@ -1212,20 +1219,70 @@ class Infernos(unittest.TestCase):
         self.assertEqual(printed(bpc.show_infernos, load(inferno_pull())), (
             "INFERNOS\n"
             "  per Ball of Inferno Flame: its first victim's yards to it at birth and at the chase, how it got"
-            " within 16.5 yd, victims, bots bpc.wait stopped, deaths\n"
+            " within 16.5 yd, victims, bots bpc.wait stopped,\n  soakers with an Empowered Flare hit of those dealt,"
+            " Flare hits before it went off, stacks left as it went off, deaths\n"
             "\n"
-            "         born      chase  victim                  birth  chase  how        victims  stopped  deaths\n"
-            "     1:00.000   1:03.000  Bulwark (tank)            2.0    2.0  redirect         1        0       1\n"
-            "     1:20.000   1:23.000  Mend (healer)            20.0    8.0  walked in        1        1       2\n"
-            "     1:40.000          -  never chased                -      -  -                0        0       0\n"
+            "         born      chase  victim                  birth  chase  how        victims  stopped"
+            "  soak  flares  left  deaths\n"
+            "     1:00.000   1:03.000  Bulwark (tank)            2.0    2.0  redirect         1        0"
+            "   1/2       2     2       1\n"
+            "     1:20.000   1:23.000  Mend (healer)            20.0    8.0  walked in        1        1"
+            "   0/0       0     -       2\n"
+            "     1:40.000          -  never chased                -      -  -                0        0"
+            "   0/0       0     -       0\n"
             "\n"
-            "    3 balls: 1 on a redirect, 1 walked in, 0 switched victims, 3 deaths\n"))
+            "    3 balls: 1 on a redirect, 1 walked in, 0 switched victims, 1 of 2 soakers hit, 3 deaths\n"))
 
     def test_a_victim_already_in_reach_at_birth_is_no_walk_in(self):
         records = [rec for rec in inferno_pull() if not (rec.get("e") == "snap" and rec["t"] == 80000)]
         records.append(snap(80000, ball(WALKED, 4678.0, 0), placed(MEND, 4668.0, 2750.0)))
         rows = bpc.inferno_rows(load(sorted(records, key=lambda rec: rec.get("t", -1))))
         self.assertEqual([row["how"] for row in rows], ["redirect", "-", "-"])
+
+
+VORTEX = CREATURE | 916
+
+
+def vortex_frame(when: int, arcane: float, mend: float, vortex: bool = True) -> dict:
+    rows = [placed(SHIV, 4652.0, 2760.0), placed(ARCANE, arcane, 2760.0), placed(MEND, mend, 2760.0)]
+    return snap(when, *rows, *([placed(VORTEX, 4650.0, 2760.0)] if vortex else []))
+
+
+def vortex_hits_pull() -> list[dict]:
+    return bare_pull(
+        {"t": 1, "e": "unit", "g": VORTEX, "en": 38422, "n": "Shock Vortex"},
+        {"t": 5000, "e": "move", "g": MEND, "k": "point", "x": 4665.0, "y": 2760.0, "z": 361.2, "ok": 1,
+         "by": "reach spell"},
+        vortex_frame(9000, 4630.0, 4665.0, vortex=False),
+        vortex_frame(10000, 4630.0, 4665.0),
+        vortex_frame(11000, 4630.0, 4665.0),
+        note(12000, ARCANE, "bpc.detour", "blocked"),
+        {"t": 12000, "e": "move", "g": ARCANE, "k": "point", "x": 4660.0, "y": 2760.0, "z": 361.2, "ok": 1,
+         "by": "icc bpc stand"},
+        {"t": 12100, "e": "move", "g": SHIV, "k": "point", "x": 4600.0, "y": 2760.0, "z": 361.2, "ok": 0,
+         "by": "icc bpc dodge"},
+        hit(12400, BOMB_A, MEND, 72802),
+        vortex_frame(12500, 4636.0, 4663.0),
+        vortex_frame(13000, 4641.0, 4658.0),
+        hit(13200, VORTEX, ARCANE, 72814),
+        hit(13500, VORTEX, MEND, 72814),
+        hit(14500, VORTEX, SHIV, 72814),
+        vortex_frame(15000, 4641.0, 4658.0))
+
+
+class VortexHits(unittest.TestCase):
+    def test_section_names_the_knock_or_walk_that_carried_each_member_in(self):
+        self.assertEqual(printed(bpc.show_vortex_hits, load(vortex_hits_pull())), (
+            "VORTEX HITS\n"
+            "  per Shock Vortex hit on a member: how it last got within 12 yd of the vortex, by role: a knock"
+            " landing\n  as it crossed, else the walk it was on; `from inside` and `landed on` were inside since"
+            " the vortex\n  appeared, with and without a walk since\n"
+            "\n"
+            "    healer   1  knocked in by a bomb 1\n"
+            "    melee    1  landed on 1\n"
+            "    ranged   1  icc bpc stand walked in 1\n"
+            "  stand walks in, by bpc.detour as issued: blocked 1\n"
+            "  3 hits; most: Arcane (ranged) 1, Mend (healer) 1, Shiv (melee) 1\n"))
 
 
 def held(guid: int, spot: tuple, victim: int, off: float = 0.0) -> list:

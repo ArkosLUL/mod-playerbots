@@ -81,6 +81,32 @@ enum class SoakPlace : uint8
     Walk
 };
 
+SoakPlace PlaceOnPath(Creature* ball, Unit* chased, Player* member, Position& spot)
+{
+    Position const from = ball->GetPosition();
+    Position const to = chased->GetPosition();
+    if (DistanceToSegment(from, to, member->GetPosition()) <= FLARE_REACH - 2.0f &&
+        member->GetExactDist2d(chased) >= BALL_CLEAR)
+        return SoakPlace::OnPath;
+
+    float const length = from.GetExactDist2d(to);
+    float const dx = (to.GetPositionX() - from.GetPositionX()) / std::max(length, 0.001f);
+    float const dy = (to.GetPositionY() - from.GetPositionY()) / std::max(length, 0.001f);
+    for (float along = 0.0f; along <= length - BALL_CLEAR; along += 1.0f)
+    {
+        Position const point(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along,
+                             member->GetPositionZ());
+        float const walk = member->GetExactDist2d(point);
+        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED)
+        {
+            spot = point;
+            return SoakPlace::Walk;
+        }
+    }
+
+    return SoakPlace::None;
+}
+
 SoakPlace FindSoakPlace(BpcState const& st, Player* bot, Position& spot)
 {
     if (!st.soak.count(bot->GetGUID()))
@@ -91,27 +117,7 @@ SoakPlace FindSoakPlace(BpcState const& st, Player* bot, Position& spot)
     if (!ball || ball->GetGUID() != st.soakBall)
         return SoakPlace::None;
 
-    Position const from = ball->GetPosition();
-    Position const to = chased->GetPosition();
-    if (DistanceToSegment(from, to, bot->GetPosition()) <= FLARE_REACH - 2.0f &&
-        bot->GetExactDist2d(chased) >= BALL_CLEAR)
-        return SoakPlace::OnPath;
-
-    float const length = from.GetExactDist2d(to);
-    float const dx = (to.GetPositionX() - from.GetPositionX()) / std::max(length, 0.001f);
-    float const dy = (to.GetPositionY() - from.GetPositionY()) / std::max(length, 0.001f);
-    for (float along = 0.0f; along <= length - BALL_CLEAR; along += 1.0f)
-    {
-        Position const point(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along, bot->GetPositionZ());
-        float const walk = bot->GetExactDist2d(point);
-        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED)
-        {
-            spot = point;
-            return SoakPlace::Walk;
-        }
-    }
-
-    return SoakPlace::None;
+    return PlaceOnPath(ball, chased, bot, spot);
 }
 }
 
@@ -123,14 +129,16 @@ void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
     {
         ReleaseSoakers(st);
         st.soakBall = ObjectGuid::Empty;
+        st.soakVictim = ObjectGuid::Empty;
         return;
     }
 
-    if (st.soakBall == ball->GetGUID())
+    if (st.soakBall == ball->GetGUID() && st.soakVictim == chased->GetGUID())
         return;
 
     ReleaseSoakers(st);
     st.soakBall = ball->GetGUID();
+    st.soakVictim = chased->GetGUID();
     Player* victim = ChasedPlayer(chased);
     std::vector<std::pair<float, Player*>> ranked;
     for (Player* member : members)
@@ -139,8 +147,13 @@ void AssignSoak(BpcState& st, Player* bot, std::vector<Player*> const& members)
             st.bomb.count(member->GetGUID()))
             continue;
 
-        float const away = DistanceToSegment(ball->GetPosition(), chased->GetPosition(), member->GetPosition());
-        ranked.emplace_back(away + (PlayerbotAI::IsRanged(member) ? 1000.0f : 0.0f), member);
+        Position spot;
+        SoakPlace const place = PlaceOnPath(ball, chased, member, spot);
+        if (place == SoakPlace::None)
+            continue;
+
+        float const walk = place == SoakPlace::OnPath ? 0.0f : member->GetExactDist2d(spot);
+        ranked.emplace_back(walk + (PlayerbotAI::IsRanged(member) ? 1000.0f : 0.0f), member);
     }
 
     std::sort(ranked.begin(), ranked.end(),

@@ -68,6 +68,20 @@ bool IccBpcWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
                   false, priority);
 }
 
+bool IccBpcWalkAction::HoldForVortex()
+{
+    if (!WalkInFlight())
+    {
+        DropWalk();
+        return false;
+    }
+
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    DropWalk();
+    return true;
+}
+
 bool IccBpcWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
@@ -284,6 +298,14 @@ bool IccBpcNucleusAction::Execute(Event /*event*/)
         return false;
     }
 
+    Position waypoint;
+    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, true);
+    if (detour == BpcDetour::Wait)
+        return HoldForVortex();
+
+    if (detour == BpcDetour::Via)
+        spot = waypoint;
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= REAIM)
             return true;
@@ -316,15 +338,19 @@ bool IccBpcStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    bool const scattering = IsBpcScattering(botAI);
     Position waypoint;
-    if (FindBpcVortexDetour(botAI, spot, waypoint))
+    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !scattering);
+    if (detour == BpcDetour::Wait)
+        return HoldForVortex();
+
+    if (detour == BpcDetour::Via)
         spot = waypoint;
 
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    bool const scattering = IsBpcScattering(botAI);
     return WalkTo(spot, scattering ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
                   scattering);
 }

@@ -22,6 +22,7 @@ public:
 protected:
     Position const* WalkInFlight();
     bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt = false);
+    bool HoldForVortex();
     void DropWalk() { walking = false; }
 
 private:
