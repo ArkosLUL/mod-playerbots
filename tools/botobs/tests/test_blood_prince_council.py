@@ -364,6 +364,37 @@ class Spread(unittest.TestCase):
             "    Shiv  nodes 1  moves 0  released 1  dodges melee 1  hits 1:1\n"))
 
 
+def scatter_pull() -> list[dict]:
+    return bare_pull(
+        note(100, ARCANE, "bpc.slot", "44"),
+        note(15000, SHIV, "bpc.slot", "44"),
+        note(15000, SHIV, "bpc.hits", "2"),
+        note(15000, VOLLEY, "bpc.slot", "48"),
+        note(15000, VOLLEY, "bpc.hits", "1"),
+        hit(19000, VALANAR, SHIV, 73039),
+        hit(19000, VALANAR, VOLLEY, 73039),
+        note(19500, SHIV, "bpc.hits", "none"),
+        note(19500, VOLLEY, "bpc.hits", "none"))
+
+
+class Scatter(unittest.TestCase):
+    def test_rows_split_runners_shared_and_stage(self):
+        self.assertEqual(bpc.scatter_rows(load(scatter_pull())), [
+            {"t": 19000, "runners": {"melee": 1, "ranged": 1}, "shared": {"melee": 1}, "stage": [44, 48]}])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_scatter, load(scatter_pull())), (
+            "SCATTER\n"
+            "  per Empowered Shock Vortex landing: bots running for a node (bpc.hits written) by role, those whose\n"
+            "  node another member also held 300 ms before it landed, stage nodes (43 on) taken\n"
+            "\n"
+            "    0:19.000  runners melee 1, ranged 1  shared melee 1  stage 44, 48\n"
+            "  1 landings: runners melee 1 (1 shared), ranged 1 (0 shared)\n"))
+
+    def test_no_landing(self):
+        self.assertIn("no Empowered Shock Vortex landed", printed(bpc.show_scatter, load(pull())))
+
+
 class Bombs(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bpc.show_bombs, load(pull())), (
@@ -1010,8 +1041,8 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: pass, FAIL or n/a, the measured value, the pass threshold\n"
             "\n"
-            "    tank jobs        pass  valanar on a tank 100%, keleseth on a tank 83%, taldaram on a tank 100%"
-            "  [each >= 80%]\n"
+            "    tank jobs        pass  valanar on a tank 100%, keleseth on a tank or his stand-in 83%,"
+            " taldaram on a tank 100%  [each >= 80%]\n"
             "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots on their owner within 8 yd of its spot"
             "  [each >= 80% from 0:15.000]\n"
             "    stacks           n/a   no healer or ranged sampled in a Keleseth or Taldaram phase  [each >= 50%]\n"
@@ -1091,12 +1122,24 @@ class GuideTankJobs(unittest.TestCase):
     def test_every_prince_on_a_tank_passes(self):
         for diff in (1, 3):
             self.assertEqual(bpc.guide_tank_jobs(jobs_pull(diff, BULWARK)), (
-                True, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 100%"))
+                True, "valanar on a tank 100%, keleseth on a tank or his stand-in 100%, taldaram on a tank 100%"))
 
     def test_taldaram_on_a_dps_warrior_fails_on_heroic_too(self):
         for diff in (1, 3):
             self.assertEqual(bpc.guide_tank_jobs(jobs_pull(diff, SHIV)), (
-                False, "valanar on a tank 100%, keleseth on a tank 100%, taldaram on a tank 0%"))
+                False, "valanar on a tank 100%, keleseth on a tank or his stand-in 100%, taldaram on a tank 0%"))
+
+    def test_keleseth_on_his_stand_in_counts_but_not_on_other_melee(self):
+        def standin_pull(owner: int) -> Trace:
+            return load(bare_pull(note(50, BULWARK, "bpc.tank", "1"), note(50, AEGIS, "bpc.tank", "4"),
+                                  note(50, owner, "bpc.tank", "2"),
+                                  snap(5000, prince(VALANAR, BULWARK), prince(KELESETH, SHIV),
+                                       prince(TALDARAM, AEGIS))))
+
+        self.assertEqual(bpc.guide_tank_jobs(standin_pull(SHIV)), (
+            True, "valanar on a tank 100%, keleseth on a tank or his stand-in 100%, taldaram on a tank 100%"))
+        self.assertEqual(bpc.guide_tank_jobs(standin_pull(ARCANE)), (
+            False, "valanar on a tank 100%, keleseth on a tank or his stand-in 0%, taldaram on a tank 100%"))
 
 
 WALKED = CREATURE | 914

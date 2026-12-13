@@ -83,11 +83,13 @@ inline Position const ICC_BPC_NODES[] = {
     {4619.93f, 2796.25f, 361.164f}, {4631.62f, 2803.00f, 361.167f}, {4643.31f, 2809.75f, 361.164f},
     {4608.23f, 2803.00f, 361.162f}, {4619.93f, 2809.75f, 361.160f}, {4655.00f, 2749.00f, 361.187f},
     {4690.07f, 2742.25f, 364.086f}, {4690.07f, 2755.75f, 364.086f}, {4690.07f, 2769.25f, 364.086f},
-    {4690.07f, 2782.75f, 364.086f}, {4701.76f, 2762.50f, 364.086f},
+    {4690.07f, 2782.75f, 364.086f}, {4701.76f, 2762.50f, 364.086f}, {4678.38f, 2735.50f, 362.400f},
+    {4701.76f, 2776.00f, 364.086f},
 };
 constexpr uint8 BPC_NODE_COUNT = sizeof(ICC_BPC_NODES) / sizeof(ICC_BPC_NODES[0]);
 constexpr uint8 BPC_VALANAR_NODE = 9;
 constexpr uint8 BPC_TALDARAM_NODE = 5;
+constexpr uint8 BPC_STAGE_FIRST_NODE = 43;
 
 constexpr float BPC_STAND_PARK = 0.75f;
 constexpr float BPC_STAND_UNPARK = 2.5f;

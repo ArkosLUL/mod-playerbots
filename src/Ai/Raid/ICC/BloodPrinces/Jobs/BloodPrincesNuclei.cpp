@@ -10,6 +10,7 @@
 #include <cmath>
 #include <string>
 
+#include "BloodPrincesStands.h"
 #include "Creature.h"
 #include "DBCStores.h"
 #include "Player.h"
@@ -205,7 +206,7 @@ bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot)
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* nucleus = st ? NucleusToWalkTo(*st, botAI) : nullptr;
-    if (!nucleus)
+    if (!nucleus || IsBpcPrisonResting(botAI))
         return false;
 
     float const step = bot->GetExactDist2d(nucleus) - NUCLEUS_HIT_FROM + 1.0f;
