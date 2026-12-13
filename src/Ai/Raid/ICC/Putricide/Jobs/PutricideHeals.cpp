@@ -6,8 +6,11 @@
 
 #include "PutricideHeals.h"
 
+#include <algorithm>
 #include <vector>
 
+#include "Creature.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -15,12 +18,35 @@
 #include "PutricideState.h"
 #include "Spell.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 
 namespace IccPutricide
 {
 namespace
 {
 constexpr uint8 HEALS_ENOUGH = 2;
+
+struct HealFirst
+{
+    Player* target;
+    bool kiter;
+};
+
+bool CloudSlowed(Player* bot, Add const& cloud)
+{
+    Creature* unit = bot->GetMap()->GetCreature(cloud.guid);
+    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_REGURGITATED_OOZE, unit));
+}
+
+uint8 KiterHealsEnough(std::vector<Player*> const& members, Player* kiter)
+{
+    uint8 healers = 0;
+    for (Player* member : members)
+        if (member != kiter && IcecrownHelpers::IsHealer(member))
+            ++healers;
+
+    return std::min(HEALS_ENOUGH, static_cast<uint8>(healers / 2));
+}
 
 bool DirectHealOn(Player* caster, Player* target)
 {
@@ -43,18 +69,18 @@ uint8 HealsIncoming(std::vector<Player*> const& members, Player* bot, Player* ta
     return heals;
 }
 
-std::vector<Player*> HealFirstCandidates(PpState const& st, Player* bot)
+std::vector<HealFirst> HealFirstCandidates(PpState const& st, Player* bot)
 {
-    std::vector<Player*> candidates;
+    std::vector<HealFirst> candidates;
     for (auto const& [guid, stacks] : st.mutated)
         if (Player* holder = MemberOf(bot, guid))
             if (holder->GetHealthPct() < sPlayerbotAIConfig.MediumHealth)
-                candidates.push_back(holder);
+                candidates.push_back({holder, false});
 
     for (Add const& cloud : st.clouds)
         if (Player* kiter = MemberOf(bot, cloud.victim))
-            if (!kiter->IsFullHealth())
-                candidates.push_back(kiter);
+            if (!kiter->IsFullHealth() && CloudSlowed(bot, cloud))
+                candidates.push_back({kiter, true});
 
     return candidates;
 }
@@ -70,8 +96,9 @@ Player* GetPpHealFirst(PlayerbotAI* botAI)
 
     std::vector<Player*> members;
     Player* best = nullptr;
-    for (Player* target : HealFirstCandidates(*st, bot))
+    for (HealFirst const& candidate : HealFirstCandidates(*st, bot))
     {
+        Player* target = candidate.target;
         if ((best && target->GetHealthPct() >= best->GetHealthPct()) ||
             bot->GetExactDist2d(target) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(target))
             continue;
@@ -79,7 +106,8 @@ Player* GetPpHealFirst(PlayerbotAI* botAI)
         if (members.empty())
             members = MembersOnMap(bot);
 
-        if (HealsIncoming(members, bot, target) < HEALS_ENOUGH)
+        uint8 const enough = candidate.kiter ? KiterHealsEnough(members, target) : HEALS_ENOUGH;
+        if (HealsIncoming(members, bot, target) < enough)
             best = target;
     }
 
