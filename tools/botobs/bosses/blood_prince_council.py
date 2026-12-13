@@ -126,7 +126,12 @@ What the generic views miss here:
 - **`--standins` is Keleseth's stand-ins**: every member outside the tank role that held his bit, in the
   order they took him, with the roster's class; a death counts until 1 s past its last hold, since the
   hold ends at the next duty deal after it. Hand of Protection, Divine Shield or Ice Block landing on it
-  while it held him is named with its time: Keleseth and the nuclei skip an immune victim.
+  while it held him is named with its time: Keleseth and the nuclei skip an immune victim. `bpc.walkin`
+  is the heroic melee stand-in's walk into his melee reach, once each time he turns on it in his phase:
+  `walk`, `wait` (that spot under a Shock Vortex), `in` once it stood in reach this hold, `none` outside
+  such a hold; `walked in N of M` counts the walks it reached of those it started.
+- **`--flicks` weighs the owner's melee share**: each snapshot with Keleseth on a living owner until the
+  next, within 5 yd of him, over the whole pull and over his phases alone.
 - **`pull_progress` (the runner's boss health) is the empowered prince's**: the council's health moves
   with the Invocation and the other two sit at 1 hp, so each snapshot with all three reads the highest.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
@@ -263,6 +268,7 @@ PRISON = "bpc.prison"
 PRISON_REASONS = frozenset({"none", "channel", "covered"})
 REST = "bpc.rest"
 LEAD = "bpc.lead"
+WALK_IN = "bpc.walkin"
 PRISON_KNOCKS = SHOCK_VORTEX_HITS | VORTEX_KNOCKS | BOMB_EXPLOSIONS
 PRISON_KNOCK_MS = 2500
 PRISON_MOVE_MS = 4000
@@ -1381,7 +1387,7 @@ def show_offspot(trace: Trace) -> None:
           f" died {sum(row['died'] for row in rows)}")
 
 
-def flick_rows(trace: Trace) -> tuple[list[dict], int, int]:
+def flick_rows(trace: Trace) -> tuple[list[dict], dict[str, list[int]]]:
     end = icc.pull_end(trace)
     owners = owned_intervals(trace, KELESETH_BIT)
     brakes = {guid: [(start, stop) for value, start, stop in spans if value == "1"]
@@ -1394,7 +1400,7 @@ def flick_rows(trace: Trace) -> tuple[list[dict], int, int]:
     shots = frames(trace)
     rows: list[dict] = []
     current = None
-    held = close = 0
+    reach = {"hold": [0, 0], "phase": [0, 0]}
     for index, shot in enumerate(shots):
         when = shot["t"]
         if when < 0 or when >= end:
@@ -1405,13 +1411,16 @@ def flick_rows(trace: Trace) -> tuple[list[dict], int, int]:
             continue
         victim = prince[7]
         living = [guid for guid, spans in owners.items() if within(spans, when) and deaths.get(guid, end) > when]
+        his_phase = any(a <= when < b for a, b in phases)
         if victim in living and len(units.get(victim, ())) > 2:
             step = min(shots[index + 1]["t"] if index + 1 < len(shots) else end, end) - when
-            held += step
-            close += step if math.dist(prince[1:3], units[victim][1:3]) <= OWNER_MELEE_YD else 0
+            close = step if math.dist(prince[1:3], units[victim][1:3]) <= OWNER_MELEE_YD else 0
+            for scope in ("hold", "phase") if his_phase else ("hold",):
+                reach[scope][0] += close
+                reach[scope][1] += step
         if current and victim != current["guid"]:
             current["stop"], current = when, None
-        if current or not victim or victim in living or not living or not any(a <= when < b for a, b in phases):
+        if current or not victim or victim in living or not living or not his_phase:
             continue
         owner = units.get(living[0], ())
         current = {"t": when, "stop": end, "guid": victim, "owner": living[0],
@@ -1423,14 +1432,14 @@ def flick_rows(trace: Trace) -> tuple[list[dict], int, int]:
         last = row["stop"] + FLICK_LANCE_TAIL_MS
         row["lanced"] = sum(amount for when, victim, amount in lances if victim == row["guid"] and row["t"] <= when <= last)
         row["killed"] = row["t"] <= deaths.get(row["guid"], -1) <= last
-    return rows, close, held
+    return rows, reach
 
 
 def show_flicks(trace: Trace) -> None:
     if refuse(trace, "FLICKS"):
         return
-    rows, close, held = flick_rows(trace)
-    if not held and not rows:
+    rows, reach = flick_rows(trace)
+    if not reach["hold"][1] and not rows:
         print("  Keleseth never stood on a living owner")
         return
     print("  Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's distance"
@@ -1443,10 +1452,10 @@ def show_flicks(trace: Trace) -> None:
               f"{'  killed' if row['killed'] else ''}")
     if len(rows) > FLICK_LINES:
         print(f"    and {len(rows) - FLICK_LINES} more")
-    share = f"{close * 100 / held:.0f}%" if held else "-"
+    hold, phase = (f"{close * 100 / held:.0f}%" if held else "-" for close, held in (reach["hold"], reach["phase"]))
     print(f"  {len(rows)} flicks, {sum(row['braked'] for row in rows)} onto braked bots,"
-          f" {sum(row['killed'] for row in rows)} killed; owner within {OWNER_MELEE_YD:.0f} yd of him {share}"
-          f" of his hold")
+          f" {sum(row['killed'] for row in rows)} killed; owner within {OWNER_MELEE_YD:.0f} yd of him {hold}"
+          f" of his hold, {phase} in his phase")
 
 
 def class_name(value) -> str:
@@ -1490,6 +1499,18 @@ def standin_rows(trace: Trace) -> list[dict]:
         row = rows.get(death["g"])
         if row and row["died"] is None and row["start"] <= death["t"] <= owners[death["g"]][-1][1] + FLICK_LANCE_TAIL_MS:
             row["died"], row["by"] = death["t"], death_mechanic(trace, death)
+    walks = holder_spans(trace, WALK_IN, icc.pull_end(trace))
+    for guid, row in rows.items():
+        row["walks"] = row["reached"] = 0
+        walked = False
+        for value, _, _ in walks.get(guid, []):
+            if value == "walk":
+                walked = True
+            elif value != "wait":
+                row["walks"] += walked
+                row["reached"] += walked and value == "in"
+                walked = False
+        row["walks"] += walked
     return sorted(rows.values(), key=lambda row: (row["start"], trace.name(row["guid"])))
 
 
@@ -1567,8 +1588,9 @@ def show_standins(trace: Trace) -> None:
         lances = f"  lances {len(stacks)} at {spread}" if stacks else "  lances 0"
         died = f"  died {clock(row['died'])} {row['by']}" if row["died"] is not None else ""
         immune = "".join(f"  {name} {clock(when)}" for when, name in row["immune"])
+        walks = f"  walked in {row['reached']} of {row['walks']}" if row["walks"] else ""
         print(f"    {trace.name(row['guid'])}  {row['cls']}  {clock(row['start'])}  {row['held'] / 1000:.1f} s"
-              f"{lances}{immune}{died}")
+              f"{lances}{walks}{immune}{died}")
     classes = collections.Counter(row["cls"] for row in rows)
     print(f"  {len(rows)} stand-ins: {counted(classes)}; died holding him {sum(row['died'] is not None for row in rows)}")
 
@@ -2126,7 +2148,8 @@ SECTIONS = (
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
     ("opening", "the first 15 s: each prince's victim, its owners' taunts and walk holds, deaths", show_opening),
-    ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, death", show_standins),
+    ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, walk-ins, death",
+     show_standins),
     ("prison", "per member on heroic: Shadow Prison damage by what moved it, peak stacks, rest", show_prison),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),
     ("dispels", "per dispeller: Glittering Sparks carriers it was dealt", show_dispels),

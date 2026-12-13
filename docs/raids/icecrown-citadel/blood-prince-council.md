@@ -111,7 +111,9 @@ state as missing 1 s after the last scan.
   walks to 28 yd of one farther off, in his phase too. A stand-in walks only for a nucleus out of
   its reach, and with one in reach skips its spot walk until the hit lands. On heroic it walks to
   his spot only with no healer within 36 yd (38 once it stays), reach and charge held (`icc bpc
-  stand-in stay`).
+  stand-in stay`); in his phase a melee one also walks, once each time he turns on it, to melee
+  range less 1.5 yd off him, waiting while a Shock Vortex covers that point, then fights him
+  wherever it stands (`bpc.walkin`).
 - **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
   empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
@@ -324,7 +326,10 @@ while a bot holds either.
   Prison ticks up to 15k.
 - On heroic the stand-in stays where his last grab left it and lets him come, walking only for
   nuclei and back into healer reach (the user's call): every walk stacks Shadow Prison, which killed
-  9 of 26 first DK stand-ins on `6e62e1cd2`.
+  9 of 26 first DK stand-ins on `6e62e1cd2`. In his phase a melee stand-in walks into his melee
+  reach once per hold and fights him there (the user's call): staying 13 yd off, the DK landed one
+  or two Icy Touches a phase and held him on taunts alone (Known gaps). A ranged one deals its full
+  damage from where it stands, so it keeps staying.
 - Keleseth's owner walks for nuclei in his phase too: a nucleus lives 75 s and spawns 35-60 yd off
   him, so an owner that only holds through his 46 s phase loses one every 10-15 s. On `6e62e1cd2`
   (25H), with no walk in his phase, 70 of the 123 beams that left a living owner there aged out
@@ -440,10 +445,12 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
 - A ball on a pet fighting a prince lands there: its owner walks clear but never calls the pet back.
 - A braked bot's DoTs, bleeds and procs keep building threat (Ignite, Explosive Shot, Wandering
   Plague, Deep Wounds): 90% of a slow owner's threat is no margin, so they take Keleseth off a heroic
-  stand-in (`--flicks`). The DK stand-in, staying put while he casts from 13 yd, lands one or two
-  Icy Touches a phase and holds him on Dark Command alone: on `347e9b710` (25H) he flicked 193
-  times (`631_69`: 3-5 s after each taunt); of 270 empowered lance deaths 71 were stand-ins, 80
-  others with one alive and 103 others within 15 s of one dying.
+  stand-in (`--flicks`). The DK stand-in, staying put while he cast from 13 yd, held him on Dark
+  Command alone: on `347e9b710` (25H) he flicked 193 times (`631_69`: 3-5 s after each taunt); of
+  270 empowered lance deaths 71 were stand-ins, 80 others with one alive and 103 others within 15 s
+  of one dying; on `ab30657c7` 153 flicks, the stand-in within 5 yd of him a median 6% of his
+  phase. Its walk-in comes once per hold, so after a nucleus walk (they spawn 35-60 yd off him) it
+  fights from 13 yd until he next turns on it.
 - Glittering Sparks on a carrier with no priest or paladin bot within 30 yd waits for the class
   dispel nodes.
 - The brake is blind at a threat wipe, a braked bot idles, and its pet keeps hitting the empowered
@@ -469,41 +476,41 @@ DPS stands in on Keleseth.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
 25N met it on `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`, `f12edcb70`, `5d8570dba`, `852104884` (clean
-A 10, B 10, C 10) and `347e9b710` (9, 9, 10), not on `6e62e1cd2`, `f094c7a60` or `f6aff54e5`; 25H
-not yet: on `f1cd37a61` clean A 3, B 2, C 4, kills 4, 4, 5, under the split (a stand-in on
-Keleseth); none on `f094c7a60` and `f6aff54e5` (a DPS warrior on Taldaram) or `f12edcb70`
-(Valanar's tank on both); on `5d8570dba` kills 1, 2, 1, clean B 1; on `852104884` kills 1, 0, 3,
-none clean (Valanar's tank on both); on `347e9b710` (split again) kills 1, 2, 1, clean B 1, C 1.
-Deaths on `347e9b710` at 25N: Taldaram and Valanar melee 16 each, Flames 14 (2 pulls); at
-25H: Empowered Shadow Lance 270 (30 pulls; 98 on `852104884`), Taldaram melee 149 (287), Shadow
-Prison 138 (107; 272 on `f12edcb70`), Valanar melee 97 (261), Flames 54, Kinetic Bomb 53, Shadow
-Lance 40.
+A 10, B 10, C 10), `347e9b710` (9, 9, 10) and `ab30657c7` (10, 10, 9), not on `6e62e1cd2`,
+`f094c7a60` or `f6aff54e5`; 25H not yet: on `f1cd37a61` clean A 3, B 2, C 4, kills 4, 4, 5, under
+the split (a stand-in on Keleseth); none on `f094c7a60` and `f6aff54e5` (a DPS warrior on Taldaram)
+or `f12edcb70` (Valanar's tank on both); on `5d8570dba` kills 1, 2, 1, clean B 1; on `852104884`
+kills 1, 0, 3, none clean (Valanar's tank on both); on `347e9b710` (split again) kills 1, 2, 1,
+clean B 1, C 1; on `ab30657c7` kills 2, 0, 1, clean A 2. Deaths on `ab30657c7` at 25N: Taldaram
+melee 5, Empowered Shadow Lance 4 (1 pull); at 25H: Empowered Shadow Lance 217 (270 on `347e9b710`,
+98 on `852104884`), Taldaram melee 153 (149; 287 on `852104884`), Valanar melee 139 (97), Shadow
+Prison 109 (138; 272 on `f12edcb70`), Kinetic Bomb 80, Flames 67, Shadow Lance 38.
 
 **Open**, ranked:
 
 1. Empowered Shadow Lance at 25H: the stand-in holds Keleseth on taunts alone (`--flicks`,
    `--standins`, Known gaps); its stacks fall as nuclei age out (`--beams`), and healers rarely had
    it topped (`--guide` `keleseth heals`).
-2. Shadow Prison at 25H (`--prison`, Known gaps).
-3. Prince melee at 25H (`--swings`): pairs killed 7 of 30 on `347e9b710` after a tank fell.
+2. Prince melee at 25H (`--swings`): pairs killed 4 of 30 on `ab30657c7` after a tank fell.
+3. Shadow Prison at 25H (`--prison`, Known gaps).
 4. Landing bombs kill and throw the tanks off their spots (`--landings`, `--offspot`); `--guide`
-   `kinetic bombs` failed 56 of 60 pulls on `347e9b710`.
+   `kinetic bombs` failed 59 of 60 pulls on `ab30657c7`.
 5. Empowered Shock Vortex scatter (Known gaps).
-6. Shock Vortex hits: `--guide` `vortex dodge` failed 46 of 60 pulls on `347e9b710`.
+6. Shock Vortex hits: `--guide` `vortex dodge` failed 45 of 60 pulls on `ab30657c7`.
 7. Flames: an Inferno ball switched to a healer in the stack (Known gaps), `--infernos`.
-8. A prince on a healer in the first seconds (`--opening`, Decisions).
+8. At 25H Keleseth turns on healers for about 4 s between the stand-in's taunts in the first
+   seconds (`--opening`), no deaths on `ab30657c7`.
 
-**Next pulls should show:** 25N holding the done rule; `--opening` `bpc.lead` `wait` spans on
-owners from their taunt, then `go`, Taldaram off a tank about 1 s at most (25H B and C 3.1-5.3 s in
-10 pulls on `347e9b710`) and Righteous Defense casts in designs A and C; `--standins` the 25H
-stand-in holding Keleseth from the first seconds, walking only for nuclei, with less Shadow Prison
-on it (`--prison`);
+**Next pulls should show:** 25N holding the done rule; `--standins` `walked in` on the 25H DK
+stand-in for most of its holds in his phase, `--flicks` it within 5 yd of him for well over 6% of
+his phase (the median on `ab30657c7`) and fewer than 153 flicks, 25H Empowered Shadow Lance deaths
+under 217; `--opening` no healer dead in the first 15 s, Taldaram off a tank about 1 s at most;
 `--prison` `rest` time on non-owners and on owners outside Keleseth's phase, 25H Prison deaths under
-138 (owners 26 on `347e9b710`);
+109;
 `--spread` `rejoin` dodges and `--guide` `vortex dodge` passing most pulls; `--infernos` no
-`redirect` or `walked in` ball; `--guide` passing `tank jobs` at 25H too, `opening` (25 and 21 of 30
-on `5d8570dba`), `stair-top tanks`, `stacks`, `keleseth heals` on most 25H pulls, `hymn on landing`
-(failing 19 and 8 of 30 on `5d8570dba`) and
+`redirect` or `walked in` ball; `--guide` passing `tank jobs` at 25H too (17 of 30 failed on
+`ab30657c7`, each on Keleseth), `opening`, `stair-top tanks`, `stacks`, `keleseth heals` on most
+25H pulls, `hymn on landing` (failing 16 and 7 of 30 on `ab30657c7`) and
 `nitro boosts` (each use `thrown` or `bomb`), with `divine guardian` held; `--swings` no killing
 pair at 25N, and at 25H none while both tanks live; `--targets` `lead` spans on
 Valanar's tank; `--tanks`
@@ -518,7 +525,7 @@ the owner within 5 yd of Keleseth most of his hold; `--climb` peaks near the 20 
 the floor, no teleport, and no resets; `--targets` `empowered` for DPS after each transfer,
 `recover` only at the pull, `brake` short; `--bombs` shots per bomb under 6 and a pet on each;
 `--spread` every non-tank on a node at each Empowered Shock Vortex, `hits` 1 for most and 2 at worst;
-`--scatter` fewer melee runners sharing than 336 of 711 (25N) and 290 of 584 (25H) on `347e9b710`,
+`--scatter` fewer melee runners sharing than 391 of 733 (25N) and 240 of 549 (25H) on `ab30657c7`,
 no ranged runner on a node under 20 yd off Valanar;
 `--balls` soakers on every Inferno Flame and no explosion over 20k; `--dispels` covering each
 Glittering Sparks. 25H also: Shadow Prison stacks under 10 outside the scatter and transfers. With a
@@ -540,6 +547,7 @@ mastery`, `lance externals`, `inferno away` and at 25H `nucleus thefts`, still m
 | `bpc.nitro` | per bot | one row per Nitro Boosts use: `thrown` or `bomb` |
 | `bpc.dodge` | per bot | `melee`, `clear`, `blocked`, `rejoin` (melee walking back into range clear of vortices), `none` |
 | `bpc.rest` | per heroic bot | `rest` (still for Shadow Prison), `none` |
+| `bpc.walkin` | per heroic melee stand-in | `walk` (into Keleseth's melee reach in his phase, once per hold), `wait` (that point under a Shock Vortex), `in`, `none` |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.wait` | per bot | `stop <ball>` (walk toward a waiting Inferno ball stopped), the ball's guid counter |
@@ -568,11 +576,13 @@ Hammer Teleport), `--landings` (per bomb that went off: its duty bot's distance 
 walk, first cast, members hit, tanks thrown over 20 yd), `--offspot` (Valanar's owner over 20 yd off
 his spot once he has reached it: the nearest healer, time with none within 38 yd, death), `--flicks`
 (Keleseth's victim leaving his living owner in his phase: to whom, braked or not, the owner's
-distance, lances on that member; the owner's time within 5 yd of him), `--opening` (the first 15 s:
+distance, lances on that member; the owner's time within 5 yd of him, over the pull and in his
+phase), `--opening` (the first 15 s:
 each prince's victim as it changes, taunts and Righteous Defense, `bpc.lead` changes, deaths; each
 prince's time off a tank), `--standins` (each non-tank
-holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, Hand of
-Protection, Divine Shield or Ice Block on it, death while holding him), `--prison` (heroic, per
+holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, `bpc.walkin`
+walks reached of those started, Hand of Protection, Divine Shield or Ice Block on it, death while
+holding him), `--prison` (heroic, per
 member: Shadow Prison damage by what moved it, knockback, the last walk or none, peak stacks,
 deaths, `rest` time), `--brake`, `--dispels`,
 `--defensives`, `--cheats`, `--guide` (one line per guide tactic, pass or FAIL against the threshold it
