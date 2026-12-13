@@ -76,7 +76,6 @@ struct BqlState
     RaidObs::ObsGuidMap<uint8> group{"bql.group"};
     RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
     RaidObs::ObsGuidMap<uint8> biteHold{"bql.bitehold"};
-    std::unordered_set<ObjectGuid> biteChainOff;
     std::unordered_map<ObjectGuid, uint64> damage;
     RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
     std::unordered_map<ObjectGuid, uint32> looseSince;
@@ -88,6 +87,8 @@ struct BqlState
     RaidObs::ObsGuidMap<ObjectGuid> tremorParty{"bql.tremorparty"};
     RaidObs::ObsGuidMap<uint8> curve{"bql.curve"};
     RaidObs::ObsGuidSet brake{"bql.brake"};
+    std::unordered_set<ObjectGuid> holderBrake;
+    std::unordered_set<ObjectGuid> vampireBrake;
 
     Position herLatch;
     bool herLatched = false;

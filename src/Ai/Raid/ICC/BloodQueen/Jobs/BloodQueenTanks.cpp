@@ -134,12 +134,12 @@ bool FirstVampireFits(BqlState const& st, Player* member, Player* hunter, Unit* 
            !IsTankPlayer(member) && RoleOf(st, member) == TankRole::None && !PlayerbotAI::IsHeal(member) &&
            !IsVampire(member) && !IsMindControlled(member) && !IsCarrier(member);
 }
+}
 
 Player* PlannedFirstVampire(BqlState const& st, Player* bot)
 {
     Player* planned = st.firstVampire.empty() ? nullptr : ObjectAccessor::GetPlayer(*bot, *st.firstVampire.begin());
     return planned && planned->IsAlive() && IccSameInstance(bot, planned) ? planned : nullptr;
-}
 }
 
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now)

@@ -16,6 +16,7 @@ namespace IccBloodQueen
 void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateMirrorLink(BqlState& st, std::vector<Player*> const& members);
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now);
+Player* PlannedFirstVampire(BqlState const& st, Player* bot);
 void NoteOpeningHold(BqlState const& st, Player* bot);
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
 char const* GetBqlTankStance(PlayerbotAI* botAI);

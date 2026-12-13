@@ -7,11 +7,14 @@
 #ifndef PLAYERBOTS_ICCBLOODQUEENSHADOWS_H
 #define PLAYERBOTS_ICCBLOODQUEENSHADOWS_H
 
+#include <vector>
+
 #include "BloodQueenState.h"
 
 namespace IccBloodQueen
 {
 void UpdateLane(BqlState& st, PlayerbotAI* botAI, Creature* queen);
+void BreakCarrierCasts(std::vector<Player*> const& members);
 bool IsBqlShadowCarrier(PlayerbotAI* botAI);
 bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot);
 bool IsBqlInShadow(PlayerbotAI* botAI);

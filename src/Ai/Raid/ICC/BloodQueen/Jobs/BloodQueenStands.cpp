@@ -530,6 +530,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
     StandKind kind = StandKind::None;
     Position spot;
     float respot = 0.5f;
+    char const* groupSpot = "none";
     if (!OnSideDuty(bot) && !KillTarget(st, bot))
     {
         TankRole const role = RoleOf(st, bot);
@@ -580,6 +581,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
         {
             kind = StandKind::Group;
             spot = *home;
+            groupSpot = st.groupValid[group - 1] ? "own" : "shared";
         }
     }
 
@@ -588,7 +590,11 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
 
     stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot, stand.waits);
     if (IsDutyBot(bot))
+    {
         NoteDerived(bot, "bql.bitewait", stand.waits ? "1" : "0");
+        if (Held(st.group, bot))
+            NoteDerived(bot, "bql.groupspot", kind == StandKind::Group ? groupSpot : "none");
+    }
 
     if (kind == StandKind::None)
     {

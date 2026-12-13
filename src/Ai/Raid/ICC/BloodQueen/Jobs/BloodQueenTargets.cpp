@@ -6,8 +6,11 @@
 
 #include "BloodQueenTargets.h"
 
+#include <unordered_set>
+
 #include "BloodQueenMindControl.h"
 #include "BloodQueenState.h"
+#include "BloodQueenTanks.h"
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -22,6 +25,8 @@ namespace
 {
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float FIRST_VAMPIRE_CAP = 0.95f;
+constexpr float FIRST_VAMPIRE_RELEASE = 0.9f;
 
 struct TargetMemo
 {
@@ -69,11 +74,28 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BqlState const& st, Creature* queen)
     NoteDerived(bot, "bql.target", "boss");
     return queen;
 }
+
+bool PastShare(Creature* queen, Unit* lead, Player* bot, bool held, float cap, float release)
+{
+    float const top = queen->GetThreatMgr().GetThreat(lead);
+    float const own = queen->GetThreatMgr().GetThreat(bot);
+    return top > 0.0f && own > 0.0f && own >= (held ? release : cap) * top;
+}
+
+void Latch(std::unordered_set<ObjectGuid>& held, ObjectGuid guid, bool on)
+{
+    if (on)
+        held.insert(guid);
+    else
+        held.erase(guid);
+}
 }
 
 void UpdateBrake(BqlState& st, Player* bot, Creature* queen)
 {
-    bool hold = false;
+    ObjectGuid const guid = bot->GetGUID();
+    bool holderHold = false;
+    bool vampireHold = false;
     Unit* holder = queen->GetVictim();
     if (!holder)
         holder = MainTank(st, bot);
@@ -82,20 +104,23 @@ void UpdateBrake(BqlState& st, Player* bot, Creature* queen)
         holder != bot && !IsVampire(bot))
     {
         if ((IsTankPlayer(bot) || RoleOf(st, bot) == TankRole::Mirror) && !st.vampireSeen)
-            hold = true;
+            holderHold = true;
         else
         {
-            float const top = queen->GetThreatMgr().GetThreat(holder);
-            float const own = queen->GetThreatMgr().GetThreat(bot);
-            float const share = st.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
-            hold = top > 0.0f && own > 0.0f && own >= share * top;
+            holderHold = PastShare(queen, holder, bot, st.holderBrake.count(guid), BRAKE_CAP, BRAKE_RELEASE);
+            Player* planned = st.vampireSeen ? nullptr : PlannedFirstVampire(st, bot);
+            vampireHold = planned && planned != bot &&
+                          PastShare(queen, planned, bot, st.vampireBrake.count(guid), FIRST_VAMPIRE_CAP,
+                                    FIRST_VAMPIRE_RELEASE);
         }
     }
 
-    if (hold)
-        st.brake.insert(bot->GetGUID());
+    Latch(st.holderBrake, guid, holderHold);
+    Latch(st.vampireBrake, guid, vampireHold);
+    if (holderHold || vampireHold)
+        st.brake.insert(guid);
     else
-        st.brake.erase(bot->GetGUID());
+        st.brake.erase(guid);
 }
 
 Unit* GetBqlTarget(PlayerbotAI* botAI)
