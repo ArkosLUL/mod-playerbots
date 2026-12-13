@@ -76,11 +76,11 @@ settles at 364.873. Two exceptions:
   while the dreamer left Dream State within 10 s, else once the raid holds. In Dream State, where
   dreamers see only each other, this node runs above the flight. Until the healer's Emerald Vigor
   outlasts Dream State by 33 s (the walk to its next portal plus that dream's first cloud), it heals
-  with instants only and keeps flying (`fly`), unless the dreamer is dire: under 25% or 2 s of its
-  Twisted Nightmares (`dire`). Once the Vigor carries, for a dire dreamer, or for a capped healer
-  (Dream flight) before its approach, it also stops the flight (off the global cooldown, at most
-  once per 2 s) for a cast that ends before the descent, or the capped healer's approach, and holds
-  the flight while that heal casts. In the descent (`descent`) it heals with instants until it
+  with instants only and keeps flying (`fly`), unless the dreamer carries Twisted Nightmares and is
+  dire: under 25% or 2 s of it (`dire`). Once the Vigor carries, for a dire dreamer, or for a capped
+  healer (Dream flight) before its refresh or approach, it also stops the flight (off the global
+  cooldown, at most once per 2 s) for a cast that ends before the descent, or the capped healer's
+  refresh or approach, and holds the flight while that heal casts. In the descent (`descent`) it heals with instants until it
   reaches the landing point, then with anything ending before Dream State does: a cast aloft holds
   it up past the end, so it falls. A kiting bot healer carrying Twisted Nightmares that runs low
   heals itself with instants on the walk (`kite`). By class: druid Rejuvenation, Swiftmend,
@@ -145,8 +145,8 @@ settles at 364.873. Two exceptions:
   half first, then nearest her; adds within 50 yd of her, a damage dealer's own-half suppressers
   within 80; the current pick kept while it shares the best pick's rank and half. `Attack` refuses a
   pick out of sight, so a damage dealer whose suppresser pick is walks toward it (`ReachCombatTo`,
-  half the gap a walk) until it isn't. Zombies are ranged only, and none at 1 health (bursting,
-  past damage); damage dealers take an abomination only once a tank holds it.
+  half the gap a walk) until it isn't, where a ranged one stops. Zombies are ranged only, and none
+  at 1 health (bursting, past damage); damage dealers take an abomination only once a tank holds it.
 - **Tanks** (`vd.tank`): each abomination to a free bot tank of its half, else the nearest free one.
   A tank taunts its own back, else a worm off a healer; generic taunts, which would pull a zombie,
   are blocked. Holding its abomination, or with no pick, a bot tank walks to its half's stand once 6

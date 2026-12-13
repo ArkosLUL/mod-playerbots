@@ -183,8 +183,9 @@ gap (`MovementActions.cpp:983-984`), ran. The new `--suppressers` line: of bot s
 resolver pick (alive, in world, not friendly, a valid attack target) `AttackAction::Attack` has one
 refusal left, sight (`AttackAction.cpp:149`), so the bot kept its old target, mostly an abomination.
 Fix: `IccValithriaTargetAction::Execute` walks (`ReachCombatTo`) toward a suppresser pick out of
-sight once `Attack` refused it (`GetVdHiddenSuppresser`, tanks excluded); its moves are `move` rows
-`by icc valithria target`. The rest of the delay is the walk in: question 1.
+sight once `Attack` refused it (`GetVdHiddenSuppresser`, tanks excluded), a ranged bot stopping
+once `Attack` takes it; its moves are `move` rows `by icc valithria target`. The rest of the delay
+is the walk in: question 1.
 
 **Twisted Nightmares** (decision 194). `--stacks` over the 30: portal-duty time at 30+ stacks 7,621
 s, at 40+ 2,016 s; deaths per 1000 s in/out of the dream 0.6/0.8 at 20-29, 1.7/4.0 at 30-39,
@@ -196,9 +197,9 @@ a median 6 clouds (187 windows; 6 at 1-24, 7 at 0). Fixes:
   `CappedFlight` (`ValithriaDream.cpp`) refreshes under 6 s of Vigor, else, while Vigor won't carry,
   waits 12 yd off its nearest unburst cloud from 10 s left (`approach`, the shared cloud last) and
   flies into it from 7 s left (`carry`), else holds 15 yd from her on the shared cloud's bearing, 5
-  yd up (`clear`). `VdDreamStillMs` lets a capped healer cast until its approach.
-- Dire: `GetVdDreamHeal` stops the flight for a cast on a dreamer under 25% or 2 s of the DoT before
-  Vigor carries (`vd.lowheal dire`), ending before the descent.
+  yd up (`clear`). `VdDreamStillMs` lets a capped healer cast until its refresh or approach.
+- Dire: `GetVdDreamHeal` stops the flight for a cast on a Twisted Nightmares carrier under 25% or 2
+  s of it before Vigor carries (`vd.lowheal dire`), ending before the descent.
 - Kite: `IccValithriaKiteAction` casts instants on itself on each kite tick while it carries
   Twisted Nightmares under 50% or 4 s of it (`GetVdKiteSelfHeal`, `vd.lowheal kite`).
 
@@ -228,7 +229,6 @@ median 2 clouds or fewer) and leaves those dreams out of `stacks per dream`; `vd
 time at 30+ well under 7,621 s and at 40+ under 2,016 s, Twisted Nightmares deaths under 50 with
 fewer `kite` and `dream` causes, `vd.lowheal` `dire` and `kite` noted, her peak no lower (median
 75/65/70%); `--suppressers` refused picks switching sooner than 3-5 s with sight walks counted, 25H
-`suppressers on her` above 15 of 30; 25N clean 8+ in each design (the sight walk and dire heal run
-there too).
+`suppressers on her` above 15 of 30; 25N clean 8+ in each design (the sight walk runs there too).
 
 **Shared code:** none.

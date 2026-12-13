@@ -343,10 +343,36 @@ bool IccValithriaTauntAction::Execute(Event /*event*/)
 bool IccValithriaTargetAction::Execute(Event event)
 {
     if (IccDirectAttackAction::Execute(event))
+    {
+        EndSightWalk();
         return true;
+    }
 
     Unit* hidden = GetVdHiddenSuppresser(botAI);
-    return hidden && ReachCombatTo(hidden);
+    if (!hidden || !ReachCombatTo(hidden))
+        return false;
+
+    LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
+    sightWalkSpot.Relocate(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    sightWalking = true;
+    return true;
+}
+
+void IccValithriaTargetAction::EndSightWalk()
+{
+    if (!sightWalking)
+        return;
+
+    sightWalking = false;
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (!PlayerbotAI::IsRanged(bot) || !bot->isMoving() ||
+        std::fabs(last.lastMoveToX - sightWalkSpot.GetPositionX()) > WALK_SPOT_TOLERANCE ||
+        std::fabs(last.lastMoveToY - sightWalkSpot.GetPositionY()) > WALK_SPOT_TOLERANCE)
+        return;
+
+    last.clear();
+    bot->GetMotionMaster()->Clear(false);
+    bot->StopMoving();
 }
 
 bool IccValithriaSnareAction::Execute(Event /*event*/)

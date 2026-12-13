@@ -182,7 +182,11 @@ float Margin(Player* player, float pct, float seconds)
 
 float LowMargin(Player* player) { return Margin(player, DREAMER_LOW_PCT, DREAMER_LOW_SECONDS); }
 
-bool Dire(Player* player) { return Margin(player, DREAMER_DIRE_PCT, DREAMER_DIRE_SECONDS) < 1.0f; }
+bool Dire(Player* player)
+{
+    return player->HasAura(SPELL_VD_TWISTED_NIGHTMARES) &&
+           Margin(player, DREAMER_DIRE_PCT, DREAMER_DIRE_SECONDS) < 1.0f;
+}
 
 bool KiteSelfHeals(Player* bot) { return bot->HasAura(SPELL_VD_TWISTED_NIGHTMARES) && LowMargin(bot) < 1.0f; }
 

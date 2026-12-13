@@ -286,7 +286,7 @@ int32 VdDreamStillMs(Player* bot, Aura const* dream)
     if (VigorCarries(bot, dream))
         return left - VD_DESCENT_MS;
 
-    return StacksCapped(bot) && !NeedsRefresh(bot) ? std::max(left - APPROACH_MS, 0) : 0;
+    return StacksCapped(bot) ? std::max(std::min(left - APPROACH_MS, VigorLeft(bot) - REFRESH_FLOOR_MS), 0) : 0;
 }
 
 bool IsVdDreamAuraHeld(PlayerbotAI* botAI)
