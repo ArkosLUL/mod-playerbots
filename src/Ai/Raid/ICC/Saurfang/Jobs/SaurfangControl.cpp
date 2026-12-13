@@ -47,7 +47,6 @@ constexpr ControlSpell CONTROL_SPELLS[] = {
 };
 
 constexpr char const* SHADOWFURY = "shadowfury";
-constexpr uint32 SHADOWFURY_FROM_MS = 1000;
 constexpr uint32 SHADOWFURY_UNTIL_MS = 4000;
 constexpr float SHADOWFURY_REACH = 7.5f;
 constexpr size_t SHADOWFURY_MIN_CAUGHT = 2;
@@ -308,7 +307,8 @@ Player* GetDbsTricksTank(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     DbsState const* state = LiveState(botAI);
-    if (!state || !ReadyDbsSpell(bot, TRICKS))
+    Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
+    if (!boss || !ReadyDbsSpell(bot, TRICKS))
         return nullptr;
 
     auto const duty = state->tricks.find(bot->GetGUID());
@@ -316,7 +316,8 @@ Player* GetDbsTricksTank(PlayerbotAI* botAI)
         return nullptr;
 
     Player* tank = ObjectAccessor::GetPlayer(*bot, duty->second);
-    return tank && tank->IsAlive() && bot->GetExactDist2d(tank) <= TRICKS_RANGE && botAI->CanCastSpell(TRICKS, tank)
+    return tank && tank->IsAlive() && tank != boss->GetVictim() && bot->GetExactDist2d(tank) <= TRICKS_RANGE &&
+                   botAI->CanCastSpell(TRICKS, tank)
                ? tank
                : nullptr;
 }
@@ -366,8 +367,7 @@ void UpdateShadowfury(DbsState& state, Creature* boss, std::vector<Player*> cons
     }
 
     uint32 const age = state.wave ? getMSTimeDiff(state.waveStartMs, now) : 0;
-    bool const open = state.wave && state.shadowfuryWave != state.wave && age >= SHADOWFURY_FROM_MS &&
-                      age <= SHADOWFURY_UNTIL_MS;
+    bool const open = state.wave && state.shadowfuryWave != state.wave && age <= SHADOWFURY_UNTIL_MS;
     std::vector<ObjectGuid> released;
     for (auto const& [caster, center] : state.shadowfury.Raw())
     {
@@ -404,8 +404,12 @@ void UpdateShadowfury(DbsState& state, Creature* boss, std::vector<Player*> cons
             (!best || member->GetGUID() < best->GetGUID()))
             best = member;
 
-    if (best)
-        state.shadowfury.Set(best->GetGUID(), center->GetGUID());
+    if (!best)
+        return;
+
+    state.shadowfury.Set(best->GetGUID(), center->GetGUID());
+    if (PlayerbotAI* bestAI = GET_PLAYERBOT_AI(best))
+        bestAI->RequestSpellInterrupt();
 }
 
 Unit* GetDbsShadowfuryDuty(PlayerbotAI* botAI)
