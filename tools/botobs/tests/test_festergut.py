@@ -541,6 +541,14 @@ class Opening(unittest.TestCase):
             "    Hymn               5   12.0 yd     1  Renew 0:01.200\n"
             "  he turned to Hymn 0:01.250\n"))
 
+    def test_a_victim_that_stopped_is_marked(self):
+        records = opening_pull()
+        records.insert(-1, note(1260, HYMN, fg.STAND, "victim"))
+        self.assertTrue(printed(fg.show_opening, load(records)).endswith("he turned to Hymn 0:01.250 (stopped)\n"))
+        late = opening_pull()
+        late.insert(-1, note(2600, HYMN, fg.STAND, "victim"))
+        self.assertTrue(printed(fg.show_opening, load(late)).endswith("he turned to Hymn 0:01.250\n"))
+
 
 class Targets(unittest.TestCase):
     def test_time_per_rule(self):
@@ -797,6 +805,18 @@ class Guide(unittest.TestCase):
         on_slot = guide_pull()
         on_slot.insert(-1, note(0, MEND, fg.OPENWAIT, 3))
         self.assertNotIn("gate", fg.guide_opening(load(on_slot))[1])
+
+    def test_a_ready_gate_names_its_lead_and_last_wait(self):
+        records = guide_pull(spots={ARCANE: slot_spot(13)})
+        records[-1:-1] = [note(0, MEND, fg.OPENWAIT, 0), note(0, MEND, fg.OPENLEAD, 3660),
+                          note(0, MEND, fg.OPENHELD, 3)]
+        self.assertTrue(fg.guide_opening(load(records))[1].endswith(
+            "opening gate ready 3.7 s before the engage after a blessing"))
+        first = guide_pull(spots={ARCANE: slot_spot(13)})
+        first[-1:-1] = [note(0, MEND, fg.OPENWAIT, 0), note(0, MEND, fg.OPENLEAD, 31000),
+                        note(0, MEND, fg.OPENHELD, 0)]
+        self.assertTrue(fg.guide_opening(load(first))[1].endswith(
+            "opening gate ready 31.0 s before the engage, never held"))
 
     def test_an_opening_bot_pulling_him_fails(self):
         spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}

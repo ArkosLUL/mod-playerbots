@@ -463,9 +463,11 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
   229), so a caller whose players carry such an aura cuts the hit itself (Festergut's Inoculated).
 - **`GetRaidCover`'s deal** happens on the first read where the hit would leave `RAID_COVER_MIN_UNDER`
   members under the floor: one bot per cooldown and one cooldown per bot, among bots that know it, have
-  it ready and can pay; latched for the hit, cast only inside its window. Aura Mastery only from a
-  paladin holding its own resistance aura of the hit's school, Divine Sacrifice only with Divine
-  Guardian, Anti-Magic Zone only with `RAID_COVER_MIN_UNDER` members inside it.
+  it ready and can pay; latched for the hit, cast only inside its window. A cooldown nobody could take
+  then is dealt on a later read, every 250 ms until the hit lands, to a bot holding none. Aura Mastery
+  only from a paladin holding its own resistance aura of the hit's school, Divine Sacrifice only with
+  Divine Guardian at 50% health or more, Anti-Magic Zone only with `RAID_COVER_MIN_UNDER` members
+  inside it.
 - **`GetRaidPersonalDefensive`'s ladder**: `NextMagicDefensive`'s row for what is left of the hit (for
   a physical one `NextPhysicalDefensive`'s, then Evasion, Deterrence or Pain Suppression); on a lethal
   hit with no row, Dispersion, the class immunity, then a healthstone at 70% or under. A non-tank paladin

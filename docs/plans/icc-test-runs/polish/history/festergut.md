@@ -1071,3 +1071,96 @@ death in the first 5 s; Vile Gas spread passing but on a carrier or between
 tanks, `--pins` without Drain Soul or Mind Flay walks late; Inoculated
 passing everywhere, `--goo` landings past the burst with no flip or shift
 before it; Nitro passing; 25H A and B at 8 clean.
+
+## Round 13 (build `ab30657c7`, round 12's fixes)
+
+**Read:** `w152-festergut-25n-job19.md` and `w152-festergut-25h-job20.md`;
+60 traces, all valid: `--guide`, `--opening`, `--pins` and `--bursts` on
+all; scratch scans of Vile Gas casts against the Gas Spore casts and each
+player's track, the pre-pull walks, the 10H traces' opening swings.
+
+**Deaths:** 25N none. 25H: Gaseous Blight 70140 255 in 12 pulls, 70137 45
+in 2, his melee 16 in 11, Gastric Bloat 5, Blighted Spores 5, Pungent Blight
+2 (icch18 2:13, icch11 4:28), Malleable Goo 1; all but Pungent Blight at the
+berserk. Not clean: A icch1, 7, 19, 22 wiped 0.4-1.6% short, icch4, 13, 16
+killed with 22-28 dead after the berserk; B icch5, 8, 23 wiped; C icch9
+wiped, icch24 killed with 22 dead.
+
+**r12 verdict**, the same in every comp: the opening heal hold worked (no
+healer hit or dead at 0:01, against 7 pulls and 6 deaths; one Renew within
+16.5 yd at 2.2 s drew no turn). The channel break worked: no late walk after
+Drain Soul or Mind Flay (92 and 119); of 28 late walks 21 waited out goo on
+their stand, the rest followed Evocation (2.1-4.0 s), Divine Hymn or casts
+(1.5-1.8 s). Goo landing waits worked: Inoculated 2 pulls to 0. No gas
+shared through a dodge; no carrier deal flicker.
+
+**Failures:**
+
+1. Opening (2). icch28 (A): hunter Icieau's `pet acid spit` at 0.31 s (Kill
+   Command 0.19 s) inside the pet hold: `CastPetAcidSpitAction` has the pet
+   cast on the owner's target past its passive state. He turned to the
+   hunter at 0.26 s, Icieax 1.31, the Worm 1.52, the tank 2.05; the paladin
+   tank 41 yd off had threat only from Misdirection (1.70) and its taunt
+   (1.79). No damage. iccn27 (C): the raid never left the drop in its 30 s
+   pre-pull window (elsewhere walks began 7.8-30 s before), all 25 there and
+   alive at 80-95% mana, DC's prep 67.5 s against about 34; no pre-pull note
+   reaches a trace, so the gate is unknown.
+2. Vile Gas spread (2), both the slot-5 healer, third cycle, 8 s past the
+   burst. icch13 (A) 2:08.7: goo on slot 5 sent it to a goo wait spot east
+   of slots 14 and 16, 9.1-9.9 yd from them; as the goo aged out it walked
+   back between them from 2:06.9, and the cast came mid-walk 3.9 and 7.7 yd
+   from them: 4 hit. icch12 (C) 2:05.3: cast on it alone at the spread
+   spot; it then walked to slot 5, and Ichman, stepping off the cast spot,
+   stepped toward it: 69248 disoriented 3 at the landing, two pulses hit
+   Ichman 6 yd off.
+3. Tank buttons (1). icch10 (A): paladin holder Ichkaa at 23% after the
+   1:17 burst at 2 stacks cast Divine Protection at 1:21.1 (decision 71),
+   nothing at 3 stacks 1:38-2:08. Over 30 25H pulls, 189 bursts: the holder
+   under 50% in 67, under 25% in 8, no tank death before the berserk, the
+   holder getting 16-28% of bot healing.
+4. Nitro (1). icch10: melee Ichkan boosted at 0.43 s on its opening walk
+   while his target 0.30-0.49 s (zone threat noise); the rule is about the
+   tank he is on.
+
+**Fix:**
+
+- `UpdateGasDue` (`FestergutTick.cpp`) latches each burst's time; `fg.gasdue`
+  is 1 from 5.5 to 11.5 s past it (`FG_VILE_GAS_AFTER_BURST_MS` less
+  `FG_VILE_GAS_LEAD_MS`, plus `FG_VILE_GAS_LATE_MS`) until a Vile Gas cast.
+  `IsFgGasHeld` (`FestergutGoo.cpp`): a ranged or healer bot outside a wave
+  with no member or held stand within `FG_SPREAD_KEEPOUT` (8.5 yd) starts no
+  stand walk (`fg.gashold`).
+- `DesiredStand`: a ranged or healer Vile Gas victim, no carrier, holds its
+  cloud spot (stand `gassed`) while the gas lasts; tanks and melee as before.
+- `FestergutDefinition.cpp` blocks `pet acid spit` while `IsFgPetHeld`.
+- Decision 58: `GetFgHolderHeal` (`FestergutDefensives.cpp`) and `icc
+  festergut holder heal` at `ACTION_RAID + 0.5`, below the stand walk: a
+  holy paladin or discipline priest bot, once the pets are loose, within 8 s
+  of a burst at 2-3 stacks, heals the tank he is on under 50% with
+  `CastRaidThroughputHeal`, not while a Pungent cover is pending
+  (`fg.holderheal`).
+- `fg.openwait` (`UpdateOpeningReady`): the opening gate, re-written every
+  fight tick so it reaches the trace; `5` (review) when it never ran before
+  the engage, which `0` would have passed off as ready.
+
+**10-man check (review):** `HEALER_SLOTS_10` starts on slots 1-3, 18 yd out
+inside his aggro range, so neither healer has an opening spot; both walk in
+at the engage and his drift can bring both into `InFgReach`, holding both
+until `fg.petsfree`. On 10H traces his 0-stack swing is 15-21k at about 1.7
+and 4.1 s, the tank's worst 73% at 5.9 s: two or three unhealed swings on a
+full tank. No change; the boss doc's Known gaps names it.
+
+**Reader:** `--pins` restarts on the bot's own `fg.gashold` and at the end
+of a goo throw's 8.5 s within 7.5 yd of the walk's spot (28 late walks to 7
+on `ab30657c7`); the Nitro line counts only a tank as his; the opening line
+names `fg.openwait` when a bot was off its slot. Tested.
+
+**Shared code:** none changed. Read only: `CastRaidThroughputHeal`
+(`RaidCombatHelpers.cpp`); the hunter's `pet acid spit`, blocked by name.
+
+**Next window should show:** `--guide` opening passing in every pull, no
+pet on him before a tank, its line naming the gate if a raid stays at the
+drop; Vile Gas spread passing but on a carrier or between tanks, with
+`fg.gashold` `hold` notes 5.5-11.5 s after bursts; tank buttons and Nitro
+passing; `fg.holderheal` `due` only after bursts, `--bursts` holder share
+up, `--healers` walking no longer; 25H A and B at 8 clean.

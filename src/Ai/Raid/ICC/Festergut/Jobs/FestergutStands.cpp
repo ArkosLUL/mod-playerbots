@@ -63,6 +63,7 @@ constexpr uint8 STAND_DRAG = 203;
 constexpr uint8 STAND_OPENING = 204;
 constexpr uint8 STAND_GAS = 205;
 constexpr uint8 STAND_GASSED = 206;
+constexpr uint8 STAND_VICTIM = 207;
 
 constexpr float GAS_SWEEP = 8.0f;
 constexpr int32 GAS_REJOIN_MS = 3000;
@@ -114,7 +115,17 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
 
     Unit* holder = boss->GetVictim();
     if (holder == bot && !IsTankPlayer(bot))
-        return false;
+    {
+        if (state.petsFree.Get())
+            return false;
+
+        auto const held = state.stands.find(bot->GetGUID());
+        bool const latched = held != state.stands.end() && held->second.held && held->second.id == STAND_VICTIM;
+        id = STAND_VICTIM;
+        spot = latched ? held->second.spot : bot->GetPosition();
+        kind = "victim";
+        return true;
+    }
 
     if (holder == bot && state.drag.Get())
     {
@@ -395,10 +406,16 @@ bool IsFgInSporeStack(PlayerbotAI* botAI)
            (stand->id == STAND_SPORE_CENTRE || stand->id == STAND_SPORE_RING || stand->id == STAND_SPORE_SHIFT);
 }
 
+bool IsFgVictimHalt(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && stand->id == STAND_VICTIM && stand->parked && botAI->GetBot()->isMoving();
+}
+
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Stand const* stand = HeldStand(botAI);
-    if (!stand || stand->parked || IsFgGasHeld(botAI))
+    if (!stand || (stand->parked && !IsFgVictimHalt(botAI)) || IsFgGasHeld(botAI))
         return false;
 
     std::vector<Position> impacts;

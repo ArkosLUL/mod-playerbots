@@ -214,7 +214,8 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
   own resistance aura of the hit's school), Divine Sacrifice (Divine Guardian talent, 50%+ health),
   Anti-Magic Zone (3+ members within its 7 yd; by id, the name lookup misses `Anti-Magic Zone`),
   Divine Hymn and Tranquility (healers first; not kissed or on a flame). Latched per hit (starts
-  within 2 s are one), cast from 1.5 s before the first damage to 1 s after. Divine Sacrifice comes
+  within 2 s are one); one nobody could take is dealt on a later read before the first damage. Cast
+  from 1.5 s before the first damage to 1 s after. Divine Sacrifice comes
   off right after the cast once Divine Guardian (70940, 20% less damage within 30 yd for 6 s) is up:
   its 30% redirect drains the paladin under a hit on everyone. A holder mid-cast inside its window is
   broken from another bot's tick, as the kiss is. The cover action breaks the holder's own channel
