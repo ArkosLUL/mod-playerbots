@@ -13,9 +13,9 @@ Council, Lich King, Valithria, Blood-Queen r14, Deathwhisper r13, Rotface
 r12, Marrowgar r11 plus its floor-edge fix, Festergut r10, Saurfang and
 Sindragosa r5), all 11 bosses at both difficulties; reports in the session
 scratchpad `window150/`, no crash, 660 of 660 pulls valid. Putricide and
-Rotface were stuck, docs only. Round 15 builds decisions 158-170. The user
-said not to start a window or a round 15 lane after 150 (2026-12-12):
-nothing more until they say so. Kills (clean per design A, B, C):
+Rotface were stuck, docs only. Round 15 builds decisions 158-178; the user
+held windows and lanes after 150 (2026-12-12) and lifted the hold on
+2026-12-13. Kills (clean per design A, B, C):
 
 | Boss | 25n | 25h |
 |---|---|---|
