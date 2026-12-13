@@ -652,7 +652,6 @@ def stand_kind(stand: str | None) -> str:
 
 
 def non_tank_hits(trace: Trace) -> list[tuple[int, int, int, int]]:
-    """`(t, beast, victim, its wave's start)` per beast hit on a non-tank player."""
     start_of = {guid: start for start, beasts in waves(trace) for guid in beasts}
     roster = roster_guids(trace)
     return [(rec["t"], rec["s"], rec["d"], start_of[rec["s"]]) for rec in trace.of("dmg")
@@ -671,8 +670,6 @@ def beast_hits(trace: Trace) -> dict[tuple[str, str], list[int]]:
 
 
 def spawn_points(trace: Trace) -> dict[int, str]:
-    """Per beast, where it spawned around him: `behind`, `beside` or `front`, from its first snapshot against his
-    position and facing then."""
     boss = guids_of_entry(trace, NPC_SAURFANG)
     beasts = guids_of_entry(trace, NPC_BLOOD_BEAST)
     rows = track(trace, boss | beasts, ("t", "x", "y", "o"))
@@ -693,7 +690,6 @@ def spawn_points(trace: Trace) -> dict[int, str]:
 
 
 def wave_shadowfury(trace: Trace) -> dict[int, int | None]:
-    """Per wave start, the first Shadowfury cast within 5 s of it, or None."""
     casts = [when for when, _, _ in casts_named(trace, SHADOWFURY_NAME)]
     return {start: next((when for when in casts if start - SNAP_SLACK_MS <= when <= start + SHADOWFURY_MS), None)
             for start, _ in waves(trace)}
@@ -724,14 +720,14 @@ def show_beast_hits(trace: Trace) -> None:
     spawn, later = sum(row[0] for row in rows.values()), sum(row[1] for row in rows.values())
     print(f"  {spawn + later} in {len(waves(trace))} wave(s): {spawn} under {SPAWN_HIT_MS / 1000:.1f} s into "
           f"the wave, still at the spawn, {later} later")
-    early = [(when, beast, start) for when, beast, _, start in non_tank_hits(trace) if when - start < SPAWN_HIT_MS]
+    spawned = [(when, beast, start) for when, beast, _, start in non_tank_hits(trace) if when - start < SPAWN_HIT_MS]
     furies = wave_shadowfury(trace)
-    before = sum(1 for when, _, start in early if furies.get(start) is None or when < furies[start])
+    before = sum(1 for when, _, start in spawned if furies.get(start) is None or when < furies[start])
     lags = sorted(fury - start for start, fury in furies.items() if fury is not None)
     lag = f"{lags[len(lags) // 2] / 1000:.1f} s into the wave (median)" if lags else "never cast"
-    print(f"  at the spawn: {before} before the wave's Shadowfury or with none, {len(early) - before} after; "
+    print(f"  at the spawn: {before} before the wave's Shadowfury or with none, {len(spawned) - before} after; "
           f"Shadowfury {lag}")
-    points = collections.Counter(spawn_points(trace).get(beast, "unseen") for _, beast, _ in early)
+    points = collections.Counter(spawn_points(trace).get(beast, "unseen") for _, beast, _ in spawned)
     print("  at the spawn by spawn point: " + ", ".join(f"{name} {points[name]}" for name in ("behind", "beside",
                                                                                               "front")))
     print(f"  {'stood':<10} {'rule':<11} {'spawn':>5} {'later':>5}")

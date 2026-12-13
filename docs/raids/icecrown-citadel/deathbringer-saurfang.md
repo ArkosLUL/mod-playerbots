@@ -119,12 +119,13 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   each wave, per side the nearest bot hunter on a slot, not kiting, Frost Trap ready, walks to its trap
   stand, faces him and drops it 2 yd ahead: 6.47 yd from his spot at ±112.5° from his facing, 2.7 yd
   from the side's two spawns, past where he would trigger it. The window opens when a Nova lands (his
-  1 s 72378 / 73058 cast ends) 29 s or less before the wave is due and closes 15 s later or 2 s before
-  the wave: the next Nova comes 20 s after at the soonest, so the walk shares none, and the trap, laid
-  after a walk of at least 11 yd, still stands when the wave comes. A Nova landing 20-29 s out may not
-  be the last; the next then lands in the wave's last 9 s, the hunter back on its slot. The stand pair
-  follows the tank spot nearest his victim. The duty ends when Frost Trap's cooldown starts, then the
-  hunter walks back. The class Freezing Trap, which shares that cooldown, is blocked while he is live.
+  1 s 72378 / 73058 cast ends) 29.7 s or less before the wave is due and closes 15 s later or 2 s
+  before the wave: the next Nova comes 20 s after at the soonest, so the walk shares none, and the
+  trap, laid after a walk of at least 11 yd, still stands when the wave comes. A Nova landing
+  20-29.7 s out may not be the last; the next then lands in the wave's last 9.7 s, the hunter back on
+  its slot. The stand pair follows the tank spot nearest his victim. The duty ends when Frost Trap's
+  cooldown starts, then the hunter walks back. The class Freezing Trap, which shares that cooldown, is
+  blocked while he is live.
   The trap (164639) lasts the spell's 30 s (`SpellEffects.cpp:4861-4862`, `GameObject.cpp:749-753`),
   arms 1 s after an in-combat drop (`GameObject.cpp:574-586`), triggers on a hostile within 2.5 yd of
   its edge (about 4.4 yd centre to centre, `GameObject.cpp:48-72`) and slows 50% within 10 yd for 30 s

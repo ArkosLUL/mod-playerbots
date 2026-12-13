@@ -109,8 +109,8 @@ A/B/C, 25H A/B/C):
 - R7 Shadowfury duty open from the wave's start to 4 s, the holder's cast
   in progress broken (`dbs.shadowfury`): not yet pulled.
 - R7 Tricks only on a tank not holding him at the cast: not yet pulled.
-- R7 the trap window opens on a Nova landing 29 s or less before the wave
-  (28 s before): not yet pulled.
+- R7 the trap window opens on a Nova landing 29.7 s or less before the
+  wave (28 s before): not yet pulled.
 
 **Rejected.**
 
@@ -199,13 +199,17 @@ Shadowfury each wave iccn11 (5 of 6 waves); Tricks each wave icch22 (6 of
   slot 10, kiters walking back to theirs 19, melee within 12 yd of the
   victim 14, trap walks 0. Kites nearly doubled with decision 175. No fix
   this round.
-- iccn11: control duty stuns left fewer than two unstunned beasts when the
-  Shadowfury duty opened at 1 s, so none was set.
+- iccn11 (wave 3): no Shadowfury duty set. Control duty stuns were the
+  suspected cause, but the cast rows show only Bash and Hammer of Justice
+  by 1 s, three beasts unstunned 7 yd from him, and both bot warlocks had
+  Shadowfury ready (area-hold vetoes): unconfirmed. Either way the duty
+  is now set on the wave's first duty tick, before any control duty.
 - icch22: a rune swap 0.09 s before the Tricks cast made the duty's tank
   his holder; duties refresh every 200 ms.
-- icch21: a Nova landed 29.1 s before the wave, outside the 28 s window,
-  the next 4.7 s before it, 2.7 s before the 2 s cutoff; the hunters
-  missed it.
+- icch21: a Nova landed 29.3-29.5 s before the wave was due on the bots'
+  clock (cast end 240.84 s; the wave before seen at 230.23-230.38 s),
+  outside the 28 s window, the next 5 s before it, 3 s before the 2 s
+  cutoff; the hunters missed it.
 - Kites caught (iccn10, icch5): mages from slot 6 after Blink, not
   root-caused. Covers: capacity, as before.
 - Kill times: melee idle in waves 6% to 9%, more kites; one build.
@@ -216,8 +220,10 @@ Shadowfury each wave iccn11 (5 of 6 waves); Tricks each wave icch22 (6 of
   (`SHADOWFURY_FROM_MS` gone) and setting it calls the holder's
   `RequestSpellInterrupt()`, breaking its cast at its next update.
 - `GetDbsTricksTank`: no Tricks on the tank holding him at the cast.
-- `SaurfangTraps.cpp`: `TRAP_AFTER_NOVA_MS` 28000 to 29000; a trap laid
-  after a walk of at least 11 yd still stands at the wave.
+- `SaurfangTraps.cpp`: `TRAP_AFTER_NOVA_MS` 28000 to 29700 (29000 left
+  icch21's Nova out; raised in review); a trap laid after a walk of at
+  least 11 yd still stands 1.8 s past the wave's due time, and the beasts
+  spawn 2.7 yd from it.
 - Reader: `--beasthits` splits spawn hits before or after the wave's
   Shadowfury, gives its median lag, and counts them by spawn point
   (behind, beside, front); one test. Shared code: none.
