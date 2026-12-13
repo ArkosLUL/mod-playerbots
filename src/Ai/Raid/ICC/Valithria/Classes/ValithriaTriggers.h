@@ -235,4 +235,13 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaRangedStandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria ranged stand";
+
+    IccValithriaRangedStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

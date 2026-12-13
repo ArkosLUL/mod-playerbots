@@ -7,18 +7,23 @@
 #include "ValithriaTargets.h"
 
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "Timer.h"
+#include "ValithriaHazards.h"
 #include "ValithriaKite.h"
 #include "ValithriaSides.h"
 #include "ValithriaState.h"
@@ -31,6 +36,16 @@ namespace
 constexpr float ADD_RANGE = 50.0f;
 constexpr float SUPPRESSER_RANGE = 80.0f;
 constexpr float SPLASH_GUARD = 10.0f;
+
+constexpr float DOOR_X_NORTH = 4241.0f;
+constexpr float DOOR_X_SOUTH = 4166.0f;
+constexpr float DOOR_Y_WEST = 2557.5f;
+constexpr float DOOR_Y_EAST = 2411.5f;
+constexpr float DOOR_STAND_NEAR = 30.0f;
+constexpr float DOOR_STAND_FAR = 35.0f;
+constexpr float DOOR_STAND_STEP = 2.5f;
+constexpr float DOOR_STAND_SLACK = 5.0f;
+constexpr float DOOR_STAND_REACH_PAD = 3.0f;
 
 struct TargetMemo
 {
@@ -79,6 +94,39 @@ char const* TierName(uint32 entry)
 }
 
 bool IsVdAdd(Unit* unit) { return unit && TierOf(unit->GetEntry()) >= 0; }
+
+bool WaitsAtDoor(Player* member)
+{
+    return IsDutyBot(member) && IsRaidDpsBot(member) && PlayerbotAI::IsRanged(member) &&
+           member->getClass() != CLASS_HUNTER;
+}
+
+bool SuppresserOnHalf(VdState const& st, Player* bot, int8 side)
+{
+    std::vector<Creature*> const suppressers = Resolve(bot, st.suppressers);
+    return std::any_of(suppressers.begin(), suppressers.end(),
+                       [&](Creature* suppresser) { return AddSideOf(st, suppresser->GetGUID()) == side; });
+}
+
+Position DoorStand(VdState const& st, Player* bot, Creature* valithria, int8 side)
+{
+    std::vector<ObjectGuid> waiting;
+    for (Player* member : MembersOnMap(bot))
+        if (member->IsAlive() && WaitsAtDoor(member) && SideOf(st, member->GetGUID()) == side)
+            waiting.push_back(member->GetGUID());
+
+    std::sort(waiting.begin(), waiting.end());
+    size_t const slot =
+        static_cast<size_t>(std::distance(waiting.begin(), std::find(waiting.begin(), waiting.end(), bot->GetGUID())));
+    size_t const doors = bot->GetMap()->Is25ManRaid() ? 2 : 1;
+    float const doorX = slot % doors ? DOOR_X_SOUTH : DOOR_X_NORTH;
+    float const doorY = side == VD_WEST ? DOOR_Y_WEST : DOOR_Y_EAST;
+    float const radius =
+        std::min(DOOR_STAND_NEAR + DOOR_STAND_STEP * static_cast<float>(slot / doors), DOOR_STAND_FAR);
+    float const angle = valithria->GetAngle(doorX, doorY);
+    return Position(valithria->GetPositionX() + radius * std::cos(angle),
+                    valithria->GetPositionY() + radius * std::sin(angle), valithria->GetPositionZ());
+}
 
 Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 {
@@ -181,6 +229,31 @@ Unit* GetVdHiddenSuppresser(PlayerbotAI* botAI)
         return nullptr;
 
     return bot->IsWithinLOSInMap(pick) ? nullptr : pick;
+}
+
+bool GetVdRangedStand(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    if (!st || !WaitsAtDoor(bot))
+        return false;
+
+    int8 const side = SideOf(*st, bot->GetGUID());
+    bool walk = false;
+    if (side && !Dreaming(bot) && !Kiting(*st, bot) && !SuppresserOnHalf(*st, bot, side))
+    {
+        spot = DoorStand(*st, bot, valithria, side);
+        if (bot->GetExactDist2d(spot) > DOOR_STAND_SLACK && !SpotInHazard(*st, bot, spot))
+        {
+            Unit* pick = GetVdTarget(botAI);
+            walk = !pick || (spot.GetExactDist2d(pick) <= botAI->GetRange("spell") - DOOR_STAND_REACH_PAD &&
+                             bot->IsWithinLOSInMap(pick));
+        }
+    }
+
+    NoteDerived(bot, "vd.stand", walk ? "door" : "none");
+    return walk;
 }
 
 bool IsVdSplashHeld(PlayerbotAI* botAI)

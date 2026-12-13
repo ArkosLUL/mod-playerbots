@@ -32,8 +32,10 @@ constexpr uint32 CLOUD_FORGET_MS = 5000;
 constexpr float LAND_HEIGHT = 1.0f;
 constexpr int32 MASTERY_LEAD_MS = 2000;
 constexpr int32 CARRY_MS = 7000;
+constexpr int32 JOIN_MS = 8500;
 constexpr int32 APPROACH_MS = 10000;
 constexpr float CARRY_STANDOFF = 12.0f;
+constexpr float JOIN_RANGE = 8.0f;
 constexpr float CLEAR_RADIUS = 15.0f;
 constexpr float CLEAR_HEIGHT = 5.0f;
 
@@ -57,6 +59,20 @@ bool NeedsRefresh(Player* player)
 {
     int32 const left = VigorLeft(player);
     return left > 0 && left < REFRESH_FLOOR_MS;
+}
+
+bool CapCarried(Player* bot, Aura const* dream)
+{
+    return VigorLeft(bot) >= dream->GetDuration() + VD_VIGOR_CARRY_MS - (JOIN_MS - CARRY_MS);
+}
+
+bool BurstComing(Player* bot, Creature* cloud)
+{
+    for (Player* member : MembersOnMap(bot))
+        if (member != bot && member->IsAlive() && Dreaming(member) && member->GetExactDist(cloud) <= JOIN_RANGE)
+            return true;
+
+    return false;
 }
 
 Creature* NearestCloud(std::vector<Creature*> const& clouds, Unit* unit)
@@ -102,13 +118,14 @@ VdFlight CappedFlight(Player* bot, Creature* valithria, VdState const* st, std::
     bool const refresh = NeedsRefresh(bot);
     int32 const left = dream->GetDuration();
     Creature* cloud = st ? NearestUnburst(*st, clouds, bot, !refresh) : nullptr;
-    if (cloud && (refresh || (left <= APPROACH_MS && !VigorCarries(bot, dream))))
+    if (cloud && (refresh || (left <= APPROACH_MS && !CapCarried(bot, dream))))
     {
-        if (refresh || left <= CARRY_MS)
+        bool const join = !refresh && left > CARRY_MS && left <= JOIN_MS && BurstComing(bot, cloud);
+        if (refresh || left <= CARRY_MS || join)
         {
             dest = cloud->GetPosition();
-            NoteDerived(bot, "vd.dream", refresh ? "refresh" : "carry");
-            return refresh ? VdFlight::Refresh : VdFlight::Carry;
+            NoteDerived(bot, "vd.dream", refresh ? "refresh" : join ? "join" : "carry");
+            return refresh ? VdFlight::Refresh : join ? VdFlight::Join : VdFlight::Carry;
         }
 
         float const gap = bot->GetExactDist(cloud);
@@ -283,10 +300,11 @@ int32 VdDreamStillMs(Player* bot, Aura const* dream)
     if (left <= VD_DESCENT_MS)
         return 0;
 
-    if (VigorCarries(bot, dream))
+    bool const capped = StacksCapped(bot);
+    if (VigorCarries(bot, dream) || (capped && CapCarried(bot, dream)))
         return left - VD_DESCENT_MS;
 
-    return StacksCapped(bot) ? std::max(std::min(left - APPROACH_MS, VigorLeft(bot) - REFRESH_FLOOR_MS), 0) : 0;
+    return capped ? std::max(std::min(left - APPROACH_MS, VigorLeft(bot) - REFRESH_FLOOR_MS), 0) : 0;
 }
 
 bool IsVdDreamAuraHeld(PlayerbotAI* botAI)

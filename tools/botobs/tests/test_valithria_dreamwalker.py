@@ -728,12 +728,36 @@ class Suppressers(unittest.TestCase):
                       "melee": {"picks": 1, "refused": 0, "refused_ms": None, "clean": 1, "clean_ms": 500}},
             "walks": 1})
 
+    def test_a_half_waves_own_dealers_stand_then_cast(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        dealers = (row(FROST, 0, 32), row(SHIV, 0, 10), row(ARCANE, 0, 40))
+        records = [dict(rec, txt="1") if rec.get("k") == "vd.side" and rec.get("g") == ARCANE else rec
+                   for rec in kept[:-1]] + [
+            unit(SUPPRESSER1, 37863, "Suppresser"),
+            unit(SUPPRESSER2, 37863, "Suppresser"),
+            note(100, FROST, "vd.side", "1"),
+            snap(10000, row(SUPPRESSER1, 0, 80), *dealers),
+            snap(11000, row(SUPPRESSER1, 0, 74), row(SUPPRESSER2, 0, 78), *dealers),
+            snap(12000, row(SUPPRESSER1, 0, 68), row(SUPPRESSER2, 0, 72), *dealers),
+            cast(12500, ARCANE, 49001, SUPPRESSER1),
+            cast(12600, FROST, 42842, SUPPRESSER2),
+            cast(13000, SHIV, 48638, SUPPRESSER1),
+            snap(13000, row(SUPPRESSER1, 0, 62), row(SUPPRESSER2, 0, 66), *dealers),
+            kept[-1],
+        ]
+        reach = {role: {key: round(value, 3) for key, value in row.items()}
+                 for role, row in vd.wave_reach(load(records)).items()}
+        self.assertEqual(reach, {"ranged": {"waves": 1, "stand": 32.0, "cast_on": 1, "cast": 2.6, "yards": 72.0},
+                                 "melee": {"waves": 1, "stand": 10.0, "cast_on": 1, "cast": 3.0, "yards": 62.0}})
+
     def test_section(self):
         self.assertEqual(printed(vd.show_suppressers, load(suppresser_pull())), (
             "SUPPRESSERS\n"
             "  2 suppresser(s), 2 gone before the end, a median 1:00.000 from first sample to last; per minute, "
             "the mean alive and channelling Suppression on her\n"
             "  met by a damage dealer of their half: 0 of 2; 2 channelled on her, at a median 100% health\n"
+            "  per half-wave, its half's bot damage dealers (ranged without hunters) at its first sample, yards "
+            "from her, then their first cast on it, its yards from her: ranged 0 wave(s); melee 0 wave(s)\n"
             "  bot picks of a suppresser taken, refused by the target action first (seconds to the switch) or "
             "clean: ranged 0, refused 0, clean 0; melee 0, refused 0, clean 0; 0 sight walk(s)\n"
             "\n"

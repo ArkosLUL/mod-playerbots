@@ -491,6 +491,22 @@ bool IccValithriaRaidStandAction::Execute(Event /*event*/)
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
+bool IccValithriaRangedStandAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetVdRangedStand(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+}
+
 bool IccValithriaVoidAction::Execute(Event /*event*/)
 {
     Position spot;

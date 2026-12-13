@@ -9,11 +9,13 @@
 
 class PlayerbotAI;
 class Unit;
+struct Position;
 
 namespace IccValithria
 {
 Unit* GetVdTarget(PlayerbotAI* botAI);
 Unit* GetVdHiddenSuppresser(PlayerbotAI* botAI);
+bool GetVdRangedStand(PlayerbotAI* botAI, Position& spot);
 bool IsVdSplashHeld(PlayerbotAI* botAI);
 }
 

@@ -1192,3 +1192,86 @@ out-of-dream casts on her by stacks. Tests for both.
 within a window's noise.
 
 **Shared code:** none.
+
+## Round 17 (traces on `ab30657c7`)
+
+**Read:** window reports `w152-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `--guide` and `--suppressers`; the 30 heroic traces through `--stacks`, `--nightmares`,
+`--lapses` and `--vigor`; by scripts over the 25H pulls, 246 own-half suppresser half-waves up to
+the first tank death: bot positions at first sight, first casts, focus, kills and channel; each
+`vd.target` suppresser pick against the bot's snapshot target and the `icc valithria target` act
+verdicts; `reach spell` `move` rows of icch25.
+
+**Deaths by mechanic** (25N/25H): zombie melee 17/349, abomination melee 1/252, worm melee 28/151,
+Twisted Nightmares 0/50, Gut Spray 1/46, Flesh Rot 2/20, archmage melee 0/15, Frostbolt Volley 0/13,
+Lay Waste 0/13, skeleton melee 0/12, Acid Burst 0/8, Fireball 0/6. 25N killed all 30 (iccn25 A and
+iccn9 C unclean, 6 and 8 deaths); 25H wiped all 30 at 30-33 deaths.
+
+**Verdict on round 16** (readers only, 25H passes of 10, `347e9b710` → `ab30657c7`): suppressers on
+her A 3 → 5, B 6 → 4, C 7 → 6; dreamers alive A 5 → 6, B 6 → 5, C 7 → 6; stacks kept A 8 → 8, B 7
+→ 10, C 7 → 10; stacks per dream A 10 → 9, B 8 → 8, C 8 → 9; 25N clean 10/9/10 → 9/10/9. Same
+strategy, within a window's noise.
+
+**Suppressers on her** (decision 193). On the 246 half-waves, own-half ranged stood a median 19 yd
+from her, 80 yd from the wave at first sight; their first cast came 3.9 s after it, the suppresser
+52 yd from her (melee 5.4 s); focus held (1.06 suppressers aimed at a sample, 6% split); the three
+died 11.5, 14.5 and 16.7 s after sight, channelling from 9-10 s. Round 16's `reach spell` walks
+"under 1 yd" are `wait` rows: repeats `IsWaitingForLastMove` refused while the first walk, half the
+gap (`MovementActions.cpp:983-984`), ran. The new `--suppressers` line: of bot suppresser picks,
+`icc valithria target` FAILED first on 25N ranged 130 of 2,018 and melee 249 of 1,836, 25H 137 of
+1,580 and 141 of 1,699; those switched a median 3.1-5.3 s late (pull medians), the rest 0.2 s. For a
+resolver pick (alive, in world, not friendly, a valid attack target) `AttackAction::Attack` has one
+refusal left, sight (`AttackAction.cpp:149`), so the bot kept its old target, mostly an abomination.
+Fix: `IccValithriaTargetAction::Execute` walks (`ReachCombatTo`) toward a suppresser pick out of
+sight once `Attack` refused it (`GetVdHiddenSuppresser`, tanks excluded), a ranged bot stopping
+once `Attack` takes it; its moves are `move` rows `by icc valithria target`. The rest of the delay
+is the walk in: question 1.
+
+**Twisted Nightmares** (decision 194). `--stacks` over the 30: portal-duty time at 30+ stacks 7,621
+s, at 40+ 2,016 s; deaths per 1000 s in/out of the dream 0.6/0.8 at 20-29, 1.7/4.0 at 30-39,
+11.7/11.2 at 40+; casts on her outside 55/58/49/14/3% by band. 49 portal-healer deaths to it, a
+median 39 stacks: dream 16, out 11, kite 9, exit 7, hit 6. Dreams entered at 25+ stacks still took
+a median 6 clouds (187 windows; 6 at 1-24, 7 at 0). Fixes:
+
+- Cap: `StacksCapped` (heroic, Vigor 25+); `UpdateDream` leaves capped bots out of the group;
+  `CappedFlight` (`ValithriaDream.cpp`) refreshes under 6 s of Vigor, else, while Vigor won't carry,
+  waits 12 yd off its nearest unburst cloud from 10 s left (`approach`, the shared cloud last) and
+  flies into it from 7 s left (`carry`), else holds 15 yd from her on the shared cloud's bearing, 5
+  yd up (`clear`). `VdDreamStillMs` lets a capped healer cast until its refresh or approach.
+- Dire: `GetVdDreamHeal` stops the flight for a cast on a Twisted Nightmares carrier under 25% or 2
+  s of it before Vigor carries (`vd.lowheal dire`), ending before the descent.
+- Kite: `IccValithriaKiteAction` casts instants on itself on each kite tick while it carries
+  Twisted Nightmares under 50% or 4 s of it (`GetVdKiteSelfHeal`, `vd.lowheal kite`).
+
+**Not picked:** suppressers slowed (icch20, icch23), novaed (icch9), hunters on zombies and dream
+aura (icch23), stacks kept 25N (iccn21): single pulls, not root-caused this round.
+
+**Reader:** `--suppressers` times each suppresser pick's switch, refused picks apart, and counts
+sight walks (`suppresser_switches`); `--guide` scores `stack cap` (heroic dreams entered at 25+, a
+median 2 clouds or fewer) and leaves those dreams out of `stacks per dream`; `vd.dream` `clear`,
+`approach`, `carry`; `--lapses` counts `dire` as a heal. Tests for each.
+
+**Questions:**
+
+1. Ranged positions for suppressers (a plan change). After the sight walk, the delay left is the
+   walk in: ranged wait about 19 yd from her and first hit a wave about 52 yd out, 3.9 s after
+   sight, while channels start at 9-10 s. (a) Keep the positions and measure the sight walk first;
+   (b) each half's ranged wait 30-35 yd out toward their half's doors between waves, inside the raid
+   healer's 40 yd, at the cost of zombie and abomination exposure. Recommended: (a), then (b) if
+   25H still fails `suppressers on her` in 10 or more pulls.
+2. Decision 194 says a capped dreamer takes one cloud a dream; that can't carry the stacks (entry to
+   entry 46.5 s against Vigor's 40 s), so round 17 takes two, a refresh under 6 s of Vigor and the
+   carrying cloud 13 s or more in, growing about two a wave instead of six. Keep two? Recommended:
+   yes.
+
+Answered: question 1 plan decision 201 (option a, then b on 10+ fails), question 2 plan decision
+202 (two clouds).
+
+**Next window should show:** 25H `stack cap` passing (dreams entered at 25+ at a median 2 clouds),
+`vd.dream` `clear`/`approach`/`carry` on capped bots, stacks kept no worse (28 of 30), `--stacks`
+time at 30+ well under 7,621 s and at 40+ under 2,016 s, Twisted Nightmares deaths under 50 with
+fewer `kite` and `dream` causes, `vd.lowheal` `dire` and `kite` noted, her peak no lower (median
+75/65/70%); `--suppressers` refused picks switching sooner than 3-5 s with sight walks counted, 25H
+`suppressers on her` above 15 of 30; 25N clean 8+ in each design (the sight walk runs there too).
+
+**Shared code:** none.

@@ -16,6 +16,7 @@
 #include "ValithriaKite.h"
 #include "ValithriaPush.h"
 #include "ValithriaTanks.h"
+#include "ValithriaTargets.h"
 
 using namespace IccValithria;
 
@@ -113,4 +114,10 @@ bool IccValithriaRaidStandTrigger::IsActive()
 {
     Position spot;
     return GetVdRaidStand(botAI, spot);
+}
+
+bool IccValithriaRangedStandTrigger::IsActive()
+{
+    Position spot;
+    return GetVdRangedStand(botAI, spot);
 }
