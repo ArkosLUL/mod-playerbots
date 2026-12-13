@@ -67,20 +67,47 @@ Position const* IccRotfaceWalkAction::WalkInFlight()
     return &walkSpot;
 }
 
-bool IccRotfaceWalkAction::WalkTo(Position const& spot, MovementPriority priority)
+bool IccRotfaceWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool supersede)
 {
     if (bot->IsMovementPreventedByCasting())
         return false;
 
     uint32 const now = getMSTime();
-    if (walking && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS && BookedOnWalkSpot())
-        AI_VALUE(LastMovement&, "last movement").clear();
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    bool const ours = walking && BookedOnWalkSpot();
+    if (ours && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS)
+        last.clear();
 
+    bool const lowered = supersede && ours && bot->isMoving() && last.priority == priority;
+    if (lowered)
+        last.priority = static_cast<MovementPriority>(static_cast<uint8>(priority) - 1);
+
+    Position const bookedSpot = walkSpot;
+    uint32 const bookedMs = walkIssuedMs;
     walkSpot = spot;
     walking = true;
     walkIssuedMs = now;
-    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
-                  false, priority);
+    if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+               false, priority))
+        return true;
+
+    if (lowered)
+        last.priority = priority;
+
+    if (ours)
+    {
+        walkSpot = bookedSpot;
+        walkIssuedMs = bookedMs;
+    }
+
+    return false;
+}
+
+void IccRotfaceWalkAction::StopWalk()
+{
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    walking = false;
 }
 
 bool IccRotfaceWalkAction::BookedOnWalkSpot()
@@ -286,15 +313,21 @@ bool IccRotfaceCarrierAction::Execute(Event /*event*/)
     Position spot;
     if (!GetRfCarrierWalk(botAI, spot))
     {
-        DropWalk();
-        return false;
+        bool const held = WalkInFlight() && IsRfCarrierCureHeld(botAI);
+        if (held)
+            StopWalk();
+        else
+            DropWalk();
+
+        return held;
     }
 
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= CARRIER_REAIM)
             return RushAfter(bot, IsRfCarrierRush(botAI, spot));
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT) && RushAfter(bot, IsRfCarrierRush(botAI, spot));
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, IsRfCarrierSpotBound(botAI)) &&
+           RushAfter(bot, IsRfCarrierRush(botAI, spot));
 }
 
 bool IccRotfaceTargetAction::Execute(Event /*event*/)

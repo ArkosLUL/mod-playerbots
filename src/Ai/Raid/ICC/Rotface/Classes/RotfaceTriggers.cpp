@@ -64,7 +64,7 @@ bool IccRotfaceKiteTrigger::IsActive()
 bool IccRotfaceCarrierTrigger::IsActive()
 {
     Position spot;
-    return GetRfCarrierWalk(botAI, spot);
+    return GetRfCarrierWalk(botAI, spot) || IsRfCarrierCureHeld(botAI);
 }
 
 bool IccRotfaceCureWalkTrigger::IsActive()

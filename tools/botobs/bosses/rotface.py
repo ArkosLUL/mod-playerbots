@@ -78,14 +78,16 @@ Rotface has no phase. What the generic views miss here:
   Ooze swings on the kiter past each opening; Divine Sacrifice on each explosion ending before the kill
   while a holy or protection paladin lives with it off cooldown and free of Vile Gas's confusion for
   part of the cast's last 2.5 s, none in the 21 s before; an infected druid, death knight or enhancement
-  shaman bot (not a tank or the kiter, no defensive in the minute before, not confused through those 3 s)
-  pressing one within 3 s; each infection ending while a Big Ooze lives ending within 8 yd of one, so its
-  Little Ooze merges (the kill removes every infection with time left on it 0-0.5 s before the end
-  record, so those count as ended by it; a carrier confused through the last 2.5 s is left out); Hand of
+  shaman bot (not a tank or the kiter, no defensive in the minute before, not confused through those 3 s,
+  not ended by the kill inside them) pressing one within 3 s; each infection ending while a Big Ooze
+  lives ending within 8 yd of one, so its Little Ooze merges (the kill removes every infection with time
+  left on it 0-0.5 s before the end record, so those count as ended by it; a carrier confused through the
+  last 2.5 s is left out); Hand of
   Freedom within 3 s on an infected player a flood slows (a second or more of slow and infection, short of
   6 yd from a live Big Ooze, unless freed) 6+ yd from one with a paladin bot in 30 yd whose own Hand is off
   its 25 s cooldown; Hand of Freedom within 6 s on a kiter a flood slow holds under 3.5 yd/s over 2 s of
-  moving with a Big Ooze on it while a non-tank paladin bot lives with its Hand off cooldown; Nitro Boosts
+  moving on its `kite` or `wade` duty with a Big Ooze on it while a non-tank paladin bot lives with its Hand
+  off cooldown (a kiter on `hold` carries its own infection and stands for the merge); Nitro Boosts
   only on an infected carrier or the kiter. A first cure is judged on the snapshot nearest it.
   `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
 """
@@ -194,6 +196,7 @@ KITER_SPEED_WINDOW_MS = 2000
 KITER_SLOW_GAP_MS = 1500
 KITER_FREEDOM_LATE_MS = 6000
 KITER_FREEDOM_PASS = 0.7
+KITER_RUN_DUTIES = ("kite", "wade")
 
 
 def mine(trace: Trace) -> bool:
@@ -1010,7 +1013,7 @@ def infection_spans(trace: Trace) -> list[tuple[int, int, int]]:
 def kill_cut(trace: Trace) -> set[tuple[int, int]]:
     end = icc.pull_end(trace)
     return {(rec["d"], rec["t"]) for rec in trace.of("aura")
-            if rec.get("sp") in INFECTION and rec.get("r") and rec.get("dur", 0) > 0 and end - rec["t"] <= KILL_CUT_MS}
+            if rec.get("sp") in INFECTION and rec.get("r") and rec.get("dur", 0) > 0 and 0 <= end - rec["t"] <= KILL_CUT_MS}
 
 
 def ooze_live(trace: Trace, units: dict[int, list], bursts: dict[int, int], when: int) -> bool:
@@ -1141,12 +1144,14 @@ def guide_infected_defensive(trace: Trace) -> tuple[str, bool | None]:
     kiter_at_time = kiter_lookup(trace)
     pressed = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") in INFECTED_DEFENSIVES]
     confused = aura_spans(trace, GAS_CONFUSE)
+    cut = kill_cut(trace)
     due = covered = 0
     for start, stop, guid in infection_spans(trace):
         role = trace.role(guid)
         window = min(stop, start + INFECTED_DEFENSIVE_MS)
         if (role == "tank" or guid in trace.humans or guid == kiter_at_time(start)
                 or not defensive_class(classes.get(guid), role)
+                or (stop < start + INFECTED_DEFENSIVE_MS and (guid, stop) in cut)
                 or any(who == guid and start - DEFENSIVE_COOLDOWN_MS < when < start for who, when in pressed)
                 or any(begin <= start and window <= end for begin, end in confused.get(guid, []))):
             continue
@@ -1317,7 +1322,13 @@ def kiter_freedom_rows(trace: Trace) -> list[dict]:
     slowed = {guid: merged_spans(spans, KITER_SLOW_GAP_MS) for guid, spans in slowed.items()}
     hands = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == HAND_OF_FREEDOM and not rec.get("r")]
     handed = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") == HAND_OF_FREEDOM]
-    trail: dict[int, list[tuple[int, float, float, int]]] = collections.defaultdict(list)
+    duties = duty_rows(trace)
+
+    def running(kiter: int, when: int) -> bool:
+        return any(start <= when < stop and value.split(" ")[0] in KITER_RUN_DUTIES
+                   for value, start, stop in duties.get(kiter, []))
+
+    trail: dict[int, list[tuple[int, float, float, bool]]] = collections.defaultdict(list)
     judged: set[tuple[int, int]] = set()
     rows = []
     for snap in frames(trace):
@@ -1327,7 +1338,7 @@ def kiter_freedom_rows(trace: Trace) -> list[dict]:
         if not row:
             continue
         samples = trail[kiter]
-        samples.append((when, row[1], row[2], row[8]))
+        samples.append((when, row[1], row[2], bool(row[8]) and running(kiter, when)))
         while len(samples) > 1 and when - samples[1][0] >= KITER_SPEED_WINDOW_MS:
             samples.pop(0)
         span = next(((start, stop) for start, stop in slowed.get(kiter, []) if start <= when <= stop), None)
@@ -1381,8 +1392,8 @@ GUIDE = (
      f"{SACRIFICE_LATE_MS // 1000} s past its end"),
     ("infected defensive", guide_infected_defensive,
      f"{INFECTED_DEFENSIVE_PASS * 100:.0f}%+ pressed within {INFECTED_DEFENSIVE_MS // 1000} s of the infection, "
-     f"those with one pressed in the {DEFENSIVE_COOLDOWN_MS // 1000} s before or confused by Vile Gas through "
-     f"those {INFECTED_DEFENSIVE_MS // 1000} s left out"),
+     f"those with one pressed in the {DEFENSIVE_COOLDOWN_MS // 1000} s before, confused by Vile Gas through "
+     f"those {INFECTED_DEFENSIVE_MS // 1000} s or ended by the kill inside them left out"),
     ("merge", guide_merge, f"{MERGE_PASS * 100:.0f}%+, those ended by the kill or the carrier's death or confused "
      f"by Vile Gas through the infection's last {MERGE_CONFUSED_MS / 1000:.1f} s left out"),
     ("carrier freedom", guide_carrier_freedom,
@@ -1392,7 +1403,8 @@ GUIDE = (
      f"the kiter's left out"),
     ("kiter freedom", guide_kiter_freedom,
      f"{KITER_FREEDOM_PASS * 100:.0f}%+ freed within {KITER_FREEDOM_LATE_MS // 1000} s of a flood slow holding the "
-     f"moving kiter a Big Ooze is on under {NEAR_ROOT_SPEED} yd/s over {KITER_SPEED_WINDOW_MS // 1000} s, lasting "
+     f"moving kiter a Big Ooze is on, on its kite or wade duty, under {NEAR_ROOT_SPEED} yd/s over "
+     f"{KITER_SPEED_WINDOW_MS // 1000} s, lasting "
      f"{FREEDOM_SLOW_MIN_MS / 1000:.0f} s more, with a non-tank "
      f"paladin bot alive and no Hand of Freedom of its own in the {FREEDOM_COOLDOWN_MS // 1000} s before"),
     ("nitro", guide_nitro, "none but on an infected carrier or the kiter"),

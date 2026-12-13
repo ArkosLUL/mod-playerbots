@@ -349,14 +349,15 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         {DODGE_TIGHT, false, false, false, false, "cross"},
     };
 
-    for (Attempt const& attempt : attempts)
+    for (bool const keepFirst : {true, false})
     {
-        if ((attempt.keepMelee && !melee) || (attempt.keepGas && !gasOut) || (attempt.keepGasIn && !gasIn))
+        if (keepFirst && firstSpots.empty())
             continue;
 
-        for (bool const keepFirst : {true, false})
+        for (Attempt const& attempt : attempts)
         {
-            if (keepFirst && firstSpots.empty())
+            if ((attempt.keepMelee && !melee) || (attempt.keepGas && !gasOut) || (attempt.keepGasIn && !gasIn) ||
+                (keepFirst && !attempt.checkWalk))
                 continue;
 
             spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas, attempt.keepGasIn,

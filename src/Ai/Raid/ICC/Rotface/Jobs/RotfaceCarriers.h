@@ -19,6 +19,8 @@ Creature* CarrierTarget(Player* bot, RfState const& st, bool& big);
 void UpdateFirstSpot(RfState& st, PlayerbotAI* botAI, Creature* boss);
 bool CarrierWades(Player* bot, RfState const& st, Creature* boss);
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);
+bool IsRfCarrierSpotBound(PlayerbotAI* botAI);
+bool IsRfCarrierCureHeld(PlayerbotAI* botAI);
 bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot);
 bool IsRfCarrierHeld(PlayerbotAI* botAI);
 }

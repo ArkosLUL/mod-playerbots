@@ -303,6 +303,21 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
            WalkClearOfSpray(*st, boss, bot->GetPosition(), spot);
 }
 
+bool IsRfCarrierSpotBound(PlayerbotAI* botAI)
+{
+    RfState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    bool big = false;
+    return st && bot->IsAlive() && CarrierWalks(bot, *st) && !CarrierTarget(bot, *st, big);
+}
+
+bool IsRfCarrierCureHeld(PlayerbotAI* botAI)
+{
+    RfState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return st && bot->isMoving() && st->dispel.count(bot->GetGUID()) && IsRfCarrierSpotBound(botAI);
+}
+
 bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot)
 {
     Creature* boss = nullptr;

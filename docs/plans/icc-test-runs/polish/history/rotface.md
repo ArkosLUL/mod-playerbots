@@ -972,3 +972,86 @@ through pb-check and reverted.
 
 **Next window:** none from this round; `5d8570dba` stands until question 2 is
 answered.
+
+## Round 13 (build `852104884`)
+
+`852104884` runs round 11's Rotface code (`5d8570dba`) again; round 12 was
+stuck. Read: `w150-rotface-25n-job15.md`, `w150-rotface-25h-job16.md`; the 60
+traces through `--guide` before and after this round's reader changes, and
+scratch scans: first infections' walks against the spray and the raid,
+merge misses by cause, carrier freedom rows, the kiter's path speed under
+flood slows.
+
+Deaths by mechanic: 25H Big Ooze melee 44 (22 pulls), his melee 27 (13),
+Radiating Ooze 16 (7), explosion 14 (9), Vile Gas 18 (73174 12 in 9, 73020 6
+in 4), Ooze Flood 3, Mutated Infection 2, Weak Radiating Ooze 1; A 34, B 40,
+C 51; not clean icch12 (C) wipe 31, icch17 (B) 7, icch19 (A) 7, icch11 (B),
+icch13 (A) and icch23 (B) 6. 25N: Big Ooze melee 28 (19 pulls), his melee 9
+(7, at 0:01), Ooze Flood 1; A 8, B 14, C 16; not clean iccn6 (C) 6.
+
+**Stop rules:** not polished (25H B clean 7, `--guide` fails). `first cure`
+goes on under decision 177: r11 held for its cause.
+
+**Verdict on r11** (first cure, rerun on `852104884`): pulls failing A/B/C
+25N 1/0/0 to 0/0/1, 25H 0/0/2 to 0/0/2; first infections cured away 25H 85/87
+to 97/100, 25N 82/83 to 79/80; no mark back-and-forth among the misses, each
+miss a new cause below. Holds.
+
+**Failures and causes:**
+
+1. First cure, 4 pulls on the old reader:
+   - iccn21 (C) Icnvag, melee, infected 1:59.6 at the centre: its latched
+     point lay across the 2:00 spray, so walk and spray dodge alternated
+     2:00-2:06; lapsed 2:11.8, 28 yd out. icch9 (C) Ichjad, shaman healer:
+     the same at 27-29 yd, bearing 80-88, 2:03-2:07, with overflow ranged
+     dodging the spray beside it; lapsed.
+   - icch24 (C) Ichzaj, melee: at 33.4 yd, bearing 294, by 2:04.5, but
+     overflow ranged Ichzal on a mark dodge (`out`) came within 8.3 yd; the
+     spacing search moved its point about 127 degrees to the north-east and
+     the walk crossed the centre; lapsed 2:11.7.
+   - iccn18 (C) Icnsav: reader artifact, cure at 3:22.546 judged on the
+     3:22.267 snapshot (9.3 yd off); 3:22.605 shows 12.4.
+   Fix (`RotfaceCarriers.cpp`): `FindFirstSpot` takes only points within
+   reach (run speed times infection left less 2 s) whose straight walk clears
+   the spray (`WalkClearOfSpray`, 1.5 yd samples, 0.5 yd margin), retrying
+   without the spacing before the fallback (round 12's iccn1 draft);
+   `UpdateFirstSpot` drops a point whose walk crosses the spray;
+   `GetRfCarrierWalk` waits while a ring walk would cross it (round 12's
+   icch18 draft). Reader: `snapshot_near`.
+2. Kiter freedom (decision 178), new `--guide` line: 25H 26 flood slows held
+   the moving kiter, a live Big Ooze on it, under 3.5 yd/s over 2 s in 20
+   pulls, 7 freed within 6 s (icch24 Ichzab 1:48.880 never; icch9 1:45.131
+   freed 1:46.296); 25N none. The review dropped 3 rows after an explosion,
+   whose invisible ooze still targets the kiter. Of the 19 unfreed, at the
+   judged sample the nearest non-tank paladin bot stood beyond 30 yd in 13
+   (icch14's at 30), in reach with the ooze beyond 20 yd in 4, and icch7 (A),
+   2:53-3:06: the wading DK kiter on 6.7% runic power stayed its own freer
+   for an Anti-Magic Shell it couldn't pay for (`CanCastSpell` skips the
+   cost), so no paladin was named; `SelfFreedom` now checks it (`CanPayFor`,
+   review).
+   Fix (`RotfaceKite.cpp`): `NearRoot` (a root, or a snare or root slow of
+   50%+) frees the kiter wherever its ooze is; with no paladin bot in 30 yd
+   and sight, `FreedomWalker` names the nearest non-tank, non-carrier,
+   non-cure-walker paladin bot with the Hand ready, which walks to 25 yd of
+   it, else 28 (`icc rotface freer walk`, `FindReachSpot` moved from the cure
+   walk to `RotfaceHazards.cpp`), its stand released (`RotfaceStands.cpp`).
+   `GetRfFreedom` now checks 30 yd and sight itself: `CanCastSpell` passes an
+   out-of-range target.
+3. Merge, iccn6 (C) 11/14, icch17 (B) 14/19. Of 82 misses: the carrier's
+   flood dodge at the edge while the ooze trailed through the flood 42, the
+   kiter wading 14, a flood slow 2, other 24. Fix (decision 164):
+   `CarrierWades`; `HazardsFor` drops floods for it; `rf.carrier` `wade`;
+   `Wet::floodLeftMs` from the active aura, or the warning plus 20 s
+   (`RotfaceTick.cpp`).
+4. Carrier freedom, icch19 (A) Ichtag: the duty released at 1:58.97 as it
+   came within 6 yd of its ooze (6.6 to 5.1 yd): reader artifact, the slow
+   now ends at merge touch.
+5. Sacrifice, icch12 (C) wipe: at the 4:44 explosion the named paladin Ichmaa
+   (protection, the taker from 4:45.8) had its own Divine Shield up (to
+   4:49.8) and cast nothing; the holy paladin died at 4:35. Not chased.
+
+**Next window** should show: `kiter freedom` 70%+ of near-rooted 25H kiters
+freed (7 of 26) and fewer Big Ooze swings on wading kiters; `first cure`
+passing every pull, no first carrier trading steps with the spray; merge
+misses at a flood's edge falling, with `rf.carrier` `wade` rows; Ooze Flood
+deaths no higher (25H 3); 25H B clean 8 or more.
