@@ -702,14 +702,23 @@ class Guide(unittest.TestCase):
             "  fly-in hots     FAIL  0 of 2 tank(s)  [each tank carries a HoT or shield from her fly-in into the pull: "
             "a tick or absorb of Lifebloom, Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield in its first "
             "3.5 s, none cast on it since]\n"
-            "  opening button  n/a   no tank hit in the first 10 s  [each bot tank she hits in the first 10 s casts a "
-            "tank button from the pull to 1.5 s after her first hit on it]\n"
             "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
             "ground in her front half]\n"
             "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
             "  cold drift      PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast to 3 s "
             "after it lands, her chase to the holder's 27 yd step out]\n"
             "  cold hits       FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
+            "  cold button     FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
+            "Blistering Cold lands to 4 s after; cooldowns not excused]\n"
+            "  cold healers    n/a   no healer sample at a landing  [every living healer bot carrying no Unchained "
+            "Magic stands within 38 yd of the holder as each Blistering Cold lands]\n"
+            "  cold aura       n/a   no Frost Resistance Aura  [the holder carries a Frost Resistance Aura as each "
+            "Blistering Cold lands, once a bot raised one]\n"
+            "  cold cover      FAIL  0 of 2 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice goes on "
+            "the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and within 8 s of her first "
+            "landing; cooldowns not excused]\n"
+            "  grip hots       n/a   no Icy Grip on a holder  [the holder carries a HoT or shield (Lifebloom, Power Word: "
+            "Shield, Rejuvenation, Renew, Riptide, Sacred Shield) as each Icy Grip before the last phase lands]\n"
             "  chilled ground  PASS  worst 7 (Shiv)  [no non-tank bot past 8 Chilled to the Bone before the last phase]\n"
             "  chilled reset   PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone into the "
             "last phase]\n"
@@ -734,6 +743,8 @@ class Guide(unittest.TestCase):
             "one lands]\n"
             "  asphyxiation    PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 Asphyxiation "
             "ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
+            "  tomb victim     PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
+            "lives]\n"
             "  spare tombs     n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots hide from "
             "the 4th behind two or three held tombs, both of two, and every other one is taken as a break before the "
             "release]\n"
@@ -755,8 +766,8 @@ class Guide(unittest.TestCase):
             "  heal split      n/a   fewer than two healer bots  [three of five healer bots heal the tanks and two the "
             "raid, the same share for fewer, counting the most healers dealt a duty at once]\n"
             "  tank heal       n/a   no walking healer bot in reach over 0 drop(s)  [a healer bot walking to its stand "
-            "within 38 yd of a tank as it drops under 50% stops to heal it (sg.stand heal) within 1 s, or the tank is "
-            "back over 50% first; unchained-held and beaconed healers not graded]\n"
+            "within 38 yd of an untombed tank as it drops under 50% stops to heal it (sg.stand heal, or under 1 yd "
+            "moved) within 1 s, or the tank is back over 50% first; unchained-held and beaconed healers not graded]\n"
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
@@ -785,15 +796,49 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "fly-in hots")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 2 tank(s)"))
 
-    def test_a_button_on_her_first_hit_passes_the_opening(self):
-        records = guide_pull() + [dmg(1500, BULWARK, 0), cast(1000, BULWARK, 871)]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening button")
-        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 tank(s)"))
+    @staticmethod
+    def guide_line(records: list[dict], tactic: str) -> tuple[str, str]:
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == tactic)
+        return line.verdict, line.value
 
-    def test_a_first_hit_without_a_button_fails_the_opening(self):
-        records = guide_pull() + [dmg(1500, BULWARK, 0), cast(4000, BULWARK, 871)]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening button")
-        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tank(s)"))
+    def test_a_button_as_the_ground_cold_lands_passes(self):
+        records = guide_pull() + [cast(104000, BULWARK, 871)]
+        self.assertEqual(self.guide_line(records, "cold button"), (sg.PASS, "1 of 1"))
+
+    def test_a_button_long_before_the_ground_cold_fails(self):
+        records = guide_pull() + [cast(101000, BULWARK, 871)]
+        self.assertEqual(self.guide_line(records, "cold button"), (sg.FAIL, "0 of 1"))
+
+    def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
+        records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(40, 31)))]
+        self.assertEqual(self.guide_line(records, "cold healers"), (sg.PASS, "1 of 1 over 2 cast(s)"))
+
+    def test_a_healer_on_the_far_escape_as_the_cold_lands_fails(self):
+        records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(270, 30)))]
+        self.assertEqual(self.guide_line(records, "cold healers"), (sg.FAIL, "0 of 1 over 2 cast(s)"))
+
+    def test_a_holder_out_of_the_frost_aura_as_the_cold_lands_fails(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48945, "n": "Frost Resistance Aura"},
+                                  aura(1000, BULWARK, 48945), aura(103000, BULWARK, 48945, removed=1),
+                                  aura(1000, AEGIS, 48945)]
+        self.assertEqual(self.guide_line(records, "cold aura"), (sg.FAIL, "1 of 2"))
+
+    def test_externals_on_the_holder_at_the_cold_and_the_landing_pass(self):
+        records = guide_pull() + [cast(93000, MEND, 6940, target=BULWARK), cast(104500, MEND, 33206, target=BULWARK)]
+        self.assertEqual(self.guide_line(records, "cold cover"), (sg.PASS, "2 of 2 window(s)"))
+
+    def test_a_shield_on_the_holder_as_the_grip_lands_passes(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48066, "n": "Power Word: Shield"},
+                                  cast(99000, SINDRAGOSA, sg.ICY_GRIP), aura(97000, BULWARK, 48066)]
+        self.assertEqual(self.guide_line(records, "grip hots"), (sg.PASS, "1 of 1 grip(s)"))
+
+    def test_a_bare_holder_as_the_grip_lands_fails(self):
+        records = guide_pull() + [cast(99000, SINDRAGOSA, sg.ICY_GRIP)]
+        self.assertEqual(self.guide_line(records, "grip hots"), (sg.FAIL, "0 of 1 grip(s)"))
+
+    def test_her_swing_on_a_tombed_player_while_a_tank_is_free_fails(self):
+        records = guide_pull() + [dmg(58000, SHIV, 0)]
+        self.assertEqual(self.guide_line(records, "tomb victim"), (sg.FAIL, "1 swing(s)"))
 
     def test_her_first_swing_on_a_tank_passes(self):
         records = guide_pull() + [dmg(-500, SHIV, 0), dmg(1500, BULWARK, 0), dmg(2500, SHIV, 0)]
@@ -957,6 +1002,16 @@ class Guide(unittest.TestCase):
     def test_a_walking_healer_that_walks_on_past_a_falling_tank_fails(self):
         line = next(line for line in sg.guide_lines(load(self.falling_tank())) if line.tactic == "tank heal")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 walking healer(s) over 1 drop(s)"))
+
+    def test_a_walking_healer_that_stands_still_for_a_falling_tank_passes(self):
+        records = self.falling_tank(snap(3800, row(BULWARK, spot(0, 18), hp=40), row(MEND, spot(270, 30))))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "tank heal")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 walking healer(s) over 1 drop(s)"))
+
+    def test_a_tombed_tank_falling_is_no_drop(self):
+        records = self.falling_tank(aura(2800, BULWARK, sg.ICE_TOMB))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "tank heal")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "no walking healer bot in reach over 0 drop(s)"))
 
     def test_an_unchained_held_healer_is_not_graded_on_a_falling_tank(self):
         records = self.falling_tank(note(2000, MEND, "sg.unchained", "spot 466 hold"))

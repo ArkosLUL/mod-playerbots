@@ -10,10 +10,18 @@
 #include "SindragosaStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Spell.h"
 #include "Timer.h"
 
 namespace IccSindragosa
 {
+namespace
+{
+constexpr int32 COLD_LANDING_LEAD_MS = 1500;
+constexpr uint32 COLD_LANDING_AFTER_MS = 4000;
+constexpr uint32 FIRST_LANDING_MS = 8000;
+}
+
 RaidInstanceState<SgState> sgStates;
 RaidInstanceState<std::unordered_set<ObjectGuid>> sgRtiChecked;
 
@@ -55,6 +63,23 @@ TankRole RoleOf(SgState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());
     return itr != st.tank.end() ? static_cast<TankRole>(itr->second) : TankRole::None;
+}
+
+bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
+{
+    if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground)
+        return false;
+
+    if (Spell* cold = ColdCast(boss))
+        return cold->GetCastTimeRemaining() <= COLD_LANDING_LEAD_MS;
+
+    return st.coldEndMs && getMSTimeDiff(st.coldEndMs, now) < COLD_LANDING_AFTER_MS;
+}
+
+bool FirstLanding(SgState const& st, uint32 now)
+{
+    return st.phase == IccSindragosaPhaseId::Ground && st.landings == 1 &&
+           getMSTimeDiff(st.landMs, now) < FIRST_LANDING_MS;
 }
 
 void NoteSgSwapTaunt(PlayerbotAI* botAI)

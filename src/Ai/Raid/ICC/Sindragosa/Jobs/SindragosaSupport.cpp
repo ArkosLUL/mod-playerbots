@@ -167,6 +167,17 @@ bool Covered(Player* holder)
            holder->HasAura(SPELL_SG_HAND_OF_SACRIFICE);
 }
 
+bool GripLoad(SgState const* st, Player* bot)
+{
+    if (!st || !st->gripStop || st->phase != IccSindragosaPhaseId::Ground)
+        return false;
+
+    auto const duty = st->healer.find(bot->GetGUID());
+    SgBotState const* bs = BotOf(*st, bot);
+    return duty != st->healer.end() && static_cast<HealDuty>(duty->second) == HealDuty::Tanks &&
+           !(bs && bs->unchainedHeld);
+}
+
 char const* CoverSpell(Player* healer, Unit* holder)
 {
     PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
@@ -248,11 +259,15 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
 {
     st.coverBy.Clear();
     Player* holder = PlayerOf(bot, st.holder);
+    if (!holder || !boss->IsInCombat() || Covered(holder))
+        return;
+
     bool const swapDue = st.swapper && !st.swapMissed;
     bool const window =
         CastingBreath(boss) || (st.lastBreathMs && getMSTimeDiff(st.lastBreathMs, now) >= COVER_FROM_MS);
-    if (st.phase != IccSindragosaPhaseId::Last || !holder || swapDue || !window ||
-        BuffetStacks(holder, boss) < COVER_BUFFET_STACKS || Covered(holder))
+    bool const last = st.phase == IccSindragosaPhaseId::Last && !swapDue && window &&
+                      BuffetStacks(holder, boss) >= COVER_BUFFET_STACKS;
+    if (!last && !ColdLanding(st, boss, now) && !FirstLanding(st, now))
         return;
 
     Player* best = nullptr;
@@ -465,8 +480,12 @@ Unit* GetSgFlyInShieldTarget(PlayerbotAI* botAI, std::string& spell)
 {
     Creature* boss = GetSgBoss(botAI);
     Player* bot = botAI->GetBot();
-    if (!boss || boss->IsInCombat() || !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) || !IsDutyBot(bot) ||
-        !IsHealer(bot) || !bot->IsAlive())
+    if (!boss || !IsDutyBot(bot) || !IsHealer(bot) || !bot->IsAlive() || IsTombed(bot))
+        return nullptr;
+
+    SgState const* st = StateOf(botAI);
+    bool const flyIn = !boss->IsInCombat() && boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
+    if (!flyIn && !GripLoad(st, bot))
         return nullptr;
 
     std::vector<char const*> names;
@@ -488,12 +507,11 @@ Unit* GetSgFlyInShieldTarget(PlayerbotAI* botAI, std::string& spell)
             return nullptr;
     }
 
-    SgState const* st = StateOf(botAI);
     Player* holder = st ? PlayerOf(bot, st->holder) : nullptr;
     std::vector<Player*> tanks;
     for (Player* member : MembersOnMap(bot))
-        if (IsTankPlayer(member) && member->IsAlive() && bot->GetExactDist(member) <= HEAL_REACH &&
-            bot->IsWithinLOSInMap(member))
+        if (IsTankPlayer(member) && member->IsAlive() && (flyIn || member == holder) && !IsTombed(member) &&
+            bot->GetExactDist(member) <= HEAL_REACH && bot->IsWithinLOSInMap(member))
             tanks.push_back(member);
 
     std::stable_partition(tanks.begin(), tanks.end(), [&](Player* tank) { return tank == holder; });

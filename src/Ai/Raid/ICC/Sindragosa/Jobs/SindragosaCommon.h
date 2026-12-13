@@ -96,6 +96,7 @@ using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, Unit const* unit);
 std::string Tag(char const* rule, ObjectGuid const& guid);
 Position PolarSpot(Position const& anchor, Polar const& polar);
+bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep);
 Creature* BossUnit(Player* bot);
 IccSindragosaPhaseId PhaseOf(Unit const* boss);
 using IcecrownHelpers::MembersOnMap;

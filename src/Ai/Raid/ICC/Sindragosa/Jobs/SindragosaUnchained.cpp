@@ -133,6 +133,13 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
                            [&](Position const& other) { return other.GetExactDist2d(node) < UNCHAINED_CARRIER_APART; });
     };
 
+    std::vector<Position> walkedPast;
+    if (unstableAt)
+    {
+        walkedPast = raid;
+        walkedPast.insert(walkedPast.end(), st.nonCarriers.begin(), st.nonCarriers.end());
+    }
+
     Position const& holder = st.stands.tank;
     Position const& ranged = st.stands.ranged;
     std::vector<std::tuple<uint8, float, uint16>> ranked;
@@ -147,7 +154,8 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
             float const toRanged = node.GetExactDist2d(ranged);
             if (unstableAt)
             {
-                ranked.emplace_back(0, node.GetExactDist2d(*unstableAt), index);
+                uint8 const closesIn = SegmentClear(walkedPast, *unstableAt, node, BACKLASH_KEEP) ? 0 : 1;
+                ranked.emplace_back(closesIn, node.GetExactDist2d(*unstableAt), index);
                 continue;
             }
 
@@ -257,11 +265,23 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
             st.unchainedNear.insert(member->GetGUID());
     };
 
-    for (Player* member : others)
-        assign(member, false);
-
     for (Player* member : healers)
         assign(member, true);
+
+    for (Player* member : others)
+        assign(member, false);
+}
+
+std::vector<Position> ProbedNodesWithin(Position const& center, float within)
+{
+    std::vector<Position> nodes;
+    for (int row = 0; row < UNCHAINED_GRID_ROWS; ++row)
+        for (int col = 0; col < UNCHAINED_GRID_COLS; ++col)
+            if (Position node; UnchainedNode(static_cast<uint16>(row * UNCHAINED_GRID_COLS + col), node) &&
+                               node.GetExactDist2d(center) <= within)
+                nodes.push_back(node);
+
+    return nodes;
 }
 
 void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss)
