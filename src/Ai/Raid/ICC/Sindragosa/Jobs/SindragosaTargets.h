@@ -14,12 +14,16 @@
 #include "Position.h"
 
 class Map;
+class Player;
 class PlayerbotAI;
 class Unit;
 
 namespace IccSindragosa
 {
+struct SgState;
+
 float TombFloorPct(Map const* map);
+bool IsSgRearTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
 bool IsSgTargetHeld(PlayerbotAI* botAI);
 

@@ -415,6 +415,27 @@ def guide_pull() -> list[dict]:
     ]
 
 
+def rear_pull(picked: bool) -> list[dict]:
+    behind, ahead = (HOLD[0] - 4.0, HOLD[1] - 13.0), (HOLD[0] + 13.0, HOLD[1] - 13.0)
+    records = [
+        *opening(3, "bossstate"),
+        {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+        *({"t": 1, "e": "unit", "g": tomb, "en": 36980, "n": "Ice Tomb"} for tomb in (TOMB1, TOMB2)),
+        note(100, BULWARK, "sg.phase", "ground"),
+        note(50000, BULWARK, "sg.phase", "air"),
+        note(92000, BULWARK, "sg.phase", "ground"),
+        aura(80000, ARCANE, 70157),
+        aura(96000, ARCANE, 70157, removed=1),
+        snap(80000, row(TOMB1, behind), row(TOMB2, ahead)),
+        snap(92000, row(SINDRAGOSA, HOLD), row(SHIV, spot(257, 17)), row(TOMB1, behind, hp=40),
+             row(TOMB2, ahead, hp=40)),
+        snap(94000, row(SINDRAGOSA, HOLD), row(SHIV, behind), row(TOMB1, behind, hp=30), row(TOMB2, ahead, hp=30)),
+    ]
+    if picked:
+        records.append(note(93000, SHIV, "sg.target", f"rear {counter(TOMB1)}"))
+    return records + [{"t": 120000, "e": "end", "out": "wipe"}]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"631_5_{records[0]['boss']}_1789800000.ndjson"
@@ -555,7 +576,12 @@ class Air(unittest.TestCase):
             "    bomb 2  1:09.000  hides 1, tombs 1\n"
             "    tombs held  1:03.000 for 0:25.000\n"
             "    tomb health  951 20%, 952 63%\n"
-            "    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2\n"))
+            "    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2\n"
+            "    landing  0 prisoner(s) still tombed, out none; rear tombs 0, melee DPS on them 0 of 0\n"))
+
+    def test_landing_counts_prisoners_left_and_melee_on_rear_tombs(self):
+        self.assertIn("    landing  1 prisoner(s) still tombed, out +4.0s; rear tombs 1, melee DPS on them 1 of 1\n",
+                      printed(sg.show_air, load(rear_pull(picked=True))))
 
     def test_kept_tombs_split_hides_from_spare_ones(self):
         rows = sg.spare_rows(load(kept_pull()))
@@ -675,6 +701,8 @@ class Guide(unittest.TestCase):
             "  spare tombs     n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots hide from "
             "the 4th behind two or three held tombs, both of two, and every other one is taken as a break before the "
             "release]\n"
+            "  rear tombs      n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot takes an "
+            "air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
             "  healer hide     PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 stacks or "
             "fewer]\n"
             "  buffet peak     PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
@@ -693,6 +721,14 @@ class Guide(unittest.TestCase):
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
+
+    def test_a_melee_bot_on_the_tomb_behind_her_passes_rear_tombs(self):
+        line = next(line for line in sg.guide_lines(load(rear_pull(picked=True))) if line.tactic == "rear tombs")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
+
+    def test_no_melee_bot_on_the_tomb_behind_her_fails_rear_tombs(self):
+        line = next(line for line in sg.guide_lines(load(rear_pull(picked=False))) if line.tactic == "rear tombs")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 landing(s), at most 0 bot(s)"))
 
     def test_hots_from_the_fly_in_on_both_tanks_pass(self):
         records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},

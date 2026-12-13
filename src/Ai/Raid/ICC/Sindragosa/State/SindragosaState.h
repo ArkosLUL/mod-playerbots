@@ -96,6 +96,7 @@ struct SgBotState
     bool unchainedValid = false;
     bool unchainedLatch = false;
     bool unchainedHeld = false;
+    bool unchainedWait = false;
 
     bool chilled = false;
     WalkKind nitro = WalkKind::None;
@@ -163,6 +164,7 @@ struct SgState
     RaidObs::ObsValue<bool> tombhold{"sg.tombhold"};
     std::unordered_set<ObjectGuid> keptTombs;
     RaidObs::ObsValue<uint32> tombKeep{"sg.tombkeep"};
+    std::unordered_set<ObjectGuid> rearTombs;
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;

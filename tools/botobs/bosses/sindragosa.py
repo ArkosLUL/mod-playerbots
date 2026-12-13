@@ -38,7 +38,7 @@ What the generic views miss here:
   spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
   and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
   the air within a ranged bot's 30 yd, `opener` a DPS bot kept off her while the ICC opener
-  holds it.
+  holds it, `rear <tomb>` a melee DPS bot on an air tomb in her back half after she lands.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -48,10 +48,11 @@ What the generic views miss here:
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
-  the Backlash of a bot holding Instability, `hold` while the holder stands
-  still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
-  grid), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the drakes'
-  `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
+  the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
+  the holder stands still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the
+  heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
+  near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
+  drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
   with its rule, and this reader counts rules.
   `sg.target` and `sg.drake.target` lead with the resolver's rule, `none` counted as a rule; a tomb
   pick carries the tomb's guid counter, a drake pick the drake's name.
@@ -192,6 +193,8 @@ HEAL_DUTIES = {"1": "tanks", "2": "raid"}
 NITRO_BOOSTS = 54861
 NITRO_LATE_MS = 500
 SPARE_CAST_MS = 3000
+REAR_SETTLE_MS = 2000
+REAR_TAKE_MS = 5000
 
 
 def mine(trace: Trace) -> bool:
@@ -708,6 +711,7 @@ def show_air(trace: Trace) -> None:
         return
     print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
           f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners")
+    landings = {land: rest for land, *rest in rear_landings(trace)}
     for row, spare in zip(rows, spare_rows(trace)):
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
@@ -727,6 +731,12 @@ def show_air(trace: Trace) -> None:
                   f"spare {spares or 'none'}; released {clock(spare['release'])}")
         for guid, tombed, freed, ticks in row["prisoners"]:
             print(f"    prisoner {icc.who(trace, guid)}  {clock(tombed)} to {clock(freed)}  Asphyxiation {ticks}")
+        if row["stop"] in landings:
+            rear, alive, took = landings[row["stop"]]
+            left = sorted(freed - row["stop"] for _, _, freed, _ in row["prisoners"] if freed > row["stop"])
+            out = ", ".join(f"+{gap / 1000:.1f}s" for gap in left) or "none"
+            print(f"    landing  {len(left)} prisoner(s) still tombed, out {out}; rear tombs {rear}, "
+                  f"melee DPS on them {took} of {alive}")
 
 
 def last_start(trace: Trace) -> int | None:
@@ -1337,6 +1347,46 @@ def guide_spare_tombs(trace: Trace) -> GuideLine:
     return GuideLine("spare tombs", "; ".join(parts), verdict(ok), rule)
 
 
+def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
+    boss = boss_guid(trace)
+    if boss is None:
+        return []
+    end = icc.pull_end(trace)
+    tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    melee = bots(trace, ("melee",))
+    pos = Positions(trace, tombs | melee | {boss})
+    picks = spans_of(trace, "sg.target")
+    out = []
+    for phase, _, land in icc.phase_steps(trace):
+        if phase != "air" or land >= end:
+            continue
+        when = land + REAR_SETTLE_MS
+        her = pos.at(boss, when)
+        rear = 0
+        for guid in tombs:
+            row = pos.at(guid, when)
+            if (her and row and row[4] > 0 and when - row[0] <= SNAP_SLACK_MS and pos.rows[guid][0][0] < land
+                    and not in_front(her, row)):
+                rear += 1
+        alive = [guid for guid in melee if (pos.at(guid, land) or (0, 0, 0, 0, 0))[4] > 0]
+        took = sum(1 for guid in alive if any(value.startswith("rear ") and land <= at <= land + REAR_TAKE_MS
+                                              for value, at, _ in picks.get(guid, [])))
+        out.append((land, rear, len(alive), took))
+    return out
+
+
+def guide_rear_tombs(trace: Trace) -> GuideLine:
+    rule = (f"once she lands, a melee DPS bot takes an air tomb in her back half within {REAR_TAKE_MS // 1000} s, "
+            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown")
+    rows = [row for row in rear_landings(trace) if row[1] and row[2]]
+    if not rows:
+        return GuideLine("rear tombs", "no air tomb behind her with melee alive", NONE, rule)
+    met = sum(1 for *_, took in rows if took)
+    most = max(took for *_, took in rows)
+    return GuideLine("rear tombs", f"{met} of {len(rows)} landing(s), at most {most} bot(s)",
+                     verdict(met == len(rows)), rule)
+
+
 def guide_healer_hide(trace: Trace) -> GuideLine:
     rule = f"a healer bot starts each Mystic Buffet hide at {HEALER_HIDE_STACKS} stacks or fewer"
     healers = bots(trace, ("heal",))
@@ -1517,7 +1567,7 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_opening_button, g
          guide_cold_drift, guide_cold_hits, guide_chilled_ground, guide_chilled_reset, guide_chilled_last,
          guide_unchained_ground, guide_unchained_last, guide_backlash, guide_unchained_grip, guide_air_covers,
          guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
-         guide_spare_tombs, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
+         guide_spare_tombs, guide_rear_tombs, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
          guide_nitro, guide_spare_mastery)
 

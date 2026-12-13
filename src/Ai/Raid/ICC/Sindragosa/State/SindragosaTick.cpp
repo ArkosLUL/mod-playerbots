@@ -6,6 +6,7 @@
 
 #include "SindragosaState.h"
 
+#include <cmath>
 #include <iterator>
 #include <list>
 #include <unordered_set>
@@ -226,6 +227,19 @@ void UpdateNewestTomb(SgState& st)
         }
 }
 
+void UpdateRearTombs(SgState& st, Creature* boss)
+{
+    st.rearTombs.clear();
+    if (st.phase == IccSindragosaPhaseId::Air || !boss->IsInCombat())
+        return;
+
+    Unit* victim = boss->GetVictim();
+    float const facing = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
+    for (TombInfo const& tomb : st.tombs)
+        if (tomb.air && std::cos(boss->GetAbsoluteAngle(tomb.pos) - facing) <= 0.0f)
+            st.rearTombs.insert(tomb.guid);
+}
+
 void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
 {
     if (st.dutiesRan && getMSTimeDiff(st.dutyMs, now) < DUTY_MS)
@@ -251,6 +265,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignSpareMastery(st, members, boss, now);
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
+    UpdateRearTombs(st, boss);
 
     st.coverTombs.clear();
     for (auto const& entry : st.bots)

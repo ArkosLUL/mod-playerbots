@@ -188,6 +188,13 @@ float NearestHazard(std::vector<Position> const& hazards, Position const& pos)
     return nearest;
 }
 
+bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node)
+{
+    return IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY) &&
+           NearestHazard(st.nonCarriers, bot->GetPosition()) > BACKLASH_KEEP &&
+           !SegmentClear(st.nonCarriers, bot->GetPosition(), node, BACKLASH_KEEP);
+}
+
 bool EscapeFouled(SgState const& st, std::vector<Position> const& hazards, Position const& spot)
 {
     return NearestHazard(hazards, spot) < SPLASH_TRIGGER ||
@@ -476,6 +483,9 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
     if (IsTankPlayer(bot))
         return StandKind::Melee;
 
+    if (IsSgRearTombPick(st, bot))
+        return StandKind::None;
+
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) ? StandKind::Ranged : StandKind::Melee;
 }
 
@@ -716,6 +726,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                              (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standSpot, BACKLASH_KEEP));
     bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
+    bs.unchainedWait = false;
     if (bs.cold)
         SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);
     else if (bs.coldHold)
@@ -729,7 +740,10 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     else if (bs.buffetTomb)
         SetWalk(bs, bot, WalkKind::BuffetHide, bs.buffetSpot);
     else if (unchainedWalk)
-        SetWalk(bs, bot, WalkKind::Unchained, bs.unchainedSpot);
+    {
+        bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot);
+        SetWalk(bs, bot, bs.unchainedWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
+    }
     else if (stand != StandKind::None && !standYields && !waits)
         SetWalk(bs, bot, WalkKind::Stand, standSpot);
     else
@@ -738,8 +752,8 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const airHold = live && st.phase == IccSindragosaPhaseId::Air && !st.released && bs.hidThisAir &&
                          !IsTombed(bot);
     bool const holds = bs.walk == WalkKind::None && waits;
-    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds;
-    bs.halt = bs.walk == WalkKind::None && (standYields || holds);
+    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds || bs.unchainedWait;
+    bs.halt = bs.walk == WalkKind::None && (standYields || holds || bs.unchainedWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
 
     char const* const standNote = bs.walk == WalkKind::Stand ? StandName(stand)

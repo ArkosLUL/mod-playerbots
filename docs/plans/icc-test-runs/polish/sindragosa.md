@@ -22,13 +22,16 @@ sight-blocked by tombs), and lands at L 5.5 s after the 4th. Air damage only
 as she rises, beacons and lands. Ice Tombs 652,626 in 25-man traces; they
 land about 17 s before the 3rd blast, the 4th marker drops about 0.5 s after
 the 3rd blast, the release comes about 6 s after it, and Asphyxiation (8% max
-health per s) starts about 1.4 s before the release. At touchdown melee and
-tanks take her, so tomb damage halves. Blistering Cold: Icy Grip (33.5 s
-after the pull, 32-37 s after she touches down) pulls everyone onto her, then
-a 5 s cast, 25 yd. What kills raids: a tank lost to her melee (25H at the
-opening or after the first Cold), then Frost Aura, Frost Breath and Cleave on
-the raid; Asphyxiation in air tombs still standing after touchdown; Frost
-Aura on Mystic Buffet stacks in the last phase; 25H Backlash.
+health per s) starts about 1.4 s before the release. At touchdown she faces
+her holder on the drag spot and stops at x 4426-4431 within about 1 s; the
+x 4426 tomb column and the H tomb then lie in her back half, the x 4439
+column 45-59° off her facing, its middle tomb on her breath line. Blistering
+Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
+everyone onto her, then a 5 s cast, 25 yd. What kills raids: a tank lost to
+her melee (25H at the opening or after the first Cold), then Frost Aura,
+Frost Breath and Cleave on the raid; Asphyxiation in air tombs still standing
+after touchdown; Frost Aura on Mystic Buffet stacks in the last phase; 25H
+Backlash.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -45,60 +48,60 @@ A 310°/31, B 235°/31. Air: stage (4453.0, 2484.57), tomb columns x 4426 and
 4439 at y 2471.57, 2484.57, 2497.57 (10-man (4432.5, 2478.07),
 (4432.5, 2491.07)).
 
-**Status on 347e9b710** (30 pulls per difficulty, one per pool; 0 clean),
+**Status on ab30657c7** (30 pulls per difficulty, one per pool; 0 clean),
 closest and median:
 
-- A: 25N 14%, 28%; 25H 73%, 83%.
-- B: 25N 25%, 27%; 25H 79%, 85%.
-- C: 25N 22%, 29%; 25H 72%, 82%.
+- A: 25N 24%, 31%; 25H 75%, 84%.
+- B: 25N 23%, 31%; 25H 79%, 88%.
+- C: 25N 23%, 27%; 25H 77%, 83%.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls):
 
-1. `asphyxiation` 60/60: 25N 3.3 of 5 prisoners still tombed at touchdown,
-   116 of 140 Asphyxiation deaths after it; 4.7 a pull (5.6). r6's fix
-   failed its aim, so stuck under decision 188's form; question 1.
-2. `spare tombs` 38/60 (25N A7 B7 C9, 25H A5 B5 C5): spares fired on but
-   16 of 392 dead by the release.
-3. `melee flank` 26/60 (25H A9 B9 C7, 25N A1): 25H tanks die at 0:40-0:47
-   after the first Cold (Cleave 39k, breath 35k, melee 33k on about 65k);
-   at the opening a melee warrior died to her first swing in 5 pulls (r7)
-   and 3 tanks at 3.2-3.7 s.
-4. 25N `buffet peak` 23/29.
-5. `backlash` 21/60 (25H A6 B6 C9): 129 non-carrier hits (98), 70 on stage
-   walkers (r7), 32 at a node (A 26), 23 from re-picked nodes (B 14, C 9), 4
-   without one.
-6. `cold hits` 16/60 (mostly 25N, the 5th Cold late in the last phase),
-   25N `tomb pace` 15/20, `cold drift` 10/60: not looked at.
-7. 25N `last covers` 9/26; `opening button` 8/60 (25N A4 C3, 25H A1:
-   paladin tanks offered none, Divine Protection not castable at the pull,
-   likely a cooldown carried over, not verified); 25N `healer hide` 7/26,
-   `chilled last` 5/29, `swap stacks` 5/29, `heroism` 2/29; `cold step`
-   5/59, `unchained hold` 3/60, `far side` 3/60; `cover deals`, `chilled
-   ground`, `air covers`, `opening` 1.
+1. `asphyxiation` 60/60: at touchdown 25N 3.6 prisoners still tombed a
+   landing (25H 2.8), 1.5 (1.2) in her back half 2 s later; 25N 6.2
+   Asphyxiation deaths a pull (4.7). r8 builds decision 196.
+2. `spare tombs` 40/60 (25N A7 B9 C6, 25H A7 B5 C6): mostly one of three
+   spares unfired, none dead by the release.
+3. `melee flank` 30/60 (25H 30/30, 10-71% in front): after a holder dies.
+   25H holders die at 0:03 in 4 pulls, three 34-36k swings while all five
+   healers still walk to S (question 2), else at 0:40-0:47 after the first
+   Cold.
+4. 25N `tomb pace` 20/22, `buffet peak` 20/29.
+5. `cold drift` 18/60 (25H 15); `backlash` 17/60 (25H A6 B6 C5): 102
+   non-carrier hits, 58 walking to a re-picked node, 34 at or toward a node,
+   6 on stage walkers, 4 in the air; 9-18 at once in 5 pulls (r8).
+6. `cold hits` 14/60, `opening button` 9/60 (25N A4 C4, 25H C1), 25N
+   `healer hide` 6/26, `cold step` 5/58, 25N `last covers` 5/25, `far side`
+   5/60, `air covers` 4/59, 25N `chilled last` and `swap stacks` 3/29,
+   `first swing` 2/60 (25N healers at 0:00.1), `cover deals` 2/59; `opening`,
+   `chilled ground`, `chilled reset`, `unchained hold`, `heroism`, `last
+   beacons` 1. Not looked at: the Cold lines, `tomb pace`.
 
-**Fixes in place** (verdicts on 347e9b710)
+**Fixes in place** (verdicts on ab30657c7)
 
-- r1 far side (120) 57/60; air tombs (117), heal split (85), Nitro (114),
-  spare AM (118) pass; Instability hold (83, 84) `unchained hold` 57/60.
+- r1 far side (120) 55/60; air tombs (117), heal split (85), Nitro (114),
+  spare AM (118) pass; Instability hold (83, 84) `unchained hold` 59/60.
 - r2 holder (wait, T 18, latch while still, drag spot): 25N `melee flank`
-  29/30; pets off a floored held tomb hold; reader lines: `air damage`
+  30/30; pets off a floored held tomb hold; reader lines: `air damage`
   passes.
 - r3 tank stance from her fly-in: `opening` 59/60; heroic grip stop (141)
   and its cast cut: `unchained grip` passes; last-phase cast cut with the r4
   reader grace: `unchained last` passes.
 - r4 bomb hide spread (142) spreads; hide spots raycast from the tomb; heroic
   crowded cast cut holds.
-- r5 heroic carriers keep their node into the air while unstable (149): its
-  carriers now splash the stage walk (r7); an unstable carrier whose node
-  fouls takes the clear node nearest itself: re-pick hits 6 to 23; held-tomb
-  wear line (floor plus 25 points); heal split beacon-first fails its aim.
+- r5 heroic carriers keep their node into the air while unstable (149);
+  held-tomb wear line (floor plus 25 points); heal split beacon-first fails
+  its aim.
 - r6 spare air tombs from the 3rd blast (171): 2-3 kept, spares fired on,
   almost none dead by the release; fly-in HoTs and shields (172) `fly-in
-  hots` 60/60; opening tank buttons (172) `opening button` 52/60, 25H tank
-  deaths in the first 15 s 6 to 3.
-- r7 DPS bots hold her target through the ICC opener; heroic stage walk
-  waits clear of members holding Instability; reader `first swing`,
-  `--unchained` `stage walk`. Not yet judged.
+  hots` 60/60; opening tank buttons (172) `opening button` 51/60.
+- r7 DPS bots get no target through the ICC opener: 25H `first swing` 25/30
+  to 30/30; heroic stage walk waits clear of Instability: stage walk hits
+  70 to 6. Pass.
+- r8 melee DPS break air tombs in her back half after touchdown (196); a
+  carrier holding Instability takes the nearest node at any distance and,
+  clear of everyone, waits while its walk would splash; boss walks turn at
+  once when their spot moves. Not yet judged.
 
 **Ideas rejected**
 
@@ -125,96 +128,98 @@ carrier keeps its ground node into the air until Instability drops (149);
 two or three held tombs kept for the 4th bomb, the rest broken (171); HoTs
 and shields on both tanks through her fly-in and a tank button on her first
 hits (172); the stuck rule waived for `backlash` until it passes (187) and
-for `asphyxiation` while each round's fix holds for its own cause (188).
-Done call: not done; baseline f6aff54e5, 347e9b710 0 clean of 60.
+for `asphyxiation` while each round's fix holds for its own cause (188);
+melee DPS keep breaking air tombs after she lands until every prisoner is
+out, skipping her front half, the tanks on her (196).
+Done call: not done; baseline f6aff54e5, ab30657c7 0 clean of 60.
 
 **Open questions**
 
-Answered: question 1 plan decision 196 (yes).
+2. At every pull all five healer bots are still walking to S for the first
+   3-4 s: the scenario sets the raid 35 yd south of L, about 46 yd from S,
+   and her fly-in lasts about 4 s. So only instant HoTs land, and in 4 of 30
+   25H pulls the holder died at 0:03 to three 34-36k swings. Should a healer
+   bot within heal reach of a tank under 50% stop its walk to its stand and
+   cast heals until the tank is back above 50%? Only the stand walk yields;
+   Cold runs, splash dodges and hides still go first. Recommend yes: it
+   covers every time a healer is walking while a tank drops (the stands also
+   move after each Cold), where moving the scenario's start covers only the
+   test.
 
-1. Once she lands, melee DPS bots switch from the air tombs to her, and tomb
-   damage drops from about 91k a second to 50k while 25N prisoners are still
-   tombed in 3.3 of 5 tombs; 116 of 140 25N Asphyxiation deaths come after
-   touchdown, a median 5 s after it. Should melee DPS bots keep breaking the
-   released air tombs after she lands until every prisoner is out, skipping
-   tombs in her front half (breath and Cleave), with the tanks on her?
-   Recommend yes: it is the only lever left on `asphyxiation`, whose r6 fix
-   failed, and it costs a few seconds of melee damage on her per air phase.
+## Round 8 (build ab30657c7, first window)
 
-## Round 7 (build 347e9b710, first window)
+**Read:** `w152-sindragosa-25n-job7.md`, `w152-sindragosa-25h-job8.md`;
+`--guide --air --unchained --tanks` on all 60 traces, tallied per
+composition; per touchdown her spot, facing and victim and each air tomb's
+angle off her facing (scratch); each 25H Backlash of 3 or more with its
+carrier's node notes, moves and casts; the 25H openings: the holder's hits
+and the healers' casts and movement.
 
-**Read:** `w151-sindragosa-25n-job7.md`, `w151-sindragosa-25h-job8.md`;
-`--guide` on all 60 traces, tallied per composition; 25H Backlash by the
-carrier's spot and the victim's `sg.stand`; air tomb damage a second from
-landing to the 3rd blast, the release, touchdown and the last prisoner out;
-prisoners still tombed at touchdown and Asphyxiation deaths by time from it
-(25N); spare tombs' health at the latch and the release; her first swings
-and the events before them (25H); `opening button` fails.
+**Deaths** (25N / 25H): Frost Aura 344/249, her melee 152/268, Asphyxiation
+186/81, Frost Breath 101/125, Cleave 60/107, Chilled 39/46, Ice Tomb 33/21;
+25N Blistering Cold 25; 25H Frost Bomb 12, Tail Smash 12, Backlash 9. A pull:
+25N Frost Aura 11.5, Asphyxiation 6.2 (4.7), her melee 5.1; 25H her melee
+8.9, Frost Aura 8.3, Frost Breath 4.2.
 
-**Deaths** (25N / 25H): Frost Aura 390/273, her melee 131/239, Frost Breath
-89/170, Cleave 75/103, Asphyxiation 140/79, Chilled 43/33, Ice Tomb 36/14;
-25N Blistering Cold 26, 25H Backlash 12. A pull: 25N Frost Aura 13.0,
-Asphyxiation 4.7 (5.6), her melee 4.4 (6.0); 25H Frost Aura 9.1, her melee
-8.0 (7.7), Frost Breath 5.7.
-
-**Picked:** 25H Backlash on stage walkers (the stuck rule waived, decision
-187) and the 25H opening's first swing (part of `melee flank`). Asphyxiation
-(waived in decision 188's form): its cause is a plan change, question 1.
+**Picked:** decision 196 (`asphyxiation`); 25H Backlash splashing 9-18 at
+once (decision 187).
 
 **Causes**
 
-- Stage walk Backlash: at takeoff carriers still unstable keep their ground
-  node (149), mostly node 531 (4459.2, 2459.6) and 505/506; everyone else
-  walks from S or M to the stage, a straight line passing 18.7-19.7 yd off
-  that node with her drifted north, inside Backlash's 20 yd, as the
-  Instability drops 1.2-4.6 s into the air phase. All 70 victims noted
-  `sg.stand` `stage`; in 60 the carrier stood 24 yd or more off the stage
-  itself, so only the walk crossed the splash. The stand wait covered beacons
-  only.
-- Opening first swing: in 5 25H pulls (`631_179` icch12 C, icch10 A, icch23
-  B, icch2 B, icch4 A) a melee warrior at M, 17 yd from L and inside her
-  reach, took `sg.target` `boss` at 0:00.03 with `icc.opener` `hold`. The
-  shared opener's hold multiplier lets the first pick through so melee run
-  in, so its auto attack landed (Trauma and Deep Wounds procs at
-  0:00.07-0:00.13) before the holder's taunt, and her first swing at
-  0:00.10-0:00.13 (60-75k) killed it. 25N: 30 of 30 first swings on a tank.
-  The rejected idea "her first victim comes from the zone pull either way"
-  was wrong here; dropped.
-- Asphyxiation, not picked: tomb damage a second 92k landing to the 3rd
-  blast, 109k to the release, 91k to touchdown, 50k after it, when 72% of
-  melee and 91% of tank damage moves to her. 25N: 3.3 of 5 prisoners still
-  tombed at touchdown, 42% of ticks after it, 116 of 140 deaths after it
-  (median 5 s). Even at 100k a second, five 652,626 tombs outlast 3 ticks.
-- Spare tombs: fired on (25N 244 of 282) but at the latch a median 48%
-  (kept 62%) and 33.5% at the release 5.6 s later; dead by it 25N 14 of 282,
-  25H 2 of 110.
+- Asphyxiation: at touchdown melee DPS take her at once (`631_270`: 6 of 8 on
+  her at +2 s) while 3.6 prisoners a 25N landing are still tombed. Of 137
+  landings 117 had an air tomb in her back half 2 s after touchdown, 1.4 a
+  landing: the x 4426 column at 90-112° off her facing once she stops at x
+  4426-4431, and the H tomb behind her. She touched down facing south in 1 of
+  4 `631_270` landings and turned to her victim within 1 s.
+- Backlash, 63 of 102 hits in 5 pulls:
+  - Instability before the first pick: an Arcane Blast finished 95 ms after
+    Unchained Magic landed (`631_191` Ichcah 0:11.895; `631_161`, `631_181`,
+    `631_198`, `631_199` alike). The pick for a carrier holding it is the
+    clear node nearest itself but, for damage dealers, within 46 yd of her
+    (`PickUnchainedNode`); S and the escapes keep the near ring, so it lies
+    across her: node 466 57 yd off (`631_161`, walk ends by T), node 316
+    across L (`631_198`, 9 hits on M at 0:15.1).
+  - Re-picks walked the old way: her drift fouls the node, the new one lies
+    across the raid (`631_191` 376, 505, 315; `631_162` 375, 314, 225), and
+    `WalkTo`'s new COMBAT move is refused by the move gate
+    (`IsWaitingForLastMove`, `move` `r wait`, `hms` up to 4.5 s), so it keeps
+    to the old node: 18 and 15 hits.
+  - Heals cast once clear: `631_184` Ichfae, re-picked across S while clear,
+    healed three times walking (0:16.0-0:18.5); its Instability ran out at
+    0:23.45 inside S: 17 hits.
+- 25H opening (question 2): in every pull all five healers walk to S for the
+  first 3-4 s, casting only HoTs; `631_184` Ichfaa took 35k, 36k and 34k at
+  0:00.1, 0:01.7 and 0:03.1 with one 10k heal.
+- Spare tombs, not picked: ranged focus the lowest spare, so one of three
+  goes unfired and none dies by the release; 196 adds melee after touchdown.
 
 **Fix**
 
-- `SindragosaTargets.cpp` `ResolveTarget`: a DPS bot gets no target
-  (`sg.target` `opener`) while `IsRaidOpenerHeld(ICC_OPENER, her)`; the
-  target hold `Block` keeps the other pickers off her until a tank has held
-  her 2 s (5 s cap).
-- `SindragosaUnchained.cpp` `AssignUnchained`: heroic, `SgState::unstable`
-  lists living untombed members holding Instability; `BacklashHazards` gives
-  their positions but the bot's own. `SindragosaWalks.cpp` `UpdateWalks`: a
-  stage walk also waits (`sg.stand` `wait`) while its straight walk passes
-  within `BACKLASH_KEEP` (23 yd, moved to `SindragosaCommon.h`) of one.
-- Reader: `--guide` `first swing`; `--unchained` splits air hits on bots
-  walking to the stage (`stage walk`); tests.
+- `SindragosaTick.cpp` `UpdateRearTombs`: on the ground, air tombs 90° or
+  more off her line to her victim (else her facing) go in
+  `SgState::rearTombs`. `SindragosaTargets.cpp` `RearTombPick`: melee DPS
+  bots not hiding, braked or chilled too, take the nearest after danger and
+  prisoner role (`sg.target` `rear`); `SindragosaWalks.cpp` `StandFor`: no M
+  stand while their pick is one (review: a human skull on her keeps M).
+- `SindragosaUnchained.cpp` `PickUnchainedNode`: a carrier holding
+  Instability takes the nearest clear node at any distance from her.
+  `SindragosaWalks.cpp` `UpdateWalks`: heroic, one holding Instability with
+  nobody within 23 yd stops while its straight walk passes within 23 yd of a
+  non-carrier (`sg.unchained` ` wait`, halted by the stand action).
+- `SindragosaActions.cpp` `WalkTo`: a walk whose spot moves clears its own
+  last move, so the new one goes out at once (every Sindragosa walk).
+- Reader: `--guide` `rear tombs`, an `--air` landing line; tests.
 
-**Shared code:** none changed (`ICC_OPENER` and `IsRaidOpenerHeld` used as
-they are).
+**Shared code:** none (`IccSindragosaBossWalkAction` is hers).
 
-**Next window should show:** 25H `first swing` 30 of 30, no melee dead at
-0:00; `--unchained` `stage walk` near 0 and 25H non-carrier hits well under
-129, with no more Frost Bomb deaths from a later stage arrival.
+**Next window should show:** `rear tombs` passing in every pull, `--air`
+landing lines with melee DPS on the rear tombs and those prisoners out
+sooner, 25N Asphyxiation deaths under 6.2 a pull; 25H no Backlash of 9 or
+more at once, re-picked hits well under 58, `backlash` under 17/30; `far
+side` and `cold step` no worse from walks turning at once.
 
-**Verdict on r6:** 171 kept 2-3 tombs per air phase and the spares were
-fired on, but almost none died by the release (25N 14 of 282, 25H 2 of 110),
-so its aim failed; 25N Asphyxiation deaths still fell 169 to 140, ticks per
-prisoner 10 to 9, prisoners freed 8.9 s after the release (9.1). 172:
-`fly-in hots` 60/60, `opening button` 52/60, 25H tank deaths in the first
-15 s 6 to 3 (the 3 at 3.2-3.7 s walking to the drag spot, three 33-45k
-swings with only HoTs landing). 25H Backlash rose 98 to 129, air hits 38 to
-70, all on stage walkers.
+**Verdict on r7:** on aim. The opener hold: 25H `first swing` 25/30 to
+30/30, no melee dead at 0:00 (25N 28/30, two healers took her first swing at
+0:00.1). The stage walk wait: Backlash on stage walkers 70 to 6, 25H
+non-carrier hits 129 to 102, `backlash` 21 to 17 of 30.

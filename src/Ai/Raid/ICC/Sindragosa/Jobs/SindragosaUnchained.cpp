@@ -147,8 +147,7 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
             float const toRanged = node.GetExactDist2d(ranged);
             if (unstableAt)
             {
-                if (healer || node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH)
-                    ranked.emplace_back(0, node.GetExactDist2d(*unstableAt), index);
+                ranked.emplace_back(0, node.GetExactDist2d(*unstableAt), index);
                 continue;
             }
 
@@ -336,6 +335,9 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
     std::string value = st.unchained.count(bot->GetGUID()) && bs.unchainedValid
                             ? "spot " + std::to_string(bs.unchainedFor)
                             : std::string("carrier");
+    if (bs.unchainedWait)
+        value += " wait";
+
     if (bs.unchainedHeld)
         value += " hold";
 
