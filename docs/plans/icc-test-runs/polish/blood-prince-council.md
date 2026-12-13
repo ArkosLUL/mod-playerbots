@@ -130,7 +130,8 @@ first: A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9, 10, 9; B 6, 9, 7, 9, 10, 6,
   (within 5 yd of him 6% to 23% of his phase, flicks 153 to 137, `tank
   jobs` 17 to 9, `prince holds` 19 to 11); his lance deaths unchanged (217
   to 222): the stand-in still dies of low stacks.
-- r18: stand walks go round a live Shock Vortex (`bpc.detour`). Reader:
+- r18: stand walks go round a live Shock Vortex, hopping where no one
+  point clears both legs (review) (`bpc.detour`). Reader:
   `aura mastery` judges stacked balls only, `inferno away` stops at the
   ball's switch. Pending.
 
@@ -241,6 +242,15 @@ inside leaves outward first, since no leg may go deeper than where it
 starts. Every mode: Shock Vortex is in all four. Reader: `--spread` counts
 detours per bot; tests.
 
+Review fix: no one point rounds a vortex from its edge to its far side, so
+that walk went `blocked` and straight in. A 2D replay of 168 stand-walk
+hits on 12 traces (5 25H, 7 25N): one point left 45 of the 156 starting
+outside walking in. Now, with no such point, the walk hops to the ring
+point whose clear first leg opens the line to the stand most, at least
+0.5 yd over the straight line, its second leg clear of every other vortex
+(`hop`): 23 walked in, each with a second vortex up, every walk arrived (a
+hop past other vortices too looped in 15).
+
 **Reader rules fixed:**
 
 - `aura mastery` judged every Inferno explosion, but the bots cast it only
@@ -260,8 +270,8 @@ target; another free ranged bot looked in reach in about 30 of 55 far cases,
 but only in 2D), `lance externals`, `keleseth heals`, nucleus thefts and
 stacks, `hymn on landing`, `stair-top tanks`, `shadow prison`.
 
-**Next window should show:** `--spread` `detours around` on ranged and
-healers, few `blocked`; Shock Vortex hits on slotted ranged and healers well
+**Next window should show:** `--spread` `detours around` and `hop` on
+ranged and healers, few `blocked`; Shock Vortex hits on slotted ranged and healers well
 under 315 (25N) and 177 (25H), `vortex dodge` passing well over 4 and 5 of
 30; no more Empowered Shock Vortex sharing or late runners (`--scatter`);
 `aura mastery` and `inferno away` near 2/9 and 14/17 fails on the new

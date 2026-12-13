@@ -60,8 +60,9 @@ What the generic views miss here:
   range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
   range of a prince within 12.5 yd plus melee range of a vortex walking to a clear spot in range.
   `bpc.detour` is a stand walk whose straight line cuts deeper into a Shock Vortex's 14.25 yd than
-  either end: `around` (via a point 15.75 or 19.25 yd off that vortex), `blocked` (no such point clear,
-  on the floor and in sight, so it walks straight), `none`. `--spread` counts both per bot.
+  either end: `around` (via a point 15.75 or 19.25 yd off that vortex), `hop` (no such point clears
+  both legs, so to the one opening the line to the stand most, past every other vortex), `blocked` (no
+  point clear, on the floor and in sight, so it walks straight), `none`. `--spread` counts both per bot.
   `--scatter` reads each Empowered Shock Vortex landing 0.3 s early: the bots with `bpc.hits` written,
   those sharing their `bpc.slot` with another member, and the stage nodes (43 on) runners took.
 - **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more and no
