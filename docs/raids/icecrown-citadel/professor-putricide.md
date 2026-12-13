@@ -83,8 +83,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   Regurgitated Ooze covers its chase, or the driver's spit at its cloud is in flight (from its cast,
   whoever drives), it instead stands (`hold`, free to cast) while the gap stays 16+ yd through 1 s or its
   cast plus 0.5 s, else takes, of 18 headings, the 10 yd leg keeping that gap that ends nearest its
-  second-nearest healer (in 2 yd steps past heal distance less 8), then most away (`reach`). Both keep 15
-  yd off every other rooted ooze victim: its ooze erupts within 5 yd of it, knocking back everyone within 10.
+  second-nearest healer (in 2 yd steps past heal distance less 8), then most away (`reach`). Both, and a
+  leg under way, keep 15 yd off every other rooted ooze victim: its ooze erupts within 5 yd of it, knocking
+  back everyone within 10.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point, ignoring every
   hazard, as soon as the adhesive lands; 6 yd off it on the
@@ -245,7 +246,7 @@ navprobe's sight.
 | Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 22 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
 | Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
 | Against a slowed cloud the kiter holds or legs toward its healers, 16 yd clear of the cloud | On `eb505e4c1` early slowed-chase kiters that died had a median 0 (25N) and 1.5 (25H) healers within heal distance, survivors 2.25 and 4: straight-away legs with Nitro Boosts ran them 55-66 yd from their healers, the slowed cloud 34 yd behind. A pursuit simulation of those chases kept every catch and raised the time with 2 healers in reach from a median 36% to 100% | Straight away from every cloud (through `eb505e4c1`) |
-| A slowed cloud's kiter keeps 15 yd off every other rooted ooze victim | On `72e8bfe59` 3 of 12 25H catches under a slowed cloud came right after an eruption threw the kiter into it | Puddles, gas, blasts and goo only (through `72e8bfe59`) |
+| A slowed cloud's kiter keeps 15 yd off every other rooted ooze victim | On `72e8bfe59` an eruption threw a 25H kiter holding 22.7 yd off its slowed cloud 9 yd toward it, caught 1 s later; a throw before the bloat lands is beyond any kite rule | Puddles, gas, blasts and goo only (through `72e8bfe59`) |
 | A kite leg keeps on through puddles and bomb gas, ending in them if it must, before turning back | A puddle costs the kiter 5.4-7.2k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124). On `f12edcb70`, crossing to a clear end only, every catch came at the rim, 48 of 76 after 5+ legs turning back (33 of 401 uncaught): a 10 yd leg can't clear a grown puddle, so a kiter boxed between puddles or bombs stood still; a simulation with the slow on catches 74 of 400 boxed chases, 0 wading | Any clear leg first (through `f6aff54e5`); through to a clear end only (through `f12edcb70`) |
 | Kiters, rooted victims and dealt paladins woken out of a preparing cast; a slowed cloud's kiter only out of one outlasting its gap | On `f6aff54e5` 13 of 64 caught kiters were mid-cast as the bloat landed, kites starting a median 0.6-0.9 s late against 0.22 s; rooted hunters mid Steady Shot or Revive Pet missed Feign Death. A slowed cloud leaves a healer kiter time to heal itself | Each finishes its cast first (through `f6aff54e5`); every kiter woken (through `eb505e4c1`) |
 | Stack on the rooted victim at once, hazards ignored | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
@@ -411,9 +412,9 @@ killed nothing: 25N closest 0.5% (A; B 5%, C 3.1%), median 8:38, his melee 378, 
 Eruption 92, Transformation 70, Mutated Plague 50 (5 pulls), Expunged Gas 49, Bloat 48; 25H closest 20% (C;
 A 33%, B 36%), median 4:33, Expunged Gas 254, Eruption 202, his melee 144, Transformation 141, Slime Puddle
 61, Bloat 56, Unbound Plague 31. Slowed chases had 2 healers in reach a median 85-100% per pull (47% and
-53%); kiters died in 37 of 184 slowed 25N chases (119 of 242), and in 51 of 186 25H with 12 more caught, 3
-of those thrown into the cloud by an eruption. 25N catches above 2 stacks 9, all unslowed (17). A Mutated
-Plague heal set the bots back to P2 in 11 pulls.
+53%); kiters died in 37 of 184 slowed 25N chases (119 of 242), and in 51 of 186 25H with 12 more caught, 1
+thrown into its cloud by an eruption while kiting and 1 just before its bloat landed. 25N catches above 2
+stacks 9, all unslowed (17). A Mutated Plague heal set the bots back to P2 in 11 pulls.
 
 **Open**, ranked by pulls missed on `72e8bfe59`:
 

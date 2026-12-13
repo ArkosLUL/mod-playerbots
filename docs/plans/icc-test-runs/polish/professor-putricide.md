@@ -110,7 +110,8 @@ Pulls missed by `--guide` on `72e8bfe59`, 25N A/B/C + 25H A/B/C:
 1. **Abomination out of puddles** 41 of 60 (9/8/4, 7/5/8): eating at full
    energy (decision 217, built in 19) and the reserve twin while drawing.
 2. **Kiters healed** 36 (5/6/4, 7/7/7; 56): 25H slowed kiters mostly die
-   at a wipe's first tick; 3 thrown into the cloud by an eruption (19).
+   at a wipe's first tick; 1 thrown into its cloud by an eruption while
+   kiting (19).
 3. **Gas cloud kited** 26 (2/3/2, 8/6/5; 20): 25N 9 catches above 2
    stacks, all unslowed, in P3 or after the abomination died; 25H 23.
 4. **P3 counterclockwise** 21 (7/4/6, 1/0/3): the bots' P2 relapse (19),
@@ -244,11 +245,14 @@ bugs.
    could hold. 11 of 60 pulls (iccn8, 11, 13, 15, 17, 24, 27; icch6, 21, 25,
    27); the reader also counted those steps as 80% crossings in 4 heroic
    gate fails.
-2. 3 of 12 25H slowed catches came right after an eruption threw the kiter
-   into its cloud: icch12 Ichmaj 2:13.3 on `hold`, icch20, icch28 Icieaw
-   1:49.26 (the eruption 0.1 s before the catch). `SlowedKite`
+2. An eruption threw a slowed cloud's kiter into it: icch12 Ichmaj on
+   `hold` at 2:13.04, 22.7 yd off its cloud, hit 2:13.30 on Ichmae's ooze,
+   thrown 9 yd toward it, caught 2:14.25 at 10.6 yd. `SlowedKite`
    (`PutricideKite.cpp:226`) kept clear of puddles, gas, blasts and goo
-   only.
+   only. Review: the two other catches cited are not this. icch28 Icieaw
+   was thrown 27 yd into the cloud by the 1:49.26 eruption, 0.1 s before
+   its bloat landed (1:49.37, caught 1:51.34), so no kite rule reaches it;
+   icch20 Ichvau, hit 2:25.61, moved 0.5 yd and was caught 5 s later.
 
 **Fix:**
 - 215: `UpdateSlotHealers` (`PutricideStack.cpp:66`) keeps two healer bots
@@ -267,7 +271,8 @@ bugs.
   instead of his health, and the lust window reads it.
 - Bug 2: `EruptionZones` (`PutricideKite.cpp:120`), 15 yd round every other
   rooted victim: `hold` not inside one, `reach` legs neither ending in nor
-  crossing one, `IsPpKiteLegSafe` refusing a slowed leg into one.
+  crossing one, `IsPpKiteLegSafe` refusing a slowed leg under way that
+  ends in or crosses one (crossing added in review).
 
 **Not fixed:** the reserve twin while drawing; the P3 route stepping 4-7 on
 past three fouled spots; the spot leaving 18 along the wall once fouled;
@@ -286,7 +291,9 @@ resist schools, `consumables-and-burst.md`.
 `pp.slotheal` written; `--phases` never stepping back; P3 route and plague
 holder fails under 21 and 18, Mutated Plague deaths under 50 (25N);
 `--abom` next to no Eat Ooze cast over 96 energy, puddle fails under 41; no
-slowed catch right after an eruption; heroic gate fails under 10; Transformation
+slowed kiter thrown into its cloud by an eruption while kiting (an
+icch28-like throw before the bloat stays possible); heroic gate fails under
+10; Transformation
 deaths under 70 and 141. Kept: slowed heal reach median 85%+, slowed kiter
 deaths at most 37 of 184 (25N) and 51 of 186 (25H), 25N catches above 2
 stacks at most 9, Expunged Gas at most 49 (25N).

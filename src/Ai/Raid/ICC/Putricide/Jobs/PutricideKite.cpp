@@ -375,12 +375,11 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
     CloudPace pace;
     if (SlowedPace(*st, cloud, pace))
     {
-        std::vector<Hazard> const zones = EruptionZones(*st, bot);
-        if (Covered(zones, spot, 0.0f) && !Covered(zones, bot->GetPosition(), 0.0f))
+        Position const here = bot->GetPosition();
+        if (LegCrosses(EruptionZones(*st, bot), here, spot, 0.0f))
             return false;
 
-        if (GapHolds(bot->GetPosition(), spot, cloud->GetPosition(), pace,
-                     std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN))))
+        if (GapHolds(here, spot, cloud->GetPosition(), pace, std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN))))
             return true;
     }
 
