@@ -244,7 +244,6 @@ def boss_pull() -> list[dict]:
 
 
 def kept_pull() -> list[dict]:
-    """boss_pull with a 3rd and 4th bomb: Tomb 2 kept as the hide, Tomb 3 broken, Tomb 1 left standing."""
     def tombs(when: int, *health: float) -> dict:
         return snap(when, *([tomb, 4426.0, 2471.57, 203.4, 0.0, hp]
                             for tomb, hp in zip((TOMB1, TOMB2, TOMB3), health)))

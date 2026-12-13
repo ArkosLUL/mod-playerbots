@@ -26,7 +26,7 @@ Tavern (WT), Wowhead (WH), the gauntlet blog.
 | Unchained Magic 69762 | 9-14 s, then 30-35 s (12-17 s after landing); 30 s on one healer and one caster DPS (10-man), three each (25-man); every spell cast stacks Instability 69766 (5 s, refreshed), whose expiry casts Backlash 69770/71044/71045/71046, 2000 Arcane per stack, on heroic to allies within 20 yd as well | WT 2-3 stacks, WH 3-5; heroic: leave the raid, DPS to the tail side, healers to the head side; video: carriers stop casting | spells held at 3 stacks, at once in the last phase; heroic: a grid node 24 yd off the raid and 25 yd off other carriers, kept into the air until Instability drops, spells held while anyone else is within 23 yd and in the air |
 | Icy Grip 70117, Blistering Cold 70123/71047/71048/71049 | grip at 33.5 s, 35-40 s after her landing descent starts (32-37 s after she touches down); last phase 35-40 s after it starts, then 65-70 s after each Cold. Pulls everyone within 100 yd and in sight onto her, except holders of Tank Marker 71038 (her melee hit in the last 30 s); 1 s later a 5 s cast, 30k/35k/45k/60k Frost within 25 yd | everyone runs past 25 yd; video: the tank just past it and straight back; sheet: AM or DS on the first two last-phase Colds | forced run past 29.5 yd, the holder to 27 yd along her front, the rest to the nearest flank escape clear of beacons and tombs; raid cover |
 | Frost Beacon 70126 (air) | 50 s, then 110 s after each takeoff while above 35%: passive, up 20 yd, to (4476, 2484, 248); 69712 then 69675 beacon 2/5/2/6 random players not Frost-Imbued or immune | WH: beacons 2 by 2 at the stair foot, each pair over 10 yd from the next, raid up the stairs; WT: 3 rows of 2 (10-man a triangle); sheet: two columns of three 10 yd apart | two columns of three north of L, everyone else staged on the balcony |
-| Ice Tomb 70157 | 7 s after the beacon: 15.6-16.4k Frost and a stun on the target and everyone within 10 yd, other beacons included, then tomb 36980 (38320/38321/38322, 113k/453k/113k/453k in the DB, 652,626 in 25N and 25H traces) with ice block GO 201722 blocking sight; inside, -99% Frost damage taken; Asphyxiation 71665, 8% max health per s, after 22.5 s, about as the 4th bomb lands | stay 10 yd off a beacon; a pair takes 2x16k; HoTs on beacons; damage tombs to 20%, break them after the last bomb; video and sheet: Aura Mastery or Divine Sacrifice per tomb set, alternating two paladins | 12 yd beacon dodge; HoTs and shields; raid cover; tombs held at 20% (10-man 40%), DoTs and area damage off them from 25 points above, broken after the 4th bomb or on Asphyxiation once no bot hides behind it from a live bomb |
+| Ice Tomb 70157 | 7 s after the beacon: 15.6-16.4k Frost and a stun on the target and everyone within 10 yd, other beacons included, then tomb 36980 (38320/38321/38322, 113k/453k/113k/453k in the DB, 652,626 in 25N and 25H traces) with ice block GO 201722 blocking sight; inside, -99% Frost damage taken; Asphyxiation 71665, 8% max health per s, after 22.5 s, about as the 4th bomb lands | stay 10 yd off a beacon; a pair takes 2x16k; HoTs on beacons; damage tombs to 20%, break them after the last bomb; video and sheet: Aura Mastery or Divine Sacrifice per tomb set, alternating two paladins | 12 yd beacon dodge; HoTs and shields; raid cover; tombs held at 20% (10-man 40%), DoTs and area damage off them from 25 points above, broken after the 4th bomb, or as a spare from the 3rd or on Asphyxiation once nobody hides behind it from a live bomb |
 | Frost Bomb 69846, 69845/71053/71054/71055 | from (4525.6, 2485.15, 245.1), the far station (the near one, where she casts the beacons, is 49.6 yd off), 7 s after the beacons then every 6 s, four per air phase: a 1 s cast drops marker 37186 (aura 70022) at a random point x 4350-4425, y 2450-2525, 3 yd off ice blocks; 5.5 s later 23.6-26.4k/23.6-26.4k/188.5-211.5k/188.5-211.5k Frost to everyone in its sight. She flies back 5.5 s after the 4th cast, 1 s before it lands | hide behind a tomb | 3.5 yd behind the nearest tomb on the marker's far side |
 | Mystic Buffet 70128, 70127/72528/72529/72530 | last phase, from 35% (latched; reached in the air, from touchdown), no more air phases; every 6 s +10/15/20/20% magic damage taken per stack, 8 s, to everyone in sight by GO models only; a player melee-attacking her within melee range is always hit | hide behind a tomb at 3 stacks, auto attack off; video: healers at once, the tank in sight | hide at 3 stacks, the free tank and healers at 1, until it drops, healers until the tomb dies |
 | Frost Beacon 70126 (last phase) | 7-10 s in, then 18-22 s: one random player within 80 yd who is not her victim and has no Tank Marker | WH: the tomb on the outer circle 25 yd off her, alternating sides, away from the melee; break the previous tomb once the next exists, within 20 s; video: damage the current tomb, finish it as the next lands; Divine Sacrifice and Hymn on the first two tombs | two alternating spots 31 yd off her; ranged wear the newest to its floor and break older ones; raid cover |
@@ -202,14 +202,15 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 `GetSgTarget` (`sg.target`), tanks and DPS: a player's skull on her or a tomb, except her for a braked
 or chilled bot, to whom tombs stay open since Permeating Chill procs and threat build only on her;
 nothing for a tombed or unchained-held bot, and a buffet-hiding one gets no skull and only a tomb in
-its sight. In the air, ranged break an asphyxiating or spare tomb in sight no bot hides behind from a
-live bomb, then each bot takes its last hide's tomb above the floor and ranged also the highest held
-one above it; once released, everyone breaks them. With no tomb to take, an unbraked, unchilled
-ranged DPS bot takes her while she is within 30 yd after both combat reaches and in sight (`flying`).
-On the ground, ranged break any tomb but the last phase's newest (air leftovers, older tombs, a
-prisoner asphyxiating or under 40%), then wear the newest to its floor (`tomb`); else her, but nothing
-for a braked, chilled or hiding bot. Tombs go danger first, then
-prisoner tank, healer, other, lowest first; one the bot can't attack yields the next.
+its sight. In the air, ranged break an asphyxiating or spare tomb in sight nobody hides behind from a
+live bomb (a player hides within 3.5 yd of the spot 3.5 yd behind it), then each bot takes its last
+hide's tomb above the floor and ranged also the highest held one above it; once released, everyone
+breaks them. With no tomb to take, an unbraked, unchilled ranged DPS bot takes her while she is
+within 30 yd after both combat reaches and in sight (`flying`). On the ground, ranged break any tomb
+but the last phase's newest (air leftovers, older tombs, a prisoner asphyxiating or under 40%), then
+wear the newest to its floor (`tomb`); else her, but nothing for a braked, chilled or hiding bot.
+Tombs go danger first, then prisoner tank, healer, other, lowest first; one the bot can't attack
+yields the next.
 
 Held tombs (air tombs but spare ones before release, the last phase's newest) stop at a floor of 20%,
 40% on 10-man: a live multiplier zeroes all damage on one at the floor, and from its wear line (the
@@ -274,7 +275,7 @@ Source, then the choice:
   floor, not at any health: barred throughout, they held hunters, retribution, balance, shadow and
   warlocks to 35-60% of their damage on her, and the raid's 83-93k a second (5d8570dba) fell short of
   the 109k five 25-man tombs need to reach 20% by the release; what they deal past the line leaves
-  the tomb well above zero. Asphyxiation breaks one sooner, once no bot hides behind it from a live
+  the tomb well above zero. Asphyxiation breaks one sooner, once nobody hides behind it from a live
   bomb: the tomb soaks 99% of its prisoner's frost damage, and its 16k hit alone leaves casters under
   40%. The user: bomb hides spread over every held tomb, so melee wear each to its floor rather than
   one hide tomb; once the 3rd bomb blasts, tombs no hide from the 4th needs are broken, two or three

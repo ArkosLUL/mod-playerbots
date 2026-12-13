@@ -40,10 +40,10 @@ What the generic views miss here:
   the air within a ranged bot's 30 yd.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
-  last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb markers and
-  `sg.tombhold` is `1` while its tombs are held at 20%. `sg.tombkeep` is how many held tombs stay as hides for
-  the 4th bomb once the 3rd has blasted, `0` before; every other one is broken. `sg.hide` is `bomb <tomb>` behind a tomb from
-  a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
+  last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
+  markers and `sg.tombhold` is `1` while its tombs are held at 20%. `sg.tombkeep` is how many held
+  tombs stay as hides for the 4th bomb once the 3rd has blasted, `0` before; every other one is
+  broken. `sg.hide` is `bomb <tomb>` behind a tomb from a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
   `drag`; `wait` while its walk would cut through a beacon's splash, `hold` while the holder stands
@@ -659,10 +659,6 @@ def air_rows(trace: Trace) -> list[dict]:
 
 
 def spare_rows(trace: Trace) -> list[dict]:
-    """Per air phase: `start`, `bombs` its markers counted, and once sg.tombkeep rose in it `latch`, `kept`
-    the count it kept, `release` when the hold ended, `hides` the tomb counters bots hid behind from the
-    latch, and `spare` as (counter, health at the latch, gone or None, fired on) for every other air tomb
-    standing then, `fired on` meaning some bot took it as a `break` before the release."""
     end = icc.pull_end(trace)
     keeps = [(int(value), start) for value, start, _ in latch_spans(trace, "sg.tombkeep", end)
              if value.isdigit() and value != "0"]

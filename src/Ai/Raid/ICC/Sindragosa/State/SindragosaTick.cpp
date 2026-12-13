@@ -256,6 +256,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     for (auto const& entry : st.bots)
         if (entry.second.hideMarker && entry.second.hideTomb)
             st.coverTombs.insert(entry.second.hideTomb);
+
+    AddPlayerCovers(st, members);
 }
 }
 

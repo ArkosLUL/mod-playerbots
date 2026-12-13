@@ -58,6 +58,7 @@ constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
 constexpr float BOMB_HIDE_KEEP = 0.75f;
 constexpr size_t SPARE_AFTER_BLASTS = 3;
 constexpr size_t KEPT_TOMBS_MIN = 2;
+constexpr float PLAYER_HIDE_SLACK = 3.5f;
 constexpr float HIDE_STEP_IN = 1.0f;
 constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float COLD_CLEAR = 26.0f;
@@ -653,6 +654,24 @@ void UpdateKeptTombs(SgState& st, Player* bot)
     }
 
     st.tombKeep = static_cast<uint32>(st.keptTombs.size());
+}
+
+void AddPlayerCovers(SgState& st, std::vector<Player*> const& members)
+{
+    if (st.phase != IccSindragosaPhaseId::Air)
+        return;
+
+    for (Player* member : members)
+    {
+        if (IsDutyBot(member) || !member->IsAlive() || IsTombed(member))
+            continue;
+
+        for (MarkerInfo const& marker : st.markers)
+            for (TombInfo const& tomb : st.tombs)
+                if (tomb.pos.GetExactDist2d(marker.pos) >= BOMB_TOMB_MIN &&
+                    member->GetExactDist2d(Behind(marker.pos, tomb.pos, BOMB_HIDE_BEHIND)) <= PLAYER_HIDE_SLACK)
+                    st.coverTombs.insert(tomb.guid);
+    }
 }
 
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
