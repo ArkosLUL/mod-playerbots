@@ -17,7 +17,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
-| Mana Barrier 70842 | Phase 1: each second heals her missing health out of her mana (25H: 13.99M base, 18.2M at the test runs' 1.3 scale). Phase 2 on the first hit at least her remaining mana: barrier off, every threat wiped, she moves and melees | Burn the mana, end phase 1 just after a wave dies | `ldw.phase` reads the aura. On heroic, ranged damage dealers drain it through the waves while melee kill the adds (kill order below). **Push hold** (`ldw.push`), every difficulty: from 5% mana while an add is up in combat or the tank due as [pickup tank](#add-pickup) stands over 10 yd from her, nobody hits her, area damage within 12 yd of her included, until neither holds, at most one wave interval (60 s normal, 45 s heroic) from the hold's start |
+| Mana Barrier 70842 | Phase 1: each second heals her missing health out of her mana (25H: 13.99M base, 18.2M at the test runs' 1.3 scale). Phase 2 on the first hit at least her remaining mana: barrier off, every threat wiped, she moves and melees | Burn the mana, end phase 1 just after a wave dies | `ldw.phase` reads the aura. On heroic, ranged damage dealers drain it through the waves while melee kill the adds (kill order below). **Push hold** (`ldw.push`), every difficulty: from 5% mana while an add is up in combat or the tank due as [pickup tank](#add-pickup) stands over 12 yd from her, nobody hits her, area damage within 12 yd of her included, until neither holds, at most one wave interval (60 s normal, 45 s heroic) from the hold's start |
 | Shadow Bolt 71254 | Phase 1, every 2.1 s on a random player, 2 s cast, no interrupt (InterruptFlags 0) | Heal | Generic; [class interrupts held](#bolt-kicks) |
 | Death and Decay 71001/72108/72109/72110 | Dynobject, 8 yd plus the player's 1.5 yd reach, 10 s; from 10 s, then every 22-30 s under a random player | Step out; melee spread round her | One dodge covers her hazards (pools, shades, blasts, a [Deformed Fanatic](#deformed-kite)), so no two forced walks fight: a spot 12.5 yd from every pool, nearest the bot's target, or just past the reach when overlapping pools leave nothing that clear; generic movers, Blink and Disengage held inside that band, `avoid aoe` blocked while she fights (it steps 5 yd at most and its flees lock out the dodge), and a melee bot whose target stands in a pool waits |
 | Dominate Mind 71289 | From 30 s, every 40-45 s: none/1/1/3 players within 150 yd, never her victim or an add's; 12 s, +200% damage, +500% healing | Cyclone at once, any CC will do; stop cleaving | CC duty, one bot per victim (`ldw.cc`), see [Dominate Mind](#dominate-mind) |
@@ -268,8 +268,9 @@ passes to another bot. The cast (`ACTION_RAID + 4.5`) outranks the taunts.
 `NextTankDefensive` (`RaidTankDefensive.h`) presses the weakest ready button, and nothing while one runs.
 A tank bot asks it on four windows:
 
-- a Deformed Fanatic on it in melee: physical buttons only, since Anti-Magic Shell does nothing against it;
-- a Cult or Deformed Fanatic on it and its health under 60%, any button;
+- a Deformed Fanatic on it in melee: physical buttons only, since Anti-Magic Shell does nothing against it,
+  unless the Frostbolt or 35% window is open too;
+- a Cult or Deformed Fanatic on it and its health under 60%;
 - a Frostbolt on it (the bolt's own target: a swap mid-cast leaves it on a tank she no longer hits)
   with 1.1 s of the cast left and no bot with a kick ready in reach;
 - under 35% health, the valve the held class nodes used to be.
@@ -287,10 +288,11 @@ Every difficulty, both phases, from the tick every 200 ms:
   diminishing returns. Free: undominated, no shade, not kiting a Deformed, holding no stun, kick, CC,
   purge, Misdirection or Salvation duty. The duty ends once the stun lands, its holder or the add is lost,
   or after 2 s uncast (another bot takes it). The cast is `ACTION_RAID + 3.9`.
-- **Hand of Salvation** (`ldw.salv`, paladin → dealer): each bot damage dealer without it whose threat on a
-  held Cult or Deformed Fanatic reached the 90% [fanatic cap](#dominate-mind), highest ratio first, goes to a
-  bot paladin, non-tanks before tanks, then the nearest, with it ready in range and sight and no other
-  duty. The duty ends once the dealer is uncapped or covered, or after 3 s. The cast is `ACTION_RAID + 4.4`.
+- **Hand of Salvation** (`ldw.salv`, paladin → dealer): each damage dealer, a player's too, without it whose
+  threat on a held Cult or Deformed Fanatic reached the 90% [fanatic cap](#dominate-mind), highest ratio
+  first, goes to a bot paladin, non-tanks before tanks, then the nearest, with it ready in range and sight
+  and no other duty. The duty ends once the dealer is uncapped or covered, or after 3 s. The cast is
+  `ACTION_RAID + 4.4`.
 - **Heal first** (`ACTION_RAID + 3.2`): a bot healer with no CC duty or shade casts its throughput heal on
   the tank holding the most Cult and Deformed Fanatics (the lower health on a tie) while it is under
   `AlmostFullHealth` (85% by default), within heal reach and sight, and fewer than two other cast-time
@@ -327,7 +329,7 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | Phase 2: her tank walks her to the room's middle and holds her there | The video guide (melee behind her, ranged and healers round the room) | tanked where she stands; Wowhead's drag to each heroic wave's side |
 | Kill order by school, melee on adherents and casters on fanatics, each school's only kill (a Reanimated add) first | instant-carry; the immunities 71234, 71235 and Shroud; the video guide: a reanimated add is called on the school that can hurt it | one kill order |
-| The push waits for the wave and the pickup tank: from 5% of her mana, with an add up or the pickup tank over 10 yd from her, nobody hits her, for at most one wave interval | The video guide: never enter phase 2 with a fresh wave up. On `72e8bfe59` 25H the 25 s cap ran out with 4-10 adds still up in most pulls, the adds dying a median 48 s after the hold began (5-113 s), and her melee killed 34 within 30 s of the break, 31 of them ranged. The wave interval cap keeps a stray add from stalling phase 1 past the next wave | push free; at most 25 s (until `72e8bfe59`) |
+| The push waits for the wave and the pickup tank: from 5% of her mana, with an add up or the pickup tank over 12 yd from her, nobody hits her, for at most one wave interval | The video guide: never enter phase 2 with a fresh wave up. 12 yd takes in the whole front stand: 8.7 yd from her, a tank resting up to 2 yd off it. On `72e8bfe59` 25H the 25 s cap ran out with 4-10 adds still up in most pulls, the adds dying a median 48 s after the hold began (5-113 s), and her melee killed 34 within 30 s of the break, 31 of them ranged. The wave interval cap keeps a stray add from stalling phase 1 past the next wave | push free; at most 25 s (until `72e8bfe59`) |
 | Area damage holds round each Dominate Mind due | The video guide: stop cleave and AoE when it is due, or the raid kills its own | the 15 yd victim hold only |
 | Vampiric Might goes to a purge duty | The video guide: dispel it at once. Generic purges took 4-6 of 19-21 25H casts within 3 s on the old build (`--guide`) | generic purges |
 | Frost Resistance Aura from the break, Aura Mastery through the cover planner | The video guide: Aura Masteries on Frost Resistance Aura for the volleys, in turn | heal through |

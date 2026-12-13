@@ -39,7 +39,7 @@ struct Incoming
     uint32 hitMs = 0;
 
     bool Any() const { return deformed || frostbolt || fanatic || low; }
-    bool Physical() const { return deformed && !frostbolt && !fanatic && !low; }
+    bool Physical() const { return deformed && !frostbolt && !low; }
 };
 
 bool AnyKickReady(Player* from, Creature* boss)

@@ -50,7 +50,7 @@ float CapShare(Player* member, std::vector<ObjectGuid> const& adds)
 
 bool Held(Player* member, LdwState const& state)
 {
-    return member->IsAlive() && IsDutyBot(member) && IsRaidDpsBot(member) && !IsDominated(member) &&
+    return member->IsAlive() && IsRaidDpsBot(member) && !IsDominated(member) &&
            !member->HasAura(SPELL_LDW_HAND_OF_SALVATION) && CapShare(member, state.adds) > 0.0f;
 }
 

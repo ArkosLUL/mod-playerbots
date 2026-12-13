@@ -244,12 +244,19 @@ the agreed polish, each against what the traces show:
 8. Heal first: `LdwHealFirst` (`DeathwhisperHealers.cpp`), `ACTION_RAID + 3.2`.
 9. Cap swap: `IccLadyDeathwhisperCapSwapAction`, `ACTION_RAID + 7.2`,
    `ldw.capswap`.
-10. Push: holds while an add is up or `LdwPickupCandidate` stands over 10 yd
+10. Push: holds while an add is up or `LdwPickupCandidate` stands over 12 yd
     from her, capped at one wave interval (45 s heroic, 60 s normal).
 11. Reader: `--control`; the corner guide line reads the phase 1 stand; `held
     until` names `ldw.role`; tested.
 
 Shared code touched: none, all in the boss folder and its reader.
+
+**Review.** The pickup reach went from 10 to 12 yd: the front stand is 8.7 yd
+from her and a tank counts as arrived 2 yd off it (one `72e8bfe59` 25H spare
+idled at 9.7 yd), so 10 could hold the push to its cap with no add up. A
+Deformed in melee keeps the physical-only defensives under 60% (the fanatic
+window had let Anti-Magic Shell go first against it). Hand of Salvation also
+goes to a player's capped dealer.
 
 **Next window should show** (per composition A/B/C): `--control` held Cult
 Fanatics stunned a third or more of their held time (0%) with most stun duties
