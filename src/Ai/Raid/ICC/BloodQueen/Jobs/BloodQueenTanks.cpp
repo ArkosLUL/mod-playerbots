@@ -33,6 +33,7 @@ constexpr uint32 OPENING_HOLD_MS = 5500;
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr uint32 FIRST_VAMPIRE_PLAN_MS = 8000;
 constexpr uint32 SPELL_MISDIRECTION = 34477;
+constexpr uint32 SPELL_MISDIRECTION_PROC = 35079;
 
 bool OpeningHold(BqlState const& st, Player* bot)
 {
@@ -140,6 +141,12 @@ Player* PlannedFirstVampire(BqlState const& st, Player* bot)
 {
     Player* planned = st.firstVampire.empty() ? nullptr : ObjectAccessor::GetPlayer(*bot, *st.firstVampire.begin());
     return planned && planned->IsAlive() && IccSameInstance(bot, planned) ? planned : nullptr;
+}
+
+bool IsFirstVampireMisdirect(BqlState const& st, Player* bot)
+{
+    return !st.vampireSeen && st.firstVampireHunter == bot->GetGUID() &&
+           (bot->HasAura(SPELL_MISDIRECTION) || bot->HasAura(SPELL_MISDIRECTION_PROC));
 }
 
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now)

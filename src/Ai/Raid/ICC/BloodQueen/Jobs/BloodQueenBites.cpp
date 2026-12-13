@@ -7,12 +7,14 @@
 #include "BloodQueenBites.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "Map.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -26,6 +28,9 @@ namespace
 {
 constexpr uint32 BITE_SAFE_HEALTH = 15000;
 constexpr float BITE_REACH = 3.0f;
+constexpr float BITE_AIM_NEAR = 5.0f;
+constexpr float BITE_AIM_STEP = 2.0f;
+constexpr float BITE_AIM_RISE = 2.5f;
 constexpr int32 BITE_WALK_SLACK_MS = 1500;
 constexpr int32 BITE_RUSH_SLACK_MS = 2500;
 constexpr int32 BITE_HOLD_MARGIN_MS = 1000;
@@ -255,5 +260,23 @@ Player* GetBqlBiteTarget(PlayerbotAI* botAI)
 bool IsBqlBiteRush(Player* biter, Player* target)
 {
     return FrenzyLeftMs(biter) >= 0 && !ReachesInFrenzy(biter, biter->GetExactDist2d(target), BITE_RUSH_SLACK_MS);
+}
+
+Position GetBqlBiteAim(PlayerbotAI* botAI, Player* target)
+{
+    Creature* queen = nullptr;
+    LiveState(botAI, &queen);
+    Unit* victim = queen ? queen->GetVictim() : nullptr;
+    if (!victim || victim == target || target->GetExactDist2d(victim) > BITE_AIM_NEAR)
+        return target->GetPosition();
+
+    float const away = victim->GetAngle(target);
+    float const x = target->GetPositionX() + BITE_AIM_STEP * std::cos(away);
+    float const y = target->GetPositionY() + BITE_AIM_STEP * std::sin(away);
+    float const z = target->GetMapHeight(x, y, target->GetPositionZ() + 2.0f);
+    if (z <= INVALID_HEIGHT || std::fabs(z - target->GetPositionZ()) >= BITE_AIM_RISE)
+        return target->GetPosition();
+
+    return Position(x, y, z);
 }
 }

@@ -445,6 +445,10 @@ def mirror_heals() -> list[dict]:
     records[0]["roster"].append({"g": SALVE, "n": "Salve", "r": "heal", "c": "priest", "h": 0})
     return records + [
         aura(1000, BULWARK, 53563),
+        {"t": 2000, "e": "snap", "u": [[AEGIS, 4632.2, 2770.9, 401.7, 0.0, 90], [MEND, 4582.5, 2758.2, 400.1, 0.0, 100],
+                                       [SALVE, 4612.5, 2771.2, 400.1, 0.0, 100]]},
+        {"t": 4500, "e": "snap", "u": [[MEND, 4605.0, 2758.2, 400.1, 0.0, 100]]},
+        {"t": 30000, "e": "snap", "u": [[MEND, 4582.5, 2758.2, 400.1, 0.0, 100]]},
         aura(31000, BULWARK, 53563, 1),
         aura(31000, AEGIS, 53563),
         aura(41000, AEGIS, 53563, 1),
@@ -474,11 +478,18 @@ class MirrorHeal(unittest.TestCase):
         row = bql.mirror_heal_rows(load(mirror_heals()[:-2]))
         self.assertEqual((row["stop"], row["died"], row["healers"][MEND]["last"]), (160000, False, None))
 
+    def test_opening_reach_reads_the_holder_in_the_first_20_s(self):
+        row = bql.mirror_heal_rows(load(mirror_heals()))
+        self.assertEqual(row["opening_out"], 2500)
+        self.assertAlmostEqual(row["opening_far"], 51.3, places=1)
+
     def test_section(self):
         self.assertEqual(printed(bql.show_mirror_heal, load(mirror_heals())), (
             "MIRRORHEAL\n"
             "  the mirror tank Aegis (tank) from 0:00.050 until it died at 1:10.000; Beacon of Light on it 14%, on the"
             " main tank 42%\n"
+            "  its first 20 s: 2.5 s with no bql.mirrorhealer holder within 38.5 yd of it, the nearest at most 51.3 yd"
+            " off\n"
             "  per healer while it lived: effective healing on it in k and its share of the healer's, casts on a player"
             " in its last 10 s and those on it; * holds bql.mirrorhealer\n"
             "\n"
@@ -987,6 +998,13 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_saved(load(warned(99999))), [])
         self.assertEqual(bql.guide_saved(load(warned(99700))), [(100000, SHIV, 31224)])
 
+    def test_a_button_cast_again_at_the_next_whirl_was_back_for_it(self):
+        def recast(when: int) -> list[dict]:
+            return guided() + [{"t": when, "e": "cast", "s": SHIV, "sp": 31224, "tgt": SHIV}]
+
+        self.assertEqual(bql.guide_saved(load(recast(140000))), [])
+        self.assertEqual(bql.guide_saved(load(recast(150000))), [(100000, SHIV, 31224)])
+
     def test_a_players_own_shorter_cast_gap_is_its_cooldown(self):
         def barkskins(*times: int) -> list[dict]:
             return guided() + [{"t": when, "e": "cast", "s": ARCANE, "sp": 22812, "tgt": ARCANE} for when in times]
@@ -1134,6 +1152,13 @@ class Guide(unittest.TestCase):
             (145000, AEGIS, "mirror")])
         rows = {row[0]: row[1:3] for row in bql.guide_rows(load(records))}
         self.assertEqual(rows["nitro"], ("FAIL", "5 used: bite 1, keeper 1, mirror 1, pact 1, other 1"))
+
+    def test_a_keeper_boost_the_pull_ends_on_is_a_keeper_walk(self):
+        def boost(when: int) -> list[dict]:
+            return guided() + [{"t": when, "e": "cast", "s": ARCANE, "sp": 54861, "tgt": ARCANE}]
+
+        self.assertEqual(bql.nitro_rows(load(boost(155000))), [(155000, ARCANE, "keeper")])
+        self.assertEqual(bql.nitro_rows(load(boost(150000))), [(150000, ARCANE, "other")])
 
     def test_a_pact_walk_boost_passes(self):
         records = guided() + [{"t": 21000, "e": "cast", "s": SHIV, "sp": 54861, "tgt": SHIV}]

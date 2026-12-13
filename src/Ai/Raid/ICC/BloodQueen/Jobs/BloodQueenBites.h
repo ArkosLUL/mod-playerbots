@@ -18,6 +18,7 @@ bool IsBiteTargetWaiting(BqlState const& st, Player* target, bool waiting);
 bool IsBqlBiting(PlayerbotAI* botAI);
 Player* GetBqlBiteTarget(PlayerbotAI* botAI);
 bool IsBqlBiteRush(Player* biter, Player* target);
+Position GetBqlBiteAim(PlayerbotAI* botAI, Player* target);
 }
 
 #endif

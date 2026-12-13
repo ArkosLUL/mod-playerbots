@@ -100,6 +100,7 @@ struct BqlState
     bool groupOffsetHeld[GROUP_MAX] = {};
     Position vampireSpot;
     bool vampireSpotValid = false;
+    ObjectGuid vampireSpotFor;
 
     IccBqlPhase phase = IccBqlPhase::Ground;
     uint32 nextCenterMs = 0;
