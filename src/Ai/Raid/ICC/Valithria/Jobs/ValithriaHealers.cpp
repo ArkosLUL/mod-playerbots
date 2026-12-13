@@ -49,6 +49,7 @@ constexpr float RAID_HURT_PCT = 65.0f;
 constexpr float DREAMER_LOW_PCT = 50.0f;
 constexpr float DREAMER_LOW_SECONDS = 4.0f;
 constexpr uint32 LEFT_DREAM_MS = 10000;
+constexpr int32 VIGOR_CARRY_MS = 33000;
 
 constexpr uint8 HEALER_RAID = 1;
 constexpr uint8 HEALER_PORTAL = 2;
@@ -175,6 +176,12 @@ float LowMargin(Player* player)
     float const line = std::max(static_cast<float>(player->GetMaxHealth()) * DREAMER_LOW_PCT / 100.0f,
                                 NightmareDps(player) * DREAMER_LOW_SECONDS);
     return line > 0.0f ? static_cast<float>(player->GetHealth()) / line : 1.0f;
+}
+
+bool VigorCarries(Player* bot, Aura const* dream)
+{
+    Aura const* vigor = bot->GetAura(VigorId(bot));
+    return vigor && vigor->GetDuration() >= dream->GetDuration() + VIGOR_CARRY_MS;
 }
 
 bool LeftDreamLately(VdState const& st, Player* player, uint32 now)
@@ -461,20 +468,22 @@ VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target)
         return VdDreamHeal::None;
 
     VdDreamHeal heal = VdDreamHeal::None;
-    if (dream->GetDuration() > VD_DESCENT_MS)
-    {
-        Unit* underway = HealUnderway(bot);
-        Player* healed = underway ? underway->ToPlayer() : nullptr;
-        if (healed && Dreaming(healed) && LowMargin(healed) < 1.0f)
-            heal = VdDreamHeal::Hold;
-        else if ((target = LowDreamer(*st, bot, MembersOnMap(bot), getMSTime(), false)))
-            heal = VdDreamHeal::Heal;
-    }
+    bool const descent = dream->GetDuration() <= VD_DESCENT_MS;
+    bool const carries = !descent && VigorCarries(bot, dream);
+    Unit* underway = HealUnderway(bot);
+    Player* healed = underway ? underway->ToPlayer() : nullptr;
+    if (carries && healed && Dreaming(healed) && LowMargin(healed) < 1.0f)
+        heal = VdDreamHeal::Hold;
+    else if ((target = LowDreamer(*st, bot, MembersOnMap(bot), getMSTime(), false)))
+        heal = descent ? VdDreamHeal::Descent : carries ? VdDreamHeal::Heal : VdDreamHeal::Fly;
 
+    std::string const pick = target ? " " + RaidObs::DescribeAssignment(target->GetGUID()) : std::string();
     NoteDerived(bot, "vd.lowheal",
-                heal == VdDreamHeal::Hold   ? std::string("hold")
-                : heal == VdDreamHeal::Heal ? "dream " + RaidObs::DescribeAssignment(target->GetGUID())
-                                            : std::string("none"));
+                heal == VdDreamHeal::Hold      ? std::string("hold")
+                : heal == VdDreamHeal::Heal    ? "dream" + pick
+                : heal == VdDreamHeal::Fly     ? "fly" + pick
+                : heal == VdDreamHeal::Descent ? "descent" + pick
+                                               : std::string("none"));
     return heal;
 }
 

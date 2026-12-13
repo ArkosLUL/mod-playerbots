@@ -29,7 +29,7 @@ namespace IccValithria
 namespace
 {
 constexpr float ADD_RANGE = 50.0f;
-constexpr float MELEE_SUPPRESSER_RANGE = 80.0f;
+constexpr float SUPPRESSER_RANGE = 80.0f;
 constexpr float SPLASH_GUARD = 10.0f;
 
 struct TargetMemo
@@ -107,9 +107,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     int8 const side = SideOf(st, bot->GetGUID());
     auto const reach = [&](Creature* add)
     {
-        bool const meets = melee && !tank && side && add->GetEntry() == NPC_SUPPRESSER &&
-                           AddSideOf(st, add->GetGUID()) == side;
-        return meets ? MELEE_SUPPRESSER_RANGE : ADD_RANGE;
+        bool const meets =
+            !tank && side && add->GetEntry() == NPC_SUPPRESSER && AddSideOf(st, add->GetGUID()) == side;
+        return meets ? SUPPRESSER_RANGE : ADD_RANGE;
     };
     auto const usable = [&](Creature* add)
     {

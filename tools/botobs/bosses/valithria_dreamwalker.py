@@ -9,6 +9,7 @@
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --vigor    each Dream State window: stacks in and out, clouds reaching the bot, flight rules
+    valithria_dreamwalker.py <file> --lapses   each stack lapse: in or out of Dream State, the dream before's last cloud and heals
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
@@ -56,8 +57,11 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   nearest snapshot within 1 s.
 - **Twisted Nightmares 71940 is heroic's DoT**, 200 nature a stack a second, its stacks those of 71941, so
   `--nightmares` takes a death as its when the last damaging hit before it was 71940. `vd.lowheal` is a bot
-  healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `hold` while its
-  own heal on a low dreamer is casting in Dream State, `none`.
+  healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `fly` and the
+  player it heals with instants only while its stacks still need a later cloud, `descent` and the player
+  it heals in the last 3.5 s without stopping the descent, `hold` while its own heal on a low dreamer is
+  casting in Dream State, `none`. `--lapses` reads each stack lapse against the dream
+  before it: its last cloud and its time on dreamer heals.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
   `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses. The split is made
   before the trace opens; older builds wrote it at its first change only, every carried-over value
@@ -90,8 +94,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   sampling slack).
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
-  takes a suppresser's last sample as its death; it is met at the first sample a melee bot of its half
-  (where it was first sampled) targets it. `--lives` reads every add kind the same way, and
+  takes a suppresser's last sample as its death; it is met at the first sample a damage dealer bot of its
+  half (where it was first sampled) targets it. `--lives` reads every add kind the same way, and
   takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
   where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
@@ -163,7 +167,7 @@ GUT_SPRAY = {70633, 71283, 72025, 72026}
 SPRAY_CORE_YD = 2.5
 HER_AT = (4203.65, 2483.89)
 ADD_REACH = 50.0
-MELEE_SUPPRESSER_REACH = 80.0
+SUPPRESSER_REACH = 80.0
 TANK_LOOKBACK_MS = 5000
 TANK_HEAL_MS = 15000
 SUMMARY = ("health", "chase", "tanks", "nightmares")
@@ -489,6 +493,57 @@ def show_vigor(trace: Trace) -> None:
               f"{len(gains):>3}  {first:>5}  {gap:>5}  {rules or '-'}{died}")
 
 
+def stack_lapses(trace: Trace) -> list[dict]:
+    """Each lapse `vigor` counts: `when`, `bot`, the `stacks` it lost, whether it fell `inside` Dream State
+    and `since`, the ms after entering it, else after leaving the last one; and of the dream before it (the
+    last entered, the one it fell in aside): `gain`, the ms from entry to its last cloud, and `heal` and
+    `fly`, its ms on `vd.lowheal` dream or hold and on fly. None where there is no such dream or cloud."""
+    end = icc.pull_end(trace)
+    history = stack_history(trace)
+    dreams = dream_gains(trace)
+    picks = holder_spans(trace, "vd.lowheal", end)
+    rows = []
+    for rec in vigor(trace)["lapses"]:
+        bot, when = rec["d"], rec["t"]
+        mine = [row for row in dreams if row["bot"] == bot and row["start"] <= when]
+        inside = bool(mine) and when <= mine[-1]["stop"]
+        since = when - (mine[-1]["start"] if inside else mine[-1]["stop"]) if mine else None
+        earlier = mine[:-1] if inside else mine
+        before = earlier[-1] if earlier else None
+        spent = collections.Counter()
+        for value, start, stop in picks.get(bot, []) if before else []:
+            kind = value.split(" ")[0]
+            spent["heal" if kind in ("dream", "hold") else kind] += max(
+                0, min(stop, before["stop"]) - max(start, before["start"]))
+        rows.append({"when": when, "bot": bot,
+                     "stacks": next((held for at, held in reversed(history.get(bot, [])) if at < when), 0),
+                     "inside": inside, "since": since,
+                     "gain": before["gains"][-1] if before and before["gains"] else None,
+                     "heal": spent["heal"] if before else None, "fly": spent["fly"] if before else None})
+    return rows
+
+
+def show_lapses(trace: Trace) -> None:
+    if refuse(trace, "LAPSES"):
+        return
+    rows = stack_lapses(trace)
+    if not rows:
+        print("  no stack lapse")
+        return
+    print(f"  {len(rows)} stack lapse(s) the guide counts: stacks lost, in or out of Dream State, and the dream "
+          "before: its last cloud after entry, its seconds on dreamer heals that stop the flight and on "
+          "instants while flying\n")
+    print(f"    {'when':>9}  {'bot':<14}  stacks  {'dream':<10}  last cloud  heals    fly")
+
+    def seconds(ms: int | None) -> str:
+        return "-" if ms is None else f"{ms / 1000:.1f}s"
+
+    for row in rows:
+        where = "-" if row["since"] is None else f"{'in' if row['inside'] else 'out'} {row['since'] / 1000:.1f}s"
+        print(f"    {clock(row['when']):>9}  {trace.name(row['bot']):<14}  {row['stacks']:>6}  {where:<10}  "
+              f"{seconds(row['gain']):>10}  {seconds(row['heal']):>5}  {seconds(row['fly']):>5}")
+
+
 def show_heal(trace: Trace) -> None:
     if refuse(trace, "HEAL"):
         return
@@ -640,9 +695,9 @@ def suppressers(trace: Trace, until: int | None = None) -> dict:
 
 def suppresser_meets(trace: Trace) -> list[dict]:
     """Per suppresser sampled alive, by its first live sample (`first`, its half `side` from there): `met`
-    and `yards`, the first sample a melee bot of its half targeted it and its yards from her then, and
-    `channel` and `hp`, its first sample channelling Suppression and its health then; None when never."""
-    melee = {guid for guid, role in trace.roles.items() if role == "melee"} - trace.humans
+    and `yards`, the first sample a damage dealer bot of its half targeted it and its yards from her then,
+    and `channel` and `hp`, its first sample channelling Suppression and its health then; None when never."""
+    dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
     sides = bot_sides(trace)
     found: dict[int, dict] = {}
     for when, rows in live_snaps(trace):
@@ -652,7 +707,7 @@ def suppresser_meets(trace: Trace) -> list[dict]:
             entry = found.setdefault(guid, {"first": when, "side": side_of_y(row[2]), "met": None, "yards": None,
                                             "channel": None, "hp": None})
             if entry["met"] is None and any(bot in rows and alive(rows[bot]) and rows[bot][7] == guid and
-                                            side_at(sides.get(bot, []), when) == entry["side"] for bot in melee):
+                                            side_at(sides.get(bot, []), when) == entry["side"] for bot in dps):
                 entry["met"], entry["yards"] = when, her_dist(row)
             if entry["channel"] is None and len(row) > 10 and row[10] == SUPPRESSION:
                 entry["channel"], entry["hp"] = when, row[5]
@@ -674,7 +729,7 @@ def show_suppressers(trace: Trace) -> None:
     meets = suppresser_meets(trace)
     met = [entry for entry in meets if entry["met"] is not None]
     channelled = [entry for entry in meets if entry["channel"] is not None]
-    line = f"  met by a melee bot of their half: {len(met)} of {len(meets)}"
+    line = f"  met by a damage dealer of their half: {len(met)} of {len(meets)}"
     if met:
         line += (f", a median {median([(entry['met'] - entry['first']) / 1000 for entry in met]):.1f}s after their "
                  f"first sample, {median([entry['yards'] for entry in met]):.0f} yd from her")
@@ -1291,7 +1346,7 @@ def verdict(value: float | None, passes) -> str:
 def picks(trace: Trace) -> dict:
     """Damage dealers' add samples: `order` (on the first kind left in the kill order, of all), and
     `side` (on their own half, of those where an add of the same rank stood on it). An add counts within
-    50 yd of her, a suppresser of a melee bot's own half within 80."""
+    50 yd of her, a suppresser of the bot's own half within 80."""
     dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
     sides = bot_sides(trace)
     add_half = add_sides(trace)
@@ -1300,7 +1355,7 @@ def picks(trace: Trace) -> dict:
     own = [0, 0]
     for when, rows in live_snaps(trace):
         near = {guid: (ADD_KINDS[trace.entries[guid]], her_dist(row)) for guid, row in rows.items()
-                if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= MELEE_SUPPRESSER_REACH}
+                if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= SUPPRESSER_REACH}
         for guid in dps & rows.keys():
             row = rows[guid]
             if not alive(row) or dreaming(windows, guid, when):
@@ -1308,7 +1363,7 @@ def picks(trace: Trace) -> dict:
             melee = trace.role(guid) == "melee"
             mine = side_at(sides.get(guid, []), when)
             adds = {add: kind for add, (kind, yards) in near.items()
-                    if yards <= ADD_REACH or (melee and mine and kind == "suppresser" and add_half.get(add) == mine)}
+                    if yards <= ADD_REACH or (mine and kind == "suppresser" and add_half.get(add) == mine)}
             if row[7] not in adds:
                 continue
             ranks = [KILL_RANK[kind] for kind in adds.values() if not (melee and kind == "zombie")]
@@ -1787,13 +1842,15 @@ SECTIONS = (
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("vigor", "each Dream State window: stacks in and out, clouds reaching the bot, time per flight rule",
      show_vigor),
+    ("lapses", "each stack lapse: stacks lost, in or out of Dream State, the dream before's last cloud and "
+     "dreamer heal time", show_lapses),
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "resolver tiers per bot, damage dealers' time on each, abominations' tanks", show_adds),
     ("abominations", "each abomination melee death and the tank holding it", show_abominations),
     ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life, when their half's "
-     "melee met them and their health once channelling", show_suppressers),
+     "damage dealers met them and their health once channelling", show_suppressers),
     ("lives", "per add kind, its life, its melee kills, the killers' age, how long bots targeted them and the "
      "kills with an add ahead in the kill order near her", show_lives),
     ("zombies", "kites, snares, kicks, freedom, dodges and void steps per bot", show_zombies),

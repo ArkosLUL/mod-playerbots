@@ -971,3 +971,61 @@ passing in most 25H pulls; suppressers on her lower at 25H; bot mage deaths to w
 than 4/20; 25N clean 8+ in each design.
 
 **Shared code:** none.
+
+## Round 14 (traces on `5d8570dba`)
+
+**Read:** window reports `w149-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `guide_lines` and `--novas`; the 30 heroic traces by scripts over each Twisted Nightmares
+death (`dmg`, `act` and `cast` rows, snapshots, `vd.healer`, Dream State spans): its stacks, in or
+out of the dream, and its last 10 s of damage, healing by source and acts.
+
+**Deaths by mechanic** (25N/25H): zombie melee 9/279, abomination melee 4/266, worm melee 43/167,
+Twisted Nightmares 0/101, Gut Spray 2/56, Frostbolt Volley 0/20, archmage melee 0/14, Flesh Rot
+5/13, Acid Burst 2/13, skeleton melee 0/11, Lay Waste 0/5, Column of Frost 1/2.
+
+**Verdict on round 13, per composition:** Frost Nova worked: 25H suppressers novaed A 10, B 10, C 8
+of 10 (21 → 28 of 30), half-waves reached 171/232 → 222/255; misses `spent before` 23 → 0, `late`
+22 → 19 (the spray-cone loop, left alone), mage died 12 → 9, missed 2 → 3, never posted 2 → 1,
+blocked 1. 25N 30 of 30, 271 of 284 half-waves reached. Suppressers on her 25N 25 → 26 (A 9, B 8,
+C 9), 25H 8 → 12 (A 2, B 5, C 5): still failing. Bot mage deaths to worms 4/20 → 0/14. 25N clean
+8/8/10 → 10/9/10.
+
+**Pick:** Twisted Nightmares deaths, under plan decision 157. Not suppressers on her: picked rounds
+12 and 13, Q1 still open.
+
+**Root cause:** 97 of the 101 heroic Twisted Nightmares deaths were portal healers, at a median 25
+stacks; a portal healer died first in 28 of 30 pulls, the first a median 3:19 into the pull against
+the first tank's 5:23. In their last 10 s they took 48.75k from it against 24.4k healing (self 51%,
+other portal healers 31%, raid healer 16%).
+
+- In the dream (62 deaths, a median 6.8 s after entry): `icc valithria dream` (ACTION_RAID + 9,
+  `ValithriaDefinition.cpp`) outranks `icc valithria heal` (+3) and every generic heal, and its
+  flight returns true each tick while flying (`ValithriaActions.cpp`, `FlyTo`), so no heal below it
+  runs while a bot flies; the flight is these deaths' top act in their last 10 s (145). icch23
+  Ichyac, 32 stacks: healthy at 4:09 after a 41k Holy Shock, then only flight acts until it died at
+  the dream's end, 4:21.9.
+- Outside (35 deaths, a median 7.9 s after leaving): the heal-her gate yields only to someone under
+  40% (`ValithriaHealers.cpp`, `HurtInReach`), while 25 stacks take 5k a second. Other portal
+  healers cast on her 146 times against 14 on the dying one, the raid healer 43 of 245. icch16
+  Ichqab, a portal paladin at 41% under 25 stacks, healed the pet and her.
+
+**Fix:**
+
+- `GetVdHealTarget` returns a low dreamer before her: anyone in Dream State or back from it this
+  pull (a human portal taker too), on portal duty or carrying Twisted Nightmares, under 50% or under
+  4 s of its DoT, within 40 yd and in sight, not already under another member's heal. Portal
+  healers always; the raid healer while the dreamer left Dream State within 10 s, else once the
+  raid holds. Probe `vd.lowheal`.
+- `icc valithria dream heal` (ACTION_RAID + 9.2) above the flight: in Dream State a bot healer casts
+  instants while flying, stops the flight for a cast ending before the descent (off the global
+  cooldown, at most once per 2 s), and holds the flight while its heal casts.
+- Per-class dreamer heal lists (`CastHeals`), heals over time renewed with 2 s left.
+- Reader: `--nightmares`, in `--summary`; guide `dreamers alive` (no bot Twisted Nightmares death
+  before the first tank death, `n/a` with none carried). Tests for both.
+
+**Next window should show:** dreamers alive passing in more than 3 of 30 25H pulls; Twisted
+Nightmares deaths well under 101, in-dream ones under 62; `vd.lowheal dream` notes in heroic dreams
+with a low dreamer; the first portal healer death later than 3:19; her 25H peak no lower than
+70/65/65%; 25N clean 8+ in each design.
+
+**Shared code:** none.

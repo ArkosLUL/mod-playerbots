@@ -20,7 +20,9 @@ enum class VdDreamHeal
 {
     None,
     Hold,
-    Heal
+    Heal,
+    Fly,
+    Descent
 };
 
 Creature* ClaimedOpenPortal(VdState const& st, Player* bot);

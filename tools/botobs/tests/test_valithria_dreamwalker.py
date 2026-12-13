@@ -344,6 +344,47 @@ class Vigor(unittest.TestCase):
         self.assertEqual(vd.clouds_per_dream(load(vigor_pull())), {"windows": 1, "median": 4})
 
 
+def lapse_pull() -> list[dict]:
+    """Mend heals Lumen 3 s in its dream, 1 s of it with instants while flying, and loses its 7 stacks 43.5 s
+    after landing; it loses a fresh stack again 2 s into its next dream."""
+    records = vigor_pull()
+    return records[:-1] + [
+        note(70000, MEND, "vd.lowheal", f"dream {LUMEN}"),
+        note(72000, MEND, "vd.lowheal", "hold"),
+        note(73000, MEND, "vd.lowheal", "none"),
+        note(75000, MEND, "vd.lowheal", f"fly {LUMEN}"),
+        note(76000, MEND, "vd.lowheal", "none"),
+        vigor(125000, MEND, 7, removed=1),
+        vigor(140000, MEND, 1),
+        dream(150000, MEND),
+        vigor(152000, MEND, 1, removed=1),
+        records[-1],
+    ]
+
+
+class Lapses(unittest.TestCase):
+    def test_rows_read_the_dream_before(self):
+        self.assertEqual(vd.stack_lapses(load(lapse_pull())), [
+            {"when": 125000, "bot": MEND, "stacks": 7, "inside": False, "since": 43500, "gain": 21000,
+             "heal": 3000, "fly": 1000},
+            {"when": 152000, "bot": MEND, "stacks": 1, "inside": True, "since": 2000, "gain": 21000,
+             "heal": 3000, "fly": 1000}])
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_lapses, load(lapse_pull())), (
+            "LAPSES\n"
+            "  2 stack lapse(s) the guide counts: stacks lost, in or out of Dream State, and the dream before: its "
+            "last cloud after entry, its seconds on dreamer heals that stop the flight and on instants while "
+            "flying\n"
+            "\n"
+            "         when  bot             stacks  dream       last cloud  heals    fly\n"
+            "     2:05.000  Mend                 7  out 43.5s        21.0s   3.0s   1.0s\n"
+            "     2:32.000  Mend                 1  in 2.0s          21.0s   3.0s   1.0s\n"))
+
+    def test_none(self):
+        self.assertEqual(printed(vd.show_lapses, load(pull())), "LAPSES\n  no stack lapse\n")
+
+
 def nitro_pull() -> list[dict]:
     """Shiv spends its boots with its zombie 30 yd off; Arcane spends them on a kite leg 7 yd ahead of a
     zombie running 8 yd/s, which still kills it."""
@@ -625,7 +666,7 @@ class Suppressers(unittest.TestCase):
         self.assertEqual(rows["minutes"], [(0, 1.0, 0.5), (1, 1.5, 1.0)])
         self.assertEqual(rows["lives"], [(10000, 70000), (70000, 80000)])
 
-    def test_a_melee_bot_of_its_half_meets_it(self):
+    def test_a_damage_dealer_of_its_half_meets_it(self):
         kept = [rec for rec in pull() if rec.get("e") != "snap"]
         records = kept[:-1] + [
             unit(SUPPRESSER1, 37863, "Suppresser"),
@@ -637,13 +678,16 @@ class Suppressers(unittest.TestCase):
         ]
         self.assertEqual(vd.suppresser_meets(load(records)), [
             {"first": 10000, "side": vd.WEST, "met": 13000, "yards": 62.0, "channel": 18000, "hp": 40.0}])
+        west = [dict(rec, txt="1") if rec.get("k") == "vd.side" and rec.get("g") == ARCANE else rec
+                for rec in records]
+        self.assertEqual(vd.suppresser_meets(load(west))[0]["met"], 12000)
 
     def test_section(self):
         self.assertEqual(printed(vd.show_suppressers, load(suppresser_pull())), (
             "SUPPRESSERS\n"
             "  2 suppresser(s), 2 gone before the end, a median 1:00.000 from first sample to last; per minute, "
             "the mean alive and channelling Suppression on her\n"
-            "  met by a melee bot of their half: 0 of 2; 2 channelled on her, at a median 100% health\n"
+            "  met by a damage dealer of their half: 0 of 2; 2 channelled on her, at a median 100% health\n"
             "\n"
             "    minute  alive  channelling\n"
             "         0    1.0          0.5\n"
@@ -956,7 +1000,7 @@ class Guide(unittest.TestCase):
         records[-1:-1] = [unit(PET2, 6, "Wolf"), note(20000, SHIV, "vd.pet", f"park {PET2}")]
         self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 1, "pet": 0.0})
 
-    def test_a_melee_bot_meets_its_half_suppressers_from_80_yd(self):
+    def test_damage_dealers_meet_their_half_suppressers_from_80_yd(self):
         kept = [rec for rec in pull() if rec.get("e") != "snap"]
         records = kept[:-1] + [
             unit(SUPPRESSER1, 37863, "Suppresser"),
@@ -969,7 +1013,7 @@ class Guide(unittest.TestCase):
                  row(SHIV, 0, -58, target=SUPPRESSER2)),
             kept[-1],
         ]
-        self.assertEqual(vd.picks(load(records)), {"order": 0.5, "order_n": 2, "side": 1.0, "side_n": 2})
+        self.assertEqual(vd.picks(load(records)), {"order": 0.75, "order_n": 4, "side": 1.0, "side_n": 4})
 
     def test_an_untested_pull_reads_na(self):
         records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]

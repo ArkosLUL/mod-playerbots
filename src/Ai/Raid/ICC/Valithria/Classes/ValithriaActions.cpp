@@ -556,6 +556,13 @@ bool IccValithriaDreamHealAction::Execute(Event /*event*/)
     {
         case VdDreamHeal::Hold:
             return true;
+        case VdDreamHeal::Fly:
+            return CastHeals(botAI, target, true, nullptr, 0);
+        case VdDreamHeal::Descent:
+        {
+            Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
+            return CastHeals(botAI, target, true, nullptr, dream ? dream->GetDuration() : 0);
+        }
         case VdDreamHeal::Heal:
         {
             Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
