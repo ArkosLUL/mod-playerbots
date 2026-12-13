@@ -242,11 +242,12 @@ follows the main tank's live position, relatched every 2 yd
 (`OffTankBeside`, `MarrowgarStands.cpp`), while the main tank walks on at
 full speed. iccn23 B 3:05: 2 s before, the main tank on `round` with the
 bear 2.3 yd off; it then walked 24 yd round him to the tank spot and the
-bear fell 3.0 → 7.6 yd behind, three swings of 37-59k. iccn8 B 1:30: the
-bear 8-9 yd off from 3 s before, beside the main tank's `round` point
-ahead; the main tank parked at +0.5 s, alone. Before it resumes the
-off-tank leads to the main tank's stand (r10), which in iccn8 left it 8 yd
-ahead while the main tank walked round.
+bear fell 3.0 → 7.6 yd behind, three swings of 37-59k. iccn8 B 1:30: from
+3 s before the bear trailed the walking main tank by 8-9 yd, bound for its
+spot beside the main tank's `round` point ahead; the main tank, still
+walking at the +0.4 s swing, parked at +1.1 s. Before it resumes the
+off-tank leads to the main tank's stand (r10), which in iccn8 kept it
+chasing a point ahead of the main tank while both walked round.
 
 **Fix** (decision 176, Marrowgar only): from 2 s before Bone Slice resumes,
 with him within 8 yd of his spot, the off-tank stands beside the main tank's
