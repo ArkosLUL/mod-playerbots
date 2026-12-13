@@ -80,10 +80,10 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   crosses blasts and goo only with no leg clear of them. It walks forced, taking over its own dodge, cuts
   a cast to move, and uses Nitro Boosts once the walk is accepted. The class node `ice block` is blocked
   for it: Ice Block roots it, and the cloud's touch sets off Expunged Gas through the immunity. While
-  Regurgitated Ooze covers its chase, or the driver's spit at its cloud is in flight, it instead stands
-  (`hold`, free to cast) while the gap stays 16+ yd through 1 s or its cast plus 0.5 s, else takes, of 18
-  headings, the 10 yd leg keeping that gap that ends nearest its second-nearest healer (in 2 yd steps past
-  heal distance less 8), then most away (`reach`).
+  Regurgitated Ooze covers its chase, or the driver's spit at its cloud is in flight (from its cast,
+  whoever drives), it instead stands (`hold`, free to cast) while the gap stays 16+ yd through 1 s or its
+  cast plus 0.5 s, else takes, of 18 headings, the 10 yd leg keeping that gap that ends nearest its
+  second-nearest healer (in 2 yd steps past heal distance less 8), then most away (`reach`).
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point, ignoring every
   hazard, as soon as the adhesive lands; 6 yd off it on the
@@ -318,7 +318,6 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   off; on `ab30657c7` all its off-meal damage while drawing came from that twin. One of the pair can lie
   40 yd out, past the 36 yd disk the clear-spot search keeps to (unprobed beyond), so it falls back to
   that puddle's centre; the draw re-picks the bigger twin each refresh, so it drives between them.
-- A human driver's spit counts for the slowed kite only once it lands.
 - The driver eats and draws at full energy, each eat costing it Slime Puddle health.
 - A pickup exit throws the abomination's energy away (a new one starts at 0; a spit costs 45, 12 eats).
   The full ride keeps the raid hit up through all of P1-P2.

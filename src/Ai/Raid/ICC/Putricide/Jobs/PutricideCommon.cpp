@@ -6,6 +6,7 @@
 
 #include "PutricideCommon.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,7 @@
 #include "RaidObs.h"
 #include "RaidResistAura.h"
 #include "Spell.h"
+#include "SpellInfo.h"
 
 namespace IccPutricide
 {
@@ -33,6 +35,8 @@ namespace
 constexpr float LIVE_RANGE = 80.0f;
 constexpr float PLAYER_REACH = 1.5f;
 constexpr float MELEE_LEAD = 4.0f / 3.0f;
+constexpr float SPIT_MIN_DIST = 5.0f;
+constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
 }
 
 uint8 PhaseOf(Unit* boss) { return boss->HealthAbovePct(80) ? 1 : (boss->HealthAbovePct(35) ? 2 : 3); }
@@ -77,6 +81,15 @@ bool WakeFromCast(Player* member, int32 dueMs)
 
     memberAI->RequestSpellInterrupt();
     return true;
+}
+
+uint32 PpSpitFlightMs(Unit* abo, Unit* target, SpellInfo const* spit)
+{
+    if (!spit || spit->Speed <= 0.0f || !target)
+        return 0;
+
+    float const dist = std::max(SPIT_MIN_DIST, abo->GetExactDist(target));
+    return static_cast<uint32>(dist / spit->Speed * IN_MILLISECONDS) + SPIT_LANDING_SLACK_MS;
 }
 
 uint8 IccPutricidePhase(Player* bot, Unit* boss)

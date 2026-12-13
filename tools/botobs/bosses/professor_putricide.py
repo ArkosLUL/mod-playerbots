@@ -597,8 +597,6 @@ def kite_turns(walks: list[dict], rows, kiter: int, start: int, stop: int) -> in
 
 
 def heal_reach(stamps: list[dict], healers: list[int], kiter: int, start: int, stop: int) -> float | None:
-    """The share of the chase's snapshots, `stamps` sorted by time, with the kiter alive and KITER_HEALERS living
-    healers (fewer if fewer live) within heal distance of it."""
     near = total = 0
     for rec in stamps[bisect.bisect_left(stamps, start, key=lambda stamp: stamp["t"]):]:
         if rec["t"] > stop:

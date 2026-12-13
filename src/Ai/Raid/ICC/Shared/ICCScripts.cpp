@@ -190,6 +190,7 @@ public:
 
 void AddSC_IccBloodQueenBotScripts();
 void AddSC_IccFestergutBotScripts();
+void AddSC_IccPutricideBotScripts();
 
 void AddSC_IcecrownBotScripts()
 {
@@ -218,4 +219,5 @@ void AddSC_IcecrownBotScripts()
     new IccBloodPrinceTrashScript();
     AddSC_IccBloodQueenBotScripts();
     AddSC_IccFestergutBotScripts();
+    AddSC_IccPutricideBotScripts();
 }

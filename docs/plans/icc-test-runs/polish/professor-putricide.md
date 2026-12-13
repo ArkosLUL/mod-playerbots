@@ -243,7 +243,8 @@ every cloud, and `WakeDuties` (`PutricideTick.cpp:227`) cuts every kiter's
 cast, a healer kiter's too.
 
 Fix: while Regurgitated Ooze covers the chase, or the driver's spit at the
-cloud is in flight (`CommitPpSpit` at the cast, kept to its landing),
+cloud is in flight (`NotePpSpit` from an `AllSpellScript` cast hook, any
+driver, kept to its landing),
 `SlowedKite` (`PutricideKite.cpp:212`) stands (`hold`: the kite action
 yields, so the bot casts) while the gap stays 16+ yd for 1 s or its cast
 plus 0.5 s; else it takes, of 18 headings, the 10 yd leg keeping that gap
@@ -259,7 +260,8 @@ stepping 7 spots on (Open failures 5); first puddles at a wall, green
 side, table side; the heroic gate at its cap; 25N catches in P3 and after
 the abomination died (no spit left).
 
-**Shared code:** none. Reader: `pp.kite` branches `hold` and `reach`;
+**Shared code:** `ICCScripts.cpp` registers the spit hook (review);
+it filters on the abomination's entry. Reader: `pp.kite` branches `hold` and `reach`;
 `--chases` marks each chase's share with 2 healers in heal reach and
 prints the slowed chases' median, overall and where the kiter died;
 tested. On `eb505e4c1` 25N 47% (died 39%, others 59%), 25H 53% (died 53%,

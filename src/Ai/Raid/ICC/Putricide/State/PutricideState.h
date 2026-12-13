@@ -154,7 +154,7 @@ struct PpState
 
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
 void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
-void CommitPpSpit(PlayerbotAI* botAI, ObjectGuid cloud, uint32 landsMs);
+void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);
 bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);

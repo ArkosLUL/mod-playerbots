@@ -60,10 +60,10 @@ void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
         st->kiteDir[bot->GetGUID()] = Position(dx / length, dy / length, 0.0f);
 }
 
-void CommitPpSpit(PlayerbotAI* botAI, ObjectGuid cloud, uint32 landsMs)
+void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit)
 {
-    if (PpState* st = LiveFind(botAI))
-        st->spitLandsMs[cloud] = landsMs;
+    if (PpState* st = ppStates.Find(abo->GetInstanceId()))
+        st->spitLandsMs[cloud->GetGUID()] = getMSTime() + PpSpitFlightMs(abo, cloud, spit);
 }
 
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds)
