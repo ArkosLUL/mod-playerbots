@@ -62,7 +62,6 @@ constexpr uint32 SCATTER_TAIL_MS = 500;
 constexpr uint32 BPC_PRISON_REST_STACKS = 6;
 
 constexpr float WALK_IN_SLACK = 1.5f;
-constexpr float WALK_IN_FLOOR = 2.0f;
 constexpr float WALK_IN_RISE = 2.5f;
 
 constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
@@ -263,7 +262,7 @@ bool KelesethWalkIn(BpcState const& st, Player* bot, Stand& stand, Position& spo
         return false;
     }
 
-    float const reach = std::max(bot->GetMeleeRange(keleseth) - WALK_IN_SLACK, WALK_IN_FLOOR);
+    float const reach = bot->GetMeleeRange(keleseth) - WALK_IN_SLACK;
     float const angle = keleseth->GetAngle(bot);
     float const x = keleseth->GetPositionX() + reach * std::cos(angle);
     float const y = keleseth->GetPositionY() + reach * std::sin(angle);

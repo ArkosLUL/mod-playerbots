@@ -876,6 +876,12 @@ def standin_pull() -> list[dict]:
         note(27000, SHIV, "bpc.walkin", "none"),
         note(28000, SHIV, "bpc.walkin", "walk"),
         note(29000, SHIV, "bpc.walkin", "none"),
+        note(31000, SHIV, "bpc.walkin", "wait"),
+        note(32000, SHIV, "bpc.walkin", "walk"),
+        note(33000, SHIV, "bpc.walkin", "in"),
+        note(34000, SHIV, "bpc.walkin", "none"),
+        note(35000, SHIV, "bpc.walkin", "wait"),
+        note(36000, SHIV, "bpc.walkin", "none"),
         lance(25000, SHIV, 90000),
         lance(26000, VOLLEY, 90000),
         {"t": 1, "e": "spell", "sp": 10278, "n": "Hand of Protection"},
@@ -892,7 +898,7 @@ class StandIns(unittest.TestCase):
         self.assertEqual([(row["guid"], row["cls"], row["start"], row["held"], row["stacks"], row["died"], row["by"],
                            row["walks"], row["reached"]) for row in rows],
                          [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811", 0, 0),
-                          (SHIV, "death knight", 20000, 100000, [0], None, None, 2, 1)])
+                          (SHIV, "death knight", 20000, 100000, [0], None, None, 3, 2)])
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_standins, load(standin_pull())), (
@@ -902,7 +908,7 @@ class StandIns(unittest.TestCase):
             "\n  held him\n"
             "\n"
             "    Arcane  warlock  0:01.000  19.0 s  lances 2 at 2, 1  died 0:19.800 Empowered Shadow Lance 72811\n"
-            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  walked in 1 of 2  Hand of Protection 0:30.000\n"
+            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  walked in 2 of 3  Hand of Protection 0:30.000\n"
             "  2 stand-ins: death knight 1, warlock 1; died holding him 1\n"))
 
     def test_tanks_only(self):

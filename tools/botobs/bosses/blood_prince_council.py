@@ -1501,10 +1501,16 @@ def standin_rows(trace: Trace) -> list[dict]:
             row["died"], row["by"] = death["t"], death_mechanic(trace, death)
     walks = holder_spans(trace, WALK_IN, icc.pull_end(trace))
     for guid, row in rows.items():
-        values = [value for value, _, _ in walks.get(guid, [])]
-        previous = [None] + values[:-1]
-        row["walks"] = sum(value == "walk" and before != "wait" for value, before in zip(values, previous))
-        row["reached"] = sum(value == "in" and before in ("walk", "wait") for value, before in zip(values, previous))
+        row["walks"] = row["reached"] = 0
+        walked = False
+        for value, _, _ in walks.get(guid, []):
+            if value == "walk":
+                walked = True
+            elif value != "wait":
+                row["walks"] += walked
+                row["reached"] += walked and value == "in"
+                walked = False
+        row["walks"] += walked
     return sorted(rows.values(), key=lambda row: (row["start"], trace.name(row["guid"])))
 
 
