@@ -131,9 +131,11 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     Position prefer = from;
     LdwTankJob const job = LdwJobOf(bot, boss, BotTanks(bot));
     if (job == LdwTankJob::Low || job == LdwTankJob::High)
-        prefer = LDW_CORNER_STANDS[job == LdwTankJob::High ? 1 : 0];
+        prefer = LDW_KITE_ANCHORS[job == LdwTankJob::High ? 1 : 0];
     else if (job == LdwTankJob::Spare)
-        prefer = LDW_FROST_TRAP_SPOT;
+        prefer = from.GetExactDist2d(LDW_KITE_ANCHORS[0]) <= from.GetExactDist2d(LDW_KITE_ANCHORS[1])
+                     ? LDW_KITE_ANCHORS[0]
+                     : LDW_KITE_ANCHORS[1];
 
     Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(
         bot, circles, LDW_KITE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f, &prefer, accept);

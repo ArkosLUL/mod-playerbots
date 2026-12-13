@@ -18,7 +18,9 @@
 #include "DeathwhisperHealers.h"
 #include "DeathwhisperInterrupts.h"
 #include "DeathwhisperPurge.h"
+#include "DeathwhisperSalvation.h"
 #include "DeathwhisperStateWrite.h"
+#include "DeathwhisperStuns.h"
 #include "DeathwhisperTanks.h"
 #include "DynamicObject.h"
 #include "GridNotifiers.h"
@@ -118,16 +120,17 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
         state.volleyMs = now;
     state.volleyUp = volleyUp;
 
-    bool const addUp = AnyAddUp(state, bot);
+    Player* pickup = barrier ? LdwPickupCandidate(bot, boss, state) : nullptr;
+    bool const pending = AnyAddUp(state, bot) || (pickup && pickup->GetExactDist2d(boss) > LDW_PICKUP_REACH);
     bool hold = false;
-    if (barrier && addUp && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT)
+    if (barrier && pending && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT)
     {
         if (!state.pushSince)
             state.pushSince = now;
 
-        hold = getMSTimeDiff(state.pushSince, now) < LDW_PUSH_HOLD_MAX_MS;
+        hold = getMSTimeDiff(state.pushSince, now) < (IsHeroic(bot) ? LDW_WAVE_MS_HEROIC : LDW_WAVE_MS_NORMAL);
     }
-    else if (!addUp)
+    else if (!pending)
         state.pushSince = 0;
 
     state.push = hold;
@@ -225,12 +228,15 @@ void LdwTick(PlayerbotAI* botAI)
     Scan(state, bot, boss);
     LdwBreakShadeCasts(bot, state);
     LdwUpdatePickup(bot, boss, state);
+    LdwUpdateFanaticShare(bot, boss, state);
     LdwUpdateCleaveStand(botAI, state);
     LdwUpdateHealerStand(botAI, state);
     LdwUpdateMisdirect(botAI, boss, state);
     LdwUpdateKickPlan(botAI, state);
     LdwUpdateBoltKicks(botAI, boss, state);
     LdwUpdatePurges(botAI, state);
+    LdwUpdateStuns(botAI, state);
+    LdwUpdateSalvations(botAI, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }

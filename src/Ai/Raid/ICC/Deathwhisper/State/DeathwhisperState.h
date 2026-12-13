@@ -48,6 +48,19 @@ struct LdwState
     ObjectGuid mdAdd;
     uint32 mdSince = 0;
     uint32 mdUpdatedMs = 0;
+    RaidObs::ObsGuidMap<ObjectGuid> mdSide{"ldw.mdside"};
+    std::unordered_map<ObjectGuid, ObjectGuid> mdSideAdd;
+    std::unordered_map<ObjectGuid, uint32> mdSideSince;
+
+    RaidObs::ObsGuidMap<ObjectGuid> fanaticTank{"ldw.share"};
+
+    RaidObs::ObsGuidMap<ObjectGuid> stunDuty{"ldw.stun"};
+    std::unordered_map<ObjectGuid, uint32> stunSince;
+    uint32 stunUpdatedMs = 0;
+
+    RaidObs::ObsGuidMap<ObjectGuid> salvationDuty{"ldw.salv"};
+    std::unordered_map<ObjectGuid, uint32> salvationSince;
+    uint32 salvationUpdatedMs = 0;
 
     RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
 

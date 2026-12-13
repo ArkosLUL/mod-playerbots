@@ -59,7 +59,7 @@ inline Position const ICC_LDW_HOME(-634.69f, 2211.39f, 51.98f);
 constexpr float LDW_ROOM_RADIUS = 70.0f;
 
 inline Position const LDW_DOOR_STANDS[2] = {{-598.0f, 2179.0f, 50.12f}, {-598.0f, 2243.26f, 49.905f}};
-inline Position const LDW_CORNER_STANDS[2] = {{-626.0f, 2194.0f, 51.26f}, {-626.0f, 2228.8f, 51.0f}};
+inline Position const LDW_KITE_ANCHORS[2] = {{-626.0f, 2194.0f, 51.26f}, {-626.0f, 2228.8f, 51.0f}};
 inline Position const LDW_PLATFORM_STAND(-641.5f, 2211.4f, 51.55f);
 constexpr float LDW_PLATFORM_HUNTER_X = -650.0f;
 inline Position const LDW_FROST_TRAP_SPOT(-626.0f, 2211.4f, 51.79f);
@@ -76,7 +76,9 @@ constexpr float LDW_CENTER_ARRIVED = 5.0f;
 constexpr uint32 LDW_WAVE_GAP_MS = 3000;
 
 constexpr float LDW_PUSH_MANA_PCT = 5.0f;
-constexpr uint32 LDW_PUSH_HOLD_MAX_MS = 25000;
+constexpr uint32 LDW_WAVE_MS_NORMAL = 60000;
+constexpr uint32 LDW_WAVE_MS_HEROIC = 45000;
+constexpr float LDW_PICKUP_REACH = 10.0f;
 
 constexpr uint32 LDW_DOMINATE_FIRST_MS = 30000;
 constexpr uint32 LDW_DOMINATE_MIN_MS = 40000;
@@ -93,8 +95,11 @@ constexpr float LDW_TAUNT_RANGE = 30.0f;
 
 constexpr uint32 LDW_FROSTBOLT_LAST_MS = 1100;
 constexpr float LDW_LOW_HEALTH_PCT = 35.0f;
+constexpr float LDW_FANATIC_HEALTH_PCT = 60.0f;
 
 constexpr float LDW_THREAT_CAP = 0.9f;
+constexpr float LDW_AREA_CAP_MELEE = 1.0f;
+constexpr float LDW_AREA_CAP_RANGED = 1.2f;
 constexpr float LDW_THREAT_RELEASE = 0.8f;
 constexpr float LDW_TANK_RISK = 0.95f;
 constexpr float LDW_TANK_RISK_MARGIN = 0.1f;
@@ -138,6 +143,8 @@ std::vector<Player*> MembersOnMap(Player* bot);
 Unit* CurrentTarget(PlayerbotAI* botAI);
 std::vector<Player*> BotTanks(Player* bot);
 bool HeldByTank(Unit* add);
+bool LdwHitsHard(Unit* add);
+Player* LdwFanaticTank(Unit* add);
 LdwTankJob LdwJobOf(Player* tank, Unit* boss, std::vector<Player*> const& tanks);
 bool LdwTankKeeps(Unit* add, Unit* boss, std::vector<Player*> const& tanks);
 using IcecrownHelpers::CanPayFor;

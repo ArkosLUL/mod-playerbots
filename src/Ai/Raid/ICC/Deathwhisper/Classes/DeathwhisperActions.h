@@ -220,4 +220,40 @@ public:
         : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
 };
 
+class IccLadyDeathwhisperCapSwapAction : public RaidDirectAttackAction
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper cap swap";
+
+    IccLadyDeathwhisperCapSwapAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperStunAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper stun";
+
+    IccLadyDeathwhisperStunAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperSalvationAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper salvation";
+
+    IccLadyDeathwhisperSalvationAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperHealFirstAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper heal first";
+
+    IccLadyDeathwhisperHealFirstAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 #endif

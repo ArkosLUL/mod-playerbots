@@ -16,10 +16,19 @@ namespace IccDeathwhisper
 {
 namespace
 {
-bool HitsHard(Unit* add)
+bool AreaCappedOn(Player* bot, Unit* add)
 {
-    uint32 const entry = add->GetEntry();
-    return entry == NPC_LDW_CULT_FANATIC || entry == NPC_LDW_DEFORMED_FANATIC;
+    if (!LdwHitsHard(add) || !HeldByTank(add))
+        return false;
+
+    Unit* holder = add->GetVictim();
+    if (holder == bot)
+        return false;
+
+    float const held = add->GetThreatMgr().GetThreat(holder);
+    float const own = add->GetThreatMgr().GetThreat(bot);
+    float const cap = add->IsWithinMeleeRange(bot) ? LDW_AREA_CAP_MELEE : LDW_AREA_CAP_RANGED;
+    return held > 0.0f && own > 0.0f && own >= cap * held;
 }
 }
 
@@ -65,7 +74,7 @@ bool LdwDominateDue(PlayerbotAI* botAI)
 
 bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt)
 {
-    if (!HitsHard(add) || !HeldByTank(add))
+    if (!LdwHitsHard(add) || !HeldByTank(add))
         return false;
 
     Unit* holder = add->GetVictim();
@@ -92,7 +101,7 @@ bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)
 
         bool const inReach = bot->GetExactDist2d(add) <= LDW_BRAKE_AREA_REACH ||
                              (target && target->GetExactDist2d(add) <= LDW_BRAKE_AREA_REACH);
-        if (inReach && LdwCappedOnAdd(bot, add, true))
+        if (inReach && AreaCappedOn(bot, add))
             return true;
     }
 
@@ -101,7 +110,7 @@ bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)
 
 float LdwPullShare(Unit* add, Player* tank)
 {
-    if (!HitsHard(add))
+    if (!LdwHitsHard(add))
         return 0.0f;
 
     ThreatManager& threat = add->GetThreatMgr();

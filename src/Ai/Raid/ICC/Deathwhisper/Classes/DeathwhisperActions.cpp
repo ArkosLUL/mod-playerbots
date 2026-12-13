@@ -17,7 +17,10 @@
 #include "DeathwhisperKite.h"
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperPurge.h"
+#include "DeathwhisperSalvation.h"
+#include "DeathwhisperStuns.h"
 #include "EncounterHelpers.h"
+#include "RaidCombatHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
@@ -344,6 +347,40 @@ bool IccLadyDeathwhisperPickupNitroAction::Execute(Event /*event*/)
 
     RaidObs::Note(bot, "ldw.nitro", "pickup " + std::to_string(static_cast<int32>(bot->GetExactDist2d(boss))));
     return true;
+}
+
+bool IccLadyDeathwhisperCapSwapAction::Execute(Event /*event*/)
+{
+    if (!LdwSwingCapped(botAI))
+        return false;
+
+    Unit* swing = bot->GetVictim();
+    bot->AttackStop();
+    Unit* pick = LdwTarget(botAI);
+    if (pick && pick != swing)
+        Attack(pick);
+
+    RaidObs::Note(bot, "ldw.capswap", pick && pick != swing ? "swap" : "stop");
+    return true;
+}
+
+bool IccLadyDeathwhisperStunAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Creature* add = LdwStunDuty(botAI, spell);
+    return add && spell && botAI->CastSpell(spell, add);
+}
+
+bool IccLadyDeathwhisperSalvationAction::Execute(Event /*event*/)
+{
+    Player* target = LdwSalvationDuty(botAI);
+    return target && botAI->CastSpell("hand of salvation", target);
+}
+
+bool IccLadyDeathwhisperHealFirstAction::Execute(Event /*event*/)
+{
+    Player* target = LdwHealFirst(botAI);
+    return target && CastRaidThroughputHeal(botAI, target);
 }
 
 bool IccLadyDeathwhisperTauntAction::Execute(Event /*event*/)

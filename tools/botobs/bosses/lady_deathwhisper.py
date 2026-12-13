@@ -11,6 +11,7 @@
     lady_deathwhisper.py <file> --dodges     ldw.dodge: who walked out of which hazard
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
+    lady_deathwhisper.py <file> --control    Cult Fanatics stunned on their tank, side Misdirections, Salvations
     lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
     lady_deathwhisper.py <file> --kite       each ldw.kite span, the Deformed's melee on its tank, charges while kiting
@@ -39,7 +40,8 @@ What the generic views miss here:
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
   the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
   fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
-  tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark, `spot` a melee
+  tank going to take her, `loose`, `threat` and `held` a tank's add, `entrance` and `misdirect` the add a
+  hunter Misdirects onto a tank, `skull` a player's mark, `spot` a melee
   spot interrupter's adherent and `risen` the Reanimated Adherent it took instead (heroic, its own adherent
   casting nothing). Melee never take a Deformed Fanatic or one casting Dark Transformation (through
   `347e9b710` only while a tank held it).
@@ -61,6 +63,14 @@ What the generic views miss here:
   at 90% of the top tank's threat.
 - **`ldw.addcap` is `1` while the resolver skipped a fanatic** a tank holds because the bot sat at 90% of
   that tank's threat on it (80% to come back).
+- **`--control` reads the fanatic jobs from their duty probes and casts**, over the whole pull: a Cult
+  Fanatic counts as held while a tank is its victim and stunned while a stun aura on it runs (its removal
+  row, else its duration). `ldw.stun` names the Cult Fanatic a melee bot or tank is to stun, `ldw.mdside`
+  the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a paladin is to
+  Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s after (the
+  duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
+  `swap` onto another pick, `stop` with none. `ldw.share` names the tank owning a loose fanatic, keyed by
+  the add, so the first value per add is the spare's or side tank's share.
 - **`--adds` reads the add rows' victim column**, so it needs no probe; it lists the first 5 waves and 3 entrance
   adds (`--shades` the first 4 blasts). A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
@@ -78,7 +88,7 @@ What the generic views miss here:
   their cap with DoTs, splash or a spell in flight. Losses and deaths stop at the first tank death, where
   the cascade begins. That tank's last 10 s list the damage in its death record's rewind by add kind and
   spell and the healing that landed (amount less overheal); `held until` is each tank's average live
-  fanatics and adherents on it up to then, with its first `ldw.door` stand.
+  fanatics and adherents on it up to then, with its first phase 1 `ldw.role` (else its first `ldw.door` stand).
 - **`--shades` names a blast's victim from the shade's own victim column**, the last row before the blast.
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim was in a cast-time spell once
   the shade appeared, begun before or after, and still in it under 1.5 s before the blast; the hold vetoes
@@ -124,8 +134,8 @@ What the generic views miss here:
   `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
   Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
   A Vampiric Might owes a purge only if its add lived past the 3 s window: the buff dies with the add.
-  The corner line reads each phase 1 `ldw.door` stand's tank (`low`, `high`, the spare's `front` at the
-  Frost Trap spot), the Nitro line matches each speed aura to an
+  The stand line reads each phase 1 `ldw.door` stand's tank (`front` at the Frost Trap spot; on older traces
+  the side tanks' `low` and `high` platform corners), the Nitro line matches each speed aura to an
   `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
   tank after the break, timed from the snapshot before the one showing it (the turn falls between them, and
   the tank's own tick sees it first), and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any
@@ -247,8 +257,9 @@ AURA_MASTERY = "Aura Mastery"
 VOLLEY = {72905, 72906, 72907, 72908}
 MASTERY_LEAD_MS = 3000
 MASTERY_LATE_MS = 1000
-CORNER_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8), "front": (-626.0, 2211.4)}
-CORNER_PASS_YARDS = 6.0
+PHASE_ONE_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8), "front": (-626.0, 2211.4)}
+PHASE_ONE_ROLES = ("low", "high", "spare")
+STAND_PASS_YARDS = 6.0
 PLATFORM_FRONT_X = -625.0
 PLATFORM_SIDES_Y = (2198.0, 2225.0)
 PLATFORM_FROM_MS = 15000
@@ -280,6 +291,17 @@ SPOT = "ldw.spot"
 ROTA = "ldw.rota"
 BOLT_KICK_PASS = 0.8
 FROSTBOLT_KICK_PASS = 0.9
+STUN = "ldw.stun"
+SIDE_MISDIRECT = "ldw.mdside"
+SALVATION = "ldw.salv"
+CAP_SWAP = "ldw.capswap"
+SHARE = "ldw.share"
+CULT_FANATIC = 37890
+STUNS = {853: "Hammer of Justice", 5588: "Hammer of Justice", 5589: "Hammer of Justice", 10308: "Hammer of Justice",
+         12809: "Concussion Blow", 408: "Kidney Shot", 8643: "Kidney Shot", 5211: "Bash", 6798: "Bash", 8983: "Bash",
+         22570: "Maim", 49802: "Maim"}
+HAND_OF_SALVATION = 1038
+DUTY_GRACE_MS = 1000
 
 
 def pull_end(trace: Trace) -> int:
@@ -577,9 +599,11 @@ def stale_stand_walks(trace: Trace) -> tuple[list[int], int]:
 
 def door_sides(trace: Trace) -> dict[int, str]:
     sides: dict[int, str] = {}
-    for rec in trace.of("note"):
-        if rec.get("k") == DOOR and rec.get("txt") in CORNER_STANDS:
-            sides.setdefault(rec.get("g"), rec["txt"])
+    notes = sorted(trace.of("note"), key=lambda rec: rec["t"])
+    for key, known in ((ROLE, PHASE_ONE_ROLES), (DOOR, PHASE_ONE_STANDS)):
+        for rec in notes:
+            if rec.get("k") == key and rec.get("txt") in known:
+                sides.setdefault(rec.get("g"), rec["txt"])
     return sides
 
 
@@ -1127,6 +1151,89 @@ def show_brake(trace: Trace) -> None:
         print(f"  {key}, {what}:")
         for guid, (times, held) in sorted(rows.items(), key=lambda item: trace.name(item[0])):
             print(f"    {trace.name(guid):<14}{times:>3} hold(s)  {clock(held):>9} held in all")
+
+
+def stun_spans(trace: Trace, adds: set[int], stop: int) -> dict[int, list[tuple[int, int]]]:
+    auras = sorted(trace.of("aura"), key=lambda rec: rec["t"])
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in auras:
+        if rec.get("d") not in adds or rec.get("sp") not in STUNS or rec.get("r"):
+            continue
+        lasts = rec["t"] + rec["dur"] if rec.get("dur", 0) > 0 else stop
+        gone = next((end["t"] for end in auras if end.get("d") == rec["d"] and end.get("sp") == rec["sp"]
+                     and end.get("r") and end["t"] > rec["t"]), lasts)
+        spans[rec["d"]].append((rec["t"], min(gone, lasts, stop)))
+    return spans
+
+
+def duty_casts(spans: dict[int, list[tuple[str, int, int]]], casts: list[dict]) -> tuple[int, int]:
+    duties = [(guid, value, start, stop) for guid, rows in spans.items() for value, start, stop in rows if value != "0"]
+    done = sum(1 for guid, value, start, stop in duties
+               if any(rec.get("s") == guid and str(rec.get("tgt")) == value
+                      and start <= rec["t"] <= stop + DUTY_GRACE_MS for rec in casts))
+    return len(duties), done
+
+
+def fanatic_control(trace: Trace) -> dict:
+    end = pull_end(trace)
+    roster = roster_guids(trace)
+    cult = guids_of_entry(trace, CULT_FANATIC)
+    stunned = stun_spans(trace, cult, end)
+    held = covered = 0
+    last = None
+    for rec in sorted(trace.of("snap"), key=lambda rec: rec["t"]):
+        if rec["t"] < 0:
+            continue
+        gap = rec["t"] - last if last is not None else 0
+        last = rec["t"]
+        for guid, row in snap_rows(rec).items():
+            if guid in cult and row[5] > 0 and trace.role(row[7]) == "tank":
+                held += gap
+                covered += gap if any(start <= rec["t"] < stop for start, stop in stunned.get(guid, [])) else 0
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in roster]
+    stuns = [rec for rec in casts if rec.get("sp") in STUNS and rec.get("tgt") in cult]
+    misdirects = [rec for rec in casts if rec.get("sp") == MISDIRECTION]
+    hands = [rec for rec in casts if rec.get("sp") == HAND_OF_SALVATION]
+    caps = holder_spans(trace, ADD_CAP, end)
+    capped = sum(1 for rec in hands
+                 if any(value == "1" and start <= rec["t"] and stop >= rec["t"] - CAP_LOOKBACK_MS
+                        for value, start, stop in caps.get(rec.get("tgt"), [])))
+    owners: dict[int, int] = {}
+    for rec in sorted(trace.of("note"), key=lambda rec: rec["t"]):
+        if rec.get("k") == SHARE and str(rec.get("txt", "0")) != "0":
+            owners.setdefault(rec.get("g"), int(rec["txt"]))
+    return {"held": held, "stunned": covered,
+            "stuns": collections.Counter(STUNS[rec["sp"]] for rec in stuns),
+            "stun": duty_casts(holder_spans(trace, STUN, end), stuns),
+            "side": duty_casts(holder_spans(trace, SIDE_MISDIRECT, end), misdirects),
+            "misdirects": len(misdirects),
+            "salv": duty_casts(holder_spans(trace, SALVATION, end), hands),
+            "hands": (len(hands), capped),
+            "swaps": collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == CAP_SWAP),
+            "shares": collections.Counter(owners.values())}
+
+
+def show_control(trace: Trace) -> None:
+    print("FANATIC CONTROL")
+    if not mine(trace):
+        return
+    report = fanatic_control(trace)
+    held = report["held"]
+    stuns = ", ".join(f"{name} {count}" for name, count in sorted(report["stuns"].items()))
+    stunned = f", stunned {report['stunned'] / held:.0%} of it" if held else ""
+    print(f"  Cult Fanatics on a tank {held / 1000:.0f} s{stunned}; stuns on them: {stuns or 'none'}")
+    for key, what, field in ((STUN, "stun", "stun"), (SIDE_MISDIRECT, "side Misdirection", "side"),
+                             (SALVATION, "Hand of Salvation", "salv")):
+        duties, done = report[field]
+        print(f"  {key}: {duties} {what} dut(ies), {done} cast by the holder on its unit")
+    hands, capped = report["hands"]
+    print(f"  Misdirections cast {report['misdirects']}; Hands of Salvation {hands}, {capped} on a dealer whose"
+          f" {ADD_CAP} read 1 in the {CAP_LOOKBACK_MS // 1000} s before")
+    swaps = ", ".join(f"{value} {count}" for value, count in sorted(report["swaps"].items()))
+    print(f"  {CAP_SWAP}: {swaps or 'never written'}")
+    shares = ", ".join(f"{trace.name(tank)} {count}"
+                       for tank, count in sorted(report["shares"].items(), key=lambda item: trace.name(item[0])))
+    print(f"  {SHARE}, loose fanatics first owned per tank: {shares or 'never written'}")
 
 
 def show_adds(trace: Trace) -> None:
@@ -1863,7 +1970,7 @@ def phase_one_end(trace: Trace) -> int:
     return broke if broke is not None else pull_end(trace)
 
 
-def guide_corners(trace: Trace) -> tuple[str, str]:
+def guide_stands(trace: Trace) -> tuple[str, str]:
     stop = phase_one_end(trace)
     sides = holder_spans(trace, DOOR, pull_end(trace))
     yards = []
@@ -1873,13 +1980,13 @@ def guide_corners(trace: Trace) -> tuple[str, str]:
         rows = snap_rows(rec)
         for guid, spans in sides.items():
             side = role_at(spans, rec["t"])
-            if side in CORNER_STANDS and guid in rows and rows[guid][5] > 0:
-                corner = CORNER_STANDS[side]
-                yards.append(math.hypot(rows[guid][1] - corner[0], rows[guid][2] - corner[1]))
+            if side in PHASE_ONE_STANDS and guid in rows and rows[guid][5] > 0:
+                stand = PHASE_ONE_STANDS[side]
+                yards.append(math.hypot(rows[guid][1] - stand[0], rows[guid][2] - stand[1]))
     if not yards:
-        return "n/a", "no corner stand"
+        return "n/a", "no phase 1 stand"
     middle = statistics.median(yards)
-    return verdict(middle <= CORNER_PASS_YARDS), f"median {middle:.0f} yd over {len(yards)} snapshots"
+    return verdict(middle <= STAND_PASS_YARDS), f"median {middle:.0f} yd over {len(yards)} snapshots"
 
 
 def on_platform_at(x: float, y: float) -> bool:
@@ -2071,12 +2178,12 @@ GUIDE = (
     ("Frost Resistance Aura", f"up {FROST_AURA_PASS:.0%} of phase 2", guide_frost_aura),
     ("Aura Mastery on volleys",
      f"each cast {MASTERY_LEAD_MS // 1000} s before to {MASTERY_LATE_MS // 1000} s after one", guide_mastery),
-    ("tanks at platform corners",
-     f"phase 1: side tanks and the spare's front stand median within {CORNER_PASS_YARDS:.0f} yd", guide_corners),
+    ("tanks at their phase 1 stand",
+     f"phase 1: each tank on its {DOOR} stand median within {STAND_PASS_YARDS:.0f} yd", guide_stands),
     ("raid on her platform",
      f"phase 1 from {PLATFORM_FROM_MS // 1000} s: {PLATFORM_PASS:.0%} of ranged and healers between the pillars,"
      " behind them", guide_platform),
-    ("Frost Trap between corners", f"phase 1: down {TRAP_PASS:.0%} of it", guide_frost_trap),
+    ("Frost Trap at the add stand", f"phase 1: down {TRAP_PASS:.0%} of it", guide_frost_trap),
     ("Deformed Fanatic kited", "kills nobody", guide_deformed),
     ("shades outrun", f"blasts from at most {SHADE_PASS:.0%} of shades", guide_shades),
     ("Nitro on deciding walks", "every use a shade escape or her pickup", guide_nitro),
@@ -2113,6 +2220,8 @@ SECTIONS = (
     ("dodges", "ldw.dodge: who walked out of which hazard", show_dodges),
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
+    ("control", "Cult Fanatics stunned on their tank, side Misdirections, Hands of Salvation, cap swaps, shares",
+     show_control),
     ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),
     ("shades", "each Vengeful Blast, its toll, and the cast that pinned the shade's victim", show_shades),
     ("kite", "each ldw.kite span, the Deformed Fanatic's melee on its tank, and charges while kiting", show_kite),

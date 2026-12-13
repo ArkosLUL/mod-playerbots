@@ -14,8 +14,9 @@ Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each 
 the adds on every tank when it spawned; a ninth the stand walks kept past the stand's end and the
 `ldw.release` notes; a tenth, 25H with a third tank, every `--guide` line; an eleventh the setup, kite,
 shade, Nitro, takeover, Divine Sacrifice and kick rotation lines, and the `--kite` swings and charges back
-in; the shared v14 fixture shows every section
-reads empty on a trace that is not hers.
+in; a twelfth the Cult Fanatics' stunned share, the stun, side Misdirection and Salvation duties, the cap
+swaps and the fanatic shares; the shared v14 fixture shows every section reads empty on a trace that is not
+hers.
 """
 from __future__ import annotations
 
@@ -541,6 +542,12 @@ class TankLoad(unittest.TestCase):
     def test_load_weights_live_adds_on_each_tank_up_to_the_first_tank_death(self):
         self.assertEqual(ldw.tank_load(self.trace), [(BULWARK, "low", 3000, 2000, 0), (AEGIS, "high", 3000, 0, 5000)])
 
+    def test_load_names_each_tank_by_its_phase_one_role_over_its_stand(self):
+        extra = [note(90, BULWARK, ldw.ROLE, "spare"), note(95, BULWARK, ldw.DOOR, "front"),
+                 note(95, AEGIS, ldw.DOOR, "front")]
+        sides = [row[1] for row in ldw.tank_load(load(tank_pull() + extra))]
+        self.assertEqual(sides, ["spare", "front"])
+
     def test_last_blows_sum_the_rewind_and_the_landed_healing_of_its_last_ten_seconds(self):
         self.assertEqual(ldw.last_blows(self.trace),
                          (AEGIS, 49000, [("adherent spell 72489", 35000), ("adherent melee", 8000),
@@ -630,7 +637,7 @@ def stale_pull() -> list[dict]:
     def move(when: int, guid: int, mover: str, x: float, y: float) -> dict:
         return {"t": when, "e": "move", "g": guid, "by": mover, "ok": 1, "x": x, "y": y, "tgt": 0}
 
-    high, low = ldw.CORNER_STANDS["high"], ldw.CORNER_STANDS["low"]
+    high, low = ldw.PHASE_ONE_STANDS["high"], ldw.PHASE_ONE_STANDS["low"]
     return pull()[:-1] + [
         note(10000, BULWARK, ldw.DOOR, "high"),
         move(10000, BULWARK, ldw.DOOR_WALK, *high),
@@ -882,13 +889,13 @@ class Setup(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull()))}
 
-    def test_corners_read_each_side_tank_in_phase_one(self):
-        self.assertEqual(self.rows["tanks at platform corners"], ("pass", "median 2 yd over 4 snapshots"))
+    def test_stands_read_each_side_tank_at_its_old_corner(self):
+        self.assertEqual(self.rows["tanks at their phase 1 stand"], ("pass", "median 2 yd over 4 snapshots"))
 
-    def test_corners_count_the_spare_at_its_front_stand(self):
+    def test_stands_read_a_tank_at_the_front_stand(self):
         front = note(200, AEGIS, ldw.DOOR, "front")
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [front]))}
-        self.assertEqual(rows["tanks at platform corners"], ("FAIL", "median 11 yd over 4 snapshots"))
+        self.assertEqual(rows["tanks at their phase 1 stand"], ("FAIL", "median 11 yd over 4 snapshots"))
 
     def test_platform_counts_ranged_and_healers_before_the_break(self):
         self.assertEqual(self.rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
@@ -920,7 +927,7 @@ class Setup(unittest.TestCase):
         self.assertIn("tank over 35 yd from it, ldw.role spare: 33% of snapshots", out)
 
     def test_frost_trap_uptime_caps_each_cast_at_thirty_seconds(self):
-        self.assertEqual(self.rows["Frost Trap between corners"], ("pass", "2 cast(s), down 75% of phase 1"))
+        self.assertEqual(self.rows["Frost Trap at the add stand"], ("pass", "2 cast(s), down 75% of phase 1"))
 
     def test_deformed_kills_and_kite_time(self):
         self.assertEqual(self.rows["Deformed Fanatic kited"], ("FAIL", "1 killed by 1 Deformed, ldw.kite held 10 s"))
@@ -1053,6 +1060,61 @@ class Setup(unittest.TestCase):
         self.assertIn("  on her: 1 (Wind Shear 1)", out)
         self.assertIn("  on adds: 2 (Kick 2)", out)
         self.assertIn("  on her: 0\n", printed(ldw.show_kicks, load(setup_pull())))
+
+
+def control_pull() -> list[dict]:
+    def cast(when: int, source: int, spell: int, target: int) -> dict:
+        return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target, "ct": 0}
+
+    held = [snap(when, [(FANATIC, -626.0, 2211.0, 100.0, BULWARK)]) for when in (1000, 2000, 3000, 4000, 5000)]
+    return pull()[:3] + held + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": ldw.CULT_FANATIC, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": LATE, "en": ldw.CULT_FANATIC, "n": "Cult Fanatic"},
+        note(50, BULWARK, ldw.PHASE, "1"),
+        note(1500, ARKOS, ldw.STUN, str(FANATIC)),
+        cast(1600, ARKOS, 10308, FANATIC),
+        {"t": 1602, "e": "aura", "d": FANATIC, "s": ARKOS, "sp": 10308, "dur": 2000},
+        note(1800, ARKOS, ldw.STUN, "0"),
+        note(4100, BULWARK, ldw.STUN, str(FANATIC)),
+        note(4500, BULWARK, ldw.STUN, "0"),
+        note(1000, BRAMBLE, ldw.SIDE_MISDIRECT, str(BULWARK)),
+        cast(1200, BRAMBLE, ldw.MISDIRECTION, BULWARK),
+        note(1300, BRAMBLE, ldw.SIDE_MISDIRECT, "0"),
+        note(1500, BRAMBLE, ldw.ADD_CAP, "1"),
+        note(2500, BRAMBLE, ldw.ADD_CAP, "0"),
+        note(2000, MEND, ldw.SALVATION, str(BRAMBLE)),
+        cast(2100, MEND, ldw.HAND_OF_SALVATION, BRAMBLE),
+        note(2200, MEND, ldw.SALVATION, "0"),
+        cast(5000, MEND, ldw.HAND_OF_SALVATION, ARKOS),
+        note(3000, ARKOS, ldw.CAP_SWAP, "swap"),
+        note(3500, ARKOS, ldw.CAP_SWAP, "swap"),
+        note(4000, ARKOS, ldw.CAP_SWAP, "stop"),
+        note(1000, FANATIC, ldw.SHARE, str(AEGIS)),
+        note(1100, LATE, ldw.SHARE, str(BULWARK)),
+        note(1200, LATE, ldw.SHARE, str(AEGIS)),
+        {"t": 6000, "e": "end", "out": "kill"},
+    ]
+
+
+class Control(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(control_pull())
+
+    def test_held_time_counts_the_stunned_share_and_the_duties(self):
+        report = ldw.fanatic_control(self.trace)
+        self.assertEqual((report["held"], report["stunned"]), (4000, 2000))
+        self.assertEqual((report["stun"], report["side"], report["salv"]), ((2, 1), (1, 1), (1, 1)))
+        self.assertEqual(report["hands"], (2, 1))
+
+    def test_control_section_prints_each_job(self):
+        text = printed(ldw.show_control, self.trace)
+        self.assertIn("Cult Fanatics on a tank 4 s, stunned 50% of it; stuns on them: Hammer of Justice 1", text)
+        self.assertIn("ldw.stun: 2 stun dut(ies), 1 cast by the holder on its unit", text)
+        self.assertIn("ldw.mdside: 1 side Misdirection dut(ies), 1 cast by the holder on its unit", text)
+        self.assertIn("Misdirections cast 1; Hands of Salvation 2, 1 on a dealer whose ldw.addcap read 1", text)
+        self.assertIn("ldw.capswap: stop 1, swap 2", text)
+        self.assertIn("ldw.share, loose fanatics first owned per tank: Aegis 1, Bulwark 1", text)
 
 
 class EveryView(unittest.TestCase):

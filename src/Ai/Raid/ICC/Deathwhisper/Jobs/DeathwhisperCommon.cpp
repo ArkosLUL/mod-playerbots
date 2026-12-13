@@ -69,6 +69,17 @@ bool HeldByTank(Unit* add)
     return victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer());
 }
 
+bool LdwHitsHard(Unit* add)
+{
+    uint32 const entry = add->GetEntry();
+    return entry == NPC_LDW_CULT_FANATIC || entry == NPC_LDW_DEFORMED_FANATIC;
+}
+
+Player* LdwFanaticTank(Unit* add)
+{
+    return add && add->IsAlive() && LdwHitsHard(add) && HeldByTank(add) ? add->GetVictim()->ToPlayer() : nullptr;
+}
+
 LdwTankJob LdwJobOf(Player* tank, Unit* boss, std::vector<Player*> const& tanks)
 {
     auto const at = std::find(tanks.begin(), tanks.end(), tank);

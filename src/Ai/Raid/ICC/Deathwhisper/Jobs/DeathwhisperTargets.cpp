@@ -312,9 +312,12 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
 
         if (barrier && !taunter)
         {
-            auto const owner = state.entranceTank.find(add->GetGUID());
-            size_t const side = add->GetPositionY() < boss->GetPositionY() ? 0 : 1;
-            if (owner != state.entranceTank.end() ? owner->second != bot->GetGUID() : tanks[side % tanks.size()] != bot)
+            auto const entrance = state.entranceTank.find(add->GetGUID());
+            ObjectGuid owner = entrance != state.entranceTank.end() ? entrance->second
+                                                                    : LdwFanaticOwner(state, add->GetGUID());
+            if (!owner)
+                owner = tanks[(add->GetPositionY() < boss->GetPositionY() ? 0 : 1) % tanks.size()]->GetGUID();
+            if (owner != bot->GetGUID())
                 continue;
         }
 
@@ -409,11 +412,14 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Player* mdTank = nullptr;
-    Unit* const entrance = tank ? nullptr : LdwMisdirectDuty(botAI, mdTank);
-    if (entrance && Usable(bot, entrance))
+    Unit* const misdirected = tank ? nullptr : LdwMisdirectDuty(botAI, mdTank);
+    if (misdirected && Usable(bot, misdirected))
     {
-        RaidObs::NoteDerived(bot, "ldw.target", "entrance");
-        return entrance;
+        bool const entrance = misdirected->ToCreature() &&
+                              misdirected->ToCreature()->GetHomePosition().GetExactDist2d(LDW_ENTRANCE_SPAWN) <=
+                                  LDW_SPAWN_MATCH;
+        RaidObs::NoteDerived(bot, "ldw.target", entrance ? "entrance" : "misdirect");
+        return misdirected;
     }
 
     Creature* spot = !tank && PlayerbotAI::IsMelee(bot) ? LdwSpotAdherent(botAI) : nullptr;
@@ -438,6 +444,14 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     RaidObs::NoteDerived(bot, "ldw.target", why);
     return pick;
 }
+}
+
+bool LdwSwingCapped(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Unit* swing = bot->GetVictim();
+    return swing && IsDutyBot(bot) && IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && LdwBoss(botAI) &&
+           LdwCappedOnAdd(bot, swing, true);
 }
 
 Unit* LdwTarget(PlayerbotAI* botAI)
