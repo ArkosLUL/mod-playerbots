@@ -304,8 +304,8 @@ class Slices(unittest.TestCase):
             lm.show_slices(self.trace)
         self.assertEqual(out.getvalue(), (
             "BONE SLICE\n"
-            "  6 swings at a tank: the other tank within 5 yd 2, farther 3 (in Bone Slice's first 4 s 1, on a spike 2, "
-            "holding no stand 0), dead 1\n"
+            "  6 swings at a tank: the other tank within 5 yd 2, farther 3 (in Bone Slice's first 4 s 1, 0 with him "
+            "within 8 yd of his spot; on a spike 2, holding no stand 0), dead 1\n"
             "    0:11.000 +0.9s  Wall took 50k; Bulwark 8.0 yd off, on him, stand offtank\n"
             "    0:20.020 +9.9s  Wall took 70k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
             "    0:21.300 +11.2s  Wall took 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"
@@ -313,6 +313,23 @@ class Slices(unittest.TestCase):
             "  non-tanks hit beside a tank 1, killed 1\n"
             "  swings at a non-tank 1 (0 with every tank alive): 2 hits, 1 killed\n"
             "  first tank death  Wall 0:21.300 after 70k 20k 60k; Bulwark 11.7 yd off, on a spike, stand offtank\n"))
+
+    def test_a_lone_swing_names_the_victims_walk_and_counts_him_on_his_spot(self):
+        spot_x, spot_y = lm.BOSS_SPOT
+        records = slice_pull()[:-1] + [
+            note(10500, WALL, lm.WALK, "full"),
+            snap(10950, (BOSS, spot_x, spot_y, 100.0, WALL)),
+            snap(19000, (BOSS, 0.0, 0.0, 100.0, WALL)),
+            {"t": 160000, "e": "end", "out": "wipe"},
+        ]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_slices(load(records))
+        lines = out.getvalue().splitlines()
+        self.assertIn("(in Bone Slice's first 4 s 1, 1 with him within 8 yd of his spot;", lines[1])
+        self.assertEqual(lines[2], "    0:11.000 +0.9s  Wall took 50k, walk full; Bulwark 8.0 yd off, on him, stand offtank")
+        self.assertEqual(lines[3], "    0:20.020 +9.9s  Wall took 70k, walk full; Bulwark 11.7 yd off, on a spike, "
+                                   "stand offtank")
 
     def test_slices_in_the_summary(self):
         self.assertEqual(lm.SUMMARY, ("slices",))
@@ -380,6 +397,28 @@ class Recentre(unittest.TestCase):
                                    "+0.2s to +6.0s, +9.0s to +11.0s; stood 0.7s")
         self.assertEqual(lines[-2], "  main tank stood still on a round walk before Bone Slice resumed: "
                                     "0.7s, worst 0.7s from 1:05.000")
+
+    def test_a_main_tank_waiting_for_the_off_tank_counts_as_waited_not_stood(self):
+        records = recentre_pull()[:-1] + [
+            note(71500, WALL, lm.STAND, "round"),
+            note(71500, WALL, lm.WALK, "wait"),
+            snap(71600, (WALL, 10.0, 0.0, 100.0, BOSS)),
+            snap(71900, (WALL, 10.0, 0.0, 100.0, BOSS)),
+            snap(72300, (WALL, 10.0, 0.1, 100.0, BOSS)),
+            note(72700, WALL, lm.WALK, "full"),
+            note(73500, WALL, lm.STAND, "tank"),
+            note(74000, WALL, lm.WALK, "none"),
+            {"t": 160000, "e": "end", "out": "kill"},
+        ]
+        rows = lm.recentres(load(records))
+        self.assertEqual([(row.stood, row.waited) for row in rows], [(0, 0), (0, 1200), (0, 0)])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_recentre(load(records))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2     1  "
+                                   "+0.2s to +6.0s, +9.0s to +11.0s; waited 1.2s")
+        self.assertEqual(lines[-2], "  main tank waited for the off-tank: 1.2s, worst 1.2s from 1:05.000")
 
     def test_no_boss_reads_empty(self):
         self.assertEqual(lm.recentres(load(pull())), [])
