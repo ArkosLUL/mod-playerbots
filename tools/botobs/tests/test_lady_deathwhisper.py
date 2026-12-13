@@ -747,6 +747,15 @@ class Guide(unittest.TestCase):
     def test_center_skips_the_first_ten_seconds(self):
         self.assertEqual(self.rows["tanked at the center"], ("pass", "median 1 yd off it over 5 snapshots"))
 
+    def test_center_reads_her_tank_where_its_row_shows(self):
+        reach_off = [snap(when, [(BOSS, -589.0, 2211.0, 100.0, BULWARK), (BULWARK, -598.0, 2211.0, 100.0, BOSS)])
+                     for when in range(150000, 157000, 1000)]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(guide_pull() + reach_off))}
+        self.assertEqual(rows["tanked at the center"], ("pass", "median 0 yd off it over 12 snapshots"))
+        her_off = [snap(when, [(BOSS, -589.0, 2211.0, 100.0, BULWARK)]) for when in range(150000, 157000, 1000)]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(guide_pull() + her_off))}
+        self.assertEqual(rows["tanked at the center"], ("FAIL", "median 9 yd off it over 12 snapshots"))
+
     def test_the_add_tank_is_the_free_tank_nearest_the_waves_stand(self):
         self.assertEqual(self.rows["add tank at the next door"], ("pass", "median 2 yd (2) over 1 wave(s)"))
 
@@ -925,6 +934,12 @@ class Setup(unittest.TestCase):
     def test_takeover_counts_casts_after_a_tank_took_her(self):
         self.assertEqual(self.rows["tank cooldowns on takeover"], ("FAIL", "1/2 within 10 s of taking her"))
 
+    def test_takeover_credits_a_cast_between_the_snapshots_around_the_turn(self):
+        extra = [snap(61750, [(BOSS, -598.0, 2211.0, 100.0, MEND)]),
+                 {"t": 61900, "e": "cast", "s": AEGIS, "sp": 31884, "tgt": 0, "ct": 0}]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + extra))}
+        self.assertEqual(rows["tank cooldowns on takeover"], ("FAIL", "2/3 within 10 s of taking her"))
+
     def test_sacrifice_needs_a_shade_near_its_victim(self):
         self.assertEqual(self.rows["Divine Sacrifice on blasts"],
                          ("pass", "1/1 with a shade within 12 yd of its victim"))
@@ -953,6 +968,16 @@ class Setup(unittest.TestCase):
         self.assertIn("its melee: 1 on a kiting tank (0 dead), 1 on another tank (1 dead), 1 on others (1 dead)", out)
         self.assertIn("charges while kiting: 1 (charge 1)", out)
         self.assertIn("0:31.000  Bulwark  kite 10.0 s  1 swing(s)  1 charge(s)", out)
+
+    def test_kite_reads_where_its_kiting_tank_stood_and_its_failed_hops(self):
+        extra = [{"t": 35500, "e": "snap", "u": [[BULWARK, -650.0, 2250.0, 51.0, 0.0, 100.0, 0.0, 0, 0]]},
+                 {"t": 35600, "e": "act", "g": BULWARK, "a": ldw.KITE_ACTION, "vd": "FAILED"},
+                 {"t": 36000, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 0, "a": 20000},
+                 {"t": 37000, "e": "snap", "u": [[BULWARK, -610.0, 2211.0, 51.0, 0.0, 100.0, 0.0, 0, 1]]},
+                 {"t": 37500, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 0, "a": 20000}]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("on a kiting tank: 1 of 2 swing(s) while it stood, 1 45 yd or more from the room's middle;"
+                      " kite spot not found 1 time(s)", out)
 
     def test_kite_span_ends_at_its_tanks_death(self):
         extra = [{"t": 35000, "e": "dmg", "s": FANATIC, "d": BULWARK, "sp": 0, "a": 60000, "ok": 1},

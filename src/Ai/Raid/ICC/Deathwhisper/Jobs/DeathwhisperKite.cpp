@@ -22,6 +22,7 @@ namespace
 constexpr float LDW_KITE_MARGIN = 6.0f;
 constexpr float LDW_KITE_HOP = 12.0f;
 constexpr float LDW_KITE_SWEEP = 20.0f;
+constexpr float LDW_KITE_OPEN = 45.0f;
 
 bool Deforming(Creature* add)
 {
@@ -88,7 +89,8 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     float const reach = add->GetMeleeRange(bot);
     std::vector<EncounterHelpers::HazardCircle> circles{{add->GetPosition(), reach + LDW_KITE_HOP}};
-    for (LdwHazard const& hazard : LdwHazardsFor(botAI))
+    std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
+    for (LdwHazard const& hazard : hazards)
         circles.push_back({hazard.pos, hazard.clear});
 
     Position const from = bot->GetPosition();
@@ -98,6 +100,7 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     {
         Position const to(x, y, from.GetPositionZ());
         return to.GetExactDist2d(ICC_LDW_HOME) <= LDW_ROOM_RADIUS &&
+               to.GetExactDist2d(LDW_ROOM_CENTER) <= LDW_KITE_OPEN &&
                !EncounterHelpers::SegmentCrossesCircle(from, to, contact);
     };
 
@@ -108,7 +111,11 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
     else if (job == LdwTankJob::Spare)
         prefer = LDW_FROST_TRAP_SPOT;
 
-    return EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_KITE_SWEEP, 2.0f,
-                                                               static_cast<float>(M_PI) / 8.0f, &prefer, accept);
+    Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(
+        bot, circles, LDW_KITE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f, &prefer, accept);
+    if (!LdwIsEmpty(spot))
+        return spot;
+
+    return FindLdwChaserEscape(bot, add, reach, reach + LDW_KITE_HOP, hazards);
 }
 }
