@@ -558,8 +558,9 @@ def kite_snap(when: int, x: float, ooze_on: int) -> dict:
     return {"t": when, "e": "snap", "hz": [], "u": units}
 
 
-def wade_pull(speed: float, ooze_on: int = AEGIS) -> list[dict]:
-    records = with_classes(pull(), {MEND: 2}) + [aura(20000, AEGIS, 71588), aura(30000, AEGIS, 71588, removed=True)]
+def wade_pull(speed: float, ooze_on: int = AEGIS, duty: str = "kite") -> list[dict]:
+    records = with_classes(pull(), {MEND: 2}) + [aura(20000, AEGIS, 71588), aura(30000, AEGIS, 71588, removed=True),
+                                                 note(19000, AEGIS, "rf.bigooze", f"{duty} {OOZE_A}")]
     return records + [kite_snap(when, 30.0 + (when - 20000) / 1000.0 * speed, ooze_on)
                       for when in range(20000, 26001, 500)]
 
@@ -723,6 +724,15 @@ class Guide(unittest.TestCase):
         through = records + [aura(6000, ARCANE, rf.GAS_CONFUSE, removed=True)]
         self.assertIsNone(rf.guide_infected_defensive(load(through))[1])
 
+    def test_infected_defensive_skips_an_infection_the_kill_ends_inside_the_press_window(self):
+        records = with_classes(pull(), {ARCANE: 11}) + [aura(58000, ARCANE, INFECTED),
+                                                        aura(59700, ARCANE, INFECTED, removed=True)]
+        self.assertIsNone(rf.guide_infected_defensive(load(records))[1])
+        early = with_classes(pull(), {ARCANE: 11}) + [aura(56000, ARCANE, INFECTED),
+                                                      aura(59700, ARCANE, INFECTED, removed=True)]
+        self.assertEqual(rf.guide_infected_defensive(load(early)),
+                         ("a defensive on 0 of 1 infection(s) that had one", False))
+
     def test_merge_counts_infections_ending_beside_a_live_big_ooze(self):
         records = pull() + [aura(10000, ARCANE, INFECTED), aura(12500, ARCANE, INFECTED, removed=True),
                             aura(10000, AEGIS, INFECTED), aura(12500, AEGIS, INFECTED, removed=True),
@@ -824,6 +834,10 @@ class Guide(unittest.TestCase):
 
     def test_kiter_freedom_skips_a_kiter_no_big_ooze_is_on(self):
         self.assertEqual(rf.kiter_freedom_rows(load(wade_pull(1.0, ooze_on=MEND))), [])
+
+    def test_kiter_freedom_skips_a_kiter_standing_for_its_own_merge(self):
+        self.assertEqual(rf.kiter_freedom_rows(load(wade_pull(1.0, duty="hold"))), [])
+        self.assertEqual(len(rf.kiter_freedom_rows(load(wade_pull(1.0, duty="wade")))), 1)
 
     def test_section_states_each_rule_and_stays_out_of_the_summary(self):
         text = printed(rf.show_guide, load(pull()))

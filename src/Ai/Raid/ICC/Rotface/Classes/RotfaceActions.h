@@ -23,8 +23,9 @@ public:
 
 protected:
     Position const* WalkInFlight();
-    bool WalkTo(Position const& spot, MovementPriority priority);
+    bool WalkTo(Position const& spot, MovementPriority priority, bool supersede = false);
     void DropWalk() { walking = false; }
+    void StopWalk();
 
 private:
     bool BookedOnWalkSpot();

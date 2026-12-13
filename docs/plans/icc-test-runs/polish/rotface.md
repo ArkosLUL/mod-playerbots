@@ -15,14 +15,21 @@ carrier dodges r6, `--tanks` `taker` r7, `--guide` the guide round, `--guide`
 the kill removes, r11's carriers confused by Vile Gas and paladins whose Hand
 of Freedom is on cooldown; r13's `--guide` `kiter freedom` and `rf.carrier`
 `wade`, `first cure` judged on the nearest snapshot, `carrier freedom`'s slow
-ending at merge touch), tests in `tools/botobs/tests/test_rotface.py`.
+ending at merge touch; r14's `kiter freedom` only on `kite` or `wade` duty,
+`infected defensive` leaving out infections the kill ends inside the 3 s),
+tests in `tools/botobs/tests/test_rotface.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/rotface.md`. Older
 rounds: `history/rotface.md`.
 
 ## State
 
 **Stuck rule** waived for `first cure` (plan decision 177): rounds go on while
-each round's fix holds for its own cause, and stop once one fails.
+each round's fix holds for its own cause, and stop once one fails. Counted per
+mechanic over rounds that changed something for it: `merge` (r8, r10, r13,
+still failing icch28 on `347e9b710`) and `carrier freedom` (r9, r10, r11 and
+r13 readers, still failing icch14 and icch24) are stuck from r14; nothing
+changes for them until question 1 is answered. `infected defensive` has had
+r10 and r11, and r14's reader change.
 
 **Fight model.** The main tank holds him at his spawn; the kiter (the other
 tank) waits at the ooze spot, picks up each Big Ooze and kites it on the 36 yd
@@ -54,109 +61,84 @@ player casts nothing of its own, and a confused main tank loses his hold, so
 he swings 46-51k at the next on threat. Divine Sacrifice and Hand of Freedom
 share the 1.5 s global cooldown a busy tank or healer paladin is often on; Hand
 of Freedom's own is 25 s. Abolish Disease ticks for 12 s and cures a
-re-infected player wherever it stands. The kill removes every infection with
-time left 0-0.5 s before the trace's end record. What kills 25H raids on
-`852104884`: Big Ooze melee 44 of 125 deaths; his melee 27; Vile Gas 18;
-Radiating Ooze 16 (8 in the icch12 wipe); explosions 14. At 25N Big Ooze
-melee, 28 of 38.
+re-infected player wherever it stands; a low-health Divine Shield, Ice Block
+or Cloak of Shadows from a class strategy strips it where it stands. The kill
+removes every infection with time left 0-0.5 s before the trace's end record.
+The move lock holds a bot's new walk of the same priority behind the one under
+way, up to 5 s: 25H carrier re-aims waited a median 3.1 s on `347e9b710`.
+What kills 25H raids on `347e9b710`: Big Ooze melee 41 of 86 deaths; Vile Gas
+17; his melee 15. At 25N Big Ooze melee, 22 of 31.
 
-**Compositions** (10 pulls per design, five healers at 25) on `852104884`,
-the Rotface code of `5d8570dba`: 25N all kills, clean A 10, B 10, C 9, 38
-deaths (A 8, B 14, C 16); 25H 29 kills, clean A 8, B 7, C 9, 125 deaths (A 34,
-B 40, C 51; icch12 wipe 31, icch17 and icch19 7). 25N meets the done rule,
-25H misses it on B.
+**Compositions** (10 pulls per design, five healers at 25) on `347e9b710`,
+round 13's Rotface code: 25N all kills, clean A 10, B 10, C 10, 31 deaths (A
+11, B 10, C 10); 25H all kills, clean A 8, B 10, C 9, 86 deaths (A 35, B 25,
+C 26; icch28 (A) 8, icch4 (A) and icch9 (C) 7). Both sizes meet the done rule.
 
-**Mechanics missed** (decision 131; r13's `--guide`, pulls failing of 10,
-A/B/C): kiter freedom 25H 5/5/6 (7 of 26 slows freed; 25N none); first cure
-25N 0/0/1, 25H 0/0/2; merge 25N 0/0/1, 25H 0/1/0; sacrifice 25H 0/0/1 (the
-wipe). Lust, healers out, kite, infected defensive, carrier freedom and nitro
-pass every pull at both sizes.
+**Mechanics missed** (decision 131; r14's `--guide`, pulls failing of 10,
+A/B/C): 25H first cure 1/1/0, carrier freedom 0/1/1 (4 of 6 slowed carriers
+freed), merge 1/0/0; 25N none. Lust, healers out, kite, sacrifice, infected
+defensive, kiter freedom (25H 4 of 4 slows freed) and nitro pass every pull at
+both sizes.
 
-**Open failures, ranked** (25H deaths over 30 pulls on `852104884`, then
-`5d8570dba`):
+**Open failures, ranked** (25H deaths over 30 pulls on `347e9b710`, then
+`852104884`):
 
-1. Big Ooze melee 44 in 22 pulls (37); 25N 28 in 19 (26). Merge misses 25H 59
-   of 498 infections ending while a Big Ooze lived, 25N 23 of 355; 42 of the
-   82 at a flood's edge, 14 with the kiter wading (r13 `wade`).
-2. His melee 27 in 13 pulls (15), 9 of them in the wipe; 25N 9 at 0:01 (DC
-   engages from 27 yd).
-3. Vile Gas 18 (6).
-4. Radiating Ooze 16 in 7 pulls (1), 8 in the wipe.
-5. Explosion 14 in 9 pulls (7).
-6. The kiter held under 3.5 yd/s by a flood slow, 19 of 26 unfreed (r13).
-7. First cure, 3 pulls (r13).
-8. Floods the bots never see flooding (Round 12, history): cause unknown.
-9. Ooze Flood 3, Mutated Infection 2, Weak Radiating Ooze 1.
+1. Big Ooze melee 41 in 23 pulls (44); 25N 22 in 17 (28). Merge misses 25H 25
+   of 476 infections ending while a Big Ooze lived (59 of 498), 25N 8 of 354
+   (23 of 355); of 25H's, low cures under 35% 15, lapses 8, a Divine Shield
+   purge, a cure. Stuck (question 1).
+2. Vile Gas 17 (18): 73174 13, 73020 4.
+3. His melee 15 in 10 pulls (27); 25N 8 at 0:01 (DC engages from 27 yd).
+4. Explosion 4 (14), Radiating Ooze 4 (16), Mutated Infection 3 (2), Weak
+   Radiating Ooze 2 (1), Ooze Flood 0 (3).
+5. Carrier freedom, 2 pulls: stuck (question 1).
+6. First cure, 2 pulls (r14).
+7. Floods the bots never see flooding (Round 12, history): cause unknown.
 
 **Fixes in place:**
 
-- r1: heroic outer-slot holders keep out of his pick range in dodges (`out`)
-  and slot walks. Holds, partial (`fbd076c73`).
-- r2: heroic healers and ranged return to their own ring once it has room;
-  healers own the outer ring at 3+ healers (every difficulty since the guide
-  round). Holds on `0f8518b8e`: short casts outside explosions 72 to 25,
-  deaths after them 80 to 24.
-- r2: heroic melee and his tank dodge inside his pick range (`in`). Holds:
-  melee beyond it 2 s after the marks 393/791 to 89/814 (`0f8518b8e`), 87/798
-  (`98994c87b`).
-- r2: the two players of a merge that makes a new Big Ooze shield first
-  (`rf.shield`). Holds, partial: births with no live Big Ooze lethal 47, 35,
-  37, 41 on `0f8518b8e` to `42a171ef9`.
-- r3: no debuffs on other attackers and no snare-target Taunt, Heroic Throw or
-  Shockwave while he is live (`icc rotface ooze grabs`). Holds on
-  `98994c87b`: Big Oozes on the kiter 25H A 98%, B 90%, C 89%.
-- r4: the main tank hands the kite duty back once the other tank is free and
-  no ooze is on him (`ElectKiter`). Holds on `6e1e78f04` to `6e62e1cd2`: the
-  tank he opened on kited at most 3.4 s while the other tank lived.
-- r5: the kiter kites a Big Ooze on it within 15 yd before a pickup, and a
-  kiting kiter's dodges clear its oozes by 11 yd. Holds in B and C on
-  `42a171ef9` (kiter deaths under its own ooze B 7 to 1, C 13 to 1), not in A
-  (1 to 4, after dodges).
-- r5: heroic overflow spots past his pick range (decision 36). Holds on
-  `42a171ef9`: `short` casts 20 to 2, gas deaths 26 to 17, deaths to his
-  melee on a confused tank 18 to 5; casts hitting two or more 141 to 287.
-- r6: while a Big Ooze lives, an infected carrier but the kiter keeps 10 yd off
-  a stray: its walk waits, it dodges (`stray`), it gets no cure within 10 yd;
-  a melee carrier dodges like ranged. Holds in part on `6e62e1cd2`: 25H births
-  beside a live Big Ooze 32 to 15, lethal 24 to 12; melee carrier dodges of
-  15+ yd ending within 12 yd of him 61 to 0.
-- r7: once he has spent 2 s on no tank and the one live tank is a bot, it
-  takes him and a DK or paladin damage dealer kites (`rf.taker`, decision
-  52). Holds on `f1cd37a61`: named in 2 25H kills, holding him in 4.3 and
-  4.4 s.
+- r1-r7, holding (evidence in history): heroic outer-slot holders out of his
+  pick range in dodges (`out`) and slot walks (r1, partial); healers and
+  ranged back to their own ring, healers outer at 3+ healers (r2); heroic
+  melee and his tank dodge inside his pick range (`in`, r2); the merge pair
+  shields (`rf.shield`, r2, partial); no debuffs or snare-target taunts on
+  other attackers while he is live (r3); the main tank hands the kite back
+  (`ElectKiter`, r4); the kiter kites a Big Ooze on it within 15 yd before a
+  pickup and its dodges clear its oozes by 11 yd (r5, not in A); heroic
+  overflow spots (r5, decision 36); an infected carrier keeps 10 yd off a
+  stray (r6, in part); a lone bot tank takes him (`rf.taker`, r7).
 - guide: kite from the pickup; first infection cured away from others;
   healers outer at 3+ healers; Heroism 5 s in; Divine Sacrifice
   (`rf.sacrifice`); infected defensive.
 - r8: carriers meet a moving Big Ooze on its line to its victim; Nitro Boosts
-  for an infected carrier that can't reach it in time and for the kiter in its
-  ooze's swing reach; Hand of Freedom on a snared or rooted carrier
-  (`rf.carrierfreedom`). Holds, partial, on `f094c7a60`: merge 64% to 83% at
-  25H, 73% to 90% at 25N; opening-swing deaths 56 to 45 and 30 to 15; kiter
-  deaths 19 to 8; 88% and 94% on `852104884`.
+  for a carrier that can't reach it in time and the kiter in swing reach; Hand
+  of Freedom on a slowed carrier (`rf.carrierfreedom`). Holds, partial: merge
+  25H 64% to 83% on `f094c7a60`.
 - r9: Divine Sacrifice in the cast's last 2.5 s, above the dodge: holds, every
-  explosion through `852104884` but the wipe's. Go home on every difficulty
-  and the first cure 30 yd out: partial, completed by r10.
-- r10: priests' Cure Disease first: holds, no Abolish tick among merge misses
-  (7 on `f6aff54e5`). Healers placed before ranged: holds, 25N healers out 21
-  to 30 of 30. Generic party Hand of Freedom blocked: holds, every slowed
-  carrier with a ready paladin freed (25H 3 of 10 before). DK runic power kept
-  for Anti-Magic Shell or Icebound Fortitude: holds, no DK missed. The first
-  carrier's ring point from its own bearing, 13.5 yd clear, held on its cure
-  duty, cure 12 yd clear: holds in part, first cure 90% to 95% (25H, 99 of
-  104) and 98% (25N, 79 of 81); misses under explosion marks (r11), then the
-  spray and spacing (r13).
+  explosion through `347e9b710` but `852104884`'s wipe.
+- r10, holding: priests' Cure Disease first; healers placed before ranged;
+  generic party Hand of Freedom blocked; DK runic power kept for Anti-Magic
+  Shell or Icebound Fortitude; the first carrier's ring point from its own
+  bearing, 13.5 yd clear, cure 12 yd clear (in part, misses then under marks,
+  the spray and spacing).
 - r11: a walking carrier ignores a mark more than 2.5 s from landing that its
   straight walk leaves before then; the first carrier's ring point latched;
-  others' dodges keep 12 yd off it while they can. Holds on `5d8570dba` and
-  `852104884`: no mark back-and-forth among the misses left; first cure 25H
-  97 of 100, 25N 79 of 80 on `852104884`.
+  others' dodges keep 12 yd off it while they can. Holds: no mark
+  back-and-forth among misses since `5d8570dba`.
 - r13: the first carrier's point within its reach and with a walk clear of
   the spray, unspaced before the fallback; ring walks wait while they cross
-  the spray. A carrier above 50% wades a flood to its Big Ooze once waiting
-  would lapse it (decision 164). A near-rooted kiter freed anywhere, a
-  non-tank paladin bot walking to 25 yd of it from beyond 30 (decision 178);
-  a self cast it can't pay for no longer makes a bot its own freer.
-  Untested.
+  the spray. Holds on `347e9b710`: first cure 25H 106 of 108, 25N 98 of 98, no
+  spray back-and-forth left. A carrier above 50% wades a flood to its Big Ooze
+  once waiting would lapse it (decision 164): holds, merge 25H 88% to 95%, 25N
+  94% to 98%, `wade` rows in nearly every pull, no Ooze Flood death. A
+  near-rooted kiter freed anywhere, a non-tank paladin bot walking to 25 yd of
+  it from beyond 30 (decision 178): holds, 25H 4 of 4 freed (7 of 26), Big Ooze
+  swings on kiters under a flood slow 22 to 5 (25N 6 to 0), median Hand 5.1 to
+  1.8 s after the slow.
+- r14: a carrier bound for a ring point turns at once to a new point (its own
+  walk's booking lowered a step, like Blood-Queen's walk) and stops once its
+  cure duty stands; every dodge try with its walk across no hazard keeps 12 yd
+  off a first carrier's point before any try without. Untested.
 
 **Tried and rejected:**
 
@@ -203,91 +185,91 @@ waiver above; 178, the nearest non-tank paladin bot with Hand of Freedom ready
 walks to 25 yd of a kiter slowed near to a root, casts and goes back, keyed on
 the slow at every difficulty (built r13). Done call: 8 of 10 clean per roster
 design at 25N and at 25H, then the 10N and 10H checks; 25N met on every build
-from `e01f91cf8` to `852104884`; 25H met on `f6aff54e5` (A 9, B 9, C 9) and
-`5d8570dba` (A 9, B 8, C 10), not on `f12edcb70` (A 9, B 7, C 9) or
-`852104884` (A 8, B 7, C 9).
+from `e01f91cf8` to `347e9b710`; 25H met on `f6aff54e5` (A 9, B 9, C 9),
+`5d8570dba` (A 9, B 8, C 10) and `347e9b710` (A 8, B 10, C 9), not on
+`f12edcb70` (A 9, B 7, C 9) or `852104884` (A 8, B 7, C 9).
 
-**Open questions:** none.
+**Open questions:**
 
-## Round 13 (build `852104884`)
+1. `merge` and `carrier freedom` are stuck (three changing rounds each, still
+   failing a pull). Waive the stuck rule for them as decision 177 did for
+   `first cure`? Recommended: yes; both hold at 95%+ and 4 of 6, and each has
+   a traced next cause. Merge: carrier re-aims at a moving ooze still wait
+   out the move lock (25H carrier re-aims a median 3.1 s; r14 lifts it only
+   for ring-point walks), and a carrier's own low-health Divine Shield, Ice
+   Block or Cloak of Shadows strips its infection away from the ooze (icch24,
+   iccn21, icch22). Carrier freedom: `--guide` counts only Hand of Freedom, so
+   icch14's Escape Artist read as unfreed, and a paladin carrier spends its
+   Hand on another carrier (icch24).
 
-`852104884` runs round 11's Rotface code (`5d8570dba`) again; round 12 was
-stuck. Read: `w150-rotface-25n-job15.md`, `w150-rotface-25h-job16.md`; the 60
-traces through `--guide` before and after this round's reader changes, and
-scratch scans: first infections' walks against the spray and the raid,
-merge misses by cause, carrier freedom rows, the kiter's path speed under
-flood slows.
+## Round 14 (build `347e9b710`)
 
-Deaths by mechanic: 25H Big Ooze melee 44 (22 pulls), his melee 27 (13),
-Radiating Ooze 16 (7), explosion 14 (9), Vile Gas 18 (73174 12 in 9, 73020 6
-in 4), Ooze Flood 3, Mutated Infection 2, Weak Radiating Ooze 1; A 34, B 40,
-C 51; not clean icch12 (C) wipe 31, icch17 (B) 7, icch19 (A) 7, icch11 (B),
-icch13 (A) and icch23 (B) 6. 25N: Big Ooze melee 28 (19 pulls), his melee 9
-(7, at 0:01), Ooze Flood 1; A 8, B 14, C 16; not clean iccn6 (C) 6.
+`347e9b710` runs round 13's Rotface code. Read: `w151-rotface-25n-job15.md`,
+`w151-rotface-25h-job16.md`; the 60 traces through `--guide` before and after
+this round's reader changes; scratch scans: carrier and stand re-aims held by
+the move lock, kiter flood slows with the ooze's swings, merge misses by cause,
+infected defensive and freedom rows, casts round each failure.
 
-**Stop rules:** not polished (25H B clean 7, `--guide` fails). `first cure`
-goes on under decision 177: r11 held for its cause.
+Deaths by mechanic: 25H Big Ooze melee 41 (23 pulls), Vile Gas 17 (73174 13,
+73020 4), his melee 15 (10), explosion 4, Radiating Ooze 4, Mutated Infection
+3, Weak Radiating Ooze 2; A 35, B 25, C 26; not clean icch28 (A) 8, icch4 (A)
+7, icch9 (C) 7. 25N: Big Ooze melee 22 (17 pulls), his melee 8 (at 0:01),
+explosion 1; A 11, B 10, C 10; all clean.
 
-**Verdict on r11** (first cure, rerun on `852104884`): pulls failing A/B/C
-25N 1/0/0 to 0/0/1, 25H 0/0/2 to 0/0/2; first infections cured away 25H 85/87
-to 97/100, 25N 82/83 to 79/80; no mark back-and-forth among the misses, each
-miss a new cause below. Holds.
+**Stop rules:** not polished (`--guide` fails below); the done rule is met at
+both sizes. `merge` and `carrier freedom` stuck (State), nothing changed for
+them. `first cure` goes on under decision 177: r13's cause, the spray
+back-and-forth, is gone.
+
+**Verdict on r13:**
+
+- First cure: pulls failing A/B/C 25N 0/0/1 to 0/0/0 (98 of 98 cured away),
+  25H 0/0/2 to 1/1/0 (97 of 100 to 106 of 108). Holds for its cause.
+- Kiter freedom (decision 178): 25H 7 of 26 slows freed to 4 of 4; Big Ooze
+  swings on kiters under a flood slow 22 to 5 (25N 6 to 0); slow spans under
+  3.5 yd/s 58 to 32 on the old count; median Hand 5.1 to 1.8 s. Holds.
+- Merge (decision 164): misses 25H 59 of 498 to 25 of 476, 25N 23 of 355 to 8
+  of 354; `rf.carrier` `wade` rows in nearly every pull; Ooze Flood deaths 25H
+  3 to 0. Holds.
 
 **Failures and causes:**
 
-1. First cure, 4 pulls on the old reader:
-   - iccn21 (C) Icnvag, melee, infected 1:59.6 at the centre: its latched
-     point lay across the 2:00 spray, so walk and spray dodge alternated
-     2:00-2:06; lapsed 2:11.8, 28 yd out. icch9 (C) Ichjad, shaman healer:
-     the same at 27-29 yd, bearing 80-88, 2:03-2:07, with overflow ranged
-     dodging the spray beside it; lapsed.
-   - icch24 (C) Ichzaj, melee: at 33.4 yd, bearing 294, by 2:04.5, but
-     overflow ranged Ichzal on a mark dodge (`out`) came within 8.3 yd; the
-     spacing search moved its point about 127 degrees to the north-east and
-     the walk crossed the centre; lapsed 2:11.7.
-   - iccn18 (C) Icnsav: reader artifact, cure at 3:22.546 judged on the
-     3:22.267 snapshot (9.3 yd off); 3:22.605 shows 12.4.
-   Fix (`RotfaceCarriers.cpp`): `FindFirstSpot` takes only points within
-   reach (run speed times infection left less 2 s) whose straight walk clears
-   the spray (`WalkClearOfSpray`, 1.5 yd samples, 0.5 yd margin), retrying
-   without the spacing before the fallback (round 12's iccn1 draft);
-   `UpdateFirstSpot` drops a point whose walk crosses the spray;
-   `GetRfCarrierWalk` waits while a ring walk would cross it (round 12's
-   icch18 draft). Reader: `snapshot_near`.
-2. Kiter freedom (decision 178), new `--guide` line: 25H 26 flood slows held
-   the moving kiter, a live Big Ooze on it, under 3.5 yd/s over 2 s in 20
-   pulls, 7 freed within 6 s (icch24 Ichzab 1:48.880 never; icch9 1:45.131
-   freed 1:46.296); 25N none. The review dropped 3 rows after an explosion,
-   whose invisible ooze still targets the kiter. Of the 19 unfreed, at the
-   judged sample the nearest non-tank paladin bot stood beyond 30 yd in 13
-   (icch14's at 30), in reach with the ooze beyond 20 yd in 4, and icch7 (A),
-   2:53-3:06: the wading DK kiter on 6.7% runic power stayed its own freer
-   for an Anti-Magic Shell it couldn't pay for (`CanCastSpell` skips the
-   cost), so no paladin was named; `SelfFreedom` now checks it (`CanPayFor`,
-   review).
-   Fix (`RotfaceKite.cpp`): `NearRoot` (a root, or a snare or root slow of
-   50%+) frees the kiter wherever its ooze is; with no paladin bot in 30 yd
-   and sight, `FreedomWalker` names the nearest non-tank, non-carrier,
-   non-cure-walker paladin bot with the Hand ready, which walks to 25 yd of
-   it, else 28 (`icc rotface freer walk`, `FindReachSpot` moved from the cure
-   walk to `RotfaceHazards.cpp`), its stand released (`RotfaceStands.cpp`).
-   `GetRfFreedom` now checks 30 yd and sight itself: `CanCastSpell` passes an
-   out-of-range target.
-3. Merge, iccn6 (C) 11/14, icch17 (B) 14/19. Of 82 misses: the carrier's
-   flood dodge at the edge while the ooze trailed through the flood 42, the
-   kiter wading 14, a flood slow 2, other 24. Fix (decision 164):
-   `CarrierWades`; `HazardsFor` drops floods for it; `rf.carrier` `wade`;
-   `Wet::floodLeftMs` from the active aura, or the warning plus 20 s
-   (`RotfaceTick.cpp`).
-4. Carrier freedom, icch19 (A) Ichtag: the duty released at 1:58.97 as it
-   came within 6 yd of its ooze (6.6 to 5.1 yd): reader artifact, the slow
-   now ends at merge touch.
-5. Sacrifice, icch12 (C) wipe: at the 4:44 explosion the named paladin Ichmaa
-   (protection, the taker from 4:45.8) had its own Divine Shield up (to
-   4:49.8) and cast nothing; the holy paladin died at 4:35. Not chased.
+1. First cure, icch14 (B) Ichoak: its latched point changed at 2:00.378 (the
+   spray) and 2:01.458, but each new walk waited behind its own 4.3 s walk
+   (`move` `wait`, held by combat 3.5 s), so it walked on to the dropped point
+   (4411.11, 3127.95), turned at 2:03.939, kept walking after its cure duty
+   opened at 2:04.296, flipped points at 2:05.944 and lapsed 2:11.465. Over
+   25H, 885 carrier re-aims waited a median 3.1 s (stands: 4213, 1.8 s). Fix
+   (`RotfaceActions.cpp`, `RotfaceCarriers.cpp`, `RotfaceTriggers.cpp`): a
+   walk to a ring point lowers its own booking a step to supersede it
+   (`WalkTo` `supersede`, `IsRfCarrierSpotBound`); once its cure duty stands
+   it stops where it is (`IsRfCarrierCureHeld`, `StopWalk`), the trigger live
+   while it holds.
+2. First cure, icch22 (A) Ichxat: ranged Ichxap's `out` mark dodge at 2:01.912
+   landed 7.5 yd from the latched point (4433.43, 3103.53), since `out` tried
+   without the spacing before `in` and `tight` tried with it; the point was
+   re-searched to (4411.99, 3125.13), a 4 s walk; it arrived with Ichxaj 8 yd
+   off, and at 22% its Cloak of Shadows stripped the infection at 2:09.171.
+   Fix (`RotfaceHazards.cpp`): `FindRfDodgeSpot` runs every try whose walk
+   crosses no hazard with the spacing before any without; `cross` only in
+   the second pass.
+3. Kiter freedom, icch9 (C) 4:21.491, reader: the kiter stood on `hold` (its
+   own infection, merging) 4:19.103-4:21.865, then the ooze burst. The line
+   now judges only `kite` and `wade` duty.
+4. Infected defensive, iccn10 (A) Icnkai, reader: infected 4:17.908, removed
+   4:18.571 by the kill. The line now leaves those out; `kill_cut` takes only
+   removals 0-0.5 s before the end record.
+5. Carrier freedom (stuck, unchanged): icch14 (B) Ichoav, a gnome warlock, freed
+   itself by Escape Artist at 2:33.642, re-slowed at 2:34.439; Ichoan was named
+   and released within 200 ms, likely past 30 yd; merged 2:35.6. icch24 (C)
+   Ichzaw, a retribution paladin carrier, spent its Hand on carrier Ichzap at
+   3:20.178, was flood-slowed at 3:21.015, fell under 50% and stopped wading;
+   its generic Divine Shield at 35.76% stripped the infection 11 yd from the
+   ooze.
+6. Merge (stuck, unchanged): icch28 (A) 12 of 16, its 4 misses low cures.
 
-**Next window** should show: `kiter freedom` 70%+ of near-rooted 25H kiters
-freed (7 of 26) and fewer Big Ooze swings on wading kiters; `first cure`
-passing every pull, no first carrier trading steps with the spray; merge
-misses at a flood's edge falling, with `rf.carrier` `wade` rows; Ooze Flood
-deaths no higher (25H 3); 25H B clean 8 or more.
+**Next window** should show: `first cure` passing every pull, no first
+carrier walking on to a dropped point or off its point once its cure duty
+stands, no mark dodge parked within 12 yd of a latched point; `kiter freedom`
+and `merge` holding (25H 4 of 4, 95%); 25H A clean 8 or more; Big Ooze melee
+deaths no higher (25H 41).
