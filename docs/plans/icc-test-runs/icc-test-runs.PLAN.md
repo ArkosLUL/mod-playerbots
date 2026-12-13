@@ -966,7 +966,11 @@ which rewrote them after those docs were written.
     pet, since the buff level is server-wide; live settings stay untouched.
     Normal pulls keep decision 1. Why: at 1.3 boss health (`DungeonScale.env`),
     about ilvl 265 and no buff, Putricide and the Lich King are out of reach
-    even when played cleanly (heroic blocker analysis, window 153).
+    even when played cleanly (heroic blocker analysis, window 153). Built:
+    DC `ccd324e` (brief `g-heroic-buff.PLAN.md`), the buff re-added every DC
+    tick to members, pets and guardians on heroic ICC boss rows; a live pull
+    confirms it by the DC log line `zone buff on N/N member(s), X/X pet(s)`
+    at each pull start and 73828 `aura` rows in the trace.
 206. **Lich King heroic phase one unchanged for now** (2026-12-13): decisions
     11 and 91 stay; leaving the adds to the plague is revisited once heroic
     runs with decision 205's buff.
