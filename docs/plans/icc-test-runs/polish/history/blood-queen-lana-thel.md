@@ -1150,3 +1150,74 @@ A, B and C (no hunter with a cooling Misdirection planned; 25N A 9 of 10, B
 works in every design, no forced refusal after a trail end; the one walk back
 miss (iccn7 A) was her fear, now read apart. Saved buttons 60 of 60, lust 59
 of 59 (iccn10 n/a): work. Bite hold 60 of 60, no chase this window.
+
+## Round 14 (build `5d8570dba`)
+
+Read: window reports `w149-blood-queen-lana-thel-25n-job17.md` and
+`w149-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--mirror`, `--bites`, `--splash`, `--whirl`, `--pace` and the new
+`--shadows` legs; move rows of every lane walk against her position; a
+replay of the window's 810 lane plans under old and new scoring; icch9's
+bite chase; icch26's opening mirror.
+
+**Deaths by mechanic.** 25N: Shroud 219 (9 pulls, median 5:32), Blood Mirror
+7, her melee 6, Vampiric Bite 4, singles. 25H: Shroud 770 (30 pulls, 5:29),
+Blood Mirror 43 (23), Bloodbolt Splash 37 (13, median 2:34), her melee 24
+(16), Twilight Bloodbolt 16 (11) + 6 at the Whirls, Swarming Shadows 16
+(10), Delirious Slash 5, Pact 1.
+
+**Picked:** decisions 155 and 156 (the prompt), `--guide` first vampire 5
+and bite hold 1, and lane walks past her before the 25H splash deaths.
+
+**Root causes:**
+
+- First vampire (iccn13, icch10, icch13, icch16, icch22, all A): the
+  Misdirection landed on the planned player, she bit a melee ranked #3-#6
+  by damage with more threat. Decision 155.
+- Bite hold, icch9 C: Ichjau frenzied 2:22.175, held over the spread to
+  2:26.402, walked 2:27.512; its target Ichjah got a new `bql.slot` at
+  2:29.496 and walked to it at 2:29.619, the biter 3.0-4.0 yd behind until
+  Uncontrollable Frenzy at 2:32.187. Decision 156.
+- Lane walks past her: `PlanLane` took only each lane's nearest clear
+  point. With the near arc fouled by older shadows, the first plan took a
+  lane end with 5 yd of run, and the re-plan 2.5-3.5 s later walked 40-53 yd
+  past her back with the trail on (icch22 Ichxal: 1:00.495 to outer point 0,
+  1:03.837 to outer 34 at (4620.5, 2744.0), passing 4 yd from her; the trail
+  lay along x 4620, y 2762-2793). Melee pushed off fouled group spots
+  clumped: icch22 all 8 on (4629.2, 2780.3) at 1:32.8, one volley's splash
+  hitting 19; icch10, icch18, icch28, iccn8, iccn19 and iccn20 clumped 5-75 s
+  after one. 30 walks in 24 pulls (11 25N, 13 25H); pulls without
+  one (icch7, icch21) splashed 0.8-0.9 others per melee bolt against 2.2-3.0
+  in icch1, icch10, icch22, icch28. Bug.
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `PlanFirstVampire` picks the eligible player with the most threat on her
+  (lowest guid on a tie), latched while it fits.
+- `IsBiteTargetWaiting`: a bot handed to a frenzied, unheld biter over 3 yd
+  off sets `Stand::waits`; `GetBqlStandWalk` yields nothing then, and the
+  stand action stops a stand walk in flight (`IsBqlStandPaused`). Probe
+  `bql.bitewait`.
+- `PlanLane` weighs every clear lane point as an entry; the run wanted is
+  the trail left at run speed less the walk past the warning
+  (`TrailYards`), and an entry walk whose trailed part passes within 8 yd of
+  her costs 40 yd more. Replay: none within 8 yd (56 before), median walk 24
+  yd (20).
+- Reader: `--shadows` flags lane walks of 20 yd or more whose trailed
+  stretch passes within 5 yd of her (`lane_legs`); `--bites` sums the
+  target's `bql.bitewait` pause; tests added.
+
+**Next window should show:** `--shadows` no lane walk past her (30 in 24
+pulls here); `--splash` melee bolts splashing about 1 other, 25H Bloodbolt
+Splash deaths before 3:00 down from 37; `--guide` first vampire PASS in
+every pull with a hunter, bite hold PASS, `--bites` pauses on the chased
+windows; the other `--guide` lines PASS; `--mirror` first link past 10 s.
+
+**Previous verdict** (r13, per composition): the stand walk re-aim works in
+A, B and C. After the first walk the only mirror refusals were 1.5 yd combat
+re-aims at 1.3-1.8 s (icch8, iccn17, iccn8 B; icch18, iccn15 C), each
+re-aimed 0.2 s later; the first link held past 10 s in 58 of 60 pulls
+(icch26 B: the bear died at 0:11 to 93k mirrored in 8.6 s while its holy
+paladin mirror healer cast 4 of 12 heals on it; iccn18 C: the link moved to
+a melee at 0:15.185 for 2.5 s). Walk back PASS 60 of 60.

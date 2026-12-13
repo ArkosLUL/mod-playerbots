@@ -181,6 +181,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(50, MEND, "bql.healskip", "0"),
         note(50, MEND, "bql.mirrorhealer", "1"),
         note(50, ARCANE, "bql.bitewait", "0"),
+        note(50, MEND, "bql.groupspot", "none"),
         {"t": 160000, "e": "end", "out": "kill"},
     ]
 
@@ -632,15 +633,20 @@ class Shadows(unittest.TestCase):
                                              (34000, 5.0, 17.0)])
         self.assertEqual([leg["t"] for leg in legs if bql.past_her(leg)], [33500])
 
+    def test_walk_delay_runs_from_the_warning_to_the_first_lane_walk_inside_it(self):
+        self.assertEqual(bql.walk_delays(load(pull() + lane_walks())), [(ARCANE, 30000, 1000)])
+        self.assertEqual(bql.walk_delays(load(pull())), [(ARCANE, 30000, None)])
+
     def test_warning_and_trail_read_as_one_window(self):
         self.assertEqual(printed(bql.show_shadows, load(pull() + lane_walks())), (
             "SHADOWS\n"
-            "  1 Swarming Shadows: the carrier, the lanes bql.curve noted inside, lane walks of 20 yd or more"
-            " laying trail within 5 yd of her\n"
+            "  1 Swarming Shadows: the carrier, the lanes bql.curve noted inside, how long after the warning its"
+            " first lane walk came, lane walks of 20 yd or more laying trail within 5 yd of her\n"
             "\n"
-            "     0:30.000   0:08.000  Arcane  outer rising -> inner rising  past her 0:33.500 40 yd at 1.1\n"
+            "     0:30.000   0:08.000  Arcane  outer rising -> inner rising  walk +1.0s"
+            "  past her 0:33.500 40 yd at 1.1\n"
             "\n"
-            "  1 lane walk(s) past her\n"))
+            "  1 lane walk(s) past her; 1 of 1 carrier(s) walked 0.5 s or more after the warning\n"))
 
 
 class Spread(unittest.TestCase):
@@ -716,11 +722,19 @@ class Splash(unittest.TestCase):
     def test_each_splash_hit_goes_to_the_nearest_bolt_target_of_its_volley(self):
         self.assertEqual(bql.splash_rows(load(pull() + splashes())), [
             {"start": 30200, "moved": False, "bolts": [
-                {"t": 30200, "target": SHIV, "group": "1", "hits": 1, "tanks": 0},
-                {"t": 30500, "target": ARCANE, "group": "0", "hits": 0, "tanks": 0}]},
+                {"t": 30200, "target": SHIV, "group": "1", "spot": "0", "hits": 1, "tanks": 0},
+                {"t": 30500, "target": ARCANE, "group": "0", "spot": "0", "hits": 0, "tanks": 0}]},
             {"start": 45100, "moved": True, "bolts": [
-                {"t": 45100, "target": SHIV, "group": "1", "hits": 3, "tanks": 1}]},
+                {"t": 45100, "target": SHIV, "group": "1", "spot": "0", "hits": 3, "tanks": 1}]},
         ])
+
+    def test_melee_splash_splits_by_whether_the_group_had_its_own_spot(self):
+        records = pull() + splashes() + [note(29000, SHIV, "bql.groupspot", "own"),
+                                         note(40000, SHIV, "bql.groupspot", "shared")]
+        self.assertEqual([bolt["spot"] for volley in bql.splash_rows(load(records)) for bolt in volley["bolts"]],
+                         ["own", "0", "shared"])
+        self.assertIn("  on melee by bql.groupspot: own 1.0 over 1, shared 3.0 over 1\n",
+                      printed(bql.show_splash, load(records)))
 
     def test_a_whirl_splash_is_no_regular_volley(self):
         self.assertEqual(bql.splash_rows(load(pull() + whirl())), [])
@@ -908,6 +922,13 @@ class Guide(unittest.TestCase):
 
     def test_saved_buttons_skip_whirls_low_health_and_tanks(self):
         self.assertEqual(bql.guide_saved(load(guided())), [(100000, SHIV, 31224)])
+
+    def test_a_carriers_guard_that_wiped_its_own_warning_is_no_saved_button(self):
+        def warned(until: int) -> list[dict]:
+            return guided() + [aura(98000, SHIV, 71264), aura(until, SHIV, 71264, 1)]
+
+        self.assertEqual(bql.guide_saved(load(warned(99999))), [])
+        self.assertEqual(bql.guide_saved(load(warned(99700))), [(100000, SHIV, 31224)])
 
     def test_a_players_own_shorter_cast_gap_is_its_cooldown(self):
         def barkskins(*times: int) -> list[dict]:

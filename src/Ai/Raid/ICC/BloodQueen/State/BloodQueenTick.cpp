@@ -139,6 +139,7 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
     AssignMirrorHealer(st, members);
     AssignBites(st, bot, members, queen);
     AssignCc(st, bot, members, now);
+    BreakCarrierCasts(members);
 }
 }
 

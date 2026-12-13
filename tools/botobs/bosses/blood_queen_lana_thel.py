@@ -23,8 +23,8 @@
                                                   each Tremor Totem's pulse and the party it freed,
                                                   the shadows carrier: feared, its fear guard or ward, a death
     blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
-    blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked, lane walks
-                                                  laying trail past her
+    blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked, its walk's
+                                                  delay after the warning, lane walks laying trail past her
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
     blood_queen_lana_thel.py <file> --whirl       each Bloodbolt Whirl: air nodes let go, splashes and deaths around it
     blood_queen_lana_thel.py <file> --splash      each regular Twilight Bloodbolt volley: whom each splash hit
@@ -44,8 +44,9 @@ What the generic views miss here:
   otherwise. Per bot, so a step starts at the first bot to note it.
 - **`bql.target` is the resolver branch**: `boss`, `skull`, `brake` (held off her by the threat
   brake), `bite` (frenzied: the bite is all it does) or `kill` (a mind-controlled vampire no bot can
-  control). `bql.brake` is `1` while braked: past 90% of her holder's threat until under 80%, and every
-  tank but the main one, a damage-dealer mirror too, until the first vampire.
+  control). `bql.brake` is `1` while braked: past 90% of her holder's threat until under 80%, every
+  tank but the main one, a damage-dealer mirror too, until the first vampire, and until then any other
+  damage dealer past 95% of the planned first vampire's threat (`bql.firstvampire`) until under 90%.
 - **`bql.tank` is a role per tank**: `1` main (holds her on the tank spot), `2` mirror (stands on the
   main tank, so Blood Mirror takes it; a damage dealer when the raid has one tank), `3` spare (fights in
   a melee group); `0` off the roster.
@@ -59,8 +60,8 @@ What the generic views miss here:
   never made. `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets
   folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
   the biter: `#1 of 12` is the top one. **`bql.bitehold`** is `1` while a frenzied bot holds its bite
-  until the air spread ends, `2` while it holds it on the ground so the pair's next Frenzy starts late
-  enough to wait the next spread out; `0` once it may bite. `--vampires` sums Essence (rows 2082, 2087:
+  until the air spread ends, `0` once it may bite; older traces also hold `2`, a hold on the ground so
+  the pair's next Frenzy started late enough to wait the next spread out. `--vampires` sums Essence (rows 2082, 2087:
   +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
   delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
   first. **`bql.bitewait`** is `1` while a bot handed to a frenzied bot that is not held pauses its
@@ -90,8 +91,9 @@ What the generic views miss here:
 - **`bql.pact` is a Pact member's spot**: `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either
   side of it, `human` once the bots walk to a human member who didn't come, `none` outside a Pact.
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
-  inner falling; `0` once its trail ends. `--shadows` flags each lane walk (a move by `icc bql swarming
-  shadows`) of 20 yd or more from the carrier's last snapshot position whose stretch walked once its own
+  inner falling; `0` once its trail ends. `--shadows` gives each carrier's delay from its warning 71264
+  to its first lane walk (a move by `icc bql swarming shadows`), late from 0.5 s, and flags each lane
+  walk of 20 yd or more from the carrier's last snapshot position whose stretch walked once its own
   trail 71265 lands (at 7 yd/s from the walk's start) passes within 5 yd of her, through her melee.
 - **`bql.slot`** is a ground node 1-30 (healers, ranged), **`bql.airslot`** a node 1-45 from her walk to
   the centre until 3 s after Bloodbolt Whirl 71772 ends, as its last bolts land up to 2.5 s after it,
@@ -99,7 +101,9 @@ What the generic views miss here:
   hits (71447 row) and its bolt (71446 row) and splash deaths at the moment the air nodes let go.
   `--splash` gives each splash hit of a regular Twilight Bloodbolt (71818 row) to the bolt of its
   volley whose target stood nearest, a splash never hitting its own target, and counts the hits on
-  the main tank or mirror (`bql.tank`).
+  the main tank or mirror (`bql.tank`). **`bql.groupspot`** is where a melee duty bot stands: `own`
+  its group's spot, `shared` the nearest group's when its own found none, `none` off a group spot;
+  `--splash` splits the melee bolts by it.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite, Pact or stand walk round shadows: `via` a point clear of them, `blocked` straight through,
@@ -118,7 +122,8 @@ What the generic views miss here:
   of the snapshots either side of the cast and the player's health after each of its own damage and
   heal rows in the 1 s up to it, which hold the hits that pushed the button) with the next Whirl
   closer than their shortest cooldown (a player's own casts closer together than it show a talent
-  or set bonus, a feral druid's 48 s Barkskin), and Swarming Shadows ticks on a bot in the 10 s after
+  or set bonus, a feral druid's 48 s Barkskin), none by a carrier from 5 s before its Swarming
+  Shadows to 250 ms after (Cloak of Shadows wipes the warning), and Swarming Shadows ticks on a bot in the 10 s after
   its own trail; one under her fear counts apart unless the bot also took one in the 0.6 s before the
   fear landed (a shadow ticks every 0.5 s), as the fear's flee is the core's, not the bot's walk.
   Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
@@ -158,6 +163,7 @@ BERSERK = 26662
 PACE_MARKS = (60000, 120000, 180000, 240000, 300000)
 CARRIER_FEAR_GUARDS = (18499, 48707, 49039, 31224, 6346, 642)
 GUARD_LEAD_MS = 5000
+GUARD_TAIL_MS = 250
 FEAR_DEATH_MS = 12000
 FRENZIED_BLOODTHIRST = (70877, 71474)
 ESSENCE_OF_THE_BLOOD_QUEEN = (70879, 71525, 71530, 71531)
@@ -272,6 +278,8 @@ PAST_HER_YD = 5.0
 PAST_HER_LEG_YD = 20.0
 WARNING_MS = 2500
 RUN_YD_PER_MS = 0.007
+WALK_LATE_MS = 500
+GROUP_SPOT = "bql.groupspot"
 
 
 def mine(trace: Trace) -> bool:
@@ -1103,6 +1111,15 @@ def past_her(leg: dict) -> bool:
     return leg["passed"] is not None and leg["length"] >= PAST_HER_LEG_YD and leg["passed"] <= PAST_HER_YD
 
 
+def walk_delays(trace: Trace) -> list[tuple[int, int, int | None]]:
+    """`(carrier, warning start, ms to its first lane walk or None)` per Swarming Shadows."""
+    walks = sorted((rec["t"], rec.get("g")) for rec in trace.of("move")
+                   if rec.get("by") == SHADOWS_WALK and rec.get("ok"))
+    return [(carrier, start, next((when - start for when, guid in walks if guid == carrier and start <= when <= stop),
+                                  None))
+            for carrier, start, stop in aura_windows(trace, SWARMING_SHADOWS)]
+
+
 def show_shadows(trace: Trace) -> None:
     if refuse(trace, "SHADOWS"):
         return
@@ -1112,17 +1129,24 @@ def show_shadows(trace: Trace) -> None:
         return
     dead = first_deaths(trace)
     crossings = [leg for leg in lane_legs(trace) if past_her(leg)]
-    print(f"  {len(windows)} Swarming Shadows: the carrier, the lanes bql.curve noted inside, lane walks of"
-          f" {PAST_HER_LEG_YD:.0f} yd or more laying trail within {PAST_HER_YD:.0f} yd of her\n")
+    delays = {(carrier, start): delay for carrier, start, delay in walk_delays(trace)}
+    print(f"  {len(windows)} Swarming Shadows: the carrier, the lanes bql.curve noted inside, how long after the"
+          f" warning its first lane walk came, lane walks of {PAST_HER_LEG_YD:.0f} yd or more laying trail within"
+          f" {PAST_HER_YD:.0f} yd of her\n")
     for carrier, start, stop in windows:
         lanes = " -> ".join(LANES.get(code, code) for code in values_inside(trace, "bql.curve", carrier, start, stop))
         died = "  died" if start <= dead.get(carrier, -1) <= stop else ""
         human = " human" if carrier in trace.humans else ""
+        delay = delays.get((carrier, start))
+        walk = f"walk +{delay / 1000:.1f}s" if delay is not None else "walk -"
         past = "".join(f"  past her {clock(leg['t'])} {leg['length']:.0f} yd at {leg['passed']:.1f}"
                        for leg in crossings if leg["carrier"] == carrier and start <= leg["t"] <= stop)
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {trace.name(carrier)}{human}  {lanes or '-'}"
-              f"{past}{died}")
-    print(f"\n  {len(crossings)} lane walk(s) past her")
+              f"  {walk}{past}{died}")
+    walked = [delay for delay in delays.values() if delay is not None]
+    late = sum(delay >= WALK_LATE_MS for delay in walked)
+    print(f"\n  {len(crossings)} lane walk(s) past her; {late} of {len(walked)} carrier(s) walked"
+          f" {WALK_LATE_MS / 1000:.1f} s or more after the warning")
 
 
 def held_values(spans: list[tuple[str, int, int]]) -> tuple[list[str], int]:
@@ -1258,13 +1282,15 @@ def splash_rows(trace: Trace) -> list[dict]:
     volleys: list[dict] = []
     end = icc.pull_end(trace)
     groups = holder_spans(trace, "bql.group", end)
+    spots = holder_spans(trace, GROUP_SPOT, end)
     for rec in trace.of("dmg"):
         if rec.get("sp") not in REGULAR_BOLTS or rec.get("d") not in trace.roles:
             continue
         if not volleys or rec["t"] - volleys[-1]["start"] > VOLLEY_MS:
             volleys.append({"start": rec["t"], "bolts": []})
         volleys[-1]["bolts"].append({"t": rec["t"], "target": rec["d"],
-                                     "group": held_at(groups.get(rec["d"], []), rec["t"]), "hits": 0, "tanks": 0})
+                                     "group": held_at(groups.get(rec["d"], []), rec["t"]),
+                                     "spot": held_at(spots.get(rec["d"], []), rec["t"]), "hits": 0, "tanks": 0})
     if not volleys:
         return []
 
@@ -1331,6 +1357,10 @@ def show_splash(trace: Trace) -> None:
     print(f"  players hit per splash: on melee {mean(melee)} over {len(melee)} bolt(s) (her still"
           f" {mean([row for row in melee if not row[1]])}, moving {mean([row for row in melee if row[1]])});"
           f" on the rest {mean(rest)} over {len(rest)}")
+    if any(bolt["spot"] in ("own", "shared") for bolt, _ in melee):
+        print("  on melee by bql.groupspot: " + ", ".join(
+            f"{spot} {mean([row for row in melee if row[0]['spot'] == spot])}"
+            f" over {sum(row[0]['spot'] == spot for row in melee)}" for spot in ("own", "shared")))
     print(f"  the main tank or mirror took {sum(bolt['tanks'] for bolt, _ in rows)} of"
           f" {sum(bolt['hits'] for bolt, _ in rows)} splash hit(s)")
     died = splash_deaths(trace)
@@ -1631,7 +1661,8 @@ def guide_saved(trace: Trace) -> list[tuple[int, int, int]]:
             continue
         if any(start - WINDOW_LEAD_MS <= when <= start + WHIRL_SPAN_MS for start in whirls):
             continue
-        if any(player == guid and start - GUARD_LEAD_MS <= when <= stop for player, start, stop in trails):
+        if any(player == guid and start - GUARD_LEAD_MS <= when <= stop + GUARD_TAIL_MS
+               for player, start, stop in trails):
             continue
         upcoming = [start for start in planned if start > when]
         if not upcoming or upcoming[0] - when >= cooldown[(guid, spell)] - SAVED_SLACK_MS:

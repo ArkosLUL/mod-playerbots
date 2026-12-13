@@ -211,6 +211,18 @@ void UpdateLane(BqlState& st, PlayerbotAI* botAI, Creature* queen)
     st.curve[guid] = static_cast<uint8>(plan.lane * 2 + (plan.dir > 0 ? 1 : 2));
 }
 
+void BreakCarrierCasts(std::vector<Player*> const& members)
+{
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || !IsShadowWalker(member) || !member->IsMovementPreventedByCasting())
+            continue;
+
+        if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
+            memberAI->RequestSpellInterrupt();
+    }
+}
+
 bool IsBqlShadowCarrier(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsShadowWalker(botAI->GetBot()); }
 
 bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot)
