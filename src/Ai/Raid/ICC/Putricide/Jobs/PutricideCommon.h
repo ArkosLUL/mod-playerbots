@@ -103,8 +103,6 @@ bool IsTauntDps(Player* member);
 bool WakeFromCast(Player* member, int32 dueMs);
 uint32 PpSpitFlightMs(Unit* abo, Unit* target, SpellInfo const* spit);
 
-uint8 IccPutricidePhase(Player* bot, Unit* boss);
-
 Creature* GetPpBoss(PlayerbotAI* botAI);
 bool IsPpLive(PlayerbotAI* botAI);
 }

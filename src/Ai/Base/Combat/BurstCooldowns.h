@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_BURSTCOOLDOWNS_H
 #define PLAYERBOTS_BURSTCOOLDOWNS_H
 
+#include <initializer_list>
 #include <string>
 
 #include "Define.h"
@@ -60,5 +61,8 @@ bool BossTakesNoVictim(Unit const* boss);
 bool BossHasNoStableVictim(Unit const* boss);
 
 bool BurstAllowedOnAdd(Unit const* unit);
+
+// startup only, map threads read this list without a lock
+void AllowBurstOnAdds(std::initializer_list<uint32> entries);
 
 #endif

@@ -86,7 +86,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 
     st.scanned = true;
     st.scanMs = now;
-    st.phase = PhaseOf(boss);
+    st.phase = std::max(st.phase, PhaseOf(boss));
     st.passive = boss->GetReactState() == REACT_PASSIVE;
     st.healthPct = boss->GetHealthPct();
     st.bossMaxHealth = boss->GetMaxHealth();
@@ -252,6 +252,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateHolder(st, boss, now);
     UpdateWaiter(st, members);
     UpdateSpot(st, boss, now);
+    UpdateSlotHealers(st, members);
     AssignSlots(st, members, now);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
@@ -269,6 +270,7 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
         return;
 
     Player* bot = botAI->GetBot();
+    NoteDerived(bot, "pp.phase", std::to_string(st.phase));
     if (bot->GetGUID() == st.driver.Get() || RiddenAbomination(bot))
     {
         PpAbomPlan plan;
@@ -304,7 +306,6 @@ void TickPpEncounter(PlayerbotAI* botAI)
 
     PpState& st = ppStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
-    IccPutricidePhase(bot, boss);
     Scan(st, bot, boss, now);
     RefreshDuties(st, bot, boss, now);
     UpdateBrake(st, bot, boss);

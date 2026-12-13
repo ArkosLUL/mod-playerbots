@@ -22,7 +22,9 @@
 What the generic views miss here:
 
 - **`pp.phase` comes from his health**, the thresholds his own DamageTaken hook tests: 1 above 80%,
-  2 above 35%, 3 at 35% and under. It is per bot, so a step starts at the first bot to note it.
+  2 above 35%, 3 at 35% and under, and never falls back when a Mutated Plague's removal heals him over
+  35%. Older traces note that heal as a step back to 2, so `--guide` reads only its rises. It is per bot,
+  so a step starts at the first bot to note it.
 - **`pp.target` is per bot**: `skull`, `ooze`, `cloud`, `boss`, `brake` (held off him, nothing else to
   hit), `variable ooze`/`variable cloud`/`variable boss` on a 25H intermission.
 - **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `none` otherwise. Melee stay on
@@ -41,7 +43,8 @@ What the generic views miss here:
   past spit range with a spit held), `leave` (driving out of a puddle with nothing to hit), `none`. A damage
   dealer drives when no bot tank is free. `--abom` names the tank whose death an exit followed and how soon it
   stood up again, a soulstone's rise reading 0.2-0.6 s, and splits the Slime Puddle damage on the
-  abomination by the duty noted before each tick: from the puddle an `eat` or `draw` names, or not.
+  abomination by the duty noted before each tick: from the puddle an `eat` or `draw` names, or not. It
+  counts the Eat Ooze casts at over 96 energy in the snapshot before, whose 4 energy overflows 100.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -73,6 +76,9 @@ What the generic views miss here:
   the same priority or higher, named by its last accepted move.
 - **`--reach` reads positions off the snapshot** before each adhesive landed: a stacker is a bot that
   noted standing on that victim before the eruption, and the eruption's hits say who arrived.
+- **`pp.slotheal` is the set of healers held at their slots**, never stacking on an ooze victim: two
+  healer bots not busy elsewhere, kept until they are. `--guide` checks the rule off each eruption's hits
+  instead, which should miss two living healer bots.
 - **`--wear` stops at the first death**, after which a wipe's tail swamps every source. Mutated
   Transformation's uptime counts its 2 s ticks, so it reads whether the abomination was up; an eruption
   death's health is the `hp` its own `dmg` row carries, read before the hit.
@@ -242,6 +248,10 @@ SHARE_TAUNT_SLACK_MS = 500
 RECEIVER_SHARE_PCT = 80
 EATING = ("eat", "draw")
 STRAY_PUDDLE_PCT = 10
+SLOT_HEALERS = 2
+EAT_OOZE = 72527
+EAT_ENERGY = 4
+FULL_ENERGY = 100
 
 
 def mine(trace: Trace) -> bool:
@@ -437,6 +447,18 @@ def puddle_wear(trace: Trace) -> tuple[int, int]:
     return own, stray
 
 
+def eat_energies(trace: Trace) -> list[float]:
+    at = rows_before(trace)
+    energies = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") != EAT_OOZE:
+            continue
+        row = at(rec["t"]).get(rec.get("s"))
+        if row and len(row) > 13 and row[12] == ENERGY:
+            energies.append(row[13])
+    return energies
+
+
 def show_abom(trace: Trace) -> None:
     if refuse(trace, "ABOMINATION"):
         return
@@ -451,6 +473,10 @@ def show_abom(trace: Trace) -> None:
     if own or stray:
         print(f"  Slime Puddle on it: {kilo(own)} from the puddle it was eating, {kilo(stray)} from other puddles "
               f"or while not eating")
+    eats = eat_energies(trace)
+    if eats:
+        full = sum(1 for energy in eats if energy + EAT_ENERGY > FULL_ENERGY)
+        print(f"  {len(eats)} Eat Ooze cast(s), {full} at over {FULL_ENERGY - EAT_ENERGY} energy, its gain overflowing")
     rides = ride_rows(trace)
     if rides:
         print(f"  {len(rides)} ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
@@ -1220,9 +1246,17 @@ def alive_adds(trace: Trace, when: int) -> list[str]:
                    if trace.entries.get(guid) in kinds and len(row) > HEALTH and row[HEALTH] > 0})
 
 
+def phase_rises(trace: Trace) -> list[tuple[str, int]]:
+    rises, top = [], 1
+    for value, start, _ in icc.phase_steps(trace):
+        if value.isdigit() and int(value) > top:
+            rises.append((value, start))
+            top = int(value)
+    return rises
+
+
 def guide_gate(trace: Trace) -> tuple[str, str]:
-    crossings = [(f"{'80' if value == '2' else '35'}%", start) for value, start, _ in icc.phase_steps(trace)
-                 if value in ("2", "3")]
+    crossings = [(f"{'80' if value == '2' else '35'}%", start) for value, start in phase_rises(trace)]
     held = sum(stop - start for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace))
                if value in GATE_HOLDS)
     gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
@@ -1518,6 +1552,25 @@ def guide_kiter_heal(trace: Trace) -> tuple[str, str]:
         f"cloud; {len(healers)} healer(s) put a kiter first"
 
 
+def guide_slot_healers(trace: Trace) -> tuple[str, str]:
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and guid not in trace.humans}
+    if not healers:
+        return "n/a", "no healer bot"
+    eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION and burst["on"]]
+    if not eruptions:
+        return "n/a", "no Ooze Eruption on a known victim"
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    short = 0
+    for burst in eruptions:
+        alive = {guid for guid in healers - {burst["on"][0]}
+                 if not any(when < burst["when"] for when in deaths.get(guid, ()))}
+        short += len(alive - burst["hit"]) < min(SLOT_HEALERS, len(alive))
+    return ("pass" if not short else "FAIL"), \
+        f"{len(eruptions) - short} of {len(eruptions)} eruption(s) missed {SLOT_HEALERS} living healer bots"
+
+
 def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
     own, stray = puddle_wear(trace)
     if not own + stray:
@@ -1701,6 +1754,7 @@ GUIDE = (
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
     ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
+    ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
     ("tanked on the green side", f"{GREEN_SHARE_PCT}%+ of phases 1-2 east of the middle", guide_green_side),
     ("dragged along the walls", f"{WALL_SHARE_PCT}%+ of phases 1-2 {WALL_YD:.0f}+ yd off the middle",
      guide_wall_drag),

@@ -178,13 +178,14 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
     if (!st.gateSinceMs)
         st.gateSinceMs = now;
 
+    uint32 const capMs = st.gateSinceMs + GATE_CAP_MS;
+    bool const capped = static_cast<int32>(now - capMs) >= 0;
+    bool const castSinceCap = capped && st.experimentMs && static_cast<int32>(st.experimentMs - capMs) >= 0;
     bool const landing = st.experimentMs && getMSTimeDiff(st.experimentMs, now) < EXPERIMENT_LANDS_MS;
     int32 const untilDue = static_cast<int32>(NextExperimentMs(st) - now);
-    if (getMSTimeDiff(st.gateSinceMs, now) >= GATE_CAP_MS)
-        st.gate = PpGate::Push;
-    else if (!st.oozes.empty() || !st.clouds.empty())
+    if (!capped && (!st.oozes.empty() || !st.clouds.empty()))
         st.gate = PpGate::HoldAdd;
-    else if (landing || untilDue < PushLeadMs(st))
+    else if (landing || (!castSinceCap && untilDue < PushLeadMs(st)))
         st.gate = PpGate::HoldExperiment;
     else
         st.gate = PpGate::Push;

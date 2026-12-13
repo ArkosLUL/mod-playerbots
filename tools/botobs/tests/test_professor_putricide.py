@@ -253,6 +253,13 @@ class Abomination(unittest.TestCase):
         self.assertIn("  Slime Puddle on it: 9.0k from the puddle it was eating, 2.0k from other puddles or while not "
                       "eating\n", printed(pp.show_abom, load(puddled())))
 
+    def test_eats_over_96_energy_overflow(self):
+        eat = {"e": "cast", "s": ABOMINATION, "sp": pp.EAT_OOZE}
+        records = with_energy(with_energy(puddled() + [snap(6500), snap(9500)], 6500, 98.0), 9500, 50.0)
+        records += [{"t": 7000, **eat}, {"t": 10000, **eat}]
+        self.assertIn("  2 Eat Ooze cast(s), 1 at over 96 energy, its gain overflowing\n",
+                      printed(pp.show_abom, load(records)))
+
 
 def puddled() -> list[dict]:
     return pull() + [
@@ -757,6 +764,8 @@ class Guide(unittest.TestCase):
             "newest, smallest puddle\n"
             "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
             "table side over 2 stacker(s), 1 eruption(s)\n"
+            "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
+            "missed 2 living healer bots\n"
             "    tanked on the green side      n/a   [50%+ of phases 1-2 east of the middle] no snapshot of him in "
             "phases 1-2\n"
             "    dragged along the walls       n/a   [50%+ of phases 1-2 24+ yd off the middle] no snapshot of him in "
@@ -796,6 +805,20 @@ class Guide(unittest.TestCase):
                          ("pass", "80% clean, 35% clean; pp.gate not written"))
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900)])),
                          ("FAIL", "80% experiment up, 35% clean; pp.gate not written"))
+
+    def test_gate_skips_a_step_back_after_plague_heals_him(self):
+        records = pull() + [note(210000, BULWARK, "pp.phase", "2"), note(215000, BULWARK, "pp.phase", "3"),
+                            snap(214000, (CLOUD, 4340.0, 3211.0))]
+        self.assertEqual(pp.phase_rises(load(records)), [("2", 90000), ("3", 200000)])
+        self.assertEqual(pp.guide_gate(load(records)), ("pass", "80% clean, 35% clean; pp.gate not written"))
+
+    def test_slot_healers_stay_out_of_the_eruption(self):
+        spared = [rec for rec in pull() if not (rec.get("e") == "dmg" and rec.get("sp") == 72625
+                                                and rec["d"] == MEND)]
+        self.assertEqual(pp.guide_slot_healers(load(spared)),
+                         ("pass", "1 of 1 eruption(s) missed 2 living healer bots"))
+        dead = pull() + [{"t": 35000, "e": "death", "g": MEND, "killer": PUTRICIDE}]
+        self.assertEqual(pp.guide_slot_healers(load(dead)), ("pass", "1 of 1 eruption(s) missed 2 living healer bots"))
 
     def test_ride_counts_to_phase_three_or_the_pickup_exit(self):
         self.assertEqual(pp.guide_ride(load(guided())),

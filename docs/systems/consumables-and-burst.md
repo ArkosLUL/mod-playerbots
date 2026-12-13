@@ -41,7 +41,9 @@ boss-flagged (the Gunship freeze mage, `type_flags` 72) gets no personal burst f
 under `BurstOnBossOnly`, and releasing it needs an entry-keyed exemption in `BurstCooldowns.cpp` or
 `BurstWindowStrategy.cpp`. `BurstAllowedOnAdd` is that list, read for DPS bots only: Yogg-Saron's Immortal
 Guardians and platform tentacles, whose phase 2 the Ulduar window still holds
-([Yogg-Saron](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)).
+([Yogg-Saron](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)). An encounter adds its own
+entries through `AllowBurstOnAdds`, at script load only, since map threads read the list unlocked:
+Putricide's Volatile Ooze and Gas Cloud.
 
 **The Ulduar PR branches carry neither `BurstWindowStrategy` nor `BurstOnBossOnly`**, so an encounter
 window there must hold non-boss targets itself: Yogg-Saron phase 2 spent every cooldown on tentacles
