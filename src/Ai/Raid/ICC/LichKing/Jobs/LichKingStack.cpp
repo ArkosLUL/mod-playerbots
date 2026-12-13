@@ -84,6 +84,13 @@ bool SpiritAlive(Player* bot)
                              [](SpiritInfo const& spirit) { return spirit.inCombat; });
 }
 
+bool SpiritOn(Player* bot)
+{
+    LkState const* lk = LkStateOf(bot);
+    return lk && std::any_of(lk->spirits.begin(), lk->spirits.end(), [bot](SpiritInfo const& spirit)
+                             { return spirit.inCombat && spirit.victim == bot->GetGUID(); });
+}
+
 bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
 {
     Accept const accept = [&](Position const& p)
@@ -229,8 +236,9 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     std::string tag;
     if (bot->GetGUID() == st.holder)
     {
-        want = st.holderSpot;
-        tag = "holder";
+        bool const keep = phase == IccLichKingPhaseId::Two && st.leftover && !st.freeTank.IsEmpty() && SpiritOn(bot);
+        want = keep ? st.leftoverSpot : st.holderSpot;
+        tag = keep ? "holder leftover" : "holder";
     }
     else if (bot->GetGUID() == st.freeTank)
     {

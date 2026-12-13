@@ -712,6 +712,13 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
     return victim;
 }
 
+bool IsLkExternalHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase != IccLichKingPhaseId::One && st->phase != IccLichKingPhaseId::Winter1 &&
+           st->phase != IccLichKingPhaseId::Outro;
+}
+
 bool IsLkBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);

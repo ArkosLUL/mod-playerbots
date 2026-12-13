@@ -11,7 +11,10 @@
 #include <string>
 #include <vector>
 
+#include "Creature.h"
 #include "ICCScripts.h"
+#include "ICCSharedHelpers.h"
+#include "LichKingValkyrs.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -36,7 +39,10 @@ constexpr float DEFILE_CLEAR = 13.0f;
 constexpr float DEFILE_CLEAR_SWEEP = 20.0f;
 constexpr float PUDDLE_SWEEP = 25.0f;
 constexpr float SIDE_UNDEFINED = 2.0f;
-constexpr float SPREAD_SCALE = 4.0f;
+constexpr float SPREAD_STEP = 8.0f;
+constexpr int SPREAD_RINGS = 3;
+constexpr float SPREAD_TANK_GAP = 5.0f;
+constexpr float SPREAD_RANGED_SLACK = 3.0f;
 constexpr uint32 DEFILE_FIRST_MS = 38000;
 constexpr uint32 DEFILE_EVERY_MS = 32500;
 constexpr uint32 VALKYR_FIRST_MS = 20000;
@@ -141,25 +147,82 @@ bool FindClearSpot(LateState const& st, Player* bot, Player* target, Position co
     return Sweep(from, circles, DEFILE_CLEAR_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
 }
 
-bool SpreadSpot(LateState const& st, Player* bot, Position const* landing, Position const& node, Position& out)
+Creature* BucketCarrier(LateState const& st, Player* bot)
 {
-    if (!st.stackValid)
+    auto const bucket = st.bucket.find(bot->GetGUID());
+    return bucket == st.bucket.end() ? nullptr : CarrierOf(st, bot, bucket->second);
+}
+
+bool SpreadSpot(LateState const& st, Player* bot, Creature* carrier, Position const* landing, Position& out)
+{
+    auto const itr = st.spreadSpots.find(bot->GetGUID());
+    if (itr == st.spreadSpots.end())
         return false;
 
-    float const dx = node.GetPositionX() - st.stackCentre.GetPositionX();
-    float const dy = node.GetPositionY() - st.stackCentre.GetPositionY();
-    out = Position(st.stackCentre.GetPositionX() + dx * SPREAD_SCALE,
-                   st.stackCentre.GetPositionY() + dy * SPREAD_SCALE, FloorZ());
+    out = itr->second;
+    if (carrier)
+    {
+        Position const valkyr(carrier->GetPositionX(), carrier->GetPositionY(), FloorZ());
+        float const keep = PlayerbotAI::IsRanged(bot) ? RANGED_REACH - SPREAD_RANGED_SLACK
+                                                      : std::max(bot->GetMeleeRange(carrier) - PARK, PARK);
+        if (out.GetExactDist2d(valkyr) > keep)
+            out = Toward(valkyr, out, keep);
+    }
+
     Position const from = bot->GetPosition();
     return (!landing || out.GetExactDist2d(*landing) >= DEFILE_CLEAR + PARK) && PlatformAccepts(bot, out) &&
            !PuddleFouls(st, out) && SegmentClear(st.puddles, from, out, &from);
 }
 
-bool Spreads(LateState const& st, LateBot const& bs, Player* bot)
+bool Spreads(LateState const& st, LateBot const& bs, Player* bot, Creature* carrier)
 {
     ObjectGuid const guid = bot->GetGUID();
-    return guid != st.holder && guid != st.freeTank && !bs.edge && !bs.chase &&
-           !(st.wave && (guid == st.soaker || guid == st.trapper));
+    if (guid == st.holder || guid == st.freeTank || bs.edge || (st.wave && (guid == st.soaker || guid == st.trapper)))
+        return false;
+
+    return !bs.chase || (carrier && InReach(bot, carrier));
+}
+
+void LatchSpread(LateState& st, Player* bot)
+{
+    std::vector<std::pair<float, Position>> spots;
+    float const rowHeight = SPREAD_STEP * std::sqrt(3.0f) / 2.0f;
+    for (int j = -SPREAD_RINGS; j <= SPREAD_RINGS; ++j)
+        for (int i = -SPREAD_RINGS; i <= SPREAD_RINGS; ++i)
+        {
+            float const ox = SPREAD_STEP * (static_cast<float>(i) + 0.5f * static_cast<float>(j));
+            float const oy = rowHeight * static_cast<float>(j);
+            if (std::sqrt(ox * ox + oy * oy) > SPREAD_STEP * SPREAD_RINGS + 0.01f)
+                continue;
+
+            Position const p(st.stackCentre.GetPositionX() + ox, st.stackCentre.GetPositionY() + oy, FloorZ());
+            if (p.GetExactDist2d(st.holderSpot) < SPREAD_TANK_GAP || p.GetExactDist2d(st.freeSpot) < SPREAD_TANK_GAP ||
+                !PlatformAccepts(bot, p) || PuddleFouls(st, p))
+                continue;
+
+            spots.emplace_back(p.GetExactDist2d(st.anchor), p);
+        }
+
+    std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+
+    std::vector<Player*> melee;
+    std::vector<Player*> others;
+    for (Player* member : LkMembersOnMap(bot))
+    {
+        if (!IsLkDutyBot(member) || !member->IsAlive() || member->GetGUID() == st.holder ||
+            member->GetGUID() == st.freeTank)
+            continue;
+
+        (PlayerbotAI::IsRanged(member) || IsLkHealer(member) ? others : melee).push_back(member);
+    }
+
+    std::sort(melee.begin(), melee.end(), IccGuidLess());
+    std::sort(others.begin(), others.end(), IccGuidLess());
+    melee.insert(melee.end(), others.begin(), others.end());
+
+    st.spreadSpots.clear();
+    for (size_t rank = 0; rank < melee.size() && rank < spots.size(); ++rank)
+        st.spreadSpots[melee[rank]->GetGUID()] = spots[rank].second;
 }
 
 bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Position& out)
@@ -328,6 +391,23 @@ void UpdateDefileDue(LateState& st, Player* bot, IccLichKingPhaseId phase, uint3
         due && !st.defileActive && Ahead(now, due) <= PRESPREAD_LEAD_MS && Ahead(due, now) <= PRESPREAD_HOLD_MS;
 }
 
+void UpdateSpread(LateState& st, Player* bot, IccLichKingPhaseId phase)
+{
+    bool const platform = phase == IccLichKingPhaseId::Two || phase == IccLichKingPhaseId::Three;
+    if (!platform || (!st.preSpread && !st.defileActive))
+    {
+        st.spreading = false;
+        st.spreadSpots.clear();
+        return;
+    }
+
+    if (st.spreading || !st.stackValid)
+        return;
+
+    st.spreading = true;
+    LatchSpread(st, bot);
+}
+
 bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer, uint32 now, LateWalkKind& kind,
                 Position& spot, std::string& note)
 {
@@ -354,8 +434,9 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
             }
 
             Position const landing = st.defileRunValid ? st.defileRunSpot : target->GetPosition();
-            if (bs.defileFor != st.defileCastMs && prefer && Spreads(st, bs, bot) &&
-                SpreadSpot(st, bot, &landing, *prefer, bs.defileSpot))
+            Creature* carrier = BucketCarrier(st, bot);
+            if (bs.defileFor != st.defileCastMs && Spreads(st, bs, bot, carrier) &&
+                SpreadSpot(st, bot, carrier, &landing, bs.defileSpot))
             {
                 bs.defileFor = st.defileCastMs;
                 bs.defileValid = true;
@@ -387,12 +468,16 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
             }
         }
     }
-    else if (st.preSpread && prefer && Spreads(st, bs, bot) && SpreadSpot(st, bot, nullptr, *prefer, bs.preSpreadSpot))
+    else if (st.preSpread)
     {
-        kind = LateWalkKind::DefileSpread;
-        spot = bs.preSpreadSpot;
-        note = "prespread";
-        return true;
+        Creature* carrier = BucketCarrier(st, bot);
+        if (Spreads(st, bs, bot, carrier) && SpreadSpot(st, bot, carrier, nullptr, bs.preSpreadSpot))
+        {
+            kind = LateWalkKind::DefileSpread;
+            spot = bs.preSpreadSpot;
+            note = "prespread";
+            return true;
+        }
     }
 
     if (bs.puddleValid)

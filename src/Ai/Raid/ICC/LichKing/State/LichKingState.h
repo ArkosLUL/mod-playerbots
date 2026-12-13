@@ -391,6 +391,8 @@ struct LateState
     uint32 valkyrDueMs = 0;
     bool defileOnReturn = false;
     bool preSpread = false;
+    bool spreading = false;
+    std::unordered_map<ObjectGuid, Position> spreadSpots;
 
     std::vector<ObjectGuid> carriers;
     bool push = false;

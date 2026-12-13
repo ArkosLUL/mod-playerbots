@@ -1118,3 +1118,64 @@ Shared code: none.
 **Verdict on the previous fix:** r12 in Fixes in place.
 
 **Next window should show:** see Watch next.
+
+## Round 14 (build `5d8570dba`)
+
+**Read:** `w149-the-lich-king-25n-job5.md` and `w149-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces, `--shockwave`,
+`--shamblings`, `--adds`, `--defile` and `--tanks`, and scratch reads: each
+emerge against the free tank's `lk.stand`, its distance to the Shambling and
+the nearest trap; Enrage casts against stun casts, Tranquilizing Shot and the
+hunters' range; holder-add turns against deaths; Defile casts against Val'kyr
+waves and the ranged spread; externals against Soul Reaper; forms and hits on
+tanks at the pull.
+
+**Deaths by mechanic:** see State, Compositions. Killing Shockwaves at 25h by
+victim: free tank 55 (mostly melee 2-7 yd from it at the AT face spot; icch8
+1:40 killed 15 with the soulstoned free tank off AT), ranged 42, melee 26,
+holder 25, healer 13.
+
+**Failures and causes:**
+
+- `add tank` 25h: Shadow Traps landed within 2-6 yd of AT (icch10, 14, 30, 1,
+  12, 25). `SweepAround` re-latches the stand to the clear spot nearest the
+  bot, here at r 31-34 from C and 31-46 yd from the emerging Shambling, so the
+  emerge taunt (30 yd) never cast and it went to a non-tank. icch22: the
+  reach spot sat 2.2 yd from a trap and the re-latch never moved toward it.
+  icch23, 17 and 3: holding the first Shambling, still alive at 1:16, the
+  12 yd cap kept it put. 8 emerges came with no free tank alive.
+- `add tank` 25n (6): iccn26 0:37 first Shambling loose onto ranged (5 died);
+  iccn5 and iccn23 a Shambling alive into winter, at the Quake and spirit
+  spots; iccn2 and iccn18 one melee inside its 2 yd boundary; iccn16 2:39 it
+  walked 11 yd to the free tank through his melee (6 died).
+- `enrage` (reader): 11 of 34 "open" took a stun (mostly Hammer of Justice)
+  cast 714-984 ms into the 1 s cast; no Enrage aura followed, the hunter's
+  duty dropped and the Shambling didn't swing for 5-6 s, yet the next
+  snapshot came after the cast time. Real opens at 25h: about 17 with both
+  hunters dead, icch19 0:51 and icch16 1:14 with the hunter at 40-44 yd,
+  icch20 2:28 and icch15 1:50 with it at 4 yd; 25n iccn5 5:37, both dead.
+- `holder adds` (reader): most 25h turns were the free tank dying. Threat
+  turns: iccn8 0:22, iccn27 0:29, icch2, 10, 1, 21 (two), 15.
+- `defile spread`: question 3; later Defiles prespread 14-17 bots.
+- `reaper cover`: question 4.
+
+**Fix** (every difficulty and size; only heroic has traps):
+
+- Free tank trap sweep (`Jobs/LichKingStands.cpp`, `Jobs/LichKingTraps.cpp`):
+  `AddTankReach` hands its Shambling (the taunt's, else the nearest emerging
+  one; none past the 12 yd hold cap) to `UpdateStand`. A fouled stand's
+  `SweepAround` keeps to spots within 27 yd of it, else takes any clear spot
+  and sweeps again after 1 s; a re-latched spot past 27 yd of it sweeps
+  again. Covers the six AT cases and icch22.
+- Reader: `enrage` reads a stun cast inside the Enrage cast, after its last
+  snapshot still casting, as stopped once the Shambling is seen past the
+  cast (a stun with a later snapshot still casting missed: iccn5 4:28 and
+  one in icch15 were Tranquilized); `holder adds` skips a turn the free tank died just
+  before (9 such turns, each 13-223 ms after the death); tests. Fails
+  re-judged: enrage 27 to 17, holder adds 14 to 8.
+
+Shared code: none.
+
+**Verdict on the previous fix:** r13 in Fixes in place.
+
+**Next window should show:** see Watch next.

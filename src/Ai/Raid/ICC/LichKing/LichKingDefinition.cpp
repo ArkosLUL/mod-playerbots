@@ -17,6 +17,7 @@
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
+#include "LichKingTraps.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingTriggers.h"
@@ -106,6 +107,8 @@ void DefineLichKing(EncounterBuilder& e)
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
+            {"pain suppression", "pain suppression on party", "guardian spirit on party"});
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack); });
     e.OwnMovement("icc lich king late movement", Role::Any, &IsLkLateMovementOwned);
@@ -117,6 +120,7 @@ void DefineLichKing(EncounterBuilder& e)
                                Family::Charge | Family::Blink | Family::Disengage);
                    });
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
+    e.Block("icc lich king trap guard", Role::Any, &IsLkTrapNear, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
