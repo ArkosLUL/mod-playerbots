@@ -311,9 +311,9 @@ std::vector<Creature*> PackLeads(VdState const& st, Creature* valithria, std::ve
     return packs;
 }
 
-bool SamePack(Creature* valithria, VdState const& st, Creature* a, Creature* b)
+bool InPack(VdState const& st, Creature* valithria, Creature* suppresser, TrapDuty const& duty)
 {
-    return AddSideOf(st, a->GetGUID()) == AddSideOf(st, b->GetGUID()) && DoorOf(valithria, a) == DoorOf(valithria, b);
+    return AddSideOf(st, suppresser->GetGUID()) == duty.side && DoorOf(valithria, suppresser) == duty.door;
 }
 
 bool TrapSpot(VdState const& st, Player* hunter, Creature* valithria, Creature* lead, Position& spot)
@@ -640,15 +640,14 @@ void AssignTraps(VdState& st, Player* bot, Creature* valithria, std::vector<Play
         return found == members.end() ? nullptr : *found;
     };
 
-    for (auto const& [hunter, lead] : st.traps)
+    for (auto const& [hunter, duty] : st.traps)
     {
         Player* member = memberOf(hunter);
-        Creature* was = bot->GetMap()->GetCreature(lead);
-        if (!member || !member->IsAlive() || !was || !FrostTrapSpent(member))
+        if (!member || !member->IsAlive() || !FrostTrapSpent(member))
             continue;
 
         for (Creature* suppresser : suppressers)
-            if (SamePack(valithria, st, suppresser, was))
+            if (InPack(st, valithria, suppresser, duty))
                 st.trapped.insert(suppresser->GetGUID());
     }
 
@@ -662,22 +661,21 @@ void AssignTraps(VdState& st, Player* bot, Creature* valithria, std::vector<Play
                 packs.emplace_back(side, lead);
         }
 
-    std::unordered_map<ObjectGuid, ObjectGuid> kept;
+    std::unordered_map<ObjectGuid, TrapDuty> kept;
     std::vector<std::pair<int8, Creature*>> open;
     for (auto const& [side, lead] : packs)
     {
         Player* holder = nullptr;
-        for (auto const& [hunter, was] : st.traps)
+        for (auto const& [hunter, duty] : st.traps)
         {
             Player* member = memberOf(hunter);
-            Creature* old = bot->GetMap()->GetCreature(was);
-            if (member && old && !kept.count(hunter) && TrapFree(st, member) && SamePack(valithria, st, old, lead))
+            if (member && !kept.count(hunter) && TrapFree(st, member) && InPack(st, valithria, lead, duty))
                 holder = member;
         }
 
         float const her = valithria->GetExactDist2d(lead);
         if (holder && her > TRAP_RING)
-            kept[holder->GetGUID()] = lead->GetGUID();
+            kept[holder->GetGUID()] = {lead->GetGUID(), side, DoorOf(valithria, lead)};
         else if (!holder && her > TRAP_RING + TRAP_SLICK)
             open.emplace_back(side, lead);
     }
@@ -704,7 +702,7 @@ void AssignTraps(VdState& st, Player* bot, Creature* valithria, std::vector<Play
         }
 
         if (best)
-            kept[best->GetGUID()] = lead->GetGUID();
+            kept[best->GetGUID()] = {lead->GetGUID(), side, DoorOf(valithria, lead)};
     }
 
     st.traps.swap(kept);
@@ -786,7 +784,7 @@ VdTrap GetVdTrap(PlayerbotAI* botAI, Position& spot)
     {
         auto const itr = st->traps.find(bot->GetGUID());
         if (itr != st->traps.end())
-            lead = bot->GetMap()->GetCreature(itr->second);
+            lead = bot->GetMap()->GetCreature(itr->second.lead);
     }
 
     if (!lead || !lead->IsAlive() || !FrostTrapReady(bot))

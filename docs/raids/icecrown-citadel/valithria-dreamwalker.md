@@ -216,9 +216,9 @@ settles at 364.873. Two exceptions:
   Distracting Shot, Frost Trap ready and affordable: its half's nearest to the spot, else one of a
   half with no pack walking in. It walks, as the nova walk and under its movement hold, to the
   lead's bearing 28 yd from her (25 past a column, burst or void, else `blocked`) and lays the trap
-  within 1.5 yd of it (`cast`); it keeps the duty while the lead is over 28 yd out, and its spent
-  trap marks the pack trapped. Distracting Shot outranks the walk; Freezing Trap, sharing the 30 s
-  cooldown, is blocked all fight.
+  within 1.5 yd of it (`cast`); it keeps the duty while the pack's lead, whichever suppresser that
+  is, stays over 28 yd out, and its spent trap marks the pack trapped. Distracting Shot outranks
+  the walk; Freezing Trap, sharing the 30 s cooldown, is blocked all fight.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
@@ -320,7 +320,8 @@ it flees 5 yd at most, against the dodges.
 - **Hunters split two jobs** (plan decision 221): off the door stands, since from there Distracting
   Shot's 35 yd would miss most of the kite ring, but walked out to Frost Trap a pack's path, none
   laid on `72e8bfe59`. The spot, 28 yd out, keeps the ring within ±82° of its bearing in Distracting
-  Shot's reach, inside the 30 yd floor; the 10 yd slick catches a pack that misses the trap.
+  Shot's reach, inside the 30 yd floor. Suppressers chase her straight in, over the trap: the first
+  within 2.5 yd (body to body) sets it off, its 10 yd slick slows the rest.
 - **Second pack novaed** (plan decision 222): a third of 25-man waves bring six suppressers to one
   half in two packs, and one post roots only one pack.
 - **Kiters slow their own zombie** (the user's call): the snare election leaves kiters out, so a

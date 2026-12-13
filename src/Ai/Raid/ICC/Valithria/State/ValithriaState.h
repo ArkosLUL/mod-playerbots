@@ -30,6 +30,13 @@ struct Column
     uint32 seenMs = 0;
 };
 
+struct TrapDuty
+{
+    ObjectGuid lead;
+    int8 side = 0;
+    uint8 door = 0;
+};
+
 struct VdState
 {
     uint32 scanMs = 0;
@@ -64,7 +71,7 @@ struct VdState
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
     std::unordered_map<ObjectGuid, ObjectGuid> freers;
     std::unordered_map<ObjectGuid, ObjectGuid> novas;
-    std::unordered_map<ObjectGuid, ObjectGuid> traps;
+    std::unordered_map<ObjectGuid, TrapDuty> traps;
     std::unordered_set<ObjectGuid> trapped;
     ObjectGuid petHunter;
     uint32 humanCallMs = 0;

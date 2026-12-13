@@ -204,7 +204,8 @@ a median 24 yd from her (p25 17, p90 31). Fix: `AssignTraps` and `GetVdTrap`
 pack whose lead is over 38 yd out, the half's nearest free hunter walks to 28 yd on the lead's
 bearing and lays the trap; Distracting Shot (`+14`) outranks it, and from 28 yd covers the ring
 within ±82° of the hunter's bearing. Freezing Trap is blocked. Measured on both by `--traps` and
-`frost trap` against `hunters on zombies`.
+`frost trap` against `hunters on zombies`. Review: the duty follows the pack (half and door), not
+the lead, whose latched side died with it.
 
 **Second pack** (decision 222): `PackLeads` splits a half's walking suppressers by door; the other
 half's mage takes the second pack once its own half is empty.
