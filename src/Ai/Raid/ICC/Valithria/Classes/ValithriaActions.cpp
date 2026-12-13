@@ -233,6 +233,9 @@ bool IccValithriaDreamAction::Execute(Event /*event*/)
         case VdFlight::Hover:
             flying = false;
             return false;
+        case VdFlight::Approach:
+            FlyTo(dest);
+            return true;
         default:
             return FlyTo(dest);
     }
@@ -479,6 +482,22 @@ bool IccValithriaRaidStandAction::Execute(Event /*event*/)
 {
     Position spot;
     if (!GetVdRaidStand(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool IccValithriaRangedStandAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetVdRangedStand(botAI, spot))
     {
         DropWalk();
         return false;

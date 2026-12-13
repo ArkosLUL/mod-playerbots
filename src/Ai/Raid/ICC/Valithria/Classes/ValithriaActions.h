@@ -248,6 +248,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccValithriaRangedStandAction : public IccVdWalkAction
+{
+public:
+    static constexpr char const* Name = "icc valithria ranged stand";
+
+    IccValithriaRangedStandAction(PlayerbotAI* botAI) : IccVdWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccValithriaInnervateAction : public Action
 {
 public:

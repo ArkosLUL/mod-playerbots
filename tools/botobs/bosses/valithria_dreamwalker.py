@@ -16,7 +16,7 @@
     valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
     valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
     valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
-    valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her; their meets
+    valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her; their meets and first casts
     valithria_dreamwalker.py <file> --lives    per add kind, its life, melee kills, the killers' age, targeting, adds ahead
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
@@ -44,7 +44,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   shared one), `human` (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land`
   (still in the air after it), `none`; a heroic bot at 25 stacks or more flies `clear` (low under the
   shared cloud's bearing), `approach` (12 yd off the cloud it will take, from 10 s left) and `carry`
-  (into it, from 7 s left) instead, plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
+  (into it, from 7 s left, or `join` from 8.5 s while another dreamer is within 8 yd of it) instead,
+  plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
   `cloud` and the unit, or `none`. `--vigor` counts a stack gain inside a window (plus 1.5 s) as a
   cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
 - **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28-40 yd out on its half's lead
@@ -84,7 +85,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
 - **`vd.side` is each bot tank's and damage dealer's half of the room**: `1` west (+y of her), `2`
   east. An add's half is where it was first sampled. `vd.stand` is a bot tank's walk to its half's
-  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`. `--guide`
+  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`; and a ranged
+  damage dealer's but a hunter's to its door stand while no suppresser lives on its half: `door`,
+  `none`. `--guide`
   scores an abomination's half only when a bot tank of that half was alive and free as it was first
   held. `vd.distract` is `zombie` while a bot hunter is elected to Distracting Shot a zombie off
   someone else, else `none`. No cooldown reaches a trace, so `--guide` takes a hunter's Distracting
@@ -105,7 +108,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   takes a suppresser's last sample as its death; it is met at the first sample a damage dealer bot of its
   half (where it was first sampled) targets it. Per `vd.target` suppresser pick it also times the bot's
   switch, apart for picks its `icc valithria target` act refused first (`FAILED`: Attack refuses a target
-  out of sight), and counts that action's accepted moves, its walks into sight. `--lives` reads every add
+  out of sight), and counts that action's accepted moves, its walks into sight. Per suppresser
+  half-wave (as `--novas` groups them) it takes its half's bot damage dealers alive at its first
+  sample, ranged without hunters (who keep no door stand), their yards from her then and their first
+  untriggered `cast` aimed at one of its suppressers. `--lives` reads every add
   kind the same way, and takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
   where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
@@ -151,7 +157,8 @@ TITLE = "Valithria Dreamwalker"
 DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
-FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "clear", "approach", "carry", "descend", "land", "none")
+FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "clear", "approach", "carry", "join", "descend", "land",
+           "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
 KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
@@ -796,6 +803,20 @@ def show_suppressers(trace: Trace) -> None:
     if channelled:
         line += f", at a median {median([entry['hp'] for entry in channelled]):.0f}% health"
     print(line)
+
+    def reach(role: str, row: dict) -> str:
+        text = f"{role} {row['waves']} wave(s)"
+        if row["stand"] is not None:
+            text += f", {row['stand']:.0f} yd"
+        if row["cast"] is not None:
+            text += f", cast on {row['cast_on']} after {row['cast']:.1f}s"
+        if row["yards"] is not None:
+            text += f" at {row['yards']:.0f} yd"
+        return text
+
+    print("  per half-wave, its half's bot damage dealers (ranged without hunters) at its first sample, yards from "
+          "her, then their first cast on it, its yards from her: "
+          + "; ".join(reach(role, row) for role, row in wave_reach(trace).items()))
     switches = suppresser_switches(trace)
 
     def lag(count: int, ms: int | None) -> str:
@@ -1755,6 +1776,61 @@ def suppressers_novaed(trace: Trace) -> dict:
             "novaed": share(len(met & hit), len(met))}
 
 
+def suppresser_waves(trace: Trace) -> list[dict]:
+    """Per half-wave, a half's suppressers first sampled within `NOVA_WAVE_MS` of its first: `first`, `side`
+    and `members`."""
+    first: dict[int, tuple[int, int]] = {}
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if guid not in first and trace.entries.get(guid) == SUPPRESSER and alive(row):
+                first[guid] = (when, side_of_y(row[2]))
+    waves: list[dict] = []
+    for guid, (when, side) in sorted(first.items(), key=lambda item: item[1]):
+        wave = next((wave for wave in waves if wave["side"] == side and when - wave["first"] <= NOVA_WAVE_MS), None)
+        if wave:
+            wave["members"].append(guid)
+        else:
+            waves.append({"first": when, "side": side, "members": [guid]})
+    return waves
+
+
+def wave_reach(trace: Trace) -> dict:
+    """Per role, `ranged` without hunters and `melee`, over the suppresser half-waves a living bot damage
+    dealer of that role and half met at its first sample (`waves`): `stand`, the median over waves of those
+    bots' median yards from her then; `cast_on`, the waves one of them cast on; `cast`, the median seconds
+    from the first sample to that first cast; `yards`, the median yards from her of the suppresser cast on,
+    in the last snapshot up to the cast."""
+    classes = roster_classes(trace)
+    dealers = {guid: role for guid, role in trace.roles.items()
+               if guid not in trace.humans and (role == "melee" or (role == "ranged" and
+                                                                    classes.get(guid) != CLASS_HUNTER))}
+    sides = bot_sides(trace)
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+    casts = sorted((rec for rec in trace.of("cast") if not rec.get("tr") and rec.get("s") in dealers),
+                   key=lambda rec: rec["t"])
+    found = {role: {"stand": [], "cast": [], "yards": []} for role in ("ranged", "melee")}
+    for wave in suppresser_waves(trace):
+        rows = snaps[bisect.bisect_left(times, wave["first"])][1]
+        members = set(wave["members"])
+        for role, out in found.items():
+            living = [guid for guid, kind in dealers.items() if kind == role and guid in rows and alive(rows[guid])
+                      and side_at(sides.get(guid, []), wave["first"]) == wave["side"]]
+            if not living:
+                continue
+            out["stand"].append(median([her_dist(rows[guid]) for guid in living]))
+            hit = next((rec for rec in casts if rec["t"] >= wave["first"] and rec["s"] in living
+                        and rec.get("tgt") in members), None)
+            if hit is None:
+                continue
+            out["cast"].append((hit["t"] - wave["first"]) / 1000)
+            seen = snaps[bisect.bisect_right(times, hit["t"]) - 1][1].get(hit["tgt"])
+            if seen is not None:
+                out["yards"].append(her_dist(seen))
+    return {role: {"waves": len(out["stand"]), "stand": median(out["stand"]), "cast_on": len(out["cast"]),
+                   "cast": median(out["cast"]), "yards": median(out["yards"])} for role, out in found.items()}
+
+
 def nova_waves(trace: Trace) -> list[dict]:
     end = icc.pull_end(trace)
     sides = bot_sides(trace)
@@ -1766,21 +1842,8 @@ def nova_waves(trace: Trace) -> list[dict]:
     for rec in bot_casts(trace, FROST_NOVA):
         casts[rec["s"]].append(rec["t"])
     hit = suppressers_novaed(trace)["hit"]
-    first: dict[int, tuple[int, int]] = {}
-    for when, rows in live_snaps(trace):
-        for guid, row in rows.items():
-            if guid not in first and trace.entries.get(guid) == SUPPRESSER and alive(row):
-                first[guid] = (when, side_of_y(row[2]))
-    waves_seen: list[dict] = []
-    for guid, (when, side) in sorted(first.items(), key=lambda item: item[1]):
-        wave = next((wave for wave in waves_seen if wave["side"] == side and when - wave["first"] <= NOVA_WAVE_MS), None)
-        if wave:
-            wave["members"].append(guid)
-        else:
-            waves_seen.append({"first": when, "side": side, "members": [guid]})
-
     rows = []
-    for wave in waves_seen:
+    for wave in suppresser_waves(trace):
         start = wave["first"]
         low, high = start - NOVA_LEAD_MS, start + NOVA_WINDOW_MS
         living = [mage for mage in mages

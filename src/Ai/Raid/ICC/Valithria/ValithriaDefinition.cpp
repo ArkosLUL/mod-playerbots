@@ -59,6 +59,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaNovaTrigger, IccValithriaNovaAction>(ACTION_RAID + 6.3f, EncounterRow::Mover);
     e.Node<IccValithriaSnareTrigger, IccValithriaSnareAction>(ACTION_RAID + 6);
     e.Node<IccValithriaVoidTrigger, IccValithriaVoidAction>(ACTION_RAID + 5, EncounterRow::Mover);
+    e.Node<IccValithriaRangedStandTrigger, IccValithriaRangedStandAction>(ACTION_RAID + 4.5f, EncounterRow::Mover);
     e.Node<IccValithriaTargetTrigger, IccValithriaTargetAction>(ACTION_RAID + 4);
     e.Node<IccValithriaInnervateTrigger, IccValithriaInnervateAction>(ACTION_RAID + 3.5f);
     e.Node<IccValithriaHealTrigger, IccValithriaHealAction>(ACTION_RAID + 3, EncounterRow::Mover);
