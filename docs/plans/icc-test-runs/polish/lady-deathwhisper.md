@@ -253,15 +253,17 @@ Bolt 28, Deathchill Bolt 21, Frostbolt Volley 12.
   no hit from 0:26; one Necrotic Strike killed it from full at 0:31.45, then
   Ichjaj at 0:31.54. The same in icch11 (B) Ichlai, then Ichlan, and iccn7 (A)
   Icnhan, which it was on at the cast's start.
-- Loose at its cast: icch10 (A) `631_352` cast 1:43.3 on the melee Ichkal, no
-  tank on it until 1:47.3; killed Ichkat 1:45.5, Ichkal 1:49.2. iccn3 (C)
-  `631_427` cast 1:12.6 on the melees Icndas and Icndaj, never kited; killed
-  Icndas, and Icndaj twice (rezzed). icch24 (C) cast 0:55.7 25 yd from its tank, kited
-  0:57.2-1:03.2, then killed Ichzaw and Ichzao.
+- Loose at its cast: icch10 (A) `631_352` cast 1:43.3 on the melee Ichkal;
+  killed Ichkat 1:45.5, took its tank Ichkaa 1:45.9 (kited from 1:47.3), then
+  turned onto Ichkal, dead 1:49.2. iccn3 (C) `631_427` cast 1:12.6 on the
+  melees Icndas and Icndaj, never kited; killed Icndas, and Icndaj twice
+  (rezzed). icch24 (C) cast 0:55.7 25 yd from its tank, kited 0:57.2-1:03.2,
+  then killed Ichzaw and Ichzao.
 - Once it is on a melee, no tank holds it, so `DpsPick`
   (`DeathwhisperTargets.cpp:146`) gives every melee the Deformed at melee
-  barrier tier 1: all 9 melee it killed at 25H, and the 4 at 25N, were
-  targeting it.
+  barrier tier 1: 8 of the 9 melee it killed at 25H, and 3 of the 4 at 25N,
+  were targeting it; Ichkal and Icnhan, on another add, still stood in its
+  reach, so R13's leave needs the drafted walk out.
 - Casters pulling it off the kiting tank: icch14 (B) Ichoaq, icch25 (A)
   Icibas, both picking `deformed` while Ichoaa and Icibaz kited (the known gap:
   casters pass the 90% cap).
