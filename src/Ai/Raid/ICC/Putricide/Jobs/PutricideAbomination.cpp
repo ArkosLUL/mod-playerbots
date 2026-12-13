@@ -45,11 +45,25 @@ bool RisingTank(Player* member)
            (member->GetUInt32Value(PLAYER_SELF_RES_SPELL) || member->isResurrectRequested());
 }
 
-bool TankRising(PpState const& st)
+bool TankRising(PpState const& st, Player* bot)
 {
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
     uint32 const now = getMSTime();
-    return std::any_of(st.risingSinceMs.begin(), st.risingSinceMs.end(),
-                       [now](auto const& rising) { return getMSTimeDiff(rising.second, now) < RISE_WAIT_MS; });
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IccSameInstance(bot, member) || !RisingTank(member))
+            continue;
+
+        auto const seen = st.risingSinceMs.find(member->GetGUID());
+        if (seen == st.risingSinceMs.end() || getMSTimeDiff(seen->second, now) < RISE_WAIT_MS)
+            return true;
+    }
+
+    return false;
 }
 
 bool DriverCandidate(Player* member, PpState const& st, Unit* victim)
@@ -76,7 +90,7 @@ bool RiderExits(PpState const& st, Player* bot, Creature* boss)
 
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    if ((holder && IsTankPlayer(holder)) || TankRising(st))
+    if ((holder && IsTankPlayer(holder)) || TankRising(st, bot))
         return false;
 
     std::vector<Player*> const members = MembersOnMap(bot);

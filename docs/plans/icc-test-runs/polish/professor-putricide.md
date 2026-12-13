@@ -243,7 +243,10 @@ Gate partly: 23 of 36 to 24 of 38. Nitro passes every pull; Divine Sacrifice
    `UpdateRising` keeps each dead tank with `PLAYER_SELF_RES_SPELL` or a
    resurrection request and when it was first seen; `RiderExits` waits while
    one is under 3 s old (a human may take a moment to accept). One code
-   path; a tank that stays dead still gets its exit.
+   path; a tank that stays dead still gets its exit. Review: `RiderExits`
+   reads the dead tanks live too, a death the 200 ms duty refresh has not
+   seen yet counting as rising: 59 of the 64 exits at a tank death came
+   under 200 ms after it.
 3. Kites, the late spit. 631_9 (iccn11) 3:01.908: the driver drew the
    reserve and slashed with 93-100 energy while the cloud chased 46-58 yd
    off; `GetPpAbomPlan` spits only within 45 yd and in sight, else falls
