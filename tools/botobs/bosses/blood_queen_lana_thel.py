@@ -1112,7 +1112,7 @@ def past_her(leg: dict) -> bool:
 
 
 def walk_delays(trace: Trace) -> list[tuple[int, int, int | None]]:
-    walks =sorted((rec["t"], rec.get("g")) for rec in trace.of("move")
+    walks = sorted((rec["t"], rec.get("g")) for rec in trace.of("move")
                    if rec.get("by") == SHADOWS_WALK and rec.get("ok"))
     return [(carrier, start, next((when - start for when, guid in walks if guid == carrier and start <= when <= stop),
                                   None))
