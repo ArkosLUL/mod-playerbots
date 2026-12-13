@@ -8,6 +8,34 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 153, build `eb505e4c1`** (2026-12-13): round 17 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r17, Deathwhisper r16, Festergut
+r13, Sindragosa r8; Rotface r14, Marrowgar r13 and Saurfang r7 unchanged per
+decision 191), all 11 bosses at both difficulties; reports in the session
+scratchpad `window153/`, no crash, 660 of 660 pulls valid. Kills (clean per
+design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 27 (9, 7, 10), Bone Slice 92 |
+| Deathwhisper | 30 (10, 10, 10) | 0, closest 24%, 7 past the barrier |
+| Festergut | 30 (10, 10, 10) | 23 (4, 6, 9), Gaseous Blight 230 |
+| Rotface | 30 (10, 10, 10) | 30 (10, 8, 9) |
+| Putricide | 0, closest 5.2%, Expunged Gas 126 (261 by the same count), Gaseous Bloat 109 (101) | 0, 79% |
+| Council | 28 (9, 10, 8), Flames 28 | 7 (0, 3, 0), Empowered Shadow Lance 222 |
+| Blood-Queen | 27 (7, 9, 10), Shroud 91 deaths | 2 (0, 0, 0), Shroud 795 |
+| Valithria | 29 (9, 9, 10) | 0, peak median 75%, best 85% |
+| Lich King | 0, closest 59% (median unchanged) | 0, 84% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 19% | 0, 73% |
+
+Valithria 25H: portal-healer Twisted Nightmares deaths 30 (51), stacks at
+death median 29; first portal-healer death at a median 4:05 (4:58), now
+mostly to add melee (Blistering Zombie 46, Gluttonous Abomination 30).
+Marrowgar 25H lost three design-B pulls with no Marrowgar or shared code
+changed since `ab30657c7` (the first tank died to Bone Slice). Council 25N
+wipes: Flames on two ranged at 4:14, Taldaram's tank at 1:57.
+
 **Window 152, build `ab30657c7`** (2026-12-13): round 16 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r16, Deathwhisper r15, Rotface
 r14, Marrowgar r13, Festergut r12, Saurfang and Sindragosa r7), all 11 bosses
