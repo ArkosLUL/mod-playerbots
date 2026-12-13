@@ -418,7 +418,7 @@ Marrowgar's include `icc lm tank defensive` and `icc lm storm cover`, Saurfang's
 defensive` and `icc dbs mark defensive`. Festergut's are `icc festergut` goo, pungent defensive,
 pungent cover, tank defensive, bloat swap, bloat clear, brake, redirect, target and stand; Rotface's `icc
 rotface` dodge, sacrifice, lust, shield, freedom, totem, infected defensive, tank defensive, dispel, ooze
-taunt, kite, carrier, cure walk, target
+taunt, kite, carrier, cure walk, freer walk, target
 and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination,
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
 soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), target and
