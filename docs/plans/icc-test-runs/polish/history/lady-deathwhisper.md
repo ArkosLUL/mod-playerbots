@@ -1319,3 +1319,83 @@ passing.
 **Not picked**, not root-caused this round: reanimated 25H 30 (median 21 s,
 per-dealer damage not traced); Blast 25H 20 and Bolts 25H 17 (no free bot with
 a ready kick in reach); dominated 25N 4, 25H 7 (splash); 25H push 7.
+
+## Round 17 (on `eb505e4c1`)
+
+**Read.** `w153-lady-deathwhisper-25n-job13.md`,
+`w153-lady-deathwhisper-25h-job14.md`: 30 traces each; `--summary`, `--guide`
+and `--kite` over all 60, `--barrier` and `--adds` for the break and first
+tank death; scratch scripts for each Deformed kill (its killing blow, victim,
+kiting or not, yards, the victim's moves, picks and casts before), her victim
+while a Deformed was on her phase 1 tank, kite hops ending on the platform,
+cast-time casts while kiting, and spans of a Deformed on a tank not holding
+`ldw.kite`.
+
+**Deaths.** 25N: 30 kills at 4:06-5:20, median 0 deaths: fanatic melee 4,
+Consecration 3, Starfall 2, the rest 1 each. 25H: 30 wipes, figures in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+19 of 30. The Deformed kite runs under decision 179's waiver and R16 held for
+its own cause; nothing else was picked three rounds running.
+
+**Verdict on R16** (its first window): holds for its cause; figures under
+Fixes in place. Kite FAIL 25H 10 (4/3/3) against 16 (6/5/5), 25N 0 (1).
+
+**Picked: the Deformed kite's remaining kills.** 25H: 14 Deformed kills in 10
+pulls (25N none), by cause:
+
+1. A tank in its reach while it was on another unit: 8 kills in 7 pulls. The
+   tank walked to it as a `loose` add while its taunt cooled, or stood by it
+   with its own adds, then taunted it or drew its turn at 4-8 yd. Example:
+   icch26 (B) Icicaz, its pick `loose`, ran `reach melee` from 2:39.4 to
+   2:42.0 toward a Deformed chasing a ranged; it turned onto the tank at 7.0 yd
+   and killed it with one 69,896 swing at 2:42.7. Causes: `BuildHazards`
+   (`DeathwhisperHazards.cpp`) gave tanks no hazard for a Deformed they weren't
+   kiting, and `TankPick` (`DeathwhisperTargets.cpp`) let a Deformed on a
+   non-tank through as `loose` with the taunt cooling. Over all pulls a tank came within 9 yd of one on
+   another unit 95 times in 26 25H pulls (25N 14 in 9).
+2. Her phase 1 tank never kites: `LdwDeformedOn` (`DeathwhisperKite.cpp`)
+   dropped her victim in phase 1 too, though she never swings under the
+   barrier. A Deformed sat on her phase 1 tank in 4 25H pulls and 4 25N, one
+   for 147 s; icch3 (C) Ichdaz died to it in 9.3 s.
+3. A kiting tank pinned by its own heal: icch4 (A) Icheaa began a 2.5 s Holy
+   Light at 2:50.7 and died at 2:53.0; 5 such casts in 5 25H pulls (Holy Light
+   2, Flash of Light 2, Regrowth 1), 25N 0.
+4. Hops onto her platform: 100 of 471 25H hops (25N 25 of 71) ended there;
+   icch22 (A) Ichxaa dragged its Deformed onto it and one Shadow Cleave at
+   3:47.0 killed 3 ranged.
+
+The `ldw.kite` note lagged the cast by about 2 s: only the stand and door
+walks wrote it, the kite itself ran at once (icch2 Ichcaz kite 23 ms after the
+cast, note 1.9 s later).
+
+**Fixes.** All bugs, inside decision 179's rules.
+
+1. `BuildHazards`: a tank dodges every Deformed it isn't kiting, except her
+   tank and the pickup after the barrier.
+2. `TankPick`: skips a Deformed on a non-tank while the tank's taunt cools.
+3. `LdwDeformedOn`: her victim is left out only after the barrier.
+4. `IccLadyDeathwhisperKiteCastMultiplier` (`icc lady deathwhisper kite cast
+   hold`, `DeathwhisperMultipliers.cpp`): a kiting tank starts no cast-time
+   spell outlasting the add's walk to its kite trigger, sharing the shade
+   hold's cast test.
+5. `FindLdwKiteSpot`: rejects spots on her platform (x -625 or less, y
+   2198-2225).
+6. `LdwKiteDue` writes `ldw.kite`, so the note follows the kite trigger.
+7. Reader `--kite`: platform hops, cast-time casts while kiting, spans on a
+   tank not holding `ldw.kite`, tanks within 9 yd of one on another unit, and
+   each kill with its victim, kiting or not, blow and yards; tested.
+
+**Next window should show** (25H unless noted): Deformed kills by a tank in
+its reach near 0 (8 of 14); tanks within 9 yd of one on another unit well
+under 95 in 26 pulls (25N 14 in 9); spans on a tank not holding `ldw.kite`
+near 0 (41 in 18 pulls, most of them the note lag); platform hops near 0 (100
+of 471, 25N 25 of 71); casts while kiting 0 (5); kills before the first tank
+death near 0 (4); kite FAIL under 10; R16's figures held; turns back on a tank
+not below 59 of 78, adds never held not rising from the taunt skip; 25N done
+rule still met with the break near 2:55.
+
+**Not picked**, not root-caused this round: reanimated 25H 27; Blast 25H 22
+and Bolts 25H 11 (no free bot with a ready kick in reach); dominated 25N 9,
+25H 6 (splash); Vampiric Might 25N 6; 25H push 7; icch30 (C), a kiting tank
+other adds had left at 0.5%.

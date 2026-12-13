@@ -3,14 +3,17 @@
 Trace slug `lady-deathwhisper`, raids `iccn` (25n) and `icch` (25h), DC scenario
 `icc-deathwhisper`: Marrowgar set done, dropped on the stairs at (-540, 2211,
 57.05); DC engages her on the main tank, cutting her intro; her room's
-Deathspeakers despawned; the ICC zone buff is off. Comps: 25 3 tanks, 5 healers;
-10 2 tanks, 2 healers. Reader `tools/botobs/bosses/lady_deathwhisper.py`
-(`--summary` runs `--barrier`, `--pickup`, `--adds` and `--shades`; `--cleave`
-reads the Shadow Cleave stand, `--healers` the healer stand, `--platform` who
-stays on her platform and what took them off, `--kicks` the Frostbolt and
-Deathchill Bolt kicks and class interrupts wasted on nothing kickable, `--kite`
-the Deformed kite, its turns onto non-tanks, tanks left in its reach and each
-kill, `--guide` the video guide's tactics), tests in
+Deathspeakers despawned; the ICC zone buff is off on normal and at 30% on every
+member and pet on heroic from `72e8bfe59` (plan decision 205). Comps: 25 3
+tanks, 5 healers; 10 2 tanks, 2 healers. Reader
+`tools/botobs/bosses/lady_deathwhisper.py` (`--summary` runs `--barrier`,
+`--pickup`, `--adds` and `--shades`; `--cleave` reads the Shadow Cleave stand,
+`--healers` the healer stand, `--platform` who stays on her platform and what
+took them off, `--kicks` the Frostbolt and Deathchill Bolt kicks and class
+interrupts wasted on nothing kickable, `--kite` the Deformed kite, its turns
+onto non-tanks, tanks left in its reach and each kill, `--control` the Cult
+Fanatic stuns, side Misdirections, Hands of Salvation, cap swaps and fanatic
+shares, `--guide` the video guide's tactics), tests in
 `tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
 `history/lady-deathwhisper.md`.
@@ -18,270 +21,249 @@ kill, `--guide` the video guide's tactics), tests in
 ## State
 
 **Fight model.** Phase 1: Mana Barrier keeps her health full out of her mana
-(25N x1200, 25H x1500 mana modifier; 25H 6.4M mana against 33.5M health);
-phase 2 starts on the first hit at least her remaining mana, wipes all threat,
-and on heroic she can't be taunted. She never swings under the barrier (the
-core returns before `DoMeleeAttackIfReady` while it holds). Berserk at 10:00
-(core `EVENT_BERSERK`). Phase 1 waves of 7 at 25, the same every wave: the low
-door fanatic-adherent-fanatic, the high door adherent-fanatic-adherent, 1 at
-the entrance at x -524 on the stairs behind the raid; from 5 s, every 60 s (N)
-or 45 s (H). Heroic phase 2 adds 3 from one door every 45 s, alternating. 25H
-Cult Fanatic damage modifier 80.5 (25N 56.3), Deformed 241.5: a swing kills
-cloth in one or two hits. Dark Transformation is a 2.5 s cast nobody can kick;
-the fanatic swings as the Deformed the moment it ends. The Deformed runs 4 yd/s
-against a tank's 7-8, but lands swings up to 8.2 yd off while both move. It is
-tauntable (creature immunity 204 carries no taunt immunity). A kiting tank
-builds no threat on it, so a bot with threat on it (a melee that hit the
-fanatic before the cast, anyone hitting the Deformed) passes the tank and draws
-it; one Necrotic Strike killed a melee from full. Reanimated adds carry twice
-the 25N health at 25H (Cult Fanatic 543,855 against 271,928). Every fanatic
-kind casts Shadow Cleave on its victim, first at 14-16 s, then every 9.5-11 s:
-a 104 degree cone (60 on 10N), 8 yd plus the target's 1.5 yd reach, and anyone
-within 2 yd of the fanatic. Adherents melee their victim and cast Deathchill
-Bolt on it (2 s, every 9-13 s, kickable); Shroud of the Occult reflects spells,
-so only a physical kick lands on a shrouded one (a Reanimated one only takes no
-magic damage, 71234, so any kick lands). Kickable: her Frostbolt
-(InterruptFlags 15), Deathchill Bolt and Blast (47); her Shadow Bolt is not
-(0). Adds open on a random player and go to healers on heal threat. Phase 2:
-every 12 s 3 shades (25H) each chase the player nearest its spawn bar her
-victim, rooted 2 s, then 5.1-5.3 yd/s for 5 s; it blasts only on its own
-victim, its first swing (71494 procs on its melee hit), 20 yd round the victim
-for ~23k (25H; 25N hits the victim only). A bot mid-cast runs no triggers, so
-it can't dodge until another bot's tick breaks the cast. Blink and Disengage
-aim off the caster's current target, not the shade. Her combat reach is 6
-(model 30893): Auto Shot needs 13.8 yd from her, and the generic flee moves a
-caster targeting her inside 9.5 yd. Movement: reach melee and the stand walks
-share `MOVEMENT_COMBAT`, so a reach move waits out the last walk's delay
-(`IsWaitingForLastMove`).
+(25N x1200, 25H x1500 mana modifier; 25H 18.2M mana, 13.99M times the test
+runs' 1.3 scale, against 33.5M health); phase 2 starts on the first hit at
+least her remaining mana, wipes all threat, and on heroic she can't be taunted.
+She never swings under the barrier (the core returns before
+`DoMeleeAttackIfReady` while it holds). Berserk at 10:00 (core
+`EVENT_BERSERK`). Phase 1 waves of 7 at 25, the same every wave: the low door
+fanatic-adherent-fanatic, the high door adherent-fanatic-adherent, 1 at the
+entrance at x -524 on the stairs behind the raid; from 5 s, every 60 s (N) or
+45 s (H), phase-bound. Heroic phase 2 adds 3 from one door every 45 s,
+alternating. 25H Cult Fanatic damage modifier 80.5 (25N 56.3), Deformed 241.5:
+a swing kills cloth in one or two hits. Cult Fanatic immunity mask -202 has no
+stun; stun diminishing returns apply to them. Dark Transformation is a 2.5 s
+cast nobody can kick; the fanatic swings as the Deformed the moment it ends.
+The Deformed runs 4 yd/s against a tank's 7-8, but lands swings up to 8.2 yd
+off while both move; tauntable. A kiting tank builds no threat on it, so a bot
+with threat on it passes the tank and draws it. Reanimated adds carry twice the
+25N health at 25H. Every fanatic kind casts Shadow Cleave on its victim (a 104
+degree cone, 60 on 10N, 8 yd plus the target's reach). Adherents cast
+Deathchill Bolt (2 s, kickable); Shroud of the Occult reflects spells, so only
+a physical kick lands on a shrouded one. Kickable: her Frostbolt, Deathchill
+Bolt and Blast; not her Shadow Bolt. The core switches an add's victim at 110%
+of its threat in melee reach, 130% outside. Phase 2: every 12 s 3 shades (25H)
+each chase the player nearest its spawn bar her victim, rooted 2 s, then
+5.1-5.3 yd/s for 5 s; it blasts only on its own victim, 20 yd round it for ~23k
+(25H; 25N the victim only). A bot mid-cast runs no triggers. Blink and
+Disengage aim off the caster's target. Her combat reach is 6: Auto Shot needs
+13.8 yd from her. Reach melee and the stand walks share `MOVEMENT_COMBAT`.
 
-The barrier no longer breaks early: mod-dungeon-scale's local commit `1092464`
-(decision 43) keeps a creature's mana percent on a rescale, in every build from
-`42a171ef9`. 25N phase 1 drains to a break at a median 2:55 (2:38-3:12 on
-`eb505e4c1`; 7:05 under `f12edcb70`'s hold fire). 25H needs about 5 min of
-phase 1: the break came in 13-20 of 30 on `b377e9b0b` to `f1cd37a61`, 0-3 on
-`f094c7a60` to `5d8570dba`, then 6, 9, 7 and 7 (`eb505e4c1`).
+The barrier no longer breaks early (mod-dungeon-scale `1092464`, decision 43).
+25N breaks at a median 2:56 (2:36-3:42 on `72e8bfe59`). 25H without the zone
+buff broke in 0-20 of 30 a build; with it, on `72e8bfe59`, all 30 at 3:02-4:24
+(median 3:38).
 
-What kills 25H on `eb505e4c1`: 30 wipes at 2:32-10:23 (median 32 deaths, best
-24%), 23 with the barrier up, the first tank death a median 2:28 (2:02 on
-`ab30657c7`): fanatic melee 441 (14.7 a pull; 14.0 on `ab30657c7`, 10.3-12.2
-before `f094c7a60`), Shadow Cleave 128, adherent melee 113, Necrotic Strike
-60, her melee 44, Frostbolt Volley 42, Shadow Bolt 26.
+What kills 25H on `72e8bfe59` (zone buff, not like-for-like with earlier
+builds): 16 kills at 7:00-9:53; 14 wipes, all at her berserk (10:06-10:29, 2-49%
+left). Deaths: her melee 178 (133 at berserk, 34 within 30 s of the break, 31
+of them ranged, 11 between), Frostbolt Volley 156 (median 10:01), Cult Fanatic
+melee 76 (27 pulls), Death and Decay 13, Consecration 9, Holy Shock 8, Necrotic
+Strike 8, Shadow Cleave 5. First tank death in 15 pulls, median 10:01, 2 in
+phase 1.
 
-**Status on `eb505e4c1`** (R16's code). 25N: A 10/10, B 10/10, C 10/10 clean,
-30 kills at 4:06-5:20, median 0 deaths: done rule met, `--guide` failing in 19
-of 30 (13 on `ab30657c7`). 25H: A 0/10, B 0/10, C 0/10. R17 works the Deformed
-kite on (stuck rule waived): tanks keep out of a Deformed they don't kite, her
-phase 1 tank kites, no casts while kiting, no hops onto her platform.
+**Status on `72e8bfe59`** (R17's code). 25N: A 10/10, B 10/10, C 10/10 clean,
+30 kills at 4:13-5:44: done rule met, `--guide` failing in 18 of 30 (19 on
+`eb505e4c1`). 25H: 16 kills, clean A 3, B 4, C 5 (0 on `eb505e4c1`, no buff).
+R18 builds decisions 212, 213, 214 and 57 and the agreed polish.
 
-**Open failures, ranked** (`--guide` FAIL pulls on `eb505e4c1`, 25H then 25N,
+**Open failures, ranked** (`--guide` FAIL pulls on `72e8bfe59`, 25H then 25N,
 30 each, per A/B/C):
 
-1. Reanimated adds die fast: 25H 27 (9/9/9), 25N 0. Decision 152 `risen`
-   picks gained nothing over four windows. Per-dealer damage isn't traced.
-2. Deathchill Blast kicked: 25H 22 (6/8/8), 25N 2 (0/0/2); on `ab30657c7` 41
-   of 42 early landed Blasts had no kick duty, no free bot with a ready kick in
-   reach.
-3. Deathchill Bolts: 25H 11 (3/4/4; 17 on `ab30657c7`), 25N 4 (0/1/3).
-4. Deformed Fanatic kited: 25H 10 (4/3/3; 16), 25N 0 (1). R16 held its cause;
-   the rest is tanks in its reach while it is on another unit, her phase 1
-   tank never kiting, heals cast while kiting, hops onto the platform (R17).
-5. No dominated player dies: 25N 9 (3/3/3; 4), 25H 6 (1/2/3). Splash from
-   many sources, a boss doc known gap.
-6. Vampiric Might purged: 25N 6 (2/1/3; 1), 25H 1. Not root-caused.
-7. 25H, mostly in the 7 pulls reaching phase 2: wave cleared before the push 7
-   (2/3/2), lust 5 (2/3/0), Frostbolt rotation 4 (2/2/0), center 3, next
-   door's add tank 2, shades 2, Frost Resistance Aura 1.
-8. 25N: two tanks share her 3 (1/0/2), takeover cooldowns 2, push 2, lust 2,
-   Frostbolt rotation 1.
-9. 25H phase 1 collapse: fanatic melee 14.7 a pull against 10.3-12.2 before
-   `f094c7a60`; the reanimated adds and the Deformed are its traced parts.
-10. Healers spend about half their phase 1 effective healing on non-tanks
-    (generic heal engine, not this boss's code).
+1. Wave cleared before the push: 25H 26 (9/8/9), 25N 2 (0/1/1). R18.
+2. 25H berserk: 14 wipes at 10:06-10:29, Volley 156 and her melee 133 there.
+   Phase 2 damage is short; not root-caused.
+3. Reanimated adds die fast: 25H 13 (6/2/5), 25N 0.
+4. No dominated player dies: 25H 13 (5/5/3), 25N 5 (0/2/3). Splash, a boss doc
+   known gap.
+5. Deathchill Blast kicked: 25H 11 (4/2/5), 25N 0.
+6. Deathchill Bolts: 25N 6 (0/6/0, all design B), 25H 5 (0/2/3).
+7. 25H: add tank at the next door 6 (3/1/2), Divine Sacrifice 4 (1/0/3),
+   shades 3 (1/2/0).
+8. 25N: two tanks share her 5 (2/0/3); shades, lust, area damage held for Mind,
+   Frostbolt rotation, takeover, Frost Resistance Aura, Vampiric Might 1 each.
+9. Healers spend about half their phase 1 effective healing on non-tanks
+   (generic heal engine, not this boss's code); R18's heal first answers part.
 
-Pass in every pull they apply to: 25N phase 2 pickup, reanimated adds, Frost
-Trap, center, the Deformed kite, shades, Aura Mastery, Frost Resistance Aura;
-corners, area damage held for Mind, Nitro and platform at both sizes; 25H
-pickup, tank share, Frost Trap, Aura Mastery, Divine Sacrifice, takeover
-cooldowns.
+Every other `--guide` line passed in every pull it applied to on
+`72e8bfe59`, both sizes.
 
-**Fixes in place** (verdicts on `eb505e4c1`, FAIL A/B/C).
+**Fixes in place** (verdicts on `72e8bfe59`, FAIL A/B/C).
 
-- R1 fanatic threat cap (`ldw.addcap`): partial, kept; misses DoTs, splash and
-  spells in flight.
-- R2 shade-cast hold, R11 shade cast break (`ldw.castbreak shade`): 25N 0, 25H
-  2.
-- R2 entrance owner (`ldw.entrance`), Misdirection duty (`ldw.md`): works.
-  R2 door stands: the 25H phase 2 add tank only (2).
-- R3 tank pick (`TankPick` `threat` tier), R4 pickup tank (`ldw.pickup`):
-  works.
-- R3/R4 phase 1 ranged on her (decision 29, `DpsPick` `onBarrier`): heroic
-  only.
-- R5 Shadow Cleave stand (`ldw.cleave`): partial, kept; 25H Shadow Cleave
-  deaths 128.
-- R6 melee fanatics first under the barrier (42), healer stand (`ldw.heal`,
-  41): works.
-- R7 Deathchill Bolt kick duty (`ldw.kick`): bolts 25H 11 (3/4/4), 25N 4
-  (0/1/3).
-- R8 entrance add to the tank holding the fewest adds (56): works.
-- R9 corners (64), R10 platform, R11 spare front stand (143), R9 Frost Trap:
-  pass.
-- R9 Deformed kite (65), R11 from the cast, R12 reach plus 6, hop 12, charges
-  blocked: works on the tank in the open.
+- R1 fanatic threat cap (`ldw.addcap`): partial, kept; R18 retunes its area
+  hold and adds the cap swap.
+- R2 shade-cast hold, R11 shade cast break: 25H shades 3, 25N 1.
+- R2 entrance owner (`ldw.entrance`), Misdirection duty (`ldw.md`), R8 fewest
+  adds (56): works. R2 door stands: the 25H phase 2 add tank only (6).
+- R3 tank pick (`threat` tier), R4 pickup tank (`ldw.pickup`): works.
+- R3/R4 phase 1 ranged on her (decision 29): heroic only.
+- R5 Shadow Cleave stand (`ldw.cleave`): kept; 25H Shadow Cleave deaths 5.
+- R6 melee fanatics first under the barrier (42), healer stand (41): works.
+- R7 bolt kick duty (`ldw.kick`), R13 class interrupt hold: bolts 25N 6
+  (0/6/0), 25H 5; Blast 25H 11.
+- R9 corners (64), R11 spare front stand (143): replaced by R18's front stand
+  (212). R10 platform, R9 Frost Trap: pass.
+- R9 Deformed kite (65) to R17: holds (below).
 - R9 shade escape, Nitro gating (66, 114), Aura Mastery, Divine Sacrifice
-  (99): pass but 25H shades 2.
-- R9 takeover cooldowns (67): 25N 2, 25H 0.
-- R9 spot interrupters, Frostbolt rotation (100): 25N 1, 25H 4.
-- R11 stand walk release (`ldw.release`): works.
-- R12 hold reverted: works; 25N done rule met on every build since.
-- R12 `attack enemy player` block: works as a block; dominated deaths 25N 9,
-  25H 6, the raid's area damage, pets and procs.
-- R13 class interrupt hold (`LdwKickWasted`): works; Blast 25H 22, Bolts 11.
-- R13 generic Polymorph block: works.
-- R13 decision 152 `risen`: reanimated FAIL 29, 27, 30, then 27, no gain.
-- R13 Vampiric Might reader rule: 25N 6, 25H 1.
-- R15 decision 179: holds for its cause. Melee `deformed` picks 0;
-  `ldw.dodge deformed` walks 25H 2449, 25N 433; 25H turns onto a non-tank back
-  on a tank in 59 of 78 (64 of 88).
-- R15 hazard band holds Blink and Disengage: 25N shades FAIL 0 (1).
-- R16 kite hops within 45 yd of the room's middle, else an escape leg; the
-  kiting tank's dodges clear of its Deformed: holds for its cause. Swings on a
-  standing kiting tank 1 of 5 (13 of 18), none 45 yd or more out (15); kite
-  spot not found 25H 13 (35), 25N 1 (3); Deformed kills before the first tank
-  death 4 in 2 pulls (7 in 7), after it 10 (31).
-- R16 reader: takeover and center rules; 25N takeover 2, center 0.
-- R17 (Round 17): not run yet.
+  (99): Divine Sacrifice 25H 4.
+- R9 takeover cooldowns (67): 25N 1, 25H 0.
+- R9 spot interrupters, Frostbolt rotation (100): 25N 1, 25H 0.
+- R11 stand walk release, R12 hold reverted: works; 25N done rule met on every
+  build since.
+- R12 `attack enemy player` block: works as a block; dominated deaths 25N 5,
+  25H 13 (splash, pets, procs).
+- R13 Polymorph block: works. R13 decision 152 `risen`: reanimated 25H 13.
+- R13 Vampiric Might reader rule: 25N 1, 25H 0.
+- R15 decision 179, R16 kite spots: hold; kite spot not found 25H 4, 25N 1.
+- R17 tanks dodge every Deformed they don't kite, `TankPick` skips one on a
+  non-tank while the taunt cools, her phase 1 tank kites, kite spots off her
+  platform, no casts while kiting: holds for its cause at both sizes; kite FAIL
+  0/0/0 at both (25H 4/3/3 on `eb505e4c1`).
+- R18 (Round 18): not run yet.
 
 **Tried and rejected.**
 
-- Decision 29 at normal (R3, run on `98994c87b`): 25N gained nothing (the
-  early break still ended 26 of 30 phase 1s) and lost 4 phase 1 tank deaths
-  against 0, 30 deaths against 16; heroic only, per the decision.
-- Nitro Boosts on every shade dodge (R2 to `f1cd37a61`): 25H 266 a window,
-  25N 214, none left for a pickup; gated by decision 114 in Round 9.
+- Decision 29 at normal (R3, `98994c87b`): 25N gained nothing and lost 4 phase
+  1 tank deaths against 0; heroic only.
+- Nitro Boosts on every shade dodge (R2 to `f1cd37a61`): none left for a
+  pickup; gated by decision 114.
 - The R9 platform (`f094c7a60`): one ring for every class 3.3 yd behind her,
-  an 8 yd return band with the generic movers free, the walk floor-checked
-  from the bot: flee, reach spell and torch-post clips kept bots off it.
-- Decision 148's fallback, 25N platform ranged holding fire on her with no add
-  in reach (R11, `f12edcb70`): the break moved from 2:59 to 7:05, 6 of 30
-  pulls met her berserk, the Frost Trap starved; dropped by decision 170.
+  generic movers free: flee, reach spell and torch-post clips kept bots off it.
+- Decision 148's fallback, 25N platform ranged holding fire (R11,
+  `f12edcb70`): the break moved from 2:59 to 7:05, 6 of 30 met her berserk;
+  dropped by decision 170.
 - R13 melee leave a Deformed only while a tank holds it (`852104884`,
-  `347e9b710`): once it turned onto a melee no tank held it and every melee
-  picked it.
+  `347e9b710`): once on a melee no tank held it and every melee picked it.
 
 **User answers in force.** Three tanks, five healers at 25, two and two at 10
 (decision 61). The video guide is the tactics source (decision 62). The loop
 runs without asking; plan questions go to the user once per window (decision
 12). Every mechanic the bots skip or botch in any pull is polished until they
-do it in every pull it applies to, passed bosses too; polished needs the done
-rule and every `--guide` line passing (decision 131). Phase 1: the raid on her
-platform, each side's tank bringing its adds to the platform corners, a Frost
-Trap between them (decision 64, replacing 13), the spare tank bringing its
-adds to the Frost Trap spot (143); the Deformed Fanatic kited while casters
-kill it (65), melee never on it, non-tanks out of its reach from the cast, a
-tank taunting one off a non-tank (179). The takeover tank fires its damage
-cooldowns (67). Shades: outrun, after the check that one blasts only on its
-victim (66); Divine Sacrifice in turn for their blasts, Aura Mastery with Frost
-Resistance Aura in turn for Frostbolt Volley (99); her tank dragging her off a
-shade deferred (101). One fixed interrupter per adherent spawn spot, three
-players taking turns on her Frostbolt, each with a backup (100); on heroic a
-melee spot interrupter leaves its idle spot adherent for a Reanimated Adherent
-(152). Nitro Boosts only where the run decides a death (114). Curse of Torpor
-kicks and a death knight range tank skipped (98). Hunters Misdirect the
-entrance add as it spawns (decision 14) onto the tank holding the fewest adds
-(56). Phase 1 ranged stay on her while melee kill the adds, heroic only
-(decision 29, with the Deformed and Reanimated picks). 25N platform ranged with
-no add in reach hit her (148), never holding fire (170). A change runs at every
-difficulty unless its mechanic is heroic only or a window shows normal loses by
-it (decision 30). Healers within 40 yd of the tanks (41). Melee kill a
-Reanimated Adherent, then fanatics, before adherents in phase 1 (42).
-mod-dungeon-scale keeps the mana percent on a rescale (43, module commit
-`1092464`). A tank holding a Cult or Deformed Fanatic presses its weakest
-defensive from 60%, the others from 35% (57, not built yet). Stuck rule waived
-for the Deformed kite in decision 177's form (179): rounds go on while each
-round's fix holds for its own cause, and stop once one fails. Done call: 25N
-met on every build from `e01f91cf8` to `eb505e4c1` (A 10, B 10, C 10), at worst
-A 8 of 9 (`f6aff54e5`), but `f12edcb70` (A 10, B 6, C 8); no change may cost
-25N.
+do it in every pull it applies to; polished needs the done rule and every
+`--guide` line passing (decision 131). 25H pulls carry the 30% zone buff (205).
+Phase 1: the raid on her platform; every tank holds its adds between the torch
+posts in front of her, at the Frost Trap spot, with the fanatic cap retuned so
+area damage still hits there (212, replacing 64's corners; 143's spare stand
+folds into it); melee and tanks rotate stuns on each held Cult Fanatic (213);
+hunters Misdirect onto the side tanks whenever ready under the barrier, one
+keeping it for the entrance add, and paladins Hand of Salvation dealers held
+by the threat cap (214); the Deformed Fanatic kited while casters kill it
+(65), melee never on it, non-tanks out of its reach, a tank taunting one off a
+non-tank (179). A tank holding a Cult or Deformed Fanatic presses its weakest
+defensive from 60%, the others from 35% (57, built R18). Agreed polish (R18):
+the spare takes a fanatic share, healers favour the tank holding the most
+fanatics, a capped melee switches to an uncapped add, the push waits for the
+wave and the pickup tank. The takeover tank fires its damage cooldowns (67).
+Shades outrun (66); Divine Sacrifice in turn for blasts, Aura Mastery with
+Frost Resistance Aura in turn for volleys (99); her tank dragging her off a
+shade deferred (101). One fixed interrupter per adherent spawn spot, three on
+her Frostbolt with backups (100); on heroic a melee spot interrupter leaves an
+idle spot adherent for a Reanimated Adherent (152). Nitro Boosts only where
+the run decides a death (114). Curse of Torpor kicks and a death knight range
+tank skipped (98). Hunters Misdirect the entrance add as it spawns (14) onto
+the tank holding the fewest adds (56). Phase 1 ranged stay on her while melee
+kill the adds, heroic only (29). 25N platform ranged with no add in reach hit
+her (148), never holding fire (170). A change runs at every difficulty unless
+its mechanic is heroic only or a window shows normal loses by it (30). Healers
+within 40 yd of the tanks (41). Melee kill a Reanimated Adherent, then
+fanatics, before adherents in phase 1 (42). mod-dungeon-scale keeps the mana
+percent on a rescale (43). Stuck rule waived for the Deformed kite (179) while
+each round's fix holds for its own cause. Done call: 25N met on every build
+from `e01f91cf8` to `72e8bfe59` but `f12edcb70`; no change may cost 25N.
 
-**Open questions.** None open: (r11) answered by decision 170, (r14) by
-decision 179.
+**Open questions.**
 
-## Round 17 (on `eb505e4c1`)
+- (r18) Side stands between the posts, pending navprobe: the low tank at
+  (-626.0, 2206.0) and the high at (-626.0, 2216.5), the spare on the Frost
+  Trap spot (-626.0, 2211.4), the posts near (-625.0, 2201.7) and (-625.0,
+  2221.1). Recommendation: navprobe both points (floor, sight to her and to the
+  platform ring) and use them if clear, so three tanks' fanatics don't cleave
+  into one pile; until then all three share the trap spot.
 
-**Read.** `w153-lady-deathwhisper-25n-job13.md`,
-`w153-lady-deathwhisper-25h-job14.md`: 30 traces each; `--summary`, `--guide`
-and `--kite` over all 60, `--barrier` and `--adds` for the break and first
-tank death; scratch scripts for each Deformed kill (its killing blow, victim,
-kiting or not, yards, the victim's moves, picks and casts before), her victim
-while a Deformed was on her phase 1 tank, kite hops ending on the platform,
-cast-time casts while kiting, and spans of a Deformed on a tank not holding
-`ldw.kite`.
+## Round 18 (on `72e8bfe59`)
 
-**Deaths.** 25N: 30 kills at 4:06-5:20, median 0 deaths: fanatic melee 4,
-Consecration 3, Starfall 2, the rest 1 each. 25H: 30 wipes, figures in State.
+**Read.** `w154-lady-deathwhisper-25n-job13.md`,
+`w154-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--kite`,
+`--defensives`, `--brake` over all 60; scratch scripts for the push hold
+(adds up at its start, at the cap, until the wave died), capped melee swing
+spans and their `act` rows, her melee deaths by time from the break, breaks
+and first tank deaths, and stuns on held Cult Fanatics (now `--control`).
+
+**Deaths.** 25N: 30 kills, Cult Fanatic melee 9 in 8 pulls. 25H: in State.
 
 **Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
-19 of 30. The Deformed kite runs under decision 179's waiver and R16 held for
-its own cause; nothing else was picked three rounds running.
+18 of 30. The Deformed kite runs under decision 179 and R17 held for its
+cause; nothing else was picked three rounds running.
 
-**Verdict on R16** (its first window): holds for its cause; figures under
-Fixes in place. Kite FAIL 25H 10 (4/3/3) against 16 (6/5/5), 25N 0 (1).
+**Verdict on R17** (first window; 25H now with the zone buff, so its pull
+outcomes are not like-for-like, but these figures count per Deformed: 132 at
+25H, 42 at 25N). Holds for its cause at both sizes. 25H: kite FAIL 0 (A 0, B
+0, C 0; 4/3/3 before); Deformed kills 0 before and 0 after the first tank
+death (14 in 10 pulls); a tank within 9 yd of one on another unit 9 times in 7
+pulls (95 in 26); spans on a tank not holding `ldw.kite` 0 (41); platform
+hops 12 of 338 (100 of 471); casts while kiting 2 (5); charges 0; on a
+non-tank 25 times, back on a tank in 22; kite spot not found 4. 25N: FAIL 0;
+within 9 yd 9 in 4 pulls (14 in 9); not holding 1; hops 1 of 63 (25 of 71);
+casts while kiting 1; on a non-tank 12, back in 11; spot not found 1.
 
-**Picked: the Deformed kite's remaining kills.** 25H: 14 Deformed kills in 10
-pulls (25N none), by cause:
+**Picked.** The user's decisions 212, 213, 214 and the never-built 57, with
+the agreed polish, each against what the traces show:
 
-1. A tank in its reach while it was on another unit: 8 kills in 7 pulls. The
-   tank walked to it as a `loose` add while its taunt cooled, or stood by it
-   with its own adds, then taunted it or drew its turn at 4-8 yd. Example:
-   icch26 (B) Icicaz, its pick `loose`, ran `reach melee` from 2:39.4 to
-   2:42.0 toward a Deformed chasing a ranged; it turned onto the tank at 7.0 yd
-   and killed it with one 69,896 swing at 2:42.7. Causes: `BuildHazards`
-   (`DeathwhisperHazards.cpp`) gave tanks no hazard for a Deformed they weren't
-   kiting, and `TankPick` (`DeathwhisperTargets.cpp`) let a Deformed on a
-   non-tank through as `loose` with the taunt cooling. Over all pulls a tank came within 9 yd of one on
-   another unit 95 times in 26 25H pulls (25N 14 in 9).
-2. Her phase 1 tank never kites: `LdwDeformedOn` (`DeathwhisperKite.cpp`)
-   dropped her victim in phase 1 too, though she never swings under the
-   barrier. A Deformed sat on her phase 1 tank in 4 25H pulls and 4 25N, one
-   for 147 s; icch3 (C) Ichdaz died to it in 9.3 s.
-3. A kiting tank pinned by its own heal: icch4 (A) Icheaa began a 2.5 s Holy
-   Light at 2:50.7 and died at 2:53.0; 5 such casts in 5 25H pulls (Holy Light
-   2, Flash of Light 2, Regrowth 1), 25N 0.
-4. Hops onto her platform: 100 of 471 25H hops (25N 25 of 71) ended there;
-   icch22 (A) Ichxaa dragged its Deformed onto it and one Shadow Cleave at
-   3:47.0 killed 3 ranged.
+1. Push (decision 62, `TrackFight` in `DeathwhisperTick.cpp`): 25H FAIL 26.
+   The hold began with 1-10 adds up (median about 7); its 25 s cap ran out
+   with 4-10 still up in most pulls; the wave died a median 48 s after the
+   hold began (5-113 s, within 45 s in 13 of 30), and her melee killed 34
+   within 30 s of the break, 31 of them ranged, before the pickup tank
+   arrived.
+2. Capped melee kept swinging: the cap moves only the resolver's pick, and an
+   auto attack already running stays on (boss doc known gap). In 36 of 156
+   cap spans over the first 8 25H pulls the melee kept its swing on the
+   capped fanatic 3 s or more, its `icc lady deathwhisper target` rows FAILED.
+3. Fanatics never stunned: 0 stuns on held Cult Fanatics over 19,881 s held
+   at 25H (4,446 s at 25N); Cult Fanatic melee killed 76 at 25H.
+4. Decision 57: `IncomingFor` (`DeathwhisperDefensives.cpp`) opened windows
+   only for a Deformed in melee, a Frostbolt and 35%.
+5. Mana: the log's 6.4M was wrong; 25H holds 18.2M (13.99M x 1.3).
 
-The `ldw.kite` note lagged the cast by about 2 s: only the stand and door
-walks wrote it, the kite itself ran at once (icch2 Ichcaz kite 23 ms after the
-cast, note 1.9 s later).
+**Fixes.**
 
-**Fixes.** All bugs, inside decision 179's rules.
+1. Front stand (212): `LdwDoorStand` sends all three phase 1 tanks to
+   `LDW_FROST_TRAP_SPOT` (`ldw.door` `front`); the corners stay only as kite
+   anchors (`LDW_KITE_ANCHORS`, the spare taking the nearer).
+2. Area cap (212): `LdwCappedAddNear` holds area damage from 100% of the
+   tank's threat in the fanatic's melee reach, 120% outside.
+3. Stun rotation (213): `DeathwhisperStuns.{h,cpp}`, `ldw.stun`, node at
+   `ACTION_RAID + 3.9`.
+4. Side Misdirection (214): `UpdateSideMisdirects` in `DeathwhisperTanks.cpp`,
+   `ldw.mdside`, `ldw.target` `misdirect`; at 25 the lowest-guid hunter stays
+   the entrance reserve.
+5. Hand of Salvation (214): `DeathwhisperSalvation.{h,cpp}`, `ldw.salv`,
+   `ACTION_RAID + 4.4`.
+6. Fanatic window from 60% (57) in `IncomingFor`, with the human tank call.
+7. Spare share: `LdwUpdateFanaticShare`, `ldw.share`, read by `TankPick`.
+8. Heal first: `LdwHealFirst` (`DeathwhisperHealers.cpp`), `ACTION_RAID + 3.2`.
+9. Cap swap: `IccLadyDeathwhisperCapSwapAction`, `ACTION_RAID + 7.2`,
+   `ldw.capswap`.
+10. Push: holds while an add is up or `LdwPickupCandidate` stands over 10 yd
+    from her, capped at one wave interval (45 s heroic, 60 s normal).
+11. Reader: `--control`; the corner guide line reads the phase 1 stand; `held
+    until` names `ldw.role`; tested.
 
-1. `BuildHazards`: a tank dodges every Deformed it isn't kiting, except her
-   tank and the pickup after the barrier.
-2. `TankPick`: skips a Deformed on a non-tank while the tank's taunt cools.
-3. `LdwDeformedOn`: her victim is left out only after the barrier.
-4. `IccLadyDeathwhisperKiteCastMultiplier` (`icc lady deathwhisper kite cast
-   hold`, `DeathwhisperMultipliers.cpp`): a kiting tank starts no cast-time
-   spell outlasting the add's walk to its kite trigger, sharing the shade
-   hold's cast test.
-5. `FindLdwKiteSpot`: rejects spots on her platform (x -625 or less, y
-   2198-2225).
-6. `LdwKiteDue` writes `ldw.kite`, so the note follows the kite trigger.
-7. Reader `--kite`: platform hops, cast-time casts while kiting, spans on a
-   tank not holding `ldw.kite`, tanks within 9 yd of one on another unit, and
-   each kill with its victim, kiting or not, blow and yards; tested.
+Shared code touched: none, all in the boss folder and its reader.
 
-**Next window should show** (25H unless noted): Deformed kills by a tank in
-its reach near 0 (8 of 14); tanks within 9 yd of one on another unit well
-under 95 in 26 pulls (25N 14 in 9); spans on a tank not holding `ldw.kite`
-near 0 (41 in 18 pulls, most of them the note lag); platform hops near 0 (100
-of 471, 25N 25 of 71); casts while kiting 0 (5); kills before the first tank
-death near 0 (4); kite FAIL under 10; R16's figures held; turns back on a tank
-not below 59 of 78, adds never held not rising from the taunt skip; 25N done
-rule still met with the break near 2:55.
+**Next window should show** (per composition A/B/C): `--control` held Cult
+Fanatics stunned a third or more of their held time (0%) with most stun duties
+cast; side Misdirection duties cast and entrance adds still Misdirected
+(`--adds`); Hands of Salvation landing on capped dealers; `ldw.capswap` swaps
+where 36 of 156 spans held; Cult Fanatic melee deaths 25H well under 76
+(25N under 9); `--guide` stand line passing at the front stand, Frost Trap
+still passing; push FAIL 25H well under 26 and her melee deaths within 30 s of
+the break under 34, with the 25H break not past a median of about 4:10 and
+berserk wipes not above 14; area damage held for Mind and dominated deaths not
+worse from the retuned cap; R17's kite figures held with the stack in front of
+her (platform hops near 12 of 338); 25N done rule met with the break near
+2:56.
 
-**Not picked**, not root-caused this round: reanimated 25H 27; Blast 25H 22
-and Bolts 25H 11 (no free bot with a ready kick in reach); dominated 25N 9,
-25H 6 (splash); Vampiric Might 25N 6; 25H push 7; icch30 (C), a kiting tank
-other adds had left at 0.5%.
+**Not picked**, not root-caused this round: 25H berserk (14 wipes, phase 2
+damage); reanimated 25H 13; dominated 25H 13, 25N 5 (splash); Blast 25H 11;
+Bolts 25N 6 (all design B); two tanks share her 25N 5.
