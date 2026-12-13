@@ -416,7 +416,6 @@ def guide_pull() -> list[dict]:
 
 
 def rear_pull(picked: bool) -> list[dict]:
-    """She lands at 92 s facing north on H with one air tomb behind her and one ahead; Shiv is the melee bot."""
     behind, ahead = (HOLD[0] - 4.0, HOLD[1] - 13.0), (HOLD[0] + 13.0, HOLD[1] - 13.0)
     records = [
         *opening(3, "bossstate"),

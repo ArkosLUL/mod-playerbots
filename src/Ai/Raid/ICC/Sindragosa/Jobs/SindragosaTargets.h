@@ -23,7 +23,7 @@ namespace IccSindragosa
 struct SgState;
 
 float TombFloorPct(Map const* map);
-bool TakesRearTomb(SgState const& st, Player* bot);
+bool IsSgRearTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
 bool IsSgTargetHeld(PlayerbotAI* botAI);
 

@@ -201,7 +201,7 @@ once (decision 187).
   `SgState::rearTombs`. `SindragosaTargets.cpp` `RearTombPick`: melee DPS
   bots not hiding, braked or chilled too, take the nearest after danger and
   prisoner role (`sg.target` `rear`); `SindragosaWalks.cpp` `StandFor`: no M
-  stand for them while one stands.
+  stand while their pick is one (review: a human skull on her keeps M).
 - `SindragosaUnchained.cpp` `PickUnchainedNode`: a carrier holding
   Instability takes the nearest clear node at any distance from her.
   `SindragosaWalks.cpp` `UpdateWalks`: heroic, one holding Instability with

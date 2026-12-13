@@ -48,10 +48,11 @@ What the generic views miss here:
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
-  the Backlash of a bot holding Instability, `hold` while the holder stands
-  still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the heroic carrier
-  grid, ` wait` while it holds Instability clear of everyone and its walk would pass near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the drakes'
-  `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
+  the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
+  the holder stands still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the
+  heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
+  near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
+  drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
   with its rule, and this reader counts rules.
   `sg.target` and `sg.drake.target` lead with the resolver's rule, `none` counted as a rule; a tomb
   pick carries the tomb's guid counter, a drake pick the drake's name.
@@ -1347,8 +1348,6 @@ def guide_spare_tombs(trace: Trace) -> GuideLine:
 
 
 def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
-    """Per touchdown before the pull's end: `(touchdown, air tombs alive in her back half 2 s after it, melee DPS
-    bots alive at it, those noting a sg.target rear pick within 5 s of it)`."""
     boss = boss_guid(trace)
     if boss is None:
         return []

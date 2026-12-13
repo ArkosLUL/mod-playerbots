@@ -217,7 +217,7 @@ combat reaches and in sight (`flying`). On the ground, ranged break any tomb but
 newest (air leftovers, older tombs, a prisoner asphyxiating or under 40%), then wear the newest to
 its floor (`tomb`); melee DPS bots not hiding, braked or chilled ones too, break air tombs in her
 back half, 90° or more off her line to her victim (else her facing), and drop their M stand while
-one stands (`rear`); else her, but nothing for a braked, chilled or hiding bot.
+on one (`rear`); else her, but nothing for a braked, chilled or hiding bot.
 Tombs go danger first, then prisoner tank, healer, other, lowest first (`rear` nearest first); one
 the bot can't attack yields the next.
 
@@ -455,7 +455,7 @@ no 25H Backlash splashing 9 or more at once.
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6, `7` A, `8` B, `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage walk), `hold` (the holder waits for her chase), `none` |
+| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `none` |
 | `sg.cold` | per bot | `tout`, `unchained N`, `escape N`, `none` |
 | `sg.unchained` | per bot | `carrier` or `spot N` (grid node), either with ` wait` (its Instability walk would splash) and ` hold`; `none` |
 | `sg.chilled` | per bot | `stop`, `none` |

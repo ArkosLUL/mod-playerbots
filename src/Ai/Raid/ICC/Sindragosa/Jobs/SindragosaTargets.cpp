@@ -38,13 +38,13 @@ constexpr float AIR_REACH = 30.0f;
 
 float TombFloorPct(Map const* map) { return map && map->Is25ManRaid() ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10; }
 
+namespace
+{
 bool TakesRearTomb(SgState const& st, Player* bot)
 {
     return !st.rearTombs.empty() && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot);
 }
 
-namespace
-{
 bool AirBreakable(SgState const& st, TombInfo const& tomb)
 {
     if (st.coverTombs.count(tomb.guid))
@@ -306,6 +306,13 @@ Unit* GetSgTarget(PlayerbotAI* botAI)
     Unit* pick = ResolveTarget(botAI, *st, boss);
     memo.picks[bot->GetGUID()] = pick;
     return pick;
+}
+
+bool IsSgRearTombPick(SgState const& st, Player* bot)
+{
+    PlayerbotAI* botAI = TakesRearTomb(st, bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
+    Unit* pick = botAI ? GetSgTarget(botAI) : nullptr;
+    return pick && st.rearTombs.count(pick->GetGUID());
 }
 
 bool IsSgTargetHeld(PlayerbotAI* botAI)

@@ -483,7 +483,7 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
     if (IsTankPlayer(bot))
         return StandKind::Melee;
 
-    if (TakesRearTomb(st, bot))
+    if (IsSgRearTombPick(st, bot))
         return StandKind::None;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) ? StandKind::Ranged : StandKind::Melee;
