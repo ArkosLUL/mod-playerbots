@@ -7,7 +7,6 @@
 #include "RotfaceCures.h"
 
 #include <algorithm>
-#include <cmath>
 #include <iterator>
 #include <unordered_set>
 #include <vector>
@@ -31,8 +30,6 @@ namespace IccRotface
 namespace
 {
 constexpr float CURE_WALK_REACH = 25.0f;
-constexpr float CURE_WALK_STEP_DEG = 20.0f;
-constexpr int32 CURE_WALK_TRIES = 7;
 constexpr uint32 SPELL_RF_CLEANSING_TOTEM = 8170;
 constexpr char const* WATER_TOTEM_SWAPS[] = {"mana spring totem", "healing stream totem"};
 
@@ -229,26 +226,7 @@ bool GetRfCureWalk(PlayerbotAI* botAI, Position& spot)
     if (!carrier || !IccSameInstance(bot, carrier) || ReadyCure(bot, carrier) || !ReadyCure(bot, carrier, false))
         return false;
 
-    std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
-    float const base = carrier->GetAngle(bot);
-    for (int32 tried = 0; tried < CURE_WALK_TRIES; ++tried)
-    {
-        float const swing =
-            static_cast<float>((tried + 1) / 2) * (tried % 2 ? 1.0f : -1.0f) * CURE_WALK_STEP_DEG * PI_F / 180.0f;
-        Position const at(carrier->GetPositionX() + CURE_WALK_REACH * std::cos(base + swing),
-                          carrier->GetPositionY() + CURE_WALK_REACH * std::sin(base + swing),
-                          ICC_RF_CENTER.GetPositionZ());
-        if (at.GetExactDist2d(ICC_RF_CENTER) > RF_ROOM_RADIUS ||
-            !ClearOfSpray(*st, boss, at.GetPositionX(), at.GetPositionY(), SPRAY_MARGIN) ||
-            std::any_of(hazards.begin(), hazards.end(), [&at](Hazard const& hazard)
-                        { return hazard.at.GetExactDist2d(at) < hazard.radius + DODGE_MARGIN; }))
-            continue;
-
-        spot = at;
-        return true;
-    }
-
-    return false;
+    return FindReachSpot(botAI, *st, boss, carrier, CURE_WALK_REACH, spot);
 }
 
 bool IsRfCureWalkHeld(PlayerbotAI* botAI)

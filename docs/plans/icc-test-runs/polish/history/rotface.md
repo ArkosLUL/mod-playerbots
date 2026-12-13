@@ -897,3 +897,78 @@ with a case to 0 of 4, infected defensive 1 to 0, merge 1 to 0.
 at both sizes, no first carrier dodging back and forth across a mark
 (`rf.dodge` `mark` rows); 25H B 8 clean or more; the other `--guide` lines
 passing every pull, and 25N clean, no worse.
+
+## Round 12 (build `5d8570dba`)
+
+Read: `w149-rotface-25n-job15.md`, `w149-rotface-25h-job16.md`; the 60 traces
+through `--guide` and scratch scans: first infections' ring search replayed
+against floods, marks and spacing, the spray cone over the first carriers'
+walks, merge misses by cause, flood ticks per ground stalker against slots and
+dodges, kiter swings under flood stacks, the core's flood spells.
+
+Deaths by mechanic: 25H Big Ooze melee 37 (21 pulls), his melee 15 (8, median
+1:41), explosion 7 (6), Vile Gas 6 (73020 4, 73174 2), Weak Radiating Ooze 2,
+Radiating Ooze 1, Mutated Infection 1, Ooze Flood 1; A 23, B 30, C 17; not
+clean icch13 (A) 8, icch5 (B) 7, icch23 (B) 6. 25N: Big Ooze melee 26 (20
+pulls), explosion 5 (3), his melee 4 (3, at 0:01); A 15, B 12, C 8.
+
+**Stop rules:** the done rule holds at both sizes, `--guide` fails in 10
+pulls. `first cure` was picked in rounds 9, 10 and 11 and still fails 3 pulls:
+**stuck**, so no change (question 2). Two fixes were drafted, compiled clean
+through pb-check and reverted.
+
+**Verdict on r11** (first cure, pulls failing A/B/C): 25N 1/1/0 to 1/0/0, 25H
+1/1/2 to 0/0/2; first infections cured away 25H 99/104 to 85/87, 25N 79/81 to
+82/83; no mark back-and-forth among the misses left. Holds; 25H B clean 7 to 8.
+
+**Failures and causes:**
+
+1. Merge, 4 pulls (icch12 C 10/14, icch20 B 11/16, icch22 A 12/16, iccn12 C
+   10/13). Of 75 misses in a scratch scan, 48 came at a flood (the kiter
+   wading, or the carrier's flood dodge): question 1. Others: low cures 6,
+   lapses within 9 yd 8, spray back-and-forth 3 (iccn2 Icncap 4:01-4:07,
+   icch14 Ichoaj, icch5 Ichfaq), stray holds 3, gas 2, sticky 1, none 4.
+2. First cure, 3 pulls:
+   - iccn1 (A) Icnbah, infected 1:59.6 at the centre: replayed, no ring point
+     was both clear of the south-east flood and the marks and 13.5 yd from the
+     raid (dodged out to 29-32 yd) until 2:06.6, so the fallback point at its
+     own bearing lay in the flood and `GetRfCarrierWalk` gave no walk for 6.3
+     s; walked 2:06.3, duty 2:11.319, lapsed 2:11.596. A hazard-only search
+     found a point at about 238 degrees from 2:00. Draft: `UpdateFirstSpot`
+     and `CarrierSpot` retry the search without the spacing before the
+     fallback point.
+   - icch18 (C) Ichsav, infected 1:59.611: its latched point (about 270
+     degrees) lay across the 2:00 spray cone (axis about 250) from the
+     carrier, so walk and spray dodge alternated 2:00.3-2:06.8; cured under
+     35% at 2:08.6, nearest 6.9 yd. Draft: while he sprays, the first
+     carrier's point (kept or searched) needs a straight walk clear of the
+     cone (samples every 1.5 yd against `ClearOfSpray` at 0.5 yd), and a
+     carrier walk to a ring point waits while its line crosses the spray.
+   - icch15 (C) Ichpaj, infected 4:18.134: a flood dodge, then sprayed and a
+     20 yd spray dodge, cured under 35% at 4:24.44 with two players 7.5-8.6 yd
+     off: no bot fault found.
+3. Floods the bots never see flooding, 4 of 30 25H pulls: icch21 (C) 1:27
+   north-east 63 degrees, icch9 (C) 1:52 south-west 206, icch22 (A) 1:52
+   south-east 297, icch7 (A) 4:07 north-east 25: a ranged held an outer slot
+   within 24 yd of the ticking ground stalker through the flood (8, 3, 3 and
+   10 ticks on it), which `SpotUsable` forbids for a stalker in `st.wet`. In
+   icch21 the raid dodged the warning off that stalker (Ichwad 18.7 to 28.8
+   yd), then `AssignSlots` gave Ichwap slot 9, 18.5 yd from it, at 1:32.4 and
+   again 1:46.1. In the core the ground stalker casts 69788 on itself from the
+   warning's tick, so `Scan`'s `HasAura` should see it; cause unknown, traces
+   don't carry stalker auras. Next: a probe of every stalker `Scan` sees
+   warned or flooding, and a reader section pinning each flood's ticks to its
+   ground stalker against it.
+4. Kite, icch21 (C): the bear kiter took a leg at 1:37.2 into that unseen
+   north-east flood, stood 1:39.8-1:43.2 under 10 stacks (about 0.7 yd/s),
+   5 swings 1:45.6-1:57.3; paladins 34-57 yd off (question 3).
+5. Infected defensive, icch2 (B) Ichcas: druid infected 1:27.373 during a 30
+   yd flood dodge started 1:27.259, no action evaluated until Barkskin at
+   1:31.141. Not root-caused.
+6. Carrier freedom, iccn7 (A) Icnhal: slowed 1:38.263, duty to the main-tank
+   paladin 1:38.426, lapsed 1:39.300: a 1 s window.
+
+**Fixes:** none (stuck).
+
+**Next window:** none from this round; `5d8570dba` stands until question 2 is
+answered.

@@ -51,9 +51,10 @@ Rotface has no phase. What the generic views miss here:
   itself included, `0` none. A dead kiter hands its oozes to the next, so one death can start a chain:
   `--kiterdeaths` gives each with the Big Oozes on it, their damage in the 10 s before, and its last
   duty and dodge rows.
-- **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `little` to another Little Ooze, `spot` to
-  the ooze spot, `none` once it carries nothing. `rf.dispel` is keyed on the infected player, its value
-  the bot that cures it; the duty opens only once the carrier stands where its ooze merges, the first
+- **`rf.carrier` is per bot**: `ooze` walking to a Big Ooze, `wade` to one in a flood its infection would
+  lapse waiting out, `little` to another Little Ooze, `spot` to the ooze spot, `none` once it carries
+  nothing. `rf.dispel` is keyed on the infected player, its value the bot that cures it; the duty opens
+  only once the carrier stands where its ooze merges, the first
   carrier stands 12 yd from all but the kiter (a bot 30 yd or more from his spawn), or it runs low,
   and, with a Big Ooze live, 10 yd clear of a stray (another's Little Ooze no Big Ooze will absorb).
   `rf.curewalk` is per curer: the carrier it walks to with no cure in reach, `none`.
@@ -81,10 +82,12 @@ Rotface has no phase. What the generic views miss here:
   pressing one within 3 s; each infection ending while a Big Ooze lives ending within 8 yd of one, so its
   Little Ooze merges (the kill removes every infection with time left on it 0-0.5 s before the end
   record, so those count as ended by it; a carrier confused through the last 2.5 s is left out); Hand of
-  Freedom within 3 s on an infected player a flood slows (a second or more of slow and infection unless
-  freed) 6+ yd from a live Big Ooze with a paladin bot in 30 yd whose own Hand is off its 25 s cooldown;
-  Nitro Boosts only on an infected carrier or the kiter. `rf.sacrifice` is the paladin due to cast it for
-  the explosion under way, `0` none.
+  Freedom within 3 s on an infected player a flood slows (a second or more of slow and infection, short of
+  6 yd from a live Big Ooze, unless freed) 6+ yd from one with a paladin bot in 30 yd whose own Hand is off
+  its 25 s cooldown; Hand of Freedom within 6 s on a kiter a flood slow holds under 3.5 yd/s over 2 s of
+  moving with a Big Ooze on it while a non-tank paladin bot lives with its Hand off cooldown; Nitro Boosts
+  only on an infected carrier or the kiter. A first cure is judged on the snapshot nearest it.
+  `rf.sacrifice` is the paladin due to cast it for the explosion under way, `0` none.
 """
 from __future__ import annotations
 
@@ -186,6 +189,11 @@ FREEDOM_SLOW_MIN_MS = 1000
 FREEDOM_COOLDOWN_MS = 25000
 CARRIER_FREEDOM_PASS = 0.7
 MERGE_CONFUSED_MS = 2500
+NEAR_ROOT_SPEED = 3.5
+KITER_SPEED_WINDOW_MS = 2000
+KITER_SLOW_GAP_MS = 1500
+KITER_FREEDOM_LATE_MS = 6000
+KITER_FREEDOM_PASS = 0.7
 
 
 def mine(trace: Trace) -> bool:
@@ -564,6 +572,16 @@ def snapshot_at(trace: Trace, when: int) -> dict[int, list]:
     snaps = frames(trace)
     index = bisect.bisect_right([snap["t"] for snap in snaps], when)
     return {row[0]: row for row in snaps[index - 1].get("u", []) if len(row) > 5} if index else {}
+
+
+def snapshot_near(trace: Trace, when: int) -> dict[int, list]:
+    snaps = frames(trace)
+    index = bisect.bisect_right([snap["t"] for snap in snaps], when)
+    options = [i for i in (index - 1, index) if 0 <= i < len(snaps)]
+    if not options:
+        return {}
+    pick = min(options, key=lambda i: abs(snaps[i]["t"] - when))
+    return {row[0]: row for row in snaps[pick].get("u", []) if len(row) > 5}
 
 
 def killing_spell(death: dict) -> int:
@@ -1010,7 +1028,7 @@ def first_cure_how(trace: Trace, guid: int, cure: dict | None, joined: bool, kit
         return "joined", None
     if not cure:
         return "lapsed", None
-    units = snapshot_at(trace, cure["t"])
+    units = snapshot_near(trace, cure["t"])
     here = units.get(guid)
     if here is None:
         return "unseen", None
@@ -1211,6 +1229,19 @@ def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
     return f"{sum(kinds.values())} used" + (f": {split}" if split else ""), not kinds["other"]
 
 
+def merge_touch(trace: Trace, lives: dict[int, tuple[int, int]], guid: int, start: int, stop: int) -> int:
+    snaps = frames(trace)
+    for snap in snaps[bisect.bisect_left([snap["t"] for snap in snaps], start):]:
+        if snap["t"] > stop:
+            break
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > 5}
+        here = rows.get(guid)
+        if here and any(math.dist(rows[ooze][1:3], here[1:3]) <= MERGE_TOUCH_YD
+                        for ooze in live_oozes(lives, snap["t"]) if ooze in rows):
+            return snap["t"]
+    return stop
+
+
 def carrier_freedom_rows(trace: Trace) -> list[dict]:
     classes = roster_classes(trace)
     paladins = {guid for guid, cls in classes.items() if cls == CLASS_PALADIN and guid not in trace.humans}
@@ -1228,6 +1259,7 @@ def carrier_freedom_rows(trace: Trace) -> list[dict]:
     def lasting(guid: int, when: int, infected_until: int) -> bool:
         gone = min(infected_until,
                    max((stop for start, stop in slowed.get(guid, []) if start <= when <= stop), default=when))
+        gone = merge_touch(trace, lives, guid, when, gone)
         return gone - when >= FREEDOM_SLOW_MIN_MS or any(
             player == guid and when <= freed <= gone for freed, player in hands)
 
@@ -1262,6 +1294,75 @@ def guide_carrier_freedom(trace: Trace) -> tuple[str, bool | None]:
     return f"Hand of Freedom on {freed} of {len(rows)} slowed carrier(s)", freed / len(rows) >= CARRIER_FREEDOM_PASS
 
 
+def merged_spans(spans: list[tuple[int, int]], gap: int) -> list[tuple[int, int]]:
+    merged: list[tuple[int, int]] = []
+    for start, stop in sorted(spans):
+        if merged and start - merged[-1][1] <= gap:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], stop))
+        else:
+            merged.append((start, stop))
+    return merged
+
+
+def kiter_freedom_rows(trace: Trace) -> list[dict]:
+    classes = roster_classes(trace)
+    lives = big_ooze_lives(trace)
+    walkers = {guid for guid, cls in classes.items()
+               if cls == CLASS_PALADIN and guid not in trace.humans and trace.role(guid) != "tank"}
+    kiter_at_time = kiter_lookup(trace)
+    slowed: dict[int, list[tuple[int, int]]] = {}
+    for spell in FREEABLE_SLOWS:
+        for guid, spans in aura_spans(trace, spell).items():
+            slowed.setdefault(guid, []).extend(spans)
+    slowed = {guid: merged_spans(spans, KITER_SLOW_GAP_MS) for guid, spans in slowed.items()}
+    hands = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == HAND_OF_FREEDOM and not rec.get("r")]
+    handed = [(rec["s"], rec["t"]) for rec in trace.of("cast") if rec.get("sp") == HAND_OF_FREEDOM]
+    trail: dict[int, list[tuple[int, float, float, int]]] = collections.defaultdict(list)
+    judged: set[tuple[int, int]] = set()
+    rows = []
+    for snap in frames(trace):
+        when = snap["t"]
+        kiter = kiter_at_time(when)
+        row = next((row for row in snap.get("u", []) if row[0] == kiter and len(row) > 8), None)
+        if not row:
+            continue
+        samples = trail[kiter]
+        samples.append((when, row[1], row[2], row[8]))
+        while len(samples) > 1 and when - samples[1][0] >= KITER_SPEED_WINDOW_MS:
+            samples.pop(0)
+        span = next(((start, stop) for start, stop in slowed.get(kiter, []) if start <= when <= stop), None)
+        live = live_oozes(lives, when)
+        towing = any(unit[0] in live and len(unit) > 7 and unit[7] == kiter for unit in snap.get("u", []))
+        if (not span or not towing or (kiter, span[0]) in judged
+                or when - samples[0][0] < KITER_SPEED_WINDOW_MS
+                or not all(sample[3] for sample in samples) or samples[0][0] < span[0]):
+            continue
+        walked = sum(math.dist(a[1:3], b[1:3]) for a, b in zip(samples, samples[1:]))
+        if walked * 1000.0 / (when - samples[0][0]) >= NEAR_ROOT_SPEED:
+            continue
+        judged.add((kiter, span[0]))
+        units = snapshot_at(trace, when)
+        if not any(guid != kiter and guid in units and units[guid][5] > 0 and not any(
+                who == guid and when - FREEDOM_COOLDOWN_MS < cast <= when for who, cast in handed)
+                for guid in walkers):
+            continue
+        hand = next((landed for landed, player in hands
+                     if player == kiter and when <= landed <= when + KITER_FREEDOM_LATE_MS), None)
+        if hand is None and span[1] - when < FREEDOM_SLOW_MIN_MS:
+            continue
+        rows.append({"t": when, "kiter": kiter, "freed": hand})
+    return rows
+
+
+def guide_kiter_freedom(trace: Trace) -> tuple[str, bool | None]:
+    rows = kiter_freedom_rows(trace)
+    if not rows:
+        return ("no flood slow held the towing kiter under half its speed with a non-tank paladin bot's Hand "
+                "ready", None)
+    freed = sum(row["freed"] is not None for row in rows)
+    return f"Hand of Freedom on {freed} of {len(rows)} near-rooted kiter slow(s)", freed / len(rows) >= KITER_FREEDOM_PASS
+
+
 GUIDE = (
     ("lust", guide_lust,
      f"first Heroism or Bloodlust {LUST_PASS_S[0]:.0f}-{LUST_PASS_S[1]:.0f} s after the pull, with a shaman"),
@@ -1289,6 +1390,11 @@ GUIDE = (
      f"lasting {FREEDOM_SLOW_MIN_MS / 1000:.0f} s within its infection or freed before, with a paladin bot in "
      f"{FREEDOM_REACH_YD:.0f} yd and no Hand of Freedom of its own in the {FREEDOM_COOLDOWN_MS // 1000} s before, "
      f"the kiter's left out"),
+    ("kiter freedom", guide_kiter_freedom,
+     f"{KITER_FREEDOM_PASS * 100:.0f}%+ freed within {KITER_FREEDOM_LATE_MS // 1000} s of a flood slow holding the "
+     f"moving kiter a Big Ooze is on under {NEAR_ROOT_SPEED} yd/s over {KITER_SPEED_WINDOW_MS // 1000} s, lasting "
+     f"{FREEDOM_SLOW_MIN_MS / 1000:.0f} s more, with a non-tank "
+     f"paladin bot alive and no Hand of Freedom of its own in the {FREEDOM_COOLDOWN_MS // 1000} s before"),
     ("nitro", guide_nitro, "none but on an infected carrier or the kiter"),
 )
 

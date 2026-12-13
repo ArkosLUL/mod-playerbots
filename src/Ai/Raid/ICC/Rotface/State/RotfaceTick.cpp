@@ -42,6 +42,7 @@ constexpr uint32 DUTY_REFRESH_MS = 200;
 constexpr uint32 MARK_LIFETIME_MS = 60000;
 constexpr uint32 MARK_GRACE_MS = 400;
 constexpr uint32 MARK_FLIGHT_CAP_MS = 12000;
+constexpr int32 FLOOD_ACTIVE_MS = 20000;
 
 using IcecrownHelpers::IsHeroic;
 using IcecrownHelpers::DescribeGuid;
@@ -110,13 +111,16 @@ void Scan(RfState& st, Player* bot, Creature* boss, uint32 now)
     {
         Wet wet;
         wet.at = stalker->GetPosition();
-        wet.flooding = stalker->HasAura(SPELL_RF_OOZE_FLOOD_ACTIVE);
+        Aura const* active = stalker->GetAura(SPELL_RF_OOZE_FLOOD_ACTIVE);
+        wet.flooding = active != nullptr;
+        wet.floodLeftMs = active ? active->GetDuration() : 0;
         bool warned = false;
         for (uint32 spellId : SPELL_RF_OOZE_FLOOD_WARNINGS)
             if (Aura const* aura = stalker->GetAura(spellId))
             {
                 warned = true;
                 wet.warningLeftMs = aura->GetDuration();
+                wet.floodLeftMs = std::max(wet.floodLeftMs, wet.warningLeftMs + FLOOD_ACTIVE_MS);
             }
 
         if (!wet.flooding && !warned)
@@ -204,7 +208,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     UpdateSacrifice(st, bot, members, now);
 }
 
-void NoteDuties(RfState const& st, Player* bot)
+void NoteDuties(RfState const& st, Player* bot, Creature* boss)
 {
     if (!RaidObs::Active())
         return;
@@ -229,7 +233,7 @@ void NoteDuties(RfState const& st, Player* bot)
     std::vector<Creature*> const bigs = MergeableOozes(bot, st);
     if (!bigs.empty())
     {
-        NoteDerived(bot, "rf.carrier", "ooze");
+        NoteDerived(bot, "rf.carrier", CarrierWades(bot, st, boss) ? "wade" : "ooze");
         return;
     }
 
@@ -265,7 +269,7 @@ void TickRfEncounter(PlayerbotAI* botAI)
     RefreshDuties(st, bot, boss, now);
     CallHumanTank(st, bot, boss, now);
     UpdateFirstSpot(st, botAI, boss);
-    NoteDuties(st, bot);
+    NoteDuties(st, bot, boss);
     UpdateStand(st, bot, boss);
 }
 

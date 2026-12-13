@@ -361,7 +361,8 @@ void UpdateStand(RfState& st, Player* bot, Creature* boss)
     Stand& stand = st.stands[bot->GetGUID()];
     uint8 id = 0;
     Position spot;
-    if (bot->IsAlive() && !IsCarrierBot(bot, st) && !st.cureWalk.count(bot->GetGUID()))
+    if (bot->IsAlive() && !IsCarrierBot(bot, st) && !st.cureWalk.count(bot->GetGUID()) &&
+        !IsKiterFreeWalker(bot, st))
     {
         if (bot->GetGUID() == st.holder)
         {
@@ -466,6 +467,7 @@ bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsRfMovementOwned(PlayerbotAI* botAI)
 {
-    return IsRfHoldingStand(botAI) || IsRfKiteHeld(botAI) || IsRfCarrierHeld(botAI) || IsRfCureWalkHeld(botAI);
+    return IsRfHoldingStand(botAI) || IsRfKiteHeld(botAI) || IsRfCarrierHeld(botAI) || IsRfCureWalkHeld(botAI) ||
+           IsRfFreerWalkHeld(botAI);
 }
 }

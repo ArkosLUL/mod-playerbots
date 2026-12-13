@@ -43,6 +43,8 @@ constexpr float MELEE_KEEP = 9.0f;
 constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
 constexpr float KITE_OOZE_CLEAR = RF_RADIATING_RADIUS + 1.0f;
+constexpr float REACH_STEP_DEG = 20.0f;
+constexpr int32 REACH_TRIES = 7;
 constexpr char const* KIND_BURST = "burst";
 constexpr char const* KIND_FLOOD = "flood";
 constexpr char const* KIND_MARK = "mark";
@@ -164,8 +166,10 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
         hazards.push_back({puddle, RF_STICKY_RADIUS, "sticky", true});
 
     bool const kiter = IsKiterBot(bot, st);
+    bool const carrier = IsCarrierBot(bot, st);
+    Creature* boss = carrier && !kiter ? RotfaceUnit(bot) : nullptr;
     Creature* towed = nullptr;
-    if (!kiter || ModeOf(bot, st, towed) != KiteMode::Run)
+    if ((!kiter || ModeOf(bot, st, towed) != KiteMode::Run) && !(boss && CarrierWades(bot, st, boss)))
         for (Wet const& wet : st.wet)
         {
             bool const urgent = wet.flooding || wet.warningLeftMs < URGENT_WARNING_MS;
@@ -179,7 +183,7 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
                 if (IccSameInstance(bot, carrier))
                     hazards.push_back({carrier->GetPosition(), RF_VILE_GAS_RADIUS, "gas", true});
 
-    bool const wantsOozes = kiter || IsCarrierBot(bot, st);
+    bool const wantsOozes = kiter || carrier;
     for (Creature* ooze : Resolve(bot, st.bigOozes))
     {
         if (ooze->FindCurrentSpellBySpellId(SPELL_RF_UNSTABLE_OOZE_EXPLOSION))
@@ -192,7 +196,6 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
         for (Creature* ooze : Resolve(bot, st.littleOozes))
             hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "little", false});
 
-    Creature* boss = wantsOozes && !kiter ? RotfaceUnit(bot) : nullptr;
     if (boss && Infected(bot, boss))
         for (Creature* ooze : StrayLittleOozes(bot, st))
             hazards.push_back({ooze->GetPosition(), RF_STRAY_CLEAR, "stray", false});
@@ -367,6 +370,29 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     }
 
     branch = "none";
+    return false;
+}
+
+bool FindReachSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, Player* target, float reach, Position& spot)
+{
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
+    float const base = target->GetAngle(botAI->GetBot());
+    for (int32 tried = 0; tried < REACH_TRIES; ++tried)
+    {
+        float const swing =
+            static_cast<float>((tried + 1) / 2) * (tried % 2 ? 1.0f : -1.0f) * REACH_STEP_DEG * PI_F / 180.0f;
+        Position const at(target->GetPositionX() + reach * std::cos(base + swing),
+                          target->GetPositionY() + reach * std::sin(base + swing), ICC_RF_CENTER.GetPositionZ());
+        if (at.GetExactDist2d(ICC_RF_CENTER) > RF_ROOM_RADIUS ||
+            !ClearOfSpray(st, boss, at.GetPositionX(), at.GetPositionY(), SPRAY_MARGIN) ||
+            std::any_of(hazards.begin(), hazards.end(), [&at](Hazard const& hazard)
+                        { return hazard.at.GetExactDist2d(at) < hazard.radius + DODGE_MARGIN; }))
+            continue;
+
+        spot = at;
+        return true;
+    }
+
     return false;
 }
 

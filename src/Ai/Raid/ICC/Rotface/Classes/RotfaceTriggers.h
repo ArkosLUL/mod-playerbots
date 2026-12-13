@@ -128,6 +128,15 @@ public:
     bool IsActive() override;
 };
 
+class IccRotfaceFreerWalkTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc rotface freer walk";
+
+    IccRotfaceFreerWalkTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccRotfaceTargetTrigger : public IccDirectTargetTrigger
 {
 public:

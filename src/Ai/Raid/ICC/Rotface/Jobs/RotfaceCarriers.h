@@ -17,6 +17,7 @@ bool IsFirstCarrier(RfState const& st, Player* carrier, Creature* boss, std::vec
 bool CarrierWalks(Player* bot, RfState const& st);
 Creature* CarrierTarget(Player* bot, RfState const& st, bool& big);
 void UpdateFirstSpot(RfState& st, PlayerbotAI* botAI, Creature* boss);
+bool CarrierWades(Player* bot, RfState const& st, Creature* boss);
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);
 bool IsRfCarrierRush(PlayerbotAI* botAI, Position const& spot);
 bool IsRfCarrierHeld(PlayerbotAI* botAI);

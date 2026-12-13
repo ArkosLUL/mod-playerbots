@@ -550,6 +550,20 @@ def first_pull(strike_cured: bool = False) -> list[dict]:
     return records + [cure(9400, STRIKE)] if strike_cured else records
 
 
+def kite_snap(when: int, x: float, ooze_on: int) -> dict:
+    units = [[ROTFACE, 0.0, 0.0, 0.0, 0.0, 80.0, 0.0, BULWARK, 0, 0, 0, 0],
+             [OOZE_A, x - 8.0, 0.0, 0.0, 0.0, 100.0, 0.0, ooze_on, 1, 0, 0, 0],
+             [AEGIS, x, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 1, 0, 0, 0],
+             [MEND, 10.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]
+    return {"t": when, "e": "snap", "hz": [], "u": units}
+
+
+def wade_pull(speed: float, ooze_on: int = AEGIS) -> list[dict]:
+    records = with_classes(pull(), {MEND: 2}) + [aura(20000, AEGIS, 71588), aura(30000, AEGIS, 71588, removed=True)]
+    return records + [kite_snap(when, 30.0 + (when - 20000) / 1000.0 * speed, ooze_on)
+                      for when in range(20000, 26001, 500)]
+
+
 class Guide(unittest.TestCase):
     def test_lust_wants_the_first_cast_4_to_8_s_in(self):
         self.assertEqual(rf.guide_lust(load(pull())), ("no shaman in the raid", None))
@@ -626,6 +640,12 @@ class Guide(unittest.TestCase):
         self.assertEqual(rf.guide_first_cure(load(records)), (
             "1 first infection(s): cured away 1, cured near others 0, lapsed 0, median 4.0 s to the cure; "
             "1 joined by a second, 0 unseen", True))
+
+    def test_a_cure_is_judged_on_the_snapshot_nearest_it(self):
+        records = first_pull() + [clear_snap(5900, {MEND: (25.0, 0.0)})]
+        self.assertEqual(rf.first_cure_rows(load(records))[0]["how"], "near")
+        records.append(clear_snap(6050, {MEND: (15.0, 0.0)}))
+        self.assertEqual(rf.first_cure_rows(load(records))[0]["how"], "away")
 
     def test_a_cure_on_a_carrier_missing_from_the_snapshot_is_unseen(self):
         records = first_pull()
@@ -774,6 +794,36 @@ class Guide(unittest.TestCase):
         records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARKOS, INFECTED), aura(12200, ARKOS, 71588),
                                                      aura(14000, ARKOS, INFECTED, removed=True)]
         self.assertEqual(rf.carrier_freedom_rows(load(records)), [{"t": 12200, "player": ARKOS, "freed": None}])
+
+    def test_carrier_freedom_ends_once_the_carrier_reaches_the_ooze(self):
+        records = with_classes(pull(), {MEND: 2}) + [aura(10000, ARCANE, INFECTED), aura(12200, ARCANE, 71588),
+                                                     aura(14000, ARCANE, INFECTED, removed=True)]
+        touch = snap(12600, AEGIS)
+        next(row for row in touch["u"] if row[0] == ARCANE)[1] = 26.0
+        self.assertEqual(rf.carrier_freedom_rows(load(records + [touch])), [])
+
+    def test_kiter_freedom_wants_a_hand_on_a_near_rooted_kiter(self):
+        records = wade_pull(1.0)
+        self.assertEqual(rf.kiter_freedom_rows(load(records)), [{"t": 22000, "kiter": AEGIS, "freed": None}])
+        self.assertEqual(rf.guide_kiter_freedom(load(records)),
+                         ("Hand of Freedom on 0 of 1 near-rooted kiter slow(s)", False))
+        records.append(aura(25000, AEGIS, rf.HAND_OF_FREEDOM))
+        self.assertEqual(rf.guide_kiter_freedom(load(records)),
+                         ("Hand of Freedom on 1 of 1 near-rooted kiter slow(s)", True))
+
+    def test_kiter_freedom_skips_a_kiter_still_walking_or_no_walker_ready(self):
+        self.assertEqual(rf.kiter_freedom_rows(load(wade_pull(5.0))), [])
+        tank_only = with_classes(wade_pull(1.0), {BULWARK: 2})
+        self.assertEqual(rf.kiter_freedom_rows(load(tank_only)), [])
+        spent = wade_pull(1.0) + [{"t": 5000, "e": "cast", "s": MEND, "sp": rf.HAND_OF_FREEDOM}]
+        self.assertEqual(rf.kiter_freedom_rows(load(spent)), [])
+        brief = [rec for rec in wade_pull(1.0)
+                 if not (rec.get("d") == AEGIS and rec.get("sp") == 71588 and rec.get("r"))]
+        brief.append(aura(22500, AEGIS, 71588, removed=True))
+        self.assertEqual(rf.kiter_freedom_rows(load(brief)), [])
+
+    def test_kiter_freedom_skips_a_kiter_no_big_ooze_is_on(self):
+        self.assertEqual(rf.kiter_freedom_rows(load(wade_pull(1.0, ooze_on=MEND))), [])
 
     def test_section_states_each_rule_and_stays_out_of_the_summary(self):
         text = printed(rf.show_guide, load(pull()))
