@@ -5,6 +5,8 @@
     festergut.py <file> --phases      fg.phase, the spore cycle
     festergut.py <file> --stands      each bot's roster stand and how long it held each kind
     festergut.py <file> --spores      each spore window: carriers, where each was sent, who stacked where, shifts
+    festergut.py <file> --flips       each far anchor flip and stack shift inside a spore window: how long
+                                      before the burst, and the bots on that stack its Blighted Spores missed
     festergut.py <file> --healers     bot healers walking with no heal cast: the pull, each spore window to 8 s
                                       past its end with its far anchor, and the tank's lowest health then
     festergut.py <file> --bursts      the 8 s after each spore burst: his stacks, the tank he was on at its
@@ -40,7 +42,10 @@ What the generic views miss here:
   once a wave and again after a swap inside it.
 - **`fg.leg`, `fg.sporespot` and `fg.sporespot2` are raid-wide**: the melee leg (1 south-east, 2
   north-east), group 2's spore stack (10-man 1 east, behind him, 2 north; 25-man 1 on slot 4, 2 on slot 11)
-  and group 3's (25-man only, 1 on slot 5, 2 on slot 12), each flipped once goo lands on the one in use.
+  and group 3's (25-man only, 1 on slot 5, 2 on slot 12), each flipped once goo lands on the one in use; a
+  far stack doesn't flip in the last `FG_FLIP_CUTOFF_MS` before its burst, where its shift takes the goo.
+  `--flips` reads each flip and shift inside a window against its burst: the bots holding that stack's
+  stand then that took no Blighted Spores within 1.5 s of it missed it.
 - **`fg.closeshift`, `fg.farshift` and `fg.farshift2` are raid-wide**: `1` while goo has moved that spore
   group onto one clear spot with its fixed player (the holder, or the player it rings) still in the burst,
   `2` without him, `0` otherwise; `fg.farshift2` is 25-man only.
@@ -91,15 +96,15 @@ What the generic views miss here:
   fail it. The externals line
   adds what `fg.external` called in each stretch, once a trace carries the key. The covers and the
   raid heal are read off cast records from the Pungent Blight cast on, an Aura Mastery passing only from a
-  paladin whose `icc.aura` read `shadow`.
+  paladin whose `icc.aura` read `shadow`; a cast the pull's end cut off before it landed doesn't count.
 - **Opening spots are taken before the pull**, so `fg.stand` never shows them: the trace re-notes each
   `fg.slot` as it opens, and `--guide` checks every bot whose first slot lies 23 yd (his aggro range for a
   level 80) plus `FG_OPENING_MARGIN` from his spot against its position at the engage, within
   `FG_STAND_UNPARK`. It fails a non-tank bot or pet within 23 yd of his spot in a snapshot before the engage,
-  and names the nearest. It also wants his melee on a tank first: a non-tank he turns to before a tank takes
-  him (threat off a healer's proc does that for a moment) passes unless his melee lands on it, but one
-  he was on before the engage pulled him. A pet he turns to before a tank always fails: the trace records
-  no hits on pets.
+  and names the nearest. It also wants his melee only on tanks until the pets go loose (`fg.petsfree`, or a
+  tank taking him if later): a non-tank he turns to in that time (threat off a healer's proc does that for a
+  moment) passes unless his melee lands on it, but one he was on before the engage pulled him. A pet he
+  turns to before a tank always fails: the trace records no hits on pets.
 - **`fg.petsfree` goes `1` once a tank has held him 2 s, or 5 s into the pull**: bot pets stay passive
   until then, so they can't take him off the tank at the pull. Their buff autocasts (Furious Howl, Rabid,
   Fire Shield) stay off with it, since a buff's threat turns him to the pet: `fg.petbuffs` notes `held` as
@@ -178,6 +183,9 @@ FIRST_TANK_SPOT = 20
 GROUPS = {"1": "close", "2": "far", "3": "far2"}
 STACKS = tuple(GROUPS.values())
 SHIFTS = ((CLOSESHIFT, "close"), (FARSHIFT, "far"), (FARSHIFT2, "far2"))
+FLIPS = ((SPORESPOT, "far"), (SPORESPOT2, "far2"))
+BLIGHTED_SPORES = "Blighted Spores"
+BURST_HIT_MS = 1500
 HEROIC = (2, 3)
 HEROIC_ONLY = {GOO}
 TWENTY_FIVE = (1, 3)
@@ -387,6 +395,58 @@ def show_spores(trace: Trace) -> None:
         shifted = f"; shifted {', '.join(row['shifts'])}" if row["shifts"] else ""
         print(f"    {clock(row['start']):>9}  {clock(row['stop'] - row['start']):>9}  {spot:<5}  {spot2:<5}  "
               f"{stood}  {carriers}{shifted}")
+
+
+def flip_rows(trace: Trace) -> list[dict]:
+    """Per far anchor flip or stack shift inside a spore window that burst before the pull's end: its time `t`,
+    the `burst`, its `kind`, the living bots holding that group's stand at the burst, `stood`, and those of them
+    with no Blighted Spores within BURST_HIT_MS of it, `missed`."""
+    end = icc.pull_end(trace)
+    stands = holder_spans(trace, STAND, end)
+    hits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("aura"):
+        if trace.spells.get(rec.get("sp")) == BLIGHTED_SPORES and not rec.get("r"):
+            hits[rec["d"]].append(rec["t"])
+    changes = []
+    for key, group in FLIPS:
+        spans = latch_spans(trace, key, end)
+        changes += [(low, f"{group} flip {before}->{value}", group)
+                    for (before, _, _), (value, low, _) in zip(spans, spans[1:])]
+    for key, group in SHIFTS:
+        changes += [(low, f"{group} shift" + (" (fixed out)" if value == "2" else ""), group)
+                    for value, low, _ in latch_spans(trace, key, end) if value != "0"]
+    out = []
+    for start, stop in spore_windows(trace):
+        if stop >= end:
+            continue
+        living = snap_at(trace, stop)
+        for when, kind, group in sorted(changes):
+            if not start < when < stop:
+                continue
+            stood = sorted((guid for guid, spans in stands.items()
+                            if any(value == group and low <= stop < high for value, low, high in spans)
+                            and (guid not in living or living[guid][HP] > 0)), key=trace.name)
+            missed = [guid for guid in stood if not any(abs(at - stop) <= BURST_HIT_MS for at in hits[guid])]
+            out.append({"t": when, "burst": stop, "kind": kind, "stood": stood, "missed": missed})
+    return out
+
+
+def show_flips(trace: Trace) -> None:
+    if refuse(trace, "FLIPS"):
+        return
+    rows = flip_rows(trace)
+    if not rows:
+        print("  no far anchor flip or stack shift inside a spore window")
+        return
+    missing = sum(1 for row in rows if row["missed"])
+    print(f"  {len(rows)} change(s) inside a spore window, {missing} with a stack member missing its "
+          f"{BLIGHTED_SPORES};")
+    print("  each against its burst: how long before it, of the living bots on that stack then those it missed\n")
+    print(f"    {'burst':>9}  {'change':<24}  {'lead':>5}  missed")
+    for row in rows:
+        names = "".join(f" {trace.name(guid)}" for guid in row["missed"])
+        print(f"    {clock(row['burst']):>9}  {row['kind']:<24}  {(row['burst'] - row['t']) / 1000:>4.1f}s  "
+              f"{len(row['missed'])}/{len(row['stood'])}{names}")
 
 
 def bot_healers(trace: Trace) -> list[int]:
@@ -877,6 +937,12 @@ def pungent_lands(trace: Trace) -> list[int]:
                    if rec.get("sp") in PUNGENT_BLIGHT})
 
 
+def landed_pungent_casts(trace: Trace) -> list[int]:
+    end = icc.pull_end(trace)
+    return sorted({rec["t"] for rec in trace.of("cast")
+                   if rec.get("sp") in PUNGENT_BLIGHT and rec["t"] + int(rec.get("ct") or PUNGENT_CAST_MS) <= end})
+
+
 def blight_steps(trace: Trace) -> list[tuple[int, int]]:
     """`(t, stacks)` each time his Inhaled Blight count changes: an Inhale Blight lands INHALE_CAST_MS
     after its cast record, a Pungent Blight cast takes them all."""
@@ -1281,9 +1347,9 @@ def cover_rows(trace: Trace) -> list[dict]:
         return list(dict.fromkeys(guid for at, guid, cast in casts if cast == name and low <= at <= high))
 
     out = []
-    for when in pungent_casts(trace):
+    for when in landed_pungent_casts(trace):
         out.append({"t": when,
-                    "mastery": [(guid, school(guid, when))
+                    "mastery":[(guid, school(guid, when))
                                 for guid in casters("Aura Mastery", when, when + COVER_LATE_MS)],
                     "sacrifice": casters("Divine Sacrifice", when, when + COVER_LATE_MS),
                     "heals": [name for at, _, name in casts
@@ -1294,8 +1360,8 @@ def cover_rows(trace: Trace) -> list[dict]:
 def guide_covers(trace: Trace) -> tuple[str, str]:
     rows = cover_rows(trace)
     if not rows:
-        return "n/a", "no Pungent Blight cast"
-    shadow = all(any(held == "shadow" for _, held in row["mastery"]) and row["sacrifice"] for row in rows)
+        return "n/a", "no Pungent Blight landed"
+    shadow =all(any(held == "shadow" for _, held in row["mastery"]) and row["sacrifice"] for row in rows)
 
     def named(row: dict) -> str:
         parts = [f"Aura Mastery {trace.name(guid)} ({held})" for guid, held in row["mastery"]]
@@ -1308,8 +1374,8 @@ def guide_covers(trace: Trace) -> tuple[str, str]:
 def guide_raid_heals(trace: Trace) -> tuple[str, str]:
     rows = cover_rows(trace)
     if not rows:
-        return "n/a", "no Pungent Blight cast"
-    verdict = "pass" if all(row["heals"] for row in rows) else "FAIL"
+        return "n/a", "no Pungent Blight landed"
+    verdict ="pass" if all(row["heals"] for row in rows) else "FAIL"
     return verdict, ", ".join(f"{clock(row['t'])[:4]} {' + '.join(dict.fromkeys(row['heals'])) or 'none'}"
                               for row in rows)
 
@@ -1363,15 +1429,17 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     first = next((victim for victim, _, _ in runs if victim), None)
     pulled = next((victim for victim, start, _ in runs if victim and start < 0), None)
     taken = next((start for victim, start, _ in runs if victim and trace.role(victim) == "tank"), None)
+    freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
+    cut = max((when for when in (taken, freed) if when is not None), default=None)
     early = sorted({rec["d"] for rec in trace.of("dmg") if rec.get("s") in bosses and not rec.get("sp")
-                    and trace.role(rec.get("d")) != "tank" and (taken is None or rec["t"] < taken)})
+                    and trace.role(rec.get("d")) != "tank" and (cut is None or rec["t"] < cut)})
     pets = sorted({victim for victim, start, _ in runs
                    if victim and trace.role(victim) == "?" and (taken is None or start < taken)})
     named = f"{trace.name(first)} ({trace.role(first)})" if first else "nobody"
     held = f"a tank on him from {clock(taken)}" if taken is not None else "no tank on him"
-    hit = f", his melee on {', '.join(trace.name(guid) for guid in early)} first" if early else ""
+    hit = f", his melee on {', '.join(trace.name(guid) for guid in early)}" if early else ""
+    hit += f" before {clock(cut)}" if early and cut is not None else ""
     pet = f", on pet {', '.join(trace.name(guid) for guid in pets)} before it" if pets else ""
-    freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
     loose = f", pets loose from {clock(freed)}" if freed is not None else ""
     near = preroll_nearest(trace)
     close = f", nearest before it {trace.name(near[0])} {near[1]:.1f} yd" if near else ""
@@ -1487,7 +1555,8 @@ def guide_nitro(trace: Trace) -> tuple[str, str]:
 
 GUIDE = (
     ("opening spots", f"each slot {OPENING_YD:.0f} yd out held at the engage, no non-tank or pet within "
-                      f"{AGGRO_YD:.0f} yd before it, his melee on a tank first", guide_opening),
+                      f"{AGGRO_YD:.0f} yd before it, his melee only on tanks until the pets go loose",
+     guide_opening),
     ("lust on the pull", f"by {clock(GUIDE_LUST_MS)[:4]}", guide_lust),
     ("stack points planted", f"a healer on each, off it under {PLANTED_OFF_MS / 1000:.1f} s a window",
      guide_stack_points),
@@ -1541,6 +1610,8 @@ SECTIONS = (
     ("phases", "fg.phase, the spore cycle", show_phases),
     ("stands", "each bot's roster stand and how long it held each kind", show_stands),
     ("spores", "each spore window: carriers, where each was sent, who stacked where, shifts", show_spores),
+    ("flips", "each far anchor flip and stack shift inside a spore window: its lead on the burst, who it missed",
+     show_flips),
     ("healers", "bot healers walking without a heal cast, per spore window with the tank's lowest health",
      show_healers),
     ("bursts", "the 8 s after each spore burst: the tank he was on, its healing, healers walking, tank deaths",

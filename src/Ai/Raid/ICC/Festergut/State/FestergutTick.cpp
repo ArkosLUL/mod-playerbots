@@ -349,7 +349,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
         std::vector<Position> const impacts =
             IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
         std::vector<Player*> const members = MembersOnMap(bot);
-        UpdateFlips(state, impacts);
+        UpdateFlips(state, impacts, SporeLeftMs(members));
         UpdateDeal(state, boss, members);
         UpdateShifts(state, bot, boss, impacts);
         UpdateDrag(state, boss);

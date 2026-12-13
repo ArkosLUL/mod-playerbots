@@ -80,6 +80,7 @@ constexpr float FG_SPORE_RING = 2.5f;
 static_assert(FG_SPORE_RING + 2 * FG_STAND_PARK < FG_SPORE_BURST, "the ring sits inside the burst");
 
 constexpr float FG_SHIFT_REACH = FG_SPORE_BURST - FG_STAND_PARK - 0.5f;
+constexpr int32 FG_FLIP_CUTOFF_MS = 4000;
 
 constexpr float FG_BOSS_DRIFT = 3.5f;
 constexpr float FG_BOSS_SETTLED = 2.5f;

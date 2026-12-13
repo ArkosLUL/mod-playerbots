@@ -170,6 +170,19 @@ void UpdateShift(Shift& shift, Position const& base, Unit* fixed, std::vector<Po
 uint8 ShiftValue(Shift const& shift) { return shift.on ? (shift.fixedIn ? 1 : 2) : 0; }
 }
 
+int32 SporeLeftMs(std::vector<Player*> const& members)
+{
+    int32 left = -1;
+    for (Player* member : members)
+    {
+        Aura const* spore = member->IsAlive() ? member->GetAura(SPELL_GAS_SPORE) : nullptr;
+        if (spore)
+            left = left < 0 ? spore->GetDuration() : std::min(left, spore->GetDuration());
+    }
+
+    return left;
+}
+
 void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& members)
 {
     std::vector<Player*> carriers;

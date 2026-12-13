@@ -806,3 +806,88 @@ landing (iccn9 read 0 of 25, now 24 of 25 at 2); tested.
 past the engage; Divine Sacrifice at every Pungent Blight; Vile Gas on one
 player but on a carrier or between tanks; Inoculated at both Pungent Blights;
 few `icc festergut stand` refusals of 1 s or more; 25H A and B at 8 clean.
+
+## Round 10 (build `5d8570dba`, round 9's fixes)
+
+**Read:** `w149-festergut-25n-job19.md` and `w149-festergut-25h-job20.md`;
+103 traces (56 25N, 47 25H, voided pulls included): `--guide` on all with
+the r9 reader; scratch scans of the pre-roll snapshots (the nearest player or
+pet to his spawn, moving or not), the opening walks' paths, DC's run start to
+engage, each multi-hit Vile Gas's victims and goo dodges, the Inoculated
+misses' stacks and anchor flips, Nitro walks; `w148b` (`2ecfc013c`) pre-rolls
+for comparison.
+
+**Deaths:** 25N none. 25H: Gaseous Blight 70140 603 in 27 of 47 pulls
+(median 5:03), 70137 87 in 4, his melee 56 in 25, Gastric Bloat 12 in 12,
+Blighted Spores 8 in 3; tanks before the berserk icch8 3:35, icch1 2:50 and
+2:56, icch16 2:50.
+
+**r9 verdict:** covers worked in A, B and C (6 to 0). The redirect broke the
+opening (below). Inoculated 7 of 30 to 8 of 47 and Vile Gas 9 of 30 to 8 of
+47, by new causes; the seventh-wave stack case fell from 6 to 2, the slot-5
+goo wait case to 0. Ritual hold not judged: the regression hid the opening.
+
+**Failures:**
+
+1. Engaged before DC's start step (85 of 103; 2 of 62 on `2ecfc013c`): in
+   every one the raid was mid opening walk (begun about 4.6
+   s before the engage, 10-28 s after DC's run start) and a hunter's Worm or a
+   mage's Water Elemental, trailing on its owner's inner side, stood at
+   22.6-23.3 yd in the last pre-roll snapshot (22.3-22.7 in the first in the
+   pull) while its owner walked a tangent at 26.0-26.4 yd (drop, toward slot
+   12, re-aimed at slot 16 as soon as `PathClear` passed at 26, then 18).
+   Valid pulls had the walk done (pets parked at 25.0-25.7) or not begun. r9's
+   `WalkTo` takes a new spot at once, so the walk re-aims every tick and
+   converges on his 26 yd edge; before it the late re-aim passed via ring
+   slots (chords 26.6 yd or more) and pets stayed at 23.0-23.3. Core: the boss
+   aggroes a pet at `GetAggroRange(pet)` (23 at level 80), 3D, no radii; a
+   following pet sits `GetCombatReach() + PET_FOLLOW_DIST` off its owner at
+   `PET_FOLLOW_ANGLE` (left), all parked pets measured 3.50 yd.
+2. Opening not begun by DC's start (7 valid): the opening waits on paladin
+   blessings and rituals; DC started right after (iccn23 held 1 s, icch19 30
+   s). DC-side timing, left open.
+3. Vile Gas (8): icch20 1:26, icch25 1:28, icch21 2:49, 8-10 hit: the victim
+   a healer on slot 7 (4285.62, 3140.54); a melee on leg 2 (15.2 yd off) took
+   a goo dodge `spread` to (4278.53, 3137.97), 7.2 yd from it, and the pulse
+   spread. `GetFgGooDodge` never looked at gas: a close role's `spread` is the
+   goo alone. icch9 4:50 and icch21 4:47 (6 hit): the seventh-wave cast on a
+   coming carrier. icch30 2:56 a healer walking back from a burst past a
+   victim; icch15 4:14 and icch30 landings co-hitting at 12.6 yd; icch10 a
+   melee carrier walking; icch9 a ranged at 9.9 yd.
+4. Inoculated (8): sub-stacks of 3-6 missing one burst. icch25 3:14 wave: goo
+   at 3:25.0 flipped the far anchor 1 to 2, 1.5 s before the 3:26.5 burst,
+   moving the far stack about 14 yd off its carrier. Not fixed: a flip near
+   the burst should shift locally; needs its own round.
+5. Nitro (3): boost, then the stand changed within 0.2-0.3 s (goo out, leg,
+   close at the wave; a carrier deal flicker; far to slot), so the boosted walk
+   ended at 4-12 yd. Minor, left.
+6. Tank buttons (5): not traced this round.
+
+**Fix:**
+
+- `OpeningStand` checks paths with `OpeningPathClearance`: the bot's own 26
+  yd, or per living non-totem combat minion in `m_Controlled` its aggro range
+  plus `m_CombatDistance`, its combat reach, `PET_FOLLOW_DIST` and
+  `FG_OPENING_PET_MARGIN` (1 yd), 27.5 for a 1.5 yd pet; the slot itself still
+  on the bot's 26. A simulation of the re-aiming walk from the drop over
+  w149's slots reaches every slot at 27.5 (closest 27.55); past 28 yd the
+  walk stops at the first ring slot.
+- `GetFgGooDodge` adds every other victim's gas spot at `FG_GAS_KEEPOUT` (12,
+  moved to `FestergutCommon.h`) to the goo; `spread`, then `tight`, then the
+  goo alone (`fg.goo` `goo`). Review: only while `gasStepsOpen`, so inside a
+  wave a dodger isn't sent off a gassed carrier's burst the gas step keeps it
+  on; all three 25H pulls on `5d8570dba` whose goo dodges ran bots into a gas
+  (icch20's 1:30 among them) dodged between waves.
+
+**Reader:** `--guide` opening spots names the non-tank bot or pet nearest his
+spawn before the engage and fails one inside 23 yd (`preroll_nearest`);
+`fg.goo` documents `goo`. Tested.
+
+**Shared code:** none changed. Read only: `m_Controlled`, core
+`Creature::CanStartAttack` and `GetAggroRange`,
+`FollowMovementGenerator`, `PetDefines.h`.
+
+**Next window should show:** no pull engaged before DC's start step; the
+opening line's nearest before the engage 23.5 yd or more wherever the walk ran
+and every slot held where it ran to the end; `fg.goo` `goo` rare and no Vile
+Gas shared through a goo dodge; covers still 0 misses; 25H A and B at 8 clean.
