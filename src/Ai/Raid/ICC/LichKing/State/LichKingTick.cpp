@@ -240,6 +240,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTaunts(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
     AssignCures(st, members);
+    AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);

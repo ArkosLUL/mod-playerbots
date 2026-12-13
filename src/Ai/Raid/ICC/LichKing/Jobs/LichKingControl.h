@@ -14,6 +14,7 @@
 namespace IccLichKing
 {
 void AssignTranquilize(LkState& st, std::vector<Player*> const& members);
+void AssignAddHunters(LkState& st, Creature* boss, std::vector<Player*> const& members);
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 bool IsLkEnrageAnswered(LkState const& st, Unit* add);
 
