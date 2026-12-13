@@ -44,6 +44,7 @@ void DefineFestergut(EncounterBuilder& e)
     e.Node<IccFestergutTargetTrigger, IccFestergutTargetAction>(ACTION_RAID + 2);
     e.BetweenPulls(&InFgRoom, [](EncounterBuilder& s)
                    { s.Node<IccFestergutStandTrigger, IccFestergutStandAction>(ACTION_RAID + 1, EncounterRow::Mover); });
+    e.Node<IccFestergutHolderHealTrigger, IccFestergutHolderHealAction>(ACTION_RAID + 0.5f);
 
     e.LiveMultiplier<IccFestergutBrakeMultiplier>(Family::Spell | Family::Melee);
 
@@ -68,6 +69,7 @@ void DefineFestergut(EncounterBuilder& e)
                        s.Block("icc festergut ritual hold", Role::Any, &IsFgOpeningReady, 0, {"ritual of souls"});
                    });
     e.Block("icc festergut sacrifice hold", Role::Any, &IsFgFight, 0, {"hand of sacrifice on party"});
+    e.Block("icc festergut pet spell hold", Role::Any, &IsFgPetHeld, 0, {"pet acid spit"});
     e.Block("icc festergut taunts", Role::Tank, &IsFgFight, Family::Taunt);
     e.Block("icc festergut generic redirects", Role::Any, &IsFgRedirecter, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});

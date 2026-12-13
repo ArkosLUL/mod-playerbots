@@ -495,6 +495,16 @@ class Pins(unittest.TestCase):
         rows = fg.pin_rows(load(self.records(note(21000, ARCANE, fg.GOO, "spread"))))
         self.assertEqual([(row["set"], row["late"]) for row in rows], [(21000, 2000)])
 
+    def test_its_own_gas_hold_restarts_the_clock(self):
+        rows = fg.pin_rows(load(self.records(note(21000, ARCANE, fg.GASHOLD, "hold"))))
+        self.assertEqual([(row["set"], row["late"]) for row in rows], [(21000, 2000)])
+
+    def test_goo_on_the_walks_spot_restarts_the_clock_where_it_ends(self):
+        goo = {"t": 13000, "e": "haz", "sp": 72296, "shape": "circle", "x": 3.0, "y": 0.0, "z": 0.0, "ttl": 8000,
+               "rad": 12.0}
+        rows = fg.pin_rows(load(self.records(goo)))
+        self.assertEqual([(row["set"], row["late"]) for row in rows], [(13000 + fg.GOO_HAZARD_MS, 1500)])
+
     def test_a_bot_knocked_off_its_parked_stand_walks_back_on_time(self):
         def parked(when: int) -> dict:
             return {"t": when, "e": "snap", "hz": [], "u": [[MEND, 10.0, 10.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]}
@@ -506,8 +516,8 @@ class Pins(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(fg.show_pins, load(self.records())), (
             "PINS\n"
-            "  1 stand walk(s) began 1.5 s or more after the stand was set (a flip, a shift or the bot's own goo "
-            "dodge restarts the clock), with the bot's last spell cast before it\n"
+            "  1 stand walk(s) began 1.5 s or more after the stand was set (a flip, a shift, goo on its spot or the "
+            "bot's own goo dodge or gas hold restarts the clock), with the bot's last spell cast before it\n"
             "\n"
             "          set  bot             stand   late  after\n"
             "     0:20.100  Arcane          close   2.9s  Drain Soul\n"))
@@ -775,6 +785,19 @@ class Guide(unittest.TestCase):
                                                        "a tank on him from 0:00.000"))
         self.assertEqual([(slot, round(yd)) for _, slot, yd in fg.opening_rows(load(guide_pull()))], [(11, 0)])
 
+    def test_an_opening_bot_off_its_slot_names_the_gate(self):
+        records = guide_pull(spots={ARCANE: slot_spot(13)})
+        records.insert(-1, note(0, MEND, fg.OPENWAIT, 3))
+        self.assertEqual(fg.guide_opening(load(records))[1],
+                         "0/1 on their slot at the engage, first on Bulwark (tank), a tank on him from 0:00.000, "
+                         "opening gate a blessing")
+        unchecked = guide_pull(spots={ARCANE: slot_spot(13)})
+        unchecked.insert(-1, note(0, MEND, fg.OPENWAIT, 5))
+        self.assertTrue(fg.guide_opening(load(unchecked))[1].endswith("opening gate never checked"))
+        on_slot = guide_pull()
+        on_slot.insert(-1, note(0, MEND, fg.OPENWAIT, 3))
+        self.assertNotIn("gate", fg.guide_opening(load(on_slot))[1])
+
     def test_an_opening_bot_pulling_him_fails(self):
         spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
         records = guide_pull()
@@ -876,6 +899,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(fg.guide_nitro(load(records)),
                          ("pass", "1 use(s): 1 ranged; 0 by the tank he was on, shortest walk 0 yd, "
                                   "1 cut short by the pull's end, a death or a goo dodge"))
+
+    def test_nitro_by_a_non_tank_he_flickers_to_passes(self):
+        home = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
+        there = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(4)}
+        records = guide_pull()
+        records[-1:-1] = [guide_snap(50400, ARCANE, home), cast(50500, ARCANE, fg.NITRO),
+                          guide_snap(50600, AEGIS, home), guide_snap(55500, AEGIS, there)]
+        self.assertEqual(fg.guide_nitro(load(records)),
+                         ("pass", "1 use(s): 1 ranged; 0 by the tank he was on, shortest walk 14 yd"))
 
     def test_nitro_by_the_holder_fails(self):
         records = guide_pull()

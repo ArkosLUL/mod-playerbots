@@ -24,7 +24,6 @@ namespace IccFestergut
 namespace
 {
 constexpr float DODGE_SWEEP_RADIUS = 16.0f;
-constexpr float SPREAD_KEEPOUT = FG_VILE_GAS_RADIUS + 0.5f;
 
 void Flip(RaidObs::ObsValue<uint8>& value, Position const* spots, float clear, std::vector<Position> const& impacts,
           bool home)
@@ -143,7 +142,7 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
     std::vector<EncounterHelpers::HazardCircle> spread = hazards;
     if (gassed || (!IsCloseRole(bot) && state->wave.empty()))
         for (Position const& other : SpreadFrom(*state, bot))
-            spread.emplace_back(other, gassed ? FG_GAS_KEEPOUT : SPREAD_KEEPOUT);
+            spread.emplace_back(other, gassed ? FG_GAS_KEEPOUT : FG_SPREAD_KEEPOUT);
 
     Position const prefer = stand ? stand->spot : bot->GetPosition();
     float const angleStep = static_cast<float>(M_PI) / 8.0f;
@@ -184,5 +183,26 @@ bool GetFgGooWait(PlayerbotAI* botAI, Position& spot)
         return false;
 
     return GetFgGooDodge(botAI, spot);
+}
+
+bool IsFgGasHeld(PlayerbotAI* botAI)
+{
+    FgState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !state->wave.empty() || IsCloseRole(bot))
+        return false;
+
+    if (!state->gasDue.Get())
+    {
+        NoteDerived(bot, "fg.gashold", "none");
+        return false;
+    }
+
+    std::vector<Position> const others = SpreadFrom(*state, bot);
+    Position const here = bot->GetPosition();
+    bool const held = std::none_of(others.begin(), others.end(), [&here](Position const& other)
+                                   { return other.GetExactDist2d(here) < FG_SPREAD_KEEPOUT; });
+    NoteDerived(bot, "fg.gashold", held ? "hold" : "crowded");
+    return held;
 }
 }

@@ -65,6 +65,15 @@ public:
     bool IsActive() override;
 };
 
+class IccFestergutHolderHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc festergut holder heal";
+
+    IccFestergutHolderHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccFestergutTankStanceTrigger : public Trigger
 {
 public:

@@ -92,6 +92,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccFestergutHolderHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc festergut holder heal";
+
+    IccFestergutHolderHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccFestergutTankStanceAction : public Action
 {
 public:

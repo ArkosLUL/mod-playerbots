@@ -51,6 +51,9 @@ struct FgState
     std::vector<ObjectGuid> wave;
     uint32 burstMs = 0;
     bool burstDue = false;
+    uint32 lastBurstMs = 0;
+    bool burstSeen = false;
+    RaidObs::ObsValue<uint8> gasDue{"fg.gasdue", 0};
     RaidObs::ObsGuidMap<uint8> carrier{"fg.carrier"};
     SporeStack stacks[FG_SPORE_GROUPS];
     RaidObs::ObsValue<uint8> leg{"fg.leg", 1};
@@ -75,6 +78,7 @@ struct FgState
     uint32 openingMs = 0;
     bool openingRan = false;
     bool openingReady = false;
+    RaidObs::ObsValue<uint8> openingWait{"fg.openwait", 0};
     uint32 ritualMs = 0;
     bool ritualRan = false;
 

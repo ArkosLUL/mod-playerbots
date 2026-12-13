@@ -12,6 +12,7 @@
 #include <tuple>
 #include <vector>
 
+#include "AiFactory.h"
 #include "Creature.h"
 #include "Festergut.h"
 #include "ICCSeams.h"
@@ -19,6 +20,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidResistAura.h"
 #include "RaidTankDefensive.h"
@@ -284,6 +286,29 @@ Unit* GetFgSacrificeHeal(PlayerbotAI* botAI, std::string& spell)
     }
 
     return nullptr;
+}
+
+Player* GetFgHolderHeal(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    FgState const* state = LiveState(botAI);
+    Creature* boss = state ? GetFgBoss(botAI) : nullptr;
+    if (!boss || !bot->IsAlive() || !IsDutyBot(bot) || !IsHealer(bot) ||
+        (bot->getClass() != CLASS_PALADIN &&
+         (bot->getClass() != CLASS_PRIEST || AiFactory::GetPlayerSpecTab(bot) != PRIEST_TAB_DISCIPLINE)))
+        return nullptr;
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    int32 const sinceBurst = static_cast<int32>(getMSTime() - state->lastBurstMs);
+    bool const due = state->petsFree.Get() && state->burstSeen && sinceBurst >= 0 &&
+                     sinceBurst <= FG_HOLDER_HEAL_MS && BlightStacks(boss) >= FG_BLIGHT_MINOR && holder &&
+                     holder != bot && holder->IsAlive() && IsTankPlayer(holder) && IccSameInstance(bot, holder) &&
+                     holder->GetHealthPct() < FG_HOLDER_HEAL_PCT &&
+                     bot->GetExactDist2d(holder) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(holder) &&
+                     !IsFgPungentCoverPending(botAI);
+    NoteDerived(bot, "fg.holderheal", due ? "due" : "none");
+    return due ? holder : nullptr;
 }
 
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own)
