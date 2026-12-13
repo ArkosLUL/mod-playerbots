@@ -39,7 +39,7 @@ lapse there. A Big Ooze moves 4 yd/s, so a kiter that stops for a few seconds
 is caught. A flood every 25 s covers a quadrant, 4-5 of the 13 outer slots and
 100-115 degrees of the kite ring; the kite (about 160 degrees a flood) outruns
 it, so a kiter wades 2-4 times a pull (about 1:15-1:20, 1:33, 3:00), on heroic
-slowed under 3.5 yd/s by the stacking slow (29 times in 21 of 30 25H pulls on
+slowed under 3.5 yd/s by the stacking slow (26 times in 20 of 30 25H pulls on
 `852104884`). A flood's ticks name the high stalker that warned; they centre on
 the ground stalker nearest it. The north-west high stalker at 152 degrees warns
 in every north-west flood but its flood never ticks. A Big Ooze at 5 stacks
@@ -67,7 +67,7 @@ B 40, C 51; icch12 wipe 31, icch17 and icch19 7). 25N meets the done rule,
 25H misses it on B.
 
 **Mechanics missed** (decision 131; r13's `--guide`, pulls failing of 10,
-A/B/C): kiter freedom 25H 6/6/6 (7 of 29 slows freed; 25N none); first cure
+A/B/C): kiter freedom 25H 5/5/6 (7 of 26 slows freed; 25N none); first cure
 25N 0/0/1, 25H 0/0/2; merge 25N 0/0/1, 25H 0/1/0; sacrifice 25H 0/0/1 (the
 wipe). Lust, healers out, kite, infected defensive, carrier freedom and nitro
 pass every pull at both sizes.
@@ -83,7 +83,7 @@ pass every pull at both sizes.
 3. Vile Gas 18 (6).
 4. Radiating Ooze 16 in 7 pulls (1), 8 in the wipe.
 5. Explosion 14 in 9 pulls (7).
-6. The kiter held under 3.5 yd/s by a flood slow, 22 of 29 unfreed (r13).
+6. The kiter held under 3.5 yd/s by a flood slow, 19 of 26 unfreed (r13).
 7. First cure, 3 pulls (r13).
 8. Floods the bots never see flooding (Round 12, history): cause unknown.
 9. Ooze Flood 3, Mutated Infection 2, Weak Radiating Ooze 1.
@@ -154,7 +154,8 @@ pass every pull at both sizes.
   the spray, unspaced before the fallback; ring walks wait while they cross
   the spray. A carrier above 50% wades a flood to its Big Ooze once waiting
   would lapse it (decision 164). A near-rooted kiter freed anywhere, a
-  non-tank paladin bot walking to 25 yd of it from beyond 30 (decision 178).
+  non-tank paladin bot walking to 25 yd of it from beyond 30 (decision 178);
+  a self cast it can't pay for no longer makes a bot its own freer.
   Untested.
 
 **Tried and rejected:**
@@ -253,9 +254,17 @@ miss a new cause below. Holds.
    `UpdateFirstSpot` drops a point whose walk crosses the spray;
    `GetRfCarrierWalk` waits while a ring walk would cross it (round 12's
    icch18 draft). Reader: `snapshot_near`.
-2. Kiter freedom (decision 178), new `--guide` line: 25H 29 flood slows held
-   the moving kiter under 3.5 yd/s over 2 s in 21 pulls, 7 freed within 6 s
-   (icch24 Ichzab 1:48.880 never; icch9 1:45.131 freed 1:46.296); 25N none.
+2. Kiter freedom (decision 178), new `--guide` line: 25H 26 flood slows held
+   the moving kiter, a live Big Ooze on it, under 3.5 yd/s over 2 s in 20
+   pulls, 7 freed within 6 s (icch24 Ichzab 1:48.880 never; icch9 1:45.131
+   freed 1:46.296); 25N none. The review dropped 3 rows after an explosion,
+   whose invisible ooze still targets the kiter. Of the 19 unfreed, at the
+   judged sample the nearest non-tank paladin bot stood beyond 30 yd in 13
+   (icch14's at 30), in reach with the ooze beyond 20 yd in 4, and icch7 (A),
+   2:53-3:06: the wading DK kiter on 6.7% runic power stayed its own freer
+   for an Anti-Magic Shell it couldn't pay for (`CanCastSpell` skips the
+   cost), so no paladin was named; `SelfFreedom` now checks it (`CanPayFor`,
+   review).
    Fix (`RotfaceKite.cpp`): `NearRoot` (a root, or a snare or root slow of
    50%+) frees the kiter wherever its ooze is; with no paladin bot in 30 yd
    and sight, `FreedomWalker` names the nearest non-tank, non-carrier,
@@ -278,7 +287,7 @@ miss a new cause below. Holds.
    4:49.8) and cast nothing; the holy paladin died at 4:35. Not chased.
 
 **Next window** should show: `kiter freedom` 70%+ of near-rooted 25H kiters
-freed (7 of 29) and fewer Big Ooze swings on wading kiters; `first cure`
+freed (7 of 26) and fewer Big Ooze swings on wading kiters; `first cure`
 passing every pull, no first carrier trading steps with the spray; merge
 misses at a flood's edge falling, with `rf.carrier` `wade` rows; Ooze Flood
 deaths no higher (25H 3); 25H B clean 8 or more.

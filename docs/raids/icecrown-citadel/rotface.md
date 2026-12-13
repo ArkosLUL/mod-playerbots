@@ -68,8 +68,8 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   ticking flood, not its warning, casts Anti-Magic Shell. A carrier but the kiter, players included
   (`rf.carrierfreedom`, carrier → freer), with a snare or root, no Hand of Freedom on it and its merge
   target past 6 yd casts its own of those three if a bot, else gets the nearest such paladin bot, never
-  the kiter or its freer, one carrier per paladin, kept while it can. Generic party Hand of Freedom is
-  blocked.
+  the kiter or its freer, one carrier per paladin, kept while it can. A bot's own cast needs the power to
+  pay for it. Generic party Hand of Freedom is blocked.
 - **Ooze spot** (`rf.oozespot`): the kite ring point at the middle of the quadrant opposite the latest
   flood, so it moves on a quadrant with each flood and never floods while it is the spot; the south-west
   one before the first flood. At a handover the old flood's last tick can overlap the next warning, so
@@ -219,7 +219,7 @@ outside the north-west flood.
 | A freer is named with Hand of Freedom ready but for its global cooldown | Checked as castable now, a paladin mid-rotation was skipped or its duty flickered: a carrier freer named 3.8 s late (`f094c7a60`) | Castable now (old) |
 | Hand of Freedom on a carrier slowed on its way to a merge; never Hand of Protection | The user's call: freed, it reaches the Big Ooze sooner. Hand of Protection lifts no slow and suppresses its threat, turning its ooze onto the raid. Freedom's immunity lifts only snare and root mechanics: a flood's snare, never Vile Gas's slow or root or Sticky Ooze's slow (no mechanic), the carriers' common slows on `f1cd37a61` (25H: the gas's slow in 50 infections, its root in 46, a flood's in 11) | The kiter only (old); the video guide: either on any slowed or gassed player with an ooze |
 | A carrier above 50% wades a flood to its Big Ooze once waiting it out would lapse its infection | The user's call: of 82 merge misses on `852104884`, 42 came with the carrier dodging at a flood's edge while the ooze trailed through it; a flood ticks 4.4-6.7k and carrier freedom lifts its slow | Wait at the edge (old) |
-| A near-rooted kiter freed anywhere; with no paladin bot in reach, the nearest non-tank one walks to it | The user's call: on heroic a wading kiter's slow stacks toward a root (icch21 on `5d8570dba`: 10 stacks, about 0.7 yd/s, 5 swings, paladins 34-57 yd off); on `852104884` a flood slow held the 25H kiter under 3.5 yd/s 29 times in 21 pulls, 7 freed within 6 s. Keyed on the slow, so it runs on every difficulty | Free only within 30 yd with the ooze within 20 (old); heroic only |
+| A near-rooted kiter freed anywhere; with no paladin bot in reach, the nearest non-tank one walks to it | The user's call: on heroic a wading kiter's slow stacks toward a root (icch21 on `5d8570dba`: 10 stacks, about 0.7 yd/s, 5 swings, paladins 34-57 yd off); on `852104884` a flood slow held the towing 25H kiter under 3.5 yd/s 26 times in 20 pulls, 7 freed within 6 s. Keyed on the slow, so it runs on every difficulty | Free only within 30 yd with the ooze within 20 (old); heroic only |
 | A carrier meets a moving Big Ooze on its line to its victim | Kiting from the pickup runs the ooze round the ring, 81 degrees in an infection's 12 s (median, `f1cd37a61` 25H): aimed at its current spot, a carrier 36 yd off closed at 3 yd/s and lapsed 16 yd short; lapses while one lived rose from 57 (`6e62e1cd2`) to 131, their Little Oozes meeting in the raid as new Big Oozes | Its current spot (old); the sheet's fixed back-and-forth arc: floods wet 100-115 degrees of the kite ring and move on every 25 s, and turning back past the ooze in the 19.5 yd between the outer ring and the wall puts the kiter in its swing reach and its aura over the outer ring |
 | Nitro Boosts only for an infected carrier whose walk outlasts its infection and a kiter its ooze can swing at | The user's call: only where the run decides a death; a 3 min cooldown | Every long walk; none (old) |
 | Slime Spray: step out of the cone | The script's cone and 2 yd boundary; the old stack onto his centre was inside it | Run through him |
@@ -316,7 +316,7 @@ melee (19 pulls), 9 to his melee in the first second, 1 to a flood. 25H, 29 kill
 pulls), Radiating Ooze 16, explosion 14, Vile Gas 18, Ooze Flood 3, Mutated Infection 2, Weak Radiating
 Ooze 1. `--guide`, pulls passing of 30 at 25H / 25N: lust, healers out, infected defensive, kite and
 nitro 30 / 30; sacrifice 29 / 30; first cure 28 / 29 (97% / 99% of first infections); merge 29 / 29
-(88% / 94% of infections); carrier freedom failing none; kiter freedom 25H failing 18, 7 of 29 slows
+(88% / 94% of infections); carrier freedom failing none; kiter freedom 25H failing 16, 7 of 26 slows
 freed.
 
 **Open**, ranked:
@@ -334,7 +334,7 @@ freed.
 4. Explosions, 14 deaths at 25H on `852104884`, not yet traced (`--dodges`).
 5. Vile Gas at 25H, casts hitting two or more beside the overflow spots (Known gaps).
 
-**Next pulls should show:** `kiter freedom` freeing 70%+ of near-rooted 25H kiters (7 of 29 on
+**Next pulls should show:** `kiter freedom` freeing 70%+ of near-rooted 25H kiters (7 of 26 on
 `852104884`) with fewer Big Ooze swings on wading kiters; `first cure` passing every pull, no first
 carrier trading steps with the spray; merge misses at a flood's edge falling with `rf.carrier` `wade`
 rows, Ooze Flood deaths no higher (25H 3); 25H B clean 8 or more.
@@ -394,6 +394,7 @@ whose carrier is confused through their last 2.5 s: the kill removes every infec
 0-0.5 s before the trace's end record), carriers but the kiter slowed by a flood (1 s or more of slow and
 infection short of 6 yd from a live Big Ooze, unless freed) 6+ yd from one with a paladin bot in 30 yd
 whose Hand of Freedom is off its 25 s cooldown freed within 3 s, kiters a flood slow holds under 3.5 yd/s
-over 2 s of moving, the slow lasting 1 s more, while a non-tank paladin bot lives with its Hand off
-cooldown freed within 6 s, Nitro Boosts spent by anyone but an infected carrier or the kiter).
+over 2 s of moving with a live Big Ooze on them, the slow lasting 1 s more, while a non-tank paladin bot
+lives with its Hand off cooldown freed within 6 s, Nitro Boosts spent by anyone but an infected carrier
+or the kiter).
 `--summary` is `--births`, `--kiterdeaths` and `--vilegas`.

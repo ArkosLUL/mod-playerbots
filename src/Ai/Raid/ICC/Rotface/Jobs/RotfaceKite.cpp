@@ -139,14 +139,20 @@ void KiterBind(RfState const& st, Player* kiter, Creature* ooze, bool& impaired,
     wading = kiter->getClass() == CLASS_DEATH_KNIGHT && KiterFlooded(st, kiter);
 }
 
+bool CanSelfCast(PlayerbotAI* botAI, Player* bot, uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && botAI->CanCastSpell(spellId, bot) && IcecrownHelpers::CanPayFor(bot, info);
+}
+
 uint32 SelfFreedom(PlayerbotAI* kiterAI, Player* kiter, bool impaired, bool wading)
 {
     if (impaired)
         for (uint32 spellId : {SPELL_RF_HAND_OF_FREEDOM, SPELL_RF_EVERY_MAN_FOR_HIMSELF, SPELL_RF_ESCAPE_ARTIST})
-            if (kiterAI->CanCastSpell(spellId, kiter))
+            if (CanSelfCast(kiterAI, kiter, spellId))
                 return spellId;
 
-    return wading && kiterAI->CanCastSpell(SPELL_RF_ANTI_MAGIC_SHELL, kiter) ? SPELL_RF_ANTI_MAGIC_SHELL : 0;
+    return wading && CanSelfCast(kiterAI, kiter, SPELL_RF_ANTI_MAGIC_SHELL) ? SPELL_RF_ANTI_MAGIC_SHELL : 0;
 }
 
 bool HandOfFreedomReady(Player* paladin)

@@ -550,17 +550,18 @@ def first_pull(strike_cured: bool = False) -> list[dict]:
     return records + [cure(9400, STRIKE)] if strike_cured else records
 
 
-def kite_snap(when: int, x: float) -> dict:
+def kite_snap(when: int, x: float, ooze_on: int) -> dict:
     units = [[ROTFACE, 0.0, 0.0, 0.0, 0.0, 80.0, 0.0, BULWARK, 0, 0, 0, 0],
+             [OOZE_A, x - 8.0, 0.0, 0.0, 0.0, 100.0, 0.0, ooze_on, 1, 0, 0, 0],
              [AEGIS, x, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 1, 0, 0, 0],
              [MEND, 10.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]
     return {"t": when, "e": "snap", "hz": [], "u": units}
 
 
-def wade_pull(speed: float) -> list[dict]:
-    """Aegis kites through a flood at `speed` yd/s from 20 s, Mend a holy paladin."""
+def wade_pull(speed: float, ooze_on: int = AEGIS) -> list[dict]:
     records = with_classes(pull(), {MEND: 2}) + [aura(20000, AEGIS, 71588), aura(30000, AEGIS, 71588, removed=True)]
-    return records + [kite_snap(when, 30.0 + (when - 20000) / 1000.0 * speed) for when in range(20000, 26001, 500)]
+    return records + [kite_snap(when, 30.0 + (when - 20000) / 1000.0 * speed, ooze_on)
+                      for when in range(20000, 26001, 500)]
 
 
 class Guide(unittest.TestCase):
@@ -820,6 +821,9 @@ class Guide(unittest.TestCase):
                  if not (rec.get("d") == AEGIS and rec.get("sp") == 71588 and rec.get("r"))]
         brief.append(aura(22500, AEGIS, 71588, removed=True))
         self.assertEqual(rf.kiter_freedom_rows(load(brief)), [])
+
+    def test_kiter_freedom_skips_a_kiter_no_big_ooze_is_on(self):
+        self.assertEqual(rf.kiter_freedom_rows(load(wade_pull(1.0, ooze_on=MEND))), [])
 
     def test_section_states_each_rule_and_stays_out_of_the_summary(self):
         text = printed(rf.show_guide, load(pull()))
