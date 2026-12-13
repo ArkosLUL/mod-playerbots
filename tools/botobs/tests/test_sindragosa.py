@@ -243,6 +243,25 @@ def boss_pull() -> list[dict]:
     ]
 
 
+def kept_pull() -> list[dict]:
+    """boss_pull with a 3rd and 4th bomb: Tomb 2 kept as the hide, Tomb 3 broken, Tomb 1 left standing."""
+    def tombs(when: int, *health: float) -> dict:
+        return snap(when, *([tomb, 4426.0, 2471.57, 203.4, 0.0, hp]
+                            for tomb, hp in zip((TOMB1, TOMB2, TOMB3), health)))
+
+    return boss_pull() + [
+        note(75000, MEND, "sg.bombs", "3"),
+        note(81000, MEND, "sg.bombs", "4"),
+        note(81200, BULWARK, "sg.tombkeep", "2"),
+        tombs(60000, 90, 95, 80),
+        tombs(81000, 50, 70, 45),
+        snap(84000, [TOMB3, 4439.0, 2471.57, 203.4, 0.0, 5]),
+        snap(299800, [TOMB1, 4426.0, 2471.57, 203.4, 0.0, 30]),
+        note(81500, MEND, "sg.hide", f"bomb {counter(TOMB2)}"),
+        note(81600, ARCANE, "sg.target", f"break {counter(TOMB3)}"),
+    ]
+
+
 def drakes_pull() -> list[dict]:
     return [
         *opening(1, "mark"),
@@ -522,7 +541,7 @@ class Air(unittest.TestCase):
         self.assertEqual(printed(sg.show_air, load(boss_pull())), (
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
-            "when the hold ends, prisoners\n"
+            "when the hold ends, the tombs kept for the 4th bomb, prisoners\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -532,6 +551,18 @@ class Air(unittest.TestCase):
             "    tombs held  1:03.000 for 0:25.000\n"
             "    tomb health  951 20%, 952 63%\n"
             "    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2\n"))
+
+    def test_kept_tombs_split_hides_from_spare_ones(self):
+        rows = sg.spare_rows(load(kept_pull()))
+        self.assertEqual(rows, [{"start": 50000, "bombs": 4, "kept": 2, "latch": 81200, "release": 88000,
+                                 "hides": ["952"], "spare": [("951", 50.0, None, False), ("953", 45.0, 84000, True)]}])
+
+    def test_section_shows_the_kept_tombs(self):
+        self.assertIn("    kept 1:21.200  2, hides 952; spare 951 50% standing unfired, 953 45% broke 1:24.000; "
+                      "released 1:28.000\n", printed(sg.show_air, load(kept_pull())))
+
+    def test_no_keep_before_the_third_blast(self):
+        self.assertEqual(sg.spare_rows(load(boss_pull())), [{"start": 50000, "bombs": 2}])
 
 
 class Last(unittest.TestCase):
@@ -600,6 +631,11 @@ class Guide(unittest.TestCase):
         self.assertEqual(printed(sg.show_guide, load(guide_pull())), (
             "GUIDE\n"
             "  opening         PASS  Bulwark at 0:02.000  [a tank is her victim within 3 s of the pull]\n"
+            "  fly-in hots     FAIL  0 of 2 tank(s)  [each tank carries a HoT or shield from her fly-in into the pull: "
+            "a tick or absorb of Lifebloom, Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield in its first "
+            "3.5 s, none cast on it since]\n"
+            "  opening button  n/a   no tank hit in the first 10 s  [each bot tank she hits in the first 10 s casts a "
+            "tank button from the pull to 1.5 s after her first hit on it]\n"
             "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
             "ground in her front half]\n"
             "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
@@ -630,6 +666,9 @@ class Guide(unittest.TestCase):
             "one lands]\n"
             "  asphyxiation    PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 Asphyxiation "
             "ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
+            "  spare tombs     n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots hide from "
+            "the 4th behind two or three held tombs, both of two, and every other one is taken as a break before the "
+            "release]\n"
             "  healer hide     PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 stacks or "
             "fewer]\n"
             "  buffet peak     PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
@@ -648,6 +687,48 @@ class Guide(unittest.TestCase):
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
+
+    def test_hots_from_the_fly_in_on_both_tanks_pass(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
+                                  {"t": 2000, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48068, "a": 1000},
+                                  {"t": 2100, "e": "abs", "s": MEND, "d": AEGIS, "sp": 48066, "a": 3000},
+                                  {"t": 1, "e": "spell", "sp": 48066, "n": "Power Word: Shield"}]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "fly-in hots")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "2 of 2 tank(s)"))
+
+    def test_a_hot_cast_after_the_pull_is_no_fly_in_hot(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
+                                  {"t": 2000, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48068, "a": 1000},
+                                  cast(500, MEND, 48068, target=AEGIS),
+                                  {"t": 3500, "e": "heal", "s": MEND, "d": AEGIS, "sp": 48068, "a": 1000}]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "fly-in hots")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 2 tank(s)"))
+
+    def test_a_button_on_her_first_hit_passes_the_opening(self):
+        records = guide_pull() + [dmg(1500, BULWARK, 0), cast(1000, BULWARK, 871)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening button")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 tank(s)"))
+
+    def test_a_first_hit_without_a_button_fails_the_opening(self):
+        records = guide_pull() + [dmg(1500, BULWARK, 0), cast(4000, BULWARK, 871)]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "opening button")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 tank(s)"))
+
+    def test_a_spare_tomb_nobody_fired_on_fails(self):
+        line = next(line for line in sg.guide_lines(load(kept_pull())) if line.tactic == "spare tombs")
+        self.assertEqual((line.verdict, line.value),
+                         (sg.FAIL, "kept 1, 1 of 2 spare fired on, 1 broken by the release"))
+
+    def test_spare_tombs_all_fired_on_pass(self):
+        records = kept_pull() + [note(81700, SHIV, "sg.target", f"break {counter(TOMB1)}")]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare tombs")
+        self.assertEqual((line.verdict, line.value),
+                         (sg.PASS, "kept 1, 2 of 2 spare fired on, 1 broken by the release"))
+
+    def test_an_air_phase_with_four_bombs_and_no_keep_fails(self):
+        records = [rec for rec in kept_pull() if rec.get("k") != "sg.tombkeep"]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare tombs")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "none kept"))
 
     def test_a_tank_taking_her_late_fails_the_opening(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and 2000 <= rec["t"] <= 4000)]

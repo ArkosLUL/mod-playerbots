@@ -48,6 +48,24 @@ constexpr uint32 SPARE_MASTERY_MS = 3000;
 
 int32 MsUntil(uint32 at, uint32 now) { return static_cast<int32>(at - now); }
 
+char const* MissingPreHeal(PlayerbotAI* botAI, Player* member, std::vector<char const*> const& names)
+{
+    for (char const* name : names)
+    {
+        bool const shield = std::string(name) == "power word: shield";
+        if (shield && (member->HasAura(SPELL_WEAKENED_SOUL) || botAI->HasAura(name, member)))
+            continue;
+
+        if (!shield && botAI->HasAura(name, member, false, true))
+            continue;
+
+        if (botAI->CanCastSpell(name, member))
+            return name;
+    }
+
+    return nullptr;
+}
+
 bool NextRaidHit(SgState const& st, std::vector<Player*> const& members, Creature* boss, uint32 now, uint32& landMs,
                  bool& tomb)
 {
@@ -433,20 +451,62 @@ Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell)
         if (!member || IsTombed(member) || bot->GetExactDist(member) > HEAL_REACH || !bot->IsWithinLOSInMap(member))
             continue;
 
-        for (char const* name : names)
+        if (char const* name = MissingPreHeal(botAI, member, names))
         {
-            bool const shield = std::string(name) == "power word: shield";
-            if (shield && (member->HasAura(SPELL_WEAKENED_SOUL) || botAI->HasAura(name, member)))
-                continue;
+            spell = name;
+            return member;
+        }
+    }
 
-            if (!shield && botAI->HasAura(name, member, false, true))
-                continue;
+    return nullptr;
+}
 
-            if (botAI->CanCastSpell(name, member))
-            {
-                spell = name;
-                return member;
-            }
+Unit* GetSgFlyInShieldTarget(PlayerbotAI* botAI, std::string& spell)
+{
+    Creature* boss = GetSgBoss(botAI);
+    Player* bot = botAI->GetBot();
+    if (!boss || boss->IsInCombat() || !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) || !IsDutyBot(bot) ||
+        !IsHealer(bot) || !bot->IsAlive())
+        return nullptr;
+
+    std::vector<char const*> names;
+    switch (bot->getClass())
+    {
+        case CLASS_PRIEST:
+            names = {"power word: shield", "renew"};
+            break;
+        case CLASS_DRUID:
+            names = {"rejuvenation", "lifebloom"};
+            break;
+        case CLASS_SHAMAN:
+            names = {"riptide"};
+            break;
+        case CLASS_PALADIN:
+            names = {"sacred shield"};
+            break;
+        default:
+            return nullptr;
+    }
+
+    SgState const* st = StateOf(botAI);
+    Player* holder = st ? PlayerOf(bot, st->holder) : nullptr;
+    std::vector<Player*> tanks;
+    for (Player* member : MembersOnMap(bot))
+        if (IsTankPlayer(member) && member->IsAlive() && bot->GetExactDist(member) <= HEAL_REACH &&
+            bot->IsWithinLOSInMap(member))
+            tanks.push_back(member);
+
+    std::stable_partition(tanks.begin(), tanks.end(), [&](Player* tank) { return tank == holder; });
+    bool const sacredShieldMovesOnRecast = bot->getClass() == CLASS_PALADIN;
+    for (Player* tank : tanks)
+    {
+        if (sacredShieldMovesOnRecast && tank != tanks.front())
+            break;
+
+        if (char const* name = MissingPreHeal(botAI, tank, names))
+        {
+            spell = name;
+            return tank;
         }
     }
 

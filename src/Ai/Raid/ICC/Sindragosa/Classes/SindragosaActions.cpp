@@ -207,6 +207,13 @@ bool IccSindragosaBeaconHealAction::Execute(Event /*event*/)
     return target && botAI->CastSpell(spell, target);
 }
 
+bool IccSindragosaFlyInShieldAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Unit* target = GetSgFlyInShieldTarget(botAI, spell);
+    return target && botAI->CastSpell(spell, target);
+}
+
 bool IccSindragosaHealAction::Execute(Event /*event*/)
 {
     Player* target = GetSgHealTarget(botAI);

@@ -150,6 +150,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.stationReached = false;
         st.released = false;
         st.airMarkers.clear();
+        st.keptTombs.clear();
         st.bombs = 0;
         for (auto& entry : st.bots)
         {
@@ -236,6 +237,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const tanks = RankedTanks(members);
 
     UpdatePhase(st, boss, now);
+    UpdateKeptTombs(st, bot);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);

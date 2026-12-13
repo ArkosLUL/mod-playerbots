@@ -161,6 +161,8 @@ struct SgState
     std::unordered_set<ObjectGuid> airMarkers;
     RaidObs::ObsValue<uint32> bombs{"sg.bombs"};
     RaidObs::ObsValue<bool> tombhold{"sg.tombhold"};
+    std::unordered_set<ObjectGuid> keptTombs;
+    RaidObs::ObsValue<uint32> tombKeep{"sg.tombkeep"};
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;

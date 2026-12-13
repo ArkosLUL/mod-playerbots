@@ -41,7 +41,10 @@ namespace
 {
 bool AirBreakable(SgState const& st, TombInfo const& tomb)
 {
-    return tomb.asphyxiating && !st.coverTombs.count(tomb.guid);
+    if (st.coverTombs.count(tomb.guid))
+        return false;
+
+    return tomb.asphyxiating || (tomb.air && !st.keptTombs.empty() && !st.keptTombs.count(tomb.guid));
 }
 
 bool TombHeld(SgState const& st, TombInfo const& tomb)
@@ -66,7 +69,7 @@ Unit* TombUnit(Player* bot, TombInfo const& tomb)
     return unit && unit->IsAlive() && bot->IsValidAttackTarget(unit) ? unit : nullptr;
 }
 
-Unit* PickTomb(SgState const& st, Player* bot, bool (*wanted)(SgState const&, TombInfo const&))
+Unit* PickTomb(SgState const& st, Player* bot, bool (*wanted)(SgState const&, TombInfo const&), bool sight = false)
 {
     std::vector<TombInfo const*> ranked;
     for (TombInfo const& tomb : st.tombs)
@@ -78,7 +81,8 @@ Unit* PickTomb(SgState const& st, Player* bot, bool (*wanted)(SgState const&, To
     std::sort(ranked.begin(), ranked.end(), [&](TombInfo const* a, TombInfo const* b) { return key(a) < key(b); });
     for (TombInfo const* tomb : ranked)
         if (Unit* unit = TombUnit(bot, *tomb))
-            return unit;
+            if (!sight || bot->IsWithinLOSInMap(unit))
+                return unit;
 
     return nullptr;
 }
@@ -123,7 +127,7 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
     }
 
     if (ranged)
-        if (Unit* unit = PickTomb(st, bot, &AirBreakable))
+        if (Unit* unit = PickTomb(st, bot, &AirBreakable, true))
         {
             rule = "break";
             return unit;

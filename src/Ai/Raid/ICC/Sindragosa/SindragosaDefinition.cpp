@@ -99,6 +99,7 @@ void DefineSindragosa(EncounterBuilder& e)
                    [](EncounterBuilder& s)
                    {
                        s.Node<IccSindragosaTankStanceTrigger, IccSindragosaTankStanceAction>(ACTION_RAID + 12);
+                       s.Node<IccSindragosaFlyInShieldTrigger, IccSindragosaFlyInShieldAction>(ACTION_RAID + 5);
                        s.Node<IccSindragosaStandTrigger, IccSindragosaStandAction>(ACTION_RAID + 2,
                                                                                    EncounterRow::Mover);
                    });

@@ -12,6 +12,7 @@
 namespace IccSindragosa
 {
 void UpdateStands(SgState& st, Player* bot);
+void UpdateKeptTombs(SgState& st, Player* bot);
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now);
 
 bool GetSgColdWalk(PlayerbotAI* botAI, Position& spot);
