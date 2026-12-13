@@ -306,11 +306,19 @@ class Chases(unittest.TestCase):
         records.insert(2, {"t": 100000, "e": "death", "g": ARKOS, "killer": OOZE})
         self.assertEqual([row["end"] for row in pp.chase_rows(load(records))], ["ran out", "died"])
 
+    def test_heals_first_and_ice_block_mark_the_chase(self):
+        records = chased() + [note(151000, MEND, "pp.healfirst", str(ARKOS)), note(80000, MEND, "pp.healfirst", "0"),
+                              aura(153000, ARKOS, 45438, ARKOS)]
+        rows = pp.chase_rows(load(records))
+        self.assertEqual([(row["first"], row["iceblock"]) for row in rows], [(False, False), (True, True)])
+        self.assertIn("1 died, healed first, ice block\n", printed(pp.show_chases, load(records)))
+
     def test_section(self):
         self.assertEqual(printed(pp.show_chases, load(with_energy(chased(), 149000, 48.0))), (
             "CHASES\n"
             "  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
-            "  to the end, the abomination's energy as it landed, how it ended\n"
+            "  to the end, the abomination's energy as it landed, how it ended; whether a healer put the kiter\n"
+            "  first and the kiter took Ice Block\n"
             "\n"
             "     1:10.000  Shiv                  -  spit -10.0 s  abom   -  ran out after 20.0 s\n"
             "     2:30.000  Arkos human     24.0 yd  unslowed      abom  48  "
@@ -732,8 +740,8 @@ class Guide(unittest.TestCase):
             "ridden\n"
             "    gas cloud kited               FAIL  [no cloud catches its kiter above 2 stacks] 1 of 2 chase(s) "
             "caught above 2 stacks: 2:30.000 at 8, 1 died\n"
-            "    kiters healed                 FAIL  [no bloated kiter dies] 1 of 2 bloat(s) ended in the kiter's "
-            "death; 0 healer(s) put a kiter first\n"
+            "    kiters healed                 pass  [no kiter of a slowed cloud dies] 0 of 1 slowed bloat(s) ended "
+            "in the kiter's death, 1 death(s) under an unslowed cloud; 0 healer(s) put a kiter first\n"
             "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
             "Slime Puddle on the abomination\n"
             "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
@@ -886,14 +894,20 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_holder_heal(load(records)),
                          ("FAIL", "1 of 3 holding(s) ended in a death; 1 healer(s) put a holder first"))
 
-    def test_kiter_death_fails_the_heals(self):
+    def test_kiter_death_under_a_slowed_cloud_fails_the_heals(self):
         records = pull() + [note(151000, MEND, "pp.healfirst", str(ARKOS)),
                             note(241000, ARCANE, "pp.healfirst", str(AEGIS))]
         self.assertEqual(pp.guide_kiter_heal(load(records)),
-                         ("FAIL", "1 of 2 bloat(s) ended in the kiter's death; 1 healer(s) put a kiter first"))
+                         ("pass", "0 of 1 slowed bloat(s) ended in the kiter's death, 1 death(s) under an unslowed "
+                                  "cloud; 1 healer(s) put a kiter first"))
+        records.append({"t": 150500, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": CLOUD})
+        self.assertEqual(pp.guide_kiter_heal(load(records)),
+                         ("FAIL", "1 of 2 slowed bloat(s) ended in the kiter's death, 0 death(s) under an unslowed "
+                                  "cloud; 1 healer(s) put a kiter first"))
         alive = [rec for rec in records if rec.get("e") != "death"]
         self.assertEqual(pp.guide_kiter_heal(load(alive)),
-                         ("pass", "0 of 2 bloat(s) ended in the kiter's death; 1 healer(s) put a kiter first"))
+                         ("pass", "0 of 2 slowed bloat(s) ended in the kiter's death, 0 death(s) under an unslowed "
+                                  "cloud; 1 healer(s) put a kiter first"))
 
     def test_abomination_puddle_damage_off_its_meal_fails(self):
         records = puddled()

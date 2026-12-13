@@ -7,7 +7,7 @@
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
-    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite legs turned back
+    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
@@ -53,7 +53,7 @@ What the generic views miss here:
   the carrier, its value the warlock bot due to soulstone it.
 - **`pp.cover` is the paladin dealt a raid cover**, its value 1 Aura Mastery, 2 Divine Sacrifice: one
   before each Ooze Eruption, then in phase 3 three Divine Sacrifices to one Aura Mastery from 3 Mutated
-  Plague stacks. `pp.healfirst` is per healer, the plague holder or bloated kiter it heals first; `pp.pet`
+  Plague stacks. `pp.healfirst` is per healer, the plague holder or slowed cloud's kiter it heals first; `pp.pet`
   per hunter or warlock, the chasing ooze its pet is sent on.
 - **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (melee off
   a cloud about to re-pick) or `carrier`; branch `move`, `tight` or `cross`; `hold`, `<hazard> none`,
@@ -109,8 +109,8 @@ What the generic views miss here:
   bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
   driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
-  `--chases` reads it. Kiters healed fails on any death inside a Gaseous Bloat, whatever killed the
-  kiter; the abomination out of puddles on 10%+ of its Slime Puddle damage off its meal, as `--abom`
+  `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in the
+  20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart; the abomination out of puddles on 10%+ of its Slime Puddle damage off its meal, as `--abom`
   splits it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase 3 wait his
   snapshot before his first phase 3 swing.
 """
@@ -197,6 +197,7 @@ CLASS_MAGE = 8
 CLASS_WARLOCK = 9
 BLINK = (1953,)
 CIRCLE_TELEPORT = (48020,)
+ICE_BLOCK = (45438,)
 BLINK_COOLDOWN_MS = 15000
 BLINK_RANGE_YD = 20
 DIVINE_GUARDIAN = (70940,)
@@ -596,6 +597,8 @@ def chase_rows(trace: Trace) -> list[dict]:
     spits = spit_rows(trace)
     catches = [burst for burst in burst_rows(trace) if burst["spell"] in EXPUNGED_GAS]
     walks = [rec for rec in trace.of("move") if rec.get("by") == KITE_WALK and rec.get("ok")]
+    firsts = [(rec["g"], rec["t"], str(rec.get("txt", ""))) for rec in notes(trace, "pp.healfirst")]
+    blocks = [(rec["d"], rec["t"]) for rec in trace.of("aura") if rec.get("sp") in ICE_BLOCK and not rec.get("r")]
     chases = []
     for window in aura_windows(trace, GASEOUS_BLOAT):
         kiter, cloud, start, stop = window["victim"], window["source"], window["start"], window["stop"]
@@ -603,6 +606,8 @@ def chase_rows(trace: Trace) -> list[dict]:
         held = bloat_at(trace, cloud, stop - 1)
         chase = {"start": start, "kiter": kiter, "secs": (stop - start) / 1000, "stacks": held[1] if held else 0,
                  "turns": kite_turns(walks, rows, kiter, start, stop),
+                 "first": any(start <= when <= stop and value == str(kiter) for _, when, value in firsts),
+                 "iceblock": any(guid == kiter and start <= when <= stop for guid, when in blocks),
                  "gap": math.dist(seen[kiter][1:3], seen[cloud][1:3]) if kiter in seen and cloud in seen else None,
                  "spit": next((when - start for when, target, _ in spits
                                if target == cloud and start - SLOW_MS < when <= stop), None),
@@ -647,15 +652,18 @@ def show_chases(trace: Trace) -> None:
         print("  no Gaseous Bloat landed")
         return
     print("  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
-          "  to the end, the abomination's energy as it landed, how it ended\n")
+          "  to the end, the abomination's energy as it landed, how it ended; whether a healer put the kiter\n"
+          "  first and the kiter took Ice Block\n")
     for chase in chases:
         label = trace.name(chase["kiter"]) + (" human" if chase["kiter"] in trace.humans else "")
         gap = f"{chase['gap']:.1f} yd" if chase["gap"] is not None else "-"
         spit = f"spit {chase['spit'] / 1000:+.1f} s" if chase["spit"] is not None else "unslowed"
         energy = f"{chase['energy']:.0f}" if chase["energy"] is not None else "-"
-        turned = f", turned back {chase['turns']}" if chase["turns"] else ""
+        marks = ", healed first" if chase["first"] else ""
+        marks += ", ice block" if chase["iceblock"] else ""
+        marks += f", turned back {chase['turns']}" if chase["turns"] else ""
         print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  "
-              f"{chase_end(chase)}{turned}")
+              f"{chase_end(chase)}{marks}")
     slowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is not None]
     unslowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is None]
     reaches = [chase["reach"] for chase in chases if chase["reach"] is not None]
@@ -1457,10 +1465,28 @@ def guide_kiter_heal(trace: Trace) -> tuple[str, str]:
     kiters = aura_windows(trace, GASEOUS_BLOAT)
     if not kiters:
         return "n/a", "no Gaseous Bloat landed"
-    died = sum(1 for row in kiters if row["died"])
+    spits = [(when, target) for when, target, _ in spit_rows(trace)]
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec["g"]].append(rec["t"])
+
+    def slowed(cloud: int, start: int, stop: int) -> bool:
+        return any(target == cloud and start - SLOW_MS < when <= stop for when, target in spits)
+
+    died = unslowed = chased = 0
+    for row in kiters:
+        chased += slowed(row["source"], row["start"], row["stop"])
+        death = next((when for when in deaths.get(row["victim"], ()) if row["start"] <= when <= row["stop"]), None)
+        if death is None:
+            continue
+        if slowed(row["source"], death, death):
+            died += 1
+        else:
+            unslowed += 1
     healers = healers_first_on(trace, kiters)
     return ("pass" if not died else "FAIL"), \
-        f"{died} of {len(kiters)} bloat(s) ended in the kiter's death; {len(healers)} healer(s) put a kiter first"
+        f"{died} of {chased} slowed bloat(s) ended in the kiter's death, {unslowed} death(s) under an unslowed " \
+        f"cloud; {len(healers)} healer(s) put a kiter first"
 
 
 def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
@@ -1640,7 +1666,7 @@ GUIDE = (
     ("abomination rides",
      f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
     ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
-    ("kiters healed", "no bloated kiter dies", guide_kiter_heal),
+    ("kiters healed", "no kiter of a slowed cloud dies", guide_kiter_heal),
     ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
      guide_abom_puddles),
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
@@ -1704,8 +1730,8 @@ SECTIONS = (
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
     ("abom", "the abomination's driver, duty, Slime Puddle damage on it, rides with the tank death an exit "
              "followed, and each Regurgitated Ooze cast, cancelled or not", show_abom),
-    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite "
-               "legs turned back", show_chases),
+    ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals "
+               "first, Ice Block, the kite legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
                    "and deaths", show_transition),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),

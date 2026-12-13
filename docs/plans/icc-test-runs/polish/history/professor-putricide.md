@@ -1222,3 +1222,78 @@ check failing well under 20 pulls; first rides and Nitro still passing.
 **Questions:** the three in State: heal the kiter first (yes), heal the
 abomination (yes, under 50%), the gate on heroic only (yes). Answered: plan
 decisions 180-182.
+
+## Round 16 (build `347e9b710`, round 15's code)
+
+**Read:** window reports `w151-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide`, `--abom` and `--chases` over all 60 pulls; per
+exit the tank death and rise before it; the abomination's Slime Puddle
+damage by its duty and puddle; the Feign Death and Blink failures with
+their roots, casts and auras (scratch).
+
+**Deaths by mechanic:** see Status. 25N first death a median: Bloat 1:41,
+Transformation 2:56, Mutated Slime 3:11, Eruption 4:00, his melee 4:45,
+Expunged Gas 5:51 (7 pulls).
+
+**Stop rules:** 0 of 10 clean everywhere. The kites' stuck rule is waived
+(decision 165); no other failure was picked three rounds.
+
+**Verdict on round 15:** holds. No exit follows a tank that rose within
+1 s (54 of 66 to 0; 3 exits came 2.2-2.6 s before a rise); every exit now
+comes at a real tank death, 24 of them holding a spit. `close` duties show.
+Catches above 2 stacks 23 to 19 (25N 10, 25H 9), Expunged Gas 137 to 62
+(25N) and 126 to 59 (25H), the kite check 20 to 18 pulls.
+
+**Picked, worst first:**
+
+1. Kiters, decision 180. `GetPpHolderHeal` (`PutricideHeals.cpp`) took
+   only Mutated Plague holders. Fix: `GetPpHealFirst` also takes each
+   cloud's victim below full health (the engine cuts a heal on a full
+   target mid-cast, which would loop), lowest health first under the same
+   reach, sight and 2-heal rules. Reader: `kiters healed` fails on a bloat
+   ending in the kiter's death; `plague holders healed` counts only
+   healers that named a holder.
+2. The abomination in puddles, decision 181. A puddle hits by centre
+   distance; the eat drove to its puddle's centre and the slash to the
+   target's feet, neither looking at other puddles, and with nothing to do
+   it parked where it stood. By duty, damage taken not eating 16% (25N) and
+   12% (25H), from other puddles while eating 14% and 15%. Fix
+   (`PutricideAbomination.cpp`): stay put where clear of every puddle but
+   the meal (grown 1 yd), else drive to the nearest spot clear by 1 yd
+   more on 2 yd rings inside the kite disk: inside the meal's edge and
+   nearer its centre than any other, within melee reach less 1 yd of the
+   slash target, else 16 yd of it; `leave` out of a puddle when idle.
+   Reader: `--abom` splits Slime Puddle damage by the duty noted before
+   each tick; `abomination out of puddles` fails at 10%+ off the meal.
+3. The gate, decision 182: `UpdateGate` holds only on heroic; the reader's
+   check reads n/a on normal.
+4. Feign Death 12 of 43. 7 were reader misses: an adhesive landing within
+   the ooze's reach erupts the same tick, before any `aura` row; the check
+   now needs the hunter rooted 1 s before. The other 5 (icch2, icch21,
+   iccn1, iccn7, iccn15) all followed a paladin's `hand of protection on
+   party` on the rooted hunter, which blocks Feign Death. Fix: that class
+   node blocked while live, as Rotface and Saurfang do; sharers get theirs
+   from `icc putricide hand`.
+5. Blink 8 of 56. 3 were roots under 1 s, now skipped by the check. Of the
+   other 5, icch14 and iccn18 had the straight landing in a puddle. Fix
+   (`PutricideStack.cpp`): try the bearing turned 0, ±22.5 and ±45 degrees,
+   taking the first landing inside the room, off every hazard and 5+ yd
+   nearer the stackers' centre. Not fixed: icch9 and iccn11 sat on the
+   20 yd line (the reader's centre against the bot's), icch26's cast was
+   refused, not root-caused.
+
+**Not fixed:** kites 18 pulls (not read per catch); the heroic gate 7 of 9;
+green side, wall puddles, table side, P3 route, holder heals, Divine
+Sacrifice, smallest puddle, ride: not read this round.
+
+**Shared code:** none. Reader and tests: the kiter and puddle checks, the
+gate, Feign Death and Blink changes above.
+
+**Next window should show:** `--guide` abomination out of puddles under 10%
+off the meal in most pulls, `leave` duties, the abomination outliving
+P1-P2; `pp.healfirst` naming kiters and bloats ending in the kiter's death
+well under 224 of 362 (25N) and 154 of 191 (25H); no `pp.gate` hold on
+normal, the heroic gate unchanged; Feign Death 0 and Blink 3 or fewer;
+kites, catches and Expunged Gas no worse than above.
+
+**Questions:** none.
