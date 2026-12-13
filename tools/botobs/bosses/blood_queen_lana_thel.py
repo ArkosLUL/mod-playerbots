@@ -133,15 +133,17 @@ What the generic views miss here:
   closer than their shortest cooldown (a player's own casts closer together than it show a talent
   or set bonus, a feral druid's 48 s Barkskin), none the player cast again at that Whirl, none by a
   carrier from 5 s before its Swarming Shadows to 250 ms after (Cloak of Shadows wipes the warning),
-  and Swarming Shadows ticks on a bot in the 10 s after its own trail; one under her fear counts apart unless the bot also took one in the 0.6 s before the
-  fear landed (a shadow ticks every 0.5 s), as the fear's flee is the core's, not the bot's walk.
+  and Swarming Shadows ticks on a bot in the 10 s after its own trail; one under her fear counts apart
+  unless the bot also took one in the 0.6 s before the fear landed (a shadow ticks every 0.5 s), as the
+  fear's flee is the core's, not the bot's walk.
   Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
   cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and
   those cast at the last Whirl before Berserk; `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row), or with no bot hunter
   the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts
   each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the 8 s before an
-  Incite Terror or the pull's end, `mirror` the mirror tank over 15 yd from the main tank, `pact` a Pact member, `other`.
+  Incite Terror or the pull's end, `mirror` the mirror tank over 15 yd from the main tank, `pact` a
+  Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the planned first vampire, the eligible damage dealer with the most
