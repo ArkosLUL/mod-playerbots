@@ -558,10 +558,48 @@ class Adds(unittest.TestCase):
             "    Arcane  2  on Shambling Horror\n"
             "  lk.stun per bot: stuns called on an Enrage cast, an unanswered Enrage or Frenzy, the units\n"
             "    Bulwark  1  on Shambling Horror\n"
-            "    Shiv  2  on Shambling Horror\n"))
+            "    Shiv  2  on Shambling Horror\n"
+            "  lk.stand cover: no hunter covered a Shambling\n"))
 
     def test_normal_reads_its_enrage_stuns(self):
         self.assertIn("    Shiv  1  on Shambling Horror\n", printed(lk.show_adds, load(pull(diff=1))))
+
+    def test_open_enrage_reach_and_the_cover_hunter(self):
+        records = phase_one_only()
+        records[0] = {**records[0], "roster": [{**member, "c": 3 if member["g"] == ARCANE else member["c"]}
+                                               for member in records[0]["roster"]]}
+        add = spot(160, 30)
+        records += [
+            note(25000, ARCANE, "lk.stand", tag("cover", SHAMBLING)),
+            note(28000, ARCANE, "lk.stand", "ranged 2"),
+            frame(25000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(160, 6), 0, 100.0))),
+            frame(29000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            frame(33000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            cast(30000, SHAMBLING, 72148),
+        ]
+        shown = printed(lk.show_adds, load(records))
+        self.assertIn(
+            "  open Enrages: when, the Shambling's distance from C, each hunter's distance at the cast;"
+            " 1 of 1 with every living hunter past 35 yd\n"
+            "    0:30.000  30 yd from C; Arcane 40 yd\n"
+            "  lk.stand cover per hunter: covers, its distance to the Shambling each second while covering"
+            " (median, share within 30 yd)\n"
+            "    Arcane  1 cover(s), median 24 yd, 100% within\n", shown)
+
+    def test_open_enrage_counts_a_revived_hunter_living(self):
+        records = phase_one_only()
+        records[0] = {**records[0], "roster": [{**member, "c": 3 if member["g"] == ARCANE else member["c"]}
+                                               for member in records[0]["roster"]]}
+        add = spot(160, 30)
+        records += [
+            blow(10000, ARCANE, SHAMBLING),
+            frame(10500, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 0.0))),
+            frame(29000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            frame(33000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            cast(30000, SHAMBLING, 72148),
+        ]
+        self.assertIn(" 1 of 1 with every living hunter past 35 yd\n    0:30.000  30 yd from C; Arcane 40 yd\n",
+                      printed(lk.show_adds, load(records)))
 
 
 def snap(when: int, unit: int, victim: int, health: float = 100.0) -> dict:

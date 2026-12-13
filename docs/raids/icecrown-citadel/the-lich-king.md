@@ -84,6 +84,7 @@ its creatures hang up to 20 yd above the floor.
 | A | 90, 17 | nobody: the lattice keeps off it |
 | AT | 160, 24 | the free tank, beside him; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 45° of the line out from C through that Shambling, and a re-latch spot past 70° off that line is retried each second |
 | R1 lattice | 0, 8 | ranged and healers: 13 nodes 6 yd apart within 12 yd of R1, at least 12 from A, at most 28 from L1, by guid, shared least-used first |
+| cover | 24 yd from a Shambling toward C, else 27 or 20, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live (`cover`); re-picked once past 30 yd, under 12, 75° off C, within 12 yd of a trap, or inside any Shambling's 3.5 yd or, within 22 yd, 70° of its victim; then back to its node |
 | winter tank cluster | from 0 east, r 51 and 57 | 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
 | winter ranged cluster | from 20.5 (10N) or 60 west | the rest |
 | spirit spots | -7, 62; 7, 62 | the holder bot, then the free tank, spirit inward; melee DPS 3 yd inward of a held spirit or leftover |
@@ -136,11 +137,12 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   `lk.enrage`): the duties rerun on the scan that first sees the cast; during its 1 s cast two
   stunners with an instant stun ready (no Holy Wrath or Intimidation), not the holder, whose global
   cooldown ends before the cast does, drop what they cast and stun it, non-healers, then
-  non-casters, then the shortest global cooldown first. The nearest hunter takes each Shambling
-  casting or holding an Enrage whatever its global cooldown, kept while able, and drops its cast for
-  one that holds it. An Enrage no hunter answers, and heroic Frenzy, get one stun in flight, the
-  next stunner at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Melee DPS kill a
-  Frenzied Shambling.
+  non-casters, then the shortest global cooldown first. The nearest hunter outside its melee range
+  of it (the shot fails too close) takes each Shambling casting or holding an Enrage whatever its
+  global cooldown, kept while able and for 1.5 s after its shot, which flies meanwhile, and drops
+  its cast for one that holds it. An Enrage no hunter answers, and heroic Frenzy, get one stun in
+  flight, the next stunner at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Melee
+  DPS kill a Frenzied Shambling.
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
@@ -407,6 +409,12 @@ Source, then the choice:
   phase one Enrages ran open in 60 pulls: about 11 with only Holy Wrath called, the rest mostly
   called 0.2-0.5 s into the cast or with no stunner in reach): only instant stuns on the cast, and
   the duties rerun on the scan that sees it rather than waiting out their 250 ms.
+- The user (plan decision 200), `--adds` on `ab30657c7` and `eb505e4c1` (25H: 5, then 13 of 29 open
+  Enrages, in 8 pulls, had every living hunter 39-57 yd from a Shambling 14-38 yd out from C; the
+  lattice nodes nearest AT can't reach one 36 yd out): the cover hunter. `--adds` on `eb505e4c1` (15
+  of 68 Tranquilized Enrages at 25H and 29 of 51 at 25N took two shots, a second hunter called while
+  the first shot flew; two open ones were called to a hunter 4 yd off): the call skips a hunter too
+  close to shoot and holds 1.5 s past a shot.
 - Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every
   bot keeps 11 yd off traps, not only the main tank. `--traps` on `852104884` (25H: 5,647 fresh
   dodges, healers up to 33 a pull, most right after a stand walk, 1,890, or a set-behind step,
@@ -529,9 +537,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Stuns run short at 25H with two Shamblings up: 74 of 170 Enrage casts drew no stun call on
   `f12edcb70`, and a loose one's Enrage on a non-tank mostly goes open. On `5d8570dba` most open
   ones came after both hunters died, the rest with the hunter past Tranquilizing Shot's range or
-  inside its 5 yd minimum; on `ab30657c7` 26 of 31 came after more than 5 deaths, and in the other 5
-  both hunters lived 33-56 yd from a Shambling 26-36 yd out from C, so none was called: the call
-  takes only a hunter in reach with the shot ready.
+  inside its melee range; on `ab30657c7` 26 of 31 came after more than 5 deaths; on `eb505e4c1` 13
+  of 29 had every living hunter out of reach, before the cover hunter.
 - The add brake caps each DPS bot at the tank's threat rate: on `4f95646ef` a Shambling died 8-55 s
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M
   health against 5.2M). Ranged DPS still pull a fresh one off the free tank 1.5-3.5 s after they
@@ -540,9 +547,11 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   only for its owner's brake, never its own threat; class stuns still land on one walking to its
   tank.
 - Only melee DPS step out of a Shockwave cone, and only within their reach of the Shambling: one
-  loose on a non-tank still hits whoever stands beyond its victim (25H on `ab30657c7`: healers 34,
-  ranged 17, melee on him 19 such hits), and a free tank whose trap leaves no clear outward spot
-  takes the nearest clear one.
+  loose on a non-tank still hits whoever stands beyond its victim (25H on `eb505e4c1`: 99 hits past
+  the victim, 94 after the first tank death, which loosens them), and a free tank whose trap leaves
+  no clear outward spot takes the nearest clear one. The free tank never walks to its Shambling, so
+  one stunned or slowed on its walk in fires from up to 18 yd off, across the raid (`eb505e4c1`: 8.8
+  and 17.5 yd off killed 10 and 8 at 25H, 18.4 yd off 6 at 25N).
 - `lk.line` still leaks DoTs, procs, Death and Decay and Starfall (with pets, up to 2% on
   `f094c7a60`; 71.5-71.8% to 70% in about 42 s on `f12edcb70`), so a long hold can still take him
   into the first winter with a Shambling alive. The line wait's rate is one average since the pull.
@@ -627,22 +636,23 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `ab30657c7` (VG layout and duties, the Defile pre-spread with one spot each, the free
+**Now** on `eb505e4c1` (VG layout and duties, the Defile pre-spread with one spot each, the free
 tank's reach and trap re-latch, walks kept out of a trap's reach, tank forms from the intro, the
-line wait, Soul Reaper externals held from the first winter), 30 pulls each, all wipes: 25N reaches
-phase two in 30, best 39%, median wipe 5:49, dying to Soul Shriek (247), his melee (221), Infest
-(184), Raging Spirit melee (159) and Shambling melee (28); 25H dies in phase one by a median 2:51,
-him at a median 89%, best 85%, to Shambling melee (289), Shockwave (228), his melee (225), ghouls
-(121) and Infest (107). `--guide` (25N and 25H): tanks, soulstones, infest cover, lust and nitro
-pass wherever they apply; enrage 28/30 and 8/30, add tank 24/30 and 3/30, ghouls 30/30 and 12/30,
-holder adds 27/30 and 25/30, healer split 29/30 and 18/30, winter adds 26/30, valkyr drops 22/30,
-valkyr split 18/26, defile spread 16/21, valkyr drag 18/29, reaper cover 14/17, reaper swap 12/14,
-edge casters 13/14.
+line wait, Soul Reaper externals held from the first winter, melee out of Shambling cones), 30 pulls
+each, all wipes: 25N reaches phase two in 30, best 59%, median 67%, median wipe 5:58, dying to his
+melee (234), Infest (224), Soul Shriek (210), Raging Spirit melee (139) and Shockwave (49); 25H dies
+in phase one by a median 2:45, him at a median 88%, best 84%, to Shambling melee (282), his melee
+(255), Shockwave (169), ghouls (136) and Infest (121), mostly after the first tank death (median
+1:33).
+`--guide` (25N and 25H): tanks, soulstones, infest cover, lust and nitro pass wherever they apply;
+enrage 29/30 and 14/30, add tank 24/30 and 5/30, ghouls 30/30 and 11/30, holder adds 29/30 and
+26/30, healer split 26/30 and 21/30, winter adds 24/30, valkyr drops 21/30, valkyr split 14/25,
+defile spread 17/21, valkyr drag 18/27, reaper cover 15/17, reaper swap 14/16, edge casters 10/14.
 
 **Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage out of Tranquilizing Shot's
-range), his melee and Infest at both, Soul Shriek (phase two's walk in) and Raging Spirit melee at
-25N, the Defile spread, the Val'kyr drag, split and drops, edge casters, Soul Reaper cover, the
-second winter.
+range), the tank deaths at 25H, his melee and Infest at both, Soul Shriek (phase two's walk in) and
+Raging Spirit melee at 25N, the Defile spread, the Val'kyr drag, split and drops, edge casters, Soul
+Reaper cover, the second winter.
 
 ## What a trace answers
 
@@ -658,7 +668,7 @@ second winter.
 | `lk.cover` | traced map, bot | the raid cooldown it casts on the next hit, `1`-`5` as in Duties |
 | `lk.external` | traced map, bot | the Soul Reaper victim its external goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
-| `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `addtank reach` (to taunt range), `ranged <n>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
+| `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `addtank reach` (to taunt range), `ranged <n>`, `cover <shambling>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `spirit`, `quake`, `none` |
 | `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit is on it), `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him) |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `spirit`, `add`, `emerge` with the unit, `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, `none` |
@@ -684,7 +694,9 @@ Change-only per bot; units are guid counters.
 `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and `--infest`.
 `--tanks` ends with each phase two holder change and how long its spirits stayed on the new holder;
 `--traps` names the walk each bot took in the 1.5 s before a fresh dodge; `--defile` counts the
-members within 5 yd of another at each landing by their duty 1.5 s before.
+members within 5 yd of another at each landing by their duty 1.5 s before; `--adds` gives each open
+Enrage every hunter's distance at the cast (counting those with every living one past 35 yd) and
+each cover hunter's distance to its Shambling each second (median, share within 30 yd).
 `--guide` judges each VG tactic off casts, auras and snapshots, not the probes ordering it, one line
 each with its threshold: `enrage` (each Enrage cut short in its cast or hit by a stun cast inside
 it after its last snapshot still casting, the Shambling alive past it, else Tranquilized or stunned

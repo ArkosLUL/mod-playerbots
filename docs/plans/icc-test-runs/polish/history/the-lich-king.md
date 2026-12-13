@@ -1331,3 +1331,82 @@ external hold runs from the first winter, not phase two.
 Shared code: none.
 
 **Next window should show:** see Watch next.
+
+## Round 17 (build `ab30657c7`)
+
+**Read:** `w152-the-lich-king-25n-job5.md` and `w152-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces; scratch reads: every
+Shockwave hit past its victim by the victim's `lk.tank` duty, the hit
+member's role and pick, its distance and angle off the Shambling's snapshot
+facing, and a trap dodge in the 6 s before; the free tank's casts by the
+cone's turn off the line out from C; tracks round icch7 0:38, icch9 1:38 and
+icch19; open Enrages with both hunters' distance to the Shambling and the
+`lk.enrage` call; bot externals by phase before the first Soul Reaper.
+
+**Deaths by mechanic:** see State.
+
+**Stop rules:** not polished (no kill). `add tank` (r13-r15) and `enrage`
+(guide, r12, r14) meet the stuck rule; plan decision 192 waives it for both.
+`add tank` is picked; `enrage`'s open cause needs hunters moved, a plan
+change (question 2).
+
+**Verdict on r16** (decision 190; 25n pass A/B/C; before, `347e9b710`):
+reaper cover fails 3/0/0 of 17 (4/0/1 of 15); bot Guardian Spirit and Pain
+Suppression in the first winter before the first Soul Reaper 0 and 0 (9 and
+5), phase one 3 and 2. Holds. Raging Spirit melee 159 (133) and Soul Reaper
+deaths 14 (11) rose; no trend read ties them to it.
+
+**Failures and causes:**
+
+- `add tank` 25h, 27 of 30 (A 10, B 8, C 9; 28 on `347e9b710`): 205
+  Shockwave hits past the victim, 199 died. By the victim's duty at the
+  landing: free tank 101 (melee on its own Shambling in the cone 45, mostly
+  3.3-4.7 yd at the first Shockwave about 0:37-0:38; melee on another
+  Shambling 25, 16 inside its 2 yd; melee on him 5; healers and ranged 19),
+  non-tank 74 (healers 34, ranged 17, melee on him 19), holder 20, stand-in
+  10. Against the snapshot facing every hit lands within 52° but one at 55°
+  and one at 60°: the 104° fallback cone. Causes:
+  1. Melee stand in front of a held Shambling at 25h only: block `icc lich
+     king trap guard` (`IsLkTrapNear`) drops set-behind within 20 yd of a
+     trap, which only heroic has; at 25n no melee died so.
+  2. `UpdateBoundary` (`Jobs/LichKingWalks.cpp`) moved a bot only inside 3
+     yd of its pick Shambling (else the nearest), never out of a cone, off
+     another Shambling, or with him as its pick. icch9 1:38: two Shamblings
+     on the free tank, 7 melee inside the other's 2 yd; icch19 alike.
+  3. The free tank's casts: 85 within 45° of the line out from C (17 with
+     hits), 14 at 45-90° (5), 9 past 90° (3); half of those past 45° had a
+     trap dodge in the 6 s before. icch7: the trap sweep put the tank at r
+     13.4, inward of its Shambling at r 15.9; the 0:38 Shockwave killed 12.
+     `SweepAround` and the trap dodge took the nearest clear spot on any side.
+- `add tank` 25n, 6 of 30: Shamblings alive into the winter or the Quake hit
+  melee at the spirit and leftover stands (iccn4 and iccn14 inside 2 yd,
+  iccn18 in the cone at 17-19 yd): a `winter adds` cause, not phase one's.
+- `enrage` 25h, 22 of 30 (A 9, B 8, C 5): 31 open, 26 after more than 5
+  deaths. In the other 5 (icch13, 25, 28, 4, 27) both hunters lived 33-56 yd
+  from a Shambling 26-36 yd out from C, and `AssignTranquilize`
+  (`Jobs/LichKingControl.cpp`) calls only a hunter in reach with the shot
+  ready, so none was called. A fix moves hunters: question 2.
+- Not re-read: `ghouls` (18 at 25h), the Val'kyr checks, `healer split` (12
+  at 25h), `defile spread`, 25n Soul Shriek (Round 16's cause stands).
+
+**Fix** (decision 192, `add tank`):
+
+- `Jobs/LichKingWalks.cpp` `UpdateBoundary`: any Shambling with a victim
+  fouls a melee DPS bot that isn't it inside 3 yd (`step`) or within the
+  bot's melee reach plus 2 yd and 60° of its bearing to the victim (`cone`),
+  held to 3.5 yd and 70°; the bot walks to the nearest back-half spot of its
+  pick (4 yd from a Shambling, its melee reach less 2 yd from him) no
+  Shambling fouls, a fouled one only when its own Shambling fouls it.
+  `lk.boundary` writes `step` or `cone` with the fouling Shambling
+  (`State/LichKingTick.cpp`, `State/LichKingState.h`).
+- `Jobs/LichKingTraps.cpp`, `Jobs/LichKingStands.cpp`, `FacesOutward` in
+  `Jobs/LichKingCommon.cpp`: while a Shambling is on the free tank, its trap
+  dodge and stand sweep first take spots within 45° of the line out from C
+  through it; a swept spot past 70° is retried each second.
+- Reader: `--shockwave` sums the hits by the victim's `lk.tank` duty (cone
+  hits split at 8 yd), sorts the free tank's casts by the cone's turn off
+  the line out from C, and counts `lk.boundary` steps by rule; tests.
+
+Shared code: none.
+
+**Next window should show:** see Watch next.

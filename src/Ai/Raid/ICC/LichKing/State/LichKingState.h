@@ -162,6 +162,11 @@ struct LkBotState
     ObjectGuid boundaryAdd;
     Position boundarySpot;
 
+    bool coverValid = false;
+    ObjectGuid coverAdd;
+    Position coverSpot;
+    uint32 coverBlockedMs = 0;
+
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
     ObjectGuid plagueJump;
@@ -225,6 +230,7 @@ struct LkState
     std::unordered_set<ObjectGuid> carriers;
     std::unordered_map<ObjectGuid, CureDuty> cures;
     std::unordered_map<ObjectGuid, ObjectGuid> tranq;
+    std::unordered_map<ObjectGuid, ObjectGuid> addHunter;
     RaidObs::ObsGuidMap<ObjectGuid> stun{"lk.stun"};
     std::unordered_map<ObjectGuid, uint32> stunSince;
     std::unordered_map<ObjectGuid, uint32> stunTried;

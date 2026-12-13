@@ -6,7 +6,7 @@
     the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper, spirits on a new phase two holder
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
-    the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
+    the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn; boundary and cone steps
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
@@ -48,6 +48,10 @@ What the generic views miss here:
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
   or hunter shooting its bucket's Val'kyr from 36 yd out.
+- **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
+  reach on its C side. `--adds` gives each hunter's distance to it each second of the cover (share within
+  30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
+  past the shot's 35 yd.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
@@ -257,6 +261,9 @@ ENRAGE_MS = 5000
 ENRAGE_TEN_NORMAL_MS = 6000
 ENRAGE_GONE_MS = 1500
 ENRAGE_SHOT_SLACK_MS = 300
+TRANQ_REACH_YD = 35.0
+COVER_REACH_YD = 30.0
+COVER_SAMPLE_MS = 1000
 CONTROL_NAMES = frozenset({"Hammer of Justice", "Concussion Blow", "Bash", "Kidney Shot", "Shockwave", "Holy Wrath",
                            "Shadowfury", "War Stomp", "Intimidation", "Gnaw"})
 SOUL_REAPER = (69409, 73797, 73798, 73799)
@@ -699,6 +706,82 @@ def show_adds(trace: Trace) -> None:
     print(f"  Shambling Enrage {enrages} time(s), Tranquilizing Shot cast {shots} time(s), Frenzy {frenzies} time(s)")
     show_duty(trace, "lk.enrage", "Enrage calls, the Shamblings", ruled=False)
     show_duty(trace, "lk.stun", "stuns called on an Enrage cast, an unanswered Enrage or Frenzy, the units", ruled=False)
+    show_open_reach(trace)
+    show_hunter_cover(trace)
+
+
+def hunter_guids(trace: Trace) -> list[int]:
+    return sorted((guid for guid in roster_guids(trace) if class_of(trace, guid) == "hunter"), key=trace.name)
+
+
+def open_reach_rows(trace: Trace) -> list[dict]:
+    hunters = hunter_guids(trace)
+    alive = alive_check(trace, set(hunters))
+    rows = []
+    for row in enrage_rows(trace):
+        if row["outcome"] != "open":
+            continue
+        here = at(trace, row["unit"], row["t"])
+        seen = []
+        for guid in hunters:
+            spot = at(trace, guid, row["t"])
+            seen.append((guid, dist2(here, spot) if here and spot else None, alive(guid, row["t"])))
+        rows.append({"t": row["t"], "out": math.hypot(here[0] - LK_CENTRE[0], here[1] - LK_CENTRE[1]) if here else None,
+                     "hunters": seen})
+    return rows
+
+
+def out_of_reach(row: dict) -> bool:
+    living = [distance for _, distance, alive in row["hunters"] if alive]
+    return bool(living) and all(distance is not None and distance > TRANQ_REACH_YD for distance in living)
+
+
+def show_open_reach(trace: Trace) -> None:
+    rows = open_reach_rows(trace)
+    if not rows:
+        return
+    far = sum(out_of_reach(row) for row in rows)
+    print(f"  open Enrages: when, the Shambling's distance from C, each hunter's distance at the cast;"
+          f" {far} of {len(rows)} with every living hunter past {TRANQ_REACH_YD:.0f} yd")
+    for row in rows:
+        out = f"{row['out']:.0f} yd from C" if row["out"] is not None else "unplaced"
+        hunters = ", ".join(trace.name(guid) + (f" {distance:.0f} yd" if distance is not None else " ?")
+                            + ("" if alive else " dead") for guid, distance, alive in row["hunters"])
+        print(f"    {clock(row['t'])}  {out}; {hunters or 'no hunter'}")
+
+
+def hunter_cover_rows(trace: Trace) -> dict[int, tuple[int, list[float]]]:
+    out: dict[int, tuple[int, list[float]]] = {}
+    for guid, spans in spans_of(trace, "lk.stand").items():
+        count, distances = 0, []
+        for value, start, stop in spans:
+            words = value.split()
+            if not words or words[0] != "cover":
+                continue
+            count += 1
+            unit = unit_of(trace, words[1]) if len(words) > 1 else None
+            for when in range(start, stop, COVER_SAMPLE_MS):
+                mine, its = at(trace, guid, when), at(trace, unit, when) if unit else None
+                if mine and its:
+                    distances.append(dist2(mine, its))
+        if count:
+            out[guid] = (count, distances)
+    return out
+
+
+def show_hunter_cover(trace: Trace) -> None:
+    rows = hunter_cover_rows(trace)
+    if not rows:
+        print("  lk.stand cover: no hunter covered a Shambling")
+        return
+    print(f"  lk.stand cover per hunter: covers, its distance to the Shambling each second while covering"
+          f" (median, share within {COVER_REACH_YD:.0f} yd)")
+    for guid in sorted(rows, key=trace.name):
+        count, distances = rows[guid]
+        spread = (f"median {median(distances):.0f} yd, "
+                  f"{100 * sum(d <= COVER_REACH_YD for d in distances) / len(distances):.0f}% within"
+                  if distances else "unplaced")
+        print(f"    {icc.who(trace, guid)}  {count} cover(s), {spread}")
 
 
 def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "DBCStructure.h"
 #include "ICCSharedHelpers.h"
 #include "Pet.h"
 #include "Player.h"
@@ -39,6 +40,7 @@ constexpr uint32 SPELL_GNAW = 47481;
 constexpr uint32 SPELL_INTIMIDATION = 19577;
 constexpr uint32 SPELL_INTIMIDATION_STUN = 24394;
 constexpr float MELEE_SPELL_RANGE = 5.0f;
+constexpr uint32 SHOT_FLIGHT_MS = 1500;
 
 enum class StunNeed : uint8
 {
@@ -82,7 +84,13 @@ bool InReach(Player* member, Unit* target, SpellInfo const* info, bool frontal)
     float const minRange = member->GetSpellMinRangeForTarget(target, info);
     bool const inReach = maxRange <= MELEE_SPELL_RANGE ? member->IsWithinMeleeRange(target)
                                                        : member->IsWithinCombatRange(target, maxRange);
-    return inReach && !(minRange > 0.0f && member->IsWithinCombatRange(target, minRange));
+    if (!inReach)
+        return false;
+
+    if (info->RangeEntry && (info->RangeEntry->Flags & SPELL_RANGE_RANGED))
+        return !member->IsWithinRange(target, minRange + member->GetMeleeRange(target));
+
+    return !(minRange > 0.0f && member->IsWithinCombatRange(target, minRange));
 }
 
 bool StunLands(Unit* target, SpellInfo const* info)
@@ -204,6 +212,15 @@ uint32 TranquilizeFor(Player* hunter, Unit* add)
     return ai && ai->CanCastSpell(spellId, add) ? spellId : 0;
 }
 
+bool JustShot(Player* hunter)
+{
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(hunter);
+    uint32 const spellId = ai ? SpellIdOf(ai, "tranquilizing shot") : 0;
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && info->RecoveryTime &&
+           hunter->GetSpellHistory()->GetRemainingCooldown(info) + SHOT_FLIGHT_MS > info->RecoveryTime;
+}
+
 bool WantsTranquilize(AddInfo const& add) { return add.inCombat && (add.enraged || add.enraging); }
 
 bool Tranquilized(LkState const& st, ObjectGuid const& guid)
@@ -252,14 +269,22 @@ void AssignTranquilize(LkState& st, std::vector<Player*> const& members)
                 continue;
 
             Player* best = nullptr;
+            bool fired = false;
             for (Player* hunter : hunters)
             {
                 auto const was = previous.find(hunter->GetGUID());
-                if (busy.count(hunter->GetGUID()) || (keep && (was == previous.end() || was->second != add.guid)) ||
-                    !TranquilizeKnown(hunter, unit))
+                if (busy.count(hunter->GetGUID()) || (keep && (was == previous.end() || was->second != add.guid)))
                     continue;
 
-                if (!best || hunter->GetExactDist(unit) < best->GetExactDist(unit))
+                if (keep && JustShot(hunter))
+                {
+                    best = hunter;
+                    fired = true;
+                    break;
+                }
+
+                if (TranquilizeKnown(hunter, unit) &&
+                    (!best || hunter->GetExactDist(unit) < best->GetExactDist(unit)))
                     best = hunter;
             }
 
@@ -269,8 +294,49 @@ void AssignTranquilize(LkState& st, std::vector<Player*> const& members)
             busy.insert(best->GetGUID());
             covered.insert(add.guid);
             st.tranq[best->GetGUID()] = add.guid;
-            if (add.enraged)
+            if (add.enraged && !fired)
                 BreakCast(best);
+        }
+}
+
+void AssignAddHunters(LkState& st, Creature* boss, std::vector<Player*> const& members)
+{
+    std::unordered_map<ObjectGuid, ObjectGuid> previous;
+    previous.swap(st.addHunter);
+    if (st.phase != IccLichKingPhaseId::One || !boss->IsInCombat())
+        return;
+
+    std::vector<Player*> hunters;
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && member->getClass() == CLASS_HUNTER && !UnableToAct(member))
+            hunters.push_back(member);
+
+    std::sort(hunters.begin(), hunters.end(), IccGuidLess());
+    std::unordered_set<ObjectGuid> busy;
+    std::unordered_set<ObjectGuid> covered;
+    for (bool const keep : {true, false})
+        for (AddInfo const& add : st.adds)
+        {
+            if (add.entry != NPC_LK_SHAMBLING_HORROR || covered.count(add.guid))
+                continue;
+
+            Player* best = nullptr;
+            for (Player* hunter : hunters)
+            {
+                auto const was = previous.find(hunter->GetGUID());
+                if (busy.count(hunter->GetGUID()) || (keep && (was == previous.end() || was->second != add.guid)))
+                    continue;
+
+                if (!best || hunter->GetExactDist2d(add.pos) < best->GetExactDist2d(add.pos))
+                    best = hunter;
+            }
+
+            if (!best)
+                continue;
+
+            busy.insert(best->GetGUID());
+            covered.insert(add.guid);
+            st.addHunter[best->GetGUID()] = add.guid;
         }
 }
 

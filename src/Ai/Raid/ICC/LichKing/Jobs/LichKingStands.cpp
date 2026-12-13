@@ -17,6 +17,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingSpirits.h"
 #include "LichKingTraps.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -43,6 +44,17 @@ constexpr float LATTICE_SPACING = 6.0f;
 constexpr float LATTICE_REACH = 12.0f;
 constexpr float LATTICE_PILE_MIN = 12.0f;
 constexpr float LATTICE_HOLDER_MAX = 28.0f;
+
+constexpr float COVER_REACH = 30.0f;
+constexpr float COVER_MIN = 12.0f;
+constexpr float COVER_RANGES[] = {24.0f, 27.0f, 20.0f};
+constexpr float COVER_OFFSETS_DEG[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f, 45.0f, -45.0f, 60.0f, -60.0f};
+constexpr float COVER_PICK_DEG = 60.0f;
+constexpr float COVER_KEEP_DEG = 75.0f;
+constexpr float COVER_SIDE_MIN = 3.0f;
+constexpr float COVER_CONE_REACH = 22.0f;
+constexpr float COVER_CONE_DEG = 70.0f;
+constexpr float COVER_BOUNDARY = 3.5f;
 
 constexpr float WINTER_INNER = 51.0f;
 constexpr float WINTER_OUTER = 57.0f;
@@ -231,6 +243,111 @@ void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, P
     char const* cluster = itr->second.ranged ? "ranged " : itr->second.guard ? "guard " : "tank ";
     note = std::string("winter ") + cluster + std::to_string(itr->second.index + 1);
 }
+
+float OffDeg(Position const& at, Position const& a, Position const& b)
+{
+    float const pi = static_cast<float>(M_PI);
+    float const diff = Position::NormalizeOrientation(at.GetAbsoluteAngle(a) - at.GetAbsoluteAngle(b));
+    return std::min(diff, 2.0f * pi - diff) * 180.0f / pi;
+}
+
+bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
+{
+    float const apart = add.pos.GetExactDist2d(spot);
+    if (apart < COVER_BOUNDARY)
+        return true;
+
+    Unit* victim = add.victim && apart < COVER_CONE_REACH ? ObjectAccessor::GetUnit(*bot, add.victim) : nullptr;
+    return victim && OffDeg(add.pos, spot, victim->GetPosition()) < COVER_CONE_DEG;
+}
+
+bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position const& spot, float sideDeg)
+{
+    float const apart = spot.GetExactDist2d(add.pos);
+    if (apart > COVER_REACH || apart < COVER_MIN || NearestTrap(st, spot) < TRAP_CLEAR + PARK)
+        return false;
+
+    if (add.pos.GetExactDist2d(LK_CENTER) >= COVER_SIDE_MIN && OffDeg(add.pos, spot, LK_CENTER) > sideDeg)
+        return false;
+
+    for (AddInfo const& other : st.adds)
+        if (other.entry == NPC_LK_SHAMBLING_HORROR && InShamblingCone(bot, other, spot))
+            return false;
+
+    return true;
+}
+
+bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position& out)
+{
+    FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
+    Position const& at = add.pos;
+    float const base =
+        at.GetExactDist2d(LK_CENTER) >= COVER_SIDE_MIN ? at.GetAbsoluteAngle(LK_CENTER) : at.GetAbsoluteAngle(from);
+    float const pi = static_cast<float>(M_PI);
+    for (float const range : COVER_RANGES)
+    {
+        bool found = false;
+        float best = 0.0f;
+        for (float const offset : COVER_OFFSETS_DEG)
+        {
+            float const angle = base + offset * pi / 180.0f;
+            Position const spot(at.GetPositionX() + range * std::cos(angle), at.GetPositionY() + range * std::sin(angle),
+                                FLOOR_Z);
+            if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+                !CoverHolds(st, bot, add, spot, COVER_PICK_DEG) ||
+                (!st.traps.empty() && !SegmentClearOfTraps(st, from, spot)))
+                continue;
+
+            float const distance = from.GetExactDist2d(spot);
+            if (!found || distance < best)
+            {
+                found = true;
+                best = distance;
+                out = spot;
+            }
+        }
+
+        if (found)
+            return true;
+    }
+
+    return false;
+}
+
+void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wanted, std::string& note, uint32 now)
+{
+    auto const itr = st.addHunter.find(bot->GetGUID());
+    AddInfo const* add = nullptr;
+    if (itr != st.addHunter.end())
+        for (AddInfo const& entry : st.adds)
+            if (entry.guid == itr->second)
+                add = &entry;
+
+    if (!add || bs.coverAdd != add->guid)
+    {
+        bs.coverValid = false;
+        bs.coverBlockedMs = 0;
+        bs.coverAdd = add ? add->guid : ObjectGuid::Empty;
+        if (!add)
+            return;
+    }
+
+    if (bs.coverValid && !CoverHolds(st, bot, *add, bs.coverSpot, COVER_KEEP_DEG))
+        bs.coverValid = false;
+
+    if (!bs.coverValid && (!bs.coverBlockedMs || getMSTimeDiff(bs.coverBlockedMs, now) >= SWEEP_RETRY_MS))
+    {
+        bs.coverValid = PickCover(st, bot, *add, bs.coverSpot);
+        bs.coverBlockedMs = bs.coverValid ? 0 : now;
+    }
+
+    if (!bs.coverValid)
+        return;
+
+    wanted = bs.coverSpot;
+    note = Tag("cover", add->guid);
+}
 }
 
 void AssignRangedNodes(LkState& st, std::vector<Player*> const& members)
@@ -368,6 +485,14 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     AddInfo const* faced = nullptr;
     if (boss->IsInCombat() || IsIntro(boss))
         StandFor(st, bot, boss, kind, wanted, note, reach, faced);
+
+    if (kind == StandKind::Ranged && boss->IsInCombat())
+        UpdateCover(st, bs, bot, wanted, note, now);
+    else
+    {
+        bs.coverValid = false;
+        bs.coverAdd.Clear();
+    }
 
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > RELATCH))
     {
