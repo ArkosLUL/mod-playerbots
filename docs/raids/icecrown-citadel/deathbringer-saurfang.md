@@ -135,15 +135,16 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   | 2 | -503.83, 2215.29 | -493.86, 2203.24 |
   | 3 | -495.01, 2219.69 | -503.21, 2206.37 |
 - **Kiting** (`dbs.kite`, bot → slot it runs to): a bot on a slot, healer paladins excepted, kites a
-  beast on it within 22 yd, neither rooted nor stunned, once the slot it reaches furthest ahead of the
-  beast (8 yd/s against its 7; at least 6 yd off, its path 6 yd clear of his spot) leads by under
-  0.75 s: to that slot. It repicks on arrival by the same rule, or when the beast would arrive first
-  and another slot gains 0.5 s; released when the beast dies, leaves it or is 25 yd off. The tick
-  breaks the kiter's cast with each slot it sets, since a bot mid-cast runs no action. A kiter spends
-  Nitro Boosts when the beast is within 8 yd and its walk is 10 yd or more, the fight's only Nitro
-  use. With the beast within 6 yd a mage Blinks toward a slot 20 yd or more off (the leap lands on the
-  path; a ready Blink counts its 20 yd in the pick), a warlock teleports to a Demonic Circle within
-  40 yd and 12 yd clear of the beast.
+  beast on it within 22 yd, neither rooted nor stunned, once the best slot's lead on foot drops under
+  0.75 s: to the slot it reaches furthest ahead of the beast (8 yd/s against its 7; at least 6 yd off,
+  its path 6 yd clear of his spot). It repicks on arrival by the same rule, or when the beast would
+  arrive first and another slot gains 0.5 s; released when the beast dies, leaves it or is 25 yd off.
+  The tick breaks the kiter's cast with each slot it sets, since a bot mid-cast runs no action. A
+  kiter spends Nitro Boosts when the beast is within 8 yd and its walk is 10 yd or more, the fight's
+  only Nitro use. With the beast within 6 yd a mage Blinks toward a slot 20 yd or more off (the leap
+  lands on the path; a ready Blink counts its 20 yd in the pick, never in the lead: there it keeps
+  every lead over 2 s and the mage never kites), a warlock teleports to a Demonic Circle within 40 yd
+  and 12 yd clear of the beast.
 - **Typhoon** (`dbs.typhoon`, druid → beast): a beast chasing a kiter gets the nearest bot druid with
   Typhoon ready, within 25 yd and sight, where the knockback pushes it away from its victim; the druid
   turns to it. Released on the cast, after 4 s or when the kite ends. Glyph of Typhoon (62135) drops
@@ -206,7 +207,7 @@ sight: his door, shut all fight, blocks sight (`CheckGameObjectLoS`), so no slot
 | Hunters on slots 4 and 5 | decision 140: walks from slot 6 to the north trap stand shared Blood Novas with slots 1 and 2 | Trap stands 12.75 yd clear of slots 2 and 3, if shares remain |
 | Stack ranged on the melee beast; melee only on a held beast | decision 139: a far beast drawn by the stack's kill duty, and the rooted back beast the melee hit, gave most beast hits on non-tanks | Everyone ranged on a far beast, melee on the spawn |
 | Melee and stack ranged on the front beast once the melee beast dies | decision 168: on `852104884` 223 of 323 beasts living past 10 s stood within 9 yd of his spot, each about 7 s past the melee beast's death | Only the slot ranged reaching it |
-| The stun rogue's Tricks of the Trade on the free tank at each wave, its stun kept | decision 166: its own hits made it its beast's target, 41% of beast hits on non-tanks | The rogue only on a held beast; Kidney Shot backup only |
+| The stun rogue's Tricks of the Trade on the free tank at each wave, its stun kept | decision 166: its own hits made it its beast's target, 315 of 748 beast hits on non-tanks on `852104884` | The rogue only on a held beast; Kidney Shot backup only |
 | Heal reach held on slots | slot 1 reaches every slot and tank spot; a walk breaks the spread | heal reach kept, as `docs/engine/pitfalls.md` advises |
 | Stands from the intro's start | decision 70; nothing pulls him early, and the hold ends with the intro, so it never strands bots | none before the pull (a hold stranded bots when the leader left) |
 | Army 10-4.5 s before the pull | decision 102, timed off the intro's fixed timers | video, sheet: 14 s |

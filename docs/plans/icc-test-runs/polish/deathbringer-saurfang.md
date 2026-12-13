@@ -109,8 +109,8 @@ A/B/C, 25H A/B/C):
   (decision 168, `dbs.target` `front`): not yet pulled.
 - R6 Frost Trap right after the last Blood Nova before each wave (decision
   169): not yet pulled.
-- R6 a kite starts within 22 yd once the best slot's lead drops under
-  0.75 s, the same rule on arrival (decision 175): not yet pulled.
+- R6 a kite starts within 22 yd once the best slot's lead on foot drops
+  under 0.75 s, the same rule on arrival (decision 175): not yet pulled.
 
 **Rejected.**
 
@@ -180,13 +180,16 @@ wave (fails 60) and a Nova-timed Frost Trap each wave (fails 59).
 **Root causes.**
 
 - Stun rogue hits (315, the top rule): its own hits make it its beast's
-  target until the Kidney Shot lands and again after. Every Tricks cast in
-  the traces went to the tank holding him (the generic rogue strategy on
-  cooldown, the opener at the pull), so none helped at a wave.
+  target until the Kidney Shot lands and again after. Its Tricks went
+  mostly to the strongest melee damage dealer (the generic rogue strategy
+  on cooldown) or the tank holding him; only 65 of 362 waves got one on
+  the free tank in their first 5 s, by chance, and those waves took 0.31
+  stun rule hits each against 0.99 in the rest.
 - Melee on him at the spawn (death knights 74): back spawns, decision 167.
 - Slow beasts: 323 of 1810 lived past 10 s; 223 stood within 9 yd of his
-  spot at 6 s, all still alive when the melee beast died 7.3-7.4 s into
-  the wave. Melee then hit only a beast in their reach, the stack ranged
+  spot at 6 s, all still alive when the melee beast died (3.5 s into the
+  wave, median) and for 7.3 s after. Melee then hit only a beast in their
+  reach, the stack ranged
   the beast nearest them, leaving the front beast to the slot ranged.
 - Nova shares (41 of 649 Novas): trap walks out 7 and back 7, the walk
   9-2 s before the wave falling on a Nova; kites 12; melee off the stack 9;
@@ -212,7 +215,9 @@ wave (fails 60) and a Nova-timed Frost Trap each wave (fails 59).
   opens when a Nova lands 28 s or less before the wave is due and closes
   15 s later or 2 s before the wave.
 - Kites (175): `SaurfangKite.cpp` starts a kite within 22 yd once the best
-  slot's lead drops under 0.75 s, and applies the same rule on arrival.
+  slot's lead on foot drops under 0.75 s, and applies the same rule on
+  arrival. The lead counts no Blink: a ready one keeps every lead over 2 s
+  (review fix, else no mage kites).
 - Reader: `--guide` gains Tricks each wave (the stun holder's Tricks on a
   tank not holding him within 5 s of the wave); Frost Trap each wave needs
   the trap within 16 s after a Nova landing (his cast plus its 1 s); two
@@ -227,7 +232,7 @@ wave (fails 60) and a Nova-timed Frost Trap each wave (fails 59).
 - Beasts die at once failing fewer than 42 pulls, with `front` in
   `dbs.target`; watch reach hits from melee on the front beast.
 - Kites starting at 12-22 yd, more kites than 165, fewer caught than 44,
-  slot 8 under 33.
+  slot 8 under 33; mages still kiting (24 kites, 4 Blinks now).
 - Clean 30 of 30 at both sizes; kill times no slower than 3:35-3:55 (25N)
   and 4:42-5:12 (25H); every line passing now still passing.
 
