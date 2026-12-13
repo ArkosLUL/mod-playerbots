@@ -1472,3 +1472,109 @@ deaths 17 in 10 pulls (21 in 12). `--guide` first vampire A 19, B 19, C 20
 (3 misses before), no Mirror Image or Army of the Dead miss; bite timing
 PASS 60 of 60. Her 5:00 health 25N A 11.4% (12.6), B 11.9 (11.3), C 10.8
 (10.1); 25H A 20.6 (20.5), B 19.9 (21.2), C 18.6 (18.6): unchanged.
+
+## Round 18 (build `eb505e4c1`)
+
+Read: window reports `w153-blood-queen-lana-thel-25n-job17.md` and
+`w153-blood-queen-lana-thel-25h-job18.md`; all 60 traces through `--guide`,
+`--splash`, `--landings`, `--mirror`, `--mirrorheal`, `--loose`, `--shadows`,
+`--bites`, `--fear`, `--whirl`, `--redirects`, `--pace`; healer slots and
+positions over the first 20 s; Misdirection casts, 35079 and brakes from 7 to
+16 s in every pull; the icch16 biter's walk; the shadows round the icch30
+carrier at its trail end.
+
+**Deaths by mechanic.** 25N: Shroud 91, killed by her 7, Blood Mirror 6, her
+melee 5, Twilight Bloodbolt 3, Bloodbolt Splash 1, Swarming Shadows 1. 25H:
+Shroud 795 (30 pulls), Blood Mirror 34 (26), Twilight Bloodbolt 24 (12) + 9
+at the Whirls (6), her melee 18 (12), Bloodbolt Splash 10 (6), Swarming
+Shadows 10 (8, median 3:56), Vampiric Bite 6 (5), Delirious Slash 4, killed
+by her 3. Nearly all at or near Berserk.
+
+**Picked:** the mirror healer out of reach in the opening (60 of 60 pulls;
+one mirror death, iccn5 B), `--guide` first vampire 2 and walk back 1
+(waived, decision 198), the bite walk onto the mirror (icch16 A), `--guide`
+nitro 1 and saved buttons 1.
+
+**Root causes:**
+
+- Mirror healer: healers re-slot when she stops at the centre about 4 s in
+  (`TankAnchor` was the main tank's position, beside her then), the nodes
+  by her barred by the melee group spots, so they take nodes 17-21 yd west
+  of the centre (20, 23, 25); the slots then freeze while
+  she moves, until she settles at the tank spot at 7.2-8.8 s. The
+  `bql.mirrorhealer` holder stood 43-60 yd off the mirror (heal reach 38.5)
+  for a median 2.9-4.3 s per composition, at most 7.6 s, in every pull. iccn5
+  B: holy paladin Icnfac on node 20, 49.8 yd off, healed a mage at 64% while
+  mirror bear Icnfab took mirrored 31k hits at 6.0 s and 8.5 s and died to a
+  22k one at 0:10.96 (battle-rezzed), her latch then 6.8 yd off the ramp.
+- First vampire, iccn22 A: the Misdirecting hunter Icnwaj was braked on 95%
+  of the planned hunter's threat from 8.05 s, so its Misdirection (cast
+  9.745 s) found no attack until 15.86 s, after the bite at 14.997 s. The
+  planned hunter Icnwau, whose spot lay 17 yd west of her latch on the tank
+  spot, walked back toward its node at 10.98 s as she stepped 4.8 yd west
+  (`vampireSpotValid` falls while she is over 1.5 yd off her latch) and shot
+  nothing until about 14.25 s. Holy priest Icnwba led threat and was bitten.
+  Across the window the A design's Misdirecting hunter was braked from
+  8.1-8.7 s in most pulls, its transfer late (iccn13 13.28 s); B and C
+  rarely. icch16 A: the group-1 DK Ichqah shared the planned DK's spot
+  (4618.2, 2769.4) and passed its threat; she still stopped 0.1 yd off the
+  ramp spot.
+- Bite walk, icch16 A 4:21.8: frenzied boomkin Ichqaw, handed the mirror
+  bear Ichqam, walked to its exact position (the walk's goal), overrunning
+  the 3 yd bite reach between AI ticks, and stood 1.31 yd from the main tank
+  against the mirror's 1.5: it took the link at 4:26.1 and died. Likely the
+  same in icch15 at 5:27.5.
+- Walk back, icch30 C: 2:00 carrier Icigah's trail ended at 2:08.87 at
+  (4593.5, 2802.4), boxed by its own trail, the 1:30 carrier's diagonal trail
+  and the wall: of the dodge sweep's clear points, every one reached without
+  crossing a shadow lies 38.9 yd or more from the centre (players reach
+  37.0), so it crossed three toward (4586.0, 2795.4), ticks at 2:09.18 and
+  2:09.63; the 2:09.73 fear held it in shadows to 2:13. Both priests stood
+  37-41 yd off, beyond Mass Dispel's 30 yd. 14 ticks over 9 trails.
+- Nitro, iccn1 A: ward keeper Icnbao boosted at 5:32.3 toward the coming
+  fear and she died at 5:32.6: the reader wanted a fear within 8 s.
+- Saved buttons, iccn30 C: cat druid Icogas cast Barkskin at 1:20.22, 56.8 s
+  before the Whirl, and again at 2:19.16 for it: its real cooldown is under
+  58.9 s, the reader's estimate from the gap.
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `BloodQueenStands.cpp` `TankAnchor`: the main tank's held Tank stand
+  (`TankStandOf`), else its position, so healers slot within 36 yd of the
+  tank spot (nodes 1-11, 28-30 against a centre stop) from the opening. A
+  human main tank holds no stand and anchors as before.
+- `UpdateGroupSpots`: `vampireSpotValid` is kept while she is off her latch,
+  dropped when the plan changes (`vampireSpotFor`), out of the ground phase
+  or unlatched.
+- `BloodQueenTargets.cpp` `UpdateBrake`: the first-vampire hunter with
+  34477 or 35079 up (`IsFirstVampireMisdirect`, `BloodQueenTanks.cpp`) gets
+  no first-vampire hold; it is holder-held on its own share or while the
+  planned player is past 90% of the holder's threat (80% release), so its
+  transfer never lifts the planned player past the main tank (r17's icch2).
+- `BloodQueenBites.cpp` `GetBqlBiteAim`, used by `IccBqlBiteAction`: a
+  target within 5 yd of her victim is approached at 2 yd past it, away from
+  the victim, on floor within 2.5 yd of its height, else at the target.
+- Reader: `--mirrorheal` prints the mirror's first 20 s with no
+  `bql.mirrorhealer` holder within 38.5 yd and its largest gap
+  (`opening_reach`); `nitro` counts a keeper boost 8 s before the pull's end
+  as `keeper`; `saved buttons` skips a cast the player cast again at the
+  next Whirl. Tests added. Both reader misses PASS on these traces.
+- Not fixed: walk back (a lane run ending with an exit is the next lever).
+
+**Next window should show:** `--mirrorheal` 0 s out of reach in the opening
+in most pulls (medians 2.9-4.3 s); no Blood Mirror death before 0:20;
+`--guide` first vampire PASS, the first-vampire 35079 before the bite in
+every A pull, no `--landings` or `--loose` link onto a biter; nitro and
+saved buttons PASS; `--splash` her ramp stop 58 of 60 or better; her 5:00
+health no higher; 25N 8 of 10 clean per design.
+
+**Previous verdict** (r17, per composition): her first-bite stop on the ramp
+spot A 18 of 20 (icch22 the vampire bitten 6.2 yd off, iccn22 a healer
+bitten), B 19 (iccn5, after the mirror's death), C 20, the east latches
+iccn27 and iccn30 bitten at 15.5 yd and ending 0.0-0.1 yd off it: works.
+`bql.tankstand` over 60 traces: `spot` 135, `none` 78 (the first 1-2 s and
+deaths), `shift` 1 (icch21 C after Berserk), `fouled` 0; no main tank leap
+at a landing; one link off the mirror within 15 s (icch16 A, a bite walk):
+holds. Her 5:00 health 25N A 13.4% (11.4), B 12.7 (11.9), C 11.0 (10.8);
+25H A 19.1 (20.6), B 19.6 (19.9), C 20.6 (18.6): within noise.

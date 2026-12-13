@@ -120,6 +120,7 @@ struct BqlState
     bool pactCovered = false;
 
     ObjectGuid firstVampireHunter;
+    ObjectGuid firstVampireTransferBy;
     RaidObs::ObsGuidSet firstVampire{"bql.firstvampire"};
 
     uint32 humanCallMs = 0;
