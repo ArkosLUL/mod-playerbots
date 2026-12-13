@@ -64,11 +64,13 @@ What the generic views miss here:
 - **`ldw.addcap` is `1` while the resolver skipped a fanatic** a tank holds because the bot sat at 90% of
   that tank's threat on it (80% to come back).
 - **`--control` reads the fanatic jobs from their duty probes and casts**, over the whole pull: a Cult
-  Fanatic counts as held while a tank is its victim and stunned while a stun aura on it runs (its removal
-  row, else its duration). `ldw.stun` names the Cult Fanatic a melee bot or tank is to stun, `ldw.mdside`
-  the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a paladin is to
-  Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s after (the
-  duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
+  Fanatic counts as held while a tank is its victim. No trace records an aura on a creature, so a stun runs
+  from a bot's stun cast on it for the spell's full duration (a finisher's at 5 combo points), halved for
+  each stun before it in a chain where each lands within 18 s of the last one's end (immune from the
+  fourth), cut at the fanatic's next swing. `ldw.stun` names the Cult Fanatic a melee bot or tank is to
+  stun, `ldw.mdside` the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a
+  paladin is to Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s
+  after (the duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
   `swap` onto another pick, `stop` with none. `ldw.share` names the tank owning a loose fanatic, keyed by
   the add, so the first value per add is the spare's or side tank's share.
 - **`--adds` reads the add rows' victim column**, so it needs no probe; it lists the first 5 waves and 3 entrance
@@ -134,8 +136,9 @@ What the generic views miss here:
   `ldw.role` was `adds`, on a trace without it the third tank's share. A reanimated add rises at its
   Determination cast and dies at its last live row; a wave's add tank is the nearest live tank she is not on.
   A Vampiric Might owes a purge only if its add lived past the 3 s window: the buff dies with the add.
-  The stand line reads each phase 1 `ldw.door` stand's tank (`front` at the Frost Trap spot; on older traces
-  the side tanks' `low` and `high` platform corners), the Nitro line matches each speed aura to an
+  The stand line reads each phase 1 `ldw.door` stand's tank (`front` at the Frost Trap spot, `front low` and
+  `front high` 5 yd to either side of it; on older traces every tank at `front`, before that the side tanks'
+  `low` and `high` platform corners), the Nitro line matches each speed aura to an
   `ldw.nitro` note within 1 s (`shade` or `pickup`, else `other`), a takeover is her victim turning to a
   tank after the break, timed from the snapshot before the one showing it (the turn falls between them, and
   the tank's own tick sees it first), and the kick lines credit a holder of `ldw.spot` or `ldw.rota` at any
@@ -257,7 +260,8 @@ AURA_MASTERY = "Aura Mastery"
 VOLLEY = {72905, 72906, 72907, 72908}
 MASTERY_LEAD_MS = 3000
 MASTERY_LATE_MS = 1000
-PHASE_ONE_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8), "front": (-626.0, 2211.4)}
+PHASE_ONE_STANDS = {"low": (-626.0, 2194.0), "high": (-626.0, 2228.8), "front": (-626.0, 2211.4),
+                    "front low": (-626.0, 2206.0), "front high": (-626.0, 2216.5)}
 PHASE_ONE_ROLES = ("low", "high", "spare")
 STAND_PASS_YARDS = 6.0
 PLATFORM_FRONT_X = -625.0
@@ -300,6 +304,11 @@ CULT_FANATIC = 37890
 STUNS = {853: "Hammer of Justice", 5588: "Hammer of Justice", 5589: "Hammer of Justice", 10308: "Hammer of Justice",
          12809: "Concussion Blow", 408: "Kidney Shot", 8643: "Kidney Shot", 5211: "Bash", 6798: "Bash", 8983: "Bash",
          22570: "Maim", 49802: "Maim"}
+STUN_MS = {853: 3000, 5588: 4000, 5589: 5000, 10308: 6000, 12809: 5000, 408: 5000, 8643: 6000, 5211: 2000,
+           6798: 3000, 8983: 4000, 22570: 5000, 49802: 5000}
+STUN_DR_MS = 18000
+STUN_DR_IMMUNE = 3
+STUN_SWING_GRACE_MS = 200
 HAND_OF_SALVATION = 1038
 DUTY_GRACE_MS = 1000
 
@@ -1154,15 +1163,34 @@ def show_brake(trace: Trace) -> None:
 
 
 def stun_spans(trace: Trace, adds: set[int], stop: int) -> dict[int, list[tuple[int, int]]]:
-    auras = sorted(trace.of("aura"), key=lambda rec: rec["t"])
+    roster = roster_guids(trace)
+    swings: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in adds and not rec.get("sp"):
+            swings[rec["s"]].append(rec["t"])
+    for times in swings.values():
+        times.sort()
     spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
-    for rec in auras:
-        if rec.get("d") not in adds or rec.get("sp") not in STUNS or rec.get("r"):
+    returns: dict[int, tuple[int, int]] = {}
+    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+        add, when = rec.get("tgt"), rec["t"]
+        if add not in adds or rec.get("sp") not in STUN_MS or rec.get("s") not in roster:
             continue
-        lasts = rec["t"] + rec["dur"] if rec.get("dur", 0) > 0 else stop
-        gone = next((end["t"] for end in auras if end.get("d") == rec["d"] and end.get("sp") == rec["sp"]
-                     and end.get("r") and end["t"] > rec["t"]), lasts)
-        spans[rec["d"]].append((rec["t"], min(gone, lasts, stop)))
+        count, last = returns.get(add, (0, None))
+        if last is None or when - last > STUN_DR_MS:
+            count = 0
+        if count >= STUN_DR_IMMUNE:
+            continue
+        after = swings.get(add, [])
+        swing = bisect.bisect_right(after, when + STUN_SWING_GRACE_MS)
+        until = min(when + (STUN_MS[rec["sp"]] >> count), after[swing] if swing < len(after) else stop, stop)
+        if until <= when:
+            continue
+        if spans[add] and spans[add][-1][1] >= when:
+            spans[add][-1] = (spans[add][-1][0], max(spans[add][-1][1], until))
+        else:
+            spans[add].append((when, until))
+        returns[add] = (count + 1, until)
     return spans
 
 

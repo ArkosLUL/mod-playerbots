@@ -8,8 +8,11 @@
 #define PLAYERBOTS_ICCMULTIPLIERS_DEATHWHISPER_H
 
 #include <optional>
+#include <vector>
 
+#include "DeathwhisperDominateMind.h"
 #include "Multiplier.h"
+#include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
 class IccLadyDeathwhisperMultiplier : public Multiplier
@@ -19,9 +22,19 @@ public:
     float GetValue(Action* action) override;
 
 private:
+    struct Facts
+    {
+        bool named = false;
+        float reach = 0.0f;
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
     RaidSplashCache _splash;
+    RaidActionCache<Facts> _facts;
     uint32 _checkedMs = 0;
-    bool _held = false;
+    bool _due = false;
+    std::vector<IccDeathwhisper::LdwSplashVictim> _victims;
 };
 
 class IccLadyDeathwhisperBrakeMultiplier : public Multiplier

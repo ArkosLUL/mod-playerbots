@@ -57,7 +57,7 @@ char const* ReadyStun(Player* member, Creature* add)
         uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (!info || !CanPayFor(member, info) || info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK ||
-            add->IsImmunedToSpell(info) ||
+            (info->NeedsComboPoints() && !member->GetComboPoints(add)) || add->IsImmunedToSpell(info) ||
             add->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) >= DIMINISHING_LEVEL_IMMUNE)
             continue;
 

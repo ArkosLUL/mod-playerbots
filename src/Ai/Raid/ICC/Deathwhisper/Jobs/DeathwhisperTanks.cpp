@@ -473,10 +473,19 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
         standing = !pick || pick == boss || (front && pick->GetVictim() == bot);
     }
 
-    if (standing)
-        spot = front ? LDW_FROST_TRAP_SPOT : LDW_DOOR_STANDS[side];
+    char const* name = "none";
+    if (standing && front)
+    {
+        spot = job == LdwTankJob::Spare ? LDW_FROST_TRAP_SPOT : LDW_FRONT_SIDE_STANDS[job == LdwTankJob::High ? 1 : 0];
+        name = job == LdwTankJob::Spare ? "front" : (job == LdwTankJob::High ? "front high" : "front low");
+    }
+    else if (standing)
+    {
+        spot = LDW_DOOR_STANDS[side];
+        name = side ? "high" : "low";
+    }
 
-    RaidObs::NoteDerived(bot, "ldw.door", standing ? (front ? "front" : (side ? "high" : "low")) : "none");
+    RaidObs::NoteDerived(bot, "ldw.door", name);
     return standing;
 }
 
@@ -493,6 +502,7 @@ bool LdwDoorWalkStale(PlayerbotAI* botAI)
     Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
     auto bookedAt = [&booked](Position const& stand) { return booked.GetExactDist2d(stand) <= LDW_STAND_BOOKED; };
     bool const standWalk = bookedAt(LDW_FROST_TRAP_SPOT) ||
+                           std::any_of(std::begin(LDW_FRONT_SIDE_STANDS), std::end(LDW_FRONT_SIDE_STANDS), bookedAt) ||
                            std::any_of(std::begin(LDW_DOOR_STANDS), std::end(LDW_DOOR_STANDS), bookedAt);
     if (!standWalk || LdwKitesDeformed(botAI))
         return false;

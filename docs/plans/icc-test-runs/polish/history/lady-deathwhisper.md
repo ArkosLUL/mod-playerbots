@@ -1399,3 +1399,98 @@ rule still met with the break near 2:55.
 and Bolts 25H 11 (no free bot with a ready kick in reach); dominated 25N 9,
 25H 6 (splash); Vampiric Might 25N 6; 25H push 7; icch30 (C), a kiting tank
 other adds had left at 0.5%.
+
+## Round 18 (on `72e8bfe59`)
+
+**Read.** `w154-lady-deathwhisper-25n-job13.md`,
+`w154-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--kite`,
+`--defensives`, `--brake` over all 60; scratch scripts for the push hold
+(adds up at its start, at the cap, until the wave died), capped melee swing
+spans and their `act` rows, her melee deaths by time from the break, breaks
+and first tank deaths, and stuns on held Cult Fanatics (now `--control`).
+
+**Deaths.** 25N: 30 kills, Cult Fanatic melee 9 in 8 pulls. 25H: in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+18 of 30. The Deformed kite runs under decision 179 and R17 held for its
+cause; nothing else was picked three rounds running.
+
+**Verdict on R17** (first window; 25H now with the zone buff, so its pull
+outcomes are not like-for-like, but these figures count per Deformed: 132 at
+25H, 42 at 25N). Holds for its cause at both sizes. 25H: kite FAIL 0 (A 0, B
+0, C 0; 4/3/3 before); Deformed kills 0 before and 0 after the first tank
+death (14 in 10 pulls); a tank within 9 yd of one on another unit 9 times in 7
+pulls (95 in 26); spans on a tank not holding `ldw.kite` 0 (41); platform
+hops 12 of 338 (100 of 471); casts while kiting 2 (5); charges 0; on a
+non-tank 25 times, back on a tank in 22; kite spot not found 4. 25N: FAIL 0;
+within 9 yd 9 in 4 pulls (14 in 9); not holding 1; hops 1 of 63 (25 of 71);
+casts while kiting 1; on a non-tank 12, back in 11; spot not found 1.
+
+**Picked.** The user's decisions 212, 213, 214 and the never-built 57, with
+the agreed polish, each against what the traces show:
+
+1. Push (decision 62, `TrackFight` in `DeathwhisperTick.cpp`): 25H FAIL 26.
+   The hold began with 1-10 adds up (median about 7); its 25 s cap ran out
+   with 4-10 still up in most pulls; the wave died a median 48 s after the
+   hold began (5-113 s, within 45 s in 13 of 30), and her melee killed 34
+   within 30 s of the break, 31 of them ranged, before the pickup tank
+   arrived.
+2. Capped melee kept swinging: the cap moves only the resolver's pick, and an
+   auto attack already running stays on (boss doc known gap). In 36 of 156
+   cap spans over the first 8 25H pulls the melee kept its swing on the
+   capped fanatic 3 s or more, its `icc lady deathwhisper target` rows FAILED.
+3. Fanatics never stunned: 0 stuns on held Cult Fanatics over 19,881 s held
+   at 25H (4,446 s at 25N); Cult Fanatic melee killed 76 at 25H.
+4. Decision 57: `IncomingFor` (`DeathwhisperDefensives.cpp`) opened windows
+   only for a Deformed in melee, a Frostbolt and 35%.
+5. Mana: the log's 6.4M was wrong; 25H holds 18.2M (13.99M x 1.3).
+
+**Fixes.**
+
+1. Front stand (212): `LdwDoorStand` sends all three phase 1 tanks to
+   `LDW_FROST_TRAP_SPOT` (`ldw.door` `front`); the corners stay only as kite
+   anchors (`LDW_KITE_ANCHORS`, the spare taking the nearer).
+2. Area cap (212): `LdwCappedAddNear` holds area damage from 100% of the
+   tank's threat in the fanatic's melee reach, 120% outside.
+3. Stun rotation (213): `DeathwhisperStuns.{h,cpp}`, `ldw.stun`, node at
+   `ACTION_RAID + 3.9`.
+4. Side Misdirection (214): `UpdateSideMisdirects` in `DeathwhisperTanks.cpp`,
+   `ldw.mdside`, `ldw.target` `misdirect`; at 25 the lowest-guid hunter stays
+   the entrance reserve.
+5. Hand of Salvation (214): `DeathwhisperSalvation.{h,cpp}`, `ldw.salv`,
+   `ACTION_RAID + 4.4`.
+6. Fanatic window from 60% (57) in `IncomingFor`, with the human tank call.
+7. Spare share: `LdwUpdateFanaticShare`, `ldw.share`, read by `TankPick`.
+8. Heal first: `LdwHealFirst` (`DeathwhisperHealers.cpp`), `ACTION_RAID + 3.2`.
+9. Cap swap: `IccLadyDeathwhisperCapSwapAction`, `ACTION_RAID + 7.2`,
+   `ldw.capswap`.
+10. Push: holds while an add is up or `LdwPickupCandidate` stands over 12 yd
+    from her, capped at one wave interval (45 s heroic, 60 s normal).
+11. Reader: `--control`; the corner guide line reads the phase 1 stand; `held
+    until` names `ldw.role`; tested.
+
+Shared code touched: none, all in the boss folder and its reader.
+
+**Review.** The pickup reach went from 10 to 12 yd: the front stand is 8.7 yd
+from her and a tank counts as arrived 2 yd off it (one `72e8bfe59` 25H spare
+idled at 9.7 yd), so 10 could hold the push to its cap with no add up. A
+Deformed in melee keeps the physical-only defensives under 60% (the fanatic
+window had let Anti-Magic Shell go first against it). Hand of Salvation also
+goes to a player's capped dealer.
+
+**Next window should show** (per composition A/B/C): `--control` held Cult
+Fanatics stunned a third or more of their held time (0%) with most stun duties
+cast; side Misdirection duties cast and entrance adds still Misdirected
+(`--adds`); Hands of Salvation landing on capped dealers; `ldw.capswap` swaps
+where 36 of 156 spans held; Cult Fanatic melee deaths 25H well under 76
+(25N under 9); `--guide` stand line passing at the front stand, Frost Trap
+still passing; push FAIL 25H well under 26 and her melee deaths within 30 s of
+the break under 34, with the 25H break not past a median of about 4:10 and
+berserk wipes not above 14; area damage held for Mind and dominated deaths not
+worse from the retuned cap; R17's kite figures held with the stack in front of
+her (platform hops near 12 of 338); 25N done rule met with the break near
+2:56.
+
+**Not picked**, not root-caused this round: 25H berserk (14 wipes, phase 2
+damage); reanimated 25H 13; dominated 25H 13, 25N 5 (splash); Blast 25H 11;
+Bolts 25N 6 (all design B); two tanks share her 25N 5.
