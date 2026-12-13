@@ -420,6 +420,33 @@ class Recentre(unittest.TestCase):
                                    "+0.2s to +6.0s, +9.0s to +11.0s; waited 1.2s")
         self.assertEqual(lines[-2], "  main tank waited for the off-tank: 1.2s, worst 1.2s from 1:05.000")
 
+    def test_a_wait_ends_at_the_main_tanks_death(self):
+        records = recentre_pull()[:-1] + [
+            note(71500, WALL, lm.WALK, "wait"),
+            {"t": 72000, "e": "death", "g": WALL, "killer": BOSS},
+            {"t": 160000, "e": "end", "out": "kill"},
+        ]
+        self.assertEqual([row.waited for row in lm.recentres(load(records))], [0, 500, 0])
+
+    def test_time_off_his_spot_counts_from_bone_slice_resuming_to_the_phases_end(self):
+        spot_x, spot_y = lm.BOSS_SPOT
+        records = recentre_pull()[:-1] + [
+            snap(77000, (BOSS, spot_x + 12.0, spot_y, 100.0, WALL)),
+            snap(80000, (BOSS, spot_x + 2.0, spot_y, 100.0, WALL)),
+            snap(140000, (BOSS, spot_x + 9.0, spot_y, 100.0, WALL)),
+            {"t": 160000, "e": "end", "out": "kill"},
+        ]
+        rows = lm.recentres(load(records))
+        self.assertEqual([row.off_after for row in rows], [0, 3000, 0])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_recentre(load(records))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[3], "       1:05.000   20.0 yd        3.0 yd        2     1  "
+                                   "+0.2s to +6.0s, +9.0s to +11.0s; off 3.0s")
+        self.assertEqual(lines[-1], "  he was over 8 yd off his spot after Bone Slice resumed: 3.0s, worst 3.0s "
+                                    "from 1:05.000")
+
     def test_no_boss_reads_empty(self):
         self.assertEqual(lm.recentres(load(pull())), [])
 

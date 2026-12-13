@@ -28,6 +28,7 @@ constexpr float RECENTRE_DONE = 5.0f;
 constexpr float RECENTRE_PULL = 18.0f;
 constexpr uint32 RECENTRE_MAX_PULLS = 3;
 constexpr int32 RECENTRE_LEAD_MS = 5000;
+constexpr uint32 ENGAGE_WINDOW = 1;
 constexpr float ROUND_CLEAR = 12.0f;
 constexpr float ROUND_RADIUS = 13.5f;
 constexpr float ROUND_STEP = 30.0f * DEG;
@@ -93,12 +94,69 @@ bool IsMainTankStand(StandKind kind)
     return kind == StandKind::Tank || kind == StandKind::Pull || kind == StandKind::Round;
 }
 
-bool PullFits(LmState const& state, uint32 now) { return UntilMs(state.sliceOpenMs, now) >= RECENTRE_LEAD_MS; }
+bool PullFits(LmState const& state, uint32 now)
+{
+    return state.sliceWindow <= ENGAGE_WINDOW || UntilMs(state.sliceOpenMs, now) >= RECENTRE_LEAD_MS;
+}
 
 bool WalkBackTogether(LmState const& state, Creature* boss, uint32 now)
 {
     return state.sliceArmed && UntilMs(state.sliceOpenMs, now) <= TOGETHER_LEAD_MS &&
            boss->GetExactDist2d(ICC_LM_BOSS_SPOT) <= RECENTRE_START;
+}
+
+enum class TankWalkKind : uint8
+{
+    Full,
+    Short,
+    Held
+};
+
+char const* TankWalkName(TankWalkKind kind)
+{
+    switch (kind)
+    {
+        case TankWalkKind::Full:
+            return "full";
+        case TankWalkKind::Short:
+            return "short";
+        default:
+            return "held";
+    }
+}
+
+TankWalkKind FindTankWalk(Player* bot, Position const& target, std::vector<Position> const& circles, Position& spot)
+{
+    float const clearance = LM_DODGE_TRIGGER + LM_STAND_PARK;
+    if (ClearOf(target, circles, clearance))
+    {
+        spot = target;
+        return TankWalkKind::Full;
+    }
+
+    Position const from = bot->GetPosition();
+    float const back = target.GetAngle(&from);
+    float const reach = target.GetExactDist2d(from) - LM_STAND_UNPARK;
+    for (float radius = TANK_WALK_STEP; radius <= reach; radius += TANK_WALK_STEP)
+    {
+        for (int32 turn = 0; turn <= 2 * TANK_WALK_TURNS; ++turn)
+        {
+            float const side = turn % 2 ? 1.0f : -1.0f;
+            float const angle = back + side * static_cast<float>((turn + 1) / 2) * TANK_WALK_TURN;
+            Position const point = Offset(target, angle, radius);
+            if (!ClearOf(point, circles, clearance))
+                continue;
+
+            Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
+            if (!ClearOf(floor, circles, clearance))
+                continue;
+
+            spot = floor;
+            return TankWalkKind::Short;
+        }
+    }
+
+    return TankWalkKind::Held;
 }
 
 Player* NearestOffTank(LmState const& state, Player* mainTank)
@@ -130,12 +188,18 @@ bool WaitsForOffTank(LmState const& state, Player* bot, Creature* boss, uint32 n
     if (!offTank)
         return false;
 
-    auto const beside = state.stands.find(offTank->GetGUID());
-    if (beside != state.stands.end() && beside->second.held && beside->second.kind == StandKind::OffTank &&
-        beside->second.parked)
+    if (bot->GetExactDist2d(offTank) <= (stand.waiting ? TANKS_BESIDE : TANKS_APART))
         return false;
 
-    return bot->GetExactDist2d(offTank) > (stand.waiting ? TANKS_BESIDE : TANKS_APART);
+    auto const beside = state.stands.find(offTank->GetGUID());
+    bool const standing =
+        beside != state.stands.end() && beside->second.held && beside->second.kind == StandKind::OffTank;
+    if (standing && beside->second.parked)
+        return false;
+
+    Position walk;
+    return FindTankWalk(offTank, standing ? beside->second.spot : bot->GetPosition(), state.circles, walk) !=
+           TankWalkKind::Held;
 }
 
 void StartPull(LmState& state, Player* bot, Position const& from)
@@ -333,39 +397,9 @@ void NoteWalk(Player* bot, char const* value)
 
 bool TankWalk(Player* bot, Stand const& stand, std::vector<Position> const& circles, Position& spot)
 {
-    float const clearance = LM_DODGE_TRIGGER + LM_STAND_PARK;
-    if (ClearOf(stand.spot, circles, clearance))
-    {
-        NoteWalk(bot, "full");
-        spot = stand.spot;
-        return true;
-    }
-
-    Position const from = bot->GetPosition();
-    float const back = stand.spot.GetAngle(&from);
-    float const reach = stand.spot.GetExactDist2d(from) - LM_STAND_UNPARK;
-    for (float radius = TANK_WALK_STEP; radius <= reach; radius += TANK_WALK_STEP)
-    {
-        for (int32 turn = 0; turn <= 2 * TANK_WALK_TURNS; ++turn)
-        {
-            float const side = turn % 2 ? 1.0f : -1.0f;
-            float const angle = back + side * static_cast<float>((turn + 1) / 2) * TANK_WALK_TURN;
-            Position const point = Offset(stand.spot, angle, radius);
-            if (!ClearOf(point, circles, clearance))
-                continue;
-
-            Position const floor = EncounterHelpers::ValidateFloorPoint(bot, point);
-            if (!ClearOf(floor, circles, clearance))
-                continue;
-
-            NoteWalk(bot, "short");
-            spot = floor;
-            return true;
-        }
-    }
-
-    NoteWalk(bot, "held");
-    return false;
+    TankWalkKind const kind = FindTankWalk(bot, stand.spot, circles, spot);
+    NoteWalk(bot, TankWalkName(kind));
+    return kind != TankWalkKind::Held;
 }
 
 Stand const* HeldStand(PlayerbotAI* botAI)

@@ -72,19 +72,21 @@ What the generic views miss here:
 - **A recentre is the main tank's `pull` stand**, `round` while it first walks round him, as on the
   way back to `tank`. It is decided as a normal phase opens, from where he
   stands then, and again once he stands still, never from 5 s before Bone Slice resumes until the next
-  storm. It ends once he stands within 8 yd of his spot or the tank is on the pull point. A pull still
-  open when the swings resume walks the tanks through them. `stood` adds up the time before Bone
-  Slice resumes that a tank on a `round` stand, not parked, moved under 0.3 yd between samples: a
-  walk round him that Coldflame or the floor's edge held in place.
+  storm, except in the engage's phase. It ends once he stands within 8 yd of his spot or the tank is on
+  the pull point. A pull still open when the swings resume walks the tanks through them. `stood` adds up
+  the time before Bone Slice resumes that a tank on a `round` stand, not parked, moved under 0.3 yd
+  between samples: a walk round him that Coldflame or the floor's edge held in place. `off` is the time
+  from Bone Slice resuming to the phase's end that he was over 8 yd off his spot.
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
   facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
   waits on one, `wait` while the main tank stands still for the off-tank, `none` parked. A tank walks
   through Coldflame on the way; `--recentre` adds up the main tank's `short` and `held` time inside its
-  pulls, and its `wait` time per phase.
+  pulls, and its `wait` time per phase, up to its death: a dead bot notes nothing, so its last value
+  would run on.
 - **The main tank waits for the off-tank** from 2 s before Bone Slice resumes, while he stands within 8 yd
-  of his spot: it stops once the off-tank is over 4 yd off and walks on once it is within 3 yd or parked
-  on its stand. `--slices`
+  of his spot: it stops once the off-tank is over 4 yd off and walks on once it is within 3 yd, parked
+  on its stand or `held`. `--slices`
   names a lone swing's victim's walk and counts the lone swings in Bone Slice's first 4 s that found him
   within 8 yd of his spot, where that wait applies.
 """
@@ -417,10 +419,20 @@ class Recentre(NamedTuple):
     deaths: int
     stood: int
     waited: int
+    off_after: int
 
 
 def overlap(spans: list[tuple[str, int, int]], value: str, low: int, high: int) -> int:
     return sum(max(0, min(stop, high) - max(start, low)) for held, start, stop in spans if held == value)
+
+
+def cut_at_deaths(trace: Trace, spans_of: dict[int, list[tuple[str, int, int]]]) -> dict[int, list]:
+    died = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        died[death["g"]].append(death["t"])
+    return {guid: [(value, start, min([stop] + [when for when in died.get(guid, ()) if start <= when < stop]))
+                   for value, start, stop in spans]
+            for guid, spans in spans_of.items()}
 
 
 def recentres(trace: Trace) -> list[Recentre]:
@@ -433,13 +445,22 @@ def recentres(trace: Trace) -> list[Recentre]:
     samples = Samples(trace, {boss} | walkers)
     pulls = sorted((start, stop, guid) for guid, spans in stands.items()
                    for value, start, stop in spans if value == PULL)
-    walked = holder_spans(trace, WALK, end)
+    walked = cut_at_deaths(trace, holder_spans(trace, WALK, end))
     hits = [when for when, _ in swings(trace, boss)]
     died = [death["t"] for death in combat_deaths(trace)]
 
     def off(when: int) -> float | None:
         row = samples.at(boss, when) or next(iter(samples.rows.get(boss, [])), None)
         return dist2(row[1:3], BOSS_SPOT) if row else None
+
+    def off_after(low: int, high: int) -> int:
+        if low >= high:
+            return 0
+        first = samples.at(boss, low)
+        rows = ([(low, *first[1:])] if first else []) + [row for row in samples.rows.get(boss, [])
+                                                          if low < row[0] < high]
+        return sum(there[0] - here[0] for here, there in zip(rows, rows[1:] + [(high,)])
+                   if dist2(here[1:3], BOSS_SPOT) > RECENTRE_LIMIT)
 
     def stood(low: int, high: int) -> int:
         total = 0
@@ -465,7 +486,7 @@ def recentres(trace: Trace) -> list[Recentre]:
         dead = sum(1 for when in died if start <= when < min(stop, start + PHASE_DEATH_SPAN_MS))
         waited = sum(overlap(spans_of, WALK_WAIT, start, stop) for spans_of in walked.values())
         out.append(Recentre(start, off(start), spans, off(resume) if resume < stop else None, during, walks, dead,
-                            stood(start, min(stop, resume)), waited))
+                            stood(start, min(stop, resume)), waited, off_after(resume, stop)))
     return out
 
 
@@ -483,7 +504,7 @@ def show_recentre(trace: Trace) -> None:
         return
     late = 0
     print(f"    {'normal from':>11}  {'off spot':>8}  {'off at slice':>12}  {'in pull':>7}  {'dead':>4}  pulls")
-    for start, off_start, spans, off_slice, during, walks, dead, still, waited in rows:
+    for start, off_start, spans, off_slice, during, walks, dead, still, waited, away in rows:
         late += sum(1 for _, high in spans if high > start + SLICE_DELAY_MS)
         pulled = ", ".join(f"+{(low - start) / 1000:.1f}s to +{(high - start) / 1000:.1f}s"
                            + (f" held {walk[WALK_HELD] / 1000:.1f}s" if walk[WALK_HELD] else "")
@@ -492,6 +513,8 @@ def show_recentre(trace: Trace) -> None:
             pulled += f"; stood {still / 1000:.1f}s"
         if waited:
             pulled += f"; waited {waited / 1000:.1f}s"
+        if away:
+            pulled += f"; off {away / 1000:.1f}s"
         at_slice = "-" if off_slice is None else yards(off_slice)
         print(f"    {clock(start):>11}  {yards(off_start):>8}  {at_slice:>12}  {during:>7}  {dead:>4}  {pulled}")
     total = sum(len(row.pulls) for row in rows)
@@ -506,6 +529,11 @@ def show_recentre(trace: Trace) -> None:
     if longest.waited:
         print(f"  main tank waited for the off-tank: {sum(row.waited for row in rows) / 1000:.1f}s, "
               f"worst {longest.waited / 1000:.1f}s from {clock(longest.start)}")
+    farthest = max(rows, key=lambda row: row.off_after)
+    if farthest.off_after:
+        print(f"  he was over {RECENTRE_LIMIT:g} yd off his spot after Bone Slice resumed: "
+              f"{sum(row.off_after for row in rows) / 1000:.1f}s, worst {farthest.off_after / 1000:.1f}s "
+              f"from {clock(farthest.start)}")
     if notes(trace, WALK):
         spent = {kind: sum(walk[kind] for row in rows for walk in row.walks) / 1000 for kind in WALK_SHORT}
         print(f"  Coldflame on the pull point: walked short {spent[WALK_SHORT_OF]:.1f}s, "

@@ -38,10 +38,11 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   once he settles), or once he stands still and isn't casting, it first walks to a pull point 18 yd
   past the spot, so he follows back onto it; at most three pulls per normal phase, none started from
   5 s before Bone Slice resumes to the next storm, since a pull walking through the swings leaves the
-  off-tank behind. A pull ends once he stands within 8 yd of the spot or the tank is on the pull
-  point: holding out for 5 yd kept 25H pulls open past Bone Slice while a heroic patch held the tank
-  short. From over 45° round him, a walk to either that would pass within 12 yd of his centre first
-  goes round him (`round`): walking back through him from a pull point made him back off
+  off-tank behind, except in the engage's phase (user's call): an engage that leaves him settled off
+  his spot gets another pull however late. A pull ends once he stands within 8 yd of the spot or the
+  tank is on the pull point: holding out for 5 yd kept 25H pulls open past Bone Slice while a heroic
+  patch held the tank short. From over 45° round him, a walk to either that would pass within 12 yd of
+  his centre first goes round him (`round`): walking back through him from a pull point made him back off
   ([Chase](#mechanics)) to up to 11.6 yd off his spot as Bone Slice resumed. Each step takes the first
   of 30°, 60° and 90° (13.5, 15.1 and 18.4 yd from him) whose point is on the floor
   (`ValidateFloorPoint` within 1 yd of it and 3 yd of its height) and 6 yd clear of Coldflame, else the
@@ -63,9 +64,13 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
 - **Walking back together** (user's call): from 2 s before Bone Slice resumes, with him within 8 yd of
   his spot, the off-tanks stand beside the main tank itself, and a main tank walking to its stand
   stops (`lm.walk` `wait`) while the nearest living off-tank off a spike is over 4 yd off, until it is
-  within 3 yd or parked on its stand. Leading to the stand alone left 39 lone swings in Bone Slice's
+  within 3 yd, parked on its stand, or `held`: Coldflame leaves it no clear point nearer its stand (a
+  real player's, nearer the main tank). Leading to the stand alone left 39 lone swings in Bone Slice's
   first 4 s in 26 of 60 pulls on `852104884`, 36 with him within 8 yd of his spot: the main tank
-  walking back round him after a storm, the off-tank 5-15 yd behind, or just parked ahead of it.
+  walking back round him after a storm, the off-tank 5-15 yd behind, or just parked ahead of it; the
+  wait took those 36 to 9 on `347e9b710`. Waiting on a `held` off-tank never ended: icch7's main tank
+  stood 18 yd from him among the healers at the storm stack's spikes from Bone Slice resuming, and his
+  swings killed 3 at +0.1 s (as the wait began), 2 at +2.6 s and 1 at +3.9 s.
 - **Inside**: melee, healers and ranged that don't bait, 2 yd from his settled centre on a 160° arc
   round his back (the bearing from the tank spot to him), out of his parry arc and far from Bone
   Slice. A line starts 10.1 yd out with 4.5 yd reach, so nothing reaches 5.6 yd from him (Wowhead puts
@@ -289,15 +294,20 @@ four builds before).
    bait's spike at 10H is a plan question.
 2. The engage: he chases a slowed main tank onto the tank spot. His swings from behind Dazed (1604)
    icch5's walking main tank at 7.5 s (2 of 30 25H engages); he followed it 14 yd past his spot, the
-   inner group stood round him within 5 yd of the main tank, and Bone Slice killed 11, a wipe.
+   inner group stood round him within 5 yd of the main tank, and Bone Slice killed 11, a wipe. In B he
+   walks 15-26 yd toward the warrior at the door and is still 10-15 yd off as Bone Slice opens (icch20,
+   icch26 on `347e9b710`), on his spot 0.5-4 s later; a late engage pull now covers one that leaves him
+   settled off it ([Layout](#layout)).
 3. The off-tank trails the walking main tank as Bone Slice resumes, on the engage and round Coldflame
    after a storm from 180: icch23 and icch29 lost the main tank with the bear 8-15 yd off, both wipes;
    icch3 held a pull open 15 s, 5 splashed. Lone swings in Bone Slice's first 4 s: 50 in 31 of 60
    pulls on `2ecfc013c`, 12 at 10 s (B 9); 20 in 18, 1 at 10 s, on `5d8570dba` with the off-tank
-   leading to the main tank's stand. The rest come mostly after a storm, the main tank walking round
-   him back to the tank spot, which it now does beside the off-tank ([Layout](#layout)).
+   leading to the main tank's stand; 15 in 11 on `347e9b710` with the walk-back wait, 9 with him on his
+   spot, 7 of those with the main tank waiting on an off-tank 5-27 yd off that Coldflame held behind it
+   on the pull (`held` or `short`).
 4. Both tanks stacked still die to the shared swings when healing falls behind (icch11 2:01, icch15
-   0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`).
+   0:11, icch30 3:32 at 25H; 6 of 10 first tank deaths on `98994c87b`; icch8 B at 0:31 on `347e9b710`,
+   the bear 2 yd off, which opened a wipe).
 5. The damage dealers outran the off-tank's threat: once the main tank died its taunt held him 3 s,
    then he took a damage dealer and each swing killed two or three of the inner group (38 swings
    killed 84 at 25H). The threat brake now holds them under the off-tank.
@@ -306,6 +316,11 @@ four builds before).
    and 3.
 7. Members other than tanks still carry a Ritual of Souls channel past the engage (10 of 30 25H
    pulls, up to 15 s), on every boss DC engages that way.
+8. After a storm a pull can end with him 8-25 yd off his spot, and none may start after it: 7 of 120
+   phases on `347e9b710`, 4 off it to the phase's end (icch29 51 s, iccn5 50 s, icch27 47 s, icch20
+   30 s, a wipe). The main tank on the pull point dodges Coldflame as he arrives, so he chases it on
+   past his spot (iccn7 24.8 yd, iccn26 17.3), or he moved during the pull and the pull point fell
+   inside his 22.25 yd leash, so he never followed (icch29).
 
 25N and 25H pass again on `f094c7a60` (10, 8, 10 and 10, 9, 10), on `2ecfc013c` (10, 10, 10 and 9,
 8, 10) and on `5d8570dba` (10, 10, 10 and 8, 8, 10), there with no Tricks of the Trade on a non-tank,
@@ -314,16 +329,17 @@ no damage dealer taken with every tank alive and no death at 0:06-0:08 in 60 pul
 ([Layout](#layout)) left no 25H walk standing still 5 s (7 phases in 6 pulls on `5d8570dba`; worst
 4.5 s, 25N 0.3 s) and nobody fell off the floor's west edge (both 25H wipes on `5d8570dba`). Deaths
 there: 25N Bone Slice 1; 25H Bone Slice 41 in 9 pulls (28 in the icch26 B wipe at 23%, its main
-tank dead to shared swings at 1:37), Coldflame 3 in 2, Bone Storm 2 in 2.
+tank dead to shared swings at 1:37), Coldflame 3 in 2, Bone Storm 2 in 2. On `347e9b710` (10, 10, 10
+and 9, 8, 10): 25N Bone Slice 1; 25H Bone Slice 63, 55 in the icch20 and icch8 B wipes (items 4 and
+8), Bone Storm 8, Impaled 5, Coldflame 3.
 
-**Next pulls should show** every `--guide` line passing in every pull it applies to, and `--slices`
-with no lone swing in Bone Slice's first 4 s with him within 8 yd of his spot (36 in 25 pulls on
-`852104884`). Failed there, of 60: back on spot 7 (three 25H B engages 10-15 yd off at 10 s, on it by
-11-12 s; icch23, he chased the pull walk 16 yd past his spot), slice clear 6 (25H: the main tank
-walking back through bots still at the storm stack, or a bait walking past a parked main tank), stack
-inside 5, frost aura 3, personal saves 3 (storms that offered none), slice shared 1, healer spikes
-1. 10H, if run: `--brake` with no swing at a non-tank while every tank lives (39 on `42a171ef9`, 8
-killed).
+**Next pulls should show** every `--guide` line passing in every pull it applies to; `--recentre`
+with no engage phase `off` over a few seconds; no main tank `wait` while the off-tank is `held` (5
+of the 12 non-tank hits outside the wipes on `347e9b710`, all icch7's). Failed there, of 60: back
+on spot 9 (item 8; icch20 and icch26 engages), personal saves 8 (storms that
+offered none), stack inside 8 (bots walking in to him after a storm, or flung by a charge, 1-4 ticks
+each), slice clear 6, slice shared 2 (the wipes), Deterrence 1. 10H, if run: `--brake` with no swing at
+a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
@@ -355,8 +371,9 @@ killed).
   tank alive apart, and the first tank death.
 - `--recentre`: per `normal` phase, his distance off his spot at its start and as Bone Slice resumes,
   the main tank's `pull` spans, swings during one, its `held` and `short` time in them, its still time
-  on a `round` walk before Bone Slice resumes (`stood`, a `wait` excluded), its `wait` time
-  (`waited`), deaths in the phase's first 25 s.
+  on a `round` walk before Bone Slice resumes (`stood`, a `wait` excluded), its `wait` time up to its
+  death (`waited`), his time over 8 yd off his spot from Bone Slice resuming to the phase's end
+  (`off`), deaths in the phase's first 25 s.
 - `--stance`: each warrior or druid tank's Defensive Stance or bear form gained in the pull, from its
   `aura` rows, and his plain swings on it before then, or its death out of one; `aura` rows are gains,
   so one held from before the trace shows none.
