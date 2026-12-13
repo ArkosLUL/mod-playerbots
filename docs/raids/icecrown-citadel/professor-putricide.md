@@ -453,8 +453,9 @@ adds or his own (untriggered) experiment cast at heroic 80% and 35% with `pp.gat
 first ride by 30 s and its share up to P3 or the first pickup exit with spits by add, chases caught
 above 2 stacks with their deaths, kiters dying with a spit on their cloud in the 20 s before (deaths
 under an unslowed cloud apart) with the healers that put a kiter first, the abomination's Slime Puddle
-damage from puddles it wasn't eating (`--abom`'s split), the first puddles' distance to the middle with reserve draws, eats on the newest puddle or its pair's twin up to
-5 s older, stackers' bearing off the table side before each eruption, his share of
+damage from puddles it wasn't eating (`--abom`'s split), the first puddles' distance to the middle with
+reserve draws, eats on the newest puddle or its pair's twin up to 5 s older, stackers' bearing off the
+table side before each eruption, his share of
 P1-P2 8+ yd east and the ranged's distance to the middle, his share of P1-P2 24+ yd off the middle, his
 distance to his table at his first P3 swing, the P3 route from 30, eruptions under Divine Guardian and
 those bare while a Divine Guardian paladin bot within 26 yd of the victim, at 50% health or more and not

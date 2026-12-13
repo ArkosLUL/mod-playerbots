@@ -109,9 +109,10 @@ What the generic views miss here:
   bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
   driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
-  `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in the
-  20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart; the abomination out of puddles on 10%+ of its Slime Puddle damage off its meal, as `--abom`
-  splits it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase 3 wait his
+  `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in
+  the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
+  abomination out of puddles fails on 10%+ of its Slime Puddle damage off its meal, as `--abom` splits
+  it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase 3 wait his
   snapshot before his first phase 3 swing.
 """
 from __future__ import annotations
