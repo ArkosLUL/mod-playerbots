@@ -2283,8 +2283,8 @@ SECTIONS = (
     ("vhits", "per Shock Vortex hit on a member: by role, how it got within the vortex's reach", show_vortex_hits),
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),
-    ("infernos", "per Ball of Inferno Flame: its first victim's approach, redirects, bots stopped, deaths",
-     show_infernos),
+    ("infernos", "per Ball of Inferno Flame: its first victim's approach, bots stopped, soakers hit, stacks left,"
+     " deaths", show_infernos),
     ("nucleus", "per owner: Dark Nucleus collection", show_nucleus),
     ("lances", "per Keleseth phase: empowered lances on his owner, its Shadow Resonance stacks", show_lances),
     ("beams", "per Keleseth phase: beams his owners lost by cause; nuclei spawned in it and taken", show_beams),
