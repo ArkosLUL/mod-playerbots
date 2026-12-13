@@ -201,6 +201,8 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(60000, MEND, "bpc.rest", "none"),
         note(60000, BULWARK, "bpc.lead", "go"),
         note(60000, AEGIS, "bpc.walkin", "none"),
+        note(61000, MEND, "bpc.hymn", "1"),
+        note(64000, MEND, "bpc.hymn", "0"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -1379,6 +1381,49 @@ class GuideHymn(unittest.TestCase):
     def test_one_away_from_any_landing_fails(self):
         self.assertEqual(bpc.guide_hymn(self.landing(22000, 41000))[0], False)
         self.assertIn("; 1 elsewhere", bpc.guide_hymn(self.landing(22000, 41000))[1])
+
+
+class Hymns(unittest.TestCase):
+    def test_each_landing_names_its_dealt_priest_and_the_hymn_after_it(self):
+        trace = load(bare_pull(
+            blast(20000, BOMB_A, SHIV), blast(20100, BOMB_A, ARCANE), blast(20200, BOMB_A, MEND),
+            note(21000, MEND, "bpc.hymn", "1"), cast(22000, MEND, bpc.DIVINE_HYMN, 0),
+            note(25000, MEND, "bpc.hymn", "0"),
+            blast(40000, BOMB_B, SHIV), blast(40100, BOMB_B, ARCANE), blast(40200, BOMB_B, VOLLEY),
+            blast(60000, BOMB_A, SHIV)))
+        self.assertEqual(printed(bpc.show_hymns, trace), (
+            "HYMNS\n"
+            "  per Kinetic Bomb landing hitting 3 or more: the priest dealt Divine Hymn (bpc.hymn), the first\n"
+            "  Divine Hymn within 5 s and its caster, both after the landing\n"
+            "\n"
+            "    0:20.000  hit  3  dealt Mend +1.0 s  hymn Mend +2.0 s\n"
+            "    0:40.000  hit  3  dealt none  hymn none\n"
+            "  2 landings: dealt 1, a hymn after 1\n"))
+
+
+def walk(when: int, guid: int, x: float, y: float, by: str, refused: str = "") -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": x, "y": y, "z": 361.2,
+            "ok": 0 if refused else 1, "by": by, **({"r": refused} if refused else {})}
+
+
+class Refused(unittest.TestCase):
+    def test_refused_walks_split_by_their_turn_off_the_walk_in_flight(self):
+        trace = load(bare_pull(
+            snap(4000, placed(SHIV, 4650.0, 2760.0), placed(ARCANE, 4650.0, 2750.0)),
+            walk(5000, SHIV, 4700.0, 2760.0, "icc bpc stand"),
+            walk(5200, ARCANE, 4650.0, 2800.0, "reach melee"),
+            walk(6000, SHIV, 4600.0, 2760.0, "icc bpc ball", "wait"),
+            walk(6100, SHIV, 4700.0, 2770.0, "icc bpc ball", "wait"),
+            walk(6200, SHIV, 4600.0, 2760.0, "icc bpc ball", "blocked"),
+            walk(6300, SHIV, 4600.0, 2760.0, "icc bpc stand", "wait"),
+            walk(6400, ARCANE, 4650.0, 2700.0, "icc bpc soak", "wait")))
+        self.assertEqual(printed(bpc.show_refused, trace), (
+            "REFUSED\n"
+            "  ball and soak walks the movement gate refused (`wait`: an earlier walk still ran), the same way"
+            " as\n  that walk or turned over 45 degrees, by the walk it was on\n"
+            "\n"
+            "    icc bpc ball  same way 1, turned 1: icc bpc stand 1\n"
+            "    icc bpc soak  same way 0, turned 1: reach melee 1\n"))
 
 
 class GuideNitro(unittest.TestCase):

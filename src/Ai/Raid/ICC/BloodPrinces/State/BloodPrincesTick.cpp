@@ -98,6 +98,7 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     AssignBombs(st, bot, members);
     AssignPetBombs(st, bot, members);
     AssignSoak(st, bot, members);
+    AssignHymn(st, members);
     UpdateDispel(st, bot, members);
 
     if (Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH))
