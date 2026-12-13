@@ -273,7 +273,8 @@ std::vector<LdwSplashVictim> LdwSplashVictims(PlayerbotAI* botAI)
             continue;
 
         Aura const* cyclone = member->GetAura(SPELL_CYCLONE);
-        victims.push_back({member->GetPosition(), cyclone ? static_cast<uint32>(std::max(cyclone->GetDuration(), 0)) : 0});
+        uint32 const cycloneMs = cyclone ? static_cast<uint32>(std::max(cyclone->GetDuration(), 0)) : 0;
+        victims.push_back({member->GetPosition(), cycloneMs});
     }
 
     return victims;

@@ -247,3 +247,11 @@ done rule held.
 root-cause; reanimated 25H 9; shades and Blast 25H 4 each; next door's add
 tank 3; 25N Bolts 3, two tanks share her 3; kills by dominated players (59 at
 25H before the berserk), the CC chain.
+
+**Review.** Over the 25H window's 3,730 area hits on dominated players, the
+two holes account for about a fifth (casts near a Cycloned victim, the named
+four). About two thirds came from areas laid before the Mind landed, outside
+every hold (Consecration 604 of 764 ticks, Death and Decay 409 of 519, Magma
+Totem 413 of 496), and Wandering Plague procs 342: dominated deaths may fall
+less than expected above. A lasting area held for its life ahead of the due
+window is next to root-cause and weigh against tank threat.

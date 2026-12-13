@@ -66,10 +66,11 @@ What the generic views miss here:
 - **`--control` reads the fanatic jobs from their duty probes and casts**, over the whole pull: a Cult
   Fanatic counts as held while a tank is its victim. No trace records an aura on a creature, so a stun runs
   from a bot's stun cast on it for the spell's full duration (a finisher's at 5 combo points), halved for
-  each stun on it in the 18 s before (immune from the fourth), cut at the fanatic's next swing. `ldw.stun` names the Cult Fanatic a melee bot or tank is to stun, `ldw.mdside`
-  the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a paladin is to
-  Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s after (the
-  duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
+  each stun before it in a chain where each lands within 18 s of the last one's end (immune from the
+  fourth), cut at the fanatic's next swing. `ldw.stun` names the Cult Fanatic a melee bot or tank is to
+  stun, `ldw.mdside` the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a
+  paladin is to Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s
+  after (the duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
   `swap` onto another pick, `stop` with none. `ldw.share` names the tank owning a loose fanatic, keyed by
   the add, so the first value per add is the spare's or side tank's share.
 - **`--adds` reads the add rows' victim column**, so it needs no probe; it lists the first 5 waves and 3 entrance
