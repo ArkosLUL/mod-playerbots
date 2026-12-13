@@ -17,7 +17,6 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SpellAuras.h"
-#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
