@@ -3,7 +3,8 @@
 Trace slug `valithria-dreamwalker`, raids `iccn` (25n) and `icch` (25h); scenario, comps and done
 rule in the boss doc's `## Test runs`. Reader `tools/botobs/bosses/valithria_dreamwalker.py`
 (`--summary` = `--health`, `--chase`, `--tanks`, `--nightmares`, the last two each tank's death
-against the raid healer and each Twisted Nightmares death against its healing; healers in `--mana`,
+against the raid healer and each Twisted Nightmares death against its healing, with its cause;
+portal healers by stack band in `--stacks`; healers in `--mana`,
 suppressers and their half's damage dealers' meets in `--suppressers`, abomination kills against
 their tanks in `--abominations`, add lives and their killers' age, targeting and adds ahead in
 `--lives`, Gut Spray bystanders in `--spray`, damage dealers' live time per pick in `--adds`, Vigor
@@ -21,48 +22,48 @@ timers, so the add count ramps until it outpaces the raid. Her healing comes alm
 portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack for 40 s, one stack
 per cloud a dreamer bursts, so the clouds a dream collects set her pace. Normal has 14 clouds back
 10 s after a burst, heroic 9 back after 25 s: a full bot dream collects a pull median of 8 at 25N
-and 6 at 25H (5 in half the 25H pulls on `852104884`). A dreamer's stacks survive only from a
-cloud 13 s or more into its dream: exit to the next entry takes 26.5 s (p90 28.1), the next
-dream's first cloud 3.4 s (p90 5.9). Suppressers
+and 6 at 25H. A dreamer's stacks survive only from a cloud 13 s or more into its dream: exit to the
+next entry takes 26.5 s (p90 28.1), the next dream's first cloud 3.4 s (p90 5.9). Suppressers
 (−10% healing on her each) stall her while they channel; three spawn at each of two doors about
 82 yd out, reach their spot 21 yd from her in about 10 s, and channel about 9.5 s after first
 sight; Suppression can't be kicked and they are stun-immune, but roots and snares hold. Zombies
 follow threat and one-shot a caster in reach; heroic ones run 8 yd/s (normal 5) against a player's
 7, so there the kite holds only while a snare or Nitro Boosts does. Distracting Shot's taunt holds
 a zombie 6 s against an 8 s cooldown. Each dead abomination leaves 8 worms at 25, each biting a
-random player. On heroic, portal healers carry Twisted Nightmares, 200 nature a stack a second,
-between waves: at 30 stacks every dreamer reads low (4 s of it tops a healer's pool), and in a
+random player. On heroic, every Vigor stack is a Twisted Nightmares stack (71941 and 71940 move
+together), 200 nature a stack a second, so kept stacks keep growing its damage: from about 35
+stacks 4 s of it tops a 28k healer, every dreamer reads low, and outside the dream portal healers
+aim 14% of their casts at her at 30-39 stacks and 4% at 40+ (56-58% under 20, 46% at 20-29). In a
 dream only fellow dreamers can heal them. Once a tank dies, the loose abominations, worms and
 zombies cascade through the raid.
 
-**Compositions on `852104884`** (10 pulls each):
+**Compositions on `347e9b710`** (10 pulls each):
 
 | | 25N | 25H |
 |---|---|---|
 | A | 10 clean, 10 kills | no kill, peak median 75%, best 80% |
-| B | 8 clean, 8 kills | no kill, peak median 70%, best 80% |
-| C | 8 clean, 8 kills | no kill, peak median 70%, best 80% |
+| B | 9 clean, 10 kills | no kill, peak median 70%, best 75% |
+| C | 10 clean, 10 kills | no kill, peak median 70%, best 80% |
 
-25N: a median 6:21 and 2 deaths, passing the 8-of-10 rule; clean A 7→9→8→10→10, B 7→8→8→9→8, C
-9→8→10→10→8 over the last five windows; its 4 wipes (85-95%) are cascades after a tank death. 25H:
-a median 6:41 and 32 deaths. Not polished: `--guide` checks still fail at both sizes.
+25N: 30 kills, a median 6:17 and 1 death, passing the 8-of-10 rule; clean A 9→8→10→10→10, B
+8→8→9→8→9, C 8→10→10→8→10 over the last five windows. 25H: a median 6:30 and 31 deaths. Not
+polished: `--guide` checks still fail at both sizes.
 
-**Mechanics missed, by pulls of 30 on `852104884` (25N/25H), `--guide`:**
+**Mechanics missed, by pulls of 30 on `347e9b710` (25N/25H), `--guide`:**
 
-1. Suppressers on her 5/20 (25N A 1, B 1, C 3; 25H A 6, B 9, C 5): round 15 builds decision 158.
-2. Stacks kept 1/23 (25H A 9, B 7, C 7) and stacks per dream 0/15 (25H A 7, B 2, C 6): round 14's
-   dream heal stopped the flight from a dream's start; round 15's carry gate.
-3. Dreamers alive (heroic only) 8 (A 3, B 3, C 2): 10 bot Twisted Nightmares deaths before the
-   first tank death, 3 in the dream; round 15 heals through the descent.
-4. Suppressers novaed 1/3, slowed 0/2; hunters on zombies 0/1 (icch1 84%); raid healer reach 1/0
-   (iccn24 85%); skeleton life 1/0 (iccn25 26.3 s); nitro close passes 6 of 6 tested at 25N, 30/30
-   at 25H. Everything else passes 30/30 at both sizes.
+1. Suppressers on her 4/14 (25N A 2, B 1, C 1; 25H A 7, B 4, C 3): **stuck** (picked r12, r13,
+   r15); question 1.
+2. Dreamers alive (heroic only) 12 (A 5, B 4, C 3): 18 bot Twisted Nightmares deaths before the
+   first tank death, 38 in all; question 2.
+3. Stacks kept 0/8 (25H A 2, B 3, C 3; 10 lapses) and stacks per dream 0/4 (B 2, C 2).
+4. Suppressers slowed 0/5 (A 1, B 3, C 1), novaed 0/4 (A 1, B 1, C 2); hunters on zombies 0/1
+   (icch24 84%). Everything else passes 30/30 at both sizes; nitro close 1 of 1 tested at 25N.
 
-**Deaths across the 60 (25N/25H):** zombie melee 382 (31/351, 25H 11.7 a pull), abomination melee
-317 (47/270, 9.0), worm melee 200 (49/151), Gut Spray 80 (17/63), Flesh Rot 25 (5/20), Lay Waste 25
-(5/20), Twisted Nightmares 20 (25H), Frostbolt Volley 20, archmage melee 15, skeleton melee 10,
-Fireball 7, Acid Burst 7. 25H portal healers: first death a median 4:08; 56 before the first tank
-death, zombie melee 29 (mostly kiting), Twisted Nightmares 10, abomination melee 7, Gut Spray 6.
+**Deaths across the 60 (25N/25H):** zombie melee 366 (16/350, 25H 11.7 a pull), abomination melee
+279 (5/274, 9.1), worm melee 163 (21/142), Gut Spray 43 (2/41), Twisted Nightmares 38 (25H), Flesh
+Rot 19 (3/16), Frostbolt Volley 22, archmage melee 15, Lay Waste 14, Acid Burst 9 (1/8), skeleton
+melee 6, Column of Frost 3. 25H portal healers: first death a median 3:43 (first tank 5:23); 46
+before the first tank death: Twisted Nightmares 17, zombie melee 17, abomination melee 8, worm 2.
 
 **Fixes in place:**
 
@@ -84,17 +85,17 @@ death, zombie melee 29 (mostly kiting), Twisted Nightmares 10, abomination melee
 - Round 12, own-half melee meet suppressers from 80 yd (decision 144); Distracting Shot past the
   global cooldown and a channel; portal walk at half the pad, chased healer swaps portal: worked on
   `f12edcb70` (melee on a half-wave 0.3-0.4 s after first sight at 78 yd; suppresser kills 1.2-1.3 s
-  sooner; hunter fails 4/8 → 0/0); suppressers on her still fail at 25H (18-20 of 30 through
-  `852104884`).
+  sooner; hunter fails 4/8 → 0/0).
 - Round 13, Frost Nova posts past hazards, walk clears a stale move, cast waits out the global
   cooldown with Evocation held, class Frost Nova held for bot mages: worked on `5d8570dba` (25H
-  novaed 21 → 28 of 30, half-waves reached 171/232 → 222/255; on `852104884` 255/289).
+  novaed 21 → 28 of 30, half-waves reached 171/232 → 222/255).
 - Round 14, dreamer heals (decision 157): worked on deaths on `852104884` (Twisted Nightmares deaths
-  101 → 20, in the dream 62 → 3; dreamers alive 3 → 22 of 30; first portal-healer death 3:19 →
-  4:08; 25H peak 70/65/65 → 75/70/70%), but stopping the flight from a dream's start cut its last
-  cloud: stack lapses 3 → 23 of 30 pulls, stacks per dream fails 0 → 15.
+  101 → 20, dreamers alive 3 → 22 of 30), but cut a dream's last cloud: stack lapses 3 → 23 pulls.
 - Round 15, the carry gate (instants only until Vigor outlasts the dream by 33 s), heals through the
-  descent, ranged on own-half suppressers from 80 yd (decision 158), reader `--lapses`: unread.
+  descent, ranged on own-half suppressers from 80 yd (decision 158): stacks worked on `347e9b710`
+  (stacks kept 7 → 22 of 30, lapses 53 → 10, stacks per dream 15 → 26); suppressers partial (25H on
+  her 10 → 16 of 30; ranged target them from 78-85 yd but hit them only about 45 yd out); Twisted
+  Nightmares deaths 20 → 38 from the kept stacks, healing per stack band unchanged.
 
 **Ideas tried and rejected:**
 
@@ -123,89 +124,109 @@ dream clouds' Vigor stacks the main lever (82); Nitro Boosts kept for where a ru
 (116); no Lay on Hands on her (119); a change runs everywhere unless its mechanic is heroic-only or
 a window shows normal loses by it (30); every mechanic polished until bots do it every pull (131);
 each half's damage dealers take a suppresser from 80 yd of her, melee (144) and ranged (158, built
-round 15 since suppressers still channelled); heroic portal healers survive Twisted Nightmares with
-their stacks: the raid healer and any free healer heal a portal healer first as it leaves the
-dream, dreamers heal each other before her when one runs low, and stacks still never drop (157);
-round 10's results read before a fourth zombie pick (answered yes).
+round 15); heroic portal healers survive Twisted Nightmares with their stacks: the raid healer and
+any free healer heal a portal healer first as it leaves the dream, dreamers heal each other before
+her when one runs low, and stacks still never drop (157); round 10's results read before a fourth
+zombie pick (answered yes). Done call: not done; 25N meets the 8-of-10 rule on `347e9b710`
+(10/9/10), with `--guide` failing in 4 pulls; 25H never killed.
 
-**Open questions:** none.
+**Open questions** (round 16, both open):
 
-**Watch:** stacks kept at 25H (0 lapses wanted; `--lapses` names each lapse's dream before) and
-stacks per dream back to 6; dreamers alive (22 of 30) and Twisted Nightmares deaths (20, 3 in the
-dream) with fewer casts early in a dream; suppressers on her, picked rounds 12, 13 and 15: still
-failing next window makes it stuck unless the user waives it; ranged deaths away from her, now
-walking toward the doors; 25N clean 10/8/8 must hold (decision 30); paladin dreamers back at low
-health re-beaconing her before healing themselves (3 of 17 out-of-dream Twisted Nightmares deaths);
-Frost Nova `late` 21 of 289 heroic half-waves (the spray-cone walk loop).
+1. Waive the stuck rule for `suppressers on her`, in decision 177's form (rounds go on while each
+   round's fix holds for its own cause, and stop once one fails)? Recommended: yes.
+2. Hold heroic stacks near a ceiling instead of letting them grow? Recommended: (b), a ceiling of
+   25. Both stated in full in Round 16.
 
-## Round 15 (traces on `852104884`)
+**Watch:** while stuck, no Valithria change ships; the next window's pulls re-measure this build's
+strategy. `--stacks` (time at 30+ stacks, deaths per 1000 s, casts on her by band) and the
+`--nightmares` causes judge question 2 and the drafted heal fixes; paladin dreamers back at low
+health re-beaconing her before healing themselves; Frost Nova `late` on heroic half-waves (the
+spray-cone walk loop).
 
-**Read:** window reports `w150-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
-through `--guide`, `--nightmares`, `--suppressers` and `--novas`; the 30 heroic traces by scripts
-over each stack lapse (Vigor `aura` stacks, Dream State windows, `vd.lowheal` spans,
-`dream_gains`), each portal-healer death (last hit, duty, `vd.kite`), exit-to-entry gaps and first
-clouds, in-dream heal casts and healing by spell, health over each descent, and the last seconds of
-the out-of-dream Twisted Nightmares deaths (snapshots, `heal`, `cast`).
+## Round 16 (traces on `347e9b710`)
 
-**Deaths by mechanic** (25N/25H): zombie melee 31/351, abomination melee 47/270, worm melee 49/151,
-Gut Spray 17/63, Flesh Rot 5/20, Lay Waste 5/20, Twisted Nightmares 0/20, Frostbolt Volley 4/16,
-archmage melee 4/11, skeleton melee 1/9, Fireball 2/5, Acid Burst 3/4. 25N wiped in iccn5, iccn8
-(B), iccn24, iccn30 (C) at 85-95%: cascades after a tank death; the early portal-healer deaths
-there were worms.
+**Read:** window reports `w151-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `--guide`; the 30 heroic traces through `--nightmares`, `--lapses` and `--suppressers`, and
+by scripts against the 30 heroic traces on `852104884`: portal-healer time, Twisted Nightmares
+damage, healing and deaths by stack band in and out of the dream (now `--stacks`), each Twisted
+Nightmares death's last 5 s and 10 s (damage by source, `vd.kite`, `vd.lowheal`, casts, other
+healers' picks; now its `--nightmares` cause), portal-healer deaths before the first tank death,
+and ranged targets, positions and `move` rows over three suppresser half-waves of icch25
+(`631_255`).
 
-**Verdict on round 14, per composition:** dreamer heals worked on deaths: dreamers alive 25H A 7, B
-7, C 8 of 10 (3 of 30 on `5d8570dba`); Twisted Nightmares deaths 101 → 20 (A 8, B 6, C 6), in the
-dream 62 → 3; the first portal-healer death 3:19 → 4:08; 25H peak 70/65/65 → 75/70/70%. It
-regressed the stacks in all three: stacks kept passing 27 → 7 of 30 (A 1, B 3, C 3), 53 lapses;
-stacks per dream 30 → 15 (A 3, B 8, C 4). 25N clean 10/9/10 → 10/8/8, its wipes not the dream heal
-(flight-stopping heal time p90 0 s at 25N).
+**Deaths by mechanic** (25N/25H): zombie melee 16/350, abomination melee 5/274, worm melee 21/142,
+Gut Spray 2/41, Twisted Nightmares 0/38, Frostbolt Volley 0/22, Flesh Rot 3/16, archmage melee
+0/15, Lay Waste 0/14, Acid Burst 1/8, skeleton melee 0/6, Column of Frost 0/3. 25N killed all 30
+(iccn2 B the one unclean, 6 deaths); 25H wiped all 30 at 29-33 deaths.
 
-**Picks:** stacks kept and per dream (24 and 15 pulls); suppressers on her (25 pulls), under plan
-decision 158; dreamers alive (8 pulls), through the descent.
+**Stop rules:** not polished. `suppressers on her` was picked in rounds 12, 13 and 15 and still
+fails 25H 14, 25N 4: **stuck**, so no strategy change (question 1). The reader gains the two views
+below, which judge question 2 and the drafted fixes.
 
-**Root cause, stacks:** of 53 heroic lapses, 40 fell in Dream State (a median 2.2 s after entry,
-at most 9.4) and 13 outside; 43 followed a dream whose last cloud came under 13 s in, 41 a dream
-with 5 s or more of `vd.lowheal` `dream` or `hold`. `IccValithriaDreamHealAction` stopped the
-flight for a low dreamer from a dream's first second, and from about 30 stacks every dreamer reads
-low, so a healer gathered 1-3 clouds and healed: icch2 Ichcba's dream at 4:54.3 got its one cloud
-at 3.3 s then 14.1 s of heals, and its 34 stacks lapsed at 5:37.6, two seconds before the next
-portal opened; Ichcae entered at 4:54.2 with 7 s of Vigor, healed 12.2 s, got its first cloud 16.1 s
-in and lapsed at 5:01.4. Vigor (40 s) carries to the next dream's first cloud only from a cloud
-13 s or more into a dream: 33 s past the dream's end (gap p90 28.1 + first cloud 5). Casts gave 14%
-of in-dream effective healing; Rejuvenation 16%, Wild Growth 13%, Renew 12%, Riptide 10%.
+**Verdict on round 15, per composition** (25H passes of 10, `852104884` → `347e9b710`):
 
-**Root cause, suppressers on her:** melee alone met them a median 12-13 s after first sample, 22 yd
-from her, and 38-45 of 42-48 channelled a pull, at 77-88% health (icch2 40 of 42 at 88%). Mean
-channelling to the first tank death 0.50-0.81 in the 20 failing 25H pulls. Decision 158's trigger
-holds.
+- Carry gate: stacks kept A 1 → 8, B 3 → 7, C 3 → 7; stacks per dream A 3 → 10, B 8 → 8, C 4 → 8.
+  Of the 10 lapses left, 8 fell 0.4-8.5 s into the next dream, 6 of them after a last cloud 13 s or
+  more in (the next first cloud late), 2 after one at 10.8 and 11.6 s; 2 fell outside it.
+- Ranged on suppressers: on her A 4 → 3, B 1 → 6, C 5 → 7 (25N A 9 → 8, B 9 → 9, C 7 → 9). Ranged
+  target their half's suppressers from first sight 78-85 yd out but stand 20-35 yd from her, and
+  their `reach spell` walks move them under 1 yd (icch25 1:10-1:14), so they hit them only about
+  45 yd out: channelled 86% → 88%, at 83% → 79% health; first meet about 11.5 s on both.
+- Dreamers alive A 7 → 5, B 7 → 6, C 8 → 7; Twisted Nightmares deaths 20 → 38 (A 12, B 15, C 11),
+  before the first tank death 10 → 18. Not the instant-heal flight: per stack band, in-dream healing
+  kept pace with the DoT as before (30-39 stacks 0.98 of its damage on both builds, 40+ 0.90 →
+  0.92). The kept stacks are the cause: portal-duty seconds at 30+ stacks 3,585 → 7,366 over the 30
+  pulls, at 40+ 63 → 1,912; deaths at 30+ 11 → 29, at a median 36.5 stacks (about 30).
+- Descent: deaths within 5 s of leaving the dream 4 → 7, at a median 42 stacks.
+- 25N clean 10/8/8 → 10/9/10 (decision 30 holds).
 
-**Root cause, descent:** `GetVdDreamHeal` returned none in the last 3.5 s, so a dreamer without a
-heal over time landed untended: icch27 Icidba (paladin, 31 stacks) Holy Lighted itself to 100% at
-5:11.5, lost about 24% a second through the descent to 29% at 5:15.2, cast Hand of Freedom and
-died at 5:16.3; icch9 Ichjba fell 74% → 21% in it, re-beaconed her at 6:04.1 and died at 6:05.7.
-The median descent loss is 0 (HoTs), 2 of 192 heroic dreams at 25-34 stacks left under 30%.
+**Twisted Nightmares, not picked** (stuck). By `--nightmares` cause, `852104884` → `347e9b710`: hit
+(other damage 40%+ of the last 5 s, mostly worms and zombies) 7 → 8, dream 3 → 8, exit 4 → 7, kite
+1 → 8, out 5 → 7. Per 1000 portal-duty seconds outside the dream: 0.4 under 20 stacks, 1.5 at 20-29,
+3.8 at 30-39, 8.6 at 40+; inside 0, 0, 1.3, 5.8.
 
-**Not fixed:** paladin dreamers back at low health re-beacon her first (Ichdba, Icigba, Ichjba):
-the beacon node (ACTION_RAID + 10) outranks the dreamer heal (+3), but her beacon transfers that
-paladin's dreamer heals; a watch item. Portal healers to zombie melee (29 before the first tank
-death, mostly kiting): heroic zombie speed, no guide check failing. Frost Nova `late` 21 of 289
-heroic half-waves.
+- In the dream and at the exit: in 14 of the 15 the dying bot's own `vd.lowheal` sat on `fly` or
+  `descent` (instants only) for 2-10 s of its last 10 s, at a median 43 stacks (8.7k a second at
+  40+). `GetVdDreamHeal` (`ValithriaHealers.cpp:471-478`) gives `Fly` to any low dreamer until the
+  healer's Vigor carries, however close to death it is. icch7 Ichhab, 48 stacks, died 12.9 s in
+  after 10 s of `fly` picks, 63.9k from other portal healers against 101.3k.
+- Kiting: `GetVdHealTarget` (`ValithriaHealers.cpp:441-445`) returns none while the bot kites, so a
+  kiting portal healer heals nobody, itself included: icch4 Ichead, 51 stacks, kited its last 10 s
+  and died to 61k of it in 5 s.
+- From 30 stacks, outside the dream, the low-dreamer line (50% or 4 s of the DoT) holds every portal
+  healer: 72-82% of their time on `vd.lowheal out`, 14% of their casts on her at 30-39, 4% at 40+.
+  Weighted by Vigor's healing at each band's midpoint, their casts on her peak at 20-29 stacks and
+  fall about 55% at 30-39 and over 80% at 40+.
 
-**Fix:**
+**Drafted, not built** (for the waiver):
 
-- `GetVdDreamHeal`: `fly` (instants only, flight kept) until the healer's Vigor outlasts Dream State
-  by 33 s (`VigorCarries`, `VIGOR_CARRY_MS`), then `dream` as before, `hold` only once carrying; in
-  the last 3.5 s `descent`: instants until the landing point, then any heal ending before Dream
-  State does (review: 199 of 772 heroic descents on `852104884` began standing still at a median
-  23 yd up, where a cast would hold the bot aloft past Dream State into a fall).
-- `ResolveTarget`: own-half suppressers within 80 yd for every damage dealer (decision 158).
-- Reader: `--lapses`; `--suppressers` meets and `picks` count ranged; `vd.lowheal` `fly` and
-  `descent` documented. Tests for each.
+- `GetVdDreamHeal`: a low dreamer under 2 s of its DoT or 25% health takes `Heal` (a cast that stops
+  the flight) even before the healer's Vigor carries: a death drops every stack anyway.
+- `GetVdHealTarget`: a kiting bot healer under Twisted Nightmares casts instants on itself
+  (`CastHeals` within 0 ms), the kite unchanged.
+- Suppressers: find why `reach spell` walks stop short of a target 45-55 yd away before any ranged
+  walk-out (a plan change if it needs new positions).
 
-**Next window should show:** 25H stacks kept 0 lapses in most pulls, few `--lapses` rows with a last
-cloud under 13 s; stacks per dream 6 in most 25H pulls; `vd.lowheal fly` early in heroic dreams,
-`dream` after a late cloud, `descent` in the last 3.5 s; dreamers alive at least 22 of 30 and
-Twisted Nightmares deaths near 20; suppressers on her passing in most 25H pulls, met by ranged 50-80
-yd out and sooner than 12-13 s; no rise in ranged deaths away from her; 25N clean 8+ in each design.
+**Questions:**
+
+1. Waive the stuck rule for `suppressers on her`, in decision 177's form? Rounds 12 (melee from 80
+   yd), 13 (Frost Nova) and 15 (ranged from 80 yd) each held for their own cause (25H passes 8 on
+   `f12edcb70`, then 12, 10 and 16 on `347e9b710`), yet it fails in 14 of 30 25H pulls. While
+   stuck, no Valithria change ships, the Twisted Nightmares fixes above included. Recommended: yes.
+2. Heroic stack ceiling (changes how decision 157 reads, "not by gathering fewer clouds"). Keeping
+   every stack doubled portal-healer time at 30+ stacks, where they mostly heal each other and die 3
+   times as often as at 20-29 (9 times at 40+). (a) Keep stacks growing and build only the drafted
+   heal fixes;
+   (b) a heroic dreamer at 25+ stacks keeps clear of the group's bursts and takes one cloud a dream,
+   13 s or more in, so its stacks carry, never drop, and grow by about one a wave; (c) skip a wave
+   at the ceiling and let the stacks drop (the old 25-stack skip). Recommended: (b), with the heal
+   fixes, judged by `--stacks`.
+
+**Reader:** `--nightmares` names each death's cause (`hit`, `dream`, `exit`, `kite`, `out`) and
+counts them; `--stacks` bands portal-duty bots' live time, the DoT against healing taken, deaths and
+out-of-dream casts on her by stacks. Tests for both.
+
+**Next window should show:** the same strategy as `347e9b710`; `--stacks` and the causes as above
+within a window's noise.
 
 **Shared code:** none.

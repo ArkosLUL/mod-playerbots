@@ -1029,3 +1029,75 @@ with a low dreamer; the first portal healer death later than 3:19; her 25H peak 
 70/65/65%; 25N clean 8+ in each design.
 
 **Shared code:** none.
+
+## Round 15 (traces on `852104884`)
+
+**Read:** window reports `w150-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `--guide`, `--nightmares`, `--suppressers` and `--novas`; the 30 heroic traces by scripts
+over each stack lapse (Vigor `aura` stacks, Dream State windows, `vd.lowheal` spans,
+`dream_gains`), each portal-healer death (last hit, duty, `vd.kite`), exit-to-entry gaps and first
+clouds, in-dream heal casts and healing by spell, health over each descent, and the last seconds of
+the out-of-dream Twisted Nightmares deaths (snapshots, `heal`, `cast`).
+
+**Deaths by mechanic** (25N/25H): zombie melee 31/351, abomination melee 47/270, worm melee 49/151,
+Gut Spray 17/63, Flesh Rot 5/20, Lay Waste 5/20, Twisted Nightmares 0/20, Frostbolt Volley 4/16,
+archmage melee 4/11, skeleton melee 1/9, Fireball 2/5, Acid Burst 3/4. 25N wiped in iccn5, iccn8
+(B), iccn24, iccn30 (C) at 85-95%: cascades after a tank death; the early portal-healer deaths
+there were worms.
+
+**Verdict on round 14, per composition:** dreamer heals worked on deaths: dreamers alive 25H A 7, B
+7, C 8 of 10 (3 of 30 on `5d8570dba`); Twisted Nightmares deaths 101 → 20 (A 8, B 6, C 6), in the
+dream 62 → 3; the first portal-healer death 3:19 → 4:08; 25H peak 70/65/65 → 75/70/70%. It
+regressed the stacks in all three: stacks kept passing 27 → 7 of 30 (A 1, B 3, C 3), 53 lapses;
+stacks per dream 30 → 15 (A 3, B 8, C 4). 25N clean 10/9/10 → 10/8/8, its wipes not the dream heal
+(flight-stopping heal time p90 0 s at 25N).
+
+**Picks:** stacks kept and per dream (24 and 15 pulls); suppressers on her (25 pulls), under plan
+decision 158; dreamers alive (8 pulls), through the descent.
+
+**Root cause, stacks:** of 53 heroic lapses, 40 fell in Dream State (a median 2.2 s after entry,
+at most 9.4) and 13 outside; 43 followed a dream whose last cloud came under 13 s in, 41 a dream
+with 5 s or more of `vd.lowheal` `dream` or `hold`. `IccValithriaDreamHealAction` stopped the
+flight for a low dreamer from a dream's first second, and from about 30 stacks every dreamer reads
+low, so a healer gathered 1-3 clouds and healed: icch2 Ichcba's dream at 4:54.3 got its one cloud
+at 3.3 s then 14.1 s of heals, and its 34 stacks lapsed at 5:37.6, two seconds before the next
+portal opened; Ichcae entered at 4:54.2 with 7 s of Vigor, healed 12.2 s, got its first cloud 16.1 s
+in and lapsed at 5:01.4. Vigor (40 s) carries to the next dream's first cloud only from a cloud
+13 s or more into a dream: 33 s past the dream's end (gap p90 28.1 + first cloud 5). Casts gave 14%
+of in-dream effective healing; Rejuvenation 16%, Wild Growth 13%, Renew 12%, Riptide 10%.
+
+**Root cause, suppressers on her:** melee alone met them a median 12-13 s after first sample, 22 yd
+from her, and 38-45 of 42-48 channelled a pull, at 77-88% health (icch2 40 of 42 at 88%). Mean
+channelling to the first tank death 0.50-0.81 in the 20 failing 25H pulls. Decision 158's trigger
+holds.
+
+**Root cause, descent:** `GetVdDreamHeal` returned none in the last 3.5 s, so a dreamer without a
+heal over time landed untended: icch27 Icidba (paladin, 31 stacks) Holy Lighted itself to 100% at
+5:11.5, lost about 24% a second through the descent to 29% at 5:15.2, cast Hand of Freedom and
+died at 5:16.3; icch9 Ichjba fell 74% → 21% in it, re-beaconed her at 6:04.1 and died at 6:05.7.
+The median descent loss is 0 (HoTs), 2 of 192 heroic dreams at 25-34 stacks left under 30%.
+
+**Not fixed:** paladin dreamers back at low health re-beacon her first (Ichdba, Icigba, Ichjba):
+the beacon node (ACTION_RAID + 10) outranks the dreamer heal (+3), but her beacon transfers that
+paladin's dreamer heals; a watch item. Portal healers to zombie melee (29 before the first tank
+death, mostly kiting): heroic zombie speed, no guide check failing. Frost Nova `late` 21 of 289
+heroic half-waves.
+
+**Fix:**
+
+- `GetVdDreamHeal`: `fly` (instants only, flight kept) until the healer's Vigor outlasts Dream State
+  by 33 s (`VigorCarries`, `VIGOR_CARRY_MS`), then `dream` as before, `hold` only once carrying; in
+  the last 3.5 s `descent`: instants until the landing point, then any heal ending before Dream
+  State does (review: 199 of 772 heroic descents on `852104884` began standing still at a median
+  23 yd up, where a cast would hold the bot aloft past Dream State into a fall).
+- `ResolveTarget`: own-half suppressers within 80 yd for every damage dealer (decision 158).
+- Reader: `--lapses`; `--suppressers` meets and `picks` count ranged; `vd.lowheal` `fly` and
+  `descent` documented. Tests for each.
+
+**Next window should show:** 25H stacks kept 0 lapses in most pulls, few `--lapses` rows with a last
+cloud under 13 s; stacks per dream 6 in most 25H pulls; `vd.lowheal fly` early in heroic dreams,
+`dream` after a late cloud, `descent` in the last 3.5 s; dreamers alive at least 22 of 30 and
+Twisted Nightmares deaths near 20; suppressers on her passing in most 25H pulls, met by ranged 50-80
+yd out and sooner than 12-13 s; no rise in ranged deaths away from her; 25N clean 8+ in each design.
+
+**Shared code:** none.

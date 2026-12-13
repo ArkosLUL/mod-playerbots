@@ -1108,20 +1108,41 @@ class Nightmares(unittest.TestCase):
     def test_deaths_read_dream_state_stacks_and_healing_by_source(self):
         rows = vd.nightmare_deaths(load(nightmare_pull()))
         self.assertEqual([(row["when"], row["bot"], row["duty"], row["inside"], row["since"], row["stacks"],
-                           row["took"], dict(row["healed"])) for row in rows], [
-            (70000, MEND, "portal", True, 8500, 20, 20000, {"self": 8000, "other": 5000}),
-            (131000, LUMEN, "portal", False, 3500, 25, 18000, {"self": 6000}),
+                           row["took"], dict(row["healed"]), row["cause"]) for row in rows], [
+            (70000, MEND, "portal", True, 8500, 20, 20000, {"self": 8000, "other": 5000}, "dream"),
+            (131000, LUMEN, "portal", False, 3500, 25, 18000, {"self": 6000}, "exit"),
         ])
+
+    def test_causes_rank_other_damage_then_the_dream_the_exit_and_the_kite(self):
+        ticks = [nightmare(when, MEND, 3000) for when in (66000, 67000, 68000, 69000, 70000)]
+        mauled = ticks + [{"t": 69500, "e": "dmg", "s": ZOMBIE, "d": MEND, "a": 10000, "ab": 0}]
+        self.assertEqual(vd.nightmare_cause(mauled, 70000, True, 8500, 0), "hit")
+        self.assertEqual(vd.nightmare_cause(ticks, 70000, True, 8500, 0), "dream")
+        self.assertEqual(vd.nightmare_cause(ticks, 70000, False, 5000, 9000), "exit")
+        self.assertEqual(vd.nightmare_cause(ticks, 70000, False, 5001, 3000), "kite")
+        self.assertEqual(vd.nightmare_cause(ticks, 70000, False, None, 2999), "out")
+
+    def test_a_kite_leg_in_the_last_10_s_names_the_kite(self):
+        records = nightmare_pull()
+        records[-1:-1] = [dream(125000, LUMEN, 1), note(124000, LUMEN, "vd.kite", "ring cw"),
+                          note(129500, LUMEN, "vd.kite", "none")]
+        records = [rec for rec in records if not (rec.get("e") == "aura" and rec.get("sp") == 70766 and
+                                                  rec.get("d") == LUMEN and rec["t"] == 127500)]
+        rows = vd.nightmare_deaths(load(records))
+        self.assertEqual([(row["since"], row["cause"]) for row in rows if row["bot"] == LUMEN], [(6000, "kite")])
 
     def test_section(self):
         self.assertEqual(printed(vd.show_nightmares, load(nightmare_pull())), (
             "NIGHTMARES\n"
             "  2 death(s) to Twisted Nightmares, 1 in Dream State; in their last 10 s a median 20.0k from it "
-            "against 13.0k effective healing\n"
+            "against 13.0k effective healing; cause dream 1, exit 1\n"
             "\n"
-            "         when  bot             duty      dream           stacks   took    self  portal    raid   other\n"
-            "     1:10.000  Mend            portal    in 8.5s             20  20.0k    8.0k       0       0    5.0k\n"
-            "     2:11.000  Lumen           portal    out 3.5s            25  18.0k    6.0k       0       0       0\n"))
+            "         when  bot             duty      dream           cause  stacks   took    self  portal    raid"
+            "   other\n"
+            "     1:10.000  Mend            portal    in 8.5s         dream      20  20.0k    8.0k       0       0"
+            "    5.0k\n"
+            "     2:11.000  Lumen           portal    out 3.5s        exit       25  18.0k    6.0k       0       0"
+            "       0\n"))
 
     def test_none_on_normal(self):
         self.assertEqual(printed(vd.show_nightmares, load(pull())), "NIGHTMARES\n  no death to Twisted Nightmares\n")
@@ -1134,6 +1155,34 @@ class Nightmares(unittest.TestCase):
         lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(load(records))}
         self.assertEqual(lines["dreamers alive"], (
             "FAIL", "1 bot death(s) to Twisted Nightmares up to the first tank death at 1:40.000 (2 in the pull)"))
+
+
+class Stacks(unittest.TestCase):
+    def test_bands_split_live_portal_time_damage_healing_deaths_and_casts(self):
+        rows = vd.stack_bands(load(nightmare_pull()))
+        self.assertEqual({key: dict(row) for key, row in rows.items()}, {
+            ("0", False): {"ms": 78500, "her": 2, "others": 1},
+            ("0", True): {"ms": 500},
+            ("20-29", False): {"ms": 3750, "took": 18000, "healed": 6000, "deaths": 1},
+            ("20-29", True): {"ms": 28250, "took": 20000, "healed": 13000, "deaths": 1},
+        })
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_stacks, load(nightmare_pull())), (
+            "STACKS\n"
+            "  portal-duty bots by their stacks, in and out of Dream State: live seconds there, Twisted Nightmares "
+            "damage and effective healing taken a second, deaths to it per 1000 s, and outside, the share of their "
+            "casts aimed at her\n"
+            "\n"
+            "    stacks  where  seconds  took/s  healed/s  deaths  per 1000 s  casts on her\n"
+            "    0       in           0       0         0       0         0.0  -\n"
+            "    0       out         78       0         0       0         0.0  67% of 3\n"
+            "    20-29   in          28     708       460       1        35.4  -\n"
+            "    20-29   out          4    4800      1600       1       266.7  -\n"))
+
+    def test_none_without_a_split(self):
+        records = [rec for rec in pull() if rec.get("k") != "vd.healer"]
+        self.assertEqual(printed(vd.show_stacks, load(records)), "STACKS\n  no portal-duty bot noted\n")
 
 
 class Banner(unittest.TestCase):

@@ -5,7 +5,8 @@
     valithria_dreamwalker.py <file> --health   her health: start, when she first reached each tenth, peak, last
     valithria_dreamwalker.py <file> --chase    each zombie: time at a player's run speed, snares, kills
     valithria_dreamwalker.py <file> --tanks    each tank's death: its yards from her and the raid healer, the healing it took
-    valithria_dreamwalker.py <file> --nightmares  each Twisted Nightmares death: in or out of Dream State, stacks, healing by source
+    valithria_dreamwalker.py <file> --nightmares  each Twisted Nightmares death: in or out of Dream State, cause, stacks, healing
+    valithria_dreamwalker.py <file> --stacks   portal healers by their stacks: Twisted Nightmares against healing, casts on her
     valithria_dreamwalker.py <file> --waves    each portal wave, its claims and who went through
     valithria_dreamwalker.py <file> --dream    each Dream State window, the flight rules and the shared cloud
     valithria_dreamwalker.py <file> --vigor    each Dream State window: stacks in and out, clouds reaching the bot, flight rules
@@ -56,7 +57,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
   nearest snapshot within 1 s.
 - **Twisted Nightmares 71940 is heroic's DoT**, 200 nature a stack a second, its stacks those of 71941, so
-  `--nightmares` takes a death as its when the last damaging hit before it was 71940. `vd.lowheal` is a bot
+  `--nightmares` takes a death as its when the last damaging hit before it was 71940, and names a cause:
+  `hit` (other damage 40% or more of its last 5 s), `dream`, `exit` (within 5 s of leaving it), `kite` (3 s
+  or more of its last 10 s on a `vd.kite` leg), `out`. `--stacks` bands portal-duty bots' live time by
+  their stacks, sampled every 250 ms. `vd.lowheal` is a bot
   healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `fly` and the
   player it heals with instants only while its stacks still need a later cloud, `descent` and the player
   it heals in the last 3.5 s without stopping the descent, `hold` while its own heal on a low dreamer is
@@ -211,6 +215,14 @@ HOLY_LIGHT = {635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292, 27135, 27136
 TWISTED_NIGHTMARES = 71940
 NIGHTMARE_WINDOW_MS = 10000
 DEATH_LEAD_MS = 50
+CAUSE_WINDOW_MS = 5000
+CAUSE_HIT_SHARE = 0.4
+CAUSE_EXIT_MS = 5000
+CAUSE_KITE_MS = 3000
+NIGHTMARE_CAUSES = ("hit", "dream", "exit", "kite", "out")
+STACK_BANDS = ((0, "0"), (1, "1-19"), (20, "20-29"), (30, "30-39"), (40, "40+"))
+STACK_STEP_MS = 250
+PORTAL_DUTY = "2"
 
 
 def mine(trace: Trace) -> bool:
@@ -990,16 +1002,33 @@ def show_tanks(trace: Trace) -> None:
               f"{thousands(row['healed']['other']):>6}")
 
 
+def nightmare_cause(before: list[dict], when: int, inside: bool, since: int | None, kited: int) -> str:
+    """`hit` when other damage made 40% or more of its last 5 s, else `dream` inside Dream State, `exit`
+    within 5 s of leaving it, `kite` with 3 s or more of its last 10 s on a kite leg, else `out`."""
+    recent = [rec for rec in before if rec["t"] >= when - CAUSE_WINDOW_MS]
+    nightmare = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in recent if rec.get("sp") == TWISTED_NIGHTMARES)
+    other = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in recent if rec.get("sp") != TWISTED_NIGHTMARES)
+    if other and other >= CAUSE_HIT_SHARE * (nightmare + other):
+        return "hit"
+    if inside:
+        return "dream"
+    if since is not None and since <= CAUSE_EXIT_MS:
+        return "exit"
+    return "kite" if kited >= CAUSE_KITE_MS else "out"
+
+
 def nightmare_deaths(trace: Trace) -> list[dict]:
     """Each death whose last damaging hit was Twisted Nightmares: the player's duty, whether it died in Dream
     State and how long after entering or leaving it, its stacks, the Twisted Nightmares damage it took in its
-    last 10 s and the effective healing it got then by source (`self`, the healer's duty, `other`)."""
+    last 10 s and the effective healing it got then by source (`self`, the healer's duty, `other`), and its
+    `cause` (`nightmare_cause`)."""
     end = icc.pull_end(trace)
     hits: dict[int, list[dict]] = collections.defaultdict(list)
     for rec in trace.of("dmg"):
         if rec.get("a") or rec.get("ok"):
             hits[rec.get("d")].append(rec)
     duties = holder_spans(trace, "vd.healer", end)
+    kites = holder_spans(trace, "vd.kite", end)
     windows = dream_windows(trace)
     history = stack_history(trace)
     rows = []
@@ -1022,8 +1051,11 @@ def nightmare_deaths(trace: Trace) -> list[dict]:
                 duty = HEALER_DUTIES.get(duty_at(duties.get(source, []), rec["t"]))
                 key = "self" if source == bot else duty if duty in ("raid", "portal") else "other"
                 healed[key] += rec.get("a", 0) - rec.get("oh", 0)
+        kited = sum(max(0, min(stop, when) - max(start, when - NIGHTMARE_WINDOW_MS))
+                    for value, start, stop in kites.get(bot, []) if value != "none")
         rows.append({"when": when, "bot": bot, "duty": HEALER_DUTIES.get(duty_at(duties.get(bot, []), when)),
-                     "inside": inside, "since": since, "stacks": stacks, "took": took, "healed": healed})
+                     "inside": inside, "since": since, "stacks": stacks, "took": took, "healed": healed,
+                     "cause": nightmare_cause(before, when, inside, since, kited)})
     return rows
 
 
@@ -1036,10 +1068,12 @@ def show_nightmares(trace: Trace) -> None:
         return
     took = median([row["took"] for row in rows])
     healed = median([sum(row["healed"].values()) for row in rows])
+    causes = collections.Counter(row["cause"] for row in rows)
     print(f"  {len(rows)} death(s) to Twisted Nightmares, {sum(row['inside'] for row in rows)} in Dream State; in "
           f"their last {NIGHTMARE_WINDOW_MS // 1000} s a median {took / 1000:.1f}k from it against "
-          f"{healed / 1000:.1f}k effective healing\n")
-    print(f"    {'when':>9}  {'bot':<14}  {'duty':<8}  {'dream':<14}  stacks   took    self  portal    raid   other")
+          f"{healed / 1000:.1f}k effective healing; cause {counted(causes, NIGHTMARE_CAUSES)}\n")
+    print(f"    {'when':>9}  {'bot':<14}  {'duty':<8}  {'dream':<14}  cause  stacks   took    self  portal    raid"
+          "   other")
 
     def thousands(value: int) -> str:
         return f"{value / 1000:.1f}k" if value else "0"
@@ -1049,7 +1083,85 @@ def show_nightmares(trace: Trace) -> None:
                  f"{'in' if row['inside'] else 'out'} {row['since'] / 1000:.1f}s")
         cells = "  ".join(f"{thousands(row['healed'][key]):>6}" for key in ("self", "portal", "raid", "other"))
         print(f"    {clock(row['when']):>9}  {trace.name(row['bot']):<14}  {row['duty'] or '-':<8}  {where:<14}  "
-              f"{row['stacks']:>6}  {thousands(row['took']):>5}  {cells}")
+              f"{row['cause']:<5}  {row['stacks']:>6}  {thousands(row['took']):>5}  {cells}")
+
+
+def stack_band(stacks: int) -> str:
+    return next(name for floor, name in reversed(STACK_BANDS) if stacks >= floor)
+
+
+def stack_bands(trace: Trace) -> dict[tuple[str, bool], dict]:
+    """Per (stack band, in Dream State): portal-duty bots' live `ms` there, sampled every 250 ms, the Twisted
+    Nightmares damage (`took`) and effective healing (`healed`) they took, their deaths to it (`deaths`), and
+    outside it their casts aimed at her (`her`) or anyone else (`others`), each by the bot's stacks then."""
+    end = icc.pull_end(trace)
+    her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
+    duties = holder_spans(trace, "vd.healer", end)
+    portal = {guid for guid, spans in duties.items() if any(value == PORTAL_DUTY for value, _, _ in spans)}
+    history = stack_history(trace)
+    marks = {guid: [at for at, _ in rows] for guid, rows in history.items()}
+    spans = collections.defaultdict(list)
+    for window in dream_windows(trace):
+        spans[window["bot"]].append((window["start"], window["stop"]))
+    dead = first_deaths(trace)
+    rows: dict[tuple[str, bool], dict] = collections.defaultdict(collections.Counter)
+
+    def stacks_at(guid: int, when: int) -> int:
+        index = bisect.bisect_right(marks.get(guid, []), when) - 1
+        return history[guid][index][1] if index >= 0 else 0
+
+    def on_duty(guid: int, when: int) -> bool:
+        return guid in portal and 0 <= when <= min(end, dead.get(guid, end)) and \
+            duty_at(duties.get(guid, []), when) == PORTAL_DUTY
+
+    def key(guid: int, when: int) -> tuple[str, bool]:
+        inside = any(start <= when <= stop for start, stop in spans.get(guid, []))
+        return stack_band(stacks_at(guid, when)), inside
+
+    for guid in portal:
+        for when in range(0, max(min(end, dead.get(guid, end)), 0), STACK_STEP_MS):
+            if on_duty(guid, when):
+                rows[key(guid, when)]["ms"] += STACK_STEP_MS
+    for rec in trace.of("dmg"):
+        if rec.get("sp") == TWISTED_NIGHTMARES and on_duty(rec.get("d"), rec["t"]):
+            rows[key(rec["d"], rec["t"] - 1)]["took"] += rec.get("a", 0) + rec.get("ab", 0)
+    for rec in trace.of("heal"):
+        if on_duty(rec.get("d"), rec["t"]):
+            rows[key(rec["d"], rec["t"])]["healed"] += rec.get("a", 0) - rec.get("oh", 0)
+    for rec in trace.of("cast"):
+        if not rec.get("tr") and rec.get("tgt") and on_duty(rec.get("s"), rec["t"]):
+            band, inside = key(rec["s"], rec["t"])
+            if not inside:
+                rows[(band, inside)]["her" if rec["tgt"] == her else "others"] += 1
+    for row in nightmare_deaths(trace):
+        if row["bot"] in portal:
+            rows[(stack_band(row["stacks"]), row["inside"])]["deaths"] += 1
+    return dict(rows)
+
+
+def show_stacks(trace: Trace) -> None:
+    if refuse(trace, "STACKS"):
+        return
+    rows = stack_bands(trace)
+    if not any(row["ms"] for row in rows.values()):
+        print("  no portal-duty bot noted")
+        return
+    print("  portal-duty bots by their stacks, in and out of Dream State: live seconds there, Twisted Nightmares "
+          "damage and effective healing taken a second, deaths to it per 1000 s, and outside, the share of their "
+          "casts aimed at her\n")
+    print(f"    {'stacks':<6}  {'where':<5}  {'seconds':>7}  {'took/s':>6}  {'healed/s':>8}  {'deaths':>6}  "
+          f"{'per 1000 s':>10}  casts on her")
+    for _, band in STACK_BANDS:
+        for inside in (True, False):
+            row = rows.get((band, inside))
+            if not row or not row["ms"]:
+                continue
+            seconds = row["ms"] / 1000
+            casts = row["her"] + row["others"]
+            aimed = "-" if inside or not casts else f"{row['her'] / casts:.0%} of {casts}"
+            print(f"    {band:<6}  {'in' if inside else 'out':<5}  {seconds:>7.0f}  {row['took'] / seconds:>6.0f}  "
+                  f"{row['healed'] / seconds:>8.0f}  {row['deaths']:>6}  {1000 * row['deaths'] / seconds:>10.1f}  "
+                  f"{aimed}")
 
 
 def spray_hits(trace: Trace) -> dict:
@@ -1836,8 +1948,10 @@ SECTIONS = (
     ("health", "her health: start, when she first reached each tenth, peak, last", show_health),
     ("chase", "each zombie: time at a player's run speed, snares, kills", show_chase),
     ("tanks", "each tank's death: its yards from her and the raid healer, the healing it took", show_tanks),
-    ("nightmares", "each Twisted Nightmares death: in or out of Dream State, stacks, the damage against the "
-     "healing it got by source", show_nightmares),
+    ("nightmares", "each Twisted Nightmares death: in or out of Dream State, its cause, stacks, the damage "
+     "against the healing it got by source", show_nightmares),
+    ("stacks", "portal healers by their stacks: Twisted Nightmares taken against healing, deaths, casts on her",
+     show_stacks),
     ("waves", "each portal wave, its claims and who went through", show_waves),
     ("dream", "each Dream State window, the flight rules and the shared cloud", show_dream),
     ("vigor", "each Dream State window: stacks in and out, clouds reaching the bot, time per flight rule",
