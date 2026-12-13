@@ -313,12 +313,20 @@ class Chases(unittest.TestCase):
         self.assertEqual([(row["first"], row["iceblock"]) for row in rows], [(False, False), (True, True)])
         self.assertIn("1 died, healed first, ice block\n", printed(pp.show_chases, load(records)))
 
+    def test_heal_reach_is_the_share_of_snapshots_with_healers_near(self):
+        records = chased() + [snap(75000, (SHIV, 4356.0, 3230.0), (MEND, 4356.0, 3200.0)),
+                              snap(80000, (SHIV, 4356.0, 3230.0), (MEND, 4356.0, 3180.0))]
+        self.assertEqual([row["heal"] for row in pp.chase_rows(load(records))], [0.5, None])
+        shown = printed(pp.show_chases, load(records))
+        self.assertIn("ran out after 20.0 s, 50% in reach\n", shown)
+        self.assertIn("  slowed chases with 2 healers in reach: median 50% of 1\n", shown)
+
     def test_section(self):
         self.assertEqual(printed(pp.show_chases, load(with_energy(chased(), 149000, 48.0))), (
             "CHASES\n"
             "  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
             "  to the end, the abomination's energy as it landed, how it ended; whether a healer put the kiter\n"
-            "  first and the kiter took Ice Block\n"
+            "  first, the share of it with 2 healers in heal reach and whether the kiter took Ice Block\n"
             "\n"
             "     1:10.000  Shiv                  -  spit -10.0 s  abom   -  ran out after 20.0 s\n"
             "     2:30.000  Arkos human     24.0 yd  unslowed      abom  48  "

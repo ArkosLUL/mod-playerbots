@@ -28,7 +28,9 @@ What the generic views miss here:
 - **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `none` otherwise. Melee stay on
   the ooze and never note one. **`pp.stay` is per bot, the ooze whose victim it last stood on or was**,
   held where it stands until that ooze dies; `0` is a release.
-- **`pp.kite` is per bloated bot**, the branch of each leg: `away` (straight from the cloud), `wall`
+- **`pp.kite` is per bloated bot**, the branch of each leg. A slowed cloud, or one with a spit in flight,
+  gets `hold` (standing, free to cast, while the gap stays over 16 yd past the cast) or `reach` (the leg
+  keeping that gap that ends nearest the second-nearest healer); else `away` (straight from the cloud), `wall`
   (clamped to the kite disk's edge), `puddle` (on through a puddle or a bomb's gas to clear ground), `wade`
   (ending in one), `back` (turning back, every leg on clear), `cross` (through a hazard), `none`, `locked`
   (the walk was refused). `--chases` counts a chase's accepted kite walks heading against the one before:
@@ -153,7 +155,8 @@ TICK_MS = 2000
 BURST_MS = 300
 BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
-KITE_BRANCHES = ("away", "wall", "puddle", "wade", "back", "cross", "none", "locked")
+KITE_BRANCHES = ("hold", "reach", "away", "wall", "puddle", "wade", "back", "cross", "none", "locked")
+KITER_HEALERS = 2
 KITE_WALK = "icc putricide kite"
 TURNED_MANY = 5
 SWAP_KINDS = ("take", "share", "back", "pickup")
@@ -593,9 +596,26 @@ def kite_turns(walks: list[dict], rows, kiter: int, start: int, stop: int) -> in
     return turns
 
 
+def heal_reach(stamps: list[dict], healers: list[int], kiter: int, start: int, stop: int) -> float | None:
+    near = total = 0
+    for rec in stamps[bisect.bisect_left(stamps, start, key=lambda stamp: stamp["t"]):]:
+        if rec["t"] > stop:
+            break
+        seen = {row[0]: row for row in rec.get("u", []) if len(row) > HEALTH}
+        me = seen.get(kiter)
+        alive = [seen[guid] for guid in healers if guid != kiter and guid in seen and seen[guid][HEALTH] > 0]
+        if me is None or me[HEALTH] <= 0 or not alive:
+            continue
+        total += 1
+        near += sum(math.dist(row[1:3], me[1:3]) <= HEAL_DISTANCE for row in alive) >= min(KITER_HEALERS, len(alive))
+    return near / total if total else None
+
+
 def chase_rows(trace: Trace) -> list[dict]:
     rows = rows_before(trace)
     spits = spit_rows(trace)
+    stamps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
+    healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
     catches = [burst for burst in burst_rows(trace) if burst["spell"] in EXPUNGED_GAS]
     walks = [rec for rec in trace.of("move") if rec.get("by") == KITE_WALK and rec.get("ok")]
     firsts = [(rec["g"], rec["t"], str(rec.get("txt", ""))) for rec in notes(trace, "pp.healfirst")]
@@ -614,7 +634,7 @@ def chase_rows(trace: Trace) -> list[dict]:
                                if target == cloud and start - SLOW_MS < when <= stop), None),
                  "energy": next((row[13] for guid, row in seen.items() if trace.entries.get(guid) in ABOMINATIONS
                                  and len(row) > 13 and row[12] == ENERGY), None),
-                 "reach": None, "killed": 0}
+                 "heal": heal_reach(stamps, healers, kiter, start, stop), "reach": None, "killed": 0}
         caught = next((burst for burst in catches
                        if burst["source"] == cloud and abs(burst["when"] - stop) <= BURST_MS), None)
         if caught:
@@ -654,13 +674,14 @@ def show_chases(trace: Trace) -> None:
         return
     print("  each Gaseous Bloat: the gap to its cloud as it landed, the first spit on that cloud from 20 s before\n"
           "  to the end, the abomination's energy as it landed, how it ended; whether a healer put the kiter\n"
-          "  first and the kiter took Ice Block\n")
+          f"  first, the share of it with {KITER_HEALERS} healers in heal reach and whether the kiter took Ice Block\n")
     for chase in chases:
         label = trace.name(chase["kiter"]) + (" human" if chase["kiter"] in trace.humans else "")
         gap = f"{chase['gap']:.1f} yd" if chase["gap"] is not None else "-"
         spit = f"spit {chase['spit'] / 1000:+.1f} s" if chase["spit"] is not None else "unslowed"
         energy = f"{chase['energy']:.0f}" if chase["energy"] is not None else "-"
         marks = ", healed first" if chase["first"] else ""
+        marks += f", {chase['heal']:.0%} in reach" if chase["heal"] is not None else ""
         marks += ", ice block" if chase["iceblock"] else ""
         marks += f", turned back {chase['turns']}" if chase["turns"] else ""
         print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  "
@@ -670,6 +691,13 @@ def show_chases(trace: Trace) -> None:
     reaches = [chase["reach"] for chase in chases if chase["reach"] is not None]
     reach = f"; gap at the catch median {statistics.median(reaches):.1f} yd" if reaches else ""
     print(f"\n  caught: {sum(unslowed)} of {len(unslowed)} unslowed, {sum(slowed)} of {len(slowed)} slowed{reach}")
+    healed = [chase["heal"] for chase in chases if chase["spit"] is not None and chase["heal"] is not None]
+    if healed:
+        died = [chase["heal"] for chase in chases
+                if chase["spit"] is not None and chase["heal"] is not None and chase["end"] == "died"]
+        lost = f", {statistics.median(died):.0%} in the {len(died)} the kiter died in" if died else ""
+        print(f"  slowed chases with {KITER_HEALERS} healers in reach: median {statistics.median(healed):.0%} of "
+              f"{len(healed)}{lost}")
     boxed = [chase["end"] == "caught" for chase in chases if chase["turns"] >= TURNED_MANY]
     if boxed:
         print(f"  turned back {TURNED_MANY}+ times: {len(boxed)}, caught {sum(boxed)}")

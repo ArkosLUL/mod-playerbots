@@ -45,22 +45,15 @@ namespace
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float KITE_REPLAN = 3.0f;
+constexpr float KITE_HOLD_YD = 0.5f;
 constexpr float FOLLOW_REAIM = 1.0f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
-constexpr float MISSILE_MIN_DIST = 5.0f;
-constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
 
 uint32 SpitRecoveryMs(Unit* abo, Unit* target, uint32 spitId)
 {
-    SpellInfo const* spit = sSpellMgr->GetSpellInfo(spitId);
-    if (!spit || spit->Speed <= 0.0f || !target)
-        return VEHICLE_SPELL_RECOVERY_MS;
-
-    float const dist = std::max(MISSILE_MIN_DIST, abo->GetExactDist(target));
-    uint32 const flight = static_cast<uint32>(dist / spit->Speed * IN_MILLISECONDS) + SPIT_LANDING_SLACK_MS;
-    return std::max(VEHICLE_SPELL_RECOVERY_MS, flight);
+    return std::max(VEHICLE_SPELL_RECOVERY_MS, PpSpitFlightMs(abo, target, sSpellMgr->GetSpellInfo(spitId)));
 }
 
 MovementPriority Below(MovementPriority priority)
@@ -247,6 +240,16 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
     if (!GetPpKiteLeg(botAI, spot, branch))
     {
         NoteDerived(bot, "pp.kite", "none");
+        return false;
+    }
+
+    if (spot.GetExactDist2d(bot) < KITE_HOLD_YD)
+    {
+        if (WalkInFlight())
+            bot->StopMoving();
+
+        DropWalk();
+        NoteDerived(bot, "pp.kite", branch);
         return false;
     }
 
