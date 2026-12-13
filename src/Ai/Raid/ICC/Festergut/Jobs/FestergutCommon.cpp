@@ -54,6 +54,11 @@ bool ClearOf(Position const& spot, std::vector<Position> const& impacts, float r
                         [&spot, radius](Position const& impact) { return impact.GetExactDist2d(spot) < radius; });
 }
 
+bool InFgReach(Creature* boss, Player* bot, Position const& spot)
+{
+    return boss->GetExactDist2d(spot) < boss->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + FG_OPENING_MARGIN;
+}
+
 uint32 BloatId(Creature* boss) { return sSpellMgr->GetSpellIdForDifficulty(SPELL_FG_GASTRIC_BLOAT, boss); }
 
 uint32 BlightStacks(Creature* boss)

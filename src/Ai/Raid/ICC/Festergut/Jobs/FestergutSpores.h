@@ -13,7 +13,7 @@
 
 namespace IccFestergut
 {
-int32 SporeLeftMs(std::vector<Player*> const& members);
+int32 SporeLeftMs(std::vector<Player*> const& members, bool last = false);
 void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& members);
 void UpdateShifts(FgState& state, Player* bot, Creature* boss, std::vector<Position> const& impacts);
 }

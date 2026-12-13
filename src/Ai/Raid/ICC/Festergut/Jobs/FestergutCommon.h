@@ -94,6 +94,9 @@ constexpr float FG_GOO_RADIUS = 5.0f;
 constexpr float FG_GOO_RUN = FG_GOO_RADIUS + 1.5f;
 constexpr float FG_GOO_CLEARANCE = FG_GOO_RUN + 1.0f;
 constexpr uint32 FG_GOO_HAZARD_MS = 8500;
+inline Position const ICC_FG_GOO_SOURCE(4324.8f, 3166.0f, 389.4f);
+constexpr float FG_GOO_SPEED = 12.0f;
+constexpr int32 FG_GOO_BURST_LEAD_MS = 2500;
 
 constexpr uint32 FG_SWAP_STACKS = 9;
 constexpr uint32 FG_TAUNTER_MAX_STACKS = FG_SWAP_STACKS - 2;
@@ -135,6 +138,7 @@ uint32 Stacks(Unit* unit, uint32 spellId);
 using IcecrownHelpers::MembersOnMap;
 Creature* BossInCombat(Player* bot);
 bool ClearOf(Position const& spot, std::vector<Position> const& impacts, float radius);
+bool InFgReach(Creature* boss, Player* bot, Position const& spot);
 uint32 BloatId(Creature* boss);
 uint32 BlightStacks(Creature* boss);
 Creature* GetFgBoss(PlayerbotAI* botAI);

@@ -34,11 +34,14 @@ namespace
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 
-bool ChannelsRitual(Player* bot)
+bool WalkBreaksChannel(Player* bot)
 {
     Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
-    uint32 const spellId = channel ? channel->GetSpellInfo()->Id : 0;
-    return spellId == SPELL_RITUAL_OF_SOULS_R1 || spellId == SPELL_RITUAL_OF_SOULS_R2;
+    if (!channel)
+        return false;
+
+    SpellInfo const* spell = channel->GetSpellInfo();
+    return spell->Id == SPELL_RITUAL_OF_SOULS_R1 || spell->Id == SPELL_RITUAL_OF_SOULS_R2 || !spell->IsPositive();
 }
 }
 
@@ -54,7 +57,7 @@ bool IccFestergutWalkAction::WalkTo(Position const& spot, MovementPriority prior
 {
     if (bot->IsMovementPreventedByCasting())
     {
-        if (!ChannelsRitual(bot))
+        if (!WalkBreaksChannel(bot))
             return false;
 
         bot->InterruptSpell(CURRENT_CHANNELED_SPELL);

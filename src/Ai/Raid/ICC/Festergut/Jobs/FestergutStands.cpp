@@ -158,10 +158,13 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
         return true;
     }
 
-    if (id < 1 || id > FG_SLOT_COUNT || boss->GetExactDist2d(ICC_FG_BOSS_SPOT) > SLOT_DRIFT)
+    if (id < 1 || id > FG_SLOT_COUNT)
         return false;
 
     spot = ICC_FG_SLOTS[id - 1];
+    if (boss->GetExactDist2d(ICC_FG_BOSS_SPOT) > SLOT_DRIFT && (state.petsFree.Get() || InFgReach(boss, bot, spot)))
+        return false;
+
     kind = "slot";
     return true;
 }

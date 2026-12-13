@@ -170,14 +170,15 @@ void UpdateShift(Shift& shift, Position const& base, Unit* fixed, std::vector<Po
 uint8 ShiftValue(Shift const& shift) { return shift.on ? (shift.fixedIn ? 1 : 2) : 0; }
 }
 
-int32 SporeLeftMs(std::vector<Player*> const& members)
+int32 SporeLeftMs(std::vector<Player*> const& members, bool last)
 {
     int32 left = -1;
     for (Player* member : members)
     {
         Aura const* spore = member->IsAlive() ? member->GetAura(SPELL_GAS_SPORE) : nullptr;
         if (spore)
-            left = left < 0 ? spore->GetDuration() : std::min(left, spore->GetDuration());
+            left = left < 0 ? spore->GetDuration()
+                            : (last ? std::max(left, spore->GetDuration()) : std::min(left, spore->GetDuration()));
     }
 
     return left;
@@ -208,10 +209,6 @@ void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& memb
 
     if (OnlyCarriersLeft(state.wave, wave) && SporesRunningOut(carriers))
     {
-        for (auto gone = state.wave.begin(); gone + 1 != state.wave.end(); ++gone)
-            if (std::find(wave.begin(), wave.end() - 1, *gone) == wave.end() - 1)
-                state.carrier.erase(*gone);
-
         state.wave = wave;
         return;
     }

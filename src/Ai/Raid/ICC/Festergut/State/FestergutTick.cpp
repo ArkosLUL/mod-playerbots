@@ -346,9 +346,11 @@ void TickFgEncounter(PlayerbotAI* botAI)
         state.dealRan = true;
         state.dealMs = now;
         state.split = IsRaid25Man(bot);
-        std::vector<Position> const impacts =
-            IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
         std::vector<Player*> const members = MembersOnMap(bot);
+        int32 const burstLeft = SporeLeftMs(members, true);
+        state.burstDue = burstLeft >= 0;
+        state.burstMs = now + static_cast<uint32>(std::max(burstLeft, 0));
+        std::vector<Position> const impacts = LiveGoo(bot->GetInstanceId(), burstLeft);
         UpdateFlips(state, impacts, SporeLeftMs(members));
         UpdateDeal(state, boss, members);
         UpdateShifts(state, bot, boss, impacts);

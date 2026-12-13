@@ -11,7 +11,12 @@
                                       past its end with its far anchor, and the tank's lowest health then
     festergut.py <file> --bursts      the 8 s after each spore burst: his stacks, the tank he was on at its
                                       lowest, the healing it got of all, healers walking, tank deaths
-    festergut.py <file> --goo         heroic Malleable Goo: impacts, each bot's dodges, the leg flips
+    festergut.py <file> --goo         heroic Malleable Goo: impacts and when each lands against its window's
+                                      burst, each bot's dodges, the leg flips
+    festergut.py <file> --pins        stand walks begun 1.5 s or more after their stand, with the bot's last
+                                      other action before (a channel holding it there)
+    festergut.py <file> --opening     the bot healers until the pets go loose: nearest yards to him, spells
+                                      begun inside his reach, his melee on them, his non-tank targets
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
     festergut.py <file> --drags       each drag: the holder, his yards off his spot before and after, how far
@@ -60,7 +65,15 @@ What the generic views miss here:
   Divine Shield cast is the bubble, cancelled as it lands.
 - **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone,
   `tight` to the nearest clear one, `goo` to one clear of the goo alone when the Vile Gas keepout (12 yd off
-  another victim's spot) left none, `none` when nothing cleared; `out` between dodges.
+  another victim's spot) left none, `none` when nothing cleared; `out` between dodges. A throw's `haz` record
+  is its target spot; `--goo` lands it flying `FG_GOO_SPEED` from `ICC_FG_GOO_SOURCE`. Inside a spore wave
+  the bots ignore one landing past its burst by `FG_GOO_BURST_LEAD_MS` until the burst.
+- **`--pins` reads stand walks off the `move` records** (`by` the stand action) against the `fg.stand` note
+  that sent them, so a bot already standing there never shows; a raid-wide flip or shift or the bot's own
+  `fg.goo` restarts the clock.
+- **`--opening` measures his reach as the core does**: his 8 yd combat reach, the player's 1.5, 4/3, the
+  2.66 yd moving leeway and `FG_OPENING_MARGIN`, inside which a duty bot healer holds its spells until
+  `fg.petsfree`.
 - **The swap is one elected taunt at 9 Gastric Bloat** (row 2198: 72219/72551/72552/72553). `fg.swap` goes
   `1` for the elected tank; the taunt is its `icc festergut bloat swap` act row. `fg.brake` holds a tank
   not holding him past 90% of the holder's threat, until under 80%, and a damage dealer past 100% in his
@@ -116,7 +129,8 @@ What the generic views miss here:
   `cooldown`, `mana`, `los`, `tank`, `dead`, or `ready`, with the spell id if the name resolved to
   another), `idle` otherwise. The Nitro line reads 54861 casts from the engage, each against the
   farthest yards its bot got from where it boosted within 5 s, `FG_NITRO_FROM` less `FG_STAND_UNPARK`
-  at least; a use whose 5 s the pull's end or the bot's death cuts short doesn't count to the length.
+  at least; a use whose 5 s the pull's end, the bot's death or its own goo dodge cuts short or turns
+  doesn't count to the length.
 - **The Inoculated line counts stacks as Pungent Blight lands**, its cast record plus its 3 s: a spore
   wave bursting inside the cast still counts, and a cast the kill cut off never landed. The blight's own
   removal of Inoculated can be recorded a few ms before that, so a removal inside the cast doesn't count.
@@ -137,7 +151,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import NUMBER, at, dist2, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.geometry import NUMBER, anchor, at, dist2, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -257,6 +271,14 @@ SACRIFICE_HOTS = frozenset({"Renew", "Rejuvenation", "Riptide"})
 NITRO = 54861
 NITRO_FROM = radius("FG_NITRO_FROM")
 NITRO_WALK_MS = 5000
+LEEWAY_YD = 2.66
+HOLD_YD = BOSS_REACH + PLAYER_REACH + 4 / 3 + LEEWAY_YD + radius("FG_OPENING_MARGIN")
+PIN_MS = 1500
+STAND_MOVE = "icc festergut stand"
+UNWALKED = frozenset({"none", "tank", "drag"})
+FLIP_KEYS = frozenset({LEG, SPORESPOT, SPORESPOT2, CLOSESHIFT, FARSHIFT, FARSHIFT2})
+GOO_SOURCE = anchor("ICC_FG_GOO_SOURCE")
+GOO_SPEED = radius("FG_GOO_SPEED")
 
 
 def mine(trace: Trace) -> bool:
@@ -598,14 +620,31 @@ def goo_rows(trace: Trace) -> dict[int, collections.Counter]:
     return out
 
 
+def goo_landings(trace: Trace) -> list[tuple[int, int, int | None]]:
+    """`(thrown, lands, burst)` per impact: when it lands flying from the balcony at GOO_SPEED, and the burst
+    of the spore window it was thrown in, None outside one."""
+    windows = spore_windows(trace)
+    out = []
+    for rec in trace.of("haz"):
+        if rec.get("sp") not in GOO_SPELLS:
+            continue
+        flight = math.dist(GOO_SOURCE, (rec.get("x", 0.0), rec.get("y", 0.0), rec.get("z", 0.0))) / GOO_SPEED
+        burst = next((stop for start, stop in windows if start <= rec["t"] <= stop), None)
+        out.append((rec["t"], rec["t"] + round(flight * 1000), burst))
+    return out
+
+
 def show_goo(trace: Trace) -> None:
     if refuse(trace, "GOO"):
         return
     if not heroic(trace):
         print("  normal mode: Putricide throws no goo at Festergut")
         return
-    impacts = [rec for rec in trace.of("haz") if rec.get("sp") in GOO_SPELLS]
+    impacts = goo_landings(trace)
     print(f"  {len(impacts)} impact(s); the bots dodge 6.5 yd round each, to a spot 7.5 yd out")
+    for thrown, lands, burst in impacts:
+        lead = f", {(lands - burst) / 1000:+.1f} s on its window's burst" if burst is not None else ""
+        print(f"    thrown {clock(thrown)}, lands {clock(lands)}{lead}")
     legs = [value for value, _, _ in latch_spans(trace, LEG, icc.pull_end(trace))]
     if len(legs) > 1:
         print(f"  melee leg {' -> '.join(legs)}")
@@ -616,6 +655,53 @@ def show_goo(trace: Trace) -> None:
     print(f"\n    {'bot':<14}  branches")
     for guid, branches in sorted(rows.items(), key=lambda item: (-sum(item[1].values()), trace.name(item[0]))):
         print(f"    {trace.name(guid):<14}  " + ", ".join(f"{value} {n}" for value, n in branches.most_common()))
+
+
+def pin_rows(trace: Trace) -> list[dict]:
+    """Per stand walk that began PIN_MS or more after its reason: the bot (`guid`), its `stand`, the reason's
+    time `set` (the stand's note, restarted by a raid-wide flip or shift and by the bot's own `fg.goo`), how
+    `late` the walk began, and the bot's `last` action other than this encounter's before it."""
+    end = icc.pull_end(trace)
+    pending: dict[int, list] = {}
+    last: dict[int, str] = {}
+    out = []
+    for rec in trace.records:
+        when = rec.get("t")
+        if when is None or when < 0 or when > end:
+            continue
+        guid, kind, key = rec.get("g"), rec.get("e"), rec.get("k")
+        if kind == "act" and rec.get("vd") == "OK" and not str(rec.get("a", "")).startswith("icc festergut"):
+            last[guid] = rec.get("a")
+        elif kind == "note" and key == STAND:
+            if rec.get("txt") in UNWALKED:
+                pending.pop(guid, None)
+            else:
+                pending[guid] = [when, rec.get("txt")]
+        elif kind == "note" and key in FLIP_KEYS:
+            for row in pending.values():
+                row[0] = when
+        elif kind == "note" and key == GOO and guid in pending:
+            pending[guid][0] = when
+        elif kind == "move" and rec.get("by") == STAND_MOVE and guid in pending:
+            since, stand = pending.pop(guid)
+            if when - since >= PIN_MS:
+                out.append({"set": since, "guid": guid, "stand": stand, "late": when - since, "last": last.get(guid)})
+    return out
+
+
+def show_pins(trace: Trace) -> None:
+    if refuse(trace, "PINS"):
+        return
+    rows = pin_rows(trace)
+    if not rows:
+        print(f"  every stand walk began within {PIN_MS / 1000:.1f} s of its stand")
+        return
+    print(f"  {len(rows)} stand walk(s) began {PIN_MS / 1000:.1f} s or more after the stand was set (a flip, a "
+          f"shift or the bot's own goo dodge restarts the clock), with the bot's last other action before it\n")
+    print(f"    {'set':>9}  {'bot':<14}  {'stand':<5}  {'late':>5}  after")
+    for row in rows:
+        print(f"    {clock(row['set']):>9}  {trace.name(row['guid']):<14}  {row['stand']:<5}  "
+              f"{row['late'] / 1000:4.1f}s  {row['last'] or '-'}")
 
 
 def target_time(trace: Trace) -> dict[str, tuple[int, int]]:
@@ -1386,6 +1472,13 @@ def guide_vile_gas(trace: Trace) -> tuple[str, str]:
     return ("pass" if worst <= 1 else "FAIL"), f"{len(rows)} cast(s), {shared} hit more than one, most {worst}"
 
 
+def opening_marks(trace: Trace, runs) -> tuple[int | None, int | None, int | None]:
+    """`(taken, freed, cut)`: a tank first on him, the pets going loose, and the later of the two."""
+    taken = next((start for victim, start, _ in runs if victim and trace.role(victim) == "tank"), None)
+    freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
+    return taken, freed, max((when for when in (taken, freed) if when is not None), default=None)
+
+
 def opening_rows(trace: Trace) -> list[tuple[int, int, float | None]]:
     """`(guid, slot, yd)` per bot whose first `fg.slot` lies OPENING_YD or more from his spot: its yards off
     that slot at the engage, None if it wasn't sampled by then."""
@@ -1425,9 +1518,7 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     runs = victim_runs(trace, bosses[0]) if bosses else []
     first = next((victim for victim, _, _ in runs if victim), None)
     pulled = next((victim for victim, start, _ in runs if victim and start < 0), None)
-    taken = next((start for victim, start, _ in runs if victim and trace.role(victim) == "tank"), None)
-    freed = next((rec["t"] for rec in notes(trace, PETSFREE) if rec.get("txt") == "1"), None)
-    cut = max((when for when in (taken, freed) if when is not None), default=None)
+    taken, freed, cut = opening_marks(trace, runs)
     early = sorted({rec["d"] for rec in trace.of("dmg") if rec.get("s") in bosses and not rec.get("sp")
                     and trace.role(rec.get("d")) != "tank" and (cut is None or rec["t"] < cut)})
     pets = sorted({victim for victim, start, _ in runs
@@ -1444,6 +1535,76 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     verdict = "pass" if on == len(rows) and clean and (not near or near[1] >= AGGRO_YD) else "FAIL"
     return verdict, (f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
                      f"{close}")
+
+
+def opening_heal_rows(trace: Trace) -> tuple[int | None, list[dict]]:
+    """The opening's end (`opening_marks`' cut, else the pull's end; None for no boss) and per bot healer
+    from the engage to it: its first `slot`, the `nearest` yards it got to him, the untriggered `casts` it
+    began within HOLD_YD of him in the snapshot before or after as `(t, spell)`, and his melee `hits` on it."""
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    if not bosses:
+        return None, []
+    boss = bosses[0]
+    cut = opening_marks(trace, victim_runs(trace, boss))[2]
+    end = cut if cut is not None else icc.pull_end(trace)
+    slots = holder_spans(trace, SLOT, icc.pull_end(trace))
+    rows = {guid: {"guid": guid, "nearest": None, "casts": [], "hits": 0,
+                   "slot": next((int(value) for value, _, _ in slots.get(guid, []) if value.isdigit()), 0)}
+            for guid in bot_healers(trace)}
+    for snap in frames(trace):
+        if snap["t"] < 0 or snap["t"] > end:
+            continue
+        units = {row[0]: row for row in snap.get("u", []) if len(row) >= 3}
+        if boss not in units:
+            continue
+        for guid, row in rows.items():
+            if guid in units:
+                yd = dist2(units[guid][1:3], units[boss][1:3])
+                row["nearest"] = yd if row["nearest"] is None else min(row["nearest"], yd)
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+
+    def gap(guid: int, when: int) -> float | None:
+        index = bisect.bisect_right(stamps, when)
+        yards = []
+        for snap in snaps[max(index - 1, 0):index + 1]:
+            units = {row[0]: row for row in snap.get("u", []) if len(row) >= 3}
+            if guid in units and boss in units:
+                yards.append(dist2(units[guid][1:3], units[boss][1:3]))
+        return min(yards, default=None)
+
+    for rec in trace.of("cast"):
+        row = rows.get(rec.get("s"))
+        if row is None or rec.get("tr") or not 0 <= rec["t"] < end:
+            continue
+        yd = gap(row["guid"], rec["t"])
+        if yd is not None and yd < HOLD_YD:
+            row["casts"].append((rec["t"], rec.get("sp")))
+    for rec in trace.of("dmg"):
+        if rec.get("s") == boss and not rec.get("sp") and rec.get("d") in rows and rec["t"] < end:
+            rows[rec["d"]]["hits"] += 1
+    return end, sorted(rows.values(), key=lambda row: (row["slot"], trace.name(row["guid"])))
+
+
+def show_opening(trace: Trace) -> None:
+    if refuse(trace, "OPENING"):
+        return
+    end, rows = opening_heal_rows(trace)
+    if end is None:
+        print("  no Festergut sampled")
+        return
+    print(f"  the bot healers from the engage to {clock(end)}, the later of a tank on him and the pets going loose;")
+    print(f"  within {HOLD_YD:.1f} yd of him a healer holds its spells, since a heal's threat there turns him to it\n")
+    print(f"    {'healer':<14}  slot  nearest  hits  casts within {HOLD_YD:.1f} yd")
+    for row in rows:
+        near = f"{row['nearest']:5.1f} yd" if row["nearest"] is not None else "      -"
+        casts = ", ".join(f"{trace.spells.get(spell, spell)} {clock(when)}" for when, spell in row["casts"]) or "-"
+        print(f"    {trace.name(row['guid']):<14}  {row['slot']:>4}  {near}  {row['hits']:>4}  {casts}")
+    bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
+    turns = [(victim, start) for victim, start, _ in victim_runs(trace, bosses[0])
+             if victim and trace.role(victim) != "tank" and start < end]
+    print("  he turned to " + (", ".join(f"{trace.name(victim)} {clock(start)}" for victim, start in turns)
+                               if turns else "tanks only"))
 
 
 def hand_blockers(trace: Trace, start: int, stop: int) -> str:
@@ -1508,7 +1669,7 @@ def guide_sacrifice(trace: Trace) -> tuple[str, str]:
 def nitro_rows(trace: Trace) -> list[tuple[int, int, bool, float | None, bool]]:
     """`(t, guid, held, yd, cut)` per roster Nitro Boosts from the engage on: whether he was on that bot, the
     farthest yards it got from where it boosted within NITRO_WALK_MS (None unsampled), and whether the pull's
-    end or the bot's death fell inside that window and cut its walk short."""
+    end, the bot's death or its own goo dodge fell inside that window and cut or turned its walk."""
     bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
     runs = victim_runs(trace, bosses[0]) if bosses else []
     roster = roster_guids(trace)
@@ -1518,13 +1679,18 @@ def nitro_rows(trace: Trace) -> list[tuple[int, int, bool, float | None, bool]]:
     deaths: dict[int, int] = {}
     for rec in sorted(trace.of("death"), key=lambda rec: rec["t"]):
         deaths.setdefault(rec.get("g"), rec["t"])
+    dodges = collections.defaultdict(list)
+    for rec in notes(trace, GOO):
+        if rec.get("txt") != GOO_OUT:
+            dodges[rec.get("g")].append(rec["t"])
     paths = track(trace, {guid for _, guid in uses}, ("t", "x", "y"))
     out = []
     for when, guid in uses:
         held = next((victim for victim, since, _ in reversed(runs) if since <= when), None) == guid
         stop = when + NITRO_WALK_MS
         died = deaths.get(guid)
-        cut = end < stop or (died is not None and when <= died < stop)
+        turned = any(when <= dodge < stop for dodge in dodges[guid])
+        cut = end < stop or (died is not None and when <= died < stop) or turned
         start = at(trace, guid, when)
         spots = [(x, y) for t, x, y in paths.get(guid, []) if when <= t <= stop] + [at(trace, guid, stop)]
         yd = max((dist2(start, spot) for spot in spots if spot), default=None) if start else None
@@ -1545,7 +1711,7 @@ def guide_nitro(trace: Trace) -> tuple[str, str]:
     verdict = "pass" if not held and len(walks) == len(whole) and long_enough else "FAIL"
     by_role = ", ".join(f"{count} {role}" for role, count in sorted(roles.items()))
     cuts = len(rows) - len(whole)
-    tail = f", {cuts} cut short by the pull's end or a death" if cuts else ""
+    tail = f", {cuts} cut short by the pull's end, a death or a goo dodge" if cuts else ""
     return verdict, (f"{len(rows)} use(s): {by_role}; {held} by the tank he was on, "
                      f"shortest walk {shortest:.0f} yd{tail}")
 
@@ -1613,7 +1779,9 @@ SECTIONS = (
      show_healers),
     ("bursts", "the 8 s after each spore burst: the tank he was on, its healing, healers walking, tank deaths",
      show_bursts),
-    ("goo", "heroic Malleable Goo: impacts, dodges, leg flips", show_goo),
+    ("goo", "heroic Malleable Goo: impacts and their landing on the burst, dodges, leg flips", show_goo),
+    ("pins", "stand walks begun 1.5 s or more late, with the action the bot ran before", show_pins),
+    ("opening", "the bot healers until the pets go loose: nearest to him, casts in his reach, his melee", show_opening),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),
     ("drags", "each drag back to his spot: the holder, his yards off it before and after, his walk", show_drags),
