@@ -103,9 +103,9 @@ What the generic views miss here:
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
   hunter fails only with no Feign Death in the 30 s before it and the hunter rooted 1 s or more before it,
   since an adhesive landing within the ooze's reach erupts in the same tick and leaves no `aura` row of
-  its landing; a rooted mage bot fails only when its
-  stackers' centre stood over 20 yd off in the snapshot before the adhesive, the root lasted 1 s or more
-  and it cast no Blink in the 15 s before or during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
+  its landing; a rooted mage bot fails only when its stackers' centre stood over 20 yd off in the
+  snapshot before the adhesive, the root lasted 1 s or more and it cast no Blink in the 15 s before or
+  during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
   bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
   driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
@@ -417,8 +417,6 @@ def duty_counts(trace: Trace) -> collections.Counter:
 
 
 def puddle_wear(trace: Trace) -> tuple[int, int]:
-    """Slime Puddle damage on the abomination: from the puddle its driver was eating, and from any other
-    puddle or while not eating."""
     duties = sorted((rec["t"], str(rec.get("txt", "")).split()) for rec in notes(trace, "pp.abom"))
     times = [when for when, _ in duties]
     own = stray = 0
@@ -1440,7 +1438,6 @@ def guide_p3_covers(trace: Trace) -> tuple[str, str]:
 
 
 def healers_first_on(trace: Trace, windows: list[dict]) -> set[int]:
-    """The healers whose `pp.healfirst` named a player inside one of `windows`."""
     return {rec["g"] for rec in notes(trace, "pp.healfirst")
             if any(str(row["victim"]) == str(rec.get("txt", "")) and row["start"] <= rec["t"] <= row["stop"]
                    for row in windows)}
