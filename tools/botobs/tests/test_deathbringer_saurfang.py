@@ -639,9 +639,30 @@ class GuidePull(unittest.TestCase):
         self.assertEqual(printed(dbs.show_beast_hits, trace), (
             "BEAST HITS ON NON-TANKS\n"
             "  2 in 1 wave(s): 1 under 2.5 s into the wave, still at the spawn, 1 later\n"
+            "  at the spawn: 1 before the wave's Shadowfury or with none, 0 after; "
+            "Shadowfury 1.5 s into the wave (median)\n"
+            "  at the spawn by spawn point: behind 0, beside 0, front 1\n"
             "  stood      rule        spawn later\n"
             "  no stand   meleebeast      1     0\n"
             "  slot       kill            0     1\n"))
+
+    def test_spawn_hits_against_the_shadowfury_and_spawn_point(self):
+        def row(guid: int, x: float, y: float) -> list:
+            return [guid, x, y, 541.0, 0.0, 100, 0, 0, 0, 0, 0, 0, 3, 0]
+
+        spawned = {"t": 30000, "e": "snap", "u": [unit_row(BOSS, 90, 10), row(BEAST_A, -496.0, 2218.0),
+                                                  row(BEAST_B, -501.0, 2211.0)]}
+        records = [spawned if rec.get("e") == "snap" and rec["t"] == 30000 else rec for rec in guide_pull()]
+        records = records[:-1] + [{"t": 31200, "e": "dmg", "s": BEAST_B, "d": SHIV, "sp": 0, "a": 2000},
+                                  {"t": 32000, "e": "dmg", "s": BEAST_A, "d": MEND, "sp": 0, "a": 2000},
+                                  records[-1]]
+        trace = load(records)
+        self.assertEqual(dbs.spawn_points(trace), {BEAST_A: "beside", BEAST_B: "behind"})
+        self.assertEqual(dbs.wave_shadowfury(trace), {30000: 31500})
+        text = printed(dbs.show_beast_hits, trace)
+        self.assertIn("  at the spawn: 1 before the wave's Shadowfury or with none, 1 after; "
+                      "Shadowfury 1.5 s into the wave (median)\n", text)
+        self.assertIn("  at the spawn by spawn point: behind 1, beside 1, front 0\n", text)
 
     def test_a_pull_without_the_new_duties_reads_na_or_fail(self):
         rows = {name: (verdict, measured) for name, _, verdict, measured in dbs.guide_rows(load(pull()))}

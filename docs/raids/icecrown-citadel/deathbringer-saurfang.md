@@ -88,10 +88,11 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   fight ends, which removes it. Not between pulls: it lasts until cancelled, so after the last wipe it
   would follow the paladin to the next boss. Its heals then draw every beast nobody has hit yet to plate
   at the back.
-- **Shadowfury** (`dbs.shadowfury`, warlock → him or a beast): 1-4 s into each wave, the lowest-guid
-  bot warlock with it ready, in range and sight stuns at him or at the beast that catches the most
-  unstunned beasts within 7.5 yd, at least two (one when only one lives). One cast a wave: a holder's
-  cooldown closes the wave.
+- **Shadowfury** (`dbs.shadowfury`, warlock → him or a beast): in each wave's first 4 s, the
+  lowest-guid bot warlock with it ready, in range and sight stuns at him or at the beast that catches
+  the most unstunned beasts within 7.5 yd, at least two (one when only one lives), its cast in
+  progress broken: a beast rooted at the spawn still swings at whoever its threat or its opener puts
+  in reach, the stack included. One cast a wave: a holder's cooldown closes the wave.
 - **Melee beast** (`dbs.meleebeast`, per beast): within 2 s of a wave of two or more, the beast nearest
   the stack goes to the melee: bot melee damage dealers on no slot, rogues and druids excepted. They hit
   it only once it is held: stunned or on a tank at least once (`dbs.held`), and only while it stays
@@ -111,23 +112,23 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
   the melee beast left out while another lives, again when it dies; its combo points there make it
   the control duty's Kidney Shot, behind Hammer of Justice.
 - **Tricks of the Trade** (`dbs.tricks`, rogue → tank): in each wave's first 5 s that rogue, Tricks
-  ready, casts it on the nearest tank within 20 yd not holding him, so its next attack and 6 s after
-  give that tank their threat. Its class Tricks nodes are blocked while he is live, keeping the 30 s
-  cooldown for the waves; the opener's Tricks at the pull is ready again by the first.
+  ready, casts it on the nearest tank within 20 yd not holding him at the cast, so its next attack and
+  6 s after give that tank their threat. Its class Tricks nodes are blocked while he is live, keeping
+  the 30 s cooldown for the waves; the opener's Tricks at the pull is ready again by the first.
 - **Frost Trap** (`dbs.trap`, hunter → side, 1 north, 2 south): right after the last Blood Nova before
   each wave, per side the nearest bot hunter on a slot, not kiting, Frost Trap ready, walks to its trap
   stand, faces him and drops it 2 yd ahead: 6.47 yd from his spot at ±112.5° from his facing, 2.7 yd
   from the side's two spawns, past where he would trigger it. The window opens when a Nova lands (his
-  1 s 72378 / 73058 cast ends) 28 s or less before the wave is due and closes 15 s later or 2 s before
-  the wave: the next Nova comes 20 s after at the soonest, so the walk shares none, and the trap still
-  stands when the wave comes. A Nova landing 20-28 s out may not be the last; the next then lands in
-  the wave's last 8 s, the hunter back on its slot. The stand pair follows the tank spot nearest
-  his victim. The duty ends when Frost Trap's cooldown starts, then the hunter walks back. The class
-  Freezing Trap, which shares that cooldown, is blocked while he is live. The trap (164639) lasts the
-  spell's 30 s (`SpellEffects.cpp:4861-4862`, `GameObject.cpp:749-753`), arms 1 s after an in-combat
-  drop (`GameObject.cpp:574-586`), triggers on a hostile within 2.5 yd of its edge (about 4.4 yd centre
-  to centre, `GameObject.cpp:48-72`) and slows 50% within 10 yd for 30 s (13810). One laid before the
-  pull is gone when the first wave comes.
+  1 s 72378 / 73058 cast ends) 29 s or less before the wave is due and closes 15 s later or 2 s before
+  the wave: the next Nova comes 20 s after at the soonest, so the walk shares none, and the trap, laid
+  after a walk of at least 11 yd, still stands when the wave comes. A Nova landing 20-29 s out may not
+  be the last; the next then lands in the wave's last 9 s, the hunter back on its slot. The stand pair
+  follows the tank spot nearest his victim. The duty ends when Frost Trap's cooldown starts, then the
+  hunter walks back. The class Freezing Trap, which shares that cooldown, is blocked while he is live.
+  The trap (164639) lasts the spell's 30 s (`SpellEffects.cpp:4861-4862`, `GameObject.cpp:749-753`),
+  arms 1 s after an in-combat drop (`GameObject.cpp:574-586`), triggers on a hostile within 2.5 yd of
+  its edge (about 4.4 yd centre to centre, `GameObject.cpp:48-72`) and slows 50% within 10 yd for 30 s
+  (13810). One laid before the pull is gone when the first wave comes.
 
   | Tank spot | North stand | South stand |
   |---|---|---|
@@ -295,17 +296,18 @@ pull started from its gossip with the raid in the room. Never an engage: he can'
 the intro ends, and the opening keys on the intro.
 
 **Done** by the rule: 8 of 10 clean (a kill with at most 5 deaths) per roster design at 25N and 25H,
-then the 10N and 10H checks. 25N passes on `f6aff54e5`, `f12edcb70`, `5d8570dba` and `852104884`,
-25H on `f12edcb70`, `5d8570dba` and `852104884` (29 or 30 of 30 clean each); polished also needs every
-`--guide` line passing in every pull.
+then the 10N and 10H checks. 25N passes on `f6aff54e5`, `f12edcb70`, `5d8570dba`, `852104884` and
+`347e9b710`, 25H on `f12edcb70`, `5d8570dba`, `852104884` and `347e9b710` (29 or 30 of 30 clean
+each); polished also needs every `--guide` line passing in every pull.
 
-**Baseline** (`852104884`): 25N kills 3:35-3:55 after the pull, no deaths; 25H kills 4:42-5:12
-against the 6:00 berserk, where one marked death (+20%) wipes it. One 25H wipe: three Marks by 3:22,
-two marked healers dead at 4:35 in Frenzy, +40%, berserk at 6:00; one other marked healer death.
+**Baseline** (`347e9b710`): 25N kills 3:39-4:02 after the pull, 25H 4:47-5:29 against the 6:00
+berserk, no deaths in 60 pulls. A marked death heals him 20% on heroic: on `852104884` one 25H pull
+lost two marked healers in Frenzy (+40%) and wiped at the berserk.
 
-**Open**: beast hits on non-tanks (the stun rogue, melee and stack at the back spawns, melee on a
-held beast); beasts held in front of him dying slowly; Blood Novas on trap walks, kites and melee off
-the stack; kites caught (from the corner slots); cover uptime and Mark deaths in a long heroic Frenzy.
+**Open**: beast hits on non-tanks, most within 2.5 s of the spawn and before the wave's Shadowfury
+(on `347e9b710` 235 of 343, 160 of them from the two spawns behind him, 65 of those within 0.25 s);
+the front beast, out of most slots' reach, dying last on heroic (a wave clears in 10.6 s median);
+Blood Novas shared by kiters away from their slot; cover uptime in a long heroic Frenzy.
 
 ## What a trace answers
 
@@ -345,7 +347,8 @@ duty and its cast), `--opening` (stands parked at the pull, Army leads, circles,
 victim), `--kites` (each kite, its beast hits, Blink, Circle and Nitro spent, and its start: the
 kiter's stand, a beast on it, a cast in progress, its first move), `--sight` (per slot, casts its
 holders aimed at others and heals they took from others, a minute held: a blind slot casts 0),
-`--beasthits` (non-tank beast hits by stand, rule, and spawn or later), `--taunts` (each tank's
+`--beasthits` (non-tank beast hits by stand, rule, and spawn or later; the spawn hits before or after
+the wave's Shadowfury and by spawn point: behind him, beside, in front), `--taunts` (each tank's
 taunts at beasts, Righteous Defense included, and each heroic Scent window's beasts loose on a
 player: taken by a tank or never), `--cheats`, `--guide` (one line per guide tactic, pass or FAIL
 against the rule it prints); `--summary` is `--marks`, since a marked death decides a heroic pull.

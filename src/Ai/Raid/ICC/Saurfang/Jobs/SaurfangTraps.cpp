@@ -20,7 +20,7 @@ namespace IccSaurfang
 {
 namespace
 {
-constexpr uint32 TRAP_AFTER_NOVA_MS = 28000;
+constexpr uint32 TRAP_AFTER_NOVA_MS = 29000;
 constexpr uint32 TRAP_NOVA_GRACE_MS = 15000;
 constexpr uint32 TRAP_LAST_MS = 2000;
 constexpr uint32 TRAP_LIFE_MS = 30000;

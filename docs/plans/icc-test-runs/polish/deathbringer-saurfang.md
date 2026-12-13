@@ -26,91 +26,91 @@ Blood on his victim every 20-25 s leeches and heals him: the other tank
 taunts at once. Boiling Blood on 3 players every 15-20 s. Blood Nova (1 s
 cast, the first at 17 s, then every 20.0-25.2 s) hits everyone within 12 yd
 of a ranged victim: 10 slots 13.5 yd apart. Blood Beasts from 30 s after
-the pull, every 40 s, 5 at 25, 8 yd/s, -95% area damage, each opening on a
-random player and drawn by threat; on heroic Scent of Blood 10 s after each
-wave slows the raid 80% and gives the beasts +300% damage. Frenzy at 30%.
-Berserk 8 min (6 min heroic). 25H kills land 4:42-5:12, so two marked
-deaths (+40%) there turn a kill into the berserk.
+the pull, every 40 s, 5 at 25, 7 yd out at 0°, ±90° and ±135° of his
+facing, rooted 1.5 s, 8 yd/s, -95% area damage, each opening on a random
+player (swinging at once if in reach) and drawn by threat; on heroic Scent
+of Blood 10 s after each wave slows the raid 80% and gives the beasts +300%
+damage. Frenzy at 30%. Berserk 8 min (6 min heroic). 25H kills land
+4:42-5:29, so two marked deaths (+40%) there turn a kill into the berserk.
 
-**Status.** `852104884` (60 pulls): both sizes pass the done rule. 25N 30
-of 30 clean, kills 3:35-3:55 after the pull, no deaths. 25H 29 of 30
-clean, kills 4:42-5:12; icch12 (C) wiped at the berserk after two marked
-healers died in Frenzy, and icch17 (B) lost one marked healer. Not
-polished: six old `--guide` lines fail somewhere, and the two lines round 6
-adds fail on every pull of this build, which predates them. Round 6
-(decisions 166, 168, 169, 175) is not pulled yet.
+**Status.** `347e9b710` (60 pulls): both sizes pass the done rule, 30 of 30
+clean each, no deaths. 25N kills 3:39-4:02, 25H 4:47-5:29 (medians 3:48 and
+5:04, against 3:42-3:44 and 4:55-4:56 on the two builds before; one build,
+no regression call). Not polished: eight `--guide` lines fail somewhere.
+Round 7 is not pulled yet.
 
-**Open failures** (pulls failing a `--guide` line on `852104884`; 25N
+**Open failures** (pulls failing a `--guide` line on `347e9b710`; 25N
 A/B/C, 25H A/B/C):
 
-1. Nobody hit by a beast, 59 (10/10/9, 10/10/10): the rogue stun rule 315
-   hits, its own hits drawing its beast; melee on him at the spawn (death
-   knights 74); the stack's kill duty; melee reach on a held beast. Each hit
-   feeds him 3 Blood Power, so Marks come early (icch12: 75 hits, three
-   Marks by 3:22). Decision 166 built; 167 (back spawns) waits.
-2. Beasts die at once, 42 (4/3/5, 10/10/10): of 323 beasts alive past
-   10 s, 223 stood within 9 yd of his spot, each still alive about 7 s
-   after the melee beast died. Decision 168 built.
-3. Kite a chasing beast, 21 (2/1/1, 6/6/5): 44 of 165 kites caught, slot 8
-   33 of 71. Decision 175 built.
-4. Blood Nova spread, 17 (4/4/3, 2/1/3): of 41 shared Novas, trap walks 14,
-   kites 12, melee off the stack 9, other 6. Decision 169 built for the
-   trap walks.
-5. Covers over 50 in Frenzy, 14 (25H 3/7/4): a long Frenzy outlasts the
+1. Nobody hit by a beast, 30 (4/5/3, 8/6/4; 59 before): 343 non-tank hits
+   (748 before), 235 within 2.5 s of the spawn, all before the wave's
+   Shadowfury, which landed 1.5 s in. 160 came from the two back spawns, 65
+   of them within 0.25 s (the opener on a player in reach). R7 fix.
+2. Beasts die at once, 27 (1/0/0, 8/8/10; 42 before): the 25H front beast
+   dies last, out of reach of slots 6-9, melee killing held beasts one by
+   one, rogues and ferals on him. Question 1.
+3. Blood Nova spread, 17 (2/3/4, 1/4/3): 43 shared of 647; kiters on
+   another slot 10, kiters walking back 19, melee within 12 yd of the
+   victim 14, trap walks 0. Not yet root-caused to a fix.
+4. Covers over 50 in Frenzy, 10 (25H 2/6/2): a long Frenzy outlasts the
    three covers; capacity.
-6. Stuns and slows, 1 (25H A, icch25): a death knight's Chains of Ice duty
-   cast 5 of 7; not root-caused.
-7. Tricks each wave 60, Frost Trap each wave 59: round 6's reader lines on
-   a build without them; the baseline.
+5. Kite a chasing beast, 2 (iccn10 A, icch5 B): 13 of about 294 kites
+   caught; mage kites from slot 6 caught after Blink, not root-caused.
+6. Shadowfury each wave (iccn11 B), Tricks each wave (icch22 A), Frost Trap
+   each wave (icch21 C), one pull each: R7 fixes.
 
 **Fixes in place.**
 
 - R1 opening stands from the intro's start, melee on the stack until the
-  pull (decision 70, `dbs.opening`): works, every stand parked in all 300.
+  pull (decision 70, `dbs.opening`): works, every stand parked in all 360.
 - R1 Army of the Dead 10 to 4.5 s before the pull (decision 102,
-  `dbs.army`): works in all 300; ghouls drew the first wave in 0.2 s on
-  `f094c7a60`.
+  `dbs.army`): works in all 360.
 - R1 Demonic Circle on each slot warlock's slot from the intro on (decision
-  69, `dbs.circle`): works in all 300.
+  69, `dbs.circle`): works in all 360.
 - R1 Frost Trap per side before every wave (decision 68, `dbs.trap`): laid
-  every wave in all 300; walks 9 to 2 s before the wave shared 14 Novas on
-  `852104884`, retimed in R6.
+  every wave in 359 of the last 360; timed by R6, window widened by R7.
 - R1 kites slot to slot with Blink, Circle teleport and Nitro Boosts
-  (decisions 69, 114, `dbs.kite`): a kite caught in 10, 14, 24, 21, then
-  21 pulls; Nitro only inside kites.
+  (decisions 69, 114, `dbs.kite`): a kite caught in 10, 14, 24, 21, 21,
+  then 2 pulls; Nitro only inside kites.
 - R1 Typhoon on a kited beast only (decision 121, `dbs.typhoon`): idle, no
   pool druid knows Typhoon, n/a.
 - R1 rogue on a beast each wave, Kidney Shot second in the control duty
-  (decision 103, `dbs.stun`): works in all 300; the rogue draws its beast.
+  (decision 103, `dbs.stun`): works in all 360.
 - R2 buff actions pass the area hold but Magma Totem, Blade Flurry and
-  Sweeping Strikes, so lust casts in Frenzy: works in all 240 since.
+  Sweeping Strikes, so lust casts in Frenzy: works in all 300 since.
 - R3 slot 11 dropped, its holder stacks (decision 138): works, every slot
-  in sight and Shadowfury pass in all 180.
-- R3 hunters on slots 4 and 5 (decision 140): Nova spread fails 18, 21,
-  then 17; the shares moved to trap walks, kites and the melee.
+  in sight in all 240.
+- R3 hunters on slots 4 and 5 (decision 140): Nova spread fails 18, 21, 17,
+  17; the shares moved to kiters and the melee.
 - R3 stack ranged on the melee beast, melee only on a held beast
-  (decision 139, `dbs.held`): works, melee wait passes in all 180; held
-  front beasts die slower (beasts die at once 10, 38, 48, 42).
+  (decision 139, `dbs.held`): works, melee wait passes in all 240.
 - R3 beast taunt keeps the swap reserve in Scent windows; Righteous
   Defense, Death Grip or Mocking Blow for the rest (decision 147): works,
-  rune swap passes in all 180.
+  rune swap passes in all 240.
 - R3 Mark plan by spell range (40 yd, Beacon 60), never a healer's own
-  Mark: works, passes in all 180.
+  Mark: works in all 240.
 - R4 DPS bots pick nothing on him while the opener holds them
-  (`IccDbsTargetAction`): works, his first swing on a tank in all 120.
+  (`IccDbsTargetAction`): works, his first swing on a tank in all 180.
 - R4 Starfall blocked under the area hold (`icc dbs starfall hold`): works,
   no Starfall cast in 120.
 - R5 setting a kite slot breaks the kiter's cast (`SetKite`): works, kites
   begun casting move after 0.44 s (0.88 s before, 0.33 s free).
-- R6 the stun rogue's Tricks of the Trade on the free tank in each wave's
-  first 5 s, its class Tricks blocked while he is live (decision 166,
-  `dbs.tricks`): not yet pulled.
+- R6 the stun rogue's Tricks on the free tank in each wave's first 5 s, its
+  class Tricks blocked while he is live (decision 166, `dbs.tricks`):
+  works, 59 of 60; stun rule hits 315 to 60.
 - R6 melee and stack ranged on the front beast once the melee beast dies
-  (decision 168, `dbs.target` `front`): not yet pulled.
+  (decision 168, `dbs.target` `front`): works partly, beasts die at once
+  fails 42 to 27, still 26 of 30 at 25H.
 - R6 Frost Trap right after the last Blood Nova before each wave (decision
-  169): not yet pulled.
+  169): works, trap walk Nova shares 14 to 0.
 - R6 a kite starts within 22 yd once the best slot's lead on foot drops
-  under 0.75 s, the same rule on arrival (decision 175): not yet pulled.
+  under 0.75 s, the same rule on arrival (decision 175): works, kite fails
+  21 to 2 pulls.
+- R7 Shadowfury duty open from the wave's start to 4 s, the holder's cast
+  in progress broken (`dbs.shadowfury`): not yet pulled.
+- R7 Tricks only on a tank not holding him at the cast: not yet pulled.
+- R7 the trap window opens on a Nova landing 29 s or less before the wave
+  (28 s before): not yet pulled.
 
 **Rejected.**
 
@@ -139,105 +139,116 @@ Hammer of Justice), 114 (Nitro Boosts only where the run decides a death),
 stunned or tanked), 140 (hunters on slots 4 and 5; trap stands 12.75 yd
 clear of slots 2 and 3 only if shares remain), 147 (the main taunt stays
 ready for the swap in Scent windows too, a second taunt for the rest), 166
-(the stun rogue's Tricks on the free tank at each wave, its stun kept), 168
+(the stun rogue's Tricks on the free tank at each wave, its stun kept), 167
+(the stack and the melee on him stay within reach of the back spawns), 168
 (melee and stack ranged on a held beast within 9 yd of his spot once the
 melee beast dies), 169 (each Frost Trap right after the last Blood Nova
 before the wave), 175 (a kite starts once the best slot's lead drops under
-0.75 s with the beast within 22 yd). 167 (back spawns accepted) is built
-only once 166 and 168 have pulled.
+0.75 s with the beast within 22 yd). 167 revisited in R7: no position
+change built, since the back-spawn beasts cost few kites and their hits
+come mostly before the late Shadowfury R7 fixes; reopen it if spawn hits
+after the Shadowfury still fail nobody hit by a beast.
 
 **Done call.** 25N done on `f094c7a60`, `f6aff54e5`, `f12edcb70`,
-`5d8570dba` and `852104884`; 25H passes the done rule on `f12edcb70`,
-`5d8570dba` (30 of 30 clean) and `852104884` (29 of 30). Neither polished.
+`5d8570dba`, `852104884` and `347e9b710`; 25H passes the done rule on
+`f12edcb70`, `5d8570dba`, `852104884` (29 of 30) and `347e9b710` (30 of
+30). Neither polished.
 
-**Open questions.** None. Earlier rounds' questions are all answered
-(history; decisions 125, 138, 139, 140, 147, 166-169, 175).
+**Open questions.** Question 1 of round 7 (beasts die at once on heroic).
 
-## Round 6 (build `852104884`)
+## Round 7 (build `347e9b710`)
 
-**Read.** `w150-deathbringer-saurfang-25n-job11.md` and
-`w150-deathbringer-saurfang-25h-job12.md` (30 pulls each); all 60 traces
-through `--guide` (old and round 6 reader), `--beasthits` and `--kites`;
-the icch12 and icch17 deaths; scratch scripts for kite starts (cast or
-free, first move, caught, by slot), slow beasts by spot and by the melee
-beast's death, Nova shares by cause, Nova cast gaps, the first Nova before
-each wave, Tricks casts' targets, Starfall casts.
+**Read.** `w151-deathbringer-saurfang-25n-job11.md` and
+`w151-deathbringer-saurfang-25h-job12.md` (30 pulls each); all 60 traces
+through `--guide`, `--beasthits` and `--kites`, the 60 `852104884` traces
+again for comparison; scratch scripts for spawn hits against the wave's
+Shadowfury and by spawn point (now in `--beasthits`), slow and front
+beasts, wave timelines of melee targets, Nova shares by cause, and the
+misses in iccn11, icch21 and icch22.
 
-**Deaths by mechanic.** 25N none. 25H: Mark of the Fallen Champion 3 and
-the berserk. icch12 (C): Marks at 1:28, 2:37, 3:22, 4:40 and 5:52 (75
-beast hits fed his Blood Power); marked healers Ichmba (paladin, Divine
-Protection at 4:18, healthstone at 4:33) and Ichmaf died at 4:35-4:36 in
-Frenzy, healing him 40%; berserk at 6:00, wipe at 6:30, 31 deaths. icch17
-(B): marked healer Ichrae at 4:57, the kill the same second. Capacity in a
-long heroic Frenzy plus early Marks.
+**Deaths by mechanic.** None: 30 kills of 30 at each size, no deaths.
 
-**Guide fails** (25N A/B/C, 25H A/B/C): nobody hit by a beast 10/10/9,
-10/10/10; beasts die at once 4/3/5, 10/10/10; kite a chasing beast 2/1/1,
-6/6/5; Blood Nova spread 4/4/3, 2/1/3; covers over 50 in Frenzy 0/0/0,
-3/7/4; stuns and slows 0/0/0, 1/0/0. Round 6's reader adds Tricks each
-wave (fails 60) and a Nova-timed Frost Trap each wave (fails 59).
+**Guide fails** (25N A/B/C, 25H A/B/C): nobody hit by a beast 4/5/3,
+8/6/4; beasts die at once 1/0/0, 8/8/10; Blood Nova spread 2/3/4, 1/4/3;
+covers over 50 in Frenzy 0/0/0, 2/6/2; kite a chasing beast 1/0/0, 0/1/0;
+Shadowfury each wave iccn11 (5 of 6 waves); Tricks each wave icch22 (6 of
+7); Frost Trap each wave icch21 (6 of 7).
 
 **Root causes.**
 
-- Stun rogue hits (315, the top rule): its own hits make it its beast's
-  target until the Kidney Shot lands and again after. Its Tricks went
-  mostly to the strongest melee damage dealer (the generic rogue strategy
-  on cooldown) or the tank holding him; only 65 of 362 waves got one on
-  the free tank in their first 5 s, by chance, and those waves took 0.31
-  stun rule hits each against 0.99 in the rest.
-- Melee on him at the spawn (death knights 74): back spawns, decision 167.
-- Slow beasts: 323 of 1810 lived past 10 s; 223 stood within 9 yd of his
-  spot at 6 s, all still alive when the melee beast died (3.5 s into the
-  wave, median) and for 7.3 s after. Melee then hit only a beast in their
-  reach, the stack ranged
-  the beast nearest them, leaving the front beast to the slot ranged.
-- Nova shares (41 of 649 Novas): trap walks out 7 and back 7, the walk
-  9-2 s before the wave falling on a Nova; kites 12; melee off the stack 9;
-  other 6. Nova cast gaps 20.0-25.2 s, so a walk right after a landing
-  shares none.
-- Kites from the corners: slot 8 71 kites, 33 caught; slot 6 24, 8; the
-  hunters on 4 21, 1 and on 5 32, 2. The 12 yd start leaves every slot
-  past a beast coming from his side.
-- Covers: capacity, as before. Stuns and slows (icch25): one death knight
-  Chains of Ice duty cast 5 of 7, not root-caused.
+- Spawn hits, 235 of 343 non-tank hits within 2.5 s of the spawn (25N 124
+  in 161 waves, 25H 219 in 215): every one before the wave's Shadowfury,
+  none in the 3 s after it. The duty opened 1 s into the wave
+  (`SHADOWFURY_FROM_MS`) and the warlock finished its cast in progress
+  first, so the stun landed 1.5 s in (median; p10 1.1, p90 2.1 s), after
+  the rooted beasts had swung at whoever stood in reach. At the spawn all
+  five beasts stand 7 yd from him, inside one Shadowfury on him. Stack kill
+  duty hits (69) land 0.6-0.95 s in: the stack's ranged nuke the rooted
+  back beast within its reach.
+- Decision 167: the back spawns gave 160 of the 343 hits, 65 within 0.25 s
+  (no stun stops the opener), 34 at 0.25-0.6 s, 61 later; their beasts
+  cost few kites (back right 76 kites, 0 caught; back left 8, 1 caught).
+  Not built (State).
+- Beasts die at once (25H): slow beasts 25N 71 to 28, 25H 252 to 158 from
+  `852104884`; the 25H front beast 148 to 80 and still the last to die,
+  out of reach of slots 6-9, about one ranged on it on its kill duty, melee
+  killing held beasts one by one (about 2 s each, 0.5 s switches) while
+  rogues and ferals stay on him (2103 bot-seconds in 25H waves). Wave
+  clear 25H 11.1 to 10.6 s, 25N 9.7 to 9.0 s. Capacity under the plan.
+- Nova shares (43 of 647; 25N 11 of 280, 25H 32 of 367): kiters on another
+  slot 10, kiters walking back to theirs 19, melee within 12 yd of the
+  victim 14, trap walks 0. Kites nearly doubled with decision 175. No fix
+  this round.
+- iccn11: control duty stuns left fewer than two unstunned beasts when the
+  Shadowfury duty opened at 1 s, so none was set.
+- icch22: a rune swap 0.09 s before the Tricks cast made the duty's tank
+  his holder; duties refresh every 200 ms.
+- icch21: a Nova landed 29.1 s before the wave, outside the 28 s window,
+  the next 4.7 s before it, 2.7 s before the 2 s cutoff; the hunters
+  missed it.
+- Kites caught (iccn10, icch5): mages from slot 6 after Blink, not
+  root-caused. Covers: capacity, as before.
+- Kill times: melee idle in waves 6% to 9%, more kites; one build.
 
 **Changes.**
 
-- Tricks (166): `UpdateTricks` holds `dbs.tricks` (stun rogue → nearest
-  tank within 20 yd not his victim) in each wave's first 5 s while Tricks
-  is ready; `IccDbsTricksAction` on `RaidRedirectThreatAction` at
-  `ACTION_RAID + 5.25`; `icc dbs tricks hold` blocks the class Tricks
-  nodes for that rogue while he is live.
-- Front beast (168): `SaurfangTargets.cpp`: once the melee beast of this
-  wave is dead, melee and stack ranged take the held beast within 9 yd of
-  his spot lowest in health (`front`).
-- Traps (169): the tick tracks his Nova cast (`TrackNova`); the trap window
-  opens when a Nova lands 28 s or less before the wave is due and closes
-  15 s later or 2 s before the wave.
-- Kites (175): `SaurfangKite.cpp` starts a kite within 22 yd once the best
-  slot's lead on foot drops under 0.75 s, and applies the same rule on
-  arrival. The lead counts no Blink: a ready one keeps every lead over 2 s
-  (review fix, else no mage kites).
-- Reader: `--guide` gains Tricks each wave (the stun holder's Tricks on a
-  tank not holding him within 5 s of the wave); Frost Trap each wave needs
-  the trap within 16 s after a Nova landing (his cast plus its 1 s); two
-  tests. Shared code: none.
+- `SaurfangControl.cpp`: the Shadowfury duty opens at the wave's start
+  (`SHADOWFURY_FROM_MS` gone) and setting it calls the holder's
+  `RequestSpellInterrupt()`, breaking its cast at its next update.
+- `GetDbsTricksTank`: no Tricks on the tank holding him at the cast.
+- `SaurfangTraps.cpp`: `TRAP_AFTER_NOVA_MS` 28000 to 29000; a trap laid
+  after a walk of at least 11 yd still stands at the wave.
+- Reader: `--beasthits` splits spawn hits before or after the wave's
+  Shadowfury, gives its median lag, and counts them by spawn point
+  (behind, beside, front); one test. Shared code: none.
 
 **Next window should show** (25N and 25H, every pool):
 
-- Tricks each wave passing in every pull with a bot rogue; stun rule beast
-  hits well under 315.
-- Frost Trap each wave passing in every pull; no trap walk among the Nova
-  shares (14 now).
-- Beasts die at once failing fewer than 42 pulls, with `front` in
-  `dbs.target`; watch reach hits from melee on the front beast.
-- Kites starting at 12-22 yd, more kites than 165, fewer caught than 44,
-  slot 8 under 33; mages still kiting (24 kites, 4 Blinks now).
-- Clean 30 of 30 at both sizes; kill times no slower than 3:35-3:55 (25N)
-  and 4:42-5:12 (25H); every line passing now still passing.
+- The Shadowfury within about 0.5 s of the wave (1.5 s now); Shadowfury
+  each wave passing in all 60.
+- Spawn hits well under 235, few after the Shadowfury; nobody hit by a
+  beast failing well under 30. Watch later hits and kites: the stun ends
+  about 1 s sooner.
+- Tricks each wave and Frost Trap each wave passing in all 60.
+- Beasts die at once failing no more than 27; clean 30 of 30 at both
+  sizes; kills no slower than 3:39-4:02 (25N) and 4:47-5:29 (25H).
 
-**Previous fix verdict** (round 5, the kite cast break; 25N A/B/C, 25H
-A/B/C): works. Kites begun casting moved after 0.44 s on average (0.88 s
-before) against 0.33 s free; 25N 2 of 9 caught, 25H 17 of 37 (26 of 56
-before). Kite a chasing beast still fails 2/1/1, 6/6/5 (1/2/3, 4/3/8
-before): the corner kites, decision 175.
+**Previous fix verdict** (round 6; 25N A/B/C, 25H A/B/C):
+
+- Tricks (166) works: passes 10/10/10, 9/10/10; stun rule hits 315 to 60.
+- Front beast (168) works partly: beasts die at once fails 1/0/0, 8/8/10
+  (4/3/5, 10/10/10 before); melee wave time on beasts 44% to 65%.
+- Trap timing (169) works: passes 10/10/10, 10/10/9; trap walk Nova shares
+  14 to 0.
+- Kite start (175) works: kite fails 1/0/0, 0/1/0 (2/1/1, 6/6/5 before);
+  13 of about 294 kites caught (44 of 165).
+- Kills came slower than round 6 asked (3:35-3:55, 4:42-5:12).
+
+**Questions** (plan changes; recommended answer first):
+
+1. On heroic the front beast, held by the off-tank in front of him, dies
+   last: 26 of 30 pulls fail beasts die at once (about 85% of beasts dead
+   within 10 s). Recommend rogues (the stun rogue excepted) and feral
+   druids also take that beast once the melee beast dies, for one window,
+   kept only if nobody hit by a beast does not worsen: their threat can
+   pull held beasts off the tank (as on `5d8570dba`). Else accept.

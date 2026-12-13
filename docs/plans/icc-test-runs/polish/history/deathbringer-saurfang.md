@@ -347,3 +347,92 @@ beast, so 35 of its 83 kites were caught, against 2 of 53 for the hunters on
 many run, mostly from slots 6 and 8, each a few seconds off the slot's
 casts. Else the corner slots' kill duty takes the nearest beast, or accept
 (no deaths, 1-3 hits a caught kite). Answered: plan decision 175, to build.
+
+## Round 6 (build `852104884`)
+
+**Read.** `w150-deathbringer-saurfang-25n-job11.md` and
+`w150-deathbringer-saurfang-25h-job12.md` (30 pulls each); all 60 traces
+through `--guide` (old and round 6 reader), `--beasthits` and `--kites`;
+the icch12 and icch17 deaths; scratch scripts for kite starts (cast or
+free, first move, caught, by slot), slow beasts by spot and by the melee
+beast's death, Nova shares by cause, Nova cast gaps, the first Nova before
+each wave, Tricks casts' targets, Starfall casts.
+
+**Deaths by mechanic.** 25N none. 25H: Mark of the Fallen Champion 3 and
+the berserk. icch12 (C): Marks at 1:28, 2:37, 3:22, 4:40 and 5:52 (75
+beast hits fed his Blood Power); marked healers Ichmba (paladin, Divine
+Protection at 4:18, healthstone at 4:33) and Ichmaf died at 4:35-4:36 in
+Frenzy, healing him 40%; berserk at 6:00, wipe at 6:30, 31 deaths. icch17
+(B): marked healer Ichrae at 4:57, the kill the same second. Capacity in a
+long heroic Frenzy plus early Marks.
+
+**Guide fails** (25N A/B/C, 25H A/B/C): nobody hit by a beast 10/10/9,
+10/10/10; beasts die at once 4/3/5, 10/10/10; kite a chasing beast 2/1/1,
+6/6/5; Blood Nova spread 4/4/3, 2/1/3; covers over 50 in Frenzy 0/0/0,
+3/7/4; stuns and slows 0/0/0, 1/0/0. Round 6's reader adds Tricks each
+wave (fails 60) and a Nova-timed Frost Trap each wave (fails 59).
+
+**Root causes.**
+
+- Stun rogue hits (315, the top rule): its own hits make it its beast's
+  target until the Kidney Shot lands and again after. Its Tricks went
+  mostly to the strongest melee damage dealer (the generic rogue strategy
+  on cooldown) or the tank holding him; only 65 of 362 waves got one on
+  the free tank in their first 5 s, by chance, and those waves took 0.31
+  stun rule hits each against 0.99 in the rest.
+- Melee on him at the spawn (death knights 74): back spawns, decision 167.
+- Slow beasts: 323 of 1810 lived past 10 s; 223 stood within 9 yd of his
+  spot at 6 s, all still alive when the melee beast died (3.5 s into the
+  wave, median) and for 7.3 s after. Melee then hit only a beast in their
+  reach, the stack ranged
+  the beast nearest them, leaving the front beast to the slot ranged.
+- Nova shares (41 of 649 Novas): trap walks out 7 and back 7, the walk
+  9-2 s before the wave falling on a Nova; kites 12; melee off the stack 9;
+  other 6. Nova cast gaps 20.0-25.2 s, so a walk right after a landing
+  shares none.
+- Kites from the corners: slot 8 71 kites, 33 caught; slot 6 24, 8; the
+  hunters on 4 21, 1 and on 5 32, 2. The 12 yd start leaves every slot
+  past a beast coming from his side.
+- Covers: capacity, as before. Stuns and slows (icch25): one death knight
+  Chains of Ice duty cast 5 of 7, not root-caused.
+
+**Changes.**
+
+- Tricks (166): `UpdateTricks` holds `dbs.tricks` (stun rogue → nearest
+  tank within 20 yd not his victim) in each wave's first 5 s while Tricks
+  is ready; `IccDbsTricksAction` on `RaidRedirectThreatAction` at
+  `ACTION_RAID + 5.25`; `icc dbs tricks hold` blocks the class Tricks
+  nodes for that rogue while he is live.
+- Front beast (168): `SaurfangTargets.cpp`: once the melee beast of this
+  wave is dead, melee and stack ranged take the held beast within 9 yd of
+  his spot lowest in health (`front`).
+- Traps (169): the tick tracks his Nova cast (`TrackNova`); the trap window
+  opens when a Nova lands 28 s or less before the wave is due and closes
+  15 s later or 2 s before the wave.
+- Kites (175): `SaurfangKite.cpp` starts a kite within 22 yd once the best
+  slot's lead on foot drops under 0.75 s, and applies the same rule on
+  arrival. The lead counts no Blink: a ready one keeps every lead over 2 s
+  (review fix, else no mage kites).
+- Reader: `--guide` gains Tricks each wave (the stun holder's Tricks on a
+  tank not holding him within 5 s of the wave); Frost Trap each wave needs
+  the trap within 16 s after a Nova landing (his cast plus its 1 s); two
+  tests. Shared code: none.
+
+**Next window should show** (25N and 25H, every pool):
+
+- Tricks each wave passing in every pull with a bot rogue; stun rule beast
+  hits well under 315.
+- Frost Trap each wave passing in every pull; no trap walk among the Nova
+  shares (14 now).
+- Beasts die at once failing fewer than 42 pulls, with `front` in
+  `dbs.target`; watch reach hits from melee on the front beast.
+- Kites starting at 12-22 yd, more kites than 165, fewer caught than 44,
+  slot 8 under 33; mages still kiting (24 kites, 4 Blinks now).
+- Clean 30 of 30 at both sizes; kill times no slower than 3:35-3:55 (25N)
+  and 4:42-5:12 (25H); every line passing now still passing.
+
+**Previous fix verdict** (round 5, the kite cast break; 25N A/B/C, 25H
+A/B/C): works. Kites begun casting moved after 0.44 s on average (0.88 s
+before) against 0.33 s free; 25N 2 of 9 caught, 25H 17 of 37 (26 of 56
+before). Kite a chasing beast still fails 2/1/1, 6/6/5 (1/2/3, 4/3/8
+before): the corner kites, decision 175.

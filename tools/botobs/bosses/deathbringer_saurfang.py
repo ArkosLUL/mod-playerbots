@@ -15,7 +15,8 @@
     deathbringer_saurfang.py <file> --opening   stands parked at the pull, Army leads, Demonic Circles, his first swing
     deathbringer_saurfang.py <file> --kites     each kite of a chasing beast, its hits, the tools spent and its start
     deathbringer_saurfang.py <file> --sight     per spread slot, casts its holders aimed at others and heals they took
-    deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when
+    deathbringer_saurfang.py <file> --beasthits beast hits on non-tanks by where the victim stood and when, the
+                                                spawn hits against the Shadowfury and by spawn point
     deathbringer_saurfang.py <file> --taunts    tank taunts at beasts, and beasts loose in a Scent of Blood window
     deathbringer_saurfang.py <file> --cheats    this encounter's cheat uses
     deathbringer_saurfang.py <file> --guide     one line per video guide tactic: pass or FAIL against its rule
@@ -78,6 +79,9 @@ What the generic views miss here:
   rows log only damage players take, never a hit on a beast. A Frost Trap counts for a wave when it was
   laid within its 30 s life before the wave and 16 s after a Nova landed, so its walk shared none. A
   Tricks of the Trade counts when a `dbs.stun` holder cast it at a tank other than his snapshot target.
+- **`--beasthits` splits the spawn hits** (under 2.5 s into the wave) by the wave's first Shadowfury cast within
+  5 s of it, and by spawn point: a beast's first snapshot against his position and facing then, behind him past
+  112.5°, in front under 45°, beside between (the five sit at 0°, ±90° and ±135°).
 - **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
   whose snapshot target is a non-tank player is loose, and taken once a later snapshot there shows a
   tank. Righteous Defense counts as cast at the beast's victim.
@@ -88,6 +92,7 @@ from __future__ import annotations
 
 import bisect
 import collections
+import math
 import pathlib
 import sys
 
@@ -179,6 +184,8 @@ BEAST_DEATH_PASS = 0.90
 DUTY_CAST_PASS = 0.75
 CONTROL_JUDGED_MS = 500
 SPAWN_HIT_MS = 2500
+SPAWN_BEHIND_DEG = 112.5
+SPAWN_FRONT_DEG = 45.0
 SIGHT_HELD_MS = 20000
 SIGHT_CASTS_A_MINUTE = 5
 COVER_UPTIME_PASS = 0.50
@@ -644,21 +651,52 @@ def stand_kind(stand: str | None) -> str:
     return "tank spot" if int(stand) > STACK else "slot"
 
 
+def non_tank_hits(trace: Trace) -> list[tuple[int, int, int, int]]:
+    """`(t, beast, victim, its wave's start)` per beast hit on a non-tank player."""
+    start_of = {guid: start for start, beasts in waves(trace) for guid in beasts}
+    roster = roster_guids(trace)
+    return [(rec["t"], rec["s"], rec["d"], start_of[rec["s"]]) for rec in trace.of("dmg")
+            if rec.get("s") in start_of and rec.get("d") in roster and trace.roles.get(rec.get("d")) != "tank"]
+
+
 def beast_hits(trace: Trace) -> dict[tuple[str, str], list[int]]:
     """Per (where a non-tank victim stood, its `dbs.target` rule): `[hits at the spawn, later]`."""
-    start_of = {guid: start for start, beasts in waves(trace) for guid in beasts}
     end = pull_end(trace)
     slots, rules = holder_spans(trace, SLOT, end), holder_spans(trace, TARGET, end)
-    roster = roster_guids(trace)
     out: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
-    for rec in trace.of("dmg"):
-        beast, victim = rec.get("s"), rec.get("d")
-        if beast not in start_of or victim not in roster or trace.roles.get(victim) == "tank":
-            continue
-        when = rec["t"]
+    for when, _, victim, start in non_tank_hits(trace):
         key = (stand_kind(held_at(slots, victim, when)), held_at(rules, victim, when) or "-")
-        out[key][0 if when - start_of[beast] < SPAWN_HIT_MS else 1] += 1
+        out[key][0 if when - start < SPAWN_HIT_MS else 1] += 1
     return dict(out)
+
+
+def spawn_points(trace: Trace) -> dict[int, str]:
+    """Per beast, where it spawned around him: `behind`, `beside` or `front`, from its first snapshot against his
+    position and facing then."""
+    boss = guids_of_entry(trace, NPC_SAURFANG)
+    beasts = guids_of_entry(trace, NPC_BLOOD_BEAST)
+    rows = track(trace, boss | beasts, ("t", "x", "y", "o"))
+    his = sorted(row for guid in boss for row in rows.get(guid, []))
+    stamps = [row[0] for row in his]
+    out = {}
+    for beast in beasts:
+        if not rows.get(beast):
+            continue
+        when, x, y, _ = min(rows[beast])
+        index = bisect.bisect_right(stamps, when) - 1
+        if index < 0:
+            continue
+        _, his_x, his_y, facing = his[index]
+        angle = abs((math.degrees(math.atan2(y - his_y, x - his_x) - facing) + 180.0) % 360.0 - 180.0)
+        out[beast] = "behind" if angle > SPAWN_BEHIND_DEG else "front" if angle < SPAWN_FRONT_DEG else "beside"
+    return out
+
+
+def wave_shadowfury(trace: Trace) -> dict[int, int | None]:
+    """Per wave start, the first Shadowfury cast within 5 s of it, or None."""
+    casts = [when for when, _, _ in casts_named(trace, SHADOWFURY_NAME)]
+    return {start: next((when for when in casts if start - SNAP_SLACK_MS <= when <= start + SHADOWFURY_MS), None)
+            for start, _ in waves(trace)}
 
 
 def show_sight(trace: Trace) -> None:
@@ -686,6 +724,16 @@ def show_beast_hits(trace: Trace) -> None:
     spawn, later = sum(row[0] for row in rows.values()), sum(row[1] for row in rows.values())
     print(f"  {spawn + later} in {len(waves(trace))} wave(s): {spawn} under {SPAWN_HIT_MS / 1000:.1f} s into "
           f"the wave, still at the spawn, {later} later")
+    early = [(when, beast, start) for when, beast, _, start in non_tank_hits(trace) if when - start < SPAWN_HIT_MS]
+    furies = wave_shadowfury(trace)
+    before = sum(1 for when, _, start in early if furies.get(start) is None or when < furies[start])
+    lags = sorted(fury - start for start, fury in furies.items() if fury is not None)
+    lag = f"{lags[len(lags) // 2] / 1000:.1f} s into the wave (median)" if lags else "never cast"
+    print(f"  at the spawn: {before} before the wave's Shadowfury or with none, {len(early) - before} after; "
+          f"Shadowfury {lag}")
+    points = collections.Counter(spawn_points(trace).get(beast, "unseen") for _, beast, _ in early)
+    print("  at the spawn by spawn point: " + ", ".join(f"{name} {points[name]}" for name in ("behind", "beside",
+                                                                                              "front")))
     print(f"  {'stood':<10} {'rule':<11} {'spawn':>5} {'later':>5}")
     for (where, rule), (early, late) in sorted(rows.items(), key=lambda row: (-sum(row[1]), row[0])):
         print(f"  {where:<10} {rule:<11} {early:>5} {late:>5}")
@@ -1342,7 +1390,8 @@ SECTIONS = (
     ("opening", "stands parked at the pull, Army of the Dead leads, Demonic Circles, his first swing", show_opening),
     ("kites", "each kite of a chasing beast, its hits, the tools spent and its start", show_kites),
     ("sight", "per spread slot, casts its holders aimed at others and heals they took, a minute held", show_sight),
-    ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, and spawn or later", show_beast_hits),
+    ("beasthits", "beast hits on non-tanks by where the victim stood, its rule, spawn or later, the spawn hits "
+                  "against the Shadowfury and by spawn point", show_beast_hits),
     ("taunts", "tank taunts at beasts, and beasts loose in a Scent of Blood window", show_taunts),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
