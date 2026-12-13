@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -55,6 +56,9 @@ constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr uint32 BOMB_LANDS_MS = 5500;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
 constexpr float BOMB_HIDE_KEEP = 0.75f;
+constexpr size_t SPARE_AFTER_BLASTS = 3;
+constexpr size_t KEPT_TOMBS_MIN = 2;
+constexpr float PLAYER_HIDE_SLACK = 3.5f;
 constexpr float HIDE_STEP_IN = 1.0f;
 constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float COLD_CLEAR = 26.0f;
@@ -323,7 +327,8 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
         return;
     }
 
-    if (bs.hideMarker == marker->guid && (!bs.hideTomb || FindTomb(st, bs.hideTomb)))
+    bool const keptHide = st.keptTombs.empty() || !bs.hideTomb || st.keptTombs.count(bs.hideTomb);
+    if (bs.hideMarker == marker->guid && (!bs.hideTomb || FindTomb(st, bs.hideTomb)) && keptHide)
         return;
 
     bs.hideMarker = marker->guid;
@@ -340,6 +345,7 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     float const speed = bot->GetSpeed(MOVE_RUN);
     float const left = static_cast<float>(static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now));
     std::vector<Hide> hides;
+    std::vector<Hide> spare;
     for (TombInfo const& tomb : st.tombs)
     {
         Position spot;
@@ -349,8 +355,12 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
 
         float const distance = bot->GetExactDist2d(spot);
         bool const reached = speed > 0.0f && distance / speed * 1000.0f + BOMB_HIDE_MARGIN_MS <= left;
-        hides.push_back({&tomb, spot, distance, reached});
+        bool const keeps = st.keptTombs.empty() || st.keptTombs.count(tomb.guid);
+        (keeps ? hides : spare).push_back({&tomb, spot, distance, reached});
     }
+
+    if (hides.empty())
+        hides.swap(spare);
 
     if (hides.empty())
         return;
@@ -603,6 +613,65 @@ void UpdateStands(SgState& st, Player* bot)
         stands.tombs[i] = FloorStand(bot, st.anchor, TOMB_SPOTS[i]);
 
     st.drag = drag;
+}
+
+void UpdateKeptTombs(SgState& st, Player* bot)
+{
+    if (st.phase != IccSindragosaPhaseId::Air || st.released)
+    {
+        st.tombKeep = 0;
+        return;
+    }
+
+    size_t blasted = 0;
+    for (ObjectGuid const& guid : st.airMarkers)
+        blasted += std::none_of(st.markers.begin(), st.markers.end(),
+                                [&](MarkerInfo const& marker) { return marker.guid == guid; });
+
+    MarkerInfo const* marker = OldestMarker(st);
+    if (st.keptTombs.empty() && marker && blasted >= SPARE_AFTER_BLASTS)
+    {
+        size_t air = 0;
+        std::vector<TombInfo const*> hides;
+        for (TombInfo const& tomb : st.tombs)
+        {
+            if (!tomb.air)
+                continue;
+
+            ++air;
+            Position spot;
+            if (!tomb.skulled && tomb.pos.GetExactDist2d(marker->pos) >= BOMB_TOMB_MIN &&
+                HideSpot(bot, marker->pos, tomb.pos, BOMB_HIDE_BEHIND, spot))
+                hides.push_back(&tomb);
+        }
+
+        auto const key = [](TombInfo const* tomb)
+        { return std::make_tuple(tomb->danger, -static_cast<int32>(tomb->tier), -tomb->healthPct); };
+        std::sort(hides.begin(), hides.end(), [&](TombInfo const* a, TombInfo const* b) { return key(a) < key(b); });
+        size_t const keep = std::max(KEPT_TOMBS_MIN, air / 2);
+        for (size_t i = 0; i < hides.size() && i < keep; ++i)
+            st.keptTombs.insert(hides[i]->guid);
+    }
+
+    st.tombKeep = static_cast<uint32>(st.keptTombs.size());
+}
+
+void AddPlayerCovers(SgState& st, std::vector<Player*> const& members)
+{
+    if (st.phase != IccSindragosaPhaseId::Air)
+        return;
+
+    for (Player* member : members)
+    {
+        if (IsDutyBot(member) || !member->IsAlive() || IsTombed(member))
+            continue;
+
+        for (MarkerInfo const& marker : st.markers)
+            for (TombInfo const& tomb : st.tombs)
+                if (tomb.pos.GetExactDist2d(marker.pos) >= BOMB_TOMB_MIN &&
+                    member->GetExactDist2d(Behind(marker.pos, tomb.pos, BOMB_HIDE_BEHIND)) <= PLAYER_HIDE_SLACK)
+                    st.coverTombs.insert(tomb.guid);
+    }
 }
 
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)

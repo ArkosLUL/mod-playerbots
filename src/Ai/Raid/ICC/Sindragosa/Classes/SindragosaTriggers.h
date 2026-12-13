@@ -128,6 +128,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaFlyInShieldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa fly-in shield";
+
+    IccSindragosaFlyInShieldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaHealTrigger : public Trigger
 {
 public:

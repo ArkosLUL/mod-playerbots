@@ -23,6 +23,7 @@ void AssignSpareMastery(SgState& st, std::vector<Player*> const& members, Creatu
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI);
 Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell);
 Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell);
+Unit* GetSgFlyInShieldTarget(PlayerbotAI* botAI, std::string& spell);
 RaidCover GetSgRaidCover(PlayerbotAI* botAI);
 bool IsSgHymnSaved(PlayerbotAI* botAI);
 }

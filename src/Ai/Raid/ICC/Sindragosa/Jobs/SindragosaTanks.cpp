@@ -37,6 +37,13 @@ constexpr uint32 DEFENSIVE_BUFFET_STACKS = 5;
 constexpr float HOLDER_LOW_PCT = 50.0f;
 constexpr float TANK_LOW_PCT = 40.0f;
 constexpr float TANK_LAST_RESORT_PCT = 25.0f;
+constexpr uint32 OPENING_MS = 10000;
+
+bool FacesOpening(SgState const& st, Player* tank, Creature* boss, uint32 now)
+{
+    return st.pullMs && getMSTimeDiff(st.pullMs, now) < OPENING_MS && st.phase == IccSindragosaPhaseId::Ground &&
+           (st.holder == tank->GetGUID() || boss->GetVictim() == tank);
+}
 }
 
 std::vector<Player*> RankedTanks(std::vector<Player*> const& members)
@@ -200,12 +207,15 @@ void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now)
                             ((st.phase == IccSindragosaPhaseId::Last &&
                               BuffetStacks(member, boss) >= DEFENSIVE_BUFFET_STACKS) ||
                              member->GetHealthPct() < HOLDER_LOW_PCT);
-        if (!low && !window)
+        bool const opening = !low && !window && FacesOpening(st, member, boss, now);
+        if (!low && !window && !opening)
             continue;
 
-        if (uint32 const spellId = ReadyTankDefensiveSpell(member, false, 0, 0))
-            CallHumanTankDefensive(sender, member, spellId, 0, low ? "you are low" : "Frost Breath is coming",
-                                   "sg.humancall");
+        char const* const reason = low       ? "you are low"
+                                   : opening ? "her first swings are coming"
+                                             : "Frost Breath is coming";
+        if (uint32 const spellId = ReadyTankDefensiveSpell(member, opening, 0, 0))
+            CallHumanTankDefensive(sender, member, spellId, 0, reason, "sg.humancall");
     }
 }
 
@@ -271,7 +281,8 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
                         ((st->phase == IccSindragosaPhaseId::Last &&
                           BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
                          bot->GetHealthPct() < HOLDER_LOW_PCT);
-    if (!low && !window)
+    bool const opening = !low && !window && FacesOpening(*st, bot, boss, getMSTime());
+    if (!low && !window && !opening)
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");
@@ -279,7 +290,7 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
     }
 
-    return NextTankDefensive(botAI, bot, noteKind, false);
+    return NextTankDefensive(botAI, bot, noteKind, opening);
 }
 
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI)

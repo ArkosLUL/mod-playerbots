@@ -152,6 +152,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaFlyInShieldAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa fly-in shield";
+
+    IccSindragosaFlyInShieldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaHealAction : public Action
 {
 public:
