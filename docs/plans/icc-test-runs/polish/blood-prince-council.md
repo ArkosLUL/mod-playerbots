@@ -5,7 +5,8 @@ scenario `icc-blood-prince-council`: no boss set done (the council checks none),
 dropped at (4590, 2769, 361.16); the intro starts at 100 yd and the princes
 stand up about 15 s later, then DC engages an attackable prince on the main
 tank, which pulls all three (confirmed on the first pulls); the room's
-Darkfallen despawned, the gallery's (z 384.7) not; the ICC zone buff is off.
+Darkfallen despawned, the gallery's (z 384.7) not; the ICC zone buff off at
+25N, 30% on every member and pet at 25H (decision 205, from `72e8bfe59`).
 Comps (decision 61): 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 `tools/botobs/bosses/blood_prince_council.py` (`--summary` is `--swings`,
 `--lances`, `--climb` and `--landings`; `--guide` checks the video guide's
@@ -44,42 +45,42 @@ reaches the Blood-Queen (z 402), whose engage teleports the raid out. A Ball
 of Flame spawns over Taldaram as the cast starts, marks a player outside
 10 yd of him and chases 3 s later by 1000 threat on the mark, which a live
 Misdirection or Tricks of the Trade passes on; after that it follows threat,
-so healing threat switches it, and it can pass to a totem or pet. Flames
-hits 15 yd round the victim, so a stacked victim must walk, and a mark that
-walks toward the ball before the chase brings it into the raid.
+so healing threat switches it (106 of 134 25H Infernos on `72e8bfe59`,
+nearly all to a healer), and it can pass to a totem or pet. Flames hits
+15 yd round the victim, so a stacked victim must walk, and a mark that walks
+toward the ball before the chase brings it into the raid. Each Empowered
+Flare hit on a member takes one of an Inferno's 25 stacks (4800 each at
+25H): three soakers on the path bring it to the plain 12k.
 
-**Compositions on `eb505e4c1`** (10 pulls per design; 25H split, decision
-161): 25N kills A 9, B 10, C 9, clean A 9, B 10, C 8, under the done rule
-(also met on `ab30657c7`, `347e9b710`, `852104884`, `5d8570dba`,
-`f12edcb70`, `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`). 25H kills A 3, B 4,
-C 0, clean B 3 (2, 0, 1, clean A 2 on `ab30657c7`; 4, 4, 5 on `f1cd37a61`
-under decision 18's split); closest C 4%. 25N clean over the builds, oldest
-first: A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9, 10, 9; B 6, 9, 7, 9, 10, 6,
-9, 10, 9, 10, 9, 10, 10; C 6, 10, 8, 10, 8, 9, 7, 10, 10, 10, 10, 9, 8.
+**Compositions on `72e8bfe59`** (10 pulls per design; 25H split, decision
+161, first run with decision 205's buff, so 25H is not like-for-like): 25N
+kills 10, 10, 10, clean 10, 10, 10, at the done rule (also met on
+`eb505e4c1`, `ab30657c7`, `347e9b710`, `852104884`, `5d8570dba`,
+`f12edcb70`, `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`). 25H kills A 9, B 10,
+C 9, clean A 7, B 8, C 5 (`eb505e4c1` unbuffed: kills 3, 4, 0, clean B 3);
+B meets the rule. 25N clean over the builds, oldest first: A 7, 8, 9, 7, 10,
+7, 7, 8, 10, 10, 9, 10, 9, 10; B 6, 9, 7, 9, 10, 6, 9, 10, 9, 10, 9, 10,
+10, 10; C 6, 10, 8, 10, 8, 9, 7, 10, 10, 10, 10, 9, 8, 10.
 
 **Open failures, ranked by pulls missed** (decision 131; `--guide` FAIL of
-30, 25N/25H, on `eb505e4c1`; deaths a pull 25N/25H):
+30, 25N/25H, on `72e8bfe59`; deaths a pull 25N/25H):
 
 1. `vortex spread` 30/30: capacity; decisions 162 and 185 built, one node
-   short even so.
-2. `kinetic bombs` 24/30; Kinetic Bomb 0.07/1.5. 61 of 151 25H landings
-   had the duty bot out of reach as the window opened, 41 of those dealt
-   the bomb at its spawn 2-4 s before the window.
-3. `vortex dodge` 26/25: stand walks through live vortices (picked r18).
-   Shock Vortex -/0.2, Empowered Shock Vortex -/0.57.
-4. `lance externals` 12/23, `keleseth heals` 2/21, `nucleus thefts` 6/22,
-   `nucleus stacks` 4/18; Empowered Shadow Lance 0.4/7.4 (25H 222),
-   Shadow Lance 0.03/0.87. The first 25H stand-in died to it in 21 of 30,
-   a landing throwing it off its nuclei first in 9; replacements start at
-   0 stacks.
-5. `inferno away` 14/17, `aura mastery` 2/9 of 5/14 pulls with a stacked
-   explosion (reader fixed r18); Flames 0.93/1.9.
-6. `shadow prison` -/27; deaths -/3.9.
-7. `hymn on landing` 12/7, `stair-top tanks` 2/16.
-8. Prince holds at 25H: `prince holds` 1/11, `tank jobs` 0/9, each on
-   Keleseth. Taldaram melee 0.7/4.9, Valanar melee 0.6/3.7.
-9. `stacks` 0/2, `opening` 1/1. `divine guardian`, `inferno soak`,
-   `sparks dispels`, `nitro boosts` pass every pull.
+   short even so. Empowered Shock Vortex -/0.43.
+2. `kinetic bombs` 28/29 (no bomb deaths). On `eb505e4c1` 61 of 151 25H
+   landings had the duty bot out of reach as the window opened.
+3. `inferno away` 14/19, `aura mastery` 1/4; Flames -/1.23 (37 in 4
+   pulls): soakers that could not reach the path (picked r19).
+4. `lance externals` 17/11, `nucleus thefts` 6/17, `nucleus stacks` 5/11,
+   `keleseth heals` 0/9; Empowered Shadow Lance 0.03/2.57 (77 in 16 pulls).
+5. `hymn on landing` 13/15: every fail is a pull with no Divine Hymn cast
+   at all (cooldowns reset between pulls).
+6. `vortex dodge` 10/7 (26/25): r18 held; the rest picked r19.
+7. `stair-top tanks` 3/7; `shadow prison` -/9, deaths -/0.63.
+8. Prince holds at 25H: `prince holds` 0/3, `tank jobs` 0/2. Taldaram
+   melee 0.1/0.33, Valanar melee 0.07/0.1.
+9. `stacks`, `opening`, `divine guardian`, `inferno soak`, `sparks
+   dispels`, `nitro boosts` pass every pull.
 
 **Fixes in place** (each held unless said):
 
@@ -100,40 +101,33 @@ first: A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9, 10, 9; B 6, 9, 7, 9, 10, 6,
 - guide: lance externals, Aura Mastery at Inferno balls, Divine Sacrifice
   at Empowered Shock Vortex, other tanks' area hits held near nuclei, the
   Inferno victim's straight step away, a heroic button on lethal Shadow
-  Prison moves. `divine guardian` held (60 of 60 on `852104884` and
-  `347e9b710`); the rest still fail in a third to most pulls (list above).
+  Prison moves. `divine guardian` held; the rest still fail (list above).
 - r10: stacks, stair-top tanks, opening spots, Keleseth heal focus, Divine
   Hymn after landings, Nitro Boosts.
-- r11: Taldaram on Valanar's tank at normal: held (`tank jobs` 30/30 25N).
-  Stair-top tank at a vortex's edge and reader rules: held. Hymn stops a
-  moving priest: partial.
+- r11: Taldaram on Valanar's tank at normal: held. Stair-top tank at a
+  vortex's edge and reader rules: held. Hymn stops a moving priest: partial.
 - r12: Misdirection and Tricks of the Trade blocked: held. Inferno
   keep-out and wait: held (25N Flames deaths 108 to 14). A ball victim
   moves only for its ball: `inferno away` unchanged. `lead`: partial.
-- r13: heroic Shadow Prison rest for non-owners: held (25H Prison deaths
-  272 to 96; 138 on `347e9b710`). Melee dodge into melee range, `rejoin`:
-  partial. Idle princes taunted first: not enough.
+- r13: heroic Shadow Prison rest for non-owners: held. Melee dodge into
+  melee range, `rejoin`: partial. Idle princes taunted first: not enough.
 - r14: taunts by the spell's reach and waiting, Righteous Defense: partial.
-  Heroic stand-in stays (decision 154): held for Prison, but it lands no
-  threat on Keleseth (Q17).
-- r15: 161 (25H split): held for its cause (`tank jobs` 25H fails 25 to 14,
-  Valanar and Taldaram melee deaths 548 to 246), Empowered Shadow Lance
-  deaths 98 to 270. 162 (stage nodes 48-49): taken, sharing barely down.
-  163 (owners rest): owner Prison deaths 30 to 26. Reader `tank jobs`
-  counts Keleseth's stand-in.
+  Heroic stand-in stays (decision 154): held for Prison (Q17).
+- r15: 161 (25H split): held for its cause. 162 (stage nodes 48-49):
+  taken, sharing barely down. 163 (owners rest): owner Prison deaths 30 to
+  26. Reader `tank jobs` counts Keleseth's stand-in.
 - r16: owners build threat before their first spot walk (`bpc.lead`):
-  held (`opening` 0/30 both, 25H Taldaram off a tank 1.2 s at most).
-  Decision 185 (ranged 20-28 yd off Valanar in his phase): built as meant,
-  sharing partial (25N up, 25H down).
-- r17: decision 195, the 25H melee stand-in's walk into Keleseth's melee
-  reach once per hold in his phase (`bpc.walkin`): held for its cause
-  (within 5 yd of him 6% to 23% of his phase, flicks 153 to 137, `tank
-  jobs` 17 to 9, `prince holds` 19 to 11); his lance deaths unchanged (217
-  to 222): the stand-in still dies of low stacks.
-- r18: stand walks go round a live Shock Vortex, hopping where no one
-  point clears both legs (review) (`bpc.detour`). Reader:
-  `aura mastery` judges stacked balls only, `inferno away` stops at the
-  ball's switch. Pending.
+  held. Decision 185: built as meant, sharing partial.
+- r17: decision 195, the 25H melee stand-in's walk-in (`bpc.walkin`): held
+  for its cause; the stand-in still dies of low stacks.
+- r18: stand walks round a live Shock Vortex, hopping where no one point
+  clears both legs (`bpc.detour`): held (`vortex dodge` fails 26/25 to
+  10/7, Shock Vortex hits on members 637/508 to 199/234, none left on an
+  `around` or `hop` walk). Reader `aura mastery`, `inferno away`: held.
+- r19: a stand or nucleus walk no detour clears waits while its bot is
+  clear (`wait`); melee rejoin also for a line through a vortex, via the
+  detour; soakers dealt only from bots that reach the path, again on a
+  victim switch. Reader `--vhits`, `--infernos` soak columns. Pending.
 
 **Tried and rejected:**
 
@@ -154,8 +148,9 @@ first: A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9, 10, 9; B 6, 9, 7, 9, 10, 6,
   stuck on its old causes, Valanar's tank dead under both princes at
   0:03-0:04 and a taunt-cooldown gap; split away at 25H by 161.
 
-**User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: zone
-buff off; 7, two tanks for every boss but Deathwhisper (no lane proposes a
+**User answers in force:** the ICC decisions in `icc-test-runs.PLAN.md`: 1,
+zone buff off at normal; 205, 25H with the 30% zone buff on every member and
+pet; 7, two tanks for every boss but Deathwhisper (no lane proposes a
 third); 61, five healers at 25, two tanks and two healers at 10; 23, on
 normal, while the tank holding Valanar and Taldaram is over 20 yd off his
 spot, the healers at his spot walk to within 36 yd of him; 30, a change runs
@@ -186,95 +181,80 @@ Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 
 **Open questions:** none.
 
-## Round 18 (build `eb505e4c1`)
+## Round 19 (build `72e8bfe59`)
 
-Read: window reports `w153-blood-prince-council-25n-job3.md` and
-`-25h-job4.md` (60 pulls); every trace through `--guide`, `--standins`,
-`--flicks`, `--beams`, `--landings`; scratch scans of Shock Vortex hits
-against each member's last walk, of Inferno Flames sizes, of the Inferno
-victim's step up to the ball's switch, of bomb duty bots' reach at their
-window, and of the beams the first stand-in lost before its death.
+Read: window reports `w154-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`; scratch scans
+(now the reader's `--vhits` and `--infernos` soak columns) of each Shock
+Vortex hit's way in, of each Inferno ball's soakers, Flare hits and stacks
+left, of dealt soakers' reach to the path, of `blocked` detour spans, and of
+Divine Hymn casts after landings.
 
-**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.4/7.4, Taldaram
-melee 0.7/4.9, Shadow Prison -/3.9, Valanar melee 0.6/3.7, Flames
-0.93/1.9, Kinetic Bomb 0.07/1.5, Shadow Lance 0.03/0.87, Empowered Shock
-Vortex -/0.57, Shock Vortex -/0.2. 25N: wipes iccn1 (A, Flames at 4:14,
-then the raid) and iccn18 (C, Taldaram's tank dead at 1:57); iccn21 (C) a
-kill with 12. 25H: 23 wipes at 30-34 deaths; kills icch13, 19, 25 (A),
-icch29 and three clean (B); closest icch6 (C) 4%.
+**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.03/2.57, Flames
+-/1.23, Shadow Prison -/0.63, Empowered Shock Vortex -/0.43, Taldaram melee
+0.1/0.33, Valanar melee 0.07/0.1, Glittering Sparks -/0.1. 25N: 30 kills,
+all clean. 25H: wipes icch10 (A, one Inferno killing 12 at 2:11, then the
+raid) and icch27 (C, Empowered Shadow Lances from 0:51); kills over 5 deaths icch19, 25
+(A), icch11, 23 (B), icch9, 12, 18, 24 (C); icch18 lost 15 to one Inferno,
+icch12 8 to three.
 
-**Verdict on r17 (decision 195):** held for its cause. `--standins` walked
-in for nearly every walk started (a replacement stand-in now and then 0 of
-1). Stand-in within 5 yd of Keleseth in his phase, per-pull median 23% (6%):
-A 36.5%, B 14%, C 30.5%. Flicks 137 (153), 102 onto braked bots, 91
-killed; `prince holds` fails 19 to 11, `tank jobs` 17 to 9. Lance deaths
-222 (217), Prison 117 (109): the stand-in dies of its stacks, not its hold.
-The first DK stand-in died to the lance in 21 of 30 (Prison 6, alive 3);
-245 of 893 lances on stand-ins came under 3 stacks; beams lost in his
-phases: aged out 134, holder died 123, out of 15 yd 49, taken 41. A landing
-threw the first stand-in out of its nuclei's 15 yd before 9 of its 21
-deaths (icch23: 49 yd at 1:59.5, 5 beams lost, dead at 0 stacks at 2:02).
-Replacements start at 0 stacks and die to one lance. 25N held the done rule.
+**Verdict on r18 (stand walk detours):** held. `vortex dodge` passing per
+composition, 25N A 9, B 4, C 7 of 10, 25H A 9, B 6, C 8 (4 and 5 of 30 on
+`eb505e4c1`); Shock Vortex hits on members 637 to 199 (25N), 508 to 234
+(25H); no hit left on an `around` or `hop` walk. 25N held the done rule.
 
-**Stuck check:** `vortex spread` was picked in r15 and r16 (plan
-decisions), not this round; Empowered Shadow Lance waived (51); nothing else
-picked three rounds running.
+**Stuck check:** `vortex dodge` picked r18 and r19; Empowered Shadow Lance
+waived (51); nothing picked three rounds running.
 
-**Picked: `vortex dodge`** (51 of 60 failed). Shock Vortex hits on members:
-637 at 25N (ranged 297, healers 163, melee 127, owners 50), 508 at 25H. On
-slotted ranged and healers that were no ball victim, 315 and 177: 314 and
-173 while moving, the last walk `icc bpc stand` in 305 and 172; 253 and 130
-of those started outside the vortex and walked in (226 and 129 after it was
-up), 62 and 47 started inside; spread over the phases. No node was within
-14.25 yd of a vortex: the pick is right, the walk to it takes the straight
-line through a live vortex (a phase change to the shared stack node, a node
-re-dealt off a new vortex).
+**Picked: `vortex dodge`'s rest.** `--vhits` (25N/25H): a stand walk in 51/64,
+46/36 on a `blocked` detour (5/28 on `none`); melee reach walking in 59/38,
+80 of the 97 with the prince over 17.5 yd off the vortex, so the line, not
+the end, crossed it (Taldaram 39, Keleseth 36, Valanar 16); knocked in by
+a bomb 37/50, an empowered vortex 15/25, a vortex 6/24; nucleus walks in
+10/9; dodges 10/9. `blocked` spans: 225, median 0.66 s, 193 with two
+vortices up, 142 with the bot clear of every vortex, 5 scattering. Causes:
+`FindBpcVortexDetour` (`Jobs/BloodPrincesVortex.cpp:276`) walks straight on
+`blocked` (305); nucleus walks never asked it; `NearVortex` (58) held melee
+only for a prince near a vortex, so reach took the straight line past one.
 
-Change (`Jobs/BloodPrincesVortex.cpp` `FindBpcVortexDetour`,
-`Classes/BloodPrincesActions.cpp` `IccBpcStandAction`): a stand walk whose
-straight line cuts deeper into a vortex's 14.25 yd than either end walks via
-the cheapest of 16 points 15.75 yd (then 19.25) off the nearest such vortex,
-both legs clear of every vortex by the same rule, on floor within 2.5 yd of
-the ends' heights and in sight of both; re-picked each tick, so it rounds
-the vortex point by point and goes straight once clear; with no point it
-walks straight (`bpc.detour` `around`, `blocked`, `none`). A walk starting
-inside leaves outward first, since no leg may go deeper than where it
-starts. Every mode: Shock Vortex is in all four. Reader: `--spread` counts
-detours per bot; tests.
+Change: `FindBpcVortexDetour` returns `Straight`, `Via` or `Wait`; with no
+detour, a bot 12.5 yd clear of every vortex outside a scatter stops
+(`IccBpcWalkAction::HoldForVortex`, `bpc.detour` `wait`), else walks
+straight (`blocked`). `IccBpcNucleusAction` detours and waits too.
+`NearVortex` also holds a melee bot whose line to its prince cuts deeper
+into a vortex; `RejoinSpot` takes the nearest clear spot in range straight,
+else via the detour (`PlanDetour`, shared with the stand walk).
 
-Review fix: no one point rounds a vortex from its edge to its far side, so
-that walk went `blocked` and straight in. A 2D replay of 168 stand-walk
-hits on 12 traces (5 25H, 7 25N): one point left 45 of the 156 starting
-outside walking in. Now, with no such point, the walk hops to the ring
-point whose clear first leg opens the line to the stand most, at least
-0.5 yd over the straight line, its second leg clear of every other vortex
-(`hop`): 23 walked in, each with a second vortex up, every walk arrived (a
-hop past other vortices too looped in 15).
+**Picked: Flames (25H).** `--infernos`: 134 explosions, 106 switched
+victim; of 117 balls with 3 of 3 soakers hit, one left stacks (icch10:
+Taldaram dragged within 16.9 yd of the stacked victim, 5 Flares, 20 left, 12
+dead); of 16 with fewer, 7 did, 24 deaths (icch18 4:26: 1 of 3, 7 Flares,
+18 left, 15 dead, two soakers about 22 yd off the path with no soak point in
+reach; icch12: 0, 2 and 1 of 3, 14, 10 and 13 left). Cause: `AssignSoak`
+(`Jobs/BloodPrincesFlames.cpp:118`) ranked bots by distance to the line
+(142) whether or not any soak point was in reach, and dealt once per ball
+(129), never on its victim switch.
 
-**Reader rules fixed:**
+Change: `AssignSoak` deals only bots `PlaceOnPath` finds on the path or able
+to reach a point in time, by walk, melee first, and deals again when the
+ball's victim changes (`BpcState::soakVictim`). Stack distance (27 yd off
+Taldaram's spot, about 10 yd of soak path) not asked: 116 of 117 fully
+soaked balls left no stacks.
 
-- `aura mastery` judged every Inferno explosion, but the bots cast it only
-  for a stacked ball, and a soaked one hits for the plain base (largest raw
-  hit 8.3-10.0k at 25N against a 10k base, 8.1-12.4k at 25H against 12k;
-  stacked ones 15.5k up). Now only explosions over the base plus half a
-  stack: fails 15 to 2 (25 n/a) and 25 to 9 (16 n/a).
-- `inferno away` read the first victim's step to the ball's last sample,
-  after the ball had switched and the victim walked back. Now up to the
-  first sample on another victim: fails 17 to 14 and 22 to 17. The rest
-  (tanks already clear, melee victims, steps at right angles) not
-  root-caused.
+Every mode: Shock Vortex and Inferno balls are in all four. Reader:
+`--vhits` (new section), `--infernos` soakers hit, Flares, stacks left;
+tests.
 
-Not root-caused: `kinetic bombs` (the last window to the explosion a median
-3.3-4.3 s, under the 5 s meant, partly the explosion's reach above the bomb
-target; another free ranged bot looked in reach in about 30 of 55 far cases,
-but only in 2D), `lance externals`, `keleseth heals`, nucleus thefts and
-stacks, `hymn on landing`, `stair-top tanks`, `shadow prison`.
+Not root-caused: `vortex spread` (capacity), `kinetic bombs`, `inferno
+away`, the lance and nucleus checks, `hymn on landing` (the hymn's
+conditions met, no cast), `stair-top tanks`, `shadow prison`, the 28 25H
+stand walks in on `none`.
 
-**Next window should show:** `--spread` `detours around` and `hop` on
-ranged and healers, few `blocked`; Shock Vortex hits on slotted ranged and healers well
-under 315 (25N) and 177 (25H), `vortex dodge` passing well over 4 and 5 of
-30; no more Empowered Shock Vortex sharing or late runners (`--scatter`);
-`aura mastery` and `inferno away` near 2/9 and 14/17 fails on the new
-reader. 25N at the done rule.
+**Next window should show:** `--vhits` no stand walk in on `blocked`
+(46/36), `bpc.detour` `wait` rows, melee walking in far under 59/38,
+nucleus walks in under 10/9; `vortex dodge` passing over 20 and 23 of 30;
+`--infernos` 3 of 3 soakers hit on nearly every ball, under 8 left with
+stacks, 25H Flames deaths under 37; no rise in Shadow Prison or prince
+melee deaths. 25N at the done rule.
 
 Shared code: none.

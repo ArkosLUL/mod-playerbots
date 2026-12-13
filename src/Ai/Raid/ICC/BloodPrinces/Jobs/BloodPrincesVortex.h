@@ -18,11 +18,18 @@ enum class BpcDodge : uint8
     Rejoin
 };
 
+enum class BpcDetour : uint8
+{
+    Straight,
+    Via,
+    Wait
+};
+
 bool InVortexWithoutNode(BpcState const& st, Player* bot);
 BpcDodge GetBpcDodge(PlayerbotAI* botAI);
 bool FindBpcDodgeSpot(PlayerbotAI* botAI, BpcDodge dodge, Position& spot);
 bool IsBpcMeleeNearVortex(PlayerbotAI* botAI);
-bool FindBpcVortexDetour(PlayerbotAI* botAI, Position const& dest, Position& waypoint);
+BpcDetour FindBpcVortexDetour(PlayerbotAI* botAI, Position const& dest, Position& waypoint, bool canWait);
 }
 
 #endif

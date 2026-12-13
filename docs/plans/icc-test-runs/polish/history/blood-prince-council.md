@@ -1405,3 +1405,96 @@ most of his phase, the next question is a walk-in after each grab. 25N at
 the done rule (its path unchanged).
 
 Shared code: none.
+
+## Round 18 (build `eb505e4c1`)
+
+Read: window reports `w153-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`, `--standins`,
+`--flicks`, `--beams`, `--landings`; scratch scans of Shock Vortex hits
+against each member's last walk, of Inferno Flames sizes, of the Inferno
+victim's step up to the ball's switch, of bomb duty bots' reach at their
+window, and of the beams the first stand-in lost before its death.
+
+**Deaths a pull** (25N/25H): Empowered Shadow Lance 0.4/7.4, Taldaram
+melee 0.7/4.9, Shadow Prison -/3.9, Valanar melee 0.6/3.7, Flames
+0.93/1.9, Kinetic Bomb 0.07/1.5, Shadow Lance 0.03/0.87, Empowered Shock
+Vortex -/0.57, Shock Vortex -/0.2. 25N: wipes iccn1 (A, Flames at 4:14,
+then the raid) and iccn18 (C, Taldaram's tank dead at 1:57); iccn21 (C) a
+kill with 12. 25H: 23 wipes at 30-34 deaths; kills icch13, 19, 25 (A),
+icch29 and three clean (B); closest icch6 (C) 4%.
+
+**Verdict on r17 (decision 195):** held for its cause. `--standins` walked
+in for nearly every walk started (a replacement stand-in now and then 0 of
+1). Stand-in within 5 yd of Keleseth in his phase, per-pull median 23% (6%):
+A 36.5%, B 14%, C 30.5%. Flicks 137 (153), 102 onto braked bots, 91
+killed; `prince holds` fails 19 to 11, `tank jobs` 17 to 9. Lance deaths
+222 (217), Prison 117 (109): the stand-in dies of its stacks, not its hold.
+The first DK stand-in died to the lance in 21 of 30 (Prison 6, alive 3);
+245 of 893 lances on stand-ins came under 3 stacks; beams lost in his
+phases: aged out 134, holder died 123, out of 15 yd 49, taken 41. A landing
+threw the first stand-in out of its nuclei's 15 yd before 9 of its 21
+deaths (icch23: 49 yd at 1:59.5, 5 beams lost, dead at 0 stacks at 2:02).
+Replacements start at 0 stacks and die to one lance. 25N held the done rule.
+
+**Stuck check:** `vortex spread` was picked in r15 and r16 (plan
+decisions), not this round; Empowered Shadow Lance waived (51); nothing else
+picked three rounds running.
+
+**Picked: `vortex dodge`** (51 of 60 failed). Shock Vortex hits on members:
+637 at 25N (ranged 297, healers 163, melee 127, owners 50), 508 at 25H. On
+slotted ranged and healers that were no ball victim, 315 and 177: 314 and
+173 while moving, the last walk `icc bpc stand` in 305 and 172; 253 and 130
+of those started outside the vortex and walked in (226 and 129 after it was
+up), 62 and 47 started inside; spread over the phases. No node was within
+14.25 yd of a vortex: the pick is right, the walk to it takes the straight
+line through a live vortex (a phase change to the shared stack node, a node
+re-dealt off a new vortex).
+
+Change (`Jobs/BloodPrincesVortex.cpp` `FindBpcVortexDetour`,
+`Classes/BloodPrincesActions.cpp` `IccBpcStandAction`): a stand walk whose
+straight line cuts deeper into a vortex's 14.25 yd than either end walks via
+the cheapest of 16 points 15.75 yd (then 19.25) off the nearest such vortex,
+both legs clear of every vortex by the same rule, on floor within 2.5 yd of
+the ends' heights and in sight of both; re-picked each tick, so it rounds
+the vortex point by point and goes straight once clear; with no point it
+walks straight (`bpc.detour` `around`, `blocked`, `none`). A walk starting
+inside leaves outward first, since no leg may go deeper than where it
+starts. Every mode: Shock Vortex is in all four. Reader: `--spread` counts
+detours per bot; tests.
+
+Review fix: no one point rounds a vortex from its edge to its far side, so
+that walk went `blocked` and straight in. A 2D replay of 168 stand-walk
+hits on 12 traces (5 25H, 7 25N): one point left 45 of the 156 starting
+outside walking in. Now, with no such point, the walk hops to the ring
+point whose clear first leg opens the line to the stand most, at least
+0.5 yd over the straight line, its second leg clear of every other vortex
+(`hop`): 23 walked in, each with a second vortex up, every walk arrived (a
+hop past other vortices too looped in 15).
+
+**Reader rules fixed:**
+
+- `aura mastery` judged every Inferno explosion, but the bots cast it only
+  for a stacked ball, and a soaked one hits for the plain base (largest raw
+  hit 8.3-10.0k at 25N against a 10k base, 8.1-12.4k at 25H against 12k;
+  stacked ones 15.5k up). Now only explosions over the base plus half a
+  stack: fails 15 to 2 (25 n/a) and 25 to 9 (16 n/a).
+- `inferno away` read the first victim's step to the ball's last sample,
+  after the ball had switched and the victim walked back. Now up to the
+  first sample on another victim: fails 17 to 14 and 22 to 17. The rest
+  (tanks already clear, melee victims, steps at right angles) not
+  root-caused.
+
+Not root-caused: `kinetic bombs` (the last window to the explosion a median
+3.3-4.3 s, under the 5 s meant, partly the explosion's reach above the bomb
+target; another free ranged bot looked in reach in about 30 of 55 far cases,
+but only in 2D), `lance externals`, `keleseth heals`, nucleus thefts and
+stacks, `hymn on landing`, `stair-top tanks`, `shadow prison`.
+
+**Next window should show:** `--spread` `detours around` and `hop` on
+ranged and healers, few `blocked`; Shock Vortex hits on slotted ranged and healers well
+under 315 (25N) and 177 (25H), `vortex dodge` passing well over 4 and 5 of
+30; no more Empowered Shock Vortex sharing or late runners (`--scatter`);
+`aura mastery` and `inferno away` near 2/9 and 14/17 fails on the new
+reader. 25N at the done rule.
+
+Shared code: none.
