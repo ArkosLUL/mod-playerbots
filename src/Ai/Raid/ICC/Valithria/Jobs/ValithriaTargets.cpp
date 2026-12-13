@@ -172,6 +172,17 @@ Unit* GetVdTarget(PlayerbotAI* botAI)
     return pick;
 }
 
+Unit* GetVdHiddenSuppresser(PlayerbotAI* botAI)
+{
+    Unit* pick = GetVdTarget(botAI);
+    Player* bot = botAI->GetBot();
+    if (!pick || pick->GetEntry() != NPC_SUPPRESSER || IsTankPlayer(bot) ||
+        botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() == pick)
+        return nullptr;
+
+    return bot->IsWithinLOSInMap(pick) ? nullptr : pick;
+}
+
 bool IsVdSplashHeld(PlayerbotAI* botAI)
 {
     VdState const* st = LiveState(botAI);

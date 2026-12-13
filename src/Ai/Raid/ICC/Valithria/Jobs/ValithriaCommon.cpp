@@ -20,6 +20,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidResistAura.h"
+#include "SpellAuras.h"
 #include "Valithria.h"
 
 namespace IccValithria
@@ -38,6 +39,18 @@ bool InProgress(Player* bot)
 bool Dreaming(Player* player) { return player->HasAura(SPELL_DREAM_STATE); }
 
 uint32 VigorId(Player* bot) { return sSpellMgr->GetSpellIdForDifficulty(SPELL_EMERALD_VIGOR, bot); }
+
+bool StacksCapped(Player* player)
+{
+    Aura const* vigor = IcecrownHelpers::IsHeroic(player) ? player->GetAura(VigorId(player)) : nullptr;
+    return vigor && vigor->GetStackAmount() >= VD_STACK_CAP;
+}
+
+bool VigorCarries(Player* bot, Aura const* dream)
+{
+    Aura const* vigor = bot->GetAura(VigorId(bot));
+    return vigor && vigor->GetDuration() >= dream->GetDuration() + VD_VIGOR_CARRY_MS;
+}
 
 int8 SideOfY(Creature* valithria, float y) { return y >= valithria->GetPositionY() ? VD_WEST : VD_EAST; }
 

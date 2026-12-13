@@ -33,6 +33,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+#include "ValithriaDream.h"
 #include "ValithriaHazards.h"
 #include "ValithriaKite.h"
 
@@ -48,8 +49,9 @@ constexpr float RAID_HURT_PCT = 65.0f;
 
 constexpr float DREAMER_LOW_PCT = 50.0f;
 constexpr float DREAMER_LOW_SECONDS = 4.0f;
+constexpr float DREAMER_DIRE_PCT = 25.0f;
+constexpr float DREAMER_DIRE_SECONDS = 2.0f;
 constexpr uint32 LEFT_DREAM_MS = 10000;
-constexpr int32 VIGOR_CARRY_MS = 33000;
 
 constexpr uint8 HEALER_RAID = 1;
 constexpr uint8 HEALER_PORTAL = 2;
@@ -171,17 +173,26 @@ float NightmareDps(Player* player)
                : 0.0f;
 }
 
-float LowMargin(Player* player)
+float Margin(Player* player, float pct, float seconds)
 {
-    float const line = std::max(static_cast<float>(player->GetMaxHealth()) * DREAMER_LOW_PCT / 100.0f,
-                                NightmareDps(player) * DREAMER_LOW_SECONDS);
+    float const line =
+        std::max(static_cast<float>(player->GetMaxHealth()) * pct / 100.0f, NightmareDps(player) * seconds);
     return line > 0.0f ? static_cast<float>(player->GetHealth()) / line : 1.0f;
 }
 
-bool VigorCarries(Player* bot, Aura const* dream)
+float LowMargin(Player* player) { return Margin(player, DREAMER_LOW_PCT, DREAMER_LOW_SECONDS); }
+
+bool Dire(Player* player)
 {
-    Aura const* vigor = bot->GetAura(VigorId(bot));
-    return vigor && vigor->GetDuration() >= dream->GetDuration() + VIGOR_CARRY_MS;
+    return player->HasAura(SPELL_VD_TWISTED_NIGHTMARES) &&
+           Margin(player, DREAMER_DIRE_PCT, DREAMER_DIRE_SECONDS) < 1.0f;
+}
+
+bool KiteSelfHeals(Player* bot) { return bot->HasAura(SPELL_VD_TWISTED_NIGHTMARES) && LowMargin(bot) < 1.0f; }
+
+void NoteKiteHeal(Player* bot, bool self)
+{
+    NoteDerived(bot, "vd.lowheal", self ? "kite " + RaidObs::DescribeAssignment(bot->GetGUID()) : std::string("none"));
 }
 
 bool LeftDreamLately(VdState const& st, Player* player, uint32 now)
@@ -440,7 +451,7 @@ Unit* GetVdHealTarget(PlayerbotAI* botAI)
 
     if (Kiting(*st, bot))
     {
-        NoteDerived(bot, "vd.lowheal", "none");
+        NoteKiteHeal(bot, KiteSelfHeals(bot));
         return nullptr;
     }
 
@@ -458,9 +469,10 @@ Unit* GetVdHealTarget(PlayerbotAI* botAI)
     return HurtInReach(bot, members, raid) ? nullptr : valithria;
 }
 
-VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target)
+VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target, int32& castWithinMs)
 {
     target = nullptr;
+    castWithinMs = 0;
     Player* bot = botAI->GetBot();
     Aura* dream = IsDutyBot(bot) && IsHealer(bot) ? bot->GetAura(SPELL_DREAM_STATE) : nullptr;
     VdState const* st = dream ? LiveState(botAI) : nullptr;
@@ -469,22 +481,39 @@ VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target)
 
     VdDreamHeal heal = VdDreamHeal::None;
     bool const descent = dream->GetDuration() <= VD_DESCENT_MS;
-    bool const carries = !descent && VigorCarries(bot, dream);
+    int32 const still = VdDreamStillMs(bot, dream);
     Unit* underway = HealUnderway(bot);
     Player* healed = underway ? underway->ToPlayer() : nullptr;
-    if (carries && healed && Dreaming(healed) && LowMargin(healed) < 1.0f)
+    bool dire = false;
+    if (!descent && healed && Dreaming(healed) && LowMargin(healed) < 1.0f && (still > 0 || Dire(healed)))
         heal = VdDreamHeal::Hold;
     else if ((target = LowDreamer(*st, bot, MembersOnMap(bot), getMSTime(), false)))
-        heal = descent ? VdDreamHeal::Descent : carries ? VdDreamHeal::Heal : VdDreamHeal::Fly;
+    {
+        dire = !descent && still <= 0 && Dire(target);
+        heal = descent ? VdDreamHeal::Descent : still > 0 || dire ? VdDreamHeal::Heal : VdDreamHeal::Fly;
+    }
 
+    castWithinMs = still > 0 ? still : dream->GetDuration() - VD_DESCENT_MS;
     std::string const pick = target ? " " + RaidObs::DescribeAssignment(target->GetGUID()) : std::string();
     NoteDerived(bot, "vd.lowheal",
                 heal == VdDreamHeal::Hold      ? std::string("hold")
-                : heal == VdDreamHeal::Heal    ? "dream" + pick
+                : heal == VdDreamHeal::Heal    ? (dire ? "dire" : "dream") + pick
                 : heal == VdDreamHeal::Fly     ? "fly" + pick
                 : heal == VdDreamHeal::Descent ? "descent" + pick
                                                : std::string("none"));
     return heal;
+}
+
+Player* GetVdKiteSelfHeal(PlayerbotAI* botAI)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !IsHealer(bot) || Dreaming(bot) || !Kiting(*st, bot))
+        return nullptr;
+
+    bool const self = KiteSelfHeals(bot);
+    NoteKiteHeal(bot, self);
+    return self ? bot : nullptr;
 }
 
 bool IsVdRaidHealer(PlayerbotAI* botAI)

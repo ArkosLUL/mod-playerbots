@@ -21,11 +21,15 @@ enum class VdFlight : uint8
     Human,
     Hover,
     Descend,
-    Land
+    Land,
+    Clear,
+    Approach,
+    Carry
 };
 
 void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest);
+int32 VdDreamStillMs(Player* bot, Aura const* dream);
 bool IsVdDreamAuraHeld(PlayerbotAI* botAI);
 bool WantsVdDreamAura(PlayerbotAI* botAI);
 bool IsVdDreamMasteryHeld(PlayerbotAI* botAI);

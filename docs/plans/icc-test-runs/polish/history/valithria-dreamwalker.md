@@ -1101,3 +1101,94 @@ Twisted Nightmares deaths near 20; suppressers on her passing in most 25H pulls,
 yd out and sooner than 12-13 s; no rise in ranged deaths away from her; 25N clean 8+ in each design.
 
 **Shared code:** none.
+
+## Round 16 (traces on `347e9b710`)
+
+**Read:** window reports `w151-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
+through `--guide`; the 30 heroic traces through `--nightmares`, `--lapses` and `--suppressers`, and
+by scripts against the 30 heroic traces on `852104884`: portal-healer time, Twisted Nightmares
+damage, healing and deaths by stack band in and out of the dream (now `--stacks`), each Twisted
+Nightmares death's last 5 s and 10 s (damage by source, `vd.kite`, `vd.lowheal`, casts, other
+healers' picks; now its `--nightmares` cause), portal-healer deaths before the first tank death,
+and ranged targets, positions and `move` rows over three suppresser half-waves of icch25
+(`631_255`).
+
+**Deaths by mechanic** (25N/25H): zombie melee 16/350, abomination melee 5/274, worm melee 21/142,
+Gut Spray 2/41, Twisted Nightmares 0/38, Frostbolt Volley 0/22, Flesh Rot 3/16, archmage melee
+0/15, Lay Waste 0/14, Acid Burst 1/8, skeleton melee 0/6, Column of Frost 0/3. 25N killed all 30
+(iccn2 B the one unclean, 6 deaths); 25H wiped all 30 at 29-33 deaths.
+
+**Stop rules:** not polished. `suppressers on her` was picked in rounds 12, 13 and 15 and still
+fails 25H 14, 25N 4: **stuck**, so no strategy change (question 1). The reader gains the two views
+below, which judge question 2 and the drafted fixes.
+
+**Verdict on round 15, per composition** (25H passes of 10, `852104884` → `347e9b710`):
+
+- Carry gate: stacks kept A 1 → 8, B 3 → 7, C 3 → 7; stacks per dream A 3 → 10, B 8 → 8, C 4 → 8.
+  Of the 10 lapses left, 8 fell 0.4-8.5 s into the next dream, 6 of them after a last cloud 13 s or
+  more in (the next first cloud late), 2 after one at 10.8 and 11.6 s; 2 fell outside it.
+- Ranged on suppressers: on her A 4 → 3, B 1 → 6, C 5 → 7 (25N A 9 → 8, B 9 → 9, C 7 → 9). Ranged
+  target their half's suppressers from first sight 78-85 yd out but stand 20-35 yd from her, and
+  their `reach spell` walks move them under 1 yd (icch25 1:10-1:14), so they hit them only about
+  45 yd out: channelled 86% → 88%, at 83% → 79% health; first meet about 11.5 s on both.
+- Dreamers alive A 7 → 5, B 7 → 6, C 8 → 7; Twisted Nightmares deaths 20 → 38 (A 12, B 15, C 11),
+  before the first tank death 10 → 18. Not the instant-heal flight: per stack band, in-dream healing
+  kept pace with the DoT as before (30-39 stacks 0.98 of its damage on both builds, 40+ 0.90 →
+  0.92). The kept stacks are the cause: portal-duty seconds at 30+ stacks 3,585 → 7,366 over the 30
+  pulls, at 40+ 63 → 1,912; deaths at 30+ 11 → 29, at a median 36.5 stacks (about 30).
+- Descent: deaths within 5 s of leaving the dream 4 → 7, at a median 42 stacks.
+- 25N clean 10/8/8 → 10/9/10 (decision 30 holds).
+
+**Twisted Nightmares, not picked** (stuck). By `--nightmares` cause, `852104884` → `347e9b710`: hit
+(other damage 40%+ of the last 5 s, mostly worms and zombies) 7 → 8, dream 3 → 8, exit 4 → 7, kite
+1 → 8, out 5 → 7. Per 1000 portal-duty seconds outside the dream: 0.2 under 20 stacks, 1.5 at 20-29,
+3.8 at 30-39, 8.6 at 40+; inside 0, 0, 0.9, 5.8.
+
+- In the dream and at the exit: in 14 of the 15 the dying bot's own `vd.lowheal` sat on `fly` or
+  `descent` (instants only) for 2-10 s of its last 10 s, at a median 43 stacks (8.7k a second at
+  40+). `GetVdDreamHeal` (`ValithriaHealers.cpp:471-478`) gives `Fly` to any low dreamer until the
+  healer's Vigor carries, however close to death it is. icch7 Ichhab, 48 stacks, died 12.9 s in
+  after 10 s of `fly` picks, 63.9k from other portal healers against 101.3k.
+- Kiting: `GetVdHealTarget` (`ValithriaHealers.cpp:441-445`) returns none while the bot kites, so a
+  kiting portal healer heals nobody, itself included: icch4 Ichead, 51 stacks, kited its last 10 s
+  and died to 61k of it in 5 s.
+- From 30 stacks, outside the dream, the low-dreamer line (50% or 4 s of the DoT) holds every portal
+  healer: 72-82% of their time on `vd.lowheal out`, 14% of their casts on her at 30-39, 4% at 40+.
+  Weighted by Vigor's healing at each band's midpoint, their casts on her peak at 20-29 stacks and
+  fall about 55% at 30-39 and over 80% at 40+.
+
+**Drafted, not built** (for the waiver):
+
+- `GetVdDreamHeal`: a low dreamer under 2 s of its DoT or 25% health takes `Heal` (a cast that stops
+  the flight) even before the healer's Vigor carries: a death drops every stack anyway.
+- `GetVdHealTarget`: a kiting bot healer under Twisted Nightmares casts instants on itself
+  (`CastHeals` within 0 ms), the kite unchanged.
+- Suppressers: find why `reach spell` walks stop short of a target 45-55 yd away before any ranged
+  walk-out (a plan change if it needs new positions).
+
+**Questions:**
+
+Answered: question 1 plan decision 193 (yes), question 2 plan decision 194 (option b plus the heal
+fixes).
+
+1. Waive the stuck rule for `suppressers on her`, in decision 177's form? Rounds 12 (melee from 80
+   yd), 13 (Frost Nova) and 15 (ranged from 80 yd) each held for their own cause (25H passes 8 on
+   `f12edcb70`, then 12, 10 and 16 on `347e9b710`), yet it fails in 14 of 30 25H pulls. While
+   stuck, no Valithria change ships, the Twisted Nightmares fixes above included. Recommended: yes.
+2. Heroic stack ceiling (changes how decision 157 reads, "not by gathering fewer clouds"). Keeping
+   every stack doubled portal-healer time at 30+ stacks, where they mostly heal each other and die 3
+   times as often as at 20-29 (9 times at 40+). (a) Keep stacks growing and build only the drafted
+   heal fixes;
+   (b) a heroic dreamer at 25+ stacks keeps clear of the group's bursts and takes one cloud a dream,
+   13 s or more in, so its stacks carry, never drop, and grow by about one a wave; (c) skip a wave
+   at the ceiling and let the stacks drop (the old 25-stack skip). Recommended: (b), with the heal
+   fixes, judged by `--stacks`.
+
+**Reader:** `--nightmares` names each death's cause (`hit`, `dream`, `exit`, `kite`, `out`) and
+counts them; `--stacks` bands portal-duty bots' live time, the DoT against healing taken, deaths and
+out-of-dream casts on her by stacks. Tests for both.
+
+**Next window should show:** the same strategy as `347e9b710`; `--stacks` and the causes as above
+within a window's noise.
+
+**Shared code:** none.
