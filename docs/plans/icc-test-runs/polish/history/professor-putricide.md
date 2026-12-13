@@ -1146,3 +1146,79 @@ puddle 3, Blink 3, plague holders 2, ride 2, P3 far from the table 1.
 **Next window should show:** nothing new; the code is `5d8570dba`'s.
 
 **Questions:** the queued kite waiver (Open questions).
+
+## Round 15 (build `852104884`, round 13's code)
+
+**Read:** window reports `w150-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide`, `--chases`, `--abom` and `--transition` over all
+60 pulls; per exit the tank death before it and that tank's health after;
+the abomination's health, damage taken and heals per ride; kiters' heals and
+healer reach per chase; gate state time per 25N pull; the Blink failures;
+631_9's late spit; 631_6's boxed chase (scratch).
+
+**Deaths by mechanic:** see Status. 25N, first death a median: Bloat 1:34
+(29 of 30 pulls), Transformation 3:18, Eruption 3:53, Mutated Slime 4:45,
+his melee 5:32 (every pull), Expunged Gas 5:54 (12 pulls); four wipes at the
+berserk (iccn2, iccn13, iccn22, iccn21). 25H: Unbound Plague 1:01, Eruption
+1:08, Bloat 1:26, Expunged Gas 1:55 (8 pulls), his melee 2:01; wipes at
+79-88% after 1:57-4:13.
+
+**Stop rules:** 0 of 10 clean everywhere. The kites' stuck rule is waived
+(decision 165); no other failure was picked three rounds.
+
+**Verdict on round 13 (a second build):** kite legs hold: chases turned back
+5+ times 25N 4 (1 caught), 25H 0. Catches above 2 stacks 25N 16 of 333 to
+14 of 361, 25H 7 of 200 to 9 of 195; Expunged Gas 138 to 137 and 77 to 126.
+Gate partly: 23 of 36 to 24 of 38. Nitro passes every pull; Divine Sacrifice
+7 to 6.
+
+**Picked, worst first:**
+
+1. The gate, 24 of 38. Root cause unchanged: adds die 1-8 s before the next
+   cast and the push needs 4-15 s, so holds meet the cap. Any fix changes
+   the tactic: question 3.
+2. Kites, 20 pulls. Of 66 exits, 54 came 0.0-0.3 s after a tank died with a
+   soulstone and stood up 0.2-0.6 s later: 631_33 (icch2) Ichcaa dead
+   1:42.708 (Soulstone Resurrection removed), the rider Ichcab exits
+   1:42.906 at 100 energy, Ichcaa back 1:43.139 and takes the boss 1:43.613,
+   Ichcab bloated 1:43.878 with no abomination, caught at 7, 21 dead. 17 of
+   the 23 catches (164 dead) followed such an exit: icch1, 2, 5, 8 (2), 16,
+   28, 30; iccn5, 8, 9, 20, 23, 28 (2), 30. Cause: `RiderExits`
+   (`PutricideAbomination.cpp`) counts tanks off `MembersOnMap`, which
+   drops the dead, so a tank lying dead for 0.4 s reads as none. Fix:
+   `UpdateRising` keeps each dead tank with `PLAYER_SELF_RES_SPELL` or a
+   resurrection request and when it was first seen; `RiderExits` waits while
+   one is under 3 s old (a human may take a moment to accept). One code
+   path; a tank that stays dead still gets its exit. Review: `RiderExits`
+   reads the dead tanks live too, a death the 200 ms duty refresh has not
+   seen yet counting as rising: 59 of the 64 exits at a tank death came
+   under 200 ms after it.
+3. Kites, the late spit. 631_9 (iccn11) 3:01.908: the driver drew the
+   reserve and slashed with 93-100 energy while the cloud chased 46-58 yd
+   off; `GetPpAbomPlan` spits only within 45 yd and in sight, else falls
+   through to eating or slashing, so it spat at 3:09.020 and the catch
+   killed 17. Fix:
+   with the spit off cooldown and 45 energy, a cloud it would spit on that
+   is farther or out of sight makes it drive at the cloud (`close`) until
+   the spit is in range.
+
+**Not fixed:** 631_6 (iccn6) 8:02.578, a kiter boxed at the rim between
+hard hazards (Malleable Goo cast 8:02.061 and 8:02.885) turned back 12
+times and was caught, 18 dead; one pull, more cases needed. Blink 7: in
+631_54 0:52.775 the stackers' centre stood 20.4 yd off while the mage
+finished a Fireball, under 20 yd 1 s later; the other six not root-caused.
+First puddles, table side, green side, Feign Death, Divine Sacrifice, P3
+route: not read this round.
+
+**Shared code:** none. Reader: `--abom` names the tank death up to 2 s
+before an exit and its rise within 5 s (`tank_rises`), tested.
+
+**Next window should show:** `--abom` exits right after a tank death that
+stood up within 1 s gone (54 of 66 on `852104884`), fewer rides ending
+`exit`; `close` notes before spits on far clouds; catches above 2 stacks
+well under 23, Expunged Gas well under 137 (25N) and 126 (25H), the kite
+check failing well under 20 pulls; first rides and Nitro still passing.
+
+**Questions:** the three in State: heal the kiter first (yes), heal the
+abomination (yes, under 50%), the gate on heroic only (yes). Answered: plan
+decisions 180-182.

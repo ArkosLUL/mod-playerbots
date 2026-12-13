@@ -42,31 +42,45 @@ uint8 HealsIncoming(std::vector<Player*> const& members, Player* bot, Player* ta
 
     return heals;
 }
+
+std::vector<Player*> HealFirstCandidates(PpState const& st, Player* bot)
+{
+    std::vector<Player*> candidates;
+    for (auto const& [guid, stacks] : st.mutated)
+        if (Player* holder = MemberOf(bot, guid))
+            if (holder->GetHealthPct() < sPlayerbotAIConfig.MediumHealth)
+                candidates.push_back(holder);
+
+    for (Add const& cloud : st.clouds)
+        if (Player* kiter = MemberOf(bot, cloud.victim))
+            if (!kiter->IsFullHealth())
+                candidates.push_back(kiter);
+
+    return candidates;
+}
 }
 
-Player* GetPpHolderHeal(PlayerbotAI* botAI)
+Player* GetPpHealFirst(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || st->mutated.empty() || !bot->IsAlive() || !IsDutyBot(bot) || !IcecrownHelpers::IsHealer(bot) ||
-        RiddenAbomination(bot) || KiteCloud(*st, bot))
+    if (!st || (st->mutated.empty() && st->clouds.empty()) || !bot->IsAlive() || !IsDutyBot(bot) ||
+        !IcecrownHelpers::IsHealer(bot) || RiddenAbomination(bot) || KiteCloud(*st, bot))
         return nullptr;
 
     std::vector<Player*> members;
     Player* best = nullptr;
-    for (auto const& [guid, stacks] : st->mutated)
+    for (Player* target : HealFirstCandidates(*st, bot))
     {
-        Player* holder = MemberOf(bot, guid);
-        if (!holder || holder->GetHealthPct() >= sPlayerbotAIConfig.MediumHealth ||
-            bot->GetExactDist2d(holder) > sPlayerbotAIConfig.HealDistance ||
-            (best && holder->GetHealthPct() >= best->GetHealthPct()) || !bot->IsWithinLOSInMap(holder))
+        if ((best && target->GetHealthPct() >= best->GetHealthPct()) ||
+            bot->GetExactDist2d(target) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(target))
             continue;
 
         if (members.empty())
             members = MembersOnMap(bot);
 
-        if (HealsIncoming(members, bot, holder) < HEALS_ENOUGH)
-            best = holder;
+        if (HealsIncoming(members, bot, target) < HEALS_ENOUGH)
+            best = target;
     }
 
     return best;

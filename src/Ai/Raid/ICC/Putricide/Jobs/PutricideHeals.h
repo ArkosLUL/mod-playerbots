@@ -12,7 +12,7 @@ class PlayerbotAI;
 
 namespace IccPutricide
 {
-Player* GetPpHolderHeal(PlayerbotAI* botAI);
+Player* GetPpHealFirst(PlayerbotAI* botAI);
 }
 
 #endif

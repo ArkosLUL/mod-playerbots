@@ -274,7 +274,7 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
     if (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_WARLOCK)
         NoteDerived(bot, "pp.pet", DescribeGuid(GetPpPetShare(botAI)));
     if (IcecrownHelpers::IsHealer(bot))
-        NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHolderHeal(botAI)));
+        NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHealFirst(botAI)));
 
     Position spot;
     char const* branch = IsCarrier(st, bot) ? "hold" : "none";
