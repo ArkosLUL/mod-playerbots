@@ -672,7 +672,8 @@ void UpdateStand(BpcState& st, Player* bot)
         else if (!stand.holdingMs)
             stand.holdingMs = now ? now : 1;
 
-        bool const leading = !holdingAll || stand.arrived == owned ||
+        bool const stays = StandInStays(st, bot);
+        bool const leading = !holdingAll || stays || stand.arrived == owned ||
                              getMSTimeDiff(stand.holdingMs, now) >= LEAD_WAIT_MS || LeadsOwnPrinces(bot, owned);
         NoteDerived(bot, "bpc.lead", leading ? "go" : "wait");
         holdingAll = holdingAll && leading;
@@ -680,10 +681,8 @@ void UpdateStand(BpcState& st, Player* bot)
         spot = (owned & BPC_PRINCE_VALANAR)    ? ICC_BPC_VALANAR_SPOT
                : (owned & BPC_PRINCE_KELESETH) ? ICC_BPC_KELESETH_SPOT
                                                : ICC_BPC_TALDARAM_SPOT;
-        bool const letGo =
-            StandInStays(st, bot)
-                ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
-                : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
+        bool const letGo = stays ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
+                                 : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
         Position clear;
         if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
         {

@@ -45,7 +45,8 @@ What the generic views miss here:
   victim's role, `none` while nobody owns the prince.
 - **`bpc.lead` is an owner's spot walk**: `wait` while it holds every prince it owns but leads one of
   them under 1.5 (1.1 on the empowered one), so it fights where it stands, until it first parks on its
-  spot with that mask or 6 s pass; `go` otherwise.
+  spot with that mask or 6 s pass; `go` otherwise, and always on the heroic stand-in, whose walk is
+  back into healer reach. `--opening` lists a `go` only where it ends a `wait`.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
   on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
   died within 0.2 s of the second.
@@ -1517,10 +1518,15 @@ def opening_rows(trace: Trace) -> tuple[list[tuple[int, str]], dict[str, int], c
             taunts["Righteous Defense" if rec["sp"] == RIGHTEOUS_DEFENSE else "taunts"] += 1
             rows.append((rec["t"], f"{trace.name(rec['s'])} casts {trace.spell(rec['sp'])} on"
                                    f" {trace.name(rec.get('tgt', 0))}"))
-    for rec in notes(trace, LEAD):
-        if 0 <= rec["t"] <= GUIDE_OPENING_MS:
-            held = "holds its walk for threat" if rec.get("txt") == "wait" else "walks on"
-            rows.append((rec["t"], f"{trace.name(rec['g'])} {held}"))
+    waiting: set[int] = set()
+    for rec in sorted(notes(trace, LEAD), key=lambda rec: rec["t"]):
+        held = rec.get("txt") == "wait"
+        if 0 <= rec["t"] <= GUIDE_OPENING_MS and (held or rec["g"] in waiting):
+            rows.append((rec["t"], f"{trace.name(rec['g'])} {'holds its walk for threat' if held else 'walks on'}"))
+        if held:
+            waiting.add(rec["g"])
+        else:
+            waiting.discard(rec["g"])
     deaths = [death for death in combat_deaths(trace) if death["t"] <= GUIDE_OPENING_MS]
     for death in deaths:
         rows.append((death["t"], f"{trace.name(death['g'])} ({trace.role(death['g'])}) died"))

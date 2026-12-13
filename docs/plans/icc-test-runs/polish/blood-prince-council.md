@@ -234,7 +234,10 @@ Lance: stuck rule waived (51); its cause is plan-level (Q17).
    take him); until an owner first parks on its spot with its current set, it
    walks only on that lead or 6 s after it got them all, and fights where
    it stands short of that (`Stand::arrived`, `holdingMs`, probe
-   `bpc.lead`). Every difficulty (decision 30).
+   `bpc.lead`). Every difficulty (decision 30). Review: the 25H stand-in
+   never waits (`StandInStays`): its stand is the walk back into healer
+   reach, which mostly ends short of its spot, so each flick would restart
+   the hold; `--opening` lists a `go` only after a `wait`.
 2. Decision 185. `AssignSlots`: in Valanar's phase a ranged bot takes the
    nearest node 20-28 yd (hunters 32) off him and keeps one down to 18;
    stage nodes cost 1000, so a ranged bot takes one only with no other

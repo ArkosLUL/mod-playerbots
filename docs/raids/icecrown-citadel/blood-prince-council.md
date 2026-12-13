@@ -80,10 +80,11 @@ state as missing 1 s after the last scan.
   Invocation whose threat lead over anyone else fell under 1.5, until it reaches 2 (`lead`), then its
   empowered one, then the one it is on. With all its princes on it, it walks to its spot; until it
   first parks there with that set, only once it leads each idle one by 1.5 and the empowered one by
-  1.1, or 6 s after it got them all, and short of that fights where it stands (`bpc.lead`); a melee
-  owner of Keleseth alone stops once he parks within 15 yd of his spot (he casts from 10 yd plus both
-  combat reaches: 13 yd off it while his tank stands on it) and fights him there, dragging him back
-  past 19; a ranged stand-in keeps the spot. An owner of Valanar or Taldaram whose spot lies within
+  1.1, or 6 s after it got them all, and short of that fights where it stands (`bpc.lead`; never the
+  heroic stand-in, whose walk is back into healer reach); a melee owner of Keleseth alone stops once
+  he parks within 15 yd of his spot (he casts from 10 yd plus both combat reaches: 13 yd off it while
+  his tank stands on it) and fights him there, dragging him back past 19; a ranged stand-in keeps
+  the spot. An owner of Valanar or Taldaram whose spot lies within
   14.25 yd of a Shock Vortex stands 14.75 yd from the nearest such vortex instead, on its line to the
   spot, else to the tank, on floor within 2.5 yd of the spot's height and clear of every vortex, and
   keeps that stand while it stays clear and within 15.75 yd of the vortex; with no such point it holds
