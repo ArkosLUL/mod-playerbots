@@ -7,6 +7,7 @@
 #include "PutricideAbomination.h"
 
 #include <algorithm>
+#include <cmath>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -38,6 +39,69 @@ constexpr float RESERVE_CAP = 10.0f;
 constexpr float RESERVE_KEEP = 5.0f;
 constexpr uint32 RESERVE_HUNGRY_ENERGY = 45;
 constexpr uint32 RISE_WAIT_MS = 3000;
+constexpr float DRIVE_CLEAR = 1.0f;
+constexpr float DRIVE_ARRIVED = 1.0f;
+constexpr float DRIVE_RING_STEP = 2.0f;
+constexpr float DRIVE_RING_MAX = 16.0f;
+constexpr uint8 DRIVE_ANGLES = 16;
+constexpr float SLASH_INSIDE = 1.0f;
+
+bool FreeOfPuddles(PpState const& st, Position const& at, Puddle const* eaten, float margin)
+{
+    for (Puddle const& puddle : st.puddles)
+    {
+        if (eaten && puddle.guid == eaten->guid)
+            continue;
+
+        float const dist = puddle.at.GetExactDist2d(at);
+        if (dist < puddle.radius + PUDDLE_GROWTH + margin || (eaten && dist <= eaten->at.GetExactDist2d(at)))
+            return false;
+    }
+
+    return true;
+}
+
+bool ClearDriveSpot(PpState const& st, Position const& centre, float reach, Position const& from, Puddle const* eaten,
+                    Position& spot)
+{
+    bool found = false;
+    float best = 0.0f;
+    auto const consider = [&](float x, float y)
+    {
+        Position const at(x, y, centre.GetPositionZ());
+        if (at.GetExactDist2d(ICC_PP_CENTER) > PP_KITE_RADIUS || !FreeOfPuddles(st, at, eaten, DRIVE_CLEAR))
+            return;
+
+        float const dist = from.GetExactDist2d(at);
+        if (!found || dist < best)
+        {
+            found = true;
+            best = dist;
+            spot = at;
+        }
+    };
+
+    consider(centre.GetPositionX(), centre.GetPositionY());
+    for (float radius = std::min(DRIVE_RING_STEP, reach); radius <= reach; radius += DRIVE_RING_STEP)
+        for (uint8 step = 0; step < DRIVE_ANGLES; ++step)
+        {
+            float const angle = 2.0f * PI_F * step / DRIVE_ANGLES;
+            consider(centre.GetPositionX() + radius * std::cos(angle), centre.GetPositionY() + radius * std::sin(angle));
+        }
+
+    return found;
+}
+
+bool LeavePuddles(PpState const& st, Creature* abo, PpAbomPlan& plan)
+{
+    Position const here = abo->GetPosition();
+    if (FreeOfPuddles(st, here, nullptr, 0.0f) || !ClearDriveSpot(st, here, DRIVE_RING_MAX, here, nullptr, plan.spot))
+        return false;
+
+    plan.duty = PpAbomDuty::Leave;
+    plan.walk = true;
+    return true;
+}
 
 bool RisingTank(Player* member)
 {
@@ -330,10 +394,19 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 
         uint32 const eatId = context->GetValue<uint32>("vehicle spell id", "Eat Ooze")->Get();
         float const inside = std::max(1.0f, puddle.radius - EAT_INSIDE);
+        Position const here = abo->GetPosition();
         plan.duty = PpAbomDuty::Eat;
         plan.target = unit;
-        plan.spot = puddle.at;
-        plan.walk = abo->GetExactDist2d(puddle.at) > inside;
+        if (here.GetExactDist2d(puddle.at) <= inside && FreeOfPuddles(*st, here, &puddle, 0.0f))
+            plan.spot = here;
+        else if (ClearDriveSpot(*st, puddle.at, inside, here, &puddle, plan.spot))
+            plan.walk = here.GetExactDist2d(plan.spot) > DRIVE_ARRIVED;
+        else
+        {
+            plan.spot = puddle.at;
+            plan.walk = here.GetExactDist2d(puddle.at) > inside;
+        }
+
         plan.cast = eatId && !abo->GetSpellHistory()->HasCooldown(eatId) &&
                     abo->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_SLIME_PUDDLE, abo));
         return true;
@@ -345,14 +418,26 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     if (!target && !st->passive && !IsPpGateHolding(*st))
         target = boss;
     if (!target)
-        return false;
+        return LeavePuddles(*st, abo, plan);
 
     uint32 const slashId = context->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
+    Position const here = abo->GetPosition();
+    bool const inReach = abo->IsWithinMeleeRange(target);
+    float const reach = std::max(1.0f, abo->GetMeleeRange(target) - SLASH_INSIDE);
     plan.duty = PpAbomDuty::Slash;
     plan.target = target;
-    plan.spot = target->GetPosition();
-    plan.walk = !abo->IsWithinMeleeRange(target);
-    plan.cast = !plan.walk && slashId && !abo->GetSpellHistory()->HasCooldown(slashId);
+    if (inReach && FreeOfPuddles(*st, here, nullptr, 0.0f))
+        plan.spot = here;
+    else if (ClearDriveSpot(*st, target->GetPosition(), reach, here, nullptr, plan.spot) ||
+             ClearDriveSpot(*st, target->GetPosition(), DRIVE_RING_MAX, target->GetPosition(), nullptr, plan.spot))
+        plan.walk = here.GetExactDist2d(plan.spot) > DRIVE_ARRIVED;
+    else
+    {
+        plan.spot = target->GetPosition();
+        plan.walk = !inReach;
+    }
+
+    plan.cast = !plan.walk && inReach && slashId && !abo->GetSpellHistory()->HasCooldown(slashId);
     return true;
 }
 
@@ -372,6 +457,8 @@ char const* PpAbomDutyName(PpAbomDuty duty)
             return "exit";
         case PpAbomDuty::Close:
             return "close";
+        case PpAbomDuty::Leave:
+            return "leave";
         default:
             return "none";
     }

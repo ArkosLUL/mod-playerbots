@@ -68,12 +68,12 @@ bool NearTransition(PpState const& st)
     return st.phase == 2 && st.healthPct <= GATE_PHASE2_PCT;
 }
 
-uint32 NextExperimentMs(PpState const& st, bool heroic)
+uint32 NextExperimentMs(PpState const& st)
 {
     uint32 due = st.experimentMs ? st.experimentMs + EXPERIMENT_EVERY_MS : st.engageMs + EXPERIMENT_FIRST_MS;
     bool const delayed = st.phase2Ms && (!st.experimentMs || static_cast<int32>(st.phase2Ms - st.experimentMs) > 0);
     if (delayed)
-        due += TRANSITION_DELAY_MS + (heroic ? HEROIC_TRANSITION_DELAY_MS : 0);
+        due += TRANSITION_DELAY_MS + HEROIC_TRANSITION_DELAY_MS;
 
     return due;
 }
@@ -168,7 +168,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
 
 void UpdateGate(PpState& st, bool heroic, uint32 now)
 {
-    if (!NearTransition(st))
+    if (!heroic || !NearTransition(st))
     {
         st.gateSinceMs = 0;
         st.gate = PpGate::Off;
@@ -179,7 +179,7 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
         st.gateSinceMs = now;
 
     bool const landing = st.experimentMs && getMSTimeDiff(st.experimentMs, now) < EXPERIMENT_LANDS_MS;
-    int32 const untilDue = static_cast<int32>(NextExperimentMs(st, heroic) - now);
+    int32 const untilDue = static_cast<int32>(NextExperimentMs(st) - now);
     if (getMSTimeDiff(st.gateSinceMs, now) >= GATE_CAP_MS)
         st.gate = PpGate::Push;
     else if (!st.oozes.empty() || !st.clouds.empty())

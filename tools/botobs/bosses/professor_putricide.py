@@ -6,7 +6,7 @@
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver, duties, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
+    professor_putricide.py <file> --abom     the driver, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite legs turned back
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
@@ -36,8 +36,10 @@ What the generic views miss here:
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
   Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
   `slash <unit>`, `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a chasing cloud
-  past spit range with a spit held), `none`. A damage dealer drives when no bot tank is free. `--abom` names
-  the tank whose death an exit followed and how soon it stood up again, a soulstone's rise reading 0.2-0.6 s.
+  past spit range with a spit held), `leave` (driving out of a puddle with nothing to hit), `none`. A damage
+  dealer drives when no bot tank is free. `--abom` names the tank whose death an exit followed and how soon it
+  stood up again, a soulstone's rise reading 0.2-0.6 s, and splits the Slime Puddle damage on the
+  abomination by the duty noted before each tick: from the puddle an `eat` or `draw` names, or not.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -51,8 +53,8 @@ What the generic views miss here:
   the carrier, its value the warlock bot due to soulstone it.
 - **`pp.cover` is the paladin dealt a raid cover**, its value 1 Aura Mastery, 2 Divine Sacrifice: one
   before each Ooze Eruption, then in phase 3 three Divine Sacrifices to one Aura Mastery from 3 Mutated
-  Plague stacks. `pp.healfirst` is per healer, the plague holder it heals first; `pp.pet` per hunter or
-  warlock, the chasing ooze its pet is sent on.
+  Plague stacks. `pp.healfirst` is per healer, the plague holder or bloated kiter it heals first; `pp.pet`
+  per hunter or warlock, the chasing ooze its pet is sent on.
 - **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (melee off
   a cloud about to re-pick) or `carrier`; branch `move`, `tight` or `cross`; `hold`, `<hazard> none`,
   `<hazard> locked`, `pinned`.
@@ -88,9 +90,10 @@ What the generic views miss here:
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
   his first arrival on the spot, let go past 15 yd off it unless a bot tank drags him.
-- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 and 37% in phase 2: `0` off, `1`
-  an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While `1`
-  or `2`, every damage dealer is in `pp.brake`.
+- **`pp.gate` is the hold before a heroic transition**, from his 82% in phase 1 and 37% in phase 2: `0`
+  off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While
+  `1` or `2`, every damage dealer is in `pp.brake`. Normal never holds, and `--guide` reads its transition
+  check on heroic only.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; eat order by each puddle's first snapshot, the
@@ -98,14 +101,18 @@ What the generic views miss here:
   bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
   Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
   and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
-  hunter fails only with no Feign Death in the 30 s before it; a rooted mage bot fails only when its
-  stackers' centre stood over 20 yd off in the snapshot before the adhesive and it cast no Blink in the 15 s
-  before or during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
+  hunter fails only with no Feign Death in the 30 s before it and the hunter rooted 1 s or more before it,
+  since an adhesive landing within the ooze's reach erupts in the same tick and leaves no `aura` row of
+  its landing; a rooted mage bot fails only when its
+  stackers' centre stood over 20 yd off in the snapshot before the adhesive, the root lasted 1 s or more
+  and it cast no Blink in the 15 s before or during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
   bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
   driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
-  `--chases` reads it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase
-  3 wait his snapshot before his first phase 3 swing.
+  `--chases` reads it. Kiters healed fails on any death inside a Gaseous Bloat, whatever killed the
+  kiter; the abomination out of puddles on 10%+ of its Slime Puddle damage off its meal, as `--abom`
+  splits it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase 3 wait his
+  snapshot before his first phase 3 swing.
 """
 from __future__ import annotations
 
@@ -137,6 +144,7 @@ REGURGITATED_OOZE = (70539, 72457, 72875, 72876)
 OOZE_ERUPTION = (70492, 72505, 72624, 72625)
 EXPUNGED_GAS = (70701,)
 TRANSFORMATION = (70402, 72511, 72512, 72513)
+SLIME_PUDDLE = (70346, 72456, 72868, 72869)
 MELEE = 0
 WEAR_SOURCES = (("Mutated Transformation", TRANSFORMATION), ("Ooze Eruption", OOZE_ERUPTION),
                 ("Expunged Gas", EXPUNGED_GAS), ("Gaseous Bloat", GASEOUS_BLOAT), ("melee", (MELEE,)))
@@ -181,6 +189,7 @@ HAND_BLOCKS = (25771, 61987)
 HAND_COOLDOWN_MS = 300000
 FEIGN_DEATH = (5384,)
 FEIGN_COOLDOWN_MS = 30000
+ROOT_REACT_MS = 1000
 TAUNTS = (355, 6795, 56222, 62124)
 CLASS_PALADIN = 2
 CLASS_HUNTER = 3
@@ -226,6 +235,8 @@ PET_SHARE_PCT = 50
 ROUTE_SLACK_MS = 500
 SHARE_TAUNT_SLACK_MS = 500
 RECEIVER_SHARE_PCT = 80
+EATING = ("eat", "draw")
+STRAY_PUDDLE_PCT = 10
 
 
 def mine(trace: Trace) -> bool:
@@ -405,6 +416,24 @@ def duty_counts(trace: Trace) -> collections.Counter:
     return counts
 
 
+def puddle_wear(trace: Trace) -> tuple[int, int]:
+    """Slime Puddle damage on the abomination: from the puddle its driver was eating, and from any other
+    puddle or while not eating."""
+    duties = sorted((rec["t"], str(rec.get("txt", "")).split()) for rec in notes(trace, "pp.abom"))
+    times = [when for when, _ in duties]
+    own = stray = 0
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in SLIME_PUDDLE or trace.entries.get(rec.get("d")) not in ABOMINATIONS:
+            continue
+        at = bisect.bisect_right(times, rec["t"]) - 1
+        duty = duties[at][1] if at >= 0 else []
+        eating = len(duty) == 2 and duty[0] in EATING and duty[1] == str(rec.get("s"))
+        amount = rec.get("a") or 0
+        own += amount if eating else 0
+        stray += 0 if eating else amount
+    return own, stray
+
+
 def show_abom(trace: Trace) -> None:
     if refuse(trace, "ABOMINATION"):
         return
@@ -415,6 +444,10 @@ def show_abom(trace: Trace) -> None:
     counts = duty_counts(trace)
     if counts:
         print("  duty switches: " + ", ".join(f"{duty} {n}" for duty, n in sorted(counts.items())))
+    own, stray = puddle_wear(trace)
+    if own or stray:
+        print(f"  Slime Puddle on it: {kilo(own)} from the puddle it was eating, {kilo(stray)} from other puddles "
+              f"or while not eating")
     rides = ride_rows(trace)
     if rides:
         print(f"  {len(rides)} ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
@@ -1158,6 +1191,8 @@ def guide_gate(trace: Trace) -> tuple[str, str]:
     held = sum(stop - start for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace))
                if value in GATE_HOLDS)
     gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
+    if not heroic(trace):
+        return "n/a", "normal mode: Tear Gas stuns the adds, no hold" + gate
     if not crossings:
         return "n/a", "he never reached 80%" + gate
     casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
@@ -1404,14 +1439,40 @@ def guide_p3_covers(trace: Trace) -> tuple[str, str]:
          f"Aura Mastery {len(casts) - sacrifices}")
 
 
+def healers_first_on(trace: Trace, windows: list[dict]) -> set[int]:
+    """The healers whose `pp.healfirst` named a player inside one of `windows`."""
+    return {rec["g"] for rec in notes(trace, "pp.healfirst")
+            if any(str(row["victim"]) == str(rec.get("txt", "")) and row["start"] <= rec["t"] <= row["stop"]
+                   for row in windows)}
+
+
 def guide_holder_heal(trace: Trace) -> tuple[str, str]:
     holders = aura_windows(trace, MUTATED_PLAGUE)
     if not holders:
         return "n/a", "no Mutated Plague landed"
     died = sum(1 for row in holders if row["died"])
-    healers = {rec["g"] for rec in notes(trace, "pp.healfirst") if str(rec.get("txt", "")) not in ("", "0")}
+    healers = healers_first_on(trace, holders)
     return ("pass" if not died else "FAIL"), \
         f"{died} of {len(holders)} holding(s) ended in a death; {len(healers)} healer(s) put a holder first"
+
+
+def guide_kiter_heal(trace: Trace) -> tuple[str, str]:
+    kiters = aura_windows(trace, GASEOUS_BLOAT)
+    if not kiters:
+        return "n/a", "no Gaseous Bloat landed"
+    died = sum(1 for row in kiters if row["died"])
+    healers = healers_first_on(trace, kiters)
+    return ("pass" if not died else "FAIL"), \
+        f"{died} of {len(kiters)} bloat(s) ended in the kiter's death; {len(healers)} healer(s) put a kiter first"
+
+
+def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
+    own, stray = puddle_wear(trace)
+    if not own + stray:
+        return "n/a", "no Slime Puddle on the abomination"
+    share = 100 * stray // (own + stray)
+    return ("pass" if share < STRAY_PUDDLE_PCT else "FAIL"), \
+        f"{share}% of its {kilo(own + stray)} Slime Puddle damage from puddles it wasn't eating"
 
 
 def guide_pets(trace: Trace) -> tuple[str, str]:
@@ -1525,7 +1586,9 @@ def guide_feign(trace: Trace) -> tuple[str, str]:
     feigned = sum(1 for row in rooted if any(guid == row["victim"] and row["start"] <= when <= row["stop"]
                                              for guid, when in feigns))
     blown = [(burst["on"][0], burst["when"]) for burst in burst_rows(trace)
-             if burst["spell"] in OOZE_ERUPTION and burst["on"] is not None and burst["on"][0] in hunters]
+             if burst["spell"] in OOZE_ERUPTION and burst["on"] is not None and burst["on"][0] in hunters
+             and any(row["victim"] == burst["on"][0] and row["start"] <= burst["when"] - ROOT_REACT_MS
+                     and burst["when"] <= row["stop"] + BURST_MS for row in rooted)]
     bare = sum(1 for hunter, at in blown
                if not any(guid == hunter and at - FEIGN_COOLDOWN_MS <= when <= at for guid, when in feigns))
     return ("pass" if not bare else "FAIL"), \
@@ -1548,7 +1611,7 @@ def guide_blink(trace: Trace) -> tuple[str, str]:
         moved += any(guid == victim and start <= when <= stop for guid, when, _ in casts)
         seen = at(start)
         group = [seen[guid] for guid in stackers(trace, victim, start, stop) if guid in seen]
-        if victim not in mages or victim not in seen or not group:
+        if victim not in mages or victim not in seen or not group or stop - start < ROOT_REACT_MS:
             continue
         centre = (statistics.fmean(x for x, _ in group), statistics.fmean(y for _, y in group))
         if math.dist(seen[victim], centre) <= BLINK_RANGE_YD:
@@ -1580,6 +1643,9 @@ GUIDE = (
     ("abomination rides",
      f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
     ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
+    ("kiters healed", "no bloated kiter dies", guide_kiter_heal),
+    ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
+     guide_abom_puddles),
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
     ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
@@ -1639,8 +1705,8 @@ SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty, rides with the tank death an exit followed, and each Regurgitated "
-             "Ooze cast, cancelled or not", show_abom),
+    ("abom", "the abomination's driver, duty, Slime Puddle damage on it, rides with the tank death an exit "
+             "followed, and each Regurgitated Ooze cast, cancelled or not", show_abom),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite "
                "legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "

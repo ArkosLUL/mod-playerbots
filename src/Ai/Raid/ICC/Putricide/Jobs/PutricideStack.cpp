@@ -31,6 +31,8 @@ constexpr float PLAGUE_STACK = PP_CARRIER_CLEAR + 1.5f;
 constexpr float PLAGUE_STACK_PARK = 1.5f;
 constexpr float FEIGN_REACH = 12.0f;
 constexpr float BLINK_RANGE = 20.0f;
+constexpr float BLINK_MIN_GAIN = 5.0f;
+constexpr float BLINK_OFFSETS[] = {0.0f, PI_F / 8.0f, -PI_F / 8.0f, PI_F / 4.0f, -PI_F / 4.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 
@@ -251,17 +253,24 @@ uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
     if (bot->getClass() == CLASS_MAGE)
     {
-        if (away <= BLINK_RANGE)
+        uint32 const spellId = away > BLINK_RANGE ? ReadySpell(botAI, bot, "blink") : 0;
+        if (!spellId)
             return 0;
 
         float const angle = bot->GetAngle(centre.GetPositionX(), centre.GetPositionY());
-        Position const landing(bot->GetPositionX() + BLINK_RANGE * std::cos(angle),
-                               bot->GetPositionY() + BLINK_RANGE * std::sin(angle), bot->GetPositionZ());
-        uint32 const spellId = Covered(hazards, landing, 0.0f) ? 0 : ReadySpell(botAI, bot, "blink");
-        if (spellId)
-            toward = centre;
+        for (float const offset : BLINK_OFFSETS)
+        {
+            Position const landing(bot->GetPositionX() + BLINK_RANGE * std::cos(angle + offset),
+                                   bot->GetPositionY() + BLINK_RANGE * std::sin(angle + offset), bot->GetPositionZ());
+            if (landing.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS || Covered(hazards, landing, 0.0f) ||
+                landing.GetExactDist2d(centre) > away - BLINK_MIN_GAIN)
+                continue;
 
-        return spellId;
+            toward = landing;
+            return spellId;
+        }
+
+        return 0;
     }
 
     GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);

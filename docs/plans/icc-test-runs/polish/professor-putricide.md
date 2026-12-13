@@ -26,14 +26,16 @@ zone buff is off. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   10 min: on `f1cd37a61` 25N kills came at 9:07-9:47; on `852104884` four
   25N wipes met it at 7.5-34%.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s after
-  the adhesive lands; its next adhesive lands 4.0 s later. The eruption (25N
+  the adhesive lands; its next adhesive lands 4.0 s later. An adhesive
+  landing within the ooze's reach erupts in the same tick. The eruption (25N
   165.75k, 25H 243.75k) is split over every unit within 10 yd of the ooze,
   pets included (a pet takes a tenth of its share). A stacker's distance as
   the adhesive lands decides whether it shares (`--reach`, `3a80eba9f`):
   within 10 yd 96-99% hit, past 25 yd 16-20%. The adhesive is a 3 s channel
   whose target is picked at its end; with the raid on the ooze's spawn its
   first eruption comes about 0.4 s after that. Blink and Demonic Circle move
-  a rooted victim but leave the root on.
+  a rooted victim but leave the root on. Hand of Protection blocks Feign
+  Death.
 - Divine Sacrifice (64205) has a 2 min cooldown: a paladin covers at most one
   eruption in 2 min, so no rule can ask for half the eruptions covered.
 - Cloud: 8.05 yd/s against the kiter's 7, reaching it at 9.4 yd; unslowed
@@ -41,76 +43,74 @@ zone buff is off. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   Regurgitated Ooze (20 s, -50%) save a chase. Caught at s stacks, Expunged
   Gas hits the raid for the per-stack amount (25N 1.5k) times s(s+1)/2: at 6
   stacks about 7 die on 25N, at 7 about 13. The bloat's own ticks kill an
-  unhealed kiter in 2-3 ticks: kiters died in 213 of 361 25N chases and 153
-  of 195 25H on `852104884`, a median 6 s and 4 s in. After a catch, a bloat
-  run out or a kiter's death the cloud re-picks a random player within about
-  4 s, and each re-pick wants another spit.
+  unhealed kiter in 2-3 ticks: kiters died in 224 of 362 25N chases and 154
+  of 191 25H on `347e9b710`. After a catch, a bloat run out or a kiter's
+  death the cloud re-picks a random player within about 4 s, and each
+  re-pick wants another spit.
 - Rim box: a puddle's radius is 2.5 x scale + 1 yd, its scale growing 20%
   every 1.5 s; the abomination's reserve puddles at a wall and bomb gas (3 yd)
   box a kiter at the 36 yd rim, where a 10 yd leg can't reach clear floor.
   Slime Puddle costs 5.4-7.2k a second and does not slow.
 - A bot preparing a cast runs no triggers until the cast ends: a kiter,
-  rooted hunter or dealt paladin mid-cast reacts only once woken.
+  rooted hunter or dealt paladin mid-cast reacts only once woken. The engine
+  cuts a preparing single-target heal on a full-health target.
 - Gate timing: an add spawns about 7.6 s after the experiment cast; adds
   (25N 2.11M, boss 54.4M) lived a median 24 s (ooze) and 28 s (cloud) on
   `f12edcb70`, dying 1-8 s before the next cast, at a raid rate of 74-142k a
   second. The push from 82% to 80% takes a median 13.5 s; he loses about
-  1.3% during a 45 s hold. On `852104884` 25N spent a median 35 s a pull in
-  gate state 1 and 11 s in state 2.
+  1.3% during a 45 s hold. From round 16 the gate holds on heroic only.
 - Mutated Transformation hits all but the driver every 2 s while the
   abomination lives (25N 2.9k, 25H 4.4k). The abomination moves at 16 yd/s;
-  a spit costs 45 energy, 12 eats. Nothing heals it: puddles wear it (25N
-  0.9-1.6M a ride), killing it at 4:25-7:01 in 5 of 30 25N pulls on
-  `852104884`. A new abomination starts at 0 energy, so the next cloud runs
+  a spit costs 45 energy, 12 eats. Nothing heals it. On `347e9b710` a median
+  30% (17-54%) of its Slime Puddle damage came from puddles it wasn't
+  eating, and it died in 9 of 60 pulls (iccn3, 13, 17, 23; icch8, 10, 19,
+  23, 26). A new abomination starts at 0 energy, so the next cloud runs
   unslowed.
 - Tanks: warlock bots soulstone them, and a soulstoned bot tank stands up
-  0.2-0.6 s after dying; 25H main tanks first die at 0:58-1:30. Through
-  `852104884` the riding tank exited at once at such a death (54 of 66
-  exits), throwing its energy away; from round 15 it waits up to 3 s.
+  0.2-0.6 s after dying; 25H main tanks first die at 0:58-1:30. From round
+  15 a riding tank waits up to 3 s on such a rise before exiting.
 - Healers: never under 20% mana alive, casting 93-100% of their time, mostly
   group heals; moving about half the time under 80% raid health.
 - Mutated Plague: removal heals him per stack whether by expiry or death.
 
-### Status on the newest build (`852104884`, round 13's code)
+### Status on the newest build (`347e9b710`, round 15's code)
 
 Clean kills of 10, closest boss health; five healers, the video guide's
 tactics, melee wearing Berserking (decision 135).
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 0/10, closest 7.5% | 0/10, closest 79% |
-| B | 0/10, closest 11% | 0/10, closest 79% |
-| C | 0/10, closest 30% | 0/10, closest 79% |
+| A | 0/10, closest 3.6% | 0/10, closest 79% |
+| B | 0/10, closest 47% | 0/10, closest 79% |
+| C | 0/10, closest 18% | 0/10, closest 79% |
 
-25N median 7:10 (6:13 on `5d8570dba`), boss health median 46-67% per
-design, P3 reached in 5 pulls, four wipes at the berserk; 25H median 2:56,
-wipes at 79-88%. Deaths, 25N: his melee 213, Bloat 168, Eruption 150,
-Expunged Gas 137 (12 of 30 pulls), Transformation 124, Mutated Slime 89.
-25H: Eruption 290, Transformation 163, Expunged Gas 126 (8 pulls), his melee
-123, Bloat 115, Slime Puddle 63, Unbound Plague 26.
+25N median 6:58 (7:10 on `852104884`), boss health median 52-60% per
+design, P3 reached in 3 pulls; 25H median 2:50, boss health median 80-84%.
+Deaths, 25N: his melee 214, Transformation 169, Bloat 168, Eruption 161,
+Mutated Slime 94, Expunged Gas 62 (7 of 30 pulls). 25H: Eruption 263,
+Transformation 225, his melee 174, Bloat 109, Expunged Gas 59 (8 pulls),
+Slime Puddle 54, Adhesive 30, Unbound Plague 21.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `852104884`, 25N + 25H:
+Pulls missed by `--guide` on `347e9b710` (round 16's reader), 25N + 25H:
 
-1. **No add at a transition** 24 of 38 (25N A5 B6 C7, 25H A4 B1 C1):
-   holds run to the 45 s cap, the add cycle leaving no window. Question 3.
-2. **Gas cloud kited** 20 of 60 (25N A3 B5 C4, 25H A3 B4 C1), 23 catches
-   above 2 stacks: 17 after a riding tank's exit at a soulstoned tank's death
-   and 1 a spit 7.1 s late out of range (both round 15); 1 each a rim box
-   between hard hazards (631_6 8:02), the abomination killed by puddles
-   (631_17 5:37), a cloud left into P3 (631_19), two clouds draining the
-   energy (631_29), a slow run out.
-3. **First puddles at a wall** 13 (25N A4 B4 C1, 25H A1 B1 C2), **table
-   side** 12 (25H A5 B3 C2, 25N C2), **green side** 9 (25N A3 B1 C3, 25H B1
-   C1).
-4. **Blink** 7 of 56, **Feign Death** 6 of 40, **Divine Sacrifice** 6,
-   **P3 counterclockwise** 5 of 5, **smallest puddle** 4, **plague holders
-   healed** 3 of 5, **ride** 2 (iccn1: the abomination died to puddles),
-   **pets** 2.
-5. Deaths besides the kites: kiters to their own ticks (question 1), the
-   abomination to puddles (question 2), his melee (25N 213, 25H 123), his
-   opening swing killing a melee at 0:02 in 7 pulls (not root-caused).
+1. **Kiters healed** 60 of 60 (round 16, decision 180).
+2. **Abomination out of puddles** 60 of 60 (round 16, decision 181).
+3. **Gas cloud kited** 18 of 60 (25N A2 B5 C2, 25H A3 B4 C2), 19 catches
+   above 2 stacks; 24 of the exits at a tank death threw a held spit away.
+   Not root-caused per catch this round.
+4. **No add at a transition** on heroic 7 of 9 (A3 B1 C3); normal reads
+   n/a from round 16 (decision 182).
+5. **Green side** 10 (25N A3 B2 C2, 25H A2 C1), **first puddles at a wall**
+   9 (25H A3 B3, 25N B2 C1), **table side** 8 of 59 (25H A2 B2 C4).
+6. **Feign Death** 5 of 43 and **Blink** 5 of 56 (round 16), **P3
+   counterclockwise** 3 of 3, **plague holders healed** 3 of 3 (iccn28,
+   iccn4, iccn6, not read), **Divine Sacrifice** 2, **smallest puddle** 2,
+   **ride** 1 (iccn29).
+7. Deaths besides: his melee (25N 214, 25H 174), Transformation (169,
+   225), eruptions (161, 263); his opening swing killing a melee at 0:02 in
+   7 pulls on `852104884` (not root-caused).
 
 ### Fixes
 
@@ -129,7 +129,8 @@ Pulls missed by `--guide` on `852104884`, 25N + 25H:
 | 12 | Divine Sacrifice off the adhesive's channel slot; kiters, feigners and blinkers woken out of a preparing cast; kite legs through a puddle to a clear end before turning back; kite walks forced, Nitro after the walk; reader: puddle twins up to 5 s | Divine Sacrifice 33 to 0 pulls, Nitro 17 to 0, smallest puddle 19 to 2, Feign Death 10 to 5: hold; kite legs failed (48 to 47 pulls, 25N catches 42/280 to 52/282) |
 | 13 | Kite legs wade through puddles and bomb gas before turning back; the gate's lead from the last add's kill rate; reader: kite legs turned back per chase | kite legs hold on two builds (turned back 5+ 25N 54 to 2 and 4, 25H 27 to 0 and 0); gate partly (23 of 36, then 24 of 38) |
 | 14 | None: stuck | - |
-| 15 | A riding tank waits up to 3 s on a dead tank's pending soulstone or resurrection before exiting; a driver holding a spit drives at a chasing cloud past 45 yd or out of sight (`close`); reader: `--abom` names the tank death an exit followed and its rise | pending |
+| 15 | A riding tank waits up to 3 s on a dead tank's pending soulstone or resurrection before exiting; a driver holding a spit drives at a far cloud (`close`); reader: `--abom` names the tank death an exit followed and its rise | holds: exits at a tank rising within 1 s 54 of 66 to 0; catches above 2 stacks 23 to 19, Expunged Gas 137 to 62 (25N) and 126 to 59 (25H), the kite check 20 to 18 pulls |
+| 16 | Kiters healed first; the driver out of every puddle but its meal (`leave`); the gate on heroic only; the class Hand of Protection blocked; Blink turned off a covered landing; reader: kiter and puddle checks, Feign Death and Blink skip roots under 1 s | pending |
 
 ### Rejected
 
@@ -150,6 +151,8 @@ Pulls missed by `--guide` on `852104884`, 25N + 25H:
   the cloud (24 25N chases with him within 12 yd, 14 caught).
 - Spitting past 45 yd (round 13): 3 unspat chases out of range, 1 caught;
   round 15 drives into range instead.
+- A healer on the abomination (decision 181 keeps it out of puddles
+  instead).
 
 ### The user's answers in force
 
@@ -173,108 +176,92 @@ Pulls missed by `--guide` on `852104884`, 25N + 25H:
   first (127, 131).
 - The stuck rule is waived for the kites; rounds keep polishing them
   (decision 165).
+- From the bloat's landing a healer bot in reach heals the kiter while
+  fewer than 2 direct heals are on it, at every difficulty (180).
+- The driver stays out of slime puddles except one it is eating for
+  energy; no healer on it (181).
+- The hold before each transition and its check run on heroic only (182).
 - No done call.
 
 ### Open questions
 
-1. **Heal the kiter first?** Kiters died in 213 of 361 25N chases and 153 of
-   195 25H, healed a median 30% and 12% of their health pool during the
-   chase (survivors 70% and 92%) though a healer stood in reach 56% and 83%
-   of the time; each death re-picks the cloud and wants another spit.
-   Recommended: yes, like decision 76's holders: from the bloat's landing a
-   healer bot in reach heals the kiter while fewer than 2 direct heals are on
-   it, at every difficulty. Answered: plan decision 180, to build.
-2. **Heal the abomination?** Nothing heals it, and puddles killed it at
-   4:25-7:01 in 5 of 30 25N pulls (one catch 1 s later, 13 dead; iccn1's ride
-   check failed). Recommended: one healer bot heals it under 50%; the
-   alternative is the driver leaving puddles under 30%, which starves the
-   spits. Answered: plan decision 181, the driver stays out of puddles
-   except one it is eating, no healer on it.
-3. **The gate on normal?** The add cycle leaves no window: holds run to the
-   45 s cap and 24 of 38 pulls reach 80% or 35% with an add up. On 25N a
-   transition with an add up lost a median 0 in its first 50 s against 1
-   for a clean one (Tear Gas stuns the adds), while the hold costs a median
-   11 s with no add up and four 25N wipes met the berserk. Recommended: hold
-   only on heroic, where the transition casts two more experiments, and the
-   check reads heroic only; otherwise keep it, the check failing.
-   Answered: plan decision 182, to build.
+None.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull, and every `--guide`
 check passing in every pull it applies to; then the 10n and 10h checks.
 
-## Round 15 (build `852104884`, round 13's code)
+## Round 16 (build `347e9b710`, round 15's code)
 
-**Read:** window reports `w150-professor-putricide-25n-job1.md` and
-`-25h-job2.md`; `--guide`, `--chases`, `--abom` and `--transition` over all
-60 pulls; per exit the tank death before it and that tank's health after;
-the abomination's health, damage taken and heals per ride; kiters' heals and
-healer reach per chase; gate state time per 25N pull; the Blink failures;
-631_9's late spit; 631_6's boxed chase (scratch).
+**Read:** window reports `w151-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide`, `--abom` and `--chases` over all 60 pulls; per
+exit the tank death and rise before it; the abomination's Slime Puddle
+damage by its duty and puddle; the Feign Death and Blink failures with
+their roots, casts and auras (scratch).
 
-**Deaths by mechanic:** see Status. 25N, first death a median: Bloat 1:34
-(29 of 30 pulls), Transformation 3:18, Eruption 3:53, Mutated Slime 4:45,
-his melee 5:32 (every pull), Expunged Gas 5:54 (12 pulls); four wipes at the
-berserk (iccn2, iccn13, iccn22, iccn21). 25H: Unbound Plague 1:01, Eruption
-1:08, Bloat 1:26, Expunged Gas 1:55 (8 pulls), his melee 2:01; wipes at
-79-88% after 1:57-4:13.
+**Deaths by mechanic:** see Status. 25N first death a median: Bloat 1:41,
+Transformation 2:56, Mutated Slime 3:11, Eruption 4:00, his melee 4:45,
+Expunged Gas 5:51 (7 pulls).
 
 **Stop rules:** 0 of 10 clean everywhere. The kites' stuck rule is waived
 (decision 165); no other failure was picked three rounds.
 
-**Verdict on round 13 (a second build):** kite legs hold: chases turned back
-5+ times 25N 4 (1 caught), 25H 0. Catches above 2 stacks 25N 16 of 333 to
-14 of 361, 25H 7 of 200 to 9 of 195; Expunged Gas 138 to 137 and 77 to 126.
-Gate partly: 23 of 36 to 24 of 38. Nitro passes every pull; Divine Sacrifice
-7 to 6.
+**Verdict on round 15:** holds. No exit follows a tank that rose within
+1 s (54 of 66 to 0; 3 exits came 2.2-2.6 s before a rise); every exit now
+comes at a real tank death, 24 of them holding a spit. `close` duties show.
+Catches above 2 stacks 23 to 19 (25N 10, 25H 9), Expunged Gas 137 to 62
+(25N) and 126 to 59 (25H), the kite check 20 to 18 pulls.
 
 **Picked, worst first:**
 
-1. The gate, 24 of 38. Root cause unchanged: adds die 1-8 s before the next
-   cast and the push needs 4-15 s, so holds meet the cap. Any fix changes
-   the tactic: question 3.
-2. Kites, 20 pulls. Of 66 exits, 54 came 0.0-0.3 s after a tank died with a
-   soulstone and stood up 0.2-0.6 s later: 631_33 (icch2) Ichcaa dead
-   1:42.708 (Soulstone Resurrection removed), the rider Ichcab exits
-   1:42.906 at 100 energy, Ichcaa back 1:43.139 and takes the boss 1:43.613,
-   Ichcab bloated 1:43.878 with no abomination, caught at 7, 21 dead. 17 of
-   the 23 catches (164 dead) followed such an exit: icch1, 2, 5, 8 (2), 16,
-   28, 30; iccn5, 8, 9, 20, 23, 28 (2), 30. Cause: `RiderExits`
-   (`PutricideAbomination.cpp`) counts tanks off `MembersOnMap`, which
-   drops the dead, so a tank lying dead for 0.4 s reads as none. Fix:
-   `UpdateRising` keeps each dead tank with `PLAYER_SELF_RES_SPELL` or a
-   resurrection request and when it was first seen; `RiderExits` waits while
-   one is under 3 s old (a human may take a moment to accept). One code
-   path; a tank that stays dead still gets its exit. Review: `RiderExits`
-   reads the dead tanks live too, a death the 200 ms duty refresh has not
-   seen yet counting as rising: 59 of the 64 exits at a tank death came
-   under 200 ms after it.
-3. Kites, the late spit. 631_9 (iccn11) 3:01.908: the driver drew the
-   reserve and slashed with 93-100 energy while the cloud chased 46-58 yd
-   off; `GetPpAbomPlan` spits only within 45 yd and in sight, else falls
-   through to eating or slashing, so it spat at 3:09.020 and the catch
-   killed 17. Fix:
-   with the spit off cooldown and 45 energy, a cloud it would spit on that
-   is farther or out of sight makes it drive at the cloud (`close`) until
-   the spit is in range.
+1. Kiters, decision 180. `GetPpHolderHeal` (`PutricideHeals.cpp`) took
+   only Mutated Plague holders. Fix: `GetPpHealFirst` also takes each
+   cloud's victim below full health (the engine cuts a heal on a full
+   target mid-cast, which would loop), lowest health first under the same
+   reach, sight and 2-heal rules. Reader: `kiters healed` fails on a bloat
+   ending in the kiter's death; `plague holders healed` counts only
+   healers that named a holder.
+2. The abomination in puddles, decision 181. A puddle hits by centre
+   distance; the eat drove to its puddle's centre and the slash to the
+   target's feet, neither looking at other puddles, and with nothing to do
+   it parked where it stood. By duty, damage taken not eating 16% (25N) and
+   12% (25H), from other puddles while eating 14% and 15%. Fix
+   (`PutricideAbomination.cpp`): stay put where clear of every puddle but
+   the meal (grown 1 yd), else drive to the nearest spot clear by 1 yd
+   more on 2 yd rings inside the kite disk: inside the meal's edge and
+   nearer its centre than any other, within melee reach less 1 yd of the
+   slash target, else 16 yd of it; `leave` out of a puddle when idle.
+   Reader: `--abom` splits Slime Puddle damage by the duty noted before
+   each tick; `abomination out of puddles` fails at 10%+ off the meal.
+3. The gate, decision 182: `UpdateGate` holds only on heroic; the reader's
+   check reads n/a on normal.
+4. Feign Death 12 of 43. 7 were reader misses: an adhesive landing within
+   the ooze's reach erupts the same tick, before any `aura` row; the check
+   now needs the hunter rooted 1 s before. The other 5 (icch2, icch21,
+   iccn1, iccn7, iccn15) all followed a paladin's `hand of protection on
+   party` on the rooted hunter, which blocks Feign Death. Fix: that class
+   node blocked while live, as Rotface and Saurfang do; sharers get theirs
+   from `icc putricide hand`.
+5. Blink 8 of 56. 3 were roots under 1 s, now skipped by the check. Of the
+   other 5, icch14 and iccn18 had the straight landing in a puddle. Fix
+   (`PutricideStack.cpp`): try the bearing turned 0, ±22.5 and ±45 degrees,
+   taking the first landing inside the room, off every hazard and 5+ yd
+   nearer the stackers' centre. Not fixed: icch9 and iccn11 sat on the
+   20 yd line (the reader's centre against the bot's), icch26's cast was
+   refused, not root-caused.
 
-**Not fixed:** 631_6 (iccn6) 8:02.578, a kiter boxed at the rim between
-hard hazards (Malleable Goo cast 8:02.061 and 8:02.885) turned back 12
-times and was caught, 18 dead; one pull, more cases needed. Blink 7: in
-631_54 0:52.775 the stackers' centre stood 20.4 yd off while the mage
-finished a Fireball, under 20 yd 1 s later; the other six not root-caused.
-First puddles, table side, green side, Feign Death, Divine Sacrifice, P3
-route: not read this round.
+**Not fixed:** kites 18 pulls (not read per catch); the heroic gate 7 of 9;
+green side, wall puddles, table side, P3 route, holder heals, Divine
+Sacrifice, smallest puddle, ride: not read this round.
 
-**Shared code:** none. Reader: `--abom` names the tank death up to 2 s
-before an exit and its rise within 5 s (`tank_rises`), tested.
+**Shared code:** none. Reader and tests: the kiter and puddle checks, the
+gate, Feign Death and Blink changes above.
 
-**Next window should show:** `--abom` exits right after a tank death that
-stood up within 1 s gone (54 of 66 on `852104884`), fewer rides ending
-`exit`; `close` notes before spits on far clouds; catches above 2 stacks
-well under 23, Expunged Gas well under 137 (25N) and 126 (25H), the kite
-check failing well under 20 pulls; first rides and Nitro still passing.
+**Next window should show:** `--guide` abomination out of puddles under 10%
+off the meal in most pulls, `leave` duties, the abomination outliving
+P1-P2; `pp.healfirst` naming kiters and bloats ending in the kiter's death
+well under 224 of 362 (25N) and 154 of 191 (25H); no `pp.gate` hold on
+normal, the heroic gate unchanged; Feign Death 0 and Blink 3 or fewer;
+kites, catches and Expunged Gas no worse than above.
 
-**Questions:** the three in State: heal the kiter first (yes), heal the
-abomination (yes, under 50%), the gate on heroic only (yes). Answered: plan
-decisions 180-182.
+**Questions:** none.

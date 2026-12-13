@@ -119,6 +119,7 @@ void DefinePutricide(EncounterBuilder& e)
     e.Block("icc putricide avoid aoe", Role::Any, &IsPpLive, Family::AvoidAoe);
     e.Block("icc putricide taunts", Role::Any, &IsPpLive, Family::Taunt);
     e.Block("icc putricide raid cover hold", Role::Any, &IsPpLive, 0, {"aura mastery", "divine sacrifice"});
+    e.Block("icc putricide hand of protection reserve", Role::Any, &IsPpLive, 0, {"hand of protection on party"});
     e.Block("icc putricide tank form", Role::Tank, &IsPpLive, 0, {"caster form"});
     e.Block("icc putricide tank defensive hold", Role::Tank, &IsPpTankDefensiveHeld, 0, HeldTankDefensiveNames());
 

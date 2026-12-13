@@ -90,6 +90,6 @@ bool IccPutricideTargetTrigger::IsActive()
 
 bool IccPutricideCoverTrigger::IsActive() { return GetPpCover(botAI) != RaidCover::None; }
 
-bool IccPutricideHolderHealTrigger::IsActive() { return GetPpHolderHeal(botAI) != nullptr; }
+bool IccPutricideHolderHealTrigger::IsActive() { return GetPpHealFirst(botAI) != nullptr; }
 
 bool IccPutricideSoulstoneTrigger::IsActive() { return GetPpSoulstoneTarget(botAI) != nullptr; }

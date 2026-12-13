@@ -451,8 +451,8 @@ bool IccPutricideCastCoverAction::Execute(Event /*event*/)
 
 bool IccPutricideHolderHealAction::Execute(Event /*event*/)
 {
-    Player* holder = GetPpHolderHeal(botAI);
-    return holder && CastRaidThroughputHeal(botAI, holder);
+    Player* target = GetPpHealFirst(botAI);
+    return target && CastRaidThroughputHeal(botAI, target);
 }
 
 bool IccPutricideSoulstoneAction::Execute(Event /*event*/)

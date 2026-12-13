@@ -24,7 +24,8 @@ enum class PpAbomDuty : uint8
     Eat,
     Slash,
     Exit,
-    Close
+    Close,
+    Leave
 };
 
 struct PpAbomPlan

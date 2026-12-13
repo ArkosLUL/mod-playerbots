@@ -249,6 +249,19 @@ class Abomination(unittest.TestCase):
         self.assertEqual(pp.bloat_at(trace, CLOUD, 154999), (ARKOS, 8))
         self.assertIsNone(pp.bloat_at(trace, CLOUD, 155000))
 
+    def test_puddle_damage_splits_the_meal_from_the_rest(self):
+        self.assertIn("  Slime Puddle on it: 9.0k from the puddle it was eating, 2.0k from other puddles or while not "
+                      "eating\n", printed(pp.show_abom, load(puddled())))
+
+
+def puddled() -> list[dict]:
+    return pull() + [
+        {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+        hit(7000, ABOMINATION, 72869, PUDDLE, 4000),
+        hit(8000, ABOMINATION, 72869, PUDDLE, 5000),
+        hit(10000, ABOMINATION, 72869, PUDDLE, 2000),
+    ]
+
 
 def chased() -> list[dict]:
     return pull() + [
@@ -719,6 +732,10 @@ class Guide(unittest.TestCase):
             "ridden\n"
             "    gas cloud kited               FAIL  [no cloud catches its kiter above 2 stacks] 1 of 2 chase(s) "
             "caught above 2 stacks: 2:30.000 at 8, 1 died\n"
+            "    kiters healed                 FAIL  [no bloated kiter dies] 1 of 2 bloat(s) ended in the kiter's "
+            "death; 0 healer(s) put a kiter first\n"
+            "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
+            "Slime Puddle on the abomination\n"
             "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
             "    smallest puddle first         FAIL  [each eat on the newest puddle alive] 0 of 1 eat(s) on the "
             "newest, smallest puddle\n"
@@ -753,6 +770,10 @@ class Guide(unittest.TestCase):
     def test_gate_names_what_was_up(self):
         self.assertEqual(pp.guide_gate(load(guided())),
                          ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s"))
+
+    def test_gate_reads_heroic_only(self):
+        self.assertEqual(pp.guide_gate(load(pull(diff=1))),
+                         ("n/a", "normal mode: Tear Gas stuns the adds, no hold; pp.gate not written"))
 
     def test_gate_skips_the_triggered_pair_but_not_a_cast_at_the_crossing(self):
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900, triggered=True)])),
@@ -860,9 +881,27 @@ class Guide(unittest.TestCase):
                          ("pass", "from 3 stacks at 3:45.000: Divine Sacrifice 1, Aura Mastery 0"))
 
     def test_holder_death_fails_the_heals(self):
-        records = pull() + [{"t": 245000, "e": "death", "g": AEGIS}, note(241000, MEND, "pp.healfirst", str(AEGIS))]
+        records = pull() + [{"t": 245000, "e": "death", "g": AEGIS}, note(241000, MEND, "pp.healfirst", str(AEGIS)),
+                            note(151000, ARCANE, "pp.healfirst", str(ARKOS))]
         self.assertEqual(pp.guide_holder_heal(load(records)),
                          ("FAIL", "1 of 3 holding(s) ended in a death; 1 healer(s) put a holder first"))
+
+    def test_kiter_death_fails_the_heals(self):
+        records = pull() + [note(151000, MEND, "pp.healfirst", str(ARKOS)),
+                            note(241000, ARCANE, "pp.healfirst", str(AEGIS))]
+        self.assertEqual(pp.guide_kiter_heal(load(records)),
+                         ("FAIL", "1 of 2 bloat(s) ended in the kiter's death; 1 healer(s) put a kiter first"))
+        alive = [rec for rec in records if rec.get("e") != "death"]
+        self.assertEqual(pp.guide_kiter_heal(load(alive)),
+                         ("pass", "0 of 2 bloat(s) ended in the kiter's death; 1 healer(s) put a kiter first"))
+
+    def test_abomination_puddle_damage_off_its_meal_fails(self):
+        records = puddled()
+        self.assertEqual(pp.puddle_wear(load(records)), (9000, 2000))
+        self.assertEqual(pp.guide_abom_puddles(load(records)),
+                         ("FAIL", "18% of its 11.0k Slime Puddle damage from puddles it wasn't eating"))
+        self.assertEqual(pp.guide_abom_puddles(load([rec for rec in records if rec.get("t") != 10000])),
+                         ("pass", "0% of its 9.0k Slime Puddle damage from puddles it wasn't eating"))
 
     def test_pets_sent_on_the_erupting_ooze(self):
         records = with_class(pull(), ARCANE, pp.CLASS_HUNTER)
@@ -916,6 +955,13 @@ class Guide(unittest.TestCase):
                          ("FAIL", "0 of 1 rooted hunter(s) feigned; 1 eruption(s) on a hunter, 1 with no Feign Death "
                                   "in the 30 s before"))
 
+    def test_eruption_on_landing_leaves_the_hunter_no_time(self):
+        records = [dict(rec, t=35700) if rec.get("e") == "aura" and rec.get("sp") == 72836 and not rec.get("r")
+                   else rec for rec in guided() if rec.get("sp") != 5384]
+        self.assertEqual(pp.guide_feign(load(records)),
+                         ("pass", "0 of 1 rooted hunter(s) feigned; 0 eruption(s) on a hunter, 0 with no Feign Death "
+                                  "in the 30 s before"))
+
     def test_rooted_mage_near_its_stack_stays(self):
         self.assertEqual(pp.guide_blink(load(with_class(pull(), ARCANE, pp.CLASS_MAGE))),
                          ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 0 mage(s) over 20 yd "
@@ -933,6 +979,11 @@ class Guide(unittest.TestCase):
                                   "from their stack, 0 with Blink free stayed"))
         self.assertEqual(pp.guide_blink(load(with_class(far + [dict(blink, t=20000)], ARCANE, pp.CLASS_MAGE))),
                          ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
+                                  "from their stack, 0 with Blink free stayed"))
+        short = [dict(rec, t=30500) if rec.get("e") == "aura" and rec.get("sp") == 72836 and rec.get("r") else rec
+                 for rec in far]
+        self.assertEqual(pp.guide_blink(load(with_class(short, ARCANE, pp.CLASS_MAGE))),
+                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 0 mage(s) over 20 yd "
                                   "from their stack, 0 with Blink free stayed"))
 
     def test_receivers_skip_normal(self):
