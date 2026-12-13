@@ -1267,9 +1267,6 @@ def kite_watch(trace: Trace) -> dict:
 
 
 def kite_exposure(trace: Trace, born: dict[int, int], kiting) -> tuple[int, int]:
-    """`(times a tank came within KITE_NEAR_YARDS of a Deformed on another unit, spans of UNKITED_MS or more with
-    a Deformed on a tank not holding ldw.kite, her tank after the break left out)`, from the snapshots after
-    each Dark Transformation cast."""
     tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
     bosses = boss_guids(trace)
     broke = break_ms(trace)
@@ -1308,7 +1305,6 @@ def kite_exposure(trace: Trace, born: dict[int, int], kiting) -> tuple[int, int]
 
 
 def deformed_kill_rows(trace: Trace, born: dict[int, int], kiting) -> list[tuple[int, int, str, bool, float | None]]:
-    """`(t, victim, spell or melee, victim held ldw.kite, yards from the Deformed in the snapshot before)`."""
     kills = [rec for rec in trace.of("dmg")
              if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
     tracks: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
