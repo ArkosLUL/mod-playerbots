@@ -1073,3 +1073,76 @@ under 433 on 25N, Slime Puddle deaths not rising; holds pushing before the
 Divine Sacrifice and Nitro still passing every pull.
 
 **Questions:** none.
+
+## Round 14 (build `5d8570dba`)
+
+**Read:** window reports `w149-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls; for each catch
+above 2 stacks the rides, drivers and tank deaths round it; Slime Puddle
+and Bloat deaths by whether the victim held a bloat; kite legs by branch
+(scratch).
+
+**Deaths by mechanic:** see Status. 25N: Expunged Gas in 13 of 30 pulls
+(25 before), the worst catches 631_10 5:27 and 631_29 2:56 (23 dead each),
+631_1 2:38 (20); his melee, Eruption, Bloat and Transformation spread over
+every pull; 22 of 93 Mutated Slime deaths were kiters. 25H: first deaths to
+Eruption, Transformation and Unbound Plague at 0:38-1:30, wipes at 1:40-4:01;
+15 of 78 Slime Puddle deaths were kiters. His opening swing killed a melee
+in 8 pulls: the feral druid at 2.6-2.9 s from full health (25H 50-59k,
+631_31, 631_35, 631_42, 631_48, 631_50, 631_59; 25N 631_16, 45k) with
+`feral charge - cat` vetoed by `icc opener hold`, and 631_41's warrior at
+6.4 s (86k). Not root-caused.
+
+**Stop rules:** 0 of 10 clean everywhere. The kites were picked in rounds
+11, 12 and 13 and still fail 22 pulls: **stuck**, so no change this round.
+State's waiver came from decision 54, the heroic transition ride, not a
+stuck waiver; a waiver in decision 51's form is queued to the user.
+
+**Verdict on round 13:**
+
+- Kite legs (wade): hold for their cause. Chases turned back 5+ times 25N
+  54 to 2, 25H 27 to 0; legs `wade` 174 and 80, `back` 69 and 36. Catches
+  above 2 stacks 25N 52 of 282 to 16 of 333, 25H 24 of 195 to 7 of 200;
+  kite pulls 25N A9 B7 C9 to A5 B6 C4, 25H A8 B7 C7 to A1 B4 C2; Expunged
+  Gas 433 to 138 and 261 to 77. Costs watched: Bloat deaths 25N 77 to 149
+  (kiters now escape the cloud but die before the chase ends, 187 of 333
+  chases), Mutated Slime 26 to 93 (22 kiters), 25H Slime Puddle 61 to 78
+  (15 kiters).
+- Gate lead: partly. No add at a transition 31 of 40 to 23 of 36 (25N A8
+  B6 C8 to A7 B5 C6, 25H A3 B4 C2 to A2 B1 C2). 2 holds pushed before the
+  cap (iccn21 19.9 s, iccn27 17.3 s), both clean, as the replay's 6 of 46
+  foresaw; the other 34 met the 45 s cap.
+- Nitro on kites passes every pull; Divine Sacrifice 0 to 7 (one build:
+  watched).
+
+**Tried on the kites:** round 11 kept every dodger 15 yd off a re-picking
+cloud (re-pick catches to 1, held) and backed out round 10's Nitro budget
+and boss hazard; round 12 woke kiters from casts and pressed Nitro once the
+forced walk was accepted (17 pulls to 0), both held, but its forward legs
+through a puddle to a clear end failed (48 to 47 pulls); round 13 waded
+into puddles and bomb gas before turning back (held, 47 to 22).
+
+**What remains:** 23 catches, 216 dead. 17 came after the ride ended (153
+dead): 15 at a tank death, its rider exiting to pick him up or dying, 2
+with the driver lost. 631_1: main tank dead 2:25.203, exit 2:25.401, bloat
+2:38.462 caught 4.9 s later at 8 stacks, 20 dead. 631_10: main tank dead
+5:26.892, the bloat on the dismounted tank 4.2 yd from the cloud, caught at
+10 stacks 2.0 s later, 23 dead. 25H 631_34, 631_44, 631_52, 631_58 the
+same at 1:22-1:59. A new abomination starts at 0 energy (631_23 4:32,
+631_8 6:55). The rest: 631_29 2:56.900, a bear tank bloated at the west
+rim (x 4322) 19.3 yd off the cloud, `wall` legs of 2-4 yd, caught at 10
+stacks after 2.0 s, 23 dead (the rim box); 631_20 5:28 spat at +2.7 s from
+36 energy, turned back 6, 15 dead; 631_6 in P3; 631_41 under 45 energy;
+631_12 and 631_18 killed nobody. First tank death 25N median 5:20
+(2:25-10:00), 25H 2:14 (1:22-3:36). With the waiver, the next kite round
+starts at those tank deaths.
+
+**Not picked (stuck):** the gate 23, first puddles 17, table side 10,
+green side 9, Divine Sacrifice 7, Feign Death 5, P3 route 4, smallest
+puddle 3, Blink 3, plague holders 2, ride 2, P3 far from the table 1.
+
+**Shared code:** none; docs only.
+
+**Next window should show:** nothing new; the code is `5d8570dba`'s.
+
+**Questions:** the queued kite waiver (Open questions).

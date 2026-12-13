@@ -244,6 +244,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateWaiter(st, members);
     UpdateSpot(st, boss, now);
     AssignSlots(st, members, now);
+    UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
     UpdateEating(st, boss);
     UpdateStoners(st, members);

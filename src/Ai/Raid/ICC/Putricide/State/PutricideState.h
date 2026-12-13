@@ -123,6 +123,7 @@ struct PpState
     uint32 openingEndMs = 0;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
+    std::unordered_map<ObjectGuid, uint32> risingSinceMs;
     ObjectGuid eating;
     std::unordered_set<ObjectGuid> reserve;
     ObjectGuid lastTank;

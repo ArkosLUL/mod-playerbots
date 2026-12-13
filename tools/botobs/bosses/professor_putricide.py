@@ -6,7 +6,7 @@
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver, duties, rides, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
+    professor_putricide.py <file> --abom     the driver, duties, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite legs turned back
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
@@ -35,8 +35,9 @@ What the generic views miss here:
   a kiter boxed at the wall between hazards turns back at tick rate and stands still.
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
   Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
-  `slash <unit>`, `exit` (a riding tank leaving to pick him up), `none`. A damage dealer drives when no bot
-  tank is free.
+  `slash <unit>`, `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a chasing cloud
+  past spit range with a spit held), `none`. A damage dealer drives when no bot tank is free. `--abom` names
+  the tank whose death an exit followed and how soon it stood up again, a soulstone's rise reading 0.2-0.6 s.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -157,6 +158,8 @@ ABOMINATIONS = (37672, 38285)
 ENERGY = 3
 SLOW_MS = 20000
 EXIT_MS = 3000
+EXIT_DEATH_MS = 2000
+RISE_MS = 5000
 SPIT_ENERGY = 45
 SPIT_SPEED = 20.0
 MISSILE_MIN_YD = 5.0
@@ -415,10 +418,16 @@ def show_abom(trace: Trace) -> None:
     rides = ride_rows(trace)
     if rides:
         print(f"  {len(rides)} ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
-              f"  marks an exit with {SPIT_ENERGY}+ energy and no cloud spat in its last 20 s")
+              f"  marks an exit with {SPIT_ENERGY}+ energy and no cloud spat in its last 20 s, and a tank dying up to\n"
+              f"  {EXIT_DEATH_MS / 1000:.0f} s before an exit is named, with its rise when it stood up within "
+              f"{RISE_MS / 1000:.0f} s")
         for ride in rides:
             held = ", holding a spit" if ride["end"] == "exit" and ride["last"] >= SPIT_ENERGY \
                 and not ride["slowed"] else ""
+            if ride.get("after"):
+                tank, rise = ride["after"]
+                held += f", at {trace.name(tank)}'s death" + (f", back in {rise / 1000:.1f} s" if rise is not None
+                                                              else "")
             print(f"    {clock(ride['start']):>9}  {clock(ride['stop']):>9}  peak {ride['peak']:>3.0f}  "
                   f"last {ride['last']:>3.0f}  {ride['end']}{held}")
     spits = spit_rows(trace)
@@ -477,6 +486,22 @@ def spit_rows(trace: Trace) -> list[tuple[int, int, tuple[int, int] | None]]:
             for rec in trace.of("cast") if rec.get("sp") in REGURGITATED_OOZE]
 
 
+def tank_rises(trace: Trace) -> list[tuple[int, int, int | None]]:
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    health = collections.defaultdict(list)
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in tanks and len(row) > HEALTH:
+                health[row[0]].append((rec["t"], row[HEALTH]))
+    rises = []
+    for rec in trace.of("death"):
+        if rec["g"] not in tanks:
+            continue
+        back = next((when for when, hp in health[rec["g"]] if rec["t"] < when <= rec["t"] + RISE_MS and hp > 0), None)
+        rises.append((rec["t"], rec["g"], back - rec["t"] if back is not None else None))
+    return rises
+
+
 def ride_rows(trace: Trace) -> list[dict]:
     seen: dict[int, dict] = {}
     last_snap = 0
@@ -493,13 +518,17 @@ def ride_rows(trace: Trace) -> list[dict]:
     dead = {rec["g"] for rec in trace.of("death")}
     exits = [rec["t"] for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")) == "exit"]
     spits = [when for when, target, _ in spit_rows(trace) if trace.entries.get(target) == GAS_CLOUD]
+    rises = tank_rises(trace)
     rides = []
     for guid, ride in sorted(seen.items(), key=lambda item: item[1]["start"]):
         stop = ride["stop"]
+        left = next((when for when in exits if stop - EXIT_MS <= when <= stop + BURST_MS), None)
         if guid in dead:
             ride["end"] = "died"
-        elif any(stop - EXIT_MS <= when <= stop + BURST_MS for when in exits):
+        elif left is not None:
             ride["end"] = "exit"
+            ride["after"] = next(((tank, rise) for when, tank, rise in reversed(rises)
+                                  if left - EXIT_DEATH_MS <= when <= left + BURST_MS), None)
         elif third is not None and stop >= third:
             ride["end"] = "phase 3"
         elif stop == last_snap:
@@ -1610,7 +1639,8 @@ SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty, rides and each Regurgitated Ooze cast, cancelled or not", show_abom),
+    ("abom", "the abomination's driver, duty, rides with the tank death an exit followed, and each Regurgitated "
+             "Ooze cast, cancelled or not", show_abom),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, the kite "
                "legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
