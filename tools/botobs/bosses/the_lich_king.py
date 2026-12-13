@@ -3,7 +3,7 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, spirits on a new phase two holder
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper, spirits on a new phase two holder
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns
@@ -598,6 +598,28 @@ def area_taunts(trace: Trace) -> tuple[int, int]:
     return len(casts), near
 
 
+def reaper_lead_externals(trace: Trace) -> tuple[int | None, dict[str, collections.Counter]]:
+    first = min((rec["t"] for rec in trace.of("cast") if rec.get("sp") in SOUL_REAPER), default=None)
+    roster = roster_guids(trace)
+    steps = icc.phase_steps(trace)
+    casts = {(rec["t"], rec.get("s"), rec["sp"]) for rec in trace.of("cast")
+             if rec.get("sp") in REAPER_EXTERNALS and rec.get("s") in roster and (first is None or rec["t"] < first)}
+    spent: dict[str, collections.Counter] = {}
+    for when, _, spell in sorted(casts):
+        spent.setdefault(REAPER_EXTERNALS[spell], collections.Counter())[phase_at(steps, when)] += 1
+    return first, spent
+
+
+def show_reaper_lead(trace: Trace) -> None:
+    first, spent = reaper_lead_externals(trace)
+    text = "; ".join(f"{name} " + ", ".join(f"{phase} {count}" for phase, count in phases.items())
+                     for name, phases in sorted(spent.items())) or "none"
+    if first is None:
+        print(f"  no Soul Reaper cast; externals cast by phase: {text}")
+    else:
+        print(f"  externals cast before the first Soul Reaper ({clock(first)}), by phase: {text}")
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -615,6 +637,7 @@ def show_tanks(trace: Trace) -> None:
     show_duty(trace, "lk.taunt", "taunts by rule, the units taunted")
     show_brakes(trace, "lk.brake")
     show_buttons(trace, "lk.defensive", "lk.humancall")
+    show_reaper_lead(trace)
     flips = holder_flips(trace)
     if flips:
         print("  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died")
@@ -2138,7 +2161,7 @@ def show_guide(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
     ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls,"
-     " spirits on a new phase two holder",
+     " externals before the first Soul Reaper, spirits on a new phase two holder",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),

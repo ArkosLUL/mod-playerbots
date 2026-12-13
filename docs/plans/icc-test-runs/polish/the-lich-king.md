@@ -207,8 +207,8 @@ some. No stuck waiver.
 **Watch next** (the window after r16, decision 190 only):
 
 - 25n `reaper cover` up from 10/15; bot Guardian Spirit and Pain Suppression
-  casts in the first winter 0 (9 and 5); Soul Reaper deaths (11), Raging
-  Spirit melee (133) and first winter deaths no higher.
+  casts in the first winter 0 (9 and 5, `--tanks`); Soul Reaper deaths
+  (11), Raging Spirit melee (133) and first winter deaths no higher.
 - Everything else as on `347e9b710`: no polish change.
 
 ## Round 16 (build `347e9b710`)
@@ -279,6 +279,9 @@ dodges A 617, B 562, C 704 (5,647 in all). 25n: defile spread fails 1/1/2 of
 
 **Fix:** decision 190 (`Jobs/LichKingTanks.cpp` `IsLkExternalHeld`): the
 external hold runs from the first winter, not phase two.
+
+- Reader: `--tanks` counts the externals cast before the first Soul Reaper
+  cast by phase (the scratch read above, r15's too); test.
 
 Shared code: none.
 
