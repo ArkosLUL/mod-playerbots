@@ -478,8 +478,18 @@ class Tanks(unittest.TestCase):
             "  lk.defensive, each window: the tank, how long, what it offered and cast\n"
             "    0:50.000  Bulwark     0:03.000  offered shield wall; cast Shield Wall +0.5s\n"
             "  calls to a human tank  Shield Wall 0:50.000\n"
+            "  no Soul Reaper cast; externals cast by phase: none\n"
             "  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died\n"
             "    3:20.000  Bastion  none\n"))
+
+    def test_externals_before_the_first_soul_reaper_count_by_phase(self):
+        records = pull() + [cast(20000, MEND, 47788, BULWARK), cast(61000, MEND, 47788, SHIV),
+                            cast(70000, MEND, 33206, BASTION), cast(130000, MEND, 6940, BULWARK),
+                            cast(130000, MEND, 6940, BULWARK), cast(149000, LICH_KING, 73799, BULWARK),
+                            cast(150000, MEND, 33206, BULWARK), cast(180000, LICH_KING, 73799, BASTION)]
+        self.assertIn("  externals cast before the first Soul Reaper (2:29.000), by phase: Guardian Spirit one 1,"
+                      " winter1 1; Hand of Sacrifice two 1; Pain Suppression winter1 1\n",
+                      printed(lk.show_tanks, load(records)))
 
     def test_a_spirit_on_the_new_holder_reads_its_lag(self):
         records = pull() + [frame(200500, ((RAGING, spot(0, 20), BASTION, 80.0),)),

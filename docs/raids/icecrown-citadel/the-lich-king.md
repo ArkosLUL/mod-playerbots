@@ -120,9 +120,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Form, above the class stance node, which the raid rows outrank.
 - **Soul Reaper externals** (`lk.external`): one bot per Soul Reaper, kept while able, casts Pain
   Suppression, else Hand of Sacrifice, else Guardian Spirit on the victim; the best spell first,
-  then a non-tank, then the nearest; none while one of the three is on the victim. From phase two
-  (winter, Frostmourne and phase three too) Pain Suppression and Guardian Spirit are held for it;
-  Hand of Sacrifice stays free.
+  then a non-tank, then the nearest; none while one of the three is on the victim. From the first
+  winter on (Frostmourne too) Pain Suppression and Guardian Spirit are held for it; Hand of
+  Sacrifice stays free.
 - **Adds**: the free tank taunts each emerged add on someone else, the nearest Shambling first, then
   a Shambling in the last 1.5 s of its 5 s emerge (`emerge`), so the 3 s taunt aura still holds when
   it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd,
@@ -427,6 +427,9 @@ Source, then the choice:
   its Aura Mastery and Divine Sacrifice go to Infest. Plan decision 174 (healers spent Pain
   Suppression and Guardian Spirit 25-150 s before the first Soul Reaper, 8 of 21 `reaper cover`
   fails on `5d8570dba`): from phase two both wait for its victim; Hand of Sacrifice stays free.
+  Plan decision 190 (25N on `347e9b710`: none spent in phase two before the first Soul Reaper, but 9
+  Guardian Spirits and 5 Pain Suppressions in the first winter, about 100 s before it, inside their
+  3 min cooldown; `reaper cover` 10 of 15): the hold starts at the first winter.
 - VG (a blood DK on him, a protection paladin on the adds, whose stuns and Holy Wrath suit the
   pile): a paladin holds him only when no other tank is free. Designs A and C put the paladin on the
   adds; B has none, so the main tank holds him.
@@ -524,6 +527,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   Melee at the pile stand within the plague's 10 yd jump of the ghouls; a pet leaves a Shambling
   only for its owner's brake, never its own threat; class stuns still land on one walking to its
   tank.
+- Only the 3 yd boundary keeps melee off a held Shambling's front: one 3-6 yd out in front, often
+  left there by a trap dodge or come from his side, stays in the Shockwave cone (25H on
+  `347e9b710`: 87 of 182 deaths past the victim), and a free tank's trap dodge can put it on the C
+  side of its Shambling, turning the cone onto the raid.
 - `lk.line` still leaks DoTs, procs, Death and Decay and Starfall (with pets, up to 2% on
   `f094c7a60`; 71.5-71.8% to 70% in about 42 s on `f12edcb70`), so a long hold can still take him
   into the first winter with a Shambling alive. The line wait's rate is one average since the pull.
@@ -534,12 +541,15 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   `4f95646ef` unbraked and on `a0320f695` braked, before the settle). Soul Shriek, a 15 yd cone at
   its victim, still reaches others where a spirit tank walks through its spirit, which turns the
   cone on the raid: at the Quake hold, spirit tanks walking in to 38 yd beside the raid (25N on
-  `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there (18 casts hit 170).
+  `26d4d4ec6`: 17 casts hit 146), and on phase two's walk in from there, where the leftover spirit
+  follows the free tank in to (4, 20) and its cone at the tank sweeps the raid walking in beside
+  it (25N on `347e9b710`: 36 casts hit 210, 78 died); a spirit on the holder at (0, 3) hit 100 in
+  12 casts, 67 died.
 - Phase two while a spirit lives: from (4, 20) the free tank can't taunt (30 yd) a heroic siphoner
   more than about 25 yd across the floor, beyond C; and a Soul Reaper taunt or the holder's death
   makes it the holder, which then keeps its spirits, and him, at (4, 20) until the new free tank
-  taunts them off (plan decision 159; on `852104884` 25N 30 spirits sat on a new holder over 75
-  flips, off after a median 1.7 s, 90th percentile 17.1 s, 3 never), so melee lose reach meanwhile
+  taunts them off (plan decision 159; on `347e9b710` 25N 49 spirits sat on a new holder over 80
+  flips, off after a median 1.0 s, 90th percentile 12.0 s, 6 never), so melee lose reach meanwhile
   (`--tanks`).
 - Sphere guards take Pain and Suffering with the tank cluster, and `--winters` shows whether they
   kill every sphere headed there before its Ice Burst.
@@ -605,19 +615,22 @@ his melee (256), Shambling melee (206), ghouls (182), Shockwave (161) and Infest
 enrage 28/30 and 12/30, add tank 30/30 and 11/30, holder adds 27/30 and 22/30, winter adds 30/30
 at 25N, valkyr drag 3/30, edge casters 0/30, defile spread 6/24.
 
-**Now** on `852104884` (VG layout and duties, the Defile pre-spread, the free tank's reach and trap
-re-latch, tank forms from the intro, the line wait), 30 pulls each, all wipes: 25N reaches phase
-two in 30, best 42%, median wipe 5:53, dying to Infest (251), his melee (250), Soul Shriek (173),
-Raging Spirit melee (167) and Shockwave (24); 25H dies in phase one by a median 2:44, him at
-84-91%, to Shambling melee (255), his melee (212), Shockwave (196), Infest (177) and ghouls (126).
-`--guide` (25N and 25H): tanks, soulstones, lust, infest cover and nitro pass wherever they apply;
-enrage 29/30 and 15/30, add tank 26/30 and 2/30, ghouls 30/30 and 12/30, holder adds 27/30 and
-26/30, healer split 28/30 and 23/30, winter adds 26/30, valkyr drops 21/30, valkyr split 15/28,
-defile spread 12/24, valkyr drag 15/30, reaper cover 14/16, reaper swap 13/15, edge casters 11/12.
+**Now** on `347e9b710` (VG layout and duties, the Defile pre-spread with one spot each, the free
+tank's reach and trap re-latch, walks kept out of a trap's reach, tank forms from the intro, the
+line wait, Soul Reaper externals held from phase two), 30 pulls each, all wipes: 25N reaches phase
+two in 30, best 39%, median wipe 5:34, dying to Soul Shriek (273), his melee (236), Infest (216),
+Raging Spirit melee (133) and Shambling melee (17); 25H dies in phase one by a median 2:37, him at
+86-92%, to Shambling melee (242), his melee (216), Shockwave (206), ghouls (152) and Infest (148).
+`--guide` (25N and 25H): tanks, soulstones, infest cover and nitro pass wherever they apply, lust
+but once; enrage 29/30 and 9/30, add tank 28/30 and 2/30, ghouls 30/30 and 8/30, holder adds 26/30
+and 24/30, healer split 26/30 and 22/30, winter adds 26/30, valkyr drops 18/30, valkyr split
+13/28, defile spread 16/20, valkyr drag 21/29, reaper cover 10/15, reaper swap 11/13, edge casters
+10/15.
 
-**Open:** the adds at 25H (Shambling melee, Shockwave, ghouls, Enrage) and its trap dodges, his
-melee and Infest at both, Soul Shriek and Raging Spirit melee at 25N, the Defile spread, the
-Val'kyr drag, split and drops, the second winter.
+**Open:** the adds at 25H (Shambling melee, Shockwave in front of a held one, ghouls, Enrage), his
+melee and Infest at both, Soul Shriek (phase two's walk in) and Raging Spirit melee at 25N, the
+Defile spread, the Val'kyr drag, split and drops, edge casters, Soul Reaper cover, the second
+winter.
 
 ## What a trace answers
 

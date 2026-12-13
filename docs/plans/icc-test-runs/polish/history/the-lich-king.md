@@ -1179,3 +1179,79 @@ Shared code: none.
 **Verdict on the previous fix:** r13 in Fixes in place.
 
 **Next window should show:** see Watch next.
+
+## Round 15 (build `852104884`)
+
+**Read:** `w150-the-lich-king-25n-job5.md` and `w150-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide` on all 60 traces, `--tanks`, `--traps`,
+`--defile`, `--spirits`, and scratch reads (now reader lines where reusable):
+first Shambling victims; the walk before each fresh trap dodge; members within
+5 yd at each Defile landing by duty and spread targets over time; external
+casts before the first Soul Reaper; spirits on a new phase two holder.
+
+**Deaths by mechanic:** see State.
+
+**Failures and causes:**
+
+- Trap dodge loop (25h, under `add tank`, `ghouls`, `healer split`):
+  `SegmentClearOfTraps` (`Jobs/LichKingTraps.cpp`) kept stand, sweep, plague
+  and boundary walks only `TRAP_SEGMENT` 3.5 yd off a trap, while anyone within
+  `TRAP_TRIGGER` 10.5 yd dodges, forced and interrupting, and the generic
+  set-behind step has no trap check. Of 5,647 fresh dodges (`--traps`), the
+  walk in the 1.5 s before was a stand 1,890, set behind 1,781, reach melee
+  201, plague walk 62, none 1,713; by mover melee set behind 1,781, ranged
+  stand 784, heal stand 594, free tank stand 272, holder stand 155. icch17's
+  Ichran shuttles set behind and dodge 1:19-1:26; bots there dodged up to 51
+  times, healers up to 33 in a pull.
+- `add tank` 25h: see r14's verdict; the first victims not the free tank came
+  at the 1:21 second Shambling (icch27, 12, 6, 4 a healer; icch5 ranged) with
+  the free tank on `addtank reach` or `face`, icch27's shuttling stand and
+  dodge 1:16.8-1:20.
+- `defile spread` 25n 12 of 24 (landings failing: first 15 of 24, second 9 of
+  11, later 20 of 32). Spread spots were `stackCentre + 4 × (node -
+  stackCentre)` with `node = rank % nodes.size()` (`UpdateStack`,
+  `Jobs/LichKingStack.cpp`): 23 bots on 19 nodes shared spots. Of 646 arrived
+  spread walkers 345 still had a neighbour under 5 yd: 73 on the same spot,
+  about 150 on spots 1-4 yd apart, 51 beside a bot with no walk. Spots came
+  off the live stack frame each pass, so 446 of 1,180 targets jumped past 8
+  yd when the drag frame turned (iccn22 Icnwad 6:55.4: (484.4, -2091.7) to
+  (504.5, -2122.5)). Under 5 yd at landings: edge casters 58 of 72 (one shared
+  spot, `EdgeDuty`), bucket DPS 47 of 60, tanks 71 of 100.
+- `reaper cover` and decision 174: see the State's externals line.
+- Decision 159's taunt lag (25n): 75 phase two flips, 0 spirits on the new
+  holder in 51, 1 in 18, 2 in 6; off after a median 1.7 s, 90th percentile
+  17.1 s, max 39.2 s, 3 never; in the long cases the holder walked 14-44 yd
+  meanwhile (iccn17 4:27.8, 33.8 s).
+- `valkyr drag`, `split`, `drops`, 25h `enrage`, 25n `add tank`, `holder
+  adds`, `winter adds`: not re-read this round.
+
+**Fix** (every difficulty and size; traps heroic only):
+
+- Trap walks (`Jobs/LichKingTraps.cpp`, `LichKingDefinition.cpp`): a walk
+  starting 10.5 yd or more from a trap keeps out of its 10.5 yd (3.5 yd
+  from closer), for stands, sweeps, plague and boundary walks; block `icc lich
+  king trap guard` drops set-behind and rear-flank steps in phase one within
+  20 yd of a trap (`IsLkTrapNear`).
+- Defile spread (`Jobs/LichKingDefile.cpp`, `State/LichKingTick.cpp`,
+  `State/LichKingState.h`): `UpdateSpread` deals spots once per spread
+  window (prespread or cast) off a 37-spot 8 yd lattice within 24 yd of the
+  stack centre, 5 yd off the holder and free tank spots, melee nearest him
+  then the rest by guid, one each. Decision 173: `Spreads` lets a chaser
+  spread while its carrier is in reach, and a bucketed bot's spot is pulled
+  into its carrier's reach (ranged 27 yd, melee its reach less 1) each pass.
+- Edge casters (`Jobs/LichKingValkyrs.cpp`): bucket mates 10° apart.
+- Decision 174 (`LichKingDefinition.cpp`, `Jobs/LichKingTanks.cpp`): block
+  `icc lich king external hold` on `pain suppression`, `pain suppression on
+  party` and `guardian spirit on party` from phase two; the `lk.external`
+  duty casts by spell id.
+- Decision 159 (`Jobs/LichKingStack.cpp`): in phase two a holder with a living
+  spirit on it takes the leftover spot while another tank, bot or player, can
+  act (`p2 holder leftover`), then (0, 3).
+- Reader: `--traps` the walk before each fresh dodge, `--defile` crowds by
+  duty, `--tanks` spirits on a new phase two holder; tests.
+
+Shared code: none.
+
+**Verdict on the previous fix:** r14 in Fixes in place.
+
+**Next window should show:** see Watch next.
