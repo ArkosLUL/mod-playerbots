@@ -139,7 +139,7 @@ definition alone:
   36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight) with Aura Mastery
   wanted on shadow, Putricide's opener
   (boss 36678),
-  burst window (lust waits for phase 3) and resist schools (shadow), the council's opener (Valanar
+  burst window (lust waits for phase 3) and resist schools (shadow and nature), the council's opener (Valanar
   37970), burst window (lust in Keleseth's empowered phase) and resist schools (shadow and fire), the
   Blood-Queen's opener (boss 37955), burst window (lust at the vampire peak, 8 on 10-man and 16 on
   25-man, or at 280 s) and resist schools (shadow), Valithria's resist schools (fire, frost and nature;

@@ -35,6 +35,7 @@ namespace
 constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
+constexpr uint32 EAT_ENERGY = 4;
 constexpr float RESERVE_CAP = 10.0f;
 constexpr float RESERVE_KEEP = 5.0f;
 constexpr uint32 RESERVE_HUNGRY_ENERGY = 45;
@@ -383,9 +384,10 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     }
 
     bool const passing = IsCarrier(*st, bot) && PassDue(bot, boss);
+    bool const overflows = abo->GetPower(POWER_ENERGY) + EAT_ENERGY > abo->GetMaxPower(POWER_ENERGY);
     for (Puddle const& puddle : st->puddles)
     {
-        if (passing || puddle.guid != st->eating)
+        if (passing || overflows || puddle.guid != st->eating)
             continue;
 
         Creature* unit = bot->GetMap()->GetCreature(puddle.guid);

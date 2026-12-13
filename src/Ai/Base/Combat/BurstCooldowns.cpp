@@ -52,7 +52,11 @@ namespace
     // NullCreatureAI. Neither had a victim in ~2,000 samples of one pull.
     std::unordered_set<uint32> const noVictimBosses = {33651, 33288, 33890};
 
-    std::unordered_set<uint32> const burstAdds = {33988, 36064, 33966, 33985, 33983};
+    std::unordered_set<uint32>& BurstAdds()
+    {
+        static std::unordered_set<uint32> adds = {33988, 36064, 33966, 33985, 33983};
+        return adds;
+    }
 
     // Trial of the Crusader's Faction Champions, both rosters. Their script resets every player's
     // threat on the pull, 2 s later, then every ~9 s, weighted by distance, health and armour.
@@ -80,8 +84,10 @@ bool BossHasNoStableVictim(Unit const* boss)
 
 bool BurstAllowedOnAdd(Unit const* unit)
 {
-    return unit && burstAdds.find(unit->GetEntry()) != burstAdds.end();
+    return unit && BurstAdds().count(unit->GetEntry());
 }
+
+void AllowBurstOnAdds(std::initializer_list<uint32> entries) { BurstAdds().insert(entries); }
 
 bool IsManaReturnCooldown(Player* bot, std::string const& actionName)
 {

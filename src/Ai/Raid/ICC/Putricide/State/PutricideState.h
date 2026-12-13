@@ -148,6 +148,7 @@ struct PpState
 
     std::unordered_map<ObjectGuid, Stand> stands;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
+    RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     std::unordered_map<ObjectGuid, Position> kiteDir;
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "Creature.h"
 #include "GameObject.h"
@@ -35,11 +36,20 @@ constexpr float BLINK_MIN_GAIN = 5.0f;
 constexpr float BLINK_OFFSETS[] = {0.0f, PI_F / 8.0f, -PI_F / 8.0f, PI_F / 4.0f, -PI_F / 4.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
+constexpr size_t SLOT_HEALERS = 2;
+
+bool IsSlotHealer(PpState const& st, Player* bot) { return st.slotHealers.count(bot->GetGUID()) != 0; }
+
+bool BusyElsewhere(PpState const& st, Player* bot)
+{
+    return !bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) ||
+           KiteCloud(st, bot) || IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get() ||
+           bot->GetGUID() == st.waiter.Get();
+}
 
 bool StackRole(PpState const& st, Player* bot)
 {
-    if (!bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) || KiteCloud(st, bot) ||
-        IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get() || bot->GetGUID() == st.waiter.Get())
+    if (BusyElsewhere(st, bot) || IsSlotHealer(st, bot))
         return false;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
@@ -51,6 +61,28 @@ uint32 ReadySpell(PlayerbotAI* botAI, Player* bot, char const* name)
     return spellId && !bot->GetSpellHistory()->HasCooldown(spellId) && botAI->CanCastSpell(spellId, bot) ? spellId
                                                                                                         : 0;
 }
+}
+
+void UpdateSlotHealers(PpState& st, std::vector<Player*> const& members)
+{
+    std::vector<Player*> candidates;
+    for (Player* member : members)
+        if (PlayerbotAI::IsHeal(member) && !BusyElsewhere(st, member) && !IsVictimOf(st.oozes, member->GetGUID()))
+            candidates.push_back(member);
+
+    std::sort(candidates.begin(), candidates.end(), IccGuidLess());
+    std::vector<ObjectGuid> dropped;
+    for (ObjectGuid const& guid : st.slotHealers)
+        if (std::none_of(candidates.begin(), candidates.end(),
+                         [guid](Player* member) { return member->GetGUID() == guid; }))
+            dropped.push_back(guid);
+
+    for (ObjectGuid const& guid : dropped)
+        st.slotHealers.erase(guid);
+
+    for (Player* member : candidates)
+        if (st.slotHealers.size() < SLOT_HEALERS)
+            st.slotHealers.insert(member->GetGUID());
 }
 
 bool StackGroupCentre(PpState const& st, Player* victim, Position& centre)

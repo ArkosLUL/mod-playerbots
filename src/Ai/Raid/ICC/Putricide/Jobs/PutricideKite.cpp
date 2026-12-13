@@ -47,6 +47,9 @@ constexpr size_t KITE_HEALERS_KEPT = 2;
 constexpr float KITE_REACH_STEP = 2.0f;
 constexpr uint8 KITE_HEADINGS = 18;
 constexpr uint8 KITE_GAP_SAMPLES = 4;
+constexpr float ERUPTION_RADIUS = 10.0f;
+constexpr float ERUPTION_REACH = 5.0f;
+constexpr float KITE_ERUPTION_CLEAR = ERUPTION_RADIUS + ERUPTION_REACH;
 
 struct CloudPace
 {
@@ -112,6 +115,17 @@ bool GapHolds(Position const& from, Position const& to, Position const& cloud, C
     }
 
     return true;
+}
+
+std::vector<Hazard> EruptionZones(PpState const& st, Player* bot)
+{
+    std::vector<Hazard> zones;
+    for (Add const& ooze : st.oozes)
+        if (ooze.victim != bot->GetGUID())
+            if (Player* victim = MemberOf(bot, ooze.victim))
+                zones.push_back({victim->GetPosition(), KITE_ERUPTION_CLEAR, "eruption", false});
+
+    return zones;
 }
 
 std::vector<Position> HealerSpots(Player* bot)
@@ -220,6 +234,7 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
     Position const from = cloud->GetPosition();
     float const speed = std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN));
     std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
+    std::vector<Hazard> const zones = EruptionZones(st, bot);
     std::vector<Position> const healers = HealerSpots(bot);
     Position const last = LastKiteDir(st, bot);
     float ax = 0.0f;
@@ -232,7 +247,8 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
                            : KITE_STAY_SECS;
     bool found = false;
     std::tuple<int32, uint8, float> best;
-    if (SafeSecs(pace, here.GetExactDist2d(from)) >= stay && !Covered(hazards, here, KITE_HAZARD_MARGIN))
+    if (SafeSecs(pace, here.GetExactDist2d(from)) >= stay && !Covered(hazards, here, KITE_HAZARD_MARGIN) &&
+        !Covered(zones, here, 0.0f))
     {
         found = true;
         best = std::make_tuple(ReachBucket(healers, here), uint8(0), 0.0f);
@@ -247,7 +263,8 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
         Position const to = KiteEnd(here, std::cos(angle), std::sin(angle), clamped);
         float const travel = here.GetExactDist2d(to);
         if (travel < KITE_MIN_TRAVEL || Covered(hazards, to, KITE_HAZARD_MARGIN) ||
-            LegCrosses(hazards, here, to, KITE_HAZARD_MARGIN) || !GapHolds(here, to, from, pace, speed))
+            LegCrosses(hazards, here, to, KITE_HAZARD_MARGIN) || Covered(zones, to, 0.0f) ||
+            LegCrosses(zones, here, to, 0.0f) || !GapHolds(here, to, from, pace, speed))
             continue;
 
         float const lx = (to.GetPositionX() - here.GetPositionX()) / travel;
@@ -356,9 +373,16 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
         return false;
 
     CloudPace pace;
-    if (SlowedPace(*st, cloud, pace) && GapHolds(bot->GetPosition(), spot, cloud->GetPosition(), pace,
-                                                 std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN))))
-        return true;
+    if (SlowedPace(*st, cloud, pace))
+    {
+        std::vector<Hazard> const zones = EruptionZones(*st, bot);
+        if (Covered(zones, spot, 0.0f) && !Covered(zones, bot->GetPosition(), 0.0f))
+            return false;
+
+        if (GapHolds(bot->GetPosition(), spot, cloud->GetPosition(), pace,
+                     std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN))))
+            return true;
+    }
 
     float const ax = bot->GetPositionX() - cloud->GetPositionX();
     float const ay = bot->GetPositionY() - cloud->GetPositionY();

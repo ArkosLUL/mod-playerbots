@@ -22,8 +22,8 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Putricide.h"
+#include "PutricideState.h"
 #include "RaidCombatHelpers.h"
-#include "RaidObs.h"
 #include "RaidResistAura.h"
 #include "Spell.h"
 #include "SpellInfo.h"
@@ -92,15 +92,6 @@ uint32 PpSpitFlightMs(Unit* abo, Unit* target, SpellInfo const* spit)
     return static_cast<uint32>(dist / spit->Speed * IN_MILLISECONDS) + SPIT_LANDING_SLACK_MS;
 }
 
-uint8 IccPutricidePhase(Player* bot, Unit* boss)
-{
-    uint8 const phase = PhaseOf(boss);
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "pp.phase", std::to_string(phase));
-
-    return phase;
-}
-
 Creature* GetPpBoss(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
@@ -116,8 +107,8 @@ bool IsPpLive(PlayerbotAI* botAI) { return GetPpBoss(botAI) != nullptr; }
 RaidBurstWindow IccPutricideBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
-    Creature* boss = GetPpBoss(botAI);
-    window.allowLust = boss && PhaseOf(boss) == 3;
+    PpState const* st = LiveState(botAI);
+    window.allowLust = st && st->phase == 3;
     return window;
 }
 
@@ -127,5 +118,8 @@ std::vector<uint32> const& GetPpOpenerBosses(PlayerbotAI* /*botAI*/)
     return bosses;
 }
 
-uint8 IccPutricideResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/) { return RAID_RESIST_SHADOW; }
+uint8 IccPutricideResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/)
+{
+    return RAID_RESIST_SHADOW | RAID_RESIST_NATURE;
+}
 }

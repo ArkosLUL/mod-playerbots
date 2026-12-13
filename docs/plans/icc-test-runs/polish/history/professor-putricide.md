@@ -1368,3 +1368,71 @@ deaths up a little from 97 (25N), the unslowed kiters dying again.
 **Questions:** decision 180 as narrowed (State).
 
 Answered: decision 180 as narrowed, plan decision 199 (yes).
+
+## Round 18 (build `eb505e4c1`, round 17's code)
+
+**Read:** window reports `w153-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide` and `--chases` over all 60 pulls; per slowed
+chase the kiter's path, heals and healers within 38.5 yd; catches by the
+abomination's state; its Slime Puddle damage by duty, eats by energy and
+deaths; P3 route spots; stack side bearings (scratch).
+
+**Deaths by mechanic:** see Status. 25N first deaths a median 2:33 (Bloat),
+wipes ending in eruptions and his melee; 25H in eruptions and
+Transformation from 1:01.
+
+**Stop rules:** 0 of 10 clean everywhere. Kites waived (decision 165); no
+other failure picked three rounds.
+
+**Verdict on round 17:** holds at 25N and 25H, every design (Fixes).
+Heal first on an unslowed chase 25N 1 of 49, 25H 0; no Ice Block. 25N
+catches above 2 stacks 24 to 17 (13 unslowed, 4 whose slow ran out), 25H
+6; the kite check 33 to 20 pulls. The kiters left to die under a slowed
+cloud stay the worst failure: 25N 119 of 242, 25H 107 of 138; Bloat
+deaths 97 to 106 and 73 to 110.
+
+**Picked:** kiters dying under a slowed cloud (`kiters healed` 56 of 60).
+In early slowed chases (3 or fewer dead) 25N kiters that died had a median
+0 healers within 38.5 yd and fewer than 2 for 66% of the chase, survivors a
+median 2.25; 25H 1.5 against 4. Example 631_10 (iccn11) Icnlal 2:58.813:
+bloated 41 yd off its cloud with healers 9-23 yd away, its Nitro and
+straight-away legs put it 35-44 yd from them within 2 s and 55-66 yd by
+3:03; healed 7.4k, it died 3:04.9 with the slowed cloud 34 yd behind.
+Cause: `GetPpKiteLeg` (`PutricideKite.cpp:73`) legs straight away from
+every cloud, and `WakeDuties` (`PutricideTick.cpp:227`) cuts every kiter's
+cast, a healer kiter's too.
+
+Fix: while Regurgitated Ooze covers the chase, or the driver's spit at the
+cloud is in flight (`NotePpSpit` from an `AllSpellScript` cast hook, any
+driver, kept to its landing),
+`SlowedKite` (`PutricideKite.cpp:212`) stands (`hold`: the kite action
+yields, so the bot casts) while the gap stays 16+ yd for 1 s or its cast
+plus 0.5 s; else it takes, of 18 headings, the 10 yd leg keeping that gap
+at four samples that ends nearest the second-nearest healer (heal distance
+less 8, 2 yd steps), then most away (`reach`). `PpKiterCastSlackMs` lets
+a kiter's cast run while it ends 0.5 s before the gap closes to 16 yd.
+Unslowed chases keep the old legs. A pursuit sim of this build's slowed
+chases (400 trials): catches 25 to 25, the share with 2 healers in reach
+median 36% to 100%.
+
+**Not fixed:** the driver eating at full energy (question); the P3 route
+stepping 7 spots on (Open failures 5); first puddles at a wall, green
+side, table side; the heroic gate at its cap; 25N catches in P3 and after
+the abomination died (no spit left).
+
+**Shared code:** `ICCScripts.cpp` registers the spit hook (review);
+it filters on the abomination's entry. Reader: `pp.kite` branches `hold` and `reach`;
+`--chases` marks each chase's share with 2 healers in heal reach and
+prints the slowed chases' median, overall and where the kiter died;
+tested. On `eb505e4c1` 25N 47% (died 39%, others 59%), 25H 53% (died 53%,
+others 50%): on 25H reach does not separate deaths, so its gain is
+uncertain.
+
+**Next window should show:** `pp.kite` `hold` and `reach` on slowed
+chases; `--chases` slowed heal-reach median above 47% (25N) and 53%
+(25H); kiter deaths under a slowed cloud under 119 of 242 (25N) and 107 of
+138 (25H), Bloat deaths under 106 and 110; catches above 2 stacks at most
+17 (25N) and 6 (25H), none from a `hold`; Expunged Gas no worse than 124
+and 46.
+
+**Questions:** the driver at full energy (State).
