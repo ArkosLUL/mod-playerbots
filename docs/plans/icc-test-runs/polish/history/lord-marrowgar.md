@@ -783,3 +783,74 @@ than 2.9 s; back on spot under 10 and slice clear under 8 FAILs, no 25h wipe
 from a stalled round walk; lone swings in Bone Slice's first 4 s at most 20;
 personal saves at most 8; heroism, soaks, covers, wrath and Tricks as on
 `5d8570dba`; kills no slower (25N median 3:06, 25H 4:16).
+
+## Round 12 (build `852104884`, decision 176)
+
+**Read:** reports `w150-lord-marrowgar-25n-job21.md` and `-25h-job22.md` (60
+valid, 30 each); `--guide`, `--slices` and `--recentre` on all 60; scratch
+reads of every lone swing in Bone Slice's first 4 s (his offset from his
+spot, the main tank's `lm.stand`/`lm.walk` and both tanks' gap from 3 s
+before it resumed), every non-tank hit beside a tank (its duty, stand,
+spike rule and track), the B engages' tank and boss tracks (icch20, icch8),
+and icch23's post-storm pull.
+
+**Deaths:** 25N Bone Slice 1 (iccn29 B, its main tank alone at 3:03, the
+bear 6.5 yd off). 25H Bone Slice 41 in 9 pulls (icch26 B wipe at 23%: 28;
+icch27 C 3 and icch28 A 2 ranged and icch1 A 2 melee splashed beside a
+walking main tank; main tanks at 3:03-3:09 in icch20 B and icch7 A alone,
+icch8 B with the bear 2.0 yd off; icch10 A and icch9 C a ranged walking past
+a parked main tank), Coldflame 3 in 2 (icch26, icch21), Bone Storm 2 in 2
+(icch9, icch7).
+
+**Stop rules:** not polished: `--guide` FAILs in 19 pulls (25n 3, 25h 16).
+Not stuck; see the stuck watch in State.
+
+**Previous fix (r11 + `2f7785951`) verdict:** `--recentre` `stood` at 25h:
+phases of 5 s or more 7 in 6 pulls (51 s) → 0, worst 4.5 s (icch27 C 2:57),
+then icch7 A 1.8 s; 25n worst 0.3 s (2.9 s before). Back on spot 1/0/1,
+3/4/1 → 0/0/0, 1/5/1, none a stalled `round` walk. No bot fell off the
+west edge. Slice clear 8 → 6, personal saves 8 → 3. Worked. Lone swings in
+Bone Slice's first 4 s rose 20 in 18 pulls → 39 in 26 (25n 8 → 16 pulls);
+one build, not called a regression.
+
+**Picked:** lone Bone Slice as it resumes (State item 1), with decision 176.
+Of 39 lone swings in its first 4 s, 36 found him within 8 yd of his spot;
+23 hit a main tank still walking to its stand, 13 one that had just parked
+(12 of them walking 2 s before), the off-tank 5-15 yd behind. Root cause
+(the strategy as built): from the moment Bone Slice resumes the off-tank
+follows the main tank's live position, relatched every 2 yd
+(`OffTankBeside`, `MarrowgarStands.cpp`), while the main tank walks on at
+full speed. iccn23 B 3:05: 2 s before, the main tank on `round` with the
+bear 2.3 yd off; it then walked 24 yd round him to the tank spot and the
+bear fell 3.0 → 7.6 yd behind, three swings of 37-59k. iccn8 B 1:30: from
+3 s before the bear trailed the walking main tank by 8-9 yd, bound for its
+spot beside the main tank's `round` point ahead; the main tank, still
+walking at the +0.4 s swing, parked at +1.1 s. Before it resumes the
+off-tank leads to the main tank's stand (r10), which in iccn8 kept it
+chasing a point ahead of the main tank while both walked round.
+
+**Fix** (decision 176, Marrowgar only): from 2 s before Bone Slice resumes,
+with him within 8 yd of his spot, the off-tank stands beside the main tank's
+live position (`WalkBackTogether`), and the main tank's stand walk stops
+(`lm.walk` `wait`, `StopMoving` with the last move cleared, a dodge in
+flight excepted) while the nearest living off-tank off a spike is over 4 yd
+off, and walks on once it is within 3 yd or parked on its stand
+(`WaitsForOffTank`). Checked throughout the phase, not once: iccn23's bear
+was beside at −2 s and fell behind on the walk. A human off-tank counts by
+spec. Runs at every size and difficulty. Reader: `--slices` names each lone
+swing's victim's `lm.walk` and counts those in Bone Slice's first 4 s with
+him within 8 yd of his spot; `--recentre` adds `waited` per phase and
+leaves a `wait` out of `stood`. Tests for both.
+
+Not fixed: the B engage (open question); icch23's pull dragging him along
+the walk (one pull); slice clear's walkers, stack inside and frost aura (not
+root-caused this round); personal saves (storms that offered none).
+
+**Shared code touched:** none.
+
+**Next window should show:** `--slices` lone swings in Bone Slice's first 4
+s with him within 8 yd of his spot near 0 (36 in 25 pulls on `852104884`)
+and slice shared passing everywhere; `--recentre` `waited` mostly 1-4 s a
+phase, back on spot no worse than 7 FAILs and `stood` still under 5 s;
+slice clear no worse than 6; heroism, soaks, covers, wrath, Deterrence and
+Tricks as on `852104884`; kills no slower (25N median 3:05, 25H 4:10).
