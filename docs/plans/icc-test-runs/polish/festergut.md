@@ -283,9 +283,11 @@ passing everywhere.
 - Shared `RaidDefensive.cpp`: `GetRaidCover` calls `Deal` again, every
   250 ms, while a cover slot is open and the hit hasn't landed; `Deal` fills
   only the open slots with bots holding none, the floor count only on its
-  first pass. Blood-Queen Lana'thel, Deathwhisper, Stinky and Precious and
-  Jaraxxus deal through it too: a cover nobody could take at the first read
-  (cooldown, mana, form, health, aura) can now be dealt before the landing.
+  first pass. Blood-Queen Lana'thel, Deathwhisper and Jaraxxus deal through
+  it too: a cover nobody could take at the first read (cooldown, mana, form,
+  health, aura) can now be dealt before the landing. Stinky and Precious
+  deal through it as well, but their Decimate hit starts at the stun
+  (`DogsDefensives.cpp`), never ahead, so it never refills there.
 
 **10-man check:** not run; 25H isn't passing.
 
