@@ -8,6 +8,34 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 154, build `72e8bfe59`, DC `ccd324e`** (2026-12-13): round 18
+(Putricide, Council, Lich King, Valithria, Blood-Queen r18, Deathwhisper r17,
+Festergut r14, Sindragosa r9; Rotface, Marrowgar and Saurfang unchanged per
+decision 191), all 11 bosses at both difficulties, 25H for the first time
+with decision 205's zone buff (every heroic pull started with it on 25/25
+members and every pet). A power cut stopped the first run after 20 minutes;
+the rerun on the same build kept its finished pulls (all of Putricide and
+Council, Lich King 25N 1 and 25H 14; both Lich King reports rebuilt over all
+30 pulls). Reports in the session scratchpad `window154/`, no crash, 660 of
+660 pulls valid. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h (zone buff) |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Deathwhisper | 30 (10, 10, 10) | 16 (3, 4, 5), her melee 178, Frostbolt Volley 156 |
+| Festergut | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Rotface | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Putricide | 0, closest 0.5%, Expunged Gas 49 (126), Gaseous Bloat 48 (109) | 0, closest 20%, Expunged Gas 254 |
+| Council | 30 (10, 10, 10) | 28 (7, 8, 5), Empowered Shadow Lance 77 (222) |
+| Blood-Queen | 28 (8, 10, 10), Shroud 55 deaths (91) | 30 (10, 10, 10) |
+| Valithria | 27 (8, 9, 7) | 24 (6, 6, 8) |
+| Lich King | 0, closest 39% | 0, closest 71%, Shambling melee 318, Shockwave 252 |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 21% | 0, closest 24% |
+
+Valithria 25H: portal-healer Twisted Nightmares deaths 6 (30), first
+portal-healer death at a median 4:07.
+
 **Window 153, build `eb505e4c1`** (2026-12-13): round 17 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r17, Deathwhisper r16, Festergut
 r13, Sindragosa r8; Rotface r14, Marrowgar r13 and Saurfang r7 unchanged per
