@@ -155,8 +155,8 @@ not from navprobe.
 Transformation, is on, she not on it, never walks to the add, and its charges (Charge, Intercept, Feral
 Charge) are blocked. Once the add is within its melee reach plus 6 yd, the tank hops to the nearest spot
 within 20 yd clear of that reach plus 12 yd and of her hazards, on a path not crossing the reach, nearest
-its phase 1 stand; casters kill it by the kill order, melee leave it. The stand walk waits while it kites
-(`ACTION_RAID + 6.8`).
+its phase 1 stand; casters kill it by the kill order, melee leave it while a tank holds it. The stand walk
+waits while it kites (`ACTION_RAID + 6.8`).
 
 ### Shade escape
 
@@ -364,8 +364,12 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   it.
 - Aura Mastery turns follow the Frost Resistance Aura election: a second Aura Mastery paladin never
   holds the aura, so its Aura Mastery never goes.
-- A kited Deformed Fanatic hits casters once they pass the 90% cap on it, and a melee spot interrupter
-  leaves the fanatics to its adherent; a ranged one kicks only an adherent that walks into its reach.
+- A kited Deformed Fanatic turns from its tank, whose threat stops growing, onto a caster past the 90%
+  cap on it or a melee in its reach that hit the fanatic before the cast. Once no tank holds it, turned
+  or loose at the cast, every melee picks it: on `852104884` 9 of its 13 25H kills before the first
+  tank death were melee targeting it.
+- A melee spot interrupter leaves the fanatics to its adherent; a ranged one kicks only an adherent that
+  walks into its reach.
 - A melee bot whose target stands in another fanatic's cone, as in a pile on one tank, may find no spot
   in reach outside it (`blocked`) and keeps its place: on `42a171ef9` 25H, 254 of 395 bystander hits
   before the first tank death.
@@ -373,8 +377,8 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   that target is healed or in range.
 - A bolt with no free kicker already in reach lands ([Bolt kicks](#bolt-kicks)).
 - The splash hold misses cleaves and Blade Flurry off another target, pets, ground effects laid before it
-  (Consecration, Death and Decay, traps, Blizzard, Flamestrike) and DoTs: on `5d8570dba` they killed a
-  dominated player in 8 25N and 5 25H pulls, stunned victims too.
+  (Consecration, Death and Decay, traps, Blizzard, Flamestrike) and DoTs: on `852104884` they killed a
+  dominated player in 12 25N and 7 25H pulls (8 and 5 on `5d8570dba`), stunned victims too.
 
 ## Test runs
 
@@ -387,12 +391,12 @@ the main tank, cutting her intro. Zone buff off. Three tanks and five healers at
 are clean: a kill with at most 5 deaths. 25N met it on `e01f91cf8` (30 of 30), `fbd076c73` (A 9, B 10,
 C 10), `0f8518b8e` (30 of 30), `98994c87b` (A 10, B 9, C 10), `6e1e78f04` (A 10, B 10, C 10),
 `42a171ef9`, `b377e9b0b`, `6e62e1cd2` and `f1cd37a61` (30 of 30 each), `f094c7a60` (A 9, B 10, C 10),
-`f6aff54e5` (A 8 of 9, B 10, C 10), `5d8570dba` (A 10, B 10, C 10); `f12edcb70` missed it (A 10, B 6,
-C 8), its normal hold fire meeting her berserk. A size is polished only once every `--guide` line also
-passes in every pull it applies to; 25N on `5d8570dba` failed a dominated player's death in 8, Vampiric
-Might in 8 (3 under the reader's rule that owes no purge on an add dead within 3 s), the Deformed kite in
-7, the push in 6, takeover cooldowns and her center in 5, the tank share, Deathchill Bolt kicks and shades
-in 3, the Frostbolt rotation and lust in 1.
+`f6aff54e5` (A 8 of 9, B 10, C 10), `5d8570dba` and `852104884` (A 10, B 10, C 10 each); `f12edcb70`
+missed it (A 10, B 6, C 8), its normal hold fire meeting her berserk. A size is polished only once every
+`--guide` line also passes in every pull it applies to; 25N on `852104884` failed in 18 of 30: a
+dominated player's death in 12, takeover cooldowns in 7, the tank share in 5, her center in 3, the
+Deformed kite, Vampiric Might and Deathchill Bolt kicks in 2, Frost Resistance Aura in 1. The Deformed
+kite met the polish loop's stuck rule on `852104884`, picked in three rounds and still failing.
 
 **Barrier.** Until mod-dungeon-scale's local commit `1092464`, its creature reset (`ResetCreatureIfNeeded`)
 kept mana as `GetPower / GetMaxPower`, an integer division that zeroed any mana not full, so her next hit
@@ -401,7 +405,7 @@ phase 1 drains to a break at 2:41-4:19 (median 2:50; 3:53 on `f094c7a60`, 2:59 o
 `f12edcb70`'s hold fire), kills at
 3:58-5:52; 25H drains a median 0.27-0.35% a second per composition, so it needs about 5 min of phase 1:
 on `42a171ef9` no 25H pull lasted that long, on `b377e9b0b` 16 of 30 broke it, at 3:50-5:26, on
-`6e62e1cd2` 13, at 3:44-5:21, on `5d8570dba` 3.
+`6e62e1cd2` 13, at 3:44-5:21, on `5d8570dba` 3, on `852104884` 6, at 4:35-4:52.
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -411,15 +415,17 @@ was on another target in 364.
 
 **Open**, ranked:
 
-1. 25H on `5d8570dba`: 30 wipes at 2:47-10:29 (median 3:36), 27 with the barrier up (13-20 of 30 broke
-   on the three builds before `f094c7a60`), fanatic melee 507 deaths (16.9 a pull; 10.3-12.2 before
-   `f094c7a60`), Shadow Cleave 131, adherent melee 91, Necrotic Strike 73; `--guide` failed reanimated
-   adds in 30, the Deformed kite in 20, Deathchill Blast in 17, Deathchill Bolt kicks in 12. On
+1. 25H on `852104884`: 30 wipes at 2:47-9:08, 24 with the barrier up (13-20 of 30 broke on the three
+   builds before `f094c7a60`), the first tank death at a median 2:18, fanatic melee 474 deaths (15.8 a
+   pull; 16.9 on `5d8570dba`, 10.3-12.2 before `f094c7a60`), Shadow Cleave 137, adherent melee 105,
+   Necrotic Strike 64; `--guide` failed reanimated adds in 29, Deathchill Blast in 21 (13 of them only
+   after the first tank death), the Deformed kite in 20, Deathchill Bolt kicks in 4 (12 on `5d8570dba`). On
    `f6aff54e5` reanimated adds outlived the damage put on their doubled health: with no tank dead yet 16
    of 41 adherents and 12 of 39 fanatics died within 20 s (median 20.5 and 21.5 s; 25N all, median about
    10 s), about 3.6 attackers on an adherent and 4.2 casters on a fanatic, while up to 4 melee spot
-   interrupters stay on their spots' adherents. On `5d8570dba` Deformed Fanatics killed 14 before the
-   first tank death (26 on `f6aff54e5`), 10 of them melee, and 78 after it.
+   interrupters stay on their spots' adherents. Deformed Fanatics killed 13 before the first tank death
+   on `852104884` (14 on `5d8570dba`, 26 on `f6aff54e5`), 9 of them melee, and 47 after it (78 on
+   `5d8570dba`).
 2. 25H first tank death: on `6e62e1cd2` at 0:19-9:17 (median about 3:32; 3:22 on `b377e9b0b`, 1:18 on
    `42a171ef9`), 21 of 30 in phase 1, the high door's tank in 15 of those (18 on `b377e9b0b`); fanatic
    melee led the dying tank's last 10 s in 17 of the 21, and of the 17 seen under 35% (the defensive

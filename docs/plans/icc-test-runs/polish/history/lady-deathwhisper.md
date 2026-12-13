@@ -1018,3 +1018,91 @@ and 68, shades FAIL 2, corners and platform 0).
   shades FAIL 10 to 2 (10/0, 8/2, 10/0); 159 breaks, 318 hold vetoes.
 - Spare front stand: works; 25H corners FAIL 3 to 0, platform 7 to 0.
 - 25N hold fire: costs 25N (above), reverted.
+
+## Round 13 (on `5d8570dba`)
+
+**Read.** `w149-lady-deathwhisper-25n-job13.md`,
+`w149-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide`, `--kite` and
+`--kicks` over all 60; scratch scripts for the Deformed's kills with the
+killer's pick and the kiting tank, class interrupts by target and her cast,
+unkicked bolts against a kicker in reach on cooldown, Polymorph casts and auras
+on adds, Vampiric Might answers against the add's death, dominated players'
+killing blows, reanimated add lifetimes, her mana under the push hold.
+
+**Deaths.** 25N: 30 kills; fanatic melee 21 (14 pulls), Necrotic Strike 3, her
+melee 3, Blade Flurry 2, Windfury 2. 25H: 30 wipes (median 32 deaths), fanatic
+melee 507, Shadow Cleave 131, adherent melee 91, Necrotic Strike 73, Shadow
+Bolt 27, her melee 25, Frostbolt Volley 22, Death and Decay 16.
+
+**Picked.**
+
+- Deformed kite, 25H 20, 25N 7 (third pick). R12 held on the tanks; the
+  Deformed killed 14 before the first tank death in 9 25H pulls (melee on it 5,
+  melee on another fanatic 5, ranged 1, tanks 3) and 78 after (11 FAIL pulls
+  are that cascade only); 25N 13 in 7 pulls, all melee, 9 on it. Melee hit it
+  by the barrier tier while the kiting tank's threat stands still, pass 110%
+  and draw it: iccn28 `631_445` 1:21.8, Icoeai killed while the add's victim
+  column still showed its kiting tank 12 yd off, then Icoean. `DpsPick`
+  (`DeathwhisperTargets.cpp:146`) never left a held Deformed to the casters,
+  as decision 65 has it.
+- Deathchill Blast 25H 17, Bolts 25H 12, 25N 3. The generic class interrupts
+  fire on her Shadow Bolt, which can't be kicked: up to the first tank death
+  615 on her in 25H phase 1 (Wind Shear 385, Spell Lock 138, Shield Bash 46,
+  Mind Freeze 45), 1930 at 25N; 259 of 265 kicked Shadow Bolts landed (first
+  10 25N pulls); 260 (25N 221) more on adds: 108 (56) in a Curse of Torpor,
+  118 (121) in Dark Transformation or Empowerment, 35 (39) in nothing. Of 144
+  unkicked 25H bolts, 85 had a kicker in reach whose kick was cooling down
+  from her, as had 17 of 29 Blasts; all 28 landed Blasts had no duty, nobody
+  free with a ready kick in reach.
+- Reanimated adds 25H 30: 0-4 of a pull's 2-9 died within 20 s, adherents a
+  median 15-53 s. Decision 152 built.
+- Generic Polymorph: 1430 casts on adds before the first tank death at 25H, no
+  aura landed (the duty's on dominated players: 29 in 10 pulls). Blocked.
+- Vampiric Might 25N 8: of 11 unanswered buffs, 8 were on adds dead within 3 s
+  (6 within 0.7 s), 2 had a duty with no cast in 3 s, 1 no duty. The reader
+  owed purges nobody could cast: now 25N 3 (1/1/1), 25H 1.
+
+Not picked: dominated deaths 25N 8, 25H 5, as the block holds and the killers
+are splash from many sources (25N Blade Flurry 2, Consecration, Death and
+Decay, Explosive Trap, Hammer of the Righteous, Maul, a pet's Thunderstomp;
+25H Blizzard, Flamestrike, Thunderstorm, a pet's Cleave and melee, Frost
+Fever), stunned victims too; push 25N 6 (cause unfound); 25N takeover
+cooldowns 5 (all B) and center 5, not reached.
+
+**Fix.** Deathwhisper files only, every difficulty and size unless noted.
+
+- `DpsPick` (`DeathwhisperTargets.cpp:146`): melee skip a Deformed or
+  transforming fanatic a tank holds (`LdwIsDeformed`,
+  `DeathwhisperKite.cpp:33`).
+- `IccLadyDeathwhisperKickHoldMultiplier` (`DeathwhisperMultipliers.cpp:74`,
+  `LdwKickWasted` in `DeathwhisperInterrupts.cpp:184`): a class interrupt on
+  her outside a Frostbolt or an add outside a Deathchill Bolt or Blast (Curse
+  of Torpor too, decursed per decision 98), or a spell one on a shrouded
+  adherent, scores 0.
+- Block `lady deathwhisper add polymorph` (`DeathwhisperDefinition.cpp:115`).
+- Decision 152, heroic: `IdleSpotRisen` (`DeathwhisperTargets.cpp:327`), a
+  melee spot interrupter takes a Reanimated Adherent while its spot's adherent
+  casts nothing kickable (`ldw.target` `risen`).
+- Reader: `--kicks` WASTED KICKS, `--kite` its kills split at the first tank
+  death, `--guide` Vampiric Might owing no purge on an add dead within 3 s; 3
+  tests. Shared code: none.
+
+**Next window should show** (baseline `5d8570dba`): wasted kicks near 0 (25H
+615 on her and 260 on adds, 25N 1930 and 221), Deathchill Blast and Bolt FAILs
+down (25H 17 and 12, 25N 3), Curse of Torpor landing more (whole pulls 25H
+519, 25N 37) with decurse keeping up; Deformed kills before the first tank
+death near 0 (25H 14 in 9 pulls, 25N 13 in 7) and the kite FAIL down (25H 20,
+25N 7), the Deformed still dying (casters on it); `risen` picks at 25H and
+reanimated adds FAIL below 30; no generic Polymorph on an add (1430); 25N
+still clean 10/10/10 with the break near 2:50.
+
+**Previous fix verdict (Round 12)**, FAIL A/B/C:
+
+- Hold reverted: works; 25N clean 10/6/8 to 10/10/10, Frost Trap 29 to 0, no
+  berserk pull, break back to a median 2:50.
+- Kite reach plus 6, hop 12, charges blocked: works on the tank, charges while
+  kiting 25H 20 to 0, 25N 13 to 0, Deformed swings on kiting tanks 25H 7 (1
+  death; 24 tank deaths on `f12edcb70`), 25N 0; kite FAIL 25H 26 (9/8/9) to 20
+  (9/4/7), 25N 12 (3/4/5) to 7 (3/3/1), the rest the Deformed killing melee.
+- `attack enemy player` blocked: works as a block, every act row vetoed;
+  dominated deaths 25N 10 (0/5/5) to 8 (2/2/4), 25H 3 to 5 (2/2/1), all splash.
