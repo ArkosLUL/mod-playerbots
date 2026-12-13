@@ -201,6 +201,8 @@ on 10 builds from `98994c87b`, last `72e8bfe59`; missed on 5, last
 
 **Open questions:**
 
+Answered: question 1 plan decision 224 (yes).
+
 1. Lower decision 155's first-vampire brake from 95% (release 90%) to 85%
    (release 80%) of the planned player's threat? A shot, spell or DoT tick
    under way when the brake engages still lands, and 5% of the planned

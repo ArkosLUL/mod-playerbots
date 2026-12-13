@@ -198,6 +198,8 @@ Pulls missed by `--guide` on `eb505e4c1`, 25N + 25H:
 
 ### Open questions
 
+Answered: question 1 plan decision 217 (yes).
+
 1. **No eat or reserve draw while an eat would overflow the driver's 100
    energy?** It slashes or leaves the puddle instead. Recommend yes: on
    `eb505e4c1` 1219 of 5620 25N eats came at 96+ energy (932 reserve

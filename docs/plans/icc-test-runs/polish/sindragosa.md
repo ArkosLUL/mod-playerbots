@@ -150,7 +150,8 @@ Done call: not done; baseline f6aff54e5, eb505e4c1 0 clean of 60.
    25H a dead holder loses the pull, and 25H `melee flank` fails 27 of 30
    after a holder dies.
 
-Answered: question 2 plan decision 197 (yes), built r9.
+Answered: question 2 plan decision 197 (yes), built r9; question 3 plan
+decision 219 (yes); decision 210's seven healers deferred by decision 220.
 
 ## Round 9 (build eb505e4c1, first window)
 

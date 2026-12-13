@@ -152,8 +152,11 @@ yd out toward their half's doors between waves (201, option b built round 18). D
 done; 25N meets the 8-of-10 rule on `eb505e4c1` (9/9/10), with `--guide` failing in 4 pulls; 25H
 never killed.
 
-**Open questions** (round 18, both open): 1. hunters kept off the door stand; 2. the other half's
+**Open questions** (round 18): 1. hunters kept off the door stand; 2. the other half's
 mage on a six-suppresser half-wave. Both stated in full in Round 18.
+
+Answered: question 1 plan decision 221 (hunters balance Distracting Shot with Frost Trap on the
+walk-in); question 2 decision 222 (yes); the capped join's 11.5 s decision 223 (yes).
 
 **Watch:** zombie and abomination deaths with ranged farther out (25H 12.5 and 8.6 a pull); 25H
 portal healers' zombie deaths (46 → 65) and first death (4:58 → 4:05); paladin dreamers back at low

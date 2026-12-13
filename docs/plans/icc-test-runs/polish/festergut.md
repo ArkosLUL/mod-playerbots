@@ -206,6 +206,8 @@ yet.
 
 **Open questions:**
 
+Answered: plan decision 216, Festergut is done; question 1 closes with it.
+
 1. Tank buttons at 3 Inhaled Blight are stuck. Recommendation: accept about
    70% cover in these pulls and stop work on it. In 2 of 30 25H pulls one
    hit at 2 stacks (his swing plus Gastric Bloat) took the paladin tank

@@ -1036,6 +1036,35 @@ which rewrote them after those docs were written.
 215. **Putricide healers off the ooze stack** (2026-12-13): two healers stay at
     their spots and heal from there instead of stacking on the ooze's target;
     narrows decision 38.
+216. **Festergut done** (2026-12-13): as decision 191; no more rounds, the
+    jobs stay in windows as regression checks (60 of 60 clean on `72e8bfe59`).
+    Closes his tank-button question.
+217. **Putricide abomination eats under the cap** (2026-12-13): the driver
+    neither eats nor draws its reserve while an eat would overflow its 100
+    energy; it slashes or leaves the puddle instead.
+218. **Lich King free tank fetches a far Shambling** (2026-12-13): when its
+    Shambling Horror stands more than 8 yd off, the free tank walks to within
+    5 yd of it, outward of it from C, then brings it back to AT.
+219. **Sindragosa healer carriers pick first** (2026-12-13): healer carriers
+    of Unchained Magic choose their grid nodes before damage-dealer carriers,
+    so they get the nodes nearest the tanks; narrows decision 119.
+220. **Sindragosa 25H keeps five healers** (2026-12-13): replaces decision
+    210 for now; every heroic pool has exactly five healers, and decision 209
+    is measured first.
+221. **Valithria hunters balance two jobs** (2026-12-13): hunters stay off
+    decision 201's door stands for their Distracting Shot on zombies over the
+    kite ring, but must still use Frost Trap well on the adds' walk-in from the
+    doors; the lane finds the placement and timing that serve both, measured
+    on both.
+222. **Valithria idle mage helps the other half** (2026-12-13): on a wave
+    that brings six suppressers to one half, the other half's mage, once its
+    own half is empty, Frost Novas the second pack.
+223. **Valithria capped join** (2026-12-13): a dreamer at the stack cap may
+    take its carrying cloud from 11.5 s in when another dreamer is within 8 yd
+    of it; narrows decision 202's 13 s.
+224. **Blood-Queen first-vampire brake at 85%** (2026-12-13): every damage
+    dealer is held at 85% of the planned player's threat, released at 80%;
+    replaces decision 155's 95% and 90%.
 
 ## Facts
 

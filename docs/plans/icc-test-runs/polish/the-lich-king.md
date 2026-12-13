@@ -191,6 +191,8 @@ mechanic is polished until bots do it in every pull, not some.
 
 **Open questions** (recommendation after each):
 
+Answered: question 2 plan decision 218 (yes).
+
 1. The second winter (108 Remorseless Winter deaths at 25n on
    `f1cd37a61`): reached in 0 of 60 pulls on `eb505e4c1`. Recommended:
    defer until phase two holds again.
