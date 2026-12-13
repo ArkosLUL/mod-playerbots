@@ -227,6 +227,8 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
 {
     Position const holder = HolderColdSpot(st, her);
     std::vector<Position> const backlash = IsHeroic(bot) ? BacklashHazards(st, bot) : std::vector<Position>();
+    std::vector<Position> const cold =
+        bot->GetExactDist2d(her) > COLD_RANGE ? std::vector<Position>{her} : std::vector<Position>();
     bool found = false;
     float best = 0.0f;
     for (Position const& node : ProbedNodesWithin(her, COLD_HEAL_OUT))
@@ -239,7 +241,7 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
         if (node.GetExactDist2d(her) <= COLD_RANGE || toHolder < COLD_HEAL_NEAR || toHolder > COLD_HEAL_FAR ||
             std::fabs(std::remainder(deg - STAND_HOLDER.deg, 360.0f)) < COLD_BREATH_KEEP_DEG ||
             EscapeFouled(st, hazards, node) || NearestHazard(backlash, node) < BACKLASH_KEEP ||
-            (found && distance >= best))
+            !SegmentClear(cold, bot->GetPosition(), node, COLD_CLEAR) || (found && distance >= best))
             continue;
 
         out = node;
@@ -264,9 +266,21 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     Position const her = boss->GetPosition();
     bool const healsHolder = HealsHolderInCold(st, bot);
     bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
-    bs.coldHold = !bs.cold && bot->GetExactDist2d(boss) > COLD_RANGE && nearHolder;
+    bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
+    bs.coldHold = !bs.cold && out && nearHolder;
     if (bs.cold || bs.coldHold)
         return;
+
+    if (out)
+    {
+        bs.cold = !(bs.unchainedValid && CarriesUnchained(bot)) &&
+                  HolderSideEscape(st, bot, her, BeaconHazards(st, bot), bs.coldSpot);
+        bs.coldHold = !bs.cold;
+        if (bs.cold)
+            bs.coldNote = "heal range";
+
+        return;
+    }
 
     bs.cold = true;
     if (st.holder == bot->GetGUID())

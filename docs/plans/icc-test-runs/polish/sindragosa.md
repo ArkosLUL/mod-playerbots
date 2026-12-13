@@ -213,6 +213,13 @@ frost aura by the holder, the tank deaths at 0:03-0:25.
 
 **Shared code:** none.
 
+**Review.** A heal-range runner already out of the Cold and over 32 yd off
+Tout no longer falls back to the far escapes: it takes a heal-range node only
+on a straight walk 26 yd clear of her, else holds, and a carrier holds. The
+frost aura paladin in a last-phase buffet hide behind tomb B (out of Icy
+Grip's sight, 55 yd off Tout) would otherwise have crossed her mid-cast to
+node 466 whenever tomb A fouled 456.
+
 **Next window should show:** `cold healers`, `cold aura`, `cold cover` and
 `cold button` passing most Colds; `tomb victim` near 0; no 25H holder dead at
 1:25-1:50; healer carriers within 38 yd of T; 25H Backlash on non-carriers

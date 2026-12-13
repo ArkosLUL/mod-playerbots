@@ -142,7 +142,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   interrupted: the holder to Tout, a heroic carrier to its node, healers and a paladin under its own
   Frost Resistance Aura to the heal-range escape, the rest to the nearest escape 12 yd clear of every
   beaconed member and spot and 8 yd of every tomb, else the nearest. Bots already out hold still,
-  but for those heal-range runners more than 32 yd off the holder's Tout.
+  but for heal-range runners other than carriers more than 32 yd off the holder's Tout, which take a
+  heal-range node whose straight walk keeps 26 yd off her, if one is free: a bot hiding behind a
+  tomb is out of Icy Grip's sight.
 - **Unchained Magic** (`sg.unchained`): a carrier at 3 Instability holds every spell, heals included,
   until Instability drops; in the last phase every carrier holds from the start. Heroic: carriers walk
   to their grid node while they carry Unchained Magic or Instability, cutting a cast (one finished on
