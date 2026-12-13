@@ -933,6 +933,33 @@ which rewrote them after those docs were written.
 196. **Sindragosa tombs after landing** (2026-12-13): once she lands, melee
     DPS keep breaking the released air tombs until every prisoner is out,
     skipping tombs in her front half, the tanks on her.
+197. **Sindragosa healers heal a falling tank on the way** (2026-12-13): a
+    healer bot in heal reach of a tank under 50% stops its stand walk and
+    heals until the tank is back above 50%; Cold runs, splash dodges and
+    hides still go first.
+198. **Blood-Queen first vampire and walk back keep polishing** (2026-12-13):
+    the stuck rule is waived for `first vampire` and `walk back` in decision
+    177's form.
+199. **Putricide heal-first narrowed** (2026-12-13): decision 180 applies only
+    to a kiter whose cloud carries Regurgitated Ooze, with never more than
+    half the other living healers on one kiter (at 10-man one of two, never
+    the last).
+200. **Lich King hunter on the Shambling** (2026-12-13): while a Shambling
+    Horror lives in phase one, the hunter bot nearest it keeps within 30 yd
+    of it on its C side, behind the cone, then returns to its node.
+201. **Valithria suppresser ranged stay put** (2026-12-13): ranged keep their
+    positions while the sight walk is measured; if 25H still fails
+    `suppressers on her` in 10 or more pulls, each half's ranged wait 30-35
+    yd out toward their half's doors between waves.
+202. **Valithria two clouds a dream at the stack cap** (2026-12-13): replaces
+    decision 194's one cloud: a refresh under 6 s of Vigor and the carrying
+    cloud 13 s or more in, since one cloud cannot carry the stacks (dream
+    entry to entry 46.5 s against Vigor's 40 s).
+203. **Festergut holder heal is one window** (2026-12-13): decision 58 fires
+    only 8 s past a burst with 2-3 stacks and the holder under 50%, all
+    together.
+204. **Festergut opening and Vile Gas keep polishing** (2026-12-13): the stuck
+    rule is waived for `opening` and `vile gas` in decision 177's form.
 
 ## Facts
 

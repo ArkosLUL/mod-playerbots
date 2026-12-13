@@ -146,6 +146,8 @@ Done call: not done; baseline f6aff54e5, ab30657c7 0 clean of 60.
    move after each Cold), where moving the scenario's start covers only the
    test.
 
+Answered: question 2 plan decision 197 (yes).
+
 ## Round 8 (build ab30657c7, first window)
 
 **Read:** `w152-sindragosa-25n-job7.md`, `w152-sindragosa-25h-job8.md`;

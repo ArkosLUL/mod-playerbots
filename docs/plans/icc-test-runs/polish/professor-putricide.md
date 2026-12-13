@@ -271,3 +271,5 @@ slowed cloud no worse than 121 of 274 (25N) and 84 of 127 (25H); Bloat
 deaths up a little from 97 (25N), the unslowed kiters dying again.
 
 **Questions:** decision 180 as narrowed (State).
+
+Answered: decision 180 as narrowed, plan decision 199 (yes).

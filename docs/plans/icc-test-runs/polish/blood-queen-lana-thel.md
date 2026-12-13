@@ -193,6 +193,8 @@ the 10N (passed on `42a171ef9`) and 10H checks.
    cause (a blocked detour on `852104884`, a lane re-plan at her centre walk
    on `ab30657c7`). Recommendation: yes.
 
+Answered: questions 1 and 2 plan decision 198 (yes to both).
+
 ## Round 17 (build `ab30657c7`)
 
 Read: window reports `w152-blood-queen-lana-thel-25n-job17.md` and

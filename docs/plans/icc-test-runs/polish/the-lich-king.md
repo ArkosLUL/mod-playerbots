@@ -201,6 +201,8 @@ mechanic is polished until bots do it in every pull, not some.
    the cone, then returns to its node. Lattice nodes nearest AT can't reach
    one 36 yd out.
 
+Answered: question 2 plan decision 200 (yes).
+
 **Watch next** (the window after r17):
 
 - 25h `--shockwave`: free tank hits past the victim in the cone within 8 yd

@@ -224,6 +224,9 @@ median 2 clouds or fewer) and leaves those dreams out of `stacks per dream`; `vd
    carrying cloud 13 s or more in, growing about two a wave instead of six. Keep two? Recommended:
    yes.
 
+Answered: question 1 plan decision 201 (option a, then b on 10+ fails), question 2 plan decision
+202 (two clouds).
+
 **Next window should show:** 25H `stack cap` passing (dreams entered at 25+ at a median 2 clouds),
 `vd.dream` `clear`/`approach`/`carry` on capped bots, stacks kept no worse (28 of 30), `--stacks`
 time at 30+ well under 7,621 s and at 40+ under 2,016 s, Twisted Nightmares deaths under 50 with

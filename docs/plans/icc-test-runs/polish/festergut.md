@@ -210,6 +210,10 @@ call yet.
    the holder under 50% together) or two. Built as one, which covers the
    icch10 miss and leaves the raid heal alone otherwise. Recommendation: keep.
 
+Answered: question 1 plan decision 203 (keep). The round 13 reviewer's
+stuck-rule question for `opening` and `vile gas`: plan decision 204 (both
+keep polishing).
+
 ## Round 13 (build `ab30657c7`, round 12's fixes)
 
 **Read:** `w152-festergut-25n-job19.md` and `w152-festergut-25h-job20.md`;
