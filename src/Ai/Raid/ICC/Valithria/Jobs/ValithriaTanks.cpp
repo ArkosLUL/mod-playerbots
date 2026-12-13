@@ -142,14 +142,16 @@ Unit* GetVdTankTaunt(PlayerbotAI* botAI)
     if (abomination && abomination->GetVictim() != bot && reachable(abomination))
         return abomination;
 
+    auto const key = [bot](Creature* worm)
+    { return std::make_tuple(!IsHealer(worm->GetVictim()->ToPlayer()), bot->GetExactDist(worm)); };
     Creature* best = nullptr;
     for (Creature* add : Resolve(bot, st->adds))
     {
         Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
-        if (add->GetEntry() != NPC_ROT_WORM || !victim || !IsHealer(victim) || !reachable(add))
+        if (add->GetEntry() != NPC_ROT_WORM || !victim || IsTankPlayer(victim) || !reachable(add))
             continue;
 
-        if (!best || bot->GetExactDist(add) < bot->GetExactDist(best))
+        if (!best || key(add) < key(best))
             best = add;
     }
 

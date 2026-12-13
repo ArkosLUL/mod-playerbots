@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCMULTIPLIERS_VALITHRIA_H
 #define PLAYERBOTS_ICCMULTIPLIERS_VALITHRIA_H
 
+#include <unordered_map>
+
 #include "Multiplier.h"
 #include "RaidSplash.h"
 
@@ -25,6 +27,18 @@ class IccValithriaDreamTotemMultiplier : public Multiplier
 public:
     IccValithriaDreamTotemMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc valithria dream totems") {}
     float GetValue(Action* action) override;
+};
+
+class IccValithriaWormDotMultiplier : public Multiplier
+{
+public:
+    IccValithriaWormDotMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc valithria worm dots") {}
+    float GetValue(Action* action) override;
+
+private:
+    bool IsDot(Action* action);
+
+    std::unordered_map<Action*, bool> _dots;
 };
 
 #endif

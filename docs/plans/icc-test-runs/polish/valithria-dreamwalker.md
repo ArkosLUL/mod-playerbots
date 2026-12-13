@@ -10,7 +10,8 @@ pick's target switch in `--suppressers`, abomination kills against their tanks i
 add lives and their killers' age, targeting and adds ahead in `--lives`, Gut Spray bystanders in
 `--spray`, damage dealers' live time per pick in `--adds`, Vigor gains per bot dream in `--vigor`,
 each stack lapse against the dream before it in `--lapses`, Nitro Boosts uses and zombie kills
-against spent boots in `--nitro`, each half-wave's Frost Nova post and miss in `--novas`, each guide
+against spent boots in `--nitro`, each half-wave's Frost Nova post and miss in `--novas`, Frost
+Traps, trap walks, kite slows and each half-wave's slicked suppressers in `--traps`, each guide
 tactic scored in `--guide`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics
 and decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
@@ -33,39 +34,39 @@ one half. Zombies follow threat and one-shot a caster in reach; heroic ones run 
 against a player's 7, so there the kite holds only while a snare or Nitro Boosts does. Distracting
 Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead abomination leaves 8 worms at
 25, each biting a random player. On heroic, every Vigor stack is a Twisted Nightmares stack (71941
-and 71940 move together), 200 nature a stack a second, so kept stacks keep growing its damage: from
-about 35 stacks 4 s of it tops a 28k healer, every dreamer reads low, and outside the dream portal
-healers aim 14% of their casts at her at 30-39 stacks and 3% at 40+ (55-58% under 20, 44-49% at
-20-29). In a dream only fellow dreamers can heal them. Once a tank dies, the loose abominations,
-worms and zombies cascade through the raid.
+and 71940 move together), 200 nature a stack a second, so kept stacks keep growing its damage. In
+a dream only fellow dreamers can heal them. Once a tank dies, the loose abominations, worms and
+zombies cascade through the raid. From `72e8bfe59` 25H pulls run with the 30% zone buff (decision
+205): there portal healers at 30-39 stacks died to Twisted Nightmares 0 times in 2,243 s out of the
+dream (0.7 per 1000 s in it).
 
-**Compositions on `eb505e4c1`** (10 pulls each; round 17's strategy):
+**Compositions on `72e8bfe59`** (10 pulls each; round 18's strategy, 25H with the zone buff):
 
 | | 25N | 25H |
 |---|---|---|
-| A | 9 clean, 10 kills | no kill, peak median 75%, best 85% |
-| B | 9 clean, 9 kills | no kill, peak median 70-75%, best 75% |
-| C | 10 clean, 10 kills | no kill, peak median 70-75%, best 80% |
+| A | 8 clean, 9 kills | 6 clean, 8 kills |
+| B | 9 clean, 10 kills | 6 clean, 7 kills |
+| C | 7 clean, 8 kills | 8 clean, 9 kills |
 
-25N: 29 kills, a median 6:14 and 1 death, passing the 8-of-10 rule; clean A 10→10→10→9→9, B
-9→8→9→10→9, C 10→8→10→9→10 over the last five windows. 25H: a median 6:31 and 32 deaths. Not
-polished: `--guide` checks still fail at both sizes.
+25N: 27 kills, a median 6:21 and 2.5 deaths; clean A 10→9→9→8, B 9→10→9→9, C 10→9→10→7 over the
+last four windows (8-of-10 met on `eb505e4c1`, missed by C now). 25H: its first kills, 24, a median
+6:23 and 3.5 deaths (32 on `eb505e4c1` without the buff). Not polished: `--guide` checks fail at
+both sizes.
 
-**Mechanics missed, by pulls of 30 on `eb505e4c1` (25N/25H), `--guide`:**
+**Mechanics missed, by pulls of 30 on `72e8bfe59` (25N/25H), `--guide`:**
 
-1. Suppressers on her 4/16 (25N B 3, C 1; 25H A 6, B 6, C 4): decision 201 now at its option (b);
-   round 18's ranged door stand.
-2. Stacks kept 0/11 (A 4, B 2, C 5), one lapse each, the cap's cost; round 18's capped join for
-   three of them.
-3. Dreamers alive (heroic only) 10 (A 3, B 4, C 3): 30 bot Twisted Nightmares deaths (50 before).
-4. Stacks per dream 0/5 (A 3, B 2), suppressers novaed 0/4 (B 2, C 2; question 2), slowed 0/2 (B 2),
-   hunters on zombies 0/1 (B). Everything else passes 30/30; stack cap passes all 28 heroic pulls
-   that tested it.
+1. Suppressers on her 6/3 (25N A 2, B 1, C 3; 25H A 1, B 2), every one a wipe or 6+ deaths; 25H 16
+   on `eb505e4c1`.
+2. Stacks kept 0/7 (A 2, B 4, C 1), 10 lapses: five from clouds run out, round 19's carry cloud.
+3. Dreamers alive (heroic only) 6 (B 4, A 1, C 1), one Twisted Nightmares death each.
+4. Stacks per dream 0/5 (3 under round 19's reader rule), suppressers novaed 0/1 (icch15), nitro
+   close 0/1 (icch20). Everything else passes 30/30. No hunter laid a Frost Trap: round 19's
+   `frost trap` check would fail all 60.
 
-**Deaths across the 60 (25N/25H):** zombie melee 15/375 (25H 12.5 a pull), abomination melee 13/258
-(8.6), worm melee 21/147 (4.9), Gut Spray 4/46, Twisted Nightmares 0/30, Flesh Rot 3/25, archmage
-melee 2/20, Lay Waste 6/17, Frostbolt Volley 7/12, skeleton melee 0/7, Acid Burst 1/6, Fireball
-0/4. 25H portal healers: first death a median 4:05 (4:58 on `ab30657c7`), 65 of 156 to zombies.
+**Deaths across the 60 (25N/25H):** zombie melee 39/112 (25H 3.7 a pull, 12.5 on `eb505e4c1`),
+abomination melee 42/52 (1.7, 8.6), worm melee 50/51 (1.7, 4.9), Gut Spray 7/10, Flesh Rot 7/5,
+Frostbolt Volley 6/5, Acid Burst 6/3, Twisted Nightmares 0/6, Lay Waste 0/5. Of 113 players worms
+killed, 35 were warlocks and 9 healers.
 
 **Fixes in place:**
 
@@ -102,11 +103,14 @@ melee 2/20, Lay Waste 6/17, Frostbolt Volley 7/12, skeleton melee 0/7, Acid Burs
   within noise.
 - Round 17, heroic stack cap (decisions 194, 202), dire dreamer heals, kite self-heal, suppresser
   sight walk: the cap worked on `eb505e4c1` (time at 30+ stacks 7,618 → 2,902 s, at 40+ 2,013 → 0,
-  Twisted Nightmares deaths 50 → 30) at a cost in stacks kept (28 → 19 of 30); the sight walk held
-  for its cause (refused picks switch in 2.1-2.4 s, was 3.1-3.6), suppressers on her still failing
-  (25H 16).
+  Twisted Nightmares deaths 50 → 30) at a cost in stacks kept (28 → 19 of 30); the sight walk held.
 - Round 18, ranged door stand (decision 201 option b), capped join, no cast started in `approach`:
-  untested.
+  the door stand worked for its cause on `72e8bfe59` (ranged 25 yd out at a half-wave's first
+  sample, first cast 3.2-3.3 s after first sight at 59-60 yd; 25H `suppressers on her` 16 → 3, the
+  buff confounding); join and approach held, the lapses left coming from clouds run out.
+- Round 19, stack cap 30 (decision 208) with a held carry cloud, heroic ranged on zombies first
+  (207), hunters' Frost Trap duty (221), second-pack nova (222), kite slows, worms taunted off
+  anyone, no warlock DoTs on loose worms, portal healers heal her only: untested.
 
 **Ideas tried and rejected:**
 
@@ -130,115 +134,101 @@ melee 2/20, Lay Waste 6/17, Frostbolt Volley 7/12, skeleton melee 0/7, Acid Burs
   last-move gate refused (`wait`) while the first walk ran; bots walk on.
 - One cloud a dream at the stack cap (decision 194's wording): it can't carry the stacks; two, by
   decision 202.
+- Hunters on the door stands (round 18 question 1): Distracting Shot would miss most of the kite
+  ring; decision 221 sends them out only to lay Frost Trap.
 
 **User answers in force:** two tanks at 10 and 25 (plan decision 7); five healers at 25, two at 10
-(decision 61), druids Innervating healers (decision 8); one raid healer, the rest on portals
-(decision 10); the video guides' tactics and kill order (decision 62); a hunter pet in her, the
-dream clouds' Vigor stacks the main lever (82); Nitro Boosts kept for where a run decides a death
-(114); the dreaming paladin's Aura Mastery (115); each half's mage Frost Novas its suppressers
-(116); no Lay on Hands on her (119); a change runs everywhere unless its mechanic is heroic-only or
+(decision 61, kept for now), druids Innervating healers (decision 8); one raid healer, the rest on
+portals (decision 10); the video guides' tactics and kill order (decision 62), heroic ranged taking
+zombies before archmages (207); a hunter pet in her, the dream clouds' Vigor stacks the main lever
+(82); Nitro Boosts kept for where a run decides a death (114); the dreaming paladin's Aura Mastery
+(115); each half's mage Frost Novas its suppressers (116), the idle half's mage a second pack
+(222); no Lay on Hands on her (119); a change runs everywhere unless its mechanic is heroic-only or
 a window shows normal loses by it (30); every mechanic polished until bots do it every pull (131);
-each half's damage dealers take a suppresser from 80 yd of her, melee (144) and ranged (158, built
-round 15); heroic portal healers survive Twisted Nightmares with their stacks: the raid healer and
-any free healer heal a portal healer first as it leaves the dream, dreamers heal each other before
-her when one runs low, and stacks still never drop (157); round 10's results read before a fourth
-zombie pick (answered yes); the stuck rule waived for `suppressers on her` in decision 177's form,
-rounds going on while each round's fix holds for its own cause and stopping once one fails (193);
-heroic dreamers at 25+ stacks keep clear of group bursts and take clouds only to carry their
-stacks, plus the dire dreamer heal and the kite self-heal, judged by `--stacks` (194, built round
-17), two clouds a dream at the cap (202); ranged keep their positions while the sight walk is
-measured, then, with 25H failing `suppressers on her` in 10+ pulls, each half's ranged wait 30-35
-yd out toward their half's doors between waves (201, option b built round 18). Done call: not
-done; 25N meets the 8-of-10 rule on `eb505e4c1` (9/9/10), with `--guide` failing in 4 pulls; 25H
-never killed.
+each half's damage dealers take a suppresser from 80 yd of her, melee (144) and ranged (158);
+heroic portal healers survive Twisted Nightmares with their stacks, dreamers healing each other
+before her and stacks never dropping (157); the stuck rule waived for `suppressers on her` while
+each round's fix holds for its own cause (193); heroic capped dreamers keep clear of group bursts
+and take clouds only to carry their stacks (194), two clouds a dream at the cap (202), the cap 30
+(208, built round 19), the capped join from 11.5 s in (223); each half's ranged but hunters wait
+30-35 yd out toward their doors between waves (201 option b); hunters off the door stands but
+laying Frost Trap on the walk-in, placement and timing measured on both jobs (221); 25H pulls with
+the 30% zone buff (205); the chased bot slows its own zombie, tanks taunt worms off anyone,
+warlocks keep DoTs off loose worms, portal healers heal her, not the raid (agreed round 18). Done
+call: not done; 25N met the 8-of-10 rule on `eb505e4c1` (9/9/10), missed it on `72e8bfe59` (C 7);
+25H 6/6/8.
 
-**Open questions** (round 18): 1. hunters kept off the door stand; 2. the other half's
-mage on a six-suppresser half-wave. Both stated in full in Round 18.
+**Open questions:** none.
 
-Answered: question 1 plan decision 221 (hunters balance Distracting Shot with Frost Trap on the
-walk-in); question 2 decision 222 (yes); the capped join's 11.5 s decision 223 (yes).
+**Watch:** 25N deaths before the first tank death (about 95 on `72e8bfe59` against about 50,
+worms leading, bots on door stands only 16 of them); `hunters on zombies` with hunters walking out
+to trap; paladin dreamers back at low health re-beaconing her before healing themselves; Frost Nova
+`late` on heroic half-waves (the spray-cone walk loop).
 
-**Watch:** zombie and abomination deaths with ranged farther out (25H 12.5 and 8.6 a pull); 25H
-portal healers' zombie deaths (46 → 65) and first death (4:58 → 4:05); paladin dreamers back at low
-health re-beaconing her before healing themselves; Frost Nova `late` on heroic half-waves (the
-spray-cone walk loop).
+## Round 19 (traces on `72e8bfe59`)
 
-## Round 18 (traces on `eb505e4c1`)
+**Read:** window reports `w154-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60
+traces through `--guide`, `--suppressers`, `--stacks`, `--lapses` and `--vigor`, window 153's
+(`eb505e4c1`) to compare; by scripts over all 60, deaths by place and role, Frost Trap casts and
+slicks, hunters' yards from her, clouds and refreshes per dream around each lapse, and worm kills
+by class.
 
-**Read:** window reports `w153-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60 traces
-through `--guide`, `--suppressers`, `--stacks`, `--nightmares` and `--lapses`, window 152's
-(`ab30657c7`) through `--stacks`, `--lapses` and `--suppressers` to compare; by scripts over the 25H
-pulls, the flight notes, Vigor and cloud positions around each stack lapse, portal-healer deaths
-by mechanic, and the suppresser half-waves against door stands placed by hand.
+**Deaths by mechanic** (25N/25H): as in State. 25N wipes iccn19 (A), iccn12 and iccn30 (C), 32-33
+deaths each; 25H wipes icch1 and icch16 (A), icch2, icch5 and icch8 (B), icch24 (C), 30-32 each.
 
-**Deaths by mechanic** (25N/25H): as in State. 25N killed 29 (iccn20 B wiped with 30 deaths, iccn19
-A killed with 6); 25H wiped all 30 at 30-33 deaths.
+**Verdict on round 18** (`eb505e4c1` → `72e8bfe59`):
 
-**Verdict on round 17** (`ab30657c7` → `eb505e4c1`):
+- Door stand (decision 201 b): held for its cause. Ranged at a half-wave's first sample a median
+  25 yd from her (17/20), first cast 3.2-3.3 s after first sight (4.2/4.4) with the suppresser 59-60
+  yd out (53/52). `suppressers on her` 25H 16 → 3 (the zone buff confounds), 25N 4 → 6, all six in
+  wipes or 6+ deaths. 25N deaths before the first tank death about 50 → 95, worms leading and melee
+  worm deaths up; bots on a door stand died 16 of those, so the stand is not the cause on one build.
+- Capped join and `approach`: no capped lapse beside a burst it waited for. Lapses 10 in 7 pulls
+  (11 in 11): five from clouds run out (icch14 Ichoba and Ichoaf, icch2 Ichcba and Ichcac, icch8
+  Ichiba at about 6:25), the rest in the dream after a late next entry or with no next entry.
 
-- Sight walk (decision 193): held for its cause. Refused suppresser picks switched a pull median of
-  2.05 s for ranged and 4.5 for melee at 25N (3.6, 5.3 before), 2.35 and 4.9 at 25H (3.1, 5.1),
-  with 665 and 617 sight walks. `suppressers on her` still failed 25H A 5 → 6, B 6 → 6, C 4 → 4,
-  25N 1 → 4 (B 3, C 1): decision 201 moves to option (b).
-- Stack cap (decisions 194, 202), by `--stacks`: portal-duty time at 30+ stacks 7,618 → 2,902 s, at
-  40+ 2,013 → 0; Twisted Nightmares deaths 50 → 30, dreamers alive fails A 4 → 3, B 5 → 4, C 4 → 3;
-  stack cap passes 28 of 28. Cost: stacks kept fails 2 → 11 (A 4, B 2, C 5), stacks per dream 4 → 5;
-  out-of-dream deaths per 1000 s at 30-39 stacks 4.0 → 6.7.
-- Her peak a median 75/65/70% → 75/70-75/70-75%, best 80 → 85%. 25N clean 9/10/9 → 9/9/10.
+**Stack lapses, clouds run out** (5). A solo uncapped dreamer's refreshes took 5-7 clouds while 2-3
+capped dreamers spent theirs on refreshes; by the carry window no unburst cloud was left. Fix:
+`ReserveCarries` (`ValithriaDream.cpp`) holds, per capped dreamer whose Vigor won't carry, by guid
+its nearest unburst cloud no other holds, the shared one last, until burst; `CappedFlight`
+approaches and carries into it; the shared cloud never takes a held one and `NearestUnburst` takes
+one last.
 
-**Suppressers on her** (decision 201). The new `--suppressers` line, per own-half half-wave at its
-first sample (25N/25H, medians of pull medians): ranged (no hunters) 17/20 yd from her, first cast
-on it 4.2/4.4 s later with the suppresser 53/52 yd out; melee 23/20 yd, 5.5/5.5 s, 45/46 yd.
-Channels start 9-10 s after first sight. Fix: `GetVdRangedStand` (`ValithriaTargets.cpp`), node
-`icc valithria ranged stand` at `ACTION_RAID + 4.5`, under the void step and over the target action:
-between its half's waves a ranged bot but a hunter walks to a door stand 30-35 yd from her (boss
-doc, Ranged door stand), dropped when the spot puts its pick out of spell reach less 3 yd or out of
-sight. A hand-placed check over the 25H half-waves put the matching door group's first reach about
-1.6 s sooner at least. Hunters stay: question 1.
+**Stack cap 30** (decision 208, due: 25H zombie and worm deaths 12.5 → 3.7 and 4.9 → 1.7 a pull).
+Out of the dream at 30-39 stacks no Twisted Nightmares death in 2,243 s, 0.7 per 1000 s in it, 0.4
+out at 20-29; 40+ untested under the buff, so 30, not 35 (`VD_STACK_CAP`).
 
-**Stack lapses** (11 25H pulls, one each). Capped and out of the dream, 3 (icch13 Ichnba, icch25
-Icibab, icch30 Icigad): another capped dreamer took the cloud first while this one waited 12 yd off
-(`approach`), outside Vigor's 10 yd, then it aimed at farther clouds and reached none before the
-descent. Capped in the dream, 2 (icch29, icch9): a late next entry behind a kite, a refresh cloud
-taken by another. Uncapped, 6: a trailing group flight (icch24), entries 52-53.6 s apart (icch5,
-icch28), a failed refresh (icch22), the group out of clouds (icch27, icch15). Fix, capped only:
-`CappedFlight` (`ValithriaDream.cpp`) flies into its approach cloud from 8.5 s left once another
-dreamer is within 8 yd of it (`join`), and `CapCarried` counts the Vigor 1.5 s short, so a joined
-cloud carries and `VdDreamStillMs` lets the healer cast after it. Uncapped lapses not picked: five
-causes, a pull each. Review: join covers icch13 only (Ichnab within 8 yd at 7.7 s left, Ichnba's
-carry at 7 s, burst at about 7.3 s); in icch25 and icch30 the capped bot, hovering at its standoff,
-started a generic Holy Light (1.4 s, at 8.2 s left) and Chain Heal (1.65 s, at 7.4 s), and a bot
-mid-cast runs no triggers, so the burst passed before join or carry could fire. Fix:
-`IccValithriaDreamAction` returns true through `approach`, so nothing below the dreamer heals
-starts a cast there. The door stand's sight check now reads from the spot (`SeesFrom`), not the
-bot.
+**Hunters and Frost Trap** (decision 221). No bot Frost Trap and no slick in 60 pulls; hunters stood
+a median 24 yd from her (p25 17, p90 31). Fix: `AssignTraps` and `GetVdTrap`
+(`ValithriaControl.cpp`), node `icc valithria trap` at `ACTION_RAID + 6.2` under the nova: per
+pack whose lead is over 38 yd out, the half's nearest free hunter walks to 28 yd on the lead's
+bearing and lays the trap; Distracting Shot (`+14`) outranks it, and from 28 yd covers the ring
+within ±82° of the hunter's bearing. Freezing Trap is blocked. Measured on both by `--traps` and
+`frost trap` against `hunters on zombies`.
 
-**Twisted Nightmares** (30 deaths): hit 15, out 5, dream 4, exit 4, kite 3, a median 29 stacks. Not
-picked: down 40% and spread.
+**Second pack** (decision 222): `PackLeads` splits a half's walking suppressers by door; the other
+half's mage takes the second pack once its own half is empty.
 
-**Not picked:** suppressers novaed (icch14, icch17, icch21, icch3: six suppressers on a half with
-one post, a dead mage, `late`): question 2; slowed (icch14, icch17); hunters on zombies (icch29
-75%); stacks per dream (icch8, icch10, icch13, icch22, icch29); portal-healer zombie deaths 46 →
-65, not root-caused (they live longer now).
+**Agreed polish:** `GetVdKiteSlow` (node `icc valithria kite slow`, `ACTION_EMERGENCY + 5.2`): a
+kiter Disengages, snares or lays Frost Trap on its own zombie; `GetVdTankTaunt` takes worms off any
+non-tank, healers first; `IccValithriaWormDotMultiplier` zeroes a warlock's DoT on a worm off a tank
+(35 of 113 worm kills were warlocks); `GetVdHealTarget` keeps portal healers on her. Heroic ranged
+rank zombies before archmages (`TierOf`, decision 207).
 
-**Reader:** `--suppressers` prints each half-wave's own bot damage dealers' stand and first cast
-(`suppresser_waves`, `wave_reach`); `vd.dream` `join`; `vd.stand` `door`. Tests for each.
+**Not picked:** dreamers alive (6 deaths, one a pull); suppressers novaed (icch15) and nitro close
+(icch20), one pull each; lapses after a late next entry (4).
 
-**Questions:**
+**Reader:** `STACK_CAP` 30; `stacks per dream` counts only heroic dreams left under the cap (5 → 3
+fails on `72e8bfe59`); `kill order` ranks heroic ranged's zombies first; `--traps` and the `frost
+trap` guide line; slicked suppressers count as slowed. Tests for each.
 
-1. Decision 201 says each half's ranged wait toward the doors; round 18 keeps hunters near her. From
-   a door stand 30-35 yd out, Distracting Shot's 35 yd would miss most of the 25 yd kite ring, which
-   two hunters at about 19 yd cover between them. Keep hunters out? Recommended: yes.
-2. A third of 25-man waves bring both doors to one half: six suppressers, one Frost Nova post
-   (decision 116, each half's mage on its own half), so two or three get rooted. Let the other
-   half's mage, idle that wave, post on the second pack? Recommended: yes; it walks across only when
-   its own half is empty.
+**Next window should show:** `vd.trap` `walk` and `cast` on hunters, `frost trap` passing (a slicked
+suppresser in half the half-waves) with `hunters on zombies` still 85%+; `vd.kiteslow` on kiters and
+25H zombie deaths under 3.7 a pull; no capped lapse from clouds run out, `stacks kept` failing under
+7 of 30, `stack cap` passing at 30+ and `--stacks` deaths at 30-39 still near 0; worm deaths under
+1.7 a pull, warlocks fewer than 35 of them; `vd.nova` on the idle half's mage in six-suppresser
+half-waves; 25N `suppressers on her` failing 4 or fewer and clean 8+ in each design.
 
-**Next window should show:** `vd.stand` `door` on ranged non-hunters at both sizes; the
-`--suppressers` half-wave line with ranged 30-35 yd out at first sample, first cast sooner than 4.2
-s at more than 53 yd; 25H `suppressers on her` passing in more than 14 of 30, 25N 26 or more;
-`vd.dream` `join` on capped bots, stacks kept back toward 28 of 30 with no capped lapse after a
-burst it waited beside, stack cap still passing, `--stacks` time at 30+ no more than about 2,900 s;
-zombie and abomination deaths no higher (25H 12.5 and 8.6 a pull); 25N clean 8+ in each design.
+**Questions:** none.
 
 **Shared code:** none.

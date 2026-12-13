@@ -451,6 +451,52 @@ bool IccValithriaNovaAction::Execute(Event /*event*/)
     }
 }
 
+bool IccValithriaTrapAction::Execute(Event /*event*/)
+{
+    Position spot;
+    switch (GetVdTrap(botAI, spot))
+    {
+        case VdTrap::Cast:
+            DropWalk();
+            if (bot->IsNonMeleeSpellCast(false))
+                bot->InterruptNonMeleeSpells(false);
+
+            return botAI->CastSpell("frost trap", bot);
+        case VdTrap::Walk:
+        {
+            if (Position const* inFlight = WalkInFlight())
+                if (inFlight->GetExactDist2d(spot) <= REAIM)
+                    return true;
+
+            LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+            if (last.priority <= MovementPriority::MOVEMENT_COMBAT)
+                last.clear();
+
+            return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
+        }
+        default:
+            DropWalk();
+            return false;
+    }
+}
+
+bool IccValithriaKiteSlowAction::Execute(Event /*event*/)
+{
+    Unit* zombie = nullptr;
+    char const* spell = GetVdKiteSlow(botAI, zombie);
+    if (!spell || !zombie)
+        return false;
+
+    std::string const name = spell;
+    bool const self = name == "frost trap" || name == "disengage";
+    if (name == "disengage")
+        bot->SetOrientation(bot->GetAngle(zombie));
+
+    bool const cast = botAI->CastSpell(name, self ? static_cast<Unit*>(bot) : zombie);
+    MarkVdSnareCast(bot, zombie->GetGUID(), cast);
+    return cast;
+}
+
 bool IccValithriaPetAction::Execute(Event /*event*/)
 {
     Position spot;

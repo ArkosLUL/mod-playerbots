@@ -221,6 +221,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccValithriaTrapAction : public IccVdWalkAction
+{
+public:
+    static constexpr char const* Name = "icc valithria trap";
+
+    IccValithriaTrapAction(PlayerbotAI* botAI) : IccVdWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccValithriaKiteSlowAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria kite slow";
+
+    IccValithriaKiteSlowAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccValithriaPetAction : public Action
 {
 public:

@@ -19,6 +19,7 @@
 #include "DBCStores.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
+#include "ObjectDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -75,6 +76,17 @@ constexpr float NOVA_RING_STEP = 3.0f;
 constexpr float NOVA_REACH = 9.0f;
 constexpr float NOVA_PACK = 20.0f;
 constexpr float NOVA_PARK = 2.0f;
+
+constexpr char const* FROST_TRAP = "frost trap";
+constexpr float TRAP_RING = 28.0f;
+constexpr float TRAP_RING_NEAR = 25.0f;
+constexpr float TRAP_SLICK = 10.0f;
+constexpr float TRAP_PARK = 1.5f;
+
+constexpr float KITE_TRAP_NEAR = 8.0f;
+constexpr float KITE_TRAP_FAR = 16.0f;
+constexpr float DISENGAGE_LEAP = 15.5f;
+constexpr float DISENGAGE_EARLY = 3.0f;
 
 using IcecrownHelpers::CanPayFor;
 
@@ -236,16 +248,31 @@ int32 TauntLeft(Creature* zombie)
     return left;
 }
 
-bool NovaReady(Player* member)
+bool ReadyOwnSpell(Player* member, char const* spell)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    if (!memberAI || member->getClass() != CLASS_MAGE)
+    if (!memberAI)
         return false;
 
-    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost nova")->Get();
+    uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
            CanPayFor(member, info);
+}
+
+bool NovaReady(Player* member) { return member->getClass() == CLASS_MAGE && ReadyOwnSpell(member, "frost nova"); }
+
+bool FrostTrapReady(Player* member)
+{
+    return member->getClass() == CLASS_HUNTER && ReadyOwnSpell(member, FROST_TRAP);
+}
+
+bool FrostTrapSpent(Player* member)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    uint32 const spellId =
+        memberAI ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", FROST_TRAP)->Get() : 0;
+    return spellId && member->GetSpellHistory()->HasCooldown(spellId);
 }
 
 bool Inbound(Creature* valithria, Creature* suppresser)
@@ -253,6 +280,79 @@ bool Inbound(Creature* valithria, Creature* suppresser)
     return suppresser->IsAlive() && !suppresser->IsWithinMeleeRange(valithria) &&
            !suppresser->HasAuraType(SPELL_AURA_MOD_ROOT) &&
            valithria->GetExactDist2d(suppresser) > NOVA_RING - NOVA_REACH;
+}
+
+uint8 DoorOf(Creature* valithria, Creature* suppresser)
+{
+    return suppresser->GetPositionX() >= valithria->GetPositionX() ? 0 : 1;
+}
+
+std::vector<Creature*> PackLeads(VdState const& st, Creature* valithria, std::vector<Creature*> const& suppressers,
+                                 int8 side)
+{
+    Creature* leads[2] = {nullptr, nullptr};
+    for (Creature* suppresser : suppressers)
+    {
+        if (AddSideOf(st, suppresser->GetGUID()) != side || !Inbound(valithria, suppresser))
+            continue;
+
+        Creature*& lead = leads[DoorOf(valithria, suppresser)];
+        if (!lead || valithria->GetExactDist2d(suppresser) < valithria->GetExactDist2d(lead))
+            lead = suppresser;
+    }
+
+    std::vector<Creature*> packs;
+    for (Creature* lead : leads)
+        if (lead)
+            packs.push_back(lead);
+
+    std::sort(packs.begin(), packs.end(), [valithria](Creature* a, Creature* b)
+              { return valithria->GetExactDist2d(a) < valithria->GetExactDist2d(b); });
+    return packs;
+}
+
+bool SamePack(Creature* valithria, VdState const& st, Creature* a, Creature* b)
+{
+    return AddSideOf(st, a->GetGUID()) == AddSideOf(st, b->GetGUID()) && DoorOf(valithria, a) == DoorOf(valithria, b);
+}
+
+bool TrapSpot(VdState const& st, Player* hunter, Creature* valithria, Creature* lead, Position& spot)
+{
+    float const angle = valithria->GetAngle(lead);
+    for (float ring : {TRAP_RING, TRAP_RING_NEAR})
+    {
+        Position const candidate(valithria->GetPositionX() + ring * std::cos(angle),
+                                 valithria->GetPositionY() + ring * std::sin(angle), valithria->GetPositionZ());
+        if (!SpotInHazard(st, hunter, candidate))
+        {
+            spot = candidate;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool TrapFree(VdState const& st, Player* member)
+{
+    return member->IsAlive() && IsDutyBot(member) && !Dreaming(member) && !ChasingZombie(st, member) &&
+           FrostTrapReady(member);
+}
+
+bool DisengageLands(VdState const& st, Player* bot, Creature* valithria, Creature* zombie)
+{
+    if (bot->HasUnitState(UNIT_STATE_ROOT) || !ReadyOwnSpell(bot, "disengage"))
+        return false;
+
+    float const close = zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + CLEAR_PAD + DISENGAGE_EARLY;
+    if (bot->GetExactDist2d(zombie) > close ||
+        zombie->GetSpeed(MOVE_RUN) < SNARE_SPEED_SHARE * bot->GetSpeed(MOVE_RUN))
+        return false;
+
+    float const away = zombie->GetAngle(bot);
+    Position const landing(bot->GetPositionX() + DISENGAGE_LEAP * std::cos(away),
+                           bot->GetPositionY() + DISENGAGE_LEAP * std::sin(away), bot->GetPositionZ());
+    return valithria->GetExactDist2d(landing) <= VD_FLOOR_RADIUS && !SpotInHazard(st, bot, landing);
 }
 
 bool NovaDue(VdState const& st, Player* mage, Creature* valithria, int8 side)
@@ -354,7 +454,8 @@ void AssignSnares(VdState& st, Player* bot, Creature* valithria, std::vector<Pla
         for (Player* member : members)
         {
             if (!IsDutyBot(member) || IsHealer(member) || Dreaming(member) || Kiting(st, member) ||
-                busy.count(member->GetGUID()) || SnareFailed(st, member, now) || !ReadySnare(member, unit))
+                busy.count(member->GetGUID()) || st.traps.count(member->GetGUID()) || SnareFailed(st, member, now) ||
+                !ReadySnare(member, unit))
                 continue;
 
             if (!best || std::make_tuple(member->GetExactDist(unit), member->GetGUID()) <
@@ -492,27 +593,121 @@ void AssignNovas(VdState& st, Player* bot, Creature* valithria, std::vector<Play
 {
     st.novas.clear();
     std::vector<Creature*> const suppressers = Resolve(bot, st.suppressers);
-    for (int8 side : {VD_WEST, VD_EAST})
+    auto const mageOf = [&](int8 side)
     {
-        Creature* lead = nullptr;
-        for (Creature* suppresser : suppressers)
-            if (AddSideOf(st, suppresser->GetGUID()) == side && Inbound(valithria, suppresser) &&
-                (!lead || valithria->GetExactDist2d(suppresser) < valithria->GetExactDist2d(lead)))
-                lead = suppresser;
-
-        if (!lead)
-            continue;
-
         Player* mage = nullptr;
         for (Player* member : members)
             if (member->getClass() == CLASS_MAGE && IsDutyBot(member) && SideOf(st, member->GetGUID()) == side &&
-                !Dreaming(member) && !Kiting(st, member) && NovaReady(member) &&
+                !Dreaming(member) && !Kiting(st, member) && NovaReady(member) && !st.novas.count(member->GetGUID()) &&
                 (!mage || member->GetGUID() < mage->GetGUID()))
                 mage = member;
 
-        if (mage)
+        return mage;
+    };
+
+    std::vector<std::pair<int8, Creature*>> second;
+    for (int8 side : {VD_WEST, VD_EAST})
+    {
+        std::vector<Creature*> const packs = PackLeads(st, valithria, suppressers, side);
+        if (packs.empty())
+            continue;
+
+        if (Player* mage = mageOf(side))
+            st.novas[mage->GetGUID()] = packs.front()->GetGUID();
+
+        if (packs.size() > 1)
+            second.emplace_back(side, packs[1]);
+    }
+
+    for (auto const& [side, lead] : second)
+    {
+        int8 const other = side == VD_WEST ? VD_EAST : VD_WEST;
+        bool const idle = std::none_of(suppressers.begin(), suppressers.end(),
+                                       [&](Creature* suppresser)
+                                       { return AddSideOf(st, suppresser->GetGUID()) == other; });
+        if (Player* mage = idle ? mageOf(other) : nullptr)
             st.novas[mage->GetGUID()] = lead->GetGUID();
     }
+}
+
+void AssignTraps(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members)
+{
+    std::vector<Creature*> const suppressers = Resolve(bot, st.suppressers);
+    auto const memberOf = [&members](ObjectGuid const& guid) -> Player*
+    {
+        auto const found =
+            std::find_if(members.begin(), members.end(), [&guid](Player* member) { return member->GetGUID() == guid; });
+        return found == members.end() ? nullptr : *found;
+    };
+
+    for (auto const& [hunter, lead] : st.traps)
+    {
+        Player* member = memberOf(hunter);
+        Creature* was = bot->GetMap()->GetCreature(lead);
+        if (!member || !member->IsAlive() || !was || !FrostTrapSpent(member))
+            continue;
+
+        for (Creature* suppresser : suppressers)
+            if (SamePack(valithria, st, suppresser, was))
+                st.trapped.insert(suppresser->GetGUID());
+    }
+
+    std::vector<std::pair<int8, Creature*>> packs;
+    std::unordered_set<int8> walkedIn;
+    for (int8 side : {VD_WEST, VD_EAST})
+        for (Creature* lead : PackLeads(st, valithria, suppressers, side))
+        {
+            walkedIn.insert(side);
+            if (!st.trapped.count(lead->GetGUID()))
+                packs.emplace_back(side, lead);
+        }
+
+    std::unordered_map<ObjectGuid, ObjectGuid> kept;
+    std::vector<std::pair<int8, Creature*>> open;
+    for (auto const& [side, lead] : packs)
+    {
+        Player* holder = nullptr;
+        for (auto const& [hunter, was] : st.traps)
+        {
+            Player* member = memberOf(hunter);
+            Creature* old = bot->GetMap()->GetCreature(was);
+            if (member && old && !kept.count(hunter) && TrapFree(st, member) && SamePack(valithria, st, old, lead))
+                holder = member;
+        }
+
+        float const her = valithria->GetExactDist2d(lead);
+        if (holder && her > TRAP_RING)
+            kept[holder->GetGUID()] = lead->GetGUID();
+        else if (!holder && her > TRAP_RING + TRAP_SLICK)
+            open.emplace_back(side, lead);
+    }
+
+    for (auto const& [side, lead] : open)
+    {
+        Player* best = nullptr;
+        std::tuple<bool, float, ObjectGuid> bestKey;
+        for (Player* member : members)
+        {
+            int8 const own = SideOf(st, member->GetGUID());
+            Position spot;
+            if (member->getClass() != CLASS_HUNTER || kept.count(member->GetGUID()) ||
+                st.distract.count(member->GetGUID()) || (own != side && walkedIn.count(own)) ||
+                !TrapFree(st, member) || !TrapSpot(st, member, valithria, lead, spot))
+                continue;
+
+            auto const key = std::make_tuple(own != side, member->GetExactDist2d(spot), member->GetGUID());
+            if (!best || key < bestKey)
+            {
+                best = member;
+                bestKey = key;
+            }
+        }
+
+        if (best)
+            kept[best->GetGUID()] = lead->GetGUID();
+    }
+
+    st.traps.swap(kept);
 }
 
 VdNova GetVdNova(PlayerbotAI* botAI, Position& spot)
@@ -576,6 +771,77 @@ bool IsVdNovaOnGcd(PlayerbotAI* botAI)
     uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost nova")->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     return info && !bot->GetSpellHistory()->HasCooldown(info) && bot->GetSpellHistory()->HasGlobalCooldown(info);
+}
+
+VdTrap GetVdTrap(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_HUNTER || !IsDutyBot(bot))
+        return VdTrap::None;
+
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Creature* lead = nullptr;
+    if (st)
+    {
+        auto const itr = st->traps.find(bot->GetGUID());
+        if (itr != st->traps.end())
+            lead = bot->GetMap()->GetCreature(itr->second);
+    }
+
+    if (!lead || !lead->IsAlive() || !FrostTrapReady(bot))
+    {
+        NoteDerived(bot, "vd.trap", "none");
+        return VdTrap::None;
+    }
+
+    if (!TrapSpot(*st, bot, valithria, lead, spot))
+    {
+        NoteDerived(bot, "vd.trap", "blocked");
+        return VdTrap::None;
+    }
+
+    bool const parked = bot->GetExactDist2d(spot) <= TRAP_PARK;
+    NoteDerived(bot, "vd.trap", parked ? "cast" : "walk");
+    return parked ? VdTrap::Cast : VdTrap::Walk;
+}
+
+bool IsVdTrapHeld(PlayerbotAI* botAI)
+{
+    Position spot;
+    return GetVdTrap(botAI, spot) != VdTrap::None;
+}
+
+char const* GetVdKiteSlow(PlayerbotAI* botAI, Unit*& zombie)
+{
+    zombie = nullptr;
+    Creature* valithria = nullptr;
+    VdState const* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !Kiting(*st, bot))
+        return nullptr;
+
+    uint32 const now = getMSTime();
+    Creature* chaser = ChasingZombie(*st, bot);
+    char const* spell = nullptr;
+    if (chaser && !ZombieDying(chaser) && !Snared(*st, chaser, now) && !SnareFailed(*st, bot, now))
+    {
+        float const gap = bot->GetExactDist2d(chaser);
+        if (bot->getClass() == CLASS_HUNTER && DisengageLands(*st, bot, valithria, chaser))
+            spell = "disengage";
+
+        if (!spell)
+            spell = ReadySnare(bot, chaser);
+
+        if (!spell && gap >= KITE_TRAP_NEAR && gap <= KITE_TRAP_FAR && FrostTrapReady(bot))
+            spell = FROST_TRAP;
+    }
+
+    NoteDerived(bot, "vd.kiteslow", spell ? spell : "none");
+    if (spell)
+        zombie = chaser;
+
+    return spell;
 }
 
 Unit* GetVdSnareTarget(PlayerbotAI* botAI, char const*& spell)

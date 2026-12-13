@@ -64,6 +64,8 @@ struct VdState
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
     std::unordered_map<ObjectGuid, ObjectGuid> freers;
     std::unordered_map<ObjectGuid, ObjectGuid> novas;
+    std::unordered_map<ObjectGuid, ObjectGuid> traps;
+    std::unordered_set<ObjectGuid> trapped;
     ObjectGuid petHunter;
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
@@ -72,6 +74,7 @@ struct VdState
     ObjectGuid dreamCloud;
     uint32 cloudArrivedMs = 0;
     std::unordered_map<ObjectGuid, uint32> popped;
+    std::unordered_map<ObjectGuid, ObjectGuid> carryCloud;
     std::unordered_map<ObjectGuid, int32> vigorSeen;
     std::unordered_set<ObjectGuid> inDream;
     std::unordered_map<ObjectGuid, uint32> dreamLeftMs;

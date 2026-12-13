@@ -20,6 +20,7 @@ void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignFreedom(VdState& st, std::vector<Player*> const& members);
 void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignNovas(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members);
+void AssignTraps(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members);
 
 enum class VdNova : uint8
 {
@@ -28,6 +29,17 @@ enum class VdNova : uint8
     Walk,
     Cast
 };
+
+enum class VdTrap : uint8
+{
+    None,
+    Walk,
+    Cast
+};
+
+VdTrap GetVdTrap(PlayerbotAI* botAI, Position& spot);
+bool IsVdTrapHeld(PlayerbotAI* botAI);
+char const* GetVdKiteSlow(PlayerbotAI* botAI, Unit*& zombie);
 
 VdNova GetVdNova(PlayerbotAI* botAI, Position& spot);
 bool IsVdNovaHeld(PlayerbotAI* botAI);

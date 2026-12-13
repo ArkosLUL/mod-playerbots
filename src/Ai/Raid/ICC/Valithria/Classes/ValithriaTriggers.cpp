@@ -98,6 +98,14 @@ bool IccValithriaNovaTrigger::IsActive()
     return nova == VdNova::Cast || nova == VdNova::Walk;
 }
 
+bool IccValithriaTrapTrigger::IsActive() { return IsVdTrapHeld(botAI); }
+
+bool IccValithriaKiteSlowTrigger::IsActive()
+{
+    Unit* zombie = nullptr;
+    return GetVdKiteSlow(botAI, zombie) != nullptr;
+}
+
 bool IccValithriaPetTrigger::IsActive()
 {
     Position spot;

@@ -45,6 +45,7 @@ PET = CREATURE | 911
 PET2 = CREATURE | 912
 ZOMBIE2 = CREATURE | 912
 ABOMINATION2 = CREATURE | 913
+ARCHMAGE = CREATURE | 920
 
 ROSTER = ((BULWARK, "Bulwark", "tank", 2, 0), (MEND, "Mend", "heal", 2, 0), (LUMEN, "Lumen", "heal", 5, 0),
           (SHIV, "Shiv", "melee", 4, 0), (ARCANE, "Arcane", "ranged", 3, 0), (ARKOS, "Arkos", "heal", 5, 1),
@@ -187,6 +188,8 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(31500, ARCANE, "vd.distract", "none"),
         note(1000, ARCANE, "vd.pet", "none"),
         note(1000, FROST, "vd.nova", "none"),
+        note(1000, ARCANE, "vd.trap", "none"),
+        note(1000, ARCANE, "vd.kiteslow", "none"),
         {"t": 5100, "e": "cast", "s": LUMEN, "sp": 53563, "tgt": VALITHRIA, "tr": 1},
         # The push opens once the second wave is out; Arcane lusts, Mend and Arkos put Guardian Spirit on her.
         note(200000, MEND, "vd.push", "closed"),
@@ -345,15 +348,23 @@ class Vigor(unittest.TestCase):
                          {"windows": 1, "median": 4, "capped": 0, "capped_median": None})
 
     def test_a_heroic_dream_entered_at_the_cap_scores_apart(self):
-        records = [dict(rec, st=rec["st"] + 23) if rec.get("sp") == 70873 and rec.get("d") == MEND else rec
+        records = [dict(rec, st=rec["st"] + 28) if rec.get("sp") == 70873 and rec.get("d") == MEND else rec
                    for rec in vigor_pull()]
         self.assertEqual(vd.clouds_per_dream(load(records)),
                          {"windows": 0, "median": None, "capped": 1, "capped_median": 4})
         lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(load(records))}
-        self.assertEqual(lines["stack cap"], ("FAIL", "median 4 cloud(s) over 1 full bot dream(s) entered at 25+"))
+        self.assertEqual(lines["stack cap"], ("FAIL", "median 4 cloud(s) over 1 full bot dream(s) entered at 30+"))
         normal = [dict(rec, diff=1) if rec.get("e") == "hdr" else rec for rec in records]
         self.assertEqual(vd.clouds_per_dream(load(normal)),
                          {"windows": 1, "median": 4, "capped": 0, "capped_median": None})
+
+    def test_a_heroic_dream_reaching_the_cap_stops_counting_toward_its_clouds(self):
+        records = [dict(rec, st=rec["st"] + 26) if rec.get("sp") == 70873 and rec.get("d") == MEND else rec
+                   for rec in vigor_pull()]
+        self.assertEqual(vd.clouds_per_dream(load(records)),
+                         {"windows": 0, "median": None, "capped": 0, "capped_median": None})
+        normal = [dict(rec, diff=1) if rec.get("e") == "hdr" else rec for rec in records]
+        self.assertEqual(vd.clouds_per_dream(load(normal))["windows"], 1)
 
     def test_capped_flight_rules_count_per_window(self):
         records = [note(rec["t"], MEND, "vd.dream", "clear") if rec.get("k") == "vd.dream" and rec.get("txt") == "human"
@@ -988,7 +999,7 @@ class Guide(unittest.TestCase):
             "    raid healer disc      PASS  Lumen  [casts Penance]\n"
             "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
             "    stacks per dream      FAIL  median 1 cloud(s) over 1 full bot dream(s)  [>= 6]\n"
-            "    stack cap             n/a   no full heroic bot dream entered at 25+  [<= 2]\n"
+            "    stack cap             n/a   no full heroic bot dream entered at 30+  [<= 2]\n"
             "    dreamers alive        n/a   no Twisted Nightmares  [0 up to the first tank death]\n"
             "    hunters on zombies    FAIL  100% of 1 samples a bot hunter could take (50% of 2 chase samples), "
             "1 Distracting Shot(s), 1 election(s), 1 tank taunt(s)  [>= 85%, 0 taunts]\n"
@@ -996,9 +1007,11 @@ class Guide(unittest.TestCase):
             "    dream aura            PASS  100% of 1 paladin dream windows  [>= 80%, up 3 s in]\n"
             "    dream mastery         PASS  1 of 1 Aura Mastery cast(s) in Dream State, 1 paladin dream window(s)  "
             "[>= 1, all in Dream State]\n"
-            "    suppressers slowed    PASS  100% of 2 snared or novaed at least once  [>= 50%]\n"
+            "    suppressers slowed    PASS  100% of 2 snared, novaed or slicked at least once  [>= 50%]\n"
             "    suppressers novaed    PASS  100% of 1 met by a living bot mage of their half within 11 yd of 1 bot "
             "Frost Nova(s)  [>= 50%]\n"
+            "    frost trap            FAIL  0% of 2 suppresser half-wave(s) with a living bot hunter slicked, 0 bot "
+            "Frost Trap(s)  [>= 50%]\n"
             "    nitro close           n/a   - of 0 bot use(s) with the zombie within 14 yd  [>= 75%]\n"
             "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
 
@@ -1088,6 +1101,18 @@ class Guide(unittest.TestCase):
         ]
         self.assertEqual(vd.picks(load(records)), {"order": 0.75, "order_n": 4, "side": 1.0, "side_n": 4})
 
+    def test_heroic_ranged_take_zombies_before_archmages(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [
+            unit(ARCHMAGE, 37868, "Risen Archmage"),
+            snap(10000, row(ARCHMAGE, 0, -10), row(ZOMBIE, 0, -12, target=SHIV), row(ARCANE, 0, -20, target=ZOMBIE),
+                 row(SHIV, 0, -8, target=ARCHMAGE)),
+            kept[-1],
+        ]
+        self.assertEqual(vd.picks(load(records))["order"], 1.0)
+        normal = [dict(rec, diff=1) if rec.get("e") == "hdr" else rec for rec in records]
+        self.assertEqual(vd.picks(load(normal))["order"], 0.5)
+
     def test_an_untested_pull_reads_na(self):
         records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]
         lines = {tactic: outcome for tactic, outcome, _, _ in vd.guide_lines(load(records))}
@@ -1150,6 +1175,74 @@ class Novas(unittest.TestCase):
         records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != FROST])
         self.assertEqual(printed(vd.show_novas, load(records)),
                          "NOVAS\n  no suppresser half-wave met a living bot mage of its half\n")
+
+
+def trap_pull() -> list[dict]:
+    """Arcane (hunter) walks out, traps the first east wave and its suppresser walks through the slick; the
+    west wave after walks in untrapped. Arcane later slows its own zombie."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap"]
+    return kept[:-1] + [
+        unit(SUPPRESSER1, 37863, "Suppresser"),
+        unit(SUPPRESSER2, 37863, "Suppresser"),
+        snap(10000, row(SUPPRESSER1, 0, -70), row(ARCANE, 0, -20)),
+        note(10200, ARCANE, "vd.trap", "walk"),
+        snap(12000, row(SUPPRESSER1, 0, -50), row(ARCANE, 0, -28)),
+        note(12000, ARCANE, "vd.trap", "cast"),
+        cast(12100, ARCANE, 13809, ARCANE),
+        note(12200, ARCANE, "vd.trap", "none"),
+        {"t": 15000, "e": "snap", "hz": [[vd.FROST_TRAP_SLICK, vd.HER_AT[0], vd.HER_AT[1] - 28, 0.0, 10.0, 0]],
+         "u": [row(SUPPRESSER1, 0, -33), row(ARCANE, 0, -24)]},
+        snap(30000, row(SUPPRESSER2, 0, 70), row(ARCANE, 0, -24)),
+        note(35000, ARCANE, "vd.kiteslow", "concussive shot"),
+        note(35500, ARCANE, "vd.kiteslow", "none"),
+        kept[-1],
+    ]
+
+
+class Traps(unittest.TestCase):
+    def test_waves_read_the_slick_and_the_trap_walk(self):
+        rows = vd.trap_waves(load(trap_pull()))
+        self.assertEqual([(row["first"], row["side"], row["count"], row["slicked"], row["hunter"], row["walk"],
+                           row["cast"]) for row in rows], [
+            (10000, vd.EAST, 1, 1, ARCANE, 200, 2000),
+            (30000, vd.WEST, 1, 0, None, None, None),
+        ])
+
+    def test_casts_and_the_guide(self):
+        trace = load(trap_pull())
+        self.assertEqual(vd.frost_traps(trace), {"casts": 1, "yards": 28.0, "waves": 2, "slicked": 0.5})
+        lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(trace)}
+        self.assertEqual(lines["frost trap"], (
+            "PASS", "50% of 2 suppresser half-wave(s) with a living bot hunter slicked, 1 bot Frost Trap(s)"))
+        self.assertEqual(lines["suppressers slowed"], ("PASS", "50% of 2 snared, novaed or slicked at least once"))
+
+    def test_a_slick_from_an_earlier_snapshot_carries_over(self):
+        records = [dict(rec, u=[row(SUPPRESSER1, 0, -45), row(ARCANE, 0, -24)]) if rec.get("t") == 15000
+                   and rec.get("e") == "snap" else rec for rec in trap_pull()]
+        self.assertEqual(vd.slicked_suppressers(load(records)), set())
+        at = next(i for i, rec in enumerate(records) if rec.get("t") == 15000 and rec.get("e") == "snap")
+        records.insert(at + 1, {"t": 16000, "e": "snap", "u": [row(SUPPRESSER1, 0, -31), row(ARCANE, 0, -24)]})
+        records[0] = dict(records[0], v=15)
+        self.assertEqual(vd.slicked_suppressers(load(records)), {SUPPRESSER1})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_traps, load(trap_pull())), (
+            "TRAPS\n"
+            "  1 bot Frost Trap cast(s), median 28.0 yd from her\n"
+            "  vd.trap: cast 1, walk 1\n"
+            "  vd.kiteslow: concussive shot 1\n"
+            "  2 suppresser half-wave(s) with a living bot hunter, 1 with one slicked\n"
+            "  per half-wave: suppressers and those sampled in a Frost Trap slick, the first vd.trap walk and cast "
+            "after first sight and its hunter\n"
+            "\n"
+            "        first  half  supp  slicked    walk    cast  hunter\n"
+            "     0:10.000  east     1        1    0.2s    2.0s  Arcane\n"
+            "     0:30.000  west     1        0       -       -  -\n"))
+
+    def test_none_without_a_hunter(self):
+        records = trap_pull()
+        records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != ARCANE])
+        self.assertIn("no suppresser half-wave met a living bot hunter", printed(vd.show_traps, load(records)))
 
 
 def nightmare(when: int, victim: int, amount: int) -> dict:

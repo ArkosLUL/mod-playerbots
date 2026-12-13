@@ -208,6 +208,24 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaTrapTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria trap";
+
+    IccValithriaTrapTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccValithriaKiteSlowTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria kite slow";
+
+    IccValithriaKiteSlowTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccValithriaPetTrigger : public Trigger
 {
 public:
