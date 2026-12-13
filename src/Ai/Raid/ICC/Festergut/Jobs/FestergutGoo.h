@@ -13,7 +13,7 @@
 
 namespace IccFestergut
 {
-void UpdateFlips(FgState& state, std::vector<Position> const& impacts);
+void UpdateFlips(FgState& state, std::vector<Position> const& impacts, int32 sporeLeftMs);
 bool GetFgGoo(PlayerbotAI* botAI, std::vector<Position>& impacts);
 bool IsFgInGoo(PlayerbotAI* botAI);
 bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot);

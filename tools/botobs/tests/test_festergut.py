@@ -385,6 +385,40 @@ class Spores(unittest.TestCase):
             "     1:00.000   0:12.000  2      -          0     0     0  Shiv (close); shifted far\n"))
 
 
+class Flips(unittest.TestCase):
+    @staticmethod
+    def records() -> list[dict]:
+        records = pull()
+        records[-1:-1] = [{"t": 1, "e": "spell", "sp": 73034, "n": fg.BLIGHTED_SPORES},
+                          aura(32000, ARCANE, 73034), aura(32100, AEGIS, 73034), aura(36000, SHIV, 73034)]
+        return records
+
+    def test_each_change_against_its_burst_and_the_stack_it_missed(self):
+        rows = fg.flip_rows(load(self.records()))
+        self.assertEqual([(row["t"], row["burst"], row["kind"], row["stood"], row["missed"]) for row in rows], [
+            (25000, 32000, "far flip 1->2", [MEND], [MEND]),
+            (26000, 32000, "close shift (fixed out)", [AEGIS, ARCANE, SHIV], [SHIV]),
+            (61000, 72000, "far shift", [], []),
+        ])
+
+    def test_section(self):
+        self.assertEqual(printed(fg.show_flips, load(self.records())), (
+            "FLIPS\n"
+            "  3 change(s) inside a spore window, 2 with a stack member missing its Blighted Spores;\n"
+            "  each against its burst: how long before it, of the living bots on that stack then those it missed\n"
+            "\n"
+            "        burst  change                     lead  missed\n"
+            "     0:32.000  far flip 1->2              7.0s  1/1 Mend\n"
+            "     0:32.000  close shift (fixed out)    6.0s  1/3 Shiv\n"
+            "     1:12.000  far shift                 11.0s  0/0\n"))
+
+    def test_a_window_the_pull_ended_inside_is_skipped(self):
+        records = pull()
+        records[-1] = {"t": 70000, "e": "end", "out": "wipe"}
+        self.assertEqual([row["kind"] for row in fg.flip_rows(load(records))],
+                         ["far flip 1->2", "close shift (fixed out)"])
+
+
 class Goo(unittest.TestCase):
     def test_branches_per_bot(self):
         rows = fg.goo_rows(load(pull()))
@@ -617,7 +651,8 @@ class Guide(unittest.TestCase):
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
             "    opening spots                 pass  [each slot 26 yd out held at the engage, no non-tank or pet "
-            "within 23 yd before it, his melee on a tank first] 1/1 on their slot at the engage, first on Bulwark "
+            "within 23 yd before it, his melee only on tanks until the pets go loose] 1/1 on their slot at the "
+            "engage, first on Bulwark "
             "(tank), a tank on him from 0:00.000\n"
             "    lust on the pull              pass  [by 0:10] Heroism 0:04.000\n"
             "    stack points planted          pass  [a healer on each, off it under 1.0 s a window] "
@@ -692,7 +727,16 @@ class Guide(unittest.TestCase):
         records = self.healer_first({"t": 600, "e": "dmg", "s": FESTERGUT, "d": MEND, "sp": 0, "a": 30000})
         self.assertEqual(fg.guide_opening(load(records)),
                          ("FAIL", "1/1 on their slot at the engage, first on Mend (heal), a tank on him from "
-                                  "0:00.800, his melee on Mend first"))
+                                  "0:00.800, his melee on Mend before 0:00.800"))
+
+    def test_his_melee_on_a_healer_before_the_pets_go_loose_fails(self):
+        records = self.healer_first()
+        records[-1:-1] = [{"t": 1300, "e": "dmg", "s": FESTERGUT, "d": MEND, "sp": 0, "a": 30000},
+                          note(2500, MEND, fg.PETSFREE, 1),
+                          {"t": 3000, "e": "dmg", "s": FESTERGUT, "d": HYMN, "sp": 0, "a": 30000}]
+        self.assertEqual(fg.guide_opening(load(records)),
+                         ("FAIL", "1/1 on their slot at the engage, first on Mend (heal), a tank on him from "
+                                  "0:00.800, his melee on Mend before 0:02.500, pets loose from 0:02.500"))
 
     def test_a_pet_he_turns_to_before_a_tank_fails_unhit(self):
         spots = {MEND: slot_spot(4), HYMN: slot_spot(5), ARCANE: slot_spot(11)}
@@ -802,6 +846,13 @@ class Guide(unittest.TestCase):
         records = [note(100, MEND, fg.RESIST, "frost") if rec.get("k") == fg.RESIST else rec for rec in guide_pull()]
         self.assertEqual(fg.guide_covers(load(records)),
                          ("FAIL", "0:40 Aura Mastery Mend (frost), Divine Sacrifice Shiv"))
+
+    def test_a_pungent_blight_the_kill_cut_off_needs_no_cover(self):
+        records = guide_pull()
+        records.insert(-1, cast(88500, FESTERGUT, 73032))
+        self.assertEqual(fg.guide_covers(load(records)),
+                         ("pass", "0:40 Aura Mastery Mend (shadow), Divine Sacrifice Shiv"))
+        self.assertEqual(fg.guide_raid_heals(load(records)), ("pass", "0:40 Divine Hymn"))
 
     def test_gastric_explosion_fails_the_swap(self):
         records = guide_pull()

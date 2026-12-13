@@ -53,12 +53,15 @@ std::vector<Position> SpreadFrom(FgState const& state, Player* bot)
 }
 }
 
-void UpdateFlips(FgState& state, std::vector<Position> const& impacts)
+void UpdateFlips(FgState& state, std::vector<Position> const& impacts, int32 sporeLeftMs)
 {
     Flip(state.leg, ICC_FG_LEGS, FG_GOO_CLEARANCE + FG_STAND_PARK, impacts, false);
 
     float const farClear = FG_GOO_CLEARANCE + FG_SPORE_RING + FG_STAND_PARK;
     bool const between = state.wave.empty();
+    if (!between && sporeLeftMs >= 0 && sporeLeftMs < FG_FLIP_CUTOFF_MS)
+        return;
+
     Flip(state.farAnchor, FarAnchors(state, GROUP_FAR), farClear, impacts, between);
     if (state.split)
         Flip(state.farAnchor2, FarAnchors(state, GROUP_FAR2), farClear, impacts, between);

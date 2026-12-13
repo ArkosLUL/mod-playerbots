@@ -15,6 +15,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "FestergutGoo.h"
+#include "FestergutSpores.h"
 #include "ICCSharedHelpers.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
@@ -315,14 +316,10 @@ void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const&
     uint32 const gas = sSpellMgr->GetSpellIdForDifficulty(SPELL_FG_VILE_GAS, boss);
     std::unordered_map<ObjectGuid, Position> clouds;
     int32 gasLeft = 0;
-    int32 sporeLeft = -1;
     for (Player* member : members)
     {
         if (!member->IsAlive())
             continue;
-
-        if (Aura const* spore = member->GetAura(SPELL_GAS_SPORE))
-            sporeLeft = sporeLeft < 0 ? spore->GetDuration() : std::min(sporeLeft, spore->GetDuration());
 
         Aura const* cloud = member->GetAura(gas);
         if (!cloud)
@@ -341,6 +338,7 @@ void UpdateGasClouds(FgState& state, Creature* boss, std::vector<Player*> const&
     }
 
     state.gasClouds = std::move(clouds);
+    int32 const sporeLeft = SporeLeftMs(members);
     state.gasStepsOpen = sporeLeft < 0 || gasLeft + GAS_REJOIN_MS <= sporeLeft;
 }
 

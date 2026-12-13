@@ -225,7 +225,11 @@ bool IsFgRedirectDue(PlayerbotAI* botAI)
 bool IsFgBraked(PlayerbotAI* botAI)
 {
     FgState const* state = LiveState(botAI);
-    return state && state->brake.count(botAI->GetBot()->GetGUID());
+    if (!state)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    return state->brake.count(bot->GetGUID()) || (!state->petsFree.Get() && IsDutyBot(bot) && IsHealer(bot));
 }
 
 bool IsFgBloatClear(PlayerbotAI* botAI)
