@@ -173,7 +173,10 @@ float VampireBehind(Position const& latch, float angle, float behind)
     float const dy = latch.GetPositionY() - ICC_BQL_TANK_SPOT.GetPositionY();
     float const along = dx * std::cos(angle) + dy * std::sin(angle);
     float const room = along * along - (dx * dx + dy * dy) + VAMPIRE_TANK_CLEAR * VAMPIRE_TANK_CLEAR;
-    return std::max(behind, -along + std::sqrt(std::max(0.0f, room)));
+    if (room <= 0.0f)
+        return behind;
+
+    return std::max(behind, -along + std::sqrt(room));
 }
 
 bool TankSpotClear(BqlState const& st, Position const& spot)
