@@ -18,6 +18,7 @@ void UpdateMirrorLink(BqlState& st, std::vector<Player*> const& members);
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now);
 Player* PlannedFirstVampire(BqlState const& st, Player* bot);
 bool IsFirstVampireMisdirect(BqlState const& st, Player* bot);
+bool FirstVampireTransferDone(BqlState& st, Player* bot);
 void NoteOpeningHold(BqlState const& st, Player* bot);
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
 char const* GetBqlTankStance(PlayerbotAI* botAI);
@@ -26,6 +27,7 @@ bool IsBqlMainTankBubbleHeld(PlayerbotAI* botAI);
 bool IsBqlRedirecter(PlayerbotAI* botAI);
 bool IsBqlFirstVampireHunter(PlayerbotAI* botAI);
 bool IsBqlPlannedFirstVampire(PlayerbotAI* botAI);
+bool IsBqlFirstBiteAhead(PlayerbotAI* botAI);
 Player* GetBqlRedirectTank(PlayerbotAI* botAI);
 bool IsBqlRedirectDue(PlayerbotAI* botAI);
 }

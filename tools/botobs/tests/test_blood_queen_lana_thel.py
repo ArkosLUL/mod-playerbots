@@ -1175,6 +1175,41 @@ class Guide(unittest.TestCase):
         self.assertEqual((rows["lust"], rows["whirl personals"]), ("n/a", "n/a"))
 
 
+class FirstBite(unittest.TestCase):
+    def opening(self, braked: list[tuple[int, str]]) -> list[dict]:
+        records = guided() + [
+            {"t": 9000, "e": "cast", "s": ARCANE, "sp": 34477, "tgt": SHIV},
+            {"t": 9100, "e": "aura", "d": ARCANE, "s": ARCANE, "sp": 35079, "r": 0},
+            {"t": 13100, "e": "aura", "d": ARCANE, "s": ARCANE, "sp": 35079, "r": 1},
+            {"t": 12000, "e": "cast", "s": AEGIS, "sp": 46924},
+            {"t": 16000, "e": "cast", "s": SHIV, "sp": 46924},
+            aura(14500, SHIV, 71473),
+        ] + [note(when, ARCANE, "bql.brake", value) for when, value in braked]
+        records[0]["roster"] = [dict(member, c=bql.HUNTER if member["g"] == ARCANE else member["c"])
+                                for member in records[0]["roster"]]
+        return records
+
+    def test_rows_read_the_transfer_the_hunters_brake_after_it_and_bladestorm_before_the_bite(self):
+        row = bql.first_bite_rows(load(self.opening([(8500, "1"), (9050, "0"), (13150, "1"), (14700, "0")])))
+        self.assertEqual(row, {"t": 14500, "vampire": SHIV, "plans": [(8000, SHIV)], "storms": [(12000, AEGIS)],
+                               "redirect": {"hunter": ARCANE, "cast": 9000, "target": SHIV,
+                                            "transfer": (9100, 13100), "braked": [(13150, 14500)]}})
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_first_bite, load(self.opening([]))), (
+            "FIRST BITE\n"
+            "  the planned first vampire (bql.firstvampire), the Misdirection on a damage dealer and its 35079"
+            " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm before it, the player"
+            " she bit\n"
+            "\n"
+            "    planned     Shiv 0:08.000\n"
+            "    redirect    Arcane 0:09.000 on Shiv, transfer 0:09.100 to 0:13.100, not braked before the bite\n"
+            "    bladestorm  Aegis 0:12.000\n"
+            "    bitten      Shiv (melee) 0:14.500, the planned player\n"))
+        self.assertIn("braked 0:13.150 to the bite",
+                      printed(bql.show_first_bite, load(self.opening([(13150, "1")]))))
+
+
 class Cheats(unittest.TestCase):
     def test_none_fired(self):
         self.assertEqual(printed(bql.show_cheats, load(pull())), "CHEATS\n  no cheat of this encounter fired\n")

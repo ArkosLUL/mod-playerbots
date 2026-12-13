@@ -149,6 +149,18 @@ bool IsFirstVampireMisdirect(BqlState const& st, Player* bot)
            (bot->HasAura(SPELL_MISDIRECTION) || bot->HasAura(SPELL_MISDIRECTION_PROC));
 }
 
+bool FirstVampireTransferDone(BqlState& st, Player* bot)
+{
+    if (st.vampireSeen || st.firstVampireHunter != bot->GetGUID())
+        return false;
+
+    if (bot->HasAura(SPELL_MISDIRECTION_PROC))
+        st.firstVampireTransferBy = bot->GetGUID();
+
+    return st.firstVampireTransferBy == bot->GetGUID() && !bot->HasAura(SPELL_MISDIRECTION) &&
+           !bot->HasAura(SPELL_MISDIRECTION_PROC);
+}
+
 void PlanFirstVampire(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now)
 {
     Player* hunter = st.vampireSeen ? nullptr : FirstVampireHunter(st, members, now);
@@ -285,6 +297,12 @@ bool IsBqlPlannedFirstVampire(PlayerbotAI* botAI)
 {
     BqlState const* st = LiveState(botAI);
     return st && !st->vampireSeen && st->firstVampire.count(botAI->GetBot()->GetGUID());
+}
+
+bool IsBqlFirstBiteAhead(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && !st->vampireSeen;
 }
 
 bool IsBqlFirstVampireHunter(PlayerbotAI* botAI)

@@ -20,6 +20,8 @@
     blood_queen_lana_thel.py <file> --mirrorheal  the mirror tank's healing per healer while it lived, its last 10 s,
                                                   Beacon of Light, its healer's reach in the opening; bql.mirrorhealer
     blood_queen_lana_thel.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks, by target
+    blood_queen_lana_thel.py <file> --firstbite   her first bite: the plan, the Misdirection's 35079 transfer and
+                                                  the hunter's brake from its end, Bladestorm before it, the bitten
     blood_queen_lana_thel.py <file> --cc          each mind-controlled vampire: the bots set to control it, a kill
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
                                                   each Tremor Totem's pulse and the party it freed,
@@ -48,7 +50,8 @@ What the generic views miss here:
   brake), `bite` (frenzied: the bite is all it does) or `kill` (a mind-controlled vampire no bot can
   control). `bql.brake` is `1` while braked: past 90% of her holder's threat until under 80%, every
   tank but the main one, a damage-dealer mirror too, until the first vampire, and until then any other
-  damage dealer past 95% of the planned first vampire's threat (`bql.firstvampire`) until under 90%.
+  damage dealer past 95% of the planned first vampire's threat (`bql.firstvampire`) until under 90%, and
+  the Misdirecting hunter from the end of its 35079 transfer onto that player; `--firstbite` lines them up.
 - **`bql.tank` is a role per tank**: `1` main (holds her on the tank spot), `2` mirror (stands on the
   main tank, so Blood Mirror takes it; a damage dealer when the raid has one tank), `3` spare (fights in
   a melee group); `0` off the roster. **`bql.tankstand`** is the main tank's stand: `spot` the tank
@@ -113,8 +116,8 @@ What the generic views miss here:
   it, and the melee splash before her first walk to the centre.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
-  is a bite, Pact or stand walk round shadows: `via` a point clear of them, `blocked` straight through,
-  `none`.
+  is a bite, Pact or stand walk round shadows and the 3 yd round her victim (Blood Mirror takes the
+  player nearest it): `via` a point clear of them, `blocked` straight through, `none`.
 - **`bql.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: any tank or
   damage-dealer mirror under 40%, and the last minute before Berserk for her holder and the mirror.
   `bql.humancall` is a call to a human tank.
@@ -285,6 +288,9 @@ COVER_RUN_MS = 6000
 PACT_COVER_PASS = 2
 FIRST_VAMPIRE = "bql.firstvampire"
 MISDIRECTION = 34477
+MISDIRECTION_PROC = 35079
+BRAKE = "bql.brake"
+BLADESTORM = 46924
 NITRO = 54861
 NITRO_KINDS = ("bite", "keeper", "mirror", "pact", "other")
 NITRO_MIRROR_FROM_YD = 15.0
@@ -1926,6 +1932,62 @@ def guide_first_vampire(trace: Trace) -> dict | None:
             "planned": planned[-1][1] if planned else None, "hunter": bool(bot_class(trace, HUNTER))}
 
 
+def first_bite_rows(trace: Trace) -> dict | None:
+    first = guide_first_vampire(trace)
+    if first is None:
+        return None
+    when = first["t"]
+    plans = sorted((start, guid) for guid, spans in holder_spans(trace, FIRST_VAMPIRE, icc.pull_end(trace)).items()
+                   for value, start, _ in spans if value == "1" and start < when)
+    redirect = None
+    if first["redirect"]:
+        cast, target = first["redirect"]
+        hunter = next(rec["s"] for rec in trace.of("cast") if rec.get("sp") == MISDIRECTION and rec["t"] == cast
+                      and rec.get("tgt") == target)
+        transfer = next(((start, stop) for player, start, stop in aura_windows(trace, (MISDIRECTION_PROC,))
+                         if player == hunter and cast <= start < when), None)
+        braked = []
+        if transfer and transfer[1] < when:
+            braked = [(max(start, transfer[1]), min(stop, when)) for value, start, stop in
+                      holder_spans(trace, BRAKE, icc.pull_end(trace)).get(hunter, [])
+                      if value == "1" and start < when and stop > transfer[1]]
+        redirect = {"hunter": hunter, "cast": cast, "target": target, "transfer": transfer, "braked": braked}
+    storms = sorted((rec["t"], rec["s"]) for rec in trace.of("cast") if rec.get("sp") == BLADESTORM
+                    and rec["t"] < when)
+    return {"t": when, "vampire": first["vampire"], "plans": plans, "redirect": redirect, "storms": storms}
+
+
+def show_first_bite(trace: Trace) -> None:
+    if refuse(trace, "FIRST BITE"):
+        return
+    row = first_bite_rows(trace)
+    if row is None:
+        print("  no bite")
+        return
+    print("  the planned first vampire (bql.firstvampire), the Misdirection on a damage dealer and its 35079"
+          " transfer, the hunter's bql.brake from the transfer's end to the bite, Bladestorm before it, the player"
+          " she bit\n")
+    plans = ", ".join(f"{trace.name(guid)} {clock(start)}" for start, guid in row["plans"])
+    print(f"    planned     {plans or 'none'}")
+    redirect = row["redirect"]
+    if redirect is None:
+        print("    redirect    none")
+    else:
+        transfer = redirect["transfer"]
+        line = (f"{trace.name(redirect['hunter'])} {clock(redirect['cast'])} on {trace.name(redirect['target'])}, "
+                + (f"transfer {clock(transfer[0])} to {clock(transfer[1])}" if transfer else "no transfer"))
+        if transfer and transfer[1] < row["t"]:
+            spans = ", ".join(f"{clock(start)} to " + ("the bite" if stop == row["t"] else clock(stop))
+                              for start, stop in redirect["braked"])
+            line += f", braked {spans}" if spans else ", not braked before the bite"
+        print(f"    redirect    {line}")
+    storms = ", ".join(f"{trace.name(guid)} {clock(when)}" for when, guid in row["storms"])
+    print(f"    bladestorm  {storms or 'none'}")
+    planned = row["plans"][-1][1] if row["plans"] else None
+    verdict = "the planned player" if row["vampire"] == planned else "not the planned player"
+    print(f"    bitten      {trace.name(row['vampire'])} ({trace.role(row['vampire'])}) {clock(row['t'])}, {verdict}")
+
+
 def off_main_tank(at, roles: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> bool:
     main = next((other for other, spans in roles.items() if role_at(spans, when) == "main"), None)
     frame = at(when)
@@ -2089,6 +2151,8 @@ SECTIONS = (
     ("mirrorheal", "the mirror tank's healing per healer while it lived, its last 10 s, Beacon of Light,"
      " its healer's reach in the opening; bql.mirrorhealer", show_mirror_heal),
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
+    ("firstbite", "her first bite: the plan, the Misdirection's transfer and the hunter's brake after it, Bladestorm"
+     " before it, the player she bit", show_first_bite),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
     ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),

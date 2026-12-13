@@ -109,8 +109,11 @@ void UpdateBrake(BqlState& st, Player* bot, Creature* queen)
         {
             bool const held = st.holderBrake.count(guid);
             holderHold = PastShare(queen, holder, bot, held, BRAKE_CAP, BRAKE_RELEASE);
+            bool const transferred = FirstVampireTransferDone(st, bot);
             Player* planned = st.vampireSeen ? nullptr : PlannedFirstVampire(st, bot);
-            if (planned && planned != bot && IsFirstVampireMisdirect(st, bot))
+            if (planned && planned != bot && transferred)
+                vampireHold = true;
+            else if (planned && planned != bot && IsFirstVampireMisdirect(st, bot))
                 holderHold = holderHold || PastShare(queen, holder, planned, held, BRAKE_CAP, BRAKE_RELEASE);
             else
                 vampireHold = planned && planned != bot &&

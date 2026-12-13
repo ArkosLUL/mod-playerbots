@@ -40,6 +40,7 @@ constexpr float MIRROR_KEEP = 5.0f;
 constexpr float DETOUR_SWEEP = 16.0f;
 constexpr float DETOUR_MAX_EXTRA = 8.0f;
 constexpr float DETOUR_REACHED = 2.0f;
+constexpr float LINK_KEEP = 3.0f;
 
 bool IsShadowWalker(Player* member) { return IsCarrier(member) && !IsFrenzied(member); }
 
@@ -313,7 +314,8 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
 Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held)
 {
-    BqlState const* st = LiveState(botAI);
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
     if (!st)
         return goal;
@@ -326,6 +328,14 @@ Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const*
         spots.emplace_back(shadow, SHADOW_CLEAR);
         if (shadow.GetExactDist2d(from) >= SHADOW_TRIGGER && shadow.GetExactDist2d(goal) >= SHADOW_TRIGGER)
             crossings.emplace_back(shadow, SHADOW_TRIGGER);
+    }
+
+    Unit* victim = queen->GetVictim();
+    if (victim && victim != bot && victim->IsPlayer() && RoleOf(*st, bot) != TankRole::Mirror &&
+        victim->GetExactDist2d(from) >= LINK_KEEP && victim->GetExactDist2d(goal) >= LINK_KEEP)
+    {
+        spots.emplace_back(victim->GetPosition(), LINK_KEEP);
+        crossings.emplace_back(victim->GetPosition(), LINK_KEEP);
     }
 
     auto const clear = [&crossings](Position const& a, Position const& b)
