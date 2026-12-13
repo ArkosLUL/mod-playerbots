@@ -190,6 +190,12 @@ bool IccLichKingInfestShieldAction::Execute(Event /*event*/)
     return member && botAI->CastSpell(spellId, member);
 }
 
+bool IccLichKingInfestWardAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetLkInfestWard(botAI);
+    return spellId && botAI->CastSpell(spellId, bot);
+}
+
 bool IccLichKingTranquilizeAction::Execute(Event /*event*/)
 {
     Unit* add = GetLkTranquilizeTarget(botAI);
@@ -263,6 +269,12 @@ bool IccLichKingSplitHealAction::Execute(Event /*event*/)
 {
     Player* target = GetLkSplitHealTarget(botAI);
     return target && CastRaidThroughputHeal(botAI, target);
+}
+
+bool IccLichKingBeaconAction::Execute(Event /*event*/)
+{
+    Player* holder = GetLkBeaconTarget(botAI);
+    return holder && botAI->CastSpell("beacon of light", holder);
 }
 
 bool IccLichKingSoulstoneAction::Execute(Event /*event*/)

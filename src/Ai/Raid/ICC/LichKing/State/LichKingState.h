@@ -167,6 +167,8 @@ struct LkBotState
     Position coverSpot;
     uint32 coverBlockedMs = 0;
 
+    ObjectGuid fetchAdd;
+
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
     ObjectGuid plagueJump;

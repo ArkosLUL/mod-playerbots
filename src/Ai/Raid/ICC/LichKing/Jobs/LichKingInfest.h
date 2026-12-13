@@ -17,7 +17,9 @@ namespace IccLichKing
 void UpdateInfest(LkState& st, Creature* boss, uint32 now);
 void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now);
 
+bool IsLkInfested(Unit* unit);
 Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId);
+uint32 GetLkInfestWard(PlayerbotAI* botAI);
 RaidCover GetLkInfestCover(PlayerbotAI* botAI);
 bool IsLkCoverHeld(PlayerbotAI* botAI);
 }

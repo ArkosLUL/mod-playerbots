@@ -11,6 +11,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -45,11 +46,15 @@ constexpr float SPIRIT_BEHIND = 3.0f;
 constexpr float BOUNDARY_ENTER = 3.0f;
 constexpr float BOUNDARY_LEAVE = 3.5f;
 constexpr float BOUNDARY_RING = 4.0f;
+constexpr float BOUNDARY_OUT = 8.0f;
 constexpr int BOUNDARY_BEARINGS = 16;
 constexpr float CONE_ENTER_DEG = 60.0f;
 constexpr float CONE_LEAVE_DEG = 70.0f;
+constexpr float BOUNDARY_BACK_DEG = 90.0f;
+constexpr float BOUNDARY_SIDE_DEG = CONE_LEAVE_DEG + 5.0f;
 constexpr float CONE_SLACK = 2.0f;
 constexpr float RING_INSET = 2.0f;
+constexpr float REACH_INSET = 0.5f;
 constexpr float WINTER_RADIUS = 45.0f;
 constexpr uint32 WINTER_CAST_MS = 2500;
 constexpr float WINTER_TICK[] = {7900.0f, 10600.0f, 10600.0f, 15900.0f};
@@ -195,38 +200,49 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
 
     bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone) != Foul::None;
     float const ring = shambling ? BOUNDARY_RING : std::max(bot->GetMeleeRange(center) - RING_INSET, BOUNDARY_RING);
+    float const outer = std::max(bot->GetMeleeRange(center) - REACH_INSET, ring);
     FloorContext const ctx = FloorContextOf(bot);
     Position const at = center->GetPosition();
     float const facing = victim ? at.GetAbsoluteAngle(victim) : 0.0f;
     float const pi = static_cast<float>(M_PI);
+    std::pair<float, float> const passes[] = {{ring, BOUNDARY_BACK_DEG},         {outer, BOUNDARY_BACK_DEG},
+                                              {ring, BOUNDARY_SIDE_DEG},         {outer, BOUNDARY_SIDE_DEG},
+                                              {BOUNDARY_OUT, BOUNDARY_BACK_DEG}, {BOUNDARY_OUT, BOUNDARY_SIDE_DEG}};
     bool found = false;
     bool clean = false;
     float best = 0.0f;
-    for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
+    for (auto const& [radius, offDeg] : passes)
     {
-        float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
-        float const off = Position::NormalizeOrientation(angle - facing);
-        if (victim && (off < pi / 2.0f || off > 1.5f * pi))
-            continue;
-
-        Position const spot(at.GetPositionX() + ring * std::cos(angle), at.GetPositionY() + ring * std::sin(angle),
-                            FLOOR_Z);
-        if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-            (!st.traps.empty() && (NearestTrap(st, spot) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, spot))))
-            continue;
-
-        bool const spotClean = ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) == Foul::None;
-        if (!spotClean && !ownFoul)
-            continue;
-
-        float const distance = from.GetExactDist2d(spot);
-        if (!found || (spotClean && !clean) || (spotClean == clean && distance < best))
+        float const arc = offDeg * pi / 180.0f;
+        for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
         {
-            found = true;
-            clean = spotClean;
-            best = distance;
-            bs.boundarySpot = spot;
+            float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
+            float const off = Position::NormalizeOrientation(angle - facing);
+            if (victim && (off < arc || off > 2.0f * pi - arc))
+                continue;
+
+            Position const spot(at.GetPositionX() + radius * std::cos(angle),
+                                at.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
+            if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+                (!st.traps.empty() && (NearestTrap(st, spot) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, spot))))
+                continue;
+
+            bool const spotClean = ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) == Foul::None;
+            if (!spotClean && !ownFoul)
+                continue;
+
+            float const distance = from.GetExactDist2d(spot);
+            if (!found || (spotClean && !clean) || (spotClean == clean && distance < best))
+            {
+                found = true;
+                clean = spotClean;
+                best = distance;
+                bs.boundarySpot = spot;
+            }
         }
+
+        if (clean)
+            break;
     }
 
     bs.boundary = found;

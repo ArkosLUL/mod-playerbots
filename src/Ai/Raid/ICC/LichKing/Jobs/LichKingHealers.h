@@ -24,6 +24,8 @@ enum class LkHealerRole : uint8
 void AssignHealers(LkState& st, std::vector<Player*> const& members);
 
 Player* GetLkSplitHealTarget(PlayerbotAI* botAI);
+Player* GetLkBeaconTarget(PlayerbotAI* botAI);
+bool IsLkBeaconHeld(PlayerbotAI* botAI);
 Player* GetLkSoulstoneTarget(PlayerbotAI* botAI);
 bool IsLkSoulstoneHeld(PlayerbotAI* botAI);
 }

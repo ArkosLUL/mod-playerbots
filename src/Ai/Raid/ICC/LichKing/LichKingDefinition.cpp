@@ -70,6 +70,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingPlagueCureTrigger, IccLichKingPlagueCureAction>(ACTION_RAID + 11);
     e.Node<IccLichKingInfestCoverTrigger, IccLichKingInfestCoverAction>(ACTION_RAID + 10.5f);
     e.Node<IccLichKingPlagueWalkTrigger, IccLichKingPlagueWalkAction>(ACTION_RAID + 10, EncounterRow::Mover);
+    e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
@@ -81,6 +82,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover); });
+    e.Node<IccLichKingBeaconTrigger, IccLichKingBeaconAction>(ACTION_RAID + 1.75f);
     e.Node<IccLichKingSplitHealTrigger, IccLichKingSplitHealAction>(ACTION_RAID + 1.5f);
     e.Node<IccLichKingBrakeTrigger, IccLichKingBrakeStopAction>(ACTION_RAID + 1);
     e.BetweenPulls(&OnFrozenThrone,
@@ -109,6 +111,8 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
+    e.Block("icc lich king beacon hold", Role::Any, &IsLkBeaconHeld, 0,
+            {"beacon of light on tank", "beacon of light on main tank"});
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
                    { s.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack); });
     e.OwnMovement("icc lich king late movement", Role::Any, &IsLkLateMovementOwned);

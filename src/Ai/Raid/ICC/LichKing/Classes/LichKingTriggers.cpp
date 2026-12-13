@@ -67,6 +67,8 @@ bool IccLichKingInfestShieldTrigger::IsActive()
     return GetLkInfestShieldTarget(botAI, spellId) != nullptr;
 }
 
+bool IccLichKingInfestWardTrigger::IsActive() { return GetLkInfestWard(botAI) != 0; }
+
 bool IccLichKingTranquilizeTrigger::IsActive() { return GetLkTranquilizeTarget(botAI) != nullptr; }
 
 bool IccLichKingStunTrigger::IsActive()
@@ -99,5 +101,7 @@ bool IccLichKingStandTrigger::IsActive()
 }
 
 bool IccLichKingSplitHealTrigger::IsActive() { return GetLkSplitHealTarget(botAI) != nullptr; }
+
+bool IccLichKingBeaconTrigger::IsActive() { return GetLkBeaconTarget(botAI) != nullptr; }
 
 bool IccLichKingSoulstoneTrigger::IsActive() { return GetLkSoulstoneTarget(botAI) != nullptr; }
