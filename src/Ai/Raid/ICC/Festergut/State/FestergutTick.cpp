@@ -45,6 +45,7 @@ constexpr uint8 OPENING_WAIT_DEAD = 1;
 constexpr uint8 OPENING_WAIT_LOGIN = 2;
 constexpr uint8 OPENING_WAIT_BLESSING = 3;
 constexpr uint8 OPENING_WAIT_RITUAL = 4;
+constexpr uint8 OPENING_WAIT_UNRUN = 5;
 
 constexpr uint8 HEALER_SLOTS_10[] = {1, 2, 3, 8, 9, 10};
 constexpr uint8 HEALER_SLOTS_25[] = {4, 5, 6, 2, 7, 3, 1, 8, 9, 10};
@@ -370,7 +371,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
 
     FgState& state = fgStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
-    state.openingWait = state.openingWait.Get();
+    state.openingWait = state.openingRan ? state.openingWait.Get() : OPENING_WAIT_UNRUN;
     UpdatePetHold(state, bot, boss, now);
     UpdateBlight(state, boss);
     RefreshRoster(state, bot, boss, now);

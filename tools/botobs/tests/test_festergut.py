@@ -791,6 +791,9 @@ class Guide(unittest.TestCase):
         self.assertEqual(fg.guide_opening(load(records))[1],
                          "0/1 on their slot at the engage, first on Bulwark (tank), a tank on him from 0:00.000, "
                          "opening gate a blessing")
+        unchecked = guide_pull(spots={ARCANE: slot_spot(13)})
+        unchecked.insert(-1, note(0, MEND, fg.OPENWAIT, 5))
+        self.assertTrue(fg.guide_opening(load(unchecked))[1].endswith("opening gate never checked"))
         on_slot = guide_pull()
         on_slot.insert(-1, note(0, MEND, fg.OPENWAIT, 3))
         self.assertNotIn("gate", fg.guide_opening(load(on_slot))[1])

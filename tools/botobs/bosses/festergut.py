@@ -51,8 +51,8 @@ What the generic views miss here:
 - **`fg.holderheal` is `due` for a holy paladin or discipline priest bot** while the tank he is on is under
   50% within 8 s of a spore burst at 2 or 3 Inhaled Blight, once the pets go loose; it heals that tank first.
 - **`fg.openwait` is the opening gate at the engage**: `0` ready, `1` a dead member, `2` a fresh login,
-  `3` a paladin's blessing, `4` a ritual portal; the guide's opening line names it when a bot was off its
-  slot.
+  `3` a paladin's blessing, `4` a ritual portal, `5` never checked before the engage; the guide's opening
+  line names it when a bot was off its slot.
 - **`fg.carrier` is the group a Gas Spore carrier was sent to**, 1 the tanks and melee, 2 the ranged and
   healers (on 25-man the south half, slot 1 with it), 3 the north half on 25-man (slot 8 with it), dealt
   once a wave and again after a swap inside it.
@@ -293,7 +293,8 @@ GASHOLD = "fg.gashold"
 GOO_CLEARANCE_YD = 7.5
 GOO_HAZARD_MS = 8500
 OPENWAIT = "fg.openwait"
-OPENWAIT_NAMES = {"0": "ready", "1": "a dead member", "2": "a fresh login", "3": "a blessing", "4": "a ritual"}
+OPENWAIT_NAMES = {"0": "ready", "1": "a dead member", "2": "a fresh login", "3": "a blessing", "4": "a ritual",
+                  "5": "never checked"}
 STAND_MOVE = "icc festergut stand"
 UNWALKED = frozenset({"none", "tank", "drag"})
 FLIP_KEYS = frozenset({LEG, SPORESPOT, SPORESPOT2, CLOSESHIFT, FARSHIFT, FARSHIFT2})

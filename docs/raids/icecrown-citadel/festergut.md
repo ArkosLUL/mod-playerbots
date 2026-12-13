@@ -396,7 +396,7 @@ every flipped or shifted stack whole at its burst (`--flips`).
 | `fg.gasdue` | raid-wide | `1` from 5.5 to 11.5 s past a spore burst until Vile Gas is cast |
 | `fg.gashold` | per ranged and healer | While `fg.gasdue`: `hold` starting no stand walk, `crowded` walking anyway; `none` outside it |
 | `fg.holderheal` | per holy paladin and discipline priest | `due` while it heals the tank he is on first, else `none` |
-| `fg.openwait` | raid-wide | The opening gate's last reason, re-noted in the fight: `0` ready, `1` a dead member, `2` a fresh login, `3` a paladin's blessing, `4` a ritual portal |
+| `fg.openwait` | raid-wide | The opening gate's last reason, re-noted in the fight: `0` ready, `1` a dead member, `2` a fresh login, `3` a paladin's blessing, `4` a ritual portal, `5` never checked before the engage |
 | `fg.petsfree` | raid-wide | `1` once pets and bot healers may attack him |
 | `fg.petbuffs` | per pet owner | `held` as its pet's buff autocasts go off, `free` as they come back |
 | `fg.handwhy` | per non-holder paladin | What holds its Hand of Sacrifice: `idle` outside a stretch, `ready`, `dead`, `tank`, `los`, `health`, `spell`, `range`, `cooldown`, `mana` |

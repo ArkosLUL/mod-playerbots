@@ -278,7 +278,8 @@ shared through a dodge; no carrier deal flicker.
   `CastRaidThroughputHeal`, not while a Pungent cover is pending
   (`fg.holderheal`).
 - `fg.openwait` (`UpdateOpeningReady`): the opening gate, re-written every
-  fight tick so it reaches the trace.
+  fight tick so it reaches the trace; `5` (review) when it never ran before
+  the engage, which `0` would have passed off as ready.
 
 **10-man check (review):** `HEALER_SLOTS_10` starts on slots 1-3, 18 yd out
 inside his aggro range, so neither healer has an opening spot; both walk in
