@@ -879,6 +879,10 @@ which rewrote them after those docs were written.
 190. **Lich King externals from the first winter** (2026-12-13): decision
     174's hold on Pain Suppression and Guardian Spirit starts at the first
     winter; phase one stays free.
+191. **Marrowgar, Rotface and Saurfang done** (2026-12-13): good enough as on
+    `ab30657c7`; they get no more rounds and decision 131 no longer applies
+    to them. Their open questions close unbuilt. Windows keep their jobs as
+    regression checks.
 
 ## Facts
 

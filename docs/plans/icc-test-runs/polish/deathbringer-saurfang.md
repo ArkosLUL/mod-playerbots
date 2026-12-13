@@ -252,6 +252,8 @@ Shadowfury each wave iccn11 (5 of 6 waves); Tricks each wave icch22 (6 of
 
 **Questions** (plan changes; recommended answer first):
 
+Answered: plan decision 191 (Saurfang done, no more rounds; closed unbuilt).
+
 1. On heroic the front beast, held by the off-tank in front of him, dies
    last: 26 of 30 pulls fail beasts die at once (about 85% of beasts dead
    within 10 s). Recommend rogues (the stun rogue excepted) and feral

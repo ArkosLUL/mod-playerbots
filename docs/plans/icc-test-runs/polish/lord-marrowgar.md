@@ -186,6 +186,9 @@ not picked; waiver asked (question 1).
 
 **Open questions** (waiting on the user; not built):
 
+Answered: plan decision 191 (Marrowgar done, no more rounds; both closed
+unbuilt).
+
 1. Waive the stuck rule for lone Bone Slice as it resumes in decision 177's
    form? r12's fix held for its cause (36 → 9); 7 of the 9 left have another:
    an off-tank Coldflame holds behind the main tank on the post-storm pull.

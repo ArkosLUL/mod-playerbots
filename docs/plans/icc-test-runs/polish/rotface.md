@@ -191,6 +191,8 @@ from `e01f91cf8` to `347e9b710`; 25H met on `f6aff54e5` (A 9, B 9, C 9),
 
 **Open questions:**
 
+Answered: plan decision 191 (Rotface done, no more rounds; closed unbuilt).
+
 1. `merge` and `carrier freedom` are stuck (three changing rounds each, still
    failing a pull). Waive the stuck rule for them as decision 177 did for
    `first cure`? Recommended: yes; both hold at 95%+ and 4 of 6, and each has
