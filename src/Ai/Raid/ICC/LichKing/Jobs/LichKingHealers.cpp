@@ -15,11 +15,13 @@
 #include "AiObjectContext.h"
 #include "ICCSharedHelpers.h"
 #include "Item.h"
+#include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
 #include "SpellHistory.h"
 #include "Trigger.h"
 
@@ -31,6 +33,42 @@ constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 
 constexpr size_t STONED_HEALERS = 2;
 constexpr float SOULSTONE_RANGE = 30.0f;
 constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
+constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
+constexpr int32 BEACON_REFRESH_MS = 5000;
+
+bool IsBeaconPaladin(Player* bot)
+{
+    return bot->getClass() == CLASS_PALADIN && IsLkDutyBot(bot) && IsLkHealer(bot);
+}
+
+bool InHealReach(Player* bot, Player* member)
+{
+    return member == bot ||
+           (bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member));
+}
+
+Player* BeaconFeed(LkState const& st, Player* bot)
+{
+    Player* holder = PlayerOf(bot, st.holder);
+    if (!holder || !holder->HasAura(SPELL_BEACON_OF_LIGHT, bot->GetGUID()))
+        return nullptr;
+
+    Player* lowest = nullptr;
+    for (Player* member : LkMembersOnMap(bot))
+    {
+        if (member == holder || !member->IsAlive() || member->GetVehicle() || InFrostmourne(member) ||
+            (lowest && member->GetHealthPct() >= lowest->GetHealthPct()))
+            continue;
+
+        bool const wanted = member->GetGUID() == st.freeTank
+                                ? member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth
+                                : IsLkInfested(member);
+        if (wanted && InHealReach(bot, member))
+            lowest = member;
+    }
+
+    return lowest;
+}
 
 int8 TankHealRank(Player* member)
 {
@@ -147,6 +185,11 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         if (groupHeal && groupHeal->IsActive())
             return nullptr;
     }
+    else if (bot->getClass() == CLASS_PALADIN)
+    {
+        if (Player* feed = BeaconFeed(*st, bot))
+            return feed;
+    }
 
     float const below = tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth;
     Player* lowest = nullptr;
@@ -157,13 +200,37 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
             (lowest && health >= lowest->GetHealthPct()))
             continue;
 
-        if (bot->GetExactDist2d(member) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(member))
-            continue;
-
-        lowest = member;
+        if (InHealReach(bot, member))
+            lowest = member;
     }
 
     return lowest;
+}
+
+Player* GetLkBeaconTarget(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsBeaconPaladin(bot) || UnableToAct(bot) || bot->GetVehicle() || InFrostmourne(bot) ||
+        st->phase == IccLichKingPhaseId::Frostmourne || st->phase == IccLichKingPhaseId::Outro)
+        return nullptr;
+
+    Player* holder = PlayerOf(bot, st->holder);
+    if (!holder || !holder->IsAlive() || holder->GetVehicle() || InFrostmourne(holder))
+        return nullptr;
+
+    Aura const* held = holder->GetAura(SPELL_BEACON_OF_LIGHT, bot->GetGUID());
+    if ((held && held->GetDuration() >= BEACON_REFRESH_MS) || !InHealReach(bot, holder) ||
+        !botAI->CanCastSpell("beacon of light", holder))
+        return nullptr;
+
+    return holder;
+}
+
+bool IsLkBeaconHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return IsBeaconPaladin(bot) && LiveStateOf(botAI);
 }
 
 Player* GetLkSoulstoneTarget(PlayerbotAI* botAI)

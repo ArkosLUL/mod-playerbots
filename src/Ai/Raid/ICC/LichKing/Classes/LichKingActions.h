@@ -129,6 +129,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingInfestWardAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king infest ward";
+
+    IccLichKingInfestWardAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingTranquilizeAction : public Action
 {
 public:
@@ -197,6 +206,15 @@ public:
     static constexpr char const* Name = "icc lich king split heal";
 
     IccLichKingSplitHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingBeaconAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king beacon";
+
+    IccLichKingBeaconAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

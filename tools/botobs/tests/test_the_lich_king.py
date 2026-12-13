@@ -479,8 +479,23 @@ class Tanks(unittest.TestCase):
             "    0:50.000  Bulwark     0:03.000  offered shield wall; cast Shield Wall +0.5s\n"
             "  calls to a human tank  Shield Wall 0:50.000\n"
             "  no Soul Reaper cast; externals cast by phase: none\n"
+            "  externals by their target's lk.tank role: none\n"
+            "  Beacon of Light time by its target's lk.tank role: none\n"
             "  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died\n"
             "    3:20.000  Bastion  none\n"))
+
+    def test_externals_count_by_their_targets_role(self):
+        records = pull() + [cast(20000, MEND, 6940, BULWARK), cast(130000, LICH_KING, 73799, BULWARK),
+                            cast(132000, MEND, 33206, BULWARK), cast(140000, MEND, 47788, BASTION),
+                            cast(141000, MEND, 47788, SHIV)]
+        self.assertIn("  externals by their target's lk.tank role: holder otherwise 1, holder under Soul Reaper 1,"
+                      " free 1, non-tank 1\n", printed(lk.show_tanks, load(records)))
+
+    def test_beacon_time_splits_by_its_targets_role(self):
+        records = pull() + [aura(190000, BULWARK, 53563) | {"s": MEND}, aura(210000, BULWARK, 53563, 1) | {"s": MEND},
+                            aura(30000, SHIV, 53563) | {"s": MEND}, aura(35000, SHIV, 53563, 1) | {"s": MEND}]
+        self.assertIn("  Beacon of Light time by its target's lk.tank role: holder 0:10.000, free 0:10.000,"
+                      " non-tank 0:05.000\n", printed(lk.show_tanks, load(records)))
 
     def test_externals_before_the_first_soul_reaper_count_by_phase(self):
         records = pull() + [cast(20000, MEND, 47788, BULWARK), cast(61000, MEND, 47788, SHIV),
@@ -706,7 +721,17 @@ class Shockwave(unittest.TestCase):
             " 8 yd, 1 past)\n"
             "  the free tank's casts by the cone's turn off the line out from C in degrees: up to 45 1, 45-90 0,"
             " past 90 1\n"
-            "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"))
+            "  free tank casts over 8 yd off it: 0, 0 hit past it, 0 died\n"
+            "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"
+            "  lk.stand addtank fetch walks: 0\n"))
+
+    def test_a_far_free_tank_cast_and_a_fetch_count(self):
+        records = shockwave_pull() + [placed(29500, ((BASTION, 512.0, 0),)),
+                                      note(32000, BASTION, "lk.stand", "addtank fetch"),
+                                      note(34000, BASTION, "lk.stand", "addtank")]
+        out = printed(lk.show_shockwave, load(records))
+        self.assertIn("  free tank casts over 8 yd off it: 2, 3 hit past it, 1 died\n", out)
+        self.assertIn("  lk.stand addtank fetch walks: 1\n", out)
 
     def test_casts_split_by_the_victims_duty_at_the_landing(self):
         out = printed(lk.show_shockwave, load(shockwave_pull() + [note(51000, BASTION, "lk.tank", "1")]))
@@ -817,17 +842,24 @@ class Infest(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_infest, load(infest_pull())), (
             "INFEST\n"
-            "  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
-            " cleared past 90% (median and longest hold), died with it on, healer mana at the cast\n"
-            "    0:07.000  4 hit, 2 shielded, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the end;"
-            " healer mana 80-80%\n"
-            "    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded; healer mana 60-60%\n"
+            "  each Infest that killed or was held at the end: when it landed, members hit, shielded and warded at"
+            " the hit, cleared past 90% (median and longest hold), died with it on, healer mana at the cast\n"
+            "    0:07.000  4 hit, 2 shielded, 0 warded, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the"
+            " end; healer mana 80-80%\n"
+            "    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded, 0 warded; healer mana 60-60%\n"
             "  lk.infest, the shield window before each phase one Infest: 2 window(s), 4 Power Word: Shield cast(s)"
             " on members inside\n"))
 
     def test_a_shield_gone_without_an_absorb_on_the_hit_does_not_count(self):
         records = [rec for rec in infest_pull() if not (rec.get("t") == 7055 and rec.get("e") == "abs")]
         self.assertIn("    0:07.000  4 hit, 1 shielded,", printed(lk.show_infest, load(records)))
+
+    def test_a_ward_up_at_the_hit_counts(self):
+        records = infest_pull() + [aura(6000, BULWARK, 48707), aura(6500, ARCANE, 47891),
+                                   aura(6900, ARCANE, 47891, removed=1), aura(28000, BULWARK, 47891)]
+        out = printed(lk.show_infest, load(records))
+        self.assertIn("    0:07.000  4 hit, 2 shielded, 1 warded,", out)
+        self.assertIn("    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded, 1 warded;", out)
 
     def test_a_pull_without_the_window_says_so(self):
         records = [rec for rec in infest_pull() if rec.get("k") != "lk.infest"]

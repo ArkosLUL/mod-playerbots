@@ -101,6 +101,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingInfestWardTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king infest ward";
+
+    IccLichKingInfestWardTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingTranquilizeTrigger : public Trigger
 {
 public:
@@ -169,6 +178,15 @@ public:
     static constexpr char const* Name = "icc lich king split heal";
 
     IccLichKingSplitHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingBeaconTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king beacon";
+
+    IccLichKingBeaconTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

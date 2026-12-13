@@ -40,6 +40,7 @@ constexpr int32 SAME_HIT_MS = 1000;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr uint32 SPELL_ANTI_MAGIC_ZONE_AURA = 50461;
 constexpr uint32 SPELL_SHADOW_RESISTANCE_AURA = 19876;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
 constexpr uint32 COVER_MIN_INSIDE = 3;
 constexpr RaidCover COVERS[] = {RaidCover::AuraMastery, RaidCover::DivineSacrifice, RaidCover::AntiMagicZone,
                                 RaidCover::DivineHymn, RaidCover::Tranquility};
@@ -220,6 +221,43 @@ RaidCover GetLkInfestCover(PlayerbotAI* botAI)
         return RaidCover::None;
 
     return cover;
+}
+
+bool IsLkInfested(Unit* unit)
+{
+    return std::any_of(std::begin(INFEST_SPELLS), std::end(INFEST_SPELLS),
+                       [unit](uint32 spellId) { return unit->HasAura(spellId); });
+}
+
+uint32 GetLkInfestWard(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsLkDutyBot(bot) || UnableToAct(bot) || bot->GetVehicle() || InFrostmourne(bot))
+        return 0;
+
+    bool const one = st->phase == IccLichKingPhaseId::One;
+    if (!one && st->phase != IccLichKingPhaseId::Two)
+        return 0;
+
+    uint32 spellId = 0;
+    bool window = false;
+    if (bot->getClass() == CLASS_DEATH_KNIGHT)
+    {
+        spellId = SPELL_ANTI_MAGIC_SHELL;
+        window = st->infestCasting && (one || !IsLkTankPlayer(bot));
+    }
+    else if (bot->getClass() == CLASS_WARLOCK)
+    {
+        spellId = SpellIdOf(botAI, "shadow ward");
+        window = one ? st->infest.Get() != 0 : st->infestCasting;
+    }
+
+    if (!window || !spellId || bot->HasAura(spellId) || !KnownReady(bot, spellId) ||
+        !botAI->CanCastSpell(spellId, bot))
+        return 0;
+
+    return spellId;
 }
 
 bool IsLkCoverHeld(PlayerbotAI* botAI)

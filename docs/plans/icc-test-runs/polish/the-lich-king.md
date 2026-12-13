@@ -5,7 +5,8 @@ Trace slug `the-lich-king`, raids `iccn` (25n) and `icch` (25h), DC scenario
 Throne landing point (529.3, -2124.49, 840.86), a gameobject floor navprobe
 can't see; DC picks Tirion's gossip, his intro (about 60 s) replays every pull
 and ends with the Lich King attacking; Tirion respawns 20 s after a wipe; the
-ICC zone buff is off. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers.
+ICC zone buff is off at 25n, 30% at 25h (decision 205). Comps: 25 2 tanks, 5
+healers; 10 2 tanks, 2 healers.
 Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the video guide's tactics), tests in
@@ -20,10 +21,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Stuck rule** waived for `add tank` and `enrage` (plan decision 192, in
 decision 177's form): rounds go on while each round's fix holds for its own
-cause, and stop once one fails. `add tank` picked in r13-r15 and r17,
+cause, and stop once one fails. `add tank` picked in r13-r15, r17 and r19,
 `enrage` in r18.
 
-**Fight model** (builds `71cd04ca2` to `eb505e4c1`):
+**Fight model** (builds `71cd04ca2` to `72e8bfe59`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (160°, 24)
   8.4 yd from him. Ghouls spawn beside him (155-205°, 20-24 yd) at 10 s then
@@ -32,140 +33,124 @@ cause, and stop once one fails. `add tank` picked in r13-r15 and r17,
   60.4-61.1 s: up to about 34 yd from AT at 25n, 44-57 yd at 25h once traps
   move him. Each is in zone combat from its spawn, passive 5 s, then attacks
   its top threat, else a random non-tank. A ghoul wave emerges about 5 s
-  before each Shambling. The fourth spawns at 3:16-3:21.
-- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. At 25h
-  the raid never leaves phase one (median wipe 2:45, him at a median 88%);
-  the first Shambling often still lives at the second spawn, and the raid
-  falls apart from about 1:20 (second Shambling, the 1:15 and 1:38 Infests,
-  tank deaths). The first tank dies at a median 1:33; 113 of 139 Shockwave
-  hits past the victim came after it (`eb505e4c1`).
-- A Shambling's swing on a non-tank is 30-78k and kills in under half a
-  second. Its Shockwave (every 20-25 s, 1.25 s cast) goes at its victim from
-  wherever it stands and hits a 104° cone (90° at 10n) out to about 20 yd
-  plus anyone within 2 yd of its centre; against its snapshot facing hits
-  land within 52° (r17). A victim change mid-cast turns the cone. The free
-  tank never walks to its Shambling: one stunned on its walk in Shockwaves
-  the tank from 8.8-18.4 yd across whoever stands between (r18). A stun
-  cancels its 1 s Enrage cast; a completed cast first shows gone in the
-  snapshots at 1,014 ms or later, and one stunned in its last 300 ms can
-  too. Holy Wrath travels 20 yd/s. At AT a Shambling is in reach of the
-  holder's area damage and of an area taunt aimed at it, which also takes
-  him; r11 holds both. The free tank's death turns its Shambling onto the
-  holder within 0.1 s.
+  before each Shambling.
+- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. 25h
+  never leaves phase one, with the buff too (median wipe 4:18, him at a
+  median 80%, `72e8bfe59`); the first tank dies at a median 2:59, the holder
+  first in about 20 of 30 pulls, and most Shockwave and Shambling deaths
+  follow.
+- A Shambling's swing on a non-tank is 30-78k. Its Shockwave (every 20-25 s,
+  1.25 s cast) goes at its victim from wherever it stands and hits a 104°
+  cone (90° at 10n) out to about 20 yd plus anyone within 2 yd of its
+  centre; hits land within 52° of its snapshot facing. A victim change
+  mid-cast turns the cone. One stunned or slowed on its walk in fires at the
+  free tank from 8-30 yd across whoever stands between (r19 fetch). A Shadow
+  Trap by L1 left melee no clear 4 yd boundary spot, so they stood in the
+  cone (r19). A stun cancels its 1 s Enrage cast; a completed cast first
+  shows gone in the snapshots at 1,014 ms or later. Holy Wrath travels 20
+  yd/s. The free tank's death turns its Shambling onto the holder within
+  0.1 s.
 - Tranquilizing Shot (19801): 35 yd, 8 s cooldown, flies at 40 yd/s; the
-  core refuses it (TOO_CLOSE) within the target's melee range, seen at 4 yd.
-  At 25h the ranged lattice leaves hunters 33-57 yd from a Shambling 26-36
-  yd out from C (r17, r18).
+  core refuses it (TOO_CLOSE) within the target's melee range.
 - Shadow Traps (25h) land within 2-6 yd of AT or the free tank's reach spot
-  in about one pull in four. Anyone within 10.5 yd dodges, forced and
-  interrupting (walks keep out since r15).
+  in about one pull in four, and at L1. Anyone within 10.5 yd dodges.
 - Infest lands at about 0:07, 0:30, 0:52, 1:15 and 1:38 in phase one, 14.0k
   a member at 25h (a non-tank has 26-34k); its ticks kill cloth in about 5 s
-  unless group heals clear it (25n: 1.3% of those hit died with four
-  healers alive, 25.5% under r10's split heals).
+  unless healed past 90%. No member carried Anti-Magic Shell or Shadow Ward
+  at any hit on `72e8bfe59` (r19).
+- Tanks: Beacon of Light follows the class node's lowest tank, the free tank
+  for long stretches (25h: 2,419 s against the holder's 4,437); externals
+  went mostly to non-tanks (25h: 106, the holder 12); the holder's buttons
+  came only under 40% (r19).
 - `lk.line` leaks: pets, Death and Decay, Starfall and procs; about 0.035% a
   second over long holds, 0.15-0.2% while pushed (`f12edcb70`).
 - At 25n each winter a Raging Spirit (2.66M) spawns every 20 s; DPS wait until
-  it has stood 3 s at a tank (r6); a killed one lives a median 36-40 s. Soul
-  Shriek turns on the raid wherever a spirit tank walks through its spirit.
-  Phase two opens with the raid walking in from the Quake hold (38 yd) past
-  the free tank, whose leftover spirit follows it in to (4°, 20) and Shrieks
-  at it, across the walkers (r16). After a phase two role flip the new
-  holder's spirits leave it after a median 1.0 s, 90th percentile 12.0 s.
+  it has stood 3 s at a tank (r6). Soul Shriek turns on the raid wherever a
+  spirit tank walks through its spirit, and on phase two's walk in from the
+  Quake hold, where the free tank's leftover spirit follows it (r16).
 - Defile: 38 s after each Quake, then every 32.5 s; a Val'kyr wave (20 s
   after the first Quake, then every 45 s) within 5 s of it moves one of them
-  5 s past the other. The first Defile lands while the first wave still
-  carries. Heroic Harvest Souls cancels it; the return recasts it at once.
+  5 s past the other. Heroic Harvest Souls cancels it; the return recasts it.
 - Externals: the first Soul Reaper comes about 100 s after the first winter
-  starts; Guardian Spirit and Pain Suppression have 3 min cooldowns, and
-  phase one spends 3 and 2 (25n, `ab30657c7`).
+  starts; Guardian Spirit and Pain Suppression have 3 min cooldowns.
 - The second winter: the ring is down until its cast, so the winter stands
   hold at 42 yd, inside Remorseless Winter's 45 yd (108 deaths at 25n on
-  `f1cd37a61`). Nitro Boosts can't fix it. Reached in 0 of 60 pulls on
-  `eb505e4c1`.
-- Tank forms: his hits on a warrior holder without Defensive Stance run
-  53-72k against 58.7k health, 41-45k with it.
+  `f1cd37a61`). Reached in 1 of 60 pulls on `72e8bfe59`.
 
-**Compositions on `eb505e4c1`** (10 pulls each, all wipes, 0 clean; best and
+**Compositions on `72e8bfe59`** (10 pulls each, all wipes, 0 clean; best and
 median of each pull's lowest point):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase two 10, best 59%, median 66% | phase one only, 84%, 88% |
-| B | phase two 10, best 59%, median 68% | phase one only, 86%, 89% |
-| C | phase two 10, best 59%, median 68% | phase one only, 86%, 89% |
+| A | phase two 10, best 64%, median 68% | phase one only, 71%, 80% |
+| B | phase two 10, best 55%, median 69% | phase one only, 73%, 80% |
+| C | phase two 10 (second winter 1), best 39%, median 64% | phase one only, 71%, 80% |
 
-25n deaths: his melee 234, Infest 224, Soul Shriek 210, Raging Spirit melee
-139, Shockwave 49, Shambling melee 30, Ice Burst 17, Soul Reaper 17; median
-wipe 5:58. 25h: Shambling melee 282, his melee 255, Shockwave 169, ghoul
-melee 136, Infest 121; median 2:45.
+25n deaths: Infest 251, his melee 227, Soul Shriek 204, Raging Spirit melee
+122, Shockwave 44, Shambling melee 24, Ice Burst 18, Remorseless Winter 15;
+median wipe 5:39. 25h: Shambling melee 318, Shockwave 252, his melee 215,
+ghoul melee 112, Infest 57; median 4:18.
 
-**Open failures**, ranked by pulls missed on `eb505e4c1`:
+**Open failures**, ranked by pulls missed on `72e8bfe59`:
 
-1. `add tank` 25 of 30 at 25h (A 10, B 7, C 8): mostly the cascade after
-   the first tank death; before it, the free tank far from its stunned
-   Shambling (icch14, icch7; question 2). 6 at 25n: iccn17 alike, the rest
-   in the winter and phase two.
-2. `ghouls` 19 of 30 at 25h (A 6, B 7, C 6); not root-caused.
-3. `enrage` 16 of 30 at 25h (A 4, B 5, C 7), 1 at 25n: 13 of 29 open with
-   every living hunter past 35 yd (r18 fix), most others with hunters dead.
-4. `valkyr split` 11 of 25, `valkyr drops` 9 of 30, `valkyr drag` 9 of 27;
-   not root-caused.
-5. `healer split` 9 at 25h (A 4, B 2, C 3), 4 at 25n.
-6. `winter adds` 6 of 30; `holder adds` 4 and 1.
-7. `defile spread` 4 of 21; `edge casters` 4 of 14; `reaper cover` 2 of 17;
-   `reaper swap` 2 of 16.
-8. No guide line: 25n his melee 234, Infest 224, Soul Shriek 210 (r16's
-   causes), Raging Spirit melee 139.
+1. `add tank` 28 of 30 at 25h (A 10, B 9, C 9): far free tank casts (15,
+   28 dead), melee in a cone beside a trap (46 hits), loose Shamblings after
+   the first tank death (64 dead); r19. 6 at 25n (A 1, B 4, C 1).
+2. `enrage` 18 at 25h (A 7, B 5, C 6), 1 at 25n: 18 of 28 open ones with
+   every hunter dead, 8 with a living one within 35 yd, not root-caused.
+3. `valkyr drops` 11, `valkyr drag` 11, `valkyr split` 10 (25n); not
+   root-caused.
+4. `holder adds` 8 at 25h (B 4, C 4), 6 at 25n (B 4, C 2).
+5. `ghouls` 6 and `healer split` 6 at 25h, `healer split` 2 at 25n.
+6. 25n `edge casters` 5, `winter adds` 3, `reaper cover` 3; `push`, `reaper
+   swap`, `edge walk`, `defile spread` 1 each.
+7. No guide line: 25n Infest 251, his melee 227, Soul Shriek 204 (r16's
+   causes), Raging Spirit melee 122; 25h tank deaths (r19).
 
 **Fixes in place:**
 
 - r1: no non-tank on-attacker DoTs, no healer target pickers, no Army of the
   Dead in phase one and the winters; the free tank taunts Shamblings first.
-  Works.
-- r2: the free tank's emerge taunt in the last 1.5 s; ghouls spared its taunt
-  55.5-63 s after the last Shambling. Works at 25n and for 25h's first.
+- r2: the emerge taunt in the last 1.5 s; ghouls spared the taunt 55.5-63 s
+  after the last Shambling.
 - r3 (decision 11): DPS kill each held Shambling; a per-Shambling brake; every
-  non-holder off him at 72% while one lives. Works at 25n.
-- r4: a Shambling killable once held; melee out of its 2 yd boundary. Works.
-- r5: winter healers first in the tank cluster; DPS brake on held spirits.
-- r6: DPS take a spirit only once settled 3 s. Works.
+  non-holder off him at 72% while one lives. r4: killable once held; melee
+  out of its 2 yd boundary.
+- r5, r6: winter healers first in the tank cluster; DPS brake on held spirits
+  and take one only once settled 3 s. Works.
 - r7 (decision 33): phase two's leftover spirit 16 yd north of the free
-  tank's spot; melee behind their spirit. Works in A and C, partial in B.
-- r8: Misdirection and Tricks only on the holder. Works.
-- r9 (decision 47): phase one shields before each Infest. Works.
+  tank's spot. Partial in B.
+- r8: Misdirection and Tricks only on the holder. r9 (decision 47): phase one
+  shields before each Infest. Work.
 - guide (decision 62): Enrage stuns and Tranquilize, reaper swap and
   external, a raid cooldown per Infest, a non-paladin holder, the Val'kyr
-  split and 41% push, phase three 32 yd out, lust again in phase three. On
-  `eb505e4c1`: infest cover, tanks and lust everywhere, reaper swap 14/16,
-  valkyr split 14/25, valkyr drops 21/30.
-- r10 (decisions 86-97, 114, 123): soulstones, nitro and valkyr drag
-  (`f094c7a60`) work; edge casters 10/14 on `eb505e4c1`.
+  split and 41% push, phase three 32 yd out, lust again in phase three.
+- r10 (decisions 86-97, 114, 123): soulstones, nitro, valkyr drag, edge
+  casters.
 - r11: AoE taunts never with him in reach; the holder's area damage held near
   a Shambling it may pull; braked pets moved off; raid healers yield to group
-  heals. Holder adds and 25n add tank work.
+  heals. Works.
 - r12: Defile pre-spread (decision 146); only instant stuns on an Enrage cast.
-- r13: the free tank's reach, tank forms from the intro, the line wait. Works
-  at 25n (add tank 24/30, the misses in the winter).
-- r14: a trap-fouled free tank stand re-latches within 27 yd of its reach
-  Shambling; reader `enrage` and `holder adds` rules. Partial.
+- r13: the free tank's reach, tank forms from the intro, the line wait. r14:
+  a trap-fouled free tank re-latches within 27 yd of its reach Shambling.
 - r15 (decisions 159, 173, 174): trap walks, Defile spread and 174 work;
-  159 partial.
-- r16 (decision 190): holds. Reaper cover 15/17 on `eb505e4c1`.
-- r17 (decision 192), verdict on `eb505e4c1`: holds. 25h hits past the free
-  tank's victim 28 (101), in its cone within 8 yd 4 (45); its casts turned
-  past 45° 12 of 103 (23 of 108); Shockwave deaths 169 (228).
-- r18 (decision 200): a cover hunter within 30 yd of each phase one
-  Shambling, on its C side out of every cone; Tranquilize skips a hunter too
-  close to shoot and keeps a call 1.5 s past the shot. Verdict pending.
+  159 partial. r16 (decision 190): holds.
+- r17 (decision 192): melee out of held Shamblings' cones, the free tank's
+  dodge outward. Holds.
+- r18 (decision 200): the cover hunter; Tranquilize skips a hunter too close
+  and keeps a call 1.5 s past the shot. Holds on `72e8bfe59`.
+- r19 (decision 218 and the agreed polish): the free tank fetches a
+  Shambling over 8 yd off; the boundary step tries wider rings beside a
+  trap; the holder's buttons from 70%, an external on it under 60%; Beacon
+  on the holder, paladin tank healers on the free tank and Infested members;
+  Anti-Magic Shell and Shadow Ward on Infest. Verdict pending.
 
 **Ideas tried and rejected:**
 
 - Taunting 2.5 s before the emerge (r2, reasoned): the 3 s aura fades first,
   and a taunt only matches top threat, so healing threat retakes it.
-- A threat brake alone against spirit flips (r5): the taunt matches only the
-  threat DPS built before it, and spells in flight, procs and DoTs carry a
-  braked DPS past 130% by the aura's end.
+- A threat brake alone against spirit flips (r5): spells in flight, procs and
+  DoTs carry a braked DPS past 130% by the taunt aura's end.
 - Dragging him out at 70% (r10's check): about 1.6 s more walk-back damage
   for about 2.6 s of melee chase, and him out of the lattice's 30 yd reach.
 - Holding `lk.line` before every due Shambling (r11, reasoned): it would stop
@@ -173,126 +158,126 @@ melee 136, Infest 121; median 2:45.
   a push its measured rate can't finish.
 
 **User answers in force:** the ICC decisions in
-`docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off, loop order,
-two tanks only (7), druids Innervate healers (8), DPS kill each Shambling once
-the add tank holds it, him above 70% while one lives (11), phase two's
-leftover spirits held 12+ yd north of the spare tank's spot (33), Infest
-shields in phase one (47), five healers at 25 (61), the video guides folded
-in (62), every difficulty and size unless heroic only (30); r10's set: 86,
+`docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
+heroic (205), loop order, two tanks only (7), druids Innervate healers (8),
+DPS kill each Shambling once the add tank holds it, him above 70% while one
+lives (11), phase two's leftover spirits 12+ yd north of the spare tank's
+spot (33), Infest shields in phase one (47), five healers at 25 (61), the
+video guides (62), every difficulty and size unless heroic only (30); 86,
 87, 88, 91, 92, 95, 96, 97, 114, 123; the Defile pre-spread (146); the new
 holder's spirits at the leftover spot (159); chasers in reach prespread
 (173); Pain Suppression and Guardian Spirit held for Soul Reaper from the
 first winter (174, 190); kept as they are: 90 (no Anesthetic Poison), 93 (no
-Infernal), 94 (Vile Spirits extras wait), 119 (loose centre stack, 13 spots
-6 yd apart); the stuck rule waived for `add tank` and `enrage`, melee out of
-a held Shambling's cone and the free tank's dodge outward (192); the hunter
-nearest a phase one Shambling within 30 yd of it on its C side (200). Every
-mechanic is polished until bots do it in every pull, not some.
+Infernal), 94 (Vile Spirits extras wait), 119 (loose centre stack), heroic
+phase one (206); the stuck rule waived for `add tank` and `enrage`, melee
+out of a held Shambling's cone and the free tank's dodge outward (192); the
+cover hunter (200); the free tank fetches a Shambling over 8 yd off (218);
+r19's polish: the holder's defensives from about 70%, externals on it under
+about 60%, Beacon kept on the holder with paladin heals on the free tank and
+Infested members, Anti-Magic Shell and Shadow Ward on Infest. Every mechanic
+is polished until bots do it in every pull, not some.
 
 **Open questions** (recommendation after each):
 
-Answered: question 2 plan decision 218 (yes).
-
 1. The second winter (108 Remorseless Winter deaths at 25n on
-   `f1cd37a61`): reached in 0 of 60 pulls on `eb505e4c1`. Recommended:
+   `f1cd37a61`): reached in 1 of 60 pulls on `72e8bfe59`. Recommended:
    defer until phase two holds again.
-2. (r18) Should the free tank walk to its Shambling when it stands more than
-   8 yd off? Why it matters: a Shambling stunned or slowed on its walk in
-   Shockwaves the tank from where it stands, across whoever is between. On
-   `eb505e4c1` that was most Shockwave deaths before any tank died: icch14
-   (17.5 yd, 8 died), icch7 (8.8 yd, 10 died), iccn17 (18.4 yd, 6 died).
-   Recommended: yes, the free tank walks to within 5 yd of it, keeping
-   outward of it from C as r17's dodge does, then back to AT with it.
 
-**Watch next** (the window after r18):
+**Watch next** (the window after r19):
 
-- 25h `--adds`: `lk.stand cover` on a hunter in every pull with a phase one
-  Shambling, median about 24 yd, 90% or more within 30 yd; open Enrages
-  with every living hunter past 35 yd 0 (13 of 29 on `eb505e4c1`).
-- Second Tranquilizing Shots on one Enrage near 0 (15 of 68 at 25h, 29 of
-  51 at 25n); no call on a hunter within its Shambling's melee range.
-- 25h `enrage` below 16/30, with Shockwave (169) and Shambling melee (282)
-  deaths, the Shamblings killed and his lowest point (median 88%) no worse:
-  a cover hunter must not stand in a cone nor cost the adds their DPS.
-- 25n `enrage` (1/30), `add tank` (6/30) and the rest no worse.
+- 25h `--shockwave`: free tank casts more than 8 yd off near 0 (15, 28
+  dead), `addtank fetch` walks where one stalls; Shockwave deaths below 252;
+  melee hits within 8 yd of a Shambling beside a trap near 0.
+- 25h `--tanks`: Beacon time on the holder well above the free tank (4,437 s
+  and 2,419 s); externals on the holder well above 12; holder buttons from
+  70%; the first tank death later than 2:59, holder deaths below 75.
+- `--infest`: members warded at the hits (0 of 16,306); 25n Infest deaths
+  below 251.
+- No worse: 25h `enrage` 18, Shambling melee 318, his median lowest 80%;
+  `healer split` 2 and 6, `add tank` 6 at 25n.
 
-## Round 18 (build `eb505e4c1`)
+## Round 19 (build `72e8bfe59`)
 
-**Read:** `w153-the-lich-king-25n-job5.md` and `w153-the-lich-king-25h-job6.md`
-(30 pulls each, all wipes), `--guide`, `--shockwave` and `--adds` on all 60
-traces; scratch reads: Shockwave hits past the victim by duty and comp, the
-first tank death against them, the free tank's distance to its Shambling at
-each cast; every open Enrage with each hunter's distance and life, every
-Tranquilizing Shot with its `lk.enrage` call, the caller's distance and a
-second shot on the same Enrage.
+**Read:** `w154-the-lich-king-25n-job5.md` and `w154-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes; 25h ran with decision 205's buff for the first
+time, so it is not like-for-like with `eb505e4c1`), `--guide`,
+`--shockwave`, `--adds` and `--tanks` on all 60 traces; scratch reads:
+Shockwave deaths by victim duty before and after the first tank death, the
+free tank's distance at each cast, melee hits within 8 yd of a Shambling
+against `lk.boundary` and trap distances with a spot simulation, tank deaths
+by role, externals by target, Beacon of Light time by role, wards at
+Infest hits.
 
-**Deaths by mechanic:** see State. Per pull, 25n: his melee 7.8, Infest
-7.5, Soul Shriek 7.0; 25h: Shambling melee 9.4, his melee 8.5, Shockwave
-5.6.
+**Deaths by mechanic:** see State. Per pull, 25n: Infest 8.4, his melee 7.6,
+Soul Shriek 6.8; 25h: Shambling melee 10.6, Shockwave 8.4, his melee 7.2.
 
 **Stop rules:** not polished (no kill). Stuck waived for `add tank` and
-`enrage` (192); r17 holds for its cause, so rounds go on. `enrage` picked:
-decision 200 asks for it, and `add tank`'s open cause is a plan change
-(question 2).
+`enrage` (192); r18 holds for its cause, so rounds go on. `add tank`
+picked: decision 218 asks for it and its other causes are bugs.
 
-**Verdict on r17** (decision 192; before, `ab30657c7`): holds.
+**Verdict on r18** (decision 200; before, `eb505e4c1`): holds.
 
-- 25h hits past the free tank's victim: A 12 (cone within 8 yd 1), B 14 (1),
-  C 2 (2); all 28 (101), in that cone 4 (45), inside the 2 yd 2. Its casts
-  turned past 45°: A 5 of 38, B 4 of 31, C 3 of 34 (23 of 108). Cone steps
-  A 372, B 291, C 301. Holder hits 10 (20), stand-in 2 (10), non-tank
-  victims 99 (74). Shockwave deaths 169 (228), Shambling melee 282 (289),
-  `add tank` 25 (27), his median lowest 88% (89%): the adds kept their DPS.
-- 25h free tank hits in the cone past 8 yd from the Shambling: 22, 19 of
-  them from one it never reached (icch14 0:40 17.5 yd off, 9; icch7 1:26
-  8.8 yd off, 10): question 2.
-- 25n Shockwave 49 (27): iccn17 0:39 (B, free tank 18.4 yd off a Shambling
-  stunned on its walk in, 6 died), the rest in the winter and phase two
-  (iccn4, 5, 10, 21). Cone steps A 456, B 557, C 453. Not from r17.
+- 25h open Enrages with every living hunter past 35 yd: A 1 (icch10 1:12,
+  47 and 40 yd), B 1 (icch5 2:30), C 0; 2 of 28 (13 of 29). 18 had every
+  hunter dead; 8 a living one within 35 yd (icch17, icch21 twice, icch26,
+  icch28, icch3, icch4, icch7), not root-caused.
+- `lk.stand cover`: a median about 24 yd, 91-97% of seconds within 30 yd,
+  for every hunter in every pull.
+- Second Tranquilizing Shots on one Enrage: 0 at 25n, about 1 at 25h
+  (icch19: 6 shots, 5 Enrages); 29 of 51 and 15 of 68 before.
+- 25h `enrage` 18 (16): longer pulls (median 4:18, 2:45) with more Enrages,
+  most open ones after the hunters died. 25n `enrage` 1 and `add tank` 6 no
+  worse.
 
 **Failures and causes:**
 
-- `enrage` 25h, 16 of 30 (A 4, B 5, C 7): 29 open Enrages. 82 of 83
-  Tranquilizing Shots (25h) and 78 of 80 (25n) came from the `lk.enrage`
-  call, so the call decides them.
-  1. 13 of 29 (icch24, 13, 28, 12, 19, 15, 11, 6) with every living hunter
-     39-57 yd off: ranged stands come from the lattice alone (`StandFor`,
-     `Jobs/LichKingStands.cpp`), and `TranquilizeKnown`
-     (`Jobs/LichKingControl.cpp`) calls only a hunter in reach. Decision 200.
-  2. icch28 2:29 (Icieau) and icch6 2:12 (Ichgau): the call sat on a hunter
-     4 yd from its Shambling that never shot. `InReach` checked only the
-     spell's 0 yd minimum; the core adds the target's melee range for a
-     ranged spell and fails TOO_CLOSE, so `CanCastSpell` refused.
-  3. Two shots on one Enrage: 15 of 68 Tranquilized at 25h, 29 of 51 at 25n.
-     The shot puts the caller on cooldown before it lands, `AssignTranquilize`
-     dropped the caller (`TranquilizeKnown` wants it ready) and called and
-     `BreakCast` the next hunter, spending its 8 s on an Enrage already
-     answered.
-  4. The rest: hunters dead after more than 5 deaths; icch14 1:35 its one
-     living hunter on cooldown.
-- `add tank` 25h: see the verdict; 113 of 139 hits past the victim came after
-  the first tank death (median 1:33).
-- Not re-read: `ghouls` (19 at 25h), the Val'kyr checks, `healer split`,
-  `defile spread`, `edge casters`, 25n Soul Shriek (Round 16's cause stands).
+- `add tank` 25h, 28 of 30. Shockwave deaths past the victim by its duty,
+  before or after the first tank death: free tank before 64 (191 casts),
+  after 16; holder after 36; non-tank before 23, after 64; other 14.
+  1. 15 free tank casts more than 8 yd off its Shambling killed 28, 22
+     before any tank died (icch21 2:24 19.5 yd, 7; icch25 2:37 29.8 yd, 7;
+     icch20 2:18 10.1 yd, 3; icch3 3:02 12.3 yd, 3); 25n 1 (iccn7, 11.2 yd,
+     no hit). The free tank stayed at AT: decision 218.
+  2. 46 of 47 melee hits within 8 yd of a Shambling came with `lk.boundary`
+     `none` and a trap within 15 yd, typically L1's about 9 yd off. icch4
+     1:03.8: Shambling at (163°, 19.7), free tank 3.3 yd off, six melee
+     between them for over 3 s; the trap at (180°, 12) lived 0:17-1:17 and
+     the pull's first boundary note came at 1:17.3. `UpdateBoundary`
+     (`Jobs/LichKingWalks.cpp`) tried only 4 yd back-half spots, all inside
+     the trap's 11 yd. Simulated: 38 of 47 solvable with 4-4.5 yd rings at
+     75°, 42 with an 8 yd ring; 13 had a 4 yd back spot yet no step,
+     unexplained.
+  3. After the first tank death Shamblings run loose on non-tanks. Tanks:
+     holder first in about 20 of 30, holder 75 deaths, free 23; externals
+     to non-tanks 106, the holder 12; buttons only under 40%; Beacon on the
+     free tank in 47 of 124 applications (icch21 347 s on it, 0 on the
+     holder): the bots don't keep it on the holder. The agreed polish.
+- Infest: 0 of 16,306 hits on a member with Anti-Magic Shell or Shadow Ward.
+- Not re-read: `ghouls`, `holder adds`, `healer split`, the Val'kyr checks,
+  `edge casters`, 25n Soul Shriek and Infest.
 
-**Fix** (decision 200, `enrage`):
+**Fix:**
 
-- `AssignAddHunters` (`Jobs/LichKingControl.cpp`, run by `RefreshDuties` in
-  `State/LichKingTick.cpp`): in phase one each Shambling gets the nearest
-  living hunter bot, kept while both live (`LkState::addHunter`).
-- `UpdateCover` (`Jobs/LichKingStands.cpp`): that hunter's ranged stand moves
-  to 20-27 yd from its Shambling, within 60° of its bearing to C (kept to
-  75°), on the floor, clear of traps, every Shambling's 3.5 yd and every
-  cone toward a victim (22 yd, 70°); 12-30 yd, else re-picked each second;
-  back to its node once the Shambling dies or phase one ends. `lk.stand`
-  writes `cover <shambling>` (`State/LichKingState.h`).
-- `InReach`: a ranged-flag spell is out of reach within its minimum plus the
-  target's melee range, as the core's TOO_CLOSE; stun and slow calls share
-  it, and only hunter shots carry the flag.
-- `AssignTranquilize`: a caller whose shot left less than 1.5 s of its
-  cooldown spent keeps the call, no `BreakCast` (`JustShot`).
-- Reader: `--adds` prints the open Enrages with each hunter's distance and
-  `lk.stand` cover per hunter; test.
+- Decision 218: `FetchShambling` (`Jobs/LichKingStands.cpp`) gives the free
+  tank its own Shambling over 8 yd off (not within 2.5 yd of C); `StandFor`
+  sends it 2.5 yd past it from C, within 27 yd of the taunt's Shambling,
+  latched (`LkBotState::fetchAdd`) until within 5 yd and the Shambling not
+  stunned or rooted; `lk.stand` `addtank fetch`.
+- `UpdateBoundary`: rings in turn, the first with a spot wins: 4 yd, the
+  bot's melee reach less 0.5, at 90° off the victim bearing, both at 75°,
+  then 8 yd at 90° and 75°.
+- `Jobs/LichKingTanks.cpp`: the holder's buttons and human call under 70%;
+  `AssignReaperExternal` also takes a holder under 60% with no Soul Reaper,
+  Hand of Sacrifice only from the first winter.
+- `Jobs/LichKingHealers.cpp`: `GetLkBeaconTarget` (row `icc lich king
+  beacon`, +1.75) keeps paladin healers' Beacon on the holder, `IsLkBeaconHeld`
+  blocks the class beacon nodes; a paladin tank healer with it there heals
+  the free tank or Infested members first (`BeaconFeed`).
+- `GetLkInfestWard` (`Jobs/LichKingInfest.cpp`, row `icc lich king infest
+  ward`, +9.75): Anti-Magic Shell in the Infest cast (tank DKs phase one
+  only), Shadow Ward in phase one's window or phase two's cast.
+- Reader: `--shockwave` far free tank casts and fetch walks, `--tanks`
+  externals by target and Beacon time by role, `--infest` warded; tests.
 
 Shared code: none.
 

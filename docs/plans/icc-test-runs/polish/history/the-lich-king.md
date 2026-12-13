@@ -1410,3 +1410,85 @@ deaths 14 (11) rose; no trend read ties them to it.
 Shared code: none.
 
 **Next window should show:** see Watch next.
+
+## Round 18 (build `eb505e4c1`)
+
+**Read:** `w153-the-lich-king-25n-job5.md` and `w153-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes), `--guide`, `--shockwave` and `--adds` on all 60
+traces; scratch reads: Shockwave hits past the victim by duty and comp, the
+first tank death against them, the free tank's distance to its Shambling at
+each cast; every open Enrage with each hunter's distance and life, every
+Tranquilizing Shot with its `lk.enrage` call, the caller's distance and a
+second shot on the same Enrage.
+
+**Deaths by mechanic:** see State. Per pull, 25n: his melee 7.8, Infest
+7.5, Soul Shriek 7.0; 25h: Shambling melee 9.4, his melee 8.5, Shockwave
+5.6.
+
+**Stop rules:** not polished (no kill). Stuck waived for `add tank` and
+`enrage` (192); r17 holds for its cause, so rounds go on. `enrage` picked:
+decision 200 asks for it, and `add tank`'s open cause is a plan change
+(question 2).
+
+**Verdict on r17** (decision 192; before, `ab30657c7`): holds.
+
+- 25h hits past the free tank's victim: A 12 (cone within 8 yd 1), B 14 (1),
+  C 2 (2); all 28 (101), in that cone 4 (45), inside the 2 yd 2. Its casts
+  turned past 45°: A 5 of 38, B 4 of 31, C 3 of 34 (23 of 108). Cone steps
+  A 372, B 291, C 301. Holder hits 10 (20), stand-in 2 (10), non-tank
+  victims 99 (74). Shockwave deaths 169 (228), Shambling melee 282 (289),
+  `add tank` 25 (27), his median lowest 88% (89%): the adds kept their DPS.
+- 25h free tank hits in the cone past 8 yd from the Shambling: 22, 19 of
+  them from one it never reached (icch14 0:40 17.5 yd off, 9; icch7 1:26
+  8.8 yd off, 10): question 2.
+- 25n Shockwave 49 (27): iccn17 0:39 (B, free tank 18.4 yd off a Shambling
+  stunned on its walk in, 6 died), the rest in the winter and phase two
+  (iccn4, 5, 10, 21). Cone steps A 456, B 557, C 453. Not from r17.
+
+**Failures and causes:**
+
+- `enrage` 25h, 16 of 30 (A 4, B 5, C 7): 29 open Enrages. 82 of 83
+  Tranquilizing Shots (25h) and 78 of 80 (25n) came from the `lk.enrage`
+  call, so the call decides them.
+  1. 13 of 29 (icch24, 13, 28, 12, 19, 15, 11, 6) with every living hunter
+     39-57 yd off: ranged stands come from the lattice alone (`StandFor`,
+     `Jobs/LichKingStands.cpp`), and `TranquilizeKnown`
+     (`Jobs/LichKingControl.cpp`) calls only a hunter in reach. Decision 200.
+  2. icch28 2:29 (Icieau) and icch6 2:12 (Ichgau): the call sat on a hunter
+     4 yd from its Shambling that never shot. `InReach` checked only the
+     spell's 0 yd minimum; the core adds the target's melee range for a
+     ranged spell and fails TOO_CLOSE, so `CanCastSpell` refused.
+  3. Two shots on one Enrage: 15 of 68 Tranquilized at 25h, 29 of 51 at 25n.
+     The shot puts the caller on cooldown before it lands, `AssignTranquilize`
+     dropped the caller (`TranquilizeKnown` wants it ready) and called and
+     `BreakCast` the next hunter, spending its 8 s on an Enrage already
+     answered.
+  4. The rest: hunters dead after more than 5 deaths; icch14 1:35 its one
+     living hunter on cooldown.
+- `add tank` 25h: see the verdict; 113 of 139 hits past the victim came after
+  the first tank death (median 1:33).
+- Not re-read: `ghouls` (19 at 25h), the Val'kyr checks, `healer split`,
+  `defile spread`, `edge casters`, 25n Soul Shriek (Round 16's cause stands).
+
+**Fix** (decision 200, `enrage`):
+
+- `AssignAddHunters` (`Jobs/LichKingControl.cpp`, run by `RefreshDuties` in
+  `State/LichKingTick.cpp`): in phase one each Shambling gets the nearest
+  living hunter bot, kept while both live (`LkState::addHunter`).
+- `UpdateCover` (`Jobs/LichKingStands.cpp`): that hunter's ranged stand moves
+  to 20-27 yd from its Shambling, within 60° of its bearing to C (kept to
+  75°), on the floor, clear of traps, every Shambling's 3.5 yd and every
+  cone toward a victim (22 yd, 70°); 12-30 yd, else re-picked each second;
+  back to its node once the Shambling dies or phase one ends. `lk.stand`
+  writes `cover <shambling>` (`State/LichKingState.h`).
+- `InReach`: a ranged-flag spell is out of reach within its minimum plus the
+  target's melee range, as the core's TOO_CLOSE; stun and slow calls share
+  it, and only hunter shots carry the flag.
+- `AssignTranquilize`: a caller whose shot left less than 1.5 s of its
+  cooldown spent keeps the call, no `BreakCast` (`JustShot`).
+- Reader: `--adds` prints the open Enrages with each hunter's distance and
+  `lk.stand` cover per hunter; test.
+
+Shared code: none.
+
+**Next window should show:** see Watch next.

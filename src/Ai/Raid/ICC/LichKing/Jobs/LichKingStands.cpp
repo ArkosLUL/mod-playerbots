@@ -38,6 +38,8 @@ constexpr Polar LATTICE_CUT{90.0f, 17.0f};
 constexpr Polar RANGED_ROUND{0.0f, 8.0f};
 constexpr float FACE_REACH = 8.0f;
 constexpr float FACE_GAP = 2.5f;
+constexpr float FETCH_FROM = 8.0f;
+constexpr float FETCH_NEAR = 5.0f;
 constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
 constexpr float REACH_WALK_HELD = 12.0f;
 constexpr float LATTICE_SPACING = 6.0f;
@@ -121,6 +123,36 @@ bool AddTankStand(LkState const& st, Player* bot, Position& out)
     return true;
 }
 
+AddInfo const* FetchShambling(LkState const& st, LkBotState& bs, Player* bot)
+{
+    AddInfo const* latched = nullptr;
+    AddInfo const* astray = nullptr;
+    for (AddInfo const& add : st.adds)
+    {
+        if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.emerged || add.victim != bot->GetGUID() ||
+            add.pos.GetExactDist2d(LK_CENTER) < FACE_GAP)
+            continue;
+
+        if (add.guid == bs.fetchAdd)
+            latched = &add;
+
+        float const gap = bot->GetExactDist2d(add.pos);
+        if (gap > FETCH_FROM && (!astray || gap < bot->GetExactDist2d(astray->pos)))
+            astray = &add;
+    }
+
+    if (latched)
+    {
+        Creature* unit = CreatureOf(bot, latched->guid);
+        bool const pinned = unit && unit->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_ROOT);
+        if (pinned || bot->GetExactDist2d(latched->pos) > FETCH_NEAR)
+            return latched;
+    }
+
+    bs.fetchAdd = astray ? astray->guid : ObjectGuid::Empty;
+    return astray;
+}
+
 AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& from)
 {
     auto const duty = st.taunts.find(bot->GetGUID());
@@ -171,12 +203,13 @@ bool StandsOnLattice(Player* member)
            (IsLkHealer(member) || (IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member)));
 }
 
-void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, Position& wanted, std::string& note,
-              AddInfo const*& reach, AddInfo const*& faced)
+void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, StandKind& kind, Position& wanted,
+              std::string& note, AddInfo const*& reach, float& within, AddInfo const*& faced)
 {
     kind = StandKind::None;
     note = "none";
     reach = nullptr;
+    within = TAUNT_REACH;
     faced = nullptr;
     bool const live = boss->IsInCombat();
     IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
@@ -193,10 +226,26 @@ void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, P
             kind = StandKind::AddTank;
             wanted = PolarSpot(ADD_TANK_SPOT);
             note = live && AddTankStand(st, bot, wanted) ? "addtank face" : "addtank";
-            if (live && bot->GetGUID() == st.freeTank && AddTankReach(st, bot, wanted, reach))
-                note = "addtank reach";
-
             faced = live ? TankedShambling(st, bot) : nullptr;
+            if (live && bot->GetGUID() == st.freeTank)
+            {
+                AddInfo const* fetched = FetchShambling(st, bs, bot);
+                if (AddTankReach(st, bot, wanted, reach))
+                    note = "addtank reach";
+                else if (fetched)
+                {
+                    Position const past = Toward(fetched->pos, LK_CENTER, -FACE_GAP);
+                    Position const fetch(past.GetPositionX(), past.GetPositionY(), FLOOR_Z);
+                    if (!reach || fetch.GetExactDist2d(reach->pos) <= TAUNT_REACH)
+                    {
+                        wanted = fetch;
+                        note = "addtank fetch";
+                        reach = fetched;
+                        within = FETCH_NEAR;
+                        faced = fetched;
+                    }
+                }
+            }
         }
         else if (StandsOnLattice(bot))
         {
@@ -482,9 +531,12 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     Position wanted;
     std::string note = "none";
     AddInfo const* reach = nullptr;
+    float within = TAUNT_REACH;
     AddInfo const* faced = nullptr;
     if (boss->IsInCombat() || IsIntro(boss))
-        StandFor(st, bot, boss, kind, wanted, note, reach, faced);
+        StandFor(st, bs, bot, boss, kind, wanted, note, reach, within, faced);
+    else
+        bs.fetchAdd.Clear();
 
     if (kind == StandKind::Ranged && boss->IsInCombat())
         UpdateCover(st, bs, bot, wanted, note, now);
@@ -545,7 +597,7 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     Position const* anchor = reach ? &reach->pos : nullptr;
     Position const* add = faced ? &faced->pos : nullptr;
     if (!bs.standHeld && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot) &&
-        (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= TAUNT_REACH) &&
+        (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= within) &&
         (!add || FacesOutward(*add, bs.standSpot, OUTWARD_KEEP_DEG)))
         return;
 
@@ -553,7 +605,7 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
         return;
 
     Position clear;
-    bool const reaches = anchor && SweepAround(st, bot, bs.standWanted, clear, anchor, TAUNT_REACH, add);
+    bool const reaches = anchor && SweepAround(st, bot, bs.standWanted, clear, anchor, within, add);
     if (reaches || SweepAround(st, bot, bs.standWanted, clear, nullptr, 0.0f, add))
     {
         bs.standSpot = clear;

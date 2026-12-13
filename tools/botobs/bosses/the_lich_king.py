@@ -3,14 +3,14 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper, spirits on a new phase two holder
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
-    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn; boundary and cone steps
+    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
-    the_lich_king.py <file> --infest       each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows
+    the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
@@ -60,7 +60,10 @@ What the generic views miss here:
   1.5 s before (`tank`, the `lk.defilerun` rule, `valkyr`, else `stack`) and those within 5 yd of
   another. `lk.vile` `sacrifice` is the paladin picked for Divine Sacrifice.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
-  is a call to a human tank.
+  is a call to a human tank. `--tanks` also counts Pain Suppression, Hand of Sacrifice and Guardian
+  Spirit casts by their target's `lk.tank` role at the cast, the holder split by a Soul Reaper cast on
+  it from 5 s before the external to 1 s after, and sums each Beacon of Light aura's time by its
+  target's role.
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
   another member and on anything else (a pet, Army of the Dead ghouls), the DPS bots `lk.target` sent
   to it, its last snapshot (`gone` before the pull's end: killed or out of reach), `lk.line` (DPS held
@@ -74,8 +77,10 @@ What the generic views miss here:
   cone, and how many died within 1 s; then those hits summed by the victim's `lk.tank` duty, the cone
   ones split at 8 yd from the Shambling (melee reach and a little more); then the free tank's casts by
   how far the Shambling's snapshot facing at the landing turned off the line out from C through it
-  (up to 45°, 45-90°, past 90°); then `lk.boundary`, the melee DPS that stepped out of a Shambling's
-  boundary (`step`) or its cone (`cone`). `--summary` prints it.
+  (up to 45°, 45-90°, past 90°), and those landing with it more than 8 yd off; then `lk.boundary`, the
+  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`); then `lk.stand`
+  `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off. `--summary`
+  prints it.
 - **`--redirects` reads the proc auras**, no probe: a Misdirection window opens with the hunter's proc and
   goes to the target of its last Misdirection cast, a Tricks of the Trade window opens with the buff on its
   recipient. Windows count by recipient, `holder` for the tank `lk.tank` held at `1`. A turn is him, a
@@ -95,7 +100,8 @@ What the generic views miss here:
   there). `--summary` prints it.
 - **`--infest` reads the aura rows**: per cast that killed or was still held at the end, the
   members it landed on, those carrying Power Word: Shield at the hit (a shield the hit used up is
-  gone a few ms before the Infest aura, so an absorb on the hit's stamp counts too), how long each held
+  gone a few ms before the Infest aura, so an absorb on the hit's stamp counts too), those carrying
+  Anti-Magic Shell or Shadow Ward (`warded`), how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
   living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest`, phase
   one's shield window before each Infest, and the shields priests cast on members inside it.
@@ -217,6 +223,8 @@ SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
 CONE_BOUNDARY = 2.0
 NEAR_CONE_YD = 8.0
+FETCH_FROM_YD = 8.0
+FETCH_NOTE = "addtank fetch"
 OUTWARD_MIN_YD = 1.0
 CONE_TURNS = (45, 90)
 DEATH_AFTER_HIT_MS = 1000
@@ -224,6 +232,8 @@ INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
 POWER_WORD_SHIELD = (17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901, 25217, 25218, 48065, 48066)
+INFEST_WARDS = (48707, 6229, 11739, 11740, 28610, 47890, 47891)
+BEACON_OF_LIGHT = (53563,)
 SHIELD_HIT_MS = 100
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
@@ -633,6 +643,65 @@ def show_reaper_lead(trace: Trace) -> None:
         print(f"  externals cast before the first Soul Reaper ({clock(first)}), by phase: {text}")
 
 
+def role_at(spans: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> str:
+    value = next((value for value, start, stop in spans.get(guid, []) if start <= when < stop), None)
+    return TANK_ROLES.get(value, value) if value is not None else "non-tank"
+
+
+def external_targets(trace: Trace) -> collections.Counter:
+    roster = roster_guids(trace)
+    roles = spans_of(trace, "lk.tank")
+    reaped: dict[int, list[int]] = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") in SOUL_REAPER:
+            reaped.setdefault(rec.get("tgt"), []).append(rec["t"])
+    counts = collections.Counter()
+    for rec in trace.of("cast"):
+        target = rec.get("tgt")
+        if rec.get("sp") not in REAPER_EXTERNALS or rec.get("s") not in roster or target not in roster:
+            continue
+        role = role_at(roles, target, rec["t"])
+        if role == "holder":
+            reaper = any(-EXTERNAL_LEAD_MS <= rec["t"] - when <= REAPER_HIT_MS for when in reaped.get(target, []))
+            role = "holder under Soul Reaper" if reaper else "holder otherwise"
+        counts[role] += 1
+    return counts
+
+
+def show_external_targets(trace: Trace) -> None:
+    counts = external_targets(trace)
+    print("  externals by their target's lk.tank role: " +
+          (", ".join(f"{role} {count}" for role, count in counts.most_common()) or "none"))
+
+
+def beacon_time(trace: Trace) -> collections.Counter:
+    roster = roster_guids(trace)
+    end = icc.pull_end(trace)
+    held: dict[tuple[int, int], int] = {}
+    spans = []
+    for rec in trace.of("aura"):
+        if rec.get("sp") not in BEACON_OF_LIGHT or rec.get("d") not in roster:
+            continue
+        key = (rec.get("s"), rec["d"])
+        if not rec.get("r"):
+            held.setdefault(key, rec["t"])
+        elif key in held:
+            spans.append((rec["d"], held.pop(key), rec["t"]))
+    spans += [(guid, start, end) for (_, guid), start in held.items() if start < end]
+    roles = spans_of(trace, "lk.tank")
+    time = collections.Counter()
+    for guid, start, stop in spans:
+        covered = 0
+        for value, low, high in roles.get(guid, []):
+            part = max(0, min(stop, high) - max(start, low))
+            if part:
+                time[TANK_ROLES.get(value, value)] += part
+                covered += part
+        if stop - start > covered:
+            time["non-tank"] += stop - start - covered
+    return time
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -651,6 +720,10 @@ def show_tanks(trace: Trace) -> None:
     show_brakes(trace, "lk.brake")
     show_buttons(trace, "lk.defensive", "lk.humancall")
     show_reaper_lead(trace)
+    show_external_targets(trace)
+    time = beacon_time(trace)
+    print("  Beacon of Light time by its target's lk.tank role: " +
+          (", ".join(f"{role} {clock(ms)}" for role, ms in time.most_common()) or "none"))
     flips = holder_flips(trace)
     if flips:
         print("  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died")
@@ -995,6 +1068,8 @@ def show_shockwave(trace: Trace) -> None:
               f" {sum(counts['step'].values())} time(s), out of its cone {sum(counts['cone'].values())} time(s)")
     else:
         print("  lk.boundary: no melee DPS stepped out of a Shambling's boundary or cone")
+    fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
+    print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
 
 
 def show_shockwave_duties(rows: list[dict]) -> None:
@@ -1018,6 +1093,11 @@ def show_shockwave_duties(rows: list[dict]) -> None:
         print(f"  the free tank's casts by the cone's turn off the line out from C in degrees: up to {low}"
               f" {sum(1 for turn in turns if turn <= low)}, {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
               f" past {high} {sum(1 for turn in turns if turn > high)}")
+    if any(row["duty"] == "free" for row in rows):
+        far = [row for row in rows
+               if row["duty"] == "free" and row["apart"] is not None and row["apart"] > FETCH_FROM_YD]
+        print(f"  free tank casts over {FETCH_FROM_YD:.0f} yd off it: {len(far)},"
+              f" {sum(row['inside'] + row['cone'] for row in far)} hit past it, {sum(row['died'] for row in far)} died")
 
 
 def redirect_rows(trace: Trace) -> list[dict]:
@@ -1101,7 +1181,7 @@ def show_redirects(trace: Trace) -> None:
 def infest_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
     rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "shielded": 0,
-             "cleared": [], "died": 0, "held": 0, "mana": []}
+             "warded": 0, "cleared": [], "died": 0, "held": 0, "mana": []}
             for rec in trace.of("cast") if rec.get("sp") in INFEST]
     if not rows:
         return rows
@@ -1112,6 +1192,7 @@ def infest_rows(trace: Trace) -> list[dict]:
     healers = {guid for guid in roster if trace.role(guid) == "heal"}
     mana: dict[int, float] = {}
     shields: set[int] = set()
+    wards: set[int] = set()
     absorbed: dict[int, int] = {}
     pending = iter(rows)
     waiting = next(pending, None)
@@ -1135,6 +1216,11 @@ def infest_rows(trace: Trace) -> list[dict]:
                 shields.discard(rec["d"])
             else:
                 shields.add(rec["d"])
+        elif event == "aura" and rec.get("sp") in INFEST_WARDS and rec.get("d") in roster:
+            if rec.get("r"):
+                wards.discard(rec["d"])
+            else:
+                wards.add(rec["d"])
         elif event == "aura" and rec.get("sp") in INFEST and rec.get("d") in roster:
             guid = rec["d"]
             if not rec.get("r"):
@@ -1145,6 +1231,7 @@ def infest_rows(trace: Trace) -> list[dict]:
                     owner["hit"] += 1
                     if guid in shields or rec["t"] - absorbed.get(guid, -SHIELD_HIT_MS - 1) <= SHIELD_HIT_MS:
                         owner["shielded"] += 1
+                    owner["warded"] += guid in wards
             elif guid in infested:
                 start, owner = infested.pop(guid)
                 if any(abs(died - rec["t"]) <= STRIP_AT_DEATH_MS for died in deaths.get(guid, [])):
@@ -1168,8 +1255,8 @@ def show_infest(trace: Trace) -> None:
     if not rows:
         print("  no Infest cast")
         return
-    print("  each Infest that killed or was held at the end: when it landed, members hit and shielded at the hit,"
-          " cleared past 90% (median and longest hold), died with it on, healer mana at the cast")
+    print("  each Infest that killed or was held at the end: when it landed, members hit, shielded and warded at"
+          " the hit, cleared past 90% (median and longest hold), died with it on, healer mana at the cast")
 
     def hold(cleared: list[int]) -> str:
         cleared = sorted(cleared)
@@ -1186,13 +1273,16 @@ def show_infest(trace: Trace) -> None:
             clean.append(row)
             continue
         still = f", {row['held']} held it at the end" if row["held"] else ""
-        print(f"    {clock(row['land'])}  {row['hit']} hit, {row['shielded']} shielded, {len(row['cleared'])} cleared"
-              f"{hold(row['cleared'])}, {row['died']} died with it{still}; healer mana {spread(row['mana'])}")
+        print(f"    {clock(row['land'])}  {row['hit']} hit, {row['shielded']} shielded, {row['warded']} warded,"
+              f" {len(row['cleared'])} cleared{hold(row['cleared'])}, {row['died']} died with it{still};"
+              f" healer mana {spread(row['mana'])}")
     if clean:
         cleared = [held for row in clean for held in row["cleared"]]
         mana = [pct for row in clean for pct in row["mana"]]
         shielded = sum(row["shielded"] for row in clean)
-        print(f"    {len(clean)} more everyone cleared{hold(cleared)}, {shielded} shielded; healer mana {spread(mana)}")
+        warded = sum(row["warded"] for row in clean)
+        print(f"    {len(clean)} more everyone cleared{hold(cleared)}, {shielded} shielded, {warded} warded;"
+              f" healer mana {spread(mana)}")
     show_shield_windows(trace)
 
 
