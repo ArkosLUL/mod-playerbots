@@ -409,8 +409,8 @@ Source, then the choice:
   phase one Enrages ran open in 60 pulls: about 11 with only Holy Wrath called, the rest mostly
   called 0.2-0.5 s into the cast or with no stunner in reach): only instant stuns on the cast, and
   the duties rerun on the scan that sees it rather than waiting out their 250 ms.
-- The user (plan decision 200), `--adds` on `ab30657c7` and `eb505e4c1` (25H: 5, then 12 of 29 open
-  Enrages, in 6 pulls, had every living hunter 34-57 yd from a Shambling 23-38 yd out from C; the
+- The user (plan decision 200), `--adds` on `ab30657c7` and `eb505e4c1` (25H: 5, then 13 of 29 open
+  Enrages, in 8 pulls, had every living hunter 39-57 yd from a Shambling 14-38 yd out from C; the
   lattice nodes nearest AT can't reach one 36 yd out): the cover hunter. `--adds` on `eb505e4c1` (15
   of 68 Tranquilized Enrages at 25H and 29 of 51 at 25N took two shots, a second hunter called while
   the first shot flew; two open ones were called to a hunter 4 yd off): the call skips a hunter too
@@ -537,7 +537,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Stuns run short at 25H with two Shamblings up: 74 of 170 Enrage casts drew no stun call on
   `f12edcb70`, and a loose one's Enrage on a non-tank mostly goes open. On `5d8570dba` most open
   ones came after both hunters died, the rest with the hunter past Tranquilizing Shot's range or
-  inside its melee range; on `ab30657c7` 26 of 31 came after more than 5 deaths; on `eb505e4c1` 12
+  inside its melee range; on `ab30657c7` 26 of 31 came after more than 5 deaths; on `eb505e4c1` 13
   of 29 had every living hunter out of reach, before the cover hunter.
 - The add brake caps each DPS bot at the tank's threat rate: on `4f95646ef` a Shambling died 8-55 s
   after the DPS started on it at 25N (median 29 s), but only 16 of 59 died at 25H, in 38-68 s (7.8M

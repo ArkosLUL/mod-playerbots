@@ -586,6 +586,21 @@ class Adds(unittest.TestCase):
             " (median, share within 30 yd)\n"
             "    Arcane  1 cover(s), median 24 yd, 100% within\n", shown)
 
+    def test_open_enrage_counts_a_revived_hunter_living(self):
+        records = phase_one_only()
+        records[0] = {**records[0], "roster": [{**member, "c": 3 if member["g"] == ARCANE else member["c"]}
+                                               for member in records[0]["roster"]]}
+        add = spot(160, 30)
+        records += [
+            blow(10000, ARCANE, SHAMBLING),
+            frame(10500, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 0.0))),
+            frame(29000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            frame(33000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
+            cast(30000, SHAMBLING, 72148),
+        ]
+        self.assertIn(" 1 of 1 with every living hunter past 35 yd\n    0:30.000  30 yd from C; Arcane 40 yd\n",
+                      printed(lk.show_adds, load(records)))
+
 
 def snap(when: int, unit: int, victim: int, health: float = 100.0) -> dict:
     return {"t": when, "e": "snap",

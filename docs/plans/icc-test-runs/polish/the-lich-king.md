@@ -107,7 +107,7 @@ melee 136, Infest 121; median 2:45.
    Shambling (icch14, icch7; question 2). 6 at 25n: iccn17 alike, the rest
    in the winter and phase two.
 2. `ghouls` 19 of 30 at 25h (A 6, B 7, C 6); not root-caused.
-3. `enrage` 16 of 30 at 25h (A 4, B 5, C 7), 1 at 25n: 12 of 29 open with
+3. `enrage` 16 of 30 at 25h (A 4, B 5, C 7), 1 at 25n: 13 of 29 open with
    every living hunter past 35 yd (r18 fix), most others with hunters dead.
 4. `valkyr split` 11 of 25, `valkyr drops` 9 of 30, `valkyr drag` 9 of 27;
    not root-caused.
@@ -206,7 +206,7 @@ mechanic is polished until bots do it in every pull, not some.
 
 - 25h `--adds`: `lk.stand cover` on a hunter in every pull with a phase one
   Shambling, median about 24 yd, 90% or more within 30 yd; open Enrages
-  with every living hunter past 35 yd 0 (12 of 29 on `eb505e4c1`).
+  with every living hunter past 35 yd 0 (13 of 29 on `eb505e4c1`).
 - Second Tranquilizing Shots on one Enrage near 0 (15 of 68 at 25h, 29 of
   51 at 25n); no call on a hunter within its Shambling's melee range.
 - 25h `enrage` below 16/30, with Shockwave (169) and Shambling melee (282)
@@ -253,8 +253,8 @@ decision 200 asks for it, and `add tank`'s open cause is a plan change
 - `enrage` 25h, 16 of 30 (A 4, B 5, C 7): 29 open Enrages. 82 of 83
   Tranquilizing Shots (25h) and 78 of 80 (25n) came from the `lk.enrage`
   call, so the call decides them.
-  1. 12 of 29 (icch24, 13, 28, 12, 19, 6) with every living hunter 34-57 yd
-     off: ranged stands come from the lattice alone (`StandFor`,
+  1. 13 of 29 (icch24, 13, 28, 12, 19, 15, 11, 6) with every living hunter
+     39-57 yd off: ranged stands come from the lattice alone (`StandFor`,
      `Jobs/LichKingStands.cpp`), and `TranquilizeKnown`
      (`Jobs/LichKingControl.cpp`) calls only a hunter in reach. Decision 200.
   2. icch28 2:29 (Icieau) and icch6 2:12 (Ichgau): the call sat on a hunter

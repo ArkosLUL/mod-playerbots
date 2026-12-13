@@ -714,18 +714,9 @@ def hunter_guids(trace: Trace) -> list[int]:
     return sorted((guid for guid in roster_guids(trace) if class_of(trace, guid) == "hunter"), key=trace.name)
 
 
-def first_deaths(trace: Trace) -> dict[int, int]:
-    out: dict[int, int] = {}
-    for rec in sorted(trace.of("death"), key=lambda rec: rec["t"]):
-        out.setdefault(rec.get("g"), rec["t"])
-    return out
-
-
 def open_reach_rows(trace: Trace) -> list[dict]:
-    """Per open Enrage: `t`, `out` (the Shambling's distance from C, None unplaced) and `hunters`, per roster
-    hunter `(guid, distance or None, alive)` at the cast."""
     hunters = hunter_guids(trace)
-    died = first_deaths(trace)
+    alive = alive_check(trace, set(hunters))
     rows = []
     for row in enrage_rows(trace):
         if row["outcome"] != "open":
@@ -734,14 +725,13 @@ def open_reach_rows(trace: Trace) -> list[dict]:
         seen = []
         for guid in hunters:
             spot = at(trace, guid, row["t"])
-            seen.append((guid, dist2(here, spot) if here and spot else None, died.get(guid, row["t"] + 1) > row["t"]))
+            seen.append((guid, dist2(here, spot) if here and spot else None, alive(guid, row["t"])))
         rows.append({"t": row["t"], "out": math.hypot(here[0] - LK_CENTRE[0], here[1] - LK_CENTRE[1]) if here else None,
                      "hunters": seen})
     return rows
 
 
 def out_of_reach(row: dict) -> bool:
-    """Every hunter alive at the open Enrage stood past Tranquilizing Shot's reach, and one lived."""
     living = [distance for _, distance, alive in row["hunters"] if alive]
     return bool(living) and all(distance is not None and distance > TRANQ_REACH_YD for distance in living)
 
@@ -761,7 +751,6 @@ def show_open_reach(trace: Trace) -> None:
 
 
 def hunter_cover_rows(trace: Trace) -> dict[int, tuple[int, list[float]]]:
-    """Per hunter: its `lk.stand` `cover` spans and its distance to the covered Shambling each second of them."""
     out: dict[int, tuple[int, list[float]]] = {}
     for guid, spans in spans_of(trace, "lk.stand").items():
         count, distances = 0, []
