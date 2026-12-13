@@ -1167,6 +1167,13 @@ class Stacks(unittest.TestCase):
             ("20-29", True): {"ms": 28250, "took": 20000, "healed": 13000, "deaths": 1},
         })
 
+    def test_a_death_after_the_first_is_not_counted(self):
+        records = nightmare_pull()
+        records[-1:-1] = [nightmare(99000, MEND, 4000), {"t": 100000, "e": "death", "g": MEND, "killer": CLOUD1}]
+        trace = load(records)
+        self.assertEqual([row["when"] for row in vd.nightmare_deaths(trace) if row["bot"] == MEND], [70000, 100000])
+        self.assertEqual(sum(row["deaths"] for row in vd.stack_bands(trace).values()), 2)
+
     def test_section(self):
         self.assertEqual(printed(vd.show_stacks, load(nightmare_pull())), (
             "STACKS\n"

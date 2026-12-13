@@ -182,8 +182,8 @@ below, which judge question 2 and the drafted fixes.
 
 **Twisted Nightmares, not picked** (stuck). By `--nightmares` cause, `852104884` → `347e9b710`: hit
 (other damage 40%+ of the last 5 s, mostly worms and zombies) 7 → 8, dream 3 → 8, exit 4 → 7, kite
-1 → 8, out 5 → 7. Per 1000 portal-duty seconds outside the dream: 0.4 under 20 stacks, 1.5 at 20-29,
-3.8 at 30-39, 8.6 at 40+; inside 0, 0, 1.3, 5.8.
+1 → 8, out 5 → 7. Per 1000 portal-duty seconds outside the dream: 0.2 under 20 stacks, 1.5 at 20-29,
+3.8 at 30-39, 8.6 at 40+; inside 0, 0, 0.9, 5.8.
 
 - In the dream and at the exit: in 14 of the 15 the dying bot's own `vd.lowheal` sat on `fly` or
   `descent` (instants only) for 2-10 s of its last 10 s, at a median 43 stacks (8.7k a second at

@@ -1003,8 +1003,6 @@ def show_tanks(trace: Trace) -> None:
 
 
 def nightmare_cause(before: list[dict], when: int, inside: bool, since: int | None, kited: int) -> str:
-    """`hit` when other damage made 40% or more of its last 5 s, else `dream` inside Dream State, `exit`
-    within 5 s of leaving it, `kite` with 3 s or more of its last 10 s on a kite leg, else `out`."""
     recent = [rec for rec in before if rec["t"] >= when - CAUSE_WINDOW_MS]
     nightmare = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in recent if rec.get("sp") == TWISTED_NIGHTMARES)
     other = sum(rec.get("a", 0) + rec.get("ab", 0) for rec in recent if rec.get("sp") != TWISTED_NIGHTMARES)
@@ -1091,9 +1089,6 @@ def stack_band(stacks: int) -> str:
 
 
 def stack_bands(trace: Trace) -> dict[tuple[str, bool], dict]:
-    """Per (stack band, in Dream State): portal-duty bots' live `ms` there, sampled every 250 ms, the Twisted
-    Nightmares damage (`took`) and effective healing (`healed`) they took, their deaths to it (`deaths`), and
-    outside it their casts aimed at her (`her`) or anyone else (`others`), each by the bot's stacks then."""
     end = icc.pull_end(trace)
     her = next((guid for guid, entry in trace.entries.items() if entry == VALITHRIA), None)
     duties = holder_spans(trace, "vd.healer", end)
@@ -1134,7 +1129,7 @@ def stack_bands(trace: Trace) -> dict[tuple[str, bool], dict]:
             if not inside:
                 rows[(band, inside)]["her" if rec["tgt"] == her else "others"] += 1
     for row in nightmare_deaths(trace):
-        if row["bot"] in portal:
+        if row["bot"] in portal and row["when"] <= dead.get(row["bot"], end):
             rows[(stack_band(row["stacks"]), row["inside"])]["deaths"] += 1
     return dict(rows)
 
