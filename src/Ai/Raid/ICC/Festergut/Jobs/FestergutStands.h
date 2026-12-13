@@ -20,6 +20,7 @@ void UpdateOpeningStand(FgState& state, PlayerbotAI* botAI, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
 bool IsFgHoldingStand(PlayerbotAI* botAI);
 bool IsFgInSporeStack(PlayerbotAI* botAI);
+bool IsFgVictimHalt(PlayerbotAI* botAI);
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsFgOpeningReady(PlayerbotAI* botAI);
 bool IsFgOpeningStill(PlayerbotAI* botAI);

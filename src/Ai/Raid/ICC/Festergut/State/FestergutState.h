@@ -79,6 +79,10 @@ struct FgState
     bool openingRan = false;
     bool openingReady = false;
     RaidObs::ObsValue<uint8> openingWait{"fg.openwait", 0};
+    uint32 openingReadyMs = 0;
+    uint8 openingLastWait = 0;
+    RaidObs::ObsValue<uint32> openingLead{"fg.openlead", 0};
+    RaidObs::ObsValue<uint8> openingHeld{"fg.openheld", 0};
     uint32 ritualMs = 0;
     bool ritualRan = false;
 

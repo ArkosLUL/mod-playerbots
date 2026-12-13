@@ -254,15 +254,26 @@ void Deal(Player* bot, DefensiveState& state, RaidPredictedHit const& hit, uint3
 
     state.retryMs = now + DEAL_RETRY_MS;
     std::vector<Player*> const members = MembersInInstance(bot);
-    auto const hurt = [&hit](Player* member) { return EndsUnderFloor(member, ExpectedDamage(member, hit)); };
-    uint32 const under = static_cast<uint32>(std::count_if(members.begin(), members.end(), hurt));
-    if (under < RAID_COVER_MIN_UNDER)
-        return;
+    if (!state.dealt)
+    {
+        auto const hurt = [&hit](Player* member) { return EndsUnderFloor(member, ExpectedDamage(member, hit)); };
+        uint32 const under = static_cast<uint32>(std::count_if(members.begin(), members.end(), hurt));
+        if (under < RAID_COVER_MIN_UNDER)
+            return;
 
-    state.dealt = true;
+        state.dealt = true;
+    }
+
     std::vector<ObjectGuid> taken;
+    for (ObjectGuid const& holder : state.holder)
+        if (!holder.IsEmpty())
+            taken.push_back(holder);
+
     for (size_t i = 0; i < COVER_COUNT; ++i)
     {
+        if (!state.holder[i].IsEmpty())
+            continue;
+
         CoverSpec const& spec = COVERS[i];
         Player* best = nullptr;
         for (Player* member : members)
@@ -466,7 +477,9 @@ RaidCover GetRaidCover(PlayerbotAI* botAI, RaidDefensiveScope const& scope, Raid
         state->retryMs = 0;
     }
 
-    if (!state->dealt)
+    bool const open = std::any_of(state->holder.begin(), state->holder.end(),
+                                  [](ObjectGuid const& holder) { return holder.IsEmpty(); });
+    if (!state->dealt || (open && MsFrom(hit->startMs, now) < 0))
         Deal(bot, *state, *hit, now);
 
     RaidCover const cover = HeldBy(*state, bot);

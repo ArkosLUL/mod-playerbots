@@ -17,7 +17,8 @@
                                       and a gas hold, with the bot's last spell cast before (a channel holding
                                       it there)
     festergut.py <file> --opening     the bot healers until the pets go loose: nearest yards to him, spells
-                                      begun inside his reach, his melee on them, his non-tank targets
+                                      begun inside his reach, his melee on them, his non-tank targets and
+                                      which of them stopped where it stood
     festergut.py <file> --targets     what the resolver had the bots on, by rule
     festergut.py <file> --tanks       who held him, swaps, bubbles, the brake, drags, peak Gastric Bloat
     festergut.py <file> --drags       each drag: the holder, his yards off his spot before and after, how far
@@ -42,8 +43,9 @@ What the generic views miss here:
 - **`fg.stand` is the stand a bot holds right now**: `slot`, `leg`, `tank`, `close`, `far` or `far2` for a
   spore stack, `drag` for the holder walking him back, `gas` for a step 12 yd clear of a Vile Gas victim's
   spot (inside a spore wave only while the gas ends 3 s before the spores burst), `gassed` for a ranged or
-  healer victim held on the spot it was cast at, `none` while it holds nothing (the legs release once he
-  stands 3.5 yd off his spot).
+  healer victim held on the spot it was cast at, `victim` for a non-tank he is on before the pets go loose,
+  stopped where it stood, `none` while it holds nothing (the legs release once he stands 3.5 yd off his
+  spot).
 - **`fg.gasdue` is raid-wide**: `1` from 5.5 to 11.5 s after a spore burst until a Vile Gas cast (it lands
   20 s after the Gas Spore cast, 8 s past the burst). A ranged or healer bot then starts no stand walk while
   nobody and no held stand is within 8.5 yd of it: `fg.gashold` notes `hold`, `crowded` when it walks
@@ -52,7 +54,8 @@ What the generic views miss here:
   50% within 8 s of a spore burst at 2 or 3 Inhaled Blight, once the pets go loose; it heals that tank first.
 - **`fg.openwait` is the opening gate at the engage**: `0` ready, `1` a dead member, `2` a fresh login,
   `3` a paladin's blessing, `4` a ritual portal, `5` never checked before the engage; the guide's opening
-  line names it when a bot was off its slot.
+  line names it when a bot was off its slot. `fg.openlead` is how many ms it had been ready by the engage,
+  `fg.openheld` the last wait before that in `fg.openwait`'s numbers (`0` ready at its first check).
 - **`fg.carrier` is the group a Gas Spore carrier was sent to**, 1 the tanks and melee, 2 the ranged and
   healers (on 25-man the south half, slot 1 with it), 3 the north half on 25-man (slot 8 with it), dealt
   once a wave and again after a swap inside it.
@@ -295,8 +298,10 @@ GOO_HAZARD_MS = 8500
 OPENWAIT = "fg.openwait"
 OPENWAIT_NAMES = {"0": "ready", "1": "a dead member", "2": "a fresh login", "3": "a blessing", "4": "a ritual",
                   "5": "never checked"}
+OPENLEAD = "fg.openlead"
+OPENHELD = "fg.openheld"
 STAND_MOVE = "icc festergut stand"
-UNWALKED = frozenset({"none", "tank", "drag"})
+UNWALKED = frozenset({"none", "tank", "drag", "victim"})
 FLIP_KEYS = frozenset({LEG, SPORESPOT, SPORESPOT2, CLOSESHIFT, FARSHIFT, FARSHIFT2})
 GOO_SOURCE = anchor("ICC_FG_GOO_SOURCE")
 GOO_SPEED = radius("FG_GOO_SPEED")
@@ -1545,6 +1550,10 @@ def preroll_nearest(trace: Trace) -> tuple[int, float] | None:
     return best
 
 
+def opening_note(trace: Trace, key: str) -> str | None:
+    return next((rec.get("txt", "") for rec in notes(trace, key) if rec["t"] >= 0), None)
+
+
 def guide_opening(trace: Trace) -> tuple[str, str]:
     if not slot_spots():
         return "n/a", f"no ICC_FG_SLOTS in {FG_COMMON.name}"
@@ -1569,8 +1578,13 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     loose = f", pets loose from {clock(freed)}" if freed is not None else ""
     near = preroll_nearest(trace)
     close = f", nearest before it {trace.name(near[0])} {near[1]:.1f} yd" if near else ""
-    gate = next((rec.get("txt", "") for rec in notes(trace, OPENWAIT) if rec["t"] >= 0), None)
+    gate = opening_note(trace, OPENWAIT)
     waited = f", opening gate {OPENWAIT_NAMES.get(gate, gate)}" if gate is not None and on < len(rows) else ""
+    lead = opening_note(trace, OPENLEAD)
+    if waited and gate == "0" and lead is not None and lead.isdigit():
+        held = opening_note(trace, OPENHELD)
+        after = f" after {OPENWAIT_NAMES.get(held, held)}" if held not in (None, "0") else ", never held"
+        waited += f" {int(lead) / 1000:.1f} s before the engage{after}"
     clean = taken is not None and not early and not pets and (pulled is None or trace.role(pulled) == "tank")
     verdict = "pass" if on == len(rows) and clean and (not near or near[1] >= AGGRO_YD) else "FAIL"
     return verdict, (f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
@@ -1643,7 +1657,9 @@ def show_opening(trace: Trace) -> None:
     bosses = sorted(guids_of_entry(trace, NPC_FESTERGUT))
     turns = [(victim, start) for victim, start, _ in victim_runs(trace, bosses[0])
              if victim and trace.role(victim) != "tank" and start < end]
-    print("  he turned to " + (", ".join(f"{trace.name(victim)} {clock(start)}" for victim, start in turns)
+    stopped = {rec["g"] for rec in notes(trace, STAND) if rec.get("txt") == "victim" and rec["t"] <= end}
+    print("  he turned to " + (", ".join(f"{trace.name(victim)} {clock(start)}"
+                                         f"{' (stopped)' if victim in stopped else ''}" for victim, start in turns)
                                if turns else "tanks only"))
 
 

@@ -297,6 +297,8 @@ void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
         }
     }
 
+    state.openingLastWait = state.openingWait.Get();
+    state.openingReadyMs = now;
     state.openingWait = 0;
     state.openingReady = true;
 }
@@ -373,6 +375,8 @@ void TickFgEncounter(PlayerbotAI* botAI)
     uint32 const now = getMSTime();
     state.openingWait = state.openingRan ? state.openingWait.Get() : OPENING_WAIT_UNRUN;
     UpdatePetHold(state, bot, boss, now);
+    state.openingLead = state.openingReady ? getMSTimeDiff(state.openingReadyMs, state.fightMs) : 0;
+    state.openingHeld = state.openingLastWait;
     UpdateBlight(state, boss);
     RefreshRoster(state, bot, boss, now);
 

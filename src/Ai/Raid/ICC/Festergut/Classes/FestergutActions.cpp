@@ -269,6 +269,14 @@ bool IccFestergutStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (IsFgVictimHalt(botAI))
+    {
+        DropWalk();
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+        return true;
+    }
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
