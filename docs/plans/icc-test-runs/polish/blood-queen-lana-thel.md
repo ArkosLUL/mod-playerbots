@@ -227,12 +227,12 @@ without a player; no shared code touched):
   the spread out (its end past the spread's by the run to the first pick
   and 2.5 s), the rest apart; first vampire reads the plan with no bot
   hunter; `--splash` prints her first bite (the bitten player's distance and
-  angle off her line to the centre, her distance from the ramp spot 3 s
-  later, the melee splash before her first walk); tests added.
+  angle off her line to the centre, her distance from the ramp spot where
+  she stops, the melee splash before her first walk); tests added.
 
 **Next window should show:** `--splash` her first bite on a player about
 7.5 yd (a hunter 17) behind her within a few degrees of her line to the
-centre and her on the ramp spot 3 s later in nearly every pull (7 of 60),
+centre and her stopping on the ramp spot in nearly every pull (7 of 60),
 the melee splash before her first walk near 0.8 (1.70 on a side), fewer
 `shared` `bql.groupspot` bolts (162 of 1688), fewer 25H Bloodbolt Splash
 deaths; `--guide` first vampire PASS in every pull, no threat drop from the

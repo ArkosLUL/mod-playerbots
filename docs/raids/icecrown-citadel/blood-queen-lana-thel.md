@@ -568,7 +568,7 @@ B and C about 1% back, none to A.
    the bowl from 14 s.
 
 **Next pulls should show:** `--splash` her first bite on a player about 7.5 yd behind her (17 for a
-hunter) within a few degrees of her line to the centre, her on the ramp spot 3 s later in nearly every
+hunter) within a few degrees of her line to the centre, her stopping on the ramp spot in nearly every
 pull (7 of 60 on `347e9b710`), the melee splash before her first walk near 0.8 (1.70 on a side
 latch), fewer `shared` `bql.groupspot` bolts (162 of 1688), fewer 25H Bloodbolt Splash deaths;
 `--guide` `first vampire` PASS in every pull, at 10-man on the plan (57 of 60), no Mirror Image or
@@ -658,7 +658,8 @@ over the second before, each bolt's target with its group and the players its sp
 melee, on melee by `bql.groupspot` `own` and `shared`, and on the rest, the hits on the main tank or
 mirror, deaths to a bolt or splash outside the
 Whirls; her first bite: the bitten player's distance and angle off her line to the room centre, her
-distance from the ramp spot 3 s later, the melee splash before her first walk), `--defensives`, `--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank`
+distance from the ramp spot where she stops, the melee splash before her first walk), `--defensives`,
+`--loose` (per stretch she struck a player who is no tank: whom, her `bql.tank`
 main tank then, alive, dead or under Divine Shield, Hand of Protection or Ice Block, deaths to her melee
 or Blood Mirror), `--covers` (per Bloodbolt Whirl: the raid cooldowns cast and held for a later one;
 those cast outside a Whirl), `--cheats`, `--guide` (per video guide tactic `PASS`, `FAIL` or `n/a` against

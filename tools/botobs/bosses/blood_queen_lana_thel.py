@@ -104,8 +104,8 @@ What the generic views miss here:
   the main tank or mirror (`bql.tank`). **`bql.groupspot`** is where a melee duty bot stands: `own`
   its group's spot, `shared` the nearest group's when its own found none, `none` off a group spot;
   `--splash` splits the melee bolts by it, and reads her first bite: how far off her and off her line
-  to the room centre the bitten player stood, her distance from the ramp spot 3 s later, and the melee
-  splash before her first walk to the centre.
+  to the room centre the bitten player stood, her distance from the ramp spot where she stopped after
+  it, and the melee splash before her first walk to the centre.
   **`bql.dodge`** is a bot stepping off a shadow: `melee` (in her reach, ground only), `mirror` (within
   5 yd of the main tank, ground only), `clear`, `blocked`, `none`. **`bql.detour`**
   is a bite, Pact or stand walk round shadows: `via` a point clear of them, `blocked` straight through,
@@ -134,14 +134,14 @@ What the generic views miss here:
   cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and
   those cast at the last Whirl before Berserk; `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row), or with no bot hunter
-  the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts each Nitro Boosts 54861 by walk: `bite` while frenzied,
-  `keeper` the ward keeper in the 8 s before an Incite Terror, `mirror` the mirror tank over 15 yd from
-  the main tank, `pact` a Pact member, `other`.
+  the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts
+  each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the 8 s before an
+  Incite Terror, `mirror` the mirror tank over 15 yd from the main tank, `pact` a Pact member, `other`.
 - **`bql.pactcover` is the cover a paladin casts for a Pact of the Darkfallen**: `1` Aura Mastery, `2`
   Divine Sacrifice (`RaidCover` order), `0` once cast, once a cover runs, or the Pact ends.
   **`bql.firstvampire`** is `1` on the planned first vampire, the eligible damage dealer with the most
-  threat on her from 8 s, whom a hunter Misdirects onto and who stands 7.5 yd behind her until her
-  first bite; `0` once a vampire is seen.
+  threat on her from 8 s, whom a hunter Misdirects onto and who stands 7.5 yd (a hunter 17) behind her
+  until her first bite; `0` once a vampire is seen.
 """
 from __future__ import annotations
 
@@ -289,7 +289,10 @@ WALK_LATE_MS = 500
 GROUP_SPOT = "bql.groupspot"
 RAMP_SPOT = (4621.51, 2769.42)
 ROOM_CENTER = (4595.71, 2769.42)
-LATCH_AFTER_MS = 3000
+LATCH_STILL_MS = 1000
+LATCH_STILL_YD = 0.3
+LATCH_STEP_MS = 250
+LATCH_WITHIN_MS = 10000
 
 
 def mine(trace: Trace) -> bool:
@@ -1331,23 +1334,34 @@ def splash_rows(trace: Trace) -> list[dict]:
     return volleys
 
 
+def stopped_at(at, guid: int, start: int) -> tuple[float, float] | None:
+    """Where `guid` first stood still for `LATCH_STILL_MS` from `start`, else where it stood
+    `LATCH_WITHIN_MS` after it."""
+    for when in range(start, start + LATCH_WITHIN_MS, LATCH_STEP_MS):
+        here, later = at(when).get(guid), at(when + LATCH_STILL_MS).get(guid)
+        if here and later and math.dist(here, later) <= LATCH_STILL_YD:
+            return here
+    return at(start + LATCH_WITHIN_MS).get(guid)
+
+
 def first_latch(trace: Trace) -> dict | None:
     """Her first bite: the bitten player's distance from her and its angle off her line to the room centre
-    just before it, and her distance from the ramp spot 3 s after it."""
+    just before it, and her distance from the ramp spot where she stopped after it (her charge to that
+    player and any walk back to her victim)."""
     bitten = min(((start, player) for player, start, _ in aura_windows(trace, QUEEN_ESSENCE)), default=None)
     queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
     if bitten is None or queen is None:
         return None
     when, vampire = bitten
     at = positions(trace)
-    before, after = at(when - SPLASH_MATCH_MS), at(when + LATCH_AFTER_MS)
-    if queen not in before or vampire not in before or queen not in after:
+    before, stop = at(when - SPLASH_MATCH_MS), stopped_at(at, queen, when)
+    if queen not in before or vampire not in before or stop is None:
         return None
     her, them = before[queen], before[vampire]
     off = math.atan2(them[1] - her[1], them[0] - her[0]) - math.atan2(ROOM_CENTER[1] - her[1], ROOM_CENTER[0] - her[0])
     return {"t": when, "vampire": vampire, "apart": math.dist(her, them),
             "angle": abs(math.degrees(math.atan2(math.sin(off), math.cos(off)))),
-            "ramp": math.dist(after[queen], RAMP_SPOT)}
+            "ramp": math.dist(stop, RAMP_SPOT)}
 
 
 def splash_deaths(trace: Trace) -> collections.Counter:
@@ -1394,8 +1408,8 @@ def show_splash(trace: Trace) -> None:
     latch = first_latch(trace)
     if latch:
         print(f"  her first bite {clock(latch['t'])}: {trace.name(latch['vampire'])} stood {latch['apart']:.1f} yd"
-              f" off her, {latch['angle']:.0f} degrees off her line to the room centre; she stood"
-              f" {latch['ramp']:.1f} yd off the ramp spot 3 s later, melee splash {mean(early)} over"
+              f" off her, {latch['angle']:.0f} degrees off her line to the room centre; she stopped"
+              f" {latch['ramp']:.1f} yd off the ramp spot, melee splash {mean(early)} over"
               f" {len(early)} bolt(s) before her first walk")
     print(f"  the main tank or mirror took {sum(bolt['tanks'] for bolt, _ in rows)} of"
           f" {sum(bolt['hits'] for bolt, _ in rows)} splash hit(s)")

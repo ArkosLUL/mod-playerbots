@@ -739,15 +739,18 @@ class Splash(unittest.TestCase):
     def test_a_whirl_splash_is_no_regular_volley(self):
         self.assertEqual(bql.splash_rows(load(pull() + whirl())), [])
 
-    def test_her_first_bite_reads_the_bitten_players_place_and_her_latch(self):
-        records = pull() + splashes() + [place(14400, (QUEEN, 4625.7, 2769.42), (ARCANE, 4625.7, 2761.92)),
-                                         aura(14500, ARCANE, 71473), place(17500, (QUEEN, 4626.0, 2765.42))]
+    def test_her_first_bite_reads_the_bitten_players_place_and_where_she_stopped(self):
+        bite = [place(14400, (QUEEN, 4625.7, 2769.42), (ARCANE, 4625.7, 2761.92)), aura(14500, ARCANE, 71473)]
+        walk = [place(14800 + 800 * step, (QUEEN, 4626.0, y))
+                for step, y in enumerate((2762.0, 2762.7, 2763.4, 2764.1, 2764.8, 2765.42))]
+        records = pull() + splashes() + bite + walk
         latch = bql.first_latch(load(records))
         self.assertEqual((latch["vampire"], round(latch["apart"], 1), round(latch["angle"]), round(latch["ramp"], 1)),
                          (ARCANE, 7.5, 90, 6.0))
         self.assertIn("  her first bite 0:14.500: Arcane stood 7.5 yd off her, 90 degrees off her line to the room"
-                      " centre; she stood 6.0 yd off the ramp spot 3 s later, melee splash 2.0 over 2 bolt(s)"
+                      " centre; she stopped 6.0 yd off the ramp spot, melee splash 2.0 over 2 bolt(s)"
                       " before her first walk\n", printed(bql.show_splash, load(records)))
+        self.assertEqual(round(bql.first_latch(load(pull() + splashes() + bite))["ramp"], 1), 4.2)
 
     def test_section(self):
         self.assertEqual(printed(bql.show_splash, load(pull() + splashes())), (
