@@ -47,6 +47,15 @@ public:
     bool IsActive() override;
 };
 
+class IccDbsTricksTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc dbs tricks";
+
+    IccDbsTricksTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccDbsShadowfuryTrigger : public Trigger
 {
 public:

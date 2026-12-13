@@ -9,6 +9,7 @@
 #include "SaurfangActions.h"
 #include "ICCEncounterGate.h"
 #include "SaurfangCommon.h"
+#include "SaurfangControl.h"
 #include "SaurfangDefensives.h"
 #include "SaurfangMultipliers.h"
 #include "SaurfangStands.h"
@@ -39,6 +40,7 @@ void DefineSaurfang(EncounterBuilder& e)
     e.Node<IccDbsBeastTauntTrigger, IccDbsBeastTauntAction>(ACTION_RAID + 7);
     e.Node<IccDbsShadowfuryTrigger, IccDbsShadowfuryAction>(ACTION_RAID + 6);
     e.Node<IccDbsTyphoonTrigger, IccDbsTyphoonAction>(ACTION_RAID + 5.5f);
+    e.Node<IccDbsTricksTrigger, IccDbsTricksAction>(ACTION_RAID + 5.25f);
     e.Node<IccDbsBeastControlTrigger, IccDbsBeastControlAction>(ACTION_RAID + 5);
     e.Node<IccDbsMarkHealTrigger, IccDbsMarkHealAction>(ACTION_RAID + 4);
     e.Node<IccDbsFrostTrapTrigger, IccDbsFrostTrapAction>(ACTION_RAID + 3.5f);
@@ -74,6 +76,8 @@ void DefineSaurfang(EncounterBuilder& e)
     e.Block("icc dbs taunts", Role::Tank, &IsDbsLive, Family::Taunt);
     e.Block("icc dbs trap hold", Role::Any, &IsDbsLive, 0, {"freezing trap"});
     e.Block("icc dbs starfall hold", Role::Any, &IsDbsLive, 0, {"starfall"});
+    e.Block("icc dbs tricks hold", Role::Any, &IsDbsStunRogue, 0,
+            {"tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc dbs tank form", Role::Tank, &IsDbsLive, 0, {"caster form"});
     e.Block("icc dbs hand of protection reserve", Role::Any, &IsDbsLive, 0, {"hand of protection on party"});
     e.Block("icc dbs cover hold", Role::Any, &IsDbsLive, 0, {"divine sacrifice", "aura mastery", "divine hymn"});

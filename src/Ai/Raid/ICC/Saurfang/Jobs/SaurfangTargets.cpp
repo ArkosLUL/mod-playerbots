@@ -117,6 +117,30 @@ bool HeldNow(Creature* beast)
     return beast->HasUnitState(UNIT_STATE_STUNNED) || (player && IsTankPlayer(player));
 }
 
+bool MeleeBeastDown(DbsState const& state, std::vector<Creature*> const& beasts)
+{
+    return state.wave && state.meleeWave == state.wave &&
+           std::none_of(beasts.begin(), beasts.end(),
+                        [&state](Creature* beast) { return state.meleeBeast.count(beast->GetGUID()); });
+}
+
+Creature* FrontBeast(DbsState const& state, std::vector<Creature*> const& beasts)
+{
+    Creature* pick = nullptr;
+    for (Creature* beast : beasts)
+    {
+        if (!state.heldBeasts.count(beast->GetGUID()) ||
+            beast->GetExactDist2d(ICC_DBS_BOSS_SPOT) > DBS_MELEE_BEAST_LEASH)
+            continue;
+
+        if (!pick || beast->GetHealthPct() < pick->GetHealthPct() ||
+            (beast->GetHealthPct() == pick->GetHealthPct() && beast->GetGUID() < pick->GetGUID()))
+            pick = beast;
+    }
+
+    return pick;
+}
+
 Creature* StackBeast(DbsState const& state, Player* member, std::vector<Creature*> const& beasts)
 {
     Creature* nearest = nullptr;
@@ -133,7 +157,8 @@ Creature* StackBeast(DbsState const& state, Player* member, std::vector<Creature
             nearest = beast;
     }
 
-    return nearest;
+    Creature* front = MeleeBeastDown(state, beasts) ? FrontBeast(state, beasts) : nullptr;
+    return front && member->GetExactDist2d(front) <= RANGED_REACH ? front : nearest;
 }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
@@ -178,9 +203,11 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
         else
         {
             std::vector<Creature*> const held = HeldBeasts(state, beasts);
-            Creature* mine = TakesMeleeBeast(state, bot) ? LeashedMeleeBeast(state, held) : nullptr;
-            why = mine ? "meleebeast" : "reach";
-            pick = mine ? mine : MeleeBeast(botAI, held);
+            bool const melee = TakesMeleeBeast(state, bot);
+            Creature* mine = melee ? LeashedMeleeBeast(state, held) : nullptr;
+            Creature* front = melee && !mine && MeleeBeastDown(state, beasts) ? FrontBeast(state, held) : nullptr;
+            why = mine ? "meleebeast" : front ? "front" : "reach";
+            pick = mine ? mine : front ? front : MeleeBeast(botAI, held);
         }
 
         if (!pick && !yielding)

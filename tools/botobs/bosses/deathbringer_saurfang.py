@@ -53,8 +53,11 @@ What the generic views miss here:
   one run up to its release; `--kites` reads its start off the kiter's first snapshot inside it: its
   stand, a beast on it, the spell it was casting (an Auto Shot or wand shot is no cast, since it never
   holds the kiter still) and when it first moved. `dbs.trap` is a hunter's Frost Trap side (1 north,
-  2 south), `dbs.typhoon` a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast. Nitro
-  Boosts reads as its 54861 aura.
+  2 south), `dbs.typhoon` a druid's beast to knock back, `dbs.stun` the rogue's Kidney Shot beast,
+  `dbs.tricks` the stun rogue's Tricks of the Trade tank at a wave. Nitro Boosts reads as its 54861 aura.
+- **`dbs.target` `front`** is a melee bot on the held beast in front of him once the wave's melee beast died.
+- **A Blood Nova lands one cast time after his 72378 / 73058 cast row.** One that hit nobody writes no damage
+  row, so the Frost Trap line reads the casts.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets. A control duty
   passes on one of the duty's spells its holder aims at the beast, or a Typhoon, whose cast row carries no
   target; one released inside 0.5 s with no cast is left out, since the tick drops a duty only once its
@@ -72,7 +75,9 @@ What the generic views miss here:
   and want one in Frenzy only where Blood Power went over 50 there. The first swing is his first `dmg`
   row with spell 0 from the pull on: a miss, dodge or parry writes none. The melee hold line counts melee
   bots' own casts at a beast before its `dbs.held`, procs and stun or control duty casts left out: `dmg`
-  rows log only damage players take, never a hit on a beast.
+  rows log only damage players take, never a hit on a beast. A Frost Trap counts for a wave when it was
+  laid within its 30 s life before the wave and 16 s after a Nova landed, so its walk shared none. A
+  Tricks of the Trade counts when a `dbs.stun` holder cast it at a tank other than his snapshot target.
 - **`--taunts` reads Scent of Blood off the wave clock**: 10-20 s after each wave, on heroic, a beast
   whose snapshot target is a non-tank player is loose, and taken once a later snapshot there shows a
   tank. Righteous Defense counts as cast at the beast's victim.
@@ -179,7 +184,11 @@ SIGHT_CASTS_A_MINUTE = 5
 COVER_UPTIME_PASS = 0.50
 CLASS_HUNTER = 3
 ARMY_LEAD_S = (8.0, 12.0)
-TRAP_LEAD_MS = 10000
+BLOOD_NOVA_CASTS = frozenset({72378, 73058})
+TRAP_LIFE_MS = 30000
+TRAP_AFTER_NOVA_MS = 16000
+TRICKS_CASTS = frozenset({57934})
+TRICKS_MS = 5000
 KITE_HIT_PASS = 0.25
 SPELL_NITRO_BOOSTS = 54861
 FROST_TRAP = frozenset({"Frost Trap"})
@@ -1181,6 +1190,14 @@ def guide_circle(trace: Trace) -> tuple[str, str]:
     return ("pass" if down == len(slotted) else "FAIL"), f"{down}/{len(slotted)} down{elsewhere}"
 
 
+def nova_landings(trace: Trace) -> list[int]:
+    """When each Blood Nova of his landed: his cast's start plus its cast time. A Nova that hit nobody writes no
+    damage row, so `novas` misses it."""
+    boss = guids_of_entry(trace, NPC_SAURFANG)
+    return sorted(rec["t"] + rec.get("ct", 0) for rec in trace.of("cast")
+                  if rec.get("sp") in BLOOD_NOVA_CASTS and rec.get("s") in boss)
+
+
 def guide_frost_trap(trace: Trace) -> tuple[str, str]:
     bots = bot_guids(trace)
     hunters = {guid for guid, cls in roster_class(trace).items() if cls == CLASS_HUNTER and guid in bots}
@@ -1190,8 +1207,34 @@ def guide_frost_trap(trace: Trace) -> tuple[str, str]:
     if not rows:
         return "n/a", "no beast wave"
     casts = [when for when, guid, _ in casts_named(trace, FROST_TRAP) if guid in hunters]
-    laid = sum(1 for start, _ in rows if any(start - TRAP_LEAD_MS - SNAP_SLACK_MS <= when <= start for when in casts))
+    lands = nova_landings(trace)
+
+    def after_nova(when: int) -> bool:
+        return any(0 <= when - land <= TRAP_AFTER_NOVA_MS for land in lands)
+
+    laid = sum(1 for start, _ in rows
+               if any(start - TRAP_LIFE_MS < when <= start and after_nova(when) for when in casts))
     return ("pass" if laid == len(rows) else "FAIL"), f"{laid}/{len(rows)} waves"
+
+
+def guide_tricks(trace: Trace) -> tuple[str, str]:
+    duties = holder_spans(trace, STUN, pull_end(trace))
+    if not duties:
+        return "n/a", f"{STUN} never written"
+    rows = judged_waves(trace)
+    if not rows:
+        return "n/a", "no beast wave"
+    targets = boss_targets(trace)
+
+    def holder_at(when: int) -> int | None:
+        index = bisect.bisect_right(targets, (when, float("inf"))) - 1
+        return targets[index][1] if index >= 0 else None
+
+    casts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+             if rec.get("sp") in TRICKS_CASTS and rec.get("s") in duties and not rec.get("tr")]
+    free = [when for when, tank in casts if trace.roles.get(tank) == "tank" and tank != holder_at(when)]
+    covered = sum(1 for start, _ in rows if any(start - SNAP_SLACK_MS <= when <= start + TRICKS_MS for when in free))
+    return ("pass" if covered == len(rows) else "FAIL"), f"{covered}/{len(rows)} waves"
 
 
 def guide_kites(trace: Trace) -> tuple[str, str]:
@@ -1261,11 +1304,14 @@ GUIDE = (
     ("Army before the pull", f"every bot death knight {ARMY_LEAD_S[0]:.0f}-{ARMY_LEAD_S[1]:.0f} s before",
      guide_army),
     ("Demonic Circle down", "every bot warlock on a slot has its circle down at the pull", guide_circle),
-    ("Frost Trap each wave", f"a bot hunter's within {TRAP_LEAD_MS // 1000} s before every wave", guide_frost_trap),
+    ("Frost Trap each wave", f"a bot hunter's standing at every wave, laid within {TRAP_AFTER_NOVA_MS // 1000} s "
+     "after a Blood Nova", guide_frost_trap),
     ("kite a chasing beast", f"at most {100 * KITE_HIT_PASS:.0f}% of kites hit", guide_kites),
     ("Nitro only on kites", "every Nitro Boosts inside a kite", guide_nitro),
     ("Typhoon on chasing beasts", f"{100 * DUTY_CAST_PASS:.0f}% of {TYPHOON} duties cast", guide_typhoon),
     ("rogue stun each wave", "a rogue on a beast of every wave", guide_stun),
+    ("Tricks each wave", f"the stun rogue's on a tank not holding him within {TRICKS_MS // 1000} s of every wave",
+     guide_tricks),
 )
 
 

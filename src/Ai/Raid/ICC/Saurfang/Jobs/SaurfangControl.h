@@ -24,6 +24,9 @@ void UpdateControl(DbsState& state, Creature* boss, std::vector<Player*> const& 
                    std::vector<Creature*> const& beasts, uint32 now);
 Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell);
 void UpdateStun(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts);
+void UpdateTricks(DbsState& state, Creature* boss, std::vector<Player*> const& members, uint32 now);
+Player* GetDbsTricksTank(PlayerbotAI* botAI);
+bool IsDbsStunRogue(PlayerbotAI* botAI);
 void UpdateShadowfury(DbsState& state, Creature* boss, std::vector<Player*> const& members,
                       std::vector<Creature*> const& beasts, uint32 now);
 Unit* GetDbsShadowfuryDuty(PlayerbotAI* botAI);

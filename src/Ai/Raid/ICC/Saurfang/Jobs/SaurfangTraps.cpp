@@ -20,8 +20,11 @@ namespace IccSaurfang
 {
 namespace
 {
-constexpr uint32 TRAP_LEAD_MS = 9000;
+constexpr uint32 TRAP_AFTER_NOVA_MS = 28000;
+constexpr uint32 TRAP_NOVA_GRACE_MS = 15000;
 constexpr uint32 TRAP_LAST_MS = 2000;
+constexpr uint32 TRAP_LIFE_MS = 30000;
+static_assert(TRAP_AFTER_NOVA_MS < TRAP_LIFE_MS, "a trap laid after the Nova must still stand when the wave comes");
 constexpr char const* FROST_TRAP = "frost trap";
 
 uint8 TrapVariant(Creature* boss)
@@ -37,10 +40,15 @@ uint8 TrapVariant(Creature* boss)
 
 bool TrapWindowOpen(DbsState const& state, uint32 now)
 {
+    if (!state.novaLanded)
+        return false;
+
     uint32 const elapsed = getMSTimeDiff(state.pullMs, now);
+    uint32 const nova = getMSTimeDiff(state.pullMs, state.novaMs);
     uint32 const due =
         state.wave ? getMSTimeDiff(state.pullMs, state.waveStartMs) + DBS_WAVE_PERIOD_MS : DBS_FIRST_WAVE_MS;
-    return elapsed + TRAP_LEAD_MS >= due && elapsed + TRAP_LAST_MS <= due;
+    return nova < due && nova + TRAP_AFTER_NOVA_MS >= due && elapsed <= nova + TRAP_NOVA_GRACE_MS &&
+           elapsed + TRAP_LAST_MS <= due;
 }
 }
 

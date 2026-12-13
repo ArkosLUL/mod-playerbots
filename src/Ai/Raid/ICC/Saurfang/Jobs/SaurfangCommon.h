@@ -37,6 +37,8 @@ constexpr uint32 SPELL_DBS_MARK_SPLASH = 72255;
 constexpr uint32 SPELL_DBS_BOILING_BLOOD = 72385;
 constexpr uint32 SPELL_DBS_RIGHTEOUS_FURY = 25780;
 constexpr uint32 SPELL_DBS_DEMONIC_CIRCLE = 48018;
+constexpr uint32 SPELL_DBS_BLOOD_NOVA_10 = 72378;
+constexpr uint32 SPELL_DBS_BLOOD_NOVA_25 = 73058;
 
 inline Position const ICC_DBS_BOSS_SPOT(-496.35f, 2211.33f, 541.11f);
 inline Position const ICC_DBS_TANK_SPOTS[] = {

@@ -26,8 +26,10 @@ namespace IccSaurfang
 {
 namespace
 {
-constexpr float KITE_START = 12.0f;
+constexpr float KITE_REACH = 22.0f;
+constexpr float KITE_LEAD_S = 0.75f;
 constexpr float KITE_RELEASE = 25.0f;
+static_assert(KITE_REACH < KITE_RELEASE, "a kite must not start where it is released");
 constexpr float KITE_MIN_WALK = 6.0f;
 constexpr float KITE_BOSS_CLEARANCE = 6.0f;
 constexpr float RUN_SPEED = 7.0f;
@@ -63,6 +65,8 @@ float Clearance(Position const& from, Position const& to, Position const& point)
 
 bool CanBlink(Player* bot) { return bot->getClass() == CLASS_MAGE && ReadyDbsSpell(bot, BLINK); }
 
+float Leap(Player* bot) { return CanBlink(bot) ? BLINK_RANGE : 0.0f; }
+
 float Margin(Player* bot, Unit* beast, Position const& spot, float leap)
 {
     float const walk = bot->GetExactDist2d(spot);
@@ -70,9 +74,8 @@ float Margin(Player* bot, Unit* beast, Position const& spot, float leap)
     return beast->GetExactDist2d(spot) / BEAST_RUN_SPEED - run / RUN_SPEED;
 }
 
-uint8 PickKiteSpot(Player* bot, Unit* beast, uint8 current, float& margin)
+uint8 PickKiteSpot(Player* bot, Unit* beast, uint8 current, float leap, float& margin)
 {
-    float const leap = CanBlink(bot) ? BLINK_RANGE : 0.0f;
     uint8 best = 0;
     for (uint8 id = 1; id <= DBS_SLOT_COUNT; ++id)
     {
@@ -90,6 +93,12 @@ uint8 PickKiteSpot(Player* bot, Unit* beast, uint8 current, float& margin)
     }
 
     return best;
+}
+
+bool KiteDue(Player* bot, Unit* beast, uint8 current, float gap)
+{
+    float lead = 0.0f;
+    return gap <= KITE_REACH && PickKiteSpot(bot, beast, current, 0.0f, lead) && lead < KITE_LEAD_S;
 }
 
 bool KitesBeasts(DbsState const& state, Player* member)
@@ -187,8 +196,9 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
         if (held == state.kite.end())
         {
             float margin = 0.0f;
-            uint8 const id = gap <= KITE_START && !Pinned(beast) ? PickKiteSpot(victim, beast, 0, margin) : 0;
-            if (id)
+            uint8 const id =
+                gap <= KITE_REACH && !Pinned(beast) ? PickKiteSpot(victim, beast, 0, Leap(victim), margin) : 0;
+            if (id && KiteDue(victim, beast, 0, gap))
             {
                 SetKite(state, victim, id);
                 state.kiteBeast[guid] = beast->GetGUID();
@@ -202,13 +212,14 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
         uint8 const current = held->second;
         Position const& spot = ICC_DBS_SLOTS[current - 1];
         bool const arrived = victim->GetExactDist2d(spot) <= DBS_STAND_UNPARK;
-        float const margin = Margin(victim, beast, spot, CanBlink(victim) ? BLINK_RANGE : 0.0f);
-        if (!(arrived && gap <= KITE_START) && margin >= 0.0f)
+        float const leap = Leap(victim);
+        float const margin = Margin(victim, beast, spot, leap);
+        if (!arrived && margin >= 0.0f)
             continue;
 
         float nextMargin = 0.0f;
-        uint8 const next = PickKiteSpot(victim, beast, current, nextMargin);
-        if (next && (arrived || nextMargin > margin + KITE_REPICK_GAIN_S))
+        uint8 const next = PickKiteSpot(victim, beast, current, leap, nextMargin);
+        if (next && (arrived ? KiteDue(victim, beast, current, gap) : nextMargin > margin + KITE_REPICK_GAIN_S))
             SetKite(state, victim, next);
     }
 }

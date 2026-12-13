@@ -46,6 +46,8 @@ bool IccDbsBeastControlTrigger::IsActive()
     return GetDbsControlDuty(botAI, spell) != nullptr;
 }
 
+bool IccDbsTricksTrigger::IsActive() { return GetDbsTricksTank(botAI) != nullptr; }
+
 bool IccDbsShadowfuryTrigger::IsActive() { return GetDbsShadowfuryDuty(botAI) != nullptr; }
 
 bool IccDbsRaidCoverTrigger::IsActive() { return GetDbsCover(botAI) != RaidCover::None; }

@@ -13,6 +13,7 @@
 
 #include "Creature.h"
 #include "Map.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -50,6 +51,10 @@ constexpr uint32 SHADOWFURY_FROM_MS = 1000;
 constexpr uint32 SHADOWFURY_UNTIL_MS = 4000;
 constexpr float SHADOWFURY_REACH = 7.5f;
 constexpr size_t SHADOWFURY_MIN_CAUGHT = 2;
+
+constexpr char const* TRICKS = "tricks of the trade";
+constexpr uint32 TRICKS_UNTIL_MS = 5000;
+constexpr float TRICKS_RANGE = 20.0f;
 
 constexpr uint64 HOLD_MECHANICS = (1ull << MECHANIC_STUN) | (1ull << MECHANIC_ROOT) | (1ull << MECHANIC_SNARE) |
                                   (1ull << MECHANIC_DAZE) | (1ull << MECHANIC_KNOCKOUT) | (1ull << MECHANIC_FREEZE);
@@ -125,6 +130,30 @@ size_t ShadowfuryCatch(Unit* center, std::vector<Creature*> const& beasts)
                                                  return !beast->HasUnitState(UNIT_STATE_STUNNED) &&
                                                         beast->GetExactDist2d(center) <= SHADOWFURY_REACH;
                                              }));
+}
+
+Player* StunRogue(std::vector<Player*> const& members)
+{
+    Player* rogue = nullptr;
+    for (Player* member : members)
+        if (member->getClass() == CLASS_ROGUE && IsDutyBot(member) && member->IsAlive() &&
+            (!rogue || member->GetGUID() < rogue->GetGUID()))
+            rogue = member;
+
+    return rogue;
+}
+
+Player* FreeTank(Creature* boss, std::vector<Player*> const& members, Player* rogue)
+{
+    Unit* holder = boss->GetVictim();
+    Player* best = nullptr;
+    for (Player* member : members)
+        if (member != holder && member->IsAlive() && IsTankPlayer(member) &&
+            rogue->GetExactDist2d(member) <= TRICKS_RANGE &&
+            (!best || rogue->GetExactDist2d(member) < rogue->GetExactDist2d(best)))
+            best = member;
+
+    return best;
 }
 }
 
@@ -214,6 +243,9 @@ void UpdateControl(DbsState& state, Creature* boss, std::vector<Player*> const& 
 
 void UpdateStun(DbsState& state, std::vector<Player*> const& members, std::vector<Creature*> const& beasts)
 {
+    Player* stunner = StunRogue(members);
+    state.stunRogue = stunner ? stunner->GetGUID() : ObjectGuid::Empty;
+
     std::vector<ObjectGuid> released;
     for (auto const& [rogue, beastGuid] : state.stun.Raw())
     {
@@ -227,25 +259,72 @@ void UpdateStun(DbsState& state, std::vector<Player*> const& members, std::vecto
     for (ObjectGuid const& rogue : released)
         state.stun.erase(rogue);
 
-    if (!state.stun.empty() || beasts.empty())
-        return;
-
-    Player* rogue = nullptr;
-    for (Player* member : members)
-        if (member->getClass() == CLASS_ROGUE && IsDutyBot(member) && member->IsAlive() &&
-            (!rogue || member->GetGUID() < rogue->GetGUID()))
-            rogue = member;
-    if (!rogue)
+    if (!stunner || !state.stun.empty() || beasts.empty())
         return;
 
     Creature* pick = nullptr;
     for (Creature* beast : beasts)
         if ((beasts.size() < 2 || !state.meleeBeast.count(beast->GetGUID())) &&
-            (!pick || rogue->GetExactDist2d(beast) < rogue->GetExactDist2d(pick)))
+            (!pick || stunner->GetExactDist2d(beast) < stunner->GetExactDist2d(pick)))
             pick = beast;
 
     if (pick)
-        state.stun.Set(rogue->GetGUID(), pick->GetGUID());
+        state.stun.Set(stunner->GetGUID(), pick->GetGUID());
+}
+
+void UpdateTricks(DbsState& state, Creature* boss, std::vector<Player*> const& members, uint32 now)
+{
+    auto const memberOf = [&members](ObjectGuid guid) -> Player*
+    {
+        auto const found =
+            std::find_if(members.begin(), members.end(), [guid](Player* p) { return p->GetGUID() == guid; });
+        return found == members.end() ? nullptr : *found;
+    };
+
+    for (auto const& [caster, target] : state.tricks.Raw())
+    {
+        Player* member = memberOf(caster);
+        if (member && member->IsAlive() && !ReadyDbsSpell(member, TRICKS))
+            state.tricksWave = state.wave;
+    }
+
+    uint32 const age = state.wave ? getMSTimeDiff(state.waveStartMs, now) : 0;
+    bool const open = state.wave && state.tricksWave != state.wave && age <= TRICKS_UNTIL_MS;
+    Player* rogue = open ? memberOf(state.stunRogue) : nullptr;
+    Player* tank = rogue && rogue->IsAlive() && ReadyDbsSpell(rogue, TRICKS) ? FreeTank(boss, members, rogue) : nullptr;
+
+    std::vector<ObjectGuid> released;
+    for (auto const& [caster, target] : state.tricks.Raw())
+        if (!tank || caster != rogue->GetGUID())
+            released.push_back(caster);
+    for (ObjectGuid const& caster : released)
+        state.tricks.erase(caster);
+
+    if (tank)
+        state.tricks.Set(rogue->GetGUID(), tank->GetGUID());
+}
+
+Player* GetDbsTricksTank(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    DbsState const* state = LiveState(botAI);
+    if (!state || !ReadyDbsSpell(bot, TRICKS))
+        return nullptr;
+
+    auto const duty = state->tricks.find(bot->GetGUID());
+    if (duty == state->tricks.end())
+        return nullptr;
+
+    Player* tank = ObjectAccessor::GetPlayer(*bot, duty->second);
+    return tank && tank->IsAlive() && bot->GetExactDist2d(tank) <= TRICKS_RANGE && botAI->CanCastSpell(TRICKS, tank)
+               ? tank
+               : nullptr;
+}
+
+bool IsDbsStunRogue(PlayerbotAI* botAI)
+{
+    DbsState const* state = LiveState(botAI);
+    return state && state->stunRogue == botAI->GetBot()->GetGUID();
 }
 
 Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell)
