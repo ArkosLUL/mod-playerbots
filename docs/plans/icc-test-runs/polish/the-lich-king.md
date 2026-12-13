@@ -282,8 +282,7 @@ deaths 14 (11) rose; no trend read ties them to it.
 - `Jobs/LichKingTraps.cpp`, `Jobs/LichKingStands.cpp`, `FacesOutward` in
   `Jobs/LichKingCommon.cpp`: while a Shambling is on the free tank, its trap
   dodge and stand sweep first take spots within 45° of the line out from C
-  through it; a swept spot past 70°, or one taken past 45°, is retried each
-  second.
+  through it; a swept spot past 70° is retried each second.
 - Reader: `--shockwave` sums the hits by the victim's `lk.tank` duty (cone
   hits split at 8 yd), sorts the free tank's casts by the cone's turn off
   the line out from C, and counts `lk.boundary` steps by rule; tests.

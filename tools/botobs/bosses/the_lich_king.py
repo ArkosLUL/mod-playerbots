@@ -833,13 +833,11 @@ def show_shamblings(trace: Trace) -> None:
 
 
 def facing_at(facings: list[tuple], when: int) -> tuple | None:
-    """The last `(t, x, y, o)` sample at or before a time, or None."""
     index = bisect.bisect_right([sample[0] for sample in facings], when)
     return facings[index - 1] if index else None
 
 
 def cone_turn(sample: tuple | None) -> float | None:
-    """Degrees between a Shambling's facing and the line out from C through it."""
     if not sample or len(sample) < 4 or sample[3] is None:
         return None
     _, x, y, facing = sample
@@ -850,9 +848,6 @@ def cone_turn(sample: tuple | None) -> float | None:
 
 
 def shockwave_rows(trace: Trace) -> list[dict]:
-    """Per Shockwave cast: its victim when it landed and how far apart, the members hit past the victim
-    inside the 2 yd boundary or in the cone (`near` those in it within 8 yd), deaths, the victim's
-    `lk.tank` duty, and `turn`, the cone's degrees off the line out from C."""
     victims = shambling_victims(trace)
     hits_of: dict[int, list[dict]] = {}
     for rec in trace.of("dmg"):
@@ -923,7 +918,7 @@ def show_shockwave_duties(rows: list[dict]) -> None:
     if not rows:
         return
     parts = []
-    for duty in ("free", "holder", "stand-in", "non-tank", "other"):
+    for duty in ("free", "holder", "stand-in", "off", "non-tank", "other"):
         casts = [row for row in rows if row["duty"] == duty]
         if not casts:
             continue

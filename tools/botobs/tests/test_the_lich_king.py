@@ -676,6 +676,11 @@ class Shockwave(unittest.TestCase):
                       " within 8 yd, 1 past); holder 1 cast(s), 0 hit\n", out)
         self.assertIn("in degrees: up to 45 0, 45-90 0, past 90 1\n", out)
 
+    def test_a_victim_off_tank_duty_keeps_its_cast(self):
+        out = printed(lk.show_shockwave, load(shockwave_pull() + [note(51000, BASTION, "lk.tank", "0")]))
+        self.assertIn("by its victim's lk.tank duty: free 1 cast(s), 3 hit (1 inside, 1 in it within 8 yd, 1 past);"
+                      " off 1 cast(s), 0 hit\n", out)
+
     def test_a_pull_with_no_shockwave_says_so(self):
         out = printed(lk.show_shockwave, load(phase_one_only()))
         self.assertIn("  no Shockwave cast\n", out)
