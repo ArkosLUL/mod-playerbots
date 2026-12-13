@@ -19,6 +19,7 @@ bool GetFgGoo(PlayerbotAI* botAI, std::vector<Position>& impacts);
 bool IsFgInGoo(PlayerbotAI* botAI);
 bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot);
 bool GetFgGooWait(PlayerbotAI* botAI, Position& spot);
+bool IsFgGasHeld(PlayerbotAI* botAI);
 }
 
 #endif

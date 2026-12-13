@@ -41,6 +41,10 @@ constexpr uint32 DEAL_REFRESH_MS = 200;
 constexpr uint32 FG_RITUAL_WAIT_MS = 10000;
 constexpr size_t VILE_GAS_MIN_TARGETS_10 = 3;
 constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
+constexpr uint8 OPENING_WAIT_DEAD = 1;
+constexpr uint8 OPENING_WAIT_LOGIN = 2;
+constexpr uint8 OPENING_WAIT_BLESSING = 3;
+constexpr uint8 OPENING_WAIT_RITUAL = 4;
 
 constexpr uint8 HEALER_SLOTS_10[] = {1, 2, 3, 8, 9, 10};
 constexpr uint8 HEALER_SLOTS_25[] = {4, 5, 6, 2, 7, 3, 1, 8, 9, 10};
@@ -260,12 +264,21 @@ void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
 
     for (Player* member : members)
     {
-        if (!member->IsAlive() || ai::buff::IsWithinPostLoginBuffGrace(member))
+        uint8 const wait = !member->IsAlive()                                ? OPENING_WAIT_DEAD
+                           : ai::buff::IsWithinPostLoginBuffGrace(member) ? OPENING_WAIT_LOGIN
+                                                                           : 0;
+        if (wait)
+        {
+            state.openingWait = wait;
             return;
+        }
 
         PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
         if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
+        {
+            state.openingWait = OPENING_WAIT_BLESSING;
             return;
+        }
     }
 
     if (std::any_of(members.begin(), members.end(), RitualPortalUp))
@@ -277,9 +290,13 @@ void UpdateOpeningReady(FgState& state, Player* bot, uint32 now)
         }
 
         if (getMSTimeDiff(state.ritualMs, now) < FG_RITUAL_WAIT_MS)
+        {
+            state.openingWait = OPENING_WAIT_RITUAL;
             return;
+        }
     }
 
+    state.openingWait = 0;
     state.openingReady = true;
 }
 
@@ -304,6 +321,22 @@ void UpdatePetHold(FgState& state, Player* bot, Creature* boss, uint32 now)
     if ((tank && getMSTimeDiff(state.tankSinceMs, now) >= FG_PET_HOLD_DWELL_MS) ||
         getMSTimeDiff(state.fightMs, now) >= FG_PET_HOLD_CAP_MS)
         state.petsFree = 1;
+}
+
+void UpdateGasDue(FgState& state, uint32 now)
+{
+    if (state.burstDue)
+    {
+        state.lastBurstMs = state.burstMs;
+        state.burstSeen = true;
+    }
+
+    int32 const since = static_cast<int32>(now - state.lastBurstMs);
+    bool const cast = !state.gasPending.IsEmpty() && static_cast<int32>(state.gasPendingMs - state.lastBurstMs) >= 0;
+    bool const due = state.burstSeen && !state.burstDue && !cast &&
+                     since >= FG_VILE_GAS_AFTER_BURST_MS - FG_VILE_GAS_LEAD_MS &&
+                     since <= FG_VILE_GAS_AFTER_BURST_MS + FG_VILE_GAS_LATE_MS;
+    state.gasDue = due ? 1 : 0;
 }
 
 void TickFgOpening(PlayerbotAI* botAI, Player* bot)
@@ -337,6 +370,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
 
     FgState& state = fgStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
+    state.openingWait = state.openingWait.Get();
     UpdatePetHold(state, bot, boss, now);
     UpdateBlight(state, boss);
     RefreshRoster(state, bot, boss, now);
@@ -350,6 +384,7 @@ void TickFgEncounter(PlayerbotAI* botAI)
         int32 const burstLeft = SporeLeftMs(members, true);
         state.burstDue = burstLeft >= 0;
         state.burstMs = now + static_cast<uint32>(std::max(burstLeft, 0));
+        UpdateGasDue(state, now);
         std::vector<Position> const impacts = LiveGoo(bot->GetInstanceId(), burstLeft);
         UpdateFlips(state, impacts, SporeLeftMs(members));
         UpdateDeal(state, boss, members);

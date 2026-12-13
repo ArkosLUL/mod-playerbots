@@ -21,6 +21,7 @@
 #include "ICCSeams.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
 #include "RitualOfSoulsValues.h"
 #include "Spell.h"
@@ -184,6 +185,12 @@ bool IccFestergutSacrificeHealAction::Execute(Event /*event*/)
     std::string spell;
     Unit* paladin = GetFgSacrificeHeal(botAI, spell);
     return paladin && botAI->CastSpell(spell, paladin);
+}
+
+bool IccFestergutHolderHealAction::Execute(Event /*event*/)
+{
+    Player* holder = GetFgHolderHeal(botAI);
+    return holder && CastRaidThroughputHeal(botAI, holder);
 }
 
 bool IccFestergutTankStanceAction::Execute(Event /*event*/)

@@ -45,6 +45,8 @@ bool IccFestergutSacrificeHealTrigger::IsActive()
     return GetFgSacrificeHeal(botAI, spell) != nullptr;
 }
 
+bool IccFestergutHolderHealTrigger::IsActive() { return GetFgHolderHeal(botAI) != nullptr; }
+
 bool IccFestergutTankStanceTrigger::IsActive() { return GetFgTankStance(botAI) != nullptr; }
 
 bool IccFestergutPetHoldTrigger::IsActive()

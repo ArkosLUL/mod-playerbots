@@ -13,8 +13,9 @@
                                       lowest, the healing it got of all, healers walking, tank deaths
     festergut.py <file> --goo         heroic Malleable Goo: impacts and when each lands against its window's
                                       burst, each bot's dodges, the leg flips
-    festergut.py <file> --pins        stand walks begun 1.5 s or more after their stand, with the bot's last
-                                      spell cast before (a channel holding it there)
+    festergut.py <file> --pins        stand walks begun 1.5 s or more after their stand, past goo on its spot
+                                      and a gas hold, with the bot's last spell cast before (a channel holding
+                                      it there)
     festergut.py <file> --opening     the bot healers until the pets go loose: nearest yards to him, spells
                                       begun inside his reach, his melee on them, his non-tank targets
     festergut.py <file> --targets     what the resolver had the bots on, by rule
@@ -40,8 +41,18 @@ What the generic views miss here:
   8 on 25-man).
 - **`fg.stand` is the stand a bot holds right now**: `slot`, `leg`, `tank`, `close`, `far` or `far2` for a
   spore stack, `drag` for the holder walking him back, `gas` for a step 12 yd clear of a Vile Gas victim's
-  spot (inside a spore wave only while the gas ends 3 s before the spores burst), `none` while it holds
-  nothing (the legs release once he stands 3.5 yd off his spot).
+  spot (inside a spore wave only while the gas ends 3 s before the spores burst), `gassed` for a ranged or
+  healer victim held on the spot it was cast at, `none` while it holds nothing (the legs release once he
+  stands 3.5 yd off his spot).
+- **`fg.gasdue` is raid-wide**: `1` from 5.5 to 11.5 s after a spore burst until a Vile Gas cast (it lands
+  20 s after the Gas Spore cast, 8 s past the burst). A ranged or healer bot then starts no stand walk while
+  nobody and no held stand is within 8.5 yd of it: `fg.gashold` notes `hold`, `crowded` when it walks
+  anyway, `none` outside the window.
+- **`fg.holderheal` is `due` for a holy paladin or discipline priest bot** while the tank he is on is under
+  50% within 8 s of a spore burst at 2 or 3 Inhaled Blight, once the pets go loose; it heals that tank first.
+- **`fg.openwait` is the opening gate at the engage**: `0` ready, `1` a dead member, `2` a fresh login,
+  `3` a paladin's blessing, `4` a ritual portal; the guide's opening line names it when a bot was off its
+  slot.
 - **`fg.carrier` is the group a Gas Spore carrier was sent to**, 1 the tanks and melee, 2 the ranged and
   healers (on 25-man the south half, slot 1 with it), 3 the north half on 25-man (slot 8 with it), dealt
   once a wave and again after a swap inside it.
@@ -70,8 +81,9 @@ What the generic views miss here:
   is its target spot; `--goo` lands it flying `FG_GOO_SPEED` from `ICC_FG_GOO_SOURCE`. Inside a spore wave
   the bots ignore one landing past its burst by `FG_GOO_BURST_LEAD_MS` until the burst.
 - **`--pins` reads stand walks off the `move` records** (`by` the stand action) against the `fg.stand` note
-  that sent them; a raid-wide flip or shift, the bot's own `fg.goo` or its last sample within 2.5 yd of the
-  walk's spot restarts the clock, so a bot knocked off its stand and walking straight back shows none. A
+  that sent them; a raid-wide flip or shift, the bot's own `fg.goo` or `fg.gashold`, its last sample within
+  2.5 yd of the walk's spot or the end of a goo throw's 8.5 s within 7.5 yd of that spot restarts the clock,
+  so a bot knocked off its stand and walking straight back, or waiting out goo on it, shows none. A
   raid-wide key restates its value whenever another bot runs the tick, which is no flip. The label is the
   last spell cast, since a channel lets other actions (Destroy Soul Shard) run.
 - **`--opening` measures his reach as the core does**: his 8 yd combat reach, the player's 1.5, 4/3, the
@@ -133,7 +145,7 @@ What the generic views miss here:
   another), `idle` otherwise. The Nitro line reads 54861 casts from the engage, each against the
   farthest yards its bot got from where it boosted within 5 s, `FG_NITRO_FROM` less `FG_STAND_UNPARK`
   at least; a use whose 5 s the pull's end, the bot's death or its own goo dodge cuts short or turns
-  doesn't count to the length.
+  doesn't count to the length, and only a tank he was on counts as his.
 - **The Inoculated line counts stacks as Pungent Blight lands**, its cast record plus its 3 s: a spore
   wave bursting inside the cast still counts, and a cast the kill cut off never landed. The blight's own
   removal of Inoculated can be recorded a few ms before that, so a removal inside the cast doesn't count.
@@ -277,6 +289,11 @@ NITRO_WALK_MS = 5000
 LEEWAY_YD = 2.66
 HOLD_YD = BOSS_REACH + PLAYER_REACH + 4 / 3 + LEEWAY_YD + radius("FG_OPENING_MARGIN")
 PIN_MS = 1500
+GASHOLD = "fg.gashold"
+GOO_CLEARANCE_YD = 7.5
+GOO_HAZARD_MS = 8500
+OPENWAIT = "fg.openwait"
+OPENWAIT_NAMES = {"0": "ready", "1": "a dead member", "2": "a fresh login", "3": "a blessing", "4": "a ritual"}
 STAND_MOVE = "icc festergut stand"
 UNWALKED = frozenset({"none", "tank", "drag"})
 FLIP_KEYS = frozenset({LEG, SPORESPOT, SPORESPOT2, CLOSESHIFT, FARSHIFT, FARSHIFT2})
@@ -663,8 +680,9 @@ def show_goo(trace: Trace) -> None:
 def pin_rows(trace: Trace) -> list[dict]:
     """Per stand walk that began PIN_MS or more after its reason: the bot (`guid`), its `stand`, the reason's
     time `set` (the stand's note, restarted by a raid-wide flip or shift changing its value, by the bot's own
-    `fg.goo` and by its last sample parked on the walk's spot), how `late` the walk began, and the `last` spell
-    the bot cast before it but Nitro Boosts."""
+    `fg.goo` or `fg.gashold`, by its last sample parked on the walk's spot and by the end of a goo throw's
+    GOO_HAZARD_MS within GOO_CLEARANCE_YD of that spot), how `late` the walk began, and the `last` spell the
+    bot cast before it but Nitro Boosts."""
     end = icc.pull_end(trace)
     pending: dict[int, list] = {}
     last: dict[int, str] = {}
@@ -686,7 +704,7 @@ def pin_rows(trace: Trace) -> list[dict]:
             flips[key] = str(rec.get("txt", ""))
             for row in pending.values():
                 row[0] = when
-        elif kind == "note" and key == GOO and guid in pending:
+        elif kind == "note" and key in (GOO, GASHOLD) and guid in pending:
             pending[guid][0] = when
         elif kind == "move" and rec.get("by") == STAND_MOVE and guid in pending:
             since, stand = pending.pop(guid)
@@ -694,11 +712,14 @@ def pin_rows(trace: Trace) -> list[dict]:
                 late.append(({"set": since, "guid": guid, "stand": stand, "late": when - since,
                               "last": last.get(guid)}, (rec.get("x", 0.0), rec.get("y", 0.0))))
     paths = track(trace, {row["guid"] for row, _ in late}, ("t", "x", "y"))
+    goo = [(rec["t"], (rec.get("x", 0.0), rec.get("y", 0.0))) for rec in trace.of("haz") if rec.get("sp") in GOO_SPELLS]
     out = []
     for row, spot in late:
         walked = row["set"] + row["late"]
         since = max((t for t, x, y in paths.get(row["guid"], [])
                      if row["set"] <= t <= walked and dist2((x, y), spot) <= PARKED_YD), default=row["set"])
+        since = max([since] + [min(thrown + GOO_HAZARD_MS, walked) for thrown, impact in goo
+                               if thrown <= walked and dist2(impact, spot) < GOO_CLEARANCE_YD])
         if walked - since >= PIN_MS:
             out.append({**row, "set": since, "late": walked - since})
     return out
@@ -712,7 +733,8 @@ def show_pins(trace: Trace) -> None:
         print(f"  every stand walk began within {PIN_MS / 1000:.1f} s of its stand")
         return
     print(f"  {len(rows)} stand walk(s) began {PIN_MS / 1000:.1f} s or more after the stand was set (a flip, a "
-          f"shift or the bot's own goo dodge restarts the clock), with the bot's last spell cast before it\n")
+          f"shift, goo on its spot or the bot's own goo dodge or gas hold restarts the clock), with the bot's last "
+          f"spell cast before it\n")
     print(f"    {'set':>9}  {'bot':<14}  {'stand':<5}  {'late':>5}  after")
     for row in rows:
         print(f"    {clock(row['set']):>9}  {trace.name(row['guid']):<14}  {row['stand']:<5}  "
@@ -1546,10 +1568,12 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
     loose = f", pets loose from {clock(freed)}" if freed is not None else ""
     near = preroll_nearest(trace)
     close = f", nearest before it {trace.name(near[0])} {near[1]:.1f} yd" if near else ""
+    gate = next((rec.get("txt", "") for rec in notes(trace, OPENWAIT) if rec["t"] >= 0), None)
+    waited = f", opening gate {OPENWAIT_NAMES.get(gate, gate)}" if gate is not None and on < len(rows) else ""
     clean = taken is not None and not early and not pets and (pulled is None or trace.role(pulled) == "tank")
     verdict = "pass" if on == len(rows) and clean and (not near or near[1] >= AGGRO_YD) else "FAIL"
     return verdict, (f"{on}/{len(rows)} on their slot at the engage, first on {named}, {held}{hit}{pet}{loose}"
-                     f"{close}")
+                     f"{close}{waited}")
 
 
 def opening_heal_rows(trace: Trace) -> tuple[int | None, list[dict]]:
@@ -1718,7 +1742,7 @@ def guide_nitro(trace: Trace) -> tuple[str, str]:
     if not rows:
         return "FAIL", "none used"
     roles = collections.Counter(trace.role(guid) for _, guid, _, _, _ in rows)
-    held = sum(1 for _, _, holder, _, _ in rows if holder)
+    held = sum(1 for _, guid, holder, _, _ in rows if holder and trace.role(guid) == "tank")
     whole = [yd for _, _, _, yd, cut in rows if not cut]
     walks = [yd for yd in whole if yd is not None]
     shortest = min(walks, default=0.0)

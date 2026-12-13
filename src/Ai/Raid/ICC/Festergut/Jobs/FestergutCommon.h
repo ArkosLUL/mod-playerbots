@@ -68,6 +68,10 @@ constexpr uint8 FG_STAND_TANK = FG_STAND_LEG + 1;
 
 constexpr float FG_VILE_GAS_RADIUS = 8.0f;
 constexpr float FG_GAS_KEEPOUT = FG_VILE_GAS_RADIUS + 4.0f;
+constexpr float FG_SPREAD_KEEPOUT = FG_VILE_GAS_RADIUS + 0.5f;
+constexpr int32 FG_VILE_GAS_AFTER_BURST_MS = 8000;
+constexpr int32 FG_VILE_GAS_LEAD_MS = 2500;
+constexpr int32 FG_VILE_GAS_LATE_MS = 3500;
 constexpr float FG_STAND_PARK = 0.75f;
 constexpr float FG_STAND_UNPARK = 2.5f;
 constexpr float FG_SLOT_SPACING = 10.37f;
@@ -114,6 +118,8 @@ constexpr float FG_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float FG_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr float FG_TANK_LAST_BUTTON_PCT = 70.0f;
 static_assert(FG_TANK_DEFENSIVE_PCT < FG_TANK_LAST_BUTTON_PCT, "a tank under 40% at 3 stacks spends its last button");
+constexpr int32 FG_HOLDER_HEAL_MS = 8000;
+constexpr float FG_HOLDER_HEAL_PCT = 50.0f;
 
 constexpr uint8 GROUP_CLOSE = 1;
 constexpr uint8 GROUP_FAR = 2;

@@ -62,6 +62,7 @@ constexpr uint8 STAND_SPORE_SHIFT = 202;
 constexpr uint8 STAND_DRAG = 203;
 constexpr uint8 STAND_OPENING = 204;
 constexpr uint8 STAND_GAS = 205;
+constexpr uint8 STAND_GASSED = 206;
 
 constexpr float GAS_SWEEP = 8.0f;
 constexpr int32 GAS_REJOIN_MS = 3000;
@@ -132,7 +133,16 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
         return true;
     }
 
-    bool const gassed = state.gasClouds.count(bot->GetGUID()) && !state.carrier.count(bot->GetGUID());
+    auto const cloud = state.gasClouds.find(bot->GetGUID());
+    bool const gassed = cloud != state.gasClouds.end() && !state.carrier.count(bot->GetGUID());
+    if (holder != bot && gassed && !IsCloseRole(bot))
+    {
+        id = STAND_GASSED;
+        spot = cloud->second;
+        kind = "gassed";
+        return true;
+    }
+
     if (holder != bot && !gassed && SporeStand(state, bot, id, spot, kind))
         return true;
 
@@ -388,7 +398,7 @@ bool IsFgInSporeStack(PlayerbotAI* botAI)
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Stand const* stand = HeldStand(botAI);
-    if (!stand || stand->parked)
+    if (!stand || stand->parked || IsFgGasHeld(botAI))
         return false;
 
     std::vector<Position> impacts;

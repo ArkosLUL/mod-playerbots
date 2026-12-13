@@ -973,3 +973,101 @@ loose (`--guide` opening passing in every pull); `--flips` with no far flip
 under 4 s before its burst and far shifts there keeping their stacks whole;
 Inoculated failing only on a late close shift; covers and raid heal passing
 everywhere; 25H A and B at 8 clean.
+
+## Round 12 (build `347e9b710`, round 11's fixes)
+
+**Read:** `w151-festergut-25n-job19.md` and `w151-festergut-25h-job20.md`;
+60 traces, all valid: `--guide` on all, `--flips`, `--goo` and `--vilegas`
+where they failed; scratch scans of his target and melee before the pets
+went loose against each healer's casts and yards, Vile Gas casts against
+each player's spot, stand walks against the bot's last action, goo flight
+times against the hits (icch10: within 0.10-0.15 s).
+
+**Deaths:** 25N: iccn19 Icntad (shaman, A) to his melee at 0:01. 25H:
+Gaseous Blight 70140 246 in 11 pulls, 70137 44 in 2, his melee 27 in 14 (6
+healers at 0:01: icch1, 4, 16, 28 A, icch18, 24 C), Blighted Spores 11,
+Gastric Bloat 4, Pungent Blight 2 (icch21 2:14, icch19 4:27), Vile Gas 1.
+Not clean: A icch1, 4, 19, 22, 25, 28 wiped at the berserk 0.1-2.7% short,
+icch7 killed with 23 dead; B icch20, 23, 29 wiped, icch5 killed with 17; C
+icch9 wiped.
+
+**r11 verdict:** the healer brake failed: `dps assist` no longer fires, yet
+opening misses rose from 3 to 7 (25N A 1, 25H A 4, C 2). The flip cutoff
+worked: Inoculated misses 7 to 2, no far flip under 4 s before a burst.
+
+**Failures:**
+
+1. Opening (7). Every victim is the restoration shaman on slot 6. At
+   1.18-1.40 s his drift past 10 yd drops the slot stands; in that tick the
+   shaman, walking in about 11-14 yd from him, casts Riptide (Ancestral
+   Awakening and Echoes of Light with it); he turns to it 2 ms later and
+   hits 30-100 ms after: icch28 Riptide 1.263, hit 1.295 (39k); icch1
+   1.404/1.472, 10.1 yd off and walking; icch18 1.183/1.234; icch24
+   1.232/1.331. He also turns to healers 12-15 yd off at 1.15-1.29 s without
+   a hit (icch13, 22, 25). His zone-wide combat puts every healer on his
+   threat list, and the tank's threat is low that early. Slot 6 lies about
+   24 yd from his drifted spot, 4 and 5 about 18, so the stand drop is
+   needless there.
+2. Vile Gas spread (3). iccn9: warlock Icnjal channelled Drain Soul from
+   3:23.73 through the wave's end at 3:27.37 and walked only at 3:34.24,
+   passing 4.9 yd from the planted Icnjba (slot 4) at the 3:35.287 cast;
+   the aura landed on both. icch5: warlock Ichfal, pinned by Drain Soul from
+   4:10.21 on a spore ring by slot 11, stood 7.85 yd from Ichfau (slot 9) at
+   the 4:19.495 cast. `WalkTo` broke only Ritual of Souls; across 60 pulls a
+   scan found stand walks 1.5 s or more late after Mind Flay 119 times
+   (1.5-2.2 s) and Drain Soul 92 (up to 10 s). icch18: victim Ichsad (slot
+   6) took a `spread` goo dodge 0.7 s after the 3:31.223 cast, to 8.8 yd
+   from tank Ichsaa, wandered to 8.0, and 73174 hit the tank at 3:36.3 and
+   3:38.3: the spread keepout is 8.5 yd and off inside a wave.
+3. Inoculated (2). icch10: goo thrown 0:35.871 on the close stack, landing
+   0:41.74; the burst came 0:36.71, but two members dodged and the close
+   shift fired at once, so they missed it (22/25 at 2:14). icch3: goo thrown
+   0:35.064 on the north far anchor (slot 5), landing 0:40.2, burst 0:36.27,
+   3 missed (22/25 at 2:12). The hazard counted from the throw. The two
+   late close shifts left open in r11 (`852104884` icch3 2:01, icch7 4:11)
+   were the same: goo landing 4.1 and 4.8 s past the burst.
+4. Nitro (2). iccn8: spare far carrier Icniar's spore burst at 0:33.397;
+   `UpdateDeal` erased it from `fg.carrier` while the wave ran on, its stand
+   flipped to close, it boosted at 0:33.454, and the wave cleared at 0:33.603
+   (11.8 yd). icch20: mage Ichvah boosted at the wave's start 1:05.869; a
+   goo flipped `fg.sporespot` at 1:06.439 and its own `fg.goo` `stand` turned
+   it back (8.3 yd), which no boost can foresee.
+
+**Fix:**
+
+- `DesiredStand` (`FestergutStands.cpp`) keeps a slot stand through his
+  drift until `fg.petsfree` when `InFgReach` says the slot is out of his
+  reach: his melee range for the bot, the 2.66 yd leeway and
+  `FG_OPENING_MARGIN` (16.5 yd).
+- `IsFgHealHeld` (`FestergutTanks.cpp`): a duty bot healer inside that reach
+  before `fg.petsfree` holds every spell; the brake multiplier zeroes
+  `CastSpellAction`, heals included, before its heal exemption.
+- `WalkTo` (`FestergutActions.cpp`) breaks any harmful channel as well as
+  Ritual of Souls; a positive one (Hymn of Hope, Divine Hymn) still pins.
+- `GetFgGooDodge`: a Vile Gas victim's dodge keeps `FG_GAS_KEEPOUT` (12 yd)
+  off every member and held stand, in or out of a wave.
+- `LiveGoo` (`FestergutGoo.cpp`) is every Festergut goo read, past an
+  `ActiveGooPositions` check as Putricide's (a has-state read never creates
+  the state): inside a wave it skips an impact whose landing
+  (`ICC_FG_GOO_SOURCE` at `FG_GOO_SPEED`) is past the latest spore's time
+  left by more than `FG_GOO_BURST_LEAD_MS` (2500), so no dodge, shift or
+  flip moves a stack before its burst; the tick stores that burst time.
+- `UpdateDeal` keeps burst carriers in `fg.carrier` until the wave clears.
+
+**Reader:** `--opening` (each bot healer's slot, nearest yards to him,
+untriggered casts within 16.5 yd and his melee on it before the pets go
+loose, his non-tank targets), `--pins` (stand walks begun 1.5 s or more after
+their stand, a flip, shift or own goo dodge restarting the clock, with the
+bot's last spell cast), `--goo` lists each impact's landing against its
+window's burst, and the Nitro line skips a walk the bot's own goo dodge
+turned. Tested.
+
+**Shared code:** none changed. Read only: `IcecrownHelpers::IccState` goo list, core `Unit::GetMeleeRange`
+and `LEEWAY_BONUS_RANGE`, `ThreatManager` switch rules.
+
+**Next window should show:** `--guide` opening passing in every pull, and
+`--opening` with no cast within 16.5 yd before the pets go loose and no tank
+death in the first 5 s; Vile Gas spread passing but on a carrier or between
+tanks, `--pins` without Drain Soul or Mind Flay walks late; Inoculated
+passing everywhere, `--goo` landings past the burst with no flip or shift
+before it; Nitro passing; 25H A and B at 8 clean.
