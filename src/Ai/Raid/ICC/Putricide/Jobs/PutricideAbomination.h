@@ -23,7 +23,8 @@ enum class PpAbomDuty : uint8
     Spit,
     Eat,
     Slash,
-    Exit
+    Exit,
+    Close
 };
 
 struct PpAbomPlan
@@ -36,6 +37,7 @@ struct PpAbomPlan
     bool cast = false;
 };
 
+void UpdateRising(PpState& st, Player* bot, uint32 now);
 void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& members);
 void UpdateEating(PpState& st, Creature* boss);
 

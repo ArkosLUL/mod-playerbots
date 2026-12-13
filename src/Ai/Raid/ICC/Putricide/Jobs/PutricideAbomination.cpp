@@ -8,10 +8,14 @@
 
 #include <algorithm>
 #include <tuple>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
 #include "GameObject.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -33,6 +37,20 @@ constexpr float EAT_INSIDE = 1.5f;
 constexpr float RESERVE_CAP = 10.0f;
 constexpr float RESERVE_KEEP = 5.0f;
 constexpr uint32 RESERVE_HUNGRY_ENERGY = 45;
+constexpr uint32 RISE_WAIT_MS = 3000;
+
+bool RisingTank(Player* member)
+{
+    return !member->IsAlive() && IsTankPlayer(member) &&
+           (member->GetUInt32Value(PLAYER_SELF_RES_SPELL) || member->isResurrectRequested());
+}
+
+bool TankRising(PpState const& st)
+{
+    uint32 const now = getMSTime();
+    return std::any_of(st.risingSinceMs.begin(), st.risingSinceMs.end(),
+                       [now](auto const& rising) { return getMSTimeDiff(rising.second, now) < RISE_WAIT_MS; });
+}
 
 bool DriverCandidate(Player* member, PpState const& st, Unit* victim)
 {
@@ -58,13 +76,30 @@ bool RiderExits(PpState const& st, Player* bot, Creature* boss)
 
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    if (holder && IsTankPlayer(holder))
+    if ((holder && IsTankPlayer(holder)) || TankRising(st))
         return false;
 
     std::vector<Player*> const members = MembersOnMap(bot);
     return std::none_of(members.begin(), members.end(), [bot](Player* member)
                         { return member != bot && IsTankPlayer(member) && !RiddenAbomination(member); });
 }
+}
+
+void UpdateRising(PpState& st, Player* bot, uint32 now)
+{
+    std::unordered_map<ObjectGuid, uint32> rising;
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!IccSameInstance(bot, member) || !RisingTank(member))
+                continue;
+
+            auto const seen = st.risingSinceMs.find(member->GetGUID());
+            rising[member->GetGUID()] = seen != st.risingSinceMs.end() ? seen->second : now;
+        }
+
+    st.risingSinceMs = std::move(rising);
 }
 
 void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& members)
@@ -210,6 +245,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         int32 const energy = static_cast<int32>(abo->GetPower(POWER_ENERGY));
         uint32 const slowId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_REGURGITATED_OOZE, abo);
         Creature* cloud = nullptr;
+        Creature* farCloud = nullptr;
         bool cloudCovered = false;
         bool cloudOpen = false;
         for (Add const& add : st->clouds)
@@ -227,9 +263,13 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
             }
 
             cloudOpen = true;
-            if (!cloud && !CloudRepicking(add) && !unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE) &&
-                abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
-                cloud = unit;
+            if (CloudRepicking(add) || unit->HasAura(SPELL_PP_TEAR_GAS_CREATURE))
+                continue;
+
+            if (abo->GetExactDist(unit) <= SPIT_RANGE && abo->IsWithinLOSInMap(unit))
+                cloud = cloud ? cloud : unit;
+            else
+                farCloud = farCloud ? farCloud : unit;
         }
 
         bool const spitHeld = energy >= cost && (cloudOpen || !cloudCovered);
@@ -250,6 +290,15 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                 plan.duty = PpAbomDuty::Spit;
                 plan.target = pick;
                 plan.cast = true;
+                return true;
+            }
+
+            if (farCloud && energy >= cost)
+            {
+                plan.duty = PpAbomDuty::Close;
+                plan.target = farCloud;
+                plan.spot = farCloud->GetPosition();
+                plan.walk = true;
                 return true;
             }
         }
@@ -307,6 +356,8 @@ char const* PpAbomDutyName(PpAbomDuty duty)
             return "slash";
         case PpAbomDuty::Exit:
             return "exit";
+        case PpAbomDuty::Close:
+            return "close";
         default:
             return "none";
     }

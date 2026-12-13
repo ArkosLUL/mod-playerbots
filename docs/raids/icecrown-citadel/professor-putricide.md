@@ -94,10 +94,12 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   as it fades, and another drink would only restart it. Only that walk and the drive move the driver; it attacks only through the abomination or, still on foot, with a
   pickup taunt, and a plague it carries on foot is passed first. Riding, it never shows as moving, so its
   walk is read off the abomination.
-  While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`) and a tank
-  driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight)
-  with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is free of Tear Gas
-  71618, on an ooze only from 90 or with no spit held; else, unless its Unbound Plague pass is due, it eats
+  While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`), unless a tank
+  died under 3 s ago with a self-resurrection or resurrection pending, and a tank driver on foot is dropped.
+  Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight) with 45 energy on a cloud not
+  slowed that chases a victim above 2 stacks and is free of Tear Gas 71618, driving at such a cloud while
+  it is farther or out of sight (`close`); on an ooze only from 90 or with no spit held; else, unless its
+  Unbound Plague pass is due, it eats
   the smallest puddle, latched until gone, from 1.5 yd inside its edge. The puddles alive within 1 s of
   the opening's end are the reserve: eaten (`draw`) only with no other puddle, the biggest first, once past
   10 yd, or 5 yd under 45 energy, re-picked each refresh; else Mutated Slash and its swing on
@@ -241,7 +243,8 @@ navprobe's sight.
 | Eat the smallest puddle first, the reserve last and only past 10 yd (5 under 45 energy) | Video guide: when behind, small ones first; one wall puddle grows as energy | The puddle crowding the spot most (through `6e62e1cd2`) |
 | A slow covers a cloud only through its chase above 2 stacks | The spit is a 20 yd/s missile slowing 20 s, the bloat loses a stack every 2 s; on `d98c29b4a` (icch30) a cloud re-picked at the end of its slow and the chase was caught at 6 stacks, 19 dead | Any slow on it |
 | With no spot clear, the spot moves only for 2 yd more clearance | On `3a80eba9f` two puddles growing in turn swung the spot, and the group with it, between two spots every 0.5-1.5 s in 3 of 60 pulls | The widest spot on every scan |
-| A riding tank exits when nobody else can tank him; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule | A damage dealer holds him while the tank rides; he roams the healers |
+| A riding tank exits when nobody else can tank him, waiting up to 3 s on a dead tank's pending soulstone or resurrection; with no tank alive a Death Knight or paladin damage dealer takes him | The exit dismisses the minion, so the table serves a new driver; Gap lanes' rule. Soulstoned bot tanks stand up 0.2-0.6 s after dying: on `852104884` 54 of 66 exits came at such a death, and 17 of the 23 catches above 2 stacks followed one | A damage dealer holds him while the tank rides; he roams the healers. Exit at once (through `852104884`) |
+| A driver holding a spit drives at a chasing cloud past 45 yd or out of sight | On `852104884` a driver drew the reserve at 93-100 energy while the cloud chased 46-58 yd off; it spat 7.1 s late and the catch killed 17 | Spit only once the cloud comes within 45 yd (through `852104884`); spit from past 45 yd (`f12edcb70`: 3 such chases, 1 caught) |
 | A sharer keeps 25% through two swings, button up by its taunt 1.2 s before the stack | A dead sharer heals him 300k-2.1M a stack; P3 swings run 30.6-42.2k a second before armor on 10N, twice that on 25-man; Wowhead taunts 1 s before | 80% and a button ready, taunt at 2.5 s |
 | The tank takes a sharer's stack back inside the sharer's taunt aura | `ThreatManager::TauntUpdate`: the latest taunt wins; Wowhead's tank taunts back 2 s after the sharer | Wait out its 3 s aura, three or four P3 swings |
 | A riding carrier stops eating while its pass is due | Eating parks it inside a puddle, which its receiver's dodge won't enter | The receiver stands in the puddle |
@@ -336,26 +339,35 @@ add's kill rate) killed nothing: 25N closest 11-50% per design, median 6:13, his
 Bloat 149, Expunged Gas 138 (4.6 a pull); 25H closest 78-79%, median 2:45, Eruption 265, Transformation
 191, his melee 144, Bloat 125, Slime Puddle 78, Expunged Gas 77. Kiters now escape the cloud but die before
 the chase ends (187 of 333 25N chases, 162 of 200 25H), 149 and 125 of them to their own ticks.
+`852104884` (the same code) killed nothing: 25N closest 7.5-30% per design, median 7:10, four wipes at the
+berserk; his melee 213, Bloat 168, Eruption 150, Expunged Gas 137 (12 pulls), Transformation 124; 25H
+closest 79%, median 2:56, Eruption 290, Transformation 163, Expunged Gas 126 (8 pulls), his melee 123, Bloat
+115. Kiters died in 213 of 361 25N chases and 153 of 195 25H, healed a median 30% and 12% of their health
+pool during the chase (survivors 70% and 92%) with a healer in reach 56% and 83% of the time.
 
-**Open**, ranked by pulls missed on `5d8570dba`:
+**Open**, ranked by pulls missed on `852104884`:
 
-1. The gate: an add is up at 80% or 35% in 23 of the 36 pulls reaching one (31 of 40 on `f12edcb70`, 48
-   of 60 on `f1cd37a61`); 34 holds ran to the 45 s cap, the add cycle leaving no window.
-2. Kites: 22 of 60 pulls had a chase caught above 2 stacks (25N 16 of 333 chases, 25H 7 of 200; 47 pulls
-   on `f12edcb70`). 17 of the 23 catches came after the ride ended, 15 at a tank death (first a median
-   5:20 on 25N, 2:14 on 25H): its rider exits to pick him up or dies, and a new abomination starts at 0
-   energy. A catch at 6 stacks kills about 7 on 25N, at 7 about 13.
-3. The first puddles short of the wall 17, table side 10 (25H 8), green side 9, Divine Sacrifice bare 7
-   (0 on `f12edcb70`), the P3 route in all 4 pulls reaching P3 (from 30, few moves counterclockwise).
-4. Feign Death 5 of 42, Blink 3 of 56, smallest puddle 3, Mutated Plague holdings ending in a death 2 of
-   4, the first ride late 2.
-5. His melee (25N 179, 25H 144; 25N 363 on `f1cd37a61`), tank deaths ending the ride (item 2); his opening
-   swing kills the feral druid at 2.6-2.9 s in 7 of 60 pulls.
-6. Mutated Transformation (25H 191) and Gaseous Bloat (25N 149, 25H 125).
-7. 25N hazards (Malleable Goo 59, Mutated Slime 93, Choking Gas 10); 25H Slime Puddle 78, Unbound Plague
-   27.
+1. The gate: an add is up at 80% or 35% in 24 of the 38 pulls reaching one (48 of 60 on `f1cd37a61`);
+   holds run to the 45 s cap, the add cycle leaving no window. On 25N a transition with an add up lost no
+   more in its first 50 s than a clean one.
+2. Kites: 20 of 60 pulls had a chase caught above 2 stacks (47 on `f12edcb70`); 17 of the 23 catches
+   followed a riding tank's exit at a soulstoned tank's death (the exit wait above). The rest: a spit
+   7.1 s late with the cloud out of range (`close` above), a kiter boxed at the rim between hard hazards
+   turning back 12 times, the abomination worn to death by puddles, a cloud left into P3, two clouds
+   draining the energy.
+3. The abomination is never healed: puddles (25N 0.9-1.6M a ride) killed it at 4:25-7:01 in 5 25N pulls,
+   failing one ride check.
+4. Kiters die to their own ticks (above): healers heal no kiter first.
+5. The first puddles short of the wall 13, table side 12 (25H 10), green side 9, Blink 7 (not
+   root-caused; in one the stackers closed within 20 yd before the rooted mage's cast ended), Feign Death 6,
+   Divine Sacrifice bare 6, the P3 route in all 5 pulls reaching P3 (from 30, few moves counterclockwise),
+   smallest puddle 4, Mutated Plague holdings ending in a death 3 of 5, the first ride 2, pets 2.
+6. His melee (25N 213, 25H 123): 25H main tanks first die at 0:58-1:30, most rising on a soulstone; his
+   opening swing kills a melee at 0:02 in 7 pulls.
+7. Mutated Transformation (25H 163), 25N hazards (Mutated Slime 89, Choking Gas 17, Malleable Goo 18); 25H
+   Slime Puddle 63, Unbound Plague 26.
 8. Eruptions on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the victim as its
-   adhesive lands (`6e62e1cd2`); 25H Eruption 205-265 a window.
+   adhesive lands (`6e62e1cd2`); 25H Eruption 205-290 a window.
 
 ## What a trace answers
 
@@ -372,7 +384,7 @@ the chase ends (187 of 333 25N chases, 162 of 200 25H), 149 and 125 of them to t
 | `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies; `0` released |
 | `pp.kite` | kiter | Leg branch `away`, `wall`, `puddle`, `wade`, `back`, `cross`; `none`, `locked` |
 | `pp.driver` | raid | The driver's guid, `0` none |
-| `pp.abom` | driver | `drink`, `spit <unit>`, `eat <puddle>`, `draw <puddle>` (the reserve), `slash <unit>`, `exit`, `none` |
+| `pp.abom` | driver | `drink`, `spit <unit>`, `close <cloud>` (driving into spit range), `eat <puddle>`, `draw <puddle>` (the reserve), `slash <unit>`, `exit`, `none` |
 | `pp.swap` | per tank, sharer, guard | `take`, `share`, `back`, `pickup`, `none` |
 | `pp.sharehp` | would-be sharer | Health % its model keeps after one application, in 5s; under 25 passed over |
 | `pp.sharedefensive` | sharer | The button it raises before taking him |
@@ -399,7 +411,8 @@ up to the first tank death or the pull's end, their time past heal distance of t
 the share staying),
 `--adds` (each ooze victim with its stack count, each bloat with its kite branches), `--abom` (driver,
 duty switches with exits, each ride's span, peak and last energy and end, an
-exit holding a spit marked, each Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
+exit holding a spit marked, the tank death up to 2 s before an exit with its rise within 5 s, each
+Regurgitated Ooze cast with its cloud's chase, one an exit cancelled
 marked), `--chases` (each bloat: the gap to its cloud as it landed, the spit, the abomination's energy,
 caught, kiter dead, ran out or dropped; the gap at the catch; kite legs turning back), `--transition` (his 85%, 80% and
 resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
@@ -424,14 +437,12 @@ eruptions on hunters with no Feign Death in the 30 s before, rooted mage bots ov
 stackers' centre with no Blink in the 15 s before or during the root, heroic receivers' roles, soulstoned
 carriers that still passed), `--cheats`.
 
-Next pull (after `f12edcb70`): `--guide` passing every line the pull reaches; against `f12edcb70`:
-`wade` legs where `back` ones were, `--chases` chases turning back 5+ times well under 81 and catches
-above 2 stacks back to `f1cd37a61`'s or fewer, Expunged Gas under 5 a 25N pull and 25N clean kills back
-near 8; holds at 82% and 37% ending in a push before the 45 s cap and fewer adds up at 80% or 35%; every
-Nitro Boosts use on a kite, no eruption bare with Divine Sacrifice ready, no catch right after a re-pick
-within 15 yd of a raid member; the first puddles 24+ yd off the middle in all but a few pulls. Kept from
-`f1cd37a61`'s list: his first P3 swing 60+ yd from his table and the route from 30, a P3 cover from 3
-stacks, no Mutated Plague holding ending in a death, pets on most erupting oozes; `--reach` stackers hit
-at 70% or more; `--healers` healers past heal distance of the player he hits under 5% (25N) and 3% (25H);
-25N no sharer dying, no holder above 3 stacks before the fifth application; 25H every Unbound Plague
-carrier passing before tick 12, nobody dying with it.
+Next pull (after `852104884`): `--guide` passing every line the pull reaches; `--abom` no exit at a tank
+death that stood up within 1 s, rides ending `exit` well under 66 in 60 pulls; `close` before spits on
+far clouds; catches above 2 stacks well under 23 (17 followed such exits) and Expunged Gas well under 137
+(25N) and 126 (25H). Kept: `wade` legs over `back`, every Nitro Boosts use on a kite, no eruption bare with
+Divine Sacrifice ready, no catch right after a re-pick within 15 yd of a raid member; his first P3 swing
+60+ yd from his table and the route from 30, a P3 cover from 3 stacks, pets on most erupting oozes;
+`--reach` stackers hit at 70% or more; `--healers` healers past heal distance of the player he hits under
+5% (25N) and 3% (25H); 25N no sharer dying, no holder above 3 stacks before the fifth application; 25H
+every Unbound Plague carrier passing before tick 12, nobody dying with it.

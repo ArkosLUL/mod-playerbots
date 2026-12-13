@@ -332,10 +332,26 @@ class Rides(unittest.TestCase):
             "  driver: none@0:00.100, Aegis@0:02.000, none@3:20.100\n"
             "  duty switches: drink 1, eat 1, exit 1, slash 2, spit 1\n"
             "  2 ride(s): first and last snapshot, peak and last energy, how it ended; holding a spit\n"
-            "  marks an exit with 45+ energy and no cloud spat in its last 20 s\n"
+            "  marks an exit with 45+ energy and no cloud spat in its last 20 s, and a tank dying up to\n"
+            "  2 s before an exit is named, with its rise when it stood up within 5 s\n"
             "     0:10.000   1:19.800  peak  92  last  47  exit, holding a spit\n"
             "     2:30.000   3:25.000  peak  30  last  30  phase 3\n"
             "  no Regurgitated Ooze cast\n"))
+
+    def test_an_exit_names_the_tank_death_and_its_rise(self):
+        def tank(when: int, health: float) -> dict:
+            return {"t": when, "e": "snap", "u": [[BULWARK, 4356.0, 3200.0, 389.4, 0.0, health, 100.0, 0, 0, 0, 0, 0,
+                                                   1, 100.0]]}
+
+        records = ridden() + [tank(79000, 30.0), {"t": 79500, "e": "death", "g": BULWARK, "killer": PUTRICIDE},
+                              tank(79600, 0.0), tank(79900, 20.0)]
+        trace = load(sorted(records, key=lambda rec: rec.get("t", float("-inf"))))
+        self.assertEqual([row.get("after") for row in pp.ride_rows(trace)], [(BULWARK, 400), None])
+        self.assertIn("     0:10.000   1:19.800  peak  92  last  47  exit, at Bulwark's death, back in 0.4 s\n",
+                      printed(pp.show_abom, trace))
+        stayed = [rec for rec in records if not (rec.get("e") == "snap" and rec["t"] == 79900)]
+        trace = load(sorted(stayed, key=lambda rec: rec.get("t", float("-inf"))))
+        self.assertEqual(pp.ride_rows(trace)[0]["after"], (BULWARK, None))
 
     def test_an_exit_before_the_missile_lands_cancels_the_spit(self):
         records = ridden() + [
