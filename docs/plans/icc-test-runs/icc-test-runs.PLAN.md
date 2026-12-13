@@ -8,6 +8,18 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 155, build `490b0daf0`** (2026-12-13): a short window for the three
+bosses whose lanes merged while the rest waited on the user's answers:
+Council and Blood-Queen r19, Deathwhisper r18 (decisions 212-214 and 57
+built). Reports in the session scratchpad `window155/`, no crash, 180 of 180
+pulls valid. Kills (clean per design A, B, C; window 154 in brackets):
+
+| Boss | 25n | 25h (zone buff) |
+|---|---|---|
+| Deathwhisper | 30 (10, 10, 10) | 25 (6, 7, 4) (16), her melee 75 (178), Volley 45 (156) |
+| Council | 29 (9, 8, 9) (30), Flames 27, Taldaram melee 20 | 24 (7, 6, 7) (28), Empowered Shadow Lance 105 (77) |
+| Blood-Queen | 26 (7, 9, 9) (28), Shroud 128 deaths (55) | 29 (10, 9, 10) (30) |
+
 **Window 154, build `72e8bfe59`, DC `ccd324e`** (2026-12-13): round 18
 (Putricide, Council, Lich King, Valithria, Blood-Queen r18, Deathwhisper r17,
 Festergut r14, Sindragosa r9; Rotface, Marrowgar and Saurfang unchanged per
