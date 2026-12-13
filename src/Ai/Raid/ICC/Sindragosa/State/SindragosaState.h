@@ -71,6 +71,8 @@ struct SgBotState
     bool walkParked = false;
     bool owned = false;
     bool halt = false;
+    ObjectGuid tankHeal;
+    Position booked;
 
     bool cold = false;
     bool coldHold = false;
@@ -204,6 +206,8 @@ SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
+void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot);
+bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot);
 
 void TickSgEncounter(PlayerbotAI* botAI);
 }

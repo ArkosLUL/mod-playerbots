@@ -106,8 +106,9 @@ Frost Aura reaches 81.5 yd from the far station (radius plus the target's size),
 
 One `RaidInstanceState`: a 200 ms scan within 150 yd of L for tombs 36980 and Frost Bomb markers
 37186 with 70022, duties every 250 ms, then per bot the holds, the brake and one walk, highest first:
-Blistering Cold, splash, bomb hide, beacon, buffet hide, unchained, stand. A walk whose spot moves
-turns at once rather than finish its last move. Nitro Boosts (`sg.boost`)
+Blistering Cold, splash, bomb hide, beacon, buffet hide, unchained, stand. A walk whose spot moves,
+or that takes over from another of hers, goes out at once rather than wait out the last move, which
+the move gate otherwise held for seconds. Nitro Boosts (`sg.boost`)
 go only on a Cold run, beacon walk or bomb hide that at the bot's run speed would arrive less than
 0.5 s before its hit: the Cold's cast left to 26 yd off her, the beacon's aura left, the marker's
 5.5 s.
@@ -140,7 +141,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   until Instability drops; in the last phase every carrier holds from the start. Heroic: carriers walk
   to their grid node while they carry Unchained Magic or Instability, cutting a cast (one finished on
   the way stacks Instability); one holding Instability with nobody within 23 yd waits where it
-  stands while its straight walk passes within 23 yd of a non-carrier (`sg.unchained` ` wait`).
+  stands, its casts held and cut, while its straight walk passes within 23 yd of a non-carrier
+  (`sg.unchained` ` wait`).
   They hold while any living non-carrier is within 23 yd, through air phases, and on the ground from
   6.5 s before her earliest Icy Grip (33.5 s after the pull, 32 s after she touches down) until the
   Cold's cast ends (`sg.gripstop`). A carrier's cast in progress as the last phase, the grip stop,
@@ -196,6 +198,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   the lowest of its side in reach and sight, tanks under `AlmostFullHealth`, the rest under
   `MediumHealth`, but a beaconed non-tank first and under `AlmostFullHealth`, so it lives through its
   Ice Tomb hit; with its throughput heals, above the generic medium heals and below the critical.
+  A healer bot walking to its stand, neither unchained-held nor beaconed, stops while a tank in 38
+  yd and sight is under 50% (`sg.stand` `heal`) and heals the lowest such tank, whatever its side;
+  one already at its stand keeps its side, and every other walk still goes first.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 5 Buffet stacks
@@ -267,11 +272,14 @@ Source, then the choice:
   6.5 s before it (Instability's 5 s plus slack) until the Cold ends; normal Backlash hits only the
   carrier. The user: a carrier with Instability at takeoff keeps its ground node until it drops,
   rather than splash the stage. Heroic carriers hold through air phases so it drops.
-- A carrier holding Instability takes the node nearest itself at any distance, and once clear of
-  everyone waits for it to drop, rather than walk through the raid: on ab30657c7 such walks splashed
-  9-18 players at once in 5 of 30 25H pulls, the Instability from a cast landing just after
-  Unchained Magic or from heals cast once clear, and walks kept to a re-picked node's old spot for
-  up to 4.5 s (the move gate), now turned at once.
+- A carrier holding Instability, also one whose Instability landed after its pick, takes the node
+  nearest itself at any distance, and once clear of everyone holds its casts and waits for it to
+  drop, rather than walk through the raid: on ab30657c7 such walks splashed 9-18 players at once in
+  5 of 30 25H pulls, the Instability from a cast landing just after Unchained Magic or from heals
+  cast once clear, and walks kept to a re-picked node's old spot for up to 4.5 s (the move gate),
+  now turned at once. On eb505e4c1 a cast landing 0.05-0.3 s after the pick left carriers walking
+  past the holder to a role node 25-32 yd off T (5 of 30 25H pulls), and a waiting carrier cast its
+  Instability up to 3 stacks.
 - Sheet (five healers, carriers cast up to 3 stacks and spread) over the video (seven healers, every
   carrier stops casting): the 3-stack hold before the last phase; the user: there every carrier stops,
   healers too. Damage-dealer carriers take the free node nearest the raid.
@@ -309,6 +317,10 @@ Source, then the choice:
   lust in the last phase. Video: DPS cooldowns saved for the last phase too.
 - The user: HoTs and shields on both tanks through her fly-in and a tank button on her first swings,
   every difficulty; on 25H a 59k warrior took two 33-39k swings in 1.6 s before any heal landed.
+- The user: a healer heals a falling tank on its way rather than finish its stand walk, which covers
+  every walk (S moves after each Cold) where moving the scenario's start covers only the test: the
+  raid starts 46 yd from S, her fly-in lasts about 4 s, and on ab30657c7 the 25H holder died at 0:03
+  to three 34-36k swings in 4 of 30 pulls while all five healers walked, casting only instants.
 - Video and sheet (each air tomb set gets Aura Mastery or Divine Sacrifice, alternating two paladins;
   in the last phase the first tomb and first two Colds, Divine Sacrifice and Hymn on the first two
   tombs, only without Unchained Magic): Aura Mastery first, else Divine Sacrifice, so their 2 min
@@ -361,6 +373,9 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   `--last` shows hides and peaks per bot.
 - Heroic: a carrier's first walk to its node, without Instability, still crosses her front when the
   node lies across her (the third damage-dealer node).
+- Heroic healer carriers: damage-dealer carriers pick first and take the nodes in 38 yd of T, so on
+  eb505e4c1 healer carriers' nodes lay a median 62 yd off the holder (over 40 yd 77% of the time),
+  out of heal reach for most of each 30 s window, with two or three of five healers carrying.
 - The opening: her landing puts the whole raid on her threat list at once, so her first victim can be
   a non-tank before the holder's threat builds; on 852104884 one 25N pull had no tank on her for 34 s
   though the holder taunted at the pull.
@@ -427,20 +442,29 @@ Aura, 6.2 to Asphyxiation, 5.1 to her melee. 25H closest 75%, medians 83-88%; `f
 30 of 30, and Backlash on stage walkers fell 70 to 6. In 4 pulls the holder died at 0:03 to three
 34-36k swings while all five healers still walked to S, casting only instants.
 
+On eb505e4c1 (30 pulls each): no kill. 25N closest 19%, medians 26-29%; a pull lost 12.5 to Frost
+Aura, 5.5 to Asphyxiation (6.2), 5.3 to her melee. 25H closest 73%, medians 81-86%; Frost Aura 10.2
+a pull, her melee 7.5, Cleave 4.6. `rear tombs` passes 49 of 51 landings, and 25N prisoners past 12
+Asphyxiation ticks fell from 31% to 24%; 25H Backlash on non-carriers fell from 102 hits to 26, 6 of
+them at once from a carrier the move gate kept 4.3 s on its stand walk instead of its node walk.
+
 **Open**, ranked:
 
-1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` fails 60 of 60; spare
-   tombs are fired on but few die by the release (`spare tombs` fails 40 of 60).
-2. 25H tank deaths and the melee flank they break (`melee flank` 30 of 30): at the opening, healers
-   still walking, and after the first Cold.
-3. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 20 of 29.
-4. 25H Backlash: 102 non-carrier hits, 58 from carriers walking to re-picked nodes, 34 at or toward
-   a node; `backlash` fails 17 of 30.
-5. Last-phase tombs left high (`tomb pace` 20 of 22), her Cold drift (18 of 60), Cold hits (14 of
+1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` fails 59 of 60, 3.6 25N
+   prisoners still tombed a landing; `spare tombs` fails 41 of 60.
+2. 25H tank deaths and the melee flank they break (`melee flank` 27 of 30): healers walking
+   (`tank heal` fails 29 of 30 25H, 23 of 27 25N), healer carriers out of reach (Known gaps), and
+   after the first Cold.
+3. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 19 of 28.
+4. 25H Backlash: 26 non-carrier hits in 13 of 30 pulls, 9 on the holder from carriers walking to
+   their node with Instability, 5 of them picked before it landed. Her walks held by the move gate
+   behind another of hers: 25H unchained after stand and the reverse about 3 min a window each, 25N
+   stand and buffet hide after splash about 3 min each.
+5. Last-phase tombs left high (`tomb pace` 18 of 21), her Cold drift (16 of 60), Cold hits (8 of
    60).
 
-**Next pulls should show:** `rear tombs` passing, fewer 25N Asphyxiation deaths after touchdown;
-no 25H Backlash splashing 9 or more at once.
+**Next pulls should show:** `tank heal` passing, no 25H holder dead in the first 5 s; no Backlash on
+the holder from a carrier walking to its node; the gate lines of `--stands` near empty.
 
 ## What a trace answers
 
@@ -455,7 +479,7 @@ no 25H Backlash splashing 9 or more at once.
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6, `7` A, `8` B, `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `none` |
+| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `none` |
 | `sg.cold` | per bot | `tout`, `unchained N`, `escape N`, `none` |
 | `sg.unchained` | per bot | `carrier` or `spot N` (grid node), either with ` wait` (its Instability walk would splash) and ` hold`; `none` |
 | `sg.chilled` | per bot | `stop`, `none` |
@@ -472,7 +496,8 @@ no 25H Backlash splashing 9 or more at once.
 
 Change-only per bot. Blistering Cold has no hazard circle: her 5 s `cast` row times it.
 
-`tools/botobs/bosses/sindragosa.py`: `--phases`, `--tanks` (with swaps and covers), `--stands`,
+`tools/botobs/bosses/sindragosa.py`: `--phases`, `--tanks` (with swaps and covers), `--stands` (with
+each of her walks the move gate held behind another of hers: refusals, time held),
 `--cold` (per cast, the runs and whom it hit), `--unchained` (per window, the rules, peak
 Instability, Backlash on non-carriers, by where the carrier whose Instability dropped stood: in the
 air (on a bot walking to the stage split out), walking to a node re-picked within 6 s, at its node,
@@ -519,6 +544,7 @@ when the pull never met the condition; bots only unless a line says player:
 | air damage | her snapshot health drops in every air phase (`dmg` rows carry only damage to players) |
 | air tombs | air-phase Ice Tombs no more than Frost Beacons |
 | heal split | the fullest `sg.healer` split is the two-in-five raid share of the healers in it, n/a under two healer bots |
+| tank heal | each healer bot on a stand walk (`sg.stand` `S`, `M`, `stage`, moved 1 yd in the last 0.5 s) within 38 yd of a tank as its snapshot health drops under 50% notes `heal` within 1 s, or the tank is back over 50% first; unchained-held and beaconed healers not graded |
 | nitro | every Nitro Boosts 54861 a bot casts falls in its `sg.boost` window, up to 0.5 s after |
 | spare mastery | each `sg.spare` deal meets an Aura Mastery cast within 3 s |
 

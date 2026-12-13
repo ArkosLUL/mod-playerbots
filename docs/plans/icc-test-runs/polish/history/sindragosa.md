@@ -454,3 +454,81 @@ prisoner 10 to 9, prisoners freed 8.9 s after the release (9.1). 172:
 15 s 6 to 3 (the 3 at 3.2-3.7 s walking to the drag spot, three 33-45k
 swings with only HoTs landing). 25H Backlash rose 98 to 129, air hits 38 to
 70, all on stage walkers.
+
+## Round 8 (build ab30657c7, first window)
+
+**Read:** `w152-sindragosa-25n-job7.md`, `w152-sindragosa-25h-job8.md`;
+`--guide --air --unchained --tanks` on all 60 traces, tallied per
+composition; per touchdown her spot, facing and victim and each air tomb's
+angle off her facing (scratch); each 25H Backlash of 3 or more with its
+carrier's node notes, moves and casts; the 25H openings: the holder's hits
+and the healers' casts and movement.
+
+**Deaths** (25N / 25H): Frost Aura 344/249, her melee 152/268, Asphyxiation
+186/81, Frost Breath 101/125, Cleave 60/107, Chilled 39/46, Ice Tomb 33/21;
+25N Blistering Cold 25; 25H Frost Bomb 12, Tail Smash 12, Backlash 9. A pull:
+25N Frost Aura 11.5, Asphyxiation 6.2 (4.7), her melee 5.1; 25H her melee
+8.9, Frost Aura 8.3, Frost Breath 4.2.
+
+**Picked:** decision 196 (`asphyxiation`); 25H Backlash splashing 9-18 at
+once (decision 187).
+
+**Causes**
+
+- Asphyxiation: at touchdown melee DPS take her at once (`631_270`: 6 of 8 on
+  her at +2 s) while 3.6 prisoners a 25N landing are still tombed. Of 137
+  landings 117 had an air tomb in her back half 2 s after touchdown, 1.4 a
+  landing: the x 4426 column at 90-112° off her facing once she stops at x
+  4426-4431, and the H tomb behind her. She touched down facing south in 1 of
+  4 `631_270` landings and turned to her victim within 1 s.
+- Backlash, 63 of 102 hits in 5 pulls:
+  - Instability before the first pick: an Arcane Blast finished 95 ms after
+    Unchained Magic landed (`631_191` Ichcah 0:11.895; `631_161`, `631_181`,
+    `631_198`, `631_199` alike). The pick for a carrier holding it is the
+    clear node nearest itself but, for damage dealers, within 46 yd of her
+    (`PickUnchainedNode`); S and the escapes keep the near ring, so it lies
+    across her: node 466 57 yd off (`631_161`, walk ends by T), node 316
+    across L (`631_198`, 9 hits on M at 0:15.1).
+  - Re-picks walked the old way: her drift fouls the node, the new one lies
+    across the raid (`631_191` 376, 505, 315; `631_162` 375, 314, 225), and
+    `WalkTo`'s new COMBAT move is refused by the move gate
+    (`IsWaitingForLastMove`, `move` `r wait`, `hms` up to 4.5 s), so it keeps
+    to the old node: 18 and 15 hits.
+  - Heals cast once clear: `631_184` Ichfae, re-picked across S while clear,
+    healed three times walking (0:16.0-0:18.5); its Instability ran out at
+    0:23.45 inside S: 17 hits.
+- 25H opening (question 2): in every pull all five healers walk to S for the
+  first 3-4 s, casting only HoTs; `631_184` Ichfaa took 35k, 36k and 34k at
+  0:00.1, 0:01.7 and 0:03.1 with one 10k heal.
+- Spare tombs, not picked: ranged focus the lowest spare, so one of three
+  goes unfired and none dies by the release; 196 adds melee after touchdown.
+
+**Fix**
+
+- `SindragosaTick.cpp` `UpdateRearTombs`: on the ground, air tombs 90° or
+  more off her line to her victim (else her facing) go in
+  `SgState::rearTombs`. `SindragosaTargets.cpp` `RearTombPick`: melee DPS
+  bots not hiding, braked or chilled too, take the nearest after danger and
+  prisoner role (`sg.target` `rear`); `SindragosaWalks.cpp` `StandFor`: no M
+  stand while their pick is one (review: a human skull on her keeps M).
+- `SindragosaUnchained.cpp` `PickUnchainedNode`: a carrier holding
+  Instability takes the nearest clear node at any distance from her.
+  `SindragosaWalks.cpp` `UpdateWalks`: heroic, one holding Instability with
+  nobody within 23 yd stops while its straight walk passes within 23 yd of a
+  non-carrier (`sg.unchained` ` wait`, halted by the stand action).
+- `SindragosaActions.cpp` `WalkTo`: a walk whose spot moves clears its own
+  last move, so the new one goes out at once (every Sindragosa walk).
+- Reader: `--guide` `rear tombs`, an `--air` landing line; tests.
+
+**Shared code:** none (`IccSindragosaBossWalkAction` is hers).
+
+**Next window should show:** `rear tombs` passing in every pull, `--air`
+landing lines with melee DPS on the rear tombs and those prisoners out
+sooner, 25N Asphyxiation deaths under 6.2 a pull; 25H no Backlash of 9 or
+more at once, re-picked hits well under 58, `backlash` under 17/30; `far
+side` and `cold step` no worse from walks turning at once.
+
+**Verdict on r7:** on aim. The opener hold: 25H `first swing` 25/30 to
+30/30, no melee dead at 0:00 (25N 28/30, two healers took her first swing at
+0:00.1). The stage walk wait: Backlash on stage walkers 70 to 6, 25H
+non-carrier hits 129 to 102, `backlash` 21 to 17 of 30.

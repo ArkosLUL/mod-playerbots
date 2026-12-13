@@ -49,7 +49,8 @@ What the generic views miss here:
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
   the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
-  the holder stands still for her to chase it), `sg.cold`, `sg.unchained` (`spot N`, N a node of the
+  the holder stands still for her to chase it, `heal` while a healer stops its walk for a tank under
+  50% in its 38 yd), `sg.cold`, `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
   near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
   drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
@@ -195,6 +196,14 @@ NITRO_LATE_MS = 500
 SPARE_CAST_MS = 3000
 REAR_SETTLE_MS = 2000
 REAR_TAKE_MS = 5000
+TANK_HEAL_PCT = 50.0
+TANK_HEAL_REACH = 38.0
+TANK_HEAL_STOP_MS = 1000
+WALK_LOOKBACK_MS = 500
+WALK_MIN_YD = 1.0
+STAND_WALKS = frozenset({"S", "M", "stage"})
+WALK_PREFIX = "icc sindragosa "
+GATE_LONG_MS = 1000
 
 
 def mine(trace: Trace) -> bool:
@@ -487,6 +496,27 @@ def show_tanks(trace: Trace) -> None:
     show_buttons(trace, "sg.defensive", "sg.humancall")
 
 
+def gated_walks(trace: Trace) -> dict[tuple[str, str], list[int]]:
+    out: dict[tuple[str, str], list[int]] = {}
+    last: dict[int, str] = {}
+    first: dict[int, dict[str, tuple[int, str]]] = {}
+    for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
+        guid, by = rec.get("g"), rec.get("by", "")
+        prior = last.get(guid, "")
+        if not rec.get("ok"):
+            if (rec.get("r") == "wait" and by.startswith(WALK_PREFIX) and prior.startswith(WALK_PREFIX)
+                    and prior != by):
+                out.setdefault((by, prior), [0, 0, 0])[0] += 1
+                first.setdefault(guid, {}).setdefault(by, (rec["t"], prior))
+            continue
+        for held, (start, held_by) in first.pop(guid, {}).items():
+            row = out[(held, held_by)]
+            row[1] += rec["t"] - start
+            row[2] += rec["t"] - start >= GATE_LONG_MS
+        last[guid] = by
+    return out
+
+
 def show_stands(trace: Trace) -> None:
     if refuse(trace, "STANDS"):
         return
@@ -496,6 +526,11 @@ def show_stands(trace: Trace) -> None:
         return
     print("  per bot: the stands sg.stand held in order (moves between two)\n")
     print("\n".join(lines))
+    gated = gated_walks(trace)
+    if gated:
+        print("\n  walks the move gate held behind another of her walks' move: refusals, held, held 1 s or more")
+        for (by, prior), (count, held, long) in sorted(gated.items(), key=lambda item: -item[1][1]):
+            print(f"    {by[len(WALK_PREFIX):]} after {prior[len(WALK_PREFIX):]}  {count}, {clock(held)}, {long}")
 
 
 def cold_rows(trace: Trace) -> list[dict]:
@@ -1538,6 +1573,54 @@ def guide_heal_split(trace: Trace) -> GuideLine:
     return GuideLine("heal split", value, verdict((full["tanks"], full["raid"]) == (dealt - raid, raid)), rule)
 
 
+def span_value(spans: dict[int, list[tuple[str, int, int]]], guid: int, when: int) -> str:
+    return next((value for value, start, stop in spans.get(guid, []) if start <= when < stop), "none")
+
+
+def tank_drops(pos: Positions, tanks: set[int], windows: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    drops = []
+    for guid in tanks:
+        above = True
+        for row in pos.rows[guid]:
+            if 0 < row[4] < TANK_HEAL_PCT and above and inside(windows, row[0]):
+                drops.append((row[0], guid))
+            above = row[4] >= TANK_HEAL_PCT or row[4] <= 0
+    return sorted(drops)
+
+
+def guide_tank_heal(trace: Trace) -> GuideLine:
+    rule = (f"a healer bot walking to its stand within {TANK_HEAL_REACH:g} yd of a tank as it drops under "
+            f"{TANK_HEAL_PCT:g}% stops to heal it (sg.stand heal) within {TANK_HEAL_STOP_MS / 1000:g} s, or the tank "
+            f"is back over {TANK_HEAL_PCT:g}% first; unchained-held and beaconed healers not graded")
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    healers = bots(trace, ("heal",))
+    if not tanks or not healers:
+        return GuideLine("tank heal", "no tank or healer bot", NONE, rule)
+    pos = Positions(trace, tanks | healers)
+    stands = spans_of(trace, "sg.stand")
+    unchained = spans_of(trace, "sg.unchained")
+    beacons = spans_of(trace, "sg.beacon")
+    drops = tank_drops(pos, tanks, phase_windows(trace, "ground", "air", "last"))
+    graded = stopped = 0
+    for when, tank in drops:
+        me = pos.at(tank, when)
+        back = any(when < row[0] <= when + TANK_HEAL_STOP_MS and row[4] >= TANK_HEAL_PCT for row in pos.rows[tank])
+        for guid in healers:
+            row, before = pos.at(guid, when), pos.at(guid, when - WALK_LOOKBACK_MS)
+            if (not row or not before or row[4] <= 0 or apart(row, me) > TANK_HEAL_REACH
+                    or apart(row, before) < WALK_MIN_YD or span_value(stands, guid, when) not in STAND_WALKS
+                    or "hold" in span_value(unchained, guid, when).split()
+                    or not off(span_value(beacons, guid, when))):
+                continue
+            graded += 1
+            stopped += back or any(value == "heal" and when <= start <= when + TANK_HEAL_STOP_MS
+                                   for value, start, _ in stands.get(guid, []))
+    if not graded:
+        return GuideLine("tank heal", f"no walking healer bot in reach over {len(drops)} drop(s)", NONE, rule)
+    return GuideLine("tank heal", f"{stopped} of {graded} walking healer(s) over {len(drops)} drop(s)",
+                     verdict(stopped == graded), rule)
+
+
 def guide_nitro(trace: Trace) -> GuideLine:
     rule = "every Nitro Boosts a bot uses runs a Blistering Cold, beacon or bomb walk that would arrive late"
     roster = roster_guids(trace) - trace.humans
@@ -1569,7 +1652,7 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_opening_button, g
          guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns, guide_tomb_pace, guide_asphyxiation,
          guide_spare_tombs, guide_rear_tombs, guide_healer_hide, guide_buffet_peak, guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
-         guide_nitro, guide_spare_mastery)
+         guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

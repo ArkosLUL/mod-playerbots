@@ -68,4 +68,27 @@ void NoteSgSwapTaunt(PlayerbotAI* botAI)
     st->swapTauntMs = getMSTime();
     st->swappedBreath = st->swapBreath;
 }
+
+void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot)
+{
+    Player* bot = botAI->GetBot();
+    SgState* st = GetSgBoss(botAI) ? sgStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!st)
+        return;
+
+    auto const itr = st->bots.find(bot->GetGUID());
+    if (itr != st->bots.end())
+        itr->second.booked = spot;
+}
+
+bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot)
+{
+    SgState const* st = StateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs)
+        return false;
+
+    spot = bs->booked;
+    return true;
+}
 }

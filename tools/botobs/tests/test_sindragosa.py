@@ -504,6 +504,42 @@ class Stands(unittest.TestCase):
             "    Mend  S/wait (moved 1)\n"
             "    Shiv  M (moved 0)\n"))
 
+    @staticmethod
+    def move(when: int, guid: int, by: str, ok: int) -> dict:
+        return {"t": when, "e": "move", "g": guid, "k": "point", "x": 0.0, "y": 0.0, "z": 203.0, "ok": ok,
+                "r": "" if ok else "wait", "by": by}
+
+    def test_gate_lines_count_only_her_walks_held_by_another(self):
+        stand, unchained = "icc sindragosa stand", "icc sindragosa unchained"
+        trace = load(boss_pull() + [
+            self.move(60000, MEND, stand, 1),
+            self.move(60100, MEND, unchained, 0),
+            self.move(60600, MEND, unchained, 0),
+            self.move(61500, MEND, unchained, 1),
+            self.move(62000, MEND, stand, 0),
+            self.move(62300, MEND, stand, 1),
+            self.move(63000, SHIV, "reach melee", 1),
+            self.move(63100, SHIV, stand, 0),
+            self.move(63200, SHIV, stand, 1),
+            self.move(64000, ARCANE, stand, 1),
+            self.move(64100, ARCANE, stand, 0),
+        ])
+        self.assertEqual(sg.gated_walks(trace), {(unchained, stand): [2, 1400, 1], (stand, unchained): [1, 300, 0]})
+        self.assertTrue(printed(sg.show_stands, trace).endswith(
+            "\n  walks the move gate held behind another of her walks' move: refusals, held, held 1 s or more\n"
+            "    unchained after stand  2, 0:01.400, 1\n"
+            "    stand after unchained  1, 0:00.300, 0\n"))
+
+    def test_a_gate_hold_ends_at_the_next_move_of_any_walk(self):
+        stand, unchained = "icc sindragosa stand", "icc sindragosa unchained"
+        trace = load(boss_pull() + [
+            self.move(60000, MEND, stand, 1),
+            self.move(60100, MEND, unchained, 0),
+            self.move(60900, MEND, "icc sindragosa frost beacon", 1),
+            self.move(90000, MEND, unchained, 1),
+        ])
+        self.assertEqual(sg.gated_walks(trace), {(unchained, stand): [1, 800, 0]})
+
 
 class Cold(unittest.TestCase):
     def test_section(self):
@@ -718,6 +754,9 @@ class Guide(unittest.TestCase):
             "on a player caught in another's blast]\n"
             "  heal split      n/a   fewer than two healer bots  [three of five healer bots heal the tanks and two the "
             "raid, the same share for fewer, counting the most healers dealt a duty at once]\n"
+            "  tank heal       n/a   no walking healer bot in reach over 0 drop(s)  [a healer bot walking to its stand "
+            "within 38 yd of a tank as it drops under 50% stops to heal it (sg.stand heal) within 1 s, or the tank is "
+            "back over 50% first; unchained-held and beaconed healers not graded]\n"
             "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
             "beacon or bomb walk that would arrive late]\n"
             "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
@@ -901,6 +940,28 @@ class Guide(unittest.TestCase):
         records += [note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "2")]
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "heal split")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 on tanks, 1 on the raid of 2 (3 in the roster)"))
+
+    @staticmethod
+    def falling_tank(*extra: dict) -> list[dict]:
+        return guide_pull() + [
+            note(2000, MEND, "sg.stand", "S"),
+            snap(2500, row(BULWARK, spot(0, 18), hp=60), row(MEND, spot(270, 33))),
+            snap(3000, row(BULWARK, spot(0, 18), hp=40), row(MEND, spot(270, 30))),
+            *extra]
+
+    def test_a_walking_healer_that_stops_for_a_falling_tank_passes(self):
+        records = self.falling_tank(note(3200, MEND, "sg.stand", "heal"))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "tank heal")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 walking healer(s) over 1 drop(s)"))
+
+    def test_a_walking_healer_that_walks_on_past_a_falling_tank_fails(self):
+        line = next(line for line in sg.guide_lines(load(self.falling_tank())) if line.tactic == "tank heal")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 walking healer(s) over 1 drop(s)"))
+
+    def test_an_unchained_held_healer_is_not_graded_on_a_falling_tank(self):
+        records = self.falling_tank(note(2000, MEND, "sg.unchained", "spot 466 hold"))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "tank heal")
+        self.assertEqual((line.verdict, line.value), (sg.NONE, "no walking healer bot in reach over 1 drop(s)"))
 
     def test_a_prisoner_past_three_asphyxiation_ticks_fails(self):
         records = guide_pull() + [dmg(when, ARCANE, sg.ASPHYXIATION) for when in (81000, 82000, 83000)]
