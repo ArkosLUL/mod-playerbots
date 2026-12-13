@@ -398,9 +398,6 @@ def show_spores(trace: Trace) -> None:
 
 
 def flip_rows(trace: Trace) -> list[dict]:
-    """Per far anchor flip or stack shift inside a spore window that burst before the pull's end: its time `t`,
-    the `burst`, its `kind`, the living bots holding that group's stand at the burst, `stood`, and those of them
-    with no Blighted Spores within BURST_HIT_MS of it, `missed`."""
     end = icc.pull_end(trace)
     stands = holder_spans(trace, STAND, end)
     hits: dict[int, list[int]] = collections.defaultdict(list)
@@ -1349,7 +1346,7 @@ def cover_rows(trace: Trace) -> list[dict]:
     out = []
     for when in landed_pungent_casts(trace):
         out.append({"t": when,
-                    "mastery":[(guid, school(guid, when))
+                    "mastery": [(guid, school(guid, when))
                                 for guid in casters("Aura Mastery", when, when + COVER_LATE_MS)],
                     "sacrifice": casters("Divine Sacrifice", when, when + COVER_LATE_MS),
                     "heals": [name for at, _, name in casts
@@ -1361,7 +1358,7 @@ def guide_covers(trace: Trace) -> tuple[str, str]:
     rows = cover_rows(trace)
     if not rows:
         return "n/a", "no Pungent Blight landed"
-    shadow =all(any(held == "shadow" for _, held in row["mastery"]) and row["sacrifice"] for row in rows)
+    shadow = all(any(held == "shadow" for _, held in row["mastery"]) and row["sacrifice"] for row in rows)
 
     def named(row: dict) -> str:
         parts = [f"Aura Mastery {trace.name(guid)} ({held})" for guid, held in row["mastery"]]
@@ -1375,7 +1372,7 @@ def guide_raid_heals(trace: Trace) -> tuple[str, str]:
     rows = cover_rows(trace)
     if not rows:
         return "n/a", "no Pungent Blight landed"
-    verdict ="pass" if all(row["heals"] for row in rows) else "FAIL"
+    verdict = "pass" if all(row["heals"] for row in rows) else "FAIL"
     return verdict, ", ".join(f"{clock(row['t'])[:4]} {' + '.join(dict.fromkeys(row['heals'])) or 'none'}"
                               for row in rows)
 

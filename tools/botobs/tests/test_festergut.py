@@ -388,7 +388,6 @@ class Spores(unittest.TestCase):
 class Flips(unittest.TestCase):
     @staticmethod
     def records() -> list[dict]:
-        """pull()'s first burst hits Arcane and Aegis in the close stack but not Shiv, nor Mend in the far one."""
         records = pull()
         records[-1:-1] = [{"t": 1, "e": "spell", "sp": 73034, "n": fg.BLIGHTED_SPORES},
                           aura(32000, ARCANE, 73034), aura(32100, AEGIS, 73034), aura(36000, SHIV, 73034)]
