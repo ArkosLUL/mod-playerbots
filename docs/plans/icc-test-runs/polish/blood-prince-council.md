@@ -138,7 +138,9 @@ multi-build regression.
 - r20: Divine Hymn dealt per landing in the duty tick (`bpc.hymn`), the
   priest's cast broken once Hymn is off its global cooldown; a ball or
   soak walk turning over 45 degrees off the walk in flight clears the
-  movement lock. Reader `--hymns`, `--refused`. Pending.
+  movement lock. Reader `--hymns`, `--refused`. Review: the dealt priest
+  needs Hymn's mana, a player's Hymn channel counts, `bpc.hymncast` names
+  what holds the dealt priest. Pending.
 
 **Tried and rejected:**
 
@@ -284,3 +286,19 @@ no rise in vortex hits (193/146), Shadow Prison or prince melee deaths.
 25N at the done rule.
 
 Shared code: none.
+
+**Review.** The Hymn cause holds for few misses. icch4 0:52: Icheac and
+Icheba stood 0.4 yd apart with equal hurt counts (6 to 14) all window, so
+the old pick was Icheac (lower guid), not casting; Icheba's Prayer of
+Healing doesn't explain it. Over `490b0daf0`, of 113 landings with a
+priest's Hymn ready and 3 hurt in reach, that priest was mid-cast in 5;
+iccn3 1:44 and 3:23 had it walking or idle on many trigger checks (953
+checks, 0 fires all pull). So most misses sit in another gate the deal
+keeps (window, knockback, cast check): `bpc.hymncast` (`knocked`, `cast`,
+`channel`, `due`) on the dealt priest says which. icch2 2:07 (Ichcas):
+the pick flips `fewest`/`away`/`fewest` within 0.5 s, so `ClaimWalk`
+follows it back east as before; 4 of 104 refusals turning off the bot's
+own ball walk flipped back so within 1.5 s (watch `bpc.ball` flips).
+Review fixes: `HymnReady` checks Hymn's mana (an OOM dealt priest kept the
+deal and had every heal broken for 4 s); `HymnChanneling` reads any
+member's channel, a player's Hymn included.

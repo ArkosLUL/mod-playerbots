@@ -49,6 +49,7 @@ constexpr uint32 HYMN_AFTER_LANDING_MS = 4000;
 constexpr float HYMN_HURT_PCT = 80.0f;
 constexpr std::ptrdiff_t HYMN_MIN_HURT = 3;
 constexpr float HYMN_REACH = 40.0f;
+constexpr char const* HYMN_DUE = "due";
 constexpr uint32 KELESETH_HEAL_STACKS = 3;
 constexpr RaidDefensiveScope BPC_PRISON_SCOPE{ICC_MAP_ID, "icc.cover", "bpc.prison"};
 
@@ -219,7 +220,9 @@ uint32 HymnSpell(Player* member)
 bool HymnReady(Player* member)
 {
     uint32 const spellId = HymnSpell(member);
-    return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+           CanPayFor(member, info);
 }
 
 bool HymnFree(BpcState const& st, Player* member)
@@ -229,9 +232,8 @@ bool HymnFree(BpcState const& st, Player* member)
 
 bool HymnChanneling(Player* member)
 {
-    uint32 const spellId = HymnSpell(member);
-    Spell const* channel = spellId ? member->GetCurrentSpell(CURRENT_CHANNELED_SPELL) : nullptr;
-    return channel && channel->GetSpellInfo()->Id == spellId;
+    Spell const* channel = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    return channel && channel->GetSpellInfo()->Id == SPELL_BPC_DIVINE_HYMN;
 }
 
 bool HymnWindow(BpcState const& st)
@@ -293,20 +295,28 @@ void BreakHealForHymn(Player* priest)
         priestAI->RequestSpellInterrupt();
 }
 
-bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
+char const* HymnCoverCheck(BpcState const& st, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     if (!HymnWindow(st) || !st.hymn.count(bot->GetGUID()) || !HymnFree(st, bot))
-        return false;
+        return "none";
 
     std::vector<Player*> const members = MembersOnMap(bot);
     if (std::any_of(members.begin(), members.end(), &HymnChanneling))
-        return false;
+        return "channel";
 
     if (bot->isMoving())
-        return bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE;
+        return bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE ? HYMN_DUE
+                                                                                                       : "knocked";
 
-    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot);
+    return botAI->CanCastSpell(RaidCoverSpellId(botAI, RaidCover::DivineHymn), bot) ? HYMN_DUE : "cast";
+}
+
+bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
+{
+    char const* check = HymnCoverCheck(st, botAI);
+    NoteDerived(botAI->GetBot(), "bpc.hymncast", check);
+    return check == HYMN_DUE;
 }
 }
 

@@ -18,7 +18,7 @@
     blood_prince_council.py <file> --thefts    per thief: Dark Nuclei taken off Keleseth's owner; nucleus lives
     blood_prince_council.py <file> --climb     Kinetic Bomb peaks, casts above the shot window, units off the floor
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
-    blood_prince_council.py <file> --hymns     per landing hitting 3+: the priest dealt Divine Hymn, the hymn after
+    blood_prince_council.py <file> --hymns     per landing hitting 3+: the priest dealt Divine Hymn, its checks, the hymn
     blood_prince_council.py <file> --refused   ball and soak walks refused while another walk ran, by turn
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
@@ -133,7 +133,8 @@ What the generic views miss here:
   is east of x 4662, 3 yd above the floor.
 - **`bpc.hymn` is `1` on the priest dealt Divine Hymn for a landing**: dealt from the bomb going
   unselectable, about 1 s after it went off, for 4 s, so `--hymns` takes the first deal within 6 s of
-  the blast. `--refused` reads the movement gate's refusals (`ok` 0, `r` `wait`) of ball and soak
+  the blast. `bpc.hymncast` is each priest's last raid cover check: `due`, or what held the dealt one
+  (`channel` another's Hymn, `knocked`, `cast` its cast check), `none` when not dealt. `--refused` reads the movement gate's refusals (`ok` 0, `r` `wait`) of ball and soak
   walks against the bot's last walk the gate let through: `turned` is a walk aimed more than 45
   degrees off that one, which the walk in flight then carried the other way.
 - **`--offspot` is Valanar's owner thrown or dragged off his spot**: each run of snapshots with him more than
@@ -334,7 +335,9 @@ NITRO = "bpc.nitro"
 NITRO_SPEED = 54861
 NITRO_NOTE_MS = 1000
 HYMN = "bpc.hymn"
+HYMN_CAST = "bpc.hymncast"
 HYMN_DEAL_MS = 6000
+HYMN_WINDOW_MS = 4000
 REFUSED_WALKS = ("icc bpc ball", "icc bpc soak")
 REFUSED_TURN_DEG = 45
 
@@ -1449,10 +1452,13 @@ def show_landings(trace: Trace) -> None:
 
 def hymn_rows(trace: Trace) -> list[dict]:
     """Per landing hitting GUIDE_HYMN_HIT or more: `when`, `hit`, the priest `dealt` its Divine Hymn
-    and `dealt_at`, and the first hymn's `caster` and `cast_at` within GUIDE_HYMN_MS."""
+    and `dealt_at`, its `checks` (HYMN_CAST values other than `none` within HYMN_WINDOW_MS of the deal,
+    in order), and the first hymn's `caster` and `cast_at` within GUIDE_HYMN_MS."""
     roster = roster_guids(trace)
-    deals = sorted((start, guid) for guid, spans in holder_spans(trace, HYMN, icc.pull_end(trace)).items()
+    end = icc.pull_end(trace)
+    deals = sorted((start, guid) for guid, spans in holder_spans(trace, HYMN, end).items()
                    for value, start, _ in spans if value == "1")
+    checks = holder_spans(trace, HYMN_CAST, end)
     hymns = sorted((rec["t"], rec["s"]) for rec in trace.of("cast")
                    if rec.get("sp") == DIVINE_HYMN and rec.get("s") in roster)
     rows = []
@@ -1461,8 +1467,13 @@ def hymn_rows(trace: Trace) -> list[dict]:
             continue
         dealt = next(((start, guid) for start, guid in deals if when <= start <= when + HYMN_DEAL_MS), None)
         cast_ = next(((start, guid) for start, guid in hymns if 0 <= start - when <= GUIDE_HYMN_MS), None)
+        seen: list[str] = []
+        for value, start, stop in checks.get(dealt[1], []) if dealt else []:
+            if value != "none" and value not in seen and start <= dealt[0] + HYMN_WINDOW_MS and stop >= dealt[0]:
+                seen.append(value)
         rows.append({"when": when, "hit": len(victims & roster),
                      "dealt": dealt[1] if dealt else None, "dealt_at": dealt[0] if dealt else None,
+                     "checks": seen,
                      "caster": cast_[1] if cast_ else None, "cast_at": cast_[0] if cast_ else None})
     return rows
 
@@ -1475,15 +1486,16 @@ def show_hymns(trace: Trace) -> None:
         print(f"  no Kinetic Bomb landing hit {GUIDE_HYMN_HIT} or more")
         return
     print(f"  per Kinetic Bomb landing hitting {GUIDE_HYMN_HIT} or more: the priest dealt Divine Hymn"
-          f" ({HYMN}), the first\n  Divine Hymn within {GUIDE_HYMN_MS // 1000} s and its caster, both after"
-          " the landing\n")
+          f" ({HYMN}) and its\n  cover checks ({HYMN_CAST}), the first Divine Hymn within"
+          f" {GUIDE_HYMN_MS // 1000} s and its caster, both after the landing\n")
 
     def after(guid: int | None, stamp: int | None, when: int) -> str:
         return "none" if guid is None else f"{trace.name(guid)} +{(stamp - when) / 1000:.1f} s"
 
     for row in rows:
+        checked = f" ({'/'.join(row['checks'])})" if row["checks"] else ""
         print(f"    {clock(row['when'])}  hit {row['hit']:>2}  dealt {after(row['dealt'], row['dealt_at'], row['when'])}"
-              f"  hymn {after(row['caster'], row['cast_at'], row['when'])}")
+              f"{checked}  hymn {after(row['caster'], row['cast_at'], row['when'])}")
     print(f"  {len(rows)} landings: dealt {sum(row['dealt'] is not None for row in rows)},"
           f" a hymn after {sum(row['caster'] is not None for row in rows)}")
 

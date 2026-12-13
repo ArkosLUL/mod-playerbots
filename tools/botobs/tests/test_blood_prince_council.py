@@ -203,6 +203,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(60000, AEGIS, "bpc.walkin", "none"),
         note(61000, MEND, "bpc.hymn", "1"),
         note(64000, MEND, "bpc.hymn", "0"),
+        note(61000, MEND, "bpc.hymncast", "due"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -1384,19 +1385,21 @@ class GuideHymn(unittest.TestCase):
 
 
 class Hymns(unittest.TestCase):
-    def test_each_landing_names_its_dealt_priest_and_the_hymn_after_it(self):
+    def test_each_landing_names_its_dealt_priest_its_checks_and_the_hymn_after_it(self):
         trace = load(bare_pull(
+            note(10000, MEND, "bpc.hymncast", "cast"), note(12000, MEND, "bpc.hymncast", "none"),
             blast(20000, BOMB_A, SHIV), blast(20100, BOMB_A, ARCANE), blast(20200, BOMB_A, MEND),
-            note(21000, MEND, "bpc.hymn", "1"), cast(22000, MEND, bpc.DIVINE_HYMN, 0),
-            note(25000, MEND, "bpc.hymn", "0"),
+            note(21000, MEND, "bpc.hymn", "1"), note(21000, MEND, "bpc.hymncast", "knocked"),
+            note(21600, MEND, "bpc.hymncast", "due"), cast(22000, MEND, bpc.DIVINE_HYMN, 0),
+            note(22000, MEND, "bpc.hymncast", "none"), note(25000, MEND, "bpc.hymn", "0"),
             blast(40000, BOMB_B, SHIV), blast(40100, BOMB_B, ARCANE), blast(40200, BOMB_B, VOLLEY),
             blast(60000, BOMB_A, SHIV)))
         self.assertEqual(printed(bpc.show_hymns, trace), (
             "HYMNS\n"
-            "  per Kinetic Bomb landing hitting 3 or more: the priest dealt Divine Hymn (bpc.hymn), the first\n"
-            "  Divine Hymn within 5 s and its caster, both after the landing\n"
+            "  per Kinetic Bomb landing hitting 3 or more: the priest dealt Divine Hymn (bpc.hymn) and its\n"
+            "  cover checks (bpc.hymncast), the first Divine Hymn within 5 s and its caster, both after the landing\n"
             "\n"
-            "    0:20.000  hit  3  dealt Mend +1.0 s  hymn Mend +2.0 s\n"
+            "    0:20.000  hit  3  dealt Mend +1.0 s (knocked/due)  hymn Mend +2.0 s\n"
             "    0:40.000  hit  3  dealt none  hymn none\n"
             "  2 landings: dealt 1, a hymn after 1\n"))
 

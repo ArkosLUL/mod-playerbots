@@ -165,8 +165,8 @@ state as missing 1 s after the last scan.
   any other walks to the first point within 20 yd it reaches before the ball, 16.5 yd short of the
   victim; dealt again when the ball changes victim. Soakers keep soaking through an Empowered
   Shock Vortex cast: an unsoaked 25H Inferno is 132k on the victim, a shared vortex 8k. Ball, soak and
-  nucleus walks re-aim once their point moves 2 yd. A ball or soak walk turning over 45° off the
-  walk in flight clears the movement lock, which refuses it otherwise
+  nucleus walks re-aim once their point moves 2 yd. A ball or soak walk clears the movement lock,
+  which refuses it otherwise, over any other walk in flight and over its own when turning over 45°
   ([pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)).
 - **Defensives**: Keleseth's tank spends `NextTankDefensive` through his empowered phase while he hits
   it; any tank under 40% spends a physical button; class buttons are held to 25%. A human tank is
@@ -190,13 +190,14 @@ state as missing 1 s after the last scan.
   under 3 Shadow Resonance and sits under the almost-full mark, in heal range and sight, unless
   somebody else in its range is lower and under the medium mark.
 - **Raid covers** (`icc bpc raid cover`; the class Aura Mastery, Divine Sacrifice and Divine Hymn
-  are blocked all fight): within 4 s of a bomb landing, with nobody channeling Divine Hymn, the duty
-  tick deals it (`bpc.hymn`) to the priest healer bot with it ready, chased by no ball and soaking
-  none, whose 40 yd holds the most members under 80%, at least 3, guid breaking ties, kept while it
-  stays so. That priest breaks a cast once Hymn is off its global cooldown and casts it, stopping a
-  walk for the channel (never a knockback still in flight). The paladin bot holding Fire Resistance
-  Aura (the resist election hands fire to one with Aura Mastery) casts Aura Mastery once a stacked Inferno ball is
-  1.5 s off a victim within 40 yd of it. In the last 2.5 s of an Empowered Shock Vortex cast, with
+  are blocked all fight): within 4 s of a bomb landing, with nobody (a player too) channeling Divine
+  Hymn, the duty tick deals it (`bpc.hymn`) to the priest healer bot with it ready and its mana,
+  chased by no ball and soaking none, whose 40 yd holds the most members under 80%, at least 3, guid
+  breaking ties, kept while it stays so. That priest breaks a cast once Hymn is off its global
+  cooldown and casts it, stopping a walk for the channel (never a knockback still in flight). The
+  paladin bot holding Fire Resistance Aura (the resist election hands fire to one with Aura Mastery)
+  casts Aura Mastery once a stacked Inferno ball is 1.5 s off a victim within 40 yd of it. In the
+  last 2.5 s of an Empowered Shock Vortex cast, with
   Divine Guardian on nobody, the paladin bot with Divine Guardian, Divine Sacrifice ready and 50%
   health whose Divine Guardian (30 yd) reaches the most members within the vortex's 30 yd of
   Valanar, guid breaking ties, casts Divine Sacrifice, removed again once Divine Guardian is up.
@@ -386,7 +387,10 @@ while a bot holds either.
   or soaker either: stopped, it stays in the ball's way, and its next ball walk cuts the channel.
   Dealt, and breaking a cast: a priest mid-cast sees no trigger until the cast ends (the AI sleeps
   through it), and each priest deferring to a free one with more hurt in reach left nobody casting;
-  on `490b0daf0` a Hymn followed 20 of 94 25N and 21 of 129 25H landings hitting 3 or more.
+  on `490b0daf0` a Hymn followed 20 of 94 25N and 21 of 129 25H landings hitting 3 or more. That
+  cause covers few of those misses: of 113 landings with a priest's Hymn ready and 3 hurt in reach,
+  the priest due by the old pick (stacked priests tie, so the lower guid) was mid-cast in 5;
+  `bpc.hymncast` names what holds the dealt one.
 - Nitro Boosts (5 s at +150% speed, 3 min cooldown) go only where a walk decides a death (the user's
   call): on `f1cd37a61` (25H) 45 of 137 landings found the duty bot out of reach as the window opened
   (median walk 32 yd), landings threw tanks 202 times, and Valanar's tank spent 125 spans over 20 yd
@@ -611,6 +615,7 @@ pulls of `eb505e4c1` that had one to judge.
 | `bpc.wait` | per bot | `stop <ball>` (walk toward a waiting Inferno ball stopped), the ball's guid counter |
 | `bpc.prison` | per bot | heroic button on a Shadow Prison move: a cast or item, `covered`, `channel`, `none` |
 | `bpc.hymn` | per priest | `1` dealt Divine Hymn for a landing, `0` released |
+| `bpc.hymncast` | per priest | its raid cover check: `due`; holding the dealt one, `channel` (another's Hymn), `knocked`, `cast` (its cast check); `none` not dealt |
 | `bpc.nucleus` | per owner | `cast N` (a spell on one), `hit N` (a stand-in's pick), N its stacks; `walk`, `cooldown` (no hit ready in reach), `full`, `none` |
 | `bpc.petsplash` | per pet owner | `held` (splash autocasts off near a nucleus), `free`, `none` (nothing to hold) |
 | `bpc.brake` | per bot | `1` held, `0` freed |
