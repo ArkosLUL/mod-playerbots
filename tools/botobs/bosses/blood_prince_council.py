@@ -19,7 +19,7 @@
     blood_prince_council.py <file> --landings  per Kinetic Bomb that went off: its duty bot's reach, tanks thrown
     blood_prince_council.py <file> --offspot   Valanar's tank off his spot: the nearest healer, time out of reach
     blood_prince_council.py <file> --flicks    Keleseth's victim leaving his living owner; the owner's melee share
-    blood_prince_council.py <file> --opening   the first 15 s: each prince's victim, its owners' taunts, deaths
+    blood_prince_council.py <file> --opening   the first 15 s: each prince's victim, owners' taunts and walk holds, deaths
     blood_prince_council.py <file> --standins  per non-tank holding Keleseth: class, hold, lances and stacks, death
     blood_prince_council.py <file> --prison    per member on heroic: Shadow Prison damage by what moved it, rest
     blood_prince_council.py <file> --summary   the banner, --swings, --lances, --climb and --landings
@@ -43,11 +43,16 @@ What the generic views miss here:
   Keleseth's stand-in; three hold 1, 2 and 4. With one living tank it holds 5 and a DPS bot holds 2. `--tanks`
   also weighs each snapshot until the next: the prince's victim is one of its owners then, else that
   victim's role, `none` while nobody owns the prince.
+- **`bpc.lead` is an owner's spot walk**: `wait` while it holds every prince it owns but leads one of
+  them under 1.5 (1.1 on the empowered one), so it fights where it stands, until it first parks on its
+  spot with that mask or 6 s pass; `go` otherwise, and always on the heroic stand-in, whose walk is
+  back into healer reach. `--opening` lists a `go` only where it ends a `wait`.
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
   on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
   died within 0.2 s of the second.
 - **`bpc.slot` is a lattice node per bot**, 1-49, `0` when it gave it up. Healers keep theirs, the
-  ranged follow Valanar's side, and in Keleseth's and Taldaram's phases both share one stack node
+  ranged take nodes 20-28 yd off Valanar in his phase (a stage node only once no other is free), and
+  in Keleseth's and Taldaram's phases both share one stack node
   (21 and 13, the nearest free one while a vortex covers it); before the pull the healers and ranged
   whose node clears every prince's aggro range already walk there. Everyone else holds one only
   through Empowered Shock Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
@@ -55,7 +60,7 @@ What the generic views miss here:
   range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
   range of a prince within 12.5 yd plus melee range of a vortex walking to a clear spot in range.
   `--scatter` reads each Empowered Shock Vortex landing 0.3 s early: the bots with `bpc.hits` written,
-  those sharing their `bpc.slot` with another member, and the stage nodes (43 on, melee only) taken.
+  those sharing their `bpc.slot` with another member, and the stage nodes (43 on) runners took.
 - **`bpc.rest` is `rest` while a heroic bot holds still for Shadow Prison**: 6 stacks or more and no
   duty walk due (Empowered Shock Vortex, ball, soak, bomb, a vortex over it); a prince's owner only
   outside Keleseth's phase, with all its princes on it and a healer within 38 yd, its nucleus walks held too.
@@ -257,6 +262,7 @@ WAIT = "bpc.wait"
 PRISON = "bpc.prison"
 PRISON_REASONS = frozenset({"none", "channel", "covered"})
 REST = "bpc.rest"
+LEAD = "bpc.lead"
 PRISON_KNOCKS = SHOCK_VORTEX_HITS | VORTEX_KNOCKS | BOMB_EXPLOSIONS
 PRISON_KNOCK_MS = 2500
 PRISON_MOVE_MS = 4000
@@ -1512,6 +1518,15 @@ def opening_rows(trace: Trace) -> tuple[list[tuple[int, str]], dict[str, int], c
             taunts["Righteous Defense" if rec["sp"] == RIGHTEOUS_DEFENSE else "taunts"] += 1
             rows.append((rec["t"], f"{trace.name(rec['s'])} casts {trace.spell(rec['sp'])} on"
                                    f" {trace.name(rec.get('tgt', 0))}"))
+    waiting: set[int] = set()
+    for rec in sorted(notes(trace, LEAD), key=lambda rec: rec["t"]):
+        held = rec.get("txt") == "wait"
+        if 0 <= rec["t"] <= GUIDE_OPENING_MS and (held or rec["g"] in waiting):
+            rows.append((rec["t"], f"{trace.name(rec['g'])} {'holds its walk for threat' if held else 'walks on'}"))
+        if held:
+            waiting.add(rec["g"])
+        else:
+            waiting.discard(rec["g"])
     deaths = [death for death in combat_deaths(trace) if death["t"] <= GUIDE_OPENING_MS]
     for death in deaths:
         rows.append((death["t"], f"{trace.name(death['g'])} ({trace.role(death['g'])}) died"))
@@ -1526,7 +1541,7 @@ def show_opening(trace: Trace) -> None:
         print(f"  no prince victim, taunt or death in the first {GUIDE_OPENING_MS // 1000} s")
         return
     print(f"  the first {GUIDE_OPENING_MS // 1000} s: each prince's victim as it changes, its owners' taunts"
-          f" (Righteous Defense\n  included) and deaths\n")
+          f" (Righteous Defense\n  included), their spot walks held for threat (bpc.lead) and deaths\n")
     for when, line in rows[:OPENING_LINES]:
         print(f"    {clock(when)}  {line}")
     if len(rows) > OPENING_LINES:
@@ -2110,7 +2125,7 @@ SECTIONS = (
     ("landings", "per Kinetic Bomb that went off: its duty bot's reach, members hit, tanks thrown", show_landings),
     ("offspot", "Valanar's tank off his spot: the nearest healer, time out of every healer's reach", show_offspot),
     ("flicks", "Keleseth's victim leaving his living owner in his phase, and the owner's melee share", show_flicks),
-    ("opening", "the first 15 s: each prince's victim, its owners' taunts, deaths", show_opening),
+    ("opening", "the first 15 s: each prince's victim, its owners' taunts and walk holds, deaths", show_opening),
     ("standins", "per non-tank holding Keleseth: class, hold, empowered lances and stacks, death", show_standins),
     ("prison", "per member on heroic: Shadow Prison damage by what moved it, peak stacks, rest", show_prison),
     ("brake", "per bot: threat brake holds on the empowered prince", show_brake),

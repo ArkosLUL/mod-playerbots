@@ -197,6 +197,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(93500, MEND, "bpc.kheal", "none"),
         note(29900, AEGIS, "bpc.nitro", "thrown"),
         note(60000, MEND, "bpc.rest", "none"),
+        note(60000, BULWARK, "bpc.lead", "go"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -930,6 +931,12 @@ class Opening(unittest.TestCase):
 
     def test_no_snapshot(self):
         self.assertIn("no prince victim, taunt or death in the first 15 s", printed(bpc.show_opening, load(bare_pull())))
+
+    def test_lead_holds_inside_the_window(self):
+        trace = load(bare_pull(note(300, BULWARK, bpc.LEAD, "go"), note(1300, AEGIS, bpc.LEAD, "wait"),
+                               note(3400, AEGIS, bpc.LEAD, "go"), note(20000, AEGIS, bpc.LEAD, "wait")))
+        rows, _, _, _ = bpc.opening_rows(trace)
+        self.assertEqual(rows, [(1300, "Aegis holds its walk for threat"), (3400, "Aegis walks on")])
 
 
 class Defensives(unittest.TestCase):

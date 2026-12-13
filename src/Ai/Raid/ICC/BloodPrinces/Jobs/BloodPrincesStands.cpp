@@ -16,6 +16,7 @@
 #include "BloodPrincesBombs.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesTanks.h"
 #include "BloodPrincesVortex.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
@@ -41,6 +42,10 @@ constexpr float HEAL_REACH_REAIM = 2.0f;
 constexpr float HEAL_REACH_FLOOR_SEARCH = 2.0f;
 constexpr uint8 BPC_PRINCE_PAIR = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 constexpr float VALANAR_RANGED_ZONE = 28.0f;
+constexpr float VALANAR_RANGED_FLOOR_TAKE = 20.0f;
+constexpr float VALANAR_RANGED_FLOOR_KEEP = 18.0f;
+constexpr float RANGED_STAGE_COST = 1000.0f;
+constexpr uint32 LEAD_WAIT_MS = 6000;
 constexpr float HEALER_ZONE_COST = 1500.0f;
 constexpr float HEALER_SHORT_COST = 1000.0f;
 constexpr float OPENING_MARGIN = 3.0f;
@@ -474,31 +479,37 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position con
     AssignHealers(st, healers, used);
 
     bool const valanarSide = phase == BPC_PRINCE_VALANAR;
-    auto const rangedNode = [&](uint8 id) { return NodeUsable(st, id) && !(valanarSide && InMeleeField(id)); };
+    auto const rangedNode = [&](uint8 id, bool keep)
+    {
+        float const floor = keep ? VALANAR_RANGED_FLOOR_KEEP : VALANAR_RANGED_FLOOR_TAKE;
+        return NodeUsable(st, id) && (!valanarSide || NodeSpot(id).GetExactDist2d(anchor) >= floor);
+    };
     for (Player* member : ranged)
     {
         if (st.scatter.count(member->GetGUID()))
             continue;
 
         uint8 const id = held(member);
-        if (rangedNode(id) && !used[id] && NodeSpot(id).GetExactDist2d(anchor) <= RangedReach(member, true))
+        if (rangedNode(id, true) && !used[id] && NodeSpot(id).GetExactDist2d(anchor) <= RangedReach(member, true))
         {
             used[id] = true;
             continue;
         }
 
         uint8 best = 0;
-        float bestDistance = 0.0f;
+        float bestScore = 0.0f;
         for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
         {
-            if (used[node] || !rangedNode(node) || NodeSpot(node).GetExactDist2d(anchor) > RangedReach(member, false))
+            if (used[node] || !rangedNode(node, false) ||
+                NodeSpot(node).GetExactDist2d(anchor) > RangedReach(member, false))
                 continue;
 
-            float const distance = member->GetExactDist2d(NodeSpot(node));
-            if (!best || distance < bestDistance)
+            float const score =
+                member->GetExactDist2d(NodeSpot(node)) + (InMeleeField(node) ? RANGED_STAGE_COST : 0.0f);
+            if (!best || score < bestScore)
             {
                 best = node;
-                bestDistance = distance;
+                bestScore = score;
             }
         }
 
@@ -574,11 +585,17 @@ void UpdateScatter(BpcState& st, std::vector<Player*> const& members, Creature* 
     for (size_t index = 0; index < runners.size(); ++index)
     {
         Player* member = runners[index];
+        bool const ranged = PlayerbotAI::IsRanged(member);
+        auto const runnerNode = [&](uint8 node)
+        {
+            return NodeUsable(st, node) &&
+                   (!ranged || valanar->GetExactDist2d(NodeSpot(node)) >= VALANAR_RANGED_FLOOR_TAKE);
+        };
         uint8 best = 0;
         float bestDistance = 0.0f;
         for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
         {
-            if (used[node] || !NodeUsable(st, node))
+            if (used[node] || !runnerNode(node))
                 continue;
 
             float const distance = member->GetExactDist2d(NodeSpot(node));
@@ -602,7 +619,7 @@ void UpdateScatter(BpcState& st, std::vector<Player*> const& members, Creature* 
             for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
             {
                 float const distance = member->GetExactDist2d(NodeSpot(node));
-                if (!NodeUsable(st, node) || distance > reach)
+                if (!runnerNode(node) || distance > reach)
                     continue;
 
                 auto const [taken, added] = hits(NodeSpot(node), none);
@@ -640,7 +657,8 @@ void UpdateStand(BpcState& st, Player* bot)
     Stand& stand = st.stands[bot->GetGUID()];
     StandKind kind = StandKind::None;
     Position spot;
-    if (uint8 const owned = OwnedBy(st, bot))
+    uint8 const owned = OwnedBy(st, bot);
+    if (owned)
     {
         bool holdingAll = true;
         for (uint8 bit : {BPC_PRINCE_VALANAR, BPC_PRINCE_KELESETH, BPC_PRINCE_TALDARAM})
@@ -648,13 +666,23 @@ void UpdateStand(BpcState& st, Player* bot)
                 if (Creature* prince = LivePrince(bot, bit))
                     holdingAll = holdingAll && prince->GetVictim() == bot;
 
+        uint32 const now = getMSTime();
+        if (!holdingAll)
+            stand.holdingMs = 0;
+        else if (!stand.holdingMs)
+            stand.holdingMs = now ? now : 1;
+
+        bool const stays = StandInStays(st, bot);
+        bool const leading = !holdingAll || stays || stand.arrived == owned ||
+                             getMSTimeDiff(stand.holdingMs, now) >= LEAD_WAIT_MS || LeadsOwnPrinces(bot, owned);
+        NoteDerived(bot, "bpc.lead", leading ? "go" : "wait");
+        holdingAll = holdingAll && leading;
+
         spot = (owned & BPC_PRINCE_VALANAR)    ? ICC_BPC_VALANAR_SPOT
                : (owned & BPC_PRINCE_KELESETH) ? ICC_BPC_KELESETH_SPOT
                                                : ICC_BPC_TALDARAM_SPOT;
-        bool const letGo =
-            StandInStays(st, bot)
-                ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
-                : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
+        bool const letGo = stays ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
+                                 : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
         Position clear;
         if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
         {
@@ -684,6 +712,8 @@ void UpdateStand(BpcState& st, Player* bot)
     }
 
     HoldStand(stand, bot, kind, spot);
+    if (kind == StandKind::Tank && stand.parked)
+        stand.arrived = owned;
 }
 
 void UpdateOpeningStand(BpcState& st, PlayerbotAI* botAI)
