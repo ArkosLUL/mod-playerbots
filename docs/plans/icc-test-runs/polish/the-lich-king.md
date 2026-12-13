@@ -262,8 +262,8 @@ casts before the first Soul Reaper; spirits on a new phase two holder.
   party` and `guardian spirit on party` from phase two; the `lk.external`
   duty casts by spell id.
 - Decision 159 (`Jobs/LichKingStack.cpp`): in phase two a holder with a living
-  spirit on it takes the leftover spot while a free tank lives (`p2 holder
-  leftover`), then (0, 3).
+  spirit on it takes the leftover spot while another tank, bot or player, can
+  act (`p2 holder leftover`), then (0, 3).
 - Reader: `--traps` the walk before each fresh dodge, `--defile` crowds by
   duty, `--tanks` spirits on a new phase two holder; tests.
 

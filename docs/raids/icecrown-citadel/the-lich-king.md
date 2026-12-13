@@ -89,7 +89,7 @@ its creatures hang up to 20 yd above the floor.
 | spirit spots | -7, 62; 7, 62 | the holder bot, then the free tank, spirit inward; melee DPS 3 yd inward of a held spirit or leftover |
 | damaged ring | slot's bearing, 42 | every winter stand while the ring is down |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
-| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives 16 yd north of that (4, 20), the holder there too while one is on it and a free tank lives, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
+| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives 16 yd north of that (4, 20), the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
 | edge casters | carrier's bearing, 36, bucket mates 10° apart | warlock and hunter DPS bucketed on a carrier, until the push |
@@ -445,11 +445,11 @@ Source, then the choice:
   their nearest at every landing with the spread started at the 2 s cast): the spread starts 3 s
   before each due cast, back to the stack after its landing.
   `--defile` on `852104884` (12 of 24 25N fails; spread spots were stack nodes × 4, so 23 bots on
-  19 nodes shared spots, 73 of 345 arrived walkers still within 5 yd of another, and 446 of 1,180
-  spread targets jumped past 8 yd when the drag frame turned mid-spread): one spot each, dealt once
-  per spread. Plan decision 173 (the first Defile lands while the first wave carries; chasers
-  skipped the prespread): a bot whose bucket's carrier is in reach spreads too, its spot pulled into
-  that reach.
+  19 nodes shared spots, 345 of 646 arrived walkers still within 5 yd of another, 73 on a shared
+  spot, and 446 of 1,180 spread targets jumped past 8 yd when the drag frame turned mid-spread):
+  one spot each, dealt once per spread. Plan decision 173 (the first Defile lands while the first
+  wave carries; chasers skipped the prespread): a bot whose bucket's carrier is in reach spreads
+  too, its spot pulled into that reach.
 - VG (plan decision 87): the set drags him toward the first carrier to cleave it, turned so his
   frontal (at the holder) and the leftover spirit's cone (16 yd out on the carrier's side, else 90°
   off) point away from the stack; out to 32 yd, so the stack behind him stays on the 44 yd floor.
