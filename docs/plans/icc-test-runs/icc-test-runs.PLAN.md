@@ -8,6 +8,30 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
+**Window 151, build `347e9b710`** (2026-12-13): round 15 (Putricide,
+Council, Lich King, Valithria, Blood-Queen r15, Deathwhisper r14, Rotface
+r13, Marrowgar r12, Festergut r11, Saurfang and Sindragosa r6), all 11 bosses
+at both difficulties; reports in the session scratchpad `window151/`, no
+crash, 660 of 660 pulls valid. Deathwhisper was stuck on the Deformed kite,
+docs only. Kills (clean per design A, B, C):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Marrowgar | 30 (10, 10, 10) | 28 (9, 8, 10), Bone Slice 63 (55 in two tank-death wipes) |
+| Deathwhisper | 30 (10, 10, 10) | 0, closest 30% |
+| Festergut | 30 (10, 10, 10) | 20 (3, 6, 9), Gaseous Blight 290 |
+| Rotface | 30 (10, 10, 10) | 30 (8, 10, 9) |
+| Putricide | 0, closest 3.6% | 0, 79% |
+| Council | 29 (9, 9, 10) | 4 (0, 1, 1), Empowered Shadow Lance 270 |
+| Blood-Queen | 26 (8, 8, 10), Shroud 94 deaths | 0, closest 1.3%, Shroud 745 |
+| Valithria | 30 (10, 9, 10) | 0, peak median 70%, best 80% |
+| Lich King | 0, closest 39% | 0, 86% |
+| Saurfang | 30 (10, 10, 10) | 30 (10, 10, 10) |
+| Sindragosa | 0, closest 14% | 0, 72% |
+
+Valithria 25H: portal-healer Twisted Nightmares deaths 38 (19 on
+`852104884`), first portal-healer death at a median 3:43 (4:08).
+
 **Window 150, build `852104884`** (2026-12-12): round 14 (Putricide,
 Council, Lich King, Valithria, Blood-Queen r14, Deathwhisper r13, Rotface
 r12, Marrowgar r11 plus its floor-edge fix, Festergut r10, Saurfang and
