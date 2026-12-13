@@ -26,8 +26,10 @@ namespace IccSaurfang
 {
 namespace
 {
-constexpr float KITE_START = 12.0f;
+constexpr float KITE_REACH = 22.0f;
+constexpr float KITE_LEAD_S = 0.75f;
 constexpr float KITE_RELEASE = 25.0f;
+static_assert(KITE_REACH < KITE_RELEASE, "a kite must not start where it is released");
 constexpr float KITE_MIN_WALK = 6.0f;
 constexpr float KITE_BOSS_CLEARANCE = 6.0f;
 constexpr float RUN_SPEED = 7.0f;
@@ -91,6 +93,8 @@ uint8 PickKiteSpot(Player* bot, Unit* beast, uint8 current, float& margin)
 
     return best;
 }
+
+bool KiteDue(float gap, float lead) { return gap <= KITE_REACH && lead < KITE_LEAD_S; }
 
 bool KitesBeasts(DbsState const& state, Player* member)
 {
@@ -187,8 +191,8 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
         if (held == state.kite.end())
         {
             float margin = 0.0f;
-            uint8 const id = gap <= KITE_START && !Pinned(beast) ? PickKiteSpot(victim, beast, 0, margin) : 0;
-            if (id)
+            uint8 const id = gap <= KITE_REACH && !Pinned(beast) ? PickKiteSpot(victim, beast, 0, margin) : 0;
+            if (id && KiteDue(gap, margin))
             {
                 SetKite(state, victim, id);
                 state.kiteBeast[guid] = beast->GetGUID();
@@ -203,12 +207,12 @@ void UpdateKites(DbsState& state, std::vector<Player*> const& members, std::vect
         Position const& spot = ICC_DBS_SLOTS[current - 1];
         bool const arrived = victim->GetExactDist2d(spot) <= DBS_STAND_UNPARK;
         float const margin = Margin(victim, beast, spot, CanBlink(victim) ? BLINK_RANGE : 0.0f);
-        if (!(arrived && gap <= KITE_START) && margin >= 0.0f)
+        if (!arrived && margin >= 0.0f)
             continue;
 
         float nextMargin = 0.0f;
         uint8 const next = PickKiteSpot(victim, beast, current, nextMargin);
-        if (next && (arrived || nextMargin > margin + KITE_REPICK_GAIN_S))
+        if (next && (arrived ? KiteDue(gap, nextMargin) : nextMargin > margin + KITE_REPICK_GAIN_S))
             SetKite(state, victim, next);
     }
 }

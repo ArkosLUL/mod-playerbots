@@ -32,6 +32,8 @@
 #include "SaurfangTanks.h"
 #include "SaurfangTargets.h"
 #include "SaurfangTraps.h"
+#include "Spell.h"
+#include "SpellInfo.h"
 #include "Timer.h"
 
 namespace IccSaurfang
@@ -86,6 +88,20 @@ void ScanBeasts(DbsState& state, Creature* boss, uint32 now)
         }
     }
     state.beastsSeen = std::move(seen);
+}
+
+void TrackNova(DbsState& state, Creature* boss, uint32 now)
+{
+    Spell const* spell = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    uint32 const id = spell && spell->GetSpellInfo() ? spell->GetSpellInfo()->Id : 0;
+    bool const casting = id == SPELL_DBS_BLOOD_NOVA_10 || id == SPELL_DBS_BLOOD_NOVA_25;
+    if (state.novaCasting && !casting)
+    {
+        state.novaLanded = true;
+        state.novaMs = now;
+    }
+
+    state.novaCasting = casting;
 }
 
 void RefreshRoster(DbsState& state, Player* bot, uint32 now, bool opening)
@@ -304,6 +320,7 @@ void TickDbsEncounter(PlayerbotAI* botAI)
         StartPull(state, bot, now);
 
     UpdatePower(state, boss);
+    TrackNova(state, boss, now);
     ScanBeasts(state, boss, now);
     RefreshRoster(state, bot, now, false);
 
@@ -320,6 +337,7 @@ void TickDbsEncounter(PlayerbotAI* botAI)
         UpdateTyphoons(state, members, beasts, now);
         UpdateControl(state, boss, members, beasts, now);
         UpdateStun(state, members, beasts);
+        UpdateTricks(state, boss, members, now);
         UpdateTraps(state, boss, members, now);
         UpdateMarks(state, members);
         UpdateProtect(state, boss, members);

@@ -262,3 +262,88 @@ Mocking Blow 40). Hunters on 4 and 5 don't fix Nova spread: 4/3/4, 2/2/3.
    Recommend laying each Frost Trap right after the last Blood Nova before
    the wave (an untriggered trap lasts 30 s, a Nova comes every 20-25 s).
    Else one trap a wave, sides alternating.
+
+## Round 5 (build `5d8570dba`)
+
+**Read.** `w149-deathbringer-saurfang-25n-job11.md` and
+`w149-deathbringer-saurfang-25h-job12.md` (30 pulls each); all 60 traces
+through `--guide`, `--beasthits` and `--kites`, icch17 through `--swaps`,
+`--defensives` and `postmortem.py --death`; scratch scripts for each kite's
+start (cast, first move, the picked slot's lead), the lead over the 4 s
+before each kite, the kite start rule replayed at other distances, reach
+hits by class, slow beasts by spot, Nova shares by stand, Starfall casts.
+
+**Deaths by mechanic.** 25N none. 25H one: icch17 Ichraa (warrior tank,
+B), his melee at 3:43, 11 s into Frenzy, holding him since the 3:32 swap
+with Last Stand (0:51) and Shield Wall (2:28) spent, the ladder offering
+nothing; the known gap that keeps no major for Frenzy.
+
+**Guide fails** (25N A/B/C, 25H A/B/C): nobody hit by a beast 7/10/10,
+10/10/10; beasts die at once 9/4/6, 10/10/9; kite a chasing beast 1/2/3,
+4/3/8; Blood Nova spread 4/6/4, 3/3/1; covers over 50 in Frenzy 0/0/0,
+1/5/1. Every other line passes in all 60.
+
+**Root causes.**
+
+- Kites begun mid-cast: the tick sets `dbs.kite`, but a bot mid-cast runs no
+  action (`UpdateAIInternal` yields while its spell prepares,
+  `PlayerbotAI.cpp:336-419`), so `IccDbsStandAction`'s cast break
+  (`SaurfangActions.cpp:244-245`) waited out the cast. 56 of 163 kites began
+  in a cast (Lightning Bolt 21, Arcane Blast 12, Steady Shot 11, Lava Burst
+  4, Mind Blast 3, others 5): first move after 0.88 s on average against
+  0.24 s free and 0.32 s in a channel, which the stand action breaks; 26 of
+  56 caught, often the moment the cast ended. icch16 Ichqag: kite 2:39.286,
+  Arcane Blast from 2:39.152, first move 2:40.740, hit 2:40.755 (12.9k,
+  Scent).
+- Kites from the corners: slot 8 had 83 kites, 35 caught; slot 6 15, 9;
+  hunters on 4 and 5 53, 2 (both mid-cast). At the 12 yd start every slot's
+  lead (the beast's time to it at 8 yd/s minus the kiter's at 7) was -0.1 to
+  -0.4 s: from slot 8 every slot lies past a beast coming from his side. The
+  lead crossed 0 at 15-19 yd (icch16 Ichqao 1:58.182: +0.23 s at 22 yd,
+  -0.39 s at 11 yd, hit 0.49 s in). Of 51 kites begun free with a lead, none
+  was caught. A start at 20-24 yd once the lead drops under 0.5-0.75 s,
+  replayed on these traces, gives 300-390 kites instead of 162, the extra
+  ones on beasts that never came within 12 yd: a tactic trade, question 5.
+- Beasts dying slowly: 340 lived past 10 s, 213 within 9 yd of his spot at
+  6 s, where only ranged reach them. Question 3.
+- Reach hits (70): feral druids 30, rogues 18, enhancement shamans 11, 46
+  of them 5-10 s into a wave: melee on a held beast in reach draw it onto
+  themselves. Part of question 3 (who hits held front beasts).
+- Nova shares (38): trap walks 10 on the duty and 6 walking back past slot 2
+  or the stack at 8-12 yd from him; kites 5 and kite walks back 6; melee off
+  the stack near a slot holder 11 (the rogue on its beast, melee on a back
+  beast). Questions 2, 4, 5.
+- Covers: `raid covers` passes in all 60; a long Frenzy above 50 outlasts
+  the three covers' runs. Capacity.
+
+**Changes.** `SaurfangKite.cpp`: `SetKite` sets the kite slot and, when the
+kiter's cast pins it (`IsMovementPreventedByCasting`), requests a spell
+interrupt on its AI, for a new kite and each repick. Reader: `--kites`
+appends each kite's start (the kiter's stand, a beast on it, the spell it
+was casting, its first move); one test. Shared code: none.
+
+**Next window should show** (25N and 25H, every pool):
+
+- In `--kites`, a kite begun casting moves within 0.5 s, like a free one.
+- Fewer than 47 of about 160 kites caught, none begun with a lead; `kite a
+  chasing beast` failing fewer than 21 pulls (the corner kites stay,
+  question 5).
+- Clean 30 of 30 at both sizes; kill times no slower than 3:38-4:00 (25N)
+  and 4:43-5:11 (25H); every line passing now still passing.
+
+**Previous fix verdict** (round 4, per composition 25N A/B/C, 25H A/B/C):
+the opener pick hold works: his first swing lands on a tank in 10/10/10,
+10/10/10 (20 failing pulls and 3 deaths at 0:00 before). The Starfall hold
+works: no Starfall cast in 60 (1828 hits on beasts in 40 pulls before); 56
+beast hits on non-tank druids in all. Mark plan, Hand of Protection and raid
+covers pass in all 60 with the round 4 reader.
+
+**Question 5** (plan change; recommended answer first): slot 8, a corner,
+draws the far beast across the room (decision: ranged on the furthest beast)
+and starts its kite at 12 yd, when every slot it can run to lies past the
+beast, so 35 of its 83 kites were caught, against 2 of 53 for the hunters on
+4 and 5. Recommend starting a kite once the best slot's lead drops under
+0.75 s with the beast within 22 yd: kites start ahead, but about twice as
+many run, mostly from slots 6 and 8, each a few seconds off the slot's
+casts. Else the corner slots' kill duty takes the nearest beast, or accept
+(no deaths, 1-3 hits a caught kite). Answered: plan decision 175, to build.

@@ -12,6 +12,8 @@
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RaidRedirectThreat.h"
+#include "SaurfangControl.h"
 #include "SaurfangTargets.h"
 
 class IccDbsRuneSwapAction : public RaidDirectAttackAction
@@ -48,6 +50,18 @@ public:
 
     IccDbsBeastControlAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccDbsTricksAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "icc dbs tricks";
+
+    IccDbsTricksAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override { return IccSaurfang::GetDbsTricksTank(botAI); }
+    Unit* GetThreatDumpTarget() override { return nullptr; }
 };
 
 class IccDbsShadowfuryAction : public Action

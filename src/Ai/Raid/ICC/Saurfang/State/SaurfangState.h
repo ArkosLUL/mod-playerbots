@@ -71,6 +71,13 @@ struct DbsState
     RaidObs::ObsGuidMap<ObjectGuid> shadowfury{"dbs.shadowfury"};
     uint32 shadowfuryWave = 0;
     RaidObs::ObsGuidMap<ObjectGuid> stun{"dbs.stun"};
+    ObjectGuid stunRogue;
+    RaidObs::ObsGuidMap<ObjectGuid> tricks{"dbs.tricks"};
+    uint32 tricksWave = 0;
+
+    bool novaCasting = false;
+    bool novaLanded = false;
+    uint32 novaMs = 0;
 
     RaidObs::ObsGuidMap<uint8> kite{"dbs.kite"};
     std::unordered_map<ObjectGuid, ObjectGuid> kiteBeast;
