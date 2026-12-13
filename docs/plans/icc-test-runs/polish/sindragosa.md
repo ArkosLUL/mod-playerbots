@@ -138,7 +138,10 @@ stuck.
    removed the cause it aimed at: 25H non-carrier hits 486 to 98 on r5 alone
    (air 308 to 38, re-picks 160 to 6). What is left is a different cause, 54
    hits at a node, not yet read. Waive the stuck rule for Backlash for one
-   round, to pick the at-node hits. Recommend yes.
+   round, to pick the at-node hits. Recommend yes. Answered: plan decision
+   187, waived until it passes, not one round.
+2. `asphyxiation` is stuck too (r3, r4, r5). Answered: plan decision 188,
+   waived while each round's fix holds for its own cause.
 
 ## Round 6 (build 852104884, first window)
 

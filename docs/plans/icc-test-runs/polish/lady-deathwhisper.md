@@ -206,7 +206,8 @@ B 10, C 10), `5d8570dba` and `852104884` (A 10, B 10, C 10 each), missed on
    onto one of them, and since no tank holds it then, every melee picks it.
    Recommendation: grant it, and build the drafted fix (melee never pick a
    Deformed and walk out of its reach from the cast, a tank taunts one off a
-   non-tank), which follows decision 65.
+   non-tank), which follows decision 65. Answered: plan decision 179, to
+   build.
 
 ## Round 14 (on `852104884`)
 

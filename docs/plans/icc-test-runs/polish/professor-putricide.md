@@ -183,12 +183,13 @@ Pulls missed by `--guide` on `852104884`, 25N + 25H:
    of the time; each death re-picks the cloud and wants another spit.
    Recommended: yes, like decision 76's holders: from the bloat's landing a
    healer bot in reach heals the kiter while fewer than 2 direct heals are on
-   it, at every difficulty.
+   it, at every difficulty. Answered: plan decision 180, to build.
 2. **Heal the abomination?** Nothing heals it, and puddles killed it at
    4:25-7:01 in 5 of 30 25N pulls (one catch 1 s later, 13 dead; iccn1's ride
    check failed). Recommended: one healer bot heals it under 50%; the
    alternative is the driver leaving puddles under 30%, which starves the
-   spits.
+   spits. Answered: plan decision 181, the driver stays out of puddles
+   except one it is eating, no healer on it.
 3. **The gate on normal?** The add cycle leaves no window: holds run to the
    45 s cap and 24 of 38 pulls reach 80% or 35% with an add up. On 25N a
    transition with an add up lost a median 0 in its first 50 s against 1
@@ -196,6 +197,7 @@ Pulls missed by `--guide` on `852104884`, 25N + 25H:
    11 s with no add up and four 25N wipes met the berserk. Recommended: hold
    only on heroic, where the transition casts two more experiments, and the
    check reads heroic only; otherwise keep it, the check failing.
+   Answered: plan decision 182, to build.
 
 Done: 8 of 10 clean kills (at most 5 deaths) per roster design on one
 build at 25n and at 25h, every pool with a valid pull, and every `--guide`
@@ -274,4 +276,5 @@ well under 23, Expunged Gas well under 137 (25N) and 126 (25H), the kite
 check failing well under 20 pulls; first rides and Nitro still passing.
 
 **Questions:** the three in State: heal the kiter first (yes), heal the
-abomination (yes, under 50%), the gate on heroic only (yes).
+abomination (yes, under 50%), the gate on heroic only (yes). Answered: plan
+decisions 180-182.

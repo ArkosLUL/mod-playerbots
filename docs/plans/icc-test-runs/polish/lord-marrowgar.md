@@ -202,7 +202,10 @@ remain next window, call stuck.
   on `852104884`, 3 of 10 25h B) had him 10-15 yd off his spot as Bone
   Slice opened, after he walked 15-16 yd toward the warrior at the door; a
   Dazed chase cost icch5 a wipe earlier. Recommend yes if back on spot keeps
-  failing on B engages next window.
+  failing on B engages next window. Answered: plan decision 183, the main
+  tank moves him onto his spot at every difficulty, no wait inside the door.
+- The walk-back wait as built (through the normal phase within 8 yd of his
+  spot): kept for now by plan decision 184.
 
 ## Round 12 (build `852104884`, decision 176)
 

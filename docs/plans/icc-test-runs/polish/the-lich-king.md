@@ -183,7 +183,7 @@ Every mechanic is polished until bots do it in every pull, not some.
    two, but 15 Guardian Spirits and 5 Pain Suppressions went out in the first
    winter, and on a 3 min cooldown none is back for the first Soul Reaper
    about 100 s later. Recommended: hold both from the first winter too, phase
-   one left free.
+   one left free. Answered: plan decision 190, to build.
 
 **Watch next** (the window after r15), per pull:
 

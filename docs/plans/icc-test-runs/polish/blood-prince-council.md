@@ -155,7 +155,8 @@ built r15).
 Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and
 10H checks.
 
-**Open questions:** Q16 (round 15).
+**Open questions:** none; Q16 (round 15) answered by plan decision 185,
+the 10H tanks by 186.
 
 ## Round 15 (build `852104884`)
 
@@ -245,4 +246,5 @@ under 30, 25H Prison deaths under 107. 25N at the done rule.
   Runners without a free node run past his 30 yd (only normal's 4.5 s cast
   leaves time), (c) ranged leave those to the melee in his phase, taking
   nodes 20-28 yd off him, or (d) accept the sharing. Recommend (c): 8
-  melee then fit on them plus stage nodes 43-49.
+  melee then fit on them plus stage nodes 43-49. Answered: plan decision
+  185, (c).

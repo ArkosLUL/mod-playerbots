@@ -177,7 +177,7 @@ design, then the 10N (passed on `42a171ef9`) and 10H checks.
    (no Misdirection there); (b) move the tank spot off the dais onto the
    bowl floor, so any latch keeps room for the groups; (c) leave it.
    Recommended: (a), judged by `--splash` before 2:07 and `bql.groupspot`
-   `shared` falling.
+   `shared` falling. Answered: plan decision 189, (a).
 
 ## Round 15 (build `852104884`)
 

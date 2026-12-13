@@ -13,7 +13,8 @@ Council, Lich King, Valithria, Blood-Queen r15, Deathwhisper r14, Rotface
 r13, Marrowgar r12, Festergut r11, Saurfang and Sindragosa r6), all 11 bosses
 at both difficulties; reports in the session scratchpad `window151/`, no
 crash, 660 of 660 pulls valid. Deathwhisper was stuck on the Deformed kite,
-docs only. Kills (clean per design A, B, C):
+docs only. Round 16 builds decisions 179-190. Kills (clean per design A, B,
+C):
 
 | Boss | 25n | 25h |
 |---|---|---|
@@ -815,6 +816,44 @@ which rewrote them after those docs were written.
     with Hand of Freedom ready walks to 25 yd of a kiter slowed near to a
     root in a flood, casts, and goes back; keyed on the kiter's slow, not
     the difficulty.
+179. **Deathwhisper Deformed kite keeps polishing** (2026-12-13): the stuck
+    rule is waived for the Deformed Fanatic kite in decision 177's form;
+    melee never pick a Deformed Fanatic and walk out of its reach from the
+    transform cast's start, and a tank taunts one off a non-tank.
+180. **Putricide kiter healed first** (2026-12-13): from the bloat's landing
+    a healer bot in reach heals the kiter while fewer than 2 direct heals are
+    on it, at every difficulty.
+181. **Putricide abomination out of puddles** (2026-12-13): the abomination
+    driver stays out of slime puddles except one it is eating for energy;
+    no healer is assigned to it.
+182. **Putricide transition hold on heroic only** (2026-12-13): the hold
+    before each phase transition and its check run on heroic only, where
+    the transition casts two more experiments; on normal Tear Gas stuns the
+    adds (decision 30).
+183. **Marrowgar engage spot** (2026-12-13): when the engage leaves him off
+    his spot, the main tank moves him onto it, at every difficulty; no wait
+    inside the door.
+184. **Marrowgar walk-back wait as built** (2026-12-13): decision 176's wait
+    for the off-tank holds through the whole normal phase while he is within
+    8 yd of his spot, as round 12 built it; the lane judges whether to cut
+    it back to 2 s before Bone Slice resumes.
+185. **Council runner nodes in Valanar's phase** (2026-12-13): while Valanar
+    is empowered, ranged leave nodes 5, 8, 14 and 15 to melee runners and
+    take nodes 20-28 yd off him.
+186. **Council 10H tanks** (2026-12-13): 10H keeps one tank on Valanar and
+    Taldaram (decision 161 names 25H), revisited only if a 10H test shows
+    paired swings killing it.
+187. **Sindragosa Backlash keeps polishing** (2026-12-13): the stuck rule is
+    waived for `backlash`; rounds keep polishing it (decision 165's form).
+188. **Sindragosa asphyxiation keeps polishing** (2026-12-13): the stuck rule
+    is waived for `asphyxiation` in decision 177's form.
+189. **Blood-Queen first vampire on group 1's spot** (2026-12-13): from 8 s
+    the planned first vampire stands on group 1's spot, behind her toward
+    the centre, so her bite pulls her onto the ramp spot; the first vampire
+    is planned at 10-man too.
+190. **Lich King externals from the first winter** (2026-12-13): decision
+    174's hold on Pain Suppression and Guardian Spirit starts at the first
+    winter; phase one stays free.
 
 ## Facts
 
