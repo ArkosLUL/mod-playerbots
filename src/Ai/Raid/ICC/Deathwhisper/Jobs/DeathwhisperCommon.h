@@ -107,7 +107,8 @@ enum class LdwHazardKind : uint8
     Martyrdom,
     Shade,
     Blast,
-    DarkReckoning
+    DarkReckoning,
+    Deformed
 };
 
 enum class LdwTankJob : uint8

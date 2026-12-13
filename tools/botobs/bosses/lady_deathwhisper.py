@@ -41,7 +41,8 @@ What the generic views miss here:
   fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
   tank going to take her, `loose`, `threat` and `held` a tank's add, `skull` a player's mark, `spot` a melee
   spot interrupter's adherent and `risen` the Reanimated Adherent it took instead (heroic, its own adherent
-  casting nothing). Melee skip a Deformed Fanatic, or one casting Dark Transformation, while a tank holds it.
+  casting nothing). Melee never take a Deformed Fanatic or one casting Dark Transformation (through
+  `347e9b710` only while a tank held it).
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -82,12 +83,16 @@ What the generic views miss here:
   A bot mid-cast runs no triggers, so `mid-cast` marks a blast whose victim was in a cast-time spell once
   the shade appeared, begun before or after, and still in it under 1.5 s before the blast; the hold vetoes
   are the `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting, the cast breaks
-  the `ldw.castbreak` notes of a cast broken for the shade's victim.
+  the `ldw.castbreak` `shade` notes of a cast broken for the shade's victim. Blink and Disengage leap off
+  the caster's target, not the shade, so one cast by a bot a live shade is on can carry it back into reach.
 - **`--kite` counts a Deformed Fanatic's melee from its Dark Transformation cast**, split by whether the
   victim held `ldw.kite` `1` then, and the charges (Charge, Intercept, Feral Charge) a tank used while
   holding it; an `act` row repeats once per 10 s at most, so two of one tank's charges inside 10 s count once.
   A dead tank writes no `ldw.kite` `0`, so its span ends at its death, in `--guide` too. Its kills (any
   killing hit, spells too, as `--guide` counts them) split at the first tank death, where the cascade begins.
+  Its turns onto a non-tank come from its rows' victim column (a row with no victim keeps the state before
+  it), each ending once a tank is its victim; melee should never pick it (`ldw.target` `deformed`), and
+  non-tanks walk out of its reach (`ldw.dodge` `deformed`).
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -184,6 +189,7 @@ BLAST = {71544, 72010, 72011, 72012}
 SHADE_HOLD = "icc lady deathwhisper shade cast hold"
 CAST_BREAK = "ldw.castbreak"
 PINNED_MS = 1500
+BACKWARD_ESCAPES = {1953, 781}
 CLEAVE = "ldw.cleave"
 SHADOW_CLEAVE = {70670, 72006, 72493, 72494}
 CLEAVE_CAST_GAP_MS = 300
@@ -664,7 +670,9 @@ def shade_blasts(trace: Trace) -> dict:
     `shades`: how many were seen; `blasts`: `(t, victim, hits, deaths, pinning cast or None)`, where the
     pinning cast is `(start, spell)` for a cast-time spell the victim was in once the shade appeared (begun
     before or after) and still in within `PINNED_MS` of the blast; `holds`: shade-cast hold vetoes in the
-    pull; `breaks`: `ldw.castbreak` notes, a cast the tick broke for a shade's victim.
+    pull; `breaks`: `ldw.castbreak` `shade` notes, a cast the tick broke for a shade's victim; `escapes`:
+    Blink or Disengage cast by a bot while a live shade was on it, both aimed off the caster's target, not
+    the shade.
     """
     shades = guids_of_entry(trace, SHADE)
     born: dict[int, int] = {}
@@ -693,8 +701,19 @@ def shade_blasts(trace: Trace) -> dict:
         blasts.append((when, victim, len(rows), sum(1 for rec in rows if rec.get("ok", 0) > 0),
                        pinning[-1] if pinning else None))
     holds = sum(1 for rec in trace.of("veto") if rec.get("m") == SHADE_HOLD)
-    breaks = sum(1 for rec in trace.of("note") if rec.get("k") == CAST_BREAK)
-    return {"shades": len(shades), "blasts": blasts, "holds": holds, "breaks": breaks}
+    breaks = sum(1 for rec in trace.of("note") if rec.get("k") == CAST_BREAK and rec.get("txt") == "shade")
+
+    def chased(caster: int, when: int) -> bool:
+        for shade, rows in victim_at.items():
+            before = [target for stamp, target in rows if stamp <= when and target]
+            last = max([rows[-1][0]] + [rec["t"] for rec in hits.get(shade, [])])
+            if before and before[-1] == caster and last >= when:
+                return True
+        return False
+
+    escapes = sum(1 for rec in trace.of("cast")
+                  if rec.get("sp") in BACKWARD_ESCAPES and chased(rec.get("s"), rec["t"]))
+    return {"shades": len(shades), "blasts": blasts, "holds": holds, "breaks": breaks, "escapes": escapes}
 
 
 def cleave_hits(trace: Trace) -> dict:
@@ -1181,7 +1200,8 @@ def show_shades(trace: Trace) -> None:
     pinned = sum(1 for blast in blasts if blast[4])
     print(f"  {report['shades']} shade(s), {len(blasts)} blast(s): {sum(blast[2] for blast in blasts)} hit(s),"
           f" {sum(blast[3] for blast in blasts)} death(s); victim mid-cast in {pinned};"
-          f" {report['holds']} shade-cast hold veto(es), {report['breaks']} cast break(s)")
+          f" {report['holds']} shade-cast hold veto(es), {report['breaks']} cast break(s),"
+          f" {report['escapes']} Blink or Disengage while chased")
     for when, victim, hits, dead, pinning in blasts[:BLASTS_SHOWN]:
         cast = f"mid-cast {trace.spell(pinning[1])} from {clock(pinning[0])}" if pinning else "free"
         print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
@@ -1215,7 +1235,31 @@ def kite_watch(trace: Trace) -> dict:
               if rec.get("s") in born and rec["t"] >= born[rec["s"]] and not rec.get("sp")]
     kills = [(rec["t"], rec.get("d")) for rec in trace.of("dmg")
              if rec.get("s") in born and rec["t"] >= born[rec["s"]] and rec.get("ok", 0) > 0]
-    return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills}
+    return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills,
+            "turns": deformed_turns(trace, born)}
+
+
+def deformed_turns(trace: Trace, born: dict[int, int]) -> list[tuple[int, int | None, int, int | None]]:
+    """Each stretch a Deformed Fanatic, from its cast, spent on a non-tank: `(start, stop, victim, tank)`.
+
+    Read off its rows' victim column; a row with no victim keeps the state before it. `tank` is the tank
+    it was on next, `stop` and `tank` None when it died or the pull ended first.
+    """
+    open_at: dict[int, tuple[int, int]] = {}
+    turns = []
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            add = row[0]
+            if add not in born or rec["t"] < born[add] or len(row) <= 7 or not row[7]:
+                continue
+            role = trace.role(row[7])
+            if role in NON_TANK and add not in open_at:
+                open_at[add] = (rec["t"], row[7])
+            elif role == "tank" and add in open_at:
+                start, victim = open_at.pop(add)
+                turns.append((start, rec["t"], victim, row[7]))
+    turns += [(start, None, victim, None) for start, victim in open_at.values()]
+    return sorted(turns, key=lambda turn: turn[0])
 
 
 def show_kite(trace: Trace) -> None:
@@ -1244,6 +1288,16 @@ def show_kite(trace: Trace) -> None:
     kinds = collections.Counter(action for _, _, action in report["charges"])
     print(f"  charges while kiting: {len(report['charges'])}"
           + (" (" + ", ".join(f"{action} {count}" for action, count in sorted(kinds.items())) + ")" if kinds else ""))
+    turns = report["turns"]
+    taken = [stop - start for start, stop, _, tank in turns if tank]
+    print(f"  on a non-tank: {len(turns)} time(s)"
+          + (f", back on a tank in {len(taken)} after a median {statistics.median(taken) / 1000:.1f} s" if taken else ""))
+    picks = sum(1 for rec in trace.of("note")
+                if rec.get("k") == TARGET and rec.get("txt") == "deformed" and trace.role(rec.get("g")) == "melee")
+    walks, walkers = dodge_counts(trace).get("deformed", (0, 0))
+    breaks = sum(1 for rec in trace.of("note") if rec.get("k") == CAST_BREAK and rec.get("txt") == "deformed")
+    print(f"  non-tanks: melee picked it {picks} time(s), walked out of its reach {walks} time(s) by {walkers} bot(s),"
+          f" {breaks} cast(s) broken")
     for start, stop, tank in report["spans"][:KITES_SHOWN]:
         hits = [dead for when, victim, _, dead in report["swings"] if victim == tank and start <= when < stop]
         charged = sum(1 for when, guid, _ in report["charges"] if guid == tank and start <= when < stop)

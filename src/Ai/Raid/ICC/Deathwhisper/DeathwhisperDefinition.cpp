@@ -109,7 +109,8 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Block("lady deathwhisper platform escapes", Role::Ranged | Role::Heal, &LdwHoldsPlatform,
             Family::Blink | Family::Disengage);
     e.Block("lady deathwhisper hazard band", Role::Any, &LdwNearHazard,
-            Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
+            Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge |
+                Family::Blink | Family::Disengage);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);
     e.Block("lady deathwhisper dominated players", Role::Any, &LdwFightLive, 0, {"attack enemy player"});
     e.Block("lady deathwhisper add polymorph", Role::Any, &LdwFightLive, 0, {"polymorph"});
