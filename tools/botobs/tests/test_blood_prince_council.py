@@ -198,6 +198,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(29900, AEGIS, "bpc.nitro", "thrown"),
         note(60000, MEND, "bpc.rest", "none"),
         note(60000, BULWARK, "bpc.lead", "go"),
+        note(60000, AEGIS, "bpc.walkin", "none"),
         {"t": 50000, "e": "cheat", "g": SHIV, "k": "pp.heroicbuff", "n": 2, "tgt": SHIV},
         {"t": 120000, "e": "end", "out": "kill"},
     ]
@@ -812,7 +813,7 @@ def flick_pull() -> list[dict]:
         snap(10000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
         snap(15000, prince(KELESETH, SHIV), placed(AEGIS, 4667, 2749)),
         lance(16000, SHIV, 40000),
-        snap(17000, prince(KELESETH, AEGIS), placed(AEGIS, 4658, 2749)),
+        snap(17000, prince(KELESETH, AEGIS), placed(AEGIS, 4667, 2749)),
         lance(17500, SHIV, 20000),
         snap(20000, prince(KELESETH, VOLLEY), placed(AEGIS, 4658, 2749)),
         lance(21000, VOLLEY, 50000),
@@ -829,12 +830,12 @@ def flick_pull() -> list[dict]:
 
 class Flicks(unittest.TestCase):
     def test_rows_skip_other_phases_and_a_dead_owner(self):
-        rows, close, held = bpc.flick_rows(load(flick_pull()))
+        rows, reach = bpc.flick_rows(load(flick_pull()))
         self.assertEqual([(row["t"], row["stop"], row["guid"], row["owner"], round(row["yd"]), row["braked"],
                            row["lanced"], row["killed"]) for row in rows],
                          [(15000, 17000, SHIV, AEGIS, 12, True, 60000, False),
                           (20000, 22000, VOLLEY, AEGIS, 3, False, 50000, True)])
-        self.assertEqual((close, held), (14000, 18000))
+        self.assertEqual(reach, {"hold": [11000, 18000], "phase": [9000, 12000]})
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_flicks, load(flick_pull())), (
@@ -844,7 +845,7 @@ class Flicks(unittest.TestCase):
             "\n"
             "    0:15.000  Shiv melee  braked  owner Aegis 12 yd  lanced 60.0k\n"
             "    0:20.000  Volley ranged  free  owner Aegis 3 yd  lanced 50.0k  killed\n"
-            "  2 flicks, 1 onto braked bots, 1 killed; owner within 5 yd of him 78% of his hold\n"))
+            "  2 flicks, 1 onto braked bots, 1 killed; owner within 5 yd of him 61% of his hold, 75% in his phase\n"))
 
     def test_never_on_an_owner(self):
         self.assertIn("Keleseth never stood on a living owner", printed(bpc.show_flicks, load(pull())))
@@ -868,6 +869,13 @@ def standin_pull() -> list[dict]:
          "rewind": [[19800, KELESETH, 72811, 40000]]},
         note(20000, ARCANE, "bpc.tank", "0"),
         note(20000, SHIV, "bpc.tank", "2"),
+        note(21000, SHIV, "bpc.walkin", "walk"),
+        note(22000, SHIV, "bpc.walkin", "wait"),
+        note(23000, SHIV, "bpc.walkin", "walk"),
+        note(24000, SHIV, "bpc.walkin", "in"),
+        note(27000, SHIV, "bpc.walkin", "none"),
+        note(28000, SHIV, "bpc.walkin", "walk"),
+        note(29000, SHIV, "bpc.walkin", "none"),
         lance(25000, SHIV, 90000),
         lance(26000, VOLLEY, 90000),
         {"t": 1, "e": "spell", "sp": 10278, "n": "Hand of Protection"},
@@ -881,10 +889,10 @@ def standin_pull() -> list[dict]:
 class StandIns(unittest.TestCase):
     def test_rows_skip_tanks_and_read_class_stacks_and_death(self):
         rows = bpc.standin_rows(load(standin_pull()))
-        self.assertEqual([(row["guid"], row["cls"], row["start"], row["held"], row["stacks"], row["died"], row["by"])
-                          for row in rows],
-                         [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811"),
-                          (SHIV, "death knight", 20000, 100000, [0], None, None)])
+        self.assertEqual([(row["guid"], row["cls"], row["start"], row["held"], row["stacks"], row["died"], row["by"],
+                           row["walks"], row["reached"]) for row in rows],
+                         [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811", 0, 0),
+                          (SHIV, "death knight", 20000, 100000, [0], None, None, 2, 1)])
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_standins, load(standin_pull())), (
@@ -894,7 +902,7 @@ class StandIns(unittest.TestCase):
             "\n  held him\n"
             "\n"
             "    Arcane  warlock  0:01.000  19.0 s  lances 2 at 2, 1  died 0:19.800 Empowered Shadow Lance 72811\n"
-            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  Hand of Protection 0:30.000\n"
+            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  walked in 1 of 2  Hand of Protection 0:30.000\n"
             "  2 stand-ins: death knight 1, warlock 1; died holding him 1\n"))
 
     def test_tanks_only(self):

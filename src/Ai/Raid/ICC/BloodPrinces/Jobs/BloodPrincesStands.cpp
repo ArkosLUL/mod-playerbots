@@ -61,6 +61,10 @@ constexpr uint32 SCATTER_TAIL_MS = 500;
 
 constexpr uint32 BPC_PRISON_REST_STACKS = 6;
 
+constexpr float WALK_IN_SLACK = 1.5f;
+constexpr float WALK_IN_FLOOR = 2.0f;
+constexpr float WALK_IN_RISE = 2.5f;
+
 constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
 constexpr float VORTEX_SHARED = VORTEX_RADIUS + BPC_STAND_PARK;
 
@@ -240,6 +244,34 @@ bool HealerWithin(Player* bot, float range)
 bool StandInStays(BpcState const& st, Player* bot)
 {
     return IsHeroic(bot) && !IsTankPlayer(bot) && OwnedBy(st, bot) == BPC_PRINCE_KELESETH;
+}
+
+bool KelesethWalkIn(BpcState const& st, Player* bot, Stand& stand, Position& spot)
+{
+    Creature* keleseth = PlayerbotAI::IsRanged(bot) ? nullptr : LivePrince(bot, BPC_PRINCE_KELESETH);
+    if (!keleseth || keleseth != EmpoweredPrince(bot) || keleseth->GetVictim() != bot)
+    {
+        stand.walkedIn = false;
+        NoteDerived(bot, "bpc.walkin", "none");
+        return false;
+    }
+
+    stand.walkedIn = stand.walkedIn || bot->IsWithinMeleeRange(keleseth);
+    if (stand.walkedIn)
+    {
+        NoteDerived(bot, "bpc.walkin", "in");
+        return false;
+    }
+
+    float const reach = std::max(bot->GetMeleeRange(keleseth) - WALK_IN_SLACK, WALK_IN_FLOOR);
+    float const angle = keleseth->GetAngle(bot);
+    float const x = keleseth->GetPositionX() + reach * std::cos(angle);
+    float const y = keleseth->GetPositionY() + reach * std::sin(angle);
+    float const z = bot->GetMapHeight(x, y, keleseth->GetPositionZ() + WALK_IN_RISE);
+    spot.Relocate(x, y, z > INVALID_HEIGHT ? z : keleseth->GetPositionZ());
+    bool const clear = !InVortex(st, spot, VORTEX_CLEAR);
+    NoteDerived(bot, "bpc.walkin", clear ? "walk" : "wait");
+    return clear;
 }
 
 bool OwnerMayRest(BpcState const& st, Player* bot)
@@ -681,13 +713,23 @@ void UpdateStand(BpcState& st, Player* bot)
         spot = (owned & BPC_PRINCE_VALANAR)    ? ICC_BPC_VALANAR_SPOT
                : (owned & BPC_PRINCE_KELESETH) ? ICC_BPC_KELESETH_SPOT
                                                : ICC_BPC_TALDARAM_SPOT;
-        bool const letGo = stays ? HealerWithin(bot, stand.kind == StandKind::Tank ? HEAL_TAKE : HEAL_KEEP)
-                                 : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
+        bool const letGo =
+            stays ? HealerWithin(bot, stand.kind == StandKind::Tank && !stand.walkingIn ? HEAL_TAKE : HEAL_KEEP)
+                  : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
+        Position walkIn;
+        bool const walksIn = stays && KelesethWalkIn(st, bot, stand, walkIn);
+        stand.walkingIn = false;
         Position clear;
         if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
         {
             kind = StandKind::Tank;
             spot = clear;
+        }
+        else if (walksIn && letGo)
+        {
+            kind = StandKind::Tank;
+            spot = walkIn;
+            stand.walkingIn = true;
         }
 
         if ((owned & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR &&

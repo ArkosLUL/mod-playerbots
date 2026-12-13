@@ -32,6 +32,8 @@ struct Stand
     bool settled = false;
     uint8 arrived = 0;
     uint32 holdingMs = 0;
+    bool walkedIn = false;
+    bool walkingIn = false;
 };
 
 struct BpcState
