@@ -63,6 +63,7 @@ inline Position const LDW_KITE_ANCHORS[2] = {{-626.0f, 2194.0f, 51.26f}, {-626.0
 inline Position const LDW_PLATFORM_STAND(-641.5f, 2211.4f, 51.55f);
 constexpr float LDW_PLATFORM_HUNTER_X = -650.0f;
 inline Position const LDW_FROST_TRAP_SPOT(-626.0f, 2211.4f, 51.79f);
+inline Position const LDW_FRONT_SIDE_STANDS[2] = {{-626.0f, 2206.0f, 51.8f}, {-626.0f, 2216.5f, 51.8f}};
 inline Position const LDW_ENTRANCE_SPAWN(-524.248f, 2211.92f, 62.9096f);
 inline Position const LDW_ADHERENT_SPOTS[4] = {{-598.9028f, 2155.005f, 51.0153f},
                                                {-619.4323f, 2268.523f, 51.0153f},
@@ -78,7 +79,7 @@ constexpr uint32 LDW_WAVE_GAP_MS = 3000;
 constexpr float LDW_PUSH_MANA_PCT = 5.0f;
 constexpr uint32 LDW_WAVE_MS_NORMAL = 60000;
 constexpr uint32 LDW_WAVE_MS_HEROIC = 45000;
-constexpr float LDW_PICKUP_REACH = 12.0f;
+constexpr float LDW_PICKUP_REACH = 13.0f;
 
 constexpr uint32 LDW_DOMINATE_FIRST_MS = 30000;
 constexpr uint32 LDW_DOMINATE_MIN_MS = 40000;

@@ -897,6 +897,13 @@ class Setup(unittest.TestCase):
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [front]))}
         self.assertEqual(rows["tanks at their phase 1 stand"], ("FAIL", "median 11 yd over 4 snapshots"))
 
+    def test_stands_read_the_side_tanks_beside_the_trap_spot(self):
+        sides = [note(200, BULWARK, ldw.DOOR, "front low"), note(200, AEGIS, ldw.DOOR, "front high")] + [
+            snap(when, [(BULWARK, -626.0, 2207.0, 100.0, 0), (AEGIS, -626.0, 2216.5, 100.0, 0)])
+            for when in (18000, 19000, 20000)]
+        rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + sides))}
+        self.assertEqual(rows["tanks at their phase 1 stand"], ("pass", "median 1 yd over 10 snapshots"))
+
     def test_platform_counts_ranged_and_healers_before_the_break(self):
         self.assertEqual(self.rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
 
@@ -1073,7 +1080,8 @@ def control_pull() -> list[dict]:
         note(50, BULWARK, ldw.PHASE, "1"),
         note(1500, ARKOS, ldw.STUN, str(FANATIC)),
         cast(1600, ARKOS, 10308, FANATIC),
-        {"t": 1602, "e": "aura", "d": FANATIC, "s": ARKOS, "sp": 10308, "dur": 2000},
+        {"t": 1700, "e": "dmg", "s": FANATIC, "d": BULWARK, "a": 9000, "ok": 0},
+        {"t": 3600, "e": "dmg", "s": FANATIC, "d": BULWARK, "a": 9000, "ok": 0},
         note(1800, ARKOS, ldw.STUN, "0"),
         note(4100, BULWARK, ldw.STUN, str(FANATIC)),
         note(4500, BULWARK, ldw.STUN, "0"),
@@ -1106,6 +1114,16 @@ class Control(unittest.TestCase):
         self.assertEqual((report["held"], report["stunned"]), (4000, 2000))
         self.assertEqual((report["stun"], report["side"], report["salv"]), ((2, 1), (1, 1), (1, 1)))
         self.assertEqual(report["hands"], (2, 1))
+
+    def test_stuns_diminish_and_end_at_the_next_swing(self):
+        def stun(when: int) -> dict:
+            return {"t": when, "e": "cast", "s": ARKOS, "sp": 10308, "tgt": FANATIC, "ct": 0}
+
+        records = pull()[:3] + [{"t": 0, "e": "unit", "g": FANATIC, "en": ldw.CULT_FANATIC, "n": "Cult Fanatic"},
+                                stun(1000), stun(10000), stun(14000), stun(16000), stun(40000),
+                                {"t": 42000, "e": "dmg", "s": FANATIC, "d": BULWARK, "a": 9000, "ok": 0}]
+        spans = ldw.stun_spans(load(records), {FANATIC}, 60000)
+        self.assertEqual(spans[FANATIC], [(1000, 7000), (10000, 13000), (14000, 15500), (40000, 42000)])
 
     def test_control_section_prints_each_job(self):
         text = printed(ldw.show_control, self.trace)

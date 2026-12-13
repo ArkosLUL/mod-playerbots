@@ -6,6 +6,9 @@
 
 #include "DeathwhisperMultipliers.h"
 
+#include <set>
+#include <string>
+
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperDominateMind.h"
@@ -24,6 +27,40 @@ using namespace IccDeathwhisper;
 namespace
 {
 constexpr float LDW_SPLASH_HOLD_RANGE = 15.0f;
+constexpr float LDW_STARFALL_REACH = 35.0f;
+constexpr uint32 LDW_CYCLONE_MARGIN_MS = 500;
+
+std::set<std::string> const LDW_TRIGGERED_SPLASHES = {"starfall", "hammer of the righteous", "avenger's shield",
+                                                      "living bomb"};
+
+uint32 AreaLastsMs(SpellInfo const* info)
+{
+    bool lasting = info->IsChanneled();
+    for (SpellEffectInfo const& effect : info->GetEffects())
+    {
+        switch (effect.Effect)
+        {
+            case SPELL_EFFECT_PERSISTENT_AREA_AURA:
+            case SPELL_EFFECT_SUMMON:
+            case SPELL_EFFECT_TRANS_DOOR:
+            case SPELL_EFFECT_SUMMON_OBJECT_SLOT1:
+            case SPELL_EFFECT_SUMMON_OBJECT_SLOT2:
+            case SPELL_EFFECT_SUMMON_OBJECT_SLOT3:
+            case SPELL_EFFECT_SUMMON_OBJECT_SLOT4:
+                lasting = true;
+                break;
+            case SPELL_EFFECT_APPLY_AURA:
+                lasting = lasting || effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE ||
+                          effect.ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL;
+                break;
+            default:
+                break;
+        }
+    }
+
+    int32 const duration = info->GetMaxDuration();
+    return lasting && duration > 0 ? static_cast<uint32>(duration) : 0;
+}
 
 bool OutlastsLead(PlayerbotAI* botAI, CastSpellAction* cast, uint32 leadMs)
 {
@@ -39,17 +76,57 @@ bool OutlastsLead(PlayerbotAI* botAI, CastSpellAction* cast, uint32 leadMs)
 
 float IccLadyDeathwhisperMultiplier::GetValue(Action* action)
 {
-    if (dynamic_cast<CastHealingSpellAction*>(action) || !IsRaidAreaDamage(botAI, action, _splash))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action))
+        return 1.0f;
+
+    Facts& facts = _facts.Get(action,
+                              [action]
+                              {
+                                  Facts made;
+                                  made.cast = dynamic_cast<CastSpellAction*>(action);
+                                  std::string const spell = made.cast ? made.cast->getSpell() : std::string();
+                                  made.named = LDW_TRIGGERED_SPLASHES.count(spell) != 0;
+                                  made.reach = spell == "starfall" ? LDW_STARFALL_REACH : LDW_SPLASH_HOLD_RANGE;
+                                  return made;
+                              });
+    if (!facts.named && !IsRaidAreaDamage(botAI, action, _splash))
         return 1.0f;
 
     uint32 const now = getMSTime();
     if (now != _checkedMs)
     {
         _checkedMs = now;
-        _held = LdwDominateDue(botAI) || LdwVictimInSplash(botAI, LDW_SPLASH_HOLD_RANGE);
+        _due = LdwDominateDue(botAI);
+        _victims = LdwSplashVictims(botAI);
     }
 
-    return _held ? 0.0f : 1.0f;
+    if (_due)
+        return 0.0f;
+
+    if (_victims.empty())
+        return 1.0f;
+
+    SpellInfo const* info = nullptr;
+    if (facts.cast)
+    {
+        uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
+        info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    }
+
+    uint32 const lasts = info ? info->CalcCastTime(bot) + AreaLastsMs(info) + LDW_CYCLONE_MARGIN_MS
+                              : LDW_CYCLONE_MARGIN_MS;
+    Unit* target = CurrentTarget(botAI);
+    for (LdwSplashVictim const& victim : _victims)
+    {
+        if (victim.cycloneMs > lasts)
+            continue;
+
+        if (bot->GetExactDist2d(victim.pos) <= facts.reach ||
+            (target && target->GetExactDist2d(victim.pos) <= LDW_SPLASH_HOLD_RANGE))
+            return 0.0f;
+    }
+
+    return 1.0f;
 }
 
 float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)

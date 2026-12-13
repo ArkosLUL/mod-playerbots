@@ -263,19 +263,19 @@ void LdwLeaveFormFor(PlayerbotAI* botAI, char const* spell)
     botAI->RemoveAura("tree of life");
 }
 
-bool LdwVictimInSplash(PlayerbotAI* botAI, float range)
+std::vector<LdwSplashVictim> LdwSplashVictims(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Unit* target = CurrentTarget(botAI);
+    std::vector<LdwSplashVictim> victims;
     for (Player* member : MembersOnMap(bot))
     {
-        if (member == bot || !IsDominated(member) || member->HasAura(SPELL_CYCLONE))
+        if (member == bot || !IsDominated(member))
             continue;
 
-        if (bot->GetExactDist2d(member) <= range || (target && target->GetExactDist2d(member) <= range))
-            return true;
+        Aura const* cyclone = member->GetAura(SPELL_CYCLONE);
+        victims.push_back({member->GetPosition(), cyclone ? static_cast<uint32>(std::max(cyclone->GetDuration(), 0)) : 0});
     }
 
-    return false;
+    return victims;
 }
 }

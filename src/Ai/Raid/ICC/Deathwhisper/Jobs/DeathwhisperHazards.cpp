@@ -156,7 +156,7 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
     {
         Creature* shade = ObjectAccessor::GetCreature(*bot, guid);
         Unit* victim = shade && shade->IsAlive() ? shade->GetVictim() : nullptr;
-        if (!victim)
+        if (!victim || shade->HasUnitState(UNIT_STATE_STUNNED))
             continue;
 
         if (victim == bot)
