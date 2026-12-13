@@ -281,7 +281,7 @@ worked: Inoculated misses 7 to 2, no far flip under 4 s before a burst.
 untriggered casts within 16.5 yd and his melee on it before the pets go
 loose, his non-tank targets), `--pins` (stand walks begun 1.5 s or more after
 their stand, a flip, shift or own goo dodge restarting the clock, with the
-bot's last other action), `--goo` lists each impact's landing against its
+bot's last spell cast), `--goo` lists each impact's landing against its
 window's burst, and the Nitro line skips a walk the bot's own goo dodge
 turned. Tested.
 

@@ -14,7 +14,7 @@
     festergut.py <file> --goo         heroic Malleable Goo: impacts and when each lands against its window's
                                       burst, each bot's dodges, the leg flips
     festergut.py <file> --pins        stand walks begun 1.5 s or more after their stand, with the bot's last
-                                      other action before (a channel holding it there)
+                                      spell cast before (a channel holding it there)
     festergut.py <file> --opening     the bot healers until the pets go loose: nearest yards to him, spells
                                       begun inside his reach, his melee on them, his non-tank targets
     festergut.py <file> --targets     what the resolver had the bots on, by rule
@@ -63,14 +63,17 @@ What the generic views miss here:
   `--drags` measures each against his spawn (4267.92, 3137.26): `past` positive is an overshoot.
 - **`fg.bloatclear` goes `1` on a paladin holder at 9 Gastric Bloat with nobody to take him**; its
   Divine Shield cast is the bubble, cancelled as it lands.
-- **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone,
+- **`fg.goo` is a dodge's branch**: `stand` back to a clear stand, `spread` to a spot 8.5 yd from everyone
+  (12 for a Vile Gas victim),
   `tight` to the nearest clear one, `goo` to one clear of the goo alone when the Vile Gas keepout (12 yd off
   another victim's spot) left none, `none` when nothing cleared; `out` between dodges. A throw's `haz` record
   is its target spot; `--goo` lands it flying `FG_GOO_SPEED` from `ICC_FG_GOO_SOURCE`. Inside a spore wave
   the bots ignore one landing past its burst by `FG_GOO_BURST_LEAD_MS` until the burst.
 - **`--pins` reads stand walks off the `move` records** (`by` the stand action) against the `fg.stand` note
-  that sent them, so a bot already standing there never shows; a raid-wide flip or shift or the bot's own
-  `fg.goo` restarts the clock.
+  that sent them; a raid-wide flip or shift, the bot's own `fg.goo` or its last sample within 2.5 yd of the
+  walk's spot restarts the clock, so a bot knocked off its stand and walking straight back shows none. A
+  raid-wide key restates its value whenever another bot runs the tick, which is no flip. The label is the
+  last spell cast, since a channel lets other actions (Destroy Soul Shard) run.
 - **`--opening` measures his reach as the core does**: his 8 yd combat reach, the player's 1.5, 4/3, the
   2.66 yd moving leeway and `FG_OPENING_MARGIN`, inside which a duty bot healer holds its spells until
   `fg.petsfree`.
@@ -659,25 +662,28 @@ def show_goo(trace: Trace) -> None:
 
 def pin_rows(trace: Trace) -> list[dict]:
     """Per stand walk that began PIN_MS or more after its reason: the bot (`guid`), its `stand`, the reason's
-    time `set` (the stand's note, restarted by a raid-wide flip or shift and by the bot's own `fg.goo`), how
-    `late` the walk began, and the bot's `last` action other than this encounter's before it."""
+    time `set` (the stand's note, restarted by a raid-wide flip or shift changing its value, by the bot's own
+    `fg.goo` and by its last sample parked on the walk's spot), how `late` the walk began, and the `last` spell
+    the bot cast before it but Nitro Boosts."""
     end = icc.pull_end(trace)
     pending: dict[int, list] = {}
     last: dict[int, str] = {}
-    out = []
+    flips: dict[str, str] = {}
+    late = []
     for rec in trace.records:
         when = rec.get("t")
         if when is None or when < 0 or when > end:
             continue
         guid, kind, key = rec.get("g"), rec.get("e"), rec.get("k")
-        if kind == "act" and rec.get("vd") == "OK" and not str(rec.get("a", "")).startswith("icc festergut"):
-            last[guid] = rec.get("a")
+        if kind == "cast" and not rec.get("tr") and rec.get("sp") != NITRO:
+            last[rec.get("s")] = trace.spells.get(rec.get("sp"), str(rec.get("sp")))
         elif kind == "note" and key == STAND:
             if rec.get("txt") in UNWALKED:
                 pending.pop(guid, None)
             else:
                 pending[guid] = [when, rec.get("txt")]
-        elif kind == "note" and key in FLIP_KEYS:
+        elif kind == "note" and key in FLIP_KEYS and flips.get(key) != str(rec.get("txt", "")):
+            flips[key] = str(rec.get("txt", ""))
             for row in pending.values():
                 row[0] = when
         elif kind == "note" and key == GOO and guid in pending:
@@ -685,7 +691,16 @@ def pin_rows(trace: Trace) -> list[dict]:
         elif kind == "move" and rec.get("by") == STAND_MOVE and guid in pending:
             since, stand = pending.pop(guid)
             if when - since >= PIN_MS:
-                out.append({"set": since, "guid": guid, "stand": stand, "late": when - since, "last": last.get(guid)})
+                late.append(({"set": since, "guid": guid, "stand": stand, "late": when - since,
+                              "last": last.get(guid)}, (rec.get("x", 0.0), rec.get("y", 0.0))))
+    paths = track(trace, {row["guid"] for row, _ in late}, ("t", "x", "y"))
+    out = []
+    for row, spot in late:
+        walked = row["set"] + row["late"]
+        since = max((t for t, x, y in paths.get(row["guid"], [])
+                     if row["set"] <= t <= walked and dist2((x, y), spot) <= PARKED_YD), default=row["set"])
+        if walked - since >= PIN_MS:
+            out.append({**row, "set": since, "late": walked - since})
     return out
 
 
@@ -697,7 +712,7 @@ def show_pins(trace: Trace) -> None:
         print(f"  every stand walk began within {PIN_MS / 1000:.1f} s of its stand")
         return
     print(f"  {len(rows)} stand walk(s) began {PIN_MS / 1000:.1f} s or more after the stand was set (a flip, a "
-          f"shift or the bot's own goo dodge restarts the clock), with the bot's last other action before it\n")
+          f"shift or the bot's own goo dodge restarts the clock), with the bot's last spell cast before it\n")
     print(f"    {'set':>9}  {'bot':<14}  {'stand':<5}  {'late':>5}  after")
     for row in rows:
         print(f"    {clock(row['set']):>9}  {trace.name(row['guid']):<14}  {row['stand']:<5}  "
@@ -1780,7 +1795,7 @@ SECTIONS = (
     ("bursts", "the 8 s after each spore burst: the tank he was on, its healing, healers walking, tank deaths",
      show_bursts),
     ("goo", "heroic Malleable Goo: impacts and their landing on the burst, dodges, leg flips", show_goo),
-    ("pins", "stand walks begun 1.5 s or more late, with the action the bot ran before", show_pins),
+    ("pins", "stand walks begun 1.5 s or more late, with the spell the bot cast before", show_pins),
     ("opening", "the bot healers until the pets go loose: nearest to him, casts in his reach, his melee", show_opening),
     ("targets", "what the resolver had the bots on, by rule", show_targets),
     ("tanks", "who he hit, swaps, bubbles, the brake, drags, peak Gastric Bloat", show_tanks),

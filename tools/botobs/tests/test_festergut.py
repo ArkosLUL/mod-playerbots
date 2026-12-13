@@ -478,26 +478,39 @@ class Pins(unittest.TestCase):
             return {"t": when, "e": "move", "g": guid, "k": "point", "x": 0.0, "y": 0.0, "z": 0.0, "by": fg.STAND_MOVE}
 
         records = pull()
-        records[-1:-1] = [{"t": 19000, "e": "act", "g": ARCANE, "a": "drain soul", "rel": 10.0, "vd": "OK"},
+        records[-1:-1] = [{"t": 1, "e": "spell", "sp": 47855, "n": "Drain Soul"}, cast(19000, ARCANE, 47855),
+                          {"t": 21500, "e": "act", "g": ARCANE, "a": "destroy soul shard", "rel": 60.0, "vd": "OK"},
                           walk(20500, SHIV), walk(23000, ARCANE), walk(26500, MEND), *extra]
         return records
 
-    def test_a_late_walk_names_the_action_before_it_and_a_flip_restarts_the_clock(self):
+    def test_a_late_walk_names_the_spell_before_it_and_a_flip_restarts_the_clock(self):
         self.assertEqual(fg.pin_rows(load(self.records())),
-                         [{"set": 20100, "guid": ARCANE, "stand": "close", "late": 2900, "last": "drain soul"}])
+                         [{"set": 20100, "guid": ARCANE, "stand": "close", "late": 2900, "last": "Drain Soul"}])
+
+    def test_a_flip_restated_by_another_bot_keeps_the_clock(self):
+        rows = fg.pin_rows(load(self.records(note(21000, AEGIS, fg.LEG, 1), note(21000, AEGIS, fg.SPORESPOT, 1))))
+        self.assertEqual([(row["set"], row["late"]) for row in rows], [(20100, 2900)])
 
     def test_its_own_goo_dodge_restarts_the_clock(self):
         rows = fg.pin_rows(load(self.records(note(21000, ARCANE, fg.GOO, "spread"))))
         self.assertEqual([(row["set"], row["late"]) for row in rows], [(21000, 2000)])
 
+    def test_a_bot_knocked_off_its_parked_stand_walks_back_on_time(self):
+        def parked(when: int) -> dict:
+            return {"t": when, "e": "snap", "hz": [], "u": [[MEND, 10.0, 10.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]}
+
+        back = {"t": 36000, "e": "move", "g": MEND, "k": "point", "x": 11.0, "y": 10.0, "z": 0.0, "by": fg.STAND_MOVE}
+        self.assertEqual([row["guid"] for row in fg.pin_rows(load(self.records(back)))], [ARCANE, MEND])
+        self.assertEqual([row["guid"] for row in fg.pin_rows(load(self.records(parked(35000), back)))], [ARCANE])
+
     def test_section(self):
         self.assertEqual(printed(fg.show_pins, load(self.records())), (
             "PINS\n"
             "  1 stand walk(s) began 1.5 s or more after the stand was set (a flip, a shift or the bot's own goo "
-            "dodge restarts the clock), with the bot's last other action before it\n"
+            "dodge restarts the clock), with the bot's last spell cast before it\n"
             "\n"
             "          set  bot             stand   late  after\n"
-            "     0:20.100  Arcane          close   2.9s  drain soul\n"))
+            "     0:20.100  Arcane          close   2.9s  Drain Soul\n"))
 
 
 class Opening(unittest.TestCase):

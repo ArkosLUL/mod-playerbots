@@ -396,13 +396,14 @@ to 8 s past it, with its far anchor and the tank's lowest health), `--bursts` (t
 burst: his stacks, the tank he was on at its lowest, the bot healers' healing on it of all, their
 walking, tank deaths), `--goo` (impacts, each landing from the balcony at `FG_GOO_SPEED` against the
 burst of the window it was thrown in, dodge branches, leg flips), `--pins` (stand walks, off the `move`
-records, begun 1.5 s or more after their `fg.stand`, a raid-wide flip or shift or the bot's own `fg.goo`
-restarting the clock, with the bot's last other action), `--opening` (each bot healer until the pets go
-loose or a tank took him, whichever is later: its slot, nearest yards to him, untriggered casts within
-`InFgReach`'s 16.5 yd in the snapshot before or after, his melee on it; his non-tank targets then),
-`--targets`, `--tanks` (his target
-runs, elections and their taunts, bubbles, brake time, drags, peak Gastric Bloat), `--drags` (each drag's
-holder, his yards off his spawn as it began and ended, how far past it he ended, his walk, the gap to the
+records, begun 1.5 s or more after their `fg.stand`, a raid-wide flip or shift (not a restated value),
+the bot's own `fg.goo` or its last sample within 2.5 yd of the walk's spot restarting the clock, with the
+bot's last spell cast), `--opening` (each bot healer until the pets go loose or a tank took him,
+whichever is later: its slot, nearest yards to him, untriggered casts within `InFgReach`'s 16.5 yd in
+the snapshot before or after, his melee on it; his non-tank targets then), `--targets`, `--tanks` (his
+target runs, elections and their taunts, bubbles, brake time, drags, peak Gastric Bloat), `--drags`
+(each drag's holder, his yards off his spawn as it began and ended, how far past it he ended, his walk,
+the gap to the
 next), `--defensives` (tank windows with the buttons cast, each stretch at 3 Inhaled Blight with its
 holder's buttons and the tanks who died, calls to a human tank, each Pungent Blight's picks), `--race`
 (raid damage by each minute against his health and the berserk, damage a second by role and in or out of
