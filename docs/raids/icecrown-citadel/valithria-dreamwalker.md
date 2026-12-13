@@ -27,7 +27,7 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them | Fifth, with abominations; area damage allowed; tanks taunt them off healers |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
 | Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later | Pop the nearest at once, then fly together; fly low before the end; Crusader Aura, with Aura Mastery, speeds the flight | Flight mover (`vd.dream`, `vd.cloud`); a paladin bot dreamer runs Crusader Aura and Aura Mastery |
-| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second, sharing Vigor's stacks and duration | Never let the stacks drop; heroic: heal each other | Portal healers take every wave at any stack count; a low dreamer healed first (`vd.lowheal`); no totem in Dream State, where a flying shaman re-dropped them instead of healing |
+| Emerald Vigor 70873, heroic Twisted Nightmares 71941 (DB-only row) | On everyone within 10 yd of a burst cloud, a stack: +10% healing and damage, 200 mana every 3 s; 40 s, up to 100 stacks; heroic adds 71940, 200 nature a stack a second, sharing Vigor's stacks and duration | Never let the stacks drop; heroic: heal each other | Portal healers take every wave at any stack count, on heroic gathering no more from 25 (`vd.dream`); a low dreamer healed first (`vd.lowheal`); no totem in Dream State, where a flying shaman re-dropped them instead of healing |
 | Fall | Leaving Dream State in the air drops the player | Fly low | Descend 3.5 s before the end; a bot still airborne falls with real damage, after the win too |
 
 ## Layout
@@ -76,13 +76,17 @@ settles at 364.873. Two exceptions:
   while the dreamer left Dream State within 10 s, else once the raid holds. In Dream State, where
   dreamers see only each other, this node runs above the flight. Until the healer's Emerald Vigor
   outlasts Dream State by 33 s (the walk to its next portal plus that dream's first cloud), it heals
-  with instants only and keeps flying (`fly`); then it also stops the flight (off the global
-  cooldown, at most once per 2 s) for a cast that ends before the descent, and holds the flight
-  while that heal casts. In the descent (`descent`) it heals with instants until it reaches the
-  landing point, then with anything ending before Dream State does: a cast aloft holds it up past
-  the end, so it falls. By class: druid Rejuvenation, Swiftmend, Nourish, Regrowth, Healing Touch;
-  priest Renew, Penance, Flash Heal, Greater Heal; shaman Riptide, Lesser Healing Wave, Healing
-  Wave; paladin Holy Shock, Holy Light, Flash of Light; a heal over time renewed with 2 s left.
+  with instants only and keeps flying (`fly`), unless the dreamer is dire: under 25% or 2 s of its
+  Twisted Nightmares (`dire`). Once the Vigor carries, for a dire dreamer, or for a capped healer
+  (Dream flight) before its approach, it also stops the flight (off the global cooldown, at most
+  once per 2 s) for a cast that ends before the descent, or the capped healer's approach, and holds
+  the flight while that heal casts. In the descent (`descent`) it heals with instants until it
+  reaches the landing point, then with anything ending before Dream State does: a cast aloft holds
+  it up past the end, so it falls. A kiting bot healer carrying Twisted Nightmares that runs low
+  heals itself with instants on the walk (`kite`). By class: druid Rejuvenation, Swiftmend,
+  Nourish, Regrowth, Healing Touch; priest Renew, Penance, Flash Heal, Greater Heal; shaman
+  Riptide, Lesser Healing Wave, Healing Wave; paladin Holy Shock, Holy Light, Flash of Light; a heal
+  over time renewed with 2 s left.
 - **Healing her**: by name, the bot's best rank, since she is no party member and no generic heal
   reaches her; after a low dreamer, and unless, within 40 yd, someone is under 40% (portal healers)
   or a tank under 85% or anyone else under 65% (raid healers); inside 36 yd and in sight, else walk
@@ -116,8 +120,13 @@ settles at 364.873. Two exceptions:
   the shared cloud nearest the group's lowest-guid member (`cloud`). A cloud counts as burst,
   skipped 5 s, once a bot dreamer's Vigor duration rises while that cloud is its nearest and within
   15 yd, or once the leader has waited 1.3 s within 3 yd; the shared cloud then moves on. A player
-  in Dream State leads instead. A flight re-aims once its point moves 2 yd. The clouds are read from
-  the combat trigger, which shares the Dream State phase; she doesn't. Descent in the last 3.5 s;
+  in Dream State leads instead. A heroic bot dreamer at 25 stacks or more is capped: out of the
+  group and the player's lead, it refreshes as above; while its Vigor won't carry, from 10 s left it
+  waits 12 yd off its nearest unburst cloud, the shared one last (`approach`), and from 7 s left
+  flies into it (`carry`); otherwise it holds 15 yd from her on the shared cloud's bearing (else its
+  own), 5 yd up, under and inside the ring the clouds spawn on (`clear`). A flight re-aims once
+  its point moves 2 yd. The clouds are read from the combat trigger, which shares the Dream State
+  phase; she doesn't. Descent in the last 3.5 s;
   once out, a bot still flagged drops through `MoveFall` and `HandleFall`, since no client sends
   the landing that applies fall damage. `PlayerbotAI::CastSpell` exempts Dream State 70766 from its
   in-flight refusal, as it does Gravity Lapse, so heroic dreamers heal each other.
@@ -134,9 +143,10 @@ settles at 364.873. Two exceptions:
 - **Targets**: tanks and damage dealers; a player's skull, a tank's own abomination, then the kill
   order (skeletons, suppressers, archmages, zombies, then abominations and worms as one rank), own
   half first, then nearest her; adds within 50 yd of her, a damage dealer's own-half suppressers
-  within 80; the current pick kept while it shares the best pick's rank and half.
-  Zombies are ranged only, and none at 1 health (bursting, past damage); damage dealers take an
-  abomination only once a tank holds it.
+  within 80; the current pick kept while it shares the best pick's rank and half. `Attack` refuses a
+  pick out of sight, so a damage dealer whose suppresser pick is walks toward it (`ReachCombatTo`,
+  half the gap a walk) until it isn't. Zombies are ranged only, and none at 1 health (bursting,
+  past damage); damage dealers take an abomination only once a tank holds it.
 - **Tanks** (`vd.tank`): each abomination to a free bot tank of its half, else the nearest free one.
   A tank taunts its own back, else a worm off a healer; generic taunts, which would pull a zombie,
   are blocked. Holding its abomination, or with no pick, a bot tank walks to its half's stand once 6
@@ -216,10 +226,16 @@ it flees 5 yd at most, against the dodges.
   too while the raid holds (instant-carry), a small share without Vigor. It stands under her, where
   the video's raid healer reaches the whole raid, rather than following far tanks (round 8's walk
   failed on `6e62e1cd2`).
-- **Stacks never drop** (the video guide): portal healers take every wave, heroic too, with no stack
-  cap.
+- **Stacks never drop** (the video guide): portal healers take every wave, heroic too.
+- **Heroic stack cap** (plan decision 194): from 25 stacks a portal healer keeps clear of group
+  bursts and takes clouds only to keep its stacks, so they grow about two a wave, not six. One cloud
+  a dream can't keep them: dream entries come about 46.5 s apart (20 s inside, a median 26.5 s to
+  the next, p90 28.1), past Vigor's 40 s, so it takes two, a refresh and a carry. On `ab30657c7`
+  25H portal healers spent 7,621 s at 30+ stacks over 30 pulls, 2,016 at 40+, where Twisted
+  Nightmares deaths rose from 1.7-4.0 per 1000 s (30-39) to 11-12; dreams entered at 25+ still took
+  a median 6 clouds.
 - **Dreamers kept alive** (plan decision 157): heroic portal healers survive Twisted Nightmares with
-  their stacks by healing each other, not by gathering fewer clouds; the dreamer heals outrank her
+  their stacks by healing each other, and from 25 stacks by the cap; the dreamer heals outrank her
   and the dream flight, so gathering slows at high stacks. On `f12edcb70` a portal healer died first
   in all 30 25H pulls, 89 of 120 to Twisted Nightmares at a median 26 stacks (39 inside the dream),
   taking 52k from it against 27k healing in their last 10 s; in the dream the flight outranked every
@@ -246,8 +262,12 @@ it flees 5 yd at most, against the dodges.
   `f6aff54e5`, melee met them a median 13-14 s after first sight, 22 yd from her, and 92%
   channelled, at a median 82%/89% health (25N/25H). Melee alone at 80 left them channelling on her
   in 20 of 30 25H pulls on `852104884`, so ranged join them there. On `347e9b710` ranged targeted
-  them from first sight, 78-85 yd out, but held 20-35 yd from her, their `reach spell` walks under
-  1 yd, so they hit them only about 45 yd out: 14 of 30 25H pulls still failed.
+  them from first sight, 78-85 yd out, but held 20-35 yd from her, so they hit them only about 45
+  yd out: 14 of 30 25H pulls still failed. Their `reach spell` rows under 1 yd are no short walks:
+  they are repeats the last-move gate refused (`wait`) while the first walk ran. On `ab30657c7`
+  `Attack` refused 6-14% of bot suppresser picks first, every other refusal ruled out for a
+  resolver pick but sight, and those switched a median 3-5 s late against 0.2 s: hence the sight
+  walk (Targets).
 - **Nitro Boosts saved** (decision 114) for a zombie closing in: spent on every kite leg (20-23 a
   pull, mostly with the zombie 20-45 yd off), they were on cooldown for about 70% of zombie kills on
   `f1cd37a61`.
@@ -296,9 +316,8 @@ Removed:
 - Two suppresser packs on one half get one Frost Nova post; damage breaks its root.
 - A Frost Nova walk runs straight: across an abomination's spray cone it loops dodge, walk, dodge
   until the wave passes, the post never reached (`late` in `--novas`).
-- A kiting bot healer heals nobody, itself included, so at heroic stacks it dies within seconds.
-- In Dream State a bot healer whose Vigor doesn't carry yet heals a low dreamer with instants only,
-  however close to death it is.
+- Damage dealers wait near her between waves, not toward the doors, so ranged first hit a
+  suppresser 45-52 yd from her, and it starts channelling 9-10 s after first sight.
 - Guide tactics left out: Lay on Hands on her (a flat heal of the paladin's own health; plan
   decision 119), stuns on zombies (immune), healers flexing from hybrids (no respec), the 15 s
   portal re-entry wait (none on this core), the sheet's two tank healers, flex healer and second
@@ -318,22 +337,20 @@ twice in 30 on `4f95646ef` (once clean), three times on `ba0a7ffd7` and twice on
 clean, never on `6e62e1cd2`. With the video guide's tactics 25N killed 22 of 30 on `f1cd37a61`, 6
 of 10 clean in each design, 27 of 30 on `f094c7a60`, 28 of 30 on `f6aff54e5`, 27 of 30 on
 `f12edcb70`, 30 of 30 on `5d8570dba` (clean 10/9/10 in A/B/C), 26 of 30 on `852104884` (clean
-10/8/8) and 30 of 30 on `347e9b710`, clean 10/9/10, a median 6:17 and 1 death: 25N passes the
-8-of-10 rule. 25H still wipes every pull: on `347e9b710` a median 6:30 and 31 deaths, her peak a
-median 75/70/70% per design, at best 80%.
+10/8/8), 30 of 30 on `347e9b710` (clean 10/9/10) and on `ab30657c7` (clean 9/10/9), a median
+6:17 and 1 death: 25N passes the 8-of-10 rule. 25H still wipes every pull: on `ab30657c7` a median
+6:37 and 31 deaths, her peak a median 75/65/70% per design, at best 80%.
 
-**`--guide` over the 60 pulls on `347e9b710`** (passes of 30, 25N/25H): every tactic 30/30 but
-suppressers on her 26/16, stacks kept 30/22, stacks per dream 30/26, suppressers slowed 30/25,
-suppressers novaed 30/26, hunters on zombies 30/29, nitro close 1 of 1 tested/30 and dreamers alive
-(heroic only) 18 of 30.
+**`--guide` over the 60 pulls on `ab30657c7`** (passes of 30, 25N/25H): every tactic 30/30 but
+suppressers on her 29/15, stacks kept 29/28, stacks per dream 30/26, suppressers slowed 30/28,
+suppressers novaed 30/29, hunters on zombies 30/29, dream aura 30/29 and dreamers alive (heroic
+only) 17 of 30.
 
-**Open** (a pull on `347e9b710`, 25N/25H): zombie melee 0.5/11.7, abomination melee 0.2/9.1, worm
-melee 0.7/4.7, Gut Spray 0.1/1.4, heroic Twisted Nightmares 1.3; at 25H the first portal-healer
-death a median 3:43, and of 46 before the first tank death, Twisted Nightmares 17, zombie melee 17,
-abomination melee 8; Twisted Nightmares at heroic stacks of 30 and more; suppressers reaching her
-at 25H; heroic stack lapses (10 in 8 pulls); Frost Nova late on 21 of 289 heroic half-waves on
-`852104884` (the spray-cone walk loop); a paladin dreamer back at low health re-beacons her before
-healing itself.
+**Open** (a pull on `ab30657c7`, 25N/25H): zombie melee 0.6/11.6, abomination melee 0.0/8.4,
+worm melee 0.9/5.0, Gut Spray 0.0/1.5, heroic Twisted Nightmares 1.7; at 25H the first
+portal-healer death a median 4:58; Twisted Nightmares at heroic stacks of 30 and more; suppressers
+reaching her at 25H; stack lapses (3 in 3 pulls); Frost Nova late on 21 of 289 heroic half-waves on `852104884` (the spray-cone
+walk loop); a paladin dreamer back at low health re-beacons her before healing itself.
 
 ## What a trace answers
 
@@ -343,8 +360,8 @@ healing itself.
 | `vd.wave` | per bot healer | `pre` while pre-effects show their visual, `open` while a real portal stands, `none` |
 | `vd.healer` | traced map, healer → duty | `1` raid, `2` portal, `0` released |
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
-| `vd.lowheal` | per bot healer | `dream` or `out` and the low dreamer it heals first; `fly` with instants only while its stacks need a later cloud, `descent` in the last 3.5 s; `hold` while its heal on one casts in Dream State; `none` |
-| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `hover`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
+| `vd.lowheal` | per bot healer | `dream`, `dire` or `out` and the low dreamer it heals first; `fly` with instants only while its stacks need a later cloud, `descent` in the last 3.5 s; `hold` while its heal on one casts in Dream State; `kite` and itself while it heals itself on a kite; `none` |
+| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `hover`, capped `clear`, `approach`, `carry`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
 | `vd.cloud` | the bot that moves the shared cloud | `cloud` and the unit, `none` |
 | `vd.target` | per tank and damage dealer | `skull`, `owned`, the add kind, `none` |
 | `vd.side` | traced map, tank or damage dealer → half | `1` west (+y of her), `2` east |
@@ -390,7 +407,7 @@ and `--summary` adds the first four sections:
   gain inside the window or 1.5 s after), the first and the median gap, the time per flight rule;
 - `--lapses`: per stack lapse the guide counts, the stacks lost, in or out of Dream State and how
   long after entering or leaving it, and of the dream before it, its last cloud after entry and its
-  time on `vd.lowheal` `dream` or `hold` (flight-stopping heals) and `fly`;
+  time on `vd.lowheal` `dream`, `dire` or `hold` (flight-stopping heals) and `fly`;
 - `--heal`: `vd.healer` per healer;
 - `--mana`: per healer its duty, its casts and their share on her (`cast` rows aimed at her, since
   no `heal` row reaches her), when and how long it sat under 5% mana, and the Innervates it took;
@@ -407,7 +424,9 @@ and `--summary` adds the first four sections:
   many died and their median life, all off snapshots: no creature death reaches a trace, so a
   suppresser's last sample stands in; how many a damage dealer of their half targeted, a median how
   long after their first sample and how far from her, and how many channelled on her, at what
-  health;
+  health; per role, bots' `vd.target` suppresser picks with the median seconds to their snapshot
+  target switching, apart for picks the `icc valithria target` act refused (`FAILED`) first, and
+  that action's accepted moves (sight walks);
 - `--lives`: per add kind, the median life of those gone before the end, read the same way; per
   player its melee killed, the killer's age, the share of its samples a bot targeted it, and whether
   an add ahead of it in the kill order stood within 50 yd of her (`ahead`);
@@ -434,7 +453,8 @@ and `--summary` adds the first four sections:
   raid healer's median yards from its stand (6 or less) and bot tank samples within 40 yd of it
   (90%+); every raid-duty healer a Penance caster; Emerald Vigor or Twisted Nightmares removals on
   bots, those within 2 s of a death or on a bot then on raid duty or released aside (0), with the
-  peak stacks; the median clouds per bot dream lived to 19 s (6+); bot deaths to Twisted Nightmares
+  peak stacks; the median clouds per bot dream lived to 19 s (6+), and apart those of heroic dreams
+  entered at 25+ stacks (`stack cap`, 2 or less); bot deaths to Twisted Nightmares
   up to the first tank death (0, `n/a` with none carried); zombie chase samples on a hunter, of
   those on one or with a bot hunter alive, out of Dream State, unchased and with
   Distracting Shot off cooldown within 35 yd for 1 s (85%+, no bot tank taunt at a zombie), with

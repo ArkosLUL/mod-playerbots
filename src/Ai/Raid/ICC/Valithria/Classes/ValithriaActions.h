@@ -113,6 +113,7 @@ public:
     static constexpr char const* Name = "icc valithria target";
 
     IccValithriaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccValithria::GetVdTarget) {}
+    bool Execute(Event event) override;
 };
 
 class IccValithriaInterruptAction : public Action

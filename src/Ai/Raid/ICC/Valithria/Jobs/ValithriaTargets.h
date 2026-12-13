@@ -13,6 +13,7 @@ class Unit;
 namespace IccValithria
 {
 Unit* GetVdTarget(PlayerbotAI* botAI);
+Unit* GetVdHiddenSuppresser(PlayerbotAI* botAI);
 bool IsVdSplashHeld(PlayerbotAI* botAI);
 }
 

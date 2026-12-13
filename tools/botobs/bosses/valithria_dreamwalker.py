@@ -42,7 +42,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   phased away from the adds, and from everyone outside. `vd.dream` is the flight rule per bot:
   `refresh` (its nearest cloud), `gather` (onto the group's leader, older builds only), `cloud` (the
   shared one), `human` (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land`
-  (still in the air after it), `none`. `vd.cloud` is written by the bot that moves the shared cloud:
+  (still in the air after it), `none`; a heroic bot at 25 stacks or more flies `clear` (low under the
+  shared cloud's bearing), `approach` (12 yd off the cloud it will take, from 10 s left) and `carry`
+  (into it, from 7 s left) instead, plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
   `cloud` and the unit, or `none`. `--vigor` counts a stack gain inside a window (plus 1.5 s) as a
   cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
 - **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28-40 yd out on its half's lead
@@ -61,11 +63,13 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   `hit` (other damage 40% or more of its last 5 s), `dream`, `exit` (within 5 s of leaving it), `kite` (3 s
   or more of its last 10 s on a `vd.kite` leg), `out`. `--stacks` bands portal-duty bots' live time by
   their stacks, sampled every 250 ms. `vd.lowheal` is a bot
-  healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `fly` and the
-  player it heals with instants only while its stacks still need a later cloud, `descent` and the player
-  it heals in the last 3.5 s without stopping the descent, `hold` while its own heal on a low dreamer is
-  casting in Dream State, `none`. `--lapses` reads each stack lapse against the dream
-  before it: its last cloud and its time on dreamer heals.
+  healer's dreamer pick: `dream` or `out` and the player it heals before her or the flight, `dire` and
+  a dreamer under 25% or 2 s of the DoT it cast-heals before its stacks carry, `fly` and the player it
+  heals with instants only while its stacks still need a later cloud, `descent` and the player it heals
+  in the last 3.5 s without stopping the descent, `hold` while its own heal on a low dreamer is casting
+  in Dream State, `kite` and itself while it kites a zombie under 50% or 4 s of the DoT, healing itself
+  with instants, `none`. `--lapses` reads each stack lapse against the dream before it: its last cloud
+  and its time on dreamer heals.
 - **`vd.healer` is the split**: `1` heals the raid, `2` takes portals and heals her, `0` released.
   `vd.portalclaim` is a portal healer's claimed pre-effect, `0` once it lapses. The split is made
   before the trace opens; older builds wrote it at its first change only, every carried-over value
@@ -99,15 +103,18 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **Suppressers are read off snapshots**: no creature death reaches a trace, so `--suppressers` counts
   a row with health as alive and a casting column of Suppression 70588 as channelling on her, and
   takes a suppresser's last sample as its death; it is met at the first sample a damage dealer bot of its
-  half (where it was first sampled) targets it. `--lives` reads every add kind the same way, and
-  takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
+  half (where it was first sampled) targets it. Per `vd.target` suppresser pick it also times the bot's
+  switch, apart for picks its `icc valithria target` act refused first (`FAILED`: Attack refuses a target
+  out of sight), and counts that action's accepted moves, its walks into sight. `--lives` reads every add
+  kind the same way, and takes a bot as on an add while its snapshot target column names it. Its `ahead` counts the kills
   where an add of a kind before the killer's in `KILL_RANK` stood within 50 yd of her spawn in the last
   snapshot before, ignoring the resolver's other filters (zombies ranged only, abominations held).
 - **`--guide` scores each guide tactic off snapshots, casts, auras and probes**, one line each with
   its threshold in brackets: `PASS`, `FAIL`, or `n/a` when the pull never tested it. Suppressers on her
   are averaged up to the first tank death, after which the adds cascade through the raid, and bot deaths
   to Twisted Nightmares are counted up to it; a stack lapse counts only on a bot then on portal duty, or
-  with no split noted.
+  with no split noted. `stacks per dream` leaves out heroic dreams entered at 25 stacks or more, which
+  `stack cap` scores on their own.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -144,7 +151,7 @@ TITLE = "Valithria Dreamwalker"
 DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
-FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "descend", "land", "none")
+FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "clear", "approach", "carry", "descend", "land", "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
 KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
@@ -163,6 +170,7 @@ INNERVATE = 29166
 BEACON_HEALS = {53652, 53654}
 SUPPRESSER = 37863
 SUPPRESSION = 70588
+TARGET_ACTION = "icc valithria target"
 ABOMINATION = 37886
 ADD_KINDS = {36791: "skeleton", 37863: "suppresser", 37907: "worm", 37868: "archmage", 37934: "zombie",
              ABOMINATION: "abomination"}
@@ -222,6 +230,8 @@ CAUSE_KITE_MS = 3000
 NIGHTMARE_CAUSES = ("hit", "dream", "exit", "kite", "out")
 STACK_BANDS = ((0, "0"), (1, "1-19"), (20, "20-29"), (30, "30-39"), (40, "40+"))
 STACK_STEP_MS = 250
+STACK_CAP = 25
+CAPPED_CLOUDS = 2
 PORTAL_DUTY = "2"
 
 
@@ -509,7 +519,7 @@ def stack_lapses(trace: Trace) -> list[dict]:
     """Each lapse `vigor` counts: `when`, `bot`, the `stacks` it lost, whether it fell `inside` Dream State
     and `since`, the ms after entering it, else after leaving the last one; and of the dream before it (the
     last entered, the one it fell in aside): `gain`, the ms from entry to its last cloud, and `heal` and
-    `fly`, its ms on `vd.lowheal` dream or hold and on fly. None where there is no such dream or cloud."""
+    `fly`, its ms on `vd.lowheal` dream, dire or hold and on fly. None where there is no such dream or cloud."""
     end = icc.pull_end(trace)
     history = stack_history(trace)
     dreams = dream_gains(trace)
@@ -525,7 +535,7 @@ def stack_lapses(trace: Trace) -> list[dict]:
         spent = collections.Counter()
         for value, start, stop in picks.get(bot, []) if before else []:
             kind = value.split(" ")[0]
-            spent["heal" if kind in ("dream", "hold") else kind] += max(
+            spent["heal" if kind in ("dream", "dire", "hold") else kind] += max(
                 0, min(stop, before["stop"]) - max(start, before["start"]))
         rows.append({"when": when, "bot": bot,
                      "stacks": next((held for at, held in reversed(history.get(bot, [])) if at < when), 0),
@@ -726,6 +736,43 @@ def suppresser_meets(trace: Trace) -> list[dict]:
     return sorted(found.values(), key=lambda entry: entry["first"])
 
 
+def suppresser_switches(trace: Trace) -> dict:
+    """Per role, bot damage dealers' `vd.target` suppresser picks: `picks`, and `refused` and `clean` with
+    the median seconds from the pick to the bot's first snapshot on a suppresser, for picks whose
+    `icc valithria target` act FAILED before that and for the rest; `walks`, the action's accepted moves
+    (its walk into sight of a suppresser out of it)."""
+    end = icc.pull_end(trace)
+    dps = {guid: role for guid, role in trace.roles.items()
+           if role in ("melee", "ranged") and guid not in trace.humans}
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+    failed = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("a") == TARGET_ACTION and rec.get("vd") == "FAILED":
+            failed[rec.get("g")].append(rec["t"])
+    rows = {role: {"picks": 0, "refused": [], "clean": []} for role in ("ranged", "melee")}
+    for bot, spans in holder_spans(trace, "vd.target", end).items():
+        if bot not in dps:
+            continue
+        for value, start, stop in spans:
+            if value != "suppresser":
+                continue
+            switch = next((when for when, rows_at in snaps[bisect.bisect_left(times, start):]
+                           if when < stop and bot in rows_at and
+                           trace.entries.get(rows_at[bot][7]) == SUPPRESSER), None)
+            if switch is None:
+                continue
+            row = rows[dps[bot]]
+            row["picks"] += 1
+            refused = any(start <= when <= switch for when in failed[bot])
+            row["refused" if refused else "clean"].append(switch - start)
+    walks = sum(1 for rec in trace.of("move") if rec.get("by") == TARGET_ACTION and rec.get("ok"))
+    return {"roles": {role: {"picks": row["picks"], "refused": len(row["refused"]),
+                             "refused_ms": median(row["refused"]), "clean": len(row["clean"]),
+                             "clean_ms": median(row["clean"])} for role, row in rows.items()},
+            "walks": walks}
+
+
 def show_suppressers(trace: Trace) -> None:
     if refuse(trace, "SUPPRESSERS"):
         return
@@ -748,7 +795,16 @@ def show_suppressers(trace: Trace) -> None:
     line += f"; {len(channelled)} channelled on her"
     if channelled:
         line += f", at a median {median([entry['hp'] for entry in channelled]):.0f}% health"
-    print(line + "\n")
+    print(line)
+    switches = suppresser_switches(trace)
+
+    def lag(count: int, ms: int | None) -> str:
+        return f"{count}" + (f" ({ms / 1000:.1f}s)" if ms is not None else "")
+
+    print("  bot picks of a suppresser taken, refused by the target action first (seconds to the switch) or "
+          "clean: " + "; ".join(f"{role} {row['picks']}, refused {lag(row['refused'], row['refused_ms'])}, clean "
+                                f"{lag(row['clean'], row['clean_ms'])}" for role, row in switches["roles"].items())
+          + f"; {switches['walks']} sight walk(s)\n")
     print("    minute  alive  channelling")
     for minute, alive, channelling in rows["minutes"]:
         print(f"    {minute:>6}  {alive:5.1f}  {channelling:11.1f}")
@@ -1788,10 +1844,15 @@ def show_novas(trace: Trace) -> None:
 
 
 def clouds_per_dream(trace: Trace) -> dict:
-    """The median clouds reaching a bot per Dream State window it lived through to at least 19 s."""
+    """The median clouds reaching a bot per Dream State window it lived through to at least 19 s, and apart
+    (`capped`, `capped_median`) those of heroic windows entered at `STACK_CAP` stacks or more."""
+    heroic = icc.difficulty(trace).endswith("H")
     rows = [row for row in dream_gains(trace) if not row["died"] and row["bot"] not in trace.humans
             and row["stop"] - row["start"] >= DREAM_FULL_MS]
-    return {"windows": len(rows), "median": median([len(row["gains"]) for row in rows])}
+    capped = [row for row in rows if heroic and row["entry"] >= STACK_CAP]
+    free = [row for row in rows if not (heroic and row["entry"] >= STACK_CAP)]
+    return {"windows": len(free), "median": median([len(row["gains"]) for row in free]),
+            "capped": len(capped), "capped_median": median([len(row["gains"]) for row in capped])}
 
 
 def dream_masteries(trace: Trace) -> dict:
@@ -1886,6 +1947,10 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     lines.append(("stacks per dream", verdict(clouds["median"], lambda v: v >= 6),
                   f"median {clouds['median']} cloud(s) over {clouds['windows']} full bot dream(s)"
                   if clouds["median"] is not None else "no full bot dream", ">= 6"))
+    lines.append(("stack cap", verdict(clouds["capped_median"], lambda v: v <= CAPPED_CLOUDS),
+                  f"median {clouds['capped_median']} cloud(s) over {clouds['capped']} full bot dream(s) entered at "
+                  f"{STACK_CAP}+" if clouds["capped_median"] is not None else f"no full heroic bot dream entered at "
+                  f"{STACK_CAP}+", f"<= {CAPPED_CLOUDS}"))
     carried = any(rec.get("sp") == TWISTED_NIGHTMARES and rec.get("d") not in trace.humans
                   for rec in trace.of("aura"))
     fallen = [row for row in nightmare_deaths(trace) if row["bot"] not in trace.humans]

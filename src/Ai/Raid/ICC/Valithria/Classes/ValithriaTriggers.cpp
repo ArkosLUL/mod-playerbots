@@ -33,7 +33,8 @@ bool IccValithriaDreamTrigger::IsActive()
 bool IccValithriaDreamHealTrigger::IsActive()
 {
     Player* target = nullptr;
-    return GetVdDreamHeal(botAI, target) != VdDreamHeal::None;
+    int32 castWithinMs = 0;
+    return GetVdDreamHeal(botAI, target, castWithinMs) != VdDreamHeal::None;
 }
 
 bool IccValithriaPortalTrigger::IsActive()

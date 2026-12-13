@@ -212,11 +212,13 @@ bool IccValithriaKiteAction::Execute(Event /*event*/)
         EncounterHelpers::UseNitroBoosts(bot);
     }
 
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(leg) <= REAIM)
-            return true;
+    Position const* inFlight = WalkInFlight();
+    bool const walking = (inFlight && inFlight->GetExactDist2d(leg) <= REAIM) ||
+                         WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    if (Player* self = GetVdKiteSelfHeal(botAI))
+        CastHeals(botAI, self, true, nullptr, 0);
 
-    return WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    return walking;
 }
 
 bool IccValithriaDreamAction::Execute(Event /*event*/)
@@ -336,6 +338,15 @@ bool IccValithriaTauntAction::Execute(Event /*event*/)
 
     AttackDirect(add);
     return true;
+}
+
+bool IccValithriaTargetAction::Execute(Event event)
+{
+    if (IccDirectAttackAction::Execute(event))
+        return true;
+
+    Unit* hidden = GetVdHiddenSuppresser(botAI);
+    return hidden && ReachCombatTo(hidden);
 }
 
 bool IccValithriaSnareAction::Execute(Event /*event*/)
@@ -552,7 +563,8 @@ bool IccValithriaHealAction::CastHeal(Creature* valithria)
 bool IccValithriaDreamHealAction::Execute(Event /*event*/)
 {
     Player* target = nullptr;
-    switch (GetVdDreamHeal(botAI, target))
+    int32 castWithinMs = 0;
+    switch (GetVdDreamHeal(botAI, target, castWithinMs))
     {
         case VdDreamHeal::Hold:
             return true;
@@ -568,8 +580,6 @@ bool IccValithriaDreamHealAction::Execute(Event /*event*/)
         }
         case VdDreamHeal::Heal:
         {
-            Aura* dream = bot->GetAura(SPELL_DREAM_STATE);
-            int32 const castWithinMs = dream ? dream->GetDuration() - VD_DESCENT_MS : 0;
             if (CastHeals(botAI, target, true, nullptr, castWithinMs))
             {
                 stoppedMs = 0;

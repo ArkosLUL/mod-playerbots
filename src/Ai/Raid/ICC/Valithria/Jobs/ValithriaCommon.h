@@ -17,6 +17,7 @@
 #include "Position.h"
 #include "RaidEncounter.h"
 
+class Aura;
 class Creature;
 class InstanceScript;
 class Player;
@@ -45,6 +46,8 @@ constexpr uint32 SPELL_VD_CRUSADER_AURA = 32223;
 constexpr uint32 SPELL_VD_TWISTED_NIGHTMARES = 71940;
 
 constexpr int32 VD_DESCENT_MS = 3500;
+constexpr int32 VD_VIGOR_CARRY_MS = 33000;
+constexpr uint8 VD_STACK_CAP = 25;
 
 constexpr float VD_PUSH_PCT = 80.0f;
 constexpr float VD_TANK_DEFENSIVE_PCT = 40.0f;
@@ -90,6 +93,8 @@ using IcecrownHelpers::MembersOnMap;
 using IcecrownHelpers::Resolve;
 bool Dreaming(Player* player);
 uint32 VigorId(Player* bot);
+bool StacksCapped(Player* player);
+bool VigorCarries(Player* bot, Aura const* dream);
 bool LandingPending(Player* bot);
 int8 SideOfY(Creature* valithria, float y);
 Position SideStand(Creature* valithria, int8 side);

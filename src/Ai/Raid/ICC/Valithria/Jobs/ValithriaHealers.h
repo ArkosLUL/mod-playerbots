@@ -34,7 +34,8 @@ void NoteDreamExits(VdState& st, std::vector<Player*> const& members, uint32 now
 bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal);
 bool IsVdHoldingPortal(PlayerbotAI* botAI);
 Unit* GetVdHealTarget(PlayerbotAI* botAI);
-VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target);
+VdDreamHeal GetVdDreamHeal(PlayerbotAI* botAI, Player*& target, int32& castWithinMs);
+Player* GetVdKiteSelfHeal(PlayerbotAI* botAI);
 bool IsVdRaidHealer(PlayerbotAI* botAI);
 bool GetVdRaidStand(PlayerbotAI* botAI, Position& spot);
 Player* GetVdInnervateTarget(PlayerbotAI* botAI);

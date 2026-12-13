@@ -341,7 +341,28 @@ class Vigor(unittest.TestCase):
             "     1:47.500  Lumen             0    0    0      -      -  refresh 0.9, cloud 191.5  died\n"))
 
     def test_a_full_dream_counts_toward_the_guide(self):
-        self.assertEqual(vd.clouds_per_dream(load(vigor_pull())), {"windows": 1, "median": 4})
+        self.assertEqual(vd.clouds_per_dream(load(vigor_pull())),
+                         {"windows": 1, "median": 4, "capped": 0, "capped_median": None})
+
+    def test_a_heroic_dream_entered_at_the_cap_scores_apart(self):
+        records = [dict(rec, st=rec["st"] + 23) if rec.get("sp") == 70873 and rec.get("d") == MEND else rec
+                   for rec in vigor_pull()]
+        self.assertEqual(vd.clouds_per_dream(load(records)),
+                         {"windows": 0, "median": None, "capped": 1, "capped_median": 4})
+        lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(load(records))}
+        self.assertEqual(lines["stack cap"], ("FAIL", "median 4 cloud(s) over 1 full bot dream(s) entered at 25+"))
+        normal = [dict(rec, diff=1) if rec.get("e") == "hdr" else rec for rec in records]
+        self.assertEqual(vd.clouds_per_dream(load(normal)),
+                         {"windows": 1, "median": 4, "capped": 0, "capped_median": None})
+
+    def test_capped_flight_rules_count_per_window(self):
+        records = [note(rec["t"], MEND, "vd.dream", "clear") if rec.get("k") == "vd.dream" and rec.get("txt") == "human"
+                   else rec for rec in vigor_pull()]
+        records[-1:-1] = [note(70000, MEND, "vd.dream", "approach"), note(73000, MEND, "vd.dream", "carry"),
+                          note(75000, MEND, "vd.dream", "clear")]
+        mend = next(row for row in vd.dream_gains(load(records)) if row["bot"] == MEND)
+        self.assertEqual(dict(mend["rules"]),
+                         {"refresh": 500, "clear": 10900, "approach": 3000, "carry": 2000, "descend": 3500})
 
 
 def lapse_pull() -> list[dict]:
@@ -383,6 +404,12 @@ class Lapses(unittest.TestCase):
 
     def test_none(self):
         self.assertEqual(printed(vd.show_lapses, load(pull())), "LAPSES\n  no stack lapse\n")
+
+    def test_a_dire_heal_counts_as_a_heal(self):
+        records = [dict(rec, txt=f"dire {LUMEN}") if rec.get("txt") == f"dream {LUMEN}" else rec
+                   for rec in lapse_pull()]
+        self.assertEqual([(row["heal"], row["fly"]) for row in vd.stack_lapses(load(records))],
+                         [(3000, 1000), (3000, 1000)])
 
 
 def nitro_pull() -> list[dict]:
@@ -682,12 +709,33 @@ class Suppressers(unittest.TestCase):
                 for rec in records]
         self.assertEqual(vd.suppresser_meets(load(west))[0]["met"], 12000)
 
+    def test_a_refused_pick_reads_apart_from_a_clean_one(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [
+            unit(SUPPRESSER1, 37863, "Suppresser"),
+            note(11000, ARCANE, "vd.target", "suppresser"),
+            {"t": 11200, "e": "act", "g": ARCANE, "a": "icc valithria target", "vd": "FAILED"},
+            {"t": 11300, "e": "move", "g": ARCANE, "k": "point", "x": 1.0, "y": 2.0, "z": 3.0,
+             "by": "icc valithria target", "ok": 1},
+            snap(12000, row(SUPPRESSER1, 0, 70), row(ARCANE, 0, 50, target=SUPPRESSER1)),
+            note(12500, SHIV, "vd.target", "suppresser"),
+            {"t": 12600, "e": "act", "g": SHIV, "a": "icc valithria target", "vd": "OK"},
+            snap(13000, row(SUPPRESSER1, 0, 62), row(SHIV, 0, 60, target=SUPPRESSER1)),
+            kept[-1],
+        ]
+        self.assertEqual(vd.suppresser_switches(load(records)), {
+            "roles": {"ranged": {"picks": 1, "refused": 1, "refused_ms": 1000, "clean": 0, "clean_ms": None},
+                      "melee": {"picks": 1, "refused": 0, "refused_ms": None, "clean": 1, "clean_ms": 500}},
+            "walks": 1})
+
     def test_section(self):
         self.assertEqual(printed(vd.show_suppressers, load(suppresser_pull())), (
             "SUPPRESSERS\n"
             "  2 suppresser(s), 2 gone before the end, a median 1:00.000 from first sample to last; per minute, "
             "the mean alive and channelling Suppression on her\n"
             "  met by a damage dealer of their half: 0 of 2; 2 channelled on her, at a median 100% health\n"
+            "  bot picks of a suppresser taken, refused by the target action first (seconds to the switch) or "
+            "clean: ranged 0, refused 0, clean 0; melee 0, refused 0, clean 0; 0 sight walk(s)\n"
             "\n"
             "    minute  alive  channelling\n"
             "         0    1.0          0.5\n"
@@ -916,6 +964,7 @@ class Guide(unittest.TestCase):
             "    raid healer disc      PASS  Lumen  [casts Penance]\n"
             "    stacks kept           FAIL  1 lapse(s), peak 2  [0 lapses]\n"
             "    stacks per dream      FAIL  median 1 cloud(s) over 1 full bot dream(s)  [>= 6]\n"
+            "    stack cap             n/a   no full heroic bot dream entered at 25+  [<= 2]\n"
             "    dreamers alive        n/a   no Twisted Nightmares  [0 up to the first tank death]\n"
             "    hunters on zombies    FAIL  100% of 1 samples a bot hunter could take (50% of 2 chase samples), "
             "1 Distracting Shot(s), 1 election(s), 1 tank taunt(s)  [>= 85%, 0 taunts]\n"
