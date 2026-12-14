@@ -7,15 +7,17 @@ path; there is no heroic. 25-man creatures keep the 10-man entries (10184, 11262
 those only.
 
 Coordinates: +X north, +Y west, entrance south. Ids, spots, radii, the 8 breath lanes and the 52
-fissures live in `Util/OnyData.h`.
+fissures live in `Util/OnyData.h`. The lanes' hover points and spell ids copy the core's
+`OnyxiaMoveData` (`boss_onyxia.cpp`): re-copy them when a core merge changes it.
 
 ## Encounter
 
 - **Phases** (`OnyxiaPhase`, derived each tick, traced as `onyxia.phase`): Ground (P1) → below 65%
-  threat wiped, `REACT_PASSIVE`, walks to `(-64.5, -214.9)` (Liftoff) → takes off to z -60 (Air,
-  flying or z > -75) → below 40% flies back and lands at `ONYXIA_LAND_SPOT`, threat wiped again on the
-  way (Landing, passive) → aggressive again (Final, latched once Landing was seen; health ≤ 40% is the
-  fallback). Final opens with Bellowing Roar 18431 and Eruption, Roar again at 15 s then every 22 s.
+  threat wiped, `REACT_PASSIVE`, walks to `(-66.4, -215.9)` (Liftoff) → rises 20 yd and flies to
+  WP 5 (Air, flying or z > -75) → below 40% lands straight down at the next waypoint where she casts
+  a Fireball, threat wiped again on the way (Landing, passive) → aggressive again (Final, latched
+  once Landing was seen; health ≤ 40% is the fallback). Final opens with Bellowing Roar 18431 and
+  Eruption, Roar again at 15 s then every 22 s.
 - **Frontal/rear**: Flame Breath 18435/68970 (frontal, 45 yd), Wing Buffet 18500/69293 (frontal,
   knockback), Cleave 68868 (front half, chains), Tail Sweep 68867/69286 (rear cone). Combat reach 18:
   melee range ≈ 20.8 yd, spell range to her ≈ 18 yd longer than nominal.
@@ -50,13 +52,13 @@ fissures live in `Util/OnyData.h`.
 knockback runs `MoveKnockbackFrom` → `MovePositionToFirstCollision`, so the wall stops Wing Buffet.
 The spot is on the floor, pathable from her home and the landing, and 7.1/7.5 yd clear of the nearest
 fissures. She settles in melee range at `ONYXIA_BOSS_HOLD_SPOT (18.9, -213.5)` (refit from six holds,
-navprobe z). Branches: Landing → wait at `ONYXIA_P3_PICKUP (-32, -205)`, in taunt range of the
-landing; she is on someone else → taunt, or attack and let generic reach close if it is down; on him
-→ **secure**: tank her where she is, generic reach and facing allowed, until he has held her 5 s with
-1.25× the next threat on her list (or 10 s, so a human out-threating him can't pin him); latched for
-the hold, cleared when she leaves him or goes up → walk to the spot (drag, or return after a
-knockback) and hold facing her. The walk returns true only on the tick that issues it (re-issued
-after 500 ms stalled or 2 s), so his threat buttons run between.
+navprobe z). Branches: Landing → wait at `ONYXIA_P3_PICKUP (-32, -205)`; she is on someone else →
+taunt, or attack and let generic reach close if it is down; on him → **secure**: tank her where she
+is, generic reach and facing allowed, until he has held her 5 s with 1.25× the next threat on her
+list (or 10 s, so a human out-threating him can't pin him); latched for the hold, cleared when she
+leaves him or goes up → walk to the spot (drag, or return after a knockback) and hold facing her.
+The walk returns true only on the tick that issues it (re-issued after 500 ms stalled or 2 s), so
+his threat buttons run between.
 While he drags, waits or holds, generic movers, wander and avoid-aoe are blocked for him.
 
 **Threat** (`onyxia threat hold`, Spell | Melee; latch `onyxia.threat`, written in the tick): MT and
@@ -109,5 +111,6 @@ section counts secure stretches, aggro lost on a walk, and taunts on her that to
 - Lane-clear cells are scarce at some waypoints; the dodge is the guarantee.
 - Pit exits are 65-73 yd paths that may pass eggs; prevention is primary.
 - Tremor may not reach the MT from the slots in Final.
-- The Final drag from the landing to the tank spot is ~98 yd; ranged at the hold-spot slots are out
-  of range until she arrives.
+- She lands under a hover point, and `ONYXIA_P3_PICKUP` is within taunt range (30 yd) of WP 3's
+  only. The Final drag from the landing to the tank spot runs up to ~109 yd (WP 1); ranged at the
+  hold-spot slots are out of range until she arrives.
