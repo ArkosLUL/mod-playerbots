@@ -60,7 +60,11 @@ bool LootRollAction::Execute(Event /*event*/)
         ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", itemUsageParam);
 
         // Central smart-loot decision
-        RollVote const vote = CalculateLootRollVote(bot, proto, randomProperty, usage, group);
+        RollVote vote = CalculateLootRollVote(bot, proto, randomProperty, usage, group);
+
+        // A refused Need becomes Greed. A refused Disenchant follows LootGreedRollLevel.
+        if (!roll->IsVoteAllowed(bot->GetGUID(), vote))
+            vote = (vote == NEED || sPlayerbotAIConfig.LootGreedRollLevel) ? GREED : PASS;
 
         // Announce + send the roll vote (if ML/FFA => PASS)
         RollVote sent = vote;

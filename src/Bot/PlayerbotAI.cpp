@@ -1794,8 +1794,8 @@ std::vector<std::string> const& PlayerbotAI::GetInstanceStrategies()
 {
     static const std::vector<std::string> allInstanceStrategies =
     {
-        "aq20", "aq40", "blacktemple", "bwl", "gruulslair", "hyjal", "icc", "karazhan",
-        "magtheridon", "moltencore", "naxx", "onyxia", "raid healer engine", "rs", "ssc", "sunwell", "tbc-ac",
+        "aq20", "aq40", "blacktemple", "bwl", "gruulslair", "hyjal", "icc", "karazhan", "magtheridon",
+        "maraudon", "moltencore", "naxx", "onyxia", "raid healer engine", "rs", "ssc", "sunwell", "tbc-ac",
         "tbc-mech", "tbc-mgt", "tbc-ramp", "tbc-seth", "tbc-ub", "tempestkeep", "trialofthecrusader", "ulduar",
         "voa", "wotlk-an", "wotlk-cos", "wotlk-dtk", "wotlk-eoe", "wotlk-fos", "wotlk-gd",
         "wotlk-hol", "wotlk-hos", "wotlk-nex", "wotlk-occ", "wotlk-ok", "wotlk-os", "wotlk-pos",
@@ -1835,6 +1835,9 @@ void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
             break;
         case 309:
             strategyName = "zulgurub";  // Zul'Gurub
+            break;
+        case 349:
+            strategyName = "maraudon";  // Maraudon
             break;
         case 409:
             strategyName = "moltencore";  // Molten Core

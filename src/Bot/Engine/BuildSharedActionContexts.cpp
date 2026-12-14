@@ -30,6 +30,7 @@
 #include "TbcDungeonActionContext.h"
 #include "ToCRaidActionContext.h"
 #include "UldActionContext.h"
+#include "VanillaDungeonActionContext.h"
 #include "VoAActionContext.h"
 #include "WorldPacketActionContext.h"
 #include "WotlkDungeonActionContext.h"
@@ -64,6 +65,7 @@ void AiObjectContext::BuildSharedActionContexts(
     actionContexts.Add(new RaidRsActionContext());
     actionContexts.Add(new RaidTrialOfTheCrusaderActionContext());
     actionContexts.Add(new RaidHealerEngineActionContext());
+    actionContexts.Add(new VanillaDungeonMaraudonActionContext());
     actionContexts.Add(new TbcDungeonAuchenaiCryptsActionContext());
     actionContexts.Add(new TbcDungeonSethekkHallsActionContext());
     actionContexts.Add(new TbcDungeonMechanarActionContext());
