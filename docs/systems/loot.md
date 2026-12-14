@@ -77,6 +77,15 @@ everything except a computed NEED whose usage is `ITEM_USAGE_EQUIP`/`REPLACE` (d
 the classifier, never in the greed fallback. In practice bots therefore cap at GREED, and the BiS
 lists below decide **GREED vs PASS**, not NEED vs GREED. Shipped default is `Roll.UpgradesOnly = 0`.
 
+**`CountRollVote` drops a vote `Roll::IsVoteAllowed` refuses** (a type the roll doesn't offer, NEED
+the player can't take), leaving the bot unvoted, so `LootRollAction` downgrades it first: NEED →
+GREED, anything else → GREED under `LootGreedRollLevel`, else PASS.
+
+**Dungeon keys stay for a human.** In a 5-man dungeon with a game-client master, a bot leaves a key
+(any item opening a `Lock.dbc` lock, grey excepted) that a human in the group can still take, unless
+it starts or is required by a quest in the bot's log; a bot holding the round-robin claim hands it
+to that human on the kill (`StoreLootAction::HandOffKeyClaim`).
+
 `IsRoleItemizationMismatch` is the fitness check for role-mismatched itemisation; with the
 neighbouring checks it rejects three shapes:
 

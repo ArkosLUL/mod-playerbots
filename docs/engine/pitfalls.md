@@ -64,7 +64,7 @@ that about half of Ulduar's and Naxx's constructors take.
 | Node | Registered as |
 |---|---|
 | Paladin `blessing of might`, `master loot roll`, DK `mind freeze on enemy healer` | on the other side — an action referenced as a trigger, or the reverse |
-| `grounding totem`, `reset`, `tank aoe`, `location stuck`, `stay line`, chat `naxx`/`bwl`, `team flagcarrier near`, `freezing trap on cc` | nothing at all: either delete the reference or write the creator |
+| `grounding totem`, `reset`, `tank aoe`, `stay line`, chat `naxx`/`bwl`, `team flagcarrier near`, `freezing trap on cc` | nothing at all: either delete the reference or write the creator |
 
 **The runtime half is `postmortem.py --coverage`**, and neither tool subsumes the other. pblint
 proves a name has a creator somewhere in the tree, statically. Coverage proves the node carried
@@ -173,7 +173,12 @@ portal this way.
   reads must equal `trader->GetTradeData()->GetServerStateIndex()` (1 at open, raised by each item,
   gold or spell change), or it un-accepts; `TradeStatusAction::AcceptTrade` sends it. Only the
   non-initiator's `HandleBeginTradeOpcode` opens the window, and until then the initiator's item, gold
-  and accept calls are dropped, so a bot opens it for bot traders too.
+  and accept calls are dropped, so a bot opens it for bot traders too, and `TradeAction` places its
+  offer on `TRADE_STATUS_OPEN_WINDOW` (`PlacePendingItems`).
+- **`HandleResurrectResponseOpcode` refuses an accept during the corpse-reclaim delay and deletes
+  the request** (`HasResurrectRequestTimer() && !InArena() && HasCorpseReclaimDelay()`), so the
+  caster must cast again. `accept resurrect` holds while that is true, retried by
+  `resurrect request pending`.
 
 ## Movement that silently no-ops
 
@@ -847,6 +852,10 @@ Related traps:
   `TEMPSUMMON_MANUAL_DESPAWN` there for Flame Leviathan's ward adds, and `4d4ae4f95` defers it a tick
   through `m_Events` (`UpdateAI` is skipped while evading). A tree with the first and not the second
   loses those adds at 3 s and 10 s with the DB fully applied.
+- **A table copied from a core boss script goes stale silently when a core merge changes it.**
+  AC #27848 swapped three Deep Breath spells between Onyxia's waypoints, and `BREATH_LANES` kept the
+  old ids, so those breaths mapped to the wrong lane. When a core merge touches a `boss_*.cpp`, grep
+  the fork for its ids and coordinates.
 
 ### Local divergences a merge must re-apply
 
