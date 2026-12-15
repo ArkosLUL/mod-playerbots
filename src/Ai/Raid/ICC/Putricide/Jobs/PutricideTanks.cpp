@@ -222,7 +222,8 @@ bool CanShare(Player* member, PpState const& st, Creature* boss, int32 nextMs, P
     bool const running = RunningTankDefensive(member, true, 0) != nullptr;
     uint32 const button = running ? 0 : ReadyTankDefensiveSpell(member, true, 0, 0);
     uint32 const own = running || nextMs <= SWAP_LEAD_MS ? 0 : PhysicalCutPct(button);
-    uint32 const pain = PainProtector(st, member, members) ? PhysicalCutPct(SPELL_PP_PAIN_SUPPRESSION) : 0;
+    bool const painDue = nextMs > SWAP_LEAD_MS && PainProtector(st, member, members);
+    uint32 const pain = painDue ? PhysicalCutPct(SPELL_PP_PAIN_SUPPRESSION) : 0;
     uint8 const cut = static_cast<uint8>(100 - (100 - own) * (100 - pain) / 100);
     return ShareHealthLeftPct(member, boss, cut, noter) >= RAID_DEFENSIVE_FLOOR_PCT;
 }

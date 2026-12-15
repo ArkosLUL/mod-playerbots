@@ -52,7 +52,7 @@ struct Add
     ObjectGuid guid;
     ObjectGuid victim;
     uint8 stacks = 0;
-    bool early = false;
+    int32 hitLeftMs = 0;
 };
 
 struct AddSeen
@@ -109,6 +109,7 @@ struct PpState
     float addKillPerMs = 0.0f;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
+    std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
     std::unordered_map<ObjectGuid, uint32> puddleBornMs;
     uint32 pairMs = 0;
@@ -174,7 +175,9 @@ bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);
 bool IsHolder(Player* bot, PpState const& st);
 bool IsTankHolder(Player* bot, PpState const& st);
 bool CloudRepicking(Add const& cloud);
+bool CloudFresh(PpState const& st, Add const& cloud);
 bool CloudHittable(PpState const& st, Add const& cloud);
+Creature* FreshCloud(PpState const& st, Player* bot);
 bool CloudSlowCovers(Add const& cloud, Aura const* slow);
 Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);

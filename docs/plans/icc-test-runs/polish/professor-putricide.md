@@ -255,8 +255,15 @@ Divine Shield on the ooze, color-only picks, the sunder split, Revitalize
 radii; the reader's eat order, green side, route, wall drag, P3 wait and
 old Blink lines with their constants.
 
-**Review fix:** `CloudHittable` first let melee stay on a heroic cloud at
-2 stacks with a victim; now only a victim-less one.
+**Review fixes:** `CloudHittable` first let melee stay on a heroic cloud at
+2 stacks with a victim; now only a victim-less one. Melee then hit every
+heroic cloud's re-pick and left the pre-stack for a cloud 45 yd off: now
+only a transition's first pick (`pickedClouds`) that they reach by 1.5 s
+into its bloat (`FreshCloud`, also their target over the ooze). The P3
+pack is heroic only; Pain Suppression's planned cut drops from the share
+model inside 1.2 s until it lands. `--guide` 235 also fails with no `trim`
+by pair 3, 237 counts melee within 15 yd of a new cloud never hitting it,
+239 takes Penance casters as priests.
 
 **`--guide` baselines** (631_22, 631_17 25N; 631_59, 631_51 25H):
 
@@ -275,17 +282,17 @@ old Blink lines with their constants.
 | 242 lust after gas | no lust | 1.1 s in | n/a | n/a |
 | 240 Blink away | 1 stayed | pass | 1 stayed | 3 stayed |
 
-**Next window should show:** every decision line passing where it
-applies: no early eat and `trim` written; 50%+ of P1-P2 within 30 yd of
-his table, the ranged 15 yd or less from him; 80%+ of in-reach eats
-slashing; no ooze spit at 82-80% or 37-35%; the heroic stack 4 yd or less
-spread within 15 yd of him, the kiter within 10 yd of the victim, no melee
-hit 2.5-3 s into a pick; his first P3 swing within 10 yd of his table;
-Pain Suppression or a hand on every share; no P3 pass walk; 25N lust after
-the gas; no mage staying. Watch: Mutated Slime (25N 225) with the tank
-beside eaten puddles, eruption deaths in the denser group, Expunged Gas on
-heroic melee. Back-outs: the leftover to 3 yd if Mutated Slime rises past
-225 (25N); the 1.5 s to 1.0 s if a heroic catch follows a pick within 15
-yd of a melee bot.
+**Next window should show:** every decision line passing where it applies:
+no early eat and `trim` written; 50%+ of P1-P2 within 30 yd of his table,
+the ranged 15 yd or less from him; 80%+ of in-reach eats slashing; no ooze
+spit at 82-80% or 37-35%; the heroic stack 4 yd or less spread within 15
+yd of him, the kiter within 10 yd of the victim, no melee hit 2.5-3 s into
+a pick, melee near a transition's new cloud hitting it; his first P3 swing
+within 10 yd of his table; Pain Suppression or a hand on every share; no
+P3 pass walk; 25N lust after the gas; no mage staying. Watch: Mutated
+Slime (25N 225) with the tank beside eaten puddles, eruption deaths in the
+denser group, Expunged Gas on heroic melee. Back-outs: the leftover to 3
+yd if Mutated Slime rises past 225 (25N); the 1.5 s to 1.0 s if a heroic
+catch follows a pick within 15 yd of a melee bot.
 
 **Shared code:** none. **Questions:** State 1-3.

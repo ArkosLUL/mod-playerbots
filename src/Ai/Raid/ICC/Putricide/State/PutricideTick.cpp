@@ -201,9 +201,10 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         {
             add.victim = hit->second.first;
             add.stacks = hit->second.second;
+            st.pickedClouds.insert(add.guid);
         }
-        else
-            add.early = BloatElapsedMs(cloud, bloat) < CLOUD_HIT_MS;
+        else if (!st.pickedClouds.count(add.guid))
+            add.hitLeftMs = std::max(0, CLOUD_HIT_MS - BloatElapsedMs(cloud, bloat));
 
         st.clouds.push_back(add);
     }

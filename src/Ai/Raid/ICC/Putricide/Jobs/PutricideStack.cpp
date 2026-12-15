@@ -16,7 +16,6 @@
 #include "PetAI.h"
 #include "Player.h"
 #include "PutricideDodge.h"
-#include "SpellMgr.h"
 #include "TemporarySummon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -68,15 +67,6 @@ bool ClearForStack(PpState const& st, Position const& at)
                         { return bomb.at.GetExactDist2d(at) < PP_BLAST_RADIUS + PRESTACK_CLEAR; });
 }
 
-bool FreeForCloud(PpState const& st, Player* bot)
-{
-    if (PlayerbotAI::IsRanged(bot) || bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_OOZE_VARIABLE, bot)))
-        return false;
-
-    return std::any_of(st.clouds.begin(), st.clouds.end(),
-                       [](Add const& cloud) { return cloud.victim.IsEmpty() && cloud.early; });
-}
-
 bool ReceivesPlague(PpState const& st, Player* bot)
 {
     return std::any_of(st.receiver.begin(), st.receiver.end(),
@@ -93,7 +83,7 @@ Position PreStackPoint(PpState const& st)
 bool PreStacking(PpState const& st, Player* bot)
 {
     if (!InHeroicTransition(st) || BusyElsewhere(st, bot) || IsSlotHealer(st, bot) || ReceivesPlague(st, bot) ||
-        FreeForCloud(st, bot))
+        FreshCloud(st, bot))
         return false;
 
     return std::all_of(st.oozes.begin(), st.oozes.end(), [](Add const& ooze) { return ooze.victim.IsEmpty(); });

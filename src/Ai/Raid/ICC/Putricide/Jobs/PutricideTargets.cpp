@@ -144,6 +144,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
         return cloud ? static_cast<Unit*>(cloud) : fallback;
     }
 
+    if (Creature* fresh = FreshCloud(st, bot))
+    {
+        NoteDerived(bot, "pp.target", "cloud");
+        return fresh;
+    }
+
     if (ooze)
     {
         NoteDerived(bot, "pp.target", "ooze");

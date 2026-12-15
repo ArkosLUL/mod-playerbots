@@ -17,6 +17,7 @@
 #include "PlayerbotAI.h"
 #include "PutricideStateWrite.h"
 #include "SpellAuras.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccPutricide
@@ -100,9 +101,30 @@ bool IsTankHolder(Player* bot, PpState const& st) { return IsHolder(bot, st) && 
 
 bool CloudRepicking(Add const& cloud) { return cloud.victim.IsEmpty() || cloud.stacks <= CLOUD_REPICK_STACKS; }
 
-bool CloudHittable(PpState const& st, Add const& cloud)
+bool CloudFresh(PpState const& st, Add const& cloud)
 {
-    return !CloudRepicking(cloud) || (st.heroic && cloud.victim.IsEmpty() && cloud.early);
+    return InHeroicTransition(st) && cloud.victim.IsEmpty() && cloud.hitLeftMs > 0;
+}
+
+bool CloudHittable(PpState const& st, Add const& cloud) { return !CloudRepicking(cloud) || CloudFresh(st, cloud); }
+
+Creature* FreshCloud(PpState const& st, Player* bot)
+{
+    if (PlayerbotAI::IsRanged(bot) || bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_OOZE_VARIABLE, bot)))
+        return nullptr;
+
+    for (Add const& add : st.clouds)
+    {
+        Creature* cloud = CloudFresh(st, add) ? bot->GetMap()->GetCreature(add.guid) : nullptr;
+        if (!cloud || !cloud->IsAlive())
+            continue;
+
+        float const run = bot->GetSpeed(MOVE_RUN) * add.hitLeftMs / 1000.0f;
+        if (bot->GetExactDist2d(cloud) <= bot->GetMeleeRange(cloud) + run)
+            return cloud;
+    }
+
+    return nullptr;
 }
 
 bool CloudSlowCovers(Add const& cloud, Aura const* slow)
@@ -149,5 +171,5 @@ bool IsEatenPuddle(PpState const& st, Puddle const& puddle, uint32 now)
 
 bool InHeroicTransition(PpState const& st) { return st.heroic && st.passive && st.phase >= 2; }
 
-bool PlagueBounces(PpState const& st) { return st.phase == 3; }
+bool PlagueBounces(PpState const& st) { return st.heroic && st.phase == 3; }
 }
