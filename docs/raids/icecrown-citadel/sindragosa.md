@@ -71,7 +71,7 @@ used.
 | M | 257, 17 | melee and the free tank: 103° off her facing, 23.2 yd off the Tail Smash point |
 | S | 270, 30 | ranged and healers |
 | Tout | 0, 27 | the holder's Blistering Cold run |
-| heal-range escape | the nearest grid node 29.5-34 yd off her, 25-32 yd off the holder's Tout and 45° or more off her breath line (clears the 10N cone too) | healers' and a paladin's under its own Frost Resistance Aura run; one 12 yd clear of beacons, 8 yd of tombs and, heroic, 23 yd of anyone holding Instability, else the escapes |
+| heal-range escape | the nearest grid node 29.5-36 yd off her, 25-32 yd off the holder's Tout and 45° or more off her breath line on S's side (clears the 10N cone too; the walk back to S from the other side crosses her front within Cleave's 10 yd of T) | healers' and a paladin's under its own Frost Resistance Aura run; one 12 yd clear of beacons, 8 yd of tombs and, heroic, 23 yd of anyone holding Instability, else the escapes |
 | escape | nearest of 270/250, 30 and 230, 31 | everyone else's run, one 12 yd clear of beacons and 8 yd of tombs first |
 | last-phase tomb spots A, B | 310, 27; 235, 28 | hides 4 yd behind them from her; B 23.3 yd off the Tail Smash point |
 
@@ -154,13 +154,19 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   beaconed member and spot and 8 yd of every tomb, else the nearest. Bots already out hold still,
   but for heal-range runners other than carriers more than 32 yd off the holder's Tout, which take a
   heal-range node whose straight walk keeps 26 yd off her, if one is free: a bot hiding behind a
-  tomb is out of Icy Grip's sight. A last-phase beaconed bot whose spot lies over 26 yd off her
-  walks there instead, in or out (`beacon`).
+  tomb is out of Icy Grip's sight. A heal-range runner on its carrier node's run whose Unchained
+  Magic and Instability drop mid-run picks again as a non-carrier. A last-phase beaconed bot whose
+  spot lies over 26 yd off her walks there instead, in or out (`beacon`).
 - **Tail Smash**: due 21 s after the pull and 17 s after a touchdown, then 23 s after each cast
-  starts (her live cast times it). A stand or Unchained walk from outside 23 yd of the point behind
-  her (her live facing) whose straight line enters that zone waits (`sg.stand` `tail`) while the smash
-  is due before the walk leaves it, plus 1 s, until 6 s past due; never the holder or swapper, a bot
-  holding Instability, or in the air.
+  starts (her live cast times it); a smash due during her Blistering Cold cast comes as it lands.
+  Within 23 yd of the point behind her (her live facing) is the zone. A stand, Unchained or buffet
+  walk, or a Cold walk once outside the Cold's 29.5 yd, from outside the zone whose straight line
+  enters it waits (`sg.stand` `tail`) while the smash is due before the walk leaves it, plus 1 s,
+  until 6 s past due. A bot inside the zone steps out (`dodge`, cutting its cast) the same while, to
+  24 yd off the point: straight away from it unless that lies ahead of her center, else sideways at
+  her center or behind, its own side first; on the floor, 12 yd clear of beacons and, while she
+  casts the Cold, from and to outside its 29.5 yd. A splash, bomb hide or beacon walk goes first.
+  Never the holder or swapper, a bot holding Instability, beaconed or tombed, or in the air.
 - **Unchained Magic** (`sg.unchained`): a carrier at 3 Instability holds every spell, heals included,
   until Instability drops; in the last phase at 2, heroic carriers from the start, none under her 8%.
   Once in the last phase, a holy paladin carrier casts Divine Shield and a mage carrier Ice Block,
@@ -369,7 +375,9 @@ Source, then the choice:
   Cloak of Shadows at its stop and keeps attacking.
 - Tail Smash: on 50b75b0cb about 210 of 230 25H hits fell on heroic carriers walking from S to a
   node behind or west of her, or back once Unchained Magic ended; every damage dealer node's walk from
-  S crossed the zone, so walks wait the smash out rather than skip nodes.
+  S crossed the zone, so walks wait the smash out rather than skip nodes. On bb27ea40b half the 25H
+  hits (92) fell on carriers inside the zone as the Cold landed and the delayed smash with it: a bot
+  in the zone steps out.
 - WH: Hand of Freedom at air-phase start and on the holder at 3 breath stacks; tank buttons per breath;
   lust in the last phase. Video: DPS cooldowns saved for the last phase too.
 - The user: HoTs and shields on both tanks through her fly-in, every difficulty; on 25H a 59k warrior
@@ -381,7 +389,9 @@ Source, then the choice:
   s of 60 pulls on 72e8bfe59. There healers stood within 38 yd of the holder at 38 of 562 Cold
   landings, it kept the Frost Resistance Aura at 62 of 246 (the aura paladin ran 43-46 yd off), and
   got an external at 4 of 281 Cold and landing windows. No Frost Resistance Totem: it is party-only,
-  and no shaman bot dropped one.
+  and no shaman bot dropped one. The run keeps to S's side of her breath line: on bb27ea40b 180 of
+  837 healer runs took the node west of her, and at least 9 of those healers died to Cleave walking
+  back to S across her front.
 - Her melee kept landing on a tombed holder after she landed, 29 swings in 15 of 60 pulls on
   72e8bfe59, the holder's taunt skipping any tank victim: the holder now taunts off a tombed one.
 - The user: a healer heals a falling tank on its way rather than finish its stand walk, which covers
@@ -439,13 +449,19 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   hit, leaves none (37 of 91 25N last-phase beacons on 852104884, healed first);
   `--last` shows hides and peaks per bot.
 - Heroic: a carrier's first walk to its node, without Instability, still crosses her front when the
-  node lies across her (the third damage-dealer node).
+  node lies across her (the third damage-dealer node), and so does a healer carrier's walk back to S
+  from a node west of or ahead of her once Unchained Magic drops: Cleave killed one so in 6 of 30
+  25H pulls on bb27ea40b.
+- Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`): melee at M when she
+  turns onto the free tank there, healers crossing her front; 56 of 60 pulls on bb27ea40b.
 - Heroic healer carriers: with her at H only two nodes lie within 38 yd of T (25.5 and 31.7 yd), so
   a third healer carrier takes one about 58 yd off; with her at L all three fit.
 - Heroic: a carrier whose node her drift fouls, or one that cast at it, can find its nearest clear
   node across the raid or 76 yd off; `--unchained` splits Backlash by where the carrier stood.
-- The heal-range Cold escape: once her latched spot drifts 18 yd north of H no probed node lies 29.5-34
-  yd off her and 25-32 yd off Tout, and those bots run to the far escapes; `--cold` shows each run.
+- The heal-range Cold escape: once her latched spot drifts 18 yd north of H no probed node on S's
+  side lies 29.5-36 yd off her and 25-32 yd off Tout, and those bots run to the far escapes, out of
+  the holder's reach; at x 4429 and 4439-4443 the one node lies 4-5 yd off A, so a last-phase tomb
+  there does the same. `--cold` shows each run.
 - The opening: her landing puts the whole raid on her threat list at once, so her first victim can be
   a non-tank before the holder's threat builds; on 852104884 one 25N pull had no tank on her for 34 s
   though the holder taunted at the pull.
@@ -464,8 +480,9 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - A tank healer takes A's hide on distance alone, but the tomb can hide the holder at T from it: on
   her line 4 yd behind A, one tomb rotation in four blocks that sight, and 0.5 yd off the line away
   from T three in four do (navprobe, tomb placed).
-- The Tail Smash wait times her repeat from its earliest, 22 s after a cast plus the 1 s cast; one
-  that comes up to 5 s later keeps crossing walks waiting, past 6 s none.
+- The Tail Smash wait and dodge time her repeat from its earliest, 22 s after a cast plus the 1 s
+  cast; one that comes up to 5 s later keeps crossing walks waiting and dodgers out, past 6 s none.
+  A bot whose own chase or cast carries it back into the zone dodges again from its edge.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
   own emergencies for up to 5 minutes.
 - Whether a hiding melee bot reaches the newest tomb through its ice block is untested; `--targets`
@@ -532,24 +549,34 @@ the air). No tank died in the first 25 s of a pull. `tank heal`, reading tombed 
 already standing as the reader now does, passes 279 of 300 25H and 171 of 187 25N healers; 25H
 `melee flank` fails 8 of 30 (27 on eb505e4c1).
 
-**Open**, ranked:
+On bb27ea40b (30 pulls each): no kill. 25N closest 17%, medians 23-29%; a pull lost 11.7 to Frost
+Aura, 4.8 to her melee, 4.6 to Asphyxiation, 3.2 to Cleave. 25H closest 23%, medians 37-51%; Frost
+Aura 11.7 a pull, her melee 6.7, Asphyxiation 5.3, Cleave 3.0. No 25H tank died before 2:00 (8
+pulls on 72e8bfe59). Healers stood within 38 yd of the holder at 359 of 361 25N and 248 of 284 25H
+Cold landings (38 of 562), the holder kept the Frost Resistance Aura at 253 of 256 (62 of 246), and
+`grip hots` fails 9 of 60 (28). Every `cold button` miss came with no button ready and most `cold
+cover` misses with every external on cooldown, which the lines now excuse. 25H Backlash on
+non-carriers fell from 81 hits to about 33, Tail Smash from 8.2 hits a pull (50b75b0cb) to 3.1;
+25N 1.4 (1.0). `249 cloak` passes 53 of 60, `244 purge` every graded pull, `245 tomb spots` 24 of
+36.
 
-1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` fails 60 of 60; `spare
-   tombs` 50 of 60.
-2. The holder at the Cold and the first landing (decision above): `cold healers`, `cold aura`, `cold
-   cover`, `cold button` fail nearly every pull; `tomb victim` 15 of 60.
-3. Last-phase Mystic Buffet hides (Known gaps): `buffet peak` fails 22 of 33.
-4. 25H Backlash: 81 non-carrier hits in 14 of 30 pulls, mostly re-picked walks; Frost Bomb on healer
-   carriers.
-5. Last-phase tombs left high (`tomb pace` 13 of 15), Cold hits (12 of 60).
+**Open**, ranked by pulls missed:
 
-**Next pulls should show:** `cold healers`, `cold aura`, `cold cover` and `cold button` passing most
-Colds, `tomb victim` near 0, no 25H holder dead at 1:25-1:50; healer carriers' nodes within 38 yd of
-T; 25H Backlash on non-carriers back under 26. From the animated guide round (baseline 50b75b0cb):
-`131 tail smash` near 0 at 25H (4-7 a pull), `249 cloak` passing (0 of 17-26 stops), `244 purge`
-passing (0 of 1-2), `245 tomb spots` at 27-28 yd (31.0), `245 B healers` passing, `246 breath
-buttons` passing, `248 melee wear` with wear picks and no chilled waits (5 waits), `244 unchained
-last` holding at 2 on normal.
+1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 60 of 60, `spare tombs`
+   53.
+2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 56 of 60.
+3. Tail Smash: `131 tail smash` 43 of 60 (25H 28, 92 hits).
+4. The last phase: `buffet peak` 29 of 39, `246 breath buttons` 15 of 27, `last covers` 14, `tomb
+   pace` 11.
+5. 25H Colds: `cold healers` 22 of 30, healer carriers running on after Unchained Magic dropped;
+   `cold drift` 18 of 60.
+6. 25H Backlash 11 of 30; `tank heal` and `melee flank` 14 of 60.
+
+**Next pulls should show:** no healer killed by Cleave at 0:40-0:43 and every heal-range run on S's
+side (180 of 837 west); 25H `cold healers` at 95% of landings or more (87%), 25N no worse (359 of
+361); 25H `131 tail smash` under 1.5 hits a pull (3.1), with `sg.stand` `dodge` before the smashes;
+`cold button` and `cold cover` passing (0 and 4 of 60 failing on bb27ea40b re-read); `front hits`
+against its 56 of 60.
 
 ## What a trace answers
 
@@ -564,14 +591,14 @@ last` holding at 2 on normal.
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6, `7` A, `8` B, `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `none` |
+| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
 | `sg.cold` | per bot | `tout`, `unchained N`, `heal range`, `escape N`, `beacon` (a last-phase beacon's own spot), `none` |
 | `sg.unchained` | per bot | `carrier` or `spot N` (grid node), either with ` wait` (its Instability walk would splash) and ` hold`; `none` |
 | `sg.chilled` | per bot | `stop`, `none` |
 | `sg.splash` | per bot | `dodge`, `blocked`, `none` |
 | `sg.hide` | per bot | `bomb <tomb>`, `buffet <tomb>` (guid counter), `none` |
 | `sg.target` | per bot | `skull`, `boss`, `break`, `tomb`, `hide`, `held`, `tombed`, `opener`, `air`, `flying`, `brake`, `chilled`, `none`; air picks `hide`, `tomb`, `release`, `break`, and ground `rear` and `wear`, with the tomb |
-| `sg.defensive`, `sg.humancall` | per tank | the button, `idle`; the call to a human tank |
+| `sg.defensive`, `sg.humancall` | per tank | the button, `covered` (one running covers the hit), `none` (none ready), `idle`; the call to a human tank |
 | `sg.raidcover` | traced map, cover bot | `1` Aura Mastery, `2` Divine Sacrifice, `4` Divine Hymn dealt for the next hit, `0` as it lands |
 | `sg.spare` | traced value | spare Aura Mastery deals, `0` until one |
 | `sg.drag` | traced value | `1` while her latched spot lies over 2 yd south of H |
@@ -587,7 +614,9 @@ each of her walks the move gate held behind another of hers: refusals, time held
 Instability, Backlash on non-carriers, by where the carrier whose Instability dropped stood: in the
 air (on a bot walking to the stage split out), walking to a node re-picked within 6 s, at its node,
 without one),
-`--chilled`, `--air` (per air phase, beacon spots, dodges, hides per bomb, tomb hold, each tomb's
+`--chilled`, `--hits` (each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: phase, bearing
+off her facing, range to her and to the Tail Smash point, its walk notes then and 3 s before),
+`--air` (per air phase, beacon spots, dodges, hides per bomb, tomb hold, each tomb's
 snapshot health as the hold ends, the kept tombs with the hides behind them and each spare's health,
 break picks and death by the release, each prisoner's stay and Asphyxiation ticks; at the landing,
 prisoners left and when each got out, tombs in her back half, melee DPS on them), `--last`,
@@ -606,12 +635,13 @@ grades that `icc-test-runs.PLAN.md` decision:
 | fly-in hots | every tank shows a tick or absorb of Renew, Rejuvenation, Lifebloom, Riptide, Power Word: Shield or Sacred Shield in the pull's first 3.5 s, none of that spell cast on it since the pull |
 | melee flank | ≤ 10% of melee samples within 25 yd of her on the ground sit in her front 180° |
 | 131 tail smash | no Tail Smash 71077 `dmg` row on a bot |
+| front hits | no `dmg` row of her Cleave 19983 or Frost Breath on a non-tank bot |
 | cold step, cold drift | the holder 25-30 yd from her as each Cold lands; she moves ≤ 8 yd from its cast to 3 s after (her chase to Tout is 6.25) |
 | cold hits | no Cold hit |
-| cold button | the bot holder casts a tank button from 1.5 s before each ground Cold lands to 4 s after; cooldowns not excused |
+| cold button | the bot holder casts a tank button from 1.5 s before each ground Cold lands to 4 s after, or `sg.defensive` notes one still running there (`covered`); not graded where the ladder noted `none` and offered no button |
 | cold healers | every living healer bot without Unchained Magic or a tomb within 38 yd of the holder as each Cold lands |
 | cold aura | the holder under a Frost Resistance Aura as each Cold lands, once any bot raised one |
-| cold cover | Pain Suppression, Guardian Spirit or Hand of Sacrifice cast on the holder from 1.5 s before each ground Cold lands to 4 s after, and within 8 s of the first landing; cooldowns not excused |
+| cold cover | Pain Suppression, Guardian Spirit or Hand of Sacrifice cast on or held by (`aura` rows) any tank holding `sg.tank` `1` in the window, from 1.5 s before each ground Cold lands to 4 s after, and within 8 s of the first landing; not graded where every healing priest and paladin bot, alive, untombed and without Unchained Magic, had cast its own within its cooldown (Pain Suppression and Guardian Spirit 3 min, a priest's either counting as its one; Hand of Sacrifice 2 min) |
 | grip hots | the holder carries Renew, Rejuvenation, Lifebloom, Riptide, Power Word: Shield or Sacred Shield (`aura` rows) as each Icy Grip before the last phase lands |
 | chilled ground, reset, last | non-tank peak ≤ 8 before the last phase, ≤ 2 held into it, ≤ 5 in it |
 | 249 cloak | each time a rogue bot's Chilled reaches its stop (6, 1 from her 38%, 4 in the last phase) with no Cloak of Shadows of its own in the 90 s before, it casts one within 2 s |

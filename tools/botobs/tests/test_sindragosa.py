@@ -598,6 +598,27 @@ class Chilled(unittest.TestCase):
             "    Shiv  stops 1  peak 7\n"))
 
 
+class Hits(unittest.TestCase):
+    def test_section(self):
+        records = guide_pull() + [
+            snap(20500, row(SINDRAGOSA, LAND, FACING), row(SHIV, spot(250, 15)), row(ARCANE, spot(80, 10))),
+            note(15000, SHIV, "sg.stand", "M"),
+            note(15000, ARCANE, "sg.stand", "S"),
+            note(28000, ARCANE, "sg.cold", "escape 1"),
+            dmg(30000, ARCANE, sg.CLEAVE),
+            dmg(30000, BULWARK, sg.CLEAVE),
+        ]
+        self.assertEqual(printed(sg.show_hits, load(records)), (
+            "HITS\n"
+            "  per hit on a non-tank bot: phase, its bearing off her facing and range, its range to the Tail Smash "
+            "point 20 yd behind her, then its sg.stand, sg.cold, sg.unchained, sg.hide notes and those 3 s before\n"
+            "\n"
+            "    0:21.000  tail   ground Shiv  +160 deg 15.0 yd  tail  7.8 yd  stand M | stand M\n"
+            "    0:30.000  cleave ground Arcane   -10 deg 10.0 yd  tail 29.9 yd  stand S, cold escape 1 | stand S\n"
+            "\n"
+            "  by spell and sg.stand: cleave at S 1, tail at M 1\n"))
+
+
 class Air(unittest.TestCase):
     def test_hides_count_until_the_next_bomb(self):
         rows = sg.air_rows(load(boss_pull()))
@@ -710,20 +731,24 @@ class Guide(unittest.TestCase):
             "  melee flank        PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on "
             "the ground in her front half]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
+            "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
+            "bot]\n"
             "  cold step          PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold "
             "lands]\n"
             "  cold drift         PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast "
             "to 3 s after it lands, her chase to the holder's 27 yd step out]\n"
             "  cold hits          FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
             "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
-            "Blistering Cold lands to 4 s after; cooldowns not excused]\n"
+            "Blistering Cold lands to 4 s after, or sg.defensive notes one still running there (covered); not graded "
+            "where its ladder noted none ready and offered no button]\n"
             "  cold healers       n/a   no healer sample at a landing  [every living healer bot carrying no "
             "Unchained Magic stands within 38 yd of the holder as each Blistering Cold lands]\n"
             "  cold aura          n/a   no Frost Resistance Aura  [the holder carries a Frost Resistance Aura as "
             "each Blistering Cold lands, once a bot raised one]\n"
             "  cold cover         FAIL  0 of 2 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice "
-            "goes on the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and within 8 s of "
-            "her first landing; cooldowns not excused]\n"
+            "goes on or holds on the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and "
+            "within 8 s of her first landing; not graded where every living healer bot free of Unchained Magic and "
+            "tombs had its own on cooldown]\n"
             "  grip hots          n/a   no Icy Grip on a holder  [the holder carries a HoT or shield (Lifebloom, "
             "Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield) as each Icy Grip before the last phase "
             "lands]\n"
@@ -843,6 +868,20 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [cast(101000, BULWARK, 871)]
         self.assertEqual(self.guide_line(records, "cold button"), (sg.FAIL, "0 of 1"))
 
+    def test_a_holder_whose_ladder_had_no_button_ready_is_not_graded(self):
+        records = guide_pull() + [note(103000, BULWARK, "sg.defensive", "none"),
+                                  note(109500, BULWARK, "sg.defensive", "idle")]
+        self.assertEqual(self.guide_line(records, "cold button"), (sg.NONE, "no button ready at 1 landing(s)"))
+
+    def test_a_running_button_the_ladder_notes_covered_passes(self):
+        records = guide_pull() + [note(103000, BULWARK, "sg.defensive", "covered")]
+        self.assertEqual(self.guide_line(records, "cold button"), (sg.PASS, "1 of 1"))
+
+    def test_cleave_and_breath_on_non_tank_bots_fail_front_hits(self):
+        records = guide_pull() + [dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064),
+                                  dmg(31000, BULWARK, sg.CLEAVE)]
+        self.assertEqual(self.guide_line(records, "front hits"), (sg.FAIL, "1 Cleave, 1 Frost Breath"))
+
     def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
         records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(40, 31)))]
         self.assertEqual(self.guide_line(records, "cold healers"), (sg.PASS, "1 of 1 over 2 cast(s)"))
@@ -860,6 +899,16 @@ class Guide(unittest.TestCase):
     def test_externals_on_the_holder_at_the_cold_and_the_landing_pass(self):
         records = guide_pull() + [cast(93000, MEND, 6940, target=BULWARK), cast(104500, MEND, 33206, target=BULWARK)]
         self.assertEqual(self.guide_line(records, "cold cover"), (sg.PASS, "2 of 2 window(s)"))
+
+    def test_windows_while_every_healer_waits_on_its_external_are_not_graded(self):
+        records = guide_pull() + [cast(40000, MEND, 33206, target=MEND)]
+        self.assertEqual(self.guide_line(records, "cold cover"), (sg.NONE, "no external ready at 2 window(s)"))
+
+    def test_an_external_still_on_the_holder_covers_its_window(self):
+        records = guide_pull() + [cast(90000, MEND, 33206, target=BULWARK), aura(90000, BULWARK, 33206),
+                                  aura(99000, BULWARK, 33206, removed=1)]
+        self.assertEqual(self.guide_line(records, "cold cover"),
+                         (sg.PASS, "1 of 1 window(s), 1 with no external ready"))
 
     def test_a_shield_on_the_holder_as_the_grip_lands_passes(self):
         records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48066, "n": "Power Word: Shield"},

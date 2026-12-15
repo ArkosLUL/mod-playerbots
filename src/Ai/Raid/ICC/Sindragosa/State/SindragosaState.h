@@ -100,6 +100,7 @@ struct SgBotState
     bool unchainedHeld = false;
     bool unchainedWait = false;
     bool tailWait = false;
+    bool tailDodge = false;
 
     bool chilled = false;
     uint32 purge = 0;
