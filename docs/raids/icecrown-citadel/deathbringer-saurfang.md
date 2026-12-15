@@ -182,8 +182,8 @@ an engage only stops combat (:368-372): no spot in the room pulls him early. His
 Slots, navprobe-clean (`--nav 0x09`; settled z 539.28-539.29 west, 541.11 east and on the tank
 spots, stack 540.64), paths from the stack normal. `los` from every slot, the stack and each tank spot
 to him and to the three tank spots is clear with him anywhere in 2.5 yd of his spot (each stand to his
-spot, 8 points on a 2.5 yd ring round it, and the tank spots). Gameobject collision isn't in navprobe's
-sight: his door, shut all fight, blocks sight (`CheckGameObjectLoS`), so no slot lies east of it.
+spot, 8 points on a 2.5 yd ring round it, and the tank spots). These rays leave his door out: shut
+all fight, it blocks sight (`CheckGameObjectLoS`), so no slot lies east of it.
 
 | Slot | x, y | From his spot |
 |---|---|---|

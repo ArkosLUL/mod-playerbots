@@ -221,8 +221,9 @@ portal this way.
   single point (plus a `** Z would be rewritten by N yards **` line past a 1 yd drop), and the
   **`settledZ`** column in the ring sweep and the JSON.
 
-  **Floor is not sight, and navprobe answers both.** `los X1 Y1 Z1 X2 Y2 Z2` casts the static half
-  of `Map::isInLineOfSight`; `ring ... --los-from X Y Z` adds a sight column to a slot sweep — the
+  **Floor is not sight, and navprobe answers both.** `los X1 Y1 Z1 X2 Y2 Z2` casts
+  `Map::isInLineOfSight` over the static tree and any placed gameobjects (below);
+  `ring ... --los-from X Y Z` adds a sight column to a slot sweep — the
   real question is "which of these slots can see the boss". With no coordinates `los` reads 6-tuples
   from stdin, one verdict a line: loading the vmap tree dominates, so batch the rays in one
   invocation. Its closing `N/M clear` tally goes to stderr: `2>` it apart, since under `2>&1` it
@@ -230,10 +231,15 @@ portal this way.
   inside one throwaway container whose `sh` entrypoint loops a command file, so a whole-room grid
   (625 points, 4000 rays) takes about two minutes. The eye is `--collision` above both endpoints,
   matching `IsWithinLOSInMap`.
-  **GameObject collision needs a live server**, and a map with no vmap tree reads every ray as clear
-  (`coverage` warns). The worldserver build never re-tags `acore/ac-wotlk-build:master`, so its
-  navprobe can trail the source: if its usage lacks `los`, rebuild the `ac-navprobe` service, capped
-  like a worldserver build.
+  **Gameobject collision counts only where placed:** `--gameobject DISPLAYID,X,Y,Z,O[,SCALE]`,
+  repeatable, adds one object's model to floor (`point`, `ring`) and sight (`los`, `--los-from`) as
+  `Map` does; `path` stays navmesh-only. The display id comes from `gameobject_template` (a
+  destructible's damaged, destroyed or rebuilding one from `DestructibleModelData.dbc`), the rest
+  from its `gameobject` row; leave out objects with no collision in game (destroyed, a door not
+  `GO_STATE_READY`, LoS disabled). An unplaced object never blocks a ray, and a map with no vmap
+  tree reads every ray clear (`coverage` warns). The worldserver build never re-tags
+  `acore/ac-wotlk-build:master`, so its navprobe can trail the source: if its usage lacks
+  `--gameobject`, rebuild the `ac-navprobe` service, capped like a worldserver build.
 
   **Judge a stand by its neighbourhood and every point it serves.** Sight at a grazing angle flips
   within a yard of an edge, and a bot parks within 0.75 yd, so probe a 3x3 grid at 1 yd and the
@@ -247,10 +253,10 @@ portal this way.
   atan2(next - previous) + pi (`MotionTransport::Update` adds pi), and the creature rows whose map is
   the transport's `mapID` give the cannon or door sides (Gunship Battle).
 
-  **A gameobject floor is invisible to navprobe.** The static mesh and vmaps have nothing under it,
-  so every point reads off mesh with no height: there the offline check is impossible, not failed.
-  Live, a bot's `MoveTo` onto it takes the straight-line `0x11` shortcut, clipped only by the static
-  LOS ray, and its Z comes from the object's dynamic collision. ToC's arena (GO 195527) is the case.
+  **A gameobject floor has no navmesh.** navprobe reads its height only with the object placed
+  (above); unplaced, every point reads off mesh with no height. Live, a bot's `MoveTo` onto it
+  takes the straight-line `0x11` shortcut, clipped only by the static LOS ray, and its Z comes from
+  the object's dynamic collision. ToC's arena (GO 195527) is the case.
   That holds for `exact_waypoint = true` only: with `false`, `SearchForBestPath` returns
   `INVALID_HEIGHT` whenever `GetMapHeight` misses the object's collision, and the walk does nothing
   (the Lich King's Frozen Throne and Frostmourne floors). Pass `true` with the floor's own Z and judge

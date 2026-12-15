@@ -118,9 +118,8 @@ entry-keyed exemption in the shared gate (`BurstCooldowns.cpp`, outside this ste
 The world points (launch, landing, mage area) are kept from the old code and match the core's y bounds;
 the edge slots and the portal exit are transport-local from the core's spawns. Orgrim's Hammer's deck
 rises along x, as its axethrower slots do, and its edge slots' height follows it. Every deck is a
-gameobject floor: navprobe reads each point off mesh with terrain 620 yd below, so none can be checked
-offline, and gameobject collision needs a live server, so sight from a stand to a target is unchecked
-too.
+gameobject floor on a transport: navprobe without the deck placed reads each point off mesh with
+terrain 620 yd below, so neither the decks nor sight from a stand to a target are checked.
 
 **Where the ships stop**, from the core's data: the battle stops are the path nodes of the `TaxiPathNode`
 DBC (paths 1814 and 1816 for the Alliance raid, 1818 and 1819 for the Horde), and a stop frame's heading

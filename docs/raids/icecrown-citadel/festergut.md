@@ -184,7 +184,7 @@ Stands are in `FestergutCommon.h` round his spawn (4267.92, 3137.26): slots 1-7 
 each and its 3x3 neighbourhood at 1 yd to him and both tank spots is clear (657 rays); the walks between
 them are straight normal paths. Rings at 2-44 yd (25 radii, 72 headings) all settle at 360.385 and see his
 spawn out to 42 yd (one heading blind at 44), so the derived spots, the drag's 10-14.8 yd ring and shifted
-stacks kept within 40 yd, need no probe of their own. Gameobject collision isn't in navprobe's sight.
+stacks kept within 40 yd, need no probe of their own. These rays leave gameobjects out.
 
 ## Decisions
 
