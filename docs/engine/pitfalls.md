@@ -233,13 +233,14 @@ portal this way.
   matching `IsWithinLOSInMap`.
   **Gameobject collision counts only where placed:** `--gameobject DISPLAYID,X,Y,Z,O[,SCALE]`,
   repeatable, adds one object's model to floor (`point`, `ring`) and sight (`los`, `--los-from`) as
-  `Map` does; `path` stays navmesh-only. The display id comes from `gameobject_template` (a
-  destructible's damaged, destroyed or rebuilding one from `DestructibleModelData.dbc`), the rest
-  from its `gameobject` row; leave out objects with no collision in game (destroyed, a door not
-  `GO_STATE_READY`, LoS disabled). An unplaced object never blocks a ray, and a map with no vmap
-  tree reads every ray clear (`coverage` warns). The worldserver build never re-tags
-  `acore/ac-wotlk-build:master`, so its navprobe can trail the source: if its usage lacks
-  `--gameobject`, rebuild the `ac-navprobe` service, capped like a worldserver build.
+  `Map` does; `path` takes only its waypoint Z from it. The display id and scale (`size`) come
+  from `gameobject_template` (a destructible's damaged, destroyed or rebuilding display from
+  `DestructibleModelData.dbc`), the rest from its `gameobject` row; leave out objects with no
+  collision in game (destroyed, a door not `GO_STATE_READY`, LoS disabled). An unplaced object
+  never blocks a ray, and a map with no vmap tree reads every ray clear (`coverage` warns). The
+  worldserver build never re-tags `acore/ac-wotlk-build:master`, so its navprobe can trail the
+  source: if its usage lacks `--gameobject`, rebuild the `ac-navprobe` service, capped like a
+  worldserver build.
 
   **Judge a stand by its neighbourhood and every point it serves.** Sight at a grazing angle flips
   within a yard of an edge, and a bot parks within 0.75 yd, so probe a 3x3 grid at 1 yd and the
