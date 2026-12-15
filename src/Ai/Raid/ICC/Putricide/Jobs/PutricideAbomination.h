@@ -32,6 +32,7 @@ struct PpAbomPlan
 {
     PpAbomDuty duty = PpAbomDuty::None;
     Unit* target = nullptr;
+    Unit* slash = nullptr;
     GameObject* table = nullptr;
     Position spot;
     bool walk = false;
@@ -40,7 +41,7 @@ struct PpAbomPlan
 
 void UpdateRising(PpState& st, Player* bot, uint32 now);
 void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& members);
-void UpdateEating(PpState& st, Creature* boss);
+void UpdateEating(PpState& st, uint32 now);
 
 bool IsPpDriver(PlayerbotAI* botAI);
 bool IsPpDriving(PlayerbotAI* botAI);

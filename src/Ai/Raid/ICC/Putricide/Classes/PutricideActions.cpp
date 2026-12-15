@@ -217,6 +217,19 @@ bool IccPutricideHandAction::Execute(Event /*event*/)
     return botAI->CastSpell(spellId, sharer);
 }
 
+bool IccPutricidePainSuppressionAction::Execute(Event /*event*/)
+{
+    Player* sharer = GetPpPainTarget(botAI);
+    uint32 const spellId = sharer ? AI_VALUE2(uint32, "spell id", "pain suppression") : 0;
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spellId, sharer);
+}
+
 bool IccPutricideCastTankDefensiveAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetPpTankDefensive(botAI, "pp.defensive");
@@ -357,8 +370,9 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
         return true;
     }
 
-    if (plan.duty == PpAbomDuty::Slash && plan.target && abo->GetVictim() != plan.target && abo->IsAIEnabled)
-        abo->AI()->AttackStart(plan.target);
+    Unit* swing = plan.duty == PpAbomDuty::Slash ? plan.target : plan.slash;
+    if (swing && abo->GetVictim() != swing && abo->IsAIEnabled)
+        abo->AI()->AttackStart(swing);
 
     if (plan.walk)
     {
@@ -378,22 +392,21 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
     else
         driving = false;
 
-    if (!plan.cast)
-        return true;
-
-    if (plan.duty == PpAbomDuty::Eat)
+    if (plan.duty == PpAbomDuty::Eat && plan.cast)
     {
         uint32 const eatId = aiContext->GetValue<uint32>("vehicle spell id", "Eat Ooze")->Get();
         uint32 const before = abo->GetPower(POWER_ENERGY);
         if (botAI->CanCastVehicleSpell(eatId, abo) && botAI->CastVehicleSpell(eatId, abo) &&
             abo->GetPower(POWER_ENERGY) > before)
             abo->GetSpellHistory()->AddCooldown(eatId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
-
-        return true;
     }
 
+    Unit* slash = plan.duty == PpAbomDuty::Slash && plan.cast ? plan.target : plan.slash;
+    if (!slash)
+        return true;
+
     uint32 const slashId = aiContext->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
-    if (botAI->CanCastVehicleSpell(slashId, plan.target) && botAI->CastVehicleSpell(slashId, plan.target))
+    if (botAI->CanCastVehicleSpell(slashId, slash) && botAI->CastVehicleSpell(slashId, slash))
         abo->GetSpellHistory()->AddCooldown(slashId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
 
     return true;

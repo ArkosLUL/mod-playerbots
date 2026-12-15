@@ -153,7 +153,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
     if (cloud)
     {
         Add const* add = AddOf(st.clouds, cloud->GetGUID());
-        bool const leave = !ranged && add && CloudRepicking(*add) && add->victim != bot->GetGUID();
+        bool const leave = !ranged && add && !CloudHittable(st, *add) && add->victim != bot->GetGUID();
         if (!leave)
         {
             NoteDerived(bot, "pp.target", "cloud");

@@ -80,6 +80,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccPutricidePainSuppressionAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide pain suppression";
+
+    IccPutricidePainSuppressionAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccPutricideCastTankDefensiveAction : public Action
 {
 public:

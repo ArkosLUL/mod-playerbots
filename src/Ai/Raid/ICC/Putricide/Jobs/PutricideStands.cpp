@@ -29,15 +29,19 @@ namespace IccPutricide
 {
 namespace
 {
-constexpr float GROUP_ANCHOR = 10.0f;
-constexpr float GROUP_NEAR = 6.5f;
-constexpr float GROUP_FAR = 16.0f;
+constexpr float GROUP_ANCHOR = 6.0f;
+constexpr float GROUP_NEAR = 3.0f;
+constexpr float GROUP_FAR = 12.0f;
 constexpr float GROUP_SPACING = 4.5f;
+constexpr float PACK_ANCHOR = 14.0f;
+constexpr float PACK_NEAR = 10.0f;
+constexpr float PACK_FAR = 17.0f;
+constexpr float PACK_SPACING = 2.5f;
 constexpr uint8 GROUP_SLOTS = 19;
 constexpr uint8 GROUP_BEARINGS = 16;
 constexpr uint8 GROUP_SLACK = 2;
 constexpr float GROUP_PUDDLE_AHEAD = 2.0f;
-constexpr float BACK_RADIUS = 22.0f;
+constexpr float BACK_RADIUS = 18.0f;
 constexpr uint8 BACK_SLOTS = 7;
 constexpr float BACK_STEP_DEG = 16.0f;
 constexpr uint8 SLOT_COUNT = GROUP_SLOTS + BACK_SLOTS;
@@ -46,17 +50,15 @@ constexpr uint8 STAND_STAY = STAND_TANK + 1;
 
 constexpr uint8 SPOT_CENTRE = 1;
 constexpr uint8 RING_FIRST = 10;
-constexpr uint8 RING_SPOTS = 8;
-constexpr uint8 ROUTE_START = 13;
-constexpr uint8 WAIT_RING_BEFORE = 15;
 constexpr float WALL_STEP_DEG = 360.0f / PP_WALL_SPOTS;
 constexpr uint32 OPENING_MAX_MS = 16000;
-constexpr uint32 RESERVE_GRACE_MS = 1000;
 constexpr float SPOT_BOSS_CLEAR = 9.0f;
 constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
+constexpr float SPOT_EATEN_CLEAR = 5.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
 constexpr float SPOT_PICK_MARGIN = 1.0f;
 constexpr float SPOT_SWITCH_MARGIN = 2.0f;
+constexpr float FLANK_GAP = 10.0f;
 constexpr float DRAG_SHORT = 1.5f;
 constexpr float RING_RELEASE = 15.0f;
 constexpr float RING_REHOLD = 10.0f;
@@ -70,34 +72,37 @@ struct Offset
     float across = 0.0f;
 };
 
-std::array<Offset, GROUP_SLOTS> const& GroupOffsets()
+std::array<Offset, GROUP_SLOTS> Lattice(float anchor, float nearest, float farthest, float spacing)
 {
-    static std::array<Offset, GROUP_SLOTS> const offsets = []
-    {
-        float const rowStep = GROUP_SPACING * std::sqrt(3.0f) / 2.0f;
-        std::vector<Offset> lattice;
-        for (int32 row = -5; row <= 5; ++row)
-            for (int32 col = -5; col <= 5; ++col)
-            {
-                Offset const at{GROUP_ANCHOR + row * rowStep, (col + (row % 2 ? 0.5f : 0.0f)) * GROUP_SPACING};
-                float const fromSpot = std::hypot(at.along, at.across);
-                if (fromSpot >= GROUP_NEAR && fromSpot <= GROUP_FAR)
-                    lattice.push_back(at);
-            }
-
-        auto const key = [](Offset const& at)
+    float const rowStep = spacing * std::sqrt(3.0f) / 2.0f;
+    std::vector<Offset> lattice;
+    for (int32 row = -8; row <= 8; ++row)
+        for (int32 col = -8; col <= 8; ++col)
         {
-            return std::make_tuple(std::lround(std::hypot(at.along - GROUP_ANCHOR, at.across) * 100.0f),
-                                   std::lround(at.across * 100.0f), std::lround(at.along * 100.0f));
-        };
-        std::sort(lattice.begin(), lattice.end(),
-                  [&key](Offset const& left, Offset const& right) { return key(left) < key(right); });
+            Offset const at{anchor + row * rowStep, (col + (row % 2 ? 0.5f : 0.0f)) * spacing};
+            float const fromSpot = std::hypot(at.along, at.across);
+            if (fromSpot >= nearest && fromSpot <= farthest)
+                lattice.push_back(at);
+        }
 
-        std::array<Offset, GROUP_SLOTS> nearest{};
-        std::copy_n(lattice.begin(), std::min<size_t>(lattice.size(), GROUP_SLOTS), nearest.begin());
-        return nearest;
-    }();
-    return offsets;
+    auto const key = [anchor](Offset const& at)
+    {
+        return std::make_tuple(std::lround(std::hypot(at.along - anchor, at.across) * 100.0f),
+                               std::lround(at.across * 100.0f), std::lround(at.along * 100.0f));
+    };
+    std::sort(lattice.begin(), lattice.end(),
+              [&key](Offset const& left, Offset const& right) { return key(left) < key(right); });
+
+    std::array<Offset, GROUP_SLOTS> slots{};
+    std::copy_n(lattice.begin(), std::min<size_t>(lattice.size(), GROUP_SLOTS), slots.begin());
+    return slots;
+}
+
+std::array<Offset, GROUP_SLOTS> const& GroupOffsets(bool packed)
+{
+    static std::array<Offset, GROUP_SLOTS> const loose = Lattice(GROUP_ANCHOR, GROUP_NEAR, GROUP_FAR, GROUP_SPACING);
+    static std::array<Offset, GROUP_SLOTS> const pack = Lattice(PACK_ANCHOR, PACK_NEAR, PACK_FAR, PACK_SPACING);
+    return packed ? pack : loose;
 }
 
 float GroupBearing(uint8 group) { return (std::max<uint8>(group, 1) - 1) * 2.0f * PI_F / GROUP_BEARINGS; }
@@ -113,6 +118,9 @@ bool IsWallSpot(uint8 id) { return id >= PP_WALL_FIRST && id <= PP_SPOT_COUNT; }
 
 Position SpotPos(uint8 id)
 {
+    if (id == PP_SPOT_TABLE)
+        return ICC_PP_TABLE;
+
     if (id <= SPOT_CENTRE)
         return ICC_PP_CENTER;
 
@@ -127,12 +135,13 @@ Position SpotPos(uint8 id)
 
 bool IsGroupSlot(uint8 id) { return id >= 1 && id <= GROUP_SLOTS; }
 
-Position SlotPos(Position const& spot, uint8 group, uint8 id)
+Position SlotPos(PpState const& st, uint8 group, uint8 id)
 {
+    Position const& spot = st.spotPos;
     float const bearing = GroupBearing(group);
     if (IsGroupSlot(id))
     {
-        Offset const& at = GroupOffsets()[id - 1];
+        Offset const& at = GroupOffsets(PlagueBounces(st))[id - 1];
         float const c = std::cos(bearing);
         float const s = std::sin(bearing);
         return Position(spot.GetPositionX() + at.along * c - at.across * s,
@@ -144,11 +153,14 @@ Position SlotPos(Position const& spot, uint8 group, uint8 id)
     return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
 
-bool SpotFouled(PpState const& st, Position const& at, float extra)
+bool SpotFouled(PpState const& st, Position const& at, float extra, uint32 now)
 {
     for (Puddle const& puddle : st.puddles)
-        if (puddle.at.GetExactDist2d(at) < puddle.radius + SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN + extra)
+    {
+        float const clear = IsEatenPuddle(st, puddle, now) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
+        if (puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra)
             return true;
+    }
 
     for (Bomb const& bomb : st.bombs)
         if (bomb.at.GetExactDist2d(at) < SPOT_BOMB_CLEAR + extra)
@@ -192,6 +204,43 @@ Position TankStandFor(Position const& spot, Position const& from, Creature* boss
                     ICC_PP_CENTER.GetPositionZ());
 }
 
+bool FlankOf(PpState const& st, Position const& spot, uint32 now, float& dx, float& dy)
+{
+    Puddle const* flank = nullptr;
+    float gap = 0.0f;
+    for (Puddle const& puddle : st.puddles)
+    {
+        float const edge = puddle.at.GetExactDist2d(spot) - puddle.radius;
+        if (edge <= FLANK_GAP && IsEatenPuddle(st, puddle, now) && (!flank || edge < gap))
+        {
+            flank = &puddle;
+            gap = edge;
+        }
+    }
+
+    if (!flank)
+        return false;
+
+    float const ux = spot.GetPositionX() - flank->at.GetPositionX();
+    float const uy = spot.GetPositionY() - flank->at.GetPositionY();
+    float const length = std::hypot(ux, uy);
+    if (length < 0.1f)
+        return false;
+
+    dx = -uy / length;
+    dy = ux / length;
+    return true;
+}
+
+Position FlankStand(Position const& spot, float dx, float dy, Creature* boss, Position const& prefer)
+{
+    float const reach = MeleeRange(boss) - DRAG_SHORT;
+    Position const one(spot.GetPositionX() + dx * reach, spot.GetPositionY() + dy * reach, ICC_PP_CENTER.GetPositionZ());
+    Position const other(spot.GetPositionX() - dx * reach, spot.GetPositionY() - dy * reach,
+                         ICC_PP_CENTER.GetPositionZ());
+    return one.GetExactDist2d(prefer) <= other.GetExactDist2d(prefer) ? one : other;
+}
+
 Position StaySpot(Player* bot, Creature* boss)
 {
     Position const here = bot->GetPosition();
@@ -213,7 +262,7 @@ Position StaySpot(Player* bot, Creature* boss)
 
 bool SlotUsable(PpState const& st, uint8 group, uint8 id, uint32 now, bool ahead = false)
 {
-    Position const spot = SlotPos(st.spotPos, group, id);
+    Position const spot = SlotPos(st, group, id);
     if (spot.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS)
         return false;
 
@@ -253,20 +302,17 @@ float GroupFacing(PpState const& st)
 {
     float const dx = st.spotPos.GetPositionX() - ICC_PP_CENTER.GetPositionX();
     float const dy = st.spotPos.GetPositionY() - ICC_PP_CENTER.GetPositionY();
-    if (st.spot.Get() == SPOT_CENTRE || std::hypot(dx, dy) < 1.0f)
+    if (std::hypot(dx, dy) < 1.0f)
         return std::atan2(st.spotPos.GetPositionY() - st.tankStand.GetPositionY(),
                           st.spotPos.GetPositionX() - st.tankStand.GetPositionX());
 
-    if (st.spot.Get() == PP_SPOT_OPENING && !st.openingEndMs)
-        return std::atan2(dy, dx) + PI_F / 2.0f;
-
-    return st.phase == 3 && !IsWallSpot(st.spot.Get()) ? std::atan2(dy, dx) : std::atan2(-dy, -dx);
+    return std::atan2(-dy, -dx);
 }
 
 void UpdateGroup(PpState& st, uint8 need, uint32 now)
 {
     uint8 const current = st.group.Get();
-    bool const held = current && st.groupSpot == st.spot.Get();
+    bool const held = current && st.groupSpot == st.spot.Get() && st.groupPacked == PlagueBounces(st);
     uint8 const tight = need + GROUP_SLACK;
     uint8 const currentCost = held ? GroupCost(st, current, need, now) : 0;
     if (held && currentCost <= tight)
@@ -296,19 +342,17 @@ void UpdateGroup(PpState& st, uint8 need, uint32 now)
 
     st.group = best;
     st.groupSpot = st.spot.Get();
+    st.groupPacked = PlagueBounces(st);
 }
 
-bool SpotCandidate(uint8 id, bool wall) { return wall ? IsWallSpot(id) : !IsWallSpot(id); }
+uint8 LastSpot(PpState const& st) { return st.phase == 3 ? PP_SPOT_TABLE : PP_SPOT_COUNT; }
 
-uint8 WidestSpot(PpState const& st, uint8 from, bool wall)
+uint8 WidestSpot(PpState const& st, uint8 from)
 {
     uint8 best = 0;
     float bestClearance = 0.0f;
-    for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+    for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
-        if (!SpotCandidate(candidate, wall))
-            continue;
-
         float const clearance = SpotClearance(st, SpotPos(candidate));
         if (!best || clearance > bestClearance)
         {
@@ -320,111 +364,70 @@ uint8 WidestSpot(PpState const& st, uint8 from, bool wall)
     return from && bestClearance < SpotClearance(st, SpotPos(from)) + SPOT_SWITCH_MARGIN ? from : best;
 }
 
-uint8 NearestClearSpot(PpState const& st, uint8 from)
+uint8 TableSpot(PpState const& st, float extra, uint32 now)
 {
-    Position const at = SpotPos(from);
     uint8 best = 0;
-    float bestTravel = 0.0f;
-    for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+    float bestDist = 0.0f;
+    for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
-        Position const to = SpotPos(candidate);
-        if (!SpotCandidate(candidate, true) || SpotFouled(st, to, SPOT_PICK_MARGIN))
+        Position const at = SpotPos(candidate);
+        if (SpotFouled(st, at, extra, now))
             continue;
 
-        float const travel = to.GetExactDist2d(at);
-        if (!best || travel < bestTravel)
+        float const dist = at.GetExactDist2d(ICC_PP_TABLE);
+        if (!best || dist < bestDist)
         {
             best = candidate;
-            bestTravel = travel;
+            bestDist = dist;
         }
     }
 
-    return best ? best : WidestSpot(st, from, true);
-}
-
-uint8 NextRouteSpot(PpState const& st, uint8 from)
-{
-    uint8 start = ROUTE_START - 1;
-    if (from >= RING_FIRST && from < RING_FIRST + RING_SPOTS)
-        start = from;
-    else if (from == PP_SPOT_P3_WAIT)
-        start = WAIT_RING_BEFORE;
-
-    for (uint8 step = 1; step <= RING_SPOTS; ++step)
-    {
-        uint8 const candidate = RING_FIRST + (start - RING_FIRST + step) % RING_SPOTS;
-        if (!SpotFouled(st, SpotPos(candidate), SPOT_PICK_MARGIN))
-            return candidate;
-    }
-
-    return WidestSpot(st, IsWallSpot(from) ? 0 : from, false);
-}
-
-uint8 HomeSpot(PpState const& st)
-{
-    return SpotFouled(st, SpotPos(PP_SPOT_GREEN), SPOT_PICK_MARGIN) ? NearestClearSpot(st, PP_SPOT_GREEN)
-                                                                    : PP_SPOT_GREEN;
+    return best;
 }
 
 void UpdateOpening(PpState& st, uint32 now)
 {
-    if (!st.openingEndMs)
-    {
-        if (st.phase == 1 && st.puddles.empty() && getMSTimeDiff(st.engageMs, now) < OPENING_MAX_MS)
-            return;
-
+    if (!st.openingEndMs &&
+        (st.phase > 1 || !st.puddles.empty() || getMSTimeDiff(st.engageMs, now) >= OPENING_MAX_MS))
         st.openingEndMs = now;
-    }
-
-    for (auto itr = st.reserve.begin(); itr != st.reserve.end();)
-    {
-        ObjectGuid const guid = *itr;
-        bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
-                                       [guid](Puddle const& puddle) { return puddle.guid == guid; });
-        itr = alive ? std::next(itr) : st.reserve.erase(itr);
-    }
-
-    if (getMSTimeDiff(st.openingEndMs, now) <= RESERVE_GRACE_MS)
-        for (Puddle const& puddle : st.puddles)
-            st.reserve.insert(puddle.guid);
 }
 }
 
 void UpdateSpot(PpState& st, Creature* boss, uint32 now)
 {
     UpdateOpening(st, now);
-    uint8 id = st.spot;
+    uint8 const id = st.spot;
     uint8 next = id;
-    if (st.phase == 3)
+    if (!id || SpotFouled(st, SpotPos(id), 0.0f, now))
     {
-        if (!st.routeStarted)
-        {
-            st.routeStarted = true;
-            st.groupSpot = 0;
-            next = SpotFouled(st, SpotPos(PP_SPOT_P3_WAIT), SPOT_PICK_MARGIN) ? NextRouteSpot(st, PP_SPOT_P3_WAIT)
-                                                                              : PP_SPOT_P3_WAIT;
-        }
-        else if (SpotFouled(st, SpotPos(id), 0.0f))
-            next = NextRouteSpot(st, id);
+        next = TableSpot(st, SPOT_PICK_MARGIN, now);
+        if (!next)
+            next = WidestSpot(st, id);
     }
-    else if (!st.openingEndMs)
-        next = PP_SPOT_OPENING;
-    else if (getMSTimeDiff(st.openingEndMs, now) <= RESERVE_GRACE_MS || !IsWallSpot(id))
-        next = HomeSpot(st);
-    else if (SpotFouled(st, SpotPos(id), 0.0f))
-        next = NearestClearSpot(st, id);
-    else if (id != PP_SPOT_GREEN &&
-             !SpotFouled(st, SpotPos(PP_SPOT_GREEN), SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN))
-        next = PP_SPOT_GREEN;
-
-    if (next != id || !id)
+    else if (uint8 const back = TableSpot(st, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN, now))
     {
-        st.spotPos = SpotPos(next);
-        st.tankStand = TankStandFor(st.spotPos, next == PP_SPOT_P3_WAIT ? ICC_PP_TABLE : boss->GetPosition(), boss);
+        if (SpotPos(back).GetExactDist2d(ICC_PP_TABLE) < SpotPos(id).GetExactDist2d(ICC_PP_TABLE))
+            next = back;
     }
-    else if (next != PP_SPOT_P3_WAIT && !st.passive && boss->GetExactDist2d(st.spotPos) > RING_REHOLD)
-        st.tankStand = TankStandFor(st.spotPos, boss->GetPosition(), boss);
 
+    Position const spot = SpotPos(next);
+    float dx = 0.0f;
+    float dy = 0.0f;
+    bool const flank = next != PP_SPOT_TABLE && FlankOf(st, spot, now, dx, dy);
+    if (next == PP_SPOT_TABLE)
+        st.tankStand = ICC_PP_DRINK_STAND;
+    else if (next != id)
+    {
+        Position const beyond(2.0f * spot.GetPositionX() - boss->GetPositionX(),
+                              2.0f * spot.GetPositionY() - boss->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+        st.tankStand = flank ? FlankStand(spot, dx, dy, boss, beyond) : TankStandFor(spot, boss->GetPosition(), boss);
+    }
+    else if (flank)
+        st.tankStand = FlankStand(spot, dx, dy, boss, st.tankStand);
+    else if (!st.passive && boss->GetExactDist2d(spot) > RING_REHOLD)
+        st.tankStand = TankStandFor(spot, boss->GetPosition(), boss);
+
+    st.spotPos = spot;
     st.spot = next;
 }
 
@@ -502,7 +505,7 @@ void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)
             if (used[id] || !usable[id] || (group && (hunter || !core[id])))
                 continue;
 
-            float const score = member->GetExactDist2d(SlotPos(st.spotPos, st.group.Get(), id)) + (group ? 0.0f : 1000.0f);
+            float const score = member->GetExactDist2d(SlotPos(st, st.group.Get(), id)) + (group ? 0.0f : 1000.0f);
             if (!best || score < bestScore)
             {
                 best = id;
@@ -549,7 +552,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
     uint8 id = 0;
     Position spot;
     bool const free = bot->IsAlive() && IsDutyBot(bot) && !RiddenAbomination(bot) && !KiteCloud(st, bot) &&
-                      !StackDuty(st, bot) && (!IsCarrier(st, bot) || IsTankHolder(bot, st)) &&
+                      !StackDuty(st, bot) && (!IsCarrier(st, bot) || IsTankHolder(bot, st) || PlagueBounces(st)) &&
                       bot->GetGUID() != st.driver.Get() && !ReceiveFrom(st, bot, boss);
     if (free)
     {
@@ -573,7 +576,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
             if (held != st.slot.end())
             {
                 id = held->second;
-                spot = SlotPos(st.spotPos, st.group.Get(), id);
+                spot = SlotPos(st, st.group.Get(), id);
             }
         }
     }

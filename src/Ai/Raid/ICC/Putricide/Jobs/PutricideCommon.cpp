@@ -27,6 +27,7 @@
 #include "RaidResistAura.h"
 #include "Spell.h"
 #include "SpellInfo.h"
+#include "Timer.h"
 
 namespace IccPutricide
 {
@@ -37,6 +38,7 @@ constexpr float PLAYER_REACH = 1.5f;
 constexpr float MELEE_LEAD = 4.0f / 3.0f;
 constexpr float SPIT_MIN_DIST = 5.0f;
 constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
+constexpr uint32 LUST_FALLBACK_MS = 30000;
 }
 
 uint8 PhaseOf(Unit* boss) { return boss->HealthAbovePct(80) ? 1 : (boss->HealthAbovePct(35) ? 2 : 3); }
@@ -108,7 +110,14 @@ RaidBurstWindow IccPutricideBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
     PpState const* st = LiveState(botAI);
-    window.allowLust = st && st->phase == 3;
+    if (!st || st->phase != 3 || !st->phase3Ms)
+    {
+        window.allowLust = false;
+        return window;
+    }
+
+    bool const resumed = st->resumedMs && static_cast<int32>(st->resumedMs - st->phase3Ms) >= 0;
+    window.allowLust = st->heroic || resumed || getMSTimeDiff(st->phase3Ms, getMSTime()) >= LUST_FALLBACK_MS;
     return window;
 }
 

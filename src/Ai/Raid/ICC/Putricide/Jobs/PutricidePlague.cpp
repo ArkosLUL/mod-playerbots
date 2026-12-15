@@ -180,8 +180,11 @@ void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& me
     for (auto itr = st.receiver.begin(); itr != st.receiver.end();)
     {
         bool const carrier = std::find(st.carriers.begin(), st.carriers.end(), itr->first) != st.carriers.end();
-        itr = carrier ? std::next(itr) : st.receiver.erase(itr);
+        itr = carrier && !PlagueBounces(st) ? std::next(itr) : st.receiver.erase(itr);
     }
+
+    if (PlagueBounces(st))
+        return;
 
     Unit* victim = boss->GetVictim();
     for (ObjectGuid const& guid : st.carriers)
@@ -253,8 +256,8 @@ bool IsPpPlagueCarrier(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !RiddenAbomination(bot) && !KiteCloud(*st, bot) &&
-           !IsTankHolder(bot, *st);
+    return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !PlagueBounces(*st) && !RiddenAbomination(bot) &&
+           !KiteCloud(*st, bot) && !IsTankHolder(bot, *st);
 }
 
 bool IsPpPlagueReceiving(PlayerbotAI* botAI)
