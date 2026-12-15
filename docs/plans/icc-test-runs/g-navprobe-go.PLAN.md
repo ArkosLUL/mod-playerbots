@@ -1,0 +1,17 @@
+# Lane N: navprobe reads gameobject collision
+
+The workflow prompt handing you this brief names your core-fork worktree and branch (branched from the core's Custom). Work only in that worktree; the core's own `AGENTS.md` governs it, including its commit subject style.
+
+`navprobe` (`src/tools/navprobe`, usage in its `README.md`) answers floor height and line of sight offline from the static navmesh and vmaps, so a floor that is a gameobject reads as no floor, and a gameobject wall never blocks its `los`. Plan decision 230 (`docs/plans/icc-test-runs/icc-test-runs.PLAN.md` in mod-playerbots) asks navprobe to see gameobject collision as the server does. First case: the Lich King's platform, Arthas Precipice GO 202078 on map 631, whose floor and ice shards are gameobjects (`modules/mod-playerbots/docs/raids/icecrown-citadel/the-lich-king.md`, § Layout).
+
+Facts:
+
+- The client data navprobe reads (`--data`, the Docker volume `azerothcore-wotlk-pb_ac-client-data`) holds `vmaps/GameObjectModels.dtree` and the gameobject model files, among them `Icecrownraid_Arthas_Precipice.wmo.vmo`, `Icecrownraid_Arthas_Precipice_Phase0.wmo.vmo` to `_Phase2.wmo.vmo`, and `Ic_Arthas_Iceshard01.m2.vmo` to `07`.
+- The server loads that list with `GameObjectModel` (`src/common/Collision/Models/GameObjectModel.cpp`), keyed by display id, places a model from its owner's position, orientation only (`fromEulerAnglesZYX(GetOrientation(), 0, 0)`) and scale, and keeps a map's models in a `DynamicMapTree` (`src/common/Collision/DynamicTree.h`), which `Map` asks for height and line of sight beside the static tree. A destructible gameobject swaps its display id per state.
+- navprobe has no database. The orchestrator reads display ids, spawn positions and orientations from the world DB and passes them in.
+
+Task: add a repeatable option that places one gameobject model (display id, x, y, z, orientation, optional scale defaulting to 1) and make every command that reads height or sight include the placed models the way the server's `Map` does: `point` (the height breakdown and settled Z, a gameobject floor counting as floor), `ring` (its settled Z and `--los-from` column) and `los` (both forms). Reuse the core's `GameObjectModel` and `DynamicMapTree` rather than a copy, through an owner stub that is always spawned and in phase. A display id missing from the list, or a model file that fails to load, is an error naming it, never a silent no-op. Update `src/tools/navprobe/README.md` with the option, one example on the Lich King's platform with placeholder values, and what stays out of scope (navmesh paths over a gameobject floor: `path` keeps reading the navmesh alone, and says so when models are placed).
+
+You cannot build or run anything: no Docker, SOAP or server, no `cmake` or compiler. So read every declaration you call in the core source and keep to what it shows; the orchestrator builds the `ac-navprobe` service afterwards, tests it, and sends compile errors back. Commit on your branch with `git commit -F`, the message in `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/commit-msg-navprobe-go-<n>.txt`, no AI trailer. No merge, push, amend, rebase or branch.
+
+Return status `done` or `blocked`, your commit hashes, and a summary of at most 1500 characters: the option's exact syntax, what each command now does with placed models, every core declaration you relied on that you could not fully confirm, and the test you would run first. As report, return the new usage text.
