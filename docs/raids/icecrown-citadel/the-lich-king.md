@@ -270,9 +270,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   one slow kept up per Val'kyr, the next caster at 0.5 s left, a 1 s grace for a cast in flight, one
   duty per bot, never the holder. In waves 1-3 (a Val'kyr first seen over 20 s after the last wave
   began opens one), once a wave, a free warlock bot on duty with Inferno ready and an Infernal Stone
-  drops it on a carrier no stunner holds, under 0.5 s of stun left and no stun cast in the last 1
-  s, where its stun lands: on the carrier, led along its path up to 5 yd, in range and sight
-  (`inferno`); Inferno's 10 min cooldown makes each wave's warlock another. Melee chase while the
+  (maintenance keeps 5 from level 50) drops it on a carrier no stunner holds, under 0.5 s of stun
+  left and no stun cast in the last 1 s, where its stun lands: on the carrier, led along its path up
+  to 5 yd, in range and sight (`inferno`); Inferno's 10 min cooldown makes each wave's warlock
+  another. Melee chase while the
   line clears every puddle, ranged past 30 yd too; healers stay. A melee chaser with a puddle in the
   line walks a waypoint beside the first one, latched until reached, reach held (`round`).
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
@@ -624,8 +625,6 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   kill every sphere headed there before its Ice Burst. The sphere step needs the ring, so in the
   second winter a sphere's target holds its spur.
 - 10-man has no hunter or rogue in any design, so no spirit redirect there.
-- Bots carry no Infernal Stone (5565), Inferno's reagent, so the Val'kyr Inferno never fires until
-  warlocks are stocked with it.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
   bot tank, and nobody swaps on Soul Reaper (see Decisions).
 - Gnaw through the ghoul and Intimidation's pet stun are untested (`--adds`).

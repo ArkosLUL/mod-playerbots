@@ -4876,8 +4876,13 @@ void PlayerbotFactory::InitReagents()
             break;
         }
         case CLASS_WARLOCK:
+        {
+            constexpr uint32 INFERNAL_STONE = 5565;
             items.push_back({6265, 5});  // Soul Shard
+            if (level >= 50)
+                items.push_back({INFERNAL_STONE, 5});
             break;
+        }
         default:
             break;
     }

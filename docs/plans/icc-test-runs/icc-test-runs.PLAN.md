@@ -18,9 +18,9 @@ reworked from the animated guide, decisions 225-251; research tables in
 [tactics/](tactics/). Decision 230's navprobe (core `ed844ed0e`) and its sweep
 are done; the guide lanes merged (Sindragosa `ed7a0dd07`, Lich King
 `2dd1298cc`, Putricide `bbd0d9f74`), every new spot probed. Window 157 runs
-them on `bb27ea40b` (session scratchpad `window157/`). Open: the Lich King
-Inferno backup needs Infernal Stones (5565) the bots don't carry; asked the
-user whether to add them to the warlock reagent refill.
+them on `bb27ea40b` (session scratchpad `window157/`). Warlock bots stock
+Infernal Stones from the next build (the user's yes, 2026-12-15), so the Lich
+King Inferno backup first fires in window 158.
 
 **Window 156, build `50b75b0cb`** (2026-12-14): round 19 (Putricide, Lich
 King, Valithria r19, Sindragosa r10, Deathwhisper r19, Council and Blood-Queen
