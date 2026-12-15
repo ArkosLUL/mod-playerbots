@@ -136,6 +136,13 @@ bool Covered(std::vector<Hazard> const& hazards, Position const& at, float margi
                        [&](Hazard const& hazard) { return hazard.at.GetExactDist2d(at) < hazard.radius + margin; });
 }
 
+bool InEruptionReach(PpState const& st, Player* bot)
+{
+    std::vector<Hazard> eruptions;
+    EruptionHazards(st, bot, eruptions);
+    return Covered(eruptions, bot->GetPosition(), DODGE_TRIGGER);
+}
+
 char const* GetPpHazardKind(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);

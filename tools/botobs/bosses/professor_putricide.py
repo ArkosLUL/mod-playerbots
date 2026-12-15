@@ -1365,7 +1365,6 @@ def puddle_pairs(trace: Trace) -> dict[int, int]:
 
 
 def puddle_lives(trace: Trace) -> dict[int, tuple[int, int | None, tuple[float, float]]]:
-    """`{puddle: (first seen, first snapshot without it or None, where)}`."""
     lives: dict[int, list] = {}
     for rec in trace.of("snap"):
         here = {row[0]: (row[1], row[2]) for row in rec.get("u", []) if trace.entries.get(row[0]) == PUDDLE}
@@ -1378,7 +1377,6 @@ def puddle_lives(trace: Trace) -> dict[int, tuple[int, int | None, tuple[float, 
 
 
 def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
-    """Each Eat Ooze cast, put on the live puddle nearest the abomination in the snapshot before it."""
     at = positions_before(trace)
     eats: dict[int, list[int]] = collections.defaultdict(list)
     for rec in trace.of("cast"):
@@ -1393,7 +1391,6 @@ def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
 
 
 def puddle_stacks(born: int, until: int, eats: list[int]) -> tuple[int, int, int]:
-    """`(stacks, grown, eaten)` at `until`: the core's growth from spawn, Tear Gas's pause left out, less each eat."""
     stacks, ticks, grown, eaten = PUDDLE_STACKS, 0, 0, 0
     for when, bite in [(when, EAT_STACKS) for when in sorted(eats) if when <= until] + [(until, 0)]:
         due = max(0, (when - born) // GROW_MS)
@@ -1409,7 +1406,6 @@ def puddle_radius(stacks: int) -> float:
 
 
 def capped_ride(trace: Trace) -> tuple[int, int]:
-    """`(over, all)`: the abomination's snapshots from the pull with over 96 energy, and all of them."""
     energies = [row[13] for rec in trace.of("snap") if rec["t"] >= 0 for row in rec.get("u", [])
                 if trace.entries.get(row[0]) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY]
     return sum(energy > FULL_ENERGY - EAT_ENERGY for energy in energies), len(energies)

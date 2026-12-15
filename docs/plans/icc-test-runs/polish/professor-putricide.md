@@ -125,7 +125,7 @@ Pulls missed by `--guide` on `bb27ea40b` (60 pulls; 25N, 25H):
 | 18 | Slowed-chase kite: `hold` or the `reach` leg nearest the healers | holds |
 | 19 | Two slot healers (215); no eat past 100 energy (217); Aspect of the Wild; burst on both adds; the gate's cap keeps the experiment hold; the phase never falls back; slowed kites clear of other victims | slot healers fail 48 of 60 (round 20) |
 | animated | Decisions 235-242 | 235 held 60 of 60 but floods the room; 236 fails 60, the heroic pre-stack 16 of 16; 242 slash 39 of 52, spit hold 16 of 16; 240 11 of 42 |
-| 20 | Slot healers dodge eruptions; Blink turned to ±90 degrees | pending |
+| 20 | Slot healers dodge eruptions, woken from a cast; Blink turned to ±90 degrees | pending |
 
 ### Rejected
 
@@ -253,7 +253,10 @@ a slot healer's hazards (`HazardsFor`, `EruptionHazards` in
 `PutricideDodge.cpp`) gain 12 yd round the point 4 yd from each ooze's
 victim toward its ooze, cutting a cast (`eruption`); `IsSlotHealer` leaves
 `PutricideStack.cpp`'s anonymous namespace. The ooze erupts within 5 yd of
-its victim, 10 yd round itself.
+its victim, 10 yd round itself. A preparing cast runs no triggers, so
+`WakeDuties` (`PutricideTick.cpp`) interrupts a slot healer's cast inside
+one (review: 329 slot healers stood in one at the landing on `bb27ea40b`,
+eruptions a median 2.9 s later).
 
 **3. 240 Blink** (20 of 38 on the old reader). Of 21 mages staying, 10 had
 no 20 yd landing in the room 5 yd farther at any bearing (at the wall, the

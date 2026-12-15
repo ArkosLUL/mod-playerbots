@@ -217,8 +217,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   takes its Demonic Circle once that is 10+ yd farther from the ooze, never onto a hazard.
 - **Wake**: a preparing cast runs no triggers ([pitfalls](../../engine/pitfalls.md)), so the shared
   tick interrupts the cast of a kiter (of a slowed cloud's, only one ending later than 0.5 s before the
-  gap closes to 16 yd), of a rooted victim with Feign Death or Blink due, and of a paladin dealt a cover
-  whose cast ends later than 0.5 s before the eruption.
+  gap closes to 16 yd), of a rooted victim with Feign Death or Blink due, of a slot healer within an
+  `eruption` hazard, and of a paladin dealt a cover whose cast ends later than 0.5 s before the eruption.
 - **Walks**: a dodge, stack, plague or kite walk takes over any walk the bot is still booked on at its
   own priority, the stand's walk back included; for a dodge that is only the forced kite leg left as a
   bloat ends, so the old kiter clears the re-picking cloud at once. The stand waits out every other walk.
