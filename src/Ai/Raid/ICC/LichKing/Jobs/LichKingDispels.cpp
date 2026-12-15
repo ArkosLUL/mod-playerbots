@@ -119,11 +119,12 @@ std::vector<Player*> CurerOrder(std::vector<Player*> const& members)
 CureRule DueRule(LkState const& st, Player* carrier, std::vector<Player*> const& members)
 {
     JumpPick const jump = NearestJumpUnit(st, carrier, members);
-    if (jump.found && jump.add)
+    bool const pile = PileBound(st, carrier, jump);
+    if (pile && jump.found && jump.add)
         return carrier->GetGUID() == st.freeTank || carrier->GetGUID() == st.standIn ? CureRule::AddTank
                                                                                       : CureRule::Delivered;
 
-    if (!jump.found && IsolateMode(st))
+    if (!pile && !jump.found)
         return CureRule::Isolated;
 
     Aura* aura = PlagueAura(carrier);

@@ -69,7 +69,7 @@ bool IccLichKingValkyrControlAction::Execute(Event /*event*/)
     if (!valkyr || !LkCastControl(botAI, valkyr, spellId))
         return false;
 
-    NoteLkValkyrControl(botAI, valkyr, stun);
+    NoteLkValkyrControl(botAI, valkyr, stun, spellId);
     return true;
 }
 

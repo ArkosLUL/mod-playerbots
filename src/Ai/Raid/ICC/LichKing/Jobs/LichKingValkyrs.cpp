@@ -50,6 +50,8 @@ constexpr float CIRCLE_NEAR_HOME = 8.0f;
 constexpr float CIRCLE_REACH = 40.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
+constexpr uint32 WAVE_GAP_MS = 20000;
+constexpr uint8 INFERNO_WAVES = 3;
 
 uint32 AuraLeft(Unit* unit, AuraType type)
 {
@@ -123,6 +125,43 @@ void Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, s
     }
 }
 
+void CountWaves(LateState& st, uint32 now)
+{
+    for (ValkyrInfo const& info : st.valkyrs)
+    {
+        if (!st.valkyrSeen.insert(info.guid).second)
+            continue;
+
+        if (!st.valkyrWave || getMSTimeDiff(st.valkyrWaveMs, now) > WAVE_GAP_MS)
+        {
+            ++st.valkyrWave;
+            st.valkyrWaveMs = now;
+        }
+    }
+}
+
+void ElectInferno(LateState& st, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
+                  std::unordered_set<ObjectGuid>& busy, uint32 now)
+{
+    if (!st.valkyrWave || st.valkyrWave > INFERNO_WAVES || st.infernoWave == st.valkyrWave)
+        return;
+
+    bool const held = std::any_of(st.stunner.begin(), st.stunner.end(),
+                                  [&](auto const& entry) { return entry.second == guid; });
+    auto const last = st.stunCast.find(guid);
+    if (held || AuraLeft(valkyr, SPELL_AURA_MOD_STUN) > CONTROL_LEAD_MS ||
+        (last != st.stunCast.end() && last->second.castMs && getMSTimeDiff(last->second.castMs, now) < CONTROL_FLIGHT_MS))
+        return;
+
+    for (Player* member : duty)
+        if (!busy.count(member->GetGUID()) && LkReadyInferno(member, valkyr))
+        {
+            st.inferno[member->GetGUID()] = guid;
+            busy.insert(member->GetGUID());
+            return;
+        }
+}
+
 bool EdgeCaster(Player* member)
 {
     uint8 const cls = member->getClass();
@@ -159,6 +198,8 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
 {
     st.stunner.clear();
     st.slower.clear();
+    st.inferno.clear();
+    CountWaves(st, now);
 
     std::unordered_set<ObjectGuid> present;
     for (ValkyrInfo const& info : st.valkyrs)
@@ -217,6 +258,10 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
         for (ValkyrInfo const* info : carriers)
             if (Creature* valkyr = CreatureOf(bot, info->guid))
                 Elect(st, stun, info->guid, valkyr, duty, busy, now);
+
+    for (ValkyrInfo const* info : carriers)
+        if (Creature* valkyr = CreatureOf(bot, info->guid))
+            ElectInferno(st, info->guid, valkyr, duty, busy, now);
 
     if (!sPlayerbotAIConfig.EnableICCBuffs || !IsHeroic(bot))
         return;
@@ -363,6 +408,21 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 {
     if (phase != IccLichKingPhaseId::Two)
         return;
+
+    auto const inferno = st.inferno.find(bot->GetGUID());
+    if (inferno != st.inferno.end())
+    {
+        note = "inferno " + Counter(inferno->second);
+        if (Creature* valkyr = CreatureOf(bot, inferno->second))
+            if (uint32 const spellId = LkReadyInferno(bot, valkyr))
+            {
+                bs.controlSpell = spellId;
+                bs.controlTarget = inferno->second;
+                bs.controlStun = true;
+            }
+
+        return;
+    }
 
     for (bool const stun : {true, false})
     {

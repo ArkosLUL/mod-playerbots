@@ -7,7 +7,7 @@
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
-    the_lich_king.py <file> --shamblings   each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds
+    the_lich_king.py <file> --shamblings   each Shambling's victims by role, heroic Frenzy DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
@@ -65,10 +65,9 @@ What the generic views miss here:
   it from 5 s before the external to 1 s after, and sums each Beacon of Light aura's time by its
   target's role.
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
-  another member and on anything else (a pet, Army of the Dead ghouls), the DPS bots `lk.target` sent
-  to it, its last snapshot (`gone` before the pull's end: killed or out of reach), `lk.line` (DPS held
-  off him at 72% while a Shambling lives, `2` while none lives but the measured push can't take him to
-  70% before the next one spawns), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
+  another member and on anything else (a pet, Army of the Dead ghouls), the heroic melee `lk.target`
+  sent to it on a Frenzy (`frenzy`; everyone else stays on him), its last snapshot (`gone` before the
+  pull's end: killed or out of reach), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
 - **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
@@ -104,9 +103,9 @@ What the generic views miss here:
   carrying Anti-Magic Shell or Shadow Ward at the landing (`warded`; Anti-Magic Shell keeps the aura
   off, so its carriers are not among those hit), how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
-  living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest`, phase
-  one's shield window before each Infest, and the shields priests cast on members inside it.
-  `--summary` prints it.
+  living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest` `1`, the
+  shield window before each phase one or two Infest, and `2`, the one before each heroic Harvest Souls,
+  with the shields priests cast on members inside each. `--summary` prints it.
 - **`--guide` measures each video guide tactic off casts, auras and snapshots**, never off the probes
   that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
   its cast time is up, or a stun cast on it inside the cast after its last snapshot still casting, it
@@ -130,7 +129,16 @@ What the generic views miss here:
   at each Defile landing the median living member's distance to its nearest neighbour on the
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
-  Plague and a Defile on the user. Not in `--summary`.
+  Plague and a Defile on the user. The lines named by a decision number follow: phase one's first two
+  fresh plagues with a jump cast off a Shambling or ghoul before the next, the later ones whose removal
+  from the carrier has no jump cast off it within 1 s; the share of phase one DPS casts on him or an
+  add that went to him; phase two Infest hits shielded; per winter with a hunter or rogue alive, a
+  Misdirection or Tricks window opening on a tank; living ranged and healer phase one samples within
+  6 yd of a square centre; Inferno casts by Val'kyr wave and warlock; second winter deaths whose
+  rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
+  to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
+  past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; and a
+  raid cooldown around the landing in Frostmourne 6.25 s after it. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -168,8 +176,7 @@ KEY_PHASES = {
     "lk.spiritbrake": frozenset({*WINTERS, "two", "three"}),
     "lk.spiritwait": frozenset({*WINTERS, "two", "three"}),
     "lk.boundary": frozenset({"one"}),
-    "lk.line": frozenset({"one"}),
-    "lk.infest": frozenset({"one"}),
+    "lk.infest": frozenset({"one", "two", "three"}),
     "lk.stand": frozenset({"one", *WINTERS}),
     "lk.plague": frozenset({"one"}),
     "lk.cure": frozenset({"one"}),
@@ -218,7 +225,6 @@ SNAP_MANA = 6
 SNAP_HEALTH = 5
 ADD_CAST_LIMIT = 4
 SHAMBLING_GONE_MS = 1000
-LINE_WAIT = "2"
 SHOCKWAVE = (72149, 73794, 73795, 73796)
 SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
@@ -314,6 +320,20 @@ EDGE_WALK_YD = 25.0
 NITRO_BOOSTS = (55004,)
 AREA_TAUNTS = (1161, 5209)
 AREA_TAUNT_YD = 15.5
+PLAGUE_JUMP = (70338, 73785, 73786, 73787)
+PILE_PLAGUES = 2
+PLAGUE_JUMP_MS = 1000
+DPS_ON_HIM = 0.9
+SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
+SQUARE_NEAR_YD = 6.0
+SQUARE_SHARE = 0.75
+INFERNO = (1122,)
+INFERNO_WAVES = 3
+FRENZY_LEAD_MS = 1000
+FRENZY_ANSWER_MS = 5000
+ICE_BURST = (69108, 73773, 73774, 73775)
+HARVEST_SOULS = (73654, 74295, 74296, 74297)
+HARVEST_LAND_MS = 6250
 
 
 def mine(trace: Trace) -> bool:
@@ -889,7 +909,7 @@ def dps_pickers(trace: Trace, wanted: str) -> dict[int, tuple[set[int], int]]:
 
 
 def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
-    return dps_pickers(trace, "shambling")
+    return dps_pickers(trace, "frenzy")
 
 
 def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -> str:
@@ -897,17 +917,6 @@ def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -
     if when + SHAMBLING_GONE_MS < icc.pull_end(trace):
         return f"gone {clock(when)} at {health:.0f}%"
     return f"{health:.0f}% at the end"
-
-
-def show_line(trace: Trace) -> None:
-    spans = [(value, start, stop) for value, start, stop in latch_spans(trace, "lk.line", icc.pull_end(trace))
-             if not off(value)]
-    held = ", ".join(f"{clock(start)} for {clock(stop - start)}" for value, start, stop in spans if value != LINE_WAIT)
-    print(f"  lk.line, him held at 72% while a Shambling lives: {held or 'never'}")
-    waits = ", ".join(f"{clock(start)} for {clock(stop - start)}" for value, start, stop in spans if value == LINE_WAIT)
-    if waits:
-        print(f"  lk.line {LINE_WAIT}, him held for the next Shambling, too slow to push 70% first: {waits}")
-    show_holds(trace, "lk.addbrake", "braked on a Shambling")
 
 
 def show_holds(trace: Trace, key: str, what: str) -> None:
@@ -984,7 +993,7 @@ def show_shamblings(trace: Trace) -> None:
         bots, since = pickers.get(unit, (set(), 0))
         picked = f"{len(bots)} DPS from {clock(since)}" if bots else "no DPS"
         print(f"      {picked}; {shambling_end(trace, unit, ends)}")
-    show_line(trace)
+    show_holds(trace, "lk.addbrake", "braked on a Shambling")
     show_add_casts(trace, SHAMBLING_HORROR, "Shamblings", True)
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
 
@@ -1296,17 +1305,19 @@ def show_infest(trace: Trace) -> None:
 
 
 def show_shield_windows(trace: Trace) -> None:
-    windows = [(start, stop) for value, start, stop in latch_spans(trace, "lk.infest", icc.pull_end(trace))
-               if value == "1"]
-    if not windows:
-        print("  lk.infest, the shield window before each phase one Infest: never")
-        return
+    spans = latch_spans(trace, "lk.infest", icc.pull_end(trace))
     roster = roster_guids(trace)
-    casts = sum(1 for rec in trace.of("cast")
-                if rec.get("sp") in POWER_WORD_SHIELD and rec.get("s") in roster and rec.get("tgt") in roster
-                and any(start <= rec["t"] < stop for start, stop in windows))
-    print(f"  lk.infest, the shield window before each phase one Infest: {len(windows)} window(s),"
-          f" {casts} Power Word: Shield cast(s) on members inside")
+    for wanted, what in (("1", "Infest"), ("2", "heroic Harvest Souls")):
+        windows = [(start, stop) for value, start, stop in spans if value == wanted]
+        if not windows:
+            if wanted == "1":
+                print(f"  lk.infest, the shield window before each {what}: never")
+            continue
+        casts = sum(1 for rec in trace.of("cast")
+                    if rec.get("sp") in POWER_WORD_SHIELD and rec.get("s") in roster and rec.get("tgt") in roster
+                    and any(start <= rec["t"] < stop for start, stop in windows))
+        print(f"  lk.infest {wanted}, the shield window before each {what}: {len(windows)} window(s),"
+              f" {casts} Power Word: Shield cast(s) on members inside")
 
 
 def show_traps(trace: Trace) -> None:
@@ -2358,6 +2369,208 @@ def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
             f"Defile {why['Defile']}, other {why['other']}"), why["other"] == 0
 
 
+def guide_plague(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    casts = trace.of("cast")
+    fresh = sorted((rec["t"], rec.get("tgt")) for rec in casts
+                   if rec.get("sp") in NECROTIC_PLAGUE and rec.get("tgt") in roster and phase_at(steps, rec["t"]) == "one")
+    if not fresh:
+        return "no phase one Necrotic Plague", None
+    jumps = [(rec["t"], rec.get("s")) for rec in casts if rec.get("sp") in PLAGUE_JUMP]
+    removed: dict[int, list[int]] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") in NECROTIC_PLAGUE and rec.get("r") and rec.get("d") in roster:
+            removed.setdefault(rec["d"], []).append(rec["t"])
+    piled = clear = 0
+    bounds = [when for when, _ in fresh[1:]] + [icc.pull_end(trace)]
+    for index, ((when, carrier), until) in enumerate(zip(fresh, bounds)):
+        if index < PILE_PLAGUES:
+            piled += any(when <= stamp < until and trace.entries.get(source) in (SHAMBLING_HORROR, DRUDGE_GHOUL)
+                         for stamp, source in jumps)
+            continue
+        end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
+        clear += end is not None and not any(source == carrier and end <= stamp <= end + PLAGUE_JUMP_MS
+                                             for stamp, source in jumps)
+    first = min(len(fresh), PILE_PLAGUES)
+    later = len(fresh) - first
+    return (f"first {first}: {piled} reached the adds; later {later}: {clear} ended with no jump",
+            piled == first and clear == later)
+
+
+def guide_dps(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    aimed = collections.Counter(
+        trace.entries.get(rec.get("tgt")) for rec in trace.of("cast")
+        if rec.get("s") in roster and trace.role(rec["s"]) in ("melee", "ranged") and phase_at(steps, rec["t"]) == "one"
+        and trace.entries.get(rec.get("tgt")) in (THE_LICH_KING, SHAMBLING_HORROR, DRUDGE_GHOUL))
+    total = sum(aimed.values())
+    if not total:
+        return "no phase one DPS cast on him or an add", None
+    share = aimed[THE_LICH_KING] / total
+    return f"{share:.0%} of {total} phase one DPS casts on him", share >= DPS_ON_HIM
+
+
+def guide_p2_shields(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    rows = [row for row in infest_rows(trace) if phase_at(steps, row["cast"]) == "two"]
+    hit = sum(row["hit"] for row in rows)
+    if not hit:
+        return "no phase two Infest hit", None
+    shielded = sum(row["shielded"] for row in rows)
+    return f"{shielded} of {hit} phase two Infest hits shielded", shielded * 3 >= hit
+
+
+def guide_spirit_redirects(trace: Trace) -> tuple[str, bool | None]:
+    roster = roster_guids(trace)
+    casters = {guid for guid in roster if class_of(trace, guid) in ("hunter", "rogue")}
+    winters = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value in WINTERS]
+    if not casters or not winters:
+        return "no winter" if casters else "no hunter or rogue", None
+    alive = alive_check(trace, casters)
+    judged = [(start, stop) for start, stop in winters if any(alive(guid, start) for guid in casters)]
+    if not judged:
+        return "no hunter or rogue alive at a winter", None
+    windows = [window for window in redirect_rows(trace) if trace.role(window["recipient"]) == "tank"]
+    covered = sum(any(start <= window["start"] < stop for window in windows) for start, stop in judged)
+    onto = sum(any(start <= window["start"] < stop for start, stop in judged) for window in windows)
+    return f"{onto} onto a tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
+
+
+def guide_squares(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    standers = {guid for guid in roster if trace.role(guid) in ("ranged", "heal")}
+    centres = [(LK_CENTRE[0] + r * math.cos(math.radians(deg)), LK_CENTRE[1] + r * math.sin(math.radians(deg)))
+               for deg, r in SQUARES]
+    inside = total = 0
+    for rec in trace.of("snap"):
+        if phase_at(steps, rec["t"]) != "one":
+            continue
+        for row in rec.get("u", []):
+            if row[0] not in standers or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
+                continue
+            total += 1
+            inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD for x, y in centres)
+    if not total:
+        return "no ranged or healer sample in phase one", None
+    return (f"{inside / total:.0%} of {total} phase one ranged and healer samples in a square",
+            inside >= SQUARE_SHARE * total)
+
+
+def guide_inferno(trace: Trace) -> tuple[str, bool | None]:
+    born: dict[int, int] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        born.setdefault(row[0], when)
+    starts: list[int] = []
+    for when in sorted(born.values()):
+        if not starts or when - starts[-1] > VALKYR_WAVE_MS:
+            starts.append(when)
+    if not starts:
+        return "no Val'kyr seen", None
+    roster = roster_guids(trace)
+    infernos = [(rec["t"], rec["s"]) for rec in trace.of("cast") if rec.get("sp") in INFERNO and rec.get("s") in roster]
+    waves = [bisect.bisect_right(starts, when) for when, _ in infernos]
+    casters = {guid for _, guid in infernos}
+    early = sum(1 <= wave <= INFERNO_WAVES for wave in waves)
+    return (f"{len(infernos)} Inferno(s) by {len(casters)} warlock(s), {early} in waves 1-{INFERNO_WAVES}"
+            f" of {len(starts)} wave(s)"), bool(infernos) and early == len(infernos) == len(casters)
+
+
+def guide_spurs(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    if not any(value == "winter2" for value, _, _ in steps):
+        return "second winter not reached", None
+    died = 0
+    for death in combat_deaths(trace):
+        rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+        spell = rewind[-1][2] if rewind and len(rewind[-1]) > 2 else None
+        died += phase_at(steps, death["t"]) == "winter2" and trace.spells.get(spell, "") == "Remorseless Winter"
+    return f"{died} died to Remorseless Winter in the second winter", died == 0
+
+
+def guide_frenzy(trace: Trace) -> tuple[str, bool | None]:
+    if not heroic(trace):
+        return "heroic only", None
+    victims = shambling_victims(trace)
+    buttons = casts_named(trace, TANK_BUTTONS)
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in FRENZY or trace.entries.get(rec.get("s")) != SHAMBLING_HORROR:
+            continue
+        victim = next((guid for when, guid in reversed(victims.get(rec["s"], [])) if when <= rec["t"] and guid), 0)
+        if trace.role(victim) == "tank":
+            rows.append(any(guid == victim and rec["t"] - FRENZY_LEAD_MS <= when <= rec["t"] + FRENZY_ANSWER_MS
+                            for when, guid, _ in buttons))
+    if not rows:
+        return "no Frenzy on a tank", None
+    return f"{sum(rows)} of {len(rows)} Frenzies on a tank answered by a tank button", all(rows)
+
+
+def guide_ice_burst(trace: Trace) -> tuple[str, bool | None]:
+    roster = roster_guids(trace)
+    targets: dict[int, list[tuple[int, int]]] = {}
+    for when, row in samples_of(trace, ICE_SPHERE):
+        if len(row) > SNAP_VICTIM:
+            targets.setdefault(row[0], []).append((when, row[SNAP_VICTIM]))
+    bursts: set[int] = set()
+    past = 0
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in ICE_BURST or rec.get("d") not in roster:
+            continue
+        sphere = rec.get("s")
+        bursts.add(sphere)
+        victim = next((guid for when, guid in reversed(targets.get(sphere, [])) if when <= rec["t"] and guid), 0)
+        past += rec["d"] != victim
+    if not bursts:
+        return "no Ice Burst hit", None
+    return f"{past} Ice Burst hit(s) past the target over {len(bursts)} burst(s)", past == 0
+
+
+def guide_p2_shriek(trace: Trace) -> tuple[str, bool | None]:
+    rows = [row for row in shriek_rows(trace) if row["phase"] == "two"]
+    if not rows:
+        return "no phase two Soul Shriek", None
+    hit = sum(row["hit"] for row in rows)
+    return f"{hit} hit past the victim over {len(rows)} phase two Soul Shriek(s)", hit == 0
+
+
+def harvest_casts(trace: Trace) -> list[int]:
+    return sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") in HARVEST_SOULS)
+
+
+def guide_harvest_shields(trace: Trace) -> tuple[str, bool | None]:
+    casts = harvest_casts(trace) if heroic(trace) else []
+    if not casts:
+        return "no heroic Harvest Souls" if heroic(trace) else "heroic only", None
+    roster = roster_guids(trace)
+    alive = alive_check(trace, roster)
+    shields: dict[int, list[tuple[int, bool]]] = {}
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if rec.get("sp") in POWER_WORD_SHIELD and rec.get("d") in roster:
+            shields.setdefault(rec["d"], []).append((rec["t"], not rec.get("r")))
+    living = shielded = 0
+    for cast in casts:
+        for guid in roster:
+            if not alive(guid, cast):
+                continue
+            living += 1
+            last = [held for when, held in shields.get(guid, []) if when <= cast]
+            shielded += bool(last) and last[-1]
+    return f"{shielded} of {living} living members shielded at {len(casts)} Harvest Souls", shielded * 3 >= living
+
+
+def guide_harvest_cover(trace: Trace) -> tuple[str, bool | None]:
+    casts = harvest_casts(trace) if heroic(trace) else []
+    if not casts:
+        return "no heroic Harvest Souls" if heroic(trace) else "heroic only", None
+    covers = casts_named(trace, COVER_NAMES)
+    covered = sum(any(cast + HARVEST_LAND_MS - RETURN_LEAD_MS <= when <= cast + HARVEST_LAND_MS + RETURN_LATE_MS
+                      for when, _, _ in covers) for cast in casts)
+    return f"{covered} of {len(casts)} Harvest Souls landings with a raid cooldown", covered == len(casts)
+
+
 GUIDE = (
     ("enrage", "open 0", guide_enrage),
     ("reaper swap", "every one", guide_reaper_swap),
@@ -2382,6 +2595,18 @@ GUIDE = (
     ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
+    ("226 plague", "first two on the adds, later ones no jump", guide_plague),
+    ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
+    ("227 p2 shield", "a third", guide_p2_shields),
+    ("228 redirects", "every winter", guide_spirit_redirects),
+    ("229 squares", f"{SQUARE_SHARE:.0%} within {SQUARE_NEAR_YD:.0f} yd", guide_squares),
+    ("231 inferno", f"one or more, each warlock once, waves 1-{INFERNO_WAVES}", guide_inferno),
+    ("232 spurs", "0", guide_spurs),
+    ("233a frenzy", "every one", guide_frenzy),
+    ("233b burst", "0", guide_ice_burst),
+    ("233c shriek", "0", guide_p2_shriek),
+    ("233d harvest", "a third", guide_harvest_shields),
+    ("233e fm cover", "every one", guide_harvest_cover),
 )
 
 
@@ -2403,7 +2628,7 @@ SECTIONS = (
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
-    ("shamblings", "each Shambling's victims by role, DPS and end; his line, the add brake, casts on the adds",
+    ("shamblings", "each Shambling's victims by role, heroic Frenzy DPS and end; the add brake, casts on the adds",
      show_shamblings),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
      show_shockwave),

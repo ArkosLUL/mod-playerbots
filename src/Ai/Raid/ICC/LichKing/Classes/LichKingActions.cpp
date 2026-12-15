@@ -17,6 +17,7 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
@@ -181,6 +182,14 @@ bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
 
     FinishRaidCover(botAI, cover);
     return true;
+}
+
+Player* IccLichKingSpiritRedirectAction::GetRedirectTank() { return GetLkSpiritRedirectTank(botAI); }
+
+Unit* IccLichKingSpiritRedirectAction::GetThreatDumpTarget()
+{
+    Unit* pick = GetLkSpiritRedirectTank(botAI) ? GetLkTarget(botAI) : nullptr;
+    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT ? pick : nullptr;
 }
 
 bool IccLichKingInfestShieldAction::Execute(Event /*event*/)

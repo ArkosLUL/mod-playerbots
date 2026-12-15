@@ -38,7 +38,8 @@ constexpr uint8 CURE_ALSO_DISEASE = 2;
 
 float IccLichKingBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || action->getName() == IccLichKingTauntAction::Name)
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        action->getName() == IccLichKingTauntAction::Name)
         return 1.0f;
 
     uint32 const now = getMSTime();

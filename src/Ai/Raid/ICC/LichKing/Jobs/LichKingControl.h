@@ -20,6 +20,7 @@ bool IsLkEnrageAnswered(LkState const& st, Unit* add);
 
 uint32 LkReadyStun(Player* member, Unit* target);
 uint32 LkReadySlow(Player* member, Unit* target);
+uint32 LkReadyInferno(Player* member, Unit* target);
 bool LkCastControl(PlayerbotAI* botAI, Unit* target, uint32 spellId);
 Unit* GetLkTranquilizeTarget(PlayerbotAI* botAI);
 Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId);

@@ -37,7 +37,6 @@ constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
-constexpr int32 SHAMBLING_LINE_PCT = 72;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr float AOE_TAUNT_SLACK = 2.0f;
 constexpr size_t AOE_TAUNT_MIN = 2;
@@ -54,12 +53,6 @@ constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
 constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
-constexpr uint32 SHAMBLING_WAIT_SLACK_MS = 5000;
-constexpr float PHASE_TWO_PCT = 70.0f;
-constexpr uint32 PUSH_SAMPLE_MIN_MS = 3000;
-constexpr uint32 PUSH_SWITCH_MS = 2500;
-constexpr uint8 LINE_HELD = 1;
-constexpr uint8 LINE_WAIT = 2;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
@@ -81,29 +74,6 @@ bool ShamblingDue(LkState const& st, uint32 now)
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
     return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
-}
-
-void TrackPush(LkState& st, bool pushing, float pct, uint32 now)
-{
-    if (pushing && st.pushMs)
-    {
-        st.pushSpentMs += getMSTimeDiff(st.pushMs, now);
-        st.pushDropPct += std::max(0.0f, st.pushPct - pct);
-    }
-
-    st.pushMs = pushing ? now : 0;
-    st.pushPct = pct;
-}
-
-bool PushInTime(LkState const& st, float pct, uint32 now, uint32 switchMs)
-{
-    if (!st.shamblingMs || st.pushSpentMs < PUSH_SAMPLE_MIN_MS || st.pushDropPct <= 0.0f)
-        return true;
-
-    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
-    float const left = since < SHAMBLING_PERIOD_MS ? float(SHAMBLING_PERIOD_MS - since) : 0.0f;
-    float const need = (pct - PHASE_TWO_PCT) * float(st.pushSpentMs) / st.pushDropPct + float(switchMs);
-    return need <= left;
 }
 
 uint32 AoeTauntSpell(Player* tank, Creature* boss)
@@ -231,6 +201,16 @@ Player* PreferredHolder(Player* bot, std::vector<Player*> const& tanks)
             best = tank;
 
     return best;
+}
+
+bool FrenzyOn(LkState const& st, Player* tank)
+{
+    for (AddInfo const& add : st.adds)
+        if (add.frenzied && add.victim == tank->GetGUID())
+            if (Unit* unit = FoeOf(tank, add.guid); unit && !unit->HasUnitState(UNIT_STATE_STUNNED))
+                return true;
+
+    return false;
 }
 
 uint32 HumanWindowHitMs(LkState const& st, Player* member, Creature* boss, bool& window)
@@ -483,30 +463,6 @@ bool HolderMayFlip(Player* holder, AddInfo const& add)
     return unit->GetThreatMgr().GetThreat(victim) - unit->GetThreatMgr().GetThreat(holder) < HOLDER_SPLASH_LEAD;
 }
 
-void UpdateLine(LkState& st, Creature* boss, uint32 now)
-{
-    bool shambling = false;
-    for (AddInfo const& add : st.adds)
-        shambling = shambling || add.entry == NPC_LK_SHAMBLING_HORROR;
-
-    bool const fighting = st.phase == IccLichKingPhaseId::One && boss->IsInCombat();
-    bool const under = !boss->HealthAbovePct(SHAMBLING_LINE_PCT);
-    float const pct = boss->GetHealthPct();
-    TrackPush(st, fighting && !shambling && !st.line.Get(), pct, now);
-
-    if (!fighting || shambling)
-        st.lineDecided = false;
-    else if (under && !st.lineDecided)
-    {
-        st.lineDecided = true;
-        st.lineWait = !PushInTime(st, pct, now, st.line.Get() == LINE_HELD ? PUSH_SWITCH_MS : 0);
-    }
-
-    bool const wait = st.lineDecided && st.lineWait &&
-                      getMSTimeDiff(st.shamblingMs, now) < SHAMBLING_PERIOD_MS + SHAMBLING_WAIT_SLACK_MS;
-    st.line = static_cast<uint8>(!fighting || !under ? 0 : shambling ? LINE_HELD : wait ? LINE_WAIT : 0);
-}
-
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 {
     bool hold = false;
@@ -588,10 +544,7 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         st.spiritWait.erase(bot->GetGUID());
 }
 
-bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid)
-{
-    return st.brake.count(guid) || (st.line.Get() && guid != st.holder);
-}
+bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid) { return st.brake.count(guid) != 0; }
 
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
 {
@@ -611,14 +564,17 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         bool window = false;
         uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
         bool const low = member->GetHealthPct() < LowPct(st, member);
-        if (!low && !window)
+        bool const frenzy = FrenzyOn(st, member);
+        if (!low && !window && !frenzy)
             continue;
 
         bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+        char const* why = low       ? "you are low"
+                          : hitInMs ? "Soul Reaper lands"
+                          : window  ? "Plague Siphon is high"
+                                    : "a Frenzied Shambling is on you";
         if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
-            CallHumanTankDefensive(sender, member, spellId, hitInMs,
-                                   low ? "you are low" : hitInMs ? "Soul Reaper lands" : "Plague Siphon is high",
-                                   "lk.humancall");
+            CallHumanTankDefensive(sender, member, spellId, hitInMs, why, "lk.humancall");
     }
 }
 
@@ -667,7 +623,8 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
             if (Unit* unit = add.enraged && add.victim == bot->GetGUID() ? FoeOf(bot, add.guid) : nullptr)
                 enrage = enrage || !IsLkEnrageAnswered(*st, unit);
 
-    if (!low && !reaper && !siphon && !enrage)
+    bool const frenzy = FrenzyOn(*st, bot);
+    if (!low && !reaper && !siphon && !enrage && !frenzy)
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");

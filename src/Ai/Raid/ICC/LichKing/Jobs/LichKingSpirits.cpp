@@ -10,6 +10,7 @@
 #include <iterator>
 #include <unordered_set>
 
+#include "LichKingTargets.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -25,11 +26,12 @@ constexpr float SPIRIT_HELD_NEAR = 8.0f;
 constexpr float SPIRIT_INNER = 3.0f;
 constexpr float PICKUP_FROM = 28.0f;
 constexpr float PICKUP_REACH = 22.0f;
+constexpr float TRICKS_RANGE = 20.0f;
 
 Position SpiritSpot(size_t index, bool standable)
 {
     Position const spot = PolarSpot(SPIRIT_SPOTS[index < SPIRIT_TANKS ? index : 0]);
-    return standable ? spot : AtRadius(spot, DAMAGED_HOLD);
+    return standable ? spot : AtRadius(spot, SPUR_HOLD);
 }
 }
 
@@ -170,5 +172,37 @@ bool MeleeSpiritStand(LkState const& st, Position& out)
     Position const inner = Toward(held, LK_CENTER, SPIRIT_INNER);
     out = AtRadius(inner, std::max(LK_CENTER.GetExactDist2d(inner), RING_INNER + 0.5f));
     return true;
+}
+
+Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    uint8 const cls = bot->getClass();
+    if (!st || !IsWinter(st->phase) || (cls != CLASS_HUNTER && cls != CLASS_ROGUE) || !IsLkDutyBot(bot) ||
+        UnableToAct(bot))
+        return nullptr;
+
+    Unit* pick = GetLkTarget(botAI);
+    if (!pick || pick->GetEntry() != NPC_LK_RAGING_SPIRIT)
+        return nullptr;
+
+    auto const itr = st->spiritTank.find(pick->GetGUID());
+    Unit* victim = pick->GetVictim();
+    if (itr == st->spiritTank.end() || !victim || victim->GetGUID() != itr->second)
+        return nullptr;
+
+    Player* tank = victim->ToPlayer();
+    if (!tank || tank == bot || (cls == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, TRICKS_RANGE)))
+        return nullptr;
+
+    return tank;
+}
+
+bool IsLkSpiritRedirectDue(PlayerbotAI* botAI)
+{
+    Player* tank = GetLkSpiritRedirectTank(botAI);
+    char const* spell = botAI->GetBot()->getClass() == CLASS_ROGUE ? "tricks of the trade" : "misdirection";
+    return tank && botAI->CanCastSpell(spell, tank);
 }
 }

@@ -17,6 +17,8 @@ AddInfo const* HeldLeftover(LkState const& st);
 void AssignSpirits(LkState& st, Player* bot);
 Position SpiritTankStand(LkState const& st, Player* bot, size_t index);
 bool MeleeSpiritStand(LkState const& st, Position& out);
+Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI);
+bool IsLkSpiritRedirectDue(PlayerbotAI* botAI);
 }
 
 #endif

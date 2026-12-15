@@ -7,6 +7,7 @@
 #include "LichKingControl.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -41,6 +42,19 @@ constexpr uint32 SPELL_INTIMIDATION = 19577;
 constexpr uint32 SPELL_INTIMIDATION_STUN = 24394;
 constexpr float MELEE_SPELL_RANGE = 5.0f;
 constexpr uint32 SHOT_FLIGHT_MS = 1500;
+constexpr uint32 SPELL_INFERNO_STUN = 22703;
+constexpr uint32 ITEM_INFERNAL_STONE = 5565;
+constexpr float INFERNO_LEAD_MAX = 5.0f;
+
+Position InfernoSpot(Unit* target)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_LK_INFERNO);
+    float const castSec = info ? static_cast<float>(info->CalcCastTime()) / 1000.0f : 0.0f;
+    float const lead = target->isMoving() ? std::min(target->GetSpeed(MOVE_RUN) * castSec, INFERNO_LEAD_MAX) : 0.0f;
+    float const facing = target->GetOrientation();
+    return Position(target->GetPositionX() + lead * std::cos(facing), target->GetPositionY() + lead * std::sin(facing),
+                    FLOOR_Z);
+}
 
 enum class StunNeed : uint8
 {
@@ -466,11 +480,35 @@ uint32 LkReadySlow(Player* member, Unit* target)
     return 0;
 }
 
+uint32 LkReadyInferno(Player* member, Unit* target)
+{
+    SpellInfo const* info = member && target && member->getClass() == CLASS_WARLOCK && member->IsAlive() &&
+                                    target->IsAlive()
+                                ? KnownReady(member, SPELL_LK_INFERNO)
+                                : nullptr;
+    SpellInfo const* stun = sSpellMgr->GetSpellInfo(SPELL_INFERNO_STUN);
+    if (!info || !stun || !member->HasItemCount(ITEM_INFERNAL_STONE, 1) || !StunLands(target, stun))
+        return 0;
+
+    Position const spot = InfernoSpot(target);
+    if (member->GetExactDist(spot) > member->GetSpellMaxRangeForTarget(target, info) ||
+        !member->IsWithinLOS(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ()))
+        return 0;
+
+    return SPELL_LK_INFERNO;
+}
+
 bool LkCastControl(PlayerbotAI* botAI, Unit* target, uint32 spellId)
 {
     Player* bot = botAI->GetBot();
     if (!target || !spellId)
         return false;
+
+    if (spellId == SPELL_LK_INFERNO)
+    {
+        Position const spot = InfernoSpot(target);
+        return botAI->CastSpell(spellId, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
+    }
 
     if (spellId == SPELL_GNAW)
     {

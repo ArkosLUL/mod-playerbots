@@ -12,6 +12,7 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
@@ -60,6 +61,8 @@ bool IccLichKingReaperExternalTrigger::IsActive()
 }
 
 bool IccLichKingInfestCoverTrigger::IsActive() { return GetLkInfestCover(botAI) != RaidCover::None; }
+
+bool IccLichKingSpiritRedirectTrigger::IsActive() { return IsLkSpiritRedirectDue(botAI); }
 
 bool IccLichKingInfestShieldTrigger::IsActive()
 {
