@@ -278,7 +278,10 @@ reader fix.
 
 **Back out:** the fetch hold if Shockwave deaths from a Shambling over 8 yd
 off its free tank don't fall, or a far stunned Shambling's casts rise; the
-pile restriction if first-two `emergency` cures rise.
+pile restriction if first-two `emergency` cures rise; the plague walk's nitro
+if first-two carriers' first winter Remorseless Winter deaths rise (2 of 58
+at 25n, 6 of 26 at 25h on `bb27ea40b`): its 3 min cooldown outlasts phase
+one, and 45 and 19 of them used one in that winter.
 
 **Next window should show:** of phase one's first two plagues, `delivered`
 over 36 of 60 at 25n and 23 at 25h, no class cure within 1 s, the plague
