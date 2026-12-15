@@ -22,12 +22,15 @@
 #include "RaidObs.h"
 #include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 
 namespace IccSindragosa
 {
 namespace
 {
 constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
+constexpr uint32 UNCHAINED_LAST_STACKS = 2;
+constexpr float UNCHAINED_FREE_PCT = 8.0f;
 constexpr float UNCHAINED_RAID_KEEP = 24.0f;
 constexpr float UNCHAINED_CARRIER_APART = 25.0f;
 constexpr float UNCHAINED_HER_KEEP = 28.0f;
@@ -39,6 +42,12 @@ constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
 constexpr uint32 CHILLED_STOP_RESET = 1;
 constexpr float CHILLED_RESET_PCT = 38.0f;
+constexpr uint32 CLOAK_SLACK_STACKS = 2;
+constexpr uint32 SPELL_SG_CLOAK_OF_SHADOWS = 31224;
+constexpr uint32 SPELL_SG_DIVINE_SHIELD = 642;
+constexpr uint32 SPELL_SG_ICE_BLOCK = 45438;
+constexpr uint32 SPELL_SG_FORBEARANCE = 25771;
+constexpr uint32 SPELL_SG_HYPOTHERMIA = 41425;
 
 constexpr int UNCHAINED_GRID_I0 = -13;
 constexpr int UNCHAINED_GRID_J0 = -11;
@@ -51,6 +60,52 @@ constexpr uint32 UNCHAINED_GRID[] = {
     0x001FFE0, 0x001FFE0, 0x001FFE0, 0x001FFC0, 0x000FF80, 0x0007F00, 0x0001C00};
 constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
 constexpr uint8 HOLDER_SIGHT_TRIES = 8;
+
+bool FreeCasting(Unit const* boss)
+{
+    return PhaseOf(boss) == IccSindragosaPhaseId::Last && boss->GetHealthPct() < UNCHAINED_FREE_PCT;
+}
+
+bool SpellReady(Player* bot, uint32 spellId)
+{
+    return bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
+}
+
+uint32 LastPhasePurge(SgBotState const& bs, Player* bot, Unit* boss)
+{
+    if (bs.purgedLast || PhaseOf(boss) != IccSindragosaPhaseId::Last || FreeCasting(boss) || ColdCast(boss) ||
+        !bot->HasAura(SPELL_SG_UNCHAINED_MAGIC) || IsBeaconed(bot) || IsTombed(bot))
+        return 0;
+
+    switch (bot->getClass())
+    {
+        case CLASS_PALADIN:
+            return IsHealer(bot) && !bot->HasAura(SPELL_SG_FORBEARANCE) && SpellReady(bot, SPELL_SG_DIVINE_SHIELD)
+                       ? SPELL_SG_DIVINE_SHIELD
+                       : 0;
+        case CLASS_MAGE:
+            return !bot->HasAura(SPELL_SG_HYPOTHERMIA) && !bot->HasAura(SPELL_SG_ICE_BLOCK) &&
+                           SpellReady(bot, SPELL_SG_ICE_BLOCK)
+                       ? SPELL_SG_ICE_BLOCK
+                       : 0;
+        default:
+            return 0;
+    }
+}
+
+void UpdatePurge(SgBotState& bs, Player* bot, Unit* boss, bool cloak)
+{
+    bool const blocked = bot->HasAura(SPELL_SG_ICE_BLOCK);
+    if (blocked && bs.purge == SPELL_SG_ICE_BLOCK)
+        bs.dropBlock = true;
+    else if (!blocked)
+        bs.dropBlock = false;
+
+    if (bs.dropBlock || (bs.purge == SPELL_SG_DIVINE_SHIELD && bot->HasAura(SPELL_SG_DIVINE_SHIELD)))
+        bs.purgedLast = true;
+
+    bs.purge = cloak ? SPELL_SG_CLOAK_OF_SHADOWS : LastPhasePurge(bs, bot, boss);
+}
 
 bool Crowded(SgState const& st, Player* bot)
 {
@@ -286,7 +341,7 @@ std::vector<Position> ProbedNodesWithin(Position const& center, float within)
 
 void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss)
 {
-    if (!boss->IsInCombat())
+    if (!boss->IsInCombat() || FreeCasting(boss))
         return;
 
     bool const last = PhaseOf(boss) == IccSindragosaPhaseId::Last;
@@ -295,8 +350,10 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
     {
         SgBotState const* bs = BotOf(st, member);
         bool const waits = bs && bs->unchainedWait;
-        if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) ||
-            !(last || (IsHeroic(member) && (st.gripStop || air || waits || Crowded(st, member)))))
+        bool const latched = bs && bs->unchainedLatch;
+        bool const stops = IsHeroic(member) ? last || st.gripStop || air || waits || Crowded(st, member)
+                                            : last && latched;
+        if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) || !stops)
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -309,18 +366,19 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
 void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
     bool const live = boss->IsInCombat();
+    bool const last = PhaseOf(boss) == IccSindragosaPhaseId::Last;
+    bool const heroic = IsHeroic(bot);
     bool const carrier = bot->HasAura(SPELL_SG_UNCHAINED_MAGIC);
     Aura const* instability = bot->GetAura(SPELL_SG_INSTABILITY);
     if (!instability)
         bs.unchainedLatch = false;
-    else if (carrier && instability->GetStackAmount() >= UNCHAINED_HOLD_STACKS)
+    else if (carrier && instability->GetStackAmount() >= (last ? UNCHAINED_LAST_STACKS : UNCHAINED_HOLD_STACKS))
         bs.unchainedLatch = true;
 
-    bool const crowded = IsHeroic(bot) && (carrier || instability) && Crowded(st, bot);
-    bool const stop = PhaseOf(boss) == IccSindragosaPhaseId::Last ||
-                      (IsHeroic(bot) && (st.gripStop || st.phase == IccSindragosaPhaseId::Air));
-    bs.unchainedHeld =
-        live && (bs.unchainedLatch || crowded || bs.unchainedWait || (stop && (carrier || instability)));
+    bool const crowded = heroic && (carrier || instability) && Crowded(st, bot);
+    bool const stop = heroic && (last || st.gripStop || st.phase == IccSindragosaPhaseId::Air);
+    bs.unchainedHeld = live && !FreeCasting(boss) &&
+                       (bs.unchainedLatch || crowded || bs.unchainedWait || (stop && (carrier || instability)));
 
     uint32 stopAt = CHILLED_STOP_STACKS;
     if (st.phase == IccSindragosaPhaseId::Last)
@@ -329,12 +387,16 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         stopAt = CHILLED_STOP_RESET;
 
     uint32 const chill = bot->GetAuraCount(SPELL_SG_CHILLED_TO_THE_BONE);
-    if (!chill || st.holder == bot->GetGUID())
+    bool const holder = st.holder == bot->GetGUID();
+    bool const cloak = live && !holder && bot->getClass() == CLASS_ROGUE && chill >= stopAt &&
+                       chill < stopAt + CLOAK_SLACK_STACKS && SpellReady(bot, SPELL_SG_CLOAK_OF_SHADOWS);
+    if (!chill || holder || cloak)
         bs.chilled = false;
     else if (chill >= stopAt)
         bs.chilled = true;
 
     bs.chilled = bs.chilled && live;
+    UpdatePurge(bs, bot, boss, cloak);
 }
 
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot)
@@ -383,5 +445,16 @@ bool IsSgUnchainedHeld(PlayerbotAI* botAI)
     SgState const* st = LiveStateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->unchainedHeld;
+}
+
+uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop)
+{
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    drop = bs && bs->dropBlock;
+    if (!bs)
+        return 0;
+
+    return drop ? SPELL_SG_ICE_BLOCK : bs->purge;
 }
 }

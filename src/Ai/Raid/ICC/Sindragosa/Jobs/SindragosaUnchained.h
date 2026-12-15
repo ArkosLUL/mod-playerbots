@@ -22,6 +22,7 @@ std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 std::vector<Position> ProbedNodesWithin(Position const& center, float within);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);
+uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop);
 }
 
 #endif

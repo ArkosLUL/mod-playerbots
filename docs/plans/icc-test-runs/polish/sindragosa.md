@@ -27,11 +27,13 @@ her holder on the drag spot and stops at x 4426-4431 within about 1 s; the
 x 4426 tomb column and the H tomb then lie in her back half, the x 4439
 column 45-59° off her facing, its middle tomb on her breath line. Blistering
 Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
-everyone onto her, then a 5 s cast, 25 yd. What kills raids: the holder at
-the first landing (1:25-1:50) or a Cold, then Frost Aura, Frost Breath and
-Cleave on the raid; Asphyxiation in air tombs still standing after
-touchdown; Frost Aura on Mystic Buffet stacks in the last phase; 25H
-Backlash. 25H runs under the 30% zone buff (decision 205) from 72e8bfe59.
+everyone onto her, then a 5 s cast, 25 yd. Tail Smash 20 s after the pull,
+16-20 s after she touches down, then every 22-27 s: 1 s cast, 20 yd round a
+point 20 yd behind her. What kills raids: the holder at the first landing
+(1:25-1:50) or a Cold, then Frost Aura, Frost Breath and Cleave on the raid;
+Asphyxiation in air tombs still standing after touchdown; Frost Aura on
+Mystic Buffet stacks in the last phase; 25H Backlash. 25H runs under the 30%
+zone buff (decision 205) from 72e8bfe59.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -44,7 +46,8 @@ facing north; drag spot (4446.75) while she lies over 2 yd south of H and for
 every tank after the air release. Stands polar from her latched spot (latched
 while she stands still, 2 yd drift; round L through the fly-in): T 0°/18,
 M 257°/17, S 270°/30, Tout 0°/27, escapes 270°/30, 250°/30, 230°/31,
-A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
+A 310°/27, B 235°/28 (245; at H A (4443.36, 2463.89), B (4409.94, 2461.63),
+to navprobe); r10 heal-range escape on the probed Unchained grid
 (29.5-34 yd off her, 25-32 off Tout, 45° off her breath line: nodes 456 and
 466 at H, 431 and 441 at L, none 18 yd north of H). Air: stage (4453.0,
 2484.57), tomb columns x 4426 and 4439 at y 2471.57, 2484.57, 2497.57
@@ -56,6 +59,9 @@ A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
 - A: 25N 25%, 32%; 25H 24%, 40%.
 - B: 25N 24%, 27%; 25H 26%, 59%.
 - C: 25N 21%, 31%; 25H 30%, 45%.
+
+50b75b0cb (r10 in, no kill in 60 pulls) was read only for the animated
+round's tactic table and baselines; no round has judged it.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls):
 
@@ -71,11 +77,16 @@ A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
 3. 25N `buffet peak` 22/33, `tomb pace` 13/15, `last covers` 15/28.
 4. `backlash` 14/30 (25H A5 B5 C4): 81 non-carrier hits, about 70 from
    re-picked walks (r10); 25H Frost Bomb 39 deaths, 32 on healer carriers.
-5. `tank heal` 22/56 on the r10 reader (279/300 25H, 171/187 25N healers);
+5. 25H Tail Smash, 8.2 hits a pull on 50b75b0cb, about 210 of 230 on heroic
+   carriers walking between S and a node behind or west of her: `131 tail
+   smash` fails 3 of 4 baseline pulls (animated).
+6. `tank heal` 22/56 on the r10 reader (279/300 25H, 171/187 25N healers);
    `cold hits` 12/60, `melee flank` 10/60 (25H 8), `air covers` 9, `cold
    drift` 9, `healer hide`, `heroism` and `swap stacks` 6, `cover deals` and
    `far side` 5, `cold step` 4, `rear tombs` 3, `chilled last` 2, `first
    swing` 1.
+7. Animated lines on four 50b75b0cb pulls: `249 cloak` 4/4, `244 purge` and
+   `246 breath buttons` 2/2 graded, `248 melee wear` and `245 B healers` 1/1.
 
 **Fixes in place** (verdicts on 72e8bfe59)
 
@@ -85,7 +96,7 @@ A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
   held tomb hold; reader lines: `air damage` passes.
 - r3 tank stance from her fly-in: `opening` passes; heroic grip stop (141)
   and its cast cut: `unchained grip` passes; last-phase cast cut with the r4
-  reader grace: `unchained last` passes.
+  reader grace: `unchained last` passes (normal replaced by 244).
 - r4 bomb hide spread (142) spreads; hide spots raycast from the tomb; heroic
   crowded cast cut holds.
 - r5 heroic carriers keep their node into the air while unstable (149);
@@ -103,6 +114,8 @@ A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
 - r10 decisions 219 and 209, the re-pick and wait fix, the tombed-holder
   taunt; the opening tank button (172) gave way to the Cold button. Not yet
   judged.
+- animated: decisions 244-246, 248, 249 and the Tail Smash walk wait (131).
+  Not yet judged.
 
 **Ideas rejected**
 
@@ -119,117 +132,111 @@ A 310°/31, B 235°/31; r10 heal-range escape on the probed Unchained grid
   last tomb untouched; the raid needs more damage on tombs, not less spread.
 - A Frost Resistance Totem by the holder (r10): party-only, and no shaman bot
   dropped one in 60 pulls; the aura paladin's Cold run moves instead.
+- Skipping nodes whose walk crosses the Tail Smash zone (animated): every
+  damage dealer node's walk from S crosses it, so walks wait instead.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
-Instability hold (83); healer carriers stop in the last phase (84); healer
-split (85); Nitro budget (114); air tombs (117); spare Aura Mastery (118);
-damage-dealer carriers on the free node nearest the raid (119, narrowed by
-219: healer carriers pick first); far side (120, 124: kept, judged on air
-damage); every mechanic in every pull (131); heroic grip stop (141); bomb
-hides over every held tomb (142); a heroic carrier keeps its ground node into
-the air until Instability drops (149); two or three held tombs kept for the
-4th bomb, the rest broken (171); HoTs and shields on both tanks through her
-fly-in (172); the stuck rule waived for `backlash` until it passes (187) and
-for `asphyxiation` while each round's fix holds for its own cause (188);
-melee DPS keep breaking air tombs after she lands (196); a healer in heal
-reach of a tank under 50% stops its stand walk (197); the holder survives the
-first Cold: heal-range Cold runs, HoTs before the grip, externals through the
-Cold and the first landing, its button saved for the Cold (209, built r10);
-five healers at 25H for now (220, over 210); healer carriers heal to 5 stacks
-once 209 is measured (211, waiting). Done call: not done; baseline
-f6aff54e5, 72e8bfe59 0 clean of 60.
+Instability hold (83); healer carriers stop in the last phase (84, heroic
+only since 244); healer split (85); Nitro budget (114); air tombs (117);
+spare Aura Mastery (118); damage-dealer carriers on the free node nearest the
+raid (119, narrowed by 219: healer carriers pick first); far side (120, 124:
+kept, judged on air damage); every mechanic in every pull (131); heroic grip
+stop (141); bomb hides over every held tomb (142); a heroic carrier keeps its
+ground node into the air until Instability drops (149); two or three held
+tombs kept for the 4th bomb, the rest broken (171, kept by 247); HoTs and
+shields on both tanks through her fly-in (172); the stuck rule waived for
+`backlash` until it passes (187) and for `asphyxiation` while each round's
+fix holds for its own cause (188); melee DPS keep breaking air tombs after
+she lands (196); a healer in heal reach of a tank under 50% stops its stand
+walk (197); the holder survives the first Cold: heal-range Cold runs, HoTs
+before the grip, externals through the Cold and the first landing, its
+button saved for the Cold (209, built r10); five healers at 25H (220, over
+210, restated by 244); healer carriers heal to 5 stacks once 209 is measured
+(211, waiting); last phase: normal carriers cast to 2 Instability (lane may
+tune 2-3), heroic ones stay silent, a holy paladin's Divine Shield or a
+mage's Ice Block once, every carrier free under her 8% (244); last-phase tomb
+spots 27 yd (lane may tune 26-31), raid healers hide behind B's tombs too
+(245); tank buttons from 3 Buffet stacks (lane may tune 3-5), externals at 5,
+no taunt from a tomb (246); last-phase melee chilled or hiding wear the
+newest tomb to its floor (248); a rogue at its Chilled stop casts Cloak of
+Shadows when ready and keeps attacking (249); 83, 211, 117, 141, 171, 197 and
+209 numbers lane-tunable (250). Done call: not done; baseline f6aff54e5,
+72e8bfe59 0 clean of 60.
 
 **Open questions:** none.
 
-## Round 10 (build 72e8bfe59, first window)
+## Round animated (animated guide, no window)
 
-**Read:** `w154-sindragosa-25n-job7.md`, `w154-sindragosa-25h-job8.md`;
-`--guide` on all 60 traces, tallied per composition; `--unchained --stands
---cold` per pull; every tank death in the first 60 s and every holder death
-at 1:25-1:50 with the healers' distance and casts; each 25H Backlash with its
-carrier's pick and walk; her melee on tombed players; Frost Resistance Aura
-windows on the holder against each Cold; the grid picks simulated with
-healers first; the probed nodes in heal range of Tout (all scratch). The new
-r10 reader lines run over all 60 for their baseline.
+**Read:** `g-guides.PLAN.md` round 2; `tactics/sindragosa.md` (rows checked
+against the code); decisions 244-251; `facts/sindragosa.md` Gaps 1 (Tail
+Smash); `--guide` on 25N `631_289`, `631_276` and 25H `631_249`, `631_232`
+(50b75b0cb) for the new lines' baselines; `postmortem --coverage "icc
+sindragosa"` on `631_289` and `631_249`.
 
-**Deaths** (25N / 25H): Frost Aura 342/300, Asphyxiation 179/178, her melee
-161/190; 25H Frost Breath 93, Cleave 70, Frost Bomb 39 (17 on eb505e4c1),
-Backlash 9. A pull: 25N Frost Aura 11.4, Asphyxiation 6.0, her melee 5.4;
-25H Frost Aura 10.0, her melee 6.3, Asphyxiation 5.9.
+**Tactics changed**
 
-**Picked:** decisions 219 and 209 (the holder); 25H Backlash from re-picked
-walks (187); her melee on a tombed holder (a bug); the user's polish: a
-frost aura by the holder, the tank deaths at 0:03-0:25.
+- 244, `Jobs/SindragosaUnchained.cpp`: a normal last-phase carrier latches
+  its stop at 2 Instability (`UNCHAINED_LAST_STACKS`), a heroic one stays
+  silent; under her 8% (`UNCHAINED_FREE_PCT`) every carrier casts freely.
+  `LastPhasePurge`/`UpdatePurge`: a holy paladin healer without Forbearance
+  casts Divine Shield, a mage without Hypothermia Ice Block (cancelled at
+  once), once a pull, skipped when beaconed or tombed; new node `icc
+  sindragosa purge` (`ACTION_RAID + 12`).
+- 245, `Jobs/SindragosaCommon.h` `TOMB_SPOTS`: A 310°/27, B 235°/28 (23.3 yd
+  off the Tail Smash point); `UpdateCold` sends a last-phase beaconed bot
+  whose spot lies over 26 yd off her straight to it (`sg.cold beacon`);
+  `UpdateBuffetHide`: raid healers hide behind any newest tomb, tank healers
+  only in reach.
+- 246, `Jobs/SindragosaTanks.cpp`: `DEFENSIVE_BUFFET_STACKS` 5 to 3.
+- 248, `Jobs/SindragosaTargets.cpp` `WearsLastTomb`, `LastTombPick`: a
+  last-phase melee DPS bot that is chilled or hiding behind the newest tomb
+  takes it to its floor (`sg.target wear <tomb>`); `StandFor` keeps it off its
+  stand.
+- 249, `UpdateHolds`: a rogue at its Chilled stop with Cloak of Shadows ready
+  casts it through the purge node and keeps attacking.
+- Tail Smash (131, facts Gaps 1): `State/SindragosaTick.cpp` `UpdateTail`
+  predicts her next smash (21 s after the pull, 17 s after a touchdown, 23 s
+  after each cast); `Jobs/SindragosaWalks.cpp` `TailWaitDue`: a stand or
+  carrier walk crossing 23 yd of the point behind her waits while the smash
+  is due before it could clear (`sg.stand tail`); never the holder, swapper
+  or a bot holding Instability.
+- Reader: `131 tail smash`, `249 cloak`, `244 unchained last` (normal ≤ 2,
+  heroic none), `244 purge`, `244 free cast`, `248 melee wear`, `245 tomb
+  spots`, `245 B healers`; `246 breath buttons` takes the victim from the
+  breath's `dmg` rows (her cast row names none, so it read n/a in every
+  pull), own button from 3 stacks, external from 5; tests.
 
-**Causes**
+**Answers replaced:** 84 on normal (by 244). Boss-doc lane choices: tank
+buttons from 5 to 3 stacks (246), tomb spots 31 to 27/28 yd and healer
+hides only in reach (245).
 
-- 0:03-0:25: no tank died there in any of the 60 pulls (one at 0:49,
-  `icch14`); on 25H the zone buff confounds it.
-- Holder deaths at the first landing: a tombed holder still her victim, hit
-  in its tomb (`iccn29`, `iccn17`, `iccn4` 1:31-1:33, `icch27`, `icch10`),
-  since `GetSgTauntTarget` never taunted off a tank victim, tombed or not
-  (`tomb victim` 15/60, at later landings too); two or three healer carriers
-  sent to nodes 51-74 yd off (`icch12`, `icch26`, `icch11`, `icch23`,
-  `icch29` 1:41-1:50); two unbuttoned 39-40k swings 1.24 s apart (`icch8`).
-- At each Cold healers ran to the escapes 40+ yd off Tout (38 of 562 in
-  reach), and the aura paladin (retribution, Aura Mastery) to escape 2, 43-46
-  yd off, so the holder lost Frost Resistance Aura for about 2 s each Cold
-  (62 of 246 held).
-- Backlash, about 70 of 81 hits: a carrier that cast at its node, or whose
-  node her drift fouled, took the nearest clear node at any distance (154 at
-  76 yd, `icch11`; 375 at 37 yd, `icch13`), its walk across S; the wait ended
-  as the returning raid came within 23 yd, so it walked through them (splashes
-  of 16, 18, 9, 9, 6, 5, 4).
-- Frost Bomb: 32 of 39 deaths healer carriers kept on a far node into the air,
-  their bomb hide 40+ yd off 5.5 s before the blast; nearer healer nodes
-  (219) shorten it.
-- `tank heal` misses: 49 healers had just parked at S and 39 drops were on a
-  tombed tank (the code skips those); the reader now counts both as the code
-  does, leaving about 8% real misses.
+**Not built:** taunt from behind a tomb (246 declines); seven healers (220);
+211 waits on 209; guide rows 5, 7, 19 don't apply on this server or roster.
 
-**Fix**
-
-- `SindragosaUnchained.cpp` `AssignUnchained`: healer carriers pick first
-  (219). `PickUnchainedNode`: an unstable carrier ranks nodes whose straight
-  walk stays 23 yd off the raid's spots and every non-carrier first.
-  `ProbedNodesWithin` exposes the grid. `SegmentClear` moved to
-  `SindragosaCommon`.
-- `SindragosaWalks.cpp` `UnchainedWalkSplashes`: once waiting, a carrier
-  keeps waiting when someone walks within 23 yd. `UpdateCold`,
-  `HolderSideEscape`: healers and a paladin under its own Frost Resistance
-  Aura run to the heal-range escape (fallback the escapes, `sg.cold` `heal
-  range`); one already out of the Cold but over 32 yd off Tout runs too.
-- `SindragosaSupport.cpp` `GetSgFlyInShieldTarget`: on the ground during
-  `sg.gripstop` tank-side healers load the holder. `AssignCover`: externals
-  from 1.5 s before each ground Cold lands to 4 s after and 8 s from the first
-  landing (`ColdLanding`, `FirstLanding` in `SindragosaState.cpp`;
-  `coldEndMs`, `landMs`, `landings` set in `SindragosaTick.cpp`).
-- `SindragosaTanks.cpp`: the holder's button window moves from her first 10 s
-  to the Cold (`FacesCold`); `GetSgTauntTarget` taunts off a tombed tank.
-- Reader: `cold button` replaces `opening button`; new `cold healers`, `cold
-  aura`, `cold cover`, `grip hots`, `tomb victim`; `tank heal` skips tombed
-  tanks and counts a healer that stood still; tests.
+**Dead code removed:** none. 84's all-carrier stop was replaced in place;
+the `--coverage` NEVER nodes are the drake pull's, Hand of Freedom, tank
+stance and 25N `unchained magic`, all live mechanics that did not fire.
 
 **Shared code:** none.
 
-**Review.** A heal-range runner already out of the Cold and over 32 yd off
-Tout no longer falls back to the far escapes: it takes a heal-range node only
-on a straight walk 26 yd clear of her, else holds, and a carrier holds. The
-frost aura paladin in a last-phase buffet hide behind tomb B (out of Icy
-Grip's sight, 55 yd off Tout) would otherwise have crossed her mid-cast to
-node 466 whenever tomb A fouled 456.
+**Review.** The touchdown smash was timed from her descent start, 3 s late
+(`TAIL_LANDED_MS` 19 to 16 s). A chilled melee hiding behind an older tomb
+took the newest, out of its reach; it now wears only the tomb it hides
+behind. `245 tomb spots` 25-31 yd passed the old 31 yd spots (21 of 38 window
+156 tombs read 31.0), now 25-30; `244 unchained last` passed silent normal
+carriers, now fails when none stacks.
 
-**Next window should show:** `cold healers`, `cold aura`, `cold cover` and
-`cold button` passing most Colds; `tomb victim` near 0; no 25H holder dead at
-1:25-1:50; healer carriers within 38 yd of T; 25H Backlash on non-carriers
-under 26 and fewer Frost Bomb deaths on healer carriers; `cold hits` no worse
-(the heal-range nodes sit 29.5 yd or more off her).
+**Next window's `--guide` should show** (baselines on the four pulls above,
+25N then 25H): `131 tail smash` 0 hits (0, 1; 7, 4); `249 cloak` passing (0
+of 23, 26; 22, 17 stops); `244 purge` passing (0 of 2, 0 of 1; n/a twice);
+`244 unchained last` worst ≤ 2 on normal, none on heroic (both 25N fail, their
+carriers silent; both 25H pass);
+`244 free cast` graded once she reads under 8% (n/a all four); `248 melee
+wear` wear picks and no chilled waits (5 waits on `631_289`, n/a three);
+`245 tomb spots` at 27-28 yd (31.0 on `631_289`); `245 B healers` passing
+(0 of 1 on `631_289`); `246 breath buttons` passing (1 of 3, 0 of 1; n/a
+twice); `tomb pace`, `buffet peak` and `healer hide` no worse.
 
-**Verdict on r9:** 197 on aim: walking healers stop for about 92% of falling
-tanks (`tank heal` 279/300 25H, 171/187 25N on the r10 reader), and no tank
-died in the first 25 s (25H confounded by the zone buff). The re-pick of a
-carrier unstable after its pick worked as built, but re-picks by nearest node
-then carried 70 Backlash hits (fixed r10; not a trend call, one build). Walk
-takeover: no move-gate holds left in 60 pulls; `far side` 3 to 5, `cold step`
-5 to 4, `healer hide` 5 to 6, no worse beyond noise.
+**Verdict on r10:** not judged; 50b75b0cb carries it, so the next polish
+round judges r10 and this round together.

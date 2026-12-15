@@ -41,6 +41,7 @@ constexpr uint32 SPELL_SG_ICE_TOMB = 70157;
 constexpr uint32 SPELL_SG_ASPHYXIATION = 71665;
 constexpr uint32 SPELL_SG_FROST_BOMB_VISUAL = 70022;
 constexpr uint32 SPELL_SG_HAND_OF_FREEDOM = 1044;
+constexpr uint32 SPELL_SG_TAIL_SMASH = 71077;
 
 inline Position const ICC_SG_LAND(4419.19f, 2484.57f, 203.385f);
 inline Position const ICC_SG_HOLD(4426.0f, 2484.57f, 203.38f);
@@ -77,7 +78,7 @@ constexpr Polar COLD_HOLDER{0.0f, 27.0f};
 constexpr Polar STAND_MELEE{257.0f, 17.0f};
 constexpr Polar STAND_RANGED{270.0f, 30.0f};
 constexpr Polar COLD_ESCAPES[] = {{270.0f, 30.0f}, {250.0f, 30.0f}, {230.0f, 31.0f}};
-constexpr Polar TOMB_SPOTS[] = {{310.0f, 31.0f}, {235.0f, 31.0f}};
+constexpr Polar TOMB_SPOTS[] = {{310.0f, 27.0f}, {235.0f, 28.0f}};
 constexpr Polar TAIL_SMASH{180.0f, 20.0f};
 constexpr float TAIL_KEEP = 23.0f;
 
@@ -96,6 +97,7 @@ using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, Unit const* unit);
 std::string Tag(char const* rule, ObjectGuid const& guid);
 Position PolarSpot(Position const& anchor, Polar const& polar);
+Position TailSmashPoint(Unit const* boss);
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep);
 Creature* BossUnit(Player* bot);
 IccSindragosaPhaseId PhaseOf(Unit const* boss);

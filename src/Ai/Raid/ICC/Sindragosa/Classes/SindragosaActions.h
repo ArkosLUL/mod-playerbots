@@ -116,6 +116,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaPurgeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa purge";
+
+    IccSindragosaPurgeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaFreedomAction : public Action
 {
 public:

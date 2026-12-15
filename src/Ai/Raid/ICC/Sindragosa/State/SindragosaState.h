@@ -99,8 +99,12 @@ struct SgBotState
     bool unchainedLatch = false;
     bool unchainedHeld = false;
     bool unchainedWait = false;
+    bool tailWait = false;
 
     bool chilled = false;
+    uint32 purge = 0;
+    bool purgedLast = false;
+    bool dropBlock = false;
     WalkKind nitro = WalkKind::None;
 };
 
@@ -153,6 +157,10 @@ struct SgState
     RaidObs::ObsValue<bool> gripStop{"sg.gripstop"};
     uint32 landMs = 0;
     uint8 landings = 0;
+
+    uint32 tailHitMs = 0;
+    uint32 tailCastMs = 0;
+    bool tailCasting = false;
 
     ObjectGuid swapper;
     uint32 swapBreath = 0;

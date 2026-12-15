@@ -48,6 +48,13 @@ Position PolarSpot(Position const& anchor, Polar const& polar)
                     anchor.GetPositionY() + polar.r * std::sin(angle), anchor.GetPositionZ());
 }
 
+Position TailSmashPoint(Unit const* boss)
+{
+    float const back = boss->GetOrientation() + static_cast<float>(M_PI);
+    return Position(boss->GetPositionX() + TAIL_SMASH.r * std::cos(back),
+                    boss->GetPositionY() + TAIL_SMASH.r * std::sin(back), boss->GetPositionZ());
+}
+
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep)
 {
     float const dx = to.GetPositionX() - from.GetPositionX();

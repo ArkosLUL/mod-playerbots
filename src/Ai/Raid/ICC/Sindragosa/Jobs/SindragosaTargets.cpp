@@ -122,6 +122,21 @@ Unit* GroundTombPick(SgState const& st, Player* bot, bool hiding, std::string& r
     return unit && (!hiding || bot->IsWithinLOSInMap(unit)) ? unit : nullptr;
 }
 
+bool WearsLastTomb(SgState const& st, SgBotState const* bs, Player* bot)
+{
+    return bs && st.phase == IccSindragosaPhaseId::Last && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot) &&
+           (bs->buffetTomb ? bs->buffetTomb == st.newestTomb : bs->chilled);
+}
+
+Unit* LastTombPick(SgState const& st, SgBotState const* bs, Player* bot)
+{
+    if (!WearsLastTomb(st, bs, bot))
+        return nullptr;
+
+    Unit* unit = NewestToWear(st, bot);
+    return unit && (!bs->buffetTomb || bot->IsWithinLOSInMap(unit)) ? unit : nullptr;
+}
+
 Unit* RearTombPick(SgState const& st, Player* bot)
 {
     if (!TakesRearTomb(st, bot))
@@ -250,6 +265,14 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
             return unit;
         }
 
+    if (Unit* unit = LastTombPick(st, bs, bot))
+    {
+        if (RaidObs::Active())
+            NoteDerived(bot, "sg.target", Tag("wear", unit));
+
+        return unit;
+    }
+
     if (!hiding)
         if (Unit* unit = RearTombPick(st, bot))
         {
@@ -313,6 +336,13 @@ bool IsSgRearTombPick(SgState const& st, Player* bot)
     PlayerbotAI* botAI = TakesRearTomb(st, bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
     Unit* pick = botAI ? GetSgTarget(botAI) : nullptr;
     return pick && st.rearTombs.count(pick->GetGUID());
+}
+
+bool IsSgLastTombPick(SgState const& st, Player* bot)
+{
+    PlayerbotAI* botAI = WearsLastTomb(st, BotOf(st, bot), bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
+    Unit* pick = botAI ? GetSgTarget(botAI) : nullptr;
+    return pick && pick->GetGUID() == st.newestTomb;
 }
 
 bool IsSgTargetHeld(PlayerbotAI* botAI)

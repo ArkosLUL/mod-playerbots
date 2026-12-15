@@ -69,6 +69,8 @@ constexpr float COLD_HEAL_OUT = 34.0f;
 constexpr float COLD_HEAL_NEAR = 25.0f;
 constexpr float COLD_HEAL_FAR = 32.0f;
 constexpr float COLD_BREATH_KEEP_DEG = 45.0f;
+constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
+constexpr int32 TAIL_OVERDUE_MS = 6000;
 
 enum class StandKind : uint8
 {
@@ -196,6 +198,37 @@ ObjectGuid FallingTank(SgState const& st, SgBotState const& bs, Player* bot)
     return lowest ? lowest->GetGUID() : ObjectGuid::Empty;
 }
 
+bool TailWaitDue(SgState const& st, Player* bot, Creature* boss, Position const& to, uint32 now)
+{
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Air || !st.tailHitMs || speed <= 0.0f ||
+        IsHolderOrSwapper(st, bot) || bot->HasAura(SPELL_SG_INSTABILITY))
+        return false;
+
+    int32 const left = static_cast<int32>(st.tailHitMs - now);
+    Position const tail = TailSmashPoint(boss);
+    Position const from = bot->GetPosition();
+    float const fromTail = from.GetExactDist2d(tail);
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const len = std::sqrt(dx * dx + dy * dy);
+    if (left < -TAIL_OVERDUE_MS || fromTail < TAIL_KEEP || len < PARK)
+        return false;
+
+    float const along =
+        ((tail.GetPositionX() - from.GetPositionX()) * dx + (tail.GetPositionY() - from.GetPositionY()) * dy) / len;
+    float const offSq = fromTail * fromTail - along * along;
+    if (along <= 0.0f || offSq >= TAIL_KEEP * TAIL_KEEP)
+        return false;
+
+    float const half = std::sqrt(TAIL_KEEP * TAIL_KEEP - offSq);
+    if (along - half >= len)
+        return false;
+
+    float const exitMs = std::min(along + half, len) / speed * 1000.0f;
+    return static_cast<float>(left) < exitMs + TAIL_WAIT_MARGIN_MS;
+}
+
 bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node, bool waited)
 {
     return IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY) &&
@@ -264,6 +297,17 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     Position const her = boss->GetPosition();
+    auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
+    if (st.phase == IccSindragosaPhaseId::Last && IsBeaconed(bot) && beaconSpot != st.beaconSpots.end() &&
+        beaconSpot->second.GetExactDist2d(her) > COLD_CLEAR)
+    {
+        bs.cold = true;
+        bs.coldHold = false;
+        bs.coldSpot = beaconSpot->second;
+        bs.coldNote = "beacon";
+        return;
+    }
+
     bool const healsHolder = HealsHolderInCold(st, bot);
     bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
     bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
@@ -509,7 +553,9 @@ void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (!HideSpot(bot, boss->GetPosition(), tomb->pos, BUFFET_HIDE_BEHIND, spot))
         return;
 
-    if (IsHealer(bot))
+    auto const duty = st.healer.find(bot->GetGUID());
+    bool const raidHealer = duty != st.healer.end() && static_cast<HealDuty>(duty->second) == HealDuty::Raid;
+    if (healer && !raidHealer)
     {
         Player* holder = PlayerOf(bot, st.holder);
         if (!holder || holder->GetExactDist2d(spot) > HEAL_REACH)
@@ -553,7 +599,7 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
     if (IsTankPlayer(bot))
         return StandKind::Melee;
 
-    if (IsSgRearTombPick(st, bot))
+    if (IsSgRearTombPick(st, bot) || IsSgLastTombPick(st, bot))
         return StandKind::None;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) ? StandKind::Ranged : StandKind::Melee;
@@ -798,6 +844,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
 
     bool const waited = bs.unchainedWait;
     bs.unchainedWait = false;
+    bs.tailWait = false;
     bs.tankHeal.Clear();
     if (bs.cold)
         SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);
@@ -814,12 +861,14 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     else if (unchainedWalk)
     {
         bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot, waited);
-        SetWalk(bs, bot, bs.unchainedWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
+        bs.tailWait = !bs.unchainedWait && TailWaitDue(st, bot, boss, bs.unchainedSpot, now);
+        SetWalk(bs, bot, bs.unchainedWait || bs.tailWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
     }
     else if (stand != StandKind::None && !standYields && !waits)
     {
-        SetWalk(bs, bot, WalkKind::Stand, standSpot);
-        if (live && !bs.walkParked)
+        bs.tailWait = TailWaitDue(st, bot, boss, standSpot, now);
+        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::Stand, standSpot);
+        if (live && !bs.walkParked && !bs.tailWait)
             bs.tankHeal = FallingTank(st, bs, bot);
 
         if (bs.tankHeal)
@@ -833,13 +882,14 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const holds = bs.walk == WalkKind::None && waits;
     bool const healStop = bs.walk == WalkKind::None && bs.tankHeal;
     bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds || bs.unchainedWait ||
-               healStop;
-    bs.halt = bs.walk == WalkKind::None && (standYields || holds || bs.unchainedWait || healStop);
+               healStop || bs.tailWait;
+    bs.halt = bs.walk == WalkKind::None && (standYields || holds || bs.unchainedWait || healStop || bs.tailWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
 
     char const* const standNote = bs.walk == WalkKind::Stand ? StandName(stand)
                                   : holds                    ? "hold"
                                   : healStop                 ? "heal"
+                                  : bs.tailWait              ? "tail"
                                   : bs.halt                  ? "wait"
                                                              : "none";
     NoteDerived(bot, "sg.stand", standNote);

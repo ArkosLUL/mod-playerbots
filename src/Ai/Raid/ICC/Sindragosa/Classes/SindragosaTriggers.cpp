@@ -11,6 +11,7 @@
 #include "SindragosaHeals.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
+#include "SindragosaUnchained.h"
 #include "SindragosaWalks.h"
 #include "Playerbots.h"
 #include "Position.h"
@@ -61,6 +62,12 @@ bool IccSindragosaUnchainedTrigger::IsActive()
 {
     Position spot;
     return GetSgUnchainedWalk(botAI, spot);
+}
+
+bool IccSindragosaPurgeTrigger::IsActive()
+{
+    bool drop = false;
+    return GetSgPurge(botAI, drop) != 0;
 }
 
 bool IccSindragosaFreedomTrigger::IsActive() { return GetSgFreedomTarget(botAI) != nullptr; }

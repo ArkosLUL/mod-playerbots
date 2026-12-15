@@ -24,6 +24,7 @@ struct SgState;
 
 float TombFloorPct(Map const* map);
 bool IsSgRearTombPick(SgState const& st, Player* bot);
+bool IsSgLastTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
 bool IsSgTargetHeld(PlayerbotAI* botAI);
 
