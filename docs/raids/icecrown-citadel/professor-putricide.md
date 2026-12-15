@@ -236,12 +236,17 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 Rings round the centre from 6 to 45 yd are on the floor (navprobe `--nav 0x09`, settled z 389.39-389.45), at
 50 yd the north-east and north-west corners are not, and every ray from it to 42 yd is clear; ring slots at 12
 and 22 yd round all 17 spots sat on the floor and saw their spot (`los`), probed on 2026-10-30. The drink
-stand settles at 389.397, its 54 yd path from the centre is normal and in sight. The group and back-row slots
-(at most 42 yd from the centre), the holder's, flank, dodge, stack and receiver spots are derived inside that
-probed disk, unprobed themselves; so are the wall ring spots 18-33 at 31 yd (z 389.40, 22 at 4356.64,
-3242.78), their slots and holder stands (up to about 41 yd off the centre), and the pre-stack point
-(4356.30, 3250.90, 389.40). Spot 34, his table (4356.19, 3262.90, 389.48), is unprobed; its holder stands on
-the drink stand. Gameobject collision isn't in navprobe's sight.
+stand settles at 389.397, its 54 yd path from the centre is normal and in sight. Rings round spot 22 (4356.64,
+3242.78) are on the floor and see it to 22 yd. Round spot 34, his table (4356.19, 3262.90, 389.48), the floor
+reaches 20 yd, in sight, from 190 to 350 degrees; it ends 2-4 yd out at the table's dais from 40 to 140, 6-18
+yd out elsewhere. Spots 22 and 34, the drink stand and the pre-stack point (4356.30, 3250.90, 389.40)
+settle at 389.40 over 3×3 grids 1 yd apart (the drink stand's row a yard nearer the table on the dais,
+390.99); rays from the pre-stack and spot 22 grids to spot 34, the drink stand and each other are clear,
+paths from spot 22 to the other three and from the pre-stack to spot 34 normal. The lab table (GO 201584,
+display 9188) placed changes none of this. The group and back-row slots (at most 42 yd from the centre), the
+holder's, flank, dodge, stack and receiver spots are derived inside those probed areas, unprobed themselves;
+so are the other wall ring spots 18-33 at 31 yd (z 389.40), their slots and holder stands (up to about 41 yd
+off the centre).
 
 ## Decisions
 
