@@ -29,14 +29,26 @@ constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
 constexpr uint8 PILE_PLAGUES = 2;
 
+bool InPile(LkState const& st, AddInfo const& add)
+{
+    return !add.victim.IsEmpty() && (add.victim == st.freeTank || add.victim == st.standIn);
+}
+
+bool PileUp(LkState const& st)
+{
+    return std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add) { return InPile(st, add); });
+}
+
 bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& basis, Position& spot)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
     Position const addTank = PolarSpot(ADD_TANK_SPOT);
+    bool const pileUp = PileUp(st);
     std::vector<AddInfo const*> adds;
     for (AddInfo const& info : st.adds)
-        adds.push_back(&info);
+        if (!pileUp || InPile(st, info))
+            adds.push_back(&info);
 
     std::sort(adds.begin(), adds.end(), [&](AddInfo const* a, AddInfo const* b)
               { return bot->GetExactDist2d(a->pos) < bot->GetExactDist2d(b->pos); });
@@ -73,17 +85,18 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
         if (distance <= best)
         {
             best = distance;
-            pick = {true, false, member->GetGUID()};
+            pick = {true, false, false, member->GetGUID()};
         }
     }
 
+    bool const pileUp = PileUp(st);
     for (AddInfo const& add : st.adds)
     {
         float const distance = carrier->GetExactDist(add.pos);
         if (distance <= best)
         {
             best = distance;
-            pick = {true, true, add.guid};
+            pick = {true, true, !pileUp || InPile(st, add), add.guid};
         }
     }
 
@@ -144,8 +157,8 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
             bs.plagueBlockedMs = 0;
         }
 
-        bs.plague = jump.found && jump.add ? PlagueMode::Delivered : PlagueMode::Walk;
-        bs.plagueJump = jump.found && jump.add ? jump.guid : ObjectGuid::Empty;
+        bs.plague = jump.found && jump.pile ? PlagueMode::Delivered : PlagueMode::Walk;
+        bs.plagueJump = jump.found && jump.pile ? jump.guid : ObjectGuid::Empty;
 
         AddInfo const* add = nullptr;
         for (AddInfo const& info : st.adds)

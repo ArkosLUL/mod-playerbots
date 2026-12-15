@@ -1579,3 +1579,88 @@ picked: decision 218 asks for it and its other causes are bugs.
 Shared code: none.
 
 **Next window should show:** see Watch next.
+
+## Round animated (guide fold-in on `bd94ea8f4`)
+
+**Read:** `build-icc-wt/_guides/text/the-lich-king.video.md` § From the
+animated guide, `tactics/the-lich-king.md` (its table checked against the
+code), plan decisions 225-251; `--guide` and `postmortem.py --coverage` on
+`631_177_the-lich-king_1797199817` and `631_175_..._1797199786` (25n),
+`631_190_..._1797199951` and `631_187_..._1797199927` (25h), all on
+`50b75b0cb`. Not a test round: no stop rule, no verdict on r19.
+
+**Built** (files under `src/Ai/Raid/ICC/LichKing/`):
+
+- 226: `LkState::plagueCast` numbers phase one's fresh plagues
+  (`UpdatePlagueCasts`); `PileBound` (`Jobs/LichKingPlague.cpp`) sends the
+  first two, the free tank's and stand-in's, and a jumped one beside an add
+  to the pile, the rest isolate 12 yd off members and adds; `DueRule`
+  (`Jobs/LichKingDispels.cpp`) cures by it. Phase one DPS stay on him;
+  heroic melee take a Frenzied Shambling (`Jobs/LichKingTargets.cpp`).
+- 227, 233d: `ShieldWindow` covers phase two (first Infest 14 s after the
+  Quake), `HarvestWindow` heroic Harvest Souls; `lk.infest` 1 and 2.
+- 228: row `icc lich king spirit redirect` (`ACTION_RAID + 4.25`), a
+  `RaidRedirectThreatAction` onto the spirit's tank, exempt from the brake.
+- 229: `SQUARES`, `AssignSquares`, `MoveFouledSquares`
+  (`Jobs/LichKingStands.cpp`); `ADD_TANK_SPOT` (140, 30).
+- 231: `CountWaves`, `ElectInferno` (`Jobs/LichKingValkyrs.cpp`),
+  `LkReadyInferno` and the ground cast (`Jobs/LichKingControl.cpp`).
+- 232: `SPUR_HOLD` 46 replaces the 42 yd hold.
+- 233a: `FrenzyOn` (`Jobs/LichKingTanks.cpp`) fires the tank button and
+  human call. 233b: `SphereStep` (`winter sphere`, `SPHERE_NEAR` 10 kept).
+  233c: `ShriekDetour` (`Jobs/LichKingWalks.cpp`) on the stack walk.
+  233e: `AssignInfestCover` covers the Frostmourne landing from inside.
+
+**Answers replaced:** 11, 91 and 206 (226), 119 (229), 93 (231); 47
+widened (227, 233); the boss doc's holder-only redirect rule narrowed (228).
+
+**Skipped:** a warlock's Demonic Circle from the edge (Teleport range to
+64-68 yd unchecked); Divine Shield before a pick (decision 231 took Q5's
+option 2 alone); Vile Spirits taunts, Army of the Dead and Typhoon (decision
+94 waits); n/a here: splitting Enrages (the random timer drifts them), three
+winter groups (one 104° cone spans them), the 54% carry break (50% here),
+mid-air Disengage, off-healing and the tank's Soul Reaper timing (real
+players only).
+
+**Dead code removed:** `lk.line` (`UpdateLine`, `TrackPush`, `PushInTime`,
+the line and push fields), the ranged lattice (`Lattice`,
+`AssignRangedNodes`, `rangedNode` and its constants), `IsolateMode`,
+`DAMAGED_HOLD`, `SPELL_LK_TRANQUILIZING_SHOT`, the `shambling` and
+`addbrake` target rules; reader `LINE_WAIT`, `show_line`. Coverage: every
+never-fired node handles a phase or mode these pulls never reached.
+
+**`--guide` baselines** (25n 177 / 25n 175 / 25h 190 / 25h 187):
+
+| Line | Threshold | Baseline |
+|---|---|---|
+| 226 plague | first two with an add nearest in 10 yd, later ones nobody in 10 yd | first two 2, 2, 1, 1 onto an add; later 0 of 4, 0 of 5, 0 of 9, 1 of 10 clean; FAIL |
+| 226 dps | 90% on him | 42%, 41%, 42%, 38% FAIL |
+| 227 p2 shield | a third | 3 of 24, 1 of 68 FAIL; 25h - |
+| 228 redirects | every winter, onto a tank a spirit attacks | 0 of 1, 0 of 1 FAIL; 25h - |
+| 229 squares | 75% within 6 yd | 0%, 0%, 1%, 5% FAIL |
+| 231 inferno | one or more, each warlock once, waves 1-3 | 0 in 1 and 2 waves FAIL; 25h - |
+| 232 spurs | 0 | - (second winter not reached) |
+| 233a frenzy | every one | 25h 1 of 4, 2 of 5 FAIL |
+| 233b burst | 0 | - (no Ice Burst hit) |
+| 233c shriek | 0 | 6 hit over 4, 8 over 8 FAIL; 25h - |
+| 233d harvest, 233e fm cover | a third; every one | - (heroic phase three not reached) |
+
+**Navprobe before the merge** (Z 840.857, gameobject floor): AT (480.65,
+-2105.38); squares (488.11, -2134.74), (485.59, -2146.47), (473.86,
+-2143.99), (476.37, -2132.27); the spurs at 46 yd from C on the winter slot
+bearings, e.g. (549.63, -2124.66) at 0°, (535.00, -2158.30) at 313°, spirit
+spurs (549.29, -2130.27) and (549.29, -2119.05), ranged (526.63, -2084.82)
+at 60° to (490.18, -2080.67) at 107°; sphere steps anywhere 50-61 yd out
+while the ring stands.
+
+**Question:** Infernal Stones (State, open question 1).
+
+Shared code: none (the redirect action subclasses `RaidRedirectThreatAction`
+without changing it).
+
+**Next window should show:** `226 plague` and `229 squares` PASS at 25n and
+25h, `226 dps` at 90%, `227 p2 shield` a third, `228 redirects` every winter,
+`233a frenzy` every one, `233c shriek` near 0; `231 inferno` stays FAIL
+until warlocks carry Infernal Stones. Then judge Plague Siphon peaks (7-81
+at 25h) and whether the adds still die before the first winter
+(`winter adds`).

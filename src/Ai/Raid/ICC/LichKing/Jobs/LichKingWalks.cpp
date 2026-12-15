@@ -30,6 +30,7 @@
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "Timer.h"
 
@@ -736,10 +737,11 @@ bool IsLkPlagueRunTight(PlayerbotAI* botAI, Position const& spot)
 {
     Player* bot = botAI->GetBot();
     Aura const* plague = PlagueAura(bot);
-    if (!plague)
+    AuraEffect const* tick = plague ? plague->GetEffect(EFFECT_0) : nullptr;
+    if (!tick)
         return false;
 
-    int32 const left = std::max(0, plague->GetDuration());
+    int32 const left = std::max(0, tick->GetPeriodicTimer() - PLAGUE_TICK_MARGIN_MS);
     return RunMs(bot, bot->GetExactDist2d(spot)) + PLAGUE_NITRO_SLACK_MS > static_cast<uint32>(left);
 }
 

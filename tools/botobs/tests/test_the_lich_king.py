@@ -1538,6 +1538,12 @@ class GuideDecisions(unittest.TestCase):
         self.assertEqual(guide_line(records, "226 dps"),
                          "    226 dps       90% of 20 phase one DPS casts on him  [90% on him]  PASS")
 
+    def test_triggered_casts_on_an_add_do_not_count(self):
+        records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)] + [
+            {**cast(12000 + step * 100, ARCANE, 52212, GHOUL), "tr": 1} for step in range(10)]
+        self.assertEqual(guide_line(records, "226 dps"),
+                         "    226 dps       90% of 20 phase one DPS casts on him  [90% on him]  PASS")
+
     def test_a_phase_two_infest_with_a_third_shielded_passes(self):
         records = guide_pull() + [
             {"t": 140000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},

@@ -14,10 +14,13 @@
 
 namespace IccLichKing
 {
+constexpr int32 PLAGUE_TICK_MARGIN_MS = 1000;
+
 struct JumpPick
 {
     bool found = false;
     bool add = false;
+    bool pile = false;
     ObjectGuid guid;
 };
 

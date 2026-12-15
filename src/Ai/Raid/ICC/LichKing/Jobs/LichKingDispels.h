@@ -19,7 +19,6 @@ char const* TotemSwapFor(LkState const& st, Player* bot);
 
 Unit* GetLkCureTarget(PlayerbotAI* botAI, uint32& spellId);
 Unit* GetLkSilenceDispelTarget(PlayerbotAI* botAI, uint32& spellId);
-bool IsLkCureHeld(PlayerbotAI* botAI);
 char const* GetLkTotemSwap(PlayerbotAI* botAI);
 bool IsLkPlagueCarrier(Unit* unit);
 }
