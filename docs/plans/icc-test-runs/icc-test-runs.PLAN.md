@@ -21,7 +21,9 @@ are done; the guide lanes merged (Sindragosa `ed7a0dd07`, Lich King
 them on `bb27ea40b` (below). Warlock bots stock
 Infernal Stones from the next build (the user's yes, 2026-12-15), so the Lich
 King Inferno backup first fires in window 158. Polish rounds running: Lich
-King r20, Putricide r20, Sindragosa r11.
+King r20, Putricide r20, Sindragosa r11. **The loop stops after them** (the
+user, 2026-12-15): merge these three, run window 158 on them, report, then no
+new lanes or windows until the user restarts it.
 
 **Window 157, build `bb27ea40b`** (2026-12-15): round animated for the three
 bosses, 25N and 25H. Reports in the session scratchpad `window157/`, no crash,
