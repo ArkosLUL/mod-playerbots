@@ -104,14 +104,25 @@ def _cone_label(cones: list) -> list[str]:
     return parts
 
 
-def _effect_line(effect: dict, values: list[str], radii: list, cones: list) -> str:
+def _duration(duration) -> str:
+    if not duration:
+        return "none"
+    low, high = duration
+    return _ms(low) + (f" (max {_ms(high)})" if high and high != low else "")
+
+
+def _by_difficulty(values: list) -> str:
+    if len(set(values)) > 1:
+        return " / ".join(f"{d} {v}" for d, v in zip(DIFFICULTIES, values))
+    return str(values[0])
+
+
+def _effect_line(effect: dict, values: list[str], radii: list, cones: list, miscs: list) -> str:
     parts = [f"e{effect['n']} {effect['effect']}"]
     if effect["aura"]:
         parts.append(effect["aura"])
-    if len(set(values)) > 1:
-        parts.append("value " + " / ".join(f"{d} {v}" for d, v in zip(DIFFICULTIES, values)))
-    elif values[0] not in ("0", ""):
-        parts.append(f"value {values[0]}")
+    if len(set(values)) > 1 or values[0] not in ("0", ""):
+        parts.append("value " + _by_difficulty(values))
     if effect["targets"]:
         parts.append(f"tgt {effect['targets']}")
     distinct = set(radii)
@@ -127,10 +138,8 @@ def _effect_line(effect: dict, values: list[str], radii: list, cones: list) -> s
         parts.append(f"every {_ms(effect['period'])}")
     if effect["trigger"]:
         parts.append(f"triggers {effect['trigger']}")
-    if effect["misc"] and effect["effect_id"] in gamedata.SUMMON_EFFECTS:
-        parts.append(f"summons {effect['misc']}")
-    elif effect["misc"]:
-        parts.append(f"misc {effect['misc']}")
+    if any(misc not in (0, "-") for misc in miscs):
+        parts.append(("summons " if effect["effect_id"] in gamedata.SUMMON_EFFECTS else "misc ") + _by_difficulty(miscs))
     if effect["chain"]:
         parts.append(f"chain {effect['chain']}")
     if effect["multiple"] and effect["multiple"] not in (0, 1):
@@ -154,10 +163,11 @@ def spell_block(data, spell_id: int, label: str, origin: str, mentions: dict) ->
         out.append(f"From {origin}.")
     if len(set(ids)) > 1:
         out.append("Ids: " + ", ".join(f"{d} {sid}" for d, sid in zip(DIFFICULTIES, ids)))
-    facts = [f"school {base['school']}", f"cast {_ms(base['cast_ms'])}"]
-    if base["duration_ms"]:
-        low, high = base["duration_ms"]
-        facts.append(f"duration {_ms(low)}" + (f" (max {_ms(high)})" if high and high != low else ""))
+    casts = [_ms(x["cast_ms"]) if x else "-" for x in described]
+    durations = [_duration(x["duration_ms"]) if x else "-" for x in described]
+    facts = [f"school {base['school']}", "cast " + _by_difficulty(casts)]
+    if len(set(durations)) > 1 or base["duration_ms"]:
+        facts.append("duration " + _by_difficulty(durations))
     if base["range"] and base["range"][0]:
         facts.append(f"range {base['range'][0]:g} yd")
     if base["speed"]:
@@ -172,20 +182,18 @@ def spell_block(data, spell_id: int, label: str, origin: str, mentions: dict) ->
         facts.append(f"stacks {base['stacks']}")
     if base["proc"]:
         facts.append("proc mask 0x{:x} chance {} charges {}".format(*base["proc"]))
-    casts = {d: x["cast_ms"] for d, x in zip(DIFFICULTIES, described) if x}
-    if len(set(casts.values())) > 1:
-        facts.append("cast by difficulty " + " / ".join(f"{d} {_ms(v)}" for d, v in casts.items()))
     out.append("- " + ", ".join(facts))
     if base["attributes"]:
         out.append("- attributes " + ", ".join(base["attributes"]))
     for effect in base["effects"]:
-        values, radii, cones = [], [], []
+        values, radii, cones, miscs = [], [], [], []
         for other in described:
             match = next((e for e in (other or {}).get("effects", []) if e["n"] == effect["n"]), None)
             values.append(match["value"] if match else "-")
             radii.append(match["radius"] if match else None)
             cones.append(match["cone"] if match else None)
-        out.append(_effect_line(effect, values, radii, cones))
+            miscs.append(match["misc"] if match else "-")
+        out.append(_effect_line(effect, values, radii, cones, miscs))
     notes = []
     for sid in dict.fromkeys(ids):
         notes += gamedata.notes(data, sid)

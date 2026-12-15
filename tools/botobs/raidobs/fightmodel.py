@@ -182,13 +182,18 @@ def _radius(trace: Trace, view: Frames, roster: set, groups) -> dict:
             continue
         rows = {row[0]: row for row in frame.get("u", []) if len(row) > 5}
         victims = {rec["d"] for rec in group}
-        caster = rows.get(group[0]["s"])
         hazards = [h for h in frame.get("hz", []) if len(h) >= 6 and h[5]]
         alive = [g for g in roster if g in rows and rows[g][5] > 0]
-        if caster is not None and len(victims) >= 2:
+        by_caster: dict = collections.defaultdict(set)
+        for rec in group:
+            by_caster[rec["s"]].add(rec["d"])
+        for source, hit in by_caster.items():
+            caster = rows.get(source)
+            if caster is None or len(hit) < 2:
+                continue
             centre = (caster[1], caster[2])
-            caster_hits += [dist2(centre, (rows[g][1], rows[g][2])) for g in victims if g in rows]
-            misses = [dist2(centre, (rows[g][1], rows[g][2])) for g in alive if g not in victims]
+            caster_hits += [dist2(centre, (rows[g][1], rows[g][2])) for g in hit if g in rows]
+            misses = [dist2(centre, (rows[g][1], rows[g][2])) for g in alive if g not in hit]
             if misses:
                 caster_misses.append(min(misses))
         if hazards:
@@ -332,8 +337,8 @@ def render(merged: dict, label: str, names: dict, entries: dict) -> list[str]:
     hit_rows = sorted(merged["spells"].items(), key=lambda kv: -sum(kv[1]["hits"]))[:TOP_SPELLS]
     if hit_rows:
         out += ["### Hostile hits on the raid", "",
-                "Hit groups: hits within 0.4 s. Radius from the caster: farthest hit p50/p90, nearest "
-                "living miss p50 (only groups with 2+ victims). From the nearest hostile hazard, shown when "
+                "Hit groups: hits within 0.4 s. Radius from each hit's own caster: farthest hit p50/p90, "
+                "nearest living miss p50 (only a caster's 2+ victims in a group). From the nearest hostile hazard, shown when "
                 "half the hits land within 2 yd of its edge: distance past the recorded radius.", "",
                 "| Spell | Caster | Hits/pull | First | Group interval p10/p50/p90 | Victims p50/max | "
                 "Damage p50/p90 | Caster radius hit/miss | Hazard edge hit p90/max / miss p50 |",

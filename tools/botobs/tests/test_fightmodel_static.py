@@ -168,9 +168,9 @@ def build_fixture(root: pathlib.Path) -> None:
     fmt = dbc.dbc_format("Spell")
     trigger = {"Effect_2": 64, "EffectTriggerSpell_2": CHILD}
     write_dbc(dbcs / "Spell.dbc", fmt, [
-        damage(fmt, BLAST, "Blast", 999, 101, 13, CONE_104, **trigger),
-        damage(fmt, BLAST_25, "Blast", 1999, 1, 14, CONE_104, **trigger),
-        damage(fmt, BLAST_10H, "Blast", 2999, 0, 13, CONE_104, **trigger),
+        damage(fmt, BLAST, "Blast", 999, 101, 13, CONE_104, EffectMiscValue_1=175, DurationIndex=1, **trigger),
+        damage(fmt, BLAST_25, "Blast", 1999, 1, 14, CONE_104, EffectMiscValue_1=225, DurationIndex=2, **trigger),
+        damage(fmt, BLAST_10H, "Blast", 2999, 0, 13, CONE_104, EffectMiscValue_1=175, DurationIndex=1, **trigger),
         spell(fmt, CHILD, "Blast Child", Effect_1=28, EffectMiscValue_1=ADD),
         spell(fmt, LINKED, "Linked From DBC"),
         damage(fmt, ADD_SPELL, "Add Bolt", 499, 0, 0),
@@ -184,7 +184,7 @@ def build_fixture(root: pathlib.Path) -> None:
     range_row[:5] = [1, 0.0, 0.0, 100.0, 100.0]
     write_dbc(dbcs / "SpellRange.dbc", range_fmt, [range_row])
     write_dbc(dbcs / "SpellCastTimes.dbc", "nixx", [[1, 0, 0, 0]])
-    write_dbc(dbcs / "SpellDuration.dbc", "niii", [[1, 10000, 0, 10000]])
+    write_dbc(dbcs / "SpellDuration.dbc", "niii", [[1, 10000, 0, 10000], [2, 20000, 0, 20000]])
     write_dbc(dbcs / "SpellDifficulty.dbc", "niiii", [])
 
     override = [str(value) for value in spell(fmt, LINKED, "Linked Override")]
@@ -298,6 +298,8 @@ class StaticSheetTest(unittest.TestCase):
         self.assertIn("cone 90° (spell_cone) in 10N, cone 104° in 25N/10H/25H", block)
         self.assertIn("r 10 yd in 10N/10H", block)
         self.assertIn("r 12 yd in 25N/25H", block)
+        self.assertIn("misc 10N 175 / 25N 225 / 10H 175 / 25H 225", block)
+        self.assertIn("duration 10N 10 s / 25N 20 s / 10H 10 s / 25H 20 s", block)
 
     def test_chain_follows_trigger_link_summon_and_smartai(self):
         self.assertIn(f"From {BLAST} effect 2 trigger.", self.block(CHILD))

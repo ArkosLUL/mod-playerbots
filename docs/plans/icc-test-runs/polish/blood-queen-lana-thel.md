@@ -42,10 +42,10 @@ took turns with its dodge for the trail's life. Incite Terror's flee runs a
 victim within 28 yd of her outward, one 28-43 yd off a random 9-18 yd. Each
 air phase stalls her health about 20 s (~4%). Before her first bite at 15 s
 she latches at x 4621.6-4625.7, at times stepping off it; melee group spots
-hang off that latch. The bite takes her top threat but her victim, the
-mirror and vampires, and charges her to that player; out of the main tank's
-reach she walks back to 9.2 yd short of it. A bite 4.0-8.7 yd toward the
-centre from her, or a hunter's at 17, ends her on the ramp spot; one off
+hang off that latch. The bite takes her top threat but her victim and
+vampires (the mirror can be bitten), and charges her to that player; out of the
+main tank's reach she walks back to 9.2 yd short of it. A bite 4.0-8.7 yd toward
+the centre from her, or a hunter's at 17, ends her on the ramp spot; one off
 that line leaves her on a dais side, melee groups short of spots. A planned
 ranged walks 40-45 yd from the drop to the vampire spot from 8 to 14 s. The
 brakes hold casts, not DoTs or shots under way, a running Misdirection

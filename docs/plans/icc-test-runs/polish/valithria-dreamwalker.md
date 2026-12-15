@@ -18,27 +18,27 @@ and decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rou
 
 ## State
 
-**Fight model.** She starts at 50% and must be healed to 100%; adds spawn from the doors on decaying
-timers, so the add count ramps until it outpaces the raid. Her healing comes almost wholly from the
-portal healers: Emerald Vigor gives +10% healing and 200 mana every 3 s a stack for 40 s, one stack
-per cloud a dreamer bursts, so the clouds a dream collects set her pace. Normal has 14 clouds back
-10 s after a burst, heroic 9 back after 25 s: a full bot dream collects a pull median of 8 at 25N
-and 6 at 25H. A dreamer's stacks survive only from a cloud 13 s or more into its dream: exit to the
-next entry takes 26.5 s (p90 28.1), the next dream's first cloud 3.4 s (p90 5.9); entry to entry
-is about 46.5 s, past Vigor's 40 s, so keeping stacks takes two clouds a dream at least, an early
-refresh and that late one. Suppressers (−10% healing on her each) stall her while they channel;
-three spawn at each of two doors about 82 yd out, reach their spot 21 yd from her in about 10 s,
-and channel about 9.5 s after first sight; Suppression can't be kicked and they are stun-immune,
-but roots and snares hold. At 25 the two doors are random of four, so a third of waves bring six to
-one half. Zombies follow threat and one-shot a caster in reach; heroic ones run 8 yd/s (normal 5)
-against a player's 7, so there the kite holds only while a snare or Nitro Boosts does. Distracting
-Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead abomination leaves 8 worms at
-25, each biting a random player. On heroic, every Vigor stack is a Twisted Nightmares stack (71941
-and 71940 move together), 200 nature a stack a second, so kept stacks keep growing its damage. In
-a dream only fellow dreamers can heal them. Once a tank dies, the loose abominations, worms and
-zombies cascade through the raid. From `72e8bfe59` 25H pulls run with the 30% zone buff (decision
-205): there portal healers at 30-39 stacks died to Twisted Nightmares 0 times in 2,243 s out of the
-dream (0.7 per 1000 s in it).
+**Fight model.** She starts at 50% and must be healed to 100%; adds spawn from the doors on
+shortening timers (zombies' stays 30 s), so the add count ramps until it outpaces the raid. Her
+healing comes almost wholly from the portal healers: Emerald Vigor gives +10% healing and 200 mana
+every 3 s a stack for 40 s, one stack per cloud a dreamer bursts, so the clouds a dream collects set
+her pace. Normal has 14 clouds back 10 s after a burst, heroic 9 back after 25 s: a full bot dream
+collects a pull median of 8 at 25N and 6 at 25H. A dreamer's stacks survive only from a cloud 13 s
+or more into its dream: exit to the next entry takes 26.5 s (p90 28.1), the next dream's first cloud
+3.4 s (p90 5.9); entry to entry is about 46.5 s, past Vigor's 40 s, so keeping stacks takes two
+clouds a dream at least, an early refresh and that late one. Suppressers (−10% healing on her each)
+stall her while they channel; three spawn at each of two doors about 82 yd out, reach their spot 21
+yd from her in about 10 s, and channel about 9.5 s after first sight; Suppression can't be kicked
+and they are stun-immune, but roots and snares hold. At 25 the two doors are random of four, so a
+third of waves bring six to one half. Zombies follow threat and one-shot a caster in reach; heroic
+ones run 8 yd/s (normal 5) against a player's 7, so there the kite holds only while a snare or Nitro
+Boosts does. Distracting Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead
+abomination leaves 8 worms at 25, each biting a random player. On heroic, every Vigor stack is a
+Twisted Nightmares stack (71941 and 71940 move together), 200 nature a stack a second, so kept
+stacks keep growing its damage. In a dream only fellow dreamers can heal them. Once a tank dies, the
+loose abominations, worms and zombies cascade through the raid. From `72e8bfe59` 25H pulls run with
+the 30% zone buff (decision 205): there portal healers at 30-39 stacks died to Twisted Nightmares 0
+times in 2,243 s out of the dream (0.7 per 1000 s in it).
 
 **Compositions on `72e8bfe59`** (10 pulls each; round 18's strategy, 25H with the zone buff):
 

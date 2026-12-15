@@ -140,7 +140,7 @@ Script spells first, then the spells they trigger, link or force. Radii are DBC 
 
 #### CREATE_CONCOCTION 71621 Create Concoction
 Ids: 10N 71621, 25N 72850, 10H 72851, 25H 72852
-- school physical, cast 4 s, range 50000 yd, cast by difficulty 10N 4 s / 25N 4 s / 10H 30 s / 25H 30 s
+- school physical, cast 10N 4 s / 25N 4 s / 10H 30 s / 25H 30 s, range 50000 yd
 - attributes 0:NO_IMMUNITIES, 3:IGNORE_CASTER_AND_TARGET_RESTRICTIONS, 6:CAN_TARGET_UNTARGETABLE
   - e1 FORCE_CAST, tgt UNIT_NEARBY_ENTRY, triggers 71826
   - e2 FORCE_CAST, tgt UNIT_NEARBY_ENTRY, triggers 71827
@@ -218,7 +218,7 @@ Ids: 10N 70353, 25N 74119, 10H 70353, 25H 74119
 
 #### GUZZLE_POTIONS 71893 Guzzle Potions
 Ids: 10N 71893, 25N 73120, 10H 73121, 25H 73122
-- school physical, cast 4 s, duration 8 s, range 50000 yd, cast by difficulty 10N 4 s / 25N 4 s / 10H 30 s / 25H 20 s
+- school physical, cast 10N 4 s / 25N 4 s / 10H 30 s / 25H 20 s, duration 8 s, range 50000 yd
 - attributes 1:NO_AURA_ICON
   - e1 APPLY_AURA, PERIODIC_TRIGGER_SPELL, tgt UNIT_CASTER, every 8 s, triggers 71704
   - e2 APPLY_AURA, PERIODIC_TRIGGER_SPELL, tgt UNIT_CASTER, every 8 s, triggers 71603
@@ -444,7 +444,7 @@ From creature 37672 template spell.
 #### 71278 Choking Gas
 From 71259 effect 1 trigger.
 Ids: 10N 71278, 25N 72460, 10H 72619, 25H 72620
-- school shadow, cast 0 ms, duration 15 s, range 50000 yd
+- school shadow, cast 0 ms, duration 10N 15 s / 25N 15 s / 10H 20 s / 25H 20 s, range 50000 yd
 - attributes 0:AURA_IS_DEBUFF, 1:NO_REDIRECTION, 1:NO_REFLECTION, 2:IGNORE_LINE_OF_SIGHT, 3:ONLY_ON_PLAYER, 4:DO_NOT_LOG_CASTER, 6:CAN_ASSIST_IMMUNE_PC
   - e1 SCHOOL_DAMAGE, value 10N 5363..5637 / 25N 6338..6662 / 10H 6338..6662 / 25H 6825..7175, tgt SRC_CASTER/UNIT_SRC_AREA_ENTRY, r 3 yd
   - e2 APPLY_AURA, MOD_HIT_CHANCE, value 10N -75 / 25N -75 / 10H -100 / 25H -100, tgt SRC_CASTER/UNIT_SRC_AREA_ENTRY, r 3 yd
@@ -542,7 +542,7 @@ Ids: 10N 71603, 25N 72461, 10H 71603, 25H 72461
 #### 70853 Malleable Goo
 From 70852 effect 1 trigger.
 Ids: 10N 70853, 25N 72458, 10H 72873, 25H 72874
-- school nature/shadow, cast 0 ms, duration 15 s, range 50000 yd
+- school nature/shadow, cast 0 ms, duration 10N 15 s / 25N 15 s / 10H 20 s / 25H 20 s, range 50000 yd
 - attributes 1:NO_REDIRECTION, 1:NO_REFLECTION, 2:IGNORE_LINE_OF_SIGHT, 3:ONLY_ON_PLAYER
   - e1 SCHOOL_DAMAGE, value 10N 14625..15375 / 25N 19500..20500 / 10H 19500..20500 / 25H 23400..24600, tgt DEST_DEST/UNIT_DEST_AREA_ENEMY, r 5 yd
   - e2 APPLY_AURA, MOD_SPEED_SLOW_ALL, value 10N -200 / 25N -200 / 10H -250 / 25H -250, tgt DEST_DEST/UNIT_DEST_AREA_ENEMY, r 5 yd
@@ -692,17 +692,17 @@ A trace cannot show creature auras, add deaths, or the target of an untargeted t
 
 #### Hostile hits on the raid
 
-Hit groups: hits within 0.4 s. Radius from the caster: farthest hit p50/p90, nearest living miss p50 (only groups with 2+ victims). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
+Hit groups: hits within 0.4 s. Radius from each hit's own caster: farthest hit p50/p90, nearest living miss p50 (only a caster's 2+ victims in a group). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
 
 | Spell | Caster | Hits/pull | First | Group interval p10/p50/p90 | Victims p50/max | Damage p50/p90 | Caster radius hit/miss | Hazard edge hit p90/max / miss p50 |
 |---|---|---|---|---|---|---|---|---|
 | Mutated Transformation 72511 | Mutated Abomination 38285 | 4497.3 | 0:22 | 2.0 s/2.0 s/2.1 s | 23/24 | 2,859/2,963 | 24.5/47.9 / 0.0 | - |
-| Mutated Slime 72456 | Growing Ooze Puddle 37690 | 287.9 | 0:11 | 0.5 s/1.0 s/12.2 s | 1/13 | 5,223/5,436 | 9.8/27.5 / 11.0 | - |
+| Mutated Slime 72456 | Growing Ooze Puddle 37690 | 287.9 | 0:11 | 0.5 s/1.0 s/12.2 s | 1/13 | 5,223/5,436 | 7.6/24.5 / 10.9 | - |
 | Ooze Eruption 72505 | Volatile Ooze 37697 | 202.2 | 0:44 | 4.1 s/8.0 s/77.0 s | 14/24 | 6,265/12,082 | 4.2/8.2 / 10.9 | - |
-| Gaseous Bloat 72455 | Gas Cloud 37562 | 56.0 | 1:23 | 2.0 s/2.0 s/6.4 s | 1/2 | 8,347/12,841 | 16.7/22.6 / 28.8 | - |
+| Gaseous Bloat 72455 | Gas Cloud 37562 | 56.0 | 1:23 | 2.0 s/2.0 s/6.4 s | 1/2 | 8,347/12,841 | - | - |
 | Volatile Ooze Adhesive 72836 | Volatile Ooze 37697 | 55.0 | 0:49 | 1.0 s/1.0 s/9.9 s | 1/1 | 6,215/6,429 | - | - |
 | Choking Gas 72460 | Choking Gas Bomb 38159 | 13.5 | 3:12 | 0.9 s/4.1 s/76.9 s | 1/12 | 6,179/6,406 | 3.0/3.0 / 3.0 | - |
-| Choking Gas Explosion 72459 | Choking Gas Bomb 38159 | 8.7 | 3:57 | 34.9 s/73.4 s/229.1 s | 1/13 | 18,477/19,757 | 8.0/12.5 / 10.1 | - |
+| Choking Gas Explosion 72459 | Choking Gas Bomb 38159 | 8.7 | 3:57 | 34.9 s/73.4 s/229.1 s | 1/13 | 18,477/19,757 | 7.8/9.5 / 7.8 | - |
 | Malleable Goo 72458 | Professor Putricide 36678 | 4.2 | 4:18 | 24.1 s/63.8 s/190.1 s | 1/13 | 18,572/19,712 | 33.4/44.5 / 4.6 | - |
 | Expunged Gas 70701 | Gas Cloud 37562 | 3.8 | 6:45 | -/-/- | 14/18 | 51,646/79,438 | 14.6/61.5 / 38.6 | - |
 
@@ -763,18 +763,18 @@ Traces: 631_22_professor-putricide_1797198794.ndjson, 631_17_professor-putricide
 
 #### Hostile hits on the raid
 
-Hit groups: hits within 0.4 s. Radius from the caster: farthest hit p50/p90, nearest living miss p50 (only groups with 2+ victims). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
+Hit groups: hits within 0.4 s. Radius from each hit's own caster: farthest hit p50/p90, nearest living miss p50 (only a caster's 2+ victims in a group). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
 
 | Spell | Caster | Hits/pull | First | Group interval p10/p50/p90 | Victims p50/max | Damage p50/p90 | Caster radius hit/miss | Hazard edge hit p90/max / miss p50 |
 |---|---|---|---|---|---|---|---|---|
 | Mutated Transformation 72513 | Mutated Abomination 38285 | 4468.1 | 0:22 | 2.0 s/2.0 s/2.1 s | 23/24 | 4,300/4,447 | 23.7/44.7 / 0.0 | - |
 | Ooze Eruption 72625 | Volatile Ooze 37697 | 230.6 | 0:45 | 4.1 s/8.0 s/65.0 s | 13/23 | 10,676/18,138 | 4.0/7.9 / 11.3 | - |
-| Slime Puddle 72869 | Growing Ooze Puddle 37690 | 226.8 | 0:12 | 0.5 s/1.0 s/15.0 s | 1/13 | 6,657/6,915 | 11.0/28.4 / 12.5 | - |
+| Slime Puddle 72869 | Growing Ooze Puddle 37690 | 226.8 | 0:12 | 0.5 s/1.0 s/15.0 s | 1/13 | 6,657/6,915 | 9.7/24.4 / 12.5 | - |
 | Unbound Plague 72856 | Professor Putricide 36678 | 205.2 | 0:21 | 1.0 s/1.0 s/1.5 s | 1/1 | 2,367/7,226 | - | - |
 | Gaseous Bloat 72833 | Gas Cloud 37562 | 68.9 | 1:22 | 2.0 s/2.0 s/6.9 s | 1/1 | 11,436/17,121 | - | - |
 | Volatile Ooze Adhesive 72838 | Volatile Ooze 37697 | 67.2 | 0:48 | 1.0 s/1.0 s/6.2 s | 1/1 | 7,167/7,416 | - | - |
 | Choking Gas 72620 | Choking Gas Bomb 38159 | 9.1 | 2:48 | 0.9 s/33.3 s/108.5 s | 1/10 | 6,687/6,908 | 1.9/4.1 / 1.7 | - |
-| Choking Gas Explosion 72622 | Choking Gas Bomb 38159 | 8.7 | 4:05 | 0.5 s/76.5 s/194.3 s | 4/12 | 27,758/29,553 | 7.0/9.9 / 8.7 | - |
+| Choking Gas Explosion 72622 | Choking Gas Bomb 38159 | 8.7 | 4:05 | 0.5 s/76.5 s/194.3 s | 4/12 | 27,758/29,553 | 7.0/9.9 / 7.0 | - |
 | Malleable Goo 72874 | Professor Putricide 36678 | 6.4 | 4:18 | 25.4 s/82.9 s/159.8 s | 1/10 | 22,775/23,796 | 21.0/38.0 / 4.7 | - |
 | Expunged Gas 70701 | Gas Cloud 37562 | 2.9 | 7:59 | 15.1 s/15.1 s/15.1 s | 1/12 | 45,687/76,408 | 19.5/53.2 / 24.3 | - |
 

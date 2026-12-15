@@ -39,10 +39,10 @@ melee drops Keleseth and the nuclei off their victim. Heroic Shadow Prison
 ticks only on a moving player and grows each moving second, gone after 10 s
 still. A Shock Vortex lands on a random player, so often on the stack or a
 tank spot, and knocks back within 12 yd for 30 s. A Kinetic Bomb landing
-throws the tanks within 50 yd 34-36 yd, out of healer reach, and knocks the
-stack; every damaging hit lifts a bomb, and a pet or bot following one up
-reaches the Blood-Queen (z 402), whose engage teleports the raid out. A Ball
-of Flame spawns over Taldaram as the cast starts, marks a player outside
+throws the tanks within 50 yd 34-36 yd (heroic 42), out of healer reach, and
+knocks the stack; every damaging hit lifts a bomb, and a pet or bot following
+one up reaches the Blood-Queen (z 402), whose engage teleports the raid out. A
+Ball of Flame spawns over Taldaram as the cast starts, marks a player outside
 10 yd of him and chases 3 s later by 1000 threat on the mark, which a live
 Misdirection or Tricks of the Trade passes on; after that it follows threat,
 so healing threat switches it (106 of 134 25H Infernos on `72e8bfe59`,

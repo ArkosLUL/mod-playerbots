@@ -379,7 +379,7 @@ Ids: 10N 72756, 25N 74162, 10H 74163, 25H 74164
 
 #### ENRAGE 72143 Enrage
 Ids: 10N 72143, 25N 72146, 10H 72147, 25H 72148
-- school physical, cast 1 s, duration 6 s, dispel ENRAGE
+- school physical, cast 1 s, duration 10N 6 s / 25N 5 s / 10H 5 s / 25H 5 s, dispel ENRAGE
   - e1 APPLY_AURA, MOD_DAMAGE_PERCENT_DONE, value 200, tgt UNIT_CASTER, misc 1
 
 #### EXPLOSION 73576 Explosion
@@ -1156,7 +1156,7 @@ A trace cannot show creature auras, add deaths, or the target of an untargeted t
 
 #### Hostile hits on the raid
 
-Hit groups: hits within 0.4 s. Radius from the caster: farthest hit p50/p90, nearest living miss p50 (only groups with 2+ victims). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
+Hit groups: hits within 0.4 s. Radius from each hit's own caster: farthest hit p50/p90, nearest living miss p50 (only a caster's 2+ victims in a group). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
 
 | Spell | Caster | Hits/pull | First | Group interval p10/p50/p90 | Victims p50/max | Damage p50/p90 | Caster radius hit/miss | Hazard edge hit p90/max / miss p50 |
 |---|---|---|---|---|---|---|---|---|
@@ -1230,7 +1230,7 @@ Traces: 631_140_the-lich-king_1797199595.ndjson, 631_166_the-lich-king_179719972
 
 #### Hostile hits on the raid
 
-Hit groups: hits within 0.4 s. Radius from the caster: farthest hit p50/p90, nearest living miss p50 (only groups with 2+ victims). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
+Hit groups: hits within 0.4 s. Radius from each hit's own caster: farthest hit p50/p90, nearest living miss p50 (only a caster's 2+ victims in a group). From the nearest hostile hazard, shown when half the hits land within 2 yd of its edge: distance past the recorded radius.
 
 | Spell | Caster | Hits/pull | First | Group interval p10/p50/p90 | Victims p50/max | Damage p50/p90 | Caster radius hit/miss | Hazard edge hit p90/max / miss p50 |
 |---|---|---|---|---|---|---|---|---|

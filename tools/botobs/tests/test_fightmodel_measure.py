@@ -27,7 +27,7 @@ TRASH = CREATURE | 30
 VEHICLE = CREATURE | 40
 TANK, HEALER, MELEE, RANGED = 7401, 7402, 7403, 7404
 ROSTER = ((TANK, "tank"), (HEALER, "heal"), (MELEE, "melee"), (RANGED, "ranged"))
-AOE, HAZARD, SACRIFICE, TRANSFORMATION = 500, 600, 6940, 700
+AOE, HAZARD, SACRIFICE, TRANSFORMATION, BEAM = 500, 600, 6940, 700, 800
 
 
 def row(guid: int, x: float, y: float, moving: int = 0) -> list:
@@ -74,7 +74,10 @@ def pull() -> list[dict]:
                 hit(19600, RANGED, HAZARD),
                 hit(16000, TANK, SACRIFICE),
                 hit(17000, HEALER, TRANSFORMATION, source=VEHICLE),
-                {"t": 17000, "e": "cast", "s": VEHICLE, "sp": 701, "tgt": TRASH, "ct": 0}]
+                {"t": 17000, "e": "cast", "s": VEHICLE, "sp": 701, "tgt": TRASH, "ct": 0},
+                snap(40000, raid(40000, [row(ADDS[0], 0, 5), row(ADDS[1], 12, -6)])),
+                hit(40100, HEALER, BEAM, source=ADDS[0]), hit(40100, TANK, BEAM, source=ADDS[0]),
+                hit(40200, RANGED, BEAM, source=ADDS[1]), hit(40200, MELEE, BEAM, source=ADDS[1])]
     waves = [(20000, ADDS[:2]), (50000, ADDS[2:])]
     for when, guids in waves:
         records.append(snap(when, raid(when, [row(guid, 3, 3) for guid in guids]
@@ -101,6 +104,12 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(aoe["victims"], [2, 2])
         self.assertEqual(sorted(aoe["caster_hit"]), [5.0, 5.0, 8.0, 8.0])
         self.assertEqual(aoe["caster_miss"], [12.0, 12.0])
+
+    def test_radius_from_each_hits_own_caster(self):
+        beam = self.result["spells"][BEAM]
+        self.assertEqual(beam["victims"], [4])
+        self.assertEqual([round(d, 2) for d in sorted(beam["caster_hit"])], [3.0, 7.07, 13.42, 13.42])
+        self.assertEqual([round(d, 2) for d in beam["caster_miss"]], [17.0, 9.22])
 
     def test_hazard_edge(self):
         pool = self.result["spells"][HAZARD]

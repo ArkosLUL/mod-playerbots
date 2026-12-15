@@ -204,12 +204,14 @@ kinds fired and their total uses, `none recorded` only on a v14 ICC pull, where 
   the server's multipliers (ICC: ×1.30-1.44); `measure` gives the real pool. Code: `gamedata/`, a
   module per source, importing nothing from `raidobs`.
 - **`measure [roots] --boss <slug> [--diff N]... [--limit 10]`** pools the newest traces per
-  difficulty: hostile hits (first, interval, victims, damage, radius from the caster and from a
-  hazard's edge), hostile casts, adds, speeds, melee on the raid. A player's own spell is dropped, and
-  so is a hostile-cast spell sharing its name that never hit the raid (Hand of Sacrifice's transfer,
-  Haunt); a player-owned vehicle's hits count (Mutated Transformation). Adds are hostile units that
-  hit or targeted the raid, or first showed 1 s or more into the pull within 100 yd of the boss, which
-  keeps far trash out. Its limits are the trace's ([below](#what-a-trace-cannot-tell-you)).
+  difficulty: hostile hits (first, interval, victims, damage, radius from each hit's own caster and
+  from a hazard's edge), hostile casts, adds, speeds, melee on the raid. A player's own spell is
+  dropped, and so is a hostile-cast spell sharing its name that never hit the raid (Hand of
+  Sacrifice's transfer, Haunt); a player-owned vehicle's hits count (Mutated Transformation). Adds are
+  hostile units that hit or targeted the raid, or first showed 1 s or more into the pull within 100 yd
+  of the boss, which keeps far trash out; a friendly boss is never sampled, so its adds count only by
+  the first test (Valithria's suppressers never do). Its limits are the trace's
+  ([below](#what-a-trace-cannot-tell-you)).
 
 ## Config
 
