@@ -568,12 +568,13 @@ non-carriers fell from 81 hits to about 33, Tail Smash from 8.2 hits a pull (50b
 3. Tail Smash: `131 tail smash` 43 of 60 (25H 28, 92 hits).
 4. The last phase: `buffet peak` 29 of 39, `246 breath buttons` 15 of 27, `last covers` 14, `tomb
    pace` 11.
-5. 25H Colds: `cold healers` 22 of 30, healer carriers running on after Unchained Magic dropped;
-   `cold drift` 18 of 60.
+5. 25H Colds: `cold healers` 22 of 30, 35 of its 36 misses healer carriers whose Unchained Magic
+   dropped under 4 s before the landing: 15 running on from within reach of the holder, 20 at
+   their node 43-63 yd off it (Known gaps); `cold drift` 18 of 60.
 6. 25H Backlash 11 of 30; `tank heal` and `melee flank` 14 of 60.
 
 **Next pulls should show:** no healer killed by Cleave at 0:40-0:43 and every heal-range run on S's
-side (180 of 837 west); 25H `cold healers` at 95% of landings or more (87%), 25N no worse (359 of
+side (180 of 837 west); 25H `cold healers` at about 92% of landings (87%), 25N no worse (359 of
 361); 25H `131 tail smash` under 1.5 hits a pull (3.1), with `sg.stand` `dodge` before the smashes;
 `cold button` and `cold cover` passing (0 and 4 of 60 failing on bb27ea40b re-read); `front hits`
 against its 56 of 60.

@@ -202,7 +202,7 @@ bool TailWaitDue(SgState const& st, Player* bot, Creature* boss, Position const&
 {
     float const speed = bot->GetSpeed(MOVE_RUN);
     if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Air || !st.tailHitMs || speed <= 0.0f ||
-        IsHolderOrSwapper(st, bot) || bot->HasAura(SPELL_SG_INSTABILITY))
+        IsHolderOrSwapper(st, bot) || IsBeaconed(bot) || bot->HasAura(SPELL_SG_INSTABILITY))
         return false;
 
     int32 const left = static_cast<int32>(st.tailHitMs - now);
@@ -252,6 +252,9 @@ bool TailDodgeDue(SgState const& st, Player* bot, Creature* boss, std::vector<Po
     float const fromTailAhead = ahead + TAIL_SMASH.r;
     float const fromTail = std::sqrt(fromTailAhead * fromTailAhead + side * side);
     float const stepOut = TAIL_KEEP + PARK;
+    if (static_cast<float>(left) >= (fromTail + stepOut + FLOOR_TOLERANCE) / speed * 1000.0f + TAIL_WAIT_MARGIN_MS)
+        return false;
+
     float const lateralAhead = std::min(ahead, 0.0f);
     float const lateralBack = lateralAhead + TAIL_SMASH.r;
     float const lateralSide = std::sqrt(std::max(stepOut * stepOut - lateralBack * lateralBack, 0.0f));
