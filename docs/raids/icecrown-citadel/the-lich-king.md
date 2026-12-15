@@ -18,13 +18,17 @@ no spelldifficulty row exists (the world DB adds none). A creature's area spell 
 three difficulties fall back to 104°. Guides: the 25H video guide and its assignment sheet (VG), the
 main source; an animated 25H video (AG); Warcraft Tavern (WT), Wowhead (WH), instant-carry (IC).
 
-Navprobe reads nothing here: the Frozen Throne is Arthas Platform GO 202161 and the Frostmourne room
-belongs to Arthas Precipice GO 202078, with no navmesh, vmap or terrain under either, so the floors
-exist only as live GO collision. The platform is intact to about 68 yd. Quake's shatter (`DAMAGED`,
-model 9257) drops the ring past the crack triggers at 47-51 yd. The second winter's cast restores it
-(`DESTROYED`, then `REBUILDING` 1.5 s later, both model 9258). Four ice shards (GO 202141-202144,
-display 9227) stand 41 yd out at 43°, 137°, 223° and 317° (θ from +x, north, toward +y, west). The
-Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
+The Frozen Throne is Arthas Platform GO 202161 and the Frostmourne room belongs to Arthas Precipice
+GO 202078 (display 9256), with no navmesh, vmap or terrain under either: the floors exist only as
+live GO collision, which navprobe reads only placed ([pitfalls](../../engine/pitfalls.md)). Intact
+(display 9276), the platform reaches 66-74 yd, 46 at 165-195° and 50-62 at 155-160° and 200-205° (θ
+from +x, north, toward +y, west). Quake's shatter (`DAMAGED`, 9257) drops the ring past the crack
+triggers at 47-51 yd: the floor ends at 46-58 yd, mostly 46-50. The second winter's cast restores
+it: `DESTROYED`, no collision at all, then `REBUILDING` 1.5 s later, the intact floor; both show
+9258. Four ice shards (GO 202141-202144, display 9227) stand 41 yd out at 43°, 137°, 223° and 317°,
+shut, each hiding from C what lies past 38-40 yd within 5° of its bearing, until the first
+Remorseless Winter opens them for the rest of the fight. The Val'kyr drop triggers (22515, Z 845.9)
+stand 64-68 yd out.
 
 | Ability | Script | Guide | Bot |
 |---|---|---|---|
@@ -70,10 +74,12 @@ and again after a wipe.
 
 ## Layout
 
-Polar from C (θ from +x, north, toward +y, west; r in yd). Navprobe reads neither floor, so nothing is
-probed: spots stay within 44 yd of C, ring slots (49-62) only while the platform isn't `DAMAGED`,
-the spurs at 46 while it is, Frostmourne spots within 20 yd of F. Every sweep refuses a point off
-those floors or, once the bot's own spot reads the gameobject floor, more than 2 yd off its Z. Walks
+Polar from C (θ from +x, north, toward +y, west; r in yd). Spots stay within 44 yd of C, ring slots
+(49-62) only while the platform isn't `DAMAGED`, the spurs at 46 while it is, Frostmourne spots
+within 20 yd of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
+the gameobject floor, more than 2 yd off its Z. On their phase's placed floor (shards shut in phase
+one), navprobe settles AT, the squares (5×5 grids 1.25 yd apart) and the spurs (3×3, 1 yd) on
+840.857, all in sight of C and L1. Walks
 are straight lines at the floor's Z (`exact_waypoint`), arrival judged in 2D, since the path search
 refuses off-mesh spots. A blocked sweep (trap dodge, trap reach, plague walk) waits 1 s before the
 next. Frostmourne is judged in 2D: its creatures hang up to 20 yd above the floor.
@@ -549,7 +555,7 @@ Source, then the choice:
 - WT, WH: phase three side swapped at each Vile Spirits cast; the soaker's immunity first, Ice Block
   last since it roots the mage, then the free tank whether or not it has a button. VG (phase three
   map: him at the edge): the side 32 yd out, so a puddle slide (anchor within 40 yd of C) keeps every
-  spot within the 44 yd the unprobed floor allows.
+  spot within 44 yd of C, inside the broken floor's 46.
 - WH: inside normal Frostmourne, DPS on the warden with a kick, healers on Terenas with a dispel. WH,
   IC: heroic Frostmourne moves as one group behind a leader, so reach is held there.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
@@ -573,9 +579,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 ## Known gaps
 
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
-  every later threshold is a model. Nothing on either floor is probed or sight-checked: both floors
-  and the ice shards at 41 yd are gameobjects with no vmap under them, so navprobe's `los` reads
-  every ray clear. The squares, AT and the spurs at 46 yd wait for plan decision 230's navprobe.
+  every later threshold is a model. Frostmourne's floor is unprobed.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -637,7 +641,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   where on normal it drops its player (`--guide` `valkyr drops`).
 - The second winter: the ring stays down until its cast, so bots wait on the spurs at 46 yd, 1 yd
   past its 45; at the old 42 yd hold its first ticks killed them on the way out (`f1cd37a61`, 25N:
-  108 Remorseless Winter deaths, mostly there). Whether 46 yd stands on the broken floor is unprobed.
+  108 Remorseless Winter deaths, mostly there).
 - r14: the `IccInstanceState` Lich King members (`ICCScripts.h`) go unwritten, and
   `ICC_BUCKET_MARKERS`, `IccRtiNameForBucket` and `IccEnsureIconOn` (`ICCSharedHelpers`) have no
   caller; removing them is a shared-code change. Hoist one walk base and the Cleansing Totem swap
