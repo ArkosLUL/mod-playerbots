@@ -203,6 +203,16 @@ own detector (Thorim on the Unbalancing Strike debuff, Kologarn on Crunch Armor 
 Frozen Blows). There is no enrage-timer awareness anywhere, which blocks every hard-mode kill-timer
 requirement.
 
+## Gameobject collision
+
+navprobe reads a gameobject only placed ([pitfalls](../../engine/pitfalls.md)). Placed as each
+stands in its fight (a room door shut, a spawn hole open), none changes floor or sight within 36 yd
+of a fight's centre. Further out, Algalon's door shuts at the floor's +y edge, 36-38 yd out, past
+which his trapdoor lies open all fight, and Thorim's lever (40-42 yd off the arena centre), Vezax's
+saronite node (42 yd) and Hodir's chests (44 yd) each hide a bearing or two. Mimiron's script keeps
+his elevator's collision off, and Kologarn's bridge collides only once he is dead. Flame Leviathan's
+arena (towers, beacons, gates) is unprobed.
+
 ## Test roster
 
 A second 25-man roster exists only for strategy testing: accounts **ULD1/ULD2/ULD3** (password

@@ -181,8 +181,8 @@ dealer kiter's wait at 75 + 90q, kite points every 10 degrees. The floor is navp
 settled z 360.385, in sight of his spawn) on rings 3 yd or less apart from 2 to 41 yd at 72 headings, as
 are paths from the outer ring to the kite ring and across the room, and 2211 chords between ring points
 are clear: every computed spot (cure walks, pick-up stand-offs, dodges, all inside 41 yd) is covered.
-These rays leave gameobjects out. A flood takes 4-5 outer slots; inner slot 3 sits 1.96 yd
-outside the north-west flood.
+His ooze valve and door (shut all fight) lie past 45 yd and, placed, change none of it. A flood takes
+4-5 outer slots; inner slot 3 sits 1.96 yd outside the north-west flood.
 
 ## Decisions
 

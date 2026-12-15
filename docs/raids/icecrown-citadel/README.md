@@ -445,6 +445,23 @@ target (prefix row ahead of `icc sister svalna`). The raid-wide `icc opener swin
 redirect` and `icc resistance aura` belong to no encounter. Rows register classes under their `Name`, so two classes sharing one leave
 one unbuilt.
 
+## Gameobject collision
+
+navprobe reads a gameobject only placed ([pitfalls](../../engine/pitfalls.md)). Placed as each
+stands in its fight (a room door shut, a spawn hole open), only these change floor or sight there:
+
+- The Lich King's whole floor: Arthas Platform 202161 (display 9276 intact, 9257 after the first
+  Quake, 9258 once rebuilt; none while destroyed) with Arthas Precipice 202078 (9256) on the same
+  spawn, and the four ice shards 202141-202144 (9227).
+- Sindragosa's ice blocks ([sindragosa.md](sindragosa.md)).
+- Saurfang's door, which hides only what lies past it
+  ([deathbringer-saurfang.md](deathbringer-saurfang.md)).
+- Deathwhisper's stage, elevator 202220, 0.35 yd above the static stage.
+- Putricide's lab table 201584, filling x 4350-4364, y 3267-3272 behind his spawn.
+
+The gunship decks, transports, are unprobed. Every other colliding gameobject lies out of its
+fight's reach or, placed, changes nothing.
+
 ## Known gaps
 
 - Every gap cheat above: a mechanic it makes survivable is open, and a server with the raid cheat off

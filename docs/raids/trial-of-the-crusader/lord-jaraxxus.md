@@ -152,7 +152,7 @@ The Warcraft Tavern guide, reconciled with the script:
   stack as its alternative: Portal and Volcano stay in caster range (the heroic DPS check) and AoE
   heals hit harder, at the risk of Legion Flame carriers inside it, which `avoid legion flame` walks
   out. A spread holds every ranged and healer 13+ yd from each other and the melee ball, about one
-  30 yd ring of 14 slots on 25, on a floor navprobe cannot verify, against 60 s flames, heal range
+  30 yd ring of 14 slots on 25, against 60 s flames, heal range
   and the adds; a melee or tank pick still chains in full. Reopen on a heroic death with a hit of a
   0-stack Fel Lightning and no Burning Inferno in its last 5 s (`--boss`); one under stacks is a
   remover failure. The 25H kill's three Fel Lightning deaths each took 57-70% from Burning Inferno.
@@ -276,8 +276,8 @@ old reads as none.
 
 ## Traps
 
-- **The arena floor is a gameobject** ([README.md](README.md#arena-floor)): no floor point can be
-  verified offline, so nothing here fixes a coordinate other than `ARENA_CENTER`.
+- **The arena floor is a gameobject**, which navprobe reads only placed
+  ([README.md](README.md#arena-floor)); nothing here fixes a coordinate other than `ARENA_CENTER`.
 
 ## Known gaps
 

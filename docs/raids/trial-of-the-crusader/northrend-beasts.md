@@ -87,11 +87,9 @@ Direct, no raid icons ([README.md](README.md#targeting-is-direct-no-raid-icons))
 
 ## Arena bounds
 
-navprobe cannot verify an arena point ([README.md](README.md#arena-floor)), so the script bounds the
-floor: Icehowl lands 50 yd from the centre (46 toward the main gate, north, +y), the gate front
-sits 38.8 yd north, and the worms surface 10-35 yd out in any direction. The Twin Val'kyr orbs spawn
-47 yd out at any angle, and players stood 49-60 yd out on every bearing in four traces, so the floor
-reaches past 46 yd everywhere.
+The floor reaches 46 yd toward the main gate (north, +y) and 48-60 yd elsewhere
+([README.md](README.md#arena-floor)). Icehowl lands 50 yd from the centre (46 toward the gate), the
+gate front sits 38.8 yd north, and the worms surface 10-35 yd out in any direction.
 
 ## Gormok the Impaler
 
@@ -441,8 +439,8 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
   - **Every spot** stays within 44 yd of `ARENA_CENTER`, 2 inside Icehowl's gate-side charge end
     (the floor reaches past 46 everywhere, [Arena bounds](#arena-bounds); at one 25H moment 44 gave
     the casters 626 yd² of floor in reach to 35's 432); the drag keeps 35, where the worms surface.
-    No coordinates: navprobe can't see the floor; the stand, `direct`, `detour` and `partial` points
-    go unclipped, the floor test keeping them inside the wall. Spots stay outside an armed mobile
+    No coordinates: the stand, `direct`, `detour` and `partial` points go unclipped, the floor test
+    keeping them inside the wall. Spots stay outside an armed mobile
     worm's cone + 12°, its width from `GetSpellCone` on the remapped tick, else 24°. Its straight
     walk (a `detour`'s second leg from its turn) crosses no pool at its radius when the walk ends + 1,
     but for the `WormStationary` holder no up stationary worm within 16, and no armed Spew danger

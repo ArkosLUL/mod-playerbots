@@ -126,7 +126,7 @@ Barrett's gossip summons fresh twins, so each attempt restarts every timer. The 
 
 ## Floor
 
-No point on the arena floor can be verified offline ([README.md](README.md#arena-floor)). Every spot
+The floor reaches 46 yd or more on every bearing ([README.md](README.md#arena-floor)). Every spot
 below is derived from the script's own points, a portal and `ARENA_CENTER`, and each was stood on
 (within 1.5 yd) by players in ToC arena traces (Jaraxxus, the champions, Gormok, the Twins): the
 camp spots in 34 to 60 of 74, floor z 394.4-394.8, the soak staging spots in 43 to 48 of 90, z

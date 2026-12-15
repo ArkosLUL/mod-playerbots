@@ -53,12 +53,15 @@ reads three things:
 ## Arena floor
 
 Every encounter before Anub'arak stands on gameobject 195527 (Argent Coliseum Floor, display 9059
-`Coliseum_Intact_Floor.wmo`, destroyed for Anub'arak). The static mesh and vmaps have nothing there:
-navprobe finds no poly or height at `ARENA_CENTER`, and rings out to 55 yd hit only the stands, Z
-417-458. **navprobe cannot verify an arena point**, so anchor only on the script's own points. Live,
-the object's collision gives Z, so `FindNearestPositionClearOfHazards` and `MoveTo` work: a move
-takes `PathGenerator`'s player shortcut (`PATHFIND_NORMAL|PATHFIND_NOT_USING_PATH`, a straight line),
-and `CheckCollisionAndGetValidCoords` clips a point at the wall with the static LOS ray.
+`Coliseum_Intact_Floor.wmo`, destroyed for Anub'arak). The static mesh and vmaps have nothing there
+(unplaced, rings read only the stands, Z 417-458), so **navprobe reads the arena only placed**:
+`--gameobject 9059,563.535,177.309,398.572,1.5708`, plus the shut gates 195647-195649 from their
+`gameobject` rows. Placed, the floor settles at 393.9-394.75 out to 44 yd from `ARENA_CENTER` and
+395.21 on the rim past that, and reaches 46 yd toward the main gate (+y), 48-52 yd within 30° of it
+and 54-60 yd elsewhere, each point in sight of the centre. Live, the object's collision gives Z, so
+`FindNearestPositionClearOfHazards` and `MoveTo` work: a move takes `PathGenerator`'s player
+shortcut (`PATHFIND_NORMAL|PATHFIND_NOT_USING_PATH`, a straight line), and
+`CheckCollisionAndGetValidCoords` clips a point at the wall with the static LOS ray.
 
 ## Spell ids by difficulty
 
@@ -475,12 +478,12 @@ boss is free it stays free until it leaves combat.
 
 Every ToC scenario ([raid test runs](../../systems/raid-test-runs.md)) sets the earlier bosses done
 in stage order (`preDone`: each DONE moves the stage on). All but Anub'arak's drop the raid on
-Barrett's spot, which navprobe can't check ([arena floor](#arena-floor)), with nothing south of the
-portcullis at y 78, and start each pull, first or retry, on that stage's Barrett gossip, so the bots
-stage as for a player ([pre-pull staging](#pre-pull-staging)). Jaraxxus' DONE summons the next
-Barrett 50.5 s later, and a gossip picked before then leaves a second Barrett, gossip up, mid-intro,
-which ends the bots' staging early: the champions' and twins' first pull waits 60 s, Anub'arak's
-140 s for the Lich King's scene the twins' DONE starts.
+Barrett's spot, on the floor and in sight of the centre ([arena floor](#arena-floor)), with nothing
+south of the portcullis at y 78, and start each pull, first or retry, on that stage's Barrett
+gossip, so the bots stage as for a player ([pre-pull staging](#pre-pull-staging)). Jaraxxus' DONE
+summons the next Barrett 50.5 s later, and a gossip picked before then leaves a second Barrett,
+gossip up, mid-intro, which ends the bots' staging early: the champions' and twins' first pull waits
+60 s, Anub'arak's 140 s for the Lich King's scene the twins' DONE starts.
 
 ## What a trace answers
 
