@@ -19,6 +19,7 @@
 #include "SindragosaState.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
+#include "SindragosaUnchained.h"
 #include "SindragosaWalks.h"
 #include "Playerbots.h"
 #include "Spell.h"
@@ -173,6 +174,28 @@ bool IccSindragosaBuffetHideAction::Execute(Event /*event*/)
 bool IccSindragosaUnchainedAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetSgUnchainedWalk, MovementPriority::MOVEMENT_COMBAT, true, false);
+}
+
+bool IccSindragosaPurgeAction::Execute(Event /*event*/)
+{
+    bool drop = false;
+    uint32 const spellId = GetSgPurge(botAI, drop);
+    if (!spellId)
+        return false;
+
+    if (drop)
+    {
+        bot->RemoveAurasDueToSpell(spellId);
+        return true;
+    }
+
+    if (bot->HasAura(spellId))
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell(spellId, bot);
 }
 
 bool IccSindragosaFreedomAction::Execute(Event /*event*/)

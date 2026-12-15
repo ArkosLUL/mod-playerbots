@@ -39,7 +39,8 @@ What the generic views miss here:
   spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
   and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
   the air within a ranged bot's 30 yd, `opener` a DPS bot kept off her while the ICC opener
-  holds it, `rear <tomb>` a melee DPS bot on an air tomb in her back half after she lands.
+  holds it, `rear <tomb>` a melee DPS bot on an air tomb in her back half after she lands, `wear <tomb>`
+  a last-phase melee DPS bot on the newest tomb while chilled or hiding behind it.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -51,9 +52,10 @@ What the generic views miss here:
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
   the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
   the holder stands still for her to chase it, `heal` while a healer stops its walk for a tank under
-  50% in its 38 yd), `sg.cold` (`tout` the holder's step out, `escape N` one of the three far
-  escapes, `heal range` a healer's or frost aura paladin's grid node in reach of the holder, `unchained N`
-  a carrier's own node), `sg.unchained` (`spot N`, N a node of the
+  50% in its 38 yd, `tail` while its walk would cross her next Tail Smash), `sg.cold` (`tout` the
+  holder's step out, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
+  paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
+  beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
   near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
   drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
@@ -189,7 +191,9 @@ TOMB_SLACK_PCT = 10
 HEALER_HIDE_STACKS = 2
 BUFFET_PEAK = 4
 SWAP_STACKS = 5
-BUTTON_STACKS = 5
+BUTTON_STACKS = 3
+EXTERNAL_STACKS = 5
+BREATH_HIT_MS = 1000
 BUTTON_LEAD_MS = 8000
 BEACON_NOTE_MS = 1500
 HOLD_X = 4426.0
@@ -210,6 +214,26 @@ WALK_MIN_YD = 1.0
 STAND_WALKS = frozenset({"S", "M", "stage"})
 WALK_PREFIX = "icc sindragosa "
 GATE_LONG_MS = 1000
+CLASS_ROGUE = 4
+CLASS_MAGE = 8
+TAIL_SMASH = 71077
+DIVINE_SHIELD = 642
+ICE_BLOCK = 45438
+CLOAK_OF_SHADOWS = 31224
+FREE_CAST_PCT = 8.0
+UNCHAINED_LAST_STACKS = 2
+PURGE_WITHIN_MS = 8000
+PURGE_COOLDOWN_MS = 300000
+FREE_CAST_MIN_MS = 3000
+TOMB_SPOT_BAND = (25.0, 31.0)
+SPOT_A_DEG = 310.0
+SPOT_B_DEG = 235.0
+CHILLED_GROUND_STOP = 6
+CHILLED_RESET_STOP = 1
+CHILLED_LAST_STOP = 4
+CHILLED_RESET_HP = 38.0
+CLOAK_WITHIN_MS = 2000
+CLOAK_COOLDOWN_MS = 90000
 
 
 def mine(trace: Trace) -> bool:
@@ -1024,6 +1048,17 @@ def guide_flank(trace: Trace) -> GuideLine:
                      rule)
 
 
+def guide_tail_smash(trace: Trace) -> GuideLine:
+    tactic = "131 tail smash"
+    rule = "no Tail Smash hit on a bot"
+    casts = casts_of(trace, (TAIL_SMASH,))
+    if not casts:
+        return GuideLine(tactic, "no Tail Smash", NONE, rule)
+    roster = roster_guids(trace) - trace.humans
+    hit = sum(1 for rec in trace.of("dmg") if rec.get("sp") == TAIL_SMASH and rec.get("d") in roster)
+    return GuideLine(tactic, f"{hit} hit(s) over {len(casts)} cast(s)", verdict(not hit), rule)
+
+
 def guide_cold_step(trace: Trace) -> GuideLine:
     rule = f"the holder stands {COLD_REACH:g}-{COLD_STEP_MAX:g} yd from her as each Blistering Cold lands"
     boss = boss_guid(trace)
@@ -1117,6 +1152,43 @@ def guide_chilled_last(trace: Trace) -> GuideLine:
     return chilled_line("chilled last", peaks, CHILLED_LAST_PEAK, rule, trace)
 
 
+def guide_cloak(trace: Trace) -> GuideLine:
+    tactic = "249 cloak"
+    rule = (f"a rogue bot reaching its Chilled to the Bone stop ({CHILLED_GROUND_STOP} on the ground, "
+            f"{CHILLED_RESET_STOP} from her {CHILLED_RESET_HP:g}%, {CHILLED_LAST_STOP} in the last phase) casts Cloak "
+            f"of Shadows within {CLOAK_WITHIN_MS // 1000} s, graded where it cast none in the "
+            f"{CLOAK_COOLDOWN_MS // 1000} s before")
+    kind = classes(trace)
+    rogues = {guid for guid in bots(trace, ("melee",)) if kind.get(guid) == CLASS_ROGUE}
+    if not rogues:
+        return GuideLine(tactic, "no rogue bot", NONE, rule)
+    boss = boss_guid(trace)
+    health = Positions(trace, {boss}) if boss is not None else None
+    last = phase_windows(trace, "last")
+
+    def stop_at(when: int) -> int:
+        if inside(last, when):
+            return CHILLED_LAST_STOP
+        her = health.at(boss, when) if health else None
+        return CHILLED_RESET_STOP if her and 0 < her[4] <= CHILLED_RESET_HP else CHILLED_GROUND_STOP
+
+    cloaks = [(rec["t"], rec.get("s")) for rec in casts_of(trace, (CLOAK_OF_SHADOWS,))]
+    levels = stack_levels(trace, (CHILLED_TO_THE_BONE,))
+    graded = met = 0
+    for guid in rogues:
+        below = True
+        for when, level in levels.get(guid, []):
+            reached = level >= stop_at(when)
+            if reached and below and not any(
+                    who == guid and when - CLOAK_COOLDOWN_MS < at < when for at, who in cloaks):
+                graded += 1
+                met += any(who == guid and when <= at <= when + CLOAK_WITHIN_MS for at, who in cloaks)
+            below = not reached
+    if not graded:
+        return GuideLine(tactic, f"no rogue bot reached its stop with Cloak ready, {len(cloaks)} cast(s)", NONE, rule)
+    return GuideLine(tactic, f"{met} of {graded} stop(s)", verdict(met == graded), rule)
+
+
 def guide_unchained_ground(trace: Trace) -> GuideLine:
     rule = f"no bot carrier past {UNCHAINED_HOLD_STACKS} Instability before the last phase"
     start = last_start(trace)
@@ -1133,23 +1205,99 @@ def guide_unchained_ground(trace: Trace) -> GuideLine:
                      verdict(peaks[worst] <= UNCHAINED_HOLD_STACKS), rule)
 
 
+def free_start(trace: Trace) -> int | None:
+    """When her snapshot health first reads under FREE_CAST_PCT in the last phase."""
+    start = last_start(trace)
+    boss = boss_guid(trace)
+    if start is None or boss is None:
+        return None
+    pos = Positions(trace, {boss})
+    return next((her[0] for her in pos.rows[boss] if her[0] >= start and 0 < her[4] < FREE_CAST_PCT), None)
+
+
+def classes(trace: Trace) -> dict[int, int]:
+    return {member.get("g"): member.get("c") for member in trace.header.get("roster", [])}
+
+
 def guide_unchained_last(trace: Trace) -> GuideLine:
-    rule = (f"no Instability on a bot carrying Unchained Magic in the last phase, healers too, from "
-            f"{IN_FLIGHT_MS / 1000:g} s after the phase or the Unchained Magic began")
+    tactic = "244 unchained last"
+    rule = (f"in the last phase above {FREE_CAST_PCT:g}% of her health a bot carrier holds at most "
+            f"{UNCHAINED_LAST_STACKS} Instability on normal and none on heroic, healers too, from "
+            f"{IN_FLIGHT_MS / 1000:g} s after the phase or its Unchained Magic began")
     start = last_start(trace)
     if start is None:
-        return GuideLine("unchained last", "no last phase", NONE, rule)
+        return GuideLine(tactic, "no last phase", NONE, rule)
+    stop = free_start(trace) or icc.pull_end(trace)
     roster = bots(trace, ("tank", "heal", "melee", "ranged"))
-    rows = [row for row in unchained_rows(trace) if row["stop"] >= start and row["carrier"] in roster]
+    rows = [row for row in unchained_rows(trace)
+            if row["stop"] >= start and row["start"] < stop and row["carrier"] in roster]
     carriers = {row["carrier"] for row in rows}
     if not carriers:
-        return GuideLine("unchained last", "no bot carried it", NONE, rule)
-    held = [(row["carrier"], max(start, row["start"]) + IN_FLIGHT_MS, row["stop"] + MERGE_GAP_MS) for row in rows]
-    stacked = {rec["d"] for rec in trace.of("aura")
-               if rec.get("sp") == INSTABILITY and not rec.get("r")
-               and any(guid == rec.get("d") and low < rec["t"] <= high for guid, low, high in held)}
-    return GuideLine("unchained last", f"{len(stacked)} of {len(carriers)} carrier(s) stacked", verdict(not stacked),
-                     rule)
+        return GuideLine(tactic, "no bot carried it", NONE, rule)
+    held = [(row["carrier"], max(start, row["start"]) + IN_FLIGHT_MS, min(row["stop"] + MERGE_GAP_MS, stop))
+            for row in rows]
+    peaks: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") == INSTABILITY and not rec.get("r") and any(
+                guid == rec.get("d") and low < rec["t"] <= high for guid, low, high in held):
+            peaks[rec["d"]] = max(peaks.get(rec["d"], 0), rec.get("st") or 1)
+    if trace.header.get("diff") in HEROIC:
+        return GuideLine(tactic, f"{len(peaks)} of {len(carriers)} carrier(s) stacked", verdict(not peaks), rule)
+    if not peaks:
+        return GuideLine(tactic, f"no Instability over {len(carriers)} carrier(s)", PASS, rule)
+    worst = max(peaks, key=lambda guid: (peaks[guid], trace.name(guid)))
+    return GuideLine(tactic, f"worst {peaks[worst]} ({trace.name(worst)}) over {len(carriers)} carrier(s)",
+                     verdict(peaks[worst] <= UNCHAINED_LAST_STACKS), rule)
+
+
+def guide_purge(trace: Trace) -> GuideLine:
+    tactic = "244 purge"
+    rule = (f"a holy paladin or mage bot's first last-phase Unchained Magic above {FREE_CAST_PCT:g}% of her health "
+            f"meets its own Divine Shield or Ice Block within {PURGE_WITHIN_MS // 1000} s; not graded where it cast "
+            f"either in the {PURGE_COOLDOWN_MS // 60000} min before, or was beaconed or tombed as it began")
+    start = last_start(trace)
+    if start is None:
+        return GuideLine(tactic, "no last phase", NONE, rule)
+    stop = free_start(trace) or icc.pull_end(trace)
+    kind = classes(trace)
+    eligible = {guid for guid in bots(trace, ("heal", "ranged"))
+                if kind.get(guid) == CLASS_MAGE or (kind.get(guid) == CLASS_PALADIN and trace.roles.get(guid) == "heal")}
+    firsts: dict[int, int] = {}
+    for row in sorted(unchained_rows(trace), key=lambda row: row["start"]):
+        begin = max(start, row["start"])
+        if row["carrier"] in eligible and row["stop"] > start and begin < stop:
+            firsts.setdefault(row["carrier"], begin)
+    if not firsts:
+        return GuideLine(tactic, "no holy paladin or mage bot carried it", NONE, rule)
+    casts = [(rec["t"], rec.get("s")) for rec in casts_of(trace, (DIVINE_SHIELD, ICE_BLOCK))]
+    marked = aura_windows(trace, (FROST_BEACON, ICE_TOMB))
+    graded = met = 0
+    for guid, begin in firsts.items():
+        if held_at(marked, guid, begin) or any(
+                who == guid and begin - PURGE_COOLDOWN_MS < when < begin for when, who in casts):
+            continue
+        graded += 1
+        met += any(who == guid and begin <= when <= begin + PURGE_WITHIN_MS for when, who in casts)
+    if not graded:
+        return GuideLine(tactic, f"none of {len(firsts)} carrier(s) graded", NONE, rule)
+    return GuideLine(tactic, f"{met} of {graded}", verdict(met == graded), rule)
+
+
+def guide_free_cast(trace: Trace) -> GuideLine:
+    tactic = "244 free cast"
+    rule = (f"under {FREE_CAST_PCT:g}% of her health in the last phase, each bot carrying Unchained Magic for "
+            f"{FREE_CAST_MIN_MS // 1000} s or more gains Instability there: it casts freely")
+    free = free_start(trace)
+    if free is None:
+        return GuideLine(tactic, f"she never read under {FREE_CAST_PCT:g}% in the last phase", NONE, rule)
+    roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    rows = [(row["carrier"], max(free, row["start"]), row["stop"]) for row in unchained_rows(trace)
+            if row["carrier"] in roster and row["stop"] - max(free, row["start"]) >= FREE_CAST_MIN_MS]
+    if not rows:
+        return GuideLine(tactic, "no bot carried it there", NONE, rule)
+    stacks = [(rec["d"], rec["t"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and not rec.get("r")]
+    cast = sum(1 for guid, low, high in rows if any(who == guid and low <= when <= high for who, when in stacks))
+    return GuideLine(tactic, f"{cast} of {len(rows)} carrier(s) cast", verdict(cast == len(rows)), rule)
 
 
 def guide_backlash(trace: Trace) -> GuideLine:
@@ -1465,6 +1613,37 @@ def guide_tomb_pace(trace: Trace) -> GuideLine:
     return GuideLine("tomb pace", f"{ready} ready, {high} high, {gone} gone", verdict(not high), rule)
 
 
+def guide_melee_wear(trace: Trace) -> GuideLine:
+    tactic = "248 melee wear"
+    floor = TOMB_FLOOR_PCT[trace.header.get("diff") in RAID_25] + TOMB_SLACK_PCT
+    rule = (f"in the last phase a melee DPS bot waiting out Chilled to the Bone takes the newest tomb (sg.target wear) "
+            f"while it stands over {floor}%: no chilled wait of {GATE_LONG_MS / 1000:g} s or more starts beside one")
+    start = last_start(trace)
+    if start is None:
+        return GuideLine(tactic, "no last phase", NONE, rule)
+    tombs = last_tombs(trace)
+    pos = Positions(trace, {guid for _, guid, _, _ in tombs})
+    melee = bots(trace, ("melee",))
+    wears = waits = 0
+    for guid, spans in spans_of(trace, "sg.target").items():
+        if guid not in melee:
+            continue
+        for value, begin, until in spans:
+            if begin < start:
+                continue
+            if value.startswith("wear "):
+                wears += 1
+                continue
+            newest = next((tomb for landed, tomb, _, _ in reversed(tombs) if landed <= begin), None)
+            row = pos.at(newest, begin) if newest is not None else None
+            waits += (value == "chilled" and until - begin >= GATE_LONG_MS and row is not None
+                      and begin - row[0] <= TOMB_GONE_MS and row[4] > floor)
+    if not wears and not waits:
+        return GuideLine(tactic, "no last-phase wear or chilled wait beside a tomb", NONE, rule)
+    return GuideLine(tactic, f"{wears} wear pick(s), {waits} chilled wait(s) beside a tomb over its floor",
+                     verdict(not waits), rule)
+
+
 def guide_asphyxiation(trace: Trace) -> GuideLine:
     rule = (f"no player takes more than {ASPHYXIATION_TICKS} Asphyxiation ticks in one tomb, the first coming about as "
             f"the air phase's last bomb lands")
@@ -1553,6 +1732,61 @@ def guide_healer_hide(trace: Trace) -> GuideLine:
                      rule)
 
 
+def last_tombs(trace: Trace) -> list[tuple[int, int, tuple, tuple]]:
+    """`(landed, tomb, its first row, her row then)` per Ice Tomb first sampled in the last phase."""
+    start = last_start(trace)
+    boss = boss_guid(trace)
+    if start is None or boss is None:
+        return []
+    tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    pos = Positions(trace, tombs | {boss})
+    out = []
+    for guid in tombs:
+        rows = pos.rows[guid]
+        her = pos.at(boss, rows[0][0]) if rows and rows[0][0] >= start else None
+        if her:
+            out.append((rows[0][0], guid, rows[0], her))
+    return sorted(out)
+
+
+def bearing_off(deg: float, wanted: float) -> float:
+    return abs((deg - wanted + 180.0) % 360.0 - 180.0)
+
+
+def on_spot_b(tomb: tuple, her: tuple) -> bool:
+    deg = math.degrees(math.atan2(tomb[2] - her[2], tomb[1] - her[1]))
+    return bearing_off(deg, SPOT_B_DEG) < bearing_off(deg, SPOT_A_DEG)
+
+
+def guide_tomb_spots(trace: Trace) -> GuideLine:
+    tactic = "245 tomb spots"
+    low, high = TOMB_SPOT_BAND
+    rule = f"each last-phase tomb lands {low:g}-{high:g} yd from her: spots A and B lie 27 and 28 yd out"
+    tombs = last_tombs(trace)
+    if not tombs:
+        return GuideLine(tactic, "no last-phase tomb sampled", NONE, rule)
+    gaps = [apart(tomb, her) for _, _, tomb, her in tombs]
+    held = sum(1 for gap in gaps if low <= gap <= high)
+    return GuideLine(tactic, f"{held} of {len(gaps)}, {min(gaps):.1f}-{max(gaps):.1f} yd", verdict(held == len(gaps)),
+                     rule)
+
+
+def guide_b_healers(trace: Trace) -> GuideLine:
+    tactic = "245 B healers"
+    rule = "a raid healer bot (sg.healer 2) hides from Mystic Buffet behind a spot B tomb, where one landed"
+    spot_b = {str(guid & 0xFFFFFFFF) for _, guid, tomb, her in last_tombs(trace) if on_spot_b(tomb, her)}
+    if not spot_b:
+        return GuideLine(tactic, "no spot B tomb", NONE, rule)
+    duties = spans_of(trace, "sg.healer")
+    if not any(value == "2" for spans in duties.values() for value, _, _ in spans):
+        return GuideLine(tactic, "no raid healer bot", NONE, rule)
+    hides = [value.split()[1] for guid, spans in spans_of(trace, "sg.hide").items() for value, start, _ in spans
+             if value.startswith("buffet ") and span_value(duties, guid, start) == "2"]
+    on_b = sum(1 for tomb in hides if tomb in spot_b)
+    return GuideLine(tactic, f"{on_b} of {len(hides)} raid healer hide(s) on {len(spot_b)} B tomb(s)",
+                     verdict(on_b > 0), rule)
+
+
 def guide_buffet_peak(trace: Trace) -> GuideLine:
     rule = f"no non-tank bot past {BUFFET_PEAK} Mystic Buffet stacks"
     start = last_start(trace)
@@ -1579,24 +1813,42 @@ def guide_swap_stacks(trace: Trace) -> GuideLine:
     return GuideLine("swap stacks", f"worst {worst} over {len(handovers)} swap(s)", verdict(worst <= SWAP_STACKS), rule)
 
 
+def breath_victims(trace: Trace, start: int) -> list[tuple[int, int, int]]:
+    """`(cast, cast ms, tank)` per tank a Frost Breath cast from `start` on hit, by its `dmg` rows: her cast row
+    names no target."""
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    hits_on = [(rec["t"], rec["d"]) for rec in trace.of("dmg") if rec.get("sp") in FROST_BREATH and rec.get("d") in tanks]
+    out = []
+    for rec in casts_of(trace, FROST_BREATH):
+        if rec["t"] < start:
+            continue
+        lands = rec["t"] + (rec.get("ct") or 0)
+        out += [(rec["t"], rec.get("ct") or 0, tank)
+                for tank in sorted({who for when, who in hits_on if rec["t"] <= when <= lands + BREATH_HIT_MS})]
+    return out
+
+
 def guide_breath_buttons(trace: Trace) -> GuideLine:
-    rule = (f"each last-phase Frost Breath on a tank at {BUTTON_STACKS}+ Mystic Buffet stacks meets a tank button "
-            f"or an external from {BUTTON_LEAD_MS // 1000} s before")
+    tactic = "246 breath buttons"
+    rule = (f"each last-phase Frost Breath hitting a tank at {BUTTON_STACKS}+ Mystic Buffet stacks, by its damage rows, "
+            f"meets that tank's own button from {BUTTON_LEAD_MS // 1000} s before, or from {EXTERNAL_STACKS} stacks an "
+            f"external")
     start = last_start(trace)
     if start is None:
-        return GuideLine("breath buttons", "no last phase", NONE, rule)
+        return GuideLine(tactic, "no last phase", NONE, rule)
     levels = stack_levels(trace, MYSTIC_BUFFET)
-    hard = [rec for rec in casts_of(trace, FROST_BREATH)
-            if rec["t"] >= start and level_at(levels, rec.get("tgt"), rec["t"]) >= BUTTON_STACKS]
+    hard = [(when, cast_ms, tank, level_at(levels, tank, when)) for when, cast_ms, tank in breath_victims(trace, start)
+            if level_at(levels, tank, when) >= BUTTON_STACKS]
     if not hard:
-        return GuideLine("breath buttons", f"no breath at {BUTTON_STACKS}+ stacks", NONE, rule)
-    buttons = [(when, guid) for when, guid, _ in casts_named(trace, TANK_BUTTONS)]
-    buttons += [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in EXTERNALS]
+        return GuideLine(tactic, f"no breath on a tank at {BUTTON_STACKS}+ stacks", NONE, rule)
+    own = [(when, guid) for when, guid, _ in casts_named(trace, TANK_BUTTONS)]
+    externals = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in EXTERNALS]
     met = 0
-    for rec in hard:
-        low, high = rec["t"] - BUTTON_LEAD_MS, rec["t"] + (rec.get("ct") or 0) + WINDOW_TAIL_MS
-        met += any(guid == rec.get("tgt") and low <= when <= high for when, guid in buttons)
-    return GuideLine("breath buttons", f"{met} of {len(hard)}", verdict(met == len(hard)), rule)
+    for when, cast_ms, tank, stacks in hard:
+        low, high = when - BUTTON_LEAD_MS, when + cast_ms + WINDOW_TAIL_MS
+        pool = own + (externals if stacks >= EXTERNAL_STACKS else [])
+        met += any(guid == tank and low <= at <= high for at, guid in pool)
+    return GuideLine(tactic, f"{met} of {len(hard)}", verdict(met == len(hard)), rule)
 
 
 def guide_last_beacons(trace: Trace) -> GuideLine:
@@ -1769,14 +2021,15 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_cold_step, guide_cold_drift,
-         guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura, guide_cold_cover, guide_grip_hots,
-         guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_unchained_ground, guide_unchained_last,
-         guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
-         guide_cooldowns, guide_tomb_pace, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
-         guide_healer_hide, guide_buffet_peak, guide_swap_stacks, guide_breath_buttons, guide_last_beacons,
-         guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split, guide_tank_heal, guide_nitro,
-         guide_spare_mastery)
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_tail_smash, guide_cold_step,
+         guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura, guide_cold_cover,
+         guide_grip_hots, guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_cloak,
+         guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast, guide_backlash,
+         guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns,
+         guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
+         guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_buffet_peak, guide_swap_stacks,
+         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
+         guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:
@@ -1790,7 +2043,7 @@ def show_guide(trace: Trace) -> None:
         print(f"  no {PHASE} written: not a boss pull")
         return
     for tactic, value, outcome, rule in guide_lines(trace):
-        print(f"  {tactic:<15} {outcome:<4}  {value}  [{rule}]")
+        print(f"  {tactic:<18} {outcome:<4}  {value}  [{rule}]")
 
 
 SECTIONS = (

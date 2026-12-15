@@ -6,6 +6,7 @@
 
 #include "SindragosaState.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <list>
@@ -28,6 +29,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RtiTargetValue.h"
+#include "Spell.h"
 #include "Timer.h"
 
 namespace IccSindragosa
@@ -45,6 +47,10 @@ constexpr float PRISONER_LOW_PCT = 40.0f;
 constexpr uint32 GRIP_AFTER_PULL_MS = 33500;
 constexpr uint32 GRIP_AFTER_LANDING_MS = 32000;
 constexpr uint32 GRIP_STOP_LEAD_MS = 6500;
+constexpr uint32 TAIL_FIRST_MS = 20000;
+constexpr uint32 TAIL_LANDED_MS = 19000;
+constexpr uint32 TAIL_REPEAT_MS = 22000;
+constexpr uint32 TAIL_CAST_MS = 1000;
 
 uint8 PrisonerTier(Player* prisoner)
 {
@@ -166,6 +172,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.coldDone = false;
         st.landMs = now;
         ++st.landings;
+        st.tailHitMs = now + TAIL_LANDED_MS + TAIL_CAST_MS;
     }
 
     st.phase = phase;
@@ -201,6 +208,30 @@ void UpdateBreath(SgState& st, Creature* boss, uint32 now)
     }
 
     st.breathCasting = casting;
+}
+
+void UpdateTail(SgState& st, Creature* boss, uint32 now)
+{
+    if (!boss->IsInCombat())
+        return;
+
+    if (!st.tailHitMs)
+        st.tailHitMs = st.pullMs + TAIL_FIRST_MS + TAIL_CAST_MS;
+
+    if (Spell* smash = boss->FindCurrentSpellBySpellId(SPELL_SG_TAIL_SMASH))
+    {
+        if (!st.tailCasting)
+            st.tailCastMs = now;
+
+        st.tailCasting = true;
+        st.tailHitMs = now + static_cast<uint32>(std::max(smash->GetCastTimeRemaining(), 0));
+        return;
+    }
+
+    if (st.tailCasting)
+        st.tailHitMs = st.tailCastMs + TAIL_REPEAT_MS + TAIL_CAST_MS;
+
+    st.tailCasting = false;
 }
 
 void UpdateGrip(SgState& st, Creature* boss, uint32 now)
@@ -314,6 +345,7 @@ void TickSgEncounter(PlayerbotAI* botAI)
         st.pullMs = now;
 
     UpdateBreath(st, unit, now);
+    UpdateTail(st, unit, now);
     Scan(st, bot, now);
     RefreshDuties(st, bot, unit, now);
     if (IsDutyBot(bot))

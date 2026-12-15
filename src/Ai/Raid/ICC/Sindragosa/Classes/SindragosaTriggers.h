@@ -92,6 +92,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaPurgeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa purge";
+
+    IccSindragosaPurgeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaFreedomTrigger : public Trigger
 {
 public:

@@ -607,3 +607,95 @@ ticks 31% to 24%, median out after landing 5.0 to 4.8 s, latest 21.2 to
 because the tombs outlast the damage. Carrier rules: 25H non-carrier hits
 102 to 26 (re-picked walks 58 to 7), `backlash` 17 to 13 of 30. Walks
 turning at once: `far side` 5 to 3 fails, `cold step` 5 to 5.
+
+## Round 10 (build 72e8bfe59, first window)
+
+**Read:** `w154-sindragosa-25n-job7.md`, `w154-sindragosa-25h-job8.md`;
+`--guide` on all 60 traces, tallied per composition; `--unchained --stands
+--cold` per pull; every tank death in the first 60 s and every holder death
+at 1:25-1:50 with the healers' distance and casts; each 25H Backlash with its
+carrier's pick and walk; her melee on tombed players; Frost Resistance Aura
+windows on the holder against each Cold; the grid picks simulated with
+healers first; the probed nodes in heal range of Tout (all scratch). The new
+r10 reader lines run over all 60 for their baseline.
+
+**Deaths** (25N / 25H): Frost Aura 342/300, Asphyxiation 179/178, her melee
+161/190; 25H Frost Breath 93, Cleave 70, Frost Bomb 39 (17 on eb505e4c1),
+Backlash 9. A pull: 25N Frost Aura 11.4, Asphyxiation 6.0, her melee 5.4;
+25H Frost Aura 10.0, her melee 6.3, Asphyxiation 5.9.
+
+**Picked:** decisions 219 and 209 (the holder); 25H Backlash from re-picked
+walks (187); her melee on a tombed holder (a bug); the user's polish: a
+frost aura by the holder, the tank deaths at 0:03-0:25.
+
+**Causes**
+
+- 0:03-0:25: no tank died there in any of the 60 pulls (one at 0:49,
+  `icch14`); on 25H the zone buff confounds it.
+- Holder deaths at the first landing: a tombed holder still her victim, hit
+  in its tomb (`iccn29`, `iccn17`, `iccn4` 1:31-1:33, `icch27`, `icch10`),
+  since `GetSgTauntTarget` never taunted off a tank victim, tombed or not
+  (`tomb victim` 15/60, at later landings too); two or three healer carriers
+  sent to nodes 51-74 yd off (`icch12`, `icch26`, `icch11`, `icch23`,
+  `icch29` 1:41-1:50); two unbuttoned 39-40k swings 1.24 s apart (`icch8`).
+- At each Cold healers ran to the escapes 40+ yd off Tout (38 of 562 in
+  reach), and the aura paladin (retribution, Aura Mastery) to escape 2, 43-46
+  yd off, so the holder lost Frost Resistance Aura for about 2 s each Cold
+  (62 of 246 held).
+- Backlash, about 70 of 81 hits: a carrier that cast at its node, or whose
+  node her drift fouled, took the nearest clear node at any distance (154 at
+  76 yd, `icch11`; 375 at 37 yd, `icch13`), its walk across S; the wait ended
+  as the returning raid came within 23 yd, so it walked through them (splashes
+  of 16, 18, 9, 9, 6, 5, 4).
+- Frost Bomb: 32 of 39 deaths healer carriers kept on a far node into the air,
+  their bomb hide 40+ yd off 5.5 s before the blast; nearer healer nodes
+  (219) shorten it.
+- `tank heal` misses: 49 healers had just parked at S and 39 drops were on a
+  tombed tank (the code skips those); the reader now counts both as the code
+  does, leaving about 8% real misses.
+
+**Fix**
+
+- `SindragosaUnchained.cpp` `AssignUnchained`: healer carriers pick first
+  (219). `PickUnchainedNode`: an unstable carrier ranks nodes whose straight
+  walk stays 23 yd off the raid's spots and every non-carrier first.
+  `ProbedNodesWithin` exposes the grid. `SegmentClear` moved to
+  `SindragosaCommon`.
+- `SindragosaWalks.cpp` `UnchainedWalkSplashes`: once waiting, a carrier
+  keeps waiting when someone walks within 23 yd. `UpdateCold`,
+  `HolderSideEscape`: healers and a paladin under its own Frost Resistance
+  Aura run to the heal-range escape (fallback the escapes, `sg.cold` `heal
+  range`); one already out of the Cold but over 32 yd off Tout runs too.
+- `SindragosaSupport.cpp` `GetSgFlyInShieldTarget`: on the ground during
+  `sg.gripstop` tank-side healers load the holder. `AssignCover`: externals
+  from 1.5 s before each ground Cold lands to 4 s after and 8 s from the first
+  landing (`ColdLanding`, `FirstLanding` in `SindragosaState.cpp`;
+  `coldEndMs`, `landMs`, `landings` set in `SindragosaTick.cpp`).
+- `SindragosaTanks.cpp`: the holder's button window moves from her first 10 s
+  to the Cold (`FacesCold`); `GetSgTauntTarget` taunts off a tombed tank.
+- Reader: `cold button` replaces `opening button`; new `cold healers`, `cold
+  aura`, `cold cover`, `grip hots`, `tomb victim`; `tank heal` skips tombed
+  tanks and counts a healer that stood still; tests.
+
+**Shared code:** none.
+
+**Review.** A heal-range runner already out of the Cold and over 32 yd off
+Tout no longer falls back to the far escapes: it takes a heal-range node only
+on a straight walk 26 yd clear of her, else holds, and a carrier holds. The
+frost aura paladin in a last-phase buffet hide behind tomb B (out of Icy
+Grip's sight, 55 yd off Tout) would otherwise have crossed her mid-cast to
+node 466 whenever tomb A fouled 456.
+
+**Next window should show:** `cold healers`, `cold aura`, `cold cover` and
+`cold button` passing most Colds; `tomb victim` near 0; no 25H holder dead at
+1:25-1:50; healer carriers within 38 yd of T; 25H Backlash on non-carriers
+under 26 and fewer Frost Bomb deaths on healer carriers; `cold hits` no worse
+(the heal-range nodes sit 29.5 yd or more off her).
+
+**Verdict on r9:** 197 on aim: walking healers stop for about 92% of falling
+tanks (`tank heal` 279/300 25H, 171/187 25N on the r10 reader), and no tank
+died in the first 25 s (25H confounded by the zone buff). The re-pick of a
+carrier unstable after its pick worked as built, but re-picks by nearest node
+then carried 70 Backlash hits (fixed r10; not a trend call, one build). Walk
+takeover: no move-gate holds left in 60 pulls; `far side` 3 to 5, `cold step`
+5 to 4, `healer hide` 5 to 6, no worse beyond noise.

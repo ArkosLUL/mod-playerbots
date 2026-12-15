@@ -406,7 +406,11 @@ def guide_pull() -> list[dict]:
         aura(235000, BULWARK, 72530, 5),
         cast(230000, BULWARK, 871),
         cast(236000, SINDRAGOSA, 73064, 1500, BULWARK),
+        dmg(237600, BULWARK, 73064),
         cast(258000, SINDRAGOSA, 73064, 1500, AEGIS),
+        dmg(259600, AEGIS, 73064),
+        cast(20000, SINDRAGOSA, sg.TAIL_SMASH, 1000),
+        dmg(21000, SHIV, sg.TAIL_SMASH),
         cast(1000, MEND, 31884),
         cast(150000, ARCANE, 12472),
         {"t": 150500, "e": "cast", "s": SHIV, "sp": 12292, "tgt": SHIV, "tr": 1},
@@ -697,80 +701,109 @@ class Guide(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_guide, load(guide_pull())), (
             "GUIDE\n"
-            "  opening         PASS  Bulwark at 0:02.000  [a tank is her victim within 3 s of the pull]\n"
-            "  first swing     n/a   no swing  [her first melee swing on a player after the pull lands on a tank]\n"
-            "  fly-in hots     FAIL  0 of 2 tank(s)  [each tank carries a HoT or shield from her fly-in into the pull: "
-            "a tick or absorb of Lifebloom, Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield in its first "
-            "3.5 s, none cast on it since]\n"
-            "  melee flank     PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on the "
-            "ground in her front half]\n"
-            "  cold step       PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold lands]\n"
-            "  cold drift      PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast to 3 s "
-            "after it lands, her chase to the holder's 27 yd step out]\n"
-            "  cold hits       FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
-            "  cold button     FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
+            "  opening            PASS  Bulwark at 0:02.000  [a tank is her victim within 3 s of the pull]\n"
+            "  first swing        n/a   no swing  [her first melee swing on a player after the pull lands on a "
+            "tank]\n"
+            "  fly-in hots        FAIL  0 of 2 tank(s)  [each tank carries a HoT or shield from her fly-in into the "
+            "pull: a tick or absorb of Lifebloom, Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield in "
+            "its first 3.5 s, none cast on it since]\n"
+            "  melee flank        PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on "
+            "the ground in her front half]\n"
+            "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
+            "  cold step          PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold "
+            "lands]\n"
+            "  cold drift         PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast "
+            "to 3 s after it lands, her chase to the holder's 27 yd step out]\n"
+            "  cold hits          FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
+            "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
             "Blistering Cold lands to 4 s after; cooldowns not excused]\n"
-            "  cold healers    n/a   no healer sample at a landing  [every living healer bot carrying no Unchained "
-            "Magic stands within 38 yd of the holder as each Blistering Cold lands]\n"
-            "  cold aura       n/a   no Frost Resistance Aura  [the holder carries a Frost Resistance Aura as each "
-            "Blistering Cold lands, once a bot raised one]\n"
-            "  cold cover      FAIL  0 of 2 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice goes on "
-            "the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and within 8 s of her first "
-            "landing; cooldowns not excused]\n"
-            "  grip hots       n/a   no Icy Grip on a holder  [the holder carries a HoT or shield (Lifebloom, Power Word: "
-            "Shield, Rejuvenation, Renew, Riptide, Sacred Shield) as each Icy Grip before the last phase lands]\n"
-            "  chilled ground  PASS  worst 7 (Shiv)  [no non-tank bot past 8 Chilled to the Bone before the last phase]\n"
-            "  chilled reset   PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone into the "
-            "last phase]\n"
-            "  chilled last    FAIL  worst 6 (Shiv)  [no non-tank bot past 5 Chilled to the Bone in the last phase]\n"
-            "  unchained hold  PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before the "
-            "last phase]\n"
-            "  unchained last  FAIL  1 of 1 carrier(s) stacked  [no Instability on a bot carrying Unchained Magic in the "
-            "last phase, healers too, from 0.5 s after the phase or the Unchained Magic began]\n"
-            "  backlash        PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
-            "  unchained grip  n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before the last "
+            "  cold healers       n/a   no healer sample at a landing  [every living healer bot carrying no "
+            "Unchained Magic stands within 38 yd of the holder as each Blistering Cold lands]\n"
+            "  cold aura          n/a   no Frost Resistance Aura  [the holder carries a Frost Resistance Aura as "
+            "each Blistering Cold lands, once a bot raised one]\n"
+            "  cold cover         FAIL  0 of 2 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice "
+            "goes on the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and within 8 s of "
+            "her first landing; cooldowns not excused]\n"
+            "  grip hots          n/a   no Icy Grip on a holder  [the holder carries a HoT or shield (Lifebloom, "
+            "Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield) as each Icy Grip before the last phase "
+            "lands]\n"
+            "  chilled ground     PASS  worst 7 (Shiv)  [no non-tank bot past 8 Chilled to the Bone before the last "
             "phase]\n"
-            "  air covers      PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or Divine "
-            "Sacrifice, cast up to 3 s before; a set no living bot had either ready for is not graded]\n"
-            "  last covers     PASS  tomb 1 DS+Hymn, tomb 2 - (no Hymn ready), cold 1 AM  [last phase: tomb 1 under AM "
-            "or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS; a cover no bot had ready is not "
-            "graded]\n"
-            "  cover deals     FAIL  4 of 5 cast  [each sg.raidcover deal is cast by its bot before the deal closes]\n"
-            "  heroism         PASS  3:23.000 (+3.0s from it)  [the first Bloodlust or Heroism goes out within 15 s of "
+            "  chilled reset      PASS  worst 1 (Shiv)  [no non-tank bot carries more than 2 Chilled to the Bone "
+            "into the last phase]\n"
+            "  chilled last       FAIL  worst 6 (Shiv)  [no non-tank bot past 5 Chilled to the Bone in the last "
+            "phase]\n"
+            "  249 cloak          n/a   no rogue bot  [a rogue bot reaching its Chilled to the Bone stop (6 on the "
+            "ground, 1 from her 38%, 4 in the last phase) casts Cloak of Shadows within 2 s, graded where it cast "
+            "none in the 90 s before]\n"
+            "  unchained hold     PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before "
             "the last phase]\n"
-            "  cooldowns saved FAIL  1 cast(s): Icy Veins 1  [no DPS bot casts a burst cooldown before the last phase]\n"
-            "  tomb pace       PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when the next "
-            "one lands]\n"
-            "  asphyxiation    PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 Asphyxiation "
-            "ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
-            "  tomb victim     PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
+            "  244 unchained last FAIL  1 of 1 carrier(s) stacked  [in the last phase above 8% of her health a bot "
+            "carrier holds at most 2 Instability on normal and none on heroic, healers too, from 0.5 s after the "
+            "phase or its Unchained Magic began]\n"
+            "  244 purge          n/a   no holy paladin or mage bot carried it  [a holy paladin or mage bot's first "
+            "last-phase Unchained Magic above 8% of her health meets its own Divine Shield or Ice Block within 8 s; "
+            "not graded where it cast either in the 5 min before, or was beaconed or tombed as it began]\n"
+            "  244 free cast      n/a   she never read under 8% in the last phase  [under 8% of her health in the "
+            "last phase, each bot carrying Unchained Magic for 3 s or more gains Instability there: it casts "
+            "freely]\n"
+            "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
+            "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
+            "the last phase]\n"
+            "  air covers         PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or "
+            "Divine Sacrifice, cast up to 3 s before; a set no living bot had either ready for is not graded]\n"
+            "  last covers        PASS  tomb 1 DS+Hymn, tomb 2 - (no Hymn ready), cold 1 AM  [last phase: tomb 1 "
+            "under AM or DS and Hymn, tomb 2 under Hymn, Blistering Colds 1 and 2 under AM or DS; a cover no bot had "
+            "ready is not graded]\n"
+            "  cover deals        FAIL  4 of 5 cast  [each sg.raidcover deal is cast by its bot before the deal "
+            "closes]\n"
+            "  heroism            PASS  3:23.000 (+3.0s from it)  [the first Bloodlust or Heroism goes out within 15 "
+            "s of the last phase]\n"
+            "  cooldowns saved    FAIL  1 cast(s): Icy Veins 1  [no DPS bot casts a burst cooldown before the last "
+            "phase]\n"
+            "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
+            "the next one lands]\n"
+            "  248 melee wear     n/a   no last-phase wear or chilled wait beside a tomb  [in the last phase a melee "
+            "DPS bot waiting out Chilled to the Bone takes the newest tomb (sg.target wear) while it stands over "
+            "30%: no chilled wait of 1 s or more starts beside one]\n"
+            "  asphyxiation       PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 "
+            "Asphyxiation ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
+            "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
-            "  spare tombs     n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots hide from "
-            "the 4th behind two or three held tombs, both of two, and every other one is taken as a break before the "
-            "release]\n"
-            "  rear tombs      n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot takes an "
-            "air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
-            "  healer hide     PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 stacks or "
-            "fewer]\n"
-            "  buffet peak     PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
-            "  swap stacks     PASS  worst 5 over 1 swap(s)  [the holder hands her over at 5 Mystic Buffet stacks or "
-            "fewer]\n"
-            "  breath buttons  PASS  1 of 1  [each last-phase Frost Breath on a tank at 5+ Mystic Buffet stacks meets a "
-            "tank button or an external from 8 s before]\n"
-            "  last beacons    FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
-            "  far side        PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each landing]\n"
-            "  air damage      PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: bots "
-            "damage her while she rises, beacons or lands in their reach]\n"
-            "  air tombs       FAIL  2 tomb(s) for 1 beacon(s)  [each air phase lands one Ice Tomb per Frost Beacon, none "
-            "on a player caught in another's blast]\n"
-            "  heal split      n/a   fewer than two healer bots  [three of five healer bots heal the tanks and two the "
-            "raid, the same share for fewer, counting the most healers dealt a duty at once]\n"
-            "  tank heal       n/a   no walking healer bot in reach over 0 drop(s)  [a healer bot walking to its stand "
-            "within 38 yd of an untombed tank as it drops under 50% stops to heal it (sg.stand heal, or under 1 yd "
-            "moved) within 1 s, or the tank is back over 50% first; unchained-held and beaconed healers not graded]\n"
-            "  nitro           FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering Cold, "
-            "beacon or bomb walk that would arrive late]\n"
-            "  spare mastery   n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its deal]\n"))
+            "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
+            "hide from the 4th behind two or three held tombs, both of two, and every other one is taken as a break "
+            "before the release]\n"
+            "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
+            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
+            "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-31 yd from her: spots A "
+            "and B lie 27 and 28 yd out]\n"
+            "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
+            "stacks or fewer]\n"
+            "  245 B healers      n/a   no raid healer bot  [a raid healer bot (sg.healer 2) hides from Mystic "
+            "Buffet behind a spot B tomb, where one landed]\n"
+            "  buffet peak        PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
+            "  swap stacks        PASS  worst 5 over 1 swap(s)  [the holder hands her over at 5 Mystic Buffet stacks "
+            "or fewer]\n"
+            "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
+            "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
+            "external]\n"
+            "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
+            "  far side           PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each "
+            "landing]\n"
+            "  air damage         PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: "
+            "bots damage her while she rises, beacons or lands in their reach]\n"
+            "  air tombs          FAIL  2 tomb(s) for 1 beacon(s)  [each air phase lands one Ice Tomb per Frost "
+            "Beacon, none on a player caught in another's blast]\n"
+            "  heal split         n/a   fewer than two healer bots  [three of five healer bots heal the tanks and "
+            "two the raid, the same share for fewer, counting the most healers dealt a duty at once]\n"
+            "  tank heal          n/a   no walking healer bot in reach over 0 drop(s)  [a healer bot walking to its "
+            "stand within 38 yd of an untombed tank as it drops under 50% stops to heal it (sg.stand heal, or under "
+            "1 yd moved) within 1 s, or the tank is back over 50% first; unchained-held and beaconed healers not "
+            "graded]\n"
+            "  nitro              FAIL  2 used: cold 1, other 1  [every Nitro Boosts a bot uses runs a Blistering "
+            "Cold, beacon or bomb walk that would arrive late]\n"
+            "  spare mastery      n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its "
+            "deal]\n"))
 
     def test_a_melee_bot_on_the_tomb_behind_her_passes_rear_tombs(self):
         line = next(line for line in sg.guide_lines(load(rear_pull(picked=True))) if line.tactic == "rear tombs")
@@ -885,17 +918,128 @@ class Guide(unittest.TestCase):
     def test_a_cast_landing_as_unchained_magic_lands_passes_the_last_phase(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
         records.append(aura(210300, ARCANE, sg.INSTABILITY, 1))
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
-        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 carrier(s) stacked"))
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.PASS, "0 of 1 carrier(s) stacked"))
 
     def test_a_cast_landing_as_the_last_phase_begins_passes_and_a_later_one_fails(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
         records += [aura(190000, ARCANE, sg.UNCHAINED_MAGIC), aura(200400, ARCANE, sg.INSTABILITY, 1)]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
-        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 carrier(s) stacked"))
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.PASS, "0 of 1 carrier(s) stacked"))
         records.append(aura(200600, ARCANE, sg.INSTABILITY, 2))
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "unchained last")
-        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 1 carrier(s) stacked"))
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.FAIL, "1 of 1 carrier(s) stacked"))
+
+    def test_a_normal_carrier_passes_two_last_phase_stacks_and_fails_three(self):
+        records = guide_pull() + [aura(216000, ARCANE, sg.INSTABILITY, 2)]
+        records[0]["diff"] = 1
+        self.assertEqual(self.guide_line(records, "244 unchained last"),
+                         (sg.PASS, "worst 2 (Arcane) over 1 carrier(s)"))
+        records.append(aura(217000, ARCANE, sg.INSTABILITY, 3))
+        self.assertEqual(self.guide_line(records, "244 unchained last"),
+                         (sg.FAIL, "worst 3 (Arcane) over 1 carrier(s)"))
+
+    def test_heroic_stacks_under_eight_percent_are_free(self):
+        records = guide_pull() + [snap(214000, row(SINDRAGOSA, LAND, FACING, hp=7.5))]
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.PASS, "0 of 1 carrier(s) stacked"))
+        self.assertEqual(self.guide_line(records, "244 free cast"), (sg.PASS, "1 of 1 carrier(s) cast"))
+
+    def test_a_silent_carrier_under_eight_percent_fails_the_free_cast(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
+        records.append(snap(214000, row(SINDRAGOSA, LAND, FACING, hp=7.5)))
+        self.assertEqual(self.guide_line(records, "244 free cast"), (sg.FAIL, "0 of 1 carrier(s) cast"))
+
+    @staticmethod
+    def mage_arcane(*extra: dict) -> list[dict]:
+        records = guide_pull() + [aura(90000, ARCANE, sg.ICE_TOMB, removed=1), *extra]
+        next(member for member in records[0]["roster"] if member["g"] == ARCANE)["c"] = sg.CLASS_MAGE
+        return records
+
+    def test_a_mage_carrier_ice_blocking_in_the_last_phase_passes_the_purge(self):
+        records = self.mage_arcane(cast(212000, ARCANE, sg.ICE_BLOCK))
+        self.assertEqual(self.guide_line(records, "244 purge"), (sg.PASS, "1 of 1"))
+
+    def test_a_mage_carrier_left_carrying_fails_the_purge(self):
+        self.assertEqual(self.guide_line(self.mage_arcane(), "244 purge"), (sg.FAIL, "0 of 1"))
+
+    def test_a_mage_whose_ice_block_went_earlier_is_not_graded(self):
+        records = self.mage_arcane(cast(100000, ARCANE, sg.ICE_BLOCK))
+        self.assertEqual(self.guide_line(records, "244 purge"), (sg.NONE, "none of 1 carrier(s) graded"))
+
+    def test_last_phase_tombs_on_the_new_spots_pass(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
+        records += [her(209000), snap(210000, row(TOMB2, spot(310, 27))), snap(230000, row(TOMB3, spot(235, 28)))]
+        self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.PASS, "2 of 2, 27.0-28.0 yd"))
+
+    @staticmethod
+    def raid_healer(hide: int) -> list[dict]:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
+        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
+        return records + [
+            her(209000), snap(210000, row(TOMB2, spot(310, 27))), snap(230000, row(TOMB3, spot(235, 28))),
+            note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "2"),
+            note(231000, GROVE, "sg.hide", f"buffet {counter(hide)}"), note(236000, GROVE, "sg.hide", "none")]
+
+    def test_a_raid_healer_behind_a_spot_b_tomb_passes(self):
+        self.assertEqual(self.guide_line(self.raid_healer(TOMB3), "245 B healers"),
+                         (sg.PASS, "1 of 1 raid healer hide(s) on 1 B tomb(s)"))
+
+    def test_a_raid_healer_only_ever_behind_spot_a_fails(self):
+        self.assertEqual(self.guide_line(self.raid_healer(TOMB2), "245 B healers"),
+                         (sg.FAIL, "0 of 1 raid healer hide(s) on 1 B tomb(s)"))
+
+    def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.FAIL, "1 of 2"))
+        records.append(cast(257500, AEGIS, 871))
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "2 of 2"))
+
+    def test_an_external_counts_from_five_stacks(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 5), cast(255000, MEND, 33206, target=AEGIS)]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "2 of 2"))
+
+    def test_a_breath_cast_naming_a_tank_it_never_hit_is_not_graded(self):
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("dmg", 237600)]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.NONE, "no breath on a tank at 3+ stacks"))
+
+    def test_a_chilled_melee_waiting_beside_a_standing_tomb_fails_the_wear(self):
+        records = guide_pull() + [snap(215000, row(TOMB2, spot(140, 31), hp=80)),
+                                  note(215000, SHIV, "sg.target", "chilled"), note(220000, SHIV, "sg.target", "boss")]
+        self.assertEqual(self.guide_line(records, "248 melee wear"),
+                         (sg.FAIL, "0 wear pick(s), 1 chilled wait(s) beside a tomb over its floor"))
+
+    def test_a_chilled_melee_on_the_newest_tomb_passes_the_wear(self):
+        records = guide_pull() + [snap(215000, row(TOMB2, spot(140, 31), hp=80)),
+                                  note(215000, SHIV, "sg.target", f"wear {counter(TOMB2)}"),
+                                  note(220000, SHIV, "sg.target", "boss")]
+        self.assertEqual(self.guide_line(records, "248 melee wear"),
+                         (sg.PASS, "1 wear pick(s), 0 chilled wait(s) beside a tomb over its floor"))
+
+    def test_a_chilled_wait_beside_a_tomb_at_its_floor_is_no_failure(self):
+        records = guide_pull() + [snap(229500, row(TOMB2, spot(140, 31), hp=25)),
+                                  note(229500, SHIV, "sg.target", "chilled"), note(231000, SHIV, "sg.target", "boss")]
+        self.assertEqual(self.guide_line(records, "248 melee wear"),
+                         (sg.NONE, "no last-phase wear or chilled wait beside a tomb"))
+
+    @staticmethod
+    def rogue_shiv(*extra: dict) -> list[dict]:
+        records = guide_pull() + list(extra)
+        next(member for member in records[0]["roster"] if member["g"] == SHIV)["c"] = sg.CLASS_ROGUE
+        return records
+
+    def test_a_rogue_cloaking_at_each_stop_passes(self):
+        records = self.rogue_shiv(cast(30500, SHIV, sg.CLOAK_OF_SHADOWS), cast(231000, SHIV, sg.CLOAK_OF_SHADOWS))
+        self.assertEqual(self.guide_line(records, "249 cloak"), (sg.PASS, "2 of 2 stop(s)"))
+
+    def test_a_rogue_missing_its_last_phase_cloak_fails(self):
+        records = self.rogue_shiv(cast(30500, SHIV, sg.CLOAK_OF_SHADOWS))
+        self.assertEqual(self.guide_line(records, "249 cloak"), (sg.FAIL, "1 of 2 stop(s)"))
+
+    def test_a_rogue_whose_cloak_is_cooling_down_is_not_graded(self):
+        records = self.rogue_shiv(cast(29000, SHIV, sg.CLOAK_OF_SHADOWS), cast(228000, SHIV, sg.CLOAK_OF_SHADOWS))
+        self.assertEqual(self.guide_line(records, "249 cloak"),
+                         (sg.NONE, "no rogue bot reached its stop with Cloak ready, 2 cast(s)"))
+
+    def test_no_tail_smash_hit_passes(self):
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("dmg", 21000)]
+        self.assertEqual(self.guide_line(records, "131 tail smash"), (sg.PASS, "0 hit(s) over 1 cast(s)"))
 
     def test_a_normal_pull_grades_no_grip(self):
         records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP)]
@@ -935,8 +1079,9 @@ class Guide(unittest.TestCase):
     def test_a_pull_without_a_last_phase_grades_its_lines_na(self):
         records = [rec for rec in guide_pull() if rec.get("t", 0) < 200000 or rec.get("e") == "end"]
         lines = {line.tactic: line.verdict for line in sg.guide_lines(load(records))}
-        for tactic in ("chilled reset", "chilled last", "unchained last", "last covers", "heroism", "tomb pace",
-                       "buffet peak", "swap stacks", "breath buttons", "last beacons"):
+        for tactic in ("chilled reset", "chilled last", "244 unchained last", "244 purge", "244 free cast",
+                       "last covers", "heroism", "tomb pace", "248 melee wear", "245 tomb spots", "245 B healers",
+                       "buffet peak", "swap stacks", "246 breath buttons", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
     def test_a_drakes_pull_is_no_boss_pull(self):
