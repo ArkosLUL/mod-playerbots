@@ -28,7 +28,6 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr int32 PLAGUE_TICK_MARGIN_MS = 1000;
 constexpr float PLAGUE_LOW_PCT = 35.0f;
 constexpr float CURE_RANGE = 30.0f;
 constexpr float DISPEL_RANGE = 30.0f;
@@ -120,7 +119,7 @@ CureRule DueRule(LkState const& st, Player* carrier, std::vector<Player*> const&
 {
     JumpPick const jump = NearestJumpUnit(st, carrier, members);
     bool const pile = PileBound(st, carrier, jump);
-    if (pile && jump.found && jump.add)
+    if (pile && jump.found && jump.pile)
         return carrier->GetGUID() == st.freeTank || carrier->GetGUID() == st.standIn ? CureRule::AddTank
                                                                                       : CureRule::Delivered;
 
@@ -268,12 +267,6 @@ Unit* GetLkSilenceDispelTarget(PlayerbotAI* botAI, uint32& spellId)
 
     spellId = SilenceDispelFor(bot, member);
     return spellId ? member : nullptr;
-}
-
-bool IsLkCureHeld(PlayerbotAI* botAI)
-{
-    LkState const* st = LiveStateOf(botAI);
-    return st && !st->carriers.empty();
 }
 
 char const* GetLkTotemSwap(PlayerbotAI* botAI)

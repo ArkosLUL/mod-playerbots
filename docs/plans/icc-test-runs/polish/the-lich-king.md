@@ -22,38 +22,41 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Stuck rule** waived for `add tank` and `enrage` (plan decision 192, in
 decision 177's form): rounds go on while each round's fix holds for its own
-cause, and stop once one fails. `add tank` picked in r13-r15, r17 and r19,
-`enrage` in r18.
+cause, and stop once one fails. `add tank` picked in r13-r15, r17, r19 and
+r20, `enrage` in r18.
 
-**Fight model** (builds `71cd04ca2` to `50b75b0cb`):
+**Fight model** (builds `71cd04ca2` to `bb27ea40b`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (140°, 30)
-  19 yd from him since round animated (was (160°, 24), 8.4 yd), ranged and
-  healers on four squares at 195-230°, 18.5-35.5 yd. Ghouls spawn beside him
-  (155-205°, 20-24 yd) at 10 s then every 30 s; Shamblings spawn in front of
-  him (median 1.2° off his facing, 90th percentile 41°), 1-30 yd out (median
-  15.6), at about 0:16, then every 60.4-61.1 s: up to about 34 yd from the old
-  AT at 25n, 44-57 yd at 25h once traps move him. Each is in zone combat from its spawn, passive 5 s, then attacks
-  its top threat, else a random non-tank. A ghoul wave emerges about 5 s
-  before each Shambling.
-- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. 25h
-  never leaves phase one, with the buff too (median wipe 4:18, him at a
-  median 80%, `72e8bfe59`); the first tank dies at a median 2:59, the holder
-  first in about 20 of 30 pulls, and most Shockwave and Shambling deaths
-  follow. Each plague removal gives him a Plague Siphon stack (+2% physical);
-  passed add to add, each plague hopped about five times, 7-81 stacks at 25h
-  on `50b75b0cb`.
+  19 yd from him, ranged and healers on four squares at 195-230°, 18.5-35.5
+  yd. Ghouls spawn beside him (155-205°, 20-24 yd) at 10 s then every 30 s;
+  Shamblings spawn in front of him (median 1.2° off his facing), 1-30 yd out,
+  at about 0:16, then every 60.4-61.1 s: a median 28 yd from AT (63
+  of 160 over 30 yd on `bb27ea40b`), 44-57 yd at 25h once traps move him.
+  Each is in zone combat from its spawn, passive 5 s, then attacks its top
+  threat, else a random non-tank. A ghoul wave emerges about 5 s before each
+  Shambling.
+- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. With
+  DPS on him (226) he reaches 70% at about 2:05 at 25n, the second Shambling
+  (out at about 1:21) still alive in 29 of 30. Each plague removal gives him
+  a Plague Siphon stack (+2% physical); 7-81 at 25h on `50b75b0cb`.
+- Necrotic Plague: 15 s, a tick every 5 s (100k at 25n, 150k at 25h per
+  stack), the first 5 s after landing. A dispel jumps it with its stacks,
+  expiry or death adds one; it jumps to the nearest unit within 10 yd,
+  player, ghoul or Shambling. On the pile it cycles Shambling to free tank
+  and back, a stack per 15 s. A carrier lands before the state tick lists it
+  (r20).
 - A Shambling's swing on a non-tank is 30-78k. Its Shockwave (every 20-25 s,
   1.25 s cast) goes at its victim from wherever it stands and hits a 104°
   cone (90° at 10n) out to about 20 yd plus anyone within 2 yd of its
   centre; hits land within 52° of its snapshot facing. A victim change
   mid-cast turns the cone. No slow lands on it; one stunned on its walk in
-  fires at the free tank from 8-30 yd across whoever stands between (r19
-  fetch). A Shadow
-  Trap by L1 left melee no clear 4 yd boundary spot, so they stood in the
-  cone (r19). A stun cancels its 1 s Enrage cast; a completed cast first
-  shows gone in the snapshots at 1,014 ms or later. Holy Wrath travels 20
-  yd/s. The free tank's death turns its Shambling onto the holder within
+  fires at the free tank from 8-30 yd across whoever stands between (r19).
+  A held one fires across the raid once the free tank walks off it to reach
+  or fetch the next (r20). A Shadow Trap by L1 left melee no clear 4 yd
+  boundary spot (r19). A stun cancels its 1 s Enrage cast; a completed cast
+  first shows gone in the snapshots at 1,014 ms or later. Holy Wrath travels
+  20 yd/s. The free tank's death turns its Shambling onto the holder within
   0.1 s.
 - Tranquilizing Shot (19801): 35 yd, 8 s cooldown, flies at 40 yd/s; the
   core refuses it (TOO_CLOSE) within the target's melee range.
@@ -61,13 +64,7 @@ cause, and stop once one fails. `add tank` picked in r13-r15, r17 and r19,
   in about one pull in four, and at L1. Anyone within 10.5 yd dodges.
 - Infest lands at about 0:07, 0:30, 0:52, 1:15 and 1:38 in phase one, 14.0k
   a member at 25h (a non-tank has 26-34k); its ticks kill cloth in about 5 s
-  unless healed past 90%. No member carried Anti-Magic Shell or Shadow Ward
-  at any hit on `72e8bfe59` (r19).
-- Tanks: Beacon of Light follows the class node's lowest tank, the free tank
-  for long stretches (25h: 2,419 s against the holder's 4,437); externals
-  went mostly to non-tanks (25h: 106, the holder 12); the holder's buttons
-  came only under 40% (r19).
-- He loses 0.15-0.2% a second while pushed in phase one (`f12edcb70`).
+  unless healed past 90%.
 - At 25n each winter a Raging Spirit (2.66M) spawns every 20 s; DPS wait until
   it has stood 3 s at a tank (r6). Soul Shriek turns on the raid wherever a
   spirit tank walks through its spirit, and on phase two's walk in from the
@@ -77,46 +74,48 @@ cause, and stop once one fails. `add tank` picked in r13-r15, r17 and r19,
   5 s past the other. Heroic Harvest Souls cancels it; the return recasts it.
 - Externals: the first Soul Reaper comes about 100 s after the first winter
   starts; Guardian Spirit and Pain Suppression have 3 min cooldowns.
-- The second winter: the ring is down until its cast, so the winter stands
-  held at 42 yd, inside Remorseless Winter's 45 yd (108 deaths at 25n on
-  `f1cd37a61`); 46 yd on the spurs since round animated. Reached in 1 of 60
-  pulls on `72e8bfe59` and 1 of 30 at 25n on `50b75b0cb`.
+- The second winter: the ring is down until its cast; the 42 yd hold died to
+  Remorseless Winter (108 at 25n on `f1cd37a61`), 46 yd on the spurs since
+  round animated. Reached in 1 of 60 pulls on `72e8bfe59`, none on
+  `bb27ea40b`.
 
-**Compositions on `72e8bfe59`** (10 pulls each, all wipes, 0 clean; best and
-median of each pull's lowest point):
+**Compositions on `bb27ea40b`** (10 pulls each, all wipes, 0 clean; furthest
+phase, then best and median of each pull's lowest point):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase two 10, best 64%, median 68% | phase one only, 71%, 80% |
-| B | phase two 10, best 55%, median 69% | phase one only, 73%, 80% |
-| C | phase two 10 (second winter 1), best 39%, median 64% | phase one only, 71%, 80% |
+| A | phase two 8, first winter 2; 68%, 69% | first winter 5, phase one 5; 69%, 72% |
+| B | phase two 8, first winter 2; 68%, 69% | first winter 4, phase one 6; 69%, 72% |
+| C | phase two 5, first winter 4, phase one 1; 45%, 69% | first winter 4, phase one 6; 69%, 71% |
 
-25n deaths: Infest 251, his melee 227, Soul Shriek 204, Raging Spirit melee
-122, Shockwave 44, Shambling melee 24, Ice Burst 18, Remorseless Winter 15;
-median wipe 5:39. 25h: Shambling melee 318, Shockwave 252, his melee 215,
-ghoul melee 112, Infest 57; median 4:18.
+25n deaths: Shockwave 304, Raging Spirit melee 217, Soul Shriek 125,
+Shambling melee 90, his melee 88, Infest 39, Ice Burst 27; median wipe 3:27.
+25h: Shambling melee 282, Shockwave 274, Remorseless Winter 96, ghoul melee
+86, his melee 83, Raging Spirit melee 41, Pain and Suffering 40; median 3:14.
 
-On `50b75b0cb` (30 pulls each, all wipes, not read in a round): 25n reached
-phase two in 28, the second winter in 1; 25h never left phase one, best 71%.
-25h: Shambling melee 368, his melee 250, Shockwave 240; 25n: Infest 206,
-spirits 291 (Soul Shriek 152, melee 139).
+**Open failures**, ranked by pulls missed on `bb27ea40b` (25n + 25h; `226
+dps`, 60, was a reader miscount fixed in r20):
 
-**Open failures**, ranked by pulls missed on `72e8bfe59`; round animated
-rebuilt phase one, so the add checks start over:
-
-1. `add tank` 28 of 30 at 25h (A 10, B 9, C 9): far free tank casts (15,
-   28 dead), melee in a cone beside a trap (46 hits), loose Shamblings after
-   the first tank death (64 dead); r19. 6 at 25n (A 1, B 4, C 1).
-2. `enrage` 18 at 25h (A 7, B 5, C 6), 1 at 25n: 18 of 28 open ones with
-   every hunter dead, 8 with a living one within 35 yd, not root-caused.
-3. `valkyr drops` 11, `valkyr drag` 11, `valkyr split` 10 (25n); not
-   root-caused.
-4. `holder adds` 8 at 25h (B 4, C 4), 6 at 25n (B 4, C 2).
-5. `ghouls` 6 and `healer split` 6 at 25h, `healer split` 2 at 25n.
-6. 25n `edge casters` 5, `winter adds` 3, `reaper cover` 3; `push`, `reaper
-   swap`, `edge walk`, `defile spread` 1 each.
-7. No guide line: 25n Infest 251, his melee 227, Soul Shriek 204 (r16's
-   causes), Raging Spirit melee 122; 25h tank deaths (r19).
+1. `add tank` 57 (25n A 9, B 9, C 9; 25h 30): Shockwave from a held
+   Shambling while the free tank walks off to fetch the next (r20); `addtank
+   face` hits at 25n (46, not root-caused); loose Shamblings on the 25h
+   squares (71 hits past the victim).
+2. `226 plague` 54 (25n A 7, B 8, C 9; 25h 30): first two cured on landing
+   or as late emergencies; r20.
+3. `winter adds` 42 (25n A 10, B 10, C 9; 25h A 5, B 4, C 4): DPS on him
+   (226); open question 1.
+4. `enrage` 35 (25n A 3, B 3, C 6; 25h A 7, B 8, C 8): not root-caused
+   since r18.
+5. `229 squares` 20 at 25h (A 7, B 8, C 5), not root-caused; `healer split`
+   15 (8 and 7).
+6. `233c shriek` 16 at 25n (A 7, B 7, C 2); `233a frenzy` 11 at 25h (Frenzy
+   on a tank with its buttons down, or on a stunned Shambling, which
+   `FrenzyOn` skips); `233b burst` 11 at 25n; `ghouls` 11 at 25h; `231
+   inferno` 12 (no stones before `4c188fed2`).
+7. `holder adds` 8, `227 p2 shield` 7, `228 redirects` 7; at 25n `valkyr
+   split`, `drops`, `drag` and `reaper cover` 3 each, `reaper swap` 2.
+8. No guide line: 25n Raging Spirit melee 217, Soul Shriek 125; his melee at
+   both; 25h Remorseless Winter 96.
 
 **Fixes in place:**
 
@@ -151,15 +150,19 @@ rebuilt phase one, so the add checks start over:
 - r18 (decision 200): the cover hunter; Tranquilize skips a hunter too close
   and keeps a call 1.5 s past the shot. Holds on `72e8bfe59`.
 - r19 (decision 218 and the agreed polish): the free tank fetches a
-  Shambling over 8 yd off; the boundary step tries wider rings beside a
-  trap; the holder's buttons from 70%, an external on it under 60%; Beacon
-  on the holder, paladin tank healers on the free tank and Infested members;
-  Anti-Magic Shell and Shadow Ward on Infest. Verdict pending.
-- animated (decisions 226-233): plague pile then isolate, DPS on him;
-  shields before phase two Infests and heroic Harvest Souls; winter redirects
-  onto spirit tanks; trap squares, AT (140, 30); Inferno on Val'kyr; spurs
-  at 46 yd; Frenzy buttons, the sphere step, the cone-safe walk, the
-  Frostmourne landing cover. Verdict pending.
+  Shambling over 8 yd off (its walk drags a held one's cone: narrowed in
+  r20); the boundary step's wider rings, the holder's buttons from 70%,
+  Beacon and paladin heals, Anti-Magic Shell and Shadow Ward on Infest: not
+  judged.
+- animated (decisions 226-233) on `bb27ea40b`, against `50b75b0cb`: 25h
+  first winter in 13 (0 before), 25n phase two in 21 (28); `226 dps` PASS
+  once read right; `229 squares` PASS at 25n (30), 25h 10 of 30; `228
+  redirects` 28 of 29 at 25n, 7 of 13 at 25h; `227 p2 shield` 8 of 15;
+  `226 plague`, `233a frenzy`, `233b burst`, `233c shriek` fail; `231
+  inferno` untested (no stones); 232, 233d, 233e not reached.
+- r20: class disease cures held all fight, plague nitro against the next
+  tick, the pile is the adds on the free tank or stand-in, no fetch while the
+  free tank holds another Shambling within 8 yd. Verdict pending.
 
 **Ideas tried and rejected:**
 
@@ -199,98 +202,90 @@ pull, not some.
 
 **Open questions** (recommendation after each):
 
-1. Inferno (231) needs an Infernal Stone (5565) per cast, and bots carry
-   none, so it never fires. Recommended: stock warlock bots with it where
-   their reagents are refilled (`PlayerbotFactory` reagent init or the DC
-   pool refresh), a shared change outside this boss's lane.
+1. Should DPS leave him for a living Shambling before the first winter (a
+   change to 226)? Recommended: yes. From 75%, while a Shambling lives, DPS
+   switch to it, and nobody takes him under 71% until it dies (both numbers
+   lane may tune). Why: with every DPS on him, he reaches 70% at about 2:05
+   at 25n, and the Shambling that came out at about 1:21 is still alive in 29
+   of 30 pulls (13 of 13 at 25h). In the winter it follows the free tank to
+   the spirit stands, and its Shockwave hits the melee there and the ranged
+   and healers on the winter slots behind them: 126 hits past its target at
+   25n, 103 of those members died. Keeping 226 as it is keeps these deaths; a
+   cone step can move melee, not the ranged and healers on their slots.
 
-**Watch next** (the window after round animated): every numbered `--guide`
-line PASS where it applies (thresholds and baselines in round animated);
-r19's watch list still holds: 25h free tank casts more than 8 yd off near 0,
-Beacon time and externals on the holder up, members warded at each Infest.
-No worse: 25h `enrage` 18, his median lowest 80%; `healer split` 2 and 6.
+**Watch next** (the window after r20): see round 20.
 
-## Round animated (guide fold-in on `bd94ea8f4`)
+## Round 20 (build `bb27ea40b`)
 
-**Read:** `build-icc-wt/_guides/text/the-lich-king.video.md` § From the
-animated guide, `tactics/the-lich-king.md` (its table checked against the
-code), plan decisions 225-251; `--guide` and `postmortem.py --coverage` on
-`631_177_the-lich-king_1797199817` and `631_175_..._1797199786` (25n),
-`631_190_..._1797199951` and `631_187_..._1797199927` (25h), all on
-`50b75b0cb`. Not a test round: no stop rule, no verdict on r19.
+**Read:** the window reports for `bb27ea40b` (25n job 1, 25h job 2, 30 pulls
+each, traces `631_1` to `631_30` and `631_31` to `631_60`), `--guide` on all
+60; one-off scratch scripts: Shockwave hits past the victim by phase, victim
+duty and stand; the fate of phase one's first two plagues; the plague chain
+and carriers' walks; Shamblings' spawn distance from AT. Plan decisions 218
+and 225-251; the core's plague scripts. Warlocks had no Infernal Stones, so
+no Inferno was cast.
 
-**Built** (files under `src/Ai/Raid/ICC/LichKing/`):
+**Deaths:** 25n Shockwave 304 (26 pulls, first at a median 1:25), Raging
+Spirit melee 217, Soul Shriek 125, Shambling melee 90, his melee 88; 25h
+Shambling melee 282 (30), Shockwave 274 (30, first 1:49), Remorseless
+Winter 96, ghouls 86, his melee 83. Shockwave hits past the victim (died
+within 1 s): 25n phase one 172 (143), first winter 126 (103), phase two 36
+(36); 25h phase one 222 (209), first winter 27 (27).
 
-- 226: `LkState::plagueCast` numbers phase one's fresh plagues
-  (`UpdatePlagueCasts`); `PileBound` (`Jobs/LichKingPlague.cpp`) sends the
-  first two, the free tank's and stand-in's, and a jumped one beside an add
-  to the pile, the rest isolate 12 yd off members and adds; `DueRule`
-  (`Jobs/LichKingDispels.cpp`) cures by it. Phase one DPS stay on him;
-  heroic melee take a Frenzied Shambling (`Jobs/LichKingTargets.cpp`).
-- 227, 233d: `ShieldWindow` covers phase two (first Infest 14 s after the
-  Quake), `HarvestWindow` heroic Harvest Souls; `lk.infest` 1 and 2.
-- 228: row `icc lich king spirit redirect` (`ACTION_RAID + 4.25`), a
-  `RaidRedirectThreatAction` onto the spirit's tank, exempt from the brake.
-- 229: `SQUARES`, `AssignSquares`, `MoveFouledSquares`
-  (`Jobs/LichKingStands.cpp`); `ADD_TANK_SPOT` (140, 30).
-- 231: `CountWaves`, `ElectInferno` (`Jobs/LichKingValkyrs.cpp`),
-  `LkReadyInferno` and the ground cast (`Jobs/LichKingControl.cpp`).
-- 232: `SPUR_HOLD` 46 replaces the 42 yd hold.
-- 233a: `FrenzyOn` (`Jobs/LichKingTanks.cpp`) fires the tank button and
-  human call. 233b: `SphereStep` (`winter sphere`, `SPHERE_NEAR` 10 kept).
-  233c: `ShriekDetour` (`Jobs/LichKingWalks.cpp`) on the stack walk.
-  233e: `AssignInfestCover` covers the Frostmourne landing from inside.
+**Verdict on round animated** (per mechanic and composition, State): its
+phase one let 25h reach the first winter (13 of 30; median lowest 72%, 80%
+on `72e8bfe59`) but raised 25n Shockwave deaths to 304 (44 there);
+25n reached phase two in 21 against 28 on `50b75b0cb`.
 
-**Answers replaced:** 11, 91 and 206 (226), 119 (229), 93 (231); 47
-widened (227, 233); the boss doc's holder-only redirect rule narrowed (228).
+**Picked:** `add tank` (57 pulls) and `226 plague` (54); `226 dps` (60) is a
+reader fix.
 
-**Skipped:** a warlock's Demonic Circle from the edge (Teleport range to
-64-68 yd unchecked); Divine Shield before a pick (decision 231 took Q5's
-option 2 alone); Vile Spirits taunts, Army of the Dead and Typhoon (decision
-94 waits); n/a here: splitting Enrages (the random timer drifts them), three
-winter groups (one 104° cone spans them), the 54% carry break (50% here),
-mid-air Disengage, off-healing and the tank's Soul Reaper timing (real
-players only).
+**Root causes:**
 
-**Dead code removed:** `lk.line` (`UpdateLine`, `TrackPush`, `PushInTime`,
-the line and push fields), the ranged lattice (`Lattice`,
-`AssignRangedNodes`, `rangedNode` and its constants), `IsolateMode`,
-`DAMAGED_HOLD`, `SPELL_LK_TRANQUILIZING_SHOT`, the `shambling` and
-`addbrake` target rules; reader `LINE_WAIT`, `show_line`. Coverage: every
-never-fired node handles a phase or mode these pulls never reached.
+1. The free tank's fetch drags a held Shambling's cone. Shockwave on the free
+   tank on its `addtank fetch` walk over 8 yd off: 25n 22 casts hit 94 past
+   it, 78 died, in 16 pulls; 25h 29, 54, 47 in 15. Mostly the first
+   Shambling, held at AT for 10 s, firing at 1:20-1:28 as the second
+   emerges and the free tank walks off to it: `FetchShambling`
+   (`Jobs/LichKingStands.cpp`) ignored another one held within 8 yd.
+2. Fresh plagues cured on landing: of phase one's first two (60 per
+   difficulty), a class cure without an `lk.cure` note removed 14 at 25n and
+   13 at 25h within 1 s. `IccLichKingCureHoldMultiplier`
+   (`Classes/LichKingMultipliers.cpp`) held class cures only while
+   `IsLkCureHeld` found a carrier, listed at the next state tick.
+3. Late emergencies: 22 of 60 at 25h (9 at 25n) cured as `emergency`, 23
+   and 36 `delivered`. The walk went to the nearest add, often a loose ghoul
+   among the squares (`PlagueWalkSpot`, `NearestJumpUnit` in
+   `Jobs/LichKingPlague.cpp`), and `IsLkPlagueRunTight`
+   (`Jobs/LichKingWalks.cpp`) timed it against the plague's 15 s, so nitro
+   never fired.
+4. Reader: `226 dps` counted triggered casts (Death and Decay, disease
+   spreads) on adds; untriggered casts were 98.8-99.7% on him.
 
-**`--guide` baselines** (25n 177 / 25n 175 / 25h 190 / 25h 187):
+**Fixes** (under `src/Ai/Raid/ICC/LichKing/`):
 
-| Line | Threshold | Baseline |
-|---|---|---|
-| 226 plague | first two with an add nearest in 10 yd, later ones nobody in 10 yd | first two 2, 2, 1, 1 onto an add; later 0 of 4, 0 of 5, 0 of 9, 1 of 10 clean; FAIL |
-| 226 dps | 90% on him | 42%, 41%, 42%, 38% FAIL |
-| 227 p2 shield | a third | 3 of 24, 1 of 68 FAIL; 25h - |
-| 228 redirects | every winter, onto a tank a spirit attacks | 0 of 1, 0 of 1 FAIL; 25h - |
-| 229 squares | 75% within 6 yd | 0%, 0%, 1%, 5% FAIL |
-| 231 inferno | one or more, each warlock once, waves 1-3 | 0 in 1 and 2 waves FAIL; 25h - |
-| 232 spurs | 0 | - (second winter not reached) |
-| 233a frenzy | every one | 25h 1 of 4, 2 of 5 FAIL |
-| 233b burst | 0 | - (no Ice Burst hit) |
-| 233c shriek | 0 | 6 hit over 4, 8 over 8 FAIL; 25h - |
-| 233d harvest, 233e fm cover | a third; every one | - (heroic phase three not reached) |
+- `IccLichKingCureHoldMultiplier` zeroes class disease cures all fight and
+  combined cures on a carrier; `IsLkCureHeld` removed.
+- `IsLkPlagueRunTight` times the walk against the next tick
+  (`GetPeriodicTimer`) less `PLAGUE_TICK_MARGIN_MS`, now in
+  `Jobs/LichKingPlague.h`.
+- The pile is the adds on the free tank or stand-in (`InPile`, `PileUp`),
+  any add while they hold none; `JumpPick::pile` decides `delivered` in
+  `UpdatePlague` and `DueRule` (`Jobs/LichKingDispels.cpp`).
+- `FetchShambling` holds while another emerged Shambling of the free tank's
+  is within 8 yd (218, lane may tune).
+- Reader: `226 dps` counts untriggered casts only, with a test.
 
-**Navprobe before the merge** (Z 840.857, gameobject floor): AT (480.65,
--2105.38); squares (488.11, -2134.74), (485.59, -2146.47), (473.86,
--2143.99), (476.37, -2132.27); the spurs at 46 yd from C on the winter slot
-bearings, e.g. (549.63, -2124.66) at 0°, (535.00, -2158.30) at 313°, spirit
-spurs (549.29, -2130.27) and (549.29, -2119.05), ranged (526.63, -2084.82)
-at 60° to (490.18, -2080.67) at 107°; sphere steps anywhere 50-61 yd out
-while the ring stands.
+**Back out:** the fetch hold if Shockwave deaths from a Shambling over 8 yd
+off its free tank don't fall, or a far stunned Shambling's casts rise; the
+pile restriction if first-two `emergency` cures rise.
 
-**Question:** Infernal Stones (State, open question 1).
+**Next window should show:** of phase one's first two plagues, `delivered`
+over 36 of 60 at 25n and 23 at 25h, no class cure within 1 s, the plague
+walk's nitro used; `addtank fetch` Shockwave deaths near 0 and `add tank`
+misses under 27 and 30; `226 dps` PASS; `231 inferno` cast. No worse: 25h
+first winter in 13, 25n phase two in 21.
 
-Shared code: none (the redirect action subclasses `RaidRedirectThreatAction`
-without changing it).
+**Question:** State, open question 1.
 
-**Next window should show:** `226 plague` and `229 squares` PASS at 25n and
-25h, `226 dps` at 90%, `227 p2 shield` a third, `228 redirects` every winter,
-`233a frenzy` every one, `233c shriek` near 0; `231 inferno` stays FAIL
-until warlocks carry Infernal Stones. Then judge Plague Siphon peaks (7-81
-at 25h) and whether the adds still die before the first winter
-(`winter adds`).
+Shared code: none.

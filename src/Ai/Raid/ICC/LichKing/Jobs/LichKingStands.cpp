@@ -143,6 +143,7 @@ AddInfo const* FetchShambling(LkState const& st, LkBotState& bs, Player* bot)
 {
     AddInfo const* latched = nullptr;
     AddInfo const* astray = nullptr;
+    bool holding = false;
     for (AddInfo const& add : st.adds)
     {
         if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.emerged || add.victim != bot->GetGUID() ||
@@ -155,6 +156,14 @@ AddInfo const* FetchShambling(LkState const& st, LkBotState& bs, Player* bot)
         float const gap = bot->GetExactDist2d(add.pos);
         if (gap > FETCH_FROM && (!astray || gap < bot->GetExactDist2d(astray->pos)))
             astray = &add;
+        else if (gap <= FETCH_FROM && add.guid != bs.fetchAdd)
+            holding = true;
+    }
+
+    if (holding)
+    {
+        bs.fetchAdd.Clear();
+        return nullptr;
     }
 
     if (latched)

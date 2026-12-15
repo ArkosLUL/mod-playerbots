@@ -133,7 +133,8 @@ What the generic views miss here:
   fresh plagues whose carrier, at the samples closest to the plague's removal, had an add as its
   nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
   on every removal, reach or not, so its cast row can't tell them apart); the share of phase one DPS
-  casts on him or an add that went to him; phase two Infest hits shielded; per winter with a hunter or
+  casts on him or an add that went to him, triggered ones (procs, area ticks, disease spreads) left
+  out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
   victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
   6 yd of a square centre; Inferno casts by Val'kyr wave and warlock; second winter deaths whose
@@ -2419,7 +2420,8 @@ def guide_dps(trace: Trace) -> tuple[str, bool | None]:
     roster = roster_guids(trace)
     aimed = collections.Counter(
         trace.entries.get(rec.get("tgt")) for rec in trace.of("cast")
-        if rec.get("s") in roster and trace.role(rec["s"]) in ("melee", "ranged") and phase_at(steps, rec["t"]) == "one"
+        if rec.get("s") in roster and trace.role(rec["s"]) in ("melee", "ranged") and not rec.get("tr")
+        and phase_at(steps, rec["t"]) == "one"
         and trace.entries.get(rec.get("tgt")) in (THE_LICH_KING, SHAMBLING_HORROR, DRUDGE_GHOUL))
     total = sum(aimed.values())
     if not total:

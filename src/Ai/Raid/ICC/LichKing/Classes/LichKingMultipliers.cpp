@@ -136,7 +136,7 @@ uint8 IccLichKingCureHoldMultiplier::CureKind(Action* action)
 float IccLichKingCureHoldMultiplier::GetValue(Action* action)
 {
     uint8 const kind = action ? CureKind(action) : 0;
-    if (!kind || !IsLkCureHeld(botAI))
+    if (!kind)
         return 1.0f;
 
     return kind == CURE_DISEASE || IsLkPlagueCarrier(action->GetTarget()) ? 0.0f : 1.0f;
