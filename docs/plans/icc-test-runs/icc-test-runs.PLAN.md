@@ -17,10 +17,21 @@ bosses still polished have fight-model sheets in [facts/](facts/).
 reworked from the animated guide, decisions 225-251; research tables in
 [tactics/](tactics/). Decision 230's navprobe (core `ed844ed0e`) and its sweep
 are done; the guide lanes merged (Sindragosa `ed7a0dd07`, Lich King
-`2dd1298cc`, Putricide `bbd0d9f74`), every new spot probed. Window 157 runs
-them on `bb27ea40b` (session scratchpad `window157/`). Warlock bots stock
+`2dd1298cc`, Putricide `bbd0d9f74`), every new spot probed. Window 157 ran
+them on `bb27ea40b` (below). Warlock bots stock
 Infernal Stones from the next build (the user's yes, 2026-12-15), so the Lich
-King Inferno backup first fires in window 158.
+King Inferno backup first fires in window 158. Polish rounds running: Lich
+King r20, Putricide r20, Sindragosa r11.
+
+**Window 157, build `bb27ea40b`** (2026-12-15): round animated for the three
+bosses, 25N and 25H. Reports in the session scratchpad `window157/`, no crash,
+180 of 180 pulls valid, no kill (window 156 in brackets):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Putricide | closest 72%, medians 79-83% (18%), fights 3:10 (5:58), Mutated Slime 11.2 a pull (7.5) | closest 78%, medians 79-80% (12%), Slime Puddle 12.0 (6.8) |
+| Lich King | closest 45%, medians 69% (39%), fights 3:27 (6:13), Shockwave 10.1 a pull, Raging Spirit melee 7.2 | closest 69%, medians 71-72% (71%), fights 3:14 (4:50) |
+| Sindragosa | closest 17%, medians 23-29% (18%), Frost Aura 11.7 a pull (12.4) | closest 23%, medians 37-51% (27%) |
 
 **Window 156, build `50b75b0cb`** (2026-12-14): round 19 (Putricide, Lich
 King, Valithria r19, Sindragosa r10, Deathwhisper r19, Council and Blood-Queen
