@@ -65,7 +65,7 @@ constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float COLD_CLEAR = 26.0f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 constexpr float TANK_HEAL_PCT = 50.0f;
-constexpr float COLD_HEAL_OUT = 34.0f;
+constexpr float COLD_HEAL_OUT = 36.0f;
 constexpr float COLD_HEAL_NEAR = 25.0f;
 constexpr float COLD_HEAL_FAR = 32.0f;
 constexpr float COLD_BREATH_KEEP_DEG = 45.0f;
@@ -202,7 +202,7 @@ bool TailWaitDue(SgState const& st, Player* bot, Creature* boss, Position const&
 {
     float const speed = bot->GetSpeed(MOVE_RUN);
     if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Air || !st.tailHitMs || speed <= 0.0f ||
-        IsHolderOrSwapper(st, bot) || bot->HasAura(SPELL_SG_INSTABILITY))
+        IsHolderOrSwapper(st, bot) || IsBeaconed(bot) || bot->HasAura(SPELL_SG_INSTABILITY))
         return false;
 
     int32 const left = static_cast<int32>(st.tailHitMs - now);
@@ -227,6 +227,62 @@ bool TailWaitDue(SgState const& st, Player* bot, Creature* boss, Position const&
 
     float const exitMs = std::min(along + half, len) / speed * 1000.0f;
     return static_cast<float>(left) < exitMs + TAIL_WAIT_MARGIN_MS;
+}
+
+bool TailDodgeDue(SgState const& st, Player* bot, Creature* boss, std::vector<Position> const& hazards, uint32 now,
+                  Position& out)
+{
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Air || !st.tailHitMs || speed <= 0.0f ||
+        IsHolderOrSwapper(st, bot) || IsTombed(bot) || IsBeaconed(bot) || bot->HasAura(SPELL_SG_INSTABILITY))
+        return false;
+
+    int32 const left = static_cast<int32>(st.tailHitMs - now);
+    bool const cold = ColdCast(boss) != nullptr;
+    if (left < -TAIL_OVERDUE_MS || bot->GetExactDist2d(TailSmashPoint(boss)) >= TAIL_KEEP ||
+        (cold && bot->GetExactDist2d(boss) <= COLD_RANGE))
+        return false;
+
+    float const fx = std::cos(boss->GetOrientation());
+    float const fy = std::sin(boss->GetOrientation());
+    float const rx = bot->GetPositionX() - boss->GetPositionX();
+    float const ry = bot->GetPositionY() - boss->GetPositionY();
+    float const ahead = rx * fx + ry * fy;
+    float const side = ry * fx - rx * fy;
+    float const fromTailAhead = ahead + TAIL_SMASH.r;
+    float const fromTail = std::sqrt(fromTailAhead * fromTailAhead + side * side);
+    float const stepOut = TAIL_KEEP + PARK;
+    if (static_cast<float>(left) >= (fromTail + stepOut + FLOOR_TOLERANCE) / speed * 1000.0f + TAIL_WAIT_MARGIN_MS)
+        return false;
+
+    float const lateralAhead = std::min(ahead, 0.0f);
+    float const lateralBack = lateralAhead + TAIL_SMASH.r;
+    float const lateralSide = std::sqrt(std::max(stepOut * stepOut - lateralBack * lateralBack, 0.0f));
+    float const sideSign = side > 0.0f ? 1.0f : -1.0f;
+
+    std::vector<std::pair<float, float>> exits;
+    if (fromTail > PARK && fromTailAhead / fromTail * stepOut - TAIL_SMASH.r <= 0.0f)
+        exits.emplace_back(fromTailAhead / fromTail * stepOut - TAIL_SMASH.r, side / fromTail * stepOut);
+
+    exits.emplace_back(lateralAhead, sideSign * lateralSide);
+    exits.emplace_back(lateralAhead, -sideSign * lateralSide);
+    for (auto const& [exitAhead, exitSide] : exits)
+    {
+        Position const wanted(boss->GetPositionX() + exitAhead * fx - exitSide * fy,
+                              boss->GetPositionY() + exitAhead * fy + exitSide * fx, boss->GetPositionZ());
+        Position spot;
+        if (!FloorSpot(bot, wanted, spot) || (cold && spot.GetExactDist2d(boss) <= COLD_RANGE) ||
+            NearestHazard(hazards, spot) < SPLASH_TRIGGER)
+            continue;
+
+        if (static_cast<float>(left) >= bot->GetExactDist2d(spot) / speed * 1000.0f + TAIL_WAIT_MARGIN_MS)
+            return false;
+
+        out = spot;
+        return true;
+    }
+
+    return false;
 }
 
 bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node, bool waited)
@@ -262,17 +318,19 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
     std::vector<Position> const backlash = IsHeroic(bot) ? BacklashHazards(st, bot) : std::vector<Position>();
     std::vector<Position> const cold =
         bot->GetExactDist2d(her) > COLD_RANGE ? std::vector<Position>{her} : std::vector<Position>();
+    float const rangedSide = std::remainder(STAND_RANGED.deg - STAND_HOLDER.deg, 360.0f);
     bool found = false;
     float best = 0.0f;
     for (Position const& node : ProbedNodesWithin(her, COLD_HEAL_OUT))
     {
         float const dx = node.GetPositionX() - her.GetPositionX();
         float const dy = node.GetPositionY() - her.GetPositionY();
-        float const deg = std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI);
+        float const offBreath =
+            std::remainder(std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI) - STAND_HOLDER.deg, 360.0f);
         float const toHolder = node.GetExactDist2d(holder);
         float const distance = bot->GetExactDist2d(node);
         if (node.GetExactDist2d(her) <= COLD_RANGE || toHolder < COLD_HEAL_NEAR || toHolder > COLD_HEAL_FAR ||
-            std::fabs(std::remainder(deg - STAND_HOLDER.deg, 360.0f)) < COLD_BREATH_KEEP_DEG ||
+            std::fabs(offBreath) < COLD_BREATH_KEEP_DEG || offBreath * rangedSide < 0.0f ||
             EscapeFouled(st, hazards, node) || NearestHazard(backlash, node) < BACKLASH_KEEP ||
             !SegmentClear(cold, bot->GetPosition(), node, COLD_CLEAR) || (found && distance >= best))
             continue;
@@ -309,6 +367,9 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     bool const healsHolder = HealsHolderInCold(st, bot);
+    if (bs.cold && healsHolder && !CarriesUnchained(bot) && bs.coldNote.rfind("unchained", 0) == 0)
+        bs.cold = false;
+
     bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
     bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
     bs.coldHold = !bs.cold && out && nearHolder;
@@ -842,13 +903,20 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                              (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standSpot, BACKLASH_KEEP));
     bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
+    Position dodgeSpot;
+    bool const dodge = live && TailDodgeDue(st, bot, boss, hazards, now, dodgeSpot);
+
     bool const waited = bs.unchainedWait;
     bs.unchainedWait = false;
     bs.tailWait = false;
+    bs.tailDodge = false;
     bs.tankHeal.Clear();
-    if (bs.cold)
-        SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);
-    else if (bs.coldHold)
+    if (bs.cold && !dodge)
+    {
+        bs.tailWait = bot->GetExactDist2d(boss) > COLD_RANGE && TailWaitDue(st, bot, boss, bs.coldSpot, now);
+        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::Cold, bs.coldSpot);
+    }
+    else if (bs.coldHold && !dodge)
         SetWalk(bs, bot, WalkKind::None, Position());
     else if (bs.splash)
         SetWalk(bs, bot, WalkKind::Splash, bs.splashSpot);
@@ -856,8 +924,16 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         SetWalk(bs, bot, WalkKind::BombHide, bs.hideSpot);
     else if (beaconWalk)
         SetWalk(bs, bot, WalkKind::Beacon, beaconSpot->second);
+    else if (dodge)
+    {
+        bs.tailDodge = true;
+        SetWalk(bs, bot, WalkKind::Stand, dodgeSpot);
+    }
     else if (bs.buffetTomb)
-        SetWalk(bs, bot, WalkKind::BuffetHide, bs.buffetSpot);
+    {
+        bs.tailWait = TailWaitDue(st, bot, boss, bs.buffetSpot, now);
+        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.buffetSpot);
+    }
     else if (unchainedWalk)
     {
         bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot, waited);
@@ -886,12 +962,13 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bs.halt = bs.walk == WalkKind::None && (standYields || holds || bs.unchainedWait || healStop || bs.tailWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
 
-    char const* const standNote = bs.walk == WalkKind::Stand ? StandName(stand)
-                                  : holds                    ? "hold"
-                                  : healStop                 ? "heal"
-                                  : bs.tailWait              ? "tail"
-                                  : bs.halt                  ? "wait"
-                                                             : "none";
+    char const* const standNote = bs.tailDodge                 ? "dodge"
+                                  : bs.walk == WalkKind::Stand ? StandName(stand)
+                                  : holds                      ? "hold"
+                                  : healStop                   ? "heal"
+                                  : bs.tailWait                ? "tail"
+                                  : bs.halt                    ? "wait"
+                                                               : "none";
     NoteDerived(bot, "sg.stand", standNote);
     NoteDerived(bot, "sg.cold", bs.coldNote);
     NoteDerived(bot, "sg.boost", NitroName(bs.nitro));
@@ -926,6 +1003,13 @@ bool IsSgStandHalted(PlayerbotAI* botAI)
     SgState const* st = StateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->halt;
+}
+
+bool IsSgTailDodge(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->tailDodge;
 }
 
 bool IsSgNitroDue(PlayerbotAI* botAI)

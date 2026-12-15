@@ -699,3 +699,78 @@ carrier unstable after its pick worked as built, but re-picks by nearest node
 then carried 70 Backlash hits (fixed r10; not a trend call, one build). Walk
 takeover: no move-gate holds left in 60 pulls; `far side` 3 to 5, `cold step`
 5 to 4, `healer hide` 5 to 6, no worse beyond noise.
+
+## Round animated (animated guide, no window)
+
+**Read:** `g-guides.PLAN.md` round 2; `tactics/sindragosa.md` (rows checked
+against the code); decisions 244-251; `facts/sindragosa.md` Gaps 1 (Tail
+Smash); `--guide` on 25N `631_289`, `631_276` and 25H `631_249`, `631_232`
+(50b75b0cb) for the new lines' baselines; `postmortem --coverage "icc
+sindragosa"` on `631_289` and `631_249`.
+
+**Tactics changed**
+
+- 244, `Jobs/SindragosaUnchained.cpp`: a normal last-phase carrier latches
+  its stop at 2 Instability (`UNCHAINED_LAST_STACKS`), a heroic one stays
+  silent; under her 8% (`UNCHAINED_FREE_PCT`) every carrier casts freely.
+  `LastPhasePurge`/`UpdatePurge`: a holy paladin healer without Forbearance
+  casts Divine Shield, a mage without Hypothermia Ice Block (cancelled at
+  once), once a pull, skipped when beaconed or tombed; new node `icc
+  sindragosa purge` (`ACTION_RAID + 12`).
+- 245, `Jobs/SindragosaCommon.h` `TOMB_SPOTS`: A 310°/27, B 235°/28 (23.3 yd
+  off the Tail Smash point); `UpdateCold` sends a last-phase beaconed bot
+  whose spot lies over 26 yd off her straight to it (`sg.cold beacon`);
+  `UpdateBuffetHide`: raid healers hide behind any newest tomb, tank healers
+  only in reach.
+- 246, `Jobs/SindragosaTanks.cpp`: `DEFENSIVE_BUFFET_STACKS` 5 to 3.
+- 248, `Jobs/SindragosaTargets.cpp` `WearsLastTomb`, `LastTombPick`: a
+  last-phase melee DPS bot that is chilled or hiding behind the newest tomb
+  takes it to its floor (`sg.target wear <tomb>`); `StandFor` keeps it off its
+  stand.
+- 249, `UpdateHolds`: a rogue at its Chilled stop with Cloak of Shadows ready
+  casts it through the purge node and keeps attacking.
+- Tail Smash (131, facts Gaps 1): `State/SindragosaTick.cpp` `UpdateTail`
+  predicts her next smash (21 s after the pull, 17 s after a touchdown, 23 s
+  after each cast); `Jobs/SindragosaWalks.cpp` `TailWaitDue`: a stand or
+  carrier walk crossing 23 yd of the point behind her waits while the smash
+  is due before it could clear (`sg.stand tail`); never the holder, swapper
+  or a bot holding Instability.
+- Reader: `131 tail smash`, `249 cloak`, `244 unchained last` (normal ≤ 2,
+  heroic none), `244 purge`, `244 free cast`, `248 melee wear`, `245 tomb
+  spots`, `245 B healers`; `246 breath buttons` takes the victim from the
+  breath's `dmg` rows (her cast row names none, so it read n/a in every
+  pull), own button from 3 stacks, external from 5; tests.
+
+**Answers replaced:** 84 on normal (by 244). Boss-doc lane choices: tank
+buttons from 5 to 3 stacks (246), tomb spots 31 to 27/28 yd and healer
+hides only in reach (245).
+
+**Not built:** taunt from behind a tomb (246 declines); seven healers (220);
+211 waits on 209; guide rows 5, 7, 19 don't apply on this server or roster.
+
+**Dead code removed:** none. 84's all-carrier stop was replaced in place;
+the `--coverage` NEVER nodes are the drake pull's, Hand of Freedom, tank
+stance and 25N `unchained magic`, all live mechanics that did not fire.
+
+**Shared code:** none.
+
+**Review.** The touchdown smash was timed from her descent start, 3 s late
+(`TAIL_LANDED_MS` 19 to 16 s). A chilled melee hiding behind an older tomb
+took the newest, out of its reach; it now wears only the tomb it hides
+behind. `245 tomb spots` 25-31 yd passed the old 31 yd spots (21 of 38 window
+156 tombs read 31.0), now 25-30; `244 unchained last` passed silent normal
+carriers, now fails when none stacks.
+
+**Next window's `--guide` should show** (baselines on the four pulls above,
+25N then 25H): `131 tail smash` 0 hits (0, 1; 7, 4); `249 cloak` passing (0
+of 23, 26; 22, 17 stops); `244 purge` passing (0 of 2, 0 of 1; n/a twice);
+`244 unchained last` worst ≤ 2 on normal, none on heroic (both 25N fail, their
+carriers silent; both 25H pass);
+`244 free cast` graded once she reads under 8% (n/a all four); `248 melee
+wear` wear picks and no chilled waits (5 waits on `631_289`, n/a three);
+`245 tomb spots` at 27-28 yd (31.0 on `631_289`); `245 B healers` passing
+(0 of 1 on `631_289`); `246 breath buttons` passing (1 of 3, 0 of 1; n/a
+twice); `tomb pace`, `buffet peak` and `healer hide` no worse.
+
+**Verdict on r10:** not judged; 50b75b0cb carries it, so the next polish
+round judges r10 and this round together.

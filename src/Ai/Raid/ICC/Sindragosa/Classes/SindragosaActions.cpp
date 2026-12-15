@@ -321,5 +321,5 @@ bool IccSindragosaStandAction::Execute(Event /*event*/)
         return true;
     }
 
-    return WalkFor(&GetSgStandWalk, MovementPriority::MOVEMENT_COMBAT, false, false);
+    return WalkFor(&GetSgStandWalk, MovementPriority::MOVEMENT_COMBAT, IsSgTailDodge(botAI), false);
 }

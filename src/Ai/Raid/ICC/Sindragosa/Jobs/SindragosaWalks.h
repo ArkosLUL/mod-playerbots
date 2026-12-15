@@ -25,6 +25,7 @@ bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot);
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsSgMovementOwned(PlayerbotAI* botAI);
 bool IsSgStandHalted(PlayerbotAI* botAI);
+bool IsSgTailDodge(PlayerbotAI* botAI);
 bool IsSgNitroDue(PlayerbotAI* botAI);
 }
 

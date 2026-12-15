@@ -8,6 +8,7 @@
     sindragosa.py <file> --cold       each Blistering Cold: who ran where, whom it hit
     sindragosa.py <file> --unchained  each Unchained Magic carrier: its rules, peak Instability, splash sources
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
+    sindragosa.py <file> --hits       each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood
     sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners
     sindragosa.py <file> --last       the last phase: beacon spots, Mystic Buffet hides and peaks
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
@@ -52,7 +53,8 @@ What the generic views miss here:
   `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
   the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
   the holder stands still for her to chase it, `heal` while a healer stops its walk for a tank under
-  50% in its 38 yd, `tail` while its walk would cross her next Tail Smash), `sg.cold` (`tout` the
+  50% in its 38 yd, `tail` while its walk would cross her next Tail Smash, `dodge` while it steps out of
+  that Tail Smash's reach, overriding a Blistering Cold walk once out of the Cold's), `sg.cold` (`tout` the
   holder's step out, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
   beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
@@ -62,7 +64,8 @@ What the generic views miss here:
   with its rule, and this reader counts rules.
   `sg.target` and `sg.drake.target` lead with the resolver's rule, `none` counted as a rule; a tomb
   pick carries the tomb's guid counter, a drake pick the drake's name.
-- **`sg.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window: a last-phase
+- **`sg.defensive` is the tank ladder's pick**, a cast name, `covered` while a running one covers the
+  hit, `none` with none ready, `idle` outside a window: a last-phase
   breath, the tank low, or the holder from 1.5 s before a ground Blistering Cold lands to 4 s after
   (`sg.drake.defensive` on the drakes). `sg.humancall` and `sg.drake.humancall` are calls to a human
   tank.
@@ -129,6 +132,8 @@ DRAKE_NAMES = {"1": "Rimefang", "2": "Spinestalker", "0": "off"}
 LAST_SPOTS = {"7": "A", "8": "B"}
 SPLASH_DODGE = "dodge"
 DEFENSIVE_OFF = "idle"
+DEFENSIVE_NONE = "none"
+DEFENSIVE_COVERED = "covered"
 # a button counts for a window from this long before it opens until this long after it closes
 WINDOW_LEAD_MS = 1500
 WINDOW_TAIL_MS = 1500
@@ -160,7 +165,12 @@ COVER_LEAD_MS = 3000
 COVER_LATE_MS = 500
 LUSTS = (2825, 32182)
 LUST_WITHIN_MS = 15000
-EXTERNALS = (33206, 47788, 6940)
+PAIN_SUPPRESSION = 33206
+GUARDIAN_SPIRIT = 47788
+HAND_OF_SACRIFICE = 6940
+EXTERNALS = (PAIN_SUPPRESSION, GUARDIAN_SPIRIT, HAND_OF_SACRIFICE)
+EXTERNAL_CLASS = {CLASS_PRIEST: (PAIN_SUPPRESSION, GUARDIAN_SPIRIT), CLASS_PALADIN: (HAND_OF_SACRIFICE,)}
+EXTERNAL_COOLDOWN_MS = {PAIN_SUPPRESSION: 180000, GUARDIAN_SPIRIT: 180000, HAND_OF_SACRIFICE: 120000}
 BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Combat" / "BurstCooldowns.cpp"
 NOT_BURSTS = frozenset({"bloodlust", "heroism", "shadowfiend"})
 RAID_25 = (1, 3)
@@ -217,6 +227,12 @@ GATE_LONG_MS = 1000
 CLASS_ROGUE = 4
 CLASS_MAGE = 8
 TAIL_SMASH = 71077
+CLEAVE = 19983
+TAIL_BEHIND = 20.0
+HIT_KINDS = {TAIL_SMASH: "tail", CLEAVE: "cleave", **{spell: "breath" for spell in FROST_BREATH}}
+HIT_LOOKBACK_MS = 300
+HIT_BEFORE_MS = 3000
+HIT_NOTES = ("sg.stand", "sg.cold", "sg.unchained", "sg.hide")
 DIVINE_SHIELD = 642
 ICE_BLOCK = 45438
 CLOAK_OF_SHADOWS = 31224
@@ -675,6 +691,46 @@ def show_chilled(trace: Trace) -> None:
         print(f"    {icc.who(trace, guid)}  stops {sum(stops.get(guid, {}).values())}  peak {peaks.get(guid, 0)}")
 
 
+def hit_notes(spans: dict[str, dict[int, list[tuple[str, int, int]]]], guid: int, when: int) -> str:
+    held = []
+    for key, keyed in spans.items():
+        value = span_value(keyed, guid, when)
+        if not off(value):
+            held.append(f"{key.removeprefix('sg.')} {value}")
+    return ", ".join(held) or "-"
+
+
+def show_hits(trace: Trace) -> None:
+    if refuse(trace, "HITS"):
+        return
+    boss = boss_guid(trace)
+    rows = body_hits(trace)
+    if boss is None or not rows:
+        print("  no Tail Smash, Cleave or Frost Breath hit on a non-tank bot")
+        return
+    pos = Positions(trace, {guid for _, _, guid in rows} | {boss})
+    spans = {key: spans_of(trace, key) for key in HIT_NOTES}
+    steps = icc.phase_steps(trace)
+    print(f"  per hit on a non-tank bot: phase, its bearing off her facing and range, its range to the Tail Smash "
+          f"point {TAIL_BEHIND:g} yd behind her, then its {', '.join(HIT_NOTES)} notes and those "
+          f"{HIT_BEFORE_MS // 1000} s before\n")
+    kinds: collections.Counter = collections.Counter()
+    for when, kind, guid in rows:
+        her, me = pos.at(boss, when - HIT_LOOKBACK_MS), pos.at(guid, when - HIT_LOOKBACK_MS)
+        phase = next((value for value, start, stop in steps if start <= when < stop), "?")
+        where = "no position"
+        if her and me:
+            bearing = (math.degrees(math.atan2(me[2] - her[2], me[1] - her[1]) - her[3]) + 180.0) % 360.0 - 180.0
+            tail = math.hypot(me[1] - her[1] + TAIL_BEHIND * math.cos(her[3]),
+                              me[2] - her[2] + TAIL_BEHIND * math.sin(her[3]))
+            where = f"{bearing:+4.0f} deg {apart(her, me):4.1f} yd  tail {tail:4.1f} yd"
+        stand = span_value(spans["sg.stand"], guid, when - HIT_LOOKBACK_MS)
+        kinds[f"{kind} at {stand}"] += 1
+        print(f"    {clock(when)}  {kind:<6} {phase:<6} {icc.who(trace, guid)}  {where}  "
+              f"{hit_notes(spans, guid, when - HIT_LOOKBACK_MS)} | {hit_notes(spans, guid, when - HIT_BEFORE_MS)}")
+    print(f"\n  by spell and sg.stand: {counted(kinds)}")
+
+
 def tomb_stays(trace: Trace) -> list[tuple[int, int, int, int]]:
     """`(prisoner, tombed, freed, ticks)` per Ice Tomb on a player, `ticks` its Asphyxiation hits."""
     roster = roster_guids(trace)
@@ -1059,6 +1115,25 @@ def guide_tail_smash(trace: Trace) -> GuideLine:
     return GuideLine(tactic, f"{hit} hit(s) over {len(casts)} cast(s)", verdict(not hit), rule)
 
 
+def body_hits(trace: Trace) -> list[tuple[int, str, int]]:
+    """`(t, kind, bot)` per Tail Smash, Cleave or Frost Breath of hers hitting a non-tank bot."""
+    boss = boss_guid(trace)
+    roster = roster_guids(trace) - trace.humans
+    return [(rec["t"], HIT_KINDS[rec["sp"]], rec["d"]) for rec in trace.of("dmg")
+            if rec.get("sp") in HIT_KINDS and rec.get("s") == boss and rec.get("d") in roster
+            and trace.roles.get(rec["d"]) != "tank"]
+
+
+def guide_front_hits(trace: Trace) -> GuideLine:
+    rule = "no Cleave or Frost Breath of hers hits a non-tank bot"
+    boss = boss_guid(trace)
+    if boss is None or not any(rec.get("s") == boss for rec in casts_of(trace, (CLEAVE, *FROST_BREATH))):
+        return GuideLine("front hits", "no Cleave or Frost Breath", NONE, rule)
+    kinds = collections.Counter(kind for _, kind, _ in body_hits(trace))
+    return GuideLine("front hits", f"{kinds['cleave']} Cleave, {kinds['breath']} Frost Breath",
+                     verdict(not kinds["cleave"] and not kinds["breath"]), rule)
+
+
 def guide_cold_step(trace: Trace) -> GuideLine:
     rule = f"the holder stands {COLD_REACH:g}-{COLD_STEP_MAX:g} yd from her as each Blistering Cold lands"
     boss = boss_guid(trace)
@@ -1384,17 +1459,29 @@ def first_landing(trace: Trace) -> int | None:
 
 def guide_cold_button(trace: Trace) -> GuideLine:
     rule = (f"the bot holder casts a tank button from {COLD_LEAD_MS / 1000:g} s before each ground Blistering Cold "
-            f"lands to {COLD_AFTER_MS / 1000:g} s after; cooldowns not excused")
+            f"lands to {COLD_AFTER_MS / 1000:g} s after, or sg.defensive notes one still running there (covered); "
+            f"not graded where its ladder noted none ready and offered no button")
     tanks = spans_of(trace, "sg.tank")
     lands = [(land, holder_at(tanks, land)) for land in ground_colds(trace)]
     lands = [(land, holder) for land, holder in lands if holder is not None and holder not in trace.humans]
     if not lands:
         return GuideLine("cold button", "no ground Blistering Cold on a bot holder", NONE, rule)
     casts = casts_named(trace, TANK_BUTTONS)
-    met = sum(1 for land, holder in lands
-              if any(who == holder and land - COLD_LEAD_MS - SNAP_SLACK_MS <= when <= land + COLD_AFTER_MS
-                     for when, who, _ in casts))
-    return GuideLine("cold button", f"{met} of {len(lands)}", verdict(met == len(lands)), rule)
+    ladder = spans_of(trace, "sg.defensive")
+    graded = met = 0
+    for land, holder in lands:
+        low, high = land - COLD_LEAD_MS - SNAP_SLACK_MS, land + COLD_AFTER_MS
+        noted = {value for value, start, stop in ladder.get(holder, []) if start <= high and stop >= low}
+        cast = any(who == holder and low <= when <= high for when, who, _ in casts)
+        if not cast and DEFENSIVE_NONE in noted and not noted - {DEFENSIVE_NONE, DEFENSIVE_OFF}:
+            continue
+        graded += 1
+        met += cast or DEFENSIVE_COVERED in noted
+    excused = len(lands) - graded
+    if not graded:
+        return GuideLine("cold button", f"no button ready at {excused} landing(s)", NONE, rule)
+    value = f"{met} of {graded}" + (f", {excused} with no button ready" if excused else "")
+    return GuideLine("cold button", value, verdict(met == graded), rule)
 
 
 def guide_cold_healers(trace: Trace) -> GuideLine:
@@ -1438,23 +1525,55 @@ def guide_cold_aura(trace: Trace) -> GuideLine:
     return GuideLine("cold aura", f"{held} of {len(lands)}", verdict(held == len(lands)), rule)
 
 
+def no_external_ready(trace: Trace, casts: list[tuple[int, int, int, int]], opens: int) -> bool:
+    """Whether every living healer bot free of Unchained Magic and tombs as `opens` had its external
+    on cooldown, a priest's being whichever of its two it cast."""
+    busy = {player for player, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, ICE_TOMB)) if start <= opens < stop}
+    for member in trace.header.get("roster", []):
+        guid = member.get("g")
+        spells = EXTERNAL_CLASS.get(member.get("c"), ())
+        if member.get("h") or member.get("r") != "heal" or not spells or guid in busy or dead_at(trace, guid, opens):
+            continue
+        used = max(((when, spell) for when, who, spell, _ in casts if who == guid and spell in spells and when < opens),
+                   default=None)
+        if used is None or opens - used[0] >= EXTERNAL_COOLDOWN_MS[used[1]]:
+            return False
+    return True
+
+
 def guide_cold_cover(trace: Trace) -> GuideLine:
-    rule = (f"Pain Suppression, Guardian Spirit or Hand of Sacrifice goes on the holder from {COLD_LEAD_MS / 1000:g} s "
-            f"before each ground Blistering Cold lands to {COLD_AFTER_MS / 1000:g} s after, and within "
-            f"{FIRST_LANDING_MS // 1000} s of her first landing; cooldowns not excused")
-    windows = [(land, land - COLD_LEAD_MS - SNAP_SLACK_MS, land + COLD_AFTER_MS) for land in ground_colds(trace)]
+    rule = (f"Pain Suppression, Guardian Spirit or Hand of Sacrifice goes on or holds on the holder from "
+            f"{COLD_LEAD_MS / 1000:g} s before each ground Blistering Cold lands to {COLD_AFTER_MS / 1000:g} s after, "
+            f"and within {FIRST_LANDING_MS // 1000} s of her first landing; not graded where every living healer bot "
+            f"free of Unchained Magic and tombs had its own on cooldown")
+    windows = [(land - COLD_LEAD_MS - SNAP_SLACK_MS, land + COLD_AFTER_MS) for land in ground_colds(trace)]
     landing = first_landing(trace)
     if landing is not None:
-        windows.append((landing, landing, landing + FIRST_LANDING_MS))
+        windows.append((landing, landing + FIRST_LANDING_MS))
     tanks = spans_of(trace, "sg.tank")
-    windows = [(holder_at(tanks, at), low, high) for at, low, high in sorted(windows)]
-    windows = [window for window in windows if window[0] is not None]
+    windows = [(low, high, {guid for guid, spans in tanks.items()
+                            for value, start, stop in spans if value == "1" and start <= high and stop >= low})
+               for low, high in sorted(windows)]
+    windows = [window for window in windows if window[2]]
     if not windows:
         return GuideLine("cold cover", "no ground Blistering Cold and no landing", NONE, rule)
-    casts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in EXTERNALS]
-    met = sum(1 for holder, low, high in windows if any(target == holder and low <= when <= high
-                                                        for when, target in casts))
-    return GuideLine("cold cover", f"{met} of {len(windows)} window(s)", verdict(met == len(windows)), rule)
+    roster = roster_guids(trace)
+    casts = sorted((rec["t"], rec["s"], rec["sp"], rec.get("tgt")) for rec in trace.of("cast")
+                   if rec.get("sp") in EXTERNALS and rec.get("s") in roster)
+    held = aura_windows(trace, EXTERNALS)
+    graded = met = 0
+    for low, high, holders in windows:
+        covered = (any(target in holders and low <= when <= high for when, _, _, target in casts)
+                   or any(who in holders and start <= high and stop >= low for who, start, stop in held))
+        if not covered and no_external_ready(trace, casts, low):
+            continue
+        graded += 1
+        met += covered
+    excused = len(windows) - graded
+    if not graded:
+        return GuideLine("cold cover", f"no external ready at {excused} window(s)", NONE, rule)
+    value = f"{met} of {graded} window(s)" + (f", {excused} with no external ready" if excused else "")
+    return GuideLine("cold cover", value, verdict(met == graded), rule)
 
 
 def guide_grip_hots(trace: Trace) -> GuideLine:
@@ -2022,9 +2141,9 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_tail_smash, guide_cold_step,
-         guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura, guide_cold_cover,
-         guide_grip_hots, guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_cloak,
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_tail_smash, guide_front_hits,
+         guide_cold_step, guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura,
+         guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_cloak,
          guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast, guide_backlash,
          guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns,
          guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
@@ -2054,6 +2173,8 @@ SECTIONS = (
     ("cold", "each Blistering Cold: who ran where, whom it hit", show_cold),
     ("unchained", "each Unchained Magic carrier: its rules, peak Instability, splash sources", show_unchained),
     ("chilled", "per player: Chilled to the Bone stops and peak stacks", show_chilled),
+    ("hits", "each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood, its walk notes",
+     show_hits),
     ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
