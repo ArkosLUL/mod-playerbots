@@ -54,7 +54,7 @@ Both take `--slug S` (repeatable). A failed re-fetch keeps the earlier raw copy,
 | `text/<slug>.<tag>.md` | Converted text; read these |
 | `raw/<tag>/<slug>.html`, `img/<tag>/<slug>/` | Fetched pages and their article images |
 | `wowhead/` | Pages the user saves from Wowhead, any file name |
-| `sheet/`, `img/sheet/<slug>/` | The `video` source's assignment sheet (xlsx) and its position maps |
+| `sheet/`, `img/sheet/<slug>/`, `img/video/<slug>/` | The `video` source's assignment sheet (xlsx), its position maps, and frames from the videos |
 | `fetch-log.json`, `convert-log.json` | What each command did, for `INDEX.md` |
 
 **Manifest** `tools/guides/sources/<raid>.json`, URLs only. Its slugs are the raid's trace-name
