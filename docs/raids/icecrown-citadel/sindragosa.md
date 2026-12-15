@@ -75,10 +75,16 @@ used.
 | escape | nearest of 270/250, 30 and 230, 31 | everyone else's run, one 12 yd clear of beacons and 8 yd of tombs first |
 | last-phase tomb spots A, B | 310, 27; 235, 28 | hides 4 yd behind them from her; B 23.3 yd off the Tail Smash point |
 
-Not navprobed: placed on the probed Unchained grid round H, where all sit on its floor; with her
-drifted north the grid puts A's hide off the balcony's east edge from 6 yd (at A's old 31 yd), S and
-the first escape from 12, and Tout past the tip from about 20. A and B at H: (4443.36, 2463.89) and
-(4409.94, 2461.63), z 203.38.
+A and B at H: (4443.36, 2463.89) and (4409.94, 2461.63), z 203.38. Navprobed there: A, B and their
+hides (3x3 grids at 1 yd) settle at 203.380-203.386, and the walks to them from T, M and S are
+normal paths. With her drifted north, the Unchained grid (below) puts A's hide off the balcony's
+east edge from 6 yd (at A's old 31 yd), S and the first escape from 12, and Tout past the tip from
+about 20.
+
+A tomb hides its hide from her: with ice block GO 201722 placed at A or B (display 9244, scale 1.5,
+four rotations), every spot 2-5 yd behind it within 1.5 yd of her line through it is out of her
+sight, 2.5 yd off that line depends on the rotation, and 3 yd off sees her. The result is the same
+whether her sight ray starts at her full combat reach or 70% of it.
 
 **Heroic Unchained Magic grid.** Every 5 yd node round L (x −65 to +55, y −55 to +65) on the floor:
 450 nodes, `navprobe --nav 0x09` settled Z 203.373-203.389, static sight to her at L and 15 and 30 yd
@@ -455,9 +461,9 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - The 10-man 40% tomb floor is a model: a tomb dying before `sg.tombhold` drops shows it is too low.
 - A bot stopped short of the stage by a beacon walks to its first bomb hide from there, 5.5 s before
   the bomb lands; `--air` shows a Frost Bomb death.
-- Hiding works through ice block GO 201722 collision, which navprobe can't model; her sight ray starts
-  70% of her combat reach toward the bot. A healer behind A sees the holder past 2.3 yd of that tomb's
-  centre.
+- A tank healer takes A's hide on distance alone, but the tomb can hide the holder at T from it: on
+  her line 4 yd behind A, one tomb rotation in four blocks that sight, and 0.5 yd off the line away
+  from T three in four do (navprobe, tomb placed).
 - The Tail Smash wait times her repeat from its earliest, 22 s after a cast plus the 1 s cast; one
   that comes up to 5 s later keeps crossing walks waiting, past 6 s none.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
