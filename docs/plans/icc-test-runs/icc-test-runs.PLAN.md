@@ -13,6 +13,11 @@ windows run until the user restarts it. The restart begins with
 [restart-interview.md](restart-interview.md), before any lane; the seven
 bosses still polished have fight-model sheets in [facts/](facts/).
 
+**Restarted for the Lich King, Putricide and Sindragosa** (2026-12-15):
+reworked from the animated guide, decisions 225-251; research tables in
+[tactics/](tactics/). Next: decision 230's navprobe lane in the core fork and
+one guide lane per boss, then windows for these three.
+
 **Window 156, build `50b75b0cb`** (2026-12-14): round 19 (Putricide, Lich
 King, Valithria r19, Sindragosa r10, Deathwhisper r19, Council and Blood-Queen
 r20; Festergut, Rotface, Marrowgar and Saurfang unchanged per decisions 191
@@ -1106,6 +1111,121 @@ which rewrote them after those docs were written.
 224. **Blood-Queen first-vampire brake at 85%** (2026-12-13): every damage
     dealer is held at 85% of the planned player's threat, released at 80%;
     replaces decision 155's 95% and 90%.
+225. **Animated guide fold-in** (2026-12-15): the Lich King, Putricide and
+    Sindragosa are reworked from the animated 25H guide
+    (`build-icc-wt/_guides/text/<slug>.video.md` § From the animated guide);
+    the server wins where it differs. The tactic tables and the questions'
+    full context are `tactics/<slug>.md`; decisions 226-251 are the answers.
+    Only these three bosses restart; the rest stay stopped.
+226. **Lich King plague on the add pile** (2026-12-15, "the guide way but
+    adjust to how our server works"): the first two Necrotic Plagues of
+    phase 1 go to the add tank's pile and grow there to kill the adds; later
+    plagues end more than 10 yd from every player and add, dispelled before
+    the first tick. Damage dealers stay on him while the plague and the add
+    tank handle the adds. Adapted to the server: the jump reaches 10 yd, not
+    5; a 25H tick is 150k per stack, so a jump onto the add tank is removed
+    before its first tick; Shamblings have 7.8M health at 25H; a Shambling
+    left under 20% Frenzies on heroic until it dies and needs stuns.
+    Replaces decisions 11, 91 and 206.
+227. **Lich King shields before phase 2 Infests** (2026-12-15): priests
+    shield before every Infest in phase 2 too, every difficulty; widens
+    decision 47, its 8 s lead (lane may tune).
+228. **Lich King redirects onto Raging Spirit tanks** (2026-12-15): in each
+    winter a hunter or rogue attacking a Raging Spirit casts Misdirection or
+    Tricks of the Trade on that spirit's tank; 10-man skips it (no hunter or
+    rogue). Leftover spirits stay north (decision 33). Narrows the boss doc
+    rule that sends redirects only onto his tank.
+229. **Lich King phase 1 guide layout** (2026-12-15): the animated guide's
+    trap squares: melee in a square round him on the stairs side, ranged by
+    the ice pillar beside him away from the add tank, healers at the centre
+    ring's edge, ranged and healers in a 2×2 grid of squares; players whose
+    square a Shadow Trap lands in move to a free one; the add tank holds the
+    adds further along the ring's edge. Every spot is checked with
+    decision 230's navprobe before the merge. Replaces decision 119's centre
+    stack.
+230. **Navprobe reads gameobject floors** (2026-12-15, the user's request for
+    the core fork's `src/tools/navprobe`): navprobe places a gameobject's
+    collision model (`vmaps/GameObjectModels.dtree`, by display id, spawn
+    position and rotation) for floor height and line of sight, destructible
+    states included (the Arthas Precipice GO 202078 and its ice shards).
+    Then every coordinate on a gameobject floor in ICC, Ulduar and ToC is
+    re-checked with it.
+231. **Lich King Infernal as backup Val'kyr stun** (2026-12-15): in waves 1-3
+    a different warlock each wave drops Inferno on a carrier no other stun
+    holds and that is not yet stun-immune. Replaces decision 93.
+232. **Lich King second winter now** (2026-12-15): the second Remorseless
+    Winter (40%) is worked on now, not deferred.
+233. **Lich King guide additions** (2026-12-15): heroic: a tank holding a
+    Shambling that Frenzies (under 20%) uses a defensive, as on Enrage; an
+    Ice Sphere's target steps along the ring away from other players once
+    its sphere is within 10 yd (lane may tune); the walk into phase 2 keeps
+    out of a leftover Raging Spirit's Soul Shriek cone; heroic: priests
+    shield before each Harvest Souls (decision 47's lead) and the raid cover
+    rotation covers each Harvest Souls as it covers the return.
+234. **Lich King numbers** (2026-12-15): decisions 33, 47, 146, 200 and 218
+    (lane may tune).
+235. **Putricide puddle pairs, the guide as written** (2026-12-15): each pair
+    of puddles stays uneaten until the next pair lands, then is eaten down
+    to a small leftover that regrows (its size: lane may tune). Replaces the
+    reserve half of decision 109; decision 217 stays.
+236. **Putricide guide layout in full** (2026-12-15): he is tanked beside the
+    puddle being eaten, so the abomination eats and slashes together, with
+    the raid stacked on him near his table. Replaces decision 9 and the
+    phase 1-2 half of decision 122; new stands are navprobed before the
+    merge.
+237. **Putricide heroic transitions, the guide in full** (2026-12-15): at 80%
+    and 35% everyone but decision 215's two healers stacks on him before the
+    oozes pick; the gas cloud's target leaves at once and kites the slowed
+    cloud through the stack while the green erupts; melee hit each new cloud
+    for the first 1.5 s of its pick (lane may tune). Both oozes pick any
+    player on our server. Heroic only (decision 30).
+238. **Putricide Unbound Plague** (2026-12-15): passed from the 8th second in
+    phases 1-2 (lane may tune within 6-10); in phase 3 it bounces freely
+    inside the pack.
+239. **Putricide phase 3 by his table, with Pain Suppression** (2026-12-15):
+    the tank waits by his table (`ICC_PP_DRINK_STAND`) instead of wall spot
+    30 and fights there; a discipline priest casts Pain Suppression on the
+    damage dealer about to taunt a Mutated Plague stack. Replaces the phase 3
+    half of decision 122.
+240. **Putricide Blink away from the ooze** (2026-12-15): a rooted green ooze
+    target that is a mage Blinks, a warlock uses Demonic Circle, away from
+    the ooze to stretch its walk. Replaces decision 130.
+241. **Putricide healers off the stack at 10-man too** (2026-12-15): decision
+    215 holds at every size.
+242. **Putricide guide additions** (2026-12-15): the abomination slashes its
+    target while eating whenever the target is in melee reach; heroic: from
+    82% and 37% it spits on no green ooze, so it meets the transition with
+    90+ energy; normal: Bloodlust waits until Tear Gas's stun ends.
+243. **Putricide numbers** (2026-12-15): decision 199, the plague pass
+    second, the puddle leftover size and the 1.5 s cloud hits (lane may
+    tune); decisions 215 and 217 stay the user's.
+244. **Sindragosa Unchained Magic in the last phase** (2026-12-15): normal
+    carriers cast up to 2 Instability stacks, then wait for them to drop
+    (lane may tune within 2-3); heroic carriers stay silent; a holy paladin
+    carrier uses Divine Shield and a mage carrier Ice Block once in the last
+    phase; below 8% of her health every carrier casts freely, every
+    difficulty. Five healers stay at 25H (decision 220). Replaces decision
+    84 on normal.
+245. **Sindragosa last-phase tombs at 27 yd** (2026-12-15): the tomb spots
+    move to 27 yd from her (lane may tune within 26-31, navprobed before the
+    merge); the raid healers of decision 85's split also hide behind spot
+    B's tombs; tank healers still hide only where they reach the tank.
+246. **Sindragosa tank cooldowns from 3 Buffet stacks** (2026-12-15): a tank
+    about to take a last-phase Frost Breath at 3 or more Mystic Buffet stacks
+    uses its own defensive (lane may tune within 3-5); healer externals stay
+    at 5; no taunt from behind a tomb.
+247. **Sindragosa keeps decision 171** (2026-12-15): spare air tombs still
+    break after the 3rd bomb; the guide's hold to the 4th is declined.
+248. **Sindragosa melee wear the newest tomb** (2026-12-15): in the last
+    phase melee waiting out Chilled to the Bone, or hiding behind the newest
+    tomb, hit it down to its floor, then go back to her; every difficulty.
+249. **Sindragosa rogue Cloak** (2026-12-15): a rogue at its Chilled to the
+    Bone stop uses Cloak of Shadows when ready and keeps attacking.
+250. **Sindragosa numbers** (2026-12-15): decisions 83, 211, 117, 141, 171,
+    197 and 209 (lane may tune).
+251. **Restart-interview items for these bosses** (2026-12-15): item 1 is
+    decision 241, 5 is 232, 6 is 226, 7 is 243, 8 is 234, 9 is 250. Items
+    2-4 and 10-13 wait for the other bosses' restart.
 
 ## Facts
 

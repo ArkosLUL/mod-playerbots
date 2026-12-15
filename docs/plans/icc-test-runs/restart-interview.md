@@ -11,7 +11,9 @@ Sources: the open questions in `polish/*.md` § State, the gap lists in
 `facts/*.md`, and the decisions in force each polish log lists. Marrowgar,
 Rotface, Saurfang (decision 191) and Festergut (216) are done: their open
 questions closed unbuilt and they get no number question. Deathwhisper,
-Valithria and Sindragosa have no open lane question.
+Valithria and Sindragosa have no open lane question. Items 1 and 5-9 (Putricide,
+the Lich King, Sindragosa) were answered on 2026-12-15, decisions 225-251, and
+are removed; the other items keep their numbers.
 
 ## Assumptions (the user may veto any)
 
@@ -40,10 +42,6 @@ Valithria and Sindragosa have no open lane question.
 
 ## Batch 1: open lane questions
 
-1. **Putricide, 10-man healers.** Decision 215 keeps two healers at their own
-   spots, off the ooze stack. A 10-man raid has only two healers, so no healer
-   would share an eruption there. Keep it that way at 10-man too? Recommended:
-   yes, as built. The 10-man check will show whether eruption deaths rise.
 2. **Council, 25H stand-in.** Outside Keleseth's phase his stand-in only walks
    for nuclei and back into healer reach (decision 154). In one 25H wipe
    (icch30) Keleseth hit healers from 0:06 while the stand-in stood 44-59 yd
@@ -62,64 +60,8 @@ Valithria and Sindragosa have no open lane question.
    4628-4640, y 2760-2780, so bots hold Force of Nature while she stands past
    the real edge? Recommended: yes.
 
-## Batch 2: the Lich King, and the first two number lists
+## Batch 2: number lists
 
-5. **Lich King, the second winter.** 108 Remorseless Winter deaths at 25N on
-   `f1cd37a61`, but pulls reached it in 1 of 60 on `72e8bfe59`. Leave it until
-   phase two holds again? Recommended: yes, defer.
-6. **Lich King, Plague Siphon.** Every time a Necrotic Plague ends, he gains a
-   stack of +2% physical damage that lasts 30 s and refreshes with each new
-   stack (`facts/the-lich-king.md`, Gaps 2). The bots dispel the plague onto
-   adds, so each plague ends about five times. At 25H he reaches 47-81 stacks in
-   8 of 10 pulls, and his median swing on the tanks goes from 45k at 0-9 stacks
-   to 84k at 40-49. Options:
-   - **End each plague away from everyone (Recommended):** the carrier walks 10
-     yd clear of every unit, adds included, and is dispelled there before its
-     first tick. Each plague then gives him one stack, not five, and damage
-     dealers keep killing the adds (decision 11). Every difficulty (decision
-     30): 25N reaches 13-40 stacks too.
-   - The same, but at heroic only.
-   - Keep passing the plague to adds, as the guides do.
-7. **Putricide: which numbers may lanes tune without asking?**
-
-   | Decision | Number | Recommended |
-   |---|---|---|
-   | 130 | the rooted mage blinks when its stack is over 20 yd off; the warlock teleports when its circle is 10 yd or more nearer | tune |
-   | 199 | a kiter gets heal-first while fewer than 2 direct heals are on it, from at most half the other healers | tune |
-   | 215 | two healers stay at their spots | ask: a job assignment |
-   | 217 | no eat past 100 energy | ask: the server's cap |
-
-   Options: the recommended rows (Recommended); all rows; none.
-8. **Lich King: which numbers may lanes tune without asking?**
-
-   | Decision | Number | Recommended |
-   |---|---|---|
-   | 11 | him held above 70% while a Shambling lives | ask: his phase line |
-   | 33 | leftover spirits 12+ yd north of the spare tank's spot | tune |
-   | 47 | priest shields from 8 s before each Infest | tune |
-   | 119 | centre stack of 13 spots 6 yd apart | tune |
-   | 146 | spread 3 s before Defile | tune |
-   | 200 | the cover hunter within 30 yd of the Shambling | tune |
-   | 218 | the free tank fetches a Shambling over 8 yd off, to within 5 yd | tune |
-
-   Options: the recommended rows (Recommended); all rows; none.
-
-## Batch 3: number lists
-
-9. **Sindragosa: which numbers may lanes tune without asking?**
-
-   | Decision | Number | Recommended |
-   |---|---|---|
-   | 83 | carriers hold at 3 Instability in phases 1-2 | tune, within the guides' 2-5 |
-   | 211 | heroic healer carriers heal to 5 stacks | tune |
-   | 117 | air tomb columns 10 yd apart | tune |
-   | 141 | heroic carriers stop casting about 6.5 s before each Icy Grip | tune |
-   | 171 | two or three held tombs kept for the 4th bomb | tune |
-   | 197 | a healer stops its walk for a tank under 50% | tune |
-   | 209 | the Cold escape 27-32 yd from the holder | tune |
-   | 220 | five healers at 25H | ask: the raid's makeup |
-
-   Options: the recommended rows (Recommended); all rows; none.
 10. **Council: which numbers may lanes tune without asking?**
 
     | Decision | Number | Recommended |
@@ -152,7 +94,7 @@ Valithria and Sindragosa have no open lane question.
 
     Options: the recommended rows (Recommended); all rows; none.
 
-## Batch 4: the last number list and three gap questions
+## Batch 3: the last number list and three gap questions
 
 13. **Valithria: which numbers may lanes tune without asking?**
 
