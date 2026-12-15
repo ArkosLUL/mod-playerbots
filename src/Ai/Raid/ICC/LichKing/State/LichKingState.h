@@ -98,6 +98,7 @@ struct SphereInfo
     ObjectGuid guid;
     Position pos;
     bool inCombat = false;
+    ObjectGuid victim;
     float toVictim = 1000.0f;
 };
 
@@ -118,6 +119,13 @@ struct CureDuty
 {
     ObjectGuid carrier;
     CureRule rule = CureRule::None;
+};
+
+struct SquareSeat
+{
+    uint8 group = 0;
+    uint8 index = 0;
+    uint8 count = 0;
 };
 
 struct WinterSlot
@@ -180,6 +188,9 @@ struct LkBotState
     bool quake = false;
     Position quakeSpot;
 
+    ObjectGuid sphereFor;
+    Position sphereSpot;
+
     std::unordered_set<ObjectGuid> brakedAdds;
 };
 
@@ -218,18 +229,13 @@ struct LkState
     RaidObs::ObsGuidSet addBrake{"lk.addbrake"};
     RaidObs::ObsGuidSet spiritBrake{"lk.spiritbrake"};
     RaidObs::ObsGuidSet spiritWait{"lk.spiritwait"};
-    RaidObs::ObsValue<uint8> line{"lk.line"};
-    bool lineDecided = false;
-    bool lineWait = false;
-    uint32 pushMs = 0;
-    float pushPct = 0.0f;
-    uint32 pushSpentMs = 0;
-    float pushDropPct = 0.0f;
     std::unordered_map<ObjectGuid, TauntDuty> taunts;
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
 
     std::unordered_set<ObjectGuid> carriers;
+    uint8 plagueCasts = 0;
+    std::unordered_map<ObjectGuid, uint8> plagueCast;
     std::unordered_map<ObjectGuid, CureDuty> cures;
     std::unordered_map<ObjectGuid, ObjectGuid> tranq;
     std::unordered_map<ObjectGuid, ObjectGuid> addHunter;
@@ -239,7 +245,8 @@ struct LkState
     std::unordered_map<ObjectGuid, ObjectGuid> silence;
     RaidObs::ObsGuidMap<ObjectGuid> external{"lk.external"};
 
-    std::unordered_map<ObjectGuid, uint8> rangedNode;
+    std::unordered_map<ObjectGuid, SquareSeat> squareSeat;
+    uint8 squareOf[SQUARE_GROUPS] = {0, 1, 2};
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
     uint8 winterNext[2] = {0, 0};
@@ -251,8 +258,13 @@ struct LkState
     bool infestCasting = false;
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
     uint32 returnMs = 0;
+    uint32 harvestMs = 0;
+    bool harvestCasting = false;
+    uint32 fmLandMs = 0;
+    bool fmInside = false;
     uint32 coverFor = 0;
     uint32 coverLandMs = 0;
+    bool coverInFm = false;
     uint8 coverNext = 0;
     RaidObs::ObsGuidMap<uint8> cover{"lk.cover"};
     RaidObs::ObsGuidMap<uint8> healer{"lk.healer"};
@@ -410,6 +422,11 @@ struct LateState
     std::unordered_map<ObjectGuid, ControlCast> slowCast;
     std::unordered_map<ObjectGuid, ObjectGuid> stunner;
     std::unordered_map<ObjectGuid, ObjectGuid> slower;
+    std::unordered_map<ObjectGuid, ObjectGuid> inferno;
+    std::unordered_set<ObjectGuid> valkyrSeen;
+    uint8 valkyrWave = 0;
+    uint32 valkyrWaveMs = 0;
+    uint8 infernoWave = 0;
     std::unordered_set<ObjectGuid> hammered;
     std::unordered_map<ObjectGuid, uint32> siphonTaunted;
 
@@ -446,7 +463,7 @@ void NoteLkTrapDropped(PlayerbotAI* botAI);
 void NoteLkSacrificed(PlayerbotAI* botAI);
 void NoteLkEdgeCast(PlayerbotAI* botAI);
 void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr);
-void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun);
+void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun, uint32 spellId);
 
 void TickLkEncounter(PlayerbotAI* botAI);
 void TickLkLate(PlayerbotAI* botAI);

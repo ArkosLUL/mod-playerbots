@@ -16,6 +16,7 @@
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RaidRedirectThreat.h"
 #include "UseItemAction.h"
 
 class IccLkWalkAction : public MovementAction
@@ -118,6 +119,18 @@ public:
 
     IccLichKingInfestCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccLichKingSpiritRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "icc lich king spirit redirect";
+
+    IccLichKingSpiritRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override;
+    Unit* GetThreatDumpTarget() override;
 };
 
 class IccLichKingInfestShieldAction : public Action

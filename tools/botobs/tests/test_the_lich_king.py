@@ -55,7 +55,7 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
          (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
 
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
-        "lk.spiritbrake", "lk.spiritwait", "lk.line", "lk.infest", "lk.stand", "lk.plague",
+        "lk.spiritbrake", "lk.spiritwait", "lk.infest", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge",
         "lk.cover", "lk.external")
@@ -132,8 +132,8 @@ def phase_one() -> list[dict]:
         note(50, ARCANE, "lk.stand", "opening"),
         note(4000, BULWARK, "lk.stand", "holder"),
         note(4000, BASTION, "lk.stand", "addtank"),
-        note(4000, MEND, "lk.stand", "ranged 1"),
-        note(4000, ARCANE, "lk.stand", "ranged 2"),
+        note(4000, MEND, "lk.stand", "square 1"),
+        note(4000, ARCANE, "lk.stand", "square 2"),
         note(100, MEND, "lk.target", "none"),
         note(4000, BULWARK, "lk.target", tag("boss", LICH_KING)),
         note(5000, SHIV, "lk.target", tag("boss", LICH_KING)),
@@ -165,13 +165,8 @@ def phase_one() -> list[dict]:
         note(42600, ARCANE, "lk.enrage", "none"),
         note(52000, SHIV, "lk.target", tag("frenzy", SHAMBLING)),
         note(56000, SHIV, "lk.target", tag("boss", LICH_KING)),
-        note(25000, ARCANE, "lk.target", tag("shambling", SHAMBLING)),
-        note(28000, ARCANE, "lk.target", tag("boss", LICH_KING)),
         note(53000, SHIV, "lk.addbrake", "1"),
         note(54500, SHIV, "lk.addbrake", "0"),
-        note(100, BULWARK, "lk.line", "0"),
-        note(55000, BULWARK, "lk.line", "1"),
-        note(58000, BULWARK, "lk.line", "0"),
         note(100, BULWARK, "lk.infest", "1"),
         note(7000, BULWARK, "lk.infest", "0"),
         note(5100, MEND, "lk.cover", "1"),
@@ -538,10 +533,10 @@ class Stands(unittest.TestCase):
         self.assertEqual(printed(lk.show_stands, load(pull())), (
             "STANDS\n"
             "  lk.stand per bot: the phase one and winter stands held in order (moves between two)\n"
-            "    Arcane  opening/ranged 2/winter guard 5/quake (moved 4)\n"
+            "    Arcane  opening/square 2/winter guard 5/quake (moved 4)\n"
             "    Bastion  opening/addtank/winter tank 4/spirit (moved 3)\n"
             "    Bulwark  opening/holder/winter tank 1/spirit/quake (moved 4)\n"
-            "    Mend  opening/ranged 1/winter tank 2 (moved 2)\n"
+            "    Mend  opening/square 1/winter tank 2 (moved 2)\n"
             "    Shiv  winter tank 3/quake (moved 1)\n"
             "  lk.stack per bot: the phase two, three and Frostmourne stacks held in order (moves between two)\n"
             "    Arcane  p2 1/p3 1 1/p3 2 1/fm (moved 3)\n"
@@ -586,7 +581,7 @@ class Adds(unittest.TestCase):
         add = spot(160, 30)
         records += [
             note(25000, ARCANE, "lk.stand", tag("cover", SHAMBLING)),
-            note(28000, ARCANE, "lk.stand", "ranged 2"),
+            note(28000, ARCANE, "lk.stand", "square 2"),
             frame(25000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(160, 6), 0, 100.0))),
             frame(29000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
             frame(33000, ((SHAMBLING, add, BASTION, 100.0), (ARCANE, spot(0, 10), 0, 100.0))),
@@ -646,8 +641,7 @@ class Shamblings(unittest.TestCase):
             "  each Shambling: its first victim, time on tanks / non-tanks / others, victim changes; then the DPS"
             " bots that picked it, and its end\n"
             "    0:21.000  Shambling Horror 972  first Arcane (ranged); 0:10.000 / 0:04.000 / 0:00.000; 3 change(s)\n"
-            "      1 DPS from 0:25.000; gone 0:35.000 at 4%\n"
-            "  lk.line, him held at 72% while a Shambling lives: 0:55.000 for 0:03.000\n"
+            "      1 DPS from 0:52.000; gone 0:35.000 at 4%\n"
             "  lk.addbrake: 1 DPS braked on a Shambling 1 time(s), 0:01.500 in all\n"
             "  non-tank casts on Shamblings: ranged 3\n"
             "    most: Arcane Seed of Corruption 2, Arcane 19801 1\n"
@@ -655,25 +649,17 @@ class Shamblings(unittest.TestCase):
 
     def test_a_shambling_alive_at_the_end_reads_so(self):
         records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(59500, SHAMBLING, BASTION, 40.0)]
-        self.assertIn("      1 DPS from 0:25.000; 40% at the end\n", printed(lk.show_shamblings, load(records)))
+        self.assertIn("      1 DPS from 0:52.000; 40% at the end\n", printed(lk.show_shamblings, load(records)))
 
-    def test_no_line_and_no_brake_say_so(self):
-        records = [rec for rec in shambling_pull() if rec.get("k") not in ("lk.line", "lk.addbrake")]
-        out = printed(lk.show_shamblings, load(records))
-        self.assertIn("  lk.line, him held at 72% while a Shambling lives: never\n", out)
-        self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", out)
+    def test_no_brake_says_so(self):
+        records = [rec for rec in shambling_pull() if rec.get("k") != "lk.addbrake"]
+        self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", printed(lk.show_shamblings, load(records)))
 
-    def test_a_line_wait_prints_apart_from_the_hold(self):
-        records = [rec for rec in shambling_pull() if rec.get("k") != "lk.line"] + [
-            note(100, BULWARK, "lk.line", "0"),
-            note(50000, BULWARK, "lk.line", "1"),
-            note(53000, BULWARK, "lk.line", "2"),
-            note(57000, BULWARK, "lk.line", "0"),
-        ]
-        out = printed(lk.show_shamblings, load(records))
-        self.assertIn("  lk.line, him held at 72% while a Shambling lives: 0:50.000 for 0:03.000\n", out)
-        self.assertIn("  lk.line 2, him held for the next Shambling, too slow to push 70% first: 0:53.000 for"
-                      " 0:04.000\n", out)
+    def test_only_a_frenzy_pick_counts_as_dps_on_it(self):
+        records = [rec for rec in shambling_pull() if not (rec.get("k") == "lk.target" and rec.get("g") == SHIV
+                                                           and rec["t"] == 52000)]
+        records.append(note(25000, ARCANE, "lk.target", tag("loose", SHAMBLING)))
+        self.assertIn("      no DPS; gone 0:35.000 at 4%\n", printed(lk.show_shamblings, load(records)))
 
     def test_a_pull_with_no_snapshot_says_so(self):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
@@ -848,7 +834,7 @@ class Infest(unittest.TestCase):
             "    0:07.000  4 hit, 2 shielded, 0 warded, 2 cleared (3.0 s, 3.0 s), 1 died with it, 1 held it at the"
             " end; healer mana 80-80%\n"
             "    1 more everyone cleared (2.0 s, 2.0 s), 1 shielded, 0 warded; healer mana 60-60%\n"
-            "  lk.infest, the shield window before each phase one Infest: 2 window(s), 4 Power Word: Shield cast(s)"
+            "  lk.infest 1, the shield window before each Infest: 2 window(s), 4 Power Word: Shield cast(s)"
             " on members inside\n"))
 
     def test_a_shield_gone_without_an_absorb_on_the_hit_does_not_count(self):
@@ -866,8 +852,14 @@ class Infest(unittest.TestCase):
 
     def test_a_pull_without_the_window_says_so(self):
         records = [rec for rec in infest_pull() if rec.get("k") != "lk.infest"]
-        self.assertIn("  lk.infest, the shield window before each phase one Infest: never\n",
+        self.assertIn("  lk.infest, the shield window before each Infest: never\n",
                       printed(lk.show_infest, load(records)))
+
+    def test_a_harvest_window_prints_apart(self):
+        records = infest_pull() + [note(40000, MEND, "lk.infest", "2"), *shield(41000, MEND, ARCANE),
+                                   note(45000, MEND, "lk.infest", "0")]
+        self.assertIn("  lk.infest 2, the shield window before each heroic Harvest Souls: 1 window(s), 1 Power Word:"
+                      " Shield cast(s) on members inside\n", printed(lk.show_infest, load(records)))
 
     def test_a_pull_with_no_infest_says_so(self):
         self.assertIn("  no Infest cast\n", printed(lk.show_infest, load(pull())))
@@ -1104,7 +1096,7 @@ class Targets(unittest.TestCase):
         self.assertEqual(printed(lk.show_targets, load(pull())), (
             "TARGETS\n"
             "  lk.target per bot: spans of each resolver rule\n"
-            "    Arcane  boss 7, none 1, outro 1, shambling 1, sphere 3, spirit 1, valkyr 1, wicked 1\n"
+            "    Arcane  boss 6, none 1, outro 1, sphere 3, spirit 1, valkyr 1, wicked 1\n"
             "    Bastion  add 1, boss 1\n"
             "    Bulwark  boss 2, outro 1, spirit 1\n"
             "    Mend  none 1\n"
@@ -1286,7 +1278,20 @@ class Guide(unittest.TestCase):
             "    defile spread a median 12.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]  PASS\n"
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
-            "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"))
+            "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
+            "    226 plague    no phase one Necrotic Plague  [first two onto an add, later ones onto nobody]  -\n"
+            "    226 dps       0% of 2 phase one DPS casts on him  [90% on him]  FAIL\n"
+            "    227 p2 shield no phase two Infest hit  [a third]  -\n"
+            "    228 redirects no hunter or rogue  [every winter]  -\n"
+            "    229 squares   no ranged or healer sample in phase one  [75% within 6 yd]  -\n"
+            "    231 inferno   0 Inferno(s) by 0 warlock(s), 0 in waves 1-3 of 1 wave(s)"
+            "  [one or more, each warlock once, waves 1-3]  FAIL\n"
+            "    232 spurs     0 died to Remorseless Winter in the second winter  [0]  PASS\n"
+            "    233a frenzy   no Frenzy on a tank  [every one]  -\n"
+            "    233b burst    no Ice Burst hit  [0]  -\n"
+            "    233c shriek   no phase two Soul Shriek  [0]  -\n"
+            "    233d harvest  no heroic Harvest Souls  [a third]  -\n"
+            "    233e fm cover no heroic Harvest Souls  [every one]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1451,6 +1456,205 @@ class Guide(unittest.TestCase):
 
     def test_not_in_summary(self):
         self.assertNotIn("guide", lk.SUMMARY)
+
+
+def guide_line(records: list[dict], name: str) -> str:
+    return next(line for line in printed(lk.show_guide, load(records)).splitlines()
+                if line.startswith(f"    {name} "))
+
+
+def with_class(records: list[dict], guid: int, klass: int) -> list[dict]:
+    records[0] = {**records[0], "roster": [{**member, "c": klass if member["g"] == guid else member["c"]}
+                                           for member in records[0]["roster"]]}
+    return records
+
+
+def plague_pull() -> list[dict]:
+    return guide_pull() + [
+        cast(10000, LICH_KING, 73912, MEND),
+        aura(13000, MEND, 73912, removed=1),
+        cast(13000, MEND, 73785),
+        frame(13000, ((MEND, (495.0, -2125.0), 0, 100.0), (SHAMBLING, (497.0, -2125.0), BASTION, 100.0))),
+        cast(20000, LICH_KING, 73912, SHIV),
+        aura(24000, SHIV, 73912, removed=1),
+        cast(24000, SHIV, 73785),
+        frame(24000, ((SHIV, (480.0, -2110.0), 0, 100.0), (GHOUL, (483.0, -2110.0), BASTION, 100.0))),
+        cast(30000, LICH_KING, 73912, ARCANE),
+        aura(36000, ARCANE, 73912, removed=1),
+        cast(36000, ARCANE, 73785),
+        frame(36000, ((ARCANE, (520.0, -2100.0), 0, 100.0), (MEND, (505.0, -2125.0), 0, 100.0))),
+    ]
+
+
+def moved(records: list[dict], when: int, rows: tuple) -> list[dict]:
+    return [rec for rec in records if not (rec.get("e") == "snap" and rec["t"] == when)] + [frame(when, rows)]
+
+
+def tricks(when: int, rogue: int, recipient: int) -> dict:
+    return {"t": when, "e": "aura", "d": recipient, "s": rogue, "sp": 57933, "r": 0}
+
+
+def spirits_on(first: int, second: int) -> list[dict]:
+    return [unit_row(65000, RAGING, *spot(0, 55), victim=first), unit_row(305000, RAGING, *spot(0, 55), victim=second)]
+
+
+def sphere_row(when: int, victim: int) -> dict:
+    return unit_row(when, SPHERE, *spot(0, 40), victim=victim)
+
+
+class GuideDecisions(unittest.TestCase):
+    def test_the_first_two_plagues_on_the_adds_and_a_clean_later_one_pass(self):
+        self.assertEqual(guide_line(plague_pull(), "226 plague"),
+                         "    226 plague    first 2: 2 jumped onto an add; later 1: 1 ended with nobody within 10 yd"
+                         "  [first two onto an add, later ones onto nobody]  PASS")
+
+    def test_a_later_plague_with_a_member_in_reach_fails(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
+        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_a_dead_member_in_reach_does_not_catch_it(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 0.0),))]
+        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+
+    def test_a_later_carrier_never_sampled_is_not_clean(self):
+        records = moved(plague_pull(), 36000, ((MEND, (505.0, -2125.0), 0, 100.0),))
+        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
+
+    def test_an_early_plague_kept_off_the_adds_fails(self):
+        records = moved(plague_pull(), 24000, ((SHIV, (480.0, -2110.0), 0, 100.0),
+                                               (GHOUL, (465.0, -2110.0), BASTION, 100.0)))
+        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
+        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
+        records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (499.0, -2125.0), BASTION, 100.0),
+                                               (ARCANE, (496.0, -2125.0), 0, 100.0)))
+        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
+
+    def test_dps_on_him_passes(self):
+        records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
+        self.assertEqual(guide_line(records, "226 dps"),
+                         "    226 dps       90% of 20 phase one DPS casts on him  [90% on him]  PASS")
+
+    def test_a_phase_two_infest_with_a_third_shielded_passes(self):
+        records = guide_pull() + [
+            {"t": 140000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+            *shield(141000, MEND, BULWARK),
+            aura(142050, BULWARK, 73781),
+            aura(142050, MEND, 73781),
+            aura(142050, ARCANE, 73781),
+        ]
+        self.assertEqual(guide_line(records, "227 p2 shield"),
+                         "    227 p2 shield 1 of 3 phase two Infest hits shielded  [a third]  PASS")
+
+    def test_a_phase_two_infest_with_no_shield_fails(self):
+        records = guide_pull() + [
+            {"t": 140000, "e": "cast", "s": LICH_KING, "sp": 73781, "tgt": LICH_KING, "ct": 2000},
+            aura(142050, BULWARK, 73781),
+            aura(142050, MEND, 73781),
+        ]
+        self.assertEqual(guide_line(records, "227 p2 shield"),
+                         "    227 p2 shield 0 of 2 phase two Infest hits shielded  [a third]  FAIL")
+
+    def test_tricks_onto_a_tank_in_every_winter_passes(self):
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, BASTION) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
+        self.assertEqual(guide_line(records, "228 redirects"),
+                         "    228 redirects 2 onto a spirit's tank, in 2 of 2 winter(s)  [every winter]  PASS")
+
+    def test_a_winter_without_a_redirect_fails(self):
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, ARCANE) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, ARCANE)]
+        self.assertEqual(guide_line(records, "228 redirects"),
+                         "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
+
+    def test_a_redirect_onto_a_tank_no_spirit_attacks_fails(self):
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, BULWARK) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
+        self.assertEqual(guide_line(records, "228 redirects"),
+                         "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
+
+    def test_ranged_in_the_squares_pass(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(230.4, 28.3)),
+                                  unit_row(22000, ARCANE, *spot(195.6, 30)), unit_row(23000, ARCANE, *spot(0, 10))]
+        self.assertEqual(guide_line(records, "229 squares"),
+                         "    229 squares   75% of 4 phase one ranged and healer samples in a square"
+                         "  [75% within 6 yd]  PASS")
+
+    def test_ranged_off_the_squares_fail(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10))]
+        self.assertEqual(guide_line(records, "229 squares"),
+                         "    229 squares   50% of 2 phase one ranged and healer samples in a square"
+                         "  [75% within 6 yd]  FAIL")
+
+    def test_one_inferno_in_the_first_wave_passes(self):
+        records = guide_pull() + [cast(152500, ARCANE, 1122, VALKYR_A)]
+        self.assertEqual(guide_line(records, "231 inferno"),
+                         "    231 inferno   1 Inferno(s) by 1 warlock(s), 1 in waves 1-3 of 1 wave(s)"
+                         "  [one or more, each warlock once, waves 1-3]  PASS")
+
+    def test_a_warlock_casting_twice_fails(self):
+        records = guide_pull() + [cast(152500, ARCANE, 1122, VALKYR_A), cast(160000, ARCANE, 1122, VALKYR_A)]
+        self.assertEqual(guide_line(records, "231 inferno"),
+                         "    231 inferno   2 Inferno(s) by 1 warlock(s), 2 in waves 1-3 of 1 wave(s)"
+                         "  [one or more, each warlock once, waves 1-3]  FAIL")
+
+    def test_a_second_winter_death_to_the_winter_fails(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 73791, "n": "Remorseless Winter"},
+                                  {"t": 320000, "e": "death", "g": ARCANE, "killer": LICH_KING,
+                                   "rewind": [[319000, LICH_KING, 73791, 9000]]}]
+        self.assertEqual(guide_line(records, "232 spurs"),
+                         "    232 spurs     1 died to Remorseless Winter in the second winter  [0]  FAIL")
+
+    def test_a_frenzy_on_a_tank_answered_by_a_button_passes(self):
+        records = guide_pull() + [unit_row(51000, SHAMBLING, 500.0, -2120.0, victim=BASTION), cast(53000, BASTION, 871)]
+        self.assertEqual(guide_line(records, "233a frenzy"),
+                         "    233a frenzy   1 of 1 Frenzies on a tank answered by a tank button  [every one]  PASS")
+
+    def test_a_frenzy_on_a_tank_with_no_button_fails(self):
+        records = guide_pull() + [unit_row(51000, SHAMBLING, 500.0, -2120.0, victim=BASTION)]
+        self.assertEqual(guide_line(records, "233a frenzy"),
+                         "    233a frenzy   0 of 1 Frenzies on a tank answered by a tank button  [every one]  FAIL")
+
+    def test_normal_has_no_frenzy_line(self):
+        self.assertEqual(guide_line(guide_pull(diff=1), "233a frenzy"),
+                         "    233a frenzy   heroic only  [every one]  -")
+
+    def test_an_ice_burst_on_its_target_passes(self):
+        records = guide_pull() + [sphere_row(69000, ARCANE), dmg(70000, ARCANE, 73773, SPHERE)]
+        self.assertEqual(guide_line(records, "233b burst"),
+                         "    233b burst    0 Ice Burst hit(s) past the target over 1 burst(s)  [0]  PASS")
+
+    def test_an_ice_burst_past_its_target_fails(self):
+        records = guide_pull() + [sphere_row(69000, ARCANE), dmg(70000, ARCANE, 73773, SPHERE),
+                                  dmg(70000, MEND, 73773, SPHERE)]
+        self.assertEqual(guide_line(records, "233b burst"),
+                         "    233b burst    1 Ice Burst hit(s) past the target over 1 burst(s)  [0]  FAIL")
+
+    def test_phase_two_shriek_hits_past_the_victim_fail(self):
+        self.assertEqual(guide_line(shriek_pull(), "233c shriek"),
+                         "    233c shriek   2 hit past the victim over 2 phase two Soul Shriek(s)  [0]  FAIL")
+
+    def test_a_harvest_with_a_third_shielded_and_a_landing_cooldown_passes(self):
+        records = guide_pull() + [cast(400000, LICH_KING, 73654, ARCANE), aura(399000, BULWARK, 48066),
+                                  aura(399000, MEND, 48066), cast(406000, MEND, 31821)]
+        self.assertEqual(guide_line(records, "233d harvest"),
+                         "    233d harvest  2 of 6 living members shielded at 1 Harvest Souls  [a third]  PASS")
+        self.assertEqual(guide_line(records, "233e fm cover"),
+                         "    233e fm cover 1 of 1 Harvest Souls landings with a raid cooldown  [every one]  PASS")
+
+    def test_a_harvest_with_no_shield_and_no_cooldown_fails(self):
+        records = guide_pull() + [cast(400000, LICH_KING, 73654, ARCANE)]
+        self.assertEqual(guide_line(records, "233d harvest"),
+                         "    233d harvest  0 of 6 living members shielded at 1 Harvest Souls  [a third]  FAIL")
+        self.assertEqual(guide_line(records, "233e fm cover"),
+                         "    233e fm cover 0 of 1 Harvest Souls landings with a raid cooldown  [every one]  FAIL")
+
+    def test_normal_has_no_harvest_lines(self):
+        records = guide_pull(diff=1) + [cast(400000, LICH_KING, 73654, ARCANE)]
+        self.assertEqual(guide_line(records, "233d harvest"), "    233d harvest  heroic only  [a third]  -")
 
 
 class EveryView(unittest.TestCase):

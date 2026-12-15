@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "LichKingTanks.h"
@@ -26,6 +27,7 @@ constexpr float PLAGUE_JUMP = 10.0f;
 constexpr float PLAGUE_SIDE = 2.0f;
 constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
+constexpr uint8 PILE_PLAGUES = 2;
 
 bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& basis, Position& spot)
 {
@@ -88,9 +90,38 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
     return pick;
 }
 
-bool IsolateMode(LkState const& st)
+bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump)
 {
-    return st.phase != IccLichKingPhaseId::One || st.adds.empty();
+    if (st.phase != IccLichKingPhaseId::One || st.adds.empty())
+        return false;
+
+    ObjectGuid const guid = carrier->GetGUID();
+    if (guid == st.freeTank || guid == st.standIn)
+        return true;
+
+    auto const cast = st.plagueCast.find(guid);
+    if (cast != st.plagueCast.end())
+        return cast->second <= PILE_PLAGUES;
+
+    return jump.found && jump.add;
+}
+
+void UpdatePlagueCasts(LkState& st, std::vector<Player*> const& members)
+{
+    std::unordered_map<ObjectGuid, uint8> casts;
+    for (Player* member : members)
+    {
+        if (!HasFreshPlague(member))
+            continue;
+
+        auto const known = st.plagueCast.find(member->GetGUID());
+        if (known != st.plagueCast.end())
+            casts[member->GetGUID()] = known->second;
+        else if (st.phase == IccLichKingPhaseId::One)
+            casts[member->GetGUID()] = st.plagueCasts = static_cast<uint8>(std::min(st.plagueCasts + 1, 255));
+    }
+
+    st.plagueCast.swap(casts);
 }
 
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members, uint32 now)
@@ -104,7 +135,8 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         return;
     }
 
-    if (!IsolateMode(st))
+    JumpPick const jump = NearestJumpUnit(st, bot, members);
+    if (PileBound(st, bot, jump))
     {
         if (bs.plague != PlagueMode::Walk && bs.plague != PlagueMode::Delivered)
         {
@@ -112,7 +144,6 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
             bs.plagueBlockedMs = 0;
         }
 
-        JumpPick const jump = NearestJumpUnit(st, bot, members);
         bs.plague = jump.found && jump.add ? PlagueMode::Delivered : PlagueMode::Walk;
         bs.plagueJump = jump.found && jump.add ? jump.guid : ObjectGuid::Empty;
 
@@ -137,6 +168,9 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     for (Player* member : members)
         if (member != bot)
             circles.emplace_back(member->GetPosition(), PLAGUE_ISOLATE + PARK);
+
+    for (AddInfo const& add : st.adds)
+        circles.emplace_back(add.pos, PLAGUE_ISOLATE + PARK);
 
     if (bs.plague != PlagueMode::Isolate)
     {

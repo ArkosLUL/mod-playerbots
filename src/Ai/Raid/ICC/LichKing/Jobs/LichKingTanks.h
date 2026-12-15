@@ -26,7 +26,6 @@ Player* LkMainTank(Player* bot, std::vector<Player*> const& members);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
-void UpdateLine(LkState& st, Creature* boss, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);
 bool KillableShambling(AddInfo const& add);

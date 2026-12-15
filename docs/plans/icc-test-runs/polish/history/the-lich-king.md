@@ -1492,3 +1492,90 @@ decision 200 asks for it, and `add tank`'s open cause is a plan change
 Shared code: none.
 
 **Next window should show:** see Watch next.
+
+## Round 19 (build `72e8bfe59`)
+
+**Read:** `w154-the-lich-king-25n-job5.md` and `w154-the-lich-king-25h-job6.md`
+(30 pulls each, all wipes; 25h ran with decision 205's buff for the first
+time, so it is not like-for-like with `eb505e4c1`), `--guide`,
+`--shockwave`, `--adds` and `--tanks` on all 60 traces; scratch reads:
+Shockwave deaths by victim duty before and after the first tank death, the
+free tank's distance at each cast, melee hits within 8 yd of a Shambling
+against `lk.boundary` and trap distances with a spot simulation, tank deaths
+by role, externals by target, Beacon of Light time by role, wards at
+Infest hits.
+
+**Deaths by mechanic:** see State. Per pull, 25n: Infest 8.4, his melee 7.6,
+Soul Shriek 6.8; 25h: Shambling melee 10.6, Shockwave 8.4, his melee 7.2.
+
+**Stop rules:** not polished (no kill). Stuck waived for `add tank` and
+`enrage` (192); r18 holds for its cause, so rounds go on. `add tank`
+picked: decision 218 asks for it and its other causes are bugs.
+
+**Verdict on r18** (decision 200; before, `eb505e4c1`): holds.
+
+- 25h open Enrages with every living hunter past 35 yd: A 1 (icch10 1:12,
+  47 and 40 yd), B 1 (icch5 2:30), C 0; 2 of 28 (13 of 29). 18 had every
+  hunter dead; 8 a living one within 35 yd (icch17, icch21 twice, icch26,
+  icch28, icch3, icch4, icch7), not root-caused.
+- `lk.stand cover`: a median about 24 yd, 91-97% of seconds within 30 yd,
+  for every hunter in every pull.
+- Second Tranquilizing Shots on one Enrage: 0 at 25n, about 1 at 25h
+  (icch19: 6 shots, 5 Enrages); 29 of 51 and 15 of 68 before.
+- 25h `enrage` 18 (16): longer pulls (median 4:18, 2:45) with more Enrages,
+  most open ones after the hunters died. 25n `enrage` 1 and `add tank` 6 no
+  worse.
+
+**Failures and causes:**
+
+- `add tank` 25h, 28 of 30. Shockwave deaths past the victim by its duty,
+  before or after the first tank death: free tank before 64 (191 casts),
+  after 16; holder after 36; non-tank before 23, after 64; other 14.
+  1. 15 free tank casts more than 8 yd off its Shambling killed 28, 22
+     before any tank died (icch21 2:24 19.5 yd, 7; icch25 2:37 29.8 yd, 7;
+     icch20 2:18 10.1 yd, 3; icch3 3:02 12.3 yd, 3); 25n 1 (iccn7, 11.2 yd,
+     no hit). The free tank stayed at AT: decision 218.
+  2. 46 of 47 melee hits within 8 yd of a Shambling came with `lk.boundary`
+     `none` and a trap within 15 yd, typically L1's about 9 yd off. icch4
+     1:03.8: Shambling at (163°, 19.7), free tank 3.3 yd off, six melee
+     between them for over 3 s; the trap at (180°, 12) lived 0:17-1:17 and
+     the pull's first boundary note came at 1:17.3. `UpdateBoundary`
+     (`Jobs/LichKingWalks.cpp`) tried only 4 yd back-half spots, all inside
+     the trap's 11 yd. Simulated: 38 of 47 solvable with 4-4.5 yd rings at
+     75°, 42 with an 8 yd ring; 13 had a 4 yd back spot yet no step,
+     unexplained.
+  3. After the first tank death Shamblings run loose on non-tanks. Tanks:
+     holder first in about 20 of 30, holder 75 deaths, free 23; externals
+     to non-tanks 106, the holder 12; buttons only under 40%; Beacon on the
+     free tank in 47 of 124 applications (icch21 347 s on it, 0 on the
+     holder): the bots don't keep it on the holder. The agreed polish.
+- Infest: 0 of 16,306 hits on a member with Anti-Magic Shell or Shadow Ward.
+- Not re-read: `ghouls`, `holder adds`, `healer split`, the Val'kyr checks,
+  `edge casters`, 25n Soul Shriek and Infest.
+
+**Fix:**
+
+- Decision 218: `FetchShambling` (`Jobs/LichKingStands.cpp`) gives the free
+  tank its own Shambling over 8 yd off (not within 2.5 yd of C); `StandFor`
+  sends it 2.5 yd past it from C, within 27 yd of the taunt's Shambling,
+  latched (`LkBotState::fetchAdd`) until within 5 yd and the Shambling not
+  stunned or rooted; `lk.stand` `addtank fetch`.
+- `UpdateBoundary`: rings in turn, the first with a spot wins: 4 yd, the
+  bot's melee reach less 0.5, at 90° off the victim bearing, both at 75°,
+  then 8 yd at 90° and 75°.
+- `Jobs/LichKingTanks.cpp`: the holder's buttons and human call under 70%;
+  `AssignReaperExternal` also takes a holder under 60% with no Soul Reaper,
+  Hand of Sacrifice only from the first winter.
+- `Jobs/LichKingHealers.cpp`: `GetLkBeaconTarget` (row `icc lich king
+  beacon`, +1.75) keeps paladin healers' Beacon on the holder, `IsLkBeaconHeld`
+  blocks the class beacon nodes; a paladin tank healer with it there heals
+  the free tank or Infested members first (`BeaconFeed`).
+- `GetLkInfestWard` (`Jobs/LichKingInfest.cpp`, row `icc lich king infest
+  ward`, +9.75): Anti-Magic Shell in the Infest cast (tank DKs phase one
+  only), Shadow Ward in phase one's window or phase two's cast.
+- Reader: `--shockwave` far free tank casts and fetch walks, `--tanks`
+  externals by target and Beacon time by role, `--infest` warded; tests.
+
+Shared code: none.
+
+**Next window should show:** see Watch next.

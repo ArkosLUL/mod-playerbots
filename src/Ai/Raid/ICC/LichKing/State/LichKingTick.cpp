@@ -174,7 +174,10 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         info.pos = sphere->GetPosition();
         info.inCombat = sphere->IsInCombat();
         if (Unit* victim = sphere->GetVictim())
+        {
+            info.victim = victim->GetGUID();
             info.toVictim = sphere->GetExactDist2d(victim);
+        }
         st.spheres.push_back(info);
     }
 
@@ -235,16 +238,16 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     AssignHealers(st, members);
-    UpdateLine(st, boss, now);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
+    UpdatePlagueCasts(st, members);
     AssignCures(st, members);
     AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
-    AssignRangedNodes(st, members);
+    AssignSquares(st, members);
     AssignWinterSlots(st, members);
     ApplyHeroicBuffs(st, bot, boss, members);
 }

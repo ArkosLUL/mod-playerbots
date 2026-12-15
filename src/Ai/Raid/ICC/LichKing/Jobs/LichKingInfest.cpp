@@ -30,7 +30,11 @@ namespace
 constexpr uint32 INFEST_SPELLS[] = {70541, 73779, 73780, 73781};
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
 constexpr uint32 FIRST_INFEST_MS = 5000;
+constexpr uint32 QUAKE_INFEST_MS = 14000;
 constexpr uint32 INFEST_EVERY_MS = 22500;
+constexpr uint32 QUAKE_HARVEST_MS = 14000;
+constexpr uint32 HARVEST_EVERY_MS = 100000;
+constexpr uint32 HARVEST_LATE_MS = 10000;
 constexpr uint32 INFEST_CAST_MS = 2000;
 constexpr uint32 SHIELD_LEAD_MS = 8000;
 constexpr uint32 INFEST_LATE_MS = 5000;
@@ -54,9 +58,18 @@ bool InCoverWindow(LkState const& st, RaidCover cover, uint32 now)
     return fromLand >= -lead && fromLand <= COVER_LATE_MS;
 }
 
-bool CoverReady(Player* member, RaidCover cover, std::vector<Player*> const& members)
+bool CoverCanAct(LkState const& st, Player* member)
 {
-    PlayerbotAI* ai = member->IsAlive() && !UnableToAct(member) ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!st.coverInFm)
+        return !UnableToAct(member);
+
+    return member->IsAlive() && !member->GetVehicle() && InFrostmourne(member) &&
+           !member->HasUnitState(UNIT_STATE_STUNNED);
+}
+
+bool CoverReady(LkState const& st, Player* member, RaidCover cover, std::vector<Player*> const& members)
+{
+    PlayerbotAI* ai = CoverCanAct(st, member) ? GET_PLAYERBOT_AI(member) : nullptr;
     uint32 const spellId = ai ? RaidCoverSpellId(ai, cover) : 0;
     if (!spellId || !KnownReady(member, spellId))
         return false;
@@ -101,7 +114,8 @@ void DealCover(LkState& st, std::vector<Player*> const& members)
         auto const rank = [channel](Player* member)
         { return std::make_pair(channel && !PlayerbotAI::IsHeal(member), member->GetGUID()); };
         for (Player* member : members)
-            if (IsLkDutyBot(member) && CoverReady(member, COVERS[i], members) && (!best || rank(member) < rank(best)))
+            if (IsLkDutyBot(member) && CoverReady(st, member, COVERS[i], members) &&
+                (!best || rank(member) < rank(best)))
                 best = member;
 
         if (best)
@@ -146,15 +160,55 @@ Spell* InfestCast(Creature* boss)
 
 bool ShieldWindow(LkState const& st, uint32 now)
 {
-    if (st.phase != IccLichKingPhaseId::One || !st.pullMs)
+    bool const two = st.phase == IccLichKingPhaseId::Two;
+    if ((st.phase != IccLichKingPhaseId::One && !two) || !st.pullMs)
         return false;
 
     if (st.infestCasting)
         return true;
 
-    uint32 const since = getMSTimeDiff(st.infestMs ? st.infestMs : st.pullMs, now);
-    uint32 const land = (st.infestMs ? INFEST_EVERY_MS : FIRST_INFEST_MS) + INFEST_CAST_MS;
+    uint32 from = st.infestMs;
+    uint32 wait = INFEST_EVERY_MS;
+    if (two && (!st.infestMs || MsFrom(st.quakeMs, st.infestMs) < 0))
+    {
+        if (!st.quakeMs || st.quakeSecond)
+            return false;
+
+        from = st.quakeMs;
+        wait = QUAKE_INFEST_MS;
+    }
+    else if (!st.infestMs)
+    {
+        from = st.pullMs;
+        wait = FIRST_INFEST_MS;
+    }
+
+    uint32 const since = getMSTimeDiff(from, now);
+    uint32 const land = wait + INFEST_CAST_MS;
     return since + SHIELD_LEAD_MS >= land && since <= land + INFEST_LATE_MS;
+}
+
+bool HarvestWindow(LkState const& st, uint32 now)
+{
+    if (!st.heroic || st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
+        return false;
+
+    uint32 due = 0;
+    if (st.harvestMs)
+        due = st.harvestMs + HARVEST_EVERY_MS;
+    else if (st.quakeMs && st.quakeSecond)
+        due = st.quakeMs + QUAKE_HARVEST_MS;
+    else
+        return false;
+
+    int32 const fromDue = MsFrom(due, now);
+    return fromDue >= -static_cast<int32>(SHIELD_LEAD_MS) && fromDue <= static_cast<int32>(HARVEST_LATE_MS);
+}
+
+bool HarvestCast(Creature* boss)
+{
+    return std::any_of(std::begin(ICC_LK_HARVEST_SOULS), std::end(ICC_LK_HARVEST_SOULS),
+                       [boss](uint32 spellId) { return boss->FindCurrentSpellBySpellId(spellId) != nullptr; });
 }
 }
 
@@ -165,13 +219,25 @@ void UpdateInfest(LkState& st, Creature* boss, uint32 now)
     if (cast)
         st.infestMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - cast->GetCastTimeRemaining()));
 
-    st.infest = static_cast<uint8>(ShieldWindow(st, now));
+    bool const harvest = HarvestCast(boss);
+    if (harvest && !st.harvestCasting)
+        st.harvestMs = now;
+    st.harvestCasting = harvest;
+
+    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : HarvestWindow(st, now) ? 2 : 0);
 }
 
 void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now)
 {
+    bool const inside = st.heroic && std::any_of(members.begin(), members.end(), [](Player* member)
+                                                 { return member->IsAlive() && InFrostmourne(member); });
+    if (inside && !st.fmInside)
+        st.fmLandMs = now;
+    st.fmInside = inside;
+
     uint32 hitFor = 0;
     uint32 landMs = 0;
+    bool inFm = false;
     bool const infestPhase = st.phase == IccLichKingPhaseId::One || st.phase == IccLichKingPhaseId::Two;
     if (infestPhase && st.infestMs && MsFrom(st.infestMs, now) <= static_cast<int32>(INFEST_CAST_MS) + COVER_LATE_MS)
     {
@@ -183,7 +249,14 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
         hitFor = st.returnMs;
         landMs = st.returnMs;
     }
+    else if (inside && MsFrom(st.fmLandMs, now) <= COVER_LATE_MS)
+    {
+        hitFor = st.fmLandMs;
+        landMs = st.fmLandMs;
+        inFm = true;
+    }
 
+    st.coverInFm = inFm;
     if (!hitFor)
     {
         st.coverFor = 0;
@@ -206,7 +279,7 @@ RaidCover GetLkInfestCover(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || !IsLkDutyBot(bot) || UnableToAct(bot))
+    if (!st || !IsLkDutyBot(bot) || !CoverCanAct(*st, bot))
         return RaidCover::None;
 
     auto const itr = st->cover.find(bot->GetGUID());

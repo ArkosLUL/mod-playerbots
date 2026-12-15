@@ -22,7 +22,8 @@ struct JumpPick
 };
 
 JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members);
-bool IsolateMode(LkState const& st);
+bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump);
+void UpdatePlagueCasts(LkState& st, std::vector<Player*> const& members);
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members,
                   uint32 now);
 std::string PlagueNote(LkBotState const& bs);

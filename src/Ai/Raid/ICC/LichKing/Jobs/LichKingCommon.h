@@ -47,8 +47,8 @@ constexpr uint32 SPELL_LK_SOUL_SHRIEK = 69242;
 constexpr uint32 SPELL_LK_SHAMBLING_ENRAGE = 72143;
 constexpr uint32 SPELL_LK_PLAGUE_SIPHON = 74074;
 constexpr uint32 SPELL_LK_SHAMBLING_FRENZY = 28747;
-constexpr uint32 SPELL_LK_TRANQUILIZING_SHOT = 19801;
 constexpr uint32 SPELL_LK_SIT = 73220;
+constexpr uint32 SPELL_LK_INFERNO = 1122;
 
 inline Position const LK_CENTER(503.63f, -2124.66f, 840.857f);
 inline Position const LK_FROSTMOURNE(495.71f, -2523.76f, 1049.95f);
@@ -91,7 +91,7 @@ constexpr float UNPARK = 2.5f;
 static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
 constexpr float RELATCH = 2.0f;
 
-constexpr float DAMAGED_HOLD = 42.0f;
+constexpr float SPUR_HOLD = 46.0f;
 constexpr float RANGED_REACH = 30.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 
@@ -113,7 +113,8 @@ struct Polar
     float r;
 };
 
-constexpr Polar ADD_TANK_SPOT{160.0f, 24.0f};
+constexpr Polar ADD_TANK_SPOT{140.0f, 30.0f};
+constexpr uint8 SQUARE_GROUPS = 3;
 constexpr float OUTWARD_PICK_DEG = 45.0f;
 constexpr float OUTWARD_KEEP_DEG = 70.0f;
 
@@ -169,6 +170,7 @@ uint32 SpellIdOf(PlayerbotAI* ai, char const* name);
 SpellInfo const* KnownReady(Player* member, uint32 spellId);
 Aura* PlagueAura(Unit* unit);
 bool HasPlague(Unit* unit);
+bool HasFreshPlague(Unit* unit);
 bool UnableToAct(Player* member);
 bool RingStandable(Player* bot);
 FloorContext FloorContextOf(Player* bot);

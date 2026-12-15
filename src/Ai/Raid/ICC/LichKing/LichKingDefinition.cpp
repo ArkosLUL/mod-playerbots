@@ -77,6 +77,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);
     e.Node<IccLichKingSilenceDispelTrigger, IccLichKingSilenceDispelAction>(ACTION_RAID + 6);
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);
+    e.Node<IccLichKingSpiritRedirectTrigger, IccLichKingSpiritRedirectAction>(ACTION_RAID + 4.25f);
     e.Node<IccLichKingTargetTrigger, IccLichKingTargetAction>(ACTION_RAID + 4);
     e.Node<IccLichKingEdgeCastTrigger, IccLichKingEdgeCastAction>(ACTION_RAID + 3.5f);
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);

@@ -262,45 +262,17 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
                 return unit;
             }
     }
-    else if (bot->GetGUID() != st.holder && IsRaidDpsBot(bot))
+    else if (bot->GetGUID() != st.holder && IsRaidDpsBot(bot) && st.heroic && PlayerbotAI::IsMelee(bot))
     {
-        bool const melee = PlayerbotAI::IsMelee(bot);
         LkBotState const* bs = BotOf(st, bot);
         auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
-        if (st.heroic && melee)
-            if (AddInfo const* add = Lowest<AddInfo>(
-                    st.adds, [&](AddInfo const& a) { return a.frenzied && a.inCombat && !braked(a); }))
-                if (Unit* unit = FoeOf(bot, add->guid))
-                {
-                    rule = "frenzy";
-                    return unit;
-                }
-
-        AddInfo const* held = nullptr;
-        bool waiting = false;
-        for (AddInfo const& add : st.adds)
-        {
-            if (!KillableShambling(add) || (!melee && bot->GetExactDist2d(add.pos) > RANGED_REACH))
-                continue;
-
-            if (braked(add))
-                waiting = true;
-            else if (!held || add.healthPct < held->healthPct)
-                held = &add;
-        }
-
-        if (held)
-            if (Unit* unit = FoeOf(bot, held->guid))
+        if (AddInfo const* add = Lowest<AddInfo>(
+                st.adds, [&](AddInfo const& a) { return a.frenzied && a.inCombat && !braked(a); }))
+            if (Unit* unit = FoeOf(bot, add->guid))
             {
-                rule = "shambling";
+                rule = "frenzy";
                 return unit;
             }
-
-        if (waiting && melee)
-        {
-            rule = "addbrake";
-            return nullptr;
-        }
     }
 
     return boss;

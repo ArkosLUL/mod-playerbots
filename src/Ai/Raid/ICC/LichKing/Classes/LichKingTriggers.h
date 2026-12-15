@@ -92,6 +92,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingSpiritRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king spirit redirect";
+
+    IccLichKingSpiritRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingInfestShieldTrigger : public Trigger
 {
 public:

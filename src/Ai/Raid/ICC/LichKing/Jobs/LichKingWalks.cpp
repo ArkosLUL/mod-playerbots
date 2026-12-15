@@ -61,6 +61,113 @@ constexpr float WINTER_TICK[] = {7900.0f, 10600.0f, 10600.0f, 15900.0f};
 constexpr float WINTER_NITRO_SHARE = 0.75f;
 constexpr uint32 PLAGUE_NITRO_SLACK_MS = 500;
 constexpr uint32 DEFILE_CAST_MS = 2000;
+constexpr float SHRIEK_REACH = 17.0f;
+constexpr float SHRIEK_HALF_DEG = 52.0f;
+constexpr float SHRIEK_HALF_DEG_10N = 30.0f;
+constexpr float SHRIEK_FLANK_DEG = 20.0f;
+constexpr float SHRIEK_BEHIND = 3.0f;
+constexpr float SHRIEK_SAMPLE = 1.0f;
+
+struct ShriekCone
+{
+    Position at;
+    float facing = 0.0f;
+};
+
+enum class ShriekPath : uint8
+{
+    Clear,
+    Detour,
+    Blocked
+};
+
+bool InShriek(std::vector<ShriekCone> const& cones, Position const& spot, float half)
+{
+    float const pi = static_cast<float>(M_PI);
+    for (ShriekCone const& cone : cones)
+    {
+        float const distance = cone.at.GetExactDist2d(spot);
+        if (distance > SHRIEK_REACH)
+            continue;
+
+        float const off = Position::NormalizeOrientation(cone.at.GetAbsoluteAngle(spot) - cone.facing);
+        if (std::min(off, 2.0f * pi - off) <= half)
+            return true;
+    }
+
+    return false;
+}
+
+bool SegmentOutOfShriek(std::vector<ShriekCone> const& cones, Position const& from, Position const& to, float half)
+{
+    float const length = from.GetExactDist2d(to);
+    int const steps = std::max(1, static_cast<int>(std::ceil(length / SHRIEK_SAMPLE)));
+    for (int i = 1; i <= steps; ++i)
+    {
+        float const t = static_cast<float>(i) / static_cast<float>(steps);
+        Position const at(from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * t,
+                          from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * t, FLOOR_Z);
+        if (InShriek(cones, at, half))
+            return false;
+    }
+
+    return true;
+}
+
+ShriekPath ShriekDetour(LateState const& st, Player* bot, Position const& want, Position& out)
+{
+    out = want;
+    LkState const* lk = LkStateOf(bot);
+    if (!lk)
+        return ShriekPath::Clear;
+
+    float const pi = static_cast<float>(M_PI);
+    bool const tenNormal = GetRaidMapDifficulty(bot) == RAID_DIFFICULTY_10MAN_NORMAL;
+    float const half = (tenNormal ? SHRIEK_HALF_DEG_10N : SHRIEK_HALF_DEG) * pi / 180.0f;
+    Position const from = bot->GetPosition();
+    std::vector<ShriekCone> cones;
+    for (SpiritInfo const& spirit : lk->spirits)
+    {
+        Creature* unit = spirit.inCombat && spirit.victim != bot->GetGUID() ? CreatureOf(bot, spirit.guid) : nullptr;
+        Unit* victim = unit ? unit->GetVictim() : nullptr;
+        if (!victim)
+            continue;
+
+        ShriekCone const cone{unit->GetPosition(), unit->GetAbsoluteAngle(victim)};
+        if (!InShriek({cone}, from, half))
+            cones.push_back(cone);
+    }
+
+    if (cones.empty() || SegmentOutOfShriek(cones, from, want, half))
+        return ShriekPath::Clear;
+
+    float const flank = half + SHRIEK_FLANK_DEG * pi / 180.0f;
+    bool found = false;
+    float best = 0.0f;
+    for (ShriekCone const& cone : cones)
+    {
+        std::pair<float, float> const offsets[] = {
+            {cone.facing + flank, SHRIEK_REACH + 2.0f}, {cone.facing - flank, SHRIEK_REACH + 2.0f}, {cone.facing + pi, SHRIEK_BEHIND}};
+        for (auto const& [angle, reach] : offsets)
+        {
+            Position const spot(cone.at.GetPositionX() + reach * std::cos(angle),
+                                cone.at.GetPositionY() + reach * std::sin(angle), FLOOR_Z);
+            if (!PlatformAccepts(bot, spot) || PuddleFouls(st, spot) || InShriek(cones, spot, half) ||
+                !SegmentOutOfShriek(cones, from, spot, half))
+                continue;
+
+            float const cost = from.GetExactDist2d(spot) + spot.GetExactDist2d(want);
+            if (!found || cost < best)
+            {
+                found = true;
+                best = cost;
+                out = spot;
+            }
+        }
+    }
+
+    return found ? ShriekPath::Detour : ShriekPath::Blocked;
+}
 
 uint32 RunMs(Player* bot, float distance)
 {
@@ -512,8 +619,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             }
             else if (!bs.chase && assigned && !IsLkMovementOwned(botAI))
             {
+                Position target;
+                ShriekPath const path = ShriekDetour(st, bot, want, target);
+                if (path != ShriekPath::Clear)
+                    stackNote += " cone";
+
                 Position step;
-                if (PlanStep(st, bot, want, step))
+                if (path != ShriekPath::Blocked && PlanStep(st, bot, target, step))
                 {
                     kind = LateWalkKind::Stack;
                     spot = step;

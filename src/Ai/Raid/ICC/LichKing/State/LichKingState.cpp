@@ -152,7 +152,7 @@ void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr)
     NoteDerived(botAI->GetBot(), "lk.siphon", Counter(valkyr->GetGUID()));
 }
 
-void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun)
+void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun, uint32 spellId)
 {
     LateState* st = LiveLateFind(botAI);
     if (!st || !valkyr)
@@ -163,6 +163,12 @@ void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun)
     cast.by = bot->GetGUID();
     cast.castMs = getMSTime();
     (stun ? st->stunner : st->slower).erase(bot->GetGUID());
+    if (spellId == SPELL_LK_INFERNO)
+    {
+        st->infernoWave = st->valkyrWave;
+        st->inferno.erase(bot->GetGUID());
+    }
+
     if (LateBot* bs = BotOf(*st, bot))
         bs->controlSpell = 0;
 }
