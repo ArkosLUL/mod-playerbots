@@ -70,10 +70,7 @@ constexpr float SPHERE_RING_MAX = 61.0f;
 constexpr float SPHERE_STEP_DEG = 3.0f;
 constexpr float SPHERE_SWEEP_DEG = 40.0f;
 
-bool SquareFouled(LkState const& st, uint8 square)
-{
-    return NearestTrap(st, PolarSpot(SQUARES[square])) < SQUARE_FOUL;
-}
+float SquareClearance(LkState const& st, uint8 square) { return NearestTrap(st, PolarSpot(SQUARES[square])); }
 
 Position SquareSpot(LkState const& st, SquareSeat const& seat)
 {
@@ -88,28 +85,30 @@ Position SquareSpot(LkState const& st, SquareSeat const& seat)
 
 void MoveFouledSquares(LkState& st)
 {
+    uint8 order[SQUARE_GROUPS];
     for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
+        order[group] = group;
+
+    std::stable_sort(std::begin(order), std::end(order), [&](uint8 a, uint8 b)
+                     { return SquareClearance(st, st.squareOf[a]) < SquareClearance(st, st.squareOf[b]); });
+
+    for (uint8 const group : order)
     {
-        uint8 const from = st.squareOf[group];
-        if (!SquareFouled(st, from))
+        float best = SquareClearance(st, st.squareOf[group]);
+        if (best >= SQUARE_FOUL)
             continue;
 
-        Position const at = PolarSpot(SQUARES[from]);
-        int best = -1;
         for (uint8 square = 0; square < SQUARE_COUNT; ++square)
         {
             bool const taken =
                 std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
-            if (taken || SquareFouled(st, square))
-                continue;
-
-            if (best < 0 || at.GetExactDist2d(PolarSpot(SQUARES[square])) <
-                                at.GetExactDist2d(PolarSpot(SQUARES[static_cast<uint8>(best)])))
-                best = square;
+            float const clear = SquareClearance(st, square);
+            if (!taken && clear > best)
+            {
+                best = clear;
+                st.squareOf[group] = square;
+            }
         }
-
-        if (best >= 0)
-            st.squareOf[group] = static_cast<uint8>(best);
     }
 }
 
@@ -483,21 +482,40 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
 void AssignSquares(LkState& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> groups[SQUARE_GROUPS];
-    std::vector<Player*> ranged;
+    std::vector<Player*> unplaced;
     for (Player* member : members)
-        if (StandsInSquare(member))
-            (IsLkHealer(member) ? groups[0] : ranged).push_back(member);
+    {
+        if (!StandsInSquare(member))
+            continue;
 
-    std::sort(groups[0].begin(), groups[0].end(), IccGuidLess());
-    std::sort(ranged.begin(), ranged.end(), IccGuidLess());
-    for (size_t i = 0; i < ranged.size(); ++i)
-        groups[1 + i % (SQUARE_GROUPS - 1)].push_back(ranged[i]);
+        auto const kept = st.squareSeat.find(member->GetGUID());
+        if (IsLkHealer(member))
+            groups[0].push_back(member);
+        else if (kept != st.squareSeat.end() && kept->second.group > 0 && kept->second.group < SQUARE_GROUPS)
+            groups[kept->second.group].push_back(member);
+        else
+            unplaced.push_back(member);
+    }
+
+    std::sort(unplaced.begin(), unplaced.end(), IccGuidLess());
+    for (Player* member : unplaced)
+    {
+        uint8 pick = 1;
+        for (uint8 group = 2; group < SQUARE_GROUPS; ++group)
+            if (groups[group].size() < groups[pick].size())
+                pick = group;
+
+        groups[pick].push_back(member);
+    }
 
     st.squareSeat.clear();
     for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
+    {
+        std::sort(groups[group].begin(), groups[group].end(), IccGuidLess());
         for (size_t i = 0; i < groups[group].size(); ++i)
             st.squareSeat[groups[group][i]->GetGUID()] = {group, static_cast<uint8>(i),
                                                           static_cast<uint8>(groups[group].size())};
+    }
 
     if (st.phase == IccLichKingPhaseId::One)
         MoveFouledSquares(st);

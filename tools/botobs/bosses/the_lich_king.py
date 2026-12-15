@@ -130,10 +130,12 @@ What the generic views miss here:
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
   Plague and a Defile on the user. The lines named by a decision number follow: phase one's first two
-  fresh plagues with a jump cast off a Shambling or ghoul before the next, the later ones whose removal
-  from the carrier has no jump cast off it within 1 s; the share of phase one DPS casts on him or an
-  add that went to him; phase two Infest hits shielded; per winter with a hunter or rogue alive, a
-  Misdirection or Tricks window opening on a tank; living ranged and healer phase one samples within
+  fresh plagues whose carrier, at the samples closest to the plague's removal, had an add as its
+  nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
+  on every removal, reach or not, so its cast row can't tell them apart); the share of phase one DPS
+  casts on him or an add that went to him; phase two Infest hits shielded; per winter with a hunter or
+  rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
+  victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
   6 yd of a square centre; Inferno casts by Val'kyr wave and warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
@@ -154,7 +156,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import anchor, at, dist2, track  # noqa: E402
+from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -320,9 +322,9 @@ EDGE_WALK_YD = 25.0
 NITRO_BOOSTS = (55004,)
 AREA_TAUNTS = (1161, 5209)
 AREA_TAUNT_YD = 15.5
-PLAGUE_JUMP = (70338, 73785, 73786, 73787)
 PILE_PLAGUES = 2
-PLAGUE_JUMP_MS = 1000
+PLAGUE_JUMP_YD = 10.0
+PLAGUE_SAMPLE_MS = 1000
 DPS_ON_HIM = 0.9
 SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
 SQUARE_NEAR_YD = 6.0
@@ -2369,33 +2371,47 @@ def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
             f"Defile {why['Defile']}, other {why['other']}"), why["other"] == 0
 
 
+def plague_landing(trace: Trace, carrier: int, when: int, units: set[int], alive) -> tuple[bool, int | None]:
+    origin = at(trace, carrier, when, NEAREST, PLAGUE_SAMPLE_MS)
+    if origin is None:
+        return False, None
+    best = None
+    for guid in units:
+        if guid == carrier or not alive(guid, when):
+            continue
+        spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS)
+        gap = dist2(origin, spot) if spot else None
+        if gap is not None and gap <= PLAGUE_JUMP_YD and (best is None or gap < best[0]):
+            best = (gap, guid)
+    return True, best[1] if best else None
+
+
 def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
-    casts = trace.of("cast")
-    fresh = sorted((rec["t"], rec.get("tgt")) for rec in casts
+    fresh = sorted((rec["t"], rec.get("tgt")) for rec in trace.of("cast")
                    if rec.get("sp") in NECROTIC_PLAGUE and rec.get("tgt") in roster and phase_at(steps, rec["t"]) == "one")
     if not fresh:
         return "no phase one Necrotic Plague", None
-    jumps = [(rec["t"], rec.get("s")) for rec in casts if rec.get("sp") in PLAGUE_JUMP]
     removed: dict[int, list[int]] = {}
     for rec in trace.of("aura"):
         if rec.get("sp") in NECROTIC_PLAGUE and rec.get("r") and rec.get("d") in roster:
             removed.setdefault(rec["d"], []).append(rec["t"])
+    adds = {guid for guid, entry in trace.entries.items() if entry in (SHAMBLING_HORROR, DRUDGE_GHOUL)}
+    units = roster | adds
+    alive = alive_check(trace, units)
     piled = clear = 0
-    bounds = [when for when, _ in fresh[1:]] + [icc.pull_end(trace)]
-    for index, ((when, carrier), until) in enumerate(zip(fresh, bounds)):
-        if index < PILE_PLAGUES:
-            piled += any(when <= stamp < until and trace.entries.get(source) in (SHAMBLING_HORROR, DRUDGE_GHOUL)
-                         for stamp, source in jumps)
-            continue
+    for index, (when, carrier) in enumerate(fresh):
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
-        clear += end is not None and not any(source == carrier and end <= stamp <= end + PLAGUE_JUMP_MS
-                                             for stamp, source in jumps)
+        sampled, landing = plague_landing(trace, carrier, end, units, alive) if end is not None else (False, None)
+        if index < PILE_PLAGUES:
+            piled += landing in adds
+        else:
+            clear += sampled and landing is None
     first = min(len(fresh), PILE_PLAGUES)
     later = len(fresh) - first
-    return (f"first {first}: {piled} reached the adds; later {later}: {clear} ended with no jump",
-            piled == first and clear == later)
+    return (f"first {first}: {piled} jumped onto an add; later {later}: {clear} ended with nobody within"
+            f" {PLAGUE_JUMP_YD:.0f} yd", piled == first and clear == later)
 
 
 def guide_dps(trace: Trace) -> tuple[str, bool | None]:
@@ -2432,10 +2448,13 @@ def guide_spirit_redirects(trace: Trace) -> tuple[str, bool | None]:
     judged = [(start, stop) for start, stop in winters if any(alive(guid, start) for guid in casters)]
     if not judged:
         return "no hunter or rogue alive at a winter", None
-    windows = [window for window in redirect_rows(trace) if trace.role(window["recipient"]) == "tank"]
+    victims = [(when, victim) for samples in spirit_samples(trace).values() for when, victim, _ in samples if victim]
+    windows = [window for window in redirect_rows(trace) if trace.role(window["recipient"]) == "tank"
+               and any(victim == window["recipient"] and window["start"] - REDIRECT_LEAD_MS <= when <= window["stop"]
+                       for when, victim in victims)]
     covered = sum(any(start <= window["start"] < stop for window in windows) for start, stop in judged)
     onto = sum(any(start <= window["start"] < stop for start, stop in judged) for window in windows)
-    return f"{onto} onto a tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
+    return f"{onto} onto a spirit's tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
 
 
 def guide_squares(trace: Trace) -> tuple[str, bool | None]:
@@ -2595,7 +2614,7 @@ GUIDE = (
     ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
-    ("226 plague", "first two on the adds, later ones no jump", guide_plague),
+    ("226 plague", "first two onto an add, later ones onto nobody", guide_plague),
     ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),

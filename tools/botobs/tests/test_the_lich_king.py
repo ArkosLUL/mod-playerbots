@@ -1279,7 +1279,7 @@ class Guide(unittest.TestCase):
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
-            "    226 plague    no phase one Necrotic Plague  [first two on the adds, later ones no jump]  -\n"
+            "    226 plague    no phase one Necrotic Plague  [first two onto an add, later ones onto nobody]  -\n"
             "    226 dps       0% of 2 phase one DPS casts on him  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
@@ -1472,16 +1472,30 @@ def with_class(records: list[dict], guid: int, klass: int) -> list[dict]:
 def plague_pull() -> list[dict]:
     return guide_pull() + [
         cast(10000, LICH_KING, 73912, MEND),
-        cast(13000, SHAMBLING, 73785, MEND),
+        aura(13000, MEND, 73912, removed=1),
+        cast(13000, MEND, 73785),
+        frame(13000, ((MEND, (495.0, -2125.0), 0, 100.0), (SHAMBLING, (497.0, -2125.0), BASTION, 100.0))),
         cast(20000, LICH_KING, 73912, SHIV),
-        cast(24000, GHOUL, 73785, SHIV),
+        aura(24000, SHIV, 73912, removed=1),
+        cast(24000, SHIV, 73785),
+        frame(24000, ((SHIV, (480.0, -2110.0), 0, 100.0), (GHOUL, (483.0, -2110.0), BASTION, 100.0))),
         cast(30000, LICH_KING, 73912, ARCANE),
         aura(36000, ARCANE, 73912, removed=1),
+        cast(36000, ARCANE, 73785),
+        frame(36000, ((ARCANE, (520.0, -2100.0), 0, 100.0), (MEND, (505.0, -2125.0), 0, 100.0))),
     ]
+
+
+def moved(records: list[dict], when: int, rows: tuple) -> list[dict]:
+    return [rec for rec in records if not (rec.get("e") == "snap" and rec["t"] == when)] + [frame(when, rows)]
 
 
 def tricks(when: int, rogue: int, recipient: int) -> dict:
     return {"t": when, "e": "aura", "d": recipient, "s": rogue, "sp": 57933, "r": 0}
+
+
+def spirits_on(first: int, second: int) -> list[dict]:
+    return [unit_row(65000, RAGING, *spot(0, 55), victim=first), unit_row(305000, RAGING, *spot(0, 55), victim=second)]
 
 
 def sphere_row(when: int, victim: int) -> dict:
@@ -1491,18 +1505,33 @@ def sphere_row(when: int, victim: int) -> dict:
 class GuideDecisions(unittest.TestCase):
     def test_the_first_two_plagues_on_the_adds_and_a_clean_later_one_pass(self):
         self.assertEqual(guide_line(plague_pull(), "226 plague"),
-                         "    226 plague    first 2: 2 reached the adds; later 1: 1 ended with no jump"
-                         "  [first two on the adds, later ones no jump]  PASS")
+                         "    226 plague    first 2: 2 jumped onto an add; later 1: 1 ended with nobody within 10 yd"
+                         "  [first two onto an add, later ones onto nobody]  PASS")
 
-    def test_a_later_plague_jumping_fails(self):
-        records = plague_pull() + [cast(36200, ARCANE, 73785, BULWARK)]
-        self.assertIn("later 1: 0 ended with no jump", guide_line(records, "226 plague"))
+    def test_a_later_plague_with_a_member_in_reach_fails(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
         self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_a_dead_member_in_reach_does_not_catch_it(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 0.0),))]
+        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+
+    def test_a_later_carrier_never_sampled_is_not_clean(self):
+        records = moved(plague_pull(), 36000, ((MEND, (505.0, -2125.0), 0, 100.0),))
+        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
 
     def test_an_early_plague_kept_off_the_adds_fails(self):
-        records = [rec for rec in plague_pull() if not (rec.get("e") == "cast" and rec["t"] == 24000)]
-        self.assertIn("first 2: 1 reached the adds", guide_line(records, "226 plague"))
+        records = moved(plague_pull(), 24000, ((SHIV, (480.0, -2110.0), 0, 100.0),
+                                               (GHOUL, (465.0, -2110.0), BASTION, 100.0)))
+        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
         self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
+        records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (499.0, -2125.0), BASTION, 100.0),
+                                               (ARCANE, (496.0, -2125.0), 0, 100.0)))
+        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
 
     def test_dps_on_him_passes(self):
         records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
@@ -1530,14 +1559,22 @@ class GuideDecisions(unittest.TestCase):
                          "    227 p2 shield 0 of 2 phase two Infest hits shielded  [a third]  FAIL")
 
     def test_tricks_onto_a_tank_in_every_winter_passes(self):
-        records = with_class(guide_pull(), SHIV, 4) + [tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, BASTION) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
         self.assertEqual(guide_line(records, "228 redirects"),
-                         "    228 redirects 2 onto a tank, in 2 of 2 winter(s)  [every winter]  PASS")
+                         "    228 redirects 2 onto a spirit's tank, in 2 of 2 winter(s)  [every winter]  PASS")
 
     def test_a_winter_without_a_redirect_fails(self):
-        records = with_class(guide_pull(), SHIV, 4) + [tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, ARCANE)]
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, ARCANE) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, ARCANE)]
         self.assertEqual(guide_line(records, "228 redirects"),
-                         "    228 redirects 1 onto a tank, in 1 of 2 winter(s)  [every winter]  FAIL")
+                         "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
+
+    def test_a_redirect_onto_a_tank_no_spirit_attacks_fails(self):
+        records = with_class(guide_pull(), SHIV, 4) + spirits_on(BULWARK, BULWARK) + [
+            tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
+        self.assertEqual(guide_line(records, "228 redirects"),
+                         "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
 
     def test_ranged_in_the_squares_pass(self):
         records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(230.4, 28.3)),

@@ -82,7 +82,7 @@ next. Frostmourne is judged in 2D: its creatures hang up to 20 yd above the floo
 |---|---|---|
 | L1 | 180, 12 | the holder, he faces it; (180, 14) during the intro, in taunt range of his stop |
 | AT | 140, 30 | the free tank, beside him, further along the ring's edge than the squares; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`); else, with its own Shambling over 8 yd off and not within 2.5 yd of C, 2.5 yd past that one from C while that spot stays within 27 yd of the taunt's Shambling, latched until within 5 yd of it and it isn't stunned or rooted, then back with it (`addtank fetch`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 45° of the line out from C through that Shambling, and a re-latch spot past 70° off that line is retried each second |
-| squares | 213, 18.5; 230.4, 28.3; 213, 35.5; 195.6, 28.3 | ranged and healers in three groups: healers, then the ranged by guid in turn over the other two, each group spread 2.5 yd round its square's centre, starting in the first three; in phase one a group whose square has a trap within 13.5 yd moves to the nearest free clean one |
+| squares | 213, 18.5; 230.4, 28.3; 213, 35.5; 195.6, 28.3 | ranged and healers in three groups: healers, then each ranged in the group it already holds, a new one in the smaller of the other two, each group spread 2.5 yd round its square's centre, starting in the first three; in phase one, nearest trap first, a group whose square has a trap within 13.5 yd moves to the free square farthest from any trap, when that is farther than its own |
 | cover | 24 yd from a Shambling toward C, else 27 or 20, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live (`cover`); re-picked once past 30 yd, under 12, 75° off C, within 12 yd of a trap, or inside any Shambling's 3.5 yd or, within 22 yd, 70° of its victim; then back to its square |
 | winter tank cluster | from 0 east, r 51 and 57 | 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
 | winter ranged cluster | from 20.5 (10N) or 60 west | the rest |
@@ -770,10 +770,12 @@ yd or more from the median living member to its nearest on the platform, the med
 landings), `sacrifice` (a Divine Sacrifice in a phase three Vile Spirits wave), `side` (him a median
 28 yd or more off C in phase three) and `nitro` (no Nitro Boosts outside a winter, a Necrotic Plague
 or a Defile on the user). Then a line per plan decision, named by its number: `226 plague` (phase
-one's first two fresh plagues with a jump cast off a Shambling or ghoul before the next, the later
-ones with none off the carrier within 1 s of its removal), `226 dps` (of phase one DPS casts at him
+one's first two fresh plagues with a Shambling or ghoul the nearest living unit within 10 yd of the
+carrier at its first removal, the later ones with nobody there; the core casts the jump on every
+removal, reach or not, so positions judge it), `226 dps` (of phase one DPS casts at him
 or an add, 90% at him), `227 p2 shield` (a third of phase two Infest hits shielded), `228 redirects`
-(a Misdirection or Tricks window opening on a tank in every winter with a hunter or rogue alive),
+(a Misdirection or Tricks window opening, in every winter with a hunter or rogue alive, on a tank a
+Raging Spirit snapshot names as its victim between 0.5 s before the window and its close),
 `229 squares` (75% of living ranged and healer phase one samples within 6 yd of a square's centre),
 `231 inferno` (one or more Infernos, each warlock once, in waves 1-3), `232 spurs` (no second winter
 death whose rewind ends in Remorseless Winter), `233a frenzy` (a tank button from 1 s before to 5 s

@@ -143,7 +143,7 @@ void CountWaves(LateState& st, uint32 now)
 void ElectInferno(LateState& st, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
                   std::unordered_set<ObjectGuid>& busy, uint32 now)
 {
-    if (!st.valkyrWave || st.valkyrWave > INFERNO_WAVES || st.infernoWave == st.valkyrWave)
+    if (!st.valkyrWave || st.valkyrWave > INFERNO_WAVES || st.infernoWave == st.valkyrWave || !st.inferno.empty())
         return;
 
     bool const held = std::any_of(st.stunner.begin(), st.stunner.end(),

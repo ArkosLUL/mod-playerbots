@@ -263,10 +263,10 @@ never-fired node handles a phase or mode these pulls never reached.
 
 | Line | Threshold | Baseline |
 |---|---|---|
-| 226 plague | first two on the adds, later ones no jump | first two 2, 2, 1, 2 on the adds; later 0 of 4, 5, 9, 10 clean; FAIL |
+| 226 plague | first two with an add nearest in 10 yd, later ones nobody in 10 yd | first two 2, 2, 1, 1 onto an add; later 0 of 4, 0 of 5, 0 of 9, 1 of 10 clean; FAIL |
 | 226 dps | 90% on him | 42%, 41%, 42%, 38% FAIL |
 | 227 p2 shield | a third | 3 of 24, 1 of 68 FAIL; 25h - |
-| 228 redirects | every winter | 0 of 1, 0 of 1 FAIL; 25h - |
+| 228 redirects | every winter, onto a tank a spirit attacks | 0 of 1, 0 of 1 FAIL; 25h - |
 | 229 squares | 75% within 6 yd | 0%, 0%, 1%, 5% FAIL |
 | 231 inferno | one or more, each warlock once, waves 1-3 | 0 in 1 and 2 waves FAIL; 25h - |
 | 232 spurs | 0 | - (second winter not reached) |
