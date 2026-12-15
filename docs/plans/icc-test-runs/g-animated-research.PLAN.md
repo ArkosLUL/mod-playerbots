@@ -1,0 +1,25 @@
+# Lane R: draft the animated-guide tactic table for one ICC boss
+
+The workflow prompt handing you this brief names your boss, its slug, its strategy folder under `src/Ai/Raid/ICC/`, and your mod-playerbots worktree and branch (under `G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-toc-wt/`, branched from Custom). Work only in that worktree. This is research: you change no code, and your only output is `docs/plans/icc-test-runs/tactics/<slug>.md`, committed on your branch.
+
+The user supplied a new source of tactics: an animated 25-man heroic video guide, the section "From the animated guide" of `G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-icc-wt/_guides/text/<slug>.video.md`. Its on-screen frames are the JPGs it links in `../img/video/<slug>/`: read the ones a tactic rests on. The same file's other sections (the kill video, the assignment sheet) were folded into the strategy earlier. Its "On our server" section and the "Our server" notes inside the animated part say where the core differs. The strategy is to be reworked toward the animated guide, the server's mechanics winning over any guide claim they contradict.
+
+Read:
+
+- `docs/plans/icc-test-runs/facts/<slug>.md`: the server's fight model and its gaps. Settle any contradiction from the core source it cites (`G:/DevStuff/GitHub/azerothcore-wotlk-pb/src/server/scripts/Northrend/IcecrownCitadel/`).
+- The boss doc `docs/raids/icecrown-citadel/<slug>.md` and the strategy code in your folder, plus what it calls in `src/Ai/Raid/ICC/Shared` and `RaidWide`.
+- The `## State` section of `docs/plans/icc-test-runs/polish/<slug>.md`, and the decisions in `docs/plans/icc-test-runs/icc-test-runs.PLAN.md` § Decisions that it lists as in force.
+- The window 156 reports `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/window156/w156/w156-<slug>-25n-job*.md` and `-25h-job*.md`: the newest pulls (build `50b75b0cb`), none of them a kill. To check a claim in pulls, use the trace tools step 1 of `docs/plans/icc-test-runs/g-polish.PLAN.md` names.
+- The items naming your boss in `docs/plans/icc-test-runs/restart-interview.md`: questions already queued for the user.
+
+Write `tactics/<slug>.md` with three sections:
+
+1. **Tactic table**, one row per tactic the animated guide gives (a position or spread, a tank assignment or swap, a kill or target order, an interrupt, dispel, soak, raid or tank cooldown, Heroism timing, a class job). Columns: the guide's tactic, with the frame it rests on; what the strategy does now (boss doc section or file:line, and any decision number); the server fact that constrains it (facts sheet or core file:line); the outcome (same, different, missing, or not applicable with the reason: the server works differently, the rosters lack the class, only a real player can do it); the window 156 evidence: the deaths or failures in those reports it would address, in numbers, or "none seen".
+2. **Questions** for the user, one per real choice: where the guide's tactic differs from the strategy or a decision, or adopting it costs something. Each must stand on its own for a reader who has seen none of these files: what the choice is and why it matters, with the pull numbers behind it; 2-4 options, the recommended one first with its reason; the decision numbers it would replace. A question that sets a number also asks whether lanes may tune it. Fold related choices into one question. Where the animated guide changes a restart-interview item for your boss (its options or its recommendation), rewrite the item here and name the item it replaces. Word the questions with the `explain-in-simple-language` skill (invoke it).
+3. **Assumptions**: missing tactics to adopt where there is no real choice (the server supports them, no decision conflicts, they cost the strategy nothing), one line each; the user may veto any.
+
+Every recommendation must hold at 10 and 25 man, normal and heroic, with the 10-man comp. Decision 30 gates a tactic on difficulty only where its mechanic exists only there. The roster designs are in `docs/systems/raid-test-runs.md` § Roster pools: a job whose class a design lacks goes to a stand-in or is skipped. The same code runs with or without a real player in the raid. Comps follow the decisions in force. Name positions from units or from coordinates already in the code; you cannot run navprobe, so mark any new absolute coordinate as needing it.
+
+Commit only the tactics file, with `git commit -F` and the message in `C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/commit-msg-<slug>-research-<n>.txt`, no AI trailer. No Docker, SOAP or server; never run the runner's `cycle` or `window`; no merge, push, amend, rebase or branch.
+
+Return status `done` or `blocked`, your commit hashes, and a summary of at most 1500 characters: the count of rows per outcome, each question in one line with its recommendation, and the number of assumptions. As report, return the file's Questions section verbatim.
