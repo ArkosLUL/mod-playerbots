@@ -9,8 +9,9 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 ## Status
 
 **Loop stopped after window 156** (2026-12-14, the user's call): no lanes or
-windows run until the user restarts it. Open lane questions wait in the
-polish logs of Putricide, Council, Blood-Queen and the Lich King.
+windows run until the user restarts it. The restart begins with
+[restart-interview.md](restart-interview.md), before any lane; Putricide, the
+Lich King and Sindragosa have fight-model sheets in [facts/](facts/).
 
 **Window 156, build `50b75b0cb`** (2026-12-14): round 19 (Putricide, Lich
 King, Valithria r19, Sindragosa r10, Deathwhisper r19, Council and Blood-Queen

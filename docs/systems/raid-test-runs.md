@@ -347,6 +347,22 @@ newer docs commit.
 
 One orchestrator session owns the server; lanes do the code.
 
+- **Before round 1** of a new strategy, a guide fold-in or a raid's loop: the
+  orchestrator runs `fightmodel.py static` on each boss script and `measure`
+  on its newest traces ([observability.md](observability.md#fight-model-fightmodelpy)),
+  adds a gap list against the boss doc and polish log (each contradiction
+  settled from the source), and commits each as
+  `docs/plans/<work>/facts/<slug>.md`, so lanes read files, not the DB. Then
+  the tactic table: every position, tank and swap, kill and target order,
+  interrupt, dispel, soak, cooldown and Heroism plan and class job, as guide /
+  strategy / constraining server fact. A row with a real choice becomes a
+  question with options and a recommendation; agreed rows become assumptions
+  the user may veto. A raid gets one `research` lane per boss to draft its
+  table; a single boss stays in the orchestrator. One interview covers them
+  all, up to 4 multiple-choice questions a batch, the recommendation first;
+  a question setting a number also asks whether lanes may tune it. Answers
+  go to the plan's decisions, a tunable number marked `(lane may tune)`,
+  before any polish lane starts.
 - **Two boss groups take turns**, balanced by fight length: one group's
   window runs on build *n* while the other group's lanes code. Each lane
   starts as its boss's report lands (`watch-reports.sh`). Once a group's
@@ -382,19 +398,24 @@ One orchestrator session owns the server; lanes do the code.
   the newest round (~6 KB). Older rounds go to `history/<slug>.md`: grep it,
   never read it whole.
 - **Fix authority:** a lane fixes bugs (bots not doing what the strategy
-  intends); a plan change (new tactic, tank, kill or target order, positions
-  or assignments) goes to the user as a question with a recommendation.
+  intends) and retunes a decided tactic's numbers: a stand moved up to 5 yd
+  (navprobed by the orchestrator before the merge), a timing lead or wait, a
+  distance, a health, stack or energy threshold. A number the user set is
+  tunable only when its decision says `(lane may tune)`. Anything else goes
+  to the user as a question with a recommendation: a new tactic, a different
+  tank, kill or target order, a role or job assignment, a stand moved over
+  5 yd, a change to the raid cooldown or Heroism plan.
 - **Reports** go to the user in chat, one message per window (results,
-  merges, questions); a boss and difficulty without a kill gives its closest
-  pull's boss health. Questions as one numbered batch per full cycle, never
-  per lane. Durable conclusions go into the boss docs.
+  merges, retunes, questions); a boss and difficulty without a kill gives
+  its closest pull's boss health. Questions as one numbered batch per full
+  cycle, never per lane. Durable conclusions go into the boss docs.
 - **Judging:** by the mechanic a fix targets (did those deaths stop), per
   design, never by kill rate. A regression needs the trend over several
   builds: a one-window drop after an upstream merge vanished on 60 pulls.
-- **Back-outs:** a fix ships with its back-out condition in numbers ("back
-  out at 3% draggers killed in a design or kills under 41"); the next round
-  backs it out when the window meets it. A user's "yes for one window" is
-  backed out the same way when it misses its measures.
+- **Back-outs:** a fix or retune ships with its back-out condition in
+  numbers ("back out at 3% draggers killed in a design or kills under 41");
+  the next round backs it out when the window meets it. A user's "yes for
+  one window" is backed out the same way when it misses its measures.
 - **Stuck:** a lane that picks the same failure three rounds running and
   still sees it stops and reports.
 - **Shared code:** a lane changes only its boss's files and names any shared

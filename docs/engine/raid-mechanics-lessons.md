@@ -859,6 +859,16 @@ Detection failures, spell ids by difficulty included, are catalogued in
 [pitfalls.md](pitfalls.md#detection-that-never-fires); these are the ones specific to scripted raid
 encounters.
 
+- **Start from `fightmodel.py static`**
+  ([observability.md](../systems/observability.md#fight-model-fightmodelpy)): it resolves the script's
+  timers, health checks, per-difficulty spells and their children, corrections, cones, conditions and
+  creatures from the server's own data. The server's DBCs are the truth, `spell_dbc` rows replacing
+  whole rows by id; the client's `A:\WOW\dbc\Changed` Spell.dbc differs from them in 40 player spells.
+- **A `spell_cone` row covers its exact id only.** Difficulty ids are not ranks, so a row on the 10N
+  id leaves the other three at the target type's default: `UNIT_CONE_ENEMY_24/54/104` 24°, 54°, 104°,
+  any other 60° (`Spell.cpp` 1304-1322). A cone is the full arc centred on the facing, and a front cone
+  also hits anyone inside the caster's boundary radius. Spell visual 3879 makes it a rear cone of that
+  arc centred on the back (`SPELL_ATTR0_CU_CONE_BACK`): Spinestalker's Tail Sweep is 278° on 10-man.
 - **A triggered instant publishes nothing.** `DoCastAOE` leaves `m_targets.GetUnitTargetGUID()`
   empty, and `m_Events.AddEventAtOffset(…, 3s)` has no cast to observe at all. Where the boss AI
   stores victims in its own guid slots, read those — they are filled at the *warning*, which is the

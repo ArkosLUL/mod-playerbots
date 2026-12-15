@@ -25,8 +25,9 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   experiments and he resumes 40-51 s after 80% (`--transition`). P3:
   Mutated Plague tank swaps, abomination gone, live adds stay. Berserk at
   10 min (25N kills at 9:07-9:47 on `f1cd37a61`).
-- Every hit but Unbound Plague (Shadow) is Nature and Shadow, meeting the
-  lower resistance.
+- Most hits are Nature and Shadow, meeting the lower resistance; Unbound
+  Plague, the bomb gas and its explosion and Mutated Plague's raid tick are
+  Shadow only.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s after
   the adhesive lands; its next adhesive lands 4.0 s later. An adhesive
   landing within the ooze's reach erupts in the same tick. The eruption (25N

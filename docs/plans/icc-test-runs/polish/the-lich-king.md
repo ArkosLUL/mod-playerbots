@@ -43,8 +43,9 @@ cause, and stop once one fails. `add tank` picked in r13-r15, r17 and r19,
   1.25 s cast) goes at its victim from wherever it stands and hits a 104°
   cone (90° at 10n) out to about 20 yd plus anyone within 2 yd of its
   centre; hits land within 52° of its snapshot facing. A victim change
-  mid-cast turns the cone. One stunned or slowed on its walk in fires at the
-  free tank from 8-30 yd across whoever stands between (r19 fetch). A Shadow
+  mid-cast turns the cone. No slow lands on it; one stunned on its walk in
+  fires at the free tank from 8-30 yd across whoever stands between (r19
+  fetch). A Shadow
   Trap by L1 left melee no clear 4 yd boundary spot, so they stood in the
   cone (r19). A stun cancels its 1 s Enrage cast; a completed cast first
   shows gone in the snapshots at 1,014 ms or later. Holy Wrath travels 20

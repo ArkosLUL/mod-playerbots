@@ -189,6 +189,28 @@ few that decide whether a pull counts. Two banner lines never disqualify: `iccbu
 flagged when on in heroic, since every `EnableICCBuffs` site tests 10H/25H; and `cheated`, the cheat
 kinds fired and their total uses, `none recorded` only on a v14 ICC pull, where every site records.
 
+## Fight model: `fightmodel.py`
+
+`tools/botobs/fightmodel.py` writes a boss's fight model as markdown (`--out FILE`):
+
+- **`refresh`** copies the server's six DBCs the sheet reads from `ac-worldserver` and its world DB
+  tables into `%TEMP%/botobs/gamedata`. It needs Docker, so the orchestrator runs it; `static` reads
+  only that cache, so a lane can.
+- **`static <boss_*.cpp> [--spell N] [--entry N]`** parses the core script and its instance header:
+  timers (first and repeat time, difficulty guard, the class and function they sit in), health checks,
+  summons, casts outside timers, the room boundary, unit states the script sets, then every spell it
+  names per difficulty with its triggered, linked, forced and SmartAI children, and the creatures. A
+  line the parse can't place is listed raw, never dropped. Creature health is the template's, before
+  the server's multipliers (ICC: ×1.30-1.44); `measure` gives the real pool. Code: `gamedata/`, a
+  module per source, importing nothing from `raidobs`.
+- **`measure [roots] --boss <slug> [--diff N]... [--limit 10]`** pools the newest traces per
+  difficulty: hostile hits (first, interval, victims, damage, radius from the caster and from a
+  hazard's edge), hostile casts, adds, speeds, melee on the raid. A player's own spell is dropped, and
+  so is a hostile-cast spell sharing its name that never hit the raid (Hand of Sacrifice's transfer,
+  Haunt); a player-owned vehicle's hits count (Mutated Transformation). Adds are hostile units that
+  hit or targeted the raid, or first showed 1 s or more into the pull within 100 yd of the boss, which
+  keeps far trash out. Its limits are the trace's ([below](#what-a-trace-cannot-tell-you)).
+
 ## Config
 
 Knobs and their defaults are documented in `conf/playerbots.conf.dist` under RAID OBSERVABILITY; env
