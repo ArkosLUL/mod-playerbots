@@ -28,8 +28,8 @@ x 4426 tomb column and the H tomb then lie in her back half, the x 4439
 column 45-59° off her facing, its middle tomb on her breath line. Blistering
 Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
 everyone onto her, then a 5 s cast, 25 yd. Tail Smash 20 s after the pull,
-19-23 s after a landing, then every 22-27 s: 1 s cast, 20 yd round a point
-20 yd behind her. What kills raids: the holder at the first landing
+16-20 s after she touches down, then every 22-27 s: 1 s cast, 20 yd round a
+point 20 yd behind her. What kills raids: the holder at the first landing
 (1:25-1:50) or a Cold, then Frost Aura, Frost Breath and Cleave on the raid;
 Asphyxiation in air tombs still standing after touchdown; Frost Aura on
 Mystic Buffet stacks in the last phase; 25H Backlash. 25H runs under the 30%
@@ -196,7 +196,7 @@ sindragosa"` on `631_289` and `631_249`.
 - 249, `UpdateHolds`: a rogue at its Chilled stop with Cloak of Shadows ready
   casts it through the purge node and keeps attacking.
 - Tail Smash (131, facts Gaps 1): `State/SindragosaTick.cpp` `UpdateTail`
-  predicts her next smash (21 s after the pull, 20 s after a landing, 23 s
+  predicts her next smash (21 s after the pull, 17 s after a touchdown, 23 s
   after each cast); `Jobs/SindragosaWalks.cpp` `TailWaitDue`: a stand or
   carrier walk crossing 23 yd of the point behind her waits while the smash
   is due before it could clear (`sg.stand tail`); never the holder, swapper
@@ -220,10 +220,18 @@ stance and 25N `unchained magic`, all live mechanics that did not fire.
 
 **Shared code:** none.
 
+**Review.** The touchdown smash was timed from her descent start, 3 s late
+(`TAIL_LANDED_MS` 19 to 16 s). A chilled melee hiding behind an older tomb
+took the newest, out of its reach; it now wears only the tomb it hides
+behind. `245 tomb spots` 25-31 yd passed the old 31 yd spots (21 of 38 window
+156 tombs read 31.0), now 25-30; `244 unchained last` passed silent normal
+carriers, now fails when none stacks.
+
 **Next window's `--guide` should show** (baselines on the four pulls above,
 25N then 25H): `131 tail smash` 0 hits (0, 1; 7, 4); `249 cloak` passing (0
 of 23, 26; 22, 17 stops); `244 purge` passing (0 of 2, 0 of 1; n/a twice);
-`244 unchained last` worst ≤ 2 on normal, none on heroic (passes all four);
+`244 unchained last` worst ≤ 2 on normal, none on heroic (both 25N fail, their
+carriers silent; both 25H pass);
 `244 free cast` graded once she reads under 8% (n/a all four); `248 melee
 wear` wear picks and no chilled waits (5 waits on `631_289`, n/a three);
 `245 tomb spots` at 27-28 yd (31.0 on `631_289`); `245 B healers` passing

@@ -19,7 +19,7 @@ animated 25H video (animated), Warcraft Tavern (WT), Wowhead (WH), the gauntlet 
 |---|---|---|---|
 | Frost Aura 70084/71050/71051/71052 | 3000/4500/4500/6000 Frost per 3 s within 80 yd, all fight | Frost Resistance Aura | resist hook, frost, from an Aura Mastery paladin where one can |
 | Cleave 19983 | 10 s, then 10-15 s (13-15 s after landing); her victim and up to 9 neighbours; she parries hits from her front 180° | stand at her side; video: never in front, parries haste her | only her holder in front; melee 103° off her facing |
-| Tail Smash 71077 | 20 s, then 22-27 s (19-23 s after landing), 1 s cast; 11.25-18.75k and knockback within 20 yd of a point 20 yd behind her | stand at her side | no stand within 23 yd of that point; a stand or carrier walk crossing it waits the smash out |
+| Tail Smash 71077 | 20 s, then 22-27 s (19-23 s after her landing descent starts, 16-20 s after she touches down), 1 s cast; 11.25-18.75k and knockback within 20 yd of a point 20 yd behind her | stand at her side | no stand within 23 yd of that point; a stand or carrier walk crossing it waits the smash out |
 | Frost Breath 69649/71056/71057/71058 | 8-12 s, then 20-25 s (7-10 s after landing), 1.5 s cast; 27.75-32.25k/37-43k/37-43k/55.5-64.5k Frost in a 60 yd cone, 75° on 10N (`spell_cone` rows on 69649 and 73061) and 24° otherwise; -50% attack speed and -15% run speed for 90 s, stacking | tank cooldowns, Frost Resistance; Hand of Freedom on the tank as the air phase starts | holder alone in front; Hand of Freedom; tank buttons |
 | Frost Breath 73061/73062/73063/73064 | last phase, same timer; 10 s debuff, no slow | swap to a Mystic Buffet-free tank a few seconds before each breath, or every 3 with cooldowns; WH: 1 tank with cooldowns and externals; video: swap every 3-5 stacks, a cooldown per breath above 5-6; animated: swap at 0-1 Buffet stacks just before each breath, a cooldown from 3 | swap 16 s after each breath, a missed taunt back to M; buttons from 3 Buffet stacks; a healer external on a holder no swap relieves from 5 |
 | Permeating Chill 70107 | on every player, refreshed by 70109 every 5 s: 20% on a melee or ranged auto attack or melee-class hit on her for Chilled to the Bone 70106, no proc cooldown, 1000 Frost per 2 s per stack, 8 s refreshed | pause attacks at 5-8 stacks; video: fewer in the last phase, reset near 35%; animated: rogues clear them with Cloak of Shadows, melee hit tombs meanwhile | non-holders stop at 6 until it drops: at 1 on the ground from 38%, at 4 in the last phase, where melee wear the newest tomb meanwhile; a rogue at its stop casts Cloak of Shadows when ready and keeps attacking |
@@ -150,7 +150,7 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   heal-range node whose straight walk keeps 26 yd off her, if one is free: a bot hiding behind a
   tomb is out of Icy Grip's sight. A last-phase beaconed bot whose spot lies over 26 yd off her
   walks there instead, in or out (`beacon`).
-- **Tail Smash**: due 21 s after the pull and 20 s after a touchdown, then 23 s after each cast
+- **Tail Smash**: due 21 s after the pull and 17 s after a touchdown, then 23 s after each cast
   starts (her live cast times it). A stand or Unchained walk from outside 23 yd of the point behind
   her (her live facing) whose straight line enters that zone waits (`sg.stand` `tail`) while the smash
   is due before the walk leaves it, plus 1 s, until 6 s past due; never the holder or swapper, a bot
@@ -610,7 +610,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | chilled ground, reset, last | non-tank peak ≤ 8 before the last phase, ≤ 2 held into it, ≤ 5 in it |
 | 249 cloak | each time a rogue bot's Chilled reaches its stop (6, 1 from her 38%, 4 in the last phase) with no Cloak of Shadows of its own in the 90 s before, it casts one within 2 s |
 | unchained hold | no bot carrier past 3 Instability before the last phase |
-| 244 unchained last | in the last phase above her 8% (snapshot health), a bot carrier peaks at ≤ 2 Instability on normal and none on heroic, healers included, from 0.5 s after the phase or its Unchained Magic began (a cast in flight then can't be stopped) |
+| 244 unchained last | in the last phase above her 8% (snapshot health), a bot carrier peaks at ≤ 2 Instability on normal and none on heroic, healers included, from 0.5 s after the phase or its Unchained Magic began (a cast in flight then can't be stopped); on normal some carrier stacks once one held it 3 s or more there without its own Divine Shield or Ice Block |
 | 244 purge | a holy paladin or mage bot's first last-phase Unchained Magic above her 8% meets its own Divine Shield or Ice Block within 8 s; not graded after either in the 5 min before, or beaconed or tombed as it began |
 | 244 free cast | under her 8% in the last phase, each bot carrying Unchained Magic 3 s or more there gains Instability |
 | backlash | no Backlash on a player carrying nothing |
@@ -626,7 +626,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | tomb victim | none of her melee lands on a tombed player while an untombed tank bot lives |
 | spare tombs | every air phase reaching its 4th bomb keeps tombs (`sg.tombkeep`), and a bot takes each spare as a `break` before the release; the line counts spares dead by then |
 | rear tombs | at each landing with an air tomb in her back half 2 s after touchdown (her snapshot facing) and a melee DPS bot alive, one notes `sg.target` `rear` within 5 s |
-| 245 tomb spots | each tomb first sampled in the last phase lies 25-31 yd from her |
+| 245 tomb spots | each tomb first sampled in the last phase lies 25-30 yd from her |
 | healer hide | each healer buffet hide starts at ≤ 2 stacks |
 | 245 B healers | a raid healer bot (`sg.healer` `2`) notes `buffet` on a spot B tomb (bearing from her nearer 235° than 310°) where one landed |
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4; the holder hands over at ≤ 5 |

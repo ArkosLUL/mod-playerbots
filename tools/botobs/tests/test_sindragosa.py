@@ -740,7 +740,8 @@ class Guide(unittest.TestCase):
             "the last phase]\n"
             "  244 unchained last FAIL  1 of 1 carrier(s) stacked  [in the last phase above 8% of her health a bot "
             "carrier holds at most 2 Instability on normal and none on heroic, healers too, from 0.5 s after the "
-            "phase or its Unchained Magic began]\n"
+            "phase or its Unchained Magic began; on normal some carrier stacks once one held it 3 s or more there "
+            "without its own Divine Shield or Ice Block]\n"
             "  244 purge          n/a   no holy paladin or mage bot carried it  [a holy paladin or mage bot's first "
             "last-phase Unchained Magic above 8% of her health meets its own Divine Shield or Ice Block within 8 s; "
             "not graded where it cast either in the 5 min before, or was beaconed or tombed as it began]\n"
@@ -775,7 +776,7 @@ class Guide(unittest.TestCase):
             "before the release]\n"
             "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
             "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
-            "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-31 yd from her: spots A "
+            "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her: spots A "
             "and B lie 27 and 28 yd out]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
             "stacks or fewer]\n"
@@ -936,6 +937,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "244 unchained last"),
                          (sg.FAIL, "worst 3 (Arcane) over 1 carrier(s)"))
 
+    def test_a_normal_carrier_silent_through_the_last_phase_fails_unless_it_purged(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
+        records[0]["diff"] = 1
+        self.assertEqual(self.guide_line(records, "244 unchained last"),
+                         (sg.FAIL, "no Instability over 1 carrier(s)"))
+        records.append(cast(212000, ARCANE, sg.ICE_BLOCK))
+        self.assertEqual(self.guide_line(records, "244 unchained last"),
+                         (sg.PASS, "no Instability over 1 carrier(s)"))
+
     def test_heroic_stacks_under_eight_percent_are_free(self):
         records = guide_pull() + [snap(214000, row(SINDRAGOSA, LAND, FACING, hp=7.5))]
         self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.PASS, "0 of 1 carrier(s) stacked"))
@@ -967,6 +977,11 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
         records += [her(209000), snap(210000, row(TOMB2, spot(310, 27))), snap(230000, row(TOMB3, spot(235, 28)))]
         self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.PASS, "2 of 2, 27.0-28.0 yd"))
+
+    def test_last_phase_tombs_on_the_old_31_yd_spots_fail(self):
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
+        records += [her(209000), snap(210000, row(TOMB2, spot(310, 31))), snap(230000, row(TOMB3, spot(235, 31)))]
+        self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.FAIL, "0 of 2, 31.0-31.0 yd"))
 
     @staticmethod
     def raid_healer(hide: int) -> list[dict]:

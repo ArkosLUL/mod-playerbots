@@ -48,7 +48,7 @@ constexpr uint32 GRIP_AFTER_PULL_MS = 33500;
 constexpr uint32 GRIP_AFTER_LANDING_MS = 32000;
 constexpr uint32 GRIP_STOP_LEAD_MS = 6500;
 constexpr uint32 TAIL_FIRST_MS = 20000;
-constexpr uint32 TAIL_LANDED_MS = 19000;
+constexpr uint32 TAIL_LANDED_MS = 16000;
 constexpr uint32 TAIL_REPEAT_MS = 22000;
 constexpr uint32 TAIL_CAST_MS = 1000;
 

@@ -225,7 +225,7 @@ UNCHAINED_LAST_STACKS = 2
 PURGE_WITHIN_MS = 8000
 PURGE_COOLDOWN_MS = 300000
 FREE_CAST_MIN_MS = 3000
-TOMB_SPOT_BAND = (25.0, 31.0)
+TOMB_SPOT_BAND = (25.0, 30.0)
 SPOT_A_DEG = 310.0
 SPOT_B_DEG = 235.0
 CHILLED_GROUND_STOP = 6
@@ -1206,7 +1206,6 @@ def guide_unchained_ground(trace: Trace) -> GuideLine:
 
 
 def free_start(trace: Trace) -> int | None:
-    """When her snapshot health first reads under FREE_CAST_PCT in the last phase."""
     start = last_start(trace)
     boss = boss_guid(trace)
     if start is None or boss is None:
@@ -1223,7 +1222,8 @@ def guide_unchained_last(trace: Trace) -> GuideLine:
     tactic = "244 unchained last"
     rule = (f"in the last phase above {FREE_CAST_PCT:g}% of her health a bot carrier holds at most "
             f"{UNCHAINED_LAST_STACKS} Instability on normal and none on heroic, healers too, from "
-            f"{IN_FLIGHT_MS / 1000:g} s after the phase or its Unchained Magic began")
+            f"{IN_FLIGHT_MS / 1000:g} s after the phase or its Unchained Magic began; on normal some carrier stacks "
+            f"once one held it {FREE_CAST_MIN_MS // 1000} s or more there without its own Divine Shield or Ice Block")
     start = last_start(trace)
     if start is None:
         return GuideLine(tactic, "no last phase", NONE, rule)
@@ -1244,7 +1244,11 @@ def guide_unchained_last(trace: Trace) -> GuideLine:
     if trace.header.get("diff") in HEROIC:
         return GuideLine(tactic, f"{len(peaks)} of {len(carriers)} carrier(s) stacked", verdict(not peaks), rule)
     if not peaks:
-        return GuideLine(tactic, f"no Instability over {len(carriers)} carrier(s)", PASS, rule)
+        purges = [(rec["t"], rec.get("s")) for rec in casts_of(trace, (DIVINE_SHIELD, ICE_BLOCK))]
+        silent = any(high - low >= FREE_CAST_MIN_MS
+                     and not any(who == guid and low - IN_FLIGHT_MS <= at <= high for at, who in purges)
+                     for guid, low, high in held)
+        return GuideLine(tactic, f"no Instability over {len(carriers)} carrier(s)", verdict(not silent), rule)
     worst = max(peaks, key=lambda guid: (peaks[guid], trace.name(guid)))
     return GuideLine(tactic, f"worst {peaks[worst]} ({trace.name(worst)}) over {len(carriers)} carrier(s)",
                      verdict(peaks[worst] <= UNCHAINED_LAST_STACKS), rule)
@@ -1733,7 +1737,6 @@ def guide_healer_hide(trace: Trace) -> GuideLine:
 
 
 def last_tombs(trace: Trace) -> list[tuple[int, int, tuple, tuple]]:
-    """`(landed, tomb, its first row, her row then)` per Ice Tomb first sampled in the last phase."""
     start = last_start(trace)
     boss = boss_guid(trace)
     if start is None or boss is None:
@@ -1814,8 +1817,6 @@ def guide_swap_stacks(trace: Trace) -> GuideLine:
 
 
 def breath_victims(trace: Trace, start: int) -> list[tuple[int, int, int]]:
-    """`(cast, cast ms, tank)` per tank a Frost Breath cast from `start` on hit, by its `dmg` rows: her cast row
-    names no target."""
     tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
     hits_on = [(rec["t"], rec["d"]) for rec in trace.of("dmg") if rec.get("sp") in FROST_BREATH and rec.get("d") in tanks]
     out = []

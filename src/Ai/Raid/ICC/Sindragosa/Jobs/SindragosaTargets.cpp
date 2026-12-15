@@ -125,7 +125,7 @@ Unit* GroundTombPick(SgState const& st, Player* bot, bool hiding, std::string& r
 bool WearsLastTomb(SgState const& st, SgBotState const* bs, Player* bot)
 {
     return bs && st.phase == IccSindragosaPhaseId::Last && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot) &&
-           (bs->chilled || (bs->buffetTomb && bs->buffetTomb == st.newestTomb));
+           (bs->buffetTomb ? bs->buffetTomb == st.newestTomb : bs->chilled);
 }
 
 Unit* LastTombPick(SgState const& st, SgBotState const* bs, Player* bot)
