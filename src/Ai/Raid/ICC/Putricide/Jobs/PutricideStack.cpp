@@ -32,16 +32,21 @@ constexpr float FEIGN_REACH = 12.0f;
 constexpr float BLINK_RANGE = 20.0f;
 constexpr float BLINK_MIN_GAIN = 5.0f;
 constexpr float BLINK_OOZE_MIN = 15.0f;
-constexpr float BLINK_OFFSETS[] = {0.0f, PI_F / 8.0f, -PI_F / 8.0f, PI_F / 4.0f, -PI_F / 4.0f};
+constexpr float BLINK_OFFSETS[] = {0.0f,       PI_F / 8.0f,         -PI_F / 8.0f, PI_F / 4.0f,
+                                   -PI_F / 4.0f, 3.0f * PI_F / 8.0f, -3.0f * PI_F / 8.0f, PI_F / 2.0f,
+                                   -PI_F / 2.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr size_t SLOT_HEALERS = 2;
 constexpr float PRESTACK_REACH = 13.0f;
 constexpr float PRESTACK_CLEAR = 4.0f;
 constexpr float PRESTACK_PARK = 1.5f;
+}
 
 bool IsSlotHealer(PpState const& st, Player* bot) { return st.slotHealers.count(bot->GetGUID()) != 0; }
 
+namespace
+{
 bool BusyElsewhere(PpState const& st, Player* bot)
 {
     return !bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) ||

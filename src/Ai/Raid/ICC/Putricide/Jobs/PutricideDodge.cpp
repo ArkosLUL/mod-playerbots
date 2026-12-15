@@ -31,6 +31,8 @@ namespace
 constexpr uint32 GOO_URGENT_MS = 2000;
 constexpr float MELEE_INSIDE = 1.5f;
 constexpr float CLOUD_CLEAR = 15.0f;
+constexpr float ERUPTION_LEAD = 4.0f;
+constexpr float ERUPTION_CLEAR = 12.0f;
 
 struct HazardMemo
 {
@@ -45,6 +47,24 @@ bool Dodges(PpState const& st, Player* bot)
 {
     return bot->IsAlive() && !IsTankHolder(bot, st) && !RiddenAbomination(bot) && !KiteCloud(st, bot) &&
            !StackDuty(st, bot) && !IsVictimOf(st.oozes, bot->GetGUID());
+}
+
+void EruptionHazards(PpState const& st, Player* bot, std::vector<Hazard>& out)
+{
+    for (Add const& add : st.oozes)
+    {
+        Player* victim = add.victim == bot->GetGUID() ? nullptr : MemberOf(bot, add.victim);
+        Creature* ooze = victim ? bot->GetMap()->GetCreature(add.guid) : nullptr;
+        if (!ooze || !ooze->IsAlive())
+            continue;
+
+        float const gap = victim->GetExactDist2d(ooze);
+        float const lead = gap > 0.1f ? std::min(ERUPTION_LEAD, gap) / gap : 0.0f;
+        Position const at(victim->GetPositionX() + (ooze->GetPositionX() - victim->GetPositionX()) * lead,
+                          victim->GetPositionY() + (ooze->GetPositionY() - victim->GetPositionY()) * lead,
+                          victim->GetPositionZ());
+        out.push_back({at, ERUPTION_CLEAR, "eruption", true});
+    }
 }
 }
 
@@ -103,6 +123,9 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState const& st)
         if (Player* carrier = MemberOf(bot, guid))
             hazards.push_back({carrier->GetPosition(), PP_CARRIER_CLEAR, "carrier", false});
     }
+
+    if (IsSlotHealer(st, bot))
+        EruptionHazards(st, bot, hazards);
 
     return hazards;
 }

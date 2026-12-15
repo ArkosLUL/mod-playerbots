@@ -755,6 +755,58 @@ def paired(*eats: dict) -> list[dict]:
         snap(45000, (CREATURE | 805, 4380.0, 3220.0)), *eats]
 
 
+def growing(*eats: dict) -> list[dict]:
+    second, third = CREATURE | 804, CREATURE | 805
+    return [rec for rec in pull() if rec["e"] != "snap"] + [
+        {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+        {"t": 1, "e": "unit", "g": second, "en": 37690, "n": "Growing Ooze Puddle"},
+        {"t": 1, "e": "unit", "g": third, "en": 37690, "n": "Growing Ooze Puddle"},
+        riding(10000, (PUDDLE, 4356.0, 3232.0), (second, 4380.0, 3200.0)),
+        riding(40000, (PUDDLE, 4356.0, 3232.0), (second, 4380.0, 3200.0), (third, 4330.0, 3200.0)),
+        riding(70000, (second, 4380.0, 3200.0), (third, 4330.0, 3200.0)), *eats]
+
+
+class Puddles(unittest.TestCase):
+    EATS = [cast(41000, ABOMINATION, 72527), cast(42000, ABOMINATION, 72527), cast(43000, ABOMINATION, 72527),
+            cast(80000, ABOMINATION, 72527)]
+
+    def test_lives_run_from_first_sight_to_the_first_snapshot_without_it(self):
+        self.assertEqual(pp.puddle_lives(load(growing())),
+                         {PUDDLE: (10000, 70000, (4356.0, 3232.0)), CREATURE | 804: (10000, None, (4380.0, 3200.0)),
+                          CREATURE | 805: (40000, None, (4330.0, 3200.0))})
+
+    def test_eats_go_to_the_nearest_live_puddle(self):
+        trace = load(growing(*self.EATS))
+        self.assertEqual(pp.puddle_eats(trace, pp.puddle_lives(trace)),
+                         {PUDDLE: [41000, 42000, 43000], CREATURE | 804: [80000]})
+
+    def test_stacks_grow_to_fifty_less_the_eats(self):
+        self.assertEqual(pp.puddle_stacks(10000, 40000, []), (27, 20, 0))
+        self.assertEqual(pp.puddle_stacks(10000, 70000, [41000, 42000, 43000]), (38, 40, 9))
+        self.assertEqual(pp.puddle_stacks(0, 100000, []), (50, 43, 0))
+        self.assertAlmostEqual(pp.puddle_radius(7), 6.0)
+
+    def test_capped_ride_counts_snapshots_over_96(self):
+        self.assertEqual(pp.capped_ride(load(growing())), (3, 3))
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_puddles, load(growing(*self.EATS))), (
+            "PUDDLES\n"
+            "  estimated: 7 stacks at spawn, +1 every 1.5 s to 50 (Tear Gas pauses left out), 3 off per Eat Ooze at "
+            "the puddle nearest the abomination\n"
+            "  3 puddle(s), 1 gone before the pull's end; 129 stack(s) grown, 12 eaten by 4 Eat Ooze cast(s)\n"
+            "  abomination over 96 energy in 100% of its snapshots\n"
+            "  live every 30 s, biggest radius:  0:30 2 (12 yd), 1:00 3 (22 yd), 1:30 2 (28 yd), 2:00 2 (28 yd), "
+            "2:30 2 (28 yd), 3:00 2 (28 yd), 3:30 2 (28 yd), 4:00 2 (28 yd)\n"
+            "\n"
+            "  each pair: every puddle's stacks and radius as the next pair shows or the pull ends, its eats\n"
+            "     0:10  27 (16 yd), 0 eat(s); 27 (16 yd), 0 eat(s)\n"
+            "     0:40  50 (28 yd), 0 eat(s)\n"))
+
+    def test_section_without_puddles(self):
+        self.assertEqual(printed(pp.show_puddles, load(pull()[:6])), "PUDDLES\n  no Growing Ooze Puddle seen\n")
+
+
 class Guide(unittest.TestCase):
     def test_section_on_the_plain_pull(self):
         self.assertEqual(printed(pp.show_guide, load(pull())), (
@@ -908,6 +960,8 @@ class Guide(unittest.TestCase):
                          ("pass", "1 of 1 eat(s) with its target within 8 yd slashed within 1 s; 1 eat(s) in all"))
         self.assertEqual(pp.guide_eat_slash(load(pull() + eats + [cast(20000, ABOMINATION, 72527)])),
                          ("FAIL", "1 of 2 eat(s) with its target within 8 yd slashed within 1 s; 2 eat(s) in all"))
+        self.assertEqual(pp.guide_eat_slash(load(pull() + [cast(10000, ABOMINATION, 72527)])),
+                         ("n/a", "no eat with its target within 8 yd; 1 eat(s) in all"))
 
     def test_no_ooze_spit_in_the_last_two_percent(self):
         low = snap(80000, (PUTRICIDE, 4356.6, 3242.8))
@@ -1148,16 +1202,33 @@ class Guide(unittest.TestCase):
         blink = cast(31000, ARCANE, 1953)
         self.assertEqual(pp.guide_blink(load(rooted(3200.0))),
                          ("FAIL", "0 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
-                                  "teleported, 0 landing farther from it; 1 mage(s) with Blink free stayed"))
+                                  "teleported, 0 landing farther from it; 1 mage(s) with Blink free stayed, 0 with no "
+                                  "landing in the room"))
         self.assertEqual(pp.guide_blink(load(rooted(3180.0, blink))),
                          ("pass", "1 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
-                                  "teleported, 1 landing farther from it; 0 mage(s) with Blink free stayed"))
+                                  "teleported, 1 landing farther from it; 0 mage(s) with Blink free stayed, 0 with no "
+                                  "landing in the room"))
         self.assertEqual(pp.guide_blink(load(rooted(3210.0, blink))),
                          ("FAIL", "1 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
-                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed"))
+                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed, 0 with no "
+                                  "landing in the room"))
         self.assertEqual(pp.guide_blink(load(rooted(3200.0, dict(blink, t=20000)))),
                          ("pass", "0 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
-                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed"))
+                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed, 0 with no "
+                                  "landing in the room"))
+
+    def test_rooted_mage_at_the_wall_has_no_landing(self):
+        records = [rec for rec in pull() if rec["e"] != "snap"] + [
+            snap(29900, (ARCANE, 4356.0, 3172.0), (OOZE, 4356.0, 3192.0))]
+        self.assertEqual(pp.guide_blink(load(with_class(records, ARCANE, pp.CLASS_MAGE))),
+                         ("pass", "0 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
+                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed, 1 with no "
+                                  "landing in the room"))
+
+    def test_blink_landings_fan_out_to_a_right_angle(self):
+        self.assertTrue(pp.blink_landing((4356.0, 3200.0), (4356.0, 3220.0)))
+        self.assertTrue(pp.blink_landing((4356.64, 3180.0), (4356.64, 3200.0)))
+        self.assertFalse(pp.blink_landing((4356.0, 3172.0), (4356.0, 3192.0)))
 
     def test_share_under_pain_suppression(self):
         records = with_class(unhanded(), MEND, pp.CLASS_PRIEST)
