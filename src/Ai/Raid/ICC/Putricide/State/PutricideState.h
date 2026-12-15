@@ -52,6 +52,7 @@ struct Add
     ObjectGuid guid;
     ObjectGuid victim;
     uint8 stacks = 0;
+    int32 hitLeftMs = 0;
 };
 
 struct AddSeen
@@ -84,12 +85,21 @@ enum class PpGate : uint8
     Push
 };
 
+enum class PuddleRole : uint8
+{
+    Held,
+    Store,
+    Old
+};
+
 struct PpState
 {
     uint32 scanMs = 0;
     bool scanned = false;
+    bool heroic = false;
     uint8 phase = 1;
     bool passive = false;
+    uint32 resumedMs = 0;
     float healthPct = 100.0f;
     uint32 engageMs = 0;
     uint32 experimentMs = 0;
@@ -99,7 +109,11 @@ struct PpState
     float addKillPerMs = 0.0f;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
+    std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
+    std::unordered_map<ObjectGuid, uint32> puddleBornMs;
+    uint32 pairMs = 0;
+    uint32 prevPairMs = 0;
     std::vector<Bomb> bombs;
     std::vector<Goo> goo;
     std::vector<GooOrigin> gooOrigins;
@@ -116,16 +130,15 @@ struct PpState
     Position tankStand;
     RaidObs::ObsValue<uint8> group{"pp.group"};
     uint8 groupSpot = 0;
+    bool groupPacked = false;
     RaidObs::ObsGuidMap<uint8> slot{"pp.slot"};
     bool arrived = false;
     RaidObs::ObsValue<bool> rings{"pp.rings"};
-    bool routeStarted = false;
     uint32 openingEndMs = 0;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
     std::unordered_map<ObjectGuid, uint32> risingSinceMs;
     ObjectGuid eating;
-    std::unordered_set<ObjectGuid> reserve;
     ObjectGuid lastTank;
     RaidObs::ObsValue<ObjectGuid> waiter{"pp.waiter"};
     RaidObs::ObsGuidMap<RaidCover> cover{"pp.cover"};
@@ -162,9 +175,16 @@ bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);
 bool IsHolder(Player* bot, PpState const& st);
 bool IsTankHolder(Player* bot, PpState const& st);
 bool CloudRepicking(Add const& cloud);
+bool CloudFresh(PpState const& st, Add const& cloud);
+bool CloudHittable(PpState const& st, Add const& cloud);
+Creature* FreshCloud(PpState const& st, Player* bot);
 bool CloudSlowCovers(Add const& cloud, Aura const* slow);
 Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);
+PuddleRole RoleOf(PpState const& st, Puddle const& puddle, uint32 now);
+bool IsEatenPuddle(PpState const& st, Puddle const& puddle, uint32 now);
+bool InHeroicTransition(PpState const& st);
+bool PlagueBounces(PpState const& st);
 
 void TickPpEncounter(PlayerbotAI* botAI);
 void ResetPpEncounter(PlayerbotAI* botAI);

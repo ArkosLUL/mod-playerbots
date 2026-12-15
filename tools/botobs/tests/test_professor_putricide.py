@@ -254,9 +254,8 @@ class Abomination(unittest.TestCase):
                       "eating\n", printed(pp.show_abom, load(puddled())))
 
     def test_eats_over_96_energy_overflow(self):
-        eat = {"e": "cast", "s": ABOMINATION, "sp": pp.EAT_OOZE}
         records = with_energy(with_energy(puddled() + [snap(6500), snap(9500)], 6500, 98.0), 9500, 50.0)
-        records += [{"t": 7000, **eat}, {"t": 10000, **eat}]
+        records += [cast(7000, ABOMINATION, 72527), cast(10000, ABOMINATION, 70360)]
         self.assertIn("  2 Eat Ooze cast(s), 1 at over 96 energy, its gain overflowing\n",
                       printed(pp.show_abom, load(records)))
 
@@ -743,6 +742,19 @@ def unhanded() -> list[dict]:
     return with_class(records, MEND, pp.CLASS_PALADIN)
 
 
+def cast(when: int, source: int, spell: int) -> dict:
+    return {"t": when, "e": "cast", "s": source, "sp": spell, "ct": 3000}
+
+
+def paired(*eats: dict) -> list[dict]:
+    records = [rec for rec in pull() if not str(rec.get("txt", "")).startswith("eat ")]
+    return records + [
+        {"t": 1, "e": "unit", "g": CREATURE | 804, "en": 37690, "n": "Growing Ooze Puddle"},
+        {"t": 1, "e": "unit", "g": CREATURE | 805, "en": 37690, "n": "Growing Ooze Puddle"},
+        snap(10000, (PUDDLE, 4340.0, 3200.0)), snap(13000, (CREATURE | 804, 4370.0, 3200.0)),
+        snap(45000, (CREATURE | 805, 4380.0, 3220.0)), *eats]
+
+
 class Guide(unittest.TestCase):
     def test_section_on_the_plain_pull(self):
         self.assertEqual(printed(pp.show_guide, load(pull())), (
@@ -760,20 +772,33 @@ class Guide(unittest.TestCase):
             "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
             "Slime Puddle on the abomination\n"
             "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
-            "    smallest puddle first         FAIL  [each eat on the newest puddle alive] 0 of 1 eat(s) on the "
-            "newest, smallest puddle\n"
+            "    235 puddle pairs held         n/a   [no eat on a pair before the next lands or 35 s pass; a trim by "
+            "pair 3] no puddle eaten\n"
+            "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
+            "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
+            "    242 slash while eating        n/a   [80%+ of eats with its target within 8 yd slash within 1 s] no "
+            "Eat Ooze cast\n"
+            "    242 no ooze spit at 82%/37%   n/a   [no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to "
+            "35%] no snapshot of him at 82% before 80% or at 37% before 35%\n"
+            "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
+            "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
+            "ooze pick seen\n"
+            "    237 cloud kited through       n/a   [each heroic transition's first kiter within 10 yd of the ooze's "
+            "target before it erupts] 80% no bloat, 35% no bloat\n"
+            "    237 melee off a picking cloud n/a   [no melee hit 2.5-3 s into a heroic pick; every melee bot within "
+            "15 yd of a transition's new cloud hits it in its first 1.5 s] no Gaseous Bloat cast\n"
             "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
             "table side over 2 stacker(s), 1 eruption(s)\n"
             "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
             "missed 2 living healer bots\n"
-            "    tanked on the green side      n/a   [50%+ of phases 1-2 east of the middle] no snapshot of him in "
-            "phases 1-2\n"
-            "    dragged along the walls       n/a   [50%+ of phases 1-2 24+ yd off the middle] no snapshot of him in "
-            "phases 1-2\n"
-            "    phase 3 far from the table    n/a   [his first phase 3 swing 60+ yd from his table] no swing of his "
-            "in phase 3\n"
-            "    phase 3 counterclockwise      FAIL  [starts opposite his table, every move counterclockwise] started "
-            "on spot 4, 0 of 0 move(s) counterclockwise on the 16 yd ring\n"
+            "    239 phase 3 by his table      n/a   [his first phase 3 swing within 10 yd of his table, then 50%+ "
+            "within 30 yd] no swing of his in phase 3\n"
+            "    239 Pain Suppression share    n/a   [no share taunt bare while a discipline priest bot had Pain "
+            "Suppression free] no share taunt\n"
+            "    238 plague bounces in phase 3 n/a   [no pass or receive walk in phase 3] no Unbound Plague in phase "
+            "3\n"
+            "    242 Bloodlust after Tear Gas  n/a   [on normal, the first Bloodlust once Tear Gas's phase 3 stun "
+            "ends] heroic: no Tear Gas\n"
             "    Divine Sacrifice on eruptions n/a   [no eruption bare while a Divine Guardian paladin bot within 26 yd "
             "had it ready] no paladin bot with Divine Guardian seen\n"
             "    phase 3 covers in turn        n/a   [a cover cast once his plague reaches 3 stacks] no paladin bot\n"
@@ -785,8 +810,8 @@ class Guide(unittest.TestCase):
             "share taunt\n"
             "    Feign Death off an ooze       n/a   [no eruption on a hunter with Feign Death free] no hunter rooted "
             "by an ooze\n"
-            "    Blink toward the stack        n/a   [no rooted mage bot over 20 yd off its stack keeps Blink free] no "
-            "mage or warlock bot rooted by an ooze\n"
+            "    240 Blink away from the ooze  n/a   [no rooted mage bot with its ooze 15+ yd off keeps Blink free, "
+            "every jump lands farther] no mage or warlock bot rooted by an ooze\n"
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
@@ -836,58 +861,159 @@ class Guide(unittest.TestCase):
                          ("FAIL", "first ride at 0:40.000, ridden 100% of the 0:40.000 from it to the pickup exit at "
                                   "1:20.000; spits on oozes 0, clouds 2"))
 
-    def test_eat_on_the_older_puddle_fails(self):
-        self.assertEqual(pp.guide_eat_order(load(guided())),
-                         ("pass", "1 of 1 eat(s) on the newest, smallest puddle"))
-        records = [rec for rec in guided() if rec.get("txt") != f"eat {PUDDLE}"] + [
-            {"t": 1, "e": "unit", "g": CREATURE | 805, "en": 37690, "n": "Growing Ooze Puddle"},
-            riding(12000, (PUDDLE, 4340.0, 3200.0), (CREATURE | 804, 4370.0, 3200.0),
-                   (CREATURE | 805, 4380.0, 3220.0)),
-        ]
-        self.assertEqual(pp.guide_eat_order(load(records + [note(13000, AEGIS, "pp.abom", f"eat {PUDDLE}")])),
-                         ("FAIL", "0 of 1 eat(s) on the newest, smallest puddle"))
-        self.assertEqual(pp.guide_eat_order(load(records + [note(13000, AEGIS, "pp.abom", f"eat {CREATURE | 805}")])),
-                         ("pass", "1 of 1 eat(s) on the newest, smallest puddle"))
+    def test_pair_waits_for_the_next_pair(self):
+        held = ("FAIL", "1 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 2 pair(s)")
+        self.assertEqual(pp.puddle_pairs(load(paired())),
+                         {PUDDLE: 10000, CREATURE | 804: 10000, CREATURE | 805: 45000})
+        self.assertEqual(pp.guide_pairs(load(paired(note(20000, AEGIS, "pp.abom", f"eat {PUDDLE}")))), held)
+        self.assertEqual(pp.guide_pairs(load(paired(note(44000, AEGIS, "pp.abom", f"eat {PUDDLE}")))),
+                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 2 "
+                                  "pair(s)"))
+        self.assertEqual(pp.guide_pairs(load(paired(note(46000, AEGIS, "pp.abom", f"trim {PUDDLE}")))),
+                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 2 "
+                                  "pair(s)"))
+        last = CREATURE | 805
+        self.assertEqual(pp.guide_pairs(load(paired(note(50000, AEGIS, "pp.abom", f"eat {last}")))), held)
+        self.assertEqual(pp.guide_pairs(load(paired(note(79000, AEGIS, "pp.abom", f"trim {last}")))),
+                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 2 "
+                                  "pair(s)"))
+
+    def test_third_pair_without_a_trim_fails(self):
+        third = [{"t": 1, "e": "unit", "g": CREATURE | 806, "en": 37690, "n": "Growing Ooze Puddle"},
+                 snap(80000, (CREATURE | 806, 4330.0, 3190.0))]
+        eaten = paired(note(82000, AEGIS, "pp.abom", f"eat {PUDDLE}"), *third)
+        self.assertEqual(pp.guide_pairs(load(eaten)),
+                         ("FAIL", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 3 "
+                                  "pair(s)"))
+        trimmed = eaten + [note(60000, AEGIS, "pp.abom", f"trim {PUDDLE}")]
+        self.assertEqual(pp.guide_pairs(load(trimmed)),
+                         ("pass", "0 of 2 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 3 "
+                                  "pair(s)"))
+
+    def test_tanked_by_his_table_with_the_raid_on_him(self):
+        self.assertEqual(pp.guide_table_layout(load(guided())),
+                         ("FAIL", "0% of phases 1-2 within 30 yd of his table, the ranged and healers a median 16 yd "
+                                  "from him"))
+        records = pull() + [snap(1000, (PUTRICIDE, 4356.6, 3242.8), (ARCANE, 4356.6, 3236.8), (MEND, 4360.6, 3240.0))]
+        self.assertEqual(pp.guide_table_layout(load(records)),
+                         ("pass", "100% of phases 1-2 within 30 yd of his table, the ranged and healers a median 5 yd "
+                                  "from him"))
+
+    def test_slash_while_eating_in_reach(self):
+        self.assertEqual(pp.guide_eat_slash(load(pull())), ("n/a", "no Eat Ooze cast"))
+        aimed = snap(9900, (ABOMINATION, 4356.0, 3230.0), (PUTRICIDE, 4356.0, 3236.0))
+        aimed["u"][0][pp.TARGET] = PUTRICIDE
+        eats = [aimed, cast(10000, ABOMINATION, 72527), cast(10400, ABOMINATION, 70542)]
+        self.assertEqual(pp.guide_eat_slash(load(pull() + eats)),
+                         ("pass", "1 of 1 eat(s) with its target within 8 yd slashed within 1 s; 1 eat(s) in all"))
+        self.assertEqual(pp.guide_eat_slash(load(pull() + eats + [cast(20000, ABOMINATION, 72527)])),
+                         ("FAIL", "1 of 2 eat(s) with its target within 8 yd slashed within 1 s; 2 eat(s) in all"))
+
+    def test_no_ooze_spit_in_the_last_two_percent(self):
+        low = snap(80000, (PUTRICIDE, 4356.6, 3242.8))
+        low["u"][0][pp.HEALTH] = 81.0
+        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"}, low,
+                            riding(89000)]
+        self.assertEqual(pp.guide_spit_hold(load(records)), ("pass", "82-80% 0 ooze spit(s), 100 energy at 80%"))
+        spit = {"t": 85000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
+        self.assertEqual(pp.guide_spit_hold(load(records + [spit])),
+                         ("FAIL", "82-80% 1 ooze spit(s), 100 energy at 80%"))
+        self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no transition hold"))
+
+    def test_stacked_on_him_before_the_transition_pick(self):
+        pick = cast(92000, OOZE, 72836)
+        tight = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4357.3, 3251.4))
+        self.assertEqual(pp.guide_prestack(load(pull() + [pick, tight])),
+                         ("pass", "80% 1 yd spread 12 yd from him, 35% no ooze pick seen"))
+        loose = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4356.0, 3230.0))
+        self.assertEqual(pp.guide_prestack(load(pull() + [pick, loose])),
+                         ("FAIL", "80% 10 yd spread 22 yd from him, 35% no ooze pick seen"))
+        self.assertEqual(pp.guide_prestack(load(pull(diff=1))), ("n/a", "normal mode: Tear Gas stuns the adds"))
+
+    def test_transition_kiter_passes_the_ooze_stack(self):
+        def kited(kiter_y: float) -> list[dict]:
+            return pull() + [aura(92000, SHIV, 72455, CLOUD, stacks=10), aura(110000, SHIV, 72455, CLOUD, removed=1),
+                             aura(94000, MEND, 72836, OOZE), aura(100000, MEND, 72836, OOZE, removed=1),
+                             hit(100000, MEND, 72625, OOZE, 9000), snap(95000, (SHIV, 4356.0, kiter_y),
+                                                                        (MEND, 4356.0, 3232.0))]
+        self.assertEqual(pp.guide_kite_through(load(kited(3240.0))),
+                         ("pass", "80% Shiv came 8 yd from the ooze's target, 35% no bloat"))
+        self.assertEqual(pp.guide_kite_through(load(kited(3260.0))),
+                         ("FAIL", "80% Shiv came 28 yd from the ooze's target, 35% no bloat"))
+
+    def test_melee_leave_a_picking_cloud_after_its_first_second_and_a_half(self):
+        records = pull() + [cast(120000, CLOUD, 72455), hit(121000, CLOUD, 0, SHIV, 3000)]
+        self.assertEqual(pp.guide_cloud_hits(load(records)),
+                         ("pass", "0 melee hit(s) 2.5-3 s into a pick, 1 in its first 1.5 s, over 1 pick(s); 0 of 0 "
+                                  "melee within 15 yd of a transition's new cloud never hit it"))
+        self.assertEqual(pp.guide_cloud_hits(load(records + [hit(122800, CLOUD, 0, SHIV, 3000)])),
+                         ("FAIL", "1 melee hit(s) 2.5-3 s into a pick, 1 in its first 1.5 s, over 1 pick(s); 0 of 0 "
+                                  "melee within 15 yd of a transition's new cloud never hit it"))
+        self.assertEqual(pp.guide_cloud_hits(load(pull(diff=1))),
+                         ("n/a", "normal mode: melee keep off a re-picking cloud"))
+
+    def test_melee_beside_a_new_transition_cloud_hit_it(self):
+        beside = [cast(95000, CLOUD, 72455), snap(94900, (CLOUD, 4324.0, 3215.0), (SHIV, 4330.0, 3215.0))]
+        idle = ("FAIL", "0 melee hit(s) 2.5-3 s into a pick, 0 in its first 1.5 s, over 1 pick(s); 1 of 1 melee "
+                        "within 15 yd of a transition's new cloud never hit it")
+        self.assertEqual(pp.guide_cloud_hits(load(pull() + beside)), idle)
+        self.assertEqual(pp.guide_cloud_hits(load(pull() + beside + [hit(95500, CLOUD, 0, SHIV, 3000)])),
+                         ("pass", "0 melee hit(s) 2.5-3 s into a pick, 1 in its first 1.5 s, over 1 pick(s); 0 of 1 "
+                                  "melee within 15 yd of a transition's new cloud never hit it"))
+        variable = [aura(92000, SHIV, 74118, PUTRICIDE)]
+        self.assertEqual(pp.guide_cloud_hits(load(pull() + beside + variable)),
+                         ("pass", "0 melee hit(s) 2.5-3 s into a pick, 0 in its first 1.5 s, over 1 pick(s); 0 of 0 "
+                                  "melee within 15 yd of a transition's new cloud never hit it"))
+        repick = pull() + beside + [hit(95500, CLOUD, 0, SHIV, 3000), cast(115000, CLOUD, 72455),
+                                    snap(114900, (CLOUD, 4324.0, 3215.0), (SHIV, 4330.0, 3215.0))]
+        self.assertEqual(pp.guide_cloud_hits(load(repick)),
+                         ("pass", "0 melee hit(s) 2.5-3 s into a pick, 1 in its first 1.5 s, over 2 pick(s); 0 of 1 "
+                                  "melee within 15 yd of a transition's new cloud never hit it"))
 
     def test_stack_side_reads_the_bearing_to_the_table(self):
         self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3201.5)), 0.0)
         self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4357.69, 3200.0)), 90.0)
         self.assertIsNone(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3200.2)))
 
-    def test_green_side_and_the_ranged(self):
-        self.assertEqual(pp.guide_green_side(load(guided())),
-                         ("pass", "50% of phases 1-2 at least 8 yd east of the middle, the ranged a median 11 yd off "
-                                  "the room's middle"))
-
-    def test_route_steps_counterclockwise(self):
-        self.assertEqual(pp.guide_route(load(guided())),
-                         ("pass", "started on spot 30, 2 of 2 move(s) counterclockwise on the 16 yd ring"))
-        self.assertEqual(pp.ring_step(17, 10), 1)
-        self.assertIsNone(pp.ring_step(4, 10))
-        self.assertEqual(pp.route_step(30, 16), 1)
-
     def test_first_puddles_at_the_wall(self):
         self.assertEqual(pp.guide_wall_puddle(load(guided())),
-                         ("FAIL", "first puddle(s) at 0:02.000, 20 yd off the middle; 0 reserve draw(s)"))
-        records = pull() + [snap(12000, (PUDDLE, 4378.6, 3233.7)), note(40000, AEGIS, "pp.abom", f"draw {PUDDLE}")]
+                         ("FAIL", "first puddle(s) at 0:02.000, 20 yd off the middle"))
+        records = pull() + [snap(12000, (PUDDLE, 4378.6, 3233.7))]
         self.assertEqual(pp.guide_wall_puddle(load(records)),
-                         ("pass", "first puddle(s) at 0:12.000, 31 yd off the middle; 1 reserve draw(s)"))
+                         ("pass", "first puddle(s) at 0:12.000, 31 yd off the middle"))
 
-    def test_dragged_along_the_walls(self):
-        self.assertEqual(pp.guide_wall_drag(load(guided())),
-                         ("FAIL", "0% of phases 1-2 at least 24 yd off the middle"))
-        records = pull() + [snap(10000, (PUTRICIDE, 4387.6, 3211.8)), snap(20000, (PUTRICIDE, 4356.6, 3211.8))]
-        self.assertEqual(pp.guide_wall_drag(load(records)),
-                         ("pass", "50% of phases 1-2 at least 24 yd off the middle"))
-
-    def test_phase_three_first_swing_far_from_the_table(self):
+    def test_phase_three_by_his_table(self):
         swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)
-        far = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3175.0)), swing]
-        near = pull() + [snap(205000, (PUTRICIDE, 4356.2, 3240.0)), swing]
-        self.assertEqual(pp.guide_p3_wait(load(far)),
-                         ("pass", "first phase 3 swing 6.0 s after 35%, 88 yd from his table"))
-        self.assertEqual(pp.guide_p3_wait(load(near)),
-                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 23 yd from his table"))
+        near = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3265.0)), snap(210000, (PUTRICIDE, 4356.6, 3262.0)), swing]
+        far = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3175.0)), snap(210000, (PUTRICIDE, 4356.6, 3175.0)), swing]
+        self.assertEqual(pp.guide_p3_table(load(near)),
+                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of phase 3 from it "
+                                  "within 30 yd"))
+        self.assertEqual(pp.guide_p3_table(load(far)),
+                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 88 yd from his table; 0% of phase 3 from it "
+                                  "within 30 yd"))
+
+    def test_plague_bounces_in_phase_three(self):
+        bounce = [aura(210000, BULWARK, 72856, PUTRICIDE), note(210100, BULWARK, "pp.plague", "bounce")]
+        self.assertEqual(pp.guide_bounce(load(pull() + bounce)),
+                         ("pass", "phase 3: 0 pass and 0 receive walk(s), 1 carrier(s) left in the pack, Unbound "
+                                  "Plague landed 1 time(s)"))
+        passed = pull() + bounce + [note(212000, ARCANE, "pp.plague", "pass")]
+        self.assertEqual(pp.guide_bounce(load(passed)),
+                         ("FAIL", "phase 3: 1 pass and 0 receive walk(s), 1 carrier(s) left in the pack, Unbound "
+                                  "Plague landed 1 time(s)"))
+        self.assertEqual(pp.guide_bounce(load(pull(diff=1))), ("n/a", "normal mode: no Unbound Plague"))
+
+    def test_bloodlust_waits_out_the_tear_gas(self):
+        gas = [aura(204000, SHIV, 71615, PUTRICIDE), aura(222000, SHIV, 71615, PUTRICIDE, removed=1)]
+        early = pull(diff=1) + gas + [cast(201000, MEND, 2825)]
+        self.assertEqual(pp.guide_lust(load(early)),
+                         ("FAIL", "first Bloodlust 1.0 s after 35%, Tear Gas over 22.0 s after it"))
+        late = pull(diff=1) + gas + [cast(223000, MEND, 2825)]
+        self.assertEqual(pp.guide_lust(load(late)),
+                         ("pass", "first Bloodlust 23.0 s after 35%, Tear Gas over 22.0 s after it"))
+        self.assertEqual(pp.guide_lust(load(pull())), ("n/a", "heroic: no Tear Gas"))
+        self.assertEqual(pp.guide_lust(load(pull(diff=1))), ("n/a", "no Bloodlust or Heroism cast"))
 
     def test_eruption_bare_while_divine_sacrifice_was_ready(self):
         records = with_class(pull(), MEND, pp.CLASS_PALADIN)
@@ -1007,29 +1133,47 @@ class Guide(unittest.TestCase):
                          ("pass", "0 of 1 rooted hunter(s) feigned; 0 eruption(s) on a hunter, 0 with no Feign Death "
                                   "in the 30 s before"))
 
-    def test_rooted_mage_near_its_stack_stays(self):
+    def test_rooted_mage_with_the_ooze_close_stays(self):
         self.assertEqual(pp.guide_blink(load(with_class(pull(), ARCANE, pp.CLASS_MAGE))),
-                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 0 mage(s) over 20 yd "
-                                  "from their stack, 0 with Blink free stayed"))
+                         ("n/a", "no mage or warlock bot rooted with its ooze 15+ yd off"))
 
-    def test_rooted_mage_far_from_its_stack_blinks(self):
-        far = [rec for rec in pull() if rec.get("t") != 29900 or rec["e"] != "snap"] + [
-            snap(29900, (ARCANE, 4356.0, 3200.0), (MEND, 4356.0, 3230.0), (AEGIS, 4356.0, 3222.0))]
-        blink = {"t": 31000, "e": "cast", "s": ARCANE, "sp": 1953, "tgt": ARCANE}
-        self.assertEqual(pp.guide_blink(load(with_class(far, ARCANE, pp.CLASS_MAGE))),
-                         ("FAIL", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
-                                  "from their stack, 1 with Blink free stayed"))
-        self.assertEqual(pp.guide_blink(load(with_class(far + [blink], ARCANE, pp.CLASS_MAGE))),
-                         ("pass", "1 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
-                                  "from their stack, 0 with Blink free stayed"))
-        self.assertEqual(pp.guide_blink(load(with_class(far + [dict(blink, t=20000)], ARCANE, pp.CLASS_MAGE))),
-                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 1 mage(s) over 20 yd "
-                                  "from their stack, 0 with Blink free stayed"))
-        short = [dict(rec, t=30500) if rec.get("e") == "aura" and rec.get("sp") == 72836 and rec.get("r") else rec
-                 for rec in far]
-        self.assertEqual(pp.guide_blink(load(with_class(short, ARCANE, pp.CLASS_MAGE))),
-                         ("pass", "0 of 1 rooted mage or warlock bot(s) blinked or teleported; 0 mage(s) over 20 yd "
-                                  "from their stack, 0 with Blink free stayed"))
+    def test_rooted_mage_blinks_away_from_a_far_ooze(self):
+        def rooted(landing: float, *extra: dict) -> list[dict]:
+            records = [rec for rec in pull() if rec["e"] != "snap"] + [
+                snap(29900, (ARCANE, 4356.0, 3200.0), (OOZE, 4356.0, 3220.0)),
+                snap(30500, (ARCANE, 4356.0, 3200.0), (OOZE, 4356.0, 3218.0)),
+                snap(31500, (ARCANE, 4356.0, landing), (OOZE, 4356.0, 3214.0)), *extra]
+            return with_class(records, ARCANE, pp.CLASS_MAGE)
+
+        blink = cast(31000, ARCANE, 1953)
+        self.assertEqual(pp.guide_blink(load(rooted(3200.0))),
+                         ("FAIL", "0 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
+                                  "teleported, 0 landing farther from it; 1 mage(s) with Blink free stayed"))
+        self.assertEqual(pp.guide_blink(load(rooted(3180.0, blink))),
+                         ("pass", "1 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
+                                  "teleported, 1 landing farther from it; 0 mage(s) with Blink free stayed"))
+        self.assertEqual(pp.guide_blink(load(rooted(3210.0, blink))),
+                         ("FAIL", "1 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
+                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed"))
+        self.assertEqual(pp.guide_blink(load(rooted(3200.0, dict(blink, t=20000)))),
+                         ("pass", "0 of 1 rooted mage or warlock bot(s) with the ooze 15+ yd off blinked or "
+                                  "teleported, 0 landing farther from it; 0 mage(s) with Blink free stayed"))
+
+    def test_share_under_pain_suppression(self):
+        records = with_class(unhanded(), MEND, pp.CLASS_PRIEST)
+        self.assertEqual(pp.guide_pain(load(records)), ("n/a", "no priest bot cast Pain Suppression or Penance"))
+        bare = ("FAIL", "0 of 1 share taunt(s) under Pain Suppression or a hand, 1 bare while a priest bot had cast "
+                        "no Pain Suppression in 3 min")
+        self.assertEqual(pp.guide_pain(load(records + [cast(50000, MEND, 33206)])), bare)
+        self.assertEqual(pp.guide_pain(load(records + [cast(30000, MEND, 53007)])), bare)
+        self.assertEqual(pp.guide_pain(load(records + [cast(100000, MEND, 33206)])),
+                         ("pass", "0 of 1 share taunt(s) under Pain Suppression or a hand, 0 bare while a priest bot "
+                                  "had cast no Pain Suppression in 3 min"))
+        covered = records + [cast(247000, MEND, 33206), aura(247000, SHIV, 33206, MEND),
+                             aura(255000, SHIV, 33206, MEND, removed=1)]
+        self.assertEqual(pp.guide_pain(load(covered)),
+                         ("pass", "1 of 1 share taunt(s) under Pain Suppression or a hand, 0 bare while a priest bot "
+                                  "had cast no Pain Suppression in 3 min"))
 
     def test_receivers_skip_normal(self):
         self.assertEqual(pp.guide_receivers(load(pull(diff=1))), ("n/a", "normal mode: no Unbound Plague"))

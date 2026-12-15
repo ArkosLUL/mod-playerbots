@@ -36,9 +36,7 @@ constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
 constexpr uint32 EAT_ENERGY = 4;
-constexpr float RESERVE_CAP = 10.0f;
-constexpr float RESERVE_KEEP = 5.0f;
-constexpr uint32 RESERVE_HUNGRY_ENERGY = 45;
+constexpr float LEFTOVER_RADIUS = 5.0f;
 constexpr uint32 RISE_WAIT_MS = 3000;
 constexpr float DRIVE_CLEAR = 1.0f;
 constexpr float DRIVE_ARRIVED = 1.0f;
@@ -236,7 +234,7 @@ void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& membe
     st.driver = pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 
-void UpdateEating(PpState& st, Creature* boss)
+void UpdateEating(PpState& st, uint32 now)
 {
     if (st.driver.Get().IsEmpty())
     {
@@ -244,32 +242,28 @@ void UpdateEating(PpState& st, Creature* boss)
         return;
     }
 
-    bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
-                                   [&st](Puddle const& puddle) { return puddle.guid == st.eating; });
-    if (alive && !st.reserve.count(st.eating))
+    auto const edible = [&st, now](Puddle const& puddle)
+    {
+        PuddleRole const role = RoleOf(st, puddle, now);
+        return role == PuddleRole::Old || (role == PuddleRole::Store && puddle.radius > LEFTOVER_RADIUS);
+    };
+
+    bool const kept = std::any_of(st.puddles.begin(), st.puddles.end(), [&](Puddle const& puddle)
+                                  { return puddle.guid == st.eating && edible(puddle); });
+    if (kept)
         return;
 
     st.eating.Clear();
     float best = 0.0f;
     for (Puddle const& puddle : st.puddles)
-        if (!st.reserve.count(puddle.guid) && (st.eating.IsEmpty() || puddle.radius < best))
+    {
+        float const gap = puddle.at.GetExactDist2d(st.spotPos) - puddle.radius;
+        if (edible(puddle) && (st.eating.IsEmpty() || gap < best))
         {
             st.eating = puddle.guid;
-            best = puddle.radius;
+            best = gap;
         }
-
-    if (!st.eating.IsEmpty())
-        return;
-
-    Creature* abo = st.abomination.IsEmpty() ? nullptr : boss->GetMap()->GetCreature(st.abomination);
-    bool const hungry = abo && abo->GetPower(POWER_ENERGY) < RESERVE_HUNGRY_ENERGY;
-    for (Puddle const& puddle : st.puddles)
-        if (st.reserve.count(puddle.guid) && puddle.radius > (hungry ? RESERVE_KEEP : RESERVE_CAP) &&
-            (st.eating.IsEmpty() || puddle.radius > best))
-        {
-            st.eating = puddle.guid;
-            best = puddle.radius;
-        }
+    }
 }
 
 bool IsPpDriver(PlayerbotAI* botAI)
@@ -360,8 +354,9 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     abo->IsWithinLOSInMap(unit))
                     ooze = unit;
 
+            bool const transitionDue = st->gate.Get() != PpGate::Off;
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
-            if (!pick && ooze && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
+            if (!pick && ooze && !transitionDue && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;
 
             if (pick)
@@ -383,6 +378,14 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         }
     }
 
+    Unit* target = KillPick(bot, st->oozes);
+    if (!target)
+        target = KillPick(bot, st->clouds);
+    if (!target && !st->passive && !IsPpGateHolding(*st))
+        target = boss;
+
+    uint32 const slashId = context->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
+    bool const slashReady = target && slashId && !abo->GetSpellHistory()->HasCooldown(slashId);
     bool const passing = IsCarrier(*st, bot) && PassDue(bot, boss);
     bool const overflows = abo->GetPower(POWER_ENERGY) + EAT_ENERGY > abo->GetMaxPower(POWER_ENERGY);
     for (Puddle const& puddle : st->puddles)
@@ -397,10 +400,20 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         uint32 const eatId = context->GetValue<uint32>("vehicle spell id", "Eat Ooze")->Get();
         float const inside = std::max(1.0f, puddle.radius - EAT_INSIDE);
         Position const here = abo->GetPosition();
+        float const reach = target ? std::max(1.0f, abo->GetMeleeRange(target) - SLASH_INSIDE) : 0.0f;
+        Position byTarget;
+        bool const both = target && ClearDriveSpot(*st, puddle.at, inside, target->GetPosition(), &puddle, byTarget) &&
+                          byTarget.GetExactDist2d(target) <= reach;
+        bool const settled = here.GetExactDist2d(puddle.at) <= inside && FreeOfPuddles(*st, here, &puddle, 0.0f);
         plan.duty = PpAbomDuty::Eat;
         plan.target = unit;
-        if (here.GetExactDist2d(puddle.at) <= inside && FreeOfPuddles(*st, here, &puddle, 0.0f))
+        if (settled && (!both || here.GetExactDist2d(target) <= reach))
             plan.spot = here;
+        else if (both)
+        {
+            plan.spot = byTarget;
+            plan.walk = here.GetExactDist2d(byTarget) > DRIVE_ARRIVED;
+        }
         else if (ClearDriveSpot(*st, puddle.at, inside, here, &puddle, plan.spot))
             plan.walk = here.GetExactDist2d(plan.spot) > DRIVE_ARRIVED;
         else
@@ -411,18 +424,13 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 
         plan.cast = eatId && !abo->GetSpellHistory()->HasCooldown(eatId) &&
                     abo->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_SLIME_PUDDLE, abo));
+        plan.slash = slashReady && abo->IsWithinMeleeRange(target) ? target : nullptr;
         return true;
     }
 
-    Unit* target = KillPick(bot, st->oozes);
-    if (!target)
-        target = KillPick(bot, st->clouds);
-    if (!target && !st->passive && !IsPpGateHolding(*st))
-        target = boss;
     if (!target)
         return LeavePuddles(*st, abo, plan);
 
-    uint32 const slashId = context->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
     Position const here = abo->GetPosition();
     bool const inReach = abo->IsWithinMeleeRange(target);
     float const reach = std::max(1.0f, abo->GetMeleeRange(target) - SLASH_INSIDE);

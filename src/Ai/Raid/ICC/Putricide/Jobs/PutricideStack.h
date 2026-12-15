@@ -12,6 +12,9 @@
 namespace IccPutricide
 {
 void UpdateSlotHealers(PpState& st, std::vector<Player*> const& members);
+Position PreStackPoint(PpState const& st);
+bool PreStacking(PpState const& st, Player* bot);
+bool TransitionStackAt(PpState const& st, Player* bot, Position& at);
 Player* StackVictim(PpState const& st, Player* bot);
 bool StackDuty(PpState const& st, Player* bot);
 void UpdateStay(PpState& st, Player* bot);
@@ -21,7 +24,6 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpStacking(PlayerbotAI* botAI);
 Creature* GetPpPetShare(PlayerbotAI* botAI);
 uint32 GetPpFeignSpell(PlayerbotAI* botAI);
-bool StackGroupCentre(PpState const& st, Player* victim, Position& centre);
 uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward);
 }
 

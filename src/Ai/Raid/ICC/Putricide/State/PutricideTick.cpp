@@ -53,9 +53,23 @@ constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
 constexpr uint32 ADD_KILL_MIN_MS = 5000;
+constexpr uint32 PAIR_SPREAD_MS = 6000;
+constexpr int32 CLOUD_HIT_MS = 1500;
 
 using IcecrownHelpers::IsHeroic;
 using IcecrownHelpers::DescribeGuid;
+
+int32 BloatElapsedMs(Creature* cloud, uint32 bloat)
+{
+    for (CurrentSpellTypes slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
+    {
+        Spell* cast = cloud->GetCurrentSpell(slot);
+        if (cast && cast->getState() == SPELL_STATE_PREPARING && cast->GetSpellInfo()->Id == bloat)
+            return cast->GetCastTime() - cast->GetCastTimeRemaining();
+    }
+
+    return 0;
+}
 
 void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
 {
@@ -79,6 +93,25 @@ void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
     }
 }
 
+void TrackPuddlePairs(PpState& st, uint32 now)
+{
+    for (Puddle const& puddle : st.puddles)
+        if (st.puddleBornMs.emplace(puddle.guid, now).second &&
+            (!st.pairMs || getMSTimeDiff(st.pairMs, now) > PAIR_SPREAD_MS))
+        {
+            st.prevPairMs = st.pairMs;
+            st.pairMs = now;
+        }
+
+    for (auto born = st.puddleBornMs.begin(); born != st.puddleBornMs.end();)
+    {
+        ObjectGuid const guid = born->first;
+        bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
+                                       [guid](Puddle const& puddle) { return puddle.guid == guid; });
+        born = alive ? std::next(born) : st.puddleBornMs.erase(born);
+    }
+}
+
 void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 {
     if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
@@ -86,8 +119,13 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 
     st.scanned = true;
     st.scanMs = now;
+    st.heroic = IsHeroic(bot);
     st.phase = std::max(st.phase, PhaseOf(boss));
-    st.passive = boss->GetReactState() == REACT_PASSIVE;
+    bool const passive = boss->GetReactState() == REACT_PASSIVE;
+    if (st.passive && !passive)
+        st.resumedMs = now;
+
+    st.passive = passive;
     st.healthPct = boss->GetHealthPct();
     st.bossMaxHealth = boss->GetMaxHealth();
     if (!st.engageMs)
@@ -116,7 +154,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     uint32 const mutated = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_MUTATED_PLAGUE, boss);
     uint32 const unbound = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, boss);
     uint32 const sickness = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_PLAGUE_SICKNESS, boss);
-    bool const heroic = IsHeroic(bot);
+    bool const heroic = st.heroic;
 
     std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint8>> victims;
     for (Player* member : MembersOnMap(bot))
@@ -163,7 +201,10 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         {
             add.victim = hit->second.first;
             add.stacks = hit->second.second;
+            st.pickedClouds.insert(add.guid);
         }
+        else if (!st.pickedClouds.count(add.guid))
+            add.hitLeftMs = std::max(0, CLOUD_HIT_MS - BloatElapsedMs(cloud, bloat));
 
         st.clouds.push_back(add);
     }
@@ -182,6 +223,8 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     for (Creature* puddle : IccGetCreaturesByEntries(boss, {NPC_PP_PUDDLE}, SCAN_RANGE))
         st.puddles.push_back(
             {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale()});
+
+    TrackPuddlePairs(st, now);
 
     for (Creature* bomb : IccGetCreaturesByEntries(boss, {NPC_PP_GAS_BOMB}, SCAN_RANGE))
     {
@@ -256,7 +299,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     AssignSlots(st, members, now);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
-    UpdateEating(st, boss);
+    UpdateEating(st, now);
     UpdateStoners(st, members);
     UpdateReceivers(st, boss, members);
     UpdateCovers(st, boss, members);
@@ -275,20 +318,24 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
     {
         PpAbomPlan plan;
         GetPpAbomPlan(botAI, plan);
-        bool const draw = plan.duty == PpAbomDuty::Eat && plan.target && st.reserve.count(plan.target->GetGUID());
-        char const* duty = draw ? "draw" : PpAbomDutyName(plan.duty);
+        ObjectGuid const meal = plan.duty == PpAbomDuty::Eat && plan.target ? plan.target->GetGUID() : ObjectGuid::Empty;
+        uint32 const now = getMSTime();
+        auto const stored = [&](Puddle const& puddle)
+        { return puddle.guid == meal && RoleOf(st, puddle, now) == PuddleRole::Store; };
+        bool const trim = !meal.IsEmpty() && std::any_of(st.puddles.begin(), st.puddles.end(), stored);
+        char const* duty = trim ? "trim" : PpAbomDutyName(plan.duty);
         NoteDerived(bot, "pp.abom", plan.target ? std::string(duty) + " " + DescribeGuid(plan.target) : duty);
     }
 
     Player* victim = StackDuty(st, bot) ? StackVictim(st, bot) : nullptr;
-    NoteDerived(bot, "pp.stack", DescribeGuid(victim));
+    NoteDerived(bot, "pp.stack", !victim && PreStacking(st, bot) ? std::string("pre") : DescribeGuid(victim));
     if (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_WARLOCK)
         NoteDerived(bot, "pp.pet", DescribeGuid(GetPpPetShare(botAI)));
     if (IcecrownHelpers::IsHealer(bot))
         NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHealFirst(botAI)));
 
     Position spot;
-    char const* branch = IsCarrier(st, bot) ? "hold" : "none";
+    char const* branch = IsCarrier(st, bot) ? (PlagueBounces(st) ? "bounce" : "hold") : "none";
     GetPpPlagueWalk(botAI, spot, branch);
     NoteDerived(bot, "pp.plague", branch);
 }

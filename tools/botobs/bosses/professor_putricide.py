@@ -27,9 +27,10 @@ What the generic views miss here:
   so a step starts at the first bot to note it.
 - **`pp.target` is per bot**: `skull`, `ooze`, `cloud`, `boss`, `brake` (held off him, nothing else to
   hit), `variable ooze`/`variable cloud`/`variable boss` on a 25H intermission.
-- **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `none` otherwise. Melee stay on
-  the ooze and never note one. **`pp.stay` is per bot, the ooze whose victim it last stood on or was**,
-  held where it stands until that ooze dies; `0` is a release.
+- **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `pre` while it stacks on him
+  in a heroic transition before the oozes pick, `none` otherwise. Melee stay on the ooze and never note one.
+  **`pp.stay` is per bot, the ooze whose victim it last stood on or was**, held where it stands until that
+  ooze dies; `0` is a release.
 - **`pp.kite` is per bloated bot**, the branch of each leg. A slowed cloud, or one with a spit in flight,
   gets `hold` (standing, free to cast, while the gap stays over 16 yd past the cast) or `reach` (the leg
   keeping that gap that ends nearest the second-nearest healer); else `away` (straight from the cloud), `wall`
@@ -38,13 +39,14 @@ What the generic views miss here:
   (the walk was refused). `--chases` counts a chase's accepted kite walks heading against the one before:
   a kiter boxed at the wall between hazards turns back at tick rate and stands still.
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
-  Ooze), `eat <puddle>`, `draw <puddle>` (eating the reserve: the opening's wall puddles, left to grow),
-  `slash <unit>`, `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a chasing cloud
-  past spit range with a spit held), `leave` (driving out of a puddle with nothing to hit), `none`. A damage
-  dealer drives when no bot tank is free. `--abom` names the tank whose death an exit followed and how soon it
-  stood up again, a soulstone's rise reading 0.2-0.6 s, and splits the Slime Puddle damage on the
-  abomination by the duty noted before each tick: from the puddle an `eat` or `draw` names, or not. It
-  counts the Eat Ooze casts at over 96 energy in the snapshot before, whose 4 energy overflows 100.
+  Ooze), `eat <puddle>`, `trim <puddle>` (eating a stored puddle down to its leftover), `slash <unit>`,
+  `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a chasing cloud past spit range
+  with a spit held), `leave` (driving out of a puddle with nothing to hit), `none`. An eat or trim still
+  slashes its target in melee reach. A damage dealer drives when no bot tank is free. `--abom` names the tank
+  whose death an exit followed and how soon it stood up again, a soulstone's rise reading 0.2-0.6 s, and
+  splits the Slime Puddle damage on the abomination by the duty noted before each tick: from the puddle an
+  `eat` or `trim` names, or not. It counts the Eat Ooze casts at over 96 energy in the snapshot before, whose
+  4 energy overflows 100.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -52,17 +54,18 @@ What the generic views miss here:
   bots past 90% of the holder's threat, or of `pp.waiter`'s while he has no target: the tank that last held
   him, waiting for him in phase 3.
 - **`pp.plague` is per bot**: a carrier's `hold`, `clear` (stepping off everyone), `pass` (walking onto its
-  receiver), `stoned` (soulstoned under `Playerbots.IccPutricideSoulstone`: keeping clear, never passing);
-  `receive`, a receiver walking onto a carrier that can't walk (his holder, the rooted ooze victim, a
-  rider); `none`. `pp.receiver` is keyed on the carrier, its value the receiver; `pp.stoner` is keyed on
-  the carrier, its value the warlock bot due to soulstone it.
+  receiver), `stoned` (soulstoned under `Playerbots.IccPutricideSoulstone`: keeping clear, never passing),
+  `bounce` (phase 3: kept in the pack, no receiver); `receive`, a receiver walking onto a carrier that can't
+  walk (his holder, the rooted ooze victim, a rider); `none`. `pp.receiver` is keyed on the carrier, its
+  value the receiver; `pp.stoner` is keyed on the carrier, its value the warlock bot due to soulstone it.
 - **`pp.cover` is the paladin dealt a raid cover**, its value 1 Aura Mastery, 2 Divine Sacrifice: one
   before each Ooze Eruption, then in phase 3 three Divine Sacrifices to one Aura Mastery from 3 Mutated
   Plague stacks. `pp.healfirst` is per healer, the plague holder or slowed cloud's kiter it heals first; `pp.pet`
   per hunter or warlock, the chasing ooze its pet is sent on.
-- **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (melee off
-  a cloud about to re-pick) or `carrier`; branch `move`, `tight` or `cross`; `hold`, `<hazard> none`,
-  `<hazard> locked`, `pinned`.
+- **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (off a
+  cloud about to re-pick; in a heroic transition, melee hit a new one up to 1.5 s into its first Gaseous
+  Bloat cast) or `carrier`
+  (phases 1-2 only); branch `move`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned`.
 - **A Regurgitated Ooze shows only as its `cast`**: `aura` rows are written for players alone, so the
   slow landing on a cloud leaves none. `--abom` names the bloated player the cloud was chasing at the
   cast, `no victim` when it was still spawning or re-picking, which wastes the 20 s slow.
@@ -90,38 +93,51 @@ What the generic views miss here:
   with none: healers past heal distance (38.5 yd) of the player he hits, read off his snapshot target, and
   the share of it held by `pp.stay`.
 - **`pp.spot` is the boss spot**: 1 the room's centre, 2-9 the ring at 8 yd, 10-17 the ring at 16 from
-  22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5. Phase 1
-  opens on 20 until the first puddles land, then goes to 18, the green side, and back to it once clear,
-  stepping along the wall ring while it is fouled; phase 3 waits on 30, the wall opposite his table, then
-  steps counterclockwise round the 16 yd ring from 16.
+  22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5, 34 his table
+  (phase 3 only, the tank at the drink stand). Phases 1-2 open on 22, the wall spot nearest his table; a
+  fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
+  more. Phase 3 does the same from 34.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
-  first, 20-26 the back row at 22 yd; `0` is a release. **`pp.rings`** is `1` while the slots hold: from
-  his first arrival on the spot, let go past 15 yd off it unless a bot tank drags him.
+  first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
+  release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
+  off it unless a bot tank drags him.
 - **`pp.gate` is the hold before a heroic transition**, from his 82% in phase 1 and 37% in phase 2: `0`
   off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While
   `1` or `2`, every damage dealer is in `pp.brake`. Normal never holds, and `--guide` reads its transition
   check on heroic only.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
-  ride off the abomination's snapshots, from the pull; eat order by each puddle's first snapshot, the
-  newest being the smallest and a pair's twin up to 5 s older counting as newest; the stack side off stacker positions before each eruption against the
-  bearing to his table; the green side off his snapshot x; share taunts and Hand of Protection, Feign
-  Death off `cast` and `aura` rows. A bare share taunt fails only while the sharer was free of Forbearance
-  and the Avenging Wrath marker and some living paladin bot had cast no hand in 5 min; an eruption on a
-  hunter fails only with no Feign Death in the 30 s before it and the hunter rooted 1 s or more before it,
-  since an adhesive landing within the ooze's reach erupts in the same tick and leaves no `aura` row of
-  its landing; a rooted mage bot fails only when its stackers' centre stood over 20 yd off in the
-  snapshot before the adhesive, the root lasted 1 s or more and it cast no Blink in the 15 s before or
-  during the root. An eruption fails its cover only when no Divine Guardian was up and a paladin
+  ride off the abomination's snapshots, from the pull; the stack side off stacker positions before each
+  eruption against the bearing to his table; share taunts, Hand of Protection, Pain Suppression and Feign
+  Death off `cast` and `aura` rows. A line numbered by its decision reads that decision's tactic. A bare
+  share taunt fails only while the sharer was free of Forbearance and the Avenging Wrath marker and some
+  living paladin bot had cast no hand in 5 min; for Pain Suppression, some living priest bot that cast it
+  or Penance this pull had cast none in 3 min. An eruption on a hunter fails only with no Feign Death in the 30 s
+  before it and the hunter rooted 1 s or more before it, since an adhesive landing within the ooze's reach
+  erupts in the same tick and leaves no `aura` row of its landing. A rooted mage or warlock bot counts only
+  with its ooze 15+ yd off in the snapshot before the root and the root lasting 1 s or more: a mage that
+  cast no Blink in the 15 s before or during it fails, and so does a jump whose snapshot 1 s on leaves it
+  no farther from the ooze. An eruption fails its cover only when no Divine Guardian was up and a paladin
   bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
   driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
   `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in
   the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
   abomination out of puddles fails on 10%+ of its Slime Puddle damage off its meal, as `--abom` splits
-  it. Nitro Boosts reads its speed aura against the bot's last accepted walk, the phase 3 wait his
-  snapshot before his first phase 3 swing.
+  it. Nitro Boosts reads its speed aura against the bot's last accepted walk.
+  Puddle pairs group puddles by first snapshot, a new pair from one seen over 6 s after the last pair's
+  start; an `eat` or `trim` fails when it starts over 2 s before its pair turns 35 s or the next pair shows,
+  and a pull with 3 pairs and no `trim` fails.
+  The slash while eating reads each Eat Ooze cast with the abomination's snapshot target within 8 yd, a
+  Mutated Slash within 1 s either side passing it. The heroic transition lines start at each 80%/35% rise:
+  the stack at the first Volatile Ooze cast after it, as the coordinate median of the living ranged and
+  healer bots; the kiter of the first Gaseous Bloat after it, closest to the first eruption's victim
+  between the bloat and that eruption; melee and tank bot hits on a cloud against each Gaseous Bloat cast
+  it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of each new cloud, every
+  living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot before must hit it from
+  1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82% or 37%; the
+  Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
 """
 from __future__ import annotations
 
@@ -227,31 +243,50 @@ GATE_HOLDS = ("1", "2")
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
-PUDDLE_TWIN_MS = 5000
 STACK_MIN_YD = 0.5
 STACK_ANGLE_DEG = 45
 ERUPTION_YD = 10.0
-GREEN_SIDE_YD = 8.0
-GREEN_SHARE_PCT = 50
-RING_FIRST = 10
-RING_SPOTS = 8
-P3_WAIT_SPOT = 30
-WAIT_RING_BEFORE = 15
-ROUTE_STEPS = (1, 2, 3)
 WALL_YD = 24.0
-WALL_SHARE_PCT = 50
-P3_WAIT_YD = 60.0
 P3_COVER_STACKS = 3
 PET_SHARE_PCT = 50
-ROUTE_SLACK_MS = 500
 SHARE_TAUNT_SLACK_MS = 500
 RECEIVER_SHARE_PCT = 80
-EATING = ("eat", "draw")
+EATING = ("eat", "trim")
 STRAY_PUDDLE_PCT = 10
 SLOT_HEALERS = 2
-EAT_OOZE = 72527
+EAT_OOZE = (70360, 72527)
+MUTATED_SLASH = (70542,)
 EAT_ENERGY = 4
 FULL_ENERGY = 100
+PAIR_SPREAD_MS = 6000
+PAIR_HOLD_MS = 35000
+PAIR_SLACK_MS = 2000
+TRIM_PAIRS = 3
+NEAR_TABLE_YD = 30.0
+NEAR_TABLE_PCT = 50
+STACKED_YD = 15.0
+EAT_SLASH_MS = 1000
+SLASH_REACH_YD = 8.0
+EAT_SLASH_PCT = 80
+PRESTACK_SPREAD_YD = 4.0
+PRESTACK_FROM_BOSS_YD = 15.0
+BLOAT_CAST_MS = 3000
+CLOUD_PICK_MS = 1000
+CLOUD_HIT_MS = 1500
+CLOUD_LEAVE_MS = 1000
+FRESH_REACH_YD = 15.0
+OOZE_VARIABLE = (70352, 74118)
+P3_TABLE_YD = 10.0
+CLASS_PRIEST = 5
+PAIN_SUPPRESSION = (33206,)
+PENANCE = (47540, 53005, 53006, 53007)
+PAIN_COOLDOWN_MS = 180000
+BLINK_OOZE_MIN_YD = 15.0
+BLINK_SETTLE_MS = 1000
+SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
+LUST = (2825, 32182)
+TEAR_GAS = (71615,)
+LUST_SLACK_MS = 500
 
 
 def mine(trace: Trace) -> bool:
@@ -451,7 +486,7 @@ def eat_energies(trace: Trace) -> list[float]:
     at = rows_before(trace)
     energies = []
     for rec in trace.of("cast"):
-        if rec.get("sp") != EAT_OOZE:
+        if rec.get("sp") not in EAT_OOZE:
             continue
         row = at(rec["t"]).get(rec.get("s"))
         if row and len(row) > 13 and row[12] == ENERGY:
@@ -1256,17 +1291,17 @@ def phase_rises(trace: Trace) -> list[tuple[str, int]]:
 
 
 def guide_gate(trace: Trace) -> tuple[str, str]:
-    crossings = [(f"{'80' if value == '2' else '35'}%", start) for value, start in phase_rises(trace)]
+    marks = crossings(trace)
     held = sum(stop - start for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace))
                if value in GATE_HOLDS)
     gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
     if not heroic(trace):
         return "n/a", "normal mode: Tear Gas stuns the adds, no hold" + gate
-    if not crossings:
+    if not marks:
         return "n/a", "he never reached 80%" + gate
     casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
     shown = []
-    for label, when in crossings:
+    for label, when in marks:
         late = alive_adds(trace, when)
         if any(when - GATE_LANDS_MS <= cast <= when for cast in casts):
             late.append("experiment")
@@ -1301,21 +1336,36 @@ def puddle_births(trace: Trace) -> dict[int, int]:
     return born
 
 
-def guide_eat_order(trace: Trace) -> tuple[str, str]:
-    born = puddle_births(trace)
-    at = rows_before(trace)
-    eats = newest = 0
+def puddle_pairs(trace: Trace) -> dict[int, int]:
+    pairs: dict[int, int] = {}
+    start = None
+    for guid, when in sorted(puddle_births(trace).items(), key=lambda item: item[1]):
+        if start is None or when - start > PAIR_SPREAD_MS:
+            start = when
+        pairs[guid] = start
+    return pairs
+
+
+def guide_pairs(trace: Trace) -> tuple[str, str]:
+    pairs = puddle_pairs(trace)
+    starts = sorted(set(pairs.values()))
+    eats = held = trims = 0
     for spans in holder_spans(trace, "pp.abom", icc.pull_end(trace)).values():
         for value, start, _ in spans:
             fields = value.split()
-            if len(fields) != 2 or fields[0] != "eat" or not fields[1].isdigit():
+            if len(fields) != 2 or fields[0] not in EATING or not fields[1].isdigit() or int(fields[1]) not in pairs:
                 continue
-            alive = [born[guid] for guid in at(start) if guid in born]
+            pair = pairs[int(fields[1])]
+            freed = min([when for when in starts if when > pair] + [pair + PAIR_HOLD_MS])
             eats += 1
-            newest += int(fields[1]) in born and born[int(fields[1])] >= max(alive, default=0) - PUDDLE_TWIN_MS
+            trims += fields[0] == "trim"
+            held += start + PAIR_SLACK_MS < freed
     if not eats:
         return "n/a", "no puddle eaten"
-    return ("pass" if newest == eats else "FAIL"), f"{newest} of {eats} eat(s) on the newest, smallest puddle"
+    untrimmed = len(starts) >= TRIM_PAIRS and not trims
+    return ("pass" if not held and not untrimmed else "FAIL"), \
+        (f"{held} of {eats} eat(s) on a pair before the next landed or {PAIR_HOLD_MS // 1000} s passed; {trims} "
+         f"trim(s) over {len(starts)} pair(s)")
 
 
 def bearing_off_table(victim: tuple[float, float], stacker: tuple[float, float]) -> float | None:
@@ -1354,50 +1404,167 @@ def guide_stack_side(trace: Trace) -> tuple[str, str]:
         f"median {median:.0f} deg off the table side over {len(angles)} stacker(s), {eruptions} eruption(s)"
 
 
-def guide_green_side(trace: Trace) -> tuple[str, str]:
+def living_bots(trace: Trace, rows, roles: tuple[str, ...]) -> list:
+    return [row for row in rows if len(row) > HEALTH and row[HEALTH] > 0 and row[0] not in trace.humans
+            and trace.role(row[0]) in roles]
+
+
+def boss_row(trace: Trace, rows) -> list | None:
+    return next((row for row in rows if trace.entries.get(row[0]) == PUTRICIDE and len(row) > HEALTH), None)
+
+
+def guide_table_layout(trace: Trace) -> tuple[str, str]:
     stop = p1_p2_end(trace)
-    east = total = 0
-    ranged: list[float] = []
+    near = total = 0
+    spread: list[float] = []
     for rec in trace.of("snap"):
         if not 0 <= rec["t"] < stop:
             continue
-        for row in rec.get("u", []):
-            if trace.entries.get(row[0]) == PUTRICIDE:
-                total += 1
-                east += row[1] >= ROOM_CENTRE[0] + GREEN_SIDE_YD
-            elif trace.role(row[0]) in ("ranged", "heal"):
-                ranged.append(math.dist(row[1:3], ROOM_CENTRE))
+        rows = rec.get("u", [])
+        boss = boss_row(trace, rows)
+        if boss is None:
+            continue
+        total += 1
+        near += math.dist(boss[1:3], TABLE) <= NEAR_TABLE_YD
+        spread.extend(math.dist(row[1:3], boss[1:3]) for row in living_bots(trace, rows, ("ranged", "heal")))
     if not total:
         return "n/a", "no snapshot of him in phases 1-2"
-    share = 100 * east // total
-    spread = f", the ranged a median {statistics.median(ranged):.0f} yd off the room's middle" if ranged else ""
-    return ("pass" if share >= GREEN_SHARE_PCT else "FAIL"), \
-        f"{share}% of phases 1-2 at least {GREEN_SIDE_YD:.0f} yd east of the middle{spread}"
+    share = 100 * near // total
+    median = statistics.median(spread) if spread else None
+    good = share >= NEAR_TABLE_PCT and median is not None and median <= STACKED_YD
+    shown = f", the ranged and healers a median {median:.0f} yd from him" if median is not None else ""
+    return ("pass" if good else "FAIL"), f"{share}% of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table{shown}"
 
 
-def ring_step(before: int, after: int) -> int | None:
-    if not (RING_FIRST <= before < RING_FIRST + RING_SPOTS and RING_FIRST <= after < RING_FIRST + RING_SPOTS):
-        return None
-    return (after - before) % RING_SPOTS
+def guide_eat_slash(trace: Trace) -> tuple[str, str]:
+    slashes: dict[int, list[int]] = collections.defaultdict(list)
+    eats = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") in MUTATED_SLASH:
+            slashes[rec.get("s")].append(rec["t"])
+        elif rec.get("sp") in EAT_OOZE:
+            eats.append(rec)
+    if not eats:
+        return "n/a", "no Eat Ooze cast"
+    at = rows_before(trace)
+    reach = paired = 0
+    for rec in eats:
+        seen = at(rec["t"])
+        row = seen.get(rec.get("s"))
+        target = seen.get(row[TARGET]) if row and len(row) > TARGET else None
+        if not target or len(target) <= HEALTH or target[HEALTH] <= 0 \
+                or math.dist(row[1:3], target[1:3]) > SLASH_REACH_YD:
+            continue
+        reach += 1
+        paired += any(abs(when - rec["t"]) <= EAT_SLASH_MS for when in slashes.get(rec.get("s"), ()))
+    share = 100 * paired // reach if reach else 0
+    return ("pass" if reach and share >= EAT_SLASH_PCT else "FAIL"), \
+        (f"{paired} of {reach} eat(s) with its target within {SLASH_REACH_YD:.0f} yd slashed within "
+         f"{EAT_SLASH_MS / 1000:.0f} s; {len(eats)} eat(s) in all")
 
 
-def route_step(before: int, after: int) -> int | None:
-    return ring_step(WAIT_RING_BEFORE if before == P3_WAIT_SPOT else before, after)
+def crossings(trace: Trace) -> list[tuple[str, int]]:
+    return [(f"{'80' if value == '2' else '35'}%", start) for value, start in phase_rises(trace)]
 
 
-def guide_route(trace: Trace) -> tuple[str, str]:
-    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
-    if third is None:
-        return "n/a", "no phase 3"
-    spots = [int(value) for value, _, stop in latch_spans(trace, "pp.spot", icc.pull_end(trace))
-             if stop > third + ROUTE_SLACK_MS and value.isdigit()]
-    if not spots:
-        return "FAIL", "no spot after phase 3"
-    moves = list(zip(spots, spots[1:]))
-    ccw = sum(1 for before, after in moves if (route_step(before, after) or 0) in ROUTE_STEPS)
-    good = (spots[0] == P3_WAIT_SPOT or route_step(P3_WAIT_SPOT, spots[0]) in ROUTE_STEPS) and ccw == len(moves)
-    return ("pass" if good else "FAIL"), \
-        f"started on spot {spots[0]}, {ccw} of {len(moves)} move(s) counterclockwise on the 16 yd ring"
+def first_in(times: list[int], start: int) -> int | None:
+    return next((when for when in times if start <= when <= start + TRANSITION_MS), None)
+
+
+def guide_prestack(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: Tear Gas stuns the adds"
+    picks = sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") in ADHESIVE)
+    at = rows_before(trace)
+    shown, results = [], []
+    for label, when in crossings(trace):
+        pick = first_in(picks, when)
+        seen = at(pick).values() if pick is not None else []
+        rows, boss = living_bots(trace, seen, ("ranged", "heal")), boss_row(trace, seen)
+        if not rows or boss is None:
+            shown.append(f"{label} no ooze pick seen")
+            continue
+        centre = (statistics.median(row[1] for row in rows), statistics.median(row[2] for row in rows))
+        spread = statistics.median(math.dist(row[1:3], centre) for row in rows)
+        off = math.dist(centre, boss[1:3])
+        results.append(spread <= PRESTACK_SPREAD_YD and off <= PRESTACK_FROM_BOSS_YD)
+        shown.append(f"{label} {spread:.0f} yd spread {off:.0f} yd from him")
+    return transition_verdict(shown, results)
+
+
+def transition_verdict(shown: list[str], results: list[bool]) -> tuple[str, str]:
+    if not shown:
+        return "n/a", "he never reached 80%"
+    return ("n/a" if not results else "pass" if all(results) else "FAIL"), ", ".join(shown)
+
+
+def closest_approach(trace: Trace, one: int, other: int, start: int, stop: int) -> float | None:
+    gaps = []
+    for rec in trace.of("snap"):
+        if start <= rec["t"] <= stop:
+            rows = {row[0]: row for row in rec.get("u", []) if len(row) > 2}
+            if one in rows and other in rows:
+                gaps.append(math.dist(rows[one][1:3], rows[other][1:3]))
+    return min(gaps, default=None)
+
+
+def guide_kite_through(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: Tear Gas stuns the adds"
+    bloats = aura_windows(trace, GASEOUS_BLOAT)
+    eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION and burst["on"]]
+    shown, results = [], []
+    for label, when in crossings(trace):
+        bloat = next((row for row in bloats if when <= row["start"] <= when + TRANSITION_MS), None)
+        burst = next((row for row in eruptions if bloat and bloat["start"] <= row["when"] <= when + TRANSITION_MS),
+                     None)
+        if bloat is None or burst is None:
+            shown.append(f"{label} no {'bloat' if bloat is None else 'eruption after the bloat'}")
+            continue
+        gap = closest_approach(trace, bloat["victim"], burst["on"][0], bloat["start"], burst["when"])
+        if gap is None:
+            shown.append(f"{label} no snapshot of the kiter")
+            continue
+        results.append(gap <= ERUPTION_YD)
+        shown.append(f"{label} {trace.name(bloat['victim'])} came {gap:.0f} yd from the ooze's target")
+    return transition_verdict(shown, results)
+
+
+def guide_cloud_hits(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: melee keep off a re-picking cloud"
+    picks = sorted((rec["t"], rec.get("s")) for rec in trace.of("cast")
+                   if rec.get("sp") in GASEOUS_BLOAT and not rec.get("tr"))
+    if not picks:
+        return "n/a", "no Gaseous Bloat cast"
+    melee = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "tank") and guid not in trace.humans}
+    hits: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in melee and trace.entries.get(rec.get("d")) == GAS_CLOUD:
+            hits[rec["d"]].append((rec["t"], rec["s"]))
+    marks = [when for _, when in crossings(trace)]
+    variable = aura_windows(trace, OOZE_VARIABLE)
+    rows = rows_before(trace)
+    picked: set[int] = set()
+    early = late = near = missed = 0
+    for when, cloud in picks:
+        first = cloud not in picked
+        picked.add(cloud)
+        window = [guid for at, guid in hits.get(cloud, ()) if when - CLOUD_PICK_MS < at <= when + CLOUD_HIT_MS]
+        early += len(window)
+        late += sum(1 for at, _ in hits.get(cloud, ())
+                    if when + CLOUD_HIT_MS + CLOUD_LEAVE_MS < at <= when + BLOAT_CAST_MS)
+        seen = rows(when)
+        if not first or cloud not in seen or not any(mark <= when <= mark + TRANSITION_MS for mark in marks):
+            continue
+        close = {row[0] for row in living_bots(trace, seen.values(), ("melee", "tank"))
+                 if math.dist(row[1:3], seen[cloud][1:3]) <= FRESH_REACH_YD and not covering(variable, row[0], when)}
+        near += len(close)
+        missed += len(close - set(window))
+    return ("pass" if not late and not missed else "FAIL"), \
+        (f"{late} melee hit(s) {(CLOUD_HIT_MS + CLOUD_LEAVE_MS) / 1000:.1f}-{BLOAT_CAST_MS / 1000:.0f} s into a pick, "
+         f"{early} in its first {CLOUD_HIT_MS / 1000:.1f} s, over {len(picks)} pick(s); {missed} of {near} melee "
+         f"within {FRESH_REACH_YD:.0f} yd of a transition's new cloud never hit it")
 
 
 def guide_wall_puddle(trace: Trace) -> tuple[str, str]:
@@ -1408,43 +1575,98 @@ def guide_wall_puddle(trace: Trace) -> tuple[str, str]:
         return "n/a", "no puddle seen"
     when, rows = first
     yards = min(math.dist(row[1:3], ROOM_CENTRE) for row in rows)
-    draws = sum(1 for rec in notes(trace, "pp.abom") if str(rec.get("txt", "")).startswith("draw "))
-    return ("pass" if yards >= WALL_YD else "FAIL"), \
-        f"first puddle(s) at {clock(when)}, {yards:.0f} yd off the middle; {draws} reserve draw(s)"
+    return ("pass" if yards >= WALL_YD else "FAIL"), f"first puddle(s) at {clock(when)}, {yards:.0f} yd off the middle"
 
 
-def guide_wall_drag(trace: Trace) -> tuple[str, str]:
-    stop = p1_p2_end(trace)
-    near = total = 0
-    for rec in trace.of("snap"):
-        if not 0 <= rec["t"] < stop:
-            continue
-        for row in rec.get("u", []):
-            if trace.entries.get(row[0]) == PUTRICIDE:
-                total += 1
-                near += math.dist(row[1:3], ROOM_CENTRE) >= WALL_YD
-    if not total:
-        return "n/a", "no snapshot of him in phases 1-2"
-    share = 100 * near // total
-    return ("pass" if share >= WALL_SHARE_PCT else "FAIL"), \
-        f"{share}% of phases 1-2 at least {WALL_YD:.0f} yd off the middle"
+def phase_three(trace: Trace) -> int | None:
+    return next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
 
 
-def guide_p3_wait(trace: Trace) -> tuple[str, str]:
-    third = next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
+def guide_p3_table(trace: Trace) -> tuple[str, str]:
+    third = phase_three(trace)
     if third is None:
         return "n/a", "no phase 3"
     swing = next((rec["t"] for rec in trace.of("dmg") if rec["t"] >= third and rec.get("sp") == MELEE
                   and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
     if swing is None:
         return "n/a", "no swing of his in phase 3"
-    boss = next((row for guid, row in rows_before(trace)(swing).items() if trace.entries.get(guid) == PUTRICIDE),
-                None)
+    boss = boss_row(trace, rows_before(trace)(swing).values())
     if boss is None:
         return "n/a", "no snapshot of him before his first phase 3 swing"
     yards = math.dist(boss[1:3], TABLE)
-    return ("pass" if yards >= P3_WAIT_YD else "FAIL"), \
-        f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table"
+    near = total = 0
+    for rec in trace.of("snap"):
+        row = boss_row(trace, rec.get("u", [])) if rec["t"] >= swing else None
+        if row is not None and row[HEALTH] > 0:
+            total += 1
+            near += math.dist(row[1:3], TABLE) <= NEAR_TABLE_YD
+    share = 100 * near // max(total, 1)
+    good = yards <= P3_TABLE_YD and share >= NEAR_TABLE_PCT
+    return ("pass" if good else "FAIL"), \
+        (f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table; "
+         f"{share}% of phase 3 from it within {NEAR_TABLE_YD:.0f} yd")
+
+
+def guide_bounce(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: no Unbound Plague"
+    third = phase_three(trace)
+    if third is None:
+        return "n/a", "no phase 3"
+    walks: collections.Counter = collections.Counter()
+    for spans in holder_spans(trace, "pp.plague", icc.pull_end(trace)).values():
+        for value, start, _ in spans:
+            walks[value] += start >= third
+    landed = sum(1 for row in aura_windows(trace, UNBOUND_PLAGUE) if row["start"] >= third)
+    passes = walks["pass"] + walks["receive"]
+    if not landed and not passes:
+        return "n/a", "no Unbound Plague in phase 3"
+    return ("pass" if not passes else "FAIL"), \
+        (f"phase 3: {walks['pass']} pass and {walks['receive']} receive walk(s), {walks['bounce']} carrier(s) "
+         f"left in the pack, Unbound Plague landed {landed} time(s)")
+
+
+def guide_spit_hold(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: no transition hold"
+    rises = dict(phase_rises(trace))
+    spits = [(when, target) for when, target, _ in spit_rows(trace) if trace.entries.get(target) == VOLATILE_OOZE]
+    at = rows_before(trace)
+    shown, spat = [], 0
+    for phase, pct, label in SPIT_HOLD_PCT:
+        rise = rises.get(phase)
+        start = health_cross(trace, pct) if rise is not None else None
+        if start is None or start > rise:
+            continue
+        held = sum(1 for when, _ in spits if start <= when < rise)
+        energy = next((row[13] for guid, row in at(rise).items()
+                       if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
+        spat += held
+        shown.append(f"{pct}-{label} {held} ooze spit(s), " +
+                     (f"{energy:.0f} energy at {label}" if energy is not None else "not ridden at " + label))
+    if not shown:
+        return "n/a", "no snapshot of him at 82% before 80% or at 37% before 35%" if rises else "he never reached 80%"
+    return ("pass" if not spat else "FAIL"), "; ".join(shown)
+
+
+def guide_lust(trace: Trace) -> tuple[str, str]:
+    if heroic(trace):
+        return "n/a", "heroic: no Tear Gas"
+    casts = sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUST)
+    if not casts:
+        return "n/a", "no Bloodlust or Heroism cast"
+    third = phase_three(trace)
+    if third is None:
+        return "FAIL", f"Bloodlust at {clock(casts[0])} with no phase 3"
+    gas = [rec["t"] for rec in trace.of("aura") if rec.get("sp") in TEAR_GAS and rec.get("r")
+           and third <= rec["t"] <= third + TRANSITION_MS]
+    ended = max(gas) if gas else resumed_at(trace, third)
+    if ended is None:
+        return "n/a", "no Tear Gas end or swing of his after 35%"
+    good = casts[0] >= ended - LUST_SLACK_MS
+    return ("pass" if good else "FAIL"), \
+        (f"first Bloodlust {(casts[0] - third) / 1000:.1f} s after 35%, Tear Gas over "
+         f"{(ended - third) / 1000:.1f} s after it")
 
 
 def guardian_paladins(trace: Trace) -> set[int]:
@@ -1649,37 +1871,68 @@ def covering(windows: list[dict], guid: int, when: int) -> bool:
     return any(row["victim"] == guid and row["start"] <= when <= row["stop"] for row in windows)
 
 
-def guide_hand(trace: Trace) -> tuple[str, str]:
-    hands = aura_windows(trace, HAND_OF_PROTECTION)
-    blocks = aura_windows(trace, HAND_BLOCKS)
-    casts = trace.of("cast")
-    taunts = [rec for rec in casts if rec.get("sp") in TAUNTS]
-    handed = [(rec.get("s"), rec["t"]) for rec in casts if rec.get("sp") in HAND_OF_PROTECTION]
-    deaths = [(rec["g"], rec["t"]) for rec in trace.of("death")]
-    paladins = bot_class(trace, CLASS_PALADIN)
-    shares = covered = bare = 0
+def share_taunts(trace: Trace) -> list[tuple[int, int]]:
+    taunts = [rec for rec in trace.of("cast") if rec.get("sp") in TAUNTS]
+    found = []
     for guid, spans in holder_spans(trace, "pp.swap", icc.pull_end(trace)).items():
         for value, start, stop in spans:
-            if value != "share":
-                continue
             cast = next((rec["t"] for rec in taunts if rec.get("s") == guid
-                         and start <= rec["t"] <= stop + SHARE_TAUNT_SLACK_MS), None)
-            if cast is None:
-                continue
-            shares += 1
-            if covering(hands, guid, cast):
-                covered += 1
-                continue
-            free = [paladin for paladin in paladins
-                    if not any(dead == paladin and when <= cast for dead, when in deaths)
-                    and not any(caster == paladin and cast - HAND_COOLDOWN_MS <= when <= cast
-                                for caster, when in handed)]
-            bare += bool(free) and not covering(blocks, guid, cast)
-    if not shares:
+                         and start <= rec["t"] <= stop + SHARE_TAUNT_SLACK_MS), None) if value == "share" else None
+            if cast is not None:
+                found.append((guid, cast))
+    return found
+
+
+def cast_rows(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int]]:
+    return [(rec.get("s"), rec["t"]) for rec in trace.of("cast") if rec.get("sp") in spells]
+
+
+def free_casters(trace: Trace, casters: set[int], casts: list[tuple[int, int]], when: int, cooldown: int) -> list[int]:
+    deaths = [(rec["g"], rec["t"]) for rec in trace.of("death")]
+    return [guid for guid in casters
+            if not any(dead == guid and at <= when for dead, at in deaths)
+            and not any(caster == guid and when - cooldown <= at <= when for caster, at in casts)]
+
+
+def guide_hand(trace: Trace) -> tuple[str, str]:
+    taunts = share_taunts(trace)
+    if not taunts:
         return "n/a", "no share taunt"
+    hands = aura_windows(trace, HAND_OF_PROTECTION)
+    blocks = aura_windows(trace, HAND_BLOCKS)
+    handed = cast_rows(trace, HAND_OF_PROTECTION)
+    paladins = bot_class(trace, CLASS_PALADIN)
+    covered = bare = 0
+    for guid, cast in taunts:
+        if covering(hands, guid, cast):
+            covered += 1
+            continue
+        free = free_casters(trace, paladins, handed, cast, HAND_COOLDOWN_MS)
+        bare += bool(free) and not covering(blocks, guid, cast)
     return ("pass" if not bare else "FAIL"), \
-        (f"{covered} of {shares} share taunt(s) under Hand of Protection, {bare} bare while a paladin bot "
+        (f"{covered} of {len(taunts)} share taunt(s) under Hand of Protection, {bare} bare while a paladin bot "
          f"had cast none in 5 min")
+
+
+def guide_pain(trace: Trace) -> tuple[str, str]:
+    taunts = share_taunts(trace)
+    if not taunts:
+        return "n/a", "no share taunt"
+    casts = cast_rows(trace, PAIN_SUPPRESSION)
+    priests = bot_class(trace, CLASS_PRIEST) & {caster for caster, _ in casts + cast_rows(trace, PENANCE)}
+    if not priests:
+        return "n/a", "no priest bot cast Pain Suppression or Penance"
+    pains = aura_windows(trace, PAIN_SUPPRESSION)
+    hands = aura_windows(trace, HAND_OF_PROTECTION)
+    covered = bare = 0
+    for guid, cast in taunts:
+        if covering(pains, guid, cast) or covering(hands, guid, cast):
+            covered += 1
+            continue
+        bare += bool(free_casters(trace, priests, casts, cast, PAIN_COOLDOWN_MS))
+    return ("pass" if not bare else "FAIL"), \
+        (f"{covered} of {len(taunts)} share taunt(s) under Pain Suppression or a hand, {bare} bare while a priest "
+         f"bot had cast no Pain Suppression in {PAIN_COOLDOWN_MS // 60000} min")
 
 
 def guide_feign(trace: Trace) -> tuple[str, str]:
@@ -1710,23 +1963,28 @@ def guide_blink(trace: Trace) -> tuple[str, str]:
     casts = [(rec.get("s"), rec["t"], rec.get("sp")) for rec in trace.of("cast")
              if rec.get("sp") in BLINK + CIRCLE_TELEPORT]
     at = positions_before(trace)
-    moved = far = stayed = 0
+    far = moved = farther = stayed = 0
     for row in rooted:
-        victim, start, stop = row["victim"], row["start"], row["stop"]
-        moved += any(guid == victim and start <= when <= stop for guid, when, _ in casts)
+        victim, ooze, start, stop = row["victim"], row["source"], row["start"], row["stop"]
         seen = at(start)
-        group = [seen[guid] for guid in stackers(trace, victim, start, stop) if guid in seen]
-        if victim not in mages or victim not in seen or not group or stop - start < ROOT_REACT_MS:
-            continue
-        centre = (statistics.fmean(x for x, _ in group), statistics.fmean(y for _, y in group))
-        if math.dist(seen[victim], centre) <= BLINK_RANGE_YD:
+        if victim not in seen or ooze not in seen or stop - start < ROOT_REACT_MS \
+                or math.dist(seen[victim], seen[ooze]) < BLINK_OOZE_MIN_YD:
             continue
         far += 1
-        stayed += not any(guid == victim and spell in BLINK and start - BLINK_COOLDOWN_MS <= when <= stop
-                          for guid, when, spell in casts)
-    return ("pass" if not stayed else "FAIL"), \
-        (f"{moved} of {len(rooted)} rooted mage or warlock bot(s) blinked or teleported; {far} mage(s) "
-         f"over {BLINK_RANGE_YD} yd from their stack, {stayed} with Blink free stayed")
+        jump = next((when for guid, when, _ in casts if guid == victim and start <= when <= stop), None)
+        if jump is not None:
+            before, after = at(jump - 1), at(jump + BLINK_SETTLE_MS)
+            moved += 1
+            farther += victim in after and ooze in after and \
+                math.dist(after[victim], after[ooze]) > math.dist(before[victim], before[ooze])
+        elif victim in mages:
+            stayed += not any(guid == victim and spell in BLINK and start - BLINK_COOLDOWN_MS <= when <= stop
+                              for guid, when, spell in casts)
+    if not far:
+        return "n/a", f"no mage or warlock bot rooted with its ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off"
+    return ("pass" if not stayed and farther == moved else "FAIL"), \
+        (f"{moved} of {far} rooted mage or warlock bot(s) with the ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off blinked or "
+         f"teleported, {farther} landing farther from it; {stayed} mage(s) with Blink free stayed")
 
 
 def guide_receivers(trace: Trace) -> tuple[str, str]:
@@ -1752,14 +2010,36 @@ GUIDE = (
     ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
      guide_abom_puddles),
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
-    ("smallest puddle first", "each eat on the newest puddle alive", guide_eat_order),
+    ("235 puddle pairs held",
+     f"no eat on a pair before the next lands or {PAIR_HOLD_MS // 1000} s pass; a trim by pair {TRIM_PAIRS}",
+     guide_pairs),
+    ("236 tanked by his table",
+     f"{NEAR_TABLE_PCT}%+ of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table, the ranged and healers a median "
+     f"{STACKED_YD:.0f} yd or less from him", guide_table_layout),
+    ("242 slash while eating",
+     f"{EAT_SLASH_PCT}%+ of eats with its target within {SLASH_REACH_YD:.0f} yd slash within "
+     f"{EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
+    ("242 no ooze spit at 82%/37%", "no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to 35%",
+     guide_spit_hold),
+    ("237 stacked before the pick",
+     f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
+     f"or less off their middle, it {PRESTACK_FROM_BOSS_YD:.0f} yd or less from him", guide_prestack),
+    ("237 cloud kited through",
+     f"each heroic transition's first kiter within {ERUPTION_YD:.0f} yd of the ooze's target before it erupts",
+     guide_kite_through),
+    ("237 melee off a picking cloud",
+     f"no melee hit {(CLOUD_HIT_MS + CLOUD_LEAVE_MS) / 1000:.1f}-{BLOAT_CAST_MS / 1000:.0f} s into a heroic pick; "
+     f"every melee bot within {FRESH_REACH_YD:.0f} yd of a transition's new cloud hits it in its first "
+     f"{CLOUD_HIT_MS / 1000:.1f} s", guide_cloud_hits),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
-    ("tanked on the green side", f"{GREEN_SHARE_PCT}%+ of phases 1-2 east of the middle", guide_green_side),
-    ("dragged along the walls", f"{WALL_SHARE_PCT}%+ of phases 1-2 {WALL_YD:.0f}+ yd off the middle",
-     guide_wall_drag),
-    ("phase 3 far from the table", f"his first phase 3 swing {P3_WAIT_YD:.0f}+ yd from his table", guide_p3_wait),
-    ("phase 3 counterclockwise", "starts opposite his table, every move counterclockwise", guide_route),
+    ("239 phase 3 by his table",
+     f"his first phase 3 swing within {P3_TABLE_YD:.0f} yd of his table, then {NEAR_TABLE_PCT}%+ within "
+     f"{NEAR_TABLE_YD:.0f} yd", guide_p3_table),
+    ("239 Pain Suppression share", "no share taunt bare while a discipline priest bot had Pain Suppression free",
+     guide_pain),
+    ("238 plague bounces in phase 3", "no pass or receive walk in phase 3", guide_bounce),
+    ("242 Bloodlust after Tear Gas", "on normal, the first Bloodlust once Tear Gas's phase 3 stun ends", guide_lust),
     ("Divine Sacrifice on eruptions",
      f"no eruption bare while a Divine Guardian paladin bot within {GUARDIAN_REACH_YD:.0f} yd had it ready",
      guide_eruption_cover),
@@ -1769,7 +2049,8 @@ GUIDE = (
     ("Nitro on kites", "every Nitro Boosts use on a kite", guide_nitro),
     ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
     ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
-    ("Blink toward the stack", f"no rooted mage bot over {BLINK_RANGE_YD} yd off its stack keeps Blink free",
+    ("240 Blink away from the ooze",
+     f"no rooted mage bot with its ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off keeps Blink free, every jump lands farther",
      guide_blink),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
     ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),

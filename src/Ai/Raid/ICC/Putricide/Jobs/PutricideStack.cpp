@@ -12,8 +12,6 @@
 
 #include "Creature.h"
 #include "GameObject.h"
-#include "Group.h"
-#include "GroupReference.h"
 #include "Map.h"
 #include "PetAI.h"
 #include "Player.h"
@@ -33,17 +31,21 @@ constexpr float PLAGUE_STACK_PARK = 1.5f;
 constexpr float FEIGN_REACH = 12.0f;
 constexpr float BLINK_RANGE = 20.0f;
 constexpr float BLINK_MIN_GAIN = 5.0f;
+constexpr float BLINK_OOZE_MIN = 15.0f;
 constexpr float BLINK_OFFSETS[] = {0.0f, PI_F / 8.0f, -PI_F / 8.0f, PI_F / 4.0f, -PI_F / 4.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr size_t SLOT_HEALERS = 2;
+constexpr float PRESTACK_REACH = 13.0f;
+constexpr float PRESTACK_CLEAR = 4.0f;
+constexpr float PRESTACK_PARK = 1.5f;
 
 bool IsSlotHealer(PpState const& st, Player* bot) { return st.slotHealers.count(bot->GetGUID()) != 0; }
 
 bool BusyElsewhere(PpState const& st, Player* bot)
 {
     return !bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) ||
-           KiteCloud(st, bot) || IsCarrier(st, bot) || bot->GetGUID() == st.driver.Get() ||
+           KiteCloud(st, bot) || (IsCarrier(st, bot) && !PlagueBounces(st)) || bot->GetGUID() == st.driver.Get() ||
            bot->GetGUID() == st.waiter.Get();
 }
 
@@ -53,6 +55,67 @@ bool StackRole(PpState const& st, Player* bot)
         return false;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
+}
+
+bool ClearForStack(PpState const& st, Position const& at)
+{
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.at.GetExactDist2d(at) < puddle.radius + PUDDLE_GROWTH + PRESTACK_CLEAR)
+            return false;
+
+    return std::none_of(st.bombs.begin(), st.bombs.end(), [&at](Bomb const& bomb)
+                        { return bomb.at.GetExactDist2d(at) < PP_BLAST_RADIUS + PRESTACK_CLEAR; });
+}
+
+bool ReceivesPlague(PpState const& st, Player* bot)
+{
+    return std::any_of(st.receiver.begin(), st.receiver.end(),
+                       [bot](auto const& pass) { return pass.second == bot->GetGUID(); });
+}
+}
+
+Position PreStackPoint(PpState const& st)
+{
+    bool const reachable = st.spotPos.GetExactDist2d(ICC_PP_TRANSITION_STACK) <= PRESTACK_REACH;
+    return reachable && ClearForStack(st, ICC_PP_TRANSITION_STACK) ? ICC_PP_TRANSITION_STACK : st.spotPos;
+}
+
+bool PreStacking(PpState const& st, Player* bot)
+{
+    if (!InHeroicTransition(st) || BusyElsewhere(st, bot) || IsSlotHealer(st, bot) || ReceivesPlague(st, bot) ||
+        FreshCloud(st, bot))
+        return false;
+
+    return std::all_of(st.oozes.begin(), st.oozes.end(), [](Add const& ooze) { return ooze.victim.IsEmpty(); });
+}
+
+bool TransitionStackAt(PpState const& st, Player* bot, Position& at)
+{
+    if (!InHeroicTransition(st))
+        return false;
+
+    for (Add const& ooze : st.oozes)
+        if (Player* victim = MemberOf(bot, ooze.victim))
+        {
+            at = victim->GetPosition();
+            return true;
+        }
+
+    at = PreStackPoint(st);
+    return true;
+}
+
+namespace
+{
+Creature* RootingOoze(PpState const& st, Player* bot)
+{
+    for (Add const& add : st.oozes)
+        if (add.victim == bot->GetGUID())
+            if (Creature* ooze = bot->GetMap()->GetCreature(add.guid))
+                if (ooze->IsAlive())
+                    return ooze;
+
+    return nullptr;
 }
 
 uint32 ReadySpell(PlayerbotAI* botAI, Player* bot, char const* name)
@@ -85,34 +148,6 @@ void UpdateSlotHealers(PpState& st, std::vector<Player*> const& members)
             st.slotHealers.insert(member->GetGUID());
 }
 
-bool StackGroupCentre(PpState const& st, Player* victim, Position& centre)
-{
-    Group* group = victim->GetGroup();
-    if (!group)
-        return false;
-
-    float x = 0.0f;
-    float y = 0.0f;
-    uint32 count = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == victim || member->GetMap() != victim->GetMap() || !StackDuty(st, member) ||
-            StackVictim(st, member) != victim)
-            continue;
-
-        x += member->GetPositionX();
-        y += member->GetPositionY();
-        ++count;
-    }
-
-    if (!count)
-        return false;
-
-    centre.Relocate(x / count, y / count, victim->GetPositionZ());
-    return true;
-}
-
 Player* StackVictim(PpState const& st, Player* bot)
 {
     Player* pick = nullptr;
@@ -129,7 +164,7 @@ Player* StackVictim(PpState const& st, Player* bot)
 bool StackDuty(PpState const& st, Player* bot)
 {
     Player* victim = StackRole(st, bot) ? StackVictim(st, bot) : nullptr;
-    return victim && victim != bot;
+    return (victim && victim != bot) || PreStacking(st, bot);
 }
 
 void UpdateStay(PpState& st, Player* bot)
@@ -166,7 +201,17 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return false;
 
     Player* victim = StackVictim(*st, bot);
-    if (IsCarrier(*st, victim))
+    if (!victim)
+    {
+        Position const at = PreStackPoint(*st);
+        if (bot->GetExactDist2d(at) <= PRESTACK_PARK)
+            return false;
+
+        spot = at;
+        return true;
+    }
+
+    if (IsCarrier(*st, victim) && !PlagueBounces(*st))
     {
         Creature* ooze = nullptr;
         for (Add const& add : st->oozes)
@@ -275,27 +320,25 @@ uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
         (bot->getClass() != CLASS_MAGE && bot->getClass() != CLASS_WARLOCK))
         return 0;
 
-    bool const rooted = std::any_of(st->oozes.begin(), st->oozes.end(),
-                                    [bot](Add const& add) { return add.victim == bot->GetGUID(); });
-    Position centre;
-    if (!rooted || !StackGroupCentre(*st, bot, centre))
+    Creature* ooze = RootingOoze(*st, bot);
+    float const away = ooze ? bot->GetExactDist2d(ooze) : 0.0f;
+    if (!ooze || away < BLINK_OOZE_MIN)
         return 0;
 
-    float const away = bot->GetExactDist2d(centre);
     std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
     if (bot->getClass() == CLASS_MAGE)
     {
-        uint32 const spellId = away > BLINK_RANGE ? ReadySpell(botAI, bot, "blink") : 0;
+        uint32 const spellId = ReadySpell(botAI, bot, "blink");
         if (!spellId)
             return 0;
 
-        float const angle = bot->GetAngle(centre.GetPositionX(), centre.GetPositionY());
+        float const angle = ooze->GetAngle(bot);
         for (float const offset : BLINK_OFFSETS)
         {
             Position const landing(bot->GetPositionX() + BLINK_RANGE * std::cos(angle + offset),
                                    bot->GetPositionY() + BLINK_RANGE * std::sin(angle + offset), bot->GetPositionZ());
             if (landing.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS || Covered(hazards, landing, 0.0f) ||
-                landing.GetExactDist2d(centre) > away - BLINK_MIN_GAIN)
+                landing.GetExactDist2d(ooze) < away + BLINK_MIN_GAIN)
                 continue;
 
             toward = landing;
@@ -306,7 +349,7 @@ uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
     }
 
     GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
-    if (!circle || circle->GetExactDist2d(centre) + CIRCLE_GAIN > away ||
+    if (!circle || circle->GetExactDist2d(ooze) < away + CIRCLE_GAIN ||
         Covered(hazards, circle->GetPosition(), 0.0f))
         return 0;
 

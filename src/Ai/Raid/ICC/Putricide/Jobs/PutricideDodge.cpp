@@ -87,15 +87,17 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState const& st)
     std::vector<Hazard>& hazards = memo.hazards[bot->GetGUID()];
     FloorHazards(st, now, hazards);
 
+    bool const melee = !PlayerbotAI::IsRanged(bot);
     for (Add const& cloud : st.clouds)
-        if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID())
+        if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID() && !(melee && CloudHittable(st, cloud)))
             if (Creature* unit = bot->GetMap()->GetCreature(cloud.guid))
                 hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", cloud.victim.IsEmpty()});
 
     for (ObjectGuid const& guid : st.carriers)
     {
         auto const receiver = st.receiver.find(guid);
-        if (guid == bot->GetGUID() || (receiver != st.receiver.end() && receiver->second == bot->GetGUID()))
+        if (PlagueBounces(st) || guid == bot->GetGUID() ||
+            (receiver != st.receiver.end() && receiver->second == bot->GetGUID()))
             continue;
 
         if (Player* carrier = MemberOf(bot, guid))

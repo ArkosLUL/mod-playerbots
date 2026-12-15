@@ -56,6 +56,15 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricidePainSuppressionTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide pain suppression";
+
+    IccPutricidePainSuppressionTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccPutricideTankDefensiveTrigger : public Trigger
 {
 public:

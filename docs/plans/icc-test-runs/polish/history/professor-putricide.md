@@ -1436,3 +1436,92 @@ chases; `--chases` slowed heal-reach median above 47% (25N) and 53%
 and 46.
 
 **Questions:** the driver at full energy (State).
+
+## Round 19 (build `72e8bfe59`, round 18's code)
+
+**Read:** window reports `w154-professor-putricide-25n-job1.md` and
+`-25h-job2.md`; `--guide`, `--chases`, `--abom` and `--transition` over all
+60 pulls; per slowed catch the kiter's legs, eruptions and Nitro; `pp.phase`
+steps against his health; the abomination's Slime Puddle damage by duty and
+energy (scratch).
+
+**Deaths by mechanic:** see Status. 25N wipes run long (median 8:38) and
+end in his melee and Mutated Slime; 25H in Expunged Gas and eruptions.
+
+**Stop rules:** 0 of 10 clean everywhere. Kites waived (decision 165); no
+other failure picked three rounds.
+
+**Verdict on round 18:** holds at 25N and 25H, every design. Slowed chases
+had 2 healers in reach a median 85-100% per pull (47%, 53%); their kiters
+died in 37 of 184 25N chases (119 of 242) with none caught, 51 of 186 25H
+(107 of 138) with 12 caught; `kiters healed` 56 to 36 pulls; Bloat deaths
+106 to 48 (25N), 110 to 56. 25N catches above 2 stacks 17 to 9, all
+unslowed, Expunged Gas 124 to 49. 25H catches 23 (11 unslowed), Expunged
+Gas 46 to 254 over pulls nearly twice as long under the zone buff.
+
+**Picked:** the user's decisions 215 and 217; the agreed polish (Aspect of
+the Wild, burst on the adds, no push while an experiment is due); and two
+bugs.
+
+1. Mutated Plague's removal heals him over 35%, and `Scan`
+   (`PutricideTick.cpp:89`) took the phase from his health, so the bots went
+   back to P2: iccn8 (631_10) phase 3 at 6:35, 2 at 8:18, 3 at 8:36, 2 at
+   8:38, Icniag made driver at 8:18 (`pp.driver`), the spot back on the
+   wall ring, swaps stopped (they need phase 3), and on heroic the gate
+   could hold. 11 of 60 pulls (iccn8, 11, 13, 15, 17, 24, 27; icch6, 21, 25,
+   27); the reader also counted those steps as 80% crossings in 4 heroic
+   gate fails.
+2. An eruption threw a slowed cloud's kiter into it: icch12 Ichmaj on
+   `hold` at 2:13.04, 22.7 yd off its cloud, hit 2:13.30 on Ichmae's ooze,
+   thrown 9 yd toward it, caught 2:14.25 at 10.6 yd. `SlowedKite`
+   (`PutricideKite.cpp:226`) kept clear of puddles, gas, blasts and goo
+   only. Review: the two other catches cited are not this. icch28 Icieaw
+   was thrown 27 yd into the cloud by the 1:49.26 eruption, 0.1 s before
+   its bloat landed (1:49.37, caught 1:51.34), so no kite rule reaches it;
+   icch20 Ichvau, hit 2:25.61, moved 0.5 yd and was caught 5 s later.
+
+**Fix:**
+- 215: `UpdateSlotHealers` (`PutricideStack.cpp:66`) keeps two healer bots
+  that are not busy elsewhere nor an ooze's victim, lowest guids first,
+  kept while they qualify (`pp.slotheal`); `StackRole` skips them.
+- 217: `GetPpAbomPlan` (`PutricideAbomination.cpp:387`) skips its eat or
+  draw while 4 more energy would overflow its maximum; it slashes or leaves.
+- `IccPutricideResistSchools` asks Shadow and Nature: a hunter keeps Aspect
+  of the Wild.
+- `AddSC_IccPutricideBotScripts` calls `AllowBurstOnAdds` for 37697 and
+  37562.
+- `UpdateGate` (`PutricideTargets.cpp:169`): the 45 s cap releases add
+  holds only; a due experiment holds until one is cast after the cap, then
+  through its 8.5 s landing.
+- Bug 1: `st.phase` never falls back; `pp.phase` notes it (`NoteDuties`)
+  instead of his health, and the lust window reads it.
+- Bug 2: `EruptionZones` (`PutricideKite.cpp:120`), 15 yd round every other
+  rooted victim: `hold` not inside one, `reach` legs neither ending in nor
+  crossing one, `IsPpKiteLegSafe` refusing a slowed leg under way that
+  ends in or crosses one (crossing added in review).
+
+**Not fixed:** the reserve twin while drawing; the P3 route stepping 4-7 on
+past three fouled spots; the spot leaving 18 along the wall once fouled;
+iccn10's plague holder death with no relapse (Icnkaa at 5 stacks); 25N
+unslowed catches in P3 or after the abomination died.
+
+**Shared code:** `BurstCooldowns.cpp`/`.h`: the add list is a static set
+with `AllowBurstOnAdds` (startup only, the Yogg-Saron entries unchanged).
+Reader: `phase_rises`, so the gate line reads rises only; a `healers off
+the ooze stack` guide line (each eruption missing 2 living healer bots;
+iccn8 on `72e8bfe59` fails 8 of 13); `--abom` Eat Ooze casts over 96
+energy (iccn8 33 of 174); tested. Docs: the boss doc, the ICC README's
+resist schools, `consumables-and-burst.md`.
+
+**Next window should show:** `healers off the ooze stack` passing and
+`pp.slotheal` written; `--phases` never stepping back; P3 route and plague
+holder fails under 21 and 18, Mutated Plague deaths under 50 (25N);
+`--abom` next to no Eat Ooze cast over 96 energy, puddle fails under 41; no
+slowed kiter thrown into its cloud by an eruption while kiting (an
+icch28-like throw before the bloat stays possible); heroic gate fails under
+10; Transformation
+deaths under 70 and 141. Kept: slowed heal reach median 85%+, slowed kiter
+deaths at most 37 of 184 (25N) and 51 of 186 (25H), 25N catches above 2
+stacks at most 9, Expunged Gas at most 49 (25N).
+
+**Questions:** 10-man slot healers (State).

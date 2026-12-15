@@ -19,6 +19,7 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "PutricideDodge.h"
+#include "PutricideStack.h"
 #include "PutricideState.h"
 #include "Spell.h"
 #include "SpellAuras.h"
@@ -154,6 +155,12 @@ int32 ReachBucket(std::vector<Position> const& healers, Position const& at)
     return excess > 0.0f ? static_cast<int32>(excess / KITE_REACH_STEP) + 1 : 0;
 }
 
+int32 StackBucket(Position const& stack, Position const& at)
+{
+    float const excess = stack.GetExactDist2d(at) - ERUPTION_RADIUS;
+    return excess > 0.0f ? static_cast<int32>(excess / KITE_REACH_STEP) + 1 : 0;
+}
+
 Position KiteEnd(Position const& here, float dx, float dy, bool& clamped)
 {
     float const cx = ICC_PP_CENTER.GetPositionX();
@@ -234,8 +241,11 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
     Position const from = cloud->GetPosition();
     float const speed = std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN));
     std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
-    std::vector<Hazard> const zones = EruptionZones(st, bot);
-    std::vector<Position> const healers = HealerSpots(bot);
+    Position stack;
+    bool const through = TransitionStackAt(st, bot, stack);
+    std::vector<Hazard> const zones = through ? std::vector<Hazard>() : EruptionZones(st, bot);
+    std::vector<Position> const healers = through ? std::vector<Position>() : HealerSpots(bot);
+    auto const bucket = [&](Position const& at) { return through ? StackBucket(stack, at) : ReachBucket(healers, at); };
     Position const last = LastKiteDir(st, bot);
     float ax = 0.0f;
     float ay = 0.0f;
@@ -251,7 +261,7 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
         !Covered(zones, here, 0.0f))
     {
         found = true;
-        best = std::make_tuple(ReachBucket(healers, here), uint8(0), 0.0f);
+        best = std::make_tuple(bucket(here), uint8(0), 0.0f);
         spot = here;
         branch = "hold";
     }
@@ -270,7 +280,7 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
         float const lx = (to.GetPositionX() - here.GetPositionX()) / travel;
         float const ly = (to.GetPositionY() - here.GetPositionY()) / travel;
         float const score = lx * ax + ly * ay + KITE_CONTINUITY * (lx * last.GetPositionX() + ly * last.GetPositionY());
-        auto const key = std::make_tuple(ReachBucket(healers, to), uint8(1), -score);
+        auto const key = std::make_tuple(bucket(to), uint8(1), -score);
         if (!found || key < best)
         {
             found = true;
@@ -376,7 +386,7 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
     if (SlowedPace(*st, cloud, pace))
     {
         Position const here = bot->GetPosition();
-        if (LegCrosses(EruptionZones(*st, bot), here, spot, 0.0f))
+        if (!InHeroicTransition(*st) && LegCrosses(EruptionZones(*st, bot), here, spot, 0.0f))
             return false;
 
         if (GapHolds(here, spot, cloud->GetPosition(), pace, std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN))))
