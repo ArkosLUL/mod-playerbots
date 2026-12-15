@@ -45,10 +45,13 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   ticks kill an unhealed kiter in 2-3 ticks; under a slowed cloud the kiter
   lives if it stays in heal reach. A cloud re-picks 1 s after a catch, a
   bloat run out or a kiter's death, then casts a 3 s Gaseous Bloat.
-- Puddles: radius 2.5 x scale + 1 yd, the scale growing 20% every 1.5 s (6
-  yd at spawn, about 17 by the next pair); they box a kiter at the 36 yd
-  rim. Slime Puddle (25N's hit is named Mutated Slime) costs 5.4-7.2k a
-  second.
+- Puddles: 7 stacks at spawn, +1 every 1.5 s to 50, radius 2.5 x (1 + 0.2 x
+  stacks): 6 yd, 17.5 at 30 (the next pair), 27.5 at 50; they box a kiter at
+  the 36 yd rim. Slime Puddle (25N's hit is named Mutated Slime) costs
+  5.4-7.2k a second.
+- Eat budget: each live puddle grows 0.67 stacks a second; an eat takes 3,
+  and the driver ate about 25 a minute (0.42 a second) on both `50b75b0cb`
+  and `bb27ea40b`. It keeps up only with puddles eaten as they land.
 - A bot preparing a cast runs no triggers until the cast ends.
 - Gate (heroic only): an add spawns about 7.6 s after the cast and lives a
   median 24-28 s; the push 82% to 80% takes a median 13.5 s; a 45 s hold
@@ -56,54 +59,50 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 - Abomination: Mutated Transformation hits all but the driver every 2 s
   (25N 2.9k, 25H 4.4k); 16 yd/s; a spit costs 45 energy, an eat gives 4 and
   costs it about 4.85k (25N) or 6.2k (25H) of Slime Puddle; nothing heals
-  it. On `50b75b0cb` it cast Eat Ooze 212-295 times and Mutated Slash 93-143
-  a pull, never both within a second. A new abomination starts at 0 energy.
+  it. A new abomination starts at 0 energy.
 - Tanks: warlock bots soulstone them; a soulstoned bot tank stands up 0.2-0.6
   s after dying.
 - Healers: never under 20% mana alive, casting 93-100% of their time; moving
   about half the time under 80% raid health.
 - Mutated Plague: removal heals him per stack whether by expiry or death.
 
-### Status on the newest build (`50b75b0cb`, round 19's code)
+### Status on the newest build (`bb27ea40b`, round animated's code)
 
-Clean kills of 10, closest boss health; the round-19 code, before round
-`animated`'s.
+Clean kills of 10, closest boss health.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 0/10, closest 34% | 0/10, closest 12% |
-| B | 0/10, closest 44% | 0/10, closest 36% |
-| C | 0/10, closest 18% | 0/10, closest 34% |
+| A | 0/10, closest 74% | 0/10, closest 78% |
+| B | 0/10, closest 72% | 0/10, closest 79% |
+| C | 0/10, closest 73% | 0/10, closest 78% |
 
-25N median 5:58 (8:38 on `72e8bfe59`), boss health median 51-63% per
-design; 25H median 6:12 (4:33), 45-51%. Deaths, 25N: Mutated Slime 225
-(189), Expunged Gas 151 (49), his melee 146 (378), Eruption 128 (92),
-Transformation 104 (70), Bloat 52, Choking Gas Explosion 47, Malleable Goo
-40. 25H: Slime Puddle 204 (61), Eruption 146 (202), Transformation 129
-(141), his melee 118 (144), Expunged Gas 108 (254), Malleable Goo 73, Bloat
-64, Unbound Plague 31.
+25N median 3:10 (5:58 on `50b75b0cb`), boss health median 79-83% per
+design; 25H median 2:56 (6:12), 78-81%. No pull reached P3. Deaths, 25N:
+Mutated Slime 337 (225), Transformation 174 (104), Eruption 136 (128), his
+melee 119 (146), Expunged Gas 64 (151), Bloat 41, Adhesive 23, Malleable
+Goo 21. 25H: Slime Puddle 359 (204), Eruption 204 (146), Transformation 153
+(129), his melee 70 (118), Expunged Gas 43 (108), Bloat 39, Unbound Plague
+31.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `72e8bfe59` (60 pulls), then what the four
-`50b75b0cb` pulls read showed:
+Pulls missed by `--guide` on `bb27ea40b` (60 pulls; 25N, 25H):
 
-1. **Abomination out of puddles** 41 of 60; 45-58% off its meal in 4 of 4.
-   Round `animated` replaced the reserve (decision 235).
-2. **Kiters healed** 36: 25H slowed kiters mostly die at a wipe's first
-   tick.
-3. **Gas cloud kited** 26: 25N 9 catches above 2 stacks, all unslowed;
-   25H 23.
-4. **Healers off the ooze stack** (round 19's 215): 4 of 4 `50b75b0cb`
-   pulls, 4-6 eruptions a pull missing fewer than 2 living healer bots.
-   Not root-caused.
-5. **Plague holders healed** 18; **first puddles at a wall** 11; **no add
-   at a transition** 10 heroic.
-6. **Table side** 3, **Blink** 2 (now read as 240), **ride** 1, **P3
-   covers** 1, **pets** 1.
-7. Deaths besides: Mutated Slime and his melee.
-
-The decision lines 235-242 have old-build baselines only (round below).
+1. **Abomination out of puddles** 59 (29, 30), **236 by his table** 60,
+   **237 stacked before the pick** 16 of 16: decision 235's hold outgrows
+   the eat budget and floods the room (round 20). Question 1.
+2. **Healers off the ooze stack** 48 (26, 22): slot healers' slots lie in
+   eruption reach. Round 20's eruption dodge.
+3. **Kiters healed** 48 (24, 24). Not root-caused.
+4. **No add at a transition** 14 of 16 heroic, the gate held 36-71 s. Not
+   root-caused.
+5. **242 slash while eating** 13 of 52 (1-14 eats in reach a pull). Not
+   root-caused.
+6. **Gas cloud kited** 14, **240 Blink** 11 of 42 (round 20 widened it),
+   **first puddles at a wall** 11, **ride** 8, **Divine Sacrifice** 7.
+7. **237 melee off a picking cloud** 2, **237 kited through** 2 of 14,
+   **table side** 2, **lust** 1 of 1.
+8. Unmeasured, no P3: plague holders, 238, 239, P3 covers.
 
 ### Fixes
 
@@ -124,8 +123,9 @@ The decision lines 235-242 have old-build baselines only (round below).
 | 16 | The driver out of other puddles (`leave`); the gate on heroic only; the class Hand of Protection blocked; Blink off a covered landing | holds; Feign Death 5 to 1 |
 | 17 | Heal first only on a slowed cloud's kiter; Ice Block blocked for a kiter | holds |
 | 18 | Slowed-chase kite: `hold` or the `reach` leg nearest the healers | holds |
-| 19 | Two slot healers (215); no eat past 100 energy (217); Aspect of the Wild; burst on both adds; the gate's cap keeps the experiment hold; the phase never falls back; slowed kites clear of other victims | not judged; slot healers fail 4 of 4 read pulls |
-| animated | Decisions 235-242 (round below) | pending |
+| 19 | Two slot healers (215); no eat past 100 energy (217); Aspect of the Wild; burst on both adds; the gate's cap keeps the experiment hold; the phase never falls back; slowed kites clear of other victims | slot healers fail 48 of 60 (round 20) |
+| animated | Decisions 235-242 | 235 held 60 of 60 but floods the room; 236 fails 60, the heroic pre-stack 16 of 16; 242 slash 39 of 52, spit hold 16 of 16; 240 11 of 42 |
+| 20 | Slot healers dodge eruptions, woken from a cast; Blink turned to ±90 degrees | pending |
 
 ### Rejected
 
@@ -152,6 +152,9 @@ The decision lines 235-242 have old-build baselines only (round below).
   warrior sunder split, Revitalize (round animated): the server re-picks
   on none of them, picks any player, stacks Slash with Sunder, and energy
   is not short.
+- The leftover cut to 3 yd, round animated's back-out (Mutated Slime 337
+  past 225; round 20): the slime comes from held and old puddles growing
+  uneaten, and a smaller leftover only adds eats.
 
 ### The user's answers in force
 
@@ -192,107 +195,92 @@ The decision lines 235-242 have old-build baselines only (round below).
 
 Answered: 10-man slot healers (241).
 
-1. **The heroic 1.5 s melee window on every pick, or only a new cloud?**
+1. **Drop decision 235's hold: eat each pair whole as it lands?** Holding
+   a pair 35 s grows it to 30 stacks (17.5 yd); trimming it and its
+   regrowing leftover while older pairs go whole needs about 1 eat a
+   second, and the driver manages 0.42. On `bb27ea40b` 20% of puddles were
+   gone by the pull's end (71% on `50b75b0cb`), 6.5-7 lived at 2:00 (2),
+   the biggest 28 yd; slime deaths rose to 337 (25N) and 359 (25H), and the
+   fouled spot left his table, failing 236 and the heroic pre-stack. The
+   leftover size can't close that gap. Recommend: eat each pair as it
+   lands, whole, keeping 217; 236 and 237 stay. If kept, questions 2-3.
+2. **The heroic 1.5 s melee window on every pick, or only a new cloud?**
    Built on every heroic pick with no victim: a re-pick is the same 3 s
    Gaseous Bloat cast as a new cloud's. Recommend keep.
-2. **Decision 235 as one trimmed pair?** Only the pair before the newest is
+3. **Decision 235 as one trimmed pair?** Only the pair before the newest is
    kept as a regrowing 5 yd leftover; older pairs are eaten whole, so
    leftovers don't pile up across the room. Recommend keep.
-3. **The heroic pre-stack 12 yd south of his table, not on him?** The point
+4. **The heroic pre-stack 12 yd south of his table, not on him?** The point
    lies in the probed disk, 8 yd from spot 22; fouled or over 13 yd from
    the spot, the stack takes the spot, about 20 yd from him. Recommend
    keep.
 
-## Round animated (decisions 235-243, baseline `50b75b0cb`)
+## Round 20 (build `bb27ea40b`, round animated's code)
 
-**Read:** brief round 2, `tactics/professor-putricide.md` (38 rows),
-decisions 225-243; `--guide` on 631_22 and 631_17 (25N) and 631_59 and
-631_51 (25H) of `50b75b0cb`; `raidtest.py report` for that build; Eat Ooze
-and Mutated Slash counts, Bloodlust against Tear Gas, cloud cast rows
-(scratch).
+**Read:** window reports `w157-professor-putricide-25n-job3.md` and
+`-25h-job4.md` (30 valid pulls each); `--guide` over all 60; the new
+`--puddles` over them and the 60 of `50b75b0cb`; scratch counts of eats,
+slime hits by puddle age, energy, slot healers' distance to victims, Blink
+landings.
 
-**Built:**
-- 235: puddles grouped into pairs by first sight (`UpdateEating`; `RoleOf`
-  in `PutricideState.cpp`): the newest pair `Held` 35 s or until
-  the next shows, then its `Store` trimmed (`trim`) to a 5 yd leftover;
-  `Old` pairs eaten whole; the meal is the edible puddle whose edge is
-  nearest the spot (`PutricideAbomination.cpp`).
-- 236: spot 22 (4356.64, 3242.78) from the pull, the clear spot nearest
-  the table after a fouling (`TableSpot`, `UpdateSpot` in
-  `PutricideStands.cpp`); an eaten puddle fouls only within radius + 5; the
-  holder's flank stand beside an eaten puddle within 10 yd (`FlankStand`);
-  group 3-12 yd round anchor 6, back row 18.
-- 237 (heroic): `PreStacking`/`PreStackPoint` (`PutricideStack.cpp`) at
-  (4356.30, 3250.90, 389.40), else the spot; a transition's slowed kite
-  ends its legs nearest the stack, eruption zones off
-  (`PutricideKite.cpp`); melee keep a victim-less cloud until 1.5 s into its
-  bloat cast (`CloudHittable`, `Add::early`).
-- 238: P3 `bounce`: no receivers (`UpdateReceivers`), no carrier hazard
-  (`HazardsFor`), carriers keep slots and stack; the P3 pack 2.5 yd apart,
-  anchor 14, 10-17 yd. The pass stays at tick 8.
-- 239: spot 34 (his table) in P3 with the drink stand as tank stand;
-  `icc putricide pain suppression` (`GetPpPainTarget`, `PainProtector` in
-  `PutricideTanks.cpp`), its cut in `CanShare`.
-- 240: `GetPpVictimBlink`: away from an ooze 15+ yd off, 20 yd, 5+ yd
-  farther; the circle 10+ yd farther.
-- 241 was built in round 19.
-- 242: slash whenever in reach (`PpAbomPlan::slash`); no heroic ooze spit
-  under the gate; normal lust once he resumes after 35%, else 30 s in
-  (`IccPutricideBurstWindow`, `resumedMs`).
-- Tunables (243): leftover 5 yd, pass tick 8, 1.5 s; decision 199 as is.
+**Deaths** (25N, 25H): Mutated Slime/Slime Puddle 337, 359; Transformation
+174, 153; Eruption 136, 204; his melee 119, 70; Expunged Gas 64, 43; Bloat
+41, 39. Wipes 2:04-4:39, none under 72%.
 
-**Answers replaced:** 9 (236), 109's reserve half (235), 122 (236 and
-239), 130 (240); the boss doc's rows cite them `(through 50b75b0cb)`.
+**1. The puddle flood** (abomination out of puddles 59, 236 60, heroic
+pre-stack 16 of 16). A puddle grows 0.67 stacks a second; an eat takes 3,
+and the driver ate about 25 a minute on both builds (2374 25N eats in 30
+pulls of median 3:10; 4718 in pulls of 5:58). A pair held 35 s reaches 30
+stacks: trimming both to 5 yd takes about 16 eats, their leftovers regrow
+47 stacks per 35 s (about 16 more), and older pairs still go whole: about 1
+eat a second against 0.42. `--puddles`: 58 of 293 25N puddles gone by the
+pull's end, 25H 43 of 273 (`50b75b0cb` 410 of 574, 398 of 536); 13903
+stacks grown against 6676 eaten (25N; 15561 against 13382); live at 2:00 a
+median 6.5-7 (2), the biggest at 28 yd; the abomination over 96 energy in
+18-28% of its snapshots, where 217 stops eats. Player slime hits came from
+puddles 50-90 s old, 27-29 yd from their centres. The spot leaves 22 as
+they foul it (631_75: 22, 24, 20, 25), so 236 fails, and the heroic
+pre-stack falls back to a far spot (631_95: him at (4353, 3179)). The
+leftover size, the only number 243 lets the lane tune, can't close a 2.5x
+gap. Question 1. Round animated's back-out (leftover to 3 yd past 225
+Mutated Slime) is met at 337 but not applied: see Rejected.
 
-**Skipped:** the feral stack-taker (Growl needs Bear Form), Vanish and
-Divine Shield on the ooze, color-only picks, the sunder split, Revitalize
-(Rejected).
+**2. Healers off the ooze stack** (48). The group's slots lie 3-12 yd off
+the spot, so a victim among them puts its ooze within 10 yd of a slot
+healer: 631_93 0:45, the victim 4 and 8 yd from both; a healer promoted to
+slot healer as one became the victim stood 4 yd from it (631_63 2:43). Fix:
+a slot healer's hazards (`HazardsFor`, `EruptionHazards` in
+`PutricideDodge.cpp`) gain 12 yd round the point 4 yd from each ooze's
+victim toward its ooze, cutting a cast (`eruption`); `IsSlotHealer` leaves
+`PutricideStack.cpp`'s anonymous namespace. The ooze erupts within 5 yd of
+its victim, 10 yd round itself. A preparing cast runs no triggers, so
+`WakeDuties` (`PutricideTick.cpp`) interrupts a slot healer's cast inside
+one (review: 329 slot healers stood in one at the landing on `bb27ea40b`,
+eruptions a median 2.9 s later).
 
-**Dead code removed:** the reserve (`reserve`, `RESERVE_*`, `draw`),
-`StackGroupCentre`, `HomeSpot`, `NearestClearSpot`, `NextRouteSpot`,
-`SpotCandidate`, `routeStarted`, `RING_SPOTS`, `ROUTE_START`,
-`WAIT_RING_BEFORE`, `PP_SPOT_GREEN`/`OPENING`/`P3_WAIT`, the old group
-radii; the reader's eat order, green side, route, wall drag, P3 wait and
-old Blink lines with their constants.
+**3. 240 Blink** (20 of 38 on the old reader). Of 21 mages staying, 10 had
+no 20 yd landing in the room 5 yd farther at any bearing (at the wall, the
+ooze from inside); of the other 11, 9 had every landing up to ±45 degrees
+under an estimated puddle. Fix: `BLINK_OFFSETS` adds ±67.5 and ±90
+(`PutricideStack.cpp`); the reader no longer fails a mage with no landing in
+the room by its geometry: 11 of 42 fail.
 
-**Review fixes:** `CloudHittable` first let melee stay on a heroic cloud at
-2 stacks with a victim; now only a victim-less one. Melee then hit every
-heroic cloud's re-pick and left the pre-stack for a cloud 45 yd off: now
-only a transition's first pick (`pickedClouds`) that they reach by 1.5 s
-into its bloat (`FreshCloud`, also their target over the ooze). The P3
-pack is heroic only; Pain Suppression's planned cut drops from the share
-model inside 1.2 s until it lands. `--guide` 235 also fails with no `trim`
-by pair 3, 237 counts melee within 15 yd of a new cloud never hitting it,
-239 takes Penance casters as priests.
+**Reader:** `--puddles` (above); `--wear` counts Slime Puddle; 242 slash
+n/a with no eat in reach (9 pulls failed on 0 of 0); 240 as above. Tests.
 
-**`--guide` baselines** (631_22, 631_17 25N; 631_59, 631_51 25H):
+**Verdict on round animated** (by mechanic, both modes alike): 235 pairs
+held 60 of 60 as built, but the room floods (above); 236 fails 60 (3-9% of
+P1-P2 by the table before and after); 237 pre-stack 16 of 16, kited through
+12 of 14, melee off a picking cloud 28 of 30; 242 slash 39 of 52 (0-2 of
+7-30 before), no ooze spit 16 of 16, lust 0 of 1; 240 11 of 42; 238 and
+239 unreached.
 
-| Line | 631_22 | 631_17 | 631_59 | 631_51 |
-|---|---|---|---|---|
-| 235 pairs held | 38/39 early | 27/32 | 33/33 | 22/23 |
-| 236 by his table | 3%, 16 yd | 3%, 16 | 8%, 16 | 9%, 17 |
-| 242 slash eating | 1/16 | 2/8 | 1/30 | 0/7 |
-| 242 no spit 82/37 | n/a | n/a | pass | 2 spits |
-| 237 stacked | n/a | n/a | 6 yd, 65 off | 8/66, 6/72 |
-| 237 kited through | n/a | n/a | pass 1 yd | 12, 14 yd |
-| 237 melee off cloud | n/a | n/a | pass | pass |
-| 239 P3 by table | n/a | 64 yd | n/a | 80 yd |
-| 239 Pain Suppression | n/a | n/a | n/a | pass 1/1 |
-| 238 P3 bounce | n/a | n/a | n/a | 4 passes |
-| 242 lust after gas | no lust | 1.1 s in | n/a | n/a |
-| 240 Blink away | 1 stayed | pass | 1 stayed | 3 stayed |
+**Next window should show:** `healers off the ooze stack` failing at most
+15 of 60, with slot healers' `pp.dodge` `eruption` rows; 240 at most 5
+mages staying with a landing in the room, every jump landing farther. The
+flood, 236 and the pre-stack stay until question 1. Back-outs: the
+eruption dodge off if Eruption deaths pass 160 (25N) or 240 (25H) or the
+slot healers' healing a second (`--healers`) falls by a fifth; Blink back
+to ±45 degrees if a jump lands no farther from its ooze.
 
-**Next window should show:** every decision line passing where it applies:
-no early eat and `trim` written; 50%+ of P1-P2 within 30 yd of his table,
-the ranged 15 yd or less from him; 80%+ of in-reach eats slashing; no ooze
-spit at 82-80% or 37-35%; the heroic stack 4 yd or less spread within 15
-yd of him, the kiter within 10 yd of the victim, no melee hit 2.5-3 s into
-a pick, melee near a transition's new cloud hitting it; his first P3 swing
-within 10 yd of his table; Pain Suppression or a hand on every share; no
-P3 pass walk; 25N lust after the gas; no mage staying. Watch: Mutated
-Slime (25N 225) with the tank beside eaten puddles, eruption deaths in the
-denser group, Expunged Gas on heroic melee. Back-outs: the leftover to 3
-yd if Mutated Slime rises past 225 (25N); the 1.5 s to 1.0 s if a heroic
-catch follows a pick within 15 yd of a melee bot.
-
-**Shared code:** none. **Questions:** State 1-3.
+**Shared code:** none. **Questions:** State 1.

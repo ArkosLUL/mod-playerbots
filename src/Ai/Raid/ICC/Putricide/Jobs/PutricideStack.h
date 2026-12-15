@@ -12,6 +12,7 @@
 namespace IccPutricide
 {
 void UpdateSlotHealers(PpState& st, std::vector<Player*> const& members);
+bool IsSlotHealer(PpState const& st, Player* bot);
 Position PreStackPoint(PpState const& st);
 bool PreStacking(PpState const& st, Player* bot);
 bool TransitionStackAt(PpState const& st, Player* bot, Position& at);

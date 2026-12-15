@@ -7,6 +7,7 @@
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
+    professor_putricide.py <file> --puddles  each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles every 30 s, the abomination's time near full energy
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
@@ -47,6 +48,10 @@ What the generic views miss here:
   splits the Slime Puddle damage on the abomination by the duty noted before each tick: from the puddle an
   `eat` or `trim` names, or not. It counts the Eat Ooze casts at over 96 energy in the snapshot before, whose
   4 energy overflows 100.
+- **`--puddles` estimates stacks**, which no row carries: 7 at a puddle's first snapshot, +1 every 1.5 s to
+  50 with Tear Gas's pause left out, 3 off per Eat Ooze cast put on the live puddle nearest the
+  abomination's snapshot before it; the radius is 2.5 yd × (1 + 0.2 × stacks). A puddle is gone at the
+  first snapshot without it.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -64,8 +69,8 @@ What the generic views miss here:
   per hunter or warlock, the chasing ooze its pet is sent on.
 - **`pp.dodge` is `<hazard> <branch> <yards>`**: hazard `puddle`, `gas`, `blast`, `goo`, `cloud` (off a
   cloud about to re-pick; in a heroic transition, melee hit a new one up to 1.5 s into its first Gaseous
-  Bloat cast) or `carrier`
-  (phases 1-2 only); branch `move`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned`.
+  Bloat cast), `carrier` (phases 1-2 only) or `eruption` (a slot healer off a rooted victim's side toward
+  its ooze); branch `move`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned`.
 - **A Regurgitated Ooze shows only as its `cast`**: `aura` rows are written for players alone, so the
   slow landing on a cloud leaves none. `--abom` names the bloated player the cloud was chasing at the
   cast, `no victim` when it was still spawning or re-picking, which wastes the 20 s slow.
@@ -117,10 +122,12 @@ What the generic views miss here:
   before it and the hunter rooted 1 s or more before it, since an adhesive landing within the ooze's reach
   erupts in the same tick and leaves no `aura` row of its landing. A rooted mage or warlock bot counts only
   with its ooze 15+ yd off in the snapshot before the root and the root lasting 1 s or more: a mage that
-  cast no Blink in the 15 s before or during it fails, and so does a jump whose snapshot 1 s on leaves it
-  no farther from the ooze. An eruption fails its cover only when no Divine Guardian was up and a paladin
-  bot that gave one or was dealt one this pull stood within 26 yd of the victim at 50%+ health, not
-  driving, its Divine Sacrifice off its 2 min cooldown. The ride's share runs to phase 3 or the first
+  cast no Blink in the 15 s before or during it fails, unless none of its bearings (0 to ±90 degrees off
+  straight away, in steps of 22.5) lands 20 yd on inside the room's 42 yd and 5 yd farther from the ooze,
+  puddles left out; and so does a jump whose snapshot 1 s on leaves it no farther from the ooze. An
+  eruption fails its cover only when no Divine Guardian was up and a paladin bot that gave one or was
+  dealt one this pull stood within 26 yd of the victim at 50%+ health, not driving, its Divine Sacrifice
+  off its 2 min cooldown. The ride's share runs to phase 3 or the first
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
   `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in
   the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
@@ -130,14 +137,14 @@ What the generic views miss here:
   start; an `eat` or `trim` fails when it starts over 2 s before its pair turns 35 s or the next pair shows,
   and a pull with 3 pairs and no `trim` fails.
   The slash while eating reads each Eat Ooze cast with the abomination's snapshot target within 8 yd, a
-  Mutated Slash within 1 s either side passing it. The heroic transition lines start at each 80%/35% rise:
-  the stack at the first Volatile Ooze cast after it, as the coordinate median of the living ranged and
-  healer bots; the kiter of the first Gaseous Bloat after it, closest to the first eruption's victim
-  between the bloat and that eruption; melee and tank bot hits on a cloud against each Gaseous Bloat cast
-  it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of each new cloud, every
-  living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot before must hit it from
-  1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82% or 37%; the
-  Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
+  Mutated Slash within 1 s either side passing it, n/a with no such eat. The heroic transition lines
+  start at each 80%/35% rise: the stack at the first Volatile Ooze cast after it, as the coordinate median
+  of the living ranged and healer bots; the kiter of the first Gaseous Bloat after it, closest to the
+  first eruption's victim between the bloat and that eruption; melee and tank bot hits on a cloud against
+  each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
+  each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
+  before must hit it from 1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82%
+  or 37%; the Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
 """
 from __future__ import annotations
 
@@ -172,7 +179,8 @@ TRANSFORMATION = (70402, 72511, 72512, 72513)
 SLIME_PUDDLE = (70346, 72456, 72868, 72869)
 MELEE = 0
 WEAR_SOURCES = (("Mutated Transformation", TRANSFORMATION), ("Ooze Eruption", OOZE_ERUPTION),
-                ("Expunged Gas", EXPUNGED_GAS), ("Gaseous Bloat", GASEOUS_BLOAT), ("melee", (MELEE,)))
+                ("Expunged Gas", EXPUNGED_GAS), ("Gaseous Bloat", GASEOUS_BLOAT), ("Slime Puddle", SLIME_PUDDLE),
+                ("melee", (MELEE,)))
 TICK_MS = 2000
 BURST_MS = 300
 BLOW_MS = 200
@@ -282,6 +290,16 @@ PAIN_SUPPRESSION = (33206,)
 PENANCE = (47540, 53005, 53006, 53007)
 PAIN_COOLDOWN_MS = 180000
 BLINK_OOZE_MIN_YD = 15.0
+BLINK_OFFSETS_DEG = (0.0, 22.5, -22.5, 45.0, -45.0, 67.5, -67.5, 90.0, -90.0)
+BLINK_GAIN_YD = 5.0
+ROOM_YD = 42.0
+PUDDLE_STACKS = 7
+PUDDLE_MAX_STACKS = 50
+GROW_MS = 1500
+EAT_STACKS = 3
+PUDDLE_SCALE_YD = 2.5
+STACK_SCALE = 0.2
+LIVE_STEP_MS = 30000
 BLINK_SETTLE_MS = 1000
 SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
 LUST = (2825, 32182)
@@ -1346,6 +1364,100 @@ def puddle_pairs(trace: Trace) -> dict[int, int]:
     return pairs
 
 
+def puddle_lives(trace: Trace) -> dict[int, tuple[int, int | None, tuple[float, float]]]:
+    lives: dict[int, list] = {}
+    for rec in trace.of("snap"):
+        here = {row[0]: (row[1], row[2]) for row in rec.get("u", []) if trace.entries.get(row[0]) == PUDDLE}
+        for guid, spot in here.items():
+            lives.setdefault(guid, [rec["t"], None, spot])[1] = None
+        for guid, life in lives.items():
+            if guid not in here and life[1] is None:
+                life[1] = rec["t"]
+    return {guid: (born, gone, spot) for guid, (born, gone, spot) in lives.items()}
+
+
+def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
+    at = positions_before(trace)
+    eats: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in EAT_OOZE:
+            continue
+        where = at(rec["t"]).get(rec.get("s"))
+        live = [(math.dist(where, spot), guid) for guid, (born, gone, spot) in lives.items()
+                if where and born <= rec["t"] and (gone is None or rec["t"] < gone)]
+        if live:
+            eats[min(live)[1]].append(rec["t"])
+    return eats
+
+
+def puddle_stacks(born: int, until: int, eats: list[int]) -> tuple[int, int, int]:
+    stacks, ticks, grown, eaten = PUDDLE_STACKS, 0, 0, 0
+    for when, bite in [(when, EAT_STACKS) for when in sorted(eats) if when <= until] + [(until, 0)]:
+        due = max(0, (when - born) // GROW_MS)
+        added = min(PUDDLE_MAX_STACKS - stacks, due - ticks)
+        stacks, ticks, grown = stacks + added, due, grown + added
+        bitten = min(stacks, bite)
+        stacks, eaten = stacks - bitten, eaten + bitten
+    return stacks, grown, eaten
+
+
+def puddle_radius(stacks: int) -> float:
+    return PUDDLE_SCALE_YD * (1 + STACK_SCALE * stacks)
+
+
+def capped_ride(trace: Trace) -> tuple[int, int]:
+    energies = [row[13] for rec in trace.of("snap") if rec["t"] >= 0 for row in rec.get("u", [])
+                if trace.entries.get(row[0]) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY]
+    return sum(energy > FULL_ENERGY - EAT_ENERGY for energy in energies), len(energies)
+
+
+def minute(ms: int) -> str:
+    return f"{ms // 60000}:{ms % 60000 // 1000:02d}"
+
+
+def show_puddles(trace: Trace) -> None:
+    if refuse(trace, "PUDDLES"):
+        return
+    lives = puddle_lives(trace)
+    if not lives:
+        print("  no Growing Ooze Puddle seen")
+        return
+    end = icc.pull_end(trace)
+    eats = puddle_eats(trace, lives)
+    totals = [puddle_stacks(born, end if gone is None else gone, eats.get(guid, []))
+              for guid, (born, gone, _) in lives.items()]
+    gone = sum(life[1] is not None for life in lives.values())
+    print(f"  estimated: {PUDDLE_STACKS} stacks at spawn, +1 every {GROW_MS / 1000} s to {PUDDLE_MAX_STACKS} "
+          f"(Tear Gas pauses left out), {EAT_STACKS} off per Eat Ooze at the puddle nearest the abomination")
+    print(f"  {len(lives)} puddle(s), {gone} gone before the pull's end; {sum(row[1] for row in totals)} stack(s) "
+          f"grown, {sum(row[2] for row in totals)} eaten by {sum(map(len, eats.values()))} Eat Ooze cast(s)")
+    over, ridden = capped_ride(trace)
+    if ridden:
+        print(f"  abomination over {FULL_ENERGY - EAT_ENERGY} energy in {100 * over // ridden}% of its snapshots")
+    steps = []
+    for when in range(LIVE_STEP_MS, end + 1, LIVE_STEP_MS):
+        live = [puddle_stacks(born, when, eats.get(guid, []))[0] for guid, (born, gone, _) in lives.items()
+                if born <= when and (gone is None or when < gone)]
+        steps.append(f"{minute(when)} {len(live)}" + (f" ({puddle_radius(max(live)):.0f} yd)" if live else ""))
+    if steps:
+        print(f"  live every {LIVE_STEP_MS // 1000} s, biggest radius:  " + ", ".join(steps))
+    pairs = puddle_pairs(trace)
+    starts = sorted(set(pairs.values()))
+    print("\n  each pair: every puddle's stacks and radius as the next pair shows or the pull ends, its eats")
+    for index, start in enumerate(starts):
+        until = starts[index + 1] if index + 1 < len(starts) else end
+        cells = []
+        for guid in sorted(guid for guid, pair in pairs.items() if pair == start):
+            born, left, _ = lives[guid]
+            bites = [when for when in eats.get(guid, []) if when <= until]
+            if left is not None and left <= until:
+                cells.append(f"gone {minute(left)} after {len(bites)} eat(s)")
+                continue
+            stacks = puddle_stacks(born, until, bites)[0]
+            cells.append(f"{stacks} ({puddle_radius(stacks):.0f} yd), {len(bites)} eat(s)")
+        print(f"    {minute(start):>5}  " + "; ".join(cells))
+
+
 def guide_pairs(trace: Trace) -> tuple[str, str]:
     pairs = puddle_pairs(trace)
     starts = sorted(set(pairs.values()))
@@ -1457,8 +1569,10 @@ def guide_eat_slash(trace: Trace) -> tuple[str, str]:
             continue
         reach += 1
         paired += any(abs(when - rec["t"]) <= EAT_SLASH_MS for when in slashes.get(rec.get("s"), ()))
-    share = 100 * paired // reach if reach else 0
-    return ("pass" if reach and share >= EAT_SLASH_PCT else "FAIL"), \
+    if not reach:
+        return "n/a", f"no eat with its target within {SLASH_REACH_YD:.0f} yd; {len(eats)} eat(s) in all"
+    share = 100 * paired // reach
+    return ("pass" if share >= EAT_SLASH_PCT else "FAIL"), \
         (f"{paired} of {reach} eat(s) with its target within {SLASH_REACH_YD:.0f} yd slashed within "
          f"{EAT_SLASH_MS / 1000:.0f} s; {len(eats)} eat(s) in all")
 
@@ -1954,6 +2068,17 @@ def guide_feign(trace: Trace) -> tuple[str, str]:
          f"{bare} with no Feign Death in the 30 s before")
 
 
+def blink_landing(victim: tuple[float, float], ooze: tuple[float, float]) -> bool:
+    away = math.dist(victim, ooze)
+    bearing = math.atan2(victim[1] - ooze[1], victim[0] - ooze[0])
+    for offset in BLINK_OFFSETS_DEG:
+        angle = bearing + math.radians(offset)
+        land = (victim[0] + BLINK_RANGE_YD * math.cos(angle), victim[1] + BLINK_RANGE_YD * math.sin(angle))
+        if math.dist(land, ROOM_CENTRE) <= ROOM_YD and math.dist(land, ooze) >= away + BLINK_GAIN_YD:
+            return True
+    return False
+
+
 def guide_blink(trace: Trace) -> tuple[str, str]:
     mages = bot_class(trace, CLASS_MAGE)
     rooted = [row for row in aura_windows(trace, ADHESIVE)
@@ -1963,7 +2088,7 @@ def guide_blink(trace: Trace) -> tuple[str, str]:
     casts = [(rec.get("s"), rec["t"], rec.get("sp")) for rec in trace.of("cast")
              if rec.get("sp") in BLINK + CIRCLE_TELEPORT]
     at = positions_before(trace)
-    far = moved = farther = stayed = 0
+    far = moved = farther = stayed = walled = 0
     for row in rooted:
         victim, ooze, start, stop = row["victim"], row["source"], row["start"], row["stop"]
         seen = at(start)
@@ -1977,6 +2102,8 @@ def guide_blink(trace: Trace) -> tuple[str, str]:
             moved += 1
             farther += victim in after and ooze in after and \
                 math.dist(after[victim], after[ooze]) > math.dist(before[victim], before[ooze])
+        elif victim in mages and not blink_landing(seen[victim], seen[ooze]):
+            walled += 1
         elif victim in mages:
             stayed += not any(guid == victim and spell in BLINK and start - BLINK_COOLDOWN_MS <= when <= stop
                               for guid, when, spell in casts)
@@ -1984,7 +2111,8 @@ def guide_blink(trace: Trace) -> tuple[str, str]:
         return "n/a", f"no mage or warlock bot rooted with its ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off"
     return ("pass" if not stayed and farther == moved else "FAIL"), \
         (f"{moved} of {far} rooted mage or warlock bot(s) with the ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off blinked or "
-         f"teleported, {farther} landing farther from it; {stayed} mage(s) with Blink free stayed")
+         f"teleported, {farther} landing farther from it; {stayed} mage(s) with Blink free stayed, {walled} with "
+         f"no landing in the room")
 
 
 def guide_receivers(trace: Trace) -> tuple[str, str]:
@@ -2094,6 +2222,8 @@ SECTIONS = (
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
     ("abom", "the abomination's driver, duty, Slime Puddle damage on it, rides with the tank death an exit "
              "followed, and each Regurgitated Ooze cast, cancelled or not", show_abom),
+    ("puddles", "each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles "
+                "every 30 s, the abomination's time near full energy", show_puddles),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals "
                "first, Ice Block, the kite legs turned back", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "

@@ -1525,3 +1525,97 @@ deaths at most 37 of 184 (25N) and 51 of 186 (25H), 25N catches above 2
 stacks at most 9, Expunged Gas at most 49 (25N).
 
 **Questions:** 10-man slot healers (State).
+
+## Round animated (decisions 235-243, baseline `50b75b0cb`)
+
+**Read:** brief round 2, `tactics/professor-putricide.md` (38 rows),
+decisions 225-243; `--guide` on 631_22 and 631_17 (25N) and 631_59 and
+631_51 (25H) of `50b75b0cb`; `raidtest.py report` for that build; Eat Ooze
+and Mutated Slash counts, Bloodlust against Tear Gas, cloud cast rows
+(scratch).
+
+**Built:**
+- 235: puddles grouped into pairs by first sight (`UpdateEating`; `RoleOf`
+  in `PutricideState.cpp`): the newest pair `Held` 35 s or until
+  the next shows, then its `Store` trimmed (`trim`) to a 5 yd leftover;
+  `Old` pairs eaten whole; the meal is the edible puddle whose edge is
+  nearest the spot (`PutricideAbomination.cpp`).
+- 236: spot 22 (4356.64, 3242.78) from the pull, the clear spot nearest
+  the table after a fouling (`TableSpot`, `UpdateSpot` in
+  `PutricideStands.cpp`); an eaten puddle fouls only within radius + 5; the
+  holder's flank stand beside an eaten puddle within 10 yd (`FlankStand`);
+  group 3-12 yd round anchor 6, back row 18.
+- 237 (heroic): `PreStacking`/`PreStackPoint` (`PutricideStack.cpp`) at
+  (4356.30, 3250.90, 389.40), else the spot; a transition's slowed kite
+  ends its legs nearest the stack, eruption zones off
+  (`PutricideKite.cpp`); melee keep a victim-less cloud until 1.5 s into its
+  bloat cast (`CloudHittable`, `Add::early`).
+- 238: P3 `bounce`: no receivers (`UpdateReceivers`), no carrier hazard
+  (`HazardsFor`), carriers keep slots and stack; the P3 pack 2.5 yd apart,
+  anchor 14, 10-17 yd. The pass stays at tick 8.
+- 239: spot 34 (his table) in P3 with the drink stand as tank stand;
+  `icc putricide pain suppression` (`GetPpPainTarget`, `PainProtector` in
+  `PutricideTanks.cpp`), its cut in `CanShare`.
+- 240: `GetPpVictimBlink`: away from an ooze 15+ yd off, 20 yd, 5+ yd
+  farther; the circle 10+ yd farther.
+- 241 was built in round 19.
+- 242: slash whenever in reach (`PpAbomPlan::slash`); no heroic ooze spit
+  under the gate; normal lust once he resumes after 35%, else 30 s in
+  (`IccPutricideBurstWindow`, `resumedMs`).
+- Tunables (243): leftover 5 yd, pass tick 8, 1.5 s; decision 199 as is.
+
+**Answers replaced:** 9 (236), 109's reserve half (235), 122 (236 and
+239), 130 (240); the boss doc's rows cite them `(through 50b75b0cb)`.
+
+**Skipped:** the feral stack-taker (Growl needs Bear Form), Vanish and
+Divine Shield on the ooze, color-only picks, the sunder split, Revitalize
+(Rejected).
+
+**Dead code removed:** the reserve (`reserve`, `RESERVE_*`, `draw`),
+`StackGroupCentre`, `HomeSpot`, `NearestClearSpot`, `NextRouteSpot`,
+`SpotCandidate`, `routeStarted`, `RING_SPOTS`, `ROUTE_START`,
+`WAIT_RING_BEFORE`, `PP_SPOT_GREEN`/`OPENING`/`P3_WAIT`, the old group
+radii; the reader's eat order, green side, route, wall drag, P3 wait and
+old Blink lines with their constants.
+
+**Review fixes:** `CloudHittable` first let melee stay on a heroic cloud at
+2 stacks with a victim; now only a victim-less one. Melee then hit every
+heroic cloud's re-pick and left the pre-stack for a cloud 45 yd off: now
+only a transition's first pick (`pickedClouds`) that they reach by 1.5 s
+into its bloat (`FreshCloud`, also their target over the ooze). The P3
+pack is heroic only; Pain Suppression's planned cut drops from the share
+model inside 1.2 s until it lands. `--guide` 235 also fails with no `trim`
+by pair 3, 237 counts melee within 15 yd of a new cloud never hitting it,
+239 takes Penance casters as priests.
+
+**`--guide` baselines** (631_22, 631_17 25N; 631_59, 631_51 25H):
+
+| Line | 631_22 | 631_17 | 631_59 | 631_51 |
+|---|---|---|---|---|
+| 235 pairs held | 38/39 early | 27/32 | 33/33 | 22/23 |
+| 236 by his table | 3%, 16 yd | 3%, 16 | 8%, 16 | 9%, 17 |
+| 242 slash eating | 1/16 | 2/8 | 1/30 | 0/7 |
+| 242 no spit 82/37 | n/a | n/a | pass | 2 spits |
+| 237 stacked | n/a | n/a | 6 yd, 65 off | 8/66, 6/72 |
+| 237 kited through | n/a | n/a | pass 1 yd | 12, 14 yd |
+| 237 melee off cloud | n/a | n/a | pass | pass |
+| 239 P3 by table | n/a | 64 yd | n/a | 80 yd |
+| 239 Pain Suppression | n/a | n/a | n/a | pass 1/1 |
+| 238 P3 bounce | n/a | n/a | n/a | 4 passes |
+| 242 lust after gas | no lust | 1.1 s in | n/a | n/a |
+| 240 Blink away | 1 stayed | pass | 1 stayed | 3 stayed |
+
+**Next window should show:** every decision line passing where it applies:
+no early eat and `trim` written; 50%+ of P1-P2 within 30 yd of his table,
+the ranged 15 yd or less from him; 80%+ of in-reach eats slashing; no ooze
+spit at 82-80% or 37-35%; the heroic stack 4 yd or less spread within 15
+yd of him, the kiter within 10 yd of the victim, no melee hit 2.5-3 s into
+a pick, melee near a transition's new cloud hitting it; his first P3 swing
+within 10 yd of his table; Pain Suppression or a hand on every share; no
+P3 pass walk; 25N lust after the gas; no mage staying. Watch: Mutated
+Slime (25N 225) with the tank beside eaten puddles, eruption deaths in the
+denser group, Expunged Gas on heroic melee. Back-outs: the leftover to 3
+yd if Mutated Slime rises past 225 (25N); the 1.5 s to 1.0 s if a heroic
+catch follows a pick within 15 yd of a melee bot.
+
+**Shared code:** none. **Questions:** State 1-3.

@@ -23,6 +23,7 @@
 #include "Playerbots.h"
 #include "PutricideAbomination.h"
 #include "PutricideCovers.h"
+#include "PutricideDodge.h"
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
@@ -268,6 +269,9 @@ void WakeDuties(PpState const& st, std::vector<Player*> const& members)
 {
     for (Player* member : members)
     {
+        if (IsSlotHealer(st, member) && InEruptionReach(st, member))
+            WakeFromCast(member, 0);
+
         ObjectGuid const guid = member->GetGUID();
         bool const kiter = IsVictimOf(st.clouds, guid);
         if (!IsDutyBot(member) || (!kiter && !IsVictimOf(st.oozes, guid)))
