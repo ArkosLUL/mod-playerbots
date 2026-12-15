@@ -18,12 +18,37 @@ reworked from the animated guide, decisions 225-251; research tables in
 [tactics/](tactics/). Decision 230's navprobe (core `ed844ed0e`) and its sweep
 are done; the guide lanes merged (Sindragosa `ed7a0dd07`, Lich King
 `2dd1298cc`, Putricide `bbd0d9f74`), every new spot probed. Window 157 ran
-them on `bb27ea40b` (below). Warlock bots stock
-Infernal Stones from the next build (the user's yes, 2026-12-15), so the Lich
-King Inferno backup first fires in window 158. Polish rounds running: Lich
-King r20, Putricide r20, Sindragosa r11. **The loop stops after them** (the
-user, 2026-12-15): merge these three, run window 158 on them, report, then no
-new lanes or windows until the user restarts it.
+them on `bb27ea40b`, window 158 on `fffd5c2d1` (below). Warlock bots stock 5
+Infernal Stones since window 158's build (the user's yes, 2026-12-15). Polish
+rounds merged: Lich King r20 `58f1b37ab`, Putricide r20 `f102d396d`,
+Sindragosa r11 `fffd5c2d1`.
+
+**Loop stopped again after window 158** (the user, 2026-12-15): no new lanes
+or windows until the user restarts it. Put to the user with the window 158
+report, unanswered so far; a restart builds the answers first:
+
+- Putricide: drop decision 235's puddle hold and eat each pair whole as it
+  lands, keeping decision 217? Recommended: the hold needs about 1 eat a
+  second, the driver manages 0.42.
+- Lich King: from 75%, DPS switch to a living Shambling and nobody takes him
+  under 71% until it dies (lane may tune)? A Shambling lived into the first
+  winter in 30 of 30 window 158 25N pulls.
+- Sindragosa: heal-range Cold nodes on S's side only, as r11 built them, or
+  keep the tank-side node? In window 157, heroic healer carriers walking back
+  across her front died to Cleave in 6 of 30 pulls.
+
+The Lich King Inferno backup never fired in window 158's 60 pulls although
+every warlock carried the stones; the next Lich King lane finds out why.
+
+**Window 158, build `fffd5c2d1`** (2026-12-15): polish rounds above. Reports
+in the session scratchpad `window158/`, no crash, 180 of 180 pulls valid, no
+kill (window 157 in brackets):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Putricide | closest 65% (72%), medians 82-84% (79-83%), Mutated Slime 11.6 a pull (11.2), Ooze Eruption 6.2 (4.5) | closest 78% (78%), medians 80-81% (79-80%), Slime Puddle 11.3 (12.0), Ooze Eruption 8.3 (6.8) |
+| Lich King | closest 39% (45%), medians 68% (69%), fights 4:31 (3:27), Shockwave 3.0 a pull (10.1), his melee 9.9 (2.9), Soul Shriek 5.7 (4.2) | closest 69% (69%), medians 69-70% (71-72%), Shockwave 7.9 (9.1), Shambling melee 7.1 (9.4) |
+| Sindragosa | closest 13% (17%), medians 23-26% (23-29%), Frost Aura 11.1 (11.7), Cleave 82 deaths (95) | closest 25% (23%), medians 35-46% (37-51%), Cleave 72 (89), her melee 151 (202) |
 
 **Window 157, build `bb27ea40b`** (2026-12-15): round animated for the three
 bosses, 25N and 25H. Reports in the session scratchpad `window157/`, no crash,
