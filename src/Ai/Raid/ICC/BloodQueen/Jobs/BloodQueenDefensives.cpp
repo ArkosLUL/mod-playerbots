@@ -18,6 +18,7 @@
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
+#include "SpellAuraDefines.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -34,7 +35,6 @@ constexpr uint32 END_WINDOW_MS = 60000;
 
 constexpr uint32 WHIRL_FLIGHT_MS = 850;
 constexpr float WHIRL_TICKS = 3.0f;
-constexpr float PRESENCE_PER_STACK = 0.05f;
 
 constexpr uint32 SPELL_DIVINE_SHIELD = 642;
 constexpr uint32 SPELL_FORBEARANCE = 25771;
@@ -117,10 +117,6 @@ bool AnotherReady(BqlState const& st, Player* bot, RaidCover cover, uint32 now)
         if (cover == RaidCover::DivineSacrifice && !RaidHasDivineGuardian(member))
             continue;
 
-        if (cover == RaidCover::AuraMastery &&
-            !member->GetAuraOfRankedSpell(SPELL_SHADOW_RESISTANCE_AURA_RANK_1, member->GetGUID()))
-            continue;
-
         return true;
     }
 
@@ -188,12 +184,15 @@ uint32 WhirlsCovered(std::vector<uint32> ready, uint32 need, uint32 gap, uint32 
 bool KeepsWhirlCover(BqlState const& st, Player* bot, std::vector<Player*> const& members, Player* caster,
                      RaidCover cover, uint32 spellId, uint32 now)
 {
+    if (cover == RaidCover::AuraMastery)
+        return true;
+
     std::vector<uint32> ready;
     size_t casterAt = 0;
     for (Player* member : members)
     {
         uint32 const memberSpell = PactCoverSpell(member, cover);
-        if (!memberSpell || (cover == RaidCover::DivineSacrifice && PactCoverSpell(member, RaidCover::AuraMastery)))
+        if (!memberSpell)
             continue;
 
         if (member == caster)
@@ -348,12 +347,13 @@ bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
     };
 
     float const left = static_cast<float>(ticksLeft);
-    float const presence = 1.0f + PRESENCE_PER_STACK * static_cast<float>(queen->GetAuraCount(SPELL_BQL_PRESENCE));
+    float const shroudDone =
+        queen->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, shroud->GetSchoolMask());
     hit = RaidPredictedHit();
     hit.startMs = getMSTime() + static_cast<uint32>(std::max(effect->GetPeriodicTimer(), 0)) + WHIRL_FLIGHT_MS;
     hit.durationMs = static_cast<uint32>((ticksLeft - 1) * std::max(effect->GetAmplitude(), 0));
-    hit.damage = static_cast<uint32>((base(bolt) * left / WHIRL_TICKS + base(shroud) * left) * presence);
-    hit.school = SPELL_SCHOOL_MASK_SHADOW;
+    hit.damage = static_cast<uint32>(base(bolt) * left / WHIRL_TICKS + base(shroud) * left * shroudDone);
+    hit.school = bolt->GetSchoolMask();
     return true;
 }
 

@@ -942,6 +942,53 @@ class Covers(unittest.TestCase):
             "  outside a Whirl: Divine Hymn (Mend) 0:06.100\n"))
 
 
+def dispels() -> list[dict]:
+    return [
+        aura(15000, SHIV, 72650),
+        {"t": 16000, "e": "cast", "s": MEND, "sp": 988, "tgt": SHIV},
+        aura(16200, SHIV, 72650, 1),
+        {"t": 30000, "e": "cast", "s": MEND, "sp": 4987, "tgt": ARCANE},
+    ]
+
+
+class Dispels(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(bql.show_dispels, load(pull() + dispels())), (
+            "DISPELS\n"
+            "  the roster's dispels on a player in Frenzied Bloodthirst, and whether its pacify (72649, 72650)"
+            " came off within 1.5 s\n"
+            "\n"
+            "    1 of 2 dispel(s) on a frenzied player, 1 lifted its pacify; 1 by healers\n"
+            "     0:16.000  Mend Dispel Magic on Shiv, lifted\n"))
+
+
+TREANT_A = CREATURE | 961
+TREANT_B = CREATURE | 962
+
+
+def treants() -> list[dict]:
+    return [
+        {"t": 9000, "e": "unit", "g": TREANT_A, "en": 1964, "n": "Treant", "lvl": 80, "b": 0, "own": ARCANE},
+        {"t": 9000, "e": "unit", "g": TREANT_B, "en": 1964, "n": "Treant", "lvl": 80, "b": 0, "own": ARCANE},
+        place(8000, (QUEEN, 4633.71, 2769.42)),
+        {"t": 8800, "e": "cast", "s": ARCANE, "sp": 33831},
+        {"t": 9000, "e": "snap", "u": [[TREANT_A, 4635.4, 2770.1, 361.2, 0.0, 100.0, 100.0, 0],
+                                       [TREANT_B, 4630.71, 2769.42, 401.7, 0.0, 100.0, 100.0, 0]]},
+        {"t": 9500, "e": "veto", "g": ARCANE, "m": "icc bql treant hold", "a": "force of nature"},
+    ]
+
+
+class Treants(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(bql.show_treants, load(pull() + treants())), (
+            "TREANTS\n"
+            "  each Force of Nature: her distance from the room centre, each treant's at first sight and its"
+            " height, under 395 below the dais; reads the icc bql treant hold vetoed\n"
+            "\n"
+            "     0:08.800  Arcane: her 38.0 yd; treants 39.7 yd z 361.2 FELL, 35.0 yd z 401.7\n"
+            "  1 read(s) vetoed by icc bql treant hold\n"))
+
+
 CLASSES = {BULWARK: 1, AEGIS: 6, MEND: 2, ARCANE: 8, SHIV: 4, ARKOS: 8}
 
 
@@ -1116,8 +1163,9 @@ class Guide(unittest.TestCase):
             " 1:40.000  (pass: 0)\n"
             "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after, 0 more under her fear;"
             " 1 on others; 1 walk(s) round shadows  (pass: 1 per trail)\n"
-            "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
-            "  (pass: 2 Pacts and the last Whirl before Berserk)\n"
+            "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none;"
+            " Aura Mastery at a Whirl 0  (pass: 2 Pacts and the last Whirl before Berserk, no Aura Mastery at a"
+            " Whirl)\n"
             "    first vampire    n/a   no bite, or no bot hunter and no plan  (pass: Misdirection, with no bot hunter"
             " the plan, on the player she bites)\n"
             "    nitro            PASS  0 used  (pass: none outside a bite, keeper, mirror or Pact walk)\n"))
@@ -1127,19 +1175,28 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_lust(load(records))["releases"], [])
         self.assertEqual(bql.guide_saved(load(records)), [])
 
-    def test_pact_cover_counts_pacts_and_the_last_whirl(self):
-        records = guided() + [
+    def pact_covers(self, whirl_cover: int) -> list[dict]:
+        return guided() + [
             {"t": 20200, "e": "cast", "s": MEND, "sp": 64205, "tgt": MEND},
             aura(50000, ARCANE, 71340), aura(50000, SHIV, 71340),
             aura(54000, ARCANE, 71340, 1), aura(54000, SHIV, 71340, 1),
             {"t": 45000, "e": "cast", "s": MEND, "sp": 31821, "tgt": MEND},
-            {"t": 135500, "e": "cast", "s": MEND, "sp": 31821, "tgt": MEND},
+            {"t": 135500, "e": "cast", "s": MEND, "sp": whirl_cover, "tgt": MEND},
         ]
+
+    def test_pact_cover_counts_pacts_and_the_last_whirl(self):
+        records = self.pact_covers(64205)
         cover = bql.guide_pact_cover(load(records))
-        self.assertEqual((cover["pacts"], dict(cover["covered"]), cover["last"], cover["at_last"]),
-                         (2, {"Divine Sacrifice": 1, "Aura Mastery": 1}, 135000, ["Aura Mastery"]))
+        self.assertEqual((cover["pacts"], dict(cover["covered"]), cover["last"], cover["at_last"], cover["mastery"]),
+                         (2, {"Divine Sacrifice": 1, "Aura Mastery": 1}, 135000, ["Divine Sacrifice"], 0))
         rows = {row[0]: row[1] for row in bql.guide_rows(load(records))}
         self.assertEqual(rows["pact cover"], "PASS")
+
+    def test_aura_mastery_at_a_whirl_fails_pact_cover(self):
+        records = self.pact_covers(31821)
+        self.assertEqual(bql.guide_pact_cover(load(records))["mastery"], 1)
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(records))}
+        self.assertEqual(rows["pact cover"], "FAIL")
 
     def test_pact_cover_needs_a_bot_paladin(self):
         records = guided()

@@ -92,6 +92,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql opening burst hold", Role::Any, &IsBqlFirstBiteAhead, 0, {"bladestorm", "killing spree"});
     e.Block("icc bql pulls", Role::Any, &IsBqlLive, 0, {"death grip"});
     e.Block("icc bql off ground leaps", Role::Any, &IsBqlQueenOffGround, Family::Charge);
+    e.Block("icc bql treant hold", Role::Any, &IsBqlTreantHeld, 0, {"force of nature"});
     e.Block("icc bql wrath hold", Role::Any, &IsBqlWrathHeld, 0, {"avenging wrath"});
     e.Block("icc bql lust hold", Role::Any, &IsBqlLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("icc bql tank form", Role::Tank, &IsBqlLive, 0, {"caster form"});

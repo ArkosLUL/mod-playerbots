@@ -24,118 +24,100 @@ walks back; at 25H one mirrored hit takes 40-50% of a bear's health. Main
 tanks: A and C protection paladin, B warrior. She stops at the room centre
 about 4 s in; the main tank drags her 35 yd east to the tank spot by 8 s. An
 immune victim loses her. Shroud of Sorrow ticks the raid every 2 s (25H
-4889, about 30% resisted); healers run dry at 2:10-4:50. Air phase at 2:07,
-then 100 s after she reaches the centre (her walk 2.6-3.7 s, Incite Terror at
-its end, Bloodbolt Whirl about 7 s later: 3 ticks 2 s apart, each bolt landing
-850 ms after its tick, the last up to 2.5 s after the channel; she lands 11.8
-s after the cast on her top threat). Whirls at 25 at 2:17 and 3:59-4:00
-(under the 2 min cooldown of Aura Mastery, Divine Sacrifice and Anti-Magic
-Zone), at 10 at 2:14 and 4:17; a third after Berserk. Pacts at 0:20, then
-every 30 s, 2:34 after the first landing. On 25-man the last Swarming
-Shadows warning (about 2 s) comes 7.9-9.9 s before the first fear and
-1.6-3.1 s before the second; shadows 38163 live 80 s, so a lane's near arc
-stays fouled, the 2:00 trail can end boxed between the 1:30 trail and the
-wall 0.1-1.9 s before the fear with its carrier in its last shadow, and a
-3:50 trail from a dais node can pass 4.7-5.7 yd from the tank spot. A trail
-between a bot and its node can leave no 16 yd detour: walking on, the bot
-took turns with its dodge for the trail's life. Incite Terror's flee runs a
-victim within 28 yd of her outward, one 28-43 yd off a random 9-18 yd. Each
-air phase stalls her health about 20 s (~4%). Before her first bite at 15 s
-she latches at x 4621.6-4625.7, at times stepping off it; melee group spots
-hang off that latch. The bite takes her top threat but her victim and
-vampires (the mirror can be bitten), and charges her to that player; out of the
-main tank's reach she walks back to 9.2 yd short of it. A bite 4.0-8.7 yd toward
-the centre from her, or a hunter's at 17, ends her on the ramp spot; one off
-that line leaves her on a dais side, melee groups short of spots. A planned
-ranged walks 40-45 yd from the drop to the vampire spot from 8 to 14 s. The
-brakes hold casts, not DoTs or shots under way, a running Misdirection
-(35079), Bladestorm's 6 s or Killing Spree's 2 s. The first-vampire hunter
-Misdirects at 8.1-10.7 s, its 4 s transfer ending 12.6-15.7 s; its shots can
-burst 29k in 0.4 s. Bot bites go to the most damage done, pets and an opener
-redirect counted. Essence lasts 60 s at 25 (75 s at 10), Frenzy 10 s (15 s):
-the 1:15 pair's next Frenzy falls in the first air spread, too short to wait
-it out. Berserk at 5:30. Boss health ×1.3 here. Twilight Bloodbolt (4 at 25,
-2 at 10) splashes 6 yd, never its target. A hunter's shots fail within 15 yd
-of her centre. Force of Nature's treants appear at her: with her 3 yd east of
-the tank spot one fell to the Crimson Hall floor. The movement gate refuses
-an equal-priority move until the last one's time runs out; a walk ends past
-a reach checked between AI ticks.
+4889, about 30% resisted), raised by her damage done (Presence; Berserk at
+5:30 ×6); healers run dry at 2:10-4:50. Air phase at 2:07, then 100 s after
+she reaches the centre (her walk 2.6-3.7 s, Incite Terror at its end,
+Bloodbolt Whirl about 7 s later: 3 ticks 2 s apart, each bolt landing 850 ms
+after its tick, the last up to 2.5 s after the channel; she lands 11.8 s
+after the cast on her top threat). Whirl bolts are shadow and arcane, resist
+on the lower (arcane, so Aura Mastery does nothing) and skip her damage
+done. Whirls at 25 at 2:17 and 3:59-4:00 (under the 2 min cooldown of
+Divine Sacrifice and Anti-Magic Zone), at 10 at 2:14 and 4:17. Pacts at
+0:20, then every 30 s, 2:34 after the first landing. On 25-man the last
+Swarming Shadows warning (about 2 s) comes 7.9-9.9 s before the first fear
+and 1.6-3.1 s before the second; shadows 38163 live 80 s, so a lane's near
+arc stays fouled, and the 2:00 trail can end boxed between the 1:30 trail
+and the wall 0.1-1.9 s before the fear with its carrier in its last shadow.
+Incite Terror's flee runs a victim within 28 yd of her outward, one 28-43 yd
+off a random 9-18 yd. Each air phase stalls her health about 20 s (~4%).
+Before her first bite at 15 s she latches at x 4621.6-4625.7; melee group
+spots hang off that latch. The bite takes her top threat but her victim and
+vampires (the mirror can be bitten), and charges her to that player; out of
+the main tank's reach she walks back to 9.2 yd short of it. A bite 4.0-8.7
+yd toward the centre from her ends her on the ramp spot. The brakes hold
+casts, not DoTs or shots under way, a running Misdirection (35079),
+Bladestorm's 6 s or Killing Spree's 2 s. Bot bites go to the most damage
+done. Essence lasts 60 s at 25 (75 s at 10), Frenzy 10 s (15 s), its pacify
+(72649, 72650) a magic debuff friendly dispels lift, freeing little but the
+bite. Boss health ×1.3 here. Twilight Bloodbolt (4 at 25, 2 at 10) splashes
+6 yd, never its target; the first volley after a landing (4.9-5.8 s on)
+splashes about twice another's, melee on their spots. Force of Nature's
+treants appear within 5 yd of the druid's target; the floor ends 38.4-39.3
+yd from the centre on the dais (37-39 round the room but the entrance), and
+one fell to the Crimson Hall floor with her 38 yd out. The movement gate
+refuses an equal-priority move until the last one's time runs out.
 
-**Why 25N meets Berserk.** Median 25N kill 5:17-5:32 from `041dcf02a`, 5:20
-on `490b0daf0`: five healers for four (decision 61), about 5%; the ground
-bite hold, about 2% (dropped r15); core fixes (decision 136), 1-2%; stand and
-dodge turns (r20), a mean 74 bot-seconds a 25N pull of cut casts.
+**Why 25N meets Berserk.** Median 25N kill 5:17-5:32 from `041dcf02a`, 5:19
+on `50b75b0cb`: five healers for four (decision 61), about 5%; the ground
+bite hold, about 2% (dropped r15); core fixes (decision 136), 1-2%.
 
-**Compositions on `490b0daf0`** (r19 code): 25N clean A 7, B 9, C 9, 26 kills
-of 30; misses iccn1 A, iccn4 A, iccn27 C wipes at Berserk at 0.8%, 1.2% and
-0.4%, iccn26 B a wipe at 11% (a splash death 2:20, a healer's shadows death
-4:00, then Shroud), iccn7 A a 5:36 kill with 24 deaths. Her 25N 5:00 health
-(means) A 14.0%, B 12.6, C 11.5 (13.4, 12.1, 11.6 on `72e8bfe59`). 25H 29
-kills of 30, all clean, 10/9/10; the wipe icch14 B to Crimson Hall trash a
-treant pulled at 0:15. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of
-30 on `6e62e1cd2` (no buff).
+**Compositions on `50b75b0cb`** (r20 code): 25N clean A 9, B 10, C 10, 29
+kills of 30; the miss iccn4 A a wipe at Berserk with her at 1.6% and 25
+alive. Her 25N 5:00 health (means) A 11.4%, B 11.5, C 10.3 (14.0, 12.6, 11.5
+on `490b0daf0`). 25H 30 clean kills of 30. Every `--guide` line passed in
+all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
+`6e62e1cd2` (no buff).
 
-**Open failures, ranked** by pulls missed (deaths on `490b0daf0`, 25N /
-25H; 10H on `6e62e1cd2`); every other `--guide` line passed 60 of 60:
+**Open failures, ranked** by pulls missed (deaths on `50b75b0cb`, 25N /
+25H; 10H on `6e62e1cd2`):
 
-1. Stand and dodge turns: 51 of 60 pulls (52 on `72e8bfe59`), 25N mean 74
-   bot-seconds, 25H 50, 81% blocked by a trail (`--loops`). Fixed r20.
-2. Damage: 25N wipes at Berserk (3), iccn7's 5:36 kill; Shroud 128 / 3 (10H
-   130) after it. Picked r1, r6, r8, r10-r13, r15. Stuck.
-3. `--guide` first vampire 3 of 60: planned mages walking 40 yd, passed by
-   the Misdirecting hunter (iccn1 A) and a healer (icch8 B), question 1; a
-   Killing Spree (icch14 B), fixed r20. Waived (decision 198).
-4. Crimson Hall trash: a treant below the dais edge (icch14 B, the 25H
-   wipe; 1 of 159 casts). Question 2.
-5. Blood Mirror 6 / 3, her melee 5 / 2, at Berserk or in the trash wipe but
-   iccn19 A's two landing links (a node walk 3.3 yd from the main tank, the
-   mirror 7-19 yd off; one death). Fixed r20.
-6. Swarming Shadows 4 / 2: iccn26's healer at 4:00, icch3's ward keeper at
-   3:54 (both priests feared). Picked r2, r4, r5, r12. Stuck.
-7. Bloodbolt Splash at the first Whirl 1 / 1: bite pairs in the first
-   spread (decision 160), icch24's beside a bot taking turns. The
-   second-Whirl clusters of `72e8bfe59` (19-34 hits) are gone (8 at most).
+1. Frenzy dispels: 9-28 on frenzied players in every pull, 808 of 1314
+   dispels (`--dispels`). Fixed r21 (decision 265).
+2. Aura Mastery dealt at a Whirl in every pull, where it does nothing.
+   Fixed r21 (decision 261).
+3. Whirl estimate: bolts raised by Presence and resisted as shadow. Fixed
+   r21 (decision 265).
+4. Swarming Shadows at the second fear: 4 pulls (iccn22 A, icch1 A, icch19
+   A, icch14 B), 1 / 1 and 25H Shroud 2 after it. Picked r2, r4, r5, r12.
+   Stuck.
+5. Damage: iccn4 A's wipe at Berserk; Shroud 21 / 0 (10H 130) after it.
+   Picked r1, r6, r8, r10-r13, r15. Stuck.
+6. Treants: none fell in 78 casts (her 23.9-30.9 yd out); one fell on
+   `490b0daf0`. Hold r21 (decision 259).
+7. Landing volley splash (facts): every landing, no death. Not picked.
 
 **Fixes in place:**
 
-- r1-r9, decisions 21, 27, 34, 35, 44-46, 55: opening hold (`bql.hold`),
-  mirror beside the tank spot, tank stance, Innervate on the driest healer;
-  carrier fear guards, Mass Dispel on a feared carrier first, air nodes held
-  3 s past the Whirl, Fear Ward keeper, Tremor per shaman party, class `fear
-  ward on main tank` blocked, ground-only dodge keeps; five melee groups,
-  Whirl covers held (`bql.coversave`), the main tank's Divine Shield
-  blocked, bites to the most damage done, heal spread (partial), redirects
-  on the main tank, mirror healer and beacon. Work, the keeper partial at
-  25H.
+- r1-r9, decisions 21, 27, 34, 35, 44-46, 55: opening hold, mirror beside
+  the tank spot, tank stance, Innervate on healers; carrier fear guards,
+  Mass Dispel on a feared carrier first, air nodes held 3 s past the Whirl,
+  Fear Ward keeper, Tremor per shaman party; five melee groups, Whirl covers
+  held (`bql.coversave`), bites to the most damage done, heal spread,
+  redirects on the main tank, mirror healer and beacon. Work, the keeper
+  partial at 25H.
 - guide and r10-r13, decisions 81, 89, 114: air bite hold, no bite on an
   immune player, lust after the last Whirl, Whirl personals, saved buttons,
-  shadow detours; Pact cover, Nitro Boosts, first-vampire Misdirection
-  (hunter by readiness, opener redirect blocked), Wrath and save holds,
-  Charge blocked aloft, lane bookings cleared at a trail's end, stand walks
-  re-aimed past 3 yd. Work.
-- r14-r17, decisions 156, 160, 189: bite targets pause (`bql.bitewait`);
-  lane entries weigh every clear point and trailing past her; no ground
-  bite hold; carrier casts broken from the warning; `bql.groupspot`; the
-  planned first vampire behind her toward the centre, holding its threat
-  drops; the tank stand off shadows (`bql.tankstand`). Work.
-- r14-r15, decision 155: the first vampire planned on threat, the others
-  braked under it. Partial: 57 of 60 on `490b0daf0`.
-- r18 and reader: healer nodes off the main tank's held stand; the vampire
-  spot kept while she stands off her latch; bite walks aimed past a target
-  by her victim; `--mirrorheal` reach, `nitro`, `saved buttons`. Work.
-- r18-r19: the Misdirecting hunter braked on the planned player's share
-  while 34477 or 35079 is up, then held from its 35079's end. Works: bitten
-  once (iccn1), behind a walking mage.
-- r19: no Bladestorm before the first bite. Works: none in 60 (39 before).
-- r19: walks detour 3 yd round her victim. Works with the mirror on the
-  main tank; short at a landing (iccn19). Reader `--firstbite`. Works.
-- r20, decision 224: first-vampire brake at 85%, release 80%. Pending.
-- r20: `icc bql opening burst hold`, Killing Spree too. Pending.
-- r20: victim ring the mirror's distance plus 1 yd. Pending; finds no via
-  for iccn19's walks (review replay).
+  shadow detours; Pact cover, Nitro Boosts, first-vampire Misdirection,
+  Wrath and save holds, Charge blocked aloft. Work.
+- r14-r17, decisions 156, 160, 189: bite targets pause; lane entries weigh
+  every clear point and trailing past her; no ground bite hold; carrier
+  casts broken from the warning; the planned first vampire behind her toward
+  the centre; the tank stand off shadows. Work.
+- r14-r15, r18-r20, decisions 155, 224: the first vampire planned on threat,
+  the others braked at 85% of it, released at 80%; the Misdirecting hunter
+  held from its 35079's end; no Bladestorm or Killing Spree before the bite.
+  Works: 60 of 60 on `50b75b0cb` (57 before), no 25N health cost.
+- r18: healer nodes off the main tank's held stand; bite walks aimed past a
+  target by her victim. Work.
+- r19-r20: walks detour round her victim, the ring the mirror's distance
+  plus 1 yd. Works: no landing link in 121 landings (2 before).
 - r20: nodes dealt for a shadow-clear walk; a stand walk a shadow blocks
-  stops, tanks excepted. Pending.
-- r20 reader: `--loops`; `--firstbite` bursts.
+  stops. Works: no `--loops` run in 60 (51 of 60 pulls before).
+- r21: Aura Mastery off the Whirl cover (single-school `ResistAuraOf`); the
+  Whirl hit as bolts at base plus Shroud times her damage done; Frenzy
+  pacify on `dispel_whitelist`; `icc bql treant hold` past 32 yd; reader
+  `--dispels`, `--treants`, `pact cover` failing on Aura Mastery at a Whirl.
+  Pending.
 
 **Tried and rejected:**
 
@@ -160,6 +142,8 @@ treant pulled at 0:15. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of
   as long before it, and the planned player's lead comes later.
 - The mirror healer breaking a cast to walk into reach: its seconds out of
   reach are urgent heals on the mirror that land.
+- Melee held off the first volley after a landing (r21): no death from it,
+  and the hold costs about 5 s of melee damage a landing.
 
 **User answers in force** (`icc-test-runs.PLAN.md`): zone buff off; 7, two
 tanks; 61, five healers at 25, two at 10; 8, druids Innervate healers; 21,
@@ -175,124 +159,94 @@ vampire is the eligible damage dealer with the most threat at 8 s; 156, a
 bite target over 3 yd off pauses its stand walk; 160, no ground bite hold,
 the air hold kept; 189, the planned first vampire behind her toward the
 centre from 8 s, at 10-man too; 198, the stuck rule waived for `first
-vampire` and `walk back` while each round's fix holds for its own cause
-(177's form); 205, 25H with the 30% zone buff; 224, damage dealers braked at
-85% of the planned first vampire's threat, released at 80%; every mechanic
-polished until bots do it in every pull. Done call: 25N 8 of 10 clean per
-design (met on 10 builds from `98994c87b`, last `72e8bfe59`; missed on 6,
-last `490b0daf0`), 25H 8 kills of 10 per design (met on `72e8bfe59` and
-`490b0daf0`), then the 10N (passed on `42a171ef9`) and 10H checks.
+vampire` and `walk back` while each round's fix holds for its own cause;
+205, 25H with the 30% zone buff; 224, damage dealers braked at 85% of the
+planned first vampire's threat, released at 80%; 255, keep polishing past
+the done rule, the first-vampire question closed; 259, druids hold Force of
+Nature while she stands past the probed dais edge; 260, decisions 155, 189,
+156, 224, 114, 35 and 40 lane may tune; 261, Aura Mastery covers the Pacts
+only, the Whirls keep their other raid cooldowns; 265, fix the Whirl
+estimate and the Frenzy dispels; every mechanic polished until bots do it in
+every pull. Done call: 25N 8 of 10 clean per design (met on 11 builds from
+`98994c87b`, last `50b75b0cb`; missed on 6, last `490b0daf0`), 25H 8 kills
+of 10 per design (met on `72e8bfe59`, `490b0daf0` and `50b75b0cb`), then the
+10N (passed on `42a171ef9`) and 10H checks.
 
-**Open questions:**
+**Open questions:** none.
 
-1. Plan the first vampire among melee damage dealers only, a ranged one only
-   when no melee is eligible (amends decision 155)? A planned ranged walks
-   40-45 yd from the drop to the vampire spot from 8 to 14 s, dealing +9-44k
-   by the bite against a melee's +60-140k: planned ranged missed 2 of 6 on
-   `490b0daf0` and 2 of 4 on `72e8bfe59`, planned melee 1 of 54 and 3 of
-   56. Cost: a ranged with more threat at 8 s is passed over; Essence on a
-   melee is worth as much. Recommended: yes, at every size.
-2. May the orchestrator navprobe the dais floor east of the tank spot (x
-   4628-4640, y 2760-2780)? A Force of Nature treant summoned at her there
-   fell below the dais and pulled Crimson Hall trash (icch14 B, the 25H
-   wipe); agents run no Docker, and the hold needs the real edge.
-   Recommended: yes, then hold Force of Nature while she stands past it.
+## Round 21 (build `50b75b0cb`)
 
-## Round 20 (build `490b0daf0`)
+Read: window reports `w156-blood-queen-lana-thel-25n-job17.md` and
+`w156-blood-queen-lana-thel-25h-job18.md`; facts file Gaps 1-6; all 60
+traces through `--guide`, `--loops`, `--firstbite`, `--landings`, `--pace`,
+`--covers`, `--dispels` and `--treants`; the first volley after each landing
+in 8 pulls; the orchestrator's dais probe.
 
-Read: window reports `w155-blood-queen-lana-thel-25n-job5.md` and
-`w155-blood-queen-lana-thel-25h-job6.md`; all 60 traces through `--guide`,
-`--firstbite`, `--pace`, `--landings`, `--whirl`, `--fear`, `--loops` (and
-the 60 of `72e8bfe59`); damage dealt, threat, positions and casts from 7 to
-15 s in the 3 misses and every planned player; burst casts before the bite;
-every Force of Nature cast and its treants; the stand and dodge moves with
-`bql.detour` in all 120.
+**Deaths by mechanic.** 25N: iccn4 A 31 at Berserk (Shroud 21 from 5:31,
+her melee 5, Twilight Bloodbolt 2, Blood Mirror, Vampiric Bite and a
+vampire's melee 1 each); iccn22 A healer Icnwba Swarming Shadows 3:54. 25H:
+icch1 A Ichbas Shroud 3:56 (feared into shadows), icch19 A Ichtaq Shroud
+3:58, icch14 B Ichoau Swarming Shadows 3:56.
 
-**Deaths by mechanic.** 25N: Shroud 128 (iccn1, iccn4, iccn27 at Berserk
-from 5:31; iccn26 from 4:07; iccn7 from 5:31; iccn15 one at 3:55), Blood
-Mirror 6 (5 at Berserk, iccn19 4:14), her melee 5, Swarming Shadows 4
-(iccn26 4:00, iccn7 two and iccn27 one at Berserk), Vampiric Bite 2,
-Twilight Bloodbolt 2 (iccn19 2:21, iccn27), Bloodbolt Splash 1 (iccn26
-2:20). 25H: icch14 B 32 from 0:50, Crimson Hall trash 20 then the raid;
-icch3 C Swarming Shadows 1 (ward keeper, 3:54); icch24 C Bloodbolt Splash 1
-(2:22).
-
-**Picked:** decision 224; the Killing Spree; iccn19's landing links; the
-stand and dodge turns (new, found here). Not fixed: the ranged plan
-(question 1), the treant (question 2), Shroud and Swarming Shadows (stuck).
+**Picked:** Frenzy dispels, Aura Mastery at a Whirl, the Whirl estimate
+(all 60 pulls), the treant hold (decision 259). Not fixed: second-fear
+shadows and Shroud at Berserk (stuck), the landing volley (cost).
 
 **Root causes:**
 
-- iccn1 A: planned arcane mage Icnbag (9.8k dealt at 8 s) walked 39.7 yd
-  from x 4575 to the vampire spot 8.05-14.26 s, dealing nothing; the
-  Misdirecting hunter Icnbaj (26.9k own before its redirect) was held from
-  13.35 s, but Explosive Shot ticks landed at 13.53 and 14.48: bitten.
-  icch8 B: planned mage Ichiah walked 43.3 yd 9.5-14.3 s, stuck at 33.3k;
-  the Misdirection came late (10.67 s, transfer 11.70-15.65); priest Ichiaf
-  (186.7k healing, about 93k threat) was bitten.
-- icch14 B: combat rogue Ichoag's Tricks ended 12.74 s; its Killing Spree
-  from 12.58 s ran to 14.58 (59k to 166k dealt), braked only at 14.65,
-  bitten at 14.98; the planned warrior Ichoax had walked 19.2 yd (25.3k).
-  Killing Spree came before the bite in 55 of 60 pulls.
-- icch14 B wipe: druid Ichoas cast Force of Nature at 14.62 s on her at
-  (4633.7, 2769.4); a treant appeared at (4635.4, 2770.1, z 361.2), on the
-  hall floor, and its first target was trash at 14.66 s. Of 159 casts in
-  120 pulls, 3 had her east of x 4628 (1 fell), 156 west of it (none).
-- iccn19 A: at both landings (2:30.9, 4:13.7) a caster re-dealt node 29 to
-  28 (29 shadow-fouled) walked x 4627.46 past the main tank at 3.25-3.4 yd,
-  outside the 3 yd ring, while the mirror DK came back 7-19 yd off: Blood
-  Mirror linked it, the second time to death (Icntau, 27.9k). Only pull of
-  120 with a landing link.
-- Stand and dodge turns: `AssignSlots` and `AssignAirSlots`
-  (`BloodQueenStands.cpp`) dealt the nearest node by straight distance; a
-  trail between bot and node left `GetBqlWalkVia` (`BloodQueenShadows.cpp`)
-  no via in 16 yd and +8 yd, so `IccBqlStandAction` walked straight
-  (`blocked`), the dodge (forced) stepped it out, and the two took turns
-  until the node changed or the trail ended. Seen: iccn13 warlock Icnnav
-  at 0:36, 177 turns toward node 15 32 yd behind a trail, its damage rate
-  about halved; icch24 Ichzaj looped beside Ichzam after a bite and died to
-  its splash at the first Whirl. Turns cut casts in 51 of 60 pulls.
-- Holds' damage cost (the brief's ask): her 25N health at 15 s A 98.49%
-  (98.47 on `72e8bfe59`), at 60 s A 85.67, B 85.16, C 85.10 (85.57, 85.13,
-  85.03), at 5:00 A 14.0, B 12.6, C 11.5 (13.4, 12.1, 11.6): none seen.
+- Dispels: 72649/72650 is MOD_PACIFY_SILENCE, dispel magic, harmful, and
+  `PlayerbotAI::dispel_whitelist` (`PlayerbotAI.cpp`:83) lacked it. 25N 415
+  of 653 dispels on a frenzied player, 403 lifting the pacify, 232 by
+  healers; 25H 393 of 661, 378, 241; Cleanse 420, Dispel Magic 388.
+- Aura Mastery: `ResistAuraOf` (`RaidDefensive.cpp`:173) took any shadow
+  bit, and `GetBqlWhirlHit` (`BloodQueenDefensives.cpp`:328) marked the hit
+  shadow, so the deal handed Aura Mastery to every Whirl (`--covers`: 1-2
+  Whirls a pull, `bql.coversave` holding it at the first); the bolts are
+  shadow|arcane and `Unit::GetResistance(mask)` takes the lowest.
+- Estimate: `GetBqlWhirlHit` raised bolt and Shroud by 5% a Presence stack;
+  the bolts carry IGNORE_CASTER_MODIFIERS, Shroud takes Presence and
+  Berserk. Second Whirl per player: 25H about 31k to 29.4k, 25N 21.1k to
+  22.9k (resisted on arcane).
+- Treant: `PlayerbotAI.cpp`:3892 aims Force of Nature at the target's
+  position; the core summons each treant within 5 yd of it. On `490b0daf0`
+  the fall had her 38.0 yd out; on `50b75b0cb` 78 casts had her 23.9-30.9
+  yd out, none fell.
+- Landing volley (facts Gap 6): 4.9-5.8 s after touchdown, her on the ramp
+  spot 25.9 yd out, splashing melee on `own` spots or walking in at 9-12 yd;
+  no death in the 8 pulls; a hold costs about 5 s of melee a landing.
 
-**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
-without a player; no shared code touched):
+**Fix** (the same at 10/25, normal/heroic, with or without a player):
 
-- `BloodQueenTargets.cpp`: `FIRST_VAMPIRE_CAP` 0.85, release 0.8 (224).
-- `BloodQueenDefinition.cpp`: `icc bql opening burst hold` blocks
-  `bladestorm` and `killing spree` until a vampire exists.
-- `GetBqlWalkVia`: the victim ring is the mirror tank's distance from her
-  victim plus 1 yd, at least 3, at most the walk's nearer end less 0.5 yd,
-  none under 3; `MirrorTank` moved to `BloodQueenState`. A `blocked` out
-  flag says a shadow lies across the straight walk.
-- `IccBqlStandAction`: a Node, Air, Group or Tremor stand walk blocked by a
-  shadow stops (an in-flight walk stopped) and lets the bot cast.
-- `AssignSlots`, `AssignAirSlots` (`WalkOpen`): a node whose straight walk
-  crosses no shadow's 4.5 yd goes before a nearer one (air: after the
-  Tremor reach); a held node whose walk a shadow cuts is traded for such a
-  node no other bot holds as ground or air node (review: a replay put half
-  the trades on a held node), frozen or not, else kept.
-- Reader: `--loops` (runs of 5 or more stand and dodge turns, each within
-  0.7 s, with `bql.detour`; bot-seconds by value); `--firstbite` lists
-  Bladestorm and Killing Spree; docstring brake 85/80; tests.
+- `BloodQueenDefensives.cpp`: the Whirl hit is bolts at base plus Shroud
+  times `GetTotalAuraMultiplierByMiscMask(MOD_DAMAGE_PERCENT_DONE)`, in the
+  bolt's school mask; `KeepsWhirlCover` passes Aura Mastery and counts every
+  Divine Guardian paladin for Divine Sacrifice; `AnotherReady`'s Aura
+  Mastery branch and `SPELL_BQL_PRESENCE` dropped.
+- `BloodQueenCommon.cpp`, `BloodQueenDefinition.cpp`: `icc bql treant hold`
+  blocks `force of nature` while she or the bot's target stands over 32 yd
+  from the room centre (37 yd rim less the 5 yd spread).
+- Shared: `RaidDefensive.cpp` `ResistAuraOf` matches a single fire, frost or
+  shadow mask only (every other `GetRaidCover` caller passes one school:
+  only this Whirl changes); `PlayerbotAI.cpp` `dispel_whitelist` gains
+  `frenzied bloodthirst` (only 70877, 71474, 72151, 72648, 72649 and 72650
+  carry the name).
+- Reader: `--dispels`, `--treants`; `pact cover` fails on Aura Mastery at a
+  Whirl; tests.
 
-**Next window should show:** `--loops` few runs, none `blocked` (51 of 60
-pulls, 25N mean 74 s, 25H 50 s here); `--firstbite` no Bladestorm or
-Killing Spree before the bite; `--targets` more `brake` from 8 s with her
-25N health at 15 s and 60 s within noise of A 98.5% and 85.7%; `--guide`
-first vampire PASS but a planned ranged's walk (57 of 60 here); `--landings`
-no link off the mirror tank (2 in iccn19; review replay of iccn19's walks: the
-ring left no via within 8 yd extra until 6 yd from the main tank, so they still
-walk straight, and a clean landing proves nothing); her 25N 5:00 health
-lower; 25N 8 of 10 clean per design, 25H 8 kills of 10.
+Retune: the 32 yd treant hold; lower it to 30 if a treant lands under z 395,
+look again if it holds Force of Nature in over 20% of casts.
 
-**Previous verdict** (r19, per composition): the hunter's hold from its
-35079's end: held to the bite in A, B, C wherever the transfer ended first;
-bitten once (iccn1 A) behind a walking mage, another cause: works. No
-Bladestorm before the bite in A, B, C 20 of 20 (39 of 60 before): works;
-Killing Spree still ran (icch14 B). The 3 yd victim ring: no ground link off
-the mirror while it stood on the main tank in A, B, C: works for its cause;
-iccn19 A's landing links passed outside it with the mirror away: partial.
-Reader `--firstbite`: works. The holds cost no 25N health at 15 s, 60 s or
-5:00 in any composition.
+**Next window should show:** `--dispels` none on a frenzied player (808
+here); `--covers` no Aura Mastery at a Whirl, each holder's on about 3 Pacts
+a pull, the other Whirl cooldowns as here; `--guide` `pact cover` PASS;
+`--treants` no `FELL`, holds only past 32 yd; `--loops`, `--firstbite`,
+`--landings` still clean; second-Whirl deaths not up (25H 3 here); 25N 8 of
+10 clean per design, 25H 8 kills.
+
+**Previous verdict** (r20, per composition): stand walks stopping and
+shadow-clear nodes: no `--loops` run in A, B, C (51 of 60 pulls before):
+works. Killing Spree held: no burst before the bite in A, B, C, the planned
+player bitten 60 of 60: works. Brake at 85/80: 25N 60 s health A 85.25%, B
+85.0, C 84.98 (85.67, 85.16, 85.10), 5:00 A 11.4, B 11.5, C 10.3 (14.0,
+12.6, 11.5): no cost. Scaled victim ring: no link off the mirror in 121
+landings in A, B, C: works.

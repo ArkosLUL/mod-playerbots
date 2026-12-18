@@ -172,16 +172,17 @@ bool CanPay(Player* caster, SpellInfo const* info)
 
 uint32 ResistAuraOf(SpellSchoolMask school)
 {
-    if (school & SPELL_SCHOOL_MASK_FIRE)
-        return SPELL_FIRE_RESISTANCE_AURA_RANK_1;
-
-    if (school & SPELL_SCHOOL_MASK_FROST)
-        return SPELL_FROST_RESISTANCE_AURA_RANK_1;
-
-    if (school & SPELL_SCHOOL_MASK_SHADOW)
-        return SPELL_SHADOW_RESISTANCE_AURA_RANK_1;
-
-    return 0;
+    switch (school)
+    {
+        case SPELL_SCHOOL_MASK_FIRE:
+            return SPELL_FIRE_RESISTANCE_AURA_RANK_1;
+        case SPELL_SCHOOL_MASK_FROST:
+            return SPELL_FROST_RESISTANCE_AURA_RANK_1;
+        case SPELL_SCHOOL_MASK_SHADOW:
+            return SPELL_SHADOW_RESISTANCE_AURA_RANK_1;
+        default:
+            return 0;
+    }
 }
 
 uint32 CoverSpellId(Player* member, CoverSpec const& spec)
