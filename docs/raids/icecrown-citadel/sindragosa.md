@@ -468,6 +468,13 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   breath through M and S; 56 of 60 pulls on bb27ea40b and on fffd5c2d1.
 - Heroic healer carriers: with her at H only two nodes lie within 38 yd of T (25.5 and 31.7 yd), so
   a third healer carrier takes one about 58 yd off; with her at L all three fit.
+- Heroic healers on S's side nodes (x 4374-4429, y 2430-2458, 40-60 yd off the nearest air tomb)
+  wait there into an air phase, on their own or another carrier's Instability, and leave for a bomb
+  hide only once the marker drops: 29 of 36 25H Frost Bomb deaths on 7f46b4b07, mostly at the first
+  blast of each air phase.
+- A healer carrier whose Unchained Magic drops just before a Blistering Cold keeps its own node
+  while within 29.5 yd of her, 38-60 yd off the holder: 53 of 68 25H `cold healers` misses on
+  7f46b4b07.
 - Heroic: a carrier whose node her drift fouls, or one that cast at it, can find its nearest clear
   node across the raid or 76 yd off; `--unchained` splits Backlash by where the carrier stood.
 - The heal-range Cold escape: once her latched spot drifts 18 yd north of H no probed node on S's
@@ -496,6 +503,14 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - The Tail Smash wait and dodge time her repeat from its earliest, 22 s after a cast plus the 1 s
   cast; one that comes up to 5 s later keeps crossing walks waiting and dodgers out, past 6 s none.
   A bot whose own chase or cast carries it back into the zone dodges again from its edge.
+- Last-phase Tail Smash: the wait and dodge read her live facing, which is noise while her holder
+  stands within a few yards of her: at 0 yd it flips 0° to 180° on a 0.2 yd step, and she turns as
+  she runs onto a new or moving holder just before the cast, swinging the zone onto bots clear a
+  second before. On 7f46b4b07 the 13 of 133 last-phase casts with her holder within 5 yd of her from
+  2 s before the cast to the hit, 10 of them at x 4452-4472, hit bots 12 times, 58 of the 66
+  last-phase hits; the other 120 hit 8. A hide behind a tomb that landed short in her back half
+  lies in the zone too. `--hits` reads her facing 0.3 s before the hit, so it misstates such a
+  victim's tail range.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
   own emergencies for up to 5 minutes.
 - Whether a hiding melee bot reaches the newest tomb through its ice block is untested; `--targets`
@@ -581,24 +596,29 @@ medians 33-44%; Frost Aura 11.1 a pull, Asphyxiation 5.6, her melee 5.0, Frost B
 hits rose from 8 pulls to 23 (Decisions). `cold button` passes every pull, `cold cover` fails 3, and
 `246 breath buttons` every graded pull once excused like `cold button` (20 of 28 failing before).
 
+On 7f46b4b07 (30 pulls each): no kill. 25N closest 16%, medians 23%; a pull lost 12.1 to Frost Aura,
+5.3 to her melee, 3.9 to Asphyxiation, 3.8 to Cleave, 3.1 to Frost Breath. 25H closest 21%, medians
+31-44%; Frost Aura 11.0 a pull, her melee 6.9, Asphyxiation 4.9, Frost Breath 3.2, Cleave 2.5,
+Frost Bomb 1.2 (0.6). 25H Cold hits fell from 33 to 7 and no healer died at 2:05-2:14, but healers
+stood within 38 yd of the holder at 194 of 262 25H Cold landings (74%; Known gaps). Last-phase
+Frost Breath hits on non-tanks fell to 31 at 25N and 22 at 25H. Tail Smash stayed at 1.17 hits a
+pull at 25N and rose to 1.23 at 25H, 61 of 72 in the last phase (Known gaps); its third pick met the
+stuck rule, so the build did not change.
+
 **Open**, ranked by pulls missed:
 
 1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 60 of 60, `spare tombs`
    48.
-2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 56 of 60.
-3. The last phase: `buffet peak` 31 of 43, `tomb pace` 16, `245 tomb spots` 16, `healer hide` 14,
-   `swap stacks` 13, `245 B healers` 12, `last covers` 11.
-4. Colds: `cold hits` 23 of 60 (25H 17), `cold healers` 21 (25N 11, last-phase tomb A: Known gaps),
-   `cold drift` 13.
-5. Tail Smash: `131 tail smash` 22 of 60 (25N 14).
-6. `tank heal` 20 of 56, `melee flank` 17, `cold aura` and `249 cloak` 12, `grip hots` 11, 25H
-   Backlash 8 of 30.
+2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 55 of 60.
+3. The last phase: `buffet peak` 36 of 41, `245 tomb spots` 18, `healer hide` 17, `last covers` 12,
+   `chilled last` and `244 unchained last` 9, `tomb pace` and `245 B healers` 7, `swap stacks` 6.
+4. Colds: `cold aura` 27 of 60, `cold healers` 25 (25H 20, Known gaps), `cold hits` 8, `cold drift`
+   7.
+5. Tail Smash: `131 tail smash` 23 of 60 (Known gaps), stuck.
+6. 25H Frost Bomb, 36 deaths (Known gaps); `grip hots` 20 of 60 (25H 17).
+7. `melee flank` 18, `tank heal` and 25H `backlash` 12, `tomb victim` 11, `249 cloak` 8.
 
-**Next pulls should show:** no Cold hit on a 25H healer carrier re-picking inside 29.5 yd (18 on
-fffd5c2d1) and no healer death at 2:05-2:14; no healer killed by Cleave at 0:40-0:48 walking back
-from a tank-side carrier node; every swap taunt within 5 yd of T and far fewer last-phase Frost
-Breath hits on non-tanks; no Tail Smash hit after a splash dodge (about 22 of 51), 25H at most 0.57
-hits a pull, 25N under 1.13.
+**Next pulls should show:** nothing new; the build is unchanged since 7f46b4b07.
 
 ## What a trace answers
 

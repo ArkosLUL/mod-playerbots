@@ -869,3 +869,86 @@ hits no worse (8 pulls).
 **Verdicts:** r10 holds (State). Animated: `244 purge`, `249 cloak`, `244
 unchained last`, `248 melee wear` mostly pass; the Tail Smash wait halved
 25H hits but left the Cold-landing smash, picked again here (second round).
+
+## Round 12 (build fffd5c2d1, first window)
+
+**Read:** window reports 25N job 5 and 25H job 6; `--guide` on all 60
+pulls (r11 and r12 readers); `--cold` and `--hits` on all 60; scans of
+every Cold hit against `sg.cold` notes and tracks, healer and tank deaths,
+swap taunts against her breaths, Tail Smash hits against `sg.splash` and
+`sg.stand` `dodge`; tracks in icch4, icch1, icch25, iccn13, iccn3.
+
+**Deaths a pull** (25N; 25H): Frost Aura 11.1; 11.1, her melee 5.4; 5.0,
+Asphyxiation 4.2; 5.6, Frost Breath 4.4; 3.4, Cleave 2.7; 2.4, Chilled
+1.6; 1.6, Ice Tomb 0.8; 0.4, Backlash 0.7; 0.5, Blistering Cold 0.3; 0.8,
+Frost Bomb -; 0.6, Tail Smash 0.2; -.
+
+**Picked, with root causes**
+
+1. 25H Cold hits (17 pulls, 8 on bb27ea40b): 18 of 33 hits fell on healer
+   carriers noting `unchained N` then the heal-range run. r11's latch drop
+   fired while they stood inside 29.5 yd, and `HolderSideEscape` checks no
+   segment from inside, so they re-picked and walked across her (icch4
+   Icheac 26.6 yd at the drop, 20.5 at the landing, dead; icch1 Ichbac and
+   Ichbae re-picked 13-18 yd off her at 2:10.5, crossed her front, dead at
+   2:12.5; icch25 Icibae 28.1 to 24.7 yd at 0:39.8). About 11 healers died
+   at 2:10-2:14 in 9 25H pulls, ahead of the early 25H tank deaths
+   (2:01-2:25, 6 pulls). Fix: the drop only outside 29.5 yd.
+2. 25H healers killed by Cleave at 0:41-0:48 (icch26 Icicaf from node 565,
+   icch24 Ichzae 350, icch4 Ichead 531, icch18 Ichsba 565/350): carriers on
+   tank-side nodes walking back to S across her front. Fix: decision 254,
+   healer carriers' nodes 45° or more off her breath line on S's side, in
+   `PickUnchainedNode` and kept nodes in `AssignUnchained`.
+3. Swap taunts from M: `GetSgTauntTarget` taunts once 16 s pass since her
+   last breath, so a swapper elected at the last phase's start or late
+   taunts on its walk's first tick (iccn3 Growl at 5:40.632 from -103°/17
+   yd, breath at 5:41.2 hit 21 non-tanks; iccn18 6:00.0, 18; iccn17 5:41.6,
+   13; iccn21 7:09.9, 11; iccn28 and iccn7 7). About 77 breath hits. Fix:
+   taunt only within 5 yd of T; a swap not reached by the next breath goes
+   stale as before.
+4. Tail Smash (decision 265): about 22 of 51 hits followed a beacon's splash
+   dodge into the zone (iccn13 three, iccn14 three, iccn29 three, icch9
+   six, icch16 three); iccn13 Icnnah splashed in at 6:55.685, then the
+   dodge took the far lateral exit across her back and was hit at 6:59.1.
+   Fix: `TailSplashDue` (7 s before due to 6 s past, ground only) adds the
+   zone to the splash search and rejects a splash spot or destination in it,
+   falling back to the plain search; the far exit only if the walk ends
+   before the smash. Rest: carriers on nodes after tank deaths, buffet hides
+   as she turns.
+5. `246 breath buttons` 20/28 was the reader: 19 of 24 misses had the ladder
+   noting only `none`/`idle` (buttons spent on Colds, 209), 5 `covered`.
+
+**Code** (`Jobs/SindragosaWalks.cpp`, `Jobs/SindragosaUnchained.cpp`,
+`Jobs/SindragosaTanks.cpp`, `OnRangedSide` in `Jobs/SindragosaCommon.*`):
+`UpdateCold` latch drop gated on `out`; `HolderSideEscape` and the healer
+carrier node picks share `OnRangedSide`; `SWAP_TAUNT_NEAR` 5;
+`TAIL_SPLASH_LEAD_MS` 7000 and `UpdateSplash`'s tail circles; the
+`TailDodgeDue` exits carry an `across` flag.
+
+**Reader** (tests): `246 breath buttons` skips breaths with no cast where
+the ladder noted only `none`/`idle` and, from 5 stacks, no healer bot had
+an external ready; `covered` counts. Re-read on fffd5c2d1: 0 of 23 graded
+pulls fail, 5 pulls all excused.
+
+**Retunes:** none of the user's numbers. New lane numbers: `SWAP_TAUNT_NEAR`
+5 yd (back out by removing the check if over 10% of `sg.swap` walks end
+stale or `missed`, unflipped: 2 of 101 25N, 1 of 22 25H on fffd5c2d1);
+`TAIL_SPLASH_LEAD_MS` 7 s (back out to 0 if a last-phase Ice Tomb lands on
+a bot without a beacon: none of 96 25N and 16 25H on fffd5c2d1; `blocked`
+can't show it, the sweep drops the zone before blocking).
+
+**Not built:** last-phase heal-range node blocked by tomb A (State item 4);
+the free tank at M taking her after a holder death.
+
+**Shared code:** none. **Dead code removed:** none.
+
+**Next window should show:** no Cold hit on a 25H healer carrier
+re-picking inside 29.5 yd and no healer death at 2:05-2:14; no healer
+killed by Cleave at 0:40-0:48 from a tank-side node; every swap taunt
+within 5 yd of T and last-phase breath hits on non-tanks well under 77;
+no Tail Smash hit after a splash dodge, 25H at most 0.57 hits a pull, 25N
+under 1.13; 25H `cold healers` at 94% or better.
+
+**Verdicts:** r11 in State; the 25H Tail Smash pick holds at 0.57 hits a
+pull, its splash remainder picked here, the third round picking it: hits
+left next window meet the stuck rule.
