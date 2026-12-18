@@ -1619,3 +1619,73 @@ yd if Mutated Slime rises past 225 (25N); the 1.5 s to 1.0 s if a heroic
 catch follows a pick within 15 yd of a melee bot.
 
 **Shared code:** none. **Questions:** State 1-3.
+
+## Round 20 (build `bb27ea40b`, round animated's code)
+
+**Read:** window reports `w157-professor-putricide-25n-job3.md` and
+`-25h-job4.md` (30 valid pulls each); `--guide` over all 60; the new
+`--puddles` over them and the 60 of `50b75b0cb`; scratch counts of eats,
+slime hits by puddle age, energy, slot healers' distance to victims, Blink
+landings.
+
+**Deaths** (25N, 25H): Mutated Slime/Slime Puddle 337, 359; Transformation
+174, 153; Eruption 136, 204; his melee 119, 70; Expunged Gas 64, 43; Bloat
+41, 39. Wipes 2:04-4:39, none under 72%.
+
+**1. The puddle flood** (abomination out of puddles 59, 236 60, heroic
+pre-stack 16 of 16). A puddle grows 0.67 stacks a second; an eat takes 3,
+and the driver ate about 25 a minute on both builds (2374 25N eats in 30
+pulls of median 3:10; 4718 in pulls of 5:58). A pair held 35 s reaches 30
+stacks: trimming both to 5 yd takes about 16 eats, their leftovers regrow
+47 stacks per 35 s (about 16 more), and older pairs still go whole: about 1
+eat a second against 0.42. `--puddles`: 58 of 293 25N puddles gone by the
+pull's end, 25H 43 of 273 (`50b75b0cb` 410 of 574, 398 of 536); 13903
+stacks grown against 6676 eaten (25N; 15561 against 13382); live at 2:00 a
+median 6.5-7 (2), the biggest at 28 yd; the abomination over 96 energy in
+18-28% of its snapshots, where 217 stops eats. Player slime hits came from
+puddles 50-90 s old, 27-29 yd from their centres. The spot leaves 22 as
+they foul it (631_75: 22, 24, 20, 25), so 236 fails, and the heroic
+pre-stack falls back to a far spot (631_95: him at (4353, 3179)). The
+leftover size, the only number 243 lets the lane tune, can't close a 2.5x
+gap. Question 1. Round animated's back-out (leftover to 3 yd past 225
+Mutated Slime) is met at 337 but not applied: see Rejected.
+
+**2. Healers off the ooze stack** (48). The group's slots lie 3-12 yd off
+the spot, so a victim among them puts its ooze within 10 yd of a slot
+healer: 631_93 0:45, the victim 4 and 8 yd from both; a healer promoted to
+slot healer as one became the victim stood 4 yd from it (631_63 2:43). Fix:
+a slot healer's hazards (`HazardsFor`, `EruptionHazards` in
+`PutricideDodge.cpp`) gain 12 yd round the point 4 yd from each ooze's
+victim toward its ooze, cutting a cast (`eruption`); `IsSlotHealer` leaves
+`PutricideStack.cpp`'s anonymous namespace. The ooze erupts within 5 yd of
+its victim, 10 yd round itself. A preparing cast runs no triggers, so
+`WakeDuties` (`PutricideTick.cpp`) interrupts a slot healer's cast inside
+one (review: 329 slot healers stood in one at the landing on `bb27ea40b`,
+eruptions a median 2.9 s later).
+
+**3. 240 Blink** (20 of 38 on the old reader). Of 21 mages staying, 10 had
+no 20 yd landing in the room 5 yd farther at any bearing (at the wall, the
+ooze from inside); of the other 11, 9 had every landing up to ±45 degrees
+under an estimated puddle. Fix: `BLINK_OFFSETS` adds ±67.5 and ±90
+(`PutricideStack.cpp`); the reader no longer fails a mage with no landing in
+the room by its geometry: 11 of 42 fail.
+
+**Reader:** `--puddles` (above); `--wear` counts Slime Puddle; 242 slash
+n/a with no eat in reach (9 pulls failed on 0 of 0); 240 as above. Tests.
+
+**Verdict on round animated** (by mechanic, both modes alike): 235 pairs
+held 60 of 60 as built, but the room floods (above); 236 fails 60 (3-9% of
+P1-P2 by the table before and after); 237 pre-stack 16 of 16, kited through
+12 of 14, melee off a picking cloud 28 of 30; 242 slash 39 of 52 (0-2 of
+7-30 before), no ooze spit 16 of 16, lust 0 of 1; 240 11 of 42; 238 and
+239 unreached.
+
+**Next window should show:** `healers off the ooze stack` failing at most
+15 of 60, with slot healers' `pp.dodge` `eruption` rows; 240 at most 5
+mages staying with a landing in the room, every jump landing farther. The
+flood, 236 and the pre-stack stay until question 1. Back-outs: the
+eruption dodge off if Eruption deaths pass 160 (25N) or 240 (25H) or the
+slot healers' healing a second (`--healers`) falls by a fifth; Blink back
+to ±45 degrees if a jump lands no farther from its ooze.
+
+**Shared code:** none. **Questions:** State 1.

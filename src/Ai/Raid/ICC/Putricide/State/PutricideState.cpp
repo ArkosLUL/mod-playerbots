@@ -28,7 +28,6 @@ constexpr uint8 CLOUD_REPICK_STACKS = 2;
 constexpr uint8 CLOUD_BLOAT_STACKS = 10;
 constexpr int32 CLOUD_BLOAT_TICK_MS = 2000;
 constexpr uint32 STATE_STALE_MS = 1000;
-constexpr uint32 PAIR_HOLD_MS = 35000;
 
 PpState* LiveFind(PlayerbotAI* botAI)
 {
@@ -149,24 +148,9 @@ bool IsCarrier(PpState const& st, Player* bot)
     return std::find(st.carriers.begin(), st.carriers.end(), bot->GetGUID()) != st.carriers.end();
 }
 
-PuddleRole RoleOf(PpState const& st, Puddle const& puddle, uint32 now)
+bool PuddlesEaten(PpState const& st)
 {
-    auto const born = st.puddleBornMs.find(puddle.guid);
-    uint32 const at = born != st.puddleBornMs.end() ? born->second : 0;
-    bool const held = st.pairMs && getMSTimeDiff(st.pairMs, now) < PAIR_HOLD_MS;
-    if (st.pairMs && at && static_cast<int32>(at - st.pairMs) >= 0)
-        return held ? PuddleRole::Held : PuddleRole::Store;
-
-    if (held && st.prevPairMs && at && static_cast<int32>(at - st.prevPairMs) >= 0)
-        return PuddleRole::Store;
-
-    return PuddleRole::Old;
-}
-
-bool IsEatenPuddle(PpState const& st, Puddle const& puddle, uint32 now)
-{
-    return st.phase < 3 && !st.abomination.IsEmpty() && !st.driver.Get().IsEmpty() &&
-           RoleOf(st, puddle, now) != PuddleRole::Held;
+    return st.phase < 3 && !st.abomination.IsEmpty() && !st.driver.Get().IsEmpty();
 }
 
 bool InHeroicTransition(PpState const& st) { return st.heroic && st.passive && st.phase >= 2; }
