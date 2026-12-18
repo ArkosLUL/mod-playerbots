@@ -52,7 +52,7 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
 Window 160's questions answered (2026-12-19): decisions 276-284. Lich King
-r23 merged `ff22e67b6`.
+r23 merged `ff22e67b6`, r24 (decisions 277-279) `28812e801`.
 
 **Window 162, build `8a026e2a0`** (2026-12-19): filler, the Gunship on every
 pool, 60 of 60 valid kills, no crash. 25N 30 kills, clean 4 / 5 / 8, 1:54,
