@@ -35,6 +35,7 @@ NUCLEUS_B = CREATURE | 906
 NUCLEUS_C = CREATURE | 907
 NUCLEUS_D = CREATURE | 908
 WOLF = CREATURE | 909
+TOTEM = CREATURE | 910
 BULWARK = 7501  # main tank
 AEGIS = 7502    # assist tank
 VOLLEY = 7503   # hunter
@@ -453,6 +454,7 @@ def idle_pull(*extra: dict) -> list[dict]:
         {"t": 1, "e": "spell", "sp": 5019, "n": "Shoot"},
         {"t": 1, "e": "spell", "sp": 47468, "n": "Claw"},
         {"t": 1, "e": "spell", "sp": 47471, "n": "Execute"},
+        {"t": 1, "e": "unit", "g": TOTEM, "en": 31165, "n": "Searing Totem X", "own": SHIV},
         note(100, BULWARK, "bpc.phase", "valanar"),
         note(45000, BULWARK, "bpc.phase", "keleseth"),
         note(50, BULWARK, "bpc.tank", "5"),
@@ -462,6 +464,7 @@ def idle_pull(*extra: dict) -> list[dict]:
         cast(10500, AEGIS, 1752, KELESETH),
         cast(11000, WOLF, 47468, TALDARAM),
         cast(12000, SHIV, 1752, VALANAR),
+        cast(30000, TOTEM, 58702, TALDARAM),
         cast(45500, SHIV, 1752, VALANAR),
         cast(47000, SHIV, 47471, VALANAR),
         {"t": 48000, "e": "cast", "s": SHIV, "sp": 47471, "tgt": VALANAR, "tr": 1},
@@ -470,7 +473,7 @@ def idle_pull(*extra: dict) -> list[dict]:
 
 
 class Idle(unittest.TestCase):
-    def test_casts_skip_owners_the_empowered_prince_the_swap_and_triggered(self):
+    def test_casts_skip_owners_the_empowered_prince_the_swap_triggered_and_totems(self):
         self.assertEqual(bpc.idle_casts(load(idle_pull())),
                          [(10000, MEND, 5019), (11000, WOLF, 47468), (47000, SHIV, 47471)])
 
@@ -483,7 +486,7 @@ class Idle(unittest.TestCase):
             "    Shoot 5019  1\n"
             "    Claw 47468  1\n"
             "    Execute 47471  1\n"
-            "  3 casts: healer 1, melee 1, pet 1\n"))
+            "  3 casts: healer 1, melee 1, pet 1; Searing Totem attacks left out 1\n"))
 
     def test_guide_fails_past_ten(self):
         self.assertEqual(bpc.guide_idle(load(idle_pull())), (True, "3 casts on an idle prince by non-owners"))

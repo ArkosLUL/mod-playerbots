@@ -38,6 +38,12 @@ struct Stand
     bool regained = false;
 };
 
+struct BombSeen
+{
+    float rise = 0.0f;
+    uint32 firstMs = 0;
+};
+
 struct BpcState
 {
     uint32 scanMs = 0;
@@ -45,7 +51,7 @@ struct BpcState
     std::vector<ObjectGuid> bombs;
     std::vector<Position> bombTargets;
     std::unordered_set<ObjectGuid> landedBombs;
-    std::unordered_map<ObjectGuid, float> bombRise;
+    std::unordered_map<ObjectGuid, BombSeen> bombSeen;
     uint32 landedMs = 0;
     std::vector<ObjectGuid> nuclei;
     std::vector<ObjectGuid> balls;

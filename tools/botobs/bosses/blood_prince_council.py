@@ -134,7 +134,8 @@ What the generic views miss here:
   is east of x 4662, 3 yd above the floor.
 - **`bpc.hymn` is `1` on the priest dealt Divine Hymn for a landing**: dealt for 4 s from the bomb going
   unselectable about 1 s after it went off, or from it dying or leaving the scan while under 6 yd over
-  its target (shots kill a bomb once its blast strips the absorb), so `--hymns` takes the first deal
+  its target (shots kill a bomb once its blast strips the absorb) short of the 60 s an unexploded bomb
+  lives (one juggled that long despawns low without a blast), so `--hymns` takes the first deal
   within 6 s of the blast. `bpc.hymncast` is each priest's last raid cover check: `due`, or what held the dealt one
   (`channel` another's Hymn, `knocked`, `cast` its cast check), `none` when not dealt. `--refused` reads the movement gate's refusals (`ok` 0, `r` `wait`) of ball and soak
   walks against the bot's last walk the gate let through: `turned` is a walk aimed more than 45
@@ -167,7 +168,8 @@ What the generic views miss here:
   within 15 yd of one it reaches; those carriers get no single dispel then.
 - **`--idle` is damage the council turns into threat**: an idle prince sits at 1 hp and takes none, so
   each cast on one by a member that does not own him, or by any pet, only adds threat on him. A cast
-  within 1.5 s of a `bpc.phase` step is left out.
+  within 1.5 s of a `bpc.phase` step is left out, and so are a Searing Totem's, counted apart: it takes
+  the nearest enemy itself, and hands off leaves totems out.
 - **`bpc.kheal` is a healer's pick in Keleseth's phase**: `focus` while it heals his holder (under 3
   Shadow Resonance stacks and under the almost-full mark), `other` while somebody in reach is lower and
   under the medium mark, `none` otherwise.
@@ -355,6 +357,7 @@ REGAIN = "bpc.regain"
 MASS_DISPEL = "bpc.massdispel"
 MASS_DISPEL_SPELL = 32375
 IDLE_SWAP_GRACE_MS = 1500
+SEARING_TOTEMS = frozenset({2523, 3902, 3903, 3904, 7400, 7402, 15480, 31162, 31164, 31165})
 IDLE_SPELLS_LISTED = 8
 GUIDE_IDLE_CASTS = 10
 
@@ -1760,7 +1763,6 @@ def standin_rows(trace: Trace) -> list[dict]:
 
 
 def walk_counts(spans: list[tuple[str, int, int]]) -> tuple[int, int]:
-    """`(walks, reached)`: runs of `walk` (a `wait` inside one kept), and those ending on `in`."""
     walks = reached = 0
     walked = False
     for value, _, _ in spans:
@@ -1898,9 +1900,7 @@ def show_dispels(trace: Trace) -> None:
         print(f"    {trace.name(guid)}  {dealt[guid]}{both}")
 
 
-def idle_casts(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(t, caster, spell)` per untriggered cast by a member or its pet on a prince without the
-    Invocation, from 1.5 s after each `bpc.phase` step, the member's own princes left out but not its pet's."""
+def idle_casts(trace: Trace, totems: bool = False) -> list[tuple[int, int, int]]:
     princes = {guid: bit for bit, entry in PRINCE_ENTRIES for guid in guids_of_entry(trace, entry)}
     names = dict(PRINCES)
     steps = icc.phase_steps(trace)
@@ -1911,7 +1911,8 @@ def idle_casts(trace: Trace) -> list[tuple[int, int, int]]:
         bit = princes.get(rec.get("tgt"))
         caster = rec.get("s")
         member = caster if caster in roster else trace.owners.get(caster)
-        if bit is None or member not in roster or rec.get("tr"):
+        if (bit is None or member not in roster or rec.get("tr") or
+                (trace.entries.get(caster) in SEARING_TOTEMS) != totems):
             continue
         step = next(((value, start) for value, start, stop in steps if start <= rec["t"] < stop), None)
         if step is None or step[0] == names[bit] or rec["t"] - step[1] < IDLE_SWAP_GRACE_MS:
@@ -1926,8 +1927,10 @@ def show_idle(trace: Trace) -> None:
     if refuse(trace, "IDLE"):
         return
     casts = idle_casts(trace)
+    totem = len(idle_casts(trace, totems=True))
+    left_out = f"; Searing Totem attacks left out {totem}" if totem else ""
     if not casts:
-        print("  no cast on an idle prince by a member that does not own him")
+        print(f"  no cast on an idle prince by a member that does not own him{left_out}")
         return
     print("  casts on a prince without the Invocation by members that don't own him and pets, from 1.5 s after"
           "\n  each Invocation move, by spell, then by role\n")
@@ -1938,7 +1941,7 @@ def show_idle(trace: Trace) -> None:
         print(f"    and {len(spells) - IDLE_SPELLS_LISTED} more spells")
     roles = collections.Counter(trace.role(caster) if caster in roster_guids(trace) else "pet"
                                 for _, caster, _ in casts)
-    print(f"  {len(casts)} casts: {counted(roles)}")
+    print(f"  {len(casts)} casts: {counted(roles)}{left_out}")
 
 
 def casts_named(trace: Trace, names: frozenset) -> list[tuple[int, int, str]]:

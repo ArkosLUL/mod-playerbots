@@ -390,7 +390,9 @@ while a bot holds either.
   node's hymns came 0-2 a pull away from any landing. The landing reads as the bomb going
   unselectable about 1 s after it goes off, or dying or leaving the scan under 6 yd over its target:
   the blast strips its absorb, so shots kill most bombs at once, and on `50b75b0cb` (25H) a priest was
-  dealt for 5 of 68 such landings against 9 of 9 whose bomb lived on. The priest stops walking for
+  dealt for 5 of 68 such landings against 9 of 9 whose bomb lived on. Not one gone 59 s after it was
+  first seen: an unexploded bomb despawns at 60 s, often juggled under 6 yd (7 in 60 pulls on
+  `50b75b0cb`). The priest stops walking for
   it: a moving bot can't start a channel, and on `f094c7a60` a landing's knockback had the stacked
   priests walking back through 80% of the 4 s window at 74 of 142 priest-landings with Hymn ready;
   Hymn followed 27 of 104 landings.
@@ -422,7 +424,9 @@ while a bot holds either.
 - Nobody but his owners touches a prince without the Invocation, pets included, and a skull on him
   is ignored: he sits at 1 hp and takes no damage, so executes (Hammer of Wrath, Kill Shot, Shadow
   Word: Death, Execute, Drain Soul), wands and pets went on him, a median 113 casts a pull on
-  `50b75b0cb` at 25N and 25H, mostly healers' wands and pets, each only threat on him.
+  `50b75b0cb` at 25N and 25H, mostly healers' wands and pets, each only threat on him. A Searing
+  Totem takes the nearest enemy itself, so `--idle` counts its attacks apart (over 10 in 27 of those
+  60 pulls); keeping one off an idle prince would mean a placement or fire totem rule.
 
 ## Cheats
 
@@ -684,7 +688,7 @@ it, death while holding him), `--prison` (heroic, per
 member: Shadow Prison damage by what moved it, knockback, the last walk or none, peak stacks,
 deaths, `rest` time), `--brake`, `--dispels` (also Mass Dispels dealt and cast), `--idle` (casts on
 a prince without the Invocation by members that don't own him and by pets, from 1.5 s after each
-`bpc.phase` step, by spell and role),
+`bpc.phase` step, by spell and role, Searing Totems apart),
 `--defensives`, `--cheats`, `--guide` (one line per guide tactic, pass or FAIL against the threshold it
 prints, from damage, auras, casts and snapshots, so it reads an older build too; the sheet's tank
 jobs, spots, stacks and opening among them; `tank jobs` counts Keleseth on his stand-in as on a

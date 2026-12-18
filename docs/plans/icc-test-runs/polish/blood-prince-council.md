@@ -290,3 +290,9 @@ clean 8 or more; `--dispels` Mass Dispels cast, `sparks dispels` passing;
 Prison or prince melee deaths. 25N at the done rule.
 
 Shared code: none.
+
+**Review.** `Scan` skips a bomb gone 59 s after it was first seen: an
+unexploded bomb despawns at 60 s with no blast, under 6 yd in 7 of the 60
+pulls, which read as a landing. `--idle` and `idle princes` count Searing
+Totem attacks apart (the totem takes the nearest enemy itself; hands off
+leaves totems out): alone over 10 in 27 of the 60 pulls.
