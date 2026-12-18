@@ -823,7 +823,6 @@ class Guide(unittest.TestCase):
             "in the kiter's death, 1 death(s) under an unslowed cloud; 0 healer(s) put a kiter first\n"
             "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
             "Slime Puddle on the abomination\n"
-            "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
             "    252 pairs eaten as they land  n/a   [every puddle of a pair ridden from within 10 s of its landing "
             "gone before the next lands] no pair ridden from its landing to the next\n"
             "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
@@ -854,6 +853,9 @@ class Guide(unittest.TestCase):
             "    Divine Sacrifice on eruptions n/a   [no eruption bare while a Divine Guardian paladin bot within 26 yd "
             "had it ready] no paladin bot with Divine Guardian seen\n"
             "    phase 3 covers in turn        n/a   [a cover cast once his plague reaches 3 stacks] no paladin bot\n"
+            "    off-tank in taunt range       n/a   [another living tank bot within 30 yd of him 1.5 s before each "
+            "phase 3 Mutated Plague after the first] no snapshot of him and another living tank bot before a later "
+            "phase 3 application\n"
             "    plague holders healed         pass  [no Mutated Plague holding ends in a death] 0 of 3 holding(s) "
             "ended in a death; 0 healer(s) put a holder first\n"
             "    pets share the eruption       n/a   [pets sent on 50%+ of erupting oozes] no hunter or warlock bot\n"
@@ -1032,12 +1034,25 @@ class Guide(unittest.TestCase):
         self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4357.69, 3200.0)), 90.0)
         self.assertIsNone(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3200.2)))
 
-    def test_first_puddles_at_the_wall(self):
-        self.assertEqual(pp.guide_wall_puddle(load(guided())),
-                         ("FAIL", "first puddle(s) at 0:02.000, 20 yd off the middle"))
-        records = pull() + [snap(12000, (PUDDLE, 4378.6, 3233.7))]
-        self.assertEqual(pp.guide_wall_puddle(load(records)),
-                         ("pass", "first puddle(s) at 0:12.000, 31 yd off the middle"))
+    def test_off_tank_in_taunt_range(self):
+        def at(aegis_y: float, aegis_health: float = 100.0, when: int = 217000) -> list[dict]:
+            rec = snap(when, (PUTRICIDE, 4356.6, 3262.0), (BULWARK, 4356.6, 3259.0), (AEGIS, 4356.6, aegis_y))
+            rec["u"][2][pp.HEALTH] = aegis_health
+            return pull() + [rec, snap(when + 1000, (PUTRICIDE, 4356.6, 3262.0))]
+        unseen = ("n/a", "no snapshot of him and another living tank bot before a later phase 3 application")
+        self.assertEqual(pp.guide_taunt_reach(load(at(3222.0))),
+                         ("FAIL", "1 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him; "
+                                  "peak 2 stacks"))
+        self.assertEqual(pp.guide_taunt_reach(load(at(3240.0))),
+                         ("pass", "0 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him; "
+                                  "peak 2 stacks"))
+        self.assertEqual(pp.guide_taunt_reach(load(at(3240.0, 0.0))), unseen)
+        self.assertEqual(pp.guide_taunt_reach(load(at(3222.0, when=207000))), unseen)
+        first_only = [rec for rec in at(3222.0) if not (rec.get("e") == "aura" and rec.get("sp") == 72463
+                                                       and rec["t"] > 210000)]
+        self.assertEqual(pp.guide_taunt_reach(load(first_only)),
+                         ("n/a", "under 2 Mutated Plague applications in phase 3"))
+        self.assertEqual(pp.guide_taunt_reach(load(pull(diff=1)[:6])), ("n/a", "no phase 3"))
 
     def test_phase_three_by_his_table(self):
         swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)

@@ -1689,3 +1689,71 @@ slot healers' healing a second (`--healers`) falls by a fifth; Blink back
 to ±45 degrees if a jump lands no farther from its ooze.
 
 **Shared code:** none. **Questions:** State 1.
+
+## Round 21 (build `fffd5c2d1`, round 20's code)
+
+**Read:** window reports `w158-professor-putricide-25n-job3.md` and
+`-25h-job4.md` (30 valid pulls each); `--guide` over all 60 on the old and
+new reader; `--bursts` and `--healers` over them and the 60 of
+`bb27ea40b`; scratch counts of slash ranges, kiter killing blows, slot
+healers' seats and the pre-stack.
+
+**Deaths** (25N, 25H): Mutated Slime/Slime Puddle 349, 339; Eruption 186,
+248; his melee 159, 81; Transformation 106, 147; Expunged Gas 56, 26;
+Bloat 34, 35. All wipes, closest 65% (25N A) and 78% (25H C).
+
+**1. The puddle flood** (abomination out of puddles 60, 236 59, heroic
+pre-stack 10 of 11, kiters healed 41). As round 20 found: 58 of 282 25N
+puddles gone by the pull's end (25H 40 of 272), a median 7 live at 2:00;
+the new 252 line fails all 60, a held pair at 30-32 stacks as the next
+lands. The fouled spot leaves 22, in heroic ending on 30 (4356.6, 3180.8):
+the pre-stack fell back to it, 28-82 yd from him at his table. Slowed
+kiters died boxed in: Mutated Slime 54 and Bloat 47 of 129 killing blows.
+Fix, decision 252: `UpdateEating` (`PutricideAbomination.cpp`) keeps its
+meal while it lives, else takes the smallest puddle, the edge nearest the
+spot breaking a tie; the pair tracking, `RoleOf` and `trim` go
+(`PutricideState`, `PutricideTick.cpp`); `PuddlesEaten` counts every puddle
+eaten in P1-P2 while someone drives, so `SpotFouled` clears each by 5 yd
+and `FlankOf` sets the holder square to any within 10 yd of the spot
+(`PutricideStands.cpp`).
+
+**2. 242 slash while eating** (23; 11 under the new reach). 13 of 19
+sampled misses had a cloud 3.8-6.9 yd off while the kill pick, the ooze,
+stood 25-35 yd away; the rest an ooze about 6 yd off, past melee reach,
+which the reader's 8 yd counted in. Fix: eating, the slash takes its kill
+pick in reach, else any ooze, cloud, then him (not while passive or the
+gate holds) in reach (`SlashInReach`).
+
+**3. Healers off the ooze stack** (22). 20 hits were slot healers stepping
+out too late: a victim picked near the ooze erupts 0.6-1 s after the
+landing, short of the 12 yd step. 28 were stacking healers, failing only
+once a seat was lost: in 631_73 priest 544107 died at 2:11.2 and held its
+seat in Spirit of Redemption until 2:26.2. Fix: `BusyElsewhere`
+(`PutricideStack.cpp`) counts a bot under Spirit of Redemption (27827)
+busy, so it neither stacks nor holds a seat. The late dodge is a Known gap.
+
+**4. First puddles at a wall** (19). Under 236 the group reaches 12 yd in
+from spot 22, so the first pair lands 19-28 yd off the middle against the
+line's 24. Not a bot fault: question 1.
+
+**Reader:** `252 pairs eaten as they land` replaces `235 pairs held`; the
+242 slash reach is 5.5 yd for an add, 8 for him. Tests.
+
+**Verdict on round 20** (25N, 25H): healers off the ooze stack 48 to 22
+(26 to 12, 22 to 10), short of 15; Blink 11 to 8 (4, 4), short of 5. The
+Eruption back-out is met (186 past 160, 248 past 240) on one build only,
+inside the older builds' range (25N 72-182, 25H 146-290); `--bursts`:
+eruptions a pull 6.6 to 7.5 and 8.4 to 9.1, sharers each 10.3 to 9.4 and
+9.1 to 8.9, deaths each 0.77 to 0.83 and 0.83 to 0.92; healers' healing a
+second up to the first death 4.39k to 4.22k and 6.06k to 5.89k, not a
+fifth. Kept: no trend yet, and the flood thins the stack.
+
+**Next window should show:** 252 passing in most pulls (0 of 60),
+`--puddles` a median 2 or fewer live at 2:00 (7); the abomination's
+puddles, 236 and the heroic pre-stack passing in most (0, 1, 1 of 11);
+Mutated Slime under 349 (25N), Slime Puddle under 339 (25H); kiters healed
+under 41; 242 slash at most 5 (11); healers off the ooze stack at most 15
+(22); 240 at most 5 (8). Back-out: the eruption dodge off if Eruption
+deaths pass 160 (25N) or 240 (25H) again. No retunes.
+
+**Shared code:** none. **Questions:** State 1-3.
