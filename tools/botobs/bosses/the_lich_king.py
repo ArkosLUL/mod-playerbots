@@ -38,8 +38,10 @@ What the generic views miss here:
   leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
   `1` from 75% while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
-  holder on him) while one lives or
-  the next is due within 15 s, else `0`.
+  holder on him) while one lives or the next is due before the raid's push to 70% would end
+  (his health over 70% at 6k a second per living DPS member, plus 3 s), else `0`. `--focus` and
+  `winter adds` count a Shambling first seen after the first winter starts: only phase one summons
+  them, so it came with the 70% crossing.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
@@ -1086,11 +1088,8 @@ def health_at(health: tuple[list[int], list[float]], when: int) -> str:
 
 
 def winter_shamblings(trace: Trace, first: int) -> set[int]:
-    rows = samples_of(trace, SHAMBLING_HORROR)
-    before = {row[0] for when, row in rows if when < first}
-    after = {row[0] for when, row in rows
-             if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
-    return before & after
+    return {row[0] for when, row in samples_of(trace, SHAMBLING_HORROR)
+            if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
 
 
 def show_focus(trace: Trace) -> None:

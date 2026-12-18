@@ -38,7 +38,9 @@ constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float FOCUS_FROM_PCT = 75.0f;
 constexpr float FOCUS_HOLD_PCT = 72.0f;
-constexpr uint32 FOCUS_LEAD_MS = 15000;
+constexpr int32 PHASE_TWO_PCT = 70;
+constexpr float PUSH_DPS_PER_MEMBER = 6000.0f;
+constexpr uint32 PUSH_MARGIN_MS = 3000;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr float AOE_TAUNT_SLACK = 2.0f;
@@ -79,13 +81,24 @@ bool ShamblingDue(LkState const& st, uint32 now)
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
 }
 
-bool ShamblingSoon(LkState const& st, uint32 now)
+bool PushOutrunsShambling(LkState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     if (!st.shamblingMs)
-        return false;
+        return true;
 
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
-    return since + FOCUS_LEAD_MS >= SHAMBLING_PERIOD_MS && since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
+    if (since >= SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS)
+        return true;
+
+    size_t const dps = std::count_if(members.begin(), members.end(), [](Player* member)
+                                     { return IsRaidDpsBot(member) && !UnableToAct(member); });
+    if (!dps)
+        return false;
+
+    float const left = static_cast<float>(boss->GetHealth()) -
+                       static_cast<float>(boss->CountPctFromMaxHealth(PHASE_TWO_PCT));
+    float const pushMs = std::max(left, 0.0f) / (static_cast<float>(dps) * PUSH_DPS_PER_MEMBER) * 1000.0f;
+    return static_cast<float>(since + PUSH_MARGIN_MS) + pushMs < static_cast<float>(SHAMBLING_PERIOD_MS);
 }
 
 uint32 AoeTauntSpell(Player* tank, Creature* boss)
@@ -459,7 +472,7 @@ bool KillableShambling(AddInfo const& add)
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
 }
 
-void UpdateFocus(LkState& st, Creature* boss, uint32 now)
+void UpdateFocus(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     uint8 focus = 0;
     bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
@@ -469,7 +482,7 @@ void UpdateFocus(LkState& st, Creature* boss, uint32 now)
         bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT);
         if (shambling)
             focus = held ? FOCUS_HOLD : FOCUS_SWITCH;
-        else if (held && ShamblingSoon(st, now))
+        else if (held && !PushOutrunsShambling(st, boss, members, now))
             focus = FOCUS_HOLD;
     }
 

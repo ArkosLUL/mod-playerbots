@@ -1391,6 +1391,13 @@ class Guide(unittest.TestCase):
         self.assertIn("    winter adds   1 Shambling(s) alive into the first winter  [0]  FAIL\n",
                       printed(lk.show_guide, load(records)))
 
+    def test_a_shambling_first_seen_in_the_winter_fails(self):
+        late = CREATURE | 982
+        records = guide_pull() + [{"t": 1, "e": "unit", "g": late, "en": 37698, "n": "Shambling Horror"},
+                                  unit_row(65000, late, 500.0, -2120.0)]
+        self.assertIn("    winter adds   1 Shambling(s) alive into the first winter  [0]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
+
     def test_a_dead_shambling_is_not_alive_into_the_winter(self):
         records = guide_pull() + [unit_row(62000, SHAMBLING, 500.0, -2120.0, health=0.0)]
         self.assertIn("    winter adds   0 Shambling(s) alive into the first winter  [0]  PASS\n",
