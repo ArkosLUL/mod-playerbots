@@ -36,7 +36,6 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
-constexpr float FOCUS_FROM_PCT = 75.0f;
 constexpr float FOCUS_HOLD_PCT = 72.0f;
 constexpr int32 PHASE_TWO_PCT = 70;
 constexpr float PUSH_DPS_PER_MEMBER = 6000.0f;
@@ -477,7 +476,7 @@ void UpdateFocus(LkState& st, Creature* boss, std::vector<Player*> const& member
     uint8 focus = 0;
     bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
                                        { return add.entry == NPC_LK_SHAMBLING_HORROR; });
-    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && !boss->HealthAbovePct(FOCUS_FROM_PCT))
+    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat())
     {
         bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT);
         if (shambling)

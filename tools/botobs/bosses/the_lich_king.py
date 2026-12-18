@@ -9,7 +9,7 @@
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
-    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
+    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
@@ -37,7 +37,7 @@ What the generic views miss here:
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
   leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
-  `1` from 75% while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
+  `1` while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
   holder on him) while one lives or the next is due before the raid's push to 70% would end
   (his health over 70% at 6k a second per living DPS member, plus 3 s), else `0`. `--focus` and
   `winter adds` count a Shambling first seen after the first winter starts: only phase one summons
@@ -75,7 +75,8 @@ What the generic views miss here:
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
   another member and on anything else (a pet, Army of the Dead ghouls), the DPS `lk.target` sent to it
   (`frenzy`, heroic melee on a Frenzy; `focus`, under `lk.focus`), its last snapshot (`gone` before the
-  pull's end: killed or out of reach), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
+  pull's end: killed or out of reach), how many were still alive (a last snapshot at or after it) when
+  the next one first had a victim, `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
 - **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
@@ -84,7 +85,9 @@ What the generic views miss here:
   cone, and how many died within 1 s; then those hits summed by the victim's `lk.tank` duty, the cone
   ones split at 8 yd from the Shambling (melee reach and a little more); then the free tank's casts by
   how far the Shambling's snapshot facing at the landing turned off the line out from C through it
-  (up to 45°, 45-90°, past 90°), and those landing with it more than 8 yd off; then `lk.boundary`, the
+  (up to 45°, 45-90°, past 90°), those landing with it more than 8 yd off, and those with the
+  Shambling within 10 yd of him by the same bands off the line from it to AT (fetched from AT's side,
+  its cone points away from the melee behind him), with their hits and deaths; then `lk.boundary`, the
   melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`); then `lk.stand`
   `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off. `--summary`
   prints it.
@@ -140,7 +143,9 @@ What the generic views miss here:
   Plague and a Defile on the user. The lines named by a decision number follow: phase one's first two
   fresh plagues whose carrier, at the samples closest to the plague's removal, had an add as its
   nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
-  on every removal, reach or not, so its cast row can't tell them apart); the share of phase one DPS
+  on every removal, reach or not, so its cast row can't tell them apart), and one of the first two whose
+  carrier's sample nearest the cast stood over 20 yd from every living add on the free tank or stand-in
+  (every living add while they hold none) judged as a later one; the share of phase one DPS
   casts on him or an add outside `lk.focus` that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
@@ -246,6 +251,7 @@ SHOCKWAVE_HIT_MS = 1000
 CONE_BOUNDARY = 2.0
 NEAR_CONE_YD = 8.0
 FETCH_FROM_YD = 8.0
+FETCH_BY_HIM_YD = 10.0
 FETCH_NOTE = "addtank fetch"
 OUTWARD_MIN_YD = 1.0
 CONE_TURNS = (45, 90)
@@ -286,6 +292,7 @@ REDIRECT_TAIL_MS = 1500
 TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 SNAP_CASTING = 10
 LK_CENTRE = (503.63, -2124.66)
+ADD_TANK = (LK_CENTRE[0] + 30.0 * math.cos(math.radians(140.0)), LK_CENTRE[1] + 30.0 * math.sin(math.radians(140.0)))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 ENRAGE_CAST_MS = 1000
@@ -337,6 +344,7 @@ AREA_TAUNTS = (1161, 5209)
 AREA_TAUNT_YD = 15.5
 PILE_PLAGUES = 2
 PLAGUE_JUMP_YD = 10.0
+PLAGUE_FAR_YD = 20.0
 PLAGUE_SAMPLE_MS = 1000
 DPS_ON_HIM = 0.9
 FOCUS = "lk.focus"
@@ -899,13 +907,17 @@ def show_hunter_cover(trace: Trace) -> None:
         print(f"    {icc.who(trace, guid)}  {count} cover(s), {spread}")
 
 
-def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+def victims_of(trace: Trace, entries: tuple[int, ...]) -> dict[int, list[tuple[int, int]]]:
     out: dict[int, list[tuple[int, int]]] = {}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
-            if len(row) > SNAP_VICTIM and trace.entries.get(row[0]) == SHAMBLING_HORROR:
+            if len(row) > SNAP_VICTIM and trace.entries.get(row[0]) in entries:
                 out.setdefault(row[0], []).append((rec["t"], row[SNAP_VICTIM]))
     return out
+
+
+def shambling_victims(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    return victims_of(trace, (SHAMBLING_HORROR,))
 
 
 def shambling_ends(trace: Trace) -> dict[int, tuple[int, float]]:
@@ -998,6 +1010,7 @@ def show_shamblings(trace: Trace) -> None:
               " then the DPS bots that picked it, and its end")
     else:
         print("  no Shambling in the snapshots")
+    emerges: list[tuple[int, int]] = []
     for unit, samples in sorted(rows.items(), key=lambda item: item[1][0][0]):
         held: collections.Counter = collections.Counter()
         first = emerged = changes = last = 0
@@ -1019,6 +1032,11 @@ def show_shamblings(trace: Trace) -> None:
         bots, since = pickers.get(unit, (set(), 0))
         picked = f"{len(bots)} DPS from {clock(since)}" if bots else "no DPS"
         print(f"      {picked}; {shambling_end(trace, unit, ends)}")
+        emerges.append((emerged, unit))
+    emerges.sort()
+    if len(emerges) > 1:
+        overlaps = sum(ends[unit][0] >= after for (_, unit), (after, _) in zip(emerges, emerges[1:]))
+        print(f"  Shamblings still alive when the next one emerged: {overlaps} of {len(emerges) - 1}")
     show_holds(trace, "lk.addbrake", "braked on a Shambling")
     show_add_casts(trace, SHAMBLING_HORROR, "Shamblings", True)
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)
@@ -1029,14 +1047,21 @@ def facing_at(facings: list[tuple], when: int) -> tuple | None:
     return facings[index - 1] if index else None
 
 
-def cone_turn(sample: tuple | None) -> float | None:
+def line_turn(sample: tuple | None, start: tuple[float, float], end: tuple[float, float]) -> float | None:
     if not sample or len(sample) < 4 or sample[3] is None:
         return None
-    _, x, y, facing = sample
-    if math.hypot(x - LK_CENTRE[0], y - LK_CENTRE[1]) < OUTWARD_MIN_YD:
+    if math.hypot(end[0] - start[0], end[1] - start[1]) < OUTWARD_MIN_YD:
         return None
-    out = math.atan2(y - LK_CENTRE[1], x - LK_CENTRE[0])
-    return abs(math.degrees((facing - out + math.pi) % (2 * math.pi) - math.pi))
+    line = math.atan2(end[1] - start[1], end[0] - start[0])
+    return abs(math.degrees((sample[3] - line + math.pi) % (2 * math.pi) - math.pi))
+
+
+def cone_turn(sample: tuple | None) -> float | None:
+    return line_turn(sample, LK_CENTRE, sample[1:3]) if sample else None
+
+
+def at_turn(sample: tuple | None) -> float | None:
+    return line_turn(sample, sample[1:3], ADD_TANK) if sample else None
 
 
 def shockwave_rows(trace: Trace) -> list[dict]:
@@ -1051,6 +1076,7 @@ def shockwave_rows(trace: Trace) -> list[dict]:
     tanks = spans_of(trace, "lk.tank")
     casts = [rec for rec in trace.of("cast") if rec.get("sp") in SHOCKWAVE]
     facings = track(trace, {rec["s"] for rec in casts}, cols=("t", "x", "y", "o"))
+    him = next((guid for guid, entry in trace.entries.items() if entry == THE_LICH_KING), None)
 
     rows = []
     for rec in casts:
@@ -1058,11 +1084,14 @@ def shockwave_rows(trace: Trace) -> list[dict]:
         land = rec["t"] + (rec.get("ct") or SHOCKWAVE_CAST_MS)
         victim = next((guid for when, guid in reversed(victims.get(unit, [])) if when <= land), 0)
         here, there = at(trace, unit, land), at(trace, victim, land) if victim else None
+        his = at(trace, him, land) if him else None
         duty = next((value for value, start, stop in tanks.get(victim, []) if start <= land < stop), None)
+        facing = facing_at(facings.get(unit, []), land)
         row = {"cast": rec["t"], "unit": unit, "victim": victim,
                "apart": dist2(here, there) if here and there else None, "inside": 0, "cone": 0, "near": 0,
                "died": 0, "duty": TANK_ROLES.get(duty, "non-tank") if victim in roster_guids(trace) else "other",
-               "turn": cone_turn(facing_at(facings.get(unit, []), land))}
+               "turn": cone_turn(facing), "him": dist2(here, his) if here and his else None,
+               "at turn": at_turn(facing)}
         for hit in hits_of.get(unit, []):
             if not rec["t"] <= hit["t"] <= land + SHOCKWAVE_HIT_MS or hit.get("d") == victim:
                 continue
@@ -1180,6 +1209,16 @@ def show_shockwave_duties(rows: list[dict]) -> None:
                if row["duty"] == "free" and row["apart"] is not None and row["apart"] > FETCH_FROM_YD]
         print(f"  free tank casts over {FETCH_FROM_YD:.0f} yd off it: {len(far)},"
               f" {sum(row['inside'] + row['cone'] for row in far)} hit past it, {sum(row['died'] for row in far)} died")
+    by_him = [row for row in rows
+              if row["duty"] == "free" and row["him"] is not None and row["him"] <= FETCH_BY_HIM_YD]
+    if by_him:
+        low, high = CONE_TURNS
+        turns = [row["at turn"] for row in by_him if row["at turn"] is not None]
+        print(f"  free tank casts within {FETCH_BY_HIM_YD:.0f} yd of him: {len(by_him)}, by the cone's turn off the line"
+              f" toward AT: up to {low} {sum(1 for turn in turns if turn <= low)},"
+              f" {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
+              f" past {high} {sum(1 for turn in turns if turn > high)};"
+              f" {sum(row['inside'] + row['cone'] for row in by_him)} hit past it, {sum(row['died'] for row in by_him)} died")
 
 
 def redirect_rows(trace: Trace) -> list[dict]:
@@ -2452,6 +2491,21 @@ def plague_landing(trace: Trace, carrier: int, when: int, units: set[int], alive
     return True, best[1] if best else None
 
 
+def pile_gap(trace: Trace, carrier: int, when: int, adds: set[int], alive,
+             victims: dict[int, list[tuple[int, int]]], tanks: dict) -> float | None:
+    origin = at(trace, carrier, when, NEAREST, PLAGUE_SAMPLE_MS)
+    if origin is None:
+        return None
+    spots = []
+    for guid in adds:
+        spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS) if alive(guid, when) else None
+        if spot:
+            victim = next((held for stamp, held in reversed(victims.get(guid, [])) if stamp <= when), 0)
+            spots.append((spot, role_at(tanks, victim, when) in ("free", "stand-in")))
+    pile = [spot for spot, held in spots if held] or [spot for spot, _ in spots]
+    return min((dist2(origin, spot) for spot in pile), default=None)
+
+
 def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
@@ -2466,19 +2520,26 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     adds = {guid for guid, entry in trace.entries.items() if entry in (SHAMBLING_HORROR, DRUDGE_GHOUL)}
     units = roster | adds
     alive = alive_check(trace, units)
-    piled = spread = clear = 0
+    victims = victims_of(trace, (SHAMBLING_HORROR, DRUDGE_GHOUL))
+    tanks = spans_of(trace, "lk.tank")
+    piled = spread = clear = far = far_clear = 0
     for index, (when, carrier) in enumerate(fresh):
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
         sampled, landing = plague_landing(trace, carrier, end, units, alive) if end is not None else (False, None)
-        if index < PILE_PLAGUES:
+        gap = pile_gap(trace, carrier, when, adds, alive, victims, tanks) if index < PILE_PLAGUES else None
+        if gap is not None and gap > PLAGUE_FAR_YD:
+            far += 1
+            far_clear += sampled and landing is None
+        elif index < PILE_PLAGUES:
             piled += landing in adds
             spread += landing in roster
         else:
             clear += sampled and landing is None
     first = min(len(fresh), PILE_PLAGUES)
     later = len(fresh) - first
-    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member; later {later}: {clear} ended with"
-            f" nobody within {PLAGUE_JUMP_YD:.0f} yd", piled == first and clear == later)
+    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member, {far} far ({far_clear} onto"
+            f" nobody); later {later}: {clear} ended with nobody within {PLAGUE_JUMP_YD:.0f} yd",
+            piled == first - far and far_clear == far and clear == later)
 
 
 def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
@@ -2714,7 +2775,8 @@ GUIDE = (
     ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
-    ("226 plague", "first two onto an add, later ones onto nobody", guide_plague),
+    ("226 plague", f"first two onto an add, onto nobody if landing over {PLAGUE_FAR_YD:.0f} yd off the pile;"
+     " later ones onto nobody", guide_plague),
     ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),
@@ -2726,7 +2788,7 @@ GUIDE = (
     ("233c shriek", "0", guide_p2_shriek),
     ("233d harvest", "a third", guide_harvest_shields),
     ("233e fm cover", "every one", guide_harvest_cover),
-    ("253 focus", f"{FOCUS_SHARE:.0%} on a Shambling, 0 on him under the hold", guide_focus),
+    ("277 focus", f"{FOCUS_SHARE:.0%} on a Shambling, 0 on him under the hold", guide_focus),
 )
 
 

@@ -40,6 +40,7 @@ PUDDLE = CREATURE | 978
 VILE = CREATURE | 979
 WICKED = CREATURE | 980
 BOMB = CREATURE | 981
+SHAMBLING_B = CREATURE | 982
 BULWARK = 7801  # tank
 BASTION = 7802  # tank
 MEND = 7803     # healer
@@ -52,7 +53,7 @@ ROSTER = ((BULWARK, "Bulwark", "tank", 0), (BASTION, "Bastion", "tank", 0), (MEN
 UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"), (TRAP, 39137, "Shadow Trap"),
          (SPHERE, 36633, "Ice Sphere"), (RAGING, 36701, "Raging Spirit"), (VALKYR_A, 36609, "Val'kyr Shadowguard"),
          (VALKYR_B, 36609, "Val'kyr Shadowguard"), (PUDDLE, 38757, "Defile"), (VILE, 37799, "Vile Spirit"),
-         (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"))
+         (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"), (SHAMBLING_B, 37698, "Shambling Horror"))
 
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
         "lk.spiritbrake", "lk.spiritwait", "lk.infest", "lk.stand", "lk.plague",
@@ -652,6 +653,18 @@ class Shamblings(unittest.TestCase):
         records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(59500, SHAMBLING, BASTION, 40.0)]
         self.assertIn("      1 DPS from 0:52.000; 40% at the end\n", printed(lk.show_shamblings, load(records)))
 
+    def test_a_shambling_alive_when_the_next_emerges_counts(self):
+        records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(50000, SHAMBLING, BASTION, 40.0),
+                                      snap(45000, SHAMBLING_B, BASTION), snap(55000, SHAMBLING_B, BASTION)]
+        self.assertIn("  Shamblings still alive when the next one emerged: 1 of 1\n",
+                      printed(lk.show_shamblings, load(records)))
+
+    def test_a_shambling_dead_before_the_next_emerges_does_not_count(self):
+        records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(40000, SHAMBLING, BASTION, 0.0),
+                                      snap(45000, SHAMBLING_B, BASTION), snap(55000, SHAMBLING_B, BASTION)]
+        self.assertIn("  Shamblings still alive when the next one emerged: 0 of 1\n",
+                      printed(lk.show_shamblings, load(records)))
+
     def test_no_brake_says_so(self):
         records = [rec for rec in shambling_pull() if rec.get("k") != "lk.addbrake"]
         self.assertIn("  lk.addbrake: no DPS braked on a Shambling\n", printed(lk.show_shamblings, load(records)))
@@ -752,6 +765,11 @@ class Shockwave(unittest.TestCase):
         out = printed(lk.show_shockwave, load(records))
         self.assertIn("  free tank casts over 8 yd off it: 2, 3 hit past it, 1 died\n", out)
         self.assertIn("  lk.stand addtank fetch walks: 1\n", out)
+
+    def test_free_tank_casts_beside_him_split_by_the_turn_toward_at(self):
+        out = printed(lk.show_shockwave, load(shockwave_pull() + [placed(31000, ((LICH_KING, 505.0, BASTION),))]))
+        self.assertIn("  free tank casts within 10 yd of him: 2, by the cone's turn off the line toward AT: up to 45 1,"
+                      " 45-90 0, past 90 1; 3 hit past it, 1 died\n", out)
 
     def test_casts_split_by_the_victims_duty_at_the_landing(self):
         out = printed(lk.show_shockwave, load(shockwave_pull() + [note(51000, BASTION, "lk.tank", "1")]))
@@ -1313,7 +1331,8 @@ class Guide(unittest.TestCase):
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
-            "    226 plague    no phase one Necrotic Plague  [first two onto an add, later ones onto nobody]  -\n"
+            "    226 plague    no phase one Necrotic Plague  [first two onto an add, onto nobody if landing over 20 yd"
+            " off the pile; later ones onto nobody]  -\n"
             "    226 dps       0% of 2 phase one DPS casts on him outside lk.focus  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
@@ -1326,7 +1345,7 @@ class Guide(unittest.TestCase):
             "    233c shriek   no phase two Soul Shriek  [0]  -\n"
             "    233d harvest  no heroic Harvest Souls  [a third]  -\n"
             "    233e fm cover no heroic Harvest Souls  [every one]  -\n"
-            "    253 focus     lk.focus never on  [50% on a Shambling, 0 on him under the hold]  -\n"))
+            "    277 focus     lk.focus never on  [50% on a Shambling, 0 on him under the hold]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1547,9 +1566,37 @@ def sphere_row(when: int, victim: int) -> dict:
 class GuideDecisions(unittest.TestCase):
     def test_the_first_two_plagues_on_the_adds_and_a_clean_later_one_pass(self):
         self.assertEqual(guide_line(plague_pull(), "226 plague"),
-                         "    226 plague    first 2: 2 jumped onto an add, 0 onto a member; later 1: 1 ended with"
-                         " nobody within 10 yd"
-                         "  [first two onto an add, later ones onto nobody]  PASS")
+                         "    226 plague    first 2: 2 jumped onto an add, 0 onto a member, 0 far (0 onto nobody);"
+                         " later 1: 1 ended with nobody within 10 yd"
+                         "  [first two onto an add, onto nobody if landing over 20 yd off the pile;"
+                         " later ones onto nobody]  PASS")
+
+    def test_a_first_plague_landing_far_from_the_pile_and_ending_on_nobody_passes(self):
+        far = (MEND, (530.0, -2125.0), 0, 100.0)
+        pile = (SHAMBLING, (497.0, -2125.0), BASTION, 100.0)
+        records = moved(moved(plague_pull(), 13000, (far, pile)), 10000, (far, pile))
+        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member, 1 far (1 onto nobody)",
+                      guide_line(records, "226 plague"))
+        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+
+    def test_a_far_first_plague_carried_onto_the_pile_fails(self):
+        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (497.0, -2125.0), BASTION, 100.0)))
+        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member, 1 far (0 onto nobody)",
+                      guide_line(records, "226 plague"))
+        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_an_add_off_the_free_tank_is_not_the_pile_while_it_holds_one(self):
+        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (497.0, -2125.0), BASTION, 100.0),
+                                               (GHOUL, (525.0, -2125.0), 0, 100.0)))
+        self.assertIn("1 far (0 onto nobody)", guide_line(records, "226 plague"))
+
+    def test_with_no_add_on_the_free_tank_any_add_is_the_pile(self):
+        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (497.0, -2125.0), 0, 100.0),
+                                               (GHOUL, (525.0, -2125.0), 0, 100.0)))
+        self.assertIn("0 far (0 onto nobody)", guide_line(records, "226 plague"))
 
     def test_a_later_plague_with_a_member_in_reach_fails(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
@@ -1596,21 +1643,21 @@ class GuideDecisions(unittest.TestCase):
     def test_dps_on_the_shambling_under_lk_focus_pass(self):
         records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(25000, 0, "lk.focus", "2"),
                                   cast(26000, ARCANE, 686, SHAMBLING), cast(25500, ARCANE, 686, LICH_KING)]
-        self.assertEqual(guide_line(records, "253 focus"),
-                         "    253 focus     75% of 4 DPS casts while lk.focus was on went to a Shambling, 0 to him"
+        self.assertEqual(guide_line(records, "277 focus"),
+                         "    277 focus     75% of 4 DPS casts while lk.focus was on went to a Shambling, 0 to him"
                          " under the hold  [50% on a Shambling, 0 on him under the hold]  PASS")
 
     def test_a_cast_on_him_well_into_the_hold_fails(self):
         records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(25000, 0, "lk.focus", "2"),
                                   cast(26000, ARCANE, 686, SHAMBLING), cast(26000, ARCANE, 686, LICH_KING)]
-        self.assertIn("1 to him under the hold", guide_line(records, "253 focus"))
-        self.assertTrue(guide_line(records, "253 focus").endswith("FAIL"))
+        self.assertIn("1 to him under the hold", guide_line(records, "277 focus"))
+        self.assertTrue(guide_line(records, "277 focus").endswith("FAIL"))
 
     def test_casts_on_him_under_the_switch_alone_fail_the_share(self):
         records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(35000, 0, "lk.focus", "0")] + [
             cast(16000 + step * 100, ARCANE, 686, LICH_KING) for step in range(3)]
-        self.assertIn("40% of 5 DPS casts", guide_line(records, "253 focus"))
-        self.assertTrue(guide_line(records, "253 focus").endswith("FAIL"))
+        self.assertIn("40% of 5 DPS casts", guide_line(records, "277 focus"))
+        self.assertTrue(guide_line(records, "277 focus").endswith("FAIL"))
 
     def test_a_phase_two_infest_with_a_third_shielded_passes(self):
         records = guide_pull() + [
