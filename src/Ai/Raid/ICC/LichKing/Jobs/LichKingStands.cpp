@@ -59,8 +59,9 @@ constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
 constexpr float FOCUS_REACH = 28.0f;
 constexpr float FOCUS_STAND = 26.0f;
+constexpr float FOCUS_KEEP = RANGED_REACH - PARK;
 constexpr float FOCUS_SIDE_DEG = 180.0f;
-static_assert(FOCUS_STAND + SQUARE_SPREAD <= COVER_REACH, "a focus seat has to stay inside the reach it keeps");
+static_assert(FOCUS_STAND + SQUARE_SPREAD <= FOCUS_KEEP, "a focus seat has to stay inside the reach it keeps");
 
 constexpr float WINTER_INNER = 51.0f;
 constexpr float WINTER_OUTER = 57.0f;
@@ -510,7 +511,8 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
     }
 
     float const sideDeg = focus ? FOCUS_SIDE_DEG : COVER_KEEP_DEG;
-    if (bs.coverValid && !CoverHolds(st, bot, *add, bs.coverSpot, sideDeg))
+    if (bs.coverValid && (!CoverHolds(st, bot, *add, bs.coverSpot, sideDeg) ||
+                          (focus && bs.coverSpot.GetExactDist2d(add->pos) > FOCUS_KEEP)))
         bs.coverValid = false;
 
     if (!bs.coverValid && (!bs.coverBlockedMs || getMSTimeDiff(bs.coverBlockedMs, now) >= SWEEP_RETRY_MS))

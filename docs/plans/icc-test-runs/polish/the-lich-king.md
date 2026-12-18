@@ -233,6 +233,10 @@ to 26). The cure hold and pile restriction work at 25n (`226 plague` 24 to
   seat is over 28 yd (26 once latched) from `FocusShambling` to 26 yd of it
   toward its square, seat offset kept, else a cover spot at any side
   (`lk.stand` `focus <add>`).
+- Review: a focus spot is re-picked past 29 yd of its Shambling
+  (`FOCUS_KEEP`), not 30: one held on its walk to AT can leave the spot
+  29-30 yd off, and a bot parked up to 1 yd beyond it fails the `focus`
+  pick's 30 yd.
 - `PlayerbotFactory::InitClassSpells` teaches warlocks Inferno from level 50
   (shared code; reaches bots by maintenance, like the stones).
 - Reader: `253 focus` guide line, `226 dps` outside `lk.focus`, `229

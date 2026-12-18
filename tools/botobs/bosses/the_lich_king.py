@@ -2433,7 +2433,6 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
 
 
 def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
-    """`lk.focus` spans with the switch (`1`) or the hold (`2`) on."""
     return [span for span in latch_spans(trace, FOCUS, icc.pull_end(trace)) if not off(span[0])]
 
 
@@ -2442,7 +2441,6 @@ def span_at(spans: list[tuple[str, int, int]], when: int) -> tuple[str, int, int
 
 
 def phase_one_dps_casts(trace: Trace) -> list[tuple[int, int]]:
-    """`(t, target entry)` per untriggered phase one DPS cast on him or an add."""
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
     return [(rec["t"], trace.entries.get(rec.get("tgt"))) for rec in trace.of("cast")
